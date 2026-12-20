@@ -302,8 +302,10 @@ describe('dot-508 khóa tĩnh mọi BFF route PDS + #106', () => {
   it('route ngoài exempt đều có session guard + 401; sso-adopt vẫn check session', () => {
     const apiDir = join(process.cwd(), 'src', 'app', 'api');
     const routes = walkRoutes(apiDir);
-    // Inventory: 20 route trước dot-1277 + health/route.ts = 21.
-    expect(routes.length).toBeGreaterThanOrEqual(21);
+    // Inventory: comment cũ "20 + health = 21" đã stale (base V2.2
+    // 6eb6d5f5e chỉ còn 19 route, test đỏ sẵn trước dot-2028);
+    // dot-2028 thêm sso-admin/route.ts (GetRoleList đọc) = 20.
+    expect(routes.length).toBeGreaterThanOrEqual(20);
     const violations: string[] = [];
     for (const file of routes) {
       const rel = relative(apiDir, file);
