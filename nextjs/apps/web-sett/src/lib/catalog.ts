@@ -92,8 +92,14 @@ export function searchDepartments(rows: Department[], keyword: string): Departme
 
 /** Sắp xếp khoa theo mã rồi tên (ổn định, không đổi mảng gốc). */
 export function sortDepartments(rows: Department[]): Department[] {
+  // dot-1935: code/name qua DepartmentSchema optStr khong transform nen
+  // dem CHAR giu nguyen; khoa key tho lam " KS02 " xep truoc "KS01"
+  // (localeCompare coi dau cach truoc chu) va hoa ma thi ten dem cung
+  // sai thu tu, lech activeDepartments/UsersClient da trim truoc khi
+  // sort. Trim khoa sap xep tai goc; gia tri dong giu nguyen, blank/
+  // object/bool/Infinity -> '' nhu cu, so huu han giu.
   const key = (v: unknown): string =>
-    typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+    typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
   return [...(Array.isArray(rows) ? rows : [])].sort((a, b) => {
     const byCode = key(a?.code).localeCompare(key(b?.code), 'vi');
     if (byCode !== 0) return byCode;

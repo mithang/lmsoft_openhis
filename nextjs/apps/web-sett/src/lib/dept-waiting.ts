@@ -34,7 +34,11 @@ export function groupDeptWaiting(rows: QueueRow[]): DeptWaitingRow[] {
       const ts = parseGhsj(r.ghsj);
       if (ts === null) continue;
       if (earliest === null || ts < earliest.ts) {
-        earliest = { ghsj: r.ghsj as string, ts };
+        // dot-1935: ghsj dong tho dem CHAR giu nguyen trong object tra
+        // ve, lech summarizeOpd (ops-dashboard) da trim raw cung khai
+        // niem earliestGhsj; render qua formatDateTimeVi chi che dem.
+        // Trim tai goc nhu anh em, moc ts khong doi.
+        earliest = { ghsj: (r.ghsj as string).trim(), ts };
       }
     }
     return {
