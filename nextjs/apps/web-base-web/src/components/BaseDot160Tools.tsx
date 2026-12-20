@@ -221,6 +221,7 @@ export function ChargeItemYbblForm() {
                         max={100}
                         step="any"
                         inputMode="decimal"
+                        aria-label={`${f.label} — ${String(r.xzmc ?? r.xzId ?? '—')}`}
                         value={String(r[f.name] ?? '')}
                         disabled={busy}
                         onChange={(e) =>

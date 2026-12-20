@@ -187,6 +187,7 @@ export function ChargeItemYbblForm() {
                         max={100}
                         step="any"
                         inputMode="decimal"
+                        aria-label={`${f.label} — ${String(r.xzmc ?? r.xzId ?? '—')}`}
                         value={String(r[f.name] ?? '')}
                         onChange={(e) =>
                           setRows(rows.map((row, j) => (j === i ? { ...row, [f.name]: e.target.value } : row)))
