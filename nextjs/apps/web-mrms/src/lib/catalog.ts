@@ -92,7 +92,10 @@ export function sortDepartments(rows: Department[]): Department[] {
 
 /** Nhãn cờ 0/1 vendor (zxks khoa thực hiện, zlks khoa điều trị...): khác → mã gốc. */
 export function flagLabel(v: unknown): string {
-  if (v === '1' || v === 1 || v === true) return 'Có';
-  if (v === '0' || v === 0 || v === false) return 'Không';
-  return v === null || v === undefined || v === '' ? '—' : `Mã ${String(v)}`;
+  // dot-2056: mã đệm trim; mảng ['1']/object/Infinity/trắng trước đây
+  // thành 'Mã 1'/'Mã [object Object]'/'Mã Infinity' — nay coi như thiếu.
+  const code = typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+  if (code === '1' || v === true) return 'Có';
+  if (code === '0' || v === false) return 'Không';
+  return code === '' ? '—' : `Mã ${code}`;
 }

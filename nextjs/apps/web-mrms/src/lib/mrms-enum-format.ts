@@ -58,7 +58,16 @@ const ZYBZ_LABELS: Record<string, string> = {
 export function mrmsEnumLabel(value: unknown, key?: string): string | null {
   if (value === null || value === undefined || value === '') return '';
   const k = (key ?? '').toLowerCase();
-  const s = String(value).trim();
+  if (!['xb', 'sex', 'bazt', 'recordstu', 'zybz'].includes(k)) return null;
+  // dot-2056: cột enum chỉ nhận mã scalar — mảng ['1'] trước đây khớp
+  // nhãn giả, object/bool/Infinity/trắng thành mã lạ; nay '' -> '—'.
+  const s =
+    typeof value === 'string'
+      ? value.trim()
+      : typeof value === 'number' && Number.isFinite(value)
+        ? String(value)
+        : '';
+  if (s === '') return '';
   if (k === 'xb' || k === 'sex') {
     if (SEX_LABELS[s]) return SEX_LABELS[s];
     // Mã số lạ: formatter gốc else "Chưa rõ"; text sẵn (Nam/Nữ) giữ.

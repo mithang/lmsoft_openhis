@@ -73,7 +73,11 @@ export const ADVICE_DETAILS: AdviceColumn[] = [
 
 /** Hiển thị ô bảng: null/rỗng → '—', còn lại nguyên văn API trả. */
 export function adviceCellText(value: unknown): string {
-  if (value === null || value === undefined) return '—';
-  const text = String(value).trim();
-  return text === '' ? '—' : text;
+  // dot-2056: object/mảng/bool/Infinity trước đây String(value) thành
+  // '[object Object]'/'a,b'/'true'/'Infinity'; bool hiện Có/Không như
+  // text() các portal, rác còn lại coi như thiếu.
+  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
+  if (typeof value === 'string') return value.trim() === '' ? '—' : value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '—';
 }

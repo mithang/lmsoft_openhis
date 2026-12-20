@@ -22,6 +22,10 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
   // hien o trong thay vi —; ten dem trang hien nguyen van. Trim
   // hien thi/tim kiem, du lieu goc/payload khong doi.
   if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '—';
+  // dot-2056: bool/số không hữu hạn ở cột count/keys trước đây lọt
+  // String(value) thành 'true'/'Infinity' (CIS đã sửa dot-1652/1607).
+  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
+  if (typeof value === 'number' && !Number.isFinite(value)) return '—';
   if (format === 'count') {
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
     return String(value).trim(); // dot-1950: count chuoi dem (verify dot-1941 residual)
@@ -39,7 +43,6 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
     }
     return String(value).trim(); // dot-1950: keys chuoi dem
   }
-  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
   return formatCellValue(value, key).trim();
 }
 

@@ -60,8 +60,11 @@ function pick(rec: LooseRecord, camel: string, pascal: string): unknown {
 }
 
 function textOf(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  return String(v).trim();
+  // dot-2056: chỉ mã/tên scalar — object/mảng/bool/Infinity trước đây
+  // String() thành '[object Object]'/'1'/'true' làm code/name giả.
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '';
 }
 
 /**

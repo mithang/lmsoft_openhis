@@ -56,8 +56,11 @@ export interface CatalogOption {
 }
 
 function textOf(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  return String(value).trim();
+  // dot-2056: chỉ mã/tên scalar — object/mảng/bool/Infinity trước đây
+  // String() thành '[object Object]'/'1'/'true' làm code/name giả.
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
 }
 
 function parseCatalogOptions(

@@ -103,13 +103,20 @@ export function redactLogDescription(v: string | null): string | null {
     .replace(/\bBearer\s+\S+/gi, 'Bearer ***');
 }
 
-const asStr = (v: unknown): string | null => (v == null || v === '' ? null : String(v));
+// dot-2056: chỉ chuỗi thật (giữ đệm hai đầu, trắng -> null) / số hữu
+// hạn; bool/object/mảng/Infinity trước đây String(v) thành
+// 'true'/'[object Object]'/'1'/'Infinity' ở account/date/zt trả browser.
+const asStr = (v: unknown): string | null => {
+  if (typeof v === 'string') return v.trim() === '' ? null : v;
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return null;
+};
 
 export function normalizeSysLog(raw: unknown): SysLogRow {
   const r = (raw ?? {}) as Record<string, unknown>;
   const result = pick(r, 'result', 'Result');
   return {
-    id: String(pick(r, 'id', 'Id') ?? ''),
+    id: asStr(pick(r, 'id', 'Id')) ?? '',
     date: asStr(pick(r, 'date', 'Date')),
     account: asStr(pick(r, 'account', 'Account')),
     nickName: asStr(pick(r, 'nickName', 'NickName')),
@@ -125,11 +132,11 @@ export function normalizeRole(raw: unknown): RoleRow {
   const r = (raw ?? {}) as Record<string, unknown>;
   const px = pick(r, 'px', 'Px');
   return {
-    id: String(pick(r, 'id', 'Id') ?? ''),
-    name: String(pick(r, 'name', 'Name') ?? ''),
+    id: asStr(pick(r, 'id', 'Id')) ?? '',
+    name: asStr(pick(r, 'name', 'Name')) ?? '',
     code: asStr(pick(r, 'code', 'Code')),
     description: asStr(pick(r, 'description', 'Description')),
-    px: typeof px === 'number' ? px : null,
+    px: typeof px === 'number' && Number.isFinite(px) ? px : null,
     zt: asStr(pick(r, 'zt', 'Zt')),
   };
 }
@@ -145,11 +152,14 @@ export interface SsoAdminGrid<T> {
 export function normalizeGrid<T>(raw: unknown, mapRow: (r: unknown) => T): SsoAdminGrid<T> {
   const r = (raw ?? {}) as Record<string, unknown>;
   const rowsRaw = Array.isArray(r.rows) ? r.rows : [];
-  const records = typeof r.records === 'number' ? r.records : rowsRaw.length;
+  // dot-2056: kẹp đếm/trang nguyên không âm như MRQC dot-1629 — âm/lẻ/
+  // Infinity trước đây hiện thẳng "Tổng số: -5 dòng · trang 0/Infinity".
+  const count = (v: unknown, fallback: number, min: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.floor(v)) : fallback;
   return {
     rows: rowsRaw.map(mapRow),
-    total: typeof r.total === 'number' ? r.total : 1,
-    page: typeof r.page === 'number' ? r.page : 1,
-    records,
+    total: count(r.total, 1, 1),
+    page: count(r.page, 1, 1),
+    records: count(r.records, rowsRaw.length, 0),
   };
 }

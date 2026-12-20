@@ -57,8 +57,12 @@
  */
 
 function codeOf(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  return String(value).trim();
+  // dot-2056: object/mảng/Infinity trước đây thành mã '[object Object]'/
+  // '1'/'Infinity' khớp nhãn giả; bool giữ 'true'/'false' cho ztLabel.
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (typeof value === 'boolean') return String(value);
+  return '';
 }
 
 function labelFrom(map: Record<string, string>, value: unknown): string {

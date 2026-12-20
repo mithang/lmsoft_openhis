@@ -258,14 +258,18 @@ async function callParity<T>(endpoint: string, params: Record<string, unknown>):
 
 function displayValue(row: Row, col: ParityColumn): string {
   const v = row[col.key];
-  if (v === null || v === undefined || v === '') {
+  // dot-2056: nhãn chỉ khớp mã scalar trim (mảng ['1'] trước đây khớp
+  // giả, mã đệm trượt); trắng/Infinity coi như thiếu. Bool/object
+  // không nhãn giữ formatCellValue như cũ.
+  const s =
+    typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
+  if (s === '' || (typeof v === 'number' && !Number.isFinite(v))) {
     return col.labels && col.defaultLabel !== undefined ? col.defaultLabel : '—';
   }
-  const s = String(v);
-  if (col.labels && col.labels[s] !== undefined) return col.labels[s];
+  if (s !== null && col.labels && col.labels[s] !== undefined) return col.labels[s];
   if (col.labels && col.defaultLabel !== undefined) return col.defaultLabel;
   if (col.format === 'money2') {
-    const n = typeof v === 'number' ? v : /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : Number.NaN;
+    const n = typeof v === 'number' ? v : s !== null && /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : Number.NaN;
     if (Number.isFinite(n)) return formatNumber2(n);
   }
   return formatCellValue(v, col.key);

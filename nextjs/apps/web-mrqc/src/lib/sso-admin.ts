@@ -106,14 +106,20 @@ export function redactLogDescription(v: string | null): string | null {
 // dot-1871: giá trị toàn khoảng trắng (cột char đệm hệ gốc) coi như vắng như
 // '' trước đây — nếu không, date '   ' truthy lọt qua kiểm tra ở SsoAdminGrids
 // vào formatCellValue thay vì '—'; giá trị thật kể cả đệm hai đầu giữ nguyên văn.
-const asStr = (v: unknown): string | null =>
-  v == null || String(v).trim() === '' ? null : String(v);
+// dot-2056: chỉ chuỗi thật (giữ đệm hai đầu, trắng -> null) / số hữu
+// hạn; bool/object/mảng/Infinity trước đây String(v) thành
+// 'true'/'[object Object]'/'1'/'Infinity' ở account/date/zt trả browser.
+const asStr = (v: unknown): string | null => {
+  if (typeof v === 'string') return v.trim() === '' ? null : v;
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return null;
+};
 
 export function normalizeSysLog(raw: unknown): SysLogRow {
   const r = (raw ?? {}) as Record<string, unknown>;
   const result = pick(r, 'result', 'Result');
   return {
-    id: String(pick(r, 'id', 'Id') ?? ''),
+    id: asStr(pick(r, 'id', 'Id')) ?? '',
     date: asStr(pick(r, 'date', 'Date')),
     account: asStr(pick(r, 'account', 'Account')),
     nickName: asStr(pick(r, 'nickName', 'NickName')),
@@ -129,11 +135,11 @@ export function normalizeRole(raw: unknown): RoleRow {
   const r = (raw ?? {}) as Record<string, unknown>;
   const px = pick(r, 'px', 'Px');
   return {
-    id: String(pick(r, 'id', 'Id') ?? ''),
-    name: String(pick(r, 'name', 'Name') ?? ''),
+    id: asStr(pick(r, 'id', 'Id')) ?? '',
+    name: asStr(pick(r, 'name', 'Name')) ?? '',
     code: asStr(pick(r, 'code', 'Code')),
     description: asStr(pick(r, 'description', 'Description')),
-    px: typeof px === 'number' ? px : null,
+    px: typeof px === 'number' && Number.isFinite(px) ? px : null,
     zt: asStr(pick(r, 'zt', 'Zt')),
   };
 }

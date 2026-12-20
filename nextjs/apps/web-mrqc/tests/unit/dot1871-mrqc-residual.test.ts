@@ -93,7 +93,9 @@ describe('dot-1871 sso-admin asStr — toàn khoảng trắng coi như vắng', 
 
   it('khóa literal: asStr kiểm trim rỗng, hết pattern v === \'\'', () => {
     const src = read('lib/sso-admin.ts');
-    expect(src).toContain("String(v).trim() === '' ? null : String(v)");
-    expect(src).not.toContain("v === '' ? null");
+    // dot-2056 supersede: asStr nay scalar guard (chuỗi trim rỗng -> null,
+    // số hữu hạn giữ, bool/object/mảng/Infinity -> null) thay String(v) thô.
+    expect(src).toContain("if (typeof v === 'string') return v.trim() === '' ? null : v;");
+    expect(src).not.toContain("String(v).trim() === '' ? null : String(v)");
   });
 });

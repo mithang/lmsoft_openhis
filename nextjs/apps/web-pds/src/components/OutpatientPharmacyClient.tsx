@@ -18,9 +18,13 @@ import { fetchYfbmOptions, type SelectOption } from '@/lib/yfbm-options';
 
 type Row = Record<string, unknown>;
 const pick = (r: Row, ...keys: string[]): string => {
+  // dot-2056: pick là identity (cfh/cfnm param) + hiển thị — object/
+  // mảng/bool/Infinity/trắng trước đây thành '[object Object]'/'1'/
+  // 'true' và chặn alias dự phòng; nay chỉ scalar thật mới thắng.
   for (const k of keys) {
     const v = r[k];
-    if (v !== null && v !== undefined && v !== '') return String(v);
+    if (typeof v === 'string' && v.trim() !== '') return v.trim();
+    if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   }
   return '';
 };
@@ -35,7 +39,11 @@ const fmt = (r: Row, ...keys: string[]): string => {
 };
 
 export function fybzText(v: unknown): string {
-  switch (String(v ?? '')) {
+  // dot-2056: chỉ mã scalar — mảng ['1'] trước đây khớp giả 'Đã xếp',
+  // object/bool/Infinity/trắng thành '[object Object]'/'true'/trắng thô.
+  const code =
+    typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+  switch (code) {
     case '0':
       return 'Chưa xếp';
     case '1':
@@ -45,7 +53,7 @@ export function fybzText(v: unknown): string {
     case '3':
       return 'Đã trả';
     default:
-      return v === null || v === undefined || v === '' ? '—' : String(v);
+      return code === '' ? '—' : code;
   }
 }
 
