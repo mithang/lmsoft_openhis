@@ -10,6 +10,7 @@ import { asArray, callParity, normalizeGrid } from '@/lib/or-api';
 import { Shell } from '@/components/Shell';
 import { clampListPage, dateTimeCellText, operatorGreetingText, plainCellText, operatorShellText } from '@/lib/or-lookup';
 import { catalogNameLabel, parseRoomList } from '@/lib/or-catalog-options';
+import { hospitalToday } from '@/lib/or-date-defaults';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,9 +54,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   // dot-162: tóm tắt lịch mổ thật — ORPatList hôm nay + OpArrangement
   // GetGridList, cookie SSO như BFF parity, normalizeGrid cho grid sắp xếp.
   // dot-327: lịch mổ không phụ thuộc đợt danh mục — một đợt song song duy nhất.
-  const today = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  // dot-2044: hôm nay theo lịch bệnh viện ICT — getter local trên
+  // server UTC tra ca mổ hôm qua lúc 00:00-06:59 ICT.
+  const todayStr = hospitalToday();
   // dot-1867: token SSO đệm khoảng trắng chuyển tiếp trần sang
   // callParity -> cookie OR_... phía .NET tra trượt phiên, CreatorCode
   // không resolve đúng user thật; token toàn khoảng trắng truthy còn
@@ -249,6 +250,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 rows={arrangeGrid.rows.slice(0, 5)}
                 emptyTitle="Chưa có ca sắp xếp"
               />
+              {arrangeGrid.rows.length > 5 ? (
+                <p className="mt-1 text-xs text-slate-500">
+                  Hiển thị 5 ca đầu trên tổng {arrangeGrid.rows.length} ca đã tải — mở
+                  Sắp xếp ca mổ để xem toàn bộ.
+                </p>
+              ) : null}
             </div>
           ) : null}
         </AppCard>

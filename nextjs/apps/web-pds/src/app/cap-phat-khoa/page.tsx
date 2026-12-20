@@ -1,7 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
-import { formatLocalDate } from '@/lib/local-date';
+import { formatLocalDate, hospitalDateOffset } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
@@ -13,7 +13,7 @@ export default async function Page() {
   // dot-1630: gốc ApplyDelivery txtStartDate = DateTime.Now.AddDays(-31)
   // 00:00, txtEndDate = DateTime.Now (lịch local, xem local-date.ts).
   const now = new Date();
-  const startDate = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 31));
+  const startDate = hospitalDateOffset(now, -31); // dot-2044: lịch bệnh viện ICT, getter local trên server UTC lùi 1 ngày 00:00-06:59 ICT
   const endDate = formatLocalDate(now);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>

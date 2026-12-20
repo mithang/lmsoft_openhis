@@ -63,13 +63,13 @@ describe('dot-1757 PDS trừ tháng kẹp cuối tháng như AddMonths gốc', (
   it('2 trang dùng helper, bỏ dựng tháng trực tiếp, phần còn lại giữ nguyên', () => {
     const chungTu = readApp('src/app/chung-tu-nhap-xuat/page.tsx');
     expect(chungTu).toContain(
-      "import { addMonthsClamped, formatLocalDate } from '@/lib/local-date';",
+      "import { addMonthsClamped, formatLocalDate, hospitalDateOffset } from '@/lib/local-date';",
     );
     expect(chungTu).toContain('const qsrj = formatLocalDate(addMonthsClamped(now, -2));');
     expect(chungTu).not.toContain('now.getMonth() - 2');
     // jsrj ngày mai (dot-1549) + endpoint/listParams giữ nguyên.
     expect(chungTu).toContain(
-      'const jsrj = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));',
+      'const jsrj = hospitalDateOffset(now, 1);', // dot-2044 lịch bệnh viện ICT
     );
     expect(chungTu).toContain("listParams: { from: 'approval', qsrj, jsrj }");
 
