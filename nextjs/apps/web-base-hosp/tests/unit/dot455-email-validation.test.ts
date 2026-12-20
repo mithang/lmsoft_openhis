@@ -35,7 +35,7 @@ describe('dot-455 email format validation', () => {
     );
     expect(client).toContain('chưa đúng định dạng email');
     // Payload hợp lệ giữ nguyên đường cũ: vẫn gán entity[f.name] = value.
-    expect(client).toContain('entity[f.name] = value;');
+    expect(client).toContain('entity[f.submitAsEntity ?? f.name] = value;'); // dot-1994: dot-1726 submitAsEntity
   });
 
   it('các form có Email khai type email, không bắt buộc', () => {

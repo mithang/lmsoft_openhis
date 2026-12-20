@@ -75,12 +75,12 @@ describe('dot-1643 SysChargeItem form fields BaseHosp', () => {
       expect(form).toContain('style="display:none">Nhóm thu phí lớn bảo hiểm nông nghiệp:</td>');
     }
     const grid = hospWeb('Views/SysChargeItem/Index.cshtml');
+    // dot-1994: dich label doi mot so cot sang nhay kep (name: "ybdm").
     for (const col of ['gg', 'ybdm', 'gjybdm', 'gjybmc', 'sccj', 'zfxz', 'cxjje', 'px']) {
-      expect(grid).toContain(`name: '${col}'`);
+      expect(grid).toMatch(new RegExp(`name: ['"]${col}['"]`));
     }
     for (const col of ['pzwh', 'wjdm', 'duration', 'bz', 'zfbl', 'dwjls']) {
-      expect(grid).not.toContain(`name: '${col}'`);
-      expect(grid).not.toContain(`name: "${col}"`);
+      expect(grid).not.toMatch(new RegExp(`name: ['"]${col}['"]`));
     }
     // enum goc 1/4/5/6
     const enumDb = read(

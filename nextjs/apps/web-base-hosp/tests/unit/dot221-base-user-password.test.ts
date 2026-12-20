@@ -22,6 +22,6 @@ describe('dot-221 mật khẩu ban đầu tạo người dùng Base', () => {
     expect(c).toContain('...nested,');
     expect(c).toContain("!f.createOnly && f.type !== 'password'");
     expect(c).toContain('value="******" disabled');
-    expect(c).toContain("autoComplete={f.type === 'password' ? 'new-password' : undefined}");
+    expect(c).toContain("autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}"); // dot-1994: them nhanh email
   });
 });

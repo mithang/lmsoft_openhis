@@ -89,7 +89,7 @@ describe('dot-1872 BaseHosp loc zt/sfdl + nhan Hang muc phi', () => {
     expect(client).toContain('(o) => !(f.options ?? []).some((s) => s.value === o.value)');
     // dot-1866 defaultValue-init + select change tu load giu nguyen.
     expect(client).toContain('.filter((f) => f.defaultValue)');
-    expect(client).toContain('void load(1, keyword, next);');
+    expect(client).toContain('void load(1, appliedKeyword, nextApplied);'); // dot-1994: dot-1962 applied, khong keo draft keyword
   });
 
   it('backend san: API doc P sfdl/zt, service loc sfdlCode/zt khi khong rong', () => {

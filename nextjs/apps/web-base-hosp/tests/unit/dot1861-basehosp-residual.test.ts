@@ -117,7 +117,7 @@ describe('dot-1861 BaseHosp loc select + formatter Don thuoc dien tu', () => {
     const client = read(join(appRoot, 'src/components/BaseCrudClient.tsx'));
     expect(client).toContain("{f.type === 'select' ? (");
     expect(client).toContain('const next = { ...search, [f.name]: e.target.value };');
-    expect(client).toContain('void load(1, keyword, next);');
+    expect(client).toContain('void load(1, appliedKeyword, nextApplied);'); // dot-1994: dot-1962 applied, khong keo draft keyword
     expect(client).toContain(
       'for (const [k, v] of Object.entries(s)) if (v.trim()) params[k] = v.trim();',
     );

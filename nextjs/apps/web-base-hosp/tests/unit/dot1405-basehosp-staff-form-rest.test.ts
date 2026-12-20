@@ -173,6 +173,7 @@ describe('dot-1405 nhan-vien field form gốc còn thiếu', () => {
     expect(dateInputValue(undefined)).toBe('');
     // Preload sửa áp helper cho field date; payload rỗng vẫn bị bỏ.
     expect(crudSrc).toContain('dateInputValue(v)');
-    expect(crudSrc).toContain("if (v !== '') {");
+    expect(crudSrc).toContain('const submitted = fieldSubmitValue(f, v);'); // dot-1994: rong bo qua fieldSubmitValue
+    expect(crudSrc).toContain('if (submitted.include && !f.submitExclude) {');
   });
 });

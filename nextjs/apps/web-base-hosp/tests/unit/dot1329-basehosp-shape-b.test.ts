@@ -12,6 +12,8 @@ import { describe, expect, it, vi } from 'vitest';
 // dot-1456: quét config toàn app gồm cả component (ItemsDataByType của
 // dot-1441) và khóa exact 57 config, sửa đếm thiếu 56<57 tiền tồn tại.
 // dot-1477: +4 config tab thư viện chung = exact 61 config / 58 file.
+// dot-1994: +1 config phau thuat chan-doan (SysDiagnosis_SurgeryGetGridJson)
+// cung file = exact 62 config / 58 file; tu-van +2 cot audit entity that.
 // dot-1534: ngoại lệ hide-both hẹp duy nhất bao-cao ismx/isty/parentId
 // (xem HIDE_BOTH_EXCEPTIONS) — invariant toàn cục không nới.
 vi.mock('@his-next/i18n', () => ({
@@ -288,6 +290,9 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
       ['xh', false, false, false],
       ['zssl', true, false, true],
       ['zt', false, false, false],
+      // dot-1994: audit cot-only, SysConsultEntity co CreatorCode/CreateTime that.
+      ['CreateTime', false, true, false],
+      ['CreatorCode', false, true, false],
     ]);
     const src = page('he-thong/tu-van');
     expect(src).toContain("submitAction: 'Consult_CreateNormalConsult'");
@@ -357,7 +362,7 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
       // Node Project_TreeViewdata
       'to-chuc/du-an': ['id', 'text', 'value', 'parentId', 'Ex1', 'Code', 'Ex3'],
       // SysConsultEntity
-      'he-thong/tu-van': ['zsId', 'zsCode', 'zsmc', 'ksCode', 'ys', 'py', 'xh', 'zt', 'px'],
+      'he-thong/tu-van': ['zsId', 'zsCode', 'zsmc', 'ksCode', 'ys', 'py', 'xh', 'zt', 'px', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'],
       // ReortListVO + TreeRow
       'he-thong/bao-cao': [
         'Id', 'parentId', 'ReportName', 'ismx', 'isty', 'ReportCode',
@@ -367,6 +372,8 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
       'thanh-toan/uy-quyen-thuoc': [
         'qxId', 'qxCode', 'qxmc', 'rel_lxcode', 'rel_value', 'zt',
         'rel_lxname', 'rel_name',
+        // dot-1994: audit Entity cot-only (tuples tren da khoa).
+        'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime',
       ],
     };
     for (const [rel, keys] of Object.entries(listTypes)) {
@@ -378,7 +385,7 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
 });
 
 describe('dot-1329 cấm cấu hình toàn app', () => {
-  it('61 config: không hideInForm+required/createOnly/submitAs/password, hide-both chỉ đúng 3 ngoại lệ bao-cao, không bảng 0 cột', () => {
+  it('62 config: không hideInForm+required/createOnly/submitAs/password, hide-both chỉ đúng 3 ngoại lệ bao-cao, không bảng 0 cột', () => {
     const configs = allCrudConfigs();
     // dot-1456: khóa exact tổng config thật = 56 page inline + 1 config
     // tu-dien trong components/ItemsDataByType.tsx (dot-1441). Thiếu/thừa
@@ -387,7 +394,7 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
     // dot-1477: +4 config tab thu vien chung (sfdl/hc/sfxm/yzpc) trong
     // components/CommonLibraryTabs.tsx = 61 config / 58 file (config yp
     // van inline o page thu-vien-chung, quet qua <CommonLibraryTabs>).
-    expect(configs.length).toBe(61);
+    expect(configs.length).toBe(62); // dot-1994: +config phau thuat chan-doan
     expect(crudSourceFiles().length).toBe(58);
     // Config tu-dien phải nằm trong tập quét và đủ 8 field (dot-1803
     // thêm AllowEdit cột-only "Cho phép sửa" như lưới ItemsData gốc

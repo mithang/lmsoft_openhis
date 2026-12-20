@@ -15,11 +15,14 @@ import { describe, expect, it } from 'vitest';
 // (SysChargeItem/Index.cshtml, CommonLibrary, SysMedicine): '0' -> nút
 // YibaoUpload active, '1' -> nút disabled, còn lại ('2') -> '' không nút.
 // => 2 = chưa có mã BHYT, 1 = đã đồng bộ BHYT, 0 = chưa đồng bộ (chưa tải
-// hoặc sửa sau lần tải). Áp qua STATUS_LABELS của formatCellValue
-// (@his-next/i18n) — BaseCrudClient đã gọi formatCellValue(row[c.key], c.key)
+// hoặc sửa sau lần tải). dot-1994: formatCellValue tách camelCase
+// isSynch -> is_synch nên STATUS_LABELS 'issynch' (@his-next/i18n,
+// ngoài scope portal) không khớp — nhãn áp qua knownFlagCellLabel
+// local trong BaseCrudClient (render trước formatCellValue)
 // cho mọi cột; không đổi payload/form (isSynch hideInForm từ dot-1351).
 // Import thẳng source format.ts (package export trỏ dist đã build cũ).
 import { formatCellValue } from '../../../../packages/i18n/src/format';
+import { knownFlagCellLabel } from '../../src/components/BaseCrudClient';
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), '../../src/app');
 const page = (rel: string) => readFileSync(join(appDir, rel, 'page.tsx'), 'utf8');
@@ -32,18 +35,21 @@ const PAGES = [
 
 describe('dot-1364 isSynch — map giá trị theo SQL/formatter gốc', () => {
   it("2/1/0 ra nhãn chắc chắn, giữ mã kèm nhãn như zt/ghzt", () => {
-    expect(formatCellValue('2', 'isSynch')).toBe('2 — Chưa có mã BHYT');
-    expect(formatCellValue('1', 'isSynch')).toBe('1 — Đã đồng bộ');
-    expect(formatCellValue('0', 'isSynch')).toBe('0 — Chưa đồng bộ');
+    expect(knownFlagCellLabel('isSynch', '2')).toBe('2 — Chưa có mã BHYT');
+    expect(knownFlagCellLabel('isSynch', '1')).toBe('1 — Đã đồng bộ');
+    expect(knownFlagCellLabel('isSynch', '0')).toBe('0 — Chưa đồng bộ');
   });
 
   it('giá trị số (JSON number) và khóa thường hóa vẫn khớp', () => {
-    expect(formatCellValue(2, 'isSynch')).toBe('2 — Chưa có mã BHYT');
+    expect(knownFlagCellLabel('isSynch', 2)).toBe('2 — Chưa có mã BHYT');
+    expect(knownFlagCellLabel('isSynch', ' 1 ')).toBe('1 — Đã đồng bộ');
     expect(formatCellValue(1, 'issynch')).toBe('1 — Đã đồng bộ');
     expect(formatCellValue(0, 'ISSYNCH')).toBe('0 — Chưa đồng bộ');
   });
 
   it('giá trị ngoài map giữ nguyên mã thô, rỗng ra gạch ngang (không bịa nhãn)', () => {
+    expect(knownFlagCellLabel('isSynch', '3')).toBeUndefined();
+    expect(knownFlagCellLabel('isSynch', '')).toBeUndefined();
     expect(formatCellValue('3', 'isSynch')).toBe('3');
     expect(formatCellValue('', 'isSynch')).toBe('—');
     expect(formatCellValue(null, 'isSynch')).toBe('—');
@@ -65,11 +71,12 @@ describe('dot-1364 isSynch — wiring 3 trang hạng mục phí', () => {
     expect(src.match(/name: 'isSynch'/g)).toHaveLength(1);
   });
 
-  it('BaseCrudClient render cột qua formatCellValue(row[c.key], c.key)', () => {
+  it('BaseCrudClient render cột qua knownFlagCellLabel + formatCellValue(row[c.key], c.key)', () => {
     const crud = readFileSync(
       join(dirname(fileURLToPath(import.meta.url)), '../../src/components/BaseCrudClient.tsx'),
       'utf8',
     );
+    expect(crud).toContain('knownFlagCellLabel(c.key, row[c.key], row)');
     expect(crud).toContain('formatCellValue(row[c.key], c.key)');
   });
 });

@@ -81,7 +81,7 @@ describe('dot-1866 BaseHosp loc zt + nhan Phan loai phi', () => {
     expect(client).toContain("void load(1, '', search);");
     expect(client).not.toContain("void load(1, '', {});");
     // Select loc dot-1861 giu nguyen: change tu load trang 1.
-    expect(client).toContain('void load(1, keyword, next);');
+    expect(client).toContain('void load(1, appliedKeyword, nextApplied);'); // dot-1994: dot-1962 applied, khong keo draft keyword
   });
 
   it('backend san: API doc P zt GetList(org, zt), BFF paged, khong sua .cs', () => {

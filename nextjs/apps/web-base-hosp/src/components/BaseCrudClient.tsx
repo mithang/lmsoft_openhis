@@ -474,7 +474,9 @@ export function knownSelectCellLabel(
  *   BaseController RoleAuthorize_GetPermissionTree đặt
  *   checkstate=Count(quyền đã gán) nên >0 Đã gán, 0 Chưa gán
  *   (trùng lặp >1 vẫn Đã gán như checkbox cây gốc).
- * isSynch/zt đã có nhãn formatCellValue (dot-1364), IsOpenToOrg
+ * zt đã có nhãn formatCellValue; isSynch map tại đây (dot-1994:
+ * formatCellValue tách camelCase isSynch -> is_synch nên STATUS_LABELS
+ * 'issynch' trong @his-next/i18n không khớp, cột hiện mã thô), IsOpenToOrg
  * bool đã hiện Có/Không đúng nghĩa Mở cho cơ sở nên không vào
  * allowlist. Giá trị lạ/rỗng -> undefined để caller fallback
  * formatCellValue (—/mã gốc), không bịa nhãn.
@@ -513,6 +515,13 @@ export function knownFlagCellLabel(
       : text === false || text === 0 || text === '0' || text === 'false'
         ? false
         : undefined;
+  if (name === 'isSynch') {
+    // dot-1364 map SQL goc, giu ma kem nhan: 2 chua co ma BHYT,
+    // 1 da dong bo, 0 chua dong bo; ma la/rong -> fallback formatCellValue.
+    const code = value == null ? '' : String(value).trim();
+    const label = { '2': 'Chưa có mã BHYT', '1': 'Đã đồng bộ', '0': 'Chưa đồng bộ' }[code];
+    return label ? `${code} — ${label}` : undefined;
+  }
   if (name === 'ynwbz') return flag === undefined ? undefined : flag ? 'Trong viện' : 'Ngoài viện';
   if (name === 'fybz')
     return flag === undefined ? undefined : flag ? 'Cho phép phát thuốc' : 'Không cho phép phát thuốc';
@@ -589,7 +598,9 @@ export function staffIdentityDerive(
   zjh: string,
 ): { Birthday: string; Gender: string } | null {
   const id = (zjh ?? '').trim();
-  if ((zjlx ?? '').trim() !== '1' || id.length !== 18) return null; // dot-1950: zjlx dem khong suy Birthday/Gender
+  // dot-1994: 17 ky tu dau phai la so, ky tu cuoi so/X (checksum) —
+  // X o vi tri 15-17 (ma tuan tu) khong phai so giay to hop le, khong suy.
+  if ((zjlx ?? '').trim() !== '1' || !/^\d{17}[\dXx]$/.test(id)) return null; // dot-1950: zjlx dem khong suy Birthday/Gender
   const csrq = id.slice(6, 14);
   if (!/^\d{8}$/.test(csrq) || !/^\d$/.test(id.charAt(16))) return null;
   const Birthday = `${csrq.slice(0, 4)}-${csrq.slice(4, 6)}-${csrq.slice(6, 8)}`;
