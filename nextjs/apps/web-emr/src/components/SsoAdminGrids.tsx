@@ -21,7 +21,13 @@ const ghostCls =
 const PAGE_ROWS = 20;
 
 function text(v: unknown): string {
-  return v === null || v === undefined || v === '' ? '—' : String(v);
+  // dot-2049: như SsoAdminGrids MRQC dot-2047 — object/bool/trắng
+  // không hiện '[object Object]'/'true'/trắng thô.
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'object') return JSON.stringify(v);
+  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
+  return String(v).trim() === '' ? '—' : String(v);
 }
 
 function useSsoGrid<T>(action: string) {

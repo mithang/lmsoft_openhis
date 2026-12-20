@@ -37,8 +37,13 @@ function text(v: unknown): string {
   // dot-1865 (fix-forward verify dot-1860): giá trị toàn khoảng trắng
   // (cột char đệm hệ gốc) là trống như '' — hiện '—', giá trị thật giữ
   // nguyên văn kể cả đệm hai đầu, số 0 giữ '0'.
-  if (v === null || v === undefined || String(v).trim() === '') return '—';
-  return String(v);
+  // dot-2049: object/bool/số không hữu hạn không hiện thô
+  // ('[object Object]'/'true'/'Infinity') như SsoAdminGrids dot-2047.
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'object') return JSON.stringify(v);
+  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
+  return String(v).trim() === '' ? '—' : String(v);
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */

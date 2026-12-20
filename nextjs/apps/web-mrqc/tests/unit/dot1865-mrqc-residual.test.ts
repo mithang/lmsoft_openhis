@@ -45,7 +45,7 @@ describe('dot-1865: fix-forward verify dot-1860 — text() nguoi-dung + zt toàn
       ['UsersClient', users],
       ['UserDetailClient', detail],
     ] as const) {
-      expect(s, name).toContain("String(v).trim() === '') return '—'");
+      expect(s, name).toContain("String(v).trim() === '' ? '—' : String(v)"); // dot-2049 guard object/bool
       expect(s, name).not.toContain("v === ''");
     }
   });

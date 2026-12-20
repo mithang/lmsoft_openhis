@@ -20,7 +20,12 @@ type CategoryRow = Record<string, unknown>;
 const CATEGORY_PAGE_SIZE = 10;
 
 function fmt(v: unknown): string {
-  return v === null || v === undefined || v === '' ? '—' : String(v);
+  // dot-2049: object/bool/trắng không hiện '[object Object]'/'true' thô.
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'object') return JSON.stringify(v);
+  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
+  return String(v).trim() === '' ? '—' : String(v);
 }
 
 /** Phạm vi ngoại/nội trú: 0 chung / 1 ngoại trú / 2 nội trú (bằng chứng Base HOSP/Sett); mã khác giữ mã. */

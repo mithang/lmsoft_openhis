@@ -55,16 +55,22 @@ export function buildRecordsCsv(
   total?: number,
 ): string {
   const exported = Math.min(rows.length, RECORDS_EXPORT_MAX_ROWS);
+  // dot-2049: route xin MAX+1 dòng để biết chắc bị cắt kể cả khi
+  // payload lưới không có records/total (trước đây đúng 500 dòng thì
+  // không phân biệt được đủ hay bị cắt). Có total thật thì ghi tổng;
+  // chỉ biết còn dòng thừa thì ghi còn dòng chưa xuất, không bịa tổng.
   const knownTotal =
     typeof total === 'number' && Number.isFinite(total) && total > exported
       ? Math.floor(total)
-      : rows.length > exported
-        ? rows.length
-        : undefined;
+      : undefined;
   const lines: string[] = [];
   if (knownTotal !== undefined) {
     lines.push(
       `# Chỉ xuất ${exported} dòng đầu trên tổng ${knownTotal} dòng — thu hẹp bộ lọc để xuất phần còn lại.`,
+    );
+  } else if (rows.length > exported) {
+    lines.push(
+      `# Chỉ xuất ${exported} dòng đầu — còn dòng chưa xuất, thu hẹp bộ lọc để xuất phần còn lại.`,
     );
   }
   lines.push(RECORDS_EXPORT_COLUMNS.map((c) => csvCell(c.label)).join(','));
