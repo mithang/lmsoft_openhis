@@ -16,7 +16,15 @@ import { parseJsonBody } from '@/lib/json-body';
 const BodySchema = z.object({
   sendvo: z.object({
     xm: z.string().default(''),
-    jzh: z.string().default(''),
+    // dot-1847: jzh (số nhập viện, carry dot-1840) đệm khoảng
+    // trắng — ô nhập tay/URL ?jzh= dán mã, client không kiểm jzh —
+    // trước đây ghi nguyên văn vào ContentData tin (mẫu tin thay
+    // {jzh} nguyên văn, bản parsed ở da-gui cũng đệm) nên số nhập
+    // viện trong tin QC lệch mã hồ sơ chuẩn; nay trim như jzh
+    // can-lam-sang dot-1840, vắng/toàn khoảng trắng vẫn '' như
+    // mặc định cũ, không thêm 400. xm/ks/ch/zyys/fknr là text tự
+    // do, giữ nguyên văn.
+    jzh: z.string().trim().default(''),
     ks: z.string().default(''),
     ch: z.string().default(''),
     // dot-1646: zyys/fknr client bắt buộc (dot-321) — BFF default ''
@@ -39,7 +47,13 @@ const BodySchema = z.object({
   // dot-1695: sendvo .strict() — khóa lạ bị strip im lặng; form
   // client đúng 11 khóa MsgSendVo.
   }).strict(),
-  zyysgh: z.string().refine((v) => v.trim().length > 0),
+  // dot-1847: cùng lớp, cùng route — zyysgh mã người nhận nhập
+  // tay đệm khoảng trắng (kiểm trim client vẫn qua) trước đây gửi
+  // nguyên văn thành Recipient gốc so khớp exact nên tin tới mã
+  // không tồn tại mà vẫn báo gửi thành công; nay trim trước
+  // refine rỗng như bllx/zyh cham-diem dot-1827, mã chuẩn/toàn
+  // khoảng trắng 400 wording cũ giữ nguyên.
+  zyysgh: z.string().trim().refine((v) => v.length > 0),
 // dot-1695: cấp ngoài .strict() — khóa lạ (vd organizeId/dryRun) bị
 // strip rồi vẫn gửi tin thật; client chỉ gửi {sendvo,zyysgh}.
 }).strict();

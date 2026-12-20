@@ -87,7 +87,14 @@ const ItemSchema = z.object({
   BlmbId: z.string().trim().optional(),
   Bllmbmc: z.string().refine((v) => v.trim().length > 0),
   zklx: z.enum(['1', '2']),
-  Code: z.string().optional(),
+  // dot-1847: Code hạng mục (carry dot-1840) là khóa JOIN chấm
+  // điểm a.Code=b.ScoreCode exact (dot-1840 đã trim phía entity
+  // cham-diem) — payload cũ kèm Code đệm khoảng trắng trước đây
+  // ghi nguyên văn thành hạng mục mà điểm chấm theo Code chuẩn
+  // không bao giờ khớp; nay trim như BlmbId cùng schema, client
+  // thật không gửi Code nên vắng vẫn undefined, rỗng vẫn '' như
+  // cũ, không thêm 400.
+  Code: z.string().trim().optional(),
   Name: z.string().refine((v) => v.trim().length > 0),
   Remark: z.string().refine((v) => v.trim().length > 0),
   Score: z.number().finite().min(0),

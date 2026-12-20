@@ -62,7 +62,7 @@ describe('dot-1646 MRQC residual chắc chắn', () => {
     expect(caiDat).toContain('value: z.string().max(4000).refine((v) => v.trim().length > 0),');
     expect(tinNhan).toContain("zyys: z.string().default('').refine((v) => v.trim().length > 0),");
     expect(tinNhan).toContain("fknr: z.string().default('').refine((v) => v.trim().length > 0),");
-    expect(tinNhan).toContain('zyysgh: z.string().refine((v) => v.trim().length > 0),');
+    expect(tinNhan).toContain('zyysgh: z.string().trim().refine((v) => v.length > 0),'); // dot-1847 trim mã người nhận
     const nonBlank = (v: string) => v.trim().length > 0;
     expect(nonBlank('')).toBe(false);
     expect(nonBlank('   ')).toBe(false);
