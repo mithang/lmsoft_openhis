@@ -77,6 +77,7 @@ export function ChungTuForm({
   const [error, setError] = useState('');
   const productSeq = useRef(0);
   const optionsSeq = useRef(0);
+  const optionsPending = useRef(false);
   const numberSeq = useRef(0);
 
   const loadOptions = useCallback(async (m: ChungTuMode) => {
@@ -84,6 +85,7 @@ export function ChungTuForm({
     // phương thức của mode mới (chọn nhầm crkfs khác mode), lỗi cũ
     // không hiện ma sau khi đã đổi mode.
     const seq = ++optionsSeq.current;
+    optionsPending.current = true;
     try {
       const modes = rowsOf(await bffGet('StorageIOMode', { crkbz: m === 'in' ? '0' : '1' }));
       if (seq !== optionsSeq.current) return;
@@ -96,6 +98,8 @@ export function ChungTuForm({
     } catch (e) {
       if (seq !== optionsSeq.current) return;
       setError(friendlyErrorMessage(e, 'Không tải được danh mục phương thức/nhà cung cấp'));
+    } finally {
+      if (seq === optionsSeq.current) optionsPending.current = false;
     }
   }, []);
 
@@ -112,6 +116,11 @@ export function ChungTuForm({
     // nên setBusy(false) ở đây không mở khóa giữa lúc đang lưu.
     numberSeq.current += 1;
     setBusy(false);
+    // Xóa danh mục mode cũ: lúc chờ tải mode mới (hoặc tải lỗi)
+    // dropdown không còn option mode cũ dưới nhãn mode mới để
+    // chọn nhầm crkfs khác mode.
+    setCrkfsOptions([]);
+    setSuppliers([]);
     setHeader({ pdh: '', deliveryNo: '', crkfs: '', partnerId: '' });
     setLines([emptyChungTuLine()]);
     setNotice('');
@@ -198,6 +207,12 @@ export function ChungTuForm({
     // finally của nó không tắt busy của lần lưu (submit tự tắt ở finally).
     productSeq.current += 1;
     numberSeq.current += 1;
+    // Danh mục còn đang tải khi lưu (lưu được ở mode xuất vì crkfs
+    // không bắt buộc): vô hiệu lần tải cũ để lỗi muộn không hiện
+    // cạnh notice đã lưu, rồi nạp lại ở finally để không mất danh
+    // mục (mode không đổi được khi busy nên nạp đúng mode này).
+    const reloadOptions = optionsPending.current;
+    if (reloadOptions) optionsSeq.current += 1;
     setProductHits(null);
     setBusy(true);
     setError('');
@@ -215,6 +230,7 @@ export function ChungTuForm({
       setError(friendlyErrorMessage(e, 'Lưu chứng từ thất bại'));
     } finally {
       setBusy(false);
+      if (reloadOptions) void loadOptions(mode);
     }
   }
 

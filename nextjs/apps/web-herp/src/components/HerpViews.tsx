@@ -418,6 +418,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [searched, setSearched] = useState(false);
   const searchRef = useRef(search);
   searchRef.current = search;
+  const pageRef = useRef(page);
+  pageRef.current = page;
   // dot-1639: giá trị form hiện tại cho listener nạp lại option.
   const formRef = useRef(form);
   formRef.current = form;
@@ -1242,6 +1244,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       // dot-1639: xóa danh mục ở panel này -> select panel khác
       // cùng trang bỏ Id đã xóa, không chờ tải lại trang.
       if (a.action === config.deleteAction) broadcastHerpMutation(a.action);
+      // Ảnh chụp tươi nhất sau khi ghi xong: người dùng có thể đã
+      // sửa ô tìm kiếm/chuyển trang lúc chờ POST — tải lại theo
+      // giá trị đang hiện, không theo closure lúc bấm; nhờ vậy
+      // setSearch(nextSearch) ở nhánh refresh cũng không hoàn tác
+      // sửa đổi của người dùng, lưới không hiện dưới bộ lọc cũ.
+      const search = searchRef.current;
+      const page = pageRef.current;
       // dot-1761: nạp lại select tìm kiếm khai refreshSearchSelect
       // (pdId kiểm kê) trước khi tải lưới — lưới phải theo phiếu
       // chọn lại (mới bắt đầu/đầu danh sách sau hủy), không theo
