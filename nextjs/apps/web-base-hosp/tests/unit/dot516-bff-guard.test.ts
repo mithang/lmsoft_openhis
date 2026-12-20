@@ -27,7 +27,13 @@ import { middleware } from '@/middleware';
  * NextRequest) ghi đè signal?: AbortSignal (không null), nên init lấy
  * đúng kiểu constructor NextRequest thay vì RequestInit toàn cục; chỉ
  * đổi kiểu, runtime/assert không đổi.
- * CHƯA CHẠY theo cổng tài nguyên đóng — queued verifier.
+ * dot-2087: 38 -> 35 route KHÔNG phải mất route thật — dot-1998
+ * (80c2a2800) chủ đích prune 3 route luôn-503 BLOCKED-NO-API không
+ * caller: clients-data, hosp/organize, hosp/staff (tổ chức/nhân viên
+ * đọc thật qua BaseCrudClient Organize_GetTreeGridJson/
+ * Staff_GetGridJson trong /api/base; ROUTE-INVENTORY §6 đã ghi) nhưng
+ * quên cập nhật count ở đây. Khóa vắng mặt tường minh 3 route đã prune
+ * thay vì chỉ hạ count mù; thêm/xóa route vẫn phải sửa test có chủ đích.
  */
 
 const apiRoot = resolve(__dirname, '../../src/app/api');
@@ -73,9 +79,13 @@ function reqWithSession(
 describe('dot516 quét tĩnh mọi BFF route', () => {
   const routes = listRoutes(apiRoot);
 
-  it('đúng 38 route, miễn trừ đúng login/logout/sso-adopt/health', () => {
-    expect(routes).toHaveLength(38);
+  it('đúng 35 route (38 trừ 3 route 503 chết prune dot-1998), miễn trừ đúng login/logout/sso-adopt/health', () => {
+    expect(routes).toHaveLength(35);
     for (const exempt of EXEMPT) expect(routes).toContain(exempt);
+    // dot-1998 prune có chủ đích, không được hồi sinh route 503 chết.
+    for (const pruned of ['clients-data/route.ts', 'hosp/organize/route.ts', 'hosp/staff/route.ts']) {
+      expect(routes).not.toContain(pruned);
+    }
   });
 
   it('mọi route không miễn trừ đều có session guard + đường 401', () => {

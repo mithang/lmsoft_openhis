@@ -5,6 +5,7 @@ import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuLi
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
 import { normalizeSearchText } from '@/lib/browse-filter';
+import { intParamOf } from '@/lib/int-param';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,8 +34,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const q = (sp.q ?? '').trim();
   // dot-1629: page phải là số nguyên >= 1 (?page=2.5 trước đây hiện
   // "Trang 2.5" và cắt dòng lệch trang).
-  const pageRaw = Number(sp.page ?? '1');
-  const page = Number.isFinite(pageRaw) ? Math.max(1, Math.floor(pageRaw)) : 1;
+  // dot-2087: guard finite/floor cũ vẫn cho '0x10'->16/'1e2'->100 qua;
+  // intParamOf (mẫu sett dot-1675/dot-2086) chỉ nhận thập phân thuần,
+  // còn lại về trang 1.
+  const page = Math.max(1, intParamOf(sp.page, 1) || 1);
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 
