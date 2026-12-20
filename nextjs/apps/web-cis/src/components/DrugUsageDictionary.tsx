@@ -6,6 +6,7 @@ import {
   drugUsageCode,
   drugUsageRowKey,
   joinedUsageNames,
+  normalizeYplxCode,
   yplxLabel,
 } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
@@ -263,7 +264,11 @@ export function DrugUsageDictionary() {
                       // sai kiểu từng hiện 'Có'/'1, 2' ở cột mã.
                       render: (r) => <span data-testid="drug-usage-row">{displayText(drugUsageCode(r.yfCode))}</span>,
                     },
-                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => displayText(r.yfmc) },
+                    // dot-1881: tên cách dùng là ô chữ như mã yfCode/py
+                    // dot-1834/1841 — yfmc boolean/mảng sai kiểu từ JSON
+                    // cast từng hiện 'Có'/'k, n'; chuẩn hoá cùng helper,
+                    // tên thật (kể cả đệm) giữ nguyên sau trim.
+                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => displayText(normalizeYplxCode(r.yfmc)) },
                     // dot-1841: cột Mã vần là cột mã như yfCode dot-1834 —
                     // py boolean/mảng sai kiểu từ JSON cast từng hiện
                     // 'Có'/'1, 2'; chuẩn hoá cùng helper, py thật giữ nguyên.
@@ -371,7 +376,10 @@ export function DrugUsageDictionary() {
                     {
                       key: 'usageCount',
                       header: 'Số cách dùng',
-                      render: (r) => displayText(r.usageCount),
+                      // dot-1881: usageCount số thật giữ nguyên, nhưng
+                      // boolean/mảng sai kiểu từng hiện 'Có'/'1, 2' như
+                      // một số đếm thật; chuẩn hoá cùng helper -> '—'.
+                      render: (r) => displayText(normalizeYplxCode(r.usageCount)),
                     },
                   ]}
                 />

@@ -12,7 +12,7 @@ import {
   type PatiArea,
   type WardDeptRelation,
 } from '@/lib/ward-bed';
-import { displayText, errorText, objectRows } from '@/lib/text-normalize';
+import { displayText, errorText, foundFlagConsistent, objectRows } from '@/lib/text-normalize';
 
 /**
  * Khu bệnh / quan hệ khoa–khu — client CHỈ ĐỌC (dot-117 #130, CIS).
@@ -25,6 +25,7 @@ import { displayText, errorText, objectRows } from '@/lib/text-normalize';
 
 interface BffResponse {
   ok: boolean;
+  found?: boolean;
   data?: { areas: PatiArea[]; relations: WardDeptRelation[] };
   error?: string;
 }
@@ -41,7 +42,17 @@ async function fetchWardBed(): Promise<{ areas: PatiArea[]; relations: WardDeptR
   ) {
     throw new Error(errorText('Không tải được khu bệnh / quan hệ khoa–khu', json?.error));
   }
-  return json.data;
+  // dot-1881: route trả found = có khu hoặc có quan hệ, nhưng client
+  // từng bỏ qua cờ (họ dot-1811/1816) — found:false/'false'/thiếu kèm
+  // dòng vẫn hiện như tìm thấy, found:true rỗng lại báo chưa có khu
+  // thay vì sai shape. Xét theo dòng object thật như dot-1816:
+  // areas [null] + found:true là sai shape, fail-closed.
+  const areas = objectRows<PatiArea>(json.data.areas);
+  const relations = objectRows<WardDeptRelation>(json.data.relations);
+  if (!foundFlagConsistent(json.found, areas.length > 0 || relations.length > 0)) {
+    throw new Error(errorText('Không tải được khu bệnh / quan hệ khoa–khu', json?.error));
+  }
+  return { areas, relations };
 }
 
 // dot-1662: mã khu thật có thể là 'all' — dùng '' cho tất cả
