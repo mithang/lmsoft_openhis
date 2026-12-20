@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { buildSaveInventoryPayload, kiemKeRowKey, type KiemKeEdit } from '@/lib/kiem-ke-save';
+import { buildSaveInventoryPayload, isKiemKeEditChanged, kiemKeRowKey, type KiemKeEdit } from '@/lib/kiem-ke-save';
 import { identityText } from '@/lib/identity-text';
 import { gridTotalOf, intParamOf } from '@/lib/int-param';
 
@@ -230,11 +230,9 @@ export function KiemKeClient() {
   const changedCount = rows.reduce((count, r, i) => {
     const edit = edits[kiemKeRowKey(r, i, theoLo)];
     if (!edit) return count;
-    // dot-2060: bản nạp qua identityText — bool/mảng không thành
-    // baseline 1/5 giả khi so đã-sửa (rác coi 0 như loadedInt).
-    const deptChanged = Number(edit.deptSjsl) !== Number(identityText(r.deptSjsl) || 0) || edit.deptSjsl.trim() === '';
-    const minChanged = Number(edit.minSjsl) !== Number(identityText(r.minSjsl) || 0) || edit.minSjsl.trim() === '';
-    return deptChanged || minChanged ? count + 1 : count;
+    // dot-2103: so đã-sửa theo đúng luật lưu (isKiemKeEditChanged)
+    // thay Number() trần từng coi '0x10' = bản nạp 16 là chưa sửa.
+    return isKiemKeEditChanged(r, edit) ? count + 1 : count;
   }, 0);
 
   function confirmDiscardEdits(): boolean {

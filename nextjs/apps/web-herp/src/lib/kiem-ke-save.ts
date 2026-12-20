@@ -85,6 +85,22 @@ export function kiemKeRowKey(row: KiemKeLoadedRow, index: number, theoLo: boolea
   return id === '' ? `row-${index}` : id;
 }
 
+/**
+ * dot-2103: dòng đã sửa thật theo ĐÚNG luật buildSaveInventoryPayload
+ * (parseNonNegativeInt + loadedInt) cho changedCount/confirm bỏ sửa
+ * ở KiemKeClient. Client cũ so Number() trần: gõ '0x10' khi bản nạp
+ * 16 bị coi chưa sửa (bỏ trang không cảnh báo, bấm lưu lại báo lỗi
+ * định dạng), bản nạp '0x10' (loadedInt=0 khi lưu) so với gõ '16'
+ * cũng coi chưa sửa trong khi lưu gửi delta thật. Ô sai định dạng
+ * luôn tính đã sửa để không bị bỏ lặng lẽ.
+ */
+export function isKiemKeEditChanged(row: KiemKeLoadedRow, edit: KiemKeEdit): boolean {
+  const dept = parseNonNegativeInt(edit.deptSjsl);
+  const min = parseNonNegativeInt(edit.minSjsl);
+  if (dept === null || min === null) return true;
+  return dept !== loadedInt(row.deptSjsl) || min !== loadedInt(row.minSjsl);
+}
+
 export function buildSaveInventoryPayload(args: {
   rows: KiemKeLoadedRow[];
   edits: Record<string, KiemKeEdit>;

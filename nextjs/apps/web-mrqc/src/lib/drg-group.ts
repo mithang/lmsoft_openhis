@@ -73,13 +73,32 @@ export function buildDrgRecordFromData(
     throw new DrgRecordNotFoundError(`Không tìm thấy hồ sơ nội trú có số nhập viện ${zyh}`);
   }
   const zdList = [...diags]
-    .filter((d) => d.Zddm && d.Zddm.trim().length > 0)
+    // dot-2103: cùng mẫu CIS dot-1756 — Zddm boolean/object/số từng
+    // vỡ .trim() (truthy không có trim), phần tử diag null cũng vậy;
+    // ZdOrder Number() trần biến ''->0 xếp lên đầu, '0x10'->16/
+    // '1e2'->100/bool true->1 thành thứ tự chẩn đoán giả gửi engine
+    // DRG. Chỉ mã chuỗi/số hữu hạn mới là chẩn đoán; thứ tự chỉ số
+    // thập phân thuần (số hữu hạn hoặc chuỗi thập phân), còn lại
+    // xuống cuối như thiếu ZdOrder.
+    .filter(
+      (d) =>
+        d !== null &&
+        typeof d === 'object' &&
+        ((typeof d.Zddm === 'string' && d.Zddm.trim().length > 0) ||
+          (typeof d.Zddm === 'number' && Number.isFinite(d.Zddm))),
+    )
     .sort((a, b) => {
-      const oa = a.ZdOrder === null || a.ZdOrder === undefined ? Number.MAX_SAFE_INTEGER : Number(a.ZdOrder);
-      const ob = b.ZdOrder === null || b.ZdOrder === undefined ? Number.MAX_SAFE_INTEGER : Number(b.ZdOrder);
-      return (Number.isNaN(oa) ? Number.MAX_SAFE_INTEGER : oa) - (Number.isNaN(ob) ? Number.MAX_SAFE_INTEGER : ob);
+      const order = (v: unknown): number => {
+        if (typeof v === 'number') return Number.isFinite(v) ? v : Number.MAX_SAFE_INTEGER;
+        if (typeof v !== 'string') return Number.MAX_SAFE_INTEGER;
+        const text = v.trim();
+        if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return Number.MAX_SAFE_INTEGER;
+        const n = Number(text);
+        return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER;
+      };
+      return order(a.ZdOrder) - order(b.ZdOrder);
     })
-    .map((d) => (d.Zddm as string).trim());
+    .map((d) => String(d.Zddm).trim());
   if (zdList.length === 0) {
     throw new DrgRecordNotFoundError(`Hồ sơ ${zyh} không có chẩn đoán nào để nhóm DRG`);
   }

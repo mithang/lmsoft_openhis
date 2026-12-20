@@ -60,9 +60,14 @@ export function jxCounts(rows: MedicineRowLike[]): JxCount[] {
   return [...counts.entries()]
     .map(([jx, count]) => ({ jx, count }))
     .sort((a, b) => {
-      const na = Number(a.jx);
-      const nb = Number(b.jx);
-      if (Number.isInteger(na) && Number.isInteger(nb)) return na - nb;
+      // dot-2103: cùng mẫu dot-2102 (base-hosp/base-web) — jx là MÃ
+      // chuỗi, Number() trần sắp '0x10' như 16, '1e2' như 100,
+      // '+5'/'5.0' như 5 trong dropdown. Chỉ mã nguyên thập phân
+      // thuần mới so số (BigInt để mã dài không mất chính xác);
+      // còn lại locale như cũ.
+      const na = /^-?\d+$/.test(a.jx) ? BigInt(a.jx) : null;
+      const nb = /^-?\d+$/.test(b.jx) ? BigInt(b.jx) : null;
+      if (na !== null && nb !== null) return na < nb ? -1 : na > nb ? 1 : a.jx.localeCompare(b.jx);
       return a.jx.localeCompare(b.jx);
     });
 }
