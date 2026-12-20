@@ -7,7 +7,8 @@ import { CheckTree } from '@/components/CheckTree';
 import { ztLabel } from '@/lib/menu-admin';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 import {
-  buildTree, checkedIds, normalizeRole, normalizeTreeNode,
+  buildTree, checkedIds, clampRolePage, normalizeRole, normalizeTreeNode,
+  rolePageCount, roleTotal, ROLE_PAGE_SIZE,
   type RoleRow, type TreeNode,
 } from '@/lib/sso-admin-shared';
 
@@ -19,6 +20,13 @@ import {
  */
 export function RoleClient() {
   const [roles, setRoles] = useState<RoleRow[]>([]);
+  // dot-2037: tổng/trang thật từ records gốc (trước đây cố định
+  // page 1/rows 100, vai trò 101+ cắt im lặng + tổng hiện sai).
+  // appliedKeyword = từ khóa của lần tải gần nhất để chuyển trang/
+  // tải lại sau lưu-xóa không nhảy theo ô nhập đang gõ dở.
+  const [roleTotalCount, setRoleTotalCount] = useState(0);
+  const [rolePage, setRolePage] = useState(1);
+  const [appliedKeyword, setAppliedKeyword] = useState('');
   const [keyword, setKeyword] = useState('');
   const [selected, setSelected] = useState<RoleRow | null>(null);
   const [form, setForm] = useState({ name: '', code: '', description: '', px: '', zt: true, organizeId: '' });
@@ -30,11 +38,22 @@ export function RoleClient() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const loadRoles = useCallback(async (kw: string) => {
+  const loadRoles = useCallback(async (kw: string, pageNo = 1): Promise<void> => {
+    const wanted = Math.max(1, Math.trunc(pageNo) || 1);
     const raw = await ssoAdmin<{ rows?: unknown[]; records?: number }>('GetRoleGridJson', {
-      keyword: kw, page: 1, rows: 100,
+      keyword: kw, page: wanted, rows: ROLE_PAGE_SIZE,
     });
-    setRoles((raw?.rows ?? []).map(normalizeRole));
+    const rows = (raw?.rows ?? []).map(normalizeRole);
+    const total = roleTotal(raw?.records, rows.length);
+    // Xóa vai trò cuối của trang cuối: trang yêu cầu vượt tổng mới
+    // thì tải lại trang cuối thật thay vì lưới rỗng + tổng > 0.
+    if (total > 0 && wanted > rolePageCount(total)) {
+      return loadRoles(kw, rolePageCount(total));
+    }
+    setRoles(rows);
+    setRoleTotalCount(total);
+    setRolePage(clampRolePage(wanted, total));
+    setAppliedKeyword(kw);
   }, []);
 
   useEffect(() => {
@@ -95,7 +114,7 @@ export function RoleClient() {
       },
     });
     setMsg(`Đã lưu vai trò ${form.name}`);
-    await loadRoles(keyword);
+    await loadRoles(appliedKeyword, rolePage);
     const fresh = roles.find((r) => r.id === id);
     if (fresh) await openRole({ ...fresh, name: form.name });
     });
@@ -106,7 +125,7 @@ export function RoleClient() {
     await ssoAdmin('DeleteRoleForm', { keyValue: role.id });
     setMsg(`Đã xóa vai trò ${role.name}`);
     setSelected(null);
-    await loadRoles(keyword);
+    await loadRoles(appliedKeyword, rolePage);
   });
 
   const saveRoleUsers = () => run(async () => {
@@ -137,11 +156,21 @@ export function RoleClient() {
         <label className={`${labelCls} grow`}>Tìm vai trò (tên / mã)
           <input data-testid="role-search" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Ví dụ: Quản trị" />
         </label>
-        <button type="button" className={btnGhostCls} disabled={busy} onClick={() => run(() => loadRoles(keyword))}>Tìm</button>
+        <button type="button" className={btnGhostCls} disabled={busy} onClick={() => run(() => loadRoles(keyword, 1))}>Tìm</button>
         <button type="button" className={btnCls} disabled={busy} data-testid="role-new" onClick={() => void openRole(null)}>Thêm vai trò</button>
       </div>
 
-      <p className="text-sm text-slate-600" data-testid="role-count">Tổng số: {roles.length} vai trò</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm text-slate-600" data-testid="role-count">
+          Tổng số: {roleTotalCount} vai trò · trang {rolePage}/{rolePageCount(roleTotalCount)}
+        </p>
+        {rolePageCount(roleTotalCount) > 1 ? (
+          <span className="flex gap-2">
+            <button type="button" className={btnGhostCls} data-testid="role-prev" disabled={busy || rolePage <= 1} onClick={() => run(() => loadRoles(appliedKeyword, rolePage - 1))}>Trang trước</button>
+            <button type="button" className={btnGhostCls} data-testid="role-next" disabled={busy || rolePage >= rolePageCount(roleTotalCount)} onClick={() => run(() => loadRoles(appliedKeyword, rolePage + 1))}>Trang sau</button>
+          </span>
+        ) : null}
+      </div>
       <div data-testid="role-table">
         <AppTable caption="Danh sách vai trò" columns={[
           { key: 'name', header: 'Tên vai trò', render: (r: RoleRow) => r.name },
