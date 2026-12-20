@@ -233,6 +233,45 @@ export function trimmedFieldValues(
   );
 }
 
+/**
+ * dot-1961: select danh mục (catalogField/qkdj) lúc danh mục chưa tải
+ * là ô nhập mã tay — người dùng gõ mã trước, danh mục tải xong field
+ * đổi thành select mà giá trị đang giữ không khớp option nào (mã lạ,
+ * khác hoa/thường, đệm khoảng trắng) thì select hiện trống như chưa
+ * chọn trong khi state vẫn giữ mã đó để gửi đi (filter GridPanel/
+ * payload ActionForm) — giá trị áp dụng bị giấu khỏi người dùng.
+ * Giải hiển thị thuần: option trùng value giữ mục đầu (key React);
+ * khớp trim/không phân biệt hoa-thường thì hiện option danh mục đó
+ * (state/payload nguyên văn, không tự sửa mã đã gõ); mã lạ thêm
+ * option `Mã X (chưa xác minh ý nghĩa)` như nhãn cột danh mục để
+ * người dùng thấy và đổi được; rỗng/toàn khoảng trắng giữ nguyên
+ * như cũ (option rỗng Vui lòng chọn/Tất cả quyết hiển thị).
+ */
+export function resolveSelectDisplay(
+  options: readonly { value: string; label: string }[],
+  value: string,
+): { options: { value: string; label: string }[]; displayValue: string } {
+  const seen = new Set<string>();
+  const deduped = options.filter((o) => {
+    if (seen.has(o.value)) return false;
+    seen.add(o.value);
+    return true;
+  });
+  const code = value.trim();
+  if (!code) return { options: deduped, displayValue: value };
+  if (deduped.some((o) => o.value === value)) {
+    return { options: deduped, displayValue: value };
+  }
+  const matched = deduped.find(
+    (o) => o.value.trim().toLowerCase() === code.toLowerCase(),
+  );
+  if (matched) return { options: deduped, displayValue: matched.value };
+  return {
+    options: [...deduped, { value, label: `Mã ${code} (chưa xác minh ý nghĩa)` }],
+    displayValue: value,
+  };
+}
+
 export function departmentOptionsFromRows(
   rows: readonly { departmentCode?: unknown; departmentName?: unknown }[],
 ): { code: string; name: string }[] {

@@ -152,10 +152,10 @@ export function DrugUsageDictionary() {
               Tất cả
             </AppButton>
             <AppButton type="button" variant={yplx === '1' ? 'primary' : 'secondary'} aria-pressed={yplx === '1'} onClick={() => onYplx('1')}>
-              Thuốc tây (yplx=1)
+              Thuốc tây
             </AppButton>
             <AppButton type="button" variant={yplx === '2' ? 'primary' : 'secondary'} aria-pressed={yplx === '2'} onClick={() => onYplx('2')}>
-              Thuốc đông y (yplx=2)
+              Thuốc đông y
             </AppButton>
           </div>
         </fieldset>
@@ -188,7 +188,7 @@ export function DrugUsageDictionary() {
           {yplx ? ` — loại ${yplxLabel(yplx)}` : ''}
         </p>
         <p className="mt-1 text-sm text-slate-600">
-          Bấm “Chép mã” ở một cách dùng để chép mã yfCode rồi dán vào ô nhập trên phiếu gây mê.
+          Bấm “Chép mã” ở một cách dùng để chép mã cách dùng rồi dán vào ô nhập trên phiếu gây mê.
         </p>
         <div data-testid="drug-usage-board" className="mt-3">
           {usageLoading && <p data-testid="drug-usage-loading">Đang tải danh mục cách dùng…</p>}

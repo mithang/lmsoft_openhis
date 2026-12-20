@@ -199,7 +199,7 @@ export function UsersClient() {
           }}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
         >
-          Account: {order === 'asc' ? 'A → Z' : 'Z → A'}
+          Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Số dòng / trang

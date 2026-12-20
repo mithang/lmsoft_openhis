@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
-import { formatNumber } from '@his-next/i18n';
+import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { drugUsagePyText, drugUsageYplxCellText, drugUsageZtCellText, filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
@@ -102,40 +102,43 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const effectivePage = clampListPage(page, totalPages);
   const pageRows = filtered ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage) : [];
 
+  // dot-1961: detail lỗi cũ String(reason) hiện thô 'Error: fetch
+  // failed'/''/'null' — bản sao sót friendlyErrorMessage mọi BFF/
+  // client khác đã dùng; lỗi nghiệp vụ tiếng Việt giữ nguyên.
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
       endpoint: 'Hệ thống gốc',
       status: orgRes.status,
-      detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
+      detail: orgRes.status === 'rejected' ? friendlyErrorMessage(orgRes.reason, 'Không rõ lỗi') : `${orgRes.value.length} tổ chức`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'Hệ thống gốc',
       status: deptRes.status,
-      detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
+      detail: deptRes.status === 'rejected' ? friendlyErrorMessage(deptRes.reason, 'Không rõ lỗi') : `${deptRes.value.length} khoa`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
       endpoint: 'Hệ thống gốc',
       status: userRes.status,
-      detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
+      detail: userRes.status === 'rejected' ? friendlyErrorMessage(userRes.reason, 'Không rõ lỗi') : `${userRes.value.total} người dùng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'Hệ thống gốc',
       status: menuRes.status,
-      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
+      detail: menuRes.status === 'rejected' ? friendlyErrorMessage(menuRes.reason, 'Không rõ lỗi') : `${menuRes.value.length} mục menu`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
       endpoint: 'Hệ thống gốc',
       status: appsRes.status,
-      detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
+      detail: appsRes.status === 'rejected' ? friendlyErrorMessage(appsRes.reason, 'Không rõ lỗi') : `${appsRes.value.length} ứng dụng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
   ];
@@ -214,7 +217,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {todayPats ? (
                 <p className="text-3xl font-bold text-teal-700">{formatNumber(todayPats.length)}</p>
               ) : (
-                <ErrorState title="Không tải được đăng ký mổ hôm nay" description={patRes.status === 'rejected' ? String(patRes.reason) : 'Không rõ lỗi'} />
+                <ErrorState title="Không tải được đăng ký mổ hôm nay" description={patRes.status === 'rejected' ? friendlyErrorMessage(patRes.reason, 'Không rõ lỗi') : 'Không rõ lỗi'} />
               )}
               <p className="mt-1 text-sm">
                 <Link prefetch={false} href="/lich-mo" className="font-semibold text-teal-700 hover:underline">Mở Đơn xin mổ / Lịch mổ</Link>
@@ -225,7 +228,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {arrangeGrid ? (
                 <p className="text-3xl font-bold text-teal-700">{formatNumber(arrangeGrid.records || arrangeGrid.total)}</p>
               ) : (
-                <ErrorState title="Không tải được lịch sắp xếp" description={arrangeRes.status === 'rejected' ? String(arrangeRes.reason) : 'Không rõ lỗi'} />
+                <ErrorState title="Không tải được lịch sắp xếp" description={arrangeRes.status === 'rejected' ? friendlyErrorMessage(arrangeRes.reason, 'Không rõ lỗi') : 'Không rõ lỗi'} />
               )}
               <p className="mt-1 text-sm">
                 <Link prefetch={false} href="/sap-xep" className="font-semibold text-teal-700 hover:underline">Mở Sắp xếp ca mổ</Link>

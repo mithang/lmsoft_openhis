@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { actionSuccessText, columnCellText, firstNonEmptyText, gridPageRows, isEmptyCellValue, lookupNestedRows, lookupObjectRows, trimmedFieldValues, type LookupNestedSection } from '@/lib/or-lookup';
+import { actionSuccessText, columnCellText, firstNonEmptyText, gridPageRows, isEmptyCellValue, lookupNestedRows, lookupObjectRows, resolveSelectDisplay, trimmedFieldValues, type LookupNestedSection } from '@/lib/or-lookup';
 import type { CatalogOption } from '@/lib/or-catalog-options';
 
 /**
@@ -118,9 +118,15 @@ function FieldControl({ f, value, onChange, required }: {
   f: Field; value: string; onChange: (v: string) => void; required?: boolean;
 }) {
   if (f.type === 'select') {
+    // dot-1961: mã gõ tay trước khi danh mục tải xong không khớp
+    // option nào thì select hiện trống mà state vẫn gửi mã đó —
+    // resolveSelectDisplay hiện đúng giá trị đang giữ (khớp
+    // trim/hoa-thường hiện tên danh mục, mã lạ hiện chưa xác minh),
+    // state/payload/filter không đổi.
+    const { options, displayValue } = resolveSelectDisplay(f.options ?? [], value);
     return (
-      <select className={inputCls} required={required} value={value} onChange={(e) => onChange(e.target.value)}>
-        {(f.options ?? []).map((o) => (
+      <select className={inputCls} required={required} value={displayValue} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
       </select>
