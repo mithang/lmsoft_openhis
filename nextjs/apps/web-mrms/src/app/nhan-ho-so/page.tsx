@@ -14,7 +14,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Ký nhận bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Sách hồ sơ chờ ký nhận thật; cập nhật trạng thái ký nhận.</p>
+      <p className="mt-1 text-sm text-slate-600">Danh sách hồ sơ chờ ký nhận thật; cập nhật trạng thái ký nhận.</p>
       {/* dot-1554: cột theo colModel gốc Receive.cshtml:408-448
           (zybz/zyh/xm/DeptName/sex/cqrq/zdmc/cyzdmc) + RecordStu
           "Trạng thái bệnh án" (có trong SQL, trạng thái tab ký nhận);

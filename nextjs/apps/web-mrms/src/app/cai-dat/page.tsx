@@ -16,7 +16,7 @@ export default async function Page() {
       <p className="mt-1 text-sm text-slate-600">Cấu hình hệ thống MRMS qua API gốc — đọc và sửa giá trị thật.</p>
       <ParityGrid
         endpoint="/api/Default/SysConfigList"
-        note="Sách của tổ chức (đang dùng, tối đa 100 dòng, sắp theo thứ tự/Mã) qua API gốc."
+        note="Danh sách của tổ chức (đang dùng, tối đa 100 dòng, sắp theo thứ tự/Mã) qua API gốc."
         filters={[{ name: 'keyword', label: 'Từ khóa (Mã/Tên cấu hình)' }]}
         columns={[
           { key: 'Code', label: 'Mã' }, { key: 'Name', label: 'Tên' },
