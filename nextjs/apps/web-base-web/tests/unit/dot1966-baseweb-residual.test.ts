@@ -9,6 +9,7 @@ import { derivedColumnValue, rowAllowEdit } from '@/lib/derived-column';
 import { normalizeOrg } from '@/lib/orgs';
 import { normalizeRegApp } from '@/lib/reg-apps';
 import { filterByDepartmentCode } from '@/lib/users';
+import { deptOptionsFromRows } from '@/app/quan-tri/nguoi-dung/UsersClient';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -101,8 +102,29 @@ describe('dot-1966 fix-forward needle dot1533 + trim/busy/decimal residual', () 
       normalizeRegApp({ appId: ' His.NextJS ', appName: '  Cổng  ', domain: '  ', authType: 2 }),
     ).toMatchObject({ appId: 'His.NextJS', appName: 'Cổng', domain: '', authType: 2 });
     const users = read('src/app/quan-tri/nguoi-dung/UsersClient.tsx');
-    expect(users).toContain("const code = (row.departmentCode ?? '').trim();");
-    expect(users).toContain("seen.set(code, (row.departmentName ?? '').trim() || code);");
+    // dot-2046 fix-forward: dot-2032 thay gom khoa inline bằng
+    // deptOptionsFromRows (trim + dedupe hoa-thường + bỏ mã
+    // trắng/NaN/Infinity + tên trống lùi mã/nâng tên) — chặt hơn
+    // needle cũ, không sửa runtime.
+    expect(
+      deptOptionsFromRows([
+        { departmentCode: ' KS01 ', departmentName: ' Khoa Nội ' },
+        { departmentCode: 'ks01', departmentName: '' },
+        { departmentCode: 'KS04', departmentName: null },
+        { departmentCode: '  ', departmentName: 'Bỏ' },
+        { departmentCode: null, departmentName: 'Bỏ' },
+      ]),
+    ).toEqual([
+      { code: 'KS01', name: 'Khoa Nội' },
+      { code: 'KS04', name: 'KS04' },
+    ]);
+    expect(users).toContain('? String(raw).trim()');
+    expect(users).toContain(
+      "if (!code || code === 'NaN' || code === 'Infinity' || code === '-Infinity') continue;",
+    );
+    expect(users).toContain('const key = code.toLowerCase();');
+    expect(users).toContain('else if (!existing) seen.set(key, { code, name: code });');
+    expect(users).not.toContain("const code = (row.departmentCode ?? '').trim();");
     expect(users).toContain('export function ztText(zt: string | null | undefined): string {');
     expect(users).toContain('{ztText(r.zt)}');
     expect(users).not.toContain("r.zt === '1'");
