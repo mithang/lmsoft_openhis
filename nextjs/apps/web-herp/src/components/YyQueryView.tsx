@@ -33,6 +33,18 @@ import {
  * kể cả null/0 vẫn thắng biến thể. Chỉ hiển thị: param lấy chi
  * tiết YY155/158 (row[param]) giữ exact như cũ, không case-fold
  * khóa gửi đi (verify dot-1731 mục 2).
+ *
+ * dot-1818: search/showDetail chưa có seq (supplier đã có) —
+ * bấm Chi tiết dòng A chậm rồi dòng B nhanh thì A về muộn ghi
+ * đè panel B, lỗi A cũ hiện ma kèm xóa panel B, đổi mã YY/đóng
+ * panel khi đang chờ thì response cũ hiện lại dưới mã mới/tự
+ * mở lại, search cũ về sau detail mới ghi đè lưới. Nay
+ * querySeq dùng chung tăng đồng bộ khi dispatch (search sau
+ * guard/confirm, detail kể cả nhánh thiếu param), guard cả
+ * fulfilled lẫn rejected, finally chỉ lần mới nhất tắt
+ * loading; đổi mã/đóng panel/guard lỗi/thiếu param tăng seq
+ * vô hiệu pending cũ. Param chi tiết row[param] exact giữ
+ * nguyên, không case-fold.
  */
 
 type Row = Record<string, unknown>;
@@ -131,6 +143,7 @@ export function YyQueryView() {
   const [supplierError, setSupplierError] = useState('');
   const supplierTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const supplierSeq = useRef(0);
+  const querySeq = useRef(0);
   const variant = YY_VARIANTS[code];
 
   function resetSupplier() {
@@ -144,6 +157,8 @@ export function YyQueryView() {
   }
 
   function changeCode(next: string) {
+    querySeq.current += 1;
+    setLoading(false);
     setCode(next);
     setValues(defaultYyValues(next));
     setRows(null);
@@ -191,23 +206,27 @@ export function YyQueryView() {
 
   async function search() {
     const guard = validateYySearch(code, values);
-    if (guard) { setError(guard); return; }
+    if (guard) { querySeq.current += 1; setLoading(false); setError(guard); return; }
     const confirmSpec = variant.confirmWhenAllEmpty;
     if (confirmSpec
       && confirmSpec.fields.every((f) => !(values[f] ?? '').trim())
       && !window.confirm(confirmSpec.message)) {
       return;
     }
+    const seq = ++querySeq.current;
     setLoading(true);
     setError('');
     setDetail(null);
     try {
-      setRows(await fetchYy(code, values));
+      const data = await fetchYy(code, values);
+      if (seq !== querySeq.current) return;
+      setRows(data);
     } catch (e) {
+      if (seq !== querySeq.current) return;
       setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       setRows(null);
     } finally {
-      setLoading(false);
+      if (seq === querySeq.current) setLoading(false);
     }
   }
 
@@ -216,18 +235,24 @@ export function YyQueryView() {
     const { code: detailCode, param } = variant.detail;
     const value = String(row[param] ?? '').trim();
     if (!value) {
+      querySeq.current += 1;
+      setLoading(false);
       setError(`Dòng đã chọn không có ${param} để lấy chi tiết YY${detailCode}`);
       return;
     }
+    const seq = ++querySeq.current;
     setLoading(true);
     setError('');
     try {
-      setDetail({ code: detailCode, rows: await fetchYy(detailCode, { [param]: value }) });
+      const data = await fetchYy(detailCode, { [param]: value });
+      if (seq !== querySeq.current) return;
+      setDetail({ code: detailCode, rows: data });
     } catch (e) {
+      if (seq !== querySeq.current) return;
       setError(friendlyErrorMessage(e, 'Không tải được chi tiết'));
       setDetail(null);
     } finally {
-      setLoading(false);
+      if (seq === querySeq.current) setLoading(false);
     }
   }
 
@@ -383,7 +408,7 @@ export function YyQueryView() {
             <h2 className="font-semibold text-slate-900">
               {`YY${detail.code} — ${YY_VARIANTS[detail.code].title}`}
             </h2>
-            <button type="button" className={btn2Cls} onClick={() => setDetail(null)}>Đóng</button>
+            <button type="button" className={btn2Cls} onClick={() => { querySeq.current += 1; setLoading(false); setDetail(null); }}>Đóng</button>
           </div>
           <YyTable
             columns={YY_VARIANTS[detail.code].columns}
