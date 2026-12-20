@@ -64,7 +64,7 @@ describe('dot-1673 PDS fix-forward verify dot-1665 + cxjje 0.00', () => {
     expect(view).toContain('return "0.00";');
     const page = readApp('src/app/danh-muc-he-thong/page.tsx');
     expect(page).toContain(
-      "{ key: 'cxjje', header: 'Giá trần BHYT', align: 'right', labels: { '0': '0.00' } }",
+      "{ key: 'cxjje', header: 'Giá trần BHYT', labels: { '0': '0.00' } }",
     );
     // Không defaultLabel cho cxjje: null/rỗng không bịa 0.00.
     expect(page).not.toContain("labels: { '0': '0.00' }, defaultLabel");

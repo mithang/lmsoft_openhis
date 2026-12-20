@@ -80,7 +80,7 @@ describe('dot-1846 PDS thứ tự cột/form quay-thuoc + KsFypz đúng gốc', 
       "listEndpoint: '/api/PharmacyWindow/GetWindowsInformation', paged: true,",
       "rowKey: 'yfckId'",
       "submitEndpoint: '/api/PharmacyWindow/submitForm'",
-      "searchPlaceholder: 'Mã/tên cửa sổ'",
+      "searchPlaceholder: 'Tên/Mã'",
     ]) {
       expect(src, lit).toContain(lit);
     }

@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /danh-muc-he-thong — dot-150 parity SysMedicineController. dot-1661: filter gốc SysMedicine/Index (zt Tất cả/0 Không hiệu lực/1 Hiệu lực mặc định Tất cả + phân loại thuốc ypflCode chọn từ GetListSelectJson, rỗng bỏ lọc) trước đây thiếu hẳn nên không lọc được thuốc đã tắt/theo phân loại dù API GridRequest + SQL GetPaginationList đọc cả hai (zt/ypflCode rỗng bỏ lọc); placeholder theo gốc/SQL keyword LIKE ypCode/ypmc/gjybdm/ybdm/py. dot-1665: bổ sung cột hiển thị gốc SysMedicine/Index mà SQL GetPaginationList select thật (ybdm/gjybmc/gjybdm/zfxz formatter 0..6/bzdw/mzcls/mzcldw/zycls/zycldw/djdw/zfbl/sfdlMc/ycmc/ypbzdm/mzzybz formatter 0 Dùng chung/1 Ngoại trú/2 Nội trú/khác Khác/cxjje/CreateTime) trước đây FE chỉ có 6 cột nên không đối chiếu được BHYT/tự trả/đơn vị lẻ; không thêm cột hidden gốc (xnhybdm/spm/py/isSynch). dot-1687: SQL GetPaginationList nay select x.CreatorCode/x.LastModifierCode/x.LastModifyTime/x.px (entity xt_yp + VO đã có field, px ghi modelyp.px) nên gắn 4 cột gốc Người tạo/Sửa cuối/Thời gian sửa cuối/Sắp xếp quanh CreateTime. dot-1673: cxjje=0 hiện '0.00' đúng formatter gốc SysMedicine/Index (cxjje==0||null -> "0.00") qua labels opt-in; null vẫn '—' không bịa số 0 cho dữ liệu thiếu, khác gốc có chủ đích đã ghi từ dot-1665. */
+/** /danh-muc-he-thong — dot-150 parity SysMedicineController. dot-1661: filter gốc SysMedicine/Index (zt Tất cả/0 Không hiệu lực/1 Hiệu lực mặc định Tất cả + phân loại thuốc ypflCode chọn từ GetListSelectJson, rỗng bỏ lọc) trước đây thiếu hẳn nên không lọc được thuốc đã tắt/theo phân loại dù API GridRequest + SQL GetPaginationList đọc cả hai (zt/ypflCode rỗng bỏ lọc); placeholder theo gốc/SQL keyword LIKE ypCode/ypmc/gjybdm/ybdm/py. dot-1665: bổ sung cột hiển thị gốc SysMedicine/Index mà SQL GetPaginationList select thật (ybdm/gjybmc/gjybdm/zfxz formatter 0..6/bzdw/mzcls/mzcldw/zycls/zycldw/djdw/zfbl/sfdlMc/ycmc/ypbzdm/mzzybz formatter 0 Dùng chung/1 Ngoại trú/2 Nội trú/khác Khác/cxjje/CreateTime) trước đây FE chỉ có 6 cột nên không đối chiếu được BHYT/tự trả/đơn vị lẻ; không thêm cột hidden gốc (xnhybdm/spm/py/isSynch). dot-1687: SQL GetPaginationList nay select x.CreatorCode/x.LastModifierCode/x.LastModifyTime/x.px (entity xt_yp + VO đã có field, px ghi modelyp.px) nên gắn 4 cột gốc Người tạo/Sửa cuối/Thời gian sửa cuối/Sắp xếp quanh CreateTime. dot-1673: cxjje=0 hiện '0.00' đúng formatter gốc SysMedicine/Index (cxjje==0||null -> "0.00") qua labels opt-in; null vẫn '—' không bịa số 0 cho dữ liệu thiếu, khác gốc có chủ đích đã ghi từ dot-1665. dot-1858: align đúng colModel SysMedicine/Index — lsj/mzcls/zycls/zfbl/cxjje bỏ align right (gốc 'left'), zt align 'center' (gốc center; nhãn 'Trạng thái' giữ, gốc 'Hiệu lực' là residual nhãn riêng); ypgg/audit center vốn đúng gốc giữ nguyên. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -25,22 +25,22 @@ export default async function Page() {
             '0': 'Được thanh toán', '1': 'Tự trả', '2': 'Tự trả theo loại',
             '3': 'Tự túc hoàn toàn', '4': 'Hạng A', '5': 'Hạng B', '6': 'Hạng C',
           } },
-          { key: 'lsj', header: 'Giá bán lẻ', align: 'right' },
+          { key: 'lsj', header: 'Giá bán lẻ' },
           { key: 'bzdw', header: 'Đơn vị đóng gói' },
-          { key: 'mzcls', header: 'Số lẻ ngoại trú', align: 'right' },
+          { key: 'mzcls', header: 'Số lẻ ngoại trú' },
           { key: 'mzcldw', header: 'Đơn vị lẻ ngoại trú' },
-          { key: 'zycls', header: 'Số lẻ nội trú', align: 'right' },
+          { key: 'zycls', header: 'Số lẻ nội trú' },
           { key: 'zycldw', header: 'Đơn vị lẻ nội trú' },
           { key: 'djdw', header: 'Đơn vị định giá' },
-          { key: 'zfbl', header: 'Tỷ lệ tự trả', align: 'right' },
+          { key: 'zfbl', header: 'Tỷ lệ tự trả' },
           { key: 'sfdlMc', header: 'Nhóm lớn' },
           { key: 'ycmc', header: 'Tên nhà máy dược' },
           { key: 'ypbzdm', header: 'Mã đóng gói thuốc' },
           { key: 'mzzybz', header: 'Cờ ngoại trú/nội trú', labels: {
             '0': 'Dùng chung', '1': 'Ngoại trú', '2': 'Nội trú',
           }, defaultLabel: 'Khác' },
-          { key: 'cxjje', header: 'Giá trần BHYT', align: 'right', labels: { '0': '0.00' } },
-          { key: 'zt', header: 'Trạng thái', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'cxjje', header: 'Giá trần BHYT', labels: { '0': '0.00' } },
+          { key: 'zt', header: 'Trạng thái', align: 'center', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
           { key: 'CreatorCode', header: 'Người tạo' },
           { key: 'CreateTime', header: 'Thời gian tạo' },
           { key: 'LastModifierCode', header: 'Sửa cuối', align: 'center' },

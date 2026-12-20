@@ -86,7 +86,7 @@ describe('dot-1826 PDS cột audit CreatorCode/CreateTime quay-thuoc gốc Pharm
     expect(src).toContain("rowKey: 'yfckId'");
     expect(src).toContain("submitEndpoint: '/api/PharmacyWindow/submitForm'");
     expect(src).toContain("keyParam: 'keyValue', keyField: 'yfckId'");
-    expect(src).toContain("searchPlaceholder: 'Mã/tên cửa sổ'");
+    expect(src).toContain("searchPlaceholder: 'Tên/Mã'");
     // Form không đổi: audit là cột đọc, không thành field sửa.
     expect(src).not.toContain("{ name: 'CreatorCode',");
     expect(src).not.toContain("{ name: 'CreateTime',");
