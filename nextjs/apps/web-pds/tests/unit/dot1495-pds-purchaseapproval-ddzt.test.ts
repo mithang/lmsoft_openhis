@@ -48,7 +48,7 @@ describe('dot-1495 PDS PurchaseApproval ddzt (màn duyệt riêng)', () => {
       "{ key: 'yyjhdh', header: 'Số kế hoạch mua hàng' }",
       "{ key: 'ddzt', header: 'Trạng thái đơn hàng', labels: { '1': 'Chờ duyệt', '2': 'Đã duyệt', '3': 'Đã hủy' } }",
       "{ key: 'jls', header: 'Số bản ghi chi tiết' }", // dot-1882: bỏ align center đúng gốc PurchaseApproval left
-      "{ key: 'zje', header: 'Số tiền chứng từ', align: 'right' }",
+      "{ key: 'zje', header: 'Số tiền chứng từ' }", // dot-1903: bỏ align right đúng gốc PurchaseApproval left
       "{ key: 'ddbh', header: 'Số hóa đơn' }",
       "{ key: 'gysName', header: 'Nhà cung cấp' }",
       "rowKey: 'cgId',",

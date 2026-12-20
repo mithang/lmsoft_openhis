@@ -7,7 +7,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /duyet-gia — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1641: panel lịch sử txtStartTime/txtEndTime gốc PriceAdjustmentHistory (mặc định hôm nay-31 00:00 .. hôm nay) trước đây bị hardcode listParams 2020-2030 — nay filter date thật (API startTime/endTime string, SQL zxsj>@startTime AND zxsj<@endTime, trống bỏ lọc nên clearable; endTime gửi cuối ngày để không cắt lịch sử hiệu lực hôm nay). dot-1711: header pfj 'Giá bán buôn mới' cả duyệt (PriceAdjustmentApproval) lẫn lịch sử, lịch sử lsj 'Giá lẻ mới' + tzsj 'Thời gian điều chỉnh' đúng gốc PriceAdjustmentHistory (trước 'Giá buôn (mới)'/'Giá lẻ'/'Ngày điều chỉnh' — pfj/lsj là giá MỚI, giá gốc là ypfj/ylsj). dot-1882: shzt bỏ align 'center' (mặc định left) đúng colModel PriceAdjustmentApproval align 'left'; searchPlaceholder cả 2 panel 'Mã thuốc/Pinyin/Tên' đúng placeholder gốc txtINPUTCODE 'Mã thuốc Pinyin Tên' + SQL inputCode LIKE ypCode/ypmc/spm/py (trước 'Mã/tên thuốc' thiếu Pinyin). */
+/** /duyet-gia — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1641: panel lịch sử txtStartTime/txtEndTime gốc PriceAdjustmentHistory (mặc định hôm nay-31 00:00 .. hôm nay) trước đây bị hardcode listParams 2020-2030 — nay filter date thật (API startTime/endTime string, SQL zxsj>@startTime AND zxsj<@endTime, trống bỏ lọc nên clearable; endTime gửi cuối ngày để không cắt lịch sử hiệu lực hôm nay). dot-1711: header pfj 'Giá bán buôn mới' cả duyệt (PriceAdjustmentApproval) lẫn lịch sử, lịch sử lsj 'Giá lẻ mới' + tzsj 'Thời gian điều chỉnh' đúng gốc PriceAdjustmentHistory (trước 'Giá buôn (mới)'/'Giá lẻ'/'Ngày điều chỉnh' — pfj/lsj là giá MỚI, giá gốc là ypfj/ylsj). dot-1903: pfj/lsj cả duyệt+lịch sử bỏ align 'right' (mặc định left) đúng colModel PriceAdjustmentApproval/History align 'left'. dot-1882: shzt bỏ align 'center' (mặc định left) đúng colModel PriceAdjustmentApproval align 'left'; searchPlaceholder cả 2 panel 'Mã thuốc/Pinyin/Tên' đúng placeholder gốc txtINPUTCODE 'Mã thuốc Pinyin Tên' + SQL inputCode LIKE ypCode/ypmc/spm/py (trước 'Mã/tên thuốc' thiếu Pinyin). */
 export default async function Page() {
   const operator = await requireOperator();
   // dot-230/1558: gốc PriceAdjustmentRequest mặc định zxsj =
@@ -30,7 +30,7 @@ export default async function Page() {
         listEndpoint: '/api/DrugStorage/SelectMedicineAdjustPriceApprovalInfoList', paged: true,
         columns: [
           { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'pfj', header: 'Giá bán buôn mới', align: 'right' }, { key: 'lsj', header: 'Giá lẻ mới', align: 'right' },
+          { key: 'pfj', header: 'Giá bán buôn mới' }, { key: 'lsj', header: 'Giá lẻ mới' },
           { key: 'shzt', header: 'Trạng thái duyệt' },
         ],
         rowKey: 'ypCode', searchPlaceholder: 'Mã thuốc/Pinyin/Tên', searchParam: 'inputCode',
@@ -60,7 +60,7 @@ export default async function Page() {
         ],
         columns: [
           { key: 'ypcode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'pfj', header: 'Giá bán buôn mới', align: 'right' }, { key: 'lsj', header: 'Giá lẻ mới', align: 'right' },
+          { key: 'pfj', header: 'Giá bán buôn mới' }, { key: 'lsj', header: 'Giá lẻ mới' },
           { key: 'tzsj', header: 'Thời gian điều chỉnh' },
         ],
         rowKey: 'ypcode', searchPlaceholder: 'Mã thuốc/Pinyin/Tên', searchParam: 'inputCode', emptyTitle: 'Chưa có lịch sử điều chỉnh giá',

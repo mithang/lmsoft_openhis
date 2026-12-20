@@ -80,8 +80,8 @@ describe('dot-1711 PDS header/key lưới đúng gốc', () => {
     expect(ks).toContain("{ key: 'typeName', header: 'Tên phân loại' }");
     expect(ks).not.toContain("header: 'Tên loại kháng sinh'");
     const dg = readApp('src/app/duyet-gia/page.tsx');
-    expect(dg.split("{ key: 'pfj', header: 'Giá bán buôn mới', align: 'right' }")).toHaveLength(3);
-    expect(dg.split("{ key: 'lsj', header: 'Giá lẻ mới', align: 'right' }")).toHaveLength(3);
+    expect(dg.split("{ key: 'pfj', header: 'Giá bán buôn mới' }")).toHaveLength(3); // dot-1903 bỏ align right đúng gốc left
+    expect(dg.split("{ key: 'lsj', header: 'Giá lẻ mới' }")).toHaveLength(3); // dot-1903
     expect(dg).toContain("{ key: 'tzsj', header: 'Thời gian điều chỉnh' }");
     expect(dg).not.toContain("header: 'Giá buôn");
     expect(dg).not.toContain("header: 'Giá lẻ'");
