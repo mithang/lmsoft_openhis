@@ -15,8 +15,44 @@ import { formatCellValue } from '@his-next/i18n';
  * API trả (kể cả tiếng Trung trong tên văn bản/mẫu), không tự dịch/sửa.
  */
 
-const nullableStr = z.string().nullable().optional();
-const nullableNum = z.number().nullable().optional();
+// dot-2074 (mẫu dot-2073 nullableStr): chỉ chuỗi thật (nguyên văn)
+// + số hữu hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên
+// giả ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì
+// 1 dòng. Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const nullableStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+// dot-2074: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
+// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
+// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
+const nullableNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
+// dot-2074: mã/trạng thái chuỗi|số giữ nguyên kiểu (chuỗi nguyên
+// văn, số hữu hạn) — bool/Infinity/NaN/object/mảng thành null thay
+// mã giả 'true'/'Infinity' hoặc ném vỡ cả danh sách.
+const nullableStrNum = z
+  .unknown()
+  .optional()
+  .transform((v): string | number | null | undefined =>
+    v === null || v === undefined || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? (v as string | number | null | undefined)
+      : null,
+  );
 
 export const MedicalPatientSchema = z
   .object({
@@ -41,7 +77,7 @@ export type MedDiag = z.infer<typeof MedDiagSchema>;
 
 export const MedRecordTreeSchema = z
   .object({
-    Id: nullableStr, Blzt: z.union([z.string(), z.number()]).nullable().optional(), Blmc: nullableStr, ParentId: nullableStr,
+    Id: nullableStr, Blzt: nullableStrNum, Blmc: nullableStr, ParentId: nullableStr,
     Bllx: nullableStr, Zyh: nullableStr, BlId: nullableStr, MbId: nullableStr,
     Doccode: nullableStr, Docname: nullableStr, Blrq: nullableStr, Mblj: nullableStr,
     IsRoot: nullableStr,

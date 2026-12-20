@@ -69,7 +69,20 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
   return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
 }
 
-const nullableStr = z.string().nullable().optional();
+// dot-2074 (mẫu dot-2073 nullableStr): chỉ chuỗi thật (nguyên văn)
+// + số hữu hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên
+// giả ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì
+// 1 dòng. Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const nullableStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
 
 /** Nhân viên/bác sĩ HIS theo chức vụ — 14 dòng probe dot-125; RYLXDH toàn null. */
 export const HisDoctorSchema = z
@@ -82,10 +95,12 @@ export type HisDoctor = z.infer<typeof HisDoctorSchema>;
 
 export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
   const token = await getAppToken();
-  return manageClient().post(
+  // dot-2074: schema transform input unknown — khai rõ T output +
+  // cast schema, tránh tsc suy T thành kiểu input (mẫu EMR callManage).
+  return manageClient().post<HisDoctor[]>(
     '/api/lis/HisDoctorQuery',
     manageEnvelope({}, organizeId),
-    z.array(HisDoctorSchema),
+    z.array(HisDoctorSchema) as z.ZodType<HisDoctor[]>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
 }
@@ -100,7 +115,19 @@ export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
 // vẫn BLOCKED-NO-API).
 // ---------------------------------------------------------------------------
 
-const optNum = z.number().nullable().optional();
+// dot-2074: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
+// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
+// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
 
 /** 1 hạng mục thu phí — SysChargeItemVO, GetChargeItemPage (total 23949). */
 export const ChargeItemSchema = z
@@ -202,10 +229,10 @@ export async function getChargeItemPage(
   const page = safePage(opts.page ?? 1);
   const pageSize = safePageSize(opts.pageSize ?? 20);
   const token = await getAppToken();
-  const data = await manageClient().post(
+  const data = await manageClient().post<{ rows?: ChargeItem[] | null; total: number }>(
     '/api/BaseData/GetChargeItemPage',
     manageEnvelope(buildChargeItemPageQuery(opts.keyword ?? '', page, pageSize), organizeId),
-    PageDataSchema(ChargeItemSchema),
+    PageDataSchema(ChargeItemSchema) as z.ZodType<{ rows?: ChargeItem[] | null; total: number }>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
