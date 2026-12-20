@@ -12,6 +12,11 @@ export const dynamic = 'force-dynamic';
  * Gốc .NET: DrugStorageController + DrugStockSearchController — tồn theo
  * lô/hạn dùng thật (DrugAndStockSearchByPage) + tồn/đơn vị theo thuốc-dược
  * (Pharmacy/GetYpKcslAndYpdw) qua PDS.API parity. Bỏ DrugSearch/panel 503 cũ.
+ * dot-1820: panel chính bổ sung gjybdm 'Mã BHYT quốc gia'/py 'Pinyin'/
+ * lsjdjdw 'Đơn giá lẻ' của lưới chính StockQuery gốc (SQL GetDrugAndStock
+ * select gjybdm/s.py/lsjdjdw, entity đủ field) trước đây thiếu nên không
+ * đối chiếu được mã BHYT/pinyin/đơn giá lẻ; lsze 'Tổng giá lẻ' gốc
+ * toFixed(2) chưa gắn (money2 đổi tổng 23 cột dot-1787, parent cân nhắc).
  */
 export default async function StockPage() {
   const operator = await requireOperator();
@@ -29,10 +34,14 @@ export default async function StockPage() {
         listEndpoint: '/api/DrugStockSearch/DrugAndStockSearchByPage', paged: true,
         columns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'gg', header: 'Quy cách' }, { key: 'dw', header: 'Đơn vị' },
+          { key: 'gjybdm', header: 'Mã BHYT quốc gia' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'py', header: 'Pinyin' },
+          { key: 'dw', header: 'Đơn vị' },
           { key: 'kcsl', header: 'Tồn', align: 'right' },
           { key: 'kykc', header: 'Khả dụng', align: 'right' },
-          { key: 'slStr', header: 'Tồn quy đổi' }, { key: 'sccj', header: 'Nhà sản xuất' },
+          { key: 'slStr', header: 'Tồn quy đổi' },
+          { key: 'lsjdjdw', header: 'Đơn giá lẻ', align: 'right' },
+          { key: 'sccj', header: 'Nhà sản xuất' },
         ],
         rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
         searchPlaceholder: 'Tên thuốc',

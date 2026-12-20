@@ -82,16 +82,22 @@ export default async function Page() {
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStockSearch/DrugAndStockSearchByPage', paged: true,
         // dot-1596: DrugAndStockSearchByPage là lưới chính StockQuery gốc
-        // (tổng hợp theo thuốc/kho, SQL select ypdm/ypmc/gg/dw/kcsl/kykc/
-        // slStr/sccj); ph/yxq/kcslStr/djslStr là cột lưới chi tiết theo lô
-        // gốc, SQL này không select nên 4 cột cũ trống luôn. keyword SQL
-        // chỉ LIKE ypmc nên placeholder 'Tên thuốc' như txtINPUTCODE gốc.
+        // (tổng hợp theo thuốc/kho); cột lưới chi tiết theo lô gốc SQL này
+        // không select nên trống luôn. keyword SQL chỉ LIKE ypmc nên
+        // placeholder 'Tên thuốc' như txtINPUTCODE gốc. dot-1820: bổ sung
+        // gjybdm/py/lsjdjdw lưới chính gốc như ton-kho cùng endpoint
+        // (SQL select gjybdm/s.py/lsjdjdw); lsze toFixed(2) gốc chưa gắn
+        // money2 (đổi tổng 23 cột dot-1787, parent cân nhắc).
         columns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'gg', header: 'Quy cách' }, { key: 'dw', header: 'Đơn vị' },
+          { key: 'gjybdm', header: 'Mã BHYT quốc gia' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'py', header: 'Pinyin' },
+          { key: 'dw', header: 'Đơn vị' },
           { key: 'kcsl', header: 'Tồn', align: 'right' },
           { key: 'kykc', header: 'Khả dụng', align: 'right' },
-          { key: 'slStr', header: 'Tồn quy đổi' }, { key: 'sccj', header: 'Nhà sản xuất' },
+          { key: 'slStr', header: 'Tồn quy đổi' },
+          { key: 'lsjdjdw', header: 'Đơn giá lẻ', align: 'right' },
+          { key: 'sccj', header: 'Nhà sản xuất' },
         ],
         rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
         searchPlaceholder: 'Tên thuốc',
