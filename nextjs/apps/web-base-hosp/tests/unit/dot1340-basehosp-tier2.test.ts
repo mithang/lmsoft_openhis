@@ -82,7 +82,7 @@ const asBaseFields = (rel: string): BaseField[] =>
 const MEDICINE_TUPLES = [
   ['ypCode', 'Mã thuốc', false, false, true],
   ['ypmc', 'Tên thuốc', false, false, true],
-  ['py', 'Mã vần', false, false, true],
+  ['py', 'Mã đầu chữ', false, false, true],
   ['jx', 'Dạng bào chế', true, false, false],
   ['bzdw', 'Đơn vị đóng gói', false, false, true],
   ['lsj', 'Giá bán lẻ', false, false, true],
