@@ -154,17 +154,22 @@ export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideI
  * mirror nhánh else của formatter gốc; field không khai '' giữ '—' cũ.
  * dot-1822: displayDecimals (formatter "number" gốc) — số hiện đúng
  * n chữ số thập phân, ngăn nghìn ',' như jqGrid mặc định,
- * null/rỗng hiện defaultValue 0.00…; không phải số giữ nguyên. */
+ * null/rỗng hiện defaultValue 0.00…; không phải số giữ nguyên.
+ * dot-1925: khóa tra valueLabels/zt trim đệm trắng như clean()
+ * của selector/cây và code-labels — mã cũ "1 " hiện đúng nhãn
+ * thay vì mã thô, chuỗi toàn khoảng trắng coi như rỗng cho
+ * nhãn '' (dot-1613); mã lạ vẫn giữ nguyên hiển thị cũ. */
 export function cellDisplayValue(
   field: Pick<BaseField, 'name' | 'valueLabels' | 'displayDecimals'>,
   value: unknown,
 ): string {
   if (field.valueLabels) {
-    if (value === null || value === undefined || value === '') {
+    const key = value === null || value === undefined ? '' : String(value).trim();
+    if (key === '') {
       const emptyLabel = field.valueLabels[''];
       if (emptyLabel) return emptyLabel;
     } else {
-      const label = field.valueLabels[String(value)];
+      const label = field.valueLabels[key];
       if (label) return label;
     }
   }
@@ -181,8 +186,8 @@ export function cellDisplayValue(
     }
   }
   if (field.name === 'zt') {
-    if (String(value) === '1') return 'Đang dùng (1)';
-    if (String(value) === '0') return 'Ngừng dùng (0)';
+    if (String(value).trim() === '1') return 'Đang dùng (1)';
+    if (String(value).trim() === '0') return 'Ngừng dùng (0)';
   }
   return formatCellValue(value, field.name);
 }

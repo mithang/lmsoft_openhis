@@ -19,14 +19,17 @@ export interface VisibleWhen {
 }
 
 /** dot-1733: field không khai visibleWhen luôn hiện; khai thì chỉ
- * hiện khi form[field] đúng value (so sánh chuỗi nguyên văn như
- * `== "13"` gốc, không trim/ép số). */
+ * hiện khi form[field] đúng value (như `== "13"` gốc, không ép
+ * số). dot-1925: so sau trim đệm trắng vì submit trim field
+ * nguồn trước khi gửi — sfdlCode nạp "13 " gửi đi là "13" nên
+ * ssdj phải hiện/giữ như nhóm phẫu thuật, không bị xóa oan;
+ * giá trị khác hẳn ("14", "1 3") vẫn ẩn + xóa như gốc. */
 export function isFieldVisible(
   field: { visibleWhen?: VisibleWhen },
   form: Record<string, string>,
 ): boolean {
   if (!field.visibleWhen) return true;
-  return (form[field.visibleWhen.field] ?? '') === field.visibleWhen.value;
+  return (form[field.visibleWhen.field] ?? '').trim() === field.visibleWhen.value;
 }
 
 /** dot-1733: xóa giá trị mọi field đang ẩn theo visibleWhen (mirror

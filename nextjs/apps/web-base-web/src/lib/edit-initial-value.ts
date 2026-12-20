@@ -1,4 +1,17 @@
 /**
+ * dot-1925: chuỗi nạp sửa được trim đệm trắng hai đầu. Mọi so
+ * khớp phía sau đều đã trim (options selector/cây qua clean()
+ * ở code-selector/parent-tree/items-type-tree, guard mã lạ/
+ * cấp cha/loại, và submit trim mọi field không phải mật khẩu),
+ * riêng giá trị nạp giữ nguyên đệm nên mã cũ dạng "13 " không
+ * khớp option "13": select hiện trống/lựa chọn dự phòng trùng,
+ * checkbox "1 " hiện không tick, và visibleWhen sfdlCode
+ * (dot-1733) coi khác "13" rồi xóa ssdj — trong khi submit vẫn
+ * trim sfdlCode thành "13" gửi đi, tức sửa việc khác cũng xóa
+ * cấp phẫu thuật thật. Trim lúc nạp không mất dữ liệu mới:
+ * payload cũ vốn đã trim các field này (mật khẩu createOnly
+ * không bao giờ nạp từ bản ghi, caller truyền null), khoảng
+ * trắng trong lòng chuỗi giữ nguyên.
  * dot-1762: giá trị nạp form khi SỬA — `defaultValue` là mặc định
  * thêm mới (BaseField: "Giá trị mặc định khi thêm mới", mirror HTML
  * gốc: SysChargeItem jjcl DropDownList preselect Amount=2, dwjls
@@ -21,6 +34,6 @@ export function editInitialValue(
   field: { name: string },
   value: unknown,
 ): string {
-  if (value != null) return String(value);
+  if (value != null) return String(value).trim();
   return field.name === 'zt' ? '1' : '';
 }
