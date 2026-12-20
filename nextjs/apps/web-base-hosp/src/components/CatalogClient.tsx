@@ -31,7 +31,11 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
       const keys = Object.keys(value as Record<string, unknown>).map((k) => k.trim()).filter(Boolean);
       if (keys.length === 0) return '—';
       const joined = keys.join(', ');
-      return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;
+      // dot-2045: như CIS dot-2044 — cắt 150 ký tự phải báo tổng
+      // số mục, không chỉ '…' giấu phần còn lại.
+      return joined.length > 150
+        ? `${joined.slice(0, 150)}… (tổng ${keys.length} mục)`
+        : joined;
     }
     return String(value).trim(); // dot-1950: keys chuoi dem
   }
