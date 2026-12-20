@@ -46,7 +46,7 @@ describe('dot-1495 PDS PurchaseApproval ddzt (màn duyệt riêng)', () => {
       "{ key: 'ddsj', header: 'Thời gian đơn hàng' }",
       "{ key: 'ddlx', header: 'Loại đơn hàng', labels: { '1': 'Mua thường xuyên', '2': 'Mua khẩn cấp' } }",
       "{ key: 'yyjhdh', header: 'Số kế hoạch mua hàng' }",
-      "{ key: 'ddzt', header: 'Trạng thái đơn hàng', align: 'center', labels: { '1': 'Chờ duyệt', '2': 'Đã duyệt', '3': 'Đã hủy' } }",
+      "{ key: 'ddzt', header: 'Trạng thái đơn hàng', labels: { '1': 'Chờ duyệt', '2': 'Đã duyệt', '3': 'Đã hủy' } }",
       "{ key: 'jls', header: 'Số bản ghi chi tiết', align: 'center' }",
       "{ key: 'zje', header: 'Số tiền chứng từ', align: 'right' }",
       "{ key: 'ddbh', header: 'Số hóa đơn' }",

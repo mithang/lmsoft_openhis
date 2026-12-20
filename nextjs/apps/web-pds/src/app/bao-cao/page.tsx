@@ -27,7 +27,7 @@ export const dynamic = 'force-dynamic';
  * thứ tự SQL, nhãn theo summary entity (xm 'Họ tên', sl 'Số lượng
  * kèm đơn vị' là chuỗi kèm đơn vị nên bỏ align right); gốc là
  * report iframe không formatter toFixed nên không gắn money2
- * (fix-forward verify-1787). Endpoint/keyWork/rowKey giữ nguyên. */
+ * (fix-forward verify-1787). Endpoint/keyWork/rowKey giữ nguyên. dot-1869: zt panel phân loại thuốc header 'Hiệu lực' + bỏ align 'center' (mặc định left) đúng colModel SysMedicineClassification/Index label "Hiệu lực" align "left" (trước 'Trạng thái'/center); labels Hiệu lực/Không hiệu lực giữ nguyên. */
 export default async function Page() {
   const operator = await requireOperator();
   // dot-1641: gốc DrugDeliveryStatistics startTime = hôm nay 00:00,
@@ -79,7 +79,7 @@ export default async function Page() {
         resultColumns: [
           { key: 'ypflCode', header: 'Mã phân loại' }, { key: 'ypflmc', header: 'Tên phân loại' },
           { key: 'py', header: 'Mã vần' }, { key: 'bz', header: 'Ghi chú' },
-          { key: 'zt', header: 'Trạng thái', align: 'center', labels: { '1': 'Hiệu lực', '0': 'Không hiệu lực' } },
+          { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Hiệu lực', '0': 'Không hiệu lực' } },
         ],
         resultEmptyText: 'Chưa có phân loại thuốc.' }} />
     </Shell>

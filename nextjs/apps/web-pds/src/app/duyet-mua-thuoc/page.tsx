@@ -27,7 +27,7 @@ export const dynamic = 'force-dynamic';
  * filter date mặc định đúng gốc (SQL createtime BETWEEN @kssj AND
  * @jssj+' 23:59:59' nên jssj không endOfDay; ngày không clearable vì
  * API DateTime không nullable).
- */
+ dot-1869: ddzt bỏ align 'center' (mặc định left) đúng colModel PurchaseApproval align 'left'. */
 export default async function Page() {
   const operator = await requireOperator();
   // dot-1641: gốc PurchaseApproval kssj = DateTime.Now "yyyy-MM-01",
@@ -53,7 +53,7 @@ export default async function Page() {
           { key: 'ddsj', header: 'Thời gian đơn hàng' },
           { key: 'ddlx', header: 'Loại đơn hàng', labels: { '1': 'Mua thường xuyên', '2': 'Mua khẩn cấp' } },
           { key: 'yyjhdh', header: 'Số kế hoạch mua hàng' },
-          { key: 'ddzt', header: 'Trạng thái đơn hàng', align: 'center', labels: { '1': 'Chờ duyệt', '2': 'Đã duyệt', '3': 'Đã hủy' } },
+          { key: 'ddzt', header: 'Trạng thái đơn hàng', labels: { '1': 'Chờ duyệt', '2': 'Đã duyệt', '3': 'Đã hủy' } },
           { key: 'jls', header: 'Số bản ghi chi tiết', align: 'center' },
           { key: 'zje', header: 'Số tiền chứng từ', align: 'right' },
           { key: 'ddbh', header: 'Số hóa đơn' },

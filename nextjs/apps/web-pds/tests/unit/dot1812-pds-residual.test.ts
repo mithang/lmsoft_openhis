@@ -98,7 +98,7 @@ describe('dot-1812 PDS cột thuoc-sap-het-han đủ 10 cột gốc ExpiredDateM
     );
     expect(page).toContain(`rowKey: 'kcId'`);
     expect(page).toContain(`endpoint: '/api/DrugStockSearch/UpdateExpired'`);
-    expect(page).toContain(`searchPlaceholder: 'Mã/tên thuốc'`);
+    expect(page).toContain(`searchPlaceholder: 'Tên thuốc/Mã'`);
   });
 
   it('fix-forward verify-1807: footerSum parse số dẫn đầu pdscy kèm đơn vị như getCol gốc', () => {
