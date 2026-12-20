@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { PatientVisitResults } from './PatientVisitResults';
 import { cleanSearchFilters, blockedErrorText } from '@/lib/text-normalize';
 
 /**
@@ -18,14 +19,18 @@ export function EncounterSearch() {
 
   // dot-1631: submit lại khi request cũ chưa về, response cũ ghi đè.
   const seqRef = useRef(0);
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  // dot-2038: trang + snapshot lọc đã áp — chuyển trang không nhảy
+  // theo ô nhập đang gõ dở, dòng thật hiện bảng thay "Đã tải dữ liệu."
+  const [page, setPage] = useState(1);
+  const [applied, setApplied] = useState(filters);
+  async function load(nextPage: number, snapshot: typeof filters) {
     const seq = ++seqRef.current;
     setLoading(true);
     setResult(null);
     try {
       // dot-1578: filter trắng bỏ, đệm trim trước khi gửi BFF.
-      const qs = new URLSearchParams(cleanSearchFilters(filters));
+      const qs = new URLSearchParams(cleanSearchFilters(snapshot));
+      qs.set('page', String(nextPage));
       const res = await fetch(`/api/cis/encounter?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as
         | { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string; data?: unknown }
@@ -53,6 +58,16 @@ export function EncounterSearch() {
     } finally {
       if (seq === seqRef.current) setLoading(false);
     }
+  }
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setApplied(filters);
+    setPage(1);
+    await load(1, filters);
+  }
+  async function onPage(nextPage: number) {
+    setPage(nextPage);
+    await load(nextPage, applied);
   }
 
   return (
@@ -89,7 +104,7 @@ export function EncounterSearch() {
       {result ? (
         <div data-testid="encounter-search-result" className="mt-4">
           {result.ok ? (
-            <p className="text-sm text-slate-600">Đã tải dữ liệu.</p>
+            <PatientVisitResults data={result.data} page={page} loading={loading} paged={!applied.mzh.trim()} onPage={onPage} testIdPrefix="encounter-search" />
           ) : (
             <BlockedPanel
               kind="BLOCKED-NO-API"

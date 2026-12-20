@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
 import { firstNonBlank, conflictingQueryParams } from '@/lib/text-normalize';
+import { PATIENT_VISIT_PAGE_SIZE, parsePatientVisitPage } from '@/lib/patient-visit';
 
 /**
  * GET /api/cis/encounter — lượt khám ngoại trú thật (dot-148).
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   // dot-1690: param lặp mâu thuẫn từng bị sp.get() bỏ giá trị sau
   // im lặng (tra nhầm bệnh nhân/trang) — 400 tường minh.
-  const conflicting = conflictingQueryParams(sp, ['mzh', 'xm', 'jzId']);
+  const conflicting = conflictingQueryParams(sp, ['mzh', 'xm', 'jzId', 'page']);
   if (conflicting.length > 0) {
     return NextResponse.json(
       { ok: false, error: `Tham số truy vấn bị lặp với giá trị khác nhau: ${conflicting.join(', ')}` },
@@ -44,11 +45,21 @@ export async function GET(req: NextRequest) {
       { status: 400 },
     );
   }
+  // dot-2038: page thật cho nhánh danh sách theo xm (trước cố định
+  // page 1/rows 20); nhánh mzh là 1 lượt khám nên page>1 -> 400
+  // thay vì bỏ qua im lặng.
+  const page = parsePatientVisitPage(sp.get('page'));
+  if (page === null || (mzh && page > 1)) {
+    return NextResponse.json(
+      { ok: false, error: 'Tham số trang không hợp lệ' },
+      { status: 400 },
+    );
+  }
   try {
     const data = mzh
       ? await invokeCis('ITreatmentDmnService', 'SelectTreatmentEntitie', { mzh })
-      : await invokeCis('ITreatmentDmnService', 'GetPatientVisitList', { rows: 20, page: 1, xm: xm || undefined });
-    return NextResponse.json({ ok: true, data });
+      : await invokeCis('ITreatmentDmnService', 'GetPatientVisitList', { rows: PATIENT_VISIT_PAGE_SIZE, page, xm: xm || undefined });
+    return NextResponse.json({ ok: true, data, pagination: { page, rows: PATIENT_VISIT_PAGE_SIZE } });
   } catch (e) {
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi API gốc') }, { status: 502 });
   }

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
 import { compareIsoDateParam, firstNonBlank, isValidIsoDateParam, conflictingQueryParams } from '@/lib/text-normalize';
+import { PATIENT_VISIT_PAGE_SIZE, parsePatientVisitPage } from '@/lib/patient-visit';
 
 /**
  * GET /api/cis/patients — danh sách lượt khám ngoại trú thật (dot-148).
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   // dot-1690: param lặp mâu thuẫn từng bị sp.get() bỏ giá trị sau
   // im lặng (tra nhầm bệnh nhân/trang) — 400 tường minh.
-  const conflicting = conflictingQueryParams(sp, ['mzh', 'kh', 'ksrq', 'jsrq', 'xm']);
+  const conflicting = conflictingQueryParams(sp, ['mzh', 'kh', 'ksrq', 'jsrq', 'xm', 'page']);
   if (conflicting.length > 0) {
     return NextResponse.json(
       { ok: false, error: `Tham số truy vấn bị lặp với giá trị khác nhau: ${conflicting.join(', ')}` },
@@ -48,17 +49,26 @@ export async function GET(req: NextRequest) {
       { status: 400 },
     );
   }
+  // dot-2038: page thật thay cố định page 1 (lượt khám 21+ từng
+  // không xem được); page rác -> 400 thay vì lùi trang 1 im lặng.
+  const page = parsePatientVisitPage(sp.get('page'));
+  if (page === null) {
+    return NextResponse.json(
+      { ok: false, error: 'Tham số trang không hợp lệ' },
+      { status: 400 },
+    );
+  }
   try {
     // dot-1578: tham số trắng bỏ như thiếu, đệm trim trước upstream
     // (ngày trắng từng gửi nguyên văn cho tham số DateTime gốc).
     const data = await invokeCis('ITreatmentDmnService', 'GetPatientVisitList', {
-      rows: 20, page: 1,
+      rows: PATIENT_VISIT_PAGE_SIZE, page,
       kh: kh || undefined,
       xm: firstNonBlank(sp.get('xm')) || undefined,
       kssj: ksrq || undefined,
       jssj: jsrq || undefined,
     });
-    return NextResponse.json({ ok: true, data });
+    return NextResponse.json({ ok: true, data, pagination: { page, rows: PATIENT_VISIT_PAGE_SIZE } });
   } catch (e) {
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi API gốc') }, { status: 502 });
   }
