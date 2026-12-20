@@ -38,6 +38,10 @@ function section(title: string, note: string | null, children: React.ReactNode) 
  * Tên thuốc / nhà sản xuất hiển thị đúng giá trị gốc (demo còn tiếng Trung chưa
  * dịch) — không tự dịch. Dạng bào chế chỉ có mã jx — hiện mã, không dịch mã
  * thành tên. Thêm/sửa/xóa thuốc là ghi — chờ quyết #1 — chỉ ghi chú, không nút giả.
+ * dot-1955: nhãn py 'Chữ đầu pinyin'/ypgg 'Quy cách thuốc'/jl 'Hệ số chuyển
+ * đổi liều'/jldw 'Đơn vị liều'/zxdw 'Đơn vị nhỏ nhất' đúng formTitle
+ * SysMedicineAdd (trước 'Mã vần'/'Quy cách'/'Hàm lượng'/'Đơn vị hàm lượng'/
+ * 'Đơn vị nhỏ', đồng bộ dot-1927 ở danh-muc-he-thong).
  */
 export function MedicineDetail({ ypCode }: { ypCode: string }) {
   const [row, setRow] = useState<(MedicineRow & Record<string, unknown>) | null>(null);
@@ -99,7 +103,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             <>
               {field('Tên thuốc', row.ypmc, 'medicine-detail-ypmc')}
               {field('Mã thuốc', row.ypCode, 'medicine-detail-ypcode')}
-              {field('Mã vần', row.py, 'medicine-detail-py')}
+              {field('Chữ đầu pinyin', row.py, 'medicine-detail-py')}
               {field('Mã thuốc nội bộ', row.ypId, 'medicine-detail-ypid')}
               {field('Mã đại loại thuốc', row.dlCode, 'medicine-detail-dlcode')}
             </>,
@@ -109,12 +113,12 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             'Dạng bào chế chỉ có mã jx — hiện mã, không dịch mã thành tên (API không trả tên dạng).',
             <>
               {field('Dạng bào chế — mã jx', row.jx, 'medicine-detail-jx')}
-              {field('Quy cách', row.ypgg, 'medicine-detail-ypgg')}
-              {field('Hàm lượng', row.jl, 'medicine-detail-jl')}
-              {field('Đơn vị hàm lượng', row.jldw, 'medicine-detail-jldw')}
+              {field('Quy cách thuốc', row.ypgg, 'medicine-detail-ypgg')}
+              {field('Hệ số chuyển đổi liều', row.jl, 'medicine-detail-jl')}
+              {field('Đơn vị liều', row.jldw, 'medicine-detail-jldw')}
               {field('Số lượng đóng gói', row.bzs, 'medicine-detail-bzs')}
               {field('Đơn vị đóng gói', row.bzdw, 'medicine-detail-bzdw')}
-              {field('Đơn vị nhỏ', row.zxdw, 'medicine-detail-zxdw')}
+              {field('Đơn vị nhỏ nhất', row.zxdw, 'medicine-detail-zxdw')}
               {field('Đơn vị định giá', row.djdw, 'medicine-detail-djdw')}
             </>,
           )}

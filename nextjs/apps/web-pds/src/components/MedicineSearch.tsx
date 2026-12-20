@@ -263,9 +263,9 @@ export function MedicineSearch() {
                   <tr className="border-b border-slate-200 text-slate-500">
                     <th className="px-4 py-3 font-medium">Mã thuốc</th>
                     <th className="px-4 py-3 font-medium">Tên thuốc</th>
-                    <th className="px-4 py-3 font-medium">Quy cách</th>
+                    <th className="px-4 py-3 font-medium">Quy cách thuốc</th>
                     <th className="px-4 py-3 font-medium">Hàm lượng</th>
-                    <th className="px-4 py-3 font-medium">Đơn vị nhỏ</th>
+                    <th className="px-4 py-3 font-medium">Đơn vị nhỏ nhất</th>
                     <th className="px-4 py-3 font-medium">Giá bán lẻ</th>
                     <th className="px-4 py-3 font-medium">Dạng bào chế (mã jx)</th>
                     <th className="px-4 py-3 font-medium">Nhà sản xuất (tên gốc)</th>

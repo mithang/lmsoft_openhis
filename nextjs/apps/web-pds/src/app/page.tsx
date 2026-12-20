@@ -33,7 +33,9 @@ interface PageProps {
  * - dot-1724: panel cảnh báo (cùng endpoint ExpiredDrugsQuery + cùng
  *   7 cột với trang Thuốc quá hạn) header yxq 'Hạn sử dụng', kcslStr
  *   'Số lượng tồn kho' đúng gốc ExpiredDrugsView (trước 'Hạn dùng'/'Tồn',
- *   đồng bộ dot-1711 ở trang Thuốc quá hạn).
+ *   đồng bộ dot-1711 ở trang Thuốc quá hạn). dot-1955: bảng cách dùng
+ *   py 'Pinyin' + yplx 'Loại thuốc' đúng colModel SysMedicineUsage/Index:54/55
+ *   (trước 'Mã vần'/'Loại' cụt); placeholder trang chủ giữ nguyên chờ parent.
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
@@ -257,8 +259,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 columns={[
                   { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                  { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
-                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
+                  { key: 'py', header: 'Pinyin', render: (r) => r.py ?? '—' },
+                  { key: 'yplx', header: 'Loại thuốc', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
                 ]}
                 rows={pageRows}

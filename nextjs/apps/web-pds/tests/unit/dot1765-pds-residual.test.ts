@@ -110,8 +110,8 @@ describe('dot-1765 PDS kho-duoc thứ tự/nhãn lưới + form đúng gốc', (
 
   it('giữ nguyên: cột thêm/endpoint/key/placeholder', () => {
     const kd = readApp('src/app/kho-duoc/page.tsx');
-    expect(kd).toContain("{ key: 'mzzybz', header: 'Loại phát'");
-    expect(kd).toContain("{ key: 'yjbmjb', header: 'Cấp', align: 'center' }");
+    expect(kd).toContain("{ key: 'mzzybz', header: 'Cờ ngoại trú/nội trú'");
+    expect(kd).toContain("{ key: 'yjbmjb', header: 'Cấp khoa dược', align: 'center' }");
     expect(kd).toContain(
       "listEndpoint: '/api/PharmacyDepartment/GetGridJson', paged: true,",
     );
