@@ -344,51 +344,6 @@ namespace Newtouch.HIS.DomainServices
         }
 
         /// <summary>
-        /// Xuất kho ra ngoài
-        /// </summary>
-        /// <param name="crkdj"></param>
-        /// <param name="mx"></param>
-        /// <param name="dstnShzt"></param>
-        /// <param name="curUser"></param>
-        /// <param name="db"></param>
-        private void Waibucuku(Newtouch.Infrastructure.EFDbTransaction db, SysMedicineStorageIOReceiptEntity crkdj, SysMedicineStorageIOReceiptDetailEntity mx, string dstnShzt, OperatorModel curUser)
-        {
-            if (crkdj.shzt == ((int)EnumDjShzt.WaitingApprove).ToString() && dstnShzt == ((int)EnumDjShzt.Approved).ToString())   //Loại thao tác:Duyệt đạt
-            {
-                var entity = db.IQueryable<SysMedicineStockInfoEntity>().Single(p => p.OrganizeId == curUser.OrganizeId && p.yfbmCode == crkdj.Ckbm && p.pc == mx.pc);
-                if (entity.kcsl < mx.Sl * mx.Ckzhyz)
-                {
-                    throw new FailedException("Tồn kho kho thuốc không đủ, duyệt thất bại");
-                }
-                entity.kcsl -= mx.Sl * mx.Ckzhyz;
-                entity.djsl -= mx.Sl * mx.Ckzhyz;   //Khi xin xuất kho sẽ đóng băng
-                if (db.Update(entity) <= 0) throw new FailedException("Không cập nhật được tồn kho xuất kho ngoài thuốc " + mx.Ypdm + " lô " + mx.pc);
-            }
-            else if (crkdj.shzt == ((int)EnumDjShzt.WaitingApprove).ToString() && dstnShzt == ((int)EnumDjShzt.Rejected).ToString())   //Loại thao tác:Duyệt không đạt
-            {
-                //Số lượng đóng băng cần trả lại
-                var entity = db.IQueryable<SysMedicineStockInfoEntity>().Single(p => p.OrganizeId == curUser.OrganizeId && p.yfbmCode == crkdj.Ckbm && p.pc == mx.pc);
-                //Trả lại số lượng đóng băng
-                entity.djsl -= mx.Sl * mx.Ckzhyz;  //Phần này không còn bị đóng băng,Không trả cho nhà cung cấp.Có thể dùng được
-                if (db.Update(entity) <= 0) throw new FailedException("Không cập nhật được tồn kho đóng băng xuất kho ngoài thuốc " + mx.Ypdm + " lô " + mx.pc);
-            }
-            else if (crkdj.shzt == ((int)EnumDjShzt.Approved).ToString() && dstnShzt == ((int)EnumDjShzt.Cancelled).ToString())   //Loại thao tác:Hủy bỏ
-            {
-                var entity = db.IQueryable<SysMedicineStockInfoEntity>().Single(p => p.OrganizeId == curUser.OrganizeId && p.yfbmCode == crkdj.Ckbm && p.pc == mx.pc);
-                //if (entity.djsl > 0)
-                //{
-                //    throw new FailedException("Tồn tại tồn kho đóng băng,Không thể hủy bỏ");
-                //}
-                //else if (entity.kcsl < mx.Sl)   //tức Tồn kho đã thay đổi thì không thể hủy bỏ
-                //{
-                //    throw new FailedException("Tồn kho không đủ,Không thể hủy bỏ");
-                //}
-                entity.kcsl += mx.Sl * mx.Ckzhyz;
-                if (db.Update(entity) <= 0) throw new FailedException("Không cập nhật được tồn kho hủy xuất kho ngoài thuốc " + mx.Ypdm + " lô " + mx.pc);
-            }
-        }
-
-        /// <summary>
         /// Phát thuốc trực tiếp
         /// </summary>
         /// <param name="crkdj"></param>
