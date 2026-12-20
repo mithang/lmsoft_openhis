@@ -146,6 +146,24 @@ export function YyQueryView() {
   const querySeq = useRef(0);
   const variant = YY_VARIANTS[code];
 
+  // dot-1965: sửa điều kiện tra cứu lúc search/detail đang chờ
+  // thì kết quả/lỗi của bộ điều kiện cũ không hiện dưới điều
+  // kiện mới (như StockSearch updateFilter): vô hiệu pending +
+  // tắt loading ngay, finally lần cũ bị guard nên không kẹt/
+  // không tắt loading lần tra mới. Sửa khi không chờ giữ lưới
+  // đã áp như cũ (applied đệm), bấm Tra cứu mới áp điều kiện mới.
+  function invalidatePendingQuery() {
+    if (loading) {
+      querySeq.current += 1;
+      setLoading(false);
+    }
+  }
+
+  function updateValue(name: string, next: string) {
+    invalidatePendingQuery();
+    setValues((v) => ({ ...v, [name]: next }));
+  }
+
   function resetSupplier() {
     if (supplierTimer.current) clearTimeout(supplierTimer.current);
     supplierSeq.current += 1;
@@ -197,6 +215,7 @@ export function YyQueryView() {
   }
 
   function onSupplierText(next: string) {
+    invalidatePendingQuery();
     setSupplierText(next);
     // Sửa tay = chưa chọn doanh nghiệp nào: xóa QYBM=py cũ.
     setValues((v) => (v.QYBM ? { ...v, QYBM: '' } : v));
@@ -215,6 +234,7 @@ export function YyQueryView() {
   }
 
   function pickSupplier(option: YySupplierOption) {
+    invalidatePendingQuery();
     if (supplierTimer.current) clearTimeout(supplierTimer.current);
     supplierSeq.current += 1;
     setSupplierText(option.name);
@@ -373,7 +393,7 @@ export function YyQueryView() {
               <select
                 className={inputCls}
                 value={values[f.name] ?? ''}
-                onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                onChange={(e) => updateValue(f.name, e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') void search(); }}
               >
                 <option value="">Tất cả</option>
@@ -387,7 +407,7 @@ export function YyQueryView() {
                 type={f.type === 'date' ? 'date' : 'text'}
                 placeholder={f.placeholder ?? f.label}
                 value={values[f.name] ?? ''}
-                onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                onChange={(e) => updateValue(f.name, e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') void search(); }}
               />
             )}
