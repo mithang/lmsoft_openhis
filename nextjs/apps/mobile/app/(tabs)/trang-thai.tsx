@@ -31,7 +31,7 @@ export default function ConnectionStatusScreen() {
       </AppButton>
 
       {query.isPending ? (
-        <LoadingState label="Đang kiểm tra kết nối..." />
+        <LoadingState label="Đang kiểm tra kết nối…" />
       ) : query.isError ? (
         <ErrorState
           title="Không kiểm tra được"

@@ -344,7 +344,7 @@ export function ManageBrowse({
 
       <div className="mt-4" data-testid="manage-browse-result">
         {loading ? (
-          <LoadingState label="Đang tải dữ liệu thật từ hệ thống gốc..." />
+          <LoadingState label="Đang tải dữ liệu thật từ hệ thống gốc…" />
         ) : error ? (
           <ErrorState
             title="Không tải được dữ liệu"

@@ -105,7 +105,7 @@ export default function QueueBoardScreen() {
       </Pressable>
 
       {queueQuery.isPending ? (
-        <LoadingState label="Đang tải hàng đợi..." />
+        <LoadingState label="Đang tải hàng đợi…" />
       ) : queueQuery.isError ? (
         <ErrorState
           title="Không tải được hàng đợi"

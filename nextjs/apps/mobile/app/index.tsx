@@ -15,7 +15,7 @@ export default function Index() {
   if (initializing) {
     return (
       <Box flex={1} justifyContent="center">
-        <LoadingState label="Đang kiểm tra phiên đăng nhập..." />
+        <LoadingState label="Đang kiểm tra phiên đăng nhập…" />
       </Box>
     );
   }

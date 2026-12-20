@@ -101,7 +101,7 @@ export default function DrugLookupScreen() {
         Cách dùng thuốc
       </Text>
       {usageQuery.isPending ? (
-        <LoadingState label="Đang tải cách dùng thuốc..." />
+        <LoadingState label="Đang tải cách dùng thuốc…" />
       ) : usageQuery.isError ? (
         <ErrorState
           title="Không tải được cách dùng thuốc"
@@ -130,7 +130,7 @@ export default function DrugLookupScreen() {
         Dạng bào chế ↔ cách dùng
       </Text>
       {formulationQuery.isPending ? (
-        <LoadingState label="Đang tải dạng bào chế..." />
+        <LoadingState label="Đang tải dạng bào chế…" />
       ) : formulationQuery.isError ? (
         <ErrorState
           title="Không tải được dạng bào chế"

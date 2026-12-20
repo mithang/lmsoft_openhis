@@ -7,7 +7,7 @@ import { tokens } from '@his-next/design-tokens';
 import type { ReactNode } from 'react';
 import { AppButton } from './AppButton.js';
 
-export function LoadingState({ label = 'Đang tải...' }: { label?: string }) {
+export function LoadingState({ label = 'Đang tải…' }: { label?: string }) {
   return (
     <Box
       testID="loading-state"

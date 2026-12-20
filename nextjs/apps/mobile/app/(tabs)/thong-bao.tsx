@@ -170,7 +170,7 @@ export default function HospitalNoticesScreen() {
       </Box>
 
       {phase === 'loading' ? (
-        <LoadingState label="Đang tải thông báo..." />
+        <LoadingState label="Đang tải thông báo…" />
       ) : phase === 'error' ? (
         <ErrorState
           title="Không tải được thông báo"

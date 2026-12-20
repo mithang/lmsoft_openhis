@@ -24,7 +24,7 @@ export function AppButton({ variant = 'primary', loading = false, disabled, chil
       {...rest}
     >
       {loading ? <span aria-hidden="true">⏳</span> : null}
-      {loading ? 'Đang xử lý...' : children}
+      {loading ? 'Đang xử lý…' : children}
     </button>
   );
 }

@@ -154,7 +154,7 @@ export default function OutpatientFeeLookupScreen() {
       ) : appliedMzh === undefined ? (
         <EmptyState title="Chưa tra cứu" description="Nhập số khám rồi bấm Kiểm tra nợ phí." />
       ) : unpaidQuery.isPending ? (
-        <LoadingState label="Đang kiểm tra nợ phí..." />
+        <LoadingState label="Đang kiểm tra nợ phí…" />
       ) : unpaidQuery.isError ? (
         <ErrorState
           title="Không kiểm tra được nợ phí"
@@ -239,7 +239,7 @@ export default function OutpatientFeeLookupScreen() {
       {identity === null ? null : appliedPresId === undefined ? (
         <EmptyState title="Chưa tra cứu" description="Nhập mã đơn rồi bấm Xem chi tiết đơn." />
       ) : itemsQuery.isPending ? (
-        <LoadingState label="Đang tải chi tiết đơn..." />
+        <LoadingState label="Đang tải chi tiết đơn…" />
       ) : itemsQuery.isError ? (
         <ErrorState
           title="Không tải được chi tiết đơn"

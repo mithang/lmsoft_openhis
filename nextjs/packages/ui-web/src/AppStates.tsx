@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { AppButton } from './AppButton.js';
 
 /** Trạng thái chuẩn mọi màn hình (§10.2): loading / empty / error / success. */
-export function LoadingState({ label = 'Đang tải...' }: { label?: string }) {
+export function LoadingState({ label = 'Đang tải…' }: { label?: string }) {
   return (
     <div role="status" aria-live="polite" className="flex min-h-[160px] flex-col items-center justify-center gap-2 py-8 text-slate-600">
       <span aria-hidden="true" className="text-2xl">⏳</span>

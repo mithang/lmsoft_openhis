@@ -191,7 +191,7 @@ export default function ItemizedStatementScreen() {
       ) : applied === undefined ? (
         <EmptyState title="Chưa tra cứu" description="Nhập ít nhất một mã rồi bấm Tra cứu sao kê." />
       ) : ordersQuery.isPending ? (
-        <LoadingState label="Đang tra cứu sao kê..." />
+        <LoadingState label="Đang tra cứu sao kê…" />
       ) : ordersQuery.isError ? (
         <ErrorState
           title="Không tra cứu được sao kê"
@@ -228,7 +228,7 @@ export default function ItemizedStatementScreen() {
             Chi tiết đơn {selectedOrderNo}
           </Text>
           {detailQuery.isPending ? (
-            <LoadingState label="Đang tải chi tiết đơn..." />
+            <LoadingState label="Đang tải chi tiết đơn…" />
           ) : detailQuery.isError ? (
             <ErrorState
               title="Không tải được chi tiết đơn"

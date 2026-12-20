@@ -246,7 +246,7 @@ export function OpsDashboard() {
     <div className="mt-4" data-testid="ops-dashboard">
       <div className="flex flex-wrap items-center gap-2">
         <AppButton type="button" disabled={loading} onClick={() => void load()}>
-          {loading ? 'Đang cập nhật...' : 'Cập nhật ngay'}
+          {loading ? 'Đang cập nhật…' : 'Cập nhật ngay'}
         </AppButton>
         <button
           type="button"

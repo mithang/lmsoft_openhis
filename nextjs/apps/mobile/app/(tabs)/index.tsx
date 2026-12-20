@@ -36,7 +36,7 @@ export default function HomeScreen() {
       </Text>
 
       {usageQuery.isPending || formulationQuery.isPending ? (
-        <LoadingState label="Đang tải dữ liệu tham chiếu..." />
+        <LoadingState label="Đang tải dữ liệu tham chiếu…" />
       ) : usageQuery.isError || formulationQuery.isError ? (
         <ErrorState
           title="Không tải được dữ liệu tham chiếu"

@@ -91,7 +91,7 @@ export function DeptWaitingBoard() {
           onClick={() => void load()}
           className="min-h-[44px] rounded-md bg-teal-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
         >
-          {loading ? 'Đang tải...' : 'Làm mới ngay'}
+          {loading ? 'Đang tải…' : 'Làm mới ngay'}
         </button>
         <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-slate-700">
           <input

@@ -259,7 +259,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
         </div>
         <div>
           <AppButton type="submit" disabled={loading || detailLoading}>
-            {loading ? 'Đang tra cứu...' : 'Tra cứu báo cáo xét nghiệm'}
+            {loading ? 'Đang tra cứu…' : 'Tra cứu báo cáo xét nghiệm'}
           </AppButton>
         </div>
       </form>

@@ -233,7 +233,7 @@ export function VisitTimeline() {
         </label>
         <div>
           <AppButton type="submit" disabled={loading}>
-            {loading ? 'Đang tra cứu...' : 'Xem lịch sử khám'}
+            {loading ? 'Đang tra cứu…' : 'Xem lịch sử khám'}
           </AppButton>
         </div>
       </form>

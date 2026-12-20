@@ -221,7 +221,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
         </label>
         <div>
           <AppButton type="submit" disabled={loading}>
-            {loading ? 'Đang tra cứu...' : 'Xem lịch khám sắp tới'}
+            {loading ? 'Đang tra cứu…' : 'Xem lịch khám sắp tới'}
           </AppButton>
         </div>
       </form>

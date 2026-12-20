@@ -100,7 +100,7 @@ export function OrderSearch() {
           ))}
         </div>
         <div>
-          <AppButton type="submit" disabled={loading}>{loading ? 'Đang tra cứu...' : 'Tra cứu đơn hàng'}</AppButton>
+          <AppButton type="submit" disabled={loading}>{loading ? 'Đang tra cứu…' : 'Tra cứu đơn hàng'}</AppButton>
         </div>
       </form>
       {error ? (

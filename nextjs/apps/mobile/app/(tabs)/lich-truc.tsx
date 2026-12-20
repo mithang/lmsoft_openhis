@@ -148,7 +148,7 @@ export default function DutyScheduleScreen() {
       {identity === null ? (
         <ErrorState title="Chưa đăng nhập" description="Phiên đăng nhập đã hết — đăng nhập lại để tra cứu." />
       ) : scheduleQuery.isPending ? (
-        <LoadingState label="Đang tải lịch trực bác sĩ..." />
+        <LoadingState label="Đang tải lịch trực bác sĩ…" />
       ) : scheduleQuery.isError ? (
         <ErrorState
           title="Không tải được lịch trực bác sĩ"
@@ -199,7 +199,7 @@ export default function DutyScheduleScreen() {
       {identity === null ? null : appliedKh === undefined ? (
         <EmptyState title="Chưa tra cứu" description="Nhập số thẻ rồi bấm Tra cứu lịch hẹn." />
       ) : bookQuery.isPending ? (
-        <LoadingState label="Đang tải lịch hẹn đã đặt..." />
+        <LoadingState label="Đang tải lịch hẹn đã đặt…" />
       ) : bookQuery.isError ? (
         <ErrorState
           title="Không tải được lịch hẹn đã đặt"

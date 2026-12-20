@@ -38,7 +38,7 @@ export function AppButton({
       accessibilityState={{ busy: loading, disabled: disabled || loading }}
     >
       {loading ? <Spinner size="small" color={tokens.colors.text.inverse} /> : null}
-      <ButtonText>{loading ? 'Đang xử lý...' : children}</ButtonText>
+      <ButtonText>{loading ? 'Đang xử lý…' : children}</ButtonText>
     </Button>
   );
 }

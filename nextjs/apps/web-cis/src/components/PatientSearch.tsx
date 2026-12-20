@@ -120,7 +120,7 @@ export function PatientSearch() {
           </label>
         </div>
         <div>
-          <AppButton type="submit" disabled={loading}>{loading ? 'Đang tra cứu...' : 'Tra cứu'}</AppButton>
+          <AppButton type="submit" disabled={loading}>{loading ? 'Đang tra cứu…' : 'Tra cứu'}</AppButton>
         </div>
       </form>
       {result ? (

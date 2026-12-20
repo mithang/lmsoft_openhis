@@ -195,7 +195,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
         </label>
         <div>
           <AppButton type="submit" disabled={loading}>
-            {loading ? 'Đang tra cứu...' : 'Tra cứu đơn chưa thanh toán'}
+            {loading ? 'Đang tra cứu…' : 'Tra cứu đơn chưa thanh toán'}
           </AppButton>
         </div>
       </form>
@@ -295,7 +295,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
         </label>
         <div>
           <AppButton type="submit" disabled={detailLoading}>
-            {detailLoading ? 'Đang tải chi tiết...' : 'Xem chi tiết đơn'}
+            {detailLoading ? 'Đang tải chi tiết…' : 'Xem chi tiết đơn'}
           </AppButton>
         </div>
       </form>

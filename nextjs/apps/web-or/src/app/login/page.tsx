@@ -22,7 +22,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
     queryNext,
   );
   return (
-    <Suspense fallback={<LoadingState label="Đang tải trang đăng nhập..." />}>
+    <Suspense fallback={<LoadingState label="Đang tải trang đăng nhập…" />}>
       <LoginForm initialNext={initialNext} />
     </Suspense>
   );

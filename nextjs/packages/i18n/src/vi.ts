@@ -9,7 +9,7 @@ export const vi = {
     close: 'Đóng',
     back: 'Quay lại',
     confirm: 'Xác nhận',
-    loading: 'Đang tải...',
+    loading: 'Đang tải…',
     noData: 'Chưa có dữ liệu',
     error: 'Đã xảy ra lỗi',
     retry: 'Thử lại',

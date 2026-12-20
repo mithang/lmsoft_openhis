@@ -278,7 +278,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
         </label>
         <div>
           <AppButton type="submit" disabled={loading}>
-            {loading ? 'Đang tra cứu...' : 'Tra cứu bệnh nhân'}
+            {loading ? 'Đang tra cứu…' : 'Tra cứu bệnh nhân'}
           </AppButton>
         </div>
       </form>

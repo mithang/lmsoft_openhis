@@ -210,7 +210,7 @@ export function DoctorSchedule() {
         </div>
         <div>
           <AppButton type="submit" disabled={loading}>
-            {loading ? 'Đang tra cứu...' : 'Xem lịch trực'}
+            {loading ? 'Đang tra cứu…' : 'Xem lịch trực'}
           </AppButton>
         </div>
       </form>

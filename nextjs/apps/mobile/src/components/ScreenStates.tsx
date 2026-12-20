@@ -6,7 +6,7 @@ import { Box, Button, ButtonText, Spinner, Text } from '@gluestack-ui/themed';
 import { tokens } from '@his-next/design-tokens';
 import type { ReactNode } from 'react';
 
-export function LoadingState({ label = 'Đang tải...' }: { label?: string }) {
+export function LoadingState({ label = 'Đang tải…' }: { label?: string }) {
   return (
     <Box
       testID="loading-state"

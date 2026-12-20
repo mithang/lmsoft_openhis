@@ -191,7 +191,7 @@ export function InHosSummary() {
         </label>
         <div>
           <AppButton type="submit" disabled={loading}>
-            {loading ? 'Đang tra cứu...' : 'Xem tóm tắt đợt nằm viện'}
+            {loading ? 'Đang tra cứu…' : 'Xem tóm tắt đợt nằm viện'}
           </AppButton>
         </div>
       </form>

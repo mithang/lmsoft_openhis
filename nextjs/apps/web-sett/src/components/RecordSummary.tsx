@@ -220,7 +220,7 @@ export function RecordSummary() {
         </label>
         <div>
           <AppButton type="submit" disabled={loading}>
-            {loading ? 'Đang tra cứu...' : 'Xem tóm tắt hồ sơ'}
+            {loading ? 'Đang tra cứu…' : 'Xem tóm tắt hồ sơ'}
           </AppButton>
         </div>
       </form>
