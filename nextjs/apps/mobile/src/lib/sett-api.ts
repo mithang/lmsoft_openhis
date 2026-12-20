@@ -32,7 +32,10 @@ import { settApiUrl } from './env';
 export const SettApiCode = { OK: 10000, NOT_FOUND: 40004, ERROR: 20000 } as const;
 
 const SettResponseSchema = z.object({
-  code: z.number(),
+  // dot-2102: code backend là int (10000/40004/20000) — z.number()
+  // trần nhận lẻ 10000.5/vô cực 1e999 thành SettApiError mã giả;
+  // .int() như web-sett dot-1637, sai dạng fail-closed generic.
+  code: z.number().int(),
   msg: z.string().nullable().optional(),
   data: z.unknown().nullable().optional(),
   sub_code: z.string().nullable().optional(),
