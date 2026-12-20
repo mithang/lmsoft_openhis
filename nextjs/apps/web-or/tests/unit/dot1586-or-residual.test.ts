@@ -101,8 +101,15 @@ describe('dot-1586 wiring 3 form ekip + payload không đổi', () => {
     expect(read('src/lib/or-parity-allowlist.ts')).toContain("{ path: '/api/Common/GetStafflist' }");
   });
 
-  it('sap-xep 5 field + sau-mo 6 field + dang-ky 2 field qua catalogField staffOptions', () => {
-    expect(count(sapXep, 'options: staffOptions')).toBe(5);
+  it('sap-xep 5 field form + 1 filter ysgh, sau-mo 6, dang-ky 2 qua catalogField staffOptions', () => {
+    // dot-1982: field thứ 6 ở sap-xep là filter Bác sĩ mổ chính của
+    // danh sách (stafflist gốc, buildParams gửi ysgh lọc b.ysgh), thêm
+    // sau dot-1586 — test cũ đếm 5 stale, không phải trùng field form.
+    expect(count(sapXep, 'options: staffOptions')).toBe(6);
+    expect(sapXep).toContain(
+      "const ysghFilterField = catalogField({ name: 'ysgh', label: 'Bác sĩ mổ chính', options: staffOptions, emptyLabel: 'Tất cả bác sĩ'",
+    );
+    expect(sapXep).toContain('ysgh:v.ysgh||null');
     expect(count(sauMo, 'options: staffOptions')).toBe(6);
     expect(count(dangKy, 'options: staffOptions')).toBe(2);
     for (const name of ['ysgh', 'zlys1', 'zlys2', 'xhhs', 'xshs']) {
@@ -116,8 +123,10 @@ describe('dot-1586 wiring 3 form ekip + payload không đổi', () => {
     for (const src of [sapXep, sauMo, dangKy]) {
       expect(src).not.toMatch(/\{name:'(ysgh|zlys1|zlys2|xhhs|xshs|mzys)',label:'Mã/);
     }
-    // ysgh required giữ nguyên ở cả 3 form.
-    expect(count(sapXep + sauMo + dangKy, "name: 'ysgh'")).toBe(3);
+    // ysgh required giữ nguyên ở cả 3 form; sap-xep còn 1 ysgh filter
+    // không required (dot-1982) nên tổng 4, filter không required.
+    expect(count(sapXep + sauMo + dangKy, "name: 'ysgh'")).toBe(4);
+    expect(sapXep).not.toContain("ysghFilterField = catalogField({ name: 'ysgh', label: 'Bác sĩ mổ chính', required");
     expect(sapXep).toContain("name: 'ysgh', label: 'Bác sĩ mổ chính', required: true");
     expect(sauMo).toContain("name: 'ysgh', label: 'Bác sĩ mổ chính', required: true");
     expect(dangKy).toContain("name: 'ysgh', label: 'Bác sĩ mổ', required: true");

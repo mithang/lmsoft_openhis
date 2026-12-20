@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearSessionCookieHeader, sessionCookieHeader } from '@/lib/session';
 
 /**
@@ -28,11 +28,11 @@ import { clearSessionCookieHeader, sessionCookieHeader } from '@/lib/session';
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
-const savedNodeEnv = process.env.NODE_ENV;
-
+// dot-1982: NODE_ENV read-only trong ProcessEnv (typecheck đỏ ×6 khi
+// gán/xóa trực tiếp) — dùng vi.stubEnv/unstubAllEnvs như dot509/537,
+// stubEnv(undefined) = thiếu env. Hành vi assert giữ nguyên.
 afterEach(() => {
-  if (savedNodeEnv === undefined) delete process.env.NODE_ENV;
-  else process.env.NODE_ENV = savedNodeEnv;
+  vi.unstubAllEnvs();
 });
 
 describe('dot-1902 OR residual', () => {
@@ -70,21 +70,21 @@ describe('dot-1902 OR residual', () => {
 
     const expiresAt = Date.now() + 30 * 60 * 1000;
     for (const value of ['production', ' production ', '\tProduction\n', 'PRODUCTION']) {
-      process.env.NODE_ENV = value;
+      vi.stubEnv('NODE_ENV', value);
       expect(sessionCookieHeader('sid-fixture', expiresAt)).toContain('; Secure');
       expect(clearSessionCookieHeader()).toContain('; Secure');
       expect(clearSessionCookieHeader()).toContain('Max-Age=0');
     }
     for (const value of ['development', 'test', ' productionx ', '']) {
-      process.env.NODE_ENV = value;
+      vi.stubEnv('NODE_ENV', value);
       expect(sessionCookieHeader('sid-fixture', expiresAt)).not.toContain('Secure');
       expect(clearSessionCookieHeader()).not.toContain('Secure');
     }
-    delete process.env.NODE_ENV;
+    vi.stubEnv('NODE_ENV', undefined);
     expect(sessionCookieHeader('sid-fixture', expiresAt)).not.toContain('Secure');
     expect(clearSessionCookieHeader()).not.toContain('Secure');
     // Thuộc tính còn lại nguyên như cũ.
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     expect(sessionCookieHeader('sid-fixture', expiresAt)).toMatch(
       /^ohis_next_session_or=sid-fixture; HttpOnly; SameSite=Lax; Path=\/; Max-Age=\d+; Secure$/,
     );

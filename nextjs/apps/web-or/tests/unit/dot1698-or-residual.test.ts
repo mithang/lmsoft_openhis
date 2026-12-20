@@ -114,7 +114,10 @@ describe('dot-1698 subquery nhân viên lọc cơ sở/hiệu lực, staffPY -> 
   it('GetArrangeObjByApplyId 4 subquery rygh lọc OrganizeId+zt cả hai bảng', () => {
     const svc = readRepo(`${INFRA}/OpArrangementDmnService.cs`);
     expect(count(svc, "where OrganizeId=@OrganizeId and zt='1' and rygh=(select top 1")).toBe(4);
-    expect(count(svc, 'where applyId=@ApplyId and OrganizeId=@OrganizeId and zt=\'1\')')).toBe(4);
+    // dot-1982: subquery OR_Arrangement thêm ORDER BY CreateTime/Id
+    // desc (chọn bản ghi mới nhất xác định) sau dot-1698 nên needle
+    // cũ "...zt='1')" count=0 stale; guard OrganizeId+zt còn nguyên.
+    expect(count(svc, "where applyId=@ApplyId and OrganizeId=@OrganizeId and zt='1' order by CreateTime desc, Id desc)")).toBe(4);
     expect(svc).not.toContain('where rygh=(select top 1');
   });
 });

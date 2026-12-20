@@ -29,7 +29,13 @@
  */
 export function resolveSafeNextPath(next: string | null | undefined): string {
   if (!next) return '/';
-  if (/[\u0000-\u0020\u007f]/.test(next)) return '/';
+  // dot-1982: bỏ regex ký tự điều khiển (lint no-control-regex ở
+  // build) — kiểm mã ký tự tương đương hệt: <=0x20 (gồm khoảng
+  // trắng/tab/LF/CR) hoặc 0x7f DEL đều từ chối như dot-1852.
+  for (let i = 0; i < next.length; i++) {
+    const code = next.charCodeAt(i);
+    if (code <= 0x20 || code === 0x7f) return '/';
+  }
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
   let pathname: string;
   try {
