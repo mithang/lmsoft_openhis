@@ -675,6 +675,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setError(f.allowNegative ? `Trường ${f.label} phải là số` : `Trường ${f.label} phải là số không âm`);
         return;
       }
+      // dot-1886: field step '1' là số nguyên theo entity gốc
+      // (px int? mọi danh mục, duration/dwjls SysChargeItemEntity
+      // int?, kcyjz SysMedicinePropertyEntity int?) — input
+      // number step chỉ chỉnh spinner, không có form/reportValidity
+      // nên gõ 1.5 vẫn qua validate số rồi gửi Number(1.5) xuống
+      // bind int? gốc. Chặn thập phân tại client, rỗng giữ nguyên
+      // (xóa tùy chọn dot-1644), positiveInteger đã chặt hơn.
+      if (f.type === 'number' && v !== '' && f.step === '1' && !Number.isInteger(Number(v))) {
+        setError(`Trường ${f.label} phải là số nguyên`);
+        return;
+      }
       // dot-455: email rỗng vẫn được (gốc không bắt buộc); email cũ chưa
       // sửa giữ nguyên payload như trước, chỉ chặn giá trị mới sai định dạng.
       if (f.type === 'email' && v !== '' && v !== (initialForm[f.name] ?? '').trim() && !EMAIL_RE.test(v)) {

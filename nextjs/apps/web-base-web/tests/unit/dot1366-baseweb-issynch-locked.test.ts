@@ -183,6 +183,14 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
               'du-lieu-co-ban/khoa/page.tsx:mzzybz',
               'du-lieu-co-ban/phuong-thuc-nhap-xuat/page.tsx:crkbz',
               'du-lieu-co-ban/cach-dung-thuoc/page.tsx:yplx',
+              // dot-1886 fix-forward verify dot-1875 FAIL: 4 field
+              // valueLabels select required form gốc dot-1875
+              // (mzzybz/ssdj/ybbz thu-phi, ybbz thuoc) thuộc nhánh
+              // này, không phải cột-only hideInForm.
+              'danh-muc-thu-phi/page.tsx:mzzybz',
+              'danh-muc-thu-phi/page.tsx:ssdj',
+              'danh-muc-thu-phi/page.tsx:ybbz',
+              'danh-muc-thuoc/page.tsx:ybbz',
             ].includes(`${rel}:${f.name}`)
           ) {
             // dot-1613: CollectionMethod select required form gốc
