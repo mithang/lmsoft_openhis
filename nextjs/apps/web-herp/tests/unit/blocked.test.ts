@@ -31,7 +31,7 @@ describe('blocked.ts — trạng thái chặn tích hợp Herp', () => {
     expect(findBlocked('herp-storage')).toBeUndefined();
     expect(findBlocked('herp-system-admin')).toBeUndefined(); // dot-163: SysConfig/SysLog/SysRole đã thật qua Herp.API Default/*
     expect(findBlocked('herp-report')?.kind).toBe('HARD-BAN');
-    expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
+    expect(findBlocked('menu')).toBeUndefined(); // dot-2016: catalog prune, da co duong that
     expect(findBlocked('khong-co')).toBeUndefined();
   });
 
@@ -39,5 +39,10 @@ describe('blocked.ts — trạng thái chặn tích hợp Herp', () => {
     // Không số liệu kho/tiền giả nào được hardcode trong mô tả chặn.
     const text = JSON.stringify(BLOCKED_INTEGRATIONS);
     expect(text).not.toContain('268');
+  });
+
+  it('dot-2016: catalog chan chi con muc con chan that, muc cu da prune', () => {
+    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual(['herp-report']);
+    for (const id of ['menu', 'orgs', 'departments', 'users', 'user-info']) expect(findBlocked(id), id).toBeUndefined();
   });
 });
