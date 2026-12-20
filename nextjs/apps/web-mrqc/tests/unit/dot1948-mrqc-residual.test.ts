@@ -72,6 +72,8 @@ describe('dot-1948 uniqueRowKey — các lưới còn lại', () => {
     expect(manage).toContain('Zyh: nullableStr,');
     expect(manage).toContain('NoticeId: nullableStr,');
     const ssoLib = read('src/lib/sso-admin.ts');
-    expect(ssoLib.split("id: String(pick(r, 'id', 'Id') ?? ''),").length - 1).toBe(2);
+    // dot-2073: asStr guard (chuỗi/số hữu hạn) thay String(pick(...))
+    // thô từ dot sau 1948 — assert cũ stale đỏ sẵn trên base.
+    expect(ssoLib.split("id: asStr(pick(r, 'id', 'Id')) ?? '',").length - 1).toBe(2);
   });
 });
