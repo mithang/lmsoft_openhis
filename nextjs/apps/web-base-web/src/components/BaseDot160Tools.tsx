@@ -2,6 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useRef, useState } from 'react';
+import { isDecimalText } from '@/lib/decimal-precision';
 
 /**
  * UI thật cho 3 backend Base dot-147 trước đây chưa có giao diện (dot-160),
@@ -123,6 +124,14 @@ export function ChargeItemYbblForm() {
           setError(`${f.label} không được để trống.`);
           return;
         }
+        // dot-1966: Number() ép cả '0x10'/'0b101' (dòng nạp lạ,
+        // ô number hiện trống) thành 16/5 rồi gửi chuỗi gốc
+        // cho backend decimal; chỉ nhận text thập phân thật,
+        // chữ số giữ nguyên trong payload chuỗi.
+        if (!isDecimalText(String(r[f.name]))) {
+          setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
+          return;
+        }
         const v = Number(r[f.name]);
         if (!Number.isFinite(v) || v < 0 || v > 100) {
           setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
@@ -138,7 +147,15 @@ export function ChargeItemYbblForm() {
       await bffPost('SysChargeItem_SaveYbblValue', {
         xmbm: xmbm.trim(),
         xmmc: xmmc.trim(),
-        entityList: rows,
+        // dot-1966: trim đệm trắng quanh số, không qua Number()
+        // nên không mất chữ số thập phân đã gõ/nạp.
+        entityList: rows.map((r) => {
+          const out: Row = { ...r };
+          for (const f of YBBL_FIELDS) {
+            if (typeof out[f.name] === 'string') out[f.name] = (out[f.name] as string).trim();
+          }
+          return out;
+        }),
       });
       setNotice('Đã lưu tỉ lệ BHYT.');
     } catch (e) {
@@ -194,7 +211,7 @@ export function ChargeItemYbblForm() {
             <tbody>
               {rows.map((r, i) => (
                 <tr key={String(r.xzId ?? i)} className="border-b border-slate-100">
-                  <td className="px-2 py-2">{String(r.xzmc ?? r.xzId ?? '—')}</td>
+                  <td className="px-2 py-2">{String(r.xzmc ?? '').trim() || String(r.xzId ?? '').trim() || '—'}</td>
                   {YBBL_FIELDS.map((f) => (
                     <td key={f.name} className="px-2 py-2">
                       <input
@@ -290,6 +307,7 @@ export function StaffExportForm() {
           <label key={c.Name} className="flex items-center gap-1.5 text-sm text-slate-700">
             <input
               type="checkbox"
+              disabled={busy}
               checked={chosen.includes(c.Name)}
               onChange={(e) =>
                 setChosen(e.target.checked ? [...chosen, c.Name] : chosen.filter((n) => n !== c.Name))
@@ -302,10 +320,10 @@ export function StaffExportForm() {
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="text-sm text-slate-700">
           Từ khóa
-          <input className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
+          <input className={inputCls} value={keyword} disabled={busy} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
         </label>
         <label className="flex items-end gap-2 pb-2 text-sm text-slate-700">
-          <input type="checkbox" checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
+          <input type="checkbox" disabled={busy} checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
           Ghi từ khóa lọc vào tệp
         </label>
         <div className="flex items-end">

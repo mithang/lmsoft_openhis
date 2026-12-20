@@ -38,7 +38,10 @@ export function derivedColumnValue(
   row: Record<string, unknown>,
 ): boolean {
   const source = row[spec.sourceField];
-  return !(!!!source || source === '*');
+  // dot-1966: OrganizeId toàn trắng/' * ' là bản ghi chung
+  // như rỗng/'*' — không mở Sửa; nhãn AllowEdit trim cùng so.
+  const s = source === null || source === undefined ? '' : String(source).trim();
+  return s !== '' && s !== '*';
 }
 
 /**
@@ -60,5 +63,6 @@ export function rowAllowEdit(
   if (!field) return undefined;
   if (field.derived) return derivedColumnValue(field.derived, row);
   const value = row.AllowEdit;
-  return value === true || value === 'true' || value === 1 || value === '1';
+  const s = value === null || value === undefined ? '' : String(value).trim();
+  return value === true || s === 'true' || s === '1'; // dot-1966 đệm trắng khớp nhãn
 }

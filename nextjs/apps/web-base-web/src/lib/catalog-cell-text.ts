@@ -28,11 +28,11 @@ function itemLabel(item: unknown): string {
     // Mã mục là khóa hiển thị; thiếu code thì dự phòng tên (cả camel/Pascal).
     for (const field of ['code', 'Code', 'name', 'Name']) {
       const v = rec[field];
-      if (v !== null && v !== undefined && String(v).trim() !== '') return String(v);
+      if (v !== null && v !== undefined && String(v).trim() !== '') return String(v).trim(); // dot-1966
     }
     return '';
   }
-  return String(item);
+  return String(item).trim();
 }
 
 export function catalogCellText(
@@ -43,11 +43,16 @@ export function catalogCellText(
   field?: string,
 ): string {
   if (value === null || value === undefined || value === '') return '—';
+  // dot-1966: đệm trắng nạp/so/nhãn như BaseCrud dot-1925 —
+  // zt ' 1 ' phải ra nhãn, toàn trắng là rỗng '—', mã lạ trim.
+  if (typeof value === 'string' && value.trim() === '') return '—';
   // dot-1410: nhan Viet theo ma gia tri (zt/yplx) khi cot khai bao;
   // ma ngoai map giu nguyen ma tho (trung thuc, khong doan).
   if (valueLabels) {
-    const label = valueLabels[String(value)];
+    const code = String(value).trim();
+    const label = valueLabels[code];
     if (label) return label;
+    if (typeof value === 'string') return code;
   }
   if (format === 'count') {
     if (Array.isArray(value)) return `${value.length} mục`;
@@ -56,13 +61,13 @@ export function catalogCellText(
   }
   if (format === 'keys') {
     if (Array.isArray(value)) {
-      const labels = value.map(itemLabel).filter((s) => s !== '');
+      const labels = [...new Set(value.map(itemLabel).filter((s) => s !== ''))]; // dot-1966: ' 1 '/'1' một mã
       if (labels.length === 0) return '—';
       const joined = labels.join(', ');
       return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;
     }
     if (typeof value === 'object') {
-      const keys = Object.keys(value as Record<string, unknown>);
+      const keys = [...new Set(Object.keys(value as Record<string, unknown>).map((k) => k.trim()).filter(Boolean))];
       if (keys.length === 0) return '—';
       const joined = keys.join(', ');
       return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;

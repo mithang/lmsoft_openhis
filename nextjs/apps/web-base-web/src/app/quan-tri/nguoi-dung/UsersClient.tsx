@@ -33,8 +33,16 @@ interface ListResponse {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1966: toàn trắng là rỗng, nhãn/mã đệm trắng trim.
+  if (v === null || v === undefined) return '—';
+  return String(v).trim() || '—';
+}
+
+/** dot-1966: zt đệm trắng ' 1 ' so nhãn như dot-1925. */
+export function ztText(zt: string | null | undefined): string {
+  const s = (zt ?? '').trim();
+  if (!s) return '';
+  return ` (${s === '1' ? 'Đang dùng' : s === '0' ? 'Ngừng dùng' : `Trạng thái ${s}`})`;
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
@@ -113,8 +121,11 @@ export function UsersClient() {
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
         const seen = new Map<string, string>();
         for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
+          // dot-1966: 'KS01'/' KS01 ' một option, param lọc
+          // gửi mã trim; tên khoa toàn trắng fallback mã.
+          const code = (row.departmentCode ?? '').trim();
+          if (code && !seen.has(code)) {
+            seen.set(code, (row.departmentName ?? '').trim() || code);
           }
         }
         if (!cancelled) {
@@ -262,7 +273,9 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                r.departmentName ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                (r.departmentName ?? '').trim()
+                  ? `${(r.departmentName ?? '').trim()} (${text(r.departmentCode)})`
+                  : text(r.departmentCode),
             },
             {
               key: 'org',
@@ -276,7 +289,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt !== null && r.zt !== undefined && r.zt !== '' ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {ztText(r.zt)}
                 </span>
               ),
             },
@@ -294,7 +307,7 @@ export function UsersClient() {
             },
           ]}
           rows={rows}
-          getRowKey={(row) => row.account ?? row.id ?? ''}
+          getRowKey={(row) => (row.account ?? '').trim() || (row.id ?? '').trim()}
           emptyTitle={appliedKeyword.trim() || dept ? 'Không tìm thấy người dùng nào' : 'Chưa có người dùng nào'}
           emptyDescription={
             appliedKeyword.trim() || dept

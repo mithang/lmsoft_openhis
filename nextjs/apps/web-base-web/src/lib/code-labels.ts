@@ -115,8 +115,11 @@ export function languageTypeLabel(v: unknown): string {
  * Rỗng → "—"; giá trị ngoài 0/1/true/false giữ nguyên mã.
  */
 export function flagLabel(v: unknown, whenZero: string, whenOne: string): string {
-  if (v === null || v === undefined || v === '') return '—';
-  if (v === true || v === 1 || v === '1' || v === 'true') return whenOne;
-  if (v === false || v === 0 || v === '0' || v === 'false') return whenZero;
-  return String(v);
+  // dot-1966: cờ đệm trắng ' 1 '/' true ' so như labelFromMap;
+  // toàn trắng rỗng, mã lạ hiện mã đã trim.
+  const s = codeText(v);
+  if (s === null) return '—';
+  if (v === true || s === '1' || s === 'true') return whenOne;
+  if (v === false || s === '0' || s === 'false') return whenZero;
+  return s;
 }

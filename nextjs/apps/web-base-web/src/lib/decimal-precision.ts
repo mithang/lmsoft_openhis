@@ -47,6 +47,12 @@ function normalizeDecimal(value: string): string | null {
   return `${sign === '-' ? '-' : '+'}:${digits}:${exp10}`;
 }
 
+/** dot-1966: chuỗi thập phân thật (không hex/binary/Infinity mà
+ * Number() vẫn ép được) — payload chuỗi giữ nguyên chữ số. */
+export function isDecimalText(value: string): boolean {
+  return DECIMAL_RE.test(value.trim());
+}
+
 /** true khi Number(value) serialize khác giá trị thập phân đã gõ. */
 export function isDecimalPrecisionLost(value: string): boolean {
   const typed = normalizeDecimal(value);

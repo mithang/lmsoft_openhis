@@ -35,7 +35,10 @@ export function FormulationUsageLink() {
         if (!cancelled) {
           const list = body.data as CatalogRow[];
           setRows(list);
-          if (list.length > 0) setJxCode(String(list[0]['jxCode'] ?? '').trim());
+          // dot-1966: dòng đầu mã rỗng/toàn trắng không làm
+          // select lệch option; chọn mã thật đầu tiên.
+          const first = list.find((r) => String(r['jxCode'] ?? '').trim());
+          if (first) setJxCode(String(first['jxCode'] ?? '').trim());
         }
       })
       .catch((e: unknown) => {
@@ -57,7 +60,9 @@ export function FormulationUsageLink() {
     if (!selectedRow) return [];
     const labels = selectedRow['yfLabels'];
     if (Array.isArray(labels) && labels.every((l) => typeof l === 'string')) {
-      return labels as string[];
+      // dot-1966: nhãn đệm/toàn trắng/trùng không thành chip
+      // trống hay trùng React key.
+      return [...new Set((labels as string[]).map((l) => l.trim()).filter(Boolean))];
     }
     return splitLinkedUsageCodes(typeof selectedRow['yfCode'] === 'string' ? selectedRow['yfCode'] : null);
   }, [selectedRow]);
@@ -71,10 +76,20 @@ export function FormulationUsageLink() {
       const code = String(r['jxCode'] ?? '').trim(); // dot-1953: '34'/'34 ' là một mã, không hai option
       if (!code || seen.has(code)) continue;
       seen.add(code);
-      const label = typeof r['jxLabel'] === 'string' && r['jxLabel'] ? r['jxLabel'] : code;
+      const label = typeof r['jxLabel'] === 'string' && r['jxLabel'].trim() ? r['jxLabel'].trim() : code;
       out.push({ code, label });
     }
-    return out.sort((a, b) => Number(a.code) - Number(b.code));
+    // dot-1966: mã phi-số không sinh NaN comparator (thứ tự
+    // tùy tiện); số trước theo giá trị, còn lại locale.
+    return out.sort((a, b) => {
+      const na = Number(a.code);
+      const nb = Number(b.code);
+      const aNum = Number.isFinite(na) && a.code.trim() !== '';
+      const bNum = Number.isFinite(nb) && b.code.trim() !== '';
+      if (aNum && bNum) return na - nb || a.code.localeCompare(b.code, 'vi');
+      if (aNum !== bNum) return aNum ? -1 : 1;
+      return a.code.localeCompare(b.code, 'vi');
+    });
   }, [rows]);
 
   const selectedLabel = jxOptions.find((o) => o.code === jxCode)?.label ?? jxCode;

@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
-import { lockText, type UserRow } from '../UsersClient';
+import { lockText, ztText, type UserRow } from '../UsersClient';
 import { languageTypeLabel } from '@/lib/code-labels';
 
 interface DetailResponse {
@@ -23,8 +23,8 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  if (v === null || v === undefined) return '—';
+  return String(v).trim() || '—'; // dot-1966
 }
 
 /**
@@ -92,7 +92,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={(row.departmentName ?? '').trim() ? `${(row.departmentName ?? '').trim()} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
         <Field
           label="Tên tổ chức"
@@ -101,7 +101,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Ngôn ngữ" value={languageTypeLabel(row.languageType)} />
         <Field
           label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
+          value={`${lockText(row.locked)}${ztText(row.zt)}`}
         />
       </dl>
 

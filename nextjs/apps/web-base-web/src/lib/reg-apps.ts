@@ -15,7 +15,7 @@ export interface RegApp {
   authType: number | null;
 }
 
-const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
+const asString = (v: unknown): string => (typeof v === 'string' ? v.trim() : ''); // dot-1966 appId/nhãn đệm trắng
 const asInt = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 
 /** Chuẩn hóa 1 dòng AuthAppVO — chấp nhận cả camelCase lẫn PascalCase. */
