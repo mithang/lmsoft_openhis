@@ -75,8 +75,9 @@ describe('dot-1913 CisWorkspace ô generic phân xử từng cột', () => {
     expect(workspaceCellArg([{ p: 'zyh' }], 'Paralist')).toEqual([{ p: 'zyh' }]);
     expect(workspaceCellArg({ a: 1 }, 'Paras')).toEqual({ a: 1 });
     expect(workspaceCellArg(null, 'HeadIcon')).toBeNull();
-    // sex/xb/zt có thể boolean/mã trạng thái ở VO khác — không đoán.
-    expect(workspaceCellArg(true, 'sex')).toBe(true);
+    // dot-1926: sex string InpWardPatTreeVO nên boolean sai kiểu
+    // -> null; xb/zt có VO boolean trùng tên nên vẫn không đoán.
+    expect(workspaceCellArg(true, 'sex')).toBeNull();
     expect(workspaceCellArg(false, 'xb')).toBe(false);
     expect(workspaceCellArg(true, 'zt')).toBe(true);
     expect(workspaceCellArg('1', 'zt')).toBe('1');

@@ -63,8 +63,8 @@ export function displayText(v: unknown): string {
  * Boolean/mảng/object ở các cột này là sai kiểu chắc chắn, không
  * phải giá trị thật. Cột boolean/mảng thật trong cùng grid
  * (Gender, bdsfxm, Paras/Tools/Paralist, HeadIcon — fixture
- * dot-1336) và cột lạ/trạng thái (sex/xb/zt) KHÔNG có trong tập
- * này nên giữ nguyên Có/Không/JSON chủ đích của formatCellValue.
+ * dot-1336) và cột lạ/trạng thái chưa phân xử (xb/zt) KHÔNG có
+ * trong tập này nên giữ nguyên Có/Không/JSON của formatCellValue.
  *
  * dot-1921 mở rộng từng cột còn lại của chính fixture VO dot-1336
  * (expectedCols 12 workspace): mã/tên vô hướng Id/cfId/gh/zjlx/
@@ -75,10 +75,21 @@ export function displayText(v: unknown): string {
  * đều chuỗi/số/null, schema/nhãn corroborate (Id/zjlx/brxz/ks/
  * bqCode nullableStr/optStr BFF, gh 'Mã nhân viên', cfId 'Mã đơn
  * thuốc', py 'Mã vần', bqmc 'Tên khu bệnh'); LastModifierCode
- * cùng cặp cột hiển thị CreatorCode (cis-sensitive). Cột trạng
- * thái/cờ cùng fixture (shzt/qyzt/cfzt/sqzt/ywbz/ywlx) và
- * sex/xb vẫn KHÔNG thêm — mã trạng thái/cờ ở VO khác có thể là
- * boolean thật, không đoán; boolean/mảng thật giữ nguyên.
+ * cùng cặp cột hiển thị CreatorCode (cis-sensitive).
+ *
+ * dot-1926 phân xử cột trạng thái/cờ/giới tính còn lại của fixture
+ * bằng VO gốc từng workspace (verify dot-1921 PASS, residual này):
+ * shzt/qyzt/cfzt string ElectronicPrescriptionVO (don-thuoc-dien-tu,
+ * SQL qyzt/cfzt là tên trạng thái), ywbz/ywlx string QueueInfo
+ * (hang-doi; ywlx int? MsgNoticeVO cũng vô hướng), sqzt int?
+ * ClinicApplyInfoVO (hoi-chan; cis-write số 1-4, boolean bị loại
+ * dot-1652), sex string InpWardPatTreeVO (wardRow; BFF nullableStr
+ * cis-api, sexLabel boolean -> '—') — toàn repo không VO nào khai
+ * boolean/mảng cho 7 tên này nên boolean/mảng/object là sai kiểu
+ * chắc chắn. Ngược lại xb/zt/Gender KHÔNG thêm: có VO boolean thật
+ * trùng tên (SysDepartmentBindingVO bool xb Sett, SurgeryEntity
+ * bool zt, SysStaffEntity bool? Gender) nên khớp theo tên toàn cục
+ * không chắc chắn; boolean/mảng thật + cột lạ giữ nguyên.
  */
 const WORKSPACE_SCALAR_COLUMNS: ReadonlySet<string> = new Set([
   // Ngày/giờ
@@ -95,6 +106,9 @@ const WORKSPACE_SCALAR_COLUMNS: ReadonlySet<string> = new Set([
   'bqcode', 'bqmc', 'bedno', 'rptname', 'rptsource', 'creatorcode',
   'lastmodifiercode', 'diettype', 'dietgroup', 'hljb', 'hlysname',
   'brfoodname', 'pfqkname', 'gdhlname',
+  // dot-1926: trạng thái/cờ/giới tính VO gốc string/int (xem trên);
+  // xb/zt/Gender có VO boolean trùng tên nên không thêm.
+  'shzt', 'qyzt', 'cfzt', 'ywbz', 'ywlx', 'sqzt', 'sex',
 ]);
 
 /**

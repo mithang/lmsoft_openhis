@@ -81,8 +81,10 @@ describe('dot-1921 CisWorkspace allowlist mở rộng fixture dot-1336', () => {
     expect(workspaceCellArg({ a: 1 }, 'Paras')).toEqual({ a: 1 });
     expect(workspaceCellArg(null, 'Tools')).toBeNull();
     expect(workspaceCellArg(null, 'HeadIcon')).toBeNull();
-    // Trạng thái/cờ fixture dot-1336 không thêm: VO khác có thể boolean.
-    for (const col of ['sex', 'xb', 'zt', 'shzt', 'qyzt', 'cfzt', 'sqzt', 'ywbz', 'ywlx']) {
+    // dot-1926 đã phân xử shzt/qyzt/cfzt/sqzt/ywbz/ywlx/sex bằng VO
+    // gốc string/int (test dot1926); xb/zt có VO boolean trùng tên
+    // nên vẫn giữ nguyên, không nới khóa này.
+    for (const col of ['xb', 'zt']) {
       expect(workspaceCellArg(true, col), col).toBe(true);
       expect(workspaceCellArg('0', col), col).toBe('0');
     }
