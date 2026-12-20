@@ -96,9 +96,21 @@ export function parseRecentLookups(raw: string | null): RecentLookup[] {
     // dot-1590: chuẩn hóa code/name/at có khoảng trắng quanh khi đọc
     // lại localStorage — mã giữ nguyên khoảng trắng gọi BFF sai, tên
     // toàn khoảng trắng hiện ô trống ở RecentLookups.
+    // dot-1857: addRecentLookup dedupe theo code nhung parse lai
+    // localStorage khong — entry trung code (ban cu/may dung chung/
+    // sua tay, ke ca code chi khac khoang trang quanh) hien trung dong
+    // + trung React key code-at o RecentLookups va an het slot 10
+    // truoc slice. Dedupe theo code da trim, giu entry dau (moi nhat
+    // dung dau nhu addRecentLookup), roi moi cat 10.
+    const seen = new Set<string>();
     return parsed
       .filter(isRecentLookup)
       .map((e) => ({ ...e, code: e.code.trim(), name: e.name?.trim() ?? null, at: e.at.trim() }))
+      .filter((e) => {
+        if (seen.has(e.code)) return false;
+        seen.add(e.code);
+        return true;
+      })
       .slice(0, MAX_RECENT_LOOKUPS);
   } catch {
     return [];

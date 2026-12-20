@@ -31,7 +31,13 @@ export async function GET(req: NextRequest) {
   try {
     const organizeId = resolveOrganizeId(operator) || DEMO_ORGANIZE_ID;
     const page = await getChargeItemPage(organizeId, {
-      keyword: req.nextUrl.searchParams.get('keyword') ?? '',
+      // dot-1857: client da trim nhung BFF la noi duy nhat chua trim
+      // keyword (moi route anh em deu trim) — keyword quanh khoang
+      // trang gui thang xuong GetChargeItemPage: goc .NET
+      // ChargeItemService chi IsNullOrWhiteSpace roi sfxmCode == /
+      // sfxmmc.Contains(keyword tho -> rong gia. Trim tai BFF nhu
+      // nguoi-dung z.string().trim(); keyword that giu nguyen.
+      keyword: (req.nextUrl.searchParams.get('keyword') ?? '').trim(),
       page: params.page,
       pageSize: params.pageSize,
     });

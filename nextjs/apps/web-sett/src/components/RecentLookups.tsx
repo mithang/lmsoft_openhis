@@ -55,8 +55,8 @@ export function RecentLookups({
           </p>
         ) : (
           <ul id="recent-lookups-list" className="mt-3 flex flex-col divide-y divide-slate-200 border-t border-slate-200">
-            {lookups.map((e) => (
-              <li key={`${e.code}-${e.at}`}>
+            {lookups.map((e, i) => (
+              <li key={`${e.code}-${e.at}-${i}`}> {/* dot-1857: trung code+at khong trung React key (onSelect/data-code giu) */}
                 <button
                   type="button"
                   data-testid="recent-lookup-item"
