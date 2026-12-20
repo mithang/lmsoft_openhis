@@ -75,7 +75,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   // Lọc yplx client-side (dot-47, #54): service gốc bỏ qua yplx khi không
   // kèm `code` nên GetMediUsageList trả đủ 43 dòng dù chọn tây/đông y —
   // đúng mẫu BFF dot-17/dot-39 đã dùng filterDrugUsage. Card "Thuốc đông y"
-  // vẫn đếm trên toàn bộ `drugs` nên không đổi.
+  // vẫn đếm trên toàn bộ `drugs` nên không đổi; dot-1845 đếm qua
+  // filterDrugUsage thay vì d.yplx === '2' trần (bản sao sót trim
+  // dot-1768/1797: yplx ' 2 ' hiện nhãn đông y + lọc được nhưng
+  // card đếm thiếu).
   const yplxFilter: YplxFilter = yplx === undefined ? '' : (String(yplx) as YplxFilter);
   const filtered = drugs ? filterDrugUsage(drugs, q, yplxFilter) : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
@@ -166,7 +169,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Thuốc đông y" subtitle="Cách dùng thuốc đông y — dữ liệu thật">
-          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => d.yplx === '2').length)}</p> : <ErrorState title="Không tải được" />}
+          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(filterDrugUsage(drugs, '', '2').length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
       </div>
 
