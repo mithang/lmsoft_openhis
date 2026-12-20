@@ -214,7 +214,7 @@ describe('dot-1575 nhãn/ngày/selector fail-closed', () => {
     expect(doctorLabel({} as never)).toBe('Chưa phân bác sĩ');
     expect(doctorLabel('Nguyen Van A')).toBe('Nguyen Van A');
     expect(queueDeptLabel([] as never)).toBe('Chưa phân khoa');
-    expect(isDischarged(3 as never)).toBe(false);
+    expect(isDischarged(3)).toBe(true); // dot-1901 fix-forward verify-1888: dot-1888 mo rong nhan so 3, assertion cu false mau thuan dot1888
     expect(isDischarged('3')).toBe(true);
     expect(stayBucket(Infinity)).toBe('Chưa rõ số ngày');
     expect(stayBucket(-Infinity)).toBe('Chưa rõ số ngày');

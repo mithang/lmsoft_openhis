@@ -31,6 +31,7 @@ import { LatestNotices } from './LatestNotices';
 import {
   deptLabel,
   doctorLabel,
+  isDischarged,
   summarizeInHos,
   summarizeOpd,
   wardLabel,
@@ -489,7 +490,7 @@ export function OpsDashboard() {
                         {formatTextValue(r.cw) !== '—' ? ` · Giường ${formatTextValue(r.cw)}` : ''} · Vào viện {formatDateTimeVi(r.ryrq)}
                         {typeof r.cyrq === 'string' && r.cyrq.trim() !== '' ? ` · Ra viện ${formatDateTimeVi(r.cyrq)}` : ''} ·{' '}
                         {formatCountValue(r.zyts) !== '—' ? `${formatCountValue(r.zyts)} ngày nằm` : 'Chưa rõ số ngày nằm'} ·{' '}
-                        {typeof r.zybz === 'string' && r.zybz.trim() === '3'
+                        {isDischarged(r.zybz) /* dot-1901 fix-forward verify-1888: zybz so 3 cung la da xuat vien nhu summarizeInHos/CSV, khong chi chuoi '3' */
                           ? 'Đã xuất viện (mã 3)'
                           : formatTextValue(r.zybz) !== '—'
                             ? `Trạng thái mã ${formatTextValue(r.zybz)}`
