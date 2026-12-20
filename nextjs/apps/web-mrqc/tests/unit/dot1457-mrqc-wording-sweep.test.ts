@@ -68,13 +68,11 @@ describe('dot-1457 MRQC quét wording "mã truy cập dịch vụ" toàn portal 
   });
 
   it('lib/blocked.ts: unlock/nhãn/giải thích khớp wording dashboard dot-1451', () => {
+    // dot-2003: 5 mục BLOCKED-JWT cũ (menu/orgs/departments/users/user-info)
+    // đã prune khỏi catalog; câu unlock dot-1457 nay do connection-status giữ
+    // inline (khóa ở dot532), nhãn/giải thích BLOCKED-JWT vẫn giữ nguyên dưới đây.
     const jwtUnlocks = BLOCKED_INTEGRATIONS.filter((b) => b.kind === 'BLOCKED-JWT');
-    expect(jwtUnlocks).toHaveLength(5);
-    for (const b of jwtUnlocks) {
-      expect(b.unlock).toBe(
-        'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-      );
-    }
+    expect(jwtUnlocks).toHaveLength(0);
     expect(blockKindLabel('BLOCKED-JWT')).toBe(
       'Chưa kết nối được — kiểm tra quyền truy cập của hệ thống.',
     );

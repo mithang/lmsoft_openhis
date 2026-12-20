@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDepartList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
 
@@ -14,6 +13,11 @@ import { hasUnexpectedBody } from '@/lib/request-body';
  * hiển thị trạng thái chặn đúng sự thật.
  */
 const UPSTREAM_ERROR_DETAIL = 'Chưa kết nối được, vui lòng thử lại sau';
+// dot-2003: 4 probe dưới đây không còn nằm trong catalog chặn (lib/blocked
+// đã prune menu/orgs/departments/users) nhưng contract response giữ nguyên:
+// unlock vẫn là câu dot-1457 cho 4 mục, '' cho reg-apps.
+const PROBE_UNLOCK =
+  'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
 
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
@@ -40,21 +44,20 @@ export async function GET(req: NextRequest) {
     getRegAppList(operator),
   ]);
   const defs = [
-    { id: 'orgs', name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API' },
-    { id: 'departments', name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API' },
-    { id: 'users', name: 'Người dùng', endpoint: 'Dữ liệu thật qua API' },
-    { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API' },
-    { id: 'reg-apps', name: 'Ứng dụng đã đăng ký', endpoint: 'Dữ liệu thật qua API' },
+    { id: 'orgs', name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', unlock: PROBE_UNLOCK },
+    { id: 'departments', name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', unlock: PROBE_UNLOCK },
+    { id: 'users', name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', unlock: PROBE_UNLOCK },
+    { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', unlock: PROBE_UNLOCK },
+    { id: 'reg-apps', name: 'Ứng dụng đã đăng ký', endpoint: 'Dữ liệu thật qua API', unlock: '' },
   ];
   const results = defs.map((d, i) => {
     const r = probes[i];
-    const blocked = BLOCKED_INTEGRATIONS.find((b) => b.id === d.id);
     if (r?.status === 'fulfilled') {
       const value = r.value as unknown[];
       const count = Array.isArray(value) ? value.length : undefined;
-      return { ...d, reachable: true, blocked: false, detail: count !== undefined ? `${count} mục` : 'Kết nối được', unlock: blocked?.unlock ?? '' };
+      return { id: d.id, name: d.name, endpoint: d.endpoint, reachable: true, blocked: false, detail: count !== undefined ? `${count} mục` : 'Kết nối được', unlock: d.unlock };
     }
-    return { ...d, reachable: false, blocked: true, detail: UPSTREAM_ERROR_DETAIL, unlock: blocked?.unlock ?? '' };
+    return { id: d.id, name: d.name, endpoint: d.endpoint, reachable: false, blocked: true, detail: UPSTREAM_ERROR_DETAIL, unlock: d.unlock };
   });
   return NextResponse.json({ ok: true, data: results });
 }

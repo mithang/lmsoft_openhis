@@ -34,7 +34,8 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
     expect(blockKindExplainer('BLOCKED-NO-DATA')).toContain('đang rỗng');
     expect(findBlocked('qc-messages')).toBeUndefined();
     expect(findCompleted('qc-messages')?.endpoint.length).toBeGreaterThan(0);
-    expect(findBlocked('mrqc-score')?.kind).toBe('BLOCKED-NO-DATA');
+    // dot-2003: mrqc-score đã prune khỏi catalog chặn (không còn mục BLOCKED-NO-DATA).
+    expect(findBlocked('mrqc-score')).toBeUndefined();
   });
 
   it('giải thích BLOCKED-JWT nói rõ đã kết nối bằng quyền truy cập của hệ thống (dot-1457)', () => {
@@ -52,6 +53,17 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
     expect(findBlocked('dcsoft')?.kind).toBe('HARD-BAN');
     expect(findBlocked('mrqc-full-preview')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('khong-co')).toBeUndefined();
+  });
+
+  it('dot-2003: catalog chặn chỉ còn mrqc-full-preview + dcsoft, 6 mục cũ đã prune', () => {
+    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual(['mrqc-full-preview', 'dcsoft']);
+    for (const id of ['menu', 'orgs', 'departments', 'users', 'user-info', 'mrqc-score']) {
+      expect(findBlocked(id), id).toBeUndefined();
+    }
+    // DRG giữ nguyên ở completed/stopped.
+    expect(findCompleted('drg-group')).toBeDefined();
+    expect(findCompleted('drg-group-list')).toBeDefined();
+    expect(findStopped('drg-group-xls')).toBeDefined();
   });
 
   it('không có integration nào bịa dữ liệu production (không chứa số KPI demo)', () => {
