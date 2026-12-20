@@ -18,8 +18,9 @@ import {
  * bằng code gốc Newtouch.Sett.API/Controllers/SettApiControllers.cs +
  * Services/PatientAnonService.cs).
  *
- * KHÔNG dùng BFF stub `cis/sett-query` (trả 503 — stub đó chỉ chặn 5
- * action cần token Sett.API, còn PatientAnon là tokenless). Mẫu copy từ
+ * PatientAnon là tokenless, khác 5 action cần token Sett.API (chờ
+ * F-API-01, panel ở trang chủ / hàng đợi; stub sett-query đã gỡ dot-2001).
+ * Mẫu copy từ
  * web-sett `src/lib/settapi.ts` (#49, cùng endpoint đã wire).
  *
  * Envelope Sett.API: {code, msg, data, sub_code, sub_msg} — code 10000 =

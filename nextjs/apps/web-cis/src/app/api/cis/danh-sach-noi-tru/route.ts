@@ -20,7 +20,7 @@ import { errorText } from '@/lib/text-normalize';
  *    WebAPI.Manage 8016) — đếm, không trả chi tiết y lệnh. Lỗi ở 1 dòng
  *    -> `cqCount: null` ở dòng đó (UI hiện "—"), không làm hỏng cả danh
  *    sách.
- * Chỉ đọc, yêu cầu đã login. Không gọi BFF stub `cis/sett-query` (503).
+ * Chỉ đọc, yêu cầu đã login.
  */
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);

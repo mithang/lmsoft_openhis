@@ -84,7 +84,7 @@ nhập viện), `QueueInfoController.CallNumber` (:91, gọi số — SignInStat
 `InfusionController.SyncSettRpDetail` (đồng bộ chi tiết toa). Token Sett.API do
 `SiteSettAPIHelper.GetToken()` cấp qua `GetTokenFromApi` (F-API-01 localhost-trust —
 chờ user quyết); CIS Web **không** gọi `GetTokenFromApi` trực tiếp (0 kết quả).
-BFF `GET /api/cis/sett-query` trả 503 BLOCKED-JWT thay vì dữ liệu giả.
+Stub BFF `GET /api/cis/sett-query` 503 (0 caller) đã gỡ dot-2001; panel F-API-01 giữ ở trang chủ / hàng đợi, không dữ liệu giả.
 
 **Lưu ý 3 — CIS.API 5334 không phải đường dữ liệu của CIS Web:** appsettings CIS Web
 không có `SiteCisAPIHost` (chỉ có `SiteYfykAPIHost` 5337 — PDS.API, dùng cho
@@ -282,7 +282,7 @@ dữ liệu gốc, không tự sửa bừa.
 | `GET /api/lis-pacs/his-operation` (`keyword/page/pageSize`) | WebAPI.Manage 8016 `lis/HisOperationQuery` (app-token His.NextJS) | DONE (dot-72 route + dot-102 trang riêng; 13.470 dòng, cache full list 60s + lọc/phân trang BFF-side) |
 | `GET /api/lis-pacs/lis-fee-item` (`keyword/page/pageSize`) | WebAPI.Manage 8016 `lis/LisFeeItemQuery` (app-token His.NextJS) | DONE (dot-72 route + dot-102 trang riêng; 20 hạng mục LIS có giá) |
 | `GET /api/cis/encounter` (`jzId/mzh/xm`) | `MedicalRecord.OutpatientPatientQuery` (DB CIS) | 503 BLOCKED-NO-API |
-| `GET /api/cis/sett-query` (`action/mzh/zyh`) | Sett.API qua `SiteSettAPIHelper` (6 action §0 lưu ý 2) | 503 BLOCKED-JWT |
+| ~~`GET /api/cis/sett-query`~~ | Sett.API qua `SiteSettAPIHelper` (6 action §0 lưu ý 2) | ĐÃ GỠ dot-2001 (stub 503, 0 caller; panel F-API-01 giữ) |
 
 ## 4. Những gì KHÔNG làm ở đợt 4 (ghi rõ, không giấu)
 
