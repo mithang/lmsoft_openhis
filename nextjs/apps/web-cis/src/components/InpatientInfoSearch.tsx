@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { formatCellValue } from '@his-next/i18n';
+import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 import { displayText, errorText, foundFlagConsistent, normalizeNumericCode } from '@/lib/text-normalize';
 
 /** 1 bệnh nhân nội trú đã strip sfzh + cardno (xem lib/cis-api.ts publicInpatientBaseInfo). */
@@ -231,8 +232,13 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               {field('Giường (mã)', row.BedCode, 'inpatient-search-bed-value')}
               {field('Đối tượng chi trả', row.brxzmc)}
               {field('Chẩn đoán', row.zdmc)}
-              {field('Mã mã vần', row.py)}
-              {field('Mã wubi', row.wb)}
+              {/* dot-1848 (fix-forward verify dot-1841 §5): py/wb là ô mã
+                  như cột Mã vần dot-1841 — boolean/mảng sai kiểu từ JSON
+                  cast (BFF chỉ strip sfzh/cardno) từng hiện 'Có'/'k, n';
+                  chuẩn hoá cùng helper, mã thật giữ nguyên. Nhãn trùng
+                  chữ 'Mã' sửa kèm theo verify. */}
+              {field('Mã vần', normalizeYplxCode(row.py))}
+              {field('Mã wubi', normalizeYplxCode(row.wb))}
               {field('Trạng thái nội trú', zybzLabel(row.zybz))}
               {field('Mã bệnh nhân', row.Id)}
             </dl>
