@@ -82,6 +82,9 @@ describe('dot-1400 PDS rowAction/delete params', () => {
     const backend = readBackend('HospitalizationPharmacyController.cs');
     expect(backend).toContain('req.fyls, req.UserCode, req.yfbmCode, req.OrganizeId');
     expect(backend).toContain('req.tyParams.ToList(), req.yfbmCode, req.OrganizeId, req.UserCode');
-    expect(backend).toContain('req.SqdArr, req.UserCode,\n                    req.yfbmCode, req.OrganizeId');
+    // dot-1990: backend đã siết RequireApplyNos + join sqds trước khi
+    // gọi service (không truyền thẳng req.SqdArr nữa).
+    expect(backend).toContain('var sqds = RequireApplyNos(req.SqdArr,');
+    expect(backend).toContain('ThrowIfError(_disp.ApplyNoSendDrugs(string.Join(",", sqds),\n                    req.UserCode, req.yfbmCode, req.OrganizeId));');
   });
 });

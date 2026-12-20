@@ -25,7 +25,7 @@ export interface ParityColumn {
    */
   defaultLabel?: string;
   /**
-   * dot-1787: cột tiền gốc có formatter `val.toFixed(2)` (ReceiptQueryV2/
+   * dot-1787: cột tiền gốc có formatter cố định 2 số thập phân (ReceiptQueryV2/
    * Approval pjze/ljze/zje/jxcj + chi tiết jj) — hiện đúng 2 số thập
    * phân qua formatNumber2 vi-VN (123,40; 1.234,50) thay formatCellValue
    * chung (123,4). Opt-in từng cột; không khai giữ nguyên. Null/rỗng
@@ -440,7 +440,6 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       void load(1, '', next);
     })();
     // Chỉ chạy một lần khi mount (filters khởi tạo từ config tĩnh).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -464,7 +463,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         }
       })();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Chỉ nạp options form một lần khi mount.
   }, []);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));

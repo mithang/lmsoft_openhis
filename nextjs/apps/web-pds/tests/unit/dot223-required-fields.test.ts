@@ -16,6 +16,8 @@ describe('dot-223 trường bắt buộc PDS', () => {
   it('ParityField hỗ trợ defaultValue và áp dụng khi tạo mới', () => {
     const panel = read('src/components/ParityPanel.tsx');
     expect(panel).toContain('defaultValue?: string;');
-    expect(panel).toContain("[f.name, f.defaultValue ?? '']");
+    // dot-1990: openCreate còn fallback defaultFirstOption sau
+    // defaultValue (select bắt buộc chọn sẵn phần tử đầu).
+    expect(panel).toContain("[f.name, f.defaultValue ?? (f.defaultFirstOption ? (options[f.name]?.[0]?.value ?? '') : '')]");
   });
 });

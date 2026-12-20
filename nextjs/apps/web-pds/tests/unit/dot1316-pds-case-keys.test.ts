@@ -61,7 +61,10 @@ describe('dot-1316 PDS case-sensitive keys theo panel', () => {
     expect(p).toContain("{ key: 'Sldh'");
     expect(p).toContain("{ key: 'yfbmmc'");
     expect(p).toContain(`{ key: 'Ckbm', header: '${ckHeader}' }`);
-    expect(p).not.toContain("'sldh'");
+    // dot-1990: cột là Sldh; 'sldh' thường chỉ là searchParam API
+    // (dot-1622 filter gốc, SQL LIKE sldh) nên khóa theo key cột.
+    expect(p).not.toContain("{ key: 'sldh'");
+    expect(p).toContain("searchParam: 'sldh'");
     expect(p).not.toContain("'slbmmc'");
     expect(p).not.toContain("'ckbmmc'");
   });
