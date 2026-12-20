@@ -6,7 +6,7 @@ module.exports = {
   // color scheme..." làm Expo web hiện error overlay và chặn mọi tương tác.
   // App chưa dùng class `dark:` nào nên đổi sang 'class' không đổi giao diện.
   darkMode: 'class',
-  content: ['./app/**/*.{js,jsx,ts,tsx}', './src/**/*.{js,jsx,ts,tsx}'],
+  content: ['./app/**/*.{js,jsx,ts,tsx}', './src/**/*.{js,jsx,ts,tsx}', '../../packages/ui-mobile/src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
