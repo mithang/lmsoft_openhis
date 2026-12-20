@@ -67,12 +67,16 @@ describe('dot537 resolveVendorSort prototype fallback', () => {
     expect(resolveVendorSort('departmentCode')).toBe('DepartmentCode');
   });
 
-  it('key lạ/rỗng/sai case/null/undefined → Account', () => {
+  it('key lạ/rỗng/null/undefined → Account; sai case vẫn khớp (dot-1768)', () => {
     expect(resolveVendorSort('ten-la-khong-co')).toBe('Account');
     expect(resolveVendorSort('')).toBe('Account');
     expect(resolveVendorSort('Account')).toBe('Account');
     expect(resolveVendorSort('ACCOUNT')).toBe('Account');
-    expect(resolveVendorSort('Name')).toBe('Account');
+    // dot-1982: expect cũ 'Name'->'Account' stale — dot-1768 chủ ý
+    // trim/không phân biệt hoa-thường (dot1768 test khóa ' Name '),
+    // UI gửi 'Name' phải ra Name chứ không lặng lẽ thành Account.
+    expect(resolveVendorSort('Name')).toBe('Name');
+    expect(resolveVendorSort(' NAME ')).toBe('Name');
     expect(resolveVendorSort(null)).toBe('Account');
     expect(resolveVendorSort(undefined)).toBe('Account');
   });

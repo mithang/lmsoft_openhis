@@ -387,7 +387,15 @@ describe('dot-509 khóa tĩnh mọi BFF route OR', () => {
     expect(schemaAt).toBeGreaterThan(guardAt);
     expect(allowlistAt).toBeGreaterThan(schemaAt);
     expect(callAt).toBeGreaterThan(allowlistAt);
-    expect(src).toContain('operator.organizeId ?? operator.topOrganizeId');
-    expect(src).toContain('operator.userCode');
+    // dot-1982: needle cũ 'operator.organizeId ?? ...' stale sau
+    // dot-1750 trim-pick (org toàn khoảng trắng không che org thật)
+    // + dot-1833 trim userCode; identity vẫn chỉ từ session operator.
+    expect(src).toContain(
+      'organizeId: operator.organizeId?.trim() || operator.topOrganizeId?.trim() || undefined',
+    );
+    expect(src).toContain(
+      'topOrganizeId: operator.topOrganizeId?.trim() || operator.organizeId?.trim() || undefined',
+    );
+    expect(src).toContain('userCode: operator.userCode?.trim() || undefined');
   });
 });
