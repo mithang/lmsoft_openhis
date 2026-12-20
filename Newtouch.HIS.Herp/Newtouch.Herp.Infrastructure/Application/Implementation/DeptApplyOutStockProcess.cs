@@ -79,14 +79,19 @@ namespace Newtouch.Herp.Application.Implementation
                         foreach (var mx in abd)
                         {
                             const string updateYfslSql = @"
-                            UPDATE dbo.kf_applyOrderDetail
-                            SET yfsl=ISNULL(yfsl,0)+@sl, LastModifyTime=GETDATE(), LastModifierCode=@userCode
-                            WHERE Id=@sldmxId AND zt='1'
+                            UPDATE d
+                            SET yfsl=ISNULL(d.yfsl,0)+@sl, LastModifyTime=GETDATE(), LastModifierCode=@userCode
+                            FROM dbo.kf_applyOrderDetail d
+                            INNER JOIN dbo.kf_applyOrder o ON o.Id=d.sldId AND o.zt='1'
+                            WHERE d.Id=@sldmxId AND d.zt='1' AND o.OrganizeId=@organizeId AND o.sldh=@sldh
                             ";
-                            db.Db.Ado.ExecuteCommand(updateYfslSql,
+                            if (db.Db.Ado.ExecuteCommand(updateYfslSql,
                             new SugarParameter("@sldmxId", mx.sldmxId),
                             new SugarParameter("@sl", mx.xfsl),
-                            new SugarParameter("@userCode", Request.crkdj.CreatorCode));
+                            new SugarParameter("@userCode", Request.crkdj.CreatorCode),
+                            new SugarParameter("@organizeId", Request.crkdj.OrganizeId),
+                            new SugarParameter("@sldh", sldh)) != 1)
+                                throw new Exception("Cập nhật số lượng đã phát của phiếu lĩnh thất bại");
                         }
 
                         var appBillDetail = _kfApplyOrderDetailRepo.SelectData(sldh, Request.crkdj.OrganizeId);
@@ -100,7 +105,7 @@ namespace Newtouch.Herp.Application.Implementation
                         : EnumApplyProcess.Completion);
                         applyBill.LastModifierCode = Request.crkdj.CreatorCode;
                         applyBill.LastModifyTime = Request.crkdj.CreateTime;
-                        db.Update(applyBill);
+                        if (db.Update(applyBill) <= 0) throw new Exception("Cập nhật trạng thái phiếu lĩnh thất bại");
                     }
 
                     db.Commit();

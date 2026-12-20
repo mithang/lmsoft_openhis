@@ -605,14 +605,14 @@ FROM (
             if (_kfCrkdjRepo == null) throw new Exception(BillNotIntegratedMsg);
             using (var db = new EFDbTransaction(Db).BeginTrans())
             {
-                _kfKcxxRepo.Insert(kcxx);
+                if (_kfKcxxRepo.Insert(kcxx) != (kcxx?.Count ?? 0)) throw new Exception("Sửa thông tin phiếu thất bại");
                 dj.rksj = DateTime.Now;
                 dj.cksj = DateTime.Now;
                 dj.auditState = ((int)EnumAuditState.Adopt).ToString();
                 dj.shczy = OperatorProvider.GetCurrent().UserCode;
                 dj.rkczy = OperatorProvider.GetCurrent().UserCode;
                 dj.Modify();
-                _kfCrkdjRepo.Update(dj);
+                if (_kfCrkdjRepo.Update(dj) <= 0) throw new Exception("Sửa thông tin phiếu thất bại");
                 db.Commit();
             }
         }
@@ -641,7 +641,7 @@ FROM (
                 dj.auditState = ((int)EnumAuditState.Cancelled).ToString();
                 dj.shczy = OperatorProvider.GetCurrent().UserCode;
                 dj.Modify();
-                _kfCrkdjRepo.Update(dj);
+                if (_kfCrkdjRepo.Update(dj) <= 0) return "Sửa thông tin phiếu thất bại";
                 db.Commit();
             }
             return "";
@@ -709,7 +709,7 @@ FROM (
                 dj.shczy = userCode;
                 dj.rkczy = userCode;
                 dj.Modify();
-                _kfCrkdjRepo.Update(dj);
+                if (_kfCrkdjRepo.Update(dj) <= 0) return "Sửa thông tin phiếu thất bại";
                 db.Commit();
             }
             return "";
@@ -740,7 +740,7 @@ FROM (
                 dj.auditState = ((int)EnumAuditState.Refuse).ToString();
                 dj.shczy = userCode;
                 dj.Modify();
-                _kfCrkdjRepo.Update(dj);
+                if (_kfCrkdjRepo.Update(dj) <= 0) return "Sửa thông tin phiếu thất bại";
                 db.Commit();
             }
             return "";
@@ -767,7 +767,7 @@ FROM (
                 dj.auditState = ((int)EnumAuditState.Cancelled).ToString();
                 dj.shczy = userCode;
                 dj.Modify();
-                _kfCrkdjRepo.Update(dj);
+                if (_kfCrkdjRepo.Update(dj) <= 0) return "Sửa thông tin phiếu thất bại";
                 db.Commit();
             }
             return "";
@@ -820,7 +820,7 @@ FROM (
                 dj.shczy = userCode;
                 dj.rkczy = userCode;
                 dj.Modify();
-                _kfCrkdjRepo.Update(dj);
+                if (_kfCrkdjRepo.Update(dj) <= 0) return "Sửa thông tin phiếu thất bại";
                 db.Commit();
             }
             return "";
@@ -848,7 +848,7 @@ FROM (
                 dj.auditState = ((int)EnumAuditState.Cancelled).ToString();
                 dj.shczy = userCode;
                 dj.Modify();
-                _kfCrkdjRepo.Update(dj);
+                if (_kfCrkdjRepo.Update(dj) <= 0) return "Sửa thông tin phiếu thất bại";
                 db.Commit();
             }
             return "";
