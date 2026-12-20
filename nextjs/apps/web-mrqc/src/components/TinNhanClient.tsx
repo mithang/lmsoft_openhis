@@ -1,5 +1,6 @@
 'use client';
-import { formatCellValue, formatDateISO, friendlyErrorMessage } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { formatLocalDate } from '@/lib/local-date';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
@@ -45,12 +46,13 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     wtdj: '0',
     // dot-1668: thời hạn xử lý điền sẵn hôm nay ICT như form gốc điền
     // sẵn thời điểm hiện tại (trước đây trống, tin gửi đi không hạn).
-    qxclsj: formatDateISO(),
+    qxclsj: formatLocalDate(),
     // dot-1492 (residual dot-1242): ngày kiểm soát mặc định theo ICT,
     // không phải UTC — ngày UTC lùi 1 ngày trong 00:00–06:59 ICT.
-    // formatDateISO do dot-1242 thêm vào @his-next/i18n: phải merge
-    // dot-1137 + dot-1242 trước khi dot-1492 lên live.
-    zkrq: formatDateISO(),
+    // dot-1996: formatLocalDate local (lib/local-date) thay
+    // formatDateISO của @his-next/i18n — dist đang tiêu thụ không
+    // export tên đó (import warning verify21), ngữ nghĩa ICT giữ nguyên.
+    zkrq: formatLocalDate(),
   });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);

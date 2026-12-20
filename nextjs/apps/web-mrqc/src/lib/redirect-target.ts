@@ -10,7 +10,12 @@
  */
 export function resolveAdoptTarget(next: string | null | undefined): string {
   if (!next) return '/';
-  if (/[\u0000-\u001f\u007f]/.test(next)) return '/';
+  // dot-1996: kiểm mã ký tự thay regex ký tự điều khiển (lint
+  // no-control-regex) — tương đương hết: U+0000–U+001F hoặc U+007F.
+  for (let i = 0; i < next.length; i++) {
+    const code = next.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return '/';
+  }
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
   return next;
 }

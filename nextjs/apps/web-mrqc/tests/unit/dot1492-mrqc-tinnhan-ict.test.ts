@@ -32,14 +32,16 @@ function walk(dir: string): string[] {
 const tinNhan = readFileSync(join(SRC, 'components/TinNhanClient.tsx'), 'utf8');
 
 describe('dot-1492 MRQC TinNhan zkrq ICT', () => {
-  it('import formatDateISO từ @his-next/i18n (helper dot-1242)', () => {
-    expect(tinNhan).toContain(
-      "import { formatCellValue, formatDateISO, friendlyErrorMessage } from '@his-next/i18n';",
-    );
+  it('import formatLocalDate từ lib/local-date (dot-1996 thay formatDateISO i18n)', () => {
+    expect(tinNhan).toContain("import { formatLocalDate } from '@/lib/local-date';");
+    expect(tinNhan).not.toContain('formatDateISO,');
+    const localDate = readFileSync(join(SRC, 'lib/local-date.ts'), 'utf8');
+    expect(localDate).toContain('export function formatLocalDate');
+    expect(localDate).toContain("timeZone: 'Asia/Ho_Chi_Minh'");
   });
 
-  it('zkrq mặc định = formatDateISO() (hôm nay ICT, yyyy-MM-dd)', () => {
-    expect(tinNhan).toContain('zkrq: formatDateISO(),');
+  it('zkrq mặc định = formatLocalDate() (hôm nay ICT, yyyy-MM-dd)', () => {
+    expect(tinNhan).toContain('zkrq: formatLocalDate(),');
   });
 
   it('không còn ngày UTC trong toàn bộ src/ web-mrqc', () => {
@@ -59,7 +61,7 @@ describe('dot-1492 MRQC TinNhan zkrq ICT', () => {
   it('giữ nguyên field/payload: zkrq + qxclsj vẫn input type=date, khóa payload không đổi', () => {
     expect(tinNhan).toContain("{ name: 'zkrq', label: 'Ngày kiểm soát', type: 'date', required: true }");
     expect(tinNhan).toContain("{ name: 'qxclsj', label: 'Thời hạn xử lý', type: 'date', required: true }");
-    expect(tinNhan).toContain('qxclsj: formatDateISO(),');
+    expect(tinNhan).toContain('qxclsj: formatLocalDate(),'); // dot-1996
     expect(tinNhan).toContain('body: JSON.stringify({ sendvo: form, zyysgh })');
   });
 

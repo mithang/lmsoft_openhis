@@ -63,12 +63,12 @@ describe('dot-1599 MRQC residual chắc chắn', () => {
 
   it('hộp tin: tháng mặc định theo ngày ICT ở cả trang và BFF da-gui', () => {
     for (const src of [inboxPage, inboxRoute]) {
-      expect(src).toContain('formatDateISO().slice(0, 7)');
+      expect(src).toContain('formatLocalDate().slice(0, 7)'); // dot-1996
       expect(src).not.toContain('now.getFullYear()');
       expect(src).not.toContain('now.getMonth()');
     }
-    expect(inboxPage).toContain("import { formatDateISO } from '@his-next/i18n';");
-    expect(inboxRoute).toContain("import { formatDateISO, friendlyErrorMessage } from '@his-next/i18n';");
+    expect(inboxPage).toContain("import { formatLocalDate } from '@/lib/local-date';"); // dot-1996
+    expect(inboxRoute).toContain("import { formatLocalDate } from '@/lib/local-date';"); // dot-1996
     // Điều kiện truy vấn giữ nguyên.
     expect(inboxPage).toContain("defaultParams={{ status: '', ksrq, jsrq }}");
     expect(inboxRoute).toContain('toDateTime(parsed.data.ksrq, false) ?? range.ksrq');
