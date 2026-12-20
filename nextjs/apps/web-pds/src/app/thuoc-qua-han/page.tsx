@@ -16,7 +16,7 @@ export default async function Page() {
         listEndpoint: '/api/DrugStockSearch/ExpiredDrugsQuery', paged: true,
         columns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'gg', header: 'Quy cách' }, { key: 'py', header: 'Pinyin' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'py', header: 'Mã phiên âm' },
           { key: 'sccj', header: 'Nhà sản xuất' }, { key: 'gysmc', header: 'Tên nhà cung cấp' },
           { key: 'yxq', header: 'Hạn sử dụng', align: 'center' }, { key: 'ph', header: 'Số lô', align: 'center' },
           { key: 'pc', header: 'Lô', align: 'center' },

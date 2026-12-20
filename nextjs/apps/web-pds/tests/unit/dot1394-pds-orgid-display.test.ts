@@ -68,7 +68,7 @@ describe('dot-1394 PDS ẩn mã tổ chức/GUID hiển thị', () => {
     expect(kiemKe).toContain("{ key: 'pdId', header: 'Mã đợt kiểm kê' }");
     expect(kiemKe).toContain("{ name: 'pdId', label: 'Mã đợt kiểm kê', required: true }");
     expect(readApp('src/app/page.tsx')).toContain(
-      "{ key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint }",
+      "{ key: 'nguon', header: 'Điểm cuối API', render: (r) => r.nguon }",
     );
   });
 });

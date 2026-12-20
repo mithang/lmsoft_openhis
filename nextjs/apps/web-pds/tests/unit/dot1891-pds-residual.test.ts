@@ -53,7 +53,7 @@ describe('dot-1891 PDS placeholder kiem-ke Pinyin/Tên thuốc đúng gốc + SQ
   it('FE kiem-ke: placeholder mới, endpoint/rowKey/footerSums giữ, không còn cũ', () => {
     const page = readApp('src/app/kiem-ke/page.tsx');
     expect(
-      count(page, "searchPlaceholder: 'Pinyin/Tên thuốc', searchParam: 'srm',"),
+      count(page, "searchPlaceholder: 'Phiên âm/Tên thuốc', searchParam: 'srm',"),
     ).toBe(1);
     expect(page).not.toContain("searchPlaceholder: 'Mã/tên thuốc'");
     expect(page).toContain(
@@ -82,11 +82,11 @@ describe('dot-1891 PDS placeholder kiem-ke Pinyin/Tên thuốc đúng gốc + SQ
     const lock1580 = readApp(
       'tests/unit/dot1580-pds-search-param-residual.test.ts',
     );
-    expect(lock1580).toContain("placeholder: 'Pinyin/Tên thuốc',");
+    expect(lock1580).toContain("placeholder: 'Phiên âm/Tên thuốc',");
     expect(lock1580).not.toContain("placeholder: 'Mã/tên thuốc',");
     const lock1588 = readApp('tests/unit/dot1588-pds-kiem-ke-pdid.test.ts');
     expect(lock1588).toContain(
-      '"searchPlaceholder: \'Pinyin/Tên thuốc\', searchParam: \'srm\'"',
+      '"searchPlaceholder: \'Phiên âm/Tên thuốc\', searchParam: \'srm\'"',
     );
     expect(lock1588).not.toContain("searchPlaceholder: 'Mã/tên thuốc'");
   });

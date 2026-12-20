@@ -48,13 +48,13 @@ export default async function Page() {
           { name: 'pc', label: 'Lô', required: true }] }} />
       <StockActionPanel config={{ title: 'Trả thuốc nội trú theo đơn xin trả thuốc (bản 2021)', endpoint: '/api/HospitalizationPharmacy/ExecuteReturnDrugV2',
         confirmText: 'Xác nhận thực hiện trả thuốc nội trú theo đơn xin trả thuốc và cộng tồn?',
-        note: 'Bản 2021: mỗi dòng chi tiết phải kèm số đơn xin trả thuốc (zytyapplyno), số lượng trả (sl) và hệ số quy đổi (zhyz).',
+        note: 'Bản 2021: mỗi dòng chi tiết phải kèm số đơn xin trả thuốc, số lượng trả và hệ số quy đổi.',
         fields: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'tyParams', label: 'Chi tiết thuốc trả', type: 'json', required: true, placeholder: '[{"applyNo":"...","yzId":"...","zxId":"...","ypCode":"...","ypmc":"...","ph":"...","pc":"...","sl":1,"zhyz":1,"zytyapplyno":"...","zsm":"","sfcl":2}]' }] }} />
       <StockActionPanel config={{ title: 'Trả thuốc nội trú (bản 2019)', endpoint: '/api/HospitalizationPharmacy/ExecuteReturnDrug',
         confirmText: 'Xác nhận thực hiện trả thuốc nội trú (bản 2019) và cộng tồn?',
-        note: 'Bản gốc mặc định 2019: chi tiết trả kèm số nội trú (zyh), số lượng trả (sl) và hệ số quy đổi (zhyz), không kèm số đơn xin trả thuốc riêng như bản 2021; sau khi trả, hệ thống đồng bộ phí theo số nội trú.',
+        note: 'Bản gốc mặc định 2019: chi tiết trả kèm số nội trú, số lượng trả và hệ số quy đổi, không kèm số đơn xin trả thuốc riêng như bản 2021; sau khi trả, hệ thống đồng bộ phí theo số nội trú.',
         fields: [
           { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
           { name: 'tyParams', label: 'Chi tiết thuốc trả', type: 'json', required: true, placeholder: '[{"applyNo":"...","yzId":"...","zxId":"...","ypCode":"...","ypmc":"...","ph":"...","pc":"...","sl":1,"zhyz":1,"zyh":"...","zsm":"","sfcl":2}]' }] }} />

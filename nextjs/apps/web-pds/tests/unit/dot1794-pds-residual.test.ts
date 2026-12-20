@@ -86,7 +86,7 @@ describe('dot-1794 PDS cột lưới kiem-ke đúng gốc InventoryQueryV2', () 
       "{ key: 'sjlsje', header: 'Tiền bán lẻ(Thực tế)' }",
       "{ key: 'deptdw', header: 'Đơn vị' }",
       "{ key: 'ycmc', header: 'Xuất xứ' }",
-      "{ key: 'py', header: 'Pinyin' }",
+      "{ key: 'py', header: 'Mã phiên âm' }",
       "listEndpoint: '/api/PharmacyDrugStorage/SelectInventoryInfoList'",
       "searchParam: 'srm'",
     ]) expect(page).toContain(lit);

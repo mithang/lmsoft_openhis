@@ -23,7 +23,7 @@ export const dynamic = 'force-dynamic';
  * completeMethod cộng pdscy/spje/pqje/ykje của dòng đang nạp, nhãn
  * 'Tổng cộng' ở sjslstr) trước đây chưa có ở FE — khai footerSums,
  * ParityPanel cộng đúng trang hiện tại như getCol gốc.
- * dot-1891: placeholder 'Pinyin/Tên thuốc' đúng gốc
+ * dot-1891: placeholder 'Phiên âm/Tên thuốc' đúng gốc
  * InventoryQueryV2 txtSRM 'Pinyin Tên thuốc' + SQL srm chỉ LIKE
  * yp.py/yp.Ypmc, không tìm theo mã (trước 'Mã/tên thuốc' hứa tìm
  * mã không có thật và thiếu Pinyin).
@@ -61,7 +61,7 @@ export default async function Page() {
           { key: 'sjpfje', header: 'Tiền giá nhập(Thực tế)' },
           { key: 'sjlsje', header: 'Tiền bán lẻ(Thực tế)' },
           { key: 'deptdw', header: 'Đơn vị' }, { key: 'ycmc', header: 'Xuất xứ' },
-          { key: 'py', header: 'Pinyin' },
+          { key: 'py', header: 'Mã phiên âm' },
         ],
         rowKey: 'ypCode',
         // dot-1588: gốc StockInventory nạp ddlRQ từ GetPDDateDropdownList
@@ -83,7 +83,7 @@ export default async function Page() {
           ] },
         ],
         footerSums: { label: 'Tổng cộng', keys: ['pdscy', 'spje', 'pqje', 'ykje'] },
-        searchPlaceholder: 'Pinyin/Tên thuốc', searchParam: 'srm',
+        searchPlaceholder: 'Phiên âm/Tên thuốc', searchParam: 'srm',
         emptyTitle: 'Chưa có dữ liệu kiểm kê',
         note: 'Chọn đợt kiểm kê rồi tìm; danh sách lọc theo đợt, trạng thái thuốc và hiển thị tồn kho.',
       }} />

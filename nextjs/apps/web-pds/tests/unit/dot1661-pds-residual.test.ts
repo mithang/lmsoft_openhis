@@ -71,7 +71,7 @@ describe('dot-1661 PDS SysMedicine zt/ypflCode filters + placeholder py', () => 
     // Rỗng = không lọc như gốc (ypflMc trống gửi ypflCode=''), không
     // mặc định phần tử đầu làm hẹp danh sách ngay khi mở trang.
     expect(page).not.toContain('defaultFirstOption');
-    expect(page).toContain("searchPlaceholder: 'Tên/Mã/Chữ đầu pinyin',");
+    expect(page).toContain("searchPlaceholder: 'Tên/Mã/Chữ đầu phiên âm',");
     expect(page).not.toContain("searchPlaceholder: 'Mã/tên thuốc',");
   });
 
@@ -87,7 +87,7 @@ describe('dot-1661 PDS SysMedicine zt/ypflCode filters + placeholder py', () => 
       'yfbmCode like @searchkeyword or yfbmmc like @searchkeyword or py like @searchkeyword',
     );
     const page = readApp('src/app/kho-duoc/page.tsx');
-    expect(page).toContain("searchPlaceholder: 'Tên/Mã/Chữ đầu pinyin',");
+    expect(page).toContain("searchPlaceholder: 'Tên/Mã/Chữ đầu phiên âm',");
     expect(page).not.toContain("searchPlaceholder: 'Mã/tên bộ phận',");
   });
 });

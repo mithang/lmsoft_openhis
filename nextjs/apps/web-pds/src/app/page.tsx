@@ -34,7 +34,7 @@ interface PageProps {
  *   7 cột với trang Thuốc quá hạn) header yxq 'Hạn sử dụng', kcslStr
  *   'Số lượng tồn kho' đúng gốc ExpiredDrugsView (trước 'Hạn dùng'/'Tồn',
  *   đồng bộ dot-1711 ở trang Thuốc quá hạn). dot-1955: bảng cách dùng
- *   py 'Pinyin' + yplx 'Loại thuốc' đúng colModel SysMedicineUsage/Index:54/55
+ *   py 'Mã phiên âm' + yplx 'Loại thuốc' đúng colModel SysMedicineUsage/Index:54/55
  *   (trước 'Mã vần'/'Loại' cụt); placeholder trang chủ giữ nguyên chờ parent.
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
@@ -66,38 +66,38 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
 
-  const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
+  const gated: { name: string; nguon: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
-      endpoint: 'Dữ liệu thật qua API',
+      nguon: 'Dữ liệu thật qua API',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
-      endpoint: 'Dữ liệu thật qua API',
+      nguon: 'Dữ liệu thật qua API',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
-      endpoint: 'Dữ liệu thật qua API',
+      nguon: 'Dữ liệu thật qua API',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
-      endpoint: 'Dữ liệu thật qua API',
+      nguon: 'Dữ liệu thật qua API',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
-      endpoint: 'Dữ liệu thật qua API',
+      nguon: 'Dữ liệu thật qua API',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
@@ -206,7 +206,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             caption="Trạng thái kết nối các API BaseAPI"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
-              { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
+              { key: 'nguon', header: 'Điểm cuối API', render: (r) => r.nguon },
               {
                 key: 'status',
                 header: 'Trạng thái',
@@ -259,7 +259,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 columns={[
                   { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                  { key: 'py', header: 'Pinyin', render: (r) => r.py ?? '—' },
+                  { key: 'py', header: 'Mã phiên âm', render: (r) => r.py ?? '—' },
                   { key: 'yplx', header: 'Loại thuốc', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
                 ]}

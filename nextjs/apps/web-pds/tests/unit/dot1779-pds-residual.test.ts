@@ -49,7 +49,7 @@ describe('dot-1779 PDS cột lưới thuoc-qua-han đúng gốc ExpiredDrugsView
   it('FE: đủ 15 cột đúng thứ tự gốc, endpoint/filter giữ nguyên', () => {
     const page = readApp('src/app/thuoc-qua-han/page.tsx');
     for (const lit of [
-      "{ key: 'py', header: 'Pinyin' }",
+      "{ key: 'py', header: 'Mã phiên âm' }",
       "{ key: 'gysmc', header: 'Tên nhà cung cấp' }",
       "{ key: 'pc', header: 'Lô', align: 'center' }",
       "{ key: 'djslStr', header: 'Số lượng đóng băng', align: 'center' }",

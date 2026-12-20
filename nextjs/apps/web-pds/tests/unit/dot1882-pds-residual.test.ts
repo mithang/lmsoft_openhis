@@ -77,7 +77,7 @@ describe('dot-1882 PDS align shzt/jls + placeholder duyet-gia đúng gốc', () 
     expect(
       count(
         page,
-        "searchPlaceholder: 'Mã thuốc/Pinyin/Tên', searchParam: 'inputCode'",
+        "searchPlaceholder: 'Mã thuốc/Phiên âm/Tên', searchParam: 'inputCode'",
       ),
     ).toBe(2);
     expect(page).not.toContain("searchPlaceholder: 'Mã/tên thuốc'");

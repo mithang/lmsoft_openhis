@@ -136,7 +136,7 @@ export function PharmacyDeptSearch() {
           <input
             value={drugKeyword}
             onChange={(e) => setDrugKeyword(e.target.value)}
-            placeholder="Tên / mã / chữ đầu pinyin thuốc, ví dụ: Hong hoa"
+            placeholder="Tên / mã / chữ đầu phiên âm thuốc, ví dụ: Hong hoa"
             aria-label="Tìm thuốc theo tên hoặc mã"
             className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           />

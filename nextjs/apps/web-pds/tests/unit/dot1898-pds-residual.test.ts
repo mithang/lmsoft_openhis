@@ -81,7 +81,7 @@ describe('dot-1898 PDS align kiem-ke đúng gốc InventoryQueryV2', () => {
       "footerSums: { label: 'Tổng cộng', keys: ['pdscy', 'spje', 'pqje', 'ykje'] },",
     );
     expect(page).toContain(
-      "searchPlaceholder: 'Pinyin/Tên thuốc', searchParam: 'srm',",
+      "searchPlaceholder: 'Phiên âm/Tên thuốc', searchParam: 'srm',",
     );
   });
 

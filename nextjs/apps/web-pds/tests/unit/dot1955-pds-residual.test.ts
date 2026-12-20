@@ -94,14 +94,14 @@ describe('dot-1955 PDS residual nhãn/placeholder đúng gốc', () => {
     expect(bc).not.toContain("{ key: 'py', header: 'Mã vần'");
 
     const home = readApp('src/app/page.tsx');
-    expect(home).toContain("{ key: 'py', header: 'Pinyin', render:");
+    expect(home).toContain("{ key: 'py', header: 'Mã phiên âm', render:");
     expect(home).toContain("{ key: 'yplx', header: 'Loại thuốc', render:");
     expect(home).not.toContain("{ key: 'py', header: 'Mã vần'");
     expect(home).not.toContain("{ key: 'yplx', header: 'Loại',");
 
     const detail = readApp('src/components/MedicineDetail.tsx');
     for (const lit of [
-      "{field('Chữ đầu pinyin', row.py, 'medicine-detail-py')}",
+      "{field('Chữ đầu phiên âm', row.py, 'medicine-detail-py')}",
       "{field('Quy cách thuốc', row.ypgg, 'medicine-detail-ypgg')}",
       "{field('Hệ số chuyển đổi liều', row.jl, 'medicine-detail-jl')}",
       "{field('Đơn vị liều', row.jldw, 'medicine-detail-jldw')}",

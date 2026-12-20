@@ -38,7 +38,7 @@ function section(title: string, note: string | null, children: React.ReactNode) 
  * Tên thuốc / nhà sản xuất hiển thị đúng giá trị gốc (demo còn tiếng Trung chưa
  * dịch) — không tự dịch. Dạng bào chế chỉ có mã jx — hiện mã, không dịch mã
  * thành tên. Thêm/sửa/xóa thuốc là ghi — chờ quyết #1 — chỉ ghi chú, không nút giả.
- * dot-1955: nhãn py 'Chữ đầu pinyin'/ypgg 'Quy cách thuốc'/jl 'Hệ số chuyển
+ * dot-1955: nhãn py 'Chữ đầu phiên âm'/ypgg 'Quy cách thuốc'/jl 'Hệ số chuyển
  * đổi liều'/jldw 'Đơn vị liều'/zxdw 'Đơn vị nhỏ nhất' đúng formTitle
  * SysMedicineAdd (trước 'Mã vần'/'Quy cách'/'Hàm lượng'/'Đơn vị hàm lượng'/
  * 'Đơn vị nhỏ', đồng bộ dot-1927 ở danh-muc-he-thong).
@@ -108,7 +108,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             <>
               {field('Tên thuốc', row.ypmc, 'medicine-detail-ypmc')}
               {field('Mã thuốc', row.ypCode, 'medicine-detail-ypcode')}
-              {field('Chữ đầu pinyin', row.py, 'medicine-detail-py')}
+              {field('Chữ đầu phiên âm', row.py, 'medicine-detail-py')}
               {field('Mã thuốc nội bộ', row.ypId, 'medicine-detail-ypid')}
               {field('Nhóm lớn (mã)', row.dlCode, 'medicine-detail-dlcode')}
             </>,

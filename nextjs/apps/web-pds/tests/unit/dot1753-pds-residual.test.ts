@@ -56,7 +56,7 @@ describe('dot-1753 PDS lưới kho-duoc cột py + audit đúng gốc', () => {
 
   it('kho-duoc: cột py trước ksCode, audit giữa zt và px', () => {
     const kd = readApp('src/app/kho-duoc/page.tsx');
-    expect(kd).toContain("{ key: 'py', header: 'Chữ đầu pinyin' }");
+    expect(kd).toContain("{ key: 'py', header: 'Chữ đầu phiên âm' }");
     expect(kd).toContain("{ key: 'CreatorCode', header: 'Người tạo' }");
     expect(kd).toContain("{ key: 'CreateTime', header: 'Thời gian tạo' }");
     expect(kd).toContain(
@@ -82,7 +82,7 @@ describe('dot-1753 PDS lưới kho-duoc cột py + audit đúng gốc', () => {
     expect(kd).toContain("{ key: 'yjbmjb', header: 'Cấp khoa dược', align: 'center' }");
     expect(kd).toContain("{ key: 'px', header: 'Sắp xếp' }");
     // dot-1765: nhãn form py đúng gốc Form 'Chữ đầu pinyin'.
-    expect(kd).toContain("{ name: 'py', label: 'Chữ đầu pinyin', required: true }");
+    expect(kd).toContain("{ name: 'py', label: 'Chữ đầu phiên âm', required: true }");
     expect(kd).toContain(
       "listEndpoint: '/api/PharmacyDepartment/GetGridJson', paged: true,",
     );

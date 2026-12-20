@@ -23,7 +23,7 @@ const readRepo = (rel: string) =>
 
 const NEW_COLS: Array<[string, string]> = [
   ['gjybdm', 'Mã BHYT quốc gia'],
-  ['py', 'Pinyin'],
+  ['py', 'Mã phiên âm'],
   ['lsjdjdw', 'Đơn giá lẻ'],
 ];
 // Thứ tự FE panel chính (ypdm/ypmc giữ quy ước FE, cột mới đúng vị trí
@@ -33,7 +33,7 @@ const FE_ORDER = [
   "{ key: 'ypmc', header: 'Tên thuốc' }",
   "{ key: 'gjybdm', header: 'Mã BHYT quốc gia' }",
   "{ key: 'gg', header: 'Quy cách' }",
-  "{ key: 'py', header: 'Pinyin' }",
+  "{ key: 'py', header: 'Mã phiên âm' }",
   "{ key: 'dw', header: 'Đơn vị' }",
   "{ key: 'kcsl', header: 'Tồn', align: 'right' }",
   "{ key: 'kykc', header: 'Khả dụng', align: 'right' }",
