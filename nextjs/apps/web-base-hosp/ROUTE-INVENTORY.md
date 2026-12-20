@@ -141,7 +141,7 @@ BLOCKED-JWT / BLOCKED-NO-API / HARD-BAN.
 | AntibioticType | 10 | 0 | 5 | 0 | 5 | 0 | `/du-lieu-co-ban/loai-khang-sinh` |
 | Application | 10 | 0 | 3 | 0 | 7 | 0 | `/to-chuc/ung-dung` |
 | ChargeCategory | 8 | 0 | 3 | 0 | 5 | 0 | `/thanh-toan/phan-loai-phi` — phần ĐỌC nhóm thu phí DONE dot-81 #81 qua Manage `BaseData/GetChargeCategory` (57 nhóm), trang lọc nhóm ở `/du-lieu-co-ban/danh-muc-thu-phi` |
-| ClientsData | 1 | 0 | 0 | 0 | 1 | 0 | BFF `/api/clients-data` (không có trang riêng) |
+| ClientsData | 1 | 0 | 0 | 0 | 1 | 0 | *(không có BFF — route 503 chết `/api/clients-data` đã xóa dot-1998, không caller; menu/từ điển gốc vẫn BLOCKED-NO-API)* |
 | Combination | 16 | 0 | 6 | 0 | 10 | 0 | `/to-chuc/to-hop` |
 | CommonLibrary | 13 | 0 | 8 | 0 | 5 | 0 | `/he-thong/thu-vien-chung` |
 | Consult | 11 | 0 | 5 | 0 | 6 | 0 | `/he-thong/tu-van` |
@@ -322,11 +322,9 @@ thực tế phụ thuộc area routing của .NET — không tự kết luận f
 | `GET /api/connection-status` | Probe live 5 endpoint JWT | DONE — 200, 5/5 blocked với lỗi 401 thật |
 | `GET /api/menu` | `POST api/system/GetMenuList` | 503 BLOCKED-JWT (không cookie → 401) |
 | `GET /api/hosp/notice` | HOSP.API `Notice/Get` `[DefaultAuthorize]` | 503 BLOCKED-JWT |
-| `GET /api/clients-data` | `ClientsData/GetClientsDataJson` | 503 BLOCKED-NO-API |
 | `GET /api/visit-num` | `Home/GetVisitNum` | 503 BLOCKED-NO-API |
 | `GET /api/applications` | `Application/GetGridJson` | 503 BLOCKED-NO-API |
-| `GET /api/hosp/organize` | `Organize/GetTreeGridJson` | 503 BLOCKED-NO-API (ghi K10-03) |
-| `GET /api/hosp/staff` | `Staff/GetGridJson` | 503 BLOCKED-NO-API |
+| *(đã xóa dot-1998)* `GET /api/clients-data`, `GET /api/hosp/organize`, `GET /api/hosp/staff` | `ClientsData/GetClientsDataJson`, `Organize/GetTreeGridJson`, `Staff/GetGridJson` | Route 503 BLOCKED-NO-API chết, không caller — đã gỡ; tổ chức/nhân viên đọc thật qua BaseCrudClient (`Organize_GetTreeGridJson`/`Staff_GetGridJson`), K10-03 vẫn ghi ở §4 |
 
 ## §7. DOD §5 — trạng thái vòng đợt 4 (phạm vi hạn chế)
 

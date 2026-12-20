@@ -116,13 +116,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
       'Cần mã truy cập API gốc bằng tài khoản dịch vụ (kiểm tra thông tin đăng nhập thật qua hệ thống gốc).',
   },
   {
-    id: 'clients-data',
-    name: 'Dữ liệu dùng chung phía trình duyệt (từ điển + menu theo vai trò)',
-    endpoint: 'Hệ thống Base HOSP gốc',
-    kind: 'BLOCKED-NO-API',
-    unlock: NO_API_UNLOCK,
-  },
-  {
     id: 'master-data',
     name: 'Dữ liệu danh mục quản trị (60 nhóm nghiệp vụ: tổ chức, khoa/phòng, nhân viên, vai trò/quyền, thuốc, thanh toán, phục hồi, sản phẩm...)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
