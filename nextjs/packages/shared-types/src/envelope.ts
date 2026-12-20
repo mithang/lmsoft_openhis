@@ -5,6 +5,7 @@
  * - .../Pagination.cs (Pagination, OLPagination), PageResponse.cs (PageResponseRow)
  */
 import { z } from 'zod';
+import { nullableInt, nullableStr, optionalInt } from './guards.js';
 
 /** Mã kết quả nghiệp vụ. SUCCESS=10000; FAIL khác 10000 (đủ enum ResponseBase.cs). */
 export const ResponseResultCode = {
@@ -30,10 +31,16 @@ export type ResponseResultCode = (typeof ResponseResultCode)[keyof typeof Respon
  */
 export const BusResultSchema = <T extends z.ZodTypeAny>(dataSchema: T) =>
   z.object({
-    code: z.number(),
-    msg: z.string().nullable().optional(),
-    sub_code: z.string().nullable().optional(),
-    sub_msg: z.string().nullable().optional(),
+    // dot-2077: code là enum nguyên .NET (ResponseResultCode) và là
+    // trường quyết định success/fail — giữ strict int (Infinity/NaN/
+    // lẻ/chuỗi/object/mảng fail-closed ở api-client BAD_SCHEMA,
+    // không bịa code); mã nguyên lạ vẫn qua để api-client xử lý
+    // != 10000 như cũ. msg/sub_* chỉ là mô tả: sai kiểu -> null
+    // (số hữu hạn thành chuỗi) thay vì ném vỡ cả envelope.
+    code: z.number().int(),
+    msg: nullableStr,
+    sub_code: nullableStr,
+    sub_msg: nullableStr,
     data: dataSchema.nullable().optional(),
   });
 export type BusResult<T> = {
@@ -48,7 +55,9 @@ export type BusResult<T> = {
 export const RequestEnvelopeSchema = <T extends z.ZodTypeAny>(dataSchema: T) =>
   z.object({
     AppId: z.string().min(1),
-    OrganizeId: z.string().nullable().optional(),
+    // dot-2077: OrganizeId mô tả/phạm vi, sai kiểu -> null; AppId +
+    // Timestamp quyết định request nên giữ strict như cũ.
+    OrganizeId: nullableStr,
     // ISO 8601 — System.Text.Json không parse được "yyyy-MM-dd HH:mm:ss"
     // dù comment C# trong RequestBase.cs ghi định dạng đó (đã verify live 2026-12-11).
     Timestamp: z.string().datetime(),
@@ -63,25 +72,32 @@ export function formatDotNetTimestamp(d = new Date()): string {
 
 /** Pagination (.NET): rows mặc định 15, page mặc định 1; total được tính ở server. */
 export const PaginationSchema = z.object({
-  rows: z.number().int().positive().nullable().optional(),
-  page: z.number().int().positive().nullable().optional(),
-  sidx: z.string().nullable().optional(),
-  sord: z.string().nullable().optional(),
-  records: z.number().int().nonnegative().nullable().optional(),
-  total: z.number().int().nonnegative().nullable().optional(),
+  // dot-2077: mọi field đều nullable/optional trong .NET (int?/string?)
+  // nên rác (Infinity/NaN/lẻ/âm/object/mảng/bool) -> null thay vì
+  // ném vỡ; giá trị hợp lệ giữ nguyên, null/thiếu giữ nguyên.
+  rows: nullableInt(1),
+  page: nullableInt(1),
+  sidx: nullableStr,
+  sord: nullableStr,
+  records: nullableInt(0),
+  total: nullableInt(0),
 });
 export type Pagination = z.infer<typeof PaginationSchema>;
 
 /** Phân trang offset/limit (OLPagination<T>). */
 export const OLPaginationSchema = <T extends z.ZodTypeAny>(querySchema: T) =>
   z.object({
-    order: z.string().nullable().optional(),
-    sort: z.string().nullable().optional(),
+    order: nullableStr,
+    sort: nullableStr,
+    // offset/limit quyết định trang truy vấn và là field bắt buộc
+    // khi dựng request ở các portal — giữ strict int (Infinity/NaN/
+    // lẻ/âm/chuỗi fail-closed, không lặng lẽ truy vấn sai trang).
     offset: z.number().int().nonnegative(),
     limit: z.number().int().positive(),
-    search: z.string().nullable().optional(),
+    search: nullableStr,
     queryParams: querySchema.nullable().optional(),
-    total: z.number().int().nonnegative().optional(),
+    // total optional: rác -> undefined thay vì ném vỡ request.
+    total: optionalInt(0),
   });
 export type OLPagination<T> = {
   order?: string | null; sort?: string | null; offset: number; limit: number;
@@ -98,5 +114,8 @@ export type PageResponseRow<T> = { total: number; rows?: T | null };
  * để khẳng định tên trường `records`/`total` ở tầng web.
  */
 export type JqGridPage<T> = { rows: T[]; total: number; page: number; records: number };
+// dot-2077: total/page/records bắt buộc + quyết định phân trang nên
+// giữ strict int (Infinity/NaN/lẻ/chuỗi/object fail-closed); không
+// bịa tổng số/trang khi dữ liệu rác, chưa có consumer trong repo.
 export const JqGridPageSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
   z.object({ rows: z.array(rowSchema), total: z.number().int().nonnegative(), page: z.number().int().positive(), records: z.number().int().nonnegative() });

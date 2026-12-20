@@ -8,6 +8,7 @@
  */
 import { z } from 'zod';
 import { SysUserVSchema } from './auth.js';
+import { nullableBoolFlag, nullableInt, optionalBoolFlag, optionalLimitFlag } from './guards.js';
 
 export const SysOrgVoSchema = z.object({
   topOrganizeId: z.string().nullable().optional(),
@@ -28,8 +29,12 @@ export const SysDepartmentSchema = z.object({
   name: z.string().nullable().optional(),
   code: z.string().nullable().optional(),
   py: z.string().nullable().optional(),
-  mzzybz: z.number().int().nullable().optional(),
-  yjbz: z.boolean().nullable().optional(),
+  // dot-2077: mzzybz nguyên rác -> null; yjbz bool .NET thật
+  // (System.Boolean yjbz) + cờ vendor 1/0 giữ semantics, rác
+  // ('true'/Infinity/NaN/số khác/object/mảng) -> null, không vỡ
+  // cả danh sách khoa GetsysDepartList.
+  mzzybz: nullableInt(0),
+  yjbz: nullableBoolFlag,
   // Các field còn lại của SysDepartmentEntity (vd: zt, sort...) — TODO khi cần.
 }).passthrough();
 export type SysDepartment = z.infer<typeof SysDepartmentSchema>;
@@ -52,11 +57,13 @@ export type QueryParamsBase = z.infer<typeof QueryParamsBaseSchema>;
 
 export const MenuAuthRequestSchema = z.object({
   RoleIdList: z.array(z.string()).nullable().optional(),
-  IsRoot: z.boolean().optional(),
-  IsAdministrator: z.boolean().optional(),
+  // dot-2077: cờ quyền rác -> false (fail-closed, xem guards.ts);
+  // ValidLimit rác -> true (giữ giới hạn menu, .NET mặc định true).
+  IsRoot: optionalBoolFlag,
+  IsAdministrator: optionalBoolFlag,
   DB: z.string().nullable().optional(),
   UserId: z.string().nullable().optional(),
-  ValidLimit: z.boolean().optional(),
+  ValidLimit: optionalLimitFlag,
   MenuAppId: z.string().nullable().optional(),
 });
 export type MenuAuthRequest = z.infer<typeof MenuAuthRequestSchema>;
