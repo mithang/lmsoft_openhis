@@ -93,10 +93,19 @@ export function formulationUsageNamesText(
 
 /** Tách chuỗi yfCode nhiều mã ("5,402,601") thành ["5","402","601"]. */
 export function splitYfCodes(raw: string | null | undefined): string[] {
+  // dot-1879: mã lặp trong chuỗi yfCode (kể cả khác hoa/thường/đệm
+  // khoảng trắng) trước đây đếm trùng usageCount, hiện tên cách dùng
+  // trùng và còn làm lệch yplxDominant (mã đông y lặp 2 lần thắng mã
+  // tây y thật) — dedupe giữ mục đầu như catalog dot-1776/join dot-1768.
+  const seen = new Set<string>();
   return (raw ?? '')
     .split(',')
     .map((s) => s.trim())
-    .filter((s) => s !== '');
+    .filter((s) => {
+      if (s === '' || seen.has(s.toLowerCase())) return false;
+      seen.add(s.toLowerCase());
+      return true;
+    });
 }
 
 /** dot-1788: bỏ dấu như workspaceOf dot-1776 — yfmc đã dịch có dấu
