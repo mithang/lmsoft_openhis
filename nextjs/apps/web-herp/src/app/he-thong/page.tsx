@@ -20,9 +20,9 @@ const SECTIONS: { name: string; orig: string; desc: string; status: string; href
   { name: 'Cấu hình hệ thống', orig: 'SysConfig', desc: 'Cấu hình hệ thống thật qua API gốc — đọc + sửa.', status: 'DỮ LIỆU THẬT', href: '/cau-hinh' },
   { name: 'Nhật ký hệ thống', orig: 'SysLog', desc: 'Nhật ký thao tác hệ thống thật qua API gốc.', status: 'DỮ LIỆU THẬT', href: '/nhat-ky' },
   { name: 'Quản lý menu', orig: 'SysModule', desc: 'Menu theo vai trò thật từ hệ thống gốc (mã truy cập dịch vụ cổng mới,) — trạng thái kết nối ở trang chủ.', status: 'DỮ LIỆU THẬT', href: '/' },
-  { name: 'Quản lý vai trò', orig: 'SysRole', desc: 'Trò hệ thống thật (chỉ đọc) qua API gốc; gán quyền ở cổng SSO.', status: 'DỮ LIỆU THẬT', href: '/vai-tro' },
+  { name: 'Quản lý vai trò', orig: 'SysRole', desc: 'Vai trò hệ thống thật (chỉ đọc) qua API gốc; gán quyền ở cổng SSO.', status: 'DỮ LIỆU THẬT', href: '/vai-tro' },
   { name: 'Quản lý nhân viên', orig: 'SysStaff', desc: 'Nhân viên gắn tài khoản thật trong danh bạ người dùng; khoa/phòng thật ở trang Khoa / phòng.', status: 'DỮ LIỆU THẬT (một phần)', href: '/nguoi-dung' },
-  { name: 'Quản lý người dùng', orig: 'SysUser', desc: 'Bạ người dùng thật từ hệ thống gốc.', status: 'DỮ LIỆU THẬT', href: '/nguoi-dung' },
+  { name: 'Quản lý người dùng', orig: 'SysUser', desc: 'Danh bạ người dùng thật từ hệ thống gốc.', status: 'DỮ LIỆU THẬT', href: '/nguoi-dung' },
 ];
 
 export default async function HeThongPage() {

@@ -23,7 +23,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Thanh toán', description: 'Toán hóa đơn mua — đúng bản gốc.',
+        title: 'Thanh toán', description: 'Thanh toán hóa đơn mua — đúng bản gốc.',
         action: 'BillPayGrid', paged: false, manualLoad: true, columns: BILL_PAY_COLUMNS,
         searchDateRange30: { startField: 'QSRQ', endField: 'JZRQ', message: 'Ngày không được vượt quá 30 ngày' },
         searchFields: [{ name: 'QSRQ', label: 'Từ ngày', type: 'date', defaultValue: firstOfMonth }, { name: 'JZRQ', label: 'Đến ngày', type: 'date', defaultValue: today }, { name: 'qybm', label: 'Nhà cung cấp', placeholder: 'Vui lòng chọn nhà cung cấp', required: true, supplierSelector: true }],
