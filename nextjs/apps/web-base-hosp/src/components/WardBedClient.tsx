@@ -7,6 +7,7 @@ import {
   BED_STATUSES,
   bedCellsForArea,
   countPatientsByArea,
+  dedupeWardDeptRelations,
   type BedCell,
   type InHosPatientRow,
   type PatiArea,
@@ -96,6 +97,8 @@ export function WardBedClient() {
   }, []);
 
   const areaCounts = useMemo(() => countPatientsByArea(patients, areas), [patients, areas]);
+  // dot-1934: bang quan he theo dong da trim/dedupe/bo ma trang.
+  const relationRows = useMemo(() => dedupeWardDeptRelations(relations), [relations]);
   const bedCells: BedCell[] = useMemo(
     () => bedCellsForArea(patients, areas, selectedArea === ALL_AREAS ? null : selectedArea),
     [patients, areas, selectedArea],
@@ -379,11 +382,11 @@ export function WardBedClient() {
       {/* Quan hệ khoa–khu */}
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Khu theo khoa</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Quan hệ khoa — khu bệnh ({relations.length} dòng, BaseAPI{' '}
+        Quan hệ khoa — khu bệnh ({relationRows.length} dòng, BaseAPI{' '}
         API gốc). API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
         tổ chức hiện tại — không lọc được theo khoa (lệch của nhà cung cấp gốc đã xác nhận từ mã nguồn).
       </p>
-      {relations.length === 0 ? (
+      {relationRows.length === 0 ? (
         <p data-testid="relations-empty" className="mt-4 text-sm text-slate-600">
           Chưa có quan hệ khoa–khu nào.
         </p>
@@ -399,8 +402,8 @@ export function WardBedClient() {
               </tr>
             </thead>
             <tbody>
-              {relations.map((r, i) => (
-                <tr key={`${r.ks ?? ''}-${r.bq ?? ''}-${i}`} className="border-t border-slate-200">
+              {relationRows.map((r) => (
+                <tr key={`${r.ks ?? ''}-${r.bq ?? ''}`} className="border-t border-slate-200">
                   <td className="px-4 py-3 font-mono">{r.ks ?? '—'}</td>
                   <td className="px-4 py-3">{r.ksmc ?? '—'}</td>
                   <td className="px-4 py-3 font-mono">{r.bq ?? '—'}</td>

@@ -424,11 +424,17 @@ export function knownSelectCellLabel(
     name !== 'AuthorizedPeriod'
   )
     return undefined;
-  if (value == null || String(value) === '') return undefined;
+  // dot-1934: ma dem trang hai phia (gia tri dong ' 1 ' / option
+  // ' 1 ') truoc day khop exact nen rot nhan, hien ma tho dem;
+  // submit form von trim field nay nen ma dem cung mot dich.
+  // Trim hai phia, ma trang khong khop option trang, khong gop
+  // hoa/thuong (Target 'OPEN' van la ma la), payload khong doi.
+  const code = value == null ? '' : String(value).trim();
+  if (code === '') return undefined;
   // dot-1601: formatter grid RehabChargeItem gốc 0 -> Thời lượng
   // (enum form Time=2); mã 0 legacy giữ nhãn gốc, không thêm option 0.
-  if (name === 'CollectionMethod' && String(value) === '0') return 'Thời lượng';
-  return options?.find((o) => o.value === String(value))?.label;
+  if (name === 'CollectionMethod' && code === '0') return 'Thời lượng';
+  return options?.find((o) => o.value.trim() === code)?.label;
 }
 
 /** dot-1587: nhãn ô bảng cho cột cờ/boolean hiện cột còn hiện thô
@@ -474,10 +480,17 @@ export function knownFlagCellLabel(
   value: unknown,
   row?: Record<string, unknown>,
 ): string | undefined {
+  // dot-1934: co dem trang (' 1 '/' 0 '/' true ') truoc day khop
+  // exact nen rot nhan; rieng AllowEdit ' 0 ' lam gate sua
+  // (allowEditBlocksEdit) khong chan du cot la Khong, OrganizeId
+  // ' * '/trang suy sai thanh Co, zt ' 1 ' lam Locked thanh Vo
+  // hieu. Trim chuoi hai phia, trang khong thanh co, khong gop
+  // hoa/thuong ('TRUE' van la gia tri la nhu truoc).
+  const text = typeof value === 'string' ? value.trim() : value;
   const flag =
-    value === true || value === 1 || value === '1' || value === 'true'
+    text === true || text === 1 || text === '1' || text === 'true'
       ? true
-      : value === false || value === 0 || value === '0' || value === 'false'
+      : text === false || text === 0 || text === '0' || text === 'false'
         ? false
         : undefined;
   if (name === 'ynwbz') return flag === undefined ? undefined : flag ? 'Trong viện' : 'Ngoài viện';
@@ -485,12 +498,12 @@ export function knownFlagCellLabel(
     return flag === undefined ? undefined : flag ? 'Cho phép phát thuốc' : 'Không cho phép phát thuốc';
   if (name === 'Locked') {
     if (flag === undefined && value != null) return undefined;
-    return flag === true || String(row?.zt ?? '') !== '1' ? 'Vô hiệu' : 'Bình thường';
+    return flag === true || String(row?.zt ?? '').trim() !== '1' ? 'Vô hiệu' : 'Bình thường';
   }
   if (name === 'AllowEdit') {
     if (flag !== undefined) return flag ? 'Có' : 'Không';
     if (value == null && row && 'OrganizeId' in row) {
-      const org = row.OrganizeId;
+      const org = typeof row.OrganizeId === 'string' ? row.OrganizeId.trim() : row.OrganizeId;
       return !org || org === '*' ? 'Không' : 'Có';
     }
     return undefined;
@@ -498,11 +511,12 @@ export function knownFlagCellLabel(
   // dot-1861: formatter lưới gốc SysMedicineElectronicPrescription
   // listTypeName rỗng ('') -> Thuốc thang Đông y; null/thiếu không
   // khớp == "" gốc nên fallback —, giá trị có chữ giữ nguyên.
+  // dot-1934: chuoi trang dem cung la rong nhu quy uoc trim.
   if (name === 'listTypeName') {
-    return value === '' ? 'Thuốc thang Đông y' : undefined;
+    return typeof value === 'string' && value.trim() === '' ? 'Thuốc thang Đông y' : undefined;
   }
   if (name === 'OrganizeId') {
-    return value == null || String(value) === '' ? undefined : 'Có';
+    return value == null || String(value).trim() === '' ? undefined : 'Có';
   }
   if (name === 'checkstate') {
     if (value == null || String(value).trim() === '') return undefined;

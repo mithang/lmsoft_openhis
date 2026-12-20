@@ -279,6 +279,34 @@ export function countPatientsByArea(
   return out;
 }
 
+/** dot-1934: bang quan he khu-theo-khoa map relations nguyen van
+ * nen dong trung/dem trang thanh dong trung gia, ma trang hien o
+ * trong (?? chi bat null) va dem dong gom ca dong gia. Trim ma
+ * khoa/khu + ten hai dau, bo dong thieu ma khoa hoac ma khu
+ * (quan he can ca hai dau, nhu dropdown/widget bo ma trang),
+ * dedupe theo cap ma da trim giu dong dau, ten trang -> null de
+ * hien —, khong gop hoa/thuong ma khoa/khu. */
+export function dedupeWardDeptRelations(relations: WardDeptRelation[]): WardDeptRelation[] {
+  const seen = new Set<string>();
+  const out: WardDeptRelation[] = [];
+  for (const r of relations) {
+    const ks = (r.ks ?? '').trim();
+    const bq = (r.bq ?? '').trim();
+    if (!ks || !bq) continue;
+    const key = `${ks}\u0000${bq}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      ...r,
+      ks,
+      ksmc: r.ksmc?.trim() ? r.ksmc.trim() : null,
+      bq,
+      bqmc: r.bqmc?.trim() ? r.bqmc.trim() : null,
+    });
+  }
+  return out;
+}
+
 /** BN nội trú của 1 khu (theo tên khu); `areaCode=null` = tất cả các khu. */
 export function patientsInArea(
   patients: InHosPatientRow[],
