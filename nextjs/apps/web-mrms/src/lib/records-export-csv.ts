@@ -25,10 +25,15 @@ export const RECORDS_EXPORT_MAX_ROWS = 500;
 
 function csvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
+  // dot-2070: cột xuất là mã/tên/tuổi/trạng thái — bool/Infinity/NaN
+  // trước đây String(value) lọt 'true'/'Infinity'/'NaN' vào file; nay
+  // ô trống như object/mảng. Chuỗi thật 'Infinity' giữ nguyên văn.
   let text =
-    typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
-      ? String(value)
-      : '';
+    typeof value === 'string'
+      ? value
+      : typeof value === 'number' && Number.isFinite(value)
+        ? String(value)
+        : '';
   // Chống CSV formula injection khi mở bằng bảng tính: ô bắt đầu
   // bằng = + - @ (kể cả sau khoảng trắng/tab) được tiền tố dấu nháy.
   if (/^[\s\t]*[=+\-@]/.test(text)) text = `'${text}`;

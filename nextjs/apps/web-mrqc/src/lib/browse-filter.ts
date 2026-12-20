@@ -19,7 +19,11 @@ export interface BrowseFilterOptions {
 }
 
 function asText(v: unknown): string {
-  return v === null || v === undefined ? '' : String(v);
+  // dot-2070: chỉ chuỗi thật + số hữu hạn mới tìm/lọc được — mảng
+  // ['abc']/bool true/Infinity/object-toString trước đây qua String(v)
+  // khớp giả ('object' khớp mọi dòng lồng, option 'true' sinh từ rác).
+  // Chuỗi thật 'Infinity' giữ nguyên văn như dot-2069.
+  return typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
 }
 
 /**

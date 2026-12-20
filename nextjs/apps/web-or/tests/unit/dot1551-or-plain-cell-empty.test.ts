@@ -26,11 +26,12 @@ describe('dot-1551 ô hiển thị thường rỗng -> —', () => {
     }
   });
 
-  it('giá trị thật giữ nguyên văn, 0/false không bị coi rỗng', () => {
+  it('giá trị thật giữ nguyên văn, 0 không bị coi rỗng', () => {
     expect(plainCellText('A Binh')).toBe('A Binh');
     expect(plainCellText(' 00123 ')).toBe(' 00123 ');
     expect(plainCellText(0)).toBe('0');
-    expect(plainCellText(false)).toBe('false');
+    // dot-2070: cột tên/mã bool là rác -> '—' (trước hiện 'false' thô).
+    expect(plainCellText(false)).toBe('—');
     expect(plainCellText('0')).toBe('0');
     // Mã lạ yplx/zt vẫn hiện nguyên mã, chỉ rỗng mới thành '—'.
     expect(`Loại ${plainCellText('9')}`).toBe('Loại 9');
