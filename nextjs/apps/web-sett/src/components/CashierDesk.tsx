@@ -132,7 +132,7 @@ export function CashierDesk() {
             disabled={loading}
             className="min-h-[44px] rounded-md bg-teal-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
           >
-            {loading ? 'Đang tải...' : 'Tìm'}
+            {loading ? 'Đang tải…' : 'Tìm'}
           </button>
           <button
             type="button"

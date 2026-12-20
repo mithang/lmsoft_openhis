@@ -269,7 +269,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
         </div>
         <div>
           <AppButton type="submit" disabled={loading}>
-            {loading ? 'Đang tra cứu...' : 'Tra cứu sao kê'}
+            {loading ? 'Đang tra cứu…' : 'Tra cứu sao kê'}
           </AppButton>
         </div>
       </form>

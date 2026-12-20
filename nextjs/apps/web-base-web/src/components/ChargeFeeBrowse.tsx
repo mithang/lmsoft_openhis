@@ -106,7 +106,7 @@ export function ChargeFeeBrowse() {
 
       <div className="mt-4" data-testid="charge-category-result">
         {loading ? (
-          <LoadingState label="Đang tải nhóm thu phí thật từ API gốc..." />
+          <LoadingState label="Đang tải nhóm thu phí thật từ API gốc…" />
         ) : error ? (
           <ErrorState
             title="Không tải được nhóm thu phí"

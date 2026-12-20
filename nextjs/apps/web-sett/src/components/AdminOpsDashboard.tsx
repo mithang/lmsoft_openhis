@@ -245,7 +245,7 @@ export function AdminOpsDashboard() {
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <AppButton type="button" disabled={loading} onClick={() => void load()}>
-          {loading ? 'Đang cập nhật...' : 'Cập nhật ngay (góc quản trị)'}
+          {loading ? 'Đang cập nhật…' : 'Cập nhật ngay (góc quản trị)'}
         </AppButton>
         <p className="text-sm text-slate-600">
           {lastUpdated ? `Cập nhật lần cuối: ${lastUpdated.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}.` : ''}

@@ -138,7 +138,7 @@ export default function PatientLookupScreen() {
           description="Nhập số thẻ hoặc số khám rồi bấm Tra cứu."
         />
       ) : lookupQuery.isPending ? (
-        <LoadingState label="Đang tra cứu bệnh nhân..." />
+        <LoadingState label="Đang tra cứu bệnh nhân…" />
       ) : lookupQuery.isError ? (
         <ErrorState
           title="Không tra cứu được bệnh nhân"

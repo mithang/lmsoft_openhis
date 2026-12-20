@@ -269,7 +269,7 @@ export default function InHosSummaryScreen() {
       ) : appliedZyh === undefined ? (
         <EmptyState title="Chưa tra cứu" description="Nhập số nội trú rồi bấm Xem tóm tắt." />
       ) : summaryQuery.isPending ? (
-        <LoadingState label="Đang tải tóm tắt đợt nằm viện..." />
+        <LoadingState label="Đang tải tóm tắt đợt nằm viện…" />
       ) : summaryQuery.isError ? (
         <ErrorState
           title="Không tải được tóm tắt đợt nằm viện"
@@ -306,7 +306,7 @@ export default function InHosSummaryScreen() {
       </Box>
 
       {identity === null ? null : dischargedQuery.isPending ? (
-        <LoadingState label="Đang tải danh sách bệnh nhân đang nằm..." />
+        <LoadingState label="Đang tải danh sách bệnh nhân đang nằm…" />
       ) : dischargedQuery.isError ? (
         <ErrorState
           title="Không tải được danh sách bệnh nhân đang nằm"
@@ -344,7 +344,7 @@ export default function InHosSummaryScreen() {
       </Text>
 
       {identity === null ? null : dischargedQuery.isPending ? (
-        <LoadingState label="Đang tải danh sách ra viện..." />
+        <LoadingState label="Đang tải danh sách ra viện…" />
       ) : dischargedQuery.isError ? (
         <ErrorState
           title="Không tải được danh sách ra viện"

@@ -361,7 +361,7 @@ export function KioskLookup() {
             data-testid="kiosk-lookup-submit"
             className="min-h-[64px] rounded-md bg-teal-700 px-8 text-xl font-semibold text-white disabled:opacity-50"
           >
-            {loading ? 'Đang tra cứu...' : 'Tra cứu'}
+            {loading ? 'Đang tra cứu…' : 'Tra cứu'}
           </button>
           {cameraStatus === 'scanning' ? (
             <button
