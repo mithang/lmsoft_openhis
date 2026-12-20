@@ -14,6 +14,18 @@ const nextConfig: NextConfig = {
     '@his-next/ui-web',
   ],
   experimental: { optimizePackageImports: ['@his-next/ui-web'] },
+  // dot-2079: tsconfig paths (dot-1993) trỏ @his-next/* tới package
+  // source, mà source export kiểu ESM './AppButton.js' (file thật
+  // .tsx) — webpack không tự map .js -> .tsx nên build sạch vỡ ở
+  // resolve trước cả typecheck. extensionAlias khôi phục mapping đó,
+  // chỉ trong web-mrqc, không đổi package dùng chung.
+  webpack: (config) => {
+    config.resolve.extensionAlias = {
+      ...config.resolve.extensionAlias,
+      '.js': ['.ts', '.tsx', '.js'],
+    };
+    return config;
+  },
 };
 
 export default nextConfig;
