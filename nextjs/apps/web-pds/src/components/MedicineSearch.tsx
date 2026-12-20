@@ -68,6 +68,11 @@ export function MedicineSearch() {
 
   /** Lọc client-side (chế độ đã chọn mã jx): jx + từ khóa đã tìm, 20 dòng/trang. */
   const applyClientFilter = useCallback((jx: string, kw: string, p: number) => {
+    // dot-1967: lọc client-side là kết quả mới nhất — vô hiệu hóa load
+    // server đang bay, response cũ không đè bảng đã lọc theo jx/từ khóa.
+    seqRef.current += 1;
+    setLoading(false);
+    setError(null);
     const current = allRowsRef.current;
     if (!current) return;
     const filtered = filterMedicines(current, { jx, keyword: kw });
@@ -145,6 +150,18 @@ export function MedicineSearch() {
           p += 1;
         }
         if (cancelled) return;
+        // dot-1967: dedupe theo ypId (fallback ypCode) — trang chồng
+        // nhau không nhân đôi dòng/đếm jx/khóa React.
+        const seen = new Set<string>();
+        const deduped = collected.filter((r) => {
+          const k = r.ypId != null ? `id:${r.ypId}` : r.ypCode ? `code:${r.ypCode}` : '';
+          if (!k) return true;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+        collected.length = 0;
+        collected.push(...deduped);
         allRowsRef.current = collected;
         setAllRows(collected);
         setJxOptions(jxCounts(collected));
@@ -197,7 +214,7 @@ export function MedicineSearch() {
       >
         <label className="min-w-0 flex-1 basis-64">
           <span className="mb-1 block text-sm font-medium text-slate-700">
-            Tìm thuốc (tên / mã / mã vần)
+            Tìm thuốc (tên / mã / chữ đầu pinyin)
           </span>
           <input
             value={keyword}
@@ -264,7 +281,7 @@ export function MedicineSearch() {
                     <th className="px-4 py-3 font-medium">Mã thuốc</th>
                     <th className="px-4 py-3 font-medium">Tên thuốc</th>
                     <th className="px-4 py-3 font-medium">Quy cách thuốc</th>
-                    <th className="px-4 py-3 font-medium">Hàm lượng</th>
+                    <th className="px-4 py-3 font-medium">Hệ số chuyển đổi liều</th>
                     <th className="px-4 py-3 font-medium">Đơn vị nhỏ nhất</th>
                     <th className="px-4 py-3 font-medium">Giá bán lẻ</th>
                     <th className="px-4 py-3 font-medium">Dạng bào chế (mã jx)</th>

@@ -310,6 +310,8 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   const [detailError, setDetailError] = useState('');
   const seq = useRef(0);
   const detailSeq = useRef(0);
+  // dot-1967: seq theo filter cho options phụ thuộc (như StockActionPanel).
+  const optionsSeqRef = useRef<Record<string, number>>({});
 
   const load = useCallback(
     async (p: number, kw: string, flt: Record<string, string>) => {
@@ -742,6 +744,9 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                 for (const d of dependents) next[d.name] = '';
                 setFilters(next);
                 for (const d of dependents) {
+                  const oseq = (optionsSeqRef.current[d.name] ?? 0) + 1;
+                  optionsSeqRef.current[d.name] = oseq;
+                  const isLatestOptions = () => optionsSeqRef.current[d.name] === oseq;
                   const fromFilter = Object.fromEntries(
                     Object.entries(d.optionsParamsFromFilter ?? {}).map(([param, source]) => [
                       param,
@@ -754,8 +759,12 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                     d.idField ?? 'id',
                     d.textField ?? 'text',
                   )
-                    .then((opts) => setOptions((prev) => ({ ...prev, [d.name]: opts })))
-                    .catch(() => setOptions((prev) => ({ ...prev, [d.name]: [] })));
+                    .then((opts) => {
+                      if (isLatestOptions()) setOptions((prev) => ({ ...prev, [d.name]: opts }));
+                    })
+                    .catch(() => {
+                      if (isLatestOptions()) setOptions((prev) => ({ ...prev, [d.name]: [] }));
+                    });
                 }
                 void load(1, keyword, next);
               }}
@@ -817,6 +826,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                 {f.type === 'select' || f.optionsEndpoint ? (
                   <select
                     className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
+                    required={f.required}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
                   >
@@ -833,6 +843,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                     type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
                     min={f.type === 'number' ? 0 : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
+                    required={f.required}
                     value={form[f.name] ?? ''}
                     placeholder={f.placeholder}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}

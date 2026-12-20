@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchParityOptions, type SelectOption } from '@/lib/yfbm-options';
 import { AppButton } from '@his-next/ui-web';
 
@@ -73,6 +73,9 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
   const [result, setResult] = useState('');
   const [resultRows, setResultRows] = useState<Record<string, unknown>[] | null>(null);
   const [options, setOptions] = useState<Record<string, SelectOption[]>>({});
+  // dot-1967: seq theo field cho options phụ thuộc — đổi kho nguồn 2 lần
+  // liên tiếp, options của nguồn cũ không đè nguồn mới.
+  const optionsSeqRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
     void (async () => {
@@ -203,6 +206,7 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
             ) : f.type === 'select' || f.optionsEndpoint ? (
               <select
                 className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
+                required={f.required}
                 value={form[f.name] ?? ''}
                 onChange={(e) => {
                   const next = { ...form, [f.name]: e.target.value };
@@ -216,6 +220,9 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
                   for (const d of dependents) next[d.name] = '';
                   setForm(next);
                   for (const d of dependents) {
+                    const seq = (optionsSeqRef.current[d.name] ?? 0) + 1;
+                    optionsSeqRef.current[d.name] = seq;
+                    const isLatest = () => optionsSeqRef.current[d.name] === seq;
                     const fromField = Object.fromEntries(
                       Object.entries(d.optionsParamsFromField ?? {}).map(([param, source]) => [
                         param,
@@ -228,8 +235,12 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
                       d.idField ?? 'id',
                       d.textField ?? 'text',
                     )
-                      .then((opts) => setOptions((prev) => ({ ...prev, [d.name]: opts })))
-                      .catch(() => setOptions((prev) => ({ ...prev, [d.name]: [] })));
+                      .then((opts) => {
+                        if (isLatest()) setOptions((prev) => ({ ...prev, [d.name]: opts }));
+                      })
+                      .catch(() => {
+                        if (isLatest()) setOptions((prev) => ({ ...prev, [d.name]: [] }));
+                      });
                   }
                 }}
               >
@@ -247,6 +258,7 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
             ) : f.type === 'json' ? (
               <textarea
                 className="min-h-[96px] rounded-md border border-slate-300 px-3 py-2 font-mono text-xs"
+                required={f.required}
                 value={form[f.name] ?? ''}
                 placeholder={f.placeholder}
                 onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
@@ -257,6 +269,7 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
                 type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
                 min={f.type === 'number' ? 0 : undefined}
                 step={f.type === 'number' ? (f.step ?? 'any') : undefined}
+                required={f.required}
                 value={form[f.name] ?? ''}
                 placeholder={f.placeholder}
                 onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
