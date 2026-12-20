@@ -180,6 +180,13 @@ export function ParityGrid(props: {
           </tbody>
         </table>
       </div>
+      {/* dot-2042: cột tự động cắt 8 cột đầu không còn im lặng (mẫu OR
+          dot-2040) — cột còn lại vẫn xem đủ ở chi tiết dòng đã chọn. */}
+      {!props.columns?.length && autoKeys.length > 8 ? (
+        <p className="mt-1 text-xs text-slate-500">
+          Hiển thị 8 cột đầu trên tổng {autoKeys.length} cột dữ liệu gốc — chọn dòng để xem đủ ở chi tiết.
+        </p>
+      ) : null}
       <div className="mt-2 flex gap-2">
         <button type="button" className={btnCls} disabled={page <= 1 || loading} onClick={() => void load(page - 1, values)}>Trang trước</button>
         <button type="button" className={btnCls} disabled={rows.length < 20 || loading} onClick={() => void load(page + 1, values)}>Trang sau</button>

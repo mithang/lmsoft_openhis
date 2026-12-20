@@ -536,6 +536,25 @@ export function pickColumns(rows: EmrUiRow[], preferred: string[] = [], max = 8)
   return cols.slice(0, max);
 }
 
+/**
+ * dot-2042: tổng số cột đủ điều kiện hiển thị (vô hướng, ngoài denylist,
+ * distinct không phân biệt hoa/thường như `present` trong pickColumns).
+ * DataTable cắt ở `maxCols` cột — trước đây cắt im lặng, cột nghiệp vụ
+ * thứ maxCols+1 trở đi mất không dấu vết (mẫu OR dot-2040/MRMS parity).
+ * Nay UI ghi rõ "hiển thị X cột đầu trên tổng Y cột".
+ */
+export function eligibleColumnCount(rows: EmrUiRow[]): number {
+  const present = new Set<string>();
+  for (const row of rows) {
+    for (const [k, v] of Object.entries(row)) {
+      if ((v === null || typeof v !== 'object') && !isDeniedAutoColumn(k)) {
+        present.add(k.toLowerCase());
+      }
+    }
+  }
+  return present.size;
+}
+
 /** Trường vô hướng của entity để dựng form sửa (bỏ object/array lồng). */
 export function scalarEntries(row: EmrUiRow): [string, string][] {
   return Object.entries(row)
