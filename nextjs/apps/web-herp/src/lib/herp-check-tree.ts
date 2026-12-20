@@ -13,6 +13,8 @@
  * rel_warehouseUser của kho. Helper thuần để test/simulation
  * import thật, HerpViews chỉ render + gọi BFF.
  */
+import { identityText } from './identity-text';
+
 export interface CheckTreeConfig {
   /** Tên trường payload cấp trên (gốc: departmentIds/staffghs). */
   name: string;
@@ -52,30 +54,39 @@ export function flattenCheckTree(data: unknown): CheckTreeNode[] {
   for (const row of data) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
     const r = row as Record<string, unknown>;
-    const id = r.id == null ? '' : String(r.id);
+    // dot-2063: id rác (object/mảng/bool/Infinity) bỏ dòng — trước
+    // đây '[object Object]'/'dept1' từ mảng thành id tick gửi CSV
+    // departmentIds/staffghs ghi rel kho thật.
+    const id = identityText(r.id);
     if (!id || byId.has(id)) continue;
     byId.set(id, r);
     rows.push(r);
   }
   const depthOf = (r: Record<string, unknown>): number => {
     let depth = 0;
-    let parentId = r.parentId == null ? '' : String(r.parentId);
-    const seen = new Set<string>([String(r.id)]);
+    let parentId = identityText(r.parentId);
+    const seen = new Set<string>([identityText(r.id)]);
     while (parentId && byId.has(parentId) && !seen.has(parentId)) {
       seen.add(parentId);
       depth += 1;
       const parent = byId.get(parentId) as Record<string, unknown>;
-      parentId = parent.parentId == null ? '' : String(parent.parentId);
+      parentId = identityText(parent.parentId);
     }
     return depth;
   };
-  return rows.map((r) => ({
-    id: String(r.id),
-    text: r.text == null ? String(r.id) : String(r.text),
-    parentId: r.parentId == null ? '' : String(r.parentId),
-    depth: depthOf(r),
-    checked: Number(r.checkstate) === 1,
-  }));
+  return rows.map((r) => {
+    const id = identityText(r.id);
+    const checkstate = identityText(r.checkstate);
+    return {
+      id,
+      text: identityText(r.text) || id,
+      parentId: identityText(r.parentId),
+      depth: depthOf(r),
+      // dot-2063: checkstate bool true/mảng [1] không còn tự tick
+      // (Number(true)=Number([1])=1) để gửi rel chưa từng chọn.
+      checked: checkstate !== '' && Number(checkstate) === 1,
+    };
+  });
 }
 
 export function initialCheckTreeState(

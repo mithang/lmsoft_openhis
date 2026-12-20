@@ -16,6 +16,8 @@
  * toàn bộ khi mở trang/form như select cũ.
  */
 
+import { identityText } from './identity-text';
+
 export const PRODUCER_SELECTOR_ACTION = 'Producers';
 
 export interface ProducerOption {
@@ -48,12 +50,11 @@ export function mapProducerOptions(data: unknown): ProducerOption[] {
   for (const row of rows) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
     const r = row as Record<string, unknown>;
-    const rawId = r.Id ?? r.id;
-    if (rawId == null || String(rawId).trim() === '') continue;
-    const id = String(rawId);
-    const name = r.name == null || String(r.name).trim() === ''
-      ? id
-      : String(r.name);
+    // dot-2063: Id rác bỏ dòng (mảng ['7'] không thành supplierId 7
+    // giả gửi payload); Id rác nhưng id thường hợp lệ thì lấy id.
+    const id = identityText(r.Id) || identityText(r.id);
+    if (!id) continue;
+    const name = identityText(r.name) || id;
     out.push({ id, name });
   }
   return out;
