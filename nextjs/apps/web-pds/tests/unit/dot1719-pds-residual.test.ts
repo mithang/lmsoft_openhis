@@ -95,8 +95,8 @@ describe('dot-1719 PDS header/key lưới đúng gốc', () => {
     expect(kho).toContain("{ key: 'zt', header: 'Hiệu lực'");
     expect(kho).not.toContain("{ key: 'zt', header: 'Trạng thái'");
     const kk = readApp('src/app/kiem-ke/page.tsx');
-    expect(kk).toContain("{ key: 'llsl', header: 'Số lý thuyết', align: 'right' }");
-    expect(kk).toContain("{ key: 'sjslstr', header: 'Số thực tế', align: 'right' }");
+    expect(kk).toContain("{ key: 'llsl', header: 'Số lý thuyết' }");
+    expect(kk).toContain("{ key: 'sjslstr', header: 'Số thực tế' }");
     expect(kk).not.toContain("{ key: 'sjsl',");
     expect(kk).not.toContain('Tồn sổ sách');
   });

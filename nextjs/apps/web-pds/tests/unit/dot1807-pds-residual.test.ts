@@ -54,10 +54,10 @@ describe('dot-1807 PDS footer tổng kiem-ke như gốc InventoryQueryV2', () =>
       `footerSums: { label: 'Tổng cộng', keys: ['pdscy', 'spje', 'pqje', 'ykje'] }`,
     );
     for (const lit of [
-      `{ key: 'pdscy', header: 'Thừa thiếu số lượng', align: 'right' }`,
-      `{ key: 'spje', header: 'Số tiền kiểm kê thực tế', align: 'right' }`,
-      `{ key: 'pqje', header: 'Số tiền trước kiểm kê', align: 'right' }`,
-      `{ key: 'ykje', header: 'Số tiền thừa thiếu', align: 'right' }`,
+      `{ key: 'pdscy', header: 'Thừa thiếu số lượng' }`,
+      `{ key: 'spje', header: 'Số tiền kiểm kê thực tế' }`,
+      `{ key: 'pqje', header: 'Số tiền trước kiểm kê' }`,
+      `{ key: 'ykje', header: 'Số tiền thừa thiếu' }`,
     ]) expect(page).toContain(lit);
     expect(page).not.toContain(`format: 'money2'`);
     // Endpoint/filter/rowKey giữ nguyên.

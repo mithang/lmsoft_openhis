@@ -27,6 +27,10 @@ export const dynamic = 'force-dynamic';
  * InventoryQueryV2 txtSRM 'Pinyin Tên thuốc' + SQL srm chỉ LIKE
  * yp.py/yp.Ypmc, không tìm theo mã (trước 'Mã/tên thuốc' hứa tìm
  * mã không có thật và thiếu Pinyin).
+ * dot-1898: 14 cột số/tiền llsl/sjslstr/pdscy/spje/pqje/ykje/
+ * pdlsjcy/pdpfjcy/jj/lsj/llpfje/lllsje/sjpfje/sjlsje bỏ align
+ * 'right' (mặc định left) đúng colModel InventoryQueryV2 align
+ * 'left' cả 14; zsm/sfcl/ph center gốc giữ nguyên.
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -40,22 +44,22 @@ export default async function Page() {
         columns: [
           { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
           { key: 'ypgg', header: 'Quy cách' },
-          { key: 'llsl', header: 'Số lý thuyết', align: 'right' }, { key: 'sjslstr', header: 'Số thực tế', align: 'right' },
-          { key: 'pdscy', header: 'Thừa thiếu số lượng', align: 'right' },
+          { key: 'llsl', header: 'Số lý thuyết' }, { key: 'sjslstr', header: 'Số thực tế' },
+          { key: 'pdscy', header: 'Thừa thiếu số lượng' },
           { key: 'zsm', header: 'Mã truy xuất', align: 'center' },
           { key: 'sfcl', header: 'Có tách lẻ không', align: 'center', labels: { '1': 'Có', '2': 'Không' } },
-          { key: 'spje', header: 'Số tiền kiểm kê thực tế', align: 'right' },
-          { key: 'pqje', header: 'Số tiền trước kiểm kê', align: 'right' },
-          { key: 'ykje', header: 'Số tiền thừa thiếu', align: 'right' },
-          { key: 'pdlsjcy', header: 'Chênh lệch giá bán lẻ kiểm kê', align: 'right' },
-          { key: 'pdpfjcy', header: 'Chênh lệch giá nhập kiểm kê', align: 'right' },
+          { key: 'spje', header: 'Số tiền kiểm kê thực tế' },
+          { key: 'pqje', header: 'Số tiền trước kiểm kê' },
+          { key: 'ykje', header: 'Số tiền thừa thiếu' },
+          { key: 'pdlsjcy', header: 'Chênh lệch giá bán lẻ kiểm kê' },
+          { key: 'pdpfjcy', header: 'Chênh lệch giá nhập kiểm kê' },
           { key: 'ph', header: 'Số lô', align: 'center' }, { key: 'pc', header: 'Lô' },
           { key: 'yxq', header: 'Hạn sử dụng' },
-          { key: 'jj', header: 'Giá nhập', align: 'right' }, { key: 'lsj', header: 'Giá bán lẻ', align: 'right' },
-          { key: 'llpfje', header: 'Tiền giá nhập(Lý thuyết)', align: 'right' },
-          { key: 'lllsje', header: 'Tiền bán lẻ(Lý thuyết)', align: 'right' },
-          { key: 'sjpfje', header: 'Tiền giá nhập(Thực tế)', align: 'right' },
-          { key: 'sjlsje', header: 'Tiền bán lẻ(Thực tế)', align: 'right' },
+          { key: 'jj', header: 'Giá nhập' }, { key: 'lsj', header: 'Giá bán lẻ' },
+          { key: 'llpfje', header: 'Tiền giá nhập(Lý thuyết)' },
+          { key: 'lllsje', header: 'Tiền bán lẻ(Lý thuyết)' },
+          { key: 'sjpfje', header: 'Tiền giá nhập(Thực tế)' },
+          { key: 'sjlsje', header: 'Tiền bán lẻ(Thực tế)' },
           { key: 'deptdw', header: 'Đơn vị' }, { key: 'ycmc', header: 'Xuất xứ' },
           { key: 'py', header: 'Pinyin' },
         ],
