@@ -385,7 +385,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
           const q = config.searchParam ? '' : foldSearchText(kw.trim());
           const filtered = q
             ? data.filter((r) =>
-                config.columns.some((c) => foldSearchText(String((r as Row)[c.key] ?? '')).includes(q)),
+                config.columns.some((c) => foldSearchText(identityText((r as Row)[c.key])).includes(q)), // dot-2069: mảng/bool/Infinity không khớp giả
               )
             : data;
           setRows(filtered as Row[]);

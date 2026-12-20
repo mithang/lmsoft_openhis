@@ -31,6 +31,18 @@ export function fieldText(row: EmrUiRow | null | undefined, names: string[]): st
   return '';
 }
 
+/** dot-2069: khớp từ khóa trên mọi ô dòng — chỉ chuỗi thật/số hữu
+ * hạn (String(v) cũ khớp giả mảng/bool/Infinity/object-toString). */
+export function rowMatchesKeyword(row: EmrUiRow, keyword: string): boolean {
+  const kw = keyword.trim().toLowerCase();
+  if (!kw) return true;
+  return Object.values(row).some((v) =>
+    (typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '')
+      .toLowerCase()
+      .includes(kw),
+  );
+}
+
 /** Khóa dòng cho sửa/xóa: thử các tên khóa gốc thường gặp. */
 export function rowKeyValue(row: EmrUiRow, extraNames: string[] = []): string {
   // dot-1328: KHÔNG fallback zyh/mzh — đó là khóa bệnh nhân, không phải PK
@@ -76,14 +88,26 @@ export function ruleFormFromItem(data: unknown): EmrUiRow | null {
  * dòng trống) — lọc tại đây như gốc. Tắt phân công vẫn đi qua
  * ctrlLevel 1/2 + zt='0' (toggle gốc giữ checkbox đã chọn).
  */
+function ctrlLevelOf(v: unknown): number {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  if (typeof v === 'string' && v.trim() !== '') {
+    const n = Number(v.trim());
+    return Number.isFinite(n) ? n : 0;
+  }
+  return 0;
+}
+
 export function templateDutyListJson(rows: EmrUiRow[]): string {
   return JSON.stringify(rows
     .map((r) => ({
       gxId: fieldText(r, ['gxId', 'Id', 'id']),
       dutyCode: fieldText(r, ['dutyCode', 'DutyCode']),
       dutyName: fieldText(r, ['dutyName', 'DutyName']),
-      ctrlLevel: Number(getField(r, ['ctrlLevel', 'CtrlLevel']) ?? 0) || 0,
-      zt: String(getField(r, ['zt', 'Zt']) ?? '1'),
+      // dot-2069: Number(['2']/true/'Infinity') cũ gửi mức giả/JSON null;
+      // chỉ số hữu hạn/chuỗi số thật, rác -> 0 rồi lọc như gốc lev=0.
+      // zt qua fieldText: mảng/object/Infinity -> '' -> mặc định '1' như vắng.
+      ctrlLevel: ctrlLevelOf(getField(r, ['ctrlLevel', 'CtrlLevel'])),
+      zt: fieldText(r, ['zt', 'Zt']) || '1',
     }))
     .filter((r) => r.ctrlLevel !== 0));
 }

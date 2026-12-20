@@ -35,8 +35,16 @@ export function summarizeGroups(groups: DictionaryGroup[]): { typeCount: number;
   };
 }
 
+function searchableText(value: unknown): string {
+  // dot-2069: chỉ chuỗi thật/số hữu hạn mới tìm được — String(v) cũ
+  // biến mảng ['abc']/bool/Infinity/object-toString thành khớp giả.
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
+}
+
 function includesKeyword(value: unknown, keywordLower: string): boolean {
-  return value !== null && value !== undefined && String(value).toLowerCase().includes(keywordLower);
+  return searchableText(value).toLowerCase().includes(keywordLower);
 }
 
 /**

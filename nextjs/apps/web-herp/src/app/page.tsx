@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
-import { formatNumber } from '@his-next/i18n';
+import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
 import { HerpGridView } from '@/components/HerpViews';
@@ -72,35 +72,35 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       name: 'Tổ chức',
       endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
-      detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
+      detail: orgRes.status === 'rejected' ? friendlyErrorMessage(orgRes.reason, 'Không rõ lỗi') : `${orgRes.value.length} tổ chức`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
-      detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
+      detail: deptRes.status === 'rejected' ? friendlyErrorMessage(deptRes.reason, 'Không rõ lỗi') : `${deptRes.value.length} khoa`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
       endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
-      detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
+      detail: userRes.status === 'rejected' ? friendlyErrorMessage(userRes.reason, 'Không rõ lỗi') : `${userRes.value.total} người dùng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
-      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
+      detail: menuRes.status === 'rejected' ? friendlyErrorMessage(menuRes.reason, 'Không rõ lỗi') : `${menuRes.value.length} mục menu`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
       endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
-      detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
+      detail: appsRes.status === 'rejected' ? friendlyErrorMessage(appsRes.reason, 'Không rõ lỗi') : `${appsRes.value.length} ứng dụng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
   ];
@@ -151,7 +151,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           {drugs ? (
             <p className="text-2xl font-bold text-slate-900">{formatNumber(drugs.length)}</p>
           ) : (
-            <ErrorState title="Chưa tải được cách dùng thuốc" description={drugRes.status === 'rejected' ? String(drugRes.reason) : 'Không rõ lỗi'} />
+            <ErrorState title="Chưa tải được cách dùng thuốc" description={drugRes.status === 'rejected' ? friendlyErrorMessage(drugRes.reason, 'Không rõ lỗi') : 'Không rõ lỗi'} />
           )}
           <p className="mt-1 text-xs text-slate-500">Dạng bào chế: {formulations ? formatNumber(formulations.length) : '—'} mục</p>
         </AppCard>

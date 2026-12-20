@@ -205,6 +205,14 @@ export async function getBllxRecord(organizeId: string): Promise<BllxRecord[]> {
   return data.bllxRecord;
 }
 
+function searchableText(value: unknown): string {
+  // dot-2069: chỉ chuỗi thật/số hữu hạn mới tìm được — String(v) cũ
+  // biến mảng ['abc']/bool/Infinity/object-toString thành khớp giả.
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
+}
+
 /** Lọc contains, không phân biệt hoa/thường, trên các field cho trước. */
 export function filterByKeyword<T extends Record<string, unknown>>(
   rows: T[],
@@ -214,10 +222,7 @@ export function filterByKeyword<T extends Record<string, unknown>>(
   const kw = keyword.trim().toLowerCase();
   if (!kw) return rows;
   return rows.filter((row) =>
-    fields.some((f) => {
-      const v = row[f];
-      return v !== null && v !== undefined && String(v).toLowerCase().includes(kw);
-    }),
+    fields.some((f) => searchableText(row[f]).toLowerCase().includes(kw)),
   );
 }
 

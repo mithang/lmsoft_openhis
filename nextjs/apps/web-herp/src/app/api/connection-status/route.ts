@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDepartList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
       const count = Array.isArray(value) ? value.length : undefined;
       return { ...d, reachable: true, blocked: false, detail: count !== undefined ? `${count} mục` : 'Kết nối được', unlock: d.unlock };
     }
-    const reason = r?.status === 'rejected' ? String(r.reason) : 'Không rõ lỗi';
+    const reason = r?.status === 'rejected' ? friendlyErrorMessage(r.reason, 'Không rõ lỗi') : 'Không rõ lỗi'; // dot-2069: String(object) -> '[object Object]' (mẫu PDS dot-2009)
     return { ...d, reachable: false, blocked: true, detail: reason, unlock: d.unlock };
   });
   // dot-1296: refresh cookie sau guard (401 ở trên trả trần).

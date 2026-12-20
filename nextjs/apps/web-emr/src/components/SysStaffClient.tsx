@@ -7,6 +7,7 @@
  */
 import { useMemo, useState } from 'react';
 import { DataTable, Field, State, rowsOf, useBff } from './EmrUi';
+import { rowMatchesKeyword } from '@/lib/emr-ui-helpers';
 
 export function SysStaffClient() {
   const { res, loading } = useBff('/api/nhan-vien/sys-staff');
@@ -15,9 +16,7 @@ export function SysStaffClient() {
   const rows = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
     if (!kw) return all;
-    return all.filter((r) =>
-      Object.values(r).some((v) => v != null && String(v).toLowerCase().includes(kw)),
-    );
+    return all.filter((r) => rowMatchesKeyword(r, kw)); // dot-2069
   }, [all, keyword]);
   return (
     <div data-testid="sys-staff">
