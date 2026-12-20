@@ -161,6 +161,60 @@ export function isHerpPromptDecimalText(value: string): boolean {
   return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t) && Number.isFinite(Number(t));
 }
 
+/**
+ * dot-2098 (partial-fix53): form chính HerpViews + form chi tiết
+ * còn guard Number() trần — echo "0x10"->16 thành px/zhyz giả,
+ * giá jj/lsj/zfbl decimal gõ 1e29 (chuỗi chữ số) qua finite rồi
+ * JSON number xuống bind decimal gốc tràn mờ, nhiều chữ số mất
+ * chính xác double ghi sai lặng lẽ. Mẫu pdsNumberFieldErrorKind
+ * dot-2095: integer=int32, còn lại decimal-max/precision;
+ * 1e2=100/5.0=5 ô type=number là giá trị thật, giữ. allowNegative
+ * cho zhyz chi tiết (guard cũ chỉ đòi nguyên, không thêm luật âm).
+ */
+const HERP_DECIMAL_RE = /^([+-]?)(\d+(?:\.\d*)?|\.\d+)(?:[eE]([+-]?\d+))?$/;
+const HERP_DECIMAL_MAX_NUMBER = Number('79228162514264337593543950335');
+
+function normalizeHerpDecimal(value: string): string | null {
+  const m = HERP_DECIMAL_RE.exec(value.trim());
+  if (!m) return null;
+  const [, sign, mantissa, expPart] = m;
+  const dot = mantissa.indexOf('.');
+  const intPart = dot === -1 ? mantissa : mantissa.slice(0, dot);
+  const fracPart = dot === -1 ? '' : mantissa.slice(dot + 1);
+  let digits = (intPart + fracPart).replace(/^0+/, '');
+  if (digits === '') return '0';
+  let exp10 = (expPart ? Number(expPart) : 0) - fracPart.length;
+  const trimmed = digits.replace(/0+$/, '');
+  exp10 += digits.length - trimmed.length;
+  digits = trimmed;
+  return `${sign === '-' ? '-' : '+'}:${digits}:${exp10}`;
+}
+
+export type HerpNumberFieldErrorKind =
+  | 'nonnegative' | 'integer' | 'int32' | 'decimal-max' | 'precision';
+
+export function herpNumberFieldErrorKind(
+  integer: boolean | undefined,
+  value: string,
+  allowNegative = false,
+): HerpNumberFieldErrorKind | null {
+  const v = value.trim();
+  if (v === '') return null;
+  if (!HERP_DECIMAL_RE.test(v)) return 'nonnegative';
+  const n = Number(v);
+  if (!Number.isFinite(n) || (!allowNegative && n < 0)) return 'nonnegative';
+  if (integer) {
+    if (!Number.isInteger(n)) return 'integer';
+    if (n > 2147483647 || n < -2147483648) return 'int32';
+    return null;
+  }
+  if (Math.abs(n) >= HERP_DECIMAL_MAX_NUMBER) return 'decimal-max';
+  const typed = normalizeHerpDecimal(v);
+  const sent = normalizeHerpDecimal(String(n));
+  if (typed === null || sent === null || sent !== typed) return 'precision';
+  return null;
+}
+
 /** Khai báo param thao tác dòng HerpViews (cấu trúc tối thiểu để guard). */
 export interface HerpRowActionParamSpec {
   params?: Record<string, string>;

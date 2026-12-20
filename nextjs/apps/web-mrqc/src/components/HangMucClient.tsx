@@ -131,8 +131,11 @@ export function HangMucClient() {
     ];
     const missing = required.find(([v]) => !v.trim());
     if (missing) { setError(`Vui lòng nhập ${missing[1]}`); setMessage(null); return; }
+    // dot-2098: echo "0x10"->16 qua Number() trần thành điểm/thứ
+    // tự giả (prefill/state sửa); chỉ thập phân thuần, 1e2=100 ô
+    // type=number là giá trị thật giữ như SSO dot-2094.
     const badNum = ([[form.Score, 'Điểm trừ'], [form.Px, 'Thứ tự hiển thị']] as [string, string][])
-      .find(([v]) => v.trim() !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0));
+      .find(([v]) => v.trim() !== '' && (!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(v.trim()) || !Number.isFinite(Number(v)) || Number(v) < 0));
     if (badNum) { setError(`Trường ${badNum[1]} phải là số không âm`); setMessage(null); return; }
     // dot-1681: Px là thứ tự hiển thị (ô step=1, form noValidate nên
     // gõ 1.5 vẫn qua) — BFF nay đòi số nguyên, chặn tại client kèm

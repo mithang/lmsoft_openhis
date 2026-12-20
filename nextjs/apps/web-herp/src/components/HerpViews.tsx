@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   HERP_READ_ACTIONS, herpAckNestedSelectValue, herpClearOptionsError,
   herpCurrentOptionsLabels, herpGetActionParams, herpOptionsSeqIsCurrent,
-  herpRowActionHasGarbageParam, isHerpPromptDecimalText,
+  herpNumberFieldErrorKind, herpRowActionHasGarbageParam, isHerpPromptDecimalText,
   herpRefreshedSelectValue, mapHerpSelectOptions,
   reconcileHerpSelectValue,
   type HerpOptionsLabelEntry, type HerpSelectOption,
@@ -1583,13 +1583,23 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         setError(f.requiredMessage ?? `Trường ${f.label} không được để trống`);
         return;
       }
-      if (f.type === 'number' && v && (!Number.isFinite(Number(v)) || Number(v) < 0)) {
-        setError(`Trường ${f.label} phải là số không âm`);
-        return;
-      }
-      if (f.integer && v && (!Number.isSafeInteger(Number(v)) || Number(v) > 2147483647)) {
-        setError(`Trường ${f.label} phải là số nguyên không âm`);
-        return;
+      // dot-2098: guard spec backend (int32/decimal-max/precision,
+      // echo hex) thay finite>=0 + safe-integer trần — xem
+      // herpNumberFieldErrorKind. Câu integer giữ nguyên văn cũ.
+      if (f.type === 'number' && v) {
+        const kind = herpNumberFieldErrorKind(f.integer, v);
+        if (kind) {
+          setError(
+            kind === 'integer' || kind === 'int32'
+              ? `Trường ${f.label} phải là số nguyên không âm`
+              : kind === 'decimal-max'
+                ? `Trường ${f.label} vượt giới hạn số thập phân (tối đa 79228162514264337593543950335)`
+                : kind === 'precision'
+                  ? `Trường ${f.label} có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập`
+                  : `Trường ${f.label} phải là số không âm`,
+          );
+          return;
+        }
       }
       if (f.excludeFromSubmit) continue;
       if (v) entity[f.name] = f.type === 'number' ? Number(v) : v;

@@ -11,6 +11,8 @@
  * unitName lấy từ option:selected text gốc, bọc `rel` theo
  * ProductUnitSubmitRequest (ProductUnitRelVo).
  */
+import { herpNumberFieldErrorKind } from './herp-actions';
+
 export interface DetailFormField {
   name: string;
   label: string;
@@ -64,7 +66,10 @@ export function validateDetailForm(
     }
     // zhyz gốc là int (ProductUnitRelVo): chặn thập phân/chữ
     // trước khi gửi, tránh lỗi bind JSON phía API.
-    if (f.type === 'number' && v && !Number.isInteger(Number(v))) {
+    // dot-2098: echo "0x10"->16/vượt int32 cũng qua isInteger
+    // trần thành hệ số giả/bind tràn; guard cũ không cấm âm nên
+    // allowNegative giữ nguyên contract, câu lỗi giữ nguyên văn.
+    if (f.type === 'number' && v && herpNumberFieldErrorKind(true, v, true)) {
       return `${f.label} phải là số nguyên`;
     }
   }

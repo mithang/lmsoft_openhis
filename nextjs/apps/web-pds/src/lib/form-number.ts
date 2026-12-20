@@ -36,6 +36,10 @@ export function pdsNumberFieldErrorKind(
 ): PdsNumberFieldErrorKind | null {
   const v = value.trim();
   if (v === '') return null;
+  // dot-2098: Number() trần nhận echo "0x10"->16/"0b101"->5 (prefill
+  // chuỗi gốc/state sửa) thành mã/thứ tự giả; chỉ thập phân thuần
+  // (kể cả 1e2=100/5.0=5 ô type=number là giá trị thật, giữ).
+  if (!DECIMAL_RE.test(v)) return 'nonnegative';
   const n = Number(v);
   if (!Number.isFinite(n) || n < 0) return 'nonnegative';
   if (step === '1') {
