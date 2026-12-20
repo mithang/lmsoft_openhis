@@ -27,7 +27,7 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Quản lý từ điển</h1>
       <p className="mt-1 text-sm text-slate-600">
         Từ điển hệ thống (SysItems/SysItemsDetail) dùng chung cho toàn hệ thống — mỗi loại từ điển gồm nhiều mục
-        con (mã lỗi, nhóm lớn, quốc tịch...). Trang gốc .NET (ItemsData) có cây loại từ điển + grid chi tiết;
+        con (mã lỗi, nhóm lớn, quốc tịch…). Trang gốc .NET (ItemsData) có cây loại từ điển + grid chi tiết;
         ở cổng mới, phần <strong>đọc</strong> đã có trang dữ liệu thật riêng, phần ghi ở mục quản trị bên dưới.
       </p>
 

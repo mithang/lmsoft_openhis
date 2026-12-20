@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import type { ChungTuColumn } from '@/lib/chung-tu';
 import { herpFallbackCellValue } from '@/lib/herp-grid-fallback';
+import { identityText } from '@/lib/identity-text';
 import {
   YY_TOP_CODES, YY_VARIANTS, buildYyQuery, buildYySupplierQuery,
   defaultYyValues, mapYySupplierOptions, validateYySearch,
@@ -277,7 +278,7 @@ export function YyQueryView() {
   async function showDetail(row: Row) {
     if (!variant.detail) return;
     const { code: detailCode, param } = variant.detail;
-    const value = String(row[param] ?? '').trim();
+    const value = identityText(row[param]); // dot-2061: bool/object/mảng/Infinity không thành param chi tiết giả
     if (!value) {
       querySeq.current += 1;
       setLoading(false);

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   HERP_READ_ACTIONS, herpAckNestedSelectValue, herpClearOptionsError,
-  herpCurrentOptionsLabels, herpOptionsSeqIsCurrent,
+  herpCurrentOptionsLabels, herpGetActionParams, herpOptionsSeqIsCurrent,
+  herpRowActionHasGarbageParam,
   herpRefreshedSelectValue, mapHerpSelectOptions,
   reconcileHerpSelectValue,
   type HerpOptionsLabelEntry, type HerpSelectOption,
@@ -1261,6 +1262,14 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         return false;
       }
     }
+    // dot-2061: param từ dòng/ô tìm kiếm rác (bool/object/mảng/
+    // Infinity, numberParam trống/không phải số) chặn trước
+    // confirm/prompt — không ghi id '—'/0/NaN như fmt/Number cũ.
+    if (herpRowActionHasGarbageParam(a, row, search)) {
+      setNotice('');
+      setError('Bản ghi thiếu mã hợp lệ để thực hiện thao tác. Vui lòng tải lại danh sách rồi thử lại.');
+      return false;
+    }
     // dot-1440: confirm động theo ô tìm kiếm (autoCarryDown='1' hỏi
     // đúng câu gốc trước khi tự tạo kết chuyển).
     const confirmMessage =
@@ -1342,9 +1351,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       // dot-160: action đọc (sinh số phiếu, ngày kiểm kê...) phải đi GET
       // theo allowlist BFF; trước đây toolbar POST nên bị 400.
       const data = HERP_READ_ACTIONS[a.action]
-        ? await bffGet(a.action, Object.fromEntries(
-            Object.entries(payload).map(([k, v]) => [k, String(v ?? '')]),
-          ))
+        ? await bffGet(a.action, herpGetActionParams(payload)) // dot-2061: nested/NaN/bool bỏ khóa, không '[object Object]'/'NaN'
         : await bffPost(a.action, payload);
       setNotice(ackMessage(data, a.successMessage));
       // dot-1639: xóa danh mục ở panel này -> select panel khác

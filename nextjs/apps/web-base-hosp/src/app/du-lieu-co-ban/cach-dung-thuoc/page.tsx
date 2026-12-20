@@ -23,7 +23,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cách dùng thuốc</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Danh sách 43 cách dùng thuốc (uống, tiêm, bôi...) — dùng khi kê đơn và ghi y lệnh. Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu, không phải danh mục đầy đủ của{' '}
+        Danh sách 43 cách dùng thuốc (uống, tiêm, bôi…) — dùng khi kê đơn và ghi y lệnh. Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu, không phải danh mục đầy đủ của{' '}
         API gốc. Loại thuốc: “1” = thuốc tây, “2” = thuốc đông y.
         Tên cách dùng mẫu còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
       </p>

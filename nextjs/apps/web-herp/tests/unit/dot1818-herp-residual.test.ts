@@ -128,7 +128,7 @@ describe('dot-1818 Herp residual race tra cứu YY', () => {
     );
     expect(detailDispatch).toBeGreaterThan(detail);
     expect(detailDispatch).toBeLessThan(detailAwait);
-    expect(yy).toContain('const value = String(row[param] ?? \'\').trim();');
+    expect(yy).toContain('const value = identityText(row[param]);');
     expect(yy).toContain(
       'if (seq !== querySeq.current) return;\n      setDetail({ code: detailCode, rows: data });',
     );

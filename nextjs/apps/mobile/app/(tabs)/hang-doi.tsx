@@ -80,7 +80,7 @@ export default function QueueBoardScreen() {
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary} marginBottom="$4">
         Cập nhật lần cuối {lastUpdated}
-        {queueQuery.isFetching ? ' · Đang làm mới...' : ''}
+        {queueQuery.isFetching ? ' · Đang làm mới…' : ''}
       </Text>
 
       <Pressable

@@ -142,7 +142,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <h2 className="text-lg font-semibold text-slate-900">Luồng quản trị bệnh viện</h2>
         <p className="mt-1 text-sm text-slate-600">
           Thứ tự làm việc chuẩn của quản trị nền tảng: mở tổ chức, thêm khoa/phòng, thêm nhân viên,
-          gán vai trò và phân quyền, rồi mới dùng các danh mục dùng chung (thuốc, phí, giường...).
+          gán vai trò và phân quyền, rồi mới dùng các danh mục dùng chung (thuốc, phí, giường…).
           Hai mục còn chờ vẫn giữ nguyên trạng thái, không tự sửa logic gốc:
           lưới tổ chức chưa có dòng (chờ quyết nghiệp vụ) và thiếu bảng phân loại phí từ nhà cung cấp.
         </p>
