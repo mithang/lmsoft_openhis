@@ -95,7 +95,11 @@ export function redactLogDescription(v: string | null): string | null {
     .replace(/\bBearer\s+\S+/gi, 'Bearer ***');
 }
 
-const asStr = (v: unknown): string | null => (v == null || v === '' ? null : String(v));
+// dot-1871: giá trị toàn khoảng trắng (cột char đệm hệ gốc) coi như vắng như
+// '' trước đây — nếu không, date '   ' truthy lọt qua kiểm tra ở SsoAdminGrids
+// vào formatCellValue thay vì '—'; giá trị thật kể cả đệm hai đầu giữ nguyên văn.
+const asStr = (v: unknown): string | null =>
+  v == null || String(v).trim() === '' ? null : String(v);
 
 export function normalizeSysLog(raw: unknown): SysLogRow {
   const r = (raw ?? {}) as Record<string, unknown>;

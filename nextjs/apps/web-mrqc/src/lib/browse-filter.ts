@@ -43,7 +43,10 @@ export function filterRows(rows: BrowseRow[], opts: BrowseFilterOptions): Browse
   const searchFields = opts.searchFields ?? [];
   return rows.filter((row) => {
     if (opts.filterField && filterValue !== '') {
-      if (asText(row[opts.filterField]) !== filterValue) return false;
+      // dot-1871: distinctFilterOptions trim giá trị option, nên so khớp cũng
+      // phải trim giá trị dòng — cột char đệm ('1   ') trước đây chọn option
+      // '1' ra 0 dòng dù option suy ra từ chính các dòng đó.
+      if (asText(row[opts.filterField]).trim() !== filterValue) return false;
     }
     if (query !== '' && searchFields.length > 0) {
       const hit = searchFields.some((f) => normalizeSearchText(row[f]).includes(query));
