@@ -1,5 +1,5 @@
 'use client';
-import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { formatCellValue, formatDateISO, friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
@@ -27,7 +27,7 @@ export function WorkspaceClient({
   const [returnUrl, setReturnUrl] = useState('');
   const [appId, setAppId] = useState('');
   const [dutycode, setDutycode] = useState(duties[0]?.id ?? 'Doctor');
-  const [tjrq, setTjrq] = useState(() => new Date().toISOString().slice(0, 10));
+  const [tjrq, setTjrq] = useState(() => formatDateISO()); // dot-1242: ngày ICT, không phải UTC
   const [totals, setTotals] = useState<TotalRow[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
