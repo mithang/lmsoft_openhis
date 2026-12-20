@@ -113,7 +113,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Ngôn ngữ" value={text(row.languageType)} />
         <Field
           label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt?.trim() ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
+          value={`${lockText(row.locked)}${row.zt?.trim() ? ` (${row.zt.trim() === '1' ? 'Đang dùng' : row.zt.trim() === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
         />
       </dl>
 

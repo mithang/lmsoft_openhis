@@ -342,7 +342,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt?.trim() ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {r.zt?.trim() ? ` (${r.zt.trim() === '1' ? 'Đang dùng' : r.zt.trim() === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
                 </span>
               ),
             },

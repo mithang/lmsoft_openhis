@@ -216,7 +216,7 @@ export function RoleGrid() {
           { key: 'code', header: 'Mã', render: (r: RoleRow) => text(r.code) },
           { key: 'desc', header: 'Mô tả', render: (r: RoleRow) => text(r.description) },
           { key: 'px', header: 'Thứ tự', render: (r: RoleRow) => text(r.px) },
-          { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => (r.zt === '1' ? 'Đang hoạt động' : r.zt === '0' ? 'Ngừng' : text(r.zt)) },
+          { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => (r.zt?.trim() === '1' ? 'Đang hoạt động' : r.zt?.trim() === '0' ? 'Ngừng' : text(r.zt)) },
         ]}
         rows={state.grid?.rows ?? []}
         getRowKey={(r: RoleRow, i: number) => r.id || String(i)}

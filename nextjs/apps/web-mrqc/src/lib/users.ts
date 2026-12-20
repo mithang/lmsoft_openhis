@@ -169,8 +169,12 @@ export function filterByDepartmentCode<T extends { departmentCode?: string | nul
 ): T[] {
   const want = departmentCode.trim().toLowerCase();
   if (!want) return rows;
+  // dot-1876: trim cả mã khoa của dòng — option lọc khoa suy từ
+  // chính các dòng (UsersClient lấy departmentCode nguyên văn) nhưng
+  // BFF zod .trim() giá trị gửi lên, nên dòng mã đệm 'KS01   ' trước
+  // đây chọn đúng option của nó vẫn lọc ra 0 dòng (lớp dot-1871).
   return rows.filter(
-    (r) => typeof r.departmentCode === 'string' && r.departmentCode.toLowerCase() === want,
+    (r) => typeof r.departmentCode === 'string' && r.departmentCode.trim().toLowerCase() === want,
   );
 }
 
