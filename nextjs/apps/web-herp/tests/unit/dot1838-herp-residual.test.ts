@@ -89,7 +89,7 @@ describe('dot-1838 Herp residual race ChungTuForm searchProduct', () => {
     expect(form.match(/const productSeq = useRef\(0\);/g)).toHaveLength(1);
     expect(form.match(/const seq = \+\+productSeq\.current;/g)).toHaveLength(1);
     expect(form.match(/if \(seq !== productSeq\.current\) return;/g)).toHaveLength(2);
-    expect(form.match(/productSeq\.current \+= 1;/g)).toHaveLength(3);
+    expect(form.match(/productSeq\.current \+= 1;/g)).toHaveLength(5); // dot-1843: +2 điểm submit()
     // Dispatch đồng bộ đầu searchProduct, trước guard <2 + await.
     const fn = form.indexOf('async function searchProduct');
     const dispatch = form.indexOf('const seq = ++productSeq.current;', fn);

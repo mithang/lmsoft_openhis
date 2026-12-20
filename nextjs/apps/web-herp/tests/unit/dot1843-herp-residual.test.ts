@@ -12,7 +12,11 @@ import { herpFallbackColumnKeys } from '@/lib/herp-grid-fallback';
  * dispatch, guard fulfilled/rejected, finally chỉ lần mới nhất tắt
  * loading; updateFilter khi đang loading vô hiệu pending + tắt
  * loading ngay (không kẹt, sửa sau khi có kết quả giữ nguyên hành
- * vi cũ). Không sửa ChungTuForm loadOptions/generateNumber/submit,
+ * vi cũ). Fix-forward verify-1838 (PASS, tip 6e6e55752): submit()
+ * ChungTuForm vô hiệu pending search + đóng dropdown ở nhánh lỗi
+ * validate và sau confirm/trước bffPost (hủy confirm giữ pending);
+ * pin productSeq += 1 từ 3 lên 5 (kể cả test dot1838). Không sửa
+ * ChungTuForm loadOptions/generateNumber,
  * DeliveryOfReturn write, productCode dot-1310, Shell/HO71,
  * payload/id case-fold; không revert productSeq dot-1838,
  * configSeq/pagedSeq dot-1831, loadSeq dot-1824, detailSeq
@@ -120,12 +124,24 @@ describe('dot-1843 Herp residual race StockSearch submit', () => {
       "const [filters, setFilters] = useState({ kf: '', productCode: '', ksrq: '', jsrq: '' });",
     );
     expect(stock).not.toContain('DeliveryOfReturn');
+    // Fix-forward verify-1838: submit() vô hiệu pending search +
+    // đóng dropdown ở lỗi validate và sau confirm/trước bffPost.
+    expect(form).toContain(
+      "productSeq.current += 1;\n      setProductHits(null);\n      setError(errors.join('; '));",
+    );
+    const confirmIdx = form.indexOf('if (!window.confirm(');
+    const invalIdx = form.indexOf('productSeq.current += 1;', confirmIdx);
+    const postIdx = form.indexOf('await bffPost(action,', confirmIdx);
+    expect(confirmIdx).toBeGreaterThan(-1);
+    expect(invalIdx).toBeGreaterThan(confirmIdx);
+    expect(invalIdx).toBeLessThan(postIdx);
+    expect(form.slice(invalIdx, postIdx)).toContain('setProductHits(null);');
   });
 
   it('pin dot-1838/1831/1824/1813/1818 + dot1311 + exact13 dot1686 nguyên', () => {
     expect(form.match(/const productSeq = useRef\(0\);/g)).toHaveLength(1);
     expect(form.match(/if \(seq !== productSeq\.current\) return;/g)).toHaveLength(2);
-    expect(form.match(/productSeq\.current \+= 1;/g)).toHaveLength(3);
+    expect(form.match(/productSeq\.current \+= 1;/g)).toHaveLength(5);
     expect(form.match(/str\(r\.productCode\)/g)).toHaveLength(1);
     expect(form).toContain('productId: str(r.Id ?? r.productId ?? r.id),');
     expect(sys.match(/const configSeq = useRef\(0\);/g)).toHaveLength(1);

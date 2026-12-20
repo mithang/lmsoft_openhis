@@ -158,6 +158,10 @@ export function ChungTuForm({
   async function submit(kind: 'save' | 'temp') {
     const { payload, errors } = buildChungTuPayload(mode, header, lines);
     if (errors.length || !payload) {
+      // Vô hiệu pending search: lỗi/kết quả tra cũ không đè lỗi validate,
+      // dropdown cũ không tự mở lại sau khi đã bấm lưu.
+      productSeq.current += 1;
+      setProductHits(null);
       setError(errors.join('; '));
       setNotice('');
       return;
@@ -165,6 +169,10 @@ export function ChungTuForm({
     const action = kind === 'temp' ? 'TempInStorage' : CHUNG_TU_SAVE_ACTION[mode];
     const label = kind === 'temp' ? 'lưu tạm' : mode === 'in' ? 'lưu chứng từ nhập (chờ duyệt)' : 'lưu chứng từ xuất (chờ duyệt)';
     if (!window.confirm(`Xác nhận ${label} số ${header.pdh.trim()} với ${payload.crkdjmx.length} dòng chi tiết?`)) return;
+    // Vô hiệu pending search trước khi lưu: response tra cũ không mở lại
+    // dropdown trên form đã reset sau lưu, lỗi tra cũ không đè kết quả lưu.
+    productSeq.current += 1;
+    setProductHits(null);
     setBusy(true);
     setError('');
     setNotice('');
