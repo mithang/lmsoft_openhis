@@ -267,7 +267,7 @@ describe('dot513 session guard 401 trước parse/allowlist/upstream (mọi hand
 
 describe('dot513 allowlist sso-admin exact-match + 403/400', () => {
   it('đúng 2 action đọc, exact-match: case/space/prefix/suffix/prototype/non-string đều false', () => {
-    expect([...SSO_ADMIN_READ_ACTIONS]).toEqual(['GetSysLogGridJson', 'GetRoleGridJson']);
+    expect([...SSO_ADMIN_READ_ACTIONS]).toEqual(['GetSysLogGridJson', 'GetRoleGridJson', 'GetRoleList']); // dot-2026 thêm GetRoleList đọc vai trò đang giữ
     expect(isSsoAdminReadAction('GetSysLogGridJson')).toBe(true);
     expect(isSsoAdminReadAction('GetRoleGridJson')).toBe(true);
     for (const bad of [

@@ -12,7 +12,7 @@ import { BFF_APP_ID, getUserToken } from './user-token';
  * KHÔNG nhận từ browser (params bị identity ghi đè).
  */
 
-export const SSO_ADMIN_READ_ACTIONS = ['GetSysLogGridJson', 'GetRoleGridJson'] as const;
+export const SSO_ADMIN_READ_ACTIONS = ['GetSysLogGridJson', 'GetRoleGridJson', 'GetRoleList'] as const;
 export type SsoAdminReadAction = (typeof SSO_ADMIN_READ_ACTIONS)[number];
 
 export function isSsoAdminReadAction(v: unknown): v is SsoAdminReadAction {
@@ -37,6 +37,8 @@ export interface SsoAdminGridQuery {
   keyword?: string;
   page?: number;
   rows?: number;
+  /** dot-2026: chỉ GetRoleList — người dùng đích cần tra vai trò. */
+  targetUserId?: string;
 }
 
 /** Gọi 1 action đọc ssoadmin; envelope OrganizeId = topOrganizeId của phiên. */
@@ -53,6 +55,12 @@ export async function callSsoAdmin<T = unknown>(
     page: params.page ?? 1,
     rows: params.rows ?? 20,
     ...identity,
+    // dot-2026: GetRoleList dùng userId làm người dùng ĐÍCH (gốc
+    // SysRole/GetRoleList(orgId, userId)) nên ghi đè userId danh tính
+    // phiên; các action khác không nhận targetUserId từ browser.
+    ...(action === 'GetRoleList' && params.targetUserId
+      ? { userId: params.targetUserId }
+      : {}),
   };
   return baseApi().post(
     `/api/ssoadmin/${action}`,

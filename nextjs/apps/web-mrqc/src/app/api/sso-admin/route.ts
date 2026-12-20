@@ -5,6 +5,7 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
 import {
   callSsoAdmin, isSsoAdminReadAction, normalizeGrid, normalizeRole, normalizeSysLog,
 } from '@/lib/sso-admin';
+import { parseHeldRoles } from '@/lib/user-roles';
 import { stripPayload } from '@/lib/strip-payload';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasJsonContentType } from '@/lib/content-type';
@@ -22,6 +23,8 @@ const BodySchema = z.object({
   keyword: z.string().trim().max(200).optional().default(''),
   page: z.number().int().min(1).max(10000).optional().default(1),
   rows: z.number().int().min(1).max(100).optional().default(20),
+  // dot-2026: chỉ GetRoleList — mã người dùng đích.
+  targetUserId: z.string().trim().min(1).max(100).optional(),
 // dot-1695: .strict() — khóa lạ (vd organizeId) bị strip im lặng,
 // đọc dữ liệu tổ chức phiên như đã lọc; client gửi đúng 4 khóa.
 }).strict();
@@ -51,9 +54,16 @@ export async function POST(req: NextRequest) {
   if (!isSsoAdminReadAction(parsed.data.action)) {
     return NextResponse.json({ ok: false, error: 'Thao tác không nằm trong danh sách cho phép' }, { status: 403 });
   }
-  const { action, keyword, page, rows } = parsed.data;
+  const { action, keyword, page, rows, targetUserId } = parsed.data;
+  if (action === 'GetRoleList' && !targetUserId) {
+    return NextResponse.json({ ok: false, error: 'Thiếu mã người dùng đích' }, { status: 400 });
+  }
   try {
-    const raw = await callSsoAdmin(operator, action, { keyword, page, rows });
+    const raw = await callSsoAdmin(operator, action, { keyword, page, rows, targetUserId });
+    if (action === 'GetRoleList') {
+      const roles = parseHeldRoles(raw);
+      return NextResponse.json({ ok: true, data: roles, count: roles.length });
+    }
     const data =
       action === 'GetSysLogGridJson'
         ? normalizeGrid(raw, normalizeSysLog)

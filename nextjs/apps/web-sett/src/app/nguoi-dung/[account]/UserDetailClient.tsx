@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
 import { bffErrorText, bffKeyText, bffObject } from '@/lib/bff-envelope';
+import { parseHeldRoles, type HeldRole } from '@/lib/user-roles';
 
 // dot-1764: envelope BFF chưa tin cậy — unknown + bffObject/guard.
 interface DetailResponse {
@@ -58,12 +59,14 @@ function text(v: unknown): string {
 
 /**
  * Chi tiết người dùng chỉ-đọc (dot-114 #126 — copy mẫu dot-56 #61): hồ sơ đầy đủ từ row thật qua
- * BFF GET /api/nguoi-dung/[account]. Mục Role và Session ghi rõ chưa có dữ
- * liệu — KHÔNG bịa role, KHÔNG bịa session.
+ * BFF GET /api/nguoi-dung/[account]. Mục Vai trò đọc thật qua User_Roles (dot-2026);
+ * Session vẫn ghi rõ chưa có dữ liệu — KHÔNG bịa session.
  */
 export function UserDetailClient({ account }: { account: string }) {
   const [row, setRow] = useState<UserRow | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [roles, setRoles] = useState<HeldRole[] | null>(null);
+  const [rolesError, setRolesError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -96,6 +99,40 @@ export function UserDetailClient({ account }: { account: string }) {
       cancelled = true;
     };
   }, [account]);
+
+
+  // dot-2026: vai trò đang giữ đọc thật qua Sett parity User_Roles
+  // (Sys_UserRole zt='1' theo account) — chỉ đọc, không gán/bỏ tại đây.
+  useEffect(() => {
+    if (!row) return;
+    const acct = (row.account ?? account).trim();
+    if (!acct) {
+      setRolesError('Hồ sơ không có tài khoản nên chưa tra được vai trò.');
+      return;
+    }
+    let cancelled = false;
+    setRoles(null);
+    setRolesError(null);
+    fetch('/api/sett/parity', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ action: 'User_Roles', params: { account: acct } }),
+    })
+      .then(async (r) => {
+        const body = (await r.json().catch(() => null)) as { ok?: unknown; data?: unknown; error?: unknown } | null;
+        if (!r.ok || !body?.ok) {
+          throw new Error(bffErrorText(body?.error, `Không tải được vai trò (HTTP ${r.status})`));
+        }
+        if (!cancelled) setRoles(parseHeldRoles(body.data));
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setRolesError(friendlyErrorMessage(e, 'Không tải được vai trò'));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [row, account]);
 
   if (loadError) {
     return (
@@ -145,9 +182,24 @@ export function UserDetailClient({ account }: { account: string }) {
         <h2 id="roles-heading" className="text-lg font-semibold text-slate-900">
           Vai trò đang giữ
         </h2>
-        <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
-          Chưa có dữ liệu — chưa làm.
-        </p>
+        <div className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
+          {rolesError ? (
+            <span>Chưa tải được vai trò: {rolesError}</span>
+          ) : roles === null ? (
+            <span>Đang tải vai trò…</span>
+          ) : roles.length === 0 ? (
+            <span>Người dùng này chưa được gán vai trò nào .</span>
+          ) : (
+            <ul className="flex flex-wrap gap-2">
+              {roles.map((r) => (
+                <li key={r.id} className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 font-medium text-teal-900">
+                  {r.name}
+                  {r.code ? <span className="ml-1 font-normal text-teal-700">({r.code})</span> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
 
       <section className="mt-6" aria-labelledby="sessions-heading">

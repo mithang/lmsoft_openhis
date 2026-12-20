@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
+import type { HeldRole } from '@/lib/user-roles';
 
 interface DetailResponse {
   ok?: boolean;
@@ -28,12 +29,14 @@ function text(v: unknown): string {
 
 /**
  * Chi tiết người dùng chỉ-đọc (dot-111 #120, EMR — copy mẫu dot-56 #61): hồ sơ đầy đủ từ row thật qua
- * BFF GET /api/nguoi-dung/[account]. Mục Role và Session ghi rõ chưa có dữ
- * liệu — KHÔNG bịa role, KHÔNG bịa session.
+ * BFF GET /api/nguoi-dung/[account]. Mục Vai trò đọc thật qua GetRoleList (dot-2026);
+ * Session vẫn ghi rõ chưa có dữ liệu — KHÔNG bịa session.
  */
 export function UserDetailClient({ account }: { account: string }) {
   const [row, setRow] = useState<UserRow | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [roles, setRoles] = useState<HeldRole[] | null>(null);
+  const [rolesError, setRolesError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,6 +64,48 @@ export function UserDetailClient({ account }: { account: string }) {
       cancelled = true;
     };
   }, [account]);
+
+
+  // dot-2026: vai trò đang giữ đọc thật (SsoAdmin GetRoleList gốc,
+  // checkstate>0) qua BFF /api/sso-admin — chỉ đọc, không gán/bỏ tại đây.
+  useEffect(() => {
+    if (!row) return;
+    const userId = (row.id ?? '').trim();
+    if (!userId) {
+      setRolesError('Hồ sơ không có mã người dùng nên chưa tra được vai trò.');
+      return;
+    }
+    let cancelled = false;
+    setRoles(null);
+    setRolesError(null);
+    fetch('/api/sso-admin', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ action: 'GetRoleList', targetUserId: userId }),
+    })
+      .then(async (r) => {
+        const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+        if (!r.ok || !body?.ok) throw new Error(body?.error ?? `Không tải được vai trò (HTTP ${r.status})`);
+        // BFF đã lọc checkstate>0 thành HeldRole[] (parseHeldRoles phía
+        // server); client chỉ nhận dòng đúng shape, không bịa vai trò.
+        const data = Array.isArray(body.data)
+          ? body.data.filter(
+              (x): x is HeldRole =>
+                !!x && typeof x === 'object' &&
+                typeof (x as HeldRole).id === 'string' && !!(x as HeldRole).id.trim() &&
+                typeof (x as HeldRole).name === 'string' && !!(x as HeldRole).name.trim(),
+            )
+          : [];
+        if (!cancelled) setRoles(data);
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setRolesError(friendlyErrorMessage(e, 'Không tải được vai trò'));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [row]);
 
   if (loadError) {
     return (
@@ -109,9 +154,24 @@ export function UserDetailClient({ account }: { account: string }) {
         <h2 id="roles-heading" className="text-lg font-semibold text-slate-900">
           Vai trò đang giữ
         </h2>
-        <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
-          Chưa có dữ liệu — chưa làm.
-        </p>
+        <div className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-roles">
+          {rolesError ? (
+            <span>Chưa tải được vai trò: {rolesError}</span>
+          ) : roles === null ? (
+            <span>Đang tải vai trò…</span>
+          ) : roles.length === 0 ? (
+            <span>Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
+          ) : (
+            <ul className="flex flex-wrap gap-2">
+              {roles.map((r) => (
+                <li key={r.id} className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 font-medium text-teal-900">
+                  {r.name}
+                  {r.code ? <span className="ml-1 font-normal text-teal-700">({r.code})</span> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
 
       <section className="mt-6" aria-labelledby="sessions-heading">
