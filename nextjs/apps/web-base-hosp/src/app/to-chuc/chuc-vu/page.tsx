@@ -24,7 +24,7 @@ export default async function Page() {
       <div className="mt-4">
         <ChucVuClient />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị chức vụ", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã chức vụ' , required: true}, { name: 'Name', label: 'Tên chức vụ' , required: true}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị chức vụ", keywordPlaceholder: 'Tên/Mã', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Duty_GetGridJson', idField: 'Id', fields: [{ name: 'Code', label: 'Mã chức vụ' , required: true}, { name: 'Name', label: 'Tên chức vụ' , required: true}, { name: 'Description', label: 'Mô tả' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Duty_GetFormJson', submitAction: 'Duty_SubmitForm' }} />
     </Shell>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 
 /**
@@ -30,8 +30,10 @@ interface ListResponse {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1941: ten/ma dem trang hien nguyen van, trang dem khong
+  // thanh —; trim hien thi.
+  const s = v === null || v === undefined ? '' : String(v).trim();
+  return s ? s : '—';
 }
 
 export function StaffClient() {
@@ -43,7 +45,11 @@ export function StaffClient() {
   const [keyword, setKeyword] = useState('');
   const [appliedKeyword, setAppliedKeyword] = useState('');
 
+  // dot-1941: load khong seq - doi tu khoa nhanh, phan hoi cham
+  // cua yeu cau cu ghi de ket qua moi (mau seqRef noi khac).
+  const seqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setRows(null);
     setLoadError(null);
     const params = new URLSearchParams();
@@ -58,11 +64,13 @@ export function StaffClient() {
             (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
         );
       }
+      if (seq !== seqRef.current) return;
       setRows(body.data);
       setTotal(typeof body.total === 'number' ? body.total : body.data.length);
       setDistinctPeople(typeof body.distinctPeople === 'number' ? body.distinctPeople : 0);
       setUpstreamTotal(typeof body.upstreamTotal === 'number' ? body.upstreamTotal : body.data.length);
     } catch (e: unknown) {
+      if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
   }, [appliedKeyword]);

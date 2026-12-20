@@ -47,6 +47,16 @@ namespace Newtouch.HIS.Domain.ValueObjects
         public DateTime CreateTime { get; set; }
 
         /// <summary>
+        /// Sửa cuối
+        /// </summary>
+        public string LastModifierCode { get; set; }
+
+        /// <summary>
+        /// Thời gian sửa cuối
+        /// </summary>
+        public DateTime? LastModifyTime { get; set; }
+
+        /// <summary>
         /// Tổ chức cấp cao nhất Id
         /// </summary>
         public string TopOrganizeId { get; set; }

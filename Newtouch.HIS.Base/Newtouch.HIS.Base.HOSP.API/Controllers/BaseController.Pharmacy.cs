@@ -74,7 +74,15 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             return Run(req, r =>
             {
                 var keyValue = KeyInt(r);
-                var old = keyValue.HasValue ? Svc<ISysMedicineDmnService>().GetFormJson(keyValue.Value) : null;
+                var org = ScopeOrg(r);
+                // dot-1480: sua ban ghi thu vien chung "*" phai merge old
+                // tu xt_yp_base (CommonLibrary GetFormJson goc), khong
+                // phai xt_yp cua co so: old sai/rong lam model null cac
+                // field ngoai form va SubmitMedicine ghi de len ban Base.
+                var old = !keyValue.HasValue ? null
+                    : org == "*"
+                        ? Svc<ICommonLibraryDmnService>().GetFormJson(keyValue.Value)
+                        : Svc<ISysMedicineDmnService>().GetFormJson(keyValue.Value);
                 var model = Ent<SysMedicineVO>(r, old);
                 ApplyFlag(model, r, "zt", keyValue.HasValue);
                 model.ycmc = model.ycmc ?? "";
@@ -83,7 +91,6 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 // mà djdw cột-only giữ cũ qua Ent overlay nên đồng bộ
                 // tại API đúng gốc, không để djdw lệch bzdw.
                 model.djdw = model.bzdw;
-                var org = ScopeOrg(r);
                 RequireMedicalOrg(org, allowStar: true);
                 ForceIdentity(model, r, org, keyValue.HasValue);
                 Svc<ISysMedicineDmnService>().SubmitMedicine(model, keyValue);
@@ -362,6 +369,24 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                     ? Svc<ISysMedicineAntibioticTypeRepo>()
                         .FindEntity(p => p.Id == id && p.OrganizeId == Org(r)) : null;
                 var entity = Ent<SysMedicineAntibioticTypeEntity>(r, old);
+                // dot-1627: form gốc typelevel là label theo level của
+                // lưới (1 nhóm lớn/2 nhóm con), parentId hidden theo
+                // nhóm lớn đã chọn, qxjbmc = text option qxjb đã chọn.
+                // Cấp 1 không có cha: parentId null để lưới cấp 1 gốc
+                // (parentId IS NULL) thấy bản ghi mới; cấp 2 bắt buộc
+                // có cha (sửa: overlay old giữ parentId cũ khi FE
+                // không gửi). qxjbmc suy từ qxjb như gốc, tránh tên
+                // cấp quyền cũ lệch khi chỉ đổi qxjb.
+                if (entity.typelevel != "1" && entity.typelevel != "2")
+                    throw Fail("Lấy cấp phân loại thất bại, vui lòng quay lại giao diện tra cứu và thao tác lại!");
+                if (entity.typelevel == "1")
+                    entity.parentId = null;
+                else if (string.IsNullOrWhiteSpace(entity.parentId))
+                    throw Fail("Vui lòng chọn nhóm lớn trước");
+                entity.qxjbmc = entity.qxjb == "1" ? "Thuốc dùng hạn chế"
+                    : entity.qxjb == "2" ? "Thuốc sử dụng đặc biệt"
+                    : entity.qxjb == "0" ? "Thuốc dùng không hạn chế"
+                    : entity.qxjbmc;
                 entity.OrganizeId = Org(r);
                 entity.zt = "1";
                 ForceIdentity(entity, r, Org(r), old != null);

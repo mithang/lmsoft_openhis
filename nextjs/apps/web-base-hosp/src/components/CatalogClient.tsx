@@ -17,23 +17,26 @@ export interface CatalogColumn {
   format?: 'text' | 'count' | 'keys';
 }
 
-function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
-  if (value === null || value === undefined || value === '') return '—';
+export function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
+  // dot-1941: chuoi trang dem ('   ') truoc day khong phai '' nen
+  // hien o trong thay vi —; ten dem trang hien nguyen van. Trim
+  // hien thi/tim kiem, du lieu goc/payload khong doi.
+  if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '—';
   if (format === 'count') {
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
-    return String(value);
+    return String(value).trim(); // dot-1950: count chuoi dem (verify dot-1941 residual)
   }
   if (format === 'keys') {
     if (typeof value === 'object') {
-      const keys = Object.keys(value as Record<string, unknown>);
+      const keys = Object.keys(value as Record<string, unknown>).map((k) => k.trim()).filter(Boolean);
       if (keys.length === 0) return '—';
       const joined = keys.join(', ');
       return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;
     }
-    return String(value);
+    return String(value).trim(); // dot-1950: keys chuoi dem
   }
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
-  return formatCellValue(value, key);
+  return formatCellValue(value, key).trim();
 }
 
 /**
@@ -186,7 +189,7 @@ export function CatalogClient({
                     render: (r: Row) => (
                       <button
                         type="button"
-                        data-testid={`${testId}-select-${String(r[searchKeys[0] ?? ''] ?? '')}`}
+                        data-testid={`${testId}-select-${String(r[searchKeys[0] ?? ''] ?? '').trim()}`}
                         onClick={() => onSelectRow(r)}
                         className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                       >
@@ -199,7 +202,7 @@ export function CatalogClient({
           ]}
           rows={pageRows}
           getRowKey={(row, i) => {
-            const k = rowKeyFields.map((f) => String(row[f] ?? '')).join('|');
+            const k = rowKeyFields.map((f) => String(row[f] ?? '').trim()).join('|');
             // Hậu tố :i để key luôn duy nhất — dữ liệu thật có dòng trùng key
             // (dot-113: dạng bào chế mã 34 xuất hiện 2 lần với cùng nội dung).
             const base = k.replace(/\|+$/, '') || String(i);

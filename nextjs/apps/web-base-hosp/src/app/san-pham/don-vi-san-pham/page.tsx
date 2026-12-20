@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đơn vị sản phẩm</h1>
-      <BaseCrudClient config={{ title: "Đơn vị sản phẩm", description: "Đơn vị sản phẩm: danh mục đơn vị tính của sản phẩm. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'ProductUnit_GetUnitGridJson', idField: 'Id', fields: [{ name: 'name', label: 'Tên đơn vị' , required: true}, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ProductUnit_GetFormJson', submitAction: 'ProductUnit_SubmitForm', deleteAction: 'ProductUnit_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Đơn vị sản phẩm", keywordPlaceholder: 'Tên', description: "Đơn vị sản phẩm: danh mục đơn vị tính của sản phẩm. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'ProductUnit_GetUnitGridJson', idField: 'Id', fields: [{ name: 'name', label: 'Tên đơn vị' , required: true}, { name: 'remark', label: 'Ghi chú' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ProductUnit_GetFormJson', submitAction: 'ProductUnit_SubmitForm', deleteAction: 'ProductUnit_DeleteForm' }} />
     </Shell>
   );
 }

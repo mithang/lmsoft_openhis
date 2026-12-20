@@ -2,10 +2,12 @@
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useMemo, useState } from 'react';
+import { dedupeDropdownOptions } from '@/lib/dropdown-options';
 import {
   BED_STATUSES,
   bedCellsForArea,
   countPatientsByArea,
+  dedupeWardDeptRelations,
   type BedCell,
   type InHosPatientRow,
   type PatiArea,
@@ -61,6 +63,13 @@ async function fetchAll(): Promise<{
 
 const ALL_AREAS = 'all';
 
+// dot-1962: nhan tom tat BN dem-trang hien nguyen van/o trong.
+function displayText(v: unknown): string {
+  if (v === null || v === undefined) return '—';
+  const t = String(v).trim();
+  return t || '—';
+}
+
 export function WardBedClient() {
   const [areas, setAreas] = useState<PatiArea[]>([]);
   const [relations, setRelations] = useState<WardDeptRelation[]>([]);
@@ -95,18 +104,21 @@ export function WardBedClient() {
   }, []);
 
   const areaCounts = useMemo(() => countPatientsByArea(patients, areas), [patients, areas]);
+  // dot-1934: bang quan he theo dong da trim/dedupe/bo ma trang.
+  const relationRows = useMemo(() => dedupeWardDeptRelations(relations), [relations]);
   const bedCells: BedCell[] = useMemo(
     () => bedCellsForArea(patients, areas, selectedArea === ALL_AREAS ? null : selectedArea),
     [patients, areas, selectedArea],
   );
   const selectedPatient = useMemo(
-    () => patients.find((p) => p.zyh === selectedZyh) ?? null,
+    // dot-1962: zyh BN dem trang khop selectedZyh da trim tu o giuong.
+    () => patients.find((p) => (p.zyh ?? '').trim() === (selectedZyh ?? '').trim() && (selectedZyh ?? '').trim() !== '') ?? null,
     [patients, selectedZyh],
   );
   const selectedAreaName =
     selectedArea === ALL_AREAS
       ? 'Tất cả các khu'
-      : (areas.find((a) => a.bqCode === selectedArea)?.bqmc ?? selectedArea);
+      : (areas.find((a) => (a.bqCode ?? '').trim() === selectedArea.trim())?.bqmc?.trim() || selectedArea.trim());
 
   function retry() {
     setSelectedZyh(null);
@@ -168,33 +180,41 @@ export function WardBedClient() {
           className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
         >
           <option value={ALL_AREAS}>Tất cả các khu</option>
-          {areas.map((a) => (
-            <option key={a.bqId ?? a.bqCode ?? a.bqmc} value={a.bqCode ?? ''}>
-              {a.bqmc ?? a.bqCode ?? '—'} ({a.bqCode ?? '—'})
+          {dedupeDropdownOptions(
+            areas.map((a) => ({
+              value: a.bqCode,
+              label: `${a.bqmc?.trim() ? a.bqmc.trim() : (a.bqCode ?? '').trim()} (${(a.bqCode ?? '').trim()})`,
+            })),
+          ).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </select>
         <span className="text-sm text-slate-600">
-          {areas.length} khu bệnh · {patients.length} bệnh nhân nội trú có giường
+          {/* dot-1932: dem khu da dedupe/bo ma trang nhu widget. */}
+          {areaCounts.length} khu bệnh · {patients.length} bệnh nhân nội trú có giường
         </span>
       </div>
 
       {/* Widget mỗi khu */}
       <div data-testid="area-widgets" className="mt-4 grid gap-3 sm:grid-cols-3">
-        {areas.length === 0 ? (
+        {areaCounts.length === 0 ? (
           <p data-testid="area-widgets-empty" className="text-sm text-slate-600">
             Chưa có khu bệnh nào.
           </p>
         ) : (
           areaCounts.map(({ area, count }) => (
             <div
-              key={area.bqId ?? area.bqCode ?? area.bqmc}
+              key={area.bqCode}
               data-testid={`area-widget-${area.bqCode ?? ''}`}
               className="rounded-md border border-slate-200 bg-white p-4"
             >
-              <p className="text-base font-semibold text-slate-900">{area.bqmc ?? '—'}</p>
+              <p className="text-base font-semibold text-slate-900">
+                {displayText(area.bqmc)}
+              </p>
               <p className="mt-1 text-sm text-slate-600">
-                Mã khu: <span className="font-mono">{area.bqCode ?? '—'}</span>
+                Mã khu: <span className="font-mono">{displayText(area.bqCode)}</span>
               </p>
               <p className="mt-2 text-sm text-slate-900">
                 Giường đang có BN: <strong>{count}</strong>
@@ -262,7 +282,7 @@ export function WardBedClient() {
                   }`}
                 >
                   <span className="block text-base font-semibold text-slate-900">Giường {cell.cw}</span>
-                  <span className="mt-1 block truncate text-sm text-slate-700">{cell.xm ?? '—'}</span>
+                  <span className="mt-1 block truncate text-sm text-slate-700">{displayText(cell.xm)}</span>
                   <span className="mt-2 inline-block rounded-full bg-teal-100 px-2 py-0.5 text-xs font-medium text-teal-800">
                     Đang có BN
                   </span>
@@ -282,24 +302,24 @@ export function WardBedClient() {
               className="mt-4 rounded-md border border-teal-200 bg-teal-50 p-4"
             >
               <h3 className="text-base font-semibold text-slate-900">
-                Tóm tắt đợt nằm viện — {selectedPatient.xm ?? '—'}
+                Tóm tắt đợt nằm viện — {displayText(selectedPatient.xm)}
               </h3>
               <dl className="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-slate-600">Số nội trú</dt>
-                  <dd className="font-mono font-medium text-slate-900">{selectedPatient.zyh ?? '—'}</dd>
+                  <dd className="font-mono font-medium text-slate-900">{displayText(selectedPatient.zyh)}</dd>
                 </div>
                 <div>
                   <dt className="text-slate-600">Số thẻ</dt>
-                  <dd className="font-mono font-medium text-slate-900">{selectedPatient.kh ?? '—'}</dd>
+                  <dd className="font-mono font-medium text-slate-900">{displayText(selectedPatient.kh)}</dd>
                 </div>
                 <div>
                   <dt className="text-slate-600">Khu bệnh</dt>
-                  <dd className="font-medium text-slate-900">{selectedPatient.bqmc ?? '—'}</dd>
+                  <dd className="font-medium text-slate-900">{displayText(selectedPatient.bqmc)}</dd>
                 </div>
                 <div>
                   <dt className="text-slate-600">Giường</dt>
-                  <dd className="font-mono font-medium text-slate-900">{selectedPatient.cw ?? '—'}</dd>
+                  <dd className="font-mono font-medium text-slate-900">{displayText(selectedPatient.cw)}</dd>
                 </div>
                 <div>
                   <dt className="text-slate-600">Ngày vào viện</dt>
@@ -311,19 +331,19 @@ export function WardBedClient() {
                 </div>
                 <div>
                   <dt className="text-slate-600">Số ngày nằm viện</dt>
-                  <dd className="font-medium text-slate-900">{selectedPatient.zyts ?? '—'}</dd>
+                  <dd className="font-medium text-slate-900">{displayText(selectedPatient.zyts)}</dd>
                 </div>
                 <div>
                   <dt className="text-slate-600">Loại bệnh nhân</dt>
-                  <dd className="font-medium text-slate-900">{selectedPatient.brxzmc ?? '—'}</dd>
+                  <dd className="font-medium text-slate-900">{displayText(selectedPatient.brxzmc)}</dd>
                 </div>
                 <div>
                   <dt className="text-slate-600">Tuổi</dt>
-                  <dd className="font-medium text-slate-900">{selectedPatient.nl ?? '—'}</dd>
+                  <dd className="font-medium text-slate-900">{displayText(selectedPatient.nl)}</dd>
                 </div>
                 <div>
                   <dt className="text-slate-600">Giới tính</dt>
-                  <dd className="font-medium text-slate-900">{selectedPatient.xb ?? '—'}</dd>
+                  <dd className="font-medium text-slate-900">{displayText(selectedPatient.xb)}</dd>
                 </div>
               </dl>
               <p className="mt-3 text-xs text-slate-600">
@@ -370,11 +390,11 @@ export function WardBedClient() {
       {/* Quan hệ khoa–khu */}
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Khu theo khoa</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Quan hệ khoa — khu bệnh ({relations.length} dòng, BaseAPI{' '}
+        Quan hệ khoa — khu bệnh ({relationRows.length} dòng, BaseAPI{' '}
         API gốc). API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
         tổ chức hiện tại — không lọc được theo khoa (lệch của nhà cung cấp gốc đã xác nhận từ mã nguồn).
       </p>
-      {relations.length === 0 ? (
+      {relationRows.length === 0 ? (
         <p data-testid="relations-empty" className="mt-4 text-sm text-slate-600">
           Chưa có quan hệ khoa–khu nào.
         </p>
@@ -390,8 +410,8 @@ export function WardBedClient() {
               </tr>
             </thead>
             <tbody>
-              {relations.map((r, i) => (
-                <tr key={`${r.ks ?? ''}-${r.bq ?? ''}-${i}`} className="border-t border-slate-200">
+              {relationRows.map((r) => (
+                <tr key={JSON.stringify([r.ks, r.bq])} className="border-t border-slate-200">
                   <td className="px-4 py-3 font-mono">{r.ks ?? '—'}</td>
                   <td className="px-4 py-3">{r.ksmc ?? '—'}</td>
                   <td className="px-4 py-3 font-mono">{r.bq ?? '—'}</td>

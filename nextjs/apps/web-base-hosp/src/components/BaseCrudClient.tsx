@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
@@ -18,6 +18,69 @@ export interface BaseField {
   label: string;
   type?: 'text' | 'date' | 'number' | 'select' | 'password' | 'textarea' | 'checkbox' | 'email';
   options?: { value: string; label: string }[];
+  /** dot-1383: select nạp từ từ điển gốc ItemsData_GetSelectJson {code}
+   * (vd DoctorTitle/RehabTreatmentMethod của form Staff); cột bảng hiện
+   * tên mục thay mã khi từ điển tải được, lỗi tải thì hiện mã gốc. */
+  dictCode?: string;
+  /** dot-1627: select FK nạp live từ action catalog gốc (TreeSelect/
+   * ListSelect/BindSelect trả Node {id,text} hoặc entity rows qua
+   * optionsValueField/optionsLabelField, vd badlCode dlCode/dlmc).
+   * Cột bảng hiện text thay mã khi tải được, lỗi tải fallback mã gốc
+   * như dictCode; giá trị hiện tại ngoài danh sách vẫn hiện option mã
+   * gốc (dictSelectOptions) để preload không bị che. Trang thư viện
+   * chung (libraryScope) gửi kèm marker để BFF cấp orgScope="*" cho
+   * đúng action options allowlist (base-bff). */
+  optionsAction?: string;
+  optionsParams?: Record<string, string>;
+  optionsValueField?: string;
+  optionsLabelField?: string;
+  /** dot-1627: options phụ thuộc field khác trong form (bfCode theo
+   * bqCode như SysWardBed/Form gốc: đổi khu bệnh nạp lại phòng và
+   * xóa lựa chọn phòng cũ); param gửi backend trùng tên field cha. */
+  optionsDependsOn?: string;
+  /** dot-1737: ten param gui backend cho options phu thuoc khi khac
+   * ten field cha (kssType2 theo kssType1 gui parentId nhu
+   * /AntibioticType/GetSelectJson goc); thieu = ten field cha. */
+  optionsDependsOnParam?: string;
+  /** dot-1737: gia tri field cha dang "Id|qxjb" (option
+   * AntibioticType_GetSelectJson goc id=Id|qxjb) thi param chi lay
+   * phan truoc dau tach (parentId=typeval.split("|")[0] goc). */
+  optionsDependsOnSplit?: string;
+  /** dot-1737: field form chi de suy payload phu (tab khang sinh
+   * kssType1/2/qxjb/... ghi qua SysMedicine_SubmitKssForm rieng nhu
+   * SaveKss goc), khong vao entity chinh; van render/validate. */
+  submitExclude?: boolean;
+  /** dot-1749: field so de trong gui 0 nhu submitForm goc
+   * ChargeCategory/Form (+ ChargeCategoryBase/SysCommonCharge
+   * CategoryForm): postData.sn rong/null thi postData.sn = 0.
+   * Khong khai = rong thi bo khoi entity nhu cu (Ent merge old
+   * giu gia tri cu khi sua, null khi tao). */
+  submitEmptyAsZero?: boolean;
+  /** dot-1714: combobox free-text như floating selector gốc
+   * (ypdwFloatingSelector đơn vị thuốc): input text vẫn gõ tự do,
+   * datalist gợi ý nạp live từ action catalog (optionsValueField/
+   * optionsLabelField dùng chung, vd ypdwmc/ypdwmc — giá trị gửi là
+   * tên đơn vị như gốc, không ép chọn trong danh sách). Khác
+   * optionsAction (select FK): cột bảng giữ nguyên giá trị gốc,
+   * không map nhãn. */
+  suggestionsAction?: string;
+  /** dot-1726: field dieu kien nhu div_ypsx/div_sfdl/div_kss form goc
+   * SysMedicineAuthority/Form (getSelectByLx theo rel_lxcode): chi
+   * render + validate required + vao payload khi form[field] ===
+   * equals; field an khong gui (goc chi suy rel_value tu div dang
+   * hien). Khong khai = hien moi luc nhu cu. */
+  showWhen?: { field: string; equals: string };
+  /** dot-1726: gui entity[submitAsEntity] thay entity[name] (ypsxCode/
+   * sfdlCode/kssCode deu suy thanh rel_value nhu submitForm goc). */
+  submitAsEntity?: string;
+  /** dot-1726: field entity suy ra gui kem khi field nay hien va co
+   * gia tri (rel_lxywcode/rel_lxywdesc theo loai nhu goc). */
+  submitDerived?: Record<string, string>;
+  /** dot-1726: preload sua lay tu src[preloadFrom] thay src[name]
+   * (entity chi co rel_value, khong co ypsxCode/sfdlCode/kssCode);
+   * chi nap khi showWhen khop ban ghi, khong khop giu defaultValue
+   * nhu select goc van giu selected mac dinh khi doi loai. */
+  preloadFrom?: string;
   placeholder?: string;
   required?: boolean;
   /** Giá trị mặc định khi thêm mới (select gốc không có option rỗng, vd qxjb=0). */
@@ -28,6 +91,699 @@ export interface BaseField {
   createOnly?: boolean;
   /** Gửi lồng ngoài entity, vd 'logOnEntity.UserPassword' đúng backend User_SubmitForm. */
   submitAs?: string;
+  /** dot-1462: gửi param phẳng cấp cao nhất (Extra), KHÔNG lồng entity —
+   * vd asLoginUser: backend Staff_SubmitForm đọc PBool(r,...) từ Extra,
+   * SysStaffEntity không có field này nên lồng entity là gửi giả (bị bỏ). */
+  submitTopLevel?: boolean;
+  /** dot-1462: blur field này (zjh, zjlx='1') suy Birthday/Gender như
+   * Staff/Form.cshtml gốc; xem staffIdentityDerive. */
+  identityBlur?: boolean;
+  /** dot-1329: chỉ ở form (param tạo/ghi, list không có) — ẩn cột, vẫn nhập/gửi như cũ. */
+  hideInTable?: boolean;
+  /** dot-1329: chỉ ở cột (giá trị list/VO tính sẵn) — không render form, không validate, không vào payload. Cấm kèm required/hideInTable/createOnly/submitAs/password (test khóa); ngoại lệ hide-both duy nhất dot-1534: bao-cao ismx/isty/parentId (mã nội bộ gốc hidden, VO ghi không có — hiện form/payload là sai gốc). */
+  hideInForm?: boolean;
+}
+
+/** dot-1329: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
+export const tableFields = (fields: BaseField[]) =>
+  fields.filter((f) => !f.hideInTable && !f.createOnly && f.type !== 'password');
+/** dot-1329: field vào form/payload (loại cột-only, giữ form-only kể cả required). */
+export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideInForm);
+
+/** dot-1726: field dieu kien (showWhen) co hien trong form hien tai
+ * khong; khong khai showWhen = luon hien. Gia tri thieu = ''. */
+export function fieldVisibleInForm(
+  field: BaseField,
+  form: Record<string, string>,
+): boolean {
+  if (!field.showWhen) return true;
+  // dot-1950: gia tri preload dem trang (' 1 ') khong khop equals
+  // lam field an + submit bo qua; trim hai phia, khong gop hoa/thuong.
+  return (form[field.showWhen.field] ?? '').trim() === field.showWhen.equals.trim();
+}
+
+/** dot-1749: gia tri gui entity cua 1 field form: rong + khong khai
+ * submitEmptyAsZero = khong gui (include=false, Ent merge old giu
+ * cu); rong + submitEmptyAsZero = gui 0 nhu postData.sn goc
+ * ChargeCategory (xoa sn khi sua phai ve 0, tao moi sn=0 khong
+ * null); co gia tri thi number ep Number nhu cu, con lai chuoi. */
+export function fieldSubmitValue(
+  field: BaseField,
+  v: string,
+): { include: boolean; value?: unknown } {
+  if (v === '') {
+    return field.submitEmptyAsZero
+      ? { include: true, value: 0 }
+      : { include: false };
+  }
+  return { include: true, value: field.type === 'number' ? Number(v) : v };
+}
+
+/** dot-1726: gia tri preload field preloadFrom khi sua: chi nap
+ * src[preloadFrom] khi showWhen khop ban ghi (optionValue goc chi ap
+ * vao div cua dung loai), khong khop/thieu -> defaultValue ?? ''. */
+export function conditionalPreloadValue(
+  field: BaseField,
+  src: Record<string, unknown>,
+): string {
+  if (
+    field.showWhen &&
+    // dot-1950: showWhen dem trang mat preload; gia tri tra ve dem
+    // trang khong khop option select da trim (submit von trim).
+    String(src[field.showWhen.field] ?? '').trim() !== field.showWhen.equals.trim()
+  ) {
+    return field.defaultValue ?? '';
+  }
+  const v = src[field.preloadFrom ?? field.name];
+  return v == null ? (field.defaultValue ?? '') : String(v).trim();
+}
+
+/** dot-1737: tab khang sinh form thuoc goc (SysMedicineAdd /
+ * SysCommonMedicineAdd / SysCommonStuffAdd, #antibioticInfo):
+ * isKss=1 moi hien tab, kssType1 required, kssType2 theo parentId=
+ * kssType1.split("|")[0], doi type1/type2 suy qxjb=split("|")[1]
+ * (type1 rong -> qxjb 0), preload GetKssById{kssId} nap
+ * kssLevel1/2TypeId+qxjb+jlfw/pcfw/DDD/xj/kp/kssjldw, submit
+ * SaveKss truoc (SubmitKssForm) lay Id gan kssId, isKss=0 thi
+ * kssId="" nhu postData goc. */
+export function antibioticQxjbFromType(
+  fieldName: string,
+  value: string,
+): string | null {
+  // dot-1950: value dem trang ' 5| 1 ' suy qxjb dem khong khop option.
+  const v = value.trim();
+  if (fieldName === 'kssType1') return v ? ((v.split('|')[1] ?? '0').trim() || '0') : '0';
+  if (fieldName === 'kssType2') return v ? ((v.split('|')[1] ?? '').trim() || null) : null;
+  return null;
+}
+
+export function antibioticFormFromKss(
+  data: Record<string, unknown> | null | undefined,
+): Record<string, string> {
+  if (!data || typeof data !== 'object') return {};
+  // dot-1950: id/qxjb dem trang thanh value ' 5 | 1 ' khong khop option.
+  const str = (v: unknown) => (v == null ? '' : String(v).trim());
+  const qxjb = str(data.qxjb) || '0';
+  const type = (v: unknown) => {
+    const id = str(v);
+    return id ? `${id}|${qxjb}` : '';
+  };
+  return {
+    kssType1: type(data.kssLevel1TypeId),
+    kssType2: type(data.kssLevel2TypeId),
+    qxjb,
+    jlfwks: str(data.jlfwBegin),
+    jlfwjs: str(data.jlfwEnd),
+    pcfwks: str(data.pcfwBegin),
+    pcfwjs: str(data.pcfwEnd),
+    DDDnum: str(data.DDDnum),
+    DDDdw: str(data.DDDdw),
+    kssjldw: str(data.kssjldw),
+    xj: str(data.xj),
+    kp: str(data.kp) || '0',
+  };
+}
+
+export function antibioticKssEntity(
+  form: Record<string, string>,
+): Record<string, unknown> {
+  const num = (v: string | undefined) => {
+    const t = (v ?? '').trim();
+    return t === '' ? undefined : Number(t);
+  };
+  const str = (v: string | undefined) => {
+    const t = (v ?? '').trim();
+    return t === '' ? undefined : t;
+  };
+  const entity: Record<string, unknown> = {
+    Id: str(form.kssId),
+    kssLevel1TypeId: str((form.kssType1 ?? '').split('|')[0]),
+    kssLevel2TypeId: str((form.kssType2 ?? '').split('|')[0]),
+    qxjb: str(form.qxjb) ?? '0',
+    jlfwBegin: num(form.jlfwks),
+    jlfwEnd: num(form.jlfwjs),
+    pcfwBegin: num(form.pcfwks),
+    pcfwEnd: num(form.pcfwjs),
+    DDDnum: num(form.DDDnum),
+    DDDdw: str(form.DDDdw),
+    xj: num(form.xj),
+    kssjldw: str(form.kssjldw),
+    kp: str(form.kp) ?? '0',
+  };
+  for (const k of Object.keys(entity)) {
+    if (entity[k] === undefined) delete entity[k];
+  }
+  return entity;
+}
+
+/** dot-1737: Id tra ve tu SubmitKssForm (API Ok("", {id}) -> BFF ack
+ * {result:{id,message}}; phong ca {id}/chuoi thang). */
+export function antibioticAckId(data: unknown): string {
+  const r = (data as { result?: unknown } | null)?.result;
+  // dot-1950: Id dem trang gan entity.kssId dem (payload lech ma goc).
+  if (typeof r === 'string' && r.trim()) return r.trim();
+  const id =
+    (r as Record<string, unknown> | null)?.id ??
+    (data as Record<string, unknown> | null)?.id;
+  return id == null ? '' : String(id).trim();
+}
+
+/** dot-1737: validate khoang lieu/tan suat goc (min khong lon hon
+ * max khi ca hai co gia tri); chi khi isKss=1. */
+export function antibioticRangeError(
+  form: Record<string, string>,
+): string | null {
+  if ((form.isKss ?? '').trim() !== '1') return null; // dot-1950: isKss dem bo qua validate khoang
+  const pair = (a: string, b: string, msg: string) => {
+    const va = (form[a] ?? '').trim();
+    const vb = (form[b] ?? '').trim();
+    return va !== '' && vb !== '' && Number(va) > Number(vb) ? msg : null;
+  };
+  return (
+    pair('jlfwks', 'jlfwjs', 'Liều kháng sinh một lần, liều tối thiểu không được lớn hơn liều tối đa!') ??
+    pair('pcfwks', 'pcfwjs', 'Phạm vi tần suất kháng sinh, tần suất tối thiểu không được lớn hơn tần suất tối đa!')
+  );
+}
+
+
+/** dot-1329: nguồn preload sửa — object dùng luôn, mảng lấy phần tử đầu
+ * (Project_GetMlByKmdm trả List<ProjectZbVO>), rỗng/null/không-object -> null. */
+export function pickFormSource(data: unknown): Row | null {
+  const v = Array.isArray(data) ? data[0] : data;
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  return Object.keys(v as Row).length ? (v as Row) : null;
+}
+
+/** dot-1383: chuẩn hóa rows ItemsData_GetSelectJson [{id,text}] -> options
+ * (bỏ mục thiếu id/text, id ép chuỗi vì enum trả số). */
+export function dictOptionsFromRows(data: unknown): { value: string; label: string }[] {
+  return liveOptionsFromRows(data);
+}
+
+/** dot-1627: chuẩn hóa rows options live -> options. Nhận mảng rows
+ * hoặc {rows:[...]} (action kind paged như AntibioticType_SelectGridList
+ * BFF transform mảng thành {rows,total}); value/label field mặc định
+ * id/text của Node tree/bind-select gốc, entity ListSelect khai
+ * dlCode/dlmc... Bỏ mục thiếu value/label, trùng value giữ mục đầu
+ * (tree gốc có thể trùng mã giữa các nhánh — select phẳng không phân
+ * biệt được, giữ một option cho mỗi mã gửi đi). */
+export function liveOptionsFromRows(
+  data: unknown,
+  valueField = 'id',
+  labelField = 'text',
+): { value: string; label: string }[] {
+  const rows = Array.isArray(data)
+    ? data
+    : data && typeof data === 'object' && Array.isArray((data as Row).rows)
+      ? ((data as Row).rows as unknown[])
+      : [];
+  const out: { value: string; label: string }[] = [];
+  const seen = new Set<string>();
+  for (const r of rows) {
+    if (!r || typeof r !== 'object') continue;
+    const id = (r as Row)[valueField];
+    const text = (r as Row)[labelField];
+    // dot-1932: ma dem trang nguyen van thanh option trung/trang gia
+    // trong khi submit form da trim moi field khong-phai-password va
+    // preload/nhan cot khop ma da trim; dedupe theo ma da trim, bo ma
+    // hoac nhan trang, giu nhan/thu tu dau, khong gop hoa/thuong.
+    const value = id == null ? '' : String(id).trim();
+    if (!value || text == null || String(text).trim() === '') continue;
+    if (seen.has(value)) continue;
+    seen.add(value);
+    // dot-1941: nhan ten dem trang hien nguyen van trong dropdown/
+    // nhan cot; trim nhan (chi hien thi, value/payload khong doi).
+    out.push({ value, label: String(text).trim() });
+  }
+  return out;
+}
+
+/** dot-1383: options cho select dictCode — option rỗng gốc + mục từ điển;
+ * giá trị hiện tại không có trong từ điển (mục đã ngừng/không tải được)
+ * vẫn hiện thành option mã gốc để preload không bị che mất. */
+export function dictSelectOptions(
+  dictOptions: { value: string; label: string }[] | undefined,
+  currentValue: string,
+): { value: string; label: string }[] {
+  // dot-1950: option dem/trung value (ke ca trung option rong) thanh
+  // option trung key + current da trim khong khop value dem nen them
+  // trung gia; trim value/label, dedupe giu dau, khong gop hoa/thuong.
+  const opts: { value: string; label: string }[] = [];
+  const seenOpt = new Set<string>();
+  for (const o of [{ value: '', label: '==Vui lòng chọn==' }, ...(dictOptions ?? [])]) {
+    const value = o.value.trim();
+    if (seenOpt.has(value)) continue;
+    seenOpt.add(value);
+    opts.push({ value, label: o.label.trim() || value });
+  }
+  // dot-1932: gia tri preload dem trang khop option da trim, khong
+  // them option trung gia; ma ngoai danh sach hien ma da trim.
+  const current = currentValue.trim();
+  if (current !== '' && !opts.some((o) => o.value === current)) {
+    opts.push({ value: current, label: current });
+  }
+  return opts;
+}
+
+/** dot-1546 + dot-1557 + dot-1566 + dot-1579: nhãn ô bảng cho
+ * select đã đối
+ * chiếu gốc theo options của chính field (gốc HOSP.Web: mzzybz
+ * formatter ChargeCategory/Index + CommonLibrary/Index 0 Chung/
+ * 1 Ngoại trú/2 Nội trú; dllb EnumSfdlDllb 1 Thuốc/2 Hạng mục
+ * điều trị/3 Hạng mục không điều trị; ybbz select form
+ * SysChargeItem/Form + SysMedicine/SysMedicineAdd +
+ * CommonLibrary/ChargeItemForm 1 Có/0 Không; ssdj select form
+ * SysChargeItem/Form + CommonLibrary/ChargeItemForm 1-4 Phẫu
+ * thuật cấp 1-4 — grid gốc không có cột ybbz/ssdj nên nhãn form
+ * là nguồn chắc chắn; dot-1566 thêm 5 field grid gốc có formatter
+ * nhãn: yplx SysMedicineUsage/Index 1 Thuốc Tây/2 Thuốc Đông y;
+ * crkbz SysMedicineStorageIOMode/Index + ProductCrkfs/Index
+ * EnumCrkbz 0 Nhập kho/1 Xuất kho; cwlx SysWardBed/Index
+ * EnumWardBedType 1 Nam/2 Nữ/3 Hỗn hợp; zxzqdw
+ * SysMedicalOrderFrequency/Index 1 ngày/2 giờ/3 Phút; zfxz
+ * SysMedicine/Index + CommonLibrary/Index theo EnumZFXZv2
+ * 1 Tự trả/4 Loại A/5 Loại B/6 Loại C — formatter gốc còn
+ * 0/2/3 ngoài options form nên các mã đó fallback mã gốc, không
+ * tự thêm option vào form; dot-1579 thêm 6 field select tĩnh hiện
+ * cột còn lại, khép toàn bộ nhóm này: yjbmjb select form
+ * PharmacyDepartment/Form 1 Khoa dược cấp 1/2 Khoa dược cấp 2
+ * (grid gốc không có cột, như ybbz/ssdj); zbz select form
+ * SysMedicalOrderFrequency/Form 1 Có/0 Không (grid gốc có cột
+ * nhưng không formatter, hiện mã thô); rel_lxcode select form
+ * SysMedicineAuthority/Form 1 Thuốc đặc biệt/2 Nhóm thu phí lớn/
+ * 3 Kháng sinh (grid gốc hiện cột tên rel_lxname thay mã);
+ * qxjb select form AntibioticType/AntibioticTypeSettingForm
+ * 0 Thuốc dùng không hạn chế/1 Thuốc dùng hạn chế/2 Thuốc sử
+ * dụng đặc biệt (grid gốc ẩn qxjb, hiện qxjbmc lưu từ nhãn đã
+ * chọn); Target formatter grid Module/Index + select form
+ * Module/Form expand Không có trang/iframe Trang khung/open
+ * Trang bật lên/blank Cửa sổ mới — formatter gốc còn subpage/
+ * toplocation ngoài options form nên fallback mã gốc như zfxz;
+ * Gender formatter grid Staff/Index true Nam/false Nữ + select
+ * form Staff/Form — String(true/false) khớp options, trước đây
+ * boolean rơi formatCellValue thành Có/Không sai gốc). Theo
+ * options từng field nên mzzybz
+ * khoa dược (0 Không phát thuốc/3 Dùng chung…) giữ đúng nghĩa
+ * riêng, không đưa vào i18n toàn cục. Chỉ các field này: select
+ * ẩn cột (ReportType/mbqx/zjlx) và select từ điển (zc/kflb +
+ * dot-1595 cwdj BedGrade/CategoryCode OrganizeType/Type
+ * ChargeCateType, đã map qua dictOptions) không vào allowlist.
+ * dot-1595 thêm typelevel (formatter grid AntibioticTypeQuerry +
+ * label form AntibioticTypeSettingForm 1 Phân loại cấp 1/2 Phân
+ * loại cấp 2, gốc else 'error' nên mã lạ fallback mã gốc thay vì
+ * hiện error) và Ex1 (ProjectController TreeViewdata: nút cha
+ * sjkmdm rỗng Ex1='p', nút con Ex1='c'; gốc không hiện cột, options
+ * chỉ để map nhãn cột, hideInForm nên không vào form/payload).
+ * dot-1601 thêm CollectionMethod (RehabChargeItem: form select bắt
+ * buộc EnumCollectionMethod 1 Số lần dịch vụ/2 Thời lượng — Time
+ * ngầm =2; formatter grid gốc 1 Số lần dịch vụ/0 Thời lượng nên mã
+ * 0 legacy cũng map Thời lượng, form chỉ gửi 1/2 theo enum). Các
+ * field enum bắt buộc gốc bị thiếu hẳn fjCode/jjcl/jzlx/jybz cùng
+ * dot này đều hideInTable (grid gốc không có cột mã) nên không vào
+ * allowlist. Giá trị
+ * dot-1697 thêm sslx (formatter grid SysDiagnosis/Surgery +
+ * select form SurgeryFrom EnumSSLX 0 Loại chẩn đoán/1 Loại
+ * điều trị/2 Loại thủ thuật/3 Phẫu thuật; mã lạ fallback mã
+ * gốc thay vì rỗng như nhánh else formatter gốc).
+ * dot-1790 thêm AuthorizedLev/AuthorizedPeriod (Registor: select
+ * form bắt buộc EnumAuthorizedLev 0 Đăng nhập mô phỏng/1 Truy cập
+ * bằng salt/2 Truy cập bằng token + EnumAuthorizedPeriod 0 Dài
+ * hạn/1 Tháng/2 Nửa năm/3 Năm theo Description enum như dropdown
+ * form gốc; formatter lưới gốc dùng chữ khác cùng nghĩa — Đăng
+ * nhập ủy quyền/khẩu lệnh, Hiệu lực vĩnh viễn/1 tháng/1 năm —
+ * options form là nguồn chắc chắn như tiền lệ dot-1601, mã lạ
+ * fallback mã gốc thay vì rỗng như nhánh else formatter gốc).
+ * rỗng/không khớp -> undefined để caller fallback formatCellValue
+ * (—/mã gốc), không bịa nhãn như nhánh else của formatter gốc. */
+export function knownSelectCellLabel(
+  name: string,
+  value: unknown,
+  options: { value: string; label: string }[] | undefined,
+): string | undefined {
+  if (
+    name !== 'mzzybz' &&
+    name !== 'dllb' &&
+    name !== 'ybbz' &&
+    name !== 'ssdj' &&
+    name !== 'yplx' &&
+    name !== 'crkbz' &&
+    name !== 'cwlx' &&
+    name !== 'zxzqdw' &&
+    name !== 'zfxz' &&
+    name !== 'yjbmjb' &&
+    name !== 'zbz' &&
+    name !== 'rel_lxcode' &&
+    name !== 'qxjb' &&
+    name !== 'Target' &&
+    name !== 'Gender' &&
+    name !== 'typelevel' &&
+    name !== 'Ex1' &&
+    name !== 'CollectionMethod' &&
+    name !== 'sslx' &&
+    name !== 'AuthorizedLev' &&
+    name !== 'AuthorizedPeriod'
+  )
+    return undefined;
+  // dot-1934: ma dem trang hai phia (gia tri dong ' 1 ' / option
+  // ' 1 ') truoc day khop exact nen rot nhan, hien ma tho dem;
+  // submit form von trim field nay nen ma dem cung mot dich.
+  // Trim hai phia, ma trang khong khop option trang, khong gop
+  // hoa/thuong (Target 'OPEN' van la ma la), payload khong doi.
+  const code = value == null ? '' : String(value).trim();
+  if (code === '') return undefined;
+  // dot-1601: formatter grid RehabChargeItem gốc 0 -> Thời lượng
+  // (enum form Time=2); mã 0 legacy giữ nhãn gốc, không thêm option 0.
+  if (name === 'CollectionMethod' && code === '0') return 'Thời lượng';
+  return options?.find((o) => o.value.trim() === code)?.label;
+}
+
+/** dot-1587: nhãn ô bảng cho cột cờ/boolean hiện cột còn hiện thô
+ * 1/0/true/false, đối chiếu gốc HOSP.Web từng field:
+ * - ynwbz/fybz: checkbox form PharmacyDepartment/Form (nhãn tích
+ *   Trong viện / Cho phép phát thuốc, controller gốc
+ *   PharmacyDepartmentController true->'1' còn lại '0'; grid Index
+ *   không có 2 cột này như yjbmjb) nên 1 Trong viện/0 Ngoài viện,
+ *   1 Cho phép phát thuốc/0 Không cho phép phát thuốc. Đây là toàn
+ *   bộ checkbox hiện cột (asLoginUser ẩn cột + createOnly).
+ * - Locked: formatter grid User/Index cột Cho phép đăng nhập —
+ *   Locked===true hoặc zt!=='1' -> Vô hiệu, còn lại Bình thường
+ *   (bool? SysUserVO, null + zt='1' là Bình thường như gốc; trước
+ *   đây boolean rơi formatCellValue thành Có/Không dưới nhãn Khóa,
+ *   zt='0' vẫn hiện Không gây hiểu nhầm tài khoản dùng được).
+ * - checkstate: RoleAuthorizeController.GetPermissionTree +
+ *   BaseController RoleAuthorize_GetPermissionTree đặt
+ *   checkstate=Count(quyền đã gán) nên >0 Đã gán, 0 Chưa gán
+ *   (trùng lặp >1 vẫn Đã gán như checkbox cây gốc).
+ * isSynch/zt đã có nhãn formatCellValue (dot-1364), IsOpenToOrg
+ * bool đã hiện Có/Không đúng nghĩa Mở cho cơ sở nên không vào
+ * allowlist. Giá trị lạ/rỗng -> undefined để caller fallback
+ * formatCellValue (—/mã gốc), không bịa nhãn.
+ * dot-1803 thêm AllowEdit (cột "Cho phép sửa" hiện cột ở lưới gốc
+ * Organize/ItemsData/SysTCMSyndrome, toggle on/off; SysDiagnosis
+ * gốc hidden:true nên không thêm cột): Organize/ItemsData backend
+ * tính sẵn bool (Id != topOrgId / OrganizeId != "*") -> Có/Không;
+ * SysTCMSyndrome entity không có prop AllowEdit, formatter gốc suy
+ * từ rowData.OrganizeId (!OrganizeId hoặc "*" -> toggle-off, còn
+ * lại toggle-on) nên thiếu value mà row có OrganizeId thì suy
+ * đúng công thức gốc.
+ * dot-1821 thêm OrganizeId (cột "Chỉ cơ sở hiện tại không" hiện
+ * cột duy nhất ở lưới gốc Module/Index, formatter
+ * !!cellvalue ? "Có" : "" sau Target trước Description; các lưới
+ * ProductType/ProductUnit/ProductCrkfs/User gốc hidden:true nên
+ * không thêm cột ở đó, form Module OrganizeId là input hidden):
+ * OrganizeId khác rỗng (menu riêng của cơ sở) -> Có, rỗng/null
+ * (menu chung) -> undefined để caller fallback — như quy ước FE
+ * thay cho ô trống gốc. Chỉ trang menu khai field này
+ * hideInForm nên không vào form/payload. */
+export function knownFlagCellLabel(
+  name: string,
+  value: unknown,
+  row?: Record<string, unknown>,
+): string | undefined {
+  // dot-1934: co dem trang (' 1 '/' 0 '/' true ') truoc day khop
+  // exact nen rot nhan; rieng AllowEdit ' 0 ' lam gate sua
+  // (allowEditBlocksEdit) khong chan du cot la Khong, OrganizeId
+  // ' * '/trang suy sai thanh Co, zt ' 1 ' lam Locked thanh Vo
+  // hieu. Trim chuoi hai phia, trang khong thanh co, khong gop
+  // hoa/thuong ('TRUE' van la gia tri la nhu truoc).
+  const text = typeof value === 'string' ? value.trim() : value;
+  const flag =
+    text === true || text === 1 || text === '1' || text === 'true'
+      ? true
+      : text === false || text === 0 || text === '0' || text === 'false'
+        ? false
+        : undefined;
+  if (name === 'ynwbz') return flag === undefined ? undefined : flag ? 'Trong viện' : 'Ngoài viện';
+  if (name === 'fybz')
+    return flag === undefined ? undefined : flag ? 'Cho phép phát thuốc' : 'Không cho phép phát thuốc';
+  if (name === 'Locked') {
+    if (flag === undefined && value != null) return undefined;
+    return flag === true || String(row?.zt ?? '').trim() !== '1' ? 'Vô hiệu' : 'Bình thường';
+  }
+  if (name === 'AllowEdit') {
+    if (flag !== undefined) return flag ? 'Có' : 'Không';
+    // dot-1941 (residual verify dot-1934): AllowEdit chuoi trang/
+    // rong cung la thieu gia tri nhu null - suy tu OrganizeId de
+    // gate chan khi org '*'/trang thay vi lot.
+    if ((value == null || text === '') && row && 'OrganizeId' in row) {
+      const org = typeof row.OrganizeId === 'string' ? row.OrganizeId.trim() : row.OrganizeId;
+      return !org || org === '*' ? 'Không' : 'Có';
+    }
+    return undefined;
+  }
+  // dot-1861: formatter lưới gốc SysMedicineElectronicPrescription
+  // listTypeName rỗng ('') -> Thuốc thang Đông y; null/thiếu không
+  // khớp == "" gốc nên fallback —, giá trị có chữ giữ nguyên.
+  // dot-1934: chuoi trang dem cung la rong nhu quy uoc trim.
+  if (name === 'listTypeName') {
+    return typeof value === 'string' && value.trim() === '' ? 'Thuốc thang Đông y' : undefined;
+  }
+  if (name === 'OrganizeId') {
+    return value == null || String(value).trim() === '' ? undefined : 'Có';
+  }
+  if (name === 'checkstate') {
+    if (value == null || String(value).trim() === '') return undefined;
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0) return undefined;
+    return n > 0 ? 'Đã gán' : 'Chưa gán';
+  }
+  return undefined;
+}
+
+/** dot-1814: gate nút Sửa theo AllowEdit như btn_edit gốc HOSP.Web
+ * (Organize/ItemsData/SysTCMSyndrome Index: AllowEdit toggle-off ->
+ * return sớm, không mở Form sửa; SysDiagnosis gốc comment-out gate
+ * này nên không áp). Chỉ chặn khi cột "Cho phép sửa" chắc chắn là
+ * Không (bool false/0, hoặc SysTCMSyndrome suy OrganizeId rỗng/"*")
+ * qua chính knownFlagCellLabel để cột và gate không lệch nhau; giá
+ * trị lạ/thiếu hẳn AllowEdit+OrganizeId -> không chặn, tránh khóa
+ * luồng sửa hợp lệ khi backend không trả field (gốc formatter
+ * cellvalue==1 nghiêm hơn nhưng backend 2 lưới bool sẵn, TCM suy
+ * OrganizeId). Chỉ áp khi config khai editGateAllowEdit (3 lưới). */
+export function allowEditBlocksEdit(row?: Record<string, unknown>): boolean {
+  if (!row) return false;
+  return knownFlagCellLabel('AllowEdit', row.AllowEdit, row) === 'Không';
+}
+
+/** dot-1405: preload field type 'date' — GetFormJson trả DateTime ISO đầy
+ * đủ (vd Birthday '1990-01-02T00:00:00'), input date chỉ nhận yyyy-MM-dd
+ * nên cắt 10 ký tự đầu khi đúng tiền tố ISO; giá trị khác giữ nguyên chuỗi
+ * (không tự đoán định dạng dd/MM). Submit gửi yyyy-MM-dd, backend
+ * ViDateTimeJsonConverter parse đúng format này. */
+export function dateInputValue(raw: unknown): string {
+  // dot-1950: ISO dem trang khong khop tien to -> input date trong.
+  const s = raw == null ? '' : String(raw).trim();
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
+}
+
+/** dot-1462: blur zjh như Staff/Form.cshtml gốc — chỉ khi zjlx='1'
+ * (CMND/CCCD) và số giấy tờ 18 ký tự: Birthday = ký tự 7-14
+ * (substr(6,8) -> yyyy-MM-dd), Gender = ký tự 17 lẻ 'true' (Nam) /
+ * chẵn 'false' (Nữ). CCCD 12 số / CMND 9 số gốc KHÔNG suy (không tự
+ * bịa logic CCCD Việt Nam). Nhánh 15 ký tự của gốc lỗi (substr(6,8)
+ * trên YYMMDD 6 ký tự cho năm ~90xx, charAt(16) ngoài chuỗi luôn
+ * 'true') nên không replicate lỗi ghi dữ liệu sai; ngày không tồn
+ * tại (vd 30/02) cũng không ghi. */
+export function staffIdentityDerive(
+  zjlx: string,
+  zjh: string,
+): { Birthday: string; Gender: string } | null {
+  const id = (zjh ?? '').trim();
+  if ((zjlx ?? '').trim() !== '1' || id.length !== 18) return null; // dot-1950: zjlx dem khong suy Birthday/Gender
+  const csrq = id.slice(6, 14);
+  if (!/^\d{8}$/.test(csrq) || !/^\d$/.test(id.charAt(16))) return null;
+  const Birthday = `${csrq.slice(0, 4)}-${csrq.slice(4, 6)}-${csrq.slice(6, 8)}`;
+  const d = new Date(`${Birthday}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== Birthday) return null;
+  return { Birthday, Gender: Number(id.charAt(16)) % 2 === 1 ? 'true' : 'false' };
+}
+
+/** dot-1462: rows Duty_GetDutyList [{id,text,checkstate}] -> options +
+ * tập đang gán (checkstate>0, đúng Node backend); bỏ row thiếu id/text. */
+export function dutySelectionFromRows(data: unknown): {
+  options: { id: string; text: string }[];
+  selected: string[];
+} {
+  const options: { id: string; text: string }[] = [];
+  if (!Array.isArray(data)) return { options, selected: [] };
+  const seen = new Set<string>();
+  // dot-1941 (verify dot-1932 CONDITIONAL dieu kien 2): dedupe giu
+  // dong dau lam option nhung selected phai OR checkstate moi dong
+  // trung ma da trim - dong dau chua chon + dong trung dem da chon
+  // truoc day mat selected, luu form go vi tri dang gan. Ghi nhan
+  // checked theo id truoc khi bo dong trung/nhan trang, selected
+  // theo thu tu option, id xuat hien 1 lan, khong gop hoa/thuong.
+  const checkedIds = new Set<string>();
+  for (const r of data) {
+    if (!r || typeof r !== 'object') continue;
+    // dot-1932: id dem/trang/trung nguyen van thanh checkbox trung
+    // hoac gia; id trang da chon gui dutyList=' ' ma PListOrClear
+    // backend coi la xoa het vi tri. Trim id, bo trang/nhan trang,
+    // dedupe giu dong dau nhu liveOptions/authority, khong gop
+    // hoa/thuong (PList backend trim tung phan csv).
+    const id = (r as Row).id == null ? '' : String((r as Row).id).trim();
+    if (!id) continue;
+    if (Number((r as Row).checkstate ?? 0) > 0) checkedIds.add(id);
+    const text = (r as Row).text;
+    if (text == null || String(text).trim() === '' || seen.has(id)) continue;
+    seen.add(id);
+    options.push({ id, text: String(text).trim() });
+  }
+  return { options, selected: options.filter((o) => checkedIds.has(o.id)).map((o) => o.id) };
+}
+
+/** dot-1462: dutyList chỉ gửi khi đã tải cây vị trí thành công (csv
+ * như gốc String(getCheckedNodes()), rỗng = xóa hết có chủ đích);
+ * chưa tải/lỗi tải -> undefined = vắng mặt, backend giữ gán cũ. */
+export function dutyListSubmitValue(loaded: boolean, selected: string[]): string | undefined {
+  if (!loaded) return undefined;
+  // dot-1950: selected dem/trung/rong thanh csv ' D1 ,,D1' lech ma
+  // goc; trim/bo rong/dedupe giu thu tu, khong gop hoa/thuong.
+  const out: string[] = [];
+  for (const raw of selected) {
+    const id = raw.trim();
+    if (id && !out.includes(id)) out.push(id);
+  }
+  return out.join(',');
+}
+
+export interface AuthorityLeaf { id: string; text: string; value: string }
+export interface AuthorityGroup { id: string; text: string; leaves: AuthorityLeaf[] }
+
+/** dot-1501: rows SysMedicineAuthorityRelation_GetAuthorityList (Node
+ * backend/goc Form.cshtml treeview): nhom cha parentId null (id 1/2/3
+ * Thuoc dac biet/Nhom thu phi lon/Khang sinh), la parentId=rel_lxcode,
+ * id=qxId (GUID noi bo, khong hien), text=qxmc, value=qxCode,
+ * checkstate>0 = dang gan cho gh. La parentId khong khop nhom nao van
+ * hien duoi heading tong hop (id '' khong gui) thay vi bien mat am tham;
+ * bo row thieu id/text, trung id la lay ban dau. */
+export function authorityTreeFromRows(data: unknown): {
+  groups: AuthorityGroup[];
+  selected: string[];
+} {
+  const groups: AuthorityGroup[] = [];
+  const selected: string[] = [];
+  if (!Array.isArray(data)) return { groups, selected };
+  const leaves: { parentId: string; leaf: AuthorityLeaf }[] = [];
+  const seenLeaf = new Set<string>();
+  // dot-1941 (verify dot-1932 CONDITIONAL dieu kien 2): nhu duty,
+  // la trung ma da trim giu dong dau nhung checked OR moi dong trung.
+  const checkedIds = new Set<string>();
+  for (const r of data) {
+    if (!r || typeof r !== 'object') continue;
+    const row = r as Row;
+    // dot-1932: id/parentId dem trang nguyen van lam la roi khoi nhom
+    // (parentId '1' khong khop nhom ' 1 ') thanh "Quyen khac" va csv
+    // thieu id nhom, id trang thanh la gia; trim hai phia, bo nhan
+    // trang, dedupe theo id da trim, khong gop hoa/thuong.
+    const id = row.id == null ? '' : String(row.id).trim();
+    const text = row.text == null ? '' : String(row.text).trim();
+    // Ghi checked cua la truoc khi bo nhan trang/trung (OR dot-1941).
+    if (id && row.parentId != null && Number(row.checkstate ?? 0) > 0) checkedIds.add(id);
+    if (!id || !text) continue;
+    // dot-1941 (verify dot-1932 CONDITIONAL dieu kien 1): nhom chi
+    // khi parentId goc == null (backend dung nhom cung parentId
+    // null); la parentId ''/trang (rel_lxcode DB co the trang) phai
+    // di nhanh la vao "Quyen khac" giu selected - truoc day trim
+    // thanh '' roi bien thanh nhom rong, selected mat, csv '' lam
+    // PListOrClear xoa het uy quyen khi luu.
+    if (row.parentId == null) {
+      if (!groups.some((g) => g.id === id)) groups.push({ id, text, leaves: [] });
+      continue;
+    }
+    if (seenLeaf.has(id)) continue;
+    seenLeaf.add(id);
+    leaves.push({
+      parentId: String(row.parentId).trim(),
+      leaf: { id, text, value: row.value == null ? '' : String(row.value).trim() },
+    });
+  }
+  for (const { parentId, leaf } of leaves) {
+    let group = groups.find((g) => g.id === parentId);
+    if (!group) {
+      group = groups.find((g) => g.id === '');
+      if (!group) {
+        group = { id: '', text: 'Quyền khác', leaves: [] };
+        groups.push(group);
+      }
+    }
+    group.leaves.push(leaf);
+    if (checkedIds.has(leaf.id)) selected.push(leaf.id);
+  }
+  return { groups, selected };
+}
+
+/** dot-1501: AuthorityList csv nguyen payload goc
+ * String($("#AuthorityList").getCheckedNodes()): quet DOM theo thu tu
+ * cay (nhom roi la cua nhom), gom ca id nhom khi co it nhat mot la duoc
+ * chon (checkbox_1/2 cua wdtree) truoc cac la da chon cua nhom do.
+ * Chi gui id la ton tai trong cay da tai (khong GUID go tay/gia);
+ * rong = '' tuong minh (backend PListOrClear: xoa het uy quyen). */
+export function authorityListCsv(groups: AuthorityGroup[], selected: string[]): string {
+  // dot-1950: selected/id la dem khong khop nhau -> csv thieu la,
+  // PListOrClear xoa uy quyen dang gan; trim hai phia, dedupe csv.
+  const chosen = new Set(selected.map((id) => id.trim()).filter(Boolean));
+  const out: string[] = [];
+  for (const g of groups) {
+    const picked: string[] = [];
+    for (const l of g.leaves) {
+      const id = l.id.trim();
+      if (id && chosen.has(id) && !picked.includes(id)) picked.push(id);
+    }
+    if (!picked.length) continue;
+    const gid = g.id.trim();
+    if (gid && !out.includes(gid)) out.push(gid);
+    for (const id of picked) if (!out.includes(id)) out.push(id);
+  }
+  return out.join(',');
+}
+
+export interface AuthorityGridRow { name: string; qxCode: string; qxmc: string }
+
+/** dot-1520: luoi phai goc SysMedicineAuthorityRelation Index
+ * gridListQx (GetGridQx {gh, organizeId, keyword txt_keyword_Qx},
+ * colModel name/qxCode/qxmc, Id hidden) — residual dot-1501. API
+ * HOSP.API tra list phang (allowlist kind rows) nhung van nhan
+ * page/rows qua Pagination (mac dinh rows=15 neu khong gui, cap 500)
+ * va khong tra total, nen gui tuong minh page/rows=20 nhu luoi chinh
+ * va chi biet "con trang sau" khi trang day; organizeId BFF lay tu
+ * session (sanitize bo client khai) nhu GetAuthorityList dot-1501. */
+export const AUTHORITY_GRID_PAGE_SIZE = 20;
+
+export function authorityGridParams(
+  gh: string,
+  keyword: string,
+  page: number,
+): Record<string, string> {
+  return {
+    gh: gh.trim(),
+    keyword: keyword.trim(),
+    page: String(Math.max(1, Math.trunc(page) || 1)),
+    rows: String(AUTHORITY_GRID_PAGE_SIZE),
+  };
+}
+
+/** dot-1520: rows GetGridQx (SysMedicineAuthorityRelationVO:
+ * name/qxCode/qxmc + b.* gom id/qxId/gh noi bo) -> dung 3 cot hien
+ * cua luoi goc, khong lo GUID. Giu nguyen thu tu/trung lap nhu
+ * jqGrid goc (quan he trung trong DB hien trung, khong tu dedupe
+ * che du lieu); null -> '' de UI hien '—'; phan tu khong phai
+ * object bi bo, data khong phai mang -> []. */
+export function authorityGridRowsFromRows(data: unknown): AuthorityGridRow[] {
+  if (!Array.isArray(data)) return [];
+  const out: AuthorityGridRow[] = [];
+  for (const r of data) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) continue;
+    const row = r as Row;
+    // dot-1950: ten/ma dem hien nguyen van, trang dem truthy khong
+    // thanh '—' o UI; trim chi hien thi.
+    out.push({
+      name: row.name == null ? '' : String(row.name).trim(),
+      qxCode: row.qxCode == null ? '' : String(row.qxCode).trim(),
+      qxmc: row.qxmc == null ? '' : String(row.qxmc).trim(),
+    });
+  }
+  return out;
 }
 
 export interface BaseRowAction {
@@ -37,6 +793,82 @@ export interface BaseRowAction {
   params?: Record<string, string>;
   confirm?: string;
   promptField?: { name: string; label: string; required?: boolean; allowedValues?: string[] };
+  /** dot-1494: chỉ hiện nút khi dòng khớp mọi điều kiện (AND), như gốc
+   * ReportManagement Index chỉ hiện Bật/Vô hiệu trên dòng chi tiết
+   * (ismx!='0') theo isty. Không khai = hiện mọi dòng như cũ. */
+  showWhen?: { field: string; equals?: string; notEquals?: string }[];
+  /** dot-1470: toolbar multi-select như jqGrid multiselect/selarrrow gốc —
+   * hiện checkbox từng dòng (khóa idField), gửi mảng id số đã chọn dưới
+   * tên param này (vd CommonLibrary_Sync {Type:'=yp', idList:[...]} đúng
+   * btn_Sync1 gốc + backend PIntList). Chưa chọn dòng nào thì chặn trước
+   * confirm/POST như gốc ("Vui lòng chọn ít nhất một bản ghi"). */
+  selectedIdsParam?: string;
+}
+
+/** dot-1494: nút rowAction có hiện trên dòng này không (showWhen AND;
+ * giá trị dòng so dạng chuỗi, null/thiếu = ''). */
+export function rowActionVisible(
+  action: BaseRowAction,
+  row: Record<string, unknown>,
+): boolean {
+  return (action.showWhen ?? []).every((c) => {
+    // dot-1950: gia tri dong dem trang (ismx ' 1 ') khong khop
+    // equals lam nut hien/an sai goc; trim hai phia.
+    const value = row[c.field] == null ? '' : String(row[c.field]).trim();
+    if (c.equals !== undefined && value !== c.equals.trim()) return false;
+    if (c.notEquals !== undefined && value === c.notEquals.trim()) return false;
+    return true;
+  });
+}
+
+/** dot-1470: id đã chọn -> mảng số nguyên dương duy nhất (backend
+ * PIntList bỏ phần tử không parse được; FE lọc trước để không gửi id giả). */
+export function selectedIdList(selected: string[]): number[] {
+  const out: number[] = [];
+  for (const raw of selected) {
+    const n = Number(raw);
+    if (Number.isInteger(n) && n > 0 && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+/** dot-1470: payload multi-select cho toolbar action; null = chưa chọn
+ * hợp lệ (chặn gửi), action không khai selectedIdsParam -> {} như cũ.
+ * Trần 500 khớp backend CommonLibrary_Sync (mỗi lần tối đa 500 mục). */
+export function multiSelectPayload(
+  action: BaseRowAction,
+  selected: string[],
+): Record<string, unknown> | null {
+  if (!action.selectedIdsParam) return {};
+  const ids = selectedIdList(selected);
+  if (ids.length === 0 || ids.length > 500) return null;
+  return { [action.selectedIdsParam]: ids };
+}
+
+/** dot-1950: khoa duoc uy quyen — dong trung/dem ma khoa thanh
+ * checkbox trung key, ma trang thanh checkbox gia gui '' trong p,
+ * selected dem/trung khong khop code checkbox. Trim ma, bo ma
+ * trang, dedupe giu dong dau (khong gop hoa/thuong); selected
+ * trim/bo rong/dedupe, giu ma ngoai danh sach khoa hieu luc
+ * (quyen cu khong tu mat khi luu). */
+export function empowermentFromRows(
+  all: unknown,
+  current: unknown,
+): { depts: Row[]; selected: string[] } {
+  const depts: Row[] = [];
+  const seen = new Set<string>();
+  for (const r of normalizeRows(all).rows) {
+    const code = r.yfbmCode == null ? '' : String(r.yfbmCode).trim();
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    depts.push({ ...r, yfbmCode: code });
+  }
+  const selected: string[] = [];
+  for (const r of normalizeRows(current).rows) {
+    const code = r.yfbmCode == null ? '' : String(r.yfbmCode).trim();
+    if (code && !selected.includes(code)) selected.push(code);
+  }
+  return { depts, selected };
 }
 
 export interface BaseCrudConfig {
@@ -48,13 +880,25 @@ export interface BaseCrudConfig {
   fixedParams?: Record<string, string>;
   /** Trường tìm kiếm phụ (ngoài keyword mặc định). */
   searchFields?: BaseField[];
+  /** dot-1893: placeholder ô keyword theo gốc từng trang/tab (vd
+   * CommonLibrary txt_keyword_*); không khai = 'Tìm theo mã / tên'. */
+  keywordPlaceholder?: string;
   /** Ẩn ô keyword mặc định (action gốc không nhận keyword). */
   hideKeyword?: boolean;
   fields: BaseField[];
   idField?: string;
   /** Action đọc 1 bản ghi khi sửa (keyValue=id); thiếu thì lấy từ dòng. */
   formAction?: string;
+  /** dot-1329: map param preload từ dòng {param: 'rowField'} thay {keyValue: id} mặc định (vd du-an {kmdm: 'id'}). */
+  formActionParams?: Record<string, string>;
   submitAction?: string;
+  /** dot-1329: action ghi khi sửa (thiếu = submitAction như cũ). Khi khai kèm formAction, preload lỗi/rỗng thì không mở form sửa trống. */
+  updateAction?: string;
+  /** dot-1329: ẩn nút Sửa từng dòng (action tạo-only, sửa = tạo thêm); Thêm mới giữ nguyên. */
+  hideEdit?: boolean;
+  /** dot-1814: chặn Sửa từng dòng khi AllowEdit=Không như btn_edit
+   * gốc (Organize/ItemsData/SysTCMSyndrome); không khai = không gate. */
+  editGateAllowEdit?: boolean;
   /** Action gốc nhận tham số phẳng (không bọc entity): Project_InsertMl, Consult_CreateNormalConsult. */
   flatSubmit?: boolean;
   deleteAction?: string;
@@ -62,6 +906,37 @@ export interface BaseCrudConfig {
   toolbarActions?: BaseRowAction[];
   /** Ủy quyền khoa dược cho thuốc (form gốc SysMedicine): checkbox yfbmCode. */
   pharmacyEmpowerment?: boolean;
+  /** dot-1501: gan quyen thuoc theo nhan vien (goc
+   * SysMedicineAuthorityRelation Index btn_edit -> Form treeview):
+   * nut dong "Gan quyen" tai SysMedicineAuthorityRelation_GetAuthorityList
+   * {gh} (checkstate>0 = dang gan), luu
+   * SysMedicineAuthorityRelation_UpdateAuthority {gh, AuthorityList csv}
+   * nguyen payload goc. Hien ten/ma quyen, khong prompt GUID raw.
+   * dot-1520: kem nut "Quyen da gan" read-only mo luoi phai goc
+   * SysMedicineAuthorityRelation_GetGridQx {gh, keyword, page, rows}
+   * (cot name/qxCode/qxmc), tai lai sau khi luu gan quyen nhu
+   * reloadGrid Qx goc. */
+  medicineAuthorityAssignment?: boolean;
+  /** dot-1462: bước 2 form Staff gốc — checkbox vị trí (Duty_GetDutyList
+   * {staffId}, checkstate>0 = đang gán), gửi dutyList csv cấp cao nhất
+   * kèm Staff_SubmitForm. Chỉ gửi khi tải thành công: vắng mặt backend
+   * giữ nguyên gán cũ (PListOrClear), gửi rỗng là xóa hết vị trí. */
+  staffDutyList?: boolean;
+  /** dot-1737: tab khang sinh form thuoc goc: field isKss + subfield
+   * showWhen isKss=1 (submitExclude) khai trong fields; preload sua
+   * co kssId thi nap SysMedicine_GetKssById, submit isKss=1 thi
+   * SysMedicine_SubmitKssForm truoc lay Id gan entity.kssId,
+   * isKss=0 thi entity.kssId="" nhu goc. Kss org session ke ca form
+   * thu vien chung (goc cung /SysMedicine/GetKssById+SubmitKssForm),
+   * khong gui libraryScope cho 2 action nay. */
+  medicineAntibiotic?: boolean;
+  /** dot-1480: form Thêm/Sửa thư viện chung (CommonLibrary gốc
+   * SysCommon*Form orgId="*"): preload + submit kèm marker
+   * libraryScope='common' để BFF cấp orgScope="*" cho đúng action
+   * form/submit trong allowlist; lưới đã khai fixedParams marker
+   * (hoặc CommonLibrary_GetGridJson BFF tự cấp). Không khai = trang
+   * danh mục thường đọc/ghi tổ chức session như cũ. */
+  libraryScope?: boolean;
   note?: string;
 }
 
@@ -78,7 +953,10 @@ function fmt(v: unknown): string {
   if (v == null) return '—';
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   if (typeof v === 'object') return JSON.stringify(v);
-  const s = String(v);
+  // dot-1950: id/ma/ten dem trang nguyen van (editingId/keyValue/
+  // ypId dem, ten hien dem); trim chuoi, rong van rong (khong thanh
+  // '—' de param rowAction thieu field khong doi payload).
+  const s = String(v).trim();
   return s.length > 80 ? `${s.slice(0, 80)}…` : s;
 }
 
@@ -105,10 +983,11 @@ function ackMessage(data: unknown): string {
   const r = (data as { result?: unknown } | null)?.result;
   if (r && typeof r === 'object') {
     const m = (r as Row).message ?? (r as Row).msg;
-    if (typeof m === 'string' && m) return m;
+    // dot-1950: message trang dem truthy hien notice trong.
+    if (typeof m === 'string' && m.trim()) return m.trim();
     return 'Thao tác thành công';
   }
-  if (typeof r === 'string' && r) return r;
+  if (typeof r === 'string' && r.trim()) return r.trim();
   return 'Thao tác thành công';
 }
 
@@ -145,7 +1024,16 @@ const btnCls =
 const btnGhostCls =
   'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 
+/** dot-1480: marker thư viện chung gửi kèm preload/submit (BFF strip
+ * marker, chỉ cấp orgScope="*" cho action form/submit allowlist). */
+export function libraryScopePayload(config: BaseCrudConfig): Record<string, string> {
+  return config.libraryScope ? { libraryScope: 'common' } : {};
+}
+
 export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
+  // dot-1714: id datalist duy nhất theo instance (nhiều client cùng
+  // trang có thể trùng tên field đơn vị).
+  const datalistIdPrefix = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -153,7 +1041,30 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [keyword, setKeyword] = useState('');
-  const [search, setSearch] = useState<Record<string, string>>({});
+  // dot-1866: searchField co defaultValue (vd select zt mac dinh
+  // '1' Hieu luc goc ChargeCategory) ap ngay tu lan load dau.
+  const [search, setSearch] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (config.searchFields ?? [])
+        .filter((f) => f.defaultValue)
+        .map((f) => [f.name, f.defaultValue as string]),
+    ),
+  );
+  // dot-1962: keyword/search text la o nhap (draft) chua ap dung
+  // cho den nut Tim/Enter (nhu qxSearch dot-1520); truoc day
+  // chuyen trang/tai lai sau luu-xoa-action/select loc dung draft
+  // chua tim nen trang 2 cua loc cu lai tra ket qua loc moi chua
+  // bam tim, tong/trang lech. applied* la loc cua lan load gan
+  // nhat; select searchField ap ngay chi cap nhat khoa cua no,
+  // giu applied cua o text dang sua do.
+  const [appliedKeyword, setAppliedKeyword] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (config.searchFields ?? [])
+        .filter((f) => f.defaultValue)
+        .map((f) => [f.name, f.defaultValue as string]),
+    ),
+  );
   const [form, setForm] = useState<Record<string, string> | null>(null);
   // dot-455: giá trị nạp lúc mở form, để phân biệt email cũ chưa sửa.
   const [initialForm, setInitialForm] = useState<Record<string, string>>({});
@@ -162,11 +1073,55 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [empSelected, setEmpSelected] = useState<string[]>([]);
   const [empLoading, setEmpLoading] = useState(false);
   const [editingId, setEditingId] = useState('');
+  // dot-1383: options từ điển theo tên field (chỉ field khai dictCode).
+  const [dictOptions, setDictOptions] = useState<Record<string, { value: string; label: string }[]>>({});
+  // dot-1462: vị trí nhân viên (staffDutyList) trong form Staff.
+  const [dutyOptions, setDutyOptions] = useState<{ id: string; text: string }[]>([]);
+  const [dutySelected, setDutySelected] = useState<string[]>([]);
+  const [dutyLoaded, setDutyLoaded] = useState(false);
+  const [dutyError, setDutyError] = useState('');
+  // dot-1470: dòng đã tích cho toolbar multi-select (chỉ trang hiện tại;
+  // tải lại/tìm kiếm/chuyển trang xóa chọn như jqGrid reloadGrid gốc).
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const dutyReqRef = useRef(0);
+  // dot-1501: panel gan quyen thuoc (medicineAuthorityAssignment).
+  const [authRow, setAuthRow] = useState<Row | null>(null);
+  const [authGroups, setAuthGroups] = useState<AuthorityGroup[]>([]);
+  const [authSelected, setAuthSelected] = useState<string[]>([]);
+  const [authLoaded, setAuthLoaded] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authKeyword, setAuthKeyword] = useState('');
+  const authReqRef = useRef(0);
+  // dot-1520: panel read-only quyen da gan (GetGridQx). qxSearch la
+  // keyword da ap dung (nut tim/Enter), tach khoi o nhap qxKeyword de
+  // chuyen trang khong doi loc giua chung nhu postData jqGrid goc.
+  const [qxRow, setQxRow] = useState<Row | null>(null);
+  const [qxRows, setQxRows] = useState<AuthorityGridRow[]>([]);
+  const [qxPage, setQxPage] = useState(1);
+  const [qxKeyword, setQxKeyword] = useState('');
+  const [qxSearch, setQxSearch] = useState('');
+  const [qxLoading, setQxLoading] = useState(false);
+  const [qxError, setQxError] = useState('');
+  const qxReqRef = useRef(0);
+  // dot-1950: seq race toan cuc BaseCrudClient (load/openEdit/
+  // empowerment chua co nhu duty/auth/qx): doi trang/tu khoa nhanh
+  // phan hoi cham ghi de ket qua moi; bam Sua A roi B, A ve muon
+  // nap form A trong khi editingId=B -> luu ghi de B bang du lieu
+  // A; uy quyen tuong tu ghi nham thuoc. Chi yeu cau moi nhat
+  // duoc ghi state (ke ca error/loading), dong panel/huy form
+  // tang seq de ket qua muon khong mo lai.
+  const loadSeqRef = useRef(0);
+  const formReqRef = useRef(0);
+  const empReqRef = useRef(0);
+  // dot-1950: chong double-submit/runAction/delete (nut khong
+  // disabled, bam doi tao trung/ghi doi); emp/auth da co loading.
+  const writeBusyRef = useRef(false);
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
   const load = useCallback(
     async (p: number, kw: string, s: Record<string, string>) => {
+      const seq = ++loadSeqRef.current;
       setLoading(true);
       setError('');
       try {
@@ -176,81 +1131,334 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         params.page = String(p);
         params.rows = String(pageSize);
         const data = await bffGet(config.listAction, params);
+        if (seq !== loadSeqRef.current) return;
         const norm = normalizeRows(data);
+        setSelectedIds([]);
         setRows(norm.rows);
         setTotal(norm.total);
       } catch (e) {
+        if (seq !== loadSeqRef.current) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
         setRows([]);
         setTotal(0);
       } finally {
-        setLoading(false);
+        if (seq === loadSeqRef.current) setLoading(false);
       }
     },
     [config],
   );
 
+  function applySearch() {
+    setAppliedKeyword(keyword);
+    setAppliedSearch(search);
+    setPage(1);
+    void load(1, keyword, search);
+  }
+
   useEffect(() => {
-    void load(1, '', {});
+    void load(1, '', search);
     // Chỉ tải lần đầu theo listAction; tìm kiếm/phân trang gọi load trực tiếp.
   }, [config.listAction]);
 
+  // dot-1383 dictCode + dot-1627 optionsAction + dot-1714
+  // suggestionsAction (không phụ thuộc field khác): nạp options live
+  // một lần theo khai báo field.
+  const liveFieldsKey = JSON.stringify(
+    // dot-1872: searchFields select FK (vd sfdl loc Hang muc phi
+    // theo ChargeCategory_GetTreeSelectJson nhu toolbar goc) nap
+    // live options cung duong fields; searchField tinh (zt) khong
+    // dict/optionsAction nen khong vao day, trang cu giu nguyen.
+    [...config.fields, ...(config.searchFields ?? [])]
+      .filter((f) => (f.dictCode || f.optionsAction || f.suggestionsAction) && !f.optionsDependsOn)
+      .map((f) => [
+        f.name,
+        f.dictCode ?? '',
+        f.optionsAction ?? f.suggestionsAction ?? '',
+        f.optionsParams ?? {},
+        f.optionsValueField ?? '',
+        f.optionsLabelField ?? '',
+      ]),
+  );
+  const libraryScopeKey = config.libraryScope ? 'common' : '';
+  useEffect(() => {
+    const specs = JSON.parse(liveFieldsKey) as [
+      string,
+      string,
+      string,
+      Record<string, string>,
+      string,
+      string,
+    ][];
+    if (!specs.length) return;
+    let cancelled = false;
+    // dot-1714: nhiều field cùng action/param (5 field đơn vị cùng
+    // SysMedicineUnit) dùng chung một request thay vì gọi lặp.
+    const reqCache = new Map<string, ReturnType<typeof bffGet>>();
+    for (const [name, code, action, params, valueField, labelField] of specs) {
+      const cacheKey = JSON.stringify([code, action, params, valueField, labelField]);
+      let req = reqCache.get(cacheKey);
+      if (!req) {
+        req = code
+          ? bffGet('ItemsData_GetSelectJson', { code })
+          : bffGet(action, {
+              ...params,
+              ...(libraryScopeKey ? { libraryScope: libraryScopeKey } : {}),
+            });
+        reqCache.set(cacheKey, req);
+      }
+      req
+        .then((data) => {
+          if (!cancelled)
+            setDictOptions((prev) => ({
+              ...prev,
+              [name]: liveOptionsFromRows(data, valueField || 'id', labelField || 'text'),
+            }));
+        })
+        .catch(() => {
+          // Options lỗi: giữ options rỗng, select/cột hiện mã gốc (như grid
+          // gốc khi top.clients.dataItems vắng), không chặn form/payload.
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [liveFieldsKey, libraryScopeKey]);
+
+  // dot-1627: options phụ thuộc field cha trong form (bfCode theo
+  // bqCode): form đóng/cha rỗng -> xóa options con; cha đổi -> nạp lại
+  // đúng param gốc (bqCode) và cleanup hủy kết quả cũ về muộn.
+  const dependsFieldsKey = JSON.stringify(
+    config.fields
+      .filter((f) => f.optionsAction && f.optionsDependsOn)
+      .map((f) => [
+        f.name,
+        f.optionsAction ?? '',
+        f.optionsDependsOn ?? '',
+        form?.[f.optionsDependsOn ?? ''] ?? '',
+        f.optionsDependsOnParam ?? '',
+        f.optionsDependsOnSplit ?? '',
+        f.optionsParams ?? {},
+        f.optionsValueField ?? '',
+        f.optionsLabelField ?? '',
+      ]),
+  );
+  useEffect(() => {
+    const specs = JSON.parse(dependsFieldsKey) as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      Record<string, string>,
+      string,
+      string,
+    ][];
+    if (!specs.length) return;
+    let cancelled = false;
+    for (const [name, action, dependsOn, rawParentValue, dependsParam, dependsSplit, params, valueField, labelField] of specs) {
+      // dot-1737: kssType2 gui parentId=kssType1.split("|")[0] nhu goc.
+      const parentValue = dependsSplit
+        ? (rawParentValue.split(dependsSplit)[0] ?? '')
+        : rawParentValue;
+      if (!parentValue) {
+        setDictOptions((prev) => (prev[name]?.length ? { ...prev, [name]: [] } : prev));
+        continue;
+      }
+      bffGet(action, {
+        ...params,
+        [dependsParam || dependsOn]: parentValue,
+        ...(libraryScopeKey ? { libraryScope: libraryScopeKey } : {}),
+      })
+        .then((data) => {
+          if (!cancelled)
+            setDictOptions((prev) => ({
+              ...prev,
+              [name]: liveOptionsFromRows(data, valueField || 'id', labelField || 'text'),
+            }));
+        })
+        .catch(() => {
+          if (!cancelled) setDictOptions((prev) => ({ ...prev, [name]: [] }));
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [dependsFieldsKey, libraryScopeKey]);
+
   const columns = useMemo(() => {
-    if (config.fields.length) return config.fields.filter((f) => !f.createOnly && f.type !== 'password').map((f) => ({ key: f.name, label: f.label }));
+    if (config.fields.length)
+      return tableFields(config.fields).map((f) => ({
+        key: f.name,
+        label: f.label,
+        dictCode: f.dictCode,
+        liveOptions: !!(f.dictCode || f.optionsAction),
+        options: f.options,
+      }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
         if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
       }
     }
-    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) }));
+    return keys.slice(0, 8).map((k) => ({
+      key: k,
+      label: fieldLabel(k),
+      dictCode: undefined as string | undefined,
+      liveOptions: false,
+      options: undefined as { value: string; label: string }[] | undefined,
+    }));
   }, [rows, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  function loadDuties(staffId: string) {
+    if (!config.staffDutyList) return;
+    const req = ++dutyReqRef.current;
+    setDutyLoaded(false);
+    setDutyError('');
+    setDutyOptions([]);
+    setDutySelected([]);
+    bffGet('Duty_GetDutyList', staffId ? { staffId } : {})
+      .then((data) => {
+        if (dutyReqRef.current !== req) return;
+        const sel = dutySelectionFromRows(data);
+        setDutyOptions(sel.options);
+        setDutySelected(sel.selected);
+        setDutyLoaded(true);
+      })
+      .catch(() => {
+        if (dutyReqRef.current !== req) return;
+        // Lỗi tải: dutyLoaded giữ false -> submit không gửi dutyList,
+        // backend giữ nguyên vị trí cũ thay vì xóa hết.
+        setDutyError('Không tải được danh sách vị trí — lưu sẽ giữ nguyên vị trí hiện tại.');
+      });
+  }
+
   function openAdd() {
+    ++formReqRef.current; // dot-1950: huy preload Sua dang cho
     const init: Record<string, string> = {};
-    for (const f of config.fields) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
+    for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
     setEditingId('');
     setForm(init);
     setInitialForm(init);
     setNotice('');
     setError('');
+    loadDuties('');
   }
 
   async function openEdit(row: Row) {
+    const req = ++formReqRef.current;
+    if (config.editGateAllowEdit && allowEditBlocksEdit(row)) {
+      // dot-1814: btn_edit gốc return sớm khi AllowEdit toggle-off
+      // (im lặng); FE báo rõ lý do, không mở form/không preload.
+      setError('Bản ghi này không cho phép sửa (Cho phép sửa: Không).');
+      return;
+    }
     const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
     setEditingId(id === '—' ? '' : id);
     setNotice('');
     setError('');
     let src: Row = row;
+    if (config.formAction && config.updateAction && (!id || id === '—')) {
+      // dot-1329 chốt an toàn: không preload được thì không mở form sửa
+      // trống (submit updateAction với mặc định sẽ ghi đè dữ liệu cũ).
+      setForm(null);
+      setEditingId('');
+      setError('Không xác định được bản ghi để sửa. Vui lòng tải lại danh sách rồi thử lại.');
+      return;
+    }
     if (config.formAction && id && id !== '—') {
       try {
-        const data = await bffGet(config.formAction, { keyValue: id });
-        if (data && typeof data === 'object' && !Array.isArray(data)) src = data as Row;
+        const params: Record<string, string> = config.formActionParams
+          ? Object.fromEntries(
+              Object.entries(config.formActionParams).map(([param, srcField]) => [
+                param,
+                row[srcField] == null ? '' : String(row[srcField]),
+              ]),
+            )
+          : { keyValue: id };
+        const data = await bffGet(config.formAction, { ...params, ...libraryScopePayload(config) });
+        if (formReqRef.current !== req) return;
+        if (config.updateAction) {
+          const picked = pickFormSource(data);
+          if (!picked) {
+            setForm(null);
+            setEditingId('');
+            setError('Không tải được dữ liệu gốc của bản ghi để sửa. Vui lòng thử lại, biểu mẫu chưa được mở để tránh ghi đè dữ liệu cũ.');
+            return;
+          }
+          src = picked;
+        } else if (data && typeof data === 'object' && !Array.isArray(data)) {
+          src = data as Row;
+        }
       } catch (e) {
+        if (formReqRef.current !== req) return;
+        if (config.updateAction) {
+          setForm(null);
+          setEditingId('');
+          setError(friendlyErrorMessage(e, 'Không tải được dữ liệu gốc của bản ghi để sửa. Vui lòng thử lại, biểu mẫu chưa được mở để tránh ghi đè dữ liệu cũ.'));
+          return;
+        }
         setError(friendlyErrorMessage(e, 'Không tải được bản ghi để sửa'));
       }
     }
     const init: Record<string, string> = {};
-    for (const f of config.fields) {
+    for (const f of formFields(config.fields)) {
+      // dot-1726: field dieu kien preload tu rel_value dung loai.
+      if (f.preloadFrom && !f.createOnly) {
+        init[f.name] = conditionalPreloadValue(f, src);
+        continue;
+      }
       // createOnly (mật khẩu) không bao giờ nạp từ bản ghi khi sửa.
       const v = f.createOnly ? null : src[f.name];
-      init[f.name] = v == null ? (f.defaultValue ?? (f.name === 'zt' ? '1' : '')) : String(v);
+      init[f.name] =
+        v == null
+          ? (f.defaultValue ?? (f.name === 'zt' ? '1' : ''))
+          : f.type === 'date'
+            ? dateInputValue(v)
+            : // dot-1932: preload select dem trang khong khop option
+              // da trim (select trang gia); submit von trim nen
+              // payload khong doi.
+              f.type === 'select'
+              ? String(v).trim()
+              : String(v);
     }
+    // dot-1737: preload tab khang sinh theo kssId nhu goc
+    // GetKssById; loi nap thi de trong (kssType1 required chan luu
+    // khi isKss=1, khong ghi de du lieu cu) va bao loi.
+    if (config.medicineAntibiotic && src.kssId != null && String(src.kssId).trim() !== '') {
+      init.kssId = String(src.kssId).trim();
+      try {
+        const kss = await bffGet('SysMedicine_GetKssById', { Id: init.kssId });
+        if (formReqRef.current !== req) return;
+        if (kss && typeof kss === 'object' && !Array.isArray(kss)) {
+          Object.assign(init, antibioticFormFromKss(kss as Row));
+        }
+      } catch (e) {
+        if (formReqRef.current !== req) return;
+        setError(friendlyErrorMessage(e, 'Không tải được thông tin kháng sinh của thuốc'));
+      }
+    }
+    if (formReqRef.current !== req) return;
     setForm(init);
     setInitialForm(init);
+    loadDuties(id === '—' ? '' : id);
   }
 
   async function submitForm() {
-    if (!config.submitAction || !form) return;
+    if (!config.submitAction || !form || writeBusyRef.current) return;
     setNotice('');
     setError('');
     const entity: Record<string, unknown> = {};
     const nested: Record<string, Record<string, unknown>> = {};
+    const topLevel: Record<string, unknown> = {};
     let hasValue = false;
-    for (const f of config.fields) {
+    for (const f of formFields(config.fields)) {
       if (f.createOnly && editingId) continue;
+      // dot-1726: div an theo loai khong validate/khong gui nhu goc
+      // chi suy rel_value tu div dang hien.
+      if (!fieldVisibleInForm(f, form)) continue;
       // Mật khẩu không trim (khoảng trắng có thể là một phần mật khẩu).
       const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();
       if (f.required && v.trim() === '') {
@@ -267,15 +1475,22 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setError(`Trường ${f.label} chưa đúng định dạng email`);
         return;
       }
-      if (v !== '') {
-        const value = f.type === 'number' ? Number(v) : v;
+      // dot-1737: subfield tab khang sinh khong vao entity thuoc,
+      // ghi rieng qua SubmitKssForm truoc khi luu thuoc nhu SaveKss.
+      const submitted = fieldSubmitValue(f, v);
+      if (submitted.include && !f.submitExclude) {
+        const value = submitted.value;
         if (f.submitAs) {
           const [outer, inner] = f.submitAs.split('.');
           if (outer && inner) (nested[outer] ??= {})[inner] = value;
+        } else if (f.submitTopLevel) {
+          topLevel[f.name] = value;
         } else {
-          entity[f.name] = value;
+          entity[f.submitAsEntity ?? f.name] = value;
+          // dot-1726: rel_lxywcode/rel_lxywdesc suy theo loai nhu goc.
+          if (f.submitDerived) Object.assign(entity, f.submitDerived);
         }
-        if (f.name !== 'zt' && f.type !== 'password') hasValue = true;
+        if (v !== '' && f.name !== 'zt' && f.type !== 'password' && !f.submitTopLevel) hasValue = true;
       }
     }
     if (!hasValue && !editingId) {
@@ -283,32 +1498,78 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       return;
     }
     if (editingId) entity[idField] = editingId;
+    const action = editingId ? (config.updateAction ?? config.submitAction) : config.submitAction;
+    if (!action) return;
+    // dot-1737: validate khoang + SaveKss truoc nhu submitForm goc.
+    if (config.medicineAntibiotic) {
+      const rangeError = antibioticRangeError(form);
+      if (rangeError) {
+        setError(rangeError);
+        return;
+      }
+    }
+    writeBusyRef.current = true;
     try {
-      const data = await bffPost(config.submitAction, {
+      if (config.medicineAntibiotic) {
+        if ((form.isKss ?? '').trim() === '1') {
+          const kssData = await bffPost('SysMedicine_SubmitKssForm', {
+            entity: antibioticKssEntity(form),
+          });
+          const kssId = antibioticAckId(kssData);
+          if (!kssId) throw new Error('Lưu kháng sinh thất bại');
+          entity.kssId = kssId;
+        } else {
+          entity.kssId = '';
+        }
+      }
+      const dutyList = config.staffDutyList
+        ? dutyListSubmitValue(dutyLoaded, dutySelected)
+        : undefined;
+      const data = await bffPost(action, {
         ...(editingId ? { keyValue: editingId } : {}),
         ...(config.flatSubmit ? entity : {}),
         ...nested,
+        ...topLevel,
+        ...(dutyList !== undefined ? { dutyList } : {}),
+        ...libraryScopePayload(config),
         entity,
       });
       setNotice(ackMessage(data));
       setForm(null);
       setEditingId('');
-      await load(page, keyword, search);
+      await load(page, appliedKeyword, appliedSearch);
     } catch (e) {
       // Không giữ mật khẩu trong state sau khi lưu lỗi.
       setForm((prev) => {
         if (!prev) return prev;
         const next = { ...prev };
-        for (const f of config.fields) if (f.type === 'password') next[f.name] = '';
+        for (const f of formFields(config.fields)) if (f.type === 'password') next[f.name] = '';
         return next;
       });
       setError(friendlyErrorMessage(e, 'Lưu thất bại'));
+    } finally {
+      writeBusyRef.current = false;
     }
   }
 
   async function runAction(a: BaseRowAction, row?: Row) {
+    if (writeBusyRef.current) return;
+    // dot-1494: nút ẩn theo showWhen thì không POST dù gọi thẳng.
+    if (row && !rowActionVisible(a, row)) return;
+    // dot-1470: kiểm chọn trước confirm như btn_Sync1 gốc; chưa chọn thì
+    // không POST (backend cũng Fail "Vui lòng chọn mục cần đồng bộ").
+    const multi = multiSelectPayload(a, selectedIds);
+    if (multi === null) {
+      setNotice('');
+      setError(
+        selectedIdList(selectedIds).length > 500
+          ? 'Mỗi lần chỉ đồng bộ tối đa 500 mục.'
+          : 'Vui lòng chọn ít nhất một bản ghi',
+      );
+      return;
+    }
     if (a.confirm && !window.confirm(a.confirm)) return;
-    const payload: Record<string, unknown> = {};
+    const payload: Record<string, unknown> = { ...multi };
     for (const [param, src] of Object.entries(a.params ?? {})) {
       payload[param] = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
     }
@@ -333,31 +1594,38 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     setNotice('');
     setError('');
+    writeBusyRef.current = true;
     try {
       const data = await bffPost(a.action, payload);
       setNotice(ackMessage(data));
-      await load(page, keyword, search);
+      await load(page, appliedKeyword, appliedSearch);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
+    } finally {
+      writeBusyRef.current = false;
     }
   }
 
   async function deleteRow(row: Row) {
-    if (!config.deleteAction) return;
+    if (!config.deleteAction || writeBusyRef.current) return;
     const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
     if (!window.confirm(`Xóa bản ghi ${id}? Thao tác này ghi thật vào hệ thống.`)) return;
     setNotice('');
     setError('');
+    writeBusyRef.current = true;
     try {
       const data = await bffPost(config.deleteAction, { keyValue: id, entity: { [idField]: id } });
       setNotice(ackMessage(data));
-      await load(page, keyword, search);
+      await load(page, appliedKeyword, appliedSearch);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xóa thất bại'));
+    } finally {
+      writeBusyRef.current = false;
     }
   }
 
   async function openEmpowerment(row: Row) {
+    const req = ++empReqRef.current;
     setNotice('');
     setError('');
     setEmpLoading(true);
@@ -366,44 +1634,182 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         bffGet('SysMedicine_GetAllYfbm', {}),
         bffGet('SysMedicine_GetEmpowermentPharmacyDepartment', { ypId: fmt(row[idField] ?? '') }),
       ]);
-      setEmpDepts(normalizeRows(all).rows);
-      setEmpSelected(normalizeRows(current).rows.map((r) => fmt(r.yfbmCode ?? '')).filter(Boolean));
+      if (empReqRef.current !== req) return;
+      const emp = empowermentFromRows(all, current);
+      setEmpDepts(emp.depts);
+      setEmpSelected(emp.selected);
       setEmpRow(row);
     } catch (e) {
+      if (empReqRef.current !== req) return;
       setError(friendlyErrorMessage(e, 'Không tải được ủy quyền khoa dược'));
     } finally {
-      setEmpLoading(false);
+      if (empReqRef.current === req) setEmpLoading(false);
     }
   }
 
   async function saveEmpowerment() {
-    if (!empRow) return;
+    if (!empRow || empLoading) return;
+    const row = empRow;
     if (empSelected.length === 0) {
       setError('Vui lòng chọn ít nhất một khoa dược được ủy quyền');
       return;
     }
+    // dot-1962 fix-forward verify dot-1950: seq sau validate +
+    // writeBusyRef chung chong ghi cheo panel voi submit/action.
+    if (writeBusyRef.current) return;
+    const req = ++empReqRef.current;
     setNotice('');
     setError('');
     setEmpLoading(true);
+    writeBusyRef.current = true;
     try {
       const data = await bffPost('SysMedicine_SubmitEmpowermentPharmacyDepartment', {
-        keyValue: fmt(empRow[idField] ?? ''),
-        ypCode: fmt(empRow.ypCode ?? ''),
+        keyValue: fmt(row[idField] ?? ''),
+        ypCode: fmt(row.ypCode ?? ''),
         p: empSelected,
       });
+      if (empReqRef.current !== req) return;
       setNotice(ackMessage(data));
       const current = await bffGet('SysMedicine_GetEmpowermentPharmacyDepartment', {
-        ypId: fmt(empRow[idField] ?? ''),
+        ypId: fmt(row[idField] ?? ''),
       });
-      setEmpSelected(normalizeRows(current).rows.map((r) => fmt(r.yfbmCode ?? '')).filter(Boolean));
+      if (empReqRef.current !== req) return;
+      setEmpSelected(empowermentFromRows([], current).selected);
     } catch (e) {
+      if (empReqRef.current !== req) return;
       setError(friendlyErrorMessage(e, 'Lưu ủy quyền khoa dược thất bại'));
     } finally {
-      setEmpLoading(false);
+      writeBusyRef.current = false;
+      if (empReqRef.current === req) setEmpLoading(false);
     }
   }
 
-  const hasRowButtons = Boolean(config.submitAction || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment);
+  async function loadAuthorityGrid(row: Row, page: number, keyword: string) {
+    const gh = row.gh == null ? '' : String(row.gh).trim();
+    if (!gh) {
+      // Thieu gh thi khong goi GetGridQx: backend loc b.gh=@gh rong
+      // se tra [] va UI se bao "chua gan quyen" gia cho nhan vien
+      // khong xac dinh duoc (goc chi tai Qx khi chon dong co gh).
+      setError('Vui lòng chọn nhân viên có mã nhân viên để xem quyền đã gán');
+      return;
+    }
+    const params = authorityGridParams(gh, keyword, page);
+    const req = ++qxReqRef.current;
+    setQxRow(row);
+    setQxPage(Number(params.page));
+    setQxSearch(params.keyword);
+    setQxLoading(true);
+    setQxError('');
+    try {
+      const data = await bffGet('SysMedicineAuthorityRelation_GetGridQx', params);
+      if (qxReqRef.current !== req) return;
+      setQxRows(authorityGridRowsFromRows(data));
+    } catch (e) {
+      if (qxReqRef.current !== req) return;
+      setQxRows([]);
+      setQxError(friendlyErrorMessage(e, 'Không tải được quyền đã gán'));
+    } finally {
+      if (qxReqRef.current === req) setQxLoading(false);
+    }
+  }
+
+  function openAuthorityGrid(row: Row) {
+    setNotice('');
+    setError('');
+    setQxKeyword('');
+    void loadAuthorityGrid(row, 1, '');
+  }
+
+  async function openAuthorityAssignment(row: Row) {
+    const gh = row.gh == null ? '' : String(row.gh).trim();
+    setNotice('');
+    if (!gh) {
+      // Goc btn_edit chan khi chua chon ban ghi; thieu gh thi khong goi
+      // GetAuthorityList (backend tra cay khong checkstate, luu se ghi sai).
+      setError('Vui lòng chọn nhân viên có mã nhân viên để gán quyền');
+      return;
+    }
+    setError('');
+    const req = ++authReqRef.current;
+    setAuthLoading(true);
+    setAuthLoaded(false);
+    setAuthKeyword('');
+    try {
+      const data = await bffGet('SysMedicineAuthorityRelation_GetAuthorityList', { gh });
+      if (authReqRef.current !== req) return;
+      const tree = authorityTreeFromRows(data);
+      setAuthGroups(tree.groups);
+      setAuthSelected(tree.selected);
+      setAuthRow(row);
+      setAuthLoaded(true);
+    } catch (e) {
+      if (authReqRef.current !== req) return;
+      setAuthRow(null);
+      setError(friendlyErrorMessage(e, 'Không tải được danh sách quyền ủy quyền'));
+    } finally {
+      if (authReqRef.current === req) setAuthLoading(false);
+    }
+  }
+
+  async function saveAuthorityAssignment() {
+    if (!authRow || !authLoaded) return;
+    const gh = authRow.gh == null ? '' : String(authRow.gh).trim();
+    if (!gh) {
+      setError('Vui lòng chọn nhân viên có mã nhân viên để gán quyền');
+      return;
+    }
+    if (
+      authSelected.length === 0 &&
+      !window.confirm('Chưa chọn quyền nào — lưu sẽ xóa hết ủy quyền thuốc của nhân viên này. Tiếp tục?')
+    ) {
+      return;
+    }
+    setNotice('');
+    setError('');
+    // dot-1950: mo gan quyen nhan vien khac trong luc luu thi
+    // reload cay cu khong duoc ghi de authGroups/authSelected
+    // cua nhan vien moi (luu tiep se gui csv cay cu cho gh moi).
+    // dot-1962 fix-forward verify dot-1950: writeBusyRef chung.
+    if (writeBusyRef.current) return;
+    const req = ++authReqRef.current;
+    setAuthLoading(true);
+    writeBusyRef.current = true;
+    try {
+      const data = await bffPost('SysMedicineAuthorityRelation_UpdateAuthority', {
+        gh,
+        AuthorityList: authorityListCsv(authGroups, authSelected),
+      });
+      if (authReqRef.current !== req) return;
+      setNotice(ackMessage(data));
+      // Tai lai cay de dau tich khop du lieu vua ghi (goc reloadGrid Qx).
+      const fresh = await bffGet('SysMedicineAuthorityRelation_GetAuthorityList', { gh });
+      if (authReqRef.current !== req) return;
+      const tree = authorityTreeFromRows(fresh);
+      setAuthGroups(tree.groups);
+      setAuthSelected(tree.selected);
+      setAuthLoaded(true);
+      // dot-1520: luoi Qx dang mo cho cung nhan vien thi tai lai dung
+      // trang/loc dang xem (goc reloadGrid Qx sau khi dong Form);
+      // loi tai Qx hien trong panel Qx, khong che thong bao luu thanh cong.
+      if (qxRow && String(qxRow.gh ?? '').trim() === gh) {
+        await loadAuthorityGrid(qxRow, qxPage, qxSearch);
+      }
+    } catch (e) {
+      if (authReqRef.current !== req) return;
+      setError(friendlyErrorMessage(e, 'Lưu gán quyền thất bại'));
+    } finally {
+      writeBusyRef.current = false;
+      if (authReqRef.current === req) setAuthLoading(false);
+    }
+  }
+
+  const hasRowButtons = Boolean((config.submitAction && !config.hideEdit) || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment || config.medicineAuthorityAssignment);
+  const hasMultiSelect = Boolean((config.toolbarActions ?? []).some((a) => a.selectedIdsParam));
+  const pageIds = rows
+    // dot-1950: id dem trang vao selectedIds dem, lech id da trim noi khac.
+    .map((r) => (r[idField] == null ? '' : String(r[idField]).trim()))
+    .filter((id) => selectedIdList([id]).length === 1);
+  const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
 
   return (
     <section aria-label={config.title} className="mt-4 min-w-0 max-w-full">
@@ -433,30 +1839,56 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               className={inputCls}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
-              placeholder="Tìm theo mã / tên"
+              onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
+              placeholder={config.keywordPlaceholder ?? 'Tìm theo mã / tên'}
             />
           </label>
         ) : null}
         {(config.searchFields ?? []).map((f) => (
           <label key={f.name} className="min-w-0 flex-1 basis-40 text-sm text-slate-700">
             {f.label}
-            <input
-              className={inputCls}
-              value={search[f.name] ?? ''}
-              onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
-              onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
-              placeholder={f.placeholder ?? f.label}
-            />
+            {f.type === 'select' ? (
+              <select
+                className={inputCls}
+                value={search[f.name] ?? ''}
+                onChange={(e) => {
+                  const next = { ...search, [f.name]: e.target.value };
+                  setSearch(next);
+                  // dot-1962: select ap ngay nhung khong keo theo
+                  // draft keyword/text chua bam Tim.
+                  const nextApplied = { ...appliedSearch, [f.name]: e.target.value };
+                  setAppliedSearch(nextApplied);
+                  setPage(1);
+                  void load(1, appliedKeyword, nextApplied);
+                }}
+              >
+                {[
+                  ...(f.options ?? []),
+                  // dot-1872: options live cua searchField FK sau
+                  // option tinh goc ('' ==Vui long chon==), bo trung
+                  // value tinh de khong trung key.
+                  ...(dictOptions[f.name] ?? []).filter(
+                    (o) => !(f.options ?? []).some((s) => s.value === o.value),
+                  ),
+                ].map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            ) : (
+              <input
+                className={inputCls}
+                value={search[f.name] ?? ''}
+                onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+                onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
+                placeholder={f.placeholder ?? f.label}
+              />
+            )}
           </label>
         ))}
         <button
           type="button"
           className={btnCls}
-          onClick={() => {
-            setPage(1);
-            void load(1, keyword, search);
-          }}
+          onClick={applySearch}
         >
           Tìm kiếm
         </button>
@@ -467,7 +1899,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ) : null}
         {(config.toolbarActions ?? []).map((a) => (
           <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a)}>
-            {a.label}
+            {a.selectedIdsParam ? `${a.label} (${selectedIds.length})` : a.label}
           </button>
         ))}
       </div>
@@ -477,6 +1909,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <caption className="sr-only">{config.title}</caption>
           <thead className="bg-slate-50 text-slate-700">
             <tr>
+              {hasMultiSelect ? (
+                <th className="whitespace-nowrap px-3 py-2 font-semibold">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5"
+                    aria-label="Chọn tất cả bản ghi trên trang"
+                    checked={allPageSelected}
+                    disabled={pageIds.length === 0}
+                    onChange={(e) => setSelectedIds(e.target.checked ? pageIds : [])}
+                  />
+                </th>
+              ) : null}
               {columns.map((c) => (
                 <th key={c.key} className="whitespace-nowrap px-3 py-2 font-semibold">{c.label}</th>
               ))}
@@ -485,35 +1929,83 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>Đang tải dữ liệu thật…</td></tr>
+              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>Đang tải dữ liệu thật…</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>Chưa có dữ liệu.</td></tr>
+              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>Chưa có dữ liệu.</td></tr>
             ) : (
               rows.map((row, i) => (
                 <tr key={fmt(row[idField] ?? i)} className="border-t border-slate-100">
+                  {hasMultiSelect ? (
+                    <td className="whitespace-nowrap px-3 py-2">
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5"
+                        aria-label={`Chọn bản ghi ${row[idField] == null ? '' : String(row[idField]).trim()}`}
+                        checked={selectedIds.includes(row[idField] == null ? '' : String(row[idField]).trim())}
+                        disabled={selectedIdList([row[idField] == null ? '' : String(row[idField]).trim()]).length !== 1}
+                        onChange={(e) => {
+                          const id = row[idField] == null ? '' : String(row[idField]).trim();
+                          setSelectedIds(
+                            e.target.checked
+                              ? [...selectedIds, id]
+                              : selectedIds.filter((c) => c !== id),
+                          );
+                        }}
+                      />
+                    </td>
+                  ) : null}
                   {columns.map((c) => (
                     <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
                       {c.key === 'zt'
-                        ? String(row[c.key]) === '1'
+                        ? String(row[c.key] ?? '').trim() === '1'
                           ? 'Đang dùng (1)'
-                          : String(row[c.key]) === '0'
+                          : String(row[c.key] ?? '').trim() === '0'
                             ? 'Ngừng dùng (0)'
                             : formatCellValue(row[c.key], c.key)
-                        : formatCellValue(row[c.key], c.key)}
+                        : (knownSelectCellLabel(c.key, row[c.key], c.options) ??
+                          knownFlagCellLabel(c.key, row[c.key], row) ??
+                          (c.liveOptions
+                            ? (dictOptions[c.key]?.find(
+                                // dot-1932: ma dong dem trang khop option da trim.
+                                (o) => o.value === String(row[c.key] ?? '').trim(),
+                              )?.label ?? formatCellValue(row[c.key], c.key))
+                            : formatCellValue(row[c.key], c.key)))}
                     </td>
                   ))}
                   {hasRowButtons ? (
                     <td className="whitespace-nowrap px-3 py-2">
                       <div className="flex flex-wrap gap-1">
-                        {config.submitAction ? (
-                          <button type="button" className={btnGhostCls} onClick={() => void openEdit(row)}>Sửa</button>
+                        {config.submitAction && !config.hideEdit ? (
+                          <button
+                            type="button"
+                            className={btnGhostCls}
+                            disabled={Boolean(config.editGateAllowEdit && allowEditBlocksEdit(row))}
+                            title={
+                              config.editGateAllowEdit && allowEditBlocksEdit(row)
+                                ? 'Bản ghi này không cho phép sửa (Cho phép sửa: Không)'
+                                : undefined
+                            }
+                            onClick={() => void openEdit(row)}
+                          >
+                            Sửa
+                          </button>
                         ) : null}
                         {config.pharmacyEmpowerment ? (
                           <button type="button" className={btnGhostCls} disabled={empLoading} onClick={() => void openEmpowerment(row)}>
                             Ủy quyền khoa dược
                           </button>
                         ) : null}
-                        {(config.rowActions ?? []).map((a) => (
+                        {config.medicineAuthorityAssignment ? (
+                          <>
+                            <button type="button" className={btnGhostCls} disabled={qxLoading} onClick={() => openAuthorityGrid(row)}>
+                              Quyền đã gán
+                            </button>
+                            <button type="button" className={btnGhostCls} disabled={authLoading} onClick={() => void openAuthorityAssignment(row)}>
+                              Gán quyền
+                            </button>
+                          </>
+                        ) : null}
+                        {(config.rowActions ?? []).filter((a) => rowActionVisible(a, row)).map((a) => (
                           <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a, row)}>
                             {a.label}
                           </button>
@@ -542,7 +2034,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           onClick={() => {
             const p = page - 1;
             setPage(p);
-            void load(p, keyword, search);
+            void load(p, appliedKeyword, appliedSearch);
           }}
         >
           Trang trước
@@ -554,7 +2046,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           onClick={() => {
             const p = page + 1;
             setPage(p);
-            void load(p, keyword, search);
+            void load(p, appliedKeyword, appliedSearch);
           }}
         >
           Trang sau
@@ -590,7 +2082,220 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button type="button" className={btnCls} disabled={empLoading} onClick={() => void saveEmpowerment()}>
               Lưu ủy quyền
             </button>
-            <button type="button" className={btnGhostCls} onClick={() => setEmpRow(null)}>
+            <button
+              type="button"
+              className={btnGhostCls}
+              onClick={() => {
+                ++empReqRef.current;
+                setEmpLoading(false);
+                setEmpRow(null);
+              }}
+            >
+              Đóng
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {qxRow && config.medicineAuthorityAssignment ? (
+        <div className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 className="text-base font-semibold text-slate-900">
+            Quyền đã gán — {fmt(qxRow.Name ?? '')} ({fmt(qxRow.gh ?? '')})
+          </h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Lưới quyền ủy quyền thuốc hiện tại của nhân viên, chỉ đọc như lưới phía phải trang gốc. Muốn thay đổi, bấm Gán quyền.
+          </p>
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <label className="min-w-0 flex-1 basis-48 text-sm text-slate-700">
+              Mã quyền / Tên quyền
+              <input
+                className={inputCls}
+                value={qxKeyword}
+                onChange={(e) => setQxKeyword(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void loadAuthorityGrid(qxRow, 1, qxKeyword);
+                }}
+                placeholder="Mã quyền/Tên quyền"
+              />
+            </label>
+            <button
+              type="button"
+              className={btnCls}
+              disabled={qxLoading}
+              onClick={() => void loadAuthorityGrid(qxRow, 1, qxKeyword)}
+            >
+              Tìm quyền
+            </button>
+            <button
+              type="button"
+              className={btnGhostCls}
+              onClick={() => {
+                qxReqRef.current += 1;
+                setQxRow(null);
+                setQxRows([]);
+                setQxError('');
+                setQxLoading(false);
+              }}
+            >
+              Đóng
+            </button>
+          </div>
+          {qxError ? (
+            <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+              {qxError}
+            </p>
+          ) : null}
+          <div className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200">
+            <table className="min-w-[480px] w-full text-left text-sm">
+              <caption className="sr-only">Quyền ủy quyền thuốc đã gán</caption>
+              <thead className="bg-slate-50 text-slate-700">
+                <tr>
+                  <th className="whitespace-nowrap px-3 py-2 font-semibold">Họ tên</th>
+                  <th className="whitespace-nowrap px-3 py-2 font-semibold">Mã quyền</th>
+                  <th className="whitespace-nowrap px-3 py-2 font-semibold">Quyền</th>
+                </tr>
+              </thead>
+              <tbody>
+                {qxLoading ? (
+                  <tr><td className="px-3 py-3 text-slate-600" colSpan={3}>Đang tải quyền đã gán…</td></tr>
+                ) : qxRows.length === 0 ? (
+                  <tr>
+                    <td className="px-3 py-3 text-slate-600" colSpan={3}>
+                      {qxError
+                        ? 'Chưa tải được quyền đã gán.'
+                        : qxSearch
+                          ? `Không có quyền nào khớp “${qxSearch}”.`
+                          : 'Nhân viên này chưa được gán quyền ủy quyền thuốc.'}
+                    </td>
+                  </tr>
+                ) : (
+                  qxRows.map((r, i) => (
+                    <tr key={`${r.qxCode}-${r.qxmc}-${i}`} className="border-t border-slate-100">
+                      <td className="max-w-[240px] break-words px-3 py-2 text-slate-800">{r.name || '—'}</td>
+                      <td className="max-w-[240px] break-words px-3 py-2 text-slate-800">{r.qxCode || '—'}</td>
+                      <td className="max-w-[240px] break-words px-3 py-2 text-slate-800">{r.qxmc || '—'}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            <span>
+              Trang {qxPage} — {qxRows.length} quyền trên trang này
+            </span>
+            <button
+              type="button"
+              className={btnGhostCls}
+              disabled={qxPage <= 1 || qxLoading}
+              onClick={() => void loadAuthorityGrid(qxRow, qxPage - 1, qxSearch)}
+            >
+              Trang trước
+            </button>
+            <button
+              type="button"
+              className={btnGhostCls}
+              disabled={qxLoading || qxRows.length < AUTHORITY_GRID_PAGE_SIZE}
+              onClick={() => void loadAuthorityGrid(qxRow, qxPage + 1, qxSearch)}
+            >
+              Trang sau
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {authRow && config.medicineAuthorityAssignment ? (
+        <div className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 className="text-base font-semibold text-slate-900">
+            Gán quyền — {fmt(authRow.Name ?? '')} ({fmt(authRow.gh ?? '')})
+          </h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Tích quyền ủy quyền thuốc cho nhân viên, đúng cây quyền biểu mẫu gốc. Lưu sẽ thay tập quyền hiện tại bằng tập đã chọn; bỏ tích hết rồi lưu là xóa hết ủy quyền.
+          </p>
+          <label className="mt-3 block min-w-0 text-sm text-slate-700">
+            Tên quyền
+            <input
+              className={inputCls}
+              value={authKeyword}
+              onChange={(e) => setAuthKeyword(e.target.value)}
+              placeholder="Lọc theo tên / mã quyền"
+            />
+          </label>
+          {authGroups.map((g) => {
+            const kw = authKeyword.trim().toLowerCase();
+            const leaves = kw
+              ? g.leaves.filter((l) => l.text.toLowerCase().includes(kw) || l.value.toLowerCase().includes(kw))
+              : g.leaves;
+            if (kw && leaves.length === 0) return null;
+            const pickedCount = g.leaves.filter((l) => authSelected.includes(l.id)).length;
+            return (
+              <fieldset key={g.id || g.text} className="mt-3">
+                <legend className="text-sm font-medium text-slate-800">
+                  <label className="flex min-h-[40px] items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5"
+                      aria-label={`Chọn tất cả quyền nhóm ${g.text}`}
+                      checked={g.leaves.length > 0 && pickedCount === g.leaves.length}
+                      ref={(el) => {
+                        if (el) el.indeterminate = pickedCount > 0 && pickedCount < g.leaves.length;
+                      }}
+                      disabled={g.leaves.length === 0}
+                      onChange={(e) => {
+                        const ids = g.leaves.map((l) => l.id);
+                        setAuthSelected(
+                          e.target.checked
+                            ? [...authSelected, ...ids.filter((id) => !authSelected.includes(id))]
+                            : authSelected.filter((id) => !ids.includes(id)),
+                        );
+                      }}
+                    />
+                    {g.text} ({pickedCount}/{g.leaves.length})
+                  </label>
+                </legend>
+                {leaves.length === 0 ? (
+                  <p className="mt-1 text-sm text-slate-600">Chưa có quyền hiệu lực trong nhóm này.</p>
+                ) : (
+                  <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {leaves.map((l) => (
+                      <label key={l.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5"
+                          checked={authSelected.includes(l.id)}
+                          onChange={(e) =>
+                            setAuthSelected(
+                              e.target.checked
+                                ? [...authSelected, l.id]
+                                : authSelected.filter((c) => c !== l.id),
+                            )
+                          }
+                        />
+                        {l.value ? `${l.text} (${l.value})` : l.text}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
+            );
+          })}
+          {authGroups.length === 0 ? (
+            <p className="mt-2 text-sm text-slate-600">Chưa có quyền ủy quyền hiệu lực.</p>
+          ) : null}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={btnCls} disabled={authLoading || !authLoaded} onClick={() => void saveAuthorityAssignment()}>
+              Lưu gán quyền
+            </button>
+            <button
+              type="button"
+              className={btnGhostCls}
+              onClick={() => {
+                authReqRef.current += 1;
+                setAuthLoading(false); // dot-1950: dong luc dang tai khong ket loading
+                setAuthRow(null);
+                setAuthLoaded(false);
+              }}
+            >
               Đóng
             </button>
           </div>
@@ -603,7 +2308,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {config.fields.map((f) => (
+            {formFields(config.fields)
+              // dot-1462: createOnly không phải mật khẩu (asLoginUser) ẩn
+              // hẳn khi sửa như gốc ẩn #divCreateAsLoginUser; mật khẩu giữ
+              // ô ****** disabled như trước.
+              .filter((f) => !(f.createOnly && editingId && f.type !== 'password'))
+              // dot-1726: div dieu kien theo loai (getSelectByLx goc).
+              .filter((f) => fieldVisibleInForm(f, form))
+              .map((f) => (
               <label key={f.name} className="min-w-0 text-sm text-slate-700">
                 {f.label}
                 {f.required ? ' *' : ''}
@@ -619,30 +2331,98 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <select
                     className={inputCls}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                    onChange={(e) => {
+                      // dot-1627: đổi field cha thì xóa lựa chọn field
+                      // con phụ thuộc (bfCode khi đổi bqCode) như gốc
+                      // bindSelect nạp lại danh sách phòng.
+                      const next = { ...form, [f.name]: e.target.value };
+                      for (const dep of config.fields) {
+                        if (dep.optionsDependsOn === f.name) next[dep.name] = '';
+                      }
+                      // dot-1737: doi kssType1/2 suy qxjb tu
+                      // "Id|qxjb" nhu change handler goc.
+                      if (config.medicineAntibiotic) {
+                        const qxjb = antibioticQxjbFromType(f.name, e.target.value);
+                        if (qxjb !== null) next.qxjb = qxjb;
+                      }
+                      setForm(next);
+                    }}
                   >
-                    {(f.options ?? [
-                      { value: '1', label: 'Đang dùng (1)' },
-                      { value: '0', label: 'Ngừng dùng (0)' },
-                    ]).map((o) => (
+                    {(f.dictCode || f.optionsAction
+                      ? dictSelectOptions(dictOptions[f.name], form[f.name] ?? '')
+                      : (f.options ?? [
+                          { value: '1', label: 'Đang dùng (1)' },
+                          { value: '0', label: 'Ngừng dùng (0)' },
+                        ])
+                    ).map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
                   </select>
                 ) : (
+                  <>
                   <input
                     className={inputCls}
+                    list={f.suggestionsAction ? `${datalistIdPrefix}-${f.name}` : undefined}
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
                     min={f.type === 'number' ? 0 : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                    onBlur={
+                      f.identityBlur
+                        ? (e) => {
+                            const derived = staffIdentityDerive(form.zjlx ?? '', e.target.value);
+                            if (derived) setForm((prev) => (prev ? { ...prev, ...derived } : prev));
+                          }
+                        : undefined
+                    }
                     placeholder={f.placeholder ?? f.label}
                   />
+                  {f.suggestionsAction ? (
+                    <datalist id={`${datalistIdPrefix}-${f.name}`}>
+                      {(dictOptions[f.name] ?? []).map((o) => (
+                        <option key={o.value} value={o.value} label={o.label} />
+                      ))}
+                    </datalist>
+                  ) : null}
+                  </>
                 )}
               </label>
             ))}
           </div>
+          {config.staffDutyList ? (
+            <fieldset className="mt-4">
+              <legend className="text-sm font-medium text-slate-700">Vị trí liên quan</legend>
+              {dutyError ? (
+                <p className="mt-1 text-sm text-amber-800">{dutyError}</p>
+              ) : !dutyLoaded ? (
+                <p className="mt-1 text-sm text-slate-600">Đang tải danh sách vị trí…</p>
+              ) : dutyOptions.length === 0 ? (
+                <p className="mt-1 text-sm text-slate-600">Chưa có vị trí hiệu lực.</p>
+              ) : (
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {dutyOptions.map((d) => (
+                    <label key={d.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5"
+                        checked={dutySelected.includes(d.id)}
+                        onChange={(e) =>
+                          setDutySelected(
+                            e.target.checked
+                              ? [...dutySelected, d.id]
+                              : dutySelected.filter((c) => c !== d.id),
+                          )
+                        }
+                      />
+                      {d.text}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+          ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={btnCls} onClick={() => void submitForm()}>
               Lưu
@@ -651,6 +2431,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               type="button"
               className={btnGhostCls}
               onClick={() => {
+                ++formReqRef.current; // dot-1950: preload muon khong mo lai form
+                dutyReqRef.current += 1;
                 setForm(null);
                 setEditingId('');
               }}

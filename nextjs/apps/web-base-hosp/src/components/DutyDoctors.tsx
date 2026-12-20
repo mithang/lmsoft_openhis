@@ -13,6 +13,13 @@ import type { Row } from './CatalogClient';
  * nên không bao giờ khớp — probe dot-55 đã thử cả Data="gatjys" vẫn 0 dòng).
  * Khi 0 dòng, trang hiện đúng trạng thái rỗng kèm ghi chú này, không bịa dòng nào.
  */
+function cell(v: unknown): string {
+  // dot-1962: ten/ma dem-trang hien nguyen van/o trong thay vi —.
+  if (v === null || v === undefined) return '—';
+  const s = String(v).trim();
+  return s || '—';
+}
+
 export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -43,7 +50,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
   return (
     <section aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6" data-testid="duty-doctors">
       <h2 className="text-lg font-semibold text-slate-900">
-        Bác sĩ ngoại trú — chức vụ “{dutyName}” ({dutyCode})
+        Bác sĩ ngoại trú — chức vụ “{dutyName.trim() || '—'}” ({dutyCode.trim() || '—'})
       </h2>
       {loadError ? (
         <div data-testid="duty-doctors-error">
@@ -68,13 +75,13 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
           <AppTable
             caption="Danh sách bác sĩ ngoại trú theo chức vụ"
             columns={[
-              { key: 'staffName', header: 'Tên bác sĩ', render: (r: Row) => String(r.staffName ?? '—') },
-              { key: 'staffGh', header: 'Mã nhân viên', render: (r: Row) => String(r.staffGh ?? '—') },
-              { key: 'staffPY', header: 'Mã vần', render: (r: Row) => String(r.staffPY ?? '—') },
-              { key: 'dutyName', header: 'Chức vụ', render: (r: Row) => String(r.dutyName ?? '—') },
+              { key: 'staffName', header: 'Tên bác sĩ', render: (r: Row) => cell(r.staffName) },
+              { key: 'staffGh', header: 'Mã nhân viên', render: (r: Row) => cell(r.staffGh) },
+              { key: 'staffPY', header: 'Mã đầu chữ', render: (r: Row) => cell(r.staffPY) },
+              { key: 'dutyName', header: 'Chức vụ', render: (r: Row) => cell(r.dutyName) },
             ]}
             rows={rows}
-            getRowKey={(r, i) => String(r.staffId ?? i)}
+            getRowKey={(r, i) => String(r.staffId ?? '').trim() || String(i)}
             emptyTitle="Chưa có bác sĩ ngoại trú nào"
           />
           <p className="mt-2 text-sm text-slate-600" data-testid="duty-doctors-count">

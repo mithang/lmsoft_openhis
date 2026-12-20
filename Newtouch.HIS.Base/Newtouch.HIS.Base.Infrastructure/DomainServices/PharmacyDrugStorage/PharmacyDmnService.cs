@@ -31,7 +31,7 @@ namespace Newtouch.HIS.DomainServices
         /// <returns></returns>
         public IList<PharmacyWindowVO> GetPagintionList(Pagination pagination, string organizeId, string keyword = null)
         {
-            var strSql = @"select yfck.yfckId,yfck.yfckCode,yfck.yfckmc,yfck.zt,yfck.px,yfck.CreateTime,yfck.CreatorCode
+            var strSql = @"select yfck.yfckId,yfck.yfckCode,yfck.yfckmc,yfck.zt,yfck.px,yfck.CreateTime,yfck.CreatorCode,yfck.LastModifierCode,yfck.LastModifyTime
         from xt_yfck yfck
     where yfck.OrganizeId=@OrganizeId
 and (isnull(@keyword, '') = '' or yfck.yfckCode like @searchkeyword or yfck.yfckmc like @searchkeyword )";

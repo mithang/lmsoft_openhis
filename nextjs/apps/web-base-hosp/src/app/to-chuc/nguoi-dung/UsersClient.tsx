@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 
@@ -32,8 +32,10 @@ interface ListResponse {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1941: ten/ma dem trang hien nguyen van, trang dem khong
+  // thanh —; trim hien thi.
+  const s = v === null || v === undefined ? '' : String(v).trim();
+  return s ? s : '—';
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
@@ -44,8 +46,9 @@ export function lockText(locked: boolean | null): string {
 }
 
 function shortOrgId(organizeId: string | null): string {
-  if (!organizeId) return '—';
-  return organizeId.length > 13 ? `${organizeId.slice(0, 8)}…` : organizeId;
+  const id = (organizeId ?? '').trim();
+  if (!id) return '—';
+  return id.length > 13 ? `${id.slice(0, 8)}…` : id;
 }
 
 const PAGE_SIZES = [5, 10] as const;
@@ -68,7 +71,12 @@ export function UsersClient() {
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
+  // dot-1941: load khong seq - doi trang/tu khoa/khoa nhanh, phan
+  // hoi cham cua yeu cau cu ghi de ket qua moi (mau seqRef cac
+  // component tim kiem khac). Chi yeu cau moi nhat duoc ghi state.
+  const seqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setRows(null);
     setLoadError(null);
     const params = new URLSearchParams({
@@ -88,9 +96,11 @@ export function UsersClient() {
             (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
         );
       }
+      if (seq !== seqRef.current) return;
       setRows(body.data);
       setTotal(typeof body.total === 'number' ? body.total : body.data.length);
     } catch (e: unknown) {
+      if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
   }, [page, pageSize, order, appliedKeyword, dept]);
@@ -108,8 +118,12 @@ export function UsersClient() {
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
         const seen = new Map<string, string>();
         for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
+          // dot-1924: ma khoa dem trang/trang cung dich BFF trim.
+          const code = (row.departmentCode ?? '').trim();
+          if (code && !seen.has(code)) {
+            // dot-1941: ten khoa dem trang lam nhan dem + sort
+            // localeCompare dua khoa dem len dau sai thu tu.
+            seen.set(code, row.departmentName?.trim() ? row.departmentName.trim() : code);
           }
         }
         if (!cancelled) {
@@ -257,14 +271,16 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                r.departmentName ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                r.departmentName?.trim()
+                  ? `${r.departmentName.trim()} (${text(r.departmentCode)})`
+                  : text(r.departmentCode),
             },
             {
               key: 'org',
               header: 'Tổ chức',
               render: (r: UserRow) =>
-                r.organizeName ? (
-                  r.organizeName
+                r.organizeName?.trim() ? (
+                  r.organizeName.trim()
                 ) : (
                   <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
                     {shortOrgId(r.organizeId)}
@@ -277,7 +293,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt !== null && r.zt !== undefined && r.zt !== '' ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {r.zt?.trim() ? ` (${r.zt.trim() === '1' ? 'Đang dùng' : r.zt.trim() === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt.trim()}`})` : ''}
                 </span>
               ),
             },

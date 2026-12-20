@@ -498,6 +498,17 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             try
             {
                 var target = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+                // dot-1617: Convert.ChangeType("1", typeof(bool)) throw
+                // (bi catch nuot, giu gia tri cu) — field bool goc (yjbz)
+                // nhan "1"/"true"/"on" cua checkbox nhu ApplyFlag.
+                if (target == typeof(bool) && value is string flag)
+                {
+                    var on = flag.Trim() == "1"
+                        || string.Equals(flag.Trim(), "true", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(flag.Trim(), "on", StringComparison.OrdinalIgnoreCase);
+                    prop.SetValue(entity, on);
+                    return;
+                }
                 prop.SetValue(entity, value == null ? null : Convert.ChangeType(value, target, CultureInfo.InvariantCulture));
             }
             catch { }
@@ -530,29 +541,32 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             SetProp(entity, field, on ? "1" : "0");
         }
 
-        /// <summary>dot-1613: chuẩn hoá token cờ bool trong entity TRƯỚC
-        /// Ent (checkbox FE gửi "1"/"0", form gốc post "true"/vắng mặt,
-        /// JSON bool giữ nguyên) — prop bool như SysDepartmentEntity.yjbz
-        /// không parse được "1"/"0" bằng Newtonsoft nên Ent sẽ ném lỗi;
-        /// ApplyFlag sau Ent chỉ hợp prop string ("1"/"0"). Vắng mặt/null/
-        /// rỗng giữ nguyên (sửa: Ent overlay giữ giá trị cũ; tạo mới:
-        /// mặc định false của entity như checkbox gốc không tick).</summary>
+        /// <summary>dot-1617: field bool gốc (yjbz Department) — checkbox
+        /// Next gửi "1"/"0", preload bool gửi "true"/"false"; Ent
+        /// (Newtonsoft ToObject) chưa chắc bind chuỗi "1" sang bool nên
+        /// chuẩn hoá token entity thành boolean JSON TRƯỚC Ent. Vắng
+        /// mặt giữ nguyên (sửa overlay giá trị cũ, tạo mới bool mặc
+        /// định false = checkbox gốc không checked); rỗng/null thì bỏ
+        /// hẳn property để cùng semantics vắng mặt, không ghi đè cũ.</summary>
         protected static void NormalizeBoolFlag(BaseRequest req, string field)
         {
             if (req.entity == null) return;
-            foreach (var prop in req.entity.Properties())
+            var prop = req.entity.Properties().FirstOrDefault(p =>
+                string.Equals(p.Name, field, StringComparison.OrdinalIgnoreCase));
+            if (prop == null) return;
+            var token = prop.Value;
+            if (token == null || token.Type == JTokenType.Null
+                || (token.Type == JTokenType.String && string.IsNullOrWhiteSpace(token.ToString())))
             {
-                if (!string.Equals(prop.Name, field, StringComparison.OrdinalIgnoreCase)) continue;
-                var token = prop.Value;
-                if (token == null || token.Type == JTokenType.Boolean
-                    || token.Type == JTokenType.Null) return;
-                var v = token.ToString().Trim();
-                if (v.Length == 0) return;
-                var on = v == "1" || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(v, "on", StringComparison.OrdinalIgnoreCase);
-                prop.Value = new JValue(on);
+                prop.Remove();
                 return;
             }
+            var v = token.Type == JTokenType.Boolean
+                ? (token.Value<bool>() ? "true" : "false")
+                : token.ToString().Trim();
+            var on = v == "1" || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(v, "on", StringComparison.OrdinalIgnoreCase);
+            prop.Value = new JValue(on);
         }
 
         /// <summary>Ép OrganizeId + CreatorCode (tạo mới)/LastModifierCode từ

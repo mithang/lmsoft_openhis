@@ -32,6 +32,65 @@ export function baseResultCount(data: unknown): number {
   return data == null ? 0 : 1;
 }
 
+/** dot-1470: lưới thư viện chung gốc đọc organizeId="*" (tab Thuốc/Vật tư
+ * cơ bản, CommonLibrary/Index.cshtml gridList1/3) nên BFF tự truyền
+ * orgScope="*" cho riêng CommonLibrary_GetGridJson — client không khai
+ * được (sanitize bỏ orgscope). CommonLibrary_Sync KHÔNG nhận orgScope:
+ * đích đồng bộ là tổ chức session như backend Org(r).
+ * dot-1477: 3 tab còn lại (gridList2/4/5) dùng chung action lưới với
+ * trang danh mục thường (ChargeCategory_GetTreeGridJson,
+ * SysChargeItem_GetGridJson, SysMedicalOrderFrequency_GetGridJson) nên
+ * không cấp orgScope theo action một cách vô điều kiện — trang thư
+ * viện khai marker libraryScope='common' (fixedParams) thì BFF mới cấp
+ * orgScope="*" và luôn bỏ marker khỏi payload gửi backend; trang danh
+ * mục thường không khai marker vẫn đọc tổ chức session. Marker chỉ mở
+ * quyền ĐỌC thư viện chung "*" như gốc organizeId="*", không đổi đích
+ * ghi: Sync/ghi khác không nằm trong danh sách này. */
+export const COMMON_LIBRARY_GRID_ACTIONS = new Set([
+  'ChargeCategory_GetTreeGridJson',
+  'SysChargeItem_GetGridJson',
+  'SysMedicalOrderFrequency_GetGridJson',
+]);
+
+export const COMMON_LIBRARY_FORM_ACTIONS = new Set([
+  'CommonLibrary_GetFormJson',
+  'ChargeCategory_GetFormJson',
+  'SysChargeItem_GetFormJson',
+  'SysMedicalOrderFrequency_GetFormJson',
+  'SysMedicine_SubmitForm',
+  'ChargeCategory_SubmitForm',
+  'SysChargeItem_SubmitForm',
+  'SysMedicalOrderFrequency_SubmitForm',
+]);
+
+/** dot-1627: options FK của form thư viện chung gốc nạp organizeId="*"
+ * (ChargeItemForm sfdlCode/badlCode, SysCommonMedicineAdd dlCode,
+ * SysCommonChargeCategoryForm ParentId): marker libraryScope='common'
+ * cấp orgScope="*" cho đúng 2 action options này (backend ScopeOrg);
+ * trang thường không marker vẫn đọc tổ chức session. Chỉ mở quyền
+ * ĐỌC catalog "*" như grid/form, không đổi đích ghi/Sync. */
+export const COMMON_LIBRARY_OPTIONS_ACTIONS = new Set([
+  'ChargeCategory_GetTreeSelectJson',
+  'SysMedicalRecordChargeCategory_GetListSelectJson',
+]);
+
+export function withBaseOrgScope(
+  action: string,
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  const { libraryScope, ...rest } = payload;
+  if (action === 'CommonLibrary_GetGridJson') return { ...rest, orgScope: '*' };
+  if (
+    libraryScope === 'common' &&
+    (COMMON_LIBRARY_GRID_ACTIONS.has(action) ||
+      COMMON_LIBRARY_FORM_ACTIONS.has(action) ||
+      COMMON_LIBRARY_OPTIONS_ACTIONS.has(action))
+  ) {
+    return { ...rest, orgScope: '*' };
+  }
+  return rest;
+}
+
 async function dispatch(
   req: NextRequest,
   allowlist: Record<string, 'paged' | 'rows' | 'row' | 'ack' | 'any'>,
@@ -54,7 +113,7 @@ async function dispatch(
     );
   }
   try {
-    const payload = sanitizeBasePayload(rawInput);
+    const payload = withBaseOrgScope(action, sanitizeBasePayload(rawInput));
     // page/rows từ query là chuỗi — ép số cho backend Pagination.
     for (const k of ['page', 'rows']) {
       if (typeof payload[k] === 'string') {

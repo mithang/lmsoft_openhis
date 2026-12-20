@@ -5,8 +5,10 @@ import Link from 'next/link';
 import type { SupplierRow } from './SupplierSearch';
 
 function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
+  if (v === null || v === undefined) return '—';
+  const s = String(v).trim();
+  return s || '—';
 }
 
 function field(label: string, value: unknown, testId?: string) {
@@ -52,7 +54,8 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
           setError(json.error ?? `Không tải được thông tin nhà cung cấp (HTTP ${res.status})`);
           setRow(null);
         } else {
-          setRow(json.data.find((r) => r.gysCode === gysCode) ?? null);
+          // dot-1924: BFF keyword zod trim; ma dem trang hai phia cung mot NCC.
+          setRow(json.data.find((r) => (r.gysCode ?? '').trim() === gysCode.trim() && gysCode.trim() !== '') ?? null);
         }
         setSearched(true);
       })
@@ -96,7 +99,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {field('Tên nhà cung cấp', row.gysmc, 'supplier-detail-gysmc')}
               {field('Mã nhà cung cấp', row.gysCode, 'supplier-detail-gyscode')}
-              {field('Mã vần', row.py, 'supplier-detail-py')}
+              {field('Mã đầu chữ', row.py, 'supplier-detail-py')}
               {field('Mã nội bộ', row.gysId, 'supplier-detail-gysid')}
               {field('Trạng thái', 'Đang hoạt động (chỉ trả nhà cung cấp còn hiệu lực)')}
             </dl>

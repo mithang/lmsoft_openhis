@@ -6,7 +6,20 @@ import type { MedicineRow } from './MedicineSearch';
 import { formatCellValue } from '@his-next/i18n';
 
 function cell(v: unknown, key?: string): string {
-  return formatCellValue(v, key);
+  // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
+  const s = formatCellValue(v, key).trim();
+  return s || '—';
+}
+
+/** dot-1557: nhãn Cờ BHYT — select form gốc SysMedicine/
+ * SysMedicineAdd.cshtml:176-180 (1 Có / 0 Không); giá trị khác/rỗng
+ * giữ fallback formatCellValue (mã gốc/—), không bịa nhãn. */
+export function ybbzLabelClient(code: unknown): string {
+  // dot-1962: co dem trang (' 1 ') truoc day rot nhan hien ma tho.
+  const c = String(code ?? '').trim();
+  if (c === '1') return 'Có';
+  if (c === '0') return 'Không';
+  return cell(c);
 }
 
 function field(label: string, value: unknown, testId?: string, key?: string) {
@@ -99,7 +112,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             <>
               {field('Tên thuốc', row.ypmc, 'medicine-detail-ypmc')}
               {field('Mã thuốc', row.ypCode, 'medicine-detail-ypcode')}
-              {field('Mã vần', row.py, 'medicine-detail-py')}
+              {field('Mã đầu chữ', row.py, 'medicine-detail-py')}
               {field('Mã nội bộ', row.ypId, 'medicine-detail-ypid')}
               {field('Mã đại loại thuốc', row.dlCode, 'medicine-detail-dlcode')}
             </>,
@@ -135,7 +148,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             null,
             <>
               {field('Trạng thái', row.zt, 'medicine-detail-zt', 'zt')}
-              {field('Cờ BHYT', row.ybbz, 'medicine-detail-ybbz')}
+              {field('Cờ BHYT', ybbzLabelClient(row.ybbz), 'medicine-detail-ybbz')}
               {field('Mã đường dùng', row.yfCode, 'medicine-detail-yfcode')}
             </>,
           )}

@@ -175,7 +175,7 @@ export function filterByDepartmentCode<T extends { departmentCode?: string | nul
   const want = departmentCode.trim().toLowerCase();
   if (!want) return rows;
   return rows.filter(
-    (r) => typeof r.departmentCode === 'string' && r.departmentCode.toLowerCase() === want,
+    (r) => typeof r.departmentCode === 'string' && r.departmentCode.trim().toLowerCase() === want,
   );
 }
 

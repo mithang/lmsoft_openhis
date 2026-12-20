@@ -155,11 +155,11 @@ type OrgRow = Record<string, unknown>;
  * Dòng không có cả hai cột thì giữ lại (không đủ thông tin để loại).
  */
 export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[] {
-  if (!organizeId) return rows;
-  const want = organizeId.toLowerCase();
+  const want = organizeId.trim().toLowerCase();
+  if (!want) return rows;
   return rows.filter((r) => {
-    const org = typeof r['organizeId'] === 'string' ? r['organizeId'].toLowerCase() : null;
-    const top = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].toLowerCase() : null;
+    const org = typeof r['organizeId'] === 'string' ? r['organizeId'].trim().toLowerCase() : null;
+    const top = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].trim().toLowerCase() : null;
     if (!org && !top) return true;
     return org === want || top === want;
   });

@@ -21,6 +21,9 @@ function cell(v: unknown, key?: string): string {
  */
 export function MaterialSearch() {
   const [keyword, setKeyword] = useState('');
+  // dot-1962: tu khoa da ap dung (nut Tim) tach khoi draft;
+  // chuyen trang dung applied, sua o nhap chua tim khong doi loc.
+  const [appliedKeyword, setAppliedKeyword] = useState('');
   const [rows, setRows] = useState<ChargeItemRow[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -73,12 +76,13 @@ export function MaterialSearch() {
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
+    setAppliedKeyword(keyword.trim());
     void load(keyword.trim(), 1);
   }
 
   function gotoPage(p: number) {
     if (p < 1 || p > totalPages || p === page) return;
-    void load(keyword.trim(), p);
+    void load(appliedKeyword, p);
   }
 
   return (

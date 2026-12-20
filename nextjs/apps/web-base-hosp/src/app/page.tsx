@@ -236,7 +236,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 columns={[
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc ?? '' },
                   { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode ?? '' },
-                  { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '' },
+                  { key: 'py', header: 'Mã đầu chữ', render: (r) => r.py ?? '' },
                 ]}
                 rows={pageRows.map((r) => ({ yfmc: r.yfmc, yfCode: r.yfCode, py: r.py }))}
                 emptyTitle={q ? 'Không tìm thấy cách dùng thuốc nào' : 'Chưa có cách dùng thuốc'}

@@ -63,7 +63,7 @@ x.nbdl, x.mzzybz, x.CreateTime, d.pzwh,
 d.yptssx, d.ypflCode, d.zlff, d.jzlx, d.mrbzq, d.sjap, d.zbbz, d.yl, d.yldw, d.zjtzsj,
 d.ghdw, d.ypcd, d.ypgg, d.ybdm, d.xnhybdm, d.gjybdm, c.dlmc sfdlMc, e.jxmc jxmc, f.ypflmc ypflMc, 
 case when d.ybdm IS NULL then '2' when d.ybdm IS NOT NULL AND d.LastYBUploadTime IS NOT NULL AND d.LastYBUploadTime >= d.LastModifyTime then '1' else '0' end isSynch, 
-d.gjybmc,d.ypzsm 
+d.gjybmc,d.ypzsm,x.CreatorCode,x.LastModifierCode,x.LastModifyTime,x.px
 FROM xt_yp_base as x  
 left join xt_ypsx_base as d on x.ypId = d.ypId
 left join xt_sfdl_base c on x.dlCode = c.dlCode and c.OrganizeId = @organizeId
@@ -123,7 +123,7 @@ SELECT TOP 1000 x.ypId, x.zxdw,x.ypCode,x.ypmc,x.spm,x.py,x.bzdw,x.mzcls,x.mzcld
 x.djdw,Convert(decimal(18,4),x.lsj) lsj,Convert(decimal(18,4),x.pfj) pfj,x.zfbl,x.zfxz,x.dlCode,x.ycmc,x.zt,0 bgbz,x.ypbzdm,x.nbdl,x.mzzybz,x.CreateTime,d.pzwh,
 d.yptssx,d.ypflCode,d.zlff,d.jzlx,d.mrbzq,d.sjap,d.zbbz,d.yl,d.yldw,d.zjtzsj,d.ghdw,d.ypcd,d.ypgg,d.ybdm,d.xnhybdm,
 x.jx,x.jl,x.jldw,x.OrganizeId,x.bzs,x.CreatorCode, c.dlmc sfdlMc, e.jxmc jxmc, f.ypflmc ypflMc ,d.mrjl,d.mrpc,
-x.isKss,x.kssId,x.jybz,d.ybbz,x.bz,d.gjybdm,x.tsypbz,d.gjybmc,d.dcxl,d.mbxl,d.mryf,g.yfmc mryfmc,d.ybgg ybgg
+x.isKss,x.kssId,x.jybz,d.ybbz,x.bz,d.gjybdm,x.tsypbz,d.gjybmc,d.dcxl,d.mbxl,d.mryf,g.yfmc mryfmc,d.ybgg ybgg,x.px
 FROM xt_yp_base(NOLOCK) x  
 LEFT JOIN xt_ypsx_base(NOLOCK) d on x.ypId=d.ypId 
 LEFT JOIN xt_sfdl_base(NOLOCK) c ON x.dlCode = c.dlCode and c.OrganizeId = x.OrganizeId

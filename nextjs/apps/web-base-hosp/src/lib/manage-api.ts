@@ -258,7 +258,9 @@ export function buildChargeItemPageQuery(
 
 /** Chọn đúng 1 thuốc theo mã trong các dòng trả về (keyword khớp ypCode hoặc ypmc.Contains). */
 export function findMedicineByCode(rows: Medicine[], ypCode: string): Medicine | null {
-  return rows.find((r) => r.ypCode === ypCode) ?? null;
+  // dot-1924: ma dem trang hai phia (char/URL) cung mot thuoc; khong gop hoa/thuong.
+  const want = ypCode.trim();
+  return rows.find((r) => (r.ypCode ?? '').trim() === want && want !== '') ?? null;
 }
 
 /**
@@ -269,17 +271,20 @@ export function findChargeItemByCode(
   rows: ChargeItem[],
   sfxmCode: string,
 ): { item: ChargeItem; duplicateCount: number } | null {
-  const matches = rows.filter((r) => r.sfxmCode === sfxmCode);
+  const want = sfxmCode.trim();
+  const matches = want ? rows.filter((r) => (r.sfxmCode ?? '').trim() === want) : [];
   if (matches.length === 0) return null;
   return { item: matches[0] as ChargeItem, duplicateCount: matches.length };
 }
 
 /** Nhãn ngoại/nội trú từ mzzybz: 0 chung / 1 ngoại trú / 2 nội trú; khác → mã gốc. */
 export function mzzybzLabel(code: string | null | undefined): string {
-  if (code === '0') return 'Chung (ngoại + nội trú)';
-  if (code === '1') return 'Ngoại trú';
-  if (code === '2') return 'Nội trú';
-  return code ? `Mã ${code} (chưa xác minh ý nghĩa)` : 'Chưa có dữ liệu';
+  // dot-1962: ma dem trang rot nhan / ma trang thanh 'Ma    '.
+  const c = (code ?? '').trim();
+  if (c === '0') return 'Chung (ngoại + nội trú)';
+  if (c === '1') return 'Ngoại trú';
+  if (c === '2') return 'Nội trú';
+  return c ? `Mã ${c} (chưa xác minh ý nghĩa)` : 'Chưa có dữ liệu';
 }
 
 // ---------------------------------------------------------------------------

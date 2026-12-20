@@ -61,7 +61,7 @@ export function jxCounts(rows: MedicineRow[]): JxCount[] {
 export function matchesMedicineKeyword(row: MedicineRow, keyword: string): boolean {
   const kw = keyword.trim();
   if (kw === '') return true;
-  if (row.ypCode !== null && row.ypCode !== undefined && row.ypCode === kw) return true;
+  if (row.ypCode !== null && row.ypCode !== undefined && row.ypCode.trim() === kw) return true;
   const name = row.ypmc;
   if (name === null || name === undefined) return false;
   return name.toLowerCase().includes(kw.toLowerCase());
