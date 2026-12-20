@@ -155,6 +155,32 @@ export function clampNoticePage(page: number, total: number, pageSize = NOTICE_P
   return Math.min(Math.max(1, Math.trunc(page)), noticePageCount(total, pageSize));
 }
 
+/** Cỡ trang vai trò (dot-2037): trước đây RoleClient cố định page 1/
+ * rows 100 và bỏ qua records nên vai trò thứ 101+ không xem/sửa được,
+ * dòng "Tổng số" lại hiện số dòng của trang đầu như tổng thật. Backend
+ * GetRoleGridJson Skip/Take theo page/rows + records = tổng sau lọc. */
+export const ROLE_PAGE_SIZE = 100;
+
+/** Số trang vai trò từ tổng thật; tổng hỏng/âm lùi 1 trang. */
+export function rolePageCount(total: number): number {
+  return noticePageCount(total, ROLE_PAGE_SIZE);
+}
+
+/** Kẹp trang vai trò vào [1, số trang] — trang hỏng lùi 1. */
+export function clampRolePage(page: number, total: number): number {
+  return clampNoticePage(page, total, ROLE_PAGE_SIZE);
+}
+
+/** Tổng vai trò từ records gốc; records vắng/hỏng/nhỏ hơn số dòng đã
+ * nhận thì lùi số dòng thật, không hiện tổng nhỏ hơn dữ liệu đang thấy. */
+export function roleTotal(records: unknown, rowCount: number): number {
+  const rows = Number.isFinite(rowCount) && rowCount > 0 ? Math.trunc(rowCount) : 0;
+  const rec = typeof records === 'number' && Number.isFinite(records) && records > 0
+    ? Math.trunc(records)
+    : 0;
+  return Math.max(rec, rows);
+}
+
 export function noticeStuLabel(stu: number | null): string {
   switch (stu) {
     case 0: return 'Chưa gửi';
