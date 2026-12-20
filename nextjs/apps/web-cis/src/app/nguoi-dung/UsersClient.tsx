@@ -35,8 +35,19 @@ interface ListResponse {
 
 export function userCellText(v: unknown): string {
   // dot-1756: text mảng ['Khoa','A'] từng hiện '—' (typeof object)
-  // trái displayText/catalogCellText đã nối mảng vô hướng; dùng
-  // chung displayText để boolean/NaN/object/mảng nhất quán.
+  // trái displayText/catalogCellText đã nối mảng vô hướng.
+  // dot-1900: xét từng call-site text() (account/name/gh/
+  // departmentName/Code/organizeName/Id/id/topOrganizeId/
+  // languageType, BFF optStr string|null) — không ô boolean thật
+  // (locked boolean thật đi lockText riêng), nên boolean vô hướng
+  // và phần tử boolean trong mảng là sai kiểu: hiện '—'/bỏ phần tử
+  // thay 'Có'/'Không' như tên/mã thật, bảng Khoa lùi mã như
+  // deptOptionsFromRows. Mảng vô hướng còn lại vẫn nối chủ đích
+  // dot-1756; số thật kể cả 0 giữ nguyên qua displayText.
+  if (typeof v === 'boolean') return '—';
+  if (Array.isArray(v)) {
+    return displayText(v.filter((x) => typeof x !== 'boolean'));
+  }
   return displayText(v);
 }
 function text(v: unknown): string {
@@ -74,7 +85,7 @@ export function deptOptionsFromRows(
           Number.isFinite(row.departmentName))
           ? String(row.departmentName).trim()
           : Array.isArray(row.departmentName)
-            ? displayText(row.departmentName).replace(/^—$/, '')
+            ? userCellText(row.departmentName).replace(/^—$/, '')
             : '';
       seen.set(key, { code, name: name || code });
     }

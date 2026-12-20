@@ -4,8 +4,8 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
-import { lockText, ztLabel, type UserRow } from '../UsersClient';
-import { displayText, errorText } from '@/lib/text-normalize';
+import { lockText, userCellText, ztLabel, type UserRow } from '../UsersClient';
+import { errorText } from '@/lib/text-normalize';
 
 interface DetailResponse {
   ok?: boolean;
@@ -23,8 +23,11 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  // dot-1578: như danh sách dot-1563 — trắng hiện '—', đệm trim.
-  return displayText(v);
+  // dot-1578: như danh sách — trắng hiện '—', đệm trim.
+  // dot-1900: dùng chung userCellText như danh sách (boolean sai
+  // kiểu -> '—', mảng tên khoa vẫn nối dot-1756); locked boolean
+  // thật vẫn qua lockText riêng, không qua text().
+  return userCellText(v);
 }
 
 /**

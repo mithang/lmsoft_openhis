@@ -166,9 +166,9 @@ describe('dot-1756 schema optStr/optNum/optBool sai kiểu không vỡ danh sác
 describe('dot-1756 Users text mảng + khóa dòng + dept name mảng', () => {
   it('ô mảng vô hướng nối như displayText, object vẫn —', () => {
     expect(userCellText(['Khoa', 'A'])).toBe('Khoa, A');
-    expect(userCellText([true, NaN, ' x '])).toBe('Có, x');
+    expect(userCellText([true, NaN, ' x '])).toBe('x'); // dot-1900: boolean sai kiểu bị bỏ
     expect(userCellText({ x: 1 })).toBe('—');
-    expect(userCellText(true)).toBe('Có');
+    expect(userCellText(true)).toBe('—'); // dot-1900: không ô boolean thật qua text()
   });
 
   it('dept name mảng vào option, boolean lùi mã; khóa NaN lùi chỉ số', () => {
