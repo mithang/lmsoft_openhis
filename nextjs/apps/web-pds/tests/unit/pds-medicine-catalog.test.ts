@@ -95,8 +95,8 @@ describe('MedicineSchema', () => {
     expect(parsed.ypCode).toBe('x');
     expect(parsed.jx).toBeNull();
   });
-  it('sai kiểu field khai báo → throw', () => {
-    expect(() => MedicineSchema.parse({ lsj: 'sau' })).toThrow();
+  it('sai kiểu field khai báo → null thay throw vỡ danh sách (dot-2075)', () => {
+    expect(MedicineSchema.parse({ lsj: 'sau' }).lsj).toBeNull();
   });
 });
 

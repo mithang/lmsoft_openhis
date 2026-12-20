@@ -121,8 +121,33 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
 // field đã khai, field lạ vendor trả thêm không lọt về browser.
 // ---------------------------------------------------------------------------
 
-const optStr = z.string().nullable().optional();
-const optNum = z.number().finite().nullable().optional(); // dot-1651: giá/tỷ lệ Infinity không qua schema thành JSON null
+// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
+// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
+// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
+// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+// dot-2075: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
+// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
+// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
 
 /** 1 hạng mục thu phí — SysChargeItemVO, GetChargeItemPage (total 23949). */
 export const ChargeItemSchema = z
@@ -226,10 +251,11 @@ export async function getChargeItemPage(
   const page = Number.isInteger(opts?.page) && (opts.page as number) >= 1 ? (opts.page as number) : 1;
   const pageSize = Number.isInteger(opts?.pageSize) && (opts.pageSize as number) >= 1 ? Math.min(100, opts.pageSize as number) : 20;
   const token = await getManageAppToken();
-  const data = await manageClient().post(
+  // dot-2075: schema transform input unknown — khai rõ T output + cast schema (mẫu OR dot-2074).
+  const data = await manageClient().post<{ rows?: ChargeItem[] | null; total: number }>(
     '/api/BaseData/GetChargeItemPage',
     manageEnvelope(buildChargeItemPageQuery(opts?.keyword ?? '', page, pageSize), organizeId),
-    PageDataSchema(ChargeItemSchema),
+    PageDataSchema(ChargeItemSchema) as z.ZodType<{ rows?: ChargeItem[] | null; total: number }>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return toCatalogPage(data.rows ?? [], data.total, page, pageSize);

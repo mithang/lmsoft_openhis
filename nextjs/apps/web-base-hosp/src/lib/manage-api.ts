@@ -139,8 +139,33 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
 // Tên tiếng Trung (vd ycmc, sfxmmc) giữ nguyên văn, không tự dịch.
 // ---------------------------------------------------------------------------
 
-const optStr = z.string().nullable().optional();
-const optNum = z.number().nullable().optional();
+// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
+// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
+// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
+// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+// dot-2075: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
+// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
+// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
 
 /** 1 thuốc — SysMedicineVVO, GetMedicineList/GetMedicinePage (300 dòng probe). */
 export const MedicineSchema = z
@@ -305,9 +330,16 @@ export function mzzybzLabel(code: string | null | undefined): string {
 // Gọi WebAPI.Manage 8016 (qua app-token PDS).
 // ---------------------------------------------------------------------------
 
-async function postManage<T>(action: string, data: unknown, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+// dot-2075: schema transform input unknown — khai rõ input unknown
+// để T là kiểu output sau transform (mẫu EMR callManage).
+async function postManage<T>(
+  action: string,
+  data: unknown,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  organizeId: string,
+): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(`/api/BaseData/${action}`, manageEnvelope(data, organizeId), schema, {
+  return manageClient().post(`/api/BaseData/${action}`, manageEnvelope(data, organizeId), schema as z.ZodType<T>, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }

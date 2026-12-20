@@ -79,10 +79,11 @@ export function catalogEnvelope(organizeId: string) {
 /** Khoa/phòng — GetsysDepartList qua BaseAPI bằng app-token (chưa lọc org). */
 export async function getDepartList(organizeId: string): Promise<Department[]> {
   const token = await getBaseAppToken();
-  const rows = await baseClient().post(
+  // dot-2075: schema transform input unknown — khai rõ T output + cast schema (mẫu OR dot-2074).
+  const rows = await baseClient().post<Department[] | null>(
     '/api/organize/GetsysDepartList',
     catalogEnvelope(organizeId),
-    z.array(DepartmentSchema).nullable(),
+    z.array(DepartmentSchema).nullable() as z.ZodType<Department[] | null>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
