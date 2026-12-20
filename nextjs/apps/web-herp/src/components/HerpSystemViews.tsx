@@ -251,6 +251,10 @@ function PagedGrid({
   renderRow: (row: Row, i: number) => React.ReactNode;
 }) {
   const [keyword, setKeyword] = useState('');
+  // dot-1916: từ khóa đã Truy vấn của lưới đang hiện — sửa ô
+  // chưa Truy vấn rồi chuyển trang thì vẫn trang của từ khóa đã
+  // áp, không nhảy trang 2 của từ khóa mới bỏ qua trang 1.
+  const [appliedKeyword, setAppliedKeyword] = useState('');
   const [data, setData] = useState<Paged | null>(null);
   const [error, setError] = useState('');
   const pageSize = 20;
@@ -291,6 +295,7 @@ function PagedGrid({
         className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
         onSubmit={(e) => {
           e.preventDefault();
+          setAppliedKeyword(keyword);
           void load(keyword, 1);
         }}
       >
@@ -306,7 +311,7 @@ function PagedGrid({
       </form>
       {error ? (
         <div data-testid={`${testId}-error`}>
-          <ErrorState title="Không tải được dữ liệu" description={error} onRetry={() => void load(keyword, 1)} />
+          <ErrorState title="Không tải được dữ liệu" description={error} onRetry={() => { setAppliedKeyword(keyword); void load(keyword, 1); }} />
         </div>
       ) : null}
       {data === null && !error ? <LoadingState label="Đang tải dữ liệu…" /> : null}
@@ -327,7 +332,7 @@ function PagedGrid({
               type="button"
               className={btnGhostCls}
               disabled={data.page <= 1}
-              onClick={() => void load(keyword, data.page - 1)}
+              onClick={() => void load(appliedKeyword, data.page - 1)}
             >
               Trang trước
             </button>
@@ -335,7 +340,7 @@ function PagedGrid({
               type="button"
               className={btnGhostCls}
               disabled={data.page >= Math.max(1, data.total)}
-              onClick={() => void load(keyword, data.page + 1)}
+              onClick={() => void load(appliedKeyword, data.page + 1)}
             >
               Trang sau
             </button>

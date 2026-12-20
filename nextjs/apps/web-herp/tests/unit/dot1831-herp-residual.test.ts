@@ -131,8 +131,11 @@ describe('dot-1831 Herp residual race HerpSystemViews', () => {
     // Caller nguyên: tìm/tải lại sau lưu/chuyển trang.
     expect(sys.match(/void load\(keyword\);/g)).toHaveLength(2);
     expect(sys).toContain('void load(keyword, 1);');
-    expect(sys).toContain('void load(keyword, data.page - 1)');
-    expect(sys).toContain('void load(keyword, data.page + 1)');
+    // dot-1916: chuyển trang dùng appliedKeyword (từ khóa đã
+    // Truy vấn), không dùng chữ đang sửa chưa Truy vấn.
+    expect(sys).toContain('void load(appliedKeyword, data.page - 1)');
+    expect(sys).toContain('void load(appliedKeyword, data.page + 1)');
+    expect(sys).not.toContain('void load(keyword, data.page');
     expect(sys).toContain('void load(\'\');');
     expect(sys).toContain('void load(\'\', 1);');
   });

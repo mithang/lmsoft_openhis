@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 
 /**
@@ -24,19 +24,25 @@ export function HerpUpload({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [path, setPath] = useState<string | null>(null);
+  // dot-1916: identity lần tải — ô chọn file không disabled khi
+  // đang tải, đổi file lúc chờ/sau khi xong thì path/lỗi của file
+  // cũ không được hiện cạnh file mới (người dùng dán nhầm path).
+  const uploadSeq = useRef(0);
 
   async function submit() {
     if (!file) {
       setError('Vui lòng chọn tập tin để tải lên.');
       return;
     }
+    const seq = ++uploadSeq.current;
+    const submittedFile = file;
     setBusy(true);
     setError(null);
     setPath(null);
     try {
       const form = new FormData();
       form.append('kind', kind);
-      form.append('file', file);
+      form.append('file', submittedFile);
       const res = await fetch('/api/herp/upload', { method: 'POST', body: form });
       const json = (await res.json().catch(() => null)) as {
         ok: boolean;
@@ -44,11 +50,14 @@ export function HerpUpload({
         data?: { path: string };
       } | null;
       if (!json?.ok || !json.data?.path) throw new Error(json?.error || 'Tải tập tin thất bại');
+      if (seq !== uploadSeq.current) return;
       setPath(json.data.path);
     } catch (e) {
+      if (seq !== uploadSeq.current) return;
       setError(friendlyErrorMessage(e, 'Tải tập tin thất bại'));
     } finally {
-      setBusy(false);
+      // Lần tải cũ về muộn không tắt busy của lần tải file mới.
+      if (seq === uploadSeq.current) setBusy(false);
     }
   }
 
@@ -61,7 +70,15 @@ export function HerpUpload({
           type="file"
           accept={accept}
           aria-label={title}
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          onChange={(e) => {
+            // Đổi/xóa file là identity mới: vô hiệu lần tải đang
+            // chờ, xóa path/lỗi file cũ, mở lại nút cho file mới.
+            uploadSeq.current += 1;
+            setFile(e.target.files?.[0] ?? null);
+            setPath(null);
+            setError(null);
+            setBusy(false);
+          }}
           className="min-h-[44px] text-sm text-slate-800"
         />
         <AppButton type="button" disabled={busy} onClick={() => void submit()}>
