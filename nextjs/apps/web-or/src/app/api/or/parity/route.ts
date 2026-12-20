@@ -26,7 +26,16 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
   }
-  const { endpoint, params } = parsed.data;
+  const { params } = parsed.data;
+  // dot-1873: endpoint dem khoang trang qua min(1) roi khop allowlist
+  // tran (findParityEndpoint so exact) -> 403 oan du endpoint that nam
+  // trong danh sach; endpoint toan khoang trang cung 403 thay vi 400
+  // tham so. Ban sao sot trim username login BFF dot-1867. Trim tai
+  // BFF, trang = thieu (400 nhu schema fail); params nguyen van.
+  const endpoint = parsed.data.endpoint.trim();
+  if (!endpoint) {
+    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
+  }
   if (!findParityEndpoint(endpoint)) {
     return NextResponse.json({ ok: false, error: 'Không thuộc danh sách' }, { status: 403 });
   }
