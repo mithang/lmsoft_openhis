@@ -60,10 +60,13 @@ describe('dot-1865: fix-forward verify dot-1860 — text() nguoi-dung + zt toàn
   it('tên khoa toàn khoảng trắng rơi về mã khoa (cột Khoa + option dropdown)', () => {
     expect(users).toContain('r.departmentName?.trim() ?');
     expect(detail).toContain('row.departmentName?.trim() ?');
-    expect(users).toContain(
-      'seen.set(row.departmentCode, row.departmentName?.trim() ? row.departmentName : row.departmentCode)',
-    );
-    expect(users).toContain('if (row.departmentCode?.trim() && !seen.has(row.departmentCode))');
+    // dot-1897: option dropdown chuyển sang lib/department-options
+    // (dedupe mã đã trim); tên trắng vẫn rơi về mã, mã trắng bị loại.
+    expect(users).toContain('setDeptOptions(buildDepartmentOptions(body.data))');
+    const deptOpts = read('lib/department-options.ts');
+    expect(deptOpts).toContain('const hasName = Boolean(row.departmentName?.trim())');
+    expect(deptOpts).toContain('name: hasName ? (row.departmentName as string) : code');
+    expect(deptOpts).toContain('const code = row.departmentCode?.trim()');
   });
 
   it('hành vi text(): trống/khoảng trắng → —, giá trị thật + số 0 giữ nguyên văn', () => {

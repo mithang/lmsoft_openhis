@@ -98,14 +98,15 @@ describe('dot-1890 khóa sắp CreateTime/tên khoa đệm', () => {
     const api = read('src/lib/manage-api.ts');
     expect(api).toContain('kb.trim().localeCompare(ka.trim()) || kb.localeCompare(ka)');
     expect(api).not.toContain("String(b.CreateTime ?? '').localeCompare");
+    // dot-1897: sắp xếp dropdown chuyển sang lib/department-options
+    // (dedupe mã đã trim), khóa trim + tie-break giữ nguyên.
     const users = read('src/app/nguoi-dung/UsersClient.tsx');
-    expect(users).toContain(
-      "a.name.trim().localeCompare(b.name.trim(), 'vi') || a.name.localeCompare(b.name, 'vi')",
+    expect(users).toContain('setDeptOptions(buildDepartmentOptions(body.data))');
+    const deptOpts = read('src/lib/department-options.ts');
+    expect(deptOpts).toContain(
+      "a.name.trim().localeCompare(b.name.trim(), 'vi') ||",
     );
-    expect(users).not.toContain('.sort((a, b) => a.name.localeCompare(b.name');
-    // Giá trị lọc/hiển thị khoa giữ nguyên đường cũ.
-    expect(users).toContain(
-      'seen.set(row.departmentCode, row.departmentName?.trim() ? row.departmentName : row.departmentCode)',
-    );
+    expect(deptOpts).toContain("a.name.localeCompare(b.name, 'vi') ||");
+    expect(deptOpts).not.toContain('.sort((a, b) => a.name.localeCompare(b.name');
   });
 });

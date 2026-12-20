@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { buildDepartmentOptions } from '@/lib/department-options';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -133,25 +134,10 @@ export function UsersClient() {
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
         throw new Error(body?.error ?? `Không tải được danh sách khoa (HTTP ${r.status})`);
       }
-      const seen = new Map<string, string>();
-      for (const row of body.data) {
-        if (row.departmentCode?.trim() && !seen.has(row.departmentCode)) {
-          // dot-1865: tên khoa toàn khoảng trắng không được thành nhãn
-          // option trắng — rơi về mã khoa như khi tên vắng.
-          seen.set(row.departmentCode, row.departmentName?.trim() ? row.departmentName : row.departmentCode);
-        }
-      }
-      setDeptOptions(
-        [...seen.entries()]
-          .map(([code, name]) => ({ code, name }))
-          // dot-1890: tên khoa đệm đầu ('  Tim mạch', cột char) trước đây bị
-          // đẩy lên đầu dropdown thay vì đúng vị trí chữ; trim khóa khi sắp,
-          // bằng nhau tie-break nguyên văn, code/name hiển thị giữ nguyên.
-          .sort(
-            (a, b) =>
-              a.name.trim().localeCompare(b.name.trim(), 'vi') || a.name.localeCompare(b.name, 'vi'),
-          ),
-      );
+      // dot-1897: dedupe theo mã khoa đã trim (lib/department-options) —
+      // 'KS01' và 'KS01   ' trước đây thành 2 option cho cùng một lọc;
+      // tên trắng rơi về mã (dot-1865), sắp theo tên đã trim (dot-1890).
+      setDeptOptions(buildDepartmentOptions(body.data));
       setDeptTruncated(typeof body.total === 'number' && Number.isFinite(body.total) && body.total > body.data.length);
     } catch (e: unknown) {
       setDeptOptions([]);
