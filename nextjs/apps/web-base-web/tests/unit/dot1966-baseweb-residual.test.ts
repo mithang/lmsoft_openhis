@@ -136,7 +136,7 @@ describe('dot-1966 fix-forward needle dot1533 + trim/busy/decimal residual', () 
   it('DutyDoctors/Formulation: ô trắng —, mã đầu thật, chip/sort không NaN', () => {
     const duty = read('src/app/du-lieu-co-ban/chuc-vu/DutyDoctors.tsx');
     expect(duty).toContain('render: (r: Row) => cellText(r.staffName)');
-    expect(duty).toContain("return String(v).trim() || '—';");
+    expect(duty).toContain("v.trim() === '' ? '—' : v.trim()"); // dot-2050 guard kiểu
     expect(duty).not.toContain("String(r.staffName ?? '—')");
     const link = read('src/app/du-lieu-co-ban/dang-bao-che/FormulationUsageLink.tsx');
     expect(link).toContain("const first = list.find((r) => String(r['jxCode'] ?? '').trim());");

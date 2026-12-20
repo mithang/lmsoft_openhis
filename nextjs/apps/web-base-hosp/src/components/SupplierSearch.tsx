@@ -14,8 +14,12 @@ export interface SupplierRow {
 }
 
 function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-2050: object/bool/số không hữu hạn không hiện thô
+  // ('[object Object]'/'true'/'Infinity'); chuỗi đệm trim, trắng -> —.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 /**

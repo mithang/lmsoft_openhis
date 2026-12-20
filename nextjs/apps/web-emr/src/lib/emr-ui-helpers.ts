@@ -22,7 +22,13 @@ export function getField(row: EmrUiRow | null | undefined, names: string[]): unk
 
 export function fieldText(row: EmrUiRow | null | undefined, names: string[]): string {
   const v = getField(row, names);
-  return v === undefined ? '' : String(v);
+  // dot-2050: fieldText nuôi keyValue sửa/xóa + option/mã hiển thị.
+  // Chuỗi giữ nguyên, số hữu hạn/bool String(v) như cũ; object/mảng/
+  // số không hữu hạn -> '' thay '[object Object]' làm khóa ma.
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+  if (typeof v === 'boolean') return String(v);
+  return '';
 }
 
 /** Khóa dòng cho sửa/xóa: thử các tên khóa gốc thường gặp. */

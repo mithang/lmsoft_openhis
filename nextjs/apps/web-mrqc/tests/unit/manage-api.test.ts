@@ -201,7 +201,7 @@ describe('manage-api.ts — schema dữ liệu thật WebAPI.Manage', () => {
   });
 
   it('formatManageTimestamp đúng dạng vendor "yyyy-MM-dd HH:mm:ss"', () => {
-    const ts = formatManageTimestamp(new Date(2024, 9, 16, 16, 28, 56));
+    const ts = formatManageTimestamp(new Date(Date.UTC(2024, 9, 16, 9, 28, 56)) /* dot-2050: instant UTC -> giờ ICT */);
     expect(ts).toBe('2024-10-16 16:28:56');
   });
 

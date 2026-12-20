@@ -114,7 +114,7 @@ describe('dot-1637 ngày/timestamp invalid fail-closed', () => {
   });
 
   it('timestamp manage/hosp: invalid không NaN, thật giữ nguyên format gốc', () => {
-    const d = new Date(2026, 11, 12, 3, 4, 5);
+    const d = new Date(Date.UTC(2026, 11, 11, 20, 4, 5)); // dot-2050: instant UTC -> 03:04 ICT hôm sau
     expect(formatManageTimestamp(d)).toBe('2026-12-12 03:04:05');
     expect(formatHospTimestamp(d)).toBe('2026-12-12T03:04:05');
     expect(formatManageTimestamp(new Date('x'))).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);

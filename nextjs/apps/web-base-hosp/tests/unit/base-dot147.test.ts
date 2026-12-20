@@ -16,7 +16,7 @@ describe('base-api dot-147', () => {
   it('envelope: payload không ghi đè được identity/OrganizeId/Token, TokenType base.api', () => {
     const env = buildBaseEnvelope(
       { keyword: 'gạc', OrganizeId: 'fake', userCode: 'hacker', Token: 'x', entity: { Name: 'A' } },
-      'tok', identity, 'org-1', new Date(2026, 11, 15, 22, 0, 0),
+      'tok', identity, 'org-1', new Date(Date.UTC(2026, 11, 15, 15, 0, 0)) /* dot-2050 ICT */,
     );
     expect(env.OrganizeId).toBe('org-1');
     expect(env.userCode).toBe('000000');
@@ -29,7 +29,7 @@ describe('base-api dot-147', () => {
   });
 
   it('timestamp + token cache + nhận diện lỗi token', () => {
-    expect(formatBaseTimestamp(new Date(2026, 0, 2, 3, 4, 5))).toBe('2026-01-02T03:04:05');
+    expect(formatBaseTimestamp(new Date(Date.UTC(2026, 0, 2, -4, 4, 5)) /* dot-2050: instant UTC -> giờ ICT */)).toBe('2026-01-02T03:04:05');
     expect(baseTokenCacheValid(0, 10 * 60 * 1000)).toBe(true);
     expect(baseTokenCacheValid(0, 30 * 1000)).toBe(false);
     expect(isBaseTokenInvalidError(new Error('Token không hợp lệ hoặc đã hết hạn'))).toBe(true);

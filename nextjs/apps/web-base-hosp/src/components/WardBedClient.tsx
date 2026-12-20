@@ -63,11 +63,13 @@ async function fetchAll(): Promise<{
 
 const ALL_AREAS = 'all';
 
-// dot-1962: nhan tom tat BN dem-trang hien nguyen van/o trong.
 function displayText(v: unknown): string {
-  if (v === null || v === undefined) return '—';
-  const t = String(v).trim();
-  return t || '—';
+  // dot-2050: object/bool/số không hữu hạn không hiện thô
+  // ('[object Object]'/'true'/'Infinity'); chuỗi đệm trim, trắng -> —.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 export function WardBedClient() {

@@ -262,7 +262,7 @@ describe('dot516 envelope phía server ghi đè client', () => {
       'token-that',
       { userCode: '000000', userName: 'Quan tri vien' },
       'org-top',
-      new Date(2026, 11, 19, 10, 30, 5),
+      new Date(Date.UTC(2026, 11, 19, 3, 30, 5)) /* dot-2050 ICT */,
     );
     expect(env.OrganizeId).toBe('org-top');
     expect(env.Token).toBe('token-that');

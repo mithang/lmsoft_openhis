@@ -30,9 +30,13 @@ function fmt(v: unknown): string {
 
 /** Phạm vi ngoại/nội trú: 0 chung / 1 ngoại trú / 2 nội trú (bằng chứng Base HOSP/Sett); mã khác giữ mã. */
 function mzzybzLabel(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
+  // dot-2050: mã object/bool/không hữu hạn/trắng -> '—' thay
+  // 'Mã [object Object]'; mã chuỗi/số hữu hạn lạ giữ 'Mã <mã>'.
+  if (typeof v !== 'string' && !(typeof v === 'number' && Number.isFinite(v))) return '—';
+  const code = String(v).trim();
+  if (code === '') return '—';
   const labels: Record<string, string> = { '0': 'Chung', '1': 'Ngoại trú', '2': 'Nội trú' };
-  return labels[String(v).trim()] ?? `Mã ${String(v).trim()}`;
+  return labels[code] ?? `Mã ${code}`;
 }
 
 export function ChargeFeeBrowse() {

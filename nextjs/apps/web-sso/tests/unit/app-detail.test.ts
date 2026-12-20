@@ -23,7 +23,7 @@ describe('app-detail — envelope ApplicationQuery (dot-103 #102)', () => {
   });
 
   it('timestamp envelope đúng format vendor yyyy-MM-dd HH:mm:ss', () => {
-    expect(formatManageTimestamp(new Date(2026, 11, 13, 17, 30, 5))).toBe('2026-12-13 17:30:05');
+    expect(formatManageTimestamp(new Date(Date.UTC(2026, 11, 13, 10, 30, 5)) /* dot-2050: instant UTC -> giờ ICT */)).toBe('2026-12-13 17:30:05');
     expect(formatManageTimestamp()).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
   });
 

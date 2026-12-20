@@ -34,6 +34,11 @@ export function editInitialValue(
   field: { name: string },
   value: unknown,
 ): string {
-  if (value != null) return String(value).trim();
+  // dot-2050: giá trị nạp object/mảng/số không hữu hạn -> '' thay
+  // '[object Object]'/'Infinity' nạp vào form rồi lưu đè; chuỗi/
+  // số hữu hạn/bool (false -> 'false' checkbox gốc) giữ như cũ.
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '';
+  if (typeof value === 'boolean') return String(value);
   return field.name === 'zt' ? '1' : '';
 }

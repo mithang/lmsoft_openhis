@@ -91,11 +91,22 @@ export async function getManageAppToken(): Promise<string> {
 
 /** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */
 export function formatManageTimestamp(d = new Date()): string {
-  // dot-1637: Date invalid/runtime lạ thành "NaN-NaN-NaN NaN:NaN:NaN"
-  // gửi xuống gốc; fallback giờ hiện tại như csv/shift-handover.
+  // dot-2050: Timestamp envelope là giờ tường naive (không múi giờ)
+  // — gốc .NET gửi DateTime.Now trên server bệnh viện (ICT), backend
+  // chỉ bắt buộc có Timestamp, không kiểm cửa sổ lệch giờ (mẫu Herp
+  // dot-1693). Getter local trên container UTC lệch -7 giờ; nay quy
+  // instant về Asia/Ho_Chi_Minh, giữ nguyên định dạng. Date invalid
+  // fallback giờ hiện tại thay chuỗi NaN (mẫu Sett dot-1637).
   const safe = d instanceof Date && Number.isFinite(d.getTime()) ? d : new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${String(safe.getFullYear()).padStart(4, '0')}-${p(safe.getMonth() + 1)}-${p(safe.getDate())} ${p(safe.getHours())}:${p(safe.getMinutes())}:${p(safe.getSeconds())}`;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    }).formatToParts(safe).map((p) => [p.type, p.value]),
+  );
+  const hour = String(Number(parts.hour) % 24).padStart(2, '0');
+  return `${parts.year.padStart(4, '0')}-${parts.month}-${parts.day} ${hour}:${parts.minute}:${parts.second}`;
 }
 
 /** Envelope `RequestBus<T>` gửi WebAPI.Manage. */

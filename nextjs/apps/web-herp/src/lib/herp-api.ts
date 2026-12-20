@@ -38,7 +38,10 @@ export interface HerpIdentity {
 
 export function identityFromOperator(operator: OperatorModel): HerpIdentity {
   const extra = operator as Record<string, unknown>;
-  const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v));
+  // dot-2050: identity object/bool/không hữu hạn -> '' (guard ghi
+  // chặn) thay '[object Object]' gửi xuống backend; số hữu hạn giữ.
+  const str = (v: unknown) =>
+    typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
   return {
     userCode: str(operator.userCode),
     rygh: str(operator.rygh),

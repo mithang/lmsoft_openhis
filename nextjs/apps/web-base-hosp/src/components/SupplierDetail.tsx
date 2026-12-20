@@ -5,10 +5,12 @@ import Link from 'next/link';
 import type { SupplierRow } from './SupplierSearch';
 
 function cell(v: unknown): string {
-  // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
-  if (v === null || v === undefined) return '—';
-  const s = String(v).trim();
-  return s || '—';
+  // dot-2050: object/bool/số không hữu hạn không hiện thô
+  // ('[object Object]'/'true'/'Infinity'); chuỗi đệm trim, trắng -> —.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 function field(label: string, value: unknown, testId?: string) {

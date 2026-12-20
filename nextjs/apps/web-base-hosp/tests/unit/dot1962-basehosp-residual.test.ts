@@ -57,7 +57,7 @@ describe('dot-1962 known-label dem trang', () => {
     expect(src).toContain("row.zt.trim() === '1' ? 'Đang dùng'");
     expect(src).toContain('row.departmentName?.trim()');
     expect(src).toContain('row.organizeName?.trim()');
-    expect(src).toContain('const s = String(v).trim();');
+    expect(src).toContain("v.trim() === '' ? '—' : v.trim()"); // dot-2050 guard kiểu, trim giữ
   });
 });
 
@@ -162,7 +162,7 @@ describe('dot-1962 trim/dedupe/nhan raw ngoai BaseCrudClient', () => {
   it('nhan raw con sot: DutyDoctors/SupplierDetail/cell/href/key trim (needle)', () => {
     const duty = read('src/components/DutyDoctors.tsx');
     expect(duty).toContain('render: (r: Row) => cell(r.staffName)');
-    expect(duty).toContain("String(r.staffId ?? '').trim() || String(i)");
+    expect(duty).toContain('String(r.staffId).trim()'); // dot-2050 key guard scalar, trim giữ
     expect(read('src/components/ChucVuClient.tsx')).toContain(
       "dutyCode={String(selected.dutyCode ?? '').trim()}",
     );
@@ -174,7 +174,7 @@ describe('dot-1962 trim/dedupe/nhan raw ngoai BaseCrudClient', () => {
     ]) {
       expect(read(p), p).toContain('const s = formatCellValue(v, key).trim();');
     }
-    expect(read('src/components/SupplierDetail.tsx')).toContain('const s = String(v).trim();');
+    expect(read('src/components/SupplierDetail.tsx')).toContain("v.trim() === '' ? '—' : v.trim()"); // dot-2050
     expect(read('src/components/MedicineSearch.tsx')).toContain("String(row.ypCode ?? '').trim()");
     expect(read('src/components/ChargeItemSearch.tsx')).toContain("String(row.sfxmCode ?? '').trim()");
     expect(read('src/components/SupplierSearch.tsx')).toContain("String(row.gysCode ?? '').trim()");

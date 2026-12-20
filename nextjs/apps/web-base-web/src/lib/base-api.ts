@@ -36,13 +36,30 @@ export interface BaseIdentity {
 }
 
 export function identityFromOperator(operator: OperatorModel): BaseIdentity {
-  const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v));
+  // dot-2050: identity object/bool/không hữu hạn -> '' (guard ghi
+  // chặn) thay '[object Object]' gửi xuống backend; số hữu hạn giữ.
+  const str = (v: unknown) =>
+    typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
   return { userCode: str(operator.userCode), userName: str(operator.userName) };
 }
 
 export function formatBaseTimestamp(d = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  // dot-2050: Timestamp envelope là giờ tường naive (không múi giờ)
+  // — gốc .NET gửi DateTime.Now trên server bệnh viện (ICT), backend
+  // chỉ bắt buộc có Timestamp, không kiểm cửa sổ lệch giờ (mẫu Herp
+  // dot-1693). Getter local trên container UTC lệch -7 giờ; nay quy
+  // instant về Asia/Ho_Chi_Minh, giữ nguyên định dạng. Date invalid
+  // fallback giờ hiện tại thay chuỗi NaN (mẫu Sett dot-1637).
+  const safe = d instanceof Date && Number.isFinite(d.getTime()) ? d : new Date();
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    }).formatToParts(safe).map((p) => [p.type, p.value]),
+  );
+  const hour = String(Number(parts.hour) % 24).padStart(2, '0');
+  return `${parts.year.padStart(4, '0')}-${parts.month}-${parts.day}T${hour}:${parts.minute}:${parts.second}`;
 }
 
 /** Khóa envelope/identity (thường hóa) client không được khai kèm biến thể

@@ -64,9 +64,11 @@ describe('dot-1925 so khớp đệm trắng khi nạp sửa/hiển thị BaseWeb
     expect(client).toContain(
       "const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();",
     );
-    for (const lib of ['code-selector', 'parent-tree', 'items-type-tree']) {
+    for (const lib of ['parent-tree', 'items-type-tree']) {
       expect(read(`src/lib/${lib}.ts`), lib).toContain('String(v).trim()');
     }
+    // dot-2050: code-selector clean guard scalar, chuỗi vẫn trim.
+    expect(read('src/lib/code-selector.ts')).toContain('return v.trim();');
   });
 
   it('editInitialValue trim đệm hai đầu, giữ null/0/false/khoảng trong lòng', () => {

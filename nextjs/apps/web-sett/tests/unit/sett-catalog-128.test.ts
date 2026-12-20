@@ -128,7 +128,7 @@ describe('manage-api phí — hàm thuần (dot-116 #128)', () => {
   });
 
   it('manageEnvelope + formatManageTimestamp đúng format vendor', () => {
-    const ts = formatManageTimestamp(new Date(2026, 11, 14, 1, 2, 3));
+    const ts = formatManageTimestamp(new Date(Date.UTC(2026, 11, 14, -6, 2, 3)) /* dot-2050: instant UTC -> giờ ICT */);
     expect(ts).toBe('2026-12-14 01:02:03');
     const env = manageEnvelope({ offset: 0 }, ORG_DEMO);
     expect(env.AppId).toBe('His.NextJS');
