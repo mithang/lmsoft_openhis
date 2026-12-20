@@ -31,7 +31,39 @@
  * quyết định riêng như departmentCode dot-1897).
  */
 export function trimmedCode(value: unknown): string {
-  return value === null || value === undefined ? '' : String(value).trim();
+  // dot-2053: mã identity chỉ chuỗi (trim)/số hữu hạn; object
+  // trước đây '[object Object]', mảng ['A1'] thành mã 'A1', bool
+  // 'true', Infinity thành mã chọn/gửi được. Rác -> '' như vắng.
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
+}
+
+/**
+ * dot-2053: text form/payload echo từ dòng gốc (Name/Remark) —
+ * chuỗi giữ nguyên văn, số hữu hạn thành chuỗi; bool/object/
+ * mảng/không hữu hạn -> fallback (mặc định '') thay vì nạp
+ * '[object Object]'/'true' vào form rồi lưu đè dữ liệu thật.
+ */
+export function scalarFormText(value: unknown, fallback = ''): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return fallback;
+}
+
+/**
+ * dot-2053: số echo từ dòng gốc (Score/qxs) — số hữu hạn hoặc
+ * chuỗi số nguyên văn mới nhận; bool/mảng [2]/object/chuỗi rác
+ * -> null để caller chặn lưu/chặn điền thay vì Number(...) biến
+ * thành 1/2/NaN rồi gửi điểm giả.
+ */
+export function scalarNumber(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const n = Number(value.trim());
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
 }
 
 /**

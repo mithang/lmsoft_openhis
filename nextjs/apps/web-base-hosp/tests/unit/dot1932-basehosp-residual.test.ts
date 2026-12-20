@@ -83,7 +83,7 @@ describe('dot-1932 BaseCrudClient id dem trang', () => {
       { value: '', label: '==Vui lòng chọn==' },
     ]);
     const crud = read('src/components/BaseCrudClient.tsx');
-    expect(crud).toContain("o.value === String(row[c.key] ?? '').trim()");
+    expect(crud).toContain("o.value === identityText(row[c.key])"); // dot-2053 scalar guard
     expect(crud).toContain("f.type === 'select'");
   });
 

@@ -109,7 +109,7 @@ describe('dot-1969 nhãn raw zklx/ApplyStatus', () => {
     expect(hangMuc).toContain("'2 — Mẫu bệnh án'");
     expect(hangMuc).not.toContain("render: (r: Row) => fmt(r.zklx)");
     const donXin = read('src/components/DonXinClient.tsx');
-    expect(donXin).toContain("String(r.ApplyStatus) === '0'");
+    expect(donXin).toContain("trimmedCode(r.ApplyStatus) === '0'"); // dot-2053 scalar guard
     expect(donXin).toContain('fmt(r.ApplyStatus)');
     expect(donXin).not.toContain("=== '1' ? 'Đã phê duyệt' : 'Chưa phê duyệt'");
     expect(read('src/lib/mrqc-api.ts')).toContain('zklx: nullableStr');

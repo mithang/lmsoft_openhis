@@ -301,7 +301,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
                 return p ? fmt(p.fknr) : fmt(r.Content);
               },
             },
-            { key: 'stu', header: 'Trạng thái', render: (r: Row) => NOTICE_STU[String(r.NoticeStu)] ?? fmt(r.NoticeStu) },
+            { key: 'stu', header: 'Trạng thái', render: (r: Row) => NOTICE_STU[trimmedCode(r.NoticeStu)] ?? fmt(r.NoticeStu) },
           ]}
           rows={dcl}
           loading={loadingLists}
@@ -371,7 +371,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             { key: 'group', header: 'Nhóm', render: (r: Row) => fmt(firstNonBlank(r.GroupName, r.GroupTag)) },
             { key: 'from', header: 'Người gửi', render: (r: Row) => fmt(r.SendFrom) },
             { key: 'recipient', header: 'Người nhận', render: (r: Row) => fmt(r.Recipient) },
-            { key: 'stu', header: 'Trạng thái', render: (r: Row) => NOTICE_STU[String(r.NoticeStu)] ?? fmt(r.NoticeStu) },
+            { key: 'stu', header: 'Trạng thái', render: (r: Row) => NOTICE_STU[trimmedCode(r.NoticeStu)] ?? fmt(r.NoticeStu) },
             { key: 'time', header: 'Thời gian tạo nhóm', render: (r: Row) => formatCellValue(r.CreateTime, 'CreateTime') },
           ]}
           rows={sent}
