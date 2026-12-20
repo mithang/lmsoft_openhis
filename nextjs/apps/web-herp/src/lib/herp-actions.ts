@@ -302,12 +302,27 @@ export function mapHerpSelectOptions(
     if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
     const r = row as Record<string, unknown>;
     const rawValue = herpFallbackCellValue(r, valueKey);
-    if (rawValue == null) continue;
-    const value = String(rawValue);
+    // dot-2071: value chỉ chuỗi nguyên văn (kể cả '') + số hữu hạn
+    // (pdId long) — mảng ['42']/bool/object/Infinity trước đây qua
+    // String(rawValue) thành option '42'/'true'/'[object Object]'
+    // chọn rồi gửi backend như mã thật. Nhãn rác lùi value như
+    // thiếu nhãn, không hiện '[object Object]'/'true' thô.
+    const value =
+      typeof rawValue === 'string'
+        ? rawValue
+        : typeof rawValue === 'number' && Number.isFinite(rawValue)
+          ? String(rawValue)
+          : null;
+    if (value === null) continue;
     if (seen.has(value)) continue;
     seen.add(value);
     const rawLabel = herpFallbackCellValue(r, textKey);
-    const label = rawLabel == null ? value : String(rawLabel);
+    const label =
+      typeof rawLabel === 'string'
+        ? rawLabel
+        : typeof rawLabel === 'number' && Number.isFinite(rawLabel)
+          ? String(rawLabel)
+          : value;
     out.push({ value, label });
   }
   return out;

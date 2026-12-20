@@ -589,7 +589,18 @@ export function eligibleColumnCount(rows: EmrUiRow[]): number {
 export function scalarEntries(row: EmrUiRow): [string, string][] {
   return Object.entries(row)
     .filter(([, v]) => v === null || typeof v !== 'object')
-    .map(([k, v]) => [k, v === null || v === undefined ? '' : String(v)]);
+    .map(([k, v]): [string, string] => [
+      k,
+      // dot-2071: số không hữu hạn thành '' như scalarFormText
+      // dot-2063, thay String(v) 'Infinity'/'NaN' trong form sửa;
+      // bool giữ 'true'/'false' (checkbox gốc dot-1446), chuỗi
+      // nguyên văn, số hữu hạn, null/thiếu '' như cũ.
+      typeof v === 'string' || typeof v === 'boolean'
+        ? String(v)
+        : typeof v === 'number' && Number.isFinite(v)
+          ? String(v)
+          : '',
+    ]);
 }
 
 /**
