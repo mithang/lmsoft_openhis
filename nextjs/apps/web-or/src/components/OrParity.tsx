@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { actionSuccessText, columnCellText, firstNonEmptyText, gridPageRows, isEmptyCellValue, lookupNestedRows, lookupObjectRows, type LookupNestedSection } from '@/lib/or-lookup';
+import { actionSuccessText, columnCellText, firstNonEmptyText, gridPageRows, isEmptyCellValue, lookupNestedRows, lookupObjectRows, trimmedFieldValues, type LookupNestedSection } from '@/lib/or-lookup';
 import type { CatalogOption } from '@/lib/or-catalog-options';
 
 /**
@@ -223,9 +223,13 @@ export function GridPanel({
       setLoading(true);
       setError(null);
       try {
+        // dot-1805: filter đọc đệm khoảng trắng gửi trần upstream
+        // (keyword '   '/mã ' abc ' lọc 0 dòng oan) -> trim trước
+        // buildParams; ActionForm ghi không qua đường này.
+        const cleanVals = trimmedFieldValues(vals);
         const params = buildParams
-          ? buildParams(vals, p)
-          : { ...vals, page: p, rows: pageSize };
+          ? buildParams(cleanVals, p)
+          : { ...cleanVals, page: p, rows: pageSize };
         const data = await callParity(endpoint, params);
         if (seq !== seqRef.current) return;
         setGrid(normalize(data));
@@ -426,7 +430,9 @@ export function LookupPanel({
           setError(null);
           setResult(null);
           try {
-            setResult(await callParity(endpoint, buildParams(values)));
+            // dot-1805: khóa tra cứu đệm khoảng trắng (keyValue/zyh
+            // ' abc ') khớp trần upstream -> không thấy bản ghi oan.
+            setResult(await callParity(endpoint, buildParams(trimmedFieldValues(values))));
           } catch (err) {
             setError(friendlyErrorMessage(err, 'Không tra cứu được'));
           } finally {

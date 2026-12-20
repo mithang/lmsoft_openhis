@@ -200,15 +200,37 @@ export function operatorGreetingText(userName: unknown, userCode: unknown): stri
  * Chỉ hiển thị; payload/filter/key/session/clipboard không đổi.
  */
 export function operatorShellText(userCode: unknown, userName: unknown): string {
-  if (!isEmptyCellValue(userCode)) return String(userCode);
-  return plainCellText(userName);
+  // dot-1805: bản sao sót operatorGreetingText dot-1802 — mã/tên đệm
+  // khoảng trắng hiện nguyên văn ở Shell mọi trang -> trim hiển thị.
+  if (!isEmptyCellValue(userCode)) return String(userCode).trim();
+  return isEmptyCellValue(userName) ? '—' : String(userName).trim();
 }
 
 export function firstNonEmptyText(...values: unknown[]): string {
   for (const v of values) {
-    if (!isEmptyCellValue(v)) return String(v);
+    // dot-1805: detail/error đệm khoảng trắng hiện nguyên văn; trim
+    // hiển thị như operatorGreetingText dot-1802, nội dung giữ nguyên.
+    if (!isEmptyCellValue(v)) return String(v).trim();
   }
   return '—';
+}
+
+/**
+ * dot-1805: giá trị field ĐỌC (filter GridPanel / tra cứu LookupPanel)
+ * đệm khoảng trắng gửi trần upstream — keyword '   ' truthy qua
+ * `v.keyword || null` thành lọc Contains('   '), keyword/mã ' abc '
+ * không khớp (GetPatList gốc zyh=@keyword/charindex không trim phía
+ * backend; route patients dot-1802/yplx dot-1797 đã trim cùng lớp).
+ * Trim từng giá trị trước buildParams; khoảng trắng trong giữ nguyên,
+ * key/endpoint nguyên. KHÔNG dùng cho ActionForm ghi (payload ghi
+ * nguyên văn, không đổi semantics ghi).
+ */
+export function trimmedFieldValues(
+  values: Record<string, string>,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(values).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]),
+  );
 }
 
 export function departmentOptionsFromRows(
@@ -237,9 +259,11 @@ export function departmentOptionsFromRows(
 
 export function actionSuccessText(message: unknown, applyno: unknown, ssxh: unknown): string {
   const parts: string[] = [];
-  if (!isEmptyCellValue(message)) parts.push(String(message));
-  if (!isEmptyCellValue(applyno)) parts.push(`Số đơn: ${String(applyno)}`);
-  if (!isEmptyCellValue(ssxh)) parts.push(`Số đăng ký: ${String(ssxh)}`);
+  // dot-1805: phần đệm khoảng trắng hiện ' Đã lưu  — Số đơn:  D01 ';
+  // trim hiển thị như operatorGreetingText dot-1802.
+  if (!isEmptyCellValue(message)) parts.push(String(message).trim());
+  if (!isEmptyCellValue(applyno)) parts.push(`Số đơn: ${String(applyno).trim()}`);
+  if (!isEmptyCellValue(ssxh)) parts.push(`Số đăng ký: ${String(ssxh).trim()}`);
   return parts.length > 0 ? parts.join(' — ') : 'Thao tác thành công.';
 }
 

@@ -38,7 +38,15 @@ const QuerySchema = z.object({
 export async function GET(req: NextRequest) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
-  const parsed = QuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams.entries()));
+  const rawQuery = Object.fromEntries(req.nextUrl.searchParams.entries());
+  // dot-1805: order='ASC'/' desc ' bị enum trần chặn 400 trước khi tới
+  // chuẩn hóa order dot-1768 ở lib (vendor order != "asc" -> Desc,
+  // sort=Account hoa đã được nhận) -> trim/hoa-thường trước enum,
+  // order lạ vẫn 400 như cũ. Không chạm users.ts (union merge-tree).
+  if (typeof rawQuery.order === 'string') {
+    rawQuery.order = rawQuery.order.trim().toLowerCase();
+  }
+  const parsed = QuerySchema.safeParse(rawQuery);
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },
