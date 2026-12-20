@@ -65,21 +65,21 @@ describe('dot-1886 fix-forward dot1366 + số nguyên step 1', () => {
     expect(med).toContain('public int? kcyjz { get; set; }');
   });
 
-  it('FE exact: đúng 32 field step 1 (px x26 + dwjls/duration/kcyjz + 3 positiveInteger)', () => {
+  it('FE exact: đúng 33 field step 1 (px x27 dot-1896 thêm cách dùng thuốc + dwjls/duration/kcyjz + 3 positiveInteger)', () => {
     const found: string[] = [];
     for (const { rel, src } of allPages(join(root, 'src/app'))) {
       for (const m of src.matchAll(/\{ name: '([^']+)'[^{}]*step: '1'/g)) {
         found.push(`${rel}:${m[1]}`);
       }
     }
-    expect(found).toHaveLength(32);
+    expect(found).toHaveLength(33);
     const byName: Record<string, number> = {};
     for (const x of found) {
       const name = x.split(':')[1];
       byName[name] = (byName[name] ?? 0) + 1;
     }
     expect(byName).toEqual({
-      px: 26,
+      px: 27,
       dwjls: 1,
       duration: 1,
       kcyjz: 1,

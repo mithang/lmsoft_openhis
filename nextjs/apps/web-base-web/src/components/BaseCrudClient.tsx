@@ -686,6 +686,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setError(`Trường ${f.label} phải là số nguyên`);
         return;
       }
+      // dot-1896: cùng nhóm int? gốc (px mọi danh mục gồm
+      // SysMedicineUsageEntity px int? — trang cách dùng thuốc
+      // trước đây thiếu step '1' nên lọt cả guard dot-1886 —
+      // duration/dwjls/kcyjz int?) còn trần Int32.MaxValue:
+      // gõ 2147483648 vẫn là số nguyên hữu hạn không âm nên qua
+      // mọi validate cũ, submit Number(...) xuống bind int? gốc
+      // lỗi tràn mờ. Chặn tại client với nhãn field; rỗng giữ
+      // nguyên. Loại trừ positiveInteger zycls/mzcls/bzs vì
+      // entity gốc là decimal (SysMedicineEntity) + regex gốc
+      // chỉ đòi nguyên dương, không có trần Int32.
+      if (f.type === 'number' && v !== '' && f.step === '1' && !f.positiveInteger && Number(v) > 2147483647) {
+        setError(`Trường ${f.label} vượt giới hạn số nguyên (tối đa 2147483647)`);
+        return;
+      }
       // dot-455: email rỗng vẫn được (gốc không bắt buộc); email cũ chưa
       // sửa giữ nguyên payload như trước, chỉ chặn giá trị mới sai định dạng.
       if (f.type === 'email' && v !== '' && v !== (initialForm[f.name] ?? '').trim() && !EMAIL_RE.test(v)) {
@@ -1329,6 +1343,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
                     min={f.type === 'number' ? (f.positiveInteger ? 1 : !f.allowNegative ? 0 : undefined) : undefined}
+                    max={f.type === 'number' && f.step === '1' && !f.positiveInteger ? 2147483647 : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, f.digitsOnly ? digitsOnlyValue(e.target.value) : f.decimalOnly ? decimalOnlyValue(e.target.value) : e.target.value)))}
