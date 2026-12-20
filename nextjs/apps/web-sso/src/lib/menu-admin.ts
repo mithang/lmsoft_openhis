@@ -36,6 +36,40 @@ export function normalizeMenuNode(raw: unknown): MenuNode {
   return MenuNodeSchema.parse(raw);
 }
 
+/**
+ * Nhãn cột "Cách mở" (dot-1380): giá trị thô `target` là enum kỹ thuật
+ * (expand/iframe/open/blank/subpage/toplocation) — nhãn tiếng Việt đúng
+ * select Target ở view gốc SSO `SysManage/SysModule/Form.cshtml` và option
+ * MenuWriteClient. Giá trị lạ giữ mã trong ngoặc để quản trị chẩn đoán,
+ * không bịa nhãn; payload/logic mở menu không đổi.
+ */
+export function menuTargetLabel(target: string | null | undefined): string {
+  switch (target) {
+    case 'expand': return 'Không có trang';
+    case 'iframe': return 'Trang khung';
+    case 'open': return 'Trang bật lên';
+    case 'blank': return 'Cửa sổ mới';
+    case 'subpage': return 'Trang con';
+    case 'toplocation': return 'Cửa sổ hiện tại';
+    case null:
+    case undefined:
+    case '': return '—';
+    default: return `Không rõ (${target})`;
+  }
+}
+
+/**
+ * Nhãn trạng thái `zt` (dot-1380): gốc SSO checkbox "có hiệu lực"
+ * (Form SysModule/SysRole), lưới gốc toggle-on khi "1", còn lại toggle-off.
+ * Trước đây zt="0" hiện thô "0". Giá trị lạ giữ mã trong ngoặc.
+ */
+export function ztLabel(zt: string | null | undefined): string {
+  if (zt === '1') return 'Đang dùng';
+  if (zt === '0') return 'Ngừng';
+  if (zt === null || zt === undefined || zt === '') return '—';
+  return `Không rõ (${zt})`;
+}
+
 export interface MenuTreeNode extends MenuNode {
   children: MenuTreeNode[];
 }

@@ -132,7 +132,7 @@ export function noticeStuLabel(stu: number | null): string {
     case 1: return 'Đã gửi';
     case 2: return 'Đã đọc';
     case 9: return 'Chờ xử lý';
-    default: return stu === null ? '—' : String(stu);
+    default: return stu === null ? '—' : `Không rõ (${stu})`;
   }
 }
 

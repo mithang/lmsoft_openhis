@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
-import { buildMenuTree, dedupeMenuNodes, filterMenuByKeyword, type MenuNode } from '@/lib/menu-admin';
+import { buildMenuTree, dedupeMenuNodes, filterMenuByKeyword, menuTargetLabel, ztLabel, type MenuNode } from '@/lib/menu-admin';
 
 /**
  * Client quản trị menu — 2 tab chỉ-đọc (dot-63 #85):
@@ -88,7 +88,7 @@ export function MenuAdminClient({
                   { key: 'name', header: 'Tên menu', render: (r) => r.name },
                   { key: 'parent', header: 'Menu cha', render: (r) => byId.get(r.parentId ?? '')?.name ?? '—' },
                   { key: 'url', header: 'Đường dẫn', render: (r) => r.urlAddress ?? '—' },
-                  { key: 'target', header: 'Cách mở', render: (r) => r.target ?? '—' },
+                  { key: 'target', header: 'Cách mở', render: (r) => menuTargetLabel(r.target) },
                 ]}
                 rows={treeMatches}
                 getRowKey={(r) => r.id}
@@ -168,10 +168,10 @@ export function MenuAdminClient({
               caption="Lưới menu theo vai trò (nhánh non-root)"
               columns={[
                 { key: 'name', header: 'Tên menu', render: (r) => r.name },
-                { key: 'parent', header: 'Menu cha', render: (r) => roleById.get(r.parentId ?? '')?.name ?? (r.parentId ? r.parentId : '—') },
+                { key: 'parent', header: 'Menu cha', render: (r) => roleById.get(r.parentId ?? '')?.name ?? '—' },
                 { key: 'url', header: 'Đường dẫn', render: (r) => r.urlAddress ?? '—' },
-                { key: 'target', header: 'Cách mở', render: (r) => r.target ?? '—' },
-                { key: 'zt', header: 'Trạng thái', render: (r) => (r.zt === '1' ? 'Đang dùng' : r.zt ?? '—') },
+                { key: 'target', header: 'Cách mở', render: (r) => menuTargetLabel(r.target) },
+                { key: 'zt', header: 'Trạng thái', render: (r) => ztLabel(r.zt) },
               ]}
               rows={gridRows}
               getRowKey={(r) => r.id}
