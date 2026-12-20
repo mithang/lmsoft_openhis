@@ -35,6 +35,7 @@ import { matchesMedicineKeyword } from '../../src/lib/medicine-jx-filter';
 import { filterByDepartmentCode } from '../../src/lib/users';
 import { patientsInArea } from '../../src/lib/ward-bed';
 import { commonLibraryTabConfigs } from '../../src/components/CommonLibraryTabs';
+import { deptOptionsFromRows } from '../../src/app/to-chuc/nguoi-dung/UsersClient';
 
 const unitDir = dirname(fileURLToPath(import.meta.url));
 const appRoot = join(unitDir, '../..');
@@ -77,8 +78,18 @@ describe('dot-1924 dedupe dropdown ma dem trang', () => {
     expect(charge).toContain('value: c.dlCode');
     expect(read('src/lib/manage-api.ts')).toContain('const cat = categoryCode.trim();');
     const users = read('src/app/to-chuc/nguoi-dung/UsersClient.tsx');
-    expect(users).toContain("const code = (row.departmentCode ?? '').trim();");
-    expect(users).toContain('if (code && !seen.has(code))');
+    // dot-2051: needle cu (inline trim/seen) da bi dot-2032 thay bang
+    // deptOptionsFromRows (dedupe ma dem + hoa/thuong la mot khoa, bo
+    // ma trang) — khoa hanh vi that thay needle, UI phai dung helper.
+    expect(users).toContain('setDeptOptions(deptOptionsFromRows(collected))');
+    expect(
+      deptOptionsFromRows([
+        { departmentCode: ' KS01 ', departmentName: ' Khoa 1 ' },
+        { departmentCode: 'ks01', departmentName: 'Trung hoa/thuong' },
+        { departmentCode: '   ', departmentName: 'Trang' },
+        { departmentCode: null, departmentName: 'Vang' },
+      ]),
+    ).toEqual([{ code: 'KS01', name: 'Khoa 1' }]);
     const ward = read('src/components/WardBedClient.tsx');
     expect(ward).toContain('dedupeDropdownOptions(');
     expect(ward).toContain('value: a.bqCode');

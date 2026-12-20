@@ -35,6 +35,7 @@ import {
 import { cellText } from '../../src/components/CatalogClient';
 import { dedupeDropdownOptions } from '../../src/lib/dropdown-options';
 import { commonLibraryTabConfigs } from '../../src/components/CommonLibraryTabs';
+import { deptOptionsFromRows } from '../../src/app/to-chuc/nguoi-dung/UsersClient';
 
 const unitDir = dirname(fileURLToPath(import.meta.url));
 const appRoot = join(unitDir, '../..');
@@ -158,7 +159,19 @@ describe('dot-1941 nhan ten dem trang', () => {
 
   it('UsersClient/StaffClient: ten khoa dem trim truoc sort, zt dem, race seqRef', () => {
     const users = read('src/app/to-chuc/nguoi-dung/UsersClient.tsx');
-    expect(users).toContain('row.departmentName.trim()');
+    // dot-2051: needle cu row.departmentName.trim() da bi dot-2032
+    // thay bang deptOptionsFromRows (trim ten truoc sort) — khoa
+    // hanh vi: ten dem trim, sort theo ten da trim (dem trang dau
+    // khong day 'B khoa' len truoc 'A khoa').
+    expect(
+      deptOptionsFromRows([
+        { departmentCode: 'KS02', departmentName: '  B khoa  ' },
+        { departmentCode: 'KS01', departmentName: 'A khoa' },
+      ]),
+    ).toEqual([
+      { code: 'KS01', name: 'A khoa' },
+      { code: 'KS02', name: 'B khoa' },
+    ]);
     expect(users).not.toContain('row.departmentName?.trim() ? row.departmentName : code');
     expect(users).toContain('r.departmentName?.trim()');
     expect(users).toContain('r.organizeName?.trim()');

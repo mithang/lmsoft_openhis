@@ -32,7 +32,7 @@ import { GET as sessionGET } from '@/app/api/auth/session/route';
  *   dot-523 → dot-540 → dot-517 → dot-1281 → dot-1272 (1281+1272 là một
  *   cặp: lock này chỉ xanh sau khi health của dot-1272 đã vào).
  * - Parity route /api/base (base-bff.ts): 401 trước 403 (allowlist exact-match
- *   77 đọc / 47 ghi) trước sanitize trước upstream; body hỏng 400 chỉ sau khi
+ *   78 đọc / 47 ghi (dot-2051: 77→78 do dot-2025 thêm Role_GetRoleList đọc vai trò chi tiết người dùng, caller thật UserDetailClient) trước sanitize trước upstream; body hỏng 400 chỉ sau khi
  *   đã qua session. Upstream `callBase` mock hoàn toàn — không gọi mạng/DB,
  *   không gọi external/BHYT.
  * - Sanitize identity/envelope + envelope canonical + session TTL/cookie.
@@ -242,10 +242,12 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
 /* ---------- Allowlist exact-match /api/base ---------- */
 
 describe('dot517 allowlist /api/base exact-match', () => {
-  it('77 action đọc / 47 action ghi, không giao nhau, kind hợp lệ, không action cấm', () => {
+  it('78 action đọc / 47 action ghi, không giao nhau, kind hợp lệ, không action cấm', () => {
     const read = Object.keys(BASE_READ_ACTIONS);
     const write = Object.keys(BASE_WRITE_ACTIONS);
-    expect(read).toHaveLength(77);
+    expect(read).toHaveLength(78);
+    // dot-2025: action đọc thứ 78, có caller UI thật (dot2025-user-roles khóa riêng).
+    expect(BASE_READ_ACTIONS['Role_GetRoleList']).toBe('rows');
     expect(write).toHaveLength(47);
     expect(read.filter((k) => write.includes(k))).toEqual([]);
     for (const kind of [...Object.values(BASE_READ_ACTIONS), ...Object.values(BASE_WRITE_ACTIONS)]) {
