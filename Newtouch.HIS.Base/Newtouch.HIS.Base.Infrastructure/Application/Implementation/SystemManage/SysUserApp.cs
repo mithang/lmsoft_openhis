@@ -99,7 +99,7 @@ namespace Newtouch.HIS.Application.Implementation
                         //Đã đến số lần lỗi tối đa,Khóa nó
                         //Cập nhật trạng thái thành‘Khóa’
                         //Cập nhậtBASE.SYS_USERLOGON
-                        userLogOnEntity.Locked = false;
+                        userLogOnEntity.Locked = true;
                         userLogOnEntity.Modify();
                         _sysUserLogOnRepository.Update(userLogOnEntity);
                         throw new FailedException(string.Format("Nhập sai mật khẩu liên tiếp{0} lần, tài khoản bị khóa", _loginFailedTimesLimit_Count));
