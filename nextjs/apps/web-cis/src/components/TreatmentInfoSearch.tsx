@@ -182,7 +182,7 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
           </section>
         )}
         {!loading && !error && !searched && (
-          <p className="text-sm text-slate-600">Nhập số khám bệnh rồi bấm cứu.</p>
+          <p className="text-sm text-slate-600">Nhập số khám bệnh rồi bấm Tra cứu.</p>
         )}
       </div>
     </div>

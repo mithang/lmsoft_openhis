@@ -214,24 +214,30 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
         {!loading && !error && row && (
           <section aria-label="Thông tin bệnh nhân nội trú" className="rounded-lg border border-slate-200 bg-white p-4">
             <h2 className="text-lg font-semibold text-slate-900" data-testid="inpatient-search-name">
-              {cell(row.xm)} — {cell(row.zyh)}
+              {cell(normalizeYplxCode(row.xm))} — {cell(normalizeYplxCode(row.zyh))}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
               Nguồn: thông tin nội trú từ hệ thống khám chữa bệnh gốc — 1 bệnh nhân theo số nhập viện và họ tên khớp chính xác.
               Số CCCD không hiển thị.
             </p>
+            {/* dot-1855 (fix-forward verify dot-1848 §5): quyết phạm vi
+                — mọi ô mã/tên chuỗi của hồ sơ nội trú (zyh/xm/blh/
+                DeptCode/WardCode/BedCode/brxzmc/zdmc/Id, kể cả tiêu đề)
+                chuẩn hoá cùng helper như py/wb dot-1848; chúng không
+                phải field boolean thật nên boolean/mảng sai kiểu hiện
+                '—' thay 'Có'/'k, n', giá trị thật giữ nguyên. */}
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {field('Số nhập viện', row.zyh, 'inpatient-search-zyh-value')}
-              {field('Họ tên', row.xm)}
+              {field('Số nhập viện', normalizeYplxCode(row.zyh), 'inpatient-search-zyh-value')}
+              {field('Họ tên', normalizeYplxCode(row.xm))}
               {field('Giới tính', sexLabel(row.sex))}
               {field('Ngày sinh', formatCellValue(typeof row.birth === 'string' ? row.birth.trim() || null : (row.birth ?? null), 'birth'))}
-              {field('Số bệnh án', row.blh)}
+              {field('Số bệnh án', normalizeYplxCode(row.blh))}
               {field('Ngày nhập viện', formatCellValue(typeof row.ryrq === 'string' ? row.ryrq.trim() || null : (row.ryrq ?? null), 'ryrq'))}
-              {field('Khoa (mã)', row.DeptCode)}
-              {field('Buồng (mã)', row.WardCode)}
-              {field('Giường (mã)', row.BedCode, 'inpatient-search-bed-value')}
-              {field('Đối tượng chi trả', row.brxzmc)}
-              {field('Chẩn đoán', row.zdmc)}
+              {field('Khoa (mã)', normalizeYplxCode(row.DeptCode))}
+              {field('Buồng (mã)', normalizeYplxCode(row.WardCode))}
+              {field('Giường (mã)', normalizeYplxCode(row.BedCode), 'inpatient-search-bed-value')}
+              {field('Đối tượng chi trả', normalizeYplxCode(row.brxzmc))}
+              {field('Chẩn đoán', normalizeYplxCode(row.zdmc))}
               {/* dot-1848 (fix-forward verify dot-1841 §5): py/wb là ô mã
                   như cột Mã vần dot-1841 — boolean/mảng sai kiểu từ JSON
                   cast (BFF chỉ strip sfzh/cardno) từng hiện 'Có'/'k, n';
@@ -240,12 +246,12 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               {field('Mã vần', normalizeYplxCode(row.py))}
               {field('Mã wubi', normalizeYplxCode(row.wb))}
               {field('Trạng thái nội trú', zybzLabel(row.zybz))}
-              {field('Mã bệnh nhân', row.Id)}
+              {field('Mã bệnh nhân', normalizeYplxCode(row.Id))}
             </dl>
           </section>
         )}
         {!loading && !error && !searched && (
-          <p className="text-sm text-slate-600">Nhập số nhập viện và họ tên rồi bấm cứu.</p>
+          <p className="text-sm text-slate-600">Nhập số nhập viện và họ tên rồi bấm Tra cứu.</p>
         )}
       </div>
     </div>

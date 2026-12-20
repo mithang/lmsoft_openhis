@@ -64,12 +64,14 @@ describe('dot-1848 ô Mã vần/Mã wubi chỉ đọc py/wb đã chuẩn hoá', 
     expect(inpatient).not.toContain("field('Mã wubi', row.wb)");
     expect(inpatient).toContain("import { normalizeYplxCode } from '@/lib/drug-usage-dict';");
     // Phạm vi hoãn verify §5: các ô mã khác cùng field() chưa đổi
-    // trong dot này (kể cả literal dot-1392 khóa Mã bệnh nhân).
-    expect(inpatient).toContain("{field('Số nhập viện', row.zyh, 'inpatient-search-zyh-value')}");
-    expect(inpatient).toContain("{field('Số bệnh án', row.blh)}");
-    expect(inpatient).toContain("{field('Khoa (mã)', row.DeptCode)}");
-    expect(inpatient).toContain("{field('Buồng (mã)', row.WardCode)}");
-    expect(inpatient).toContain("{field('Giường (mã)', row.BedCode, 'inpatient-search-bed-value')}");
-    expect(inpatient).toContain("{field('Mã bệnh nhân', row.Id)}");
+    // trong dot này; dot-1855 (fix-forward verify dot-1848 §5) đã
+    // quyết phạm vi và chuẩn hoá chúng — khóa dưới cập nhật có chủ
+    // đích theo dot-1855, py/wb dot-1848 giữ nguyên.
+    expect(inpatient).toContain("{field('Số nhập viện', normalizeYplxCode(row.zyh), 'inpatient-search-zyh-value')}");
+    expect(inpatient).toContain("{field('Số bệnh án', normalizeYplxCode(row.blh))}");
+    expect(inpatient).toContain("{field('Khoa (mã)', normalizeYplxCode(row.DeptCode))}");
+    expect(inpatient).toContain("{field('Buồng (mã)', normalizeYplxCode(row.WardCode))}");
+    expect(inpatient).toContain("{field('Giường (mã)', normalizeYplxCode(row.BedCode), 'inpatient-search-bed-value')}");
+    expect(inpatient).toContain("{field('Mã bệnh nhân', normalizeYplxCode(row.Id))}");
   });
 });
