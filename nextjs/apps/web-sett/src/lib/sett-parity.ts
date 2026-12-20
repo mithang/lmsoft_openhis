@@ -383,6 +383,25 @@ const STRIP_DENIED_PARITY_ACTIONS = new Map<string, readonly string[]>([
  */
 const RYBL21_STRIP_KEYS = ['prm_aac001', 'prm_aac002', 'jyyzm', 'prm_akc190', 'prm_akc021', 'prm_akc023'] as const;
 
+/**
+ * dot-2071: catalog không phải chuỗi -> sentinel fail-closed strip
+ * rộng nhất (isSelectStarCatalogue). Bằng chứng backend:
+ * ParityService.YbCatalogue cat=(S(para,"catalog")??"rybl21")
+ * .ToLowerInvariant(), S() Trim + whitespace->null; ParaData.Get
+ * (BookingModels.cs) chuỗi trả nguyên văn, còn lại trả JSON nén
+ * nên mảng/object/bool/số thành '["zdinfo"]'/'{"x":1}'/'true'/
+ * '123' -> switch default Fail data=null; riêng NaN/Infinity bị
+ * JSON.stringify thành null -> S() null -> backend chạy rybl21
+ * THẬT, trong khi String(v) cũ cho 'infinity'/'nan' không khớp
+ * nhánh strip nào và payload rybl21 lọt nguyên. Gốc
+ * HospiterResController.CatalogueData(pagination, string tbname,
+ * string key) cũng chỉ nhận chuỗi. Catalog hợp lệ luôn là chuỗi
+ * (panel field), nên giá trị không phải chuỗi là input hỏng:
+ * strip rộng (denylist chung + key rybl21) không đổi hành vi
+ * hợp lệ, chỉ đóng đường lọt nếu backend đổi cách hiểu.
+ */
+const INVALID_CATALOGUE_VALUE = '\u0000invalid-catalogue';
+
 /** Giá trị catalog đã chuẩn hóa như backend; null nếu không phải action. */
 function catalogueValues(
   action: SettParityAction,
@@ -392,9 +411,9 @@ function catalogueValues(
   return Object.entries(params)
     .filter(([k]) => k.toLowerCase() === 'catalog')
     .map(([, v]) =>
-      v === null || v === undefined
-        ? ''
-        : String(v).replace(/^[\s\u0085]+|[\s\u0085]+$/g, '').toLowerCase(),
+      typeof v === 'string'
+        ? v.replace(/^[\s\u0085]+|[\s\u0085]+$/g, '').toLowerCase()
+        : INVALID_CATALOGUE_VALUE,
     );
 }
 
@@ -413,7 +432,10 @@ function isSelectStarCatalogue(
 ): boolean {
   const values = catalogueValues(action, params);
   if (values === null) return false;
-  return values.some((v) => v === 'zdinfo' || v === 'dic_jx' || v === 'dic_sfdl');
+  return values.some(
+    (v) =>
+      v === 'zdinfo' || v === 'dic_jx' || v === 'dic_sfdl' || v === INVALID_CATALOGUE_VALUE,
+  );
 }
 
 /** Strip key phụ theo action (đệ quy, không phân biệt hoa/thường, không mutate). */
