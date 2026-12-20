@@ -18,9 +18,7 @@ export default async function BllxPage() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Loại bệnh án</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Các loại bệnh án dùng khi lập/chấm bệnh án (Y lệnh đơn, Văn bản chăm sóc, Vào/ra viện Ghi
-        chép, Văn bản khác, Trang đầu bệnh án, Hồ sơ diễn biến bệnh). Dữ liệu thật từ hệ thống gốc
-        (cổng 8016) qua mã truy cập dịch vụ — tổ chức mẫu, chỉ đọc, không ghi.
+        Các loại bệnh án dùng khi lập/chấm bệnh án theo dữ liệu hệ thống gốc trả về. Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc, không ghi.
       </p>
       <ManageBrowse
         apiPath="/api/qc/loai-benh-an"
@@ -34,15 +32,12 @@ export default async function BllxPage() {
         details={[
           { key: 'Bllxmc', label: 'Tên loại', field: 'Bllxmc' },
           { key: 'Bllx', label: 'Mã loại', field: 'Bllx' },
-          { key: 'Id', label: 'Mã', field: 'Id' },
-          { key: 'OrganizeId', label: 'Tổ chức', field: 'OrganizeId' },
-          { key: 'ParentId', label: 'Loại cha', field: 'ParentId' },
           { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': '—' } },
         ]}
         rowKeyFields={['Id']}
         caption="Loại bệnh án"
         emptyTitle="Không tìm thấy loại bệnh án nào"
-        emptyDescription="Chưa có loại bệnh án nào trong tổ chức mẫu."
+        emptyDescription="Chưa có loại bệnh án nào trong dữ liệu trả về."
         searchLabel="Tải lại danh sách"
         clientSearchFields={['Bllxmc', 'Bllx']}
         clientSearchLabel="Tìm kiếm loại bệnh án (tên hoặc mã)"

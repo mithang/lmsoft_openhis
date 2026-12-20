@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
+import { resolveAdoptTarget } from '@/lib/redirect-target';
 
 const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
 
@@ -28,12 +29,13 @@ export function LoginForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       });
-      const json = (await res.json()) as { ok: boolean; error?: string };
-      if (!json.ok) {
-        setError(json.error ?? 'Đăng nhập thất bại');
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !json?.ok) {
+        setError(json?.error ?? 'Đăng nhập thất bại');
         return;
       }
-      router.push(searchParams.get('next') ?? '/');
+      // (dot-1608) ?next= chỉ nhận path cùng origin như route adopt.
+      router.push(resolveAdoptTarget(searchParams.get('next')));
       router.refresh();
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -59,7 +61,7 @@ export function LoginForm() {
             Tên đăng nhập
             <input
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => { setUsername(e.target.value); setError(null); }}
               required
               autoComplete="username"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
@@ -70,7 +72,7 @@ export function LoginForm() {
             <input
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); setError(null); }}
               required
               autoComplete="current-password"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
@@ -81,7 +83,7 @@ export function LoginForm() {
           </AppButton>
         </form>
         <div className="mt-6 border-t border-slate-200 pt-4">
-          <p className="text-sm text-slate-600">Hoặc đăng nhập ở cổng SSO gốc rồi quay lại đây:</p>
+          <p className="text-sm text-slate-600">Hoặc đăng nhập ở cổng đăng nhập chung rồi quay lại đây:</p>
           <div className="mt-3 flex flex-col gap-2">
             <a
               href={`${SSO_URL}/Login/Index`}

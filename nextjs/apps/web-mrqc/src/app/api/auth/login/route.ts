@@ -2,6 +2,9 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd } from '@/lib/baseapi';
+import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasJsonContentType } from '@/lib/content-type';
+import { parseJsonBody } from '@/lib/json-body';
 import { createSession, sessionCookieHeader } from '@/lib/session';
 
 /**
@@ -11,10 +14,28 @@ import { createSession, sessionCookieHeader } from '@/lib/session';
  * BLOCKED ở Phase 0 — session BFF chỉ chứa danh tính đã verify từ CheckPwd
  * (Id/Account/TopOrganizeId), không bịa thêm vai trò/khoa. Xem baseapi.ts.
  */
-const BodySchema = z.object({ username: z.string().min(1), password: z.string().min(1) });
+// dot-1646: username toàn khoảng trắng chặn 400 trước CheckPwd (client
+// đã chặn nhưng BFF trực tiếp vẫn gửi lên gốc, tính là lần đăng nhập
+// sai); khoảng trắng quanh username cắt bỏ như ô nhập, password giữ nguyên.
+// dot-1695: .strict() — khóa lạ trong body bị strip im lặng;
+// client thật chỉ gửi {username,password}, chặn trước CheckPwd.
+const BodySchema = z.object({ username: z.string().trim().min(1), password: z.string().min(1) }).strict();
 
 export async function POST(req: NextRequest) {
-  const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+  // dot-1703: query lạ (vd ?organizeId=...) trước đây bị bỏ qua im
+  // lặng rồi vẫn gọi CheckPwd như đã chọn đúng tổ chức; client thật
+  // fetch '/api/auth/login' không query. Chặn 400 trước CheckPwd để
+  // request sai dạng không tính là lần đăng nhập.
+  if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
+  // (simple request, không preflight) vẫn parse+ghi thật; client thật
+  // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
+  if (!hasJsonContentType(req)) {
+    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
+  }
+  const parsed = BodySchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tên đăng nhập và mật khẩu là bắt buộc' }, { status: 400 });
   }

@@ -1,14 +1,51 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppButton } from '@his-next/ui-web';
 
+/**
+ * dot-1616: chỉ chuyển về /login khi máy chủ xác nhận đã đăng xuất
+ * (HTTP ok + body ok). Trước đây fetch lỗi HTTP vẫn điều hướng như đã
+ * đăng xuất (phiên có thể còn), còn lỗi mạng thành unhandled rejection
+ * không thông báo. Chặn bấm đúp trong lúc đang đăng xuất.
+ */
 export function LogoutButton() {
   const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const busyRef = useRef(false);
   async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/login');
-    router.refresh();
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const json = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+      if (!res.ok || !json?.ok) throw new Error('logout failed');
+      router.push('/login');
+      router.refresh();
+    } catch {
+      setError('Chưa đăng xuất được — phiên có thể vẫn còn. Vui lòng thử lại.');
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   }
-  return <AppButton variant="secondary" onClick={logout}>Đăng xuất</AppButton>;
+  return (
+    <span className="inline-flex flex-col items-start gap-1">
+      <AppButton variant="secondary" loading={busy} disabled={busy} onClick={() => void logout()}>
+        Đăng xuất
+      </AppButton>
+      {error ? (
+        <span role="alert" className="text-xs text-red-700">
+          {error}
+        </span>
+      ) : null}
+    </span>
+  );
 }

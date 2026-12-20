@@ -2,6 +2,9 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasUnexpectedBody } from '@/lib/request-body';
+import { isInvertedDateRange, queryDateParam } from '@/lib/date-param';
 import { DEMO_ORGANIZE_ID, getInspectionExamination } from '@/lib/manage-api';
 
 /**
@@ -11,9 +14,18 @@ import { DEMO_ORGANIZE_ID, getInspectionExamination } from '@/lib/manage-api';
  * mz=ngoại trú (jzh=mzh). Chỉ đọc.
  */
 const QuerySchema = z.object({
-  jzh: z.string().optional(),
-  ksrq: z.string().optional(),
-  jsrq: z.string().optional(),
+  // dot-1668: jzh=''/' ' tường minh trước đây qua ?? mặc định và đi lên
+  // gốc thành mã trống (rỗng khó hiểu); vắng param vẫn mặc định cũ,
+  // ManageBrowse bỏ param rỗng nên client thật không bị chặn.
+  // dot-1840: jzh đệm khoảng trắng (nhập tay/dán mã, kiểm
+  // trim phía client vẫn qua) trước đây gửi nguyên văn lên gốc so
+  // khớp exact nên trả rỗng như hồ sơ không có dữ liệu; nay trim
+  // như cham-diem dot-1827, rỗng/toàn khoảng trắng vẫn 400 như cũ.
+  jzh: z.string().trim().refine((v) => v.length > 0).optional(),
+  // dot-1659: ksrq/jsrq phải là ngày/giờ có thật (lib/date-param);
+  // chuỗi lạ/rỗng trước đây lên gốc thành 502 hoặc rơi về mặc định.
+  ksrq: queryDateParam,
+  jsrq: queryDateParam,
   reportType: z.enum(['jy', 'jc']).optional(),
   mzzybz: z.enum(['mz', 'zy']).optional(),
 });
@@ -30,6 +42,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['jzh', 'ksrq', 'jsrq', 'reportType', 'mzzybz'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
+  // đã lọc theo body (xem lib/request-body); client thật GET không body.
+  if (await hasUnexpectedBody(req)) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
   const parsed = QuerySchema.safeParse({
     jzh: sp.get('jzh') ?? undefined,
     ksrq: sp.get('ksrq') ?? undefined,
@@ -40,12 +61,19 @@ export async function GET(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
+  const ksrq = toDateTime(parsed.data.ksrq, false) ?? '2024-01-01 00:00:00';
+  const jsrq = toDateTime(parsed.data.jsrq, true) ?? '2026-12-31 23:59:59';
+  // dot-1676: khoảng hiệu lực ngược trước đây lên gốc trả rỗng như
+  // không có cận lâm sàng; nay 400.
+  if (isInvertedDateRange(ksrq, jsrq)) {
+    return NextResponse.json({ ok: false, error: 'Từ ngày phải trước hoặc bằng Đến ngày' }, { status: 400 });
+  }
   try {
     const data = await getInspectionExamination(
       {
         jzh: parsed.data.jzh ?? '01000',
-        ksrq: toDateTime(parsed.data.ksrq, false) ?? '2024-01-01 00:00:00',
-        jsrq: toDateTime(parsed.data.jsrq, true) ?? '2026-12-31 23:59:59',
+        ksrq,
+        jsrq,
         reportType: parsed.data.reportType ?? 'jy',
         mzzybz: parsed.data.mzzybz ?? 'zy',
       },

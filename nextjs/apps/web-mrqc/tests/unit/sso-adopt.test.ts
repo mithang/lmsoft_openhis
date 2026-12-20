@@ -136,6 +136,14 @@ describe('sso-adopt — resolveAdoptTarget (chống open-redirect)', () => {
     expect(resolveAdoptTarget('')).toBe('/');
     expect(resolveAdoptTarget(null)).toBe('/');
   });
+  it('ký tự điều khiển tab/LF/CR/control -> / (dot-1616, WHATWG strip bypass)', () => {
+    expect(resolveAdoptTarget('/\t/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/\n/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/\r/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/\u0000/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/\u001f/evil.example')).toBe('/');
+    expect(resolveAdoptTarget('/\u007f/evil.example')).toBe('/');
+  });
 });
 
 describe('sso-adopt — adoptTargetFromRequest (deep link qua middleware rewrite)', () => {

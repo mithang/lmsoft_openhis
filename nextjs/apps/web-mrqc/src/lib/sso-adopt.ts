@@ -1,6 +1,9 @@
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
+import { resolveAdoptTarget } from './redirect-target';
+
+export { resolveAdoptTarget } from './redirect-target';
 
 /**
  * Nhận phiên SSO .NET (dot-90, UALogin thí điểm — CHỈ THÊM route nhận phiên,
@@ -143,18 +146,6 @@ export async function validateSsoToken(
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }
   return operator;
-}
-
-/**
- * Đích redirect sau adopt — CHỈ cho path tương đối cùng origin.
- * `/`, `/workspace`, `/quan-tri/menu?x=1` được; `https://...`, `//evil`,
- * backslash, chuỗi rỗng → `/`. (LoginForm dùng `?next=` sẵn có nên giữ
- * đúng luật này để không mở open-redirect qua route adopt.)
- */
-export function resolveAdoptTarget(next: string | null | undefined): string {
-  if (!next) return '/';
-  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
-  return next;
 }
 
 /**

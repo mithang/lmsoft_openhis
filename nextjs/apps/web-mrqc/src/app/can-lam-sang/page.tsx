@@ -22,7 +22,7 @@ export default async function InspectionExamPage({
       <h1 className="text-2xl font-bold text-slate-900">Cận lâm sàng</h1>
       <p className="mt-1 text-sm text-slate-600">
         Đơn xét nghiệm / kiểm tra của bệnh nhân theo số nhập viện hoặc mã khám. Dữ liệu thật từ
-        hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — chỉ đọc.
+        hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc.
       </p>
       <ManageBrowse
         apiPath="/api/qc/can-lam-sang"
@@ -33,16 +33,16 @@ export default async function InspectionExamPage({
             name: 'reportType',
             label: 'Loại đơn',
             options: [
-              { value: 'jy', label: 'jy — Xét nghiệm' },
-              { value: 'jc', label: 'jc — Kiểm tra' },
+              { value: 'jy', label: 'Xét nghiệm' },
+              { value: 'jc', label: 'Kiểm tra' },
             ],
           },
           {
             name: 'mzzybz',
             label: 'Nội/ngoại trú',
             options: [
-              { value: 'zy', label: 'zy — Nội trú' },
-              { value: 'mz', label: 'mz — Ngoại trú' },
+              { value: 'zy', label: 'Nội trú' },
+              { value: 'mz', label: 'Ngoại trú' },
             ],
           },
           { name: 'ksrq', label: 'Từ ngày', type: 'date' },
@@ -68,7 +68,7 @@ export default async function InspectionExamPage({
         rowKeyFields={['Sqdh', 'Sqxm']}
         caption="Danh sách đơn cận lâm sàng"
         emptyTitle="Không tìm thấy đơn cận lâm sàng nào"
-        emptyDescription="Bệnh nhân chưa có đơn loại đã chọn trong khoảng ngày, hoặc số nhập viện/mã khám chưa đúng."
+        emptyDescription="Không có đơn cận lâm sàng nào khớp số nhập viện/mã khám, loại đơn và khoảng ngày đã tìm trong dữ liệu trả về. Kiểm tra lại số nhập viện/mã khám hoặc đổi loại đơn, khoảng ngày."
         searchLabel="Tìm cận lâm sàng"
       />
     </Shell>

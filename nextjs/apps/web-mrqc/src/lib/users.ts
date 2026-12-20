@@ -173,8 +173,33 @@ export function filterByDepartmentCode<T extends { departmentCode?: string | nul
 ): T[] {
   const want = departmentCode.trim().toLowerCase();
   if (!want) return rows;
+  // dot-1876: trim cả mã khoa của dòng — option lọc khoa suy từ
+  // chính các dòng (UsersClient lấy departmentCode nguyên văn) nhưng
+  // BFF zod .trim() giá trị gửi lên, nên dòng mã đệm 'KS01   ' trước
+  // đây chọn đúng option của nó vẫn lọc ra 0 dòng (lớp dot-1871).
   return rows.filter(
-    (r) => typeof r.departmentCode === 'string' && r.departmentCode.toLowerCase() === want,
+    (r) => typeof r.departmentCode === 'string' && r.departmentCode.trim().toLowerCase() === want,
+  );
+}
+
+/**
+ * Khớp chi tiết 1 user theo account (BFF [account]): account của dòng
+ * là optStr nguyên văn (cột char đệm '000000   ') trong khi BFF trim
+ * segment trước khi tra — trước đây so `r.account.toLowerCase() ===
+ * account.toLowerCase()` không trim phía dòng nên chính dòng vừa bấm
+ * từ danh sách vẫn 404 giả. Nay trim cả hai phía, giữ không phân
+ * biệt hoa/thường như cũ (hành vi BFF đã có, không phải gộp mới),
+ * account trắng/vắng không khớp dòng nào, trùng mã sau trim lấy dòng
+ * đầu (danh sách vẫn hiện cả hai, không giấu).
+ */
+export function findUserByAccount<T extends { account?: string | null }>(
+  rows: readonly T[],
+  account: string,
+): T | undefined {
+  const want = account.trim().toLowerCase();
+  if (!want) return undefined;
+  return rows.find(
+    (r) => typeof r.account === 'string' && r.account.trim().toLowerCase() === want,
   );
 }
 

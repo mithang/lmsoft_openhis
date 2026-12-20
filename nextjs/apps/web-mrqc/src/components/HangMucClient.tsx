@@ -1,13 +1,16 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { dedupeDropdownOptions } from '@/lib/dropdown-options';
+import { firstNonBlank, isActionableRowId, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
 function fmt(v: unknown): string {
-  return v === null || v === undefined || v === '' ? '—' : String(v);
+  // dot-1860: giá trị toàn khoảng trắng (cột char đệm) hiện '—', không hiện trắng.
+  return v === null || v === undefined || String(v).trim() === '' ? '—' : String(v);
 }
 
 interface TypeOption {
@@ -18,7 +21,13 @@ interface TypeOption {
 /**
  * Bảo trì hạng mục QC (SysItem/Index + Form gốc, dot-143): chọn loại mẫu
  * bệnh án (cây loại thật), danh sách hạng mục GetZkxmList, thêm/sửa
- * SubmitForm, xóa ZkDetailDel — ghi thật qua MRQC.API.
+ * SubmitForm, xóa ZkDetailDel — ghi thật qua MRQC.API. dot-1550: empty chỉ
+ * kết luận cho loại mẫu đã tải thành công; chưa tải/lỗi tải hiện riêng,
+ * không khẳng định tĩnh dữ liệu mẫu chưa có hạng mục. dot-1616: lỗi tải
+ * danh sách loại mẫu không bị nuốt (kèm thử lại), race guard, HTTP lỗi/
+ * body rỗng là lỗi ở mọi thao tác, thử lại đúng lần yêu cầu lỗi, lưu/xóa
+ * tải lại theo loại mẫu đã tải (không theo ô vừa đổi chưa tải lại), xóa
+ * có xác nhận nêu tên hạng mục và chặn bấm đúp.
  */
 export function HangMucClient() {
   const [types, setTypes] = useState<TypeOption[]>([]);
@@ -27,45 +36,78 @@ export function HangMucClient() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [requestedFor, setRequestedFor] = useState<string | null>(null);
+  const [typesError, setTypesError] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  // dot-1969: dòng đang xóa theo identity — hai dòng trùng Id trước
+  // đây cùng hiện 'Đang xóa…' dù chỉ một dòng bị xóa.
+  const [removingRow, setRemovingRow] = useState<Row | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const seqRef = useRef(0);
+  const typesSeqRef = useRef(0);
   const [form, setForm] = useState({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const res = await fetch('/api/qc/cay-loai-mau');
-        const json = (await res.json()) as {
-          ok: boolean;
-          data?: { types?: Row[]; templates?: Row[] };
-        };
-        const opts: TypeOption[] = [];
-        for (const t of json.data?.types ?? []) {
-          if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
-        }
-        for (const t of json.data?.templates ?? []) {
-          const id = t.Id ?? t.MbId;
-          if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
-        }
-        setTypes(opts);
-      } catch {
-        setTypes([]);
+  const loadTypes = useCallback(async () => {
+    const seq = ++typesSeqRef.current;
+    setTypesError(null);
+    try {
+      const res = await fetch('/api/qc/cay-loai-mau');
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        data?: { types?: Row[]; templates?: Row[] };
+        error?: string;
+      } | null;
+      if (seq !== typesSeqRef.current) return;
+      // dot-1642: như ChamDiemClient — data sai shape là lỗi tải, không
+      // nuốt thành danh sách loại mẫu trống / crash for..of.
+      const data = json?.data;
+      if (!res.ok || !json?.ok || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
+        throw new Error(json?.error ?? `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
+      const opts: TypeOption[] = [];
+      for (const t of data.types) {
+        if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(firstNonBlank(t.Bllx, t.Id))})` });
       }
-    })();
+      for (const t of data.templates) {
+        // dot-1960: Id trắng chặn MbId thật qua ??, mẫu mất khỏi dropdown.
+        const id = firstNonBlank(t.Id, t.MbId);
+        if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(firstNonBlank(t.Blmc, t.Mbmc, id))}` });
+      }
+      // dot-1912: dedupe mã loại mẫu đã trim (types/templates đệm char
+      // trùng nhau thành option trùng; BFF hang-muc trim blmbId/BlmbId).
+      setTypes(dedupeDropdownOptions(opts));
+    } catch (e) {
+      if (seq !== typesSeqRef.current) return;
+      setTypesError(friendlyErrorMessage(e, 'Không tải được danh sách loại mẫu bệnh án'));
+      setTypes([]);
+    }
   }, []);
 
+  useEffect(() => {
+    void loadTypes();
+  }, [loadTypes]);
+
   const load = useCallback(async (id: string) => {
+    const seq = ++seqRef.current;
     setLoading(true);
-    setError(null);
+    setLoadError(null);
+    setRequestedFor(id);
     try {
       const res = await fetch(`/api/qc/hang-muc?blmbId=${encodeURIComponent(id)}`);
-      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Không tải được hạng mục QC');
-      setRows(json.data ?? []);
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        throw new Error(json?.error ?? `Không tải được hạng mục QC (HTTP ${res.status})`);
+      setRows(json.data);
+      setLoadedFor(id);
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
+      if (seq !== seqRef.current) return;
+      setLoadError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
+      setLoadedFor(null);
       setRows([]);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -81,13 +123,26 @@ export function HangMucClient() {
     const badNum = ([[form.Score, 'Điểm trừ'], [form.Px, 'Thứ tự hiển thị']] as [string, string][])
       .find(([v]) => v.trim() !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0));
     if (badNum) { setError(`Trường ${badNum[1]} phải là số không âm`); setMessage(null); return; }
+    // dot-1681: Px là thứ tự hiển thị (ô step=1, form noValidate nên
+    // gõ 1.5 vẫn qua) — BFF nay đòi số nguyên, chặn tại client kèm
+    // hướng dẫn thay vì lỗi 400 chung.
+    if (form.Px.trim() !== '' && !Number.isSafeInteger(Number(form.Px))) {
+      setError('Trường Thứ tự hiển thị phải là số nguyên không âm'); setMessage(null); return;
+    }
+    // dot-1659: chưa chọn/tải loại mẫu mà lưu thì BlmbId rỗng tạo hạng
+    // mục mồ côi không hiện ở danh sách nào (gốc chỉ thêm từ dòng loại
+    // mẫu đã chọn); chặn tại client kèm hướng dẫn, BFF cũng chặn 400.
+    if (!(loadedFor ?? blmbId).trim()) { setError('Vui lòng chọn loại mẫu bệnh án trước khi lưu hạng mục'); setMessage(null); return; }
     setSaving(true);
     setError(null);
     setMessage(null);
+    // dot-1616: hạng mục đang sửa thuộc loại mẫu đã tải; chưa tải lần nào
+    // thì theo ô đang chọn (luồng thêm mới gốc).
+    const saveBlmbId = loadedFor ?? blmbId;
     try {
       const item = {
         Id: form.Id ? Number(form.Id) : null,
-        BlmbId: blmbId,
+        BlmbId: saveBlmbId,
         Bllmbmc: form.Bllmbmc,
         zklx: form.zklx,
         Name: form.Name,
@@ -101,11 +156,11 @@ export function HangMucClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ item }),
       });
-      const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Lưu hạng mục thất bại');
-      setMessage(json.message ?? 'Đã lưu hạng mục');
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Lưu hạng mục thất bại');
+      setMessage(`${json.message ?? 'Đã lưu hạng mục'} (loại mẫu ${saveBlmbId})`);
       setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
-      await load(blmbId);
+      await load(saveBlmbId);
     } catch (err) {
       setError(friendlyErrorMessage(err, 'Lưu hạng mục thất bại'));
     } finally {
@@ -113,17 +168,29 @@ export function HangMucClient() {
     }
   }
 
-  async function remove(id: unknown) {
+  async function remove(row: Row) {
+    const id = row.Id;
+    if (removingId !== null) return;
+    // dot-1952: Id vắng/0/âm/lẻ/vượt int (nullableNum) không xóa được
+    // — BFF DELETE isCanonicalPositiveId chắc chắn 400; nút Xóa cũng
+    // không hiện cho dòng này, guard này chặn đường gọi còn lại.
+    if (!isActionableRowId(id)) return;
+    if (!window.confirm(`Xóa hạng mục “${fmt(row.Name)}” (mã ${fmt(row.Code)})? Thao tác ghi vào dữ liệu thật.`)) return;
+    setRemovingId(String(id));
+    setRemovingRow(row);
     setError(null);
     setMessage(null);
     try {
       const res = await fetch(`/api/qc/hang-muc?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' });
-      const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Xóa hạng mục thất bại');
-      setMessage(json.message ?? 'Đã xóa hạng mục');
-      await load(blmbId);
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Xóa hạng mục thất bại');
+      setMessage(`${json.message ?? 'Đã xóa hạng mục'} (hạng mục ${fmt(row.Name)})`);
+      await load(loadedFor ?? blmbId);
     } catch (err) {
       setError(friendlyErrorMessage(err, 'Xóa hạng mục thất bại'));
+    } finally {
+      setRemovingId(null);
+      setRemovingRow(null);
     }
   }
 
@@ -153,7 +220,7 @@ export function HangMucClient() {
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Hoặc nhập mã loại mẫu trực tiếp
-          <input value={blmbId} onChange={(e) => setBlmbId(e.target.value)} placeholder="bản gốc" className={inputCls} />
+          <input value={blmbId} onChange={(e) => setBlmbId(e.target.value)} placeholder="Mã loại mẫu bệnh án" className={inputCls} />
         </label>
         <div>
           <AppButton type="submit" loading={loading}>
@@ -162,6 +229,26 @@ export function HangMucClient() {
         </div>
       </form>
 
+      {typesError ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{typesError} Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào — vẫn nhập mã trực tiếp được.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold"
+            onClick={() => void loadTypes()}>Thử lại</button>
+        </div>
+      ) : null}
+      {loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? (
+        <p className="mt-4 text-sm text-amber-800" role="status">
+          Ô loại mẫu đã thay đổi nhưng chưa tải lại; danh sách bên dưới và thao tác lưu/xóa vẫn thuộc
+          loại mẫu {loadedFor} đã tải.
+        </p>
+      ) : null}
+      {loadError ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{loadError} Danh sách trống ở đây không có nghĩa là loại mẫu chưa có hạng mục.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+            onClick={() => void load(requestedFor ?? blmbId)}>Thử lại</button>
+        </div>
+      ) : null}
       {error ? (
         <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
           {error}
@@ -179,14 +266,31 @@ export function HangMucClient() {
           columns={[
             { key: 'code', header: 'Mã', render: (r: Row) => fmt(r.Code) },
             { key: 'name', header: 'Tên hạng mục', render: (r: Row) => fmt(r.Name) },
-            { key: 'type', header: 'Loại kiểm soát', render: (r: Row) => fmt(r.zklx) },
+            {
+              key: 'type',
+              header: 'Loại kiểm soát',
+              // dot-1969: zklx nullableStr đệm ('1   ') hiện raw 1/2 —
+              // nhãn như select form; mã lạ giữ nguyên văn.
+              render: (r: Row) =>
+                trimmedCode(r.zklx) === '1'
+                  ? '1 — Loại bệnh án'
+                  : trimmedCode(r.zklx) === '2'
+                    ? '2 — Mẫu bệnh án'
+                    : fmt(r.zklx),
+            },
             { key: 'score', header: 'Điểm trừ', render: (r: Row) => fmt(r.Score) },
             { key: 'px', header: 'Thứ tự', render: (r: Row) => fmt(r.Px) },
             { key: 'remark', header: 'Ghi chú', render: (r: Row) => fmt(r.Remark) },
             {
               key: 'actions',
               header: 'Thao tác',
-              render: (r: Row) => (
+              // dot-1952: Id không nguyên dương trong miền int gốc thì
+              // không Sửa/Xóa (Sửa Id vắng thành insert nhân đôi, Xóa
+              // chắc chắn 400) — dòng vẫn hiện, thao tác hiện '—'.
+              render: (r: Row) =>
+                !isActionableRowId(r.Id) ? (
+                  '—'
+                ) : (
                 <span className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -196,7 +300,9 @@ export function HangMucClient() {
                         Id: String(r.Id ?? ''),
                         Name: String(r.Name ?? ''),
                         Bllmbmc: String(r.Bllmbmc ?? ''),
-                        zklx: String(r.zklx ?? ''),
+                        // dot-1919: zklx đệm char điền nguyên văn làm
+                        // select 1/2 trống + BFF enum không trim 400.
+                        zklx: trimmedCode(r.zklx),
                         Score: String(r.Score ?? 0),
                         Remark: String(r.Remark ?? ''),
                         Px: String(r.Px ?? ''),
@@ -207,20 +313,34 @@ export function HangMucClient() {
                   </button>
                   <button
                     type="button"
-                    className="min-h-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800"
-                    onClick={() => void remove(r.Id)}
+                    disabled={removingId !== null}
+                    className="min-h-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 disabled:opacity-50"
+                    onClick={() => void remove(r)}
                   >
-                    Xóa
+                    {removingRow === r ? 'Đang xóa…' : 'Xóa'}
                   </button>
                 </span>
-              ),
+                ),
             },
           ]}
           rows={rows}
           loading={loading}
-          getRowKey={(r: Row, i: number) => `${String(r.Id ?? i)}`}
-          emptyTitle="Chưa có hạng mục nào cho loại mẫu này"
-          emptyDescription="Chọn loại mẫu bệnh án rồi bấm Tải hạng mục. Dữ liệu mẫu hiện chưa có hạng mục gắn loại mẫu — thêm mới bằng biểu mẫu bên dưới."
+          // dot-1948: Id nullableNum không đệm nhưng dòng trùng Id/vắng vẫn chung khóa — khóa + chỉ số, không giấu dòng trùng.
+          getRowKey={(r: Row, i: number) => uniqueRowKey(r.Id, i)}
+          emptyTitle={
+            loadError
+              ? 'Chưa tải được hạng mục'
+              : loadedFor !== null && trimmedCode(loadedFor) === trimmedCode(blmbId) && trimmedCode(blmbId) !== ''
+                ? 'Chưa có hạng mục nào cho loại mẫu này'
+                : 'Chưa tải hạng mục'
+          }
+          emptyDescription={
+            loadError
+              ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại hoặc Tải hạng mục.'
+              : loadedFor !== null && trimmedCode(loadedFor) === trimmedCode(blmbId) && trimmedCode(blmbId) !== ''
+                ? 'Loại mẫu đã chọn chưa có hạng mục trong dữ liệu trả về — thêm mới bằng biểu mẫu bên dưới.'
+                : 'Chọn loại mẫu bệnh án rồi bấm Tải hạng mục.'
+          }
         />
       </div>
 

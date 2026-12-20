@@ -1,13 +1,16 @@
 'use client';
-import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { formatCellValue, formatDateISO, friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { dedupeDropdownOptions } from '@/lib/dropdown-options';
+import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
 function fmt(v: unknown): string {
-  return v === null || v === undefined || v === '' ? '—' : String(v);
+  // dot-1860: giá trị toàn khoảng trắng (cột char đệm) hiện '—', không hiện trắng.
+  return v === null || v === undefined || String(v).trim() === '' ? '—' : String(v);
 }
 
 const NOTICE_STU: Record<string, string> = {
@@ -21,6 +24,11 @@ const NOTICE_STU: Record<string, string> = {
  * Tin nhắn QC (MedicalCenter/QcMessageManage + SendMsg + MessageQuery gốc,
  * dot-143): gửi tin thật cho bác sĩ điều trị, danh sách tin đã gửi
  * (NoticeQuery) và tin chờ xử lý nhóm ZKNoticeBl (GetDclMsgJson).
+ * dot-1624: lỗi tải tin đã gửi/tin chờ xử lý/danh sách bác sĩ hiện riêng
+ * kèm thử lại (trước đây nuốt lỗi thành danh sách trống, bị đọc thành
+ * chưa có tin/bác sĩ nào); hai danh sách tải độc lập, race guard khi đổi
+ * trạng thái nhanh, rỗng/đếm chỉ kết luận cho trạng thái ĐÃ tải thành
+ * công, danh sách cũ khi tải lại được ghi rõ thuộc lần tải trước.
  */
 export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; initialXm?: string }) {
   const [doctors, setDoctors] = useState<Row[]>([]);
@@ -35,8 +43,14 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     hzwd: '',
     fknr: '',
     wtdj: '0',
-    qxclsj: '',
-    zkrq: new Date().toISOString().slice(0, 10),
+    // dot-1668: thời hạn xử lý điền sẵn hôm nay ICT như form gốc điền
+    // sẵn thời điểm hiện tại (trước đây trống, tin gửi đi không hạn).
+    qxclsj: formatDateISO(),
+    // dot-1492 (residual dot-1242): ngày kiểm soát mặc định theo ICT,
+    // không phải UTC — ngày UTC lùi 1 ngày trong 00:00–06:59 ICT.
+    // formatDateISO do dot-1242 thêm vào @his-next/i18n: phải merge
+    // dot-1137 + dot-1242 trước khi dot-1492 lên live.
+    zkrq: formatDateISO(),
   });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,35 +58,79 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
   const [sent, setSent] = useState<Row[]>([]);
   const [dcl, setDcl] = useState<Row[]>([]);
   const [status, setStatus] = useState('');
+  const [sentError, setSentError] = useState<string | null>(null);
+  const [dclError, setDclError] = useState<string | null>(null);
+  const [doctorsError, setDoctorsError] = useState<string | null>(null);
+  const [loadingLists, setLoadingLists] = useState(false);
+  const [loadedStatus, setLoadedStatus] = useState<string | null>(null);
+  const [dclLoaded, setDclLoaded] = useState(false);
+  const [requestedStatus, setRequestedStatus] = useState('');
+  const seqRef = useRef(0);
+  const doctorsSeqRef = useRef(0);
 
+  // Hai danh sách tải độc lập: một bên lỗi không xóa/che bên còn lại.
   const loadSent = useCallback(async (st: string) => {
-    try {
-      const [a, b] = await Promise.all([
-        fetch(`/api/qc/thong-bao/da-gui?status=${encodeURIComponent(st)}`),
-        fetch('/api/qc/thong-bao/da-gui?status=9&dcl=1'),
-      ]);
-      const ja = (await a.json()) as { ok: boolean; data?: Row[] };
-      const jb = (await b.json()) as { ok: boolean; data?: Row[] };
-      setSent(ja.ok ? (ja.data ?? []) : []);
-      setDcl(jb.ok ? (jb.data ?? []) : []);
-    } catch {
+    const seq = ++seqRef.current;
+    setLoadingLists(true);
+    setSentError(null);
+    setDclError(null);
+    setRequestedStatus(st);
+    const loadOne = async (url: string, fallback: string): Promise<Row[]> => {
+      const res = await fetch(url);
+      const json = (await res.json().catch(() => null)) as
+        | { ok?: boolean; data?: Row[]; error?: string }
+        | null;
+      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        throw new Error(json?.error ?? `${fallback} (HTTP ${res.status})`);
+      return json.data;
+    };
+    const [sentResult, dclResult] = await Promise.allSettled([
+      loadOne(`/api/qc/thong-bao/da-gui?status=${encodeURIComponent(st)}`, 'Không tải được tin đã gửi'),
+      loadOne('/api/qc/thong-bao/da-gui?status=9&dcl=1', 'Không tải được tin chờ xử lý'),
+    ]);
+    if (seq !== seqRef.current) return;
+    if (sentResult.status === 'fulfilled') {
+      setSent(sentResult.value);
+      setLoadedStatus(st);
+    } else {
       setSent([]);
+      setLoadedStatus(null);
+      setSentError(friendlyErrorMessage(sentResult.reason, 'Không tải được tin đã gửi'));
+    }
+    if (dclResult.status === 'fulfilled') {
+      setDcl(dclResult.value);
+      setDclLoaded(true);
+    } else {
       setDcl([]);
+      setDclLoaded(false);
+      setDclError(friendlyErrorMessage(dclResult.reason, 'Không tải được tin chờ xử lý'));
+    }
+    setLoadingLists(false);
+  }, []);
+
+  const loadDoctors = useCallback(async () => {
+    const seq = ++doctorsSeqRef.current;
+    setDoctorsError(null);
+    try {
+      const res = await fetch('/api/qc/bac-si');
+      const json = (await res.json().catch(() => null)) as
+        | { ok?: boolean; data?: Row[]; error?: string }
+        | null;
+      if (seq !== doctorsSeqRef.current) return;
+      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        throw new Error(json?.error ?? `Không tải được danh sách bác sĩ (HTTP ${res.status})`);
+      setDoctors(json.data);
+    } catch (e) {
+      if (seq !== doctorsSeqRef.current) return;
+      setDoctors([]);
+      setDoctorsError(friendlyErrorMessage(e, 'Không tải được danh sách bác sĩ'));
     }
   }, []);
 
   useEffect(() => {
     void loadSent('');
-    void (async () => {
-      try {
-        const res = await fetch('/api/qc/bac-si');
-        const json = (await res.json()) as { ok: boolean; data?: Row[] };
-        setDoctors(json.ok ? (json.data ?? []) : []);
-      } catch {
-        setDoctors([]);
-      }
-    })();
-  }, [loadSent]);
+    void loadDoctors();
+  }, [loadSent, loadDoctors]);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -80,6 +138,9 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     if (!zyysgh.trim()) { setError('Vui lòng chọn Người nhận — bác sĩ điều trị'); setMessage(null); return; }
     if (!form.zyys.trim()) { setError('Vui lòng nhập Bác sĩ điều trị'); setMessage(null); return; }
     if (!form.fknr.trim()) { setError('Vui lòng nhập Nội dung phản hồi'); setMessage(null); return; }
+    // dot-1668: ngày kiểm soát/thời hạn xử lý bắt buộc (DateTime gốc).
+    if (!form.zkrq) { setError('Vui lòng chọn Ngày kiểm soát'); setMessage(null); return; }
+    if (!form.qxclsj) { setError('Vui lòng chọn Thời hạn xử lý'); setMessage(null); return; }
     setSending(true);
     setError(null);
     setMessage(null);
@@ -89,10 +150,12 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sendvo: form, zyysgh }),
       });
-      const json = (await res.json()) as { ok: boolean; message?: string; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Gửi tin nhắn thất bại');
+      const json = (await res.json().catch(() => null)) as
+        | { ok?: boolean; message?: string; error?: string }
+        | null;
+      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Gửi tin nhắn thất bại');
       setMessage(json.message ?? 'Gửi tin nhắn kiểm soát chất lượng thành công');
-      await loadSent(status);
+      await loadSent(loadedStatus ?? status);
     } catch (err) {
       setError(friendlyErrorMessage(err, 'Gửi tin nhắn thất bại'));
     } finally {
@@ -112,8 +175,8 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
     { name: 'hzwd', label: 'Văn bản hồ sơ' },
     { name: 'fknr', label: 'Nội dung phản hồi', required: true, type: 'textarea' },
     { name: 'wtdj', label: 'Mức độ vấn đề', options: [{ value: '0', label: 'Bình thường' }, { value: '1', label: 'Nghiêm trọng' }, { value: '2', label: 'Đặc biệt nghiêm trọng' }, { value: '3', label: 'Sự cố' }] },
-    { name: 'zkrq', label: 'Ngày kiểm soát', type: 'date' },
-    { name: 'qxclsj', label: 'Thời hạn xử lý', type: 'date' },
+    { name: 'zkrq', label: 'Ngày kiểm soát', type: 'date', required: true },
+    { name: 'qxclsj', label: 'Thời hạn xử lý', type: 'date', required: true },
   ];
 
   return (
@@ -124,9 +187,22 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           Người nhận — bác sĩ điều trị
           <select required value={zyysgh} onChange={(e) => setZyysgh(e.target.value)} className={inputCls}>
             <option value="">— Chọn bác sĩ —</option>
-            {doctors.map((d, i) => (
-              <option key={`${String(d.RYDM ?? i)}`} value={String(d.RYDM ?? '')}>
-                {fmt(d.RYXM)} ({fmt(d.RYDM)})
+            {/* dot-1912: dedupe RYDM đã trim — bác sĩ mã đệm char trùng
+                dòng thành option trùng, BFF gui trim zyysgh nên cùng
+                một người nhận; RYDM trắng/vắng không thành option. */}
+            {dedupeDropdownOptions(
+              // dot-1969: RYXM trắng hiện '— (mã)', RYDM đệm nguyên văn
+              // trong nhãn dù value đã trim — nhãn lấy mã trim, tên
+              // trắng thì chỉ hiện mã.
+              doctors.map((d) => ({
+                value: d.RYDM ?? '',
+                label: trimmedCode(d.RYXM)
+                  ? `${fmt(d.RYXM)} (${trimmedCode(d.RYDM)})`
+                  : trimmedCode(d.RYDM),
+              })),
+            ).map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
               </option>
             ))}
           </select>
@@ -135,6 +211,13 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           Hoặc nhập mã người nhận trực tiếp
           <input value={zyysgh} onChange={(e) => setZyysgh(e.target.value)} placeholder="Mã bác sĩ điều trị" className={inputCls} />
         </label>
+        {doctorsError ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+            <span>{doctorsError} Danh sách bác sĩ trống ở đây không có nghĩa là chưa có bác sĩ nào — vẫn nhập mã người nhận trực tiếp được.</span>
+            <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold"
+              onClick={() => void loadDoctors()}>Thử lại</button>
+          </div>
+        ) : null}
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map((f) => (
             <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
@@ -176,6 +259,18 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       ) : null}
 
       <h2 className="mt-6 text-lg font-semibold text-slate-900">Tin chờ xử lý</h2>
+      {dclError ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{dclError} Danh sách trống ở đây không có nghĩa là không có tin chờ xử lý nào.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loadingLists}
+            onClick={() => void loadSent(requestedStatus)}>Thử lại</button>
+        </div>
+      ) : dclLoaded ? (
+        <p className="mt-2 text-sm text-slate-600" role="status">
+          Số tin chờ xử lý trong dữ liệu trả về: {dcl.length}
+          {loadingLists ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
+        </p>
+      ) : null}
       <div className="mt-2">
         <AppTable
           caption="Tin QC chờ xử lý"
@@ -201,9 +296,23 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             { key: 'stu', header: 'Trạng thái', render: (r: Row) => NOTICE_STU[String(r.NoticeStu)] ?? fmt(r.NoticeStu) },
           ]}
           rows={dcl}
-          getRowKey={(r: Row, i: number) => `${String(r.NoticeId ?? r.Id ?? i)}`}
-          emptyTitle="Không có tin chờ xử lý"
-          emptyDescription="Chưa có tin QC nào đang chờ bác sĩ xử lý trong tháng này."
+          loading={loadingLists}
+          // dot-1948: NoticeId/Id nullableStr nguyên văn; NoticeId trắng chặn fallback Id, trùng/trắng chung khóa — khóa trim (NoticeId trước, Id sau) + chỉ số, không giấu dòng trùng.
+          getRowKey={(r: Row, i: number) => uniqueRowKey(trimmedCode(r.NoticeId) || trimmedCode(r.Id), i)}
+          emptyTitle={
+            dclError
+              ? 'Chưa tải được tin chờ xử lý'
+              : dclLoaded
+                ? 'Không có tin chờ xử lý'
+                : 'Đang tải tin chờ xử lý…'
+          }
+          emptyDescription={
+            dclError
+              ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại.'
+              : dclLoaded
+                ? 'Chưa có tin QC nào đang chờ bác sĩ xử lý trong tháng này.'
+                : 'Danh sách sẽ hiện khi tải xong.'
+          }
         />
       </div>
 
@@ -221,6 +330,8 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
             type="button"
             onClick={() => {
               setStatus(s.value);
+              setMessage(null);
+              setError(null);
               void loadSent(s.value);
             }}
             className={`min-h-[44px] rounded-full border px-4 text-sm font-medium ${
@@ -231,21 +342,48 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           </button>
         ))}
       </div>
+      {sentError ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{sentError} Danh sách trống ở đây không có nghĩa là chưa có tin đã gửi nào.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loadingLists}
+            onClick={() => void loadSent(requestedStatus)}>Thử lại</button>
+        </div>
+      ) : loadedStatus !== null ? (
+        <p className="mt-2 text-sm text-slate-600" role="status">
+          Số tin trong dữ liệu trả về cho trạng thái đã tải: {sent.length}
+          {loadedStatus !== status ? ' (trạng thái đang chọn chưa được tải)' : ''}
+          {loadingLists ? ' — đang tải lại, danh sách bên dưới là của lần tải trước' : ''}
+        </p>
+      ) : null}
       <div className="mt-2">
         <AppTable
           caption="Tin QC đã gửi"
           columns={[
             { key: 'title', header: 'Tiêu đề', render: (r: Row) => fmt(r.Title) },
-            { key: 'group', header: 'Nhóm', render: (r: Row) => fmt(r.GroupName ?? r.GroupTag) },
+            { key: 'group', header: 'Nhóm', render: (r: Row) => fmt(firstNonBlank(r.GroupName, r.GroupTag)) },
             { key: 'from', header: 'Người gửi', render: (r: Row) => fmt(r.SendFrom) },
             { key: 'recipient', header: 'Người nhận', render: (r: Row) => fmt(r.Recipient) },
             { key: 'stu', header: 'Trạng thái', render: (r: Row) => NOTICE_STU[String(r.NoticeStu)] ?? fmt(r.NoticeStu) },
             { key: 'time', header: 'Thời gian tạo nhóm', render: (r: Row) => formatCellValue(r.CreateTime, 'CreateTime') },
           ]}
           rows={sent}
-          getRowKey={(r: Row, i: number) => `${String(r.NoticeId ?? r.Id ?? i)}`}
-          emptyTitle="Chưa có tin đã gửi"
-          emptyDescription="Không có tin QC nào ở trạng thái đã chọn trong tháng này."
+          loading={loadingLists}
+          // dot-1948: NoticeId/Id nullableStr nguyên văn; NoticeId trắng chặn fallback Id, trùng/trắng chung khóa — khóa trim (NoticeId trước, Id sau) + chỉ số, không giấu dòng trùng.
+          getRowKey={(r: Row, i: number) => uniqueRowKey(trimmedCode(r.NoticeId) || trimmedCode(r.Id), i)}
+          emptyTitle={
+            sentError
+              ? 'Chưa tải được tin đã gửi'
+              : loadedStatus === status
+                ? 'Chưa có tin đã gửi'
+                : 'Đang tải tin đã gửi…'
+          }
+          emptyDescription={
+            sentError
+              ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại.'
+              : loadedStatus === status
+                ? 'Không có tin QC nào ở trạng thái đã chọn trong tháng này.'
+                : 'Danh sách sẽ hiện khi tải xong.'
+          }
         />
       </div>
     </div>

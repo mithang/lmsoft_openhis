@@ -4,6 +4,10 @@ import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, modifyApplyApprove } from '@/lib/manage-api';
 import { updateApplyStatus } from '@/lib/mrqc-api';
+import { resolveOperatorDepartmentCode } from '@/lib/baseapi';
+import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasJsonContentType } from '@/lib/content-type';
+import { parseJsonBody } from '@/lib/json-body';
 
 /**
  * POST /api/qc/don-xin/phe-duyet — phê duyệt đơn xin bệnh án
@@ -12,20 +16,78 @@ import { updateApplyStatus } from '@/lib/mrqc-api';
  * trạng thái cục bộ Mr_Apply qua MRQC.API. Không transaction xuyên hệ
  * thống (giống gốc) — lỗi bước 2 được báo rõ kèm trạng thái bước 1.
  */
-const BodySchema = z.object({ shbhlist: z.string().min(1) });
+// dot-1646: shbhlist toàn khoảng trắng/dấu phẩy (vd ' ', ',,') trước
+// đây qua min(1) rồi mới tra khoa + ghi phê duyệt lên gốc; đòi ít
+// nhất một mã đơn không trống, chuỗi hợp lệ giữ nguyên văn.
+const BodySchema = z.object({
+  // dot-1681: dot-1646 chỉ đòi ít nhất một mã không trống — 'A,,B',
+  // ' A ' và 'A,A' vẫn qua, gửi nguyên văn cho cả hai hệ thống (một
+  // bên trim/bỏ đoạn rỗng, bên kia không thì trạng thái phê duyệt
+  // lệch nhau; trùng mã phê duyệt hai lần). Client thật join(',') từ
+  // tập mã đã chọn nên luôn chuẩn: mọi đoạn không rỗng, không khoảng
+  // trắng đệm, không trùng.
+  shbhlist: z.string().refine((v) => {
+    const ids = v.split(',');
+    return (
+      ids.every((id) => id.length > 0 && id === id.trim()) &&
+      new Set(ids).size === ids.length
+    );
+  }),
+// dot-1695: .strict() — {shbhlist,dryRun:true} trước đây bị strip
+// khóa lạ rồi vẫn phê duyệt thật; client thật chỉ gửi {shbhlist}.
+}).strict();
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+  // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
+  // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
+  // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
+  // route có param). Client thật không gửi query; 401 giữ trước 400.
+  if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
+  // (simple request, không preflight) vẫn parse+ghi thật; client thật
+  // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
+  if (!hasJsonContentType(req)) {
+    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
+  }
+  const parsed = BodySchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Thiếu danh sách đơn cần phê duyệt' }, { status: 400 });
   }
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
-  const userCode = operator.userCode ?? operator.rygh ?? '';
-  const deptCode = operator.departmentCode ?? '';
+  const userCode = (operator.userCode ?? operator.rygh ?? '').trim();
+  // dot-1402: ApprovePerson/ApproveDept đều [Required] trên
+  // MedicalApplyApproveVo (Manage) và userCode [Required] trên
+  // UpdateApplyStatusRequest (MRQC.API) — session login trực tiếp không có
+  // departmentCode nên trước đây ApproveDept='' luôn bị backend từ chối.
+  // Lấy khoa thật qua BuildLoginStatusOpr (lib/baseapi); thiếu hẳn thì chặn
+  // rõ TRƯỚC mọi ghi, không gửi param rỗng xuống backend, không bịa khoa.
+  if (!userCode) {
+    return NextResponse.json(
+      { ok: false, error: 'Phê duyệt thất bại, phiên đăng nhập thiếu mã người phê duyệt, vui lòng đăng nhập lại' },
+      { status: 409 },
+    );
+  }
+  let deptCode: string;
+  try {
+    deptCode = (await resolveOperatorDepartmentCode(operator)) ?? '';
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: 'Phê duyệt thất bại, không lấy được khoa phê duyệt từ phiên đăng nhập, vui lòng đăng nhập lại' },
+      { status: 502 },
+    );
+  }
+  if (!deptCode) {
+    return NextResponse.json(
+      { ok: false, error: 'Phê duyệt thất bại, phiên đăng nhập thiếu khoa phê duyệt, vui lòng đăng nhập lại hoặc liên hệ quản trị' },
+      { status: 409 },
+    );
+  }
   try {
     const central = await modifyApplyApprove(parsed.data.shbhlist, userCode, deptCode, organizeId);
     if (!central) {

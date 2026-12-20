@@ -20,12 +20,12 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
       <h1 className="text-2xl font-bold text-slate-900">Y lệnh bệnh nhân trung tâm</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh sách y lệnh của một bệnh nhân theo số nhập viện và loại y lệnh. Dữ liệu thật
-        từ hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — tổ chức mẫu, chỉ đọc, không ghi.
+        từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc, không ghi.
       </p>
       <p className="mt-1 text-sm text-amber-800">
-        Lưu ý dữ liệu gốc: loại y lệnh hiển thị &quot;Dài h?n&quot; là mojibake từ API (ký tự
-        &quot;ạ&quot; đã bị thay bằng &quot;?&quot; ngay trong JSON trả về), tên thuốc còn tiếng Trung
-        gốc — hiển thị đúng như API trả, không tự dịch.
+        Lưu ý dữ liệu gốc: nếu loại y lệnh hiển thị &quot;Dài h?n&quot; thì đó là lỗi mã hóa ký tự từ hệ thống gốc (ký tự
+        &quot;ạ&quot; đã bị thay bằng &quot;?&quot; ngay trong dữ liệu trả về), tên thuốc còn tiếng Trung
+        gốc — hiển thị đúng như hệ thống gốc trả, không tự dịch.
       </p>
       <ManageBrowse
         apiPath="/api/qc/y-lenh"
@@ -40,10 +40,11 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
             name: 'yzlx',
             label: 'Loại y lệnh',
             options: [
-              { value: 'cq', label: 'cq — Dài hạn' },
-              { value: 'ls', label: 'ls — Tạm thời' },
-              { value: 'dr', label: 'dr — Trong ngày' },
-              { value: 'zx', label: 'zx — Đang thực hiện' },
+              { value: 'qb', label: 'Tất cả' },
+              { value: 'cq', label: 'Dài hạn' },
+              { value: 'ls', label: 'Tạm thời' },
+              { value: 'dr', label: 'Trong ngày' },
+              { value: 'zx', label: 'Đang thực hiện' },
             ],
           },
         ]}
@@ -76,7 +77,7 @@ export default async function DoctorAdvicePage({ searchParams }: { searchParams:
         rowKeyFields={['Xmdm', 'Kssj']}
         caption="Danh sách y lệnh"
         emptyTitle="Không tìm thấy y lệnh nào"
-        emptyDescription="Bệnh nhân này chưa có y lệnh loại đã chọn, hoặc số nhập viện không đúng. Thử số nhập viện 01000, loại y lệnh dài hạn (mẫu có 4 dòng)."
+        emptyDescription="Không có y lệnh nào khớp số nhập viện và loại y lệnh đã tìm trong dữ liệu trả về. Kiểm tra lại số nhập viện hoặc đổi loại y lệnh."
         searchLabel="Tìm y lệnh"
       />
     </Shell>

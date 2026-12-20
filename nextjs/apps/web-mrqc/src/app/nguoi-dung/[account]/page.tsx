@@ -1,4 +1,5 @@
 import { requireOperator } from '@/lib/require-operator';
+import { decodeAccountParam } from '@/lib/account-param';
 import { Shell } from '@/components/Shell';
 import { UserDetailClient } from './UserDetailClient';
 
@@ -12,7 +13,9 @@ export const dynamic = 'force-dynamic';
 export default async function UserDetailPage({ params }: { params: Promise<{ account: string }> }) {
   const operator = await requireOperator();
   const { account } = await params;
-  const decoded = decodeURIComponent(account);
+  // dot-1799: '%' trần trong segment ném URIError vỡ trang 500 —
+  // decodeAccountParam giữ nguyên segment thô khi giải mã lỗi.
+  const decoded = decodeAccountParam(account);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">
@@ -25,7 +28,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ acc
         className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
         data-testid="readonly-note"
       >
-        Chỉ đọc — tạo/sửa người dùng, gán/đổi role, reset mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi.
+        Chỉ đọc — tạo/sửa người dùng, gán/đổi vai trò, đặt lại mật khẩu, mở khóa tài khoản là ghi, chờ quyết mở khóa ghi.
       </p>
       <div className="mt-4">
         <UserDetailClient account={decoded} />

@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
@@ -22,7 +22,10 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
+  // dot-1865 (fix-forward verify dot-1860): giá trị toàn khoảng trắng
+  // (cột char đệm hệ gốc) là trống như '' — hiện '—', giá trị thật giữ
+  // nguyên văn kể cả đệm hai đầu, số 0 giữ '0'.
+  if (v === null || v === undefined || String(v).trim() === '') return '—';
   return String(v);
 }
 
@@ -35,37 +38,48 @@ export function UserDetailClient({ account }: { account: string }) {
   const [row, setRow] = useState<UserRow | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  // dot-1629: lỗi tải có nút thử lại đúng tài khoản đang xem (trước đây
+  // chỉ có đường quay lại danh sách); phản hồi muộn của tài khoản cũ
+  // không ghi đè tài khoản mới.
+  const seqRef = useRef(0);
+  const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setRow(null);
     setLoadError(null);
-    fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, { credentials: 'same-origin' })
-      .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as DetailResponse | null;
-        if (!r.ok || !body?.ok || !body.data) {
-          throw new Error(
-            body?.error ??
-              (r.status === 401
-                ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
-                : r.status === 404
-                  ? `Không tìm thấy người dùng có tài khoản “${account}”.`
-                  : `Không tải được dữ liệu (HTTP ${r.status})`),
-          );
-        }
-        if (!cancelled) setRow(body.data);
-      })
-      .catch((e: unknown) => {
-        if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
+    try {
+      const r = await fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, {
+        credentials: 'same-origin',
       });
-    return () => {
-      cancelled = true;
-    };
+      const body = (await r.json().catch(() => null)) as DetailResponse | null;
+      if (!r.ok || !body?.ok || !body.data || typeof body.data !== 'object' || Array.isArray(body.data)) {
+        throw new Error(
+          body?.error ??
+            (r.status === 401
+              ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
+              : r.status === 404
+                ? `Không tìm thấy người dùng có tài khoản “${account}”.`
+                : `Không tải được dữ liệu (HTTP ${r.status})`),
+        );
+      }
+      if (seq !== seqRef.current) return;
+      setRow(body.data);
+    } catch (e: unknown) {
+      if (seq !== seqRef.current) return;
+      setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
+    }
   }, [account]);
+
+  useEffect(() => {
+    void load();
+    return () => {
+      seqRef.current += 1;
+    };
+  }, [load]);
 
   if (loadError) {
     return (
       <div data-testid="nguoi-dung-detail-error">
-        <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
+        <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} onRetry={() => void load()} />
         <p className="mt-4">
           <Link prefetch={false} href="/nguoi-dung" className="text-sm font-medium text-teal-800 underline hover:text-teal-900">
             ← Quay lại danh sách người dùng
@@ -90,19 +104,16 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={row.departmentName?.trim() ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
-        <Field label="Mã tổ chức" value={text(row.organizeId)} />
         <Field
           label="Tên tổ chức"
-          value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
+          value={row.organizeName?.trim() ? row.organizeName : '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
-        <Field label="Mã người dùng" value={text(row.id)} />
-        <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />
         <Field label="Ngôn ngữ" value={text(row.languageType)} />
         <Field
           label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
+          value={`${lockText(row.locked)}${row.zt?.trim() ? ` (${row.zt.trim() === '1' ? 'Đang dùng' : row.zt.trim() === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
         />
       </dl>
 
@@ -120,7 +131,7 @@ export function UserDetailClient({ account }: { account: string }) {
           Phiên đang mở
         </h2>
         <p className="mt-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nguoi-dung-sessions">
-          Không có điểm cuối nào trả thông tin phiên đăng nhập.
+          Hệ thống gốc chưa cung cấp thông tin phiên đăng nhập.
         </p>
       </section>
 

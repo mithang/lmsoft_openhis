@@ -22,17 +22,34 @@ function asText(v: unknown): string {
   return v === null || v === undefined ? '' : String(v);
 }
 
+/**
+ * Chuẩn hóa chuỗi tìm kiếm client-side: bỏ dấu tiếng Việt + hoa/thường
+ * (dot-1629 — trước đây chỉ lowerCase nên gõ "Nhập viện" không khớp dữ
+ * liệu gốc không dấu "Nhap vien" dù đầu file ghi không phân biệt dấu).
+ * đ/Đ không tách được bằng NFD nên map riêng về d.
+ */
+export function normalizeSearchText(v: unknown): string {
+  return asText(v)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd');
+}
+
 /** Lọc đúng bằng trên 1 field + tìm chuỗi con trên các field tìm kiếm. */
 export function filterRows(rows: BrowseRow[], opts: BrowseFilterOptions): BrowseRow[] {
-  const query = (opts.query ?? '').trim().toLowerCase();
+  const query = normalizeSearchText(opts.query ?? '').trim();
   const filterValue = (opts.filterValue ?? '').trim();
   const searchFields = opts.searchFields ?? [];
   return rows.filter((row) => {
     if (opts.filterField && filterValue !== '') {
-      if (asText(row[opts.filterField]) !== filterValue) return false;
+      // dot-1871: distinctFilterOptions trim giá trị option, nên so khớp cũng
+      // phải trim giá trị dòng — cột char đệm ('1   ') trước đây chọn option
+      // '1' ra 0 dòng dù option suy ra từ chính các dòng đó.
+      if (asText(row[opts.filterField]).trim() !== filterValue) return false;
     }
     if (query !== '' && searchFields.length > 0) {
-      const hit = searchFields.some((f) => asText(row[f]).toLowerCase().includes(query));
+      const hit = searchFields.some((f) => normalizeSearchText(row[f]).includes(query));
       if (!hit) return false;
     }
     return true;

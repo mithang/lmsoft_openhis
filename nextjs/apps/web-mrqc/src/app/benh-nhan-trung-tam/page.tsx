@@ -17,8 +17,7 @@ export default async function CenterPatientsPage() {
       <h1 className="text-2xl font-bold text-slate-900">Danh sách bệnh nhân trung tâm</h1>
       <p className="mt-1 text-sm text-slate-600">
         Bệnh nhân trung tâm kiểm soát chất lượng (đang nằm viện / xuất viện / ngoại trú) theo khoảng ngày
-        nhập viện. Dữ liệu thật từ hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — tổ chức mẫu, chỉ
-        đọc, không ghi.
+        nhập viện. Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc, không ghi.
       </p>
       <ManageBrowse
         apiPath="/api/qc/benh-nhan-trung-tam"
@@ -62,13 +61,13 @@ export default async function CenterPatientsPage() {
           { key: 'TotalFee', label: 'Tổng phí', field: 'TotalFee' },
           { key: 'Sfzh', label: 'Số CMND/CCCD', field: 'Sfzh' },
           { key: 'HealthCardNo', label: 'Số thẻ BHYT', field: 'HealthCardNo' },
-          { key: 'RyysGh', label: 'Bác sĩ nhập viện', field: 'RyysGh' },
+          { key: 'RyysGh', label: 'Mã bác sĩ nhập viện', field: 'RyysGh' },
           { key: 'Bazt', label: 'Trạng thái bệnh án', field: 'Bazt' },
         ]}
         rowKeyFields={['Zyh']}
         caption="Danh sách bệnh nhân trung tâm"
         emptyTitle="Không tìm thấy bệnh nhân nào"
-        emptyDescription="Thử nới khoảng ngày hoặc đổi loại bệnh nhân. Tổ chức mẫu hiện chỉ có 1 bệnh nhân nội trú trong khoảng ngày mặc định."
+        emptyDescription="Không có bệnh nhân nào khớp loại bệnh nhân, khoảng ngày và từ khóa đã tìm trong dữ liệu trả về. Thử nới khoảng ngày hoặc đổi loại bệnh nhân."
         searchLabel="Tìm bệnh nhân"
       />
     </Shell>

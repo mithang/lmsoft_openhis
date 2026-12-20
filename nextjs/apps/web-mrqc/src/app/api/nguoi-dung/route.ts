@@ -7,6 +7,10 @@ import {
   usersOk,
   usersUnauthorized,
 } from '@/lib/users';
+import { stripPayload } from '@/lib/strip-payload';
+import { decimalIntParam, isAlignedPageOffset } from '@/lib/int-param';
+import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasUnexpectedBody } from '@/lib/request-body';
 
 /**
  * GET /api/nguoi-dung — bảng người dùng chỉ-đọc (BaseAPI GetSysUserPage).
@@ -28,17 +32,40 @@ import {
  */
 const QuerySchema = z.object({
   keyword: z.string().trim().max(100).optional(),
-  offset: z.coerce.number().int().min(0).default(0),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-  sort: z.string().trim().default('account'),
+  // dot-1676: z.coerce nhận ''/' '=0, '0x10'=16, '1e2'=100 — chỉ
+  // thập phân chuẩn như client gửi (offset=0&limit=100), vắng giữ mặc định.
+  offset: decimalIntParam(0).default(0),
+  limit: decimalIntParam(1, 100).default(20),
+  // dot-1659: sort chỉ các khóa USER_SORT_FIELDS (lib/users) + 'Account'
+  // client đang gửi; trước đây sort lạ lặng lẽ rơi về account như đã
+  // sắp xếp theo trường người gọi chọn (order kề bên đã enum từ trước).
+  sort: z.enum(['account', 'Account', 'name', 'gh', 'departmentCode', 'departmentName', 'locked', 'zt']).default('account'),
   order: z.enum(['asc', 'desc']).default('asc'),
   departmentCode: z.string().trim().max(50).optional(),
-});
+  // dot-1817: không lọc khoa thì gốc đổi offset/limit thành số
+  // trang nguyên (PageIndexOffset) nên offset không phải bội của
+  // limit bị làm tròn xuống trang trước, trả sai lát dữ liệu im
+  // lặng (offset=15&limit=20 ra trang đầu); offset=2147483647&
+  // limit=1 còn tràn int số trang. Client thật offset=(page-1)*
+  // pageSize luôn thẳng hàng. Có departmentCode thì BFF tự slice
+  // exact (lib/users) nên mọi offset giữ nguyên; sai tổ hợp rơi
+  // vào 400 wording cũ dưới đây.
+}).refine((q) => Boolean(q.departmentCode) || isAlignedPageOffset(q.offset, q.limit));
 
 export async function GET(req: NextRequest) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
-  const parsed = QuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams.entries()));
+  const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['keyword', 'offset', 'limit', 'sort', 'order', 'departmentCode'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' }, { status: 400 });
+  }
+  // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
+  // đã lọc theo body (xem lib/request-body); client thật GET không body.
+  if (await hasUnexpectedBody(req)) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' }, { status: 400 });
+  }
+  const parsed = QuerySchema.safeParse(Object.fromEntries(sp.entries()));
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },
@@ -55,7 +82,12 @@ export async function GET(req: NextRequest) {
       keyword: q.keyword || undefined,
       departmentCode: q.departmentCode || undefined,
     });
-    return usersOk(page.rows, page.total, { departmentFiltered: page.departmentFiltered });
+    // dot-1361: strip credential/kỹ thuật thừa (kể cả biến thể hoa/thường
+    // của userPassword/userSecretkey mà toPublicUser chưa phủ); giữ
+    // organizeId/topOrganizeId — cột tường minh ở UsersClient/UserDetail.
+    return usersOk(stripPayload(page.rows, ['organizeId', 'topOrganizeId']), page.total, {
+      departmentFiltered: page.departmentFiltered,
+    });
   } catch (e) {
     return usersError(e, 'danh sách người dùng');
   }

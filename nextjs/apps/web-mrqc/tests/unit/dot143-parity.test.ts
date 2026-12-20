@@ -159,7 +159,8 @@ describe('dot-143 hang-muc + cham-diem', () => {
 
     vi.mocked(submitQcItem).mockResolvedValue(true);
     const post = await hangMucPOST(
-      postReq('/api/qc/hang-muc', { item: { BlmbId: 'MB1', Name: 'A', Score: 2, czlx: 'insert' } }),
+      // dot-1659: payload insert đủ trường bắt buộc gốc (Bllmbmc/zklx/Remark).
+      postReq('/api/qc/hang-muc', { item: { BlmbId: 'MB1', Bllmbmc: 'Mau A', zklx: '1', Name: 'A', Remark: 'Ghi chu', Score: 2, czlx: 'insert' } }),
     );
     expect(post.status).toBe(200);
     expect(submitQcItem).toHaveBeenCalledWith(expect.objectContaining({ czlx: 'insert' }), '000000', expect.any(String));
@@ -187,7 +188,7 @@ describe('dot-143 hang-muc + cham-diem', () => {
 describe('dot-143 gui tin QC', () => {
   it('gửi đúng sendvo + zyysgh + userCode phiên', async () => {
     vi.mocked(sendQcNotice).mockResolvedValue(['notice-id-1']);
-    const sendvo = { xm: 'A Binh', jzh: '01000', ks: 'Noi', ch: '1', zyys: 'BS', zklx: 'Dinh ky', hzwd: 'Benh an', fknr: 'Thieu chu ky', wtdj: 'Nhe', qxclsj: '2026-12-20', zkrq: '2026-12-15' };
+    const sendvo = { xm: 'A Binh', jzh: '01000', ks: 'Noi', ch: '1', zyys: 'BS', zklx: 'Dinh ky', hzwd: 'Benh an', fknr: 'Thieu chu ky', wtdj: '1', qxclsj: '2026-12-20', zkrq: '2026-12-15' };
     const res = await guiTinPOST(postReq('/api/qc/tin-nhan/gui', { sendvo, zyysgh: '000000' }));
     expect(res.status).toBe(200);
     expect(sendQcNotice).toHaveBeenCalledWith(sendvo, '000000', '000000', expect.any(String));

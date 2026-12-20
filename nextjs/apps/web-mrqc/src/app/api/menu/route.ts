@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { baseApiAppId } from '@/lib/env';
 import { getMenuListbyAppId, getOrgList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasUnexpectedBody } from '@/lib/request-body';
 
 /**
  * GET /api/menu — menu thật theo ứng dụng (BaseAPI
@@ -20,6 +22,18 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
+  // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
+  // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
+  // route có param). Client thật không gửi query; 401 giữ trước 400.
+  if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
+  // đã lọc theo body (xem lib/request-body); client thật GET không body.
+  if (await hasUnexpectedBody(req)) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
   try {
     const organizeId = operator.topOrganizeId ?? null;
     const [nodes, orgs] = await Promise.all([
@@ -27,10 +41,26 @@ export async function GET(req: NextRequest) {
       // Tên cơ sở thật thay GUID thô (dot-179); OrgList lỗi thì menu vẫn trả.
       getOrgList(operator).catch(() => []),
     ]);
-    const organizeName =
-      orgs.find((o) => o.organizeId && organizeId && o.organizeId.toLowerCase() === organizeId.toLowerCase())?.name ??
-      orgs[0]?.name ??
-      null;
+    // dot-1851: mặt còn lại dot-1592 (chon-co-so đã bỏ fallback cơ
+    // sở đầu danh sách) — route này vẫn lấy tên cơ sở đầu tiên khi không
+    // cơ sở nào khớp phiên (kể cả organizeId phiên null) nên Shell
+    // hiện tên cơ sở khác như cơ sở hiện tại; đồng thời chỉ khớp
+    // organizeId, thiếu topOrganizeId như chon-co-so nên dòng cơ sở
+    // con có topOrganizeId = phiên vẫn trượt khớp rồi rơi fallback.
+    // Nay chỉ nhận dòng khớp organizeId/topOrganizeId (không phân
+    // biệt hoa/thường như cũ), không khớp/lỗi OrgList (catch [] ở
+    // trên) thì organizeName null trung thực; tên rỗng/toàn khoảng
+    // trắng cũng null như dot-1451 thay vì chuỗi trắng Shell hiện
+    // trống. Menu nodes/guard/wording giữ nguyên.
+    const matchedOrg = organizeId
+      ? orgs.find((o) =>
+          [o.organizeId, o.topOrganizeId].some(
+            (id) => id && id.toLowerCase() === organizeId.toLowerCase(),
+          ),
+        )
+      : undefined;
+    const matchedName = matchedOrg?.name;
+    const organizeName = matchedName?.trim() ? matchedName : null;
     return NextResponse.json({
       ok: true,
       data: {

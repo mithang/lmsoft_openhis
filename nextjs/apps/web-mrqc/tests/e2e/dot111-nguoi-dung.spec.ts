@@ -95,9 +95,9 @@ test.describe('dot-111 #120 — BFF + bảng danh bạ người dùng MRQC', () 
     try {
       await page.goto(LIST_PATH);
       await expect(page.getByTestId('nguoi-dung-table')).toBeVisible();
-      await expect(page.getByTestId('nguoi-dung-count')).toContainText('Tổng số: 5 / 6 user');
+      await expect(page.getByTestId('nguoi-dung-count')).toContainText('Tổng số: 5 / 6 người dùng');
       await expect(page.getByTestId('nguoi-dung-row-000000')).toBeVisible();
-      await expect(page.getByTestId('readonly-note')).toContainText('chờ quyết #1');
+      await expect(page.getByTestId('readonly-note')).toContainText('chờ quyết mở khóa ghi');
     } finally {
       await context.close();
     }
@@ -113,7 +113,7 @@ test.describe('dot-111 #120 — BFF + bảng danh bạ người dùng MRQC', () 
       await expect(page.getByTestId('nguoi-dung-detail')).toBeVisible();
       await expect(page.getByTestId('nguoi-dung-detail')).toContainText('Quan tri vien');
       await expect(page.getByTestId('nguoi-dung-roles')).toContainText('Chưa có dữ liệu');
-      await expect(page.getByTestId('nguoi-dung-sessions')).toContainText('Không có endpoint nào trả session');
+      await expect(page.getByTestId('nguoi-dung-sessions')).toContainText('Hệ thống gốc chưa cung cấp thông tin phiên đăng nhập');
     } finally {
       await context.close();
     }
@@ -126,7 +126,7 @@ test.describe('dot-111 #120 — BFF + bảng danh bạ người dùng MRQC', () 
       await page.goto(LIST_PATH);
       await page.getByTestId('nguoi-dung-search').fill('000000');
       await page.getByTestId('nguoi-dung-search-btn').click();
-      await expect(page.getByTestId('nguoi-dung-count')).toContainText('Tổng số: 1 / 1 user');
+      await expect(page.getByTestId('nguoi-dung-count')).toContainText('Tổng số: 1 / 1 người dùng');
       await expect(page.getByTestId('nguoi-dung-row-000000')).toBeVisible();
     } finally {
       await context.close();

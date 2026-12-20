@@ -20,10 +20,11 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
     }
   });
 
-  it('nhãn BLOCKED-JWT nêu rõ kiểm tra mã truy cập dịch vụ', () => {
+  it('nhãn BLOCKED-JWT nêu rõ kiểm tra quyền truy cập của hệ thống (dot-1457)', () => {
     expect(blockKindLabel('BLOCKED-JWT')).toContain('Chưa kết nối được');
     expect(blockKindLabel('BLOCKED-JWT')).not.toContain('BLOCKED-JWT');
-    expect(blockKindLabel('BLOCKED-JWT')).toContain('mã truy cập dịch vụ');
+    expect(blockKindLabel('BLOCKED-JWT')).toContain('quyền truy cập của hệ thống');
+    expect(blockKindLabel('BLOCKED-JWT')).not.toContain('mã truy cập');
     expect(blockKindLabel('BLOCKED-NO-API')).not.toContain('BLOCKED-NO-API');
     expect(blockKindLabel('BLOCKED-NO-DATA')).not.toContain('BLOCKED-NO-DATA');
     expect(blockKindLabel('HARD-BAN')).toContain('Không hỗ trợ');
@@ -36,8 +37,10 @@ describe('blocked.ts — trạng thái chặn tích hợp MRQC', () => {
     expect(findBlocked('mrqc-score')?.kind).toBe('BLOCKED-NO-DATA');
   });
 
-  it('giải thích BLOCKED-JWT nói rõ mã truy cập dịch vụ đã nối', () => {
-    expect(blockKindExplainer('BLOCKED-JWT')).toContain('Mã truy cập dịch vụ đã nối');
+  it('giải thích BLOCKED-JWT nói rõ đã kết nối bằng quyền truy cập của hệ thống (dot-1457)', () => {
+    expect(blockKindExplainer('BLOCKED-JWT')).toContain('cần quyền truy cập của hệ thống');
+    expect(blockKindExplainer('BLOCKED-JWT')).toContain('đã kết nối bằng quyền này');
+    expect(blockKindExplainer('BLOCKED-JWT')).not.toContain('mã truy cập');
     expect(blockKindExplainer('BLOCKED-NO-API')).toContain('không ghi/đọc trực tiếp cơ sở dữ liệu');
   });
 

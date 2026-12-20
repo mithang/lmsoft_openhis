@@ -18,9 +18,8 @@ export default async function CenterDiagPage({ searchParams }: { searchParams: P
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chẩn đoán bệnh nhân trung tâm</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Danh sách chẩn đoán của một bệnh nhân theo số nhập viện. Dữ liệu thật từ hệ thống gốc
-        (cổng 8016) qua mã truy cập dịch vụ — tổ chức mẫu, chỉ đọc, không ghi. Tên chẩn đoán là dữ liệu
-        gốc (vd. &quot;Cho xac dinh&quot; không dấu) — hiển thị đúng như API trả.
+        Danh sách chẩn đoán của một bệnh nhân theo số nhập viện. Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc, không ghi. Tên chẩn đoán là dữ liệu
+        gốc, có thể không dấu — hiển thị đúng như hệ thống gốc trả.
       </p>
       <ManageBrowse
         apiPath="/api/qc/chan-doan"
@@ -52,7 +51,7 @@ export default async function CenterDiagPage({ searchParams }: { searchParams: P
         rowKeyFields={['Zyh', 'ZdOrder']}
         caption="Danh sách chẩn đoán"
         emptyTitle="Không tìm thấy chẩn đoán nào"
-        emptyDescription="Bệnh nhân này chưa có chẩn đoán, hoặc số nhập viện không đúng. Thử số nhập viện 01000 (bệnh nhân mẫu)."
+        emptyDescription="Không có chẩn đoán nào trong dữ liệu trả về cho số nhập viện đã tìm. Kiểm tra lại số nhập viện."
         searchLabel="Tìm chẩn đoán"
       />
     </Shell>

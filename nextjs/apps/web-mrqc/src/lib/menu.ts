@@ -11,6 +11,8 @@
  * dịch/thêm dấu.
  */
 
+import { normalizeSearchText } from './browse-filter';
+
 export interface MenuNode {
   id: string;
   parentId: string | null;
@@ -47,10 +49,7 @@ export const WORKSPACE_ORDER: Workspace[] = ['Ngoại trú', 'Nội trú', 'Vi�
  * vẫn chuẩn hóa để dữ liệu sau này có dấu cũng xếp đúng).
  */
 export function workspaceOf(name: string): Workspace {
-  const norm = (name ?? '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+  const norm = normalizeSearchText(name ?? '');
   if (norm.includes('ngoai tru')) return 'Ngoại trú';
   if (norm.includes('noi tru')) return 'Nội trú';
   if (norm.includes('thu phi') || norm.includes('chi phi') || norm.includes('vien phi')) return 'Viện phí';
@@ -84,22 +83,30 @@ export interface WorkspaceSection {
  *   'Mục chưa rõ nhóm gốc' trong đúng workspace của nó — không giấu dữ liệu.
  */
 export function groupMenuByWorkspace(nodes: MenuNode[]): WorkspaceSection[] {
-  const byId = new Map(nodes.map((n) => [n.id, n]));
+  // dot-1928: id/parentId là chuỗi nguyên văn từ BaseAPI
+  // (normalizeMenuNode asString không trim) — cột char đệm khiến
+  // parentId 'x   ' trượt id 'x' thành mồ côi, parentId toàn khoảng
+  // trắng thành mồ côi thay vì gốc. Nay khóa ghép trim cả hai phía
+  // (như buildBllxTree dot-1876); node/rootId giữ nguyên văn, không
+  // gộp hoa/thường.
+  const keyOf = (v: string | null | undefined): string => (v ?? '').trim();
+  const knownIds = new Set(nodes.map((n) => keyOf(n.id)));
   const childrenOf = new Map<string, MenuNode[]>();
   const orphans: MenuNode[] = [];
   const roots: MenuNode[] = [];
   for (const n of nodes) {
-    if (!n.parentId) {
+    const parentKey = keyOf(n.parentId);
+    if (parentKey === '') {
       roots.push(n);
       continue;
     }
-    if (!byId.has(n.parentId)) {
+    if (!knownIds.has(parentKey)) {
       orphans.push(n);
       continue;
     }
-    const list = childrenOf.get(n.parentId);
+    const list = childrenOf.get(parentKey);
     if (list) list.push(n);
-    else childrenOf.set(n.parentId, [n]);
+    else childrenOf.set(parentKey, [n]);
   }
   const sections = new Map<Workspace, MenuGroup[]>();
   const pushGroup = (ws: Workspace, g: MenuGroup) => {
@@ -107,8 +114,14 @@ export function groupMenuByWorkspace(nodes: MenuNode[]): WorkspaceSection[] {
     if (list) list.push(g);
     else sections.set(ws, [g]);
   };
+  // dot-1928: hai root trùng id sau trim cùng nhận một danh sách con
+  // làm mục con hiện/đếm hai lần — chỉ root đầu tiên của mỗi id đã
+  // trim nhận con, root trùng sau vẫn hiện tiêu đề không con.
+  const claimedRoots = new Set<string>();
   for (const r of roots) {
-    const children = childrenOf.get(r.id) ?? [];
+    const rootKey = keyOf(r.id);
+    const children = rootKey !== '' && !claimedRoots.has(rootKey) ? childrenOf.get(rootKey) ?? [] : [];
+    if (rootKey !== '') claimedRoots.add(rootKey);
     if (children.length === 0) {
       pushGroup(workspaceOf(r.name), { rootId: r.id, rootName: r.name, items: [] });
       continue;

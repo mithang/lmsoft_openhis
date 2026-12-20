@@ -5,6 +5,10 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
 import {
   callSsoAdmin, isSsoAdminReadAction, normalizeGrid, normalizeRole, normalizeSysLog,
 } from '@/lib/sso-admin';
+import { stripPayload } from '@/lib/strip-payload';
+import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasJsonContentType } from '@/lib/content-type';
+import { parseJsonBody } from '@/lib/json-body';
 
 /**
  * POST /api/sso-admin {action, keyword?, page?, rows?} — BFF dot-162 chỉ
@@ -18,19 +22,34 @@ const BodySchema = z.object({
   keyword: z.string().trim().max(200).optional().default(''),
   page: z.number().int().min(1).max(10000).optional().default(1),
   rows: z.number().int().min(1).max(100).optional().default(20),
-});
+// dot-1695: .strict() — khóa lạ (vd organizeId) bị strip im lặng,
+// đọc dữ liệu tổ chức phiên như đã lọc; client gửi đúng 4 khóa.
+}).strict();
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const parsed = BodySchema.safeParse(await req.json().catch(() => null));
+  // dot-1688: route không nhận query — khóa lạ (vd organizeId=...,
+  // dryRun=1 ở POST ghi) trước đây bị bỏ qua im lặng, trả/ghi dữ liệu
+  // của phiên như đã lọc/chạy thử đúng ý người gọi (dot-1681 mới chặn
+  // route có param). Client thật không gửi query; 401 giữ trước 400.
+  if (hasInvalidQueryParams(req.nextUrl.searchParams, [])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1715: body JSON nhưng Content-Type không kiểm — text/plain
+  // (simple request, không preflight) vẫn parse+ghi thật; client thật
+  // gửi application/json. 415 trước parse/ghi, 401/query guard vẫn trước.
+  if (!hasJsonContentType(req)) {
+    return NextResponse.json({ ok: false, error: 'Định dạng nội dung yêu cầu không được hỗ trợ' }, { status: 415 });
+  }
+  const parsed = BodySchema.safeParse(await parseJsonBody(req));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
   }
   if (!isSsoAdminReadAction(parsed.data.action)) {
-    return NextResponse.json({ ok: false, error: 'Tác không nằm trong danh sách cho phép' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Thao tác không nằm trong danh sách cho phép' }, { status: 403 });
   }
   const { action, keyword, page, rows } = parsed.data;
   try {
@@ -39,7 +58,8 @@ export async function POST(req: NextRequest) {
       action === 'GetSysLogGridJson'
         ? normalizeGrid(raw, normalizeSysLog)
         : normalizeGrid(raw, normalizeRole);
-    return NextResponse.json({ ok: true, data, count: data.rows.length });
+    // normalize* đã pick field tường minh; strip thêm để khóa ranh giới payload.
+    return NextResponse.json({ ok: true, data: stripPayload(data), count: data.rows.length });
   } catch (e) {
     return NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không gọi được hệ thống gốc') },

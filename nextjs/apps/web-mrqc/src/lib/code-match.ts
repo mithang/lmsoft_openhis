@@ -1,0 +1,98 @@
+/**
+ * So khớp/dedupe mã đệm khoảng trắng còn lại (dot-1919, cùng lớp
+ * dropdown dot-1897/dot-1912) — client-safe, không kéo server-only.
+ *
+ * Các mã dưới đây đều là chuỗi nguyên văn từ schema BFF
+ * (nullableStr không trim) nhưng đích so khớp/ghi lại chuẩn hóa:
+ * - DonXinClient: Id đơn xin đệm char ('A1   ') vào tập đã chọn
+ *   nguyên văn, join(',') thành shbhlist đệm — BFF don-xin/phe-duyet
+ *   (dot-1681) đòi mọi đoạn id === id.trim() và không trùng nên phê
+ *   duyệt luôn 400; hai dòng 'A1'/'A1   ' cũng thành hai mục chọn
+ *   cho cùng một đơn. Nay khóa chọn là mã đã trim (Set tự dedupe),
+ *   Id trắng/vắng không chọn được (trước đây chọn được nhưng gửi đi
+ *   chắc chắn bị BFF từ chối).
+ * - ChamDiemClient: ô qxs khóa theo Code nguyên văn và entity gửi
+ *   mọi dòng — hai dòng Code '1'/'1   ' thành hai ô số lỗi riêng rồi
+ *   BFF cham-diem trim Code (dot-1840) + kiểm trùng sau trim nên cả
+ *   lần lưu 400. Nay dedupe dòng theo Code đã trim giữ dòng đầu
+ *   (như option dropdown giữ option đầu), khóa qxs/entity là mã trim.
+ *   Dòng Code trắng/vắng giữ nguyên (không giấu dữ liệu; BFF vẫn
+ *   từ chối Code rỗng như cũ).
+ * - HangMucClient: bấm Sửa điền zklx nguyên văn vào select chỉ có
+ *   option '1'/'2' — zklx đệm '1   ' làm select trống, kiểm bắt buộc
+ *   trim vẫn qua, rồi BFF hang-muc z.enum(['1','2']) không trim từ
+ *   chối 400. Nay điền mã đã trim; mã lạ thật vẫn nguyên văn (select
+ *   trống + BFF chặn như cũ).
+ * - BllxTree: IsRoot chuỗi đệm '1   ' so exact '1' trượt nên hiện mã
+ *   thô thay vì nhãn 'Gốc'. Nay trim trước khi so; giá trị khác giữ
+ *   nguyên văn hiển thị như cũ.
+ *
+ * Chỉ trim, không gộp biến thể hoa/thường ('a1'/'A1' vẫn tách —
+ * quyết định riêng như departmentCode dot-1897).
+ */
+export function trimmedCode(value: unknown): string {
+  return value === null || value === undefined ? '' : String(value).trim();
+}
+
+/**
+ * Khóa React cho danh sách chỉ-đọc còn hiện cả dòng trùng mã (không
+ * giấu dữ liệu như dedupeRowsByTrimmedCode): mã đệm/trắng/trùng hẳn
+ * trước đây thành khóa trùng nhau (Id '   ' của hai loại mẫu, account
+ * trùng) khiến React dùng lại DOM/state của dòng này cho dòng kia —
+ * vd expanded của BllxTree khóa theo Id nên mở một loại trắng-Id mở
+ * luôn loại trắng-Id còn lại. Nay khóa = mã đã trim (trắng/vắng ->
+ * 'row') + chỉ số dòng gốc, mỗi dòng hiện ra một khóa riêng; mã
+ * hoa/thường vẫn tách như trimmedCode.
+ */
+export function uniqueRowKey(code: unknown, index: number): string {
+  return `${trimmedCode(code) || 'row'}-${index}`;
+}
+
+/**
+ * Id dòng có thao tác Sửa/Xóa được không (dot-1952): QcItemSchema.Id
+ * là nullableNum (mrqc-api) nên dòng hạng mục có thể Id vắng/null/0/
+ * âm/lẻ/vượt int gốc, trong khi BFF hang-muc POST đòi Id nguyên
+ * dương <= 2147483647 khi czlx=update và DELETE đòi
+ * isCanonicalPositiveId cùng miền (dot-1646/1676/1804). Trước đây
+ * HangMucClient vẫn hiện Sửa/Xóa cho mọi dòng: Id vắng điền form
+ * Id='' nên Lưu thành czlx=insert nhân đôi dòng im lặng, Id
+ * 0/âm/lẻ/vắng Xóa gửi id=0/-1/1.5/null chắc chắn 400 sau hộp xác
+ * nhận. Nay chỉ dòng Id nguyên dương trong miền int gốc mới có nút
+ * thao tác (dòng còn lại vẫn hiện nguyên, như DonXin Id trắng
+ * không checkbox dot-1919); chuỗi số không nhận vì schema là số.
+ */
+export function isActionableRowId(value: unknown): boolean {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= 2147483647;
+}
+
+/**
+ * Giá trị đầu tiên không trắng trong chuỗi fallback hiển thị/id
+ * (dot-1960): các trường tên/mã đều nullableStr nguyên văn nên tên
+ * toàn khoảng trắng ('   ' truthy) trước đây chặn fallback mã qua
+ * `??` — cột Khoa/Bác sĩ/Giường/Nhóm hiện '—' dù mã thật có sẵn,
+ * và mẫu bệnh án Id trắng chặn MbId thật khiến dedupeDropdownOptions
+ * (dot-1912) loại luôn option mẫu khỏi dropdown ChamDiem/HangMuc.
+ * Nay bỏ qua giá trị trắng/vắng, giá trị thật giữ nguyên văn kể cả
+ * đệm hai đầu (fmt/dedupe tự xử lý), không gộp hoa/thường; mọi giá
+ * trị đều trắng/vắng thì undefined để fmt hiện '—' như cũ.
+ */
+export function firstNonBlank(...values: unknown[]): unknown {
+  return values.find((v) => trimmedCode(v) !== '');
+}
+
+export function dedupeRowsByTrimmedCode<T extends Record<string, unknown>>(
+  rows: readonly T[],
+  field: string,
+): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const row of rows) {
+    const code = trimmedCode(row[field]);
+    if (code !== '') {
+      if (seen.has(code)) continue;
+      seen.add(code);
+    }
+    out.push(row);
+  }
+  return out;
+}

@@ -1,6 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasUnexpectedBody } from '@/lib/request-body';
 import { DEMO_ORGANIZE_ID, groupByMedRecord, groupByMedRecordList } from '@/lib/manage-api';
 import { buildDrgRecord, DrgRecordNotFoundError, VENDOR_EXAMPLE_RECORD } from '@/lib/drg-group';
 
@@ -30,9 +32,26 @@ export async function GET(req: NextRequest) {
   }
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['zyh', 'batch'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
+  // đã lọc theo body (xem lib/request-body); client thật GET không body.
+  if (await hasUnexpectedBody(req)) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+
+  // dot-1676: batch chỉ '1' hoặc vắng (như tyzkxm dot-1668); giá trị
+  // lạ ('0'/'2'/''/'abc') trước đây lặng lẽ rơi về nhóm đơn, batch=1
+  // kèm zyh thì zyh bị bỏ qua im lặng. Client chỉ gửi một trong hai.
+  const batch = sp.get('batch');
+  if ((batch !== null && batch !== '1') || (batch === '1' && sp.get('zyh') !== null)) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
 
   try {
-    if (sp.get('batch') === '1') {
+    if (batch === '1') {
       const real = await buildDrgRecord('01000', organizeId);
       const results = await groupByMedRecordList([real, VENDOR_EXAMPLE_RECORD], organizeId);
       return NextResponse.json({

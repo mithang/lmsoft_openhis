@@ -1,20 +1,27 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
 function fmt(v: unknown): string {
-  return v === null || v === undefined || v === '' ? '—' : String(v);
+  // dot-1860: giá trị toàn khoảng trắng (cột char đệm) hiện '—', không hiện trắng.
+  return v === null || v === undefined || String(v).trim() === '' ? '—' : String(v);
 }
 
 /**
  * Worklist trung tâm QC (MedicalCenter/Index gốc, dot-143): danh sách hồ sơ
  * thật từ /api/qc/patients (MedicalCenterPatInfo), chọn hồ sơ để mở cây văn
  * bản / chẩn đoán / y lệnh / cận lâm sàng / chấm điểm / gửi tin với cùng zyh.
+ * dot-1576: empty chỉ kết luận cho đúng bộ lọc đã tải thành công; chưa tải/
+ * lỗi tải/điều kiện đã đổi hiện riêng kèm thử lại, bỏ khẳng định tĩnh tổ
+ * chức mẫu có 1 bệnh nhân nội trú. dot-1616: race guard (phản hồi về muộn
+ * không ghi đè lần tìm mới), đếm gắn điều kiện đã tìm, hồ sơ đang chọn
+ * ghi rõ thuộc lần tìm trước khi bộ lọc đã đổi.
  */
 export function PatientSearch() {
   const [loading, setLoading] = useState(false);
@@ -22,23 +29,33 @@ export function PatientSearch() {
   const [rows, setRows] = useState<Row[]>([]);
   const [selected, setSelected] = useState<Row | null>(null);
   const [filters, setFilters] = useState({ brbz: '1', ksrq: '2024-10-01', jsrq: '2024-12-31', srz: '' });
+  const [loadedFilters, setLoadedFilters] = useState<typeof filters | null>(null);
+  const [requestedFilters, setRequestedFilters] = useState<typeof filters | null>(null);
+  const seqRef = useRef(0);
 
   const load = useCallback(async (f: typeof filters) => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
+    setRequestedFilters(f);
     try {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/qc/patients?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-      if (!json.ok) throw new Error(json.error ?? 'Không tải được danh sách hồ sơ');
-      setRows(json.data ?? []);
-      setSelected((json.data ?? [])[0] ?? null);
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
+      if (seq !== seqRef.current) return;
+      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        throw new Error(json?.error ?? `Không tải được danh sách hồ sơ (HTTP ${res.status})`);
+      setRows(json.data);
+      setLoadedFilters(f);
+      setSelected(json.data[0] ?? null);
     } catch (e) {
+      if (seq !== seqRef.current) return;
       setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ, vui lòng thử lại'));
+      setLoadedFilters(null);
       setRows([]);
       setSelected(null);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -46,7 +63,18 @@ export function PatientSearch() {
     void load({ brbz: '1', ksrq: '2024-10-01', jsrq: '2024-12-31', srz: '' });
   }, [load]);
 
-  const zyh = selected ? String(selected.Zyh ?? '') : '';
+  // dot-1928: Zyh nullableStr nguyên văn (CenterPatientSchema) đệm
+  // char trước đây đi nguyên văn vào link đích + tiêu đề, Zyh toàn
+  // khoảng trắng vẫn truthy nên hiện section/link mã trắng; đích
+  // cham-diem/patients BFF đều trim zyh/srz nên mã chuẩn là mã trim.
+  const zyh = trimmedCode(selected?.Zyh);
+  const filtersChanged =
+    loadedFilters !== null &&
+    (loadedFilters.brbz !== filters.brbz ||
+      loadedFilters.ksrq !== filters.ksrq ||
+      loadedFilters.jsrq !== filters.jsrq ||
+      trimmedCode(loadedFilters.srz) !== trimmedCode(filters.srz));
+  const loadedCurrent = loadedFilters !== null && !filtersChanged;
 
   return (
     <div className="mt-4">
@@ -107,19 +135,28 @@ export function PatientSearch() {
       </form>
 
       {error ? (
-        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
-          {error}
-        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <span>{error} Danh sách trống ở đây không có nghĩa là không có hồ sơ nào.</span>
+          <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
+            onClick={() => void load(requestedFilters ?? filters)}>Thử lại</button>
+        </div>
       ) : null}
 
+      {loadedFilters !== null && !error ? (
+        <p className="mt-4 text-sm text-slate-600" role="status">
+          Số hồ sơ trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}
+          {filtersChanged ? ' (bộ lọc trên biểu mẫu đã thay đổi nhưng chưa được tìm)' : ''}
+          {loading ? ' — đang tải lại, danh sách bên dưới là của lần tìm trước' : ''}
+        </p>
+      ) : null}
       <div className="mt-4" data-testid="patient-search-result">
         <AppTable
           caption="Danh sách hồ sơ chờ kiểm soát chất lượng"
           columns={[
             { key: 'name', header: 'Họ tên', render: (r: Row) => fmt(r.Xm) },
             { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => fmt(r.Zyh) },
-            { key: 'bed', header: 'Số giường', render: (r: Row) => fmt(r.BedName ?? r.BedCode) },
-            { key: 'dept', header: 'Khoa', render: (r: Row) => fmt(r.DeptName) },
+            { key: 'bed', header: 'Số giường', render: (r: Row) => fmt(firstNonBlank(r.BedName, r.BedCode)) },
+            { key: 'dept', header: 'Khoa', render: (r: Row) => fmt(firstNonBlank(r.DeptName, r.DeptCode)) },
             { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => formatCellValue(r.Ryrq ?? '', 'Ryrq') },
             {
               key: 'pick',
@@ -130,16 +167,40 @@ export function PatientSearch() {
                   onClick={() => setSelected(r)}
                   className="min-h-[44px] rounded-md border border-teal-700 px-3 text-sm font-medium text-teal-800"
                 >
-                  {selected && String(selected.Zyh) === String(r.Zyh) ? 'Đang chọn' : 'Chọn hồ sơ'}
+                  {/* dot-1969: so identity dòng đang chọn — hai dòng
+                      trùng Zyh sau trim trước đây cùng hiện 'Đang chọn'
+                      dù chỉ một dòng được chọn. */}
+                  {selected === r ? 'Đang chọn' : 'Chọn hồ sơ'}
                 </button>
               ),
             },
           ]}
           rows={rows}
           loading={loading}
-          getRowKey={(r: Row, i: number) => `${String(r.Zyh ?? i)}`}
-          emptyTitle="Không tìm thấy hồ sơ nào"
-          emptyDescription="Thử nới khoảng ngày hoặc đổi loại bệnh nhân. Tổ chức mẫu hiện có 1 bệnh nhân nội trú trong khoảng mặc định."
+          // dot-1948: Zyh nullableStr nguyên văn đệm/trắng/trùng — khóa trim + chỉ số, không giấu dòng trùng.
+          getRowKey={(r: Row, i: number) => uniqueRowKey(r.Zyh, i)}
+          emptyTitle={
+            error
+              ? 'Chưa tải được danh sách hồ sơ'
+              : loading
+                ? 'Đang tải danh sách hồ sơ…'
+                : loadedCurrent
+                  ? 'Không tìm thấy hồ sơ nào'
+                  : filtersChanged
+                    ? 'Điều kiện tìm kiếm đã thay đổi'
+                    : 'Chưa tải danh sách hồ sơ'
+          }
+          emptyDescription={
+            error
+              ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại.'
+              : loading
+                ? 'Danh sách sẽ hiện khi tải xong.'
+                : loadedCurrent
+                  ? 'Không có hồ sơ nào khớp loại bệnh nhân, khoảng ngày và từ khóa đã tìm trong dữ liệu trả về. Thử nới khoảng ngày hoặc đổi loại bệnh nhân.'
+                  : filtersChanged
+                    ? 'Bấm Tìm hồ sơ để tải theo điều kiện mới; danh sách trống đang thuộc lần tìm trước.'
+                    : 'Danh sách sẽ hiện khi tải xong.'
+          }
         />
       </div>
 
@@ -148,9 +209,15 @@ export function PatientSearch() {
           <h2 className="text-base font-semibold text-slate-900">
             Hồ sơ {fmt(selected.Xm)} — số nhập viện {zyh}
           </h2>
+          {filtersChanged ? (
+            <p className="mt-1 text-sm text-amber-800" role="status">
+              Hồ sơ đang chọn thuộc lần tìm trước; bộ lọc đã thay đổi nhưng chưa được tìm lại.
+            </p>
+          ) : null}
           <p className="mt-1 text-sm text-slate-600">
-            Khoa {fmt(selected.DeptName)} · Giường {fmt(selected.BedName ?? selected.BedCode)} · Bác sĩ{' '}
-            {fmt(selected.ZYYS ?? selected.RyysGh)} · Trạng thái bệnh án {fmt(selected.Bazt)}
+            Khoa {fmt(firstNonBlank(selected.DeptName, selected.DeptCode))} · Giường {fmt(firstNonBlank(selected.BedName, selected.BedCode))} · Bác sĩ{' '}
+            {/* dot-1969: ZYYS toàn khoảng trắng chặn RyysGh qua ?? (sót dot-1960). */}
+            {fmt(firstNonBlank(selected.ZYYS, selected.RyysGh))} · Trạng thái bệnh án {fmt(selected.Bazt)}
           </p>
           <nav className="mt-3 flex flex-wrap gap-2" aria-label="Chức năng theo hồ sơ">
             {[
@@ -161,7 +228,9 @@ export function PatientSearch() {
               { href: `/can-lam-sang?jzh=${encodeURIComponent(zyh)}`, label: 'Cận lâm sàng' },
               { href: `/ho-so/cham-diem?zyh=${encodeURIComponent(zyh)}`, label: 'Chấm điểm QC' },
               {
-                href: `/tin-nhan?jzh=${encodeURIComponent(zyh)}&xm=${encodeURIComponent(String(selected.Xm ?? ''))}`,
+                // dot-1969: Xm đệm char nguyên văn vào form tin nhắn (BFF gui
+                // không trim xm) — trim như zyh, khoảng trắng trong tên giữ nguyên.
+                href: `/tin-nhan?jzh=${encodeURIComponent(zyh)}&xm=${encodeURIComponent(trimmedCode(selected.Xm))}`,
                 label: 'Gửi tin QC',
               },
             ].map((l) => (

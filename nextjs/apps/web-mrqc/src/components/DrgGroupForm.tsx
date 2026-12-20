@@ -1,7 +1,8 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { firstNonBlank, uniqueRowKey } from '@/lib/code-match';
 
 /**
  * Form tra cứu nhóm DRG (dot-86 #90) — client component.
@@ -9,6 +10,11 @@ import { useState } from 'react';
  * loading / empty (chưa tra cứu + không tìm thấy hồ sơ) / error / success.
  * Không nút thêm/sửa/xóa (chỉ đọc). Status/messages của engine hiển thị
  * nguyên văn tiếng Trung — UI chỉ chú thích, không dịch nghĩa mã.
+ * dot-1599: bỏ khẳng định tĩnh hồ sơ mẫu duy nhất (giữ số điền sẵn 01000,
+ * việc bỏ mặc định chờ parent quyết), kết quả/lỗi gắn số hồ sơ đã gửi và
+ * ghi rõ khi ô nhập đã đổi chưa tra lại, batch/messages/mã rỗng hiện rõ
+ * thay vì bảng/danh sách trống. dot-1616: race guard tra một hồ sơ + hàng
+ * loạt (Enter khi đang tải không ghi đè), body rỗng/không JSON là lỗi.
  */
 
 interface GroupResult {
@@ -44,6 +50,7 @@ function statusNote(status: string): string {
 }
 
 function GroupCodes({ result }: { result: GroupResult }) {
+  const show = (v: string) => (v && v.trim() !== '' ? v : '— (bộ xử lý không trả mã)');
   return (
     <div className="mt-4 grid grid-cols-3 gap-3" data-testid="drg-codes">
       {(
@@ -56,7 +63,7 @@ function GroupCodes({ result }: { result: GroupResult }) {
         <div key={label} className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-center">
           <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
           <div className="mt-1 break-all text-2xl font-bold text-slate-900" data-testid={`drg-${label.toLowerCase()}`}>
-            {value}
+            {show(value)}
           </div>
         </div>
       ))}
@@ -70,11 +77,15 @@ function EngineMessages({ messages, label }: { messages: string[]; label?: strin
       <h3 className="text-sm font-semibold text-slate-900">
         Thông điệp của bộ máy phân nhóm (nguyên văn){label ? ` — ${label}` : ''}
       </h3>
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700" data-testid="drg-messages">
-        {messages.map((m, i) => (
-          <li key={i}>{m}</li>
-        ))}
-      </ul>
+      {messages.length === 0 ? (
+        <p className="mt-2 text-sm text-slate-600">Bộ máy phân nhóm không trả thông điệp nào cho hồ sơ này.</p>
+      ) : (
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700" data-testid="drg-messages">
+          {messages.map((m, i) => (
+            <li key={i}>{m}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -85,49 +96,82 @@ export function DrgGroupForm() {
   const [error, setError] = useState('');
   const [single, setSingle] = useState<SingleResponse | null>(null);
   const [batch, setBatch] = useState<BatchResponse | null>(null);
+  const [submittedZyh, setSubmittedZyh] = useState('');
   const [batchPhase, setBatchPhase] = useState<Phase>('idle');
   const [batchError, setBatchError] = useState('');
+  const singleSeqRef = useRef(0);
+  const batchSeqRef = useRef(0);
 
   async function runSingle() {
+    const target = zyh.trim();
+    if (target === '') {
+      setPhase('error');
+      setSubmittedZyh('');
+      setSingle(null);
+      setError('Chưa nhập số hồ sơ — nhập số hồ sơ rồi bấm “Nhóm DRG”.');
+      return;
+    }
+    const seq = ++singleSeqRef.current;
     setPhase('loading');
     setError('');
     setSingle(null);
+    setSubmittedZyh(target);
     try {
-      const res = await fetch(`/api/qc/nhom-drg?zyh=${encodeURIComponent(zyh.trim())}`);
-      const json = (await res.json()) as SingleResponse;
+      const res = await fetch(`/api/qc/nhom-drg?zyh=${encodeURIComponent(target)}`);
+      const json = (await res.json().catch(() => null)) as SingleResponse | null;
+      if (seq !== singleSeqRef.current) return;
       if (res.status === 404) {
         setPhase('not-found');
-        setError(json.error ?? `Không tìm thấy hồ sơ ${zyh.trim()}`);
+        setError(json?.error ?? `Không tìm thấy hồ sơ ${target}`);
         return;
       }
-      if (!res.ok || !json.ok) {
+      // dot-1642: ok:true nhưng thiếu result/messages (hoặc zdList sai
+      // shape) trước đây là phase success trắng / crash .join — là lỗi.
+      if (
+        !res.ok ||
+        !json?.ok ||
+        !json.result ||
+        typeof json.result !== 'object' ||
+        Array.isArray(json.result) ||
+        !Array.isArray(json.result.messages) ||
+        (json.input !== undefined && !Array.isArray(json.input?.zdList))
+      ) {
         setPhase('error');
-        setError(json.error ?? `Không nhóm được DRG (HTTP ${res.status})`);
+        setError(json?.error ?? `Không nhóm được DRG (HTTP ${res.status})`);
         return;
       }
       setSingle(json);
       setPhase('success');
     } catch (e) {
+      if (seq !== singleSeqRef.current) return;
       setPhase('error');
       setError(friendlyErrorMessage(e, 'Không nhóm được DRG'));
     }
   }
 
   async function runBatch() {
+    const seq = ++batchSeqRef.current;
     setBatchPhase('loading');
     setBatchError('');
     setBatch(null);
     try {
       const res = await fetch('/api/qc/nhom-drg?batch=1');
-      const json = (await res.json()) as BatchResponse;
-      if (!res.ok || !json.ok) {
+      const json = (await res.json().catch(() => null)) as BatchResponse | null;
+      if (seq !== batchSeqRef.current) return;
+      if (
+        !res.ok ||
+        !json?.ok ||
+        !Array.isArray(json.results) ||
+        json.results.some((r) => !r || typeof r !== 'object' || !Array.isArray(r.messages))
+      ) {
         setBatchPhase('error');
-        setBatchError(json.error ?? `Không chạy được nhóm hàng loạt (HTTP ${res.status})`);
+        setBatchError(json?.error ?? `Không chạy được nhóm hàng loạt (HTTP ${res.status})`);
         return;
       }
       setBatch(json);
       setBatchPhase('success');
     } catch (e) {
+      if (seq !== batchSeqRef.current) return;
       setBatchPhase('error');
       setBatchError(friendlyErrorMessage(e, 'Không chạy được nhóm hàng loạt'));
     }
@@ -140,9 +184,10 @@ export function DrgGroupForm() {
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>Bộ máy phân nhóm chỉ trả MÃ nhóm (MDC / ADRG / DRG) — không có tên DRG (377 tên DRG vẫn chặn, không bịa tên).</li>
           <li>
-            Hồ sơ mẫu duy nhất có dữ liệu là <strong>01000</strong>; chẩn đoán mẫu &ldquo;0.001 / Cho xac
-            dinh&rdquo; không phải mã ICD-10 thật nên bộ máy phân nhóm trả &ldquo;không vào được nhóm&rdquo; (MDC 0000) — đó
-            là kết quả trung thực của bộ máy phân nhóm, không phải lỗi.
+            Ô số hồ sơ điền sẵn <strong>01000</strong> để kiểm chứng; trang này không khẳng định đó là
+            hồ sơ duy nhất có dữ liệu. Nếu chẩn đoán của hồ sơ đã tra không phải mã ICD-10 thật, bộ máy
+            phân nhóm có thể trả &ldquo;không vào được nhóm&rdquo; — đó là kết quả trung thực của bộ máy
+            phân nhóm, không phải lỗi.
           </li>
           <li>Trạng thái và thông điệp của bộ máy phân nhóm hiển thị nguyên văn (tiếng Trung), không dịch nghĩa mã.</li>
           <li>Chỉ đọc — không có nút thêm/sửa/xóa.</li>
@@ -178,9 +223,15 @@ export function DrgGroupForm() {
           </button>
         </form>
         <p className="mt-2 text-xs text-slate-500">
-          Gợi ý: 01000 là hồ sơ mẫu duy nhất có dữ liệu. Nhập zyh khác để kiểm tra hồ sơ khác (nếu có trong hệ thống).
+          Gợi ý: 01000 là số hồ sơ điền sẵn để kiểm chứng. Nhập số hồ sơ khác để kiểm tra hồ sơ khác (nếu có trong hệ thống).
         </p>
 
+        {submittedZyh !== '' && zyh.trim() !== submittedZyh && phase !== 'loading' && (
+          <p className="mt-3 text-sm text-amber-800" role="status">
+            Số hồ sơ trên biểu mẫu đã thay đổi nhưng chưa được tra; kết quả/lỗi bên dưới vẫn thuộc số hồ
+            sơ đã gửi “{submittedZyh}”.
+          </p>
+        )}
         {phase === 'loading' && (
           <p className="mt-4 text-sm text-slate-600" role="status">
             Đang gọi bộ xử lý DRG…
@@ -193,7 +244,7 @@ export function DrgGroupForm() {
         )}
         {phase === 'not-found' && (
           <p className="mt-4 text-sm text-red-700" role="alert" data-testid="drg-error">
-            Không tìm thấy hồ sơ: {error}
+            Không tìm thấy hồ sơ{submittedZyh ? ` ${submittedZyh}` : ''}: {error}
           </p>
         )}
         {phase === 'error' && (
@@ -203,6 +254,9 @@ export function DrgGroupForm() {
         )}
         {phase === 'success' && single?.result && (
           <div data-testid="drg-result">
+            <p className="mt-4 text-sm font-medium text-slate-800">
+              Kết quả cho số hồ sơ đã tra: {String(firstNonBlank(single.zyh, submittedZyh) ?? '')}
+            </p>
             <GroupCodes result={single.result} />
             <p className="mt-3 text-sm text-slate-700">
               <span className="font-medium">Trạng thái xử lý (nguyên văn): </span>
@@ -237,7 +291,7 @@ export function DrgGroupForm() {
                   </tbody>
                 </table>
                 <p className="mt-1 text-xs text-slate-500">
-                  Thủ thuật trống vì 2 điểm cuối dữ liệu đầu vào không có thủ thuật; leavingType mặc định
+                  Thủ thuật trống vì dữ liệu đầu vào không có thủ thuật; trạng thái ra viện mặc định
                   &ldquo;1&rdquo; (đang nội trú) theo kiểm tra.
                 </p>
               </div>
@@ -249,7 +303,7 @@ export function DrgGroupForm() {
       <section aria-label="Nhóm DRG hàng loạt" className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="text-lg font-semibold text-slate-900">Nhóm hàng loạt (2 hồ sơ mẫu kiểm chứng)</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Chạy bộ xử lý cho 2 hồ sơ đã xác minh ở kiểm tra: hồ sơ mẫu thật 01000 và ví dụ mẫu của nhà cung cấp gốc 22058878
+          Chạy bộ xử lý cho 2 hồ sơ kiểm chứng cố định: hồ sơ thật 01000 dựng từ hệ thống gốc và ví dụ mẫu của nhà cung cấp gốc 22058878
           (dữ liệu mẫu của nhà cung cấp gốc, không phải hồ sơ thật).
         </p>
         <button
@@ -270,7 +324,13 @@ export function DrgGroupForm() {
             Lỗi: {batchError}
           </p>
         )}
-        {batchPhase === 'success' && batch?.results && (
+        {batchPhase === 'success' && batch?.results && batch.results.length === 0 && (
+          <p className="mt-4 text-sm text-slate-600" role="status">
+            Bộ xử lý không trả dòng kết quả nào cho lần chạy hàng loạt này; điều này không có nghĩa là
+            các hồ sơ kiểm chứng không tồn tại.
+          </p>
+        )}
+        {batchPhase === 'success' && batch?.results && batch.results.length > 0 && (
           <table className="mt-4 w-full text-sm" data-testid="drg-batch-result">
             <thead>
               <tr className="border-b border-slate-200 text-left">
@@ -283,8 +343,8 @@ export function DrgGroupForm() {
               </tr>
             </thead>
             <tbody>
-              {batch.results.map((r) => (
-                <tr key={r.Index} className="border-t border-slate-200 align-top">
+              {batch.results.map((r, i) => (
+                <tr key={uniqueRowKey(r.Index, i)} className="border-t border-slate-200 align-top">
                   <td className="py-2 pr-2 font-medium">{r.Index}</td>
                   <td className="py-2 pr-2">{r.status}</td>
                   <td className="py-2 pr-2">{r.mdc}</td>
@@ -293,7 +353,7 @@ export function DrgGroupForm() {
                   <td className="py-2">
                     {r.isVendorExample
                       ? 'Ví dụ mẫu của nhà cung cấp (không phải hồ sơ thật)'
-                      : 'Hồ sơ mẫu thật'}
+                      : `Hồ sơ thật ${r.Index}`}
                   </td>
                 </tr>
               ))}
@@ -302,8 +362,8 @@ export function DrgGroupForm() {
         )}
         {batchPhase === 'success' && batch?.results && (
           <div className="mt-4">
-            {batch.results.map((r) => (
-              <EngineMessages key={r.Index} messages={r.messages} label={`hồ sơ ${r.Index}`} />
+            {batch.results.map((r, i) => (
+              <EngineMessages key={uniqueRowKey(r.Index, i)} messages={r.messages} label={`hồ sơ ${r.Index}`} />
             ))}
           </div>
         )}

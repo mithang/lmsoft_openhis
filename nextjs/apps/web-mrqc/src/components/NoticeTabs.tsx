@@ -18,7 +18,7 @@ import { ManageBrowse } from './ManageBrowse';
  * gửi, 1=Đã gửi, 2=Đã đọc, 9=Chờ xử lý; GroupYwlx 0=Chung, 1=Ngoại trú,
  * 2=Nằm viện; QueueExecType 1=Ngay lập tức, 2=Trì hoãn, 3=Định kỳ;
  * RecipientType 1=Người dùng, 2=Nhóm người dùng. `px` là thứ tự sắp xếp
- * của vendor (cột "Ưu tiên (px)"), không phải mức độ nghiêm trọng.
+ * của vendor (cột "Ưu tiên"), không phải mức độ nghiêm trọng.
  */
 const NOTICE_STU_MAP: Record<string, string> = {
   '0': 'Chưa gửi',
@@ -53,10 +53,6 @@ const DETAILS = [
   { key: 'GroupYwlx', label: 'Nhóm nghiệp vụ', field: 'GroupYwlx', map: GROUP_YWLX_MAP },
   { key: 'QueueExecType', label: 'Kiểu thực thi', field: 'QueueExecType', map: QUEUE_EXEC_MAP },
   { key: 'px', label: 'Ưu tiên', field: 'px' },
-  { key: 'NoticeId', label: 'Mã tin', field: 'NoticeId' },
-  { key: 'NoticeGroupId', label: 'Mã nhóm tin', field: 'NoticeGroupId' },
-  { key: 'AppId', label: 'Ứng dụng', field: 'AppId' },
-  { key: 'OpenPath', label: 'Đường dẫn mở', field: 'OpenPath' },
   { key: 'CreateTime', label: 'Tạo lúc', field: 'CreateTime' },
   { key: 'LastModifyTime', label: 'Cập nhật lần cuối', field: 'LastModifyTime' },
   { key: 'CreatorCode', label: 'Người tạo', field: 'CreatorCode' },
@@ -66,15 +62,35 @@ type Tab = 'cho-xu-ly' | 'chua-doc';
 
 export function NoticeTabs() {
   const [tab, setTab] = useState<Tab>('chua-doc');
+  // dot-1629: tab có id/aria-controls + vùng tabpanel tương ứng, phím
+  // mũi tên/Home/End chuyển tab theo mẫu ARIA tabs (trước đây chỉ có
+  // role=tab/aria-selected trơ, trình đọc màn hình không biết vùng nội dung).
+  const onTabKeyDown = (e: React.KeyboardEvent) => {
+    const order: Tab[] = ['chua-doc', 'cho-xu-ly'];
+    const idx = order.indexOf(tab);
+    let next: Tab | null = null;
+    if (e.key === 'ArrowRight') next = order[(idx + 1) % order.length];
+    else if (e.key === 'ArrowLeft') next = order[(idx - 1 + order.length) % order.length];
+    else if (e.key === 'Home') next = order[0];
+    else if (e.key === 'End') next = order[order.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    setTab(next);
+    document.getElementById(`notice-tab-${next}`)?.focus();
+  };
   return (
     <div className="mt-4" data-testid="notice-tabs">
       <div role="tablist" aria-label="Thông báo chưa đọc / chờ xử lý" className="flex flex-wrap gap-1">
         <button
           type="button"
           role="tab"
+          id="notice-tab-chua-doc"
+          aria-controls="notice-panel-chua-doc"
           aria-selected={tab === 'chua-doc'}
+          tabIndex={tab === 'chua-doc' ? 0 : -1}
           data-testid="notice-tab-chua-doc"
           onClick={() => setTab('chua-doc')}
+          onKeyDown={onTabKeyDown}
           className={`min-h-[44px] rounded-md px-4 py-2 text-sm font-medium ${tab === 'chua-doc' ? 'bg-teal-700 text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
         >
           Chưa đọc
@@ -82,15 +98,20 @@ export function NoticeTabs() {
         <button
           type="button"
           role="tab"
+          id="notice-tab-cho-xu-ly"
+          aria-controls="notice-panel-cho-xu-ly"
           aria-selected={tab === 'cho-xu-ly'}
+          tabIndex={tab === 'cho-xu-ly' ? 0 : -1}
           data-testid="notice-tab-cho-xu-ly"
           onClick={() => setTab('cho-xu-ly')}
+          onKeyDown={onTabKeyDown}
           className={`min-h-[44px] rounded-md px-4 py-2 text-sm font-medium ${tab === 'cho-xu-ly' ? 'bg-teal-700 text-white' : 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100'}`}
         >
           Chờ xử lý
         </button>
       </div>
       {tab === 'chua-doc' ? (
+        <div role="tabpanel" id="notice-panel-chua-doc" aria-labelledby="notice-tab-chua-doc">
         <ManageBrowse
           apiPath="/api/qc/thong-bao/chua-doc"
           defaultParams={{}}
@@ -100,12 +121,14 @@ export function NoticeTabs() {
           rowKeyFields={['Id', 'NoticeId']}
           caption="Tin đã gửi chưa đọc"
           emptyTitle="Không có tin chưa đọc"
-          emptyDescription="Bảng Msg_NoticeQueue trên bản mẫu đang có 0 dòng nên chưa có tin nào đã gửi quá 1 giờ mà chưa đọc. Đây là dữ liệu thật, không phải lỗi tải — khi có tin mới, bảng sẽ hiện tại đây."
+          emptyDescription="Hiện không có tin đã gửi quá 1 giờ mà chưa đọc. Nếu tải lỗi, trang hiện lỗi kèm nút thử lại thay vì danh sách trống."
           searchLabel="Tải lại danh sách"
           clientSearchFields={['Title', 'Content', 'SendFrom', 'Recipient']}
           clientSearchLabel="Tìm trong tin chưa đọc đã tải"
         />
+        </div>
       ) : (
+        <div role="tabpanel" id="notice-panel-cho-xu-ly" aria-labelledby="notice-tab-cho-xu-ly">
         <ManageBrowse
           apiPath="/api/qc/thong-bao/cho-xu-ly"
           defaultParams={{}}
@@ -115,11 +138,12 @@ export function NoticeTabs() {
           rowKeyFields={['Id', 'NoticeId']}
           caption="Tin chờ xử lý"
           emptyTitle="Không có tin chờ xử lý"
-          emptyDescription="Bảng Msg_NoticeQueue trên bản mẫu đang có 0 dòng nên chưa có tin nào đang chờ xử lý. Đây là dữ liệu thật, không phải lỗi tải — khi job thông báo tạo tin chờ xử lý, bảng sẽ hiện tại đây."
+          emptyDescription="Hiện không có tin đang chờ xử lý ngay. Nếu tải lỗi, trang hiện lỗi kèm nút thử lại thay vì danh sách trống."
           searchLabel="Tải lại danh sách"
           clientSearchFields={['Title', 'Content', 'SendFrom', 'Recipient']}
           clientSearchLabel="Tìm trong tin chờ xử lý đã tải"
         />
+        </div>
       )}
     </div>
   );

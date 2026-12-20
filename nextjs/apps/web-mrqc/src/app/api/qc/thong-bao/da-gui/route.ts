@@ -1,8 +1,12 @@
-import { friendlyErrorMessage } from '@his-next/i18n';
+import { formatDateISO, friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasUnexpectedBody } from '@/lib/request-body';
+import { isInvertedDateRange, queryDateParam } from '@/lib/date-param';
 import { DEMO_ORGANIZE_ID, getSentNotices } from '@/lib/manage-api';
+import { stripJsonString, stripPayload } from '@/lib/strip-payload';
 
 /**
  * GET /api/qc/thong-bao/da-gui — tin QC đã gửi
@@ -12,10 +16,15 @@ import { DEMO_ORGANIZE_ID, getSentNotices } from '@/lib/manage-api';
  * ContentData đã parse (MsgSendVo) trong field `parsed`.
  */
 const QuerySchema = z.object({
-  status: z.string().optional(),
-  ksrq: z.string().optional(),
-  jsrq: z.string().optional(),
-  dcl: z.string().optional(),
+  // dot-1654: status chỉ ''/0/1/2/9 như ô chọn; giá trị khác qua
+  // Number(status) thành NaN (JSON null = tất cả) hoặc mã lạ rỗng.
+  status: z.enum(['', '0', '1', '2', '9']).optional(),
+  // dot-1659: ksrq/jsrq phải là ngày/giờ có thật (lib/date-param);
+  // chuỗi lạ/rỗng trước đây lên gốc thành 502 hoặc rơi về mặc định.
+  ksrq: queryDateParam,
+  jsrq: queryDateParam,
+  // dcl chỉ ''/1; giá trị khác trước đây lặng lẽ trả danh sách không lọc.
+  dcl: z.enum(['', '1']).optional(),
 });
 
 function toDateTime(v: string | undefined, endOfDay: boolean): string | undefined {
@@ -25,11 +34,15 @@ function toDateTime(v: string | undefined, endOfDay: boolean): string | undefine
 }
 
 function monthRange(): { ksrq: string; jsrq: string } {
-  const now = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  const first = `${now.getFullYear()}-${p(now.getMonth() + 1)}-01 00:00:00`;
-  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  return { ksrq: first, jsrq: `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(lastDay)} 23:59:59` };
+  // dot-1599 (residual dot-1242): tháng mặc định theo ngày ICT qua
+  // formatDateISO (helper dot-1242), không theo múi giờ máy chủ.
+  const ym = formatDateISO().slice(0, 7);
+  const [year, month] = ym.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return {
+    ksrq: `${ym}-01 00:00:00`,
+    jsrq: `${ym}-${String(lastDay).padStart(2, '0')} 23:59:59`,
+  };
 }
 
 export async function GET(req: NextRequest) {
@@ -38,6 +51,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['status', 'ksrq', 'jsrq', 'dcl'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
+  // đã lọc theo body (xem lib/request-body); client thật GET không body.
+  if (await hasUnexpectedBody(req)) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
   const parsed = QuerySchema.safeParse({
     status: sp.get('status') ?? undefined,
     ksrq: sp.get('ksrq') ?? undefined,
@@ -48,13 +70,27 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   const range = monthRange();
+  const ksrq = toDateTime(parsed.data.ksrq, false) ?? range.ksrq;
+  const jsrq = toDateTime(parsed.data.jsrq, true) ?? range.jsrq;
+  // dot-1676: khoảng hiệu lực ngược trước đây lên gốc trả rỗng như
+  // chưa gửi tin nào; nay 400.
+  if (isInvertedDateRange(ksrq, jsrq)) {
+    return NextResponse.json({ ok: false, error: 'Từ ngày phải trước hoặc bằng Đến ngày' }, { status: 400 });
+  }
   try {
     let data = await getSentNotices(
       parsed.data.status ?? '',
-      toDateTime(parsed.data.ksrq, false) ?? range.ksrq,
-      toDateTime(parsed.data.jsrq, true) ?? range.jsrq,
+      ksrq,
+      jsrq,
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );
+    // dot-1375: chuỗi ContentData gốc cũng phải strip trước khi trả browser
+    // (getSentNotices đã strip ở lib; strip lại ở route là defense-in-depth,
+    // idempotent). FE chỉ dùng bản `parsed`, không parse chuỗi gốc.
+    const stripRow = <T extends (typeof data)[number]>(n: T): T => ({
+      ...n,
+      ContentData: stripJsonString(n.ContentData, [], 'null'),
+    });
     if (parsed.data.dcl === '1') {
       data = data
         .filter((n) => String(n.GroupTag ?? '').includes('ZKNoticeBl'))
@@ -65,8 +101,12 @@ export async function GET(req: NextRequest) {
           } catch {
             parsedContent = null;
           }
-          return { ...n, parsed: parsedContent };
+          // ContentData là JSON lồng trong chuỗi — strip cả bản đã parse
+          // lẫn chuỗi gốc trong cùng response.
+          return { ...stripRow(n), parsed: stripPayload(parsedContent) };
         });
+    } else {
+      data = data.map(stripRow);
     }
     return NextResponse.json({ ok: true, data, count: data.length });
   } catch (e) {

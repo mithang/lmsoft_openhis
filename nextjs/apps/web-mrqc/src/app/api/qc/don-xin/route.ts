@@ -2,6 +2,10 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasUnexpectedBody } from '@/lib/request-body';
+import { isInvertedDateRange, queryDateParam } from '@/lib/date-param';
+import { decimalIntParam } from '@/lib/int-param';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
 import { getBlApplyList } from '@/lib/mrqc-api';
 
@@ -11,11 +15,17 @@ import { getBlApplyList } from '@/lib/mrqc-api';
  * applyStutas: "" tất cả, "0" chưa phê duyệt, "1" đã phê duyệt.
  */
 const QuerySchema = z.object({
-  applyStutas: z.string().optional(),
-  ksrq: z.string().optional(),
-  jsrq: z.string().optional(),
-  page: z.coerce.number().int().positive().optional(),
-  rows: z.coerce.number().int().positive().max(200).optional(),
+  // dot-1654: applyStutas chỉ ''/0/1 (radio gốc Apply/Index); giá trị
+  // khác backend lọc ApplyStatus=<giá trị lạ> = rỗng gây hiểu nhầm.
+  applyStutas: z.enum(['', '0', '1']).optional(),
+  // dot-1659: ksrq/jsrq phải là ngày/giờ có thật (lib/date-param);
+  // chuỗi lạ/rỗng trước đây lên gốc thành 502 hoặc rơi về mặc định.
+  ksrq: queryDateParam,
+  jsrq: queryDateParam,
+  // dot-1676: z.coerce nhận '0x2'=2/'1e2'=100/'+1' — chỉ thập phân
+  // chuẩn, vắng giữ mặc định page=1/rows=50 như cũ.
+  page: decimalIntParam(1).optional(),
+  rows: decimalIntParam(1, 200).optional(),
 });
 
 function toDateTime(v: string | undefined, endOfDay: boolean): string | undefined {
@@ -30,6 +40,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['applyStutas', 'ksrq', 'jsrq', 'page', 'rows'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
+  // đã lọc theo body (xem lib/request-body); client thật GET không body.
+  if (await hasUnexpectedBody(req)) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
   const parsed = QuerySchema.safeParse({
     applyStutas: sp.get('applyStutas') ?? undefined,
     ksrq: sp.get('ksrq') ?? undefined,
@@ -40,14 +59,21 @@ export async function GET(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
+  const ksrq = toDateTime(parsed.data.ksrq, false) ?? '2020-01-01 00:00:00';
+  const jsrq = toDateTime(parsed.data.jsrq, true) ?? '2030-12-31 23:59:59';
+  // dot-1676: khoảng hiệu lực ngược trước đây lên gốc trả rỗng như
+  // không có đơn xin; nay 400.
+  if (isInvertedDateRange(ksrq, jsrq)) {
+    return NextResponse.json({ ok: false, error: 'Từ ngày phải trước hoặc bằng Đến ngày' }, { status: 400 });
+  }
   try {
     const data = await getBlApplyList(
       {
         page: parsed.data.page ?? 1,
         rows: parsed.data.rows ?? 50,
         applyStutas: parsed.data.applyStutas ?? '',
-        ksrq: toDateTime(parsed.data.ksrq, false) ?? '2020-01-01 00:00:00',
-        jsrq: toDateTime(parsed.data.jsrq, true) ?? '2030-12-31 23:59:59',
+        ksrq,
+        jsrq,
       },
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
     );

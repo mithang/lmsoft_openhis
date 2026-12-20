@@ -95,7 +95,11 @@ export function redactLogDescription(v: string | null): string | null {
     .replace(/\bBearer\s+\S+/gi, 'Bearer ***');
 }
 
-const asStr = (v: unknown): string | null => (v == null || v === '' ? null : String(v));
+// dot-1871: giá trị toàn khoảng trắng (cột char đệm hệ gốc) coi như vắng như
+// '' trước đây — nếu không, date '   ' truthy lọt qua kiểm tra ở SsoAdminGrids
+// vào formatCellValue thay vì '—'; giá trị thật kể cả đệm hai đầu giữ nguyên văn.
+const asStr = (v: unknown): string | null =>
+  v == null || String(v).trim() === '' ? null : String(v);
 
 export function normalizeSysLog(raw: unknown): SysLogRow {
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -137,11 +141,14 @@ export interface SsoAdminGrid<T> {
 export function normalizeGrid<T>(raw: unknown, mapRow: (r: unknown) => T): SsoAdminGrid<T> {
   const r = (raw ?? {}) as Record<string, unknown>;
   const rowsRaw = Array.isArray(r.rows) ? r.rows : [];
-  const records = typeof r.records === 'number' ? r.records : rowsRaw.length;
+  // dot-1629: kẹp số đếm/trang về nguyên không âm (âm/lẻ từ hệ thống gốc
+  // trước đây hiện thẳng "Tổng số: -5 dòng · trang 0/-2").
+  const count = (v: unknown, fallback: number, min: number) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.floor(v)) : fallback;
   return {
     rows: rowsRaw.map(mapRow),
-    total: typeof r.total === 'number' ? r.total : 1,
-    page: typeof r.page === 'number' ? r.page : 1,
-    records,
+    total: count(r.total, 1, 1),
+    page: count(r.page, 1, 1),
+    records: count(r.records, rowsRaw.length, 0),
   };
 }

@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic';
  * /cay-benh-an (dot-60). Trang này hiển thị cây văn bản bệnh án thật qua
  * cùng BFF/component, link sang /cay-benh-an, và giữ BlockedPanel trung
  * thực cho phần xem-trước TOÀN VĂN (PreView/DCWriter) chưa có API đọc.
- * Tên văn bản là dữ liệu gốc (còn tiếng Trung) — hiển thị đúng như API trả.
+ * Tên văn bản là dữ liệu gốc (còn tiếng Trung) — hiển thị đúng như hệ thống gốc trả.
  */
 export default async function PreviewPage({ searchParams }: { searchParams: Promise<{ zyh?: string }> }) {
   const sp = await searchParams;
@@ -29,8 +29,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Xem trước hồ sơ</h1>
       <p className="mt-1 text-sm text-slate-600">
-        {XEM_TRUOC_LIMIT_NOTE} Dữ liệu thật từ hệ thống gốc (cổng 8016) qua mã truy cập dịch vụ — tổ
-        chức mẫu, chỉ đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển thị đúng như API trả.
+        {XEM_TRUOC_LIMIT_NOTE} Dữ liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống — chỉ đọc, không ghi. Tên văn bản là dữ liệu gốc, có thể còn tiếng Trung — hiển thị đúng như hệ thống gốc trả.
       </p>
       <p className="mt-2 text-sm">
         <Link prefetch={false} href={XEM_TRUOC_TREE_HREF} className="font-medium text-teal-700 underline">
@@ -60,8 +59,6 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
           { key: 'Bllx', label: 'Loại mẫu', field: 'Bllx' },
           { key: 'IsRoot', label: 'Là gốc', field: 'IsRoot', map: { '1': 'Gốc', '0': 'Văn bản' } },
           { key: 'Zyh', label: 'Số nhập viện', field: 'Zyh' },
-          { key: 'BlId', label: 'Mã văn bản', field: 'BlId' },
-          { key: 'MbId', label: 'Mã mẫu', field: 'MbId' },
           { key: 'Doccode', label: 'Mã người lập', field: 'Doccode' },
           { key: 'Docname', label: 'Người lập', field: 'Docname' },
           { key: 'Blrq', label: 'Ngày lập', field: 'Blrq' },
@@ -71,13 +68,13 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
         rowKeyFields={['Id']}
         caption="Cây văn bản bệnh án"
         emptyTitle="Không tìm thấy văn bản bệnh án nào"
-        emptyDescription="Bệnh nhân này chưa có văn bản bệnh án, hoặc số nhập viện không đúng. Thử số nhập viện 01000 (bệnh nhân mẫu)."
+        emptyDescription="Không có văn bản bệnh án nào trong dữ liệu trả về cho số nhập viện đã tìm. Kiểm tra lại số nhập viện."
         searchLabel="Tìm cây bệnh án"
       />
       <BlockedPanel
         kind="BLOCKED-NO-API"
         title="Chưa xem được toàn văn hồ sơ"
-        endpoint={`Xem trước hồ sơ — cây văn bản ở trên qua điểm cuối API gốc ${XEM_TRUOC_TREE_ENDPOINT}`}
+        endpoint={`Xem trước hồ sơ — cây văn bản ở trên từ ${XEM_TRUOC_TREE_ENDPOINT}`}
         unlock={XEM_TRUOC_FULL_PREVIEW_UNLOCK}
       />
     </Shell>

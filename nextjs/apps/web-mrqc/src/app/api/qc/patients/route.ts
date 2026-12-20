@@ -2,6 +2,9 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { hasInvalidQueryParams } from '@/lib/query-param';
+import { hasUnexpectedBody } from '@/lib/request-body';
+import { isInvertedDateRange, queryDateParam } from '@/lib/date-param';
 import { DEMO_ORGANIZE_ID, getCenterPatients } from '@/lib/manage-api';
 
 /**
@@ -14,10 +17,19 @@ import { DEMO_ORGANIZE_ID, getCenterPatients } from '@/lib/manage-api';
  * Nay gọi đúng MedicalCenterPatInfo như gốc.
  */
 const QuerySchema = z.object({
-  brbz: z.string().optional(),
-  ksrq: z.string().optional(),
-  jsrq: z.string().optional(),
-  srz: z.string().optional(),
+  // dot-1654: brbz chỉ 1/2/3 (radio gốc); giá trị khác/rỗng backend
+  // MedicalCenterPatInfo không lọc trạng thái+ngày = trả mọi bệnh nhân.
+  brbz: z.enum(['1', '2', '3']).optional(),
+  // dot-1659: ksrq/jsrq phải là ngày/giờ có thật (lib/date-param);
+  // chuỗi lạ/rỗng trước đây lên gốc thành 502 hoặc rơi về mặc định.
+  ksrq: queryDateParam,
+  jsrq: queryDateParam,
+  // dot-1840: srz đệm khoảng trắng (ô tìm kiếm nhập tay/dán)
+  // trước đây gửi nguyên văn lên gốc lọc exact/Contains nên
+  // ' 01000' trả rỗng như không có bệnh nhân; nay trim như
+  // keyword dot-1681/1827, rỗng/toàn khoảng trắng thành ''
+  // (không lọc) như vắng param.
+  srz: z.string().trim().optional(),
 });
 
 function toDateTime(v: string | undefined, endOfDay: boolean): string | undefined {
@@ -32,6 +44,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1681: khóa query trùng/lạ bị bỏ qua im lặng + rơi mặc định.
+  if (hasInvalidQueryParams(sp, ['brbz', 'ksrq', 'jsrq', 'srz'])) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
+  // dot-1729: body GET lạ trước đây bị bỏ qua, trả dữ liệu phiên như
+  // đã lọc theo body (xem lib/request-body); client thật GET không body.
+  if (await hasUnexpectedBody(req)) {
+    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+  }
   const parsed = QuerySchema.safeParse({
     brbz: sp.get('brbz') ?? undefined,
     ksrq: sp.get('ksrq') ?? undefined,
@@ -41,12 +62,19 @@ export async function GET(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
+  const ksrq = toDateTime(parsed.data.ksrq, false) ?? '2024-10-01 00:00:00';
+  const jsrq = toDateTime(parsed.data.jsrq, true) ?? '2024-12-31 23:59:59';
+  // dot-1676: khoảng hiệu lực ngược (kể cả một đầu vắng rơi mặc định)
+  // trước đây lên gốc trả rỗng như không có bệnh nhân; nay 400.
+  if (isInvertedDateRange(ksrq, jsrq)) {
+    return NextResponse.json({ ok: false, error: 'Từ ngày phải trước hoặc bằng Đến ngày' }, { status: 400 });
+  }
   try {
     const data = await getCenterPatients(
       {
         brbz: parsed.data.brbz ?? '1',
-        ksrq: toDateTime(parsed.data.ksrq, false) ?? '2024-10-01 00:00:00',
-        jsrq: toDateTime(parsed.data.jsrq, true) ?? '2024-12-31 23:59:59',
+        ksrq,
+        jsrq,
         srz: parsed.data.srz ?? '',
       },
       operator.topOrganizeId ?? DEMO_ORGANIZE_ID,

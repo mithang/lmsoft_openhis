@@ -23,7 +23,7 @@ export default async function MessagesPage({
       <h1 className="text-2xl font-bold text-slate-900">Tin nhắn kiểm soát chất lượng</h1>
       <p className="mt-1 text-sm text-slate-600">
         Gửi phản hồi thiếu sót hồ sơ cho bác sĩ điều trị và theo dõi tin đã gửi / chờ xử lý — dữ
-        liệu thật từ hệ thống gốc qua mã truy cập dịch vụ, đúng luồng gốc.
+        liệu thật từ hệ thống gốc, kết nối bằng quyền truy cập của hệ thống, đúng luồng gốc.
       </p>
       <TinNhanClient initialJzh={sp.jzh} initialXm={sp.xm} />
       <h2 className="mt-6 text-lg font-semibold text-slate-900">Nhóm thông báo đã cấu hình</h2>

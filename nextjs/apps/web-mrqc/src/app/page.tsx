@@ -4,6 +4,7 @@ import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
+import { normalizeSearchText } from '@/lib/browse-filter';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,12 +21,20 @@ interface PageProps {
  *   thật trong P1 hạn chế (BLOCKED-JWT / BLOCKED-NO-API) nên chỉ liệt kê trạng
  *   thái + link tới trang shell — tuyệt đối không copy số KPI demo của
  *   Home/Default .NET (268, 12, 8…) sang đây.
+ * dot-1592: khi bảng dưới lọc theo loại thuốc (yplx), thẻ đếm phải nói rõ
+ * đang đếm theo loại đã lọc (lọc thuốc tây không còn hiện "Thuốc đông y: 0");
+ * trang vượt tổng bị kẹp về trang cuối thay vì bảng rỗng kèm "chưa có dữ
+ * liệu"; rỗng kết luận đúng cả từ khóa lẫn loại thuốc đã lọc; banner nguồn
+ * lỗi không khẳng định mọi mô-đun QC đều chưa có dữ liệu thật.
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
   const q = (sp.q ?? '').trim();
-  const page = Math.max(1, Number(sp.page ?? '1') || 1);
+  // dot-1629: page phải là số nguyên >= 1 (?page=2.5 trước đây hiện
+  // "Trang 2.5" và cắt dòng lệch trang).
+  const pageRaw = Number(sp.page ?? '1');
+  const page = Number.isFinite(pageRaw) ? Math.max(1, Math.floor(pageRaw)) : 1;
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 
@@ -43,47 +52,50 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const formulations = formRes.status === 'fulfilled' ? formRes.value : null;
   const filtered = drugs
     ? q
-      ? drugs.filter((r) => `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+      ? drugs.filter((r) => normalizeSearchText(`${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`).includes(normalizeSearchText(q)))
       : drugs
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
+  const effectivePage = Math.min(page, totalPages);
+  const pageRows = filtered
+    ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage)
+    : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
-      endpoint: 'Dữ liệu thật qua API',
+      endpoint: 'Hệ thống gốc',
       status: orgRes.status,
       detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
-      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
+      unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra đăng nhập và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
-      endpoint: 'Dữ liệu thật qua API',
+      endpoint: 'Hệ thống gốc',
       status: deptRes.status,
       detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
-      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
+      unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra đăng nhập và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
-      endpoint: 'Dữ liệu thật qua API',
+      endpoint: 'Hệ thống gốc',
       status: userRes.status,
       detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
-      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
+      unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra đăng nhập và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
-      endpoint: 'Dữ liệu thật qua API',
+      endpoint: 'Hệ thống gốc',
       status: menuRes.status,
       detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
-      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
+      unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra đăng nhập và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
-      endpoint: 'Dữ liệu thật qua API',
+      endpoint: 'Hệ thống gốc',
       status: appsRes.status,
       detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
-      unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
+      unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra đăng nhập và cấu hình máy chủ.',
     },
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
@@ -91,7 +103,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const qcModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/ho-so', name: 'Danh sách hồ sơ chờ QC', desc: 'Trung tâm kiểm soát chất lượng — danh sách bệnh nhân, cây văn bản, chẩn đoán, y lệnh.', status: 'DỮ LIỆU THẬT' },
     { href: '/ho-so/cham-diem', name: 'Chấm điểm QC', desc: 'Chấm điểm hồ sơ theo hạng mục kiểm soát, lưu điểm vào cơ sở dữ liệu MRQC.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/don-xin', name: 'Đơn xin bệnh án', desc: 'Danh sách đơn xin bệnh án EMR và phê duyệt.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/don-xin', name: 'Đơn xin bệnh án', desc: 'Danh sách đơn xin bệnh án và phê duyệt.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/tin-nhan', name: 'Tin nhắn QC', desc: 'Gửi phản hồi thiếu sót cho bác sĩ điều trị, tra cứu tin nhắn đã gửi.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/hang-muc', name: 'Hạng mục QC', desc: 'Bảo trì cây loại mẫu bệnh án và hạng mục chấm điểm.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'DỮ LIỆU THẬT' },
@@ -111,21 +123,41 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
           <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
-            Các nguồn dữ liệu có phân quyền yêu cầu mã truy cập dịch vụ; trang chủ đã kết nối bằng mã truy cập dịch vụ, lỗi còn lại là lỗi kết nối thật tới hệ thống gốc. Các mô-đun QC bên dưới vì vậy
-            chưa có dữ liệu thật — xem chi tiết ở từng trang.
+            Các nguồn dữ liệu có phân quyền yêu cầu quyền truy cập của hệ thống; trang chủ đã kết nối bằng quyền này, lỗi còn lại là lỗi kết nối thật tới hệ thống gốc. Chỉ các nguồn
+            liệt kê là chưa kết nối được ở lần tải này — mô-đun QC khác vẫn xem trạng thái thật ở từng trang.
           </AppAlert>
         </div>
       ) : null}
 
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Cách dùng thuốc — dữ liệu thật, không phải số liệu QC">
+        <AppCard
+          title="Cách dùng thuốc (tham chiếu)"
+          subtitle={
+            yplx
+              ? `Cách dùng thuốc ${yplx === 1 ? 'tây' : 'đông y'} theo bộ lọc loại thuốc ở bảng dưới — dữ liệu thật, không phải số liệu QC`
+              : 'Cách dùng thuốc — dữ liệu thật, không phải số liệu QC'
+          }
+        >
           {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Dạng bào chế ↔ cách dùng" subtitle="Dạng bào chế — dữ liệu thật">
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
-        <AppCard title="Thuốc đông y" subtitle="Cách dùng thuốc đông y — dữ liệu thật">
-          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => d.yplx === '2').length)}</p> : <ErrorState title="Không tải được" />}
+        <AppCard
+          title="Thuốc đông y"
+          subtitle={
+            yplx === 1
+              ? 'Bảng dưới đang lọc thuốc tây nên số đông y không áp dụng ở lần tải này'
+              : 'Cách dùng thuốc đông y — dữ liệu thật'
+          }
+        >
+          {drugs ? (
+            <p className="text-3xl font-bold text-teal-700">
+              {yplx === 1 ? '—' : formatNumber(drugs.filter((d) => d.yplx === '2').length)}
+            </p>
+          ) : (
+            <ErrorState title="Không tải được" />
+          )}
         </AppCard>
       </div>
 
@@ -147,13 +179,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </AppCard>
       </section>
 
-      <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
-        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Nguồn dữ liệu nào bị từ chối quyền là chặn thật — không giấu, không bịa số.">
+      <section aria-label="Trạng thái kết nối hệ thống" className="mb-6" data-testid="connection-status">
+        <AppCard title="Trạng thái kết nối hệ thống (kiểm tra trực tiếp khi tải trang)" subtitle="Nguồn dữ liệu nào bị từ chối quyền là chặn thật — không giấu, không bịa số.">
           <AppTable
             caption="Trạng thái kết nối hệ thống"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
-              { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
+              { key: 'endpoint', header: 'Nguồn dữ liệu', render: (r) => r.endpoint },
               {
                 key: 'status',
                 header: 'Trạng thái',
@@ -162,7 +194,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
             rows={gated}
-            emptyTitle="Không có API để kiểm tra"
+            emptyTitle="Không có nguồn dữ liệu để kiểm tra"
           />
         </AppCard>
       </section>
@@ -186,7 +218,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             <select
               id="yplx"
               name="yplx"
-              defaultValue={sp.yplx ?? ''}
+              defaultValue={yplx ? String(yplx) : ''}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             >
               <option value="">Tất cả loại thuốc</option>
@@ -210,20 +242,29 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"
-                emptyDescription={q ? `Không có kết quả cho “${q}”. Thử từ khóa khác.` : 'Chưa có dữ liệu.'}
+                emptyDescription={
+                  q || yplx
+                    ? `Không có cách dùng thuốc nào khớp ${[
+                        q ? `từ khóa “${q}”` : null,
+                        yplx ? `loại ${yplx === 1 ? 'thuốc tây' : 'thuốc đông y'}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' và ')} trong dữ liệu trả về. Thử từ khóa hoặc loại thuốc khác.`
+                    : 'Chưa có cách dùng thuốc nào trong dữ liệu trả về.'
+                }
               />
               <nav aria-label="Phân trang cách dùng thuốc" className="mt-4 flex items-center justify-between text-sm text-slate-700">
                 <span>
-                  Trang {formatNumber(page)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
+                  Trang {formatNumber(effectivePage)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
                 </span>
                 <span className="flex gap-2">
-                  {page > 1 ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                  {effectivePage > 1 ? (
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Trước
                     </Link>
                   ) : null}
-                  {page < totalPages ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                  {effectivePage < totalPages ? (
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Sau
                     </Link>
                   ) : null}

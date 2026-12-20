@@ -1,3 +1,4 @@
+import { formatDateISO } from '@his-next/i18n';
 import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { ManageBrowse } from '@/components/ManageBrowse';
@@ -13,17 +14,20 @@ export const dynamic = 'force-dynamic';
  */
 export default async function MessageBoxPage() {
   const operator = await requireOperator();
-  const now = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  const ksrq = `${now.getFullYear()}-${p(now.getMonth() + 1)}-01`;
-  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const jsrq = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(lastDay)}`;
+  // dot-1599 (residual dot-1242): tháng mặc định theo ngày ICT qua
+  // formatDateISO (helper dot-1242), không theo múi giờ máy chủ — quanh
+  // nửa đêm đầu tháng ICT, giờ máy chủ UTC còn ở tháng trước.
+  const ym = formatDateISO().slice(0, 7);
+  const [year, month] = ym.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const ksrq = `${ym}-01`;
+  const jsrq = `${ym}-${String(lastDay).padStart(2, '0')}`;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Hộp tin nhắn</h1>
       <p className="mt-1 text-sm text-slate-600">
         Tin kiểm soát chất lượng đã gửi theo trạng thái và khoảng ngày — dữ liệu thật từ
-        hệ thống gốc qua mã truy cập dịch vụ. Tin chưa đọc /
+        hệ thống gốc, kết nối bằng quyền truy cập của hệ thống. Tin chưa đọc /
         chờ xử lý:{' '}
         <Link prefetch={false} className="underline" href="/thong-bao-chua-doc">
           Thông báo chưa đọc
@@ -63,16 +67,21 @@ export default async function MessageBoxPage() {
         details={[
           { key: 'Title', label: 'Tiêu đề', field: 'Title' },
           { key: 'Content', label: 'Nội dung', field: 'Content' },
-          { key: 'GroupTag', label: 'Nhóm', field: 'GroupTag' },
+          { key: 'Group', label: 'Nhóm', fields: ['GroupName', 'GroupTag'] },
           { key: 'SendFrom', label: 'Người gửi', field: 'SendFrom' },
           { key: 'Recipient', label: 'Người nhận', field: 'Recipient' },
-          { key: 'NoticeStu', label: 'Trạng thái', field: 'NoticeStu' },
-          { key: 'CreateTime', label: 'Thời gian tạo nhóm', field: 'CreateTime' },
+          {
+            key: 'NoticeStu',
+            label: 'Trạng thái',
+            field: 'NoticeStu',
+            map: { '0': 'Chưa gửi', '1': 'Đã gửi', '2': 'Đã đọc', '9': 'Chờ xử lý' },
+          },
+          { key: 'CreateTime', label: 'Thời gian tạo', field: 'CreateTime' },
         ]}
         rowKeyFields={['NoticeId', 'Title', 'Recipient']}
         caption="Tin kiểm soát chất lượng đã gửi"
         emptyTitle="Chưa có tin nào"
-        emptyDescription="Không có tin QC nào ở trạng thái/khoảng ngày đã chọn. Gửi tin mới ở trang Tin nhắn QC."
+        emptyDescription="Không có tin QC nào khớp trạng thái và khoảng ngày đã tìm trong dữ liệu trả về. Gửi tin mới ở trang Tin nhắn QC."
         searchLabel="Tìm tin"
       />
       <h2 className="mt-6 text-lg font-semibold text-slate-900">Nhóm thông báo đã cấu hình</h2>
