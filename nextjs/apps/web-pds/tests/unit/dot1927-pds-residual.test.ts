@@ -114,7 +114,7 @@ describe('dot-1927 PDS label form/header/placeholder còn lại đúng gốc', (
       "{ name: 'lsj', label: 'Giá bán lẻ', type: 'number', step: 'any', required: true }",
       "{ name: 'ypfj', label: 'Giá bán buôn gốc', type: 'number', step: 'any', required: true }",
       "{ name: 'ylsj', label: 'Giá lẻ gốc', type: 'number', step: 'any', required: true }",
-      "{ name: 'tzwj', label: 'Tệp thực hiện' }",
+      "{ name: 'tzwj', label: 'Tệp thực hiện', required: true }", // dot-1942: required đúng gốc * + CheckData
       "{ name: 'zxsj', label: 'Thời gian thực hiện', type: 'date', required: true, defaultValue: tomorrow }",
       // Header lưới duyệt/lịch sử '…mới' đúng colModel — giữ nguyên.
       "{ key: 'pfj', header: 'Giá bán buôn mới' }",

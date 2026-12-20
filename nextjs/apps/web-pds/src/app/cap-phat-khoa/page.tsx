@@ -7,7 +7,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /cap-phat-khoa — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1443: nút Kết thúc (DrugStorage/Abandonzt, gốc ApplyDelivery gửi id=sldId khóa chính, chỉ khi ffzt Chưa phát/Đã phát một phần; gốc không hỏi xác nhận, bản này hỏi trước khi ghi). dot-1622: filter gốc ApplyDelivery (sldh + slbm text + txtStartDate/txtEndDate + ffzt dropdown Tất cả/0..3) trước đây bị hardcode listParams 2020-2030/ffzt=-1, không đổi được — nay filter thật gửi đúng param RequestInfo (API GetMedicineRequestInfo LIKE sldh/slbm, ffzt=-1 bỏ lọc, ngày trống bỏ lọc; txtEndDate gửi cuối ngày vì SQL <= @endTime). Nhãn cột ffzt=2 theo formatter lưới ApplyDelivery 'Đã phát toàn bộ'; dropdown lọc theo Description enum 'Đã phát hết' như ToDescSelectList gốc. dot-1702: header lưới đúng label gốc ApplyDelivery (Slbm 'Khoa lĩnh' mã + yfbmmc 'Tên khoa dược' tên join theo Slbm trong GetMedicineRequestInfo, ffzt 'Trạng thái phát thuốc', CreateTime 'Thời gian lĩnh'; trước gán yfbmmc='Khoa lĩnh' thiếu cột Slbm, ffzt/CreateTime 'Trạng thái phát'/'Ngày tạo'). dot-1630: mặc định đúng gốc ApplyDelivery — txtStartDate = hôm nay-31, txtEndDate = hôm nay (xóa trắng bỏ lọc ngày), ffzt mặc định '0' Chưa phát (ToDescSelectList(selectedValue=None=0), optionLabel 'Tất cả' không được chọn sẵn) thay vì trống/-1. dot-1740: label field slbm panel xuất kho 'Khoa lĩnh' đúng formTitle/header gốc ApplyDelivery (trước 'Bộ phận lĩnh'; placeholder 'Vui lòng nhập bộ phận lĩnh thuốc' giữ nguyên vì gốc ApplyDelivery/ApplyOutStock đúng vậy). dot-1869: ffzt bỏ align 'center' (mặc định left) đúng colModel ApplyDelivery align 'left'. */
+/** /cap-phat-khoa — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1443: nút Kết thúc (DrugStorage/Abandonzt, gốc ApplyDelivery gửi id=sldId khóa chính, chỉ khi ffzt Chưa phát/Đã phát một phần; gốc không hỏi xác nhận, bản này hỏi trước khi ghi). dot-1622: filter gốc ApplyDelivery (sldh + slbm text + txtStartDate/txtEndDate + ffzt dropdown Tất cả/0..3) trước đây bị hardcode listParams 2020-2030/ffzt=-1, không đổi được — nay filter thật gửi đúng param RequestInfo (API GetMedicineRequestInfo LIKE sldh/slbm, ffzt=-1 bỏ lọc, ngày trống bỏ lọc; txtEndDate gửi cuối ngày vì SQL <= @endTime). Nhãn cột ffzt=2 theo formatter lưới ApplyDelivery 'Đã phát toàn bộ'; dropdown lọc theo Description enum 'Đã phát hết' như ToDescSelectList gốc. dot-1702: header lưới đúng label gốc ApplyDelivery (Slbm 'Khoa lĩnh' mã + yfbmmc 'Tên khoa dược' tên join theo Slbm trong GetMedicineRequestInfo, ffzt 'Trạng thái phát thuốc', CreateTime 'Thời gian lĩnh'; trước gán yfbmmc='Khoa lĩnh' thiếu cột Slbm, ffzt/CreateTime 'Trạng thái phát'/'Ngày tạo'). dot-1630: mặc định đúng gốc ApplyDelivery — txtStartDate = hôm nay-31, txtEndDate = hôm nay (xóa trắng bỏ lọc ngày), ffzt mặc định '0' Chưa phát (ToDescSelectList(selectedValue=None=0), optionLabel 'Tất cả' không được chọn sẵn) thay vì trống/-1. dot-1740: label field slbm panel xuất kho 'Khoa lĩnh' đúng formTitle/header gốc ApplyDelivery (trước 'Bộ phận lĩnh'; placeholder 'Vui lòng nhập bộ phận lĩnh thuốc' giữ nguyên vì gốc ApplyDelivery/ApplyOutStock đúng vậy). dot-1869: ffzt bỏ align 'center' (mặc định left) đúng colModel ApplyDelivery align 'left'. dot-1942: lybm 'Khoa lĩnh thuốc' + placeholder 'Vui lòng chọn khoa lĩnh thuốc' và fydh 'Số đơn phát thuốc' đúng formTitle HandOutMedicineToks:29/31/33 (trước 'Lĩnh'/'Số phiếu phát'); fymx 'Chi tiết phát thuốc' (trước 'Tiết xuất' vô nghĩa — fymx là dòng lưới thuốc ApplyOutStock:346 gửi SubmitApplyOutStock:357), slbm panel xuất placeholder đúng ApplyOutStock:70. */
 export default async function Page() {
   const operator = await requireOperator();
   // dot-1630: gốc ApplyDelivery txtStartDate = DateTime.Now.AddDays(-31)
@@ -49,8 +49,8 @@ export default async function Page() {
       <StockActionPanel config={{ title: 'Phát thuốc cho khoa', endpoint: '/api/DrugStorage/DispensingMedicineToKs',
         confirmText: 'Phát thuốc cho khoa và trừ tồn kho?',
         fields: [
-          { name: 'lybm', label: 'Lĩnh', required: true },
-          { name: 'fydh', label: 'Số phiếu phát', required: true }, { name: 'fyfs', label: 'Cách phát thuốc', type: 'select', required: true, options: [
+          { name: 'lybm', label: 'Khoa lĩnh thuốc', required: true, placeholder: 'Vui lòng chọn khoa lĩnh thuốc' },
+          { name: 'fydh', label: 'Số đơn phát thuốc', required: true }, { name: 'fyfs', label: 'Cách phát thuốc', type: 'select', required: true, options: [
             { value: '11', label: 'Xuất kho bình thường' }, { value: '5', label: 'Xuất kho trả hàng' },
             { value: '12', label: 'Xuất kho tặng' }, { value: '13', label: 'Xuất kho cứu trợ' },
           ] },
@@ -66,8 +66,8 @@ export default async function Page() {
         confirmText: 'Xuất kho theo phiếu lĩnh đã chọn?',
         note: 'Giới hạn đã biết: dịch vụ gốc tự đọc kho hiện tại từ phiên; nếu lỗi kho/phiên, hệ thống hiện nguyên thông điệp.',
         fields: [ { name: 'yfbmCode', label: 'Kho hiện tại', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
-          { name: 'slbm', label: 'Khoa lĩnh' },
-          { name: 'fymx', label: 'Tiết xuất', type: 'json', required: true, placeholder: '[{"sldId":"...","ypCode":"...","sl":1}]' },
+          { name: 'slbm', label: 'Khoa lĩnh', placeholder: 'Vui lòng nhập bộ phận lĩnh thuốc' },
+          { name: 'fymx', label: 'Chi tiết phát thuốc', type: 'json', required: true, placeholder: '[{"sldId":"...","ypCode":"...","sl":1}]' },
         ] }} />
     </Shell>
   );

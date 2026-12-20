@@ -72,10 +72,10 @@ describe('dot-1765 PDS kho-duoc thứ tự/nhãn lưới + form đúng gốc', (
     );
     expect(kd).not.toContain("header: 'Mã bộ phận'");
     expect(kd).not.toContain("header: 'Tên bộ phận'");
-    expect(kd).toContain("{ name: 'yfbmmc', label: 'Tên', required: true }");
-    expect(kd).toContain("{ name: 'yfbmCode', label: 'Mã', required: true }");
+    expect(kd).toContain("{ name: 'yfbmmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }");
+    expect(kd).toContain("{ name: 'yfbmCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }");
     expect(kd).toContain(
-      "{ name: 'ksCode', label: 'Mã khoa tương ứng', required: true }",
+      "{ name: 'ksCode', label: 'Mã khoa tương ứng', required: true, placeholder: 'Vui lòng nhập mã khoa' }",
     );
     expect(kd).toContain(
       "{ name: 'ynwbz', label: 'Cờ trong/ngoài viện', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Trong viện' }, { value: '0', label: 'Ngoài viện' }] }",

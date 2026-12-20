@@ -7,7 +7,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /chuyen-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1702: header lưới đúng label gốc Warehousing (Sldh 'Số đơn đăng ký', yfbmmc 'Tên khoa dược', ffzt 'Trạng thái phát thuốc', CreateTime 'Thời gian đăng ký'; trước 'Số đơn lĩnh/chuyển'/'Bộ phận lĩnh'/'Trạng thái phát'/'Ngày tạo'). dot-1630: filter gốc Transfer/Warehousing (sldh + fybm nhà thuốc phát + startDate/endDate mặc định -31..hôm nay + ffzt Tất cả/0/1 ToSomeDescSelectList) trước đây chỉ có yfbmCode kho lĩnh + listParams ngày hardcode 2020-2030, không lọc được kho phát/trạng thái/ngày — nay filter thật (API RequestInfo -> GetTransferOrders: fybm lọc Ckbm, ffzt rỗng -> -1 bỏ lọc, ngày <= MinDateTime bỏ lọc nên xóa trắng gửi emptyValue '0001-01-01'); nhãn cột ffzt theo formatter Warehousing 'Chưa nhập kho/Nhập kho một phần/Đã nhập kho'. dot-1869: ffzt bỏ align 'center' (mặc định left) đúng colModel Warehousing align 'left'. */
+/** /chuyen-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1702: header lưới đúng label gốc Warehousing (Sldh 'Số đơn đăng ký', yfbmmc 'Tên khoa dược', ffzt 'Trạng thái phát thuốc', CreateTime 'Thời gian đăng ký'; trước 'Số đơn lĩnh/chuyển'/'Bộ phận lĩnh'/'Trạng thái phát'/'Ngày tạo'). dot-1630: filter gốc Transfer/Warehousing (sldh + fybm nhà thuốc phát + startDate/endDate mặc định -31..hôm nay + ffzt Tất cả/0/1 ToSomeDescSelectList) trước đây chỉ có yfbmCode kho lĩnh + listParams ngày hardcode 2020-2030, không lọc được kho phát/trạng thái/ngày — nay filter thật (API RequestInfo -> GetTransferOrders: fybm lọc Ckbm, ffzt rỗng -> -1 bỏ lọc, ngày <= MinDateTime bỏ lọc nên xóa trắng gửi emptyValue '0001-01-01'); nhãn cột ffzt theo formatter Warehousing 'Chưa nhập kho/Nhập kho một phần/Đã nhập kho'. dot-1869: ffzt bỏ align 'center' (mặc định left) đúng colModel Warehousing align 'left'. dot-1942: curYfbmCode 'Kho hiện tại' (trước 'Hiện tại' cụt — backend IDrugStorageDmnService GetDrugStock: curYfbmCode = kho nhập/nhà thuốc hiện tại, yfbmCode 'Kho đích' giữ nguyên khóa dot1385/dot1487). */
 export default async function Page() {
   const operator = await requireOperator();
   // dot-1630: gốc Warehousing startDate = DateTime.Now.AddDays(-31)
@@ -44,7 +44,7 @@ export default async function Page() {
         fields: [
           { name: 'keyword', label: 'Từ khóa thuốc', required: true },
           { name: 'yfbmCode', label: 'Kho đích', type: 'select', required: true, ...YFBM_OPTIONS },
-          { name: 'curYfbmCode', label: 'Hiện tại', type: 'select', ...YFBM_OPTIONS, defaultFirstOption: true },
+          { name: 'curYfbmCode', label: 'Kho hiện tại', type: 'select', ...YFBM_OPTIONS, defaultFirstOption: true },
         ],
         resultColumns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
