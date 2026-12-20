@@ -186,10 +186,30 @@ export function YyQueryView() {
     }
   }
 
+  // dot-1887: đóng selector (Escape/blur) phải hủy timer debounce
+  // + vô hiệu lần nạp đang chờ, không thì response/timer cũ tự mở
+  // lại dropdown sau khi người dùng đã đóng/rời ô.
+  function closeSupplier() {
+    if (supplierTimer.current) clearTimeout(supplierTimer.current);
+    supplierSeq.current += 1;
+    setSupplierOpen(false);
+    setSupplierLoading(false);
+  }
+
   function onSupplierText(next: string) {
     setSupplierText(next);
     // Sửa tay = chưa chọn doanh nghiệp nào: xóa QYBM=py cũ.
     setValues((v) => (v.QYBM ? { ...v, QYBM: '' } : v));
+    // dot-1887: vô hiệu lần nạp của chữ cũ + xóa danh sách cũ ngay
+    // khi gõ chữ mới (như productHits dot-1870): dropdown của từ
+    // khóa trước không còn hiện/chọn được (click/Enter) dưới chữ
+    // đang gõ lúc chờ debounce/response, response cũ về trong khe
+    // debounce không nạp lại danh sách cũ.
+    supplierSeq.current += 1;
+    setSupplierOptions(null);
+    setSupplierError('');
+    setSupplierLoading(true);
+    setSupplierOpen(true);
     if (supplierTimer.current) clearTimeout(supplierTimer.current);
     supplierTimer.current = setTimeout(() => void loadSuppliers(next), 300);
   }
@@ -282,7 +302,7 @@ export function YyQueryView() {
                 className="relative flex flex-col"
                 onBlur={(e) => {
                   if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                    setSupplierOpen(false);
+                    closeSupplier();
                   }
                 }}
               >
@@ -298,7 +318,7 @@ export function YyQueryView() {
                   onFocus={() => void loadSuppliers(supplierText)}
                   onChange={(e) => onSupplierText(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Escape') setSupplierOpen(false);
+                    if (e.key === 'Escape') closeSupplier();
                     else if (e.key === 'Enter') {
                       if (supplierOpen && shownSuppliers.length > 0) {
                         pickSupplier(shownSuppliers[0]);

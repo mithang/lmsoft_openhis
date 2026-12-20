@@ -428,6 +428,15 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   // đơn vị đã xóa/ngừng dùng vẫn giữ Id + unitName ma để submit.
   const detailFormRef = useRef(detailForm);
   detailFormRef.current = detailForm;
+  // dot-1887 (residual mục 5 verify-1877): panel/ô chi tiết tươi
+  // nhất để ghi chi tiết xong chỉ xóa ô + nạp lại panel khi vẫn
+  // đúng panel/ô lúc bấm ghi — đã chuyển dòng/đóng panel/gõ ô
+  // mới lúc chờ POST thì không nạp lại nguồn cũ, không xóa ô
+  // đang gõ, không tự mở lại panel đã đóng.
+  const detailRef = useRef(detail);
+  detailRef.current = detail;
+  const detailEditingIdRef = useRef(detailEditingId);
+  detailEditingIdRef.current = detailEditingId;
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
@@ -819,11 +828,31 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     }
   }
 
+  // dot-1887: đóng selector (Escape/blur) phải hủy timer debounce
+  // + vô hiệu lần nạp đang chờ, không thì response/timer cũ tự mở
+  // lại dropdown sau khi người dùng đã đóng/rời ô.
+  function closeSupplier(field: string) {
+    if (supplierTimer.current[field]) clearTimeout(supplierTimer.current[field]);
+    supplierSeq.current[field] = (supplierSeq.current[field] ?? 0) + 1;
+    setSupplierOpen((v) => ({ ...v, [field]: false }));
+    setSupplierLoading((v) => ({ ...v, [field]: false }));
+  }
+
   function onSupplierText(field: string, next: string) {
     setSupplierText((v) => ({ ...v, [field]: next }));
     // Sửa tay = chưa chọn nhà cung cấp nào: xóa py cũ, không gửi
     // mã của nhà cung cấp khác như hidden gốc còn sót.
     setSearch((v) => (v[field] ? { ...v, [field]: '' } : v));
+    // dot-1887: vô hiệu lần nạp của chữ cũ + xóa danh sách cũ ngay
+    // khi gõ chữ mới (như productHits dot-1870): dropdown của từ
+    // khóa trước không còn hiện/chọn được (click/Enter) dưới chữ
+    // đang gõ lúc chờ debounce/response, response cũ về trong khe
+    // debounce không nạp lại danh sách cũ.
+    supplierSeq.current[field] = (supplierSeq.current[field] ?? 0) + 1;
+    setSupplierOptions((v) => ({ ...v, [field]: null }));
+    setSupplierError((v) => ({ ...v, [field]: '' }));
+    setSupplierLoading((v) => ({ ...v, [field]: true }));
+    setSupplierOpen((v) => ({ ...v, [field]: true }));
     if (supplierTimer.current[field]) clearTimeout(supplierTimer.current[field]);
     supplierTimer.current[field] = setTimeout(() => void loadSuppliers(field, next), 300);
   }
@@ -874,8 +903,26 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     setForm((prev) => (prev
       ? { ...prev, [f.name]: '', ...(f.derivedTextField ? { [f.derivedTextField]: next } : {}) }
       : prev));
+    // dot-1887: như selector nhà cung cấp — vô hiệu lần nạp của
+    // chữ cũ + xóa gợi ý cũ ngay khi gõ chữ mới, dropdown của từ
+    // khóa trước không còn hiện/chọn được (click/Enter) dưới tên
+    // đang gõ lúc chờ debounce/response.
+    producerSeq.current[f.name] = (producerSeq.current[f.name] ?? 0) + 1;
+    setProducerOptions((v) => ({ ...v, [f.name]: null }));
+    setProducerError((v) => ({ ...v, [f.name]: '' }));
+    setProducerLoading((v) => ({ ...v, [f.name]: true }));
+    setProducerOpen((v) => ({ ...v, [f.name]: true }));
     if (producerTimer.current[f.name]) clearTimeout(producerTimer.current[f.name]);
     producerTimer.current[f.name] = setTimeout(() => void loadProducers(f.name, next), 300);
+  }
+
+  // dot-1887: đóng selector (Escape/blur) hủy timer + vô hiệu lần
+  // nạp đang chờ, response/timer cũ không tự mở lại dropdown.
+  function closeProducer(field: string) {
+    if (producerTimer.current[field]) clearTimeout(producerTimer.current[field]);
+    producerSeq.current[field] = (producerSeq.current[field] ?? 0) + 1;
+    setProducerOpen((v) => ({ ...v, [field]: false }));
+    setProducerLoading((v) => ({ ...v, [field]: false }));
   }
 
   function pickProducer(f: HerpField, option: ProducerOption) {
@@ -1338,11 +1385,17 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
 
   /** dot-1311: ghi từ dòng chi tiết xong tải lại panel (fph mới) từ dòng nguồn. */
   async function runDetailRowAction(a: HerpRowAction, detailRow: Row) {
+    const capturedDetail = detail;
+    const capturedForm = detailForm;
+    const capturedEditingId = detailEditingId;
     const ok = await runRowAction(a, detailRow);
-    if (ok) {
+    // dot-1887: chỉ xóa ô/nạp lại panel khi vẫn đúng panel + ô
+    // lúc bấm ghi (identity): chuyển chi tiết dòng khác/đóng
+    // panel/gõ ô mới lúc chờ ghi thì giữ nguyên trạng thái mới.
+    if (ok && detailRef.current === capturedDetail && detailFormRef.current === capturedForm) {
       // dot-1614: xóa đúng dòng đang nạp lên ô thì xóa trắng ô
       // (LoadContacts gốc cleanContactInput sau mỗi ghi).
-      if (detailEditingId && String(detailRow[idField] ?? '') === detailEditingId) {
+      if (capturedEditingId && String(detailRow[idField] ?? '') === capturedEditingId) {
         setDetailForm({});
         setDetailEditingId('');
       }
@@ -1368,6 +1421,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     }
     setNotice('');
     setError('');
+    const capturedDetail = detail;
+    const capturedForm = detailForm;
+    const capturedEditingId = detailEditingId;
     try {
       const data = await bffPost(
         cfg.submitAction,
@@ -1375,9 +1431,17 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       );
       setNotice(ackMessage(data));
       broadcastHerpMutation(cfg.submitAction);
-      setDetailForm({});
-      setDetailEditingId('');
-      await showDetail(detail.source);
+      // dot-1887: chỉ xóa ô/nạp lại panel khi vẫn đúng panel + ô
+      // + dòng đang sửa lúc bấm lưu (identity): chuyển chi tiết
+      // dòng khác/đóng panel/gõ ô mới lúc chờ POST thì giữ nguyên
+      // trạng thái mới, không nạp lại nguồn cũ/xóa ô đang gõ.
+      if (detailRef.current === capturedDetail
+        && detailFormRef.current === capturedForm
+        && detailEditingIdRef.current === capturedEditingId) {
+        setDetailForm({});
+        setDetailEditingId('');
+        await showDetail(detail.source);
+      }
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu thất bại'));
     }
@@ -1518,7 +1582,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   className="relative flex flex-col"
                   onBlur={(e) => {
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                      setSupplierOpen((v) => ({ ...v, [f.name]: false }));
+                      closeSupplier(f.name);
                     }
                   }}
                 >
@@ -1535,7 +1599,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                     onChange={(e) => onSupplierText(f.name, e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') {
-                        setSupplierOpen((v) => ({ ...v, [f.name]: false }));
+                        closeSupplier(f.name);
                       } else if (e.key === 'Enter') {
                         const shown = (supplierOptions[f.name] ?? []).slice(0, 100);
                         if (supplierOpen[f.name] && shown.length > 0) pickSupplier(f.name, shown[0]);
@@ -1665,7 +1729,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   className="relative flex flex-col"
                   onBlur={(e) => {
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                      setProducerOpen((v) => ({ ...v, [f.name]: false }));
+                      closeProducer(f.name);
                     }
                   }}
                 >
@@ -1685,7 +1749,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                     onChange={(e) => onProducerText(f, e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') {
-                        setProducerOpen((v) => ({ ...v, [f.name]: false }));
+                        closeProducer(f.name);
                       } else if (e.key === 'Enter') {
                         const shown = (producerOptions[f.name] ?? []).slice(0, 100);
                         if (producerOpen[f.name] && shown.length > 0) {
