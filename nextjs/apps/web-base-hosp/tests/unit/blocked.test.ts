@@ -30,7 +30,7 @@ describe('blocked.ts — trạng thái chặn tích hợp Base HOSP', () => {
     expect(findBlocked('sso-adopt')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('hosp-api-notice')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('visit-num')).toBeUndefined(); // dot-161: đã nối HOSP.API Home_GetVisitNum
-    expect(findBlocked('clients-data')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('clients-data')).toBeUndefined(); // dot-1998: route 503 chet /api/clients-data da xoa (khong caller)
     expect(findBlocked('master-data')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('unique-value')?.kind).toBe('HARD-BAN');
     expect(findBlocked('authcode')?.kind).toBe('HARD-BAN');

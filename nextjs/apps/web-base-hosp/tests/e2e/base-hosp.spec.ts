@@ -7,8 +7,9 @@ import { expect, test } from '@playwright/test';
  *   (cách dùng thuốc) + banner BLOCKED-JWT + điều hướng các trang shell đều
  *   hiển thị trạng thái chặn đúng.
  * - /api/menu khi đã login -> 200 menu thật theo vai trò (JWT dịch vụ dot-160) hoặc 502 upstream, không menu giả.
- * - /api/clients-data, /api/applications, /api/hosp/organize,
- *   /api/hosp/staff khi đã login -> 503 BLOCKED-NO-API.
+ * - dot-1998: 3 route 503 chết /api/clients-data, /api/hosp/organize,
+ *   /api/hosp/staff đã xóa (không caller; tổ chức/nhân viên đọc thật qua
+ *   BaseCrudClient). /api/applications là dữ liệu thật từ dot-123.
  * - /api/visit-num khi đã login -> 200 dữ liệu thật 12 tháng (dot-161,
  *   HOSP.API Home_GetVisitNum) hoặc 502 upstream, không số giả.
  * - /api/hosp/notice GET khi đã login -> 405 (HOSP.API không có endpoint đọc); POST thiếu user/message -> 400.
@@ -162,22 +163,6 @@ test.describe('Base HOSP — shell + trạng thái chặn (đã login)', () => {
     });
     expect(res.get).toBe(405);
     expect(res.post).toBe(400);
-  });
-
-  test('BFF các route NO-API trả 503 BLOCKED-NO-API khi đã login', async ({ page }) => {
-    const results = await page.evaluate(async () => {
-      const out: { url: string; status: number; kind: string }[] = [];
-      for (const url of ['/api/clients-data', '/api/applications', '/api/hosp/organize', '/api/hosp/staff']) {
-        const r = await fetch(url);
-        const j = (await r.json()) as { kind: string };
-        out.push({ url, status: r.status, kind: j.kind });
-      }
-      return out;
-    });
-    for (const r of results) {
-      expect(r.status).toBe(503);
-      expect(r.kind).toBe('BLOCKED-NO-API');
-    }
   });
 
   test('BFF /api/visit-num trả 200 đủ 12 tháng hoặc 502 upstream khi đã login (dot-161)', async ({ page }) => {
