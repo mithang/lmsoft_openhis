@@ -21,7 +21,8 @@ import {
  * dot-511: khóa tĩnh BFF security web-herp tại base caac49cc1.
  * Chỉ đọc nguồn + hàm thuần — không login/DB/mạng/upstream (không gọi
  * PurchaseUpload/YY hay bất kỳ service ngoài nào).
- * Số liệu là của Herp thật: 15 route file (gồm health unauth dot-1264),
+ * Số liệu là của Herp thật: 16 route file (gồm health unauth dot-1264;
+ * dot-2027 thêm sso-admin/route.ts GetRoleList đọc, guard trực tiếp),
  * allowlist đọc 128 / ghi 69.
  * Hành vi chưa đúng ngoài phạm vi sửa (vd action trùng tên thuộc tính
  * prototype, parse JSON trước guard ở herpBffPost) KHÔNG khóa thành
@@ -70,7 +71,7 @@ const EXCEPTIONS = [
 const GUARDED = routeFiles.filter((p) => !EXCEPTIONS.includes(p));
 
 describe('dot511 inventory BFF route Herp', () => {
-  it('đúng 15 route file; route mới chưa phân loại guard/ngoại lệ sẽ làm test đỏ', () => {
+  it('đúng 16 route file; route mới chưa phân loại guard/ngoại lệ sẽ làm test đỏ', () => {
     expect(routeFiles).toEqual([
       'auth/login/route.ts',
       'auth/logout/route.ts',
@@ -87,9 +88,10 @@ describe('dot511 inventory BFF route Herp', () => {
       'nguoi-dung/[account]/route.ts',
       'nguoi-dung/route.ts',
       'orgs/route.ts',
+      'sso-admin/route.ts',
     ]);
-    // 15 route - 4 ngoại lệ (login/logout/sso-adopt/health) = 11 guarded.
-    expect(GUARDED).toHaveLength(11);
+    // 16 route - 4 ngoại lệ (login/logout/sso-adopt/health) = 12 guarded.
+    expect(GUARDED).toHaveLength(12);
   });
 
   it('mọi route guarded có guard session Herp và 401 (trực tiếp hoặc qua helper)', () => {
