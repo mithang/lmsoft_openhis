@@ -84,7 +84,7 @@ namespace Newtouch.HIS.Repository
                     entity.CreatorCode = oldEntity.CreatorCode;
                     entity.CreateTime = oldEntity.CreateTime;
                 }
-                this.Update(entity);
+                if (this.Update(entity) == 0) throw new FailedException("Không tìm thấy chức vụ cần sửa.");
 
                 if (oldEntity != null)
                 {

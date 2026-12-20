@@ -107,7 +107,7 @@ order by CreateTime desc";
                     entity.CreatorCode = oldEntity.CreatorCode;
                     entity.CreateTime = oldEntity.CreateTime;
                 }
-                this.Update(entity);
+                if (this.Update(entity) == 0) throw new FailedException("Không tìm thấy chi tiết mục từ điển cần sửa.");
 
                 if (oldEntity != null)
                 {

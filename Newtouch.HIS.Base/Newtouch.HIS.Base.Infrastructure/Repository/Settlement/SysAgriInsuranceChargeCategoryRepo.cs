@@ -88,7 +88,7 @@ order by CreateTime desc";
                     entity.CreatorCode = oldEntity.CreatorCode;
                     entity.CreateTime = oldEntity.CreateTime;
                 }
-                this.Update(entity);
+                if (this.Update(entity) == 0) throw new FailedException("Không tìm thấy danh mục thu phí bảo hiểm nông nghiệp cần sửa.");
 
                 if (oldEntity != null)
                 {

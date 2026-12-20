@@ -83,7 +83,7 @@ and (ypflCode like @searchKeyword or ypflmc like @searchKeyword or py like @sear
                     entity.CreatorCode = oldEntity.CreatorCode;
                     entity.CreateTime = oldEntity.CreateTime;
                 }
-                this.Update(entity);
+                if (this.Update(entity) == 0) throw new FailedException("Không tìm thấy phân loại thuốc cần sửa.");
 
                 if (oldEntity != null)
                 {

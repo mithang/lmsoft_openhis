@@ -91,7 +91,7 @@ and (zhCode like @searchKeyword or zhmc like @searchKeyword or py like @searchKe
                     entity.CreatorCode = oldEntity.CreatorCode;
                     entity.CreateTime = oldEntity.CreateTime;
                 }
-                this.Update(entity);
+                if (this.Update(entity) == 0) throw new FailedException("Không tìm thấy chứng hậu Đông y cần sửa.");
 
                 if (oldEntity != null)
                 {

@@ -84,7 +84,7 @@ and (jxCode like @searchKeyword or jxmc like @searchKeyword or py like @searchKe
                     entity.CreatorCode = oldEntity.CreatorCode;
                     entity.CreateTime = oldEntity.CreateTime;
                 }
-                this.Update(entity);
+                if (this.Update(entity) == 0) throw new FailedException("Không tìm thấy dạng bào chế thuốc cần sửa.");
 
                 if (oldEntity != null)
                 {
