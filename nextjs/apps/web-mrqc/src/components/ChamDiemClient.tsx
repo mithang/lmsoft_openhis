@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { dedupeRowsByTrimmedCode, firstNonBlank, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { dedupeRowsByTrimmedCode, firstNonBlank, qxsInputValue, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -154,7 +154,10 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
 
   async function save() {
     // dot-321: ô Số lỗi nằm ngoài form nên min/max gốc không chặn khi bấm nút; chặn trống/âm/vượt 20 tiếng Việt, không gọi API.
-    const bad = rows.find((r) => { const v = (qxs[String(r.__qxsKey)] ?? '').trim(); return v === '' || !Number.isInteger(Number(v)) || Number(v) < 0 || Number(v) > 20; });
+    // dot-2101: Number(v) trần nhận hex/scientific ("0x10"/"1e1")
+    // thành số lỗi giả — qxsInputValue chỉ nguyên thập phân 0..20
+    // đúng spec gốc int? + BFF zod (xem code-match).
+    const bad = rows.find((r) => qxsInputValue(qxs[String(r.__qxsKey)]) === null);
     if (bad) { setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số nguyên từ 0 đến 20`); setMessage(null); return; }
     if (!loadedFor) { setError('Chưa tải bảng chấm điểm thành công — tải bảng rồi mới lưu được'); setMessage(null); return; }
     // dot-2053: Name/Remark/Score echo dòng gốc mà rác (object/
@@ -177,7 +180,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         Name: scalarFormText(r.Name),
         Remark: scalarFormText(r.Remark),
         Score: scalarNumber(r.Score ?? 0) ?? 0,
-        qxs: Number(qxs[String(r.__qxsKey)] ?? 0),
+        qxs: qxsInputValue(qxs[String(r.__qxsKey)]) ?? 0,
         BlmbId: saveBllx,
         Zyh: saveZyh,
       }));

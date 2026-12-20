@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { STOCK_BY_PHARMACY_WAITING, toDeptDisplayRows } from '@/lib/pds-api';
+import { intParamOf } from '@/lib/int-param';
 
 /**
  * Tra cứu tồn kho thuốc — dữ liệu THẬT qua BFF /api/pds/stock (dot-73 #82).
@@ -63,7 +64,10 @@ export function StockSearch() {
   // không trộn kho/lowOnly/ngưỡng đang sửa dở với từ khóa đã nộp.
   const [applied, setApplied] = useState({ yfbm: '', keyword: '', lowOnly: false, lowThreshold: 10 });
   const [lowOnly, setLowOnly] = useState(false);
-  const [lowThreshold, setLowThreshold] = useState(10);
+  // dot-2101: ngưỡng giữ dạng chữ để guard đúng spec BFF (int
+  // 0..10000) — state số cũ qua Number() trần nên gõ 1e3 thành
+  // 1000 im lặng, 1.5/20000 gửi đi rồi BFF 400 chung chung.
+  const [lowThreshold, setLowThreshold] = useState('10');
   const [data, setData] = useState<StockPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -111,11 +115,19 @@ export function StockSearch() {
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setApplied({ yfbm, keyword, lowOnly, lowThreshold });
+    // dot-2101: chỉ nguyên thập phân thuần 0..10000 như BFF stock
+    // (intParamOf + zod int/min/max) — hex/scientific/lẻ/vượt trần
+    // chặn tại client kèm nhãn, không nộp lọc giả/400 chung.
+    const th = intParamOf(lowThreshold, NaN);
+    if (!Number.isInteger(th) || th < 0 || th > 10000) {
+      setError('Ngưỡng sắp hết phải là số nguyên từ 0 đến 10000');
+      return;
+    }
+    setApplied({ yfbm, keyword, lowOnly, lowThreshold: th });
     deptSeqRef.current += 1;
     setSelected(null);
     setDepts(null);
-    void load(yfbm, keyword, lowOnly, lowThreshold, 1);
+    void load(yfbm, keyword, lowOnly, th, 1);
   }
 
   function onPage(p: number) {
@@ -147,7 +159,7 @@ export function StockSearch() {
   }
 
   const khoName = data?.kho.name ?? '';
-  const threshold = data?.lowThreshold ?? lowThreshold;
+  const threshold = data?.lowThreshold ?? applied.lowThreshold;
 
   return (
     <div className="mt-4">
@@ -194,8 +206,9 @@ export function StockSearch() {
               type="number"
               min={0}
               max={10000}
+              step={1}
               value={lowThreshold}
-              onChange={(e) => setLowThreshold(Math.max(0, Number(e.target.value) || 0))}
+              onChange={(e) => setLowThreshold(e.target.value)}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>

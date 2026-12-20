@@ -71,7 +71,8 @@ describe('dot-1668 B: cham-diem Score/qxs/ysc đúng kiểu gốc', () => {
   });
 
   it('client chặn qxs không nguyên trước khi gọi API', () => {
-    expect(client).toContain('!Number.isInteger(Number(v))');
+    // dot-2101: guard qxsInputValue thay Number(v) trần (hex/scientific).
+    expect(client).toContain('qxsInputValue(qxs[String(r.__qxsKey)]) === null');
     expect(client).toContain('phải là số nguyên từ 0 đến 20');
   });
 });
