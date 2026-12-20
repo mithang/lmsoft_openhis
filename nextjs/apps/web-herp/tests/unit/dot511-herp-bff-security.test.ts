@@ -151,7 +151,15 @@ describe('dot511 session guard 401 trước parse/allowlist/upstream', () => {
       expect(get).toContain(`action === '${action}'`);
     }
     expect(get).not.toContain('action.toLowerCase');
-    before(get, "action === 'role'", '{ status: 400 }', 'he-thong GET 400');
+    // dot-2066: route có 2 nhánh 400 — keyword>200 (dot-2047) đứng
+    // TRƯỚC dispatch nên needle '{ status: 400 }' lần xuất hiện đầu
+    // không còn là 400 của action lạ; production đúng (401 guard ->
+    // validate keyword -> dispatch config|log|role -> action lạ 400),
+    // test cũ lạc hậu. Khóa đúng thứ tự: 401 trước keyword-400 trước
+    // upstream, và role trước 400 action-lạ.
+    before(get, '{ status: 401 }', 'Từ khóa tìm kiếm quá dài', 'he-thong GET keyword 400 sau guard');
+    before(get, 'Từ khóa tìm kiếm quá dài', 'getHerpSysConfigList(', 'he-thong GET keyword 400 trước upstream');
+    before(get, "action === 'role'", 'Thao tác không hợp lệ', 'he-thong GET action lạ 400');
     before(get, '{ status: 401 }', 'getHerpSysConfigList(', 'he-thong GET upstream');
   });
 

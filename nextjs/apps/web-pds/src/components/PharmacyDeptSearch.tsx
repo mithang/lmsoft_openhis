@@ -64,14 +64,18 @@ export function PharmacyDeptSearch() {
       const res = await fetch(`/api/pds/medicines?keyword=${encodeURIComponent(q)}&pageSize=10`);
       const json = (await res.json()) as { ok: boolean; error?: string; rows?: MedicinePick[] };
       if (!isLatest()) return;
-      if (!json.ok) setError(json.error ?? 'Không tải được danh mục thuốc');
+      // dot-2066: error/rows runtime lệch kiểu (object/mảng) qua
+      // identityText/Array.isArray — không render object (React
+      // crash) hay '[object Object]'.
+      if (!json.ok) setError(identityText(json.error) || 'Không tải được danh mục thuốc');
       else {
         // dot-2065: ypId qua numericIdText — mảng ['980']/bool/
         // Infinity/object (JSON runtime lệch kiểu khai) bị loại như
         // thiếu mã thay vì String(...) thành mã giả bấm tra được.
         const seen = new Set<string>();
         setPicks(
-          (json.rows ?? []).filter((m) => {
+          (Array.isArray(json.rows) ? json.rows : []).filter((m) => {
+            if (!m || typeof m !== 'object' || Array.isArray(m)) return false;
             const id = numericIdText(m.ypId);
             if (id === '' || seen.has(id)) return false;
             seen.add(id);
@@ -96,8 +100,19 @@ export function PharmacyDeptSearch() {
       const res = await fetch(`/api/pds/pharmacy-departments?ypId=${encodeURIComponent(id)}`);
       const json = (await res.json()) as { ok: boolean; error?: string } & Partial<DeptResult>;
       if (!isLatest()) return;
-      if (!json.ok) setError(json.error ?? 'Không tải được bộ phận nhà thuốc');
-      else setResult(json as DeptResult);
+      if (!json.ok) setError(identityText(json.error) || 'Không tải được bộ phận nhà thuốc');
+      else {
+        // dot-2066: rows/notes runtime không phải mảng (hoặc phần
+        // tử null) -> rỗng thật thay vì crash khi render/key.
+        const rows = (Array.isArray(json.rows) ? json.rows : []).filter(
+          (r): r is DeptRow => !!r && typeof r === 'object' && !Array.isArray(r),
+        );
+        setResult({
+          ...(json as DeptResult),
+          rows,
+          notes: Array.isArray(json.notes) ? json.notes : [],
+        });
+      }
     } catch {
       if (isLatest()) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -164,10 +179,10 @@ export function PharmacyDeptSearch() {
                     void lookup(id);
                   }}
                 >
-                  {m.ypmc} <span className="font-mono text-slate-500">({m.ypCode})</span> — mã thuốc nội bộ{' '}
+                  {finiteCellText(m.ypmc)} <span className="font-mono text-slate-500">({finiteCellText(m.ypCode)})</span> — mã thuốc nội bộ{' '}
                   <strong>{numericIdText(m.ypId)}</strong>
-                  {m.ypgg ? ` · ${m.ypgg}` : ''}
-                  {m.zxdw ? ` · ${m.zxdw}` : ''}
+                  {identityText(m.ypgg) ? ` · ${identityText(m.ypgg)}` : ''}
+                  {identityText(m.zxdw) ? ` · ${identityText(m.zxdw)}` : ''}
                 </button>
               </li>
             ))}
@@ -184,26 +199,26 @@ export function PharmacyDeptSearch() {
       {result ? (
         <div className="mt-4">
           <p className="text-sm text-slate-700" data-testid="dept-summary">
-            Mã thuốc nội bộ <strong>{result.ypId}</strong>
+            Mã thuốc nội bộ <strong>{finiteCellText(result.ypId)}</strong>
             {result.drug ? (
               <>
-                {' '}— {result.drug.ypmc} <span className="font-mono">({result.drug.ypCode})</span>
+                {' '}— {finiteCellText(result.drug.ypmc)} <span className="font-mono">({finiteCellText(result.drug.ypCode)})</span>
               </>
             ) : (
               ' — không tìm thấy thuốc này trong danh mục (chỉ tra bộ phận theo mã thuốc nội bộ đã nhập)'
             )}
-            : <strong>{result.total}</strong> bộ phận nhà thuốc được ủy quyền.
+            : <strong>{finiteCellText(result.total)}</strong> bộ phận nhà thuốc được ủy quyền.
           </p>
           <div className="mt-3">
             <AppTable<DeptRow>
               caption="Danh sách bộ phận nhà thuốc theo thuốc"
               columns={[
-                { key: 'yfbmmc', header: 'Bộ phận nhà thuốc', render: (r) => r.yfbmmc ?? '—' },
-                { key: 'yfbmCode', header: 'Mã dược', render: (r) => <span className="whitespace-nowrap font-mono">{r.yfbmCode ?? '—'}</span> },
+                { key: 'yfbmmc', header: 'Bộ phận nhà thuốc', render: (r) => finiteCellText(r.yfbmmc) },
+                { key: 'yfbmCode', header: 'Mã dược', render: (r) => <span className="whitespace-nowrap font-mono">{finiteCellText(r.yfbmCode)}</span> },
                 { key: 'mzzybz', header: 'Cờ ngoại trú/nội trú', render: (r) => formatMzzybz(r.mzzybz) },
                 { key: 'yjbmjb', header: 'Cấp khoa dược', align: 'center', render: (r) => finiteCellText(r.yjbmjb) },
-                { key: 'ksCode', header: 'Mã khoa', render: (r) => r.ksCode ?? '—' },
-                { key: 'zt', header: 'Trạng thái', render: (r) => (r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : r.zt ? `Trạng thái ${r.zt}` : '—') },
+                { key: 'ksCode', header: 'Mã khoa', render: (r) => finiteCellText(r.ksCode) },
+                { key: 'zt', header: 'Trạng thái', render: (r) => { const zt = identityText(r.zt); return zt === '1' ? 'Đang dùng' : zt === '0' ? 'Ngừng dùng' : zt ? `Trạng thái ${zt}` : '—'; } },
               ]}
               rows={result.rows}
               emptyTitle="Thuốc này chưa được ủy quyền cho dược nào"
@@ -212,9 +227,10 @@ export function PharmacyDeptSearch() {
             />
           </div>
           <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-slate-600">
-            {result.notes.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
+            {result.notes.map((n, i) => {
+              const note = identityText(n);
+              return note ? <li key={`${note}-${i}`}>{note}</li> : null;
+            })}
           </ul>
         </div>
       ) : null}

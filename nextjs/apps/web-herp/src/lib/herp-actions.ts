@@ -548,11 +548,19 @@ function wrapYyQueryPayload(payload: Record<string, unknown>): Record<string, un
 function wrapBillPayGridPayload(
   payload: Record<string, unknown>,
 ): Record<string, unknown> {
-  if (payload.main) return payload;
-  const date = (v: unknown) => (typeof v === 'string' ? v.replaceAll('-', '') : '');
-  const qybm = typeof payload.qybm === 'string' && payload.qybm
-    ? payload.qybm
-    : typeof payload.QYBM === 'string' ? payload.QYBM : '';
+  // dot-2066 (mẫu wrapYyQueryPayload dot-2065): main chỉ object
+  // thuần mới là đã bọc — mảng/chuỗi/bool/Infinity từng qua
+  // `if (payload.main)` gửi nguyên xuống backend; qybm qua
+  // identityText (mảng ['CTA']/bool/object/'Infinity' không thành
+  // mã giả, qybm rác lùi QYBM thật, số hữu hạn giữ); ngày chuỗi
+  // 'Infinity'/'NaN' bỏ thành '' như thiếu thay gửi nguyên văn.
+  if (payload.main && typeof payload.main === 'object' && !Array.isArray(payload.main)) {
+    return payload;
+  }
+  const date = (v: unknown) => (
+    typeof v === 'string' && !isNonFiniteText(v) ? v.replaceAll('-', '') : ''
+  );
+  const qybm = identityText(payload.qybm) || identityText(payload.QYBM);
   const main: Record<string, unknown> = {
     QSRQ: date(payload.QSRQ),
     JZRQ: date(payload.JZRQ),
