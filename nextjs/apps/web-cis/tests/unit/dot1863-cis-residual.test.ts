@@ -13,13 +13,15 @@ import { displayText } from '@/lib/text-normalize';
  * Verify dot-1855 PASS tĩnh (không fix-forward bắt buộc), §5 liệt kê
  * residual cùng họ vòng kế gồm cả ô ngày csny/ghsj/birth/ryrq, bảng
  * y lệnh và DRG ở Patient360. Quyết phạm vi: chuẩn hoá mọi ô
- * mã/tên/ngày chuỗi-số ở Treatment + Patient360 (kể cả tiêu đề, y
- * lệnh, DRG) và ô ngày birth/ryrq bản gốc InpatientInfoSearch cùng
- * helper; chúng không phải field boolean thật, ngày thật giữ nguyên
- * chuỗi qua formatCellValue. Giữ nguyên: nhãn sexLabel/zybzLabel/
- * yzztLabel/adviceTime, banner (đã qua firstNonBlank chỉ-chuỗi ở
- * patient-360.ts nên boolean/mảng không tới cell), zdList.join và
- * messages DRG (mảng thật, verify §5: quyết riêng, không blanket).
+ * mã/tên/ngày chuỗi-số ở Treatment + Patient360 (kể cả tiêu đề,
+ * banner name/dept, bảng y lệnh) và ô ngày birth/ryrq bản gốc
+ * InpatientInfoSearch cùng helper; chúng không phải field boolean
+ * thật, ngày thật giữ nguyên chuỗi qua formatCellValue. Giữ
+ * nguyên: nhãn sexLabel/zybzLabel/yzztLabel/adviceTime, toàn bộ
+ * tab DRG kể cả scalar + zdList.join/messages (mảng thật, verify
+ * §5: quyết riêng, không blanket). (dot-1874 sửa chữ comment này
+ * theo verify dot-1863 §3/§5.3 — trước viết ngược DRG/banner so
+ * với code/assert; assert không đổi.)
  * Cập nhật có chủ đích literal jzId khóa dot1392. Không revert nới
  * kiểu outpRegTotalFee dot-1795; không chạm sett-query/F-API-01/
  * KcApply/menu numeric parentId/Shell.

@@ -16,6 +16,7 @@ import {
   objectRows,
   safeCount,
 } from '@/lib/text-normalize';
+import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 function cell(v: unknown): string {
   // dot-1578: ô chỉ-khoảng-trắng hiện '—', đệm trim (displayText).
@@ -249,24 +250,27 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
               </tr>
             </thead>
             <tbody>
+              {/* dot-1874: ô mã/tên bảng y lệnh gốc chuẩn hoá cùng helper
+                  như bản sao 360 dot-1863 — boolean/mảng sai kiểu từ
+                  JSON cast không hiện 'Có'/'k, n'; yzztLabel/adviceTime giữ. */}
               {visibleRows.map((r, i) => (
                 <tr key={`${r.Xmdm ?? ''}-${i}`} className="border-b border-slate-100 last:border-0" data-testid="doctor-advice-row">
                   <td className="px-3 py-2 font-medium text-slate-900">
-                    {cell(r.Yzmc)}
-                    {displayText(r.YztagName) !== '—' ? (
+                    {cell(normalizeYplxCode(r.Yzmc))}
+                    {displayText(normalizeYplxCode(r.YztagName)) !== '—' ? (
                       <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-normal text-amber-800">
-                        {displayText(r.YztagName)}
+                        {displayText(normalizeYplxCode(r.YztagName))}
                       </span>
                     ) : null}
-                    <span className="block text-xs font-normal text-slate-500">{cell(r.Yzlb)}</span>
+                    <span className="block text-xs font-normal text-slate-500">{cell(normalizeYplxCode(r.Yzlb))}</span>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2">{cell(r.Yzjl)}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{cell(r.Zycldw)}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{cell(r.Yfmc)}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{cell(r.Yzpcmc)}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{cell(r.Ysmc)}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{cell(r.Zxr)}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{cell(r.DeptName)}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{cell(normalizeYplxCode(r.Yzjl))}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{cell(normalizeYplxCode(r.Zycldw))}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{cell(normalizeYplxCode(r.Yfmc))}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{cell(normalizeYplxCode(r.Yzpcmc))}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{cell(normalizeYplxCode(r.Ysmc))}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{cell(normalizeYplxCode(r.Zxr))}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{cell(normalizeYplxCode(r.DeptName))}</td>
                   <td className="whitespace-nowrap px-3 py-2">{yzztLabel(r.Yzzt, r)}</td>
                   <td className="whitespace-nowrap px-3 py-2">{adviceTime(r.Kssj)}</td>
                   <td className="whitespace-nowrap px-3 py-2">{adviceTime(r.Tzsj)}</td>
