@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import { CheckTree } from '@/components/CheckTree';
+import { ztLabel } from '@/lib/menu-admin';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 import {
   buildTree, checkedIds, normalizeRole, normalizeTreeNode,
@@ -138,7 +139,7 @@ export function RoleClient() {
           { key: 'name', header: 'Tên vai trò', render: (r: RoleRow) => r.name },
           { key: 'code', header: 'Mã', render: (r: RoleRow) => r.code ?? '—' },
           { key: 'desc', header: 'Mô tả', render: (r: RoleRow) => r.description ?? '—' },
-          { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => (r.zt === '1' ? 'Đang hoạt động' : 'Ngừng') },
+          { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => ztLabel(r.zt) },
           {
             key: 'act', header: 'Thao tác',
             render: (r: RoleRow) => (
@@ -174,7 +175,7 @@ export function RoleClient() {
             </label>
             <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-800">
               <input type="checkbox" className="h-5 w-5" data-testid="role-zt" checked={form.zt} onChange={(e) => setForm({ ...form, zt: e.target.checked })} />
-              Đang hoạt động
+              {ztLabel('1')}
             </label>
             <div className="sm:col-span-2">
               <h3 className="text-base font-semibold text-slate-900">Cây quyền (menu + nút) — đã chọn {permChecked.size}/{permFlat.length}</h3>
