@@ -61,7 +61,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
           <h2 className="text-lg font-semibold text-slate-900">{app.appName || '(chưa đặt tên)'}</h2>
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <div>
-              <dt className="font-medium text-slate-600">bản gốc</dt>
+              <dt className="font-medium text-slate-600">Mã ứng dụng</dt>
               <dd className="break-all font-mono text-[13px] text-slate-900" data-testid="app-detail-appid">
                 {app.appId}
               </dd>
@@ -86,7 +86,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ appI
               <dd className="break-all text-slate-900">{app.host || '—'}</dd>
             </div>
             <div>
-              <dt className="font-medium text-slate-600">bản gốc</dt>
+              <dt className="font-medium text-slate-600">Mã ủy quyền</dt>
               <dd className="break-all font-mono text-[13px] text-slate-900">{app.authId || '—'}</dd>
             </div>
           </dl>
