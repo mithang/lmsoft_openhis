@@ -260,10 +260,10 @@ export const ChargeItemSchema = z
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
 /** Trang phân trang `OLPagination<T>`: `{rows, total}` (limit != 0 bắt buộc). */
-export const MedicinePageSchema = z.object({ rows: z.array(MedicineSchema), total: z.number() }).passthrough();
+export const MedicinePageSchema = z.object({ rows: z.array(MedicineSchema), total: z.number().int().nonnegative() }).passthrough();
 export type MedicinePage = z.infer<typeof MedicinePageSchema>;
 export const ChargeItemPageSchema = z
-  .object({ rows: z.array(ChargeItemSchema), total: z.number() })
+  .object({ rows: z.array(ChargeItemSchema), total: z.number().int().nonnegative() })
   .passthrough();
 export type ChargeItemPage = z.infer<typeof ChargeItemPageSchema>;
 
