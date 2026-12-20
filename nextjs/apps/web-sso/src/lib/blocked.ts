@@ -5,6 +5,10 @@
  * probe trực tiếp khi tải trang.
  * dot-162: /sso-index đã nối menu thật GetMenuList + ứng dụng GetRegAppList
  * nên gỡ app-menu khỏi blocked.
+ * dot-2000: gỡ clients-data — BFF /api/clients-data chỉ trả 503 chết,
+ * không trang nào gọi (verify grep toàn web-sso); 2 action .NET
+ * GetClientsDataJson/GetAsyncClientsDataJson vẫn BLOCKED-NO-API trong
+ * ROUTE-INVENTORY #17/#18, không còn route giả vờ phục vụ chúng.
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
@@ -95,13 +99,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
     unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc, chưa có API cho cổng mới.',
-  },
-  {
-    id: 'clients-data',
-    name: 'Dữ liệu dùng chung phía trình duyệt (nhóm lớn, nhân sự theo nhiệm vụ, mã lỗi)',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc; một phần có API BaseAPI tương ứng nhưng đều cần mã truy cập. Cần mã truy cập + thêm API.',
   },
   {
     id: 'sys-module',

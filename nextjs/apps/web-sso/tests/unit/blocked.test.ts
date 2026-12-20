@@ -27,6 +27,7 @@ describe('blocked.ts — trạng thái chặn tích hợp SSO', () => {
   it('findBlocked tìm đúng integration SSO chính', () => {
     expect(findBlocked('reg-apps')).toBeUndefined(); // dot-53 #58: GetRegAppList đã mở khóa bằng JWT theo user thật
     expect(findBlocked('app-menu')).toBeUndefined(); // dot-162: /sso-index nối GetMenuList + GetRegAppList thật
+    expect(findBlocked('clients-data')).toBeUndefined(); // dot-2000: gỡ BFF 503 chết, không consumer; action .NET vẫn BLOCKED-NO-API ở ROUTE-INVENTORY #17/#18
     expect(findBlocked('sso-adopt')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('shortcut-menu')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('roles')?.kind).toBe('BLOCKED-NO-API');

@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
  * - /api/apps khi đã login -> 200 danh sách thật (dot-53 #58, GetRegAppList
  *   bằng JWT theo user thật); /api/menu đã mở ở dot-63 (#85, mục 4) -> 200,
  *   88 node thô.
- * - /api/clients-data khi đã login -> 503 BLOCKED-NO-API.
+ * - /api/clients-data đã gỡ ở dot-2000 (503 chết, không consumer).
  * - /api/connection-status khi đã login -> 200, menu + users đã mở ở dot-63,
  *   chỉ orgs/departments còn blocked.
  * - /dashboard redirect về / (đúng hành vi Home/DashBoard .NET).
@@ -120,15 +120,6 @@ test.describe('SSO — shell + trạng thái chặn (đã login)', () => {
     // GetMenuList thô: 88 node (trùng đúng 2×) — dedupe ở route /api/quan-tri/menu-luoi.
     expect(json.data).toHaveLength(88);
     expect(json.data.map((n) => n.name)).toContain('Quan ly he thong');
-  });
-
-  test('BFF /api/clients-data trả 503 BLOCKED-NO-API khi đã login', async ({ page }) => {
-    const { status, json } = await page.evaluate(async () => {
-      const r = await fetch('/api/clients-data');
-      return { status: r.status, json: (await r.json()) as { kind: string } };
-    });
-    expect(status).toBe(503);
-    expect(json.kind).toBe('BLOCKED-NO-API');
   });
 
   test('BFF /api/connection-status: reg-apps đã mở (dot-53 #58), menu + users đã mở ở dot-63 (#85), orgs/departments còn chặn', async ({ page }) => {
