@@ -61,8 +61,20 @@ export const CHUNG_TU_NUMBER_ACTION: Record<ChungTuMode, string> = {
   out: 'NewCkdh',
 };
 
+// dot-2093: Number() trần nhận "0x10"->16/"1e2"->100/"+5"/".5"/"5."
+// thành số lượng/hệ số/giá ghi thật; chỉ thập phân thuần (dấu phẩy
+// thập phân như cũ, trim giữ " 5 "), rỗng -> 0 như cũ để lỗi
+// sl/zhyz/giá phía dưới giữ nguyên thông điệp.
+function parseDecimalText(v: string): number {
+  const t = v.trim();
+  if (t === '') return 0;
+  if (!/^-?\d+([.,]\d+)?$/.test(t)) return NaN;
+  const n = Number(t.replace(',', '.'));
+  return Number.isFinite(n) ? n : NaN;
+}
+
 function num(v: string, label: string, errors: string[]): number {
-  const n = Number(v.replace(',', '.'));
+  const n = parseDecimalText(v);
   if (!Number.isFinite(n)) errors.push(`${label} không phải số hợp lệ`);
   return Number.isFinite(n) ? n : 0;
 }
@@ -106,10 +118,12 @@ export function buildChungTuPayload(
     if (l.productId.trim() && seen.has(key)) errors.push(`${at}: không được thêm trùng vật tư/lô/mẻ`);
     seen.add(key);
     const sl = num(l.sl, `${at} số lượng`, errors);
-    if (!Number.isInteger(sl) || sl <= 0) errors.push(`${at}: số lượng phải là số nguyên > 0`);
+    // dot-2093: sl nguyên — "5.0"/"5,0" thập phân thuần vẫn không
+    // phải nguyên thập phân, chặn như "1.5" cũ.
+    if (!/^-?\d+$/.test(l.sl.trim()) || sl <= 0) errors.push(`${at}: số lượng phải là số nguyên > 0`);
     if (!l.yxq.trim()) errors.push(`${at}: hạn dùng không được để trống`);
     const zhyz = l.zhyz.trim() ? num(l.zhyz, `${at} hệ số quy đổi`, errors) : 1;
-    if (!Number.isInteger(zhyz) || zhyz < 1) {
+    if ((l.zhyz.trim() && !/^-?\d+$/.test(l.zhyz.trim())) || zhyz < 1) {
       errors.push(`${at}: hệ số quy đổi phải là số nguyên từ 1`);
     }
     const jj = l.jj.trim() ? num(l.jj, `${at} giá nhập`, errors) : 0;
@@ -148,8 +162,8 @@ export function buildChungTuPayload(
 /** Tổng tiền dòng theo giá nhập (gốc ComputeRKZE: Σ sl × jj). */
 export function chungTuTotal(lines: ChungTuLine[]): number {
   return lines.reduce((sum, l) => {
-    const sl = Number(l.sl);
-    const jj = Number(String(l.jj).replace(',', '.'));
+    const sl = parseDecimalText(l.sl);
+    const jj = parseDecimalText(String(l.jj));
     return Number.isFinite(sl) && Number.isFinite(jj) ? sum + sl * jj : sum;
   }, 0);
 }
@@ -171,9 +185,20 @@ export function buildApprovalPayload(
   row: Record<string, unknown>,
   shzt: ApprovalState,
 ): { dto: { djId: number; djlx: number; shzt: ApprovalState } } | { error: string } {
-  const djId = Number(row.crkId ?? row.Id ?? row.id);
-  const djlx = Number(row.djlx);
-  if (!Number.isFinite(djId) || djId <= 0 || !Number.isFinite(djlx) || djlx <= 0) {
+  // dot-2093: djId long/djlx int (BillApprovalDTO) — Number() trần
+  // nhận true->[1]/"0x10"->16/5.5 thành phiếu duyệt giả; chỉ số
+  // nguyên dương/chuỗi nguyên thập phân thuần, còn lại lỗi như thiếu.
+  const posInt = (v: unknown): number => {
+    if (typeof v === 'number') return Number.isSafeInteger(v) && v > 0 ? v : NaN;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
+      const n = Number(v.trim());
+      return Number.isSafeInteger(n) && n > 0 ? n : NaN;
+    }
+    return NaN;
+  };
+  const djId = posInt(row.crkId ?? row.Id ?? row.id);
+  const djlx = posInt(row.djlx);
+  if (!Number.isFinite(djId) || !Number.isFinite(djlx)) {
     return { error: 'Vui lòng chọn một phiếu (dòng thiếu crkId/djlx)' };
   }
   return { dto: { djId, djlx, shzt } };
