@@ -15,13 +15,24 @@ import { middleware } from '@/middleware';
 
 /**
  * dot-516: khóa tĩnh BFF security web-base-hosp — session guard 401 trước
- * parse/allowlist/upstream cho mọi BFF route trừ login/logout/sso-adopt,
- * middleware lớp 1, session TTL/cookie. Đối chiếu code thật tại caac49cc1
- * (37 route.ts). CHƯA CHẠY theo cổng tài nguyên đóng — queued verifier.
+ * parse/allowlist/upstream cho mọi BFF route trừ login/logout/sso-adopt
+ * và health, middleware lớp 1, session TTL/cookie. Đối chiếu code thật
+ * tại caac49cc1 (37 route.ts); dot-1280: thêm health/route.ts unauth
+ * hằng số của dot-1271 vào inventory + EXEMPT (38 route.ts), khóa
+ * middleware exempt exact-match '/api/health'. CHƯA CHẠY theo cổng tài
+ * nguyên đóng — queued verifier.
  */
 
 const apiRoot = resolve(__dirname, '../../src/app/api');
-const EXEMPT = new Set(['auth/login/route.ts', 'auth/logout/route.ts', 'auth/sso-adopt/route.ts']);
+// Ngoại lệ không session-guard-401: login/logout/sso-adopt + health
+// (dot-1271: unauth, hằng số { ok, app, port }, không đọc session/DB/env;
+// khóa riêng bên dưới). Thêm ngoại lệ mới phải sửa test này có chủ đích.
+const EXEMPT = new Set([
+  'auth/login/route.ts',
+  'auth/logout/route.ts',
+  'auth/sso-adopt/route.ts',
+  'health/route.ts',
+]);
 
 function listRoutes(dir: string): string[] {
   const out: string[] = [];
@@ -52,8 +63,8 @@ function reqWithSession(path: string, init: RequestInit = {}): NextRequest {
 describe('dot516 quét tĩnh mọi BFF route', () => {
   const routes = listRoutes(apiRoot);
 
-  it('đúng 37 route, miễn trừ đúng login/logout/sso-adopt', () => {
-    expect(routes).toHaveLength(37);
+  it('đúng 38 route, miễn trừ đúng login/logout/sso-adopt/health', () => {
+    expect(routes).toHaveLength(38);
     for (const exempt of EXEMPT) expect(routes).toContain(exempt);
   });
 
@@ -96,6 +107,16 @@ describe('dot516 quét tĩnh mọi BFF route', () => {
     expect(login).toContain('status: 400');
     expect(login).toContain('status: 401');
   });
+
+  it('health (dot-1271): unauth hằng số {ok,app,port 3533}, không session/env/upstream', () => {
+    const src = readFileSync(join(apiRoot, 'health/route.ts'), 'utf8');
+    expect(src).toContain('export function GET()');
+    expect(src).toContain("NextResponse.json({ ok: true, app: 'web-base-hosp', port: 3533 })");
+    // Unauth thật: không session/cookie/query/env/upstream, không 401-guard giả.
+    expect(src).not.toMatch(/getSession|SESSION_COOKIE|cookies|searchParams|process\.env|fetch\(/);
+    expect(src).not.toContain('{ status: 401 }');
+    expect(src).not.toContain('createSession');
+  });
 });
 
 describe('dot516 middleware lớp 1', () => {
@@ -129,6 +150,23 @@ describe('dot516 middleware lớp 1', () => {
       expect(res.status, path).toBe(200);
       expect(res.headers.get('x-middleware-rewrite'), path).toBeNull();
     }
+  });
+
+  it('/api/health exempt exact-match (dot-1271): qua không session, prefix vẫn 401', () => {
+    const ok = middleware(new NextRequest('http://127.0.0.1:3533/api/health'));
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('x-middleware-rewrite')).toBeNull();
+    // Exact-match duy nhất — biến thể prefix/suffix không được exempt.
+    for (const path of ['/api/health/', '/api/health/extra', '/api/healthx']) {
+      const res = middleware(new NextRequest(`http://127.0.0.1:3533${path}`));
+      expect(res.status, path).toBe(401);
+    }
+    const mw = readFileSync(resolve(__dirname, '../../src/middleware.ts'), 'utf8');
+    expect(mw).toContain("pathname === '/api/health'");
+    expect(mw).not.toContain("pathname.startsWith('/api/health')");
+    // Các exempt cũ giữ nguyên, không nới guard khác nhân tiện health.
+    expect(mw).toContain("pathname === '/login'");
+    expect(mw).toContain("pathname.startsWith('/api/auth/')");
   });
 
   it('có cookie session (dù chưa validate ở lớp 1) -> đi qua, lớp 2 validate', () => {
