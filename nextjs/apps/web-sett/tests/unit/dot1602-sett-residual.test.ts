@@ -256,7 +256,10 @@ describe('dot-1602 component source-assert', () => {
     for (const name of files) {
       const s = src(`src/components/${name}.tsx`);
       expect(s, name).toContain('bff-envelope');
-      expect(s, name).not.toMatch(/\.(error|note) \?\?/);
+      // dot-1985: cấm raw envelope error/note ?? fallback; note đã qua
+      // bffNoteText (string|null, vd sections.*.note ?? empty) là hợp lệ.
+      expect(s, name).not.toMatch(/\b(json|data|payload|envelope)\??\.(error|note) \?\?/);
+      expect(s, name).not.toMatch(/\.error \?\?/);
     }
     for (const name of ['BillUnpaidLookup', 'ItemizedStatement', 'LisReportSearch', 'OrderSearch', 'DoctorSchedule']) {
       expect(src(`src/components/${name}.tsx`), name).toContain('!Array.isArray(json.data)');

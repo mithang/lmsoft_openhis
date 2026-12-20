@@ -203,7 +203,7 @@ function SelectorBlock({
   function pick(row: SelectorRow) {
     const value = selectorPickValue(row, selector.valueKey);
     if (value === null) {
-      setError('Dòng đã chọn thiếu khóa, không ghi vào form');
+      setError('Dòng đã chọn thiếu khóa, không ghi vào biểu mẫu');
       return;
     }
     onPick(selector.targetField, value);

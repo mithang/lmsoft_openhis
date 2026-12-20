@@ -14,8 +14,13 @@ export function resolveSafeNextPath(next: string | null | undefined): string {
   // crash .startsWith; DEL/C1 control (\u007f-\u009f) cũng từ chối như
   // \u0000-\u0020 — không để ký tự điều khiển lọt vào Location/router.
   if (typeof next !== 'string' || !next) return '/';
-  if (/[\u0000-\u0020]/.test(next)) return '/';
-  if (/[\u007f-\u009f]/.test(next)) return '/';
+  // dot-1985: kiem ma ky tu thay regex ky tu dieu khien (lint
+  // no-control-regex o build) — tuong duong het: <=0x20 (gom tab/LF/CR/
+  // space) hoac 0x7f-0x9f (DEL/C1) deu tu choi nhu dot-1621/dot-1633.
+  for (let i = 0; i < next.length; i++) {
+    const code = next.charCodeAt(i);
+    if (code <= 0x20 || (code >= 0x7f && code <= 0x9f)) return '/';
+  }
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
   return next;
 }
@@ -33,7 +38,7 @@ export function resolveSafeNextPath(next: string | null | undefined): string {
 export function encodeRedirectLocation(location: string): string {
   // Cờ u để emoji (cặp surrogate) mã hóa theo code point; surrogate
   // đơn lẻ runtime lạ -> ký tự thay thế, không ném URIError.
-  return location.replace(/[^\x00-\x7F]/gu, (c) => {
+  return location.replace(/[\u0080-\u{10FFFF}]/gu, (c) => {
     try {
       return encodeURIComponent(c);
     } catch {

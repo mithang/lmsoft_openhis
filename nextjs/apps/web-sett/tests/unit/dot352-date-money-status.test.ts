@@ -13,7 +13,8 @@ const code = (p: string) =>
 describe('dot-352 ngày/tiền/trạng thái', () => {
   it('mobile + Sett không còn tên trường trạng thái thô trong câu chữ', () => {
     expect(code('mobile/src/lib/sett-api.ts')).not.toContain('mã zybz');
-    expect(code('mobile/src/lib/sett-api.ts')).toContain('Đang nằm (mã ${String(zybz).trim()})');
+    // dot-1985: mobile qua formatTextValue (dot-1585) vào biến zybz.
+    expect(code('mobile/src/lib/sett-api.ts')).toContain('Đang nằm (mã ${zybz})');
     expect(code('web-sett/src/lib/in-hos-summary.ts')).not.toContain('giữ mã thô');
   });
 

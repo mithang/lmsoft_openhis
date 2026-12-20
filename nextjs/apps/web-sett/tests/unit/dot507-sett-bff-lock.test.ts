@@ -273,7 +273,11 @@ describe('dot-507 khóa tĩnh mọi BFF route Sett', () => {
     expect(allowlistAt).toBeGreaterThan(guardAt);
     expect(callAt).toBeGreaterThan(allowlistAt);
     // Identity inject từ session, không đọc từ params client.
-    expect(src).toContain('operator.topOrganizeId');
+    // dot-1985: org qua resolveTopOrganizeId(operator) (session) thay
+    // đọc thẳng operator.topOrganizeId.
+    expect(src).toContain('resolveTopOrganizeId(operator)');
     expect(src).toContain('operator.userCode');
+    expect(src).not.toContain('params.topOrganizeId');
+    expect(src).not.toContain('body.topOrganizeId');
   });
 });

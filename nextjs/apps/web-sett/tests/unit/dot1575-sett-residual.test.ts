@@ -243,8 +243,12 @@ describe('dot-1575 bản sao val/cell/text ở component', () => {
     expect(inHosPatient).not.toContain('(r.zyts ??');
 
     const order = src('components/OrderSearch.tsx');
-    expect(order).toContain("typeof v === 'string' && v.trim() !== ''");
-    expect(order).not.toContain('Number(v)');
+    // dot-1985: OrderAmt qua decimalValueOf (dot-1664) thay guard chuỗi cũ.
+    expect(order).toContain('const n = decimalValueOf(v);');
+    expect(order).toContain("if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();");
+    // dot-1985: 'Number(v)' chỉ còn trong comment giải thích dot-1575.
+    expect(order).not.toContain('= Number(v)');
+    expect(order).not.toContain('return Number(v)');
     expect(order).not.toContain('return String(v)');
   });
 
