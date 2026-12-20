@@ -40,9 +40,13 @@ function text(v: unknown): string {
   // dot-2049: object/bool/số không hữu hạn không hiện thô
   // ('[object Object]'/'true'/'Infinity') như SsoAdminGrids dot-2047.
   if (v === null || v === undefined) return '—';
-  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  if (typeof v === 'object') return JSON.stringify(v);
+  // dot-2057: cột tên/mã/điểm/trạng thái mã hóa ở đây không có nhãn
+  // bool/object — sai kiểu thành '—' như formatCellValue dùng chung,
+  // không hiện JSON thô/Có-Không dưới nhãn không khớp.
+  if (typeof v === 'boolean' || typeof v === 'object') return '—';
   if (typeof v === 'number' && !Number.isFinite(v)) return '—';
+  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
+  if (typeof v === 'string' && /^[+-]?(Infinity|NaN)$/.test(v.trim())) return '—';
   return String(v).trim() === '' ? '—' : String(v);
 }
 

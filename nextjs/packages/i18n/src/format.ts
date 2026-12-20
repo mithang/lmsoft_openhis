@@ -18,23 +18,23 @@ const dateTimeFmt = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: 
 const timeFmt = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false });
 
 export function formatNumber(value: number | null | undefined): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   return numberFmt.format(value);
 }
 
 export function formatNumber2(value: number | null | undefined): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   return numberFmt2.format(value);
 }
 
 /** Tiền VND: 1234567 -> "1.234.567 ₫". */
 export function formatCurrencyVND(value: number | null | undefined): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   return currencyFmt.format(value);
 }
 
 export function formatCurrencyVNDNoSymbol(value: number | null | undefined): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   return currencyFmtNoSymbol.format(value);
 }
 
@@ -122,11 +122,19 @@ const STATUS_LABELS: Record<string, Record<string, string>> = {
  * tiền/số lượng (theo khóa cột) -> phân cách vi-VN, mã/ID giữ nguyên,
  * boolean Có/Không, trạng thái zt/ghzt/isSynch kèm nhãn đã biết chắc.
  * Chỉ dùng cho hiển thị — không dùng cho payload/id gửi API.
+ *
+ * dot-2057 (verify53): thống nhất quy ước '—' như base-web dot-2054 —
+ * object/mảng không còn hiện JSON thô ('{"a":1}'/'["1"]' lộ key kỹ thuật,
+ * mảng ['1'] trông như mã '1'), chuỗi toàn khoảng trắng và số/chuỗi
+ * không hữu hạn (Infinity/NaN) coi như thiếu dữ liệu. Bool ở cột mã/
+ * tiền/số lượng/trạng thái mã hóa (zt/ghzt/isSynch) là sai kiểu chắc
+ * chắn nên '—', không thành Có/Không dưới nhãn không khớp; bool ở cột
+ * cờ thật (Gender/IsOpenToOrg/không khóa) giữ Có/Không như cũ. Cột
+ * mảng/object thật muốn hiện số mục phải khai format riêng tại caller
+ * (mẫu catalog-cell-text count/keys base-web), không suy từ JSON thô.
  */
 export function formatCellValue(value: unknown, key?: string): string {
-  if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
-  if (typeof value === 'object') return JSON.stringify(value);
+  if (value === null || value === undefined) return '—';
   // Chèn '_' tại ranh giới camelCase trước khi thường hóa để regex neo từ
   // (dot-1306): tongTien -> tong_tien (tiền), patientName -> patient_name
   // (không khớp 'tien'). zt/ghzt không có camelCase nên STATUS_LABELS không đổi.
@@ -134,14 +142,28 @@ export function formatCellValue(value: unknown, key?: string): string {
     .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
     .toLowerCase();
+  // isSynch tách camelCase thành is_synch (dot-1994) nên alias đích danh
+  // về issynch; không bỏ mọi '_' để tránh rò nhãn sang khóa khác.
+  const statusLabels = STATUS_LABELS[k] ?? (k === 'is_synch' ? STATUS_LABELS.issynch : undefined);
+  if (typeof value === 'boolean') {
+    if (statusLabels || CODE_KEY_RE.test(k) || MONEY_KEY_RE.test(k) || QTY_KEY_RE.test(k)) return '—';
+    return value ? 'Có' : 'Không';
+  }
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? '—' : formatCellValue(value.toISOString(), key);
+  }
+  if (typeof value === 'object' || typeof value === 'function' || typeof value === 'symbol') return '—';
+  if (typeof value === 'number' && !Number.isFinite(value)) return '—';
   const s = String(value);
-  const status = STATUS_LABELS[k]?.[s];
-  if (status) return `${s} — ${status}`;
-  const m = s.match(ISO_RE);
+  const t = s.trim();
+  if (t === '' || /^[+-]?(Infinity|NaN)$/.test(t)) return '—';
+  const status = statusLabels?.[t];
+  if (status) return `${t} — ${status}`;
+  const m = t.match(ISO_RE);
   if (m) {
     const [, y, mo, d, hh, mm, ss, frac, tz] = m;
     if (tz) {
-      const dt = new Date(s);
+      const dt = new Date(t);
       if (!Number.isNaN(dt.getTime())) {
         const parts = Object.fromEntries(
           new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
@@ -159,7 +181,7 @@ export function formatCellValue(value: unknown, key?: string): string {
     if (isMoneyOrQty || Math.abs(value) >= 10000 || !Number.isInteger(value)) return formatNumber(value);
     return s;
   }
-  if (isMoneyOrQty && /^-?\d+(\.\d+)?$/.test(s)) return formatNumber(Number(s));
+  if (isMoneyOrQty && /^-?\d+(\.\d+)?$/.test(t)) return formatNumber(Number(t));
   return s;
 }
 

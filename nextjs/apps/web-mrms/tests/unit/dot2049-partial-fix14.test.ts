@@ -12,7 +12,7 @@ describe('dot-2049 partial-fix14 MRMS', () => {
       'src/app/he-thong/nguoi-dung/UsersClient.tsx',
       'src/app/he-thong/nguoi-dung/[account]/UserDetailClient.tsx',
     ]) expect(read(f)).toContain("typeof v === 'boolean'");
-    expect(read('src/components/SsoAdminGrids.tsx')).toContain('JSON.stringify(v)');
+    expect(read('src/components/SsoAdminGrids.tsx')).not.toContain('JSON.stringify(v)'); // dot-2057
   });
   it('CSV thừa dòng detect cắt không cần total, không bịa tổng', () => {
     const rows = Array.from({ length: RECORDS_EXPORT_MAX_ROWS + 1 }, (_, i) => ({ BAH: `BA${i}` }));

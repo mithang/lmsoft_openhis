@@ -9,7 +9,7 @@ describe('dot-2049 partial-fix14 MRQC', () => {
   it('Users/UserDetail text() object/bool không thô, đệm thật giữ nguyên', () => {
     for (const f of ['src/app/nguoi-dung/UsersClient.tsx', 'src/app/nguoi-dung/[account]/UserDetailClient.tsx']) {
       const s = read(f);
-      expect(s).toContain('JSON.stringify(v)');
+      expect(s).not.toContain('JSON.stringify(v)'); // dot-2057
       expect(s).toContain("String(v).trim() === '' ? '—' : String(v)");
     }
   });

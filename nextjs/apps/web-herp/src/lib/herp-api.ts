@@ -185,7 +185,9 @@ export function herpTokenCacheValid(nowMs: number, expiresAtMs: number): boolean
 }
 
 export function isHerpTokenInvalidError(e: unknown): boolean {
-  const msg = e instanceof Error ? e.message : String(e ?? '');
+  // dot-2057: throw non-Error (object/mảng/bool) không qua String(e)
+  // khớp giả token-invalid rồi retry; chỉ message/chuỗi thật.
+  const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
   return /token/i.test(msg) && /(không hợp lệ|hết hạn|invalid|expired|bắt buộc|required)/i.test(msg);
 }
 

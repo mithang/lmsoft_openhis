@@ -134,3 +134,42 @@ describe('foldSearchText dot-191', () => {
     expect(foldSearchText('A Binh')).toBe('a binh');
   });
 });
+
+describe('dot-2057 formatCellValue guard object/bool/Infinity/mảng (verify53)', () => {
+  it('object/mảng không hiện JSON thô, kể cả mảng mã ["1"] và rỗng', () => {
+    expect(formatCellValue({ a: 1 }, 'xm')).toBe('—');
+    expect(formatCellValue(['1'], 'zt')).toBe('—');
+    expect(formatCellValue([], 'xm')).toBe('—');
+    expect(formatCellValue({}, 'xm')).toBe('—');
+    expect(formatCellValue(['A', 'B'], 'deptName')).toBe('—');
+  });
+  it('trắng/Infinity/NaN (số và chuỗi) là thiếu dữ liệu', () => {
+    expect(formatCellValue('   ', 'xm')).toBe('—');
+    expect(formatCellValue(Infinity, 'ghf')).toBe('—');
+    expect(formatCellValue(-Infinity, 'sl')).toBe('—');
+    expect(formatCellValue(NaN, 'ghf')).toBe('—');
+    expect(formatCellValue('Infinity', 'ghf')).toBe('—');
+    expect(formatCellValue(' NaN ', 'xm')).toBe('—');
+    expect(formatNumber(Infinity)).toBe('—');
+    expect(formatCurrencyVND(NaN)).toBe('—');
+  });
+  it('bool sai lớp key mã/tiền/số lượng/trạng thái -> —, cột cờ thật giữ Có/Không', () => {
+    expect(formatCellValue(true, 'zt')).toBe('—');
+    expect(formatCellValue(false, 'isSynch')).toBe('—');
+    expect(formatCellValue(true, 'ghf')).toBe('—');
+    expect(formatCellValue(true, 'ypdm')).toBe('—');
+    expect(formatCellValue(true, 'Gender')).toBe('Có');
+    expect(formatCellValue(false, 'IsOpenToOrg')).toBe('Không');
+    expect(formatCellValue(true)).toBe('Có');
+  });
+  it('giá trị thật giữ nguyên: mã đệm, trạng thái/tiền đệm khớp nhãn, Date hợp lệ', () => {
+    expect(formatCellValue(' KS01 ', 'ksdm')).toBe(' KS01 ');
+    expect(formatCellValue(' 1 ', 'zt')).toBe('1 — Đang dùng');
+    expect(formatCellValue(1, 'isSynch')).toBe('1 — Đã đồng bộ');
+    expect(formatCellValue(' 10000 ', 'zje')).toBe('10.000');
+    expect(formatCellValue(0, 'ghf')).toBe('0');
+    expect(formatCellValue('0', 'zt')).toBe('0 — Ngừng dùng');
+    expect(formatCellValue(new Date('2026-12-15T12:40:54Z'), 'ghrq')).toBe('15/12/2026 19:40:54');
+    expect(formatCellValue(new Date('không-phải-ngày'), 'ghrq')).toBe('—');
+  });
+});

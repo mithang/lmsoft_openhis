@@ -279,8 +279,13 @@ const LABELS: Record<string, string> = {
 
 function fmt(v: unknown): string {
   if (v == null) return '—';
-  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  if (typeof v === 'object') return JSON.stringify(v);
+  // dot-2057: fmt phục vụ payload/prefill — chuỗi/số hữu hạn giữ nguyên
+  // văn (dot-2041), nhưng bool/object/mảng/Infinity không phải mã/id
+  // gửi được nên '—' như null (prefill coi như trống, numberParam
+  // thành NaN thay vì Infinity); không gửi JSON/Có-Không làm param.
+  if (typeof v === 'boolean' || typeof v === 'object') return '—';
+  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
+  if (typeof v === 'string' && /^[+-]?(Infinity|NaN)$/.test(v.trim())) return '—';
   // dot-2041: KHONG cat 80 — fmt phuc vu payload (param/nested
   // rowAction, detailParam, prefill prompt): cat + '…' lam
   // id/ma/chung tu >80 chac chan khong khop backend, prefill bi
@@ -344,8 +349,8 @@ function ackMessage(data: unknown, successMessage?: string): string {
     if (m) return m;
     const extra = Object.entries(r as Row)
       // Bỏ message/msg mọi casing, key kỹ thuật/nhạy cảm, giá trị
-      // rỗng và object lồng (formatCellValue JSON.stringify sẽ lộ
-      // key thô bên trong).
+      // rỗng và object lồng (không hiện object trong ack; dot-2057
+      // formatCellValue cũng trả '—' cho object).
       .filter(([k, v]) => k.toLowerCase() !== 'message' && k.toLowerCase() !== 'msg'
         && !ACK_HIDDEN_KEY_RE.test(k)
         && v != null && v !== '' && typeof v !== 'object')

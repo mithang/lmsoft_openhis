@@ -14,7 +14,7 @@ describe('dot-2049 partial-fix14 EMR', () => {
       'src/app/nhan-vien/StaffClient.tsx',
       'src/components/PatientFeeViews.tsx',
     ]) expect(read(f)).toContain("typeof v === 'boolean'");
-    expect(read('src/components/SsoAdminGrids.tsx')).toContain('JSON.stringify(v)');
+    expect(read('src/components/SsoAdminGrids.tsx')).not.toContain('JSON.stringify(v)'); // dot-2057
     expect(read('src/components/PatientFeeViews.tsx')).not.toContain("v === '' ? '—' : String(v)");
   });
   it('ngày bệnh viện ICT không phụ thuộc TZ máy', () => {
