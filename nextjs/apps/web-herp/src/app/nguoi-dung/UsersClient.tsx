@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { deptOptionsFromRows, deptOptionsNextOffset } from '@/lib/department-options';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -64,6 +65,9 @@ export function UsersClient() {
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [dept, setDept] = useState('');
   const [deptOptions, setDeptOptions] = useState<{ code: string; name: string }[]>([]);
+  // dot-2036: lỗi gom dropdown khoa + nonce thử lại riêng.
+  const [deptOptionsError, setDeptOptionsError] = useState(false);
+  const [deptReloadNonce, setDeptReloadNonce] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
@@ -106,32 +110,45 @@ export function UsersClient() {
     void load();
   }, [load]);
 
-  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về (1 lần, limit lớn).
+  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về.
+  // dot-2036 (copy mẫu dot-2032/2033; Herp là cổng cuối còn sót):
+  // phân trang gom tới total/trần 1000 thay vì chỉ 100 user đầu
+  // (khoa của user thứ 101+ từng thiếu) và lỗi gom không còn im
+  // lặng — cờ lỗi + thử lại riêng phần khoa, giữ options đã gom.
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc', { credentials: 'same-origin' })
-      .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as ListResponse | null;
-        if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
-        const seen = new Map<string, string>();
-        for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
-          }
-        }
-        if (!cancelled) {
-          setDeptOptions(
-            [...seen.entries()]
-              .map(([code, name]) => ({ code, name }))
-              .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
+    void (async () => {
+      const collected: UserRow[] = [];
+      let failed = false;
+      let offset: number | null = 0;
+      while (offset !== null && !cancelled) {
+        try {
+          const r = await fetch(
+            `/api/nguoi-dung?offset=${offset}&limit=100&sort=Account&order=asc`,
+            { credentials: 'same-origin' },
           );
+          const body = (await r.json().catch(() => null)) as ListResponse | null;
+          if (!r.ok || !body?.ok || !Array.isArray(body.data)) { failed = true; break; }
+          collected.push(...body.data.filter((row) => row && typeof row === 'object'));
+          const total =
+            typeof body.total === 'number' && Number.isFinite(body.total)
+              ? body.total
+              : offset + body.data.length;
+          offset = deptOptionsNextOffset(offset, total, body.data.length);
+        } catch {
+          failed = true;
+          break;
         }
-      })
-      .catch(() => undefined);
+      }
+      if (!cancelled) {
+        if (collected.length > 0) setDeptOptions(deptOptionsFromRows(collected));
+        setDeptOptionsError(failed);
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [deptReloadNonce]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -198,6 +215,19 @@ export function UsersClient() {
             ))}
           </select>
         </label>
+        {deptOptionsError ? (
+          <span className="flex items-center gap-2 text-sm text-red-700" role="alert">
+            Chưa tải đủ danh sách khoa.
+            <button
+              type="button"
+              data-testid="nguoi-dung-dept-retry"
+              onClick={() => { setDeptOptionsError(false); setDeptReloadNonce((n) => n + 1); }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-red-300 px-3 text-sm font-medium text-red-800 hover:bg-red-50"
+            >
+              Thử lại khoa
+            </button>
+          </span>
+        ) : null}
         <button
           type="submit"
           data-testid="nguoi-dung-search-btn"

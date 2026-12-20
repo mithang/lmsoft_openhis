@@ -138,6 +138,23 @@ export function canMarkNoticeRead(row: Pick<NoticeRow, 'id' | 'noticeStu'>): boo
   return !!row.id && row.noticeStu === 1;
 }
 
+/** Cỡ trang thông báo (dot-2036): trước đây cố định offset 0/limit 50
+ * nên thông báo thứ 51+ không xem được dù tổng số hiện đúng. */
+export const NOTICE_PAGE_SIZE = 50;
+
+/** Số trang thông báo từ tổng thật; tổng hỏng/âm lùi 1 trang. */
+export function noticePageCount(total: number, pageSize = NOTICE_PAGE_SIZE): number {
+  const size = Number.isFinite(pageSize) && pageSize > 0 ? Math.trunc(pageSize) : NOTICE_PAGE_SIZE;
+  if (!Number.isFinite(total) || total <= 0) return 1;
+  return Math.max(1, Math.ceil(Math.trunc(total) / size));
+}
+
+/** Kẹp trang yêu cầu vào [1, số trang] — trang hỏng lùi 1. */
+export function clampNoticePage(page: number, total: number, pageSize = NOTICE_PAGE_SIZE): number {
+  if (!Number.isFinite(page)) return 1;
+  return Math.min(Math.max(1, Math.trunc(page)), noticePageCount(total, pageSize));
+}
+
 export function noticeStuLabel(stu: number | null): string {
   switch (stu) {
     case 0: return 'Chưa gửi';
