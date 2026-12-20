@@ -29,7 +29,8 @@ interface TreeResponse {
 }
 
 function fmt(v: unknown): string {
-  return v === null || v === undefined || v === '' ? '—' : String(v);
+  // dot-1860: giá trị toàn khoảng trắng (cột char đệm) hiện '—', không hiện trắng.
+  return v === null || v === undefined || String(v).trim() === '' ? '—' : String(v);
 }
 
 export function BllxTree() {

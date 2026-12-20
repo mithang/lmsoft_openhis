@@ -8,7 +8,8 @@ import { AppButton, AppTable } from '@his-next/ui-web';
 type Row = Record<string, unknown>;
 
 function fmt(v: unknown): string {
-  return v === null || v === undefined || v === '' ? '—' : String(v);
+  // dot-1860: giá trị toàn khoảng trắng (cột char đệm) hiện '—', không hiện trắng.
+  return v === null || v === undefined || String(v).trim() === '' ? '—' : String(v);
 }
 
 /**

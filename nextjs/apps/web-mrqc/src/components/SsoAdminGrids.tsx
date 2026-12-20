@@ -26,7 +26,8 @@ const ghostCls =
 const PAGE_ROWS = 20;
 
 function text(v: unknown): string {
-  return v === null || v === undefined || v === '' ? '—' : String(v);
+  // dot-1860: giá trị toàn khoảng trắng (cột char đệm) hiện '—', không hiện trắng.
+  return v === null || v === undefined || String(v).trim() === '' ? '—' : String(v);
 }
 
 function useSsoGrid<T>(action: string) {
