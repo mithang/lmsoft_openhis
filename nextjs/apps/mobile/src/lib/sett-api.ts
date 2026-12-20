@@ -80,7 +80,8 @@ export function settEnvelopeErrorMessage(env: {
 async function postSettEnvelope<T>(
   path: string,
   body: unknown,
-  dataSchema: z.ZodType<T>,
+  // dot-2062: input unknown (parse JSON tho) de schema transform/union khop output T.
+  dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
 ): Promise<{ data: T; subMsg: string | null }> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), SETT_TIMEOUT_MS);
@@ -143,7 +144,11 @@ async function postSettEnvelope<T>(
   }
 }
 
-async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>): Promise<T> {
+async function postSett<T>(
+  path: string,
+  body: unknown,
+  dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
+): Promise<T> {
   const { data } = await postSettEnvelope(path, body, dataSchema);
   return data;
 }
@@ -730,7 +735,7 @@ function parseMachineDateTime(value: string | null | undefined): MachineDateTime
   if (m) {
     const h12 = Number(m[4]);
     if (h12 < 1 || h12 > 12) return null;
-    const h = String((h12 % 12) + (m[7].toLowerCase() === 'p' ? 12 : 0));
+    const h = String((h12 % 12) + ((m[7] ?? '').toLowerCase() === 'p' ? 12 : 0));
     return machineDateTime(Number(m[3]), Number(m[1]), Number(m[2]), h, m[5], m[6]);
   }
   // vi-VN có SA/CH: dd/MM/yyyy hh:mm[:ss] SA|CH (thứ tự Việt giữ nguyên).
@@ -740,7 +745,7 @@ function parseMachineDateTime(value: string | null | undefined): MachineDateTime
   if (m) {
     const h12 = Number(m[4]);
     if (h12 < 1 || h12 > 12) return null;
-    const h = String((h12 % 12) + (m[7].toUpperCase() === 'CH' ? 12 : 0));
+    const h = String((h12 % 12) + ((m[7] ?? '').toUpperCase() === 'CH' ? 12 : 0));
     return machineDateTime(Number(m[3]), Number(m[2]), Number(m[1]), h, m[5], m[6]);
   }
   // dd/MM/yyyy hoặc dd-MM-yyyy (đã là thứ tự Việt) kèm giờ tùy chọn.
@@ -1395,7 +1400,8 @@ export async function getOrderQuery(organizeId: string, params: OrderQueryParams
  * mảng thuần để tương thích fixture/backend cũ; object không có
  * mzList/zyList vẫn fail-closed như cũ, không coi là rỗng.
  */
-const OrderDetailDataSchema = z.union([
+// dot-2062: annotate output OrderRow[] de union transform khop Promise<OrderRow[]> (tsc mobile).
+const OrderDetailDataSchema: z.ZodType<OrderRow[], z.ZodTypeDef, unknown> = z.union([
   z.array(OrderRowSchema),
   z
     .object({

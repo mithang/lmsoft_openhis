@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { MedicineRow } from './MedicineSearch';
 import { formatCellValue } from '@his-next/i18n';
+import { identityText, isNonFiniteText } from '@/lib/identity-text';
 
 function cell(v: unknown, key?: string): string {
   // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
@@ -16,7 +17,11 @@ function cell(v: unknown, key?: string): string {
  * giữ fallback formatCellValue (mã gốc/—), không bịa nhãn. */
 export function ybbzLabelClient(code: unknown): string {
   // dot-1962: co dem trang (' 1 ') truoc day rot nhan hien ma tho.
-  const c = String(code ?? '').trim();
+  // dot-2062: mang [1]/['0']/bool/object/Infinity truoc day thanh
+  // nhan Co/Khong gia hoac 'true'/'[object Object]'/'Infinity';
+  // identityText chi nhan chuoi/so huu han, rac -> '' -> '—'.
+  const c = identityText(code);
+  if (isNonFiniteText(c)) return '—';
   if (c === '1') return 'Có';
   if (c === '0') return 'Không';
   return cell(c);
