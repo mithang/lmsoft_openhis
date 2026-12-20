@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDepartList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 
 /**
  * GET /api/connection-status — probe LIVE từng endpoint cần JWT của BaseAPI.
@@ -28,16 +27,18 @@ export async function GET(req: NextRequest) {
     { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API' },
     { id: 'reg-apps', name: 'Ứng dụng đã đăng ký', endpoint: 'Dữ liệu thật qua API' },
   ];
+  // dot-2004: các nguồn này đã nối thật nên không còn trong catalog
+  // blocked; chỉ khi probe live thất bại mới hiện cách khắc phục.
+  const unlock = 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
   const results = defs.map((d, i) => {
     const r = probes[i];
-    const blocked = BLOCKED_INTEGRATIONS.find((b) => b.id === d.id);
     if (r?.status === 'fulfilled') {
       const value = r.value as unknown[];
       const count = Array.isArray(value) ? value.length : undefined;
-      return { ...d, reachable: true, blocked: false, detail: count !== undefined ? `${count} mục` : 'Kết nối được', unlock: blocked?.unlock ?? '' };
+      return { ...d, reachable: true, blocked: false, detail: count !== undefined ? `${count} mục` : 'Kết nối được', unlock: '' };
     }
     const reason = r?.status === 'rejected' ? String(r.reason) : 'Không rõ lỗi';
-    return { ...d, reachable: false, blocked: true, detail: reason, unlock: blocked?.unlock ?? '' };
+    return { ...d, reachable: false, blocked: true, detail: reason, unlock };
   });
   return NextResponse.json({ ok: true, data: results });
 }
