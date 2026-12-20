@@ -446,7 +446,11 @@ export function coerceWriteArgs(
       // dot-1662: số hex/khoa học ('0x10'/'1e3') không phải số
       // form thập phân gốc; Number() từng nhận im lặng.
       const n = /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : NaN;
-      if (!Number.isFinite(n)) return { error: `Số không hợp lệ ở trường: ${f.label}` };
+      // dot-2095: mọi field number CIS là mã/thứ tự nguyên gốc
+      // (lyxh int?/long, tag, zjlx mã số; option đã chặn riêng) —
+      // 1.5 qua finite rồi bind int trunc/lỗi mờ, >2^53 mất chính
+      // xác thành mã khác. Chỉ số nguyên an toàn, fail-closed.
+      if (!Number.isSafeInteger(n)) return { error: `Số không hợp lệ ở trường: ${f.label}` };
       // dot-289: trường số CIS (thứ tự/mã chai/loại) không âm theo gốc.
       if (n < 0) return { error: `Trường ${f.label} phải là số không âm` };
       args[f.name] = n;
@@ -499,7 +503,8 @@ export function validateCisWriteArgs(
           : typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())
             ? Number(v.trim())
             : NaN;
-      if (!Number.isFinite(n) || n < 0) {
+      // dot-2095: BFF cũng chỉ số nguyên an toàn (xem coerce trên).
+      if (!Number.isSafeInteger(n) || n < 0) {
         return { error: `Số không hợp lệ ở trường: ${f.label}` };
       }
       continue;

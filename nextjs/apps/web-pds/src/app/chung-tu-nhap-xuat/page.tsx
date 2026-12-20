@@ -108,7 +108,7 @@ export default async function Page() {
         confirmText: 'Duyệt chứng từ này và ghi tồn kho?',
         fields: [
           { name: 'crkId', label: 'Mã chứng từ', required: true },
-          { name: 'djlx', label: 'Loại chứng từ', type: 'number', required: true },
+          { name: 'djlx', label: 'Loại chứng từ', type: 'number', step: '1', required: true },
           { name: 'shzt', label: 'Kết quả duyệt', type: 'select', required: true, options: [
             { value: '1', label: 'Đã đạt' }, { value: '2', label: 'Không đạt' }, { value: '3', label: 'Đã hủy' },
           ] },

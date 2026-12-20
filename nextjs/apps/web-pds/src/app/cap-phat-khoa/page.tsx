@@ -54,7 +54,7 @@ export default async function Page() {
             { value: '11', label: 'Xuất kho bình thường' }, { value: '5', label: 'Xuất kho trả hàng' },
             { value: '12', label: 'Xuất kho tặng' }, { value: '13', label: 'Xuất kho cứu trợ' },
           ] },
-          { name: 'type', label: 'Loại phát', type: 'number', defaultValue: '6' },
+          { name: 'type', label: 'Loại phát', type: 'number', step: '1', defaultValue: '6' },
           { name: 'XT_YP_LS_NBFYMXK', label: 'Chi tiết phát thuốc', type: 'json', required: true, placeholder: '[{"ypCode":"...","slsl":1,"bbmzhyz":1}]' },
         ] }} />
       <StockActionPanel config={{ title: 'Cấp phát theo chứng từ', endpoint: '/api/OutOrInStored/SubmitDeliveryToDepartment',

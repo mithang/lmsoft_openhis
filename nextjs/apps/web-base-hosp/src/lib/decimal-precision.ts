@@ -60,3 +60,39 @@ export function isDecimalPrecisionLost(value: string): boolean {
   const sent = normalizeDecimal(String(Number(value)));
   return sent === null || sent !== typed;
 }
+
+/** dot-2095: trần decimal.MaxValue dạng double (mẫu web-base-web
+ * dot-1906): Number(trần thật) serialize vượt trần nên chặn >=. */
+export const DECIMAL_MAX_NUMBER = Number('79228162514264337593543950335');
+
+export type BaseNumberFieldErrorKind =
+  | 'nonnegative' | 'integer' | 'int32' | 'decimal-max' | 'precision';
+
+/**
+ * dot-2095 (verify90, mẫu dot-2094 + web-base-web dot-1886/1896/
+ * 1906/1914): Base HOSP trước đây chỉ finite>=0 rồi Number(v) gửi
+ * BFF — field step '1' là int? gốc (px mọi danh mục, duration/
+ * dwjls/zxcs/zxzq/kcyjz/xh/zssl/xmlx/gmlbz) gõ 1.5/2147483648 qua
+ * thành bind int? lỗi/trunc mờ; field decimal (dj/lsj/pfj/zfbl/
+ * jl/zycls/mzcls/bzs/sn...) gõ 1e29 vượt decimal.MaxValue hoặc
+ * 123456789.123456789 mất chính xác double ghi sai lặng lẽ.
+ * Rỗng = null (đường xóa tùy chọn giữ nguyên); 1e2=100/5.0=5 trong
+ * ô type=number là giá trị bằng thật, giữ như dot-2094.
+ */
+export function baseNumberFieldErrorKind(
+  step: string | undefined,
+  value: string,
+): BaseNumberFieldErrorKind | null {
+  const v = value.trim();
+  if (v === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) return 'nonnegative';
+  if (step === '1') {
+    if (!Number.isInteger(n)) return 'integer';
+    if (n > 2147483647) return 'int32';
+    return null;
+  }
+  if (Math.abs(n) >= DECIMAL_MAX_NUMBER) return 'decimal-max';
+  if (isDecimalPrecisionLost(v)) return 'precision';
+  return null;
+}

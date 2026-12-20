@@ -52,7 +52,7 @@ export default async function DictionariesPage() {
         formFields: [
           { name: 'syyy', label: 'Nguyên nhân lãi/lỗ', required: true },
           { name: 'sybz', label: 'Cờ thừa thiếu', type: 'select', required: true, options: [{ value: '0', label: 'Báo hỏng' }, { value: '1', label: 'Báo thừa' }] },
-          { name: 'px', label: 'Sắp xếp', type: 'number' },
+          { name: 'px', label: 'Sắp xếp', type: 'number', step: '1' },
           { name: 'zt', label: 'Hiệu lực', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/Dictionaries/SubmitSyyyForm',

@@ -50,7 +50,7 @@ export default async function Page() {
         note: 'Giữ loại thao tác 4 để thực thi duyệt như quy trình gốc.',
         fields: [
           { name: 'ypCodeStr', label: 'Mã thuốc', required: true },
-          { name: 'operationType', label: 'Loại thao tác', type: 'number', required: true, defaultValue: '4' },
+          { name: 'operationType', label: 'Loại thao tác', type: 'number', step: '1', required: true, defaultValue: '4' },
         ] }} />
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStorage/SelectMedicineAdjustPriceHistoryInfoList', paged: true,

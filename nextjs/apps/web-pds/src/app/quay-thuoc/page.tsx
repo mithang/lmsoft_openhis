@@ -25,7 +25,7 @@ export default async function Page() {
         formFields: [
           { name: 'yfckmc', label: 'Tên cửa sổ', required: true, placeholder: 'Vui lòng nhập tên' },
           { name: 'yfckCode', label: 'Mã cửa sổ', required: true },
-          { name: 'px', label: 'Sắp xếp', type: 'number' },
+          { name: 'px', label: 'Sắp xếp', type: 'number', step: '1' },
           { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/PharmacyWindow/submitForm',
