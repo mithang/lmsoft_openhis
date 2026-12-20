@@ -48,7 +48,7 @@ describe('dot-1739 PrintHeader ngày in không đóng băng qua đêm', () => {
   const header = s.slice(s.indexOf('export function PrintHeader'));
 
   it('printedOn là state, làm mới ở beforeprint + interval 60s, cleanup đủ', () => {
-    expect(header).toContain("useState(() => new Date().toLocaleDateString('vi-VN'))");
+    expect(header).toContain("useState(() => new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }))"); // dot-2047 gio benh vien
     expect(header).toContain("window.addEventListener('beforeprint', refresh);");
     expect(header).toContain("window.removeEventListener('beforeprint', refresh);");
     expect(header).toContain('window.setInterval(refresh, 60_000)');

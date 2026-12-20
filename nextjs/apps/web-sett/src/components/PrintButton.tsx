@@ -56,17 +56,18 @@ export function PrintButton({
 
 /**
  * Đầu trang bản in — chỉ hiện khi in (.print-only, xem globals.css).
- * Tiêu đề trang + ngày in (giờ địa phương vi-VN).
+ * Tiêu đề trang + ngày in (giờ bệnh viện Asia/Ho_Chi_Minh, dot-2047:
+ * trước đây theo TZ máy mở trang nên máy lệch múi giờ in sai ngày).
  */
 export function PrintHeader({ title }: { title: string }) {
-  const [printedOn, setPrintedOn] = useState(() => new Date().toLocaleDateString('vi-VN'));
+  const [printedOn, setPrintedOn] = useState(() => new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }));
   // dot-1739: trang mở qua đêm (ca trực) mà không render lại thì ngày in
   // đóng băng ở ngày mở trang — bản in hôm sau vẫn ghi ngày hôm trước. Làm
   // mới ngay trước khi in (beforeprint) + kiểm mỗi phút để qua nửa đêm là
   // đúng ngày; chỉ setState khi chuỗi ngày thật sự đổi.
   useEffect(() => {
     const refresh = () => {
-      const today = new Date().toLocaleDateString('vi-VN');
+      const today = new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
       setPrintedOn((prev) => (prev === today ? prev : today));
     };
     refresh();

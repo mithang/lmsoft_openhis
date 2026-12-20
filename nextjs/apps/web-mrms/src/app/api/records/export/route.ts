@@ -4,7 +4,7 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { blockKindExplainer, findBlocked } from '@/lib/blocked';
 import { callParity, ParityError } from '@/lib/mrms-api';
 import { SSO_COOKIE } from '@/lib/cookies';
-import { buildRecordsCsv, recordsRowsOf, RECORDS_EXPORT_MAX_ROWS } from '@/lib/records-export-csv';
+import { buildRecordsCsv, recordsRowsOf, recordsTotalOf, RECORDS_EXPORT_MAX_ROWS } from '@/lib/records-export-csv';
 
 /**
  * POST /api/records/export — xuất bảng trang đầu bệnh án (CSV).
@@ -49,8 +49,13 @@ export async function GET(req: NextRequest) {
   const ksrq = sp.get('ksrq')?.trim() || undefined;
   const jsrq = sp.get('jsrq')?.trim() || undefined;
   const bazt = sp.get('bazt')?.trim() || undefined;
-  const keyword = sp.get('keyword')?.trim().slice(0, 100) || undefined;
-  const cykb = sp.get('cykb')?.trim().slice(0, 100) || undefined;
+  // dot-2047: keyword/cykb >100 truoc day bi slice cat cut im lang thanh
+  // bo loc khac (file xuat khong dung dieu kien da go); nay 400 ro rang.
+  const keyword = sp.get('keyword')?.trim() || undefined;
+  const cykb = sp.get('cykb')?.trim() || undefined;
+  if ((keyword && keyword.length > 100) || (cykb && cykb.length > 100)) {
+    return NextResponse.json({ ok: false, error: 'Từ khóa/khoa xuất viện quá dài' }, { status: 400 });
+  }
   if ((ksrq && !DATE_RE.test(ksrq)) || (jsrq && !DATE_RE.test(jsrq)) || (ksrq && jsrq && ksrq > jsrq)) {
     return NextResponse.json({ ok: false, error: 'Khoảng ngày xuất không hợp lệ' }, { status: 400 });
   }
@@ -68,7 +73,7 @@ export async function GET(req: NextRequest) {
       { ksrq, jsrq, bazt, keyword, cykb, page: 1, rows: RECORDS_EXPORT_MAX_ROWS },
       req.cookies.get(SSO_COOKIE)?.value,
     );
-    return new NextResponse(buildRecordsCsv(recordsRowsOf(data)), {
+    return new NextResponse(buildRecordsCsv(recordsRowsOf(data), recordsTotalOf(data)), {
       status: 200,
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',

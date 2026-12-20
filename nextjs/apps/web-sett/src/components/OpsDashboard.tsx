@@ -259,7 +259,7 @@ export function OpsDashboard() {
         </button>
         <p className="text-sm text-slate-600">
           Tự động cập nhật mỗi 60 giây.
-          {lastUpdated ? ` Cập nhật lần cuối: ${lastUpdated.toLocaleString('vi-VN')}.` : ''}
+          {lastUpdated ? ` Cập nhật lần cuối: ${lastUpdated.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}.` : ''}
         </p>
       </div>
 
