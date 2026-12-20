@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { intParamOf } from './int-param';
 import type { SysItemDetail, SysItemGroup } from './catalog';
 import { formatCellValue } from '@his-next/i18n';
 
@@ -72,11 +73,14 @@ export function groupSummaries(groups: DictionaryGroup[]): DictionaryGroupSummar
   return groups.map((g) => ({ type: g.type, itemCount: g.items.length }));
 }
 
+// dot-2088: z.coerce.number nhan hex/exponent/rong (0x10->16, 1e2->100, ''->0)
+// thanh phan trang gia (mau sett dot-1683/cis dot-1756) — chi nguyen thap
+// phan thuan qua intParamOf, dang hong -> NaN -> 400 nhu gia tri am/0 cu.
 export const DictionaryQuerySchema = z.object({
   keyword: z.string().max(100).default(''),
   type: z.string().max(100).default(''),
-  page: z.coerce.number().int().min(1).max(100000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(15),
+  page: z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(1).max(100000)).default(1),
+  pageSize: z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(1).max(100)).default(15),
 });
 export type DictionaryQuery = z.infer<typeof DictionaryQuerySchema>;
 

@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { intParamOf } from '@/lib/int-param';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, getMedicineList, paginateRows } from '@/lib/pds-api';
 
@@ -10,10 +11,13 @@ import { DEMO_ORGANIZE_ID, getMedicineList, paginateRows } from '@/lib/pds-api';
  * BFF gọi WebAPI.Manage 8016 `GetMedicineList` (300 dòng demo), cache 60s,
  * lọc BFF-side theo tên/mã/mã PY. Chỉ đọc, yêu cầu đã login.
  */
+// dot-2088: z.coerce.number nhan hex/exponent/rong (0x10->16, 1e2->100, ''->0)
+// thanh phan trang gia (mau sett dot-1683/cis dot-1756) — chi nguyen thap
+// phan thuan qua intParamOf, dang hong -> NaN -> 400 nhu gia tri am/0 cu.
 const QuerySchema = z.object({
   keyword: z.string().optional().default(''),
-  page: z.coerce.number().int().min(1).optional().default(1),
-  pageSize: z.coerce.number().int().min(1).max(50).optional().default(10),
+  page: z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(1)).default(1),
+  pageSize: z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(1).max(50)).default(10),
 });
 
 export async function GET(req: NextRequest) {

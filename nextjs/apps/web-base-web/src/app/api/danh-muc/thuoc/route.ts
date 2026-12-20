@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { intParamOf } from '@/lib/int-param';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { DEMO_ORGANIZE_ID, getMedicinePage } from '@/lib/manage-api';
 
@@ -12,11 +13,14 @@ import { DEMO_ORGANIZE_ID, getMedicinePage } from '@/lib/manage-api';
  * Mặc định: limit=15, offset=0. `keyword` khớp ypCode == hoặc ypmc Contains;
  * `code` lọc theo dlCode (nhóm thuốc). Trả `{ok, data, total, offset, limit}`.
  */
+// dot-2088: z.coerce.number nhan hex/exponent/rong (0x10->16, 1e2->100, ''->0)
+// thanh phan trang gia (mau sett dot-1683/cis dot-1756) — chi nguyen thap
+// phan thuan qua intParamOf, dang hong -> NaN -> 400 nhu gia tri am/0 cu.
 const QuerySchema = z.object({
   keyword: z.string().optional(),
   code: z.string().optional(),
-  offset: z.coerce.number().int().min(0).optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
+  offset: z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(0)).optional(),
+  limit: z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(1).max(100)).optional(),
 });
 
 export async function GET(req: NextRequest) {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { intParamOf } from '@/lib/int-param';
 import {
   fetchSysUserPage,
   getUsersOperator,
@@ -26,10 +27,13 @@ import {
  * chính user đó và org bị khóa theo session. Xem `isAdminOperator`
  * trong `lib/users.ts`.
  */
+// dot-2088: z.coerce.number nhan hex/exponent/rong (0x10->16, 1e2->100, ''->0)
+// thanh phan trang gia (mau sett dot-1683/cis dot-1756) — chi nguyen thap
+// phan thuan qua intParamOf, dang hong -> NaN -> 400 nhu gia tri am/0 cu.
 const QuerySchema = z.object({
   keyword: z.string().trim().max(100).optional(),
-  offset: z.coerce.number().int().min(0).default(0),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  offset: z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(0)).default(0),
+  limit: z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(1).max(100)).default(20),
   sort: z.string().trim().default('account'),
   order: z.enum(['asc', 'desc']).default('asc'),
   departmentCode: z.string().trim().max(50).optional(),
