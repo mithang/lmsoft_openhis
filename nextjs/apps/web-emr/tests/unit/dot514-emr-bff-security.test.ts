@@ -137,7 +137,11 @@ const EMR_ACTIONS: Record<string, { GET: string[]; POST: string[] }> = {
   },
   'emr/rules/route.ts': { GET: ['bllx-tree', 'list', 'item'], POST: ['submit', 'delete'] },
   'emr/structure/route.ts': {
-    GET: ['tree', 'detail', 'bl-table', 'blys-list', 'blysmx'],
+    // dot-1992: 'table-columns' là action thật của dot-1573 (selector
+    // Table_Column_Code, qua emrBffGet guard + zod tableName/keyword,
+    // backend chỉ trả cột của bảng đã cấu hình trong tổ chức) — allowlist
+    // dot-514 chưa cập nhật nên lệch 1 action, không phải action lạ.
+    GET: ['tree', 'detail', 'bl-table', 'blys-list', 'blysmx', 'table-columns'],
     POST: ['submit', 'delete', 'submit-detail', 'delete-detail'],
   },
   'emr/template-duty/route.ts': { GET: ['duty'], POST: ['assign'] },
@@ -334,7 +338,7 @@ describe('dot514 ngoại lệ login/logout/sso-adopt', () => {
 });
 
 describe('dot514 allowlist exact-match', () => {
-  it('emr/* đúng 45 action GET + 26 action POST theo từng route', () => {
+  it('emr/* đúng 46 action GET + 26 action POST theo từng route', () => {
     let getTotal = 0;
     let postTotal = 0;
     for (const rel of EMR_ROUTES) {
@@ -346,7 +350,7 @@ describe('dot514 allowlist exact-match', () => {
       // Route chỉ-GET không được có POST handler.
       if (EMR_ACTIONS[rel].POST.length === 0) expect(text, rel).not.toContain('emrBffPost');
     }
-    expect(getTotal).toBe(45);
+    expect(getTotal).toBe(46);
     expect(postTotal).toBe(26);
   });
 
