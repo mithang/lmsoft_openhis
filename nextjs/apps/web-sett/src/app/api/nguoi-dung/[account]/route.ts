@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   DEPT_FILTER_FETCH_LIMIT,
   fetchSysUserPage,
+  findUserByAccount,
   getUsersOperator,
   usersError,
   usersUnauthorized,
@@ -44,9 +45,7 @@ export async function GET(
       order: 'asc',
       keyword: account,
     });
-    const row = page.rows.find(
-      (r) => typeof r.account === 'string' && r.account.toLowerCase() === account.toLowerCase(),
-    );
+    const row = findUserByAccount(page.rows, account); // dot-1905: trim phia dong tho
     if (!row) {
       return NextResponse.json(
         { ok: false, error: 'Không tìm thấy người dùng', kind: 'NOT_FOUND' },

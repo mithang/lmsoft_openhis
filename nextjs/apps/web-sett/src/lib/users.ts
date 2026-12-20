@@ -186,8 +186,29 @@ export function filterByDepartmentCode<T extends { departmentCode?: string | nul
 ): T[] {
   const want = departmentCode.trim().toLowerCase();
   if (!want) return rows;
+  // dot-1905: ma khoa dong tho (schema optStr khong transform,
+  // toPublicUser khong trim) co the dem khoang trang CHAR, trong khi
+  // dropdown UsersClient lay code qua bffKeyText da trim va route
+  // zod .trim() tham so — so tho toLowerCase lam chon dung khoa
+  // trong dropdown van mat dong. Trim phia dong truoc khi so.
   return rows.filter(
-    (r) => typeof r.departmentCode === 'string' && r.departmentCode.toLowerCase() === want,
+    (r) => typeof r.departmentCode === 'string' && r.departmentCode.trim().toLowerCase() === want,
+  );
+}
+
+/** Khop chinh xac 1 user theo account (trim + khong phan biet hoa/thuong). */
+export function findUserByAccount<T extends { account?: string | null }>(
+  rows: T[],
+  account: string,
+): T | undefined {
+  const want = typeof account === 'string' ? account.trim().toLowerCase() : '';
+  if (!want || !Array.isArray(rows)) return undefined;
+  // dot-1905: cung goc dot-1905 o filterByDepartmentCode — link chi
+  // tiet UsersClient dung bffKeyText(account) da trim, route detail
+  // trim param, nhung account dong tho chua trim nen so tho
+  // toLowerCase tra 404 gia cho user co that.
+  return rows.find(
+    (r) => typeof r?.account === 'string' && r.account.trim().toLowerCase() === want,
   );
 }
 

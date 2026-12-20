@@ -129,6 +129,6 @@ describe('dot-1637 chi tiết người dùng không 404 giả vì limit 10', () 
     const route = src('src/app/api/nguoi-dung/[account]/route.ts');
     expect(route).toContain('limit: DEPT_FILTER_FETCH_LIMIT');
     expect(route).not.toContain('limit: 10');
-    expect(route).toContain('r.account.toLowerCase() === account.toLowerCase()');
+    expect(route).toContain('findUserByAccount(page.rows, account)'); // dot-1905: helper trim phia dong, literal cu stale
   });
 });
