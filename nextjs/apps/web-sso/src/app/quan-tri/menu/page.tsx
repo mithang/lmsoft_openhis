@@ -1,4 +1,5 @@
 import { ErrorState } from '@his-next/ui-web';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { Shell } from '@/components/Shell';
 import { getMenuList, getMenuListbyAppId } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
@@ -28,8 +29,8 @@ export default async function SysModulePage() {
     getMenuListbyAppId(operator, 'His.SSO'),
     getMenuList(operator),
   ]);
-  const treeError = treeRes.status === 'rejected' ? String(treeRes.reason) : null;
-  const gridError = gridRes.status === 'rejected' ? String(gridRes.reason) : null;
+  const treeError = treeRes.status === 'rejected' ? friendlyErrorMessage(treeRes.reason, 'Không rõ lỗi') : null;
+  const gridError = gridRes.status === 'rejected' ? friendlyErrorMessage(gridRes.reason, 'Không rõ lỗi') : null;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quản trị menu hệ thống</h1>

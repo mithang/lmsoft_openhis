@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { AppTable, ErrorState } from '@his-next/ui-web';
 import { Shell } from '@/components/Shell';
 import { getMenuList, getRegAppList, type RegApp } from '@/lib/baseapi';
@@ -44,9 +45,9 @@ export default async function SsoIndexPage() {
   ]);
   const nodes = menuRes.status === 'fulfilled' ? dedupeMenuNodes(menuRes.value) : [];
   const tree = buildMenuTree(nodes);
-  const menuError = menuRes.status === 'rejected' ? String(menuRes.reason) : null;
+  const menuError = menuRes.status === 'rejected' ? friendlyErrorMessage(menuRes.reason, 'Không rõ lỗi') : null;
   const apps = appsRes.status === 'fulfilled' ? appsRes.value : [];
-  const appsError = appsRes.status === 'rejected' ? String(appsRes.reason) : null;
+  const appsError = appsRes.status === 'rejected' ? friendlyErrorMessage(appsRes.reason, 'Không rõ lỗi') : null;
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>

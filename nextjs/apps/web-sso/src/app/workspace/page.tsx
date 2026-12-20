@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { requireOperator } from '@/lib/require-operator';
 import { callSsoAdmin, normalizeShortcutMenu } from '@/lib/sso-admin';
 import { WorkspaceClient } from './WorkspaceClient';
@@ -21,7 +22,7 @@ export default async function WorkspacePage() {
   const duties = dutyRes.status === 'fulfilled' ? dutyRes.value ?? [] : [];
   const loadError = [shortcutRes, dutyRes]
     .filter((r) => r.status === 'rejected')
-    .map((r) => String((r as PromiseRejectedResult).reason))
+    .map((r) => friendlyErrorMessage((r as PromiseRejectedResult).reason, 'Không rõ lỗi'))
     .join(' | ');
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
