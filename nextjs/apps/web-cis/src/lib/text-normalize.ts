@@ -151,6 +151,43 @@ const WORKSPACE_SCALAR_COLUMNS: ReadonlySet<string> = new Set([
  * kssj, ks/py/Name) nên không lặp. Boolean/mảng/object ở đúng
  * slug+cột trên là sai kiểu chắc chắn; slug khác/thiếu slug giữ
  * nguyên, không nới allowlist74.
+ *
+ * dot-1944 phân xử nốt workspace ngoài fixture còn lại của
+ * residual dot-1936 theo VO gốc tại base 544f734ca:
+ * benh-an-goc/nhap-vien InPatientPatientSearchVO
+ * (GetInPatSearchPaginationList) WardCode/WardName/bedCode string
+ * (zyh/blh/xm/sex/birth/ryrq/rqrq đã allowlist74, zt dot-1931 giữ);
+ * tra-cuu-ngoai-tru OutpatientDetailVO
+ * (GetOutpatientDetailGridJson) brxzmc/jzks string, cfs/jcs int,
+ * cfje/jcje/fjxm decimal (jzsj/mzh/xm allowlist, xb dot-1931);
+ * chi-dinh-xet-nghiem YCYL_DtxdscDTO (GetJcDtxdmc, object đơn ->
+ * một dòng) PatientID/PlaceerOrderNo/FileType/FileNo/
+ * FileTotalNum/FileStreams/FileHash/CheckNumber/FileDesc/
+ * Sjscjgmc đều string; dieu-duong-ngoai-tru
+ * OutpatientNursequeryVO (skintesfrom) cfmxId/ypcode/ypmc/zh/
+ * cfmxnr/yfcode/ypyfmc/lrjg/barcode/yscode/ysmc/CreatorName/
+ * LastModifierName/cancel/iscancel/gmxxid string, cflx int?,
+ * je decimal (mzh/blh/xm/sex/kssj/cfId/cfh/CreateTime/
+ * LastModifyTime allowlist, xb dot-1931); in-an-dieu-tri
+ * TreatmentPrintVO (GetDetailGridJson) zxrq DateTime, mcsl/zyxz/
+ * fzxh int?, dw/yznr/lrz/zt/bedcode/clbz string (Id/zyh/
+ * createtime/creatorcode/hzxm allowlist); in-an-ngoai-le
+ * ExecReportReportRightVO (QueryExecDetailGridJson) yzId/clbz/
+ * yzh/yznr/shz/zxz/ypyfdm/isjf string, zh/lyxh int?, zxsj
+ * DateTime?, yzlx int, dj/sl/je decimal? (hzxm/zyh allowlist);
+ * nghiep-vu-chinh/danh-sach-benh-nhan/kham-benh
+ * PatientVisitInfoVO (GetPatientVisitList) jzlx/jzlxmc/jzId/
+ * mzzyh/ksmc/jszt/jsztmc string (xm/kh/sj allowlist); don-thuoc
+ * getdzcfnrxs List<string> -> CisWorkspace bọc {value} nên value
+ * string; kho-khoa VProductStorageEntity ngoài slice-10 (verify
+ * dot-1936 bổ sung) lsze/jj/minjj/jjze decimal, bmdwmc/zxdwmc/gg/
+ * brand/sccj/yxqStr/pc/ph string, yxq DateTime?, zhyz/kykcsl int,
+ * kcyjz int?, wzjj/wzlsj decimal?. chi-dinh-phau-thuat OperatPatVO
+ * hết cột (zyh/xm/nl/py
+ * allowlist, xb dot-1931); tu-van-benh-nhan/vat-ly-tri-lieu
+ * RehabVO py/Name allowlist, Code không xử (quyết menu numeric
+ * parent). Boolean/mảng/object đúng slug+cột -> null; slug
+ * khác/thiếu slug/Code/Gender giữ nguyên, allowlist74 không nới.
  */
 const WORKSPACE_SLUG_SCALAR_COLUMNS: ReadonlyMap<
   string,
@@ -160,11 +197,19 @@ const WORKSPACE_SLUG_SCALAR_COLUMNS: ReadonlyMap<
   ['hoi-chan', new Set(['xb', 'zt'])],
   ['lich-hen-phong-kham', new Set(['xb', 'zt'])],
   ['chi-dinh-phau-thuat', new Set(['xb'])],
-  ['tra-cuu-ngoai-tru', new Set(['xb'])],
-  ['dieu-duong-ngoai-tru', new Set(['xb'])],
+  // dot-1944: VO gốc workspace ngoài fixture còn lại (xem trên)
+  ['tra-cuu-ngoai-tru', new Set(['xb', 'brxzmc', 'jzks', 'cfs', 'cfje', 'jcs', 'jcje', 'fjxm'])],
+  ['dieu-duong-ngoai-tru', new Set(['xb', 'cfmxid', 'ypcode', 'ypmc', 'zh', 'cfmxnr', 'yfcode', 'ypyfmc', 'lrjg', 'cflx', 'barcode', 'yscode', 'ysmc', 'creatorname', 'lastmodifiername', 'cancel', 'iscancel', 'gmxxid', 'je'])],
   ['he-thong', new Set(['zt'])],
-  ['benh-an-goc', new Set(['zt'])],
-  ['nhap-vien', new Set(['zt'])],
+  ['benh-an-goc', new Set(['zt', 'wardcode', 'wardname', 'bedcode'])],
+  ['nhap-vien', new Set(['zt', 'wardcode', 'wardname', 'bedcode'])],
+  ['chi-dinh-xet-nghiem', new Set(['patientid', 'placeerorderno', 'filetype', 'fileno', 'filetotalnum', 'filestreams', 'filehash', 'checknumber', 'filedesc', 'sjscjgmc'])],
+  ['in-an-dieu-tri', new Set(['zxrq', 'mcsl', 'dw', 'zyxz', 'yznr', 'lrz', 'zt', 'bedcode', 'clbz', 'fzxh'])],
+  ['in-an-ngoai-le', new Set(['yzid', 'clbz', 'yzh', 'zh', 'yznr', 'zxsj', 'shz', 'zxz', 'yzlx', 'ypyfdm', 'lyxh', 'isjf', 'dj', 'sl', 'je'])],
+  ['nghiep-vu-chinh', new Set(['jzlx', 'jzlxmc', 'jzid', 'mzzyh', 'ksmc', 'jszt', 'jsztmc'])],
+  ['danh-sach-benh-nhan', new Set(['jzlx', 'jzlxmc', 'jzid', 'mzzyh', 'ksmc', 'jszt', 'jsztmc'])],
+  ['kham-benh', new Set(['jzlx', 'jzlxmc', 'jzid', 'mzzyh', 'ksmc', 'jszt', 'jsztmc'])],
+  ['don-thuoc', new Set(['value'])],
   ['bao-cao', new Set(['zt'])],
   ['tu-van-dinh-duong', new Set(['zt'])],
   ['sinh-hieu', new Set(['zt'])],
@@ -176,7 +221,7 @@ const WORKSPACE_SLUG_SCALAR_COLUMNS: ReadonlyMap<
   ['mau-don-thuoc', new Set(['mbmc', 'cflx', 'mbid'])],
   ['danh-muc', new Set(['staffname', 'subordinatedeptcode', 'subordinatedeptname'])],
   ['chi-dinh', new Set(['yzid', 'clbz', 'yznr', 'tzsj', 'yzzt', 'zh', 'lrz'])],
-  ['kho-khoa', new Set(['ksname', 'productid', 'wzmc', 'lb', 'slstr', 'zkc', 'lsjstr', 'lsj'])],
+  ['kho-khoa', new Set(['ksname', 'productid', 'wzmc', 'lb', 'slstr', 'zkc', 'lsjstr', 'lsj', 'lsze', 'jj', 'minjj', 'jjze', 'bmdwmc', 'zxdwmc', 'gg', 'brand', 'sccj', 'yxqstr', 'yxq', 'zhyz', 'kykcsl', 'kcyjz', 'wzjj', 'wzlsj', 'pc', 'ph'])],
   ['tu-dien-phu', new Set(['zt'])],
 ]);
 
