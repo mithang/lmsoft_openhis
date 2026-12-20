@@ -3,6 +3,7 @@ import { ApiClient } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { authCenterUrl } from './env';
+import { pickOrganizeId, resolveTopOrganizeId } from './catalog';
 
 /**
  * JWT theo user thật từ AuthCenter 8015 — dùng chung cho các BFF route cần
@@ -42,7 +43,11 @@ export function decodeJwtExp(token: string): number | null {
     const payload = JSON.parse(
       Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
     ) as { exp?: unknown };
-    return typeof payload.exp === 'number' ? payload.exp : null;
+    // dot-1633: exp=1e999 parse thành Infinity -> cache token vô hạn,
+    // không bao giờ xin lại sau khi token thật hết hạn; exp âm/0 cũng
+    // không phải hạn thật. Chỉ số hữu hạn >0 mới là exp.
+    const exp = (payload as { exp?: unknown } | null)?.exp;
+    return typeof exp === 'number' && Number.isFinite(exp) && exp > 0 ? exp : null;
   } catch {
     return null;
   }
@@ -58,15 +63,21 @@ const inflight = new Map<string, Promise<string>>();
 
 /** JWT theo user thật; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
 export async function getUserToken(operator: OperatorModel): Promise<string> {
-  const key = `${operator.userId ?? operator.userCode ?? ''}@${operator.topOrganizeId ?? ''}`;
+  // dot-1633: token hết hạn của user không quay lại nằm mãi trong cache —
+  // quét xóa khi cache lớn để Map không phình vô hạn theo thời gian chạy.
+  if (cache.size >= 500) {
+    const now = Date.now();
+    for (const [k, v] of cache) if (v.expiresAtMs <= now) cache.delete(k);
+  }
+  const account = pickOrganizeId(operator?.userCode, operator?.userName);
+  const organizeId = operator ? resolveTopOrganizeId(operator) : '';
+  const key = `${pickOrganizeId(operator?.userId, account)}@${organizeId}`;
   const cached = cache.get(key);
   if (cached && cached.expiresAtMs - Date.now() > 60_000) return cached.token;
   const pending = inflight.get(key);
   if (pending) return pending;
   const promise = (async (): Promise<string> => {
-  const account = operator.userCode ?? operator.userName ?? '';
   if (!account) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const organizeId = operator.topOrganizeId ?? '';
   const res = await authClient().post(
     '/api/Auth/GetUserToken',
     {
@@ -76,7 +87,7 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
       Data: {
         TopOrganizeId: organizeId,
         UserCode: account,
-        UserName: operator.userName ?? account,
+        UserName: pickOrganizeId(operator.userName, account),
         Account: account,
         Timestamp: formatDotNetTimestamp(),
         KeyLicense: BASE_API_LICENSE,
@@ -84,9 +95,12 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
     },
     TokenSchema,
   );
-  const exp = decodeJwtExp(res.Token);
-  cache.set(key, { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 });
-  return res.Token;
+  // dot-1637: Token trắng qua min(1) rồi cache/gửi Bearer trắng.
+  const token = res.Token.trim();
+  if (!token) throw new Error('API gốc cấp mã truy cập không hợp lệ');
+  const exp = decodeJwtExp(token);
+  cache.set(key, { token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 });
+  return token;
   })();
   inflight.set(key, promise);
   try {
@@ -111,18 +125,21 @@ export async function getUserToken(operator: OperatorModel): Promise<string> {
  * Token chỉ giữ trong bộ nhớ server-side, cache theo `exp`, không trả ra
  * browser, không ghi log.
  */
-let cachedServiceToken: CachedToken | null = null;
+let cachedServiceToken: (CachedToken & { key: string }) | null = null;
 /** dot-185: trang chủ gọi 5 endpoint song song — gộp xin token dịch vụ thành 1 request. */
-let serviceInflight: Promise<string> | null = null;
+let serviceInflight: { key: string; promise: Promise<string> } | null = null;
 
 export async function getServiceToken(organizeId?: string | null): Promise<string> {
-  if (cachedServiceToken && cachedServiceToken.expiresAtMs - Date.now() > 60_000) {
+  // dot-1637: cache/inflight cũ không theo org+tài khoản — token mint
+  // cho org A bị dùng lại cho org B (claims OrganizeId sai cơ sở).
+  const org = typeof organizeId === 'string' ? organizeId.trim() : '';
+  const account = process.env.SVC_NEXTJS_ACCOUNT?.trim();
+  const key = `${account ?? ''}@${org}`;
+  if (cachedServiceToken?.key === key && cachedServiceToken.expiresAtMs - Date.now() > 60_000) {
     return cachedServiceToken.token;
   }
-  if (serviceInflight) return serviceInflight;
+  if (serviceInflight?.key === key) return serviceInflight.promise;
   const promise = (async (): Promise<string> => {
-  const org = organizeId?.trim() || '';
-  const account = process.env.SVC_NEXTJS_ACCOUNT?.trim();
   const res = account
     ? await authClient().post(
         '/api/Auth/GetUserToken',
@@ -146,14 +163,16 @@ export async function getServiceToken(organizeId?: string | null): Promise<strin
         { AppId: BFF_APP_ID, Data: BASE_API_LICENSE },
         TokenSchema,
       );
-  const exp = decodeJwtExp(res.Token);
-  cachedServiceToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
-  return res.Token;
+  const token = res.Token.trim();
+  if (!token) throw new Error('API gốc cấp mã truy cập không hợp lệ');
+  const exp = decodeJwtExp(token);
+  cachedServiceToken = { key, token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return token;
   })();
-  serviceInflight = promise;
+  serviceInflight = { key, promise };
   try {
     return await promise;
   } finally {
-    if (serviceInflight === promise) serviceInflight = null;
+    if (serviceInflight?.promise === promise) serviceInflight = null;
   }
 }

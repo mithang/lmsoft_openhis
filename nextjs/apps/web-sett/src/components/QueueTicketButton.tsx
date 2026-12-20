@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { PRINT_DISCLAIMER, printNow } from '@/lib/print';
 import { buildQueueTicket, type QueueTicket, type QueueTicketInput } from '@/lib/kiosk';
-import { formatDateTimeVi } from '@/lib/money';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatDateTimeVi, formatTextValue } from '@/lib/money';
 
 /**
  * Nút "In phiếu số chờ" dùng chung cho kiosk #22 (tra cứu + hàng đợi).
@@ -50,7 +51,7 @@ export function QueueTicketButton({
           type="button"
           onClick={onPrint}
           data-testid={testId}
-          aria-label={`In phiếu số chờ, số thứ tự ${ticketInput.queno ?? '—'}`}
+          aria-label={`In phiếu số chờ, số thứ tự ${formatCountValue(ticketInput.queno)}`}
           className="min-h-[44px] rounded-md border border-teal-700 px-4 text-sm font-semibold text-teal-800"
         >
           In phiếu số chờ
@@ -60,10 +61,10 @@ export function QueueTicketButton({
         <div className="print-only" data-testid="queue-ticket-print">
           <p className="print-header-title">Viet HIS — Sett · Phiếu số chờ</p>
           <p className="print-header-sub">
-            Số thứ tự: {ticketToPrint.queno ?? '—'}
+            Số thứ tự: {formatCountValue(ticketToPrint.queno)}
           </p>
-          <p>Khoa: {ticketToPrint.ksmc ?? '—'}</p>
-          <p>Bác sĩ: {ticketToPrint.ysxm ?? '—'}</p>
+          <p>Khoa: {formatTextValue(ticketToPrint.ksmc)}</p>
+          <p>Bác sĩ: {formatTextValue(ticketToPrint.ysxm)}</p>
           <p>Giờ đăng ký: {formatDateTimeVi(ticketToPrint.ghsj)}</p>
           <p>Mã tra cứu: {ticketToPrint.maskedCode}</p>
           <p className="print-footer-text">{PRINT_DISCLAIMER}</p>

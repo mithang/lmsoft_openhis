@@ -76,6 +76,8 @@ export function blockKindLabel(kind: BlockKind): string {
       return 'Chưa có đường API — chờ chạy lại dịch vụ gốc hoặc thêm API';
     case 'HARD-BAN':
       return 'Không hỗ trợ trong phiên bản này';
+    default:
+      return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
   }
 }
 
@@ -88,9 +90,12 @@ export function blockKindExplainer(kind: BlockKind): string {
       return 'Dữ liệu này nằm trong cơ sở dữ liệu nội bộ mà chỉ hệ thống Sett Web gốc đọc trực tiếp được; hiện chưa có API nào cho cổng mới gọi (trừ 8 API đọc của Sett.API đã mở được — xem trang đăng ký đơn hàng). Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu.';
     case 'HARD-BAN':
       return 'Hệ thống gốc cũng không làm được mục này (trang ví dụ / dữ liệu mẫu cứng của nhà cung cấp / ghi trực tiếp vào cơ sở dữ liệu). Cổng mới không giả vờ làm được.';
+    default:
+      return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
   }
 }
 
 export function findBlocked(id: string): BlockedIntegration | undefined {
-  return BLOCKED_INTEGRATIONS.find((b) => b.id === id);
+  const key = typeof id === 'string' ? id.trim() : '';
+  return key ? BLOCKED_INTEGRATIONS.find((b) => b.id === key) : undefined;
 }

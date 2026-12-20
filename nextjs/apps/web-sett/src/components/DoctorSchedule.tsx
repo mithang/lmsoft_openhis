@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { bffCount, bffErrorText, bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
+import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { addDaysStr, todayStr, type BookingRow } from '@/lib/booking-esb';
-import { formatBookingMoney } from '@/lib/booking-esb';
+import { formatBookingMoney, formatCountValue } from '@/lib/booking-esb';
 import { formatStatementValue } from '@/lib/itemized-statement';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { CsvExportButton } from './CsvExportButton';
@@ -13,6 +14,9 @@ import { printSectionClassName } from '@/lib/print';
 import { formatCellValue } from '@his-next/i18n';
 
 function cell(row: BookingRow, name: string): unknown {
+  // dot-1810: ban cell local cuoi chua guard nhu lib field/cell (dot-1611)
+  // — entry null/mang runtime crash Object.keys khi render bang.
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
   return key ? row[key] : undefined;
 }
@@ -54,53 +58,100 @@ export function DoctorSchedule() {
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState<string | null>(null);
+  // dot-1963: snapshot bộ lọc ĐÃ submit (applied) cho phân trang — như
+  // ChargeItemCatalog searchedKeyword / DrugUsageDictionary appliedQ /
+  // UsersClient appliedKeyword. Trước đây fetchPage đọc thẳng filters
+  // hiện tại nên sửa khoa/bác sĩ/ngày mà chưa bấm Xem rồi bấm Trang
+  // sau là áp bộ lọc mới ở trang N (bỏ qua trang 1 của bộ lọc mới,
+  // totalPages/records của bộ lọc mới ghép page cũ), xóa ngày rồi
+  // Trang sau còn bypass validate onSubmit: BFF booking-schedule
+  // trim ngày rỗng thành undefined (route đã kiểm) nên gửi khoảng
+  // mặc định phía gốc thay vì báo chọn khoảng ngày.
+  const [appliedFilters, setAppliedFilters] = useState<{
+    ksrq: string;
+    jsrq: string;
+    ks: string;
+    ysgh: string;
+  } | null>(null);
+  const seqRef = useRef(0); // dot-1692: Enter/đổi trang khi nút disabled, trang/tra cũ chậm ghi đè mới
 
-  async function fetchPage(p: number) {
+  async function fetchPage(p: number, f: { ksrq: string; jsrq: string; ks: string; ysgh: string }) {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setNote(null);
     try {
       const qs = new URLSearchParams({
-        ksrq: filters.ksrq,
-        jsrq: filters.jsrq,
+        ksrq: f.ksrq,
+        jsrq: f.jsrq,
         page: String(p),
         rows: '20',
       });
-      if (filters.ks.trim()) qs.set('ks', filters.ks.trim());
-      if (filters.ysgh.trim()) qs.set('ysgh', filters.ysgh.trim());
+      if (f.ks) qs.set('ks', f.ks);
+      if (f.ysgh) qs.set('ysgh', f.ysgh);
       const res = await fetch(`/api/sett/booking-schedule?${qs.toString()}`);
-      const json = (await res.json()) as {
-        ok: boolean;
-        error?: string;
-        note?: string;
-        data?: BookingRow[];
-        pagination?: { page: number; rows: number; records: number | null };
-      };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được lịch trực');
+      const raw = (await res.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+        note?: unknown;
+        data?: unknown;
+        pagination?: unknown;
+      } | null;
+      // dot-1786: pagination chưa tin cậy -> bffObject (mảng -> null, cùng
+      // fallback page/rows/records như nhánh typeof object cũ).
+      const json = raw
+        ? { ok: raw.ok, error: raw.error, note: raw.note, data: raw.data, pagination: bffObject(raw.pagination) }
+        : null;
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được lịch trực'));
         return;
       }
-      setRows(json.data);
-      setPagination(json.pagination ?? { page: p, rows: 20, records: null });
-      setNote(json.note ?? null);
+      setRows(bffObjectRows<BookingRow>(json.data));
+      setPagination(
+        json.pagination && typeof json.pagination === 'object'
+          ? {
+              page: Math.max(1, bffCount(json.pagination.page, p)),
+              rows: Math.max(1, bffCount(json.pagination.rows, 20)),
+              records:
+                typeof json.pagination.records === 'number' &&
+                Number.isInteger(json.pagination.records) &&
+                json.pagination.records >= 0
+                  ? json.pagination.records
+                  : null,
+            }
+          : { page: p, rows: 20, records: null },
+      );
+      setNote(bffNoteText(json?.note));
       setPage(p);
-      setSearched(`${formatCellValue(filters.ksrq)} → ${formatCellValue(filters.jsrq)}`);
+      setSearched(`${formatCellValue(f.ksrq)} → ${formatCellValue(f.jsrq)}`);
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!filters.ksrq || !filters.jsrq) {
+    if (!filters.ksrq.trim() || !filters.jsrq.trim()) {
+      ++seqRef.current; // dot-1692: bản tra cũ không ghi đè lỗi validate
+      setLoading(false);
       setError('Chọn khoảng ngày (từ ngày – đến ngày) để xem lịch trực.');
       return;
     }
+    // dot-1963: chốt applied (đã trim như BFF route trim từng param)
+    // trước khi tra trang 1; phân trang sau đó chỉ dùng bản này.
+    const applied = {
+      ksrq: filters.ksrq.trim(),
+      jsrq: filters.jsrq.trim(),
+      ks: filters.ks.trim(),
+      ysgh: filters.ysgh.trim(),
+    };
+    setAppliedFilters(applied);
     setRows(null);
     setPagination(null);
-    await fetchPage(1);
+    await fetchPage(1, applied);
   }
 
   const totalPages =
@@ -218,8 +269,8 @@ export function DoctorSchedule() {
                 { key: 'ghxmmc', header: 'Hạng mục khám', render: (r: BookingRow) => formatStatementValue(cell(r, 'ghxmmc')) },
                 { key: 'Period', header: 'Buổi trực', render: (r: BookingRow) => periodCell(r) },
                 { key: 'RegFee', header: 'Phí khám', render: (r: BookingRow) => formatBookingMoney(cell(r, 'RegFee')) },
-                { key: 'TotalNum', header: 'Số khám tối đa', render: (r: BookingRow) => formatStatementValue(cell(r, 'TotalNum')) },
-                { key: 'YYNum', header: 'Đã đặt hẹn', render: (r: BookingRow) => formatStatementValue(cell(r, 'YYNum')) },
+                { key: 'TotalNum', header: 'Số khám tối đa', render: (r: BookingRow) => formatCountValue(cell(r, 'TotalNum')) },
+                { key: 'YYNum', header: 'Đã đặt hẹn', render: (r: BookingRow) => formatCountValue(cell(r, 'YYNum')) },
               ]}
               rows={rows}
               emptyTitle="Không có lịch trực nào"
@@ -238,13 +289,13 @@ export function DoctorSchedule() {
           ) : null}
           {totalPages !== null && totalPages > 1 ? (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <AppButton type="button" disabled={loading || page <= 1} onClick={() => fetchPage(page - 1)}>
+              <AppButton type="button" disabled={loading || page <= 1} onClick={() => appliedFilters && fetchPage(page - 1, appliedFilters)}>
                 Trang trước
               </AppButton>
               <span className="text-sm text-slate-600">
                 Trang {page}/{totalPages}
               </span>
-              <AppButton type="button" disabled={loading || page >= totalPages} onClick={() => fetchPage(page + 1)}>
+              <AppButton type="button" disabled={loading || page >= totalPages} onClick={() => appliedFilters && fetchPage(page + 1, appliedFilters)}>
                 Trang sau
               </AppButton>
             </div>

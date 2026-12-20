@@ -1,6 +1,7 @@
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
+import { resolveSafeNextPath } from './safe-next';
 
 /**
  * Nhận phiên SSO .NET (dot-89, UALogin cho portal Sett — theo mẫu dot-84
@@ -36,7 +37,7 @@ export const SSO_SESSION_TTL_SECONDS = 1800;
 export const REDIS_KEY_PREFIX = 'OHIS';
 
 export function ssoRedisKey(token: string): string {
-  return `${REDIS_KEY_PREFIX}:${token}`;
+  return `${REDIS_KEY_PREFIX}:${typeof token === 'string' ? token.trim() : ''}`;
 }
 
 let _client: Redis | null = null;
@@ -76,9 +77,14 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 export function normalizeOperator(raw: unknown): OperatorModel | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
-  const asStr = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+  // dot-1651: identity/org/role toàn khoảng trắng không phải giá trị thật
+  // (userId " " qua guard GetCurrent, roleIdList [" "] chặn enrich menu).
+  const asStr = (v: unknown): string | null =>
+    typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
   const asStrArr = (v: unknown): string[] | null =>
-    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : null;
+    Array.isArray(v)
+      ? [...new Set(v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim()))]
+      : null;
   const asBool = (v: unknown): boolean | undefined =>
     typeof v === 'boolean' ? v : undefined;
   const candidate = {
@@ -118,11 +124,12 @@ export async function validateSsoToken(
   token: string | undefined | null,
   client?: RedisReader,
 ): Promise<OperatorModel | null> {
-  if (!token) return null;
+  const key = typeof token === 'string' ? token.trim() : '';
+  if (!key) return null;
   const redis = client ?? redisClient();
   let raw: string | null;
   try {
-    raw = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
+    raw = await withTimeout(redis.get(ssoRedisKey(key)), 5000);
   } catch {
     return null;
   }
@@ -136,7 +143,7 @@ export async function validateSsoToken(
   const operator = normalizeOperator(parsed);
   if (!operator || (!operator.userId && !operator.userCode)) return null;
   try {
-    await redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS);
+    await redis.expire(ssoRedisKey(key), SSO_SESSION_TTL_SECONDS);
   } catch {
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }
@@ -150,9 +157,7 @@ export async function validateSsoToken(
  * đúng luật này để không mở open-redirect qua route adopt.)
  */
 export function resolveAdoptTarget(next: string | null | undefined): string {
-  if (!next) return '/';
-  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
-  return next;
+  return resolveSafeNextPath(next);
 }
 
 /**

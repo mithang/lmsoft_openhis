@@ -18,6 +18,9 @@ import { NOTICE_ROTATE_MS, nextNoticeIndex } from '@/lib/waiting-room';
 export function WaitingRoomNotices() {
   const notices = latestNotices(HOSPITAL_NOTICES.length);
   const [index, setIndex] = useState(0);
+  // dot-1734: chuyển tay phải reset mốc xoay — trước bấm "Tin tiếp theo"
+  // sát mốc interval thì tin mới bị đổi tự động chỉ sau ~1 giây, chưa đọc kịp.
+  const [rotateKey, setRotateKey] = useState(0);
   const total = notices.length;
   const current = notices[index] ?? null;
 
@@ -27,7 +30,7 @@ export function WaitingRoomNotices() {
       setIndex((i) => nextNoticeIndex(i, total));
     }, NOTICE_ROTATE_MS);
     return () => window.clearInterval(id);
-  }, [total]);
+  }, [total, rotateKey]);
 
   if (!current) {
     return (
@@ -64,7 +67,10 @@ export function WaitingRoomNotices() {
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={() => setIndex((i) => nextNoticeIndex(i, total))}
+          onClick={() => {
+            setIndex((i) => nextNoticeIndex(i, total));
+            setRotateKey((k) => k + 1);
+          }}
           data-testid="waiting-room-next-notice"
           className="min-h-[44px] rounded-md border border-teal-700 px-4 text-sm font-semibold text-teal-800"
         >

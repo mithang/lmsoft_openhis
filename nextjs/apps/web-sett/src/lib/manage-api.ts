@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
+import { pickOrganizeId } from './catalog';
+import { intParamOf } from './money';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 (`BaseData`) — dot-116 #128, CHỈ ĐỌC.
@@ -32,7 +34,8 @@ export const MANAGE_TOKEN_TARGET = 'API.Manage';
 /** Tổ chức demo — fallback khi session thiếu organizeId/topOrganizeId. */
 export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
-const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+// dot-1764: allowlist `.strip()` — chỉ Token được dùng (như admin-ops).
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).strip();
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
@@ -54,7 +57,11 @@ export function decodeJwtExp(token: string): number | null {
     const payload = JSON.parse(
       Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
     ) as { exp?: unknown };
-    return typeof payload.exp === 'number' ? payload.exp : null;
+    // dot-1633: exp=1e999 parse thành Infinity -> cache token vô hạn,
+    // không bao giờ xin lại sau khi token thật hết hạn; exp âm/0 cũng
+    // không phải hạn thật. Chỉ số hữu hạn >0 mới là exp.
+    const exp = (payload as { exp?: unknown } | null)?.exp;
+    return typeof exp === 'number' && Number.isFinite(exp) && exp > 0 ? exp : null;
   } catch {
     return null;
   }
@@ -74,29 +81,37 @@ export async function getManageAppToken(): Promise<string> {
     { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
     AppTokenSchema,
   );
-  const exp = decodeJwtExp(res.Token);
-  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
-  return res.Token;
+  // dot-1637: như admin-ops — Token trắng không cache/gửi, token thật trim.
+  const token = res.Token.trim();
+  if (!token) throw new Error('API gốc cấp mã truy cập không hợp lệ');
+  const exp = decodeJwtExp(token);
+  cachedAppToken = { token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return token;
 }
 
 /** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */
 export function formatManageTimestamp(d = new Date()): string {
+  // dot-1637: Date invalid/runtime lạ thành "NaN-NaN-NaN NaN:NaN:NaN"
+  // gửi xuống gốc; fallback giờ hiện tại như csv/shift-handover.
+  const safe = d instanceof Date && Number.isFinite(d.getTime()) ? d : new Date();
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  return `${String(safe.getFullYear()).padStart(4, '0')}-${p(safe.getMonth() + 1)}-${p(safe.getDate())} ${p(safe.getHours())}:${p(safe.getMinutes())}:${p(safe.getSeconds())}`;
 }
 
 /** Envelope `RequestBus<T>` gửi WebAPI.Manage. */
 export function manageEnvelope<T>(data: T, organizeId: string) {
-  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
+  return { AppId: MANAGE_APP_ID, OrganizeId: pickOrganizeId(organizeId), Timestamp: formatManageTimestamp(), Data: data };
 }
 
 // ---------------------------------------------------------------------------
 // Schemas — khớp field response thật đã probe (14f). Mọi field
-// nullable/optional + `.passthrough()`; chỉ khai field dùng tới.
+// nullable/optional; chỉ khai field dùng tới. dot-1764: `.strip()`
+// allowlist thay `.passthrough()` — ChargeItemCatalog chỉ đọc subset
+// field đã khai, field lạ vendor trả thêm không lọt về browser.
 // ---------------------------------------------------------------------------
 
 const optStr = z.string().nullable().optional();
-const optNum = z.number().nullable().optional();
+const optNum = z.number().finite().nullable().optional(); // dot-1651: giá/tỷ lệ Infinity không qua schema thành JSON null
 
 /** 1 hạng mục thu phí — SysChargeItemVO, GetChargeItemPage (total 23949). */
 export const ChargeItemSchema = z
@@ -117,11 +132,11 @@ export const ChargeItemSchema = z
     sccj: optStr,
     dllx: optStr,
   })
-  .passthrough();
+  .strip();
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
 const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
-  z.object({ rows: z.array(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).passthrough();
+  z.object({ rows: z.array(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).strip();
 
 export interface CatalogPage<T> {
   rows: T[];
@@ -137,10 +152,12 @@ export interface CatalogPage<T> {
 
 /** Kiểm tra + chuẩn hóa page/pageSize query (page 1-based, pageSize 1–100). Sai → throw (BFF trả 400). */
 export function parsePageParams(searchParams: URLSearchParams): { page: number; pageSize: number } {
-  const rawPage = searchParams.get('page');
-  const rawSize = searchParams.get('pageSize');
-  const page = rawPage === null ? 1 : Number(rawPage);
-  const pageSize = rawSize === null ? 20 : Number(rawSize);
+  const rawPage = searchParams?.get?.('page') ?? null;
+  const rawSize = searchParams?.get?.('pageSize') ?? null;
+  // dot-1675: page=0x10/pageSize=1e2 qua Number() thành trang giả —
+  // chỉ nguyên thập phân thuần, còn lại NaN để throw 400 như cũ.
+  const page = rawPage === null ? 1 : intParamOf(rawPage, NaN);
+  const pageSize = rawSize === null ? 20 : intParamOf(rawSize, NaN);
   if (!Number.isInteger(page) || page < 1) throw new Error('Tham số trang không hợp lệ (phải là số nguyên ≥ 1)');
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
     throw new Error('Tham số kích thước trang không hợp lệ (phải là số nguyên 1–100)');
@@ -149,30 +166,41 @@ export function parsePageParams(searchParams: URLSearchParams): { page: number; 
 
 /** Offset 0-based cho action Page từ page 1-based. */
 export function pageOffset(page: number, pageSize: number): number {
-  return (page - 1) * pageSize;
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
+  const safeSize = Number.isInteger(pageSize) && pageSize >= 1 ? Math.min(100, pageSize) : 20;
+  return (safePage - 1) * safeSize;
 }
 
 /** Gói kết quả Page thành CatalogPage (totalPages ≥ 1 kể cả total 0). */
 export function toCatalogPage<T>(rows: T[], total: number, page: number, pageSize: number): CatalogPage<T> {
-  return { rows, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+  const safeRows = Array.isArray(rows) ? rows : [];
+  const safeTotal = Number.isInteger(total) && total >= 0 ? total : safeRows.length;
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
+  const safeSize = Number.isInteger(pageSize) && pageSize >= 1 ? Math.min(100, pageSize) : 20;
+  return { rows: safeRows, total: safeTotal, page: safePage, pageSize: safeSize, totalPages: Math.max(1, Math.ceil(safeTotal / safeSize)) };
 }
 
 /** Body Data cho GetChargeItemPage: keyword qua queryParams.keyword. */
 export function buildChargeItemPageQuery(keyword: string, page: number, pageSize: number) {
-  const kw = keyword.trim();
+  const kw = typeof keyword === 'string' ? keyword.trim() : '';
+  const safeSize = Number.isInteger(pageSize) && pageSize >= 1 ? Math.min(100, pageSize) : 20;
   return {
-    offset: pageOffset(page, pageSize),
-    limit: pageSize,
+    offset: pageOffset(page, safeSize),
+    limit: safeSize,
     queryParams: kw ? { keyword: kw } : {},
   };
 }
 
 /** Nhãn ngoại/nội trú từ mzzybz: 0 chung / 1 ngoại trú / 2 nội trú; khác → mã gốc. */
 export function mzzybzLabel(code: string | null | undefined): string {
-  if (code === '0') return 'Chung (ngoại + nội trú)';
-  if (code === '1') return 'Ngoại trú';
-  if (code === '2') return 'Nội trú';
-  return code ? `Mã ${code} (chưa xác minh ý nghĩa)` : 'Chưa có dữ liệu';
+  // dot-1575: toàn khoảng trắng/runtime không phải chuỗi trước đây thành
+  // "Mã    (...)"/"Mã [object Object] (...)"; mã thật giữ nguyên.
+  if (typeof code !== 'string' || code.trim() === '') return 'Chưa có dữ liệu';
+  const c = code.trim();
+  if (c === '0') return 'Chung (ngoại + nội trú)';
+  if (c === '1') return 'Ngoại trú';
+  if (c === '2') return 'Nội trú';
+  return `Mã ${c} (chưa xác minh ý nghĩa)`;
 }
 
 // ---------------------------------------------------------------------------
@@ -184,12 +212,12 @@ export async function getChargeItemPage(
   organizeId: string,
   opts: { keyword?: string; page?: number; pageSize?: number } = {},
 ): Promise<CatalogPage<ChargeItem>> {
-  const page = opts.page ?? 1;
-  const pageSize = opts.pageSize ?? 20;
+  const page = Number.isInteger(opts?.page) && (opts.page as number) >= 1 ? (opts.page as number) : 1;
+  const pageSize = Number.isInteger(opts?.pageSize) && (opts.pageSize as number) >= 1 ? Math.min(100, opts.pageSize as number) : 20;
   const token = await getManageAppToken();
   const data = await manageClient().post(
     '/api/BaseData/GetChargeItemPage',
-    manageEnvelope(buildChargeItemPageQuery(opts.keyword ?? '', page, pageSize), organizeId),
+    manageEnvelope(buildChargeItemPageQuery(opts?.keyword ?? '', page, pageSize), organizeId),
     PageDataSchema(ChargeItemSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );

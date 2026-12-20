@@ -1,5 +1,7 @@
+import { stripDeniedDynamicColumns } from './dynamic-columns';
 import { settApiUrl } from './env';
 import { settErrorMessage } from './settapi';
+import { bffNoteText, bffObject } from './bff-envelope';
 
 /**
  * dot-154 Sett parity phần 1 — BFF client gọi Sett.API /api/Parity/{action}.
@@ -272,6 +274,167 @@ export function parityErrorMessage(result: ParityResult): string {
   });
 }
 
+/**
+ * dot-1359: action parity duy nhất strip denylist khỏi payload trả browser.
+ * Order_GetList (order_info: Id/OrderNo/OrderType/CardNo/VisitNo/OrderStu/
+ * OrderAmt/PayFee/PayWay/PayLsh/PayTime/patid/CreatorCode/CreateTime) chỉ
+ * nuôi section 'Danh sách đơn hàng' ở /don-hang — không rowAction/hideWhen,
+ * cột hiển thị còn lại (OrderNo/OrderType/VisitNo/OrderStu/OrderAmt/PayFee)
+ * không thuộc denylist, nên strip CardNo/Id/patid/CreatorCode... an toàn,
+ * nhất quán chính sách số thẻ dot-1353 (orders).
+ * KHÔNG strip diện rộng mọi parity action: HospiterRes_GetCardNoInfo cần
+ * CardNo/patid cho rowAction 'Hủy thẻ' (ho-so-benh-nhan), các action danh
+ * tính/đăng ký giữ field tường minh (contact-identity) — strip mù sẽ vỡ.
+ *
+ * dot-1378 rà cột tường minh nhạy cảm/kỹ thuật còn lại toàn SettParityPanel:
+ * không còn cột sfzh/zjh/organizeid/email/mobile/lxrdh/jkkh/sbkh nào; cột
+ * thừa duy nhất là kh 'Số thẻ' ở danh sách đăng ký khám (rowAction mzh,
+ * hideWhen ghzt) + danh sách nội trú (rowAction zyh) — đã bỏ cột ở 3 trang,
+ * strip payload hẹp theo action dưới đây (denylist + key phụ kh/csny không
+ * thuộc denylist chung; KHÔNG thêm kh vào denylist chung vì bảng động/
+ * khối danh tính khác còn dùng kh nghiệp vụ). Alias cùng backend RegList/
+ * InpatientList (không consumer UI) strip cùng để không lách qua BFF.
+ * Cột giữ có consumer/mục đích thật, khóa test dot1378: CardNo/cardNo
+ * (Hủy thẻ/cấp thẻ), patid/patId + csny + phone (tra cứu/nhận diện bệnh
+ * nhân, nhập patid đăng ký), jyyzm (mục đích section tra mã xác thực),
+ * Id/id/CreatorCode/Account/IP (quản trị/audit, rowAction Id).
+ * dot-1471 ngoại lệ hẹp: cột zjh 'Số giấy tờ' ở list BHYT
+ * (bao-hiem-y-te) là cột hiện đúng gốc MedicalInsurance/Index.cshtml:68,
+ * action MedicalInsurance_SelectFilingList không nằm trong map strip
+ * dưới đây nên zjh/nlshow giữ nguyên payload khi backend trả về.
+ * Map: action -> key phụ strip thêm ngoài denylist (hạ thường).
+ */
+const STRIP_DENIED_PARITY_ACTIONS = new Map<string, readonly string[]>([
+  ['Order_GetList', []],
+  // RegList: ghnm/mzh/blh/kh/xm/xb/csny/ks/ys/.../CreatorCode — cột còn lại
+  // mzh/xm/blh/ks/ys/ghf/zlf/ghzt/ghrq + rowKey mzh + hideWhen ghzt an toàn.
+  ['OutpatientReg_SelectRegisterlist', ['kh', 'csny']],
+  ['OutpatientReg_GetRegListJson', ['kh', 'csny']],
+  // InpatientList: syxh/zyh/patid/xm/xb/blh/kh/.../CreatorCode — cột còn lại
+  // zyh/xm/blh/ks/bq/cw/zybz/ryrq/cyrq + rowKey zyh an toàn.
+  ['Inpatient_GetInpatientListJson', ['kh']],
+  ['Inpatient_GridInPatientGridJson', ['kh']],
+  ['AccountManage_PatSearchInfo', ['kh']],
+  ['PatientInHosList_LoadData', ['kh']],
+]);
+
+/**
+ * dot-1408: đóng residual dot-1398 — rybl21 (HospiterRes_CatalogueData,
+ * ParityService.YbCatalogue) trước đây chỉ ẩn hiển thị prm_aac001/
+ * prm_aac002 (định danh cá nhân BHYT) + jyyzm (mã xác thực giao dịch),
+ * payload BFF vẫn mang đủ 3 field về browser. Grep toàn web-sett: không
+ * consumer FE nào đọc prm_aac001/prm_aac002; jyyzm chỉ có consumer ở
+ * section tra mã xác thực riêng (DealGuiAnNotConfirm_GetJyyzmByJylsh,
+ * dot-1378 giữ nguyên) — section rybl21 chỉ hiện prm_ykc010/prm_aac003/
+ * jylsh, không rowAction/hideWhen dùng 3 field trên. Strip hẹp đúng
+ * action + đúng loại rybl21 (rỗng/thiếu catalog = mặc định rybl21 của
+ * backend, chuẩn hóa Trim + hạ thường như backend/panel dot-1398; key
+ * catalog khớp không phân biệt hoa/thường, bất kỳ biến thể nào chỉ về
+ * rybl21/rỗng cũng strip để không lách qua case). Mọi action khác — gồm
+ * lookup jyyzm và các action ghi HospiterRes_S0xsubmit/XnhCancelRybl —
+ * không strip theo nhánh này (dic_sfdl strip từ dot-1438, xem dưới).
+ * dot-1420 (verify W371): .NET Trim coi U+0085 (NEL) là whitespace, JS
+ * trim() thì không — catalog "\u0085rybl21\u0085" lách strip trong khi
+ * backend vẫn chuẩn hóa thành rybl21. Chuẩn hóa thêm \u0085 ở hai đầu
+ * (lệch duy nhất trong tập whitespace .NET; U+FEFF lệch ngược hướng
+ * over-strip an toàn, U+200B cả hai đều không coi là whitespace).
+ *
+ * dot-1432: đóng residual zdinfo/dic_jx của dot-1398/1408. Backend
+ * YbCatalogue `select top 50 *` từ yb_zdinfo/yb_upload_dic_jx, schema
+ * không có trong repo (chỉ biết yb_zdinfo.label qua discovery DB) nên
+ * KHÔNG bịa thêm denylist/allowlist cột. Chỉ strip đúng tập key đã có
+ * bằng chứng không consumer ở hai loại này: hiển thị dot-1398 đã là cột
+ * động qua denylist chung (dynamic-columns: OrganizeId/Id/CreatorCode/
+ * sfzh/CardNo/token-pattern...) + cấm phụ prm_aac001/prm_aac002/jyyzm,
+ * và cả hai section CatalogueData (bao-hiem-y-te, dang-ky-giu-cho) đều
+ * không rowAction/hideWhen/rowKey — key bị ẩn hiển thị không có consumer
+ * FE nào khác, nên bỏ khỏi payload BFF không đổi hành vi. Key nghiệp vụ
+ * ngoài denylist (label, cột catalog thật khác) giữ nguyên cả hiển thị
+ * lẫn payload; cột lạ nhạy cảm ngoài denylist vẫn là residual cần schema
+ * thật. Gate đúng action + loại zdinfo/dic_jx, chuẩn hóa như rybl21
+ * (Trim + U+0085 + hạ thường, key catalog không phân biệt hoa/thường,
+ * bất kỳ biến thể nào chỉ về zdinfo/dic_jx cũng strip).
+ *
+ * dot-1438: cùng audit cho dic_sfdl (`select top 50 *` từ
+ * yb_upload_dic_sfdl) — loại select * cuối cùng của YbCatalogue còn
+ * nguyên payload. Cột tường minh dlmc/ybmc (dot-1331) ngoài denylist nên
+ * giữ nguyên; nếu row thiếu cả hai, cột hiển thị rơi về cột động qua
+ * đúng denylist chung + cấm phụ (sett-catalog-columns) nên tập key đó
+ * không có consumer hiển thị, và 2 section CatalogueData không
+ * rowAction/hideWhen/rowKey — strip khỏi payload không đổi hành vi.
+ * Key nghiệp vụ khác ngoài denylist giữ nguyên (fallback cột động còn
+ * cần); không bịa thêm denylist, cột lạ nhạy cảm ngoài denylist vẫn là
+ * residual cần schema thật. Gate đúng action + loại dic_sfdl, chuẩn hóa
+ * Trim + U+0085 + hạ thường, key catalog không phân biệt hoa/thường.
+ *
+ * dot-1514: đóng residual akc* của dot-1398/1408/1420. Đối chiếu gốc:
+ * prm_akc190 = "Số hiệu khám" (Sett.Web DischargeSettle/Index.cshtml:1231,
+ * CancelIndex.cshtml:558), được gán zyh/mzh/jzbh (CIS DoctorserviceDmnService
+ * :615, MedicalRecordDmnService:2799, Sett DealGuiAnNotConfirm.cshtml:90)
+ * — định danh lượt khám, không phải cột danh mục. prm_akc021 (string) /
+ * prm_akc023 (int) chỉ xuất hiện ở GuianRybl21OutInfoEntity
+ * (VOs_PatientManage.cs:119-120), toàn repo không nhãn/comment/consumer
+ * nào khác — không đoán nhãn, không hiển thị. Cả ba đều không nằm trong
+ * cột rybl21 hiển thị (prm_ykc010/prm_aac003/jylsh), 2 section
+ * CatalogueData không rowAction/hideWhen/rowKey, FE không gửi akc* đi
+ * (grep src) — strip khỏi payload BFF catalogue (rybl21 + select* dùng
+ * chung hằng này, gương CATALOG_EXTRA_DENIED ở sett-catalog-columns)
+ * không đổi hành vi/money/write; lookup jyyzm + action ghi giữ nguyên.
+ */
+const RYBL21_STRIP_KEYS = ['prm_aac001', 'prm_aac002', 'jyyzm', 'prm_akc190', 'prm_akc021', 'prm_akc023'] as const;
+
+/** Giá trị catalog đã chuẩn hóa như backend; null nếu không phải action. */
+function catalogueValues(
+  action: SettParityAction,
+  params: Record<string, unknown>,
+): string[] | null {
+  if (action !== 'HospiterRes_CatalogueData') return null;
+  return Object.entries(params)
+    .filter(([k]) => k.toLowerCase() === 'catalog')
+    .map(([, v]) =>
+      v === null || v === undefined
+        ? ''
+        : String(v).replace(/^[\s\u0085]+|[\s\u0085]+$/g, '').toLowerCase(),
+    );
+}
+
+function isRybl21Catalogue(
+  action: SettParityAction,
+  params: Record<string, unknown>,
+): boolean {
+  const values = catalogueValues(action, params);
+  if (values === null) return false;
+  return values.length === 0 || values.some((v) => v === '' || v === 'rybl21');
+}
+
+function isSelectStarCatalogue(
+  action: SettParityAction,
+  params: Record<string, unknown>,
+): boolean {
+  const values = catalogueValues(action, params);
+  if (values === null) return false;
+  return values.some((v) => v === 'zdinfo' || v === 'dic_jx' || v === 'dic_sfdl');
+}
+
+/** Strip key phụ theo action (đệ quy, không phân biệt hoa/thường, không mutate). */
+function stripExtraParityKeys<T>(value: T, extra: readonly string[]): T {
+  if (extra.length === 0) return value;
+  const denied = new Set(extra.map((k) => k.toLowerCase()));
+  const strip = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(strip);
+    if (v !== null && typeof v === 'object') {
+      const out: Record<string, unknown> = {};
+      for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+        if (denied.has(k.toLowerCase())) continue;
+        out[k] = strip(val);
+      }
+      return out;
+    }
+    return v;
+  };
+  return strip(value) as T;
+}
+
 export async function callSettParity(
   organizeId: string,
   userCode: string,
@@ -279,7 +442,7 @@ export async function callSettParity(
   params: Record<string, unknown>,
 ): Promise<ParityResult> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const key = process.env.SETT_PARITY_KEY;
+  const key = process.env.SETT_PARITY_KEY?.trim();
   if (key) headers['X-Parity-Key'] = key;
   let res: Response;
   try {
@@ -289,8 +452,8 @@ export async function callSettParity(
     signal: AbortSignal.timeout(60000),
     body: JSON.stringify({
       AppId: 'Sett',
-      OrganizeId: organizeId,
-      user: userCode,
+      OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '',
+      user: typeof userCode === 'string' ? userCode.trim() : '',
       methodcode: action,
       paradata: sanitizeParityParams(params),
     }),
@@ -298,13 +461,20 @@ export async function callSettParity(
   } catch {
     throw new Error('Không kết nối được Sett.API (mất kết nối hoặc quá thời gian chờ), vui lòng thử lại');
   }
-  const json = (await res.json().catch(() => null)) as {
-    code?: number;
-    msg?: string;
-    data?: unknown;
-    sub_code?: string | null;
-    sub_msg?: string | null;
-  } | null;
+  // dot-1621: envelope null/mảng/chuỗi -> null; msg/sub_msg/sub_code chỉ
+  // chuỗi có nội dung (object/số crash .trim() hoặc lọt object ra route);
+  // code chỉ số nguyên hữu hạn, còn lại 20000 fail-closed.
+  const raw = bffObject(await res.json().catch(() => null));
+  const json = raw
+    ? {
+        code:
+          typeof raw.code === 'number' && Number.isInteger(raw.code) ? raw.code : undefined,
+        msg: bffNoteText(raw.msg) ?? undefined,
+        data: raw.data,
+        sub_code: bffNoteText(raw.sub_code),
+        sub_msg: bffNoteText(raw.sub_msg),
+      }
+    : null;
   if (!res.ok) {
     // dot-469: HTTP lỗi kèm envelope thì giữ msg/sub_code/sub_msg qua
     // ParityResult để route map thành lỗi, không nuốt thành "HTTP <status>"
@@ -324,7 +494,25 @@ export async function callSettParity(
   return {
     code: json.code ?? 20000,
     msg: json.msg ?? '',
-    data: json.data ?? null,
+    // dot-1359/dot-1378: chỉ action trong map strip denylist + key phụ
+    // (xem STRIP_DENIED_PARITY_ACTIONS); dot-1408: rybl21 strip hẹp 3 key
+    // định danh/mã xác thực (isRybl21Catalogue); dot-1432/dot-1438:
+    // zdinfo/dic_jx/dic_sfdl strip denylist chung + cùng 3 key cấm phụ
+    // (isSelectStarCatalogue),
+    // còn lại nguyên payload.
+    data: STRIP_DENIED_PARITY_ACTIONS.has(action)
+      ? stripExtraParityKeys(
+          stripDeniedDynamicColumns(json.data ?? null),
+          STRIP_DENIED_PARITY_ACTIONS.get(action) ?? [],
+        )
+      : isSelectStarCatalogue(action, params)
+        ? stripExtraParityKeys(
+            stripDeniedDynamicColumns(json.data ?? null),
+            RYBL21_STRIP_KEYS,
+          )
+        : isRybl21Catalogue(action, params)
+          ? stripExtraParityKeys(json.data ?? null, RYBL21_STRIP_KEYS)
+          : (json.data ?? null),
     subCode: json.sub_code ?? null,
     subMsg: json.sub_msg ?? null,
   };

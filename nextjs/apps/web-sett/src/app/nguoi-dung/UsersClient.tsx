@@ -1,9 +1,10 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { bffCount, bffErrorText, bffKeyText, bffObjectRows } from '@/lib/bff-envelope';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -24,16 +25,25 @@ export interface UserRow {
   zt: string | null;
 }
 
+// dot-1764: envelope BFF chưa tin cậy — unknown + guard/bffObjectRows/
+// bffCount/bffErrorText ở caller, không cast thẳng ok/data/total/error.
 interface ListResponse {
-  ok?: boolean;
-  data?: UserRow[];
-  total?: number;
-  error?: string;
+  ok?: unknown;
+  data?: unknown;
+  total?: unknown;
+  error?: unknown;
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1575: như cell danh mục — object/array/bool/toàn khoảng trắng/
+  // Infinity không hiện thô; chuỗi thật + số hữu hạn (mã) giữ nguyên.
+  // dot-1920: chuỗi đệm quanh trim như formatTextValue dot-1909 (ô
+  // tài khoản/tên/mã khoa dòng thô; bffKeyText anh em đã trim từ trước,
+  // vd departmentName hiện "( KS01 )" lệch departmentCode đệm).
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
@@ -43,9 +53,18 @@ export function lockText(locked: boolean | null): string {
   return 'Không rõ';
 }
 
-function shortOrgId(organizeId: string | null): string {
-  if (!organizeId) return '—';
-  return organizeId.length > 13 ? `${organizeId.slice(0, 8)}…` : organizeId;
+function shortOrgId(organizeId: unknown): string {
+  // dot-1611: organizeId runtime số/object không crash .length/.slice.
+  const id = bffKeyText(organizeId);
+  if (!id) return '—';
+  return id.length > 13 ? `${id.slice(0, 8)}…` : id;
+}
+
+/** zt runtime: chỉ mã chuỗi/số hữu hạn mới hiện; object/bool/blank bỏ. */
+function ztText(zt: unknown): string {
+  const code = bffKeyText(zt);
+  if (!code) return '';
+  return ` (${code === '1' ? 'Đang dùng' : code === '0' ? 'Ngừng dùng' : `Trạng thái ${code}`})`;
 }
 
 const PAGE_SIZES = [5, 10] as const;
@@ -67,14 +86,16 @@ export function UsersClient() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+  const seqRef = useRef(0); // dot-1683: đổi trang/lọc nhanh, load cũ chậm ghi đè danh sách của bộ lọc mới
 
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setRows(null);
     setLoadError(null);
     const params = new URLSearchParams({
       offset: String((page - 1) * pageSize),
       limit: String(pageSize),
-      sort: 'Account',
+      sort: 'account', // dot-1754: key allowlist BFF (resolveVendorSort), vendor vẫn nhận Account
       order,
     });
     if (appliedKeyword.trim()) params.set('keyword', appliedKeyword.trim());
@@ -82,15 +103,21 @@ export function UsersClient() {
     try {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
+      if (seq !== seqRef.current) return;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
         throw new Error(
-          body?.error ??
-            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          bffErrorText(
+            body?.error,
+            r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
+          ),
         );
       }
-      setRows(body.data);
-      setTotal(typeof body.total === 'number' ? body.total : body.data.length);
+      // dot-1611: entry hỏng bỏ, total Infinity/âm/lẻ không thành tổng giả.
+      const list = bffObjectRows<UserRow>(body.data);
+      setRows(list);
+      setTotal(bffCount(body.total, list.length));
     } catch (e: unknown) {
+      if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
   }, [page, pageSize, order, appliedKeyword, dept]);
@@ -102,14 +129,15 @@ export function UsersClient() {
   // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về (1 lần, limit lớn).
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc', { credentials: 'same-origin' })
+    fetch('/api/nguoi-dung?offset=0&limit=100&sort=account&order=asc', { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as ListResponse | null;
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
         const seen = new Map<string, string>();
-        for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
+        for (const row of bffObjectRows<UserRow>(body.data)) {
+          const code = bffKeyText(row.departmentCode);
+          if (code && !seen.has(code)) {
+            seen.set(code, bffKeyText(row.departmentName) ?? code);
           }
         }
         if (!cancelled) {
@@ -158,7 +186,10 @@ export function UsersClient() {
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          setAppliedKeyword(keyword);
+          // dot-1825: appliedKeyword trim nhu QueueBoard/CashierDesk
+          // dot-1819 (board thu 3 con sot) — state sach, khong tai lai
+          // thua khi submit lai cung tu khoa khac khoang trang.
+          setAppliedKeyword(keyword.trim());
           setPage(1);
         }}
       >
@@ -242,31 +273,41 @@ export function UsersClient() {
             {
               key: 'account',
               header: 'Tài khoản',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
-                  data-testid={`nguoi-dung-row-${r.account ?? ''}`}
-                  className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
-                >
-                  {text(r.account)}
-                </Link>
-              ),
+              // dot-1832: account rỗng/hỏng (bffKeyText null) trước đây vẫn
+              // link /nguoi-dung/ (quay về danh sách) — link giả; chỉ link
+              // khi có account thật, còn lại hiện —.
+              render: (r: UserRow) => {
+                const account = bffKeyText(r.account);
+                return account ? (
+                  <Link prefetch={false}
+                    href={`/nguoi-dung/${encodeURIComponent(account)}`}
+                    data-testid={`nguoi-dung-row-${account}`}
+                    className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
+                  >
+                    {text(r.account)}
+                  </Link>
+                ) : (
+                  <span className="font-mono text-[13px]">—</span>
+                );
+              },
             },
             { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => text(r.name) },
             {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                r.departmentName ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                bffKeyText(r.departmentName)
+                  ? `${bffKeyText(r.departmentName)} (${text(r.departmentCode)})`
+                  : text(r.departmentCode),
             },
             {
               key: 'org',
               header: 'Tổ chức',
               render: (r: UserRow) =>
-                r.organizeName ? (
-                  r.organizeName
+                bffKeyText(r.organizeName) ? (
+                  bffKeyText(r.organizeName)
                 ) : (
-                  <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
+                  <span title={bffKeyText(r.organizeId) ?? ''} className="font-mono text-[13px]">
                     {shortOrgId(r.organizeId)}
                   </span>
                 ),
@@ -277,25 +318,30 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt !== null && r.zt !== undefined && r.zt !== '' ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {ztText(r.zt)}
                 </span>
               ),
             },
             {
               key: 'detail',
               header: '',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
-                >
-                  Xem chi tiết
-                </Link>
-              ),
+              render: (r: UserRow) => {
+                const account = bffKeyText(r.account);
+                return account ? (
+                  <Link prefetch={false}
+                    href={`/nguoi-dung/${encodeURIComponent(account)}`}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  >
+                    Xem chi tiết
+                  </Link>
+                ) : (
+                  <span>—</span>
+                );
+              },
             },
           ]}
           rows={rows}
-          getRowKey={(row) => row.account ?? row.id ?? ''}
+          getRowKey={(row, i) => bffKeyText(row.account) ?? bffKeyText(row.id) ?? `row-${i}`}
           emptyTitle={appliedKeyword.trim() || dept ? 'Không tìm thấy người dùng nào' : 'Chưa có người dùng nào'}
           emptyDescription={
             appliedKeyword.trim() || dept

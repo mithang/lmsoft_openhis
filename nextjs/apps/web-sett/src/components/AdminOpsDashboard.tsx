@@ -1,8 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
-import { formatCountVi, formatDateTimeVi, formatVND } from '@/lib/money';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatCountVi, formatDateTimeVi, formatTextValue, formatVND } from '@/lib/money';
 import type { InHosRow, OpdRow } from '@/lib/ops-dashboard';
 import {
   buildAdminKpis,
@@ -14,7 +16,7 @@ import {
   type RegRecordFeeRow,
   type RelationRow,
 } from '@/lib/admin-ops-dashboard';
-import { parseSettDateTime } from '@/lib/ops-dashboard';
+import { deptLabel, parseSettDateTime } from '@/lib/ops-dashboard';
 
 /**
  * Dashboard vận hành góc quản trị — tính năng #77 (nghiên cứu đợt 8 §#77),
@@ -68,11 +70,16 @@ const EMPTY_DATA: LoadedData = {
   relations: null,
 };
 
-async function fetchJson<T>(url: string): Promise<T> {
+// dot-1801: data chua tin cay tra unknown; consumer duoi guard
+// Array.isArray/bffObjectRows/total nguyen, generic cu chi la type noi doi.
+async function fetchJson(url: string): Promise<unknown> {
   const res = await fetch(url);
-  const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
-  if (!json.ok) throw new Error(json.error ?? `máy chủ trả lỗi ở ${url}`);
-  return json.data as T;
+  // dot-1754: ok/error unknown đúng runtime, narrowing qua guard/bffErrorText.
+  const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
+  if (!json || typeof json !== 'object' || !json?.ok) {
+    throw new Error(bffErrorText(json?.error, `máy chủ trả lỗi ở ${url}`));
+  }
+  return json.data;
 }
 
 export function AdminOpsDashboard() {
@@ -80,22 +87,28 @@ export function AdminOpsDashboard() {
   const [data, setData] = useState<LoadedData>(EMPTY_DATA);
   const [errors, setErrors] = useState<{ source: SourceKey; message: string }[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  // dot-1700: component fetch duy nhất còn thiếu seq — bấm Làm mới đúp
+  // trước khi nút kịp disabled (hoặc load đầu chồng refresh) thì bản cũ
+  // chậm ghi đè bản mới + tắt loading sớm. Chỉ bản mới nhất được ghi.
+  const seqRef = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
     const next: LoadedData = { ...EMPTY_DATA };
     const nextErrors: { source: SourceKey; message: string }[] = [];
     const calls: [SourceKey, Promise<unknown>][] = [
-      ['registration', fetchJson<{ list?: OpdRow[] }>('/api/sett/registration?rows=50&page=1')],
-      ['in-hos-patients', fetchJson<InHosRow[]>('/api/sett/in-hos-patients')],
-      ['reg-record', fetchJson<RegRecordFeeRow[]>('/api/sett/reg-record?kh=10000')],
-      ['drug-usage', fetchJson<{ total?: number }>('/api/drug-usage?rows=1')],
-      ['drug-formulations', fetchJson<{ total?: number }>('/api/drug-formulations?rows=1')],
-      ['khoa', fetchJson<DeptRow[]>('/api/danh-muc/khoa')],
-      ['khu-benh', fetchJson<AreaRow[]>('/api/danh-muc/khu-benh')],
-      ['khu-theo-khoa', fetchJson<RelationRow[]>('/api/danh-muc/khu-theo-khoa')],
+      ['registration', fetchJson('/api/sett/registration?rows=50&page=1')],
+      ['in-hos-patients', fetchJson('/api/sett/in-hos-patients')],
+      ['reg-record', fetchJson('/api/sett/reg-record?kh=10000')],
+      ['drug-usage', fetchJson('/api/drug-usage?rows=1')],
+      ['drug-formulations', fetchJson('/api/drug-formulations?rows=1')],
+      ['khoa', fetchJson('/api/danh-muc/khoa')],
+      ['khu-benh', fetchJson('/api/danh-muc/khu-benh')],
+      ['khu-theo-khoa', fetchJson('/api/danh-muc/khu-theo-khoa')],
     ];
     const settled = await Promise.allSettled(calls.map(([, p]) => p));
+    if (seq !== seqRef.current) return;
     settled.forEach((r, i) => {
       const source = calls[i][0];
       if (r.status === 'rejected') {
@@ -103,44 +116,59 @@ export function AdminOpsDashboard() {
         return;
       }
       const v = r.value;
+      // dot-1637: envelope ok nhưng data:null/số/chuỗi — (v).list/.total
+      // crash trong forEach làm load() kẹt loading, không nguồn nào hiện.
+      // Chỉ object thường mới đọc list/total, còn lại lỗi dạng dữ liệu.
+      const obj = bffObject(v); // dot-1754: narrowing dùng chung, list/total unknown
       switch (source) {
         case 'registration':
-          next.opdRows = Array.isArray((v as { list?: unknown }).list) ? (v as { list: OpdRow[] }).list : null;
+          next.opdRows = Array.isArray(obj?.list) ? bffObjectRows<OpdRow>(obj.list) : null;
           if (next.opdRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'in-hos-patients':
-          next.inHosRows = Array.isArray(v) ? (v as InHosRow[]) : null;
+          next.inHosRows = Array.isArray(v) ? bffObjectRows<InHosRow>(v) : null;
           if (next.inHosRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'reg-record':
-          next.regRecordRows = Array.isArray(v) ? (v as RegRecordFeeRow[]) : null;
+          next.regRecordRows = Array.isArray(v) ? bffObjectRows<RegRecordFeeRow>(v) : null;
           if (next.regRecordRows === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'drug-usage':
-          next.drugUsageCount = typeof (v as { total?: unknown }).total === 'number' ? (v as { total: number }).total : null;
+          next.drugUsageCount = typeof obj?.total === 'number' &&
+            Number.isInteger(obj.total) &&
+            obj.total >= 0
+            ? obj.total
+            : null;
           if (next.drugUsageCount === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'drug-formulations':
-          next.drugFormulationCount = typeof (v as { total?: unknown }).total === 'number' ? (v as { total: number }).total : null;
+          next.drugFormulationCount = typeof obj?.total === 'number' &&
+            Number.isInteger(obj.total) &&
+            obj.total >= 0
+            ? obj.total
+            : null;
           if (next.drugFormulationCount === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'khoa':
-          next.departments = Array.isArray(v) ? (v as DeptRow[]) : null;
+          next.departments = Array.isArray(v) ? bffObjectRows<DeptRow>(v) : null;
           if (next.departments === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'khu-benh':
-          next.areas = Array.isArray(v) ? (v as AreaRow[]) : null;
+          next.areas = Array.isArray(v) ? bffObjectRows<AreaRow>(v) : null;
           if (next.areas === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
         case 'khu-theo-khoa':
-          next.relations = Array.isArray(v) ? (v as RelationRow[]) : null;
+          next.relations = Array.isArray(v) ? bffObjectRows<RelationRow>(v) : null;
           if (next.relations === null) nextErrors.push({ source, message: 'Máy chủ trả dữ liệu không đúng dạng' });
           break;
       }
     });
     setData(next);
     setErrors(nextErrors);
-    setLastUpdated(new Date());
+    // dot-1747: "Cập nhật lần cuối" chỉ đóng dấu khi đủ mọi nguồn tải
+    // được; lỗi một phần/toàn bộ thì giữ mốc lần đủ gần nhất, không ghi
+    // giờ mới như thể góc quản trị vừa cập nhật xong.
+    if (nextErrors.length === 0) setLastUpdated(new Date());
     setLoading(false);
   }, []);
 
@@ -378,8 +406,8 @@ export function AdminOpsDashboard() {
             {longest ? (
               <>
                 <p className="mt-1 min-w-0 break-words text-sm text-slate-700">
-                  {longest.brxm ?? '—'} · Số khám bệnh {longest.mzh ?? '—'} · {longest.ksmc ?? 'Chưa phân khoa'} · Số
-                  thứ tự {longest.queno ?? '—'} · Đăng ký {formatDateTimeVi(longest.ghsj)}
+                  {formatTextValue(longest.brxm)} · Số khám bệnh {formatTextValue(longest.mzh)} · {deptLabel(longest.ksmc)} · Số
+                  thứ tự {formatCountValue(longest.queno)} · Đăng ký {formatDateTimeVi(longest.ghsj)}
                 </p>
                 <p className="mt-1 text-sm text-slate-600">
                   Dữ liệu mẫu từ 2024 — ca này trên giấy tờ đã chờ{' '}

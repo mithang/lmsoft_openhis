@@ -25,12 +25,19 @@ import { dedupeRows, type Row } from './patient-lookup';
 import {
   dischargeSummaryUrl,
   formatDischargeDate,
+  hasDischargeSummaryKey,
   isDischarged,
   toDischargeEntry,
   type DischargeEntry,
 } from './discharge-list';
 
-export { dischargeSummaryUrl, formatDischargeDate, isDischarged, toDischargeEntry };
+export {
+  dischargeSummaryUrl,
+  formatDischargeDate,
+  hasDischargeSummaryKey,
+  isDischarged,
+  toDischargeEntry,
+};
 export type { DischargeEntry };
 
 /** Một dòng trong danh sách nội trú = cùng shape với mục ra viện #45. */
@@ -72,8 +79,9 @@ export function filterInHosByStatus(rows: Row[], status: InHosFilter): Row[] {
  * mã khác) — vd "Đang nằm (mã zybz: 1)".
  */
 export function inHosStatusText(entry: InHosEntry): string {
-  if (entry.zybz === '3') return 'Đã xuất viện (mã 3)';
-  if (entry.zybz) return `Đang nằm (mã ${entry.zybz})`;
+  const zybz = typeof entry?.zybz === 'string' && entry.zybz.trim() !== '' ? entry.zybz.trim() : null;
+  if (zybz === '3') return 'Đã xuất viện (mã 3)';
+  if (zybz) return `Đang nằm (mã ${zybz})`;
   return 'Đang nằm';
 }
 

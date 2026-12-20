@@ -12,15 +12,23 @@
  *   chặn autoplay) và không tắt tiếng; mọi trường hợp còn lại trả lý do rõ
  *   ràng để giao diện ghi chú, không đọc lén.
  */
+import { formatCountValue } from './booking-esb';
 import type { QueueRow } from './queue-board';
 
-/** Ghép câu gọi số từ queno + brxm + ksmc; thiếu field thì bỏ phần đó. */
+/**
+ * Ghép câu gọi số từ queno + brxm + ksmc; thiếu field thì bỏ phần đó.
+ * dot-1531: queno gốc short?/int? nullable (RegisteredInfoRespVO/
+ * TreatEntityDTO) — 0 thật vẫn gọi "Mời số 0", null/rỗng/NaN/Infinity/
+ * object runtime -> bỏ phần số như thiếu field, không đọc "Mời số NaN".
+ */
 export function buildCallAnnouncement(row: QueueRow): string {
+  const safe = (typeof row === 'object' && row !== null && !Array.isArray(row) ? row : {}) as QueueRow;
   const parts: string[] = [];
-  if (row.queno !== null && row.queno !== undefined) parts.push(`Mời số ${row.queno}`);
-  const name = (row.brxm ?? '').trim();
+  const queno = formatCountValue(safe.queno);
+  if (queno !== '—') parts.push(`Mời số ${queno}`);
+  const name = typeof safe.brxm === 'string' ? safe.brxm.trim() : ''; // dot-1575: runtime lạ không crash/đọc thô
   if (name !== '') parts.push(`bệnh nhân ${name}`);
-  const dept = (row.ksmc ?? '').trim();
+  const dept = typeof safe.ksmc === 'string' ? safe.ksmc.trim() : '';
   if (dept !== '') parts.push(`vào phòng khám ${dept}`);
   if (parts.length === 0) return 'Mời bệnh nhân vào phòng khám';
   return parts.join(', ');
@@ -34,8 +42,8 @@ export interface VoiceLike {
 
 /** Chọn giọng tiếng Việt đầu tiên (lang bắt đầu bằng "vi", không phân biệt hoa thường). */
 export function pickVietnameseVoice(voices: readonly VoiceLike[]): VoiceLike | null {
-  for (const v of voices) {
-    if ((v.lang ?? '').toLowerCase().startsWith('vi')) return v;
+  for (const v of Array.isArray(voices) ? voices : []) {
+    if (typeof v === 'object' && v !== null && typeof v.lang === 'string' && v.lang.toLowerCase().startsWith('vi')) return v; // dot-1575
   }
   return null;
 }
@@ -58,7 +66,14 @@ export function pushRecentCall(
   entry: CalledEntry,
   max = 5,
 ): CalledEntry[] {
-  return [entry, ...list.filter((e) => e.key !== entry.key)].slice(0, max);
+  const valid = (Array.isArray(list) ? list : []).filter(
+    (e) => typeof e === 'object' && e !== null && typeof e.key === 'string' && e.key.trim() !== '',
+  );
+  const cap = typeof max === 'number' && Number.isInteger(max) && max >= 0 ? max : 5;
+  if (typeof entry !== 'object' || entry === null || typeof entry.key !== 'string' || entry.key.trim() === '') {
+    return valid.slice(0, cap);
+  }
+  return [entry, ...valid.filter((e) => e.key !== entry.key)].slice(0, cap);
 }
 
 /** Utterance tối thiểu cần cho việc đọc to (khớp SpeechSynthesisUtterance). */

@@ -24,6 +24,7 @@
  */
 
 import { dedupeRows, normalizeLookupCode, type Row } from './patient-lookup';
+import { dynamicColumnKeys } from './dynamic-columns';
 
 /** Một đợt nằm viện sau khi gộp: khung hành chính từ InHosPatientQuery. */
 export interface InHosSummaryEntry {
@@ -50,18 +51,22 @@ export interface InHosSummaryEntry {
 
 /** Lấy giá trị field không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
 function field(row: Row, name: string): unknown {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const k = Object.keys(row).find((x) => x.toLowerCase() === name.toLowerCase());
   return k ? row[k] : undefined;
 }
 
 function asString(v: unknown): string | null {
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number') return String(v);
+  // dot-1575: số không hữu hạn không phải mã/tên thật ("Infinity"/"NaN").
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return null;
 }
 
 function asNumber(v: unknown): number | null {
-  return typeof v === 'number' && !Number.isNaN(v) ? v : null;
+  // dot-1575: Infinity lọt qua !isNaN thành queno/zyts/ghf/zlf/tổng phí
+  // không hữu hạn ở entry; chỉ số hữu hạn, 0 thật giữ nguyên.
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 
 /**
@@ -70,9 +75,11 @@ function asNumber(v: unknown): number | null {
  * nghĩa — hiển thị "Mã zybz: X (chưa rõ nghĩa)".
  */
 export function zybzLabel(zybz: string | null): string {
-  if (zybz === null) return '—';
-  if (zybz === '3') return 'Đã xuất viện (mã 3)';
-  return `Mã ${zybz} (chưa rõ nghĩa)`;
+  // dot-1575: toàn khoảng trắng/object runtime -> '—', không "Mã    /[object Object]".
+  if (typeof zybz !== 'string' || zybz.trim() === '') return '—';
+  const c = zybz.trim();
+  if (c === '3') return 'Đã xuất viện (mã 3)';
+  return `Mã ${c} (chưa rõ nghĩa)`;
 }
 
 /** Các lần gọi BFF cho 1 mã tra cứu (zyh hoặc kh) — thứ tự = thứ tự khối hiển thị. */
@@ -112,6 +119,7 @@ export function mergeInHosSummary(patients: Row[]): InHosSummaryEntry | null {
 
 /** Nhãn các field hành chính chưa có ở đợt này (hiển thị rõ, không giấu). */
 export function summaryMissingLabels(entry: InHosSummaryEntry): string[] {
+  entry = (typeof entry === 'object' && entry !== null ? entry : {}) as InHosSummaryEntry;
   const missing: string[] = [];
   if (!entry.bqmc) missing.push('khu');
   if (!entry.cw) missing.push('giường');
@@ -122,9 +130,7 @@ export function summaryMissingLabels(entry: InHosSummaryEntry): string[] {
   return missing;
 }
 
-/** Cột bảng động = hợp các key Sett.API trả về (thứ tự xuất hiện), không đoán trước. */
+/** Cột bảng động = hợp key Sett.API trả về, đã lọc denylist dot-1338. */
 export function dynamicColumns(rows: Row[]): string[] {
-  const keys: string[] = [];
-  for (const r of rows) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
-  return keys;
+  return dynamicColumnKeys(rows);
 }

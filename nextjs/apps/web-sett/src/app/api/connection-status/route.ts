@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDepartList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -32,11 +33,21 @@ export async function GET(req: NextRequest) {
     const r = probes[i];
     const blocked = BLOCKED_INTEGRATIONS.find((b) => b.id === d.id);
     if (r?.status === 'fulfilled') {
-      const value = r.value as unknown[];
-      const count = Array.isArray(value) ? value.length : undefined;
+      const value = r.value as unknown;
+      // dot-1633: getSysUserPage trả {total, rows} không phải mảng —
+      // trước đây detail luôn 'Kết nối được' mất số người dùng thật.
+      const total =
+        value !== null && typeof value === 'object' && !Array.isArray(value)
+          ? (value as { total?: unknown }).total
+          : undefined;
+      const count = Array.isArray(value)
+        ? value.length
+        : typeof total === 'number' && Number.isInteger(total) && total >= 0
+          ? total
+          : undefined;
       return { ...d, reachable: true, blocked: false, detail: count !== undefined ? `${count} mục` : 'Kết nối được', unlock: blocked?.unlock ?? '' };
     }
-    const reason = r?.status === 'rejected' ? String(r.reason) : 'Không rõ lỗi';
+    const reason = r?.status === 'rejected' ? friendlyErrorMessage(r.reason, 'Không rõ lỗi') : 'Không rõ lỗi'; // dot-1633: String(object) -> '[object Object]' lọt ra client
     return { ...d, reachable: false, blocked: true, detail: reason, unlock: blocked?.unlock ?? '' };
   });
   return NextResponse.json({ ok: true, data: results });

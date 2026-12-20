@@ -59,9 +59,10 @@ export function buildVisitChoices(regRecords: Row[], registrations: Row[]): Kios
 
 /** Dòng registration của đúng 1 mzh (để hiện kết quả sau khi bệnh nhân chọn). */
 export function registrationRowsForMzh(registrations: Row[], mzh: string): Row[] {
-  const want = mzh.trim();
+  const want = typeof mzh === 'string' ? mzh.trim() : '';
   if (!want) return [];
-  return registrations.filter((r) => {
+  return (Array.isArray(registrations) ? registrations : []).filter((r) => {
+    if (typeof r !== 'object' || r === null || Array.isArray(r)) return false;
     const k = Object.keys(r).find((x) => x.toLowerCase() === 'mzh');
     const v = k ? r[k] : undefined;
     return typeof v === 'string' && v.trim() === want;

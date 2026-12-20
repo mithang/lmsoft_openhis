@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
+import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
-import { formatDateTimeVi, formatVND } from '@/lib/money';
+import { formatDateTimeVi, formatTextValue, formatVND } from '@/lib/money';
 
 /**
  * Tra cứu hồ sơ đăng ký + tiền phí đã thu — dữ liệu THẬT qua BFF
@@ -25,28 +26,40 @@ interface RegRecordRow {
 
 export function RegRecordSearch() {
   const [loading, setLoading] = useState(false);
+  const seqRef = useRef(0); // dot-1692: Enter khi nút disabled vẫn submit, tra cũ chậm ghi đè tra mới
   const [rows, setRows] = useState<RegRecordRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState({ kh: '', mzh: '' });
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setRows(null);
     try {
-      const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
+      // dot-1819: khoa toan khoang trang khong gui lam khoa that (BFF
+      // reg-record trim -> 400 can khoa), khoa that trim nhu BFF.
+      const qs = new URLSearchParams(
+        Object.fromEntries(
+          Object.entries(filters)
+            .filter(([, v]) => v.trim() !== '')
+            .map(([k, v]) => [k, v.trim()] as const),
+        ),
+      );
       const res = await fetch(`/api/sett/reg-record?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; data?: RegRecordRow[] };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      // dot-1770: envelope unknown + guard/bffObjectRows, không cast thẳng.
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
-      setRows(json.data);
+      setRows(bffObjectRows<RegRecordRow>(json.data));
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -91,9 +104,9 @@ export function RegRecordSearch() {
             <AppTable
               caption="Hồ sơ đăng ký + phí đã thu"
               columns={[
-                { key: 'mzh', header: 'Số khám bệnh', render: (r) => r.mzh ?? '—' },
-                { key: 'xm', header: 'Họ tên', render: (r) => r.xm ?? '—' },
-                { key: 'blh', header: 'Số bệnh án', render: (r) => r.blh ?? '—' },
+                { key: 'mzh', header: 'Số khám bệnh', render: (r) => formatTextValue(r.mzh) },
+                { key: 'xm', header: 'Họ tên', render: (r) => formatTextValue(r.xm) },
+                { key: 'blh', header: 'Số bệnh án', render: (r) => formatTextValue(r.blh) },
                 { key: 'ghrq', header: 'Giờ đăng ký', render: (r) => formatDateTimeVi(r.ghrq) },
                 { key: 'ghf', header: 'Phí khám', render: (r) => formatVND(r.ghf) },
                 { key: 'zlf', header: 'Phí điều trị', render: (r) => formatVND(r.zlf) },

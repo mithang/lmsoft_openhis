@@ -14,8 +14,26 @@ import type { Department } from './admin-ops';
  */
 
 /** OrganizeId của user trong session (ưu tiên org trực tiếp, fallback top). */
+export function pickOrganizeId(...values: unknown[]): string {
+  for (const v of values) {
+    if (typeof v === 'string' && v.trim() !== '') return v.trim();
+  }
+  return '';
+}
+
 export function resolveOrganizeId(operator: OperatorModel): string {
-  return operator.organizeId ?? operator.topOrganizeId ?? '';
+  // dot-1590: org runtime object/toàn khoảng trắng thành khóa lọc giả.
+  return pickOrganizeId(operator?.organizeId, operator?.topOrganizeId);
+}
+
+/**
+ * OrganizeId cho envelope Sett/BaseAPI: giữ ưu tiên topOrganizeId như các
+ * route cũ, nhưng top trắng/thiếu thì rơi về organizeId thật thay vì gửi
+ * "   "/"" xuống gốc (dot-1651; tiền lệ users/baseapi top ?? organize).
+ * Org thật giữ nguyên giá trị, chỉ bỏ khoảng trắng quanh mã.
+ */
+export function resolveTopOrganizeId(operator: OperatorModel): string {
+  return pickOrganizeId(operator?.topOrganizeId, operator?.organizeId);
 }
 
 type OrgRow = Record<string, unknown>;
@@ -27,11 +45,17 @@ type OrgRow = Record<string, unknown>;
  * Org rỗng → trả nguyên danh sách (không lọc lén).
  */
 export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[] {
-  if (!organizeId) return rows;
-  const want = organizeId.toLowerCase();
-  return rows.filter((r) => {
-    const org = typeof r['organizeId'] === 'string' ? r['organizeId'].toLowerCase() : null;
-    const top = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].toLowerCase() : null;
+  const list = Array.isArray(rows) ? rows : [];
+  if (typeof organizeId !== 'string' || organizeId.trim() === '') return list;
+  const want = organizeId.trim().toLowerCase();
+  return list.filter((r) => {
+    if (typeof r !== 'object' || r === null || Array.isArray(r)) return false;
+    // dot-1664: org " org1 "/"   " trước đây không khớp/không rỗng nên
+    // dòng khoa thật bị loại; trim + trắng = không có thông tin org.
+    const orgRaw = typeof r['organizeId'] === 'string' ? r['organizeId'].trim().toLowerCase() : '';
+    const topRaw = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].trim().toLowerCase() : '';
+    const org = orgRaw === '' ? null : orgRaw;
+    const top = topRaw === '' ? null : topRaw;
     if (!org && !top) return true;
     return org === want || top === want;
   });
@@ -39,6 +63,7 @@ export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[
 
 /** Bỏ dấu tiếng Việt để tìm kiếm client-side không cần gõ dấu. */
 export function foldVi(s: string): string {
+  if (typeof s !== 'string') return '';
   return s
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -50,25 +75,50 @@ export function foldVi(s: string): string {
 
 /** Tìm khoa client-side theo mã / tên / mã vần (py) / mã BHYT (ybksbm). */
 export function searchDepartments(rows: Department[], keyword: string): Department[] {
+  const list = Array.isArray(rows) ? rows : [];
   const kw = foldVi(keyword);
-  if (!kw) return rows;
-  return rows.filter((r) =>
-    [r.code, r.name, r.py, r.ybksbm].some((v) => typeof v === 'string' && foldVi(v).includes(kw)),
+  if (!kw) return list;
+  return list.filter(
+    (r) =>
+      typeof r === 'object' &&
+      r !== null &&
+      [r.code, r.name, r.py, r.ybksbm].some(
+        (v) =>
+          (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))) &&
+          foldVi(String(v)).includes(kw),
+      ),
   );
 }
 
 /** Sắp xếp khoa theo mã rồi tên (ổn định, không đổi mảng gốc). */
 export function sortDepartments(rows: Department[]): Department[] {
-  return [...rows].sort((a, b) => {
-    const byCode = String(a.code ?? '').localeCompare(String(b.code ?? ''), 'vi');
+  // dot-1935: code/name qua DepartmentSchema optStr khong transform nen
+  // dem CHAR giu nguyen; khoa key tho lam " KS02 " xep truoc "KS01"
+  // (localeCompare coi dau cach truoc chu) va hoa ma thi ten dem cung
+  // sai thu tu, lech activeDepartments/UsersClient da trim truoc khi
+  // sort. Trim khoa sap xep tai goc; gia tri dong giu nguyen, blank/
+  // object/bool/Infinity -> '' nhu cu, so huu han giu.
+  const key = (v: unknown): string =>
+    typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+  return [...(Array.isArray(rows) ? rows : [])].sort((a, b) => {
+    const byCode = key(a?.code).localeCompare(key(b?.code), 'vi');
     if (byCode !== 0) return byCode;
-    return String(a.name ?? '').localeCompare(String(b.name ?? ''), 'vi');
+    return key(a?.name).localeCompare(key(b?.name), 'vi');
   });
 }
 
 /** Nhãn cờ 0/1 vendor (zxks khoa thực hiện, zlks khoa điều trị...): khác → mã gốc. */
 export function flagLabel(v: unknown): string {
-  if (v === '1' || v === 1 || v === true) return 'Có';
-  if (v === '0' || v === 0 || v === false) return 'Không';
-  return v === null || v === undefined || v === '' ? '—' : `Mã ${String(v)}`;
+  // dot-1888: co " 1 "/" 0 " (CHAR dem) truoc day roi ve nhanh fallback
+  // "Ma 1"/"Ma 0" du fallback da trim — nhan la thay vi Co/Khong nhu
+  // mzzybzLabel/zybzLabel anh em da trim truoc khi so.
+  const code = typeof v === 'string' ? v.trim() : v;
+  if (code === '1' || code === 1 || code === true) return 'Có';
+  if (code === '0' || code === 0 || code === false) return 'Không';
+  // dot-1575: object/array/toàn khoảng trắng/Infinity trước đây thành
+  // "Mã [object Object]"/"Mã    "/"Mã Infinity"; mã thật (chuỗi có nội
+  // dung/số hữu hạn) giữ nguyên, còn lại -> '—'.
+  if (typeof v === 'string' && v.trim() !== '') return `Mã ${v.trim()}`;
+  if (typeof v === 'number' && Number.isFinite(v)) return `Mã ${v}`;
+  return '—';
 }

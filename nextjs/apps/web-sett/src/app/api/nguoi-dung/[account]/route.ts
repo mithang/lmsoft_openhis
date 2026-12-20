@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  DEPT_FILTER_FETCH_LIMIT,
   fetchSysUserPage,
+  findUserByAccount,
   getUsersOperator,
   usersError,
   usersUnauthorized,
@@ -21,7 +23,10 @@ export async function GET(
 ) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
-  const account = decodeURIComponent((await params).account ?? '').trim();
+  // dot-1633: Next đã decode params 1 lần — decode lần nữa crash
+  // URIError với account chứa '%' thật (vd '100%') và biến account
+  // 'a%20b' thành 'a b' tra sai người. Dùng nguyên param, chỉ trim.
+  const account = ((await params).account ?? '').trim();
   if (!account) {
     return NextResponse.json(
       { ok: false, error: 'Thiếu mã tài khoản', kind: 'VALIDATION' },
@@ -29,16 +34,18 @@ export async function GET(
     );
   }
   try {
+    // dot-1637: keyword gốc khớp Contains(Account) HOẶC Contains(Name)
+    // (SysUserDmnService) — limit 10 làm account thật rơi khỏi trang
+    // đầu khi >10 dòng chứa chuỗi (tên chứa account) -> 404 giả. Lấy
+    // cùng trần 1000 như lọc khoa ở fetchSysUserPage rồi khớp chính xác.
     const page = await fetchSysUserPage(operator, {
       offset: 0,
-      limit: 10,
+      limit: DEPT_FILTER_FETCH_LIMIT,
       sort: 'account',
       order: 'asc',
       keyword: account,
     });
-    const row = page.rows.find(
-      (r) => typeof r.account === 'string' && r.account.toLowerCase() === account.toLowerCase(),
-    );
+    const row = findUserByAccount(page.rows, account); // dot-1905: trim phia dong tho
     if (!row) {
       return NextResponse.json(
         { ok: false, error: 'Không tìm thấy người dùng', kind: 'NOT_FOUND' },

@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
+import { useEffect, useRef, useState } from 'react';
 import { fieldLabel } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { printSectionClassName } from '@/lib/print';
-import { formatCountVi, formatDecimalVi } from '@/lib/money';
+import { formatStatementValue } from '@/lib/itemized-statement';
+import { dynamicColumnKeys } from '@/lib/dynamic-columns';
 import { RecentLookups } from './RecentLookups';
 import {
   clearRecentLookups,
@@ -49,11 +51,12 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
   const [filters, setFilters] = useState({ ywlx: '1', mzh: initialMzh, kh: '', zyh: '', sqdh: '' });
   /** Lịch sử tra cứu gần đây (#27): lưu cục bộ, nạp sau mount (tránh SSR). */
   const [recent, setRecent] = useState<RecentLookup[]>([]);
+  const seqRef = useRef(0); // dot-1683: bấm recent khi tra/chi tiết cũ đang chạy -> bản cũ ghi đè + ghi lịch sử sai BN
   useEffect(() => {
     setRecent(loadRecentLookups());
   }, []);
 
-  async function fetchDetail(sqdh: string, ywlx: string) {
+  async function fetchDetail(sqdh: string, ywlx: string, seq = ++seqRef.current) {
     setDetailLoading(true);
     setDetailError(null);
     setDetailNote(null);
@@ -62,45 +65,59 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
     try {
       const qs = new URLSearchParams({ sqdh, ywlx });
       const res = await fetch(`/api/sett/lis-report-detail?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: Row[] };
-      if (!json.ok || !json.data) {
-        setDetailError(json.error ?? 'Không tải được chi tiết báo cáo');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setDetailError(bffErrorText(json?.error, 'Không tải được chi tiết báo cáo'));
         return;
       }
-      setDetailRows(json.data);
-      setDetailNote(json.note ?? null);
+      setDetailRows(bffObjectRows<Row>(json.data));
+      setDetailNote(bffNoteText(json?.note));
     } catch {
+      if (seq !== seqRef.current) return;
       setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setDetailLoading(false);
+      if (seq === seqRef.current) setDetailLoading(false);
     }
   }
 
   /** Chạy tra cứu mới với 1 bộ lọc (dùng chung cho submit form + chọn từ lịch sử gần đây). */
   async function runLookup(f: typeof filters) {
+    const seq = ++seqRef.current;
     setLoading(true);
+    setDetailLoading(false);
     setError(null);
     setNote(null);
     setRows(null);
     setDetailRows(null);
+    setDetailNote(null);
+    setDetailError(null);
     setDetailSqdh(null);
     try {
       // Nhập thẳng sqdh -> tra chi tiết luôn (đúng field gốc Detail).
       if (f.sqdh.trim()) {
-        await fetchDetail(f.sqdh.trim(), f.ywlx);
+        await fetchDetail(f.sqdh.trim(), f.ywlx, seq);
         return;
       }
       const qs = new URLSearchParams(
-        Object.fromEntries(Object.entries(f).filter(([k, v]) => k !== 'sqdh' && v !== '')),
+        // dot-1819: mzh/kh/zyh toan khoang trang khong thanh khoa gia,
+        // khoa that trim nhu BFF lis-report (ywlx select trim vo hai).
+        Object.fromEntries(
+          Object.entries(f)
+            .filter(([k, v]) => k !== 'sqdh' && v.trim() !== '')
+            .map(([k, v]) => [k, v.trim()] as const),
+        ),
       );
       const res = await fetch(`/api/sett/lis-report?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: Row[] };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
-      setRows(json.data);
-      setNote(json.note ?? null);
+      const rows = bffObjectRows<Row>(json.data);
+      setRows(rows);
+      setNote(bffNoteText(json?.note));
       // Lịch sử tra cứu gần đây (#27): chỉ ghi khi tra cứu đã chạy xong (kể
       // cả 0 dòng) và có mã BN (mzh/kh/zyh); tra thẳng sqdh thì không ghi
       // (sqdh là số phiếu, không phải mã BN). Ghi kèm TRƯỜNG đã dùng
@@ -116,7 +133,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
         setRecent(
           recordRecentLookup({
             code: patientCode,
-            name: nameFromRows(json.data),
+            name: nameFromRows(rows),
             at: new Date().toISOString(),
             field,
             ywlx: f.ywlx === '2' ? '2' : '1',
@@ -124,9 +141,10 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
         );
       }
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -163,24 +181,24 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
     setRecent([]);
   }
 
-  const val = (v: unknown): string => {
-    if (v === null || v === undefined) return '—';
-    if (typeof v === 'number') return Number.isInteger(v) ? formatCountVi(v) : formatDecimalVi(v, 2);
-    if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-    return String(v);
-  };
+  // dot-1575: val cũ là bản sao formatStatementValue trước dot-1531/1545
+  // (như PatientLookup dot-1561) — object/array "[object Object]"/"1,2",
+  // rỗng/toàn khoảng trắng ô trống, Infinity "∞". Dùng chung helper
+  // fail-closed; số/chuỗi/bool thật giữ nguyên, không gán đơn vị tiền.
+  const val = (v: unknown): string => formatStatementValue(v);
 
-  /** Cột bảng = hợp các key Sett.API trả về (thứ tự xuất hiện), không đoán trước. */
-  const columnsOf = (rs: Row[]) => {
-    const keys: string[] = [];
-    for (const r of rs) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
-    return keys.map((k) => ({ key: k, header: fieldLabel(k), render: (r: Row) => val(r[k]) }));
-  };
+  /** Cột bảng = hợp key Sett.API trả về, đã lọc denylist dot-1338. */
+  const columnsOf = (rs: Row[]) =>
+    dynamicColumnKeys(rs).map((k) => ({ key: k, header: fieldLabel(k), render: (r: Row) => val(r[k]) }));
 
   const sqdhOf = (r: Row): string | null => {
+    // dot-1810: nhu sqdhOf patient-lookup — entry null/mang khong crash
+    // Object.keys; sqdh toan khoang trang khong thanh nut Xem chi tiet
+    // gia (BFF trim -> 400), sqdh co khoang trang quanh trim nhu khoa that.
+    if (typeof r !== 'object' || r === null || Array.isArray(r)) return null;
     const k = Object.keys(r).find((x) => x.toLowerCase() === 'sqdh');
     const v = k ? r[k] : undefined;
-    return typeof v === 'string' && v ? v : null;
+    return typeof v === 'string' && v.trim() ? v.trim() : null;
   };
 
   return (

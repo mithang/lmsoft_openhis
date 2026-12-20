@@ -1,6 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
+import { bffObject } from '@/lib/bff-envelope';
 import {
   SETT_PARITY_ACTIONS,
   callSettParity,
@@ -18,23 +20,26 @@ export async function POST(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  let body: { action?: unknown; params?: unknown };
+  let parsed: unknown;
   try {
-    body = (await req.json()) as { action?: unknown; params?: unknown };
+    parsed = await req.json();
   } catch {
+    return NextResponse.json({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ' }, { status: 400 });
+  }
+  // dot-1621: body JSON null/mảng/chuỗi không crash body.action (500 HTML);
+  // envelope không phải object thường -> 400 như JSON hỏng.
+  const body = bffObject(parsed);
+  if (!body) {
     return NextResponse.json({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ' }, { status: 400 });
   }
   const action = typeof body.action === 'string' ? body.action : '';
   if (!(SETT_PARITY_ACTIONS as readonly string[]).includes(action)) {
     return NextResponse.json({ ok: false, error: 'Ngoài danh sách cho phép' }, { status: 403 });
   }
-  const params =
-    body.params && typeof body.params === 'object' && !Array.isArray(body.params)
-      ? (body.params as Record<string, unknown>)
-      : {};
+  const params = bffObject(body.params) ?? {};
   try {
     const result = await callSettParity(
-      operator.topOrganizeId ?? '',
+      resolveTopOrganizeId(operator),
       operator.userCode ?? '',
       action as SettParityAction,
       params,

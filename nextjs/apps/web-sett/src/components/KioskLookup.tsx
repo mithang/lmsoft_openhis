@@ -1,5 +1,6 @@
 'use client';
 
+import { bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useEffect, useRef, useState } from 'react';
 import { dedupeRows, lookupQuerySets, normalizeLookupCode, type Row } from '@/lib/patient-lookup';
 import {
@@ -14,8 +15,9 @@ import {
   maskPatientName,
   normalizeScannedCode,
 } from '@/lib/kiosk';
-import { formatDateTimeVi } from '@/lib/money';
-import type { QueueRow } from '@/lib/queue-board';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatDateTimeVi, formatTextValue } from '@/lib/money';
+import { deptLabel, type QueueRow } from '@/lib/queue-board';
 import { QueueTicketButton } from './QueueTicketButton';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 
@@ -74,9 +76,11 @@ const CAMERA_STATUS_TEXT: Record<CameraStatus, string> = {
   error: 'Không mở được máy ảnh — kiểm tra máy ảnh có đang bị ứng dụng khác dùng không, hoặc gõ mã bằng tay.',
 };
 
-async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
+// dot-1796: envelope unknown that (ok/note/error runtime la khong con
+// type noi doi boolean/string; consumer guard Array.isArray + bff*Text).
+async function fetchJson(url: string): Promise<{ ok?: unknown; data?: unknown; note?: unknown; error?: unknown }> {
   const res = await fetch(url);
-  return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
+  return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok?: unknown; data?: unknown; note?: unknown; error?: unknown };
 }
 
 export function KioskLookup() {
@@ -97,6 +101,8 @@ export function KioskLookup() {
   const rafRef = useRef<number | null>(null);
   const scanStartRef = useRef<number>(0);
   const noCodeShownRef = useRef(false);
+  const seqRef = useRef(0); // dot-1683: quét camera khi tra tay đang chạy (nút camera không disabled theo loading) -> kết quả mã cũ ghi đè
+  const cameraSeqRef = useRef(0); // dot-1683: bấm Dừng/unmount khi getUserMedia đang chờ -> stream về sau vẫn bật camera
 
   // Phát hiện BarcodeDetector sau khi mount (tránh lệch SSR).
   useEffect(() => {
@@ -116,6 +122,7 @@ export function KioskLookup() {
   );
 
   function stopCamera() {
+    cameraSeqRef.current++;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -129,14 +136,12 @@ export function KioskLookup() {
     try {
       const json = await fetchJson(call.url);
       if (json.ok && Array.isArray(json.data))
-        return { section: call.section, rows: json.data as Row[], failed: false };
+        return { section: call.section, rows: bffObjectRows<Row>(json.data), failed: false };
       if (
         json.ok &&
-        json.data &&
-        typeof json.data === 'object' &&
-        Array.isArray((json.data as { list?: unknown[] }).list)
+        Array.isArray(bffObject(json.data)?.list) // dot-1801: bffObject thay cast list
       ) {
-        return { section: call.section, rows: (json.data as { list: Row[] }).list, failed: false };
+        return { section: call.section, rows: bffObjectRows<Row>(bffObject(json.data)?.list), failed: false };
       }
       return { section: call.section, rows: [] as Row[], failed: false };
     } catch {
@@ -152,6 +157,7 @@ export function KioskLookup() {
    * để bệnh nhân chọn. Không có lần khám nào thì trống trung thực.
    */
   async function runLookup(c: string) {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setRegistrationRows(null);
@@ -162,6 +168,7 @@ export function KioskLookup() {
     setPhase2Registrations([]);
     try {
       const results = await Promise.all(lookupQuerySets(c).map(fetchCallRows));
+      if (seq !== seqRef.current) return;
       const regParts = results.filter((r) => r.section === 'registration');
       if (regParts.every((r) => r.failed)) {
         setError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -184,6 +191,7 @@ export function KioskLookup() {
       }
       const mzhs = distinctMzhs(recordRows);
       const phase2 = await Promise.all(registrationCallsForMzhs(mzhs).map(fetchCallRows));
+      if (seq !== seqRef.current) return;
       if (mzhs.length > 0 && phase2.length > 0 && phase2.every((r) => r.failed)) {
         setError('Không kết nối được máy chủ, vui lòng thử lại');
         return;
@@ -200,9 +208,10 @@ export function KioskLookup() {
       setDerivedFromCode(c);
       setSearchedCode(c);
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -225,6 +234,8 @@ export function KioskLookup() {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
+      ++seqRef.current; // dot-1692: tra cũ không ghi đè lỗi nhập mã, loading không kẹt
+      setLoading(false);
       setError('Nhập mã thẻ, số khám bệnh hoặc số nhập viện để tra cứu.');
       return;
     }
@@ -238,12 +249,18 @@ export function KioskLookup() {
       setCameraStatus('unsupported');
       return;
     }
+    stopCamera(); // dot-1692 steer verify dot-1683: stream no-code cũ không mồ côi khi quét lại
     setCameraStatus('scanning');
     noCodeShownRef.current = false;
+    const cameraSeq = ++cameraSeqRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       });
+      if (cameraSeq !== cameraSeqRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       const video = videoRef.current;
       if (!video) {
@@ -253,14 +270,24 @@ export function KioskLookup() {
       }
       video.srcObject = stream;
       await video.play();
+      if (cameraSeq !== cameraSeqRef.current) {
+        // dot-1712: Dừng rồi quét lại đúng lúc play() đang chờ — gọi hàm
+        // dừng toàn cục ở đây tăng token lần nữa + stop stream/cancel raf
+        // của lần quét MỚI (status vẫn scanning mà stream đã chết). Chỉ
+        // stop track của chính stream cũ này, như nhánh getUserMedia về
+        // muộn ở trên; không đụng stream/token của lần mới.
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       scanStartRef.current = Date.now();
       const detector = new window.BarcodeDetector({
         formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e'],
       });
       const tick = async () => {
-        if (!streamRef.current) return;
+        if (!streamRef.current || cameraSeq !== cameraSeqRef.current) return;
         try {
           const codes = await detector.detect(video);
+          if (cameraSeq !== cameraSeqRef.current) return; // dot-1692: Dừng/quét lại lúc detect chờ -> mã cũ không giết lần quét mới
           const first = codes[0]?.rawValue;
           if (first) {
             const scanned = normalizeScannedCode(first);
@@ -275,6 +302,11 @@ export function KioskLookup() {
         } catch {
           // 1 frame lỗi thì bỏ qua, quét tiếp frame sau.
         }
+        // dot-1700 (steer verify dot-1692): detect reject sau khi Dừng/quét
+        // lại rơi xuống đây (guard sau await chỉ ở nhánh resolve) — token
+        // cũ thì dừng hẳn, không set no-code đè idle/scanning mới, không
+        // schedule raf mồ côi.
+        if (cameraSeq !== cameraSeqRef.current) return;
         // Quét hơn 20 giây chưa đọc được mã: hiện gợi ý ánh sáng, vẫn quét tiếp.
         if (!noCodeShownRef.current && Date.now() - scanStartRef.current > 20_000) {
           noCodeShownRef.current = true;
@@ -284,6 +316,7 @@ export function KioskLookup() {
       };
       rafRef.current = requestAnimationFrame(() => void tick());
     } catch (err) {
+      if (cameraSeq !== cameraSeqRef.current) return;
       stopCamera();
       if (err instanceof DOMException && err.name === 'NotAllowedError') setCameraStatus('denied');
       else setCameraStatus('error');
@@ -388,8 +421,8 @@ export function KioskLookup() {
             của lần đó.
           </p>
           <ul className="mt-3 flex flex-col gap-3">
-            {visitChoices.map((v) => (
-              <li key={v.mzh}>
+            {visitChoices.map((v, i) => (
+              <li key={`${v.mzh}-${i}`}> {/* dot-1849: trung mzh khong trung React key (chooseVisit/data-mzh giu) */}
                 <button
                   type="button"
                   onClick={() => chooseVisit(v.mzh)}
@@ -399,7 +432,7 @@ export function KioskLookup() {
                 >
                   <span className="text-lg font-bold text-slate-900">
                     {formatDateTimeVi(v.visitDate)}
-                    {v.queno !== null ? ` · Số chờ ${v.queno}` : ''}
+                    {v.queno !== null ? ` · Số chờ ${formatCountValue(v.queno)}` : ''}
                   </span>
                   <span className="break-words text-base text-slate-700">
                     {v.ksmc ?? 'Chưa phân khoa'} · Số khám: {v.mzh}
@@ -464,26 +497,31 @@ export function KioskLookup() {
             <ul className="mt-3 flex flex-col gap-4">
               {registrationRows.map((r, i) => (
                 <li
-                  key={`${r.mzh ?? ''}|${r.queno ?? i}`}
+                  key={`${r.mzh ?? ''}|${r.queno ?? ''}-${i}`} /* dot-1839: cung mzh+queno khong trung key (i truoc chi khi queno null) */
                   data-testid="kiosk-registration-row"
                   className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-4 sm:p-5"
                 >
                   <div className="flex min-w-0 items-start gap-4">
                     <span className="w-16 shrink-0 text-center text-6xl font-bold leading-none text-teal-800">
                       <span className="sr-only">Số thứ tự: </span>
-                      {r.queno ?? '—'}
+                      {formatCountValue(r.queno)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-2xl font-bold text-slate-900">
                         {maskPatientName(typeof r.brxm === 'string' ? r.brxm : null)}
                       </span>
                       <span className="mt-1 block break-words text-lg text-slate-700">
-                        {r.ksmc ?? 'Chưa phân khoa'}
-                        {r.ysxm ? ` · BS ${r.ysxm}` : ''}
+                        {/* dot-1915: dong tho cast thang chua trim upstream — ksmc
+                            toan khoang trang truoc day khong roi ve 'Chua phan khoa'
+                            (?? chi bat null), ysxm/mzh dem trang hien thua, object
+                            runtime crash render; dung deptLabel/formatTextValue
+                            nhu CashierDesk/QueueBoard anh em (trim dot-1909). */}
+                        {deptLabel(r.ksmc)}
+                        {formatTextValue(r.ysxm) !== '—' ? ` · BS ${formatTextValue(r.ysxm)}` : ''}
                       </span>
                       <span className="mt-1 block break-words text-base text-slate-600">
                         Giờ đăng ký: {formatDateTimeVi(typeof r.ghsj === 'string' ? r.ghsj : null)}
-                        {typeof r.mzh === 'string' && r.mzh ? ` · Số khám: ${r.mzh}` : ''}
+                        {formatTextValue(r.mzh) !== '—' ? ` · Số khám: ${formatTextValue(r.mzh)}` : ''}
                       </span>
                     </span>
                   </div>

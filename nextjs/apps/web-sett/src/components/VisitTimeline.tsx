@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -11,6 +12,7 @@ import { buildCsvDocument, csvFileName, visitTimelineToSection } from '@/lib/csv
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
+import { formatCountValue } from '@/lib/booking-esb';
 import { formatDateTimeVi, formatVND } from '@/lib/money';
 import { dedupeRows, normalizeLookupCode, type Row } from '@/lib/patient-lookup';
 import { RecentLookups } from './RecentLookups';
@@ -84,19 +86,23 @@ export function VisitTimeline() {
   const [notes, setNotes] = useState<string[]>([]);
   /** Lịch sử tra cứu gần đây (#27): lưu cục bộ, nạp sau mount (tránh SSR). */
   const [recent, setRecent] = useState<RecentLookup[]>([]);
+  const seqRef = useRef(0); // dot-1683: bấm recent khi tra cũ đang chạy -> hồ sơ BN cũ ghi đè + ghi lịch sử sai
   /** #33 — so sánh 2 lần khám: khóa = mzh (duy nhất sau khi gộp), tối đa 2. */
   const [compareKeys, setCompareKeys] = useState<string[]>([]);
   useEffect(() => {
     setRecent(loadRecentLookups());
   }, []);
 
-  async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
+  // dot-1796: envelope unknown that (ok/note/error runtime la khong con
+  // type noi doi boolean/string; consumer guard Array.isArray + bff*Text).
+  async function fetchJson(url: string): Promise<{ ok?: unknown; data?: unknown; note?: unknown; error?: unknown }> {
     const res = await fetch(url);
-    return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
+    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok?: unknown; data?: unknown; note?: unknown; error?: unknown };
   }
 
   /** Chạy tra cứu mới cho 1 mã (dùng chung cho submit form + chọn từ lịch sử gần đây). */
   async function runLookup(c: string) {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setEntries(null);
@@ -109,8 +115,8 @@ export function VisitTimeline() {
         timelineRegRecordCalls(c).map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null, failed: false };
-            return { rows: [] as Row[], note: json.note ?? json.error ?? null, failed: false };
+            if (json.ok && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note), failed: false };
+            return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error), failed: false };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho hồ sơ đăng ký.', failed: true };
           }
@@ -118,6 +124,7 @@ export function VisitTimeline() {
       );
       const regRecords = dedupeRows(phase1.flatMap((p) => p.rows));
       const collectedNotes = phase1.map((p) => p.note).filter((n): n is string => !!n);
+      if (seq !== seqRef.current) return;
       // Pha 2 — đăng ký chờ khám theo từng mzh riêng (bổ sung khoa/bác sĩ/số thứ tự).
       const registrations: Row[] = [];
       const regCalls = registrationCallsForMzhs(distinctMzhs(regRecords));
@@ -125,16 +132,17 @@ export function VisitTimeline() {
         regCalls.map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
-              return { rows: (json.data as { list: Row[] }).list, note: json.note ?? null, failed: false };
+            if (json.ok && Array.isArray(bffObject(json.data)?.list)) {
+              return { rows: bffObjectRows<Row>(bffObject(json.data)?.list), note: bffNoteText(json?.note), failed: false };
             }
-            return { rows: [] as Row[], note: json.note ?? json.error ?? null, failed: false };
+            return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error), failed: false };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho đăng ký chờ khám.', failed: true };
           }
         }),
       );
       registrations.push(...phase2.flatMap((p) => p.rows));
+      if (seq !== seqRef.current) return;
       setNotes(collectedNotes);
       setEntries(mergeVisitTimeline(regRecords, registrations));
       setSearchedCode(c);
@@ -150,9 +158,10 @@ export function VisitTimeline() {
         );
       }
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -160,6 +169,8 @@ export function VisitTimeline() {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
+      ++seqRef.current; // dot-1692: tra cũ không ghi đè lỗi nhập mã, loading không kẹt
+      setLoading(false);
       setError('Nhập số thẻ hoặc số khám bệnh để xem lịch sử khám.');
       return;
     }
@@ -300,7 +311,7 @@ export function VisitTimeline() {
                 const missing = visitMissingLabels(entry);
                 const total = visitTotalFee(entry);
                 return (
-                  <li key={entry.mzh ?? `${entry.visitDate ?? ''}-${idx}`} data-testid="visit-timeline-item" data-mzh={entry.mzh ?? ''} className="min-w-0">
+                  <li key={`${entry.mzh ?? entry.visitDate ?? ''}-${idx}`} /* dot-1849: trung mzh that khong trung key (idx truoc chi khi thieu mzh) */ data-testid="visit-timeline-item" data-mzh={entry.mzh ?? ''} className="min-w-0">
                     <article className="min-w-0 rounded-md border border-slate-200 bg-white p-4">
                       <header className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
                         <h2 className="min-w-0 break-words text-lg font-bold text-slate-900">
@@ -328,7 +339,7 @@ export function VisitTimeline() {
                         </div>
                         <div className="flex min-w-0 flex-wrap gap-1">
                           <dt className="font-semibold text-slate-800">Số thứ tự:</dt>
-                          <dd className="min-w-0 break-words text-slate-600">{entry.queno ?? '—'}</dd>
+                          <dd className="min-w-0 break-words text-slate-600">{formatCountValue(entry.queno)}</dd>
                         </div>
                         <div className="flex min-w-0 flex-wrap gap-1">
                           <dt className="font-semibold text-slate-800">Trạng thái đăng ký:</dt>

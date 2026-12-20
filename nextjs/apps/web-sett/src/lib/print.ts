@@ -38,12 +38,13 @@ export const PRINT_EMPTY_SECTION_LABEL = 'chưa có dữ liệu';
  * khối rỗng, không in trang trắng.
  */
 export function shouldShowPrintButton(args: { hasData: boolean; loading: boolean; error: boolean }): boolean {
-  return args.hasData && !args.loading && !args.error;
+  // dot-1651: args null/truthy lạ không crash/bật in giả.
+  return args?.hasData === true && args.loading !== true && args.error !== true;
 }
 
 /** Có ít nhất một khối có dữ liệu thật để in hay không. */
 export function hasPrintableData(rowCounts: number[]): boolean {
-  return rowCounts.some((n) => n > 0);
+  return Array.isArray(rowCounts) && rowCounts.some((n) => Number.isInteger(n) && n > 0);
 }
 
 /**
@@ -51,12 +52,12 @@ export function hasPrintableData(rowCounts: number[]): boolean {
  * (globals.css @media print ẩn hẳn khỏi bản in); khối có dữ liệu in đủ.
  */
 export function printSectionClassName(rowCount: number): string {
-  return rowCount === 0 ? 'print-empty-section' : '';
+  return Number.isInteger(rowCount) && rowCount > 0 ? '' : 'print-empty-section';
 }
 
 /** Nhãn "chưa có dữ liệu" cho khối rỗng khi khối đó vẫn được in (vd tiêu đề khối). */
 export function emptySectionPrintNote(rowCount: number): string | null {
-  return rowCount === 0 ? PRINT_EMPTY_SECTION_LABEL : null;
+  return Number.isInteger(rowCount) && rowCount > 0 ? null : PRINT_EMPTY_SECTION_LABEL;
 }
 
 /**

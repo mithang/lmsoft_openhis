@@ -73,12 +73,14 @@ export interface RecordSummary {
 
 function asString(v: unknown): string | null {
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number') return String(v);
+  // dot-1575: số không hữu hạn không phải mã/tên thật ("Infinity"/"NaN").
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return null;
 }
 
 /** Lấy giá trị field không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
 function field(row: Row, name: string): unknown {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const k = Object.keys(row).find((x) => x.toLowerCase() === name.toLowerCase());
   return k ? row[k] : undefined;
 }
@@ -110,7 +112,7 @@ export function identityFromRows(regRecords: Row[], registrations: Row[]): Recor
 export function sumVisitFees(entries: VisitTimelineEntry[]): number | null {
   let total = 0;
   let any = false;
-  for (const e of entries) {
+  for (const e of Array.isArray(entries) ? entries : []) {
     const t = visitTotalFee(e);
     if (t !== null) {
       total += t;
@@ -133,6 +135,7 @@ export function buildRecordSummary(args: {
   unpaidBills: Row[];
   lisReports: Row[];
 }): RecordSummary {
+  args = (args ?? {}) as typeof args;
   const visits = mergeVisitTimeline(args.regRecords, args.registrations);
   const recentVisits = visits.slice(0, RECORD_SUMMARY_RECENT_VISITS);
   // mergeInHosSummary lấy dòng đầu sau dedupe; khi nhiều đợt, chọn đợt có

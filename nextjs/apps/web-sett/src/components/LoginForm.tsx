@@ -1,12 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
 import { AccessibilityToolbar } from './AccessibilityToolbar';
+import { bffErrorText, bffObject } from '@/lib/bff-envelope';
+import { resolveSafeNextPath } from '@/lib/safe-next';
 
-const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
+// dot-1664: env trắng/khoảng trắng quanh/dấu / cuối làm link SSO hỏng
+// ("   /Login/Index", "//Login/Index"); trắng = mặc định như env server.
+// dot-1675: env toàn "/" strip thành '' -> link tương đối /Login/Index
+// sai origin; scheme lạ/thiếu host cũng về mặc định, URL thật giữ nguyên.
+const SSO_URL = (() => {
+  const v = (process.env.NEXT_PUBLIC_SSO_URL?.trim() || '').replace(/\/+$/, '');
+  try {
+    const u = new URL(v);
+    if ((u.protocol === 'http:' || u.protocol === 'https:') && u.hostname) return v;
+  } catch { /* về mặc định */ }
+  return 'http://127.0.0.1:5208';
+})();
 
 export function LoginForm() {
   const router = useRouter();
@@ -15,30 +28,37 @@ export function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const busyRef = useRef(false); // dot-1692: Enter khi đang đăng nhập gửi lần 2, tốn lượt khóa tài khoản
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (busyRef.current) return;
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
     if (!username.trim()) { setError('Vui lòng nhập tên đăng nhập'); return; }
     if (!password) { setError('Vui lòng nhập mật khẩu'); return; }
     setError(null);
+    busyRef.current = true;
     setLoading(true);
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username: username.trim(), password }), // dot-1664: không gửi khoảng trắng quanh tên đăng nhập
       });
-      const json = (await res.json()) as { ok: boolean; error?: string };
-      if (!json.ok) {
-        setError(json.error ?? 'Đăng nhập thất bại');
+      // dot-1611: envelope null/mảng/error object-blank không crash panel
+      // lỗi; HTTP lỗi không là thành công kể cả body ok=true; next chỉ
+      // path cùng origin (chống open-redirect ?next=//evil).
+      const json = bffObject(await res.json().catch(() => null));
+      if (!res.ok || !json?.ok) {
+        setError(bffErrorText(json?.error, 'Đăng nhập thất bại'));
         return;
       }
-      router.push(searchParams.get('next') ?? '/');
+      router.push(resolveSafeNextPath(searchParams.get('next')));
       router.refresh();
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
+      busyRef.current = false;
       setLoading(false);
     }
   }

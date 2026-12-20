@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { OperatorModel } from '@his-next/shared-types';
 import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import { bffNoteText } from './bff-envelope';
+import { pickOrganizeId } from './catalog';
 
 /**
  * dot-162 — client HOSP.API rút gọn cho Sett (copy thu hẹp mẫu
@@ -38,8 +40,11 @@ export function validatePersonalPassword(newpwd: unknown, renewpwd: unknown): st
 }
 
 export function formatHospTimestamp(d = new Date()): string {
+  // dot-1637: Date invalid thành "NaN-NaN-NaNTNaN:NaN:NaN" trong
+  // envelope; fallback giờ hiện tại như manage/csv.
+  const safe = d instanceof Date && Number.isFinite(d.getTime()) ? d : new Date();
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  return `${String(safe.getFullYear()).padStart(4, '0')}-${p(safe.getMonth() + 1)}-${p(safe.getDate())}T${p(safe.getHours())}:${p(safe.getMinutes())}:${p(safe.getSeconds())}`;
 }
 
 /**
@@ -54,12 +59,12 @@ export function buildPersonalPasswordPayload(
 ): Record<string, unknown> {
   return {
     newpwd,
-    OrganizeId: operator.organizeId ?? operator.topOrganizeId ?? '',
+    OrganizeId: pickOrganizeId(operator?.organizeId, operator?.topOrganizeId),
     Token: token,
     TokenType: HOSP_TOKEN_TYPE,
     Timestamp: formatHospTimestamp(now),
-    userCode: operator.userCode ?? '',
-    userName: operator.userName ?? '',
+    userCode: pickOrganizeId(operator?.userCode),
+    userName: pickOrganizeId(operator?.userName),
   };
 }
 
@@ -89,11 +94,16 @@ async function getHospToken(): Promise<string> {
       sub_msg?: string;
       data?: { token?: string };
     } | null;
-    if (!res.ok || json?.code !== 10000 || !json.data?.token) {
-      throw new Error(json?.sub_msg || json?.msg || `API gốc cấp mã truy cập trả HTTP ${res.status}`);
+    // dot-1611: msg/sub_msg object/blank không thành "[object Object]";
+    // token phải chuỗi có nội dung mới cache (blank/object -> lỗi thật).
+    const token = bffNoteText(json?.data?.token)?.trim() ?? null; // dot-1633: token có khoảng trắng quanh không cache/gửi nguyên văn
+    if (!res.ok || json?.code !== 10000 || !token) {
+      throw new Error(
+        bffNoteText(json?.sub_msg) ?? bffNoteText(json?.msg) ?? `API gốc cấp mã truy cập trả HTTP ${res.status}`,
+      );
     }
-    cachedToken = { token: json.data.token, expiresAtMs: Date.now() + TOKEN_CACHE_MS };
-    return json.data.token;
+    cachedToken = { token, expiresAtMs: Date.now() + TOKEN_CACHE_MS };
+    return token;
   })().finally(() => {
     inFlight = null;
   });
@@ -118,14 +128,14 @@ async function postPersonalPassword(operator: OperatorModel, newpwd: string, tok
     data?: unknown;
   } | null;
   if (!res.ok || json?.code !== 10000) {
-    throw new Error(json?.sub_msg || json?.msg || `API gốc trả HTTP ${res.status}`);
+    throw new Error(bffNoteText(json?.sub_msg) ?? bffNoteText(json?.msg) ?? `API gốc trả HTTP ${res.status}`);
   }
-  return typeof json.data === 'string' && json.data ? json.data : 'Đặt lại mật khẩu thành công.';
+  return bffNoteText(json.data) ?? 'Đặt lại mật khẩu thành công.';
 }
 
 /** Đổi mật khẩu của chính operator trong session qua HOSP.API. */
 export async function submitPersonalPassword(operator: OperatorModel, newpwd: string): Promise<string> {
-  if (!operator.userCode) throw new Error('Không xác định được tài khoản hiện tại');
+  if (!pickOrganizeId(operator?.userCode)) throw new Error('Không xác định được tài khoản hiện tại');
   const token = await getHospToken();
   try {
     return await postPersonalPassword(operator, newpwd, token);

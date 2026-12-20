@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
+import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
-import { formatVND } from '@/lib/money';
+import { decimalValueOf, formatVND } from '@/lib/money';
 
 /**
  * Tra cứu đơn hàng — dữ liệu THẬT qua BFF /api/sett/orders
@@ -13,6 +14,7 @@ import { formatVND } from '@/lib/money';
  */
 export function OrderSearch() {
   const [loading, setLoading] = useState(false);
+  const seqRef = useRef(0); // dot-1692: Enter khi nút disabled vẫn submit, tra cũ chậm ghi đè tra mới
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -20,37 +22,58 @@ export function OrderSearch() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setNote(null);
     setRows(null);
     try {
-      const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
+      // dot-1819: khoa toan khoang trang khong gui lam khoa that (BFF
+      // orders trim -> 400 can khoa), khoa that trim nhu BFF.
+      const qs = new URLSearchParams(
+        Object.fromEntries(
+          Object.entries(filters)
+            .filter(([, v]) => v.trim() !== '')
+            .map(([k, v]) => [k, v.trim()] as const),
+        ),
+      );
       const res = await fetch(`/api/sett/orders?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: Record<string, unknown>[] };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
-      setRows(json.data);
-      setNote(json.note ?? null);
+      setRows(bffObjectRows<Record<string, unknown>>(json.data));
+      setNote(bffNoteText(json?.note));
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
   const val = (r: Record<string, unknown>, key: string): string => {
     const v = r[key];
     if (v === null || v === undefined || v === '') return '—';
-    // dot-439: chỉ TotalAmount định dạng tiền (số hoặc chuỗi số);
-    // số đơn/thẻ/khám là mã, trạng thái chưa có nhãn chắc — giữ nguyên.
-    if (key === 'TotalAmount') {
-      const n = typeof v === 'number' ? v : Number(v);
-      return Number.isFinite(n) ? formatVND(n) : String(v);
+    // dot-439/dot-1317: chỉ OrderAmt (cột tiền thật của order_info) định dạng tiền (số hoặc chuỗi số);
+    // số đơn/khám là mã, trạng thái chưa có nhãn chắc — giữ nguyên.
+    // dot-1353: không còn cột 'Số thẻ' (CardNo là định danh nhạy cảm, payload
+    // orders đã strip; ô nhập số thẻ vẫn là khóa tra cứu do người dùng tự gõ).
+    // dot-1575: Number(v) ép bool/array thành tiền giả (true -> 1 ₫,
+    // [] -> 0 ₫, [5] -> 5 ₫) và object/chữ thành "[object Object]"/chuỗi
+    // thô ở cột tiền; cột mã object/array/toàn khoảng trắng/Infinity cũng
+    // hiện thô. Chỉ số hữu hạn/chuỗi số thật mới là tiền, mã thật giữ thô.
+    if (key === 'OrderAmt') {
+      const n = decimalValueOf(v); // dot-1664: "0x10"/"1e3" không thành tiền đơn giả
+      return n !== null ? formatVND(n) : '—';
     }
-    return String(v);
+    // dot-1920: ma don/kham/trang thai dem quanh trim nhu
+    // formatTextValue dot-1909 (OrderAmt tien o tren khong doi).
+    if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+    if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+    return '—';
   };
 
   return (
@@ -94,10 +117,9 @@ export function OrderSearch() {
               caption="Danh sách đơn hàng"
               columns={[
                 { key: 'OrderNo', header: 'Số đơn', render: (r) => val(r, 'OrderNo') },
-                { key: 'CardNo', header: 'Số thẻ', render: (r) => val(r, 'CardNo') },
                 { key: 'VisitNo', header: 'Số khám', render: (r) => val(r, 'VisitNo') },
                 { key: 'OrderStu', header: 'Trạng thái', render: (r) => val(r, 'OrderStu') },
-                { key: 'TotalAmount', header: 'Tổng tiền', render: (r) => val(r, 'TotalAmount') },
+                { key: 'OrderAmt', header: 'Tổng tiền', render: (r) => val(r, 'OrderAmt') },
               ]}
               rows={rows}
               emptyTitle="Không tìm thấy đơn hàng"

@@ -1,6 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
+import { bffCount } from '@/lib/bff-envelope';
 import { z } from 'zod';
 import { SettApiError, isSettNotFound, getBillUnpaidByMzh, getOutPatientRegistration, getOutpatRegRecord, RegistrationRowSchema } from '@/lib/settapi';
 
@@ -81,6 +83,12 @@ async function enrichRow(organizeId: string, q: RegistrationRow): Promise<Cashie
 
   // Cờ nợ — Y028 theo mzh, có cache 60s theo OrganizeId:mzh.
   const cacheKey = `${organizeId}:${q.mzh}`;
+  // dot-1633: entry hết hạn 60s chỉ bị ghi đè khi cùng mzh quay lại —
+  // mzh mới liên tục làm cache phình vô hạn. Quét khi cache lớn.
+  if (unpaidCache.size >= 500) {
+    const now = Date.now();
+    for (const [k, v] of unpaidCache) if (now - v.at >= UNPAID_TTL_MS) unpaidCache.delete(k);
+  }
   const hit = unpaidCache.get(cacheKey);
   if (hit && Date.now() - hit.at < UNPAID_TTL_MS) {
     row.unpaidCount = hit.count;
@@ -112,7 +120,7 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const organizeId = operator.topOrganizeId ?? '';
+  const organizeId = resolveTopOrganizeId(operator);
   try {
     const reg = await getOutPatientRegistration('', 1, 50);
     const rows = await mapLimit(reg.list, ENRICH_CONCURRENCY, (q) => enrichRow(organizeId, q));
@@ -121,7 +129,7 @@ export async function GET(req: NextRequest) {
       ok: true,
       data: {
         rows,
-        total: reg.pagination?.records ?? rows.length,
+        total: bffCount(reg.pagination?.records, rows.length), // dot-1633: records âm/lẻ từ gốc không thành tổng giả
         unpaidCases,
         fetchedAt: new Date().toISOString(),
       },

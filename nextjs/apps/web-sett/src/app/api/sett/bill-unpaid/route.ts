@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
 import { SettApiError, isSettNotFound, getBillUnpaidByMzh } from '@/lib/settapi';
 
 /**
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Cần số khám bệnh' }, { status: 400 });
   }
   try {
-    const data = await getBillUnpaidByMzh(operator.topOrganizeId ?? '', mzh);
+    const data = await getBillUnpaidByMzh(resolveTopOrganizeId(operator), mzh);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     if (isSettNotFound(e)) {

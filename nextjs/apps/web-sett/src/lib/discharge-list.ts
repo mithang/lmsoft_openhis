@@ -19,7 +19,7 @@
  */
 
 import { dedupeRows, type Row } from './patient-lookup';
-import { formatDateTimeVi } from './money';
+import { formatDateTimeVi, hasNonexistentIsoDate } from './money';
 
 /** Mã trạng thái nội trú = đã xuất viện (đã probe live, zyh 01000). */
 export const DISCHARGED_ZYBZ = '3';
@@ -47,24 +47,33 @@ export interface DischargeEntry {
 
 /** Lấy giá trị field không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
 function field(row: Row, name: string): unknown {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const k = Object.keys(row).find((x) => x.toLowerCase() === name.toLowerCase());
   return k ? row[k] : undefined;
 }
 
 function asString(v: unknown): string | null {
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number') return String(v);
+  // dot-1575: số không hữu hạn không phải mã/tên thật ("Infinity"/"NaN").
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return null;
 }
 
 function asNumber(v: unknown): number | null {
-  return typeof v === 'number' && !Number.isNaN(v) ? v : null;
+  // dot-1575: Infinity lọt qua !isNaN thành queno/zyts/ghf/zlf/tổng phí
+  // không hữu hạn ở entry; chỉ số hữu hạn, 0 thật giữ nguyên.
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 
 /** True khi dòng là BN đã xuất viện (zybz === "3", chuỗi hoặc số). */
 export function isDischarged(row: Row): boolean {
   const v = field(row, 'zybz');
-  return v === DISCHARGED_ZYBZ || v === 3;
+  // dot-1888: zybz " 3 " (CHAR dem khoang trang) truoc day bi loai khoi
+  // danh sach ra vien/loc da xuat vien, trong khi toDischargeEntry
+  // asString da trim thanh "3" va inHosStatusText/zybzLabel/
+  // ops-dashboard isDischarged deu trim truoc khi so — cung mot dong
+  // vua "dang nam" o loc vua "da xuat vien (ma 3)" o nhan.
+  return (typeof v === 'string' && v.trim() === DISCHARGED_ZYBZ) || v === 3;
 }
 
 /**
@@ -99,10 +108,11 @@ export function toDischargeEntry(row: Row): DischargeEntry {
  * sinh giờ 07:00 giả) — hiển thị đúng ngày, không thêm giờ.
  */
 export function formatDischargeDate(value: string | null | undefined): string {
-  if (!value) return '—';
+  if (typeof value !== 'string' || value.trim() === '') return '—'; // dot-1575: runtime lạ không crash .trim
   const s = value.trim();
   if (!s) return '—';
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    if (hasNonexistentIsoDate(s)) return s; // dot-1664: 31/02 không thành ngày ra viện giả
     const [y, m, d] = s.split('-');
     return `${d}/${m}/${y}`;
   }
@@ -114,8 +124,28 @@ export function formatDischargeDate(value: string | null | undefined): string {
  * deep-link `?zyh=` (tự điền + tự tra cứu khi mở trang, xem InHosSummary);
  * khi không có zyh thì dùng số thẻ kh qua `?code=`.
  */
+function dischargeSummaryKey(
+  entry: DischargeEntry,
+): { param: 'zyh' | 'code'; value: string } | null {
+  const zyh = typeof entry?.zyh === 'string' && entry.zyh.trim() !== '' ? entry.zyh.trim() : null;
+  const kh = typeof entry?.kh === 'string' && entry.kh.trim() !== '' ? entry.kh.trim() : null;
+  if (zyh) return { param: 'zyh', value: zyh };
+  if (kh) return { param: 'code', value: kh };
+  return null;
+}
+
+/**
+ * dot-1832: dòng thiếu cả zyh lẫn kh (chỉ còn zybz/tên) trước đây vẫn
+ * render tên thành link "Xem tóm tắt" sang trang tóm tắt KHÔNG kèm mã
+ * bệnh nhân — link giả như nút sqdh dot-1810. Consumer chỉ render Link
+ * khi có khóa thật, còn lại hiện tên thường.
+ */
+export function hasDischargeSummaryKey(entry: DischargeEntry): boolean {
+  return dischargeSummaryKey(entry) !== null;
+}
+
 export function dischargeSummaryUrl(entry: DischargeEntry): string {
-  if (entry.zyh) return `/tom-tat-nam-vien?zyh=${encodeURIComponent(entry.zyh)}`;
-  if (entry.kh) return `/tom-tat-nam-vien?code=${encodeURIComponent(entry.kh)}`;
+  const key = dischargeSummaryKey(entry);
+  if (key) return `/tom-tat-nam-vien?${key.param}=${encodeURIComponent(key.value)}`;
   return '/tom-tat-nam-vien';
 }

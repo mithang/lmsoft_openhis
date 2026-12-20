@@ -32,7 +32,7 @@ export interface LookupCall {
 
 /** Chuẩn hóa mã nhập: cắt khoảng trắng 2 đầu; mã rỗng là không hợp lệ. */
 export function normalizeLookupCode(raw: string): string {
-  return raw.trim();
+  return typeof raw === 'string' ? raw.trim() : '';
 }
 
 /** Danh sách gọi BFF cho 1 mã tra cứu — thứ tự = thứ tự hiển thị các khối. */
@@ -60,8 +60,15 @@ export function lookupQuerySets(code: string): LookupCall[] {
 export function dedupeRows(rows: Row[]): Row[] {
   const seen = new Set<string>();
   const out: Row[] = [];
-  for (const r of rows) {
-    const key = JSON.stringify(r, Object.keys(r).sort());
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (typeof r !== 'object' || r === null || Array.isArray(r)) continue;
+    let key: string;
+    try {
+      key = JSON.stringify(r, Object.keys(r).sort());
+    } catch {
+      out.push(r);
+      continue;
+    }
     if (!seen.has(key)) {
       seen.add(key);
       out.push(r);
@@ -72,6 +79,7 @@ export function dedupeRows(rows: Row[]): Row[] {
 
 /** Khóa OrderNo trong 1 dòng đơn hàng (không phân biệt hoa/thường); null nếu dòng không có. */
 export function orderNoOf(row: Row): string | null {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return null;
   const k = Object.keys(row).find((x) => x.toLowerCase() === 'orderno');
   const v = k ? row[k] : undefined;
   return typeof v === 'string' && v.trim() ? v.trim() : null;
@@ -79,6 +87,7 @@ export function orderNoOf(row: Row): string | null {
 
 /** Khóa sqdh trong 1 dòng báo cáo xét nghiệm; null nếu dòng không có. */
 export function sqdhOf(row: Row): string | null {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return null;
   const k = Object.keys(row).find((x) => x.toLowerCase() === 'sqdh');
   const v = k ? row[k] : undefined;
   return typeof v === 'string' && v.trim() ? v.trim() : null;

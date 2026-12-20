@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { stripDeniedDynamicColumns } from './dynamic-columns';
 import { settApiUrl } from './env';
 
 /**
@@ -52,7 +53,11 @@ import { settApiUrl } from './env';
 export const SettApiCode = { OK: 10000, NOT_FOUND: 40004, ERROR: 20000 } as const;
 
 const SettResponseSchema = z.object({
-  code: z.number(),
+  // dot-1637: code 1e999 -> Infinity / lẻ qua z.number() thành
+  // SettApiError code Infinity (route JSON code:null, message "mã
+  // Infinity"); code gốc là số nguyên (10000/40004/20000) — sai dạng
+  // fail-closed 20000 như parity dot-1621.
+  code: z.number().int(),
   msg: z.string().nullable().optional(),
   data: z.unknown().nullable().optional(),
   sub_code: z.string().nullable().optional(),
@@ -86,9 +91,9 @@ export function settErrorMessage(env: {
   sub_code?: string | null;
   sub_msg?: string | null;
 }): string {
-  const subMsg = env.sub_msg?.trim();
-  const msg = env.msg?.trim();
-  const subCode = env.sub_code?.trim();
+  const subMsg = typeof env.sub_msg === 'string' ? env.sub_msg.trim() : '';
+  const msg = typeof env.msg === 'string' ? env.msg.trim() : '';
+  const subCode = typeof env.sub_code === 'string' ? env.sub_code.trim() : '';
   const base = subMsg || msg || `Sett.API trả mã ${env.code}`;
   if (subCode && subCode !== 'SETT_FAIL' && subCode !== 'SETT_ERROR' && !base.includes(subCode)) {
     return `${base} [${subCode}]`;
@@ -105,7 +110,7 @@ export function settErrorMessage(env: {
  */
 export function isSettNotFound(e: unknown): e is SettApiError {
   if (!(e instanceof SettApiError) || e.code !== SettApiCode.NOT_FOUND) return false;
-  const subCode = e.subCode?.trim();
+  const subCode = typeof e.subCode === 'string' ? e.subCode.trim() : '';
   return !subCode || subCode === 'SETT_FAIL';
 }
 
@@ -149,12 +154,21 @@ async function postSettEnvelope<T>(
     }
     throw new SettApiError(res.status, `Sett.API trả HTTP ${res.status} ở ${path}`);
   }
-  const json = (await res.json()) as unknown;
-  const env = SettResponseSchema.parse(json);
-  if (env.code !== SettApiCode.OK) {
-    throw new SettApiError(env.code, settErrorMessage(env), env.sub_code ?? null, env.sub_msg ?? null);
+  // dot-1621: body không phải JSON / JSON null / envelope sai dạng /
+  // data chứa entry null (schema dòng object) -> SettApiError trung thực,
+  // không ném SyntaxError/ZodError thô lên BFF/UI.
+  const env = SettResponseSchema.safeParse(await res.json().catch(() => null));
+  if (!env.success) {
+    throw new SettApiError(SettApiCode.ERROR, `Sett.API trả dữ liệu không hợp lệ ở ${path}`);
   }
-  return { data: dataSchema.parse(env.data), subMsg: env.sub_msg ?? null };
+  if (env.data.code !== SettApiCode.OK) {
+    throw new SettApiError(env.data.code, settErrorMessage(env.data), env.data.sub_code ?? null, env.data.sub_msg ?? null);
+  }
+  const data = dataSchema.safeParse(env.data.data);
+  if (!data.success) {
+    throw new SettApiError(SettApiCode.ERROR, `Sett.API trả dữ liệu không hợp lệ ở ${path}`);
+  }
+  return { data: data.data, subMsg: env.data.sub_msg ?? null };
 }
 
 /** 1 dòng đăng ký chờ khám (đúng cột proc usp_interface_OutPatientRegistrationQuery trả về). */
@@ -170,51 +184,105 @@ export const RegistrationRowSchema = z
     mjzbzValue: z.string().nullable().optional(),
     brxzmc: z.string().nullable().optional(),
     zjh: z.string().nullable().optional(),
-    queno: z.number().nullable().optional(),
+    queno: z.number().finite().nullable().optional(),
   })
   .passthrough();
 
+const paginationCount = z.number().int().nonnegative().optional().catch(undefined);
 export const RegistrationListSchema = z.object({
   list: z.array(RegistrationRowSchema),
+  // dot-1651: pagination records/page/rows/total Infinity/âm/lẻ trước đây
+  // qua z.number() rồi JSON thành null/tổng giả ở route; field hỏng bị bỏ
+  // (consumer bffCount fallback theo list thật), list thật vẫn giữ.
+  // dot-1770: `.strip()` allowlist 4 field đã khai thay `.passthrough()`
+  // (consumer chỉ đọc records) — field lạ không lọt về browser. Dòng
+  // registration ở trên vẫn passthrough theo lock dot-1345 (contact-identity).
   pagination: z
-    .object({ page: z.number().optional(), rows: z.number().optional(), records: z.number().optional(), total: z.number().optional() })
-    .passthrough()
+    .object({ page: paginationCount, rows: paginationCount, records: paginationCount, total: paginationCount })
+    .strip()
     .nullable()
     .optional(),
 });
 
 /** Đăng ký chờ khám — POST api/Patient/OutPatientRegistrationQuery. */
 export async function getOutPatientRegistration(keyword: string, page: number, rows: number) {
+  // dot-1633: page/rows Infinity/lẻ không gửi pagination hỏng (null/lẻ)
+  // xuống gốc — cùng chuẩn getBookingSchedule dot-1611; rows trần 50
+  // như route registration/cashier (caller thật tối đa 50).
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
+  const safeRows = Number.isInteger(rows) && rows >= 1 ? Math.min(50, rows) : 10;
+  // dot-1868: chuan hoa keyword tai bien lib nhu getSysUserPage
+  // (baseapi) / buildChargeItemPageQuery (manage-api) — route
+  // registration da trim va goc .NET PatientQueryService cung Trim
+  // keyword truoc khi dung LIKE, nen day la lop phong thu nhat
+  // quan, khong phai sua rong gia dang ton tai; gia tri that la
+  // keyword runtime khong phai chuoi (so/object) khong con gui
+  // JSON hong xuong model keyword:string cua goc.
+  const kw = typeof keyword === 'string' ? keyword.trim() : '';
   return postSett(
     '/api/Patient/OutPatientRegistrationQuery',
-    { keyword: keyword || '', pagination: { rows, page } },
+    { keyword: kw, pagination: { rows: safeRows, page: safePage } },
     RegistrationListSchema,
   );
 }
 
-/** Hồ sơ đăng ký theo thẻ/mã khám — POST api/PatientAnon/OutpatRegRecord (cần OrganizeId). */
+/**
+ * Hồ sơ đăng ký theo thẻ/mã khám — POST api/PatientAnon/OutpatRegRecord (cần OrganizeId).
+ * dot-1770: `.strip()` allowlist thay `.passthrough()`; dot-1786
+ * fix-forward verify dot-1770/1778 FAIL: allowlist đúng 10 field —
+ * 8 field cũ + `mjzbz`/`ghzt` mà visit-timeline đọc từ dòng reg-record
+ * (fallback "Mã mjzbz"/nhãn thiếu/CSV, entry khai ghzt) từng bị strip
+ * mất. Consumer còn lại: RegRecordSearch + PatientLookup cột tường
+ * minh, payment-object-groups/AdminOps/cashier-desk/OpsDashboard chỉ
+ * subset mzh/ghf/zlf. Cột SQL chưa consumer tường minh
+ * (ghnm/patid/ks/ys/ghly/ckf/gbf/xb/jsrq/ScheduId) + field lạ/nhạy cảm
+ * vẫn strip, không lọt về browser qua BFF reg-record. mjzbz/ghzt loose
+ * chuỗi|số hữu hạn + `.catch(undefined)` như InHos dot-1770: consumer
+ * asString nhận cả số, field hỏng bỏ không vỡ cả danh sách.
+ */
+const looseRegRecordText = z
+  .union([z.string(), z.number().finite()])
+  .nullable()
+  .optional()
+  .catch(undefined);
 export const RegRecordRowSchema = z
   .object({
     mzh: z.string().nullable().optional(),
     kh: z.string().nullable().optional(),
     xm: z.string().nullable().optional(),
     blh: z.string().nullable().optional(),
-    ghf: z.number().nullable().optional(),
-    zlf: z.number().nullable().optional(),
+    ghf: z.number().finite().nullable().optional(),
+    zlf: z.number().finite().nullable().optional(),
     ghrq: z.string().nullable().optional(),
     brxz: z.string().nullable().optional(),
+    mjzbz: looseRegRecordText,
+    ghzt: looseRegRecordText,
   })
-  .passthrough();
+  .strip();
 
 export async function getOutpatRegRecord(organizeId: string, kh?: string, mzh?: string) {
   return postSett(
     '/api/PatientAnon/OutpatRegRecord',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OutpatRegRecord', paradata: { kh: kh ?? '', mzh: mzh ?? '' } },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'OutpatRegRecord', paradata: { kh: kh ?? '', mzh: mzh ?? '' } },
     z.array(RegRecordRowSchema),
   );
 }
 
-/** Bệnh nhân nội trú — POST api/PatientAnon/InHosPatientQuery (kh/zjh/xm/zyh, cần OrganizeId). */
+/**
+ * Bệnh nhân nội trú — POST api/PatientAnon/InHosPatientQuery (kh/zjh/xm/zyh, cần OrganizeId).
+ * dot-1770: `.strip()` allowlist thay `.passthrough()`, khai thêm đúng 5
+ * field passthrough consumer trong repo đã đọc (discharge-list/in-hos-list/
+ * in-hos-summary/shift-handover/Ops+AdminOps: cyrq/zybz/brxzmc/nl/xb) bên
+ * cạnh 7 field cũ — hợp 12 field, field lạ không lọt về browser. 5 field
+ * mới loose chuỗi|số hữu hạn + `.catch(undefined)` như paginationCount:
+ * zybz số 3 thật vẫn qua (isDischarged nhận cả số), field hỏng bị bỏ thay
+ * vì vỡ parse cả danh sách (trước passthrough consumer asString -> null).
+ */
+const loosePatientText = z
+  .union([z.string(), z.number().finite()])
+  .nullable()
+  .optional()
+  .catch(undefined);
 export const InHosPatientRowSchema = z
   .object({
     zyh: z.string().nullable().optional(),
@@ -223,43 +291,83 @@ export const InHosPatientRowSchema = z
     bqmc: z.string().nullable().optional(),
     cw: z.string().nullable().optional(),
     ryrq: z.string().nullable().optional(),
-    zyts: z.number().nullable().optional(),
+    zyts: z.number().finite().nullable().optional(),
+    cyrq: loosePatientText,
+    zybz: loosePatientText,
+    brxzmc: loosePatientText,
+    nl: loosePatientText,
+    xb: loosePatientText,
   })
-  .passthrough();
+  .strip();
 
 export async function getInHosPatientQuery(organizeId: string, params: { kh?: string; zjh?: string; xm?: string; zyh?: string }) {
   return postSett(
     '/api/PatientAnon/InHosPatientQuery',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'InHosPatientQuery', paradata: params },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'InHosPatientQuery', paradata: params },
     z.array(InHosPatientRowSchema),
   );
 }
 
 /** Hóa đơn nội trú chưa thanh toán — POST api/PatientAnon/InHosBillUnpaid. */
 export async function getInHosBillUnpaid(organizeId: string, params: { kh?: string; zyh?: string; xm?: string }) {
-  return postSett(
+  // dot-1345: endpoint nuôi bảng động (PatientLookup/InHosSummary + CSV) —
+  // strip cột denylist khỏi payload BFF, consumer không đọc cột nào bị strip.
+  return stripDeniedDynamicColumns(await postSett(
     '/api/PatientAnon/InHosBillUnpaid',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'InHosBillUnpaid', paradata: params },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'InHosBillUnpaid', paradata: params },
     z.array(z.object({}).passthrough()),
-  );
+  ));
 }
 
 /** Đơn hàng — POST api/OrderCenter/OrderQuery (cần 1 trong OrderNo/CardNo/VisitNo). */
 export async function getOrderQuery(organizeId: string, params: { OrderNo?: string; CardNo?: string; VisitNo?: string }) {
-  return postSett(
+  // dot-1345: select * order_info nuôi bảng động (PatientLookup/
+  // ItemizedStatement + CSV) nên strip denylist ở payload.
+  // dot-1353: bỏ ngoại lệ keep CardNo của dot-1345 — OrderSearch không còn
+  // cột 'Số thẻ' tường minh, 2 consumer orders còn lại (PatientLookup/
+  // ItemizedStatement) chỉ render cột động (denylist dot-1338 đã ẩn CardNo)
+  // + orderNoOf cho chi tiết; cardNo chỉ còn là khóa tra cứu đầu vào.
+  // Payload orders nay strip hết denied kể cả CardNo.
+  return stripDeniedDynamicColumns(await postSett(
     '/api/OrderCenter/OrderQuery',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderQuery', paradata: params },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'OrderQuery', paradata: params },
     z.array(z.object({}).passthrough()),
-  );
+  ));
 }
+
+/**
+ * dot-1500 (residual dot-1488): hình data chi tiết đơn THẬT của Sett.API
+ * (OrderService.OrderDetail) KHÔNG phải mảng thuần mà là object
+ * {mzList:[...]} (đơn ngoại trú: OrderNo/mzh/cfh/cfje/cfmc/cflx/ksmc/
+ * ysmc/brxz/sfxmmc/sfxm/cfxmmx) hoặc {zyList:[...]} (đơn nội trú:
+ * OrderNo/zyh/dlcode/dlmc/je) — đúng OrderDetailVO gốc. Trước đây schema
+ * ép z.array nên đơn thật nào cũng lỗi parse ở BFF (demo 0 đơn nên chưa
+ * lộ; mobile đã sửa ở dot-1488, web-sett còn sót). Nhận cả mảng thuần để
+ * tương thích fixture/backend cũ (test dot-1345); object không có
+ * mzList/zyList (hoặc null/sai kiểu) vẫn fail-closed, không coi là rỗng.
+ */
+const OrderDetailDataSchema = z.union([
+  z.array(z.object({}).passthrough()),
+  z
+    .object({
+      mzList: z.array(z.object({}).passthrough()).optional(),
+      zyList: z.array(z.object({}).passthrough()).optional(),
+    })
+    .passthrough()
+    .refine((d) => Array.isArray(d.mzList) || Array.isArray(d.zyList))
+    .transform((d) => d.mzList ?? d.zyList ?? []),
+]);
 
 /** Chi tiết đơn hàng — POST api/OrderCenter/OrderDetailQuery. */
 export async function getOrderDetailQuery(organizeId: string, orderNo: string) {
-  return postSett(
+  // dot-1345: bảng động PatientLookup/ItemizedStatement + CSV; consumer chỉ
+  // đọc cột nghiệp vụ tường minh (OrderNo/mzh/zyh/dlcode/je...) — strip hết.
+  // dot-1500: unwrap {mzList}/{zyList} ở schema trên, payload gửi giữ nguyên.
+  return stripDeniedDynamicColumns(await postSett(
     '/api/OrderCenter/OrderDetailQuery',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'OrderDetailQuery', paradata: { OrderNo: orderNo } },
-    z.array(z.object({}).passthrough()),
-  );
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'OrderDetailQuery', paradata: { OrderNo: orderNo } },
+    OrderDetailDataSchema,
+  ));
 }
 
 /**
@@ -281,11 +389,14 @@ export async function getPatientLisReport(
   organizeId: string,
   params: { ywlx: '1' | '2'; mzh?: string; kh?: string; zyh?: string },
 ) {
-  return postSett(
+  // dot-1345: select * Lis_Report_* nuôi bảng động (LisReportSearch/
+  // PatientLookup/InHosSummary + CSV); consumer chỉ cần sqdh để mở chi
+  // tiết + cột nghiệp vụ — strip OrganizeId/sfzh/zjh/token... ở payload.
+  return stripDeniedDynamicColumns(await postSett(
     '/api/PatientAnon/PatientLisReport',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'PatientLisReport', paradata: params },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'PatientLisReport', paradata: params },
     z.array(LisReportRowSchema),
-  );
+  ));
 }
 
 /**
@@ -300,11 +411,12 @@ export const LisReportDetailRowSchema = z.object({}).passthrough();
 export type LisReportDetailRow = z.infer<typeof LisReportDetailRowSchema>;
 
 export async function getPatientLisReportDetail(organizeId: string, sqdh: string, ywlx: '1' | '2') {
-  return postSett(
+  // dot-1345: như PatientLisReport — bảng động + CSV, strip ở payload.
+  return stripDeniedDynamicColumns(await postSett(
     '/api/PatientAnon/PatientLisReportDetail',
-    { AppId: 'Sett', OrganizeId: organizeId, methodcode: 'PatientLisReportDetail', paradata: { sqdh, ywlx } },
+    { AppId: 'Sett', OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '', methodcode: 'PatientLisReportDetail', paradata: { sqdh, ywlx } },
     z.array(LisReportDetailRowSchema),
-  );
+  ));
 }
 
 // ---------------------------------------------------------------------------
@@ -338,7 +450,7 @@ export async function callBookingESB(
 ): Promise<{ rows: BookingRow[]; subMsg: string | null }> {
   const body: Record<string, unknown> = {
     AppId: 'Sett',
-    OrganizeId: organizeId,
+    OrganizeId: typeof organizeId === 'string' ? organizeId.trim() : '',
     methodcode,
     paradata,
   };
@@ -370,8 +482,9 @@ export async function getBookingSchedule(
   organizeId: string,
   params: { fromDate?: string; toDate?: string; ks?: string; ysgh?: string; page?: number; rows?: number },
 ): Promise<{ rows: BookingRow[]; pagination: { page: number; rows: number; records: number | null } }> {
-  const page = params.page && params.page >= 1 ? params.page : 1;
-  const rowsPerPage = params.rows && params.rows >= 1 ? params.rows : 20;
+  // dot-1611: page/rows Infinity/lẻ không gửi pagination hỏng xuống gốc.
+  const page = params.page && Number.isInteger(params.page) && params.page >= 1 ? params.page : 1;
+  const rowsPerPage = params.rows && Number.isInteger(params.rows) && params.rows >= 1 ? Math.min(100, params.rows) : 20; // dot-1633: trần 100, rows khổng lồ không kéo toàn bộ lịch trực
   const paradata: Record<string, unknown> = {
     pagination: JSON.stringify({ page, rows: rowsPerPage, sidx: '', sord: '' }),
   };
@@ -384,7 +497,7 @@ export async function getBookingSchedule(
   if (subMsg) {
     try {
       const parsed = JSON.parse(subMsg) as { records?: unknown };
-      if (typeof parsed.records === 'number') records = parsed.records;
+      if (typeof parsed.records === 'number' && Number.isInteger(parsed.records) && parsed.records >= 0) records = parsed.records;
     } catch {
       records = null;
     }

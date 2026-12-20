@@ -1,3 +1,5 @@
+import { hasNonexistentIsoDate, hasRollingSettDateTime } from './money';
+
 /**
  * Lịch sử tra cứu gần đây — tính năng #27, Sett dot-20 (nghiên cứu đợt 4,
  * pattern "Recent Patients" iSalus OfficeEMR + "Recent Requests" PMP AWARxE).
@@ -64,18 +66,38 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+// dot-1895: field/ywlx quanh khoang trang (entry sua tay/ban cu
+// localStorage) trim truoc khi so nhu code/name/at da trim tu
+// dot-1590 — truoc day " 1 "/" kh " bi isRecentLookup loai ca entry
+// hoac addRecentLookup lam mat ywlx/field, bam lai lich su goi sai
+// truong/loai mac dinh. Gia tri la (ke ca so/object) van khong hop le.
+function lookupFieldOf(v: unknown): LookupField | undefined {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return s === 'mzh' || s === 'kh' || s === 'zyh' ? s : undefined;
+}
+function lookupYwlxOf(v: unknown): LookupYwlx | undefined {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return s === '1' || s === '2' ? s : undefined;
+}
+/** Chuan hoa field/ywlx cua entry hop le ve ban da trim (parse/add). */
+function normalizeLookupKind(e: RecentLookup): RecentLookup {
+  const field = lookupFieldOf(e.field);
+  const ywlx = lookupYwlxOf(e.ywlx);
+  return { ...e, ...(field ? { field } : {}), ...(ywlx ? { ywlx } : {}) };
+}
+
 /** Kiểm tra 1 entry đã parse có đúng hình dạng RecentLookup không. */
 export function isRecentLookup(v: unknown): v is RecentLookup {
   if (!isRecord(v)) return false;
-  const fieldOk =
-    v.field === undefined || v.field === 'mzh' || v.field === 'kh' || v.field === 'zyh';
-  const ywlxOk = v.ywlx === undefined || v.ywlx === '1' || v.ywlx === '2';
+  const fieldOk = v.field === undefined || lookupFieldOf(v.field) !== undefined;
+  const ywlxOk = v.ywlx === undefined || lookupYwlxOf(v.ywlx) !== undefined;
   return (
     typeof v.code === 'string' &&
     v.code.trim().length > 0 &&
-    (v.name === null || typeof v.name === 'string') &&
+    (v.name === null || (typeof v.name === 'string' && v.name.trim().length > 0)) &&
     typeof v.at === 'string' &&
-    Number.isFinite(Date.parse(v.at)) &&
+    !hasNonexistentIsoDate(v.at.trim()) && !hasRollingSettDateTime(v.at.trim()) && // dot-1664/1675
+    Number.isFinite(Date.parse(v.at.trim())) &&
     fieldOk &&
     ywlxOk
   );
@@ -86,11 +108,29 @@ export function isRecentLookup(v: unknown): v is RecentLookup {
  * tối đa 10). JSON hỏng / không phải mảng -> [].
  */
 export function parseRecentLookups(raw: string | null): RecentLookup[] {
-  if (!raw) return [];
+  if (typeof raw !== 'string' || raw.trim() === '') return [];
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isRecentLookup).slice(0, MAX_RECENT_LOOKUPS);
+    // dot-1590: chuẩn hóa code/name/at có khoảng trắng quanh khi đọc
+    // lại localStorage — mã giữ nguyên khoảng trắng gọi BFF sai, tên
+    // toàn khoảng trắng hiện ô trống ở RecentLookups.
+    // dot-1857: addRecentLookup dedupe theo code nhung parse lai
+    // localStorage khong — entry trung code (ban cu/may dung chung/
+    // sua tay, ke ca code chi khac khoang trang quanh) hien trung dong
+    // + trung React key code-at o RecentLookups va an het slot 10
+    // truoc slice. Dedupe theo code da trim, giu entry dau (moi nhat
+    // dung dau nhu addRecentLookup), roi moi cat 10.
+    const seen = new Set<string>();
+    return parsed
+      .filter(isRecentLookup)
+      .map((e) => normalizeLookupKind({ ...e, code: e.code.trim(), name: e.name?.trim() ?? null, at: e.at.trim() }))
+      .filter((e) => {
+        if (seen.has(e.code)) return false;
+        seen.add(e.code);
+        return true;
+      })
+      .slice(0, MAX_RECENT_LOOKUPS);
   } catch {
     return [];
   }
@@ -112,12 +152,20 @@ export function loadRecentLookups(storage: StorageLike | null = browserStorage()
  * nhất rớt). Entry cũ không có field/ywlx thì giữ nguyên (không bịa field).
  */
 export function addRecentLookup(list: RecentLookup[], entry: RecentLookup): RecentLookup[] {
+  const safeList = (Array.isArray(list) ? list : []).filter(isRecentLookup).map(normalizeLookupKind);
+  // dot-1590: entry runtime lạ (code/name object, at không phải ngày)
+  // trước đây crash .trim hoặc lưu vào localStorage rồi bị lọc khi đọc
+  // lại (lịch sử biến mất im lặng). Fail-closed giữ danh sách cũ.
+  if (!isRecord(entry) || typeof entry.code !== 'string') return safeList;
   const code = entry.code.trim();
-  if (!code) return list;
-  const clean: RecentLookup = { code, name: entry.name, at: entry.at };
-  if (entry.field === 'mzh' || entry.field === 'kh' || entry.field === 'zyh') clean.field = entry.field;
-  if (entry.ywlx === '1' || entry.ywlx === '2') clean.ywlx = entry.ywlx;
-  return [clean, ...list.filter((e) => e.code !== code)].slice(0, MAX_RECENT_LOOKUPS);
+  if (!code || typeof entry.at !== 'string' || hasNonexistentIsoDate(entry.at.trim()) || hasRollingSettDateTime(entry.at.trim()) || !Number.isFinite(Date.parse(entry.at.trim()))) return safeList;
+  const name = typeof entry.name === 'string' && entry.name.trim() !== '' ? entry.name.trim() : null;
+  const clean: RecentLookup = { code, name, at: entry.at.trim() };
+  const field = lookupFieldOf(entry.field);
+  if (field) clean.field = field;
+  const ywlx = lookupYwlxOf(entry.ywlx);
+  if (ywlx) clean.ywlx = ywlx;
+  return [clean, ...safeList.filter((e) => e.code.trim() !== code)].slice(0, MAX_RECENT_LOOKUPS);
 }
 
 /** Ghi danh sách xuống storage (mặc định localStorage). */
@@ -152,10 +200,12 @@ export function clearRecentLookups(storage: StorageLike | null = browserStorage(
  * Mã ngắn (<= 4 ký tự) thì che toàn bộ trừ ký tự cuối — không lộ mã ngắn.
  */
 export function maskLookupCode(code: string): string {
-  const c = code.trim();
-  if (c.length === 0) return '';
-  if (c.length <= 4) return '•'.repeat(c.length - 1) + c.slice(-1);
-  return '•'.repeat(c.length - 4) + c.slice(-4);
+  const c = (typeof code === 'string' ? code : typeof code === 'number' && Number.isFinite(code) ? String(code) : '').trim();
+  // dot-1664: cắt theo code point, không tách surrogate pair thành ký tự hỏng.
+  const chars = [...c];
+  if (chars.length === 0) return '';
+  if (chars.length <= 4) return '•'.repeat(chars.length - 1) + chars[chars.length - 1];
+  return '•'.repeat(chars.length - 4) + chars.slice(-4).join('');
 }
 
 /**
@@ -164,11 +214,14 @@ export function maskLookupCode(code: string): string {
  * Trả null khi không có tên thật — KHÔNG bịa tên.
  */
 export function nameFromRows(rows: Record<string, unknown>[], keys: string[] = ['brxm', 'xm']): string | null {
-  const wanted = keys.map((k) => k.toLowerCase());
-  for (const row of rows) {
-    for (const k of Object.keys(row)) {
-      if (!wanted.includes(k.toLowerCase())) continue;
-      const v = row[k];
+  const wanted = (Array.isArray(keys) ? keys : []).filter((k) => typeof k === 'string').map((k) => k.toLowerCase());
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!isRecord(row)) continue;
+    // dot-1664: ưu tiên theo thứ tự keys (brxm trước xm) như doc, không
+    // theo thứ tự key trong JSON (xm đứng trước thì lấy nhầm nguồn tên).
+    for (const want of wanted) {
+      const k = Object.keys(row).find((x) => x.toLowerCase() === want);
+      const v = k ? row[k] : undefined;
       if (typeof v === 'string' && v.trim()) return v.trim();
     }
   }

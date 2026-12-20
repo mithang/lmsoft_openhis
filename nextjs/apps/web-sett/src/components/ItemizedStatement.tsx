@@ -1,7 +1,8 @@
 'use client';
 
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
 import { fieldLabel } from '@his-next/i18n';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -16,6 +17,7 @@ import {
 } from '@/lib/itemized-statement';
 import {
   formatBookingMoney,
+  formatCountValue,
   presIdOf,
   unpaidTotal,
   type BookingRow,
@@ -77,8 +79,13 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
   const [unpaidDetailNote, setUnpaidDetailNote] = useState<string | null>(null);
   const [unpaidDetailError, setUnpaidDetailError] = useState<string | null>(null);
   const [unpaidDetailPresId, setUnpaidDetailPresId] = useState<string | null>(null);
+  const seqRef = useRef(0); // dot-1683: tra mới khi chi tiết/chưa-thanh-toán cũ đang chạy -> chi tiết BN/đơn cũ ghi đè sao kê mới
 
   async function fetchUnpaidDetail(presId: string, forMzh: string) {
+    const seq = ++seqRef.current;
+    setLoading(false);
+    setUnpaidLoading(false);
+    setDetailLoading(false);
     setUnpaidDetailLoading(true);
     setUnpaidDetailError(null);
     setUnpaidDetailNote(null);
@@ -87,21 +94,24 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     try {
       const qs = new URLSearchParams({ presId, mzh: forMzh });
       const res = await fetch(`/api/sett/bill-items?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
-      if (!json.ok || !json.data) {
-        setUnpaidDetailError(json.error ?? 'Không tải được chi tiết đơn thuốc');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setUnpaidDetailError(bffErrorText(json?.error, 'Không tải được chi tiết đơn thuốc'));
         return;
       }
-      setUnpaidDetailRows(json.data);
-      setUnpaidDetailNote(json.note ?? null);
+      setUnpaidDetailRows(bffObjectRows<BookingRow>(json.data));
+      setUnpaidDetailNote(bffNoteText(json?.note));
     } catch {
+      if (seq !== seqRef.current) return;
       setUnpaidDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setUnpaidDetailLoading(false);
+      if (seq === seqRef.current) setUnpaidDetailLoading(false);
     }
   }
 
-  async function fetchUnpaid(forMzh: string) {
+  async function fetchUnpaid(forMzh: string, seq: number) {
+    setUnpaidDetailLoading(false);
     setUnpaidLoading(true);
     setUnpaidError(null);
     setUnpaidNote(null);
@@ -113,21 +123,27 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     setUnpaidMzh(forMzh);
     try {
       const res = await fetch(`/api/sett/bill-unpaid?mzh=${encodeURIComponent(forMzh)}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
-      if (!json.ok || !json.data) {
-        setUnpaidError(json.error ?? 'Không tải được đơn chưa thanh toán');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setUnpaidError(bffErrorText(json?.error, 'Không tải được đơn chưa thanh toán'));
         return;
       }
-      setUnpaidRows(json.data);
-      setUnpaidNote(json.note ?? null);
+      setUnpaidRows(bffObjectRows<BookingRow>(json.data));
+      setUnpaidNote(bffNoteText(json?.note));
     } catch {
+      if (seq !== seqRef.current) return;
       setUnpaidError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setUnpaidLoading(false);
+      if (seq === seqRef.current) setUnpaidLoading(false);
     }
   }
 
   async function fetchDetail(orderNo: string) {
+    const seq = ++seqRef.current;
+    setLoading(false);
+    setUnpaidLoading(false);
+    setUnpaidDetailLoading(false);
     setDetailLoading(true);
     setDetailError(null);
     setDetailNote(null);
@@ -136,27 +152,44 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     try {
       const qs = new URLSearchParams({ orderNo });
       const res = await fetch(`/api/sett/order-detail?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: StatementRow[] };
-      if (!json.ok || !json.data) {
-        setDetailError(json.error ?? 'Không tải được chi tiết đơn hàng');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setDetailError(bffErrorText(json?.error, 'Không tải được chi tiết đơn hàng'));
         return;
       }
-      setDetailRows(json.data);
-      setDetailNote(json.note ?? null);
+      setDetailRows(bffObjectRows<StatementRow>(json.data));
+      setDetailNote(bffNoteText(json?.note));
     } catch {
+      if (seq !== seqRef.current) return;
       setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setDetailLoading(false);
+      if (seq === seqRef.current) setDetailLoading(false);
     }
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const keys = Object.fromEntries(Object.entries(filters).filter(([, v]) => v.trim() !== ''));
+    // dot-1819: da loc blank tu truoc nhung gia tri quanh khoang trang
+    // van gui/hien searchedKeys nguyen van; trim nhu BFF orders.
+    const keys = Object.fromEntries(
+      Object.entries(filters)
+        .filter(([, v]) => v.trim() !== '')
+        .map(([k, v]) => [k, v.trim()] as const),
+    );
     if (Object.keys(keys).length === 0) {
+      ++seqRef.current; // dot-1692: tra/chi tiết cũ không ghi đè lỗi nhập khóa, loading không kẹt
+      setLoading(false);
+      setDetailLoading(false);
+      setUnpaidLoading(false);
+      setUnpaidDetailLoading(false);
       setError('Cần nhập ít nhất một khóa tra cứu: số đơn hàng, số thẻ hoặc số khám bệnh.');
       return;
     }
+    const seq = ++seqRef.current;
+    setDetailLoading(false);
+    setUnpaidLoading(false);
+    setUnpaidDetailLoading(false);
     setLoading(true);
     setError(null);
     setNote(null);
@@ -177,13 +210,14 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
     try {
       const qs = new URLSearchParams(keys);
       const res = await fetch(`/api/sett/orders?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: StatementRow[] };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
-      setOrders(json.data);
-      setNote(json.note ?? null);
+      setOrders(bffObjectRows<StatementRow>(json.data));
+      setNote(bffNoteText(json?.note));
       setSearchedKeys(
         Object.entries(keys)
           .map(([k, v]) => `${k}=${v}`)
@@ -193,12 +227,13 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
       // bệnh vừa tra cứu — chỉ khi tra theo visitNo; demo rỗng thật.
       const visitNo = (keys as Record<string, string>).visitNo;
       if (visitNo && visitNo.trim()) {
-        await fetchUnpaid(visitNo.trim());
+        await fetchUnpaid(visitNo.trim(), seq);
       }
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -451,7 +486,7 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
                     {
                       key: 'sl',
                       header: 'Số lượng',
-                      render: (r: BookingRow) => formatStatementValue(r.sl ?? r.SL),
+                      render: (r: BookingRow) => formatCountValue(r.sl ?? r.SL),
                     },
                     {
                       key: 'je',

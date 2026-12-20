@@ -1,10 +1,12 @@
 'use client';
 
+import { bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   dischargeSummaryUrl,
   filterDischarged,
+  hasDischargeSummaryKey,
   formatDischargeDate,
   toDischargeEntry,
   type DischargeEntry,
@@ -34,26 +36,30 @@ export function DischargeList() {
   const [error, setError] = useState<string | null>(null);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
+  const seqRef = useRef(0); // dot-1675: nút Làm mới không disabled, load cũ chậm ghi đè bản mới
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
       const res = await fetch('/api/sett/in-hos-patients');
-      const json = (await res.json()) as { ok: boolean; data?: unknown; error?: string };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? 'Không tải được danh sách nội trú.');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; data?: unknown; error?: unknown } | null;
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được danh sách nội trú.'));
         setEntries(null);
         return;
       }
-      const rows = json.data as Row[];
+      const rows = bffObjectRows<Row>(json.data);
       setTotalInHos(rows.length);
       setEntries(filterDischarged(rows).map(toDischargeEntry));
       setLastRefresh(new Date());
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại.');
       setEntries(null);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -137,13 +143,18 @@ export function DischargeList() {
               {entries.map((e, i) => (
                 <tr key={`${e.zyh ?? e.kh ?? 'row'}-${i}`} className="border-t border-slate-200">
                   <td className="px-4 py-3">
-                    <Link prefetch={false}
-                      href={dischargeSummaryUrl(e)}
-                      className="font-semibold text-teal-700 hover:underline"
-                      title="Xem tóm tắt đợt nằm viện"
-                    >
-                      {e.xm ?? '—'}
-                    </Link>
+                    {/* dot-1832: thiếu zyh/kh thì tên thường, không link tóm tắt giả */}
+                    {hasDischargeSummaryKey(e) ? (
+                      <Link prefetch={false}
+                        href={dischargeSummaryUrl(e)}
+                        className="font-semibold text-teal-700 hover:underline"
+                        title="Xem tóm tắt đợt nằm viện"
+                      >
+                        {e.xm ?? '—'}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold text-slate-900">{e.xm ?? '—'}</span>
+                    )}
                     <div className="text-xs text-slate-500">Đã xuất viện (mã 3)</div>
                   </td>
                   <td className="px-4 py-3 font-mono">{e.zyh ?? '—'}</td>

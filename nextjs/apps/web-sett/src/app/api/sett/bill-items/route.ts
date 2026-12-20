@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
 import { SettApiError, isSettNotFound, getBillItemDetail } from '@/lib/settapi';
 
 /**
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Cần mã đơn thuốc' }, { status: 400 });
   }
   try {
-    const data = await getBillItemDetail(operator.topOrganizeId ?? '', presId, mzh || undefined);
+    const data = await getBillItemDetail(resolveTopOrganizeId(operator), presId, mzh || undefined);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     if (isSettNotFound(e)) {

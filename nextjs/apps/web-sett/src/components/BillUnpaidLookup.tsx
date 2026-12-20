@@ -1,10 +1,11 @@
 'use client';
 
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
-import { formatBookingMoney, presIdOf, unpaidTotal, billItemsTotal, type BookingRow } from '@/lib/booking-esb';
+import { formatBookingMoney, formatCountValue, presIdOf, unpaidTotal, billItemsTotal, type BookingRow } from '@/lib/booking-esb';
 import { formatStatementValue } from '@/lib/itemized-statement';
 import { formatDateTimeVi } from '@/lib/money';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
@@ -17,6 +18,9 @@ function blockedById(id: string) {
 }
 
 function cell(row: BookingRow, name: string): unknown {
+  // dot-1810: ban cell local cuoi chua guard nhu lib field/cell (dot-1611)
+  // — entry null/mang runtime crash Object.keys khi render bang.
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
   return key ? row[key] : undefined;
 }
@@ -66,8 +70,11 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [detailPresId, setDetailPresId] = useState<string | null>(null);
   const [detailMzh, setDetailMzh] = useState<string | null>(null);
+  const seqRef = useRef(0); // dot-1683: 2 form dùng chung seq — chi tiết đơn cũ không hiện dưới tra cứu mzh mới và ngược lại
 
   async function fetchDetail(pid: string, forMzh?: string) {
+    const seq = ++seqRef.current;
+    setLoading(false);
     setDetailLoading(true);
     setDetailError(null);
     setDetailNote(null);
@@ -78,21 +85,25 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
       const qs = new URLSearchParams({ presId: pid });
       if (forMzh) qs.set('mzh', forMzh);
       const res = await fetch(`/api/sett/bill-items?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
-      if (!json.ok || !json.data) {
-        setDetailError(json.error ?? 'Không tải được chi tiết đơn thuốc');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setDetailError(bffErrorText(json?.error, 'Không tải được chi tiết đơn thuốc'));
         return;
       }
-      setDetailRows(json.data);
-      setDetailNote(json.note ?? null);
+      setDetailRows(bffObjectRows<BookingRow>(json.data));
+      setDetailNote(bffNoteText(json?.note));
     } catch {
+      if (seq !== seqRef.current) return;
       setDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setDetailLoading(false);
+      if (seq === seqRef.current) setDetailLoading(false);
     }
   }
 
   const fetchUnpaid = useCallback(async (m: string) => {
+    const seq = ++seqRef.current;
+    setDetailLoading(false);
     setLoading(true);
     setError(null);
     setUnpaidNote(null);
@@ -105,18 +116,20 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
     setSearchedMzh(null);
     try {
       const res = await fetch(`/api/sett/bill-unpaid?mzh=${encodeURIComponent(m)}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: BookingRow[] };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
-      setUnpaid(json.data);
-      setUnpaidNote(json.note ?? null);
+      setUnpaid(bffObjectRows<BookingRow>(json.data));
+      setUnpaidNote(bffNoteText(json?.note));
       setSearchedMzh(m);
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -124,6 +137,9 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
     e.preventDefault();
     const m = mzh.trim();
     if (!m) {
+      ++seqRef.current; // dot-1692: tra/chi tiết cũ không ghi đè lỗi nhập mã, loading không kẹt
+      setLoading(false);
+      setDetailLoading(false);
       setError('Nhập số khám bệnh để tra cứu đơn thuốc chưa thanh toán.');
       return;
     }
@@ -145,6 +161,9 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
     e.preventDefault();
     const p = presId.trim();
     if (!p) {
+      ++seqRef.current; // dot-1692: tra/chi tiết cũ không ghi đè lỗi nhập mã, loading không kẹt
+      setLoading(false);
+      setDetailLoading(false);
       setDetailError('Nhập mã đơn thuốc để xem chi tiết từng hạng mục.');
       return;
     }
@@ -332,7 +351,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
               columns={[
                 { key: 'yp', header: 'Mã thuốc', render: (r: BookingRow) => formatStatementValue(cell(r, 'yp')) },
                 { key: 'dj', header: 'Đơn giá', render: (r: BookingRow) => moneyCell(r, 'dj') },
-                { key: 'sl', header: 'Số lượng', render: (r: BookingRow) => formatStatementValue(cell(r, 'sl')) },
+                { key: 'sl', header: 'Số lượng', render: (r: BookingRow) => formatCountValue(cell(r, 'sl')) },
                 { key: 'je', header: 'Thành tiền', render: (r: BookingRow) => moneyCell(r, 'je') },
                 { key: 'dw', header: 'Đơn vị', render: (r: BookingRow) => formatStatementValue(cell(r, 'dw')) },
                 { key: 'yl', header: 'Liều dùng', render: (r: BookingRow) => formatStatementValue(cell(r, 'yl')) },

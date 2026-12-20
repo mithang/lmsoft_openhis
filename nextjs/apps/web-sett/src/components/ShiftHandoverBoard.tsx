@@ -1,19 +1,23 @@
 'use client';
 
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import { formatDateVi, type BookingRow } from '@/lib/booking-esb';
-import { formatBookingMoney } from '@/lib/booking-esb';
-import { formatDischargeDate, inHosSummaryUrl } from '@/lib/in-hos-list';
+import { formatBookingMoney, formatCountValue } from '@/lib/booking-esb';
+import { formatDischargeDate, hasDischargeSummaryKey, inHosSummaryUrl } from '@/lib/in-hos-list';
 import { partitionInHosByDischarge, todayStrVn } from '@/lib/shift-handover';
 import type { DischargeEntry } from '@/lib/discharge-list';
 import type { Row } from '@/lib/patient-lookup';
 
 /** Đọc field của 1 dòng Y009 không phân biệt hoa/thường (Sett.API trả key lẫn lộn). */
 function cell(row: BookingRow, name: string): unknown {
+  // dot-1810: ban cell local cuoi chua guard nhu lib field/cell (dot-1611)
+  // — entry null/mang runtime crash Object.keys khi render bang.
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
   return key ? row[key] : undefined;
 }
@@ -21,7 +25,8 @@ function cell(row: BookingRow, name: string): unknown {
 function textCell(row: BookingRow, name: string): string {
   const v = cell(row, name);
   if (typeof v === 'string' && v.trim()) return v.trim();
-  if (typeof v === 'number') return String(v);
+  // dot-1575: Infinity/NaN không phải mã/tên thật -> '—'.
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return '—';
 }
 
@@ -71,46 +76,55 @@ export function ShiftHandoverBoard() {
   const [inHosLoading, setInHosLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
+  const seqRef = useRef(0); // dot-1675: Làm mới chồng load 2 pha, bản cũ không ghi đè
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setScheduleLoading(true);
     setInHosLoading(true);
     setScheduleError(null);
     setInHosError(null);
     try {
       const res = await fetch(`/api/sett/booking-schedule?ksrq=${today}&jsrq=${today}`);
-      const json = (await res.json()) as { ok: boolean; data?: BookingRow[]; note?: string; error?: string };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setScheduleError(json.error ?? 'Không tải được lịch trực hôm nay.');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setScheduleError(bffErrorText(json?.error, 'Không tải được lịch trực hôm nay.'));
         setScheduleRows(null);
       } else {
-        setScheduleRows(json.data);
-        setScheduleNote(json.note ?? null);
+        setScheduleRows(bffObjectRows<BookingRow>(json.data));
+        setScheduleNote(bffNoteText(json?.note));
       }
     } catch {
+      if (seq !== seqRef.current) return;
       setScheduleError('Không kết nối được máy chủ, vui lòng thử lại.');
       setScheduleRows(null);
     } finally {
-      setScheduleLoading(false);
+      if (seq === seqRef.current) setScheduleLoading(false);
     }
+    if (seq !== seqRef.current) return;
     try {
       const res = await fetch('/api/sett/in-hos-patients');
-      const json = (await res.json()) as { ok: boolean; data?: Row[]; error?: string };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setInHosError(json.error ?? 'Không tải được danh sách nội trú.');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setInHosError(bffErrorText(json?.error, 'Không tải được danh sách nội trú.'));
         setInHos(null);
         setDischarged(null);
       } else {
-        const part = partitionInHosByDischarge(json.data);
+        const part = partitionInHosByDischarge(bffObjectRows<Row>(json.data));
         setInHos(part.inHos);
         setDischarged(part.discharged);
       }
     } catch {
+      if (seq !== seqRef.current) return;
       setInHosError('Không kết nối được máy chủ, vui lòng thử lại.');
       setInHos(null);
       setDischarged(null);
     } finally {
-      setInHosLoading(false);
-      setLastRefresh(new Date());
+      if (seq === seqRef.current) {
+        setInHosLoading(false);
+        setLastRefresh(new Date());
+      }
     }
   }, [today]);
 
@@ -185,8 +199,8 @@ export function ShiftHandoverBoard() {
                   { key: 'ghxmmc', header: 'Hạng mục khám', render: (r: BookingRow) => textCell(r, 'ghxmmc') },
                   { key: 'Period', header: 'Buổi trực', render: (r: BookingRow) => periodCell(r) },
                   { key: 'RegFee', header: 'Phí khám', render: (r: BookingRow) => formatBookingMoney(cell(r, 'RegFee')) },
-                  { key: 'TotalNum', header: 'Số khám tối đa', render: (r: BookingRow) => textCell(r, 'TotalNum') },
-                  { key: 'YYNum', header: 'Đã đặt hẹn', render: (r: BookingRow) => textCell(r, 'YYNum') },
+                  { key: 'TotalNum', header: 'Số khám tối đa', render: (r: BookingRow) => formatCountValue(cell(r, 'TotalNum')) },
+                  { key: 'YYNum', header: 'Đã đặt hẹn', render: (r: BookingRow) => formatCountValue(cell(r, 'YYNum')) },
                 ]}
                 rows={scheduleRows}
                 emptyTitle="Không có lịch trực hôm nay"
@@ -328,13 +342,18 @@ function InHosTable({ entries }: { entries: DischargeEntry[] }) {
           {entries.map((e, i) => (
             <tr key={`${e.zyh ?? e.kh ?? 'row'}-${i}`} className="border-t border-slate-200">
               <td className="px-4 py-3">
-                <Link prefetch={false}
-                  href={inHosSummaryUrl(e)}
-                  className="font-semibold text-teal-700 hover:underline"
-                  title="Xem tóm tắt đợt nằm viện"
-                >
-                  {e.xm ?? '—'}
-                </Link>
+                {/* dot-1832: thiếu zyh/kh thì tên thường, không link tóm tắt giả */}
+                {hasDischargeSummaryKey(e) ? (
+                  <Link prefetch={false}
+                    href={inHosSummaryUrl(e)}
+                    className="font-semibold text-teal-700 hover:underline"
+                    title="Xem tóm tắt đợt nằm viện"
+                  >
+                    {e.xm ?? '—'}
+                  </Link>
+                ) : (
+                  <span className="font-semibold text-slate-900">{e.xm ?? '—'}</span>
+                )}
                 <div className="text-xs text-slate-500">
                   tên gốc — chưa dịch
                   {e.zybz === '3' ? ' · Đã xuất viện (mã 3)' : ''}

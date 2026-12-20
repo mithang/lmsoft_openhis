@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
-import { formatDateTimeVi } from '@/lib/money';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatDateTimeVi, formatTextValue } from '@/lib/money';
+import { bffCount, bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 
 /**
  * Tra cứu đăng ký chờ khám — dữ liệu THẬT qua BFF /api/sett/registration
@@ -31,30 +33,39 @@ export function RegistrationSearch() {
   const [total, setTotal] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
+  const seqRef = useRef(0); // dot-1692: Enter khi nút disabled vẫn submit, tra cũ chậm ghi đè tra mới
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setRows(null);
     try {
-      const qs = new URLSearchParams({ q: keyword, rows: '10', page: '1' });
+      // dot-1819: tu khoa toan/quanh khoang trang trim nhu BFF registration.
+      const qs = new URLSearchParams({ q: keyword.trim(), rows: '10', page: '1' });
       const res = await fetch(`/api/sett/registration?${qs.toString()}`);
-      const json = (await res.json()) as {
-        ok: boolean;
-        error?: string;
-        data?: { list: RegRow[]; pagination?: { records?: number } };
-      };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      // dot-1770: envelope unknown + guard/bffObjectRows/bffCount.
+      const json = (await res.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+        data?: unknown; // dot-1801: data/pagination qua bffObject duoi
+      } | null;
+      if (seq !== seqRef.current) return;
+      const data = bffObject(json?.data);
+      if (!json?.ok || !data || !Array.isArray(data.list)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
-      setRows(json.data.list);
-      setTotal(json.data.pagination?.records ?? json.data.list.length);
+      // dot-1611: entry hỏng bỏ (không crash render), records âm/lẻ/
+      // Infinity không thành tổng giả — fallback số dòng thật.
+      const list = bffObjectRows<RegRow>(data.list);
+      setRows(list);
+      setTotal(bffCount(bffObject(data.pagination)?.records, list.length));
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -92,15 +103,15 @@ export function RegistrationSearch() {
             <AppTable
               caption="Danh sách đăng ký chờ khám"
               columns={[
-                { key: 'mzh', header: 'Số khám bệnh', render: (r) => r.mzh ?? '—' },
-                { key: 'brxm', header: 'Họ tên', render: (r) => r.brxm ?? '—' },
-                { key: 'blh', header: 'Số bệnh án', render: (r) => r.blh ?? '—' },
-                { key: 'ksmc', header: 'Khoa', render: (r) => r.ksmc ?? '—' },
-                { key: 'ysxm', header: 'Bác sĩ', render: (r) => r.ysxm ?? '—' },
+                { key: 'mzh', header: 'Số khám bệnh', render: (r) => formatTextValue(r.mzh) },
+                { key: 'brxm', header: 'Họ tên', render: (r) => formatTextValue(r.brxm) },
+                { key: 'blh', header: 'Số bệnh án', render: (r) => formatTextValue(r.blh) },
+                { key: 'ksmc', header: 'Khoa', render: (r) => formatTextValue(r.ksmc) },
+                { key: 'ysxm', header: 'Bác sĩ', render: (r) => formatTextValue(r.ysxm) },
                 { key: 'ghsj', header: 'Giờ đăng ký', render: (r) => formatDateTimeVi(r.ghsj) },
-                { key: 'mjzbzValue', header: 'Loại khám', render: (r) => r.mjzbzValue ?? '—' },
-                { key: 'brxzmc', header: 'Đối tượng', render: (r) => r.brxzmc ?? '—' },
-                { key: 'queno', header: 'Số thứ tự', render: (r) => (r.queno ?? '—').toString() },
+                { key: 'mjzbzValue', header: 'Loại khám', render: (r) => formatTextValue(r.mjzbzValue) },
+                { key: 'brxzmc', header: 'Đối tượng', render: (r) => formatTextValue(r.brxzmc) },
+                { key: 'queno', header: 'Số thứ tự', render: (r) => formatCountValue(r.queno) },
               ]}
               rows={rows}
               emptyTitle="Không có ca chờ khám khớp từ khóa"

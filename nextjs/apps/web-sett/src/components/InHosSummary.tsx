@@ -1,5 +1,6 @@
 'use client';
 
+import { bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { fieldLabel, formatCellValue } from '@his-next/i18n';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -26,12 +27,18 @@ function blockedById(id: string) {
 /** Giá trị ô bảng động: số theo vi-VN, không gán đơn vị tiền (cột tiền thật chỉ biết khi có dòng).
  * dot-439: chuỗi ngày ISO + mã theo khóa qua formatCellValue (trước hiện ISO thô). */
 function cellValue(v: unknown, key: string): string {
-  if (v === null || v === undefined || v === '') return '—';
+  // dot-1575: số không hữu hạn trước đây hiện "Infinity" (khóa mã) hoặc
+  // "∞", toàn khoảng trắng hiện ô trống, object/array qua formatCellValue
+  // thành JSON thô. Fail-closed -> '—'; chuỗi thật vẫn qua formatCellValue
+  // (ngày ISO/mã trạng thái dot-439), số hữu hạn giữ nguyên cách format cũ.
+  if (v === null || v === undefined) return '—';
   if (typeof v === 'number') {
+    if (!Number.isFinite(v)) return '—';
     if (/(^id$|id$|code|dm$|bh$|hm$|nm$|zyh|mzh|fph)/i.test(key)) return String(v);
     return Number.isInteger(v) ? formatCountVi(v) : formatDecimalVi(v, 2);
   }
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v !== 'string' || v.trim() === '') return '—';
   return formatCellValue(v, key);
 }
 
@@ -77,23 +84,27 @@ export function InHosSummary() {
   });
   /** Deep-link đã tự chạy 1 lần chưa (tránh chạy lại khi StrictMode gọi effect 2 lần). */
   const autoRanRef = useRef(false);
+  const seqRef = useRef(0); // dot-1692: deep-link tự tra + Enter tra mã khác, bản cũ chậm ghi đè tóm tắt mới
 
-  async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
+  // dot-1796: envelope unknown that (ok/note/error runtime la khong con
+  // type noi doi boolean/string; consumer guard Array.isArray + bff*Text).
+  async function fetchJson(url: string): Promise<{ ok?: unknown; data?: unknown; note?: unknown; error?: unknown }> {
     const res = await fetch(url);
-    return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
+    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok?: unknown; data?: unknown; note?: unknown; error?: unknown };
   }
 
   async function fetchSection(url: string): Promise<{ rows: Row[]; note: string | null }> {
     try {
       const json = await fetchJson(url);
-      if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null };
-      return { rows: [] as Row[], note: json.note ?? json.error ?? null };
+      if (json.ok && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) };
+      return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error) };
     } catch {
       return { rows: [] as Row[], note: 'Không kết nối được máy chủ.' };
     }
   }
 
   async function runLookup(c: string) {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setEntry(null);
@@ -104,6 +115,7 @@ export function InHosSummary() {
     try {
       const calls = summaryCalls(c);
       const results = await Promise.all(calls.map((call) => fetchSection(call.url)));
+      if (seq !== seqRef.current) return;
       const bySection = (section: string) =>
         results.filter((_, i) => calls[i].section === section);
       const notesOf = (section: string) =>
@@ -119,9 +131,9 @@ export function InHosSummary() {
       setLisReports(lis);
       setSearchedCode(c);
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -129,6 +141,8 @@ export function InHosSummary() {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
+      ++seqRef.current; // dot-1692: bản tra cũ không ghi đè lỗi validate, loading không kẹt
+      setLoading(false);
       setError('Nhập số nội trú hoặc số thẻ để xem tóm tắt đợt nằm viện.');
       return;
     }

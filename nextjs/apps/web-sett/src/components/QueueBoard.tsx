@@ -1,5 +1,6 @@
 'use client';
 
+import { bffCount, bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
@@ -14,7 +15,8 @@ import {
 import type { CalledEntry } from '@/lib/call-number';
 import { filterQueueRowsByDept } from '@/lib/dept-waiting';
 import { distinctDoctors, doctorLabel, filterQueueRowsByDoctor } from '@/lib/doctor-queue';
-import { formatDateTimeVi } from '@/lib/money';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatDateTimeVi, formatTextValue } from '@/lib/money';
 import {
   formatSnapshotTimeVi,
   isQueueSnapshotData,
@@ -145,16 +147,32 @@ export function QueueBoard({
     text: string;
   } | null>(null);
   const [recentCalls, setRecentCalls] = useState<CalledEntry[]>([]);
+  const seqRef = useRef(0); // dot-1664: auto-refresh/tìm kiếm chồng load, bản cũ không ghi đè
   const audioCtxRef = useRef<AudioContext | null>(null);
   // Fallback "Đang đọc…" (dot-32): 1 instance cho cả component, arm lại mỗi
   // lần đọc mới (arm hủy hẹn cũ), cancel khi onend/onerror hoặc unmount.
   const speakingFallbackRef = useRef<ReturnType<typeof createSpeakingFallback> | null>(null);
+  // dot-1720: token lượt đọc — onend/onerror của utterance cũ (bị
+  // synth.cancel() khi gọi số mới / tắt tiếng) không được hủy fallback
+  // hay tắt "Đang đọc…" của lượt mới.
+  const speechSeqRef = useRef(0);
 
-  // Unmount: hủy hẹn fallback đang chờ (không setState sau unmount).
+  // Unmount: hủy hẹn fallback + dừng đọc to (điều hướng SPA sang trang
+  // khác mà speechSynthesis vẫn đọc tên BN của bảng cũ là lộ thông tin).
   useEffect(() => {
     return () => {
+      speechSeqRef.current++;
       speakingFallbackRef.current?.cancel();
       speakingFallbackRef.current = null;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      // dot-1728: đóng AudioContext chuông — không đóng thì mỗi lần vào
+      // lại bảng là 1 context mới, trình duyệt giới hạn số context sống
+      // nên chuông sẽ im lặng hỏng sau vài lần điều hướng SPA.
+      const ctx = audioCtxRef.current;
+      audioCtxRef.current = null;
+      if (ctx) void ctx.close().catch(() => undefined);
     };
   }, []);
 
@@ -184,39 +202,57 @@ export function QueueBoard({
   }, []);
 
   const load = useCallback(async (q: string) => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
       const qs = new URLSearchParams({ q, rows: '50', page: '1' });
       const res = await fetch(`/api/sett/registration?${qs.toString()}`);
-      const json = (await res.json()) as {
-        ok: boolean;
-        error?: string;
-        data?: { list: QueueRow[]; pagination?: { records?: number } };
-      };
-      if (!json.ok || !json.data) {
+      // dot-1754: type đúng runtime chưa tin cậy (ok/error/list/records
+      // đều unknown, narrowing bằng guard dưới) thay cast thẳng QueueRow[].
+      const json = (await res.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+        data?: unknown; // dot-1796: data/pagination qua bffObject duoi
+      } | null;
+      if (seq !== seqRef.current) return;
+      const data = bffObject(json?.data);
+      if (!json?.ok || !data || !Array.isArray(data.list)) {
         // BFF trả lỗi (máy chủ còn trả lời): KHÔNG dùng snapshot — snapshot
         // chỉ dành cho mất mạng (fetch throw), không che lỗi server.
-        setError(json.error ?? 'Không tải được dữ liệu');
+        // dot-1747: rows đã xóa thì banner snapshot cũ cũng phải tắt,
+        // không treo câu "ngoại tuyến — hiển thị dữ liệu đã tải trước đó"
+        // cạnh panel lỗi khi chẳng còn dòng snapshot nào đang hiện.
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setRows(null);
+        setTotal(null); // dot-1754: header không ghi tổng cũ cạnh panel lỗi
+        setShowingSnapshot(false);
+        setSnapshotAt(null);
         return;
       }
-      const total = json.data.pagination?.records ?? json.data.list.length;
-      setRows(json.data.list);
+      const list = bffObjectRows<QueueRow>(data.list);
+      const total = bffCount(bffObject(data.pagination)?.records, list.length);
+      setRows(list);
       setTotal(total);
       setLastRefresh(new Date());
       // Lưu snapshot mỗi lần tải tươi thành công (ghi đè bản cũ).
-      saveOfflineSnapshot(QUEUE_SNAPSHOT_KEY, { rows: json.data.list, total });
+      saveOfflineSnapshot(QUEUE_SNAPSHOT_KEY, { rows: list, total });
       setSnapshotAt(null);
       setShowingSnapshot(false);
     } catch {
+      if (seq !== seqRef.current) return;
       // Mất mạng / không tới được BFF: hiện snapshot đã tải gần nhất (kèm giờ).
       if (!restoreSnapshot()) {
         setError('Không kết nối được máy chủ, vui lòng thử lại');
         setRows(null);
+        setTotal(null); // dot-1754: như nhánh BFF lỗi, không tổng cũ cạnh panel lỗi
+        // dot-1747: snapshot hết hạn/hỏng giữa chừng, không khôi phục
+        // được thì banner snapshot cũ cũng không còn đúng nữa.
+        setShowingSnapshot(false);
+        setSnapshotAt(null);
       }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, [restoreSnapshot]);
 
@@ -237,7 +273,9 @@ export function QueueBoard({
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
-    setAppliedKeyword(keyword);
+    // dot-1819: appliedKeyword trang thanh thong bao tu khoa gia va
+    // auto-refresh load(keywordRef) gui q trang; trim mot lan o day.
+    setAppliedKeyword(keyword.trim());
     void load(keyword.trim());
   }
 
@@ -268,16 +306,19 @@ export function QueueBoard({
       setSpeaking(false);
       return;
     }
+    const speechSeq = ++speechSeqRef.current;
     const res = speakAnnouncement(window.speechSynthesis, text, {
       audioUnlocked,
       muted,
       createUtterance: (t) => {
         const u = new SpeechSynthesisUtterance(t);
         u.onend = () => {
+          if (speechSeq !== speechSeqRef.current) return;
           speakingFallbackRef.current?.cancel();
           setSpeaking(false);
         };
         u.onerror = () => {
+          if (speechSeq !== speechSeqRef.current) return;
           speakingFallbackRef.current?.cancel();
           setSpeaking(false);
         };
@@ -297,7 +338,7 @@ export function QueueBoard({
       speakingFallbackRef.current.arm();
       setTtsNote(
         res.voice
-          ? `Đang đọc bằng giọng tiếng Việt: ${res.voice.name ?? ''} (${res.voice.lang ?? 'vi-VN'}).`
+          ? `Đang đọc bằng giọng tiếng Việt: ${typeof res.voice.name === 'string' ? res.voice.name : ''} (${typeof res.voice.lang === 'string' && res.voice.lang.trim() !== '' ? res.voice.lang : 'vi-VN'}).`
           : 'Không tìm thấy giọng tiếng Việt trên máy này — đang đọc bằng giọng mặc định của trình duyệt.',
       );
     } else if (res.status === 'locked') {
@@ -320,20 +361,41 @@ export function QueueBoard({
     }
   }
 
+  /** Tắt tiếng phải dừng lượt đang đọc ngay, không chỉ chặn lượt sau. */
+  function toggleMute() {
+    const next = !muted;
+    setMuted(next);
+    if (next) {
+      speechSeqRef.current++;
+      speakingFallbackRef.current?.cancel();
+      setSpeaking(false);
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+  }
+
   function callNumber(row: QueueRow) {
     const key = queueRowKey(row);
     const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+    // dot-1930: row dong tho bffObjectRows/snapshot khong lop trim
+    // upstream, entry luot goi (brxm/ksmc/ysxm) giu dem quanh CHAR
+    // lech queueRowKey/buildCallAnnouncement/formatTextValue da trim
+    // (render qua formatTextValue chi che dem, entry van dem) ->
+    // trim hai dau tai goc nhu anh em, blank/object/so nhu cu.
+    const textOrNull = (v: unknown): string | null =>
+      typeof v === 'string' && v.trim() !== '' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
     const entry: CalledEntry = {
       key,
-      queno: row.queno ?? null,
-      brxm: row.brxm ?? null,
-      ksmc: row.ksmc ?? null,
-      ysxm: row.ysxm ?? null,
+      queno: typeof row.queno === 'number' && Number.isFinite(row.queno) ? row.queno : null,
+      brxm: textOrNull(row.brxm),
+      ksmc: textOrNull(row.ksmc),
+      ysxm: textOrNull(row.ysxm),
       calledAt: now,
     };
     const text = buildCallAnnouncement(row);
     setCalled((prev) => ({ ...prev, [key]: now }));
-    setCurrentCall({ row, entry, text });
+    setCurrentCall({ row: { queno: entry.queno, brxm: entry.brxm, ksmc: entry.ksmc, ysxm: entry.ysxm }, entry, text });
     setRecentCalls((prev) => pushRecentCall(prev, entry, 5));
     chime();
     speakText(text);
@@ -366,19 +428,25 @@ export function QueueBoard({
   // Sắp xếp #56: SAU các lọc hiện có (keyword + khoa + bác sĩ), trước khi
   // nhóm theo khoa; comparator tương ứng truyền vào groupQueueByDept để
   // thứ tự trong khoa khớp thứ tự đã sắp.
+  // Bác sĩ đang có ca chờ — tính từ danh sách đã tải (trước khi lọc bác sĩ).
+  const doctors = rows ? distinctDoctors(rows) : [];
+  // dot-1728: bác sĩ đã chọn hết ca sau auto-refresh/tra mới thì option
+  // biến khỏi select (trình duyệt hiện "Tất cả bác sĩ") nhưng state cũ vẫn
+  // lọc rỗng — lọc + hiển thị theo bác sĩ còn trong danh sách; bác sĩ có
+  // ca lại thì lọc cũ tự áp lại, không mất lựa chọn vì 1 lần tải transient.
+  const effectiveDoctor = doctors.includes(doctor) ? doctor : '';
   const visibleRows = rows
     ? sortQueueRows(
         filterQueueRowsByDoctor(
           filterQueueRowsByDept(filterQueueRows(rows, appliedKeyword), initialDept),
-          doctor,
+          effectiveDoctor,
         ),
         sort,
       )
     : [];
-  // Bác sĩ đang có ca chờ — tính từ danh sách đã tải (trước khi lọc bác sĩ).
-  const doctors = rows ? distinctDoctors(rows) : [];
   const doctorCounts = new Map<string, number>();
   for (const r of rows ?? []) {
+    if (typeof r !== 'object' || r === null) continue;
     const d = doctorLabel(r.ysxm);
     doctorCounts.set(d, (doctorCounts.get(d) ?? 0) + 1);
   }
@@ -388,7 +456,7 @@ export function QueueBoard({
   );
   const deptFilter = initialDept.trim();
   const deptFilterActive = deptFilter !== '';
-  const doctorFilter = doctor.trim();
+  const doctorFilter = effectiveDoctor.trim();
   const doctorFilterActive = doctorFilter !== '';
 
   return (
@@ -492,7 +560,7 @@ export function QueueBoard({
           <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-slate-800">
             Bác sĩ
             <select
-              value={doctor}
+              value={effectiveDoctor}
               onChange={(e) => setDoctor(e.target.value)}
               data-testid="queue-doctor-filter"
               aria-label="Lọc theo bác sĩ"
@@ -606,7 +674,7 @@ export function QueueBoard({
           )}
           <button
             type="button"
-            onClick={() => setMuted((m) => !m)}
+            onClick={toggleMute}
             aria-pressed={muted}
             className="min-h-[44px] rounded-md border border-slate-300 px-4 text-sm font-semibold text-slate-800"
           >
@@ -665,17 +733,17 @@ export function QueueBoard({
                 Mời số
               </p>
               <p className="mt-1 text-7xl font-bold leading-none text-slate-900">
-                {currentCall.entry.queno ?? '—'}
+                {formatCountValue(currentCall.entry.queno)}
               </p>
               <p className="mt-3 break-words text-2xl font-bold text-slate-900">
-                {currentCall.entry.brxm ?? '—'}
+                {formatTextValue(currentCall.entry.brxm)}
               </p>
               <p className="mt-1 break-words text-lg text-slate-700">
-                {currentCall.entry.ksmc ? `Vào phòng khám ${currentCall.entry.ksmc}` : ''}
+                {formatTextValue(currentCall.entry.ksmc) !== '—' ? `Vào phòng khám ${formatTextValue(currentCall.entry.ksmc)}` : ''}
               </p>
               <p className="mt-2 text-sm text-slate-600">
                 Đã gọi lúc {currentCall.entry.calledAt}
-                {currentCall.row.ysxm ? ` · BS ${currentCall.row.ysxm}` : ''}
+                {formatTextValue(currentCall.row.ysxm) !== '—' ? ` · BS ${formatTextValue(currentCall.row.ysxm)}` : ''}
               </p>
             </>
           ) : (
@@ -700,14 +768,14 @@ export function QueueBoard({
                   className="flex min-w-0 flex-wrap items-center gap-2 px-3 py-2"
                 >
                   <span className="w-10 shrink-0 text-center text-2xl font-bold text-teal-800">
-                    {e.queno ?? '—'}
+                    {formatCountValue(e.queno)}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-sm font-semibold text-slate-900">
-                      {e.brxm ?? '—'}
+                      {formatTextValue(e.brxm)}
                     </span>
                     <span className="block break-words text-xs text-slate-600">
-                      {e.ksmc ?? ''} · Đã gọi {e.calledAt}
+                      {formatTextValue(e.ksmc) !== '—' ? formatTextValue(e.ksmc) : ''} · Đã gọi {e.calledAt}
                     </span>
                   </span>
                   <button
@@ -814,12 +882,15 @@ export function QueueBoard({
                 </span>
               </header>
               <ul className="divide-y divide-slate-100">
-                {g.rows.map((r) => {
+                {g.rows.map((r, i) => {
                   const key = queueRowKey(r);
                   const calledAt = called[key];
                   return (
                     <li
-                      key={key}
+                      // dot-1839: React key kem index nhu DrugUsage dot-1832 —
+                      // dong trung mzh/fallback giong het khong trung key;
+                      // trang thai da goi van tra theo key nghiep vu o tren.
+                      key={`${key}-${i}`}
                       data-testid="queue-row"
                       className={`flex min-w-0 items-start gap-3 ${
                         tv ? 'px-5 py-5' : 'px-4 py-3'
@@ -831,7 +902,7 @@ export function QueueBoard({
                         }`}
                       >
                         <span className="sr-only">Số thứ tự: </span>
-                        {r.queno ?? '—'}
+                        {formatCountValue(r.queno)}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span
@@ -839,15 +910,15 @@ export function QueueBoard({
                             tv ? 'text-2xl' : 'text-base'
                           }`}
                         >
-                          {kiosk ? maskPatientName(r.brxm) : (r.brxm ?? '—')}
+                          {kiosk ? maskPatientName(r.brxm) : formatTextValue(r.brxm)}
                         </span>
                         <span className="mt-0.5 block break-words text-sm text-slate-600">
-                          {r.ysxm ? `BS ${r.ysxm}` : 'Chưa phân bác sĩ'} · {formatDateTimeVi(r.ghsj)}
+                          {formatTextValue(r.ysxm) !== '—' ? `BS ${formatTextValue(r.ysxm)}` : 'Chưa phân bác sĩ'} · {formatDateTimeVi(r.ghsj)}
                         </span>
                         <span className="mt-0.5 block break-words text-sm text-slate-600">
-                          {r.mzh ? `Số khám: ${r.mzh}` : ''}{' '}
-                          {r.mjzbzValue ? `· ${r.mjzbzValue}` : ''}
-                          {r.brxzmc ? ` · ${r.brxzmc}` : ''}
+                          {formatTextValue(r.mzh) !== '—' ? `Số khám: ${formatTextValue(r.mzh)}` : ''}{' '}
+                          {formatTextValue(r.mjzbzValue) !== '—' ? `· ${formatTextValue(r.mjzbzValue)}` : ''}
+                          {formatTextValue(r.brxzmc) !== '—' ? ` · ${formatTextValue(r.brxzmc)}` : ''}
                         </span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
@@ -871,7 +942,7 @@ export function QueueBoard({
                           <button
                             type="button"
                             onClick={() => callNumber(r)}
-                            aria-label={`Gọi số ${r.queno ?? ''} bệnh nhân ${r.brxm ?? ''}`}
+                            aria-label={`Gọi số ${formatCountValue(r.queno)} bệnh nhân ${formatTextValue(r.brxm) !== '—' ? formatTextValue(r.brxm) : ''}`}
                             className="min-h-[44px] rounded-md border border-slate-300 px-3 text-sm font-semibold text-slate-800"
                           >
                             Gọi số

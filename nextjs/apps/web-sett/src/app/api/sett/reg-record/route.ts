@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
 import { SettApiError, isSettNotFound } from '@/lib/settapi';
 
 /**
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Cần số thẻ hoặc số khám bệnh' }, { status: 400 });
   }
   try {
-    const data = await getOutpatRegRecord(operator.topOrganizeId ?? '', kh || undefined, mzh || undefined);
+    const data = await getOutpatRegRecord(resolveTopOrganizeId(operator), kh || undefined, mzh || undefined);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     if (isSettNotFound(e)) {

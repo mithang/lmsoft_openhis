@@ -1,4 +1,5 @@
 import { deptLabel, groupQueueByDept } from './queue-board';
+import { parseSettDateTimeMs } from './money';
 import type { QueueRow } from './queue-board';
 
 /**
@@ -21,17 +22,7 @@ export interface DeptWaitingRow {
 /** Parse ghsj thô ("2024-10-12 17:08:11", giờ địa phương không kèm múi giờ)
  * thành timestamp; trả null khi không parse được. */
 export function parseGhsj(value: string | null | undefined): number | null {
-  const s = (value ?? '').trim();
-  if (s === '') return null;
-  let d: Date;
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) {
-    d = new Date(`${s.replace(' ', 'T')}+07:00`);
-  } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?$/.test(s)) {
-    d = new Date(`${s}+07:00`);
-  } else {
-    d = new Date(s);
-  }
-  return Number.isNaN(d.getTime()) ? null : d.getTime();
+  return parseSettDateTimeMs(value); // dot-1664: ngày không tồn tại không lăn tháng
 }
 
 /** Gom các dòng hàng đợi theo khoa: số ca chờ + giờ đăng ký sớm nhất mỗi khoa.
@@ -43,7 +34,11 @@ export function groupDeptWaiting(rows: QueueRow[]): DeptWaitingRow[] {
       const ts = parseGhsj(r.ghsj);
       if (ts === null) continue;
       if (earliest === null || ts < earliest.ts) {
-        earliest = { ghsj: r.ghsj as string, ts };
+        // dot-1935: ghsj dong tho dem CHAR giu nguyen trong object tra
+        // ve, lech summarizeOpd (ops-dashboard) da trim raw cung khai
+        // niem earliestGhsj; render qua formatDateTimeVi chi che dem.
+        // Trim tai goc nhu anh em, moc ts khong doi.
+        earliest = { ghsj: (r.ghsj as string).trim(), ts };
       }
     }
     return {
@@ -58,7 +53,10 @@ export function groupDeptWaiting(rows: QueueRow[]): DeptWaitingRow[] {
  * ksmc, không phân biệt hoa thường, bỏ khoảng trắng thừa). Khoa rỗng -> trả
  * nguyên danh sách. Dùng cho /hang-doi-kham?khoa=<tên khoa>. */
 export function filterQueueRowsByDept<T extends QueueRow>(rows: T[], dept: string): T[] {
-  const want = dept.trim().toLowerCase();
-  if (want === '') return rows;
-  return rows.filter((r) => deptLabel(r.ksmc).toLowerCase() === want);
+  const list = Array.isArray(rows)
+    ? rows.filter((r) => typeof r === 'object' && r !== null && !Array.isArray(r))
+    : [];
+  const want = typeof dept === 'string' ? dept.trim().toLowerCase() : '';
+  if (want === '') return list;
+  return list.filter((r) => deptLabel(r.ksmc).toLowerCase() === want);
 }

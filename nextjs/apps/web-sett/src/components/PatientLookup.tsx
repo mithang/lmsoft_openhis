@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { bffErrorText, bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
+import { useEffect, useRef, useState } from 'react';
 import { fieldLabel } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -8,10 +9,13 @@ import { ContactIdentityBlock } from './ContactIdentityBlock';
 import { CsvExportButton } from './CsvExportButton';
 import { contactIdentityFromRow } from '@/lib/contact-identity';
 import { buildCsvDocument, csvFileName, genericRowsToSection } from '@/lib/csv-export';
+import { dynamicColumnKeys } from '@/lib/dynamic-columns';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 import { hasPrintableData, printSectionClassName } from '@/lib/print';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
-import { formatCountVi, formatDateTimeVi, formatDecimalVi, formatVND } from '@/lib/money';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatStatementValue } from '@/lib/itemized-statement';
+import { formatDateTimeVi, formatVND } from '@/lib/money';
 import { dedupeRows, lookupQuerySets, normalizeLookupCode, orderNoOf, sqdhOf, type Row } from '@/lib/patient-lookup';
 import { RecentLookups } from './RecentLookups';
 import {
@@ -75,32 +79,33 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
   const [lisYwlxBySqdh, setLisYwlxBySqdh] = useState<Record<string, '1' | '2'>>({});
   /** Lịch sử tra cứu gần đây (#27): lưu cục bộ, nạp sau mount (tránh SSR). */
   const [recent, setRecent] = useState<RecentLookup[]>([]);
+  const seqRef = useRef(0); // dot-1675: bấm recent/chi tiết chồng tra cứu, kết quả BN cũ chậm không ghi đè BN mới
   useEffect(() => {
     setRecent(loadRecentLookups());
   }, []);
 
-  const val = (v: unknown): string => {
-    if (v === null || v === undefined) return '—';
-    if (typeof v === 'number') return Number.isInteger(v) ? formatCountVi(v) : formatDecimalVi(v, 2);
-    if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-    return String(v);
-  };
+  // dot-1561: val cũ là bản sao formatStatementValue trước dot-1531/1545 —
+  // object/array hiện "[object Object]"/"1,2", chuỗi rỗng/toàn khoảng
+  // trắng hiện ô trống, Infinity hiện "∞". Dùng chung helper đã fail-closed
+  // đó: 0 thật/chuỗi thật/bool giữ nguyên, còn lại -> '—'. Chỉ hiển thị.
+  const val = (v: unknown): string => formatStatementValue(v);
 
-  /** Cột bảng = hợp các key Sett.API trả về (thứ tự xuất hiện), không đoán trước. */
-  const columnsOf = (rs: Row[]) => {
-    const keys: string[] = [];
-    for (const r of rs) for (const k of Object.keys(r)) if (!keys.includes(k)) keys.push(k);
-    return keys.map((k) => ({ key: k, header: fieldLabel(k), render: (r: Row) => val(r[k]) }));
-  };
+  /** Cột bảng = hợp key Sett.API trả về, đã lọc denylist dot-1338. */
+  const columnsOf = (rs: Row[]) =>
+    dynamicColumnKeys(rs).map((k) => ({ key: k, header: fieldLabel(k), render: (r: Row) => val(r[k]) }));
 
-  async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
+  // dot-1796: envelope unknown that (ok/note/error runtime la khong con
+  // type noi doi boolean/string; consumer guard Array.isArray + bff*Text).
+  async function fetchJson(url: string): Promise<{ ok?: unknown; data?: unknown; note?: unknown; error?: unknown }> {
     const res = await fetch(url);
-    return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
+    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok?: unknown; data?: unknown; note?: unknown; error?: unknown };
   }
 
   /** Chạy tra cứu mới cho 1 mã (dùng chung cho submit form + chọn từ lịch sử gần đây). */
   async function runLookup(c: string) {
+    const seq = ++seqRef.current;
     setLoading(true);
+    setDetailLoading(false);
     setError(null);
     setSections(null);
     setSearchedCode(null);
@@ -115,19 +120,20 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
         calls.map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: json.data as Row[], note: json.note ?? null, url: call.url, failed: false };
+            if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note), url: call.url, failed: false };
             // BFF registration trả {list, pagination}; các BFF còn lại trả mảng.
-            if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
-              return { section: call.section, rows: (json.data as { list: Row[] }).list, note: json.note ?? null, url: call.url, failed: false };
+            if (json.ok && Array.isArray(bffObject(json.data)?.list)) {
+              return { section: call.section, rows: bffObjectRows<Row>(bffObject(json.data)?.list), note: bffNoteText(json?.note), url: call.url, failed: false };
             }
             // 40004 "không có bản ghi" đã được BFF chuyển thành [] ở 7/8 BFF;
             // reg-record trả 502 kèm code 40004 thì coi là rỗng thật, không phải lỗi chặn.
-            return { section: call.section, rows: [] as Row[], note: json.note ?? json.error ?? null, url: call.url, failed: false };
+            return { section: call.section, rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error), url: call.url, failed: false };
           } catch {
             return { section: call.section, rows: [] as Row[], note: 'Không kết nối được máy chủ cho phần này.', url: call.url, failed: true };
           }
         }),
       );
+      if (seq !== seqRef.current) return;
       const merged: Sections = {};
       for (const s of SECTION_ORDER) {
         const parts = results.filter((r) => r.section === s);
@@ -162,9 +168,10 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
         );
       }
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -172,6 +179,14 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
+      // dot-1956: anh em duy nhat thieu mau dot-1692 — tra/chi tiet
+      // dang chay ma xoa ma roi Enter (nut disabled van submit) thi
+      // loi nhap ma bi ban cu ghi de (setSections/setSearchedCode +
+      // ghi lich su BN cu) va loading/detailLoading khong tat dung
+      // luc. Huy seq + tat ca hai loading nhu BillUnpaidLookup.
+      ++seqRef.current;
+      setLoading(false);
+      setDetailLoading(false);
       setError('Nhập mã thẻ, số khám bệnh hoặc số nhập viện để tra cứu.');
       return;
     }
@@ -192,38 +207,44 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
   }
 
   async function fetchOrderDetail(orderNo: string) {
+    const seq = ++seqRef.current;
     setDetailLoading(true);
     setOrderDetailError(null);
     setOrderDetail(null);
     try {
       const json = await fetchJson(`/api/sett/order-detail?${new URLSearchParams({ orderNo }).toString()}`);
-      if (!json.ok || !Array.isArray(json.data)) {
-        setOrderDetailError(json.error ?? 'Không tải được chi tiết đơn hàng');
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setOrderDetailError(bffErrorText(json?.error, 'Không tải được chi tiết đơn hàng'));
         return;
       }
-      setOrderDetail({ orderNo, rows: json.data as Row[], note: json.note ?? null });
+      setOrderDetail({ orderNo, rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) });
     } catch {
+      if (seq !== seqRef.current) return;
       setOrderDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setDetailLoading(false);
+      if (seq === seqRef.current) setDetailLoading(false);
     }
   }
 
   async function fetchLisDetail(sqdh: string, ywlx: '1' | '2') {
+    const seq = ++seqRef.current;
     setDetailLoading(true);
     setLisDetailError(null);
     setLisDetail(null);
     try {
       const json = await fetchJson(`/api/sett/lis-report-detail?${new URLSearchParams({ sqdh, ywlx }).toString()}`);
-      if (!json.ok || !Array.isArray(json.data)) {
-        setLisDetailError(json.error ?? 'Không tải được chi tiết báo cáo');
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setLisDetailError(bffErrorText(json?.error, 'Không tải được chi tiết báo cáo'));
         return;
       }
-      setLisDetail({ sqdh, rows: json.data as Row[], note: json.note ?? null });
+      setLisDetail({ sqdh, rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) });
     } catch {
+      if (seq !== seqRef.current) return;
       setLisDetailError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setDetailLoading(false);
+      if (seq === seqRef.current) setDetailLoading(false);
     }
   }
 
@@ -330,7 +351,9 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
                   { key: 'ghsj', header: 'Giờ đăng ký', render: (r: Row) => formatDateTimeVi(typeof r.ghsj === 'string' ? r.ghsj : null) },
                   { key: 'mjzbzValue', header: 'Loại khám', render: (r: Row) => val(r.mjzbzValue ?? r.mjzbz) },
                   { key: 'brxzmc', header: 'Đối tượng', render: (r: Row) => val(r.brxzmc) },
-                  { key: 'queno', header: 'Số thứ tự', render: (r: Row) => val(r.queno) },
+                  // dot-1561: queno là count (short? nullable) như dot-1545 —
+                  // chuỗi chữ/object/bool/rỗng/NaN/Infinity -> '—', 0 thật giữ 0.
+                  { key: 'queno', header: 'Số thứ tự', render: (r: Row) => formatCountValue(r.queno) },
                 ]}
                 rows={sections.registration.rows}
                 emptyTitle="Không có ca chờ khám khớp mã này"
@@ -365,8 +388,10 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
                   { key: 'mzh', header: 'Số khám bệnh', render: (r: Row) => val(r.mzh) },
                   { key: 'kh', header: 'Số thẻ', render: (r: Row) => val(r.kh) },
                   { key: 'blh', header: 'Số bệnh án', render: (r: Row) => val(r.blh) },
-                  { key: 'ghf', header: 'Phí khám', render: (r: Row) => formatVND(typeof r.ghf === 'number' ? r.ghf : null) },
-                  { key: 'zlf', header: 'Phí chẩn đoán', render: (r: Row) => formatVND(typeof r.zlf === 'number' ? r.zlf : null) },
+                  // dot-1561: chỉ chặn số không hữu hạn hiện "∞ ₫"; số tiền
+                  // hữu hạn/không phải số giữ đúng hành vi cũ, không đổi amount.
+                  { key: 'ghf', header: 'Phí khám', render: (r: Row) => formatVND(typeof r.ghf === 'number' && Number.isFinite(r.ghf) ? r.ghf : null) },
+                  { key: 'zlf', header: 'Phí chẩn đoán', render: (r: Row) => formatVND(typeof r.zlf === 'number' && Number.isFinite(r.zlf) ? r.zlf : null) },
                   { key: 'ghrq', header: 'Ngày đăng ký', render: (r: Row) => formatDateTimeVi(typeof r.ghrq === 'string' ? r.ghrq : null) },
                   { key: 'brxz', header: 'Đối tượng', render: (r: Row) => val(r.brxz) },
                 ]}
@@ -459,7 +484,8 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
                   { key: 'bqmc', header: 'Khoa', render: (r: Row) => val(r.bqmc) },
                   { key: 'cw', header: 'Giường', render: (r: Row) => val(r.cw) },
                   { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => formatDateTimeVi(typeof r.ryrq === 'string' ? r.ryrq : null) },
-                  { key: 'zyts', header: 'Số ngày nằm viện', render: (r: Row) => val(r.zyts) },
+                  // dot-1561: zyts là count ngày nằm viện, cùng lớp queno trên.
+                  { key: 'zyts', header: 'Số ngày nằm viện', render: (r: Row) => formatCountValue(r.zyts) },
                 ]}
                 rows={sections['in-hos-patients'].rows}
                 emptyTitle="Không có bệnh nhân nội trú khớp mã này"

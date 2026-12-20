@@ -17,7 +17,7 @@ export default async function Page() {
           columns: [{ key: 'jylsh', label: 'Số giao dịch' }, { key: 'jyyzm', label: 'Mã xác thực' }, { key: 'prm_ykc010', label: 'Mã đăng ký' }] },
         { title: 'Danh mục BHYT đã lưu', action: 'HospiterRes_CatalogueData', autoLoad: true,
           fields: [{ name: 'catalog', label: 'Danh mục', defaultValue: 'rybl21' }],
-          columns: [{ key: 'prm_ykc010', label: 'Mã đăng ký' }, { key: 'prm_aac003', label: 'Họ tên' }, { key: 'jylsh', label: 'Số giao dịch' }] },
+          columns: [{ key: 'prm_ykc010', label: 'Mã đăng ký' }, { key: 'prm_aac003', label: 'Họ tên' }, { key: 'jylsh', label: 'Số giao dịch' }], catalogColumns: 'yb' },
         { title: 'Đăng ký BHYT S04 (gốc chưa triển khai cổng)', action: 'HospiterRes_S04submit',
           fields: [{ name: 'zyh', label: 'Số nội trú' }],
           columns: [{ key: 'zyh', label: 'Số nội trú' }], submitLabel: 'Gửi S04' },

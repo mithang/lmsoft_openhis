@@ -31,7 +31,14 @@ export async function GET(req: NextRequest) {
   try {
     const organizeId = resolveOrganizeId(operator) || DEMO_ORGANIZE_ID;
     const page = await getChargeItemPage(organizeId, {
-      keyword: req.nextUrl.searchParams.get('keyword') ?? '',
+      // dot-1857 + fix-forward dot-1868 (verify dot-1857 CONDITIONAL
+      // PASS): BFF trim keyword chi la lop chuan hoa phong thu tai
+      // bien cho nhat quan route anh em — keyword chua bao gio toi
+      // GetChargeItemPage dang tho vi buildChargeItemPageQuery
+      // (lib/manage-api.ts) da trim + bo keyword blank tu truoc
+      // (test sett-catalog-128 khoa), client cung trim. Khong phai
+      // sua loi rong gia nao dang ton tai; keyword that giu nguyen.
+      keyword: (req.nextUrl.searchParams.get('keyword') ?? '').trim(),
       page: params.page,
       pageSize: params.pageSize,
     });

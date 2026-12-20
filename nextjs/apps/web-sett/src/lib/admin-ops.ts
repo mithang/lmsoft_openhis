@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import { authCenterUrl, baseApiUrl } from './env';
+import { pickOrganizeId } from './catalog';
 
 /**
  * Client BFF cho danh mục khoa/khu bệnh — dot-79 (#77, portal Sett), CHỈ ĐỌC.
@@ -52,13 +53,19 @@ export function decodeJwtExp(token: string): number | null {
     const payload = JSON.parse(
       Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
     ) as { exp?: unknown };
-    return typeof payload.exp === 'number' ? payload.exp : null;
+    // dot-1633: exp=1e999 parse thành Infinity -> cache token vô hạn,
+    // không bao giờ xin lại sau khi token thật hết hạn; exp âm/0 cũng
+    // không phải hạn thật. Chỉ số hữu hạn >0 mới là exp.
+    const exp = (payload as { exp?: unknown } | null)?.exp;
+    return typeof exp === 'number' && Number.isFinite(exp) && exp > 0 ? exp : null;
   } catch {
     return null;
   }
 }
 
-const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+// dot-1764: allowlist `.strip()` như users dot-1754 — chỉ Token được
+// dùng, field lạ vendor trả thêm không giữ trong bộ nhớ server/BFF.
+const AppTokenSchema = z.object({ Token: z.string().min(1) }).strip();
 
 interface CachedAppToken {
   token: string;
@@ -74,22 +81,29 @@ export async function getAppToken(): Promise<string> {
     { AppId: ADMIN_OPS_APP_ID, Data: BASE_API_LICENSE },
     AppTokenSchema,
   );
-  const exp = decodeJwtExp(res.Token);
-  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
-  return res.Token;
+  // dot-1637: Token toàn khoảng trắng qua min(1) rồi cache/gửi Bearer
+  // trắng; token thật có khoảng trắng quanh phải trim như hosp dot-1633.
+  const token = res.Token.trim();
+  if (!token) throw new Error('API gốc cấp mã truy cập không hợp lệ');
+  const exp = decodeJwtExp(token);
+  cachedAppToken = { token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
+  return token;
 }
 
 /** Envelope BaseAPI cho endpoint danh mục khoa/khu (probe đã verify). */
 export function adminOpsEnvelope(organizeId: string) {
-  return { AppId: ADMIN_OPS_APP_ID, Timestamp: formatDotNetTimestamp(), OrganizeId: organizeId };
+  return { AppId: ADMIN_OPS_APP_ID, Timestamp: formatDotNetTimestamp(), OrganizeId: pickOrganizeId(organizeId) };
 }
 
 // ---------------------------------------------------------------------------
-// Schemas — khớp đúng field response thật đã probe (mọi field nullable/optional,
-// `.passthrough()`; vendor có thể trả null ở bất kỳ cột nào).
+// Schemas — khớp đúng field response thật đã probe (mọi field nullable/optional;
+// vendor có thể trả null ở bất kỳ cột nào). dot-1764: `.strip()` allowlist
+// thay `.passthrough()` — consumer (DepartmentCatalog/AdminOps/filterByOrg)
+// chỉ đọc đúng field đã khai, field lạ/nhạy cảm vendor trả thêm không lọt
+// về browser qua BFF danh-muc/khoa|khu-benh|khu-theo-khoa.
 // ---------------------------------------------------------------------------
 
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+const looseStr = z.union([z.string(), z.number().finite(), z.boolean()]).nullable().optional(); // dot-1651: zt/flag Infinity không qua schema
 const optStr = z.string().nullable().optional();
 
 /** 1 khoa/phòng — GetsysDepartList, 18 dòng zt=1 đã probe (KS01 Khoa Noi…). */
@@ -111,20 +125,20 @@ export const DepartmentSchema = z
     mzzybz: looseStr,
     yjbz: looseStr,
   })
-  .passthrough();
+  .strip();
 export type Department = z.infer<typeof DepartmentSchema>;
 
 /** 1 khu bệnh — GetsysPatiAreaList, 3 dòng đã probe (dot-78). */
 export const PatiAreaSchema = z
   .object({
-    bqId: z.number().nullable().optional(),
+    bqId: z.number().finite().nullable().optional(),
     bqCode: optStr,
     bqmc: optStr,
     organizeId: optStr,
     py: optStr,
     zt: looseStr,
   })
-  .passthrough();
+  .strip();
 export type PatiArea = z.infer<typeof PatiAreaSchema>;
 
 /** 1 quan hệ khoa–khu — GetsysWardDeptRelation, 4 dòng đã probe (dot-78). */
@@ -137,7 +151,7 @@ export const WardDeptRelationSchema = z
     bqmc: optStr,
     bqpy: optStr,
   })
-  .passthrough();
+  .strip();
 export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
 
 /** Khoa/phòng — GetsysDepartList qua BaseAPI bằng app-token. */

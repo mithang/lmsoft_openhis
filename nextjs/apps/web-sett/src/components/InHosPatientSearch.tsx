@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';
+import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
-import { formatDateTimeVi } from '@/lib/money';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatDateTimeVi, formatTextValue } from '@/lib/money';
 
 /**
  * Tra cứu bệnh nhân nội trú — dữ liệu THẬT qua BFF /api/sett/in-hos-patients
@@ -22,6 +24,7 @@ interface InHosRow {
 
 export function InHosPatientSearch() {
   const [loading, setLoading] = useState(false);
+  const seqRef = useRef(0); // dot-1692: Enter khi nút disabled vẫn submit, tra cũ chậm ghi đè tra mới
   const [rows, setRows] = useState<InHosRow[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,24 +32,35 @@ export function InHosPatientSearch() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setNote(null);
     setRows(null);
     try {
-      const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
+      // dot-1819: filter toan khoang trang khong thanh khoa tra cuu gia,
+      // khoa that trim nhu BFF in-hos-patients (BFF trim tung field).
+      const qs = new URLSearchParams(
+        Object.fromEntries(
+          Object.entries(filters)
+            .filter(([, v]) => v.trim() !== '')
+            .map(([k, v]) => [k, v.trim()] as const),
+        ),
+      );
       const res = await fetch(`/api/sett/in-hos-patients?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; note?: string; data?: InHosRow[] };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      // dot-1770: envelope unknown + guard/bffObjectRows, không cast thẳng.
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null;
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }
-      setRows(json.data);
-      setNote(json.note ?? null);
+      setRows(bffObjectRows<InHosRow>(json.data));
+      setNote(bffNoteText(json?.note));
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -90,13 +104,14 @@ export function InHosPatientSearch() {
             <AppTable
               caption="Danh sách bệnh nhân nội trú"
               columns={[
-                { key: 'zyh', header: 'Số nội trú', render: (r) => r.zyh ?? '—' },
-                { key: 'xm', header: 'Họ tên', render: (r) => r.xm ?? '—' },
-                { key: 'kh', header: 'Số thẻ', render: (r) => r.kh ?? '—' },
-                { key: 'bqmc', header: 'Khu', render: (r) => r.bqmc ?? '—' },
-                { key: 'cw', header: 'Giường', render: (r) => r.cw ?? '—' },
+                { key: 'zyh', header: 'Số nội trú', render: (r) => formatTextValue(r.zyh) },
+                { key: 'xm', header: 'Họ tên', render: (r) => formatTextValue(r.xm) },
+                { key: 'kh', header: 'Số thẻ', render: (r) => formatTextValue(r.kh) },
+                { key: 'bqmc', header: 'Khu', render: (r) => formatTextValue(r.bqmc) },
+                { key: 'cw', header: 'Giường', render: (r) => formatTextValue(r.cw) },
                 { key: 'ryrq', header: 'Ngày vào viện', render: (r) => formatDateTimeVi(r.ryrq) },
-                { key: 'zyts', header: 'Số ngày nằm viện', render: (r) => (r.zyts ?? '—').toString() },
+                // dot-1575: zyts là count như PatientLookup dot-1561 — chuỗi chữ/object/bool/Infinity -> '—', 0 thật giữ 0.
+                { key: 'zyts', header: 'Số ngày nằm viện', render: (r) => formatCountValue(r.zyts) },
               ]}
               rows={rows}
               emptyTitle="Không có bệnh nhân nội trú khớp điều kiện"

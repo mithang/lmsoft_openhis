@@ -1657,17 +1657,71 @@ values (@id,@org,@code,@name,@eng,@bl,@remark,0,@user,getdate(),'1')",
         private ResponseBaseOld FilingList(string org, ParaData para, bool medical)
         {
             var kw = S(para, "keyword") ?? "";
+            // dot-1478 (medical) + dot-1479 (commercial): cả hai nhánh bổ
+            // sung br.csny/br.zjh (xt_brjbxx, cùng nguồn PatSearch/HospForm
+            // trong file này) đúng gốc MedicalInsurance/Index.cshtml:64-68
+            // và CommercialInsuranceFiling/Index.cshtml:65-69: zjh 'Số giấy
+            // tờ' đọc thẳng, nlshow 'Tuổi' formatter
+            // getAgeFromBirthTime({begin: b.csny}).text — tính ở backend
+            // theo đúng thuật toán gốc (AgeTextFromBirthTime, dùng lại
+            // dot-1478) vì panel Next.js hiện key nlshow trực tiếp; csny
+            // giữ nguyên trong payload như gốc cần cho formatter. Chỉ
+            // select đọc, không ghi tiền/BHYT.
+            // dot-1505: keyword khớp thêm br.blh đúng — ô tìm gốc cả hai
+            // Index.cshtml:26 placeholder 'số hồ sơ bệnh án' nhưng trước
+            // đây keyword chỉ khớp xm/patId(/bxCode) nên gõ đúng blh ra
+            // 0 dòng; khớp đúng như PatSearch blh=@kw trong file này,
+            // giữ nguyên các khớp cũ.
             var sql = medical
-                ? @"select top 100 f.ybbabId id,f.patId,br.xm,br.blh,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime
+                ? @"select top 100 f.ybbabId id,f.patId,br.xm,br.blh,br.csny,br.zjh,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime
 from xt_ybbab f with(nolock) left join xt_brjbxx br with(nolock) on br.patid=f.patId and br.OrganizeId=f.OrganizeId
-where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.xm like @like or cast(f.patId as varchar)=@kw)
+where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.blh=@kw or br.xm like @like or cast(f.patId as varchar)=@kw)
 order by f.CreateTime desc"
-                : @"select top 100 f.sbbabId id,f.patId,br.xm,br.blh,f.bxCode,sb.Name bxName,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime
+                : @"select top 100 f.sbbabId id,f.patId,br.xm,br.blh,br.csny,br.zjh,f.bxCode,sb.Name bxName,f.ksrq,f.jsrq,f.zcs,f.sycs,f.CreatorCode,f.CreateTime
 from xt_sbbab f with(nolock) left join xt_brjbxx br with(nolock) on br.patid=f.patId and br.OrganizeId=f.OrganizeId
 left join xt_sybx sb with(nolock) on sb.bxCode=f.bxCode and sb.OrganizeId=f.OrganizeId and sb.zt='1'
-where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.xm like @like or cast(f.patId as varchar)=@kw or f.bxCode=@kw)
+where f.OrganizeId=@org and f.zt='1' and (@kw='' or br.blh=@kw or br.xm like @like or cast(f.patId as varchar)=@kw or f.bxCode=@kw)
 order by f.CreateTime desc";
-            return ResponseBaseOld.Ok(Q(sql, SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%")));
+            var list = Q(sql, SettDb.P("@org", org), SettDb.P("@kw", kw), SettDb.P("@like", "%" + kw + "%"));
+            foreach (var row in list)
+            {
+                object csny;
+                row["nlshow"] = AgeTextFromBirthTime(
+                    row.TryGetValue("csny", out csny) ? csny : null, DateTime.Now);
+            }
+            return ResponseBaseOld.Ok(list);
+        }
+
+        // dot-1478: sao đúng getAgeFromBirthTime gốc (Newtouch-ui.source.js):
+        // csny trống/không parse được/>= hiện tại -> ''; mượn 30 ngày khi
+        // ngày âm, mượn 12 tháng khi tháng âm; >=1 năm -> 'N tuổi' (tháng
+        // dư >=6 làm tròn lên 1), >=1 tháng -> 'N tháng', >=3 ngày ->
+        // 'N ngày', còn lại 'N giờ' (tối thiểu 1).
+        private static string AgeTextFromBirthTime(object csny, DateTime end)
+        {
+            DateTime begin;
+            if (csny is DateTime) begin = (DateTime)csny;
+            else if (csny == null || !DateTime.TryParse(csny.ToString(),
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out begin)) return "";
+            if (begin >= end) return "";
+            var days = end.Day - begin.Day;
+            var month = 0;
+            if (days < 0) { month = -1; days = 30 + days; }
+            month += end.Month - begin.Month;
+            var year = 0;
+            if (month < 0) { year = -1; month = 12 + month; }
+            year += end.Year - begin.Year;
+            if (year < 0) return "";
+            if (year >= 1) return (year + (month >= 6 ? 1 : 0)) + " tuổi";
+            if (month >= 1) return month + " tháng";
+            if (days >= 3) return days + " ngày";
+            var between = (end - begin).TotalSeconds;
+            var wholeDays = (int)Math.Floor(between / (24 * 3600));
+            var hours = (int)Math.Floor(between / 3600 - wholeDays * 24);
+            var nl = wholeDays * 24 + hours;
+            if (nl == 0) nl = 1;
+            return nl + " giờ";
         }
 
         private ResponseBaseOld FilingSubmit(string org, string user, ParaData para, bool medical)

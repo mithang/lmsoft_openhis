@@ -5,11 +5,34 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
+import { bffErrorText, bffKeyText, bffObject } from '@/lib/bff-envelope';
 
+// dot-1764: envelope BFF chưa tin cậy — unknown + bffObject/guard.
 interface DetailResponse {
-  ok?: boolean;
-  data?: UserRow;
-  error?: string;
+  ok?: unknown;
+  data?: unknown;
+  error?: unknown;
+}
+
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+
+/** Chỉ 12 field UserRow đã khai (khớp allowlist strip dot-1754 phía BFF);
+ * field lạ/object/số runtime không thành hồ sơ giả. */
+function toUserRow(data: Record<string, unknown>): UserRow {
+  return {
+    gh: strOrNull(data.gh),
+    name: strOrNull(data.name),
+    departmentCode: strOrNull(data.departmentCode),
+    departmentName: strOrNull(data.departmentName),
+    organizeId: strOrNull(data.organizeId),
+    organizeName: strOrNull(data.organizeName),
+    id: strOrNull(data.id),
+    topOrganizeId: strOrNull(data.topOrganizeId),
+    account: strOrNull(data.account),
+    languageType: strOrNull(data.languageType),
+    locked: typeof data.locked === 'boolean' ? data.locked : null,
+    zt: bffKeyText(data.zt),
+  };
 }
 
 function Field({ label, value }: { label: string; value: string }) {
@@ -22,8 +45,15 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1575: như cell danh mục — object/array/bool/toàn khoảng trắng/
+  // Infinity không hiện thô; chuỗi thật + số hữu hạn (mã) giữ nguyên.
+  // dot-1920: chuỗi đệm quanh trim như formatTextValue dot-1909 (ô
+  // tài khoản/tên/mã khoa dòng thô; bffKeyText anh em đã trim từ trước,
+  // vd departmentName hiện "( KS01 )" lệch departmentCode đệm).
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 /**
@@ -42,17 +72,22 @@ export function UserDetailClient({ account }: { account: string }) {
     fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as DetailResponse | null;
-        if (!r.ok || !body?.ok || !body.data) {
+        // dot-1611: data mảng/chuỗi/số không thành hồ sơ giả; error
+        // object/blank không crash panel.
+        const data = bffObject(body?.data);
+        if (!r.ok || !body?.ok || !data) {
           throw new Error(
-            body?.error ??
-              (r.status === 401
+            bffErrorText(
+              body?.error,
+              r.status === 401
                 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
                 : r.status === 404
                   ? `Không tìm thấy người dùng có tài khoản “${account}”.`
-                  : `Không tải được dữ liệu (HTTP ${r.status})`),
+                  : `Không tải được dữ liệu (HTTP ${r.status})`,
+            ),
           );
         }
-        if (!cancelled) setRow(body.data);
+        if (!cancelled) setRow(toUserRow(data));
       })
       .catch((e: unknown) => {
         if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -90,19 +125,19 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={bffKeyText(row.departmentName) ? `${bffKeyText(row.departmentName)} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
         <Field label="Mã tổ chức" value={text(row.organizeId)} />
         <Field
           label="Tên tổ chức"
-          value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
+          value={bffKeyText(row.organizeName) ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
         <Field label="Mã người dùng" value={text(row.id)} />
         <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />
         <Field label="Ngôn ngữ" value={text(row.languageType)} />
         <Field
           label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
+          value={`${lockText(row.locked)}${bffKeyText(row.zt) ? ` (${bffKeyText(row.zt) === '1' ? 'Đang dùng' : bffKeyText(row.zt) === '0' ? 'Ngừng dùng' : `Trạng thái ${bffKeyText(row.zt)}`})` : ''}`}
         />
       </dl>
 

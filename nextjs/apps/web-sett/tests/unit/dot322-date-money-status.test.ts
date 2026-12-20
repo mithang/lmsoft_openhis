@@ -39,8 +39,9 @@ describe('dot-322 ngày/tiền/trạng thái', () => {
     const dept = read('web-pds/src/components/PharmacyDeptSearch.tsx');
     expect(dept).toContain("r.zt === '0' ? 'Ngừng dùng'");
     const sched = read('web-sett/src/components/DoctorSchedule.tsx');
-    expect(sched).toContain('formatCellValue(filters.ksrq)');
-    expect(sched).toContain('formatCellValue(filters.jsrq)');
-    expect(sched).not.toContain('${filters.ksrq} → ${filters.jsrq}');
+    // dot-1963: searched doc tu applied snapshot f thay filters hien tai.
+    expect(sched).toContain('formatCellValue(f.ksrq)');
+    expect(sched).toContain('formatCellValue(f.jsrq)');
+    expect(sched).not.toContain('${f.ksrq} → ${f.jsrq}');
   });
 });

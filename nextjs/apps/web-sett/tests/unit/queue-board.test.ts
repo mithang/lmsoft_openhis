@@ -79,7 +79,7 @@ describe('queue-board.ts — nhóm theo khoa + sắp xếp + lọc (tính năng 
 
   it('queueRowKey ưu tiên mzh, fallback tên + queno khi thiếu mzh', () => {
     expect(queueRowKey(REAL_ROW)).toBe('2410120860003');
-    expect(queueRowKey({ brxm: 'A Binh', queno: 3 })).toBe('A Binh|3');
+    expect(queueRowKey({ brxm: 'A Binh', queno: 3 })).toBe('A Binh|3||||'); // dot-1839: fallback kem ksmc/ysxm/ghsj/blh
   });
 });
 

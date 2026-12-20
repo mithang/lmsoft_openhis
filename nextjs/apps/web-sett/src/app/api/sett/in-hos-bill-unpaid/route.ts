@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { resolveTopOrganizeId } from '@/lib/catalog';
 import { isSettNotFound } from '@/lib/settapi';
 
 /**
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest) {
     xm: (sp.get('xm') ?? '').trim() || undefined,
   };
   try {
-    const data = await getInHosBillUnpaid(operator.topOrganizeId ?? '', params);
+    const data = await getInHosBillUnpaid(resolveTopOrganizeId(operator), params);
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     if (isSettNotFound(e)) {

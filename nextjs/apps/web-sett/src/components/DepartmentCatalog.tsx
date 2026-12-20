@@ -1,5 +1,6 @@
 'use client';
 
+import { bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
 import { useEffect, useMemo, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import type { Department } from '@/lib/admin-ops';
@@ -7,8 +8,15 @@ import { flagLabel, searchDepartments } from '@/lib/catalog';
 import { mzzybzLabel } from '@/lib/manage-api';
 
 function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1575: bản sao cell cũ String(v) hiện "[object Object]"/"1,2"/
+  // "true"/ô trống (toàn khoảng trắng)/"Infinity". Chuỗi thật + số hữu
+  // hạn (mã) giữ nguyên, bool Có/Không, còn lại -> '—'.
+  // dot-1920: chuỗi đệm quanh (CHAR) trim như formatTextValue dot-1909
+  // — ô mã/tên/đơn vị dòng thô bffObjectRows, đệm quanh không có nghĩa.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 /**
@@ -30,13 +38,14 @@ export function DepartmentCatalog() {
     (async () => {
       try {
         const res = await fetch('/api/danh-muc/khoa');
-        const json = (await res.json()) as { ok: boolean; error?: string; data?: Department[] };
+        // dot-1764: envelope unknown + guard runtime, không cast thẳng.
+        const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
         if (cancelled) return;
-        if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(json.error ?? `Không tải được danh mục khoa (HTTP ${res.status})`);
+        if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+          setError(bffErrorText(json?.error, `Không tải được danh mục khoa (HTTP ${res.status})`));
           setRows(null);
         } else {
-          setRows(json.data);
+          setRows(bffObjectRows<Department>(json.data));
         }
       } catch {
         if (!cancelled) {
@@ -73,7 +82,9 @@ export function DepartmentCatalog() {
             data-testid="department-search-keyword"
           />
         </label>
-        {keyword && (
+        {/* dot-1825: tu khoa toan khoang trang khong loc gi (foldVi trim)
+            nen khong hien nut Xoa tim kiem gia. */}
+        {keyword.trim() && (
           <AppButton type="button" onClick={() => setKeyword('')}>
             Xóa tìm kiếm
           </AppButton>
@@ -120,7 +131,7 @@ export function DepartmentCatalog() {
                       <td className="px-3 py-2">{cell(r.name)}</td>
                       <td className="px-3 py-2">{cell(r.ybksbm)}</td>
                       <td className="px-3 py-2">
-                        {mzzybzLabel(r.mzzybz === null || r.mzzybz === undefined ? null : String(r.mzzybz))}
+                        {mzzybzLabel(typeof r.mzzybz === 'string' ? r.mzzybz : typeof r.mzzybz === 'number' && Number.isFinite(r.mzzybz) ? String(r.mzzybz) : null)}
                       </td>
                       <td className="px-3 py-2">{flagLabel(r.zxks)}</td>
                       <td className="px-3 py-2">{flagLabel(r.zlks)}</td>

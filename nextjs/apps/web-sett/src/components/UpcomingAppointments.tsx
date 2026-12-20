@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -24,6 +25,7 @@ import {
 } from '@/lib/visit-timeline';
 import {
   formatBookingMoney,
+  formatCountValue,
   formatDateVi,
   outDateOf,
   partitionBookRecords,
@@ -81,19 +83,25 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
   const [bookRecords, setBookRecords] = useState<BookingRow[] | null>(null);
   const [bookNote, setBookNote] = useState<string | null>(null);
   const [bookKh, setBookKh] = useState<string | null>(null);
+  const seqRef = useRef(0); // dot-1692: Enter khi nút disabled vẫn submit, 3 pha tra cũ chậm ghi đè lịch BN mới
 
-  async function fetchJson(url: string): Promise<{ ok: boolean; data?: unknown; note?: string; error?: string }> {
+  // dot-1796: envelope unknown that (ok/note/error runtime la khong con
+  // type noi doi boolean/string; consumer guard Array.isArray + bff*Text).
+  async function fetchJson(url: string): Promise<{ ok?: unknown; data?: unknown; note?: unknown; error?: unknown }> {
     const res = await fetch(url);
-    return (await res.json()) as { ok: boolean; data?: unknown; note?: string; error?: string };
+    return (bffObject(await res.json().catch(() => null)) ?? { ok: false }) as { ok?: unknown; data?: unknown; note?: unknown; error?: unknown };
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
+      ++seqRef.current; // dot-1692: bản tra cũ không ghi đè lỗi validate, loading không kẹt
+      setLoading(false);
       setError('Nhập số thẻ hoặc số khám bệnh để xem lịch khám sắp tới.');
       return;
     }
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setUpcoming(null);
@@ -112,13 +120,14 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
         timelineRegRecordCalls(c).map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data)) return { rows: json.data as Row[], note: json.note ?? null };
-            return { rows: [] as Row[], note: json.note ?? json.error ?? null };
+            if (json.ok && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) };
+            return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error) };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho hồ sơ đăng ký.' };
           }
         }),
       );
+      if (seq !== seqRef.current) return;
       const regRecords = dedupeRows(phase1.flatMap((p) => p.rows));
       const collectedNotes = phase1.map((p) => p.note).filter((n): n is string => !!n);
       // Pha 2 — đăng ký chờ khám theo từng mzh riêng (nguồn duy nhất có ghsj/khoa/bác sĩ/số thứ tự).
@@ -128,15 +137,16 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
         regCalls.map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && json.data && typeof json.data === 'object' && Array.isArray((json.data as { list?: unknown[] }).list)) {
-              return { rows: (json.data as { list: Row[] }).list, note: json.note ?? null };
+            if (json.ok && Array.isArray(bffObject(json.data)?.list)) {
+              return { rows: bffObjectRows<Row>(bffObject(json.data)?.list), note: bffNoteText(json?.note) };
             }
-            return { rows: [] as Row[], note: json.note ?? json.error ?? null };
+            return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error) };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho đăng ký chờ khám.' };
           }
         }),
       );
+      if (seq !== seqRef.current) return;
       registrations.push(...phase2.flatMap((p) => p.rows));
       // Bổ sung dot-34 — sổ đặt lịch Y021 theo số thẻ (kh) lấy từ hồ sơ
       // đăng ký vừa tra (Y021 không có filter mzh; không có kh thì dùng mã
@@ -154,14 +164,17 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
       try {
         const bookJson = await fetchJson(`/api/sett/book-record?kh=${encodeURIComponent(bookKhValue)}`);
         if (bookJson.ok && Array.isArray(bookJson.data)) {
-          bookRows = bookJson.data as BookingRow[];
-          bookNoteText = bookJson.note ?? null;
+          // dot-1796: entry null/so/chuoi/mang bo nhu moi section khac —
+          // truoc day cast thang lam bookRecords.length/CSV/bang dem dong gia.
+          bookRows = bffObjectRows<BookingRow>(bookJson.data);
+          bookNoteText = bffNoteText(bookJson.note);
         } else {
-          bookNoteText = bookJson.note ?? bookJson.error ?? null;
+          bookNoteText = bffNoteText(bookJson.note) ?? bffNoteText(bookJson.error);
         }
       } catch {
         bookNoteText = 'Không kết nối được máy chủ cho sổ đặt lịch.';
       }
+      if (seq !== seqRef.current) return;
       setBookRecords(bookRows);
       setBookNote(bookNoteText);
       setBookKh(bookKhValue);
@@ -174,9 +187,9 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
       setUnknown(part.unknown);
       setSearchedCode(c);
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -277,7 +290,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                 const missing = upcomingMissingLabels(entry);
                 const days = entry.visitMs !== null ? daysUntil(entry.visitMs, nowMs) : null;
                 return (
-                  <li key={entry.mzh ?? `${entry.visitDate ?? ''}-${idx}`} data-testid="upcoming-appointment-item" data-mzh={entry.mzh ?? ''} className="min-w-0">
+                  <li key={`${entry.mzh ?? entry.visitDate ?? ''}-${idx}`} /* dot-1849: trung mzh that khong trung key (idx truoc chi khi thieu mzh) */ data-testid="upcoming-appointment-item" data-mzh={entry.mzh ?? ''} className="min-w-0">
                     <article className="min-w-0 rounded-md border border-slate-200 bg-white p-4">
                       <header className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
                         <h2 className="min-w-0 break-words text-lg font-bold text-slate-900">
@@ -303,7 +316,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                         </div>
                         <div className="flex min-w-0 flex-wrap gap-1">
                           <dt className="font-semibold text-slate-800">Số thứ tự:</dt>
-                          <dd className="min-w-0 break-words text-slate-600">{entry.queno ?? '—'}</dd>
+                          <dd className="min-w-0 break-words text-slate-600">{formatCountValue(entry.queno)}</dd>
                         </div>
                         <div className="flex min-w-0 flex-wrap gap-1">
                           <dt className="font-semibold text-slate-800">Trạng thái đăng ký:</dt>
@@ -412,10 +425,8 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                     {
                       key: 'QueueNo',
                       header: 'Số thứ tự',
-                      render: (r: BookingRow) =>
-                        r.QueueNo !== null && r.QueueNo !== undefined && String(r.QueueNo).trim() !== ''
-                          ? String(r.QueueNo)
-                          : '—',
+                      // dot-1526: QueueNo short/int gốc, rỗng/NaN/object -> '—', giữ 0 thật.
+                      render: (r: BookingRow) => formatCountValue(r.QueueNo),
                     },
                     {
                       key: 'RegFee',
@@ -436,10 +447,15 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                     {
                       key: 'BookId',
                       header: 'Mã đặt lịch',
+                      // dot-1575: BookId object/array/bool/Infinity trước đây
+                      // String() hiện "[object Object]"/"true"/"Infinity";
+                      // mã thật (chuỗi có nội dung/số hữu hạn) giữ nguyên.
                       render: (r: BookingRow) =>
-                        r.BookId !== null && r.BookId !== undefined && String(r.BookId).trim() !== ''
-                          ? String(r.BookId)
-                          : '—',
+                        typeof r.BookId === 'string' && r.BookId.trim() !== ''
+                          ? r.BookId.trim()
+                          : typeof r.BookId === 'number' && Number.isFinite(r.BookId)
+                            ? String(r.BookId)
+                            : '—',
                     },
                   ]}
                   rows={bookRecords}

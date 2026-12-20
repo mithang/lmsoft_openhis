@@ -1,8 +1,9 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
+import { bffErrorText, bffNoteText } from '@/lib/bff-envelope';
 
 /**
  * dot-162 — form đổi mật khẩu cá nhân đúng gốc
@@ -14,10 +15,12 @@ export function ChangePasswordForm() {
   const [newpwd, setNewpwd] = useState('');
   const [renewpwd, setRenewpwd] = useState('');
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false); // dot-1692: bấm đúp trước khi nút kịp disabled gửi đổi mật khẩu 2 lần
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   async function submit() {
+    if (busyRef.current) return;
     setError('');
     setNotice('');
     if (!newpwd.trim()) return setError('Vui lòng nhập mật khẩu mới');
@@ -26,6 +29,7 @@ export function ChangePasswordForm() {
       return setError('Mật khẩu chưa đủ phức tạp: 6-16 ký tự, phải bao gồm chữ cái và số');
     }
     if (!window.confirm('Đổi mật khẩu của tài khoản đang đăng nhập?')) return;
+    busyRef.current = true;
     setBusy(true);
     try {
       const res = await fetch('/api/doi-mat-khau', {
@@ -33,14 +37,17 @@ export function ChangePasswordForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ newpwd, renewpwd }),
       });
-      const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: string; error?: string } | null;
-      if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
-      setNotice(json.data || 'Đặt lại mật khẩu thành công.');
+      const json = (await res.json().catch(() => null)) as { ok?: unknown; data?: unknown; error?: unknown } | null; // dot-1796
+      // dot-1611: error/data object-blank không thành "[object Object]"/
+      // crash notice sau khi đổi đã thành công. Payload giữ nguyên.
+      if (!res.ok || !json?.ok) throw new Error(bffErrorText(json?.error, `Lỗi ${res.status}`));
+      setNotice(bffNoteText(json.data) ?? 'Đặt lại mật khẩu thành công.');
       setNewpwd('');
       setRenewpwd('');
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Đổi mật khẩu thất bại'));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }

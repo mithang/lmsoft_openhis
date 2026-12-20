@@ -8,6 +8,10 @@ import { requireOperator } from '@/lib/require-operator';
 import { SettParityPanel } from '@/components/SettParityPanel';
 import { Shell } from '@/components/Shell';
 import { formatCellValue } from '@his-next/i18n';
+import { formatTextValue, intParamOf } from '@/lib/money';
+import { bffCount } from '@/lib/bff-envelope';
+import { drugCodeText, filterDrugUsage, parseYplxFilter } from '@/lib/drug-usage-dict';
+import { friendlyErrorMessage } from '@his-next/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,10 +40,23 @@ interface PageProps {
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
-  const q = (sp.q ?? '').trim();
-  const page = Math.max(1, Number(sp.page ?? '1') || 1);
+  // dot-1590: searchParams lặp (?q=a&q=b) cho string[] dù type khai
+  // string — trang này là trang duy nhất chưa guard typeof như các
+  // trang anh em, (sp.q).trim crash; page=1e999 -> Infinity làm slice/
+  // formatNumber hỏng. Fail-closed về mặc định, q/page/yplx thật giữ.
+  const q = typeof sp.q === 'string' ? sp.q.trim() : '';
+  const rawPage = typeof sp.page === 'string' ? intParamOf(sp.page, NaN) : NaN; // dot-1675: ?page=0x10 không thành trang 16
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.trunc(rawPage) : 1;
   const rowsPerPage = 10;
-  const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
+  // dot-1878: ?yplx= 1 (deep-link) trim nhu q o tren. dot-1895
+  // fix-forward verify dot-1878 CONDITIONAL: backend chi ap yplx khi
+  // co code (SysMedicineService.DrugUsageDic) ma dashboard goi
+  // getMediUsageList(undefined, yplx) khong code -> backend bo qua
+  // yplx, filtered cu chi loc q nen ?yplx=1 van hien tat ca loai.
+  // Loc local that o filtered ben duoi (filterDrugUsage nhu BFF
+  // drug-usage); the tong drugs.length giu tong tham chieu.
+  const yplxFilter = parseYplxFilter(sp.yplx);
+  const yplx = yplxFilter === '' ? undefined : Number(yplxFilter);
 
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, regRes] = await Promise.allSettled([
     getMediUsageList(undefined, yplx),
@@ -55,48 +72,47 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
   const formulations = formRes.status === 'fulfilled' ? formRes.value : null;
   const registrations = regRes.status === 'fulfilled' ? regRes.value : null;
-  const filtered = drugs
-    ? q
-      ? drugs.filter((r) => `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(q.toLowerCase()))
-      : drugs
-    : null;
+  // dot-1895: loc local ca q + yplxFilter (xem tren) — bang/phan
+  // trang theo filtered nay, khong con phu thuoc backend ap yplx.
+  const filtered = drugs ? filterDrugUsage(drugs, q, yplxFilter) : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
+  const safePage = Math.min(page, totalPages);
+  const pageRows = filtered ? filtered.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage) : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
       endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
-      detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
+      detail: orgRes.status === 'rejected' ? friendlyErrorMessage(orgRes.reason, 'Không kết nối được nguồn dữ liệu') : `${orgRes.value.length} tổ chức`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
-      detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
+      detail: deptRes.status === 'rejected' ? friendlyErrorMessage(deptRes.reason, 'Không kết nối được nguồn dữ liệu') : `${deptRes.value.length} khoa`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
       endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
-      detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
+      detail: userRes.status === 'rejected' ? friendlyErrorMessage(userRes.reason, 'Không kết nối được nguồn dữ liệu') : `${bffCount(userRes.value.total, 0)} người dùng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
-      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
+      detail: menuRes.status === 'rejected' ? friendlyErrorMessage(menuRes.reason, 'Không kết nối được nguồn dữ liệu') : `${menuRes.value.length} mục menu`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
       endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
-      detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
+      detail: appsRes.status === 'rejected' ? friendlyErrorMessage(appsRes.reason, 'Không kết nối được nguồn dữ liệu') : `${appsRes.value.length} ứng dụng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
   ];
@@ -137,7 +153,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_*]:min-w-0 [&_p]:break-words">
         <AppCard title="Ca chờ khám (dữ liệu thật)" subtitle="Danh sách chờ khám thật từ hệ thống viện phí gốc">
-          {registrations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(registrations.pagination?.records ?? registrations.list.length)}</p> : <ErrorState title="Không tải được" />}
+          {registrations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(bffCount(registrations.pagination?.records, registrations.list.length))}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Cách dùng thuốc (tham chiếu)" subtitle="Cách dùng thuốc — dữ liệu thật (Sett dùng cách dùng thuốc khi tính phí thuốc)">
           {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.length)}</p> : <ErrorState title="Không tải được" />}
@@ -176,11 +192,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Danh sách đăng ký chờ khám"
                 columns={[
-                  { key: 'mzh', header: 'Số khám bệnh', render: (r) => r.mzh ?? '—' },
-                  { key: 'brxm', header: 'Họ tên', render: (r) => r.brxm ?? '—' },
-                  { key: 'ksmc', header: 'Khoa', render: (r) => r.ksmc ?? '—' },
-                  { key: 'brxzmc', header: 'Đối tượng', render: (r) => r.brxzmc ?? '—' },
-                  { key: 'ghsj', header: 'Giờ đăng ký', render: (r) => formatCellValue(r.ghsj, 'ghsj') },
+                  { key: 'mzh', header: 'Số khám bệnh', render: (r) => formatTextValue(r.mzh) },
+                  { key: 'brxm', header: 'Họ tên', render: (r) => formatTextValue(r.brxm) },
+                  { key: 'ksmc', header: 'Khoa', render: (r) => formatTextValue(r.ksmc) },
+                  { key: 'brxzmc', header: 'Đối tượng', render: (r) => formatTextValue(r.brxzmc) },
+                  { key: 'ghsj', header: 'Giờ đăng ký', render: (r) => (typeof r.ghsj === 'string' && r.ghsj.trim() !== '' ? formatCellValue(r.ghsj, 'ghsj') : formatTextValue(r.ghsj)) },
                 ]}
                 rows={registrations.list}
                 emptyTitle="Không có ca chờ khám"
@@ -267,10 +283,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             <label className="sr-only" htmlFor="yplx">
               Loại thuốc
             </label>
+            {/* dot-1633: defaultValue từ yplx đã chuẩn hóa — sp.yplx lặp/lạ không khớp option nào */}
             <select
               id="yplx"
               name="yplx"
-              defaultValue={sp.yplx ?? ''}
+              defaultValue={yplx ? String(yplx) : ''}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             >
               <option value="">Tất cả loại thuốc</option>
@@ -287,29 +304,31 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[
-                  { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
-                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                  { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
-                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
+                  { key: 'yfCode', header: 'Mã', render: (r) => formatTextValue(r.yfCode) },
+                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => formatTextValue(r.yfmc) },
+                  { key: 'py', header: 'Mã vần', render: (r) => formatTextValue(r.py) },
+                  // dot-1878: yplx/zt quanh khoang trang khong thanh nhan la
+                  // (dashboard inline chua qua yplxLabel da trim dot-1868).
+                  { key: 'yplx', header: 'Loại', render: (r) => (drugCodeText(r.yplx) === '1' ? 'Thuốc tây' : drugCodeText(r.yplx) === '2' ? 'Thuốc đông y' : `Loại ${drugCodeText(r.yplx) || '—'}`) },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => (drugCodeText(r.zt) === '1' ? '✓ Hiệu lực' : drugCodeText(r.zt) === '0' ? 'Ngừng dùng' : `Hiệu lực ${drugCodeText(r.zt) || '—'}`) },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"
-                emptyDescription={q ? `Không có kết quả cho “${q}”. Thử từ khóa khác.` : 'Chưa có dữ liệu.'}
+                emptyDescription={q ? `Không có kết quả cho “${q}”. Thử từ khóa khác.` : yplxFilter ? 'Không có cách dùng thuộc loại thuốc đã chọn.' : 'Chưa có dữ liệu.'}
               />
               </div>
               <nav aria-label="Phân trang cách dùng thuốc" className="mt-4 flex items-center justify-between text-sm text-slate-700">
                 <span>
-                  Trang {formatNumber(page)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
+                  Trang {formatNumber(safePage)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
                 </span>
                 <span className="flex gap-2">
-                  {page > 1 ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                  {safePage > 1 ? (
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${safePage - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Trước
                     </Link>
                   ) : null}
-                  {page < totalPages ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                  {safePage < totalPages ? (
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${safePage + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Sau
                     </Link>
                   ) : null}

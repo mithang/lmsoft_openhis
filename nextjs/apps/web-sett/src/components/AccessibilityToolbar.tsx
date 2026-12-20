@@ -34,6 +34,8 @@ function applyToDocument(settings: AccessibilitySettings) {
 export function AccessibilityToolbar() {
   const [settings, setSettings] = useState<AccessibilitySettings>(DEFAULT_A11Y_SETTINGS);
   // Hydration: render mặc định ở server, đồng bộ lựa chọn đã lưu sau mount.
+  // dot-1739: nút disabled tới khi hydrated — bấm trước mount-effect thì
+  // update() tính từ mặc định và ghi đè mất cỡ chữ/chế độ đã lưu.
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -46,6 +48,19 @@ export function AccessibilityToolbar() {
     setSettings(saved);
     applyToDocument(saved);
     setHydrated(true);
+    // dot-1739: tab khác đổi trợ năng (cùng máy, nhiều tab ca trực) thì tab
+    // này đồng bộ theo qua sự kiện storage — không thì state cũ ở tab này
+    // bấm một nút là ghi đè mất lựa chọn mới của tab kia. Chỉ đọc, không ghi
+    // ngược lại localStorage (tránh vòng lặp sự kiện). key null = clear()
+    // toàn bộ storage, newValue null = key bị xóa → về mặc định.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== A11Y_STORAGE_KEY) return;
+      const next = parseAccessibilitySettings(e.newValue);
+      setSettings(next);
+      applyToDocument(next);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   const update = useCallback((next: AccessibilitySettings) => {
@@ -82,6 +97,7 @@ export function AccessibilityToolbar() {
             <button
               key={opt.value}
               type="button"
+              disabled={!hydrated}
               aria-pressed={hydrated && settings.fontSize === opt.value}
               aria-label={`Cỡ chữ ${opt.label}`}
               onClick={() => setFontSize(opt.value)}
@@ -97,6 +113,7 @@ export function AccessibilityToolbar() {
         </div>
         <button
           type="button"
+          disabled={!hydrated}
           aria-pressed={hydrated && settings.contrast === 'high'}
           onClick={toggleContrast}
           className={`min-h-[44px] rounded-md border px-3 text-sm font-medium ${
@@ -109,6 +126,7 @@ export function AccessibilityToolbar() {
         </button>
         <button
           type="button"
+          disabled={!hydrated}
           aria-pressed={hydrated && settings.theme === 'dark'}
           onClick={toggleTheme}
           className={`min-h-[44px] rounded-md border px-3 text-sm font-medium ${
@@ -122,6 +140,7 @@ export function AccessibilityToolbar() {
         {!isDefault ? (
           <button
             type="button"
+            disabled={!hydrated}
             onClick={reset}
             className="min-h-[44px] rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
           >

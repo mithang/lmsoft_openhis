@@ -1,5 +1,6 @@
 'use client';
 
+import { bffCount, bffErrorText, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import type { ChargeItem } from '@/lib/manage-api';
@@ -7,8 +8,15 @@ import { mzzybzLabel } from '@/lib/manage-api';
 import { formatCountVi, formatDecimalVi, formatVND } from '@/lib/money';
 
 function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1575: bản sao cell cũ String(v) hiện "[object Object]"/"1,2"/
+  // "true"/ô trống (toàn khoảng trắng)/"Infinity". Chuỗi thật + số hữu
+  // hạn (mã) giữ nguyên, bool Có/Không, còn lại -> '—'.
+  // dot-1920: chuỗi đệm quanh (CHAR) trim như formatTextValue dot-1909
+  // — ô mã/tên/đơn vị dòng thô bffObjectRows, đệm quanh không có nghĩa.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 const PAGE_SIZE = 20;
@@ -42,23 +50,25 @@ export function ChargeItemCatalog() {
       const res = await fetch(
         `/api/danh-muc/phi?keyword=${encodeURIComponent(kw)}&page=${p}&pageSize=${PAGE_SIZE}`,
       );
-      const json = (await res.json()) as {
-        ok: boolean;
-        error?: string;
-        data?: ChargeItem[];
-        total?: number;
-        page?: number;
-        totalPages?: number;
-      };
+      // dot-1764: envelope unknown + guard/bffCount/bffObjectRows.
+      const json = (await res.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+        data?: unknown;
+        total?: unknown;
+        page?: unknown;
+        totalPages?: unknown;
+      } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? `Không tải được danh mục phí (HTTP ${res.status})`);
+      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+        setError(bffErrorText(json?.error, `Không tải được danh mục phí (HTTP ${res.status})`));
         setRows(null);
       } else {
-        setRows(json.data);
-        setTotal(json.total ?? json.data.length);
-        setPage(json.page ?? p);
-        setTotalPages(json.totalPages ?? 1);
+        const rows = bffObjectRows<ChargeItem>(json.data);
+        setRows(rows);
+        setTotal(bffCount(json.total, rows.length));
+        setPage(Math.max(1, bffCount(json.page, p)));
+        setTotalPages(Math.max(1, bffCount(json.totalPages, 1)));
       }
     } catch {
       if (seq !== seqRef.current) return;

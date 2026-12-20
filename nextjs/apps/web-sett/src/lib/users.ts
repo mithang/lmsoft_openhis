@@ -6,6 +6,7 @@ import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { getSession, SESSION_COOKIE } from './session';
+import { pickOrganizeId, resolveTopOrganizeId } from './catalog';
 import { BFF_APP_ID, getUserToken } from './user-token';
 
 /**
@@ -39,12 +40,15 @@ import { BFF_APP_ID, getUserToken } from './user-token';
 
 const optStr = z.string().nullable().optional();
 const optBool = z.boolean().nullable().optional();
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+const looseStr = z.union([z.string(), z.number().finite(), z.boolean()]).nullable().optional(); // dot-1651: zt Infinity không qua schema
 
 /**
- * Schema LỎNG theo đúng 14 field thật — nhưng CHỈ 12 field trả client.
- * `userPassword`/`userSecretkey` KHÔNG có trong schema và bị loại bỏ dứt
- * khoát ở `toPublicUser` (kể cả khi vendor một ngày nào đó trả non-null).
+ * Schema theo đúng 14 field thật — nhưng CHỈ 12 field trả client.
+ * dot-1754: allowlist `.strip()` thay `.passthrough()` — field lạ vendor
+ * trả thêm (kể cả nhạy cảm tương lai) không lọt về browser; consumer
+ * list/detail chỉ đọc đúng 12 field khai dưới đây. `userPassword`/
+ * `userSecretkey` KHÔNG có trong schema và còn bị loại bỏ dứt khoát ở
+ * `toPublicUser` (kể cả khi vendor một ngày nào đó trả non-null).
  * `organizeName` giữ lại (null trên demo — BFF hiển thị tên org phải tự
  * tra cứu, không trông chờ field này).
  */
@@ -63,7 +67,7 @@ export const SysUserRowSchema = z
     locked: optBool,
     zt: looseStr,
   })
-  .passthrough();
+  .strip();
 export type SysUserRow = z.infer<typeof SysUserRowSchema>;
 
 /** Loại bỏ mọi field nhạy cảm trước khi trả client (phòng vendor đổi code). */
@@ -123,16 +127,23 @@ export function buildSysUserPageBody(
   opts: SysUserPageOptions,
 ): Record<string, unknown> {
   const queryParams: Record<string, unknown> = {};
-  if (opts.keyword) queryParams['keyword'] = opts.keyword;
+  const keyword = typeof opts?.keyword === 'string' ? opts.keyword.trim() : '';
+  if (keyword) queryParams['keyword'] = keyword;
+  // dot-1651: offset/limit Infinity/lẻ/âm gửi pagination hỏng (null/lẻ)
+  // xuống gốc; limit trần 1000 = DEPT_FILTER_FETCH_LIMIT nội bộ.
+  const rawOffset = opts?.offset;
+  const rawLimit = opts?.limit;
+  const offset = Number.isInteger(rawOffset) && (rawOffset as number) >= 0 ? (rawOffset as number) : 0;
+  const limit = Number.isInteger(rawLimit) && (rawLimit as number) >= 1 ? Math.min(1000, rawLimit as number) : 20;
   return {
     AppId: BFF_APP_ID,
-    OrganizeId: organizeId,
+    OrganizeId: pickOrganizeId(organizeId),
     Timestamp: formatDotNetTimestamp(),
     Data: {
-      offset: opts.offset,
-      limit: opts.limit,
-      sort: resolveVendorSort(opts.sort),
-      order: opts.order ?? 'asc',
+      offset,
+      limit,
+      sort: resolveVendorSort(opts?.sort),
+      order: opts?.order === 'desc' ? 'desc' : 'asc',
       queryParams,
     },
   };
@@ -142,7 +153,8 @@ export function buildSysUserPageBody(
  * Session login chỉ lưu topOrganizeId; dot-55 đã verify topOrganizeId của
  * user demo = org demo 6d5752a7-234a-403e-aa1c-df8b45d3469f. */
 export function resolveUserOrganizeId(operator: OperatorModel): string {
-  return operator.topOrganizeId ?? operator.organizeId ?? '';
+  // dot-1651: top trắng không chặn fallback organizeId thật.
+  return resolveTopOrganizeId(operator);
 }
 
 /**
@@ -174,8 +186,29 @@ export function filterByDepartmentCode<T extends { departmentCode?: string | nul
 ): T[] {
   const want = departmentCode.trim().toLowerCase();
   if (!want) return rows;
+  // dot-1905: ma khoa dong tho (schema optStr khong transform,
+  // toPublicUser khong trim) co the dem khoang trang CHAR, trong khi
+  // dropdown UsersClient lay code qua bffKeyText da trim va route
+  // zod .trim() tham so — so tho toLowerCase lam chon dung khoa
+  // trong dropdown van mat dong. Trim phia dong truoc khi so.
   return rows.filter(
-    (r) => typeof r.departmentCode === 'string' && r.departmentCode.toLowerCase() === want,
+    (r) => typeof r.departmentCode === 'string' && r.departmentCode.trim().toLowerCase() === want,
+  );
+}
+
+/** Khop chinh xac 1 user theo account (trim + khong phan biet hoa/thuong). */
+export function findUserByAccount<T extends { account?: string | null }>(
+  rows: T[],
+  account: string,
+): T | undefined {
+  const want = typeof account === 'string' ? account.trim().toLowerCase() : '';
+  if (!want || !Array.isArray(rows)) return undefined;
+  // dot-1905: cung goc dot-1905 o filterByDepartmentCode — link chi
+  // tiet UsersClient dung bffKeyText(account) da trim, route detail
+  // trim param, nhung account dong tho chua trim nen so tho
+  // toLowerCase tra 404 gia cho user co that.
+  return rows.find(
+    (r) => typeof r?.account === 'string' && r.account.trim().toLowerCase() === want,
   );
 }
 
@@ -187,7 +220,7 @@ export interface SysUserPageResult {
 }
 
 const SysUserPageDataSchema = z.object({
-  total: z.number(),
+  total: z.number().int().nonnegative(), // dot-1651: total Infinity/âm/lẻ không thành tổng giả/JSON null
   rows: z.array(z.unknown()).nullable().optional(),
 });
 
@@ -226,7 +259,11 @@ export async function fetchSysUserPage(
     );
     const filtered = filterByDepartmentCode((page.rows ?? []).map(toPublicUser), dept);
     return {
-      rows: filtered.slice(opts.offset, opts.offset + opts.limit),
+      rows: filtered.slice(
+        Number.isInteger(opts.offset) && opts.offset >= 0 ? opts.offset : 0,
+        (Number.isInteger(opts.offset) && opts.offset >= 0 ? opts.offset : 0) +
+          (Number.isInteger(opts.limit) && opts.limit >= 1 ? Math.min(1000, opts.limit) : 20),
+      ),
       total: filtered.length,
       departmentFiltered: true,
     };

@@ -1,4 +1,5 @@
 'use client';
+import { bffErrorText, bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import Link from 'next/link';
@@ -11,7 +12,8 @@ import {
   opsDashboardToSections,
   paymentObjectGroupsToSection,
 } from '@/lib/csv-export';
-import { formatDateTimeVi, formatVND } from '@/lib/money';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatDateTimeVi, formatTextValue, formatVND } from '@/lib/money';
 import {
   formatSnapshotTimeVi,
   isOpsSnapshotData,
@@ -27,8 +29,12 @@ import {
 } from '@/lib/payment-object-groups';
 import { LatestNotices } from './LatestNotices';
 import {
+  deptLabel,
+  doctorLabel,
+  isDischarged,
   summarizeInHos,
   summarizeOpd,
+  wardLabel,
   type CountGroup,
   type InHosRow,
   type OpdRow,
@@ -69,6 +75,7 @@ export function OpsDashboard() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [wallMode, setWallMode] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const seqRef = useRef(0); // dot-1664: interval 60s chồng load/pha phí chậm, bản cũ không ghi đè
   // Snapshot offline #30: giờ lưu snapshot đang hiển thị (null = dữ liệu tươi).
   const [snapshotAt, setSnapshotAt] = useState<string | null>(null);
   const [showingSnapshot, setShowingSnapshot] = useState(false);
@@ -93,7 +100,13 @@ export function OpsDashboard() {
   }, []);
 
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
+    // dot-1675 (verify dot-1664 CONDITIONAL): load cũ đang pha phí mà
+    // load mới nhất lỗi pha 1/mất mạng thì finally bản cũ bị seq guard,
+    // feeLoading kẹt true tới chu kỳ thành công kế tiếp. Reset ngay đầu
+    // load mới nhất (pha phí của nó tự bật lại) + outer finally bên dưới.
+    setFeeLoading(false);
     setOpdError(null);
     setInHosError(null);
     setFeeError(null);
@@ -102,63 +115,86 @@ export function OpsDashboard() {
         fetch('/api/sett/registration?rows=50&page=1'),
         fetch('/api/sett/in-hos-patients'),
       ]);
-      const regJson = (await regRes.json()) as {
-        ok: boolean;
-        error?: string;
-        data?: { list?: OpdRow[] };
-      };
+      // dot-1943: parse ca hai envelope roi moi seq-check + setState.
+      // Truoc day check seq TRUOC await regRes.json() roi setOpdRows/
+      // setOpdError/setFeeGroups ngay, khong recheck — load moi (interval
+      // 60s/manual) bat dau trong luc parse json thi ban cu van ghi de
+      // opd/error cua ban moi, chi dung o check sau inhJson. Anh em
+      // (CashierDesk/DeptWaiting/DrugUsage) deu check SAU await json.
+      // dot-1778: envelope unknown + guard/bffObjectRows, không cast thẳng.
+      const regJson = (await regRes.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+        data?: unknown; // dot-1801: qua bffObject duoi
+      } | null;
+      const inhJson = (await inhRes.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+        note?: unknown;
+        data?: unknown;
+      } | null;
+      if (seq !== seqRef.current) return;
       let loadedOpd: OpdRow[] | null = null;
-      if (!regJson.ok || !regJson.data || !Array.isArray(regJson.data.list)) {
+      const regData = bffObject(regJson?.data);
+      if (!regJson || typeof regJson !== 'object' || !regJson.ok || !regData || !Array.isArray(regData.list)) {
         setOpdRows(null);
-        setOpdError(regJson.error ?? 'Không tải được danh sách chờ khám');
+        setOpdError(bffErrorText(regJson?.error, 'Không tải được danh sách chờ khám'));
         setFeeGroups(null);
       } else {
-        loadedOpd = regJson.data.list;
+        loadedOpd = bffObjectRows<OpdRow>(regData.list);
         setOpdRows(loadedOpd);
       }
-      const inhJson = (await inhRes.json()) as {
-        ok: boolean;
-        error?: string;
-        note?: string;
-        data?: InHosRow[];
-      };
       let loadedInh: InHosRow[] | null = null;
-      if (!inhJson.ok || !Array.isArray(inhJson.data)) {
+      if (!inhJson || typeof inhJson !== 'object' || !inhJson.ok || !Array.isArray(inhJson.data)) {
         setInHosRows(null);
-        setInHosError(inhJson.error ?? 'Không tải được danh sách nội trú');
+        setInHosError(bffErrorText(inhJson?.error, 'Không tải được danh sách nội trú'));
       } else {
-        loadedInh = inhJson.data;
+        loadedInh = bffObjectRows<InHosRow>(inhJson.data);
         setInHosRows(loadedInh);
-        setInHosNote(inhJson.note ?? null);
+        setInHosNote(bffNoteText(inhJson?.note));
       }
-      setLastUpdated(new Date());
+      // dot-1747: pha 1 đã có câu trả lời từ máy chủ (tươi một phần hoặc
+      // lỗi cả hai) thì dữ liệu snapshot cũ không còn đang hiện nữa —
+      // tắt banner ngoại tuyến, không treo cạnh panel lỗi/dữ liệu tươi.
+      // Snapshot chỉ quay lại ở nhánh catch mất mạng (restoreSnapshot).
+      setShowingSnapshot(false);
+      setSnapshotAt(null);
+      // dot-1747: "Cập nhật lần cuối" chỉ đóng dấu khi cả hai nguồn chính
+      // tải tươi đủ; lỗi một phần/cả hai thì giữ mốc lần đủ gần nhất,
+      // không ghi giờ mới như thể dashboard vừa cập nhật xong.
+      if (loadedOpd && loadedInh) setLastUpdated(new Date());
       // #36 — pha 2: reg-record theo từng mzh của các ca đang chờ (tái dùng
       // chu kỳ refresh 60s của dashboard, không timer riêng).
       let loadedFees: PaymentObjectGroup[] | null = null;
       if (loadedOpd) {
         setFeeLoading(true);
         try {
-          const calls = regRecordCallsForMzhs(loadedOpd.map((r) => r.mzh ?? ''));
+          const calls = regRecordCallsForMzhs(loadedOpd.map((r) => (typeof r.mzh === 'string' ? r.mzh : '')));
           const allRecords: PaymentObjectRegRecordRow[] = [];
           for (const call of calls) {
+            // dot-1943: ban cu dung fan-out ngay khi co load moi, khong
+            // goi tiep toi 50 reg-record roi moi bi seq-check sau vong.
+            if (seq !== seqRef.current) return;
             const res = await fetch(call.url);
-            const json = (await res.json()) as {
-              ok: boolean;
-              error?: string;
-              data?: PaymentObjectRegRecordRow[];
-            };
-            if (!json.ok || !Array.isArray(json.data)) {
-              throw new Error(json.error ?? 'Không tải được hồ sơ đăng ký');
+            const json = (await res.json().catch(() => null)) as {
+              ok?: unknown;
+              error?: unknown;
+              data?: unknown;
+            } | null;
+            if (!json || typeof json !== 'object' || !json?.ok || !Array.isArray(json.data)) {
+              throw new Error(bffErrorText(json?.error, 'Không tải được hồ sơ đăng ký'));
             }
-            allRecords.push(...json.data);
+            allRecords.push(...bffObjectRows<PaymentObjectRegRecordRow>(json.data));
           }
+          if (seq !== seqRef.current) return;
           loadedFees = groupByPaymentObject(loadedOpd, allRecords);
           setFeeGroups(loadedFees);
         } catch (e) {
+          if (seq !== seqRef.current) return;
           setFeeGroups(null);
           setFeeError(friendlyErrorMessage(e, 'Không tải được phí khám theo đối tượng'));
         } finally {
-          setFeeLoading(false);
+          if (seq === seqRef.current) setFeeLoading(false);
         }
       }
       // Snapshot offline #30: chỉ lưu khi cả 2 BFF chính đều tải tươi thành
@@ -173,8 +209,12 @@ export function OpsDashboard() {
         setShowingSnapshot(false);
       }
     } catch {
+      if (seq !== seqRef.current) return;
       // Mất mạng / không tới được BFF: hiện snapshot đã tải gần nhất (kèm giờ).
       if (!restoreSnapshot()) {
+        // dot-1747: không khôi phục được snapshot thì banner cũ tắt theo.
+        setShowingSnapshot(false);
+        setSnapshotAt(null);
         setOpdRows(null);
         setInHosRows(null);
         setFeeGroups(null);
@@ -183,7 +223,10 @@ export function OpsDashboard() {
         setFeeError('Không kết nối được máy chủ, vui lòng thử lại');
       }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) {
+        setLoading(false);
+        setFeeLoading(false); // dot-1675: load mới nhất lỗi pha 1/catch không kẹt spinner phí
+      }
     }
   }, [restoreSnapshot]);
 
@@ -323,10 +366,10 @@ export function OpsDashboard() {
                 </div>
                 {!wallMode && opdRows ? (
                   <ul className="mt-4 flex flex-col gap-2 text-sm text-slate-600">
-                    {opdRows.map((r) => (
-                      <li key={r.mzh ?? `${r.brxm ?? ''}|${r.queno ?? ''}`} className="min-w-0 break-words">
-                        {r.brxm ?? '—'} · Số khám bệnh {r.mzh ?? '—'} · {r.ksmc ?? 'Chưa phân khoa'}
-                        {r.ysxm ? ` · BS ${r.ysxm}` : ' · Chưa phân bác sĩ'} · Số thứ tự {r.queno ?? '—'} ·{' '}
+                    {opdRows.map((r, i) => (
+                      <li key={`${formatTextValue(r.mzh)}|${formatTextValue(r.brxm)}|${formatCountValue(r.queno)}|${i}`} className="min-w-0 break-words">
+                        {formatTextValue(r.brxm)} · Số khám bệnh {formatTextValue(r.mzh)} · {deptLabel(r.ksmc)}
+                        {formatTextValue(r.ysxm) !== '—' ? ` · BS ${formatTextValue(r.ysxm)}` : ` · ${doctorLabel(r.ysxm)}`} · Số thứ tự {formatCountValue(r.queno)} ·{' '}
                         {formatDateTimeVi(r.ghsj)}
                       </li>
                     ))}
@@ -449,13 +492,17 @@ export function OpsDashboard() {
                 </div>
                 {!wallMode && inHosRows ? (
                   <ul className="mt-4 flex flex-col gap-2 text-sm text-slate-600">
-                    {inHosRows.map((r) => (
-                      <li key={r.zyh ?? `${r.xm ?? ''}|${r.ryrq ?? ''}`} className="min-w-0 break-words">
-                        {r.xm ?? '—'} · Số nội trú {r.zyh ?? '—'} · {r.bqmc ?? 'Chưa phân khu'}
-                        {r.cw ? ` · Giường ${r.cw}` : ''} · Vào viện {formatDateTimeVi(r.ryrq)}
-                        {r.cyrq ? ` · Ra viện ${formatDateTimeVi(r.cyrq)}` : ''} ·{' '}
-                        {typeof r.zyts === 'number' ? `${r.zyts} ngày nằm` : 'Chưa rõ số ngày nằm'} ·{' '}
-                        {r.zybz === '3' ? 'Đã xuất viện (mã 3)' : r.zybz ? `Trạng thái mã ${r.zybz}` : 'Chưa rõ trạng thái'}
+                    {inHosRows.map((r, i) => (
+                      <li key={`${formatTextValue(r.zyh)}|${formatTextValue(r.xm)}|${formatTextValue(r.ryrq)}|${i}`} className="min-w-0 break-words">
+                        {formatTextValue(r.xm)} · Số nội trú {formatTextValue(r.zyh)} · {wardLabel(r.bqmc)}
+                        {formatTextValue(r.cw) !== '—' ? ` · Giường ${formatTextValue(r.cw)}` : ''} · Vào viện {formatDateTimeVi(r.ryrq)}
+                        {typeof r.cyrq === 'string' && r.cyrq.trim() !== '' ? ` · Ra viện ${formatDateTimeVi(r.cyrq)}` : ''} ·{' '}
+                        {formatCountValue(r.zyts) !== '—' ? `${formatCountValue(r.zyts)} ngày nằm` : 'Chưa rõ số ngày nằm'} ·{' '}
+                        {isDischarged(r.zybz) /* dot-1901 fix-forward verify-1888: zybz so 3 cung la da xuat vien nhu summarizeInHos/CSV, khong chi chuoi '3' */
+                          ? 'Đã xuất viện (mã 3)'
+                          : formatTextValue(r.zybz) !== '—'
+                            ? `Trạng thái mã ${formatTextValue(r.zybz)}`
+                            : 'Chưa rõ trạng thái'}
                       </li>
                     ))}
                   </ul>

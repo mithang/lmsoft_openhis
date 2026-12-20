@@ -18,6 +18,7 @@ import {
 import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken } from './user-token';
+import { pickOrganizeId } from './catalog';
 
 /**
  * BFF client gọi BaseAPI .NET THẬT (http://127.0.0.1:7001) — portal Sett.
@@ -105,7 +106,8 @@ export interface SvcOperatorContext {
 }
 
 function svcOrganizeId(operator?: SvcOperatorContext | null): string {
-  return operator?.topOrganizeId || operator?.organizeId || SVC_DEMO_ORGANIZE_ID;
+  // dot-1651: org trắng không thành OrganizeId/claims token giả.
+  return pickOrganizeId(operator?.topOrganizeId, operator?.organizeId) || SVC_DEMO_ORGANIZE_ID;
 }
 
 /** Envelope BaseAPI khi gọi bằng JWT dịch vụ: AppId caller His.NextJS + OrganizeId của phiên. */
@@ -132,15 +134,19 @@ export async function getDepartList(operator?: SvcOperatorContext | null) {
 }
 
 export async function getSysUserPage(page: number, rows: number, keyword?: string, operator?: SvcOperatorContext | null) {
+  // dot-1651: page/rows Infinity/lẻ thành offset/limit null/lẻ xuống gốc.
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
+  const safeRows = Number.isInteger(rows) && rows >= 1 ? Math.min(100, rows) : 20;
+  const kw = typeof keyword === 'string' ? keyword.trim() : '';
   const req = OLPaginationSchema(QueryParamsBaseSchema).parse({
     order: 'asc',
     sort: 'Account',
-    offset: (page - 1) * rows,
-    limit: rows,
-    search: keyword ?? '',
-    queryParams: { keyword: keyword ?? '' },
+    offset: (safePage - 1) * safeRows,
+    limit: safeRows,
+    search: kw,
+    queryParams: { keyword: kw },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
+  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number().int().nonnegative(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {
@@ -148,17 +154,21 @@ export async function getMenuList(operator: SvcOperatorContext) {
   // Session BFF chỉ có danh tính CheckPwd (không roleIdList): enrich vai trò
   // thật của người dùng đã đăng nhập qua BuildLoginStatusOpr bằng JWT dịch vụ
   // (mẫu web-sso dot-63), rồi mới xin menu theo vai trò — không menu giả.
+  const roleIdList = Array.isArray(operator?.roleIdList)
+    ? operator.roleIdList.filter((x) => typeof x === 'string' && x.trim() !== '').map((x) => x.trim())
+    : [];
+  const userId = typeof operator?.userId === 'string' && operator.userId.trim() !== '' ? operator.userId.trim() : null;
   const full: SvcOperatorContext =
-    operator.roleIdList && operator.roleIdList.length > 0
-      ? operator
-      : operator.userId
-        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema, auth)
-        : operator;
+    roleIdList.length > 0
+      ? { ...operator, roleIdList, userId }
+      : userId
+        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(userId, operator), OperatorModelSchema, auth)
+        : (operator ?? {});
   const req = MenuAuthRequestSchema.parse({
-    RoleIdList: full.roleIdList ?? [],
-    IsRoot: full.isRoot ?? false,
-    IsAdministrator: full.isAdministrator ?? false,
-    UserId: full.userId ?? operator.userId ?? undefined,
+    RoleIdList: (full.roleIdList ?? []).filter((x) => typeof x === 'string' && x.trim() !== '').map((x) => x.trim()),
+    IsRoot: full.isRoot === true,
+    IsAdministrator: full.isAdministrator === true,
+    UserId: pickOrganizeId(full.userId, operator?.userId) || undefined,
     ValidLimit: true,
   });
   return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth);

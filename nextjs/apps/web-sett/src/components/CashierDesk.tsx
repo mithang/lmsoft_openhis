@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { bffCount, bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
-import { formatDateTimeVi } from '@/lib/money';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatDateTimeVi, formatTextValue } from '@/lib/money';
 import {
   deskDeptOptions,
   feesLabel,
@@ -48,30 +50,38 @@ export function CashierDesk() {
   const [dept, setDept] = useState('');
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const seqRef = useRef(0); // dot-1664: auto-refresh chồng load chậm, bản cũ không ghi đè bản mới
 
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
       const res = await fetch('/api/sett/cashier-desk');
-      const json = (await res.json()) as {
-        ok: boolean;
-        error?: string;
-        data?: { rows: CashierDeskRow[]; total: number; unpaidCases: number; fetchedAt?: string };
-      };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      const raw = (await res.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+        data?: unknown;
+      } | null;
+      // dot-1786: data chưa tin cậy -> bffObject narrow (mảng/chuỗi -> null,
+      // cùng nhánh lỗi như guard rows cũ), literal total dot-1602 giữ nguyên.
+      const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
+      if (seq !== seqRef.current) return;
+      if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setRows(null);
         return;
       }
-      setRows(json.data.rows);
-      setTotal(json.data.total);
+      const rows = bffObjectRows<CashierDeskRow>(json.data.rows);
+      setRows(rows);
+      setTotal(bffCount(json.data.total, rows.length));
       setLastRefresh(new Date());
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRows(null);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -89,7 +99,9 @@ export function CashierDesk() {
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
-    setAppliedKeyword(keyword);
+    // dot-1819: appliedKeyword trang thanh thong bao tu khoa gia
+    // (filterDeskRows da trim khi loc); trim mot lan o day.
+    setAppliedKeyword(keyword.trim());
   }
 
   const visibleRows = rows ? filterDeskRows(rows, appliedKeyword, dept) : [];
@@ -251,29 +263,29 @@ export function CashierDesk() {
                 </span>
               </header>
               <ul className="divide-y divide-slate-100">
-                {g.rows.map((r) => (
-                  <li key={queueRowKey(r)} data-testid="cashier-row" className="flex min-w-0 items-start gap-3 px-4 py-3">
+                {g.rows.map((r, i) => (
+                  <li key={`${queueRowKey(r)}-${i}`} /* dot-1839: trung mzh/fallback khong trung React key */ data-testid="cashier-row" className="flex min-w-0 items-start gap-3 px-4 py-3">
                     <span className="w-12 shrink-0 text-center text-4xl font-bold leading-none text-teal-800">
                       <span className="sr-only">Số thứ tự: </span>
-                      {r.queno ?? '—'}
+                      {formatCountValue(r.queno)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-base font-semibold text-slate-900">
-                        {r.brxm ?? '—'}
+                        {formatTextValue(r.brxm)}
                       </span>
                       <span className="mt-0.5 block break-words text-sm text-slate-600">
-                        {r.ysxm ? `BS ${r.ysxm}` : 'Chưa phân bác sĩ'} · {formatDateTimeVi(r.ghsj)}
+                        {formatTextValue(r.ysxm) !== '—' ? `BS ${formatTextValue(r.ysxm)}` : 'Chưa phân bác sĩ'} · {formatDateTimeVi(r.ghsj)}
                       </span>
                       <span className="mt-0.5 block break-words text-sm text-slate-600">
-                        {r.mzh ? `Số khám: ${r.mzh}` : ''}
-                        {r.mjzbzValue ? ` · ${r.mjzbzValue}` : ''}
+                        {formatTextValue(r.mzh) !== '—' ? `Số khám: ${formatTextValue(r.mzh)}` : ''}
+                        {formatTextValue(r.mjzbzValue) !== '—' ? ` · ${formatTextValue(r.mjzbzValue)}` : ''}
                       </span>
                       <span className="mt-0.5 block break-words text-sm font-medium text-slate-800">
                         {feesLabel(r)}
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
-                      {r.unpaidStatus === 'unpaid' && r.mzh ? (
+                      {r.unpaidStatus === 'unpaid' && typeof r.mzh === 'string' && r.mzh.trim() !== '' ? (
                         <Link prefetch={false}
                           href={`/tra-cuu-thu-phi?mzh=${encodeURIComponent(r.mzh)}`}
                           data-testid="cashier-unpaid-flag"

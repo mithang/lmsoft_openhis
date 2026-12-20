@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { bffCount, bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BlockedPanel } from './BlockedPanel';
 import { formatDateTimeVi } from '@/lib/money';
@@ -22,35 +23,50 @@ const AUTO_REFRESH_MS = 30_000;
 export function DeptWaitingBoard() {
   const [depts, setDepts] = useState<DeptWaitingRow[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
+  // dot-1734: BFF cap rows=50 nên total>50 thì số ca theo khoa chỉ gom từ
+  // 50 dòng đầu — phải ghi rõ, không để tổng và số theo khoa lệch âm thầm.
+  const [fetchedCount, setFetchedCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const seqRef = useRef(0); // dot-1664: auto-refresh chồng load chậm, bản cũ không ghi đè bản mới
 
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
       const qs = new URLSearchParams({ q: '', rows: '50', page: '1' });
       const res = await fetch(`/api/sett/registration?${qs.toString()}`);
-      const json = (await res.json()) as {
-        ok: boolean;
-        error?: string;
-        data?: { list: QueueRow[]; pagination?: { records?: number } };
-      };
-      if (!json.ok || !json.data) {
-        setError(json.error ?? 'Không tải được dữ liệu');
+      // dot-1770: envelope unknown + guard/bffObjectRows/bffCount.
+      const json = (await res.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+        data?: unknown; // dot-1801: data/pagination qua bffObject duoi
+      } | null;
+      if (seq !== seqRef.current) return;
+      const data = bffObject(json?.data);
+      if (!json?.ok || !data || !Array.isArray(data.list)) {
+        setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setDepts(null);
+        setTotal(null);
+        setFetchedCount(null);
         return;
       }
-      setDepts(groupDeptWaiting(json.data.list));
-      setTotal(json.data.pagination?.records ?? json.data.list.length);
+      const list = bffObjectRows<QueueRow>(data.list);
+      setDepts(groupDeptWaiting(list));
+      setTotal(bffCount(bffObject(data.pagination)?.records, list.length));
+      setFetchedCount(list.length);
       setLastRefresh(new Date());
     } catch {
+      if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
       setDepts(null);
+      setTotal(null);
+      setFetchedCount(null);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -119,6 +135,19 @@ export function DeptWaitingBoard() {
           <p className="mt-1 text-sm text-slate-600">
             Không có ca chờ khám nào lúc này — danh sách rỗng là kết quả đúng, không phải lỗi.
             Khoa không có bệnh nhân chờ thì không xuất hiện trong bảng này.
+          </p>
+        </div>
+      ) : null}
+
+      {total !== null && fetchedCount !== null && total > fetchedCount ? (
+        <div
+          data-testid="dept-waiting-truncated"
+          role="status"
+          className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-4"
+        >
+          <p className="text-sm text-amber-800">
+            Đang có {total} ca chờ nhưng bảng chỉ gom được {fetchedCount} ca đầu tiên — số ca
+            theo từng khoa bên dưới có thể thấp hơn thực tế. Xem đủ tại Bảng hàng đợi khám.
           </p>
         </div>
       ) : null}

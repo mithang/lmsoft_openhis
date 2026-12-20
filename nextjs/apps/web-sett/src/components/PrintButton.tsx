@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import {
   PRINT_BUTTON_LABEL,
@@ -58,7 +59,24 @@ export function PrintButton({
  * Tiêu đề trang + ngày in (giờ địa phương vi-VN).
  */
 export function PrintHeader({ title }: { title: string }) {
-  const printedOn = new Date().toLocaleDateString('vi-VN');
+  const [printedOn, setPrintedOn] = useState(() => new Date().toLocaleDateString('vi-VN'));
+  // dot-1739: trang mở qua đêm (ca trực) mà không render lại thì ngày in
+  // đóng băng ở ngày mở trang — bản in hôm sau vẫn ghi ngày hôm trước. Làm
+  // mới ngay trước khi in (beforeprint) + kiểm mỗi phút để qua nửa đêm là
+  // đúng ngày; chỉ setState khi chuỗi ngày thật sự đổi.
+  useEffect(() => {
+    const refresh = () => {
+      const today = new Date().toLocaleDateString('vi-VN');
+      setPrintedOn((prev) => (prev === today ? prev : today));
+    };
+    refresh();
+    window.addEventListener('beforeprint', refresh);
+    const id = window.setInterval(refresh, 60_000);
+    return () => {
+      window.removeEventListener('beforeprint', refresh);
+      window.clearInterval(id);
+    };
+  }, []);
   return (
     <div className="print-only" data-testid="print-header">
       <p className="print-header-title">Viet HIS — Sett · {title}</p>

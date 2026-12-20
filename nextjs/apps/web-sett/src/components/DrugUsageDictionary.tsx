@@ -1,15 +1,35 @@
 'use client';
 
+import { bffErrorText, bffKeyText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeFormulationsByJxCode, reverseFormulations, usagesForFormulation, yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
+import { formatCountValue } from '@/lib/booking-esb';
+import { formatTextValue } from '@/lib/money';
 
 const ROWS_PER_PAGE = 10;
 
 type UsagePage = { rows: DrugUsage[]; total: number; page: number; records: number; totalPages?: number };
 type FormPage = { rows: JoinedFormulation[]; total: number; page: number; records: number; totalPages?: number };
+
+/**
+ * dot-1786: dựng page tường minh từ data chưa tin cậy (đã qua bffObject +
+ * guard rows là mảng) thay spread cast UsagePage/FormPage. total/page/
+ * records số hữu hạn >= 0 giữ nguyên (kể cả lẻ như trước), hỏng -> fallback
+ * số dòng thật/trang yêu cầu; totalPages không consumer nào đọc nên không
+ * dựng lại, field lạ trong data không vào state.
+ */
+function pageOf<T extends object>(
+  data: Record<string, unknown>,
+  fallbackPage: number,
+): { rows: T[]; total: number; page: number; records: number } {
+  const rows = bffObjectRows<T>(data.rows);
+  const num = (v: unknown, fb: number) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fb;
+  return { rows, total: num(data.total, rows.length), page: num(data.page, fallbackPage), records: num(data.records, rows.length) };
+}
 
 /**
  * Tra cứu cách dùng thuốc — TỪ ĐIỂN DANH MỤC, dữ liệu THẬT qua BFF
@@ -41,6 +61,10 @@ export function DrugUsageDictionary() {
   // Chặn ghi đè cũ (race): bấm Tìm/lọc liên tiếp tạo nhiều lần load song song;
   // chỉ lần load mới nhất được phép cập nhật state.
   const seqRef = useRef(0);
+  // dot-1712: loadReverse (tab tra ngược) chưa có seq như load() — bấm
+  // lọc yplx liên tiếp (nút không disabled khi reverseLoading) thì bản cũ
+  // chậm ghi đè danh sách/selectedJx của bộ lọc mới + tắt loading sớm.
+  const reverseSeqRef = useRef(0);
 
   const load = useCallback(async (q: string, y: '' | '1' | '2', up: number, fp: number) => {
     const seq = ++seqRef.current;
@@ -55,10 +79,11 @@ export function DrugUsageDictionary() {
     if (!isLatest()) return;
     if (uRes.status === 'fulfilled') {
       try {
-        const json = (await uRes.value.json()) as { ok: boolean; error?: string; data?: UsagePage };
+        const raw = (await uRes.value.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
+        const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setUsageError(json.error ?? 'Không tải được danh mục cách dùng');
-        else setUsage(json.data);
+        if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) setUsageError(bffErrorText(json?.error, 'Không tải được danh mục cách dùng'));
+        else setUsage(pageOf<DrugUsage>(json.data, up));
       } catch {
         if (!isLatest()) return;
         setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -71,10 +96,11 @@ export function DrugUsageDictionary() {
     }
     if (fRes.status === 'fulfilled') {
       try {
-        const json = (await fRes.value.json()) as { ok: boolean; error?: string; data?: FormPage };
+        const raw = (await fRes.value.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
+        const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setFormError(json.error ?? 'Không tải được quan hệ dạng bào chế');
-        else setForms(json.data);
+        if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) setFormError(bffErrorText(json?.error, 'Không tải được quan hệ dạng bào chế'));
+        else setForms(pageOf<JoinedFormulation>(json.data, fp));
       } catch {
         if (!isLatest()) return;
         setFormError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -97,25 +123,29 @@ export function DrugUsageDictionary() {
    * client lọc lại lần nữa cho chắc (reverseFormulations).
    */
   const loadReverse = useCallback(async (y: '' | '1' | '2') => {
+    const seq = ++reverseSeqRef.current;
     setReverseLoading(true);
     setReverseError(null);
     try {
       const qs = new URLSearchParams({ page: '1', rows: '50', ...(y ? { yplx: y } : {}) });
       const res = await fetch(`/api/drug-formulations?${qs}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; data?: FormPage };
-      if (!json.ok || !json.data) {
-        setReverseError(json.error ?? 'Không tải được quan hệ dạng bào chế');
+      const raw = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
+      const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
+      if (seq !== reverseSeqRef.current) return;
+      if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) {
+        setReverseError(bffErrorText(json?.error, 'Không tải được quan hệ dạng bào chế'));
         setReverseForms(null);
         return;
       }
-      const rows = dedupeFormulationsByJxCode(reverseFormulations(json.data.rows, y));
+      const rows = dedupeFormulationsByJxCode(reverseFormulations(bffObjectRows<JoinedFormulation>(json.data.rows), y));
       setReverseForms(rows);
       setSelectedJx((prev) => (prev && rows.some((r) => r.jxCode === prev) ? prev : (rows[0]?.jxCode ?? null)));
     } catch {
+      if (seq !== reverseSeqRef.current) return;
       setReverseError('Không kết nối được máy chủ, vui lòng thử lại');
       setReverseForms(null);
     } finally {
-      setReverseLoading(false);
+      if (seq === reverseSeqRef.current) setReverseLoading(false);
     }
   }, []);
 
@@ -142,8 +172,8 @@ export function DrugUsageDictionary() {
     void load(appliedQ, y, 1, 1);
   }
 
-  const usageTotalPages = usage ? Math.max(1, Math.ceil(usage.total / ROWS_PER_PAGE)) : 1;
-  const formTotalPages = forms ? Math.max(1, Math.ceil(forms.total / ROWS_PER_PAGE)) : 1;
+  const usageTotalPages = usage && typeof usage.total === 'number' && Number.isFinite(usage.total) && usage.total > 0 ? Math.ceil(usage.total / ROWS_PER_PAGE) : 1;
+  const formTotalPages = forms && typeof forms.total === 'number' && Number.isFinite(forms.total) && forms.total > 0 ? Math.ceil(forms.total / ROWS_PER_PAGE) : 1;
 
   return (
     <div className="space-y-6">
@@ -204,7 +234,7 @@ export function DrugUsageDictionary() {
           Danh mục cách dùng thuốc
         </h2>
         <p className="mt-1 text-sm text-slate-600">
-          {usage ? `Tổng ${usage.total} cách dùng` : 'Đang tải danh mục cách dùng…'}
+          {usage ? `Tổng ${formatCountValue(usage.total)} cách dùng` : 'Đang tải danh mục cách dùng…'}
           {appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''}
           {yplx ? ` — loại ${yplxLabel(yplx)}` : ''}
         </p>
@@ -224,15 +254,15 @@ export function DrugUsageDictionary() {
                 <AppTable
                   caption="Danh sách cách dùng thuốc"
                   rows={usage.rows}
-                  getRowKey={(r) => r.yfCode}
+                  getRowKey={(r, i) => `${bffKeyText(r.yfCode) ?? 'row'}-${i}`}
                   columns={[
                     {
                       key: 'yfCode',
                       header: 'Mã cách dùng',
-                      render: (r) => <span data-testid="drug-usage-row">{r.yfCode}</span>,
+                      render: (r) => <span data-testid="drug-usage-row">{formatTextValue(r.yfCode)}</span>,
                     },
-                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                    { key: 'py', header: 'Mã PY', render: (r) => r.py ?? '' },
+                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => formatTextValue(r.yfmc) },
+                    { key: 'py', header: 'Mã PY', render: (r) => formatTextValue(r.py) },
                     { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
                   ]}
                 />
@@ -276,7 +306,7 @@ export function DrugUsageDictionary() {
           Dạng bào chế ↔ cách dùng
         </h2>
         <p className="mt-1 text-sm text-slate-600">
-          {forms ? `Tổng ${forms.total} dạng bào chế` : 'Đang tải quan hệ dạng bào chế…'} — mỗi dạng bào chế dùng
+          {forms ? `Tổng ${formatCountValue(forms.total)} dạng bào chế` : 'Đang tải quan hệ dạng bào chế…'} — mỗi dạng bào chế dùng
           kèm một danh sách cách dùng (tên đã join từ danh mục trên). Chưa có tên dạng bào chế từ nguồn đọc
           công khai nên cột đầu hiển thị mã dạng bào chế thô. Lọc loại thuốc áp dụng theo loại
           chủ đạo của dạng bào chế (loại chiếm đa số cách dùng kèm theo).
@@ -302,19 +332,19 @@ export function DrugUsageDictionary() {
                     {
                       key: 'jxCode',
                       header: 'Mã dạng bào chế',
-                      render: (r) => <span data-testid="drug-formulation-row">{r.jxCode}</span>,
+                      render: (r) => <span data-testid="drug-formulation-row">{formatTextValue(r.jxCode)}</span>,
                     },
                     {
                       key: 'yfNames',
                       header: 'Cách dùng kèm theo (tên đã join)',
                       render: (r) => (
                         <span className="break-words">
-                          {r.yfNames.map((n, i) => n ?? r.yfCodes[i] ?? '').join(', ')}
-                          <span className="block text-xs text-slate-500">Mã: {r.yfCode}</span>
+                          {(Array.isArray(r.yfNames) ? r.yfNames : []).map((n, i) => formatTextValue(n ?? (Array.isArray(r.yfCodes) ? r.yfCodes[i] : null))).join(', ')}
+                          <span className="block text-xs text-slate-500">Mã: {formatTextValue(r.yfCode)}</span>
                         </span>
                       ),
                     },
-                    { key: 'usageCount', header: 'Số cách dùng', render: (r) => String(r.usageCount) },
+                    { key: 'usageCount', header: 'Số cách dùng', render: (r) => formatCountValue(r.usageCount) },
                   ]}
                 />
               </div>
@@ -393,7 +423,7 @@ export function DrugUsageDictionary() {
               >
                 {(reverseForms ?? []).map((r) => (
                   <option key={r.jxCode} value={r.jxCode}>
-                    {r.jxCode} — {r.usageCount} cách dùng ({yplxLabel(r.yplxDominant)})
+                    {formatTextValue(r.jxCode)} — {formatCountValue(r.usageCount)} cách dùng ({yplxLabel(r.yplxDominant)})
                   </option>
                 ))}
               </select>
@@ -412,9 +442,9 @@ export function DrugUsageDictionary() {
             {!reverseLoading && !reverseError && reverseSelected && (
               <>
                 <p data-testid="reverse-summary" className="break-words text-sm text-slate-600">
-                  Dạng bào chế <strong className="text-slate-900">{reverseSelected.jxCode}</strong> có{' '}
+                  Dạng bào chế <strong className="text-slate-900">{formatTextValue(reverseSelected.jxCode)}</strong> có{' '}
                   <strong className="text-slate-900">{reverseUsages.length} cách dùng</strong>
-                  {yplx ? ` — loại ${yplxLabel(yplx)}` : ''} (mã gốc: {reverseSelected.yfCode}).
+                  {yplx ? ` — loại ${yplxLabel(yplx)}` : ''} (mã gốc: {formatTextValue(reverseSelected.yfCode)}).
                 </p>
                 {reverseUsages.length === 0 ? (
                   <p data-testid="reverse-usage-empty" className="mt-2 text-sm text-slate-600">
@@ -425,14 +455,14 @@ export function DrugUsageDictionary() {
                     <AppTable
                       caption="Các cách dùng đi kèm dạng bào chế đã chọn"
                       rows={reverseUsages}
-                      getRowKey={(r) => r.yfCode}
+                      getRowKey={(r, i) => `${r.yfCode}-${i}`}
                       columns={[
                         {
                           key: 'yfCode',
                           header: 'Mã cách dùng',
-                          render: (r) => <span data-testid="reverse-usage-row">{r.yfCode}</span>,
+                          render: (r) => <span data-testid="reverse-usage-row">{formatTextValue(r.yfCode)}</span>,
                         },
-                        { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc ?? r.yfCode },
+                        { key: 'yfmc', header: 'Tên cách dùng', render: (r) => formatTextValue(r.yfmc ?? r.yfCode) },
                         { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
                       ]}
                     />
