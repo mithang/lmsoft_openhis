@@ -102,7 +102,9 @@ export function RoleClient() {
     // dot-2094: px int? gốc (SysModuleEntity/RoleInput) — finite>=0
     // cho 1.5/1e30 qua rồi binder int từ chối; chặn lẻ/vượt int32.
     // 1e2=100/5.0=5 gõ trong type=number là giá trị bằng thật, giữ.
-    if (form.px.trim() !== '' && (!Number.isSafeInteger(Number(form.px)) || Number(form.px) < 0 || Number(form.px) > 2147483647)) { setError('Trường Thứ tự phải là số nguyên không âm'); return; }
+    // dot-2098: echo px "0x10"->16 (prefill chuỗi gốc/state sửa)
+    // qua safe-integer trần thành thứ tự giả; chỉ thập phân thuần.
+    if (form.px.trim() !== '' && (!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(form.px.trim()) || !Number.isSafeInteger(Number(form.px)) || Number(form.px) < 0 || Number(form.px) > 2147483647)) { setError('Trường Thứ tự phải là số nguyên không âm'); return; }
     void run(async () => {
     const id = await ssoAdmin<string>('SubmitRoleForm', {
       keyValue: selected?.id ?? '',

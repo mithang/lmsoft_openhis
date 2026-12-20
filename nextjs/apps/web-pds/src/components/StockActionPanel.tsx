@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { fetchParityOptions, type SelectOption } from '@/lib/yfbm-options';
 import { stockResultCellText, stockResultRows } from '@/lib/stock-result-cell';
+import { pdsNumberFieldErrorKind } from '@/lib/form-number';
 import { AppButton } from '@his-next/ui-web';
 
 /**
@@ -133,12 +134,22 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
           return;
         }
       } else if (f.type === 'number') {
-        const n = Number(v);
-        if (v.trim() && (!Number.isFinite(n) || n < 0)) {
-          setError(`Trường ${f.label} phải là số không âm`);
+        // dot-2098: panel này bị sót dot-2095 (chỉ ParityPanel) —
+        // djlx/operationType/type int gốc gõ 1.5/2147483648/echo
+        // 0x10 qua finite>=0 thành bind int lỗi/trunc/mã giả.
+        // Cùng guard spec backend pdsNumberFieldErrorKind.
+        const kind = pdsNumberFieldErrorKind(f.step, v);
+        if (kind) {
+          setError(
+            kind === 'integer' ? `Trường ${f.label} phải là số nguyên`
+            : kind === 'int32' ? `Trường ${f.label} vượt giới hạn số nguyên (tối đa 2147483647)`
+            : kind === 'decimal-max' ? `Trường ${f.label} vượt giới hạn số thập phân (tối đa 79228162514264337593543950335)`
+            : kind === 'precision' ? `Trường ${f.label} có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập`
+            : `Trường ${f.label} phải là số không âm`,
+          );
           return;
         }
-        params[f.name] = n;
+        params[f.name] = Number(v);
       } else {
         params[f.name] = v;
       }

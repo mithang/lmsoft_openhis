@@ -50,6 +50,8 @@ describe('dot-2094 partial fix49 Herp number guard', () => {
     expect(vt).toContain("name: 'jj', label: 'Giá nhập', type: 'number', required: true }");
     expect(vt).toContain("name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number' }");
     const views = read('src/components/HerpViews.tsx');
-    expect(views).toContain('f.integer && v && (!Number.isSafeInteger(Number(v)) || Number(v) > 2147483647)');
+    // dot-2098: guard integer chuyển vào herpNumberFieldErrorKind
+    // (int32/hex/decimal-max/precision), needle cập nhật theo.
+    expect(views).toContain('herpNumberFieldErrorKind(f.integer, v)');
   });
 });
