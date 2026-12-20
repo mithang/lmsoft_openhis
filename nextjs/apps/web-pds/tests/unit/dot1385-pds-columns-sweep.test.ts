@@ -121,7 +121,7 @@ describe('dot-1385 PDS columns sweep', () => {
     expect(panel).not.toContain('JSON.stringify(json.data)');
     expect(panel).toContain('resultColumns?: StockResultColumn[]');
     expect(panel).toContain('config.resultColumns!.map((c) => {');
-    expect(panel).toContain('const v = row[c.key];');
+    expect(panel).toContain('stockResultCellText(c.labels, row[c.key])'); // dot-2053 scalar cell
     expect(panel).not.toContain('Object.keys(row)');
     expect(panel).not.toContain('Object.entries(row)');
   });

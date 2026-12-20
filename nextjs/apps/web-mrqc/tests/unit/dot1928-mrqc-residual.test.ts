@@ -145,7 +145,8 @@ describe('dot-1928 pin client/schema/BFF + quét vùng cấm', () => {
       const src = readFileSync(join(dir, f), 'utf8');
       if (/String\(r\.\w+\) ===|String\(selected\.\w+\) ===/.test(src)) hits.push(f);
     }
-    // DonXin ApplyStatus nullableNum (số JSON, không đệm được).
-    expect(hits.sort()).toEqual(['DonXinClient.tsx']);
+    // dot-2053: DonXin ApplyStatus cũng qua trimmedCode scalar
+    // guard — không còn so exact String(r.*) nào trong components.
+    expect(hits.sort()).toEqual([]);
   });
 });

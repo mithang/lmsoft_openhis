@@ -151,7 +151,7 @@ export function DonXinClient() {
               // trùng sau trim); Id trắng/vắng không chọn được.
               render: (r: Row) => {
                 const id = trimmedCode(r.Id);
-                return String(r.ApplyStatus) === '0' && id !== '' ? (
+                return trimmedCode(r.ApplyStatus) === '0' && id !== '' ? (
                   <input
                     type="checkbox"
                     aria-label={`Chọn đơn ${fmt(r.Id)}`}
@@ -183,9 +183,9 @@ export function DonXinClient() {
               // dot-1969: ApplyStatus nullableNum vắng/lạ (2…) trước đây
               // đều bị gán 'Chưa phê duyệt' — chỉ 0/1 có nhãn, còn lại raw.
               render: (r: Row) =>
-                String(r.ApplyStatus) === '1'
+                trimmedCode(r.ApplyStatus) === '1'
                   ? 'Đã phê duyệt'
-                  : String(r.ApplyStatus) === '0'
+                  : trimmedCode(r.ApplyStatus) === '0'
                     ? 'Chưa phê duyệt'
                     : fmt(r.ApplyStatus),
             },

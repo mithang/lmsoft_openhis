@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useRef, useState } from 'react';
 import { fetchParityOptions, type SelectOption } from '@/lib/yfbm-options';
+import { stockResultCellText, stockResultRows } from '@/lib/stock-result-cell';
 import { AppButton } from '@his-next/ui-web';
 
 /**
@@ -162,13 +163,13 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
       if (config.resultColumns && (json.data === null || json.data === undefined)) {
         setResultRows([]);
       } else if (config.resultColumns && Array.isArray(json.data)) {
-        setResultRows(json.data as Record<string, unknown>[]);
+        setResultRows(stockResultRows(json.data)); // dot-2053
       } else if (
         config.resultColumns &&
         json.data !== null &&
         typeof json.data === 'object'
       ) {
-        setResultRows([json.data as Record<string, unknown>]);
+        setResultRows(stockResultRows(json.data)); // dot-2053
       } else {
         const text =
           json.data === null || json.data === undefined
@@ -320,11 +321,8 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
                 {resultRows.slice(0, 100).map((row, i) => (
                   <tr key={i}>
                     {config.resultColumns!.map((c) => {
-                      const v = row[c.key];
-                      const s =
-                        v === null || v === undefined || v === ''
-                          ? '—'
-                          : (c.labels?.[String(v)] ?? String(v));
+                      // dot-2053: ô scalar, hết '[object Object]'/nhãn giả từ mảng.
+                      const s = stockResultCellText(c.labels, row[c.key]);
                       return (
                         <td
                           key={c.key}

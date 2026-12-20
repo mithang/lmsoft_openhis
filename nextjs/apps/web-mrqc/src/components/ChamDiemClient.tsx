@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { dedupeRowsByTrimmedCode, firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { dedupeRowsByTrimmedCode, firstNonBlank, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -68,12 +68,14 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         throw new Error(json?.error ?? `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
       const opts: { value: string; label: string }[] = [];
       for (const t of data.types) {
-        if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(firstNonBlank(t.Bllx, t.Id))})` });
+        // dot-2053: Id object/bool không thành option '[object Object]'.
+        const id = trimmedCode(t.Id);
+        if (id) opts.push({ value: id, label: `${fmt(t.Bllxmc)} (${fmt(firstNonBlank(t.Bllx, t.Id))})` });
       }
       for (const t of data.templates) {
         // dot-1960: Id trắng chặn MbId thật qua ??, mẫu mất khỏi dropdown.
         const id = firstNonBlank(t.Id, t.MbId);
-        if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(firstNonBlank(t.Blmc, t.Mbmc, id))}` });
+        if (trimmedCode(id)) opts.push({ value: trimmedCode(id), label: `Mẫu: ${fmt(firstNonBlank(t.Blmc, t.Mbmc, id))}` }); // dot-2053
       }
       // dot-1912: dedupe mã loại mẫu đã trim (types/templates đệm char
       // trùng nhau thành option trùng; BFF cham-diem trim bllx).
@@ -130,7 +132,11 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       setRows(deduped);
       setLoadedFor(requested);
       const init: Record<string, string> = {};
-      for (const r of deduped) init[r.__qxsKey] = String(r.qxs ?? 0);
+      // dot-2053: qxs mảng [2]/bool/object không điền số lỗi giả;
+      // vắng -> 0 như cũ, rác -> '' để validate chặn + người dùng nhập lại.
+      for (const r of deduped)
+        init[r.__qxsKey] =
+          r.qxs === null || r.qxs === undefined ? '0' : scalarNumber(r.qxs) === null ? '' : String(scalarNumber(r.qxs));
       setQxs(init);
     } catch (e) {
       if (seq !== seqRef.current) return;
@@ -147,6 +153,15 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     const bad = rows.find((r) => { const v = (qxs[String(r.__qxsKey)] ?? '').trim(); return v === '' || !Number.isInteger(Number(v)) || Number(v) < 0 || Number(v) > 20; });
     if (bad) { setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số nguyên từ 0 đến 20`); setMessage(null); return; }
     if (!loadedFor) { setError('Chưa tải bảng chấm điểm thành công — tải bảng rồi mới lưu được'); setMessage(null); return; }
+    // dot-2053: Name/Remark/Score echo dòng gốc mà rác (object/
+    // bool/mảng) thì chặn lưu thay vì gửi '[object Object]'/điểm
+    // NaN-null ghi đè hạng mục thật.
+    const badText = (v: unknown) =>
+      v !== null && v !== undefined && typeof v !== 'string' && !(typeof v === 'number' && Number.isFinite(v));
+    const badEcho = rows.find(
+      (r) => badText(r.Name) || badText(r.Remark) || scalarNumber(r.Score ?? 0) === null,
+    );
+    if (badEcho) { setError(`Dữ liệu hạng mục ${fmt(badEcho.Code)} không hợp lệ — tải lại bảng rồi thử lại`); setMessage(null); return; }
     // dot-1616: đích ghi là loại mẫu + hồ sơ của bảng đã tải, không phải ô nhập hiện tại.
     const { bllx: saveBllx, zyh: saveZyh } = loadedFor;
     setSaving(true);
@@ -155,9 +170,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     try {
       const entity = rows.map((r) => ({
         Code: trimmedCode(r.Code),
-        Name: String(r.Name ?? ''),
-        Remark: String(r.Remark ?? ''),
-        Score: typeof r.Score === 'number' ? r.Score : Number(r.Score ?? 0),
+        Name: scalarFormText(r.Name),
+        Remark: scalarFormText(r.Remark),
+        Score: scalarNumber(r.Score ?? 0) ?? 0,
         qxs: Number(qxs[String(r.__qxsKey)] ?? 0),
         BlmbId: saveBllx,
         Zyh: saveZyh,

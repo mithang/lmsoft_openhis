@@ -150,8 +150,10 @@ describe('dot-1950 dem/dedupe helper BaseCrudClient', () => {
   it('fmt/zt/pageIds trim trong render (needle)', () => {
     const src = read('src/components/BaseCrudClient.tsx');
     expect(src).toContain('const s = String(v).trim();');
-    expect(src).toContain("String(row[c.key] ?? '').trim() === '1'");
-    expect(src).toContain('String(r[idField]).trim()');
+    // dot-2053: zt/id dòng qua identityText (trim + scalar guard)
+    // thay String(...) — mảng ['1'] không còn thành Đang dùng.
+    expect(src).toContain("identityText(row[c.key]) === '1'");
+    expect(src).toContain('identityText(r[idField])');
   });
 });
 

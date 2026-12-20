@@ -168,6 +168,31 @@ function preloadScalar(v: unknown): string | null {
   return null;
 }
 
+/** dot-2053: identity/mã/nhãn từ dữ liệu gốc — chỉ chuỗi (trim) và
+ * số hữu hạn; bool/object/mảng/số không hữu hạn -> '' như thiếu dữ
+ * liệu. Trước đây String(...) biến object thành '[object Object]',
+ * mảng ['1'] thành mã '1', bool thành 'true', Infinity thành mã
+ * chọn/gửi được (option live, duty/authority, gh, id dòng). Bool
+ * hợp lệ duy nhất còn giữ là Gender true/false + cờ knownFlag,
+ * xử lý riêng tại chỗ; preload form vẫn preloadScalar (checkbox). */
+export function identityText(v: unknown): string {
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '';
+}
+
+/** dot-2053: checkstate là số đếm — chỉ số hữu hạn/chuỗi số mới
+ * tính đã gán; bool true/mảng [1]/object trước đây Number(...)>0
+ * thành đã gán giả rồi lưu csv giữ quyền/vị trí không có thật. */
+function checkedCount(v: unknown): boolean {
+  if (typeof v === 'number') return Number.isFinite(v) && v > 0;
+  if (typeof v === 'string' && v.trim() !== '') {
+    const n = Number(v.trim());
+    return Number.isFinite(n) && n > 0;
+  }
+  return false;
+}
+
 export function conditionalPreloadValue(
   field: BaseField,
   src: Record<string, unknown>,
@@ -273,7 +298,8 @@ export function antibioticAckId(data: unknown): string {
   const id =
     (r as Record<string, unknown> | null)?.id ??
     (data as Record<string, unknown> | null)?.id;
-  return id == null ? '' : String(id).trim();
+  // dot-2053: Id ack object/bool/không hữu hạn không thành kssId ghi thật.
+  return identityText(id);
 }
 
 /** dot-1737: validate khoang lieu/tan suat goc (min khong lon hon
@@ -335,13 +361,16 @@ export function liveOptionsFromRows(
     // trong khi submit form da trim moi field khong-phai-password va
     // preload/nhan cot khop ma da trim; dedupe theo ma da trim, bo ma
     // hoac nhan trang, giu nhan/thu tu dau, khong gop hoa/thuong.
-    const value = id == null ? '' : String(id).trim();
-    if (!value || text == null || String(text).trim() === '') continue;
+    // dot-2053: mã/nhãn object/mảng/bool/không hữu hạn bỏ mục,
+    // không tạo option '[object Object]'/'true' chọn rồi gửi đi.
+    const value = identityText(id);
+    const label = identityText(text);
+    if (!value || !label) continue;
     if (seen.has(value)) continue;
     seen.add(value);
     // dot-1941: nhan ten dem trang hien nguyen van trong dropdown/
     // nhan cot; trim nhan (chi hien thi, value/payload khong doi).
-    out.push({ value, label: String(text).trim() });
+    out.push({ value, label });
   }
   return out;
 }
@@ -477,7 +506,10 @@ export function knownSelectCellLabel(
   // submit form von trim field nay nen ma dem cung mot dich.
   // Trim hai phia, ma trang khong khop option trang, khong gop
   // hoa/thuong (Target 'OPEN' van la ma la), payload khong doi.
-  const code = value == null ? '' : String(value).trim();
+  // dot-2053: mảng ['1'] không thành mã '1' khớp nhãn; bool chỉ
+  // Gender (options true/false gốc) mới là mã, field khác lùi fallback.
+  const code =
+    name === 'Gender' && typeof value === 'boolean' ? String(value) : identityText(value);
   if (code === '') return undefined;
   // dot-1601: formatter grid RehabChargeItem gốc 0 -> Thời lượng
   // (enum form Time=2); mã 0 legacy giữ nhãn gốc, không thêm option 0.
@@ -546,7 +578,7 @@ export function knownFlagCellLabel(
   if (name === 'isSynch') {
     // dot-1364 map SQL goc, giu ma kem nhan: 2 chua co ma BHYT,
     // 1 da dong bo, 0 chua dong bo; ma la/rong -> fallback formatCellValue.
-    const code = value == null ? '' : String(value).trim();
+    const code = identityText(value); // dot-2053: mảng [1]/bool không thành mã đồng bộ
     const label = { '2': 'Chưa có mã BHYT', '1': 'Đã đồng bộ', '0': 'Chưa đồng bộ' }[code];
     return label ? `${code} — ${label}` : undefined;
   }
@@ -555,7 +587,7 @@ export function knownFlagCellLabel(
     return flag === undefined ? undefined : flag ? 'Cho phép phát thuốc' : 'Không cho phép phát thuốc';
   if (name === 'Locked') {
     if (flag === undefined && value != null) return undefined;
-    return flag === true || String(row?.zt ?? '').trim() !== '1' ? 'Vô hiệu' : 'Bình thường';
+    return flag === true || identityText(row?.zt) !== '1' ? 'Vô hiệu' : 'Bình thường'; // dot-2053: zt mảng ['1'] không thành Bình thường
   }
   if (name === 'AllowEdit') {
     if (flag !== undefined) return flag ? 'Có' : 'Không';
@@ -563,7 +595,9 @@ export function knownFlagCellLabel(
     // rong cung la thieu gia tri nhu null - suy tu OrganizeId de
     // gate chan khi org '*'/trang thay vi lot.
     if ((value == null || text === '') && row && 'OrganizeId' in row) {
-      const org = typeof row.OrganizeId === 'string' ? row.OrganizeId.trim() : row.OrganizeId;
+      // dot-2053: OrganizeId object/mảng coi như thiếu -> Không
+      // (gate chặn sửa), không suy Có từ giá trị rác truthy.
+      const org = identityText(row.OrganizeId);
       return !org || org === '*' ? 'Không' : 'Có';
     }
     return undefined;
@@ -576,10 +610,13 @@ export function knownFlagCellLabel(
     return typeof value === 'string' && value.trim() === '' ? 'Thuốc thang Đông y' : undefined;
   }
   if (name === 'OrganizeId') {
-    return value == null || String(value).trim() === '' ? undefined : 'Có';
+    // dot-2053: OrganizeId object/bool không hiện Có giả.
+    return identityText(value) === '' ? undefined : 'Có';
   }
   if (name === 'checkstate') {
-    if (value == null || String(value).trim() === '') return undefined;
+    // dot-2053: bool/mảng [2] không thành số đếm đã gán.
+    if (typeof value !== 'number' && typeof value !== 'string') return undefined;
+    if (typeof value === 'string' && value.trim() === '') return undefined;
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0) return undefined;
     return n > 0 ? 'Đã gán' : 'Chưa gán';
@@ -663,13 +700,13 @@ export function dutySelectionFromRows(data: unknown): {
     // backend coi la xoa het vi tri. Trim id, bo trang/nhan trang,
     // dedupe giu dong dau nhu liveOptions/authority, khong gop
     // hoa/thuong (PList backend trim tung phan csv).
-    const id = (r as Row).id == null ? '' : String((r as Row).id).trim();
+    const id = identityText((r as Row).id); // dot-2053
     if (!id) continue;
-    if (Number((r as Row).checkstate ?? 0) > 0) checkedIds.add(id);
-    const text = (r as Row).text;
-    if (text == null || String(text).trim() === '' || seen.has(id)) continue;
+    if (checkedCount((r as Row).checkstate)) checkedIds.add(id);
+    const text = identityText((r as Row).text);
+    if (!text || seen.has(id)) continue;
     seen.add(id);
-    options.push({ id, text: String(text).trim() });
+    options.push({ id, text });
   }
   return { options, selected: options.filter((o) => checkedIds.has(o.id)).map((o) => o.id) };
 }
@@ -718,10 +755,10 @@ export function authorityTreeFromRows(data: unknown): {
     // (parentId '1' khong khop nhom ' 1 ') thanh "Quyen khac" va csv
     // thieu id nhom, id trang thanh la gia; trim hai phia, bo nhan
     // trang, dedupe theo id da trim, khong gop hoa/thuong.
-    const id = row.id == null ? '' : String(row.id).trim();
-    const text = row.text == null ? '' : String(row.text).trim();
+    const id = identityText(row.id); // dot-2053
+    const text = identityText(row.text);
     // Ghi checked cua la truoc khi bo nhan trang/trung (OR dot-1941).
-    if (id && row.parentId != null && Number(row.checkstate ?? 0) > 0) checkedIds.add(id);
+    if (id && row.parentId != null && checkedCount(row.checkstate)) checkedIds.add(id);
     if (!id || !text) continue;
     // dot-1941 (verify dot-1932 CONDITIONAL dieu kien 1): nhom chi
     // khi parentId goc == null (backend dung nhom cung parentId
@@ -736,8 +773,10 @@ export function authorityTreeFromRows(data: unknown): {
     if (seenLeaf.has(id)) continue;
     seenLeaf.add(id);
     leaves.push({
-      parentId: String(row.parentId).trim(),
-      leaf: { id, text, value: row.value == null ? '' : String(row.value).trim() },
+      // dot-2053: parentId object/bool -> '' rơi vào Quyền khác
+      // (giữ selected) thay vì khớp nhóm '[object Object]'.
+      parentId: identityText(row.parentId),
+      leaf: { id, text, value: identityText(row.value) },
     });
   }
   for (const { parentId, leaf } of leaves) {
@@ -819,10 +858,11 @@ export function authorityGridRowsFromRows(data: unknown): AuthorityGridRow[] {
     const row = r as Row;
     // dot-1950: ten/ma dem hien nguyen van, trang dem truthy khong
     // thanh '—' o UI; trim chi hien thi.
+    // dot-2053: tên/mã object/bool -> '' để UI hiện —.
     out.push({
-      name: row.name == null ? '' : String(row.name).trim(),
-      qxCode: row.qxCode == null ? '' : String(row.qxCode).trim(),
-      qxmc: row.qxmc == null ? '' : String(row.qxmc).trim(),
+      name: identityText(row.name),
+      qxCode: identityText(row.qxCode),
+      qxmc: identityText(row.qxmc),
     });
   }
   return out;
@@ -856,7 +896,7 @@ export function rowActionVisible(
   return (action.showWhen ?? []).every((c) => {
     // dot-1950: gia tri dong dem trang (ismx ' 1 ') khong khop
     // equals lam nut hien/an sai goc; trim hai phia.
-    const value = row[c.field] == null ? '' : String(row[c.field]).trim();
+    const value = identityText(row[c.field]); // dot-2053: mảng/object không khớp equals giả
     if (c.equals !== undefined && value !== c.equals.trim()) return false;
     if (c.notEquals !== undefined && value === c.notEquals.trim()) return false;
     return true;
@@ -868,8 +908,12 @@ export function rowActionVisible(
 export function selectedIdList(selected: string[]): number[] {
   const out: number[] = [];
   for (const raw of selected) {
-    const n = Number(raw);
-    if (Number.isInteger(n) && n > 0 && !out.includes(n)) out.push(n);
+    // dot-2053: chỉ id thập phân nguyên văn; '1e2'/'0x10'/'+5'/
+    // '5.0' trước đây Number(...) thành id khác gửi đồng bộ thật.
+    const t = raw.trim();
+    if (!/^\d+$/.test(t)) continue;
+    const n = Number(t);
+    if (Number.isSafeInteger(n) && n > 0 && !out.includes(n)) out.push(n);
   }
   return out;
 }
@@ -900,14 +944,14 @@ export function empowermentFromRows(
   const depts: Row[] = [];
   const seen = new Set<string>();
   for (const r of normalizeRows(all).rows) {
-    const code = r.yfbmCode == null ? '' : String(r.yfbmCode).trim();
+    const code = identityText(r.yfbmCode); // dot-2053
     if (!code || seen.has(code)) continue;
     seen.add(code);
     depts.push({ ...r, yfbmCode: code });
   }
   const selected: string[] = [];
   for (const r of normalizeRows(current).rows) {
-    const code = r.yfbmCode == null ? '' : String(r.yfbmCode).trim();
+    const code = identityText(r.yfbmCode); // dot-2053
     if (code && !selected.includes(code)) selected.push(code);
   }
   return { depts, selected };
@@ -993,8 +1037,13 @@ const EMAIL_RE = /^\w+([-+.]\w+)*@\w+([-.]\w+)*\.\w+([-.]\w+)*$/;
 
 function fmt(v: unknown): string {
   if (v == null) return '—';
-  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  if (typeof v === 'object') return JSON.stringify(v);
+  // dot-2053: fmt là nền identity/payload (editingId/keyValue xóa/
+  // param rowAction/ypId/ypCode) + tiêu đề panel — bool trước đây
+  // thành 'Có'/'Không' làm id, object thành JSON làm keyValue,
+  // Infinity thành mã. Nay scalar identityText, rác -> '—' như
+  // thiếu (caller ghi kiểm '—'/rỗng trước khi POST); ô lưới vẫn
+  // formatCellValue riêng nên bool/object ở cột không đổi.
+  if (typeof v !== 'string' && !(typeof v === 'number' && Number.isFinite(v))) return '—';
   // dot-1950: id/ma/ten dem trang nguyen van (editingId/keyValue/
   // ypId dem, ten hien dem); trim chuoi, rong van rong (khong thanh
   // '—' de param rowAction thieu field khong doi payload).
@@ -1011,7 +1060,9 @@ async function bffGet(action: string, params: Record<string, string>): Promise<u
   const qs = new URLSearchParams({ action, ...params });
   const res = await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  // dot-2053: error object/mảng không thành '[object Object]' hiện người dùng.
+  if (!res.ok || !json?.ok)
+    throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
   return json.data;
 }
 
@@ -1022,7 +1073,9 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
     body: JSON.stringify({ action, ...payload }),
   });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  // dot-2053: error object/mảng không thành '[object Object]' hiện người dùng.
+  if (!res.ok || !json?.ok)
+    throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
   return json.data;
 }
 
@@ -1039,11 +1092,27 @@ function ackMessage(data: unknown): string {
 }
 
 /** Chuẩn hóa data đọc: mảng / {rows,total} / object cây (children, entityJson). */
-function normalizeRows(data: unknown): { rows: Row[]; total: number } {
-  if (Array.isArray(data)) return { rows: data as Row[], total: data.length };
+export function normalizeRows(data: unknown): { rows: Row[]; total: number } {
+  // dot-2053: phần tử không phải object (null/số/chuỗi) không phải
+  // dòng — trước đây render row[idField] crash cả bảng; total
+  // object/mảng/bool/'abc'/Infinity trước đây NaN/Infinity làm
+  // tổng/trang rác, nay lùi số dòng thật đã tải. Chuỗi số giữ.
+  const onlyRows = (arr: unknown[]): Row[] =>
+    arr.filter((r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r));
+  if (Array.isArray(data)) {
+    const rows = onlyRows(data);
+    return { rows, total: rows.length };
+  }
   if (data && typeof data === 'object' && Array.isArray((data as Row).rows)) {
-    const rows = (data as { rows: Row[] }).rows;
-    return { rows, total: Number((data as Row).records ?? (data as Row).total ?? rows.length) };
+    const rows = onlyRows((data as Row).rows as unknown[]);
+    const rawTotal = (data as Row).records ?? (data as Row).total;
+    const total =
+      typeof rawTotal === 'number' && Number.isFinite(rawTotal) && rawTotal >= 0
+        ? Math.trunc(rawTotal)
+        : typeof rawTotal === 'string' && /^\d+$/.test(rawTotal.trim())
+          ? Number(rawTotal.trim())
+          : rows.length;
+    return { rows, total: Math.max(total, rows.length) };
   }
   if (data && typeof data === 'object') {
     const flat: Row[] = [];
@@ -1051,10 +1120,19 @@ function normalizeRows(data: unknown): { rows: Row[]; total: number } {
       const { children, entityJson, ...rest } = n as Row & { children?: Row[]; entityJson?: string };
       let entity: Row = {};
       if (typeof entityJson === 'string') {
-        try { entity = JSON.parse(entityJson) as Row; } catch { entity = {}; }
+        try {
+          const parsed: unknown = JSON.parse(entityJson);
+          entity =
+            parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+              ? (parsed as Row)
+              : {};
+        } catch { entity = {}; }
       }
       flat.push({ ...entity, ...rest });
-      if (Array.isArray(children)) children.forEach(walk);
+      if (Array.isArray(children))
+        children.forEach((c) => {
+          if (c && typeof c === 'object' && !Array.isArray(c)) walk(c as Row);
+        });
     };
     walk(data as Row);
     const rowsOnly = flat.filter((r) => Object.keys(r).length > 1);
@@ -1420,7 +1498,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           ? Object.fromEntries(
               Object.entries(config.formActionParams).map(([param, srcField]) => [
                 param,
-                row[srcField] == null ? '' : String(row[srcField]),
+                identityText(row[srcField]), // dot-2053: param preload không '[object Object]'
               ]),
             )
           : { keyValue: id };
@@ -1656,6 +1734,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   async function deleteRow(row: Row) {
     if (!config.deleteAction || writeBusyRef.current) return;
     const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
+    // dot-2053: id thiếu/rác ('—') không POST xóa keyValue '—'.
+    if (!id || id === '—') {
+      setError('Không xác định được bản ghi để xóa. Vui lòng tải lại danh sách rồi thử lại.');
+      return;
+    }
     if (!window.confirm(`Xóa bản ghi ${id}? Thao tác này ghi thật vào hệ thống.`)) return;
     setNotice('');
     setError('');
@@ -1672,6 +1755,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function openEmpowerment(row: Row) {
+    // dot-2053: ypId thiếu/rác không fetch ủy quyền của thuốc '—'.
+    if (!identityText(row[idField])) {
+      setError('Không xác định được thuốc để ủy quyền khoa dược. Vui lòng tải lại danh sách rồi thử lại.');
+      return;
+    }
     const req = ++empReqRef.current;
     setNotice('');
     setError('');
@@ -1732,7 +1820,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function loadAuthorityGrid(row: Row, page: number, keyword: string) {
-    const gh = row.gh == null ? '' : String(row.gh).trim();
+    const gh = identityText(row.gh); // dot-2053
     if (!gh) {
       // Thieu gh thi khong goi GetGridQx: backend loc b.gh=@gh rong
       // se tra [] va UI se bao "chua gan quyen" gia cho nhan vien
@@ -1768,7 +1856,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function openAuthorityAssignment(row: Row) {
-    const gh = row.gh == null ? '' : String(row.gh).trim();
+    const gh = identityText(row.gh); // dot-2053
     setNotice('');
     if (!gh) {
       // Goc btn_edit chan khi chua chon ban ghi; thieu gh thi khong goi
@@ -1800,7 +1888,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   async function saveAuthorityAssignment() {
     if (!authRow || !authLoaded) return;
-    const gh = authRow.gh == null ? '' : String(authRow.gh).trim();
+    const gh = identityText(authRow.gh); // dot-2053
     if (!gh) {
       setError('Vui lòng chọn nhân viên có mã nhân viên để gán quyền');
       return;
@@ -1838,7 +1926,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // dot-1520: luoi Qx dang mo cho cung nhan vien thi tai lai dung
       // trang/loc dang xem (goc reloadGrid Qx sau khi dong Form);
       // loi tai Qx hien trong panel Qx, khong che thong bao luu thanh cong.
-      if (qxRow && String(qxRow.gh ?? '').trim() === gh) {
+      if (qxRow && identityText(qxRow.gh) === gh) { // dot-2053
         await loadAuthorityGrid(qxRow, qxPage, qxSearch);
       }
     } catch (e) {
@@ -1854,7 +1942,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const hasMultiSelect = Boolean((config.toolbarActions ?? []).some((a) => a.selectedIdsParam));
   const pageIds = rows
     // dot-1950: id dem trang vao selectedIds dem, lech id da trim noi khac.
-    .map((r) => (r[idField] == null ? '' : String(r[idField]).trim()))
+    .map((r) => identityText(r[idField])) // dot-2053
     .filter((id) => selectedIdList([id]).length === 1);
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
 
@@ -1981,17 +2069,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>Chưa có dữ liệu.</td></tr>
             ) : (
               rows.map((row, i) => (
-                <tr key={fmt(row[idField] ?? i)} className="border-t border-slate-100">
+                <tr key={`${identityText(row[idField]) || 'row'}-${i}`} className="border-t border-slate-100">
                   {hasMultiSelect ? (
                     <td className="whitespace-nowrap px-3 py-2">
                       <input
                         type="checkbox"
                         className="h-5 w-5"
-                        aria-label={`Chọn bản ghi ${row[idField] == null ? '' : String(row[idField]).trim()}`}
-                        checked={selectedIds.includes(row[idField] == null ? '' : String(row[idField]).trim())}
-                        disabled={selectedIdList([row[idField] == null ? '' : String(row[idField]).trim()]).length !== 1}
+                        aria-label={`Chọn bản ghi ${identityText(row[idField])}`}
+                        checked={selectedIds.includes(identityText(row[idField]))}
+                        disabled={selectedIdList([identityText(row[idField])]).length !== 1}
                         onChange={(e) => {
-                          const id = row[idField] == null ? '' : String(row[idField]).trim();
+                          const id = identityText(row[idField]); // dot-2053
                           setSelectedIds(
                             e.target.checked
                               ? [...selectedIds, id]
@@ -2004,9 +2092,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   {columns.map((c) => (
                     <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
                       {c.key === 'zt'
-                        ? String(row[c.key] ?? '').trim() === '1'
+                        ? identityText(row[c.key]) === '1' // dot-2053: zt mảng ['1'] không thành Đang dùng
                           ? 'Đang dùng (1)'
-                          : String(row[c.key] ?? '').trim() === '0'
+                          : identityText(row[c.key]) === '0'
                             ? 'Ngừng dùng (0)'
                             : formatCellValue(row[c.key], c.key)
                         : (knownSelectCellLabel(c.key, row[c.key], c.options) ??
@@ -2014,7 +2102,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           (c.liveOptions
                             ? (dictOptions[c.key]?.find(
                                 // dot-1932: ma dong dem trang khop option da trim.
-                                (o) => o.value === String(row[c.key] ?? '').trim(),
+                                (o) => o.value === identityText(row[c.key]), // dot-2053
                               )?.label ?? formatCellValue(row[c.key], c.key))
                             : formatCellValue(row[c.key], c.key)))}
                     </td>

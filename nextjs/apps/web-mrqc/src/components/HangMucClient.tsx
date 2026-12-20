@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { firstNonBlank, isActionableRowId, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, isActionableRowId, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -73,12 +73,13 @@ export function HangMucClient() {
         throw new Error(json?.error ?? `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
       const opts: TypeOption[] = [];
       for (const t of data.types) {
-        if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(firstNonBlank(t.Bllx, t.Id))})` });
+        const id = trimmedCode(t.Id); // dot-2053
+        if (id) opts.push({ value: id, label: `${fmt(t.Bllxmc)} (${fmt(firstNonBlank(t.Bllx, t.Id))})` });
       }
       for (const t of data.templates) {
         // dot-1960: Id trắng chặn MbId thật qua ??, mẫu mất khỏi dropdown.
         const id = firstNonBlank(t.Id, t.MbId);
-        if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(firstNonBlank(t.Blmc, t.Mbmc, id))}` });
+        if (trimmedCode(id)) opts.push({ value: trimmedCode(id), label: `Mẫu: ${fmt(firstNonBlank(t.Blmc, t.Mbmc, id))}` }); // dot-2053
       }
       // dot-1912: dedupe mã loại mẫu đã trim (types/templates đệm char
       // trùng nhau thành option trùng; BFF hang-muc trim blmbId/BlmbId).
@@ -303,15 +304,18 @@ export function HangMucClient() {
                     className="min-h-[44px] rounded-md border border-slate-300 px-3 text-sm"
                     onClick={() =>
                       setForm({
-                        Id: String(r.Id ?? ''),
-                        Name: String(r.Name ?? ''),
-                        Bllmbmc: String(r.Bllmbmc ?? ''),
+                        // dot-2053: preload form scalar — object/bool
+                        // thành rỗng để required chặn, không lưu đè
+                        // '[object Object]'/'true' lên hạng mục thật.
+                        Id: trimmedCode(r.Id),
+                        Name: scalarFormText(r.Name),
+                        Bllmbmc: scalarFormText(r.Bllmbmc),
                         // dot-1919: zklx đệm char điền nguyên văn làm
                         // select 1/2 trống + BFF enum không trim 400.
                         zklx: trimmedCode(r.zklx),
-                        Score: String(r.Score ?? 0),
-                        Remark: String(r.Remark ?? ''),
-                        Px: String(r.Px ?? ''),
+                        Score: scalarNumber(r.Score ?? 0) === null ? '' : String(scalarNumber(r.Score ?? 0)),
+                        Remark: scalarFormText(r.Remark),
+                        Px: scalarNumber(r.Px) === null ? '' : String(scalarNumber(r.Px)),
                       })
                     }
                   >
