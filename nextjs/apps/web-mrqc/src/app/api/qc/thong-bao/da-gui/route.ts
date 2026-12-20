@@ -1,4 +1,5 @@
-import { formatDateISO, friendlyErrorMessage } from '@his-next/i18n';
+import { friendlyErrorMessage } from '@his-next/i18n';
+import { formatLocalDate } from '@/lib/local-date';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
@@ -35,8 +36,8 @@ function toDateTime(v: string | undefined, endOfDay: boolean): string | undefine
 
 function monthRange(): { ksrq: string; jsrq: string } {
   // dot-1599 (residual dot-1242): tháng mặc định theo ngày ICT qua
-  // formatDateISO (helper dot-1242), không theo múi giờ máy chủ.
-  const ym = formatDateISO().slice(0, 7);
+  // formatLocalDate (dot-1996, lib/local-date), không theo múi giờ máy chủ.
+  const ym = formatLocalDate().slice(0, 7);
   const [year, month] = ym.split('-').map(Number);
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
   return {

@@ -114,7 +114,10 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       // là uniqueRowKey(Code, chỉ số) gắn lúc tải (__qxsKey, không
       // vào entity vì entity map tường minh từng trường); Code gửi
       // đi vẫn là mã trim như dot-1919, dòng trùng vẫn hiện.
-      const deduped = dedupeRowsByTrimmedCode(json.data, 'Code').map((r, i) => ({
+      // dot-1996: spread Row (Record<string, unknown>) làm TS mất index
+      // signature, deduped chỉ còn {__qxsKey: string} nên r.qxs TS2339;
+      // annotate tường minh giữ cả trường gốc lẫn khóa qxs.
+      const deduped: Array<Row & { __qxsKey: string }> = dedupeRowsByTrimmedCode(json.data, 'Code').map((r, i) => ({
         ...r,
         __qxsKey: uniqueRowKey(r.Code, i),
       }));

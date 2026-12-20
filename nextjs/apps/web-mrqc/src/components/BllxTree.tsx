@@ -99,14 +99,12 @@ export function BllxTree() {
         templates: q === '' ? n.templates : n.templates.filter(matches),
       }))
       .filter((n) => q === '' || n.templates.length > 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tree, q]);
   // dot-1599: mẫu không ghép được vào loại vẫn là mẫu thật đã tải — phải
   // vào tìm kiếm và đếm khớp, nếu không rỗng/đếm sẽ kết luận thiếu mẫu.
   const visibleUnmatched = useMemo(() => {
     if (!tree) return [];
     return q === '' ? tree.unmatched : tree.unmatched.filter(matches);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tree, q]);
   const totalTemplates = tree?.counts.templates ?? 0;
   const shownTemplates =

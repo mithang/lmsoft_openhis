@@ -36,7 +36,8 @@ const drg = read('src/components/DrgGroupForm.tsx');
 
 describe('dot-1616 MRQC residual chắc chắn', () => {
   it('resolveAdoptTarget: từ chối tab/LF/CR và mọi ký tự điều khiển (bypass dot-1608)', () => {
-    expect(redirect).toContain('if (/[\\u0000-\\u001f\\u007f]/.test(next)) return');
+    // dot-1996: charCode loop thay regex ký tự điều khiển (no-control-regex).
+    expect(redirect).toContain('if (code <= 0x1f || code === 0x7f) return');
     for (const evil of [
       '/\t/evil.example',
       '/\n/evil.example',

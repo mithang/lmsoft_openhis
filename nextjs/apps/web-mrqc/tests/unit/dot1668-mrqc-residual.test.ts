@@ -31,8 +31,8 @@ describe('dot-1668 A: qxclsj/zkrq bắt buộc ngày thật', () => {
   });
 
   it('client điền sẵn hôm nay ICT cả hai + bắt buộc + chặn khi gửi', () => {
-    expect(client).toContain('qxclsj: formatDateISO(),');
-    expect(client).toContain('zkrq: formatDateISO(),');
+    expect(client).toContain('qxclsj: formatLocalDate(),'); // dot-1996
+    expect(client).toContain('zkrq: formatLocalDate(),'); // dot-1996
     expect(client).not.toContain("qxclsj: '',");
     expect(client).toContain("{ name: 'zkrq', label: 'Ngày kiểm soát', type: 'date', required: true }");
     expect(client).toContain("{ name: 'qxclsj', label: 'Thời hạn xử lý', type: 'date', required: true }");
