@@ -9,7 +9,13 @@ import {
   type DoctorAdvice,
   type DoctorAdviceYzlx,
 } from '@/lib/manage-api';
-import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
+import {
+  displayText,
+  errorText,
+  normalizeNumericCode,
+  objectRows,
+  safeCount,
+} from '@/lib/text-normalize';
 
 function cell(v: unknown): string {
   // dot-1578: ô chỉ-khoảng-trắng hiện '—', đệm trim (displayText).
@@ -131,10 +137,14 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
     if (searchedZyh) void fetchTab(searchedZyh, t, ++seqRef.current);
   }
 
+  // dot-1823: Yzzt chuỗi '04'/'+4'/'4.0' từ JSON cast từng hiện nhãn
+  // Dừng (yzztLabel normalizeNumericCode) và qua lọc BFF filterByYzzt
+  // nhưng lọc client String thô lại trượt; dùng chung chuẩn hoá mã.
+  // Boolean/object -> '' không khớp trạng thái nào (fail-closed).
   const visibleRows =
     status === 'all'
       ? rows
-      : rows.filter((r) => String(r?.Yzzt ?? '').trim() === status);
+      : rows.filter((r) => normalizeNumericCode(r?.Yzzt) === status);
   const tabLabel = DOCTOR_ADVICE_TABS.find((t) => t.value === tab)?.label ?? tab;
 
   return (
