@@ -42,17 +42,17 @@ and createtime BETWEEN @kssj  AND  @jssj+' 23:59:59' ";
 
         public void PurchaseDelete(string cgId, string orgId)
         {
-            var dbEntity = this.FindEntity(p => p.cgId == cgId);
+            var dbEntity = this.FindEntity(p => p.cgId == cgId && p.OrganizeId == orgId);
             if (dbEntity == null) throw new FailedException("Không tìm thấy đơn mua hàng.");
             //properties
             dbEntity.zt = "0";
             dbEntity.Modify(cgId);
-            this.Update(dbEntity);
+            if (this.Update(dbEntity) != 1) throw new FailedException("Không tìm thấy đơn mua hàng.");
 
         }
         public void PurchaseStateUpdate(string cgId, int ddzt, string orgId)
         {
-            var dbEntity = this.FindEntity(p => p.cgId == cgId);
+            var dbEntity = this.FindEntity(p => p.cgId == cgId && p.OrganizeId == orgId);
             if (dbEntity == null) throw new FailedException("Không tìm thấy đơn mua hàng.");
             // G15: base probe ddzt=9 -> Success + ghi ddzt=9; ddzt tren don da xoa
             // (zt=0) -> Success + doi ddzt. Chi nhan 1 Da luu / 2 Da truyen bao /
@@ -63,7 +63,7 @@ and createtime BETWEEN @kssj  AND  @jssj+' 23:59:59' ";
             //properties
             dbEntity.ddzt = ddzt;
             dbEntity.Modify(cgId);
-            this.Update(dbEntity);
+            if (this.Update(dbEntity) != 1) throw new FailedException("Không tìm thấy đơn mua hàng.");
 
         }
 
@@ -76,12 +76,14 @@ and createtime BETWEEN @kssj  AND  @jssj+' 23:59:59' ";
 
         public void PurchaseDdbhUpdate(string cgId, string ddbh, string orgId)
         {
-            var dbEntity = this.FindEntity(p => p.cgId == cgId);
+            var dbEntity = this.FindEntity(p => p.cgId == cgId && p.OrganizeId == orgId);
             if (dbEntity == null) throw new FailedException("Không tìm thấy đơn mua hàng.");
+            if (string.IsNullOrWhiteSpace(ddbh)) throw new FailedException("Mã đơn hàng không được để trống.");
+            if (dbEntity.zt != "1") throw new FailedException("Đơn mua hàng đã bị xóa, không thể cập nhật mã đơn hàng.");
             //properties
             dbEntity.ddbh = ddbh;
             dbEntity.Modify(cgId);
-            this.Update(dbEntity);
+            if (this.Update(dbEntity) != 1) throw new FailedException("Không tìm thấy đơn mua hàng.");
 
         }
 
