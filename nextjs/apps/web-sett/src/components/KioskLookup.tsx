@@ -421,8 +421,8 @@ export function KioskLookup() {
             của lần đó.
           </p>
           <ul className="mt-3 flex flex-col gap-3">
-            {visitChoices.map((v) => (
-              <li key={v.mzh}>
+            {visitChoices.map((v, i) => (
+              <li key={`${v.mzh}-${i}`}> {/* dot-1849: trung mzh khong trung React key (chooseVisit/data-mzh giu) */}
                 <button
                   type="button"
                   onClick={() => chooseVisit(v.mzh)}

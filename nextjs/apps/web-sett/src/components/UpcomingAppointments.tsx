@@ -290,7 +290,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
                 const missing = upcomingMissingLabels(entry);
                 const days = entry.visitMs !== null ? daysUntil(entry.visitMs, nowMs) : null;
                 return (
-                  <li key={entry.mzh ?? `${entry.visitDate ?? ''}-${idx}`} data-testid="upcoming-appointment-item" data-mzh={entry.mzh ?? ''} className="min-w-0">
+                  <li key={`${entry.mzh ?? entry.visitDate ?? ''}-${idx}`} /* dot-1849: trung mzh that khong trung key (idx truoc chi khi thieu mzh) */ data-testid="upcoming-appointment-item" data-mzh={entry.mzh ?? ''} className="min-w-0">
                     <article className="min-w-0 rounded-md border border-slate-200 bg-white p-4">
                       <header className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
                         <h2 className="min-w-0 break-words text-lg font-bold text-slate-900">
