@@ -35,6 +35,27 @@ export function resolveAdoptNextPath(
 }
 
 /**
+ * Đích sau đăng nhập bằng form: header nội bộ `x-login-next` do
+ * middleware gắn khi rewrite deep link sang /login (không có cookie
+ * SSO) thắng `?next=` của URL gốc — `?next=` đó thuộc trang đích,
+ * không phải chỉ thị đăng nhập. dot-1923: trước đây rewrite /login
+ * không mang đích nên LoginForm chỉ thấy `?next=` vắng -> đăng nhập
+ * xong rơi về `/`, mất deep link oan (đường adopt có cookie SSO đã
+ * giữ đích qua `x-adopt-next` từ dot-91). Vào thẳng /login?next=...
+ * thì header vắng (middleware xóa header giả từ client ở route công
+ * khai) -> fallback query như cũ. Cùng luật dot-1911/1852: header
+ * rỗng/toàn khoảng trắng mới fallback; header có nội dung truyền
+ * nguyên văn qua resolveSafeNextPath, đệm khoảng trắng/đích xấu bị
+ * từ chối về `/`, không trim thành hợp lệ, không fallback query.
+ */
+export function resolveLoginNextPath(
+  headerNext: string | null | undefined,
+  queryNext: string | null | undefined,
+): string {
+  return resolveAdoptNextPath(headerNext, queryNext);
+}
+
+/**
  * URL cổng SSO cho link "Mở trang đăng nhập chung" ở LoginForm (client
  * nên đọc NEXT_PUBLIC_SSO_URL, không dùng được ssoUrl() server-side
  * trong lib/env). dot-1885 (fix-forward tùy chọn của dot-1879-verify):

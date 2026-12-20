@@ -11,7 +11,7 @@ import { resolveSafeNextPath, resolveSsoLoginUrl } from '@/lib/safe-next';
 // (fix-forward dot-1879-verify) — helper thuần lib/safe-next.
 const SSO_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
 
-export function LoginForm() {
+export function LoginForm({ initialNext }: { initialNext?: string } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [username, setUsername] = useState('');
@@ -46,7 +46,11 @@ export function LoginForm() {
       // //evil, /\evil) — bản sao sót luật resolveAdoptTarget phía adopt
       // (không dùng được ở client vì sso-adopt kéo ioredis); dùng helper
       // thuần dùng chung lib/safe-next.
-      router.push(resolveSafeNextPath(searchParams.get('next')));
+      // dot-1923: `initialNext` do trang /login giải sẵn từ header nội
+      // bộ `x-login-next` (deep link bị rewrite, query gốc thuộc trang
+      // đích) với fallback `?next=`; chỉ khi không có prop mới đọc
+      // query tại client như cũ. Vẫn qua resolveSafeNextPath lần nữa.
+      router.push(resolveSafeNextPath(initialNext ?? searchParams.get('next')));
       router.refresh();
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');

@@ -34,17 +34,34 @@ import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
  * - THỬ 3 (hiện tại): rewrite + header `x-adopt-next`; route adopt đọc
  *   header trước, `?next=` làm fallback cho gọi trực tiếp. REWRITE giữ
  *   nguyên host 127.0.0.1 nên cookie SSO host-bound còn nguyên.
- * Không có cookie SSO -> rewrite /login như cũ.
+ * Không có cookie SSO -> rewrite /login. dot-1923: rewrite này trước
+ * đây không mang đích nên đăng nhập bằng form xong LoginForm rơi về
+ * `/`, mất deep link (chỉ đường adopt có cookie SSO mới giữ đích).
+ * Nay gắn header nội bộ `x-login-next` = pathname + search như
+ * `x-adopt-next`; trang /login đọc header trước, `?next=` chỉ là
+ * fallback khi vào thẳng /login?next=... Header `x-login-next` từ
+ * client bị xóa/ghi đè ở mọi nhánh dưới đây nên chỉ giá trị do
+ * middleware gắn mới tới được trang login/requireOperator; đích vẫn
+ * qua resolveSafeNextPath (đích xấu/đệm khoảng trắng -> `/`).
+ * Có cookie session nhưng phiên hết hạn ở lớp 2: middleware gắn sẵn
+ * `x-login-next` cho page để requireOperator redirect
+ * /login?next=<đích> thay vì /login trần mất deep link.
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const target = pathname + req.nextUrl.search;
+  // dot-1923: `x-login-next` là header nội bộ do middleware gắn —
+  // xóa giá trị client tự gửi trước khi quyết định nhánh, để vào
+  // thẳng /login?next=... không bị header giả che mất query thật.
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.delete('x-login-next');
   if (
     pathname === '/login' ||
     pathname.startsWith('/api/auth/') ||
     pathname.startsWith('/_next/') ||
     pathname === '/favicon.ico'
   ) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
   // dot-1859: cookie toàn khoảng trắng truthy chặn adopt/login (page
   // rơi xuống requireOperator redirect /login mất deep link, API vẫn
@@ -54,17 +71,26 @@ export function middleware(req: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
     if (req.cookies.get(SSO_COOKIE)?.value?.trim()) {
-      const target = pathname + req.nextUrl.search;
       const adopt = new URL('/api/auth/sso-adopt', req.url);
-      const requestHeaders = new Headers(req.headers);
       requestHeaders.set('x-adopt-next', target);
       return NextResponse.rewrite(adopt, {
         request: { headers: requestHeaders },
       });
     }
-    return NextResponse.rewrite(new URL('/login', req.url));
+    // dot-1923: mang deep link sang form login qua header nội bộ
+    // (rewrite `?next=` bị mất như đã verify ở đường adopt dot-91).
+    requestHeaders.set('x-login-next', target);
+    return NextResponse.rewrite(new URL('/login', req.url), {
+      request: { headers: requestHeaders },
+    });
   }
-  return NextResponse.next();
+  // dot-1923: cookie session có mặt nhưng có thể đã hết hạn ở lớp 2
+  // (requireOperator) — gắn đích cho page (API tự trả 401, không cần)
+  // để redirect đăng nhập lại giữ deep link.
+  if (!pathname.startsWith('/api/')) {
+    requestHeaders.set('x-login-next', target);
+  }
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };

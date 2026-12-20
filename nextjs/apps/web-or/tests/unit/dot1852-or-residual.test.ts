@@ -48,7 +48,11 @@ describe('dot-1852 — resolveSafeNextPath dùng chung LoginForm + sso-adopt', (
 
   it('LoginForm dùng helper + trim username, không push next nguyên văn', () => {
     const form = read('src/components/LoginForm.tsx');
-    expect(form).toContain("router.push(resolveSafeNextPath(searchParams.get('next')))");
+    // dot-1923: initialNext (header nội bộ x-login-next đã giải ở
+    // trang /login) thắng query client; vẫn qua resolveSafeNextPath.
+    expect(form).toContain(
+      "router.push(resolveSafeNextPath(initialNext ?? searchParams.get('next')))",
+    );
     expect(form).not.toContain("router.push(searchParams.get('next')");
     expect(form).toContain('username: username.trim(), password');
     expect(form).not.toContain('password.trim()');
