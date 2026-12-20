@@ -105,7 +105,7 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: keyword ?? '',
     queryParams: { keyword: keyword ?? '' },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', envelope(req), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }));
+  return baseApi().post('/api/sysuser/GetSysUserPage', envelope(req), z.object({ total: z.number().int().nonnegative(), rows: z.array(SysUserVOSchema).nullable().optional() }));
 }
 
 export async function getMenuList(operator: { userId?: string | null; roleIdList?: string[] | null; isRoot?: boolean; isAdministrator?: boolean }) {

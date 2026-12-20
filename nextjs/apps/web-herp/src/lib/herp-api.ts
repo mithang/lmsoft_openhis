@@ -169,7 +169,7 @@ const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
  */
 type Row = Record<string, unknown>;
 
-export function parseHerpEnvelope<T>(json: unknown, dataSchema: z.ZodType<T>): T {
+export function parseHerpEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>): T {
   if (!json || typeof json !== 'object' || typeof (json as Row).code !== 'number') {
     throw new Error('Dữ liệu trả về không đúng định dạng');
   }
@@ -189,7 +189,7 @@ export function parseHerpEnvelope<T>(json: unknown, dataSchema: z.ZodType<T>): T
 }
 
 /** POST JSON tới Herp.API + parseHerpEnvelope; không retry ghi (tránh trùng chứng từ/duyệt lại), token-invalid retry ở callHerpPath. */
-async function postHerpJson<T>(path: string, body: Record<string, unknown>, dataSchema: z.ZodType<T>): Promise<T> {
+async function postHerpJson<T>(path: string, body: Record<string, unknown>, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${herpApiUrl()}${path}`, {

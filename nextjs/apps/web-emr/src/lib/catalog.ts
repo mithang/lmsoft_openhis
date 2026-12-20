@@ -195,7 +195,7 @@ export interface CatalogCall {
 export async function fetchCatalog<T>(
   operator: OperatorModel,
   call: CatalogCall,
-  rowSchema: z.ZodType<T>,
+  rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
 ): Promise<T[]> {
   const organizeId = call.withOrganizeId ? resolveOrganizeId(operator) : '';
   if (call.withOrganizeId && !organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
@@ -203,7 +203,7 @@ export async function fetchCatalog<T>(
   const rows = await baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    z.array(rowSchema).nullable(),
+    z.array(rowSchema as z.ZodType<T>).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

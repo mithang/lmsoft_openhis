@@ -62,7 +62,9 @@ function envelope<T>(data: T) {
  *   Việt, tránh probe báo "Hoạt động", danh sách báo rỗng giả, login vào
  *   danh tính rỗng.
  */
-async function postBaseChecked<T>(path: string, body: unknown, dataSchema: z.ZodType<T>): Promise<T> {
+// dot-2082: ZodType<T, Def, unknown> để T là OUTPUT sau transform guard
+// shared-types (mẫu ApiClient.post dot-2081); ZodType<T> cũ suy T thành input.
+async function postBaseChecked<T>(path: string, body: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>): Promise<T> {
   let data: T;
   try {
     data = await baseApi().post(path, body, dataSchema);
@@ -184,6 +186,6 @@ export async function probeSysUserPage() {
       search: '',
       queryParams: { keyword: '' },
     }),
-    z.object({ total: z.number(), rows: z.array(z.object({}).passthrough()).nullable().optional() }),
+    z.object({ total: z.number().int().nonnegative(), rows: z.array(z.object({}).passthrough()).nullable().optional() }),
   );
 }
