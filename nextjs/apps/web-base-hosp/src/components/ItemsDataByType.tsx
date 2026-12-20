@@ -110,6 +110,7 @@ export function itemsDataConfigForType(selected: ItemsTypeNode): BaseCrudConfig 
     ],
     formAction: 'ItemsData_GetFormJson',
     submitAction: 'ItemsData_SubmitForm',
+    editGateAllowEdit: true,
     note: `Đang lọc theo loại từ điển “${selected.text}” đã chọn ở cây phía trên. Khi thêm mới, ItemId được điền sẵn mã loại đã chọn; khi thêm mới hoặc sửa, ItemId đều bắt buộc (sửa tay được nếu cần chuyển mục sang loại khác).`,
   };
 }

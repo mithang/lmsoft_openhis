@@ -488,6 +488,21 @@ export function knownFlagCellLabel(
   return undefined;
 }
 
+/** dot-1814: gate nút Sửa theo AllowEdit như btn_edit gốc HOSP.Web
+ * (Organize/ItemsData/SysTCMSyndrome Index: AllowEdit toggle-off ->
+ * return sớm, không mở Form sửa; SysDiagnosis gốc comment-out gate
+ * này nên không áp). Chỉ chặn khi cột "Cho phép sửa" chắc chắn là
+ * Không (bool false/0, hoặc SysTCMSyndrome suy OrganizeId rỗng/"*")
+ * qua chính knownFlagCellLabel để cột và gate không lệch nhau; giá
+ * trị lạ/thiếu hẳn AllowEdit+OrganizeId -> không chặn, tránh khóa
+ * luồng sửa hợp lệ khi backend không trả field (gốc formatter
+ * cellvalue==1 nghiêm hơn nhưng backend 2 lưới bool sẵn, TCM suy
+ * OrganizeId). Chỉ áp khi config khai editGateAllowEdit (3 lưới). */
+export function allowEditBlocksEdit(row?: Record<string, unknown>): boolean {
+  if (!row) return false;
+  return knownFlagCellLabel('AllowEdit', row.AllowEdit, row) === 'Không';
+}
+
 /** dot-1405: preload field type 'date' — GetFormJson trả DateTime ISO đầy
  * đủ (vd Birthday '1990-01-02T00:00:00'), input date chỉ nhận yyyy-MM-dd
  * nên cắt 10 ký tự đầu khi đúng tiền tố ISO; giá trị khác giữ nguyên chuỗi
@@ -743,6 +758,9 @@ export interface BaseCrudConfig {
   updateAction?: string;
   /** dot-1329: ẩn nút Sửa từng dòng (action tạo-only, sửa = tạo thêm); Thêm mới giữ nguyên. */
   hideEdit?: boolean;
+  /** dot-1814: chặn Sửa từng dòng khi AllowEdit=Không như btn_edit
+   * gốc (Organize/ItemsData/SysTCMSyndrome); không khai = không gate. */
+  editGateAllowEdit?: boolean;
   /** Action gốc nhận tham số phẳng (không bọc entity): Project_InsertMl, Consult_CreateNormalConsult. */
   flatSubmit?: boolean;
   deleteAction?: string;
@@ -1137,6 +1155,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function openEdit(row: Row) {
+    if (config.editGateAllowEdit && allowEditBlocksEdit(row)) {
+      // dot-1814: btn_edit gốc return sớm khi AllowEdit toggle-off
+      // (im lặng); FE báo rõ lý do, không mở form/không preload.
+      setError('Bản ghi này không cho phép sửa (Cho phép sửa: Không).');
+      return;
+    }
     const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
     setEditingId(id === '—' ? '' : id);
     setNotice('');
@@ -1684,7 +1708,19 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <td className="whitespace-nowrap px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {config.submitAction && !config.hideEdit ? (
-                          <button type="button" className={btnGhostCls} onClick={() => void openEdit(row)}>Sửa</button>
+                          <button
+                            type="button"
+                            className={btnGhostCls}
+                            disabled={Boolean(config.editGateAllowEdit && allowEditBlocksEdit(row))}
+                            title={
+                              config.editGateAllowEdit && allowEditBlocksEdit(row)
+                                ? 'Bản ghi này không cho phép sửa (Cho phép sửa: Không)'
+                                : undefined
+                            }
+                            onClick={() => void openEdit(row)}
+                          >
+                            Sửa
+                          </button>
                         ) : null}
                         {config.pharmacyEmpowerment ? (
                           <button type="button" className={btnGhostCls} disabled={empLoading} onClick={() => void openEmpowerment(row)}>
