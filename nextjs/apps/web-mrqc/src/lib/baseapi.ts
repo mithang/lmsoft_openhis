@@ -176,7 +176,7 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
   // Chỉ dùng để đếm/probe (dashboard/connection-status); vẫn strip để
   // userPassword/userSecretkey/token thừa không lọt qua bất kỳ đường nào.
   return stripPayload(
-    await postParsed('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator)),
+    await postParsed('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number().int().nonnegative(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator)),
     ['organizeId', 'topOrganizeId'],
   );
 }

@@ -124,3 +124,32 @@ describe('ApiClient.getJson (dot-493)', () => {
     expect((err as ApiError).code).toBe('BAD_SCHEMA');
   });
 });
+
+describe('dot-2081 ApiClient output-type (schema transform unknown -> boolean/string)', () => {
+  it('post OperatorModelSchema: T là output (isRoot boolean, userId string|null), runtime fail-closed', async () => {
+    const { OperatorModelSchema } = await import('@his-next/shared-types');
+    stubFetch(fakeRes(200, async () => ({ code: 10000, msg: '', data: { userId: 'u1', isRoot: 1, isAdministrator: 'rác' } })));
+    const op = await client(0).post('/api/login/BuildLoginStatusOpr', {}, OperatorModelSchema);
+    // Khóa compile-time: hai dòng này đỏ tsc nếu T suy thành kiểu input (unknown).
+    const isRoot: boolean | undefined = op.isRoot;
+    const userId: string | null | undefined = op.userId;
+    expect(isRoot).toBe(true);
+    expect(userId).toBe('u1');
+    expect(op.isAdministrator).toBe(false);
+  });
+
+  it('post khai rõ T + cast ZodType<T> (caller cũ dot-2074/2075) vẫn hợp lệ', async () => {
+    stubFetch(fakeRes(200, async () => ({ code: 10000, msg: '', data: { Id: '7' } })));
+    await expect(
+      client(0).post<{ Id: string }>('/x', {}, DataSchema as z.ZodType<{ Id: string }>),
+    ).resolves.toEqual({ Id: '7' });
+  });
+
+  it('getJson schema transform: T là output', async () => {
+    const schema = z.object({ flag: z.unknown().transform((v) => v === 1) });
+    stubFetch(fakeRes(200, async () => ({ flag: 1 })));
+    const out = await client(0).getJson('/x', schema);
+    const flag: boolean = out.flag;
+    expect(flag).toBe(true);
+  });
+});

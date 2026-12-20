@@ -257,7 +257,7 @@ export interface SysUserPageResult {
 }
 
 const SysUserPageDataSchema = z.object({
-  total: z.number(),
+  total: z.number().int().nonnegative(), // dot-2081: total Infinity/âm/lẻ fail-closed (mẫu dot-2080)
   rows: z.array(z.unknown()).nullable().optional(),
 });
 

@@ -133,8 +133,17 @@ export class ApiClient {
     this.logger = opts.logger ?? { warn: console.warn, error: console.error };
   }
 
-  /** POST JSON, parse + validate BusResult<T>. */
-  async post<T>(path: string, body: unknown, dataSchema: z.ZodType<T>, opts?: { headers?: Record<string, string> }): Promise<T> {
+  /**
+   * POST JSON, parse + validate BusResult<T>.
+   * dot-2081: khai rõ input unknown để T là kiểu OUTPUT sau transform
+   * (schema guard shared-types dot-2077/2078: unknown -> boolean/string).
+   * ZodType<T> cũ suy T thành kiểu INPUT nên mọi portal dùng
+   * OperatorModelSchema vỡ tsc (isRoot/userId thành unknown) dù runtime
+   * đúng vì ở đây safeParse rồi trả parsed data. Mẫu callManage dot-2075;
+   * sửa một chỗ này thay postParsed từng portal (dot-2079 MRQC giữ nguyên,
+   * vẫn tương thích). Caller khai rõ post<T> + cast ZodType<T> vẫn hợp lệ.
+   */
+  async post<T>(path: string, body: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>, opts?: { headers?: Record<string, string> }): Promise<T> {
     const traceId = newTraceId();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -224,8 +233,8 @@ export class ApiClient {
     throw lastError instanceof Error ? lastError : new ApiError('Lỗi không xác định', { code: 'UNKNOWN', traceId });
   }
 
-  /** GET JSON thô (dùng cho endpoint không theo envelope BusResult — hạn chế dùng). */
-  async getJson<T>(path: string, dataSchema: z.ZodType<T>, opts?: { headers?: Record<string, string> }): Promise<T> {
+  /** GET JSON thô (dùng cho endpoint không theo envelope BusResult — hạn chế dùng). dot-2081: cùng lý do output-type như post. */
+  async getJson<T>(path: string, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>, opts?: { headers?: Record<string, string> }): Promise<T> {
     const traceId = newTraceId();
     const headers: Record<string, string> = { 'X-Trace-Id': traceId, ...this.defaultHeaders, ...(opts?.headers ?? {}) };
     const url = `${this.baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
