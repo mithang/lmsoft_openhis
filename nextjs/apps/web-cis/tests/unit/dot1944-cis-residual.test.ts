@@ -145,7 +145,7 @@ describe('dot-1944 CisWorkspace workspace ngoài fixture còn lại theo slug + 
 
   it('source-lock: slug wiring + needle giữ nguyên không đổi', () => {
     const ws = src('components/CisWorkspace.tsx');
-    expect(ws).toContain('{formatCellValue(workspaceCellArg(r[c], c, slug), c)}');
+    expect(ws).toContain('workspaceCellText(r[c], c) ?? formatCellValue(workspaceCellArg(r[c], c, slug), c)'); // dot-2058
     expect(src('components/LisPacsBrowser.tsx')).toContain(
       "key: 'yjbz', header: 'Có yêu cầu'",
     );

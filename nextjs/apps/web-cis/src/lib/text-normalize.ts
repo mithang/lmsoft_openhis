@@ -61,11 +61,15 @@ export function displayText(v: unknown): string {
  * kssj/jssj/RYSJ/CYSJ/sssj/LastModifyTime, blh/kh) + tiền lệ
  * normalize birth/ryrq dot-1863, ghrq dot-1907, account dot-1900.
  * Boolean/mảng/object ở các cột này là sai kiểu chắc chắn, không
- * phải giá trị thật. Cột boolean/mảng thật trong cùng grid
- * (Gender, bdsfxm, Paras/Tools/Paralist, HeadIcon — fixture
- * dot-1336) và cột lạ/trạng thái chưa phân xử (xb/zt) KHÔNG có
- * trong tập này nên qua formatCellValue (dot-2057: bool cột cờ
- * Có/Không, object/mảng '—' thay JSON thô).
+ * phải giá trị thật. Cột boolean thật trong cùng grid (Gender,
+ * bdsfxm — fixture dot-1336) và cột lạ/trạng thái chưa phân xử
+ * (xb/zt) KHÔNG có trong tập này nên qua formatCellValue
+ * (dot-2057: bool cột cờ Có/Không, object/mảng '—' thay JSON
+ * thô). dot-2058 phân xử nốt Paras/Tools/HeadIcon/Paralist theo
+ * VO gốc: ReportConfigVO Paras/Tools string, SysStaffEntity
+ * HeadIcon string (mảng/object ở đó là sai kiểu -> '—' đúng),
+ * Paralist IList<ReportPara{p string}> là mảng thật duy nhất —
+ * workspaceCellText hiện tên tham số thay '—'.
  *
  * dot-1921 mở rộng từng cột còn lại của chính fixture VO dot-1336
  * (expectedCols 12 workspace): mã/tên vô hướng Id/cfId/gh/zjlx/
@@ -251,6 +255,34 @@ export function workspaceCellArg(
     return null;
   }
   return value;
+}
+
+/** dot-2058: format riêng cột mảng thật Paralist (bao-cao,
+ * ReportConfigVO.Paralist IList<ReportPara> — ReportList SQL
+ * không select nên thường null, ReportConfInfo mới dựng từ
+ * Paras.Split(',')): nối tên tham số p ', ' — cùng nội dung cột
+ * Paras chuỗi đã hiện nguyên văn nên không lộ thêm gì, không
+ * JSON thô/key kỹ thuật khác (orgId lồng bị bỏ). Phần tử không
+ * phải object {p: chuỗi không trống} bị bỏ; mảng rỗng/toàn rác
+ * -> '—'. Cột khác hoặc giá trị không phải mảng -> null để
+ * caller lùi formatCellValue(workspaceCellArg(...)) như cũ
+ * (Paras/Tools/HeadIcon chuỗi hiện nguyên, mảng sai kiểu '—'). */
+export function workspaceCellText(
+  value: unknown,
+  column: string,
+): string | null {
+  if (column.trim().toLowerCase() !== 'paralist' || !Array.isArray(value)) {
+    return null;
+  }
+  const parts = value
+    .map((x) =>
+      x !== null && typeof x === 'object' && !Array.isArray(x)
+        ? (x as { p?: unknown }).p
+        : undefined,
+    )
+    .filter((x): x is string => typeof x === 'string' && x.trim() !== '')
+    .map((x) => x.trim());
+  return parts.length > 0 ? parts.join(', ') : '—';
 }
 
 /** Tham số query BFF: đệm trim, chỉ-khoảng-trắng/thiếu -> undefined

@@ -5,7 +5,7 @@ import { AppButton } from '@his-next/ui-web';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
 import { cisWorkspaceColumns } from '@/lib/cis-sensitive';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { cleanSearchFilters, errorText, safeCount, workspaceCellArg } from '@/lib/text-normalize';
+import { cleanSearchFilters, errorText, safeCount, workspaceCellArg, workspaceCellText } from '@/lib/text-normalize';
 
 /**
  * dot-148: workspace dữ liệu thật cho trang CIS — form đúng tên tham số gốc,
@@ -168,7 +168,9 @@ export function CisWorkspace({ slug }: { slug: string }) {
                       // dot-1578: ô trống/trắng hiện '—', đệm trim. dot-1913: cột ngày/tên/mã chứng minh được (workspaceCellArg) boolean/mảng/object sai kiểu -> '—'; cột boolean/mảng thật + cột lạ giữ nguyên, không blanket. dot-1931: truyền slug để xb/zt chỉ chuẩn hoá ở workspace VO string.
                       // dot-2040: ô truncate 240px trước đây cắt im lặng không
                       // xem được phần còn lại — title hiện đủ text như EmrUi.
-                      const text = formatCellValue(workspaceCellArg(r[c], c, slug), c);
+                      // dot-2058: Paralist mảng {p} thật hiện tên tham số;
+                      // cột còn lại formatCellValue như cũ.
+                      const text = workspaceCellText(r[c], c) ?? formatCellValue(workspaceCellArg(r[c], c, slug), c);
                       return (
                         <td key={`${c}-${ci}`} className="max-w-[240px] truncate px-3 py-2 text-slate-800" title={text}>
                           {text}
