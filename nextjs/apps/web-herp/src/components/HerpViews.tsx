@@ -368,8 +368,19 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState<Record<string, string>>(() => Object.fromEntries((config.searchFields ?? []).filter((f) => f.defaultValue != null).map((f) => [f.name, f.defaultValue as string])));
+  // dot-1929: bộ lọc đã áp của lưới đang hiện (như appliedKeyword
+  // PagedGrid dot-1916) — sửa ô tìm kiếm chưa bấm Tìm kiếm rồi
+  // chuyển trang thì vẫn trang của bộ lọc đã áp, không nhảy
+  // trang 2 của bộ lọc mới bỏ qua trang 1 (kể cả bộ lọc mới bị
+  // guard submitSearch chặn); chỉ load() dispatch mới cập nhật.
+  const [appliedSearch, setAppliedSearch] = useState<Record<string, string>>(() => Object.fromEntries((config.searchFields ?? []).filter((f) => f.defaultValue != null).map((f) => [f.name, f.defaultValue as string])));
   const [form, setForm] = useState<Record<string, string> | null>(null);
   const [editingId, setEditingId] = useState('');
+  // dot-1929: khóa gửi form chính — ref chặn đồng bộ lần gửi
+  // thứ hai trước khi state kịp render khóa nút Lưu (bấm đúp/
+  // Enter lặp không POST trùng), state để hiện khóa nút.
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const submitBusyRef = useRef(false);
   // dot-1625: cây checkbox tab Khoa phòng/Nhân sự của form
   // đang mở, khóa theo tên trường payload; seq chống race khi
   // đóng/mở form bản ghi khác lúc cây đang nạp.
@@ -437,12 +448,24 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   detailRef.current = detail;
   const detailEditingIdRef = useRef(detailEditingId);
   detailEditingIdRef.current = detailEditingId;
+  // dot-1929: identity form chính tươi nhất cho submitForm —
+  // chỉ đóng form/báo lỗi khi vẫn đúng form + bản ghi + cây
+  // tick lúc bấm Lưu (như identity chi tiết dot-1887/1922).
+  const editingIdRef = useRef(editingId);
+  editingIdRef.current = editingId;
+  const checkTreesRef = useRef(checkTrees);
+  checkTreesRef.current = checkTrees;
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
   const load = useCallback(
     async (p: number, s: Record<string, string>) => {
       const seq = ++loadSeq.current;
+      // dot-1929: dispatch load là áp bộ lọc của lưới (tìm kiếm/
+      // tải đầu auto-select/refresh/tải lại sau ghi đều qua đây)
+      // — chuyển trang sau đó dùng đúng bộ lọc này, sửa ô chưa
+      // Tìm kiếm không đổi appliedSearch.
+      setAppliedSearch(s);
       setSearched(true);
       setLoading(true);
       setError('');
@@ -1507,6 +1530,17 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       }
       Object.assign(payload, buildCheckTreePayload(config.formCheckTrees, checkTrees));
     }
+    // dot-1929: đang gửi thì lần bấm/Enter thứ hai không POST
+    // trùng (ref đồng bộ, state khóa nút Lưu); chụp identity
+    // form/bản ghi/cây tick để kết quả về muộn không đóng form
+    // mới mở/gõ tiếp/tick thêm lúc chờ, lỗi cũ không hiện ma
+    // trên form mới (như identity chi tiết dot-1887/1922).
+    if (submitBusyRef.current) return;
+    const capturedForm = form;
+    const capturedEditingId = editingId;
+    const capturedCheckTrees = checkTrees;
+    submitBusyRef.current = true;
+    setSubmitBusy(true);
     setError('');
     try {
       const data = await bffPost(config.submitAction, payload);
@@ -1515,7 +1549,11 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       // trang (vd chủ thể/loại ở form + thanh tìm giấy phép) nạp
       // lại ngay như mở lại Form/Index gốc, không tải lại trang.
       broadcastHerpMutation(config.submitAction);
-      closeForm();
+      if (formRef.current === capturedForm
+        && editingIdRef.current === capturedEditingId
+        && checkTreesRef.current === capturedCheckTrees) {
+        closeForm();
+      }
       // Ảnh chụp tươi nhất sau khi lưu xong (như runRowAction
       // dot-1862): sửa ô tìm kiếm/chuyển trang lúc chờ POST thì
       // lưới tải lại theo giá trị đang hiện, không closure cũ.
@@ -1523,7 +1561,14 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       const page = pageRef.current;
       await load(page, search);
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Lưu thất bại'));
+      if (formRef.current === capturedForm
+        && editingIdRef.current === capturedEditingId
+        && checkTreesRef.current === capturedCheckTrees) {
+        setError(friendlyErrorMessage(e, 'Lưu thất bại'));
+      }
+    } finally {
+      submitBusyRef.current = false;
+      setSubmitBusy(false);
     }
   }
 
@@ -1885,7 +1930,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             );
           })}
           <div className="flex gap-2 md:col-span-2">
-            <button type="submit" className={btnCls}>Lưu</button>
+            <button type="submit" className={btnCls} disabled={submitBusy}>Lưu</button>
             <button type="button" className={btn2Cls} onClick={closeForm}>
               Hủy
             </button>
@@ -2017,13 +2062,13 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
 
       {config.paged !== false && totalPages > 1 ? (
         <div className="mt-3 flex items-center gap-2 text-sm text-slate-700">
-          <button type="button" className={btn2Cls} disabled={page <= 1}
-            onClick={() => { const p = page - 1; setPage(p); void load(p, search); }}>
+          <button type="button" className={btn2Cls} disabled={loading || page <= 1}
+            onClick={() => { const p = page - 1; setPage(p); void load(p, appliedSearch); }}>
             Trang trước
           </button>
           <span>Trang {page}/{totalPages} — {total} bản ghi</span>
-          <button type="button" className={btn2Cls} disabled={page >= totalPages}
-            onClick={() => { const p = page + 1; setPage(p); void load(p, search); }}>
+          <button type="button" className={btn2Cls} disabled={loading || page >= totalPages}
+            onClick={() => { const p = page + 1; setPage(p); void load(p, appliedSearch); }}>
             Trang sau
           </button>
         </div>
