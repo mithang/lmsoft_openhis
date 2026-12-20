@@ -12,6 +12,9 @@
  *   API nào cho BFF gọi; Herp.API 5336 chỉ có Auth GetToken/GetTokenbyProxy
  *   (cần credential thật qua CheckPwd, đang SHED) + Default scaffold.
  * - HARD-BAN: báo cáo SSRS (.rdl, không có bản .NET Core) + trang Test stub.
+ * dot-2016: prune 5 mục catalog cũ (menu, orgs, departments, users, user-info) — đã có
+ * đường dữ liệu thật/đã chạy, không còn bị chặn; catalog chỉ giữ mục còn chặn thật.
+ * /api/connection-status giữ nguyên contract probe/unlock (inline ở route).
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
@@ -26,41 +29,6 @@ export interface BlockedIntegration {
 }
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
-  {
-    id: 'menu',
-    name: 'Menu theo vai trò',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'orgs',
-    name: 'Tổ chức',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'departments',
-    name: 'Khoa / Phòng',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'users',
-    name: 'Người dùng',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'user-info',
-    name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
   {
     id: 'herp-report',
     name: 'Báo cáo SSRS',
