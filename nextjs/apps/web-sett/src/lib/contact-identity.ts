@@ -187,9 +187,13 @@ export function formatAddress(ci: Pick<ContactIdentity, 'province' | 'city' | 'c
 }
 
 /** Khối có ít nhất 1 field liên hệ/nhân thân nào khác null không. */
+const hasText = (v: unknown): boolean => typeof v === 'string' && v.trim() !== '';
+
 export function hasContactIdentityData(ci: ContactIdentity): boolean {
   ci = (typeof ci === 'object' && ci !== null ? ci : {}) as ContactIdentity;
-  return Object.values(ci).some((v) => v !== null);
+  // dot-1985: undefined (ci null/hong -> {}) va chuoi trang khong phai
+  // du lieu that — truoc day `!== null` dem undefined thanh co du lieu.
+  return Object.values(ci).some(hasText);
 }
 
 /**
@@ -200,12 +204,8 @@ export function hasContactIdentityData(ci: ContactIdentity): boolean {
  */
 export function hasContactPersonData(ci: ContactIdentity): boolean {
   ci = (typeof ci === 'object' && ci !== null ? ci : {}) as ContactIdentity;
-  return (
-    ci.contPerName !== null ||
-    ci.contPerPhone !== null ||
-    ci.contPerRel !== null ||
-    ci.contPerRelValue !== null ||
-    ci.contactNum !== null
+  return [ci.contPerName, ci.contPerPhone, ci.contPerRel, ci.contPerRelValue, ci.contactNum].some(
+    hasText,
   );
 }
 
@@ -217,18 +217,10 @@ export function hasContactPersonData(ci: ContactIdentity): boolean {
  */
 export function hasContactInfoData(ci: ContactIdentity): boolean {
   ci = (typeof ci === 'object' && ci !== null ? ci : {}) as ContactIdentity;
-  return (
-    ci.contPerName !== null ||
-    ci.contPerPhone !== null ||
-    ci.contPerRel !== null ||
-    ci.contactNum !== null ||
-    ci.province !== null ||
-    ci.city !== null ||
-    ci.county !== null ||
-    ci.address !== null ||
-    ci.ybjsh !== null ||
-    ci.sbbh !== null
-  );
+  return [
+    ci.contPerName, ci.contPerPhone, ci.contPerRel, ci.contactNum, ci.province,
+    ci.city, ci.county, ci.address, ci.ybjsh, ci.sbbh,
+  ].some(hasText);
 }
 
 /**

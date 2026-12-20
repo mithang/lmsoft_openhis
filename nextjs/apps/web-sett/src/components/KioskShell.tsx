@@ -48,7 +48,9 @@ export function KioskShell({
       pathnameRef.current = pathname;
       resetCountdown();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // resetCountdown chi phu thuoc idleSeconds (da khai dep) — dot-1985 bo
+    // disable exhaustive-deps: repo khong co plugin react-hooks, comment
+    // disable rule khong ton tai lam build lint do.
   }, [pathname, idleSeconds]);
 
   useEffect(() => {
@@ -84,7 +86,8 @@ export function KioskShell({
       document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(id);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // resetCountdown chi phu thuoc idleSeconds (da khai dep) — dot-1985:
+    // xem ghi chu o effect tren ve disable rule khong ton tai.
   }, [idleSeconds, router]);
 
   function endSession() {

@@ -72,7 +72,8 @@ describe('dot-1778 source: 6 client không còn cast thẳng envelope', () => {
   it('OpsDashboard: 3 envelope unknown + bffObjectRows thay filter tay', () => {
     const s = src('src/components/OpsDashboard.tsx');
     expect(s).toContain(
-      "import { bffErrorText, bffNoteText, bffObjectRows } from '@/lib/bff-envelope';",
+      // dot-1985: import thêm bffObject (dot-1801 pagination).
+      "import { bffErrorText, bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';",
     );
     expect(s).not.toContain('ok: boolean');
     expect(s).not.toContain('list?: OpdRow[]');

@@ -85,9 +85,9 @@ describe('dot-1408 Sett rybl21 strip payload aac001/aac002/jyyzm', () => {
         expect(payload).not.toContain(leaked);
       }
       // input gốc không bị mutate
-      expect(data.rows[0].prm_aac001).toBe('AAC001-SECRET');
-      expect(data.rows[0].jyyzm).toBe('JYYZM-SECRET');
-      expect(data.rows[0].prm_akc190).toBe('AKC190');
+      expect(RYBL_ROW.prm_aac001).toBe('AAC001-SECRET');
+      expect(RYBL_ROW.jyyzm).toBe('JYYZM-SECRET');
+      expect(RYBL_ROW.prm_akc190).toBe('AKC190');
     } finally {
       restore();
     }

@@ -59,7 +59,9 @@ describe('dot-1621 safe-next chặn control/space (tab/LF/CR bypass)', () => {
   });
 
   it('một luật chung cho LoginForm + sso-adopt, regex đúng khoảng cấm', () => {
-    expect(src('src/lib/safe-next.ts')).toContain('/[\\u0000-\\u0020]/');
+    // dot-1985: kiem charCode tuong duong regex cu (lint no-control-regex).
+    expect(src('src/lib/safe-next.ts')).toContain('code <= 0x20');
+    expect(src('src/lib/safe-next.ts')).toContain('code >= 0x7f && code <= 0x9f');
     expect(src('src/components/LoginForm.tsx')).toContain(
       "resolveSafeNextPath(searchParams.get('next'))",
     );

@@ -244,7 +244,9 @@ describe('dot-1590 source component/dashboard', () => {
     for (const f of ['InHosPatientSearch', 'RegRecordSearch', 'RegistrationSearch', 'DrugUsageDictionary']) {
       const s = src(`src/components/${f}.tsx`);
       expect(s, f).toContain('formatTextValue');
-      expect(s, f).toContain('Array.isArray(json.data');
+      // dot-1985: RegistrationSearch envelope {list} (dot-1770) nên guard
+      // Array.isArray(data.list); 3 file còn lại data mảng như cũ.
+      expect(s, f).toContain(f === 'RegistrationSearch' ? 'Array.isArray(data.list)' : 'Array.isArray(json.data');
     }
     expect(src('src/components/DrugUsageDictionary.tsx')).toContain('formatCountValue(r.usageCount)');
     expect(src('src/components/QueueTicketButton.tsx')).toContain('formatTextValue(ticketToPrint.ksmc)');

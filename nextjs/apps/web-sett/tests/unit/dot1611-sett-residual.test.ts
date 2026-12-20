@@ -86,7 +86,9 @@ describe('dot-1611 auth/users/parity source-assert', () => {
     const users = src('src/app/nguoi-dung/UsersClient.tsx');
     expect(users).toContain('bffCount(body.total, list.length)');
     expect(users).toContain('bffObjectRows<UserRow>(body.data)');
-    expect(users).toContain('encodeURIComponent(bffKeyText(r.account)');
+    // dot-1985: account trích + guard null (dot-1832) trước encode.
+    expect(users).toContain('const account = bffKeyText(r.account);');
+    expect(users).toContain('encodeURIComponent(account)');
     expect(users).not.toContain('body?.error ??');
     expect(users).not.toContain("typeof body.total === 'number'");
 

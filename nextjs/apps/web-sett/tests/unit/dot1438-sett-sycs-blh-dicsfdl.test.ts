@@ -84,8 +84,8 @@ describe('dot-1438 Sett sycs/blh/dic_sfdl', () => {
       for (const leaked of ['SECRET', 'ORG-2', 'SFZH-2', 'JYYZM-2', 'AAC002-2']) {
         expect(payload).not.toContain(leaked);
       }
-      expect(data[0].sfzh).toBe('SFZH-SECRET');
-      expect(data[0].jyyzm).toBe('JYYZM-SECRET');
+      expect(ROW.sfzh).toBe('SFZH-SECRET');
+      expect(ROW.jyyzm).toBe('JYYZM-SECRET');
       // Hiển thị không đổi: cột tường minh dlmc/ybmc còn nguyên sau strip.
       expect(
         settCatalogColumns('yb', 'dic_sfdl', result.data as Record<string, unknown>[]),

@@ -29,7 +29,8 @@ describe('dot-322 ngày/tiền/trạng thái', () => {
         }
       }
     }
-    expect(read('web-sett/src/lib/in-hos-list.ts')).toContain('Đang nằm (mã ${entry.zybz})');
+    // dot-1985: zybz đã trim/chuẩn hóa vào biến zybz trước khi hiện mã.
+    expect(read('web-sett/src/lib/in-hos-list.ts')).toContain('Đang nằm (mã ${zybz})');
   });
 
   it('PDS cột trạng thái zt có nhãn tiếng Việt, lịch bác sĩ ngày dd/MM/yyyy', () => {

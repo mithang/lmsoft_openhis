@@ -34,6 +34,9 @@ function displayedStrings(file: string, source: string): string[] {
         !s.includes('=') &&
         !s.endsWith(';') &&
         !s.includes('*/') &&
+        // dot-1985: dòng code kèm comment cuối dòng (vd
+        // '++seqRef.current; // dot-1692: ...') không phải chữ hiển thị.
+        !s.includes('//') &&
         !/^(if|return|const|let|for|while)\b/.test(s) &&
         !s.includes('.trim()') &&
         !/^\w+:\s*['"`]/.test(s)

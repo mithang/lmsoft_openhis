@@ -76,8 +76,8 @@ describe('dot-1432 Sett zdinfo/dic_jx strip payload denylist + cấm phụ', () 
         for (const leaked of ['SECRET', 'ORG-2', 'SFZH-2', 'JYYZM-2', 'AAC001-2']) {
           expect(payload, catalog).not.toContain(leaked);
         }
-        expect(data[0].sfzh).toBe('SFZH-SECRET');
-        expect(data[0].jyyzm).toBe('JYYZM-SECRET');
+        expect(ROW.sfzh).toBe('SFZH-SECRET');
+        expect(ROW.jyyzm).toBe('JYYZM-SECRET');
       } finally {
         restore();
       }

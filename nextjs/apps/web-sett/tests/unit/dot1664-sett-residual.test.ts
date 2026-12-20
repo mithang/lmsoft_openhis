@@ -143,7 +143,10 @@ describe('dot-1664 catalog/dynamic/name/mask/selector', () => {
   });
   it('mask theo code point, không ký tự hỏng', () => {
     expect(maskRecent('😀abcde')).toBe('••bcde');
-    expect(maskRecent('ab😀cd')).not.toContain('\ude00');
+    // dot-1985: '\ude00' là nửa sau của chính 😀 (cặp surrogate hợp lệ)
+    // nên assert cũ luôn đỏ; khóa giá trị đúng + không ký tự thay thế.
+    expect(maskRecent('ab😀cd')).toBe('•b😀cd');
+    expect(maskRecent('ab😀cd')).not.toContain('\ufffd');
     expect(maskKiosk('ab😀cd')).toBe('ab**d');
     expect(maskKiosk('10000')).toBe('10**0');
   });
@@ -171,7 +174,10 @@ describe('dot-1664 login/env/race source-assert', () => {
     expect(src('src/app/api/auth/login/route.ts')).toContain('username: z.string().trim().min(1)');
     expect(src('src/app/api/auth/login/route.ts')).toContain('password: z.string().min(1)');
     expect(src('src/components/LoginForm.tsx')).toContain('username: username.trim()');
-    expect(src('src/components/LoginForm.tsx')).toContain("NEXT_PUBLIC_SSO_URL?.trim() || 'http://127.0.0.1:5208'");
+    // dot-1985: SSO_URL IIFE (dot-1675) trim + validate scheme/host,
+    // trắng/sai vẫn về mặc định như cũ.
+    expect(src('src/components/LoginForm.tsx')).toContain('process.env.NEXT_PUBLIC_SSO_URL?.trim()');
+    expect(src('src/components/LoginForm.tsx')).toContain("return 'http://127.0.0.1:5208';");
   });
   it('redisPassword toàn khoảng trắng = chưa cấu hình, thật giữ nguyên', () => {
     const old = process.env.REDIS_PASSWORD;
@@ -190,7 +196,13 @@ describe('dot-1664 login/env/race source-assert', () => {
       const s = src(`src/components/${f}.tsx`);
       expect(s, f).toContain('const seq = ++seqRef.current;');
       expect(s, f).toContain('if (seq !== seqRef.current) return;');
-      expect(s, f).toContain('if (seq === seqRef.current) setLoading(false);');
+      // dot-1985: OpsDashboard finally block { setLoading(false); ... }
+      // (dot-1675) thay dạng 1 dòng; 3 board còn lại giữ dạng cũ.
+      expect(s, f).toContain(
+        f === 'OpsDashboard'
+          ? 'if (seq === seqRef.current) {'
+          : 'if (seq === seqRef.current) setLoading(false);',
+      );
     }
   });
   it('assertion Max-Age dot-1651 hết flaky (steer verify CONDITIONAL)', () => {

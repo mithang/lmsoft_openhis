@@ -8,7 +8,11 @@ import { callSettParity, type SettParityAction } from '@/lib/sett-parity';
  * trong mọi SettParityPanel config web-sett.
  * - Không còn cột sfzh/zjh/organizeid/email/mobile/lxrdh/jkkh/sbkh nào
  *   (dot-1471 ngoại lệ hẹp: cột zjh 'Số giấy tờ' list BHYT đúng gốc
- *   MedicalInsurance/Index.cshtml:68, đúng 1 cột ở bao-hiem-y-te).
+ *   MedicalInsurance/Index.cshtml:68 + selector dot-1505, đúng 2 cột
+ *   ở bao-hiem-y-te;
+ *   dot-1985 ghi nhận dot-1479/1505: bao-hiem đúng gốc
+ *   CommercialInsuranceFiling/Index.cshtml:69 + selector tra bệnh nhân
+ *   Form.cshtml hiện blh/xm/zjh/csny — đúng 2 cột zjh ở trang đó).
  * - Cột thừa duy nhất: kh 'Số thẻ' ở danh sách đăng ký khám (rowAction mzh,
  *   hideWhen ghzt) + danh sách nội trú (rowAction zyh) -> bỏ cột 3 trang,
  *   strip payload hẹp theo action (+ alias cùng backend RegList/
@@ -53,9 +57,15 @@ describe('dot-1378 Sett parity cột nhạy cảm còn lại', () => {
         // dot-1471: zjh chỉ được hiện đúng 1 cột ở list BHYT (gốc
         // MedicalInsurance/Index.cshtml:68 'Số giấy tờ'); mọi trang
         // khác vẫn cấm như cũ.
-        if (key === 'zjh' && page.endsWith('bao-hiem-y-te/page.tsx')) {
-          expect(t.split("{ key: 'zjh', label: 'Số giấy tờ' }")).toHaveLength(2);
-          expect(t.toLowerCase().split("key: 'zjh'")).toHaveLength(2);
+        // dot-1985: bao-hiem-y-te (dot-1471 list + dot-1505 selector)
+        // và bao-hiem (dot-1479 list + dot-1505 selector) mỗi trang
+        // đúng 2 cột zjh 'Số giấy tờ', không hơn; trang khác vẫn cấm.
+        if (
+          key === 'zjh' &&
+          (page.endsWith('bao-hiem-y-te/page.tsx') || page.endsWith('bao-hiem/page.tsx'))
+        ) {
+          expect(t.split("{ key: 'zjh', label: 'Số giấy tờ' }")).toHaveLength(3);
+          expect(t.toLowerCase().split("key: 'zjh'")).toHaveLength(3);
           continue;
         }
         expect(t.toLowerCase(), `${page} cột ${key}`).not.toContain(`key: '${key}'`);
