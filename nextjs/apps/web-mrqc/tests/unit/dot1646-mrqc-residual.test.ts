@@ -106,7 +106,7 @@ describe('dot-1646 MRQC residual chắc chắn', () => {
   it('cham-diem POST: entity không rỗng, qxs 0..20, Code/bllx/zyh không trống', () => {
     expect(chamDiem).toContain(').min(1),');
     expect(chamDiem).toContain('qxs: z.number().int().min(0).max(20),'); // dot-1668 int, dot-1681 sua literal cu
-    expect(chamDiem).toContain('Code: z.string().refine((v) => v.trim().length > 0),');
+    expect(chamDiem).toContain('Code: z.string().trim().refine((v) => v.length > 0),'); // dot-1840 trim Code
     expect(chamDiem).toContain('bllx: z.string().trim().refine((v) => v.length > 0),'); // dot-1827 trim ma dich ghi
     expect(chamDiem).toContain('zyh: z.string().trim().refine((v) => v.length > 0),'); // dot-1827
     expect(chamDiem).not.toContain('qxs: z.number().nullable().optional(),');

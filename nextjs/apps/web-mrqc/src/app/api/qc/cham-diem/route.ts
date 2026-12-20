@@ -87,7 +87,12 @@ export async function GET(req: NextRequest) {
 const BodySchema = z.object({
   entity: z.array(
     z.object({
-      Code: z.string().refine((v) => v.trim().length > 0),
+      // dot-1840 (fix-forward verify dot-1827): Code đệm khoảng
+      // trắng trước đây ghi ScoreCode đệm, JOIN a.Code=b.ScoreCode
+      // exact ở gốc trượt nên điểm không hiện, kiểm trùng Code
+      // nguyên văn cũng để ' 1'/'1' lọt hai dòng cùng hạng mục;
+      // nay trim trước refine rỗng + kiểm trùng dot-1688.
+      Code: z.string().trim().refine((v) => v.length > 0),
       Name: z.string().optional(),
       Remark: z.string().optional(),
       // dot-1668: Score gốc decimal? là điểm trừ mỗi lỗi (hang-muc POST

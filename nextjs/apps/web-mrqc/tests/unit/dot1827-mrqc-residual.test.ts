@@ -50,7 +50,7 @@ describe('dot-1827: cham-diem trim mã đệm khoảng trắng', () => {
         entity: z
           .array(
             z.object({
-              Code: z.string().refine((v) => v.trim().length > 0),
+              Code: z.string().trim().refine((v) => v.length > 0), // dot-1840
               qxs: z.number().int().min(0).max(20),
               BlmbId: z.string().trim().optional(),
               Zyh: z.string().trim().optional(),

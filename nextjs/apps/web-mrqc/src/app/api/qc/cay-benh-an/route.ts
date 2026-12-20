@@ -17,7 +17,11 @@ import { DEMO_ORGANIZE_ID, getCenterBlwsTree } from '@/lib/manage-api';
 // gốc thành mã trống (rỗng khó hiểu); vắng param vẫn mặc định 01000,
 // ManageBrowse bỏ param rỗng nên client thật không bị chặn.
 const QuerySchema = z.object({
-  zyh: z.string().refine((v) => v.trim().length > 0).optional(),
+  // dot-1840: zyh đệm khoảng trắng (nhập tay/dán mã, kiểm
+  // trim phía client vẫn qua) trước đây gửi nguyên văn lên gốc so
+  // khớp exact nên trả rỗng như hồ sơ không có dữ liệu; nay trim
+  // như cham-diem dot-1827, rỗng/toàn khoảng trắng vẫn 400 như cũ.
+  zyh: z.string().trim().refine((v) => v.length > 0).optional(),
 });
 
 export async function GET(req: NextRequest) {

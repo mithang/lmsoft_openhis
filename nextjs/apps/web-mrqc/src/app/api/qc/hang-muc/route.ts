@@ -48,7 +48,12 @@ export async function GET(req: NextRequest) {
   try {
     const data = id
       ? await getItemMxData(Number(id), organizeId)
-      : await getZkxmList(sp.get('blmbId') ?? '', organizeId);
+      // dot-1840: blmbId đệm khoảng trắng (ô nhập tay mã loại mẫu
+      // HangMucClient) trước đây gửi nguyên văn làm keyword gốc
+      // lọc BlmbId exact nên trả rỗng như loại mẫu chưa có hạng
+      // mục; nay trim như bllx cham-diem dot-1827, rỗng thành ''
+      // như vắng param.
+      : await getZkxmList((sp.get('blmbId') ?? '').trim(), organizeId);
     return NextResponse.json({ ok: true, data, count: data.length });
   } catch (e) {
     return NextResponse.json(
@@ -75,7 +80,11 @@ const ItemSchema = z.object({
   // an toàn. Px là thứ tự hiển thị (ô client step=1) nhưng 1.5 vẫn
   // qua finite>=0; nay số nguyên miền an toàn, null/vắng giữ nguyên.
   Id: z.number().int().positive().refine(Number.isSafeInteger).nullable().optional(),
-  BlmbId: z.string().optional(),
+  // dot-1840: BlmbId insert đệm khoảng trắng (loadedFor từ ô
+  // nhập tay) trước đây ghi hạng mục mồ côi không khớp BlmbId
+  // nào khi GetZkxmList lọc exact; nay trim trước refine insert
+  // không rỗng dưới đây, update gốc bỏ qua BlmbId giữ nguyên.
+  BlmbId: z.string().trim().optional(),
   Bllmbmc: z.string().refine((v) => v.trim().length > 0),
   zklx: z.enum(['1', '2']),
   Code: z.string().optional(),

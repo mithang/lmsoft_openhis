@@ -85,7 +85,7 @@ describe('dot-1668 C: mã rỗng tường minh + tyzkxm lạ là 400', () => {
       ['app/api/qc/can-lam-sang/route.ts', 'jzh'],
     ] as const) {
       const src = read(p);
-      expect(src).toContain(`${field}: z.string().refine((v) => v.trim().length > 0).optional(),`);
+      expect(src).toContain(`${field}: z.string().trim().refine((v) => v.length > 0).optional(),`); // dot-1840 trim mã đệm
       expect(src).not.toContain(`${field}: z.string().optional(),`);
     }
   });

@@ -17,7 +17,11 @@ const QuerySchema = z.object({
   // dot-1668: jzh=''/' ' tường minh trước đây qua ?? mặc định và đi lên
   // gốc thành mã trống (rỗng khó hiểu); vắng param vẫn mặc định cũ,
   // ManageBrowse bỏ param rỗng nên client thật không bị chặn.
-  jzh: z.string().refine((v) => v.trim().length > 0).optional(),
+  // dot-1840: jzh đệm khoảng trắng (nhập tay/dán mã, kiểm
+  // trim phía client vẫn qua) trước đây gửi nguyên văn lên gốc so
+  // khớp exact nên trả rỗng như hồ sơ không có dữ liệu; nay trim
+  // như cham-diem dot-1827, rỗng/toàn khoảng trắng vẫn 400 như cũ.
+  jzh: z.string().trim().refine((v) => v.length > 0).optional(),
   // dot-1659: ksrq/jsrq phải là ngày/giờ có thật (lib/date-param);
   // chuỗi lạ/rỗng trước đây lên gốc thành 502 hoặc rơi về mặc định.
   ksrq: queryDateParam,

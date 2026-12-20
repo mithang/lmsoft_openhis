@@ -24,7 +24,12 @@ const QuerySchema = z.object({
   // chuỗi lạ/rỗng trước đây lên gốc thành 502 hoặc rơi về mặc định.
   ksrq: queryDateParam,
   jsrq: queryDateParam,
-  srz: z.string().optional(),
+  // dot-1840: srz đệm khoảng trắng (ô tìm kiếm nhập tay/dán)
+  // trước đây gửi nguyên văn lên gốc lọc exact/Contains nên
+  // ' 01000' trả rỗng như không có bệnh nhân; nay trim như
+  // keyword dot-1681/1827, rỗng/toàn khoảng trắng thành ''
+  // (không lọc) như vắng param.
+  srz: z.string().trim().optional(),
 });
 
 function toDateTime(v: string | undefined, endOfDay: boolean): string | undefined {
