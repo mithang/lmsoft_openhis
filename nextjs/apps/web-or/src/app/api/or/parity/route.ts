@@ -43,7 +43,9 @@ export async function POST(req: NextRequest) {
       },
       endpoint,
       params,
-      req.cookies.get(SSO_COOKIE)?.value,
+      // dot-1867: trim token SSO chuyển tiếp như dashboard (token đệm
+      // tra trượt phía .NET, token trắng gửi cookie rác).
+      req.cookies.get(SSO_COOKIE)?.value?.trim() || undefined,
     );
     return NextResponse.json({ ok: true, data });
   } catch (e) {

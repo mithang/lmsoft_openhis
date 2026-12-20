@@ -46,7 +46,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const today = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-  const ssoToken = (await cookies()).get(SSO_COOKIE)?.value;
+  // dot-1867: token SSO đệm khoảng trắng chuyển tiếp trần sang
+  // callParity -> cookie OR_... phía .NET tra trượt phiên, CreatorCode
+  // không resolve đúng user thật; token toàn khoảng trắng truthy còn
+  // gửi cookie rác. Bản sao sót trim validateSsoToken dot-1845 (chỉ
+  // adopt mới trim, đường parity/dashboard chưa) -> trim, trắng = vắng.
+  const ssoToken = (await cookies()).get(SSO_COOKIE)?.value?.trim() || undefined;
   const parityOperator = {
     // dot-1750: trim-pick như BFF parity.
     organizeId: operator.organizeId?.trim() || operator.topOrganizeId?.trim() || undefined,
