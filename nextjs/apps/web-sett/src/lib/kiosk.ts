@@ -110,8 +110,14 @@ export interface QueueTicket {
 export function buildQueueTicket(input: QueueTicketInput): QueueTicket {
   // dot-1590: phiếu in render thẳng ksmc/ysxm — object crash, toàn
   // khoảng trắng ô trống, queno Infinity/bool là số chờ giả.
+  // dot-1930: caller truyen thang r.ksmc/r.ysxm/r.ghsj dong tho
+  // (KioskLookup/QueueBoard, khong lop trim upstream) nen phieu dung
+  // san giu dem quanh CHAR, lech deptLabel/formatTextValue da trim
+  // dot-1909/1915 o cung dong hien thi (ban in qua formatTextValue
+  // chi che dem, object phieu van dem) -> trim hai dau tai goc,
+  // khoang trang giua giu, blank/object/so huu han nhu cu.
   const text = (v: unknown): string | null =>
-    typeof v === 'string' && v.trim() !== '' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
+    typeof v === 'string' && v.trim() !== '' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
   const src = (input ?? {}) as QueueTicketInput;
   return {
     queno: typeof src.queno === 'number' && Number.isFinite(src.queno) ? src.queno : null,

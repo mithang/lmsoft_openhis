@@ -378,8 +378,13 @@ export function QueueBoard({
   function callNumber(row: QueueRow) {
     const key = queueRowKey(row);
     const now = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+    // dot-1930: row dong tho bffObjectRows/snapshot khong lop trim
+    // upstream, entry luot goi (brxm/ksmc/ysxm) giu dem quanh CHAR
+    // lech queueRowKey/buildCallAnnouncement/formatTextValue da trim
+    // (render qua formatTextValue chi che dem, entry van dem) ->
+    // trim hai dau tai goc nhu anh em, blank/object/so nhu cu.
     const textOrNull = (v: unknown): string | null =>
-      typeof v === 'string' && v.trim() !== '' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
+      typeof v === 'string' && v.trim() !== '' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
     const entry: CalledEntry = {
       key,
       queno: typeof row.queno === 'number' && Number.isFinite(row.queno) ? row.queno : null,
