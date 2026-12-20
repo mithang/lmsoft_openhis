@@ -89,7 +89,8 @@ describe('dot-1913 CisWorkspace ô generic phân xử từng cột', () => {
 
   it('source-lock: CisWorkspace qua workspaceCellArg, Patient360/boolean chủ đích không đổi', () => {
     const ws = src('components/CisWorkspace.tsx');
-    expect(ws).toContain('{formatCellValue(workspaceCellArg(r[c], c, slug), c)}');
+    // dot-2058: Paralist format riêng trước, còn lại như dot-1913.
+    expect(ws).toContain('workspaceCellText(r[c], c) ?? formatCellValue(workspaceCellArg(r[c], c, slug), c)');
     expect(ws).not.toContain('typeof r[c] === \'string\'');
     // Patient360: cell() giữ nguyên; banner date string-only qua
     // firstNonBlank, tên/khoa đã normalizeYplxCode.

@@ -317,7 +317,10 @@ export function isBaseTokenInvalidError(e: unknown): boolean {
   // lỗi nghiệp vụ khác dù message nhắc token cũng không retry.
   const subCode = (e as { subCode?: unknown } | null)?.subCode;
   if (typeof subCode === 'string' && subCode) return subCode === 'TOKEN_IS_EXPIRED';
-  const msg = e instanceof Error ? e.message : String(e ?? '');
+  // dot-2058: throw non-Error (mảng ['token invalid']/object
+  // toString giả/bool) không qua String(e) khớp giả rồi retry
+  // ghi; chỉ Error.message/chuỗi thật mới xét (mẫu dot-2057).
+  const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
   return /token/i.test(msg) && /(không hợp lệ|hết hạn|invalid|expired|bắt buộc|required)/i.test(msg);
 }
 

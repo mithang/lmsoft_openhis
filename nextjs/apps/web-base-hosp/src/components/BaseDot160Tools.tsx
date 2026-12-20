@@ -2,6 +2,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
+import { isDecimalText } from '@/lib/decimal-precision';
+import { identityText } from '@/lib/identity-text';
 
 /**
  * UI thật cho 3 backend Base dot-147 trước đây chưa có giao diện (dot-160),
@@ -23,7 +25,11 @@ async function bffGet(action: string, params: Record<string, string>): Promise<u
   const qs = new URLSearchParams({ action, ...params });
   const res = await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  // dot-2058: error object/mảng không thành '[object Object]'.
+  if (!res.ok || !json?.ok)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
   return json.data;
 }
 
@@ -34,7 +40,11 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
     body: JSON.stringify({ action, ...payload }),
   });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  // dot-2058: error object/mảng không thành '[object Object]'.
+  if (!res.ok || !json?.ok)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
   return json.data;
 }
 
@@ -87,7 +97,12 @@ export function ChargeItemYbblForm() {
     setNotice('');
     try {
       const data = await bffGet('SysChargeItem_GetYbbxblData', { keyValue: xmbm.trim() });
-      const list = Array.isArray(data) ? (data as Row[]) : [];
+      // dot-2058: dòng không phải object bỏ (render/save crash).
+      const list = Array.isArray(data)
+        ? (data as unknown[]).filter(
+            (r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r),
+          )
+        : [];
       setRows(list);
       setLoaded(true);
       setLoadedCode(xmbm.trim());
@@ -109,11 +124,20 @@ export function ChargeItemYbblForm() {
     }
     for (const r of rows) {
       for (const f of YBBL_FIELDS) {
-        if (String(r[f.name] ?? '').trim() === '') {
+        // dot-2058: tỉ lệ mảng ['5']/bool true/object không qua
+        // String/Number thành số rồi gửi nguyên trong entityList
+        // (bool hiện trống ở ô number nhưng Number(true)=1 qua).
+        if (identityText(r[f.name]) === '') {
           setError(`${f.label} không được để trống.`);
           return;
         }
-        const v = Number(r[f.name]);
+        // dot-2058: Number() ép cả '0x10' thành 16 rồi gửi chuỗi
+        // gốc cho backend decimal; chỉ nhận text thập phân thật.
+        if (!isDecimalText(identityText(r[f.name]))) {
+          setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
+          return;
+        }
+        const v = Number(identityText(r[f.name]));
         if (!Number.isFinite(v) || v < 0 || v > 100) {
           setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
           return;
@@ -127,7 +151,15 @@ export function ChargeItemYbblForm() {
       await bffPost('SysChargeItem_SaveYbblValue', {
         xmbm: loadedCode,
         xmmc: loadedName,
-        entityList: rows,
+        // dot-2058: trim đệm trắng quanh số, không qua Number()
+        // nên không mất chữ số thập phân đã gõ/nạp.
+        entityList: rows.map((r) => {
+          const out: Row = { ...r };
+          for (const f of YBBL_FIELDS) {
+            if (typeof out[f.name] === 'string') out[f.name] = (out[f.name] as string).trim();
+          }
+          return out;
+        }),
       });
       setNotice('Đã lưu tỉ lệ BHYT.');
     } catch (e) {
@@ -176,8 +208,9 @@ export function ChargeItemYbblForm() {
             </thead>
             <tbody>
               {rows.map((r, i) => (
-                <tr key={String(r.xzId ?? '').trim() || i} className="border-b border-slate-100">
-                  <td className="px-2 py-2">{String(r.xzmc ?? '').trim() || String(r.xzId ?? '').trim() || '—'}</td>
+                <tr key={identityText(r.xzId) || i} className="border-b border-slate-100">
+                  {/* dot-2058: tên/mã object/bool/Infinity -> '—'. */}
+                  <td className="px-2 py-2">{identityText(r.xzmc) || identityText(r.xzId) || '—'}</td>
                   {YBBL_FIELDS.map((f) => (
                     <td key={f.name} className="px-2 py-2">
                       <input
@@ -187,8 +220,8 @@ export function ChargeItemYbblForm() {
                         max={100}
                         step="any"
                         inputMode="decimal"
-                        aria-label={`${f.label} — ${String(r.xzmc ?? r.xzId ?? '—')}`}
-                        value={String(r[f.name] ?? '')}
+                        aria-label={`${f.label} — ${identityText(r.xzmc) || identityText(r.xzId) || '—'}`}
+                        value={identityText(r[f.name])}
                         onChange={(e) =>
                           setRows(rows.map((row, j) => (j === i ? { ...row, [f.name]: e.target.value } : row)))
                         }

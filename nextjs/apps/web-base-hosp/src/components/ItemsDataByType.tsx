@@ -137,7 +137,11 @@ export function ItemsDataByType() {
           data?: unknown;
           error?: string;
         } | null;
-        if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+        // dot-2058: error object/mảng không thành '[object Object]'.
+        if (!res.ok || !json?.ok)
+          throw new Error(
+            typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+          );
         if (!cancelled) setNodes(itemsTypeNodesFromData(json.data));
       })
       .catch((e) => {

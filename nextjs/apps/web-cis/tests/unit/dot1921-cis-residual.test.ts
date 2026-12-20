@@ -103,7 +103,7 @@ describe('dot-1921 CisWorkspace allowlist mở rộng fixture dot-1336', () => {
     expect(fixture).toContain('Gender: true');
     expect(fixture).toContain('bdsfxm: false');
     const ws = src('components/CisWorkspace.tsx');
-    expect(ws).toContain('{formatCellValue(workspaceCellArg(r[c], c, slug), c)}');
+    expect(ws).toContain('workspaceCellText(r[c], c) ?? formatCellValue(workspaceCellArg(r[c], c, slug), c)'); // dot-2058
     expect(src('components/LisPacsBrowser.tsx')).toContain(
       "key: 'yjbz', header: 'Có yêu cầu'",
     );

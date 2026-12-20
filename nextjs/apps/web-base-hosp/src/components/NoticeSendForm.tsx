@@ -30,7 +30,12 @@ export function NoticeSendForm() {
         setResult({ ok: true, text: `Đã gửi thông báo tới ${user.trim()} qua API gốc.` });
         setMessage('');
       } else {
-        setResult({ ok: false, text: json?.detail || json?.error || `Gửi thất bại (HTTP ${r.status})` });
+        // dot-2058: detail/error object/mảng render crash React/
+        // '[object Object]'; chỉ chuỗi thật, trắng lùi fallback.
+        const detail = [json?.detail, json?.error].find(
+          (v): v is string => typeof v === 'string' && v.trim() !== '',
+        );
+        setResult({ ok: false, text: detail?.trim() || `Gửi thất bại (HTTP ${r.status})` });
       }
     } catch (e) {
       setResult({ ok: false, text: friendlyErrorMessage(e, 'Gửi thất bại') });
