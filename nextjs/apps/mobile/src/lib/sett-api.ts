@@ -189,8 +189,19 @@ export type RegistrationRow = z.infer<typeof RegistrationRowSchema>;
 
 export const RegistrationListSchema = z.object({
   list: z.array(RegistrationRowSchema),
+  // dot-2090: pagination z.number() trần nhận page/rows/records/total
+  // vô cực (JSON 1e999)/âm/thập phân thành phân trang giả — backend
+  // PatientQueryService clamp page/rows >= 1, records/total là int
+  // >= 0 (Pagination.total), cùng ngưỡng parseSchedulePagination
+  // dot-1593 + total int().nonnegative() dot-2082. Sai dạng fail-closed
+  // như total các portal; payload hợp lệ không đổi.
   pagination: z
-    .object({ page: z.number().optional(), rows: z.number().optional(), records: z.number().optional(), total: z.number().optional() })
+    .object({
+      page: z.number().int().min(1).optional(),
+      rows: z.number().int().min(1).optional(),
+      records: z.number().int().nonnegative().optional(),
+      total: z.number().int().nonnegative().optional(),
+    })
     .passthrough()
     .nullable()
     .optional(),
