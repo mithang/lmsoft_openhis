@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { actionSuccessText, columnCellText, firstNonEmptyText, gridPageRows, isEmptyCellValue, lookupNestedRows, lookupObjectRows, resolveSelectDisplay, trimmedFieldValues, type LookupNestedSection } from '@/lib/or-lookup';
+import { actionSuccessText, columnCellText, firstNonEmptyText, gridPageRows, isEmptyCellValue, lookupNestedRows, lookupObjectRows, orRowKey, resolveSelectDisplay, trimmedFieldValues, type LookupNestedSection } from '@/lib/or-lookup';
 import type { CatalogOption } from '@/lib/or-catalog-options';
 
 /**
@@ -165,7 +165,7 @@ export function DataTable({ columns, rows }: { columns: Column[]; rows: Row[] })
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={String(r.Id ?? r.id ?? i)} className="border-b border-slate-100">
+            <tr key={orRowKey(r, i)} className="border-b border-slate-100">
               {columns.map((c) => (
                 <td key={c.key} className="px-2 py-2 align-top">
                   {columnCellText(c, r[c.key], cell)}

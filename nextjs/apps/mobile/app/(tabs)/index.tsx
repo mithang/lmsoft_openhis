@@ -108,7 +108,7 @@ export default function HomeScreen() {
       <BlockedBanner
         kind="BLOCKED-MOBILE-TOKEN"
         title="Dữ liệu có phân quyền chưa dùng được"
-        endpoint="POST api/system/GetMenuList, api/organize/OrgList, api/sysuser/GetSysUserPage..."
+        endpoint="POST api/system/GetMenuList, api/organize/OrgList, api/sysuser/GetSysUserPage…"
         unlock="Mã truy cập web đã mở qua máy chủ; ứng dụng di động không giữ thông tin xác thực dịch vụ nên cần bệnh viện cấp mã truy cập riêng cho ứng dụng di động."
       />
     </ScrollView>

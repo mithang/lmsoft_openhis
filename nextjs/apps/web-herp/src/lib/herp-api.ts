@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
 import { herpApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { herpVietnamTimestamp } from './herp-date';
+import { identityText } from './identity-text';
 import { HERP_UPLOAD_TOO_LARGE_MESSAGE, isHerpUploadTooLarge } from './upload';
 
 /**
@@ -67,24 +68,37 @@ export function buildHerpEnvelope(
   organizeId: string,
   now = new Date(),
 ): Record<string, unknown> {
+  // dot-2065: envelope/identity qua identityText — organizeId/token/
+  // identity object/mảng/bool/Infinity (cast runtime) không thành
+  // '[object Object]'/'true' gửi backend; deptCode/warehouseId payload
+  // rác lùi identity thật thay vì thắng envelope.
   return {
     ...payload,
     AppId: HERP_APP_ID,
-    OrganizeId: organizeId,
-    Token: token,
+    OrganizeId: identityText(organizeId),
+    Token: identityText(token),
     TokenType: HERP_TOKEN_TYPE,
     Timestamp: formatHerpTimestamp(now),
-    userCode: identity.userCode,
-    rygh: identity.rygh,
-    userName: identity.userName,
+    userCode: identityText(identity.userCode),
+    rygh: identityText(identity.rygh),
+    userName: identityText(identity.userName),
     // deptCode/warehouseId là tham số lọc nghiệp vụ (chọn kho/khoa đích như
     // web gốc) nên payload được thắng; identity còn lại envelope ghi đè.
-    deptCode: typeof payload.deptCode === 'string' && payload.deptCode ? payload.deptCode : identity.deptCode,
-    deptName: identity.deptName,
-    staffId: identity.staffId,
-    warehouseId:
-      typeof payload.warehouseId === 'string' && payload.warehouseId ? payload.warehouseId : identity.warehouseId,
+    deptCode: identityText(payload.deptCode) || identityText(identity.deptCode),
+    deptName: identityText(identity.deptName),
+    staffId: identityText(identity.staffId),
+    warehouseId: identityText(payload.warehouseId) || identityText(identity.warehouseId),
   };
+}
+
+/** dot-2065: form field envelope upload — chỉ chuỗi/số hữu hạn qua
+ * identityText; object/mảng/bool/Infinity thành '' thay vì
+ * String(v ?? '') biến ['x'] thành 'x' giả / object thành
+ * '[object Object]' trong multipart gửi Herp.API. */
+export function herpEnvelopeFormEntries(
+  envelope: Record<string, unknown>,
+): [string, string][] {
+  return Object.entries(envelope).map(([k, v]) => [k, identityText(v)]);
 }
 
 export const HerpRowSchema = z.record(z.string(), z.unknown());
@@ -316,7 +330,7 @@ export async function uploadHerpFile(
     const form = new FormData();
     form.append('file', file, file.name);
     const envelope = buildHerpEnvelope({}, token, ctx.identity, ctx.organizeId);
-    for (const [k, v] of Object.entries(envelope)) form.append(k, String(v ?? ''));
+    for (const [k, v] of herpEnvelopeFormEntries(envelope)) form.append(k, v);
     let res: Response;
     try {
       res = await fetch(`${herpApiUrl()}/api/Herp/${action}`, {

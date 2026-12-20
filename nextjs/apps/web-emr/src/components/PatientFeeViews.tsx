@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { btnCls, inputCls, useBff, type Row } from '@/components/EmrUi';
 import { formatCellValue } from '@his-next/i18n';
-import { FEE_ITEMS, SETTLEMENT_COLUMNS, formatFee, hasFeeData } from '@/lib/patient-fee';
+import { FEE_ITEMS, SETTLEMENT_COLUMNS, formatFee, hasFeeData, settlementRowKey } from '@/lib/patient-fee';
 
 /**
  * Phí bệnh nhân / phí BHYT (dot-160): nhập số nhập viện (zyh) → BFF
@@ -161,7 +161,7 @@ export function PatientInsuranceFeeView({ initialZyh = '' }: { initialZyh?: stri
                     </thead>
                     <tbody>
                       {settlements.map((r, i) => (
-                        <tr key={String(r.jsnm ?? i)} className="border-b border-slate-100">
+                        <tr key={settlementRowKey(r, i)} className="border-b border-slate-100">
                           {SETTLEMENT_COLUMNS.map((c) => (
                             <td key={c.key} className="px-2 py-2 text-slate-800">
                               {money.has(c.key)

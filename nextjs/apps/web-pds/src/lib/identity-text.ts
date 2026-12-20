@@ -36,3 +36,34 @@ export function scalarFormText(v: unknown): string {
   if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return '';
 }
+
+/** dot-2065: mã số nội bộ (ypId) — số nguyên không âm hữu hạn hoặc
+ * chuỗi toàn chữ số (trim) giữ nguyên văn ('0980'); mảng ['980']/
+ * object/bool/Infinity/NaN/chuỗi 'Infinity'/số thập phân/âm -> ''
+ * như thiếu mã, không thành mã giả tra BFF (regex ^\\d+$ phía route). */
+export function numericIdText(v: unknown): string {
+  if (typeof v === 'number') {
+    return Number.isInteger(v) && v >= 0 ? String(v) : '';
+  }
+  if (typeof v === 'string') {
+    const s = v.trim();
+    return /^\d+$/.test(s) ? s : '';
+  }
+  return '';
+}
+
+/** dot-2065: ô cấp/số hiển thị (yjbmjb) — chuỗi thật (trim, chặn
+ * 'Infinity'/'NaN')/số hữu hạn giữ; null/object/mảng/bool/
+ * Infinity/NaN -> '—' thay String(...) hiện 'true'/'1' giả từ [1]. */
+export function finiteCellText(v: unknown): string {
+  const s = identityText(v);
+  return s === '' ? '—' : s;
+}
+
+/** dot-2065: khóa React từ identity đã guard + index — mã thật vẫn
+ * phân biệt dòng trùng mã, mã rác thành 'row-<index>' thay khóa
+ * '[object Object]' trùng nhau mọi dòng. */
+export function identityRowKey(id: unknown, index: number): string {
+  const s = identityText(id);
+  return s === '' ? `row-${index}` : `${s}-${index}`;
+}
