@@ -89,8 +89,13 @@ export type UserSortKey = keyof typeof USER_SORT_FIELDS;
 /** Chỉ `Account` đã verify sống (probe asc/desc); các key còn lại là tên
  * property trong projection SysUserVO của vendor (đọc code, chưa probe live). */
 export function resolveVendorSort(sort: string | null | undefined): string {
-  const key = (sort ?? 'account') as UserSortKey;
-  return USER_SORT_FIELDS[key] ?? USER_SORT_FIELDS.account;
+  const key = sort ?? 'account';
+  // Object.hasOwn: key prototype (constructor/toString/__proto__/...) không
+  // phải sort hợp lệ — tra thẳng USER_SORT_FIELDS[key] sẽ trả hàm kế thừa
+  // từ Object.prototype thay vì fallback (dot-539, carry dot-519).
+  return Object.hasOwn(USER_SORT_FIELDS, key)
+    ? USER_SORT_FIELDS[key as UserSortKey]
+    : USER_SORT_FIELDS.account;
 }
 
 export interface SysUserPageOptions {
