@@ -198,6 +198,48 @@ export function filterJoinedFormulations(rows: JoinedFormulation[], q: string, y
   });
 }
 
+/**
+ * Mã cách dùng/dạng bào chế ở biên client (dot-1806): rows BFF qua
+ * JSON cast + objectRows chỉ bảo đảm là object, nên yfCode/jxCode
+ * số/object/thiếu từng làm `r.yfCode.trim()` vỡ cả bảng từ điển
+ * (khóa dòng + nút Chép mã) vì 1 dòng lệch kiểu, như nullableStr
+ * phía BFF dot-1775. Chỉ chuỗi/số hữu hạn mới là mã (trim), sai
+ * kiểu thành '' để nút chép disabled tường minh.
+ */
+export function drugUsageCode(v: unknown): string {
+  return normalizeYplxCode(v);
+}
+
+/** Khóa dòng cách dùng duy nhất theo trang (dot-1806): trùng yfCode
+ * từng trùng khóa React như CatalogClient dot-1795; mã thiếu/sai
+ * kiểu lùi 'row', hậu tố vị trí luôn có như bảng dạng bào chế. */
+export function drugUsageRowKey(
+  row: { yfCode?: unknown } | null | undefined,
+  index: number,
+): string {
+  return `${drugUsageCode(row?.yfCode) || 'row'}-${index}`;
+}
+
+/**
+ * Tên cách dùng đã join hiển thị (dot-1806): yfNames/yfCodes từ
+ * JSON cast không phải mảng, hoặc phần tử số/object/null, từng làm
+ * `r.yfNames.map((n) => (n ?? '').trim())` vỡ cả bảng dạng bào
+ * chế. Tên trống/sai kiểu lùi mã cùng vị trí, cả hai thiếu -> '—'
+ * như cũ; không còn mảng nào dùng được -> '—'.
+ */
+export function joinedUsageNames(row: unknown): string {
+  const r =
+    row !== null && typeof row === 'object'
+      ? (row as { yfNames?: unknown; yfCodes?: unknown })
+      : {};
+  const names = Array.isArray(r.yfNames) ? r.yfNames : [];
+  const codes = Array.isArray(r.yfCodes) ? r.yfCodes : [];
+  const parts = names.map(
+    (n, i) => drugUsageCode(n) || drugUsageCode(codes[i]) || '—',
+  );
+  return parts.join(', ') || '—';
+}
+
 /** Tham số phân trang query (dot-1607): đệm/trắng/thập phân/NaN/
  * Infinity/âm -> số nguyên >=1 (trần tùy chọn); trước đây Number(...)
  * giữ 2.5/Infinity nên slice lệch và hiện 'Trang 2.5/Infinity'. */

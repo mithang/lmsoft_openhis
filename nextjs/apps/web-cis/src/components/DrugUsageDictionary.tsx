@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { yplxLabel } from '@/lib/drug-usage-dict';
+import {
+  drugUsageCode,
+  drugUsageRowKey,
+  joinedUsageNames,
+  yplxLabel,
+} from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
 import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
@@ -248,7 +253,7 @@ export function DrugUsageDictionary() {
                 <AppTable
                   caption="Danh sách cách dùng thuốc"
                   rows={usage.rows}
-                  getRowKey={(r, i) => r.yfCode.trim() || String(i)}
+                  getRowKey={(r, i) => drugUsageRowKey(r, i)}
                   columns={[
                     {
                       key: 'yfCode',
@@ -261,11 +266,17 @@ export function DrugUsageDictionary() {
                     {
                       key: 'copy',
                       header: 'Chép mã',
-                      render: (r) => (
-                        <AppButton type="button" variant="secondary" disabled={!r.yfCode.trim()} onClick={() => void copyYfCode(r.yfCode.trim())}>
-                          {copiedCode !== null && copiedCode === r.yfCode.trim() && !copyFailed ? 'Đã chép' : `Chép mã ${displayText(r.yfCode)}`}
-                        </AppButton>
-                      ),
+                      // dot-1806: yfCode số/object/thiếu từ JSON cast
+                      // không vỡ bảng; mã chuẩn hoá một lần cho
+                      // disabled/copy/so 'Đã chép'/nhãn.
+                      render: (r) => {
+                        const code = drugUsageCode(r.yfCode);
+                        return (
+                          <AppButton type="button" variant="secondary" disabled={!code} onClick={() => void copyYfCode(code)}>
+                            {copiedCode !== null && copiedCode === code && !copyFailed ? 'Đã chép' : `Chép mã ${displayText(code || r.yfCode)}`}
+                          </AppButton>
+                        );
+                      },
                     },
                   ]}
                 />
@@ -330,7 +341,7 @@ export function DrugUsageDictionary() {
                 <AppTable
                   caption="Quan hệ dạng bào chế và cách dùng"
                   rows={forms.rows}
-                  getRowKey={(r, i) => `${r.jxCode}-${i}`}
+                  getRowKey={(r, i) => `${drugUsageCode(r.jxCode) || 'row'}-${i}`}
                   columns={[
                     {
                       key: 'jxCode',
@@ -342,7 +353,7 @@ export function DrugUsageDictionary() {
                       header: 'Cách dùng kèm theo (tên đã join)',
                       render: (r) => (
                         <span className="break-words">
-                          {r.yfNames.map((n, i) => (n ?? '').trim() || r.yfCodes[i] || '—').join(', ') || '—'}
+                          {joinedUsageNames(r)}
                           <span className="block text-xs text-slate-500">Mã: {displayText(r.yfCode)}</span>
                         </span>
                       ),
