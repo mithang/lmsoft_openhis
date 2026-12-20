@@ -9,7 +9,13 @@
  * (Locked/AllowEdit) + checkbox form, xử lý riêng tại chỗ.
  */
 export function identityText(v: unknown): string {
-  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'string') {
+    // dot-2067: chuỗi 'Infinity'/'NaN' dạng chữ cũng là rác như số
+    // không hữu hạn (CIS/SSO dot-2064 đã chặn, base còn lọt làm mã
+    // chọn/gửi được qua identityText dùng một mình).
+    const s = v.trim();
+    return /^[+-]?(Infinity|NaN)$/.test(s) ? '' : s;
+  }
   if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return '';
 }
