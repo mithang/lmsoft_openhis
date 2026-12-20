@@ -107,8 +107,8 @@ describe('dot-1646 MRQC residual chắc chắn', () => {
     expect(chamDiem).toContain(').min(1),');
     expect(chamDiem).toContain('qxs: z.number().int().min(0).max(20),'); // dot-1668 int, dot-1681 sua literal cu
     expect(chamDiem).toContain('Code: z.string().refine((v) => v.trim().length > 0),');
-    expect(chamDiem).toContain('bllx: z.string().refine((v) => v.trim().length > 0),');
-    expect(chamDiem).toContain('zyh: z.string().refine((v) => v.trim().length > 0),');
+    expect(chamDiem).toContain('bllx: z.string().trim().refine((v) => v.length > 0),'); // dot-1827 trim ma dich ghi
+    expect(chamDiem).toContain('zyh: z.string().trim().refine((v) => v.length > 0),'); // dot-1827
     expect(chamDiem).not.toContain('qxs: z.number().nullable().optional(),');
   });
 });

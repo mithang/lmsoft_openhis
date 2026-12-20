@@ -50,9 +50,17 @@ export async function GET(req: NextRequest) {
   // chưa có hạng mục — client mặc định chưa chọn loại mẫu vẫn bấm
   // Tải được, loadedFor rỗng rồi Lưu mới 400 (POST cùng route đã đòi
   // bllx/zyh không trống từ dot-1646). Nay 400 ngay tại GET.
-  const bllx = sp.get('bllx') ?? '';
-  const zyh = sp.get('zyh') ?? '';
-  if (!bllx.trim() || (tyzkxm !== '1' && !zyh.trim())) {
+  // dot-1827: bllx/zyh/keyword đệm khoảng trắng (ô nhập tay/dán mã
+  // ở ChamDiemClient, kiểm trim phía client vẫn qua) trước đây gửi
+  // nguyên văn lên gốc so khớp exact — BlmbId=' MB1' trả bảng rỗng
+  // như loại mẫu chưa có hạng mục, Zyh=' 01000' trượt LEFT JOIN
+  // Mr_Qc_Score nên qxs toàn 0 như hồ sơ chưa chấm, rồi POST cùng
+  // mã đệm ghi dòng điểm mồ côi thay vì cập nhật điểm thật. Nay
+  // trim mã/từ khóa như dutyCode/keyword nhan-vien (dot-1681) và
+  // keyword cai-dat; mã không đệm giữ nguyên, rỗng vẫn 400 cũ.
+  const bllx = (sp.get('bllx') ?? '').trim();
+  const zyh = (sp.get('zyh') ?? '').trim();
+  if (!bllx || (tyzkxm !== '1' && !zyh)) {
     return NextResponse.json(
       { ok: false, error: 'Thiếu mã loại mẫu bệnh án hoặc số nhập viện' },
       { status: 400 },
@@ -61,7 +69,7 @@ export async function GET(req: NextRequest) {
   try {
     const data =
       tyzkxm === '1'
-        ? await getTyzkxm(bllx, sp.get('keyword') ?? '', organizeId)
+        ? await getTyzkxm(bllx, (sp.get('keyword') ?? '').trim(), organizeId)
         : await getScoreData(bllx, zyh, organizeId);
     return NextResponse.json({ ok: true, data, count: data.length });
   } catch (e) {
@@ -90,15 +98,21 @@ const BodySchema = z.object({
       Score: z.number().finite().min(0).nullable().optional(),
       qxs: z.number().int().min(0).max(20),
       ysc: z.number().int().nullable().optional(),
-      BlmbId: z.string().optional(),
-      Zyh: z.string().optional(),
+      // dot-1827: trim mã đích ghi như bllx/zyh cấp ngoài dưới đây
+      // để refine khớp đích (dot-1688) so trên mã đã trim và payload
+      // gửi gốc không còn mã đệm tạo dòng điểm mồ côi.
+      BlmbId: z.string().trim().optional(),
+      Zyh: z.string().trim().optional(),
     // dot-1695: entity .strict() — khóa lạ trong dòng (vd Id hạng
     // mục khác) bị strip im lặng; client dựng đúng 7 khóa/dòng.
     }).strict(),
   ).min(1),
-  bllx: z.string().refine((v) => v.trim().length > 0),
+  // dot-1827: trim trước refine rỗng — SaveScoreDate gốc xóa/ghi
+  // theo Zyh/BllxId exact nên mã đệm khoảng trắng ghi điểm sang
+  // hồ sơ/loại mẫu mồ côi mà vẫn báo lưu thành công.
+  bllx: z.string().trim().refine((v) => v.length > 0),
   blmc: z.string().optional(),
-  zyh: z.string().refine((v) => v.trim().length > 0),
+  zyh: z.string().trim().refine((v) => v.length > 0),
   // dot-1688: entity trùng Code (hai dòng qxs khác nhau cho cùng hạng
   // mục — thứ tự thắng mơ hồ) hoặc Zyh/BlmbId trong entity lệch
   // zyh/bllx cấp ngoài (đích ghi hai nghĩa: gốc có thể chấm nhầm hồ

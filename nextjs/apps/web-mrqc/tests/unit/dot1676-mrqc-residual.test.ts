@@ -26,7 +26,7 @@ describe('dot-1676 A: cham-diem GET đòi bllx/zyh không trống', () => {
   const client = read('components/ChamDiemClient.tsx');
 
   it('BFF chặn 400 trước khi gọi gốc, cả nhánh tyzkxm', () => {
-    expect(route).toContain("if (!bllx.trim() || (tyzkxm !== '1' && !zyh.trim())) {");
+    expect(route).toContain("if (!bllx || (tyzkxm !== '1' && !zyh)) {"); // dot-1827 bllx/zyh da trim truoc
     expect(route).toContain("error: 'Thiếu mã loại mẫu bệnh án hoặc số nhập viện'");
     expect(route).not.toContain("getScoreData(sp.get('bllx') ?? '', sp.get('zyh') ?? '', organizeId)");
     expect(route).toContain('await getTyzkxm(bllx,');
