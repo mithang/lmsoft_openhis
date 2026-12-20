@@ -1002,7 +1002,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // suggestionsAction (không phụ thuộc field khác): nạp options live
   // một lần theo khai báo field.
   const liveFieldsKey = JSON.stringify(
-    config.fields
+    // dot-1872: searchFields select FK (vd sfdl loc Hang muc phi
+    // theo ChargeCategory_GetTreeSelectJson nhu toolbar goc) nap
+    // live options cung duong fields; searchField tinh (zt) khong
+    // dict/optionsAction nen khong vao day, trang cu giu nguyen.
+    [...config.fields, ...(config.searchFields ?? [])]
       .filter((f) => (f.dictCode || f.optionsAction || f.suggestionsAction) && !f.optionsDependsOn)
       .map((f) => [
         f.name,
@@ -1644,7 +1648,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   void load(1, keyword, next);
                 }}
               >
-                {(f.options ?? []).map((o) => (
+                {[
+                  ...(f.options ?? []),
+                  // dot-1872: options live cua searchField FK sau
+                  // option tinh goc ('' ==Vui long chon==), bo trung
+                  // value tinh de khong trung key.
+                  ...(dictOptions[f.name] ?? []).filter(
+                    (o) => !(f.options ?? []).some((s) => s.value === o.value),
+                  ),
+                ].map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
               </select>
