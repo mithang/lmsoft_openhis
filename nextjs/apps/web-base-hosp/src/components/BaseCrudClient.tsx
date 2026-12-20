@@ -117,7 +117,9 @@ export function fieldVisibleInForm(
   form: Record<string, string>,
 ): boolean {
   if (!field.showWhen) return true;
-  return (form[field.showWhen.field] ?? '') === field.showWhen.equals;
+  // dot-1950: gia tri preload dem trang (' 1 ') khong khop equals
+  // lam field an + submit bo qua; trim hai phia, khong gop hoa/thuong.
+  return (form[field.showWhen.field] ?? '').trim() === field.showWhen.equals.trim();
 }
 
 /** dot-1749: gia tri gui entity cua 1 field form: rong + khong khai
@@ -146,12 +148,14 @@ export function conditionalPreloadValue(
 ): string {
   if (
     field.showWhen &&
-    String(src[field.showWhen.field] ?? '') !== field.showWhen.equals
+    // dot-1950: showWhen dem trang mat preload; gia tri tra ve dem
+    // trang khong khop option select da trim (submit von trim).
+    String(src[field.showWhen.field] ?? '').trim() !== field.showWhen.equals.trim()
   ) {
     return field.defaultValue ?? '';
   }
   const v = src[field.preloadFrom ?? field.name];
-  return v == null ? (field.defaultValue ?? '') : String(v);
+  return v == null ? (field.defaultValue ?? '') : String(v).trim();
 }
 
 /** dot-1737: tab khang sinh form thuoc goc (SysMedicineAdd /
@@ -166,8 +170,10 @@ export function antibioticQxjbFromType(
   fieldName: string,
   value: string,
 ): string | null {
-  if (fieldName === 'kssType1') return value ? (value.split('|')[1] ?? '0') : '0';
-  if (fieldName === 'kssType2') return value ? (value.split('|')[1] ?? null) : null;
+  // dot-1950: value dem trang ' 5| 1 ' suy qxjb dem khong khop option.
+  const v = value.trim();
+  if (fieldName === 'kssType1') return v ? ((v.split('|')[1] ?? '0').trim() || '0') : '0';
+  if (fieldName === 'kssType2') return v ? ((v.split('|')[1] ?? '').trim() || null) : null;
   return null;
 }
 
@@ -175,7 +181,8 @@ export function antibioticFormFromKss(
   data: Record<string, unknown> | null | undefined,
 ): Record<string, string> {
   if (!data || typeof data !== 'object') return {};
-  const str = (v: unknown) => (v == null ? '' : String(v));
+  // dot-1950: id/qxjb dem trang thanh value ' 5 | 1 ' khong khop option.
+  const str = (v: unknown) => (v == null ? '' : String(v).trim());
   const qxjb = str(data.qxjb) || '0';
   const type = (v: unknown) => {
     const id = str(v);
@@ -233,11 +240,12 @@ export function antibioticKssEntity(
  * {result:{id,message}}; phong ca {id}/chuoi thang). */
 export function antibioticAckId(data: unknown): string {
   const r = (data as { result?: unknown } | null)?.result;
-  if (typeof r === 'string' && r) return r;
+  // dot-1950: Id dem trang gan entity.kssId dem (payload lech ma goc).
+  if (typeof r === 'string' && r.trim()) return r.trim();
   const id =
     (r as Record<string, unknown> | null)?.id ??
     (data as Record<string, unknown> | null)?.id;
-  return id == null ? '' : String(id);
+  return id == null ? '' : String(id).trim();
 }
 
 /** dot-1737: validate khoang lieu/tan suat goc (min khong lon hon
@@ -245,7 +253,7 @@ export function antibioticAckId(data: unknown): string {
 export function antibioticRangeError(
   form: Record<string, string>,
 ): string | null {
-  if ((form.isKss ?? '') !== '1') return null;
+  if ((form.isKss ?? '').trim() !== '1') return null; // dot-1950: isKss dem bo qua validate khoang
   const pair = (a: string, b: string, msg: string) => {
     const va = (form[a] ?? '').trim();
     const vb = (form[b] ?? '').trim();
@@ -317,7 +325,17 @@ export function dictSelectOptions(
   dictOptions: { value: string; label: string }[] | undefined,
   currentValue: string,
 ): { value: string; label: string }[] {
-  const opts = [{ value: '', label: '==Vui lòng chọn==' }, ...(dictOptions ?? [])];
+  // dot-1950: option dem/trung value (ke ca trung option rong) thanh
+  // option trung key + current da trim khong khop value dem nen them
+  // trung gia; trim value/label, dedupe giu dau, khong gop hoa/thuong.
+  const opts: { value: string; label: string }[] = [];
+  const seenOpt = new Set<string>();
+  for (const o of [{ value: '', label: '==Vui lòng chọn==' }, ...(dictOptions ?? [])]) {
+    const value = o.value.trim();
+    if (seenOpt.has(value)) continue;
+    seenOpt.add(value);
+    opts.push({ value, label: o.label.trim() || value });
+  }
   // dot-1932: gia tri preload dem trang khop option da trim, khong
   // them option trung gia; ma ngoai danh sach hien ma da trim.
   const current = currentValue.trim();
@@ -553,7 +571,8 @@ export function allowEditBlocksEdit(row?: Record<string, unknown>): boolean {
  * (không tự đoán định dạng dd/MM). Submit gửi yyyy-MM-dd, backend
  * ViDateTimeJsonConverter parse đúng format này. */
 export function dateInputValue(raw: unknown): string {
-  const s = raw == null ? '' : String(raw);
+  // dot-1950: ISO dem trang khong khop tien to -> input date trong.
+  const s = raw == null ? '' : String(raw).trim();
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
 }
 
@@ -570,7 +589,7 @@ export function staffIdentityDerive(
   zjh: string,
 ): { Birthday: string; Gender: string } | null {
   const id = (zjh ?? '').trim();
-  if (zjlx !== '1' || id.length !== 18) return null;
+  if ((zjlx ?? '').trim() !== '1' || id.length !== 18) return null; // dot-1950: zjlx dem khong suy Birthday/Gender
   const csrq = id.slice(6, 14);
   if (!/^\d{8}$/.test(csrq) || !/^\d$/.test(id.charAt(16))) return null;
   const Birthday = `${csrq.slice(0, 4)}-${csrq.slice(4, 6)}-${csrq.slice(6, 8)}`;
@@ -617,7 +636,15 @@ export function dutySelectionFromRows(data: unknown): {
  * như gốc String(getCheckedNodes()), rỗng = xóa hết có chủ đích);
  * chưa tải/lỗi tải -> undefined = vắng mặt, backend giữ gán cũ. */
 export function dutyListSubmitValue(loaded: boolean, selected: string[]): string | undefined {
-  return loaded ? selected.join(',') : undefined;
+  if (!loaded) return undefined;
+  // dot-1950: selected dem/trung/rong thanh csv ' D1 ,,D1' lech ma
+  // goc; trim/bo rong/dedupe giu thu tu, khong gop hoa/thuong.
+  const out: string[] = [];
+  for (const raw of selected) {
+    const id = raw.trim();
+    if (id && !out.includes(id)) out.push(id);
+  }
+  return out.join(',');
 }
 
 export interface AuthorityLeaf { id: string; text: string; value: string }
@@ -693,13 +720,20 @@ export function authorityTreeFromRows(data: unknown): {
  * Chi gui id la ton tai trong cay da tai (khong GUID go tay/gia);
  * rong = '' tuong minh (backend PListOrClear: xoa het uy quyen). */
 export function authorityListCsv(groups: AuthorityGroup[], selected: string[]): string {
-  const chosen = new Set(selected);
+  // dot-1950: selected/id la dem khong khop nhau -> csv thieu la,
+  // PListOrClear xoa uy quyen dang gan; trim hai phia, dedupe csv.
+  const chosen = new Set(selected.map((id) => id.trim()).filter(Boolean));
   const out: string[] = [];
   for (const g of groups) {
-    const picked = g.leaves.filter((l) => chosen.has(l.id)).map((l) => l.id);
+    const picked: string[] = [];
+    for (const l of g.leaves) {
+      const id = l.id.trim();
+      if (id && chosen.has(id) && !picked.includes(id)) picked.push(id);
+    }
     if (!picked.length) continue;
-    if (g.id) out.push(g.id);
-    out.push(...picked);
+    const gid = g.id.trim();
+    if (gid && !out.includes(gid)) out.push(gid);
+    for (const id of picked) if (!out.includes(id)) out.push(id);
   }
   return out.join(',');
 }
@@ -741,10 +775,12 @@ export function authorityGridRowsFromRows(data: unknown): AuthorityGridRow[] {
   for (const r of data) {
     if (!r || typeof r !== 'object' || Array.isArray(r)) continue;
     const row = r as Row;
+    // dot-1950: ten/ma dem hien nguyen van, trang dem truthy khong
+    // thanh '—' o UI; trim chi hien thi.
     out.push({
-      name: row.name == null ? '' : String(row.name),
-      qxCode: row.qxCode == null ? '' : String(row.qxCode),
-      qxmc: row.qxmc == null ? '' : String(row.qxmc),
+      name: row.name == null ? '' : String(row.name).trim(),
+      qxCode: row.qxCode == null ? '' : String(row.qxCode).trim(),
+      qxmc: row.qxmc == null ? '' : String(row.qxmc).trim(),
     });
   }
   return out;
@@ -776,9 +812,11 @@ export function rowActionVisible(
   row: Record<string, unknown>,
 ): boolean {
   return (action.showWhen ?? []).every((c) => {
-    const value = row[c.field] == null ? '' : String(row[c.field]);
-    if (c.equals !== undefined && value !== c.equals) return false;
-    if (c.notEquals !== undefined && value === c.notEquals) return false;
+    // dot-1950: gia tri dong dem trang (ismx ' 1 ') khong khop
+    // equals lam nut hien/an sai goc; trim hai phia.
+    const value = row[c.field] == null ? '' : String(row[c.field]).trim();
+    if (c.equals !== undefined && value !== c.equals.trim()) return false;
+    if (c.notEquals !== undefined && value === c.notEquals.trim()) return false;
     return true;
   });
 }
@@ -805,6 +843,32 @@ export function multiSelectPayload(
   const ids = selectedIdList(selected);
   if (ids.length === 0 || ids.length > 500) return null;
   return { [action.selectedIdsParam]: ids };
+}
+
+/** dot-1950: khoa duoc uy quyen — dong trung/dem ma khoa thanh
+ * checkbox trung key, ma trang thanh checkbox gia gui '' trong p,
+ * selected dem/trung khong khop code checkbox. Trim ma, bo ma
+ * trang, dedupe giu dong dau (khong gop hoa/thuong); selected
+ * trim/bo rong/dedupe, giu ma ngoai danh sach khoa hieu luc
+ * (quyen cu khong tu mat khi luu). */
+export function empowermentFromRows(
+  all: unknown,
+  current: unknown,
+): { depts: Row[]; selected: string[] } {
+  const depts: Row[] = [];
+  const seen = new Set<string>();
+  for (const r of normalizeRows(all).rows) {
+    const code = r.yfbmCode == null ? '' : String(r.yfbmCode).trim();
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    depts.push({ ...r, yfbmCode: code });
+  }
+  const selected: string[] = [];
+  for (const r of normalizeRows(current).rows) {
+    const code = r.yfbmCode == null ? '' : String(r.yfbmCode).trim();
+    if (code && !selected.includes(code)) selected.push(code);
+  }
+  return { depts, selected };
 }
 
 export interface BaseCrudConfig {
@@ -889,7 +953,10 @@ function fmt(v: unknown): string {
   if (v == null) return '—';
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   if (typeof v === 'object') return JSON.stringify(v);
-  const s = String(v);
+  // dot-1950: id/ma/ten dem trang nguyen van (editingId/keyValue/
+  // ypId dem, ten hien dem); trim chuoi, rong van rong (khong thanh
+  // '—' de param rowAction thieu field khong doi payload).
+  const s = String(v).trim();
   return s.length > 80 ? `${s.slice(0, 80)}…` : s;
 }
 
@@ -916,10 +983,11 @@ function ackMessage(data: unknown): string {
   const r = (data as { result?: unknown } | null)?.result;
   if (r && typeof r === 'object') {
     const m = (r as Row).message ?? (r as Row).msg;
-    if (typeof m === 'string' && m) return m;
+    // dot-1950: message trang dem truthy hien notice trong.
+    if (typeof m === 'string' && m.trim()) return m.trim();
     return 'Thao tác thành công';
   }
-  if (typeof r === 'string' && r) return r;
+  if (typeof r === 'string' && r.trim()) return r.trim();
   return 'Thao tác thành công';
 }
 
@@ -1020,11 +1088,25 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [qxLoading, setQxLoading] = useState(false);
   const [qxError, setQxError] = useState('');
   const qxReqRef = useRef(0);
+  // dot-1950: seq race toan cuc BaseCrudClient (load/openEdit/
+  // empowerment chua co nhu duty/auth/qx): doi trang/tu khoa nhanh
+  // phan hoi cham ghi de ket qua moi; bam Sua A roi B, A ve muon
+  // nap form A trong khi editingId=B -> luu ghi de B bang du lieu
+  // A; uy quyen tuong tu ghi nham thuoc. Chi yeu cau moi nhat
+  // duoc ghi state (ke ca error/loading), dong panel/huy form
+  // tang seq de ket qua muon khong mo lai.
+  const loadSeqRef = useRef(0);
+  const formReqRef = useRef(0);
+  const empReqRef = useRef(0);
+  // dot-1950: chong double-submit/runAction/delete (nut khong
+  // disabled, bam doi tao trung/ghi doi); emp/auth da co loading.
+  const writeBusyRef = useRef(false);
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
   const load = useCallback(
     async (p: number, kw: string, s: Record<string, string>) => {
+      const seq = ++loadSeqRef.current;
       setLoading(true);
       setError('');
       try {
@@ -1034,16 +1116,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         params.page = String(p);
         params.rows = String(pageSize);
         const data = await bffGet(config.listAction, params);
+        if (seq !== loadSeqRef.current) return;
         const norm = normalizeRows(data);
         setSelectedIds([]);
         setRows(norm.rows);
         setTotal(norm.total);
       } catch (e) {
+        if (seq !== loadSeqRef.current) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
         setRows([]);
         setTotal(0);
       } finally {
-        setLoading(false);
+        if (seq === loadSeqRef.current) setLoading(false);
       }
     },
     [config],
@@ -1230,6 +1314,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   function openAdd() {
+    ++formReqRef.current; // dot-1950: huy preload Sua dang cho
     const init: Record<string, string> = {};
     for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
     setEditingId('');
@@ -1241,6 +1326,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function openEdit(row: Row) {
+    const req = ++formReqRef.current;
     if (config.editGateAllowEdit && allowEditBlocksEdit(row)) {
       // dot-1814: btn_edit gốc return sớm khi AllowEdit toggle-off
       // (im lặng); FE báo rõ lý do, không mở form/không preload.
@@ -1271,6 +1357,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             )
           : { keyValue: id };
         const data = await bffGet(config.formAction, { ...params, ...libraryScopePayload(config) });
+        if (formReqRef.current !== req) return;
         if (config.updateAction) {
           const picked = pickFormSource(data);
           if (!picked) {
@@ -1284,6 +1371,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           src = data as Row;
         }
       } catch (e) {
+        if (formReqRef.current !== req) return;
         if (config.updateAction) {
           setForm(null);
           setEditingId('');
@@ -1317,24 +1405,27 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // dot-1737: preload tab khang sinh theo kssId nhu goc
     // GetKssById; loi nap thi de trong (kssType1 required chan luu
     // khi isKss=1, khong ghi de du lieu cu) va bao loi.
-    if (config.medicineAntibiotic && src.kssId != null && String(src.kssId) !== '') {
-      init.kssId = String(src.kssId);
+    if (config.medicineAntibiotic && src.kssId != null && String(src.kssId).trim() !== '') {
+      init.kssId = String(src.kssId).trim();
       try {
         const kss = await bffGet('SysMedicine_GetKssById', { Id: init.kssId });
+        if (formReqRef.current !== req) return;
         if (kss && typeof kss === 'object' && !Array.isArray(kss)) {
           Object.assign(init, antibioticFormFromKss(kss as Row));
         }
       } catch (e) {
+        if (formReqRef.current !== req) return;
         setError(friendlyErrorMessage(e, 'Không tải được thông tin kháng sinh của thuốc'));
       }
     }
+    if (formReqRef.current !== req) return;
     setForm(init);
     setInitialForm(init);
     loadDuties(id === '—' ? '' : id);
   }
 
   async function submitForm() {
-    if (!config.submitAction || !form) return;
+    if (!config.submitAction || !form || writeBusyRef.current) return;
     setNotice('');
     setError('');
     const entity: Record<string, unknown> = {};
@@ -1395,9 +1486,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         return;
       }
     }
+    writeBusyRef.current = true;
     try {
       if (config.medicineAntibiotic) {
-        if ((form.isKss ?? '') === '1') {
+        if ((form.isKss ?? '').trim() === '1') {
           const kssData = await bffPost('SysMedicine_SubmitKssForm', {
             entity: antibioticKssEntity(form),
           });
@@ -1433,10 +1525,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         return next;
       });
       setError(friendlyErrorMessage(e, 'Lưu thất bại'));
+    } finally {
+      writeBusyRef.current = false;
     }
   }
 
   async function runAction(a: BaseRowAction, row?: Row) {
+    if (writeBusyRef.current) return;
     // dot-1494: nút ẩn theo showWhen thì không POST dù gọi thẳng.
     if (row && !rowActionVisible(a, row)) return;
     // dot-1470: kiểm chọn trước confirm như btn_Sync1 gốc; chưa chọn thì
@@ -1477,31 +1572,38 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     setNotice('');
     setError('');
+    writeBusyRef.current = true;
     try {
       const data = await bffPost(a.action, payload);
       setNotice(ackMessage(data));
       await load(page, keyword, search);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
+    } finally {
+      writeBusyRef.current = false;
     }
   }
 
   async function deleteRow(row: Row) {
-    if (!config.deleteAction) return;
+    if (!config.deleteAction || writeBusyRef.current) return;
     const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
     if (!window.confirm(`Xóa bản ghi ${id}? Thao tác này ghi thật vào hệ thống.`)) return;
     setNotice('');
     setError('');
+    writeBusyRef.current = true;
     try {
       const data = await bffPost(config.deleteAction, { keyValue: id, entity: { [idField]: id } });
       setNotice(ackMessage(data));
       await load(page, keyword, search);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xóa thất bại'));
+    } finally {
+      writeBusyRef.current = false;
     }
   }
 
   async function openEmpowerment(row: Row) {
+    const req = ++empReqRef.current;
     setNotice('');
     setError('');
     setEmpLoading(true);
@@ -1510,18 +1612,23 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         bffGet('SysMedicine_GetAllYfbm', {}),
         bffGet('SysMedicine_GetEmpowermentPharmacyDepartment', { ypId: fmt(row[idField] ?? '') }),
       ]);
-      setEmpDepts(normalizeRows(all).rows);
-      setEmpSelected(normalizeRows(current).rows.map((r) => fmt(r.yfbmCode ?? '')).filter(Boolean));
+      if (empReqRef.current !== req) return;
+      const emp = empowermentFromRows(all, current);
+      setEmpDepts(emp.depts);
+      setEmpSelected(emp.selected);
       setEmpRow(row);
     } catch (e) {
+      if (empReqRef.current !== req) return;
       setError(friendlyErrorMessage(e, 'Không tải được ủy quyền khoa dược'));
     } finally {
-      setEmpLoading(false);
+      if (empReqRef.current === req) setEmpLoading(false);
     }
   }
 
   async function saveEmpowerment() {
-    if (!empRow) return;
+    if (!empRow || empLoading) return;
+    const req = ++empReqRef.current;
+    const row = empRow;
     if (empSelected.length === 0) {
       setError('Vui lòng chọn ít nhất một khoa dược được ủy quyền');
       return;
@@ -1531,19 +1638,22 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setEmpLoading(true);
     try {
       const data = await bffPost('SysMedicine_SubmitEmpowermentPharmacyDepartment', {
-        keyValue: fmt(empRow[idField] ?? ''),
-        ypCode: fmt(empRow.ypCode ?? ''),
+        keyValue: fmt(row[idField] ?? ''),
+        ypCode: fmt(row.ypCode ?? ''),
         p: empSelected,
       });
+      if (empReqRef.current !== req) return;
       setNotice(ackMessage(data));
       const current = await bffGet('SysMedicine_GetEmpowermentPharmacyDepartment', {
-        ypId: fmt(empRow[idField] ?? ''),
+        ypId: fmt(row[idField] ?? ''),
       });
-      setEmpSelected(normalizeRows(current).rows.map((r) => fmt(r.yfbmCode ?? '')).filter(Boolean));
+      if (empReqRef.current !== req) return;
+      setEmpSelected(empowermentFromRows([], current).selected);
     } catch (e) {
+      if (empReqRef.current !== req) return;
       setError(friendlyErrorMessage(e, 'Lưu ủy quyền khoa dược thất bại'));
     } finally {
-      setEmpLoading(false);
+      if (empReqRef.current === req) setEmpLoading(false);
     }
   }
 
@@ -1629,15 +1739,21 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     setNotice('');
     setError('');
+    // dot-1950: mo gan quyen nhan vien khac trong luc luu thi
+    // reload cay cu khong duoc ghi de authGroups/authSelected
+    // cua nhan vien moi (luu tiep se gui csv cay cu cho gh moi).
+    const req = ++authReqRef.current;
     setAuthLoading(true);
     try {
       const data = await bffPost('SysMedicineAuthorityRelation_UpdateAuthority', {
         gh,
         AuthorityList: authorityListCsv(authGroups, authSelected),
       });
+      if (authReqRef.current !== req) return;
       setNotice(ackMessage(data));
       // Tai lai cay de dau tich khop du lieu vua ghi (goc reloadGrid Qx).
       const fresh = await bffGet('SysMedicineAuthorityRelation_GetAuthorityList', { gh });
+      if (authReqRef.current !== req) return;
       const tree = authorityTreeFromRows(fresh);
       setAuthGroups(tree.groups);
       setAuthSelected(tree.selected);
@@ -1649,16 +1765,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         await loadAuthorityGrid(qxRow, qxPage, qxSearch);
       }
     } catch (e) {
+      if (authReqRef.current !== req) return;
       setError(friendlyErrorMessage(e, 'Lưu gán quyền thất bại'));
     } finally {
-      setAuthLoading(false);
+      if (authReqRef.current === req) setAuthLoading(false);
     }
   }
 
   const hasRowButtons = Boolean((config.submitAction && !config.hideEdit) || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment || config.medicineAuthorityAssignment);
   const hasMultiSelect = Boolean((config.toolbarActions ?? []).some((a) => a.selectedIdsParam));
   const pageIds = rows
-    .map((r) => (r[idField] == null ? '' : String(r[idField])))
+    // dot-1950: id dem trang vao selectedIds dem, lech id da trim noi khac.
+    .map((r) => (r[idField] == null ? '' : String(r[idField]).trim()))
     .filter((id) => selectedIdList([id]).length === 1);
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
 
@@ -1790,11 +1908,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                       <input
                         type="checkbox"
                         className="h-5 w-5"
-                        aria-label={`Chọn bản ghi ${row[idField] == null ? '' : String(row[idField])}`}
-                        checked={selectedIds.includes(row[idField] == null ? '' : String(row[idField]))}
-                        disabled={selectedIdList([row[idField] == null ? '' : String(row[idField])]).length !== 1}
+                        aria-label={`Chọn bản ghi ${row[idField] == null ? '' : String(row[idField]).trim()}`}
+                        checked={selectedIds.includes(row[idField] == null ? '' : String(row[idField]).trim())}
+                        disabled={selectedIdList([row[idField] == null ? '' : String(row[idField]).trim()]).length !== 1}
                         onChange={(e) => {
-                          const id = row[idField] == null ? '' : String(row[idField]);
+                          const id = row[idField] == null ? '' : String(row[idField]).trim();
                           setSelectedIds(
                             e.target.checked
                               ? [...selectedIds, id]
@@ -1807,9 +1925,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   {columns.map((c) => (
                     <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
                       {c.key === 'zt'
-                        ? String(row[c.key]) === '1'
+                        ? String(row[c.key] ?? '').trim() === '1'
                           ? 'Đang dùng (1)'
-                          : String(row[c.key]) === '0'
+                          : String(row[c.key] ?? '').trim() === '0'
                             ? 'Ngừng dùng (0)'
                             : formatCellValue(row[c.key], c.key)
                         : (knownSelectCellLabel(c.key, row[c.key], c.options) ??
@@ -1932,7 +2050,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button type="button" className={btnCls} disabled={empLoading} onClick={() => void saveEmpowerment()}>
               Lưu ủy quyền
             </button>
-            <button type="button" className={btnGhostCls} onClick={() => setEmpRow(null)}>
+            <button
+              type="button"
+              className={btnGhostCls}
+              onClick={() => {
+                ++empReqRef.current;
+                setEmpLoading(false);
+                setEmpRow(null);
+              }}
+            >
               Đóng
             </button>
           </div>
@@ -2133,6 +2259,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               className={btnGhostCls}
               onClick={() => {
                 authReqRef.current += 1;
+                setAuthLoading(false); // dot-1950: dong luc dang tai khong ket loading
                 setAuthRow(null);
                 setAuthLoaded(false);
               }}
@@ -2272,6 +2399,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               type="button"
               className={btnGhostCls}
               onClick={() => {
+                ++formReqRef.current; // dot-1950: preload muon khong mo lai form
+                dutyReqRef.current += 1;
                 setForm(null);
                 setEditingId('');
               }}

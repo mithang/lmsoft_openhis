@@ -24,7 +24,7 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
   if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '—';
   if (format === 'count') {
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
-    return String(value);
+    return String(value).trim(); // dot-1950: count chuoi dem (verify dot-1941 residual)
   }
   if (format === 'keys') {
     if (typeof value === 'object') {
@@ -33,7 +33,7 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
       const joined = keys.join(', ');
       return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;
     }
-    return String(value);
+    return String(value).trim(); // dot-1950: keys chuoi dem
   }
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
   return formatCellValue(value, key).trim();
