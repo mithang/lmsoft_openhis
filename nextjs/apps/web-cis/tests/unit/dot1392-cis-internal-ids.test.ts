@@ -134,7 +134,7 @@ describe('dot-1392 không đổi ghi/consumer hiển thị', () => {
   });
 
   it('consumer hiển thị ID giữ: jzId/Id/id khóa tĩnh FE', () => {
-    expect(read('src/components/TreatmentInfoSearch.tsx')).toContain("field('Mã lượt khám', row.jzId)");
+    expect(read('src/components/TreatmentInfoSearch.tsx')).toContain("field('Mã lượt khám', normalizeYplxCode(row.jzId))"); // dot-1863 chuẩn hoá ô mã, consumer jzId giữ
     expect(read('src/components/InpatientInfoSearch.tsx')).toContain("field('Mã bệnh nhân', normalizeYplxCode(row.Id))"); // dot-1855 chuẩn hoá ô mã, consumer Id giữ
     expect(read('src/app/khoa-phong/page.tsx')).toContain("rowKeyFields={['id']}");
     expect(read('src/app/nguoi-dung/[account]/UserDetailClient.tsx'))

@@ -230,9 +230,9 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               {field('Số nhập viện', normalizeYplxCode(row.zyh), 'inpatient-search-zyh-value')}
               {field('Họ tên', normalizeYplxCode(row.xm))}
               {field('Giới tính', sexLabel(row.sex))}
-              {field('Ngày sinh', formatCellValue(typeof row.birth === 'string' ? row.birth.trim() || null : (row.birth ?? null), 'birth'))}
+              {field('Ngày sinh', formatCellValue(normalizeYplxCode(row.birth) || null, 'birth'))}
               {field('Số bệnh án', normalizeYplxCode(row.blh))}
-              {field('Ngày nhập viện', formatCellValue(typeof row.ryrq === 'string' ? row.ryrq.trim() || null : (row.ryrq ?? null), 'ryrq'))}
+              {field('Ngày nhập viện', formatCellValue(normalizeYplxCode(row.ryrq) || null, 'ryrq'))}
               {field('Khoa (mã)', normalizeYplxCode(row.DeptCode))}
               {field('Buồng (mã)', normalizeYplxCode(row.WardCode))}
               {field('Giường (mã)', normalizeYplxCode(row.BedCode), 'inpatient-search-bed-value')}

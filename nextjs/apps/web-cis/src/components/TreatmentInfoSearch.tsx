@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { displayText, errorText, foundFlagConsistent, objectRows } from '@/lib/text-normalize';
+import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 /** 1 lượt khám ngoại trú đã strip zjh + kh (xem lib/cis-api.ts publicTreatmentInfo). */
 export interface TreatmentRow {
@@ -153,28 +154,28 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
         {!loading && !error && row && (
           <section aria-label="Thông tin lượt khám" className="rounded-lg border border-slate-200 bg-white p-4">
             <h2 className="text-lg font-semibold text-slate-900" data-testid="treatment-search-name">
-              {cell(row.xm)} — {cell(row.mzh)}
+              {cell(normalizeYplxCode(row.xm))} — {cell(normalizeYplxCode(row.mzh))}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
               Nguồn: thông tin lượt khám từ hệ thống khám chữa bệnh gốc — 1 lượt khám theo số khám bệnh.
               Số giấy tờ không hiển thị.
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {field('Số khám bệnh', row.mzh, 'treatment-search-mzh-value')}
-              {field('Họ tên', row.xm)}
-              {field('Giới tính', row.xb)}
-              {field('Ngày sinh', row.csny)}
-              {field('Tuổi', row.nlshow)}
-              {field('Số bệnh án', row.blh)}
-              {field('Ngày khám', row.ghsj)}
-              {field('Khoa khám', row.ghksmc)}
-              {field('Mã khoa khám', row.jzks)}
-              {field('Bác sĩ khám', row.jzysmc)}
-              {field('Đối tượng chi trả', row.brxzmc)}
-              {field('Chẩn đoán chính', row.zyzdmc)}
-              {field('Chẩn đoán phụ', row.xyzdmc)}
-              {field('Loại giấy tờ (mã)', row.zjlx)}
-              {field('Mã lượt khám', row.jzId)}
+              {field('Số khám bệnh', normalizeYplxCode(row.mzh), 'treatment-search-mzh-value')}
+              {field('Họ tên', normalizeYplxCode(row.xm))}
+              {field('Giới tính', normalizeYplxCode(row.xb))}
+              {field('Ngày sinh', normalizeYplxCode(row.csny))}
+              {field('Tuổi', normalizeYplxCode(row.nlshow))}
+              {field('Số bệnh án', normalizeYplxCode(row.blh))}
+              {field('Ngày khám', normalizeYplxCode(row.ghsj))}
+              {field('Khoa khám', normalizeYplxCode(row.ghksmc))}
+              {field('Mã khoa khám', normalizeYplxCode(row.jzks))}
+              {field('Bác sĩ khám', normalizeYplxCode(row.jzysmc))}
+              {field('Đối tượng chi trả', normalizeYplxCode(row.brxzmc))}
+              {field('Chẩn đoán chính', normalizeYplxCode(row.zyzdmc))}
+              {field('Chẩn đoán phụ', normalizeYplxCode(row.xyzdmc))}
+              {field('Loại giấy tờ (mã)', normalizeYplxCode(row.zjlx))}
+              {field('Mã lượt khám', normalizeYplxCode(row.jzId))}
             </dl>
             {rows && rows.length > 1 && (
               <p className="mt-3 text-sm text-slate-600">Tìm thấy {rows.length} lượt khám — đang hiển thị lượt đầu tiên.</p>

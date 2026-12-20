@@ -24,6 +24,7 @@ import {
 } from '@/lib/patient-360';
 import { adviceTime } from '@/components/DoctorAdviceSearch';
 import { errorText, foundFlagConsistent, objectRows, safeCount } from '@/lib/text-normalize';
+import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 function cell(v: unknown, key?: string): string {
   // dot-1578: chuỗi trắng/đệm trim trước formatCellValue — ô trắng
@@ -330,10 +331,10 @@ export function PatientRecord360Search({
           data-testid="patient-360-banner"
         >
           <h2 className="text-lg font-semibold text-slate-900" data-testid="patient-360-banner-name">
-            {cell(banner.name)}
+            {cell(normalizeYplxCode(banner.name))}
           </h2>
           <dl className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {field('Khoa', banner.dept)}
+            {field('Khoa', normalizeYplxCode(banner.dept))}
             {field(banner.source === 'treatment' ? 'Ngày khám' : 'Ngày nhập viện', banner.date, undefined, 'date')}
             {field('Tuổi / cân nặng / dị ứng', 'Chưa có dữ liệu')}
           </dl>
@@ -399,24 +400,24 @@ export function PatientRecord360Search({
                 data-testid="patient-360-treatment-row"
               >
                 <h3 className="text-lg font-semibold text-slate-900">
-                  {cell(row.xm)} — {cell(row.mzh)}
+                  {cell(normalizeYplxCode(row.xm))} — {cell(normalizeYplxCode(row.mzh))}
                 </h3>
                 <p className="mt-1 text-sm text-slate-600">
                   Nguồn: thông tin lượt khám từ hệ thống khám chữa bệnh gốc. Số giấy tờ không hiển thị.
                 </p>
                 <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {field('Số khám bệnh', row.mzh)}
-                  {field('Họ tên', row.xm)}
-                  {field('Giới tính', row.xb)}
-                  {field('Ngày sinh', row.csny)}
-                  {field('Tuổi', row.nlshow)}
-                  {field('Số bệnh án', row.blh)}
-                  {field('Ngày khám', row.ghsj)}
-                  {field('Khoa khám', row.ghksmc)}
-                  {field('Bác sĩ khám', row.jzysmc)}
-                  {field('Đối tượng chi trả', row.brxzmc)}
-                  {field('Chẩn đoán chính', row.zyzdmc)}
-                  {field('Chẩn đoán phụ', row.xyzdmc)}
+                  {field('Số khám bệnh', normalizeYplxCode(row.mzh))}
+                  {field('Họ tên', normalizeYplxCode(row.xm))}
+                  {field('Giới tính', normalizeYplxCode(row.xb))}
+                  {field('Ngày sinh', normalizeYplxCode(row.csny))}
+                  {field('Tuổi', normalizeYplxCode(row.nlshow))}
+                  {field('Số bệnh án', normalizeYplxCode(row.blh))}
+                  {field('Ngày khám', normalizeYplxCode(row.ghsj))}
+                  {field('Khoa khám', normalizeYplxCode(row.ghksmc))}
+                  {field('Bác sĩ khám', normalizeYplxCode(row.jzysmc))}
+                  {field('Đối tượng chi trả', normalizeYplxCode(row.brxzmc))}
+                  {field('Chẩn đoán chính', normalizeYplxCode(row.zyzdmc))}
+                  {field('Chẩn đoán phụ', normalizeYplxCode(row.xyzdmc))}
                 </dl>
                 <p className="mt-3 text-sm">
                   <Link prefetch={false}
@@ -459,24 +460,24 @@ export function PatientRecord360Search({
               data-testid="patient-360-inpatient-row"
             >
               <h3 className="text-lg font-semibold text-slate-900">
-                {cell(inpatient.data.xm)} — {cell(inpatient.data.zyh)}
+                {cell(normalizeYplxCode(inpatient.data.xm))} — {cell(normalizeYplxCode(inpatient.data.zyh))}
               </h3>
               <p className="mt-1 text-sm text-slate-600">
                 Nguồn: thông tin nội trú từ hệ thống khám chữa bệnh gốc — 1 bệnh nhân theo số nhập viện và họ tên khớp chính xác. Số
                 CCCD không hiển thị.
               </p>
               <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {field('Số nhập viện', inpatient.data.zyh)}
-                {field('Họ tên', inpatient.data.xm)}
+                {field('Số nhập viện', normalizeYplxCode(inpatient.data.zyh))}
+                {field('Họ tên', normalizeYplxCode(inpatient.data.xm))}
                 {field('Giới tính', sexLabel(inpatient.data.sex))}
-                {field('Ngày sinh', formatCellValue(typeof inpatient.data.birth === 'string' ? inpatient.data.birth.trim() || null : (inpatient.data.birth ?? null), 'birth'))}
-                {field('Số bệnh án', inpatient.data.blh)}
-                {field('Ngày nhập viện', formatCellValue(typeof inpatient.data.ryrq === 'string' ? inpatient.data.ryrq.trim() || null : (inpatient.data.ryrq ?? null), 'ryrq'))}
-                {field('Khoa (mã)', inpatient.data.DeptCode)}
-                {field('Buồng (mã)', inpatient.data.WardCode)}
-                {field('Giường (mã)', inpatient.data.BedCode)}
-                {field('Đối tượng chi trả', inpatient.data.brxzmc)}
-                {field('Chẩn đoán', inpatient.data.zdmc)}
+                {field('Ngày sinh', formatCellValue(normalizeYplxCode(inpatient.data.birth) || null, 'birth'))}
+                {field('Số bệnh án', normalizeYplxCode(inpatient.data.blh))}
+                {field('Ngày nhập viện', formatCellValue(normalizeYplxCode(inpatient.data.ryrq) || null, 'ryrq'))}
+                {field('Khoa (mã)', normalizeYplxCode(inpatient.data.DeptCode))}
+                {field('Buồng (mã)', normalizeYplxCode(inpatient.data.WardCode))}
+                {field('Giường (mã)', normalizeYplxCode(inpatient.data.BedCode))}
+                {field('Đối tượng chi trả', normalizeYplxCode(inpatient.data.brxzmc))}
+                {field('Chẩn đoán', normalizeYplxCode(inpatient.data.zdmc))}
                 {field('Trạng thái nội trú', zybzLabel(inpatient.data.zybz))}
               </dl>
               <p className="mt-3 text-sm">
@@ -558,19 +559,19 @@ export function PatientRecord360Search({
                           className="text-teal-700 underline"
                           href={`/danh-sach-noi-tru/y-lenh?zyh=${encodeURIComponent(searchedZyh)}&yzlx=${adviceTab}`}
                         >
-                          {cell(r.Yzmc)}
+                          {cell(normalizeYplxCode(r.Yzmc))}
                         </Link>
-                        {cell(r.YztagName) !== '—' ? (
+                        {cell(normalizeYplxCode(r.YztagName)) !== '—' ? (
                           <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-normal text-amber-800">
-                            {cell(r.YztagName)}
+                            {cell(normalizeYplxCode(r.YztagName))}
                           </span>
                         ) : null}
-                        <span className="block text-xs font-normal text-slate-500">{cell(r.Yzlb)}</span>
+                        <span className="block text-xs font-normal text-slate-500">{cell(normalizeYplxCode(r.Yzlb))}</span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2">{cell(r.Yzjl)}</td>
-                      <td className="whitespace-nowrap px-3 py-2">{cell(r.Yfmc)}</td>
-                      <td className="whitespace-nowrap px-3 py-2">{cell(r.Yzpcmc)}</td>
-                      <td className="whitespace-nowrap px-3 py-2">{cell(r.Ysmc)}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{cell(normalizeYplxCode(r.Yzjl))}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{cell(normalizeYplxCode(r.Yfmc))}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{cell(normalizeYplxCode(r.Yzpcmc))}</td>
+                      <td className="whitespace-nowrap px-3 py-2">{cell(normalizeYplxCode(r.Ysmc))}</td>
                       <td className="whitespace-nowrap px-3 py-2">{yzztLabel(r.Yzzt, r)}</td>
                       <td className="whitespace-nowrap px-3 py-2">{adviceTime(r.Kssj)}</td>
                     </tr>
