@@ -223,12 +223,17 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
       'du-lieu-co-ban/khoa/page.tsx:mzzybz',
       'du-lieu-co-ban/khoa/page.tsx:RevokeYB',
       'du-lieu-co-ban/khoa/page.tsx:UploadYB',
+      // dot-1815: AllowEdit ItemsData cột-only hideInForm.
+      'du-lieu-co-ban/ma-loi/page.tsx:AllowEdit',
       'du-lieu-co-ban/nhom-thu-phi/page.tsx:dllb',
       'du-lieu-co-ban/nhom-thu-phi/page.tsx:mzzybz',
       'du-lieu-co-ban/nhom-thu-phi/page.tsx:sn',
       'du-lieu-co-ban/phuong-thuc-nhap-xuat/page.tsx:crkbz',
+      'du-lieu-co-ban/phuong-thuc-tra-tien-mat/page.tsx:AllowEdit',
+      'du-lieu-co-ban/tinh-chat-benh-nhan/page.tsx:AllowEdit',
       'phuc-hoi/khoan-thu/page.tsx:CollectionMethod',
       'quan-tri/nguoi-dung/page.tsx:Locked',
+      'tu-dien/page.tsx:AllowEdit',
     ]);
   });
 });
