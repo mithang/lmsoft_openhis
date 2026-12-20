@@ -4,6 +4,7 @@ import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
+import { intParamOf } from '@/lib/int-param';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
   const q = (sp.q ?? '').trim();
-  const page = Math.max(1, Number(sp.page ?? '1') || 1);
+  const page = Math.max(1, intParamOf(sp.page, 1) || 1);
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 

@@ -8,6 +8,7 @@ import { Shell } from '@/components/Shell';
 import { PENDING_COUNT_COLUMNS } from '@/lib/danh-muc-grid';
 import { callHerp, identityFromOperator, type HerpRow } from '@/lib/herp-api';
 import { herpDashboardExpiredModule, WAREHOUSE_STORAGE_COLUMNS } from '@/lib/kho-grid';
+import { intParamOf } from '@/lib/int-param';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
   const q = (sp.q ?? '').trim();
-  const page = Math.max(1, Number(sp.page ?? '1') || 1);
+  const page = Math.max(1, intParamOf(sp.page, 1) || 1);
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 

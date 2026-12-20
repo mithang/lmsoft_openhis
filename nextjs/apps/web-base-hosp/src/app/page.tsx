@@ -6,6 +6,7 @@ import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
 import { VisitNumChart } from '@/components/VisitNumChart';
 import { fetchVisitNum } from '@/lib/visit-num';
+import { intParamOf } from '@/lib/int-param';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,7 +75,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
   const q = (sp.q ?? '').trim();
-  const page = Math.max(1, Number(sp.page ?? '1') || 1);
+  const page = Math.max(1, intParamOf(sp.page, 1) || 1);
   const rowsPerPage = 10;
 
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, visitRes] = await Promise.allSettled([

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
+import { intParamOf } from './int-param';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 (`BaseData`) — dot-118 #129, CHỈ ĐỌC.
@@ -178,8 +179,10 @@ export interface CatalogPage<T> {
 export function parsePageParams(searchParams: URLSearchParams): { page: number; pageSize: number } {
   const rawPage = searchParams.get('page');
   const rawSize = searchParams.get('pageSize');
-  const page = rawPage === null ? 1 : Number(rawPage);
-  const pageSize = rawSize === null ? 20 : Number(rawSize);
+  // dot-2086: page=0x10/1e2 qua Number() thành trang giả (mẫu sett dot-1675) —
+  // chỉ nguyên thập phân thuần, còn lại NaN để throw 400 như cũ.
+  const page = rawPage === null ? 1 : intParamOf(rawPage, NaN);
+  const pageSize = rawSize === null ? 20 : intParamOf(rawSize, NaN);
   if (!Number.isInteger(page) || page < 1) throw new Error('Tham số trang không hợp lệ (phải là số nguyên ≥ 1)');
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
     throw new Error('Tham số kích thước trang không hợp lệ (phải là số nguyên 1–100)');
@@ -188,7 +191,10 @@ export function parsePageParams(searchParams: URLSearchParams): { page: number; 
 
 /** Offset 0-based cho action Page từ page 1-based. */
 export function pageOffset(page: number, pageSize: number): number {
-  return (page - 1) * pageSize;
+  // dot-2086: mẫu sett — page/pageSize lẻ/NaN/<=0 không thành offset giả.
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
+  const safeSize = Number.isInteger(pageSize) && pageSize >= 1 ? Math.min(100, pageSize) : 20;
+  return (safePage - 1) * safeSize;
 }
 
 /** Gói kết quả Page thành CatalogPage (totalPages ≥ 1 kể cả total 0). */

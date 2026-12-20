@@ -11,6 +11,7 @@ import { Shell } from '@/components/Shell';
 import { clampListPage, dateTimeCellText, operatorGreetingText, plainCellText, operatorShellText } from '@/lib/or-lookup';
 import { catalogNameLabel, parseRoomList } from '@/lib/or-catalog-options';
 import { hospitalToday } from '@/lib/or-date-defaults';
+import { intParamOf } from '@/lib/int-param';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,7 +45,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const firstParam = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const sp = { q: firstParam(rawSp.q), page: firstParam(rawSp.page), yplx: firstParam(rawSp.yplx) };
   const q = (sp.q ?? '').trim();
-  const page = Math.max(1, Number(sp.page ?? '1') || 1);
+  const page = Math.max(1, intParamOf(sp.page, 1) || 1);
   const rowsPerPage = 10;
   // dot-1802: bản sao sót route dot-1797 — yplx=' 1 ' qua so khớp trần
   // thành undefined bỏ lọc thuốc dashboard; trim trước khi nhận 1/2.

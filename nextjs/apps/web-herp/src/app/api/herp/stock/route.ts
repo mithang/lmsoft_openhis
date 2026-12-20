@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { callHerp } from '@/lib/herp-api';
 import { herpContextFromSession, herpResultCount } from '@/lib/herp-bff';
 import { withSessionRefresh } from '@/lib/session';
+import { intParamOf } from '@/lib/int-param';
 
 /**
  * GET /api/herp/stock — tồn kho vật tư thật qua Herp.API WarehouseStorage
@@ -21,8 +22,8 @@ export async function GET(req: NextRequest) {
       {
         warehouseId: sp.get('warehouseId') ?? sp.get('kf') ?? '',
         keyWord: sp.get('keyWord') ?? sp.get('productCode') ?? '',
-        page: Math.max(1, Number(sp.get('page') ?? '1') || 1),
-        rows: Math.min(500, Math.max(1, Number(sp.get('rows') ?? '20') || 20)),
+        page: Math.max(1, intParamOf(sp.get('page'), 1) || 1),
+        rows: Math.min(500, Math.max(1, intParamOf(sp.get('rows'), 20) || 20)),
       },
       ctx,
       'paged',

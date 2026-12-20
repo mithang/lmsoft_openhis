@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl, pdsApiUrl } from './env';
 import { identityText } from './identity-text';
+import { intParamOf } from './int-param';
 
 /**
  * Client BFF gọi PDS.API 5337 + WebAPI.Manage 8016 — dot-73 #82: tra cứu tồn
@@ -282,8 +283,10 @@ export interface MedicinePage {
 export function parsePageParams(searchParams: URLSearchParams): { page: number; pageSize: number } {
   const rawPage = searchParams.get('page');
   const rawSize = searchParams.get('pageSize');
-  const page = rawPage === null ? 1 : Number(rawPage);
-  const pageSize = rawSize === null ? 20 : Number(rawSize);
+  // dot-2086: page=0x10/1e2 qua Number() thành trang giả (mẫu sett dot-1675) —
+  // chỉ nguyên thập phân thuần, còn lại NaN để throw 400 như cũ.
+  const page = rawPage === null ? 1 : intParamOf(rawPage, NaN);
+  const pageSize = rawSize === null ? 20 : intParamOf(rawSize, NaN);
   if (!Number.isInteger(page) || page < 1) throw new Error('Tham số trang không hợp lệ (phải là số nguyên ≥ 1)');
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
     throw new Error('Tham số kích thước trang không hợp lệ (phải là số nguyên 1–100)');
