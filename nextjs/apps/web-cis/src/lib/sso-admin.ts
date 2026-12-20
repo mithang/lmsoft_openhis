@@ -67,7 +67,7 @@ export async function callSsoAdmin<T = unknown>(
   return baseApi().post(
     `/api/ssoadmin/${action}`,
     { AppId: BFF_APP_ID, OrganizeId: identity.topOrganizeId, Timestamp: formatDotNetTimestamp(), Data: data },
-    z.unknown() as z.ZodType<T>,
+    z.unknown() as z.ZodType<T, z.ZodTypeDef, unknown>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
 }
