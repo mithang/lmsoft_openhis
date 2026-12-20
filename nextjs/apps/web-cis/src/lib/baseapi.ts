@@ -328,7 +328,7 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
       // sai kiểu (null/object/boolean) vẫn safeCount thành 0 như cũ.
       total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v)),
       rows: z.array(SysUserVOSchema).nullable().optional(),
-    }) as z.ZodType<{ total: number; rows?: z.infer<typeof SysUserVOSchema>[] | null }>, await svcAuth(operator));
+    }), await svcAuth(operator)); // dot-2085: output-type, bỏ cast ZodType
   // dot-1619: total vendor âm/thập phân/nhỏ hơn số dòng hiện thô ở trang chủ.
   return { ...resultPage, total: safeCount(resultPage.total, resultPage.rows?.length ?? 0) };
 }

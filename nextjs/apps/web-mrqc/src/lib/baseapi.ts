@@ -65,8 +65,8 @@ export function baseApi(): ApiClient {
  * T thành unknown/{} và build MRQC vỡ dù runtime đúng: ApiClient
  * safeParse bằng chính schema đó rồi trả parsed data, tức kiểu OUTPUT
  * mới là kiểu thật. Wrapper cục bộ này khôi phục z.output<S> cho mọi
- * call BaseAPI của MRQC; cast duy nhất nằm ở đây vì chữ ký ApiClient
- * không phân biệt input/output — không sửa shared-types/api-client.
+ * call BaseAPI của MRQC. dot-2085: ApiClient.post đã output-type
+ * ZodType<T, Def, unknown> (dot-2081) nên bỏ nốt cast trong wrapper.
  */
 async function postParsed<S extends z.ZodTypeAny>(
   path: string,
@@ -74,7 +74,7 @@ async function postParsed<S extends z.ZodTypeAny>(
   schema: S,
   opts?: { headers?: Record<string, string> },
 ): Promise<z.output<S>> {
-  return baseApi().post(path, body, schema as z.ZodType<z.output<S>>, opts);
+  return baseApi().post(path, body, schema, opts); // dot-2085: post output-type dot-2081, bỏ cast
 }
 
 function envelope<T>(data: T) {

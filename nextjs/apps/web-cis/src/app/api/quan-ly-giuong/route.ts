@@ -40,10 +40,7 @@ export async function GET(req: NextRequest) {
     // dot-1652: lọc khu theo tổ chức phiên như danh-muc/khu-benh —
     // service bỏ qua OrganizeId (probe khoa dot-112) nên khu tổ chức
     // khác từng hiện ở trang này dù tab danh mục đã lọc.
-    const ownAreas = filterByOrg(
-      areas as unknown as Record<string, unknown>[],
-      resolveOrganizeId(operator),
-    ) as unknown as typeof areas;
+    const ownAreas = filterByOrg(areas, resolveOrganizeId(operator));
     return NextResponse.json({
       ok: true,
       // dot-1376: organizeId khu bệnh không consumer hiển thị — strip.

@@ -216,9 +216,9 @@ export async function getTreatmentInfo(mzh: string, organizeId: string): Promise
     '/api/PatientSeekingInfo/PatientTreatmentInfoQuery',
     // dot-1619: trim mã ở tầng lib như các endpoint Manage/Sett.
     cisEnvelope({ mzh: mzh.trim(), OrganizeId: organizeId.trim() }, token),
-    // Schema có .transform (input string|number|boolean → output string) nên
-    // input/output khác nhau; ApiClient chỉ cần ZodType<Output> để safeParse.
-    z.array(TreatmentInfoSchema) as unknown as z.ZodType<TreatmentInfo[]>,
+    // dot-2085: ApiClient.post ZodType<T, Def, unknown> (dot-2081) suy T là
+    // OUTPUT sau .transform nên truyền thẳng schema, bỏ cast.
+    z.array(TreatmentInfoSchema),
   );
 }
 
@@ -232,11 +232,11 @@ export async function getInpatientBaseInfo(
   return cisClient().post(
     '/api/PatInfo/InpatientBaseInfo',
     cisEnvelope({ zyh: zyh.trim(), xm: xm.trim(), OrganizeId: organizeId.trim() }, token),
-    // Như getTreatmentInfo: schema có .transform nên cast về ZodType<Output>.
+    // Như getTreatmentInfo: output-type dot-2081, truyền thẳng schema.
     // dot-1640: xm sai gốc trả code 10000 + data null (comment trên)
     // nhưng schema object thuần làm parse null vỡ thành 502 thay vì
     // found:false — nullable đúng hợp đồng E5.
-    InpatientBaseInfoSchema.nullable() as unknown as z.ZodType<InpatientBaseInfo | null>,
+    InpatientBaseInfoSchema.nullable(),
   );
 }
 
