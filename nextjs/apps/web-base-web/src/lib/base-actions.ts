@@ -77,6 +77,8 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'User_GetFormJson': 'row',
   'User_GetSysUserSelectorTree': 'rows',
   'User_GetPharmacyTree': 'rows',
+  // dot-2025: đọc vai trò đang giữ ở chi tiết người dùng (RoleController.GetRoleList gốc, checkstate>0).
+  'Role_GetRoleList': 'rows',
   'SysMedicine_GetGridJson': 'paged',
   'SysMedicine_GetFormJson': 'row',
   'SysMedicine_GetFloatingYPXXJson': 'any',

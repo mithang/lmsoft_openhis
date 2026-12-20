@@ -92,7 +92,8 @@ test.describe('dot-56 — bảng user chỉ-đọc', () => {
     await expect(page).toHaveURL(/\/quan-tri\/nguoi-dung\/000000$/);
     await expect(page.getByRole('heading', { name: /Người dùng:/ })).toBeVisible();
     await expect(page.getByTestId('nguoi-dung-detail')).toBeVisible();
-    await expect(page.getByTestId('nguoi-dung-roles')).toContainText('Chưa có dữ liệu — qua #62, chưa làm');
+    await expect(page.getByTestId('nguoi-dung-roles')).toBeVisible();
+    await expect(page.getByTestId('nguoi-dung-roles')).not.toContainText('chưa làm');
     await expect(page.getByTestId('nguoi-dung-sessions')).toContainText('Không có endpoint nào trả session');
     await expect(page.getByText('Mã nhân viên (gh)')).toBeVisible();
   });
