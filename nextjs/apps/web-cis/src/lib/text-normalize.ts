@@ -126,6 +126,31 @@ const WORKSPACE_SCALAR_COLUMNS: ReadonlySet<string> = new Set([
  * InpatientVitalSignsEntity (base của Dto) sinh-hieu. Gender
  * KHÔNG có slug nào: he-thong SysStaffEntity bool? Gender là
  * boolean thật, giữ Có/Không. Slug lạ/thiếu slug giữ nguyên cũ.
+ *
+ * dot-1936 phân xử tiếp cột workspace NGOÀI fixture dot-1336 khác
+ * xb/zt theo đúng VO gốc từng slug (verify dot-1931 PASS, residual
+ * này; base 544f734ca): di-ung PatientGmxxDetailVO
+ * (GetPatientGmxxList) xmCode/xmmc/gmlx/gmlxmc trong slice-10 +
+ * gmyp/Remark/CreatorName ngoài slice; chuan-bi-thuoc
+ * SysMedicineProfitLossReasonEntity (GetLossProfitReasonListByType)
+ * syyyId/syyy/sybz/zt string + px int?; mau-benh-an
+ * MRTemplateListBO (SelectTemplateList) mbId/mbmc; mau-chi-dinh
+ * InspectionTemplateTreeVO (GetTemplateListByType) mbId/mbmc/dlmc;
+ * mau-don-thuoc PresTemplateTree (SelectCfTemplateList)
+ * mbmc/cflx int/mbId; danh-muc VisitDeptSetVO (SelectVisitDeptSet)
+ * staffName/subordinateDeptCode/subordinateDeptName; chi-dinh
+ * CurrentViewVO (GetTodayValidService) yzId/clbz/yznr/tzsj/
+ * yzzt int/zh int?/lrz; kho-khoa VProductStorageEntity
+ * (GetProductStorage) ksName/productId/wzmc/lb/slStr/zkc int/
+ * lsjStr/lsj decimal trong slice-10; tu-dien-phu
+ * SysAuxiliaryDictionaryEntity (GetListByOrg) zt string (Code/
+ * ParentId không xử: Code thuộc quyết menu numeric của parent,
+ * ParentId đã strip denylist). Cột còn lại của các VO này đã có
+ * trong allowlist74 (Id/xm/csrq/sex/blh/mzh, CreatorCode/
+ * CreateTime/LastModifyTime/LastModifierCode, account/ysgh,
+ * kssj, ks/py/Name) nên không lặp. Boolean/mảng/object ở đúng
+ * slug+cột trên là sai kiểu chắc chắn; slug khác/thiếu slug giữ
+ * nguyên, không nới allowlist74.
  */
 const WORKSPACE_SLUG_SCALAR_COLUMNS: ReadonlyMap<
   string,
@@ -143,6 +168,16 @@ const WORKSPACE_SLUG_SCALAR_COLUMNS: ReadonlyMap<
   ['bao-cao', new Set(['zt'])],
   ['tu-van-dinh-duong', new Set(['zt'])],
   ['sinh-hieu', new Set(['zt'])],
+  // dot-1936: VO gốc workspace ngoài fixture (xem trên)
+  ['di-ung', new Set(['xmcode', 'xmmc', 'gmlx', 'gmlxmc', 'gmyp', 'remark', 'creatorname'])],
+  ['chuan-bi-thuoc', new Set(['syyyid', 'syyy', 'sybz', 'zt', 'px'])],
+  ['mau-benh-an', new Set(['mbid', 'mbmc'])],
+  ['mau-chi-dinh', new Set(['mbid', 'mbmc', 'dlmc'])],
+  ['mau-don-thuoc', new Set(['mbmc', 'cflx', 'mbid'])],
+  ['danh-muc', new Set(['staffname', 'subordinatedeptcode', 'subordinatedeptname'])],
+  ['chi-dinh', new Set(['yzid', 'clbz', 'yznr', 'tzsj', 'yzzt', 'zh', 'lrz'])],
+  ['kho-khoa', new Set(['ksname', 'productid', 'wzmc', 'lb', 'slstr', 'zkc', 'lsjstr', 'lsj'])],
+  ['tu-dien-phu', new Set(['zt'])],
 ]);
 
 /**
