@@ -123,7 +123,7 @@ không phải nhóm thật. Đây là vendor design, không phải defect — gi
 
 | # | Action .NET | Route Next.js / BFF | Trạng thái | Ghi chú |
 |---|---|---|---|---|
-| 13 | `GET ClientsData/GetClientsDataJson` | BFF `GET /api/clients-data` | **BLOCKED-NO-API** | Trả từ điển (kể cả vô hiệu) + top org qua repository trực tiếp của Base Web 5238 (`ISysItemsRepository` / `ISysItemsDetailRepository` / `ISysModuleDmnService` / `ISysOrganizeRepository` / `ISysDepartmentRepository`). BFF trả 503 BLOCKED-NO-API. Lưu ý: Base Web **không có** `GetAsyncClientsDataJson` như SSO. |
+| 13 | `GET ClientsData/GetClientsDataJson` | — (không route; BFF 503 đã gỡ dot-1999) | **BLOCKED-NO-API** | Trả từ điển (kể cả vô hiệu) + top org qua repository trực tiếp của Base Web 5238 (`ISysItemsRepository` / `ISysItemsDetailRepository` / `ISysModuleDmnService` / `ISysOrganizeRepository` / `ISysDepartmentRepository`). Không có endpoint BaseAPI tương đương và caller UI trong portal = 0, nên BFF `GET /api/clients-data` chỉ trả 503 chết đã bị gỡ (dot-1999) thay vì giữ route giả; action .NET vẫn chưa chuyển đổi — mở khóa cần API thật + caller thật. Lưu ý: Base Web **không có** `GetAsyncClientsDataJson` như SSO. |
 
 ## 3. Các controller danh mục (kế thừa `ControllerBase` → `Index`/`Form`/`Details`)
 

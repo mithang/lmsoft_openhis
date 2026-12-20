@@ -17,10 +17,12 @@ Port staging Next.js: **3538** (không dùng 5238).
 - **Trang tĩnh giới thiệu** (`/gioi-thieu` = `Home/About`): DONE.
 - **21 trang shell danh mục** (đủ trạng thái chặn, form đúng trường gốc `.NET`,
   submit hiện trạng thái chặn thật — không nút giả, không số liệu giả).
-- **BFF probe/blocked**: `GET /api/connection-status` (5 endpoint JWT),
-  `GET /api/menu` → 503 BLOCKED-JWT, `GET /api/clients-data`,
-  `GET /api/visit-num`, `GET /api/applications` → 503 BLOCKED-NO-API,
-  `GET /api/drug-usage`, `GET /api/drug-formulations` (dữ liệu thật).
+- **BFF probe/dữ liệu thật**: `GET /api/connection-status` (5 endpoint JWT),
+  `GET /api/menu`, `GET /api/visit-num`, `GET /api/applications`,
+  `GET /api/drug-usage`, `GET /api/drug-formulations` (dữ liệu thật qua API;
+  lỗi upstream trả 502 thật). `GET /api/clients-data` (503 BLOCKED-NO-API,
+  caller UI = 0) đã gỡ ở dot-1999 — action .NET tương ứng vẫn BLOCKED-NO-API,
+  xem `ROUTE-INVENTORY.md` #13.
 
 ## Trạng thái chặn (xem `ROUTE-INVENTORY.md`)
 

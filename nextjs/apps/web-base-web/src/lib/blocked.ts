@@ -80,13 +80,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
       'Đăng nhập một lần đã chạy thật 11/11 cổng: đăng nhập SSO một lần, vào cổng đã có phiên. Mục này giữ để ghi lịch sử chặn cũ.',
   },
   {
-    id: 'clients-data',
-    name: 'Dữ liệu dùng chung phía trình duyệt (từ điển + tổ chức cấp cao nhất)',
-    endpoint: 'Hệ thống Base Web gốc',
-    kind: 'BLOCKED-NO-API',
-    unlock: NO_API_UNLOCK,
-  },
-  {
     id: 'master-data',
     name: 'Dữ liệu danh mục quản trị (17 nhóm nghiệp vụ: từ điển, cơ sở, ứng dụng, cấu hình, thuốc, phục hồi, chẩn đoán...)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
