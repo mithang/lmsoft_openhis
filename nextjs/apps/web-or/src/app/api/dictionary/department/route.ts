@@ -19,9 +19,12 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const orgIds = [operator.organizeId, operator.topOrganizeId].filter(
-    (o): o is string => typeof o === 'string' && o.trim() !== '',
-  );
+  // dot-1833: org đệm khoảng trắng qua filter trim nhưng gửi trần vào
+  // envelope/token svc (cqfs/relative-type đã trim dot-1750, extract
+  // khoa đã trim khi lọc) -> trim từng org, thứ tự/rỗng nguyên.
+  const orgIds = [operator.organizeId, operator.topOrganizeId]
+    .map((o) => (typeof o === 'string' ? o.trim() : ''))
+    .filter((o) => o !== '');
   if (orgIds.length === 0) {
     return NextResponse.json(
       { ok: false, error: 'Phiên đăng nhập thiếu mã tổ chức' },

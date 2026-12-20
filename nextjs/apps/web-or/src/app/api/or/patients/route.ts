@@ -38,7 +38,9 @@ export async function GET(req: NextRequest) {
         // (or-api fallback demo giữ nguyên residual union, không chạm).
         organizeId: operator.organizeId?.trim() || operator.topOrganizeId?.trim() || undefined,
         topOrganizeId: operator.topOrganizeId?.trim() || operator.organizeId?.trim() || undefined,
-        userCode: operator.userCode,
+        // dot-1833: userCode đệm khoảng trắng lọt UserCode/rygh trần
+        // upstream (bản sao sót org trim dot-1750) -> trim định danh.
+        userCode: operator.userCode?.trim() || undefined,
       },
       '/api/ORPatient/ORPatList',
       // dot-1802: zyh/djzt/ngày bao khoảng trắng gửi trần upstream ->

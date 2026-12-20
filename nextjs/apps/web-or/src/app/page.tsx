@@ -51,7 +51,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     // dot-1750: trim-pick như BFF parity.
     organizeId: operator.organizeId?.trim() || operator.topOrganizeId?.trim() || undefined,
     topOrganizeId: operator.topOrganizeId?.trim() || operator.organizeId?.trim() || undefined,
-    userCode: operator.userCode,
+    // dot-1833: userCode đệm khoảng trắng lọt UserCode/rygh trần upstream.
+    userCode: operator.userCode?.trim() || undefined,
   };
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, patRes, arrangeRes, roomRes] =
     await Promise.allSettled([
