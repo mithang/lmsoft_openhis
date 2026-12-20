@@ -145,7 +145,7 @@ describe('dot-1613 BaseWeb Department ybksbm/UploadYB/RevokeYB/yjbz/zxks/zlks', 
     expect(cellDisplayValue({ name: 'x' }, null)).toBe('—');
   });
 
-  it('backend NormalizeBoolFlag yjbz trước Ent; sanitize giữ ybksbm rỗng + checkbox 1/0', () => {
+  it('backend NormalizeBoolFlag yjbz trước Ent; sanitize giữ ybksbm null xóa thật + checkbox 1/0', () => {
     const base = readRepo(
       'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Controllers/BaseController.cs',
     );
@@ -160,15 +160,17 @@ describe('dot-1613 BaseWeb Department ybksbm/UploadYB/RevokeYB/yjbz/zxks/zlks', 
     );
     // dot-1829: ybksbm nay là select codeSelector nên xóa khi sửa
     // đi đường null tường minh (isCodeSelectorCleared, khóa ở
-    // dot1829 test), không còn optional-text-clear '' như text cũ.
+    // dot1829 test), không còn optional-text-clear '' như text cũ;
+    // dot-1842 fix-forward: 'ybksbm' vào allowlist null-clear
+    // base-actions nên sanitize giữ null tới backend.
     expect(
       isOptionalTextCleared('id1', { name: 'ybksbm', type: 'select' }, 'K01', ''),
     ).toBe(false);
     expect(
       sanitizeBasePayload({
-        entity: { ybksbm: '', yjbz: '1', zxks: '0', zlks: '1', UploadYB: 1 },
+        entity: { ybksbm: null, yjbz: '1', zxks: '0', zlks: '1', UploadYB: 1 },
       }),
-    ).toEqual({ entity: { ybksbm: '', yjbz: '1', zxks: '0', zlks: '1', UploadYB: 1 } });
+    ).toEqual({ entity: { ybksbm: null, yjbz: '1', zxks: '0', zlks: '1', UploadYB: 1 } });
   });
 });
 

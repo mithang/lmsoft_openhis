@@ -9,6 +9,7 @@ import {
   isUnknownChangedCode,
   parseCodeSelectorOptions,
 } from '@/lib/code-selector';
+import { sanitizeBasePayload } from '@/lib/base-actions';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const repo = join(root, '../../..');
@@ -24,8 +25,11 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  * ghi ybksbm=data-id; bindSelect cùng code đã comment bỏ). Nay
  * khai type select + codeSelector ItemsData_GetSelectJson
  * params code Occupation valueFields id labelFields text như
- * sqlx/zdlx (action đã allowlist 'rows' sẵn, không sửa
- * base-actions.ts): payload vẫn là mã ybksbm cũ, cột hiện
+ * sqlx/zdlx (action đã allowlist 'rows' sẵn; dot-1842
+ * fix-forward verify dot-1829 bổ sung 'ybksbm' vào allowlist
+ * null-clear entity của base-actions.ts — bản dot-1829 ghi
+ * "không sửa base-actions.ts" là thiếu bước này nên null xóa
+ * bị sanitize bỏ): payload vẫn là mã ybksbm cũ, cột hiện
  * "Tên (mã)" khi tra được, mã cũ ngoài danh sách giữ nguyên
  * fail-soft (isUnknownChangedCode chỉ chặn mã mới lạ), chọn rỗng
  * khi sửa xóa thật null tường minh (isCodeSelectorCleared).
@@ -95,6 +99,21 @@ describe('dot-1829 ybksbm selector Occupation gốc Department', () => {
     expect(isCodeSelectorCleared('', undefined, 'A05.01', '')).toBe(false);
     expect(isCodeSelectorCleared('id1', undefined, '', '')).toBe(false);
     expect(isCodeSelectorCleared('id1', undefined, 'A05.01', 'KS18')).toBe(false);
+  });
+
+  it('fix-forward dot-1842: sanitize giữ entity.ybksbm null, null cấp cao/trong mảng vẫn bỏ', () => {
+    expect(sanitizeBasePayload({ entity: { ybksbm: null } })).toEqual({
+      entity: { ybksbm: null },
+    });
+    expect(
+      sanitizeBasePayload({ entity: { ybksbm: null, Name: 'Khoa A' } }),
+    ).toEqual({ entity: { ybksbm: null, Name: 'Khoa A' } });
+    // Null ngoài entity cấp payload không được giữ theo.
+    expect(sanitizeBasePayload({ ybksbm: null })).toEqual({});
+    expect(
+      sanitizeBasePayload({ rows: [{ entity: { ybksbm: null } }] }),
+    ).toEqual({ rows: [{ entity: {} }] });
+    expect(read('src/lib/base-actions.ts')).toContain("'ybksbm'");
   });
 
   it('pin formFields=8, blocked vắng mặt ở trang khoa', () => {

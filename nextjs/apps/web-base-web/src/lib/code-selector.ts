@@ -41,8 +41,9 @@
  *   quốc gia", cột id/text, chọn ghi ybksbm=data-id) như sqlx/zdlx
  *   {id=Code, text=Name}; action đã allowlist 'rows'. Trước đây
  *   form Next nhập tay mã (dot-1613). Chọn rỗng khi sửa xóa thật
- *   null tường minh như zxks/sqlx; mã cũ ngoài danh sách giữ
- *   nguyên fail-soft.
+ *   null tường minh như zxks/sqlx ('ybksbm' trong allowlist
+ *   null-clear base-actions từ dot-1842 fix-forward verify
+ *   dot-1829); mã cũ ngoài danh sách giữ nguyên fail-soft.
  * - CategoryCode (dot-1543, Organize/Form.cshtml "Phân loại"):
  *   <select required> bindSelect /ItemsData/GetSelectJson param
  *   code="OrganizeType" (không phân biệt tổ chức) → {id=Code,
