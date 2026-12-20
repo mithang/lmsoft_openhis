@@ -135,7 +135,7 @@ export function SupplierSearch() {
                   <tr className="border-b border-slate-200 text-slate-500">
                     <th className="px-4 py-3 font-medium">Tên nhà cung cấp</th>
                     <th className="px-4 py-3 font-medium">Mã NCC</th>
-                    <th className="px-4 py-3 font-medium">Mã vần</th>
+                    <th className="px-4 py-3 font-medium">Mã đầu chữ</th>
                     <th className="px-4 py-3 font-medium">Trạng thái</th>
                     <th className="px-4 py-3 font-medium">
                       <span className="sr-only">Chi tiết</span>

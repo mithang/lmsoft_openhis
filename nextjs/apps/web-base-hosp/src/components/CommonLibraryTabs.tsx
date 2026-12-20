@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BaseCrudClient, type BaseCrudConfig } from './BaseCrudClient';
+import { BaseCrudClient, type BaseCrudConfig, type BaseField } from './BaseCrudClient';
 
 /**
  * dot-1477: 5 tab thư viện dùng chung đúng gốc HOSP.Web
@@ -41,7 +41,39 @@ import { BaseCrudClient, type BaseCrudConfig } from './BaseCrudClient';
  * isKss=0 kssId=""; Kss org session, thuốc ghi "*" qua libraryScope);
  * exact yp 52->65 có chủ đích, sfxm 36 giữ nguyên. Không ủy quyền khoa dược (kho của tổ chức session, không phải
  * "*"; submit thuốc không gửi p nên backend empowerment no-op).
+ * dot-1883: panel lọc gốc CommonLibrary/Index — tab yp 3 select
+ * Thuốc Đông - Tây y zxyfl ('' Tất cả selected/01 Thuốc Tây/03
+ * Thuốc Đông y) + Trạng thái hiệu lực zt ('' Tất cả/0 Vô hiệu/1
+ * Hiệu lực) + Phân loại thuốc ypflCode (floating selector gốc,
+ * nay select FK cùng action form, option '' Tất cả), postData
+ * gridList1 keyword/ypgg/ycmc/organizeId="*"/zxyfl/zt/ypflCode/
+ * dlCode='' (API CommonLibrary_GetGridJson đọc P zxyfl->dlCode,
+ * P zt, P ypflCode); khai ở đây ngoài fields trang yp để exact
+ * yp 65 (đếm mọi name: trong page) giữ nguyên. Tab hc select
+ * hczt Trạng thái hiệu lực '' Tất cả/0/1 — gốc gridList3 đọc
+ * nhầm $("#zt") của tab yp (không đọc #hczt) nên lọc hc gốc
+ * thực tế theo zt tab yp; nay mỗi tab gửi zt của chính nó
+ * (đúng ý nhãn/select hczt, không sao chép lỗi chéo tab).
+ * Tab sfxm select sfdl toolbar gốc (option '' ==Vui lòng chọn==,
+ * bindSelect ChargeCategory/GetTreeSelectJson?organizeId=*,
+ * change reload gridList4 postData keyword/organizeId="*"/sfdl/
+ * zt=''): ô text Mã nhóm cũ -> select FK optionsAction
+ * ChargeCategory_GetTreeSelectJson (libraryScope -> BFF
+ * orgScope="*" qua COMMON_LIBRARY_OPTIONS_ACTIONS sẵn có),
+ * nhãn Nhóm thu phí lớn như dot-1872 trang hạng mục phí.
+ * Tab sfdl/yzpc gốc không select zt (gridList2 zt='' cứng,
+ * gridList5 chỉ keyword/orgId) nên không thêm. Nhãn py Mã đầu
+ * chữ theo lưới gốc gridList1/3/4 (py hidden) + form sfdl
+ * SysCommonChargeCategoryForm py Ma dau chu; kem sweep toan
+ * web-base-hosp nhan py/staffPY Ma-van -> Ma dau chu (goc
+ * HOSP.Web Views khong co Ma-van, py luoi/form deu Ma dau chu).
  */
+
+export const commonLibraryYpSearchFields: BaseField[] = [
+  { name: 'zxyfl', label: 'Thuốc Đông - Tây y', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '01', label: 'Thuốc Tây' }, { value: '03', label: 'Thuốc Đông y' }] },
+  { name: 'zt', label: 'Trạng thái hiệu lực', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '0', label: 'Vô hiệu' }, { value: '1', label: 'Hiệu lực' }] },
+  { name: 'ypflCode', label: 'Phân loại thuốc', type: 'select', optionsAction: 'SysMedicineClassification_GetListSelectJson', optionsValueField: 'ypflCode', optionsLabelField: 'ypflmc', options: [{ value: '', label: 'Tất cả' }] },
+];
 
 export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', BaseCrudConfig> = {
   sfdl: {
@@ -64,7 +96,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'sn', label: 'Thuế suất', type: 'number', step: 'any', submitEmptyAsZero: true, placeholder: 'Giữ tối đa 4 chữ số thập phân' },
       { name: 'zt', label: 'Hiệu lực' },
       { name: 'px', label: 'Thứ tự' },
-      { name: 'py', label: 'Mã vần', required: true, hideInTable: true },
+      { name: 'py', label: 'Mã đầu chữ', required: true, hideInTable: true },
       { name: 'ParentId', label: 'Nhóm lớn cấp trên', type: 'select', optionsAction: 'ChargeCategory_GetTreeSelectJson', optionsParams: { treeidFieldName: 'dlId' }, hideInTable: true },
       { name: 'CreatorCode', label: 'Người tạo', hideInForm: true },
       { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true },
@@ -88,6 +120,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       'Vật tư (nhóm lớn 18) trong thư viện dùng chung + đồng bộ các vật tư đã chọn vào cơ sở hiện tại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.',
     listAction: 'CommonLibrary_GetGridJson',
     fixedParams: { dlCode: '18' },
+    searchFields: [{ name: 'zt', label: 'Trạng thái hiệu lực', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '0', label: 'Vô hiệu' }, { value: '1', label: 'Hiệu lực' }] }],
     libraryScope: true,
     formAction: 'CommonLibrary_GetFormJson',
     submitAction: 'SysMedicine_SubmitForm',
@@ -96,7 +129,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     fields: [
       { name: 'ypmc', label: 'Tên vật tư', required: true },
       { name: 'ypCode', label: 'Mã vật tư', required: true },
-      { name: 'py', label: 'Mã vần', required: true },
+      { name: 'py', label: 'Mã đầu chữ', required: true },
       { name: 'ypgg', label: 'Quy cách', required: true },
       { name: 'ycmc', label: 'Nhà sản xuất' },
       { name: 'sfdlMc', label: 'Nhóm lớn' },
@@ -176,7 +209,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     libraryScope: true,
     formAction: 'SysChargeItem_GetFormJson',
     submitAction: 'SysChargeItem_SubmitForm',
-    searchFields: [{ name: 'sfdl', label: 'Mã nhóm thu phí lớn', placeholder: 'Mã nhóm (sfdlCode)' }],
+    searchFields: [{ name: 'sfdl', label: 'Nhóm thu phí lớn', type: 'select', optionsAction: 'ChargeCategory_GetTreeSelectJson', options: [{ value: '', label: '==Vui lòng chọn==' }] }],
     idField: 'sfxmId',
     fields: [
       { name: 'sfxmmc', label: 'Tên', required: true },
@@ -191,7 +224,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'cxjje', label: 'Số tiền vượt giá trần' },
       { name: 'zt', label: 'Hiệu lực' },
       { name: 'px', label: 'Thứ tự' },
-      { name: 'py', label: 'Mã vần', required: true, hideInTable: true },
+      { name: 'py', label: 'Mã đầu chữ', required: true, hideInTable: true },
       { name: 'sfdlCode', label: 'Nhóm thu phí lớn', type: 'select', optionsAction: 'ChargeCategory_GetTreeSelectJson', required: true, hideInTable: true },
       { name: 'badlCode', label: 'Nhóm thu phí lớn của bệnh án', type: 'select', hideInTable: true, optionsAction: 'SysMedicalRecordChargeCategory_GetListSelectJson', optionsValueField: 'dlCode', optionsLabelField: 'dlmc' },
       { name: 'zxks', label: 'Khoa thực hiện mặc định', type: 'select', optionsAction: 'Department_GetTreeSelectJson', hideInTable: true },
@@ -277,7 +310,10 @@ type TabKey = (typeof TAB_ORDER)[number]['key'];
 
 export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrudConfig }) {
   const [active, setActive] = useState<TabKey>('yp');
-  const config = active === 'yp' ? medicineConfig : commonLibraryTabConfigs[active];
+  const config =
+    active === 'yp'
+      ? { ...medicineConfig, searchFields: commonLibraryYpSearchFields }
+      : commonLibraryTabConfigs[active];
   return (
     <div className="mt-4 min-w-0 max-w-full">
       <div role="tablist" aria-label="Thư viện dùng chung" className="flex flex-wrap gap-1 border-b border-slate-200">

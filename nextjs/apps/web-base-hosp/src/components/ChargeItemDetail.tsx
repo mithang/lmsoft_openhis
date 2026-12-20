@@ -106,7 +106,7 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
               {field('Mã nội bộ', row.sfxmId, 'charge-item-detail-sfxmid')}
               {field('Mã nhóm thu phí', row.sfdlCode, 'charge-item-detail-sfdlcode')}
               {field('Loại thu phí', row.dllx, 'charge-item-detail-dllx')}
-              {field('Mã vần', row.py, 'charge-item-detail-py')}
+              {field('Mã đầu chữ', row.py, 'charge-item-detail-py')}
               {field('Đơn vị', row.dw, 'charge-item-detail-dw')}
               {field('Đơn giá', row.dj, 'charge-item-detail-dj', 'dj')}
               {field('Tính chất tự trả (mã)', row.zfxz, 'charge-item-detail-zfxz')}

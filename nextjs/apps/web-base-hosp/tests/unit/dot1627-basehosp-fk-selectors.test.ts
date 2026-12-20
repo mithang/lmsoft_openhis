@@ -196,7 +196,7 @@ describe('dot-1627 FK selectors + dict live + typelevel BaseHosp', () => {
     );
     // thu vien chung: sfdl ParentId + sfxm sfdl/badl/zxks/sqlx (zxks dot-1705), hc dlCode 18
     const t = tabs();
-    expect(t.split(CC).length - 1).toBe(2);
+    expect(t.split(CC).length - 1).toBe(3); // dot-1883 +sfdl searchField select tab sfxm CommonLibrary
     expect(t).toContain("name: 'badlCode'");
     expect(t).toContain("dictCode: 'ExamTypeID'");
     expect(t.split("name: 'zxks'").length - 1).toBe(1); // dot-1705 tab sfxm
@@ -216,7 +216,7 @@ describe('dot-1627 FK selectors + dict live + typelevel BaseHosp', () => {
     expect(anti).toContain("{ name: 'qxjbmc', label: 'Cấp quyền', hideInForm: true }");
     expect(anti).not.toContain("{ name: 'zt'");
     // exact-set toan src: khong selector FK ngoai nhom da ra
-    expect(srcCount("optionsAction: 'ChargeCategory_GetTreeSelectJson'")).toBe(14); // dot-1726 +sfdlCode uy-quyen-thuoc dieu kien rel_lxcode=2
+    expect(srcCount("optionsAction: 'ChargeCategory_GetTreeSelectJson'")).toBe(16); // dot-1726 +sfdlCode uy-quyen-thuoc; dot-1872 +sfdl searchField hang-muc-phi (pin cu 14 stale); dot-1883 +sfdl searchField tab sfxm CommonLibrary
     expect(srcCount("optionsAction: 'Department_GetTreeSelectJson'")).toBe(7); // dot-1705 +tab sfxm zxks
     expect(srcCount("optionsDependsOn: 'bqCode'")).toBe(1); // chi bfCode giuong benh
     expect(srcCount("name: 'nbdlCode'")).toBe(0);

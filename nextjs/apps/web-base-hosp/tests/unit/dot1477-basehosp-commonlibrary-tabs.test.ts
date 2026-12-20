@@ -119,7 +119,7 @@ describe('dot-1477 CommonLibrary 5 tab sfdl/hc/sfxm/yzpc', () => {
     },
   );
 
-  it('sfxm: o loc sfdl that (backend sfdlCode=@sfdl), khong select gia', () => {
+  it('sfxm: o loc sfdl that (backend sfdlCode=@sfdl), select FK goc dot-1883', () => {
     expect(commonLibraryTabConfigs.sfxm.searchFields?.map((f) => f.name)).toEqual(['sfdl']);
     expect(settlement).toContain('P(r, "sfdl")');
   });

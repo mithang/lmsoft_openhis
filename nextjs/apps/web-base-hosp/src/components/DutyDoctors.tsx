@@ -70,7 +70,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
             columns={[
               { key: 'staffName', header: 'Tên bác sĩ', render: (r: Row) => String(r.staffName ?? '—') },
               { key: 'staffGh', header: 'Mã nhân viên', render: (r: Row) => String(r.staffGh ?? '—') },
-              { key: 'staffPY', header: 'Mã vần', render: (r: Row) => String(r.staffPY ?? '—') },
+              { key: 'staffPY', header: 'Mã đầu chữ', render: (r: Row) => String(r.staffPY ?? '—') },
               { key: 'dutyName', header: 'Chức vụ', render: (r: Row) => String(r.dutyName ?? '—') },
             ]}
             rows={rows}

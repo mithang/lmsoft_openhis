@@ -108,7 +108,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             <>
               {field('Tên thuốc', row.ypmc, 'medicine-detail-ypmc')}
               {field('Mã thuốc', row.ypCode, 'medicine-detail-ypcode')}
-              {field('Mã vần', row.py, 'medicine-detail-py')}
+              {field('Mã đầu chữ', row.py, 'medicine-detail-py')}
               {field('Mã nội bộ', row.ypId, 'medicine-detail-ypid')}
               {field('Mã đại loại thuốc', row.dlCode, 'medicine-detail-dlcode')}
             </>,

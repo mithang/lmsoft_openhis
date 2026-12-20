@@ -96,7 +96,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {field('Tên nhà cung cấp', row.gysmc, 'supplier-detail-gysmc')}
               {field('Mã nhà cung cấp', row.gysCode, 'supplier-detail-gyscode')}
-              {field('Mã vần', row.py, 'supplier-detail-py')}
+              {field('Mã đầu chữ', row.py, 'supplier-detail-py')}
               {field('Mã nội bộ', row.gysId, 'supplier-detail-gysid')}
               {field('Trạng thái', 'Đang hoạt động (chỉ trả nhà cung cấp còn hiệu lực)')}
             </dl>
