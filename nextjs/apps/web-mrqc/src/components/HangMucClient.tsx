@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { trimmedCode } from '@/lib/code-match';
+import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -298,7 +298,8 @@ export function HangMucClient() {
           ]}
           rows={rows}
           loading={loading}
-          getRowKey={(r: Row, i: number) => `${String(r.Id ?? i)}`}
+          // dot-1948: Id nullableNum không đệm nhưng dòng trùng Id/vắng vẫn chung khóa — khóa + chỉ số, không giấu dòng trùng.
+          getRowKey={(r: Row, i: number) => uniqueRowKey(r.Id, i)}
           emptyTitle={
             loadError
               ? 'Chưa tải được hạng mục'

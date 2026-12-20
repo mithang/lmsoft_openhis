@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -108,7 +109,8 @@ export function StaffByDuty() {
           ]}
           rows={rows}
           loading={loading}
-          getRowKey={(r: Row, i: number) => `${String(r.StaffGh ?? i)}`}
+          // dot-1948: StaffGh nullableStr nguyên văn đệm/trắng/trùng — khóa trim + chỉ số, không giấu dòng trùng.
+          getRowKey={(r: Row, i: number) => uniqueRowKey(r.StaffGh, i)}
           emptyTitle={
             error
               ? 'Chưa tải được danh sách nhân viên'

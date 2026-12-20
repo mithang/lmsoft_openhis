@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { trimmedCode } from '@/lib/code-match';
+import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -176,7 +176,8 @@ export function PatientSearch() {
           ]}
           rows={rows}
           loading={loading}
-          getRowKey={(r: Row, i: number) => `${String(r.Zyh ?? i)}`}
+          // dot-1948: Zyh nullableStr nguyên văn đệm/trắng/trùng — khóa trim + chỉ số, không giấu dòng trùng.
+          getRowKey={(r: Row, i: number) => uniqueRowKey(r.Zyh, i)}
           emptyTitle={
             error
               ? 'Chưa tải được danh sách hồ sơ'

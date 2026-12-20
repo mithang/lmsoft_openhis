@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { trimmedCode } from '@/lib/code-match';
+import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -181,7 +181,8 @@ export function DonXinClient() {
           ]}
           rows={rows}
           loading={loading}
-          getRowKey={(r: Row, i: number) => `${String(r.Id ?? i)}`}
+          // dot-1948: Id nullableStr nguyên văn đệm/trắng/trùng — khóa trim + chỉ số, không giấu dòng trùng.
+          getRowKey={(r: Row, i: number) => uniqueRowKey(r.Id, i)}
           emptyTitle={
             loadError
               ? 'Chưa tải được danh sách đơn xin'

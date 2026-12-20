@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import type { RoleRow, SsoAdminGrid, SysLogRow } from '@/lib/sso-admin';
+import { uniqueRowKey } from '@/lib/code-match';
 
 /**
  * Lưới nhật ký hệ thống + vai trò chỉ-đọc (dot-162) qua BFF /api/sso-admin
@@ -192,7 +193,8 @@ export function SysLogGrid() {
           { key: 'desc', header: 'Mô tả', render: (r: SysLogRow) => text(r.description) },
         ]}
         rows={state.grid?.rows ?? []}
-        getRowKey={(r: SysLogRow, i: number) => r.id || String(i)}
+        // dot-1948: id normalize String(pick ?? '') nguyên văn đệm/trắng ('   ' truthy chặn fallback chỉ số)/trùng chung khóa — khóa trim + chỉ số, không giấu dòng trùng.
+        getRowKey={(r: SysLogRow, i: number) => uniqueRowKey(r.id, i)}
         {...emptyProps(state.grid, state.loadedApplied, 'dòng nhật ký')}
       />
     </GridChrome>
@@ -219,7 +221,7 @@ export function RoleGrid() {
           { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => (r.zt?.trim() === '1' ? 'Đang hoạt động' : r.zt?.trim() === '0' ? 'Ngừng' : text(r.zt)) },
         ]}
         rows={state.grid?.rows ?? []}
-        getRowKey={(r: RoleRow, i: number) => r.id || String(i)}
+        getRowKey={(r: RoleRow, i: number) => uniqueRowKey(r.id, i)}
         {...emptyProps(state.grid, state.loadedApplied, 'vai trò')}
       />
     </GridChrome>

@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { dedupeRowsByTrimmedCode, trimmedCode } from '@/lib/code-match';
+import { dedupeRowsByTrimmedCode, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -264,7 +264,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           ]}
           rows={rows}
           loading={loading}
-          getRowKey={(r: Row, i: number) => trimmedCode(r.Code) || `row-${i}`}
+          // dot-1948: dedupe giữ mọi dòng Code trắng; khóa cũ row-i còn đụng Code thật 'row-i' — khóa trim + chỉ số.
+          getRowKey={(r: Row, i: number) => uniqueRowKey(r.Code, i)}
           emptyTitle={
             loadError
               ? 'Chưa tải được bảng chấm điểm'

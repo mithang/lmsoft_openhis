@@ -4,6 +4,7 @@ import { formatCellValue, formatDateISO, friendlyErrorMessage } from '@his-next/
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
+import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -288,7 +289,8 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           ]}
           rows={dcl}
           loading={loadingLists}
-          getRowKey={(r: Row, i: number) => `${String(r.NoticeId ?? r.Id ?? i)}`}
+          // dot-1948: NoticeId/Id nullableStr nguyên văn; NoticeId trắng chặn fallback Id, trùng/trắng chung khóa — khóa trim (NoticeId trước, Id sau) + chỉ số, không giấu dòng trùng.
+          getRowKey={(r: Row, i: number) => uniqueRowKey(trimmedCode(r.NoticeId) || trimmedCode(r.Id), i)}
           emptyTitle={
             dclError
               ? 'Chưa tải được tin chờ xử lý'
@@ -358,7 +360,8 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           ]}
           rows={sent}
           loading={loadingLists}
-          getRowKey={(r: Row, i: number) => `${String(r.NoticeId ?? r.Id ?? i)}`}
+          // dot-1948: NoticeId/Id nullableStr nguyên văn; NoticeId trắng chặn fallback Id, trùng/trắng chung khóa — khóa trim (NoticeId trước, Id sau) + chỉ số, không giấu dòng trùng.
+          getRowKey={(r: Row, i: number) => uniqueRowKey(trimmedCode(r.NoticeId) || trimmedCode(r.Id), i)}
           emptyTitle={
             sentError
               ? 'Chưa tải được tin đã gửi'
