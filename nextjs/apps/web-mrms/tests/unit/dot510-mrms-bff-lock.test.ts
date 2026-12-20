@@ -205,11 +205,15 @@ describe('dot-510 MRMS inventory BFF route', () => {
     );
   });
 
-  it('mỗi route đúng 1 handler với method đã đối chiếu', () => {
+  it('mỗi route đúng handler với method đã đối chiếu', () => {
     for (const rel of ROUTES) {
       const src = read(rel);
       const handlers = [...src.matchAll(/export (?:async )?function (\w+)/g)].map((m) => m[1]);
-      expect(handlers, rel).toEqual([EXPECTED_METHOD[rel]]);
+      // dot-2007: records/export có POST 451 HARD-BAN gốc + GET tải CSV
+      // danh sách từ lưới thật; các route khác vẫn đúng 1 handler.
+      const expected =
+        rel === 'src/app/api/records/export/route.ts' ? ['POST', 'GET'] : [EXPECTED_METHOD[rel]];
+      expect(handlers, rel).toEqual(expected);
     }
   });
 });
@@ -241,12 +245,19 @@ describe('dot-510 MRMS session guard 401 trước parse/allowlist/upstream', () 
     expect(unauth).toContain("kind: 'AUTH'");
   });
 
-  it('records/export: guard rồi 451 HARD-BAN, không gọi upstream nào', () => {
+  it('records/export: POST guard rồi 451 HARD-BAN không upstream; GET chỉ đọc GetGridList', () => {
     const src = read('src/app/api/records/export/route.ts');
-    expect(src).not.toContain('callParity');
+    const post = src.slice(src.indexOf('export async function POST'), src.indexOf('export async function GET'));
+    expect(post).toContain('{ status: 451 }');
+    expect(post).not.toContain('callParity');
+    const get = src.slice(src.indexOf('export async function GET'));
+    expect(get).toContain("'/api/MainRecord/GetGridList'");
+    expect(get).toContain('organizeId: operator.organizeId ?? operator.topOrganizeId');
+    expect(src).not.toContain('MedicalRecordExportQuery\'');
     expect(src).not.toContain('fetch(');
     expect(src).not.toContain('mrmsApiUrl');
-    expect(src).not.toContain('findParityEndpoint');
+    expect(findParityEndpoint('/api/MainRecord/GetGridList')).toBeDefined();
+    expect(findParityEndpoint('/api/MainRecord/MedicalRecordExportQuery')).toBeUndefined();
   });
 
   it('patients/receive chỉ gọi endpoint parity cố định trong allowlist, identity từ session', () => {

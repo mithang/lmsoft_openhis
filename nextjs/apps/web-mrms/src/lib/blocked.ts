@@ -41,7 +41,7 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Xuất bảng trang đầu bệnh án (CSV)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'HARD-BAN',
-    unlock: 'Không mở được bằng kiểm tra: thao tác gốc ghi tập tin CSV (tên tập tin cứng tên bệnh viện cũ) xuống đĩa máy chủ mỗi lần gọi — cấm gọi để kiểm tra. Chỉ làm lại thành xuất tập tin tải về có xác nhận khi có luồng xuất an toàn.',
+    unlock: 'Xuất gốc không mở được bằng kiểm tra: thao tác gốc ghi tập tin CSV (tên tập tin cứng tên bệnh viện cũ) xuống đĩa máy chủ mỗi lần gọi — cấm gọi để kiểm tra. Danh sách trang đầu đã tải được dạng CSV qua nút tải trên trang Trang đầu bệnh án (dữ liệu lưới thật, tối đa 500 dòng đầu); mẫu xuất gốc chỉ làm lại khi có luồng xuất an toàn được xác nhận.',
   },
   {
     id: 'dcsoft',
