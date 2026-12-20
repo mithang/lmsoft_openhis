@@ -1,5 +1,6 @@
 import type { HerpResultKind } from './herp-api';
 import { herpFallbackCellValue } from './herp-grid-fallback';
+import { isNonFiniteText } from './identity-text';
 
 /**
  * Allowlist action Herp.API (dot-146) — BFF chỉ gọi action khai tại đây,
@@ -129,6 +130,83 @@ export function sanitizeHerpPayload(input: Record<string, unknown>): Record<stri
     } else if (typeof v === 'object') {
       out[k] = sanitizeHerpPayload(v as Record<string, unknown>);
     }
+  }
+  return out;
+}
+
+/** Khai báo param thao tác dòng HerpViews (cấu trúc tối thiểu để guard). */
+export interface HerpRowActionParamSpec {
+  params?: Record<string, string>;
+  numberParams?: string[];
+  paramsFromSearch?: Record<string, string>;
+  paramsFromSearchOptional?: Record<string, string>;
+  nestedParams?: { key: string; params: Record<string, string>; numberParams?: string[] };
+}
+
+/**
+ * dot-2061 (verify57, residual verify56): param thao tác dòng lấy từ
+ * dòng/ô tìm kiếm mà giá trị gốc là bool/object/mảng/số không hữu
+ * hạn/chuỗi 'Infinity'/'NaN' thì fmt dot-2057 biến thành '—' (chuỗi
+ * param ghi id '—') hoặc Number('—')=NaN (POST thành null bị
+ * sanitize bỏ, GET thành 'NaN'); numberParam trống/không phải số
+ * thành 0/NaN ghi nhầm bản ghi 0. Chặn trước confirm/prompt/POST
+ * như mẫu base-web dot-2054. Param chuỗi trống thường (vd FPH chưa
+ * có) và literal '=...' cấu hình giữ nguyên contract cũ.
+ */
+export function herpRowActionHasGarbageParam(
+  spec: HerpRowActionParamSpec,
+  row: Record<string, unknown> | undefined,
+  search: Record<string, string>,
+): boolean {
+  const garbageRowValue = (v: unknown): boolean =>
+    typeof v === 'boolean'
+    || (typeof v === 'object' && v !== null)
+    || (typeof v === 'number' && !Number.isFinite(v))
+    || (typeof v === 'string' && isNonFiniteText(v));
+  const badRowParams = (
+    params: Record<string, string> | undefined,
+    numberParams: string[] | undefined,
+  ): boolean => {
+    if (!row) return false;
+    for (const [param, src] of Object.entries(params ?? {})) {
+      if (src.startsWith('=')) continue;
+      const v = row[src];
+      if (garbageRowValue(v)) return true;
+      if (numberParams?.includes(param)) {
+        const raw = v == null ? '' : String(v);
+        if (raw.trim() === '' || !Number.isFinite(Number(raw))) return true;
+      }
+    }
+    return false;
+  };
+  if (badRowParams(spec.params, spec.numberParams)) return true;
+  if (badRowParams(spec.nestedParams?.params, spec.nestedParams?.numberParams)) return true;
+  for (const [param, src] of Object.entries(spec.paramsFromSearch ?? {})) {
+    const raw = (search[src] ?? '').trim();
+    // Trống đã bị chặn riêng kèm nhãn ô ở HerpViews trước guard này.
+    if (spec.numberParams?.includes(param) && raw !== '' && !Number.isFinite(Number(raw))) return true;
+  }
+  for (const [param, src] of Object.entries(spec.paramsFromSearchOptional ?? {})) {
+    const raw = (search[src] ?? '').trim();
+    if (spec.numberParams?.includes(param) && raw !== '' && !Number.isFinite(Number(raw))) return true;
+  }
+  return false;
+}
+
+/**
+ * dot-2061: payload thao tác dòng đi GET (action đọc sinh số/ngày)
+ * chỉ phẳng được chuỗi (nguyên văn, kể cả '') và số hữu hạn; bool/
+ * null/object lồng (nestedParams)/mảng/NaN/Infinity bỏ khóa thay vì
+ * String(...) thành 'true'/'[object Object]'/'NaN' gửi backend như
+ * param thật. Khớp POST: NaN thành null rồi sanitize bỏ khóa.
+ */
+export function herpGetActionParams(
+  payload: Record<string, unknown>,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(payload)) {
+    if (typeof v === 'string') out[k] = v;
+    else if (typeof v === 'number' && Number.isFinite(v)) out[k] = String(v);
   }
   return out;
 }

@@ -115,7 +115,7 @@ describe('dot-1965 Herp residual vô hiệu pending YY khi sửa điều kiện 
     expect(yy.match(
       /querySeq\.current \+= 1; setLoading\(false\); setDetail\(null\);/g,
     )).toHaveLength(1);
-    expect(yy).toContain("const value = String(row[param] ?? '').trim();");
+    expect(yy).toContain("const value = identityText(row[param]);");
   });
 
   it('nhãn raw UsersClient: nút sắp xếp tiếng Việt, sort Account exact nguyên', () => {

@@ -50,7 +50,7 @@ describe('dot-1748 Herp residual ô YY biến thể casing', () => {
       .toHaveLength(1);
     expect(yy).not.toContain('cell(c, r[c.key])');
     // Khóa gửi đi lấy chi tiết YY155/158 không case-fold.
-    expect(yy).toContain("String(row[param] ?? '').trim()");
+    expect(yy).toContain("identityText(row[param])");
     expect(herpFallbackColumnKeys([{
       name: 'n', a: 1, b: 1, c: 1, d: 1, e: 1, f: 1, g: 1, h: 1,
       i: 1, j: 1, fph: 'HD', parentId: 'p',
