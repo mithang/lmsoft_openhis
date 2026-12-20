@@ -28,11 +28,15 @@ function itemLabel(item: unknown): string {
     // Mã mục là khóa hiển thị; thiếu code thì dự phòng tên (cả camel/Pascal).
     for (const field of ['code', 'Code', 'name', 'Name']) {
       const v = rec[field];
-      if (v !== null && v !== undefined && String(v).trim() !== '') return String(v).trim(); // dot-1966
+      // dot-2052: mã/tên object/bool/không hữu hạn bỏ qua lùi field
+      // kế thay nhãn '[object Object]'/'true'/'Infinity'.
+      if (typeof v === 'string' && v.trim() !== '') return v.trim(); // dot-1966
+      if (typeof v === 'number' && Number.isFinite(v)) return String(v);
     }
     return '';
   }
-  return String(item).trim();
+  if (typeof item === 'string') return item.trim();
+  return typeof item === 'number' && Number.isFinite(item) ? String(item) : '';
 }
 
 export function catalogCellText(
@@ -48,7 +52,9 @@ export function catalogCellText(
   if (typeof value === 'string' && value.trim() === '') return '—';
   // dot-1410: nhan Viet theo ma gia tri (zt/yplx) khi cot khai bao;
   // ma ngoai map giu nguyen ma tho (trung thuc, khong doan).
-  if (valueLabels) {
+  if (valueLabels && (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')) {
+    // dot-2052: object/mảng không tra nhãn bằng '[object Object]';
+    // rơi xuống count/keys/formatCellValue như không khai nhãn.
     const code = String(value).trim();
     const label = valueLabels[code];
     if (label) return label;
@@ -57,7 +63,8 @@ export function catalogCellText(
   if (format === 'count') {
     if (Array.isArray(value)) return `${value.length} mục`;
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
-    return String(value);
+    // dot-2052: scalar count/keys bool/không hữu hạn -> '—'.
+    return typeof value === 'string' ? value : typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
   }
   if (format === 'keys') {
     if (Array.isArray(value)) {
@@ -78,7 +85,8 @@ export function catalogCellText(
         ? `${joined.slice(0, 150)}… (tổng ${keys.length} mục)`
         : joined;
     }
-    return String(value);
+    // dot-2052: scalar count/keys bool/không hữu hạn -> '—'.
+    return typeof value === 'string' ? value : typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
   }
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
   // dot-1454 (ý đồ dot-1149): fallback format theo field như base-hosp,

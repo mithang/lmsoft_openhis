@@ -80,8 +80,13 @@ export const BRXZLB_LABELS: Record<string, string> = {
 };
 
 function codeText(v: unknown): string | null {
-  if (v === null || v === undefined) return null;
-  const s = String(v).trim();
+  // dot-2052: mã object/mảng/không hữu hạn -> null ('—'/Mặc định)
+  // thay '[object Object]'/'Infinity'; bool giữ cho flagLabel,
+  // chuỗi trim/số hữu hạn giữ mã lạ như cũ.
+  if (typeof v === 'boolean') return String(v);
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : null;
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
   return s === '' ? null : s;
 }
 

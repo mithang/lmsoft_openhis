@@ -103,13 +103,22 @@ export function redactLogDescription(v: string | null): string | null {
     .replace(/\bBearer\s+\S+/gi, 'Bearer ***');
 }
 
-const asStr = (v: unknown): string | null => (v == null || v === '' ? null : String(v));
+// dot-2052: trường log/role object/mảng/không hữu hạn -> null
+// (hiện '—') thay '[object Object]'/'Infinity'; chuỗi nguyên văn
+// (rỗng -> null như cũ), số hữu hạn/bool (zt) giữ String(v).
+const asStr = (v: unknown): string | null => {
+  if (typeof v === 'string') return v === '' ? null : v;
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : null;
+  if (typeof v === 'boolean') return String(v);
+  return null;
+};
+const asId = (v: unknown): string => asStr(v) ?? '';
 
 export function normalizeSysLog(raw: unknown): SysLogRow {
   const r = (raw ?? {}) as Record<string, unknown>;
   const result = pick(r, 'result', 'Result');
   return {
-    id: String(pick(r, 'id', 'Id') ?? ''),
+    id: asId(pick(r, 'id', 'Id')),
     date: asStr(pick(r, 'date', 'Date')),
     account: asStr(pick(r, 'account', 'Account')),
     nickName: asStr(pick(r, 'nickName', 'NickName')),
@@ -125,11 +134,11 @@ export function normalizeRole(raw: unknown): RoleRow {
   const r = (raw ?? {}) as Record<string, unknown>;
   const px = pick(r, 'px', 'Px');
   return {
-    id: String(pick(r, 'id', 'Id') ?? ''),
-    name: String(pick(r, 'name', 'Name') ?? ''),
+    id: asId(pick(r, 'id', 'Id')),
+    name: asId(pick(r, 'name', 'Name')),
     code: asStr(pick(r, 'code', 'Code')),
     description: asStr(pick(r, 'description', 'Description')),
-    px: typeof px === 'number' ? px : null,
+    px: typeof px === 'number' && Number.isFinite(px) ? px : null, // dot-2052
     zt: asStr(pick(r, 'zt', 'Zt')),
   };
 }
@@ -145,11 +154,11 @@ export interface SsoAdminGrid<T> {
 export function normalizeGrid<T>(raw: unknown, mapRow: (r: unknown) => T): SsoAdminGrid<T> {
   const r = (raw ?? {}) as Record<string, unknown>;
   const rowsRaw = Array.isArray(r.rows) ? r.rows : [];
-  const records = typeof r.records === 'number' ? r.records : rowsRaw.length;
+  const records = typeof r.records === 'number' && Number.isFinite(r.records) ? r.records : rowsRaw.length; // dot-2052
   return {
     rows: rowsRaw.map(mapRow),
-    total: typeof r.total === 'number' ? r.total : 1,
-    page: typeof r.page === 'number' ? r.page : 1,
+    total: typeof r.total === 'number' && Number.isFinite(r.total) ? r.total : 1,
+    page: typeof r.page === 'number' && Number.isFinite(r.page) ? r.page : 1,
     records,
   };
 }

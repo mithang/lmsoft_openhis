@@ -157,6 +157,17 @@ export function fieldSubmitValue(
 /** dot-1726: gia tri preload field preloadFrom khi sua: chi nap
  * src[preloadFrom] khi showWhen khop ban ghi (optionValue goc chi ap
  * vao div cua dung loai), khong khop/thieu -> defaultValue ?? ''. */
+// dot-2052: scalar nạp form — chuỗi trim (select/preload), số hữu
+// hạn/bool giữ String(v) (checkbox 'true'/'false'); object/mảng/
+// số không hữu hạn -> null để caller dùng mặc định/rỗng như thiếu
+// dữ liệu, thay '[object Object]'/'Infinity' nạp rồi lưu đè.
+function preloadScalar(v: unknown): string | null {
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : null;
+  if (typeof v === 'boolean') return String(v);
+  return null;
+}
+
 export function conditionalPreloadValue(
   field: BaseField,
   src: Record<string, unknown>,
@@ -165,12 +176,11 @@ export function conditionalPreloadValue(
     field.showWhen &&
     // dot-1950: showWhen dem trang mat preload; gia tri tra ve dem
     // trang khong khop option select da trim (submit von trim).
-    String(src[field.showWhen.field] ?? '').trim() !== field.showWhen.equals.trim()
+    (preloadScalar(src[field.showWhen.field]) ?? '') !== field.showWhen.equals.trim()
   ) {
     return field.defaultValue ?? '';
   }
-  const v = src[field.preloadFrom ?? field.name];
-  return v == null ? (field.defaultValue ?? '') : String(v).trim();
+  return preloadScalar(src[field.preloadFrom ?? field.name]) ?? (field.defaultValue ?? '');
 }
 
 /** dot-1737: tab khang sinh form thuoc goc (SysMedicineAdd /
@@ -197,7 +207,10 @@ export function antibioticFormFromKss(
 ): Record<string, string> {
   if (!data || typeof data !== 'object') return {};
   // dot-1950: id/qxjb dem trang thanh value ' 5 | 1 ' khong khop option.
-  const str = (v: unknown) => (v == null ? '' : String(v).trim());
+  // dot-2052: id/qxjb/liều object/bool/không hữu hạn -> '' (qxjb/kp
+  // lùi '0'), không nạp '[object Object]'/'true' vào tab kháng sinh.
+  const str = (v: unknown) =>
+    typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
   const qxjb = str(data.qxjb) || '0';
   const type = (v: unknown) => {
     const id = str(v);
@@ -596,7 +609,10 @@ export function allowEditBlocksEdit(row?: Record<string, unknown>): boolean {
  * ViDateTimeJsonConverter parse đúng format này. */
 export function dateInputValue(raw: unknown): string {
   // dot-1950: ISO dem trang khong khop tien to -> input date trong.
-  const s = raw == null ? '' : String(raw).trim();
+  // dot-2052: ngày object/bool/không hữu hạn -> '' thay chuỗi rác
+  // nạp input date rồi lưu đè; chuỗi/số hữu hạn giữ như cũ.
+  const s =
+    typeof raw === 'string' ? raw.trim() : typeof raw === 'number' && Number.isFinite(raw) ? String(raw) : '';
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
 }
 
@@ -1442,23 +1458,24 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       }
       // createOnly (mật khẩu) không bao giờ nạp từ bản ghi khi sửa.
       const v = f.createOnly ? null : src[f.name];
+      // dot-2052: giá trị nạp object/mảng/không hữu hạn coi như
+      // thiếu (mặc định/rỗng/zt '1') thay '[object Object]' lưu đè;
+      // chuỗi text giữ nguyên văn, select trim (dot-1932), bool
+      // 'true'/'false' checkbox giữ.
       init[f.name] =
-        v == null
+        v == null || (typeof v !== 'string' && typeof v !== 'boolean' && !(typeof v === 'number' && Number.isFinite(v)))
           ? (f.defaultValue ?? (f.name === 'zt' ? '1' : ''))
           : f.type === 'date'
             ? dateInputValue(v)
-            : // dot-1932: preload select dem trang khong khop option
-              // da trim (select trang gia); submit von trim nen
-              // payload khong doi.
-              f.type === 'select'
+            : f.type === 'select'
               ? String(v).trim()
               : String(v);
     }
     // dot-1737: preload tab khang sinh theo kssId nhu goc
     // GetKssById; loi nap thi de trong (kssType1 required chan luu
     // khi isKss=1, khong ghi de du lieu cu) va bao loi.
-    if (config.medicineAntibiotic && src.kssId != null && String(src.kssId).trim() !== '') {
-      init.kssId = String(src.kssId).trim();
+    if (config.medicineAntibiotic && preloadScalar(src.kssId)) {
+      init.kssId = preloadScalar(src.kssId) as string;
       try {
         const kss = await bffGet('SysMedicine_GetKssById', { Id: init.kssId });
         if (formReqRef.current !== req) return;
