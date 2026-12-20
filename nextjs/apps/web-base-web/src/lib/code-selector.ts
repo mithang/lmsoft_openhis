@@ -238,9 +238,17 @@ export interface CheckedCodeOption {
 }
 
 function isCheckedState(v: unknown): boolean {
+  // dot-2099: checkstate gốc là số đếm int — Number() trần nhận
+  // [1]/'0x1'/'1e0'/'+1'/'1.0'/0.5 thành đã-liên-hệ giả rồi lưu
+  // ghi lại quan hệ không có thật (mẫu isHeldCheckstate dot-2092);
+  // bool true của trường checked vẫn là đã chọn thật.
   if (v === true) return true;
-  const n = Number(v);
-  return Number.isFinite(n) && n > 0;
+  if (typeof v === 'number') return Number.isSafeInteger(v) && v > 0;
+  if (typeof v === 'string') {
+    const t = v.trim();
+    return /^\d+$/.test(t) && /[1-9]/.test(t);
+  }
+  return false;
 }
 
 /**

@@ -34,8 +34,15 @@ export interface VisitNumData {
 }
 
 function numOf(v: unknown): number {
-  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
-  return Number.isFinite(n) ? Math.trunc(n) : 0;
+  // dot-2099: num gốc int|null — chuỗi '0x10'/'1e2' qua Number()
+  // trần thành số người khám giả trên biểu đồ/tổng; chỉ nguyên
+  // thập phân thuần (số JSON hữu hạn giữ trunc như cũ).
+  if (typeof v === 'number') return Number.isFinite(v) ? Math.trunc(v) : 0;
+  if (typeof v === 'string' && /^[+-]?\d+$/.test(v.trim())) {
+    const n = Number(v.trim());
+    return Number.isSafeInteger(n) ? n : 0;
+  }
+  return 0;
 }
 
 function listOf(raw: Record<string, unknown>, pascal: string, camel: string): number[] {
