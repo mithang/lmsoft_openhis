@@ -5,7 +5,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /thuoc-sap-het-han — dot-150 parity GetStockExpiredSearchByPage. dot-1472: Sửa hạn sử dụng theo dòng (DrugStockSearch/UpdateExpired, gốc ExpiredDateManage nút Sửa hạn sử dụng + form ExpiredDateForm bắt buộc nhập hạn, gửi kcId của dòng + yxq; backend chặn khác tổ chức/sai định dạng ngày, API chặn 0 dòng). dot-1711: cột đúng gốc ExpiredDateManage + SQL GetStockExpiredSearch — gg 'Quy cách thuốc', yxq 'Hạn sử dụng', tồn key slStr 'Số lượng tồn kho', nhà sản xuất key ycmc 'Nơi sản xuất thuốc'; trước key sccj không có trong SQL (chỉ ycmc) nên cột trống luôn, kcslStr/'Tồn', 'Hạn dùng'. */
+/** /thuoc-sap-het-han — dot-150 parity GetStockExpiredSearchByPage. dot-1472: Sửa hạn sử dụng theo dòng (DrugStockSearch/UpdateExpired, gốc ExpiredDateManage nút Sửa hạn sử dụng + form ExpiredDateForm bắt buộc nhập hạn, gửi kcId của dòng + yxq; backend chặn khác tổ chức/sai định dạng ngày, API chặn 0 dòng). dot-1711: cột đúng gốc ExpiredDateManage + SQL GetStockExpiredSearch — gg 'Quy cách thuốc', yxq 'Hạn sử dụng', tồn key slStr 'Số lượng tồn kho', nhà sản xuất key ycmc 'Nơi sản xuất thuốc'; trước key sccj không có trong SQL (chỉ ycmc) nên cột trống luôn, kcslStr/'Tồn', 'Hạn dùng'. dot-1812: đủ 10 cột hiển thị colModel ExpiredDateManage đúng thứ tự — bổ sung dw 'Đơn vị' (SQL s.bmdw dw), lsjdjdw 'Giá bán lẻ' (chuỗi kèm đơn vị SQL), pc 'Lô' trước ph 'Số lô', ycmc trước slStr và yxq sau lsjdjdw như gốc; trước thiếu 3 cột nên không đối chiếu được đơn vị/giá lẻ/lô khi sửa hạn, ph đứng trước yxq. Cột hidden gốc kcId/createtime không thêm (kcId vẫn rowKey/rowAction); gốc không formatter toFixed nên không money2. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -16,9 +16,11 @@ export default async function Page() {
         listEndpoint: '/api/DrugStockSearch/GetStockExpiredSearchByPage', paged: true,
         columns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-          { key: 'gg', header: 'Quy cách thuốc' }, { key: 'ph', header: 'Số lô' },
-          { key: 'yxq', header: 'Hạn sử dụng' }, { key: 'slStr', header: 'Số lượng tồn kho', align: 'right' },
+          { key: 'gg', header: 'Quy cách thuốc' }, { key: 'dw', header: 'Đơn vị', align: 'center' },
           { key: 'ycmc', header: 'Nơi sản xuất thuốc' },
+          { key: 'slStr', header: 'Số lượng tồn kho', align: 'right' },
+          { key: 'lsjdjdw', header: 'Giá bán lẻ' }, { key: 'yxq', header: 'Hạn sử dụng' },
+          { key: 'pc', header: 'Lô' }, { key: 'ph', header: 'Số lô' },
         ],
         rowKey: 'kcId',
         rowActions: [

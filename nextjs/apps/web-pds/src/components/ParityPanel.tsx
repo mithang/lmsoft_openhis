@@ -271,11 +271,16 @@ function displayValue(row: Row, col: ParityColumn): string {
   return formatCellValue(v, col.key);
 }
 
+// dot-1812 fix-forward verify-1807: pdscy SQL là chuỗi số lượng
+// kèm đơn vị (f_getYfbmYpComplexYpSlandDw) nên cộng số dẫn đầu
+// như getCol 'sum' gốc (parseFloat trên nội dung ô), thay regex
+// số thuần bỏ qua hết -> tổng hiện 0 sai lệch. Null/rỗng/không
+// có số dẫn đầu vẫn bỏ qua; cột tiền số thuần không đổi.
 function footerSum(rows: Row[], key: string): number {
   let sum = 0;
   for (const row of rows) {
     const v = row[key];
-    const n = typeof v === 'number' ? v : typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : Number.NaN;
+    const n = typeof v === 'number' ? v : typeof v === 'string' ? parseFloat(v) : Number.NaN;
     if (Number.isFinite(n)) sum += n;
   }
   return sum;
