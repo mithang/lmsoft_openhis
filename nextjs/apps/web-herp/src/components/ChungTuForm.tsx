@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   buildChungTuPayload,
   CHUNG_TU_NUMBER_ACTION,
@@ -75,6 +75,7 @@ export function ChungTuForm({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const productSeq = useRef(0);
 
   const loadOptions = useCallback(async (m: ChungTuMode) => {
     try {
@@ -91,6 +92,8 @@ export function ChungTuForm({
   }, [mode, loadOptions]);
 
   function switchMode(m: ChungTuMode) {
+    productSeq.current += 1;
+    setProductHits(null);
     setMode(m);
     setHeader({ pdh: '', deliveryNo: '', crkfs: '', partnerId: '' });
     setLines([emptyChungTuLine()]);
@@ -114,19 +117,23 @@ export function ChungTuForm({
   }
 
   async function searchProduct(lineIdx: number, keyword: string) {
+    const seq = ++productSeq.current;
     if (keyword.trim().length < 2) {
       setProductHits(null);
       return;
     }
     try {
       const rows = rowsOf(await bffGet('ProductList', { keyWord: keyword.trim(), page: '1', rows: '10' }));
+      if (seq !== productSeq.current) return;
       setProductHits({ line: lineIdx, rows });
     } catch (e) {
+      if (seq !== productSeq.current) return;
       setError(friendlyErrorMessage(e, 'Không tra được vật tư'));
     }
   }
 
   function pickProduct(lineIdx: number, r: Row) {
+    productSeq.current += 1;
     setLines((ls) =>
       ls.map((l, i) =>
         i === lineIdx
@@ -309,7 +316,7 @@ export function ChungTuForm({
                   onChange={(e) => setLine(i, { remark: e.target.value })} /></td>
                 <td className="px-1 py-1">
                   <button type="button" className={btn2Cls} disabled={lines.length <= 1}
-                    onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
+                    onClick={() => { productSeq.current += 1; setProductHits(null); setLines((ls) => ls.filter((_, j) => j !== i)); }}>
                     Xóa dòng
                   </button>
                 </td>
