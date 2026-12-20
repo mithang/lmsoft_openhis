@@ -100,9 +100,49 @@ export function wardBedEnvelope(organizeId: string) {
 // `.passthrough()`; vendor có thể trả null ở bất kỳ cột nào).
 // ---------------------------------------------------------------------------
 
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
-const optStr = z.string().nullable().optional();
-const optNum = z.number().nullable().optional();
+// dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
+// thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
+// hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
+// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
+// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
+// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
+// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+// dot-2075: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
+// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
+// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
 
 /** 1 khu bệnh — GetsysPatiAreaList, 3 dòng probe. */
 export const PatiAreaSchema = z
@@ -152,10 +192,11 @@ export type InHosPatientRow = z.infer<typeof InHosPatientRowSchema>;
 /** Khu bệnh — GetsysPatiAreaList qua BaseAPI bằng app-token. */
 export async function getPatiAreas(organizeId: string): Promise<PatiArea[]> {
   const token = await getAppToken();
-  const rows = await baseClient().post(
+  // dot-2075: schema transform input unknown — khai rõ T output + cast (mẫu OR).
+  const rows = await baseClient().post<PatiArea[] | null>(
     '/api/organize/GetsysPatiAreaList',
     wardBedEnvelope(organizeId),
-    z.array(PatiAreaSchema).nullable(),
+    z.array(PatiAreaSchema).nullable() as z.ZodType<PatiArea[] | null>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -164,10 +205,10 @@ export async function getPatiAreas(organizeId: string): Promise<PatiArea[]> {
 /** Quan hệ khoa–khu — GetsysWardDeptRelation qua BaseAPI bằng app-token. */
 export async function getWardDeptRelations(organizeId: string): Promise<WardDeptRelation[]> {
   const token = await getAppToken();
-  const rows = await baseClient().post(
+  const rows = await baseClient().post<WardDeptRelation[] | null>(
     '/api/organize/GetsysWardDeptRelation',
     wardBedEnvelope(organizeId),
-    z.array(WardDeptRelationSchema).nullable(),
+    z.array(WardDeptRelationSchema).nullable() as z.ZodType<WardDeptRelation[] | null>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

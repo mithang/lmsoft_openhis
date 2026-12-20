@@ -92,9 +92,17 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
   return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
 }
 
-async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+// dot-2075: schema transform có input unknown (nullableStr/Num) —
+// ZodType<T> cũ suy T thành kiểu input nên tsc đỏ ở mọi caller;
+// khai rõ input unknown để T là kiểu output sau transform (mẫu EMR).
+async function callManage<T>(
+  path: string,
+  data: unknown,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  organizeId: string,
+): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(path, manageEnvelope(data, organizeId), schema, {
+  return manageClient().post(path, manageEnvelope(data, organizeId), schema as z.ZodType<T>, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
@@ -106,8 +114,33 @@ async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, 
 // giữ nguyên như API trả). `.passthrough()` giữ lại field chưa khai.
 // ---------------------------------------------------------------------------
 
-const nullableStr = z.string().nullable().optional();
-const nullableNum = z.number().nullable().optional();
+// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
+// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
+// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
+// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const nullableStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+// dot-2075: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
+// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
+// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
+const nullableNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
 
 /** Nhóm thu phí — ep1-charge-category.json (57 dòng, SysChargeCategoryEntity/xt_sfdl). */
 export const ChargeCategorySchema = z

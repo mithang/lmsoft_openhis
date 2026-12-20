@@ -1,8 +1,48 @@
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
 
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
-const optStr = z.string().nullable().optional();
+// dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
+// thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
+// hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
+// dot-2075: px/code/zxks/zlks/mzzybz/iscz/pzbz/brxz/xjzffs không
+// phải cờ zt/yjbz — bool ở đây là sai kiểu, từng qua schema thành
+// thứ tự/mã giả; chỉ chuỗi|số hữu hạn giữ nguyên kiểu, còn lại null
+// (tiền lệ EMR dot-2074 px/zxks).
+const looseCode = z
+  .unknown()
+  .optional()
+  .transform((v): string | number | null | undefined =>
+    v === null || v === undefined || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? (v as string | number | null | undefined)
+      : null,
+  );
+// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
+// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
+// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
+// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
 
 /** 1 khoa/phòng — GetsysDepartList, 18 dòng zt=1 đã probe (KS04 Khoa Phu san…). */
 export const DepartmentSchema = z
@@ -17,9 +57,9 @@ export const DepartmentSchema = z
     zt: looseStr,
     // Mã BHYT, khoa thực hiện/điều trị, ngoại-nội trú, khoa cấp cứu (probe dot-118).
     ybksbm: optStr,
-    zxks: looseStr,
-    zlks: looseStr,
-    mzzybz: looseStr,
+    zxks: looseCode,
+    zlks: looseCode,
+    mzzybz: looseCode,
     yjbz: looseStr,
   })
   .passthrough();

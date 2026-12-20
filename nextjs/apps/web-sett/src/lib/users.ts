@@ -38,9 +38,37 @@ import { BFF_APP_ID, getUserToken } from './user-token';
  * node cây. Xem `/tmp/dot56-probe-summary.md` §2.
  */
 
-const optStr = z.string().nullable().optional();
+// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
+// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
+// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
+// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
 const optBool = z.boolean().nullable().optional();
-const looseStr = z.union([z.string(), z.number().finite(), z.boolean()]).nullable().optional(); // dot-1651: zt Infinity không qua schema
+// dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
+// thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
+// hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
 
 /**
  * Schema theo đúng 14 field thật — nhưng CHỈ 12 field trả client.

@@ -103,8 +103,48 @@ export function adminOpsEnvelope(organizeId: string) {
 // về browser qua BFF danh-muc/khoa|khu-benh|khu-theo-khoa.
 // ---------------------------------------------------------------------------
 
-const looseStr = z.union([z.string(), z.number().finite(), z.boolean()]).nullable().optional(); // dot-1651: zt/flag Infinity không qua schema
-const optStr = z.string().nullable().optional();
+// dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
+// thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
+// hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
+// dot-2075: px/code/zxks/zlks/mzzybz/iscz/pzbz/brxz/xjzffs không
+// phải cờ zt/yjbz — bool ở đây là sai kiểu, từng qua schema thành
+// thứ tự/mã giả; chỉ chuỗi|số hữu hạn giữ nguyên kiểu, còn lại null
+// (tiền lệ EMR dot-2074 px/zxks).
+const looseCode = z
+  .unknown()
+  .optional()
+  .transform((v): string | number | null | undefined =>
+    v === null || v === undefined || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? (v as string | number | null | undefined)
+      : null,
+  );
+// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
+// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
+// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
+// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
 
 /** 1 khoa/phòng — GetsysDepartList, 18 dòng zt=1 đã probe (KS01 Khoa Noi…). */
 export const DepartmentSchema = z
@@ -120,9 +160,9 @@ export const DepartmentSchema = z
     // Field hiển thị danh mục khoa (dot-116 #128, probe 14e): mã BHYT,
     // khoa thực hiện/điều trị, ngoại-nội trú, khoa cấp cứu.
     ybksbm: optStr,
-    zxks: looseStr,
-    zlks: looseStr,
-    mzzybz: looseStr,
+    zxks: looseCode,
+    zlks: looseCode,
+    mzzybz: looseCode,
     yjbz: looseStr,
   })
   .strip();
@@ -157,10 +197,11 @@ export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
 /** Khoa/phòng — GetsysDepartList qua BaseAPI bằng app-token. */
 export async function getDepartList(organizeId: string): Promise<Department[]> {
   const token = await getAppToken();
-  const rows = await baseClient().post(
+  // dot-2075: schema transform input unknown — khai rõ T output + cast (mẫu OR).
+  const rows = await baseClient().post<Department[] | null>(
     '/api/organize/GetsysDepartList',
     adminOpsEnvelope(organizeId),
-    z.array(DepartmentSchema).nullable(),
+    z.array(DepartmentSchema).nullable() as z.ZodType<Department[] | null>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -169,10 +210,10 @@ export async function getDepartList(organizeId: string): Promise<Department[]> {
 /** Khu bệnh — GetsysPatiAreaList qua BaseAPI bằng app-token. */
 export async function getPatiAreas(organizeId: string): Promise<PatiArea[]> {
   const token = await getAppToken();
-  const rows = await baseClient().post(
+  const rows = await baseClient().post<PatiArea[] | null>(
     '/api/organize/GetsysPatiAreaList',
     adminOpsEnvelope(organizeId),
-    z.array(PatiAreaSchema).nullable(),
+    z.array(PatiAreaSchema).nullable() as z.ZodType<PatiArea[] | null>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -181,10 +222,10 @@ export async function getPatiAreas(organizeId: string): Promise<PatiArea[]> {
 /** Quan hệ khoa–khu — GetsysWardDeptRelation qua BaseAPI bằng app-token. */
 export async function getWardDeptRelations(organizeId: string): Promise<WardDeptRelation[]> {
   const token = await getAppToken();
-  const rows = await baseClient().post(
+  const rows = await baseClient().post<WardDeptRelation[] | null>(
     '/api/organize/GetsysWardDeptRelation',
     adminOpsEnvelope(organizeId),
-    z.array(WardDeptRelationSchema).nullable(),
+    z.array(WardDeptRelationSchema).nullable() as z.ZodType<WardDeptRelation[] | null>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

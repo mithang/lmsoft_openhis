@@ -131,8 +131,33 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
 // KHÔNG dịch giá trị dữ liệu (tên nhà sản xuất tiếng Trung giữ nguyên như API trả).
 // ---------------------------------------------------------------------------
 
-const nullableStr = z.string().nullable().optional();
-const nullableNum = z.number().nullable().optional();
+// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
+// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
+// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
+// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const nullableStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+// dot-2075: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
+// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
+// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
+const nullableNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
 
 /** 1 dòng tồn kho — Stock/query ep1/ep12 (chỉ 7 field, xem ghi chú đầu file). */
 export const StockRowSchema = z
@@ -222,10 +247,11 @@ async function getCachedFullList<T>(key: string, loader: () => Promise<T[]>): Pr
 export async function getMedicineList(organizeId: string): Promise<Medicine[]> {
   return getCachedFullList(`medlist:${organizeId}`, async () => {
     const token = await getAppToken();
-    return manageClient().post(
+    // dot-2075: schema transform input unknown — khai rõ T output + cast (mẫu OR).
+    return manageClient().post<Medicine[]>(
       '/api/BaseData/GetMedicineList',
       manageEnvelope({}, organizeId),
-      z.array(MedicineSchema),
+      z.array(MedicineSchema) as z.ZodType<Medicine[]>,
       { headers: { Authorization: `Bearer ${token}` } },
     );
   });
@@ -287,10 +313,10 @@ export async function getMedicinePage(
   const page = opts.page ?? 1;
   const pageSize = opts.pageSize ?? 20;
   const token = await getAppToken();
-  const data = await manageClient().post(
+  const data = await manageClient().post<{ rows?: Medicine[] | null; total: number }>(
     '/api/BaseData/GetMedicinePage',
     manageEnvelope(buildMedicinePageQuery(opts.keyword ?? '', page, pageSize), organizeId),
-    MedicinePageDataSchema,
+    MedicinePageDataSchema as z.ZodType<{ rows?: Medicine[] | null; total: number }>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return {
@@ -305,10 +331,10 @@ export async function getMedicinePage(
 /** 1 thuốc theo mã — GetMedicinePage với queryParams.ypdm (đã verify live). */
 export async function getMedicineByCode(organizeId: string, ypCode: string): Promise<Medicine | null> {
   const token = await getAppToken();
-  const data = await manageClient().post(
+  const data = await manageClient().post<{ rows?: Medicine[] | null; total: number }>(
     '/api/BaseData/GetMedicinePage',
     manageEnvelope({ offset: 0, limit: 20, queryParams: { ypdm: ypCode } }, organizeId),
-    MedicinePageDataSchema,
+    MedicinePageDataSchema as z.ZodType<{ rows?: Medicine[] | null; total: number }>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return findMedicineByCode(data.rows ?? [], ypCode);
@@ -320,7 +346,7 @@ export async function getMedicineByCode(organizeId: string, ypCode: string): Pro
  */
 export async function queryStock(organizeId: string, yfbm: string, ypCodes: string[]): Promise<StockRow[]> {
   const token = await getAppToken();
-  const data = await pdsClient().post(
+  const data = await pdsClient().post<{ drugStockInfos?: StockRow[] | null }>(
     '/api/Stock/query',
     {
       AppId: PDS_APP_ID,
@@ -328,7 +354,7 @@ export async function queryStock(organizeId: string, yfbm: string, ypCodes: stri
       Timestamp: formatPdsTimestamp(),
       yplist: ypCodes.map((ypCode) => ({ ypCode, lyyf: yfbm })),
     },
-    StockQueryDataSchema,
+    StockQueryDataSchema as z.ZodType<{ drugStockInfos?: StockRow[] | null }>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return data?.drugStockInfos ?? [];
@@ -336,10 +362,10 @@ export async function queryStock(organizeId: string, yfbm: string, ypCodes: stri
 
 /** Bộ phận nhà thuốc theo ypId — KHÔNG cần token (không [DefaultAuthorize]). */
 export async function queryPharmacyDepartments(organizeId: string, ypId: string): Promise<PharmacyDept[]> {
-  const data = await pdsClient().post(
+  const data = await pdsClient().post<PharmacyDept[]>(
     '/api/PharmacyDepartment/EmpowermentPharmacyDepartmentQuery',
     { AppId: PDS_APP_ID, organizeId, ypId, Timestamp: formatPdsTimestamp() },
-    z.array(PharmacyDeptSchema),
+    z.array(PharmacyDeptSchema) as z.ZodType<PharmacyDept[]>,
   );
   return data ?? [];
 }
