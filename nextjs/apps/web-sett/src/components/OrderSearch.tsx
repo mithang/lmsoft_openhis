@@ -68,7 +68,9 @@ export function OrderSearch() {
       const n = decimalValueOf(v); // dot-1664: "0x10"/"1e3" không thành tiền đơn giả
       return n !== null ? formatVND(n) : '—';
     }
-    if (typeof v === 'string') return v.trim() === '' ? '—' : v;
+    // dot-1920: ma don/kham/trang thai dem quanh trim nhu
+    // formatTextValue dot-1909 (OrderAmt tien o tren khong doi).
+    if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
     if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
     if (typeof v === 'boolean') return v ? 'Có' : 'Không';
     return '—';

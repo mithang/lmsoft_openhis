@@ -39,9 +39,13 @@ export function columnsOf(rows: StatementRow[]): string[] {
  * dot-1531: object/array lồng nhau ở cột động key lạ -> '—' fail-closed
  * (trước hiện "[object Object]"/"1,2" thô), số không hữu hạn -> '—'
  * (trước Infinity hiện "∞"); 0 thật giữ 0. dot-1545: chuỗi rỗng/toàn
- * khoảng trắng -> '—' (trước ô trống, lệch formatCellValue parity);
- * chuỗi có nội dung (kể cả "0"/mã số, khoảng trắng quanh) giữ nguyên
- * thô, không đoán key lạ là count/tiền. Chỉ hiển thị — CSV generic
+ * khoảng trắng -> '—' (trước ô trống, lệch formatCellValue parity).
+ * dot-1920: chuỗi có nội dung trim hai đầu như formatTextValue
+ * dot-1909 — mọi caller đều là ô hiển thị tên/mã/khoa/đơn vị trên
+ * dòng thô bffObjectRows (BillUnpaid/DoctorSchedule/Itemized/
+ * PatientLookup/Lis), không caller nào cần đệm quanh có chủ đích,
+ * khoảng trắng giữa giữ; vẫn không đoán key lạ là count/tiền.
+ * Chỉ hiển thị — CSV generic
  * (csv-export.ts) vẫn giữ số thô/rỗng cho Excel, không qua helper này.
  */
 export function formatStatementValue(v: unknown): string {
@@ -53,7 +57,7 @@ export function formatStatementValue(v: unknown): string {
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   if (typeof v === 'object') return '—';
   const s = String(v);
-  return s.trim() === '' ? '—' : s;
+  return s.trim() === '' ? '—' : s.trim(); // dot-1920: nhu formatTextValue dot-1909
 }
 
 /** Key React ổn định cho 1 dòng đơn: OrderNo thật, nếu không có thì theo vị trí. */

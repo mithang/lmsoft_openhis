@@ -47,14 +47,14 @@ describe('dot-1545 queno residual + formatStatementValue rỗng', () => {
     }
   });
 
-  it('formatStatementValue: rỗng/toàn khoảng trắng -> —, chuỗi thật giữ thô, 0 giữ 0', () => {
+  it('formatStatementValue: rỗng/toàn khoảng trắng -> —, chuỗi thật trim hai đầu (dot-1920), 0 giữ 0', () => {
     expect(formatStatementValue('')).toBe('—');
     expect(formatStatementValue('   ')).toBe('—');
     expect(formatStatementValue('\t\n')).toBe('—');
     expect(formatStatementValue(0)).toBe('0');
     expect(formatStatementValue('0')).toBe('0');
     expect(formatStatementValue('abc')).toBe('abc');
-    expect(formatStatementValue(' abc ')).toBe(' abc ');
+    expect(formatStatementValue(' abc ')).toBe('abc'); // dot-1920: nhu formatTextValue dot-1909, khong noi long
     expect(formatStatementValue('2410120860003')).toBe('2410120860003');
     expect(formatStatementValue(null)).toBe('—');
     expect(formatStatementValue({ a: 1 })).toBe('—');

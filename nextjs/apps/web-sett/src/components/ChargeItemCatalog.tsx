@@ -10,8 +10,10 @@ import { formatCountVi, formatDecimalVi, formatVND } from '@/lib/money';
 function cell(v: unknown): string {
   // dot-1575: bản sao cell cũ String(v) hiện "[object Object]"/"1,2"/
   // "true"/ô trống (toàn khoảng trắng)/"Infinity". Chuỗi thật + số hữu
-  // hạn (mã) giữ nguyên thô, bool Có/Không, còn lại -> '—'.
-  if (typeof v === 'string') return v.trim() === '' ? '—' : v;
+  // hạn (mã) giữ nguyên, bool Có/Không, còn lại -> '—'.
+  // dot-1920: chuỗi đệm quanh (CHAR) trim như formatTextValue dot-1909
+  // — ô mã/tên/đơn vị dòng thô bffObjectRows, đệm quanh không có nghĩa.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
   if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   return '—';

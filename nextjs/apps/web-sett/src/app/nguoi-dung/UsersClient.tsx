@@ -37,7 +37,10 @@ interface ListResponse {
 function text(v: unknown): string {
   // dot-1575: như cell danh mục — object/array/bool/toàn khoảng trắng/
   // Infinity không hiện thô; chuỗi thật + số hữu hạn (mã) giữ nguyên.
-  if (typeof v === 'string') return v.trim() === '' ? '—' : v;
+  // dot-1920: chuỗi đệm quanh trim như formatTextValue dot-1909 (ô
+  // tài khoản/tên/mã khoa dòng thô; bffKeyText anh em đã trim từ trước,
+  // vd departmentName hiện "( KS01 )" lệch departmentCode đệm).
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
   if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   return '—';
