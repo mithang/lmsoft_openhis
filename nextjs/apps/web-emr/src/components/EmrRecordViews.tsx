@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH, cellText, groupRecordTree, sexLabel } from '@/lib/emr-record';
 import { detailEntries, emrFieldLabel, isDeniedAutoColumn } from '@/lib/emr-ui-helpers';
+import { identityText } from '@/lib/identity-text';
 
 /** dot-1344: nhãn cục bộ EMR trước, map chung i18n sau. */
 const labelOf = (key: string) => emrFieldLabel(key, fieldLabel);
@@ -108,7 +109,7 @@ export function PatientsView() {
             rows={rows.map((r) => [
               cellText(r.Zyh, 'Zyh'), cellText(r.Xm, 'Xm'), sexLabel(r.Sex as string), cellText(r.Age, 'Age'),
               cellText(r.DeptName, 'DeptName'), cellText(r.BedName, 'BedName'), cellText(r.Ryrq, 'Ryrq'), cellText(r.Cyrq, 'Cyrq'), cellText(r.Fylb, 'Fylb'),
-              <Link prefetch={false} key="l" className="text-blue-700 underline" href={`/benh-an/thong-tin?zyh=${encodeURIComponent(String(r.Zyh ?? ''))}`}>Bệnh án</Link>,
+              <Link prefetch={false} key="l" className="text-blue-700 underline" href={`/benh-an/thong-tin?zyh=${encodeURIComponent(identityText(r.Zyh))}`}>Bệnh án</Link>,
             ])} />
         </>
       )}
@@ -121,7 +122,9 @@ export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
   const [applied, setApplied] = useState(initialZyh || DEFAULT_ZYH);
   const { res, loading } = useBff('/api/benh-an/patients');
   const rows = Array.isArray(res?.data) ? res.data : [];
-  const p = rows.find((r) => String(r.Zyh) === applied);
+  // dot-2060: Zyh qua identityText — mảng [applied]/bool/object
+  // không khớp giả bệnh nhân, chuỗi đệm trắng vẫn khớp applied đã trim.
+  const p = rows.find((r) => identityText(r.Zyh) !== '' && identityText(r.Zyh) === applied);
   // dot-1356: dt chi tiết lọc theo denylist dot-1344 trên TÊN TRƯỜNG gốc
   // (Lxrdh bị strip khỏi hiển thị; dữ liệu row p giữ nguyên cho thao tác).
   const fields: [string, string, unknown][] = p ? ([

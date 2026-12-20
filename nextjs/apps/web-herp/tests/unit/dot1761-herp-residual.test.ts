@@ -95,7 +95,7 @@ describe('dot-1761 Herp residual StartInventory refresh pdId', () => {
     expect(api).toContain('resp.data = new { message = "Thao tác thành công", inventory = result };');
     // Payload/id gửi đi giữ exact như cũ, không case-fold.
     expect(views).toContain("row ? fmt(row[src] ?? '') : ''");
-    expect(views).toContain('setEditingId(String(r[idField] ?? \'\'));');
+    expect(views).toContain('setEditingId(identityText(r[idField]));');
     // dot-1311 literal khóa + dot-1686 exact 13 nguyên.
     expect(views).toContain('visibleWhenEmptyField?: string');
     expect(views).toContain("crkmxId: 'ID chi tiết', fph: 'Số hóa đơn'");

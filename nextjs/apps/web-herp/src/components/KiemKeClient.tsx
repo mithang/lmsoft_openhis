@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { buildSaveInventoryPayload, kiemKeRowKey, type KiemKeEdit } from '@/lib/kiem-ke-save';
+import { identityText } from '@/lib/identity-text';
 
 /**
  * Kiểm kê kho (dot-1314 + dot-1320 Save) — component riêng thay HerpGridView
@@ -155,8 +156,11 @@ export function KiemKeClient() {
   const reloadDates = useCallback(
     async (preferPdId: string, f: Filters, lot: boolean, wh: string) => {
       const data = await bffGet('InventoryDates', wh ? { warehouseId: wh } : {});
+      // dot-2060: pdId qua identityText trước Number — bool true/
+      // mảng [5] không thành đợt 1/5 giả để Lưu ghi nhầm đợt;
+      // pdsj rác thành '' thay vì '[object Object]' trên option.
       const list: InventoryDate[] = (Array.isArray(data) ? data : [])
-        .map((r) => ({ pdId: Number((r as Row).pdId), pdsj: String((r as Row).pdsj ?? '') }))
+        .map((r) => ({ pdId: Number(identityText((r as Row).pdId)), pdsj: identityText((r as Row).pdsj) }))
         .filter((d) => Number.isFinite(d.pdId) && d.pdId > 0);
       setDates(list);
       setDatesLoaded(true);
@@ -184,7 +188,7 @@ export function KiemKeClient() {
           ? kfData
           : ((kfData as { rows?: unknown[] } | null)?.rows ?? [])) as Row[];
         const kfList: Warehouse[] = kfRows
-          .map((r) => ({ kfId: String(r.kfId ?? ''), kfName: String(r.kfName ?? '') }))
+          .map((r) => ({ kfId: identityText(r.kfId), kfName: identityText(r.kfName) })) // dot-2060: kfId rác bị filter dưới bỏ, không gửi warehouseId giả
           .filter((w) => w.kfId);
         setWarehouses(kfList);
         firstWarehouseId = kfList[0]?.kfId ?? '';
@@ -204,7 +208,7 @@ export function KiemKeClient() {
         const list = Array.isArray(data) ? data : [];
         setLbOptions(
           list
-            .map((r) => ({ value: String((r as Row).Id ?? ''), label: String((r as Row).lbmc ?? '') }))
+            .map((r) => ({ value: identityText((r as Row).Id), label: identityText((r as Row).lbmc) })) // dot-2060: option Id rác bị filter bỏ
             .filter((o) => o.value),
         );
       } catch {
@@ -224,8 +228,10 @@ export function KiemKeClient() {
   const changedCount = rows.reduce((count, r, i) => {
     const edit = edits[kiemKeRowKey(r, i, theoLo)];
     if (!edit) return count;
-    const deptChanged = Number(edit.deptSjsl) !== Number(r.deptSjsl ?? 0) || edit.deptSjsl.trim() === '';
-    const minChanged = Number(edit.minSjsl) !== Number(r.minSjsl ?? 0) || edit.minSjsl.trim() === '';
+    // dot-2060: bản nạp qua identityText — bool/mảng không thành
+    // baseline 1/5 giả khi so đã-sửa (rác coi 0 như loadedInt).
+    const deptChanged = Number(edit.deptSjsl) !== Number(identityText(r.deptSjsl) || 0) || edit.deptSjsl.trim() === '';
+    const minChanged = Number(edit.minSjsl) !== Number(identityText(r.minSjsl) || 0) || edit.minSjsl.trim() === '';
     return deptChanged || minChanged ? count + 1 : count;
   }, 0);
 
@@ -270,7 +276,7 @@ export function KiemKeClient() {
       const data = await bffPost('StartInventory', warehouseId ? { warehouseId } : {});
       const result = ((data as { result?: Row } | null)?.result ?? {}) as Row;
       const inventory = result.inventory as Row | null | undefined;
-      const newPdId = inventory ? String(inventory.pdId ?? '') : '';
+      const newPdId = inventory ? identityText(inventory.pdId) : ''; // dot-2060: pdId ack rác không chọn đợt giả
       await reloadDates(newPdId, filters, theoLo, warehouseId);
       setNotice(
         newPdId
@@ -553,19 +559,19 @@ export function KiemKeClient() {
                                 min={0}
                                 step={1}
                                 inputMode="numeric"
-                                aria-label={`${c.label} — ${String(r.wzmc ?? `dòng ${i + 1}`)}`}
+                                aria-label={`${c.label} — ${identityText(r.wzmc) || `dòng ${i + 1}`}`}
                                 className={`min-h-[44px] w-24 rounded-md border px-2 text-right text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600 ${
-                                  edit && edit[c.key as keyof KiemKeEdit] !== String(r[c.key] ?? '')
+                                  edit && edit[c.key as keyof KiemKeEdit] !== identityText(r[c.key])
                                     ? 'border-amber-500 bg-amber-50'
                                     : 'border-slate-300'
                                 }`}
-                                value={edit ? edit[c.key as keyof KiemKeEdit] : String(r[c.key] ?? '')}
+                                value={edit ? edit[c.key as keyof KiemKeEdit] : identityText(r[c.key])}
                                 onChange={(e) =>
                                   setEdits((prev) => ({
                                     ...prev,
                                     [rowKey]: {
-                                      deptSjsl: prev[rowKey]?.deptSjsl ?? String(r.deptSjsl ?? ''),
-                                      minSjsl: prev[rowKey]?.minSjsl ?? String(r.minSjsl ?? ''),
+                                      deptSjsl: prev[rowKey]?.deptSjsl ?? identityText(r.deptSjsl),
+                                      minSjsl: prev[rowKey]?.minSjsl ?? identityText(r.minSjsl),
                                       [c.key]: e.target.value,
                                     },
                                   }))

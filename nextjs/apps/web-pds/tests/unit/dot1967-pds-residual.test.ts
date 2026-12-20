@@ -104,7 +104,7 @@ describe('dot-1967 PDS residual nhãn + race/applied/dedupe/required', () => {
     for (const lit of [
       'seqRef.current += 1;',
       'const seen = new Set<string>();',
-      "r.ypId != null ? `id:${r.ypId}` : r.ypCode ? `code:${r.ypCode}` : ''",
+      "const k = ypId ? `id:${ypId}` : ypCode ? `code:${ypCode}` : '';",
     ])
       expect(search).toContain(lit);
 

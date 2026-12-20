@@ -101,8 +101,8 @@ describe('dot-1540 Herp residual ack/kfList/lai-lo', () => {
     expect(read('src/app/kho/kiem-ke/page.tsx')).toContain('<KiemKeClient />');
     const kiem = read('src/components/KiemKeClient.tsx');
     expect(kiem).toContain("bffGet('CurrentUserKfList', {})");
-    expect(kiem).toContain('kfId: String(r.kfId');
-    expect(kiem).toContain('kfName: String(r.kfName');
+    expect(kiem).toContain('kfId: identityText(r.kfId');
+    expect(kiem).toContain('kfName: identityText(r.kfName');
     expect(kiem).toContain('kfList[0]?.kfId');
     expect(kiem).toContain("bffGet('InventoryDates', wh ? { warehouseId: wh } : {})");
     expect(kiem).toContain("reloadDates('', filters, theoLo, e.target.value)");

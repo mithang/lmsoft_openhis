@@ -7,6 +7,7 @@ import { requireOperator } from '@/lib/require-operator';
 import { getMyPatients, getPatList, identityFromOperator } from '@/lib/emr-api';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
 import { cellText, sexLabel } from '@/lib/emr-record';
+import { identityText } from '@/lib/identity-text';
 import { Shell } from '@/components/Shell';
 
 export const dynamic = 'force-dynamic';
@@ -191,7 +192,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'RecordStu', header: 'Trạng thái bệnh án', render: (r) => cellText(r.RecordStu, 'RecordStu') },
                 ]}
                 rows={patList.rows}
-                getRowKey={(r, i) => String(r.zyh ?? r.Zyh ?? i)}
+                getRowKey={(r, i) => `${identityText(r.zyh) || identityText(r.Zyh) || 'row'}-${i}`}
                 emptyTitle="Chưa có bệnh nhân nào"
                 emptyDescription="Danh sách bệnh nhân từ API gốc hiện đang trống."
               />

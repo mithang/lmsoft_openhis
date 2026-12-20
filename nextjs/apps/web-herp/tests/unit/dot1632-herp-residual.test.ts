@@ -136,7 +136,7 @@ describe('dot-1632 Herp residual supplierId floating GetProducers', () => {
     expect(views).toContain('if (v) entity[f.name] = f.type === \'number\' ? Number(v) : v;');
     expect(views).toContain('if (derived) entity[f.derivedTextField] = derived;');
     // Prefill sửa: supplierId từ dòng + derived supplierName từ dòng.
-    expect(views).toContain('if (fld.derivedTextField) f[fld.derivedTextField] = String(herpFallbackCellValue(r, fld.derivedTextField) ?? \'\');');
+    expect(views).toContain('if (fld.derivedTextField) f[fld.derivedTextField] = identityText(herpFallbackCellValue(r, fld.derivedTextField));');
     // Đóng/mở form bỏ gợi ý cũ.
     expect(views).toContain('function resetProducerSelector()');
     expect(views).toContain('resetProducerSelector();\n    setForm(null);');

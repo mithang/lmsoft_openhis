@@ -27,6 +27,7 @@ import {
   herpFallbackLabel, herpOptionsActionForParentValue,
 } from '@/lib/herp-grid-fallback';
 import { herpDateInputValue } from '@/lib/herp-date';
+import { identityText } from '@/lib/identity-text';
 
 /**
  * View nghiệp vụ Herp dùng chung (dot-146): lưới dữ liệu thật từ BFF
@@ -1456,7 +1457,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     if (ok && detailRef.current === capturedDetail && detailFormRef.current === capturedForm) {
       // dot-1614: xóa đúng dòng đang nạp lên ô thì xóa trắng ô
       // (LoadContacts gốc cleanContactInput sau mỗi ghi).
-      if (capturedEditingId && String(detailRow[idField] ?? '') === capturedEditingId) {
+      if (capturedEditingId && identityText(detailRow[idField]) === capturedEditingId) { // dot-2060: mảng [id]/bool không khớp giả
         setDetailForm({});
         setDetailEditingId('');
       }
@@ -1494,7 +1495,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     if (submitBusyRef.current || rowActionBusyRef.current) return;
     const cfg = config.detailForm;
     if (!cfg || !detail?.source) return;
-    const parentId = String(detail.source[idField] ?? '');
+    const parentId = identityText(detail.source[idField]); // dot-2060: id cha rác -> '' để validate chặn, không gửi keyWord '[object Object]'/'true'
     const invalid = validateDetailForm(cfg, detailForm, parentId);
     if (invalid) {
       setNotice('');
@@ -1551,7 +1552,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const actionVisible = (a: HerpRowAction, row: Row) => {
     if (!a.visibleWhenEmptyField) return true;
     const v = herpFallbackCellValue(row, a.visibleWhenEmptyField);
-    return v == null || String(v).trim() === '';
+    return identityText(v) === ''; // dot-2060: bool/object/mảng/Infinity không phải giá trị thật -> coi trống
   };
 
   async function submitForm() {
@@ -2028,7 +2029,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
               <tr><td className="px-2 py-4 text-slate-500" colSpan={columns.length + 1}>{config.manualLoad && !searched ? 'Chưa tra cứu — chọn nhà cung cấp rồi bấm Tìm kiếm (bản gốc cũng chỉ tải khi bấm Lấy chi tiết).' : 'Không có dữ liệu (rỗng thật từ hệ thống gốc).'}</td></tr>
             ) : (
               rows.map((r, i) => (
-                <tr key={String(r[idField] ?? i)} className="border-b border-slate-100">
+                <tr key={`${identityText(r[idField]) || 'row'}-${i}`} className="border-b border-slate-100">
                   {columns.map((c) => (
                     <td key={c.key} className="px-2 py-2 text-slate-800">{formatColumnCell(c, herpFallbackCellValue(r, c.key))}</td>
                   ))}
@@ -2050,14 +2051,14 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                                 // (Name/BelongedId...) trước trống ô, lưu
                                 // có thể ghi đè rỗng; exact/null giữ nguyên,
                                 // khóa gửi đi vẫn fld.name chuẩn.
-                                f[fld.name] = fmt(herpFallbackCellValue(r, fld.name) ?? '') === '—' ? (fld.defaultValue ?? '') : String(herpFallbackCellValue(r, fld.name) ?? '');
+                                f[fld.name] = fmt(herpFallbackCellValue(r, fld.name) ?? '') === '—' ? (fld.defaultValue ?? '') : identityText(herpFallbackCellValue(r, fld.name));
                                 // dot-1769: ô date (qxrq/sxrq giấy
                                 // phép) nhận datetime API
                                 // "yyyy-MM-dd HH:mm:ss" thì cắt
                                 // phần ngày, không để ô hiện
                                 // trống với chuỗi ma trong state.
                                 if (fld.type === 'date') f[fld.name] = herpDateInputValue(f[fld.name]);
-                                if (fld.derivedTextField) f[fld.derivedTextField] = String(herpFallbackCellValue(r, fld.derivedTextField) ?? '');
+                                if (fld.derivedTextField) f[fld.derivedTextField] = identityText(herpFallbackCellValue(r, fld.derivedTextField)); // dot-2060: tên đi kèm rác không gửi kèm
                                 // dot-1650: prefill Sửa form chính đối
                                 // chiếu option như detail dot-1645 —
                                 // gốc initControl bindSelect đồng bộ
@@ -2093,9 +2094,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                               }
                               resetProducerSelector();
                               setForm(f);
-                              setEditingId(String(r[idField] ?? ''));
+                              // dot-2060: editingId qua identityText — id rác
+                              // (bool/object/mảng/Infinity/trắng) thành '' (thêm
+                              // mới) thay vì keyValue/entity id rác khi Lưu.
+                              setEditingId(identityText(r[idField]));
                               reloadFormDependents(f, true);
-                              void loadCheckTrees(String(r[idField] ?? ''));
+                              void loadCheckTrees(identityText(r[idField]));
                             }}
                           >
                             Sửa
@@ -2237,15 +2241,15 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                                 onClick={() => {
                                   const f: Record<string, string> = {};
                                   for (const fld of config.detailForm!.fields) {
-                                    f[fld.name] = String(herpFallbackCellValue(r, fld.name) ?? '');
+                                    f[fld.name] = identityText(herpFallbackCellValue(r, fld.name)); // dot-2060: ô sửa chi tiết rác -> trống, không ghi '[object Object]'/'true'/['1']
                                     // dot-1769: ô date chi tiết cũng
                                     // cắt datetime API như form chính.
                                     if (fld.type === 'date') f[fld.name] = herpDateInputValue(f[fld.name]);
                                     // dot-1620: tên đi kèm từ dòng
                                     // lưới (unit) như btn_edit gốc.
                                     if (fld.derivedTextField) {
-                                      f[fld.derivedTextField] = String(
-                                        herpFallbackCellValue(r, fld.derivedRowField ?? fld.derivedTextField) ?? '',
+                                      f[fld.derivedTextField] = identityText(
+                                        herpFallbackCellValue(r, fld.derivedRowField ?? fld.derivedTextField),
                                       );
                                     }
                                     // dot-1645: đơn vị của dòng đã
@@ -2269,7 +2273,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                                     }
                                   }
                                   setDetailForm(f);
-                                  setDetailEditingId(String(r[idField] ?? ''));
+                                  setDetailEditingId(identityText(r[idField])); // dot-2060: như editingId form chính
                                 }}
                               >
                                 Sửa
