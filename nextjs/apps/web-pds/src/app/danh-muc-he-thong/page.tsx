@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /danh-muc-he-thong — dot-150 parity SysMedicineController. dot-1661: filter gốc SysMedicine/Index (zt Tất cả/0 Không hiệu lực/1 Hiệu lực mặc định Tất cả + phân loại thuốc ypflCode chọn từ GetListSelectJson, rỗng bỏ lọc) trước đây thiếu hẳn nên không lọc được thuốc đã tắt/theo phân loại dù API GridRequest + SQL GetPaginationList đọc cả hai (zt/ypflCode rỗng bỏ lọc); placeholder theo gốc/SQL keyword LIKE ypCode/ypmc/gjybdm/ybdm/py. dot-1665: bổ sung cột hiển thị gốc SysMedicine/Index mà SQL GetPaginationList select thật (ybdm/gjybmc/gjybdm/zfxz formatter 0..6/bzdw/mzcls/mzcldw/zycls/zycldw/djdw/zfbl/sfdlMc/ycmc/ypbzdm/mzzybz formatter 0 Dùng chung/1 Ngoại trú/2 Nội trú/khác Khác/cxjje/CreateTime) trước đây FE chỉ có 6 cột nên không đối chiếu được BHYT/tự trả/đơn vị lẻ; không thêm cột hidden gốc (xnhybdm/spm/py/isSynch). dot-1687: SQL GetPaginationList nay select x.CreatorCode/x.LastModifierCode/x.LastModifyTime/x.px (entity xt_yp + VO đã có field, px ghi modelyp.px) nên gắn 4 cột gốc Người tạo/Sửa cuối/Thời gian sửa cuối/Sắp xếp quanh CreateTime. dot-1673: cxjje=0 hiện '0.00' đúng formatter gốc SysMedicine/Index (cxjje==0||null -> "0.00") qua labels opt-in; null vẫn '—' không bịa số 0 cho dữ liệu thiếu, khác gốc có chủ đích đã ghi từ dot-1665. dot-1858: align đúng colModel SysMedicine/Index — lsj/mzcls/zycls/zfbl/cxjje bỏ align right (gốc 'left'), zt align 'center' (gốc center); ypgg/audit center vốn đúng gốc giữ nguyên. dot-1864: header zt 'Hiệu lực' đúng label colModel SysMedicine/Index (trước 'Trạng thái') + label form zt 'Hiệu lực' đúng checkbox SysMedicineAdd (formTitle 'Tùy chọn:' + checkbox 'Hiệu lực'); labels Đang dùng/Đã tắt giữ theo precedent toggle gốc kho-duoc/tu-dien/quay-thuoc, filter 'Trạng thái hiệu lực' vốn đúng gốc giữ nguyên. */
+/** /danh-muc-he-thong — dot-150 parity SysMedicineController. dot-1661: filter gốc SysMedicine/Index (zt Tất cả/0 Không hiệu lực/1 Hiệu lực mặc định Tất cả + phân loại thuốc ypflCode chọn từ GetListSelectJson, rỗng bỏ lọc) trước đây thiếu hẳn nên không lọc được thuốc đã tắt/theo phân loại dù API GridRequest + SQL GetPaginationList đọc cả hai (zt/ypflCode rỗng bỏ lọc); placeholder theo gốc/SQL keyword LIKE ypCode/ypmc/gjybdm/ybdm/py. dot-1665: bổ sung cột hiển thị gốc SysMedicine/Index mà SQL GetPaginationList select thật (ybdm/gjybmc/gjybdm/zfxz formatter 0..6/bzdw/mzcls/mzcldw/zycls/zycldw/djdw/zfbl/sfdlMc/ycmc/ypbzdm/mzzybz formatter 0 Dùng chung/1 Ngoại trú/2 Nội trú/khác Khác/cxjje/CreateTime) trước đây FE chỉ có 6 cột nên không đối chiếu được BHYT/tự trả/đơn vị lẻ; không thêm cột hidden gốc (xnhybdm/spm/py/isSynch). dot-1687: SQL GetPaginationList nay select x.CreatorCode/x.LastModifierCode/x.LastModifyTime/x.px (entity xt_yp + VO đã có field, px ghi modelyp.px) nên gắn 4 cột gốc Người tạo/Sửa cuối/Thời gian sửa cuối/Sắp xếp quanh CreateTime. dot-1673: cxjje=0 hiện '0.00' đúng formatter gốc SysMedicine/Index (cxjje==0||null -> "0.00") qua labels opt-in; null vẫn '—' không bịa số 0 cho dữ liệu thiếu, khác gốc có chủ đích đã ghi từ dot-1665. dot-1858: align đúng colModel SysMedicine/Index — lsj/mzcls/zycls/zfbl/cxjje bỏ align right (gốc 'left'), zt align 'center' (gốc center); ypgg/audit center vốn đúng gốc giữ nguyên. dot-1864: header zt 'Hiệu lực' đúng label colModel SysMedicine/Index (trước 'Trạng thái') + label form zt 'Hiệu lực' đúng checkbox SysMedicineAdd (formTitle 'Tùy chọn:' + checkbox 'Hiệu lực'); labels Đang dùng/Đã tắt giữ theo precedent toggle gốc kho-duoc/tu-dien/quay-thuoc, filter 'Trạng thái hiệu lực' vốn đúng gốc giữ nguyên. dot-1927: label form/header đúng formTitle SysMedicineAdd + colModel SysMedicine/Index — zxdw 'Đơn vị nhỏ nhất', py 'Chữ đầu pinyin', ypgg 'Quy cách thuốc', ycmc 'Tên nhà máy dược', jl 'Hệ số chuyển đổi liều', zycldw/mzcldw 'Đơn vị lẻ nội/ngoại trú' (trước 'Đơn vị nhỏ'/'Chữ đầu mã vần'/'Quy cách'/'Nhà sản xuất'/'Liều lượng'/'Đơn vị tháo lẻ…'). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -20,7 +20,7 @@ export default async function Page() {
           { key: 'gjybmc', header: 'Tên BHYT quốc gia' },
           { key: 'gjybdm', header: 'Mã BHYT quốc gia' },
           { key: 'ypgg', header: 'Quy cách thuốc', align: 'center' },
-          { key: 'zxdw', header: 'Đơn vị nhỏ' },
+          { key: 'zxdw', header: 'Đơn vị nhỏ nhất' },
           { key: 'zfxz', header: 'Tính chất tự trả', labels: {
             '0': 'Được thanh toán', '1': 'Tự trả', '2': 'Tự trả theo loại',
             '3': 'Tự túc hoàn toàn', '4': 'Hạng A', '5': 'Hạng B', '6': 'Hạng C',
@@ -51,7 +51,7 @@ export default async function Page() {
         formFields: [
           { name: 'ypCode', label: 'Mã thuốc', required: true },
           { name: 'ypmc', label: 'Tên thuốc', required: true },
-          { name: 'py', label: 'Chữ đầu mã vần', required: true },
+          { name: 'py', label: 'Chữ đầu pinyin', required: true },
           { name: 'dlCode', label: 'Nhóm lớn', required: true },
           { name: 'zfxz', label: 'Tính chất tự trả', type: 'select', required: true, options: [
             { value: '1', label: 'Tự trả' }, { value: '4', label: 'Loại A' },
@@ -63,14 +63,14 @@ export default async function Page() {
           { name: 'ybbz', label: 'Cờ BHYT', type: 'select', required: true, options: [
             { value: '1', label: 'Có' }, { value: '0', label: 'Không' },
           ] },
-          { name: 'ypgg', label: 'Quy cách', required: true },
-          { name: 'ycmc', label: 'Nhà sản xuất', required: true },
+          { name: 'ypgg', label: 'Quy cách thuốc', required: true },
+          { name: 'ycmc', label: 'Tên nhà máy dược', required: true },
           { name: 'jxmc', label: 'Dạng bào chế', required: true },
           { name: 'jldw', label: 'Đơn vị liều', required: true },
-          { name: 'jl', label: 'Liều lượng', type: 'number', required: true },
+          { name: 'jl', label: 'Hệ số chuyển đổi liều', type: 'number', required: true },
           { name: 'lsj', label: 'Giá bán lẻ', type: 'number', required: true },
-          { name: 'zycldw', label: 'Đơn vị tháo lẻ nội trú', required: true },
-          { name: 'mzcldw', label: 'Đơn vị tháo lẻ ngoại trú', required: true },
+          { name: 'zycldw', label: 'Đơn vị lẻ nội trú', required: true },
+          { name: 'mzcldw', label: 'Đơn vị lẻ ngoại trú', required: true },
           { name: 'jzlx', label: 'Loại ghi sổ khu bệnh', type: 'select', required: true, options: [
             { value: '1', label: 'Làm tròn theo ngày' }, { value: '2', label: 'Làm tròn theo lần' },
           ] },

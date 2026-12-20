@@ -58,7 +58,7 @@ describe('dot-1694 PDS khang-sinh parentId + header gốc', () => {
     );
     expect(page).not.toContain("{ name: 'parentId', label: 'Mã cấp trên' }");
     // Mặc định cấp 1 + parent rỗng = lưới trái gốc; note hướng dẫn cấp 2.
-    expect(page).toContain("{ name: 'typelevel', label: 'Cấp loại', defaultValue: '1'");
+    expect(page).toContain("{ name: 'typelevel', label: 'Cấp phân loại', defaultValue: '1'");
     expect(page).toContain('Xem cấp 2: chọn Cấp 2 và cấp trên tương ứng');
   });
 

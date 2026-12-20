@@ -130,7 +130,7 @@ describe('dot-1680 PDS residual linh-thuoc filters + khang-sinh cap 3', () => {
     expect(svc).toContain('and typelevel=@Level');
     const page = readApp('src/app/khang-sinh/page.tsx');
     expect(page).toContain(
-      "filters: [{ name: 'typelevel', label: 'Cấp loại', defaultValue: '1', options: [",
+      "filters: [{ name: 'typelevel', label: 'Cấp phân loại', defaultValue: '1', options: [",
     );
     expect(page).toContain("{ value: '1', label: 'Cấp 1' }, { value: '2', label: 'Cấp 2' },");
     expect(page).not.toContain("{ value: '3', label: 'Cấp 3' }");
