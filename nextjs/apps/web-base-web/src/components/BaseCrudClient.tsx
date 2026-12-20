@@ -700,6 +700,25 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setError(`Trường ${f.label} vượt giới hạn số nguyên (tối đa 2147483647)`);
         return;
       }
+      // dot-1906: 15 field number còn lại là decimal/decimal?
+      // gốc (dj/zfbl/cxjje SysChargeItemEntity, lsj/jl/zfbl/
+      // pfj/cxjje + positiveInteger zycls/mzcls/bzs
+      // SysMedicineEntity, mrjl/dcxl/mbxl
+      // SysMedicinePropertyEntity, sn SysChargeCategoryEntity)
+      // nên dot-1896 loại trừ trần Int32 — nhưng trần
+      // decimal.MaxValue 79228162514264337593543950335 vẫn
+      // còn: gõ 1e29 (hoặc zfbl -1e29, zycls 30 chữ số qua
+      // regex nguyên dương) là số hữu hạn nên qua mọi
+      // validate cũ, submit Number(...) xuống bind decimal
+      // gốc lỗi tràn mờ. Chặn >= trần tại client với nhãn
+      // field (dấu >= vì Number không biểu diễn đúng trần:
+      // giá trị bằng trần làm tròn thành double serialize
+      // 7.922816251426434e+28 > decimal.MaxValue thật);
+      // rỗng giữ nguyên đường xóa tùy chọn dot-1644.
+      if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && Math.abs(Number(v)) >= 79228162514264337593543950335) {
+        setError(`Trường ${f.label} vượt giới hạn số thập phân (tối đa 79228162514264337593543950335)`);
+        return;
+      }
       // dot-455: email rỗng vẫn được (gốc không bắt buộc); email cũ chưa
       // sửa giữ nguyên payload như trước, chỉ chặn giá trị mới sai định dạng.
       if (f.type === 'email' && v !== '' && v !== (initialForm[f.name] ?? '').trim() && !EMAIL_RE.test(v)) {
@@ -1342,8 +1361,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     className={inputCls}
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
-                    min={f.type === 'number' ? (f.positiveInteger ? 1 : !f.allowNegative ? 0 : undefined) : undefined}
-                    max={f.type === 'number' && f.step === '1' && !f.positiveInteger ? 2147483647 : undefined}
+                    min={f.type === 'number' ? (f.positiveInteger ? 1 : f.allowNegative ? -79228162514264337593543950335 : 0) : undefined}
+                    max={f.type === 'number' ? (f.step === '1' && !f.positiveInteger ? 2147483647 : 79228162514264337593543950335) : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, f.digitsOnly ? digitsOnlyValue(e.target.value) : f.decimalOnly ? decimalOnlyValue(e.target.value) : e.target.value)))}
