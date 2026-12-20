@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
+import { resolveAdoptTarget } from '@/lib/adopt-target';
 
 const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
 
@@ -44,7 +45,9 @@ export function LoginForm() {
         setError(json.error ?? 'Đăng nhập thất bại');
         return;
       }
-      router.push(searchParams.get('next') ?? '/');
+      // dot-530: sanitize next cùng helper adopt — không push URL thô
+      // (open-redirect //evil, javascript:, ký tự điều khiển).
+      router.push(resolveAdoptTarget(searchParams.get('next')));
       router.refresh();
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');

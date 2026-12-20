@@ -59,6 +59,34 @@ export function ssoAdminIdentity(operator: OperatorModel) {
 }
 
 /**
+ * Khóa danh tính (lowercase) không bao giờ nhận từ browser ở top-level
+ * params — .NET binding không phân biệt case nên `UserCode`/`USERCODE`/
+ * `IsRoot` sống sót qua spread identity camelCase sẽ ghi đè danh tính
+ * server-side khi bind. Kèm khóa prototype để params JSON không pollute
+ * object Data. KHÔNG gồm `appid`: AppId top-level là param nghiệp vụ
+ * thật (SaveShortcutMenu, menu theo app); khóa lồng (module.OrganizeId,
+ * list[]) cũng là nghiệp vụ và không bị merge nên giữ nguyên.
+ */
+const IDENTITY_PARAM_KEYS = new Set([
+  'usercode', 'userid', 'username', 'staffid', 'rygh',
+  'toporganizeid', 'organizeid', 'roleidlist', 'rolecodelist',
+  'yfbmcodelist', 'isroot', 'isadministrator', 'ishospadministrator',
+  '__proto__', 'constructor', 'prototype',
+]);
+
+/** Bỏ khóa danh tính/prototype mọi case khỏi params trước khi gửi Data. */
+export function stripIdentityParams(
+  params: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (IDENTITY_PARAM_KEYS.has(key.toLowerCase())) continue;
+    out[key] = value;
+  }
+  return out;
+}
+
+/**
  * Gọi 1 action ssoadmin. `params` là tham số nghiệp vụ từ trang (keyword,
  * keyValue, roleId...); trường danh tính trong params bị ghi đè bởi identity
  * server-side. Operator được enrich qua BuildLoginStatusOpr khi session thiếu
@@ -76,6 +104,7 @@ export async function callSsoAdmin<T = unknown>(
   const token = await getUserToken(full);
   const organizeId = full.topOrganizeId ?? full.organizeId ?? '';
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  params = stripIdentityParams(params);
   const data = { ...params, ...ssoAdminIdentity(full) };
   return baseApi().post(
     `/api/ssoadmin/${action}`,

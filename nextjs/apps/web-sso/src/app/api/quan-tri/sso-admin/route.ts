@@ -22,16 +22,39 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ ok: false, error: 'Dữ liệu gửi lên không đúng định dạng' }, { status: 400 });
   }
+  // dot-530: body null/mảng/không-object và params không phải plain
+  // object phải 400, không ném TypeError ngoài try (500).
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ ok: false, error: 'Dữ liệu gửi lên không đúng định dạng' }, { status: 400 });
+  }
+  if (
+    body.params !== undefined &&
+    (body.params === null || typeof body.params !== 'object' || Array.isArray(body.params))
+  ) {
+    return NextResponse.json({ ok: false, error: 'Dữ liệu gửi lên không đúng định dạng' }, { status: 400 });
+  }
   const params = body.params ?? {};
   try {
     if (body.action === 'AddApplication' || body.action === 'DelApplication') {
+      // dot-530: field manage chỉ nhận string — mảng lồng/object/number
+      // không được String() ép thành 'x'/'[object Object]' gửi Manage.
+      const strField = (v: unknown): string | undefined =>
+        typeof v === 'string' ? v : undefined;
+      const badField = [params.appId, params.appName, params.domain, params.host, params.authId]
+        .some((v) => v !== undefined && v !== null && typeof v !== 'string');
+      if (badField) {
+        return NextResponse.json({ ok: false, error: 'Dữ liệu gửi lên không đúng định dạng' }, { status: 400 });
+      }
       const app = {
-        appId: String(params.appId ?? ''),
-        appName: String(params.appName ?? ''),
-        domain: params.domain ? String(params.domain) : undefined,
-        host: params.host ? String(params.host) : undefined,
-        authType: typeof params.authType === 'number' ? params.authType : 1,
-        authId: params.authId ? String(params.authId) : undefined,
+        appId: strField(params.appId) ?? '',
+        appName: strField(params.appName) ?? '',
+        domain: strField(params.domain) || undefined,
+        host: strField(params.host) || undefined,
+        authType:
+          typeof params.authType === 'number' && Number.isFinite(params.authType)
+            ? params.authType
+            : 1,
+        authId: strField(params.authId) || undefined,
       };
       const data =
         body.action === 'AddApplication'

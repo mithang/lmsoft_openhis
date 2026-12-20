@@ -1,6 +1,15 @@
 /** dot-142 — normalize thuần dùng chung server/client (unit-test được). */
 /* ---- Normalize thuần (unit-test được) ---- */
 
+/**
+ * dot-530: field string chỉ nhận string hoặc number hữu hạn (id/zt số
+ * thật từ upstream vẫn giữ) — mảng lồng/object/bool thành null/'' thay
+ * vì cast `as string|null` nhận nguyên hoặc String() biến [['1']] -> '1'.
+ */
+const asStr = (v: unknown): string | null =>
+  typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
+const asStrOrEmpty = (v: unknown): string => asStr(v) ?? '';
+
 export interface ShortcutMenu {
   id: string;
   appId: string | null;
@@ -12,10 +21,10 @@ export interface ShortcutMenu {
 export function normalizeShortcutMenu(raw: unknown): ShortcutMenu {
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
-    id: String(r.id ?? r.Id ?? ''),
-    appId: (r.appId ?? r.AppId ?? null) as string | null,
-    menuName: String(r.menuName ?? r.MenuName ?? ''),
-    menuUrl: (r.menuUrl ?? r.MenuUrl ?? null) as string | null,
+    id: asStrOrEmpty(r.id ?? r.Id),
+    appId: asStr(r.appId ?? r.AppId),
+    menuName: asStrOrEmpty(r.menuName ?? r.MenuName),
+    menuUrl: asStr(r.menuUrl ?? r.MenuUrl),
     px: typeof (r.px ?? r.Px) === 'number' ? ((r.px ?? r.Px) as number) : null,
   };
 }
@@ -34,13 +43,13 @@ export function normalizeRole(raw: unknown): RoleRow {
   const r = (raw ?? {}) as Record<string, unknown>;
   const pick = (a: string, b: string) => r[a] ?? r[b] ?? null;
   return {
-    id: String(pick('id', 'Id') ?? ''),
-    name: String(pick('name', 'Name') ?? ''),
-    code: pick('code', 'Code') as string | null,
-    description: pick('description', 'Description') as string | null,
+    id: asStrOrEmpty(pick('id', 'Id')),
+    name: asStrOrEmpty(pick('name', 'Name')),
+    code: asStr(pick('code', 'Code')),
+    description: asStr(pick('description', 'Description')),
     px: typeof pick('px', 'Px') === 'number' ? (pick('px', 'Px') as number) : null,
-    zt: pick('zt', 'Zt') as string | null,
-    organizeId: pick('organizeId', 'OrganizeId') as string | null,
+    zt: asStr(pick('zt', 'Zt')),
+    organizeId: asStr(pick('organizeId', 'OrganizeId')),
   };
 }
 
@@ -60,15 +69,15 @@ export interface TreeNode {
 export function normalizeTreeNode(raw: unknown): Omit<TreeNode, 'children'> {
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
-    id: String(r.id ?? ''),
-    parentId: (r.parentId as string | null) ?? null,
-    text: String(r.text ?? ''),
-    value: (r.value as string | null) ?? null,
-    code: (r.code ?? r.Code ?? null) as string | null,
+    id: asStrOrEmpty(r.id),
+    parentId: asStr(r.parentId),
+    text: asStrOrEmpty(r.text),
+    value: asStr(r.value),
+    code: asStr(r.code ?? r.Code),
     checkstate: typeof r.checkstate === 'number' ? r.checkstate : 0,
     showcheck: r.showcheck === true,
     isexpand: r.isexpand === true,
-    ex3: (r.ex3 ?? r.Ex3 ?? null) as string | null,
+    ex3: asStr(r.ex3 ?? r.Ex3),
   };
 }
 
@@ -107,13 +116,13 @@ export function normalizeNotice(raw: unknown): NoticeRow {
     return null;
   };
   return {
-    id: String(pick('id', 'Id', 'queueId', 'QueueId') ?? ''),
-    title: String(pick('title', 'Title', 'msgTitle', 'MsgTitle', 'subject') ?? ''),
-    content: pick('content', 'Content', 'msgContent', 'MsgContent') as string | null,
-    sendFrom: pick('sendFrom', 'SendFrom') as string | null,
-    recipient: pick('recipient', 'Recipient') as string | null,
+    id: asStrOrEmpty(pick('id', 'Id', 'queueId', 'QueueId')),
+    title: asStrOrEmpty(pick('title', 'Title', 'msgTitle', 'MsgTitle', 'subject')),
+    content: asStr(pick('content', 'Content', 'msgContent', 'MsgContent')),
+    sendFrom: asStr(pick('sendFrom', 'SendFrom')),
+    recipient: asStr(pick('recipient', 'Recipient')),
     noticeStu: typeof pick('noticeStu', 'NoticeStu') === 'number' ? (pick('noticeStu', 'NoticeStu') as number) : null,
-    createTime: pick('createTime', 'CreateTime', 'sendTime', 'SendTime') as string | null,
+    createTime: asStr(pick('createTime', 'CreateTime', 'sendTime', 'SendTime')),
   };
 }
 
@@ -131,7 +140,17 @@ export function noticeStuLabel(stu: number | null): string {
 export function redactLogDescription(v: string | null): string | null {
   if (!v) return v;
   return v
-    .replace(/\b(password|passwd|pwd|mat\s*khau|token|secret|appsecret|authorization)\b(\s*[:=]\s*)\S+/gi, '$1$2***')
+    // dot-530: dạng JSON {"password":"..."} / {'token': '...'} — dấu nháy
+    // quanh key/value làm regex thường trượt, secret lọt nguyên.
+    .replace(
+      /(["'](?:password|passwd|pwd|token|secret|appsecret|authorization)["']\s*:\s*["'])[^"']*(["'])/gi,
+      '$1***$2',
+    )
+    // dot-530: "Authorization: Bearer <token>" phải che cả token, không
+    // chỉ che chữ Bearer như regex generic bên dưới.
+    .replace(/\bAuthorization\b(\s*[:=]\s*)Bearer\s+\S+/gi, 'Authorization$1Bearer ***')
+    // (?!Bearer\b): không che tiếp chữ Bearer vừa giữ ở rule trên.
+    .replace(/\b(password|passwd|pwd|mat\s*khau|token|secret|appsecret|authorization)\b(\s*[:=]\s*)(?!Bearer\b)\S+/gi, '$1$2***')
     .replace(/\bBearer\s+\S+/gi, 'Bearer ***');
 }
 
@@ -144,15 +163,18 @@ export interface SysLogRow {
 export function normalizeSysLog(raw: unknown): SysLogRow {
   const r = (raw ?? {}) as Record<string, unknown>;
   const pick = (a: string, b: string) => r[a] ?? r[b] ?? null;
-  const asStr = (v: unknown): string | null => (v == null || v === '' ? null : String(v));
+  const asLogStr = (v: unknown): string | null => {
+    const str = asStr(v);
+    return str === '' ? null : str;
+  };
   const result = pick('result', 'Result');
   return {
-    id: String(pick('id', 'Id') ?? ''), date: asStr(pick('date', 'Date')),
-    account: asStr(pick('account', 'Account')), nickName: asStr(pick('nickName', 'NickName')),
-    moduleName: asStr(pick('moduleName', 'ModuleName')), type: asStr(pick('type', 'Type')),
-    ipAddress: asStr(pick('ipAddress', 'IPAddress')),
+    id: asStrOrEmpty(pick('id', 'Id')), date: asLogStr(pick('date', 'Date')),
+    account: asLogStr(pick('account', 'Account')), nickName: asLogStr(pick('nickName', 'NickName')),
+    moduleName: asLogStr(pick('moduleName', 'ModuleName')), type: asLogStr(pick('type', 'Type')),
+    ipAddress: asLogStr(pick('ipAddress', 'IPAddress')),
     result: typeof result === 'boolean' ? result : null,
-    description: redactLogDescription(asStr(pick('description', 'Description'))),
+    description: redactLogDescription(asLogStr(pick('description', 'Description'))),
   };
 }
 

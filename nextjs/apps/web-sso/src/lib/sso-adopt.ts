@@ -1,6 +1,9 @@
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
+import { resolveAdoptTarget } from './adopt-target';
 import { redisPassword, redisUrl } from './env';
+
+export { resolveAdoptTarget };
 
 /**
  * Nhận phiên SSO .NET (dot-84, UALogin thí điểm — CHỈ THÊM route nhận phiên,
@@ -143,16 +146,11 @@ export async function validateSsoToken(
 }
 
 /**
- * Đích redirect sau adopt — CHỈ cho path tương đối cùng origin.
- * `/`, `/workspace`, `/quan-tri/menu?x=1` được; `https://...`, `//evil`,
- * backslash, chuỗi rỗng → `/`. (LoginForm dùng `?next=` sẵn có nên giữ
- * đúng luật này để không mở open-redirect qua route adopt.)
+ * Đích redirect sau adopt — helper thuần ở `./adopt-target` (dot-530:
+ * chặn thêm ký tự điều khiển CRLF/NUL/tab; LoginForm dùng chung helper
+ * mà không kéo ioredis vào client bundle). Re-export ở đầu file để
+ * import cũ từ `sso-adopt` không đổi.
  */
-export function resolveAdoptTarget(next: string | null | undefined): string {
-  if (!next) return '/';
-  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
-  return next;
-}
 
 /**
  * Dích adopt lấy từ request — theo thứ tự: query `next`, rồi `next` trong
