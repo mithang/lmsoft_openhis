@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
  * - Đúng mật khẩu (env PDS_E2E_PASSWORD) -> vào dashboard, thấy dữ liệu thật
  *   (cách dùng thuốc) + banner BLOCKED-JWT + điều hướng các trang shell đều
  *   hiển thị trạng thái chặn đúng.
- * - /api/pds/inventory khi đã login -> 503 BLOCKED-NO-API (không số tồn giả).
+ * - dot-2009: /api/pds/inventory 503 chết đã gỡ (tồn kho thật ở /ton-kho parity).
  * - /api/pds/dispense khi đã login -> 200 đọc thật WaitingDispenseMedicineQuery (dot-163).
  * - /api/connection-status khi đã login -> 200, 4 endpoint JWT đều blocked.
  *   LƯU Ý HARNESS: Playwright 1.55 `page.request`/`context.request` KHÔNG tự
@@ -199,15 +199,6 @@ test.describe('PDS — shell + trạng thái chặn (đã login)', () => {
     await expect(page.getByTestId('blocked-action-result')).toContainText('BLOCKED-NO-API');
   });
 
-  test('/api/pds/inventory khi đã login trả 503 BLOCKED-NO-API', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_pds');
-    const res = await page.request.get('/api/pds/inventory?ypCode=TEST', {
-      headers: { Cookie: `ohis_next_session_pds=${session?.value ?? ''}` },
-    });
-    expect(res.status()).toBe(503);
-    const json = (await res.json()) as { kind: string };
-    expect(json.kind).toBe('BLOCKED-NO-API');
-  });
 
   test('/phat-thuoc-ngoai-tru đọc thật danh sách phát thuốc (dot-163)', async ({ page }) => {
     await page.goto('/phat-thuoc-ngoai-tru');
