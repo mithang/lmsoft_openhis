@@ -217,10 +217,16 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
       'co-so/page.tsx:AllowEdit',
       'danh-muc-thu-phi/page.tsx:cxjje',
       'danh-muc-thu-phi/page.tsx:isSynch',
+      // dot-1875: valueLabels select mzzybz/ssdj/ybbz (ô bảng hiện nhãn
+      // thay mã thô, đúng options form gốc + formatter mzzybz SysMedicine).
+      'danh-muc-thu-phi/page.tsx:mzzybz',
+      'danh-muc-thu-phi/page.tsx:ssdj',
+      'danh-muc-thu-phi/page.tsx:ybbz',
       'danh-muc-thu-phi/page.tsx:zfxz',
       'danh-muc-thuoc/page.tsx:cxjje',
       'danh-muc-thuoc/page.tsx:isSynch',
       'danh-muc-thuoc/page.tsx:mzzybz',
+      'danh-muc-thuoc/page.tsx:ybbz',
       'danh-muc-thuoc/page.tsx:zfxz',
       'du-lieu-co-ban/cach-dung-thuoc/page.tsx:yplx',
       // dot-1856: AllowEdit TCM cột suy hideInForm.
