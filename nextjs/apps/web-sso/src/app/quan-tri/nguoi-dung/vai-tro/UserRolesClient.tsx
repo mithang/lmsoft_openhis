@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 
-interface UserRow { userId: string; name: string; code: string; dept: string }
+interface UserRow { userId: string; name: string; code: string; dept: string; organizeId: string }
 interface RoleNode { id: string; text: string; code: string | null; selected: boolean }
 
 function normalizeUser(raw: unknown): UserRow {
@@ -19,6 +19,11 @@ function normalizeUser(raw: unknown): UserRow {
     name: pick('name', 'Name', 'userName', 'UserName', 'staffName'),
     code: pick('userCode', 'UserCode', 'account', 'Account', 'code', 'Code'),
     dept: pick('departmentName', 'DepartmentName', 'deptName', 'departmentCode', 'DepartmentCode'),
+    // dot-1401: OrganizeId của dòng người dùng (SysUserOrgandDmtVO) — gốc
+    // truyền orgId=row.OrganizeId cho GetRoleList + organizeId cho
+    // UpdateUserRole; thiếu nó backend fallback tổ chức operator nên vai
+    // trò của tổ chức khác bị lọc im lặng (success giả).
+    organizeId: pick('organizeId', 'OrganizeId'),
   };
 }
 
@@ -52,17 +57,22 @@ export function UserRolesClient() {
     finally { setBusy(false); }
   }
 
-  const openUser = (u: UserRow) => run(async () => {
+  const openUser = (u: UserRow) => {
+    // Gốc btn_roles(): chưa liên kết nhân viên (không OrganizeId) thì chặn.
+    if (!u.organizeId) { setError('Vui lòng liên kết nhân viên cho người dùng trước'); return; }
+    void run(async () => {
     setSelectedUser(u);
-    const raw = await ssoAdmin<RoleNode[]>('GetRoleList', { userId: u.userId });
+    const raw = await ssoAdmin<RoleNode[]>('GetRoleList', { userId: u.userId, orgId: u.organizeId });
     setRoles(raw ?? []);
     setChecked(new Set((raw ?? []).filter((r) => r.selected).map((r) => r.id)));
-  });
+    });
+  };
 
   const save = () => run(async () => {
     if (!selectedUser) return;
     const res = await ssoAdmin<string>('UpdateUserRole', {
       keyValue: selectedUser.userId,
+      organizeId: selectedUser.organizeId,
       roleList: [...checked],
     });
     setMsg(res || 'Đã cập nhật vai trò người dùng');
