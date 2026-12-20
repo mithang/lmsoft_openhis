@@ -118,9 +118,7 @@ describe('dot-1611 auth/users/parity source-assert', () => {
     expect(hosp).not.toContain('json?.sub_msg || json?.msg');
     expect(hosp).not.toContain('json.data.token');
 
-    const reg = src('src/components/RegistrationSearch.tsx');
-    expect(reg).toContain('bffCount(bffObject(data.pagination)?.records, list.length)'); // dot-1801
-    expect(reg).not.toContain('Number.isFinite(records)');
+    // dot-2020: RegistrationSearch chết đã gỡ; bffCount sống ở dashboard dưới.
 
     const dash = src('src/app/page.tsx');
     expect(dash).toContain('bffCount(registrations.pagination?.records, registrations.list.length)');

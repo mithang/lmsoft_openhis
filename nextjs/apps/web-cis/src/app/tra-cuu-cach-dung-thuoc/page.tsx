@@ -12,10 +12,9 @@ export const dynamic = 'force-dynamic';
  * phụ/lưu ý, không refill, không cảnh báo tương tác thuốc. Tên dạng bào chế
  * (jxCode) không có nguồn đọc công khai nên hiển thị mã thô.
  * Panel tra cứu tham chiếu đặt cạnh màn hình kê đơn: link từ /don-thuoc (route
- * mới thay vì nhét panel vào form kê đơn đang BLOCKED-NO-API — không phá vỡ
- * form hiện có). Bấm "Chép mã" chép yfCode vào ô nhập (copy client-side),
- * không ghi DB. Panel này không thay thế màn hình kê đơn của CIS
- * (vốn BLOCKED-JWT/NO-API).
+ * riêng thay vì nhét panel vào form kê đơn). Bấm "Chép mã" chép yfCode vào ô
+ * nhập (copy client-side), không ghi DB. Panel này không thay thế màn hình
+ * kê đơn của CIS ở /don-thuoc (workspace + form ghi thật dot-149).
  */
 export default async function TraCuuCachDungThuocPage() {
   const operator = await requireOperator();
@@ -30,8 +29,8 @@ export default async function TraCuuCachDungThuocPage() {
         cảnh báo tương tác thuốc.
       </p>
       <p className="mt-1 text-sm text-slate-600">
-        Tra cứu tham chiếu này không thay thế màn hình kê đơn của CIS (đơn thuốc ngoại trú vẫn
-        đang bị chặn vì chưa có API — xem trang <a className="text-teal-700 underline" href="/don-thuoc">Đơn thuốc</a>).
+        Tra cứu tham chiếu này không thay thế màn hình kê đơn của CIS — kê đơn thật ở trang{' '}
+        <a className="text-teal-700 underline" href="/don-thuoc">Đơn thuốc</a>.
       </p>
       <div className="mt-4">
         <DrugUsageDictionary />

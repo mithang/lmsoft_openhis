@@ -233,14 +233,10 @@ describe('dot-1575 nhãn/ngày/selector fail-closed', () => {
 });
 
 describe('dot-1575 bản sao val/cell/text ở component', () => {
-  it('LisReport/InHosPatient dùng helper chung, OrderAmt không tiền giả từ bool/array', () => {
+  it('LisReport dùng helper chung, OrderAmt không tiền giả từ bool/array (dot-2020: InHosPatientSearch chết đã gỡ)', () => {
     const lis = src('components/LisReportSearch.tsx');
     expect(lis).toContain('formatStatementValue(v)');
     expect(lis).not.toContain('return String(v)');
-
-    const inHosPatient = src('components/InHosPatientSearch.tsx');
-    expect(inHosPatient).toContain('formatCountValue(r.zyts)');
-    expect(inHosPatient).not.toContain('(r.zyts ??');
 
     const order = src('components/OrderSearch.tsx');
     // dot-1985: OrderAmt qua decimalValueOf (dot-1664) thay guard chuỗi cũ.

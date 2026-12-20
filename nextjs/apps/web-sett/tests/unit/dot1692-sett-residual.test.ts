@@ -26,10 +26,7 @@ import { describe, expect, it } from 'vitest';
 const src = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
 const SEARCH_FORMS = [
-  'src/components/RegistrationSearch.tsx',
-  'src/components/InHosPatientSearch.tsx',
   'src/components/OrderSearch.tsx',
-  'src/components/RegRecordSearch.tsx',
   'src/components/DoctorSchedule.tsx',
   'src/components/UpcomingAppointments.tsx',
   'src/components/InHosSummary.tsx',

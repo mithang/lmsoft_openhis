@@ -1,10 +1,10 @@
 /**
  * dot-1545 — residual dot-1531: queno ?? '—' còn ở AdminOpsDashboard/
  * OpsDashboard/RecordSummary/VisitTimeline/UpcomingAppointments/
- * RegistrationSearch, và formatStatementValue('') hiện ô trống.
+ * và formatStatementValue('') hiện ô trống. (dot-2020: RegistrationSearch chết 0 importer đã gỡ.)
  * queno gốc short?/int? nullable (CIS RegisteredInfoRespVO/TreatEntityDTO,
  * proc usp_interface_OutPatientRegistrationQuery, typed number|null ở
- * ops-dashboard/visit-timeline/upcoming-appointments/RegistrationSearch;
+ * ops-dashboard/visit-timeline/upcoming-appointments;
  * asNumber của timeline/upcoming chỉ chặn NaN nên Infinity còn lọt tới
  * component). Qua formatCountValue dot-1523: 0 thật giữ 0, null/rỗng/
  * chữ/object/bool/NaN/Infinity -> '—' fail-closed, không hiện thô.
@@ -38,7 +38,6 @@ describe('dot-1545 queno residual + formatStatementValue rỗng', () => {
       ['components/RecordSummary.tsx', 'formatCountValue(entry.queno)'],
       ['components/VisitTimeline.tsx', 'formatCountValue(entry.queno)'],
       ['components/UpcomingAppointments.tsx', 'formatCountValue(entry.queno)'],
-      ['components/RegistrationSearch.tsx', 'formatCountValue(r.queno)'],
     ];
     for (const [file, needle] of cases) {
       const s = src(file);

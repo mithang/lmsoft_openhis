@@ -132,14 +132,12 @@ describe('dot-1621 envelope JSON null guard toàn web-sett', () => {
       'DischargeList',
       'DrugUsageDictionary',
       'InHosList',
-      'InHosPatientSearch',
       'ItemizedStatement',
       'KioskLookup',
       'LisReportSearch',
       'OrderSearch',
       'PatientLookup',
       'RecordSummary',
-      'RegRecordSearch',
       'ShiftHandoverBoard',
     ]) {
       expect(src(`src/components/${f}.tsx`), f).toContain('bffObjectRows<');

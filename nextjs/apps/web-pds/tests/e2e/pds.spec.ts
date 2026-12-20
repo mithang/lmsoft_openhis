@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
  *   (cách dùng thuốc) + banner BLOCKED-JWT + điều hướng các trang shell đều
  *   hiển thị trạng thái chặn đúng.
  * - dot-2009: /api/pds/inventory 503 chết đã gỡ (tồn kho thật ở /ton-kho parity).
- * - /api/pds/dispense khi đã login -> 200 đọc thật WaitingDispenseMedicineQuery (dot-163).
+ * - POST /api/pds/outpatient-pharmacy WaitingDispenseMedicineQuery khi đã login -> 200 đọc thật (dot-163; dot-2020 gỡ GET /api/pds/dispense trùng, 0 caller UI).
  * - /api/connection-status khi đã login -> 200, 4 endpoint JWT đều blocked.
  *   LƯU Ý HARNESS: Playwright 1.55 `page.request`/`context.request` KHÔNG tự
  *   gắn cookie của browser context — các test API đã login phải gắn header
@@ -207,10 +207,11 @@ test.describe('PDS — shell + trạng thái chặn (đã login)', () => {
     await expect(page.getByTestId('waiting-count')).toBeVisible();
   });
 
-  test('/api/pds/dispense khi đã login trả 200 đọc thật', async ({ page, context }) => {
+  test('POST /api/pds/outpatient-pharmacy WaitingDispenseMedicineQuery khi đã login trả 200 đọc thật', async ({ page, context }) => {
     const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_pds');
-    const res = await page.request.get('/api/pds/dispense?cfh=TEST', {
+    const res = await page.request.post('/api/pds/outpatient-pharmacy', {
       headers: { Cookie: `ohis_next_session_pds=${session?.value ?? ''}` },
+      data: { action: 'WaitingDispenseMedicineQuery', params: { yfbmCode: '', yxq: '' } },
     });
     expect(res.status()).toBe(200);
     const json = (await res.json()) as { ok: boolean; count: number };

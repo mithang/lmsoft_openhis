@@ -68,11 +68,10 @@ describe('dot-1801 nested list cast -> bffObject (5 file)', () => {
   });
 });
 
-describe('dot-1801 DeptWaiting/Registration/OpsDashboard data unknown', () => {
-  it('DeptWaiting + Registration: data/pagination qua bffObject, literal tổng giữ', () => {
+describe('dot-1801 DeptWaiting/OpsDashboard data unknown (dot-2020: RegistrationSearch chết đã gỡ)', () => {
+  it('DeptWaiting: data/pagination qua bffObject, literal tổng giữ', () => {
     for (const [f, row] of [
       ['DeptWaitingBoard', 'QueueRow'],
-      ['RegistrationSearch', 'RegRow'],
     ] as const) {
       const s = src(`src/components/${f}.tsx`);
       expect(s, f).toContain('data?: unknown; // dot-1801: data/pagination qua bffObject duoi');

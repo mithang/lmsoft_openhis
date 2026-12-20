@@ -19,8 +19,7 @@ import {
  *    không lọt về browser. Dòng registration vẫn passthrough (lock
  *    dot-1345 contact-identity), select-* zdinfo/dic_jx/dic_sfdl +
  *    LisReport/Booking/dynamic-column vẫn denylist, không bịa cột.
- * 2) Typed narrowing tĩnh: envelope RegRecordSearch/InHosPatientSearch/
- *    RegistrationSearch/DeptWaitingBoard unknown + guard/bffObjectRows/
+ * 2) Typed narrowing tĩnh: envelope DeptWaitingBoard unknown + guard/bffObjectRows/ (dot-2020: 3 search chết đã gỡ)
  *    bffCount thay cast thẳng ok:boolean/data?:Row[].
  * Không quyết: svcOrganizeId fallback org demo, formatCellValue package.
  */
@@ -109,25 +108,8 @@ describe('dot-1770 row allowlist strip (schema + consumer đã chứng minh)', (
   });
 });
 
-describe('dot-1770 typed envelope unknown (4 client)', () => {
-  it('RegRecord/InHos envelope unknown, guard + bffObjectRows giữ nguyên', () => {
-    const reg = src('src/components/RegRecordSearch.tsx');
-    expect(reg).toContain('ok?: unknown; error?: unknown; data?: unknown');
-    expect(reg).not.toContain('ok: boolean; error?: string; data?: RegRecordRow[]');
-    expect(reg).toContain('bffObjectRows<RegRecordRow>(json.data)');
-    const inh = src('src/components/InHosPatientSearch.tsx');
-    expect(inh).toContain('ok?: unknown; error?: unknown; note?: unknown; data?: unknown');
-    expect(inh).not.toContain('ok: boolean; error?: string; note?: string; data?: InHosRow[]');
-    expect(inh).toContain('bffObjectRows<InHosRow>(json.data)');
-    expect(inh).toContain('bffNoteText(json?.note)');
-  });
-
-  it('Registration/DeptWaiting list+records unknown, bffCount literal cũ giữ', () => {
-    const reg = src('src/components/RegistrationSearch.tsx');
-    expect(reg).toContain('data?: unknown; // dot-1801: data/pagination qua bffObject duoi');
-    expect(reg).not.toContain('list: RegRow[]');
-    expect(reg).toContain('bffObjectRows<RegRow>(data.list)'); // dot-1801
-    expect(reg).toContain('bffCount(bffObject(data.pagination)?.records, list.length)'); // dot-1801
+describe('dot-1770 typed envelope unknown (client còn sống; dot-2020 gỡ 3 search chết)', () => {
+  it('DeptWaiting list+records unknown, bffCount literal cũ giữ', () => {
     const dept = src('src/components/DeptWaitingBoard.tsx');
     expect(dept).toContain('data?: unknown; // dot-1801: data/pagination qua bffObject duoi');
     expect(dept).not.toContain('list: QueueRow[]');

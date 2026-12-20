@@ -67,8 +67,7 @@ export function parseDecimalVi(raw: string): number | null {
 
 /**
  * Ô chữ/mã/tên hiển thị (dot-1590, residual dot-1575): render typed
- * `r.xxx ?? '—'` ở component nhận JSON cast thẳng (InHosPatientSearch,
- * RegRecordSearch, RegistrationSearch, dashboard, DrugUsageDictionary)
+ * `r.xxx ?? '—'` ở component nhận JSON cast thẳng (dashboard, DrugUsageDictionary)
  * crash React khi runtime là object/array và hiện ô trống khi toàn
  * khoảng trắng; bool/Infinity/NaN thành chữ giả. Chỉ chuỗi có nội dung
  * và số hữu hạn (0 thật giữ "0") mới hiện, còn lại '—'.
