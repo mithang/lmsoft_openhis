@@ -57,8 +57,8 @@ describe('dot-1592 MRQC residual chắc chắn', () => {
     expect(users).toContain('if (seq !== seqRef.current) return;');
     expect(users).toContain('data-testid="nguoi-dung-dept-error"');
     expect(users).toContain('không có nghĩa là tổ chức');
-    expect(users).toContain('Danh sách khoa để lọc chỉ lấy từ 100 người dùng đầu tiên nên có thể còn thiếu khoa');
-    expect(users).toContain('setDeptTruncated(typeof body.total === \'number\' && Number.isFinite(body.total) && body.total > body.data.length);');
+    expect(users).toContain('Danh sách khoa để lọc chỉ lấy từ 1000 người dùng đầu tiên nên có thể còn thiếu khoa');
+    expect(users).toContain('setDeptTruncated(lastTotal !== null && lastTotal > 1000);');
     expect(users).toContain('const pageBeyondTotal = rows !== null && rows.length === 0 && total > 0;');
     expect(users).toContain("'Trang này không có người dùng nào'");
     expect(users).toContain('Không có người dùng nào khớp từ khóa và khoa đã tìm trong dữ liệu trả về.');
@@ -67,7 +67,7 @@ describe('dot-1592 MRQC residual chắc chắn', () => {
     expect(users).toContain("Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}");
     expect(users).not.toContain("Account: {order");
     // Điều kiện truy vấn giữ nguyên.
-    expect(users).toContain("fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc'");
+    expect(users).toContain("`/api/nguoi-dung?offset=${offset}&limit=100&sort=Account&order=asc`");
     expect(users).toContain("if (appliedKeyword.trim()) params.set('keyword', appliedKeyword.trim());");
     expect(users).toContain("if (dept) params.set('departmentCode', dept);");
   });

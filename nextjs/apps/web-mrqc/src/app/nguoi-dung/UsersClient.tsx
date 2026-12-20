@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { buildDepartmentOptions } from '@/lib/department-options';
+import { buildDepartmentOptions, deptOptionsNextOffset } from '@/lib/department-options';
 import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 /**
@@ -56,8 +56,10 @@ const PAGE_SIZES = [5, 10] as const;
  * phân trang server-side (offset/limit) + sort theo Account (asc/desc).
  * Không nút tạo/sửa/xóa/reset/mở khóa. dot-1592: biểu mẫu luôn hiện khi
  * tải/lỗi; bảng cũ khi tải lại được ghi rõ thuộc lần tải trước; danh sách
- * khoa tải lỗi/thiếu (vượt 100 dòng đầu) hiện rõ thay vì im lặng chỉ còn
- * "Tất cả khoa"; rỗng phân biệt lọc/trang vượt tổng/chưa có; từ khóa sửa
+ * khoa tải lỗi/thiếu hiện rõ thay vì im lặng chỉ còn
+ * "Tất cả khoa" (dot-2033: gom phân trang tới total/trần 1000 như mẫu
+ * dot-2032 thay vì chỉ 100 dòng đầu); rỗng phân biệt lọc/trang vượt
+ * tổng/chưa có; từ khóa sửa
  * dở chưa tìm không bị trình bày như đã áp dụng; phản hồi muộn không ghi đè.
  * dot-1624: nhãn đếm/rỗng/phân trang gắn điều kiện ĐÃ tải thành công
  * (loaded) — trước đây từ khóa/khoa/trang mới gắn ngay vào số của lần
@@ -124,10 +126,15 @@ export function UsersClient() {
     void load();
   }, [load]);
 
-  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về (1 lần, limit lớn).
+  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về.
   // dot-1592: lỗi tải / tổng vượt số dòng đã lấy phải hiện rõ — im lặng để
-  // dropdown chỉ còn "Tất cả khoa" sẽ bị đọc thành tổ chức chưa có khoa nào,
-  // và khoa chỉ xuất hiện sau 100 dòng đầu sẽ thiếu mà không ai biết.
+  // dropdown chỉ còn "Tất cả khoa" sẽ bị đọc thành tổ chức chưa có khoa nào.
+  // dot-2033 (copy mẫu dot-2032 EMR/OR/BaseWeb/BaseHosp/MRMS, CIS
+  // dot-1690/1964, Sett/PDS dot-2029): phân trang gom tới total/trần
+  // 1000 thay vì chỉ 100 user đầu (khoa của user thứ 101+ từng thiếu,
+  // chỉ có cảnh báo truncated); lỗi giữa chừng giữ options đã gom
+  // được + cờ lỗi/thử lại riêng phần khoa, vượt trần 1000 giữ cảnh
+  // báo truncated.
   const loadDeptOptions = useCallback(async () => {
     // dot-1952: race guard như load chính/loadDoctors TinNhan — bấm
     // Tải lại danh sách khoa chồng lần tải đầu thì phản hồi cũ về
@@ -135,22 +142,42 @@ export function UsersClient() {
     // mới, dropdown khoa biến mất kèm lỗi giả dù lần mới thành công.
     const seq = ++deptSeqRef.current;
     setDeptError(null);
+    const collected: UserRow[] = [];
+    let lastTotal: number | null = null;
     try {
-      const r = await fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc', { credentials: 'same-origin' });
-      const body = (await r.json().catch(() => null)) as ListResponse | null;
-      if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
-        throw new Error(body?.error ?? `Không tải được danh sách khoa (HTTP ${r.status})`);
+      let offset: number | null = 0;
+      while (offset !== null) {
+        if (seq !== deptSeqRef.current) break;
+        const r = await fetch(
+          `/api/nguoi-dung?offset=${offset}&limit=100&sort=Account&order=asc`,
+          { credentials: 'same-origin' },
+        );
+        const body = (await r.json().catch(() => null)) as ListResponse | null;
+        if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+          throw new Error(body?.error ?? `Không tải được danh sách khoa (HTTP ${r.status})`);
+        }
+        collected.push(...body.data.filter((row) => row && typeof row === 'object'));
+        const total =
+          typeof body.total === 'number' && Number.isFinite(body.total)
+            ? body.total
+            : offset + body.data.length;
+        lastTotal = total;
+        offset = deptOptionsNextOffset(offset, total, body.data.length);
       }
       if (seq !== deptSeqRef.current) return;
       // dot-1897: dedupe theo mã khoa đã trim (lib/department-options) —
       // 'KS01' và 'KS01   ' trước đây thành 2 option cho cùng một lọc;
       // tên trắng rơi về mã (dot-1865), sắp theo tên đã trim (dot-1890).
-      setDeptOptions(buildDepartmentOptions(body.data));
-      setDeptTruncated(typeof body.total === 'number' && Number.isFinite(body.total) && body.total > body.data.length);
+      // dot-2033: dedupe thêm hoa/thường + bỏ mã NaN/Infinity (mẫu
+      // dot-2032) ngay trong lib.
+      setDeptOptions(buildDepartmentOptions(collected));
+      setDeptTruncated(lastTotal !== null && lastTotal > 1000);
     } catch (e: unknown) {
       if (seq !== deptSeqRef.current) return;
-      setDeptOptions([]);
-      setDeptTruncated(false);
+      // Lỗi giữa chừng: giữ khoa đã gom được thay vì xóa sạch dropdown
+      // (mẫu dot-2032); chưa gom được dòng nào thì options rỗng như cũ.
+      setDeptOptions(buildDepartmentOptions(collected));
+      setDeptTruncated(lastTotal !== null && lastTotal > 1000);
       setDeptError(friendlyErrorMessage(e, 'Không tải được danh sách khoa'));
     }
   }, []);
@@ -262,15 +289,20 @@ export function UsersClient() {
 
       {deptError ? (
         <p className="mb-2 text-sm text-red-700" role="alert" data-testid="nguoi-dung-dept-error">
-          {deptError} Danh sách khoa để lọc chưa tải được — mục “Tất cả khoa” ở trên không có nghĩa là tổ chức
-          chưa có khoa nào.{' '}
-          <button type="button" className="font-medium underline" onClick={() => void loadDeptOptions()}>
+          {deptError} Chưa tải đủ danh sách khoa. Danh sách khoa để lọc chưa tải được — mục “Tất cả khoa” ở trên
+          không có nghĩa là tổ chức chưa có khoa nào.{' '}
+          <button
+            type="button"
+            data-testid="nguoi-dung-dept-retry"
+            className="font-medium underline"
+            onClick={() => void loadDeptOptions()}
+          >
             Tải lại danh sách khoa
           </button>
         </p>
       ) : deptTruncated ? (
         <p className="mb-2 text-sm text-slate-600" role="status">
-          Danh sách khoa để lọc chỉ lấy từ 100 người dùng đầu tiên nên có thể còn thiếu khoa; lọc theo từ khóa
+          Danh sách khoa để lọc chỉ lấy từ 1000 người dùng đầu tiên nên có thể còn thiếu khoa; lọc theo từ khóa
           vẫn tra toàn bộ danh sách.
         </p>
       ) : null}
