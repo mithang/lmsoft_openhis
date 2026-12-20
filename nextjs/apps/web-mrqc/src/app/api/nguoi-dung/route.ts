@@ -8,7 +8,7 @@ import {
   usersUnauthorized,
 } from '@/lib/users';
 import { stripPayload } from '@/lib/strip-payload';
-import { decimalIntParam } from '@/lib/int-param';
+import { decimalIntParam, isAlignedPageOffset } from '@/lib/int-param';
 import { hasInvalidQueryParams } from '@/lib/query-param';
 import { hasUnexpectedBody } from '@/lib/request-body';
 
@@ -42,7 +42,15 @@ const QuerySchema = z.object({
   sort: z.enum(['account', 'Account', 'name', 'gh', 'departmentCode', 'departmentName', 'locked', 'zt']).default('account'),
   order: z.enum(['asc', 'desc']).default('asc'),
   departmentCode: z.string().trim().max(50).optional(),
-});
+  // dot-1817: không lọc khoa thì gốc đổi offset/limit thành số
+  // trang nguyên (PageIndexOffset) nên offset không phải bội của
+  // limit bị làm tròn xuống trang trước, trả sai lát dữ liệu im
+  // lặng (offset=15&limit=20 ra trang đầu); offset=2147483647&
+  // limit=1 còn tràn int số trang. Client thật offset=(page-1)*
+  // pageSize luôn thẳng hàng. Có departmentCode thì BFF tự slice
+  // exact (lib/users) nên mọi offset giữ nguyên; sai tổ hợp rơi
+  // vào 400 wording cũ dưới đây.
+}).refine((q) => Boolean(q.departmentCode) || isAlignedPageOffset(q.offset, q.limit));
 
 export async function GET(req: NextRequest) {
   const operator = getUsersOperator(req);

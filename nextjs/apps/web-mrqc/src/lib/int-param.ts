@@ -43,3 +43,23 @@ export function decimalIntParam(min: number, max: number = INT32_MAX) {
     .transform(Number)
     .refine((n) => n >= min && n <= max);
 }
+
+/**
+ * dot-1817: offset/limit nguoi-dung từng trường đã trần int gốc
+ * (dot-1804) nhưng tổ hợp vẫn sai im lặng ở gốc: GetSysUserPage
+ * (BaseAPI) không skip đúng offset mà đổi sang số trang
+ * PageIndexOffset(offset, limit) = offset/limit + 1 (int, chia
+ * nguyên) rồi ToPageList(page, limit) — offset=15&limit=20 trả
+ * trang đầu (skip 0), offset=101&limit=100 skip 100, đều như đã
+ * phân trang đúng vị trí người gọi chọn; riêng offset=2147483647
+ * &limit=1 làm (offset/limit)+1 tràn int thành số trang âm.
+ * Client thật luôn gửi offset=(page-1)*pageSize (UsersClient)
+ * hoặc offset=0&limit=100 nên offset là bội của limit và số trang
+ * không gần trần. Nay chỉ nhận tổ hợp gốc biểu diễn đúng được:
+ * offset chia hết cho limit và số trang offset/limit+1 còn trong
+ * miền int. Nhánh lọc departmentCode không qua helper này vì BFF
+ * tự slice exact theo offset (lib/users) nên giữ mọi offset.
+ */
+export function isAlignedPageOffset(offset: number, limit: number): boolean {
+  return offset % limit === 0 && offset / limit < INT32_MAX;
+}
