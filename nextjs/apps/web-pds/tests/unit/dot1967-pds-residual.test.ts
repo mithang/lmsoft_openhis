@@ -79,15 +79,7 @@ describe('dot-1967 PDS residual nhãn + race/applied/dedupe/required', () => {
   });
 
   it('race/applied/dedupe: seq guard + snapshot + dedupe ypId', () => {
-    const drug = readApp('src/components/DrugSearch.tsx');
-    for (const lit of [
-      'const seqRef = useRef(0);',
-      'const seq = ++seqRef.current;',
-      'const submitted = {',
-      'if (isLatest()) setLoading(false);',
-    ])
-      expect(drug).toContain(lit);
-    expect(count(drug, 'if (!isLatest()) return;')).toBeGreaterThanOrEqual(2);
+    // dot-2009: DrugSearch chết (0 caller) đã gỡ cùng route inventory 503.
 
     const users = readApp('src/app/he-thong/UsersClient.tsx');
     expect(users).toContain('const seq = ++seqRef.current;');

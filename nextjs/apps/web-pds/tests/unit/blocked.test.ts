@@ -32,7 +32,10 @@ describe('blocked.ts — trạng thái chặn tích hợp PDS', () => {
     expect(findBlocked('pds-dispense-out')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('pds-dispense-out')?.endpoint.length).toBeGreaterThan(0);
     expect(findBlocked('pds-testprint')?.kind).toBe('HARD-BAN');
-    expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
+    // dot-2009: entry ma menu/orgs/users đã prune.
+    expect(findBlocked('menu')).toBeUndefined();
+    expect(findBlocked('orgs')).toBeUndefined();
+    expect(findBlocked('users')).toBeUndefined();
     expect(findBlocked('khong-co')).toBeUndefined();
   });
 
