@@ -103,7 +103,7 @@ test.describe('dot-114 #126 — BFF + bảng danh bạ người dùng Base HOSP'
     }
   });
 
-  test('bấm dòng 000000 → trang chi tiết hiện hồ sơ thật + mục Role ghi rõ chưa có dữ liệu', async ({ browser }) => {
+  test('bấm dòng 000000 → trang chi tiết hiện hồ sơ thật + mục Vai trò đọc thật (dot-2025)', async ({ browser }) => {
     test.setTimeout(180_000);
     const { context, page } = await authedPage(browser);
     try {
@@ -112,7 +112,8 @@ test.describe('dot-114 #126 — BFF + bảng danh bạ người dùng Base HOSP'
       await expect(page).toHaveURL(new RegExp(LIST_PATH.replace(/\//g, '\\/') + '/000000$'));
       await expect(page.getByTestId('nguoi-dung-detail')).toBeVisible();
       await expect(page.getByTestId('nguoi-dung-detail')).toContainText('Quan tri vien');
-      await expect(page.getByTestId('nguoi-dung-roles')).toContainText('Chưa có dữ liệu');
+      await expect(page.getByTestId('nguoi-dung-roles')).toBeVisible();
+      await expect(page.getByTestId('nguoi-dung-roles')).not.toContainText('Chưa có dữ liệu — chưa làm');
       await expect(page.getByTestId('nguoi-dung-sessions')).toContainText('Không có endpoint nào trả session');
     } finally {
       await context.close();
