@@ -179,8 +179,9 @@ describe('dot-1962 trim/dedupe/nhan raw ngoai BaseCrudClient', () => {
     expect(read('src/components/ChargeItemSearch.tsx')).toContain('identityText(row.sfxmCode)');
     expect(read('src/components/SupplierSearch.tsx')).toContain('identityText(row.gysCode)');
     const catalog = read('src/components/CatalogClient.tsx');
-    expect(catalog).toContain("String(row[f] ?? '').trim()");
-    expect(catalog).toContain("String(r[searchKeys[0] ?? ''] ?? '').trim()");
+    // dot-2062: rowKey/testid qua identityText (rac khong thanh key)
+    expect(catalog).toContain('rowKeyFields.map((f) => identityText(row[f]))');
+    expect(catalog).toContain('identityText(r[searchKeys[0] ?? \'\'])');
   });
 });
 

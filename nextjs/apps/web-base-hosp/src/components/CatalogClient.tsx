@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { extractCatalogRows } from '@/lib/drug-dictionary';
+import { identityText } from '@/lib/identity-text';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 export type Row = Record<string, unknown>;
@@ -196,7 +197,7 @@ export function CatalogClient({
                     render: (r: Row) => (
                       <button
                         type="button"
-                        data-testid={`${testId}-select-${String(r[searchKeys[0] ?? ''] ?? '').trim()}`}
+                        data-testid={`${testId}-select-${identityText(r[searchKeys[0] ?? ''])}`}
                         onClick={() => onSelectRow(r)}
                         className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                       >
@@ -209,7 +210,7 @@ export function CatalogClient({
           ]}
           rows={pageRows}
           getRowKey={(row, i) => {
-            const k = rowKeyFields.map((f) => String(row[f] ?? '').trim()).join('|');
+            const k = rowKeyFields.map((f) => identityText(row[f])).join('|'); // dot-2062: rac -> '' roi fallback String(i)
             // Hậu tố :i để key luôn duy nhất — dữ liệu thật có dòng trùng key
             // (dot-113: dạng bào chế mã 34 xuất hiện 2 lần với cùng nội dung).
             const base = k.replace(/\|+$/, '') || String(i);
