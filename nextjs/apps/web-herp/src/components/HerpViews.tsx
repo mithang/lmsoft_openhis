@@ -29,6 +29,7 @@ import {
 } from '@/lib/herp-grid-fallback';
 import { herpDateInputValue } from '@/lib/herp-date';
 import { identityText } from '@/lib/identity-text';
+import { gridTotalOf } from '@/lib/int-param';
 
 /**
  * View nghiệp vụ Herp dùng chung (dot-146): lưới dữ liệu thật từ BFF
@@ -518,7 +519,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           setTotal(data.length);
         } else if (data && typeof data === 'object' && Array.isArray((data as Row).rows)) {
           setRows((data as { rows: Row[] }).rows);
-          setTotal(Number((data as Row).records ?? (data as Row).total ?? (data as { rows: Row[] }).rows.length));
+          setTotal(gridTotalOf((data as Row).records, (data as Row).total, (data as { rows: Row[] }).rows.length)); // dot-2100: như KiemKeClient, không Number() trần
         } else if (data && typeof data === 'object') {
           // Cây (loại vật tư/kho gốc trả tree lồng children) -> trải phẳng.
           const flat: Row[] = [];
