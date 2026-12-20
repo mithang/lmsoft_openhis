@@ -170,7 +170,7 @@ export function BllxTree() {
               setSelectedType(null);
               setSelectedTemplate(null);
             }}
-            placeholder="vd. 00338 hoặc Nhap vien…"
+            placeholder="vd. 00338 hoặc Nhập viện…"
             aria-label="Tìm mẫu bệnh án (tên hoặc mã mẫu)"
             className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           />

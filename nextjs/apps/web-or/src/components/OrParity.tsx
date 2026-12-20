@@ -431,6 +431,9 @@ export function LookupPanel({
   const [result, setResult] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // dot-2040: cột tự động chỉ hiện 8 cột đầu — giữ tổng số cột để ghi rõ
+  // phần bị cắt thay vì cắt im lặng (cột tường minh không bị cắt).
+  const autoKeys = Array.isArray(result) ? Object.keys((result[0] as Row) ?? {}) : [];
 
   return (
     <section className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
@@ -474,15 +477,19 @@ export function LookupPanel({
       {result !== null && result !== undefined && (
         <div className="mt-3">
           {Array.isArray(result) ? (
-            <DataTable
-              columns={
-                columns ??
-                Object.keys((result[0] as Row) ?? {})
-                  .slice(0, 8)
-                  .map((k) => ({ key: k, label: fieldLabel(k) }))
-              }
-              rows={result as Row[]}
-            />
+            <>
+              <DataTable
+                columns={
+                  columns ?? autoKeys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) }))
+                }
+                rows={result as Row[]}
+              />
+              {!columns && autoKeys.length > 8 ? (
+                <p className="mt-1 text-xs text-slate-500">
+                  Hiển thị 8 cột đầu trên tổng {autoKeys.length} cột dữ liệu gốc.
+                </p>
+              ) : null}
+            </>
           ) : typeof result === 'object' ? (
             <>
               <DataTable

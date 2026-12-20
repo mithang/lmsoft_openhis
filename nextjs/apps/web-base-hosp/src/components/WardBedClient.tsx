@@ -282,7 +282,8 @@ export function WardBedClient() {
                   }`}
                 >
                   <span className="block text-base font-semibold text-slate-900">Giường {cell.cw}</span>
-                  <span className="mt-1 block truncate text-sm text-slate-700">{displayText(cell.xm)}</span>
+                  {/* dot-2040: tên BN truncate trong ô giường — title hiện đủ tên, không cắt im lặng. */}
+                  <span className="mt-1 block truncate text-sm text-slate-700" title={displayText(cell.xm)}>{displayText(cell.xm)}</span>
                   <span className="mt-2 inline-block rounded-full bg-teal-100 px-2 py-0.5 text-xs font-medium text-teal-800">
                     Đang có BN
                   </span>
