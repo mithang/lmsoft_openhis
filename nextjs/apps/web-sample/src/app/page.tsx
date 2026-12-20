@@ -7,6 +7,7 @@ import { ErrorState } from '@his-next/ui-web';
 import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { intParamOf } from '@/lib/int-param';
 import { LogoutButton } from '@/components/LogoutButton';
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +32,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   if (!operator) redirect('/login');
 
   const q = (sp.q ?? '').trim();
-  const page = Math.max(1, Number(sp.page ?? '1') || 1);
+  // dot-2089: ?page=0x10/1e999 không thành trang giả/Infinity.
+  const page = Math.max(1, intParamOf(sp.page, 1) || 1);
   const rowsPerPage = 10;
   const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
 

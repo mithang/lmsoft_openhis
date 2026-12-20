@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { intParamOf } from '@/lib/int-param';
 import {
   DEMO_ORGANIZE_ID,
   filterDiagnoseByKeyword,
@@ -29,10 +30,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-2089: z.coerce.number nhận page=0x10/limit=1e2 thành phân trang
+  // giả (mẫu sett dot-1683) — chỉ nguyên thập phân thuần, hỏng -> NaN -> 400.
   const parsed = QuerySchema.safeParse({
     keyword: sp.get('keyword') ?? undefined,
-    page: sp.get('page') ?? undefined,
-    pageSize: sp.get('pageSize') ?? undefined,
+    page: sp.has('page') ? intParamOf(sp.get('page'), NaN) : undefined,
+    pageSize: sp.has('pageSize') ? intParamOf(sp.get('pageSize'), NaN) : undefined,
   });
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });

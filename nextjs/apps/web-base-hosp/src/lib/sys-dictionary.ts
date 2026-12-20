@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { SysItemDetail, SysItemGroup } from './catalog';
 import { formatCellValue } from '@his-next/i18n';
+import { intParamOf } from './int-param';
 
 /**
  * Hàm thuần từ điển dùng chung Base HOSP — dot-127 (#140), copy mẫu PDS dot-121 (#133). Dùng chung BFF/client/test:
@@ -85,8 +86,9 @@ export function parseDictionaryQuery(sp: URLSearchParams): DictionaryQuery {
   const parsed = DictionaryQuerySchema.safeParse({
     keyword: sp.get('keyword') ?? '',
     type: sp.get('type') ?? '',
-    page: sp.get('page') ?? undefined,
-    pageSize: sp.get('pageSize') ?? undefined,
+    // dot-2089: hex/scientific/rỗng không qua z.coerce thành trang giả.
+    page: sp.has('page') ? intParamOf(sp.get('page'), NaN) : undefined,
+    pageSize: sp.has('pageSize') ? intParamOf(sp.get('pageSize'), NaN) : undefined,
   });
   if (!parsed.success) {
     throw new Error('Tham số không hợp lệ');
