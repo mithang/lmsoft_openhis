@@ -14,6 +14,12 @@ export const dynamic = 'force-dynamic';
  * hiển thị nguyên văn — mẫu Base Web sys-items không có nhãn Việt nên không
  * tự dịch; tên mục hiển thị đúng như hệ thống gốc trả về. Chỉ đọc; thêm/sửa
  * mục từ điển là ghi, chờ quyết #1 — không nút giả.
+ * dot-1835: 3 panel dưới bổ sung cột audit gốc Dictionaries còn thiếu
+ * sau zt (syyy/Fypz đủ CreatorCode 'Người tạo'/CreateTime 'Thời gian
+ * tạo'/LastModifierCode 'Người sửa cuối'/LastModifyTime 'Thời gian
+ * sửa cuối' vì SQL GetPagintionList + entity select/đủ field; KsFypz
+ * chỉ CreatorCode/CreateTime vì SQL/entity không có LastModifier* —
+ * cần sửa backend riêng, không bịa cột rỗng như quay-thuoc dot-1826).
  */
 export default async function DictionariesPage() {
   const operator = await requireOperator();
@@ -35,6 +41,10 @@ export default async function DictionariesPage() {
           { key: 'sybz', header: 'Cờ thừa thiếu', labels: { '0': 'Báo hỏng', '1': 'Báo thừa' } },
           { key: 'px', header: 'Sắp xếp', align: 'right' },
           { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'CreatorCode', header: 'Người tạo' },
+          { key: 'CreateTime', header: 'Thời gian tạo' },
+          { key: 'LastModifierCode', header: 'Người sửa cuối' },
+          { key: 'LastModifyTime', header: 'Thời gian sửa cuối' },
         ],
         rowKey: 'syyyId',
         formFields: [
@@ -65,6 +75,10 @@ export default async function DictionariesPage() {
         columns: [
           { key: 'ykCode', header: 'Kho thuốc' }, { key: 'yfCode', header: 'Nhà thuốc' },
           { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'CreatorCode', header: 'Người tạo' },
+          { key: 'CreateTime', header: 'Thời gian tạo' },
+          { key: 'LastModifierCode', header: 'Người sửa cuối' },
+          { key: 'LastModifyTime', header: 'Thời gian sửa cuối' },
         ],
         rowKey: 'Id',
         formEndpoint: '/api/Dictionaries/GetFypzFormJson', formKeyParam: 'keyValue',
@@ -93,6 +107,8 @@ export default async function DictionariesPage() {
         columns: [
           { key: 'ksCode', header: 'Khoa' }, { key: 'yfCode', header: 'Nhà thuốc' },
           { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'CreatorCode', header: 'Người tạo' },
+          { key: 'CreateTime', header: 'Thời gian tạo' },
         ],
         rowKey: 'Id',
         formEndpoint: '/api/Dictionaries/GetKsFypzFormJson', formKeyParam: 'keyValue',
