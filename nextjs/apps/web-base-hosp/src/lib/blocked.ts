@@ -38,6 +38,9 @@
  *   (thêm/sửa/xóa thuốc, hạng mục, vật tư) vẫn chặn, chờ quyết #1.
  *   KHÔNG dùng HOSP.API `Medicine/Get`, `MedicineFormulation/Get`,
  *   `ChargeCategory/Get` (scaffold hardcode "value1"/"value2", không đọc DB).
+ * dot-2017: prune 8 mục catalog cũ (menu, reg-apps, orgs, departments, users, user-info, sso-adopt, hosp-api-notice) — đã có
+ * đường dữ liệu thật/đã chạy, không còn bị chặn; catalog chỉ giữ mục còn chặn thật.
+ * /api/connection-status giữ nguyên contract probe/unlock (inline ở route).
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
@@ -51,70 +54,10 @@ export interface BlockedIntegration {
   unlock: string;
 }
 
-const JWT_UNLOCK =
-  'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
 const NO_API_UNLOCK =
   'Dữ liệu nằm trong cơ sở dữ liệu qua kho dữ liệu/dịch vụ nghiệp vụ của hệ thống Base HOSP gốc, chưa có điểm cuối API cho cổng mới. Cần thêm điểm cuối API (BaseAPI hoặc API gốc) hoặc giữ trang này ở hệ thống gốc.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
-  {
-    id: 'menu',
-    name: 'Menu theo vai trò',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực. Lưu ý: menu HOSP là menu động theo vai trò (khác menu cố định của Base Web); kể cả khi mở khóa, máy chủ vẫn cần trạng thái đăng nhập để có tổ chức + danh sách vai trò.',
-  },
-  {
-    id: 'reg-apps',
-    name: 'Ứng dụng đã đăng ký',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'orgs',
-    name: 'Tổ chức',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'departments',
-    name: 'Khoa / Phòng',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'users',
-    name: 'Người dùng',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'user-info',
-    name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-JWT',
-    unlock: JWT_UNLOCK,
-  },
-  {
-    id: 'sso-adopt',
-    name: 'Nhận phiên SSO gốc về cổng mới (đăng nhập một lần)',
-    endpoint: 'Đăng nhập một lần qua SSO',
-    kind: 'BLOCKED-JWT',
-    unlock:
-      'Đăng nhập một lần đã chạy thật 11/11 cổng: đăng nhập SSO một lần, vào cổng đã có phiên. Mục này giữ để ghi lịch sử chặn cũ.',
-  },
-  {
-    id: 'hosp-api-notice',
-    name: 'Thông báo qua API gốc',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-JWT',
-    unlock:
-      'Cần mã truy cập API gốc bằng tài khoản dịch vụ (kiểm tra thông tin đăng nhập thật qua hệ thống gốc).',
-  },
   {
     id: 'master-data',
     name: 'Dữ liệu danh mục quản trị (60 nhóm nghiệp vụ: tổ chức, khoa/phòng, nhân viên, vai trò/quyền, thuốc, thanh toán, phục hồi, sản phẩm...)',

@@ -25,10 +25,10 @@ describe('blocked.ts — trạng thái chặn tích hợp Base HOSP', () => {
   });
 
   it('findBlocked tìm đúng integration Base HOSP chính', () => {
-    expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
-    expect(findBlocked('reg-apps')?.kind).toBe('BLOCKED-JWT');
-    expect(findBlocked('sso-adopt')?.kind).toBe('BLOCKED-JWT');
-    expect(findBlocked('hosp-api-notice')?.kind).toBe('BLOCKED-JWT');
+    expect(findBlocked('menu')).toBeUndefined(); // dot-2017: catalog prune, da co duong that
+    expect(findBlocked('reg-apps')).toBeUndefined(); // dot-2017: catalog prune, da co duong that
+    expect(findBlocked('sso-adopt')).toBeUndefined(); // dot-2017: catalog prune, da co duong that
+    expect(findBlocked('hosp-api-notice')).toBeUndefined(); // dot-2017: catalog prune, da co duong that
     expect(findBlocked('visit-num')).toBeUndefined(); // dot-161: đã nối HOSP.API Home_GetVisitNum
     expect(findBlocked('clients-data')).toBeUndefined(); // dot-1998: route 503 chet /api/clients-data da xoa (khong caller)
     expect(findBlocked('master-data')?.kind).toBe('BLOCKED-NO-API');
@@ -43,18 +43,8 @@ describe('blocked.ts — trạng thái chặn tích hợp Base HOSP', () => {
     expect(text).not.toContain('268');
   });
 
-  it('nhận phiên SSO ghi rõ Đăng nhập một lần đã chạy thật 11/11 cổng', () => {
-    expect(findBlocked('sso-adopt')?.unlock).toContain('Đăng nhập một lần');
-    expect(findBlocked('sso-adopt')?.unlock).toContain('Đăng nhập một lần đã chạy thật 11/11');
-  });
-
   it('sinh giá trị duy nhất là HARD-BAN vì ghi DB Sett', () => {
     expect(findBlocked('unique-value')?.unlock).toContain('GHI vào cơ sở dữ liệu Sett');
-  });
-
-  it('menu HOSP là menu động theo vai trò (khác menu cố định của Base Web)', () => {
-    expect(findBlocked('menu')?.unlock).toContain('menu động');
-    expect(findBlocked('menu')?.endpoint.length).toBeGreaterThan(0);
   });
 
   it('tải BHYT là HARD-BAN vì gọi API BHYT ngoài', () => {
@@ -64,5 +54,10 @@ describe('blocked.ts — trạng thái chặn tích hợp Base HOSP', () => {
   it('danh mục quản trị ghi đúng 60 class controller, port .NET 5233', () => {
     expect(findBlocked('master-data')?.name).toContain('60 nhóm nghiệp vụ'); // dot-1994: ten hien thi Viet hoa, comment nguon van 60 class
     expect(findBlocked('master-data')?.endpoint.length).toBeGreaterThan(0);
+  });
+
+  it('dot-2017: catalog chan chi con muc con chan that, muc cu da prune', () => {
+    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual(['master-data', 'unique-value', 'authcode', 'ward-bed-write', 'yibao-upload']);
+    for (const id of ['menu', 'reg-apps', 'orgs', 'departments', 'users', 'user-info', 'sso-adopt', 'hosp-api-notice']) expect(findBlocked(id), id).toBeUndefined();
   });
 });
