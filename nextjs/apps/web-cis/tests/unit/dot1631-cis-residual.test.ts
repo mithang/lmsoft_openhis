@@ -129,7 +129,7 @@ describe('dot-1631 ngày/tuổi/sắp xếp', () => {
       { ghrq: '2026-01-10 09:00:00', mzh: 'b' },
       { ghrq: 'hong', mzh: 'c' },
       { ghrq: null, mzh: 'd' },
-    ] as never);
+    ]);
     expect(rows.map((r) => r.mzh)).toEqual(['b', 'a', 'c', 'd']);
   });
 });

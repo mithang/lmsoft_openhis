@@ -27,18 +27,30 @@ import { normalizeNumericCode } from './text-normalize';
  */
 
 /** 1 dòng trong danh sách đi buồng = dòng census + số y lệnh dài hạn. */
-export interface RoundingRow extends InHosPatientRow {
+export interface RoundingRow {
+  zyh: string | null;
+  xm: string | null;
+  xb: string | null;
+  zybz: string | null;
+  brxzmc: string | null;
+  nl: string | null;
+  cw: string | null;
+  ryrq: string | null;
+  cyrq: string | null;
+  bqmc: string | null;
+  zyts: number | null;
   /** Số y lệnh dài hạn đang có (yzlx=cq); null = BFF y-lệnh lỗi, chưa đếm được. */
   cqCount: number | null;
+  [key: string]: unknown;
 }
 
 /** Chuyển 1 dòng census thành dòng rounding list (gắn số y lệnh đã đếm).
  * dot-1376: strip denylist + `kh` (số thẻ census không cột hiển thị nào ở
  * RoundingList dùng; passthrough Sett.API không lọt trường nhạy cảm). */
-export function toRoundingRow(row: InHosPatientRow, cqCount: number | null): RoundingRow {
+export function toRoundingRow(row: Partial<InHosPatientRow>, cqCount: number | null): RoundingRow {
   const { kh: _kh, ...rest } = row;
   void _kh;
-  return { ...stripCisSensitive(rest), cqCount };
+  return { ...stripCisSensitive(rest), cqCount } as RoundingRow;
 }
 
 /** Trạng thái lọc của danh sách đi buồng: tất cả / đang nằm / đã ra viện. */
@@ -61,7 +73,7 @@ const codeText = (v: unknown): string =>
     ? String(v).trim()
     : '';
 
-export function roundingStatus(row: InHosPatientRow): 'in' | 'discharged' {
+export function roundingStatus(row: { zybz?: unknown }): 'in' | 'discharged' {
   // dot-1535: trim như zybzLabel cùng field — ' 3 ' là đã ra viện, không phải đang nằm.
   // dot-1662: zybz boolean/object/NaN không phải mã trạng thái.
   // dot-1743: zybz '03'/'+3'/'3.0' là đã ra viện, không phải đang nằm.
@@ -97,7 +109,7 @@ export function wardOptions(rows: RoundingRow[]): string[] {
  * Nhãn trạng thái hiển thị cho 1 dòng. Đã ra viện thì ghi rõ "(mã 3)";
  * đang nằm thì ghi rõ mã trạng thái thô (không đoán nghĩa mã khác).
  */
-export function roundingStatusText(row: InHosPatientRow): string {
+export function roundingStatusText(row: { zybz?: unknown }): string {
   const code = codeText(row.zybz);
   if (normalizeNumericCode(code) === '3') return 'Đã ra viện (mã 3)';
   if (code) return `Đang nằm (mã ${code})`;
@@ -107,7 +119,7 @@ export function roundingStatusText(row: InHosPatientRow): string {
 /** Link sang trang Hồ sơ bệnh nhân 360° #116 (deep-link ?zyh=&xm=).
  * dot-1563: trim zyh/xm, chỉ-khoảng-trắng = thiếu (trang đích tự tra
  * theo giá trị đã trim nên param đệm/trắng chỉ làm link chết). */
-export function patient360Url(row: InHosPatientRow): string {
+export function patient360Url(row: { zyh?: unknown; xm?: unknown }): string {
   const qs = new URLSearchParams();
   const zyh = codeText(row.zyh);
   const xm = codeText(row.xm);
@@ -118,7 +130,7 @@ export function patient360Url(row: InHosPatientRow): string {
 }
 
 /** Link sang trang Y lệnh nội trú của BN đó, tab Dài hạn (dot-101). */
-export function doctorAdviceUrl(row: InHosPatientRow): string {
+export function doctorAdviceUrl(row: { zyh?: unknown }): string {
   const qs = new URLSearchParams();
   const zyh = codeText(row.zyh);
   if (zyh) qs.set('zyh', zyh);

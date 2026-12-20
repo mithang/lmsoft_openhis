@@ -158,8 +158,12 @@ describe('dot-1863 ô mã/tên E4/E5 Treatment + Patient360 chuẩn hoá', () =>
     }
     // Ô ngày bản gốc InpatientInfoSearch cùng chuẩn hoá (verify §5).
     const inpatient = src('components/InpatientInfoSearch.tsx');
+    // dot-1987: birth chuẩn hoá ở foundRow trước khi hiện.
     expect(inpatient).toContain(
-      "{field('Ngày sinh', formatCellValue(normalizeYplxCode(row.birth) || null, 'birth'))}",
+      'birth: normalizeYplxCode(foundRow.birth) || null',
+    );
+    expect(inpatient).toContain(
+      "{field('Ngày sinh', formatCellValue(row.birth, 'birth'))}",
     );
     expect(inpatient).toContain(
       "{field('Ngày nhập viện', formatCellValue(normalizeYplxCode(row.ryrq) || null, 'ryrq'))}",

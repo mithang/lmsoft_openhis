@@ -111,7 +111,7 @@ describe('dot-1913 CisWorkspace ô generic phân xử từng cột', () => {
       "if (typeof value === 'boolean') return value ? 'Có' : 'Không';",
     );
     expect(src('components/OutpRegSearch.tsx')).toContain(
-      "formatCellValue(normalizeYplxCode(r.ghrq) || null, 'ghrq')",
+      'ghrq: normalizeYplxCode(r.ghrq) || null',
     );
     expect(src('lib/outp-reg.ts')).toContain('ghf?: unknown;');
     expect(src('app/nguoi-dung/UsersClient.tsx')).toContain('userCellText');

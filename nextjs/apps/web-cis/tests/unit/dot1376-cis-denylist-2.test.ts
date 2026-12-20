@@ -107,7 +107,7 @@ describe('dot-1376 public treatment/inpatient + users + census + catalog', () =>
 describe('dot-1376 khóa tĩnh các đường strip còn lại', () => {
   it('dang-ky-kham/quan-ly-giuong/menu/drug strip ở route, giữ consumer', () => {
     expect(read('src/app/api/cis/dang-ky-kham/route.ts')).toContain('stripCisSensitive(sortOutpReg(rows))');
-    expect(read('src/app/api/quan-ly-giuong/route.ts')).toContain('stripCisSensitive({ areas, relations })');
+    expect(read('src/app/api/quan-ly-giuong/route.ts')).toContain('stripCisSensitive({ areas: ownAreas, relations })');
     const menu = read('src/app/api/menu/route.ts');
     expect(menu).toContain("nodes: stripCisSensitive(nodes, new Set(['parentid']))"); // dot-1392 keep parentId cho groupMenuByWorkspace
     expect(menu).toContain('appId: baseApiAppId()'); // cấp trên: RealMenu consumer

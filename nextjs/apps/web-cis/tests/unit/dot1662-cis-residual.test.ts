@@ -15,7 +15,7 @@ import { DoctorAdviceSchema, ghztLabel, yzztLabel } from '@/lib/manage-api';
 import {
   groupMenuByWorkspace,
   workspaceOf,
-  type CisMenuNode,
+  type MenuNode,
 } from '@/lib/menu';
 import { formatFee, outpRegTotalFee, sortOutpReg } from '@/lib/outp-reg';
 import { roundingStatusText, wardOptions } from '@/lib/rounding-list';
@@ -131,16 +131,28 @@ describe('dot-1662 org/menu/catalog', () => {
       { OrganizeId: '456', TopOrganizeId: null },
     ] as never[];
     expect(filterByOrg(rows, '456')).toHaveLength(1);
-    expect(resolveOrganizeId({ OrganizeId: 123 } as never, null)).toBe('123');
+    expect(resolveOrganizeId({ OrganizeId: 123 })).toBe('123');
   });
   it('workspaceOf khớp ranh giới từ, cây sâu không tràn stack', () => {
     expect(workspaceOf('Noi truong hoc')).toBe('Quản trị, mẫu & kỹ thuật');
     expect(workspaceOf('Danh sach noi tru')).toBe('Nội trú');
-    let node: CisMenuNode = { name: 'Lá', url: '/x', children: [] };
+    // Chuỗi phẳng id/parentId sâu 20000 (đúng shape MenuNode thật) —
+    // duyệt DFS stack tường minh không tràn.
+    const nodes: MenuNode[] = [
+      { id: 'root', name: 'Noi tru', parentId: null } as MenuNode,
+    ];
     for (let i = 0; i < 20000; i++) {
-      node = { name: `N${i}`, url: null, children: [node] };
+      nodes.push({
+        id: `n${i}`,
+        name: `N${i}`,
+        parentId: i === 0 ? 'root' : `n${i - 1}`,
+      } as MenuNode);
     }
-    expect(() => groupMenuByWorkspace([node])).not.toThrow();
+    const grouped = groupMenuByWorkspace(nodes);
+    expect(grouped.orphans).toEqual([]);
+    expect(
+      grouped.groups.flatMap((g) => g.roots).flatMap((r) => r.children),
+    ).toHaveLength(20000);
   });
   it('catalogRowKey boolean/NaN không trùng mã thật; columns union', () => {
     expect(catalogRowKey({ code: true }, ['code'], 3)).toBe('3');
@@ -240,7 +252,10 @@ describe('dot-1662 khóa tĩnh component/route', () => {
     expect(src('components/WardBedClient.tsx')).toContain(
       "const ALL_AREAS = '';",
     );
-    expect(src('lib/baseapi.ts')).toContain("text !== 'false'");
+    expect(src('lib/baseapi.ts')).toContain("'false',");
+    expect(src('lib/baseapi.ts')).toContain(
+      "if (typeof raw === 'number') return Number.isFinite(raw) && raw !== 0;",
+    );
     expect(src('lib/drg-group.ts')).toContain('exactPatients');
   });
 });

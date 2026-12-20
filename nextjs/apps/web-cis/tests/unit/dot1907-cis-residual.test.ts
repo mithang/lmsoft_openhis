@@ -56,8 +56,10 @@ describe('dot-1907 OutpReg ghrq ô ngày chuẩn hoá', () => {
 
   it('source-lock: ghrq qua normalizeYplxCode, cấm blanket còn nguyên', () => {
     const outp = src('components/OutpRegSearch.tsx');
+    // dot-1987: ghrq chuẩn hoá ở displayRows trước khi hiện.
+    expect(outp).toContain('ghrq: normalizeYplxCode(r.ghrq) || null');
     expect(outp).toContain(
-      "<td className={tdCls}>{formatCellValue(normalizeYplxCode(r.ghrq) || null, 'ghrq')}</td>",
+      "<td className={tdCls}>{formatCellValue(r.ghrq, 'ghrq')}</td>",
     );
     expect(outp).not.toContain('r.ghrq ?? null');
     // Boolean thật/chủ đích + ô generic ngoài phạm vi không đổi.
@@ -80,7 +82,10 @@ describe('dot-1907 OutpReg ghrq ô ngày chuẩn hoá', () => {
     );
     // Tiền lệ birth/ryrq + widen dot-1795 + userCellText dot-1900.
     expect(src('components/InpatientInfoSearch.tsx')).toContain(
-      "{field('Ngày sinh', formatCellValue(normalizeYplxCode(row.birth) || null, 'birth'))}",
+      'birth: normalizeYplxCode(foundRow.birth) || null',
+    );
+    expect(src('components/InpatientInfoSearch.tsx')).toContain(
+      "{field('Ngày sinh', formatCellValue(row.birth, 'birth'))}",
     );
     expect(src('lib/outp-reg.ts')).toContain('ghf?: unknown;');
     expect(src('app/nguoi-dung/UsersClient.tsx')).toContain('userCellText');

@@ -185,7 +185,7 @@ describe('dot-1652 slug/write/account/filter im lặng', () => {
   it('verify sqzt boolean không xác nhận giả; text NaN bị chặn', () => {
     expect(verifyConsultationStatusResult(1, { sqzt: true })).toContain('Chưa xác nhận được');
     expect(verifyConsultationStatusResult(2, { sqzt: '2' })).toBeNull();
-    const cfg = findCisWriteAction('di-ung', 'SaveAllergyInfo')!;
+    const cfg = findCisWriteAction('di-ung', 'DeleteExecutedGmxx')!;
     const textField = cfg.fields.find((f) => !f.type || f.type === 'text')!;
     expect(validateCisWriteArgs(cfg, { [textField.name]: NaN })?.error).toContain(
       'Giá trị không hợp lệ',
@@ -275,7 +275,8 @@ describe('dot-1652 identity/schema kiểu số-chuỗi', () => {
     expect(op?.isAdministrator).toBe(true);
     expect(op?.isRoot).toBe(false);
     expect(src('app/api/auth/login/route.ts')).toContain('idText(user?.id)');
-    expect(src('lib/baseapi.ts')).toContain("raw !== false");
+    expect(src('lib/baseapi.ts')).toContain("'false',");
+    expect(src('lib/baseapi.ts')).toContain('return hasUserInfoPayload(raw);');
   });
 
   it('schema manage/users/ward/base/catalog ép kiểu đúng', () => {

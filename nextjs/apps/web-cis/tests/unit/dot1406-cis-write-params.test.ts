@@ -86,6 +86,6 @@ describe('dot-1406 BFF route nối pick + CreateGroupNo', () => {
   });
   it('Grouping suy groupNo qua CreateGroupNo(kh, mzh) rồi mới Grouping', () => {
     expect(route).toContain("invokeCis('IInfusionApp', 'CreateGroupNo', { kh, mzh }, identity)");
-    expect(route).toContain('{ tags: args.tags, groupNo }');
+    expect(route).toContain('{ tags: args.tags, groupNo: groupNo.trim() }');
   });
 });

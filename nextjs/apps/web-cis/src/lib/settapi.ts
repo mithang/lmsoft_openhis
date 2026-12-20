@@ -70,7 +70,7 @@ export class SettApiError extends Error {
   }
 }
 
-async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>): Promise<T> {
+async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${settApiUrl()}${path}`, {

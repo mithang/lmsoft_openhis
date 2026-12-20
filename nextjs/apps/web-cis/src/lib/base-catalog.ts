@@ -216,9 +216,11 @@ export function baseCatalogTabBySlug(slug: string): BaseCatalogTab | null {
 /** Số chức vụ khác nhau trong bảng gán chức vụ (probe: 10 dòng → 8 mã).
  * dot-1563: trim trước dedupe — ' A '/'A' là một mã, mã
  * chỉ-khoảng-trắng không tính là một chức vụ. */
-export function distinctDutyCount(rows: StaffDuty[]): number {
+export function distinctDutyCount(rows: Partial<StaffDuty>[]): number {
   return new Set(
-    rows.map((r) => (r.dutyCode ?? '').trim()).filter((c) => c !== ''),
+    rows
+      .map((r) => (typeof r.dutyCode === 'string' ? r.dutyCode.trim() : ''))
+      .filter((c) => c !== ''),
   ).size;
 }
 

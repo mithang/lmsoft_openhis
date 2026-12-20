@@ -186,13 +186,25 @@ export function catalogEnvelope(organizeId?: string | null, data?: unknown) {
  * rồi fetchCatalog báo thiếu cơ sở dù phiên có top thật. Mã trả về đã
  * trim để envelope/lọc cùng một dạng.
  */
-export function resolveOrganizeId(operator: OperatorModel): string {
+export function resolveOrganizeId(
+  operator: Partial<OperatorModel> & {
+    OrganizeId?: unknown;
+    TopOrganizeId?: unknown;
+  },
+): string {
   // dot-1662: mã tổ chức số từ phiên lệch kiểu từng vỡ .trim().
+  // dot-1989: dạng vendor PascalCase (OrganizeId/TopOrganizeId) cùng
+  // đọc như camelCase của phiên — trước đây bị bỏ qua thành ''.
   const text = (v: unknown): string =>
     typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
       ? String(v).trim()
       : '';
-  return text(operator.organizeId) || text(operator.topOrganizeId);
+  return (
+    text(operator.organizeId) ||
+    text(operator.OrganizeId) ||
+    text(operator.topOrganizeId) ||
+    text(operator.TopOrganizeId)
+  );
 }
 
 type OrgRow = Record<string, unknown>;
@@ -220,8 +232,8 @@ export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[
     return text !== '' ? text.toLowerCase() : null;
   };
   return rows.filter((r) => {
-    const org = norm(r['organizeId']);
-    const top = norm(r['topOrganizeId']);
+    const org = norm(r['organizeId']) ?? norm(r['OrganizeId']);
+    const top = norm(r['topOrganizeId']) ?? norm(r['TopOrganizeId']);
     if (!org && !top) return true;
     return org === want || top === want;
   });

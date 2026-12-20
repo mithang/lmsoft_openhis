@@ -83,7 +83,8 @@ describe('dot-1548 yplx/yfCode đệm — lọc/đếm/join nhất quán nhãn d
     // (yplx '02'/'+2' cũng là đông y), khóa nguồn theo helper mới.
     expect(page).toContain("normalizeNumericCode(d.yplx) === '2'");
     expect(page).not.toContain("d.yplx === '2'");
-    expect(page).toContain('parseYplxFilter(sp.yplx)');
+    expect(page).toContain('const yplxRaw = unambiguousQueryValue(sp.yplx);');
+    expect(page).toContain('parseYplxFilter(yplxRaw)');
     expect(readSrc('app/api/drug-usage/route.ts')).toContain("parseYplxFilter(sp.get('yplx'))");
     expect(readSrc('app/api/drug-formulations/route.ts')).toContain("parseYplxFilter(sp.get('yplx'))");
   });

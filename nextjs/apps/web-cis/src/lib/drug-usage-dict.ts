@@ -116,9 +116,9 @@ export interface JoinedFormulation {
 /** Join dạng bào chế ↔ cách dùng: tách chuỗi yfCode rồi map từng mã sang yfmc qua GetMediUsageList. */
 export function joinFormulationUsage(
   formulations: DrugFormulationUsage[],
-  usages: DrugUsage[],
+  usages: Partial<DrugUsage>[],
 ): JoinedFormulation[] {
-  const byCode = new Map<string, DrugUsage | null>();
+  const byCode = new Map<string, Partial<DrugUsage> | null>();
   // Mã trong chuỗi yfCode đã trim ở splitYfCodes; khóa phía usage cũng
   // trim hai phía (dot-1548) kẻo yfCode đệm ' 1 ' không join được tên.
   // dot-1662: trùng yfCode khác tên/yplx từng lấy bản cuối theo thứ
@@ -145,7 +145,7 @@ export function joinFormulationUsage(
     .map((f) => {
     const codes = splitYfCodes(f.yfCode);
     const matched = codes.map((c) => byCode.get(c) ?? null);
-    const present = matched.filter((m): m is DrugUsage => m !== null);
+    const present = matched.filter((m): m is Partial<DrugUsage> => m !== null);
     const counts = new Map<string, number>();
     for (const m of present) {
       // dot-1743: '01'/'1' cùng một phiếu chủ đạo, không chia phiếu.

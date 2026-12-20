@@ -85,7 +85,7 @@ describe('dot-1713 DRG trùng zyh Sex/Ryrq khác dạng cùng nghĩa', () => {
   it('khác thật/hỏng vẫn mơ hồ fail-closed', () => {
     expect(sameDrgPatientIdentity(base, { ...base, Sex: '02' })).toBe(false);
     expect(
-      sameDrgPatientIdentity(base, { ...base, Sex: true } as CenterPatient),
+      sameDrgPatientIdentity(base, { ...base, Sex: true } as unknown as CenterPatient),
     ).toBe(false);
     expect(
       sameDrgPatientIdentity(base, { ...base, Ryrq: '2024-10-17 00:00:00' }),

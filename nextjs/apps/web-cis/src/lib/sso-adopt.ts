@@ -141,11 +141,14 @@ export async function validateSsoToken(
   token: string | undefined | null,
   client?: RedisReader,
 ): Promise<OperatorModel | null> {
-  if (!token.trim()) return null;
+  // dot-1989: token null/undefined (cookie thiếu) từng vỡ .trim() —
+  // coi như không có token, không gọi Redis.
+  const cleanToken = (token ?? '').trim();
+  if (!cleanToken) return null;
   const redis = client ?? redisClient();
   let raw: string | null;
   try {
-    raw = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
+    raw = await withTimeout(redis.get(ssoRedisKey(cleanToken)), 5000);
   } catch {
     return null;
   }
@@ -162,7 +165,7 @@ export async function validateSsoToken(
   try {
     // dot-1640: expire treo từng treo cả adopt dù get đã có timeout.
     const refreshed = await withTimeout(
-      redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS),
+      redis.expire(ssoRedisKey(cleanToken), SSO_SESSION_TTL_SECONDS),
       5000,
     );
     // dot-1662: key bị xóa/đá (SIDELINED) giữa get và expire thì
