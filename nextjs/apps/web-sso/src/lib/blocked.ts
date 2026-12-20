@@ -9,6 +9,9 @@
  * không trang nào gọi (verify grep toàn web-sso); 2 action .NET
  * GetClientsDataJson/GetAsyncClientsDataJson vẫn BLOCKED-NO-API trong
  * ROUTE-INVENTORY #17/#18, không còn route giả vờ phục vụ chúng.
+ * dot-2019: prune 12 mục catalog cũ (menu, orgs, departments, users, user-info, sso-adopt, shortcut-menu, duty-stats, roles, sys-users, notices, sys-module) — đã có
+ * đường dữ liệu thật/đã chạy, không còn bị chặn; catalog chỉ giữ mục còn chặn thật.
+ * /api/connection-status giữ nguyên contract probe/unlock (inline ở route).
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
@@ -23,90 +26,6 @@ export interface BlockedIntegration {
 }
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
-  {
-    id: 'menu',
-    name: 'Menu theo vai trò',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'orgs',
-    name: 'Tổ chức',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'departments',
-    name: 'Khoa / Phòng',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'users',
-    name: 'Người dùng',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'user-info',
-    name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'sso-adopt',
-    name: 'Nhận phiên SSO gốc về cổng mới',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đăng nhập một lần đã chạy thật 11/11 cổng. Mục này giữ để ghi lịch sử chặn cũ.',
-  },
-  {
-    id: 'shortcut-menu',
-    name: 'Menu phím tắt / bàn làm việc',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Đã nối qua BaseAPI gốc: menu phím tắt/bàn làm việc dữ liệu thật. Mục này giữ để ghi lịch sử chặn cũ.',
-  },
-  {
-    id: 'duty-stats',
-    name: 'Thống kê theo vai trò (thu ngân / bác sĩ / điều dưỡng)',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc, chưa có API cho cổng mới.',
-  },
-  {
-    id: 'roles',
-    name: 'Vai trò hệ thống',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc, chưa có API cho cổng mới. Cần thêm API hoặc giữ ở hệ thống gốc.',
-  },
-  {
-    id: 'sys-users',
-    name: 'Người dùng quản trị (danh sách + vai trò)',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc, chưa có API cho cổng mới.',
-  },
-  {
-    id: 'notices',
-    name: 'Thông báo hệ thống',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Dữ liệu nằm trong cơ sở dữ liệu qua dịch vụ nghiệp vụ của hệ thống SSO Web gốc, chưa có API cho cổng mới.',
-  },
-  {
-    id: 'sys-module',
-    name: 'Quản trị menu hệ thống (cây menu, lưu/xóa, đồng bộ menu)',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Cần thêm API cho menu, hoặc giữ ở hệ thống gốc. BaseAPI có API tương đương nhưng SSO Web không gọi chúng — nối 2 đường này cần thêm mã truy cập.',
-  },
   {
     id: 'authcode',
     name: 'Mã xác minh đăng nhập',

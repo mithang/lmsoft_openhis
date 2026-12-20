@@ -28,9 +28,9 @@ describe('blocked.ts — trạng thái chặn tích hợp SSO', () => {
     expect(findBlocked('reg-apps')).toBeUndefined(); // dot-53 #58: GetRegAppList đã mở khóa bằng JWT theo user thật
     expect(findBlocked('app-menu')).toBeUndefined(); // dot-162: /sso-index nối GetMenuList + GetRegAppList thật
     expect(findBlocked('clients-data')).toBeUndefined(); // dot-2000: gỡ BFF 503 chết, không consumer; action .NET vẫn BLOCKED-NO-API ở ROUTE-INVENTORY #17/#18
-    expect(findBlocked('sso-adopt')?.kind).toBe('BLOCKED-JWT');
-    expect(findBlocked('shortcut-menu')?.kind).toBe('BLOCKED-NO-API');
-    expect(findBlocked('roles')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('sso-adopt')).toBeUndefined(); // dot-2019: catalog prune, da co duong that
+    expect(findBlocked('shortcut-menu')).toBeUndefined(); // dot-2019: catalog prune, da co duong that
+    expect(findBlocked('roles')).toBeUndefined(); // dot-2019: catalog prune, da co duong that
     expect(findBlocked('authcode')?.kind).toBe('HARD-BAN');
     expect(findBlocked('khong-co')).toBeUndefined();
   });
@@ -40,7 +40,8 @@ describe('blocked.ts — trạng thái chặn tích hợp SSO', () => {
     expect(text).not.toContain('268');
   });
 
-  it('nhận phiên SSO ghi rõ không có action UALogin trong code SSO', () => {
-    expect(findBlocked('sso-adopt')?.unlock).toContain('Đăng nhập một lần');
+  it('dot-2019: catalog chan chi con muc con chan that, muc cu da prune', () => {
+    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual(['authcode']);
+    for (const id of ['menu', 'orgs', 'departments', 'users', 'user-info', 'sso-adopt', 'shortcut-menu', 'duty-stats', 'roles', 'sys-users', 'notices', 'sys-module']) expect(findBlocked(id), id).toBeUndefined();
   });
 });
