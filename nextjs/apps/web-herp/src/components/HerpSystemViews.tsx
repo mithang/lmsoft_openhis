@@ -197,11 +197,11 @@ export function HerpSysConfigClient() {
           }}
         >
           <label className="text-sm font-medium text-slate-800">
-            Mã cấu hình (Code)
+            Mã cấu hình
             <input className={inputCls} value={code} onChange={(e) => setCode(e.target.value)} required />
           </label>
           <label className="text-sm font-medium text-slate-800">
-            Giá trị mới (Value)
+            Giá trị mới
             <input className={inputCls} value={value} onChange={(e) => setValue(e.target.value)} />
           </label>
           <div className="flex items-end">

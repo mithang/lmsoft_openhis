@@ -237,7 +237,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
         {appMsg ? <p className="mt-2 rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900" data-testid="app-msg">{appMsg}</p> : null}
         {appError ? <p className="mt-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="app-error">{appError}</p> : null}
         <form noValidate className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void addApp(); }}>
-          <label className={labelCls}>AppId
+          <label className={labelCls}>Mã ứng dụng
             <input data-testid="app-new-id" className={inputCls} required value={appForm.appId} onChange={(e) => setAppForm({ ...appForm, appId: e.target.value })} placeholder="Ví dụ: HIS.Mẫu" />
           </label>
           <label className={labelCls}>Tên ứng dụng
@@ -249,7 +249,7 @@ export function AppsClient({ apps }: { apps: RegApp[] }) {
           <label className={labelCls}>Host
             <input data-testid="app-new-host" className={inputCls} value={appForm.host} onChange={(e) => setAppForm({ ...appForm, host: e.target.value })} />
           </label>
-          <label className={labelCls}>Loại cấp quyền (AuthType)
+          <label className={labelCls}>Loại cấp quyền
             <select data-testid="app-new-authtype" className={inputCls} value={appForm.authType} onChange={(e) => setAppForm({ ...appForm, authType: Number(e.target.value) })}>
               <option value={1}>Web (1)</option>
               <option value={2}>(2)</option>

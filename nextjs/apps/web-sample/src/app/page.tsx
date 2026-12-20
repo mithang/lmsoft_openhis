@@ -108,7 +108,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 columns={[
                   { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                  { key: 'py', header: 'Pinyin', render: (r) => r.py ?? '—' },
+                  { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
                   { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `yplx=${r.yplx ?? '—'}`) },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
                 ]}
@@ -138,7 +138,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             caption="Trạng thái tích hợp API"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
-              { key: 'endpoint', header: 'Endpoint', render: (r) => <code className="text-xs">{r.endpoint}</code> },
+              { key: 'endpoint', header: 'Điểm cuối', render: (r) => <code className="text-xs">{r.endpoint}</code> },
               { key: 'status', header: 'Trạng thái', render: (r) => (r.status === 'fulfilled' ? '✓ Hoạt động' : '⛔ Cần mã truy cập') },
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
