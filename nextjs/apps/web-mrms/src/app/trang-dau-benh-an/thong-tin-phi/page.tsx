@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thông tin phí trang đầu</h1>
-      <p className="mt-1 text-sm text-slate-600">Tiết phí theo trang đầu.</p>
+      <p className="mt-1 text-sm text-slate-600">Chi tiết phí theo trang đầu.</p>
       <ParityGrid endpoint="/api/MainRecord/GetFormJsonFee" columns={[]} filters={[{"name": "keyValue", "label": "Mã trang đầu"}, {"name": "zyh", "label": "Số nội trú"}]} note="" />
     </Shell>
   );

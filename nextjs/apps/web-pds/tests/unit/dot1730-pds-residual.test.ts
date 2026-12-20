@@ -34,7 +34,7 @@ describe('dot-1730 PDS tu-dien syyy Nguyên nhân lãi/lỗ đúng gốc', () =>
   it('tu-dien: h2/intro/deleteLabel Nguyên nhân, không còn lý do lãi', () => {
     const tu = readApp('src/app/tu-dien/page.tsx');
     expect(tu).toContain('>Nguyên nhân lãi/lỗ thuốc</h2>');
-    expect(tu).toContain('Mục nguyên nhân lãi/lỗ (gốc)');
+    expect(tu).toContain('Danh mục nguyên nhân lãi/lỗ (gốc)');
     expect(tu).toContain(
       "deleteLabel: 'Xóa cứng nguyên nhân lãi/lỗ này như bản gốc?'",
     );

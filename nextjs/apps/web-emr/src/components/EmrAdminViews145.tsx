@@ -109,7 +109,7 @@ export function StructureView() {
           <select className={inputCls} value={auxTab} onChange={(e) => setAuxTab(e.target.value as typeof auxTab)}>
             <option value="bl-table">Bảng cấu trúc</option>
             <option value="blys-list">Danh sách yếu tố</option>
-            <option value="blysmx">Tiết yếu tố</option>
+            <option value="blysmx">Chi tiết yếu tố</option>
           </select>
         </label>
         <Field label="Từ khóa" value={keyword} onChange={setKeyword} />

@@ -153,7 +153,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/sap-xep', name: 'Sắp xếp ca mổ', desc: 'Xếp phòng mổ, ekip, gây mê và giờ mổ cho từng đơn đã duyệt — theo dõi trạng thái ca mổ theo thời gian thực.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/ca-mo', name: 'Quản lý ca mổ', desc: 'Danh mục phẫu thuật (tên, mã, phân loại) dùng cho đơn xin mổ và sắp xếp.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/ca-mo/dang-ky-sau-mo', name: 'Đăng ký sau mổ', desc: 'Nhận sau mổ: đăng ký ca đã mổ, trạng thái đăng ký, hồ sơ sau mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/gay-me', name: 'Gây mê', desc: 'Mục phương pháp gây mê và bác sĩ gây mê cho ca mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/gay-me', name: 'Gây mê', desc: 'Danh mục phương pháp gây mê và bác sĩ gây mê cho ca mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/phong-mo', name: 'Phòng mổ', desc: 'Danh mục phòng mổ, trạng thái sử dụng phòng theo ca.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/nhan-vien', name: 'Nhân viên phòng mổ', desc: 'Nhân viên theo chức vụ + nhân viên khung nổi thật từ hệ thống gốc.', status: 'Dữ liệu thật (chỉ đọc)' },
     { href: '/bao-cao', name: 'Báo cáo đăng ký / Thông báo mổ', desc: 'Báo cáo mẫu in gốc: danh sách đăng ký mổ, thông báo mổ theo số nhập viện và số đơn.', status: 'DỮ LIỆU THẬT (mẫu in gốc chưa cấu hình)' },

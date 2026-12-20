@@ -46,7 +46,7 @@ export default async function Page() {
         ],
         searchPlaceholder: 'Số đơn lĩnh', searchParam: 'djh',
         emptyTitle: 'Chưa có phiếu lĩnh',
-        note: 'Tiết phiếu qua API và xuất kho qua bản gốc đã bọc; nút xuất kho thật chưa gắn vòng này.',
+        note: 'Chi tiết phiếu qua API và xuất kho qua bản gốc đã bọc; nút xuất kho thật chưa gắn vòng này.',
       }} />
     </Shell>
   );
