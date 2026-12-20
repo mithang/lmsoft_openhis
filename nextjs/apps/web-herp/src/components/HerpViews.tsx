@@ -377,6 +377,11 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   const [checkTreesLoading, setCheckTreesLoading] = useState(false);
   const checkTreesSeq = useRef(0);
   const [detail, setDetail] = useState<{ title: string; rows: Row[]; source?: Row } | null>(null);
+  // dot-1813: seq chống race panel chi tiết — bấm Chi tiết dòng
+  // A chậm rồi dòng B nhanh thì A về muộn không ghi đè panel B
+  // (kèm xóa ô form chi tiết đang nhập), lỗi A cũ không hiện
+  // ma, đóng panel rồi response cũ không tự mở lại.
+  const detailSeq = useRef(0);
   // dot-1614: ô form chi tiết + Id dòng đang sửa (#hdId gốc).
   const [detailForm, setDetailForm] = useState<Record<string, string>>({});
   const [detailEditingId, setDetailEditingId] = useState('');
@@ -1415,6 +1420,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
 
   async function showDetail(row: Row) {
     if (!config.detailAction) return;
+    const seq = detailSeq.current + 1;
+    detailSeq.current = seq;
     const param = config.detailParam ?? 'id';
     try {
       const detailParams: Record<string, string> = { [param]: fmt(row[idField] ?? row[param] ?? '') };
@@ -1422,6 +1429,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         if ((search[rule.field] ?? '').trim() === rule.whenValue) detailParams[k] = rule.value;
       }
       const data = await bffGet(config.detailAction, detailParams);
+      if (seq !== detailSeq.current) return;
       const list = Array.isArray(data)
         ? (data as Row[])
         : data && typeof data === 'object' && Array.isArray((data as Row).rows)
@@ -1447,6 +1455,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       setDetailForm({});
       setDetailEditingId('');
     } catch (e) {
+      if (seq !== detailSeq.current) return;
       setError(friendlyErrorMessage(e, 'Không tải được chi tiết'));
     }
   }
@@ -1917,7 +1926,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         <section className="mt-6 rounded-md border border-slate-200 p-4" aria-label="Chi tiết">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-slate-900">{detail.title}</h2>
-            <button type="button" className={btn2Cls} onClick={() => { setDetail(null); setDetailForm({}); setDetailEditingId(''); }}>Đóng</button>
+            <button type="button" className={btn2Cls} onClick={() => { detailSeq.current += 1; setDetail(null); setDetailForm({}); setDetailEditingId(''); }}>Đóng</button>
           </div>
           {config.detailForm ? (
             <form
