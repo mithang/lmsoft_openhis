@@ -1,0 +1,267 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { NextRequest } from 'next/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { baseBffGet, baseBffPost, baseContextFromSession, DEMO_ORGANIZE_ID } from '@/lib/base-bff';
+import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
+import {
+  clearSessionCookieHeader,
+  createSession,
+  destroySession,
+  getSession,
+  sessionCookieHeader,
+} from '@/lib/session';
+import { middleware } from '@/middleware';
+
+/**
+ * dot-516: khóa tĩnh BFF security web-base-hosp — session guard 401 trước
+ * parse/allowlist/upstream cho mọi BFF route trừ login/logout/sso-adopt,
+ * middleware lớp 1, session TTL/cookie. Đối chiếu code thật tại caac49cc1
+ * (37 route.ts). CHƯA CHẠY theo cổng tài nguyên đóng — queued verifier.
+ */
+
+const apiRoot = resolve(__dirname, '../../src/app/api');
+const EXEMPT = new Set(['auth/login/route.ts', 'auth/logout/route.ts', 'auth/sso-adopt/route.ts']);
+
+function listRoutes(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listRoutes(full));
+    else if (entry.name === 'route.ts') out.push(relative(apiRoot, full));
+  }
+  return out.sort();
+}
+
+const operator = {
+  userId: 'user-1',
+  userCode: '000000',
+  userName: 'Quan tri vien',
+  topOrganizeId: 'org-top',
+  organizeId: 'org-sub',
+};
+
+function reqWithSession(path: string, init: RequestInit = {}): NextRequest {
+  const { id } = createSession(operator);
+  return new NextRequest(`http://127.0.0.1:3533${path}`, {
+    ...init,
+    headers: { ...(init.headers as Record<string, string> | undefined), cookie: `${SESSION_COOKIE}=${id}` },
+  });
+}
+
+describe('dot516 quét tĩnh mọi BFF route', () => {
+  const routes = listRoutes(apiRoot);
+
+  it('đúng 37 route, miễn trừ đúng login/logout/sso-adopt', () => {
+    expect(routes).toHaveLength(37);
+    for (const exempt of EXEMPT) expect(routes).toContain(exempt);
+  });
+
+  it('mọi route không miễn trừ đều có session guard + đường 401', () => {
+    const guardRe =
+      /(getSession|getCatalogOperator|getUsersOperator|getStaffOperator)\(|baseBff(Get|Post)/;
+    for (const route of routes) {
+      if (EXEMPT.has(route)) continue;
+      const src = readFileSync(join(apiRoot, route), 'utf8');
+      expect(guardRe.test(src), route).toBe(true);
+      const has401 =
+        src.includes('401') ||
+        /(catalog|users|staff)Unauthorized\(\)/.test(src) ||
+        src.includes('baseBff');
+      expect(has401, route).toBe(true);
+    }
+  });
+
+  it('guard đứng trước mọi parse tham số/body/params trong từng route', () => {
+    const guardRe =
+      /(getSession|getCatalogOperator|getUsersOperator|getStaffOperator)\(|baseBff(Get|Post)/;
+    const parseRe =
+      /req\.json\(|searchParams|await params|safeParse\(|parsePageParams\(|parseDictionaryQuery\(/;
+    for (const route of routes) {
+      if (EXEMPT.has(route)) continue;
+      const src = readFileSync(join(apiRoot, route), 'utf8');
+      const guardAt = src.search(guardRe);
+      const parseAt = src.search(parseRe);
+      expect(guardAt, route).toBeGreaterThanOrEqual(0);
+      if (parseAt >= 0) expect(guardAt, route).toBeLessThan(parseAt);
+    }
+  });
+
+  it('route miễn trừ không tự mint session ngoài login/sso-adopt', () => {
+    const logout = readFileSync(join(apiRoot, 'auth/logout/route.ts'), 'utf8');
+    expect(logout).toContain('destroySession');
+    expect(logout).not.toContain('createSession');
+    const login = readFileSync(join(apiRoot, 'auth/login/route.ts'), 'utf8');
+    expect(login).toContain('checkPwd');
+    expect(login).toContain('status: 400');
+    expect(login).toContain('status: 401');
+  });
+});
+
+describe('dot516 middleware lớp 1', () => {
+  it('API không cookie session -> 401 JSON, không rewrite login', async () => {
+    const res = middleware(new NextRequest('http://127.0.0.1:3533/api/base?action=X_Y'));
+    expect(res.status).toBe(401);
+    expect(res.headers.get('x-middleware-rewrite')).toBeNull();
+    const body = (await res.json()) as { ok: boolean };
+    expect(body.ok).toBe(false);
+  });
+
+  it('page không session, không cookie SSO -> rewrite /login', () => {
+    const res = middleware(new NextRequest('http://127.0.0.1:3533/to-chuc'));
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/login');
+  });
+
+  it('page không session nhưng có cookie SSO -> rewrite sso-adopt kèm next', () => {
+    const res = middleware(
+      new NextRequest('http://127.0.0.1:3533/to-chuc', {
+        headers: { cookie: `${SSO_COOKIE}=guid-1` },
+      }),
+    );
+    const rewrite = res.headers.get('x-middleware-rewrite') ?? '';
+    expect(rewrite).toContain('/api/auth/sso-adopt');
+    expect(decodeURIComponent(rewrite)).toContain('next=/to-chuc');
+  });
+
+  it('/login và /api/auth/* đi qua không cần session', () => {
+    for (const path of ['/login', '/api/auth/login', '/api/auth/logout', '/api/auth/sso-adopt']) {
+      const res = middleware(new NextRequest(`http://127.0.0.1:3533${path}`));
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('x-middleware-rewrite'), path).toBeNull();
+    }
+  });
+
+  it('có cookie session (dù chưa validate ở lớp 1) -> đi qua, lớp 2 validate', () => {
+    const res = middleware(
+      new NextRequest('http://127.0.0.1:3533/api/menu', {
+        headers: { cookie: `${SESSION_COOKIE}=bat-ky` },
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+});
+
+describe('dot516 session TTL/cookie', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    delete process.env.NODE_ENV;
+    process.env.NODE_ENV = 'test';
+  });
+
+  it('tên cookie riêng của cổng Base HOSP + cookie SSO đúng hợp đồng', () => {
+    expect(SESSION_COOKIE).toBe('ohis_next_session_base_hosp');
+    expect(SSO_COOKIE).toBe('His.SSO_newtouch_loginuserkey_2016');
+  });
+
+  it('TTL 30 phút, sliding khi dùng, hết hạn thì null, destroy thì null', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-19T10:00:00'));
+    const { id, expiresAt } = createSession(operator);
+    expect(expiresAt - Date.now()).toBe(30 * 60 * 1000);
+    expect(getSession(id)?.userCode).toBe('000000');
+
+    vi.setSystemTime(new Date('2026-12-19T10:29:00'));
+    expect(getSession(id)).not.toBeNull(); // chạm -> gia hạn trượt
+    vi.setSystemTime(new Date('2026-12-19T10:58:00'));
+    expect(getSession(id)).not.toBeNull();
+    vi.setSystemTime(new Date('2026-12-19T11:29:00'));
+    expect(getSession(id)).toBeNull(); // quá 30 phút không chạm
+
+    const second = createSession(operator);
+    destroySession(second.id);
+    expect(getSession(second.id)).toBeNull();
+    expect(getSession(undefined)).toBeNull();
+    expect(getSession(null)).toBeNull();
+    expect(getSession('khong-ton-tai')).toBeNull();
+  });
+
+  it('cookie header HttpOnly/SameSite=Lax/Path=/, Secure chỉ production', () => {
+    const { id, expiresAt } = createSession(operator);
+    process.env.NODE_ENV = 'test';
+    const dev = sessionCookieHeader(id, expiresAt);
+    expect(dev).toContain(`${SESSION_COOKIE}=${id}`);
+    expect(dev).toContain('HttpOnly');
+    expect(dev).toContain('SameSite=Lax');
+    expect(dev).toContain('Path=/');
+    expect(dev).not.toContain('Secure');
+    const maxAge = Number(/Max-Age=(\d+)/.exec(dev)?.[1]);
+    expect(maxAge).toBeGreaterThan(1700);
+    expect(maxAge).toBeLessThanOrEqual(1800);
+
+    process.env.NODE_ENV = 'production';
+    expect(sessionCookieHeader(id, expiresAt)).toContain('; Secure');
+
+    const cleared = clearSessionCookieHeader();
+    expect(cleared).toContain(`${SESSION_COOKIE}=;`);
+    expect(cleared).toContain('Max-Age=0');
+    expect(cleared).toContain('HttpOnly');
+  });
+});
+
+describe('dot516 /api/base 401 thắng allowlist/parse', () => {
+  it('GET chưa login + action ngoài allowlist -> 401 (không phải 403)', async () => {
+    const res = await baseBffGet(
+      new NextRequest('http://127.0.0.1:3533/api/base?action=KhongCo_ActionNay'),
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it('GET chưa login + action hợp lệ -> vẫn 401, không gọi upstream', async () => {
+    const res = await baseBffGet(
+      new NextRequest('http://127.0.0.1:3533/api/base?action=Organize_GetGridJson'),
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it('POST chưa login + body hỏng -> 401 (không phải 400)', async () => {
+    const res = await baseBffPost(
+      new NextRequest('http://127.0.0.1:3533/api/base', { method: 'POST', body: '{hong' }),
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it('POST chưa login + body mảng/action lạ -> 401', async () => {
+    const arr = await baseBffPost(
+      new NextRequest('http://127.0.0.1:3533/api/base', {
+        method: 'POST',
+        body: JSON.stringify([{ action: 'Organize_SubmitForm' }]),
+      }),
+    );
+    expect(arr.status).toBe(401);
+    const unknown = await baseBffPost(
+      new NextRequest('http://127.0.0.1:3533/api/base', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'KhongCo_ActionNay' }),
+      }),
+    );
+    expect(unknown.status).toBe(401);
+  });
+
+  it('POST đã login + body hỏng/không phải object -> 400', async () => {
+    const broken = await baseBffPost(reqWithSession('/api/base', { method: 'POST', body: '{hong' }));
+    expect(broken.status).toBe(400);
+    const arr = await baseBffPost(
+      reqWithSession('/api/base', { method: 'POST', body: JSON.stringify([1, 2]) }),
+    );
+    expect(arr.status).toBe(400);
+    const str = await baseBffPost(
+      reqWithSession('/api/base', { method: 'POST', body: JSON.stringify('chuoi') }),
+    );
+    expect(str.status).toBe(400);
+  });
+
+  it('baseContextFromSession: identity/org từ session, fallback org demo', () => {
+    expect(baseContextFromSession(new NextRequest('http://127.0.0.1:3533/api/base'))).toBeNull();
+    const ctx = baseContextFromSession(reqWithSession('/api/base'));
+    expect(ctx?.identity).toEqual({ userCode: '000000', userName: 'Quan tri vien' });
+    expect(ctx?.organizeId).toBe('org-top'); // topOrganizeId trước organizeId
+
+    const { id } = createSession({ userId: 'u2', userCode: '000001', userName: 'B' });
+    const fallback = baseContextFromSession(
+      new NextRequest('http://127.0.0.1:3533/api/base', {
+        headers: { cookie: `${SESSION_COOKIE}=${id}` },
+      }),
+    );
+    expect(fallback?.organizeId).toBe(DEMO_ORGANIZE_ID);
+  });
+});
