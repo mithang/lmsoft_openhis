@@ -264,7 +264,10 @@ export function DrugUsageDictionary() {
                       render: (r) => <span data-testid="drug-usage-row">{displayText(drugUsageCode(r.yfCode))}</span>,
                     },
                     { key: 'yfmc', header: 'Tên cách dùng', render: (r) => displayText(r.yfmc) },
-                    { key: 'py', header: 'Mã vần', render: (r) => displayText(r.py) },
+                    // dot-1841: cột Mã vần là cột mã như yfCode dot-1834 —
+                    // py boolean/mảng sai kiểu từ JSON cast từng hiện
+                    // 'Có'/'1, 2'; chuẩn hoá cùng helper, py thật giữ nguyên.
+                    { key: 'py', header: 'Mã vần', render: (r) => displayText(drugUsageCode(r.py)) },
                     { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
                     {
                       key: 'copy',

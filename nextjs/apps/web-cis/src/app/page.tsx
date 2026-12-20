@@ -290,7 +290,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 columns={[
                   { key: 'yfCode', header: 'Mã', render: (r) => displayText(normalizeYplxCode(r.yfCode)) },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => displayText(r.yfmc) },
-                  { key: 'py', header: 'Mã vần', render: (r) => displayText(r.py) },
+                  { key: 'py', header: 'Mã vần', render: (r) => displayText(normalizeYplxCode(r.py)) },
                   { key: 'yplx', header: 'Loại', render: (r) => { const c = normalizeYplxCode(r.yplx); const n = normalizeNumericCode(c); return n === '1' ? 'Thuốc tây' : n === '2' ? 'Thuốc đông y' : c ? `Loại ${c}` : '—'; } },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => { const c = normalizeYplxCode(r.zt); const n = normalizeNumericCode(c); return n === '1' ? '✓ Hiệu lực' : n === '0' ? 'Ngừng dùng' : c ? `Hiệu lực ${c}` : '—'; } },
                 ]}
