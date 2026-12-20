@@ -151,7 +151,9 @@ export async function submitPersonalPassword(operator: OperatorModel, newpwd: st
   try {
     return await postPersonalPassword(operator, newpwd, token);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
+    // dot-2057: throw non-Error (object/mảng/bool) không qua String(e)
+    // khớp giả 'token invalid' rồi retry ghi mật khẩu; chỉ message thật.
+    const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
     if (!isTokenInvalid(msg)) throw e;
     if (cachedToken?.token === token) cachedToken = null;
     return postPersonalPassword(operator, newpwd, await getHospToken());

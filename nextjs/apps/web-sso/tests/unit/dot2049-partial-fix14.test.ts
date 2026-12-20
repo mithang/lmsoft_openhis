@@ -8,7 +8,7 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 describe('dot-2049 partial-fix14 SSO', () => {
   it('SysLog text() object/bool/trắng không thô', () => {
     const s = read('src/app/quan-tri/nhat-ky/SysLogClient.tsx');
-    expect(s).toContain('JSON.stringify(v)');
+    expect(s).not.toContain('JSON.stringify(v)'); // dot-2057
     expect(s).not.toContain("v === '' ? '—' : String(v)");
   });
 });

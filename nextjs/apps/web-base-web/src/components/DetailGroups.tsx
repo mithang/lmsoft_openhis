@@ -14,8 +14,8 @@ export interface DetailGroup {
 
 export function fmtDetail(v: unknown, key?: string): string {
   // dot-2054: chi tiết hết JSON object/'true' thô/Infinity/trắng
-  // (formatCellValue dùng chung vẫn JSON object + giữ chuỗi
-  // trắng); bool giữ Có/Không, scalar thật qua format gốc.
+  // (dot-2057 formatCellValue dùng chung cũng '—' object/trắng/
+  // Infinity); bool giữ Có/Không, scalar thật qua format gốc.
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   if (typeof v === 'number')
     return Number.isFinite(v) ? formatCellValue(v, key) : '—';

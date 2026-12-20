@@ -67,7 +67,7 @@ function fmt(v: unknown): string {
 }
 
 /** dot-2054: ô hiển thị guard trước formatCellValue dùng chung
- * (vẫn JSON object/giữ trắng/Infinity): bool Có/Không, scalar
+ * (dot-2057 dùng chung cũng guard object/trắng/Infinity): bool, scalar
  * thật qua format gốc, rác -> '—'. */
 function cellScalar(v: unknown, field: string): string {
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';

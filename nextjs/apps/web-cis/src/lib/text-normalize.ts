@@ -64,7 +64,8 @@ export function displayText(v: unknown): string {
  * phải giá trị thật. Cột boolean/mảng thật trong cùng grid
  * (Gender, bdsfxm, Paras/Tools/Paralist, HeadIcon — fixture
  * dot-1336) và cột lạ/trạng thái chưa phân xử (xb/zt) KHÔNG có
- * trong tập này nên giữ nguyên Có/Không/JSON của formatCellValue.
+ * trong tập này nên qua formatCellValue (dot-2057: bool cột cờ
+ * Có/Không, object/mảng '—' thay JSON thô).
  *
  * dot-1921 mở rộng từng cột còn lại của chính fixture VO dot-1336
  * (expectedCols 12 workspace): mã/tên vô hướng Id/cfId/gh/zjlx/

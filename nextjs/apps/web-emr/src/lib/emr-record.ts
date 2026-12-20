@@ -136,7 +136,8 @@ const EMR_STATUS_LABELS: Record<string, Record<string, string>> = {
 export function cellText(v: unknown, key?: string): string {
   // dot-2056: nhãn trạng thái chỉ khớp mã scalar (mảng ['1'] trước đây
   // khớp giả '1 — Đã thu phí', mã đệm ' 1 ' lại trượt); trắng/Infinity
-  // coi như thiếu thay vì hiện thô. Bool/object giữ formatCellValue.
+  // coi như thiếu thay vì hiện thô. Bool/object qua formatCellValue
+  // (dot-2057: object '—', bool sai lớp key '—').
   const code =
     typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
   if (code === '') return '—';
