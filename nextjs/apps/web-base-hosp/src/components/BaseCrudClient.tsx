@@ -917,7 +917,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [keyword, setKeyword] = useState('');
-  const [search, setSearch] = useState<Record<string, string>>({});
+  // dot-1866: searchField co defaultValue (vd select zt mac dinh
+  // '1' Hieu luc goc ChargeCategory) ap ngay tu lan load dau.
+  const [search, setSearch] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (config.searchFields ?? [])
+        .filter((f) => f.defaultValue)
+        .map((f) => [f.name, f.defaultValue as string]),
+    ),
+  );
   const [form, setForm] = useState<Record<string, string> | null>(null);
   // dot-455: giá trị nạp lúc mở form, để phân biệt email cũ chưa sửa.
   const [initialForm, setInitialForm] = useState<Record<string, string>>({});
@@ -986,7 +994,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   );
 
   useEffect(() => {
-    void load(1, '', {});
+    void load(1, '', search);
     // Chỉ tải lần đầu theo listAction; tìm kiếm/phân trang gọi load trực tiếp.
   }, [config.listAction]);
 
