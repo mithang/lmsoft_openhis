@@ -64,7 +64,7 @@ describe('dot523 CARRY1 allowlist prototype bypass', () => {
     expect(mockCallBase).not.toHaveBeenCalled();
   });
 
-  it('action hợp lệ vẫn qua, kind đúng; nội dung allowlist không đổi 77/47', async () => {
+  it('action hợp lệ vẫn qua, kind đúng; nội dung allowlist không đổi 78/47', async () => {
     const res = await baseBffGet(authedGet('SysNation_GetGridJson'));
     expect(res.status).toBe(200);
     expect(mockCallBase).toHaveBeenCalledWith(
@@ -73,7 +73,11 @@ describe('dot523 CARRY1 allowlist prototype bypass', () => {
       { identity: { userCode: '000000', userName: 'Quản trị' }, organizeId: 'org-1' },
       'paged',
     );
-    expect(Object.keys(BASE_READ_ACTIONS)).toHaveLength(77);
+    // dot-2055: 77→78 do dot-2025 thêm Role_GetRoleList (đọc vai trò chi
+    // tiết người dùng, caller thật UserDetailClient; dot517 đã cập nhật
+    // 78/47 ở dot-2051, file này sót). Ghi vẫn 47.
+    expect(BASE_READ_ACTIONS['Role_GetRoleList']).toBe('rows');
+    expect(Object.keys(BASE_READ_ACTIONS)).toHaveLength(78);
     expect(Object.keys(BASE_WRITE_ACTIONS)).toHaveLength(47);
   });
 });
@@ -138,7 +142,10 @@ describe('dot523 CARRY4 buildBaseEnvelope strip case-variant', () => {
       'tok',
       { userCode: '000000', userName: 'Quản trị' },
       'org-1',
-      new Date(2026, 11, 15, 22, 0, 0),
+      // dot-2055: instant UTC tường minh — dot-2050 formatBaseTimestamp quy
+      // về giờ tường Asia/Ho_Chi_Minh (15:00Z = 22:00 ICT); dựng Date local
+      // làm test phụ thuộc TZ máy chạy (UTC ra 2026-12-16T05:00:00).
+      new Date(Date.UTC(2026, 11, 15, 15, 0, 0)),
     );
     expect(env).toEqual({
       keyword: 'gạc',
