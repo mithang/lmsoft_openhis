@@ -58,6 +58,25 @@ export function baseApi(): ApiClient {
   return _client;
 }
 
+/**
+ * dot-2079: ApiClient.post<T>(schema: z.ZodType<T>) suy T từ kiểu INPUT
+ * của schema. Schema guard shared-types dot-2077/2078 transform
+ * unknown -> boolean/string (isRoot/isAdministrator/userId/name...) nên
+ * T thành unknown/{} và build MRQC vỡ dù runtime đúng: ApiClient
+ * safeParse bằng chính schema đó rồi trả parsed data, tức kiểu OUTPUT
+ * mới là kiểu thật. Wrapper cục bộ này khôi phục z.output<S> cho mọi
+ * call BaseAPI của MRQC; cast duy nhất nằm ở đây vì chữ ký ApiClient
+ * không phân biệt input/output — không sửa shared-types/api-client.
+ */
+async function postParsed<S extends z.ZodTypeAny>(
+  path: string,
+  body: unknown,
+  schema: S,
+  opts?: { headers?: Record<string, string> },
+): Promise<z.output<S>> {
+  return baseApi().post(path, body, schema as z.ZodType<z.output<S>>, opts);
+}
+
 function envelope<T>(data: T) {
   return { AppId: baseApiAppId(), Timestamp: formatDotNetTimestamp(), Data: data };
 }
@@ -66,30 +85,30 @@ function envelope<T>(data: T) {
 export async function checkPwd(username: string, passwordPlain: string) {
   const md5 = createHash('md5').update(passwordPlain, 'utf8').digest('hex');
   const parsed = LoginBOSchema.parse({ Username: username, Password: md5 });
-  return baseApi().post('/api/login/CheckPwd', envelope(parsed), SysUserVSchema);
+  return postParsed('/api/login/CheckPwd', envelope(parsed), SysUserVSchema);
 }
 
 /** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật (MRQC không có luồng QC nào dùng tới — xem ROUTE-INVENTORY.md §0). */
 export async function getMediUsageList(code?: string, yplx?: number) {
   const req = DrugUsageRequestSchema.parse({ code: code ?? undefined, yplx: yplx ?? undefined });
   // dot-1361: strip field kỹ thuật/credential thừa khỏi response đọc.
-  return stripPayload(await baseApi().post('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema)));
+  return stripPayload(await postParsed('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema)));
 }
 
 /** Dạng bào chế ↔ cách dùng — AllowAnonymous (Data là string rỗng). */
 export async function getDrugFormulationUsageList() {
-  return stripPayload(await baseApi().post('/api/system/GetDrugFormulationUsageList', envelope(''), z.array(DrugFormulationUsageSchema)));
+  return stripPayload(await postParsed('/api/system/GetDrugFormulationUsageList', envelope(''), z.array(DrugFormulationUsageSchema)));
 }
 
 /* ---- JWT-GATED (401 khi chưa có JWT — chỉ dùng để probe trạng thái thật) ---- */
 
 export async function buildLoginStatusOpr(userId: string) {
-  return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId), OperatorModelSchema);
+  return postParsed('/api/login/BuildLoginStatusOpr', envelope(userId), OperatorModelSchema);
 }
 
 export async function getUserInfoByToken(accessToken: string): Promise<boolean> {
   try {
-    const raw = await baseApi().post('/api/login/GetUserInfo', envelope({ access_token: accessToken }), z.unknown());
+    const raw = await postParsed('/api/login/GetUserInfo', envelope({ access_token: accessToken }), z.unknown());
     return raw !== null && raw !== undefined;
   } catch {
     return false;
@@ -134,14 +153,14 @@ export async function getOrgList(operator?: SvcOperatorContext | null) {
   // organizeId/topOrganizeId là dữ liệu tường minh (chon-co-so/menu khớp org
   // hiện tại) — giữ; credential/field kỹ thuật khác vẫn strip.
   return stripPayload(
-    await baseApi().post('/api/organize/OrgList', svcEnvelope('', operator), z.array(SysOrgVoSchema), await svcAuth(operator)),
+    await postParsed('/api/organize/OrgList', svcEnvelope('', operator), z.array(SysOrgVoSchema), await svcAuth(operator)),
     ['organizeId', 'topOrganizeId'],
   );
 }
 
 export async function getDepartList(operator?: SvcOperatorContext | null) {
   return stripPayload(
-    await baseApi().post('/api/organize/GetsysDepartList', svcEnvelope('', operator), z.array(SysDepartmentSchema), await svcAuth(operator)),
+    await postParsed('/api/organize/GetsysDepartList', svcEnvelope('', operator), z.array(SysDepartmentSchema), await svcAuth(operator)),
   );
 }
 
@@ -157,7 +176,7 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
   // Chỉ dùng để đếm/probe (dashboard/connection-status); vẫn strip để
   // userPassword/userSecretkey/token thừa không lọt qua bất kỳ đường nào.
   return stripPayload(
-    await baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator)),
+    await postParsed('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator)),
     ['organizeId', 'topOrganizeId'],
   );
 }
@@ -171,7 +190,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
     operator.roleIdList && operator.roleIdList.length > 0
       ? operator
       : operator.userId
-        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema, auth)
+        ? await postParsed('/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema, auth)
         : operator;
   const req = MenuAuthRequestSchema.parse({
     RoleIdList: full.roleIdList ?? [],
@@ -180,7 +199,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
     UserId: full.userId ?? operator.userId ?? undefined,
     ValidLimit: true,
   });
-  return stripPayload(await baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth));
+  return stripPayload(await postParsed('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth));
 }
 
 /**
@@ -196,7 +215,7 @@ export async function resolveOperatorDepartmentCode(operator: OperatorModel): Pr
   if (existing) return existing;
   if (!operator.userId) return null;
   const auth = await svcAuth(operator);
-  const full = await baseApi().post(
+  const full = await postParsed(
     '/api/login/BuildLoginStatusOpr',
     svcEnvelope(operator.userId, operator),
     OperatorModelSchema,
@@ -232,7 +251,7 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
     ValidLimit: true,
     MenuAppId: baseApiAppId(),
   });
-  const raw = await baseApi().post(
+  const raw = await postParsed(
     '/api/system/GetMenuListbyAppId',
     { ...envelope(req), OrganizeId: operator.topOrganizeId ?? undefined },
     z.array(z.object({}).passthrough()),
@@ -243,5 +262,5 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
 
 /** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, envelope AppId His.NextJS (mẫu verify dot-53). */
 export async function getRegAppList(operator?: SvcOperatorContext | null) {
-  return stripPayload(await baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), z.array(z.object({}).passthrough()), await svcAuth(operator)));
+  return stripPayload(await postParsed('/api/system/GetRegAppList', svcEnvelope('', operator), z.array(z.object({}).passthrough()), await svcAuth(operator)));
 }
