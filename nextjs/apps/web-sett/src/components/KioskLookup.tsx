@@ -16,8 +16,8 @@ import {
   normalizeScannedCode,
 } from '@/lib/kiosk';
 import { formatCountValue } from '@/lib/booking-esb';
-import { formatDateTimeVi } from '@/lib/money';
-import type { QueueRow } from '@/lib/queue-board';
+import { formatDateTimeVi, formatTextValue } from '@/lib/money';
+import { deptLabel, type QueueRow } from '@/lib/queue-board';
 import { QueueTicketButton } from './QueueTicketButton';
 import { PrintButton, PrintFooter, PrintHeader } from './PrintButton';
 
@@ -511,12 +511,17 @@ export function KioskLookup() {
                         {maskPatientName(typeof r.brxm === 'string' ? r.brxm : null)}
                       </span>
                       <span className="mt-1 block break-words text-lg text-slate-700">
-                        {r.ksmc ?? 'Chưa phân khoa'}
-                        {r.ysxm ? ` · BS ${r.ysxm}` : ''}
+                        {/* dot-1915: dong tho cast thang chua trim upstream — ksmc
+                            toan khoang trang truoc day khong roi ve 'Chua phan khoa'
+                            (?? chi bat null), ysxm/mzh dem trang hien thua, object
+                            runtime crash render; dung deptLabel/formatTextValue
+                            nhu CashierDesk/QueueBoard anh em (trim dot-1909). */}
+                        {deptLabel(r.ksmc)}
+                        {formatTextValue(r.ysxm) !== '—' ? ` · BS ${formatTextValue(r.ysxm)}` : ''}
                       </span>
                       <span className="mt-1 block break-words text-base text-slate-600">
                         Giờ đăng ký: {formatDateTimeVi(typeof r.ghsj === 'string' ? r.ghsj : null)}
-                        {typeof r.mzh === 'string' && r.mzh ? ` · Số khám: ${r.mzh}` : ''}
+                        {formatTextValue(r.mzh) !== '—' ? ` · Số khám: ${formatTextValue(r.mzh)}` : ''}
                       </span>
                     </span>
                   </div>
