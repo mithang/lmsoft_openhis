@@ -339,7 +339,7 @@ async function postManage<T>(
   organizeId: string,
 ): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(`/api/BaseData/${action}`, manageEnvelope(data, organizeId), schema as z.ZodType<T>, {
+  return manageClient().post(`/api/BaseData/${action}`, manageEnvelope(data, organizeId), schema, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
@@ -492,7 +492,7 @@ export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]>
   const rows = await manageClient().post(
     '/api/lis/HisDiagnoseQuery',
     manageEnvelope({}, organizeId),
-    z.array(HisDiagnoseSchema) as z.ZodType<HisDiagnose[]>,
+    z.array(HisDiagnoseSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -540,7 +540,7 @@ export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
   const rows = await manageClient().post(
     '/api/SysOrg/GetOrgList',
     manageEnvelope({}, organizeId),
-    z.array(SysOrgSchema) as z.ZodType<SysOrg[]>,
+    z.array(SysOrgSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -575,7 +575,7 @@ export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
   const rows = await manageClient().post(
     '/api/lis/HisDoctorQuery',
     manageEnvelope({}, organizeId),
-    z.array(HisDoctorSchema) as z.ZodType<HisDoctor[]>,
+    z.array(HisDoctorSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

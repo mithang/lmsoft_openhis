@@ -148,7 +148,7 @@ async function postMsgQueue<T>(
   organizeId: string,
 ): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(`/api/MsgQueue/${action}`, manageEnvelope({}, organizeId), schema as z.ZodType<T>, {
+  return manageClient().post(`/api/MsgQueue/${action}`, manageEnvelope({}, organizeId), schema, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }

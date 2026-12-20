@@ -380,16 +380,17 @@ export async function callBase(
   ctx: BaseCallContext,
   kind: BaseResultKind,
 ): Promise<unknown> {
-  const schema =
+  // dot-2084: schema chọn theo kind, T=unknown là OUTPUT, input unknown (mẫu post dot-2081) — không cast.
+  const schema: z.ZodType<unknown, z.ZodTypeDef, unknown> =
     kind === 'paged'
-      ? (BasePagedSchema as unknown as z.ZodType<unknown>)
+      ? BasePagedSchema
       : kind === 'rows'
-        ? (z.array(BaseRowSchema) as unknown as z.ZodType<unknown>)
+        ? z.array(BaseRowSchema)
         : kind === 'row'
-          ? (BaseRowSchema.nullable() as unknown as z.ZodType<unknown>)
+          ? BaseRowSchema.nullable()
           : kind === 'ack'
-            ? (BaseAckSchema as unknown as z.ZodType<unknown>)
-            : (z.unknown() as z.ZodType<unknown>);
+            ? BaseAckSchema
+            : z.unknown();
   const token = await getBaseToken();
   const run = async (t: string): Promise<unknown> => {
     const data = await postBase(

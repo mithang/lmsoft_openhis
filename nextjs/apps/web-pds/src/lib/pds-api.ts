@@ -247,11 +247,11 @@ async function getCachedFullList<T>(key: string, loader: () => Promise<T[]>): Pr
 export async function getMedicineList(organizeId: string): Promise<Medicine[]> {
   return getCachedFullList(`medlist:${organizeId}`, async () => {
     const token = await getAppToken();
-    // dot-2075: schema transform input unknown — khai rõ T output + cast (mẫu OR).
+    // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
     return manageClient().post<Medicine[]>(
       '/api/BaseData/GetMedicineList',
       manageEnvelope({}, organizeId),
-      z.array(MedicineSchema) as z.ZodType<Medicine[]>,
+      z.array(MedicineSchema),
       { headers: { Authorization: `Bearer ${token}` } },
     );
   });
@@ -316,7 +316,7 @@ export async function getMedicinePage(
   const data = await manageClient().post<{ rows?: Medicine[] | null; total: number }>(
     '/api/BaseData/GetMedicinePage',
     manageEnvelope(buildMedicinePageQuery(opts.keyword ?? '', page, pageSize), organizeId),
-    MedicinePageDataSchema as z.ZodType<{ rows?: Medicine[] | null; total: number }>,
+    MedicinePageDataSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return {
@@ -334,7 +334,7 @@ export async function getMedicineByCode(organizeId: string, ypCode: string): Pro
   const data = await manageClient().post<{ rows?: Medicine[] | null; total: number }>(
     '/api/BaseData/GetMedicinePage',
     manageEnvelope({ offset: 0, limit: 20, queryParams: { ypdm: ypCode } }, organizeId),
-    MedicinePageDataSchema as z.ZodType<{ rows?: Medicine[] | null; total: number }>,
+    MedicinePageDataSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return findMedicineByCode(data.rows ?? [], ypCode);
@@ -354,7 +354,7 @@ export async function queryStock(organizeId: string, yfbm: string, ypCodes: stri
       Timestamp: formatPdsTimestamp(),
       yplist: ypCodes.map((ypCode) => ({ ypCode, lyyf: yfbm })),
     },
-    StockQueryDataSchema as z.ZodType<{ drugStockInfos?: StockRow[] | null }>,
+    StockQueryDataSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return data?.drugStockInfos ?? [];
@@ -365,7 +365,7 @@ export async function queryPharmacyDepartments(organizeId: string, ypId: string)
   const data = await pdsClient().post<PharmacyDept[]>(
     '/api/PharmacyDepartment/EmpowermentPharmacyDepartmentQuery',
     { AppId: PDS_APP_ID, organizeId, ypId, Timestamp: formatPdsTimestamp() },
-    z.array(PharmacyDeptSchema) as z.ZodType<PharmacyDept[]>,
+    z.array(PharmacyDeptSchema),
   );
   return data ?? [];
 }

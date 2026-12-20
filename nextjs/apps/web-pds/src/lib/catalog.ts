@@ -125,11 +125,11 @@ export function resolveOrganizeId(operator: OperatorModel): string {
 export async function fetchSysItems(organizeId: string): Promise<SysItemGroup[]> {
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
   const token = await getCatalogAppToken();
-  // dot-2075: schema transform input unknown — khai rõ T output + cast schema (mẫu OR dot-2074).
+  // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
   const rows = await baseApi().post<SysItemGroup[] | null>(
     '/api/system/GetItemDetailsList',
     catalogEnvelope(organizeId),
-    z.array(SysItemGroupSchema).nullable() as z.ZodType<SysItemGroup[] | null>,
+    z.array(SysItemGroupSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

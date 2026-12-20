@@ -102,7 +102,7 @@ async function callManage<T>(
   organizeId: string,
 ): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(path, manageEnvelope(data, organizeId), schema as z.ZodType<T>, {
+  return manageClient().post(path, manageEnvelope(data, organizeId), schema, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
@@ -404,7 +404,7 @@ export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]>
   const rows = await manageClient().post(
     '/api/lis/HisDiagnoseQuery',
     manageEnvelope({}, organizeId),
-    z.array(HisDiagnoseSchema) as z.ZodType<HisDiagnose[]>,
+    z.array(HisDiagnoseSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -448,6 +448,6 @@ export type SysOrg = z.infer<typeof SysOrgSchema>;
 
 /** Danh sách cơ sở y tế từ 8016 (1 dòng probe dot-124). */
 export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
-  const rows = await callManage('/api/SysOrg/GetOrgList', {}, z.array(SysOrgSchema) as z.ZodType<SysOrg[]>, organizeId);
+  const rows = await callManage('/api/SysOrg/GetOrgList', {}, z.array(SysOrgSchema), organizeId);
   return rows ?? [];
 }

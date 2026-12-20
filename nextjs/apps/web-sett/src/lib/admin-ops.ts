@@ -210,11 +210,11 @@ export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
 /** Khoa/phòng — GetsysDepartList qua BaseAPI bằng app-token. */
 export async function getDepartList(organizeId: string): Promise<Department[]> {
   const token = await getAppToken();
-  // dot-2075: schema transform input unknown — khai rõ T output + cast (mẫu OR).
+  // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
   const rows = await baseClient().post<Department[] | null>(
     '/api/organize/GetsysDepartList',
     adminOpsEnvelope(organizeId),
-    z.array(DepartmentSchema).nullable() as z.ZodType<Department[] | null>,
+    z.array(DepartmentSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -226,7 +226,7 @@ export async function getPatiAreas(organizeId: string): Promise<PatiArea[]> {
   const rows = await baseClient().post<PatiArea[] | null>(
     '/api/organize/GetsysPatiAreaList',
     adminOpsEnvelope(organizeId),
-    z.array(PatiAreaSchema).nullable() as z.ZodType<PatiArea[] | null>,
+    z.array(PatiAreaSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -238,7 +238,7 @@ export async function getWardDeptRelations(organizeId: string): Promise<WardDept
   const rows = await baseClient().post<WardDeptRelation[] | null>(
     '/api/organize/GetsysWardDeptRelation',
     adminOpsEnvelope(organizeId),
-    z.array(WardDeptRelationSchema).nullable() as z.ZodType<WardDeptRelation[] | null>,
+    z.array(WardDeptRelationSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
