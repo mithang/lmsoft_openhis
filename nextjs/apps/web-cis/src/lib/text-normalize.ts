@@ -52,6 +52,48 @@ export function displayText(v: unknown): string {
   return s === '' ? '—' : s;
 }
 
+/**
+ * Cột CisWorkspace chứng minh được kiểu vô hướng ngày/tên/mã
+ * (dot-1913, phân xử từng cột thay blanket ô generic): fixture VO
+ * dot-1336 (birth/Birthday/sqsj/jzsj/rqrq/cqrq/ryrq/CreateTime/rq/
+ * ghsj, xm/hzxm/mzh/zyh/cfh), schema BFF nullableStr (birth/ryrq/
+ * ghsj/csny/ghrq, BRCSRQ), nhãn field-labels (csrq/cyrq/ksrq/jsrq/
+ * kssj/jssj/RYSJ/CYSJ/sssj/LastModifyTime, blh/kh) + tiền lệ
+ * normalize birth/ryrq dot-1863, ghrq dot-1907, account dot-1900.
+ * Boolean/mảng/object ở các cột này là sai kiểu chắc chắn, không
+ * phải giá trị thật. Cột boolean/mảng thật trong cùng grid
+ * (Gender, bdsfxm, Paras/Tools/Paralist, HeadIcon — fixture
+ * dot-1336) và cột lạ/trạng thái (sex/xb/zt) KHÔNG có trong tập
+ * này nên giữ nguyên Có/Không/JSON chủ đích của formatCellValue.
+ */
+const WORKSPACE_SCALAR_COLUMNS: ReadonlySet<string> = new Set([
+  // Ngày/giờ
+  'birth', 'birthday', 'csny', 'csrq', 'brcsrq', 'ryrq', 'rqrq',
+  'cqrq', 'cyrq', 'sqsj', 'jzsj', 'ghsj', 'ghrq', 'createtime',
+  'lastmodifytime', 'rq', 'ksrq', 'jsrq', 'kssj', 'jssj', 'rysj',
+  'cysj', 'sssj', 'startdate', 'enddate', 'starttime', 'endtime',
+  // Họ tên / mã vô hướng
+  'xm', 'hzxm', 'brxm', 'zyh', 'mzh', 'blh', 'cfh', 'kh', 'account',
+]);
+
+/**
+ * Đối số ô CisWorkspace đưa vào formatCellValue (dot-1913): chuỗi
+ * đệm trim/trắng -> null như dot-1578; cột ngày/tên/mã ở trên mà
+ * boolean/mảng/object sai kiểu -> null (hiện '—' thay Có/Không/
+ * JSON thô), số (kể cả 0) giữ nguyên như cũ; cột còn lại truyền
+ * thẳng để boolean/mảng thật không đổi.
+ */
+export function workspaceCellArg(value: unknown, column: string): unknown {
+  if (typeof value === 'string') return value.trim() || null;
+  if (
+    typeof value !== 'number' &&
+    WORKSPACE_SCALAR_COLUMNS.has(column.trim().toLowerCase())
+  ) {
+    return null;
+  }
+  return value;
+}
+
 /** Tham số query BFF: đệm trim, chỉ-khoảng-trắng/thiếu -> undefined
  * (dot-1597: `sp.get(x) ?? undefined` giữ '   ' nên z.coerce.number
  * biến yzzt trắng thành 0 lọc nhầm trạng thái, page/limit trắng

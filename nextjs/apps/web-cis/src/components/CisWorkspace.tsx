@@ -5,7 +5,7 @@ import { AppButton } from '@his-next/ui-web';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
 import { cisWorkspaceColumns } from '@/lib/cis-sensitive';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { cleanSearchFilters, errorText, safeCount } from '@/lib/text-normalize';
+import { cleanSearchFilters, errorText, safeCount, workspaceCellArg } from '@/lib/text-normalize';
 
 /**
  * dot-148: workspace dữ liệu thật cho trang CIS — form đúng tên tham số gốc,
@@ -163,8 +163,8 @@ export function CisWorkspace({ slug }: { slug: string }) {
                   <tr key={i} className="border-b border-slate-100">
                     {cols.map((c, ci) => (
                       <td key={`${c}-${ci}`} className="max-w-[240px] truncate px-3 py-2 text-slate-800">
-                        {/* dot-1578: ô trống/trắng hiện '—' như formatCellValue rỗng, đệm trim trước format (zt/ngày đệm). */}
-                        {formatCellValue(typeof r[c] === 'string' ? (r[c] as string).trim() || null : r[c], c)}
+                        {/* dot-1578: ô trống/trắng hiện '—', đệm trim. dot-1913: cột ngày/tên/mã chứng minh được (workspaceCellArg) boolean/mảng/object sai kiểu -> '—'; cột boolean/mảng thật + cột lạ giữ nguyên, không blanket. */}
+                        {formatCellValue(workspaceCellArg(r[c], c), c)}
                       </td>
                     ))}
                   </tr>

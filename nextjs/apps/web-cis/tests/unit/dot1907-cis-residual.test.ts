@@ -70,8 +70,10 @@ describe('dot-1907 OutpReg ghrq ô ngày chuẩn hoá', () => {
     expect(src('components/CatalogClient.tsx')).toContain(
       "if (typeof value === 'boolean') return value ? 'Có' : 'Không';",
     );
+    // dot-1913 phân xử từng cột CisWorkspace: chỉ cột ngày/tên/mã
+    // chứng minh được qua workspaceCellArg, không blanket ô generic.
     expect(src('components/CisWorkspace.tsx')).toContain(
-      '{formatCellValue(typeof r[c] === \'string\' ? (r[c] as string).trim() || null : r[c], c)}',
+      '{formatCellValue(workspaceCellArg(r[c], c), c)}',
     );
     expect(src('components/PatientRecord360Search.tsx')).toContain(
       "return formatCellValue(typeof v === 'string' ? v.trim() || null : v, key);",
