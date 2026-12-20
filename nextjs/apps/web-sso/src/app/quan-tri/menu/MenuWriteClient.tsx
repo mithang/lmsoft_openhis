@@ -6,12 +6,12 @@ import { ztLabel } from '@/lib/menu-admin';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 
 interface MenuForm {
-  id: string; name: string; code: string; parentId: string; appId: string;
+  id: string; name: string; enName: string; code: string; parentId: string; appId: string;
   icon: string; urlAddress: string; target: string; px: string; description: string; zt: boolean;
   organizeId: string;
 }
 const EMPTY: MenuForm = {
-  id: '', name: '', code: '', parentId: '', appId: 'His.SSO', icon: '',
+  id: '', name: '', enName: '', code: '', parentId: '', appId: 'His.SSO', icon: '',
   urlAddress: '', target: '', px: '', description: '', zt: true, organizeId: '',
 };
 
@@ -47,7 +47,8 @@ export function MenuWriteClient() {
       return '';
     };
     setForm({
-      id: pick('id', 'Id'), name: pick('name', 'Name'), code: pick('code', 'Code'),
+      id: pick('id', 'Id'), name: pick('name', 'Name'), enName: pick('enName', 'EnName'),
+      code: pick('code', 'Code'),
       parentId: pick('parentId', 'ParentId'), appId: pick('appId', 'AppId') || 'His.SSO',
       icon: pick('icon', 'Icon'), urlAddress: pick('urlAddress', 'UrlAddress'),
       target: pick('target', 'Target'), px: pick('px', 'Px'),
@@ -66,7 +67,8 @@ export function MenuWriteClient() {
     await ssoAdmin('SubmitMenuForm', {
       keyValue: form.id || '',
       module: {
-        Id: form.id || null, Name: form.name, Code: form.code || null,
+        Id: form.id || null, Name: form.name, EnName: form.enName || null,
+        Code: form.code || null,
         ParentId: form.parentId || null, AppId: form.appId || null,
         Icon: form.icon || null, UrlAddress: form.urlAddress || null,
         Target: form.target || null, px: form.px ? Number(form.px) : null,
@@ -103,6 +105,9 @@ export function MenuWriteClient() {
       <form noValidate className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <label className={labelCls}>Tên menu
           <input data-testid="menu-name" className={inputCls} required value={form.name} onChange={(e) => set('name', e.target.value)} />
+        </label>
+        <label className={labelCls}>Menu tiếng Anh (EnName)
+          <input data-testid="menu-enname" className={inputCls} maxLength={50} value={form.enName} onChange={(e) => set('enName', e.target.value)} />
         </label>
         <label className={labelCls}>Mã menu
           <input data-testid="menu-code" className={inputCls} value={form.code} onChange={(e) => set('code', e.target.value)} />
