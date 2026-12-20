@@ -19,9 +19,8 @@ export default async function Page() {
       title="Khu bệnh"
       intro={
         <>
-          Danh sách 3 khu bệnh nội trú và quan hệ khu theo khoa (4 dòng) — dùng khi xếp giường bệnh nhân
-          nội trú. Dữ liệu thật từ hệ thống gốc và{' '}
-          hệ thống gốc.
+          Danh sách khu bệnh nội trú và quan hệ khu theo khoa — dùng khi xếp giường bệnh nhân
+          nội trú. Dữ liệu thật từ hệ thống gốc.
         </>
       }
     >
@@ -42,7 +41,7 @@ export default async function Page() {
 
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Khu theo khoa</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Quan hệ khoa — khu bệnh (4 dòng). API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ
+        Quan hệ khoa — khu bệnh. API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ
         của tổ chức hiện tại.
       </p>
       <div className="mt-4">

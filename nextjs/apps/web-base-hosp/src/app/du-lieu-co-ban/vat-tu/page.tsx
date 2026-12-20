@@ -19,8 +19,7 @@ export default async function Page() {
       <h1 className="text-2xl font-bold text-slate-900">Danh mục vật tư</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh mục vật tư (SysChargeItemVO, sfdlCode=18): bảng vật tư có tìm kiếm theo tên/mã và
-        phân trang phía máy chủ. Dữ liệu thật từ hệ thống gốc, chỉ đọc. Dữ liệu mẫu hiện
-        chưa có dữ liệu vật tư (0 dòng).
+        phân trang phía máy chủ. Dữ liệu thật từ hệ thống gốc, chỉ đọc.
       </p>
       <div className="mt-4">
         <MaterialSearch />

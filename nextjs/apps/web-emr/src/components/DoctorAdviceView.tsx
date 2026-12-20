@@ -134,8 +134,8 @@ export function DoctorAdviceView() {
         <div className="mt-4 rounded-md bg-slate-50 px-3 py-4 ring-1 ring-slate-200" data-testid="y-lenh-empty">
           <p className="text-sm font-medium text-slate-800">Không tìm thấy y lệnh nào</p>
           <p className="mt-1 text-sm text-slate-600">
-            Bệnh nhân này chưa có y lệnh loại đã chọn, hoặc số nhập viện không đúng. Thử
-            số nhập viện 01000, loại y lệnh dài hạn (dữ liệu mẫu có 4 dòng).
+            Bệnh nhân này chưa có y lệnh loại đã chọn, hoặc số nhập viện không đúng. Kiểm
+            tra lại số nhập viện và loại y lệnh rồi thử lại.
           </p>
         </div>
       ) : (

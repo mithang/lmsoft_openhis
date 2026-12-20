@@ -18,9 +18,8 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Khoa / Phòng</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Danh sách 17 khoa/phòng của tổ chức hiện tại (đã lọc theo tổ chức của phiên đăng nhập —
-        nguồn dữ liệu gốc có 18 dòng gồm 1 khoa của tổ chức khác). Dữ liệu thật từ hệ thống gốc.
-        Tên khoa mẫu còn tiếng Trung ở vài dòng — hiển thị thô, không tự dịch.
+        Danh sách khoa/phòng của tổ chức hiện tại (đã lọc theo tổ chức của phiên đăng nhập).
+        Dữ liệu thật từ hệ thống gốc, hiển thị đúng tên gốc trả về.
       </p>
       <div className="mt-4">
         <CatalogClient

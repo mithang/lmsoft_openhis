@@ -20,8 +20,7 @@ export default async function Page() {
       title="Khoa"
       intro={
         <>
-          Danh sách 17 khoa/phòng của tổ chức hiện tại (đã lọc theo tổ chức của phiên đăng nhập —
-          nguồn dữ liệu gốc có 18 dòng gồm 1 khoa của tổ chức khác).
+          Danh sách khoa/phòng của tổ chức hiện tại (đã lọc theo tổ chức của phiên đăng nhập).
           Dữ liệu thật từ hệ thống gốc.
         </>
       }
