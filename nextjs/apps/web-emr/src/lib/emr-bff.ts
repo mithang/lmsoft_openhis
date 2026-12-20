@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { intParamOf } from './int-param';
 import { hasEmrIdentityCode, identityFromOperator, type EmrCallContext } from './emr-api';
 import { sanitizeEmrValue } from './emr-sanitize';
 import { DEMO_ORGANIZE_ID } from './manage-api';
@@ -29,8 +30,11 @@ export const emrDate = z
   .optional()
   .or(z.literal(''))
   .transform((v) => (v ? v : undefined));
-export const emrPage = z.coerce.number().int().min(1).max(10000).optional().default(1);
-export const emrRows = z.coerce.number().int().min(1).max(500).optional().default(50);
+// dot-2088: z.coerce.number nhan hex/exponent/rong (0x10->16, 1e2->100, ''->0)
+// thanh phan trang gia (mau sett dot-1683/cis dot-1756) — chi nguyen thap
+// phan thuan qua intParamOf, dang hong -> NaN -> 400 nhu gia tri am/0 cu.
+export const emrPage = z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(1).max(10000)).default(1);
+export const emrRows = z.union([z.string(), z.number()]).transform((v) => (typeof v === 'number' ? v : intParamOf(v, NaN))).pipe(z.number().int().min(1).max(500)).default(50);
 // dot-521: entity/list/docData là payload tự do từ client nên phải strip đệ
 // quy identity/envelope lồng object/mảng-lồng-mảng (mọi biến thể hoa-thường)
 // trước khi run/upstream; identity thật chỉ lấy từ session ở envelope.

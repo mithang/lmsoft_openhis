@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSysUserPage } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { intParamOf } from '@/lib/int-param';
 
 /**
  * GET /api/quan-tri/nguoi-dung?page=&rows=&keyword= — lưới người dùng
@@ -17,8 +18,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const params = req.nextUrl.searchParams;
-  const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
-  const rows = Math.min(50, Math.max(1, Number(params.get('rows') ?? '5') || 5));
+  // dot-2088: Number() tran nhan page=0x10->16/1e2->100/2.5 le/Infinity
+  // (dot-2086 sot route nay vi dung params.get) — intParamOf chi nguyen
+  // thap phan thuan, con lai fallback roi kep bien nhu cu.
+  const page = Math.max(1, intParamOf(params.get('page'), 1) || 1);
+  const rows = Math.min(50, Math.max(1, intParamOf(params.get('rows'), 5) || 5));
   const keyword = params.get('keyword') ?? '';
   try {
     const res = await getSysUserPage(operator, page, rows, keyword);
