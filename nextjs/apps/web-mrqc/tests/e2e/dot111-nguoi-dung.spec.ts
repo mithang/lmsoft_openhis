@@ -112,7 +112,8 @@ test.describe('dot-111 #120 — BFF + bảng danh bạ người dùng MRQC', () 
       await expect(page).toHaveURL(new RegExp(LIST_PATH.replace(/\//g, '\\/') + '/000000$'));
       await expect(page.getByTestId('nguoi-dung-detail')).toBeVisible();
       await expect(page.getByTestId('nguoi-dung-detail')).toContainText('Quan tri vien');
-      await expect(page.getByTestId('nguoi-dung-roles')).toContainText('Chưa có dữ liệu');
+      await expect(page.getByTestId('nguoi-dung-roles')).toBeVisible();
+      await expect(page.getByTestId('nguoi-dung-roles')).not.toContainText('Chưa có dữ liệu — chưa làm'); // dot-2026 vai trò đọc thật
       await expect(page.getByTestId('nguoi-dung-sessions')).toContainText('Hệ thống gốc chưa cung cấp thông tin phiên đăng nhập');
     } finally {
       await context.close();

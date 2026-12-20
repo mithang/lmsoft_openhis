@@ -183,7 +183,7 @@ const AFTER_GUARD: Record<string, string[]> = {
     '{ status: 400 }',
     'isSsoAdminReadAction(parsed.data.action)',
     '{ status: 403 }',
-    'await callSsoAdmin(operator, action, { keyword, page, rows })',
+    'await callSsoAdmin(operator, action, { keyword, page, rows, targetUserId })', // dot-2026
   ],
 };
 
@@ -387,7 +387,7 @@ describe('dot-510 MRMS allowlist parity exact-match', () => {
 
 describe('dot-510 MRMS allowlist sso-admin exact-match', () => {
   it('đúng 2 action đọc, ngoài danh sách/kiểu sai đều bị loại', () => {
-    expect([...SSO_ADMIN_READ_ACTIONS]).toEqual(['GetSysLogGridJson', 'GetRoleGridJson']);
+    expect([...SSO_ADMIN_READ_ACTIONS]).toEqual(['GetSysLogGridJson', 'GetRoleGridJson', 'GetRoleList']); // dot-2026 thêm GetRoleList đọc vai trò đang giữ
     expect(isSsoAdminReadAction('GetSysLogGridJson')).toBe(true);
     expect(isSsoAdminReadAction('GetRoleGridJson')).toBe(true);
     for (const bad of [
