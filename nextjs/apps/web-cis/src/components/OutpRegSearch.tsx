@@ -5,6 +5,9 @@ import { formatCellValue } from '@his-next/i18n';
 import { ghztLabel, type OutpReg } from '@/lib/manage-api';
 import { formatFee, outpRegTotalFee, validateOutpRegInput } from '@/lib/outp-reg';
 import { displayText, errorText, objectRows } from '@/lib/text-normalize';
+// dot-1889: ô chuỗi-số thô cùng họ normalizeYplxCode như yfmc trang
+// chủ; boolean/mảng sai kiểu hiện '—' thay 'Có'/'k, n'.
+import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 /**
  * Tra cứu đăng ký khám — dot-126 #139 (Outpatient/OutpRegQuery qua BFF
@@ -146,13 +149,13 @@ export function OutpRegSearch() {
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {rows.map((r, i) => (
                     <tr key={`${r.ghnm ?? r.mzh ?? 'row'}-${i}`}>
-                      <td className={tdCls}>{displayText(r.mzh)}</td>
+                      <td className={tdCls}>{displayText(normalizeYplxCode(r.mzh))}</td>
                       <td className={tdCls}>
-                        {displayText(r.xm)}
-                        {displayText(r.kh) !== '—' ? <span className="block text-xs text-slate-500">Số thẻ: {displayText(r.kh)}</span> : null}
+                        {displayText(normalizeYplxCode(r.xm))}
+                        {displayText(normalizeYplxCode(r.kh)) !== '—' ? <span className="block text-xs text-slate-500">Số thẻ: {displayText(normalizeYplxCode(r.kh))}</span> : null}
                       </td>
-                      <td className={tdCls}>{displayText(r.ks)}</td>
-                      <td className={tdCls}>{displayText(r.ys)}</td>
+                      <td className={tdCls}>{displayText(normalizeYplxCode(r.ks))}</td>
+                      <td className={tdCls}>{displayText(normalizeYplxCode(r.ys))}</td>
                       <td className={tdCls}>{formatCellValue(typeof r.ghrq === 'string' ? r.ghrq.trim() || null : (r.ghrq ?? null), 'ghrq')}</td>
                       <td className={tdCls}>
                         {ghztLabel(r.ghzt)}
@@ -161,7 +164,7 @@ export function OutpRegSearch() {
                         {formatFee(r.ghf)} / {formatFee(r.zlf)} / {formatFee(r.ckf)} / {formatFee(r.gbf)}
                       </td>
                       <td className={`${tdCls} font-semibold`}>{formatFee(outpRegTotalFee(r))}</td>
-                      <td className={tdCls}>{displayText(r.brxz)}</td>
+                      <td className={tdCls}>{displayText(normalizeYplxCode(r.brxz))}</td>
                     </tr>
                   ))}
                 </tbody>
