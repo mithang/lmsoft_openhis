@@ -763,6 +763,9 @@ export interface BaseCrudConfig {
   fixedParams?: Record<string, string>;
   /** Trường tìm kiếm phụ (ngoài keyword mặc định). */
   searchFields?: BaseField[];
+  /** dot-1893: placeholder ô keyword theo gốc từng trang/tab (vd
+   * CommonLibrary txt_keyword_*); không khai = 'Tìm theo mã / tên'. */
+  keywordPlaceholder?: string;
   /** Ẩn ô keyword mặc định (action gốc không nhận keyword). */
   hideKeyword?: boolean;
   fields: BaseField[];
@@ -1630,7 +1633,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
-              placeholder="Tìm theo mã / tên"
+              placeholder={config.keywordPlaceholder ?? 'Tìm theo mã / tên'}
             />
           </label>
         ) : null}

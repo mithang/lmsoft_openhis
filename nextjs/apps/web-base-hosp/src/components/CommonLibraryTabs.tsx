@@ -67,13 +67,32 @@ import { BaseCrudClient, type BaseCrudConfig, type BaseField } from './BaseCrudC
  * SysCommonChargeCategoryForm py Ma dau chu; kem sweep toan
  * web-base-hosp nhan py/staffPY Ma-van -> Ma dau chu (goc
  * HOSP.Web Views khong co Ma-van, py luoi/form deu Ma dau chu).
+ * dot-1893: tab yp thêm 2 ô keyword phụ gốc txt_keyword_yp2
+ * placeholder Quy cách -> postData ypgg + txt_keyword_yp3
+ * placeholder Tên nhà sản xuất -> ycmc (gridList1 + reload,
+ * API CommonLibrary_GetGridJson đọc P ypgg/P ycmc sẵn, BFF
+ * sanitize không chặn 2 param này); khai text searchField
+ * ngoài fields trang như dot-1883 nên exact yp65 giữ nguyên,
+ * không defaultValue (ô gốc trống). Placeholder ô keyword
+ * chính từng tab đúng txt_keyword_* gốc qua keywordPlaceholder
+ * (yp Tên/Mã/Mã đầu chữ/Số chuẩn thuốc quốc gia, sfdl Tên,
+ * hc/sfxm Tên/Mã/Mã đầu chữ, yzpc Mã/Tên) thay placeholder
+ * chung. Tab hc KHÔNG thêm ô phụ: txt_keyword_hc2 placeholder
+ * Tên nhà sản xuất nhưng gridList3 gửi nhầm thành ypgg và ycmc
+ * đọc txt_keyword_yp3 của tab yp (reload đọc txt_keyword_hc3
+ * không tồn tại) — parity sao chép lỗi hay sửa theo ý nhãn
+ * chưa rõ, để residual quyết riêng, không tự đoán.
  */
 
 export const commonLibraryYpSearchFields: BaseField[] = [
   { name: 'zxyfl', label: 'Thuốc Đông - Tây y', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '01', label: 'Thuốc Tây' }, { value: '03', label: 'Thuốc Đông y' }] },
   { name: 'zt', label: 'Trạng thái hiệu lực', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '0', label: 'Vô hiệu' }, { value: '1', label: 'Hiệu lực' }] },
   { name: 'ypflCode', label: 'Phân loại thuốc', type: 'select', optionsAction: 'SysMedicineClassification_GetListSelectJson', optionsValueField: 'ypflCode', optionsLabelField: 'ypflmc', options: [{ value: '', label: 'Tất cả' }] },
+  { name: 'ypgg', label: 'Quy cách', placeholder: 'Quy cách' },
+  { name: 'ycmc', label: 'Tên nhà sản xuất', placeholder: 'Tên nhà sản xuất' },
 ];
+
+export const commonLibraryYpKeywordPlaceholder = 'Tên/Mã/Mã đầu chữ/Số chuẩn thuốc quốc gia';
 
 export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', BaseCrudConfig> = {
   sfdl: {
@@ -81,6 +100,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     description:
       'Nhóm thu phí lớn trong thư viện dùng chung + đồng bộ các nhóm đã chọn vào cơ sở hiện tại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.',
     listAction: 'ChargeCategory_GetTreeGridJson',
+    keywordPlaceholder: 'Tên',
     fixedParams: { libraryScope: 'common' },
     libraryScope: true,
     formAction: 'ChargeCategory_GetFormJson',
@@ -120,6 +140,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       'Vật tư (nhóm lớn 18) trong thư viện dùng chung + đồng bộ các vật tư đã chọn vào cơ sở hiện tại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.',
     listAction: 'CommonLibrary_GetGridJson',
     fixedParams: { dlCode: '18' },
+    keywordPlaceholder: 'Tên/Mã/Mã đầu chữ',
     searchFields: [{ name: 'zt', label: 'Trạng thái hiệu lực', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '0', label: 'Vô hiệu' }, { value: '1', label: 'Hiệu lực' }] }],
     libraryScope: true,
     formAction: 'CommonLibrary_GetFormJson',
@@ -205,6 +226,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     description:
       'Hạng mục thu phí trong thư viện dùng chung + đồng bộ các hạng mục đã chọn vào cơ sở hiện tại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.',
     listAction: 'SysChargeItem_GetGridJson',
+    keywordPlaceholder: 'Tên/Mã/Mã đầu chữ',
     fixedParams: { libraryScope: 'common' },
     libraryScope: true,
     formAction: 'SysChargeItem_GetFormJson',
@@ -265,6 +287,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     description:
       'Tần suất y lệnh trong thư viện dùng chung + đồng bộ các tần suất đã chọn vào cơ sở hiện tại. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.',
     listAction: 'SysMedicalOrderFrequency_GetGridJson',
+    keywordPlaceholder: 'Mã/Tên',
     fixedParams: { libraryScope: 'common' },
     libraryScope: true,
     formAction: 'SysMedicalOrderFrequency_GetFormJson',
@@ -312,7 +335,7 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
   const [active, setActive] = useState<TabKey>('yp');
   const config =
     active === 'yp'
-      ? { ...medicineConfig, searchFields: commonLibraryYpSearchFields }
+      ? { ...medicineConfig, searchFields: commonLibraryYpSearchFields, keywordPlaceholder: commonLibraryYpKeywordPlaceholder }
       : commonLibraryTabConfigs[active];
   return (
     <div className="mt-4 min-w-0 max-w-full">

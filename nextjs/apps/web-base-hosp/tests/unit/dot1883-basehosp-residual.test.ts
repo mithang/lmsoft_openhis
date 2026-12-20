@@ -95,7 +95,8 @@ describe('dot-1883 BaseHosp CommonLibrary loc zxyfl/zt/ypflCode/sfdl + sweep Ma 
   });
 
   it('FE yp 3 select dung thu tu/nhan/option, khong defaultValue (Tat ca nhu goc)', () => {
-    expect(commonLibraryYpSearchFields.map((f) => f.name)).toEqual(['zxyfl', 'zt', 'ypflCode']);
+    // dot-1893 them ypgg/ycmc text sau 3 select dot-1883.
+    expect(commonLibraryYpSearchFields.map((f) => f.name)).toEqual(['zxyfl', 'zt', 'ypflCode', 'ypgg', 'ycmc']);
     const [zxyfl, zt, ypfl] = commonLibraryYpSearchFields;
     expect(zxyfl).toMatchObject({ label: 'Thuốc Đông - Tây y', type: 'select' });
     expect(zxyfl.options).toEqual([
@@ -118,7 +119,7 @@ describe('dot-1883 BaseHosp CommonLibrary loc zxyfl/zt/ypflCode/sfdl + sweep Ma 
       options: [{ value: '', label: 'Tất cả' }],
     });
     for (const f of commonLibraryYpSearchFields) expect(f.defaultValue).toBeUndefined();
-    expect(tabs).toContain('{ ...medicineConfig, searchFields: commonLibraryYpSearchFields }');
+    expect(tabs).toContain('searchFields: commonLibraryYpSearchFields'); // dot-1893 kem keywordPlaceholder trong spread
     expect(page).not.toContain('searchFields');
   });
 
