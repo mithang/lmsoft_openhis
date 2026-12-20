@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { callHerp } from '@/lib/herp-api';
 import { herpContextFromSession, herpResultCount } from '@/lib/herp-bff';
+import { withSessionRefresh } from '@/lib/session';
 
 /**
  * GET /api/herp/stock — tồn kho vật tư thật qua Herp.API WarehouseStorage
@@ -26,11 +27,14 @@ export async function GET(req: NextRequest) {
       ctx,
       'paged',
     );
-    return NextResponse.json({ ok: true, data, count: herpResultCount(data) });
+    return withSessionRefresh(req, NextResponse.json({ ok: true, data, count: herpResultCount(data) }));
   } catch (e) {
-    return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
-      { status: 502 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
+        { status: 502 },
+      ),
     );
   }
 }

@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchOrgsData } from '@/lib/orgs';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from '@/lib/session';
 
 /**
  * GET /api/orgs — tổ chức hiện tại + tổ chức con (BaseAPI thật, dot-58 #63).
@@ -22,9 +22,9 @@ export async function GET(req: NextRequest) {
   }
   try {
     const data = await fetchOrgsData(operator);
-    return NextResponse.json({ ok: true, data });
+    return withSessionRefresh(req, NextResponse.json({ ok: true, data }));
   } catch (e) {
     const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');
-    return NextResponse.json({ ok: false, error: 'Không tải được danh sách tổ chức thật', detail }, { status: 502 });
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Không tải được danh sách tổ chức thật', detail }, { status: 502 }));
   }
 }

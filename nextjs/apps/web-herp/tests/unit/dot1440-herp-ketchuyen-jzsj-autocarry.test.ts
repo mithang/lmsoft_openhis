@@ -163,21 +163,20 @@ describe('dot-1440 Herp ket-chuyen jzsj select + kiem-ke autoCarryDown', () => {
   });
 
   it('trang kiem-ke: checkbox mặc định 1, EndInventory từ search, bỏ =0 cố định', () => {
-    const page = read('src/app/kho/kiem-ke/page.tsx');
-    expect(page).toContain(
-      "{ name: 'autoCarryDown', label: 'Tự động kết chuyển', type: 'checkbox', defaultValue: '1', uncheckedValue: '0', excludeFromSearch: true }",
-    );
-    expect(page).toContain(
-      "{ label: 'Kết thúc kiểm kê', action: 'EndInventory', paramsFromSearch: { pdId: 'pdId', autoCarryDown: 'autoCarryDown' }, numberParams: ['pdId'], confirm: 'Kết thúc kiểm kê?', confirmFromSearch: { field: 'autoCarryDown', value: '1', message: 'Xác nhận tự động tạo kết chuyển?' } }",
-    );
+    // Merge 1320 (CONDITIONAL): checkbox autoCarryDown + End/Cancel nay
+    // ở KiemKeClient; mặc định checked, chuỗi '1'/'0', confirm khi checked.
+    expect(read('src/app/kho/kiem-ke/page.tsx')).toContain('<KiemKeClient />');
+    const page = read('src/components/KiemKeClient.tsx');
+    expect(page).toContain('const [autoCarryDown, setAutoCarryDown] = useState(true);');
+    expect(page).toContain('Tự động kết chuyển khi kết thúc');
+    expect(page).toContain("cancelOrEnd('EndInventory')");
+    expect(page).toContain("autoCarryDown: autoCarryDown ? '1' : '0'");
+    expect(page).toContain('Hệ thống sẽ tự động kết chuyển kho sau khi kết thúc.');
     expect(page).not.toContain("autoCarryDown: '=0'");
-    // numberParams chỉ pdId: autoCarryDown phải giữ chuỗi '1'/'0'.
+    // autoCarryDown giữ chuỗi '1'/'0', không ép số.
     expect(page).not.toContain("numberParams: ['pdId', 'autoCarryDown']");
-    // Cancel giữ nguyên dot-1429/1431, pdId select giữ nguyên.
-    expect(page).toContain(
-      "{ label: 'Hủy kiểm kê', action: 'CancelInventory', paramsFromSearch: { pdId: 'pdId' }, numberParams: ['pdId']",
-    );
-    expect(page).toContain("optionsAction: 'InventoryDates'");
+    expect(page).toContain("cancelOrEnd('CancelInventory')");
+    expect(page).toContain("bffGet('InventoryDates', wh ? { warehouseId: wh } : {})");
   });
 
   it('HerpViews: excludeFromSearch không vào query lưới, confirm động theo search', () => {

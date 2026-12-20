@@ -9,6 +9,7 @@ import {
   submitHerpSysConfig,
 } from '@/lib/herp-api';
 import { herpContextFromSession, herpResultCount } from '@/lib/herp-bff';
+import { withSessionRefresh } from '@/lib/session';
 
 /**
  * /api/he-thong — hệ thống Herp SysConfig/SysLog/SysRole (dot-163, mẫu
@@ -33,16 +34,22 @@ export async function GET(req: NextRequest) {
     else if (action === 'log') data = sanitizeHerpSysLogGrid(await getHerpSysLogGrid(keyword, page, rows, ctx));
     else if (action === 'role') data = await getHerpSysRoleGrid(keyword, page, rows, ctx);
     else {
-      return NextResponse.json(
-        { ok: false, error: `Thao tác không hợp lệ: ${action || '(thiếu action)'}` },
-        { status: 400 },
+      return withSessionRefresh(
+        req,
+        NextResponse.json(
+          { ok: false, error: `Thao tác không hợp lệ: ${action || '(thiếu action)'}` },
+          { status: 400 },
+        ),
       );
     }
-    return NextResponse.json({ ok: true, data, count: herpResultCount(data) });
+    return withSessionRefresh(req, NextResponse.json({ ok: true, data, count: herpResultCount(data) }));
   } catch (e) {
-    return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
-      { status: 502 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
+        { status: 502 },
+      ),
     );
   }
 }
@@ -59,15 +66,18 @@ export async function POST(req: NextRequest) {
   }
   const parsed = SubmitSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Thiếu mã/giá trị cấu hình' }, { status: 400 });
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Thiếu mã/giá trị cấu hình' }, { status: 400 }));
   }
   try {
     const data = await submitHerpSysConfig(parsed.data.code, parsed.data.value, ctx);
-    return NextResponse.json({ ok: true, data, message: 'Đã cập nhật cấu hình hệ thống' });
+    return withSessionRefresh(req, NextResponse.json({ ok: true, data, message: 'Đã cập nhật cấu hình hệ thống' }));
   } catch (e) {
-    return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không lưu được cấu hình hệ thống') },
-      { status: 502 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: friendlyErrorMessage(e, 'Không lưu được cấu hình hệ thống') },
+        { status: 502 },
+      ),
     );
   }
 }

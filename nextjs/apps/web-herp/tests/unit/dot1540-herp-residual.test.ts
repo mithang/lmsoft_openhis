@@ -72,8 +72,10 @@ describe('dot-1540 Herp residual ack/kfList/lai-lo', () => {
       { value: 'K1', label: 'Kho dược' },
       { value: 'K2', label: 'Kho VT' },
     ]);
+    // Merge 1320 (CONDITIONAL): kiem-ke chuyển KiemKeClient (khóa riêng
+    // dưới), 5 trang HerpGridView còn lại giữ KF_SELECTOR nguyên văn.
     for (const page of [
-      'src/app/kho/het-han/page.tsx', 'src/app/kho/kiem-ke/page.tsx',
+      'src/app/kho/het-han/page.tsx',
       'src/app/kho/thong-ke/page.tsx', 'src/app/kho/ton-kho/page.tsx',
       'src/app/lai-lo/page.tsx', 'src/app/page.tsx',
     ]) {
@@ -92,11 +94,19 @@ describe('dot-1540 Herp residual ack/kfList/lai-lo', () => {
       'await bffGet(f.optionsAction as string, { [changedName]: changedValue })',
     );
     expect(views).toContain('paramsFromSearchOptional?:');
-    const kiem = read('src/app/kho/kiem-ke/page.tsx');
-    expect(kiem).toContain("optionsDependsOn: 'warehouseId'");
-    expect(
-      kiem.match(/paramsFromSearchOptional: \{ warehouseId: 'warehouseId' \}/g),
-    ).toHaveLength(3);
+    // Merge 1320 (CONDITIONAL): chọn kho port vào KiemKeClient —
+    // CurrentUserKfList kfId/kfName, tự chọn kho đầu, đổi kho nạp lại
+    // InventoryDates theo warehouseId, Start/Cancel/End gửi warehouseId.
+    expect(read('src/app/kho/kiem-ke/page.tsx')).toContain('<KiemKeClient />');
+    const kiem = read('src/components/KiemKeClient.tsx');
+    expect(kiem).toContain("bffGet('CurrentUserKfList', {})");
+    expect(kiem).toContain('kfId: String(r.kfId');
+    expect(kiem).toContain('kfName: String(r.kfName');
+    expect(kiem).toContain('kfList[0]?.kfId');
+    expect(kiem).toContain("bffGet('InventoryDates', wh ? { warehouseId: wh } : {})");
+    expect(kiem).toContain("reloadDates('', filters, theoLo, e.target.value)");
+    expect(kiem).toContain("bffPost('StartInventory', warehouseId ? { warehouseId } : {})");
+    expect(kiem).toContain('if (warehouseId) payload.warehouseId = warehouseId;');
     const thong = read('src/app/kho/thong-ke/page.tsx');
     expect(thong.match(/optionsDependsOn: 'warehouseId'/g)).toHaveLength(2);
   });

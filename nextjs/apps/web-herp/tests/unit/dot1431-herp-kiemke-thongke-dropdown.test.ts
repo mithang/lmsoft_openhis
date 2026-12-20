@@ -162,20 +162,19 @@ describe('dot-1431 Herp dropdown mốc kiểm kê/kết chuyển', () => {
   });
 
   it('trang wire select thật, bỏ nhập tay, giữ Cancel/End + guard', () => {
-    const kiem = read('src/app/kho/kiem-ke/page.tsx');
-    expect(kiem).toContain(
-      "{ name: 'pdId', label: 'Ngày kiểm kê', type: 'select', optionsAction: 'InventoryDates', optionsValueKey: 'pdId', optionsTextKey: 'pdsj'",
-    );
-    expect(kiem).toContain('optionsAutoSelectFirst: true');
+    // Merge 1320 (CONDITIONAL): select pdId/InventoryDates + Cancel/End
+    // nay ở KiemKeClient (theirs) + port chọn kho; khóa chuỗi tương đương.
+    expect(read('src/app/kho/kiem-ke/page.tsx')).toContain('<KiemKeClient />');
+    const kiem = read('src/components/KiemKeClient.tsx');
+    expect(kiem).toContain("bffGet('InventoryDates', wh ? { warehouseId: wh } : {})");
+    expect(kiem).toContain('Ngày kiểm kê');
+    expect(kiem).toContain('String(list[0].pdId)');
     expect(kiem).not.toContain("name: 'pdId', label: 'Mã phiếu kiểm kê', type: 'number'");
     expect(kiem).not.toContain("{ label: 'Ngày kiểm kê', action: 'InventoryDates' }");
-    expect(kiem).toContain(
-      "{ label: 'Hủy kiểm kê', action: 'CancelInventory', paramsFromSearch: { pdId: 'pdId' }, numberParams: ['pdId']",
-    );
-    // dot-1440: autoCarryDown từ checkbox gốc mặc định '1', không '=0' cố định.
-    expect(kiem).toContain(
-      "{ label: 'Kết thúc kiểm kê', action: 'EndInventory', paramsFromSearch: { pdId: 'pdId', autoCarryDown: 'autoCarryDown' }, numberParams: ['pdId']",
-    );
+    expect(kiem).toContain("cancelOrEnd('CancelInventory')");
+    expect(kiem).toContain('pdId: Number(pdId)');
+    // dot-1440: autoCarryDown mặc định checked, gửi chuỗi '1'/'0'.
+    expect(kiem).toContain("autoCarryDown: autoCarryDown ? '1' : '0'");
     expect(kiem).not.toContain("autoCarryDown: '=0'");
 
     const thong = read('src/app/kho/thong-ke/page.tsx');

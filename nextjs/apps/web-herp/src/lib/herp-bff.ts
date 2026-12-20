@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { HERP_READ_ACTIONS, HERP_WRITE_ACTIONS, sanitizeHerpPayload, wrapHerpParamPayload } from './herp-actions';
 import { callHerp, identityFromOperator, type HerpCallContext } from './herp-api';
-import { getSession, SESSION_COOKIE } from './session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
 
 /**
  * Khung BFF Herp dot-146: GET /api/herp?action=<đọc>&... , POST /api/herp
@@ -32,6 +32,16 @@ export function herpResultCount(data: unknown): number {
   return data == null ? 0 : 1;
 }
 
+/**
+ * dot-1282 (residual dot-533/dot-511 #7b): mọi response dispatch SAU
+ * guard đều bọc withSessionRefresh (helper chung ở session.ts, dot-1296
+ * export cho 9 route ngoài dispatch) để cookie browser đồng bộ mốc
+ * slide phía server; 401 của guard trả trần, không Set-Cookie. KHÔNG
+ * gắn ở middleware: edge không đọc được store in-memory, refresh mù
+ * theo sự hiện diện của cookie sẽ gia hạn cả cookie chết/giả và chặn
+ * sso-adopt (middleware chỉ adopt khi KHÔNG có cookie session).
+ */
+
 async function dispatch(
   req: NextRequest,
   allowlist: Record<string, 'paged' | 'rows' | 'row' | 'ack' | 'any'>,
@@ -44,9 +54,12 @@ async function dispatch(
   }
   const kind = allowlist[action];
   if (!kind) {
-    return NextResponse.json(
-      { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
-      { status: 403 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
+        { status: 403 },
+      ),
     );
   }
   try {
@@ -63,11 +76,17 @@ async function dispatch(
       }
     }
     const data = await callHerp(action, payload, ctx, kind);
-    return NextResponse.json({ ok: true, data, count: herpResultCount(data) });
+    return withSessionRefresh(
+      req,
+      NextResponse.json({ ok: true, data, count: herpResultCount(data) }),
+    );
   } catch (e) {
-    return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
-      { status: 502 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
+        { status: 502 },
+      ),
     );
   }
 }
@@ -86,13 +105,13 @@ export async function herpBffPost(req: NextRequest): Promise<NextResponse> {
     if (!herpContextFromSession(req)) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 });
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 }));
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     if (!herpContextFromSession(req)) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 });
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 }));
   }
   const { action, ...rest } = body as Record<string, unknown>;
   return dispatch(req, HERP_WRITE_ACTIONS, typeof action === 'string' ? action : '', rest);

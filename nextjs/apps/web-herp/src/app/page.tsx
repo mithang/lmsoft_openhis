@@ -114,7 +114,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/kho/xuat-kho', name: 'Xuất kho', desc: 'Xuất vật tư khỏi kho cho khoa sử dụng.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/kho/cap-phat', name: 'Cấp phát cho khoa', desc: 'Khoa xin lĩnh, kho duyệt và cấp phát vật tư.', status: 'Dữ liệu thật qua API gốc' },
     { href: '/kho/ton-kho', name: 'Tồn kho', desc: 'Tồn kho theo kho, theo lô và hạn dùng.', status: 'Dữ liệu thật qua API gốc' },
-    { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ: bắt đầu, nhập thực tế, kết thúc.', status: 'Dữ liệu thật qua API gốc' },
+    { href: '/kho/kiem-ke', name: 'Kiểm kê kho', desc: 'Kiểm kê định kỳ: bắt đầu, sửa số thực tế và lưu, hủy/kết thúc đợt.', status: 'Dữ liệu thật qua API gốc' },
     // dot-1708: đúng một entry quá/hết hạn theo cấp kho hiện tại
     // như HomeApp gốc (cấp 1 -> het-han, còn lại -> ton-kho?ygq);
     // trước hiện cả hai vô điều kiện.

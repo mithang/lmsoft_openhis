@@ -152,25 +152,25 @@ describe('dot-1429 Herp param wrap kiem-ke/thong-ke', () => {
   });
 
   it('searchFields khớp DTO, rowActions pdId từ search, columns giữ nguyên', () => {
-    const kiem = read('src/app/kho/kiem-ke/page.tsx');
-    // dot-1440: thêm checkbox autoCarryDown (excludeFromSearch).
-    expect(searchNames(kiem)).toEqual(['warehouseId', 'pdId', 'keyWord', 'autoCarryDown']);
+    // Merge 1320 (CONDITIONAL): kiem-ke theirs KiemKeClient + port
+    // chọn kho dot-1540 — assertion cũ trỏ sang KiemKeClient, không xóa.
+    const kiemPage = read('src/app/kho/kiem-ke/page.tsx');
+    expect(kiemPage).toContain('<KiemKeClient />');
+    const kiem = read('src/components/KiemKeClient.tsx');
+    expect(kiem).toContain("bffGet('CurrentUserKfList', {})");
+    expect(kiem).toContain('kfId');
+    expect(kiem).toContain('kfName');
+    expect(kiem).toContain("bffGet('InventoryDates', wh ? { warehouseId: wh } : {})");
     expect(kiem).not.toContain("name: 'kssj'");
     expect(kiem).not.toContain("name: 'jssj'");
-    expect(kiem).toContain("action: 'InventoryQueryList', columns: INVENTORY_COLUMNS");
-    expect(kiem).toContain(
-      "{ label: 'Hủy kiểm kê', action: 'CancelInventory', paramsFromSearch: { pdId: 'pdId' }, numberParams: ['pdId']",
-    );
-    // dot-1440: autoCarryDown từ checkbox gốc mặc định '1', không '=0' cố định.
-    expect(kiem).toContain(
-      "{ label: 'Kết thúc kiểm kê', action: 'EndInventory', paramsFromSearch: { pdId: 'pdId', autoCarryDown: 'autoCarryDown' }, numberParams: ['pdId']",
-    );
+    expect(kiem).toContain("bffPost(action, payload)");
+    expect(kiem).toContain("cancelOrEnd('CancelInventory')");
+    // dot-1440: autoCarryDown mặc định checked, gửi chuỗi '1'/'0'.
+    expect(kiem).toContain('useState(true)');
+    expect(kiem).toContain("autoCarryDown: autoCarryDown ? '1' : '0'");
     expect(kiem).not.toContain("autoCarryDown: '=0'");
     expect(kiem).not.toContain("params: { pdId: 'pdId' }");
-    // dot-1431: nút toolbar 'Ngày kiểm kê' workaround bỏ, InventoryDates
-    // thành nguồn select pdId (khóa ở dot1431 test).
     expect(kiem).not.toContain("{ label: 'Ngày kiểm kê', action: 'InventoryDates' }");
-    expect(kiem).toContain("optionsAction: 'InventoryDates'");
 
     const thong = read('src/app/kho/thong-ke/page.tsx');
     expect(searchNames(thong)).toEqual(['warehouseId', 'ksjzsj', 'jsjzsj', 'srm']);

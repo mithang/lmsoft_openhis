@@ -143,8 +143,13 @@ describe('dot-1560 Herp residual auto-grid + mxyx/ygq', () => {
       'if ((search[rule.field] ?? \'\').trim() === rule.whenValue) detailParams[k] = rule.value;',
     );
     // Checkbox thường (autoCarryDown/form) giữ mặc định '1'/'0'.
-    expect(read('src/app/kho/kiem-ke/page.tsx')).toContain(
-      "{ name: 'autoCarryDown', label: 'Tự động kết chuyển', type: 'checkbox', defaultValue: '1', uncheckedValue: '0', excludeFromSearch: true }",
+    // Merge 1320 (CONDITIONAL): autoCarryDown nay ở KiemKeClient,
+    // mặc định checked (useState(true)) gửi chuỗi '1'/'0'.
+    expect(read('src/components/KiemKeClient.tsx')).toContain(
+      'const [autoCarryDown, setAutoCarryDown] = useState(true);',
+    );
+    expect(read('src/components/KiemKeClient.tsx')).toContain(
+      "autoCarryDown: autoCarryDown ? '1' : '0'",
     );
   });
 });

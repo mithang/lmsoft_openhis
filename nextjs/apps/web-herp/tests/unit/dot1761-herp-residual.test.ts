@@ -25,7 +25,8 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const readRepo = (rel: string) =>
   readFileSync(join(process.cwd(), '..', '..', '..', rel), 'utf8');
 const views = read('src/components/HerpViews.tsx');
-const page = read('src/app/kho/kiem-ke/page.tsx');
+const page = read('src/components/KiemKeClient.tsx');
+const kiemPage = read('src/app/kho/kiem-ke/page.tsx');
 
 describe('dot-1761 Herp residual StartInventory refresh pdId', () => {
   it('ack inventory.pdId exact: số/chuỗi nhận, null treo phiếu/biến thể casing không nhận', () => {
@@ -67,12 +68,14 @@ describe('dot-1761 Herp residual StartInventory refresh pdId', () => {
   });
 
   it('wiring: 3 nút kiem-ke khai refresh, HerpViews nạp lại + tải lưới theo phiếu mới; exact13', () => {
-    expect(page).toContain(
-      "refreshSearchSelect: { field: 'pdId', ackKey: 'inventory', ackValueKey: 'pdId', ackTextKey: 'pdsj' }",
-    );
-    expect(page.match(/refreshSearchSelect: \{ field: 'pdId' \}/g)).toHaveLength(2);
-    expect(page).toContain("optionsAction: 'InventoryDates'");
-    expect(page).toContain("optionsDependsOn: 'warehouseId'");
+    // Merge 1320 (CONDITIONAL): refresh pdId nay là reloadDates trong
+    // KiemKeClient — Start chọn phiếu mới từ ack, Cancel/End nạp lại
+    // danh sách phiếu của kho đã chọn (tương đương refreshSearchSelect).
+    expect(kiemPage).toContain('<KiemKeClient />');
+    expect(page).toContain('reloadDates(newPdId, filters, theoLo, warehouseId)');
+    expect(page).toContain("reloadDates('', filters, theoLo, warehouseId)");
+    expect(page).toContain("bffGet('InventoryDates', wh ? { warehouseId: wh } : {})");
+    expect(page).toContain("bffGet('CurrentUserKfList', {})");
     expect(views).toContain('refreshSearchSelect?: {');
     expect(views).toContain('herpAckNestedSelectValue(data, refresh.ackKey, refresh.ackValueKey)');
     expect(views).toContain('herpRefreshedSelectValue(');
