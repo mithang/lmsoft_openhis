@@ -56,8 +56,11 @@ builder.Services.AddTransient<IJWTService, HSJWTService>();
 
 var app = builder.Build();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 
 #region Ủy quyền xác thực
