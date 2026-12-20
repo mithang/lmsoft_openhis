@@ -41,10 +41,26 @@ export async function GET(req: NextRequest) {
       // Tên cơ sở thật thay GUID thô (dot-179); OrgList lỗi thì menu vẫn trả.
       getOrgList(operator).catch(() => []),
     ]);
-    const organizeName =
-      orgs.find((o) => o.organizeId && organizeId && o.organizeId.toLowerCase() === organizeId.toLowerCase())?.name ??
-      orgs[0]?.name ??
-      null;
+    // dot-1851: mặt còn lại dot-1592 (chon-co-so đã bỏ fallback cơ
+    // sở đầu danh sách) — route này vẫn lấy tên cơ sở đầu tiên khi không
+    // cơ sở nào khớp phiên (kể cả organizeId phiên null) nên Shell
+    // hiện tên cơ sở khác như cơ sở hiện tại; đồng thời chỉ khớp
+    // organizeId, thiếu topOrganizeId như chon-co-so nên dòng cơ sở
+    // con có topOrganizeId = phiên vẫn trượt khớp rồi rơi fallback.
+    // Nay chỉ nhận dòng khớp organizeId/topOrganizeId (không phân
+    // biệt hoa/thường như cũ), không khớp/lỗi OrgList (catch [] ở
+    // trên) thì organizeName null trung thực; tên rỗng/toàn khoảng
+    // trắng cũng null như dot-1451 thay vì chuỗi trắng Shell hiện
+    // trống. Menu nodes/guard/wording giữ nguyên.
+    const matchedOrg = organizeId
+      ? orgs.find((o) =>
+          [o.organizeId, o.topOrganizeId].some(
+            (id) => id && id.toLowerCase() === organizeId.toLowerCase(),
+          ),
+        )
+      : undefined;
+    const matchedName = matchedOrg?.name;
+    const organizeName = matchedName?.trim() ? matchedName : null;
     return NextResponse.json({
       ok: true,
       data: {
