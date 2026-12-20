@@ -157,6 +157,10 @@ export function CatalogClient({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
+  // dot-1958: lỗi tải từng không có đường thử lại (ErrorState không
+  // onRetry như UsersClient) — phải tải lại cả trang; nonce tăng để
+  // effect chạy lại, guard cancelled cũ vẫn chống response muộn.
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -192,7 +196,7 @@ export function CatalogClient({
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, reloadNonce]);
 
   const filtered = useMemo(() => {
     if (!rows) return [];
@@ -228,7 +232,11 @@ export function CatalogClient({
   if (loadError) {
     return (
       <div data-testid={`${safeTestId}-error`}>
-        <ErrorState title="Không tải được danh sách" description={loadError} />
+        <ErrorState
+          title="Không tải được danh sách"
+          description={loadError}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+        />
         <p className="mt-2 text-sm text-slate-600">Nguồn: {source}</p>
       </div>
     );

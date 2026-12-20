@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppButton } from '@his-next/ui-web';
 
@@ -8,8 +8,13 @@ export function LogoutButton() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // dot-1958: guard chỉ bằng state busy — 2 click trước khi render
+  // lại cùng thấy busy=false nên POST đăng xuất 2 lần; ref khóa ngay
+  // như CisWriteForm/LoginForm, mở lại khi lỗi để thử lại.
+  const submittingRef = useRef(false);
   async function logout() {
-    if (busy) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -24,6 +29,7 @@ export function LogoutButton() {
       router.refresh();
     } catch {
       setError('Chưa đăng xuất được, vui lòng thử lại.');
+      submittingRef.current = false;
       setBusy(false);
     }
   }

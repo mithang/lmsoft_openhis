@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   areaCodeValue,
-  areaOptionLabel,
+  areaOptionsFromAreas,
   filterRelationsByArea,
   filterRelationsByKeyword,
   groupRelationsByArea,
@@ -162,9 +162,10 @@ export function WardBedClient() {
           className="max-w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
         >
           <option value={ALL_AREAS}>Tất cả các khu</option>
-          {areas.map((a, ai) => (
-            <option key={`${a.bqId ?? areaCodeValue(a.bqCode) ?? ''}-${ai}`} value={areaCodeValue(a.bqCode)} disabled={!areaCodeValue(a.bqCode)}>
-              {areaOptionLabel(a)}
+          {/* dot-1958: dedupe option trùng mã đệm/không mã (thẻ khu dưới vẫn mọi dòng). */}
+          {areaOptionsFromAreas(areas).map((o, oi) => (
+            <option key={`${o.code}-${oi}`} value={o.code} disabled={o.disabled}>
+              {o.label}
             </option>
           ))}
         </select>

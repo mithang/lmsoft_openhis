@@ -38,6 +38,10 @@ function text(v: unknown): string {
 export function UserDetailClient({ account }: { account: string }) {
   const [row, setRow] = useState<UserRow | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // dot-1958: lỗi tải hồ sơ từng không có đường thử lại tại chỗ như
+  // danh sách người dùng (onRetry dot-1951/UsersClient); nonce tăng
+  // để effect chạy lại, guard cancelled cũ vẫn chống response muộn.
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,12 +78,16 @@ export function UserDetailClient({ account }: { account: string }) {
     return () => {
       cancelled = true;
     };
-  }, [account]);
+  }, [account, reloadNonce]);
 
   if (loadError) {
     return (
       <div data-testid="nguoi-dung-detail-error">
-        <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
+        <ErrorState
+          title="Không tải được hồ sơ người dùng"
+          description={loadError}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+        />
         <p className="mt-4">
           <Link prefetch={false} href="/nguoi-dung" className="text-sm font-medium text-teal-800 underline hover:text-teal-900">
             ← Quay lại danh sách người dùng

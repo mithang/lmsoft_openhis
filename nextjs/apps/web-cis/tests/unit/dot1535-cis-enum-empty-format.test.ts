@@ -99,8 +99,11 @@ describe('dot-1535 selector khu bệnh', () => {
 
   it('client: value đã trim, option không mã disabled', () => {
     const client = read('components/WardBedClient.tsx');
-    expect(client).toContain('value={areaCodeValue(a.bqCode)}');
-    expect(client).toContain('disabled={!areaCodeValue(a.bqCode)}');
-    expect(client).toContain('{areaOptionLabel(a)}');
+    // dot-1958: option qua areaOptionsFromAreas (dedupe mã đệm) —
+    // value/label/disabled lấy từ option đã chuẩn hoá, nhãn vẫn do
+    // areaOptionLabel sinh trong lib (khóa ở test trên + dot1958).
+    expect(client).toContain('areaOptionsFromAreas(areas).map((o, oi)');
+    expect(client).toContain('value={o.code} disabled={o.disabled}');
+    expect(client).toContain('{o.label}');
   });
 });

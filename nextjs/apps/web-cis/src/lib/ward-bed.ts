@@ -115,6 +115,35 @@ export function areaOptionLabel(area: PatiArea): string {
   return name || code || '—';
 }
 
+/** Option dropdown khu bệnh (dot-1958): mã đệm ' K1 '/'K1' từng
+ * thành 2 option cùng value (chọn không phân biệt được, nhãn có thể
+ * khác nhau) và nhiều khu không mã thành nhiều option '—' disabled
+ * trùng nhau. Dedupe theo mã đã trim (khớp đúng filterRelationsByArea
+ * so mã trim, không gộp hoa/thường vì lọc client phân biệt), giữ thứ
+ * tự đầu; dòng trùng mã đến sau có tên thật nâng nhãn khi nhãn đầu
+ * chỉ lùi mã/'—' như deptOptionsFromRows dot-1951. Thẻ khu/đếm khu
+ * vẫn hiện mọi dòng gốc, chỉ dropdown dedupe. */
+export function areaOptionsFromAreas(
+  areas: PatiArea[],
+): { code: string; label: string; disabled: boolean }[] {
+  const seen = new Map<string, { code: string; label: string; disabled: boolean }>();
+  for (const area of areas) {
+    const code = areaCodeValue(area.bqCode);
+    const label = areaOptionLabel(area);
+    const existing = seen.get(code);
+    if (!existing) {
+      seen.set(code, { code, label, disabled: code === '' });
+    } else if (
+      (existing.label === existing.code || existing.label === '—') &&
+      label !== code &&
+      label !== '—'
+    ) {
+      seen.set(code, { code, label, disabled: code === '' });
+    }
+  }
+  return [...seen.values()];
+}
+
 /** Gắn quan hệ khoa–khu vào từng khu theo mã khu (`bq` = `bqCode`).
  * dot-1563: khu không mã (option selector đã disabled dot-1535) không
  * nhận quan hệ bq rỗng/chỉ-khoảng-trắng — '' === '' từng ghép khoa

@@ -64,9 +64,11 @@ describe('dot-1951 race/applied source-lock', () => {
     const s = src('components/DrugUsageDictionary.tsx');
     expect(s).toContain('} else if (isLatest()) {');
     expect(s.match(/\} else if \(isLatest\(\)\) \{/g)).toHaveLength(2);
-    expect(s).not.toContain(
-      "setFormError('Không kết nối được máy chủ, vui lòng thử lại');\n      setFormLoading(false);\n    }\n  }, []);",
-    );
+    // dot-1958 fix-forward (verify dot-1951 CONDITIONAL): needle âm
+    // cũ khớp cả parent lẫn tip (comment nằm trước setFormError) nên
+    // đỏ tại tip; needle phân biệt thật là nhánh else không guard.
+    expect(s).not.toContain('} else {\n      setFormError');
+    expect(s).not.toContain('} else {\n      setUsageError');
   });
 
   it('applied trùng ở trang 1 tải thẳng, Users trim khi áp', () => {
