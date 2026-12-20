@@ -96,6 +96,16 @@ export function HerpSysConfigClient() {
   // theo closure lúc bấm lưu (ô tìm kiếm không disabled khi lưu).
   const keywordRef = useRef(keyword);
   keywordRef.current = keyword;
+  // dot-1937: busy state khóa nút chưa đủ chống Enter/bấm đúp
+  // xếp hàng trước khi render — ref claim đồng bộ trước POST
+  // chặn lần lưu thứ hai; identity code/value tươi nhất để
+  // msg/lỗi về muộn không hiện cạnh ô đã sửa/bấm dòng khác
+  // lúc chờ POST (tải lại lưới theo keywordRef giữ nguyên).
+  const saveBusyRef = useRef(false);
+  const codeRef = useRef(code);
+  codeRef.current = code;
+  const valueRef = useRef(value);
+  valueRef.current = value;
 
   const load = useCallback(async (kw: string) => {
     const seq = ++configSeq.current;
@@ -182,12 +192,18 @@ export function HerpSysConfigClient() {
           className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3"
           onSubmit={async (e) => {
             e.preventDefault();
+            // dot-1937: đang lưu thì submit lặp không confirm/
+            // POST trùng, không vô hiệu tải lại của lần đang chờ.
+            if (saveBusyRef.current) return;
             // dot-321: trống chặn tiếng Việt trước hộp xác nhận, không gọi API.
             if (!code.trim()) { configSeq.current += 1; setError('Vui lòng nhập Mã cấu hình'); return; }
             if (!window.confirm('Lưu cấu hình? Thao tác ghi vào dữ liệu thật.')) return;
             // dot-1831: bắt đầu lưu là ý định mới nhất — load cũ
             // đang chờ không ghi đè kết quả/lỗi lưu; tải lại sau
             // lưu thành công là dispatch mới nên vẫn áp như cũ.
+            const capturedCode = code;
+            const capturedValue = value;
+            saveBusyRef.current = true;
             configSeq.current += 1;
             setBusy(true);
             setMsg('');
@@ -202,11 +218,19 @@ export function HerpSysConfigClient() {
                 | { ok?: boolean; message?: string; error?: string }
                 | null;
               if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
-              setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');
+              // dot-1937: chỉ hiện msg khi ô còn nguyên code/
+              // value lúc bấm lưu; tải lại lưới vẫn vô điều kiện
+              // theo từ khóa tươi nhất như dot-1870.
+              if (codeRef.current === capturedCode && valueRef.current === capturedValue) {
+                setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');
+              }
               void load(keywordRef.current);
             } catch (err) {
-              setError(friendlyErrorMessage(err, 'Không lưu được cấu hình'));
+              if (codeRef.current === capturedCode && valueRef.current === capturedValue) {
+                setError(friendlyErrorMessage(err, 'Không lưu được cấu hình'));
+              }
             } finally {
+              saveBusyRef.current = false;
               setBusy(false);
             }
           }}

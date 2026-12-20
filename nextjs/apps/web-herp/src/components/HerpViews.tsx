@@ -381,6 +381,14 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   // Enter lặp không POST trùng), state để hiện khóa nút.
   const [submitBusy, setSubmitBusy] = useState(false);
   const submitBusyRef = useRef(false);
+  // dot-1937: khóa thao tác dòng/toolbar + form chi tiết như
+  // submitForm dot-1929 — ref chặn đồng bộ lần bấm thứ hai
+  // (bấm đúp/Enter lặp không POST trùng) trước khi state kịp
+  // render khóa nút, state để hiện khóa nút tương ứng.
+  const [rowActionBusy, setRowActionBusy] = useState(false);
+  const rowActionBusyRef = useRef(false);
+  const [detailSubmitBusy, setDetailSubmitBusy] = useState(false);
+  const detailSubmitBusyRef = useRef(false);
   // dot-1625: cây checkbox tab Khoa phòng/Nhân sự của form
   // đang mở, khóa theo tên trường payload; seq chống race khi
   // đóng/mở form bản ghi khác lúc cây đang nạp.
@@ -1217,6 +1225,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   }
 
   async function runRowAction(a: HerpRowAction, row?: Row): Promise<boolean> {
+    // dot-1937: đang chạy thao tác dòng thì lần bấm thứ hai
+    // (kể cả click xếp hàng trước khi nút kịp khóa) không mở
+    // confirm/prompt rồi POST trùng; claim ref ở dưới, ngay
+    // trước try/POST, sau confirm/prompt đồng bộ nên không có
+    // khe await nào giữa kiểm tra ở đây và claim.
+    if (rowActionBusyRef.current) return false;
     // dot-1429: param từ ô tìm kiếm (pdId phiếu đã chọn) phải có thật
     // trước confirm/POST — trống mà gửi '' thành pdId=0 ở backend.
     for (const src of Object.values(a.paramsFromSearch ?? {})) {
@@ -1300,6 +1314,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       const target = a.nestedParams ? (payload[a.nestedParams.key] as Record<string, unknown>) : payload;
       target[f.name] = f.number && value ? Number(value) : value;
     }
+    rowActionBusyRef.current = true;
+    setRowActionBusy(true);
     setNotice('');
     setError('');
     try {
@@ -1403,6 +1419,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
       return false;
+    } finally {
+      rowActionBusyRef.current = false;
+      setRowActionBusy(false);
     }
   }
 
@@ -1433,6 +1452,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
    * (ProductUnitSubmit {rel:{unitId,unitName,zhyz,keyWord,id?}},
    * LoadUnit/CleanUnitInput gốc). */
   async function submitDetailForm() {
+    // dot-1937: đang gửi form chi tiết thì Enter/bấm lặp không
+    // POST trùng và không xóa notice/lỗi của lần đang chờ.
+    if (detailSubmitBusyRef.current) return;
     const cfg = config.detailForm;
     if (!cfg || !detail?.source) return;
     const parentId = String(detail.source[idField] ?? '');
@@ -1447,6 +1469,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     const capturedDetail = detail;
     const capturedForm = detailForm;
     const capturedEditingId = detailEditingId;
+    detailSubmitBusyRef.current = true;
+    setDetailSubmitBusy(true);
     try {
       const data = await bffPost(
         cfg.submitAction,
@@ -1476,6 +1500,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         && detailEditingIdRef.current === capturedEditingId) {
         setError(friendlyErrorMessage(e, 'Lưu thất bại'));
       }
+    } finally {
+      detailSubmitBusyRef.current = false;
+      setDetailSubmitBusy(false);
     }
   }
 
@@ -1749,7 +1776,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             </button>
           ) : null}
           {(config.toolbarActions ?? []).map((a) => (
-            <button key={a.label} type="button" className={btn2Cls} onClick={() => void runRowAction(a)}>
+            <button key={a.label} type="button" className={btn2Cls} disabled={rowActionBusy} onClick={() => void runRowAction(a)}>
               {a.label}
             </button>
           ))}
@@ -2032,7 +2059,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                           </button>
                         ) : null}
                         {(config.rowActions ?? []).filter((a) => actionVisible(a, r)).map((a) => (
-                          <button key={a.label} type="button" className={btn2Cls} onClick={() => void runRowAction(a, r)}>
+                          <button key={a.label} type="button" className={btn2Cls} disabled={rowActionBusy} onClick={() => void runRowAction(a, r)}>
                             {a.label}
                           </button>
                         ))}
@@ -2040,6 +2067,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                           <button
                             type="button"
                             className={btn2Cls}
+                            disabled={rowActionBusy}
                             onClick={() =>
                               void runRowAction(
                                 { label: 'Xóa', action: config.deleteAction!, params: { id: idField }, confirm: 'Xóa bản ghi này?' },
@@ -2132,7 +2160,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                 >
                   {config.detailForm.cleanLabel ?? 'Xóa trắng'}
                 </button>
-                <button type="submit" className={btnCls}>Xác nhận</button>
+                <button type="submit" className={btnCls} disabled={detailSubmitBusy}>Xác nhận</button>
               </div>
             </form>
           ) : null}
@@ -2205,7 +2233,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                               </button>
                             ) : null}
                             {(config.detailRowActions ?? []).filter((a) => actionVisible(a, r)).map((a) => (
-                              <button key={a.label} type="button" className={btn2Cls} onClick={() => void runDetailRowAction(a, r)}>
+                              <button key={a.label} type="button" className={btn2Cls} disabled={rowActionBusy} onClick={() => void runDetailRowAction(a, r)}>
                                 {a.label}
                               </button>
                             ))}

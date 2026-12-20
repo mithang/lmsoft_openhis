@@ -79,6 +79,18 @@ export function ChungTuForm({
   const optionsSeq = useRef(0);
   const optionsPending = useRef(false);
   const numberSeq = useRef(0);
+  // dot-1937: busy state khóa nút chưa đủ chống bấm đúp xếp
+  // hàng trước khi render — ref claim đồng bộ trước POST chặn
+  // lần lưu thứ hai; identity header/lines/mode tươi nhất để
+  // kết quả về muộn không reset form đã sửa tiếp lúc chờ POST,
+  // lỗi cũ không hiện ma cạnh ô mới (notice giữ nguyên).
+  const submitBusyRef = useRef(false);
+  const headerRef = useRef(header);
+  headerRef.current = header;
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
 
   const loadOptions = useCallback(async (m: ChungTuMode) => {
     // Đổi mode nhanh: response danh mục mode cũ về muộn không ghi đè
@@ -136,6 +148,10 @@ export function ChungTuForm({
   }
 
   async function generateNumber() {
+    // dot-1937: click Sinh số xếp hàng lúc đang lưu không điền
+    // số mới vào form đang chờ POST (nút đã disabled khi busy,
+    // đây chặn khe trước khi render khóa nút).
+    if (submitBusyRef.current) return;
     // Bấm Sinh số hai lần sát nhau (busy chưa kịp khóa nút) hoặc đổi
     // mode/lưu khi đang chờ: chỉ lần sinh mới nhất được điền số,
     // lỗi cũ không hiện ma, finally cũ không tắt busy của lần mới.
@@ -200,6 +216,9 @@ export function ChungTuForm({
   }
 
   async function submit(kind: 'save' | 'temp') {
+    // dot-1937: đang lưu thì lần bấm thứ hai không validate/
+    // confirm/POST trùng, không đè notice/lỗi lần đang chờ.
+    if (submitBusyRef.current) return;
     const { payload, errors } = buildChungTuPayload(mode, header, lines);
     if (errors.length || !payload) {
       // Vô hiệu pending search: lỗi/kết quả tra cũ không đè lỗi validate,
@@ -225,6 +244,10 @@ export function ChungTuForm({
     // mục (mode không đổi được khi busy nên nạp đúng mode này).
     const reloadOptions = optionsPending.current;
     if (reloadOptions) optionsSeq.current += 1;
+    const capturedHeader = header;
+    const capturedLines = lines;
+    const capturedMode = mode;
+    submitBusyRef.current = true;
     setProductHits(null);
     setBusy(true);
     setError('');
@@ -236,11 +259,23 @@ export function ChungTuForm({
           ? `Đã lưu tạm chứng từ ${header.pdh.trim()} — xem ở Chứng từ tạm lưu.`
           : `Đã lưu chứng từ ${header.pdh.trim()} — chờ duyệt ở Duyệt chứng từ.`,
       );
-      setHeader({ pdh: '', deliveryNo: '', crkfs: header.crkfs, partnerId: '' });
-      setLines([emptyChungTuLine()]);
+      // dot-1937: chỉ reset khi form còn nguyên identity lúc
+      // bấm lưu — sửa ô/thêm dòng lúc chờ POST thì giữ nguyên
+      // nội dung mới để lưu tiếp, notice đã lưu vẫn hiện.
+      if (headerRef.current === capturedHeader
+        && linesRef.current === capturedLines
+        && modeRef.current === capturedMode) {
+        setHeader({ pdh: '', deliveryNo: '', crkfs: header.crkfs, partnerId: '' });
+        setLines([emptyChungTuLine()]);
+      }
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Lưu chứng từ thất bại'));
+      if (headerRef.current === capturedHeader
+        && linesRef.current === capturedLines
+        && modeRef.current === capturedMode) {
+        setError(friendlyErrorMessage(e, 'Lưu chứng từ thất bại'));
+      }
     } finally {
+      submitBusyRef.current = false;
       setBusy(false);
       if (reloadOptions) void loadOptions(mode);
     }
