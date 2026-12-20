@@ -62,7 +62,7 @@ describe('dot-1865: fix-forward verify dot-1860 — text() nguoi-dung + zt toàn
     expect(detail).toContain('row.departmentName?.trim() ?');
     // dot-1897: option dropdown chuyển sang lib/department-options
     // (dedupe mã đã trim); tên trắng vẫn rơi về mã, mã trắng bị loại.
-    expect(users).toContain('setDeptOptions(buildDepartmentOptions(body.data))');
+    expect(users).toContain('setDeptOptions(buildDepartmentOptions(collected))');
     const deptOpts = read('lib/department-options.ts');
     expect(deptOpts).toContain('const hasName = Boolean(row.departmentName?.trim())');
     expect(deptOpts).toContain('name: hasName ? (row.departmentName as string) : code');

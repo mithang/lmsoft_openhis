@@ -25,7 +25,7 @@ import { filterByDepartmentCode } from '@/lib/users';
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
 describe('dot-1897 buildDepartmentOptions — dedupe mã khoa đệm', () => {
-  it("'KS01' / 'KS01   ' gộp 1 option mã đã trim; 'ks01' vẫn tách (quyết định riêng)", () => {
+  it("'KS01' / 'KS01   ' gộp 1 option mã đã trim; 'ks01' gộp luôn từ dot-2033 (mẫu dot-2032)", () => {
     const opts = buildDepartmentOptions([
       { departmentCode: 'KS01', departmentName: 'Khoa Nội' },
       { departmentCode: 'KS01   ', departmentName: 'Khoa Nội' },
@@ -33,7 +33,6 @@ describe('dot-1897 buildDepartmentOptions — dedupe mã khoa đệm', () => {
       { departmentCode: 'KS04   ', departmentName: 'Khoa Phụ sản' },
     ]);
     expect(opts).toEqual([
-      { code: 'ks01', name: 'Khoa Nội' },
       { code: 'KS01', name: 'Khoa Nội' },
       { code: 'KS04', name: 'Khoa Phụ sản' },
     ]);
@@ -96,11 +95,11 @@ describe('dot-1897 buildDepartmentOptions — dedupe mã khoa đệm', () => {
 
   it('UsersClient dùng hàm thật, hết dedupe nguyên văn tại chỗ', () => {
     const users = read('src/app/nguoi-dung/UsersClient.tsx');
-    expect(users).toContain("import { buildDepartmentOptions } from '@/lib/department-options'");
-    expect(users).toContain('setDeptOptions(buildDepartmentOptions(body.data))');
+    expect(users).toContain("import { buildDepartmentOptions, deptOptionsNextOffset } from '@/lib/department-options'");
+    expect(users).toContain('setDeptOptions(buildDepartmentOptions(collected))');
     expect(users).not.toContain('seen.has(row.departmentCode)');
     const lib = read('src/lib/department-options.ts');
-    expect(lib).toContain('const key = code;');
+    expect(lib).toContain('const key = code.toLowerCase();');
     // Lib client-safe: không kéo server-only users.ts/next-server vào bundle.
     expect(lib).not.toContain('next/server');
     expect(lib).not.toContain("from './users'");

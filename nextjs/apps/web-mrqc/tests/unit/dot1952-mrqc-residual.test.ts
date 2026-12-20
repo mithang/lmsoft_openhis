@@ -85,6 +85,6 @@ describe('dot-1952 UsersClient loadDeptOptions race guard', () => {
     expect(src).toContain('const deptSeqRef = useRef(0);');
     expect(src).toContain('const seq = ++deptSeqRef.current;');
     expect(src.split('if (seq !== deptSeqRef.current) return;').length - 1).toBe(2);
-    expect(src).toContain('setDeptOptions(buildDepartmentOptions(body.data));');
+    expect(src).toContain('setDeptOptions(buildDepartmentOptions(collected));');
   });
 });

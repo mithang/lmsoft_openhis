@@ -101,7 +101,7 @@ describe('dot-1890 khóa sắp CreateTime/tên khoa đệm', () => {
     // dot-1897: sắp xếp dropdown chuyển sang lib/department-options
     // (dedupe mã đã trim), khóa trim + tie-break giữ nguyên.
     const users = read('src/app/nguoi-dung/UsersClient.tsx');
-    expect(users).toContain('setDeptOptions(buildDepartmentOptions(body.data))');
+    expect(users).toContain('setDeptOptions(buildDepartmentOptions(collected))');
     const deptOpts = read('src/lib/department-options.ts');
     expect(deptOpts).toContain(
       "a.name.trim().localeCompare(b.name.trim(), 'vi') ||",
