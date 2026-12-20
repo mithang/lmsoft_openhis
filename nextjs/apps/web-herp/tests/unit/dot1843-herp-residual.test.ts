@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { herpFallbackColumnKeys } from '@/lib/herp-grid-fallback';
 
 /**
+ * dot-2031: StockSearch chết 0 importer (trang tồn kho thật
+ * /kho/ton-kho + BFF /api/herp/stock WarehouseStorage giữ nguyên)
+ * đã gỡ cùng wiring stockSeq dưới; mô hình seq + fix-forward
+ * verify-1838 + pin còn lại giữ nguyên.
  * dot-1843 (xếp chồng dot-1838): StockSearch submit chưa seq
  * (residual dot-1838) — tra A chậm rồi tra B nhanh (submit lại/
  * Enter) thì A về muộn ghi đè kết quả B, lỗi A cũ hiện ma, finally
@@ -23,15 +27,14 @@ import { herpFallbackColumnKeys } from '@/lib/herp-grid-fallback';
  * dot-1813, querySeq dot-1818.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
-const stock = read('src/components/StockSearch.tsx');
 const form = read('src/components/ChungTuForm.tsx');
 const sys = read('src/components/HerpSystemViews.tsx');
 const views = read('src/components/HerpViews.tsx');
 const yy = read('src/components/YyQueryView.tsx');
 
-describe('dot-1843 Herp residual race StockSearch submit', () => {
+describe('dot-1843 Herp residual race seq (StockSearch chết đã gỡ dot-2031)', () => {
   it('mô hình seq: stale kết quả/lỗi/loading bị bỏ, mới nhất vẫn áp', () => {
-    // Mô hình đúng cơ chế stockSeq khóa wiring dưới.
+    // Mô hình đúng cơ chế seq khóa wiring còn lại dưới.
     const make = () => {
       let seq = 0;
       let result: string | null = null;
@@ -92,38 +95,7 @@ describe('dot-1843 Herp residual race StockSearch submit', () => {
     expect(s6.state()).toEqual({ result: 'lỗi A', loading: false });
   });
 
-  it('wiring stockSeq dispatch đồng bộ + guard 2 nhánh + vô hiệu khi sửa lọc', () => {
-    expect(stock).toContain("import { useRef, useState } from 'react';");
-    expect(stock.match(/const stockSeq = useRef\(0\);/g)).toHaveLength(1);
-    expect(stock.match(/const seq = \+\+stockSeq\.current;/g)).toHaveLength(1);
-    expect(stock.match(/if \(seq !== stockSeq\.current\) return;/g)).toHaveLength(2);
-    expect(stock.match(/stockSeq\.current \+= 1;/g)).toHaveLength(1);
-    // Dispatch đồng bộ đầu onSubmit, trước fetch tồn kho.
-    const fn = stock.indexOf('async function onSubmit');
-    const dispatch = stock.indexOf('const seq = ++stockSeq.current;', fn);
-    const fetchIdx = stock.indexOf('await fetch(`/api/herp/stock?', fn);
-    expect(fn).toBeGreaterThan(-1);
-    expect(dispatch).toBeGreaterThan(fn);
-    expect(dispatch).toBeLessThan(fetchIdx);
-    // Guard trước setResult(json) và trước lỗi kết nối nguyên văn;
-    // finally chỉ lần mới nhất tắt loading.
-    expect(stock).toContain(
-      'if (seq !== stockSeq.current) return;\n      setResult(json);',
-    );
-    expect(stock).toContain(
-      "if (seq !== stockSeq.current) return;\n      setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });",
-    );
-    expect(stock).toContain('if (seq === stockSeq.current) setLoading(false);');
-    // Sửa lọc khi đang loading vô hiệu pending + tắt loading ngay;
-    // cả 4 ô lọc đi qua updateFilter, payload field exact nguyên.
-    expect(stock).toContain(
-      'if (loading) {\n      stockSeq.current += 1;\n      setLoading(false);\n    }',
-    );
-    expect(stock.match(/onChange=\{\(e\) => updateFilter\(\{/g)).toHaveLength(4);
-    expect(stock).toContain(
-      "const [filters, setFilters] = useState({ kf: '', productCode: '', ksrq: '', jsrq: '' });",
-    );
-    expect(stock).not.toContain('DeliveryOfReturn');
+  it('fix-forward verify-1838: submit vô hiệu pending search', () => {
     // Fix-forward verify-1838: submit() vô hiệu pending search +
     // đóng dropdown ở lỗi validate và sau confirm/trước bffPost.
     expect(form).toContain(

@@ -18,13 +18,12 @@ import { herpFallbackColumnKeys } from '@/lib/herp-grid-fallback';
  * busy (không đổi mode giữa lúc sinh số/lưu), submit sau confirm
  * vô hiệu number pending. Không sửa DeliveryOfReturn write,
  * productCode dot-1310, Shell/HO71, payload/id case-fold; không
- * revert productSeq dot-1838/1843, stockSeq dot-1843,
+ * revert productSeq dot-1838/1843, stockSeq dot-1843 (StockSearch chết đã gỡ dot-2031),
  * configSeq/pagedSeq dot-1831, loadSeq dot-1824, detailSeq
  * dot-1813, querySeq dot-1818.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const form = read('src/components/ChungTuForm.tsx');
-const stock = read('src/components/StockSearch.tsx');
 const sys = read('src/components/HerpSystemViews.tsx');
 const views = read('src/components/HerpViews.tsx');
 const yy = read('src/components/YyQueryView.tsx');
@@ -186,10 +185,6 @@ describe('dot-1853 Herp residual race loadOptions/generateNumber', () => {
   });
 
   it('pin dot-1843/1838/1831/1824/1813/1818 + dot1311 + exact13 dot1686 nguyên', () => {
-    expect(stock.match(/const stockSeq = useRef\(0\);/g)).toHaveLength(1);
-    expect(stock.match(/if \(seq !== stockSeq\.current\) return;/g)).toHaveLength(2);
-    expect(stock.match(/stockSeq\.current \+= 1;/g)).toHaveLength(1);
-    expect(stock).toContain('if (seq === stockSeq.current) setLoading(false);');
     expect(form.match(/const productSeq = useRef\(0\);/g)).toHaveLength(1);
     expect(form.match(/if \(seq !== productSeq\.current\) return;/g)).toHaveLength(2);
     expect(form.match(/productSeq\.current \+= 1;/g)).toHaveLength(5);
