@@ -9,11 +9,33 @@
  * dot-1852: ký tự điều khiển/khoảng trắng trong đích cũng → `/` — trình
  * duyệt bỏ tab/LF/CR khi parse URL nên `/\t/evil.example` thành
  * `//evil.example` (protocol-relative) dù không bắt đầu bằng `//`.
+ * dot-1939 (edge dot-1923-verify): đích tự quay trang login cũng → `/`
+ * — gõ tay `/login/` khi chưa login khác `/login` nên middleware gắn
+ * `x-login-next=/login/`, đăng nhập xong LoginForm push về trang login
+ * lại (session đã hợp lệ mà vẫn ở form). Cùng lớp qua `?next=/login`,
+ * `/login?next=...`, mã hoá `/%6cogin`, `/login%2f` và dot-segment
+ * `/./login`, `/x/../login/` (trình duyệt/router chuẩn hoá về /login).
+ * Chỉ so pathname đã chuẩn hoá/giải mã để nhận diện, đích hợp lệ vẫn
+ * trả NGUYÊN VĂN (không trim, không viết lại); đích login fail-closed
+ * về `/`, không fallback query (luật dot-1911 giữ nguyên).
  */
 export function resolveSafeNextPath(next: string | null | undefined): string {
   if (!next) return '/';
   if (/[\u0000-\u0020\u007f]/.test(next)) return '/';
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
+  let pathname: string;
+  try {
+    pathname = new URL(next, 'http://or.invalid').pathname;
+  } catch {
+    return '/';
+  }
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    // Mã % hỏng: giữ pathname nguyên văn để so, không tự suy đích khác.
+  }
+  if (/^\/login\/*$/.test(decoded)) return '/';
   return next;
 }
 
