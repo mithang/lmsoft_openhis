@@ -29,7 +29,10 @@ export function resolveSafeNextPath(next: string | null | undefined): string {
  * lib/env; giá trị thật không đệm giữ nguyên.
  */
 export function resolveSsoLoginUrl(raw: string | null | undefined): string {
-  const v = raw?.trim();
+  // dot-1894 (dot-1885-verify mục 5): env '/'/'///' trim còn '/'
+  // truthy rồi strip thành '' -> href '/Login/Index' tương đối cùng
+  // origin thay vì cổng SSO; strip xong rỗng = mặc định như trắng.
+  const v = raw?.trim().replace(/\/+$/, '');
   if (!v) return 'http://127.0.0.1:5208';
-  return v.replace(/\/+$/, '');
+  return v;
 }
