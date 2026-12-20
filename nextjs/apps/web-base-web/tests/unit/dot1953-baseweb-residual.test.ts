@@ -155,14 +155,15 @@ describe('dot-1953 khóa ghi chéo + đóng editor cũ + identity đệm trắng
     const users = read('src/app/quan-tri/nguoi-dung/UsersClient.tsx');
     expect(users.split("encodeURIComponent((r.account ?? '').trim())").length - 1).toBe(2);
     expect(read('src/app/du-lieu-co-ban/chuc-vu/ChucVuClient.tsx')).toContain(
-      "dutyCode={String(selected.dutyCode ?? '').trim()}",
+      "dutyCode={identityText(selected.dutyCode)}", // dot-2054
     );
     const link = read('src/app/du-lieu-co-ban/dang-bao-che/FormulationUsageLink.tsx');
     // dot-1995: chọn mã đầu tiên không rỗng sau trim, không lấy list[0] đệm trắng.
-    expect(link).toContain("const first = list.find((r) => String(r['jxCode'] ?? '').trim());");
-    expect(link).toContain("if (first) setJxCode(String(first['jxCode'] ?? '').trim());");
-    expect(link).toContain("String(r['jxCode'] ?? '').trim() === jxCode");
-    expect(link).toContain("const code = String(r['jxCode'] ?? '').trim();");
+    // dot-2054: identityText thay String(...).trim() (rác -> '').
+    expect(link).toContain("const first = list.find((r) => identityText(r['jxCode']));");
+    expect(link).toContain("if (first) setJxCode(identityText(first['jxCode']));");
+    expect(link).toContain("identityText(r['jxCode']) === jxCode");
+    expect(link).toContain("const code = identityText(r['jxCode']);");
   });
 
   it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 8, trần/precision/đệm trắng, blocked vắng', () => {

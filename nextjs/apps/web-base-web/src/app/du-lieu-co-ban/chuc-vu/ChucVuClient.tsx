@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CatalogClient, type Row } from '../CatalogClient';
 import { DutyDoctors } from './DutyDoctors';
+import { identityText } from '@/lib/identity-text';
 
 /** Chức vụ: bảng 10 chức vụ + bấm 1 chức vụ → bảng bác sĩ ngoại trú theo chức vụ đó. */
 export function ChucVuClient() {
@@ -26,8 +27,9 @@ export function ChucVuClient() {
         onSelectRow={setSelected}
         selectLabel="Xem bác sĩ"
       />
+      {/* dot-2054: dutyCode/name object/bool/Infinity -> '' thay mã '[object Object]' gửi BFF. */}
       {selected ? (
-        <DutyDoctors dutyCode={String(selected.dutyCode ?? '').trim()} dutyName={String(selected.dutyName ?? '').trim()} />
+        <DutyDoctors dutyCode={identityText(selected.dutyCode)} dutyName={identityText(selected.dutyName)} />
       ) : (
         <p className="mt-6 text-sm text-slate-600" data-testid="duty-doctors-hint">
           Bấm “Xem bác sĩ” ở một chức vụ để xem bác sĩ ngoại trú theo chức vụ đó.

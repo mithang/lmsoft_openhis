@@ -81,9 +81,15 @@ export type CatalogRow = Record<string, unknown>;
 export function extractCatalogRows(body: unknown): CatalogRow[] | null {
   if (body === null || typeof body !== 'object') return null;
   const data = (body as { data?: unknown }).data;
-  if (Array.isArray(data)) return data as CatalogRow[];
+  // dot-2054: phần tử không phải object không phải dòng danh mục
+  // (CatalogClient render r[field] crash / ô rác).
+  const onlyRows = (arr: unknown[]): CatalogRow[] =>
+    arr.filter(
+      (r): r is CatalogRow => !!r && typeof r === 'object' && !Array.isArray(r),
+    );
+  if (Array.isArray(data)) return onlyRows(data);
   if (data !== null && typeof data === 'object' && Array.isArray((data as { rows?: unknown }).rows)) {
-    return (data as { rows: CatalogRow[] }).rows;
+    return onlyRows((data as { rows: unknown[] }).rows);
   }
   return null;
 }

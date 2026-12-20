@@ -139,7 +139,7 @@ describe('dot-1966 fix-forward needle dot1533 + trim/busy/decimal residual', () 
     expect(duty).toContain("v.trim() === '' ? '—' : v.trim()"); // dot-2050 guard kiểu
     expect(duty).not.toContain("String(r.staffName ?? '—')");
     const link = read('src/app/du-lieu-co-ban/dang-bao-che/FormulationUsageLink.tsx');
-    expect(link).toContain("const first = list.find((r) => String(r['jxCode'] ?? '').trim());");
+    expect(link).toContain("const first = list.find((r) => identityText(r['jxCode']));"); // dot-2054
     expect(link).toContain('new Set((labels as string[]).map((l) => l.trim()).filter(Boolean))');
     expect(link).toContain('Number.isFinite(na)');
     expect(link).not.toContain('return out.sort((a, b) => Number(a.code) - Number(b.code));');
@@ -171,10 +171,10 @@ describe('dot-1966 fix-forward needle dot1533 + trim/busy/decimal residual', () 
     expect(logout).toContain('if (!res.ok) throw new Error');
     expect(logout).toContain('Đăng xuất thất bại, vui lòng thử lại');
     const tools = read('src/components/BaseDot160Tools.tsx');
-    expect(tools).toContain('if (!isDecimalText(String(r[f.name]))) {');
+    expect(tools).toContain('if (!isDecimalText(identityText(r[f.name]))) {'); // dot-2054
     expect(tools).toContain('entityList: rows.map((r) => {');
     expect(tools.split('disabled={busy}').length - 1).toBeGreaterThanOrEqual(6);
-    expect(tools).toContain("String(r.xzmc ?? '').trim() || String(r.xzId ?? '').trim() || '—'");
+    expect(tools).toContain("identityText(r.xzmc) || identityText(r.xzId) || '—'"); // dot-2054
   });
 
   it('giữ dot1366 exact 28 + 4 ngoại lệ, pin 8, trần/precision, null-clear ybksbm, blocked vắng', () => {

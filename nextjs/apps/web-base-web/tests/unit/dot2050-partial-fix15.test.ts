@@ -25,7 +25,7 @@ describe('dot-2050 Base Web', () => {
     expect(opts.map((o) => o.value)).toEqual(['A']);
     expect(editInitialValue({ name: 'x' }, { a: 1 })).toBe('');
     expect(editInitialValue({ name: 'x' }, Infinity)).toBe('');
-    expect(editInitialValue({ name: 'x' }, false)).toBe('false');
+    expect(editInitialValue({ name: 'x', type: 'checkbox' }, false)).toBe('false'); // dot-2054: bool field thường -> ''
     expect(editInitialValue({ name: 'zt' }, null)).toBe('1');
     expect(editInitialValue({ name: 'x' }, ' 13 ')).toBe('13');
   });

@@ -70,7 +70,7 @@ describe('dot-1308 bác sĩ theo chức vụ: dutyCode thay dutyName/staffId', (
       "{ key: 'dutyCode', header: 'Mã chức vụ', render: (r: Row) => cellText(r.dutyCode) }",
     );
     expect(src).toContain(
-      "getRowKey={(r, i) => `${String(r.staffGh ?? '').trim()}-${String(r.dutyCode ?? '').trim()}-${i}`}",
+      "getRowKey={(r, i) => `${identityText(r.staffGh)}-${identityText(r.dutyCode)}-${i}`}", // dot-2054
     );
     expect(src).not.toContain("key: 'dutyName'");
     expect(src).not.toContain('r.dutyName');

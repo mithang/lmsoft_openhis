@@ -1,5 +1,6 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
+import { errorText } from '@/lib/identity-text';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createLatestRequest } from '@/lib/latest-request';
@@ -155,13 +156,24 @@ export function UsersClient() {
       const body = (await r.json().catch(() => null)) as ListResponse | null;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
         throw new Error(
-          body?.error ??
-            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          errorText(
+            body?.error,
+            r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
+          ),
         );
       }
       if (!loadReq.current.isLatest(token)) return;
-      setRows(body.data);
-      setTotal(typeof body.total === 'number' ? body.total : body.data.length);
+      // dot-2054: dòng không phải object bỏ; total Infinity/âm
+      // lùi số dòng thật thay vì trang vô hạn.
+      const pageRows = body.data.filter(
+        (row) => !!row && typeof row === 'object' && !Array.isArray(row),
+      );
+      setRows(pageRows);
+      setTotal(
+        typeof body.total === 'number' && Number.isFinite(body.total) && body.total >= 0
+          ? Math.max(Math.trunc(body.total), pageRows.length)
+          : pageRows.length,
+      );
     } catch (e: unknown) {
       if (!loadReq.current.isLatest(token)) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));

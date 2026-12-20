@@ -18,6 +18,7 @@
  * valueLabels (dot-1410) hit trả nhãn, count/keys (dot-1382) giữ nguyên.
  */
 import { formatCellValue } from '@his-next/i18n';
+import { isNonFiniteText } from './identity-text';
 
 export type CatalogCellFormat = 'text' | 'count' | 'keys';
 
@@ -55,10 +56,14 @@ export function catalogCellText(
   if (valueLabels && (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')) {
     // dot-2052: object/mảng không tra nhãn bằng '[object Object]';
     // rơi xuống count/keys/formatCellValue như không khai nhãn.
+    // dot-2054: số không hữu hạn/bool không khai nhãn true/false
+    // ở cột mã là rác -> '—', không Có/Infinity giả.
+    if (typeof value === 'number' && !Number.isFinite(value)) return '—';
     const code = String(value).trim();
     const label = valueLabels[code];
     if (label) return label;
-    if (typeof value === 'string') return code;
+    if (typeof value === 'boolean') return '—';
+    if (typeof value === 'string') return isNonFiniteText(code) ? '—' : code;
   }
   if (format === 'count') {
     if (Array.isArray(value)) return `${value.length} mục`;
@@ -89,7 +94,13 @@ export function catalogCellText(
     return typeof value === 'string' ? value : typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
   }
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
-  // dot-1454 (ý đồ dot-1149): fallback format theo field như base-hosp,
-  // không String(value) thô. valueLabels/count/keys ở trên đã thắng trước.
-  return formatCellValue(value, field);
+  // dot-2054: text thường hết JSON object/mảng + Infinity/NaN
+  // (count/keys ở trên giữ nguyên vì đó là format khai tường minh).
+  if (typeof value === 'number')
+    return Number.isFinite(value) ? formatCellValue(value, field) : '—';
+  if (typeof value === 'string') {
+    const t = value.trim();
+    return t === '' || isNonFiniteText(t) ? '—' : formatCellValue(t, field);
+  }
+  return '—';
 }

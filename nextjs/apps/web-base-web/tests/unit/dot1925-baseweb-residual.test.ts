@@ -65,7 +65,8 @@ describe('dot-1925 so khớp đệm trắng khi nạp sửa/hiển thị BaseWeb
       "const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();",
     );
     for (const lib of ['parent-tree', 'items-type-tree']) {
-      expect(read(`src/lib/${lib}.ts`), lib).toContain('String(v).trim()');
+      // dot-2050/2054: clean guard scalar, chuỗi thật vẫn trim.
+      expect(read(`src/lib/${lib}.ts`), lib).toContain('return v.trim();');
     }
     // dot-2050: code-selector clean guard scalar, chuỗi vẫn trim.
     expect(read('src/lib/code-selector.ts')).toContain('return v.trim();');
@@ -81,7 +82,7 @@ describe('dot-1925 so khớp đệm trắng khi nạp sửa/hiển thị BaseWeb
     expect(editInitialValue({ name: 'jjcl' }, null)).toBe('');
     expect(editInitialValue({ name: 'zt' }, null)).toBe('1');
     expect(editInitialValue({ name: 'dwjls' }, 0)).toBe('0');
-    expect(editInitialValue({ name: 'mxb' }, false)).toBe('false');
+    expect(editInitialValue({ name: 'mxb', type: 'checkbox' }, false)).toBe('false'); // dot-2054
     expect(editInitialValue({ name: 'sfbz' }, '0')).toBe('0');
   });
 

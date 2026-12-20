@@ -5,6 +5,7 @@
  */
 
 import { formatCellValue } from '@his-next/i18n';
+import { isNonFiniteText } from '@/lib/identity-text';
 
 export interface DetailGroup {
   title: string;
@@ -12,7 +13,18 @@ export interface DetailGroup {
 }
 
 export function fmtDetail(v: unknown, key?: string): string {
-  return formatCellValue(v, key);
+  // dot-2054: chi tiết hết JSON object/'true' thô/Infinity/trắng
+  // (formatCellValue dùng chung vẫn JSON object + giữ chuỗi
+  // trắng); bool giữ Có/Không, scalar thật qua format gốc.
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'number')
+    return Number.isFinite(v) ? formatCellValue(v, key) : '—';
+  if (typeof v === 'string') {
+    const t = v.trim();
+    if (t === '' || isNonFiniteText(t)) return '—';
+    return formatCellValue(t, key);
+  }
+  return '—';
 }
 
 export function DetailGroups({ groups }: { groups: DetailGroup[] }) {

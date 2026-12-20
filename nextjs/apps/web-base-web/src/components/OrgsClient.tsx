@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { errorText } from '@/lib/identity-text';
 import { AppTable } from '@his-next/ui-web';
 import { filterOrgs, type Org } from '@/lib/orgs';
 
@@ -25,9 +26,10 @@ export function OrgsClient() {
         const json = (await res.json()) as { ok: boolean; error?: string; data?: Org[] };
         if (!alive) return;
         if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(json.error ?? `Không tải được dữ liệu (HTTP ${res.status})`);
+          setError(errorText(json.error, `Không tải được dữ liệu (HTTP ${res.status})`));
         } else {
-          setOrgs(json.data);
+          // dot-2054: dòng không phải object bỏ (render crash).
+          setOrgs(json.data.filter((r) => !!r && typeof r === 'object' && !Array.isArray(r)));
         }
       } catch {
         if (alive) setError('Không kết nối được máy chủ, vui lòng thử lại');

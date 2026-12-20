@@ -1,5 +1,6 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
+import { errorText, identityText } from '@/lib/identity-text';
 
 import { useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
@@ -36,10 +37,16 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
         if (!r.ok || !body?.ok) {
-          throw new Error(body?.error ?? `Không tải được dữ liệu (HTTP ${r.status})`);
+          throw new Error(errorText(body?.error, `Không tải được dữ liệu (HTTP ${r.status})`));
         }
         if (!Array.isArray(body.data)) throw new Error('máy chủ trả dữ liệu không phải danh sách.');
-        if (!cancelled) setRows(body.data as Row[]);
+        // dot-2054: dòng không phải object bỏ (render crash).
+        if (!cancelled)
+          setRows(
+            (body.data as unknown[]).filter(
+              (r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r),
+            ),
+          );
       })
       .catch((e: unknown) => {
         if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -83,7 +90,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
               { key: 'dutyCode', header: 'Mã chức vụ', render: (r: Row) => cellText(r.dutyCode) },
             ]}
             rows={rows}
-            getRowKey={(r, i) => `${String(r.staffGh ?? '').trim()}-${String(r.dutyCode ?? '').trim()}-${i}`}
+            getRowKey={(r, i) => `${identityText(r.staffGh)}-${identityText(r.dutyCode)}-${i}`}
             emptyTitle="Chưa có bác sĩ ngoại trú nào"
           />
           <p className="mt-2 text-sm text-slate-600" data-testid="duty-doctors-count">
