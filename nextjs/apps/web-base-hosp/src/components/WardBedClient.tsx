@@ -175,7 +175,7 @@ export function WardBedClient() {
           {dedupeDropdownOptions(
             areas.map((a) => ({
               value: a.bqCode,
-              label: `${a.bqmc?.trim() ? a.bqmc : (a.bqCode ?? '').trim()} (${(a.bqCode ?? '').trim()})`,
+              label: `${a.bqmc?.trim() ? a.bqmc.trim() : (a.bqCode ?? '').trim()} (${(a.bqCode ?? '').trim()})`,
             })),
           ).map((o) => (
             <option key={o.value} value={o.value}>
@@ -403,7 +403,7 @@ export function WardBedClient() {
             </thead>
             <tbody>
               {relationRows.map((r) => (
-                <tr key={`${r.ks ?? ''}-${r.bq ?? ''}`} className="border-t border-slate-200">
+                <tr key={JSON.stringify([r.ks, r.bq])} className="border-t border-slate-200">
                   <td className="px-4 py-3 font-mono">{r.ks ?? '—'}</td>
                   <td className="px-4 py-3">{r.ksmc ?? '—'}</td>
                   <td className="px-4 py-3 font-mono">{r.bq ?? '—'}</td>

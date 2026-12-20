@@ -17,15 +17,18 @@ export interface CatalogColumn {
   format?: 'text' | 'count' | 'keys';
 }
 
-function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
-  if (value === null || value === undefined || value === '') return '—';
+export function cellText(value: unknown, format: CatalogColumn['format'], key?: string): string {
+  // dot-1941: chuoi trang dem ('   ') truoc day khong phai '' nen
+  // hien o trong thay vi —; ten dem trang hien nguyen van. Trim
+  // hien thi/tim kiem, du lieu goc/payload khong doi.
+  if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '—';
   if (format === 'count') {
     if (typeof value === 'object') return `${Object.keys(value as Record<string, unknown>).length} mục`;
     return String(value);
   }
   if (format === 'keys') {
     if (typeof value === 'object') {
-      const keys = Object.keys(value as Record<string, unknown>);
+      const keys = Object.keys(value as Record<string, unknown>).map((k) => k.trim()).filter(Boolean);
       if (keys.length === 0) return '—';
       const joined = keys.join(', ');
       return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;
@@ -33,7 +36,7 @@ function cellText(value: unknown, format: CatalogColumn['format'], key?: string)
     return String(value);
   }
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
-  return formatCellValue(value, key);
+  return formatCellValue(value, key).trim();
 }
 
 /**

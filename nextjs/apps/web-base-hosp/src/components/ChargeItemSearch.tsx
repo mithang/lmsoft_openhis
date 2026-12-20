@@ -161,7 +161,7 @@ export function ChargeItemSearch() {
             {dedupeDropdownOptions(
               categories.map((c) => ({
                 value: c.dlCode,
-                label: `${(c.dlCode ?? '').trim()} — ${c.dlmc ?? ''}`,
+                label: c.dlmc?.trim() ? `${(c.dlCode ?? '').trim()} — ${c.dlmc.trim()}` : (c.dlCode ?? '').trim(),
               })),
             ).map((o) => (
               <option key={o.value} value={o.value}>

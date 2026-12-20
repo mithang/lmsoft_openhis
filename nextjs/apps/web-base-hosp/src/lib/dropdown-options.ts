@@ -23,7 +23,8 @@ export function dedupeDropdownOptions(
     const value = String(o.value ?? '').trim();
     if (!value || seen.has(value)) continue;
     seen.add(value);
-    out.push({ value, label: o.label });
+    // dot-1941: nhan ten dem trang giu nguyen van; trim nhan hien thi.
+    out.push({ value, label: o.label.trim() });
   }
   return out;
 }

@@ -303,7 +303,9 @@ export function liveOptionsFromRows(
     if (!value || text == null || String(text).trim() === '') continue;
     if (seen.has(value)) continue;
     seen.add(value);
-    out.push({ value, label: String(text) });
+    // dot-1941: nhan ten dem trang hien nguyen van trong dropdown/
+    // nhan cot; trim nhan (chi hien thi, value/payload khong doi).
+    out.push({ value, label: String(text).trim() });
   }
   return out;
 }
@@ -502,7 +504,10 @@ export function knownFlagCellLabel(
   }
   if (name === 'AllowEdit') {
     if (flag !== undefined) return flag ? 'Có' : 'Không';
-    if (value == null && row && 'OrganizeId' in row) {
+    // dot-1941 (residual verify dot-1934): AllowEdit chuoi trang/
+    // rong cung la thieu gia tri nhu null - suy tu OrganizeId de
+    // gate chan khi org '*'/trang thay vi lot.
+    if ((value == null || text === '') && row && 'OrganizeId' in row) {
       const org = typeof row.OrganizeId === 'string' ? row.OrganizeId.trim() : row.OrganizeId;
       return !org || org === '*' ? 'Không' : 'Có';
     }
@@ -581,9 +586,15 @@ export function dutySelectionFromRows(data: unknown): {
   selected: string[];
 } {
   const options: { id: string; text: string }[] = [];
-  const selected: string[] = [];
-  if (!Array.isArray(data)) return { options, selected };
+  if (!Array.isArray(data)) return { options, selected: [] };
   const seen = new Set<string>();
+  // dot-1941 (verify dot-1932 CONDITIONAL dieu kien 2): dedupe giu
+  // dong dau lam option nhung selected phai OR checkstate moi dong
+  // trung ma da trim - dong dau chua chon + dong trung dem da chon
+  // truoc day mat selected, luu form go vi tri dang gan. Ghi nhan
+  // checked theo id truoc khi bo dong trung/nhan trang, selected
+  // theo thu tu option, id xuat hien 1 lan, khong gop hoa/thuong.
+  const checkedIds = new Set<string>();
   for (const r of data) {
     if (!r || typeof r !== 'object') continue;
     // dot-1932: id dem/trang/trung nguyen van thanh checkbox trung
@@ -592,13 +603,14 @@ export function dutySelectionFromRows(data: unknown): {
     // dedupe giu dong dau nhu liveOptions/authority, khong gop
     // hoa/thuong (PList backend trim tung phan csv).
     const id = (r as Row).id == null ? '' : String((r as Row).id).trim();
+    if (!id) continue;
+    if (Number((r as Row).checkstate ?? 0) > 0) checkedIds.add(id);
     const text = (r as Row).text;
-    if (!id || text == null || String(text).trim() === '' || seen.has(id)) continue;
+    if (text == null || String(text).trim() === '' || seen.has(id)) continue;
     seen.add(id);
-    options.push({ id, text: String(text) });
-    if (Number((r as Row).checkstate ?? 0) > 0) selected.push(id);
+    options.push({ id, text: String(text).trim() });
   }
-  return { options, selected };
+  return { options, selected: options.filter((o) => checkedIds.has(o.id)).map((o) => o.id) };
 }
 
 /** dot-1462: dutyList chỉ gửi khi đã tải cây vị trí thành công (csv
@@ -625,8 +637,11 @@ export function authorityTreeFromRows(data: unknown): {
   const groups: AuthorityGroup[] = [];
   const selected: string[] = [];
   if (!Array.isArray(data)) return { groups, selected };
-  const leaves: { parentId: string; leaf: AuthorityLeaf; checked: boolean }[] = [];
+  const leaves: { parentId: string; leaf: AuthorityLeaf }[] = [];
   const seenLeaf = new Set<string>();
+  // dot-1941 (verify dot-1932 CONDITIONAL dieu kien 2): nhu duty,
+  // la trung ma da trim giu dong dau nhung checked OR moi dong trung.
+  const checkedIds = new Set<string>();
   for (const r of data) {
     if (!r || typeof r !== 'object') continue;
     const row = r as Row;
@@ -635,22 +650,28 @@ export function authorityTreeFromRows(data: unknown): {
     // thieu id nhom, id trang thanh la gia; trim hai phia, bo nhan
     // trang, dedupe theo id da trim, khong gop hoa/thuong.
     const id = row.id == null ? '' : String(row.id).trim();
-    const text = row.text == null ? '' : String(row.text);
-    if (!id || !text.trim()) continue;
-    const parentId = row.parentId == null ? '' : String(row.parentId).trim();
-    if (!parentId) {
+    const text = row.text == null ? '' : String(row.text).trim();
+    // Ghi checked cua la truoc khi bo nhan trang/trung (OR dot-1941).
+    if (id && row.parentId != null && Number(row.checkstate ?? 0) > 0) checkedIds.add(id);
+    if (!id || !text) continue;
+    // dot-1941 (verify dot-1932 CONDITIONAL dieu kien 1): nhom chi
+    // khi parentId goc == null (backend dung nhom cung parentId
+    // null); la parentId ''/trang (rel_lxcode DB co the trang) phai
+    // di nhanh la vao "Quyen khac" giu selected - truoc day trim
+    // thanh '' roi bien thanh nhom rong, selected mat, csv '' lam
+    // PListOrClear xoa het uy quyen khi luu.
+    if (row.parentId == null) {
       if (!groups.some((g) => g.id === id)) groups.push({ id, text, leaves: [] });
       continue;
     }
     if (seenLeaf.has(id)) continue;
     seenLeaf.add(id);
     leaves.push({
-      parentId,
+      parentId: String(row.parentId).trim(),
       leaf: { id, text, value: row.value == null ? '' : String(row.value).trim() },
-      checked: Number(row.checkstate ?? 0) > 0,
     });
   }
-  for (const { parentId, leaf, checked } of leaves) {
+  for (const { parentId, leaf } of leaves) {
     let group = groups.find((g) => g.id === parentId);
     if (!group) {
       group = groups.find((g) => g.id === '');
@@ -660,7 +681,7 @@ export function authorityTreeFromRows(data: unknown): {
       }
     }
     group.leaves.push(leaf);
-    if (checked) selected.push(leaf.id);
+    if (checkedIds.has(leaf.id)) selected.push(leaf.id);
   }
   return { groups, selected };
 }
