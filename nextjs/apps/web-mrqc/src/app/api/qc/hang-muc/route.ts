@@ -92,7 +92,20 @@ const ItemSchema = z.object({
   // dot-1688: insert kèm Id (client thật suy czlx từ Id nên insert
   // luôn Id=null) — gốc bỏ qua Id thì tạo dòng mới, dùng Id thì ghi
   // đè hạng mục cũ, hai nghĩa trong một payload. Nay 400.
-  .refine((item) => item.czlx !== 'insert' || item.Id === null || item.Id === undefined);
+  .refine((item) => item.czlx !== 'insert' || item.Id === null || item.Id === undefined)
+  // dot-1804: miền an toàn JS vẫn rộng hơn kiểu gốc ZkxmEntityVo
+  // (Id int?, Px int?, Score decimal) — Id/Px 2147483648.. hay
+  // Score 1e100 qua schema rồi tràn binding int/decimal ở gốc
+  // thành 502 thay vì 400 dữ liệu không hợp lệ. Nay trần đúng miền
+  // gốc (Score trần 7.9e28 dưới decimal.MaxValue ~7.9228e28);
+  // client thật Id/Px/Score từ dữ liệu/form thật không gần trần,
+  // null/vắng giữ nguyên.
+  .refine(
+    (item) =>
+      (item.Id === null || item.Id === undefined || item.Id <= 2147483647) &&
+      (item.Px === null || item.Px === undefined || item.Px <= 2147483647) &&
+      item.Score <= 7.9e28,
+  );
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);

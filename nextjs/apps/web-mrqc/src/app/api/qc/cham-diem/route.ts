@@ -115,7 +115,22 @@ const BodySchema = z.object({
         (!e.Zyh?.trim() || e.Zyh === body.zyh) &&
         (!e.BlmbId?.trim() || e.BlmbId === body.bllx),
     ),
-);
+)
+  // dot-1804: ysc/Score qua schema số nguyên/finite nhưng vẫn rộng
+  // hơn kiểu gốc ScoreEntity (ysc int?, Score decimal?) — ysc
+  // ngoài [-2147483648, 2147483647] hay Score 1e100 tràn binding
+  // int/decimal ở gốc thành 502 thay vì 400. Nay trần đúng miền gốc
+  // (Score trần 7.9e28 dưới decimal.MaxValue ~7.9228e28; qxs đã
+  // trần 20); client thật ysc/Score từ bảng đã tải, null/vắng giữ.
+  .refine((body) =>
+    body.entity.every(
+      (e) =>
+        (e.ysc === null ||
+          e.ysc === undefined ||
+          (e.ysc >= -2147483648 && e.ysc <= 2147483647)) &&
+        (e.Score === null || e.Score === undefined || e.Score <= 7.9e28),
+    ),
+  );
 
 export async function POST(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
