@@ -40,7 +40,12 @@ export interface ParentOption {
 }
 
 function clean(v: unknown): string {
-  return v === null || v === undefined ? '' : String(v).trim();
+  // dot-2052: id/tên/mã cây object/bool/không hữu hạn -> '' (node
+  // thiếu id bị bỏ, tên lùi dự phòng) thay option '[object Object]'
+  // chọn được rồi gửi ParentId/ItemId rác; chuỗi trim/số hữu hạn giữ.
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '';
 }
 
 /**

@@ -52,11 +52,13 @@ describe('dot-1382 catalogCellText trên mảng items thật', () => {
     ).toBe('Chỉ tên, X9');
   });
 
-  it('cắt 150 ký tự như cũ khi danh sách mã dài', () => {
+  it('cắt 150 ký tự + báo tổng mục (dot-2045) khi danh sách mã dài', () => {
     const many = Array.from({ length: 60 }, (_, i) => ({ name: `Mục ${i}`, code: `CODE${i}`, zt: '1' }));
     const out = catalogCellText(many, 'keys');
-    expect(out.endsWith('…')).toBe(true);
-    expect(out.length).toBe(151);
+    // dot-2052: needle cũ endsWith('…')/151 đỏ sẵn trên base sau
+    // dot-2045 thêm hậu tố tổng; khóa đúng hành vi hiện tại.
+    expect(out.endsWith('… (tổng 60 mục)')).toBe(true);
+    expect(out.length).toBe(150 + '… (tổng 60 mục)'.length);
     expect(out.startsWith('CODE0, CODE1')).toBe(true);
   });
 

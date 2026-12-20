@@ -65,8 +65,12 @@
 export type CodeNameMap = ReadonlyMap<string, string>;
 
 function clean(v: unknown): string | null {
-  if (v === null || v === undefined) return null;
-  const s = String(v).trim();
+  // dot-2052: mã/tên lookup object/bool/không hữu hạn -> null để
+  // lùi field kế/bỏ dòng/giữ '—', thay map khóa '[object Object]'
+  // hoặc nhãn 'true'; chuỗi trim/số hữu hạn giữ.
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : null;
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
   return s === '' ? null : s;
 }
 
