@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
 import { firstNonEmptyText } from '@/lib/or-lookup';
+import { resolveSafeNextPath } from '@/lib/safe-next';
 
 const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
 
@@ -27,7 +28,10 @@ export function LoginForm() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        // dot-1852: validate đã trim (dot-321) nhưng gửi nguyên văn —
+        // tài khoản dán kèm khoảng trắng đăng nhập hỏng oan; trim tên
+        // đăng nhập, mật khẩu giữ nguyên văn tuyệt đối.
+        body: JSON.stringify({ username: username.trim(), password }),
       });
       const json = (await res.json()) as { ok: boolean; error?: string };
       if (!json.ok) {
@@ -36,7 +40,11 @@ export function LoginForm() {
         setError(firstNonEmptyText(json.error, 'Đăng nhập thất bại'));
         return;
       }
-      router.push(searchParams.get('next') ?? '/');
+      // dot-1852: `?next=` nguyên văn là open-redirect (https://evil,
+      // //evil, /\evil) — bản sao sót luật resolveAdoptTarget phía adopt
+      // (không dùng được ở client vì sso-adopt kéo ioredis); dùng helper
+      // thuần dùng chung lib/safe-next.
+      router.push(resolveSafeNextPath(searchParams.get('next')));
       router.refresh();
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');

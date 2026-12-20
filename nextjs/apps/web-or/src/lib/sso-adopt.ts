@@ -1,6 +1,7 @@
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
+import { resolveSafeNextPath } from './safe-next';
 
 /**
  * Nhận phiên SSO .NET (dot-91, UALogin cho portal OR — theo mẫu dot-84 đã
@@ -154,13 +155,8 @@ export async function validateSsoToken(
 }
 
 /**
- * Đích redirect sau adopt — CHỈ cho path tương đối cùng origin.
- * `/`, `/lich-mo`, `/phong-mo?x=1` được; `https://...`, `//evil`,
- * backslash, chuỗi rỗng → `/`. (LoginForm dùng `?next=` sẵn có nên giữ
- * đúng luật này để không mở open-redirect qua route adopt.)
+ * Đích redirect sau adopt — cùng luật `resolveSafeNextPath` (lib/safe-next,
+ * thuần để LoginForm client dùng chung từ dot-1852; trước đó LoginForm
+ * push thẳng `?next=` nguyên văn). Giữ tên cũ cho route/test hiện có.
  */
-export function resolveAdoptTarget(next: string | null | undefined): string {
-  if (!next) return '/';
-  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
-  return next;
-}
+export const resolveAdoptTarget = resolveSafeNextPath;
