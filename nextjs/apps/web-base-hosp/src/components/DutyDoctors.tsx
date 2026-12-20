@@ -14,10 +14,12 @@ import type { Row } from './CatalogClient';
  * Khi 0 dòng, trang hiện đúng trạng thái rỗng kèm ghi chú này, không bịa dòng nào.
  */
 function cell(v: unknown): string {
-  // dot-1962: ten/ma dem-trang hien nguyen van/o trong thay vi —.
-  if (v === null || v === undefined) return '—';
-  const s = String(v).trim();
-  return s || '—';
+  // dot-2050: object/bool/số không hữu hạn không hiện thô
+  // ('[object Object]'/'true'/'Infinity'); chuỗi đệm trim, trắng -> —.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName: string }) {
@@ -81,7 +83,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
               { key: 'dutyName', header: 'Chức vụ', render: (r: Row) => cell(r.dutyName) },
             ]}
             rows={rows}
-            getRowKey={(r, i) => String(r.staffId ?? '').trim() || String(i)}
+            getRowKey={(r, i) => (typeof r.staffId === 'string' || (typeof r.staffId === 'number' && Number.isFinite(r.staffId)) ? String(r.staffId).trim() : '') || String(i)}
             emptyTitle="Chưa có bác sĩ ngoại trú nào"
           />
           <p className="mt-2 text-sm text-slate-600" data-testid="duty-doctors-count">

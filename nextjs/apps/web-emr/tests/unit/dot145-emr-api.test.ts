@@ -13,7 +13,7 @@ describe('dot-145 — emr-api envelope/identity/token', () => {
   };
 
   it('envelope có AppId + TokenType=EMR + identity từ session', () => {
-    const env = buildEmrEnvelope({ zyh: '01000' }, 'tok-1', identity, 'org-1', new Date(2026, 11, 15, 23, 9, 6));
+    const env = buildEmrEnvelope({ zyh: '01000' }, 'tok-1', identity, 'org-1', new Date(Date.UTC(2026, 11, 15, 16, 9, 6)) /* dot-2050 ICT */);
     expect(env.AppId).toBe(EMR_APP_ID);
     expect(env.TokenType).toBe(EMR_TOKEN_TYPE);
     expect(env.Token).toBe('tok-1');
@@ -60,7 +60,7 @@ describe('dot-145 — emr-api envelope/identity/token', () => {
   });
 
   it('formatEmrTimestamp ISO local có đệm 0', () => {
-    expect(formatEmrTimestamp(new Date(2026, 0, 2, 3, 4, 5))).toBe('2026-01-02T03:04:05');
+    expect(formatEmrTimestamp(new Date(Date.UTC(2026, 0, 2, -4, 4, 5)) /* dot-2050: instant UTC -> giờ ICT */)).toBe('2026-01-02T03:04:05');
   });
 });
 

@@ -94,6 +94,6 @@ describe('dot-62 — parse raw JSON probe WebAPI.Manage 8016', () => {
   });
 
   it('formatManageTimestamp đúng format yyyy-MM-dd HH:mm:ss', () => {
-    expect(formatManageTimestamp(new Date(2026, 11, 13, 3, 40, 5))).toBe('2026-12-13 03:40:05');
+    expect(formatManageTimestamp(new Date(Date.UTC(2026, 11, 13, -4, 40, 5)) /* dot-2050: instant UTC -> giờ ICT */)).toBe('2026-12-13 03:40:05');
   });
 });

@@ -29,7 +29,7 @@ describe('hosp-api.ts — dot-77 #70 nhà cung cấp thuốc', () => {
   });
 
   it('formatHospTimestamp đúng dạng ISO local yyyy-MM-ddTHH:mm:ss', () => {
-    expect(formatHospTimestamp(new Date(2026, 11, 13, 7, 7, 7))).toBe('2026-12-13T07:07:07');
+    expect(formatHospTimestamp(new Date(Date.UTC(2026, 11, 13, 0, 7, 7)) /* dot-2050: instant UTC -> giờ ICT */)).toBe('2026-12-13T07:07:07');
   });
 
   it('hospEnvelope bọc đủ Token + TokenType + Timestamp', () => {

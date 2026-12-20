@@ -77,7 +77,7 @@ describe('manage-api envelope + organizeId', () => {
   });
 
   it('formatManageTimestamp pad 2 số', () => {
-    expect(formatManageTimestamp(new Date(2026, 0, 2, 3, 4, 5))).toBe('2026-01-02 03:04:05');
+    expect(formatManageTimestamp(new Date(Date.UTC(2026, 0, 2, -4, 4, 5)) /* dot-2050: instant UTC -> giờ ICT */)).toBe('2026-01-02 03:04:05');
   });
 
 

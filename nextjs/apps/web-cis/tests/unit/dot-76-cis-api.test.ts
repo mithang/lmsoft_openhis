@@ -97,7 +97,7 @@ describe('dot-76 sex mapping — đúng SQL gốc vendor', () => {
 describe('dot-76 envelope CIS.API', () => {
   it('TokenType luôn "CIS", Timestamp ISO local có giây', () => {
     expect(CIS_TOKEN_TYPE).toBe('CIS');
-    const ts = formatCisTimestamp(new Date('2026-12-13T06:52:11'));
+    const ts = formatCisTimestamp(new Date('2026-12-12T23:52:11Z')); // dot-2050: instant UTC -> 06:52 ICT
     expect(ts).toBe('2026-12-13T06:52:11');
     const env = cisEnvelope({ mzh: '2410221410001', OrganizeId: 'x' }, 'guid-token');
     expect(env.Token).toBe('guid-token');

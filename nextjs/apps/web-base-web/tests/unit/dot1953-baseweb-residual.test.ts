@@ -180,7 +180,7 @@ describe('dot-1953 khóa ghi chéo + đóng editor cũ + identity đệm trắng
     expect(client).toContain('Number(v) > 2147483647');
     expect(client).toContain('Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER');
     expect(client).toContain('isDecimalPrecisionLost(v)');
-    expect(read('src/lib/edit-initial-value.ts')).toContain('String(value).trim()');
+    expect(read('src/lib/edit-initial-value.ts')).toContain('return value.trim();'); // dot-2050 guard scalar
     // Mật khẩu không trim, createOnly không nạp khi sửa.
     expect(client).toContain("const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();");
     expect(client).toContain('const v = f.createOnly ? null : src[f.name];');

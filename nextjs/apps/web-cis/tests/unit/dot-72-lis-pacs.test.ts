@@ -147,7 +147,7 @@ describe('dot-72 filterByKeyword + paginateRows', () => {
 
 describe('dot-72 envelope + cache', () => {
   it('timestamp đúng yyyy-MM-dd HH:mm:ss', () => {
-    expect(formatManageTimestamp(new Date(2026, 11, 13, 5, 6, 7))).toBe('2026-12-13 05:06:07');
+    expect(formatManageTimestamp(new Date(Date.UTC(2026, 11, 13, -2, 6, 7)) /* dot-2050: instant UTC -> giờ ICT */)).toBe('2026-12-13 05:06:07');
     expect(formatManageTimestamp()).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
   });
 

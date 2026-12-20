@@ -13,8 +13,24 @@ import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 type Row = Record<string, unknown>;
 const pick = (r: Row, a: string, b: string): string => {
   const v = r[a] ?? r[b];
-  return v === null || v === undefined ? '' : String(v);
+  // dot-2050: pick nuôi cả lưới lẫn form sửa cấu hình. Chuỗi giữ
+  // nguyên văn (kể cả đệm — payload ghi không đổi), số hữu hạn/bool
+  // giữ String(v) như cũ (Result 'true'/'false', px số); object/mảng/
+  // số không hữu hạn -> '' thay '[object Object]'/'Infinity' để
+  // không hiện thô và không nạp vào form rồi lưu đè.
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+  if (typeof v === 'boolean') return String(v);
+  return '';
 };
+// dot-2050: guard riêng đường ghi — Mã/Giá trị gốc không phải
+// scalar (object/mảng/số không hữu hạn) thì không điền form,
+// tránh bấm lưu ghi đè cấu hình thật bằng ''/'[object Object]'.
+const isConfigScalar = (v: unknown): boolean =>
+  v === null || v === undefined || typeof v === 'string' || typeof v === 'boolean' ||
+  (typeof v === 'number' && Number.isFinite(v));
+const configRowFillable = (r: Row): boolean =>
+  isConfigScalar(r.Code ?? r.code) && isConfigScalar(r.Value ?? r.value);
 
 const inputCls =
   'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600';
@@ -167,6 +183,10 @@ export function HerpSysConfigClient() {
                 key={i}
                 className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
                 onClick={() => {
+                  if (!configRowFillable(row)) {
+                    setError('Dòng cấu hình có Mã/Giá trị không phải văn bản — không điền vào form để tránh ghi đè dữ liệu thật');
+                    return;
+                  }
                   setCode(pick(row, 'Code', 'code'));
                   setValue(pick(row, 'Value', 'value'));
                 }}

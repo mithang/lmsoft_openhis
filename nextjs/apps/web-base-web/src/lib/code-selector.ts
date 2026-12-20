@@ -96,7 +96,12 @@ export interface CodeSelectorSpec {
 }
 
 function clean(v: unknown): string {
-  return v === null || v === undefined ? '' : String(v).trim();
+  // dot-2050: mã/tên option object/bool/không hữu hạn -> '' (pick
+  // lùi field kế / bỏ dòng) thay option '[object Object]' chọn rồi
+  // lưu mã ma; chuỗi trim + số hữu hạn như cũ.
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '';
 }
 
 function pick(rec: Record<string, unknown>, fields: readonly string[]): string {

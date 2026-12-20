@@ -438,7 +438,7 @@ describe('dot513 sanitize identity/envelope', () => {
     expect(MANAGE_APP_ID).toBe('His.NextJS');
     expect(MANAGE_TOKEN_TARGET).toBe('API.Manage');
     expect(MRQC_APP_ID).toBe('MRQC');
-    expect(formatManageTimestamp(new Date(2026, 11, 19, 16, 5, 6))).toBe('2026-12-19 16:05:06');
+    expect(formatManageTimestamp(new Date(Date.UTC(2026, 11, 19, 9, 5, 6)) /* dot-2050: instant UTC -> giờ ICT */)).toBe('2026-12-19 16:05:06');
     const env = manageEnvelope({ a: 1 }, 'org-session');
     expect(env.AppId).toBe('His.NextJS');
     expect(env.OrganizeId).toBe('org-session');
@@ -455,7 +455,7 @@ describe('dot513 sanitize identity/envelope', () => {
 
   it('mrqc-api callQc: Token/TokenType/Timestamp/OrganizeId ghi đè sau ...data', () => {
     expect(MRQC_TOKEN_TYPE).toBe('MRQC');
-    expect(formatMrqcTimestamp(new Date(2026, 11, 19, 16, 5, 6))).toBe('2026-12-19T16:05:06');
+    expect(formatMrqcTimestamp(new Date(Date.UTC(2026, 11, 19, 9, 5, 6)) /* dot-2050: instant UTC -> giờ ICT */)).toBe('2026-12-19T16:05:06');
     const lib = code('src/lib/mrqc-api.ts');
     const call = segment(lib, 'async function callQc', 'export interface ApplyListQuery');
     expect(call).toContain(

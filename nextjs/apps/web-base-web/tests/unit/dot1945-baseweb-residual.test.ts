@@ -225,7 +225,7 @@ describe('dot-1945 fix-forward dot-1938 + double-click/latest-wins ngoài BaseCr
     expect(client).toContain('Number(v) > 2147483647');
     expect(client).toContain('Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER');
     expect(client).toContain('isDecimalPrecisionLost(v)');
-    expect(read('src/lib/edit-initial-value.ts')).toContain('String(value).trim()');
+    expect(read('src/lib/edit-initial-value.ts')).toContain('return value.trim();'); // dot-2050 guard scalar
     expect(read('src/lib/conditional-field.ts')).toContain('.trim() === field.visibleWhen.value');
     for (const banned of [
       "{ name: 'flCode'",

@@ -57,7 +57,15 @@ function rowsOf(data: unknown): Row[] {
   return [];
 }
 
-const str = (v: unknown) => (v == null ? '' : String(v));
+// dot-2050: str nuôi form chứng từ (productId/partnerId/giá/đơn vị,
+// số phiếu) + nhãn option. Chuỗi giữ nguyên, số hữu hạn String(v)
+// như cũ (Id/giá số); bool/object/mảng/số không hữu hạn -> '' thay
+// 'true'/'[object Object]'/'Infinity' để không gửi id/giá ma khi lưu.
+const str = (v: unknown): string => {
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+  return '';
+};
 
 export function ChungTuForm({
   initialMode = 'in',
