@@ -34,6 +34,12 @@ import { BFF_APP_ID, BASE_API_LICENSE } from '@/lib/user-token';
  *      router.push(next) không sanitize;
  *  (4) clear-cookie thiếu Secure ở production; decodeURIComponent appId
  *      ngoài try (URIError -> 500 thay 400).
+ * dot-1278: inventory 16 -> 17 route khi dot-1274 thêm health/route.ts
+ * (sync GET, unauth, hằng số {ok, app:'web-sso', port:3520}, middleware
+ * exempt exact-match '/api/health'). Health vào EXCEPTIONS nên GUARDED
+ * vẫn 13. Thứ tự merge parent: dot-530 -> dot-518 -> dot-1278 -> dot-1274;
+ * trước dot-1274 test này đỏ đúng ở inventory/health/middleware (chưa có
+ * health), sau dot-1274 mới xanh — không nới guard cho route khác.
  */
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -57,7 +63,7 @@ function routeSrc(rel: string): string {
 
 /** Phần handler từ export đầu tiên (bỏ import/comment/schema khai trước). */
 function handlerSlice(text: string): string {
-  const idx = text.search(/export (async function|const (GET|POST))/);
+  const idx = text.search(/export ((async )?function|const (GET|POST))/);
   expect(idx).toBeGreaterThanOrEqual(0);
   return text.slice(idx);
 }
@@ -70,18 +76,22 @@ function expectBefore(text: string, first: string, second: string, label: string
   expect(a, `${label}: "${first}" phải trước "${second}"`).toBeLessThan(b);
 }
 
-/** 16 route BFF thật của web-sso tại base (đếm bằng walk, khóa cứng danh sách). */
+/** 17 route BFF thật của web-sso sau dot-1274 (đếm bằng walk, khóa cứng danh sách). */
 const EXPECTED_ROUTES = [
   'apps/[appId]/route.ts', 'apps/route.ts', 'auth/login/route.ts',
   'auth/logout/route.ts', 'auth/session/route.ts', 'auth/sso-adopt/route.ts',
   'clients-data/route.ts', 'connection-status/route.ts',
-  'drug-formulations/route.ts', 'drug-usage/route.ts', 'menu/route.ts',
+  'drug-formulations/route.ts', 'drug-usage/route.ts', 'health/route.ts',
+  'menu/route.ts',
   'quan-tri/menu-cay/route.ts', 'quan-tri/menu-dong-bo/route.ts',
   'quan-tri/menu-luoi/route.ts', 'quan-tri/nguoi-dung/route.ts',
   'quan-tri/sso-admin/route.ts',
 ];
 
-const EXCEPTIONS = ['auth/login/route.ts', 'auth/logout/route.ts', 'auth/sso-adopt/route.ts'];
+const EXCEPTIONS = [
+  'auth/login/route.ts', 'auth/logout/route.ts', 'auth/sso-adopt/route.ts',
+  'health/route.ts',
+];
 const GUARDED = EXPECTED_ROUTES.filter((r) => !EXCEPTIONS.includes(r));
 
 const EXPECTED_METHODS: Record<string, string[]> = {
@@ -95,6 +105,7 @@ const EXPECTED_METHODS: Record<string, string[]> = {
   'connection-status/route.ts': ['GET'],
   'drug-formulations/route.ts': ['GET'],
   'drug-usage/route.ts': ['GET'],
+  'health/route.ts': ['GET'],
   'menu/route.ts': ['GET'],
   'quan-tri/menu-cay/route.ts': ['GET'],
   'quan-tri/menu-dong-bo/route.ts': ['GET'],
@@ -127,12 +138,22 @@ const OPERATOR = {
 };
 
 describe('dot518 inventory BFF route web-sso', () => {
-  it('đúng 16 route, đúng method, không route lạ/thiếu', () => {
+  it('đúng 17 route, đúng method, không route lạ/thiếu', () => {
     expect(walkRoutes(apiRoot)).toEqual(EXPECTED_ROUTES);
     for (const rel of EXPECTED_ROUTES) {
-      const methods = [...routeSrc(rel).matchAll(/export async function (\w+)/g)].map((m) => m[1]);
+      // Special-case duy nhất: health là sync `export function GET()`
+      // (dot-1274, hằng số, không upstream) — 16 route còn lại bắt buộc
+      // `export async function`, không nới regex async cho route khác.
+      const pattern = rel === 'health/route.ts'
+        ? /export function (\w+)\(\)/g
+        : /export async function (\w+)/g;
+      const methods = [...routeSrc(rel).matchAll(pattern)].map((m) => m[1]);
       expect(methods, rel).toEqual(EXPECTED_METHODS[rel]);
+      if (rel === 'health/route.ts') {
+        expect(routeSrc(rel), rel).not.toMatch(/export async function/);
+      }
     }
+    expect(EXCEPTIONS).toHaveLength(4);
     expect(GUARDED).toHaveLength(13);
   });
 
@@ -181,7 +202,7 @@ describe('dot518 session guard 401 trước parse/allowlist/upstream', () => {
   });
 });
 
-describe('dot518 ngoại lệ login/logout/sso-adopt', () => {
+describe('dot518 ngoại lệ login/logout/sso-adopt/health', () => {
   it('login: zod username/password bắt buộc, 400 trước CheckPwd, 401 sai, session chỉ sau verify', () => {
     const text = routeSrc('auth/login/route.ts');
     const h = handlerSlice(text);
@@ -217,9 +238,28 @@ describe('dot518 ngoại lệ login/logout/sso-adopt', () => {
     expect(h).not.toMatch(/NextResponse\.redirect|headers\.get\(['"]host|req\.nextUrl\.origin/);
   });
 
-  it('middleware: exempt đúng /login + /api/auth/ + asset; API không cookie 401; adopt rewrite kèm header', () => {
+  it('health: sync GET unauth, hằng số đúng {ok:true, app:web-sso, port:3520}, không session/upstream/env', () => {
+    const text = routeSrc('health/route.ts');
+    const h = handlerSlice(text);
+    expect(h).toContain('export function GET() {');
+    expect(h).not.toMatch(/export async function|export const (GET|POST)|export function (POST|PUT|PATCH|DELETE)/);
+    expect(h).toContain("return NextResponse.json({ ok: true, app: 'web-sso', port: 3520 });");
+    // Hằng số thuần: không đọc session/cookie/header/query, không upstream,
+    // không lộ version/env/DB/secret qua health.
+    expect(h).not.toMatch(
+      /getSession|SESSION_COOKIE|SSO_COOKIE|cookies|headers|searchParams|fetch\(|process\.env|AppSecret|BFF_SESSION_SECRET|version/i,
+    );
+    expect(text).not.toMatch(/process\.env|AppSecret|BFF_SESSION_SECRET/);
+  });
+
+  it('middleware: exempt đúng /login + /api/health exact-match + /api/auth/ + asset; API không cookie 401; adopt rewrite kèm header', () => {
     const text = src('middleware.ts');
     expect(text).toContain("pathname === '/login'");
+    // Health exempt exact-match duy nhất — prefix '/api/health/' hay
+    // '/api/healthXYZ' không được lọt qua startsWith.
+    expect(text).toContain("pathname === '/api/health'");
+    expect(text).not.toContain("pathname.startsWith('/api/health");
+    expectBefore(text, "pathname === '/api/health'", "pathname.startsWith('/api/')", 'middleware health-trước-api-401');
     expect(text).toContain("pathname.startsWith('/api/auth/')");
     expect(text).toContain("pathname.startsWith('/_next/')");
     expect(text).toContain("pathname === '/favicon.ico'");
