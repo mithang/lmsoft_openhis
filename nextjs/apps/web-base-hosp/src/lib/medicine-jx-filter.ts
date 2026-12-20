@@ -19,9 +19,16 @@ import type { MedicineRow } from '@/components/MedicineSearch';
 
 /** Mã jx đã chuẩn hóa của 1 dòng: trim, rỗng/null/undefined → null. */
 export function jxCodeOf(row: MedicineRow): string | null {
-  const raw = row.jx;
-  if (raw === null || raw === undefined) return null;
-  const code = String(raw).trim();
+  const raw: unknown = row.jx;
+  // dot-2072: chỉ chuỗi thật (trim) + số hữu hạn mới là mã — String(raw)
+  // cũ biến mảng ['3']/bool/Infinity/object thành mã giả vào dropdown
+  // đếm/lọc. Chuỗi thật 'Infinity' giữ nguyên văn (dot-2069/2070).
+  const code =
+    typeof raw === 'string'
+      ? raw.trim()
+      : typeof raw === 'number' && Number.isFinite(raw)
+        ? String(raw)
+        : '';
   return code === '' ? null : code;
 }
 
@@ -61,9 +68,11 @@ export function jxCounts(rows: MedicineRow[]): JxCount[] {
 export function matchesMedicineKeyword(row: MedicineRow, keyword: string): boolean {
   const kw = keyword.trim();
   if (kw === '') return true;
-  if (row.ypCode !== null && row.ypCode !== undefined && row.ypCode.trim() === kw) return true;
-  const name = row.ypmc;
-  if (name === null || name === undefined) return false;
+  // dot-2072: ypCode/ypmc rác (không phải chuỗi) không khớp giả, không
+  // crash .trim/.toLowerCase — dữ liệu client không qua zod phía browser.
+  if (typeof row.ypCode === 'string' && row.ypCode.trim() === kw) return true;
+  const name: unknown = row.ypmc;
+  if (typeof name !== 'string') return false;
   return name.toLowerCase().includes(kw.toLowerCase());
 }
 

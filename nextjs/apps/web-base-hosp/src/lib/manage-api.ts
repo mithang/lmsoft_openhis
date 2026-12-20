@@ -427,8 +427,17 @@ export function filterDiagnoseByKeyword(rows: HisDiagnose[], keyword: string): H
   if (!kw) return rows;
   return rows.filter((row) =>
     HIS_DIAGNOSE_SEARCH_FIELDS.some((f) => {
-      const v = row[f];
-      return v !== null && v !== undefined && String(v).toLowerCase().includes(kw);
+      const v: unknown = row[f];
+      // dot-2072: chỉ chuỗi thật + số hữu hạn mới tìm được — String(v) cũ
+      // biến mảng ['ZYXJ10']/bool/Infinity/object thành khớp giả. Chuỗi
+      // thật 'Infinity' giữ nguyên văn (dot-2069/2070).
+      const text =
+        typeof v === 'string'
+          ? v
+          : typeof v === 'number' && Number.isFinite(v)
+            ? String(v)
+            : null;
+      return text !== null && text.toLowerCase().includes(kw);
     }),
   );
 }
