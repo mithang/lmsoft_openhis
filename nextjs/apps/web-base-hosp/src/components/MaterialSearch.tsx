@@ -118,8 +118,8 @@ export function MaterialSearch() {
         )}
         {!loading && !error && searched && (!rows || rows.length === 0) && (
           <p data-testid="material-search-empty">
-            Chưa có dữ liệu vật tư trên demo (sfdlCode=18, 0 dòng) — endpoint
-            Hệ thống gốc chạy đúng, chỉ là dữ liệu mẫu không có vật tư.
+            Không tìm thấy vật tư nào khớp điều kiện lọc hiện tại. Thử xóa từ khóa
+            hoặc đổi điều kiện lọc rồi tìm lại.
           </p>
         )}
         {!loading && !error && rows && rows.length > 0 && (
@@ -188,8 +188,7 @@ export function MaterialSearch() {
       </div>
 
       <p className="text-xs text-slate-500">
-        Nguồn: danh mục vật tư từ hệ thống gốc — chỉ đọc. Dữ liệu mẫu hiện có 0 dòng
-        vật tư; điểm cuối trả mã 10000 nên đây là dữ liệu thật rỗng, không phải lỗi.
+        Nguồn: danh mục vật tư từ hệ thống gốc — chỉ đọc.
       </p>
     </div>
   );

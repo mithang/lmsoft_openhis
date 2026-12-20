@@ -369,11 +369,9 @@ export function WardBedClient() {
               bảng giường (API gốc). Không tính % chiếm giường (không có mẫu số).
             </p>
             <p className="mt-2 text-sm text-slate-700">
-              <strong>Lưu ý dữ liệu mẫu:</strong> Sett.API ghi 1 bệnh nhân ở giường 01 / khu “Khu 1 Khoa Noi”
-              nhưng cờ chiếm giường bằng 0 ở mọi khu; bệnh nhân này đã có ngày xuất viện
-              (24/10/2024) và cờ trạng thái nội trú bằng 3 (ý nghĩa chưa xác minh). Dữ liệu chiếm
-              giường trong dữ liệu mẫu không nhất quán giữa Sett.API và cờ chiếm giường — trang này hiện đúng dữ liệu
-              Sett.API trả về, không suy diễn trạng thái.
+              <strong>Lưu ý:</strong> trang này hiện đúng dữ liệu Sett.API trả về và không
+              suy diễn trạng thái chiếm giường khi danh sách bệnh nhân và cờ chiếm giường
+              không khớp nhau.
             </p>
           </div>
         </div>
