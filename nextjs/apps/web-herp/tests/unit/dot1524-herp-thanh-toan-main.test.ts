@@ -90,7 +90,7 @@ describe('dot-1524 Herp thanh-toan main + cursor cố định', () => {
   it('optionsAutoSelectFirst không tự tải lưới khi manualLoad', () => {
     const view = read('src/components/HerpViews.tsx');
     expect(view).toContain(
-      'if (fields.some((f) => f.optionsAutoSelectFirst) && !config.manualLoad) {',
+      'if ((config.searchFields ?? []).some((f) => f.optionsAutoSelectFirst) && !config.manualLoad) {',
     );
   });
 });

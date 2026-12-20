@@ -46,9 +46,9 @@ export default async function Page() {
           LicenceType (Thêm mới/Sửa/Xóa + tìm txt_keyword 'Tên')
           nhưng Next chỉ có select chọn chủ thể/loại ở form giấy
           phép, không tạo/sửa/xóa được danh mục nền; backend +
-          allowlist BFF đã có sẵn LicenceBelonged*/LicenceType*
+          allowlist BFF đã có sẵn LicenceBelonged…/LicenceType…
           nên dựng 2 panel ngay dưới (không thêm nav Shell).
-          Form đúng LicenceBelongedForm (belonged*/zt checkbox
+          Form đúng LicenceBelongedForm (belonged* / zt checkbox
           checked, chặn 'Phải nhập tên chủ thể') và
           LicenceTypeForm (belongedId* select Getbelonged option
           rỗng 'Tất cả' + typeName* placeholder 'Loại' + zt,

@@ -129,10 +129,13 @@ describe('dot-1429 Herp param wrap kiem-ke/thong-ke', () => {
     const other: Record<string, unknown> = { pdId: '1', srm: 'x' };
     wrapHerpParamPayload('WarehouseStorage', other);
     expect(other).toEqual({ pdId: '1', srm: 'x' });
-    // BFF thật gọi helper sau sanitize, ReceiptMain giữ nguyên.
+    // BFF thật gọi helper sau sanitize; ReceiptMain cũng qua
+    // HERP_PARAM_WRAP (dot-1658, không còn nhánh riêng trong bff).
     const bff = read('src/lib/herp-bff.ts');
     expect(bff).toContain('wrapHerpParamPayload(action, payload);');
-    expect(bff).toContain("action === 'ReceiptMain'");
+    expect(bff).not.toContain("action === 'ReceiptMain'");
+    expect(wrapHerpParamPayload('ReceiptMain', { djlx: '3', page: 1 }))
+      .toEqual({ page: 1, param: { djlx: '3' } });
   });
 
   it('BFF wrap thong-ke: ksjzsj/jsjzsj/srm vào param, tên phẳng cũ không qua', () => {

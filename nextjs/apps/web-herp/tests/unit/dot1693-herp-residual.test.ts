@@ -119,7 +119,7 @@ describe('dot-1693 Herp residual ngày/giờ Việt Nam', () => {
     expect(giayPhep).toContain(
       'const sxrqDefault = herpVietnamTodayPlusYears(1);',
     );
-    expect(giayPhep).not.toContain('toLocaleString');
+    expect(giayPhep).not.toContain('toLocaleString('); // chỉ còn nhắc trong comment
     // Không trang/lib nào còn tự tính ngày theo TZ tiến trình.
     const hits = execSync(
       "grep -rnE 'getFullYear|getMonth\\(\\)|getDate\\(\\)|getHours' src --include='*.ts' --include='*.tsx' || true",

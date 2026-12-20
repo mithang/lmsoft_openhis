@@ -129,7 +129,9 @@ describe('dot-1831 Herp residual race HerpSystemViews', () => {
       "configSeq.current += 1;\n            setBusy(true);",
     );
     // Caller nguyên: tìm/tải lại sau lưu/chuyển trang.
-    expect(sys.match(/void load\(keyword\);/g)).toHaveLength(2);
+    // Truy vấn submit có ';', retry config là onRetry không ';'.
+    expect(sys.match(/void load\(keyword\);/g)).toHaveLength(1);
+    expect(sys).toContain('onRetry={() => void load(keyword)}');
     expect(sys).toContain('void load(keyword, 1);');
     // dot-1916: chuyển trang dùng appliedKeyword (từ khóa đã
     // Truy vấn), không dùng chữ đang sửa chưa Truy vấn.

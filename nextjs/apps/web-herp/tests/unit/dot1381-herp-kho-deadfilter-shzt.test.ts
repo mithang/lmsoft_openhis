@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RECEIPT_SHZT_LABELS } from '@/lib/chung-tu';
+import { wrapHerpParamPayload } from '@/lib/herp-actions';
 import {
   PRICE_ADJUSTMENT_COLUMNS,
   PRICE_ADJUSTMENT_SHZT_LABELS,
@@ -32,8 +33,9 @@ describe('dot-1381 Herp kho dead filter + dieu-chinh-gia shzt', () => {
     const searchLine = src.split('\n').find((l) => l.includes('searchFields:')) ?? '';
     expect(searchLine).not.toContain("name: 'keyWord'");
     expect(searchLine).not.toContain("name: 'warehouseId'");
-    expect(searchLine).toContain("{ name: 'kssj', label: 'Từ ngày', type: 'date' }");
-    expect(searchLine).toContain("{ name: 'jssj', label: 'Đến ngày', type: 'date' }");
+    // dot-1658: kssj/jssj mặc định hôm nay như Query gốc.
+    expect(searchLine).toContain("{ name: 'kssj', label: 'Từ ngày', type: 'date', defaultValue: today }");
+    expect(searchLine).toContain("{ name: 'jssj', label: 'Đến ngày', type: 'date', defaultValue: today }");
     expect(searchLine).toContain(
       "{ name: 'djlx', label: 'Loại phiếu', type: 'select', defaultValue: '3', options: RECEIPT_DJLX_OPTIONS }",
     );
@@ -43,13 +45,22 @@ describe('dot-1381 Herp kho dead filter + dieu-chinh-gia shzt', () => {
   });
 
   it('BFF ReceiptMain bọc kssj/jssj/djlx vào param, không bọc keyWord/warehouseId', () => {
-    const bff = read('src/lib/herp-bff.ts');
-    const wrap = bff.match(/for \(const k of \[([^\]]*)\]\)/)?.[1] ?? '';
-    for (const k of ['shzt', 'kssj', 'jssj', 'fph', 'pdh', 'djlx', 'deliveryNo']) {
-      expect(wrap, k).toContain(`'${k}'`);
-    }
-    expect(wrap).not.toContain('keyWord');
-    expect(wrap).not.toContain('warehouseId');
+    // dot-1658: wrap ở HERP_PARAM_WRAP (herp-actions), BFF gọi helper;
+    // khóa hành vi thật: đủ 7 khóa DTO vào param (jssj cuối ngày),
+    // keyWord/warehouseId phẳng không bị bọc/không vào param.
+    expect(read('src/lib/herp-bff.ts')).toContain('wrapHerpParamPayload(action, payload);');
+    const payload: Record<string, unknown> = {
+      shzt: '0', kssj: '2026-12-19', jssj: '2026-12-19', fph: 'HD1',
+      pdh: 'P1', djlx: '3', deliveryNo: 'D1', keyWord: 'x', warehouseId: 'K1',
+    };
+    wrapHerpParamPayload('ReceiptMain', payload);
+    expect(payload).toEqual({
+      keyWord: 'x', warehouseId: 'K1',
+      param: {
+        shzt: '0', kssj: '2026-12-19', jssj: '2026-12-19T23:59:59',
+        fph: 'HD1', pdh: 'P1', djlx: '3', deliveryNo: 'D1',
+      },
+    });
   });
 
   it('map shzt điều chỉnh giá = EnumTjShzt Description, khác map chứng từ', () => {

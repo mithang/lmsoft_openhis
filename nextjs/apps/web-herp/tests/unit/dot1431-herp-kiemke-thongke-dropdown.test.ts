@@ -182,7 +182,7 @@ describe('dot-1431 Herp dropdown mốc kiểm kê/kết chuyển', () => {
       "{ name: 'ksjzsj', label: 'Thời gian bắt đầu', type: 'select', optionsAction: 'CarryLsjzDate', optionsValueKey: 'value', optionsTextKey: 'text'",
     );
     expect(thong).toContain(
-      "{ name: 'jsjzsj', label: 'Thời gian kết thúc', type: 'select', optionsAction: 'CarryJzJssjDate', optionsValueKey: 'value', optionsTextKey: 'text', optionsEmptyLabel: 'Hiện tại' }",
+      "{ name: 'jsjzsj', label: 'Thời gian kết thúc', type: 'select', optionsAction: 'CarryJzJssjDate', optionsValueKey: 'value', optionsTextKey: 'text', optionsEmptyLabel: 'Hiện tại', optionsDependsOn: 'warehouseId' }",
     );
     expect(thong).not.toContain("type: 'date'");
     expect(thong).toContain(

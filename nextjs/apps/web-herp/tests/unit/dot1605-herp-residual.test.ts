@@ -11,7 +11,7 @@ import { SUPPLIER_TYPE_LABELS } from '@/lib/danh-muc-grid';
  *   Tên/Viết tắt đầu/Điện thoại công ty/Loại công ty (mặc định
  *   Distributor=2), zt checkbox Hiệu lực; Supplier/Index thiếu
  *   cột supplierType formatter EnumSupplierType/zipCode/fax/
- *   khhzh/CreatorCode/CreateTime (Last*/OrganizeId hidden gốc).
+ *   khhzh/CreatorCode/CreateTime (Last…/OrganizeId hidden gốc).
  * - don-vi/loai/phuong-thuc: ProductUnit/ProductType/
  *   ProductCrkfs Form zt là checkbox Hiệu lực checked, không
  *   phải select Trạng thái; Index bổ sung Người tạo/Thời gian

@@ -89,7 +89,10 @@ describe('dot-1916 Herp residual upload identity + PagedGrid appliedKeyword', ()
       "if (seq !== uploadSeq.current) return;\n      setError(friendlyErrorMessage(e, 'Tải tập tin thất bại'));",
     );
     expect(submit).toContain('if (seq === uploadSeq.current) setBusy(false);');
-    expect(submit).not.toContain('setBusy(false);\n    }');
+    // dot-1947: finally có thêm mở khóa ref, cả hai đều guard seq;
+    // cấm setBusy(false) vô điều kiện ở đầu dòng finally.
+    expect(submit).toContain('if (seq === uploadSeq.current) uploadBusyRef.current = false;');
+    expect(submit).not.toContain('\n      setBusy(false);\n    }');
     // Câu lỗi gốc nguyên văn.
     expect(submit).toContain("setError('Vui lòng chọn tập tin để tải lên.');");
 
