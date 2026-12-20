@@ -55,22 +55,51 @@ export const optionalLimitFlag = z
   .optional();
 
 /**
- * Chuỗi hiển thị/mô tả nullable (msg/sub_code/sub_msg, zt...):
- * chuỗi thật giữ nguyên văn, số hữu hạn thành chuỗi (mã/mô tả số
- * từ serializer khác), bool/Infinity/NaN/object/mảng -> null,
- * null/thiếu giữ nguyên. Không ném vỡ envelope vì mô tả sai kiểu.
+ * Chuỗi hiển thị/mô tả/mã/tên nullable (msg/sub_code/sub_msg, zt,
+ * OperatorModel userName/departmentCode, SysOrgVo name/code... —
+ * dot-2078 quét nốt field chuỗi nullable còn lại): chuỗi thật giữ
+ * nguyên văn, số hữu hạn thành chuỗi (mã số từ serializer khác),
+ * bool/Infinity/NaN/object/mảng -> null (không thành mã/tên giả
+ * kiểu "true"/"[object Object]"), null/thiếu giữ nguyên. Không
+ * ném vỡ cả phiên/danh sách vì 1 field sai kiểu. Field danh tính
+ * bắt buộc (SysUserV id/account, SysDepartment id, DrugUsage
+ * yfId/yfCode/yfmc, LoginBO) KHÔNG dùng guard này — giữ strict
+ * fail-closed, không bịa danh tính.
  */
+function strOrNull(v: unknown): string | null {
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return null;
+}
+
 export const nullableStr = z
   .unknown()
-  .transform((v): string | null =>
-    v === null
-      ? null
-      : typeof v === 'string'
-        ? v
-        : typeof v === 'number' && Number.isFinite(v)
-          ? String(v)
-          : null,
-  )
+  .transform((v): string | null => (v === null ? null : strOrNull(v)))
+  .optional();
+
+/**
+ * Mảng mã nullable (OperatorModel yfbmCodeList/roleIdList/
+ * roleCodeList, MenuAuthRequest RoleIdList, QueryParamsBase
+ * stringList — dot-2078): mảng thật giữ phần tử chuỗi nguyên văn
+ * + số hữu hạn thành chuỗi (mã vai trò số, mẫu normalizeRoleIdList
+ * CIS dot-1652); phần tử bool/Infinity/NaN/null/object/mảng bị
+ * bỏ (không thành mã giả, không cấp vai trò giả, không ném vỡ
+ * phiên/menu vì 1 phần tử rác). Không phải mảng (chuỗi vô hướng/
+ * số/bool/object) -> null chứ không tự bọc thành [mã] — tầng
+ * sso-adopt từng portal tự quyết scalar-wrap trước khi parse.
+ * Null/thiếu giữ nguyên; mảng rỗng giữ rỗng.
+ */
+export const nullableStrList = z
+  .unknown()
+  .transform((v): string[] | null => {
+    if (v === null || !Array.isArray(v)) return null;
+    const out: string[] = [];
+    for (const item of v) {
+      const s = strOrNull(item);
+      if (s !== null) out.push(s);
+    }
+    return out;
+  })
   .optional();
 
 /** Số nguyên nullable có cận dưới (mzzybz, Pagination rows/page/...): rác -> null. */
@@ -85,6 +114,23 @@ export const nullableInt = (min: number) =>
           : null,
     )
     .optional();
+
+/**
+ * Số nguyên nullable không cận (DrugUsage px, DrugUsageRequest
+ * yplx — dot-2078): giữ mọi số nguyên như schema cũ (kể cả âm,
+ * backend tự quyết semantics), lẻ/Infinity/NaN/bool/chuỗi/object/
+ * mảng -> null thay vì ném vỡ danh sách thuốc/request.
+ */
+export const nullableAnyInt = z
+  .unknown()
+  .transform((v): number | null =>
+    v === null
+      ? null
+      : typeof v === 'number' && Number.isInteger(v)
+        ? v
+        : null,
+  )
+  .optional();
 
 /** Số nguyên optional không-nullable (OLPagination total): rác -> undefined. */
 export const optionalInt = (min: number) =>

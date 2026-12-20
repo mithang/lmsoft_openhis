@@ -8,27 +8,41 @@
  */
 import { z } from 'zod';
 import { SysUserVSchema } from './auth.js';
-import { nullableBoolFlag, nullableInt, optionalBoolFlag, optionalLimitFlag } from './guards.js';
+import {
+  nullableAnyInt,
+  nullableBoolFlag,
+  nullableInt,
+  nullableStr,
+  nullableStrList,
+  optionalBoolFlag,
+  optionalLimitFlag,
+} from './guards.js';
 
+// dot-2078: mọi field chuỗi/mảng nullable trong file này dùng guard
+// nội bộ nullableStr/nullableStrList/nullableAnyInt (xem guards.ts) —
+// rác bool/Infinity/object/mảng thành null/phần tử bị bỏ, không thành
+// mã/tên giả, không vỡ cả danh sách tổ chức/khoa/người dùng/thuốc.
+// Field bắt buộc (SysDepartment id, DrugUsage yfId/yfCode/yfmc) giữ
+// strict fail-closed.
 export const SysOrgVoSchema = z.object({
-  topOrganizeId: z.string().nullable().optional(),
-  organizeId: z.string().nullable().optional(),
-  code: z.string().nullable().optional(),
-  name: z.string().nullable().optional(),
-  parentId: z.string().nullable().optional(),
-  gjjgdm: z.string().nullable().optional(),
-  zt: z.string().nullable().optional(),
+  topOrganizeId: nullableStr,
+  organizeId: nullableStr,
+  code: nullableStr,
+  name: nullableStr,
+  parentId: nullableStr,
+  gjjgdm: nullableStr,
+  zt: nullableStr,
 });
 export type SysOrgVo = z.infer<typeof SysOrgVoSchema>;
 
 export const SysDepartmentSchema = z.object({
   id: z.string(),
-  organizeId: z.string().nullable().optional(),
-  topOrganizeId: z.string().nullable().optional(),
-  parentId: z.string().nullable().optional(),
-  name: z.string().nullable().optional(),
-  code: z.string().nullable().optional(),
-  py: z.string().nullable().optional(),
+  organizeId: nullableStr,
+  topOrganizeId: nullableStr,
+  parentId: nullableStr,
+  name: nullableStr,
+  code: nullableStr,
+  py: nullableStr,
   // dot-2077: mzzybz nguyên rác -> null; yjbz bool .NET thật
   // (System.Boolean yjbz) + cờ vendor 1/0 giữ semantics, rác
   // ('true'/Infinity/NaN/số khác/object/mảng) -> null, không vỡ
@@ -40,31 +54,31 @@ export const SysDepartmentSchema = z.object({
 export type SysDepartment = z.infer<typeof SysDepartmentSchema>;
 
 export const SysUserVOSchema = SysUserVSchema.extend({
-  gh: z.string().nullable().optional(),
-  name: z.string().nullable().optional(),
-  departmentCode: z.string().nullable().optional(),
-  departmentName: z.string().nullable().optional(),
+  gh: nullableStr,
+  name: nullableStr,
+  departmentCode: nullableStr,
+  departmentName: nullableStr,
 }).passthrough();
 export type SysUserVO = z.infer<typeof SysUserVOSchema>;
 
 export const QueryParamsBaseSchema = z.object({
-  keyword: z.string().nullable().optional(),
-  orgId: z.string().nullable().optional(),
-  code: z.string().nullable().optional(),
-  stringList: z.array(z.string()).nullable().optional(),
+  keyword: nullableStr,
+  orgId: nullableStr,
+  code: nullableStr,
+  stringList: nullableStrList,
 });
 export type QueryParamsBase = z.infer<typeof QueryParamsBaseSchema>;
 
 export const MenuAuthRequestSchema = z.object({
-  RoleIdList: z.array(z.string()).nullable().optional(),
+  RoleIdList: nullableStrList,
   // dot-2077: cờ quyền rác -> false (fail-closed, xem guards.ts);
   // ValidLimit rác -> true (giữ giới hạn menu, .NET mặc định true).
   IsRoot: optionalBoolFlag,
   IsAdministrator: optionalBoolFlag,
-  DB: z.string().nullable().optional(),
-  UserId: z.string().nullable().optional(),
+  DB: nullableStr,
+  UserId: nullableStr,
   ValidLimit: optionalLimitFlag,
-  MenuAppId: z.string().nullable().optional(),
+  MenuAppId: nullableStr,
 });
 export type MenuAuthRequest = z.infer<typeof MenuAuthRequestSchema>;
 
@@ -85,8 +99,8 @@ export type SysModuleVO = Record<string, unknown>;
 import { z as zod } from 'zod';
 
 export const DrugUsageRequestSchema = zod.object({
-  code: zod.string().nullable().optional(),
-  yplx: zod.number().int().nullable().optional(),
+  code: nullableStr,
+  yplx: nullableAnyInt,
 });
 export type DrugUsageRequest = zod.infer<typeof DrugUsageRequestSchema>;
 
@@ -94,21 +108,21 @@ export const DrugUsageSchema = zod.object({
   yfId: zod.string(),
   yfCode: zod.string(),
   yfmc: zod.string(),
-  py: zod.string().nullable().optional(),
-  px: zod.number().int().nullable().optional(),
+  py: nullableStr,
+  px: nullableAnyInt,
   /** "1" thuốc tây, "2" thuốc đông y. */
-  yplx: zod.string().nullable().optional(),
-  createTime: zod.string().nullable().optional(),
-  creatorCode: zod.string().nullable().optional(),
-  lastModifyTime: zod.string().nullable().optional(),
-  lastModifierCode: zod.string().nullable().optional(),
-  zt: zod.string().nullable().optional(),
+  yplx: nullableStr,
+  createTime: nullableStr,
+  creatorCode: nullableStr,
+  lastModifyTime: nullableStr,
+  lastModifierCode: nullableStr,
+  zt: nullableStr,
 });
 export type DrugUsage = zod.infer<typeof DrugUsageSchema>;
 
 export const DrugFormulationUsageSchema = zod.object({
-  jxCode: zod.string().nullable().optional(),
-  yfCode: zod.string().nullable().optional(),
-  zt: zod.string().nullable().optional(),
+  jxCode: nullableStr,
+  yfCode: nullableStr,
+  zt: nullableStr,
 });
 export type DrugFormulationUsage = zod.infer<typeof DrugFormulationUsageSchema>;
