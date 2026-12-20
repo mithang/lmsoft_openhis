@@ -23,7 +23,7 @@ import {
   type Patient360TabId,
 } from '@/lib/patient-360';
 import { adviceTime } from '@/components/DoctorAdviceSearch';
-import { errorText, objectRows, safeCount } from '@/lib/text-normalize';
+import { errorText, foundFlagConsistent, objectRows, safeCount } from '@/lib/text-normalize';
 
 function cell(v: unknown, key?: string): string {
   // dot-1578: chuỗi trắng/đệm trim trước formatCellValue — ô trắng
@@ -119,14 +119,20 @@ export function PatientRecord360Search({
     setTreatment({ status: 'loading', error: null, data: null });
     try {
       const res = await fetch(`/api/cis/treatment-info?mzh=${encodeURIComponent(m)}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: TreatmentInfo[] } | null;
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; found?: boolean; data?: TreatmentInfo[] } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
+      const rows = Array.isArray(json?.data) ? objectRows<TreatmentInfo>(json.data) : null;
+      // dot-1816: cùng endpoint treatment-info như TreatmentInfoSearch
+      // dot-1811 nhưng tab 360 bỏ qua found — found:false/'false'/thiếu
+      // kèm dòng vẫn hiện lượt khám + banner, found:true không dòng
+      // object nào lại báo rỗng thay vì sai shape. Cờ phải boolean
+      // thật và khớp dòng object thật, fail-closed như dot-1811.
+      if (!res.ok || json?.ok !== true || rows === null || !foundFlagConsistent(json.found, rows.length > 0)) {
         setTreatment({ status: 'error', error: errorText(`Không tải được lượt khám (HTTP ${res.status})`, json?.error), data: null });
-      } else if (objectRows<TreatmentInfo>(json.data).length === 0) {
+      } else if (rows.length === 0) {
         setTreatment({ status: 'empty', error: null, data: [] });
       } else {
-        setTreatment({ status: 'found', error: null, data: objectRows<TreatmentInfo>(json.data) });
+        setTreatment({ status: 'found', error: null, data: rows });
       }
     } catch {
       if (seq !== seqRef.current) return;
@@ -139,9 +145,18 @@ export function PatientRecord360Search({
     try {
       const qs = new URLSearchParams({ zyh: z, xm: x });
       const res = await fetch(`/api/cis/inpatient-info?${qs}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: InpatientBaseInfo | null } | null;
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; found?: boolean; data?: InpatientBaseInfo | null } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || json?.ok !== true || (json.data != null && (typeof json.data !== 'object' || Array.isArray(json.data)))) {
+      // dot-1816: cùng endpoint inpatient-info như InpatientInfoSearch
+      // dot-1811 nhưng tab 360 bỏ qua found — found:false/'false'/thiếu
+      // kèm data vẫn hiện hồ sơ nội trú + banner, found:true thiếu
+      // data lại báo rỗng thay vì sai shape.
+      if (
+        !res.ok ||
+        json?.ok !== true ||
+        !foundFlagConsistent(json.found, json.data != null) ||
+        (json.data != null && (typeof json.data !== 'object' || Array.isArray(json.data)))
+      ) {
         setInpatient({ status: 'error', error: errorText(`Không tải được thông tin nội trú (HTTP ${res.status})`, json?.error), data: null });
       } else if (!json.data) {
         setInpatient({ status: 'empty', error: null, data: null });
