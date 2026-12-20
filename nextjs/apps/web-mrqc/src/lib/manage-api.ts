@@ -627,7 +627,14 @@ export async function getSentNotices(
     // `parsed` ở route vốn đã null trong trường hợp đó.
     return stripPayload(data ?? [])
       .map((n) => ({ ...n, ContentData: stripJsonString(n.ContentData, [], 'null') }))
-      .sort((a, b) => String(b.CreateTime ?? '').localeCompare(String(a.CreateTime ?? '')));
+      // dot-1890: gốc sắp theo CreateTime kiểu DateTime (giá trị, không đệm);
+      // chuỗi đệm đầu ở đây trước đây bị đẩy xuống cuối khi sắp giảm dần.
+      // Trim khóa khi so, bằng nhau tie-break nguyên văn, dòng gốc không đổi.
+      .sort((a, b) => {
+        const ka = String(a.CreateTime ?? '');
+        const kb = String(b.CreateTime ?? '');
+        return kb.trim().localeCompare(ka.trim()) || kb.localeCompare(ka);
+      });
   } catch (e) {
     if (e instanceof ApiError && e.code === 40004) return [];
     throw e;

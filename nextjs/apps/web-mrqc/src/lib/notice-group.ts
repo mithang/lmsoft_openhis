@@ -39,12 +39,21 @@ export function groupYwlxLabel(v: number | null | undefined): string {
  * exact nên nhóm đang dùng bị loại khỏi danh sách; nay trim trước khi so.
  * zt='0' đệm/mã lạ/trắng/rỗng vẫn bị loại như cũ, thiếu zt (null/undefined)
  * vẫn giữ, bản ghi gốc giữ nguyên văn.
+ * dot-1890: khóa sắp GroupTag cũng trim trước khi so — gốc
+ * MsgQueueDmnService.NoticeGroupQuery không sắp xếp nên thứ tự GroupTag là
+ * lớp trình bày Next.js; mã đệm đầu ('  ZKNotice02') trước đây bị đẩy lên
+ * trước mọi mã không đệm thay vì đứng đúng vị trí mã. Trim bằng nhau thì
+ * tie-break nguyên văn cho thứ tự xác định; bản ghi gốc không đổi.
  */
 export function normalizeNoticeGroups(rows: NoticeGroupRow[]): NoticeGroupRow[] {
   return rows
     .filter((r) => r.zt === null || r.zt === undefined || r.zt.trim() === '1')
     .slice()
-    .sort((a, b) => String(a.GroupTag ?? '').localeCompare(String(b.GroupTag ?? '')));
+    .sort((a, b) => {
+      const ka = String(a.GroupTag ?? '');
+      const kb = String(b.GroupTag ?? '');
+      return ka.trim().localeCompare(kb.trim()) || ka.localeCompare(kb);
+    });
 }
 
 /** Lọc client-side theo từ khóa trên mã/tên/mô tả nhóm (không phân biệt hoa thường/dấu, dot-1629). */

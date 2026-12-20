@@ -144,7 +144,13 @@ export function UsersClient() {
       setDeptOptions(
         [...seen.entries()]
           .map(([code, name]) => ({ code, name }))
-          .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
+          // dot-1890: tên khoa đệm đầu ('  Tim mạch', cột char) trước đây bị
+          // đẩy lên đầu dropdown thay vì đúng vị trí chữ; trim khóa khi sắp,
+          // bằng nhau tie-break nguyên văn, code/name hiển thị giữ nguyên.
+          .sort(
+            (a, b) =>
+              a.name.trim().localeCompare(b.name.trim(), 'vi') || a.name.localeCompare(b.name, 'vi'),
+          ),
       );
       setDeptTruncated(typeof body.total === 'number' && Number.isFinite(body.total) && body.total > body.data.length);
     } catch (e: unknown) {
