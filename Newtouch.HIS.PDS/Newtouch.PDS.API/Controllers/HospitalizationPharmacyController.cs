@@ -129,6 +129,36 @@ namespace Newtouch.PDS.API.Controllers
                 throw new NewtouchHIS.Lib.Base.Exceptions.FailedException(result);
         }
 
+        // dot-593 (làm mới dot-475 sau dot-486): silent-success của
+        // ApplyNoSendDrugs/KcApplyNoReturnDrugsConfirm đã fail rõ trong
+        // TSqlStock.KsbyStock/KsbyTslStock (dot-486), nên API không
+        // pre-check SelectDeptApply*List nữa (thừa, race, và list trả
+        // join V_S_xt_yp có thể chặn đơn SQL ghi được). API chỉ guard
+        // đầu vào: số đơn trống -> FAIL rõ không gọi service/CIS,
+        // trim + bỏ phần tử rỗng + dedup Ordinal (không đổi ngữ nghĩa
+        // djh), đường đơn (Kc*) chặn gửi nhiều số đơn một lần.
+        private static List<string> RequireApplyNos(string sqdArr, string message)
+        {
+            var sqds = (sqdArr ?? "")
+                .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(p => p.Trim())
+                .Where(p => p.Length > 0)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            if (sqds.Count == 0)
+                throw new NewtouchHIS.Lib.Base.Exceptions.FailedException(message);
+            return sqds;
+        }
+
+        // fyid hợp lệ là Guid (sentinel "0" = chưa phát ở tầng App),
+        // số phiếu trả hợp lệ là timestamp+3 số; rỗng/"0" kèm result=""
+        // là success không chứng từ -> FAIL rõ thay vì báo thành công.
+        private static void EnsureBillNo(string billNo, string message)
+        {
+            if (string.IsNullOrWhiteSpace(billNo) || billNo.Trim() == "0")
+                throw new NewtouchHIS.Lib.Base.Exceptions.FailedException(message);
+        }
+
         private static void NormalizeDates(HospitalizationReturnDrugParam q)
         {
             if (q.Kssj.Year <= 1970) q.Kssj = new DateTime(1970, 1, 1);
@@ -457,6 +487,8 @@ namespace Newtouch.PDS.API.Controllers
                 var result = _hospitalizationPharmacyApp.HospitalizationDispensing(
                     req.fyls, req.UserCode, req.yfbmCode, req.OrganizeId, out var fyid);
                 ThrowIfError(result);
+                EnsureBillNo(fyid,
+                    "Phát thuốc không tạo được mã phiếu phát, vui lòng tải lại dữ liệu và thử lại");
                 resp.data = fyid;
                 resp.msg = "Phát thuốc thành công";
                 resp.code = ResponseResultCode.SUCCESS;
@@ -471,8 +503,10 @@ namespace Newtouch.PDS.API.Controllers
         {
             var response = CommonExecute<WriteRequest, DefaultResponse>((req, resp) =>
             {
-                ThrowIfError(_disp.ApplyNoSendDrugs(req.SqdArr, req.UserCode,
-                    req.yfbmCode, req.OrganizeId));
+                var sqds = RequireApplyNos(req.SqdArr,
+                    "Vui lòng truyền số đơn xin chuẩn bị thuốc cần phát");
+                ThrowIfError(_disp.ApplyNoSendDrugs(string.Join(",", sqds),
+                    req.UserCode, req.yfbmCode, req.OrganizeId));
                 resp.data = true;
                 resp.msg = "Phát thuốc thành công";
                 resp.code = ResponseResultCode.SUCCESS;
@@ -491,7 +525,10 @@ namespace Newtouch.PDS.API.Controllers
         {
             var response = CommonExecute<WriteRequest, DefaultResponse>((req, resp) =>
             {
-                UpdateApplyNoStatus(req, req.SqdArr, "/api/Hospitalized/UpdateApplyNoStatus");
+                var sqds = RequireApplyNos(req.SqdArr,
+                    "Vui lòng truyền số đơn xin chuẩn bị thuốc cần trả lại");
+                UpdateApplyNoStatus(req, string.Join(",", sqds),
+                    "/api/Hospitalized/UpdateApplyNoStatus");
                 resp.data = true;
                 resp.msg = "Trả lại đơn xin chuẩn bị thuốc thành công";
                 resp.code = ResponseResultCode.SUCCESS;
@@ -506,7 +543,12 @@ namespace Newtouch.PDS.API.Controllers
         {
             var response = CommonExecute<WriteRequest, DefaultResponse>((req, resp) =>
             {
-                ThrowIfError(_disp.KcApplyNoReturnDrugs(req.Sqd, req.UserCode,
+                var sqds = RequireApplyNos(req.Sqd,
+                    "Vui lòng truyền số đơn xin trả thuốc tồn kho khoa");
+                if (sqds.Count > 1)
+                    throw new NewtouchHIS.Lib.Base.Exceptions.FailedException(
+                        "Chỉ xác nhận trả một đơn xin thuốc tồn kho khoa mỗi lần, vui lòng gửi từng số đơn");
+                ThrowIfError(_disp.KcApplyNoReturnDrugs(sqds[0], req.UserCode,
                     req.yfbmCode, req.OrganizeId));
                 resp.data = true;
                 resp.msg = "Trả thuốc thành công";
@@ -526,7 +568,13 @@ namespace Newtouch.PDS.API.Controllers
         {
             var response = CommonExecute<WriteRequest, DefaultResponse>((req, resp) =>
             {
-                UpdateApplyNoStatus(req, req.Sqd, "/api/Hospitalized/UpdateReturnApplyNoStatus");
+                var sqds = RequireApplyNos(req.Sqd,
+                    "Vui lòng truyền số đơn xin trả thuốc tồn kho khoa cần trả lại");
+                if (sqds.Count > 1)
+                    throw new NewtouchHIS.Lib.Base.Exceptions.FailedException(
+                        "Chỉ trả lại một đơn xin thuốc tồn kho khoa mỗi lần, vui lòng gửi từng số đơn");
+                UpdateApplyNoStatus(req, sqds[0],
+                    "/api/Hospitalized/UpdateReturnApplyNoStatus");
                 resp.data = true;
                 resp.msg = "Trả lại đơn xin chuẩn bị thuốc thành công";
                 resp.code = ResponseResultCode.SUCCESS;
@@ -639,6 +687,8 @@ namespace Newtouch.PDS.API.Controllers
                 _dispensing.SyncPatFee(req.OrganizeId, zyhs, 1);
                 _dispensing.Updatezy_brxxexpand(req.OrganizeId, zyhs);
                 ThrowIfError(result);
+                EnsureBillNo(returnDrugBillNo,
+                    "Trả thuốc không tạo được số phiếu trả, vui lòng tải lại dữ liệu và thử lại");
                 resp.data = returnDrugBillNo;
                 resp.code = ResponseResultCode.SUCCESS;
             }, par);
@@ -659,6 +709,8 @@ namespace Newtouch.PDS.API.Controllers
                     req.tyParams.ToList(), req.yfbmCode, req.OrganizeId, req.UserCode,
                     out var returnDrugBillNo);
                 ThrowIfError(result);
+                EnsureBillNo(returnDrugBillNo,
+                    "Trả thuốc không tạo được số phiếu trả, vui lòng tải lại dữ liệu và thử lại");
                 resp.data = returnDrugBillNo;
                 resp.code = ResponseResultCode.SUCCESS;
             }, par);
