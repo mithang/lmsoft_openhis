@@ -5,11 +5,13 @@
  * probe trực tiếp khi tải trang.
  *
  * Phân loại theo nơi đọc dữ liệu thật trong code Sett Web .NET:
- * - BLOCKED-JWT: dữ liệu qua BaseAPI 7001, cần JWT (menu/tổ chức/người
- *   dùng/thông tin người dùng; UALogin nhận phiên SSO). Khoa/phòng KHÔNG
- *   còn chặn từ dot-79 (#77): GetsysDepartList đọc được bằng app-token
- *   AuthCenter (không cần JWT user) — xem /api/danh-muc/khoa. Sett Web KHÔNG gọi
- *   Sett.API (grep SiteSettAPIHelper/GetTokenFromApi = 0 kết quả) — dữ liệu
+ * - Menu/tổ chức/người dùng/thông tin người dùng KHÔNG còn trong catalog
+ *   chặn (dot-2002 prune): đã nối JWT dịch vụ qua BaseAPI 7001 (dot-160;
+ *   getMenuList enrich vai trò thật qua BuildLoginStatusOpr), khoa/phòng
+ *   đọc được từ dot-79 (#77). Trạng thái thật do /api/connection-status
+ *   probe live; probe lỗi vẫn trả unlock dự phòng, không coi là chặn tĩnh.
+ *   Loại BLOCKED-JWT chỉ còn dùng phân loại lỗi live (vd /api/menu 503).
+ *   Sett Web KHÔNG gọi Sett.API (grep SiteSettAPIHelper/GetTokenFromApi = 0 kết quả) — dữ liệu
  *   viện phí không đi qua Sett.API ở bản .NET.
  * - BLOCKED-NO-API: dữ liệu qua domain service/repo của Sett Web 5221 đọc thẳng
  *   DB NewtouchHIS_Sett / NewtouchHIS_Base (chỉ Sett Web 5221 đọc được).
@@ -45,17 +47,13 @@ export interface BlockedIntegration {
   unlock: string;
 }
 
-const JWT_UNLOCK = 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
 const WRITE_UNLOCK = 'Chuyển đổi bộ xử lý thanh toán gốc và quyết ghi tiền riêng — vòng này không gọi trực tiếp.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
-  { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'orgs', name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'bed-occupancy-pct', name: '% lấp đầy giường / tổng số giường / trạng thái giường', endpoint: 'Không có API đọc trạng thái giường tổng số giường trong BaseAPI và API gốc chỉ có POST — xem', kind: 'BLOCKED-NO-API', unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
+  { id: 'bed-occupancy-pct', name: '% lấp đầy giường / tổng số giường / trạng thái giường', endpoint: 'Không có API đọc trạng thái giường/tổng số giường trong BaseAPI; API gốc chỉ có POST', kind: 'BLOCKED-NO-API', unlock: 'Chờ API đọc tổng số giường/trạng thái giường được bổ sung — không tính % lấp đầy từ dữ liệu thiếu.' },
   { id: 'drug-expiry', name: 'Thuốc sắp hết hạn', endpoint: 'Không có API đọc hạn dùng thuốc trong BaseAPI Sett.API đã rà soát', kind: 'BLOCKED-NO-API', unlock: 'Chờ có nguồn dữ liệu hạn dùng (API mới hoặc cơ sở dữ liệu trực tiếp) — bảng "Thuốc sắp hết hạn" trên bảng điều khiển vận hành ghi rõ chưa có dữ liệu, không hiện danh sách giả.' },
-  { id: 'users', name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'sett-reminder', name: 'Nhắc hẹn tự động (SMS / email / thông báo đẩy)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
+  { id: 'sett-reminder', name: 'Nhắc hẹn tự động (SMS / email / thông báo đẩy)', endpoint: 'Không có endpoint gửi tin nhắc hẹn trong Sett.API/BaseAPI đã rà soát', kind: 'BLOCKED-NO-API', unlock: 'Chờ nối dịch vụ gửi tin (SMS/email/thông báo đẩy) thật và quyết gửi tin riêng — vòng này chỉ xem lịch, không gửi giả.' },
+  { id: 'sett-register', name: 'Đăng ký khám mới / hủy / đổi lịch đăng ký chờ khám', endpoint: 'OutpatientReg/mz_gh chỉ Sett Web gốc ghi trực tiếp cơ sở dữ liệu — chưa có API ghi cho cổng mới', kind: 'BLOCKED-NO-API', unlock: 'Chờ API ghi đăng ký/hủy/đổi lịch và quyết mở khóa ghi riêng; vòng này chỉ tra cứu, không nút ghi giả.' },
   { id: 'sett-drg', name: 'Tải lên DRG / JG (ghi một phần)', endpoint: 'Tải lên DRG qua Sett.API — danh sách đọc thật, tải lên gốc chưa triển khai/thiếu tích hợp cơ quan giám định', kind: 'BLOCKED-NO-API', unlock: 'Chờ tích hợp cơ quan giám định/BHYT thật; nút tải lên trả lỗi rõ như gốc, không giả lập.' },
   { id: 'sett-pay', name: 'Thanh toán/hoàn tiền qua cổng ví (ghi một phần)', endpoint: 'Ví điện tử qua Sett.API — giao dịch ví đọc thật, cổng ví gốc chưa triển khai', kind: 'BLOCKED-NO-API', unlock: 'Chờ nối cổng ví thật + quyết ghi tiền riêng; không giả lập giao dịch tiền.' },
   { id: 'sett-write', name: 'Thanh toán qua bộ xử lý Sett gốc chưa chuyển đổi', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: WRITE_UNLOCK },

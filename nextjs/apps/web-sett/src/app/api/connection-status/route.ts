@@ -9,7 +9,12 @@ import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
  * Không bịa trạng thái: mỗi endpoint gọi thật và trả `reachable: true/false`
  * + thông điệp lỗi thật (vd 401 "Xác thực token thất bại"). Dashboard và các
  * trang shell dùng kết quả này để hiển thị trạng thái chặn đúng sự thật.
+ * Menu/tổ chức/người dùng đã prune khỏi catalog chặn tĩnh (dot-2002) nên
+ * probe lỗi dùng FALLBACK_UNLOCK dưới đây — không trả unlock rỗng.
  */
+const FALLBACK_UNLOCK =
+  'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.';
+
 export async function GET(req: NextRequest) {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) {
@@ -45,10 +50,10 @@ export async function GET(req: NextRequest) {
         : typeof total === 'number' && Number.isInteger(total) && total >= 0
           ? total
           : undefined;
-      return { ...d, reachable: true, blocked: false, detail: count !== undefined ? `${count} mục` : 'Kết nối được', unlock: blocked?.unlock ?? '' };
+      return { ...d, reachable: true, blocked: false, detail: count !== undefined ? `${count} mục` : 'Kết nối được', unlock: blocked?.unlock ?? FALLBACK_UNLOCK };
     }
     const reason = r?.status === 'rejected' ? friendlyErrorMessage(r.reason, 'Không rõ lỗi') : 'Không rõ lỗi'; // dot-1633: String(object) -> '[object Object]' lọt ra client
-    return { ...d, reachable: false, blocked: true, detail: reason, unlock: blocked?.unlock ?? '' };
+    return { ...d, reachable: false, blocked: true, detail: reason, unlock: blocked?.unlock ?? FALLBACK_UNLOCK };
   });
   return NextResponse.json({ ok: true, data: results });
 }
