@@ -792,8 +792,10 @@ AND yz.Id=yzph.zyypxxId
                 using (var db = new EFDbTransaction().BeginTrans())
                 {
                     if (applyBill.Count == 0 || applyBillDetail.Count == 0) return "";
-                    db.Insert(applyBill);
-                    db.Insert(applyBillDetail);
+                    if (db.Insert(applyBill) != applyBill.Count)
+                        throw new Exception("Không ghi đủ đơn xin trả thuốc");
+                    if (db.Insert(applyBillDetail) != applyBillDetail.Count)
+                        throw new Exception("Không ghi đủ chi tiết đơn xin trả thuốc");
                     applyBill.ForEach(p =>
                     {
                         const string sql = @"
