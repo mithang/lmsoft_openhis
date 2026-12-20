@@ -104,7 +104,8 @@ describe('dot-1959 PDS residual nhãn tra cứu + race/applied/dedupe', () => {
     for (const lit of [
       'const pickSeqRef = useRef(0);',
       'const seq = ++pickSeqRef.current;',
-      'if (m.ypId == null || seen.has(m.ypId)) return false;',
+      'const id = numericIdText(m.ypId);',
+      "if (id === '' || seen.has(id)) return false;",
       'inputMode="numeric"\n            required',
     ])
       expect(dept).toContain(lit);

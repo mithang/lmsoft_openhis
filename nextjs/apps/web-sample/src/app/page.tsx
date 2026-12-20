@@ -90,7 +90,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         <AppCard title="Cách dùng thuốc" subtitle="Tìm kiếm + phân trang phía máy chủ (máy chủ) trên danh sách thật từ BaseAPI">
           <form method="get" className="mb-4 flex flex-wrap gap-2" role="search">
             <label className="sr-only" htmlFor="q">Tìm kiếm cách dùng thuốc</label>
-            <input id="q" name="q" defaultValue={q} placeholder="Tìm theo tên / mã / mã vần..."
+            <input id="q" name="q" defaultValue={q} placeholder="Tìm theo tên / mã / mã vần…"
               className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600" />
             <label className="sr-only" htmlFor="yplx">Loại thuốc</label>
             <select id="yplx" name="yplx" defaultValue={sp.yplx ?? ''}

@@ -5,6 +5,20 @@
  * Chỉ hiển thị số backend trả; null/thiếu hiện '—', không bịa 0.
  */
 
+import { identityText } from './identity-text';
+
+/** dot-2065: khóa dòng quyết toán từ jsnm qua identityText + index —
+ * jsnm mảng ['123']/object/bool/Infinity/chuỗi 'Infinity' thành
+ * 'row-<index>' thay khóa giả '[object Object]'/'123' trùng nhau;
+ * jsnm thật (chuỗi trim/số hữu hạn) giữ, trùng jsnm vẫn tách index. */
+export function settlementRowKey(
+  row: Record<string, unknown> | null | undefined,
+  index: number,
+): string {
+  const id = identityText(row?.jsnm);
+  return id === '' ? `row-${index}` : `${id}-${index}`;
+}
+
 export const FEE_ITEMS: { key: string; label: string }[] = [
   { key: 'ZFY', label: 'Tổng chi phí nội trú' },
   { key: 'ZFJE', label: 'Số tiền tự trả' },

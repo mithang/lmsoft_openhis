@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { formatMzzybz } from '@/lib/pds-api';
+import { finiteCellText, identityRowKey, identityText, numericIdText } from '@/lib/identity-text';
 
 /**
  * Tra cứu bộ phận nhà thuốc theo thuốc — dữ liệu THẬT qua BFF
@@ -65,11 +66,15 @@ export function PharmacyDeptSearch() {
       if (!isLatest()) return;
       if (!json.ok) setError(json.error ?? 'Không tải được danh mục thuốc');
       else {
-        const seen = new Set<number>();
+        // dot-2065: ypId qua numericIdText — mảng ['980']/bool/
+        // Infinity/object (JSON runtime lệch kiểu khai) bị loại như
+        // thiếu mã thay vì String(...) thành mã giả bấm tra được.
+        const seen = new Set<string>();
         setPicks(
           (json.rows ?? []).filter((m) => {
-            if (m.ypId == null || seen.has(m.ypId)) return false;
-            seen.add(m.ypId);
+            const id = numericIdText(m.ypId);
+            if (id === '' || seen.has(id)) return false;
+            seen.add(id);
             return true;
           }),
         );
@@ -149,17 +154,18 @@ export function PharmacyDeptSearch() {
         ) : picks ? (
           <ul className="mt-2 space-y-1" data-testid="dept-picks">
             {picks.map((m) => (
-              <li key={String(m.ypId)}>
+              <li key={numericIdText(m.ypId)}>
                 <button
                   type="button"
                   className="w-full rounded-md border border-slate-200 px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600"
                   onClick={() => {
-                    setYpId(String(m.ypId ?? ''));
-                    void lookup(String(m.ypId ?? ''));
+                    const id = numericIdText(m.ypId);
+                    setYpId(id);
+                    void lookup(id);
                   }}
                 >
                   {m.ypmc} <span className="font-mono text-slate-500">({m.ypCode})</span> — mã thuốc nội bộ{' '}
-                  <strong>{m.ypId}</strong>
+                  <strong>{numericIdText(m.ypId)}</strong>
                   {m.ypgg ? ` · ${m.ypgg}` : ''}
                   {m.zxdw ? ` · ${m.zxdw}` : ''}
                 </button>
@@ -195,14 +201,14 @@ export function PharmacyDeptSearch() {
                 { key: 'yfbmmc', header: 'Bộ phận nhà thuốc', render: (r) => r.yfbmmc ?? '—' },
                 { key: 'yfbmCode', header: 'Mã dược', render: (r) => <span className="whitespace-nowrap font-mono">{r.yfbmCode ?? '—'}</span> },
                 { key: 'mzzybz', header: 'Cờ ngoại trú/nội trú', render: (r) => formatMzzybz(r.mzzybz) },
-                { key: 'yjbmjb', header: 'Cấp khoa dược', align: 'center', render: (r) => (r.yjbmjb == null ? '—' : String(r.yjbmjb)) },
+                { key: 'yjbmjb', header: 'Cấp khoa dược', align: 'center', render: (r) => finiteCellText(r.yjbmjb) },
                 { key: 'ksCode', header: 'Mã khoa', render: (r) => r.ksCode ?? '—' },
                 { key: 'zt', header: 'Trạng thái', render: (r) => (r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : r.zt ? `Trạng thái ${r.zt}` : '—') },
               ]}
               rows={result.rows}
               emptyTitle="Thuốc này chưa được ủy quyền cho dược nào"
               emptyDescription="Danh sách rỗng thật — không phải lỗi. Thử mã thuốc nội bộ khác."
-              getRowKey={(r) => r.yfbmCode ?? String(r.yfbmId)}
+              getRowKey={(r, i) => identityRowKey(identityText(r.yfbmCode) || identityText(r.yfbmId), i)}
             />
           </div>
           <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-slate-600">

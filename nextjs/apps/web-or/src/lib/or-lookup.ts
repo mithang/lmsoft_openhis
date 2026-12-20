@@ -78,6 +78,27 @@ export function isEmptyCellValue(value: unknown): boolean {
  * String(value) như cũ (0/false là thật, không trim mã/tên thật).
  * Chỉ hiển thị; payload/filter/key không đổi.
  */
+/** dot-2065: khóa dòng DataTable OrParity — Id/id qua guard identity
+ * (chuỗi trim chặn 'Infinity'/'NaN', số hữu hạn) + index; Id rác
+ * (mảng ['5']/object/bool/Infinity) lùi id thật phía sau, cả hai rác
+ * thành 'row-<index>' thay String(r.Id ?? r.id ?? i) biến ['5']
+ * thành khóa '5' giả / object thành '[object Object]' trùng mọi dòng.
+ * Id=0 là thật, giữ '0-<index>'. */
+export function orRowKey(
+  row: Record<string, unknown> | null | undefined,
+  index: number,
+): string {
+  const identity = (v: unknown): string => {
+    if (typeof v === 'string') {
+      const s = v.trim();
+      return /^[+-]?(Infinity|NaN)$/.test(s) ? '' : s;
+    }
+    return typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+  };
+  const id = identity(row?.Id) || identity(row?.id);
+  return id === '' ? `row-${index}` : `${id}-${index}`;
+}
+
 export function plainCellText(value: unknown): string {
   return isEmptyCellValue(value) ? '—' : String(value);
 }

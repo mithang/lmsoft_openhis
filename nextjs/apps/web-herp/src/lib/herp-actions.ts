@@ -1,6 +1,6 @@
 import type { HerpResultKind } from './herp-api';
 import { herpFallbackCellValue } from './herp-grid-fallback';
-import { isNonFiniteText } from './identity-text';
+import { identityText, isNonFiniteText } from './identity-text';
 
 /**
  * Allowlist action Herp.API (dot-146) — BFF chỉ gọi action khai tại đây,
@@ -495,18 +495,32 @@ const HERP_YY_MAIN_KEYS: Record<string, string[]> = {
 };
 
 function wrapYyQueryPayload(payload: Record<string, unknown>): Record<string, unknown> {
-  if (payload.main) return payload;
-  const yy = String(payload.yy ?? '').trim().toUpperCase().replace('YY', '');
+  // dot-2065: main chỉ object thuần mới là đã bọc — mảng/chuỗi/bool
+  // từng qua `if (payload.main)` gửi nguyên xuống backend; yy qua
+  // identityText — mảng ['151']/bool/object/Infinity không thành mã
+  // YY giả (String(['151']) === '151'), số hữu hạn 151 giữ.
+  if (payload.main && typeof payload.main === 'object' && !Array.isArray(payload.main)) {
+    return payload;
+  }
+  const yy = identityText(payload.yy).toUpperCase().replace('YY', '');
   const keys = HERP_YY_MAIN_KEYS[yy];
   if (!keys) return payload;
   const main: Record<string, unknown> = {};
   for (const k of keys) {
     let v = payload[k];
-    if ((v === undefined || v === '') && k === 'QYBM') v = payload.qybm;
+    // QYBM rác (object/mảng/bool/'Infinity'/trắng) lùi qybm thật phía sau.
+    if (k === 'QYBM' && identityText(v) === '') v = payload.qybm;
     if (v === undefined || v === '') continue;
-    main[k] = (k === 'QSRQ' || k === 'JZRQ') && typeof v === 'string'
-      ? v.replaceAll('-', '')
-      : v;
+    // Trường main là mã/ngày/tên chuỗi (số hữu hạn giữ nguyên kiểu):
+    // bool/object/mảng/NaN/Infinity/chuỗi 'Infinity'/'NaN' bỏ như
+    // thiếu, không gửi '[object Object]'/'true' làm điều kiện lọc giả.
+    // Chuỗi thật giữ nguyên văn (khoảng trắng QYMC có nghĩa).
+    if (typeof v === 'string') {
+      if (isNonFiniteText(v)) continue;
+      main[k] = k === 'QSRQ' || k === 'JZRQ' ? v.replaceAll('-', '') : v;
+    } else if (typeof v === 'number' && Number.isFinite(v)) {
+      main[k] = v;
+    }
   }
   const cursorKeys = [
     'DDMXBHCXTJ', 'THMXBHCXTJ', 'PSDBHCXTJ', 'PSMXBHCXTJ',
@@ -515,6 +529,7 @@ function wrapYyQueryPayload(payload: Record<string, unknown>): Record<string, un
   for (const k of new Set([...Object.values(HERP_YY_MAIN_KEYS).flat(), ...cursorKeys, 'qybm'])) {
     delete payload[k];
   }
+  delete payload.main;
   if (Object.keys(main).length) payload.main = main;
   return payload;
 }
