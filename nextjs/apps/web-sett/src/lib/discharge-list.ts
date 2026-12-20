@@ -68,7 +68,12 @@ function asNumber(v: unknown): number | null {
 /** True khi dòng là BN đã xuất viện (zybz === "3", chuỗi hoặc số). */
 export function isDischarged(row: Row): boolean {
   const v = field(row, 'zybz');
-  return v === DISCHARGED_ZYBZ || v === 3;
+  // dot-1888: zybz " 3 " (CHAR dem khoang trang) truoc day bi loai khoi
+  // danh sach ra vien/loc da xuat vien, trong khi toDischargeEntry
+  // asString da trim thanh "3" va inHosStatusText/zybzLabel/
+  // ops-dashboard isDischarged deu trim truoc khi so — cung mot dong
+  // vua "dang nam" o loc vua "da xuat vien (ma 3)" o nhan.
+  return (typeof v === 'string' && v.trim() === DISCHARGED_ZYBZ) || v === 3;
 }
 
 /**

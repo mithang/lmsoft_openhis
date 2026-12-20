@@ -103,8 +103,12 @@ export function sortDepartments(rows: Department[]): Department[] {
 
 /** Nhãn cờ 0/1 vendor (zxks khoa thực hiện, zlks khoa điều trị...): khác → mã gốc. */
 export function flagLabel(v: unknown): string {
-  if (v === '1' || v === 1 || v === true) return 'Có';
-  if (v === '0' || v === 0 || v === false) return 'Không';
+  // dot-1888: co " 1 "/" 0 " (CHAR dem) truoc day roi ve nhanh fallback
+  // "Ma 1"/"Ma 0" du fallback da trim — nhan la thay vi Co/Khong nhu
+  // mzzybzLabel/zybzLabel anh em da trim truoc khi so.
+  const code = typeof v === 'string' ? v.trim() : v;
+  if (code === '1' || code === 1 || code === true) return 'Có';
+  if (code === '0' || code === 0 || code === false) return 'Không';
   // dot-1575: object/array/toàn khoảng trắng/Infinity trước đây thành
   // "Mã [object Object]"/"Mã    "/"Mã Infinity"; mã thật (chuỗi có nội
   // dung/số hữu hạn) giữ nguyên, còn lại -> '—'.

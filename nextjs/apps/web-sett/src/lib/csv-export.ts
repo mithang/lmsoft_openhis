@@ -21,7 +21,7 @@
  */
 
 import type { QueueRow } from './queue-board';
-import type { InHosRow, OpdRow } from './ops-dashboard';
+import { isDischarged, type InHosRow, type OpdRow } from './ops-dashboard';
 import type { PaymentObjectGroup } from './payment-object-groups';
 import type { VisitTimelineEntry } from './visit-timeline';
 import { formatDischargeDate, type DischargeEntry } from './discharge-list';
@@ -259,7 +259,9 @@ export function opsDashboardToSections(opdRows: OpdRow[], inHosRows: InHosRow[])
         text(r.ryrq),
         text(r.cyrq),
         text(r.zyts),
-        r.zybz === '3' ? 'Đã xuất viện (mã 3)' : text(r.zybz),
+        // dot-1888: so tho === '3' lam zybz " 3 "/so 3 xuat CSV thanh ma tho,
+        // trong khi dashboard hien thi da trim (OpsDashboard) — dung chung isDischarged.
+        isDischarged(r.zybz) ? 'Đã xuất viện (mã 3)' : text(r.zybz),
       ]),
     },
   ];

@@ -141,8 +141,11 @@ export function summarizeOpd(input: OpdRow[]): OpdSummary {
 }
 
 /** Chỉ mã zybz "3" đã được probe live xác nhận là đã xuất viện (zyh 01000, cyrq 2024-10-24). */
-export function isDischarged(zybz: string | null | undefined): boolean {
-  return typeof zybz === 'string' && zybz.trim() === '3'; // dot-1575: runtime lạ không crash
+export function isDischarged(zybz: unknown): boolean {
+  // dot-1888: zybz so 3 runtime (Sett.API tra key/value lan lon, ban
+  // discharge-list da nhan so 3 tu truoc) truoc day tinh la dang nam
+  // o summarizeInHos/admin-ops trong khi danh sach ra vien tinh da ra.
+  return zybz === 3 || (typeof zybz === 'string' && zybz.trim() === '3'); // dot-1575: runtime lạ không crash
 }
 
 export type StayBucket = '<3 ngày' | '3–7 ngày' | '>7 ngày' | 'Chưa rõ số ngày';
