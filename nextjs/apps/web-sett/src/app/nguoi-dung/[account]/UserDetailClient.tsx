@@ -188,7 +188,7 @@ export function UserDetailClient({ account }: { account: string }) {
           ) : roles === null ? (
             <span>Đang tải vai trò…</span>
           ) : roles.length === 0 ? (
-            <span>Người dùng này chưa được gán vai trò nào .</span>
+            <span>Người dùng này chưa được gán vai trò nào.</span>
           ) : (
             <ul className="flex flex-wrap gap-2">
               {roles.map((r) => (

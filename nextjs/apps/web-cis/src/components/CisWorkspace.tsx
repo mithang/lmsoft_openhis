@@ -164,12 +164,17 @@ export function CisWorkspace({ slug }: { slug: string }) {
               <tbody>
                 {rows.map((r, i) => (
                   <tr key={i} className="border-b border-slate-100">
-                    {cols.map((c, ci) => (
-                      <td key={`${c}-${ci}`} className="max-w-[240px] truncate px-3 py-2 text-slate-800">
-                        {/* dot-1578: ô trống/trắng hiện '—', đệm trim. dot-1913: cột ngày/tên/mã chứng minh được (workspaceCellArg) boolean/mảng/object sai kiểu -> '—'; cột boolean/mảng thật + cột lạ giữ nguyên, không blanket. dot-1931: truyền slug để xb/zt chỉ chuẩn hoá ở workspace VO string. */}
-                        {formatCellValue(workspaceCellArg(r[c], c, slug), c)}
-                      </td>
-                    ))}
+                    {cols.map((c, ci) => {
+                      // dot-1578: ô trống/trắng hiện '—', đệm trim. dot-1913: cột ngày/tên/mã chứng minh được (workspaceCellArg) boolean/mảng/object sai kiểu -> '—'; cột boolean/mảng thật + cột lạ giữ nguyên, không blanket. dot-1931: truyền slug để xb/zt chỉ chuẩn hoá ở workspace VO string.
+                      // dot-2040: ô truncate 240px trước đây cắt im lặng không
+                      // xem được phần còn lại — title hiện đủ text như EmrUi.
+                      const text = formatCellValue(workspaceCellArg(r[c], c, slug), c);
+                      return (
+                        <td key={`${c}-${ci}`} className="max-w-[240px] truncate px-3 py-2 text-slate-800" title={text}>
+                          {text}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>
