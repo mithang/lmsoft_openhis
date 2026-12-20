@@ -19,7 +19,7 @@ import { getSession, SESSION_COOKIE } from './session';
  * GIỚI HẠN TRUNG THỰC: đây là danh mục hạng mục phí CHUNG toàn hệ
  * (trùng chức năng danh mục thu phí HOSP), KHÔNG phải mẫu phí mổ nội bộ
  * OR (SysChargeTemplate / ChargeTemplate_GetGridJson, DB OR nội bộ —
- * vẫn BLOCKED-NO-API, xem BlockedPanel trên trang). Chỉ đọc; thêm/sửa
+ * vẫn BLOCKED-NO-API, xem ghi chú giới hạn trên trang). Chỉ đọc; thêm/sửa
  * hạng mục phí chờ quyết ghi #1. Tên hạng mục nguyên văn upstream
  * (demo còn tiếng Trung chưa dịch), không tự dịch.
  */

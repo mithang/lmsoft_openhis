@@ -1,7 +1,7 @@
 /**
  * dot-136 #149 — hằng số trang cầu nối /phi-mo (research-18).
  *
- * Báo cáo phí mổ gốc chạy Report Server (BLOCKED-NO-API, giữ BlockedPanel).
+ * Báo cáo phí mổ gốc chạy Report Server (BLOCKED-NO-API, panel giới hạn trên trang).
  * Cầu nối tới /mau-phi — danh mục hạng mục phí chung dữ liệu thật cùng
  * portal (Manage GetChargeItemPage, dot-133) để tra cứu khoản phí/đơn giá.
  * KHÔNG cầu nối tới /bao-cao: trang đó tự nó vẫn là stub Report Server

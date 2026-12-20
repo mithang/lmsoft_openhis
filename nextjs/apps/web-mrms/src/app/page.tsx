@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
-import { formatNumber } from '@his-next/i18n';
+import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
@@ -16,10 +16,9 @@ interface PageProps {
  * - Cách dùng thuốc / dạng bào chế: AllowAnonymous, dữ liệu thật từ BaseAPI
  *   (dữ liệu tham chiếu, không phải số liệu hồ sơ — ghi rõ nhãn).
  * - Trạng thái kết nối: probe LIVE từng endpoint cần JWT (401 thật thì ghi 401).
- * - Mô-đun hồ sơ (trang đầu, ký nhận, danh mục, báo cáo): KHÔNG có số liệu thật
- *   trong phạm vi hạn chế (BLOCKED-NO-API / BLOCKED-JWT) nên chỉ liệt kê trạng
- *   thái + link tới trang shell — tuyệt đối không copy số liệu demo của
- *   Home/Default .NET (biểu đồ random) sang đây.
+ * - Mô-đun hồ sơ (trang đầu, ký nhận, danh mục, báo cáo): đã nối dữ liệu
+ *   thật qua MRMS.API (dot-153 parity); chỉ mẫu in Report Server + xuất gốc
+ *   HARD-BAN còn chặn (lib/blocked). Không copy số liệu demo Home/Default.
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
@@ -54,35 +53,35 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       name: 'Tổ chức',
       endpoint: 'Dữ liệu thật qua API',
       status: orgRes.status,
-      detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
+      detail: orgRes.status === 'rejected' ? friendlyErrorMessage(orgRes.reason, 'Không rõ lỗi') : `${orgRes.value.length} tổ chức`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
       endpoint: 'Dữ liệu thật qua API',
       status: deptRes.status,
-      detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
+      detail: deptRes.status === 'rejected' ? friendlyErrorMessage(deptRes.reason, 'Không rõ lỗi') : `${deptRes.value.length} khoa`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
       endpoint: 'Dữ liệu thật qua API',
       status: userRes.status,
-      detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
+      detail: userRes.status === 'rejected' ? friendlyErrorMessage(userRes.reason, 'Không rõ lỗi') : `${userRes.value.total} người dùng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
       endpoint: 'Dữ liệu thật qua API',
       status: menuRes.status,
-      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
+      detail: menuRes.status === 'rejected' ? friendlyErrorMessage(menuRes.reason, 'Không rõ lỗi') : `${menuRes.value.length} mục menu`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
       endpoint: 'Dữ liệu thật qua API',
       status: appsRes.status,
-      detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
+      detail: appsRes.status === 'rejected' ? friendlyErrorMessage(appsRes.reason, 'Không rõ lỗi') : `${appsRes.value.length} ứng dụng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
   ];
@@ -92,8 +91,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/trang-dau-benh-an', name: 'Trang đầu bệnh án', desc: 'Lưu trữ hồ sơ: danh sách trang đầu, thông tin bệnh nhân, chẩn đoán, phẫu thuật, phí — lưu trữ / hủy lưu trữ.', status: 'DỮ LIỆU THẬT' },
     { href: '/nhan-ho-so', name: 'Ký nhận bệnh án', desc: 'Mượn / trả hồ sơ: danh sách chờ ký nhận, cây văn bản, xem trước, khóa / mở khóa bệnh án.', status: 'DỮ LIỆU THẬT' },
     { href: '/trang-dau-benh-an/tra-cuu-xuat-vien', name: 'Tra cứu BN xuất viện', desc: 'Danh sách bệnh nhân đã xuất viện theo EMR (trang đầu bệnh án EMR).', status: 'DỮ LIỆU THẬT' },
-    { href: '/danh-muc/khoa', name: 'Danh mục khoa', desc: 'Mục khoa lưu trữ thật, thêm/sửa/xóa qua API gốc.', status: 'DỮ LIỆU THẬT (chỉ đọc)' },
-    { href: '/danh-muc/phi', name: 'Danh mục phí', desc: 'Mục phí trang đầu thật, thêm/sửa/xóa qua API gốc.', status: 'DỮ LIỆU THẬT (chỉ đọc)' },
+    { href: '/danh-muc/khoa', name: 'Danh mục khoa', desc: 'Mục khoa lưu trữ thật, thêm/sửa/xóa qua API gốc.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/danh-muc/phi', name: 'Danh mục phí', desc: 'Mục phí trang đầu thật, thêm/sửa/xóa qua API gốc.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/bao-cao/noi-tru', name: 'Báo cáo nội trú', desc: 'Thống kê nằm viện, chuyển viện theo khoa / khu vực, sắp xếp, tóm tắt bệnh án.', status: 'DỮ LIỆU THẬT' },
     { href: '/bao-cao/tu-vong', name: 'Sổ đăng ký tử vong', desc: 'Thống kê tử vong từ dữ liệu gốc (mẫu in gốc chưa có).', status: 'DỮ LIỆU THẬT' },
     { href: '/bao-cao/lich-su-benh-nhan', name: 'Lịch sử bệnh nhân', desc: 'Lịch sử nội trú / ngoại trú / phẫu thuật của bệnh nhân.', status: 'DỮ LIỆU THẬT' },
@@ -114,8 +113,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       {blockedCount > 0 ? (
         <div className="mb-6" data-testid="jwt-blocked-banner">
           <AppAlert tone="danger" title={`Chưa kết nối được — ${blockedCount}/5 nguồn dữ liệu chưa kết nối được`}>
-            Các nguồn dữ liệu có phân quyền yêu cầu mã truy cập dịch vụ; trang chủ đã kết nối bằng mã truy cập dịch vụ, lỗi còn lại là lỗi kết nối thật tới hệ thống gốc. Các mô-đun hồ sơ bên dưới vì vậy
-            chưa có dữ liệu thật — xem chi tiết ở từng trang.
+            Các nguồn dữ liệu có phân quyền yêu cầu mã truy cập dịch vụ; trang chủ đã kết nối bằng mã truy cập dịch vụ, lỗi còn lại là lỗi kết nối thật tới hệ thống gốc. Chỉ các nguồn liệt kê là chưa kết nối được ở lần tải này — mô-đun hồ sơ khác vẫn xem trạng thái thật ở từng trang.
           </AppAlert>
         </div>
       ) : null}
@@ -133,7 +131,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
 
       <section aria-label="Mô-đun quản lý hồ sơ" className="mb-6">
-        <AppCard title="Mô-đun quản lý hồ sơ" subtitle="Luồng chuẩn: lưu trữ trang đầu → ký nhận / mượn-trả → số hóa / xem trước → danh mục → báo cáo thống kê. Chưa có số liệu thật trong phạm vi hạn chế — bấm vào từng mô-đun để xem lý do chặn.">
+        <AppCard title="Mô-đun quản lý hồ sơ" subtitle="Luồng chuẩn: lưu trữ trang đầu → ký nhận / mượn-trả → số hóa / xem trước → danh mục → báo cáo thống kê. Dữ liệu thật qua API gốc; chỉ mẫu in gốc + xuất gốc còn chặn (xem trang tương ứng).">
           <ul className="divide-y divide-slate-100">
             {qcModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
