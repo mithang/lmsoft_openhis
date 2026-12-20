@@ -17,7 +17,7 @@ export default async function Page() {
         listEndpoint: '/api/HospitalizationPharmacy/DispensePatientInfoQuery',
         columns: [
           { key: 'zyh', header: 'Số nội trú' }, { key: 'patientName', header: 'Bệnh nhân' }, { key: 'ypCode', header: 'Mã thuốc' },
-          { key: 'slStr', header: 'Số lượng', align: 'right' }, { key: 'pcmc', header: 'Tần suất' },
+          { key: 'slStr', header: 'Số lượng', align: 'right' }, { key: 'pcmc', header: 'Tần suất', align: 'center' },
           { key: 'ksrq', header: 'Ngày bắt đầu' },
         ],
         rowKey: 'zyh', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],

@@ -39,7 +39,7 @@ export default async function StockPage() {
           { key: 'dw', header: 'Đơn vị' },
           { key: 'kcsl', header: 'Tồn', align: 'right' },
           { key: 'kykc', header: 'Khả dụng', align: 'right' },
-          { key: 'slStr', header: 'Tồn quy đổi' },
+          { key: 'slStr', header: 'Tồn quy đổi', align: 'right' },
           { key: 'lsjdjdw', header: 'Đơn giá lẻ', align: 'right' },
           { key: 'sccj', header: 'Nhà sản xuất' },
         ],

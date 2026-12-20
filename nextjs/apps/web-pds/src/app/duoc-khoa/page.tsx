@@ -55,7 +55,7 @@ export default async function PharmacyDrugStoragePage() {
           { key: 'jj', header: 'Giá nhập', align: 'right' }, { key: 'pfj', header: 'Giá bán buôn', align: 'right' },
           { key: 'lsj', header: 'Giá bán lẻ', align: 'right' }, { key: 'ljze', header: 'Tổng giá lẻ', align: 'right' },
           { key: 'pjze', header: 'Tổng giá buôn', align: 'right' },
-          { key: 'ph', header: 'Số lô' }, { key: 'pc', header: 'Lô' }, { key: 'yxq', header: 'Hạn sử dụng' },
+          { key: 'ph', header: 'Số lô', align: 'center' }, { key: 'pc', header: 'Lô', align: 'center' }, { key: 'yxq', header: 'Hạn sử dụng', align: 'center' },
           { key: 'kzbz', header: 'Cờ kiểm soát', align: 'center' },
         ],
         resultEmptyText: 'Thuốc chưa có tồn chi tiết theo lô ở kho đã chọn.' }} />

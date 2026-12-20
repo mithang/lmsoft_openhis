@@ -100,6 +100,6 @@ describe('dot-1347 PDS note kỹ thuật Việt hóa', () => {
     const tonKho = read(PAGES[3]);
     expect(tonKho).toContain("{ key: 'kcsl', header: 'Tồn', align: 'right' }");
     expect(tonKho).toContain("{ key: 'kykc', header: 'Khả dụng', align: 'right' }");
-    expect(tonKho).toContain("{ key: 'slStr', header: 'Tồn quy đổi' }");
+    expect(tonKho).toContain("{ key: 'slStr', header: 'Tồn quy đổi', align: 'right' }");
   });
 });

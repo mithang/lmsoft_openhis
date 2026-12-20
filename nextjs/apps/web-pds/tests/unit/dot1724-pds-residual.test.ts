@@ -46,8 +46,8 @@ describe('dot-1724 PDS panel cảnh báo trang chủ đúng gốc', () => {
       "{ key: 'ypdm', header: 'Mã thuốc' }",
       "{ key: 'ypmc', header: 'Tên thuốc' }",
       "{ key: 'gg', header: 'Quy cách' }",
-      "{ key: 'ph', header: 'Số lô' }",
-      "{ key: 'yxq', header: 'Hạn sử dụng' }",
+      "{ key: 'ph', header: 'Số lô', align: 'center' }",
+      "{ key: 'yxq', header: 'Hạn sử dụng', align: 'center' }",
       "{ key: 'kcslStr', header: 'Số lượng tồn kho', align: 'center' }",
       "{ key: 'sccj', header: 'Nhà sản xuất' }",
     ]) {

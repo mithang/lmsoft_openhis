@@ -174,8 +174,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             listParams: { gpyf: 0 },
             columns: [
               { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-              { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô' },
-              { key: 'yxq', header: 'Hạn sử dụng' }, { key: 'kcslStr', header: 'Số lượng tồn kho', align: 'center' },
+              { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô', align: 'center' },
+              { key: 'yxq', header: 'Hạn sử dụng', align: 'center' }, { key: 'kcslStr', header: 'Số lượng tồn kho', align: 'center' },
               { key: 'sccj', header: 'Nhà sản xuất' },
             ],
             rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],

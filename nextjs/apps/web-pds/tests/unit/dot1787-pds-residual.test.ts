@@ -129,8 +129,8 @@ describe('dot-1787 PDS tiền chứng từ 2 số thập phân như toFixed(2) g
     ]) expect(quaHan).toContain(lit);
     expect(quaHan.split("format: 'money2'")).toHaveLength(3);
     // jjdjdw/lsjdjdw chuỗi CONCAT đ/đơn vị không phải số — giữ thường.
-    expect(quaHan).toContain("{ key: 'jjdjdw', header: 'Đơn vị giá nhập' }");
-    expect(quaHan).toContain("{ key: 'lsjdjdw', header: 'Đơn giá lẻ' }");
+    expect(quaHan).toContain("{ key: 'jjdjdw', header: 'Đơn vị giá nhập', align: 'center' }");
+    expect(quaHan).toContain("{ key: 'lsjdjdw', header: 'Đơn giá lẻ', align: 'center' }");
     // kl tỷ lệ chiết khấu không phải tiền toFixed gốc — giữ thường.
     expect(chungTu).toContain("{ key: 'kl', header: 'Tỷ lệ chiết khấu' }");
   });

@@ -49,7 +49,7 @@ export default async function Page() {
         resultColumns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
           { key: 'gg', header: 'Quy cách' }, { key: 'dlmc', header: 'Đại loại' },
-          { key: 'kykc', header: 'Khả dụng', align: 'right' }, { key: 'slStr', header: 'Tồn quy đổi' },
+          { key: 'kykc', header: 'Khả dụng', align: 'right' }, { key: 'slStr', header: 'Tồn quy đổi', align: 'center' },
           { key: 'dw', header: 'Đơn vị' }, { key: 'sccj', header: 'Nhà sản xuất' },
           { key: 'pfj', header: 'Giá bán buôn', align: 'right' }, { key: 'lsj', header: 'Giá bán lẻ', align: 'right' },
         ],
