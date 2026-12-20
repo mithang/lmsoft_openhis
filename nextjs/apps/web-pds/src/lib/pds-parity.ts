@@ -188,6 +188,14 @@ export function asArray<T = Record<string, unknown>>(data: unknown): T[] {
   return Array.isArray(data) ? (data as T[]) : [];
 }
 
+function searchableText(value: unknown): string {
+  // dot-2069: chỉ chuỗi thật/số hữu hạn mới tìm được — String(v) cũ
+  // biến mảng ['abc']/bool/Infinity/object-toString thành khớp giả.
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
+}
+
 /** Lọc keyword phía BFF cho danh sách backend không hỗ trợ lọc (khớp tên/mã). */
 export function filterByKeyword<T extends Record<string, unknown>>(
   rows: T[],
@@ -197,6 +205,6 @@ export function filterByKeyword<T extends Record<string, unknown>>(
   const q = keyword.trim().toLowerCase();
   if (!q) return rows;
   return rows.filter((r) =>
-    fields.some((f) => String(r[f] ?? '').toLowerCase().includes(q)),
+    fields.some((f) => searchableText(r[f]).toLowerCase().includes(q)),
   );
 }
