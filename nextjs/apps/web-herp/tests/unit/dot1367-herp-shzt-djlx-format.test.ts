@@ -89,7 +89,12 @@ describe('dot-1367 Herp shzt/djlx formatter', () => {
     expect(views).toContain('export interface HerpColumn');
     expect(views).toContain('format?: Record<string, string>');
     expect(views).toContain('columns?: HerpColumn[]');
-    expect(views).toContain('const label = c.format[String(v)]');
+    // dot-2094: needle cũ String(v) lạc hậu — dot-2056 production
+    // chỉ khớp mã scalar trim (mảng ['1']/bool không khớp nhãn giả,
+    // ' 1 ' khớp), khóa đúng hành vi hiện tại.
+    expect(views).toContain("typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : ''");
+    expect(views).toContain('const label = c.format[code];');
+    expect(views).not.toContain('c.format[String(v)]');
     expect(views).toContain('if (label) return label;');
     expect(views).toContain('return formatCellValue(v, c.key);');
     // Lưới chính + panel chi tiết cùng qua formatColumnCell;

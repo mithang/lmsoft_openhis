@@ -134,6 +134,33 @@ export function sanitizeHerpPayload(input: Record<string, unknown>): Record<stri
   return out;
 }
 
+/**
+ * dot-2094 (verify89 residual verify88): số echo từ dòng/ô tìm kiếm
+ * cho numberParams (djId long, djlx int — BillApprovalDTO; PSL
+ * decimal — PurchaseDeliveryVO) mà là chuỗi thì phải thập phân
+ * thuần như scalarNumber mrqc dot-2091: Number() trần nhận
+ * "0x10"->16/"1e2"->100/"+5"/".5"/"5." thành duyệt/nghiệm thu
+ * phiếu giả. Số JSON hữu hạn giữ nguyên; bool/mảng/object đã bị
+ * garbageRowValue chặn trước.
+ */
+function isStrictDecimalText(s: string): boolean {
+  const t = s.trim();
+  return /^-?\d+(\.\d+)?$/.test(t) && Number.isFinite(Number(t));
+}
+
+/**
+ * dot-2094: ô promptFields number (YSTGS/YSBGS/FPHSZJE decimal,
+ * PurchaseYY131/132) gõ qua window.prompt text như ô text gốc
+ * DeliveryForm/BillForm — Number() trần nhận "0x10"->16/"1e2"->100
+ * mà binder decimal gốc từ chối. Chỉ thập phân thường; giữ
+ * "+5"/".5"/"5."/"-5" binder gốc nhận, không thêm luật không âm
+ * (gốc DataValidate chỉ bắt buộc non-empty).
+ */
+export function isHerpPromptDecimalText(value: string): boolean {
+  const t = value.trim();
+  return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t) && Number.isFinite(Number(t));
+}
+
 /** Khai báo param thao tác dòng HerpViews (cấu trúc tối thiểu để guard). */
 export interface HerpRowActionParamSpec {
   params?: Record<string, string>;
@@ -173,8 +200,9 @@ export function herpRowActionHasGarbageParam(
       const v = row[src];
       if (garbageRowValue(v)) return true;
       if (numberParams?.includes(param)) {
-        const raw = v == null ? '' : String(v);
-        if (raw.trim() === '' || !Number.isFinite(Number(raw))) return true;
+        // dot-2094: chuỗi echo thập phân thuần, số JSON hữu hạn qua.
+        if (typeof v === 'number') { if (!Number.isFinite(v)) return true; }
+        else if (typeof v !== 'string' || !isStrictDecimalText(v)) return true;
       }
     }
     return false;
@@ -184,11 +212,11 @@ export function herpRowActionHasGarbageParam(
   for (const [param, src] of Object.entries(spec.paramsFromSearch ?? {})) {
     const raw = (search[src] ?? '').trim();
     // Trống đã bị chặn riêng kèm nhãn ô ở HerpViews trước guard này.
-    if (spec.numberParams?.includes(param) && raw !== '' && !Number.isFinite(Number(raw))) return true;
+    if (spec.numberParams?.includes(param) && raw !== '' && !isStrictDecimalText(raw)) return true;
   }
   for (const [param, src] of Object.entries(spec.paramsFromSearchOptional ?? {})) {
     const raw = (search[src] ?? '').trim();
-    if (spec.numberParams?.includes(param) && raw !== '' && !Number.isFinite(Number(raw))) return true;
+    if (spec.numberParams?.includes(param) && raw !== '' && !isStrictDecimalText(raw)) return true;
   }
   return false;
 }

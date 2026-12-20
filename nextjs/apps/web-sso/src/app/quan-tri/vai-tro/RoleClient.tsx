@@ -99,7 +99,10 @@ export function RoleClient() {
   const save = () => {
     // dot-321: trống/âm chặn tiếng Việt, không gọi API.
     if (!form.name.trim()) { setError('Vui lòng nhập Tên vai trò'); return; }
-    if (form.px.trim() !== '' && (!Number.isFinite(Number(form.px)) || Number(form.px) < 0)) { setError('Trường Thứ tự phải là số không âm'); return; }
+    // dot-2094: px int? gốc (SysModuleEntity/RoleInput) — finite>=0
+    // cho 1.5/1e30 qua rồi binder int từ chối; chặn lẻ/vượt int32.
+    // 1e2=100/5.0=5 gõ trong type=number là giá trị bằng thật, giữ.
+    if (form.px.trim() !== '' && (!Number.isSafeInteger(Number(form.px)) || Number(form.px) < 0 || Number(form.px) > 2147483647)) { setError('Trường Thứ tự phải là số nguyên không âm'); return; }
     void run(async () => {
     const id = await ssoAdmin<string>('SubmitRoleForm', {
       keyValue: selected?.id ?? '',
