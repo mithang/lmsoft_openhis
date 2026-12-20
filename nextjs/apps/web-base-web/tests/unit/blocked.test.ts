@@ -25,9 +25,9 @@ describe('blocked.ts — trạng thái chặn tích hợp Base Web', () => {
   });
 
   it('findBlocked tìm đúng integration Base Web chính', () => {
-    expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
-    expect(findBlocked('reg-apps')?.kind).toBe('BLOCKED-JWT');
-    expect(findBlocked('sso-adopt')?.kind).toBe('BLOCKED-JWT');
+    expect(findBlocked('menu')).toBeUndefined(); // dot-2018: catalog prune, da co duong that
+    expect(findBlocked('reg-apps')).toBeUndefined(); // dot-2018: catalog prune, da co duong that
+    expect(findBlocked('sso-adopt')).toBeUndefined(); // dot-2018: catalog prune, da co duong that
     expect(findBlocked('visit-num')).toBeUndefined(); // dot-161: đã nối HOSP.API Home_GetVisitNum
     expect(findBlocked('clients-data')).toBeUndefined(); // dot-1999: gỡ BFF 503 chết, caller UI = 0 (action .NET vẫn BLOCKED-NO-API, xem ROUTE-INVENTORY #13)
     expect(findBlocked('master-data')?.kind).toBe('BLOCKED-NO-API');
@@ -41,16 +41,12 @@ describe('blocked.ts — trạng thái chặn tích hợp Base Web', () => {
     expect(text).not.toContain('268');
   });
 
-  it('nhận phiên SSO ghi rõ Base Web CÓ action UALogin (khác SSO)', () => {
-    expect(findBlocked('sso-adopt')?.unlock).toContain('Đăng nhập một lần');
-    expect(findBlocked('sso-adopt')?.unlock).toContain('Đăng nhập một lần đã chạy thật 11/11');
-  });
-
   it('sinh giá trị duy nhất là HARD-BAN vì ghi DB Sett', () => {
     expect(findBlocked('unique-value')?.unlock).toContain('GHI vào cơ sở dữ liệu Sett');
   });
 
-  it('menu tĩnh được ghi rõ trong integration menu', () => {
-    expect(findBlocked('menu')?.unlock).toContain('menu cố định');
+  it('dot-2018: catalog chan chi con muc con chan that, muc cu da prune', () => {
+    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual(['master-data', 'unique-value', 'authcode']);
+    for (const id of ['menu', 'reg-apps', 'orgs', 'departments', 'users', 'user-info', 'sso-adopt']) expect(findBlocked(id), id).toBeUndefined();
   });
 });
