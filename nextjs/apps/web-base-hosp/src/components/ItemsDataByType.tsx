@@ -87,6 +87,7 @@ export function flattenItemsTypeTree(
 export function itemsDataConfigForType(selected: ItemsTypeNode): BaseCrudConfig {
   return {
     title: 'Quản trị mục từ điển',
+    keywordPlaceholder: 'Tên/Mã',
     description:
       'Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.',
     listAction: 'ItemsData_GetGridJson',
