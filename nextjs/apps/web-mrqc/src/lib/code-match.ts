@@ -59,7 +59,11 @@ export function scalarFormText(value: unknown, fallback = ''): string {
  */
 export function scalarNumber(value: unknown): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  if (typeof value === 'string' && value.trim() !== '') {
+  // dot-2091: Number() trần nhận "0x10"->16/"1e2"->100/"+5"/".5"/
+  // "5." thành Score/qxs giả gửi lưu — chỉ thập phân thuần
+  // (âm/dương, phần lẻ tùy chọn như Score 2.5) mới nhận; số JSON
+  // hữu hạn ở trên giữ nguyên.
+  if (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value.trim())) {
     const n = Number(value.trim());
     return Number.isFinite(n) ? n : null;
   }

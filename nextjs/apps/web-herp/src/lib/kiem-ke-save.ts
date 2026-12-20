@@ -62,9 +62,14 @@ function loadedInt(value: unknown): number {
   // dot-2060: qua identityText trước Number — bool true/mảng [5]
   // không thành baseline/zhyz 1/5 giả; rác/trắng/Infinity -> 0
   // (zhyz 0 bị chặn thiếu hệ số, dept/min rác baseline 0).
+  // dot-2091: Number() trần còn nhận "0x10"->16/"1e2"->100/"+5"/"5.9"
+  // (trunc) thành baseline/zhyz giả rồi sjsl ghi sai — chỉ nguyên
+  // thập phân thuần (âm giữ để caller chặn zhyz<=0 như cũ), còn
+  // lại 0. Số JSON nguyên 5 -> identityText "5" giữ nguyên.
   const text = identityText(value);
-  const n = text === '' ? 0 : Number(text);
-  return Number.isFinite(n) ? Math.trunc(n) : 0;
+  if (!/^-?\d+$/.test(text)) return 0;
+  const n = Number(text);
+  return Number.isSafeInteger(n) ? n : 0;
 }
 
 /**
@@ -86,8 +91,12 @@ export function buildSaveInventoryPayload(args: {
   theoLo: boolean;
   pdId: string;
 }): SaveInventoryPayloadResult {
-  const pdId = Number(args.pdId);
-  if (!Number.isFinite(pdId) || pdId <= 0) {
+  // dot-2091: pdId backend long (SaveInventoryRequest.pdId) —
+  // Number() trần nhận "0x10"->16/"1e2"->100/"5.5"/"+5" ghi nhầm
+  // đợt kiểm kê; qua parseNonNegativeInt sẵn có (nguyên thập phân
+  // thuần + safe-integer), dạng hỏng chặn như chưa chọn đợt.
+  const pdId = parseNonNegativeInt(args.pdId);
+  if (pdId === null || pdId <= 0) {
     return { ok: false, error: 'Chưa chọn đợt kiểm kê để lưu.' };
   }
 
@@ -120,12 +129,14 @@ export function buildSaveInventoryPayload(args: {
     }
 
     if (args.theoLo) {
-      const pdmxId = Number(identityText(row.pdmxId)); // dot-2060: bool/mảng không thành pdmxId 1/5 ghi nhầm lô
-      if (!Number.isFinite(pdmxId) || pdmxId <= 0) {
+      // dot-2060 bool/mảng + dot-2091 hex/scientific/thập phân:
+      // pdmxId backend long? — chỉ nguyên thập phân thuần mới ghi lô.
+      const pdmxId = parseNonNegativeInt(identityText(row.pdmxId));
+      if (pdmxId === null || pdmxId <= 0) {
         return { ok: false, error: `Hạng mục (${name}) thiếu pdmxId nên không lưu theo lô được.` };
       }
       resultObjArr.push({
-        pdmxId: Math.trunc(pdmxId),
+        pdmxId,
         sjsl: calculationMinUnitNum(dept, min, zhyz),
       });
     } else {

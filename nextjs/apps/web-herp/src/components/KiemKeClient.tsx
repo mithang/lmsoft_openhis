@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { buildSaveInventoryPayload, kiemKeRowKey, type KiemKeEdit } from '@/lib/kiem-ke-save';
 import { identityText } from '@/lib/identity-text';
+import { intParamOf } from '@/lib/int-param';
 
 /**
  * Kiểm kê kho (dot-1314 + dot-1320 Save) — component riêng thay HerpGridView
@@ -156,11 +157,12 @@ export function KiemKeClient() {
   const reloadDates = useCallback(
     async (preferPdId: string, f: Filters, lot: boolean, wh: string) => {
       const data = await bffGet('InventoryDates', wh ? { warehouseId: wh } : {});
-      // dot-2060: pdId qua identityText trước Number — bool true/
-      // mảng [5] không thành đợt 1/5 giả để Lưu ghi nhầm đợt;
-      // pdsj rác thành '' thay vì '[object Object]' trên option.
+      // dot-2060: pdId qua identityText — bool true/mảng [5] không
+      // thành đợt 1/5 giả; dot-2091: intParamOf thay Number() trần
+      // ("0x10"->16/"1e2"->100/"5.5" thành đợt giả trên dropdown
+      // rồi Lưu ghi nhầm đợt); pdsj rác thành '' trên option.
       const list: InventoryDate[] = (Array.isArray(data) ? data : [])
-        .map((r) => ({ pdId: Number(identityText((r as Row).pdId)), pdsj: identityText((r as Row).pdsj) }))
+        .map((r) => ({ pdId: intParamOf(identityText((r as Row).pdId), NaN), pdsj: identityText((r as Row).pdsj) }))
         .filter((d) => Number.isFinite(d.pdId) && d.pdId > 0);
       setDates(list);
       setDatesLoaded(true);
