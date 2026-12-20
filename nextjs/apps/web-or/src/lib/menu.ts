@@ -111,13 +111,18 @@ export function groupMenuByWorkspace(nodes: MenuNode[]): { groups: WorkspaceGrou
   // dot-1797: parentId/id GUID khác hoa/thường vẫn là cha-con, không
   // tách con thành mồ côi oan; node gốc giữ nguyên văn.
   const parentOf = (n: MenuNode) => (n.parentId ?? '').trim().toLowerCase();
-  const byId = new Map(nodes.map((n) => [n.id.trim().toLowerCase(), n]));
   const roots = nodes.filter((n) => !parentOf(n));
-  const orphans = nodes.filter((n) => parentOf(n) && !byId.has(parentOf(n)));
+  const rootIds = new Set(roots.map((n) => n.id.trim().toLowerCase()));
+  // dot-1837: cây hiển thị chỉ 2 cấp (gốc + con trực tiếp) nên node cấp
+  // 3+, con của node mồ côi, node tự làm cha và chu trình cha-con trước
+  // đây không phải gốc/mồ côi/con của gốc -> biến mất khỏi sidebar dù
+  // total vẫn đếm. Mồ côi = có cha nhưng cha không phải gốc (gồm cha
+  // thiếu như cũ): mọi node hiện đúng 1 chỗ, không tự gắn nhóm khác.
+  const orphans = nodes.filter((n) => parentOf(n) && !rootIds.has(parentOf(n)));
   const childrenByParent = new Map<string, MenuNode[]>();
   for (const n of nodes) {
     const parentId = parentOf(n);
-    if (parentId && byId.has(parentId)) {
+    if (parentId && rootIds.has(parentId)) {
       const arr = childrenByParent.get(parentId) ?? [];
       arr.push(n);
       childrenByParent.set(parentId, arr);

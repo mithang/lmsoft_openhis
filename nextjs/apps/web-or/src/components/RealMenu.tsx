@@ -120,7 +120,7 @@ function RealMenuTree({ nodes }: { nodes: unknown[] }) {
       {orphans.length > 0 ? (
         <div data-testid="real-menu-group" className="mt-3 min-w-0">
           <h3 className="break-words px-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-            Mục chưa xếp nhóm — thiếu nhóm cha trong dữ liệu trả về ({orphans.length})
+            Mục chưa xếp nhóm — nhóm cha thiếu hoặc không phải nhóm gốc trong dữ liệu trả về ({orphans.length})
           </h3>
           <ul className="mt-1 min-w-0">
             {orphans.map((o) => (
