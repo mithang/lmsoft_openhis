@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phẫu thuật trang bìa bệnh án</h1>
-      <p className="mt-1 text-sm text-slate-600">Sách phẫu thuật/thủ thuật trên trang bìa theo số nhập viện.</p>
+      <p className="mt-1 text-sm text-slate-600">Danh sách phẫu thuật/thủ thuật trên trang bìa theo số nhập viện.</p>
       <SurgeryView initialZyh={sp.zyh ?? ''} />
     </Shell>
   );

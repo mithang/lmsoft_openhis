@@ -14,7 +14,7 @@ export default async function ThucHienYLenhPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thực hiện y lệnh</h1>
-      <p className="mt-1 text-sm text-slate-600">Thực hiện y lệnh nội trú: xác nhận đã thực hiện, ghi thời gian thực hiện. helper là [], không phải route.</p>
+      <p className="mt-1 text-sm text-slate-600">Thực hiện y lệnh nội trú: xác nhận đã thực hiện, ghi thời gian thực hiện.</p>
       <CisWorkspace slug="thuc-hien-y-lenh" />
       <CisWriteForm slug="thuc-hien-y-lenh" />
     </Shell>

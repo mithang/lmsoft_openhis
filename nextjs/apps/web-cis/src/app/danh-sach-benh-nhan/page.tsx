@@ -14,7 +14,7 @@ export default async function PatientSearchPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Danh sách bệnh nhân</h1>
-      <p className="mt-1 text-sm text-slate-600">Sách bệnh nhân ngoại trú chờ khám: số khám bệnh, họ tên, khoa khám, trạng thái tiếp đón. dưới đây gọi máy chủ thật — kết quả là trạng thái chặn thật, không bệnh nhân giả.</p>
+      <p className="mt-1 text-sm text-slate-600">Danh sách bệnh nhân ngoại trú chờ khám: số khám bệnh, họ tên, khoa khám, trạng thái tiếp đón. Danh sách dưới đây gọi máy chủ thật — kết quả là trạng thái chặn thật, không bệnh nhân giả.</p>
       <PatientSearch />
       <p className="mt-3 text-sm text-slate-600">Danh sách chờ khám qua hệ thống viện phí chờ quyết mô hình mã truy cập hệ thống viện phí.</p>
           <CisWorkspace slug="danh-sach-benh-nhan" />

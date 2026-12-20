@@ -127,7 +127,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/hang-doi', name: 'Hàng đợi / Gọi số', desc: 'Danh sách hàng đợi thật; gọi số qua hệ thống viện phí còn chờ quyết F-API-01.', status: 'Danh sách thật · gọi số chờ F-API-01' },
     { href: '/truyen-dich', name: 'Truyền dịch / Tiêm', desc: 'Truyền dịch ngoại trú, in nhãn chai; đồng bộ toa qua hệ thống viện phí.', status: 'Dữ liệu thật' },
     { href: '/nhap-vien', name: 'Nhập viện / Vào khu', desc: 'Danh sách nội trú thật, ghi xếp giường/chuyển khu; danh sách chờ nhập viện còn chờ mã truy cập hệ thống viện phí.', status: 'Dữ liệu thật' },
-    { href: '/danh-sach-noi-tru', name: 'Danh sách nội trú', desc: 'Sách đi buồng thật; phí/trả thuốc/in ấn còn giới hạn thật trong trang.', status: 'Dữ liệu thật' },
+    { href: '/danh-sach-noi-tru', name: 'Danh sách nội trú', desc: 'Danh sách đi buồng thật; phí/trả thuốc/in ấn còn giới hạn thật trong trang.', status: 'Dữ liệu thật' },
     { href: '/bao-cao', name: 'Báo cáo khám chữa bệnh', desc: 'Báo cáo khám ngoại trú/nội trú theo khoảng ngày.', status: 'Dữ liệu thật' },
   ];
 

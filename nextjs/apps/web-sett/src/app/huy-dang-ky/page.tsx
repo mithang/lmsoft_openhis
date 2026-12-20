@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Hủy đăng ký khám</h1>
-      <p className="mt-1 text-sm text-slate-600">Sách đăng ký thật; hủy chuyển trạng thái đã hủy như gốc, bản ghi đã hủy không hủy lại được.</p>
+      <p className="mt-1 text-sm text-slate-600">Danh sách đăng ký thật; hủy chuyển trạng thái đã hủy như gốc, bản ghi đã hủy không hủy lại được.</p>
       <SettParityPanel sections={[
         { title: 'Danh sách đăng ký', action: 'OutpatientReg_SelectRegisterlist', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mzh/blh)'}, { name: 'kssj', label: 'Từ ngày', type: 'date'}, { name: 'jssj', label: 'Đến ngày', type: 'date'}],

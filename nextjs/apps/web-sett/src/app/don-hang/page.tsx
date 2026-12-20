@@ -18,7 +18,7 @@ export default async function DonHangPage() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tra cứu đơn hàng</h1>
-      <p className="mt-1 text-sm text-slate-600">Cứu đơn hàng thật từ Sett.API. chưa có đơn hàng nào — không có đơn khớp là kết quả đúng.</p>
+      <p className="mt-1 text-sm text-slate-600">Tra cứu đơn hàng thật từ Sett.API — không có đơn khớp là kết quả đúng, không phải lỗi.</p>
       <OrderSearch />
       {/* dot-158: danh sách đơn order_info thật qua parity (đọc).
           dot-1359: bỏ cột 'Thẻ' (CardNo) nhất quán chính sách số thẻ

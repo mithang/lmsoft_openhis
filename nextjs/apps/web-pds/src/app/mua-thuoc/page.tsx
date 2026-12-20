@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Mua thuốc / Đặt hàng</h1>
-      <p className="mt-1 text-sm text-slate-600">Đơn mua thuốc thật từ API gốc. Hóa đơn mua ở bảng dưới. lên sàn ngoài chưa bọc.</p>
+      <p className="mt-1 text-sm text-slate-600">Đơn mua thuốc thật từ API gốc. Hóa đơn mua ở bảng dưới. Đưa đơn lên sàn ngoài chưa bọc.</p>
       <ParityPanel config={{
         listEndpoint: '/api/Purchase/GetPurchaseGridJson', paged: true,
         listParams: { ddzt: 0 },

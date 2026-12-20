@@ -35,7 +35,7 @@ export default async function Page() {
         ],
         rowKey: 'ypCode', searchPlaceholder: 'Mã thuốc/Phiên âm/Tên', searchParam: 'inputCode',
         emptyTitle: 'Chưa có yêu cầu điều chỉnh giá',
-        note: 'Sách chờ duyệt giá (gốc).',
+        note: 'Danh sách chờ duyệt giá (gốc).',
       }} />
       <StockActionPanel config={{ title: 'Gửi yêu cầu điều chỉnh giá', endpoint: '/api/DrugStorage/SubmitRequuest',
         confirmText: 'Gửi yêu cầu điều chỉnh giá thuốc này?',
