@@ -107,7 +107,7 @@ export default function LoginScreen() {
         kind="BLOCKED-MOBILE-TOKEN"
         title="Đăng nhập này chỉ xác minh danh tính — chưa cấp mã truy cập"
         endpoint="POST api/login/CheckPwd (AllowAnonymous)"
-        unlock="Cần mã truy cập để dùng dữ liệu có phân quyền: chờ quyết xác thực ứng dụng di động/F-API-01. Sau khi đăng nhập, mọi mô-đun nghiệp vụ vẫn hiển thị trạng thái chặn cho tới lúc đó."
+        unlock="Sau khi đăng nhập, các mục chỉ-đọc như bệnh nhân, hàng đợi, tra cứu phí, nội trú, lịch trực, sao kê và tra cứu thuốc dùng được. Dữ liệu có phân quyền và mọi thao tác ghi vẫn bị chặn cho tới khi bệnh viện cấp mã truy cập cho ứng dụng di động."
       />
     </Box>
   );

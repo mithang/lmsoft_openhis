@@ -62,7 +62,7 @@ export default function AccountScreen() {
         kind="BLOCKED-MOBILE-TOKEN"
         title="Mã truy cập cho ứng dụng di động chưa có (mã truy cập web chỉ ở máy chủ)"
         endpoint="GetTokenFromApi / GetAppToken (AuthCenter 8015/8016)"
-        unlock="Chờ quyết xác thực ứng dụng di động/F-API-01. Ứng dụng không tự tạo mã truy cập, không đoán thông tin đăng nhập, không nhúng thông tin xác thực."
+        unlock="Chờ bệnh viện cấp mã truy cập cho ứng dụng di động. Ứng dụng không tự tạo mã truy cập, không đoán thông tin đăng nhập, không nhúng thông tin xác thực."
       />
 
       <Box marginTop="$4" marginBottom="$4">
