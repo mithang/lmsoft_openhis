@@ -24,7 +24,7 @@ export default async function Page() {
  title: 'Xuất trực tiếp', description: 'Xuất trực tiếp cho khoa — đúng bản gốc.',
  action: 'ReceiptMain',
  searchFields: [{ name: 'shzt', label: 'Trạng thái duyệt', type: 'select', defaultValue: '0', optionsEmptyLabel: '==Tất cả==', options: RECEIPT_SHZT_OPTIONS }, { name: 'kssj', label: 'Từ ngày', type: 'date', defaultValue: today }, { name: 'jssj', label: 'Đến ngày', type: 'date', defaultValue: today }, { name: 'fph', label: 'Số hóa đơn', placeholder: 'Số hóa đơn' }, { name: 'pdh', label: 'Số phiếu', placeholder: 'Số phiếu' }, { name: 'djlx', label: 'Loại phiếu', type: 'select', defaultValue: '3', options: RECEIPT_DJLX_OPTIONS }, { name: 'deliveryNo', label: 'Số phiếu giao hàng', placeholder: 'Số phiếu giao hàng' }],
- fixedParams: { from: 'query' }, columns: KHO_XUAT_TRUC_TIEP_COLUMNS, detailAction: 'ReceiptDetail', detailParam: 'crkId', detailColumns: CHUNG_TU_DETAIL_COLUMNS, toolbarActions: [{ label: 'Sinh số phiếu xuất trực tiếp', action: 'NewZjckdh' }],
+ fixedParams: { from: 'query' }, columns: KHO_XUAT_TRUC_TIEP_COLUMNS, detailAction: 'ReceiptDetail', detailParam: 'crkId', idField: 'crkId', detailColumns: CHUNG_TU_DETAIL_COLUMNS, toolbarActions: [{ label: 'Sinh số phiếu xuất trực tiếp', action: 'NewZjckdh' }],
 }} />
     </Shell>
   );

@@ -20,7 +20,7 @@ export default async function Page() {
         title: 'Đơn mua hàng', description: 'Đơn mua từ kế hoạch đã duyệt, duyệt đơn — đúng bản gốc.',
         action: 'OrderInfo', fixedParams: { orderProcess: '-2' },
         searchFields: [{ name: 'orderNo', label: 'Số đơn', placeholder: 'Số đơn mua sắm' }, { name: 'orderType', label: 'Loại đơn hàng', type: 'select', defaultValue: '-1', optionsNoEmpty: true, options: ORDER_TYPE_OPTIONS }, { name: 'kssj', label: 'Từ ngày', type: 'date', defaultValue: firstOfMonth }, { name: 'jssj', label: 'Đến ngày', type: 'date', defaultValue: today }],
-        columns: ORDER_COLUMNS, detailAction: 'OrderDetailGroup', detailParam: 'orderNo', detailColumns: ORDER_DETAIL_COLUMNS,
+        columns: ORDER_COLUMNS, detailAction: 'OrderDetailGroup', detailParam: 'orderNo', idField: 'orderNo', detailColumns: ORDER_DETAIL_COLUMNS,
       }} />
     </Shell>
   );
