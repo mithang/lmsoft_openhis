@@ -1,7 +1,8 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createLatestRequest } from '@/lib/latest-request';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 
@@ -63,7 +64,14 @@ export function UsersClient() {
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
+  // dot-1945: đổi trang/sort/lọc khoa/từ khóa liên tiếp thì
+  // response cũ về sau không ghi đè danh sách của điều kiện
+  // mới; lỗi của request cũ không thay cả bảng bằng màn lỗi
+  // khi request mới đã thành công.
+  const loadReq = useRef(createLatestRequest());
+
   const load = useCallback(async () => {
+    const token = loadReq.current.begin();
     setRows(null);
     setLoadError(null);
     const params = new URLSearchParams({
@@ -83,9 +91,11 @@ export function UsersClient() {
             (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
         );
       }
+      if (!loadReq.current.isLatest(token)) return;
       setRows(body.data);
       setTotal(typeof body.total === 'number' ? body.total : body.data.length);
     } catch (e: unknown) {
+      if (!loadReq.current.isLatest(token)) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
   }, [page, pageSize, order, appliedKeyword, dept]);

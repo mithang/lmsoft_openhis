@@ -99,7 +99,9 @@ describe('dot-1938 race/identity/loading BaseWeb', () => {
     }
     // Hủy/Thêm mới/bỏ chọn loại hủy request đang chờ.
     expect(client).toContain('loadReq.current.invalidate();');
-    expect(client.split('editReq.current.invalidate();').length - 1).toBe(2);
+    // dot-1945 fix-forward: chooseType thêm invalidate thứ 3
+    // (Hủy/Thêm mới/đổi loại) — khóa chặt hơn, không nới.
+    expect(client.split('editReq.current.invalidate();').length - 1).toBe(3);
     expect(client).toContain('checkReq.current.invalidate();');
     // Loading list chỉ tắt khi response là mới nhất.
     expect(client).toContain('if (loadReq.current.isLatest(token)) setLoading(false);');
@@ -107,7 +109,7 @@ describe('dot-1938 race/identity/loading BaseWeb', () => {
     expect(client).toContain('if (!config.submitAction || !form || savingRef.current) return;');
     expect(client).toContain('savingRef.current = true;');
     expect(client).toContain('savingRef.current = false;');
-    expect(client).toContain("disabled={saving} onClick={() => void submitForm()}>");
+    expect(client).toContain("disabled={saving || editLoading} onClick={() => void submitForm()}>");
     expect(client).toContain("{saving ? 'Đang lưu…' : 'Lưu'}");
     // Tiền lệ seqRef DiagnoseLookup giữ nguyên.
     expect(read('src/components/DiagnoseLookup.tsx')).toContain('const seqRef = useRef(0);');

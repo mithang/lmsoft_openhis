@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 /**
  * UI thật cho 3 backend Base dot-147 trước đây chưa có giao diện (dot-160),
@@ -72,30 +72,47 @@ export function ChargeItemYbblForm() {
   const [xmmc, setXmmc] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [loaded, setLoaded] = useState(false);
+  // dot-1945: mã mà rows hiện tại thuộc về — nạp theo mã A
+  // rồi đổi ô mã sang B (kể cả đổi trong lúc đang nạp) mà
+  // Lưu thì trước đây ghi tỉ lệ của A vào B. Lưu chỉ được
+  // khi ô mã còn khớp mã đã nạp; lệch thì phải tải lại.
+  const [loadedCode, setLoadedCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   async function load() {
+    if (busyRef.current) return;
+    const code = xmbm.trim();
+    busyRef.current = true;
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const data = await bffGet('SysChargeItem_GetYbbxblData', { keyValue: xmbm.trim() });
+      const data = await bffGet('SysChargeItem_GetYbbxblData', { keyValue: code });
       const list = Array.isArray(data) ? (data as Row[]) : [];
       setRows(list);
+      setLoadedCode(code);
       setLoaded(true);
       if (!list.length) setNotice('Hạng mục này chưa có dòng tỉ lệ BHYT theo tính chất (dữ liệu rỗng thật).');
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được tỉ lệ BHYT'));
       setRows([]);
+      setLoadedCode('');
       setLoaded(false);
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
 
   async function save() {
+    if (busyRef.current) return;
+    if (loaded && loadedCode !== xmbm.trim()) {
+      setError('Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị. Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.');
+      return;
+    }
     if (!xmbm.trim()) {
       setError('Vui lòng nhập Mã hạng mục phí trước khi lưu.');
       return;
@@ -113,6 +130,7 @@ export function ChargeItemYbblForm() {
         }
       }
     }
+    busyRef.current = true;
     setBusy(true);
     setError('');
     setNotice('');
@@ -126,6 +144,7 @@ export function ChargeItemYbblForm() {
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu tỉ lệ BHYT thất bại'));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -140,21 +159,26 @@ export function ChargeItemYbblForm() {
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="text-sm text-slate-700">
           Mã hạng mục
-          <input className={inputCls} value={xmbm} onChange={(e) => setXmbm(e.target.value)} placeholder="Mã hạng mục phí" />
+          <input className={inputCls} value={xmbm} disabled={busy} onChange={(e) => setXmbm(e.target.value)} placeholder="Mã hạng mục phí" />
         </label>
         <label className="text-sm text-slate-700">
           Tên hạng mục
-          <input className={inputCls} value={xmmc} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
+          <input className={inputCls} value={xmmc} disabled={busy} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
         </label>
         <div className="flex items-end gap-2">
           <button type="button" className={btnGhostCls} disabled={busy || !xmbm.trim()} onClick={() => void load()}>
             Tải tỉ lệ
           </button>
-          <button type="button" className={btnCls} disabled={busy || !loaded || !rows.length} onClick={() => void save()}>
+          <button type="button" className={btnCls} disabled={busy || !loaded || !rows.length || loadedCode !== xmbm.trim()} onClick={() => void save()}>
             Lưu tỉ lệ BHYT
           </button>
         </div>
       </div>
+      {loaded && loadedCode !== xmbm.trim() ? (
+        <p role="alert" className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Mã hạng mục đã đổi so với dữ liệu tỉ lệ đang hiển thị (mã {loadedCode}). Vui lòng tải lại tỉ lệ cho mã mới trước khi lưu.
+        </p>
+      ) : null}
       <Status error={error} notice={notice} />
       {rows.length ? (
         <div className="mt-3 overflow-x-auto">
@@ -181,6 +205,7 @@ export function ChargeItemYbblForm() {
                         step="any"
                         inputMode="decimal"
                         value={String(r[f.name] ?? '')}
+                        disabled={busy}
                         onChange={(e) =>
                           setRows(rows.map((row, j) => (j === i ? { ...row, [f.name]: e.target.value } : row)))
                         }
@@ -215,15 +240,18 @@ export function StaffExportForm() {
   const [isContainFilter, setIsContainFilter] = useState(false);
   const [chosen, setChosen] = useState<string[]>(STAFF_EXPORT_COLS.map((c) => c.Name));
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   async function exportExcel() {
+    if (busyRef.current) return;
     const cols = STAFF_EXPORT_COLS.filter((c) => chosen.includes(c.Name));
     if (!cols.length) {
       setError('Vui lòng chọn cột xuất.');
       return;
     }
+    busyRef.current = true;
     setBusy(true);
     setError('');
     setNotice('');
@@ -246,6 +274,7 @@ export function StaffExportForm() {
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xuất Excel nhân viên thất bại'));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }

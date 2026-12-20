@@ -382,6 +382,25 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // hai lần (double-click tạo trùng) như checkSaving dot-1525.
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  // dot-1945 (fix-forward verify dot-1938 #1): đang nạp sửa
+  // (GetFormJson chưa về) thì form cũ đã bị xóa + Lưu khóa —
+  // trước đây editingId đã sang B mà form A vẫn mở, Lưu ghi
+  // entity A vào B và invalidate luôn response B.
+  const [editLoading, setEditLoading] = useState(false);
+  const editLoadingRef = useRef(false);
+  // dot-1945: runAction/deleteRow khóa đồng bộ chung (nút
+  // không confirm double-click POST hai lần; nút confirm
+  // bấm lại trong lúc POST chờ lại hiện confirm lần hai).
+  const [actionBusy, setActionBusy] = useState(false);
+  const actionBusyRef = useRef(false);
+  const checkSavingRef = useRef(false);
+  // dot-1945 (fix-forward verify dot-1938 #3): params của
+  // lần load list mới nhất — completion của submit/panel/
+  // action/delete tải lại đúng view hiện tại thay vì params
+  // chụp lúc bắt đầu ghi đè tìm kiếm/phân trang mới hơn.
+  const lastLoadRef = useRef<{ p: number; kw: string; s: Record<string, string> } | null>(
+    config.itemsTypeFilter ? null : { p: 1, kw: '', s: searchDefaults(config.searchFields) },
+  );
   const loadReq = useRef(createLatestRequest());
   const editReq = useRef(createLatestRequest());
   const checkReq = useRef(createLatestRequest());
@@ -394,6 +413,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const load = useCallback(
     async (p: number, kw: string, s: Record<string, string>) => {
       const token = loadReq.current.begin();
+      lastLoadRef.current = { p, kw, s };
       setLoading(true);
       setError('');
       try {
@@ -418,6 +438,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     },
     [config],
   );
+
+  // dot-1945: tải lại list theo params tươi nhất (xem
+  // lastLoadRef); bỏ chọn loại (lastLoadRef=null) thì không
+  // nạp lại dòng của loại cũ sau khi ghi xong.
+  const reloadLatest = useCallback(async () => {
+    const last = lastLoadRef.current;
+    if (last) await load(last.p, last.kw, last.s);
+  }, [load]);
 
   // dot-1444: loại đang chọn giữ trong search.itemId để load() gửi đúng
   // param itemId của ItemsData_GetGridJson; rỗng = chưa chọn (chưa tải).
@@ -517,6 +545,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     const nextSearch = { ...search, itemId: id };
     setSearch(nextSearch);
     setPage(1);
+    // dot-1945 (fix-forward verify dot-1938 #2): đổi/bỏ chọn
+    // loại hủy GetFormJson + panel checkbox đang chờ — trước
+    // đây response sửa cũ hồi sinh form với editingId=''
+    // (Lưu thành tạo trùng kèm loại mới), panel dòng cũ
+    // vẫn lưu được sau khi đổi loại.
+    editReq.current.invalidate();
+    checkReq.current.invalidate();
+    editLoadingRef.current = false;
+    setEditLoading(false);
+    setCheckPanel(null);
     setForm(null);
     setEditingId('');
     setError('');
@@ -527,6 +565,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // dot-1938: bỏ chọn loại hủy list đang chờ, response cũ
       // không được nạp lại dòng của loại trước.
       loadReq.current.invalidate();
+      lastLoadRef.current = null;
       setLoading(false);
       setRows([]);
       setTotal(0);
@@ -564,6 +603,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // dot-1938: thêm mới hủy GetFormJson đang chờ của lần sửa
     // trước, response cũ không ghi đè form thêm mới.
     editReq.current.invalidate();
+    editLoadingRef.current = false;
+    setEditLoading(false);
     let init: Record<string, string> = {};
     for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
     // dot-1444: thêm mới lấy ItemId từ loại đang chọn trên cây (gốc Form
@@ -583,6 +624,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (!requireType()) return;
     const token = editReq.current.begin();
     const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
+    // dot-1945 #1: xóa form/initialForm của bản ghi trước +
+    // khóa Lưu ngay khi bắt đầu nạp sửa, form chỉ hiện lại
+    // khi dữ liệu của đúng editingId đã về.
+    editLoadingRef.current = true;
+    setEditLoading(true);
+    setForm(null);
+    setInitialForm({});
     setEditingId(id === '—' ? '' : id);
     setNotice('');
     setError('');
@@ -599,6 +647,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // dot-1938: đã bấm Sửa dòng khác/Thêm mới/Hủy trong lúc
       // chờ thì bỏ response này — form phải khớp editingId.
       if (!editReq.current.isLatest(token)) return;
+    }
+    if (editReq.current.isLatest(token)) {
+      editLoadingRef.current = false;
+      setEditLoading(false);
     }
     let init: Record<string, string> = {};
     for (const f of formFields(config.fields)) {
@@ -625,7 +677,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function submitForm() {
-    if (!config.submitAction || !form || savingRef.current) return;
+    if (!config.submitAction || !form || savingRef.current || editLoadingRef.current) return;
     setNotice('');
     setError('');
     // dot-1745: field positiveInteger (zycls/mzcls/bzs SysMedicine)
@@ -860,7 +912,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setForm(null);
         setEditingId('');
       }
-      await load(page, keyword, search);
+      await reloadLatest();
     } catch (e) {
       // Không giữ mật khẩu trong state sau khi lưu lỗi (chỉ
       // form của chính lần lưu này, không đụng form mới mở).
@@ -915,10 +967,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function saveCheckPanel() {
-    if (!checkPanel || checkState !== 'ready' || checkSaving) return;
+    if (!checkPanel || checkState !== 'ready' || checkSavingRef.current) return;
     const spec = checkPanel.action.checkSelector;
     if (!spec) return;
     const token = checkReq.current.begin();
+    checkSavingRef.current = true;
     setCheckSaving(true);
     setNotice('');
     setError('');
@@ -929,16 +982,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       });
       setNotice(ackMessage(data));
       if (checkReq.current.isLatest(token)) setCheckPanel(null);
-      await load(page, keyword, search);
+      await reloadLatest();
     } catch (e) {
       // Giữ panel + lựa chọn để thử lại, không mất tập đã chọn.
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
     } finally {
+      checkSavingRef.current = false;
       setCheckSaving(false);
     }
   }
 
   async function runAction(a: BaseRowAction, row?: Row) {
+    // dot-1945: đang có action/delete POST chờ thì bỏ qua
+    // (không hiện confirm/prompt lần hai, không POST trùng).
+    if (actionBusyRef.current) return;
     if (a.confirm && !window.confirm(a.confirm)) return;
     const payload: Record<string, unknown> = {};
     for (const [param, src] of Object.entries(a.params ?? {})) {
@@ -981,27 +1038,39 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     setNotice('');
     setError('');
+    // Khóa đồng bộ trước await (confirm/prompt ở trên là
+    // đồng bộ nên double-click không lọt qua khe này).
+    actionBusyRef.current = true;
+    setActionBusy(true);
     try {
       const data = await bffPost(a.action, payload);
       setNotice(ackMessage(data));
-      await load(page, keyword, search);
+      await reloadLatest();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
+    } finally {
+      actionBusyRef.current = false;
+      setActionBusy(false);
     }
   }
 
   async function deleteRow(row: Row) {
-    if (!config.deleteAction) return;
+    if (!config.deleteAction || actionBusyRef.current) return;
     const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
     if (!window.confirm('Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.')) return;
     setNotice('');
     setError('');
+    actionBusyRef.current = true;
+    setActionBusy(true);
     try {
       const data = await bffPost(config.deleteAction, { keyValue: id, entity: { [idField]: id } });
       setNotice(ackMessage(data));
-      await load(page, keyword, search);
+      await reloadLatest();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xóa thất bại'));
+    } finally {
+      actionBusyRef.current = false;
+      setActionBusy(false);
     }
   }
 
@@ -1160,7 +1229,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </button>
         ) : null}
         {(config.toolbarActions ?? []).map((a) => (
-          <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a)}>
+          <button key={a.action + a.label} type="button" className={btnGhostCls} disabled={actionBusy} onClick={() => void runAction(a)}>
             {a.label}
           </button>
         ))}
@@ -1211,12 +1280,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           <button type="button" className={btnGhostCls} disabled={rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} onClick={() => void openEdit(row)}>Sửa</button>
                         ) : null}
                         {(config.rowActions ?? []).map((a) => (
-                          <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a, row)}>
+                          <button key={a.action + a.label} type="button" className={btnGhostCls} disabled={actionBusy} onClick={() => void runAction(a, row)}>
                             {a.label}
                           </button>
                         ))}
                         {config.deleteAction ? (
-                          <button type="button" className={btnGhostCls} onClick={() => void deleteRow(row)}>Xóa</button>
+                          <button type="button" className={btnGhostCls} disabled={actionBusy} onClick={() => void deleteRow(row)}>Xóa</button>
                         ) : null}
                       </div>
                     </td>
@@ -1349,6 +1418,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </div>
       ) : null}
 
+      {editLoading ? (
+        <p role="status" className="mt-4 rounded-md border border-slate-200 p-4 text-sm text-slate-600">
+          Đang tải bản ghi để sửa…
+        </p>
+      ) : null}
+
       {form && config.submitAction ? (
         <div className="mt-4 rounded-md border border-slate-200 p-4">
           <h3 className="text-base font-semibold text-slate-900">
@@ -1456,8 +1531,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             ))}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} disabled={saving} onClick={() => void submitForm()}>
-              {saving ? 'Đang lưu…' : 'Lưu'}
+            <button type="button" className={btnCls} disabled={saving || editLoading} onClick={() => void submitForm()}>
+              {saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}
             </button>
             <button
               type="button"
@@ -1465,6 +1540,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               disabled={saving}
               onClick={() => {
                 editReq.current.invalidate();
+                editLoadingRef.current = false;
+                setEditLoading(false);
                 setForm(null);
                 setEditingId('');
               }}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
@@ -26,12 +26,18 @@ export function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // dot-1945: khóa submit đồng bộ — nút disabled khi loading
+  // không chặn Enter trong ô nhập, double-submit sai mật
+  // khẩu bị đếm hai lần vào khóa tài khoản phía hệ thống gốc.
+  const submittingRef = useRef(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
     if (!username.trim()) { setError('Vui lòng nhập tên đăng nhập'); return; }
     if (!password) { setError('Vui lòng nhập mật khẩu'); return; }
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setError(null);
     setLoading(true);
     try {
@@ -50,6 +56,7 @@ export function LoginForm() {
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }
