@@ -3,7 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -54,7 +54,9 @@ export function StaffByDuty() {
   }
 
   const filtersChanged =
-    loadedFor !== null && (loadedFor.dutyCode !== dutyCode || loadedFor.keyword !== keyword);
+    loadedFor !== null &&
+    (trimmedCode(loadedFor.dutyCode) !== trimmedCode(dutyCode) ||
+      trimmedCode(loadedFor.keyword) !== trimmedCode(keyword));
   const loadedCurrent = loadedFor !== null && !filtersChanged;
 
   const inputCls =
@@ -105,7 +107,7 @@ export function StaffByDuty() {
           columns={[
             { key: 'name', header: 'Họ tên', render: (r: Row) => fmt(r.StaffName) },
             { key: 'gh', header: 'Mã nhân viên', render: (r: Row) => fmt(r.StaffGh) },
-            { key: 'dept', header: 'Khoa', render: (r: Row) => fmt(r.ksmc ?? r.ks) },
+            { key: 'dept', header: 'Khoa', render: (r: Row) => fmt(firstNonBlank(r.ksmc, r.ks)) },
           ]}
           rows={rows}
           loading={loading}
@@ -128,7 +130,7 @@ export function StaffByDuty() {
               : loading
                 ? 'Danh sách sẽ hiện khi tải xong.'
                 : loadedCurrent
-                  ? loadedFor?.dutyCode || loadedFor?.keyword
+                  ? trimmedCode(loadedFor?.dutyCode) || trimmedCode(loadedFor?.keyword)
                     ? 'Không có nhân viên nào khớp điều kiện đã tìm trong dữ liệu trả về.'
                     : 'Chưa có nhân viên nào trong dữ liệu trả về.'
                   : filtersChanged

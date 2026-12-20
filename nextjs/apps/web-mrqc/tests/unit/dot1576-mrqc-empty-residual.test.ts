@@ -26,7 +26,7 @@ describe('dot-1576 MRQC empty/error residual', () => {
     expect(patientSearch).toContain('setLoadedFilters(f);');
     expect(patientSearch).toContain('setLoadedFilters(null);');
     expect(patientSearch).toContain('loadedFilters.brbz !== filters.brbz');
-    expect(patientSearch).toContain('loadedFilters.srz !== filters.srz');
+    expect(patientSearch).toContain('trimmedCode(loadedFilters.srz) !== trimmedCode(filters.srz)'); // dot-1960 applied đệm
     expect(patientSearch).toContain('const loadedCurrent = loadedFilters !== null && !filtersChanged;');
     expect(patientSearch).toContain("'Chưa tải được danh sách hồ sơ'");
     expect(patientSearch).toContain("'Đang tải danh sách hồ sơ…'");
@@ -64,9 +64,9 @@ describe('dot-1576 MRQC empty/error residual', () => {
     expect(staffByDuty).toContain('setRequestedFor(requested);');
     expect(staffByDuty).toContain('setLoadedFor(requested);');
     expect(staffByDuty).toContain('setLoadedFor(null);');
-    expect(staffByDuty).toContain(
-      'loadedFor !== null && (loadedFor.dutyCode !== dutyCode || loadedFor.keyword !== keyword)',
-    );
+    // dot-1960: applied đệm — so trim hai phía (BFF nhan-vien trim cả hai).
+    expect(staffByDuty).toContain('trimmedCode(loadedFor.dutyCode) !== trimmedCode(dutyCode)');
+    expect(staffByDuty).toContain('trimmedCode(loadedFor.keyword) !== trimmedCode(keyword)');
     expect(staffByDuty).toContain('const loadedCurrent = loadedFor !== null && !filtersChanged;');
     expect(staffByDuty).toContain("'Chưa tải được danh sách nhân viên'");
     expect(staffByDuty).toContain("'Đang tải danh sách nhân viên…'");

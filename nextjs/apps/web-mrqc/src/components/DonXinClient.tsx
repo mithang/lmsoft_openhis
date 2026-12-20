@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -164,10 +164,10 @@ export function DonXinClient() {
               },
             },
             { key: 'id', header: 'Số đơn', render: (r: Row) => fmt(r.Id) },
-            { key: 'dept', header: 'Khoa đăng ký', render: (r: Row) => fmt(r.ApplyDeptName ?? r.ApplyDept) },
+            { key: 'dept', header: 'Khoa đăng ký', render: (r: Row) => fmt(firstNonBlank(r.ApplyDeptName, r.ApplyDept)) },
             { key: 'bed', header: 'Số giường', render: (r: Row) => fmt(r.Bed) },
             { key: 'name', header: 'Họ tên', render: (r: Row) => fmt(r.PatName) },
-            { key: 'doctor', header: 'Bác sĩ đăng ký', render: (r: Row) => fmt(r.ApplyDoctorName ?? r.ApplyDoctor) },
+            { key: 'doctor', header: 'Bác sĩ đăng ký', render: (r: Row) => fmt(firstNonBlank(r.ApplyDoctorName, r.ApplyDoctor)) },
             { key: 'medical', header: 'Tên hồ sơ đăng ký', render: (r: Row) => fmt(r.MedicalName) },
             { key: 'applyDate', header: 'Thời gian đăng ký', render: (r: Row) => formatCellValue(r.ApplyDate ?? '', 'ApplyDate') },
             { key: 'reason', header: 'Lý do đăng ký', render: (r: Row) => fmt(r.ApplyReason) },
@@ -176,7 +176,7 @@ export function DonXinClient() {
               header: 'Trạng thái',
               render: (r: Row) => (String(r.ApplyStatus) === '1' ? 'Đã phê duyệt' : 'Chưa phê duyệt'),
             },
-            { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => fmt(r.ApproverName ?? r.Approver) },
+            { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => fmt(firstNonBlank(r.ApproverName, r.Approver)) },
             { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => formatCellValue(r.ApprovalDate ?? '', 'ApprovalDate') },
           ]}
           rows={rows}

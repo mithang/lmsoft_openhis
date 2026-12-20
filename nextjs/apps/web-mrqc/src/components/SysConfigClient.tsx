@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { trimmedCode } from '@/lib/code-match';
 
 interface SysConfigRow {
   Code?: string | null;
@@ -80,13 +81,13 @@ export function SysConfigClient() {
       </form>
       {loadError ? (
         <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          <span>{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.{keyword !== requestedKeyword ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}</span>
+          <span>{loadError} Danh sách trống ở đây không có nghĩa là chưa có dòng cấu hình nào.{trimmedCode(keyword) !== trimmedCode(requestedKeyword) ? ' Thử lại sẽ tải đúng từ khóa của lần yêu cầu trước, chưa áp dụng từ khóa hiện tại trên biểu mẫu.' : ''}</span>
           <button type="button" className="min-h-[44px] rounded-md border border-red-300 px-3 font-semibold" disabled={loading}
             onClick={() => void load(requestedKeyword)}>Thử lại</button>
         </div>
       ) : null}
       {error ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
-      {loadedKeyword !== null && keyword !== loadedKeyword && !loadError ? (
+      {loadedKeyword !== null && trimmedCode(keyword) !== trimmedCode(loadedKeyword) && !loadError ? (
         <p className="mb-2 text-sm text-slate-600" role="status">
           Từ khóa trên biểu mẫu đã thay đổi nhưng chưa được tìm; danh sách bên dưới vẫn thuộc lần tìm trước
           {loadedKeyword.trim() ? ` với từ khóa “${loadedKeyword.trim()}”` : ' (không lọc từ khóa)'}. Bấm Truy vấn để áp dụng.

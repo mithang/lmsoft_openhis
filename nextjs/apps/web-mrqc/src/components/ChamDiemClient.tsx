@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { dedupeRowsByTrimmedCode, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { dedupeRowsByTrimmedCode, firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -62,11 +62,12 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         throw new Error(json?.error ?? `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
       const opts: { value: string; label: string }[] = [];
       for (const t of data.types) {
-        if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
+        if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(firstNonBlank(t.Bllx, t.Id))})` });
       }
       for (const t of data.templates) {
-        const id = t.Id ?? t.MbId;
-        if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
+        // dot-1960: Id trắng chặn MbId thật qua ??, mẫu mất khỏi dropdown.
+        const id = firstNonBlank(t.Id, t.MbId);
+        if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(firstNonBlank(t.Blmc, t.Mbmc, id))}` });
       }
       // dot-1912: dedupe mã loại mẫu đã trim (types/templates đệm char
       // trùng nhau thành option trùng; BFF cham-diem trim bllx).
@@ -239,7 +240,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           {message}
         </p>
       ) : null}
-      {loadedFor && (loadedFor.bllx !== bllx || loadedFor.zyh !== zyh) ? (
+      {loadedFor && (trimmedCode(loadedFor.bllx) !== trimmedCode(bllx) || trimmedCode(loadedFor.zyh) !== trimmedCode(zyh)) ? (
         <p className="mt-4 text-sm text-amber-800" role="status">
           Ô loại mẫu/số nhập viện đã thay đổi nhưng chưa tải lại; bảng bên dưới và nút Lưu vẫn thuộc
           loại mẫu {loadedFor.bllx}, số nhập viện {loadedFor.zyh} đã tải.
@@ -279,14 +280,14 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           emptyTitle={
             loadError
               ? 'Chưa tải được bảng chấm điểm'
-              : loadedFor !== null && loadedFor.bllx === bllx && loadedFor.zyh === zyh && bllx !== ''
+              : loadedFor !== null && trimmedCode(loadedFor.bllx) === trimmedCode(bllx) && trimmedCode(loadedFor.zyh) === trimmedCode(zyh) && trimmedCode(bllx) !== ''
                 ? 'Chưa có hạng mục chấm điểm'
                 : 'Chưa tải bảng chấm điểm'
           }
           emptyDescription={
             loadError
               ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại hoặc Tải bảng chấm điểm.'
-              : loadedFor !== null && loadedFor.bllx === bllx && loadedFor.zyh === zyh && bllx !== ''
+              : loadedFor !== null && trimmedCode(loadedFor.bllx) === trimmedCode(bllx) && trimmedCode(loadedFor.zyh) === trimmedCode(zyh) && trimmedCode(bllx) !== ''
                 ? 'Loại mẫu và hồ sơ đã chọn chưa có hạng mục chấm điểm trong dữ liệu trả về. Loại mẫu chưa có hạng mục thì thêm ở trang Hạng mục QC trước.'
                 : 'Chọn loại mẫu bệnh án và số nhập viện rồi bấm Tải bảng chấm điểm.'
           }

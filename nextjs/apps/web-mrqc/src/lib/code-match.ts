@@ -65,6 +65,21 @@ export function isActionableRowId(value: unknown): boolean {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= 2147483647;
 }
 
+/**
+ * Giá trị đầu tiên không trắng trong chuỗi fallback hiển thị/id
+ * (dot-1960): các trường tên/mã đều nullableStr nguyên văn nên tên
+ * toàn khoảng trắng ('   ' truthy) trước đây chặn fallback mã qua
+ * `??` — cột Khoa/Bác sĩ/Giường/Nhóm hiện '—' dù mã thật có sẵn,
+ * và mẫu bệnh án Id trắng chặn MbId thật khiến dedupeDropdownOptions
+ * (dot-1912) loại luôn option mẫu khỏi dropdown ChamDiem/HangMuc.
+ * Nay bỏ qua giá trị trắng/vắng, giá trị thật giữ nguyên văn kể cả
+ * đệm hai đầu (fmt/dedupe tự xử lý), không gộp hoa/thường; mọi giá
+ * trị đều trắng/vắng thì undefined để fmt hiện '—' như cũ.
+ */
+export function firstNonBlank(...values: unknown[]): unknown {
+  return values.find((v) => trimmedCode(v) !== '');
+}
+
 export function dedupeRowsByTrimmedCode<T extends Record<string, unknown>>(
   rows: readonly T[],
   field: string,

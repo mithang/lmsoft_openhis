@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -73,7 +73,7 @@ export function PatientSearch() {
     (loadedFilters.brbz !== filters.brbz ||
       loadedFilters.ksrq !== filters.ksrq ||
       loadedFilters.jsrq !== filters.jsrq ||
-      loadedFilters.srz !== filters.srz);
+      trimmedCode(loadedFilters.srz) !== trimmedCode(filters.srz));
   const loadedCurrent = loadedFilters !== null && !filtersChanged;
 
   return (
@@ -155,7 +155,7 @@ export function PatientSearch() {
           columns={[
             { key: 'name', header: 'Họ tên', render: (r: Row) => fmt(r.Xm) },
             { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => fmt(r.Zyh) },
-            { key: 'bed', header: 'Số giường', render: (r: Row) => fmt(r.BedName ?? r.BedCode) },
+            { key: 'bed', header: 'Số giường', render: (r: Row) => fmt(firstNonBlank(r.BedName, r.BedCode)) },
             { key: 'dept', header: 'Khoa', render: (r: Row) => fmt(r.DeptName) },
             { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => formatCellValue(r.Ryrq ?? '', 'Ryrq') },
             {
@@ -214,7 +214,7 @@ export function PatientSearch() {
             </p>
           ) : null}
           <p className="mt-1 text-sm text-slate-600">
-            Khoa {fmt(selected.DeptName)} · Giường {fmt(selected.BedName ?? selected.BedCode)} · Bác sĩ{' '}
+            Khoa {fmt(selected.DeptName)} · Giường {fmt(firstNonBlank(selected.BedName, selected.BedCode))} · Bác sĩ{' '}
             {fmt(selected.ZYYS ?? selected.RyysGh)} · Trạng thái bệnh án {fmt(selected.Bazt)}
           </p>
           <nav className="mt-3 flex flex-wrap gap-2" aria-label="Chức năng theo hồ sơ">

@@ -4,7 +4,7 @@ import { formatCellValue, formatDateISO, friendlyErrorMessage } from '@his-next/
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -352,7 +352,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           caption="Tin QC đã gửi"
           columns={[
             { key: 'title', header: 'Tiêu đề', render: (r: Row) => fmt(r.Title) },
-            { key: 'group', header: 'Nhóm', render: (r: Row) => fmt(r.GroupName ?? r.GroupTag) },
+            { key: 'group', header: 'Nhóm', render: (r: Row) => fmt(firstNonBlank(r.GroupName, r.GroupTag)) },
             { key: 'from', header: 'Người gửi', render: (r: Row) => fmt(r.SendFrom) },
             { key: 'recipient', header: 'Người nhận', render: (r: Row) => fmt(r.Recipient) },
             { key: 'stu', header: 'Trạng thái', render: (r: Row) => NOTICE_STU[String(r.NoticeStu)] ?? fmt(r.NoticeStu) },

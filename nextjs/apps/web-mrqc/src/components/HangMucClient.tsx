@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { isActionableRowId, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, isActionableRowId, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -64,11 +64,12 @@ export function HangMucClient() {
         throw new Error(json?.error ?? `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
       const opts: TypeOption[] = [];
       for (const t of data.types) {
-        if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(t.Bllx ?? t.Id)})` });
+        if (t.Id) opts.push({ value: String(t.Id), label: `${fmt(t.Bllxmc)} (${fmt(firstNonBlank(t.Bllx, t.Id))})` });
       }
       for (const t of data.templates) {
-        const id = t.Id ?? t.MbId;
-        if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
+        // dot-1960: Id trắng chặn MbId thật qua ??, mẫu mất khỏi dropdown.
+        const id = firstNonBlank(t.Id, t.MbId);
+        if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(firstNonBlank(t.Blmc, t.Mbmc, id))}` });
       }
       // dot-1912: dedupe mã loại mẫu đã trim (types/templates đệm char
       // trùng nhau thành option trùng; BFF hang-muc trim blmbId/BlmbId).
@@ -230,7 +231,7 @@ export function HangMucClient() {
             onClick={() => void loadTypes()}>Thử lại</button>
         </div>
       ) : null}
-      {loadedFor !== null && loadedFor !== blmbId ? (
+      {loadedFor !== null && trimmedCode(loadedFor) !== trimmedCode(blmbId) ? (
         <p className="mt-4 text-sm text-amber-800" role="status">
           Ô loại mẫu đã thay đổi nhưng chưa tải lại; danh sách bên dưới và thao tác lưu/xóa vẫn thuộc
           loại mẫu {loadedFor} đã tải.
@@ -313,14 +314,14 @@ export function HangMucClient() {
           emptyTitle={
             loadError
               ? 'Chưa tải được hạng mục'
-              : loadedFor === blmbId && blmbId !== ''
+              : loadedFor !== null && trimmedCode(loadedFor) === trimmedCode(blmbId) && trimmedCode(blmbId) !== ''
                 ? 'Chưa có hạng mục nào cho loại mẫu này'
                 : 'Chưa tải hạng mục'
           }
           emptyDescription={
             loadError
               ? 'Kiểm tra lỗi phía trên rồi bấm Thử lại hoặc Tải hạng mục.'
-              : loadedFor === blmbId && blmbId !== ''
+              : loadedFor !== null && trimmedCode(loadedFor) === trimmedCode(blmbId) && trimmedCode(blmbId) !== ''
                 ? 'Loại mẫu đã chọn chưa có hạng mục trong dữ liệu trả về — thêm mới bằng biểu mẫu bên dưới.'
                 : 'Chọn loại mẫu bệnh án rồi bấm Tải hạng mục.'
           }

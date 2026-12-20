@@ -48,7 +48,7 @@ describe('dot-1550 MRQC empty/error residual', () => {
     expect(hangMuc).toContain('const [loadedFor, setLoadedFor] = useState<string | null>(null);');
     expect(hangMuc).toContain('setLoadedFor(id);');
     expect(hangMuc).toContain('setLoadedFor(null);');
-    expect(hangMuc).toContain("loadedFor === blmbId && blmbId !== ''");
+    expect(hangMuc).toContain("trimmedCode(loadedFor) === trimmedCode(blmbId) && trimmedCode(blmbId) !== ''"); // dot-1960 applied đệm
     expect(hangMuc).toContain("'Chưa tải được hạng mục'");
     expect(hangMuc).toContain("'Chưa tải hạng mục'");
     expect(hangMuc).toContain(
