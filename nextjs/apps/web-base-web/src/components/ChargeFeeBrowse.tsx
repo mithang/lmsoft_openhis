@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createLatestRequest } from '@/lib/latest-request';
+import { identityText } from '@/lib/identity-text';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { ServerPagedBrowse } from './ServerPagedBrowse';
 
@@ -21,11 +22,10 @@ const CATEGORY_PAGE_SIZE = 10;
 
 function fmt(v: unknown): string {
   // dot-2049: object/bool/trắng không hiện '[object Object]'/'true' thô.
-  if (v === null || v === undefined) return '—';
-  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  if (typeof v === 'object') return JSON.stringify(v);
-  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
-  return String(v).trim() === '' ? '—' : String(v);
+  // dot-2054: fmt là nền mã nhóm lọc hạng mục + tên/mã hiển thị
+  // nên bool/object/mảng/không hữu hạn -> '—' như thiếu (không
+  // 'Có'/JSON làm dlCode lọc), chuỗi trim đệm như dot-1953.
+  return identityText(v) || '—';
 }
 
 /** Phạm vi ngoại/nội trú: 0 chung / 1 ngoại trú / 2 nội trú (bằng chứng Base HOSP/Sett); mã khác giữ mã. */
@@ -62,9 +62,22 @@ export function ChargeFeeBrowse() {
       if (kw) qs.set('keyword', kw);
       const res = await fetch(`/api/danh-muc/nhom-thu-phi-manage?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; data?: CategoryRow[]; error?: string };
-      if (!res.ok || !json.ok) throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+      // dot-2054: error object không '[object Object]'; dòng
+      // không phải object bỏ thay vì render fmt(r.dlCode) crash.
+      if (!res.ok || !json.ok)
+        throw new Error(
+          typeof json.error === 'string' && json.error.trim()
+            ? json.error.trim()
+            : `Tải dữ liệu thất bại (HTTP ${res.status})`,
+        );
       if (!loadReq.current.isLatest(token)) return;
-      setCategories(Array.isArray(json.data) ? json.data : []);
+      setCategories(
+        Array.isArray(json.data)
+          ? json.data.filter(
+              (r): r is CategoryRow => !!r && typeof r === 'object' && !Array.isArray(r),
+            )
+          : [],
+      );
     } catch (e) {
       if (!loadReq.current.isLatest(token)) return;
       setCategories(null);

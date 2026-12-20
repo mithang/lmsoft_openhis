@@ -25,6 +25,8 @@
  * form/payload (field khai kèm hideInForm).
  */
 
+import { identityText } from './identity-text';
+
 export interface DerivedColumnSpec {
   /** Field của dòng làm nguồn suy, vd 'OrganizeId'. */
   sourceField: string;
@@ -40,7 +42,9 @@ export function derivedColumnValue(
   const source = row[spec.sourceField];
   // dot-1966: OrganizeId toàn trắng/' * ' là bản ghi chung
   // như rỗng/'*' — không mở Sửa; nhãn AllowEdit trim cùng so.
-  const s = source === null || source === undefined ? '' : String(source).trim();
+  // dot-2054: OrganizeId object/mảng/bool/Infinity là rác như
+  // rỗng — không mở Sửa giả (String(['x']) trước đây qua).
+  const s = identityText(source);
   return s !== '' && s !== '*';
 }
 
@@ -63,6 +67,7 @@ export function rowAllowEdit(
   if (!field) return undefined;
   if (field.derived) return derivedColumnValue(field.derived, row);
   const value = row.AllowEdit;
-  const s = value === null || value === undefined ? '' : String(value).trim();
+  // dot-2054: AllowEdit mảng ['true']/object không mở Sửa giả.
+  const s = identityText(value);
   return value === true || s === 'true' || s === '1'; // dot-1966 đệm trắng khớp nhãn
 }

@@ -12,7 +12,9 @@ describe('dot-2041 web-base-web fmt không cắt payload', () => {
   it('fmt không slice(0, 80), trả nguyên văn', () => {
     const s = read('src/components/BaseCrudClient.tsx');
     expect(s).not.toContain('slice(0, 80)');
-    expect(s).toContain('const s = String(v);');
+    // dot-2054 supersede: fmt qua identityText (rác -> '—'),
+    // vẫn không cắt 80, id thật nguyên văn sau trim đệm.
+    expect(s).toContain("return identityText(v) || '—';");
   });
 
   it('đường payload vẫn qua rowIdentity/fmt', () => {

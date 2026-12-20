@@ -1,13 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { errorText, identityText } from '@/lib/identity-text';
 import { AppButton, AppTable } from '@his-next/ui-web';
 
 type DiagnoseRow = { ZDDM?: string | null; ZDMC?: string | null; ZDDM_ICD10?: string | null };
 type PageData = { data: DiagnoseRow[]; total: number; count: number };
 
-function cell(v: string | null | undefined): string {
-  return v === null || v === undefined || v === '' ? '—' : v;
+function cell(v: unknown): string {
+  // dot-2054: mã/tên object/bool/Infinity/trắng -> '—' (trước
+  // đây type string nhưng runtime object crash render React).
+  return identityText(v) || '—';
 }
 
 /**
@@ -48,10 +51,19 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
         };
         if (!isLatest()) return;
         if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(json.error ?? `Không tải được dữ liệu (HTTP ${res.status})`);
+          setError(errorText(json.error, `Không tải được dữ liệu (HTTP ${res.status})`));
           setResult(null);
         } else {
-          setResult({ data: json.data, total: json.total ?? 0, count: json.count ?? json.data.length });
+          // dot-2054: dòng không phải object bỏ; total/count
+          // không hữu hạn/âm lùi số dòng thật.
+          const pageRows = json.data.filter(
+            (r) => !!r && typeof r === 'object' && !Array.isArray(r),
+          );
+          const sane = (n: unknown) =>
+            typeof n === 'number' && Number.isFinite(n) && n >= 0
+              ? Math.max(Math.trunc(n), pageRows.length)
+              : pageRows.length;
+          setResult({ data: pageRows, total: sane(json.total), count: sane(json.count) });
         }
       } catch {
         if (!isLatest()) return;

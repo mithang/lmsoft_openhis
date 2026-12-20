@@ -41,10 +41,10 @@ describe('dot-1454 catalogCellText fallback formatCellValue theo field', () => {
   });
 
   it('object/mang o cot text -> JSON, khong [object Object]', () => {
-    expect(catalogCellText({ a: 1 }, 'text', undefined, 'ext')).toBe('{"a":1}');
-    const arr = catalogCellText([{ code: '1' }], 'text', undefined, 'items');
-    expect(arr).toBe('[{"code":"1"}]');
-    expect(arr).not.toContain('[object Object]');
+    // dot-2054 supersede: object/mảng cột text -> '—' như thiếu
+    // (mẫu dot-2053), không còn JSON rác; count/keys giữ nguyên.
+    expect(catalogCellText({ a: 1 }, 'text', undefined, 'ext')).toBe('—');
+    expect(catalogCellText([{ code: '1' }], 'text', undefined, 'items')).toBe('—');
   });
 
   it('cot tuong minh dot-1382/1410 thang fallback', () => {
@@ -74,7 +74,7 @@ describe('dot-1454 day noi BaseWeb (residual dot-1149 chua co)', () => {
   it('catalogCellText dung formatCellValue; CatalogClient truyen field/key ca 2 nhanh render', () => {
     const helper = readApp('src/lib/catalog-cell-text.ts');
     expect(helper).toContain("import { formatCellValue } from '@his-next/i18n';");
-    expect(helper).toContain('return formatCellValue(value, field);');
+    expect(helper).toContain('formatCellValue(t, field)'); // dot-2054: guard scalar trước fallback
 
     const client = readApp('src/app/du-lieu-co-ban/CatalogClient.tsx');
     const renderCall =

@@ -70,7 +70,7 @@ describe('dot-1762 defaultValue chỉ khi thêm mới, sửa null không ghi đ�
     expect(editInitialValue({ name: 'jjcl' }, 2)).toBe('2');
     expect(editInitialValue({ name: 'ssbz' }, '0')).toBe('0');
     expect(editInitialValue({ name: 'sfbz' }, '1')).toBe('1');
-    expect(editInitialValue({ name: 'mxb' }, false)).toBe('false');
+    expect(editInitialValue({ name: 'mxb', type: 'checkbox' }, false)).toBe('false'); // dot-2054: bool chỉ checkbox/zt/select true-false
     expect(editInitialValue({ name: 'zt' }, '0')).toBe('0');
   });
 

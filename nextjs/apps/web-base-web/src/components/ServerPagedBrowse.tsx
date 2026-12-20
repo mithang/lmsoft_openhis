@@ -3,6 +3,7 @@ import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createLatestRequest } from '@/lib/latest-request';
+import { identityText, isNonFiniteText } from '@/lib/identity-text';
 import Link from 'next/link';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 
@@ -59,24 +60,40 @@ type Row = Record<string, unknown>;
 
 function fmt(v: unknown): string {
   // dot-2049: object/bool/trắng không hiện '[object Object]'/'true' thô.
-  if (v === null || v === undefined) return '—';
+  // dot-2054: fmt là nền mã chi tiết/khóa map/key dòng nên bool/
+  // object/mảng/không hữu hạn -> '—' như thiếu (không 'Có'/JSON
+  // làm mã link), chuỗi trim đệm như dot-1953.
+  return identityText(v) || '—';
+}
+
+/** dot-2054: ô hiển thị guard trước formatCellValue dùng chung
+ * (vẫn JSON object/giữ trắng/Infinity): bool Có/Không, scalar
+ * thật qua format gốc, rác -> '—'. */
+function cellScalar(v: unknown, field: string): string {
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  if (typeof v === 'object') return JSON.stringify(v);
-  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
-  return String(v).trim() === '' ? '—' : String(v);
+  if (typeof v === 'number') return Number.isFinite(v) ? formatCellValue(v, field) : '—';
+  if (typeof v === 'string') {
+    const t = v.trim();
+    return t === '' || isNonFiniteText(t) ? '—' : formatCellValue(t, field);
+  }
+  return '—';
 }
 
 function cellText(row: Row, cell: BrowseCell): string {
   // dot-439: ngày/tiền/trạng thái qua formatCellValue theo khóa cột
   // (trước hiện giá thô 1500.5); map tra trên giá trị thô trước khi định dạng.
   if (cell.fields && cell.fields.length > 0) {
-    const parts = cell.fields.map((f) => formatCellValue(row[f], f)).filter((p) => p !== '—');
+    const parts = cell.fields.map((f) => cellScalar(row[f], f)).filter((p) => p !== '—');
     return parts.length > 0 ? parts.join(' / ') : '—';
   }
   if (!cell.field) return '—';
   const raw = fmt(row[cell.field]).trim(); // dot-1953: khóa map trim đệm trắng như valueLabels dot-1925
   if (cell.map && raw !== '—' && cell.map[raw] !== undefined) return cell.map[raw];
-  return formatCellValue(row[cell.field], cell.field);
+  // dot-2054: cột khai map mã (zt 1/0) mà giá trị bool/object/
+  // mảng/không hữu hạn là rác -> '—', không Có/JSON giả.
+  if (cell.map && typeof row[cell.field] !== 'string' && typeof row[cell.field] !== 'number')
+    return '—';
+  return cellScalar(row[cell.field], cell.field);
 }
 
 export function ServerPagedBrowse({
@@ -122,10 +139,27 @@ export function ServerPagedBrowse({
           total?: number;
           error?: string;
         };
-        if (!res.ok || !json.ok) throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+        // dot-2054: error object không '[object Object]'; dòng
+        // không phải object bỏ (render crash), total không hữu
+        // hạn/âm/chuỗi rác lùi số dòng thật, không trang Infinity.
+        if (!res.ok || !json.ok)
+          throw new Error(
+            typeof json.error === 'string' && json.error.trim()
+              ? json.error.trim()
+              : `Tải dữ liệu thất bại (HTTP ${res.status})`,
+          );
         if (!loadReq.current.isLatest(token)) return;
-        setRows(Array.isArray(json.data) ? json.data : []);
-        setTotal(typeof json.total === 'number' ? json.total : 0);
+        const pageRows = Array.isArray(json.data)
+          ? json.data.filter(
+              (r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r),
+            )
+          : [];
+        setRows(pageRows);
+        setTotal(
+          typeof json.total === 'number' && Number.isFinite(json.total) && json.total >= 0
+            ? Math.max(Math.trunc(json.total), pageRows.length)
+            : pageRows.length,
+        );
       } catch (e) {
         if (!loadReq.current.isLatest(token)) return;
         setRows(null);

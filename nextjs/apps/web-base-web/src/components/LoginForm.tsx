@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { errorText } from '@/lib/identity-text';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
@@ -48,7 +49,7 @@ export function LoginForm() {
       });
       const json = (await res.json()) as { ok: boolean; error?: string };
       if (!json.ok) {
-        setError(json.error ?? 'Đăng nhập thất bại');
+        setError(errorText(json.error, 'Đăng nhập thất bại'));
         return;
       }
       router.push(searchParams.get('next') ?? '/');

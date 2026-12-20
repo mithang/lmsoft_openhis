@@ -1,5 +1,6 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
+import { errorText } from '@/lib/identity-text';
 
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
@@ -79,8 +80,10 @@ export function CatalogClient({
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
         if (!r.ok || !body?.ok) {
           throw new Error(
-            body?.error ??
-              (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+            errorText(
+              body?.error,
+              r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
+            ),
           );
         }
         // Chấp nhận cả data mảng lẫn data {rows} (BFF /api/drug-usage trả dạng phân trang).

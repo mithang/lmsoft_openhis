@@ -23,7 +23,14 @@ export function parseHeldRoles(data: unknown): HeldRole[] {
   for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
     const row = r as Record<string, unknown>;
-    if (!(Number(row.checkstate ?? 0) > 0)) continue;
+    // dot-2054: checkstate bool true/mảng [1]/object không thành
+    // đã gán giả (Number(...)>0); chỉ số hữu hạn/chuỗi số >0.
+    const cs = row.checkstate;
+    const checked =
+      typeof cs === 'number'
+        ? Number.isFinite(cs) && cs > 0
+        : typeof cs === 'string' && cs.trim() !== '' && Number.isFinite(Number(cs.trim())) && Number(cs.trim()) > 0;
+    if (!checked) continue;
     const id = typeof row.id === 'string' ? row.id.trim() : '';
     const name = typeof row.text === 'string' ? row.text.trim() : '';
     if (!id || !name || seen.has(id)) continue;

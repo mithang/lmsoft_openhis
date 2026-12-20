@@ -34,6 +34,9 @@ import { optionalNumberClearValue } from '@/lib/optional-number-clear';
 import { isPositiveInteger } from '@/lib/positive-integer';
 import { isDecimalPrecisionLost } from '@/lib/decimal-precision';
 import { editInitialValue } from '@/lib/edit-initial-value';
+import { identityText, isNonFiniteText } from '@/lib/identity-text';
+
+export { identityText };
 import { createLatestRequest } from '@/lib/latest-request';
 import { blurDecimalValue, decimalOnlyValue, digitsOnlyValue } from '@/lib/input-format';
 import {
@@ -185,15 +188,30 @@ export function cellDisplayValue(
   field: Pick<BaseField, 'name' | 'valueLabels' | 'displayDecimals'>,
   value: unknown,
 ): string {
+  // dot-2054: khóa tra nhãn chỉ từ scalar thật — mảng ['1'] không
+  // thành mã '1' khớp nhãn, object không tra '[object Object]',
+  // bool chỉ khớp khi field khai nhãn true/false (Locked/
+  // AllowEdit), số không hữu hạn không khớp nhãn ''/mã nào.
+  const scalar =
+    typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
   if (field.valueLabels) {
-    const key = value === null || value === undefined ? '' : String(value).trim();
+    const key =
+      value === null || value === undefined
+        ? ''
+        : scalar && !(typeof value === 'number' && !Number.isFinite(value))
+          ? String(value).trim()
+          : null;
     if (key === '') {
       const emptyLabel = field.valueLabels[''];
       if (emptyLabel) return emptyLabel;
-    } else {
+    } else if (key !== null) {
       const label = field.valueLabels[key];
       if (label) return label;
     }
+    // Bool ở field mã 1/0 (isSynch/UploadYB…) là rác, không hiện
+    // Có/Không giả; object/mảng/không hữu hạn cũng '—' như thiếu.
+    if (!scalar || typeof value === 'boolean') return '—';
+    if (typeof value === 'number' && !Number.isFinite(value)) return '—';
   }
   if (field.displayDecimals !== undefined) {
     // dot-1987: Intl en-US cho cùng ngăn nghìn ',' + thập phân '.'
@@ -203,17 +221,47 @@ export function cellDisplayValue(
       minimumFractionDigits: field.displayDecimals,
       maximumFractionDigits: field.displayDecimals,
     });
-    if (value === null || value === undefined || value === '') {
+    if (
+      value === null ||
+      value === undefined ||
+      (typeof value === 'string' && value.trim() === '')
+    ) {
       return fmt.format(0);
     }
-    const n = typeof value === 'boolean' ? NaN : Number(value);
+    // dot-2054: Number(['1500'])/Number(true) trước đây thành giá
+    // thật; chỉ số hữu hạn/chuỗi số mới định dạng, bool/object/
+    // mảng/không hữu hạn -> '—', chuỗi lạ giữ nguyên như dot-1822.
+    const n =
+      typeof value === 'number'
+        ? value
+        : typeof value === 'string'
+          ? Number(value.trim())
+          : NaN;
     if (Number.isFinite(n)) return fmt.format(n);
+    if (typeof value !== 'string' || isNonFiniteText(value)) return '—';
+    return value.trim();
   }
   if (field.name === 'zt') {
-    if (String(value).trim() === '1') return 'Đang dùng (1)';
-    if (String(value).trim() === '0') return 'Ngừng dùng (0)';
+    // dot-2054: zt mảng ['1']/bool/object không thành Đang dùng/Có.
+    const code = identityText(value);
+    if (code === '1') return 'Đang dùng (1)';
+    if (code === '0') return 'Ngừng dùng (0)';
+    if (!scalar || typeof value === 'boolean') return '—';
+    if (typeof value === 'number' && !Number.isFinite(value)) return '—';
   }
-  return formatCellValue(value, field.name);
+  // dot-2054: ô thường hết JSON object/'true'/Infinity/trắng —
+  // bool không khai nhãn giữ Có/Không của formatCellValue, còn
+  // lại rác -> '—', chuỗi trim đệm như khóa tra nhãn dot-1925.
+  if (value === null || value === undefined) return '—';
+  if (typeof value === 'boolean') return value ? 'Có' : 'Không';
+  if (typeof value === 'number')
+    return Number.isFinite(value) ? formatCellValue(value, field.name) : '—';
+  if (typeof value === 'string') {
+    const t = value.trim();
+    if (t === '' || isNonFiniteText(t)) return '—';
+    return formatCellValue(t, field.name);
+  }
+  return '—';
 }
 
 export interface BaseRowAction {
@@ -297,15 +345,14 @@ export function searchDefaults(searchFields?: BaseField[]): Record<string, strin
 const EMAIL_RE = /^\w+([-+.]\w+)*@\w+([-.]\w+)*\.\w+([-.]\w+)*$/;
 
 function fmt(v: unknown): string {
-  if (v == null) return '—';
-  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  if (typeof v === 'object') return JSON.stringify(v);
   // dot-2041: KHONG cat 80 — fmt la nen cua rowIdentity
   // (editingId/keyValue xoa/param rowAction/key dong): cat + '…'
   // lam id/ma >80 chac chan khong khop backend. O luoi hien thi
   // dung formatCellValue rieng; title panel >80 hien du.
-  const s = String(v);
-  return s;
+  // dot-2054: bool/object/mang/khong huu han -> '—' nhu thieu
+  // (identityText), khong con 'Co'/JSON/'Infinity' lam id;
+  // chuoi trang cung '—', chuoi that trim dem nhu rowIdentity.
+  return identityText(v) || '—';
 }
 
 /** dot-1953: identity của dòng (id/mã param action) trim đệm
@@ -323,7 +370,11 @@ async function bffGet(action: string, params: Record<string, string>): Promise<u
   const qs = new URLSearchParams({ action, ...params });
   const res = await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  // dot-2054: error object/mảng không thành '[object Object]'.
+  if (!res.ok || !json?.ok)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
   return json.data;
 }
 
@@ -334,7 +385,11 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
     body: JSON.stringify({ action, ...payload }),
   });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  // dot-2054: error object/mảng không thành '[object Object]'.
+  if (!res.ok || !json?.ok)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
   return json.data;
 }
 
@@ -350,11 +405,27 @@ function ackMessage(data: unknown): string {
 }
 
 /** Chuẩn hóa data đọc: mảng / {rows,total} / object cây (children, entityJson). */
-function normalizeRows(data: unknown): { rows: Row[]; total: number } {
-  if (Array.isArray(data)) return { rows: data as Row[], total: data.length };
+export function normalizeRows(data: unknown): { rows: Row[]; total: number } {
+  // dot-2054: phần tử không phải object (null/số/chuỗi/mảng lồng)
+  // không phải dòng — trước đây render row[idField] crash cả bảng;
+  // total object/mảng/bool/'abc'/Infinity trước đây NaN/Infinity
+  // làm tổng/trang rác, nay lùi số dòng thật đã tải (mẫu dot-2053).
+  const onlyRows = (arr: unknown[]): Row[] =>
+    arr.filter((r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r));
+  if (Array.isArray(data)) {
+    const rows = onlyRows(data);
+    return { rows, total: rows.length };
+  }
   if (data && typeof data === 'object' && Array.isArray((data as Row).rows)) {
-    const rows = (data as { rows: Row[] }).rows;
-    return { rows, total: Number((data as Row).records ?? (data as Row).total ?? rows.length) };
+    const rows = onlyRows((data as Row).rows as unknown[]);
+    const rawTotal = (data as Row).records ?? (data as Row).total;
+    const total =
+      typeof rawTotal === 'number' && Number.isFinite(rawTotal) && rawTotal >= 0
+        ? Math.trunc(rawTotal)
+        : typeof rawTotal === 'string' && /^\d+$/.test(rawTotal.trim())
+          ? Number(rawTotal.trim())
+          : rows.length;
+    return { rows, total: Math.max(total, rows.length) };
   }
   if (data && typeof data === 'object') {
     const flat: Row[] = [];
@@ -362,10 +433,19 @@ function normalizeRows(data: unknown): { rows: Row[]; total: number } {
       const { children, entityJson, ...rest } = n as Row & { children?: Row[]; entityJson?: string };
       let entity: Row = {};
       if (typeof entityJson === 'string') {
-        try { entity = JSON.parse(entityJson) as Row; } catch { entity = {}; }
+        try {
+          const parsed: unknown = JSON.parse(entityJson);
+          entity =
+            parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+              ? (parsed as Row)
+              : {};
+        } catch { entity = {}; }
       }
       flat.push({ ...entity, ...rest });
-      if (Array.isArray(children)) children.forEach(walk);
+      if (Array.isArray(children))
+        children.forEach((c) => {
+          if (c && typeof c === 'object' && !Array.isArray(c)) walk(c as Row);
+        });
     };
     walk(data as Row);
     const rowsOnly = flat.filter((r) => Object.keys(r).length > 1);
@@ -662,8 +742,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   async function openEdit(row: Row) {
     if (savingRef.current || actionBusyRef.current || checkSavingRef.current) return;
     if (!requireType()) return;
-    const token = editReq.current.begin();
     const id = rowIdentity(row[idField]) || rowIdentity(row.Id) || rowIdentity(row.id);
+    // dot-2054: id thiếu/rác không mở form sửa với editingId=''
+    // (Lưu thành tạo mới trùng); chặn trước khi xóa form cũ.
+    if (!id) {
+      setNotice('');
+      setError('Không xác định được bản ghi để sửa. Vui lòng tải lại danh sách rồi thử lại.');
+      return;
+    }
+    const token = editReq.current.begin();
     // dot-1945 #1: xóa form/initialForm của bản ghi trước +
     // khóa Lưu ngay khi bắt đầu nạp sửa, form chỉ hiện lại
     // khi dữ liệu của đúng editingId đã về.
@@ -1066,11 +1153,24 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // (không hiện confirm/prompt lần hai, không POST trùng).
     if (actionBusyRef.current) return;
     if (savingRef.current || checkSavingRef.current) return;
-    if (a.confirm && !window.confirm(a.confirm)) return;
     const payload: Record<string, unknown> = {};
     for (const [param, src] of Object.entries(a.params ?? {})) {
       payload[param] = src.startsWith('=') ? src.slice(1) : row ? rowIdentity(row[src]) : '';
     }
+    // dot-2054: param từ dòng thiếu/rác (id object/bool/Infinity
+    // -> '') không POST ghi keyValue rỗng; chặn trước confirm/
+    // prompt. Toolbar không dòng + param literal giữ nguyên.
+    if (
+      row &&
+      Object.entries(a.params ?? {}).some(
+        ([param, src]) => !src.startsWith('=') && !payload[param],
+      )
+    ) {
+      setNotice('');
+      setError('Bản ghi thiếu mã để thực hiện thao tác. Vui lòng tải lại danh sách rồi thử lại.');
+      return;
+    }
+    if (a.confirm && !window.confirm(a.confirm)) return;
     if (a.checkSelector) {
       const params = Object.fromEntries(
         Object.entries(payload).map(([k, v]) => [k, String(v ?? '')]),
@@ -1129,6 +1229,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     if (!config.deleteAction || actionBusyRef.current) return;
     if (savingRef.current || checkSavingRef.current) return;
     const id = rowIdentity(row[idField]) || rowIdentity(row.Id) || rowIdentity(row.id);
+    // dot-2054: id thiếu/rác không confirm/POST xóa keyValue rỗng.
+    if (!id) {
+      setNotice('');
+      setError('Không xác định được bản ghi để xóa. Vui lòng tải lại danh sách rồi thử lại.');
+      return;
+    }
     if (!window.confirm('Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.')) return;
     setNotice('');
     setError('');

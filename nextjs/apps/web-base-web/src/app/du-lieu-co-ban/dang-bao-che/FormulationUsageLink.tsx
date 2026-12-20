@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { splitLinkedUsageCodes, type CatalogRow } from '@/lib/drug-dictionary';
+import { identityText } from '@/lib/identity-text';
 
 /**
  * dot-113 #125 — tab "Liên hệ cách dùng" (SysMedicineFormulation/CorrelationUsage, bản chỉ-đọc).
@@ -27,18 +28,22 @@ export function FormulationUsageLink() {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
         if (!r.ok || !body?.ok) {
           throw new Error(
-            body?.error ??
+            (typeof body?.error === 'string' && body.error.trim() ? body.error.trim() : null) ??
               (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
           );
         }
         if (!Array.isArray(body.data)) throw new Error('máy chủ trả dữ liệu không phải danh sách.');
         if (!cancelled) {
-          const list = body.data as CatalogRow[];
+          // dot-2054: dòng không phải object bỏ; jxCode object/
+          // mảng/bool/Infinity không thành option/mã chọn.
+          const list = (body.data as unknown[]).filter(
+            (r): r is CatalogRow => !!r && typeof r === 'object' && !Array.isArray(r),
+          );
           setRows(list);
           // dot-1966: dòng đầu mã rỗng/toàn trắng không làm
           // select lệch option; chọn mã thật đầu tiên.
-          const first = list.find((r) => String(r['jxCode'] ?? '').trim());
-          if (first) setJxCode(String(first['jxCode'] ?? '').trim());
+          const first = list.find((r) => identityText(r['jxCode']));
+          if (first) setJxCode(identityText(first['jxCode']));
         }
       })
       .catch((e: unknown) => {
@@ -51,7 +56,7 @@ export function FormulationUsageLink() {
 
   const selectedRow = useMemo(() => {
     if (!rows || !jxCode) return null;
-    return rows.find((r) => String(r['jxCode'] ?? '').trim() === jxCode) ?? null;
+    return rows.find((r) => identityText(r['jxCode']) === jxCode) ?? null;
   }, [rows, jxCode]);
 
   // Nhãn từng cách dùng liên hệ ("Tên (mã)"); BFF cũ/lỗi lookup thiếu
@@ -73,7 +78,7 @@ export function FormulationUsageLink() {
     const seen = new Set<string>();
     const out: { code: string; label: string }[] = [];
     for (const r of rows) {
-      const code = String(r['jxCode'] ?? '').trim(); // dot-1953: '34'/'34 ' là một mã, không hai option
+      const code = identityText(r['jxCode']); // dot-1953: '34'/'34 ' là một mã, không hai option; dot-2054 rác -> '' bỏ
       if (!code || seen.has(code)) continue;
       seen.add(code);
       const label = typeof r['jxLabel'] === 'string' && r['jxLabel'].trim() ? r['jxLabel'].trim() : code;

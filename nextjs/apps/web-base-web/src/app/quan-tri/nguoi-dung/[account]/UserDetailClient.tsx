@@ -1,5 +1,6 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
+import { errorText } from '@/lib/identity-text';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -53,8 +54,9 @@ export function UserDetailClient({ account }: { account: string }) {
         const body = (await r.json().catch(() => null)) as DetailResponse | null;
         if (!r.ok || !body?.ok || !body.data) {
           throw new Error(
-            body?.error ??
-              (r.status === 401
+            errorText(
+              body?.error,
+              r.status === 401
                 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
                 : r.status === 404
                   ? `Không tìm thấy người dùng có tài khoản “${account}”.`
@@ -89,7 +91,7 @@ export function UserDetailClient({ account }: { account: string }) {
     })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-        if (!r.ok || !body?.ok) throw new Error(body?.error ?? `Không tải được vai trò (HTTP ${r.status})`);
+        if (!r.ok || !body?.ok) throw new Error(errorText(body?.error, `Không tải được vai trò (HTTP ${r.status})`));
         if (!cancelled) setRoles(parseHeldRoles(body.data));
       })
       .catch((e: unknown) => {

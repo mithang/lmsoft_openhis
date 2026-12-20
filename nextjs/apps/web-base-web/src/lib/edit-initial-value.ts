@@ -31,14 +31,23 @@
  * Thuần, để test khóa.
  */
 export function editInitialValue(
-  field: { name: string },
+  field: { name: string; type?: string; options?: { value: string }[] },
   value: unknown,
 ): string {
   // dot-2050: giá trị nạp object/mảng/số không hữu hạn -> '' thay
   // '[object Object]'/'Infinity' nạp vào form rồi lưu đè; chuỗi/
-  // số hữu hạn/bool (false -> 'false' checkbox gốc) giữ như cũ.
+  // số hữu hạn giữ như cũ.
   if (typeof value === 'string') return value.trim();
   if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '';
-  if (typeof value === 'boolean') return String(value);
+  if (typeof value === 'boolean') {
+    // dot-2054: bool chỉ là giá trị form thật ở checkbox (false ->
+    // 'false' như gốc), zt (checkbox trạng thái: true->'1',
+    // false->'0') hoặc select khai option true/false; field
+    // text/number/select mã khác nạp 'true' rồi lưu đè là rác.
+    if (field.name === 'zt') return value ? '1' : '0';
+    if (field.type === 'checkbox') return String(value);
+    if (field.options?.some((o) => o.value === String(value))) return String(value);
+    return '';
+  }
   return field.name === 'zt' ? '1' : '';
 }

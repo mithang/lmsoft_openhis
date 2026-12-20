@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useRef, useState } from 'react';
 import { isDecimalText } from '@/lib/decimal-precision';
+import { identityText } from '@/lib/identity-text';
 
 /**
  * UI thật cho 3 backend Base dot-147 trước đây chưa có giao diện (dot-160),
@@ -24,7 +25,11 @@ async function bffGet(action: string, params: Record<string, string>): Promise<u
   const qs = new URLSearchParams({ action, ...params });
   const res = await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  // dot-2054: error object/mảng không thành '[object Object]'.
+  if (!res.ok || !json?.ok)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
   return json.data;
 }
 
@@ -35,7 +40,11 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
     body: JSON.stringify({ action, ...payload }),
   });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  // dot-2054: error object/mảng không thành '[object Object]'.
+  if (!res.ok || !json?.ok)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
   return json.data;
 }
 
@@ -92,7 +101,12 @@ export function ChargeItemYbblForm() {
     setNotice('');
     try {
       const data = await bffGet('SysChargeItem_GetYbbxblData', { keyValue: code });
-      const list = Array.isArray(data) ? (data as Row[]) : [];
+      // dot-2054: dòng không phải object bỏ (render/save crash).
+      const list = Array.isArray(data)
+        ? (data as unknown[]).filter(
+            (r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r),
+          )
+        : [];
       setRows(list);
       setLoadedCode(code);
       setLoaded(true);
@@ -120,7 +134,9 @@ export function ChargeItemYbblForm() {
     }
     for (const r of rows) {
       for (const f of YBBL_FIELDS) {
-        if (String(r[f.name] ?? '').trim() === '') {
+        // dot-2054: tỉ lệ mảng ['5']/bool/object không qua
+        // String(...) thành số rồi gửi nguyên mảng trong entityList.
+        if (identityText(r[f.name]) === '') {
           setError(`${f.label} không được để trống.`);
           return;
         }
@@ -128,11 +144,11 @@ export function ChargeItemYbblForm() {
         // ô number hiện trống) thành 16/5 rồi gửi chuỗi gốc
         // cho backend decimal; chỉ nhận text thập phân thật,
         // chữ số giữ nguyên trong payload chuỗi.
-        if (!isDecimalText(String(r[f.name]))) {
+        if (!isDecimalText(identityText(r[f.name]))) {
           setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
           return;
         }
-        const v = Number(r[f.name]);
+        const v = Number(identityText(r[f.name]));
         if (!Number.isFinite(v) || v < 0 || v > 100) {
           setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
           return;
@@ -210,8 +226,9 @@ export function ChargeItemYbblForm() {
             </thead>
             <tbody>
               {rows.map((r, i) => (
-                <tr key={String(r.xzId ?? i)} className="border-b border-slate-100">
-                  <td className="px-2 py-2">{String(r.xzmc ?? '').trim() || String(r.xzId ?? '').trim() || '—'}</td>
+                <tr key={identityText(r.xzId) || i} className="border-b border-slate-100">
+                  {/* dot-2054: tên/mã object/bool/Infinity -> '—'. */}
+                  <td className="px-2 py-2">{identityText(r.xzmc) || identityText(r.xzId) || '—'}</td>
                   {YBBL_FIELDS.map((f) => (
                     <td key={f.name} className="px-2 py-2">
                       <input
@@ -221,8 +238,8 @@ export function ChargeItemYbblForm() {
                         max={100}
                         step="any"
                         inputMode="decimal"
-                        aria-label={`${f.label} — ${String(r.xzmc ?? r.xzId ?? '—')}`}
-                        value={String(r[f.name] ?? '')}
+                        aria-label={`${f.label} — ${identityText(r.xzmc) || identityText(r.xzId) || '—'}`}
+                        value={identityText(r[f.name])}
                         disabled={busy}
                         onChange={(e) =>
                           setRows(rows.map((row, j) => (j === i ? { ...row, [f.name]: e.target.value } : row)))
