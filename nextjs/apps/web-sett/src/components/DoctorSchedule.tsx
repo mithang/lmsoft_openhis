@@ -228,7 +228,7 @@ export function DoctorSchedule() {
         </div>
       ) : null}
 
-      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu lịch trực qua Sett.API...</p> : null}
+      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu lịch trực qua Sett.API…</p> : null}
 
       {rows && searched ? (
         <div data-testid="doctor-schedule-result" className="mt-4">

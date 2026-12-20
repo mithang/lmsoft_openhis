@@ -203,7 +203,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 id="q"
                 name="q"
                 defaultValue={q}
-                placeholder="Tìm theo tên / mã / mã vần..."
+                placeholder="Tìm theo tên / mã / mã vần…"
                 className="min-h-[44px] flex-1 rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
               />
               <button type="submit" className="inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">

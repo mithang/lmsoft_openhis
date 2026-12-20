@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { filterMedicines, jxCounts, type JxCount } from '@/lib/medicine-jx-filter';
+import { identityText } from '@/lib/identity-text';
 
 /** 1 thuốc — đúng field WebAPI.Manage `GetMedicinePage` trả (SysMedicineVVO). */
 export interface MedicineRow {
@@ -299,7 +300,7 @@ export function MedicineSearch() {
                       <td className="break-words px-4 py-3 text-slate-700">{cell(row.ycmc)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
-                          href={`/du-lieu-co-ban/danh-muc-thuoc/${encodeURIComponent(String(row.ypCode ?? '').trim())}`}
+                          href={`/du-lieu-co-ban/danh-muc-thuoc/${encodeURIComponent(identityText(row.ypCode))}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="medicine-search-detail-link"
                         >

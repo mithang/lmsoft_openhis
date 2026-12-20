@@ -252,7 +252,7 @@ export function RecordSummary() {
         </div>
       ) : null}
 
-      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu qua Sett.API — định danh, lịch sử khám ngoại trú rồi đợt nằm viện...</p> : null}
+      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu qua Sett.API — định danh, lịch sử khám ngoại trú rồi đợt nằm viện…</p> : null}
 
       {summary && searchedCode ? (
         <div data-testid="record-summary-result" aria-live="polite" className="mt-4 flex flex-col gap-6">

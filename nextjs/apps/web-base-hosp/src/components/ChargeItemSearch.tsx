@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
 import { formatCellValue } from '@his-next/i18n';
+import { identityText } from '@/lib/identity-text';
 
 /** 1 hạng mục thu phí — đúng field WebAPI.Manage `GetChargeItemPage` trả (SysChargeItemVO). */
 export interface ChargeItemRow {
@@ -231,7 +232,7 @@ export function ChargeItemSearch() {
                       <td className="break-words px-4 py-3 font-medium text-slate-900">{cell(row.sfxmmc)}</td>
                       <td className="break-words px-4 py-3 text-slate-700">
                         {cell(row.sfdlCode)}
-                        {row.dllx ? ` — ${row.dllx}` : ''}
+                        {identityText(row.dllx) ? ` — ${identityText(row.dllx)}` : ''}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.dw)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.dj, 'dj')}</td>
@@ -243,7 +244,7 @@ export function ChargeItemSearch() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
-                          href={`/du-lieu-co-ban/danh-muc-thu-phi/${encodeURIComponent(String(row.sfxmCode ?? '').trim())}`}
+                          href={`/du-lieu-co-ban/danh-muc-thu-phi/${encodeURIComponent(identityText(row.sfxmCode))}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="charge-item-search-detail-link"
                         >

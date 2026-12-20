@@ -254,7 +254,7 @@ export function AdminOpsDashboard() {
 
       {loading && !allLoaded ? (
         <p role="status" className="mt-4 text-sm text-slate-600">
-          Đang tải dữ liệu góc quản trị...
+          Đang tải dữ liệu góc quản trị…
         </p>
       ) : null}
 

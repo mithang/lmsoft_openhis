@@ -164,7 +164,7 @@ describe('dot-1962 trim/dedupe/nhan raw ngoai BaseCrudClient', () => {
     expect(duty).toContain('render: (r: Row) => cell(r.staffName)');
     expect(duty).toContain('String(r.staffId).trim()'); // dot-2050 key guard scalar, trim giữ
     expect(read('src/components/ChucVuClient.tsx')).toContain(
-      "dutyCode={String(selected.dutyCode ?? '').trim()}",
+      "dutyCode={identityText(selected.dutyCode)}", // dot-2059: object/bool khong thanh ma
     );
     for (const p of [
       'src/components/MedicineSearch.tsx',
@@ -175,9 +175,9 @@ describe('dot-1962 trim/dedupe/nhan raw ngoai BaseCrudClient', () => {
       expect(read(p), p).toContain('const s = formatCellValue(v, key).trim();');
     }
     expect(read('src/components/SupplierDetail.tsx')).toContain("v.trim() === '' ? '—' : v.trim()"); // dot-2050
-    expect(read('src/components/MedicineSearch.tsx')).toContain("String(row.ypCode ?? '').trim()");
-    expect(read('src/components/ChargeItemSearch.tsx')).toContain("String(row.sfxmCode ?? '').trim()");
-    expect(read('src/components/SupplierSearch.tsx')).toContain("String(row.gysCode ?? '').trim()");
+    expect(read('src/components/MedicineSearch.tsx')).toContain('identityText(row.ypCode)');
+    expect(read('src/components/ChargeItemSearch.tsx')).toContain('identityText(row.sfxmCode)');
+    expect(read('src/components/SupplierSearch.tsx')).toContain('identityText(row.gysCode)');
     const catalog = read('src/components/CatalogClient.tsx');
     expect(catalog).toContain("String(row[f] ?? '').trim()");
     expect(catalog).toContain("String(r[searchKeys[0] ?? ''] ?? '').trim()");

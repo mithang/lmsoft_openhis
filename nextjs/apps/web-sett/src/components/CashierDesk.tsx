@@ -229,7 +229,7 @@ export function CashierDesk() {
 
       {loading && rows === null ? (
         <p data-testid="cashier-loading" role="status" className="mt-4 text-sm text-slate-600">
-          Đang tải bàn thu ngân...
+          Đang tải bàn thu ngân…
         </p>
       ) : null}
 

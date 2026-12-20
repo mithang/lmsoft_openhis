@@ -25,16 +25,30 @@ export interface DropdownOption {
 }
 
 export function dedupeDropdownOptions(
-  options: readonly { value: unknown; label: string }[],
+  options: readonly { value: unknown; label: unknown }[],
 ): DropdownOption[] {
   const seen = new Set<string>();
   const out: DropdownOption[] = [];
   for (const option of options) {
+    if (!option || typeof option !== 'object') continue;
+    // dot-2059: value object/mảng/bool/Infinity không thành option
+    // '[object Object]'/'true' chọn rồi gửi ghi; chỉ chuỗi/số hữu hạn.
     const value =
-      option.value === null || option.value === undefined ? '' : String(option.value).trim();
+      typeof option.value === 'string'
+        ? option.value.trim()
+        : typeof option.value === 'number' && Number.isFinite(option.value)
+          ? String(option.value)
+          : '';
     if (value === '' || seen.has(value)) continue;
     seen.add(value);
-    out.push({ value, label: option.label });
+    // Nhãn giữ nguyên văn như cũ; nhãn rác lùi value thay vì crash render.
+    const label =
+      typeof option.label === 'string'
+        ? option.label
+        : typeof option.label === 'number' && Number.isFinite(option.label)
+          ? String(option.label)
+          : value;
+    out.push({ value, label });
   }
   return out;
 }

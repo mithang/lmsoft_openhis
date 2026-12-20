@@ -161,7 +161,7 @@ export function ShiftHandoverBoard() {
         </p>
         {scheduleLoading ? (
           <p role="status" className="mt-4 text-sm text-slate-600">
-            Đang tải lịch trực hôm nay qua Sett.API...
+            Đang tải lịch trực hôm nay qua Sett.API…
           </p>
         ) : null}
         {!scheduleLoading && scheduleError ? (
@@ -253,7 +253,7 @@ export function ShiftHandoverBoard() {
         </p>
         {inHosLoading ? (
           <p role="status" className="mt-4 text-sm text-slate-600">
-            Đang tải danh sách nội trú qua Sett.API...
+            Đang tải danh sách nội trú qua Sett.API…
           </p>
         ) : null}
         {!inHosLoading && inHosError ? (

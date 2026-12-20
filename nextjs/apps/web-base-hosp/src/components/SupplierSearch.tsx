@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
+import { identityText } from '@/lib/identity-text';
 
 /** 1 nhà cung cấp thuốc — đúng 4 field HOSP.API `MedicineSupplier/Query` trả. */
 export interface SupplierRow {
@@ -163,7 +164,7 @@ export function SupplierSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">Đang hoạt động</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
-                          href={`/du-lieu-co-ban/nha-cung-cap-thuoc/${encodeURIComponent(String(row.gysCode ?? '').trim())}`}
+                          href={`/du-lieu-co-ban/nha-cung-cap-thuoc/${encodeURIComponent(identityText(row.gysCode))}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="supplier-search-detail-link"
                         >
