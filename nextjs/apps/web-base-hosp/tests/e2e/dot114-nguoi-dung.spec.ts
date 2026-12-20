@@ -6,7 +6,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
  * /tmp/dot114-hosp-auth.json); mỗi test tạo context mới từ state đó, 0 login thêm.
  * Probe adopt-live của vòng này đã lưu state từng app — spec tái dùng state đó
  * (sessionAlive kiểm tra trước, chỉ login khi state hết hạn).
- * Mật khẩu chỉ qua env HOSP_E2E_PASSWORD, không ghi vào file/test.
+ * Mật khẩu chỉ qua env BASEHOSP_E2E_PASSWORD, không ghi vào file/test.
  * KHÔNG có test sai mật khẩu (ngưỡng khóa tài khoản demo).
  * Số user kỳ vọng = số BaseAPI trả thật khi khóa theo OrganizeId của phiên
  * (probe dot-56: 7 không org / 6 với org demo — BFF khóa org nên tổng là 6).
@@ -22,8 +22,8 @@ const EXPECTED_TOTAL = 6;
 test.beforeAll(async ({ browser }, testInfo) => {
   testInfo.setTimeout(300_000);
   if (await sessionAlive(browser)) return;
-  const password = process.env.HOSP_E2E_PASSWORD;
-  test.skip(!password, 'Thiếu env HOSP_E2E_PASSWORD — bỏ qua test cần login đúng');
+  const password = process.env.BASEHOSP_E2E_PASSWORD;
+  test.skip(!password, 'Thiếu env BASEHOSP_E2E_PASSWORD — bỏ qua test cần login đúng');
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto('/login');
