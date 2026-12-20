@@ -6,6 +6,7 @@
  * - LoginController (BaseAPI): POST api/login/CheckPwd, BuildLoginStatusOpr, GetUserInfo
  */
 import { z } from 'zod';
+import { nullableBoolFlag, nullableStr, optionalBoolFlag } from './guards.js';
 
 /** LoginBO: Password là MD5 hex của mật khẩu (client hash — xem LoginController CheckPwd). */
 export const LoginBOSchema = z.object({ Username: z.string().min(1), Password: z.string().min(1) });
@@ -24,10 +25,13 @@ export const SysUserVSchema = z.object({
   id: z.string(),
   topOrganizeId: z.string(),
   account: z.string(),
-  languageType: z.string().nullable().optional(),
+  languageType: nullableStr,
   // KHÔNG expose userPassword/userSecretkey ra client — chỉ dùng ở BFF/server.
-  locked: z.boolean().nullable().optional(),
-  zt: z.string().nullable().optional(),
+  // dot-2077: locked bool .NET thật (bool? Locked) + cờ vendor 1/0 giữ
+  // semantics; 'true'/Infinity/NaN/số khác/object/mảng -> null (không
+  // rõ) thay vì ném vỡ CheckPwd/danh sách người dùng (SysUserVO kế thừa).
+  locked: nullableBoolFlag,
+  zt: nullableStr,
 });
 /** SysUserVEntity — bản public (đã lược mật khẩu). Dùng cho UI. */
 export type SysUserV = z.infer<typeof SysUserVSchema>;
@@ -43,9 +47,12 @@ export const OperatorModelSchema = z.object({
   yfbmCodeList: z.array(z.string()).nullable().optional(),
   roleIdList: z.array(z.string()).nullable().optional(),
   roleCodeList: z.array(z.string()).nullable().optional(),
-  isHospAdministrator: z.boolean().optional(),
-  isAdministrator: z.boolean().optional(),
-  isRoot: z.boolean().optional(),
+  // dot-2077: cờ quyền bool .NET thật + vendor 1/0 giữ semantics;
+  // thiếu giữ undefined, null/'true'/Infinity/NaN/số khác/object/
+  // mảng -> false (fail-closed) thay vì ném vỡ phiên hoặc cấp quyền giả.
+  isHospAdministrator: optionalBoolFlag,
+  isAdministrator: optionalBoolFlag,
+  isRoot: optionalBoolFlag,
   loginIPAddress: z.string().nullable().optional(),
   loginIPAddressName: z.string().nullable().optional(),
   topOrganizeId: z.string().nullable().optional(),
