@@ -156,7 +156,7 @@ export function PatientSearch() {
             { key: 'name', header: 'Họ tên', render: (r: Row) => fmt(r.Xm) },
             { key: 'zyh', header: 'Số nhập viện', render: (r: Row) => fmt(r.Zyh) },
             { key: 'bed', header: 'Số giường', render: (r: Row) => fmt(firstNonBlank(r.BedName, r.BedCode)) },
-            { key: 'dept', header: 'Khoa', render: (r: Row) => fmt(r.DeptName) },
+            { key: 'dept', header: 'Khoa', render: (r: Row) => fmt(firstNonBlank(r.DeptName, r.DeptCode)) },
             { key: 'ryrq', header: 'Ngày nhập viện', render: (r: Row) => formatCellValue(r.Ryrq ?? '', 'Ryrq') },
             {
               key: 'pick',
@@ -167,9 +167,10 @@ export function PatientSearch() {
                   onClick={() => setSelected(r)}
                   className="min-h-[44px] rounded-md border border-teal-700 px-3 text-sm font-medium text-teal-800"
                 >
-                  {selected && zyh !== '' && trimmedCode(r.Zyh) === zyh
-                    ? 'Đang chọn'
-                    : 'Chọn hồ sơ'}
+                  {/* dot-1969: so identity dòng đang chọn — hai dòng
+                      trùng Zyh sau trim trước đây cùng hiện 'Đang chọn'
+                      dù chỉ một dòng được chọn. */}
+                  {selected === r ? 'Đang chọn' : 'Chọn hồ sơ'}
                 </button>
               ),
             },
@@ -214,8 +215,9 @@ export function PatientSearch() {
             </p>
           ) : null}
           <p className="mt-1 text-sm text-slate-600">
-            Khoa {fmt(selected.DeptName)} · Giường {fmt(firstNonBlank(selected.BedName, selected.BedCode))} · Bác sĩ{' '}
-            {fmt(selected.ZYYS ?? selected.RyysGh)} · Trạng thái bệnh án {fmt(selected.Bazt)}
+            Khoa {fmt(firstNonBlank(selected.DeptName, selected.DeptCode))} · Giường {fmt(firstNonBlank(selected.BedName, selected.BedCode))} · Bác sĩ{' '}
+            {/* dot-1969: ZYYS toàn khoảng trắng chặn RyysGh qua ?? (sót dot-1960). */}
+            {fmt(firstNonBlank(selected.ZYYS, selected.RyysGh))} · Trạng thái bệnh án {fmt(selected.Bazt)}
           </p>
           <nav className="mt-3 flex flex-wrap gap-2" aria-label="Chức năng theo hồ sơ">
             {[
@@ -226,7 +228,9 @@ export function PatientSearch() {
               { href: `/can-lam-sang?jzh=${encodeURIComponent(zyh)}`, label: 'Cận lâm sàng' },
               { href: `/ho-so/cham-diem?zyh=${encodeURIComponent(zyh)}`, label: 'Chấm điểm QC' },
               {
-                href: `/tin-nhan?jzh=${encodeURIComponent(zyh)}&xm=${encodeURIComponent(String(selected.Xm ?? ''))}`,
+                // dot-1969: Xm đệm char nguyên văn vào form tin nhắn (BFF gui
+                // không trim xm) — trim như zyh, khoảng trắng trong tên giữ nguyên.
+                href: `/tin-nhan?jzh=${encodeURIComponent(zyh)}&xm=${encodeURIComponent(trimmedCode(selected.Xm))}`,
                 label: 'Gửi tin QC',
               },
             ].map((l) => (

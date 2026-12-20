@@ -2,6 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useRef, useState } from 'react';
+import { firstNonBlank, uniqueRowKey } from '@/lib/code-match';
 
 /**
  * Form tra cứu nhóm DRG (dot-86 #90) — client component.
@@ -254,7 +255,7 @@ export function DrgGroupForm() {
         {phase === 'success' && single?.result && (
           <div data-testid="drg-result">
             <p className="mt-4 text-sm font-medium text-slate-800">
-              Kết quả cho số hồ sơ đã tra: {single.zyh ?? submittedZyh}
+              Kết quả cho số hồ sơ đã tra: {String(firstNonBlank(single.zyh, submittedZyh) ?? '')}
             </p>
             <GroupCodes result={single.result} />
             <p className="mt-3 text-sm text-slate-700">
@@ -342,8 +343,8 @@ export function DrgGroupForm() {
               </tr>
             </thead>
             <tbody>
-              {batch.results.map((r) => (
-                <tr key={r.Index} className="border-t border-slate-200 align-top">
+              {batch.results.map((r, i) => (
+                <tr key={uniqueRowKey(r.Index, i)} className="border-t border-slate-200 align-top">
                   <td className="py-2 pr-2 font-medium">{r.Index}</td>
                   <td className="py-2 pr-2">{r.status}</td>
                   <td className="py-2 pr-2">{r.mdc}</td>
@@ -361,8 +362,8 @@ export function DrgGroupForm() {
         )}
         {batchPhase === 'success' && batch?.results && (
           <div className="mt-4">
-            {batch.results.map((r) => (
-              <EngineMessages key={r.Index} messages={r.messages} label={`hồ sơ ${r.Index}`} />
+            {batch.results.map((r, i) => (
+              <EngineMessages key={uniqueRowKey(r.Index, i)} messages={r.messages} label={`hồ sơ ${r.Index}`} />
             ))}
           </div>
         )}

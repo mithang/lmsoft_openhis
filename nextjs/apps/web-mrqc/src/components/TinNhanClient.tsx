@@ -191,7 +191,15 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
                 dòng thành option trùng, BFF gui trim zyysgh nên cùng
                 một người nhận; RYDM trắng/vắng không thành option. */}
             {dedupeDropdownOptions(
-              doctors.map((d) => ({ value: d.RYDM ?? '', label: `${fmt(d.RYXM)} (${fmt(d.RYDM)})` })),
+              // dot-1969: RYXM trắng hiện '— (mã)', RYDM đệm nguyên văn
+              // trong nhãn dù value đã trim — nhãn lấy mã trim, tên
+              // trắng thì chỉ hiện mã.
+              doctors.map((d) => ({
+                value: d.RYDM ?? '',
+                label: trimmedCode(d.RYXM)
+                  ? `${fmt(d.RYXM)} (${trimmedCode(d.RYDM)})`
+                  : trimmedCode(d.RYDM),
+              })),
             ).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}

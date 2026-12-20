@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { trimmedCode } from '@/lib/code-match';
+import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 interface SysConfigRow {
   Code?: string | null;
@@ -115,7 +115,8 @@ export function SysConfigClient() {
           </tr></thead>
           <tbody>
             {rows.map((row, i) => (
-              <tr key={i} className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
+              {/* dot-1969: khóa Code trim + chỉ số như mọi bảng khác, không chỉ chỉ số. */}
+              <tr key={uniqueRowKey(row.Code, i)} className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
                 onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setSavedCode(''); }}>
                 <td className="break-words px-3 py-2">{text(row.Code)}</td>
                 <td className="break-words px-3 py-2">{text(row.Name)}</td>

@@ -6,7 +6,7 @@ import { AppButton, ErrorState, LoadingState } from '@his-next/ui-web';
 import type { BllxRecord, BlmbRecord } from '@/lib/manage-api';
 import { buildBllxTree } from '@/lib/bllx-tree';
 import { normalizeSearchText } from '@/lib/browse-filter';
-import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 /**
  * Cây loại bệnh án → mẫu con (dot-83 #86a).
@@ -221,7 +221,7 @@ export function BllxTree() {
                   <button
                     type="button"
                     aria-expanded={isOpen}
-                    aria-label={`${isOpen ? 'Thu gọn' : 'Mở rộng'} loại ${fmt(node.type.Bllxmc)}`}
+                    aria-label={`${isOpen ? 'Thu gọn' : 'Mở rộng'} loại ${fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}`}
                     onClick={() => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))}
                     className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-slate-300 text-base font-bold text-slate-800 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
                   >
@@ -235,7 +235,8 @@ export function BllxTree() {
                     }}
                     className="min-h-[44px] text-left text-base font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 outline-none focus:ring-2 focus:ring-teal-600"
                   >
-                    {fmt(node.type.Bllxmc)}
+                    {/* dot-1969: tên loại trắng hiện '—' dù mã loại có sẵn. */}
+                    {fmt(firstNonBlank(node.type.Bllxmc, node.type.Bllx))}
                   </button>
                   <span className="text-sm text-slate-600">
                     Mã loại {fmt(node.type.Bllx)} ·{' '}
@@ -259,7 +260,7 @@ export function BllxTree() {
                             }}
                             className="min-h-[44px] text-left text-sm text-slate-800 underline decoration-slate-300 underline-offset-2 outline-none focus:ring-2 focus:ring-teal-600"
                           >
-                            ↳ {fmt(tpl.Mbmc)} ({fmt(tpl.Mbbm)})
+                            ↳ {fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} ({fmt(tpl.Mbbm)})
                           </button>
                         </li>
                       ))
@@ -295,7 +296,7 @@ export function BllxTree() {
                     }}
                     className="min-h-[44px] text-left text-sm text-amber-900 underline decoration-amber-300 underline-offset-2 outline-none focus:ring-2 focus:ring-teal-600"
                   >
-                    ↳ {fmt(tpl.Mbmc)} ({fmt(tpl.Mbbm)})
+                    ↳ {fmt(firstNonBlank(tpl.Mbmc, tpl.Mbbm))} ({fmt(tpl.Mbbm)})
                   </button>
                 </li>
               ))}

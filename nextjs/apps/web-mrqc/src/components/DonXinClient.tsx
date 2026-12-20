@@ -174,7 +174,14 @@ export function DonXinClient() {
             {
               key: 'status',
               header: 'Trạng thái',
-              render: (r: Row) => (String(r.ApplyStatus) === '1' ? 'Đã phê duyệt' : 'Chưa phê duyệt'),
+              // dot-1969: ApplyStatus nullableNum vắng/lạ (2…) trước đây
+              // đều bị gán 'Chưa phê duyệt' — chỉ 0/1 có nhãn, còn lại raw.
+              render: (r: Row) =>
+                String(r.ApplyStatus) === '1'
+                  ? 'Đã phê duyệt'
+                  : String(r.ApplyStatus) === '0'
+                    ? 'Chưa phê duyệt'
+                    : fmt(r.ApplyStatus),
             },
             { key: 'approver', header: 'Người phê duyệt', render: (r: Row) => fmt(firstNonBlank(r.ApproverName, r.Approver)) },
             { key: 'approvalDate', header: 'Thời gian phê duyệt', render: (r: Row) => formatCellValue(r.ApprovalDate ?? '', 'ApprovalDate') },

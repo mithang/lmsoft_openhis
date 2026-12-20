@@ -41,6 +41,9 @@ export function HangMucClient() {
   const [requestedFor, setRequestedFor] = useState<string | null>(null);
   const [typesError, setTypesError] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  // dot-1969: dòng đang xóa theo identity — hai dòng trùng Id trước
+  // đây cùng hiện 'Đang xóa…' dù chỉ một dòng bị xóa.
+  const [removingRow, setRemovingRow] = useState<Row | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const seqRef = useRef(0);
   const typesSeqRef = useRef(0);
@@ -174,6 +177,7 @@ export function HangMucClient() {
     if (!isActionableRowId(id)) return;
     if (!window.confirm(`Xóa hạng mục “${fmt(row.Name)}” (mã ${fmt(row.Code)})? Thao tác ghi vào dữ liệu thật.`)) return;
     setRemovingId(String(id));
+    setRemovingRow(row);
     setError(null);
     setMessage(null);
     try {
@@ -186,6 +190,7 @@ export function HangMucClient() {
       setError(friendlyErrorMessage(err, 'Xóa hạng mục thất bại'));
     } finally {
       setRemovingId(null);
+      setRemovingRow(null);
     }
   }
 
@@ -261,7 +266,18 @@ export function HangMucClient() {
           columns={[
             { key: 'code', header: 'Mã', render: (r: Row) => fmt(r.Code) },
             { key: 'name', header: 'Tên hạng mục', render: (r: Row) => fmt(r.Name) },
-            { key: 'type', header: 'Loại kiểm soát', render: (r: Row) => fmt(r.zklx) },
+            {
+              key: 'type',
+              header: 'Loại kiểm soát',
+              // dot-1969: zklx nullableStr đệm ('1   ') hiện raw 1/2 —
+              // nhãn như select form; mã lạ giữ nguyên văn.
+              render: (r: Row) =>
+                trimmedCode(r.zklx) === '1'
+                  ? '1 — Loại bệnh án'
+                  : trimmedCode(r.zklx) === '2'
+                    ? '2 — Mẫu bệnh án'
+                    : fmt(r.zklx),
+            },
             { key: 'score', header: 'Điểm trừ', render: (r: Row) => fmt(r.Score) },
             { key: 'px', header: 'Thứ tự', render: (r: Row) => fmt(r.Px) },
             { key: 'remark', header: 'Ghi chú', render: (r: Row) => fmt(r.Remark) },
@@ -301,7 +317,7 @@ export function HangMucClient() {
                     className="min-h-[44px] rounded-md border border-red-300 px-3 text-sm text-red-800 disabled:opacity-50"
                     onClick={() => void remove(r)}
                   >
-                    {removingId === String(r.Id) ? 'Đang xóa…' : 'Xóa'}
+                    {removingRow === r ? 'Đang xóa…' : 'Xóa'}
                   </button>
                 </span>
                 ),
