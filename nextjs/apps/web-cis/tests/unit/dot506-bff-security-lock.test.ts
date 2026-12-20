@@ -15,6 +15,9 @@ import { describe, expect, it } from 'vitest';
  * LƯU Ý: viết khi cổng tài nguyên đóng — CHƯA chạy, queued cho verifier.
  * dot-1276: thêm health/route.ts unauth vào inventory + ngoại lệ riêng
  * (35→36 route), khóa middleware exempt exact-match '/api/health' và
+ * dot-2027: thêm sso-admin/route.ts guard trực tiếp GetRoleList đọc.
+ * Lưu ý số thật: base 6eb6d5f5e chỉ có 35 route (khóa cũ ghi 36 đã đỏ
+ * sẵn trước dot-2027); thêm sso-admin → 36 route/27 trực tiếp.
  * health hằng số không session/env.
  */
 const APP = process.cwd();
