@@ -162,7 +162,7 @@ describe('dot-1607 so khớp đệm/trắng', () => {
     expect(workspaceOf('Khám ngoại trú')).toBe('Khám ngoại trú');
     expect(workspaceOf('Benh an noi tru')).toBe('Nội trú');
     expect(baseCatalogTabBySlug(' dan-toc ')?.label).toBe('Dân tộc');
-    expect(findBlocked(' cis-patients ')?.id).toBe('cis-patients'); // dot-2001: cis-sett đã gỡ
+    expect(findBlocked(' cis-default ')?.id).toBe('cis-default'); // dot-2008: cis-patients ma đã prune, trim vẫn đúng
     expect(findCisWriteAction(' kham-benh ', ' SaveMedicalRecord ')?.action).toBe('SaveMedicalRecord');
     expect(findCisWriteAction('kham-benh', ' KhongCoAction ')).toBeNull();
   });

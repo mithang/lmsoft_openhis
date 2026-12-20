@@ -4,6 +4,10 @@
  * nhất quán; trạng thái LIVE (401 thật hay chưa) do BFF /api/connection-status
  * probe trực tiếp khi tải trang.
  *
+ * Cập nhật dot-2008: prune entry ma menu/orgs/departments/users/user-info +
+ * cis-* BLOCKED-NO-API mà unlock tự ghi đã nối dữ liệu thật (workspace dot-148/
+ * ghi dot-149/JWT dot-160) — catalog chỉ còn HARD-BAN thật; probe
+ * connection-status dùng FALLBACK_UNLOCK khi lỗi (như Sett dot-2002).
  * Cập nhật dot-161: phần lớn mục dưới đây ĐÃ nối dữ liệu thật — workspace
  * dot-148 (CIS.API Invoke → domain gốc), ghi dot-149, JWT dịch vụ His.NextJS
  * dot-160; danh mục giữ id/kind lịch sử + chữ đã sửa đúng sự thật. Chặn thật
@@ -31,29 +35,8 @@ export interface BlockedIntegration {
   unlock: string;
 }
 
-const JWT_UNLOCK = 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
-const NOAPI_UNLOCK = 'Đã nối dữ liệu thật qua API gốc tới nghiệp vụ gốc; xem khu làm việc ở từng trang.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
-  { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'orgs', name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'departments', name: 'Khoa / Phòng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'users', name: 'Người dùng', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'user-info', name: 'Thông tin người dùng (vai trò/khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
-  { id: 'cis-register', name: 'Đăng ký khám / đặt lịch hẹn', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-patients', name: 'Danh sách bệnh nhân ngoại trú', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-encounter', name: 'Khám bệnh (bệnh án ngoại trú)', endpoint: 'Nghiệp vụ gốc CIS (đã nối khu làm việc qua API gốc)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-prescription', name: 'Đơn thuốc / đơn điện tử', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-advice', name: 'Chỉ định / y lệnh', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-infusion', name: 'Truyền dịch / tiêm', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-inpatient', name: 'Nội trú (nhập viện / sinh hiệu / thực hiện y lệnh)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-orders', name: 'Duyệt y lệnh / thử phản ứng / dị ứng', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-queue', name: 'Hàng đợi phòng khám', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-report', name: 'Báo cáo khám chữa bệnh', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-template', name: 'Mẫu bệnh án / mẫu đơn / mẫu chỉ định', endpoint: 'Hệ thống CIS gốc (đã nối khu làm việc qua API gốc)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-system', name: 'Quản trị hệ thống (người dùng / vai trò / khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-stock', name: 'Kho khoa / vật tư khoa / giường', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-api', name: 'API gốc — dữ liệu khám qua API', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.' },
   { id: 'cis-default', name: 'Trang mặc định', endpoint: 'Trang mặc định của hệ thống khám chữa bệnh gốc chỉ có ảnh nền, không có nội dung', kind: 'HARD-BAN', unlock: 'Không mở: bản gốc cũng là trang trống, không có nội dung để chuyển đổi.' },
   { id: 'cis-unique', name: 'Mã duy nhất', endpoint: 'Hệ thống CIS gốc — ghi trực tiếp vào cơ sở dữ liệu để sinh mã', kind: 'HARD-BAN', unlock: 'Không mở: không bao giờ gọi như kiểm tra, giống Base Web.' },
 ];
