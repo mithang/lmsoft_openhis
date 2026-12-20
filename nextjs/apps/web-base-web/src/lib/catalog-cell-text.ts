@@ -64,13 +64,19 @@ export function catalogCellText(
       const labels = [...new Set(value.map(itemLabel).filter((s) => s !== ''))]; // dot-1966: ' 1 '/'1' một mã
       if (labels.length === 0) return '—';
       const joined = labels.join(', ');
-      return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;
+      // dot-2045: như CIS dot-2044 — cắt 150 ký tự phải báo tổng
+      // số mục, không chỉ '…' giấu phần còn lại.
+      return joined.length > 150
+        ? `${joined.slice(0, 150)}… (tổng ${labels.length} mục)`
+        : joined;
     }
     if (typeof value === 'object') {
       const keys = [...new Set(Object.keys(value as Record<string, unknown>).map((k) => k.trim()).filter(Boolean))];
       if (keys.length === 0) return '—';
       const joined = keys.join(', ');
-      return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;
+      return joined.length > 150
+        ? `${joined.slice(0, 150)}… (tổng ${keys.length} mục)`
+        : joined;
     }
     return String(value);
   }
