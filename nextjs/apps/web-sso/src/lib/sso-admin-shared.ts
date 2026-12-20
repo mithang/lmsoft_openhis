@@ -14,8 +14,8 @@
  * OrganizeId thật). pickId: mã chuỗi trim/số hữu hạn, không
  * Infinity/NaN dạng chữ. pickName: tên/nhãn trim. pickVerbatim:
  * nội dung/mô tả giữ nguyên văn, chỉ bỏ qua alias trắng/rác.
- * pickFiniteNumber: px/checkstate/noticeStu Infinity/NaN/chuỗi ở
- * khóa đầu lùi alias thật.
+ * pickIntNumber (dot-2100): px/checkstate/noticeStu Infinity/NaN/
+ * chuỗi/lẻ ở khóa đầu lùi alias thật.
  */
 const NON_FINITE_TEXT = /^[+-]?(Infinity|NaN)$/;
 function pickId(...values: unknown[]): string | null {
@@ -43,9 +43,21 @@ function pickVerbatim(...values: unknown[]): string | null {
   }
   return null;
 }
-function pickFiniteNumber(...values: unknown[]): number | null {
+/**
+ * dot-2100 (partial-fix55): px/checkstate/noticeStu + total/page/
+ * records lưới SysLog đều là int ở backend (SysShortcutMenuEntity/
+ * SysModuleEntity px int?, SsoAdminController checkstate int,
+ * NoticeStu cast (int)NoticeStuEnum, Lib.Base Pagination
+ * records/total/page int?) nhưng pickFiniteNumber trần cho 1.5/-3
+ * qua: px lẻ hiện thứ tự giả, noticeStu 1.5 thành "Không rõ (1.5)",
+ * total 2.5/page -3/records -5 thành phân trang giả. Chỉ int hữu
+ * hạn >= min mới nhận, alias đầu lẻ/âm lùi alias thật phía sau
+ * như mẫu dot-2068; px/checkstate/noticeStu giữ int âm hợp lệ
+ * của DB (min mặc định -Infinity), lưới truyền min 0/1.
+ */
+function pickIntNumber(min: number, ...values: unknown[]): number | null {
   for (const v of values) {
-    if (typeof v === 'number' && Number.isFinite(v)) return v;
+    if (typeof v === 'number' && Number.isSafeInteger(v) && v >= min) return v;
   }
   return null;
 }
@@ -65,7 +77,7 @@ export function normalizeShortcutMenu(raw: unknown): ShortcutMenu {
     appId: pickId(r.appId, r.AppId),
     menuName: pickNameOrEmpty(r.menuName, r.MenuName),
     menuUrl: pickName(r.menuUrl, r.MenuUrl),
-    px: pickFiniteNumber(r.px, r.Px),
+    px: pickIntNumber(-Infinity, r.px, r.Px),
   };
 }
 
@@ -86,7 +98,7 @@ export function normalizeRole(raw: unknown): RoleRow {
     name: pickNameOrEmpty(r.name, r.Name),
     code: pickId(r.code, r.Code),
     description: pickVerbatim(r.description, r.Description),
-    px: pickFiniteNumber(r.px, r.Px),
+    px: pickIntNumber(-Infinity, r.px, r.Px),
     zt: pickId(r.zt, r.Zt),
     organizeId: pickId(r.organizeId, r.OrganizeId),
   };
@@ -113,7 +125,7 @@ export function normalizeTreeNode(raw: unknown): Omit<TreeNode, 'children'> {
     text: pickNameOrEmpty(r.text),
     value: pickId(r.value),
     code: pickId(r.code, r.Code),
-    checkstate: pickFiniteNumber(r.checkstate) ?? 0,
+    checkstate: pickIntNumber(-Infinity, r.checkstate) ?? 0,
     showcheck: r.showcheck === true,
     isexpand: r.isexpand === true,
     ex3: pickId(r.ex3, r.Ex3),
@@ -162,7 +174,7 @@ export function normalizeNotice(raw: unknown): NoticeRow {
     content: pickVerbatim(...aliases('content', 'Content', 'msgContent', 'MsgContent')),
     sendFrom: pickName(...aliases('sendFrom', 'SendFrom')),
     recipient: pickName(...aliases('recipient', 'Recipient')),
-    noticeStu: pickFiniteNumber(...aliases('noticeStu', 'NoticeStu')),
+    noticeStu: pickIntNumber(-Infinity, ...aliases('noticeStu', 'NoticeStu')),
     createTime: pickId(...aliases('createTime', 'CreateTime', 'sendTime', 'SendTime')),
   };
 }
@@ -275,9 +287,10 @@ export function normalizeSysLogGrid(raw: unknown) {
   const rowsRaw = Array.isArray(r.rows) ? r.rows : [];
   return {
     rows: rowsRaw.map(normalizeSysLog),
-    // dot-2068: total/page/records Infinity/NaN lùi mặc định.
-    total: pickFiniteNumber(r.total) ?? 1,
-    page: pickFiniteNumber(r.page) ?? 1,
-    records: pickFiniteNumber(r.records) ?? rowsRaw.length,
+    // dot-2068: total/page/records Infinity/NaN lùi mặc định;
+    // dot-2100: lẻ/âm (2.5/-3/-5) cũng lùi, page tối thiểu 1.
+    total: pickIntNumber(0, r.total) ?? 1,
+    page: pickIntNumber(1, r.page) ?? 1,
+    records: pickIntNumber(0, r.records) ?? rowsRaw.length,
   };
 }

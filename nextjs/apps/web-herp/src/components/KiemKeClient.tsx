@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { buildSaveInventoryPayload, kiemKeRowKey, type KiemKeEdit } from '@/lib/kiem-ke-save';
 import { identityText } from '@/lib/identity-text';
-import { intParamOf } from '@/lib/int-param';
+import { gridTotalOf, intParamOf } from '@/lib/int-param';
 
 /**
  * Kiểm kê kho (dot-1314 + dot-1320 Save) — component riêng thay HerpGridView
@@ -142,7 +142,7 @@ export function KiemKeClient() {
       const list = Array.isArray(d.rows) ? d.rows : [];
       setRows(list);
       setEdits({});
-      setTotal(Number(d.records ?? d.total ?? list.length));
+      setTotal(gridTotalOf(d.records, d.total, list.length)); // dot-2100: Number() trần nhận true/hex/lẻ/âm/NaN thành tổng giả
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được chi tiết kiểm kê'));
       setRows([]);
