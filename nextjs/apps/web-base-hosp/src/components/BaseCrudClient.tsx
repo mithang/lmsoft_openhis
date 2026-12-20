@@ -488,6 +488,12 @@ export function knownFlagCellLabel(
     }
     return undefined;
   }
+  // dot-1861: formatter lưới gốc SysMedicineElectronicPrescription
+  // listTypeName rỗng ('') -> Thuốc thang Đông y; null/thiếu không
+  // khớp == "" gốc nên fallback —, giá trị có chữ giữ nguyên.
+  if (name === 'listTypeName') {
+    return value === '' ? 'Thuốc thang Đông y' : undefined;
+  }
   if (name === 'OrganizeId') {
     return value == null || String(value) === '' ? undefined : 'Có';
   }
@@ -1619,13 +1625,30 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         {(config.searchFields ?? []).map((f) => (
           <label key={f.name} className="min-w-0 flex-1 basis-40 text-sm text-slate-700">
             {f.label}
-            <input
-              className={inputCls}
-              value={search[f.name] ?? ''}
-              onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
-              onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
-              placeholder={f.placeholder ?? f.label}
-            />
+            {f.type === 'select' ? (
+              <select
+                className={inputCls}
+                value={search[f.name] ?? ''}
+                onChange={(e) => {
+                  const next = { ...search, [f.name]: e.target.value };
+                  setSearch(next);
+                  setPage(1);
+                  void load(1, keyword, next);
+                }}
+              >
+                {(f.options ?? []).map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            ) : (
+              <input
+                className={inputCls}
+                value={search[f.name] ?? ''}
+                onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+                onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
+                placeholder={f.placeholder ?? f.label}
+              />
+            )}
           </label>
         ))}
         <button

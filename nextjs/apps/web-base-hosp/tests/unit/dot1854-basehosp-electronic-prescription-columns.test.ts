@@ -93,7 +93,7 @@ describe('dot-1854 BaseHosp 15 cot luoi Don thuoc dien tu', () => {
     const fe = page('du-lieu-co-ban/don-thuoc-dien-tu');
     for (const [name, label] of COLS) {
       expect(fe).toContain(`{ name: '${name}', label: '${label}', hideInForm: true }`);
-      expect(count(fe, `name: '${name}'`), name).toBe(1);
+      expect(count(fe, `name: '${name}'`), name).toBe(name === 'listType' ? 2 : 1);
     }
     expect(count(fe, 'hideInForm')).toBe(15);
     // thu tu field luoi = 4 cot cu + 15 cot moi (searchFields o sau)
@@ -105,14 +105,17 @@ describe('dot-1854 BaseHosp 15 cot luoi Don thuoc dien tu', () => {
       ...COLS.map(([n]) => n),
       'genname',
       'medListCodg',
+      'listType',
+      'zt',
     ]);
     // oppoolFlag hidden goc + zt khong cot luoi: khong them
     expect(fe).not.toContain('oppoolFlag');
-    expect(fe).not.toContain("name: 'zt'");
+    // dot-1861: zt chi o loc select, khong phai cot luoi (names tren)
+    expect(count(fe, "name: 'zt'")).toBe(1);
     // loc genname/medListCodg dot-1844 khong revert, khong submit/sync
     expect(fe).toContain('hideKeyword: true');
     expect(fe).toContain(
-      "searchFields: [{ name: 'genname', label: 'Tên thuốc' }, { name: 'medListCodg', label: 'Mã BHYT quốc gia' }]",
+      "searchFields: [{ name: 'genname', label: 'Tên thuốc' }, { name: 'medListCodg', label: 'Mã BHYT quốc gia' }, { name: 'listType', label: 'Loại thuốc', type: 'select'",
     );
     expect(fe).not.toContain('submitAction');
     expect(fe).not.toContain('btn_sync');
