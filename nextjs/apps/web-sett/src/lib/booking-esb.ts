@@ -96,7 +96,7 @@ export function formatBookingMoney(v: unknown): string {
  * dot-1531 dùng chung cho cột parity sl/tongSl/refundNum và queno typed
  * number|null (QueueBoard/Kiosk/CashierDesk/phiếu kiosk/câu gọi số);
  * dot-1545 nốt queno residual AdminOps/Ops/RecordSummary/VisitTimeline/
- * UpcomingAppointments/RegistrationSearch (cùng gốc short?/int? nullable,
+ * UpcomingAppointments (cùng gốc short?/int? nullable,
  * asNumber timeline/upcoming còn lọt Infinity).
  * Không đổi dữ liệu/payload —
  * chỉ hiển thị; CSV lịch trực giữ số thô cho Excel (csv-export.ts).

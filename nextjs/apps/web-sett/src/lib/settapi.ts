@@ -232,7 +232,7 @@ export async function getOutPatientRegistration(keyword: string, page: number, r
  * fix-forward verify dot-1770/1778 FAIL: allowlist đúng 10 field —
  * 8 field cũ + `mjzbz`/`ghzt` mà visit-timeline đọc từ dòng reg-record
  * (fallback "Mã mjzbz"/nhãn thiếu/CSV, entry khai ghzt) từng bị strip
- * mất. Consumer còn lại: RegRecordSearch + PatientLookup cột tường
+ * mất. Consumer còn lại: PatientLookup cột tường
  * minh, payment-object-groups/AdminOps/cashier-desk/OpsDashboard chỉ
  * subset mzh/ghf/zlf. Cột SQL chưa consumer tường minh
  * (ghnm/patid/ks/ys/ghly/ckf/gbf/xb/jsrq/ScheduId) + field lạ/nhạy cảm

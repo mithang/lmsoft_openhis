@@ -241,12 +241,11 @@ describe('dot-1590 source component/dashboard', () => {
     expect(s).not.toContain('r.mzh ??');
   });
   it('typed search + drug dictionary qua formatTextValue, data mảng mới nhận', () => {
-    for (const f of ['InHosPatientSearch', 'RegRecordSearch', 'RegistrationSearch', 'DrugUsageDictionary']) {
+    // dot-2020: 3 search component chết 0 importer đã gỡ, chỉ còn DrugUsageDictionary sống.
+    for (const f of ['DrugUsageDictionary']) {
       const s = src(`src/components/${f}.tsx`);
       expect(s, f).toContain('formatTextValue');
-      // dot-1985: RegistrationSearch envelope {list} (dot-1770) nên guard
-      // Array.isArray(data.list); 3 file còn lại data mảng như cũ.
-      expect(s, f).toContain(f === 'RegistrationSearch' ? 'Array.isArray(data.list)' : 'Array.isArray(json.data');
+      expect(s, f).toContain('Array.isArray(json.data');
     }
     expect(src('src/components/DrugUsageDictionary.tsx')).toContain('formatCountValue(r.usageCount)');
     expect(src('src/components/QueueTicketButton.tsx')).toContain('formatTextValue(ticketToPrint.ksmc)');

@@ -69,7 +69,7 @@ ghi/đọc trực tiếp DB, và tuyệt đối không làm write test trên dem
 `GettyDetailInfoList`. Token Sett.API do `SiteSettAPIHelper.GetToken()` cấp qua
 `GetTokenFromApi` (F-API-01 localhost-trust — chờ user quyết) và cache Redis 19 phút.
 9 action trong số đó gọi Sett.API thật (còn lại là code đã comment dùng token — xem §1.7).
-BFF `GET /api/pds/dispense` trả 503 BLOCKED-JWT thay vì danh sách đơn giả.
+Đọc thật qua BFF `POST /api/pds/outpatient-pharmacy` (dot-163); ghi phát thuốc chờ quyết F-API-01. GET /api/pds/dispense trùng (0 caller UI) đã gỡ dot-2020.
 
 **Lưu ý 4 — UALogin:** PDS **có** action `Login/UALogin` thật (khác SSO — SSO không có).
 Nó đọc `OperatorModel` từ Redis theo `access_token` rồi đổi phiên.
@@ -689,14 +689,14 @@ JS-level) — ghi rõ ở trang `/duyet-gia` và `/kiem-ke`, không tự sửa �
 | 6 | `RePrintMedicineDoc` | /phat-thuoc-ngoai-tru | **SHELL** | Trang `.cshtml` gốc (`RePrintMedicineDoc`) → shell Next.js. |
 | 7 | `fyInfoSearch` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
 | 8 | `initPYY` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
-| 9 | `loadpyhj` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). BFF `GET /api/pds/dispense` trả 503 BLOCKED-JWT. |
-| 10 | `PyInfoSearch` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). BFF `GET /api/pds/dispense` trả 503 BLOCKED-JWT. |
+| 9 | `loadpyhj` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). Đọc thật qua BFF `POST /api/pds/outpatient-pharmacy` (dot-163; ghi Updatefyzt chờ F-API-01; dot-2020 gỡ GET /api/pds/dispense trùng 0 caller). |
+| 10 | `PyInfoSearch` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). Đọc thật qua BFF `POST /api/pds/outpatient-pharmacy` (dot-163; ghi Updatefyzt chờ F-API-01; dot-2020 gỡ GET /api/pds/dispense trùng 0 caller). |
 | 11 | `pyDeailInfoSearch` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
-| 12 | `SetPyInfo` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). BFF `GET /api/pds/dispense` trả 503 BLOCKED-JWT. |
+| 12 | `SetPyInfo` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). Đọc thật qua BFF `POST /api/pds/outpatient-pharmacy` (dot-163; ghi Updatefyzt chờ F-API-01; dot-2020 gỡ GET /api/pds/dispense trùng 0 caller). |
 | 13 | `DrugArrangementQuery` | /phat-thuoc-ngoai-tru | **SHELL** | Trang `.cshtml` gốc (`DrugArrangementQuery`) → shell Next.js. |
 | 14 | `OutpatientDrugArrangementForzenQuery` | /phat-thuoc-ngoai-tru | **SHELL** | Trang `.cshtml` gốc (`OutpatientDrugArrangementForzenQuery`) → shell Next.js. |
 | 15 | `QueryCfs` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
-| 16 | `WaitingDispenseMedicineQuery` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). BFF `GET /api/pds/dispense` trả 503 BLOCKED-JWT. |
+| 16 | `WaitingDispenseMedicineQuery` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). Đọc thật qua BFF `POST /api/pds/outpatient-pharmacy` (dot-163; ghi Updatefyzt chờ F-API-01; dot-2020 gỡ GET /api/pds/dispense trùng 0 caller). |
 | 17 | `GetCfInfo` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
 | 18 | `GetCfInfo` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
 | 19 | `QueryCfmx` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
@@ -710,8 +710,8 @@ JS-level) — ghi rõ ở trang `/duyet-gia` và `/kiem-ke`, không tự sửa �
 | 27 | `DrugArrangement2018` | /phat-thuoc-ngoai-tru | **SHELL** | Trang `.cshtml` gốc (`DrugArrangement2018`) → shell Next.js. |
 | 28 | `DrugArrangement2019` | /phat-thuoc-ngoai-tru | **SHELL** | Trang `.cshtml` gốc (`DrugArrangement2019`) → shell Next.js. |
 | 29 | `DrugArrangementV2` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
-| 30 | `SearchFyInfo` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). BFF `GET /api/pds/dispense` trả 503 BLOCKED-JWT. |
-| 31 | `SearchFyDetail` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). BFF `GET /api/pds/dispense` trả 503 BLOCKED-JWT. |
+| 30 | `SearchFyInfo` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). Đọc thật qua BFF `POST /api/pds/outpatient-pharmacy` (dot-163; ghi Updatefyzt chờ F-API-01; dot-2020 gỡ GET /api/pds/dispense trùng 0 caller). |
+| 31 | `SearchFyDetail` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). Đọc thật qua BFF `POST /api/pds/outpatient-pharmacy` (dot-163; ghi Updatefyzt chờ F-API-01; dot-2020 gỡ GET /api/pds/dispense trùng 0 caller). |
 | 32 | `DrugDelivery2018` | /phat-thuoc-ngoai-tru | **SHELL** | Trang `.cshtml` gốc (`DrugDelivery2018`) → shell Next.js. |
 | 33 | `ChooseCf` | /phat-thuoc-ngoai-tru | **SHELL** | Trang `.cshtml` gốc (`ChooseCf`) → shell Next.js. |
 | 34 | `GetFyXmAndSfsj` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
@@ -724,12 +724,12 @@ JS-level) — ghi rõ ở trang `/duyet-gia` và `/kiem-ke`, không tự sửa �
 | 41 | `SearchRefundeRpDetail` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
 | 42 | `SearchCfmx` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
 | 43 | `ExecAllDeliveryDrug` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
-| 44 | `SearchFyDetailInDrug` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). BFF `GET /api/pds/dispense` trả 503 BLOCKED-JWT. |
+| 44 | `SearchFyDetailInDrug` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). Đọc thật qua BFF `POST /api/pds/outpatient-pharmacy` (dot-163; ghi Updatefyzt chờ F-API-01; dot-2020 gỡ GET /api/pds/dispense trùng 0 caller). |
 | 45 | `GetFybz` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
 | 46 | `SearchCfs` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
 | 47 | `DrugRepercussion` | /phat-thuoc-ngoai-tru | **SHELL** | Trang `.cshtml` gốc (`DrugRepercussion`) → shell Next.js. |
-| 48 | `SearchTyInfo` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). BFF `GET /api/pds/dispense` trả 503 BLOCKED-JWT. |
-| 49 | `SearchTyDetail` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). BFF `GET /api/pds/dispense` trả 503 BLOCKED-JWT. |
+| 48 | `SearchTyInfo` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). Đọc thật qua BFF `POST /api/pds/outpatient-pharmacy` (dot-163; ghi Updatefyzt chờ F-API-01; dot-2020 gỡ GET /api/pds/dispense trùng 0 caller). |
+| 49 | `SearchTyDetail` | /phat-thuoc-ngoai-tru | **BLOCKED-JWT** | Gọi Sett.API qua `SiteSettAPIHelper` — cần token Sett.API (`GetTokenFromApi`, F-API-01 chờ user quyết). Đọc thật qua BFF `POST /api/pds/outpatient-pharmacy` (dot-163; ghi Updatefyzt chờ F-API-01; dot-2020 gỡ GET /api/pds/dispense trùng 0 caller). |
 | 50 | `SearchFyCfList` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
 | 51 | `ExecReturnStorage` | — | **BLOCKED-NO-API** | Đọc/ghi qua domain service / repo → DB PDS nội bộ — domain service / repo của PDS Web 5237 (chỉ PDS Web 5237 đọc được). |
 | 52 | `PrescriptionDetailFrom` | /phat-thuoc-ngoai-tru | **SHELL** | Trang `.cshtml` gốc (`PrescriptionDetailFrom`) → shell Next.js. |
