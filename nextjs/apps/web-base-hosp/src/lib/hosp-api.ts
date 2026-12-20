@@ -201,7 +201,9 @@ export async function sendNoticeToUser(orgId: string, user: string, message: str
   const data = await hospClient().post(
     '/api/notice/sendNoticeToUser',
     hospEnvelope({ orgid: orgId, user, message, msgid: msgId ?? '' }, token),
-    z.string().nullable(),
+    // dot-2076: ack thông báo sai kiểu -> null rồi fallback message đã gửi,
+    // không ném vỡ sau khi backend đã nhận gửi.
+    nullableStr as z.ZodType<string | null | undefined>,
   );
   return data ?? message;
 }

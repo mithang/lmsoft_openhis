@@ -17,20 +17,45 @@ import { z } from 'zod';
  */
 
 /** 1 node SysModuleVO (wire camelCase, xem SysModuleVO trong Base.Domain). */
+// dot-2076 (mẫu dot-2073/2074/2075): inline nullable cũ ném vỡ cả
+// danh sách/envelope vì 1 field sai kiểu, z.number() còn cho
+// Infinity/NaN lọt thành số giả. Chỉ chuỗi thật (nguyên văn) + số
+// hữu hạn mới thành chuỗi, chỉ số hữu hạn thật mới là số; bool/
+// Infinity/NaN/object/mảng -> null (thiếu), null/thiếu giữ nguyên.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
 export const MenuNodeSchema = z.object({
   id: z.string(),
-  organizeId: z.string().nullable().optional(),
-  parentId: z.string().nullable().optional(),
+  organizeId: optStr,
+  parentId: optStr,
   name: z.string(),
-  enName: z.string().nullable().optional(),
-  code: z.string().nullable().optional(),
-  appId: z.string().nullable().optional(),
-  icon: z.string().nullable().optional(),
-  urlAddress: z.string().nullable().optional(),
-  target: z.string().nullable().optional(),
-  px: z.number().nullable().optional(),
-  description: z.string().nullable().optional(),
-  zt: z.string().nullable().optional(),
+  enName: optStr,
+  code: optStr,
+  appId: optStr,
+  icon: optStr,
+  urlAddress: optStr,
+  target: optStr,
+  px: optNum,
+  description: optStr,
+  zt: optStr,
 });
 export type MenuNode = z.infer<typeof MenuNodeSchema>;
 

@@ -146,6 +146,19 @@ const optStr = z
         : null,
   );
 
+// dot-2076: bqId chỉ số hữu hạn thật — chuỗi/bool/object từng ném vỡ
+// cả danh sách khu, Infinity đã bị .finite() chặn nhưng vẫn throw.
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
+
 /** 1 khoa/phòng — GetsysDepartList, 18 dòng zt=1 đã probe (KS01 Khoa Noi…). */
 export const DepartmentSchema = z
   .object({
@@ -171,7 +184,7 @@ export type Department = z.infer<typeof DepartmentSchema>;
 /** 1 khu bệnh — GetsysPatiAreaList, 3 dòng đã probe (dot-78). */
 export const PatiAreaSchema = z
   .object({
-    bqId: z.number().finite().nullable().optional(),
+    bqId: optNum,
     bqCode: optStr,
     bqmc: optStr,
     organizeId: optStr,

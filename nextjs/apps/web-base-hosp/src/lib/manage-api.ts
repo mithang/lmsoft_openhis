@@ -443,9 +443,9 @@ export async function getMaterialItemPage(
 /** 1 chẩn đoán HIS — field khớp đúng probe dot-119 (mọi field nullable). */
 export const HisDiagnoseSchema = z
   .object({
-    ZDDM: z.string().nullable().optional(),
-    ZDMC: z.string().nullable().optional(),
-    ZDDM_ICD10: z.string().nullable().optional(),
+    ZDDM: optStr,
+    ZDMC: optStr,
+    ZDDM_ICD10: optStr,
   })
   .passthrough();
 export type HisDiagnose = z.infer<typeof HisDiagnoseSchema>;
@@ -492,7 +492,7 @@ export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]>
   const rows = await manageClient().post(
     '/api/lis/HisDiagnoseQuery',
     manageEnvelope({}, organizeId),
-    z.array(HisDiagnoseSchema),
+    z.array(HisDiagnoseSchema) as z.ZodType<HisDiagnose[]>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -528,8 +528,8 @@ export async function getCachedHisDiagnose(
 /** 1 cơ sở y tế — field khớp đúng probe dot-124 (mọi field nullable). */
 export const SysOrgSchema = z
   .object({
-    OrganizeId: z.string().nullable().optional(),
-    Name: z.string().nullable().optional(),
+    OrganizeId: optStr,
+    Name: optStr,
   })
   .passthrough();
 export type SysOrg = z.infer<typeof SysOrgSchema>;
@@ -540,7 +540,7 @@ export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
   const rows = await manageClient().post(
     '/api/SysOrg/GetOrgList',
     manageEnvelope({}, organizeId),
-    z.array(SysOrgSchema),
+    z.array(SysOrgSchema) as z.ZodType<SysOrg[]>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -558,13 +558,13 @@ export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
 /** 1 dòng nhân viên theo chức vụ — field khớp probe dot-131 (nullable). */
 export const HisDoctorSchema = z
   .object({
-    RYDM: z.string().nullable().optional(),
-    RYXM: z.string().nullable().optional(),
-    RYGW: z.string().nullable().optional(),
-    RYDM_HIS: z.string().nullable().optional(),
-    RYLXDH: z.string().nullable().optional(),
-    RYKSJS: z.string().nullable().optional(),
-    RYZC: z.string().nullable().optional(),
+    RYDM: optStr,
+    RYXM: optStr,
+    RYGW: optStr,
+    RYDM_HIS: optStr,
+    RYLXDH: optStr,
+    RYKSJS: optStr,
+    RYZC: optStr,
   })
   .passthrough();
 export type HisDoctor = z.infer<typeof HisDoctorSchema>;
@@ -575,7 +575,7 @@ export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
   const rows = await manageClient().post(
     '/api/lis/HisDoctorQuery',
     manageEnvelope({}, organizeId),
-    z.array(HisDoctorSchema),
+    z.array(HisDoctorSchema) as z.ZodType<HisDoctor[]>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
