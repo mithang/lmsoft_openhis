@@ -48,7 +48,11 @@ describe('blocked.ts — trạng thái chặn tích hợp EMR', () => {
     expect(findBlocked('emr-dcsoft')?.kind).toBe('HARD-BAN');
     expect(findBlocked('emr-default')?.kind).toBe('HARD-BAN');
     expect(findBlocked('emr-tocs')?.kind).toBe('HARD-BAN');
-    expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
+    // dot-2013: menu/orgs/departments/users/user-info đã prune (BFF nối thật).
+    for (const id of ['menu', 'orgs', 'departments', 'users', 'user-info']) {
+      expect(findBlocked(id), id).toBeUndefined();
+    }
+    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual(['emr-template', 'emr-dcsoft', 'emr-default', 'emr-tocs']);
     expect(findBlocked('khong-co')).toBeUndefined();
   });
 

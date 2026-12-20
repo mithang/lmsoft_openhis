@@ -13,8 +13,10 @@
  * (GetPrintCqyz/Lsyz/GetInpatInfo/GetPrintHljl) và điểm QC
  * (Manage MRQCScore/GetMrqcScore) đã nối thật nên gỡ khỏi blocked.
  * Còn chặn thật:
- * - BLOCKED-JWT: menu/tổ chức/khoa/người dùng/thông tin người dùng qua
- *   BaseAPI 7001 cần JWT (trang chủ/module đã nối JWT dịch vụ dot-160).
+ * - dot-2013: menu/tổ chức/khoa/người dùng/thông tin người dùng đã prune
+ *   khỏi catalog — BFF nối BaseAPI thật bằng mã truy cập dịch vụ (probe
+ *   /api/connection-status + /api/menu + /nguoi-dung, JWT dịch vụ dot-160),
+ *   unlock cũ tự ghi "đã nối" nên không còn là mục chặn.
  * - HARD-BAN: Home/Default (biểu đồ random vendor), Blys/toCS (ghi file máy
  *   chủ), soạn mẫu + DCSoft DCWriter (Windows-only; editor web cơ bản ở
  *   /ghi-chep/soan-thao thay phần soạn văn bản, không tương đương DCWriter).
@@ -32,41 +34,6 @@ export interface BlockedIntegration {
 }
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
-  {
-    id: 'menu',
-    name: 'Menu theo vai trò',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'orgs',
-    name: 'Tổ chức',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'departments',
-    name: 'Khoa / Phòng',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'users',
-    name: 'Người dùng',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'user-info',
-    name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
   {
     id: 'emr-template',
     name: 'Soạn/sửa nội dung mẫu bệnh án (trình soạn mẫu DCSoft)',
