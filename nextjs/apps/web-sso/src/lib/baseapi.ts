@@ -198,7 +198,7 @@ export async function getSysUserPage(
   const res = await baseApi().post(
     '/api/sysuser/GetSysUserPage',
     envelope(req, BFF_APP_ID, organizeId),
-    z.object({ total: z.number(), rows: z.array(z.object({}).passthrough()).nullable().optional() }),
+    z.object({ total: z.number().int().nonnegative(), rows: z.array(z.object({}).passthrough()).nullable().optional() }),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return { total: res.total, rows: (res.rows ?? []).map(normalizeSysUser) };

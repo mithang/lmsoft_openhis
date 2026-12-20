@@ -230,7 +230,7 @@ export interface SysUserPageResult {
 }
 
 const SysUserPageDataSchema = z.object({
-  total: z.number(),
+  total: z.number().int().nonnegative(), // dot-2080: total Infinity/âm/lẻ fail-closed, không thành tổng giả/JSON null
   rows: z.array(z.unknown()).nullable().optional(),
 });
 
