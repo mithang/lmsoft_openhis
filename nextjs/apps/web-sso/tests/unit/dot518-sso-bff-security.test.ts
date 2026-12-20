@@ -40,6 +40,11 @@ import { BFF_APP_ID, BASE_API_LICENSE } from '@/lib/user-token';
  * vẫn 13. Thứ tự merge parent: dot-530 -> dot-518 -> dot-1278 -> dot-1274;
  * trước dot-1274 test này đỏ đúng ở inventory/health/middleware (chưa có
  * health), sau dot-1274 mới xanh — không nới guard cho route khác.
+ * dot-1354: sửa lock sso-adopt cho khớp cấu trúc thật — `status: 302` nằm
+ * ở helper `redirectTo()` TRƯỚC handler GET (ngoài handlerSlice), handler
+ * chỉ gọi `redirectTo(...)`. Assert 302 + Location tương đối trên helper/
+ * toàn file và khóa từng lời gọi redirectTo + điều kiện trong handler;
+ * không đổi hành vi route, không nới khóa 302/đích.
  */
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -226,16 +231,42 @@ describe('dot518 ngoại lệ login/logout/sso-adopt/health', () => {
   });
 
   it('sso-adopt: session sẵn -> đích; không cookie SSO/token hỏng -> /login?next=; hợp lệ mới mint', () => {
-    const h = handlerSlice(routeSrc('auth/sso-adopt/route.ts'));
+    const text = routeSrc('auth/sso-adopt/route.ts');
+    const h = handlerSlice(text);
     expectBefore(h, 'adoptTargetFromRequest(req)', 'getSession(req.cookies.get(SESSION_COOKIE)?.value)', 'adopt target');
     expectBefore(h, 'getSession(req.cookies.get(SESSION_COOKIE)?.value)', 'validateSsoToken(', 'adopt session-trước-redis');
     expect(h).toContain('req.cookies.get(SSO_COOKIE)?.value');
     expect(h).toContain('if (!ssoToken) return redirectTo(loginLocation)');
     expect(h).toContain('if (!operator) return redirectTo(loginLocation)');
     expectBefore(h, 'validateSsoToken(', 'createSession(operator)', 'adopt validate-trước-mint');
-    // Location tương đối 302, không redirect tuyệt đối theo Host/client.
-    expect(h).toContain('status: 302');
-    expect(h).not.toMatch(/NextResponse\.redirect|headers\.get\(['"]host|req\.nextUrl\.origin/);
+    // dot-1354: 302 nằm ở helper redirectTo() trước handler (ngoài
+    // handlerSlice) — khóa helper nguyên văn: Location tương đối lấy từ
+    // tham số, Set-Cookie chỉ khi có, đúng một `status: 302` toàn file.
+    const helperAt = text.indexOf('function redirectTo(');
+    const handlerAt = text.indexOf('export async function GET');
+    expect(helperAt).toBeGreaterThanOrEqual(0);
+    expect(helperAt).toBeLessThan(handlerAt);
+    const helper = text.slice(helperAt, handlerAt);
+    expect(helper).toContain(
+      'function redirectTo(location: string, setCookie?: string): NextResponse {',
+    );
+    expect(helper).toContain(
+      'const headers: Record<string, string> = { Location: location };',
+    );
+    expect(helper).toContain("if (setCookie) headers['Set-Cookie'] = setCookie;");
+    expect(helper).toContain('return new NextResponse(null, { status: 302, headers });');
+    expect(text.match(/status: 302/g)).toHaveLength(1);
+    // Handler khóa từng đích + điều kiện gọi redirectTo: session sẵn ->
+    // target; không cookie SSO / token hỏng / lỗi bất ngờ -> loginLocation
+    // tương đối; hợp lệ -> target kèm Set-Cookie session mới mint.
+    expect(h).toContain('const loginLocation = `/login?next=${encodeURIComponent(target)}`;');
+    expect(h).toContain('return redirectTo(target);');
+    expect(h).toContain(
+      'return redirectTo(\n      target,\n      sessionCookieHeader(session.id, session.expiresAt),\n    );',
+    );
+    expect(h.match(/redirectTo\(loginLocation\)/g)).toHaveLength(3);
+    // Không redirect tuyệt đối theo Host/client ở bất cứ đâu trong file.
+    expect(text).not.toMatch(/NextResponse\.redirect|headers\.get\(['"]host|req\.nextUrl\.origin/);
   });
 
   it('health: sync GET unauth, hằng số đúng {ok:true, app:web-sso, port:3520}, không session/upstream/env', () => {
