@@ -38,7 +38,15 @@ const QuerySchema = z.object({
 export async function GET(req: NextRequest) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
-  const rawQuery = Object.fromEntries(req.nextUrl.searchParams.entries());
+  // dot-1946: Object.fromEntries lấy giá trị CUỐI khi query trùng
+  // (?keyword=a&keyword=b -> b), lệch mọi route BFF khác dùng
+  // searchParams.get (giá trị ĐẦU) và trang /login/dashboard lấy
+  // phần tử [0] — dedupe thống nhất giá trị đầu, khóa lạ giữ nguyên
+  // cho zod strip như cũ.
+  const rawQuery: Record<string, string> = {};
+  for (const [key, value] of req.nextUrl.searchParams.entries()) {
+    if (!(key in rawQuery)) rawQuery[key] = value;
+  }
   // dot-1805: order='ASC'/' desc ' bị enum trần chặn 400 trước khi tới
   // chuẩn hóa order dot-1768 ở lib (vendor order != "asc" -> Desc,
   // sort=Account hoa đã được nhận) -> trim/hoa-thường trước enum,

@@ -14,7 +14,9 @@ import { catalogNameLabel, parseRoomList } from '@/lib/or-catalog-options';
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  searchParams: Promise<{ q?: string; page?: string; yplx?: string }>;
+  // dot-1946: query trùng (?q=a&q=b) Next trả string[] như trang
+  // /login đã khai — khai string trần là nói dối type ở runtime.
+  searchParams: Promise<{ q?: string | string[]; page?: string | string[]; yplx?: string | string[] }>;
 }
 
 /**
@@ -31,7 +33,15 @@ interface PageProps {
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
-  const sp = await searchParams;
+  const rawSp = await searchParams;
+  // dot-1946: bản sao sót xử lý query trùng của trang /login
+  // (sp.next string[] lấy [0]) — dashboard khai q/page/yplx string
+  // trần nên ?q=a&q=b / ?yplx=1&yplx=2 làm (sp.q ?? '').trim() ném
+  // TypeError 500 cả trang, ?page=2&page=3 qua Number(array)=NaN rơi
+  // về trang 1. Lấy giá trị đầu như searchParams.get ở BFF/login,
+  // trim/yplx 1-2/page clamp phía dưới giữ nguyên.
+  const firstParam = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const sp = { q: firstParam(rawSp.q), page: firstParam(rawSp.page), yplx: firstParam(rawSp.yplx) };
   const q = (sp.q ?? '').trim();
   const page = Math.max(1, Number(sp.page ?? '1') || 1);
   const rowsPerPage = 10;
