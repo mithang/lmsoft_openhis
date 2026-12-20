@@ -38,7 +38,22 @@ describe('blocked.ts — trạng thái chặn tích hợp Sett', () => {
     expect(findBlocked('sett-unique')?.kind).toBe('HARD-BAN');
     expect(findBlocked('sett-example')?.kind).toBe('HARD-BAN');
     expect(findBlocked('sett-samples')?.kind).toBe('HARD-BAN');
-    expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
+    // dot-2002 prune: menu/orgs/users/user-info đã nối JWT dịch vụ — không còn chặn tĩnh.
+    for (const id of ['menu', 'orgs', 'users', 'user-info']) {
+      expect(findBlocked(id)).toBeUndefined();
+    }
+    expect(BLOCKED_INTEGRATIONS.some((x) => x.kind === 'BLOCKED-JWT')).toBe(false);
+    // sett-register trước đây thiếu trong catalog dù UI tra cứu id này.
+    expect(findBlocked('sett-register')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('sett-register')?.unlock).toContain('quyết mở khóa ghi');
+    // unlock bed/reminder không còn mượn câu JWT sai ngữ cảnh.
+    expect(findBlocked('bed-occupancy-pct')?.unlock).toContain('API đọc tổng số giường');
+    expect(findBlocked('bed-occupancy-pct')?.unlock).not.toContain('mã truy cập dịch vụ');
+    expect(findBlocked('sett-reminder')?.unlock).toContain('dịch vụ gửi tin');
+    expect(findBlocked('sett-reminder')?.unlock).not.toContain('mã truy cập dịch vụ');
+    // sett-write/sett-booking giữ nguyên chặn ghi.
+    expect(findBlocked('sett-booking')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('sett-booking')?.unlock).toContain('ghi vẫn chặn');
     expect(findBlocked('khong-co')).toBeUndefined();
   });
 

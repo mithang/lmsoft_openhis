@@ -199,7 +199,7 @@ describe('dot-1651 pure print/waiting/notices/blocked', () => {
     expect(latestNotices(1)).toHaveLength(1);
     expect(blockKindLabel('LA' as never)).toContain('Chưa kết nối');
     expect(blockKindExplainer(undefined as never)).toContain('Chưa kết nối');
-    expect(findBlocked(' menu ')?.id).toBe('menu');
+    expect(findBlocked(' sett-write ')?.id).toBe('sett-write'); // dot-2002: menu đã prune khỏi catalog
     expect(findBlocked('   ')).toBeUndefined();
   });
 });

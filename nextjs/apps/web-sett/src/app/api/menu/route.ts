@@ -7,11 +7,11 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
  * GET /api/menu — menu theo vai trò (BaseAPI POST api/system/GetMenuList).
  * Gốc Sett: ClientsDataController kế thừa ClientsDataBaseController
  * (GetModuleDataJson đọc Sys_Module qua domain service; BFF tương đương là
- * BaseAPI GetMenuList). Endpoint cần JWT nên ở đợt 3 hạn chế luôn trả
- * 503 BLOCKED-JWT với lý do thật — không trả menu giả.
- * Lưu ý: GetMenuList còn yêu cầu OrganizeId + RoleIdList không rỗng; session
- * BFF hiện chỉ có danh tính CheckPwd (không có vai trò vì BuildLoginStatusOpr
- * cũng cần JWT) nên kể cả khi có JWT, route này vẫn cần operator đầy đủ.
+ * BaseAPI GetMenuList). Đã nối JWT dịch vụ (dot-160): getMenuList enrich
+ * vai trò thật của người đăng nhập qua BuildLoginStatusOpr khi session
+ * CheckPwd chưa có roleIdList, rồi xin menu theo vai trò — không menu giả.
+ * Chỉ khi upstream thật sự lỗi mới trả 503 kind BLOCKED-JWT kèm unlock;
+ * menu không còn nằm trong catalog chặn tĩnh (dot-2002 prune).
  * Tên menu trong Sys_Module (deferred, LOOP-1000) — nhãn Next.js
  * dùng tiếng Việt có dấu đã dịch, không đổi dữ liệu gốc.
  */

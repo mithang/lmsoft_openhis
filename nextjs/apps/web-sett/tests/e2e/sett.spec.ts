@@ -11,8 +11,9 @@ import * as fs from 'node:fs';
  * - /api/sett/reg-record?kh=10000 khi đã login -> 200, 4 dòng thật (tiền ghf/zlf).
  * - /api/sett/orders?visitNo=2410120860003 khi đã login -> 200, danh sách rỗng
  *   (demo chưa có đơn hàng — kết quả đúng).
- * - /api/menu khi đã login -> 503 BLOCKED-JWT.
- * - /api/connection-status khi đã login -> 200, 4 endpoint JWT đều blocked.
+ * - /api/menu khi đã login -> 200 menu thật (JWT dịch vụ dot-160), hoặc
+ *   503 BLOCKED-JWT kèm unlock khi upstream lỗi thật (dot-2002 prune).
+ * - /api/connection-status khi đã login -> 200, 5 probe live; mục lỗi có unlock dự phòng.
  *   LƯU Ý HARNESS: Playwright 1.55 `page.request`/`context.request` KHÔNG tự
  *   gắn cookie của browser context — các test API đã login dùng `fetch` trong
  *   `page.evaluate` (giống browser thật), xem web-mrqc mrqc.spec.ts:84-87.
@@ -180,23 +181,33 @@ test.describe('Sett — BFF API (đã login, fetch trong trang)', () => {
     expect(json.body.note).toContain('Không tìm thấy chi tiết báo cáo xét nghiệm');
   });
 
-  test('/api/menu trả 503 BLOCKED-JWT', async ({ page }) => {
+  test('/api/menu trả menu thật hoặc 503 BLOCKED-JWT kèm unlock', async ({ page }) => {
     const json = await page.evaluate(async () => {
       const res = await fetch('/api/menu');
       return { status: res.status, body: await res.json() };
     });
-    expect(json.status).toBe(503);
-    expect(json.body.kind).toBe('BLOCKED-JWT');
+    if (json.status === 200) {
+      expect(json.body.ok).toBe(true);
+      expect(Array.isArray(json.body.data)).toBe(true);
+    } else {
+      expect(json.status).toBe(503);
+      expect(json.body.kind).toBe('BLOCKED-JWT');
+      expect(json.body.unlock.length).toBeGreaterThan(0);
+    }
   });
 
-  test('/api/connection-status trả 200, 4 endpoint JWT đều blocked', async ({ page }) => {
+  test('/api/connection-status trả 200, 5 probe live, mục lỗi có unlock dự phòng', async ({ page }) => {
     const json = await page.evaluate(async () => {
       const res = await fetch('/api/connection-status');
       return { status: res.status, body: await res.json() };
     });
     expect(json.status).toBe(200);
     expect(json.body.ok).toBe(true);
-    expect(json.body.data.filter((d: { blocked: boolean }) => d.blocked)).toHaveLength(4);
+    expect(json.body.data).toHaveLength(5);
+    for (const d of json.body.data as { reachable: boolean; blocked: boolean; unlock: string }[]) {
+      expect(d.blocked).toBe(!d.reachable);
+      expect(d.unlock.length).toBeGreaterThan(0);
+    }
   });
 });
 
