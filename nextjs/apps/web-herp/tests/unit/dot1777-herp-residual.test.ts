@@ -90,7 +90,7 @@ describe('dot-1777 Herp residual optionsError tự xóa khi nạp lại thành c
     expect(views).toContain('refreshField.label} từ hệ thống gốc, vui lòng thử lại sau`');
     // Payload/id gửi đi giữ exact, không case-fold.
     expect(views).toContain("row ? fmt(row[src] ?? '') : ''");
-    expect(views).toContain("setEditingId(String(r[idField] ?? ''));");
+    expect(views).toContain("setEditingId(identityText(r[idField]));");
     // dot-1311 literal khóa + dot-1686 exact 13 nguyên.
     expect(views).toContain('visibleWhenEmptyField?: string');
     expect(views).toContain("crkmxId: 'ID chi tiết', fph: 'Số hóa đơn'");

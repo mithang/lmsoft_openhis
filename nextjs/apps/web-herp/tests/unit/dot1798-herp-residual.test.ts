@@ -86,7 +86,7 @@ describe('dot-1798 Herp residual nạp đầu stale không ghi đè lần nạp 
     expect(views.match(/herpClearOptionsError\(prev, succeededLabels\)/g)).toHaveLength(3);
     // Payload/id gửi đi giữ exact, không case-fold.
     expect(views).toContain("row ? fmt(row[src] ?? '') : ''");
-    expect(views).toContain("setEditingId(String(r[idField] ?? ''));");
+    expect(views).toContain("setEditingId(identityText(r[idField]));");
     // dot-1311 literal khóa + dot-1686 exact 13 nguyên.
     expect(views).toContain('visibleWhenEmptyField?: string');
     expect(views).toContain("crkmxId: 'ID chi tiết', fph: 'Số hóa đơn'");

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { filterMedicines, jxCounts, type JxCount } from '@/lib/medicine-jx-filter';
+import { identityText } from '@/lib/identity-text';
 
 /** 1 thuốc — đúng field WebAPI.Manage `GetMedicinePage` trả (SysMedicineVVO). */
 export interface MedicineRow {
@@ -151,10 +152,15 @@ export function MedicineSearch() {
         }
         if (cancelled) return;
         // dot-1967: dedupe theo ypId (fallback ypCode) — trang chồng
-        // nhau không nhân đôi dòng/đếm jx/khóa React.
+        // nhau không nhân đôi dòng/đếm jx/khóa React. dot-2060:
+        // ypId/ypCode qua identityText — bool/object/mảng/Infinity
+        // không thành khóa dedupe giả ('true'/'[object Object]'/
+        // ['1'] thành '1') làm rớt dòng thật; rác coi như thiếu mã.
         const seen = new Set<string>();
         const deduped = collected.filter((r) => {
-          const k = r.ypId != null ? `id:${r.ypId}` : r.ypCode ? `code:${r.ypCode}` : '';
+          const ypId = identityText(r.ypId);
+          const ypCode = identityText(r.ypCode);
+          const k = ypId ? `id:${ypId}` : ypCode ? `code:${ypCode}` : '';
           if (!k) return true;
           if (seen.has(k)) return false;
           seen.add(k);
@@ -292,9 +298,9 @@ export function MedicineSearch() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => (
+                  {rows.map((row, i) => (
                     <tr
-                      key={row.ypId ?? row.ypCode ?? row.ypmc}
+                      key={`${identityText(row.ypId) || identityText(row.ypCode) || identityText(row.ypmc) || 'row'}-${i}`}
                       className="border-b border-slate-100 last:border-0"
                       data-testid="medicine-search-row"
                     >
@@ -308,7 +314,7 @@ export function MedicineSearch() {
                       <td className="break-words px-4 py-3 text-slate-700">{cell(row.ycmc)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
-                          href={`/danh-muc-thuoc/${encodeURIComponent(String(row.ypCode ?? ''))}`}
+                          href={`/danh-muc-thuoc/${encodeURIComponent(identityText(row.ypCode))}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="medicine-search-detail-link"
                         >

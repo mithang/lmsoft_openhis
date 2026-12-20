@@ -91,7 +91,7 @@ describe('dot-1789 Herp residual lỗi nạp select stale không ghi đè lần 
     expect(views).toContain('if (seq === optionsSeq.current[refreshField.name]) {');
     // Payload/id gửi đi giữ exact, không case-fold.
     expect(views).toContain("row ? fmt(row[src] ?? '') : ''");
-    expect(views).toContain("setEditingId(String(r[idField] ?? ''));");
+    expect(views).toContain("setEditingId(identityText(r[idField]));");
     // dot-1311 literal khóa + dot-1686 exact 13 nguyên.
     expect(views).toContain('visibleWhenEmptyField?: string');
     expect(views).toContain("crkmxId: 'ID chi tiết', fph: 'Số hóa đơn'");

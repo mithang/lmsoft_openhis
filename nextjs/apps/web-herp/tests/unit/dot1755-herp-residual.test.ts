@@ -56,7 +56,7 @@ describe('dot-1755 Herp residual prefill/select biến thể casing', () => {
       "f[fld.name] = fmt(herpFallbackCellValue(r, fld.name) ?? '')",
     );
     expect(views).toContain(
-      "f[fld.name] = String(herpFallbackCellValue(r, fld.name) ?? '');",
+      "f[fld.name] = identityText(herpFallbackCellValue(r, fld.name));",
     );
     expect(views).toContain(
       'herpFallbackCellValue(r, fld.derivedTextField)',
@@ -68,7 +68,7 @@ describe('dot-1755 Herp residual prefill/select biến thể casing', () => {
     expect(views).not.toContain('row[f.defaultFromRow]');
     // Param payload từ dòng + id sửa giữ exact như cũ.
     expect(views).toContain("row ? fmt(row[src] ?? '') : ''");
-    expect(views).toContain('setEditingId(String(r[idField] ?? \'\'));');
+    expect(views).toContain('setEditingId(identityText(r[idField]));');
     expect(herpFallbackColumnKeys([{
       name: 'n', a: 1, b: 1, c: 1, d: 1, e: 1, f: 1, g: 1, h: 1,
       i: 1, j: 1, fph: 'HD', parentId: 'p',

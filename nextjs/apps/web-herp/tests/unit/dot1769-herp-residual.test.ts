@@ -58,7 +58,7 @@ describe('dot-1769 Herp residual prefill ô date giấy phép', () => {
       "f[fld.name] = fmt(herpFallbackCellValue(r, fld.name) ?? '')",
     );
     expect(views).toContain(
-      "f[fld.name] = String(herpFallbackCellValue(r, fld.name) ?? '');",
+      "f[fld.name] = identityText(herpFallbackCellValue(r, fld.name));",
     );
     expect(page).toContain(
       "{ name: 'qxrq', label: 'Ngày hiệu lực', type: 'date', required: true, defaultValue: qxrqDefault }",
@@ -85,7 +85,7 @@ describe('dot-1769 Herp residual prefill ô date giấy phép', () => {
     expect(views).toContain('refreshField.label} từ hệ thống gốc, vui lòng thử lại sau`');
     // Payload/id gửi đi giữ exact như cũ, không case-fold.
     expect(views).toContain("row ? fmt(row[src] ?? '') : ''");
-    expect(views).toContain('setEditingId(String(r[idField] ?? \'\'));');
+    expect(views).toContain('setEditingId(identityText(r[idField]));');
     // dot-1311 literal khóa + dot-1686 exact 13 nguyên.
     expect(views).toContain('visibleWhenEmptyField?: string');
     expect(views).toContain("crkmxId: 'ID chi tiết', fph: 'Số hóa đơn'");

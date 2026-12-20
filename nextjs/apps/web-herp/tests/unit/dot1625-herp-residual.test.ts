@@ -145,7 +145,7 @@ describe('dot-1625 Herp residual tab Khoa phòng/Nhân sự Warehouse', () => {
     const views = read('src/components/HerpViews.tsx');
     expect(views).toContain('formCheckTrees?: CheckTreeConfig[]');
     expect(views).toContain('void loadCheckTrees(\'\')');
-    expect(views).toContain('void loadCheckTrees(String(r[idField] ?? \'\'))');
+    expect(views).toContain('void loadCheckTrees(identityText(r[idField]))');
     expect(views).toContain('{ keyWord: forEditingId }');
     expect(views).toContain('checkTreesNotReady(config.formCheckTrees, checkTrees, editingId)');
     expect(views).toContain('buildCheckTreePayload(config.formCheckTrees, checkTrees)');

@@ -118,7 +118,7 @@ describe('dot-1813 Herp residual race panel chi tiết', () => {
     );
     // Payload/id exact + dot-1311 literal + dot-1686 exact 13.
     expect(views).toContain("row ? fmt(row[src] ?? '') : ''");
-    expect(views).toContain("setEditingId(String(r[idField] ?? ''));");
+    expect(views).toContain("setEditingId(identityText(r[idField]));");
     expect(views).toContain('visibleWhenEmptyField?: string');
     expect(views).toContain("crkmxId: 'ID chi tiết', fph: 'Số hóa đơn'");
     expect(herpFallbackColumnKeys([{

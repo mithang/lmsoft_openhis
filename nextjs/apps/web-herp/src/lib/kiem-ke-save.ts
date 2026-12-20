@@ -21,6 +21,8 @@
  * sửa và gửi delta 0 — vô hại nhưng nhiễu).
  */
 
+import { identityText } from './identity-text';
+
 export interface KiemKeLoadedRow {
   pdmxId?: unknown;
   productId?: unknown;
@@ -57,7 +59,11 @@ function parseNonNegativeInt(raw: string): number | null {
 }
 
 function loadedInt(value: unknown): number {
-  const n = Number(value);
+  // dot-2060: qua identityText trước Number — bool true/mảng [5]
+  // không thành baseline/zhyz 1/5 giả; rác/trắng/Infinity -> 0
+  // (zhyz 0 bị chặn thiếu hệ số, dept/min rác baseline 0).
+  const text = identityText(value);
+  const n = text === '' ? 0 : Number(text);
   return Number.isFinite(n) ? Math.trunc(n) : 0;
 }
 
@@ -67,8 +73,11 @@ function loadedInt(value: unknown): number {
  * trên UI, nhưng build payload sẽ báo lỗi nếu dòng đó thay đổi.
  */
 export function kiemKeRowKey(row: KiemKeLoadedRow, index: number, theoLo: boolean): string {
-  const id = theoLo ? row.pdmxId : row.productId;
-  return id === undefined || id === null || id === '' ? `row-${index}` : String(id);
+  // dot-2060: khóa qua identityText — object/bool/mảng/Infinity/
+  // trắng lùi row-<index> thay vì '[object Object]'/'true' trùng
+  // khóa mọi dòng rác (sửa dòng này đè edit dòng kia).
+  const id = identityText(theoLo ? row.pdmxId : row.productId);
+  return id === '' ? `row-${index}` : id;
 }
 
 export function buildSaveInventoryPayload(args: {
@@ -111,7 +120,7 @@ export function buildSaveInventoryPayload(args: {
     }
 
     if (args.theoLo) {
-      const pdmxId = Number(row.pdmxId);
+      const pdmxId = Number(identityText(row.pdmxId)); // dot-2060: bool/mảng không thành pdmxId 1/5 ghi nhầm lô
       if (!Number.isFinite(pdmxId) || pdmxId <= 0) {
         return { ok: false, error: `Hạng mục (${name}) thiếu pdmxId nên không lưu theo lô được.` };
       }
@@ -120,7 +129,7 @@ export function buildSaveInventoryPayload(args: {
         sjsl: calculationMinUnitNum(dept, min, zhyz),
       });
     } else {
-      const productId = row.productId === undefined || row.productId === null ? '' : String(row.productId);
+      const productId = identityText(row.productId); // dot-2060: productId rác -> '' bị chặn dưới, không gửi '[object Object]'/'true'
       if (!productId) {
         return { ok: false, error: `Hạng mục (${name}) thiếu mã vật tư nên không lưu được.` };
       }

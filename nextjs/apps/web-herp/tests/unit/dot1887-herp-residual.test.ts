@@ -157,7 +157,7 @@ describe('dot-1887 Herp residual selector dropdown cũ/tự mở lại', () => {
       'if (ok && detailRef.current === capturedDetail && detailFormRef.current === capturedForm) {',
     );
     expect(run).toContain(
-      'if (capturedEditingId && String(detailRow[idField] ?? \'\') === capturedEditingId) {',
+      'if (capturedEditingId && identityText(detailRow[idField]) === capturedEditingId) {',
     );
     expect(run).toContain('if (detail?.source) await showDetail(detail.source);');
 
