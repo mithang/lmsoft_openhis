@@ -138,7 +138,10 @@ function dynamicCatalogColumns(rows: Record<string, unknown>[]): CatalogColumn[]
  */
 export function settCatalogColumns(
   kind: SettCatalogKind,
-  catalogValue: string | null | undefined,
+  // dot-2068: nhận unknown để panel truyền nguyên submitted.catalog —
+  // String(['dic_sfdl']) trước đây thành loại thật chọn cột giả,
+  // object/bool/Infinity thành khóa rác; chỉ chuỗi thật mới là loại.
+  catalogValue: unknown,
   rows: Record<string, unknown>[],
 ): CatalogColumn[] {
   // dot-1611: catalogValue/rows entry hỏng runtime không crash .replace/
@@ -146,8 +149,13 @@ export function settCatalogColumns(
   const safeRows = (Array.isArray(rows) ? rows : []).filter(
     (r) => r !== null && typeof r === 'object' && !Array.isArray(r),
   );
+  const catText =
+    typeof catalogValue === 'string'
+      ? catalogValue.replace(/^[\s\u0085]+|[\s\u0085]+$/g, '').toLowerCase()
+      : '';
+  // dot-2068: 'Infinity'/'NaN' dạng chữ coi như rỗng -> mặc định backend.
   const cat =
-    (typeof catalogValue === 'string' ? catalogValue : '').replace(/^[\s\u0085]+|[\s\u0085]+$/g, '').toLowerCase() ||
+    (catText !== '' && !/^[+-]?(infinity|nan)$/.test(catText) ? catText : '') ||
     (kind === 'yb' ? 'rybl21' : 'department');
   const declared =
     kind === 'yb' ? YB_CATALOG_COLUMNS[cat] : (SYSTEM_CATALOG_COLUMNS[cat] ?? codeNamePy);

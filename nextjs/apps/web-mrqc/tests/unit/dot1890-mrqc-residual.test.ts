@@ -96,7 +96,11 @@ describe('dot-1890 khóa sắp CreateTime/tên khoa đệm', () => {
 
   it('khóa literal trim + tie-break ở cả hai chỗ, hết so khóa thô', () => {
     const api = read('src/lib/manage-api.ts');
-    expect(api).toContain('kb.trim().localeCompare(ka.trim()) || kb.localeCompare(ka)');
+    // dot-2068: khóa trim + tie-break chuyển sang notice-group helper.
+    expect(api).toContain('compareSentNoticeCreateTimeDesc(a.CreateTime, b.CreateTime)');
+    expect(read('src/lib/notice-group.ts')).toContain(
+      'kb.trim().localeCompare(ka.trim()) || kb.localeCompare(ka)',
+    );
     expect(api).not.toContain("String(b.CreateTime ?? '').localeCompare");
     // dot-1897: sắp xếp dropdown chuyển sang lib/department-options
     // (dedupe mã đã trim), khóa trim + tie-break giữ nguyên.

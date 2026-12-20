@@ -90,3 +90,28 @@ export function filterNoticeGroups(rows: NoticeGroupRow[], keyword: string): Not
     ),
   );
 }
+
+/**
+ * dot-2068 (residual verify63): chỉ GroupTag chuỗi thật mới khớp
+ * nhóm ZKNoticeBl — String(['ZKNoticeBl...']) trước đây khớp giả,
+ * object có toString cũng khớp. Tag đệm khoảng trắng vẫn khớp
+ * như includes cũ.
+ */
+export function isZkNoticeGroupTag(v: unknown): boolean {
+  return typeof v === 'string' && v.includes('ZKNoticeBl');
+}
+
+/**
+ * dot-2068: khóa sắp CreateTime giảm dần (getSentNotices) — chỉ
+ * chuỗi thật; mảng/object/bool/số và chuỗi 'Infinity'/'NaN' dạng
+ * chữ coi như vắng (String(...) trước đây cho khóa giả, 'Infinity'
+ * đứng đầu như tin mới nhất). Đệm khoảng trắng trim khi so,
+ * tie-break nguyên văn như dot-1890.
+ */
+export function compareSentNoticeCreateTimeDesc(a: unknown, b: unknown): number {
+  const key = (v: unknown): string =>
+    typeof v === 'string' && !/^[+-]?(Infinity|NaN)$/.test(v.trim()) ? v : '';
+  const ka = key(a);
+  const kb = key(b);
+  return kb.trim().localeCompare(ka.trim()) || kb.localeCompare(ka);
+}

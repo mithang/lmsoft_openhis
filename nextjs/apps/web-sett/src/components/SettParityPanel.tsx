@@ -470,7 +470,7 @@ function Section({ section }: { section: ParitySection }) {
   }
 
   const columns = section.catalogColumns
-    ? settCatalogColumns(section.catalogColumns, String(submitted?.catalog ?? ''), rows ?? [])
+    ? settCatalogColumns(section.catalogColumns, submitted?.catalog, rows ?? [])
     : section.columns;
 
   return (

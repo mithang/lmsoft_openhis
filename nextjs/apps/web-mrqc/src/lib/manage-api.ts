@@ -3,6 +3,7 @@ import { ApiClient, ApiError } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
 import { decodeJwtExp } from './user-token';
 import { stripJsonString, stripPayload } from './strip-payload';
+import { compareSentNoticeCreateTimeDesc } from './notice-group';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 (central API MRQC) — dot-60.
@@ -644,11 +645,8 @@ export async function getSentNotices(
       // dot-1890: gốc sắp theo CreateTime kiểu DateTime (giá trị, không đệm);
       // chuỗi đệm đầu ở đây trước đây bị đẩy xuống cuối khi sắp giảm dần.
       // Trim khóa khi so, bằng nhau tie-break nguyên văn, dòng gốc không đổi.
-      .sort((a, b) => {
-        const ka = String(a.CreateTime ?? '');
-        const kb = String(b.CreateTime ?? '');
-        return kb.trim().localeCompare(ka.trim()) || kb.localeCompare(ka);
-      });
+      // dot-2068: CreateTime rác/'Infinity' coi như vắng (notice-group).
+      .sort((a, b) => compareSentNoticeCreateTimeDesc(a.CreateTime, b.CreateTime));
   } catch (e) {
     if (e instanceof ApiError && e.code === 40004) return [];
     throw e;

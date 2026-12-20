@@ -69,7 +69,7 @@ describe('dot-1398 Sett catalog nhập tay cột khớp loại', () => {
   it('panel + trang opt-in đúng section catalog, payload/filter không đổi', () => {
     const panel = read('src/components/SettParityPanel.tsx');
     expect(panel).toContain('catalogColumns?: SettCatalogKind');
-    expect(panel).toContain('settCatalogColumns(section.catalogColumns, String(submitted?.catalog ?? \'\'), rows ?? [])');
+    expect(panel).toContain('settCatalogColumns(section.catalogColumns, submitted?.catalog, rows ?? [])'); // dot-2068
     expect(panel).toContain('setSubmitted(params)');
     expect(panel).toContain('await run(values)'); // gửi nguyên values như cũ
     expect(read('src/app/bao-hiem-y-te/page.tsx')).toContain("catalogColumns: 'yb'");
