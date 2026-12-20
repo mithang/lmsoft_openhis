@@ -573,6 +573,19 @@ export function foundFlagConsistent(found: unknown, hasData: boolean): boolean {
 }
 
 /**
+ * Có ký tự điều khiển U+0000–U+001F hoặc U+007F không.
+ * dot-2005: vòng lặp charCode thay regex ký tự điều khiển (lint
+ * no-control-regex ở next build) — tương đương hệt khoảng cũ.
+ */
+export function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+/**
  * Đích redirect sau đăng nhập/adopt — CHỈ path tương đối cùng origin.
  * Đệm khoảng trắng quanh path thật vẫn nhận (trim trước); URL tuyệt
  * đối, `//evil`, backslash, trống -> '/'. Dùng chung LoginForm +
@@ -588,7 +601,7 @@ export function resolveSafeNextPath(next: string | null | undefined): string {
     // dot-1662: mọi ký tự điều khiển (không chỉ tab/CR/LF) và dấu
     // phân cách mã hóa ngay sau '/' ('/%2f', '/%5c', '/%2e%2e')
     // từng qua guard rồi router/server chuẩn hoá thành đường khác.
-    /[\u0000-\u001f\u007f]/.test(target) ||
+    hasControlChar(target) ||
     !target.startsWith('/') ||
     target.startsWith('//') ||
     /^\/%(?:2f|5c|2e)/i.test(target) ||

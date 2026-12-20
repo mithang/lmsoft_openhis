@@ -152,7 +152,7 @@ export function formatRoundingDate(value: unknown): string {
   // ('2024-10-6'/'2024/10/16 08:30') cùng ngày thật từng giữ
   // nguyên văn thay dd/mm/yyyy như dạng chuẩn.
   const m =
-    /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(v);
+    /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(v);
   if (!m) return v;
   if (
     m[4] !== undefined &&

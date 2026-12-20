@@ -1,4 +1,5 @@
 /** Env server-side cho BFF. Lỗi rõ ràng nếu thiếu — không default lén sang host khác. */
+import { hasControlChar } from './text-normalize';
 // dot-1597: env URL/AppId/tài khoản đệm trim, chỉ-khoảng-trắng =
 // thiếu/mặc định (trước: URL đệm fetch lỗi, AppId trắng gửi nguyên
 // văn). Mật khẩu/secret giữ nguyên văn — chỉ trắng mới coi thiếu.
@@ -36,7 +37,11 @@ function envUrl(name: string, example: string): string {
     parsed.password !== '' ||
     v.includes('?') ||
     v.includes('#') ||
-    /[\s\\\u0000-\u001f\u007f]/.test(v) ||
+    // dot-2005: hasControlChar (charCode) thay phần ký tự điều
+    // khiển trong regex cũ (lint no-control-regex) — hợp với
+    // [\s\\] vẫn chặn đúng khoảng trắng/backslash/control như cũ.
+    /[\s\\]/.test(v) ||
+    hasControlChar(v) ||
     authority.includes('@')
   ) {
     throw new Error(`Cấu hình ${name} không hợp lệ (vd ${example})`);
