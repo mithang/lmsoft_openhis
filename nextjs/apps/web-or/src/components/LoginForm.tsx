@@ -5,9 +5,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
 import { firstNonEmptyText } from '@/lib/or-lookup';
-import { resolveSafeNextPath } from '@/lib/safe-next';
+import { resolveSafeNextPath, resolveSsoLoginUrl } from '@/lib/safe-next';
 
-const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
+// dot-1885: trim/trắng=mặc định/strip '/' cuối như env server dot-1879
+// (fix-forward dot-1879-verify) — helper thuần lib/safe-next.
+const SSO_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
 
 export function LoginForm() {
   const router = useRouter();

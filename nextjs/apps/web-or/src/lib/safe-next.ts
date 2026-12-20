@@ -16,3 +16,20 @@ export function resolveSafeNextPath(next: string | null | undefined): string {
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
   return next;
 }
+
+/**
+ * URL cổng SSO cho link "Mở trang đăng nhập chung" ở LoginForm (client
+ * nên đọc NEXT_PUBLIC_SSO_URL, không dùng được ssoUrl() server-side
+ * trong lib/env). dot-1885 (fix-forward tùy chọn của dot-1879-verify):
+ * bản sao sót trim env dot-1879 — env đệm khoảng trắng (dán từ
+ * .env/compose) qua `??` rồi href `${SSO_URL}/Login/Index` hỏng oan,
+ * env rỗng/toàn khoảng trắng không về mặc định (`??` không bắt '   '
+ * nên href thành '   /Login/Index'), `/` cuối thành `//Login/Index`.
+ * Trim + trắng/rỗng = mặc định cũ + strip `/` cuối như các URL trong
+ * lib/env; giá trị thật không đệm giữ nguyên.
+ */
+export function resolveSsoLoginUrl(raw: string | null | undefined): string {
+  const v = raw?.trim();
+  if (!v) return 'http://127.0.0.1:5208';
+  return v.replace(/\/+$/, '');
+}
