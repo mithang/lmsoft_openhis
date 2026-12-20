@@ -116,11 +116,19 @@ export function ChungTuForm({
     // nên setBusy(false) ở đây không mở khóa giữa lúc đang lưu.
     numberSeq.current += 1;
     setBusy(false);
+    // Vô hiệu lần tải danh mục đang chờ ngay đồng bộ: response
+    // mode cũ về trong khe giữa clear dưới đây và effect
+    // loadOptions(mode) dispatch sau commit không nạp lại option
+    // mode cũ dưới nhãn mode mới.
+    optionsSeq.current += 1;
     // Xóa danh mục mode cũ: lúc chờ tải mode mới (hoặc tải lỗi)
     // dropdown không còn option mode cũ dưới nhãn mode mới để
     // chọn nhầm crkfs khác mode.
     setCrkfsOptions([]);
     setSuppliers([]);
+    // Bấm lại đúng mode hiện tại: effect không chạy lại vì mode
+    // không đổi, nên tự nạp lại danh mục vừa xóa/vô hiệu ở trên.
+    if (m === mode) void loadOptions(m);
     setHeader({ pdh: '', deliveryNo: '', crkfs: '', partnerId: '' });
     setLines([emptyChungTuLine()]);
     setNotice('');

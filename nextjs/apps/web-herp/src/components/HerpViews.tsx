@@ -1295,10 +1295,14 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
               ? [{ value: ackValue, label: ackLabel ?? ackValue }, ...options]
               : options;
             setDynamicOptions((prev) => ({ ...prev, [refreshField.name]: mergedOptions }));
+            // Chụp lại tươi nhất sau await nạp option: sửa ô tìm
+            // kiếm trong lúc chờ nạp pdId (sau ack) không bị
+            // setSearch(nextSearch) từ snapshot cũ hoàn tác.
+            const freshSearch = searchRef.current;
             nextSearch = {
-              ...search,
+              ...freshSearch,
               [refreshField.name]: herpRefreshedSelectValue(
-                search[refreshField.name] ?? '', mergedOptions, ackValue,
+                freshSearch[refreshField.name] ?? '', mergedOptions, ackValue,
               ),
             };
             setSearch(nextSearch);
@@ -1316,6 +1320,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
             );
           }
         }
+        // Refresh lỗi/bị lần mới hơn vượt: nextSearch còn là
+        // snapshot cũ — chụp lại tươi nhất để sửa ô tìm kiếm lúc
+        // chờ nạp option không bị lưới tải theo bộ lọc cũ.
+        if (nextSearch === search) nextSearch = searchRef.current;
         setPage(1);
         await load(1, nextSearch);
       } else {
@@ -1435,6 +1443,11 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       // lại ngay như mở lại Form/Index gốc, không tải lại trang.
       broadcastHerpMutation(config.submitAction);
       closeForm();
+      // Ảnh chụp tươi nhất sau khi lưu xong (như runRowAction
+      // dot-1862): sửa ô tìm kiếm/chuyển trang lúc chờ POST thì
+      // lưới tải lại theo giá trị đang hiện, không closure cũ.
+      const search = searchRef.current;
+      const page = pageRef.current;
       await load(page, search);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu thất bại'));
