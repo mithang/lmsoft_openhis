@@ -5,7 +5,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'SSO — Cổng đăng nhập tập trung | Viet HIS',
   description:
-    'Cổng SSO cổng mới: danh sách hồ sơ chờ kiểm soát chất lượng, chấm điểm, tin nhắn phản hồi, đơn xin bệnh án. Dữ liệu thật qua máy chủ — hệ thống gốc.',
+    'Cổng SSO cổng mới: đăng nhập tập trung, chọn ứng dụng, quản trị người dùng, vai trò, menu, ứng dụng đã đăng ký, nhật ký và thông báo. Dữ liệu thật qua máy chủ — hệ thống gốc.',
   robots: { index: false, follow: false },
 };
 
