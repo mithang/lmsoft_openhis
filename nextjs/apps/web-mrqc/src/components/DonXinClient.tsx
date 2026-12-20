@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { trimmedCode } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -139,23 +140,28 @@ export function DonXinClient() {
             {
               key: 'check',
               header: 'Chọn',
-              render: (r: Row) =>
-                String(r.ApplyStatus) === '0' ? (
+              // dot-1919: khóa chọn là Id đã trim — Id đệm char nguyên
+              // văn vào shbhlist bị BFF phe-duyet từ chối (đoạn đệm/
+              // trùng sau trim); Id trắng/vắng không chọn được.
+              render: (r: Row) => {
+                const id = trimmedCode(r.Id);
+                return String(r.ApplyStatus) === '0' && id !== '' ? (
                   <input
                     type="checkbox"
                     aria-label={`Chọn đơn ${fmt(r.Id)}`}
-                    checked={checked.has(String(r.Id))}
+                    checked={checked.has(id)}
                     onChange={(e) => {
                       const next = new Set(checked);
-                      if (e.target.checked) next.add(String(r.Id));
-                      else next.delete(String(r.Id));
+                      if (e.target.checked) next.add(id);
+                      else next.delete(id);
                       setChecked(next);
                     }}
                     className="h-5 w-5"
                   />
                 ) : (
                   '—'
-                ),
+                );
+              },
             },
             { key: 'id', header: 'Số đơn', render: (r: Row) => fmt(r.Id) },
             { key: 'dept', header: 'Khoa đăng ký', render: (r: Row) => fmt(r.ApplyDeptName ?? r.ApplyDept) },

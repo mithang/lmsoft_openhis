@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
+import { trimmedCode } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -272,7 +273,9 @@ export function HangMucClient() {
                         Id: String(r.Id ?? ''),
                         Name: String(r.Name ?? ''),
                         Bllmbmc: String(r.Bllmbmc ?? ''),
-                        zklx: String(r.zklx ?? ''),
+                        // dot-1919: zklx đệm char điền nguyên văn làm
+                        // select 1/2 trống + BFF enum không trim 400.
+                        zklx: trimmedCode(r.zklx),
                         Score: String(r.Score ?? 0),
                         Remark: String(r.Remark ?? ''),
                         Px: String(r.Px ?? ''),

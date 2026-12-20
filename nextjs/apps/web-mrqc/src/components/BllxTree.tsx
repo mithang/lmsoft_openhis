@@ -6,6 +6,7 @@ import { AppButton, ErrorState, LoadingState } from '@his-next/ui-web';
 import type { BllxRecord, BlmbRecord } from '@/lib/manage-api';
 import { buildBllxTree } from '@/lib/bllx-tree';
 import { normalizeSearchText } from '@/lib/browse-filter';
+import { trimmedCode } from '@/lib/code-match';
 
 /**
  * Cây loại bệnh án → mẫu con (dot-83 #86a).
@@ -144,7 +145,8 @@ export function BllxTree() {
       ? { title: 'Chi tiết loại bệnh án', rows: [
           ['Tên loại', fmt(selectedType.Bllxmc)],
           ['Mã loại', fmt(selectedType.Bllx)],
-          ['Là gốc', fmt(selectedType.IsRoot) === '1' ? 'Gốc' : fmt(selectedType.IsRoot)],
+          // dot-1919: IsRoot chuỗi đệm '1   ' trim trước khi so nhãn.
+          ['Là gốc', trimmedCode(selectedType.IsRoot) === '1' ? 'Gốc' : fmt(selectedType.IsRoot)],
         ] as [string, string][] }
       : null;
 

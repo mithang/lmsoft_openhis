@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
+import { dedupeRowsByTrimmedCode, trimmedCode } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -102,10 +103,14 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       if (seq !== seqRef.current) return;
       if (!res.ok || !json?.ok || !Array.isArray(json.data))
         throw new Error(json?.error ?? `Không tải được bảng chấm điểm (HTTP ${res.status})`);
-      setRows(json.data);
+      // dot-1919: dedupe dòng theo Code đã trim giữ dòng đầu — hai
+      // dòng '1'/'1   ' trước đây hai ô qxs riêng rồi BFF trim Code +
+      // kiểm trùng sau trim từ chối cả lần lưu.
+      const deduped = dedupeRowsByTrimmedCode(json.data, 'Code');
+      setRows(deduped);
       setLoadedFor(requested);
       const init: Record<string, string> = {};
-      for (const r of json.data) init[String(r.Code)] = String(r.qxs ?? 0);
+      for (const r of deduped) init[trimmedCode(r.Code)] = String(r.qxs ?? 0);
       setQxs(init);
     } catch (e) {
       if (seq !== seqRef.current) return;
@@ -119,7 +124,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
 
   async function save() {
     // dot-321: ô Số lỗi nằm ngoài form nên min/max gốc không chặn khi bấm nút; chặn trống/âm/vượt 20 tiếng Việt, không gọi API.
-    const bad = rows.find((r) => { const v = (qxs[String(r.Code)] ?? '').trim(); return v === '' || !Number.isInteger(Number(v)) || Number(v) < 0 || Number(v) > 20; });
+    const bad = rows.find((r) => { const v = (qxs[trimmedCode(r.Code)] ?? '').trim(); return v === '' || !Number.isInteger(Number(v)) || Number(v) < 0 || Number(v) > 20; });
     if (bad) { setError(`Trường Số lỗi hạng mục ${fmt(bad.Code)} phải là số nguyên từ 0 đến 20`); setMessage(null); return; }
     if (!loadedFor) { setError('Chưa tải bảng chấm điểm thành công — tải bảng rồi mới lưu được'); setMessage(null); return; }
     // dot-1616: đích ghi là loại mẫu + hồ sơ của bảng đã tải, không phải ô nhập hiện tại.
@@ -129,11 +134,11 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
     setMessage(null);
     try {
       const entity = rows.map((r) => ({
-        Code: String(r.Code ?? ''),
+        Code: trimmedCode(r.Code),
         Name: String(r.Name ?? ''),
         Remark: String(r.Remark ?? ''),
         Score: typeof r.Score === 'number' ? r.Score : Number(r.Score ?? 0),
-        qxs: Number(qxs[String(r.Code)] ?? 0),
+        qxs: Number(qxs[trimmedCode(r.Code)] ?? 0),
         BlmbId: saveBllx,
         Zyh: saveZyh,
       }));
@@ -249,8 +254,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
                   max="20"
                   step="1"
                   aria-label={`Số lỗi hạng mục ${fmt(r.Code)}`}
-                  value={qxs[String(r.Code)] ?? '0'}
-                  onChange={(e) => setQxs({ ...qxs, [String(r.Code)]: e.target.value })}
+                  value={qxs[trimmedCode(r.Code)] ?? '0'}
+                  onChange={(e) => setQxs({ ...qxs, [trimmedCode(r.Code)]: e.target.value })}
                   className="min-h-[44px] w-24 rounded-md border border-slate-300 px-2 text-base"
                 />
               ),
@@ -259,7 +264,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
           ]}
           rows={rows}
           loading={loading}
-          getRowKey={(r: Row, i: number) => `${String(r.Code ?? i)}`}
+          getRowKey={(r: Row, i: number) => trimmedCode(r.Code) || `row-${i}`}
           emptyTitle={
             loadError
               ? 'Chưa tải được bảng chấm điểm'
