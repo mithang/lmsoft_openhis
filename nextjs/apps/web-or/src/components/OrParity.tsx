@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { actionSuccessText, columnCellText, firstNonEmptyText, gridPageRows, isEmptyCellValue, lookupNestedRows, lookupObjectRows, orRowKey, resolveSelectDisplay, trimmedFieldValues, type LookupNestedSection } from '@/lib/or-lookup';
 import type { CatalogOption } from '@/lib/or-catalog-options';
+import { numberFieldErrorKind, numberFieldErrorMessage } from '@/lib/number-field';
 
 /**
  * dot-152 — component parity OR: gọi BFF /api/or/parity (allowlist) tới
@@ -88,6 +89,8 @@ export interface Field {
   defaultValue?: string;
   /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any'. */
   step?: string;
+  /** dot-2097: trần ký tự chuỗi gốc (oporder string tối đa 2 backend). */
+  maxLength?: number;
 }
 
 function initialValues(fields: Field[]): Record<string, string> {
@@ -95,15 +98,21 @@ function initialValues(fields: Field[]): Record<string, string> {
 }
 
 /** dot-289: chặn trống bắt buộc + số âm/không hữu hạn bằng thông báo tiếng Việt
- * (form noValidate, không để validation gốc trình duyệt hiện theo locale). */
+ * (form noValidate, không để validation gốc trình duyệt hiện theo locale).
+ * dot-2097: số phân loại int32/decimal theo step (hex/scientific/lẻ/trần
+ * qua numberFieldErrorKind); chuỗi quá maxLength gốc chặn trước confirm
+ * thay lỗi backend mờ (oporder >2 ký tự). */
 function validateFields(fields: Field[], values: Record<string, string>): string | null {
   const missing = fields.find((f) => f.required && !(values[f.name] ?? '').trim());
   if (missing) return `Vui lòng nhập ${missing.label}`;
-  const badNum = fields.find(
-    (f) => f.type === 'number' && (values[f.name] ?? '').trim() !== '' &&
-      (!Number.isFinite(Number(values[f.name])) || Number(values[f.name]) < 0),
+  const badNum = fields
+    .map((f) => ({ f, kind: f.type === 'number' ? numberFieldErrorKind(f.step, values[f.name] ?? '') : null }))
+    .find((x) => x.kind !== null);
+  if (badNum?.kind) return numberFieldErrorMessage(badNum.f.label, badNum.kind);
+  const tooLong = fields.find(
+    (f) => f.maxLength !== undefined && (values[f.name] ?? '').length > f.maxLength,
   );
-  if (badNum) return `Trường ${badNum.label} phải là số không âm`;
+  if (tooLong) return `Trường ${tooLong.label} tối đa ${tooLong.maxLength} ký tự`;
   return null;
 }
 
@@ -138,6 +147,7 @@ function FieldControl({ f, value, onChange, required }: {
       type={f.type ?? 'text'}
       min={f.type === 'number' ? 0 : undefined}
       step={f.type === 'number' ? (f.step ?? 'any') : undefined}
+      maxLength={f.maxLength}
       placeholder={f.placeholder}
       required={required}
       value={value}

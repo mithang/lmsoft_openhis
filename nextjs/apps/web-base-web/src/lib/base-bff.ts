@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
 import { getSession, SESSION_COOKIE } from './session';
+import { intParamOf } from './int-param';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -54,10 +55,14 @@ async function dispatch(
   try {
     const payload = sanitizeBasePayload(rawInput);
     // page/rows từ query là chuỗi — ép số cho backend Pagination.
+    // dot-2097: Number() trần nhận page=0x10->16/1e2->100/1.5->1 và
+    // chuỗi nguyên khổng lồ thành 1e20 xuống bind Pagination int?
+    // gốc tràn mờ; chỉ nguyên thập phân thuần trong trần int32 mới
+    // qua (intParamOf dot-2086), còn lại về mặc định cũ page 1/rows 20.
     for (const k of ['page', 'rows']) {
       if (typeof payload[k] === 'string') {
-        const n = Number(payload[k]);
-        payload[k] = Number.isFinite(n) && n > 0 ? Math.trunc(n) : k === 'page' ? 1 : 20;
+        const n = intParamOf(payload[k], NaN);
+        payload[k] = n > 0 && n <= 2147483647 ? n : k === 'page' ? 1 : 20;
       }
     }
     // Base Web là bản Areas: chẩn đoán/chứng hậu/mục từ điển là danh mục
