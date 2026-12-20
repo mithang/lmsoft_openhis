@@ -148,7 +148,7 @@ export function YyQueryView() {
 
   // dot-1965: sửa điều kiện tra cứu lúc search/detail đang chờ
   // thì kết quả/lỗi của bộ điều kiện cũ không hiện dưới điều
-  // kiện mới (như StockSearch updateFilter): vô hiệu pending +
+  // kiện mới: vô hiệu pending +
   // tắt loading ngay, finally lần cũ bị guard nên không kẹt/
   // không tắt loading lần tra mới. Sửa khi không chờ giữ lưới
   // đã áp như cũ (applied đệm), bấm Tra cứu mới áp điều kiện mới.
