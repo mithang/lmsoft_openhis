@@ -163,8 +163,8 @@ export function CisWorkspace({ slug }: { slug: string }) {
                   <tr key={i} className="border-b border-slate-100">
                     {cols.map((c, ci) => (
                       <td key={`${c}-${ci}`} className="max-w-[240px] truncate px-3 py-2 text-slate-800">
-                        {/* dot-1578: ô trống/trắng hiện '—', đệm trim. dot-1913: cột ngày/tên/mã chứng minh được (workspaceCellArg) boolean/mảng/object sai kiểu -> '—'; cột boolean/mảng thật + cột lạ giữ nguyên, không blanket. */}
-                        {formatCellValue(workspaceCellArg(r[c], c), c)}
+                        {/* dot-1578: ô trống/trắng hiện '—', đệm trim. dot-1913: cột ngày/tên/mã chứng minh được (workspaceCellArg) boolean/mảng/object sai kiểu -> '—'; cột boolean/mảng thật + cột lạ giữ nguyên, không blanket. dot-1931: truyền slug để xb/zt chỉ chuẩn hoá ở workspace VO string. */}
+                        {formatCellValue(workspaceCellArg(r[c], c, slug), c)}
                       </td>
                     ))}
                   </tr>

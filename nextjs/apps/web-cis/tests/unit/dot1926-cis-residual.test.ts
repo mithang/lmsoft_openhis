@@ -105,7 +105,7 @@ describe('dot-1926 CisWorkspace trạng thái/cờ/giới tính theo VO gốc', 
       'export function sexLabel(sex: string | number | null | undefined): string {',
     );
     const ws = src('components/CisWorkspace.tsx');
-    expect(ws).toContain('{formatCellValue(workspaceCellArg(r[c], c), c)}');
+    expect(ws).toContain('{formatCellValue(workspaceCellArg(r[c], c, slug), c)}');
     expect(src('components/LisPacsBrowser.tsx')).toContain(
       "key: 'yjbz', header: 'Có yêu cầu'",
     );

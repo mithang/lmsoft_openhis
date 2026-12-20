@@ -112,17 +112,60 @@ const WORKSPACE_SCALAR_COLUMNS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * dot-1931: xb/zt phân xử theo slug workspace + VO gốc, không theo
+ * tên toàn cục (bool xb SysDepartmentBindingVO Sett, bool zt
+ * SurgeryEntity vẫn tồn tại ngoài các slug này). xb string hiển thị
+ * trong slice-10: QueueInfo hang-doi, ClinicApplyInfoVO hoi-chan/
+ * lich-hen-phong-kham, OperatPatVO chi-dinh-phau-thuat,
+ * OutpatientDetailVO tra-cuu-ngoai-tru; xb string ngoài slice-10
+ * hiện tại: OutpatientNursequeryVO dieu-duong-ngoai-tru. zt string
+ * (ngoài slice-10 hiện tại, phòng thủ khi mở rộng cột/row subset):
+ * QueueInfo/ClinicApplyInfoVO như trên, SysStaffEntity he-thong,
+ * InPatientPatientSearchVO benh-an-goc/nhap-vien, ReportConfigVO
+ * bao-cao, InpatientDietBaseEntity tu-van-dinh-duong,
+ * InpatientVitalSignsEntity (base của Dto) sinh-hieu. Gender
+ * KHÔNG có slug nào: he-thong SysStaffEntity bool? Gender là
+ * boolean thật, giữ Có/Không. Slug lạ/thiếu slug giữ nguyên cũ.
+ */
+const WORKSPACE_SLUG_SCALAR_COLUMNS: ReadonlyMap<
+  string,
+  ReadonlySet<string>
+> = new Map([
+  ['hang-doi', new Set(['xb', 'zt'])],
+  ['hoi-chan', new Set(['xb', 'zt'])],
+  ['lich-hen-phong-kham', new Set(['xb', 'zt'])],
+  ['chi-dinh-phau-thuat', new Set(['xb'])],
+  ['tra-cuu-ngoai-tru', new Set(['xb'])],
+  ['dieu-duong-ngoai-tru', new Set(['xb'])],
+  ['he-thong', new Set(['zt'])],
+  ['benh-an-goc', new Set(['zt'])],
+  ['nhap-vien', new Set(['zt'])],
+  ['bao-cao', new Set(['zt'])],
+  ['tu-van-dinh-duong', new Set(['zt'])],
+  ['sinh-hieu', new Set(['zt'])],
+]);
+
+/**
  * Đối số ô CisWorkspace đưa vào formatCellValue (dot-1913): chuỗi
  * đệm trim/trắng -> null như dot-1578; cột ngày/tên/mã ở trên mà
  * boolean/mảng/object sai kiểu -> null (hiện '—' thay Có/Không/
  * JSON thô), số (kể cả 0) giữ nguyên như cũ; cột còn lại truyền
- * thẳng để boolean/mảng thật không đổi.
+ * thẳng để boolean/mảng thật không đổi. dot-1931: thêm slug tùy
+ * chọn để xb/zt chỉ chuẩn hoá ở workspace VO string đã chứng minh.
  */
-export function workspaceCellArg(value: unknown, column: string): unknown {
+export function workspaceCellArg(
+  value: unknown,
+  column: string,
+  slug?: string,
+): unknown {
   if (typeof value === 'string') return value.trim() || null;
+  const col = column.trim().toLowerCase();
   if (
     typeof value !== 'number' &&
-    WORKSPACE_SCALAR_COLUMNS.has(column.trim().toLowerCase())
+    (WORKSPACE_SCALAR_COLUMNS.has(col) ||
+      (slug !== undefined &&
+        (WORKSPACE_SLUG_SCALAR_COLUMNS.get(slug.trim())?.has(col) ??
+          false)))
   ) {
     return null;
   }
