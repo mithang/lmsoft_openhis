@@ -24,8 +24,12 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined) return '—';
-  return String(v).trim() || '—'; // dot-1966
+  // dot-2049: object/bool/số không hữu hạn không hiện thô
+  // ('[object Object]'/'true'/'Infinity'); chuỗi đệm trim như cũ.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 /**

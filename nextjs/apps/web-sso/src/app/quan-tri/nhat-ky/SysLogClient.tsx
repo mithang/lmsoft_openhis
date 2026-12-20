@@ -9,7 +9,15 @@ import type { SysLogRow } from '@/lib/sso-admin-shared';
 
 interface Grid { rows: SysLogRow[]; total: number; page: number; records: number }
 const PAGE_ROWS = 20;
-const text = (v: unknown): string => (v === null || v === undefined || v === '' ? '—' : String(v));
+function text(v: unknown): string {
+  // dot-2049: như SsoAdminGrids MRQC dot-2047 — object/bool/trắng
+  // không hiện '[object Object]'/'true'/trắng thô.
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  if (typeof v === 'object') return JSON.stringify(v);
+  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
+  return String(v).trim() === '' ? '—' : String(v);
+}
 
 export function SysLogClient() {
   const [grid, setGrid] = useState<Grid | null>(null);

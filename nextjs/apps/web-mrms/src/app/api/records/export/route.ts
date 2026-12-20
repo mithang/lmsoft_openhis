@@ -70,7 +70,9 @@ export async function GET(req: NextRequest) {
         userCode: operator.userCode ?? operator.rygh,
       },
       '/api/MainRecord/GetGridList',
-      { ksrq, jsrq, bazt, keyword, cykb, page: 1, rows: RECORDS_EXPORT_MAX_ROWS },
+      // dot-2049: xin thừa 1 dòng để detect bị cắt khi payload
+      // không có records/total; CSV vẫn chỉ ghi MAX dòng đầu.
+      { ksrq, jsrq, bazt, keyword, cykb, page: 1, rows: RECORDS_EXPORT_MAX_ROWS + 1 },
       req.cookies.get(SSO_COOKIE)?.value,
     );
     return new NextResponse(buildRecordsCsv(recordsRowsOf(data), recordsTotalOf(data)), {

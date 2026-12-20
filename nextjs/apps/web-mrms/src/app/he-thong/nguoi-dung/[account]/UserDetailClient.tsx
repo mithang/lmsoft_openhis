@@ -23,8 +23,12 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-2049: String(v) thô từng hiện '[object Object]'/'true'/
+  // 'Infinity'/chuỗi đệm; như UsersClient PDS dot-2029/Sett dot-1575.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 /**

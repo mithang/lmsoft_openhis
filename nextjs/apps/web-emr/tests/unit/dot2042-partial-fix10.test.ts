@@ -11,14 +11,15 @@ import { formatLocalDate } from '@/lib/local-date';
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf-8');
 
 describe('dot-2042 EMR partial fix', () => {
-  it('formatLocalDate giữ ngày lịch local, đệm 0', () => {
-    expect(formatLocalDate(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05');
-    expect(formatLocalDate(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
+  it('formatLocalDate giữ ngày lịch bệnh viện ICT, đệm 0 (dot-2049)', () => {
+    // 2026-01-04T17:30Z = 2026-01-05 00:30 ICT.
+    expect(formatLocalDate(new Date('2026-01-04T17:30:00Z'))).toBe('2026-01-05');
+    expect(formatLocalDate(new Date('2026-12-31T16:59:00Z'))).toBe('2026-12-31');
   });
   it('EmrNursingViews145 không còn toISOString().slice cho kssj/jssj', () => {
     const text = read('src/components/EmrNursingViews145.tsx');
     expect(text).not.toContain('toISOString().slice(0, 10)');
-    expect(text).toContain('formatLocalDate(d)');
+    expect(text).toContain('hospitalDateOffset(new Date(), 1)'); // dot-2049 ICT
   });
   it('eligibleColumnCount: vô hướng + ngoài denylist + distinct hoa/thường', () => {
     const rows = [

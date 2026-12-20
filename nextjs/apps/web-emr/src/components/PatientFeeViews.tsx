@@ -12,6 +12,15 @@ import { FEE_ITEMS, SETTLEMENT_COLUMNS, formatFee, hasFeeData } from '@/lib/pati
  * Chỉ đọc; demo trống hiện trống thật, lỗi hiện nguyên văn backend.
  */
 
+function text(v: unknown): string {
+  // dot-2049: String(v) thô từng hiện '[object Object]'/'true'/
+  // 'Infinity'/chuỗi đệm ở ô họ tên/thẻ/bệnh án/đối tượng.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
+}
+
 function ZyhSearch({
   initialZyh,
   onApply,
@@ -131,7 +140,7 @@ export function PatientInsuranceFeeView({ initialZyh = '' }: { initialZyh?: stri
                 ] as [string, unknown][]).map(([label, v]) => (
                   <div key={String(label)} className="rounded-md border border-slate-200 px-3 py-2">
                     <dt className="text-slate-500">{label}</dt>
-                    <dd className="font-medium text-slate-900">{v == null || v === '' ? '—' : String(v)}</dd>
+                    <dd className="font-medium text-slate-900">{text(v)}</dd>
                   </div>
                 ))}
               </dl>
