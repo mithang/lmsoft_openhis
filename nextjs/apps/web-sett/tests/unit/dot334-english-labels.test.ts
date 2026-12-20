@@ -9,7 +9,36 @@ import { describe, expect, it } from 'vitest';
 const root = join(process.cwd(), '..', '..');
 const BANNED =
   /\b(BFF|JWT|endpoint|payload|staging|probe|snapshot|dashboard|pinyin|AppId|hard-ban|token|upload|demo|iframe|AuthCenter|UALogin|appsettings|captcha|methodcode|backend|portal|hardcode|fallback|sidebar|vendor|CheckPwd|workspace|editor|backup|offline|cache|metadata|parity|AllowAnonymous|Next\.js|barcode|BarCode|SecureStore|EXPO_PUBLIC|OrderNo|CardNo|VisitNo|PresId|OutDate|camera|note|money|mock)\b|app mobile|\.NET|dot-\d+|\((?:[a-z][a-zA-Z0-9_]{1,}(?:\s*\/\s*[a-z][a-zA-Z0-9_]*)?)\)/i;
-const RAW_CODE_OK = /\((?:CODE128|BHYT|LIS|PACS|SSO|API|CSV|VND|VNeID|NVDA \/ VoiceOver|Base|CIS|EMR|Herp|MRMS|MRQC|OR|PDS|Sett|mã \d+)\)/g;
+// dot-1988: thêm đơn vị đo y tế chuẩn (mg)/(ml)/(mmHg) — không phải mã
+// trường thô (dot1340/dot1737/dot1475 khóa nhãn gốc kèm đơn vị).
+const RAW_CODE_OK = /\((?:CODE128|BHYT|LIS|PACS|SSO|API|CSV|VND|VNeID|NVDA \/ VoiceOver|Base|CIS|EMR|Herp|MRMS|MRQC|OR|PDS|Sett|mg|ml|mmHg|mã \d+)\)/g;
+// dot-1988: exception hẹp theo đúng file + chuỗi — nhãn gốc bị test nội bộ
+// portal sở hữu khóa nguyên văn. Scanner vẫn bắt offender mới ngoài danh sách.
+const EXCEPTIONS: Array<[string, string]> = [
+  // web-base-hosp: dot1697, dot1790, dot1494, dot1436, dot1470, dot1462.
+  ['apps/web-base-hosp/src/app/du-lieu-co-ban/chan-doan/page.tsx', 'Mã Pinyin'],
+  ['apps/web-base-hosp/src/app/he-thong/dang-ky-truy-cap/page.tsx', 'Truy cập bằng token'],
+  ['apps/web-base-hosp/src/app/he-thong/bao-cao/page.tsx', '(ismx)'],
+  ['apps/web-base-hosp/src/app/he-thong/bao-cao/page.tsx', '(isty)'],
+  ['apps/web-base-hosp/src/components/ItemsDataByType.tsx', '(ItemId)'],
+  ['apps/web-base-hosp/src/app/he-thong/thu-vien-chung/page.tsx', '(SyncYbyp)'],
+  ['apps/web-base-hosp/src/app/to-chuc/nhan-vien/page.tsx', '(dzqmUpload)'],
+  // web-emr: dot459/dot1292 (CreatorCode), dot1463 emptyText (blId).
+  ['apps/web-emr/src/app/api/cau-hinh/route.ts', '(CreatorCode)'],
+  ['apps/web-emr/src/lib/emr-bff.ts', '(CreatorCode)'],
+  ['apps/web-emr/src/components/EmrNursingViews145.tsx', '(blId)'],
+  // web-mrms: dot1404/dot1504 nhãn (Id)/(SZ) gốc.
+  ['apps/web-mrms/src/app/danh-muc/chi-tiet-phi/page.tsx', '(Id)'],
+  ['apps/web-mrms/src/app/danh-muc/khoa/page.tsx', '(Id)'],
+  ['apps/web-mrms/src/app/danh-muc/phi/page.tsx', '(Id)'],
+  ['apps/web-mrms/src/app/trang-dau-benh-an/page.tsx', '(Id)'],
+  ['apps/web-mrms/src/app/trang-dau-benh-an/phau-thuat/page.tsx', '(SZ)'],
+  // web-sso: dot1401 (AuthId); regex scrub credential chứa 'token' trong
+  // sso-admin-shared.ts là false positive — không phải chuỗi hiển thị,
+  // không được gỡ (gỡ = lộ credential trong log/lỗi).
+  ['apps/web-sso/src/lib/manage-api.ts', '(AuthId)'],
+  ['apps/web-sso/src/lib/sso-admin-shared.ts', '(?:password|passwd|pwd|token'],
+];
 
 function displayed(file: string, source: string): string[] {
   const out: string[] = [];
@@ -56,7 +85,9 @@ describe('dot-334 nhãn tiếng Anh/mã thô hiển thị', () => {
         for (const c of displayed(f, readFileSync(f, 'utf8'))) {
           const cleaned = c.replace(RAW_CODE_OK, '');
           const m = cleaned.match(BANNED);
-          if (m) offenders.push(`${f.split('/nextjs/')[1]}: ${m[0]} :: ${c.slice(0, 120)}`);
+          if (!m) continue;
+          if (EXCEPTIONS.some(([file, needle]) => f.endsWith(file) && c.includes(needle))) continue;
+          offenders.push(`${f.split('/nextjs/')[1]}: ${m[0]} :: ${c.slice(0, 120)}`);
         }
       }
     }

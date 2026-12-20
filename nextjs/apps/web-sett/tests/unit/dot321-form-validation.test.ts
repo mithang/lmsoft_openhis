@@ -23,10 +23,13 @@ describe('dot-321 kiểm tra biểu mẫu', () => {
   it('biểu mẫu riêng lẻ SSO/MRQC/cấu hình: noValidate + chặn trống/âm tiếng Việt, không đổi payload', () => {
     const cases: Array<[string, string[]]> = [
       ['web-sso/src/app/quan-tri/menu/MenuWriteClient.tsx', ['<form noValidate', 'Vui lòng nhập Tên menu', 'Vui lòng chọn Mục tiêu', 'Trường Thứ tự phải là số không âm', "ssoAdmin('SubmitMenuForm'"]],
-      ['web-sso/src/app/quan-tri/vai-tro/RoleClient.tsx', ['<form noValidate', 'Vui lòng nhập Tên vai trò', 'Vui lòng nhập Tổ chức', 'Trường Thứ tự phải là số không âm', "ssoAdmin<string>('SubmitRoleForm'"]],
+      // dot-1988: ô Tổ chức readOnly/disabled — backend ghi đè OrganizeId
+      // theo phiên (dot-1459), không chặn "Vui lòng nhập Tổ chức" (chặn =
+      // tái tạo bug cũ). Khóa đúng hành vi: placeholder phiên + readOnly.
+      ['web-sso/src/app/quan-tri/vai-tro/RoleClient.tsx', ['<form noValidate', 'Vui lòng nhập Tên vai trò', 'disabled readOnly value={form.organizeId}', 'placeholder="Tổ chức của phiên đăng nhập"', 'Trường Thứ tự phải là số không âm', "ssoAdmin<string>('SubmitRoleForm'"]],
       ['web-sso/src/app/quan-tri/ung-dung/AppsClient.tsx', ['<form noValidate', 'Vui lòng nhập Mã ứng dụng', 'Vui lòng nhập Tên ứng dụng', "ssoAdmin('AddApplication'"]],
       ['web-sso/src/app/workspace/WorkspaceClient.tsx', ['<form noValidate', 'Vui lòng nhập Tên menu ghim', 'Vui lòng nhập Đường dẫn', "ssoAdmin('SaveShortcutMenu'"]],
-      ['web-mrqc/src/components/ChamDiemClient.tsx', ['phải là số từ 0 đến 20', "fetch('/api/qc/cham-diem'"]],
+      ['web-mrqc/src/components/ChamDiemClient.tsx', ['phải là số nguyên từ 0 đến 20', "fetch('/api/qc/cham-diem'"]],
       ['web-mrqc/src/components/TinNhanClient.tsx', ['<form noValidate onSubmit={send}', 'Vui lòng chọn Người nhận', 'Vui lòng nhập Nội dung phản hồi', "fetch('/api/qc/tin-nhan/gui'"]],
       ['web-mrqc/src/components/SysConfigClient.tsx', ['noValidate', 'Vui lòng nhập Mã cấu hình', 'Vui lòng nhập Giá trị mới']],
       ['web-emr/src/components/SysConfigClient.tsx', ['noValidate', 'Vui lòng nhập Mã cấu hình', 'Vui lòng nhập Giá trị mới']],
@@ -38,6 +41,6 @@ describe('dot-321 kiểm tra biểu mẫu', () => {
     }
     // Chấm điểm: chặn phải nằm trước POST lưu điểm.
     const cham = read('web-mrqc/src/components/ChamDiemClient.tsx');
-    expect(cham.indexOf('phải là số từ 0 đến 20')).toBeLessThan(cham.indexOf("method: 'POST'"));
+    expect(cham.indexOf('phải là số nguyên từ 0 đến 20')).toBeLessThan(cham.indexOf("method: 'POST'"));
   });
 });
