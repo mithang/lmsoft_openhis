@@ -161,20 +161,53 @@ function sanitizeArray(input: unknown[], key: string): unknown[] {
   return input.map((item) => {
     if (Array.isArray(item)) return sanitizeArray(item, key);
     if (item && typeof item === 'object') {
-      return sanitizeRecord(item as Record<string, unknown>);
+      return sanitizeRecord(item as Record<string, unknown>, false, false);
     }
     return item;
   });
 }
 
-function sanitizeRecord(input: Record<string, unknown>): Record<string, unknown> {
+function sanitizeRecord(
+  input: Record<string, unknown>,
+  inEntity = false,
+  topLevel = true,
+): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
     if (BASE_FORBIDDEN_FIELDS.has(k.toLowerCase())) continue;
     // dot-523 (CARRY dot-517 #3): bỏ `__proto__` mọi cấp — gán out['__proto__']
     // sẽ đổi prototype của object kết quả thay vì tạo khóa thường.
     if (k === '__proto__') continue;
-    if (v === undefined || v === null) continue;
+    if (v === undefined || v === null) {
+      // dot-1496: entity.ParentId: null tường minh là lệnh xóa cấp cha
+      // (backend Ent overlay: field vắng mặt giữ cha cũ, null tường minh
+      // mới xóa; Department/ItemsType ParentId string, ChargeCategory
+      // int?, Organize bắt buộc nên backend tự chặn null). dot-1533:
+      // thêm entity.zxks: null (xóa khoa thực hiện mặc định tùy chọn
+      // của SysChargeItem khi sửa, mirror ParentId); dot-1543 thêm
+      // entity.sqlx: null (xóa loại đăng ký tùy chọn, cùng form gốc);
+      // dot-1552 thêm entity.zdlx: null (xóa loại chẩn đoán tùy chọn
+      // SysDiagnosis, select DiagnosisType không required như gốc);
+      // dot-1604 thêm entity.kzr_gh/hsz_gh/kfzlsz_gh: null (xóa
+      // trưởng khoa/y tá trưởng/trưởng KTV PHCN tùy chọn của Ward,
+      // selector Ward_Selectzccx xz=1/2/3 không required như gốc);
+      // dot-1635 thêm entity.mzprintreportcode/mzprintbillcode/
+      // reportdlcode (ChargeCategory, select cây tùy chọn như gốc;
+      // backend mzprint* rỗng -> dlCode của chính bản ghi, reportdlcode
+      // xóa thật null) + entity.mrpc/mryf/ypflCode/zbbz/yptssx/tsypbz
+      // (SysMedicine form-only, selector tùy chọn như gốc);
+      // dot-1644 thêm entity.px/cxjje/dwjls/duration/mrjl/kcyjz/dcxl/
+      // mbxl: null (xóa thật number tùy chọn nullable khi sửa như gốc
+      // post rỗng; sn/zfbl/pfj gửi 0 nên không vào danh sách null);
+      // dot-1842 fix-forward verify dot-1829 thêm entity.ybksbm: null
+      // (xóa mã khoa quốc gia tùy chọn Department, selector Occupation
+      // dot-1829; thiếu mục này sanitize bỏ null nên xóa không tới
+      // backend, regression so với đường '' của text cũ dot-1613).
+      // Null ở mọi vị trí khác (kể cả cấp cao nhất/trong mảng/entity
+      // lồng khác) vẫn bị bỏ như cũ.
+      if (v === null && inEntity && ['parentid', 'zxks', 'sqlx', 'zdlx', 'ybksbm', 'kzr_gh', 'hsz_gh', 'kfzlsz_gh', 'mzprintreportcode', 'mzprintbillcode', 'reportdlcode', 'mrpc', 'mryf', 'ypflcode', 'zbbz', 'yptssx', 'tsypbz', 'px', 'cxjje', 'dwjls', 'duration', 'mrjl', 'kcyjz', 'dcxl', 'mbxl'].includes(k.toLowerCase())) out[k] = null;
+      continue;
+    }
     if (typeof v === 'string') {
       if (v.length > 200_000) throw new Error(`Tham số ${k} quá dài`);
       // Ngày rỗng bỏ khỏi payload: backend DateTime? binding '' fail (dot-145).
@@ -186,7 +219,13 @@ function sanitizeRecord(input: Record<string, unknown>): Record<string, unknown>
       out[k] = sanitizeArray(v, k);
     } else if (typeof v === 'object') {
       // entity lồng nhau cũng phải bỏ identity/OrganizeId client khai.
-      out[k] = sanitizeRecord(v as Record<string, unknown>);
+      // Chỉ object đúng tên 'entity' ở cấp payload mới được giữ
+      // ParentId: null (dot-1496); object lồng sâu hơn thì không.
+      out[k] = sanitizeRecord(
+        v as Record<string, unknown>,
+        topLevel && k.toLowerCase() === 'entity',
+        false,
+      );
     }
   }
   return out;

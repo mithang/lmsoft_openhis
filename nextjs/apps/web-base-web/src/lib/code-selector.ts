@@ -1,0 +1,334 @@
+/**
+ * dot-1515 — selector mã nghiệp vụ cho form CRUD BaseWeb (residual
+ * dot-1506: form còn nhập tay jx/dlCode/sfdlCode/sfflCode).
+ *
+ * Bằng chứng gốc .NET (form/selector/action đều đã trong
+ * BASE_READ_ACTIONS, không mở rộng allowlist):
+ * - jx (SysMedicine/SysMedicineAdd.cshtml): ô jxmc floating selector
+ *   /SysMedicineFormulation/GetListSelectJson, chọn ghi jx=jxCode,
+ *   hiện jxmc; repo GetValidList xt_ypjx zt='1' {jxCode, jxmc}.
+ * - dlCode (thuốc, cùng form): <select required> bindSelect
+ *   /ChargeCategory/GetTreeSelectJson?organizeId=<org bản ghi>, mặc
+ *   định treeidFieldName="Code" → node {id=dlCode, text=dlmc,
+ *   value=dlCode, parentId=dlCode cha}.
+ * - sfdlCode (SysChargeItem/Form.cshtml): <select required> bindSelect
+ *   cùng ChargeCategory_GetTreeSelectJson như dlCode.
+ * - sfflCode (RehabChargeItem/Form.cshtml): <select required>
+ *   bindSelect /RehabChargeItem/GetsfflBindSelect?OrganizeId=<org>;
+ *   backend Node(Code, Name, Code, "0") → {id=Code, text=Name,
+ *   value=Code, parentId="0"}.
+ * - zxks (dot-1533, SysChargeItem/Form.cshtml): <select> không
+ *   required bindSelect /Department/GetTreeSelectJson?organizeId=
+ *   <org>, mặc định treeidFieldName="Code" → node {id=Code khoa,
+ *   text=Name khoa}; action đã allowlist, chi tiết đã tra tên
+ *   dot-1433 nhưng form CRUD chưa có field. Chọn rỗng khi sửa
+ *   xóa thật qua null tường minh (isCodeSelectorCleared).
+ * - sqlx (dot-1543, SysChargeItem/Form.cshtml "Loại đăng ký"):
+ *   <select> không required bindSelect /ItemsData/GetSelectJson
+ *   param code="ExamTypeID" → node {id=Code, text=Name} mục
+ *   Sys_ItemsDetail zt='1' (org '*' hoặc org phiên); action
+ *   ItemsData_GetSelectJson đã allowlist 'rows'. Chọn rỗng khi
+ *   sửa xóa thật null tường minh như zxks.
+ * - zdlx (dot-1552, SysDiagnosis/Form.cshtml Base.Web "Loại chẩn
+ *   đoán"): <select> không required bindSelect
+ *   /ItemsData/GetSelectJson param code="DiagnosisType" → node
+ *   {id=Code, text=Name} như sqlx; CRUD Next trước đây chưa có
+ *   field zdlx lẫn icd10fjm (form/grid gốc đều có). Chọn rỗng khi
+ *   sửa xóa thật null tường minh như zxks/sqlx.
+ * - ybksbm (dot-1829, Department/Form.cshtml HOSP.Web "Mã khoa
+ *   quốc gia"): ô text tùy chọn + floating selector
+ *   /ItemsData/GetSelectJson code="Occupation" (caption "Khoa
+ *   quốc gia", cột id/text, chọn ghi ybksbm=data-id) như sqlx/zdlx
+ *   {id=Code, text=Name}; action đã allowlist 'rows'. Trước đây
+ *   form Next nhập tay mã (dot-1613). Chọn rỗng khi sửa xóa thật
+ *   null tường minh như zxks/sqlx ('ybksbm' trong allowlist
+ *   null-clear base-actions từ dot-1842 fix-forward verify
+ *   dot-1829); mã cũ ngoài danh sách giữ nguyên fail-soft.
+ * - CategoryCode (dot-1543, Organize/Form.cshtml "Phân loại"):
+ *   <select required> bindSelect /ItemsData/GetSelectJson param
+ *   code="OrganizeType" (không phân biệt tổ chức) → {id=Code,
+ *   text=Name}; grid gốc Index.cshtml hiện tên phân loại qua
+ *   dataItems['OrganizeType']. Trước đây form Next nhập tay mã.
+ * - kzr_gh/hsz_gh/kfzlsz_gh (dot-1604, Ward/Form.cshtml HOSP.Web
+ *   "Trưởng khoa"/"Y tá trưởng"/"Trưởng kỹ thuật viên phục hồi
+ *   chức năng"): floating selector /Ward/Selectzccx xz=1/2/3 chọn
+ *   ghi gh nhân viên (zc zrys/hsz/zlsz, zt='1', cùng tổ chức);
+ *   action Ward_Selectzccx đã allowlist 'rows' sẵn, trả Getcz
+ *   {gh, Name, zc}. Grid gốc hiện 3 cột này và SELECT list nạp
+ *   staff.Name alias đúng 3 field (cột hiện tên; form sửa nạp mã
+ *   gh thật qua Ward_GetFormJson FindEntity). Tùy chọn như gốc:
+ *   chọn rỗng khi sửa xóa thật null tường minh.
+ * - mzprintreportcode/mzprintbillcode/reportdlcode (dot-1635,
+ *   ChargeCategory/Form.cshtml): <select> không required bindSelect
+ *   ChargeCategory_GetTreeSelectJson (dlCode) như sfdlCode, form-only.
+ * - mrpc/mryf/ypflCode/zbbz/yptssx/tsypbz (dot-1635,
+ *   SysMedicineAdd.cshtml): tần suất GetPcSelectJson {id,text}, cách
+ *   dùng GetUsageFloat {yfCode,yfmc}, phân loại thuốc
+ *   SysMedicineClassification_GetListSelectJson {ypflCode,ypflmc},
+ *   đấu thầu/thuộc tính/đặc biệt ItemsData_GetSelectJson code
+ *   MedicineTenderMethod/XT_YP_TSSX/tsypbz {id,text}; đều form-only
+ *   không required như gốc, chọn rỗng khi sửa xóa thật null tường minh.
+ * Payload giữ nguyên: value gửi lên vẫn là mã (jxCode/dlCode/Code)
+ * đúng field cũ; chỉ nhãn hiển thị đổi thành tên. Mã của mục zt='0'
+ * không có trong GetValidList nên khi sửa giữ lựa chọn hiện tại
+ * (fail-soft), không ép đổi, không hiện GUID thô.
+ */
+
+export interface CodeSelectorOption {
+  /** Mã nghiệp vụ thật — giá trị gửi lên đúng field cũ. */
+  value: string;
+  /** Nhãn select: "Tên (mã)", cây thì thụt cấp "— Tên (mã)". */
+  label: string;
+  name: string;
+  parentId: string;
+  depth: number;
+}
+
+export interface CodeSelectorSpec {
+  action: string;
+  params?: Record<string, string>;
+  /** Field chứa mã theo thứ tự ưu tiên (entity jxCode / node id). */
+  valueFields: string[];
+  /** Field chứa tên theo thứ tự ưu tiên (entity jxmc / node text). */
+  labelFields: string[];
+  /** Node cây có parentId là mã cha (ChargeCategory/Rehab) → thụt cấp. */
+  tree?: boolean;
+}
+
+function clean(v: unknown): string {
+  return v === null || v === undefined ? '' : String(v).trim();
+}
+
+function pick(rec: Record<string, unknown>, fields: readonly string[]): string {
+  for (const f of fields) {
+    const s = clean(rec[f]);
+    if (s) return s;
+  }
+  return '';
+}
+
+/**
+ * Rows entity/node → options. Thiếu mã/tên bị bỏ; trùng mã cùng tên
+ * giữ dòng đầu; trùng mã khác tên là mơ hồ → bỏ mã đó khỏi options
+ * (không hiện tên có thể sai; giá trị cũ vẫn giữ qua lựa chọn hiện
+ * tại phía UI). Cây: cha trước con, parentId lạ/tự trỏ/chu trình →
+ * coi như gốc, không mất node. Shape lạ → [] (fail-soft phía UI).
+ */
+export function parseCodeSelectorOptions(
+  data: unknown,
+  spec: Pick<CodeSelectorSpec, 'valueFields' | 'labelFields' | 'tree'>,
+): CodeSelectorOption[] {
+  if (!Array.isArray(data)) return [];
+  interface Node { value: string; name: string; parentId: string }
+  const nodes: Node[] = [];
+  const byValue = new Map<string, Node>();
+  const ambiguous = new Set<string>();
+  for (const raw of data) {
+    if (!raw || typeof raw !== 'object') continue;
+    const rec = raw as Record<string, unknown>;
+    const value = pick(rec, spec.valueFields);
+    const name = pick(rec, spec.labelFields);
+    if (!value || !name || ambiguous.has(value)) continue;
+    const prev = byValue.get(value);
+    if (prev) {
+      if (prev.name !== name) {
+        byValue.delete(value);
+        ambiguous.add(value);
+      }
+      continue;
+    }
+    const parentId = spec.tree ? clean(rec.parentId ?? rec.ParentId) : '';
+    const node: Node = { value, name, parentId: parentId === '0' ? '' : parentId };
+    nodes.push(node);
+    byValue.set(value, node);
+  }
+  const live = nodes.filter((n) => byValue.has(n.value));
+  const children = new Map<string, Node[]>();
+  const roots: Node[] = [];
+  for (const node of live) {
+    const parent =
+      node.parentId && node.parentId !== node.value ? byValue.get(node.parentId) : undefined;
+    if (parent) {
+      const list = children.get(parent.value) ?? [];
+      list.push(node);
+      children.set(parent.value, list);
+    } else {
+      roots.push(node);
+    }
+  }
+  const out: CodeSelectorOption[] = [];
+  const seen = new Set<string>();
+  const walk = (node: Node, depth: number) => {
+    if (seen.has(node.value)) return;
+    seen.add(node.value);
+    out.push({
+      value: node.value,
+      label: `${'— '.repeat(depth)}${node.name} (${node.value})`,
+      name: node.name,
+      parentId: node.parentId,
+      depth,
+    });
+    for (const child of children.get(node.value) ?? []) walk(child, depth + 1);
+  };
+  for (const root of roots) walk(root, 0);
+  for (const node of live) if (!seen.has(node.value)) walk(node, 0);
+  return out;
+}
+
+export function isKnownCode(options: readonly CodeSelectorOption[], code: unknown): boolean {
+  const s = clean(code);
+  return s !== '' && options.some((o) => o.value === s);
+}
+
+/** Cột bảng: "Tên (mã)" khi tra được; lạ/lỗi lookup giữ mã; rỗng → —. */
+export function codeDisplayLabel(options: readonly CodeSelectorOption[], code: unknown): string {
+  const s = clean(code);
+  if (!s) return '—';
+  const found = options.find((o) => o.value === s);
+  if (!found || found.name === s) return s;
+  return `${found.name} (${s})`;
+}
+
+/**
+ * Chặn trước POST khi giá trị MỚI đổi sang mã không thuộc selector
+ * (kể cả lookup lỗi/rỗng mà somehow đổi được). Giữ nguyên mã cũ
+ * ngoài danh sách (zt='0'/dữ liệu cũ) hoặc chọn rỗng (required do
+ * luật required cũ xử lý) thì không chặn — fail-soft giữ mã cũ.
+ */
+export function isUnknownChangedCode(
+  options: readonly CodeSelectorOption[],
+  initial: unknown,
+  current: unknown,
+): boolean {
+  const v = clean(current);
+  if (!v || v === clean(initial)) return false;
+  return !isKnownCode(options, v);
+}
+
+/**
+ * dot-1525 — selector checkbox nhiều mã cho rowAction (residual
+ * dot-1515: prompt yfCode nhập tay 1 mã). Bằng chứng gốc:
+ * SysMedicineFormulation/CorrelationUsage.cshtml là cây checkbox
+ * showcheck=true nạp /SysMedicineFormulation/GetDosageTree?jxCode=
+ * <jxCode dòng>, submit postData.yfCode =
+ * String(tree.getCheckedValues()) (chuỗi mã ngăn phẩy, rỗng =
+ * bỏ hết liên hệ) tới submitUsage?jxCode=<jxCode>. Backend API
+ * SysMedicineFormulation_GetDosageTree (đã allowlist 'any') trả
+ * node {id=yfId, text=yfmc, value=yfCode, checkstate=số lần mã
+ * có trong liên hệ hiện tại} cho cách dùng zt='1';
+ * SysMedicineFormulation_SubmitUsage (đã allowlist 'ack') đọc
+ * jxCode + yfCode (PList) rồi repo xóa/ghi lại theo jxCode.
+ * Payload giữ nguyên: gửi mã yfCode ngăn phẩy đúng field cũ,
+ * chỉ nhãn checkbox hiện tên. Cách dùng zt='0' không có trong
+ * cây gốc nên lưu sẽ ghi đúng tập đã chọn như gốc (UI ghi rõ).
+ */
+export interface CheckedCodeOption {
+  /** Mã nghiệp vụ thật — giá trị gửi lên đúng field cũ. */
+  value: string;
+  /** Nhãn checkbox: "Tên (mã)". */
+  label: string;
+  name: string;
+  /** Đang liên hệ hiện tại (checkstate gốc > 0). */
+  checked: boolean;
+}
+
+function isCheckedState(v: unknown): boolean {
+  if (v === true) return true;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0;
+}
+
+/**
+ * Node cây checkbox → options. Thiếu mã/tên bị bỏ; trùng mã cùng
+ * tên gộp một mục (checked = OR); trùng mã khác tên là mơ hồ →
+ * bỏ mã đó (không hiện tên có thể sai, mirror parse ở trên).
+ * Shape lạ → [] (UI fail-soft: lỗi tải thì không cho lưu, tránh
+ * xóa liên hệ vì danh sách rỗng giả).
+ */
+export function parseCheckedCodeOptions(
+  data: unknown,
+  spec: Pick<CodeSelectorSpec, 'valueFields' | 'labelFields'>,
+): CheckedCodeOption[] {
+  if (!Array.isArray(data)) return [];
+  const byValue = new Map<string, CheckedCodeOption>();
+  const ambiguous = new Set<string>();
+  const out: CheckedCodeOption[] = [];
+  for (const raw of data) {
+    if (!raw || typeof raw !== 'object') continue;
+    const rec = raw as Record<string, unknown>;
+    const value = pick(rec, spec.valueFields);
+    const name = pick(rec, spec.labelFields);
+    if (!value || !name || ambiguous.has(value)) continue;
+    const checked = isCheckedState(rec.checkstate ?? rec.checkState ?? rec.checked);
+    const prev = byValue.get(value);
+    if (prev) {
+      if (prev.name !== name) {
+        byValue.delete(value);
+        ambiguous.add(value);
+        const i = out.indexOf(prev);
+        if (i >= 0) out.splice(i, 1);
+      } else if (checked) {
+        prev.checked = true;
+      }
+      continue;
+    }
+    const opt: CheckedCodeOption = { value, label: `${name} (${value})`, name, checked };
+    byValue.set(value, opt);
+    out.push(opt);
+  }
+  return out;
+}
+
+/**
+ * dot-1533 — bản strict cho panel checkbox (lỗ dot-1525): shape
+ * hỏng phải là lỗi tải, không phải danh sách rỗng giả. Non-array
+ * (null/object/…) hoặc mảng không rỗng mà parse ra 0 options
+ * (node hỏng/thiếu mã-tên/trùng mã mơ hồ hết) → null để UI vào
+ * error + khóa Lưu; mảng [] thật (cây gốc không có cách dùng
+ * zt='1' nào) vẫn là [] hợp lệ → ready, lưu '' đúng gốc.
+ */
+export function checkedCodeOptionsOrNull(
+  data: unknown,
+  spec: Pick<CodeSelectorSpec, 'valueFields' | 'labelFields'>,
+): CheckedCodeOption[] | null {
+  if (!Array.isArray(data)) return null;
+  const options = parseCheckedCodeOptions(data, spec);
+  if (data.length > 0 && options.length === 0) return null;
+  return options;
+}
+
+/**
+ * dot-1533 — xóa thật mã selector tùy chọn khi sửa (zxks khoa
+ * thực hiện mặc định, form gốc SysChargeItem select không
+ * required bindSelect Department/GetTreeSelectJson — action đã
+ * allowlist; dot-1543 sqlx loại đăng ký cùng form, select không
+ * required bindSelect ItemsData/GetSelectJson ExamTypeID;
+ * dot-1552 zdlx loại chẩn đoán SysDiagnosis DiagnosisType):
+ * chọn rỗng mà mã cũ có thật → gửi null tường minh
+ * (backend Ent overlay: vắng mặt giữ cũ, null mới xóa; mirror
+ * dot-1496 ParentId). Tạo mới/required/mã cũ đã rỗng/vẫn chọn
+ * mã → không phải xóa, payload giữ nguyên.
+ */
+export function isCodeSelectorCleared(
+  editingId: unknown,
+  required: boolean | undefined,
+  initial: unknown,
+  current: unknown,
+): boolean {
+  if (!clean(editingId) || required) return false;
+  if (!clean(initial)) return false;
+  return clean(current) === '';
+}
+
+/**
+ * Tập mã đã chọn → chuỗi payload ngăn phẩy theo thứ tự options
+ * gốc, chỉ mã thuộc danh sách (mã lạ bị loại), khử trùng. Rỗng
+ * → '' đúng gốc (bỏ hết liên hệ), không ép required như prompt cũ.
+ */
+export function checkedCodesPayload(
+  options: readonly CheckedCodeOption[],
+  selected: Iterable<string>,
+): string {
+  const sel = new Set([...selected].map((s) => clean(s)).filter(Boolean));
+  return options.filter((o) => sel.has(o.value)).map((o) => o.value).join(',');
+}

@@ -4,7 +4,8 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
-import { lockText, type UserRow } from '../UsersClient';
+import { lockText, ztText, type UserRow } from '../UsersClient';
+import { languageTypeLabel } from '@/lib/code-labels';
 
 interface DetailResponse {
   ok?: boolean;
@@ -22,14 +23,15 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  if (v === null || v === undefined) return '—';
+  return String(v).trim() || '—'; // dot-1966
 }
 
 /**
  * Chi tiết người dùng chỉ-đọc (dot-56 #61): hồ sơ đầy đủ từ row thật qua
  * BFF GET /api/nguoi-dung/[account]. Mục Role và Session ghi rõ chưa có dữ
- * liệu — KHÔNG bịa role, KHÔNG bịa session.
+ * liệu — KHÔNG bịa role, KHÔNG bịa session. dot-1410: không hiện GUID
+ * organizeId/id/topOrganizeId thô (chỉ tên tổ chức).
  */
 export function UserDetailClient({ account }: { account: string }) {
   const [row, setRow] = useState<UserRow | null>(null);
@@ -90,19 +92,16 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={(row.departmentName ?? '').trim() ? `${(row.departmentName ?? '').trim()} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
-        <Field label="Mã tổ chức" value={text(row.organizeId)} />
         <Field
           label="Tên tổ chức"
-          value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
+          value={row.organizeName?.trim() || '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
-        <Field label="Mã người dùng" value={text(row.id)} />
-        <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />
-        <Field label="Ngôn ngữ" value={text(row.languageType)} />
+        <Field label="Ngôn ngữ" value={languageTypeLabel(row.languageType)} />
         <Field
           label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
+          value={`${lockText(row.locked)}${ztText(row.zt)}`}
         />
       </dl>
 

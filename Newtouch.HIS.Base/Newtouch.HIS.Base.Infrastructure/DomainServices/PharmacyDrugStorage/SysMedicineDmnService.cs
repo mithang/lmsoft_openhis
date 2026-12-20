@@ -62,12 +62,15 @@ namespace Newtouch.HIS.DomainServices
 			{
 				return null;
 			}
+			// dot-1598: SELECT nap du 4 cot audit grid goc SysMedicine (CreatorCode/CreateTime/LastModifierCode/LastModifyTime tu xt_yp, VO da khai) cho FE danh-muc-thuoc hideInForm.
+			// dot-1372: SELECT phai nap du cot FE danh-muc-thuoc khai (jx/jl/jldw/px tu xt_yp, ybbz tu xt_ypsx);
+			// thieu thi cot bang trong (jl=0) va form thieu px co the xoa px that khi sua (GetFormJson cung nap x.px).
 			var sql = @"
             SELECT x.ypId, x.zxdw,x.ypCode,x.ypmc,x.spm,x.py,x.bzdw,x.mzcls,x.mzcldw,x.zycls,x.zycldw,
             x.djdw,x.lsj,x.pfj,x.zfbl,x.zfxz,x.dlCode,x.ycmc,x.zt,0 bgbz,x.ypbzdm,x.cxjje
-			,x.nbdl,x.mzzybz,x.CreateTime,d.pzwh,
+			,x.nbdl,x.mzzybz,x.CreatorCode,x.CreateTime,x.LastModifierCode,x.LastModifyTime,d.pzwh,
             d.yptssx,d.ypflCode,d.zlff,d.jzlx,d.mrbzq,d.sjap,d.zbbz,d.yl,d.yldw,d.zjtzsj
-			,d.ghdw,d.ypcd,d.ypgg,d.ybdm,d.xnhybdm, d.gjybdm,c.dlmc sfdlMc, e.jxmc jxmc, f.ypflmc ypflMc, case when d.ybdm IS NULL then '2' when d.ybdm IS NOT NULL AND d.LastYBUploadTime IS NOT NULL AND d.LastYBUploadTime >= d.LastModifyTime then '1' else '0' end isSynch,d.gjybmc
+			,d.ghdw,d.ypcd,d.ypgg,d.ybdm,d.xnhybdm, d.gjybdm,c.dlmc sfdlMc, e.jxmc jxmc, f.ypflmc ypflMc, case when d.ybdm IS NULL then '2' when d.ybdm IS NOT NULL AND d.LastYBUploadTime IS NOT NULL AND d.LastYBUploadTime >= d.LastModifyTime then '1' else '0' end isSynch,d.gjybmc,x.jx,x.jl,x.jldw,x.px,d.ybbz
             FROM xt_yp as x  
 			left join xt_ypsx as d on x.ypId=d.ypId
 			left join xt_sfdl c	on x.dlCode = c.dlCode and c.OrganizeId = @organizeId
@@ -122,7 +125,7 @@ namespace Newtouch.HIS.DomainServices
 			var sql = @"
             SELECT x.ypId, x.zxdw,x.ypCode,x.ypmc,x.spm,x.py,x.bzdw,x.mzcls,x.mzcldw,x.zycls,x.zycldw,
             x.djdw,x.lsj,x.pfj,x.zfbl,x.zfxz,x.dlCode,x.ycmc,x.zt,0 bgbz,x.ypbzdm,x.cxjje
-			,x.nbdl,x.mzzybz,x.CreateTime,d.pzwh,
+			,x.nbdl,x.mzzybz,x.CreatorCode,x.CreateTime,x.LastModifierCode,x.LastModifyTime,d.pzwh,
             d.yptssx,d.ypflCode,d.zlff,d.jzlx,d.mrbzq,d.sjap,d.zbbz,d.yl,d.yldw,d.zjtzsj
 			,d.ghdw,d.ypcd,d.ypgg,d.ybdm,d.xnhybdm, d.gjybdm,c.dlmc sfdlMc, e.jxmc jxmc, f.ypflmc ypflMc, case when d.ybdm IS NULL then '2' when d.ybdm IS NOT NULL AND d.LastYBUploadTime IS NOT NULL AND d.LastYBUploadTime >= d.LastModifyTime then '1' else '0' end isSynch,d.gjybmc
             FROM xt_yp as x  
@@ -811,7 +814,7 @@ from G_yb_ylfuxm_new_list_b)a where 1=1 ";
 SELECT TOP 1000 x.ypId, x.zxdw,x.ypCode,x.ypmc,x.spm,x.py,x.bzdw,x.mzcls,x.mzcldw,x.zycls,x.zycldw,x.cxjje,
 x.djdw,Convert(decimal(18,4),x.lsj) lsj,Convert(decimal(18,4),x.pfj) pfj,x.zfbl,x.zfxz,x.dlCode,x.ycmc,x.zt,0 bgbz,x.ypbzdm,x.nbdl,x.mzzybz,x.CreateTime,d.pzwh,
 d.yptssx,d.ypflCode,d.zlff,d.jzlx,d.mrbzq,d.sjap,d.zbbz,d.yl,d.yldw,d.zjtzsj,d.ghdw,d.ypcd,d.ypgg,d.ybdm,d.xnhybdm,
-x.jx,x.jl,x.jldw,x.OrganizeId,x.bzs,x.CreatorCode, c.dlmc sfdlMc, e.jxmc jxmc, f.ypflmc ypflMc ,d.mrjl,d.mrpc,
+x.jx,x.jl,x.jldw,x.px,x.OrganizeId,x.bzs,x.CreatorCode, c.dlmc sfdlMc, e.jxmc jxmc, f.ypflmc ypflMc ,d.mrjl,d.mrpc,
 x.isKss,x.kssId,x.jybz,d.ybbz,x.bz,d.gjybdm,x.tsypbz,d.gjybmc,d.dcxl,d.mbxl,d.mryf,g.yfmc mryfmc,d.ybgg ybgg,kcyjz
 FROM xt_yp(NOLOCK) x  
 LEFT JOIN xt_ypsx(NOLOCK) d on x.ypId=d.ypId 

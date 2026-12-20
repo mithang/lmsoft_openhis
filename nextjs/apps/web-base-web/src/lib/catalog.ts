@@ -148,8 +148,22 @@ export const StaffDutySchema = z
   .passthrough();
 export type StaffDuty = z.infer<typeof StaffDutySchema>;
 
-/** Bác sĩ theo chức vụ — GetStaffByDutyCode, LUÔN 0 dòng (bug vendor). */
-export const DutyStaffSchema = z.object({}).passthrough();
+/**
+ * Bác sĩ theo chức vụ — GetStaffByDutyCode, LUÔN 0 dòng (bug vendor).
+ * Field đúng SysDutyStaffVO (BaseAPI camelCase): chỉ có `dutyCode`,
+ * KHÔNG có `dutyName`/`staffId` (dot-1308).
+ */
+export const DutyStaffSchema = z
+  .object({
+    staffName: optStr,
+    staffPY: optStr,
+    staffGh: optStr,
+    ks: optStr,
+    ksmc: optStr,
+    kspy: optStr,
+    dutyCode: optStr,
+  })
+  .passthrough();
 export type DutyStaff = z.infer<typeof DutyStaffSchema>;
 
 /** Khu bệnh — GetsysPatiAreaList, 3 dòng. */
@@ -215,16 +229,41 @@ export type CashPay = z.infer<typeof CashPaySchema>;
 
 /**
  * Từ điển hệ thống — GetItemDetailsList, 72 dòng nhóm theo `type`
- * (vd `OrganizeType`, `XT_YP_TSSX`). `items` là object lồng nhau, probe chỉ
- * ghi nhận là object nên giữ nguyên không parse sâu.
+ * (vd `OrganizeType`, `XT_YP_TSSX`). Shape thật (dot-1382, đối chiếu VO
+ * SysItemExtendVO/SysItemDetailVO + service): `items` là MẢNG mục con
+ * {name, code, zt} (zt luôn "1" do service lọc; nhóm rỗng → []), không
+ * phải object/dictionary như comment cũ. VO khai Items nullable nên giữ
+ * `.nullable()`; field mục con string? → optStr, passthrough để vendor
+ * thêm cột không vỡ cả list (fetchCatalog parse z.array — 1 dòng vỡ là
+ * hỏng toàn bộ danh sách).
  */
 export const SysItemSchema = z
-  .object({ type: z.string(), items: z.unknown().optional() })
+  .object({
+    type: z.string(),
+    items: z
+      .array(z.object({ name: optStr, code: optStr, zt: optStr }).passthrough())
+      .nullable()
+      .optional(),
+  })
   .passthrough();
 export type SysItem = z.infer<typeof SysItemSchema>;
 
-/** Mã lỗi — GetSysFailedCodeMessageMapList, 0 dòng (bảng đang trống). */
-export const FailedCodeMessageSchema = z.object({}).passthrough();
+/**
+ * Mã lỗi — GetSysFailedCodeMessageMapList, 0 dòng (bảng đang trống).
+ * Field đúng SysFailedCodeMessageMappEntity: thông báo là `msg`,
+ * KHÔNG có `message` (dot-1308).
+ */
+export const FailedCodeMessageSchema = z
+  .object({
+    id: optStr,
+    organizeId: optStr,
+    topOrganizeId: optStr,
+    code: optStr,
+    msg: optStr,
+    px: optNum,
+    createTime: optStr,
+  })
+  .passthrough();
 export type FailedCodeMessage = z.infer<typeof FailedCodeMessageSchema>;
 
 /* ---- Envelope + lọc org ---- */

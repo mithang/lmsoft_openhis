@@ -78,7 +78,7 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 var keyword = Keyword(r);
                 if (org == "*")
                 {
-                    var data = Svc<ISysChargeCategoryBaseRepo>().GetList(org).ToList();
+                    var data = Svc<ISysChargeCategoryBaseRepo>().GetList(org, P(r, "zt")).ToList();
                     if (!string.IsNullOrEmpty(keyword))
                     {
                         data = TreeFilter(data, t => t.dlmc != null && t.dlmc.Contains(keyword),

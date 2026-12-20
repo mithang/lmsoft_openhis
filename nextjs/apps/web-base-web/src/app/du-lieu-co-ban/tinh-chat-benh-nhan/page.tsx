@@ -2,6 +2,7 @@ import { requireOperator } from '@/lib/require-operator';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '../CatalogClient';
 import { CatalogPageShell } from '../CatalogPageShell';
+import { BRXZLB_LABELS } from '@/lib/code-labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,12 +33,12 @@ export default async function Page() {
           { key: 'brxz', header: 'Mã tính chất', mono: true },
           { key: 'brxzmc', header: 'Tên tính chất' },
           { key: 'py', header: 'Mã vần', mono: true },
-          { key: 'brxzlb', header: 'Loại', mono: true },
+          { key: 'brxzlb', header: 'Loại thẻ giao dịch', valueLabels: BRXZLB_LABELS },
         ]}
         rowKeyFields={['brxzbh']}
         source="Dữ liệu thật từ hệ thống gốc."
       />
-      <BaseCrudClient config={{ title: "Quản trị mục từ điển (tính chất bệnh nhân)", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true}, { name: 'Code', label: 'Mã mục' , required: true}, { name: 'ItemId', label: 'Loại từ điển' }, { name: 'ParentId', label: 'Mục cha' }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị mục từ điển dùng chung", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsData_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên mục' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'Code', label: 'Mã mục' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true, valueLabels: { 'true': 'Được sửa', 'false': 'Không được sửa', '': 'Không được sửa' } }, { name: 'ItemId', label: 'Loại từ điển', type: 'select', required: true }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ItemsData_GetFormJson', submitAction: 'ItemsData_SubmitForm', itemsTypeFilter: true, note: "Chọn loại từ điển ở cây phía trên để xem/thêm/sửa các mục của loại đó như trang gốc; danh sách này không phải danh mục tính chất bệnh nhân ở phần đọc phía trên." }} />
     </CatalogPageShell>
   );
 }

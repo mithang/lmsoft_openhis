@@ -1,7 +1,8 @@
 'use client';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createLatestRequest } from '@/lib/latest-request';
 import Link from 'next/link';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 
@@ -68,7 +69,7 @@ function cellText(row: Row, cell: BrowseCell): string {
     return parts.length > 0 ? parts.join(' / ') : '—';
   }
   if (!cell.field) return '—';
-  const raw = fmt(row[cell.field]);
+  const raw = fmt(row[cell.field]).trim(); // dot-1953: khóa map trim đệm trắng như valueLabels dot-1925
   if (cell.map && raw !== '—' && cell.map[raw] !== undefined) return cell.map[raw];
   return formatCellValue(row[cell.field], cell.field);
 }
@@ -92,9 +93,15 @@ export function ServerPagedBrowse({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  // dot-1945: latest-wins như BaseCrudClient dot-1938 — tìm/
+  // phân trang nhanh (Enter trong ô tìm vẫn submit được khi
+  // nút đang loading) thì response cũ về sau không ghi đè
+  // trang mới, không tắt loading sớm, lỗi cũ không che kết quả mới.
+  const loadReq = useRef(createLatestRequest());
 
   const fetchPage = useCallback(
     async (p: Record<string, string>, pageNum: number) => {
+      const token = loadReq.current.begin();
       setLoading(true);
       setError(null);
       try {
@@ -111,13 +118,15 @@ export function ServerPagedBrowse({
           error?: string;
         };
         if (!res.ok || !json.ok) throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+        if (!loadReq.current.isLatest(token)) return;
         setRows(Array.isArray(json.data) ? json.data : []);
         setTotal(typeof json.total === 'number' ? json.total : 0);
       } catch (e) {
+        if (!loadReq.current.isLatest(token)) return;
         setRows(null);
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       } finally {
-        setLoading(false);
+        if (loadReq.current.isLatest(token)) setLoading(false);
       }
     },
     [apiPath, pageSize],
@@ -213,8 +222,11 @@ export function ServerPagedBrowse({
                   key: '__detail',
                   header: 'Chi tiết',
                   render: (row: Row) => {
-                    const code = fmt(row[rowKeyField]);
-                    return code === '—' ? (
+                    // dot-1953: mã chi tiết đệm trắng trim trước
+                    // khi vào URL — " 20240613 " lookup exact ở
+                    // trang chi tiết khớp sai/404; toàn trắng = không mã.
+                    const code = fmt(row[rowKeyField]).trim();
+                    return !code || code === '—' ? (
                       '—'
                     ) : (
                       <Link prefetch={false}

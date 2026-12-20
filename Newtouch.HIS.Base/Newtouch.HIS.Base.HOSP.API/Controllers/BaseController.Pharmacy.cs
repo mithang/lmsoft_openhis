@@ -78,6 +78,11 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                 var model = Ent<SysMedicineVO>(r, old);
                 ApplyFlag(model, r, "zt", keyValue.HasValue);
                 model.ycmc = model.ycmc ?? "";
+                // dot-1635: form gốc JS luôn postData.djdw = bzdw trước
+                // SubmitForm (SysMedicineAdd.cshtml) — FE Next sửa bzdw
+                // mà djdw cột-only giữ cũ qua Ent overlay nên đồng bộ
+                // tại API đúng gốc, không để djdw lệch bzdw.
+                model.djdw = model.bzdw;
                 var org = ScopeOrg(r);
                 RequireMedicalOrg(org, allowStar: true);
                 ForceIdentity(model, r, org, keyValue.HasValue);

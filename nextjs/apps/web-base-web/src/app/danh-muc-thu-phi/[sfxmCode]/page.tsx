@@ -4,6 +4,13 @@ import { Shell } from '@/components/Shell';
 import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
 import { DEMO_ORGANIZE_ID, getChargeItemByCode } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
+import { flagLabel, zfxzLabel } from '@/lib/code-labels';
+import { lookupLabel } from '@/lib/code-lookups';
+import {
+  fetchChargeCategoryNameMap,
+  fetchDepartmentNameMap,
+  fetchItemsDataNameMap,
+} from '@/lib/code-lookups-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +37,22 @@ export default async function ChargeItemDetailPage({
   const code = decodeURIComponent(sfxmCode);
   const row = await getChargeItemByCode(code, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
   if (!row) notFound();
+  // dot-1433: zxks là Code khoa (form gốc bindSelect Department/
+  // GetTreeSelectJson theo org của hạng mục) — tra tên khoa fail-soft,
+  // không tra được giữ mã thô.
+  const empty = new Map<string, string>();
+  const [deptNames, sfdlNames, sqlxNames] = await Promise.all([
+    row.zxks?.trim() ? fetchDepartmentNameMap(operator, row.OrganizeId) : empty,
+    // dot-1506: sfdlCode là dlCode của ChargeCategory (form gốc
+    // bindSelect GetTreeSelectJson theo org hạng mục) — tra tên
+    // fail-soft; flCode giữ mã (dot-1533: endpoint phân loại có
+    // thật nhưng action chưa allowlist, không tự mở — residual).
+    row.sfdlCode?.trim() ? fetchChargeCategoryNameMap(operator, row.OrganizeId) : empty,
+    // dot-1543: sqlx là Code loại đăng ký (form gốc bindSelect
+    // ItemsData/GetSelectJson code=ExamTypeID, action allowlist
+    // sẵn) — tra tên fail-soft, không tra được giữ mã thô.
+    row.sqlx?.trim() ? fetchItemsDataNameMap(operator, 'ExamTypeID', row.OrganizeId) : empty,
+  ]);
 
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
@@ -50,8 +73,8 @@ export default async function ChargeItemDetailPage({
               { label: 'Mã hạng mục', value: fmtDetail(row.sfxmCode) },
               { label: 'Tên hạng mục', value: fmtDetail(row.sfxmmc) },
               { label: 'Mã phiên âm', value: fmtDetail(row.py) },
-              { label: 'Mã nhóm thu phí', value: fmtDetail(row.sfdlCode) },
-              { label: 'Loại hạng mục', value: fmtDetail(row.dllx) },
+              { label: 'Nhóm thu phí', value: lookupLabel(row.sfdlCode, sfdlNames) },
+              { label: 'Loại hạng mục', value: fmtDetail(row.dllx) } /* dllx = Name loại sẵn từ backend, không phải mã */,
               { label: 'Mã phân loại', value: fmtDetail(row.flCode) },
             ],
           },
@@ -61,11 +84,11 @@ export default async function ChargeItemDetailPage({
               { label: 'Đơn giá', value: fmtDetail(row.dj, 'dj') },
               { label: 'Đơn vị', value: fmtDetail(row.dw) },
               { label: 'Tỷ lệ tự trả', value: fmtDetail(row.zfbl) },
-              { label: 'Tính chất tự trả', value: fmtDetail(row.zfxz) },
+              { label: 'Tính chất tự trả', value: zfxzLabel(row.zfxz) },
               { label: 'Mã BHYT', value: fmtDetail(row.ybdm) },
               { label: 'Mã BHYT quốc gia', value: fmtDetail(row.gjybdm) },
               { label: 'Tên BHYT quốc gia', value: fmtDetail(row.gjybmc) },
-              { label: 'Cờ BHYT', value: fmtDetail(row.ybbz) },
+              { label: 'Cờ BHYT', value: flagLabel(row.ybbz, 'Không', 'Có') },
               { label: 'Mã BHYT nông thôn', value: fmtDetail(row.xnhybdm) },
             ],
           },
@@ -73,14 +96,15 @@ export default async function ChargeItemDetailPage({
             title: 'Phạm vi / thực hiện',
             rows: [
               { label: 'Ngoại trú / nội trú', value: mzzybzLabel(row.mzzybz) },
-              { label: 'Cờ phẫu thuật', value: fmtDetail(row.ssbz) },
-              { label: 'Cờ đặc biệt', value: fmtDetail(row.tsbz) },
-              { label: 'Cờ thu phí', value: fmtDetail(row.sfbz) },
-              { label: 'Thực hiện', value: fmtDetail(row.zxks) },
-              { label: 'Cách', value: fmtDetail(row.gg) },
+              { label: 'Cờ thực hiện', value: flagLabel(row.ssbz, 'Không cần thực hiện', 'Cần thực hiện') },
+              { label: 'Cờ đặc biệt', value: flagLabel(row.tsbz, 'Hạng mục thông thường', 'Hạng mục đặc biệt') },
+              { label: 'Cờ thu phí', value: flagLabel(row.sfbz, 'Hạng mục không thu phí', 'Hạng mục thu phí') },
+              { label: 'Khoa thực hiện mặc định', value: lookupLabel(row.zxks, deptNames) },
+              { label: 'Loại đăng ký', value: lookupLabel(row.sqlx, sqlxNames) },
+              { label: 'Quy cách', value: fmtDetail(row.gg) },
               { label: 'Nhà sản xuất', value: fmtDetail(row.sccj) },
               { label: 'Số đăng ký', value: fmtDetail(row.pzwh) },
-              { label: 'Chú', value: fmtDetail(row.bz) },
+              { label: 'Ghi chú', value: fmtDetail(row.bz) },
             ],
           },
         ]}

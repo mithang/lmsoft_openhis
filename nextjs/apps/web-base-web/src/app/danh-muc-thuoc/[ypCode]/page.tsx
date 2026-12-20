@@ -4,6 +4,14 @@ import { Shell } from '@/components/Shell';
 import { DetailGroups, fmtDetail } from '@/components/DetailGroups';
 import { DEMO_ORGANIZE_ID, getMedicineByCode } from '@/lib/manage-api';
 import { requireOperator } from '@/lib/require-operator';
+import { flagLabel, jzlxLabel, zfxzLabel } from '@/lib/code-labels';
+import { lookupLabel } from '@/lib/code-lookups';
+import {
+  fetchChargeCategoryNameMap,
+  fetchFormulationNameMap,
+  fetchMedicineClassificationNameMap,
+  fetchMedicineUsageNameMap,
+} from '@/lib/code-lookups-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +27,18 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
   const code = decodeURIComponent(ypCode);
   const row = await getMedicineByCode(code, operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
   if (!row) notFound();
+
+  // dot-1506: jx/dlCode/yfCode/ypflCode là mã của selector gốc
+  // (SysMedicineAdd) — tra tên fail-soft qua action allowlist, không
+  // tra được (kể cả mục zt='0') giữ mã thô; ypcd không nguồn tên giữ
+  // nhãn "(mã)". Chỉ gọi lookup khi mã có mặt.
+  const empty = new Map<string, string>();
+  const [jxNames, dlNames, yfNames, ypflNames] = await Promise.all([
+    row.jx?.trim() ? fetchFormulationNameMap(operator) : empty,
+    row.dlCode?.trim() ? fetchChargeCategoryNameMap(operator, row.OrganizeId) : empty,
+    row.yfCode?.trim() ? fetchMedicineUsageNameMap(operator) : empty,
+    row.ypflCode?.trim() ? fetchMedicineClassificationNameMap(operator) : empty,
+  ]);
 
   const jl = [fmtDetail(row.jl), fmtDetail(row.jldw)].filter((p) => p !== '—').join(' ') || '—';
   return (
@@ -48,12 +68,12 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
           {
             title: 'Dạng / liều',
             rows: [
-              { label: 'Dạng bào chế', value: fmtDetail(row.jx) },
+              { label: 'Dạng bào chế', value: lookupLabel(row.jx, jxNames) },
               { label: 'Hàm lượng', value: jl },
-              { label: 'Cách', value: fmtDetail(row.ypgg) },
+              { label: 'Quy cách', value: fmtDetail(row.ypgg) },
               { label: 'Số lượng / đơn vị đóng gói', value: `${fmtDetail(row.bzs)} / ${fmtDetail(row.bzdw)}` },
               { label: 'Liều dùng', value: `${fmtDetail(row.cfl)} / ${fmtDetail(row.cfdw)}` },
-              { label: 'Loại kê đơn', value: fmtDetail(row.jzlx) },
+              { label: 'Loại ghi sổ khu bệnh', value: jzlxLabel(row.jzlx) },
             ],
           },
           {
@@ -61,23 +81,23 @@ export default async function MedicineDetailPage({ params }: { params: Promise<{
             rows: [
               { label: 'Nhà sản xuất', value: fmtDetail(row.ycmc) },
               { label: 'Đơn vị cung ứng', value: fmtDetail(row.ghdw) },
-              { label: 'Nhóm thuốc', value: fmtDetail(row.dlCode) },
-              { label: 'Đường dùng', value: fmtDetail(row.yfCode) },
-              { label: 'Phân loại thuốc', value: fmtDetail(row.ypflCode) },
-              { label: 'Xuất xứ', value: fmtDetail(row.ypcd) },
+              { label: 'Nhóm thuốc', value: lookupLabel(row.dlCode, dlNames) },
+              { label: 'Đường dùng', value: lookupLabel(row.yfCode, yfNames) },
+              { label: 'Phân loại thuốc', value: lookupLabel(row.ypflCode, ypflNames) },
+              { label: 'Xuất xứ (mã)', value: fmtDetail(row.ypcd) },
             ],
           },
           {
             title: 'Trạng thái / giá',
             rows: [
               { label: 'Trạng thái', value: fmtDetail(row.zt, 'zt') },
-              { label: 'Cờ bán lẻ', value: fmtDetail(row.lsbz) },
-              { label: 'Cờ BHYT', value: fmtDetail(row.ybbz) },
+              { label: 'Cờ bán lẻ', value: flagLabel(row.lsbz, 'Không', 'Có') },
+              { label: 'Cờ BHYT', value: flagLabel(row.ybbz, 'Không', 'Có') },
               { label: 'Mã BHYT', value: fmtDetail(row.ybdm) },
               { label: 'Giá bán lẻ', value: fmtDetail(row.lsj, 'lsj') },
               { label: 'Giá sỉ', value: fmtDetail(row.pfj, 'pfj') },
               { label: 'Tỷ lệ tự trả', value: fmtDetail(row.zfbl) },
-              { label: 'Tính chất tự trả', value: fmtDetail(row.zfxz) },
+              { label: 'Tính chất tự trả', value: zfxzLabel(row.zfxz) },
             ],
           },
         ]}

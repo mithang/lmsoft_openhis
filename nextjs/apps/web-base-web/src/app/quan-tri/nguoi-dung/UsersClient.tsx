@@ -1,7 +1,8 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createLatestRequest } from '@/lib/latest-request';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 
@@ -32,8 +33,16 @@ interface ListResponse {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1966: toàn trắng là rỗng, nhãn/mã đệm trắng trim.
+  if (v === null || v === undefined) return '—';
+  return String(v).trim() || '—';
+}
+
+/** dot-1966: zt đệm trắng ' 1 ' so nhãn như dot-1925. */
+export function ztText(zt: string | null | undefined): string {
+  const s = (zt ?? '').trim();
+  if (!s) return '';
+  return ` (${s === '1' ? 'Đang dùng' : s === '0' ? 'Ngừng dùng' : `Trạng thái ${s}`})`;
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
@@ -41,11 +50,6 @@ export function lockText(locked: boolean | null): string {
   if (locked === true) return 'Đã khóa';
   if (locked === false) return 'Không khóa';
   return 'Không rõ';
-}
-
-function shortOrgId(organizeId: string | null): string {
-  if (!organizeId) return '—';
-  return organizeId.length > 13 ? `${organizeId.slice(0, 8)}…` : organizeId;
 }
 
 const PAGE_SIZES = [5, 10] as const;
@@ -68,7 +72,14 @@ export function UsersClient() {
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
+  // dot-1945: đổi trang/sort/lọc khoa/từ khóa liên tiếp thì
+  // response cũ về sau không ghi đè danh sách của điều kiện
+  // mới; lỗi của request cũ không thay cả bảng bằng màn lỗi
+  // khi request mới đã thành công.
+  const loadReq = useRef(createLatestRequest());
+
   const load = useCallback(async () => {
+    const token = loadReq.current.begin();
     setRows(null);
     setLoadError(null);
     const params = new URLSearchParams({
@@ -88,9 +99,11 @@ export function UsersClient() {
             (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
         );
       }
+      if (!loadReq.current.isLatest(token)) return;
       setRows(body.data);
       setTotal(typeof body.total === 'number' ? body.total : body.data.length);
     } catch (e: unknown) {
+      if (!loadReq.current.isLatest(token)) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
   }, [page, pageSize, order, appliedKeyword, dept]);
@@ -108,8 +121,11 @@ export function UsersClient() {
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
         const seen = new Map<string, string>();
         for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
+          // dot-1966: 'KS01'/' KS01 ' một option, param lọc
+          // gửi mã trim; tên khoa toàn trắng fallback mã.
+          const code = (row.departmentCode ?? '').trim();
+          if (code && !seen.has(code)) {
+            seen.set(code, (row.departmentName ?? '').trim() || code);
           }
         }
         if (!cancelled) {
@@ -207,7 +223,7 @@ export function UsersClient() {
           }}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
         >
-          Account: {order === 'asc' ? 'A → Z' : 'Z → A'}
+          Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Số dòng / trang
@@ -244,8 +260,8 @@ export function UsersClient() {
               header: 'Tài khoản',
               render: (r: UserRow) => (
                 <Link prefetch={false}
-                  href={`/quan-tri/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
-                  data-testid={`nguoi-dung-row-${r.account ?? ''}`}
+                  href={`/quan-tri/nguoi-dung/${encodeURIComponent((r.account ?? '').trim())}`}
+                  data-testid={`nguoi-dung-row-${(r.account ?? '').trim()}`}
                   className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
                 >
                   {text(r.account)}
@@ -257,19 +273,15 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                r.departmentName ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                (r.departmentName ?? '').trim()
+                  ? `${(r.departmentName ?? '').trim()} (${text(r.departmentCode)})`
+                  : text(r.departmentCode),
             },
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) =>
-                r.organizeName ? (
-                  r.organizeName
-                ) : (
-                  <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
-                    {shortOrgId(r.organizeId)}
-                  </span>
-                ),
+              // dot-1410: chi ten to chuc; organizeId la GUID ky thuat, khong hien tho.
+              render: (r: UserRow) => r.organizeName?.trim() || '—',
             },
             {
               key: 'status',
@@ -277,7 +289,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt !== null && r.zt !== undefined && r.zt !== '' ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {ztText(r.zt)}
                 </span>
               ),
             },
@@ -286,7 +298,7 @@ export function UsersClient() {
               header: '',
               render: (r: UserRow) => (
                 <Link prefetch={false}
-                  href={`/quan-tri/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
+                  href={`/quan-tri/nguoi-dung/${encodeURIComponent((r.account ?? '').trim())}`}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                 >
                   Xem chi tiết
@@ -295,7 +307,7 @@ export function UsersClient() {
             },
           ]}
           rows={rows}
-          getRowKey={(row) => row.account ?? row.id ?? ''}
+          getRowKey={(row) => (row.account ?? '').trim() || (row.id ?? '').trim()}
           emptyTitle={appliedKeyword.trim() || dept ? 'Không tìm thấy người dùng nào' : 'Chưa có người dùng nào'}
           emptyDescription={
             appliedKeyword.trim() || dept

@@ -10,7 +10,7 @@ export interface Org {
   name: string;
 }
 
-const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
+const asString = (v: unknown): string => (typeof v === 'string' ? v.trim() : ''); // dot-1966 identity/nhãn đệm trắng
 
 /** Chuẩn hóa 1 dòng SysOrg — chấp nhận cả PascalCase lẫn camelCase, null → ''. */
 export function normalizeOrg(raw: unknown): Org {

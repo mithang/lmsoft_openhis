@@ -7,7 +7,8 @@ import { filterOrgs, type Org } from '@/lib/orgs';
 /**
  * Bảng cơ sở y tế chỉ-đọc — dot-124 #136 (mẫu SystemAppsClient dot-123).
  * Dữ liệu qua BFF GET /api/co-so ← API.Manage SysOrg/GetOrgList.
- * Upstream hiện chỉ trả 1 cơ sở demo, OrganizeId=null (hiện '—') nên
+ * Upstream hiện chỉ trả 1 cơ sở demo, OrganizeId=null; dot-1410 không
+ * hiện GUID organizeId thô (mã cơ sở nghiệp vụ ở phần quản trị phía dưới) nên
  * KHÔNG có nút chọn/chuyển cơ sở — không nút giả.
  */
 export function OrgsClient() {
@@ -53,7 +54,7 @@ export function OrgsClient() {
     <div>
       <div className="mb-4 flex flex-wrap items-end gap-2">
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
-          Tìm kiếm cơ sở (tên / mã)
+          Tìm kiếm cơ sở (tên)
           <input
             data-testid="orgs-search"
             value={query}
@@ -74,16 +75,6 @@ export function OrgsClient() {
           caption="Danh sách cơ sở y tế"
           columns={[
             { key: 'name', header: 'Tên cơ sở', render: (r: Org) => r.name || '(chưa đặt tên)' },
-            {
-              key: 'organizeId',
-              header: 'Mã cơ sở',
-              render: (r: Org) =>
-                r.organizeId ? (
-                  <span className="break-all font-mono text-[13px]">{r.organizeId}</span>
-                ) : (
-                  '— (upstream không trả mã)'
-                ),
-            },
             {
               key: 'detail',
               header: 'Chi tiết',
@@ -127,15 +118,9 @@ export function OrgsClient() {
               <dt className="font-medium text-slate-600">Tên cơ sở</dt>
               <dd className="text-slate-900">{selected.name || '(chưa đặt tên)'}</dd>
             </div>
-            <div>
-              <dt className="font-medium text-slate-600">Mã cơ sở</dt>
-              <dd className="break-all font-mono text-[13px] text-slate-900">
-                {selected.organizeId || '— (upstream không trả mã)'}
-              </dd>
-            </div>
           </dl>
           <p className="mt-3 text-sm text-slate-600">
-            Hệ thống gốc chỉ trả tên và mã cơ sở; địa chỉ/điện thoại/loại cơ sở không có trong dữ liệu trả về nên
+            Hệ thống gốc chỉ trả tên cơ sở ở phần đọc này; địa chỉ/điện thoại/loại cơ sở không có trong dữ liệu trả về nên
             không hiển thị. Chọn/chuyển cơ sở và thêm/sửa cơ sở chưa mở (xem lưu ý trên trang).
           </p>
         </section>

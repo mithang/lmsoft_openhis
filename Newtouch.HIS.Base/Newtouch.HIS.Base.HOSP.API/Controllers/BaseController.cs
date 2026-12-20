@@ -530,6 +530,31 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             SetProp(entity, field, on ? "1" : "0");
         }
 
+        /// <summary>dot-1613: chuẩn hoá token cờ bool trong entity TRƯỚC
+        /// Ent (checkbox FE gửi "1"/"0", form gốc post "true"/vắng mặt,
+        /// JSON bool giữ nguyên) — prop bool như SysDepartmentEntity.yjbz
+        /// không parse được "1"/"0" bằng Newtonsoft nên Ent sẽ ném lỗi;
+        /// ApplyFlag sau Ent chỉ hợp prop string ("1"/"0"). Vắng mặt/null/
+        /// rỗng giữ nguyên (sửa: Ent overlay giữ giá trị cũ; tạo mới:
+        /// mặc định false của entity như checkbox gốc không tick).</summary>
+        protected static void NormalizeBoolFlag(BaseRequest req, string field)
+        {
+            if (req.entity == null) return;
+            foreach (var prop in req.entity.Properties())
+            {
+                if (!string.Equals(prop.Name, field, StringComparison.OrdinalIgnoreCase)) continue;
+                var token = prop.Value;
+                if (token == null || token.Type == JTokenType.Boolean
+                    || token.Type == JTokenType.Null) return;
+                var v = token.ToString().Trim();
+                if (v.Length == 0) return;
+                var on = v == "1" || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(v, "on", StringComparison.OrdinalIgnoreCase);
+                prop.Value = new JValue(on);
+                return;
+            }
+        }
+
         /// <summary>Ép OrganizeId + CreatorCode (tạo mới)/LastModifierCode từ
         /// envelope vào entity ghi, không tin client (contract dot-147).</summary>
         protected static void ForceIdentity(object entity, BaseRequest req, string organizeId, bool isEdit)

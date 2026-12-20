@@ -52,6 +52,24 @@ namespace Newtouch.HIS.Repository
         }
 
         /// <summary>
+        /// dot-1685: scope "*" cũng lọc zt như nhánh tổ chức
+        /// (SysChargeCategoryRepo.GetList) — Index gốc luôn post zt
+        /// (mặc định "1" Hiệu lực) bất kể organizeId, trước đây nhánh
+        /// "*" bỏ qua nên hiện cả bản ghi vô hiệu. zt rỗng = tất cả.
+        /// </summary>
+        public IList<SysChargeCategoryBaseEntity> GetList(string orgId, string zt)
+        {
+            var query = this.IQueryable().Where(a => a.OrganizeId == orgId);
+
+            if (!string.IsNullOrEmpty(zt))
+            {
+                query = query.Where(a => a.zt == zt);
+            }
+
+            return query.OrderByDescending(a => a.CreateTime).ToList();
+        }
+
+        /// <summary>
         /// 
         /// </summary>
         /// <param name="entity"></param>

@@ -7,6 +7,8 @@ import {
   getCatalogOperator,
   SysItemSchema,
 } from '@/lib/catalog';
+import { enrichSysItemTypeLabels } from '@/lib/code-lookups';
+import { fetchItemsTypeNameMap } from '@/lib/code-lookups-server';
 
 /**
  * GET /api/danh-muc/sys-items — từ điển hệ thống nhóm theo `type` (BaseAPI
@@ -14,6 +16,8 @@ import {
  * (SystemController.cs:99-106, `Request<string>`, `GetItemDetailsList
  * (request.OrganizeId)`); `Data` bị bỏ qua nên BFF gửi đúng body probe
  * (AppId + OrganizeId + Timestamp, không kèm Data/zt).
+ * dot-1433: gắn thêm `typeLabel` = "Tên loại (mã)" tra Sys_Items
+ * Code→Name qua ItemsType_GetTreeJson (fail-soft: lỗi lookup giữ mã).
  */
 export async function GET(req: NextRequest) {
   const operator = getCatalogOperator(req);
@@ -24,7 +28,8 @@ export async function GET(req: NextRequest) {
       { path: 'api/system/GetItemDetailsList', name: 'GetItemDetailsList', withOrganizeId: true },
       SysItemSchema,
     );
-    return catalogOk(rows, 'GetItemDetailsList');
+    const typeNames = await fetchItemsTypeNameMap(operator);
+    return catalogOk(enrichSysItemTypeLabels(rows, typeNames), 'GetItemDetailsList');
   } catch (e) {
     return catalogError(e, 'danh sách từ điển hệ thống');
   }

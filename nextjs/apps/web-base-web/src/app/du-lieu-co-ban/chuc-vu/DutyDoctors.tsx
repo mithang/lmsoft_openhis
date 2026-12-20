@@ -13,6 +13,12 @@ import type { Row } from '../CatalogClient';
  * nên không bao giờ khớp — probe dot-55 đã thử cả Data="gatjys" vẫn 0 dòng).
  * Khi 0 dòng, trang hiện đúng trạng thái rỗng kèm ghi chú này, không bịa dòng nào.
  */
+function cellText(v: unknown): string {
+  // dot-1966: ô toàn trắng hiện '—', mã/tên đệm trắng trim.
+  if (v === null || v === undefined) return '—';
+  return String(v).trim() || '—';
+}
+
 export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -56,8 +62,8 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
       ) : rows.length === 0 ? (
         <div data-testid="duty-doctors-empty">
           <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-            Chưa có bác sĩ ngoại trú nào cho chức vụ này — điểm cuối hiện trả rỗng (lỗi của nhà cung cấp gốc: không truyền
-            DutyCode). Không phải do chưa chọn chức vụ.
+            Chưa có bác sĩ ngoại trú nào cho chức vụ này — hệ thống gốc hiện trả rỗng (lỗi của nhà cung cấp gốc:
+            không truyền mã chức vụ khi truy vấn). Không phải do chưa chọn chức vụ.
           </p>
           <p className="mt-2 text-sm text-slate-600">
             Nguồn: bác sĩ theo chức vụ từ hệ thống gốc.
@@ -68,13 +74,13 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
           <AppTable
             caption="Danh sách bác sĩ ngoại trú theo chức vụ"
             columns={[
-              { key: 'staffName', header: 'Tên bác sĩ', render: (r: Row) => String(r.staffName ?? '—') },
-              { key: 'staffGh', header: 'Mã nhân viên', render: (r: Row) => String(r.staffGh ?? '—') },
-              { key: 'staffPY', header: 'Mã vần', render: (r: Row) => String(r.staffPY ?? '—') },
-              { key: 'dutyName', header: 'Chức vụ', render: (r: Row) => String(r.dutyName ?? '—') },
+              { key: 'staffName', header: 'Tên bác sĩ', render: (r: Row) => cellText(r.staffName) },
+              { key: 'staffGh', header: 'Mã nhân viên', render: (r: Row) => cellText(r.staffGh) },
+              { key: 'staffPY', header: 'Mã vần', render: (r: Row) => cellText(r.staffPY) },
+              { key: 'dutyCode', header: 'Mã chức vụ', render: (r: Row) => cellText(r.dutyCode) },
             ]}
             rows={rows}
-            getRowKey={(r, i) => String(r.staffId ?? i)}
+            getRowKey={(r, i) => `${String(r.staffGh ?? '').trim()}-${String(r.dutyCode ?? '').trim()}-${i}`}
             emptyTitle="Chưa có bác sĩ ngoại trú nào"
           />
           <p className="mt-2 text-sm text-slate-600" data-testid="duty-doctors-count">

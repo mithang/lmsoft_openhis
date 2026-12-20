@@ -1,7 +1,46 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import {
+  isKnownItemsType,
+  itemsTypeDisplayLabel,
+  parseItemsTypeTree,
+  type ItemsTypeOption,
+} from '@/lib/items-type-tree';
+import {
+  excludeSelfAndDescendants,
+  isKnownParent,
+  isParentCleared,
+  parentDisplayLabel,
+  parseParentTree,
+  type ParentOption,
+} from '@/lib/parent-tree';
+import {
+  checkedCodeOptionsOrNull,
+  checkedCodesPayload,
+  codeDisplayLabel,
+  isCodeSelectorCleared,
+  isUnknownChangedCode,
+  parseCodeSelectorOptions,
+  type CheckedCodeOption,
+  type CodeSelectorOption,
+  type CodeSelectorSpec,
+} from '@/lib/code-selector';
+import { isOptionalTextCleared } from '@/lib/optional-text-clear';
+import { applyAutoInitials } from '@/lib/py-initials';
+import { applyConditionalClear, isFieldVisible } from '@/lib/conditional-field';
+import { optionalNumberClearValue } from '@/lib/optional-number-clear';
+import { isPositiveInteger } from '@/lib/positive-integer';
+import { isDecimalPrecisionLost } from '@/lib/decimal-precision';
+import { editInitialValue } from '@/lib/edit-initial-value';
+import { createLatestRequest } from '@/lib/latest-request';
+import { blurDecimalValue, decimalOnlyValue, digitsOnlyValue } from '@/lib/input-format';
+import {
+  derivedColumnValue,
+  rowAllowEdit,
+  type DerivedColumnSpec,
+} from '@/lib/derived-column';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -24,10 +63,134 @@ export interface BaseField {
   defaultValue?: string;
   /** Bước nhập số (vd '1' cho thứ tự nguyên); mặc định 'any' để nhập thập phân tiền/giá. */
   step?: string;
+  /** dot-1635: số âm hợp lệ theo entity gốc (zfbl SysChargeItem/SysMedicine:
+   * âm = tự trả định mức, vd -2300) — mặc định validate số không âm.
+   * dot-1644: field này cũng bỏ min=0 cứng ở input (spinner/:invalid
+   * lệch giá trị âm hợp lệ), field number thường giữ min=0. */
+  allowNegative?: boolean;
   /** Chỉ nhập khi tạo mới (vd mật khẩu ban đầu); sửa hiện ****** disabled như form gốc, không gửi. */
   createOnly?: boolean;
   /** Gửi lồng ngoài entity, vd 'logOnEntity.UserPassword' đúng backend User_SubmitForm. */
   submitAs?: string;
+  /** dot-1343 (mirror dot-1329 BaseHosp): chỉ ở form (param tạo/ghi, list không có) — ẩn cột, vẫn nhập/gửi như cũ. */
+  hideInTable?: boolean;
+  /** dot-1343 (mirror dot-1329 BaseHosp): chỉ ở cột (giá trị list/VO tính sẵn) — không render form, không validate, không vào payload. Cấm kèm required/hideInTable/createOnly/submitAs/password (test khóa). */
+  hideInForm?: boolean;
+  /** dot-1366: nhãn hiển thị cột theo mã giá trị list (vd isSynch '0'/'1'/'2',
+   * Locked true/false) — chỉ hiển thị bảng, không vào form/payload; giá trị
+   * ngoài map giữ nguyên mã qua formatCellValue. dot-1613: khóa '' là nhãn
+   * cho null/rỗng khi formatter gốc có nhánh else (UploadYB/RevokeYB
+   * Department: null -> Chưa tải lên/Chưa thu hồi như '0'). */
+  valueLabels?: Record<string, string>;
+  /** dot-1485: ParentId chọn từ cây cấp cha gốc (bindSelect TreeSelect)
+   * thay nhập tay GUID/mã: options nạp từ action (đã allowlist BFF),
+   * value là Id/dlId thật gửi nguyên định dạng cũ, cột hiện tên cấp cha.
+   * Mỗi config tối đa một field parentTree. Xem lib/parent-tree. */
+  parentTree?: { action: string; params?: Record<string, string> };
+  /** dot-1515: mã nghiệp vụ chọn từ selector gốc (bindSelect/floating)
+   * thay nhập tay: options nạp từ action (đã allowlist BFF), value là
+   * mã thật gửi nguyên field cũ, nhãn/cột hiện tên. Một config có thể
+   * có nhiều field codeSelector. Xem lib/code-selector. */
+  codeSelector?: CodeSelectorSpec;
+  /** dot-1691: chỉ searchField select mà Index gốc có change handler
+   * trigger btn_search (SysChargeItem sfdl) — đổi là tìm ngay trang 1
+   * với keyword + toàn bộ search hiện tại như btn_search gốc; zt/ypflCode
+   * gốc không có handler nên không khai. */
+  autoSearch?: boolean;
+  /** dot-1722: field tự sinh từ field tên nguồn khi gõ, như keyup
+   * toShouPin gốc (`py` từ tên, xem lib/py-initials). Chỉ khai ở
+   * 14 trang gốc có bind đó; sửa tay field này vẫn được. */
+  autoFrom?: string;
+  /** dot-1733: chỉ hiện + bắt buộc (nếu required) khi field nguồn
+   * đúng giá trị, như ssdj SysChargeItem chỉ khi sfdlCode == "13"
+   * (handler change gốc ẩn hàng + xóa giá trị khi khác "13").
+   * Ẩn thì không render, không validate, submit gửi '' tường minh
+   * xóa thật như formSerialize gốc post rỗng. Xem lib/conditional-field. */
+  visibleWhen?: { field: string; value: string };
+  /** dot-1745: số nguyên dương đúng regex submitForm gốc
+   * SysMedicineAdd (`/^[1-9]\d*$/` cho zycls/mzcls/bzs), giá trị
+   * là message lỗi gốc của field; sai thì client xóa ô + báo
+   * message đó trước validate required như gốc trước formValid,
+   * input min=1. Xem lib/positive-integer. */
+  positiveInteger?: string;
+  /** dot-1773: gõ/dán chỉ giữ chữ số như oninput gốc cxjje
+   * SysChargeItem (`value.replace(/[^\d]/g,'')`); giá trị cũ nạp
+   * sửa không đụng ô giữ nguyên. Xem lib/input-format. */
+  digitsOnly?: boolean;
+  /** dot-1773: rời ô định dạng parseFloat(v).toFixed(n) như
+   * lsjOnBlur/pfjOnBlur gốc SysMedicineAdd (n=4, rỗng giữ rỗng).
+   * Xem lib/input-format. */
+  blurDecimals?: number;
+  /** dot-1793: gõ/dán chỉ giữ chữ số + dấu chấm như oninput gốc
+   * ybdj(=cxjje)/dcxl/mbxl SysMedicineAdd
+   * (`value.replace(/[^0-9.]/g,'')`); giá trị cũ nạp sửa không
+   * đụng ô giữ nguyên. Xem lib/input-format. */
+  decimalOnly?: boolean;
+  /** dot-1822: cột bảng định dạng số thập phân cố định như
+   * formatter "number" + formatoptions gốc (dj SysChargeItem
+   * decimalPlaces 2/defaultValue '0.00', lsj SysMedicine
+   * decimalPlaces 4/defaultValue '0.0000'); chỉ hiển thị cột,
+   * form/payload giữ nguyên. Xem cellDisplayValue. */
+  displayDecimals?: number;
+  /** dot-1856: cột suy từ field khác của dòng như formatter
+   * AllowEdit SysTCMSyndrome gốc (suy từ rowData.OrganizeId,
+   * API không trả AllowEdit); chỉ khai kèm hideInForm +
+   * valueLabels, không vào form/payload. Field AllowEdit
+   * (derived hoặc bool API) còn chặn nút Sửa khi false đúng
+   * btn_edit gốc TCM/Organize/ItemsData. Xem
+   * lib/derived-column. */
+  derived?: DerivedColumnSpec;
+}
+
+/** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
+export const tableFields = (fields: BaseField[]) =>
+  fields.filter((f) => !f.hideInTable && !f.createOnly && f.type !== 'password');
+/** dot-1343: field vào form/payload (loại cột-only, giữ form-only kể cả required). */
+export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideInForm);
+
+/** dot-1366: hiển thị ô bảng — valueLabels của field (khóa String(value),
+ * boolean true/false -> 'true'/'false') thắng; zt giữ nhãn cũ; còn lại
+ * formatCellValue (null -> '—', mã lạ giữ nguyên). Chỉ hiển thị.
+ * dot-1613: valueLabels[''] (nếu khai) thắng cho null/undefined/rỗng —
+ * mirror nhánh else của formatter gốc; field không khai '' giữ '—' cũ.
+ * dot-1822: displayDecimals (formatter "number" gốc) — số hiện đúng
+ * n chữ số thập phân, ngăn nghìn ',' như jqGrid mặc định,
+ * null/rỗng hiện defaultValue 0.00…; không phải số giữ nguyên.
+ * dot-1925: khóa tra valueLabels/zt trim đệm trắng như clean()
+ * của selector/cây và code-labels — mã cũ "1 " hiện đúng nhãn
+ * thay vì mã thô, chuỗi toàn khoảng trắng coi như rỗng cho
+ * nhãn '' (dot-1613); mã lạ vẫn giữ nguyên hiển thị cũ. */
+export function cellDisplayValue(
+  field: Pick<BaseField, 'name' | 'valueLabels' | 'displayDecimals'>,
+  value: unknown,
+): string {
+  if (field.valueLabels) {
+    const key = value === null || value === undefined ? '' : String(value).trim();
+    if (key === '') {
+      const emptyLabel = field.valueLabels[''];
+      if (emptyLabel) return emptyLabel;
+    } else {
+      const label = field.valueLabels[key];
+      if (label) return label;
+    }
+  }
+  if (field.displayDecimals !== undefined) {
+    if (value === null || value === undefined || value === '') {
+      return (0).toFixed(field.displayDecimals);
+    }
+    const n = typeof value === 'boolean' ? NaN : Number(value);
+    if (Number.isFinite(n)) {
+      const fixed = Math.abs(n).toFixed(field.displayDecimals);
+      const [int, frac] = fixed.split('.');
+      const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return `${n < 0 ? '-' : ''}${grouped}${frac ? `.${frac}` : ''}`;
+    }
+  }
+  if (field.name === 'zt') {
+    if (String(value).trim() === '1') return 'Đang dùng (1)';
+    if (String(value).trim() === '0') return 'Ngừng dùng (0)';
+  }
+  return formatCellValue(value, field.name);
 }
 
 export interface BaseRowAction {
@@ -37,6 +200,21 @@ export interface BaseRowAction {
   params?: Record<string, string>;
   confirm?: string;
   promptField?: { name: string; label: string; required?: boolean; allowedValues?: string[] };
+  /** dot-1525: chọn nhiều mã bằng checkbox từ cây gốc (CorrelationUsage:
+   * GetDosageTree checkstate) thay prompt nhập tay 1 mã. Options nạp từ
+   * action (đã allowlist BFF) với params của dòng (vd jxCode), nhãn hiện
+   * tên, payload gửi chuỗi mã ngăn phẩy đúng field `name` cũ; bỏ chọn
+   * hết = gửi rỗng như gốc. Lỗi tải thì không cho lưu (tránh xóa liên
+   * hệ vì danh sách rỗng giả), không rơi về nhập tay. Xem lib/code-selector. */
+  checkSelector?: {
+    name: string;
+    label: string;
+    action: string;
+    valueFields: string[];
+    labelFields: string[];
+    /** Field tên của dòng để hiện tiêu đề panel (vd jxmc), thiếu thì chỉ hiện nhãn thao tác. */
+    rowTitleField?: string;
+  };
 }
 
 export interface BaseCrudConfig {
@@ -46,10 +224,20 @@ export interface BaseCrudConfig {
   listAction: string;
   /** Tham số cố định cho action đọc. */
   fixedParams?: Record<string, string>;
-  /** Trường tìm kiếm phụ (ngoài keyword mặc định). */
+  /** Trường tìm kiếm phụ (ngoài keyword mặc định). dot-1678: type
+   * 'select' (options tĩnh) hoặc codeSelector (options từ selector gốc
+   * đã allowlist) render select thay nhập tay; defaultValue là giá trị
+   * lọc mặc định như Index gốc (vd zt='1' ChargeCategory/SysChargeItem,
+   * zt rỗng SysMedicine) — gửi ngay lần tải đầu và giữ khi phân trang/
+   * tải lại sau ghi, chọn rỗng thì không gửi param (như gốc post rỗng). */
   searchFields?: BaseField[];
   /** Ẩn ô keyword mặc định (action gốc không nhận keyword). */
   hideKeyword?: boolean;
+  /** dot-1699: placeholder ô keyword đúng Index gốc từng trang
+   * (vd ChargeCategory chỉ 'Tên' vì keyword chỉ lọc dlmc,
+   * SysChargeItem/SysMedicine 'Tên/Mã/Mã đầu chữ'); thiếu thì
+   * giữ mặc định chung 'Tìm theo mã / tên'. */
+  keywordPlaceholder?: string;
   fields: BaseField[];
   idField?: string;
   /** Action đọc 1 bản ghi khi sửa (keyValue=id); thiếu thì lấy từ dòng. */
@@ -61,9 +249,22 @@ export interface BaseCrudConfig {
   rowActions?: BaseRowAction[];
   toolbarActions?: BaseRowAction[];
   note?: string;
+  /** dot-1444: ItemsData — cây chọn loại từ điển (ItemsType_GetTreeJson)
+   * như gốc ItemsData/Index: bắt buộc chọn loại trước khi tải/tìm/thêm/sửa
+   * (không mặc định "Tất cả"), list lọc itemId=<Id loại>, form ItemId là
+   * select từ cây, thêm mới lấy loại đang chọn. Xem lib/items-type-tree. */
+  itemsTypeFilter?: boolean;
 }
 
 type Row = Record<string, unknown>;
+
+/** dot-1678: giá trị lọc mặc định của searchFields (chỉ field khai
+ * defaultValue khác rỗng); field không khai giữ rỗng = không gửi param. */
+export function searchDefaults(searchFields?: BaseField[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of searchFields ?? []) if (f.defaultValue) out[f.name] = f.defaultValue;
+  return out;
+}
 
 /** dot-455: định dạng email theo đúng regex checkEamil gốc .NET
  * (StaffController.checkEamil / Staff_CheckEamil). Form gốc Organize/Staff
@@ -78,6 +279,17 @@ function fmt(v: unknown): string {
   if (typeof v === 'object') return JSON.stringify(v);
   const s = String(v);
   return s.length > 80 ? `${s.slice(0, 80)}…` : s;
+}
+
+/** dot-1953: identity của dòng (id/mã param action) trim đệm
+ * trắng như form field dot-1925 + selector clean() — trước
+ * đây id cũ " A " thành editingId/keyValue đệm (GetFormJson/
+ * SubmitForm/Delete/action khớp sai), id toàn khoảng trắng
+ * truthy nên form sửa "ma" còn bỏ qua createOnly mật khẩu.
+ * Rỗng/toàn trắng/null -> '' (không phải '—' hiển thị). */
+function rowIdentity(v: unknown): string {
+  const s = fmt(v).trim();
+  return s === '—' ? '' : s;
 }
 
 async function bffGet(action: string, params: Record<string, string>): Promise<unknown> {
@@ -147,20 +359,78 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  // dot-1444: ItemsData chưa chọn loại thì chưa tải list (như gốc).
+  const [loading, setLoading] = useState(!config.itemsTypeFilter);
+  const [treeOptions, setTreeOptions] = useState<ItemsTypeOption[]>([]);
+  const [treeState, setTreeState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  // dot-1485: cây cấp cha cho field ParentId (nếu config khai parentTree).
+  const [parentOptions, setParentOptions] = useState<ParentOption[]>([]);
+  const [parentState, setParentState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  // dot-1515: options selector mã theo tên field (nếu config khai codeSelector).
+  const [codeOptions, setCodeOptions] = useState<Record<string, CodeSelectorOption[]>>({});
+  const [codeStates, setCodeStates] = useState<Record<string, 'loading' | 'ready' | 'error'>>({});
+  // dot-1525: panel checkbox liên hệ (rowAction checkSelector) đang mở.
+  const [checkPanel, setCheckPanel] = useState<{
+    action: BaseRowAction;
+    payload: Record<string, string>;
+    title: string;
+    options: CheckedCodeOption[];
+    selected: string[];
+  } | null>(null);
+  const [checkState, setCheckState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [checkSaving, setCheckSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [keyword, setKeyword] = useState('');
-  const [search, setSearch] = useState<Record<string, string>>({});
+  const [search, setSearch] = useState<Record<string, string>>(() => searchDefaults(config.searchFields));
   const [form, setForm] = useState<Record<string, string> | null>(null);
   // dot-455: giá trị nạp lúc mở form, để phân biệt email cũ chưa sửa.
   const [initialForm, setInitialForm] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState('');
+  // dot-1938: latest-wins từng luồng bất đồng bộ (xem
+  // lib/latest-request) — response cũ về sau không ghi đè
+  // list/form/panel của thao tác mới hơn; saving chặn Lưu
+  // hai lần (double-click tạo trùng) như checkSaving dot-1525.
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  // dot-1945 (fix-forward verify dot-1938 #1): đang nạp sửa
+  // (GetFormJson chưa về) thì form cũ đã bị xóa + Lưu khóa —
+  // trước đây editingId đã sang B mà form A vẫn mở, Lưu ghi
+  // entity A vào B và invalidate luôn response B.
+  const [editLoading, setEditLoading] = useState(false);
+  const editLoadingRef = useRef(false);
+  // dot-1945: runAction/deleteRow khóa đồng bộ chung (nút
+  // không confirm double-click POST hai lần; nút confirm
+  // bấm lại trong lúc POST chờ lại hiện confirm lần hai).
+  const [actionBusy, setActionBusy] = useState(false);
+  const actionBusyRef = useRef(false);
+  const checkSavingRef = useRef(false);
+  // dot-1953: khóa ghi chéo — trước đây saving/actionBusy/
+  // checkSaving khóa riêng từng loại nên đang Lưu form vẫn
+  // Xóa/action/lưu panel cùng bản ghi được (POST song song,
+  // xóa xong form cũ còn Lưu ghi lại bản ghi đã xóa). Mọi
+  // đường ghi + mở form đều chờ ghi đang chạy xong.
+  const writeBusy = saving || actionBusy || checkSaving;
+  // dot-1945 (fix-forward verify dot-1938 #3): params của
+  // lần load list mới nhất — completion của submit/panel/
+  // action/delete tải lại đúng view hiện tại thay vì params
+  // chụp lúc bắt đầu ghi đè tìm kiếm/phân trang mới hơn.
+  const lastLoadRef = useRef<{ p: number; kw: string; s: Record<string, string> } | null>(
+    config.itemsTypeFilter ? null : { p: 1, kw: '', s: searchDefaults(config.searchFields) },
+  );
+  const loadReq = useRef(createLatestRequest());
+  const editReq = useRef(createLatestRequest());
+  const checkReq = useRef(createLatestRequest());
+  const treeReq = useRef(createLatestRequest());
+  const parentReq = useRef(createLatestRequest());
+  const codeReq = useRef(createLatestRequest());
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
   const load = useCallback(
     async (p: number, kw: string, s: Record<string, string>) => {
+      const token = loadReq.current.begin();
+      lastLoadRef.current = { p, kw, s };
       setLoading(true);
       setError('');
       try {
@@ -170,41 +440,197 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         params.page = String(p);
         params.rows = String(pageSize);
         const data = await bffGet(config.listAction, params);
+        if (!loadReq.current.isLatest(token)) return;
         const norm = normalizeRows(data);
         setRows(norm.rows);
         setTotal(norm.total);
       } catch (e) {
+        if (!loadReq.current.isLatest(token)) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
         setRows([]);
         setTotal(0);
       } finally {
-        setLoading(false);
+        if (loadReq.current.isLatest(token)) setLoading(false);
       }
     },
     [config],
   );
 
+  // dot-1945: tải lại list theo params tươi nhất (xem
+  // lastLoadRef); bỏ chọn loại (lastLoadRef=null) thì không
+  // nạp lại dòng của loại cũ sau khi ghi xong.
+  const reloadLatest = useCallback(async () => {
+    const last = lastLoadRef.current;
+    if (last) await load(last.p, last.kw, last.s);
+  }, [load]);
+
+  // dot-1444: loại đang chọn giữ trong search.itemId để load() gửi đúng
+  // param itemId của ItemsData_GetGridJson; rỗng = chưa chọn (chưa tải).
+  const selectedTypeId = config.itemsTypeFilter ? (search.itemId ?? '') : '';
+
+  const loadTree = useCallback(async () => {
+    const token = treeReq.current.begin();
+    setTreeState('loading');
+    try {
+      const data = await bffGet('ItemsType_GetTreeJson', {});
+      if (!treeReq.current.isLatest(token)) return;
+      setTreeOptions(parseItemsTypeTree(data));
+      setTreeState('ready');
+    } catch {
+      if (!treeReq.current.isLatest(token)) return;
+      // Fail-soft: trang không vỡ, không rơi về nhập GUID tay/"Tất cả";
+      // hiện thông báo tiếng Việt + nút tải lại, list/thêm vẫn chờ chọn loại.
+      setTreeOptions([]);
+      setTreeState('error');
+    }
+  }, []);
+
+  const parentField = config.fields.find((f) => f.parentTree);
+
+  const loadParentTree = useCallback(async () => {
+    const field = config.fields.find((f) => f.parentTree);
+    if (!field?.parentTree) return;
+    const token = parentReq.current.begin();
+    setParentState('loading');
+    try {
+      const data = await bffGet(field.parentTree.action, field.parentTree.params ?? {});
+      if (!parentReq.current.isLatest(token)) return;
+      setParentOptions(parseParentTree(data));
+      setParentState('ready');
+    } catch {
+      if (!parentReq.current.isLatest(token)) return;
+      // Fail-soft: list vẫn tải, form giữ giá trị cha cũ nhưng không cho
+      // chọn mới (không rơi về nhập GUID tay), có nút tải lại cây.
+      setParentOptions([]);
+      setParentState('error');
+    }
+  }, [config]);
+
   useEffect(() => {
-    void load(1, '', {});
+    if (parentField) void loadParentTree();
+    // Chỉ tải cây cấp cha lần đầu theo action khai trong config.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parentField?.parentTree?.action]);
+
+  // dot-1678: selector của searchFields (sfdl/ypflCode) nạp chung
+  // codeOptions với form; trùng tên (ypflCode lọc + form cùng spec)
+  // chỉ nạp một lần, field form thắng để cột/form giữ nguyên hành vi cũ.
+  const codeFields = [...config.fields, ...(config.searchFields ?? [])]
+    .filter((f) => f.codeSelector)
+    .filter((f, i, arr) => arr.findIndex((x) => x.name === f.name) === i);
+
+  const loadCodeSelectors = useCallback(async () => {
+    const fields = codeFields;
+    if (!fields.length) return;
+    const token = codeReq.current.begin();
+    setCodeStates(Object.fromEntries(fields.map((f) => [f.name, 'loading' as const])));
+    await Promise.all(
+      fields.map(async (f) => {
+        const spec = f.codeSelector as CodeSelectorSpec;
+        try {
+          const data = await bffGet(spec.action, spec.params ?? {});
+          if (!codeReq.current.isLatest(token)) return;
+          setCodeOptions((prev) => ({ ...prev, [f.name]: parseCodeSelectorOptions(data, spec) }));
+          setCodeStates((prev) => ({ ...prev, [f.name]: 'ready' }));
+        } catch {
+          if (!codeReq.current.isLatest(token)) return;
+          // Fail-soft: list vẫn tải, cột/form giữ mã cũ, không rơi về
+          // nhập tay; có nút tải lại selector.
+          setCodeOptions((prev) => ({ ...prev, [f.name]: [] }));
+          setCodeStates((prev) => ({ ...prev, [f.name]: 'error' }));
+        }
+      }),
+    );
+  }, [config]);
+
+  useEffect(() => {
+    if (codeFields.length) void loadCodeSelectors();
+    // Chỉ tải selector mã lần đầu theo action khai trong config.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [codeFields.map((f) => f.codeSelector?.action).join(',')]);
+
+  useEffect(() => {
+    if (config.itemsTypeFilter) {
+      void loadTree();
+      return;
+    }
+    void load(1, '', searchDefaults(config.searchFields));
     // Chỉ tải lần đầu theo listAction; tìm kiếm/phân trang gọi load trực tiếp.
-  }, [config.listAction]);
+  }, [config.listAction, config.itemsTypeFilter, loadTree]);
+
+  function chooseType(id: string) {
+    const nextSearch = { ...search, itemId: id };
+    setSearch(nextSearch);
+    setPage(1);
+    // dot-1945 (fix-forward verify dot-1938 #2): đổi/bỏ chọn
+    // loại hủy GetFormJson + panel checkbox đang chờ — trước
+    // đây response sửa cũ hồi sinh form với editingId=''
+    // (Lưu thành tạo trùng kèm loại mới), panel dòng cũ
+    // vẫn lưu được sau khi đổi loại.
+    editReq.current.invalidate();
+    checkReq.current.invalidate();
+    editLoadingRef.current = false;
+    setEditLoading(false);
+    setCheckPanel(null);
+    setForm(null);
+    setEditingId('');
+    setError('');
+    setNotice('');
+    // Gốc: bấm node cây xóa keyword rồi tìm lại theo loại đó.
+    setKeyword('');
+    if (!id) {
+      // dot-1938: bỏ chọn loại hủy list đang chờ, response cũ
+      // không được nạp lại dòng của loại trước.
+      loadReq.current.invalidate();
+      lastLoadRef.current = null;
+      setLoading(false);
+      setRows([]);
+      setTotal(0);
+      return;
+    }
+    void load(1, '', nextSearch);
+  }
+
+  /** Gốc ItemsData: tìm/thêm/sửa khi chưa chọn loại đều bị chặn. */
+  function requireType(): boolean {
+    if (!config.itemsTypeFilter || selectedTypeId) return true;
+    setNotice('');
+    setError('Vui lòng chọn loại từ điển trước.');
+    return false;
+  }
 
   const columns = useMemo(() => {
-    if (config.fields.length) return config.fields.filter((f) => !f.createOnly && f.type !== 'password').map((f) => ({ key: f.name, label: f.label }));
+    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels, displayDecimals: f.displayDecimals, parentTree: Boolean(f.parentTree), codeSelector: Boolean(f.codeSelector), derived: f.derived }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
-        if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
+        // dot-1410: cot suy tu row (fields rong) khong hien truong ky thuat
+        // tho: *Id/GUID, nguoi tao/sua, organize/topOrganize. Ma nghiep vu
+        // (code/*Code) giu nguyen.
+        if (!keys.includes(k) && !/(^id$|id$|organizeid|creator|modifier|createtime|lastmodify)/i.test(k)) keys.push(k);
       }
     }
-    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) }));
+    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined, displayDecimals: undefined as number | undefined, parentTree: false, codeSelector: false, derived: undefined as DerivedColumnSpec | undefined }));
   }, [rows, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   function openAdd() {
-    const init: Record<string, string> = {};
-    for (const f of config.fields) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
+    if (savingRef.current || actionBusyRef.current || checkSavingRef.current) return;
+    if (!requireType()) return;
+    // dot-1938: thêm mới hủy GetFormJson đang chờ của lần sửa
+    // trước, response cũ không ghi đè form thêm mới.
+    editReq.current.invalidate();
+    editLoadingRef.current = false;
+    setEditLoading(false);
+    let init: Record<string, string> = {};
+    for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
+    // dot-1444: thêm mới lấy ItemId từ loại đang chọn trên cây (gốc Form
+    // luôn gửi ItemId của node đang chọn), vẫn đổi được trong select form.
+    if (config.itemsTypeFilter) init.ItemId = selectedTypeId;
+    // dot-1733: field điều kiện chưa thỏa (ssdj khi chưa chọn nhóm
+    // "13") ẩn + rỗng ngay từ đầu như change gốc lúc nạp form.
+    init = applyConditionalClear(config.fields, init);
     setEditingId('');
     setForm(init);
     setInitialForm(init);
@@ -213,46 +639,215 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function openEdit(row: Row) {
-    const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
-    setEditingId(id === '—' ? '' : id);
+    if (savingRef.current || actionBusyRef.current || checkSavingRef.current) return;
+    if (!requireType()) return;
+    const token = editReq.current.begin();
+    const id = rowIdentity(row[idField]) || rowIdentity(row.Id) || rowIdentity(row.id);
+    // dot-1945 #1: xóa form/initialForm của bản ghi trước +
+    // khóa Lưu ngay khi bắt đầu nạp sửa, form chỉ hiện lại
+    // khi dữ liệu của đúng editingId đã về.
+    editLoadingRef.current = true;
+    setEditLoading(true);
+    setForm(null);
+    setInitialForm({});
+    setEditingId(id);
     setNotice('');
     setError('');
     let src: Row = row;
-    if (config.formAction && id && id !== '—') {
+    if (config.formAction && id) {
       try {
         const data = await bffGet(config.formAction, { keyValue: id });
         if (data && typeof data === 'object' && !Array.isArray(data)) src = data as Row;
       } catch (e) {
-        setError(friendlyErrorMessage(e, 'Không tải được bản ghi để sửa'));
+        if (editReq.current.isLatest(token)) {
+          setError(friendlyErrorMessage(e, 'Không tải được bản ghi để sửa'));
+        }
       }
+      // dot-1938: đã bấm Sửa dòng khác/Thêm mới/Hủy trong lúc
+      // chờ thì bỏ response này — form phải khớp editingId.
+      if (!editReq.current.isLatest(token)) return;
     }
-    const init: Record<string, string> = {};
-    for (const f of config.fields) {
+    if (editReq.current.isLatest(token)) {
+      editLoadingRef.current = false;
+      setEditLoading(false);
+    }
+    let init: Record<string, string> = {};
+    for (const f of formFields(config.fields)) {
       // createOnly (mật khẩu) không bao giờ nạp từ bản ghi khi sửa.
+      // dot-1762: defaultValue chỉ là mặc định thêm mới (HTML gốc
+      // preselect/value/checked) — sửa bản ghi null không tự điền
+      // jjcl=2/dwjls=1/ssbz/sfbz/mxb=1 rồi ghi đè như formSerialize
+      // gốc nạp null thành rỗng/không tick (zt giữ '1', xem helper).
       const v = f.createOnly ? null : src[f.name];
-      init[f.name] = v == null ? (f.defaultValue ?? (f.name === 'zt' ? '1' : '')) : String(v);
+      init[f.name] = editInitialValue(f, v);
     }
+    // dot-1444: bản ghi thiếu ItemId thì lấy loại đang chọn như gốc;
+    // có sẵn thì giữ nguyên (kể cả loại đã rời cây, không khóa sửa).
+    if (config.itemsTypeFilter && !init.ItemId) init.ItemId = selectedTypeId;
+    // dot-1485: ParentId '0' là gốc (ChargeCategory int?/ItemsType chuẩn
+    // hóa '0' -> null ở API) — hiện lựa chọn rỗng thay vì mục lạ.
+    if (parentField && init[parentField.name] === '0') init[parentField.name] = '';
+    // dot-1733: nạp sửa mà điều kiện không thỏa (nhóm khác "13" mà
+    // bản ghi còn ssdj cũ) thì xóa + ẩn như gốc trigger change khi
+    // nạp sfdlCode; submit gửi '' xóa thật ở DB.
+    init = applyConditionalClear(config.fields, init);
     setForm(init);
     setInitialForm(init);
   }
 
   async function submitForm() {
-    if (!config.submitAction || !form) return;
+    if (!config.submitAction || !form || savingRef.current || editLoadingRef.current) return;
+    if (actionBusyRef.current || checkSavingRef.current) return;
     setNotice('');
     setError('');
+    // dot-1745: field positiveInteger (zycls/mzcls/bzs SysMedicine)
+    // kiểm regex /^[1-9]\d*$/ trước mọi validate khác như
+    // submitForm gốc kiểm trước formValid; sai thì xóa giá trị ô
+    // đó (`$("#zycls").val("")` gốc) + báo đúng message gốc, dừng
+    // lưu — 0/01/1.5 không còn gửi xuống entity decimal.
+    for (const f of formFields(config.fields)) {
+      if (!f.positiveInteger || !isFieldVisible(f, form)) continue;
+      if (f.createOnly && editingId) continue;
+      if (!isPositiveInteger((form[f.name] ?? '').trim())) {
+        setForm({ ...form, [f.name]: '' });
+        setError(f.positiveInteger);
+        return;
+      }
+    }
+    // dot-1444: ItemId phải là loại thật chọn từ cây. Tạo mới/đổi loại
+    // mà giá trị không thuộc cây (cây chưa tải xong/lỗi, giá trị lạ) đều
+    // chặn trước POST; sửa mà giữ nguyên ItemId cũ ngoài cây vẫn cho qua
+    // để không khóa bản ghi cũ (mirror luật email dot-455).
+    if (config.itemsTypeFilter) {
+      const itemId = (form.ItemId ?? '').trim();
+      if (!itemId) {
+        setError('Vui lòng chọn loại từ điển');
+        return;
+      }
+      if (!isKnownItemsType(treeOptions, itemId) && itemId !== (initialForm.ItemId ?? '').trim()) {
+        setError('Vui lòng chọn loại từ điển trong danh sách');
+        return;
+      }
+    }
+    // dot-1485: ParentId phải là cấp cha thật chọn từ cây. Giá trị lạ
+    // mới đổi bị chặn trước POST; sửa giữ nguyên cha cũ ngoài cây vẫn
+    // cho qua (không khóa bản ghi cũ, mirror dot-1444/email dot-455).
+    // Chọn chính mình/cấp dưới bị chặn (chu trình; backend cũng chặn).
+    if (parentField) {
+      const f = parentField;
+      const v = (form[f.name] ?? '').trim();
+      const initial = (initialForm[f.name] ?? '').trim();
+      if (f.required && !v) {
+        setError(`Vui lòng chọn ${f.label}`);
+        return;
+      }
+      if (v && editingId && v === editingId) {
+        setError(`${f.label} không thể chọn chính bản ghi hoặc cấp dưới làm cấp cha`);
+        return;
+      }
+      if (v && v !== initial && !isKnownParent(parentOptions, v)) {
+        setError(`Vui lòng chọn ${f.label} trong danh sách`);
+        return;
+      }
+      if (
+        v && v !== initial && editingId && isKnownParent(parentOptions, v) &&
+        !excludeSelfAndDescendants(parentOptions, editingId).some((o) => o.value === v)
+      ) {
+        setError(`${f.label} không thể chọn chính bản ghi hoặc cấp dưới làm cấp cha`);
+        return;
+      }
+    }
+    // dot-1515: mã selector đổi sang giá trị lạ (không thuộc danh sách
+    // gốc) bị chặn trước POST; giữ nguyên mã cũ ngoài danh sách vẫn
+    // cho qua để không khóa bản ghi cũ (mirror dot-1485).
+    for (const f of codeFields) {
+      if (isUnknownChangedCode(codeOptions[f.name] ?? [], initialForm[f.name], form[f.name])) {
+        setError(`Vui lòng chọn ${f.label} trong danh sách`);
+        return;
+      }
+    }
     const entity: Record<string, unknown> = {};
     const nested: Record<string, Record<string, unknown>> = {};
     let hasValue = false;
-    for (const f of config.fields) {
+    for (const f of formFields(config.fields)) {
+      // dot-1733: field đang ẩn theo visibleWhen (ssdj khi nhóm khác
+      // "13") không validate required, gửi '' tường minh như gốc
+      // post rỗng — đổi nhóm khỏi "13" khi sửa xóa thật ssdj cũ,
+      // tạo mới ssdj rỗng thay vì ép chọn cấp phẫu thuật.
+      if (!isFieldVisible(f, form)) {
+        if (!f.createOnly && !f.submitAs && f.type !== 'password') entity[f.name] = '';
+        continue;
+      }
       if (f.createOnly && editingId) continue;
       // Mật khẩu không trim (khoảng trắng có thể là một phần mật khẩu).
       const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();
       if (f.required && v.trim() === '') {
-        setError(`Vui lòng nhập ${f.label}`);
+        // dot-1525: field select/selector (jx/dlCode/…) báo "chọn" như
+        // gốc required; mã cũ ngoài danh sách vẫn có giá trị nên qua.
+        setError(f.type === 'select' ? `Vui lòng chọn ${f.label}` : `Vui lòng nhập ${f.label}`);
         return;
       }
-      if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0)) {
-        setError(`Trường ${f.label} phải là số không âm`);
+      if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || (!f.allowNegative && Number(v) < 0))) {
+        setError(f.allowNegative ? `Trường ${f.label} phải là số` : `Trường ${f.label} phải là số không âm`);
+        return;
+      }
+      // dot-1886: field step '1' là số nguyên theo entity gốc
+      // (px int? mọi danh mục, duration/dwjls SysChargeItemEntity
+      // int?, kcyjz SysMedicinePropertyEntity int?) — input
+      // number step chỉ chỉnh spinner, không có form/reportValidity
+      // nên gõ 1.5 vẫn qua validate số rồi gửi Number(1.5) xuống
+      // bind int? gốc. Chặn thập phân tại client, rỗng giữ nguyên
+      // (xóa tùy chọn dot-1644), positiveInteger đã chặt hơn.
+      if (f.type === 'number' && v !== '' && f.step === '1' && !Number.isInteger(Number(v))) {
+        setError(`Trường ${f.label} phải là số nguyên`);
+        return;
+      }
+      // dot-1896: cùng nhóm int? gốc (px mọi danh mục gồm
+      // SysMedicineUsageEntity px int? — trang cách dùng thuốc
+      // trước đây thiếu step '1' nên lọt cả guard dot-1886 —
+      // duration/dwjls/kcyjz int?) còn trần Int32.MaxValue:
+      // gõ 2147483648 vẫn là số nguyên hữu hạn không âm nên qua
+      // mọi validate cũ, submit Number(...) xuống bind int? gốc
+      // lỗi tràn mờ. Chặn tại client với nhãn field; rỗng giữ
+      // nguyên. Loại trừ positiveInteger zycls/mzcls/bzs vì
+      // entity gốc là decimal (SysMedicineEntity) + regex gốc
+      // chỉ đòi nguyên dương, không có trần Int32.
+      if (f.type === 'number' && v !== '' && f.step === '1' && !f.positiveInteger && Number(v) > 2147483647) {
+        setError(`Trường ${f.label} vượt giới hạn số nguyên (tối đa 2147483647)`);
+        return;
+      }
+      // dot-1906: 15 field number còn lại là decimal/decimal?
+      // gốc (dj/zfbl/cxjje SysChargeItemEntity, lsj/jl/zfbl/
+      // pfj/cxjje + positiveInteger zycls/mzcls/bzs
+      // SysMedicineEntity, mrjl/dcxl/mbxl
+      // SysMedicinePropertyEntity, sn SysChargeCategoryEntity)
+      // nên dot-1896 loại trừ trần Int32 — nhưng trần
+      // decimal.MaxValue 79228162514264337593543950335 vẫn
+      // còn: gõ 1e29 (hoặc zfbl -1e29, zycls 30 chữ số qua
+      // regex nguyên dương) là số hữu hạn nên qua mọi
+      // validate cũ, submit Number(...) xuống bind decimal
+      // gốc lỗi tràn mờ. Chặn >= trần tại client với nhãn
+      // field (dấu >= vì Number không biểu diễn đúng trần:
+      // giá trị bằng trần làm tròn thành double serialize
+      // 7.922816251426434e+28 > decimal.MaxValue thật);
+      // rỗng giữ nguyên đường xóa tùy chọn dot-1644.
+      if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && Math.abs(Number(v)) >= 79228162514264337593543950335) {
+        setError(`Trường ${f.label} vượt giới hạn số thập phân (tối đa 79228162514264337593543950335)`);
+        return;
+      }
+      // dot-1914: cùng 15 field decimal gốc còn mất chính xác
+      // qua Number(v) ở payload dưới: form gốc ô text post
+      // chuỗi bind decimal giữ đúng chữ số đã gõ, còn double
+      // chỉ giữ ~15-17 chữ số có nghĩa nên zycls
+      // 9007199254740993 (qua regex nguyên dương + dưới trần
+      // dot-1906) serialize thành 9007199254740992,
+      // dj 123456789.123456789 thành 123456789.12345679 —
+      // ghi sai lặng lẽ. Chặn khi chuỗi đã gõ khác giá trị
+      // thập phân của String(Number(v)) (xem
+      // lib/decimal-precision); 1.5000/1e3/-2300/giá trị cũ
+      // nạp sửa qua nguyên, rỗng giữ xóa tùy chọn dot-1644.
+      if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && isDecimalPrecisionLost(v)) {
+        setError(`Trường ${f.label} có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập`);
         return;
       }
       // dot-455: email rỗng vẫn được (gốc không bắt buộc); email cũ chưa
@@ -272,11 +867,59 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         if (f.name !== 'zt' && f.type !== 'password') hasValue = true;
       }
     }
+    // dot-1496: chọn rỗng xóa cấp cha khi sửa (field parentTree tùy chọn,
+    // cha cũ có thật) phải gửi ParentId: null tường minh — vòng lặp trên
+    // bỏ field rỗng, mà backend Ent overlay giữ cha cũ khi field vắng mặt
+    // nên trước đây xóa cha không có tác dụng. Tạo mới/Organize bắt buộc/
+    // cha cũ đã rỗng giữ nguyên payload (xem isParentCleared).
+    if (
+      parentField &&
+      isParentCleared(editingId, parentField.required, initialForm[parentField.name], form[parentField.name])
+    ) {
+      entity[parentField.name] = null;
+    }
+    // dot-1533: selector mã tùy chọn (zxks, dot-1543 sqlx, dot-1552 zdlx,
+    // dot-1604 kzr_gh/hsz_gh/kfzlsz_gh Ward) chọn rỗng khi sửa mà mã
+    // cũ có thật → null tường minh xóa thật như gốc post rỗng;
+    // vòng lặp trên bỏ field rỗng nên thiếu bước này backend giữ
+    // mã cũ (mirror dot-1496). Required/tạo mới không vào đây.
+    for (const f of codeFields) {
+      if (isCodeSelectorCleared(editingId, f.required, initialForm[f.name], form[f.name])) {
+        entity[f.name] = null;
+      }
+    }
+    // dot-1571: field text tùy chọn (WeChat/Fax/Description Organize,
+    // ShortName/Email/Memo/wb/icd10…) xóa rỗng khi sửa mà giá trị cũ
+    // có thật → '' tường minh xóa thật như form gốc post rỗng; vòng
+    // lặp trên bỏ field rỗng nên thiếu bước này backend Ent overlay
+    // giữ giá trị cũ (mirror dot-1496/1533). Required/tạo mới/select/
+    // number/date/password/zt không vào đây (xem optional-text-clear).
+    for (const f of formFields(config.fields)) {
+      if (isOptionalTextCleared(editingId, f, initialForm[f.name], form[f.name])) {
+        entity[f.name] = '';
+      }
+    }
+    // dot-1644: field number tùy chọn để rỗng phải ghi đè thật như
+    // form gốc post rỗng — nullable (px/cxjje/dwjls/duration/mrjl/
+    // kcyjz/dcxl/mbxl) sửa+xóa gửi null tường minh, còn sn (JS gốc
+    // rỗng -> 0) và zfbl/pfj (decimal non-nullable) gửi 0; vòng lặp
+    // trên bỏ field rỗng nên thiếu bước này backend giữ giá trị cũ
+    // (mirror dot-1571, xem optional-number-clear).
+    for (const f of formFields(config.fields)) {
+      const clearValue = optionalNumberClearValue(editingId, f, initialForm[f.name], form[f.name]);
+      if (clearValue !== undefined) entity[f.name] = clearValue;
+    }
     if (!hasValue && !editingId) {
       setError('Vui lòng nhập ít nhất một trường trước khi lưu');
       return;
     }
     if (editingId) entity[idField] = editingId;
+    // dot-1938: khóa Lưu đồng bộ trước await (double-click
+    // không POST hai lần tạo trùng); token phiên form để
+    // completion không đóng form mới mở trong lúc chờ lưu.
+    savingRef.current = true;
+    setSaving(true);
+    const token = editReq.current.begin();
     try {
       const data = await bffPost(config.submitAction, {
         ...(editingId ? { keyValue: editingId } : {}),
@@ -285,26 +928,143 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         entity,
       });
       setNotice(ackMessage(data));
-      setForm(null);
-      setEditingId('');
-      await load(page, keyword, search);
+      if (editReq.current.isLatest(token)) {
+        setForm(null);
+        setEditingId('');
+      }
+      await reloadLatest();
     } catch (e) {
-      // Không giữ mật khẩu trong state sau khi lưu lỗi.
+      // Không giữ mật khẩu trong state sau khi lưu lỗi (chỉ
+      // form của chính lần lưu này, không đụng form mới mở).
+      if (!editReq.current.isLatest(token)) {
+        setError(friendlyErrorMessage(e, 'Lưu thất bại'));
+        return;
+      }
       setForm((prev) => {
         if (!prev) return prev;
         const next = { ...prev };
-        for (const f of config.fields) if (f.type === 'password') next[f.name] = '';
+        for (const f of formFields(config.fields)) if (f.type === 'password') next[f.name] = '';
         return next;
       });
       setError(friendlyErrorMessage(e, 'Lưu thất bại'));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }
+
+  // dot-1525: nạp cây checkbox liên hệ cho 1 dòng (params = khóa dòng,
+  // vd jxCode). Lỗi tải giữ panel ở trạng thái error + nút tải lại,
+  // tuyệt đối không POST khi chưa ready để không xóa liên hệ cũ.
+  async function loadCheckPanel(a: BaseRowAction, payload: Record<string, string>, title: string) {
+    const spec = a.checkSelector;
+    if (!spec) return;
+    const token = checkReq.current.begin();
+    setCheckState('loading');
+    setCheckPanel({ action: a, payload, title, options: [], selected: [] });
+    try {
+      const data = await bffGet(spec.action, payload);
+      // dot-1533: shape hỏng (non-array / mảng không rỗng parse 0
+      // options) là lỗi tải — vào error + khóa Lưu, tuyệt đối
+      // không ready với panel rỗng giả rồi lưu '' xóa hết liên hệ.
+      // Cây [] thật vẫn ready (options=[] hợp lệ).
+      if (!checkReq.current.isLatest(token)) return;
+      const options = checkedCodeOptionsOrNull(data, spec);
+      if (!options) throw new Error('Dữ liệu danh sách chọn không đúng định dạng');
+      setCheckPanel({
+        action: a,
+        payload,
+        title,
+        options,
+        selected: options.filter((o) => o.checked).map((o) => o.value),
+      });
+      setCheckState('ready');
+    } catch {
+      if (!checkReq.current.isLatest(token)) return;
+      setCheckPanel({ action: a, payload, title, options: [], selected: [] });
+      setCheckState('error');
+    }
+  }
+
+  async function saveCheckPanel() {
+    if (!checkPanel || checkState !== 'ready' || checkSavingRef.current) return;
+    if (savingRef.current || actionBusyRef.current) return;
+    const spec = checkPanel.action.checkSelector;
+    if (!spec) return;
+    const token = checkReq.current.begin();
+    checkSavingRef.current = true;
+    setCheckSaving(true);
+    setNotice('');
+    setError('');
+    try {
+      const data = await bffPost(checkPanel.action.action, {
+        ...checkPanel.payload,
+        [spec.name]: checkedCodesPayload(checkPanel.options, checkPanel.selected),
+      });
+      setNotice(ackMessage(data));
+      if (checkReq.current.isLatest(token)) setCheckPanel(null);
+      await reloadLatest();
+    } catch (e) {
+      // Giữ panel + lựa chọn để thử lại, không mất tập đã chọn.
+      setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
+    } finally {
+      checkSavingRef.current = false;
+      setCheckSaving(false);
+    }
+  }
+
+  // dot-1953: action/xóa thành công trên chính bản ghi đang
+  // mở form/panel thì đóng editor cũ — trước đây xóa A xong
+  // form A vẫn mở, Lưu POST update bản ghi đã xóa (hồi sinh/
+  // lỗi mờ); UpdateZt A xong form cũ Lưu ghi đè zt mới;
+  // panel liên hệ của dòng đã xóa vẫn lưu được. Panel khớp
+  // theo payload (keyValue=id hoặc field cùng tên như jxCode).
+  function closeEditorsFor(id: string, row?: Row) {
+    if (id && editingId === id) {
+      editReq.current.invalidate();
+      editLoadingRef.current = false;
+      setEditLoading(false);
+      setForm(null);
+      setInitialForm({});
+      setEditingId('');
+    }
+    if (
+      checkPanel &&
+      Object.entries(checkPanel.payload).some(([k, v]) => {
+        const pv = v.trim();
+        return pv !== '' && (pv === id || (row !== undefined && rowIdentity(row[k]) === pv));
+      })
+    ) {
+      checkReq.current.invalidate();
+      setCheckPanel(null);
     }
   }
 
   async function runAction(a: BaseRowAction, row?: Row) {
+    // dot-1945: đang có action/delete POST chờ thì bỏ qua
+    // (không hiện confirm/prompt lần hai, không POST trùng).
+    if (actionBusyRef.current) return;
+    if (savingRef.current || checkSavingRef.current) return;
     if (a.confirm && !window.confirm(a.confirm)) return;
     const payload: Record<string, unknown> = {};
     for (const [param, src] of Object.entries(a.params ?? {})) {
-      payload[param] = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
+      payload[param] = src.startsWith('=') ? src.slice(1) : row ? rowIdentity(row[src]) : '';
+    }
+    if (a.checkSelector) {
+      const params = Object.fromEntries(
+        Object.entries(payload).map(([k, v]) => [k, String(v ?? '')]),
+      );
+      if (Object.values(params).some((v) => !v || v === '—')) {
+        setNotice('');
+        setError('Bản ghi thiếu mã để mở danh sách chọn');
+        return;
+      }
+      const titleField = a.checkSelector.rowTitleField;
+      const title = titleField && row ? fmt(row[titleField] ?? '').trim() : '';
+      setNotice('');
+      setError('');
+      await loadCheckPanel(a, params, title && title !== '—' ? title : '');
+      return;
     }
     if (a.promptField) {
       const v = window.prompt(a.promptField.label, '');
@@ -327,31 +1087,48 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     setNotice('');
     setError('');
+    // Khóa đồng bộ trước await (confirm/prompt ở trên là
+    // đồng bộ nên double-click không lọt qua khe này).
+    actionBusyRef.current = true;
+    setActionBusy(true);
     try {
       const data = await bffPost(a.action, payload);
       setNotice(ackMessage(data));
-      await load(page, keyword, search);
+      if (row) closeEditorsFor(rowIdentity(row[idField]) || rowIdentity(row.Id) || rowIdentity(row.id), row);
+      await reloadLatest();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
+    } finally {
+      actionBusyRef.current = false;
+      setActionBusy(false);
     }
   }
 
   async function deleteRow(row: Row) {
-    if (!config.deleteAction) return;
-    const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
-    if (!window.confirm(`Xóa bản ghi ${id}? Thao tác này ghi thật vào hệ thống.`)) return;
+    if (!config.deleteAction || actionBusyRef.current) return;
+    if (savingRef.current || checkSavingRef.current) return;
+    const id = rowIdentity(row[idField]) || rowIdentity(row.Id) || rowIdentity(row.id);
+    if (!window.confirm('Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.')) return;
     setNotice('');
     setError('');
+    actionBusyRef.current = true;
+    setActionBusy(true);
     try {
       const data = await bffPost(config.deleteAction, { keyValue: id, entity: { [idField]: id } });
       setNotice(ackMessage(data));
-      await load(page, keyword, search);
+      closeEditorsFor(id, row);
+      await reloadLatest();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xóa thất bại'));
+    } finally {
+      actionBusyRef.current = false;
+      setActionBusy(false);
     }
   }
 
   const hasRowButtons = Boolean(config.submitAction || config.deleteAction || config.rowActions?.length);
+  // dot-1485: lựa chọn cấp cha khi sửa loại chính mình + cấp dưới.
+  const parentSelectOptions = excludeSelfAndDescendants(parentOptions, editingId);
 
   return (
     <section aria-label={config.title} className="mt-4 min-w-0 max-w-full">
@@ -373,6 +1150,69 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
 
+      {config.itemsTypeFilter ? (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="min-w-0 flex-1 basis-64 text-sm text-slate-700">
+            Loại từ điển
+            <select
+              className={inputCls}
+              value={selectedTypeId}
+              disabled={treeState !== 'ready' || treeOptions.length === 0}
+              onChange={(e) => chooseType(e.target.value)}
+            >
+              <option value="">
+                {treeState === 'loading'
+                  ? 'Đang tải cây loại từ điển…'
+                  : '— Chọn loại từ điển —'}
+              </option>
+              {treeOptions.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </label>
+          {treeState === 'error' ? (
+            <>
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                Không tải được cây loại từ điển. Vui lòng thử tải lại; danh sách mục chỉ hiện sau khi chọn được loại.
+              </p>
+              <button type="button" className={btnGhostCls} onClick={() => void loadTree()}>
+                Tải lại cây loại từ điển
+              </button>
+            </>
+          ) : treeState === 'ready' && treeOptions.length === 0 ? (
+            <p role="status" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Chưa có loại từ điển nào đang dùng để chọn.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {parentField && parentState === 'error' ? (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Không tải được cây cấp cha. Danh sách vẫn xem được; khi sửa, cấp cha hiện tại được giữ nguyên cho tới khi tải lại được cây.
+          </p>
+          <button type="button" className={btnGhostCls} onClick={() => void loadParentTree()}>
+            Tải lại cây cấp cha
+          </button>
+        </div>
+      ) : parentField && parentState === 'ready' && parentOptions.length === 0 ? (
+        <p role="status" className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Chưa có cấp cha nào đang dùng để chọn.
+        </p>
+      ) : null}
+
+      {codeFields.some((f) => codeStates[f.name] === 'error') ? (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Không tải được danh sách chọn ({codeFields.filter((f) => codeStates[f.name] === 'error').map((f) => f.label).join(', ')}). Danh sách vẫn xem được; khi sửa, giá trị hiện tại được giữ nguyên cho tới khi tải lại được danh sách.
+          </p>
+          <button type="button" className={btnGhostCls} onClick={() => void loadCodeSelectors()}>
+            Tải lại danh sách chọn
+          </button>
+        </div>
+      ) : null}
+
       <div className="mt-3 flex flex-wrap items-end gap-2">
         {!config.hideKeyword ? (
           <label className="min-w-0 flex-1 basis-48 text-sm text-slate-700">
@@ -381,27 +1221,54 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               className={inputCls}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
-              placeholder="Tìm theo mã / tên"
+              onKeyDown={(e) => { if (e.key === 'Enter' && requireType()) { setPage(1); void load(1, keyword, search); } }}
+              placeholder={config.keywordPlaceholder ?? 'Tìm theo mã / tên'}
             />
           </label>
         ) : null}
         {(config.searchFields ?? []).map((f) => (
           <label key={f.name} className="min-w-0 flex-1 basis-40 text-sm text-slate-700">
             {f.label}
-            <input
-              className={inputCls}
-              value={search[f.name] ?? ''}
-              onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
-              onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
-              placeholder={f.placeholder ?? f.label}
-            />
+            {f.type === 'select' || f.codeSelector ? (
+              <select
+                className={inputCls}
+                value={search[f.name] ?? f.defaultValue ?? ''}
+                onChange={(e) => {
+                  const nextSearch = { ...search, [f.name]: e.target.value };
+                  setSearch(nextSearch);
+                  if (f.autoSearch && requireType()) {
+                    setPage(1);
+                    void load(1, keyword, nextSearch);
+                  }
+                }}
+              >
+                {(f.options ?? [{ value: '', label: 'Tất cả' }]).map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+                {f.codeSelector
+                  ? (codeOptions[f.name] ?? [])
+                      .filter((o) => o.value !== '')
+                      .map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))
+                  : null}
+              </select>
+            ) : (
+              <input
+                className={inputCls}
+                value={search[f.name] ?? ''}
+                onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
+                onKeyDown={(e) => { if (e.key === 'Enter' && requireType()) { setPage(1); void load(1, keyword, search); } }}
+                placeholder={f.placeholder ?? f.label}
+              />
+            )}
           </label>
         ))}
         <button
           type="button"
           className={btnCls}
           onClick={() => {
+            if (!requireType()) return;
             setPage(1);
             void load(1, keyword, search);
           }}
@@ -409,12 +1276,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           Tìm kiếm
         </button>
         {config.submitAction ? (
-          <button type="button" className={btnGhostCls} onClick={openAdd}>
+          <button type="button" className={btnGhostCls} disabled={writeBusy} onClick={openAdd}>
             Thêm mới
           </button>
         ) : null}
         {(config.toolbarActions ?? []).map((a) => (
-          <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a)}>
+          <button key={a.action + a.label} type="button" className={btnGhostCls} disabled={writeBusy} onClick={() => void runAction(a)}>
             {a.label}
           </button>
         ))}
@@ -435,34 +1302,42 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {loading ? (
               <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>Đang tải dữ liệu thật…</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>Chưa có dữ liệu.</td></tr>
+              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>{config.itemsTypeFilter && !selectedTypeId ? 'Vui lòng chọn loại từ điển để xem các mục của loại đó.' : 'Chưa có dữ liệu.'}</td></tr>
             ) : (
               rows.map((row, i) => (
-                <tr key={fmt(row[idField] ?? i)} className="border-t border-slate-100">
+                <tr key={rowIdentity(row[idField]) || i} className="border-t border-slate-100">
                   {columns.map((c) => (
                     <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
-                      {c.key === 'zt'
-                        ? String(row[c.key]) === '1'
-                          ? 'Đang dùng (1)'
-                          : String(row[c.key]) === '0'
-                            ? 'Ngừng dùng (0)'
-                            : formatCellValue(row[c.key], c.key)
-                        : formatCellValue(row[c.key], c.key)}
+                      {c.parentTree
+                        ? parentState === 'ready'
+                          ? parentDisplayLabel(parentOptions, row[c.key])
+                          : !row[c.key] || row[c.key] === '0'
+                            ? '—'
+                            : parentState === 'error'
+                              ? 'Chưa tải được cấp cha'
+                              : 'Đang tải cấp cha…'
+                        : c.codeSelector
+                          ? codeStates[c.key] === 'ready'
+                            ? codeDisplayLabel(codeOptions[c.key] ?? [], row[c.key])
+                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels, displayDecimals: c.displayDecimals }, row[c.key])
+                          : config.itemsTypeFilter && c.key === 'ItemId'
+                            ? itemsTypeDisplayLabel(treeOptions, row[c.key])
+                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels, displayDecimals: c.displayDecimals }, c.derived ? derivedColumnValue(c.derived, row) : row[c.key])}
                     </td>
                   ))}
                   {hasRowButtons ? (
                     <td className="whitespace-nowrap px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {config.submitAction ? (
-                          <button type="button" className={btnGhostCls} onClick={() => void openEdit(row)}>Sửa</button>
+                          <button type="button" className={btnGhostCls} disabled={writeBusy || rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} onClick={() => void openEdit(row)}>Sửa</button>
                         ) : null}
                         {(config.rowActions ?? []).map((a) => (
-                          <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a, row)}>
+                          <button key={a.action + a.label} type="button" className={btnGhostCls} disabled={writeBusy} onClick={() => void runAction(a, row)}>
                             {a.label}
                           </button>
                         ))}
                         {config.deleteAction ? (
-                          <button type="button" className={btnGhostCls} onClick={() => void deleteRow(row)}>Xóa</button>
+                          <button type="button" className={btnGhostCls} disabled={writeBusy} onClick={() => void deleteRow(row)}>Xóa</button>
                         ) : null}
                       </div>
                     </td>
@@ -504,13 +1379,110 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </button>
       </div>
 
+      {checkPanel && checkPanel.action.checkSelector ? (
+        <div
+          className="mt-4 rounded-md border border-slate-200 p-4"
+          role="region"
+          aria-label={`${checkPanel.action.label}${checkPanel.title ? ` — ${checkPanel.title}` : ''}`}
+        >
+          <h3 className="text-base font-semibold text-slate-900">
+            {checkPanel.action.label}
+            {checkPanel.title ? ` — ${checkPanel.title}` : ''}
+          </h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Chọn {checkPanel.action.checkSelector.label.toLowerCase()} đang dùng cho bản ghi này.
+            Lưu sẽ ghi đúng các mục đã chọn như hệ thống gốc; bỏ chọn hết là bỏ hết liên hệ.
+          </p>
+          {checkState === 'loading' ? (
+            <p className="mt-3 text-sm text-slate-600" role="status">
+              Đang tải danh sách {checkPanel.action.checkSelector.label.toLowerCase()}…
+            </p>
+          ) : checkState === 'error' ? (
+            <div className="mt-3 flex flex-wrap items-end gap-2">
+              <p role="alert" className="min-w-0 flex-1 basis-64 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                Không tải được danh sách {checkPanel.action.checkSelector.label.toLowerCase()}.
+                Liên hệ hiện tại được giữ nguyên; tải lại được danh sách mới lưu được.
+              </p>
+              <button
+                type="button"
+                className={btnGhostCls}
+                onClick={() => void loadCheckPanel(checkPanel.action, checkPanel.payload, checkPanel.title)}
+              >
+                Tải lại danh sách chọn
+              </button>
+            </div>
+          ) : checkPanel.options.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-600">
+              Chưa có {checkPanel.action.checkSelector.label.toLowerCase()} nào đang dùng trong danh mục.
+            </p>
+          ) : (
+            <>
+              <p className="mt-3 text-sm text-slate-600" role="status">
+                Đã chọn {checkPanel.selected.length}/{checkPanel.options.length} mục.
+              </p>
+              <div className="mt-2 grid max-h-72 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
+                {checkPanel.options.map((o) => (
+                  <label
+                    key={o.value}
+                    className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-md px-2 py-1 text-sm text-slate-800 hover:bg-slate-50"
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 shrink-0"
+                      checked={checkPanel.selected.includes(o.value)}
+                      disabled={checkSaving}
+                      onChange={(e) =>
+                        setCheckPanel({
+                          ...checkPanel,
+                          selected: e.target.checked
+                            ? [...checkPanel.selected, o.value]
+                            : checkPanel.selected.filter((v) => v !== o.value),
+                        })
+                      }
+                    />
+                    <span className="min-w-0 break-words">{o.label}</span>
+                  </label>
+                ))}
+              </div>
+            </>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={btnCls}
+              disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}
+              onClick={() => void saveCheckPanel()}
+            >
+              {checkSaving ? 'Đang lưu…' : 'Lưu liên hệ'}
+            </button>
+            <button
+              type="button"
+              className={btnGhostCls}
+              disabled={checkSaving}
+              onClick={() => {
+                checkReq.current.invalidate();
+                setCheckPanel(null);
+              }}
+            >
+              Hủy
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {editLoading ? (
+        <p role="status" className="mt-4 rounded-md border border-slate-200 p-4 text-sm text-slate-600">
+          Đang tải bản ghi để sửa…
+        </p>
+      ) : null}
+
       {form && config.submitAction ? (
         <div className="mt-4 rounded-md border border-slate-200 p-4">
           <h3 className="text-base font-semibold text-slate-900">
-            {editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
+            {editingId ? 'Sửa bản ghi' : 'Thêm mới'}
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {config.fields.map((f) => (
+            {formFields(config.fields).filter((f) => isFieldVisible(f, form)).map((f) => (
               <label key={f.name} className="min-w-0 text-sm text-slate-700">
                 {f.label}
                 {f.required ? ' *' : ''}
@@ -518,20 +1490,78 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <input className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
                   <textarea rows={3} className={inputCls} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
+                    onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)))} />
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
                   <input type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' })} className="h-5 w-5" />
+                    onChange={(e) => setForm(applyConditionalClear(config.fields, { ...form, [f.name]: e.target.checked ? '1' : '0' }))} className="h-5 w-5" />
                 ) : f.type === 'select' ? (
                   <select
                     className={inputCls}
+                    aria-required={f.required || undefined}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                    disabled={(Boolean(f.parentTree) && parentState !== 'ready') || (Boolean(f.codeSelector) && codeStates[f.name] !== 'ready')}
+                    onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, e.target.value)))}
                   >
-                    {(f.options ?? [
-                      { value: '1', label: 'Đang dùng (1)' },
-                      { value: '0', label: 'Ngừng dùng (0)' },
-                    ]).map((o) => (
+                    {(f.parentTree
+                      ? [
+                          {
+                            value: '',
+                            label: parentState === 'loading'
+                              ? 'Đang tải cây cấp cha…'
+                              : f.required
+                                ? `— Chọn ${f.label} —`
+                                : '==Vui lòng chọn==',
+                          },
+                          ...parentSelectOptions.map((o) => ({ value: o.value, label: o.label })),
+                          // Sửa bản ghi có cha đã rời cây (hoặc dữ liệu cũ tự
+                          // trỏ/cấp dưới): giữ lựa chọn hiện tại không hiện
+                          // GUID, submit chặn đổi sang giá trị lạ/chu trình.
+                          ...(form[f.name] && form[f.name] !== '0' &&
+                          !parentSelectOptions.some((o) => o.value === form[f.name])
+                            ? [{
+                                value: form[f.name],
+                                label: isKnownParent(parentOptions, form[f.name])
+                                  ? 'Cấp cha hiện tại của bản ghi'
+                                  : 'Cấp cha hiện tại của bản ghi (không còn trong cây)',
+                              }]
+                            : []),
+                        ]
+                      : f.codeSelector
+                      ? [
+                          {
+                            value: '',
+                            label: codeStates[f.name] === 'loading' || !codeStates[f.name]
+                              ? `Đang tải danh sách ${f.label}…`
+                              : codeStates[f.name] === 'error'
+                                ? `Chưa tải được danh sách ${f.label}`
+                                : '==Vui lòng chọn==',
+                          },
+                          ...(codeOptions[f.name] ?? []).map((o) => ({ value: o.value, label: o.label })),
+                          // Sửa bản ghi có mã đã rời danh sách (zt='0'/dữ
+                          // liệu cũ/lookup lỗi): giữ lựa chọn hiện tại
+                          // theo mã, submit chặn đổi sang giá trị lạ.
+                          ...(form[f.name] &&
+                          !(codeOptions[f.name] ?? []).some((o) => o.value === form[f.name])
+                            ? [{
+                                value: form[f.name],
+                                label: `${f.label} hiện tại của bản ghi (mã ${form[f.name]})`,
+                              }]
+                            : []),
+                        ]
+                      : config.itemsTypeFilter && f.name === 'ItemId'
+                      ? [
+                          { value: '', label: '— Chọn loại từ điển —' },
+                          ...treeOptions.map((o) => ({ value: o.value, label: o.label })),
+                          // Sửa bản ghi có loại đã rời cây: giữ lựa chọn hiện tại
+                          // để không ép đổi loại, submit vẫn chặn đổi sang giá trị lạ.
+                          ...(form[f.name] && !isKnownItemsType(treeOptions, form[f.name])
+                            ? [{ value: form[f.name], label: 'Loại hiện tại của bản ghi (không còn trong cây)' }]
+                            : []),
+                        ]
+                      : f.options ?? [
+                          { value: '1', label: 'Đang dùng (1)' },
+                          { value: '0', label: 'Ngừng dùng (0)' },
+                        ]).map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
                   </select>
@@ -540,10 +1570,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     className={inputCls}
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
-                    min={f.type === 'number' ? 0 : undefined}
+                    min={f.type === 'number' ? (f.positiveInteger ? 1 : f.allowNegative ? -79228162514264337593543950335 : 0) : undefined}
+                    max={f.type === 'number' ? (f.step === '1' && !f.positiveInteger ? 2147483647 : 79228162514264337593543950335) : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                    onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, f.digitsOnly ? digitsOnlyValue(e.target.value) : f.decimalOnly ? decimalOnlyValue(e.target.value) : e.target.value)))}
+                    onBlur={f.blurDecimals !== undefined ? () => setForm({ ...form, [f.name]: blurDecimalValue(form[f.name] ?? '', f.blurDecimals as number) }) : undefined}
                     placeholder={f.placeholder ?? f.label}
                   />
                 )}
@@ -551,13 +1583,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             ))}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} onClick={() => void submitForm()}>
-              Lưu
+            <button type="button" className={btnCls} disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
+              {saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}
             </button>
             <button
               type="button"
               className={btnGhostCls}
+              disabled={saving}
               onClick={() => {
+                editReq.current.invalidate();
+                editLoadingRef.current = false;
+                setEditLoading(false);
                 setForm(null);
                 setEditingId('');
               }}

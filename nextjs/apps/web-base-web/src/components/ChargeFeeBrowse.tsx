@@ -1,7 +1,8 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createLatestRequest } from '@/lib/latest-request';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { ServerPagedBrowse } from './ServerPagedBrowse';
 
@@ -37,7 +38,13 @@ export function ChargeFeeBrowse() {
   const [catPage, setCatPage] = useState(1);
   const [selected, setSelected] = useState<{ dlCode: string; dlmc: string } | null>(null);
 
+  // dot-1945: tìm nhóm liên tiếp (Enter khi nút đang loading
+  // vẫn submit) — response cũ không ghi đè kết quả mới,
+  // không tắt loading sớm, lỗi cũ không che kết quả mới.
+  const loadReq = useRef(createLatestRequest());
+
   const fetchCategories = useCallback(async (kw: string) => {
+    const token = loadReq.current.begin();
     setLoading(true);
     setError(null);
     setCatPage(1);
@@ -47,12 +54,14 @@ export function ChargeFeeBrowse() {
       const res = await fetch(`/api/danh-muc/nhom-thu-phi-manage?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; data?: CategoryRow[]; error?: string };
       if (!res.ok || !json.ok) throw new Error(json.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+      if (!loadReq.current.isLatest(token)) return;
       setCategories(Array.isArray(json.data) ? json.data : []);
     } catch (e) {
+      if (!loadReq.current.isLatest(token)) return;
       setCategories(null);
       setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     } finally {
-      setLoading(false);
+      if (loadReq.current.isLatest(token)) setLoading(false);
     }
   }, []);
 
@@ -126,8 +135,12 @@ export function ChargeFeeBrowse() {
                   key: '__items',
                   header: 'Hạng mục',
                   render: (r: CategoryRow) => {
-                    const code = fmt(r.dlCode);
-                    const name = fmt(r.dlmc);
+                    // dot-1953: mã nhóm đệm trắng phải trim trước
+                    // khi làm code lọc hạng mục/identity chọn —
+                    // " 04 " gửi nguyên thì lọc sfdl khớp sai.
+                    const code = fmt(r.dlCode).trim();
+                    const name = fmt(r.dlmc).trim();
+                    if (!code || code === '—') return '—';
                     const active = selected?.dlCode === code;
                     return (
                       <AppButton
@@ -189,7 +202,7 @@ export function ChargeFeeBrowse() {
             columns={[
               { key: 'sfxmCode', label: 'Mã hạng mục', field: 'sfxmCode' },
               { key: 'sfxmmc', label: 'Tên hạng mục', field: 'sfxmmc' },
-              { key: 'dllx', label: 'Loại', field: 'dllx' },
+              { key: 'dllx', label: 'Loại hạng mục', field: 'dllx' },
               { key: 'dw', label: 'Đơn vị', field: 'dw' },
               { key: 'dj', label: 'Đơn giá', field: 'dj' },
               { key: 'ybdm', label: 'Mã BHYT', field: 'ybdm' },
