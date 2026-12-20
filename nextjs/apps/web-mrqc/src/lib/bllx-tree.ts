@@ -41,8 +41,23 @@ export function buildBllxTree(types: BllxRecord[], templates: BlmbRecord[]): Bll
       unmatched.push(tpl);
     }
   }
+  // dot-1928: hai dòng loại trùng mã sau trim ('1'/'1   ', Bllx
+  // nullableStr nguyên văn) trước đây cùng nhận byBllx.get('1') nên
+  // mẫu hiện/đếm hai lần (tổng mẫu theo loại > counts.templates,
+  // summarizeHangMucTypes nhân đôi templateCount). Nay chỉ dòng loại
+  // đầu tiên của mỗi mã đã trim nhận mẫu (giữ dòng đầu như dedupe
+  // dot-1912/1919), dòng trùng sau vẫn giữ node với templates rỗng
+  // không giấu dữ liệu; mã trắng không nhận mẫu như cũ; không gộp
+  // hoa/thường ('A'/'a' vẫn hai mã).
+  const claimed = new Set<string>();
+  const nodes = types.map((type) => {
+    const code = codeOf(type.Bllx);
+    if (code === '' || claimed.has(code)) return { type, templates: [] as BlmbRecord[] };
+    claimed.add(code);
+    return { type, templates: byBllx.get(code) ?? [] };
+  });
   return {
-    nodes: types.map((type) => ({ type, templates: byBllx.get(codeOf(type.Bllx)) ?? [] })),
+    nodes,
     unmatched,
     counts: { types: types.length, templates: templates.length },
   };

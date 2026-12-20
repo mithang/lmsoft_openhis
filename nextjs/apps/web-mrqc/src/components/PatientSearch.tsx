@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import Link from 'next/link';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { trimmedCode } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -62,7 +63,11 @@ export function PatientSearch() {
     void load({ brbz: '1', ksrq: '2024-10-01', jsrq: '2024-12-31', srz: '' });
   }, [load]);
 
-  const zyh = selected ? String(selected.Zyh ?? '') : '';
+  // dot-1928: Zyh nullableStr nguyên văn (CenterPatientSchema) đệm
+  // char trước đây đi nguyên văn vào link đích + tiêu đề, Zyh toàn
+  // khoảng trắng vẫn truthy nên hiện section/link mã trắng; đích
+  // cham-diem/patients BFF đều trim zyh/srz nên mã chuẩn là mã trim.
+  const zyh = trimmedCode(selected?.Zyh);
   const filtersChanged =
     loadedFilters !== null &&
     (loadedFilters.brbz !== filters.brbz ||
@@ -162,7 +167,9 @@ export function PatientSearch() {
                   onClick={() => setSelected(r)}
                   className="min-h-[44px] rounded-md border border-teal-700 px-3 text-sm font-medium text-teal-800"
                 >
-                  {selected && String(selected.Zyh) === String(r.Zyh) ? 'Đang chọn' : 'Chọn hồ sơ'}
+                  {selected && zyh !== '' && trimmedCode(r.Zyh) === zyh
+                    ? 'Đang chọn'
+                    : 'Chọn hồ sơ'}
                 </button>
               ),
             },
