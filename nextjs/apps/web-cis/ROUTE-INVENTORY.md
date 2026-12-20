@@ -224,14 +224,14 @@ dữ liệu gốc, không tự sửa bừa.
 
 | Controller | Action | Route Next.js | Trạng thái |
 |---|---|---|---|
-| `BespeakRegisterManageController` | 19 | `/danh-muc` | BLOCKED-NO-API |
+| `BespeakRegisterManageController` | 19 | `/danh-muc` | PARTIAL (dot-2006: đọc lịch `SelectSysBespeakregister` qua workspace `quan-ly-dat-lich`; xếp lịch ghi chờ quyết, lưu/hủy hẹn ở `/dang-ky-kham`) |
 | `BodyPartsController` | 13 | `/tu-dien-phu` | BLOCKED-NO-API |
 | `BaseDataController` | 11 | `/danh-muc` | BLOCKED-NO-API |
 | `SysRoleController` | 8 | `/he-thong` | BLOCKED-NO-API |
 | `SysUserController` (không có form đổi mật khẩu) | 7 | `/he-thong` | BLOCKED-NO-API |
 | `AuxiliaryDictionaryController` | 5 | `/tu-dien-phu` | BLOCKED-NO-API |
 | `DoctorRemarkController` | 5 | `/tu-dien-phu` | BLOCKED-NO-API |
-| `InspectionCategoryController` | 5 | `/danh-muc` | BLOCKED-NO-API |
+| `InspectionCategoryController` | 5 | `/danh-muc` | PARTIAL (dot-2006: đọc loại xét nghiệm `GetListByOrg` qua workspace `loai-xet-nghiem`; thêm/sửa/xóa ghi chờ quyết) |
 | `VisitDeptSetController` | 5 | `/danh-muc` | BLOCKED-NO-API |
 | `UsageLinkageController` | 4 | `/tu-dien-phu` | BLOCKED-NO-API |
 | `SysDepartmentController` (GetSelectJson) | 1 | `/khoa-phong` | BLOCKED-NO-API |

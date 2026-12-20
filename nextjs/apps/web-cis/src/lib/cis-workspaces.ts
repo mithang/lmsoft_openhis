@@ -60,6 +60,20 @@ export const CIS_WORKSPACES: Record<string, CisWorkspaceConfig> = {
   // IVisitDeptSetDmnService.SelectVisitDeptSet(Pagination, keyword, organizeId)
   // (DI CIS.API Program.cs:123; VisitDeptSetController.GetVisitDeptDetail cùng service).
   'danh-muc': { service: 'IVisitDeptSetDmnService', method: 'SelectVisitDeptSet', fields: [{ name: 'keyword', label: 'Từ khóa bác sĩ ra khám (nhập để tra)' }], note: 'Cài đặt bác sĩ ra khám gốc' },
+  // dot-2006 (verify28): loại xét nghiệm chỉ-đọc đúng action gốc
+  // InspectionCategoryController.GetTreeGridJson ->
+  // IInspectionCategoryRepo.GetListByOrg(OrganizeId) (DI CIS.API
+  // Program.cs; binder CisController tự điền orgId từ identity như
+  // tu-dien-phu). Lọc keyword của gốc nằm ở controller, repo không
+  // nhận keyword nên không khai field giả; thêm/sửa/xóa là ghi, chờ
+  // quyết mở khóa ghi.
+  'loai-xet-nghiem': { service: 'IInspectionCategoryRepo', method: 'GetListByOrg', fields: [], note: 'Loại xét nghiệm gốc của cơ sở (chỉ đọc)' },
+  // dot-2006 (verify28): quản lý đặt lịch chỉ-đọc đúng action gốc
+  // BespeakRegisterManageController.GetTreeGridJson ->
+  // ISysBespeakRegisterDmnService.SelectSysBespeakregister(Pagination,
+  // keyword, OrganizeId) (DI CIS.API; keyword khớp tên khoa/bác sĩ).
+  // Lưu/hủy hẹn đã ở /dang-ky-kham; xếp lịch ghi chờ quyết mở khóa ghi.
+  'quan-ly-dat-lich': { service: 'ISysBespeakRegisterDmnService', method: 'SelectSysBespeakregister', fields: [{ name: 'keyword', label: 'Từ khóa khoa/bác sĩ đặt lịch' }], note: 'Lịch đăng ký khám gốc (chỉ đọc)' },
   // dot-161: interface GetSfxmZxksSelectJson(string zyh, string kspy) — zyh
   // thực chất là orgId (impl + RehabController truyền OrganizeId), BFF tiêm
   // OrganizeId vào args.zyh; field tra cứu là kspy (impl: keyword).
