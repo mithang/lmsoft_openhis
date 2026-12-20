@@ -38,7 +38,15 @@ export function RegRecordSearch() {
     setError(null);
     setRows(null);
     try {
-      const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
+      // dot-1819: khoa toan khoang trang khong gui lam khoa that (BFF
+      // reg-record trim -> 400 can khoa), khoa that trim nhu BFF.
+      const qs = new URLSearchParams(
+        Object.fromEntries(
+          Object.entries(filters)
+            .filter(([, v]) => v.trim() !== '')
+            .map(([k, v]) => [k, v.trim()] as const),
+        ),
+      );
       const res = await fetch(`/api/sett/reg-record?${qs.toString()}`);
       // dot-1770: envelope unknown + guard/bffObjectRows, không cast thẳng.
       const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;

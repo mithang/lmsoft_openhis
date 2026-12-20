@@ -273,7 +273,9 @@ export function QueueBoard({
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
-    setAppliedKeyword(keyword);
+    // dot-1819: appliedKeyword trang thanh thong bao tu khoa gia va
+    // auto-refresh load(keywordRef) gui q trang; trim mot lan o day.
+    setAppliedKeyword(keyword.trim());
     void load(keyword.trim());
   }
 

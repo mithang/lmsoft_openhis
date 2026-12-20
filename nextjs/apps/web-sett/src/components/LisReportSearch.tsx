@@ -100,7 +100,13 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
         return;
       }
       const qs = new URLSearchParams(
-        Object.fromEntries(Object.entries(f).filter(([k, v]) => k !== 'sqdh' && v !== '')),
+        // dot-1819: mzh/kh/zyh toan khoang trang khong thanh khoa gia,
+        // khoa that trim nhu BFF lis-report (ywlx select trim vo hai).
+        Object.fromEntries(
+          Object.entries(f)
+            .filter(([k, v]) => k !== 'sqdh' && v.trim() !== '')
+            .map(([k, v]) => [k, v.trim()] as const),
+        ),
       );
       const res = await fetch(`/api/sett/lis-report?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown

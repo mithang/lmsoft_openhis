@@ -42,7 +42,8 @@ export function RegistrationSearch() {
     setError(null);
     setRows(null);
     try {
-      const qs = new URLSearchParams({ q: keyword, rows: '10', page: '1' });
+      // dot-1819: tu khoa toan/quanh khoang trang trim nhu BFF registration.
+      const qs = new URLSearchParams({ q: keyword.trim(), rows: '10', page: '1' });
       const res = await fetch(`/api/sett/registration?${qs.toString()}`);
       // dot-1770: envelope unknown + guard/bffObjectRows/bffCount.
       const json = (await res.json().catch(() => null)) as {

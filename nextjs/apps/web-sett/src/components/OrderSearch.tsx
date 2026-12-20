@@ -28,7 +28,15 @@ export function OrderSearch() {
     setNote(null);
     setRows(null);
     try {
-      const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
+      // dot-1819: khoa toan khoang trang khong gui lam khoa that (BFF
+      // orders trim -> 400 can khoa), khoa that trim nhu BFF.
+      const qs = new URLSearchParams(
+        Object.fromEntries(
+          Object.entries(filters)
+            .filter(([, v]) => v.trim() !== '')
+            .map(([k, v]) => [k, v.trim()] as const),
+        ),
+      );
       const res = await fetch(`/api/sett/orders?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;

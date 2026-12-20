@@ -170,7 +170,13 @@ export function ItemizedStatement({ initialVisitNo = '' }: { initialVisitNo?: st
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const keys = Object.fromEntries(Object.entries(filters).filter(([, v]) => v.trim() !== ''));
+    // dot-1819: da loc blank tu truoc nhung gia tri quanh khoang trang
+    // van gui/hien searchedKeys nguyen van; trim nhu BFF orders.
+    const keys = Object.fromEntries(
+      Object.entries(filters)
+        .filter(([, v]) => v.trim() !== '')
+        .map(([k, v]) => [k, v.trim()] as const),
+    );
     if (Object.keys(keys).length === 0) {
       ++seqRef.current; // dot-1692: tra/chi tiết cũ không ghi đè lỗi nhập khóa, loading không kẹt
       setLoading(false);

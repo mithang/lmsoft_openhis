@@ -38,7 +38,15 @@ export function InHosPatientSearch() {
     setNote(null);
     setRows(null);
     try {
-      const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
+      // dot-1819: filter toan khoang trang khong thanh khoa tra cuu gia,
+      // khoa that trim nhu BFF in-hos-patients (BFF trim tung field).
+      const qs = new URLSearchParams(
+        Object.fromEntries(
+          Object.entries(filters)
+            .filter(([, v]) => v.trim() !== '')
+            .map(([k, v]) => [k, v.trim()] as const),
+        ),
+      );
       const res = await fetch(`/api/sett/in-hos-patients?${qs.toString()}`);
       // dot-1770: envelope unknown + guard/bffObjectRows, không cast thẳng.
       const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null;

@@ -99,7 +99,9 @@ export function CashierDesk() {
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
-    setAppliedKeyword(keyword);
+    // dot-1819: appliedKeyword trang thanh thong bao tu khoa gia
+    // (filterDeskRows da trim khi loc); trim mot lan o day.
+    setAppliedKeyword(keyword.trim());
   }
 
   const visibleRows = rows ? filterDeskRows(rows, appliedKeyword, dept) : [];
