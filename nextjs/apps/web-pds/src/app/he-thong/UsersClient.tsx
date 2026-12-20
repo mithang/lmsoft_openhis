@@ -24,16 +24,22 @@ export interface UserRow {
   zt: string | null;
 }
 
+// dot-2029: envelope BFF chưa tin cậy — unknown + guard ở caller,
+// không cast thẳng ok/data/total/error (như Sett dot-1764).
 interface ListResponse {
-  ok?: boolean;
-  data?: UserRow[];
-  total?: number;
-  error?: string;
+  ok?: unknown;
+  data?: unknown;
+  total?: unknown;
+  error?: unknown;
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-2029: String(v) thô từng hiện '[object Object]'/'true'/
+  // 'Infinity'/chuỗi đệm; như cell Sett dot-1575/1920.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '—';
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
@@ -41,6 +47,73 @@ export function lockText(locked: boolean | null): string {
   if (locked === true) return 'Đã khóa';
   if (locked === false) return 'Không khóa';
   return 'Không rõ';
+}
+
+
+/** Khóa/mã hiển thị: chuỗi có nội dung (trim) hoặc số hữu hạn;
+ * object/array/bool/blank/Infinity -> null (dot-2029, như bffKeyText
+ * Sett dot-1611 — không thành '[object Object]'). */
+function keyText(v: unknown): string | null {
+  if (typeof v === 'string') return v.trim() === '' ? null : v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return null;
+}
+
+/**
+ * Option dropdown khoa từ dòng thật (dot-2029, copy mẫu CIS
+ * dot-1563/1951): dedupe mã trim/thường, bỏ mã trắng/NaN/Infinity,
+ * tên trống lùi mã, dòng trùng mã có tên thật đến sau thì nâng tên.
+ */
+export function deptOptionsFromRows(
+  rows: Pick<UserRow, 'departmentCode' | 'departmentName'>[],
+): { code: string; name: string }[] {
+  const seen = new Map<string, { code: string; name: string }>();
+  for (const row of rows) {
+    const code = keyText(row.departmentCode);
+    if (!code || code === 'NaN' || code === 'Infinity' || code === '-Infinity') continue;
+    const key = code.toLowerCase();
+    const existing = seen.get(key);
+    if (!existing || existing.name === existing.code) {
+      const name = keyText(row.departmentName);
+      if (name) seen.set(key, { code: existing?.code ?? code, name });
+      else if (!existing) seen.set(key, { code, name: code });
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+}
+
+/**
+ * Offset trang kế khi gom dropdown khoa (dot-2029, copy mẫu CIS
+ * dot-1690/1704): bước theo cửa sổ vendor offset+limit, dừng khi
+ * chạm min(total, cap 1000), không lặp vô hạn.
+ */
+export function deptOptionsNextOffset(
+  currentOffset: number,
+  total: number,
+  pageRows: number,
+  limit = 100,
+  cap = 1000,
+): number | null {
+  void pageRows;
+  if (!Number.isFinite(total) || !Number.isFinite(currentOffset)) return null;
+  const lim = Number.isFinite(limit) && limit > 0 ? Math.trunc(limit) : 100;
+  const ceiling = Number.isFinite(cap) && cap > 0 ? Math.trunc(cap) : 1000;
+  const next = Math.max(0, Math.trunc(currentOffset)) + lim;
+  if (next >= Math.min(Math.trunc(total), ceiling)) return null;
+  return next;
+}
+
+/** Tổng từ envelope: chỉ số nguyên không âm mới thật (dot-2029). */
+function safeCount(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : fallback;
+}
+
+/** Dòng object thật từ envelope; entry hỏng bị bỏ (dot-2029). */
+function objectRows(value: unknown): UserRow[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (r): r is UserRow => r !== null && typeof r === 'object' && !Array.isArray(r),
+  );
 }
 
 const PAGE_SIZES = [5, 10] as const;
@@ -59,6 +132,9 @@ export function UsersClient() {
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [dept, setDept] = useState('');
   const [deptOptions, setDeptOptions] = useState<{ code: string; name: string }[]>([]);
+  // dot-2029: gom dropdown khoa lỗi từng im lặng; cờ lỗi + thử lại.
+  const [deptOptionsError, setDeptOptionsError] = useState(false);
+  const [deptReloadNonce, setDeptReloadNonce] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
@@ -85,12 +161,17 @@ export function UsersClient() {
       if (!isLatest()) return;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
         throw new Error(
-          body?.error ??
-            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          // dot-2029: error object/trắng từng thành '[object Object]'/ô trắng.
+          typeof body?.error === 'string' && body.error.trim() !== ''
+            ? body.error
+            : r.status === 401
+              ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
+              : `Không tải được dữ liệu (HTTP ${r.status})`,
         );
       }
-      setRows(body.data);
-      setTotal(typeof body.total === 'number' ? body.total : body.data.length);
+      const list = objectRows(body.data);
+      setRows(list);
+      setTotal(safeCount(body.total, list.length));
     } catch (e: unknown) {
       if (!isLatest()) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -101,32 +182,45 @@ export function UsersClient() {
     void load();
   }, [load]);
 
-  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về (1 lần, limit lớn).
+  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về.
+  // dot-2029 (copy mẫu CIS dot-1690/1964): phân trang gom tới
+  // total/trần 1000 thay vì chỉ 100 user đầu (khoa của user thứ
+  // 101+ từng thiếu khỏi dropdown) và lỗi gom không còn im lặng —
+  // cờ lỗi + thử lại riêng phần khoa.
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc', { credentials: 'same-origin' })
-      .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as ListResponse | null;
-        if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
-        const seen = new Map<string, string>();
-        for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
-          }
-        }
-        if (!cancelled) {
-          setDeptOptions(
-            [...seen.entries()]
-              .map(([code, name]) => ({ code, name }))
-              .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
+    void (async () => {
+      const collected: UserRow[] = [];
+      let failed = false;
+      let offset: number | null = 0;
+      while (offset !== null && !cancelled) {
+        try {
+          const r = await fetch(
+            `/api/nguoi-dung?offset=${offset}&limit=100&sort=Account&order=asc`,
+            { credentials: 'same-origin' },
           );
+          const body = (await r.json().catch(() => null)) as ListResponse | null;
+          if (!r.ok || !body?.ok || !Array.isArray(body.data)) { failed = true; break; }
+          collected.push(...objectRows(body.data));
+          offset = deptOptionsNextOffset(
+            offset,
+            safeCount(body.total, offset + body.data.length),
+            body.data.length,
+          );
+        } catch {
+          failed = true;
+          break;
         }
-      })
-      .catch(() => undefined);
+      }
+      if (!cancelled) {
+        if (collected.length > 0) setDeptOptions(deptOptionsFromRows(collected));
+        setDeptOptionsError(failed);
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [deptReloadNonce]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -160,7 +254,8 @@ export function UsersClient() {
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          setAppliedKeyword(keyword);
+          // dot-2029: trim khi áp như Sett dot-1825/CIS dot-1951.
+          setAppliedKeyword(keyword.trim());
           setPage(1);
         }}
       >
@@ -193,6 +288,19 @@ export function UsersClient() {
             ))}
           </select>
         </label>
+        {deptOptionsError ? (
+          <span className="flex items-center gap-2 text-sm text-red-700" role="alert">
+            Chưa tải đủ danh sách khoa.
+            <button
+              type="button"
+              data-testid="nguoi-dung-dept-retry"
+              onClick={() => { setDeptOptionsError(false); setDeptReloadNonce((n) => n + 1); }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-red-300 px-3 text-sm font-medium text-red-800 hover:bg-red-50"
+            >
+              Thử lại khoa
+            </button>
+          </span>
+        ) : null}
         <button
           type="submit"
           data-testid="nguoi-dung-search-btn"
@@ -244,27 +352,37 @@ export function UsersClient() {
             {
               key: 'account',
               header: 'Tài khoản',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/he-thong/${encodeURIComponent(r.account ?? '')}`}
-                  data-testid={`nguoi-dung-row-${r.account ?? ''}`}
-                  className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
-                >
-                  {text(r.account)}
-                </Link>
-              ),
+              // dot-2029: account rỗng/hỏng từng link /he-thong/ (quay
+              // về danh sách) — link giả như Sett dot-1832; chỉ link
+              // khi có account thật.
+              render: (r: UserRow) => {
+                const account = keyText(r.account);
+                return account ? (
+                  <Link prefetch={false}
+                    href={`/he-thong/${encodeURIComponent(account)}`}
+                    data-testid={`nguoi-dung-row-${account}`}
+                    className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
+                  >
+                    {text(r.account)}
+                  </Link>
+                ) : (
+                  <span className="font-mono text-[13px]">—</span>
+                );
+              },
             },
             { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => text(r.name) },
             {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                r.departmentName ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                keyText(r.departmentName)
+                  ? `${keyText(r.departmentName)} (${text(r.departmentCode)})`
+                  : text(r.departmentCode),
             },
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) => r.organizeName ?? '—',
+              render: (r: UserRow) => keyText(r.organizeName) ?? '—',
             },
             {
               key: 'status',
@@ -272,21 +390,26 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt !== null && r.zt !== undefined && r.zt !== '' ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {keyText(r.zt) ? ` (${keyText(r.zt) === '1' ? 'Đang dùng' : keyText(r.zt) === '0' ? 'Ngừng dùng' : `Trạng thái ${keyText(r.zt)}`})` : ''}
                 </span>
               ),
             },
             {
               key: 'detail',
               header: '',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/he-thong/${encodeURIComponent(r.account ?? '')}`}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
-                >
-                  Xem chi tiết
-                </Link>
-              ),
+              render: (r: UserRow) => {
+                const account = keyText(r.account);
+                return account ? (
+                  <Link prefetch={false}
+                    href={`/he-thong/${encodeURIComponent(account)}`}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  >
+                    Xem chi tiết
+                  </Link>
+                ) : (
+                  <span>—</span>
+                );
+              },
             },
           ]}
           rows={rows}

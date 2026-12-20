@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Bảo hiểm y tế — hồ sơ đăng ký</h1>
-      <p className="mt-1 text-sm text-slate-600">Hồ sơ BHYT đọc/thêm/xóa mềm thật. Tích hợp BHYT BHYT gốc chưa triển khai — không giả lập, không tải lên.</p>
+      <p className="mt-1 text-sm text-slate-600">Hồ sơ BHYT đọc/thêm/xóa mềm thật. Tích hợp BHYT gốc chưa triển khai — không giả lập, không tải lên.</p>
       <SettParityPanel sections={[
         { title: 'Hồ sơ BHYT', action: 'MedicalInsurance_SelectFilingList', autoLoad: true,
           // dot-1505: ô keyword gốc Index.cshtml:26 placeholder 'số hồ

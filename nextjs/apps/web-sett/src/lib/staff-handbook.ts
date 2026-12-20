@@ -63,7 +63,7 @@ export const REGISTRATION_STEPS: HandbookStep[] = [
   {
     title: 'Tra cứu hồ sơ bệnh nhân',
     detail:
-      'Tra cứu bệnh nhân trên cổng tra cứu (theo mã khám, mã thẻ hoặc mã mã vần — vd mã "AB" cho "A Binh") để xem bệnh nhân đã có hồ sơ chưa, tránh tạo trùng hồ sơ.',
+      'Tra cứu bệnh nhân trên cổng tra cứu (theo mã khám, mã thẻ hoặc mã vần — vd mã "AB" cho "A Binh") để xem bệnh nhân đã có hồ sơ chưa, tránh tạo trùng hồ sơ.',
   },
   {
     title: 'Đăng ký khám: chọn khoa, bác sĩ, ca khám',
@@ -274,7 +274,7 @@ export const PAGE_GUIDES: HandbookPageGuide[] = [
     href: '/hang-doi-kham',
     label: 'Bảng hàng đợi khám',
     detail:
-      'Xem các ca đang chờ khám: số thứ tự, tên bệnh nhân, khoa, bác sĩ, giờ đăng ký. Gõ tên, mã khám, mã thẻ hoặc mã mã vần (vd "AB") vào ô tìm kiếm để tìm nhanh một ca. Chế độ treo tường phóng to bảng để chiếu ở phòng chờ.',
+      'Xem các ca đang chờ khám: số thứ tự, tên bệnh nhân, khoa, bác sĩ, giờ đăng ký. Gõ tên, mã khám, mã thẻ hoặc mã vần (vd "AB") vào ô tìm kiếm để tìm nhanh một ca. Chế độ treo tường phóng to bảng để chiếu ở phòng chờ.',
   },
   {
     href: '/tra-cuu-cach-dung-thuoc',
