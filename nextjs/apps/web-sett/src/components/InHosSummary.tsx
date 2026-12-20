@@ -209,7 +209,7 @@ export function InHosSummary() {
         </div>
       ) : null}
 
-      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu qua Sett.API — bệnh nhân nội trú, hóa đơn chưa thanh toán rồi xét nghiệm trong đợt...</p> : null}
+      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu qua Sett.API — bệnh nhân nội trú, hóa đơn chưa thanh toán rồi xét nghiệm trong đợt…</p> : null}
 
       {entry === null && searchedCode && unpaidBills !== null && lisReports !== null ? (
         <div data-testid="in-hos-summary-result" className="mt-4">
@@ -308,7 +308,7 @@ export function InHosSummary() {
           >
             <h2 className="text-lg font-semibold text-slate-900">Hóa đơn chưa thanh toán</h2>
             {unpaidBills === null ? (
-              <p role="status" className="mt-1 text-sm text-slate-600">Đang tải hóa đơn chưa thanh toán...</p>
+              <p role="status" className="mt-1 text-sm text-slate-600">Đang tải hóa đơn chưa thanh toán…</p>
             ) : unpaidBills.length === 0 ? (
               <p className="mt-1 text-sm text-slate-600">
                 Chưa có hóa đơn chưa thanh toán cho đợt này — Sett.API trả 0 dòng (không có bản ghi khớp), đây là kết
@@ -344,7 +344,7 @@ export function InHosSummary() {
           >
             <h2 className="text-lg font-semibold text-slate-900">Xét nghiệm trong đợt</h2>
             {lisReports === null ? (
-              <p role="status" className="mt-1 text-sm text-slate-600">Đang tải báo cáo xét nghiệm trong đợt...</p>
+              <p role="status" className="mt-1 text-sm text-slate-600">Đang tải báo cáo xét nghiệm trong đợt…</p>
             ) : lisReports.length === 0 ? (
               <p className="mt-1 text-sm text-slate-600">
                 Chưa có báo cáo xét nghiệm trong đợt này — Sett.API trả 0 dòng (“Không tìm thấy báo cáo xét nghiệm”),

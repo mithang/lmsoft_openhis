@@ -304,7 +304,7 @@ export function OpsDashboard() {
         </p>
       ) : null}
 
-      {loading && !opd && !inh ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tải dữ liệu vận hành qua Sett.API...</p> : null}
+      {loading && !opd && !inh ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tải dữ liệu vận hành qua Sett.API…</p> : null}
 
       {opdError || inHosError ? (
         <div data-testid="ops-dashboard-error" className="mt-4 rounded-md border border-red-300 bg-red-50 p-4">
@@ -400,7 +400,7 @@ export function OpsDashboard() {
             </p>
             {feeLoading && !feeGroups ? (
               <p role="status" className="mt-2 text-sm text-slate-600">
-                Đang tải phí khám theo đối tượng...
+                Đang tải phí khám theo đối tượng…
               </p>
             ) : null}
             {feeError ? (

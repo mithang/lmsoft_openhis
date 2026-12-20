@@ -115,7 +115,7 @@ export function ChargeFeeBrowse() {
             type="text"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="VD: 04, Phi xet nghiem..."
+            placeholder="VD: 04, Phi xet nghiem…"
             className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           />
         </label>
@@ -218,7 +218,7 @@ export function ChargeFeeBrowse() {
               {
                 name: 'keyword',
                 label: 'Tìm theo tên / mã hạng mục',
-                placeholder: 'VD: 20240613, So kham ngoai tru...',
+                placeholder: 'VD: 20240613, So kham ngoai tru…',
               },
             ]}
             columns={[

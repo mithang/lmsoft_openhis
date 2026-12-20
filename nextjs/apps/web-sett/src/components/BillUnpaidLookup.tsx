@@ -213,7 +213,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
         </div>
       ) : null}
 
-      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu đơn chưa thanh toán qua Sett.API...</p> : null}
+      {loading ? <p role="status" className="mt-4 text-sm text-slate-600">Đang tra cứu đơn chưa thanh toán qua Sett.API…</p> : null}
 
       {unpaid && searchedMzh ? (
         <div data-testid="bill-unpaid-result" className="mt-4">
@@ -320,7 +320,7 @@ export function BillUnpaidLookup({ initialMzh = '' }: { initialMzh?: string }) {
             Chi tiết từng hạng mục{detailPresId ? ` — đơn ${detailPresId}` : ''}
             {detailMzh ? ` (số khám bệnh ${detailMzh})` : ''}
           </h2>
-          {detailLoading ? <p role="status" className="mt-2 text-sm text-slate-600">Đang tải chi tiết...</p> : null}
+          {detailLoading ? <p role="status" className="mt-2 text-sm text-slate-600">Đang tải chi tiết…</p> : null}
           <p className="mt-1 text-sm text-slate-600">
             {detailRows.length === 0
               ? 'Đơn này không có hạng mục chi tiết nào — kết quả đúng, không phải lỗi.'

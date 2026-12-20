@@ -125,7 +125,7 @@ export function DeptWaitingBoard() {
 
       {loading && depts === null ? (
         <p data-testid="dept-waiting-loading" role="status" className="mt-4 text-sm text-slate-600">
-          Đang tải danh sách khoa đang khám...
+          Đang tải danh sách khoa đang khám…
         </p>
       ) : null}
 

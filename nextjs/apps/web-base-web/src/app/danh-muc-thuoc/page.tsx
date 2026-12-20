@@ -32,7 +32,7 @@ export default async function MedicineListPage() {
           {
             name: 'keyword',
             label: 'Tìm theo tên mã thuốc',
-            placeholder: 'VD: Aspirin, 00001904-1...',
+            placeholder: 'VD: Aspirin, 00001904-1…',
           },
           {
             name: 'code',

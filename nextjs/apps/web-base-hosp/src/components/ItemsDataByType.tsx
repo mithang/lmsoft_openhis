@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { BaseCrudClient, type BaseCrudConfig } from './BaseCrudClient';
+import { identityText } from '@/lib/identity-text';
 
 /**
  * dot-1441: cây chọn loại từ điển cho quản trị ItemsData (residual
@@ -38,8 +39,10 @@ export function itemsTypeNodesFromData(data: unknown): ItemsTypeNode[] {
   for (const r of data) {
     if (!r || typeof r !== 'object') continue;
     const row = r as Record<string, unknown>;
-    const id = row.id == null ? '' : String(row.id).trim();
-    const text = row.text == null ? '' : String(row.text).trim();
+    // dot-2059: id/text object/mảng/bool không thành '[object Object]'/
+    // 'true' rồi làm ItemId lọc/ghi; rác như thiếu nút (mẫu identityText).
+    const id = identityText(row.id);
+    const text = identityText(row.text);
     if (!id || !text || seen.has(id)) continue;
     seen.add(id);
     out.push({
@@ -47,8 +50,8 @@ export function itemsTypeNodesFromData(data: unknown): ItemsTypeNode[] {
       text,
       // dot-1962: code/parentId dem trang: parentId ' p1 ' khong
       // khop id 'p1' lam nut con thanh goc, code dem hien tho.
-      code: row.value == null ? '' : String(row.value).trim(),
-      parentId: row.parentId == null ? '' : String(row.parentId).trim(),
+      code: identityText(row.value),
+      parentId: identityText(row.parentId),
     });
   }
   return out;

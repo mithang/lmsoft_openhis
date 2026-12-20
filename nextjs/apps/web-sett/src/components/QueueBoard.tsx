@@ -815,7 +815,7 @@ export function QueueBoard({
 
       {loading && rows === null ? (
         <p data-testid="queue-loading" role="status" className="mt-4 text-sm text-slate-600">
-          Đang tải bảng hàng đợi...
+          Đang tải bảng hàng đợi…
         </p>
       ) : null}
 

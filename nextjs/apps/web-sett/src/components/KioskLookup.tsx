@@ -407,7 +407,7 @@ export function KioskLookup() {
 
       {loading ? (
         <p data-testid="kiosk-lookup-loading" role="status" className="mt-4 text-base text-slate-600">
-          Đang tra cứu qua Sett.API...
+          Đang tra cứu qua Sett.API…
         </p>
       ) : null}
 
