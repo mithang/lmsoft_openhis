@@ -178,6 +178,27 @@ export function filterByDepartmentCode<T extends { departmentCode?: string | nul
   );
 }
 
+/**
+ * Khớp chi tiết 1 user theo account (BFF [account]): account của dòng
+ * là optStr nguyên văn (cột char đệm '000000   ') trong khi BFF trim
+ * segment trước khi tra — trước đây so `r.account.toLowerCase() ===
+ * account.toLowerCase()` không trim phía dòng nên chính dòng vừa bấm
+ * từ danh sách vẫn 404 giả. Nay trim cả hai phía, giữ không phân
+ * biệt hoa/thường như cũ (hành vi BFF đã có, không phải gộp mới),
+ * account trắng/vắng không khớp dòng nào, trùng mã sau trim lấy dòng
+ * đầu (danh sách vẫn hiện cả hai, không giấu).
+ */
+export function findUserByAccount<T extends { account?: string | null }>(
+  rows: readonly T[],
+  account: string,
+): T | undefined {
+  const want = account.trim().toLowerCase();
+  if (!want) return undefined;
+  return rows.find(
+    (r) => typeof r.account === 'string' && r.account.trim().toLowerCase() === want,
+  );
+}
+
 export interface SysUserPageResult {
   rows: SysUserRow[];
   /** Total sau lọc (bằng total vendor khi không lọc khoa). */

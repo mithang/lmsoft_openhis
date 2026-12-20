@@ -34,6 +34,20 @@ export function trimmedCode(value: unknown): string {
   return value === null || value === undefined ? '' : String(value).trim();
 }
 
+/**
+ * Khóa React cho danh sách chỉ-đọc còn hiện cả dòng trùng mã (không
+ * giấu dữ liệu như dedupeRowsByTrimmedCode): mã đệm/trắng/trùng hẳn
+ * trước đây thành khóa trùng nhau (Id '   ' của hai loại mẫu, account
+ * trùng) khiến React dùng lại DOM/state của dòng này cho dòng kia —
+ * vd expanded của BllxTree khóa theo Id nên mở một loại trắng-Id mở
+ * luôn loại trắng-Id còn lại. Nay khóa = mã đã trim (trắng/vắng ->
+ * 'row') + chỉ số dòng gốc, mỗi dòng hiện ra một khóa riêng; mã
+ * hoa/thường vẫn tách như trimmedCode.
+ */
+export function uniqueRowKey(code: unknown, index: number): string {
+  return `${trimmedCode(code) || 'row'}-${index}`;
+}
+
 export function dedupeRowsByTrimmedCode<T extends Record<string, unknown>>(
   rows: readonly T[],
   field: string,

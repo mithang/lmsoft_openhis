@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { buildDepartmentOptions } from '@/lib/department-options';
+import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -306,15 +307,23 @@ export function UsersClient() {
             {
               key: 'account',
               header: 'Tài khoản',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
-                  data-testid={`nguoi-dung-row-${r.account ?? ''}`}
-                  className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
-                >
-                  {text(r.account)}
-                </Link>
-              ),
+              // dot-1940: account đệm char đi nguyên văn vào href/
+              // testid trong khi BFF [account] trim segment — link mã
+              // đệm/trắng dẫn tới 404/400 giả; nay đích là mã đã trim,
+              // account trắng/vắng chỉ hiện '—' không link mã trắng
+              // (như PatientSearch dot-1928), hiển thị gốc giữ nguyên.
+              render: (r: UserRow) =>
+                trimmedCode(r.account) ? (
+                  <Link prefetch={false}
+                    href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
+                    data-testid={`nguoi-dung-row-${trimmedCode(r.account)}`}
+                    className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
+                  >
+                    {text(r.account)}
+                  </Link>
+                ) : (
+                  text(r.account)
+                ),
             },
             { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => text(r.name) },
             {
@@ -341,18 +350,23 @@ export function UsersClient() {
             {
               key: 'detail',
               header: '',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
-                >
-                  Xem chi tiết
-                </Link>
-              ),
+              render: (r: UserRow) =>
+                trimmedCode(r.account) ? (
+                  <Link prefetch={false}
+                    href={`/nguoi-dung/${encodeURIComponent(trimmedCode(r.account))}`}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  >
+                    Xem chi tiết
+                  </Link>
+                ) : (
+                  '—'
+                ),
             },
           ]}
           rows={rows}
-          getRowKey={(row) => row.account ?? row.id ?? ''}
+          // dot-1940: hai dòng account trùng/đệm/trắng trước đây
+          // trùng khóa React; khóa mã trim + chỉ số, cả hai dòng vẫn hiện.
+          getRowKey={(row: UserRow, i: number) => uniqueRowKey(trimmedCode(row.account) || trimmedCode(row.id), i)}
           emptyTitle={emptyTitle}
           emptyDescription={emptyDescription}
         />

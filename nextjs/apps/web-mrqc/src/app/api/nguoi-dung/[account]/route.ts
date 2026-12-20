@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   fetchSysUserPage,
+  findUserByAccount,
   getUsersOperator,
   usersError,
   usersUnauthorized,
@@ -64,9 +65,11 @@ export async function GET(
         order: 'asc',
         keyword: account,
       });
-      row = page.rows.find(
-        (r) => typeof r.account === 'string' && r.account.toLowerCase() === account.toLowerCase(),
-      );
+      // dot-1940: account dòng đệm char ('000000   ', optStr nguyên
+      // văn) trước đây trượt so exact với segment đã trim ở trên nên
+      // chi tiết của chính dòng trong danh sách 404 giả — khớp trim
+      // hai phía qua findUserByAccount (hoa/thường giữ như cũ).
+      row = findUserByAccount(page.rows, account);
       scanned += page.rows.length;
       if (page.rows.length === 0 || scanned >= page.total) break;
     }

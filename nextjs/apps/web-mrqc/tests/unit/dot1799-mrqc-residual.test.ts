@@ -57,9 +57,11 @@ describe('dot-1799: [account] decode lỗi không vỡ 500, exact không 404 gi�
     expect(route).toContain('keyword: account,');
     expect(route).toContain('scanned += page.rows.length;');
     expect(route).toContain('if (page.rows.length === 0 || scanned >= page.total) break;');
-    expect(route).toContain(
-      'typeof r.account === \'string\' && r.account.toLowerCase() === account.toLowerCase()',
-    );
+    // dot-1940: khớp exact nay qua findUserByAccount trim hai phía
+    // (account dòng đệm char trước đây 404 giả) — khóa chặt hơn, quét
+    // trang/trần/wording ở trên giữ nguyên.
+    expect(route).toContain('row = findUserByAccount(page.rows, account);');
+    expect(route).not.toContain('r.account.toLowerCase() === account.toLowerCase()');
     // 401 + query guard + body guard vẫn trước decode/gọi gốc; wording giữ nguyên.
     expect(route.indexOf('usersUnauthorized()')).toBeLessThan(
       route.indexOf('decodeAccountParam((await params)'),

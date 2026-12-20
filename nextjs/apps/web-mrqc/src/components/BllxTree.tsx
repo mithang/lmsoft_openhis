@@ -6,7 +6,7 @@ import { AppButton, ErrorState, LoadingState } from '@his-next/ui-web';
 import type { BllxRecord, BlmbRecord } from '@/lib/manage-api';
 import { buildBllxTree } from '@/lib/bllx-tree';
 import { normalizeSearchText } from '@/lib/browse-filter';
-import { trimmedCode } from '@/lib/code-match';
+import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 /**
  * Cây loại bệnh án → mẫu con (dot-83 #86a).
@@ -90,8 +90,11 @@ export function BllxTree() {
   const visibleNodes = useMemo(() => {
     if (!tree) return [];
     return tree.nodes
-      .map((n) => ({
+      .map((n, nodeIndex) => ({
         ...n,
+        // dot-1940: giữ chỉ số gốc trước lọc tìm kiếm để khóa node/
+        // expanded không nhảy sang node khác khi danh sách co lại.
+        nodeIndex,
         totalTemplates: n.templates.length,
         templates: q === '' ? n.templates : n.templates.filter(matches),
       }))
@@ -108,9 +111,13 @@ export function BllxTree() {
   const totalTemplates = tree?.counts.templates ?? 0;
   const shownTemplates =
     visibleNodes.reduce((s, n) => s + n.templates.length, 0) + visibleUnmatched.length;
-  const nodeId = (type: BllxRecord, idx: number) => type.Id ?? `node-${idx}`;
+  // dot-1940: Id loại là nullableStr nguyên văn — hai loại Id trắng
+  // ('   ' truthy) hoặc trùng hẳn trước đây chung một khóa React và
+  // chung trạng thái expanded (mở một loại mở luôn loại kia); khóa
+  // nay là mã trim + chỉ số gốc, mọi node vẫn hiện (dot-1928).
+  const nodeId = (type: BllxRecord, idx: number) => uniqueRowKey(type.Id, idx);
   const allExpanded =
-    visibleNodes.length > 0 && visibleNodes.every((n, i) => expanded[nodeId(n.type, i)] || q !== '');
+    visibleNodes.length > 0 && visibleNodes.every((n) => expanded[nodeId(n.type, n.nodeIndex)] || q !== '');
 
   function toggleAll() {
     if (!tree) return;
@@ -201,8 +208,8 @@ export function BllxTree() {
         </p>
       ) : visibleNodes.length === 0 ? null : (
         <ul className="flex flex-col gap-2">
-          {visibleNodes.map((node, nodeIdx) => {
-            const id = nodeId(node.type, nodeIdx);
+          {visibleNodes.map((node) => {
+            const id = nodeId(node.type, node.nodeIndex);
             const isOpen = q !== '' || Boolean(expanded[id]);
             return (
               <li
@@ -242,8 +249,8 @@ export function BllxTree() {
                     {node.templates.length === 0 ? (
                       <li className="py-1 text-sm text-slate-600">Loại này chưa có mẫu bệnh án nào.</li>
                     ) : (
-                      node.templates.map((tpl) => (
-                        <li key={tpl.Id ?? `${tpl.Mbbm}`} className="py-1">
+                      node.templates.map((tpl, tplIdx) => (
+                        <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="py-1">
                           <button
                             type="button"
                             onClick={() => {
@@ -278,8 +285,8 @@ export function BllxTree() {
           </p>
           {visibleUnmatched.length > 0 ? (
             <ul className="mt-1">
-              {visibleUnmatched.map((tpl) => (
-                <li key={tpl.Id ?? `${tpl.Mbbm}`} className="py-1">
+              {visibleUnmatched.map((tpl, tplIdx) => (
+                <li key={uniqueRowKey(trimmedCode(tpl.Id) || trimmedCode(tpl.Mbbm), tplIdx)} className="py-1">
                   <button
                     type="button"
                     onClick={() => {

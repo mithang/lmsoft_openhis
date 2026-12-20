@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import type { BllxRecord, BlmbRecord } from '@/lib/manage-api';
 import { summarizeHangMucTypes } from '@/lib/hang-muc';
+import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 /**
  * Cây loại mẫu bệnh án tóm tắt cho /hang-muc (dot-129 #142).
@@ -84,9 +85,13 @@ export function HangMucTypes() {
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {summary.types.map((t) => (
+          {summary.types.map((t, i) => (
             <li
-              key={t.id || t.code}
+              // dot-1940: id/code nguyên văn (nullableStr) — id trắng
+              // truthy chặn fallback code, hai loại trùng id/mã sau
+              // trim (node rỗng dot-1928 vẫn hiện) trùng khóa React;
+              // khóa mã trim + chỉ số, không giấu dòng nào.
+              key={uniqueRowKey(trimmedCode(t.id) || trimmedCode(t.code), i)}
               data-testid="hang-muc-type-node"
               className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white p-3"
             >
