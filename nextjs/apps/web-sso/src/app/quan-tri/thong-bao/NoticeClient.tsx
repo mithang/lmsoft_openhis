@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import { btnCls, btnGhostCls, ssoAdmin } from '@/lib/sso-admin-client';
-import { canMarkNoticeRead, normalizeNotice, noticeStuLabel, type NoticeRow } from '@/lib/sso-admin-shared';
+import { canMarkNoticeRead, clampNoticePage, normalizeNotice, noticePageCount, noticeStuLabel, NOTICE_PAGE_SIZE, type NoticeRow } from '@/lib/sso-admin-shared';
 
 /**
  * Thông báo hệ thống (SysManage/Notice) — dot-142: GetNoticeList thật
@@ -19,13 +19,15 @@ export function NoticeClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  // dot-2036: phân trang thật thay cố định 50 dòng đầu.
+  const [page, setPage] = useState(1);
 
-  const load = useCallback(async (type: number) => {
+  const load = useCallback(async (type: number, pageNo: number) => {
     setLoading(true); setError(null);
     try {
       const raw = await ssoAdmin<{ total?: number; rows?: unknown[] }>('GetNoticeList', {
         page: {
-          offset: 0, limit: 50, order: 'desc', sort: 'CreateTime',
+          offset: (Math.max(1, pageNo) - 1) * NOTICE_PAGE_SIZE, limit: NOTICE_PAGE_SIZE, order: 'desc', sort: 'CreateTime',
           queryParams: { msgtype: type },
         },
       });
@@ -37,14 +39,14 @@ export function NoticeClient() {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void load(msgtype); }, [load, msgtype]);
+  useEffect(() => { void load(msgtype, page); }, [load, msgtype, page]);
 
   async function markRead(id: string) {
     setError(null); setMsg(null);
     try {
       await ssoAdmin('NoticeStuRead', { keyValue: id });
       setMsg('Tin nhắn đã đọc');
-      await load(msgtype);
+      await load(msgtype, page);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Đánh dấu đã đọc thất bại'));
     }
@@ -54,15 +56,23 @@ export function NoticeClient() {
     <div className="mt-4">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Loại thông báo">
         <button type="button" role="tab" aria-selected={msgtype === 1} data-testid="notice-tab-in"
-          className={msgtype === 1 ? btnCls : btnGhostCls} onClick={() => setMsgtype(1)}>Đã nhận</button>
+          className={msgtype === 1 ? btnCls : btnGhostCls} onClick={() => { setMsgtype(1); setPage(1); }}>Đã nhận</button>
         <button type="button" role="tab" aria-selected={msgtype === 2} data-testid="notice-tab-out"
-          className={msgtype === 2 ? btnCls : btnGhostCls} onClick={() => setMsgtype(2)}>Đã gửi</button>
+          className={msgtype === 2 ? btnCls : btnGhostCls} onClick={() => { setMsgtype(2); setPage(1); }}>Đã gửi</button>
       </div>
       {msg ? <p className="mt-3 rounded-md border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900" data-testid="notice-msg">{msg}</p> : null}
       {error ? <p className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" data-testid="notice-error">{error}</p> : null}
       <p className="mt-3 text-sm text-slate-600" data-testid="notice-count">
-        {loading ? 'Đang tải…' : `Tổng số: ${total} thông báo`}
+        {loading ? 'Đang tải…' : `Tổng số: ${total} thông báo — trang ${clampNoticePage(page, total)}/${noticePageCount(total)}`}
       </p>
+      {noticePageCount(total) > 1 ? (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" data-testid="notice-prev" disabled={loading || page <= 1}
+            className={btnGhostCls} onClick={() => setPage((n) => Math.max(1, n - 1))}>Trang trước</button>
+          <button type="button" data-testid="notice-next" disabled={loading || page >= noticePageCount(total)}
+            className={btnGhostCls} onClick={() => setPage((n) => clampNoticePage(n + 1, total))}>Trang sau</button>
+        </div>
+      ) : null}
       <div className="mt-2" data-testid="notice-table">
         <AppTable caption="Danh sách thông báo" columns={[
           { key: 'title', header: 'Tiêu đề', render: (r: NoticeRow) => r.title || r.content || '—' },
