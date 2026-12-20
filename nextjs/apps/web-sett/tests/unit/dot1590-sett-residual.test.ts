@@ -224,7 +224,7 @@ describe('dot-1590 catalog/queue filter fail-closed', () => {
     expect(filterQueueRows(rows, 'object')).toEqual([]);
     expect(filterQueueRows(rows, {} as never)).toHaveLength(2);
     expect(queueRowKey(rows[0] as never)).toBe('1');
-    expect(queueRowKey(rows[1] as never)).toBe('|');
+    expect(queueRowKey(rows[1] as never)).toBe('|||||'); // dot-1839: fallback 6 truong
     expect(filterQueueRowsByDept(rows, {} as never)).toHaveLength(2);
     expect(filterQueueRowsByDoctor(rows, [] as never)).toHaveLength(2);
   });

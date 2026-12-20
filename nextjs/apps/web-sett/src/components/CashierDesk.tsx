@@ -263,8 +263,8 @@ export function CashierDesk() {
                 </span>
               </header>
               <ul className="divide-y divide-slate-100">
-                {g.rows.map((r) => (
-                  <li key={queueRowKey(r)} data-testid="cashier-row" className="flex min-w-0 items-start gap-3 px-4 py-3">
+                {g.rows.map((r, i) => (
+                  <li key={`${queueRowKey(r)}-${i}`} /* dot-1839: trung mzh/fallback khong trung React key */ data-testid="cashier-row" className="flex min-w-0 items-start gap-3 px-4 py-3">
                     <span className="w-12 shrink-0 text-center text-4xl font-bold leading-none text-teal-800">
                       <span className="sr-only">Số thứ tự: </span>
                       {formatCountValue(r.queno)}

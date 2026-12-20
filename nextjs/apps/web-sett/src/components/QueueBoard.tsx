@@ -877,12 +877,15 @@ export function QueueBoard({
                 </span>
               </header>
               <ul className="divide-y divide-slate-100">
-                {g.rows.map((r) => {
+                {g.rows.map((r, i) => {
                   const key = queueRowKey(r);
                   const calledAt = called[key];
                   return (
                     <li
-                      key={key}
+                      // dot-1839: React key kem index nhu DrugUsage dot-1832 —
+                      // dong trung mzh/fallback giong het khong trung key;
+                      // trang thai da goi van tra theo key nghiep vu o tren.
+                      key={`${key}-${i}`}
                       data-testid="queue-row"
                       className={`flex min-w-0 items-start gap-3 ${
                         tv ? 'px-5 py-5' : 'px-4 py-3'

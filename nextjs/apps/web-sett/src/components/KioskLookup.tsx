@@ -497,7 +497,7 @@ export function KioskLookup() {
             <ul className="mt-3 flex flex-col gap-4">
               {registrationRows.map((r, i) => (
                 <li
-                  key={`${r.mzh ?? ''}|${r.queno ?? i}`}
+                  key={`${r.mzh ?? ''}|${r.queno ?? ''}-${i}`} /* dot-1839: cung mzh+queno khong trung key (i truoc chi khi queno null) */
                   data-testid="kiosk-registration-row"
                   className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-4 sm:p-5"
                 >

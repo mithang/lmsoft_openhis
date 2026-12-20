@@ -132,5 +132,9 @@ export function queueRowKey(r: QueueRow): string {
   const mzh = text(r?.mzh);
   if (mzh !== '') return mzh;
   const queno = typeof r?.queno === 'number' && Number.isFinite(r.queno) ? String(r.queno) : '';
-  return `${text(r?.brxm)}|${queno}`;
+  // dot-1839: queno reset theo khoa — fallback ten|queno trung giua 2 khoa
+  // (cung ten + cung so) lam goi 1 ca danh dau "Da goi" ca khoa kia + recent
+  // calls gop 1 dong. Kem khoa/bac si/gio dang ky/blh de phan biet; mzh that
+  // o tren giu nguyen khoa cu.
+  return `${text(r?.brxm)}|${queno}|${text(r?.ksmc)}|${text(r?.ysxm)}|${text(r?.ghsj)}|${text(r?.blh)}`;
 }
