@@ -82,7 +82,6 @@ describe('dot-1344 — nhãn cục bộ EMR cho preferred', () => {
 
   it('component dùng nhãn cục bộ (DataTable/DetailList/EntityForm/dt/h3)', () => {
     for (const f of [
-      'src/components/EmrUi.tsx',
       'src/components/EmrRecordViews.tsx',
       'src/components/EmrAdminViews145.tsx',
     ]) {
@@ -90,6 +89,24 @@ describe('dot-1344 — nhãn cục bộ EMR cho preferred', () => {
       expect(src).toContain('emrFieldLabel');
       expect(src).not.toMatch(/\{fieldLabel\(/);
     }
+    // dot-1992: EmrUi EntityForm cố ý alias `const fieldLabel = formLabelOf`
+    // (dot-1987, khóa needle dot-409 ở web-sett) nên regex \{fieldLabel\(
+    // báo dương tính giả: fieldLabel ở đó là nhãn cục bộ EMR + ghi đè
+    // fieldLabels, không phải map chung import. Thay vì nới regex, khóa
+    // đúng binding + đúng 2 call-site (missing/badNum) sau alias; thêm
+    // call-site fieldLabel mới hoặc đổi binding sẽ làm test đỏ để rà lại.
+    const ui = read('src/components/EmrUi.tsx');
+    expect(ui).toContain('emrFieldLabel');
+    expect(ui).toContain(
+      'const formLabelOf = (key: string) => emrFieldLabelOverride(key, fieldLabels, fieldLabel);',
+    );
+    expect(ui.match(/const fieldLabel = formLabelOf;/g)).toHaveLength(1);
+    const aliasIdx = ui.indexOf('const fieldLabel = formLabelOf;');
+    const calls = [...ui.matchAll(/\$\{fieldLabel\(/g)];
+    expect(calls).toHaveLength(2);
+    for (const c of calls) expect(c.index).toBeGreaterThan(aliasIdx);
+    expect(ui).toContain('Vui lòng nhập ${fieldLabel(missing)}');
+    expect(ui).toContain('Trường ${fieldLabel(badNum)} phải là số hợp lệ');
   });
 });
 

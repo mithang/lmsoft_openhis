@@ -340,7 +340,12 @@ export function EntityForm({
   const patchSelectorState = (key: string, patch: Partial<SelectorState>) =>
     setSelectorStates((s) => ({
       ...s,
-      [key]: { open: false, rows: [], loading: false, error: '', ...s[key], ...patch },
+      // dot-1992: mặc định chỉ khi chưa có state cho trường này; viết
+      // {...defaults, ...s[key]} bị TS2783 vì s[key] khai đủ 4 khóa.
+      [key]: {
+        ...(s[key] ?? { open: false, rows: [], loading: false, error: '' }),
+        ...patch,
+      },
     }));
   const loadSelector = async (
     cfg: FloatingSelectorConfig, keyword: string, editsSnapshot: Record<string, string>,
@@ -382,7 +387,9 @@ export function EntityForm({
       onSubmit={(e) => {
         e.preventDefault();
         // dot-1987: nhãn trường của biểu mẫu này (kèm ghi đè fieldLabels)
-        // dùng chung tên fieldLabel như khóa dot-289/409.
+        // dùng chung tên fieldLabel như khóa dot-289/409. Đây là alias của
+        // formLabelOf (nhãn cục bộ EMR), KHÔNG phải fieldLabel map chung
+        // import ở đầu file — dot-1344 khóa đúng binding này (dot-1992).
         const fieldLabel = formLabelOf;
         const missing = requiredKeys.find((k) => !(edits[k] ?? '').trim());
         if (missing) { setError(`Vui lòng nhập ${fieldLabel(missing)}`); return; }
