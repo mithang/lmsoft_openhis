@@ -192,7 +192,7 @@ namespace Newtouch.HIS.Application.Implementation
                         {
                             o.zt = "0";
                             o.gjzt = "1";
-                            db.Update(o);
+                            if (db.Update(o) <= 0) throw new FailedException("Không cập nhật được xếp lô đơn thuốc " + o.cfh + " thuốc " + o.yp);
 
                             var it = dd.Find(q => q.ypCode == o.yp && q.OrganizeId == o.OrganizeId && q.pc == o.pc && q.ph == o.ph && q.cfh == o.cfh && q.yfbmCode == o.fyyf);
                             if (it == null)
@@ -245,7 +245,7 @@ namespace Newtouch.HIS.Application.Implementation
                                         sysl -= k.djsl;
                                         k.djsl = 0;
                                     }
-                                    db.Update(k);
+                                    if (db.Update(k) <= 0) throw new FailedException("Không hoàn lại được tồn kho đóng băng thuốc " + k.ypdm + " lô " + k.pc);
                                 }
                             }
                             else

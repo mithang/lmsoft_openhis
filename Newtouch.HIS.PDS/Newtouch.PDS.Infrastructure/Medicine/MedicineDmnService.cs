@@ -1,6 +1,7 @@
 using NewtouchHIS.Lib.Base.Extension;
 using NewtouchHIS.Lib.Framework.Operator;
 using NewtouchHIS.Lib.Base.Model;
+using NewtouchHIS.Lib.Base.Exceptions;
 using Newtouch.Core.Common;
 using Newtouch.HIS.Domain.Entity;
 using Newtouch.Infrastructure;
@@ -151,14 +152,14 @@ order by a.ypcode,a.kcsl,a.yxq
                 var sykc = kcsl + entity.Sysl;
                 entity.Sykc = sykc; //Tồn kho lãi lỗ
                 entity.Jj = jj;  //Giá nhập
-                db.Insert(entity);
+                if (db.Insert(entity) <= 0) throw new FailedException("Không ghi được thông tin lãi lỗ thuốc " + entity.Ypdm);
 
                 //update Tồn kho
                 var kcxxEntity = db.IQueryable<SysMedicineStockInfoEntity>().FirstOrDefault(a => a.zt == "1" && a.tybz == 0 && a.yfbmCode == yfbmCode && a.OrganizeId == organizeId && a.ypdm == entity.Ypdm && a.pc == (entity.pc ?? ""));
                 kcxxEntity.kcsl = kcsl + entity.Sysl;
                 kcxxEntity.ph = kcxxEntity.ph.Trim();
                 kcxxEntity.Modify();
-                db.Update(kcxxEntity);
+                if (db.Update(kcxxEntity) <= 0) throw new FailedException("Không cập nhật được tồn kho lãi lỗ thuốc " + entity.Ypdm);
                 db.Commit();
             }
         }

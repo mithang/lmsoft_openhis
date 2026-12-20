@@ -80,7 +80,8 @@ namespace Newtouch.HIS.DomainServices.OutOrInStoredOperate
         {
             using (var db = new EFDbTransaction().BeginTrans())
             {
-                db.Insert(kcxx);
+                if (kcxx == null || kcxx.Count == 0) return "Không có thông tin tồn kho để nhập kho, duyệt thất bại";
+                if (db.Insert(kcxx) != kcxx.Count) return "Không ghi đủ thông tin tồn kho nhập kho, duyệt thất bại";
                 dj.Rksj = DateTime.Now;
                 dj.Cksj = DateTime.Now;
                 dj.shzt = ((int)EnumDjShzt.Approved).ToString();

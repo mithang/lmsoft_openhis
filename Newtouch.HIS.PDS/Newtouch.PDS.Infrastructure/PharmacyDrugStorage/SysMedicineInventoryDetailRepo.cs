@@ -45,7 +45,7 @@ namespace Newtouch.HIS.Repository
                     entity.zsm = item.zsm;
                     entity.sfcl = item.sfcl;
                     entity.Modify();
-                    db.Update(entity);
+                    if (db.Update(entity) <= 0) throw new FailedException("Không cập nhật được chi tiết kiểm kê " + item.pdmxId);
                 }
                 db.Commit();
             }
@@ -72,7 +72,7 @@ namespace Newtouch.HIS.Repository
                     entity.zsm = item.zsm;
                     entity.sfcl = item.sfcl;
                     entity.Modify();
-                    db.Update(entity);
+                    if (db.Update(entity) <= 0) throw new FailedException("Không cập nhật được mã truy xuất chi tiết kiểm kê " + item.pdmxId);
                 }
                 db.Commit();
             }
