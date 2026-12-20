@@ -20,6 +20,9 @@ export type StatementRow = Record<string, unknown>;
 
 /** Số đơn hàng của 1 dòng (tìm key `OrderNo` không phân biệt hoa/thường). */
 export function orderNoOf(row: StatementRow): string | null {
+  // dot-1810: nhu orderNoOf patient-lookup (dot-1602) — entry null/mang
+  // runtime khong crash Object.keys; statementRowKey roi ve dong-<index>.
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return null;
   const key = Object.keys(row).find((k) => k.toLowerCase() === 'orderno');
   const v = key ? row[key] : undefined;
   return typeof v === 'string' && v.trim() ? v.trim() : null;

@@ -186,9 +186,13 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
     dynamicColumnKeys(rs).map((k) => ({ key: k, header: fieldLabel(k), render: (r: Row) => val(r[k]) }));
 
   const sqdhOf = (r: Row): string | null => {
+    // dot-1810: nhu sqdhOf patient-lookup — entry null/mang khong crash
+    // Object.keys; sqdh toan khoang trang khong thanh nut Xem chi tiet
+    // gia (BFF trim -> 400), sqdh co khoang trang quanh trim nhu khoa that.
+    if (typeof r !== 'object' || r === null || Array.isArray(r)) return null;
     const k = Object.keys(r).find((x) => x.toLowerCase() === 'sqdh');
     const v = k ? r[k] : undefined;
-    return typeof v === 'string' && v ? v : null;
+    return typeof v === 'string' && v.trim() ? v.trim() : null;
   };
 
   return (

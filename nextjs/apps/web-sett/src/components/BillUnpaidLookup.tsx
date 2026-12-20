@@ -18,6 +18,9 @@ function blockedById(id: string) {
 }
 
 function cell(row: BookingRow, name: string): unknown {
+  // dot-1810: ban cell local cuoi chua guard nhu lib field/cell (dot-1611)
+  // — entry null/mang runtime crash Object.keys khi render bang.
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
   const key = Object.keys(row).find((k) => k.toLowerCase() === name.toLowerCase());
   return key ? row[key] : undefined;
 }
