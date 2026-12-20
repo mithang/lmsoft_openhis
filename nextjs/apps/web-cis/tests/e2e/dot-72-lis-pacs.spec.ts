@@ -4,7 +4,7 @@ import * as fs from 'node:fs';
 /**
  * E2E dot-72 #89 — tra cứu LIS / PACS thật qua BFF /api/lis-pacs/*
  * (WebAPI.Manage 8016), portal CIS, chạy trên bản production staging
- * (PDS_E2E_BASE_URL, mặc định 127.0.0.1:3522 — xem playwright config override
+ * (CIS_E2E_BASE_URL, mặc định 127.0.0.1:3522 — xem playwright config override
  * /tmp/dot72-playwright.config.ts: KHÔNG dùng webServer, chỉ dùng server
  * staging đã chạy).
  *

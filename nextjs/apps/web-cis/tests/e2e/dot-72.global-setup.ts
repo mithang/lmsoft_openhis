@@ -11,7 +11,7 @@ import * as fs from 'node:fs';
  * Chạy qua config override /tmp/dot72-playwright.config.ts (globalSetup).
  */
 const STORAGE_PATH = '/tmp/dot72-storage.json';
-const BASE_URL = process.env.PDS_E2E_BASE_URL ?? 'http://127.0.0.1:3522';
+const BASE_URL = process.env.CIS_E2E_BASE_URL ?? 'http://127.0.0.1:3522';
 
 export default async function globalSetup() {
   try {

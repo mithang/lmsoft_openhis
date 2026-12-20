@@ -4,7 +4,7 @@ import * as fs from 'node:fs';
 /**
  * E2E dot-101 #96 — y lệnh nội trú qua BFF /api/cis/y-lenh-noi-tru
  * ← WebAPI.Manage 8016 `GetDoctorAdviceRecore` (app-token His.NextJS),
- * portal CIS, chạy trên bản production staging (PDS_E2E_BASE_URL, mặc định
+ * portal CIS, chạy trên bản production staging (CIS_E2E_BASE_URL, mặc định
  * 127.0.0.1:3630 — xem playwright config override
  * /tmp/dot101-playwright.config.ts: KHÔNG dùng webServer, chỉ dùng server
  * staging đã chạy).
