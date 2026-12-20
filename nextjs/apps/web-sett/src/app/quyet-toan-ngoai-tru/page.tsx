@@ -16,7 +16,7 @@ export default async function Page() {
           fields: [{ name: 'kh', label: 'Từ khóa (tên/số bệnh án/mã quyết toán)' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],
           columns: [{ key: 'jsnm', label: 'Mã quyết toán' }, { key: 'xm', label: 'Họ tên' }, { key: 'blh', label: 'Số bệnh án' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'zlfy', label: 'Phí điều trị' }, { key: 'zffy', label: 'Tự trả' }, { key: 'jzfy', label: 'BHYT trả' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'fph', label: 'Số hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }, { key: 'CreateTime', label: 'Ngày quyết toán' }] },
         { title: 'Chi tiết quyết toán', action: 'OutpatCharge_GetOutpatientSettDetailGridJson',
-          fields: [{ name: 'jsnm', label: 'jsnm quyết toán', type: 'number' }],
+          fields: [{ name: 'jsnm', label: 'jsnm quyết toán', type: 'number', step: '1' }],
           columns: [{ key: 'jsmxnm', label: 'Mã chi tiết quyết toán' }, { key: 'mxnm', label: 'Mã dòng chi tiết' }, { key: 'sl', label: 'Số lượng' }, { key: 'jyje', label: 'Số tiền' }] },
       ]} />
     </Shell>

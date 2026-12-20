@@ -183,7 +183,7 @@ describe('dot-1438 Sett sycs/blh/dic_sfdl', () => {
     for (const page of ['src/app/bao-hiem/page.tsx', 'src/app/bao-hiem-y-te/page.tsx']) {
       const src = read(page);
       expect(src, page).toContain(
-        "{ name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }",
+        "{ name: 'sycs', label: 'Số lần còn lại', type: 'number', step: '1', required: true, derivedFrom: 'zcs' }",
       );
       expect(src, page).not.toContain("label: 'Đã dùng'");
     }

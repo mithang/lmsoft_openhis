@@ -90,8 +90,8 @@ describe('dot-1481 Sett nhãn form submit hồ sơ bảo hiểm đúng gốc For
       "{ name: 'bxCode', label: 'Mã công ty bảo hiểm' , required: true}",
       "{ name: 'ksrq', label: 'Ngày bắt đầu', type: 'date' , required: true}",
       "{ name: 'jsrq', label: 'Ngày kết thúc', type: 'date' , required: true}",
-      "{ name: 'zcs', label: 'Tổng số lần', type: 'number', required: true }",
-      "{ name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }",
+      "{ name: 'zcs', label: 'Tổng số lần', type: 'number', step: '1', required: true }",
+      "{ name: 'sycs', label: 'Số lần còn lại', type: 'number', step: '1', required: true, derivedFrom: 'zcs' }",
       "columns: [{ key: 'patId', label: 'Mã nội bộ bệnh nhân' }]",
     ];
     const order = expected.map((s) => submit.indexOf(s));
@@ -118,8 +118,8 @@ describe('dot-1481 Sett nhãn form submit hồ sơ bảo hiểm đúng gốc For
       "{ name: 'patId', label: 'Mã nội bộ bệnh nhân' , required: true}",
       "{ name: 'ksrq', label: 'Ngày bắt đầu', type: 'date' , required: true}",
       "{ name: 'jsrq', label: 'Ngày kết thúc', type: 'date' , required: true}",
-      "{ name: 'zcs', label: 'Tổng số lần', type: 'number', required: true }",
-      "{ name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }",
+      "{ name: 'zcs', label: 'Tổng số lần', type: 'number', step: '1', required: true }",
+      "{ name: 'sycs', label: 'Số lần còn lại', type: 'number', step: '1', required: true, derivedFrom: 'zcs' }",
       "columns: [{ key: 'patId', label: 'Mã nội bộ bệnh nhân' }]",
     ];
     const order = expected.map((s) => submit.indexOf(s));

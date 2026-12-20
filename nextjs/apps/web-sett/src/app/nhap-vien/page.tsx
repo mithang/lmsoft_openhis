@@ -18,7 +18,7 @@ export default async function Page() {
           rowAction: { label: 'Hủy nhập viện', action: 'Inpatient_CancelAdmission', paramKey: 'zyh', rowKey: 'zyh', confirm: 'Hủy hồ sơ nhập viện mới này? Chỉ hồ sơ mới nhập viện, chưa quyết toán mới hủy được.' } },
         { title: 'Đăng ký nhập viện mới', action: 'Inpatient_SaveAdmission', submitLabel: 'Nhập viện',
           confirm: 'Tạo hồ sơ đăng ký nhập viện mới?',
-          fields: [{ name: 'patid', label: 'Mã bệnh nhân', type: 'number' , required: true}, { name: 'ks', label: 'Khoa' , required: true}, { name: 'bq', label: 'Khu' , required: true}, { name: 'cw', label: 'Giường' , required: true}, { name: 'kh', label: 'Số thẻ' , required: true}, { name: 'ys', label: 'Bác sĩ' , required: true}],
+          fields: [{ name: 'patid', label: 'Mã bệnh nhân', type: 'number', step: '1' , required: true}, { name: 'ks', label: 'Khoa' , required: true}, { name: 'bq', label: 'Khu' , required: true}, { name: 'cw', label: 'Giường' , required: true}, { name: 'kh', label: 'Số thẻ' , required: true}, { name: 'ys', label: 'Bác sĩ' , required: true}],
           columns: [{ key: 'syxh', label: 'Mã bệnh án' }, { key: 'zyh', label: 'Số nội trú' }, { key: 'zybz', label: 'Trạng thái' }] },
       ]} />
     </Shell>

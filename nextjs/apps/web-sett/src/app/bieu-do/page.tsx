@@ -31,10 +31,10 @@ export default async function Page() {
           fields: [],
           columns: [{ key: 'thang', label: 'Tháng' }, { key: 'luot', label: 'Lượt nhập viện' }] },
         { title: 'Chỉ số hiệu suất theo tháng', action: 'Echarts_SelectPerformanceIndicator', autoLoad: true,
-          fields: [{ name: 'year', label: 'Năm', type: 'number', defaultValue: nowParts.year }],
+          fields: [{ name: 'year', label: 'Năm', type: 'number', step: '1', defaultValue: nowParts.year }],
           columns: [{ key: 'thang', label: 'Tháng' }, { key: 'tongLuot', label: 'Tổng lượt' }, { key: 'binhQuanNgay', label: 'Bình quân/ngày' }] },
         { title: 'Chỉ số hiệu suất theo ngày', action: 'Echarts_PerformanceMonthIndicator',
-          fields: [{ name: 'year', label: 'Năm', type: 'number', defaultValue: nowParts.year }, { name: 'month', label: 'Tháng', type: 'number', defaultValue: nowParts.month }],
+          fields: [{ name: 'year', label: 'Năm', type: 'number', step: '1', defaultValue: nowParts.year }, { name: 'month', label: 'Tháng', type: 'number', step: '1', defaultValue: nowParts.month }],
           columns: [{ key: 'ngay', label: 'Ngày' }, { key: 'tongLuot', label: 'Tổng lượt' }] },
       ]} />
     </Shell>
