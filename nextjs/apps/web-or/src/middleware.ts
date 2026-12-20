@@ -43,6 +43,12 @@ import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
  * client bị xóa/ghi đè ở mọi nhánh dưới đây nên chỉ giá trị do
  * middleware gắn mới tới được trang login/requireOperator; đích vẫn
  * qua resolveSafeNextPath (đích xấu/đệm khoảng trắng -> `/`).
+ * dot-1957: `x-adopt-next` cũng là header nội bộ như vậy nhưng trước
+ * đây không bị xóa — gọi thẳng /api/auth/sso-adopt?next=/lich-mo kèm
+ * header giả x-adopt-next=/phong-mo thì header thắng query, trái
+ * luật "?next= là fallback cho gọi trực tiếp" và lệch x-login-next.
+ * Xóa cả hai trước khi quyết nhánh; chỉ giá trị middleware gắn ở
+ * nhánh adopt (set sau delete) mới tới được route adopt.
  * Có cookie session nhưng phiên hết hạn ở lớp 2: middleware gắn sẵn
  * `x-login-next` cho page để requireOperator redirect
  * /login?next=<đích> thay vì /login trần mất deep link.
@@ -53,8 +59,12 @@ export function middleware(req: NextRequest) {
   // dot-1923: `x-login-next` là header nội bộ do middleware gắn —
   // xóa giá trị client tự gửi trước khi quyết định nhánh, để vào
   // thẳng /login?next=... không bị header giả che mất query thật.
+  // dot-1957: xóa cả `x-adopt-next` client tự gửi (bản sao sót của
+  // x-login-next) — gọi thẳng sso-adopt thì ?next= quyết định như
+  // đã ghi, header nội bộ chỉ do nhánh adopt bên dưới gắn.
   const requestHeaders = new Headers(req.headers);
   requestHeaders.delete('x-login-next');
+  requestHeaders.delete('x-adopt-next');
   if (
     pathname === '/login' ||
     pathname.startsWith('/api/auth/') ||

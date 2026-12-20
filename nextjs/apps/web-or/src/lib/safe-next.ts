@@ -18,6 +18,14 @@
  * Chỉ so pathname đã chuẩn hoá/giải mã để nhận diện, đích hợp lệ vẫn
  * trả NGUYÊN VĂN (không trim, không viết lại); đích login fail-closed
  * về `/`, không fallback query (luật dot-1911 giữ nguyên).
+ * dot-1957: dạng hoa/thường lẫn (`/LOGIN`, `/Login/`, `/%4cOGIN`)
+ * lọt so khớp phân biệt hoa-thường — middleware chỉ nhận `/login`
+ * thường là route công khai nên `/LOGIN` chưa login bị rewrite sang
+ * form kèm x-login-next=/LOGIN (hoặc adopt 302 đích đó), đăng nhập
+ * xong push/302 về `/LOGIN` không có route (chỉ có thư mục login
+ * thường) -> 404 thay vì `/`. Nhận diện trang login không phân
+ * biệt hoa-thường; đích thật khác hoa-thường (vd /LOGIN-history,
+ * /lich-mo) vẫn trả nguyên văn như cũ.
  */
 export function resolveSafeNextPath(next: string | null | undefined): string {
   if (!next) return '/';
@@ -36,6 +44,9 @@ export function resolveSafeNextPath(next: string | null | undefined): string {
     // Mã % hỏng: giữ pathname nguyên văn để so, không tự suy đích khác.
   }
   if (/^\/login\/*$/.test(decoded)) return '/';
+  // dot-1957: /LOGIN, /Login/, /%4cOGIN cũng là đích trang login
+  // (route thật chỉ có login thường) -> fail-closed như /login.
+  if (/^\/login\/*$/i.test(decoded)) return '/';
   return next;
 }
 
