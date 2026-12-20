@@ -89,10 +89,16 @@ export function ruleFormFromItem(data: unknown): EmrUiRow | null {
  * ctrlLevel 1/2 + zt='0' (toggle gốc giữ checkbox đã chọn).
  */
 function ctrlLevelOf(v: unknown): number {
-  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
-  if (typeof v === 'string' && v.trim() !== '') {
+  // dot-2099: ctrlLevel DTO int (TemplateCtrlRequestDto) — Number()
+  // trần nhận '0x2'->2/'1e1'->10/2.5/2147483648 thành mức quyền giả
+  // hoặc bind int lỗi mờ; chỉ nguyên int32 thập phân thuần, rác -> 0
+  // rồi lọc như gốc lev=0 (mẫu TEMPLATE_DUTY_FIELD_KINDS int).
+  if (typeof v === 'number') {
+    return Number.isInteger(v) && v >= -2147483648 && v <= 2147483647 ? v : 0;
+  }
+  if (typeof v === 'string' && /^[+-]?\d+$/.test(v.trim())) {
     const n = Number(v.trim());
-    return Number.isFinite(n) ? n : 0;
+    return n >= -2147483648 && n <= 2147483647 ? n : 0;
   }
   return 0;
 }
@@ -791,13 +797,46 @@ export function isPlainDecimalText(value: string): boolean {
 }
 const DECIMAL_RE = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 
+/** dot-2099: trần decimal.MaxValue dạng double (mẫu base dot-1906/
+ * 2095) — Number(trần thật) serialize vượt trần nên chặn >=. */
+const DECIMAL_MAX_NUMBER = Number('79228162514264337593543950335');
+
+/** Dạng chuẩn hóa sign:digits:exp10 (mẫu decimal-precision base). */
+function normalizeDecimalText(value: string): string | null {
+  const m = /^([+-]?)(\d+(?:\.\d*)?|\.\d+)(?:[eE]([+-]?\d+))?$/.exec(value.trim());
+  if (!m) return null;
+  const [, sign, mantissa, expPart] = m;
+  const dot = mantissa.indexOf('.');
+  const intPart = dot === -1 ? mantissa : mantissa.slice(0, dot);
+  const fracPart = dot === -1 ? '' : mantissa.slice(dot + 1);
+  let digits = (intPart + fracPart).replace(/^0+/, '');
+  if (digits === '') return '0';
+  let exp10 = (expPart ? Number(expPart) : 0) - fracPart.length;
+  const trimmed = digits.replace(/0+$/, '');
+  exp10 += digits.length - trimmed.length;
+  digits = trimmed;
+  return `${sign === '-' ? '-' : '+'}:${digits}:${exp10}`;
+}
+
 function isValidKindValue(kind: EmrFieldKind, raw: string): boolean {
   const v = raw.trim();
   if (kind === 'int') {
     // int DTO là Int32 — ngoài khoảng cũng là lỗi bind backend.
     return INT_RE.test(v) && Number(v) >= -2147483648 && Number(v) <= 2147483647;
   }
-  if (kind === 'decimal') return DECIMAL_RE.test(v) && Number.isFinite(Number(v));
+  if (kind === 'decimal') {
+    // dot-2099: decimal DTO (NL/SQZBSJT/ZFY... BasyVO) trước đây chỉ
+    // finite nên 1e29 qua rồi bind decimal tràn lỗi mờ, còn
+    // 123456789.123456789 bị Number() ở applyEntityEdits làm tròn
+    // ghi sai lặng lẽ. Chặn vượt decimal.MaxValue + mất chính xác
+    // double như base dot-2095; 1e2/2.5/1.5000/-5 giữ nguyên.
+    if (!DECIMAL_RE.test(v)) return false;
+    const n = Number(v);
+    if (!Number.isFinite(n) || Math.abs(n) >= DECIMAL_MAX_NUMBER) return false;
+    const typed = normalizeDecimalText(v);
+    const sent = normalizeDecimalText(String(n));
+    return typed !== null && sent === typed;
+  }
   return true;
 }
 

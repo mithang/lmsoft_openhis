@@ -186,10 +186,13 @@ export function identityText(v: unknown): string {
  * tính đã gán; bool true/mảng [1]/object trước đây Number(...)>0
  * thành đã gán giả rồi lưu csv giữ quyền/vị trí không có thật. */
 function checkedCount(v: unknown): boolean {
-  if (typeof v === 'number') return Number.isFinite(v) && v > 0;
-  if (typeof v === 'string' && v.trim() !== '') {
-    const n = Number(v.trim());
-    return Number.isFinite(n) && n > 0;
+  // dot-2099: checkstate là số đếm int — '0x1'/'1e0'/'+1'/'1.0'/0.5
+  // qua Number() trần thành đã-gán giả rồi lưu giữ quyền/vị trí
+  // không có thật (mẫu isHeldCheckstate base-web dot-2092).
+  if (typeof v === 'number') return Number.isSafeInteger(v) && v > 0;
+  if (typeof v === 'string') {
+    const t = v.trim();
+    return /^\d+$/.test(t) && /[1-9]/.test(t);
   }
   return false;
 }
@@ -619,11 +622,17 @@ export function knownFlagCellLabel(
   }
   if (name === 'checkstate') {
     // dot-2053: bool/mảng [2] không thành số đếm đã gán.
-    if (typeof value !== 'number' && typeof value !== 'string') return undefined;
-    if (typeof value === 'string' && value.trim() === '') return undefined;
-    const n = Number(value);
-    if (!Number.isFinite(n) || n < 0) return undefined;
-    return n > 0 ? 'Đã gán' : 'Chưa gán';
+    // dot-2099: '0x1'/'1e0'/0.5 cũng không — chỉ đếm nguyên thập
+    // phân như checkedCount, lạ -> fallback thay nhãn Đã gán giả.
+    if (typeof value === 'number') {
+      return Number.isSafeInteger(value) && value >= 0
+        ? value > 0 ? 'Đã gán' : 'Chưa gán'
+        : undefined;
+    }
+    if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
+      return /[1-9]/.test(value.trim()) ? 'Đã gán' : 'Chưa gán';
+    }
+    return undefined;
   }
   return undefined;
 }
