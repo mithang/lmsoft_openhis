@@ -11,7 +11,7 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Xem trước trang đầu bệnh án</h1>
       <p className="mt-1 text-sm text-slate-600">Trước dữ liệu trang đầu; mẫu in gốc chưa cấu hình nên hiển thị dữ liệu gốc.</p>
-      <ParityGrid endpoint="/api/MainRecord/GetFormJson" columns={[]} filters={[{"name": "keyValue", "label": "Mã trang đầu"}, {"name": "zyh", "label": "Số nhập viện"}]} note="" />
+      <ParityGrid endpoint="/api/MainRecord/GetFormJson" columns={[]} filters={[{"name": "keyValue", "label": "Mã trang đầu"}, {"name": "zyh", "label": "Số nội trú"}]} note="" />
     </Shell>
   );
 }

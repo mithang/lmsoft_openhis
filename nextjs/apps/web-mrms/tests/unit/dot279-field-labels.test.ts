@@ -20,7 +20,11 @@ describe('dot-279 nhãn trường lưới', () => {
     expect(phi).toContain("key:'name3'");
   });
   it('cột tự động đẩy khóa id/GUID xuống cuối', () => {
+    // dot-1295: logic khóa Id chuyển sang lib dùng chung (ẩn Id trần,
+    // *Id xuống cuối); component chỉ gọi visibleAutoColumnKeys.
+    const autoCols = readFileSync(join(process.cwd(), 'src/lib/mrms-auto-columns.ts'), 'utf8');
     expect(parity).toContain('autoKeys');
-    expect(parity).toContain('/^id\\d*$/i');
+    expect(parity).toContain('visibleAutoColumnKeys');
+    expect(autoCols).toContain('/^id\\d*$/i');
   });
 });

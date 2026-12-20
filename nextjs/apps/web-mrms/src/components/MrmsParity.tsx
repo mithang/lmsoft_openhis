@@ -8,6 +8,11 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { fieldLabel, formatCellValue, formatNumber, friendlyErrorMessage } from '@his-next/i18n';
+import { visibleAutoColumnKeys } from '@/lib/mrms-auto-columns';
+import { parityRowsOf, visibleDetailEntries } from '@/lib/mrms-parity-shape';
+import { PARITY_PREFILL_ID_EVENT, prefillContextFromRow, prefillIdForChannel, prefillIdFromRow } from '@/lib/mrms-prefill-id';
+import { mrmsEnumLabel } from '@/lib/mrms-enum-format';
+import { MRFEE_CODE2_WITHOUT_CODE1_MESSAGE, mrfeeCode2WithoutCode1, mrfeeLev3Demotion, mrfeeLev3DemotionMessage, mrfeeOldLev3Signal, type MrfeeOldLev3 } from '@/lib/mrfee-lev-guard';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
@@ -40,17 +45,21 @@ async function callParity(endpoint: string, params: Record<string, unknown>) {
   return json.data;
 }
 
-function rowsOf(data: unknown): Record<string, unknown>[] {
-  if (Array.isArray(data)) return data as Record<string, unknown>[];
-  const d = data as { rows?: unknown } | null;
-  return Array.isArray(d?.rows) ? (d.rows as Record<string, unknown>[]) : [];
-}
+// dot-1341: rowsOf theo contract từng endpoint (parityRowsOf): lưới
+// array/{rows} giữ nguyên; GetFormJson/GetFormJsonFee (BasyVO object đơn)
+// và LoadMedicalRecordHtml ({...record}) thành 1 dòng thay vì lưới rỗng.
 function totalOf(data: unknown, rows: unknown[]): number {
   const d = data as { records?: unknown; total?: unknown } | null;
   if (typeof d?.records === 'number' && d.records > 1) return d.records;
   return rows.length;
 }
-const cell = (v: unknown, key?: string) => (v === null || v === undefined ? '' : formatCellValue(v, key));
+// dot-1532: enum MRMS (XB/sex/bazt/RecordStu) hiện nhãn gốc thay mã thô;
+// rỗng/null hiện "—" thống nhất (trước null trống, chuỗi rỗng "—").
+const cell = (v: unknown, key?: string) => {
+  const label = mrmsEnumLabel(v, key);
+  if (label === '') return '—';
+  return label ?? formatCellValue(v, key);
+};
 
 const inputCls = 'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
 const btnCls = 'min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
@@ -61,6 +70,19 @@ export function ParityGrid(props: {
   filters?: Field[];
   initialParams?: Record<string, unknown>;
   note?: string;
+  /**
+   * dot-1437 opt-in: chọn dòng thì phát Id (theo prefillRowKeys, ưu
+   * tiên trước thắng) cho ParityWriteForm cùng prefillIdChannel trên
+   * trang điền sẵn field Id. Không gắn = giữ nguyên hành vi cũ.
+   */
+  prefillIdChannel?: string;
+  prefillRowKeys?: string[];
+  /**
+   * dot-1509 opt-in: key dòng lưới gửi kèm detail prefill làm context
+   * cho form cùng channel (lưới loại phí: id3/code2 để cảnh báo hạ
+   * Lev3). Không gắn = detail chỉ có channel/id như dot-1437.
+   */
+  prefillContextKeys?: string[];
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries((props.filters ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
@@ -76,7 +98,7 @@ export function ParityGrid(props: {
       const params: Record<string, unknown> = { ...(props.initialParams ?? {}), page: p, rows: 20 };
       for (const [k, v] of Object.entries(vals)) if (v !== '') params[k] = v;
       const data = await callParity(props.endpoint, params);
-      const r = rowsOf(data);
+      const r = parityRowsOf(data, props.endpoint);
       setRows(r); setTotal(totalOf(data, r)); setPage(p);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -86,12 +108,10 @@ export function ParityGrid(props: {
 
   useEffect(() => { void load(1, Object.fromEntries((props.filters ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string]))); }, [load]);
 
-  // dot-279: cột tự động ưu tiên khóa nghiệp vụ; khóa id/GUID kỹ thuật xuống cuối
-  // (vẫn xem đủ ở panel chi tiết khi chọn dòng).
-  const autoKeys = rows[0]
-    ? [...Object.keys(rows[0])].sort((a, b) =>
-        Number(/^id\d*$/i.test(a) || /Id$/.test(a)) - Number(/^id\d*$/i.test(b) || /Id$/.test(b)))
-    : [];
+  // dot-1295: cột tự động ẩn khóa Id kỹ thuật trần (dot-279 chỉ đẩy xuống
+  // cuối nên lưới ≤8 cột vẫn hiện); khóa *Id có tên xuống cuối. Cột tường
+  // minh giữ nguyên; Id vẫn xem đủ ở panel chi tiết khi chọn dòng.
+  const autoKeys = rows[0] ? visibleAutoColumnKeys(Object.keys(rows[0])) : [];
   const cols: Column[] = (props.columns?.length
     ? props.columns
     : autoKeys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k) })))
@@ -137,7 +157,19 @@ export function ParityGrid(props: {
           <tbody>
             {rows.map((row, i) => (
               <tr key={i} className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
-                onClick={() => setDetail(row)}>
+                onClick={() => {
+                  setDetail(row);
+                  // dot-1437: chỉ phát khi trang opt-in và dòng có Id dùng
+                  // được; dòng không Id không xóa giá trị form đã gõ tay.
+                  if (props.prefillIdChannel && props.prefillRowKeys?.length) {
+                    const id = prefillIdFromRow(row, props.prefillRowKeys);
+                    if (id) {
+                      window.dispatchEvent(new CustomEvent(PARITY_PREFILL_ID_EVENT, {
+                        detail: { channel: props.prefillIdChannel, id, context: prefillContextFromRow(row, props.prefillContextKeys) },
+                      }));
+                    }
+                  }
+                }}>
                 {cols.map((c) => <td key={c.key} className="max-w-[240px] break-words px-3 py-2">{cell(row[c.key], c.key)}</td>)}
               </tr>
             ))}
@@ -156,7 +188,8 @@ export function ParityGrid(props: {
         <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
           <h2 className="mb-2 font-semibold">Chi tiết dòng đã chọn</h2>
           <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
-            {Object.entries(detail).map(([k, v]) => (
+            {/* dot-1341: chi tiết lọc OrganizeId/JKKH/PATID/DH/địa chỉ/SFZH (case-insensitive, cả object lồng) */}
+            {visibleDetailEntries(detail).map(([k, v]) => (
               <div key={k} className="break-words"><dt className="inline font-medium text-slate-600">{fieldLabel(k)}: </dt>
                 <dd className="inline">{cell(v, k)}</dd></div>
             ))}
@@ -175,15 +208,51 @@ export function ParityWriteForm(props: {
   /** Kiểu bọc params (xử lý client-side, không truyền function từ server page). */
   wrapKind?: 'zd' | 'op' | 'patbasic' | 'dicdept' | 'mrfee' | 'lock';
   note?: string;
+  /**
+   * dot-1437 opt-in: nghe Id từ ParityGrid cùng channel và điền sẵn
+   * đúng field prefillIdField (keyValue/recordId/dataId). Chỉ field đó
+   * đổi; vẫn sửa tay được, không tự submit. Không gắn = không nghe.
+   */
+  prefillIdChannel?: string;
+  prefillIdField?: string;
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(props.fields.filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // dot-1509: tín hiệu bản ghi MrFee cũ cấp 3 từ dòng lưới đã chọn
+  // (id3 + code2 cũ); chọn dòng khác/gửi thành công thì xóa, gõ tay
+  // keyValue không tạo tín hiệu (không đoán cấp cũ).
+  const [mrfeeOldLev3, setMrfeeOldLev3] = useState<MrfeeOldLev3 | null>(null);
+  const wrapKind = props.wrapKind;
+  const prefillChannel = props.prefillIdChannel;
+  const prefillField = props.prefillIdField;
+  const fieldNames = props.fields.map((f) => f.name).join(',');
+  useEffect(() => {
+    if (!prefillChannel || !prefillField) return;
+    // Field khai sai tên thì không nghe — tránh điền vào khóa lạ không
+    // hiển thị nhưng vẫn lọt vào params khi submit dạng {...values}.
+    if (!fieldNames.split(',').includes(prefillField)) return;
+    const onPrefill = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      const id = prefillIdForChannel(detail, prefillChannel);
+      if (id) {
+        setValues((prev) => ({ ...prev, [prefillField]: id }));
+        // dot-1509: mỗi lần chọn dòng cập nhật lại tín hiệu cấp 3 cũ
+        // (dòng cấp 1/2 cho null, không giữ tín hiệu cũ của dòng trước).
+        if (wrapKind === 'mrfee') setMrfeeOldLev3(mrfeeOldLev3Signal(detail, id));
+      }
+    };
+    window.addEventListener(PARITY_PREFILL_ID_EVENT, onPrefill);
+    return () => window.removeEventListener(PARITY_PREFILL_ID_EVENT, onPrefill);
+  }, [prefillChannel, prefillField, fieldNames, wrapKind]);
   return (
     <section className="mt-4 rounded-md border border-slate-200 bg-white p-3" data-testid="parity-write">
       <h2 className="font-semibold">{props.title}</h2>
       {props.note ? <p className="mt-1 text-sm text-slate-600">{props.note}</p> : null}
+      {props.prefillIdChannel && props.prefillIdField ? (
+        <p className="mt-1 text-sm text-slate-600">Chọn một dòng ở lưới phía trên để điền sẵn {props.fields.find((f) => f.name === props.prefillIdField)?.label ?? 'mã bản ghi (Id)'}; vẫn sửa tay được và không tự gửi.</p>
+      ) : null}
       <form noValidate className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -192,19 +261,47 @@ export function ParityWriteForm(props: {
           // dot-289: số âm/không hữu hạn chặn tiếng Việt (form noValidate).
           const badNum = props.fields.find((f) => f.type === 'number' && (values[f.name] ?? '').trim() !== '' && (!Number.isFinite(Number(values[f.name])) || Number(values[f.name]) < 0));
           if (badNum) { setError(`Trường ${badNum.label} phải là số không âm`); return; }
-          if (!window.confirm(`${props.submitLabel}? Thao tác ghi vào dữ liệu thật.`)) return;
+          // dot-1484: code1 trống + code2 có — gốc Form.cshtml cascade
+          // code2 theo code1 nên tổ hợp này không tạo được; backend
+          // MrFeeRepo chỉ xét code1 null là hạ Lev=1, bỏ qua code2 im
+          // lặng. Chặn trước confirm, không đổi payload khi hợp lệ.
+          if (props.wrapKind === 'mrfee' && mrfeeCode2WithoutCode1(values)) {
+            setError(MRFEE_CODE2_WITHOUT_CODE1_MESSAGE); return;
+          }
+          // dot-1404: MrFeeRepo.SubmitForm khi sửa mà code1/code2 đều null
+          // thì hạ Lev=1, ParentCode=null và tính lại Code (không merge-skip
+          // như name/ShortCode) — sửa tên mà để trống nhóm cha là chuyển cấp
+          // âm thầm. Cảnh báo riêng trong confirm, không chặn cứng (chuyển
+          // lên cấp 1 có thể là chủ đích).
+          const mrfeeLevReset = props.wrapKind === 'mrfee' && !!(values.keyValue ?? '').trim()
+            && !(values.code1 ?? '').trim() && !(values.code2 ?? '').trim();
+          // dot-1509: sửa bản ghi cấp 3 đã chọn từ lưới mà code1 có,
+          // code2 trống — gốc Form.cshtml cho xóa code2 im lặng, backend
+          // hạ Lev3 -> Lev2 + tính lại mã. Chỉ cảnh báo trong confirm
+          // (hạ cấp có thể chủ đích), không chặn, payload không đổi.
+          const mrfeeDemoteLev3 = props.wrapKind === 'mrfee' && mrfeeLev3Demotion(values, mrfeeOldLev3);
+          const confirmMsg = mrfeeLevReset
+            ? `${props.submitLabel}? Đang sửa loại phí mà Nhóm thu phí cấp 1/2 đều trống: loại phí sẽ chuyển thành nhóm cấp 1 và được tính lại mã. Thao tác ghi vào dữ liệu thật.`
+            : mrfeeDemoteLev3 && mrfeeOldLev3
+              ? `${props.submitLabel}? ${mrfeeLev3DemotionMessage(mrfeeOldLev3.oldCode2)} Thao tác ghi vào dữ liệu thật.`
+              : `${props.submitLabel}? Thao tác ghi vào dữ liệu thật.`;
+          if (!window.confirm(confirmMsg)) return;
           setBusy(true); setMsg(''); setError('');
           try {
             const v = values;
             const params: Record<string, unknown> =
-              props.wrapKind === 'zd' ? { zyh: v.zyh, diagCode: v.diagCode, dto: [{ BAH: v.bah, JBMC: v.zdmc, JBDM: v.zddm }] }
-              : props.wrapKind === 'op' ? { dto: [{ BAH: v.bah, SSJCZMC: v.ssjczmc, SSJCZBM: v.ssjczbm, SSJCZRQ: v.ssjczrq, SZ: v.sz }] }
-              : props.wrapKind === 'patbasic' ? { keyValue: v.keyValue, dto: { ...v, Id: v.keyValue, XM: v.XM, BAH: v.BAH, ZYH: v.zyhArchive } }
+              // dot-1325: zd ghim diagCode='DiagnosticSave' (hằng gốc MainEdit.cshtml) + dto.ZYH để dòng insert hiện lại ở lưới lọc ZYH; op thêm ZYH; patbasic thêm reldto:{} tránh NRE; mrfee gửi code1/code2/name/ShortCode đúng gốc MrFee/Form.cshtml (Code/ParentCode backend không đọc).
+              props.wrapKind === 'zd' ? { zyh: v.zyh, diagCode: 'DiagnosticSave', dto: [{ BAH: v.bah, ZYH: v.zyh, JBMC: v.zdmc, JBDM: v.zddm }] }
+              : props.wrapKind === 'op' ? { dto: [{ BAH: v.bah, ZYH: v.zyh, SSJCZMC: v.ssjczmc, SSJCZBM: v.ssjczbm, SSJCZRQ: v.ssjczrq, SZ: v.sz }] }
+              : props.wrapKind === 'patbasic' ? { keyValue: v.keyValue, dto: { ...v, Id: v.keyValue, XM: v.XM, BAH: v.BAH, ZYH: v.zyhArchive }, reldto: {} }
               : props.wrapKind === 'dicdept' ? { keyValue: v.keyValue || null, entity: { Id: v.keyValue || null, ksbm: v.ksbm, ksmc: v.ksmc, zt: '1' } }
-              : props.wrapKind === 'mrfee' ? { keyValue: v.keyValue || null, entity: { Code: v.diagCode, Name: v.Name, ParentCode: v.ParentCode } }
+              : props.wrapKind === 'mrfee' ? { keyValue: v.keyValue || null, entity: { code1: v.code1 || null, code2: v.code2 || null, name: v.Name, ShortCode: v.ShortCode || null } }
               : props.wrapKind === 'lock' ? { blid: v.blid, bllx: v.bllx, isToLock: Number(v.isToLock) }
               : { ...values };
             const data = await callParity(props.endpoint, params);
+            // dot-1509: gửi xong cấp bản ghi có thể đã đổi, tín hiệu
+            // cấp 3 cũ hết chắc chắn — xóa để không cảnh báo sai lần sau.
+            setMrfeeOldLev3(null);
             const d = data as { message?: string; data?: string } | null;
             setMsg(d?.message || d?.data || 'Thao tác thành công.');
           } catch (err) {

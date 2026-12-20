@@ -11,10 +11,10 @@ export default async function Page() {
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phẫu thuật trang đầu</h1>
       <p className="mt-1 text-sm text-slate-600">Sách phẫu thuật và lưu phẫu thuật.</p>
-      <ParityGrid endpoint="/api/MainRecord/GetOpGridList" columns={[]} filters={[{"name": "bah", "label": "Số lưu trữ"}, {"name": "zyh", "label": "Số nhập viện"}]} note="" />
+      <ParityGrid endpoint="/api/MainRecord/GetOpGridList" columns={[]} filters={[{"name": "bah", "label": "Số bệnh án"}, {"name": "zyh", "label": "Số nội trú"}]} note="" />
       <ParityWriteForm title="Lưu một phẫu thuật" endpoint="/api/MainRecord/SubmitOpList"
         submitLabel="Lưu phẫu thuật"
-        fields={[{name:'bah',label:'Số lưu trữ',required:true},{name:'ssjczmc',label:'Tên phẫu thuật',required:true},{name:'ssjczbm',label:'Mã phẫu thuật',required:true},{name:'ssjczrq',label:'Ngày phẫu thuật',type:'date',required:true},{name:'sz',label:'Bác sĩ phẫu thuật chính',required:true}]}
+        fields={[{name:'zyh',label:'Số nội trú',required:true},{name:'bah',label:'Số bệnh án',required:true},{name:'ssjczmc',label:'Tên phẫu thuật và thủ thuật',required:true},{name:'ssjczbm',label:'Phẫu thuật và Mã thủ thuật',required:true},{name:'ssjczrq',label:'Ngày phẫu thuật và thủ thuật',type:'date',required:true},{name:'sz',label:'Mã bác sĩ phẫu thuật chính (SZ)',required:true}]}
         wrapKind="op" />
     </Shell>
   );

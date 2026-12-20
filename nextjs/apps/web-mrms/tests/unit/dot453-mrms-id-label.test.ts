@@ -13,7 +13,10 @@ const parity = read('src/components/MrmsParity.tsx');
 describe('dot-453 nhãn cột Id MRMS', () => {
   it('ba trang scaffold dùng nhãn tiếng Việt, giữ nguyên key', () => {
     expect(khoa).toContain('{"key": "Id", "label": "Mã bản ghi"}');
-    expect(chiTietPhi).toContain('{"key": "value", "label": "Mã giá trị"}');
+    // dot-1532: cot value cua getFeeTree la GUID loai phi (CatalogControllers
+    // value=list.Id) — bo cot, khong hien GUID tho; id=Code giu nguyen.
+    expect(chiTietPhi).not.toContain('"key": "value"');
+    expect(chiTietPhi).toContain('{"key": "id", "label": "Mã"}');
     expect(lichSu).toContain('{"key": "Id", "label": "Mã hồ sơ"}');
     for (const page of [khoa, chiTietPhi, lichSu]) {
       expect(page).not.toContain('"label": "Id"');
