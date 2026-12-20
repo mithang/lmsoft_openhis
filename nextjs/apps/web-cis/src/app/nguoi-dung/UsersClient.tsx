@@ -229,6 +229,11 @@ export function UsersClient() {
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [dept, setDept] = useState('');
   const [deptOptions, setDeptOptions] = useState<{ code: string; name: string }[]>([]);
+  // dot-1964: gom dropdown khoa lỗi giữa chừng từng break im lặng —
+  // khoa thiếu khỏi dropdown mà không dấu hiệu/thử lại (chỉ tải 1
+  // lần lúc mount); cờ lỗi + nonce để thử lại riêng phần khoa.
+  const [deptOptionsError, setDeptOptionsError] = useState(false);
+  const [deptReloadNonce, setDeptReloadNonce] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
@@ -281,6 +286,7 @@ export function UsersClient() {
     let cancelled = false;
     void (async () => {
       const collected: UserRow[] = [];
+      let failed = false;
       let offset: number | null = 0;
       while (offset !== null && !cancelled) {
         try {
@@ -289,7 +295,7 @@ export function UsersClient() {
             { credentials: 'same-origin' },
           );
           const body = (await r.json().catch(() => null)) as ListResponse | null;
-          if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) break;
+          if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) { failed = true; break; }
           const pageRows = objectRows<UserRow>(body.data);
           collected.push(...pageRows);
           // dot-1704: bước theo cửa sổ vendor offset+100, không theo
@@ -301,17 +307,21 @@ export function UsersClient() {
             body.data.length,
           );
         } catch {
+          failed = true;
           break;
         }
       }
-      if (!cancelled && collected.length > 0) {
-        setDeptOptions(deptOptionsFromRows(collected));
+      if (!cancelled) {
+        if (collected.length > 0) {
+          setDeptOptions(deptOptionsFromRows(collected));
+        }
+        setDeptOptionsError(failed);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [deptReloadNonce]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
@@ -397,6 +407,19 @@ export function UsersClient() {
             ))}
           </select>
         </label>
+        {deptOptionsError ? (
+          <span className="flex items-center gap-2 text-sm text-red-700" role="alert">
+            Chưa tải đủ danh sách khoa.
+            <button
+              type="button"
+              data-testid="nguoi-dung-dept-retry"
+              onClick={() => { setDeptOptionsError(false); setDeptReloadNonce((n) => n + 1); }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-red-300 px-3 text-sm font-medium text-red-800 hover:bg-red-50"
+            >
+              Thử lại khoa
+            </button>
+          </span>
+        ) : null}
         <button
           type="submit"
           data-testid="nguoi-dung-search-btn"

@@ -234,8 +234,12 @@ export function joinedUsageNames(row: unknown): string {
       : {};
   const names = Array.isArray(r.yfNames) ? r.yfNames : [];
   const codes = Array.isArray(r.yfCodes) ? r.yfCodes : [];
-  const parts = names.map(
-    (n, i) => drugUsageCode(n) || drugUsageCode(codes[i]) || '—',
+  // dot-1964: yfNames ngắn hơn/rỗng trong khi yfCodes còn mã từng
+  // mất mã ở vị trí sau (map theo names) hoặc hiện '—' dù có mã;
+  // duyệt tới độ dài lớn hơn, tên thiếu lùi mã cùng vị trí như cũ.
+  const parts = Array.from(
+    { length: Math.max(names.length, codes.length) },
+    (_, i) => drugUsageCode(names[i]) || drugUsageCode(codes[i]) || '—',
   );
   return parts.join(', ') || '—';
 }

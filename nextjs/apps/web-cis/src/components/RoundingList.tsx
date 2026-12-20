@@ -123,9 +123,11 @@ export function RoundingList() {
         <button
           type="button"
           onClick={() => void load()}
-          className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+          disabled={loading}
+          aria-busy={loading}
+          className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
         >
-          Làm mới ngay
+          {loading ? 'Đang tải…' : 'Làm mới ngay'}
         </button>
         <p className="text-sm text-slate-600">
           {lastRefresh
