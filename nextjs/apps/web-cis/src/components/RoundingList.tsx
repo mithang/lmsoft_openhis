@@ -16,6 +16,10 @@ import {
   type RoundingRow,
 } from '@/lib/rounding-list';
 import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
+// dot-1892: ô chuỗi-số thô (zyh/xm/nl/bqmc/cw/zyts) cùng họ
+// normalizeYplxCode; boolean/mảng sai kiểu hiện '—' thay 'Có'/'k, n',
+// số thật nl/cw/zyts kể cả 0 giữ nguyên (không ô boolean thật).
+import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 /**
  * Danh sách đi buồng nội trú — tính năng #121 (nghiên cứu đợt 12 §3 #121).
@@ -195,22 +199,22 @@ export function RoundingList() {
             </thead>
             <tbody>
               {visible.map((row, rowIndex) => (
-                <tr key={`${displayText(row.zyh)}-${rowIndex}`} className="border-b border-slate-100 last:border-0">
+                <tr key={`${displayText(normalizeYplxCode(row.zyh))}-${rowIndex}`} className="border-b border-slate-100 last:border-0">
                   <td className="px-3 py-2">
                     <Link prefetch={false}
                       href={patient360Url(row)}
                       className="font-medium text-teal-700 hover:underline"
                       title="Mở hồ sơ bệnh nhân 360°"
                     >
-                      {displayText(row.xm)}
+                      {displayText(normalizeYplxCode(row.xm))}
                     </Link>
-                    <div className="text-xs text-slate-500">Số nội trú: {displayText(row.zyh)}</div>
+                    <div className="text-xs text-slate-500">Số nội trú: {displayText(normalizeYplxCode(row.zyh))}</div>
                   </td>
-                  <td className="px-3 py-2">{displayText(row.nl)}</td>
-                  <td className="px-3 py-2">{displayText(row.bqmc)}</td>
-                  <td className="px-3 py-2">{displayText(row.cw)}</td>
+                  <td className="px-3 py-2">{displayText(normalizeYplxCode(row.nl))}</td>
+                  <td className="px-3 py-2">{displayText(normalizeYplxCode(row.bqmc))}</td>
+                  <td className="px-3 py-2">{displayText(normalizeYplxCode(row.cw))}</td>
                   <td className="px-3 py-2">{formatRoundingDate(row.ryrq)}</td>
-                  <td className="px-3 py-2">{displayText(row.zyts)}</td>
+                  <td className="px-3 py-2">{displayText(normalizeYplxCode(row.zyts))}</td>
                   <td className="px-3 py-2">{roundingStatusText(row)}</td>
                   <td className="px-3 py-2">
                     {row.cqCount === null || row.cqCount === undefined ? (

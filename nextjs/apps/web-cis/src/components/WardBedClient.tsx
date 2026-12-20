@@ -13,6 +13,10 @@ import {
   type WardDeptRelation,
 } from '@/lib/ward-bed';
 import { displayText, errorText, foundFlagConsistent, objectRows } from '@/lib/text-normalize';
+// dot-1892: ô tên/mã thô (bqmc/ksmc/ks/bq) cùng họ
+// normalizeYplxCode; boolean/mảng sai kiểu hiện '—' thay 'Có'/'k, n',
+// tên/mã thật kể cả mã số 0 giữ nguyên (không ô boolean thật).
+import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 /**
  * Khu bệnh / quan hệ khoa–khu — client CHỈ ĐỌC (dot-117 #130, CIS).
@@ -196,7 +200,7 @@ export function WardBedClient() {
               data-testid={`area-widget-${areaCodeValue(area.bqCode)}`}
               className="rounded-md border border-slate-200 bg-white p-4"
             >
-              <p className="text-base font-semibold text-slate-900">{displayText(area.bqmc)}</p>
+              <p className="text-base font-semibold text-slate-900">{displayText(normalizeYplxCode(area.bqmc))}</p>
               <p className="mt-1 text-sm text-slate-600">
                 Mã khu: <span className="font-mono">{areaCodeValue(area.bqCode) || '—'}</span>
               </p>
@@ -209,7 +213,7 @@ export function WardBedClient() {
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">
                   {depts.map((r, i) => (
                     <li key={`${r.ks ?? ''}-${i}`}>
-                      {displayText(r.ksmc)} (<span className="font-mono">{displayText(r.ks)}</span>)
+                      {displayText(normalizeYplxCode(r.ksmc))} (<span className="font-mono">{displayText(normalizeYplxCode(r.ks))}</span>)
                     </li>
                   ))}
                 </ul>
@@ -258,10 +262,10 @@ export function WardBedClient() {
             <tbody>
               {visibleRelations.map((r, i) => (
                 <tr key={`${r.ks ?? ''}-${r.bq ?? ''}-${i}`} className="border-t border-slate-200">
-                  <td className="px-4 py-3 font-mono">{displayText(r.ks)}</td>
-                  <td className="px-4 py-3">{displayText(r.ksmc)}</td>
-                  <td className="px-4 py-3 font-mono">{displayText(r.bq)}</td>
-                  <td className="px-4 py-3">{displayText(r.bqmc)}</td>
+                  <td className="px-4 py-3 font-mono">{displayText(normalizeYplxCode(r.ks))}</td>
+                  <td className="px-4 py-3">{displayText(normalizeYplxCode(r.ksmc))}</td>
+                  <td className="px-4 py-3 font-mono">{displayText(normalizeYplxCode(r.bq))}</td>
+                  <td className="px-4 py-3">{displayText(normalizeYplxCode(r.bqmc))}</td>
                 </tr>
               ))}
             </tbody>
