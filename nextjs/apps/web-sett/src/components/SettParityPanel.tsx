@@ -334,9 +334,19 @@ function Section({ section }: { section: ParitySection }) {
   const [submitted, setSubmitted] = useState<Record<string, unknown> | null>(null);
 
   const run = useCallback(
-    async (params: Record<string, unknown>): Promise<boolean> => {
+    async (rawParams: Record<string, unknown>): Promise<boolean> => {
       setLoading(true);
       setError(null);
+      // dot-1825: field keyword (54 section tra cuu) gui nguyen van nen
+      // tu khoa toan khoang trang thanh khoa that gui xuong Sett.API
+      // (LIKE khoang trang -> rong gia) va quanh khoang trang khong
+      // khop — moi search khac cua portal + SelectorBlock deu trim
+      // keyword. Chi trim dung field keyword; field ghi tien/BHYT va
+      // khoa khac giu nguyen payload nhu cu.
+      const params =
+        typeof rawParams.keyword === 'string'
+          ? { ...rawParams, keyword: rawParams.keyword.trim() }
+          : rawParams;
       try {
         const json = await callParity(section.action, params);
         const parsed = toRows(json.data);

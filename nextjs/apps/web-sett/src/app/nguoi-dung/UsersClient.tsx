@@ -183,7 +183,10 @@ export function UsersClient() {
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          setAppliedKeyword(keyword);
+          // dot-1825: appliedKeyword trim nhu QueueBoard/CashierDesk
+          // dot-1819 (board thu 3 con sot) — state sach, khong tai lai
+          // thua khi submit lai cung tu khoa khac khoang trang.
+          setAppliedKeyword(keyword.trim());
           setPage(1);
         }}
       >

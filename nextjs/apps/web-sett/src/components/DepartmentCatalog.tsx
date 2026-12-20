@@ -80,7 +80,9 @@ export function DepartmentCatalog() {
             data-testid="department-search-keyword"
           />
         </label>
-        {keyword && (
+        {/* dot-1825: tu khoa toan khoang trang khong loc gi (foldVi trim)
+            nen khong hien nut Xoa tim kiem gia. */}
+        {keyword.trim() && (
           <AppButton type="button" onClick={() => setKeyword('')}>
             Xóa tìm kiếm
           </AppButton>
