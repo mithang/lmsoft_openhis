@@ -24,6 +24,11 @@ function cell(v: unknown, key?: string): string {
  */
 export function ChargeItemSearch() {
   const [keyword, setKeyword] = useState('');
+  // dot-1933: từ khóa ĐÃ áp dụng tách khỏi ô nhập đang gõ dở — gotoPage
+  // trước đây load(keyword.trim(), p) nên sửa từ khóa chưa bấm Tìm rồi
+  // bấm Trang sau là nhảy trang 2 của từ khóa mới, lệch mẫu
+  // appliedKeyword/appliedQ ở Users/Staff/DrugUsage.
+  const [appliedKeyword, setAppliedKeyword] = useState('');
   const [rows, setRows] = useState<ChargeItemRow[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -77,12 +82,14 @@ export function ChargeItemSearch() {
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
-    void load(keyword.trim(), 1);
+    const kw = keyword.trim();
+    setAppliedKeyword(kw);
+    void load(kw, 1);
   }
 
   function gotoPage(p: number) {
     if (p < 1 || p > totalPages || p === page) return;
-    void load(keyword.trim(), p);
+    void load(appliedKeyword, p);
   }
 
   return (

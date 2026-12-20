@@ -211,6 +211,13 @@ export function GridPanel({
   pageSize?: number;
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => initialValues(filters));
+  // dot-1933: bộ lọc ĐÃ áp dụng (lần load gần nhất) tách khỏi ô nhập
+  // đang gõ dở — phân trang/Tải lại trước đây load(values, ...) nên sửa
+  // filter chưa bấm Tìm rồi bấm Trang sau là nhảy sang trang 2 của bộ
+  // lọc mới (bỏ qua trang 1, total đổi giữa chừng), lệch mẫu
+  // appliedKeyword/appliedQ ở Users/Staff/DrugUsage. Chỉ submit Tìm
+  // (và load đầu) mới cập nhật appliedValues qua load().
+  const [appliedValues, setAppliedValues] = useState<Record<string, string>>(() => initialValues(filters));
   const [grid, setGrid] = useState<GridData | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -220,6 +227,7 @@ export function GridPanel({
   const load = useCallback(
     async (vals: Record<string, string>, p: number) => {
       const seq = ++seqRef.current;
+      setAppliedValues(vals);
       setLoading(true);
       setError(null);
       try {
@@ -293,18 +301,18 @@ export function GridPanel({
             <button
               className={btnGhostCls}
               disabled={loading || page <= 1}
-              onClick={() => void load(values, page - 1)}
+              onClick={() => void load(appliedValues, page - 1)}
             >
               Trang trước
             </button>
             <button
               className={btnGhostCls}
               disabled={loading || page >= totalPages}
-              onClick={() => void load(values, page + 1)}
+              onClick={() => void load(appliedValues, page + 1)}
             >
               Trang sau
             </button>
-            <button className={btnGhostCls} disabled={loading} onClick={() => void load(values, page)}>
+            <button className={btnGhostCls} disabled={loading} onClick={() => void load(appliedValues, page)}>
               Tải lại
             </button>
           </div>
