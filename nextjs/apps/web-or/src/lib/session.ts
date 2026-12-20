@@ -33,16 +33,24 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
 
 /** Lấy session + sliding expiry. Trả null nếu không có/hết hạn. */
 export function getSession(id: string | undefined | null): OperatorModel | null {
-  if (!id) return null;
-  const rec = store.get(id);
+  // dot-1859: cookie session đệm khoảng trắng tra trần trượt phiên sống
+  // (401/redirect oan, middleware thấy cookie truthy nên không adopt SSO)
+  // — bản sao sót trim token SSO dot-1845; id toàn khoảng trắng = vắng.
+  const cleanId = id?.trim();
+  if (!cleanId) return null;
+  const rec = store.get(cleanId);
   if (!rec) return null;
-  if (rec.expiresAt < Date.now()) { store.delete(id); return null; }
+  if (rec.expiresAt < Date.now()) { store.delete(cleanId); return null; }
   rec.expiresAt = Date.now() + SESSION_TTL_MS;
   return rec.operator;
 }
 
 export function destroySession(id: string | undefined | null): void {
-  if (id) store.delete(id);
+  // dot-1859: cùng trim như getSession — logout với cookie đệm khoảng
+  // trắng trước đây không xóa được phiên phía server (còn dùng lại được
+  // tới hết hạn nếu cookie bị phát lại).
+  const cleanId = id?.trim();
+  if (cleanId) store.delete(cleanId);
 }
 
 export function sessionCookieHeader(id: string, expiresAt: number): string {

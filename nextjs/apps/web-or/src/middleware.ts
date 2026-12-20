@@ -46,11 +46,14 @@ export function middleware(req: NextRequest) {
   ) {
     return NextResponse.next();
   }
-  if (!req.cookies.get(SESSION_COOKIE)?.value) {
+  // dot-1859: cookie toàn khoảng trắng truthy chặn adopt/login (page
+  // rơi xuống requireOperator redirect /login mất deep link, API vẫn
+  // 401 ở lớp 2) — coi như vắng cookie, khớp getSession/validateSsoToken.
+  if (!req.cookies.get(SESSION_COOKIE)?.value?.trim()) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    if (req.cookies.get(SSO_COOKIE)?.value) {
+    if (req.cookies.get(SSO_COOKIE)?.value?.trim()) {
       const target = pathname + req.nextUrl.search;
       const adopt = new URL('/api/auth/sso-adopt', req.url);
       const requestHeaders = new Headers(req.headers);

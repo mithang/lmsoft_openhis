@@ -43,7 +43,10 @@ describe('dot-1845 OR residual', () => {
 
     const page = read('src/app/page.tsx');
     expect(page).toContain("filterDrugUsage(drugs, '', '2').length");
-    expect(page).not.toContain("d.yplx === '2'");
+    // dot-1859 (đóng FAIL verify dot-1845): needle thu hẹp thành biểu
+    // thức cũ đầy đủ — needle ngắn khớp chính comment giải thích ở
+    // page.tsx nên assertion tự hủy; comment giữ nguyên.
+    expect(page).not.toContain("drugs.filter((d) => d.yplx === '2')");
   });
 
   it('sso-adopt trim token, token trắng không gọi Redis, danh tính trắng bị từ chối', async () => {
