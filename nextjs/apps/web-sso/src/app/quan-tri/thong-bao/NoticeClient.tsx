@@ -4,12 +4,13 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import { btnCls, btnGhostCls, ssoAdmin } from '@/lib/sso-admin-client';
-import { normalizeNotice, noticeStuLabel, type NoticeRow } from '@/lib/sso-admin-shared';
+import { canMarkNoticeRead, normalizeNotice, noticeStuLabel, type NoticeRow } from '@/lib/sso-admin-shared';
 
 /**
  * Thông báo hệ thống (SysManage/Notice) — dot-142: GetNoticeList thật
  * (msgtype 1=đã nhận, 2=đã gửi; mặc định gốc UnSend 12 tháng khi không lọc)
- * + NoticeStuRead đánh dấu đã đọc.
+ * + NoticeStuRead đánh dấu đã đọc (dot-1419: nút chỉ hiện khi
+ * NoticeStu=Send(1) như noticeReadProc gốc, không gate hướng thư/role).
  */
 export function NoticeClient() {
   const [msgtype, setMsgtype] = useState(1);
@@ -70,7 +71,7 @@ export function NoticeClient() {
           { key: 'time', header: 'Thời gian', render: (r: NoticeRow) => r.createTime ?? '—' },
           {
             key: 'act', header: 'Thao tác',
-            render: (r: NoticeRow) => r.noticeStu !== 2 && r.id ? (
+            render: (r: NoticeRow) => canMarkNoticeRead(r) ? (
               <button type="button" className={btnGhostCls} data-testid={`notice-read-${r.id}`} onClick={() => void markRead(r.id)}>
                 Đánh dấu đã đọc
               </button>
