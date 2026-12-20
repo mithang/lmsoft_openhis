@@ -85,7 +85,7 @@ describe('dot-1880 BaseHosp loc zt/ypflCode + nhan py Thuoc', () => {
     const client = read(join(appRoot, 'src/components/BaseCrudClient.tsx'));
     expect(client).toContain('[...config.fields, ...(config.searchFields ?? [])]');
     expect(client).toContain('...(dictOptions[f.name] ?? []).filter(');
-    expect(client).toContain('void load(1, keyword, next);');
+    expect(client).toContain('void load(1, appliedKeyword, nextApplied);'); // dot-1994: dot-1962 applied, khong keo draft keyword
   });
 
   it('backend san: API doc P zt/ypflCode, service loc khi khong rong', () => {

@@ -57,7 +57,7 @@ const EXPECTED = {
     listAction: 'CommonLibrary_GetGridJson',
     idField: 'ypId',
     fixedParams: { dlCode: '18' },
-    fields: ['ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jzlx', 'jybz', 'jx', 'yptssx', 'tsypbz', 'spm', 'pzwh', 'mrjl', 'mrpc', 'mryf', 'gjybdm', 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', 'djdw', 'ypbzdm', 'mzzybz', 'cxjje', 'ypzsm', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px'], // dot-1601 +jzlx/jybz, dot-1627 dict (zbbz comment-out gốc), dot-1647 field thuốc/vật tư, dot-1656 audit/px, dot-1684 +mrpc/mryf (khong ypflCode: form Stuff goc khong input phan loai)
+    fields: ['ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jzlx', 'jybz', 'jx', 'yptssx', 'tsypbz', 'spm', 'pzwh', 'mrjl', 'mrpc', 'mryf', 'gjybdm', 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', 'djdw', 'ypbzdm', 'mzzybz', 'cxjje', 'ypzsm', 'isKss', 'kssType1', 'kssType2', 'qxjb', 'jlfwks', 'jlfwjs', 'pcfwks', 'pcfwjs', 'DDDnum', 'DDDdw', 'kssjldw', 'xj', 'kp', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px'], // dot-1601 +jzlx/jybz, dot-1627 dict (zbbz comment-out gốc), dot-1647 field thuốc/vật tư, dot-1656 audit/px, dot-1684 +mrpc/mryf (khong ypflCode: form Stuff goc khong input phan loai)
   },
   sfxm: {
     listAction: 'SysChargeItem_GetGridJson',

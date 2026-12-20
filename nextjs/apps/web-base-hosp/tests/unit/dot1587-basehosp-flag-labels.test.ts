@@ -70,7 +70,7 @@ describe('dot-1587 flag labels ynwbz/fybz/Locked/checkstate BaseHosp', () => {
   });
 
   it('helper discriminating: field khac/rong/la -> undefined, fallback giu nguyen', () => {
-    for (const name of ['isSynch', 'zt', 'IsOpenToOrg', 'asLoginUser', 'uploadYB']) {
+    for (const name of ['zt', 'IsOpenToOrg', 'asLoginUser', 'uploadYB']) { // dot-1994: isSynch vao allowlist local
       expect(knownFlagCellLabel(name, '1', { zt: '1' })).toBeUndefined();
     }
     expect(knownFlagCellLabel('ynwbz', '')).toBeUndefined();
@@ -80,8 +80,10 @@ describe('dot-1587 flag labels ynwbz/fybz/Locked/checkstate BaseHosp', () => {
     expect(knownFlagCellLabel('checkstate', '')).toBeUndefined();
     expect(knownFlagCellLabel('checkstate', -1)).toBeUndefined();
     expect(knownFlagCellLabel('checkstate', 'x')).toBeUndefined();
-    // lop duoi giu nguyen: isSynch/boolean van qua formatCellValue
-    expect(formatCellValue('1', 'isSynch')).toBe('1 — Đã đồng bộ');
+    // dot-1994: isSynch nhan local (formatCellValue tach is_synch
+    // khong khop STATUS_LABELS issynch); boolean van qua formatCellValue
+    expect(knownFlagCellLabel('isSynch', '1')).toBe('1 — Đã đồng bộ');
+    expect(knownFlagCellLabel('isSynch', '3')).toBeUndefined();
     expect(formatCellValue(true, 'IsOpenToOrg')).toBe('Có');
     expect(formatCellValue('1', 'ynwbz')).toBe('1');
   });

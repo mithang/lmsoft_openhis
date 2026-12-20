@@ -84,9 +84,13 @@ describe('dot-1684 FK/catalog thuốc BaseHosp', () => {
     expect(forms[2]).not.toContain('name="ypflMc"');
     expect(forms[2]).not.toContain('name="ypflCode"');
     const grid = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/Index.cshtml');
+    // dot-1994: chi luoi chinh — ypflCode nam o colModel floating
+    // selector phan loai (sau $('#ypflMc')), khong phai cot luoi chinh.
+    const mainGrid = grid.split("$('#ypflMc').newtouchFloatingSelector")[0];
     for (const col of ['mrpc', 'mryf', 'ypflCode', 'jx', 'jxmc', 'isKss']) {
-      expect(grid).not.toContain(`name: '${col}'`);
+      expect(mainGrid).not.toMatch(new RegExp(`name: ['"]${col}['"]`));
     }
+    expect(grid).toContain("colModel: [{ label: 'Mã', name: 'ypflCode', hidden: true }");
   });
 
   it('FE 2 trang thuốc + tab yp: jx/ypflCode/mrpc/mryf select đúng action, ×1', () => {

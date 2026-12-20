@@ -90,12 +90,13 @@ describe('dot-1647 SysMedicine fields BaseHosp', () => {
     expect(forms[1]).not.toContain('name="kcyjz"');
     expect(forms[2]).not.toContain('name="kcyjz"');
     const grid = hosp('Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/Index.cshtml');
+    // dot-1994: dich label doi mot so cot sang nhay kep (name: "ybdm").
     for (const col of ['ybdm', 'gjybmc', 'gjybdm', 'zfxz', 'mzcls', 'zycls', 'djdw', 'zfbl', 'ycmc', 'ypbzdm', 'mzzybz', 'cxjje']) {
-      expect(grid).toContain(`name: '${col}'`);
+      expect(grid).toMatch(new RegExp(`name: ['"]${col}['"]`));
     }
     expect(grid).toContain("name: 'spm', width: 100, align: 'left', hidden: true");
     for (const col of ['pzwh', 'mrjl', 'ybgg', 'bz', 'pfj', 'zxdw', 'bzs', 'dcxl', 'mbxl', 'kcyjz', 'ypzsm']) {
-      expect(grid).not.toContain(`name: '${col}'`);
+      expect(grid).not.toMatch(new RegExp(`name: ['"]${col}['"]`));
     }
     const commonGrid = hosp('Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/Index.cshtml');
     expect(commonGrid).toContain("name: 'ypzsm'");

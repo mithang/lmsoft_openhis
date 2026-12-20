@@ -53,7 +53,8 @@ describe('dot-1962 known-label dem trang', () => {
 
   it('UserDetail zt/text/dept/org trim nhu UsersClient', () => {
     const src = read('src/app/to-chuc/nguoi-dung/[account]/UserDetailClient.tsx');
-    expect(src).toContain("row.zt?.trim() === '1' ? 'Đang dùng'");
+    expect(src).toContain("row.zt?.trim() ?"); // dot-1994: guard truoc, zt.trim() trong nhanh
+    expect(src).toContain("row.zt.trim() === '1' ? 'Đang dùng'");
     expect(src).toContain('row.departmentName?.trim()');
     expect(src).toContain('row.organizeName?.trim()');
     expect(src).toContain('const s = String(v).trim();');

@@ -62,7 +62,7 @@ describe('blocked.ts — trạng thái chặn tích hợp Base HOSP', () => {
   });
 
   it('danh mục quản trị ghi đúng 60 class controller, port .NET 5233', () => {
-    expect(findBlocked('master-data')?.name).toContain('60 class');
+    expect(findBlocked('master-data')?.name).toContain('60 nhóm nghiệp vụ'); // dot-1994: ten hien thi Viet hoa, comment nguon van 60 class
     expect(findBlocked('master-data')?.endpoint.length).toBeGreaterThan(0);
   });
 });
