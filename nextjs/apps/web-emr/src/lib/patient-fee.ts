@@ -67,16 +67,35 @@ export const SETTLEMENT_COLUMNS: { key: string; label: string }[] = [
   { key: 'jsjsrq', label: 'Đến ngày' },
 ];
 
-/** Định dạng tiền vi-VN; null/rỗng/không phải số → '—' (không bịa 0). */
+/**
+ * dot-2066: số tiền thật — chỉ số hữu hạn hoặc chuỗi số (trim);
+ * object/mảng (Number(['5']) === 5 tiền giả)/bool (Number(true)
+ * === 1)/Infinity/NaN/chuỗi 'Infinity'/'NaN'/chuỗi trắng (Number
+ * === 0)/chuỗi không phải số -> null như thiếu dữ liệu.
+ */
+function feeNumber(v: unknown): number | null {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v === 'string') {
+    const s = v.trim();
+    // Chỉ dạng thập phân (chặn 'Infinity'/'NaN'/hex '0x10' Number() nhận).
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+/** Định dạng tiền vi-VN; null/rỗng/rác/không phải số → '—' (không bịa 0,
+ * không hiện '[object Object]'/'true'/'Infinity'). */
 export function formatFee(v: unknown): string {
-  if (v == null || v === '') return '—';
-  const n = typeof v === 'number' ? v : Number(v);
-  if (!Number.isFinite(n)) return String(v);
+  const n = feeNumber(v);
+  if (n === null) return '—';
   return n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 }
 
-/** Có khoản mục nào có số thật không (phân biệt trống thật với có dữ liệu). */
+/** Có khoản mục nào có số thật không (phân biệt trống thật với có dữ liệu;
+ * object/bool/mảng/Infinity không tính là có dữ liệu phí). */
 export function hasFeeData(fee: Record<string, unknown> | null | undefined): boolean {
-  if (!fee) return false;
-  return FEE_ITEMS.some(({ key }) => fee[key] != null && fee[key] !== '');
+  if (!fee || typeof fee !== 'object' || Array.isArray(fee)) return false;
+  return FEE_ITEMS.some(({ key }) => feeNumber(fee[key]) !== null);
 }

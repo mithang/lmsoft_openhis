@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl, pdsApiUrl } from './env';
+import { identityText } from './identity-text';
 
 /**
  * Client BFF gọi PDS.API 5337 + WebAPI.Manage 8016 — dot-73 #82: tra cứu tồn
@@ -431,8 +432,13 @@ export function paginateRows<T>(rows: T[], page: number, pageSize: number): { ro
  * 2 = Thuốc nội trú, 3 = Dùng chung ngoại trú/nội trú. Giá trị lạ/null
  * trả nguyên như API trả (không bịa nhãn).
  */
-export function formatMzzybz(value: string | number | null | undefined): string {
-  switch (String(value ?? '').trim()) {
+export function formatMzzybz(value: unknown): string {
+  // dot-2066: qua identityText — mảng ['1']/bool/object/Infinity
+  // (JSON runtime lệch kiểu khai) thành '—' thay nhãn giả
+  // 'Thuốc ngoại trú'/'true'/'[object Object]'; cờ lạ thật ('9')
+  // vẫn trả nguyên như API trả.
+  const flag = identityText(value);
+  switch (flag) {
     case '0':
       return 'Không phát thuốc';
     case '1':
@@ -442,7 +448,7 @@ export function formatMzzybz(value: string | number | null | undefined): string 
     case '3':
       return 'Dùng chung ngoại trú/nội trú';
     default:
-      return value == null || String(value).trim() === '' ? '—' : String(value);
+      return flag === '' ? '—' : flag;
   }
 }
 
