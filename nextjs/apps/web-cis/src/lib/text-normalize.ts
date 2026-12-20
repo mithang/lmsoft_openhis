@@ -65,6 +65,20 @@ export function displayText(v: unknown): string {
  * (Gender, bdsfxm, Paras/Tools/Paralist, HeadIcon — fixture
  * dot-1336) và cột lạ/trạng thái (sex/xb/zt) KHÔNG có trong tập
  * này nên giữ nguyên Có/Không/JSON chủ đích của formatCellValue.
+ *
+ * dot-1921 mở rộng từng cột còn lại của chính fixture VO dot-1336
+ * (expectedCols 12 workspace): mã/tên vô hướng Id/cfId/gh/zjlx/
+ * Name/py/DepartmentCode/zc/ghks/kdks/ywlsh/brxz/brly/ks/ysgh/
+ * bqCode/bqmc/BedNo/RptName/RptSource/CreatorCode/DietType/
+ * DietGroup/hljb + tên hlysname/brfoodname/pfqkname/gdhlname +
+ * tuổi nl + giờ sj (số 8, cis-write nhãn 'giờ' sj:8) — fixture
+ * đều chuỗi/số/null, schema/nhãn corroborate (Id/zjlx/brxz/ks/
+ * bqCode nullableStr/optStr BFF, gh 'Mã nhân viên', cfId 'Mã đơn
+ * thuốc', py 'Mã vần', bqmc 'Tên khu bệnh'); LastModifierCode
+ * cùng cặp cột hiển thị CreatorCode (cis-sensitive). Cột trạng
+ * thái/cờ cùng fixture (shzt/qyzt/cfzt/sqzt/ywbz/ywlx) và
+ * sex/xb vẫn KHÔNG thêm — mã trạng thái/cờ ở VO khác có thể là
+ * boolean thật, không đoán; boolean/mảng thật giữ nguyên.
  */
 const WORKSPACE_SCALAR_COLUMNS: ReadonlySet<string> = new Set([
   // Ngày/giờ
@@ -72,8 +86,15 @@ const WORKSPACE_SCALAR_COLUMNS: ReadonlySet<string> = new Set([
   'cqrq', 'cyrq', 'sqsj', 'jzsj', 'ghsj', 'ghrq', 'createtime',
   'lastmodifytime', 'rq', 'ksrq', 'jsrq', 'kssj', 'jssj', 'rysj',
   'cysj', 'sssj', 'startdate', 'enddate', 'starttime', 'endtime',
+  'sj',
   // Họ tên / mã vô hướng
   'xm', 'hzxm', 'brxm', 'zyh', 'mzh', 'blh', 'cfh', 'kh', 'account',
+  // dot-1921: mã/tên/tuổi fixture dot-1336 (xem trên)
+  'id', 'cfid', 'gh', 'zjlx', 'name', 'py', 'departmentcode', 'zc',
+  'ghks', 'kdks', 'ywlsh', 'brxz', 'brly', 'ks', 'ysgh', 'nl',
+  'bqcode', 'bqmc', 'bedno', 'rptname', 'rptsource', 'creatorcode',
+  'lastmodifiercode', 'diettype', 'dietgroup', 'hljb', 'hlysname',
+  'brfoodname', 'pfqkname', 'gdhlname',
 ]);
 
 /**
