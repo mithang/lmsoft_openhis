@@ -18,6 +18,23 @@ export function resolveSafeNextPath(next: string | null | undefined): string {
 }
 
 /**
+ * Đích adopt từ header `x-adopt-next` (middleware rewrite) với fallback
+ * `?next=` cho gọi trực tiếp. dot-1911: header rỗng/toàn khoảng trắng
+ * (Headers/HTTP chuẩn hóa khoảng trắng bao thành '') qua `??` cũ che
+ * mất `?next=` thật -> deep link rơi về `/` oan. Chỉ header vắng/rỗng/
+ * toàn khoảng trắng mới fallback; header có nội dung vẫn thắng và
+ * truyền NGUYÊN VĂN qua resolveSafeNextPath (đệm khoảng trắng vẫn bị
+ * từ chối như dot-1852, không trim thành đích hợp lệ, không fallback
+ * khi header có nội dung nhưng không hợp lệ).
+ */
+export function resolveAdoptNextPath(
+  headerNext: string | null | undefined,
+  queryNext: string | null | undefined,
+): string {
+  return resolveSafeNextPath(headerNext?.trim() ? headerNext : queryNext);
+}
+
+/**
  * URL cổng SSO cho link "Mở trang đăng nhập chung" ở LoginForm (client
  * nên đọc NEXT_PUBLIC_SSO_URL, không dùng được ssoUrl() server-side
  * trong lib/env). dot-1885 (fix-forward tùy chọn của dot-1879-verify):

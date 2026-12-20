@@ -2,7 +2,8 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
 import { createSession, getSession, sessionCookieHeader } from '@/lib/session';
-import { resolveAdoptTarget, validateSsoToken } from '@/lib/sso-adopt';
+import { resolveAdoptNextPath } from '@/lib/safe-next';
+import { validateSsoToken } from '@/lib/sso-adopt';
 
 /**
  * GET /api/auth/sso-adopt?next=/... — nhận phiên SSO .NET đã đăng nhập
@@ -33,9 +34,11 @@ export async function GET(req: NextRequest) {
   // Đích deep link: middleware rewrite truyền qua header `x-adopt-next`
   // (rewrite làm mất `?next=` — `req.nextUrl` là URL gốc pre-rewrite,
   // verify live dot-91); `?next=` chỉ là fallback cho gọi trực tiếp.
-  const target = resolveAdoptTarget(
-    req.headers.get('x-adopt-next') ??
-      req.nextUrl.searchParams.get('next'),
+  // dot-1911: header rỗng/toàn khoảng trắng không che fallback ?next=
+  // (xem resolveAdoptNextPath); header có nội dung vẫn thắng nguyên văn.
+  const target = resolveAdoptNextPath(
+    req.headers.get('x-adopt-next'),
+    req.nextUrl.searchParams.get('next'),
   );
   const loginLocation = `/login?next=${encodeURIComponent(target)}`;
 
