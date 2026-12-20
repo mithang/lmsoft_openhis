@@ -100,9 +100,11 @@ describe('dot-1629 MRQC residual chắc chắn', () => {
   });
 
   it('trang chủ/drug-usage: page/rows nguyên kẹp biên, yplx chỉ 1/2, tìm không dấu', () => {
-    expect(dashboard).toContain('Math.max(1, Math.floor(pageRaw))');
+    // dot-2087: Number()+finite/floor -> intParamOf (chặt hơn: hex/
+    // exponent cũng về fallback, khóa chi tiết ở dot2087 test).
+    expect(dashboard).toContain('Math.max(1, intParamOf(sp.page, 1) || 1)');
     expect(dashboard).toContain('normalizeSearchText(q)');
-    expect(drugUsage).toContain('Math.min(50, Math.max(1, Math.floor(rowsRaw)))');
+    expect(drugUsage).toContain("Math.min(50, Math.max(1, intParamOf(sp.get('rows'), 10) || 10))");
     expect(drugUsage).toContain("yplxParam === '1' || yplxParam === '2'");
     expect(drugUsage).toContain('normalizeSearchText(sp.get');
     expect(drugUsage).not.toContain("Number(sp.get('yplx'))");

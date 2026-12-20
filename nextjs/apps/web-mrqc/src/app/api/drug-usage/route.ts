@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { normalizeSearchText } from '@/lib/browse-filter';
+import { intParamOf } from '@/lib/int-param';
 
 /**
  * GET /api/drug-usage?q=&page=&rows=&yplx= — cách dùng thuốc thật từ BaseAPI.
@@ -18,10 +19,11 @@ export async function GET(req: NextRequest) {
   // dot-1629: page/rows số nguyên kẹp biên (2.5/Infinity trước đây cắt
   // dòng lệch hoặc rỗng); yplx chỉ nhận 1/2 như trang chủ, giá trị khác
   // bỏ qua thay vì gửi NaN lên hệ thống gốc thành lỗi 502.
-  const pageRaw = Number(sp.get('page') || '1');
-  const page = Number.isFinite(pageRaw) ? Math.max(1, Math.floor(pageRaw)) : 1;
-  const rowsRaw = Number(sp.get('rows') || '10');
-  const rows = Number.isFinite(rowsRaw) ? Math.min(50, Math.max(1, Math.floor(rowsRaw))) : 10;
+  // dot-2087: guard finite/floor cũ vẫn cho '0x10'->16/'1e2'->100 qua;
+  // intParamOf (mẫu sett dot-1675/dot-2086) chỉ nhận thập phân thuần,
+  // còn lại fallback rồi kẹp biên như cũ.
+  const page = Math.max(1, intParamOf(sp.get('page'), 1) || 1);
+  const rows = Math.min(50, Math.max(1, intParamOf(sp.get('rows'), 10) || 10));
   const yplxParam = sp.get('yplx');
   const yplx = yplxParam === '1' || yplxParam === '2' ? Number(yplxParam) : undefined;
   try {

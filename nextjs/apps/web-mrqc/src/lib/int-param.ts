@@ -63,3 +63,29 @@ export function decimalIntParam(min: number, max: number = INT32_MAX) {
 export function isAlignedPageOffset(offset: number, limit: number): boolean {
   return offset % limit === 0 && offset / limit < INT32_MAX;
 }
+
+/**
+ * dot-2087 (partial-fix42): mẫu intParamOf web-sett dot-1675 / áp
+ * 8 portal dot-2086, nay cho web-mrqc — hai chỗ còn sót (trang chủ
+ * ?page=, /api/drug-usage ?page=&rows=) qua Number() + guard
+ * finite/floor của dot-1629: guard đó chặn lẻ/Infinity nhưng
+ * '0x10'->16, '1e2'->100, '+2'->2 vẫn qua thành trang/kích thước
+ * giả. Khác decimalIntParam ở trên (sai dạng -> 400 cho BFF QC),
+ * hai chỗ này từ trước kẹp biên + fallback thay vì lỗi, nên giữ
+ * đúng ngữ nghĩa đó: chỉ nguyên thập phân thuần (kể cả 0/âm/007/
+ * đệm trắng) mới qua để caller tự clamp như cũ; còn lại về
+ * fallback, chuỗi quá safe-integer cũng về fallback.
+ */
+export function intParamOf(raw: string | null | undefined, fallback: number): number {
+  if (typeof raw !== 'string') return fallback;
+  const s = raw.trim();
+  if (!/^-?\d+$/.test(s)) return fallback;
+  const n = Number(s);
+  return Number.isSafeInteger(n) ? n : fallback;
+}
+
+/** Như intParamOf nhưng không hợp lệ -> undefined (tham số lọc tùy chọn). */
+export function optionalIntParamOf(raw: string | null | undefined): number | undefined {
+  const n = intParamOf(raw, NaN);
+  return Number.isNaN(n) ? undefined : n;
+}
