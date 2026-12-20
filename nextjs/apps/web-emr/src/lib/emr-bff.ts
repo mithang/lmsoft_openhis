@@ -1,7 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { identityFromOperator, type EmrCallContext } from './emr-api';
+import { hasEmrIdentityCode, identityFromOperator, type EmrCallContext } from './emr-api';
+import { sanitizeEmrValue } from './emr-sanitize';
 import { DEMO_ORGANIZE_ID } from './manage-api';
 import { getSession, SESSION_COOKIE } from './session';
 
@@ -30,10 +31,20 @@ export const emrDate = z
   .transform((v) => (v ? v : undefined));
 export const emrPage = z.coerce.number().int().min(1).max(10000).optional().default(1);
 export const emrRows = z.coerce.number().int().min(1).max(500).optional().default(50);
-export const emrEntity = z.record(z.string(), z.unknown());
+// dot-521: entity/list/docData là payload tự do từ client nên phải strip đệ
+// quy identity/envelope lồng object/mảng-lồng-mảng (mọi biến thể hoa-thường)
+// trước khi run/upstream; identity thật chỉ lấy từ session ở envelope.
+export const emrEntity = z
+  .record(z.string(), z.unknown())
+  .transform((v) => sanitizeEmrValue(v));
 export const emrEntityList = z.array(emrEntity).max(500);
 export const emrHtml = z.string().max(2_000_000);
-export const emrDocData = z.array(z.unknown()).max(1000).optional().default([]);
+export const emrDocData = z
+  .array(z.unknown())
+  .max(1000)
+  .transform((v) => sanitizeEmrValue(v))
+  .optional()
+  .default([]);
 
 export interface EmrActionHandler<T> {
   schema: z.ZodType<T>;
@@ -79,12 +90,26 @@ async function dispatch(
   handlers: EmrActionMap,
   action: string,
   rawInput: Record<string, unknown>,
+  isWrite: boolean,
 ): Promise<NextResponse> {
   const ctx = emrContextFromSession(req);
   if (!ctx) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const handler = handlers[action];
+  // dot-459: chặn ghi khi identity session thiếu mã người dùng (cả userCode
+  // lẫn rygh trống/whitespace) — backend suy CreatorCode từ identity này,
+  // trống sẽ thành bản ghi CreatorCode rỗng hoặc lỗi cột NOT NULL. Chặn
+  // trước khi chạy handler, không gọi backend; đọc (GET) giữ nguyên.
+  if (isWrite && !hasEmrIdentityCode(ctx.identity)) {
+    return NextResponse.json(
+      { ok: false, error: 'Phiên đăng nhập thiếu mã người dùng (CreatorCode), vui lòng đăng nhập lại' },
+      { status: 401 },
+    );
+  }
+  // dot-521: chỉ action khai trực tiếp trong map mới hợp lệ; lookup thẳng
+  // handlers[action] sẽ lấy thành viên prototype (constructor/toString/
+  // __proto__...) rồi crash ở handler.schema thay vì trả 403.
+  const handler = Object.hasOwn(handlers, action) ? handlers[action] : undefined;
   if (!handler) {
     return NextResponse.json(
       { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
@@ -112,7 +137,7 @@ export function emrBffGet(handlers: EmrActionMap) {
   return async (req: NextRequest): Promise<NextResponse> => {
     const params = Object.fromEntries(req.nextUrl.searchParams.entries());
     const { action, ...rest } = params;
-    return dispatch(req, handlers, action ?? '', rest);
+    return dispatch(req, handlers, action ?? '', rest, false);
   };
 }
 
@@ -136,6 +161,6 @@ export function emrBffPost(handlers: EmrActionMap) {
       return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 });
     }
     const { action, ...rest } = body as Record<string, unknown>;
-    return dispatch(req, handlers, typeof action === 'string' ? action : '', rest);
+    return dispatch(req, handlers, typeof action === 'string' ? action : '', rest, true);
   };
 }
