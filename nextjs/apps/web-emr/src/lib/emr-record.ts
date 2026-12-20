@@ -103,6 +103,40 @@ export function sexLabel(sex: string | null | undefined): string {
   return sex ?? '';
 }
 
+/**
+ * dot-1425 nhãn trạng thái cục bộ EMR (formatter chung @his-next/i18n chỉ có
+ * zt 0/1 + ghzt 0/2; allowed-path vòng này không sửa packages). Căn cứ gốc:
+ * - ghzt=1 'Đã thu phí': ParityService.cs:13 (mz_gh.ghzt 0=chưa thu,1=đã
+ *   thu,2=đã hủy) + BookingService.Reg ghzt='1' kèm jsrq=now + view Sett
+ *   OutpatientReg2018 1='Đã quyết toán' (0/2 giữ nhãn formatter chung).
+ * - blzt 0/1 'Chưa ký'/'Đã ký': formatter cột Blzt cây văn bản gốc EMR
+ *   (PatMedRecordList.cshtml + Outpatient/Index.cshtml); đây là trạng thái
+ *   văn bản meddocsrelation, KHÔNG phải tham số lọc blzt (=RecordStu).
+ * - RecordStu 0..3: EnumRecordStu (EMR EnumDB.cs) wtj/ytj/th/yqs — trường
+ *   thật của PatListVO/PAT_COLS; dot-1439 home đọc thẳng RecordStu
+ *   (bazt không có trường/enum gốc, đã bỏ khỏi home).
+ */
+const EMR_STATUS_LABELS: Record<string, Record<string, string>> = {
+  ghzt: { '1': 'Đã thu phí' },
+  blzt: { '0': 'Chưa ký', '1': 'Đã ký' },
+  recordstu: { '0': 'Chưa nộp', '1': 'Đã nộp', '2': 'Trả lại', '3': 'Đã nhận' },
+  // dot-1529 chi tiết cấu trúc Bljgh: Sybz formatter lưới gốc
+  // 1='Có', còn lại 'Không' (EnumSybz Y=1/N=0 — chỉ map 1/0 chắc
+  // chắn, giá trị lạ giữ mã thô); Element_Type theo EnumBlys
+  // (EnumDB.cs, backend SubmitForm cũng suy Element_Type_Name từ
+  // enum này), giá trị ngoài -1..6 giữ mã thô.
+  sybz: { '1': 'Có', '0': 'Không' },
+  element_type: {
+    '-1': 'Danh mục', '0': 'Văn bản', '1': 'Danh sách thả xuống',
+    '2': 'Danh sách thả xuống nhiều chọn', '3': 'Ngày (yyyy-MM-dd)',
+    '4': 'Giờ (HH:mm)', '5': 'Ngày giờ (yyyy-MM-dd HH:mm)', '6': 'Số',
+  },
+};
+
 export function cellText(v: unknown, key?: string): string {
+  if (v !== null && v !== undefined && v !== '' && key) {
+    const label = EMR_STATUS_LABELS[key.toLowerCase()]?.[String(v)];
+    if (label) return `${String(v)} — ${label}`;
+  }
   return formatCellValue(v, key);
 }

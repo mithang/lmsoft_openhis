@@ -4,7 +4,7 @@ import {
   getSrlScl, saveSrlScl, submitHljl, submitNursing,
 } from '@/lib/emr-api';
 import {
-  emrAction, emrBffGet, emrBffPost, emrDate, emrEntity, emrPage, emrReqStr, emrRows, emrStr,
+  emrAction, emrBffGet, emrBffPost, emrDate, emrEntity, emrHljlEntity, emrPage, emrReqStr, emrRows, emrStr,
 } from '@/lib/emr-bff';
 
 /**
@@ -48,16 +48,29 @@ export const POST = emrBffPost({
     z.object({ hllx: emrStr, keyValue: emrReqStr }),
     (q, ctx) => deleteNursing(q.hllx, q.keyValue, ctx),
   ),
+  // dot-1407: segments = List<string[]> [mc,ml,dw,tj|ysxz] (không phải
+  // object); backend Require cả zyh/rq/sj/bllx + mỗi đoạn đủ 4 phần
+  // không rỗng như SubmitSrl/SubmitScl gốc — chặn ngay ở BFF.
   'save-srlscl': emrAction(
     z.object({
       kind: z.enum(['srl', 'scl']),
-      segments: z.array(emrEntity).max(200),
-      zyh: emrReqStr, rq: emrDate, sj: emrStr, bllx: emrStr,
+      segments: z.array(
+        z.array(z.string().trim().max(512)).min(4).max(16)
+          .refine((seg) => seg.slice(0, 4).every((part) => part.length > 0),
+            'Mỗi đoạn lượng vào/ra cần đủ tên|số lượng|đơn vị|cách dùng'),
+      ).min(1).max(200),
+      zyh: emrReqStr,
+      rq: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải dạng yyyy-MM-dd'),
+      sj: emrReqStr, bllx: emrReqStr,
     }),
-    (q, ctx) => saveSrlScl(q.kind, q.segments, q.zyh, q.rq ?? '', q.sj, q.bllx, ctx),
+    (q, ctx) => saveSrlScl(q.kind, q.segments, q.zyh, q.rq, q.sj, q.bllx, ctx),
   ),
+  // dot-1463: blId rỗng -> backend bỏ RequireRelation và BtnSubmit insert
+  // dòng mồ côi blId='' mà HljlLoadData (cần cả zyh+blId) không đọc lại
+  // được; contract SubmitHljl không có mbbh để server tự tạo blId như
+  // BtnSubmit web gốc nên bắt buộc blId + jlwzsj/jlrq (emrHljlEntity).
   'submit-hljl': emrAction(
-    z.object({ data: emrEntity, blId: emrStr, zyh: emrReqStr }),
+    z.object({ data: emrHljlEntity, blId: emrReqStr, zyh: emrReqStr }),
     (q, ctx) => submitHljl(q.data, q.blId, q.zyh, ctx),
   ),
   'delete-hljl': emrAction(

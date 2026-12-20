@@ -14,10 +14,11 @@ export interface UserRow {
   name: string | null;
   departmentCode: string | null;
   departmentName: string | null;
-  organizeId: string | null;
+  // dot-1363: không khai/hiển thị mã tổ chức kỹ thuật (denylist
+  // dot-1344/1356/1360); BFF vẫn trả kèm trong payload nhưng client chỉ
+  // dùng tên tổ chức để hiển thị, thao tác dùng account/id/departmentCode.
   organizeName: string | null;
   id: string | null;
-  topOrganizeId: string | null;
   account: string | null;
   languageType: string | null;
   locked: boolean | null;
@@ -41,11 +42,6 @@ export function lockText(locked: boolean | null): string {
   if (locked === true) return 'Đã khóa';
   if (locked === false) return 'Không khóa';
   return 'Không rõ';
-}
-
-function shortOrgId(organizeId: string | null): string {
-  if (!organizeId) return '—';
-  return organizeId.length > 13 ? `${organizeId.slice(0, 8)}…` : organizeId;
 }
 
 const PAGE_SIZES = [5, 10] as const;
@@ -262,14 +258,8 @@ export function UsersClient() {
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) =>
-                r.organizeName ? (
-                  r.organizeName
-                ) : (
-                  <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
-                    {shortOrgId(r.organizeId)}
-                  </span>
-                ),
+              // dot-1363: chỉ tên tổ chức, tên trống hiện — (không mã rút gọn/title GUID).
+              render: (r: UserRow) => text(r.organizeName),
             },
             {
               key: 'status',
@@ -328,7 +318,7 @@ export function UsersClient() {
       </p>
 
       <p className="mt-4 text-sm text-slate-600">
-        Nguồn: danh sách người dùng từ hệ thống gốc. Tổ chức hiển thị mã rút gọn khi tên tổ chức trống trong dữ liệu gốc.
+        Nguồn: danh sách người dùng từ hệ thống gốc. Chỉ hiển thị tên tổ chức; tên trống trong dữ liệu gốc thì hiện —.
       </p>
     </div>
   );

@@ -2,7 +2,11 @@
 
 import { useState } from 'react';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
-import { fieldText, formatSegments, parseSegments, rowKeyValue } from '@/lib/emr-ui-helpers';
+import {
+  HLJL_COLS, HLJL_FIELD_KINDS, NURSING_CHECKBOX_FIELDS, NURSING_FIELD_KINDS, NURSING_PAT_COLS,
+  fieldText, formatSegments,
+  normalizeNursingCheckboxFields, parseSegments, rowKeyValue,
+} from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, EntityForm, Field, LimitNote, Notice, State,
   btnCls, ghostCls, inputCls, rowsOf, totalOf, useBff, useSubmit, type Row,
@@ -85,7 +89,7 @@ export function NursingView({
       <h2 className="mt-5 text-base font-semibold text-slate-900">Cây bệnh nhân điều dưỡng</h2>
       <State loading={patTree.loading} res={patTree.res} hasData={patRows.length > 0}
         emptyText="Chưa có bệnh nhân nào trong cây điều dưỡng." />
-      <DataTable rows={patRows} preferred={['text', 'xm', 'zyh', 'bqmc', 'cwmc']}
+      <DataTable rows={patRows} preferred={NURSING_PAT_COLS}
         onRowClick={(r) => {
           const v = fieldText(r, ['zyh', 'Zyh', 'id', 'Id']);
           if (v) setZyh(v);
@@ -112,13 +116,17 @@ export function NursingView({
           title={editing.keyValue ? 'Sửa phiếu điều dưỡng' : 'Thêm phiếu điều dưỡng'}
           initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFields} requiredFields={['zyh','xm','rq','sj']}
-          ensureFields={['hlgcjg','hlczjg','gms','dghl','jybq','zbdmbz','fcssaqb','shssaqb','fcssfxpgb','shssfxpgb','glbz']}
+          fieldKinds={NURSING_FIELD_KINDS}
+          ensureFields={['hlgcjg','hlczjg','gms','dghl','jybq',...NURSING_CHECKBOX_FIELDS]}
           fieldTypes={{ hlgcjg: 'textarea', hlczjg: 'textarea', gms: 'textarea', dghl: 'textarea', jybq: 'textarea', zbdmbz: 'checkbox', fcssaqb: 'checkbox', shssaqb: 'checkbox', fcssfxpgb: 'checkbox', shssfxpgb: 'checkbox', glbz: 'checkbox' }}
           submitLabel="Lưu phiếu"
           busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
-            void submit('/api/emr/nursing', { action: 'submit', hllx, entity, keyValue: editing.keyValue },
+            // dot-1446: gốc luôn post đủ 6 checkbox 'true'/'false' mỗi
+            // lần lưu (kể cả không chạm/tạo mới) — chuẩn hóa tại đây,
+            // preload Field vẫn nhận '1'/'true' là checked.
+            void submit('/api/emr/nursing', { action: 'submit', hllx, entity: normalizeNursingCheckboxFields(entity), keyValue: editing.keyValue },
               'Đã lưu phiếu điều dưỡng.').then((r) => { if (r.ok) setEditing(null); });
           }}
         />
@@ -130,7 +138,7 @@ export function NursingView({
   );
 }
 
-/** Lượng vào/ra (Srl/Scl): nạp đoạn thật, sửa dạng khóa=giá trị, lưu SaveSrlScl. */
+/** Lượng vào/ra (Srl/Scl): nạp đoạn thật, sửa dạng tên|số lượng|đơn vị|cách dùng, lưu SaveSrlScl. */
 function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
   const [zyh, setZyh] = useState(initialZyh);
   const [rq, setRq] = useState('');
@@ -143,7 +151,10 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
     const r = await fetch(`/api/emr/nursing?${new URLSearchParams({ action: 'srlscl', zyh, rq, sj, bllx })}`);
     const j = await r.json();
     if (j.ok) {
-      const rows = Array.isArray(j.data) ? (j.data as Row[]) : rowsOf(j);
+      // dot-1407: GetSrlScl trả {srl:[...], scl:[...]} — lấy đúng nhánh
+      // theo loại đang chọn (trước đây đọc như mảng nên luôn trống).
+      const data = (j.data ?? {}) as { srl?: Row[]; scl?: Row[] };
+      const rows = (kind === 'scl' ? data.scl : data.srl) ?? [];
       setText(formatSegments(rows));
       setMsg({ ok: true, text: `Đã nạp ${rows.length} đoạn lượng vào/ra.` });
     } else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
@@ -166,10 +177,10 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
         <button type="button" className={ghostCls} onClick={() => void load()}>Nạp đoạn</button>
       </div>
       <label className="mt-3 flex flex-col gap-1 text-sm text-slate-600">
-        Các đoạn (mỗi dòng: khóa=giá trị; khóa=giá trị)
+        Các đoạn (mỗi dòng: tên|số lượng|đơn vị|cách dùng hoặc tính chất)
         <textarea className={`${inputCls} min-h-28 w-full font-mono`} value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={'vd: sllx=Dịch truyền; sl=500; dw=ml'} />
+          placeholder={'vd: Dịch truyền|500|ml|truyền tĩnh mạch'} />
       </label>
       <button type="button" className={`${btnCls} mt-3`} disabled={busy}
         onClick={() => void submit('/api/emr/nursing',
@@ -185,9 +196,21 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
 /** Ghi chép điều dưỡng Hljl: danh sách + thêm/sửa/xóa. */
 function HljlPanel({ initialZyh }: { initialZyh: string }) {
   const [zyh, setZyh] = useState(initialZyh);
-  const [url, setUrl] = useState(
-    `/api/emr/nursing?${new URLSearchParams({ action: 'hljl', zyh: initialZyh, rows: '50' })}`,
-  );
+  // dot-1328: HljlLoadData chỉ có SQL khi có CẢ zyh VÀ blId (+ khoảng ngày
+  // jlwzsj between kssj/jssj; backend mặc định hôm nay..mai nên ghi chép cũ
+  // bị ẩn) — panel phải gửi blId + khoảng ngày rộng mặc định, sửa được.
+  const [blId, setBlId] = useState('');
+  const [kssj, setKssj] = useState(() => {
+    const d = new Date(); d.setFullYear(d.getFullYear() - 1);
+    return d.toISOString().slice(0, 10);
+  });
+  const [jssj, setJssj] = useState(() => {
+    const d = new Date(); d.setDate(d.getDate() + 1);
+    return d.toISOString().slice(0, 10);
+  });
+  const hljlUrl = (z: string, b: string, k: string, j: string) =>
+    `/api/emr/nursing?${new URLSearchParams({ action: 'hljl', zyh: z, blId: b, kssj: k, jssj: j, rows: '50' })}`;
+  const [url, setUrl] = useState(() => hljlUrl(initialZyh, '', kssj, jssj));
   const [editing, setEditing] = useState<Row | null>(null);
   const { res, loading, reload } = useBff(url);
   const { busy, msg, submit } = useSubmit(reload);
@@ -200,18 +223,24 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
       <h2 className="text-base font-semibold text-slate-900">Ghi chép điều dưỡng</h2>
       <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => {
         e.preventDefault();
-        setUrl(`/api/emr/nursing?${new URLSearchParams({ action: 'hljl', zyh, rows: '50' })}`);
+        setUrl(hljlUrl(zyh, blId, kssj, jssj));
       }}>
         <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
+        <Field label="Mã bệnh án (blId)" value={blId} onChange={setBlId} />
+        <Field label="Từ ngày" type="date" value={kssj} onChange={setKssj} />
+        <Field label="Đến ngày" type="date" value={jssj} onChange={setJssj} />
         <button type="submit" className={ghostCls}>Tải ghi chép</button>
-        <button type="button" className={ghostCls} onClick={() => setEditing({ zyh })}>Thêm ghi chép</button>
+        <button type="button" className={ghostCls} onClick={() => setEditing({ zyh, blId })}>Thêm ghi chép</button>
       </form>
       <State loading={loading} res={res} hasData={rows.length > 0}
-        emptyText="Bệnh nhân chưa có ghi chép điều dưỡng Hljl nào." />
-      <DataTable rows={rows} preferred={['rq', 'sj', 'nr', 'hsqm', 'zt']} maxCols={9}
+        emptyText="Chưa có ghi chép — cần nhập đúng Số nhập viện + Mã bệnh án (blId) và khoảng ngày." />
+      <DataTable rows={rows} preferred={HLJL_COLS} maxCols={9}
         actions={(r) => (
           <>
-            <button type="button" className={ghostCls} onClick={() => setEditing(r)}>Sửa</button>
+            <button type="button" className={ghostCls} onClick={() => {
+              const b = fieldText(r, ['blId', 'BlId']); if (b) setBlId(b);
+              setEditing(r);
+            }}>Sửa</button>
             <ConfirmDelete label="Xóa" busy={busy}
               onConfirm={() => void submit('/api/emr/nursing',
                 { action: 'delete-hljl', id: rowKeyValue(r) }, 'Đã xóa ghi chép điều dưỡng.')} />
@@ -219,12 +248,23 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
         )} />
       {editing && (
         <EntityForm title="Ghi chép điều dưỡng" initial={editing}
-          fields={rowKeyValue(editing) ? undefined : sampleFields}
+          fields={fieldText(editing, ['Id', 'id']) ? undefined : sampleFields} /* dot-1328: thêm mới {zyh,blId} không phải sửa — blId/zyh không phải PK dòng */
+          /* dot-1463 empty: gốc BtnSubmit chặn thiếu jlwzsj/jlrq; lưới rỗng
+             sampleFields undefined nên form thêm mới chỉ có {zyh,blId} và
+             lưu được dòng rỗng mồ côi — required blId/jlwzsj/jlrq (luôn
+             hiện kể cả lưới rỗng) + ensure trường lâm sàng HljldataVO. */
+          requiredFields={['blId', 'jlwzsj', 'jlrq']}
+          ensureFields={['tw', 'mb', 'hx', 'xy', 'ybhd', 'cxxdjc', 'xroyx', 'hljb',
+            'xzjs', 'pbjyxkt', 'ycyf', 'ddyf', 'qtjh', 'zkhl', 'dglb', 'hlzd',
+            'nl', 'wy', 'bqhlcontent', 'hsqm']}
+          fieldTypes={{ bqhlcontent: 'textarea' }}
+          fieldLabels={{ xy: 'Huyết áp (mmHg)', nl: 'Lượng nước tiểu (ml)' }} /* dot-1475: HljlGraph gốc, khác xy/nl phiếu điều dưỡng/trang bìa */
+          fieldKinds={HLJL_FIELD_KINDS}
           submitLabel="Lưu ghi chép" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(data) => {
             void submit('/api/emr/nursing',
-              { action: 'submit-hljl', data, blId: fieldText(data, ['blId', 'BlId']), zyh },
+              { action: 'submit-hljl', data, blId: blId || fieldText(data, ['blId', 'BlId']), zyh },
               'Đã lưu ghi chép điều dưỡng.').then((r) => { if (r.ok) setEditing(null); });
           }} />
       )}

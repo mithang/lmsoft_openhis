@@ -76,7 +76,8 @@ export function SysConfigClient() {
             <table className="min-w-full text-left text-sm">
               <thead className="bg-slate-100">
                 <tr>
-                  {['Mã', 'Tên', 'Giá trị', 'Ghi chú', 'Người sửa cuối', 'Sửa cuối lúc'].map((h) => (
+                  {/* dot-1360: bỏ cột mã người sửa cuối (denylist dot-1344/1356) — hiển thị kỹ thuật, thao tác chỉ cần Mã/Giá trị; giữ Sửa cuối lúc. */}
+                  {['Mã', 'Tên', 'Giá trị', 'Ghi chú', 'Sửa cuối lúc'].map((h) => (
                     <th key={h} className="px-3 py-2 font-semibold">{h}</th>
                   ))}
                 </tr>
@@ -92,13 +93,12 @@ export function SysConfigClient() {
                     <td className="break-words px-3 py-2">{pick(row, 'Name', 'name')}</td>
                     <td className="max-w-[240px] break-words px-3 py-2">{pick(row, 'Value', 'value')}</td>
                     <td className="break-words px-3 py-2">{pick(row, 'Memo', 'memo')}</td>
-                    <td className="break-words px-3 py-2">{pick(row, 'LastModifierCode', 'lastModifierCode')}</td>
                     <td className="break-words px-3 py-2">{formatCellValue(pick(row, 'LastModifyTime', 'lastModifyTime'), 'lastModifyTime')}</td>
                   </tr>
                 ))}
                 {rows.length === 0 ? (
                   <tr>
-                    <td className="px-3 py-4 text-slate-500" colSpan={6}>
+                    <td className="px-3 py-4 text-slate-500" colSpan={5}>
                       Không có dòng cấu hình nào khớp (dữ liệu thật từ API gốc).
                     </td>
                   </tr>

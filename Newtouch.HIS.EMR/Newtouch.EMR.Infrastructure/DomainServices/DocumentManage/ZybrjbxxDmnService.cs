@@ -462,7 +462,7 @@ FROM    dbo.zy_brjbxx zyxx  with(nolock)
                 ,[WardCode],[ysgh],[BedCode],[ryrq],[rqrq],[cqrq],[wzjb],[hljb],[ryfs],[cyfs],[gdxmzxrq],[brxzdm],[brxzmc]
                 ,[cardno],[cardtype],[lxr],[lxrgx],[lxrdh],[zddm],[zdmc],[cyzddm],[cyzdmc],[Memo],[CreateTime]
                 ,[CreatorCode],[LastModifyTime],[LastModifierCode],a.[zt],(case when zyh=@zyh then 1 else 0 end ) isCheck,
-                c.cwmc,d.bqmc,isnull(RecordStu," + wtj.ToString() + @") RecordStu,CommitTime,Commitor
+                c.cwmc,d.bqmc,(case when a.birth is null then 0 else (CAST(FLOOR(DATEDIFF(DY, a.birth, GETDATE()) / 365.25) AS INT)) end) age,isnull(RecordStu," + wtj.ToString() + @") RecordStu,CommitTime,Commitor
                 ,(case when cqrq is not null then datediff(dd,cqrq,getdate()) else null end) cyts
                 ,isnull(RecordStu," + wtj.ToString() + @") RecordStusm
                 FROM [dbo].[zy_brjbxx] a  with(nolock)
@@ -480,7 +480,7 @@ FROM    dbo.zy_brjbxx zyxx  with(nolock)
                 ,[WardCode],[ysgh],[BedCode],[ryrq],[rqrq],[cqrq],[wzjb],[hljb],[ryfs],[cyfs],[gdxmzxrq],[brxzdm],[brxzmc]
                 ,[cardno],[cardtype],[lxr],[lxrgx],[lxrdh],[zddm],[zdmc],[cyzddm],[cyzdmc],[Memo],[CreateTime]
                 ,[CreatorCode],[LastModifyTime],[LastModifierCode],a.[zt],0 isCheck,
-                c.cwmc,d.bqmc,isnull(RecordStu," + wtj.ToString() + @") RecordStu,CommitTime,Commitor
+                c.cwmc,d.bqmc,(case when a.birth is null then 0 else (CAST(FLOOR(DATEDIFF(DY, a.birth, GETDATE()) / 365.25) AS INT)) end) age,isnull(RecordStu," + wtj.ToString() + @") RecordStu,CommitTime,Commitor
                 ,(case when cqrq is not null then datediff(dd,cqrq,getdate()) else null end) cyts   
                 ,isnull(RecordStu," + wtj.ToString() + @") RecordStusm
                 FROM [dbo].[zy_brjbxx] a  with(nolock)

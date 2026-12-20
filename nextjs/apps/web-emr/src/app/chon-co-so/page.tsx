@@ -22,11 +22,8 @@ export default async function OrgChoosePage() {
       </p>
       <div className="mt-4 rounded-md border border-slate-200 bg-white p-4" data-testid="current-org">
         <dl className="text-sm">
+          {/* dot-1368: chỉ tên cơ sở — bỏ Mã tổ chức (mã kỹ thuật, denylist dot-1344/1356/1360/1363); topOrganizeId vẫn dùng ở logic tra org phía trên. */}
           <div className="flex flex-wrap gap-1">
-            <dt className="font-semibold">Mã tổ chức:</dt>
-            <dd>{operator.topOrganizeId ?? '—'}</dd>
-          </div>
-          <div className="mt-1 flex flex-wrap gap-1">
             <dt className="font-semibold">Tên cơ sở:</dt>
             <dd>{org?.name ?? '—'}</dd>
           </div>

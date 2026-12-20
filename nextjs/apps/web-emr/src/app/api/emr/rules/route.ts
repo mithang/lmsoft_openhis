@@ -12,11 +12,21 @@ export const GET = emrBffGet({
   item: emrAction(z.object({ id: emrReqStr }), (q, ctx) => getRuleItem(q.id, ctx)),
 });
 
+// dot-1407: SubmitRuleRequest.rulesDay int / px int? — form gửi chuỗi,
+// BFF ép số tại biên (rỗng/không phải số nguyên thì 400 rõ ràng thay vì
+// lỗi deserialize của backend; px rỗng = null như cột nullable gốc).
+const emrInt = z.union([z.number(), z.string().trim()])
+  .transform((v) => (typeof v === 'number' ? v : v === '' ? NaN : Number(v)))
+  .refine((v) => Number.isInteger(v), 'Phải là số nguyên');
+const emrIntOrNull = z.union([z.number(), z.string().trim(), z.null()])
+  .transform((v) => (v === null || v === '' ? null : typeof v === 'number' ? v : Number(v)))
+  .refine((v) => v === null || Number.isInteger(v), 'Phải là số nguyên');
+
 export const POST = emrBffPost({
   submit: emrAction(
     z.object({
-      bllx: emrStr, rulesType: emrStr, rulesDay: emrStr, remark: emrStr,
-      px: emrStr, id: emrStr, czlx: emrStr,
+      bllx: emrStr, rulesType: emrStr, rulesDay: emrInt, remark: emrStr,
+      px: emrIntOrNull, id: emrStr, czlx: emrStr,
     }),
     (q, ctx) => submitRule(q, ctx),
   ),

@@ -49,12 +49,14 @@ export const POST = emrBffPost({
     z.object({ vo: emrEntity, reldto: emrEntity.nullable().optional().default(null), blmbId: emrStr }),
     (q, ctx) => submitHomeBasic(q.vo, q.reldto, q.blmbId, ctx),
   ),
+  // dot-1407: backend chặn list rỗng cả diag/op; submit-diag cần zyh
+  // kèm theo (cổng quyết toán + đồng bộ DiagnosticSave như gốc).
   'submit-diag': emrAction(
-    z.object({ list: emrEntityList }),
-    (q, ctx) => submitHomeDiag(q.list, ctx),
+    z.object({ list: emrEntityList.min(1), zyh: emrReqStr }),
+    (q, ctx) => submitHomeDiag(q.list, q.zyh, ctx),
   ),
   'submit-op': emrAction(
-    z.object({ list: emrEntityList }),
+    z.object({ list: emrEntityList.min(1) }),
     (q, ctx) => submitHomeOp(q.list, ctx),
   ),
 });

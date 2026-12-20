@@ -6,7 +6,7 @@ import { filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
 import { getMyPatients, getPatList, identityFromOperator } from '@/lib/emr-api';
 import { DEMO_ORGANIZE_ID } from '@/lib/manage-api';
-import { cellText } from '@/lib/emr-record';
+import { cellText, sexLabel } from '@/lib/emr-record';
 import { Shell } from '@/components/Shell';
 
 export const dynamic = 'force-dynamic';
@@ -178,14 +178,18 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Bệnh nhân / bệnh án hôm nay"
                 columns={[
-                  { key: 'zyh', header: 'Số nhập viện', render: (r) => cellText(r.zyh ?? r.Zyh) },
-                  { key: 'xm', header: 'Họ tên', render: (r) => cellText(r.xm ?? r.Xm) },
-                  { key: 'xb', header: 'Giới tính', render: (r) => cellText(r.xb ?? r.Xb) },
-                  { key: 'nl', header: 'Tuổi', render: (r) => cellText(r.nl ?? r.Nl) },
-                  { key: 'bqmc', header: 'Khu vực / khoa', render: (r) => cellText(r.bqmc ?? r.Bqmc ?? r.ksmc) },
-                  { key: 'cwmc', header: 'Giường', render: (r) => cellText(r.cwmc ?? r.Cwmc) },
-                  { key: 'ryrq', header: 'Ngày vào viện', render: (r) => cellText(r.ryrq ?? r.Ryrq) },
-                  { key: 'bazt', header: 'Trạng thái bệnh án', render: (r) => cellText(r.bazt ?? r.Bazt ?? r.blzt) },
+                  { key: 'zyh', header: 'Số nhập viện', render: (r) => cellText(r.zyh ?? r.Zyh, 'zyh') },
+                  { key: 'xm', header: 'Họ tên', render: (r) => cellText(r.xm ?? r.Xm, 'xm') },
+                  // dot-1439: key thật PatListVO + serializer Newtonsoft
+                  // exact-case (sex/age/bqmc/RecordStu). xb/nl/bazt không
+                  // tồn tại; fallback ksmc (tên khoa) và blzt (trạng thái
+                  // ký văn bản, enum khác RecordStu) đều sai nghĩa — bỏ.
+                  { key: 'sex', header: 'Giới tính', render: (r) => sexLabel(r.sex as string) || '—' },
+                  { key: 'age', header: 'Tuổi', render: (r) => cellText(r.age, 'age') },
+                  { key: 'bqmc', header: 'Khu vực / khoa', render: (r) => cellText(r.bqmc, 'bqmc') },
+                  { key: 'cwmc', header: 'Giường', render: (r) => cellText(r.cwmc ?? r.Cwmc, 'cwmc') },
+                  { key: 'ryrq', header: 'Ngày vào viện', render: (r) => cellText(r.ryrq ?? r.Ryrq, 'ryrq') },
+                  { key: 'RecordStu', header: 'Trạng thái bệnh án', render: (r) => cellText(r.RecordStu, 'RecordStu') },
                 ]}
                 rows={patList.rows}
                 getRowKey={(r, i) => String(r.zyh ?? r.Zyh ?? i)}

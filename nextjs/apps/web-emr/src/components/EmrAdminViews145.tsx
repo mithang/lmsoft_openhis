@@ -4,11 +4,21 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
-import { fieldText, rowKeyValue } from '@/lib/emr-ui-helpers';
+import {
+  BLCTGL_COLS, BLCTGL_FIELD_KINDS, DIAG_COLS, OUTPATIENT_COLS, OUTPATIENT_TREE_COLS, RULES_FIELD_KINDS,
+  RULES_TREE_COLS, STRUCTURE_ADD_FIELDS, STRUCTURE_COLS, STRUCTURE_DETAIL_COLS, STRUCTURE_DETAIL_FIELD_KINDS, STRUCTURE_ELEMENT_FIELD_KINDS,
+  TEMPLATE_DUTY_FIELD_KINDS, blTableSelectorEdits, blTableSelectorUrl, blctglSubmitFields,
+  elementMxSelectorEdits, elementMxSelectorUrl, elementSelectorEdits, elementSelectorUrl,
+  emrFieldLabel, fieldText, isDeniedAutoColumn, rowKeyValue, ruleFormFromItem,
+  structureDetailDefaultValueError, tableColumnSelectorEdits, tableColumnSelectorUrl,
+} from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, DetailList, EntityForm, Field, LimitNote, Notice, State,
   btnCls, ghostCls, inputCls, rowsOf, totalOf, useBff, useSubmit, type Row,
 } from './EmrUi';
+
+/** dot-1344: nhãn cục bộ EMR trước, map chung i18n sau. */
+const labelOf = (key: string) => emrFieldLabel(key, fieldLabel);
 
 /**
  * View quản trị EMR dot-145: cấu trúc Bljgh, quy tắc MedicalRules, quản lý
@@ -25,6 +35,9 @@ function sampleFieldsOf(rows: Row[]): string[] | undefined {
 /** /benh-an/cau-truc — cây yếu tố + chi tiết + CRUD + bảng/yếu tố phụ. */
 export function StructureView() {
   const [elementId, setElementId] = useState('');
+  // dot-1573: Table_EnlishName của nút cây đã bấm (Ex1 gốc) — nguồn
+  // TableName cho TabColumnFloatingSelector; chưa bấm cây thì rỗng.
+  const [selectedTableEnglishName, setSelectedTableEnglishName] = useState('');
   const [keyword, setKeyword] = useState('');
   const [detailUrl, setDetailUrl] = useState<string | null>(null);
   const [auxTab, setAuxTab] = useState<'bl-table' | 'blys-list' | 'blysmx'>('bl-table');
@@ -33,7 +46,7 @@ export function StructureView() {
   const tree = useBff('/api/emr/structure?action=tree');
   const detail = useBff(detailUrl);
   const aux = useBff(auxUrl);
-  const { busy, msg, submit } = useSubmit(() => { tree.reload(); detail.reload(); aux.reload(); });
+  const { busy, msg, setMsg, submit } = useSubmit(() => { tree.reload(); detail.reload(); aux.reload(); });
   const treeRows = rowsOf(tree.res);
   const detailRows = rowsOf(detail.res);
   const auxRows = rowsOf(aux.res);
@@ -51,10 +64,11 @@ export function StructureView() {
       <h2 className="mt-5 text-base font-semibold text-slate-900">Cây yếu tố cấu trúc bệnh án</h2>
       <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
         emptyText="Chưa có yếu tố cấu trúc nào." />
-      <DataTable rows={treeRows} preferred={['text', 'name', 'ysmc', 'id', 'parentId', 'px', 'zt']} maxCols={9}
+      <DataTable rows={treeRows} preferred={STRUCTURE_COLS} maxCols={9}
         onRowClick={(r) => {
           const id = rowKeyValue(r);
           setElementId(id);
+          setSelectedTableEnglishName(fieldText(r, ['Table_EngLish_Name']));
           setDetailUrl(`/api/emr/structure?${new URLSearchParams({ action: 'detail', elementId: id, rows: '50' })}`);
         }}
         actions={(r) => (
@@ -71,7 +85,7 @@ export function StructureView() {
       </h2>
       <State loading={detail.loading} res={detail.res} hasData={detailRows.length > 0}
         emptyText="Yếu tố chưa có chi tiết nào." />
-      <DataTable rows={detailRows} maxCols={9}
+      <DataTable rows={detailRows} preferred={STRUCTURE_DETAIL_COLS} maxCols={10}
         actions={(r) => (
           <>
             <button type="button" className={ghostCls}
@@ -109,11 +123,110 @@ export function StructureView() {
           title={editing.detail ? 'Chi tiết yếu tố cấu trúc' : 'Yếu tố cấu trúc bệnh án'}
           initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFieldsOf(editing.detail ? detailRows : treeRows)}
+          fieldKinds={editing.detail ? STRUCTURE_DETAIL_FIELD_KINDS : STRUCTURE_ELEMENT_FIELD_KINDS}
           requiredFields={editing.detail ? ['Table_Column_Code','Table_Colunn_Name','Table_Column_Type','Table_Column_No','Element_Name','Sybz','Element_ID','Element_Type','Px'] : ['Table_EngLish_Name','Table_Name','Regex']}
+          ensureFields={editing.detail ? ['AreValuemc'] : undefined}
+          fieldOptions={editing.detail ? {
+            // dot-1529 select gốc Bljgh/Form: Sybz 1 Có/0 Không,
+            // Element_Type theo EnumBlys (gồm -1 Danh mục để giá trị
+            // cũ từ selector không mất hiển thị); '' placeholder giữ
+            // required chặn trống như trước, không tự mặc định.
+            Sybz: [{ value: '', label: '— Chọn cờ sử dụng —' }, { value: '1', label: '1 — Có' }, { value: '0', label: '0 — Không' }],
+            Element_Type: [
+              { value: '', label: '— Chọn loại phần tử —' },
+              { value: '-1', label: '-1 — Danh mục' }, { value: '0', label: '0 — Văn bản' },
+              { value: '1', label: '1 — Danh sách thả xuống' }, { value: '2', label: '2 — Danh sách thả xuống nhiều chọn' },
+              { value: '3', label: '3 — Ngày (yyyy-MM-dd)' }, { value: '4', label: '4 — Giờ (HH:mm)' },
+              { value: '5', label: '5 — Ngày giờ (yyyy-MM-dd HH:mm)' }, { value: '6', label: '6 — Số' },
+            ],
+          } : undefined}
+          floatingSelector={editing.detail ? {
+            // dot-1529 ElementFloatingSelector gốc trên Element_Name:
+            // click/gõ mới tải GetYsList qua BFF blys-list sẵn có
+            // (không tự tải lúc mount), cột ysdm/ysmc/yslxmc/ysdl,
+            // chọn gán Element_Name/Element_Type/Element_ID/ysmxId
+            // nguyên văn. Caption gốc 'Chọn chẩn đoán' là copy-paste
+            // nên dùng 'Chọn phần tử' theo comment selector gốc.
+            field: 'Element_Name',
+            caption: 'Chọn phần tử',
+            columns: [
+              { key: 'ysdm', label: 'Mã phần tử' },
+              { key: 'ysmc', label: 'Tên phần tử' },
+              { key: 'yslxmc', label: 'Tên loại phần tử' },
+              { key: 'ysdl', label: 'Phần tử cha' },
+            ],
+            load: async (keyword) => {
+              const resp = await fetch(elementSelectorUrl(keyword));
+              const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
+              if (!j.ok) throw new Error(j.error ?? 'không rõ');
+              return rowsOf(j);
+            },
+            apply: elementSelectorEdits,
+          } : undefined}
+          floatingSelectors={editing.detail ? [{
+            // dot-1555 ElementMxFloatingSelector gốc trên AreValuemc:
+            // click/gõ mới tải GetElementMx qua BFF blysmx sẵn có với
+            // keyword=ysmxId hiện tại trong edits (không lấy chữ đang
+            // gõ, không tự tải lúc mount), cột ysmxcode/ysmxName,
+            // chọn gán AreValuemc/AreValue nguyên văn. ysmxId rỗng
+            // (chưa chọn phần tử) thì không dòng nào như gốc truy vấn
+            // ysId='' — không fetch thừa, không bịa giá trị mặc định.
+            field: 'AreValuemc',
+            caption: 'Chọn giá trị phần tử',
+            columns: [
+              { key: 'ysmxcode', label: 'Mã' },
+              { key: 'ysmxName', label: 'Giá trị' },
+            ],
+            load: async (_keyword, edits) => {
+              const ysmxId = Object.entries(edits)
+                .find(([k]) => k.toLowerCase() === 'ysmxid')?.[1] ?? '';
+              if (!ysmxId.trim()) return [];
+              const resp = await fetch(elementMxSelectorUrl(ysmxId));
+              const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
+              if (!j.ok) throw new Error(j.error ?? 'không rõ');
+              return rowsOf(j);
+            },
+            apply: elementMxSelectorEdits,
+          }, {
+            // dot-1573 TabColumnFloatingSelector gốc trên
+            // Table_Column_Code: gốc chỉ gắn columnfloat() sau khi
+            // bấm nút cây với TableName=Table_EnlishName của nút;
+            // click/gõ mới tải GetTableColumnList qua BFF
+            // table-columns với keyword=chữ đang gõ (không tự tải
+            // lúc mount), cột column_id/columnName/columnType,
+            // chọn gán Code/Colunn_Name/Type/No đúng handler gốc.
+            // Chưa bấm cây (không biết bảng) thì không dòng nào —
+            // không fetch thừa, vẫn gõ tay được như gốc trước khi
+            // gắn selector.
+            field: 'Table_Column_Code',
+            caption: 'Chọn trường',
+            columns: [
+              { key: 'column_id', label: 'Số thứ tự' },
+              { key: 'columnName', label: 'Trường' },
+              { key: 'columnType', label: 'Kiểu trường' },
+            ],
+            load: async (keyword) => {
+              if (!selectedTableEnglishName.trim()) return [];
+              const resp = await fetch(tableColumnSelectorUrl(selectedTableEnglishName, keyword));
+              const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
+              if (!j.ok) throw new Error(j.error ?? 'không rõ');
+              return rowsOf(j);
+            },
+            apply: tableColumnSelectorEdits,
+          }] : undefined}
           submitLabel={editing.detail ? 'Lưu chi tiết' : 'Lưu yếu tố'}
           busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
+            // dot-1555 btn_edit gốc: Element_Type=1 mà AreValue trống
+            // thì chặn lưu, không submit (gõ tay AreValuemc không đủ).
+            if (editing.detail) {
+              const defaultValueError = structureDetailDefaultValueError(entity);
+              if (defaultValueError) {
+                setMsg({ ok: false, text: defaultValueError });
+                return;
+              }
+            }
             void submit('/api/emr/structure',
               { action: editing.detail ? 'submit-detail' : 'submit', entity, keyValue: editing.keyValue },
               'Đã lưu cấu trúc bệnh án.').then((r) => { if (r.ok) setEditing(null); });
@@ -139,8 +252,30 @@ export function StructureAddView() {
         key={formKey}
         title="Thêm yếu tố cấu trúc bệnh án"
         initial={{}}
-        fields={sampleFieldsOf(rows) ?? ['Id', 'ysmc', 'ysbm', 'parentId', 'px', 'zt', 'remark']}
+        fields={sampleFieldsOf(rows) ?? STRUCTURE_ADD_FIELDS}
+        fieldKinds={STRUCTURE_ELEMENT_FIELD_KINDS}
         requiredFields={['Table_EngLish_Name','Table_Name','Regex']}
+        floatingSelector={{
+          // dot-1498 BindBlTableFloatingSelector gốc trên Table_Name:
+          // click/gõ mới tải GetBlTable qua BFF bl-table sẵn có (không
+          // tự tải lúc mount), cột bllxmc/relTB, chọn gán
+          // Table_Name/Bllx/Table_EngLish_Name nguyên văn. Caption gốc
+          // 'Chọn giá trị phần tử' là copy-paste từ ElementMx nên dùng
+          // đúng nội dung cột 'Tên bệnh án'.
+          field: 'Table_Name',
+          caption: 'Chọn tên bệnh án',
+          columns: [
+            { key: 'bllxmc', label: 'Tên bệnh án' },
+            { key: 'relTB', label: 'Tên bảng' },
+          ],
+          load: async (keyword) => {
+            const resp = await fetch(blTableSelectorUrl(keyword));
+            const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
+            if (!j.ok) throw new Error(j.error ?? 'không rõ');
+            return rowsOf(j);
+          },
+          apply: blTableSelectorEdits,
+        }}
         submitLabel="Thêm yếu tố"
         busy={busy}
         onCancel={() => setFormKey((k) => k + 1)}
@@ -171,8 +306,9 @@ export function RulesView() {
     const id = rowKeyValue(r);
     const resp = await fetch(`/api/emr/rules?${new URLSearchParams({ action: 'item', id })}`);
     const j = await resp.json();
-    if (j.ok && j.data) setEditing(j.data as Row);
-    else if (j.ok) setEditing(r);
+    // dot-1328: GetRuleItem trả list entity PascalCase — data[0] + map case
+    // sang field form lowercase, nếu không form trống và id='' + czlx=update.
+    if (j.ok) setEditing((ruleFormFromItem(j.data) ?? ruleFormFromItem(r) ?? r) as Row);
     else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
   };
   return (
@@ -180,7 +316,7 @@ export function RulesView() {
       <h2 className="mt-4 text-base font-semibold text-slate-900">Loại văn bản áp quy tắc</h2>
       <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
         emptyText="Chưa có loại văn bản nào trong cây quy tắc." />
-      <DataTable rows={treeRows} preferred={['text', 'name', 'bllxmc', 'id', 'bllx']}
+      <DataTable rows={treeRows} preferred={RULES_TREE_COLS}
         onRowClick={(r) => {
           const v = fieldText(r, ['bllx', 'Id', 'id', 'code']);
           setBllx(v);
@@ -212,6 +348,7 @@ export function RulesView() {
       {editing && (
         <EntityForm title="Quy tắc bệnh án" initial={editing}
           fields={['bllx', 'rulesType', 'rulesDay', 'remark', 'px', 'id', 'czlx']} requiredFields={['bllx','rulesType','rulesDay','remark']}
+          fieldKinds={RULES_FIELD_KINDS}
           submitLabel="Lưu quy tắc" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
@@ -219,7 +356,7 @@ export function RulesView() {
               action: 'submit',
               bllx: String(entity.bllx ?? ''), rulesType: String(entity.rulesType ?? ''),
               rulesDay: String(entity.rulesDay ?? ''), remark: String(entity.remark ?? ''),
-              px: String(entity.px ?? ''), id: String(entity.id ?? entity.Id ?? ''),
+              px: String(entity.px ?? ''), id: String(entity.id || entity.Id || ''),
               czlx: String(entity.czlx ?? (entity.id || entity.Id ? 'update' : 'insert')),
             };
             void submit('/api/emr/rules', body, 'Đã lưu quy tắc bệnh án.')
@@ -267,7 +404,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
           <h2 className="mt-5 text-base font-semibold text-slate-900">Cây danh mục quản lý bệnh án</h2>
           <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
             emptyText="Chưa có mục danh mục nào ở cấp đã chọn." />
-          <DataTable rows={treeRows} preferred={['text', 'mlmc', 'name', 'id', 'parentId', 'mlqx', 'px', 'zt']} maxCols={9}
+          <DataTable rows={treeRows} preferred={BLCTGL_COLS} maxCols={9}
             onRowClick={(r) => setParentId(rowKeyValue(r))}
             actions={readOnly ? undefined : (r) => (
               <>
@@ -299,21 +436,22 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
           {diagRows.length > 0 && (
             <p className="mt-2 text-sm text-slate-600">{diagRows.length}{totalOf(diag.res) ? ` / ${totalOf(diag.res)}` : ''} chẩn đoán</p>
           )}
-          <DataTable rows={diagRows} preferred={['zddm', 'zdmc', 'zdlx', 'pym']} maxCols={9} />
+          <DataTable rows={diagRows} preferred={DIAG_COLS} maxCols={9} />
         </>
       )}
       {editing && (
         <EntityForm title="Mục danh mục quản lý bệnh án" initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFieldsOf(treeRows)} requiredFields={['mc']} ensureFields={['ctnr','mlmc','mlqx']} fieldTypes={{ ctnr: 'textarea' }}
+          fieldKinds={BLCTGL_FIELD_KINDS}
           fieldOptions={{ mlqx: [{ value: '', label: '— Chọn quyền —' }, { value: '1', label: '1 — Cá nhân' }, { value: '2', label: '2 — Khoa' }, { value: '0', label: '0 — Toàn viện' }] }}
           submitLabel="Lưu mục" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
+            // dot-1332: type='mulu' khi tạo mục gốc + map qx (blctglSubmitFields).
+            const f = blctglSubmitFields(entity, parentId, editing.keyValue, qx);
             void submit('/api/emr/blctgl', {
-              action: 'submit', entity, keyValue: editing.keyValue,
-              type: fieldText(entity, ['type']), mlqx: fieldText(entity, ['mlqx']),
-              mlmc: fieldText(entity, ['mlmc', 'name', 'text']),
-              parentId: fieldText(entity, ['parentId']) || parentId,
+              action: 'submit', entity: f.entity, keyValue: editing.keyValue,
+              type: f.type, mlqx: f.mlqx, mlmc: f.mlmc, parentId: f.parentId,
             }, 'Đã lưu mục danh mục bệnh án.').then((r) => { if (r.ok) setEditing(null); });
           }} />
       )}
@@ -350,7 +488,7 @@ export function OutpatientView() {
       {rows.length > 0 && (
         <p className="mt-4 text-sm text-slate-600">{rows.length}{totalOf(list.res) ? ` / ${totalOf(list.res)}` : ''} lượt ngoại trú — bấm dòng để xem bệnh nhân + cây văn bản</p>
       )}
-      <DataTable rows={rows} preferred={['mzh', 'xm', 'xb', 'nl', 'ksmc', 'jzrq', 'zdmc']} maxCols={9}
+      <DataTable rows={rows} preferred={OUTPATIENT_COLS} maxCols={9}
         onRowClick={(r) => setMzh(fieldText(r, ['mzh', 'Mzh']))} />
       {mzh && (
         <>
@@ -360,7 +498,7 @@ export function OutpatientView() {
           <h2 className="mt-5 text-base font-semibold text-slate-900">Cây văn bản ngoại trú</h2>
           <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
             emptyText="Lượt ngoại trú chưa có văn bản bệnh án nào." />
-          <DataTable rows={treeRows} preferred={['blmc', 'docname', 'blrq', 'blzt', 'bllx']} />
+          <DataTable rows={treeRows} preferred={OUTPATIENT_TREE_COLS} />
         </>
       )}
     </>
@@ -385,10 +523,13 @@ export function BasyReport({ data }: { data: Row }) {
   const op = asRows(data.op);
   // Payload phẳng (không có main) vẫn render như cũ để không mất dữ liệu.
   const flat = main ? null : data;
+  // dot-1356: mục lồng hiện key ở h3 — key thuộc denylist dot-1344
+  // (nhạy cảm/kỹ thuật/credential) không render cả mục.
   const nested = flat
     ? Object.entries(flat).filter(
         (entry): entry is [string, Row[]] =>
-          Array.isArray(entry[1]) && entry[1].length > 0 && typeof entry[1][0] === 'object',
+          !isDeniedAutoColumn(entry[0])
+          && Array.isArray(entry[1]) && entry[1].length > 0 && typeof entry[1][0] === 'object',
       )
     : [];
   return (
@@ -410,7 +551,7 @@ export function BasyReport({ data }: { data: Row }) {
       {fee && <DetailList data={fee} title="Viện phí" />}
       {nested.map(([k, rows]) => (
         <section key={k} className="mt-4">
-          <h3 className="text-base font-semibold text-slate-900">{fieldLabel(k)}</h3>
+          <h3 className="text-base font-semibold text-slate-900">{labelOf(k)}</h3>
           <DataTable rows={rows} maxCols={10} />
         </section>
       ))}
@@ -501,6 +642,7 @@ export function TemplateDutyView() {
           {editing !== null && dutyRows[editing] && (
             <EntityForm title={`Sửa phân công dòng ${editing + 1}`} initial={dutyRows[editing]}
               fields={Object.keys(dutyRows[editing]).length === 0 ? sampleFieldsOf(dutyRows) : undefined}
+              fieldKinds={TEMPLATE_DUTY_FIELD_KINDS}
               submitLabel="Áp dụng vào danh sách" busy={busy}
               onCancel={() => setEditing(null)}
               onSubmit={(entity) => {

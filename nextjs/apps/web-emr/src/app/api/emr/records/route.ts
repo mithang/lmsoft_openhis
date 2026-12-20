@@ -45,9 +45,11 @@ export const GET = emrBffGet({
 });
 
 export const POST = emrBffPost({
+  // dot-1407: backend Require zyh + mbbh (mẫu), blmc rỗng thì tự sinh
+  // tên từ mẫu — trước đây BFF bắt blmc mà thả mbbh, ngược Require gốc.
   create: emrAction(
     z.object({
-      zyh: emrReqStr, mbbh: emrStr, blmc: emrReqStr, bllx: emrStr,
+      zyh: emrReqStr, mbbh: emrReqStr, blmc: emrStr, bllx: emrStr,
       html: emrHtml, docData: emrDocData,
     }),
     (q, ctx) => createRecord(q.zyh, q.mbbh, q.blmc, q.bllx, q.html, q.docData, ctx),
@@ -67,7 +69,8 @@ export const POST = emrBffPost({
     (q, ctx) => mergeRecords(q.zyh, q.blids, ctx),
   ),
   lock: emrAction(
-    z.object({ blid: emrReqStr, bllx: emrStr, isLock: z.boolean() }),
+    // dot-1407: isLock int 1=khóa/2=mở như gốc, không phải boolean.
+    z.object({ blid: emrReqStr, bllx: emrStr, isLock: z.union([z.literal(1), z.literal(2)]) }),
     (q, ctx) => lockRecord(q.blid, q.bllx, q.isLock, ctx),
   ),
   commit: emrAction(z.object({ zyh: emrReqStr }), (q, ctx) => commitRecord(q.zyh, ctx)),

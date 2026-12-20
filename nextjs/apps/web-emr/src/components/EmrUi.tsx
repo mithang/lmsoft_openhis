@@ -1,11 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode,
+} from 'react';
 import { fieldLabel } from '@his-next/i18n';
 import { cellText } from '@/lib/emr-record';
 import {
-  applyEntityEdits, pickColumns, scalarEntries, type EmrUiRow,
+  applyEntityEdits, detailEntries, emrFieldLabel, emrFieldLabelOverride, entityFieldKindError, fieldText,
+  pickColumns, scalarEntries, type EmrFieldKinds, type EmrUiRow,
 } from '@/lib/emr-ui-helpers';
+
+/** dot-1344: nhãn cục bộ EMR trước, map chung i18n sau. */
+const labelOf = (key: string) => emrFieldLabel(key, fieldLabel);
 
 /**
  * UI dùng chung EMR dot-145: fetch BFF /api/emr/*, 4 trạng thái
@@ -143,11 +149,13 @@ export function State({
 
 /** Bảng dữ liệu thật: cột chọn từ trường thật, cuộn ngang trong khung. */
 export function DataTable({
-  rows, preferred = [], maxCols = 8, actions, onRowClick,
+  rows, preferred = [], maxCols = 8, actions, onRowClick, fieldLabels,
 }: {
   rows: Row[];
   preferred?: string[];
   maxCols?: number;
+  /** Nhãn theo ngữ cảnh lưới (dot-1475): khóa trùng tên khác nghĩa, vd ysmc Blys. */
+  fieldLabels?: Record<string, string>;
   actions?: (row: Row) => ReactNode;
   onRowClick?: (row: Row) => void;
 }) {
@@ -159,7 +167,7 @@ export function DataTable({
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             {cols.map((c) => (
-              <th key={c} className="whitespace-nowrap px-3 py-2 font-medium">{fieldLabel(c)}</th>
+              <th key={c} className="whitespace-nowrap px-3 py-2 font-medium">{emrFieldLabelOverride(c, fieldLabels, fieldLabel)}</th>
             ))}
             {actions ? <th className="whitespace-nowrap px-3 py-2 font-medium">Thao tác</th> : null}
           </tr>
@@ -172,8 +180,8 @@ export function DataTable({
               onClick={onRowClick ? () => onRowClick(r) : undefined}
             >
               {cols.map((c) => (
-                <td key={c} className="max-w-[16rem] truncate whitespace-nowrap px-3 py-2" title={cellText(r[c])}>
-                  {cellText(r[c])}
+                <td key={c} className="max-w-[16rem] truncate whitespace-nowrap px-3 py-2" title={cellText(r[c], c)}>
+                  {cellText(r[c], c)}
                 </td>
               ))}
               {actions ? (
@@ -189,12 +197,14 @@ export function DataTable({
   );
 }
 
-/** Danh sách cặp trường/giá trị của 1 object thật (trang bìa, form, meta…). */
+/**
+ * Danh sách cặp trường/giá trị của 1 object thật (trang bìa, form, meta…).
+ * dot-1356: detailEntries strip trường nhạy cảm/kỹ thuật (denylist dot-1344)
+ * khỏi hiển thị; EntityForm bên dưới giữ nguyên trường sửa (ranh giới rõ).
+ */
 export function DetailList({ data, title }: { data: Row | null; title?: string }) {
   if (!data) return null;
-  const entries = Object.entries(data).filter(
-    ([, v]) => v !== null && v !== '' && typeof v !== 'object',
-  );
+  const entries = detailEntries(data);
   if (entries.length === 0) return null;
   return (
     <section className="mt-4">
@@ -202,8 +212,8 @@ export function DetailList({ data, title }: { data: Row | null; title?: string }
       <dl className="mt-2 grid grid-cols-1 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
         {entries.map(([k, v]) => (
           <div key={k} className="flex min-w-0 justify-between gap-4 border-b border-slate-100 pb-1">
-            <dt className="shrink-0 text-slate-500">{fieldLabel(k)}</dt>
-            <dd className="min-w-0 break-words text-right font-medium">{cellText(v)}</dd>
+            <dt className="shrink-0 text-slate-500">{labelOf(k)}</dt>
+            <dd className="min-w-0 break-words text-right font-medium">{cellText(v, k)}</dd>
           </div>
         ))}
       </dl>
@@ -212,7 +222,7 @@ export function DetailList({ data, title }: { data: Row | null; title?: string }
 }
 
 export function Field({
-  label, value, onChange, type = 'text', placeholder, required, options,
+  label, value, onChange, type = 'text', placeholder, required, options, onClick, onKeyDown,
 }: {
   label: string;
   value: string;
@@ -221,6 +231,9 @@ export function Field({
   placeholder?: string;
   required?: boolean;
   options?: { value: string; label: string }[];
+  /** dot-1498: floating selector gốc kích hoạt khi click input. */
+  onClick?: () => void;
+  onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
 }) {
   return (
     <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600">
@@ -228,6 +241,9 @@ export function Field({
       {type === 'textarea' ? (
         <textarea required={required} rows={3} className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       ) : type === 'checkbox' ? (
+        // dot-1446: preload nhận cả 'true' (dạng gốc khi ghi) lẫn '1'
+        // (dạng cũ trong DB) như formSerialize gốc; toggle gửi
+        // 'true'/'false' đúng gốc, không phải '1'/'0'.
         <input type="checkbox" className="h-5 w-5" checked={value === 'true' || value === '1'} onChange={(e) => onChange(e.target.checked ? 'true' : 'false')} />
       ) : options ? (
         <select required={required} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -241,6 +257,8 @@ export function Field({
           value={value}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
+          onClick={onClick}
+          onKeyDown={onKeyDown}
         />
       )}
     </label>
@@ -248,11 +266,26 @@ export function Field({
 }
 
 /**
+ * dot-1498 floating selector gốc (newtouchFloatingSelector): click/gõ vào
+ * trường mới tải theo keyword = giá trị hiện tại (không tự tải lúc mount),
+ * chọn dòng gán nhiều trường qua `apply`. Chỉ form khai prop này mới có;
+ * form khác giữ nguyên hành vi.
+ */
+export interface FloatingSelectorConfig {
+  field: string;
+  caption: string;
+  columns: { key: string; label: string }[];
+  /** edits hiện tại cho selector phụ thuộc trường khác (dot-1555 AreValuemc theo ysmxId). */
+  load: (keyword: string, edits: Record<string, string>) => Promise<Row[]>;
+  apply: (row: Row) => Record<string, string>;
+}
+
+/**
  * Form sửa/thêm entity: trường vô hướng thật của dòng đang sửa, hoặc danh
  * sách trường `fields` khi thêm mới. Gửi entity đã gộp (giữ trường lồng).
  */
 export function EntityForm({
-  title, initial, fields, requiredFields, ensureFields, fieldOptions, fieldTypes, submitLabel, busy, onSubmit, onCancel,
+  title, initial, fields, requiredFields, ensureFields, fieldOptions, fieldTypes, fieldKinds, fieldLabels, floatingSelector, floatingSelectors, submitLabel, busy, onSubmit, onCancel,
 }: {
   title: string;
   initial: Row;
@@ -265,12 +298,26 @@ export function EntityForm({
   fieldOptions?: Record<string, { value: string; label: string }[]>;
   /** Type textarea/checkbox theo tên trường gốc (dot-234). */
   fieldTypes?: Record<string, string>;
+  /**
+   * Kiểu DTO đích theo trường (dot-1461): int/decimal validate + convert
+   * số, string giữ mã nguyên văn ('001'). Khai theo đúng DTO của form —
+   * tên trường trùng nhau giữa các DTO có kiểu khác nhau (Px/Id/Zt/qx/NL)
+   * nên không có map toàn cục; không khai thì hành vi cũ.
+   */
+  fieldKinds?: EmrFieldKinds;
+  /** Nhãn theo ngữ cảnh form (dot-1475): khóa trùng tên khác nghĩa, vd xy/nl Hljl. */
+  fieldLabels?: Record<string, string>;
+  /** Floating selector cho 1 trường (dot-1498, vd Table_Name của BlmlAdd). */
+  floatingSelector?: FloatingSelectorConfig;
+  /** Floating selector bổ sung (dot-1555, vd AreValuemc cạnh Element_Name). */
+  floatingSelectors?: FloatingSelectorConfig[];
   submitLabel: string;
   busy: boolean;
   onSubmit: (entity: Row) => void;
   onCancel: () => void;
 }) {
   const baseKeys = fields ?? scalarEntries(initial).map(([k]) => k);
+  const formLabelOf = (key: string) => emrFieldLabelOverride(key, fieldLabels, fieldLabel);
   const canon = (k: string) => baseKeys.find((x) => x.toLowerCase() === k.toLowerCase()) ?? k;
   const requiredKeys = (requiredFields ?? []).map(canon);
   const keys = [...baseKeys, ...[...requiredKeys, ...(ensureFields ?? []).map(canon)].filter((k) => !baseKeys.includes(k))];
@@ -278,6 +325,56 @@ export function EntityForm({
   const [edits, setEdits] = useState<Record<string, string>>(() =>
     Object.fromEntries(keys.map((k) => [k, initial[k] == null ? '' : String(initial[k])])),
   );
+  // dot-1498: panel selector chỉ mở/tải khi người dùng click/gõ vào
+  // trường (clickautotrigger + keyup gốc), không tự tải lúc mount; seq
+  // chặn kết quả keyword cũ ghi đè keyword mới. dot-1555: state/seq
+  // theo từng trường để form chi tiết cấu trúc có 2 selector độc lập
+  // (Element_Name + AreValuemc phụ thuộc ysmxId trong edits).
+  const selectors = [
+    ...(floatingSelector ? [floatingSelector] : []),
+    ...(floatingSelectors ?? []),
+  ];
+  type SelectorState = { open: boolean; rows: Row[]; loading: boolean; error: string };
+  const [selectorStates, setSelectorStates] = useState<Record<string, SelectorState>>({});
+  const selectorSeqRef = useRef<Record<string, number>>({});
+  const patchSelectorState = (key: string, patch: Partial<SelectorState>) =>
+    setSelectorStates((s) => ({
+      ...s,
+      [key]: { open: false, rows: [], loading: false, error: '', ...s[key], ...patch },
+    }));
+  const loadSelector = async (
+    cfg: FloatingSelectorConfig, keyword: string, editsSnapshot: Record<string, string>,
+  ) => {
+    const key = cfg.field.toLowerCase();
+    const seq = (selectorSeqRef.current[key] ?? 0) + 1;
+    selectorSeqRef.current[key] = seq;
+    patchSelectorState(key, { open: true, loading: true, error: '' });
+    try {
+      const rows = await cfg.load(keyword, editsSnapshot);
+      if (seq === selectorSeqRef.current[key]) patchSelectorState(key, { rows });
+    } catch (e) {
+      if (seq === selectorSeqRef.current[key]) {
+        patchSelectorState(key, {
+          rows: [],
+          error: e instanceof Error ? e.message : 'Không tải được danh sách chọn',
+        });
+      }
+    } finally {
+      if (seq === selectorSeqRef.current[key]) patchSelectorState(key, { loading: false });
+    }
+  };
+  const applySelector = (floatingSelector: FloatingSelectorConfig, row: Row) => {
+    const patch = floatingSelector.apply(row);
+    // Gán đúng khóa đang hiện trong form (khác hoa/thường vẫn khớp);
+    // khóa ẩn không hiện (vd Bllx khi fields mẫu thiếu) vẫn vào edits
+    // để payload giữ nguyên như form gốc gửi trường ẩn.
+    setEdits((s) => {
+      const next = { ...s };
+      for (const [k, v] of Object.entries(patch)) next[canon(k)] = v;
+      return next;
+    });
+    patchSelectorState(floatingSelector.field.toLowerCase(), { open: false });
+  };
   return (
     <form
       noValidate
@@ -285,31 +382,119 @@ export function EntityForm({
       onSubmit={(e) => {
         e.preventDefault();
         const missing = requiredKeys.find((k) => !(edits[k] ?? '').trim());
-        if (missing) { setError(`Vui lòng nhập ${fieldLabel(missing)}`); return; }
+        if (missing) { setError(`Vui lòng nhập ${formLabelOf(missing)}`); return; }
+        // dot-1461: '2.5' vào trường int của DTO đích (kể cả trường mới
+        // gốc null) chặn tiếng Việt tại form thay vì lỗi deserialize
+        // backend; decimal nhận '2.5', mã string giữ '001'.
+        const badKind = entityFieldKindError(edits, fieldKinds);
+        if (badKind) {
+          setError(badKind.kind === 'int'
+            ? `Trường ${formLabelOf(badKind.key)} phải là số nguyên`
+            : `Trường ${formLabelOf(badKind.key)} phải là số hợp lệ`);
+          return;
+        }
         // dot-409: trường gốc là số mà nhập chữ/1e999 thì applyEntityEdits gửi
         // nguyên chuỗi hoặc Infinity (JSON thành null) tới POST ghi. Chặn tiếng
-        // Việt trước onSubmit; âm/rỗng giữ nguyên chính sách cũ của EMR.
+        // Việt trước onSubmit; âm giữ nguyên, rỗng (xóa trắng số gốc) thì
+        // applyEntityEdits bỏ field theo dot-1446.
         const badNum = keys.find(
           (k) => typeof initial[k] === 'number' && (edits[k] ?? '').trim() !== '' && !Number.isFinite(Number(edits[k])),
         );
-        if (badNum) { setError(`Trường ${fieldLabel(badNum)} phải là số hợp lệ`); return; }
+        if (badNum) { setError(`Trường ${formLabelOf(badNum)} phải là số hợp lệ`); return; }
         setError('');
-        onSubmit(applyEntityEdits(initial, edits));
+        onSubmit(applyEntityEdits(initial, edits, fieldKinds));
       }}
     >
       <h2 className="text-base font-semibold text-slate-900">{title}</h2>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {keys.map((k) => (
-          <Field
-            key={k}
-            label={fieldLabel(k)}
-            required={requiredKeys.includes(k)}
-            options={fieldOptions?.[k] ?? fieldOptions?.[k.toLowerCase()]}
-            type={fieldTypes?.[k] ?? fieldTypes?.[k.toLowerCase()]}
-            value={edits[k] ?? ''}
-            onChange={(v) => setEdits((s) => ({ ...s, [k]: v }))}
-          />
-        ))}
+        {keys.map((k) => {
+          const floatingSelector = selectors.find(
+            (s) => s.field.toLowerCase() === k.toLowerCase(),
+          );
+          const selectorState = floatingSelector
+            ? selectorStates[floatingSelector.field.toLowerCase()]
+            : undefined;
+          const closeSelector = () => {
+            if (floatingSelector) {
+              patchSelectorState(floatingSelector.field.toLowerCase(), { open: false });
+            }
+          };
+          const field = (
+            <Field
+              label={formLabelOf(k)}
+              required={requiredKeys.includes(k)}
+              options={fieldOptions?.[k] ?? fieldOptions?.[k.toLowerCase()]}
+              type={fieldTypes?.[k] ?? fieldTypes?.[k.toLowerCase()]}
+              value={edits[k] ?? ''}
+              onChange={(v) => {
+                setEdits((s) => ({ ...s, [k]: v }));
+                if (floatingSelector) {
+                  void loadSelector(floatingSelector, v, { ...edits, [k]: v });
+                }
+              }}
+              onClick={floatingSelector
+                ? () => void loadSelector(floatingSelector, edits[k] ?? '', edits)
+                : undefined}
+              onKeyDown={floatingSelector
+                ? (e) => { if (e.key === 'Escape') closeSelector(); }
+                : undefined}
+            />
+          );
+          if (!floatingSelector) {
+            return <div key={k} className="min-w-0">{field}</div>;
+          }
+          return (
+            <div key={k} className="relative min-w-0">
+              {field}
+              {selectorState?.open ? (
+                <div
+                  role="listbox"
+                  aria-label={floatingSelector.caption}
+                  className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-auto rounded border border-slate-300 bg-white shadow-lg"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
+                    <span className="text-sm font-medium text-slate-800">{floatingSelector.caption}</span>
+                    <button type="button" className={ghostCls} onClick={closeSelector}>
+                      Đóng
+                    </button>
+                  </div>
+                  {selectorState.loading ? (
+                    <p className="px-3 py-2 text-sm text-slate-600">Đang tải danh sách…</p>
+                  ) : selectorState.error ? (
+                    <p role="alert" className="px-3 py-2 text-sm text-red-700">Lỗi: {selectorState.error}</p>
+                  ) : selectorState.rows.length === 0 ? (
+                    <p className="px-3 py-2 text-sm text-slate-600">Không có dòng nào khớp từ khóa.</p>
+                  ) : (
+                    <>
+                      <div
+                        className="grid gap-2 border-b border-slate-100 px-3 py-1 text-xs font-medium text-slate-500"
+                        style={{ gridTemplateColumns: `repeat(${floatingSelector.columns.length}, minmax(0, 1fr))` }}
+                      >
+                        {floatingSelector.columns.map((c) => <span key={c.key}>{c.label}</span>)}
+                      </div>
+                      {selectorState.rows.map((row, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          role="option"
+                          aria-selected={false}
+                          className="grid w-full gap-2 px-3 py-2 text-left text-sm text-slate-900 hover:bg-teal-50"
+                          style={{ gridTemplateColumns: `repeat(${floatingSelector.columns.length}, minmax(0, 1fr))` }}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => applySelector(floatingSelector, row)}
+                        >
+                          {floatingSelector.columns.map((c) => (
+                            <span key={c.key} className="min-w-0 break-words">{fieldText(row, [c.key])}</span>
+                          ))}
+                        </button>
+                      ))}
+                    </>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
       {error ? <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
       <div className="mt-4 flex flex-wrap gap-2">

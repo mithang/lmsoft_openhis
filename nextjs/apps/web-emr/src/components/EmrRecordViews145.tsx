@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
-import { fieldText, rowKeyValue, sanitizeRecordHtml } from '@/lib/emr-ui-helpers';
+import {
+  ADVICE_COLS, BASY_BASIC_FIELD_KINDS, BASY_DIAG_FIELD_KINDS, BASY_OP_FIELD_KINDS,
+  BLYS_FIELD_KINDS, BLYS_GRID_COLS, BLYS_TREE_COLS, LIS_PACS_COLS, PAT_COLS, SURGERY_COLS,
+  TREE_COLS, fieldText, isRecordDoc, rowKeyValue, sanitizeRecordHtml,
+  type EmrFieldKinds,
+} from '@/lib/emr-ui-helpers';
 import {
   ConfirmDelete, DataTable, DetailList, EntityForm, Field, LimitNote, Notice, State,
   btnCls, ghostCls, inputCls, rowsOf, totalOf, useBff, useSubmit, type Row,
@@ -16,21 +21,19 @@ import {
  * không giả vờ tương đương. Đọc nội dung không khóa/backup như web gốc.
  */
 
-const PAT_COLS = ['zyh', 'xm', 'xb', 'nl', 'bqmc', 'cwmc', 'ryrq', 'cyrq', 'blh', 'bazt'];
-const TREE_COLS = ['blmc', 'docname', 'blrq', 'blzt', 'bllx', 'blid'];
-
 function treeDocParams(zyh: string, r: Row): string {
   const p = new URLSearchParams({
     zyh,
-    blid: fieldText(r, ['blid', 'BlId', 'Id', 'id']),
+    blid: fieldText(r, ['blid', 'BlId']),
     bllx: fieldText(r, ['bllx', 'Bllx']),
-    blmc: fieldText(r, ['blmc', 'Blmc']),
+    // dot-1332: PatMedRecordTreeVO không có blmc — tên văn bản là Name.
+    blmc: fieldText(r, ['Name', 'name', 'Docname', 'docname']),
   });
   return p.toString();
 }
 
 function isDoc(r: Row): boolean {
-  return fieldText(r, ['IsRoot', 'isRoot']) !== '1' && !!fieldText(r, ['blid', 'BlId', 'Id', 'id']);
+  return isRecordDoc(r);
 }
 
 /** Cây văn bản của 1 bệnh nhân + link soạn/xem/in/gộp. */
@@ -235,11 +238,11 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
         {blid && (
           <>
             <button type="button" className={ghostCls} disabled={busy}
-              onClick={() => void submit('/api/emr/records', { action: 'lock', blid, bllx, isLock: true }, 'Đã khóa văn bản.')}>
+              onClick={() => void submit('/api/emr/records', { action: 'lock', blid, bllx, isLock: 1 }, 'Đã khóa văn bản.')}>
               Khóa văn bản
             </button>
             <button type="button" className={ghostCls} disabled={busy}
-              onClick={() => void submit('/api/emr/records', { action: 'lock', blid, bllx, isLock: false }, 'Đã mở khóa văn bản.')}>
+              onClick={() => void submit('/api/emr/records', { action: 'lock', blid, bllx, isLock: 2 }, 'Đã mở khóa văn bản.')}>
               Mở khóa
             </button>
             <ConfirmDelete label="Xóa văn bản" busy={busy}
@@ -281,13 +284,13 @@ export function MergeView({ initialZyh }: { initialZyh: string }) {
       {docs.length > 0 && (
         <ul className="mt-4 space-y-2">
           {docs.map((d, i) => {
-            const id = fieldText(d, ['blid', 'BlId', 'Id', 'id']);
+            const id = fieldText(d, ['blid', 'BlId']);
             return (
               <li key={i} className="flex min-w-0 items-center gap-2 rounded border border-slate-200 bg-white px-3 py-2 text-sm">
                 <input type="checkbox" checked={selected.has(id)} onChange={() => toggle(id)}
-                  aria-label={`Chọn ${fieldText(d, ['blmc', 'Blmc'])}`} />
+                  aria-label={`Chọn ${fieldText(d, ['Name', 'name', 'Docname', 'docname'])}`} />
                 <span className="min-w-0 break-words">
-                  {fieldText(d, ['blmc', 'Blmc']) || id} · {fieldText(d, ['docname', 'Docname'])} · {fieldText(d, ['blrq', 'Blrq'])}
+                  {fieldText(d, ['Name', 'name', 'Docname', 'docname']) || id} · {fieldText(d, ['docname', 'Docname'])} · {fieldText(d, ['blrq', 'Blrq'])}
                 </span>
               </li>
             );
@@ -382,7 +385,7 @@ export function AdviceView({ initialZyh }: { initialZyh: string }) {
       {rows.length > 0 && (
         <>
           <p className="mt-4 text-sm text-slate-600">{rows.length}{totalOf(res) ? ` / ${totalOf(res)}` : ''} dòng</p>
-          <DataTable rows={rows} preferred={['yzmc', 'yzlx', 'kssj', 'jssj', 'ysmc', 'zt', 'xmmc', 'jyjg']} maxCols={10} />
+          <DataTable rows={rows} preferred={tab === 'advice' ? ADVICE_COLS : LIS_PACS_COLS} maxCols={10} />
         </>
       )}
     </>
@@ -419,11 +422,11 @@ export function BlysView() {
       <h2 className="mt-5 text-base font-semibold text-slate-900">Cây yếu tố bệnh án</h2>
       <State loading={tree.loading} res={tree.res} hasData={treeRows.length > 0}
         emptyText="Chưa có nút cây yếu tố nào cho mã cha đã chọn." />
-      <DataTable rows={treeRows} preferred={['text', 'name', 'ysmc', 'id', 'parentId']} />
+      <DataTable rows={treeRows} preferred={BLYS_TREE_COLS} fieldLabels={{ ysmc: 'Tên phần tử' }} />
       <h2 className="mt-5 text-base font-semibold text-slate-900">Danh sách yếu tố/bác sĩ ghi chép</h2>
       <State loading={grid.loading} res={grid.res} hasData={rows.length > 0}
         emptyText="Không có yếu tố/bác sĩ nào khớp từ khóa." />
-      <DataTable rows={rows} preferred={['ysmc', 'ysbm', 'name', 'code', 'px', 'zt']}
+      <DataTable rows={rows} preferred={BLYS_GRID_COLS} fieldLabels={{ ysmc: 'Tên phần tử' }}
         actions={(r) => (
           <>
             <button type="button" className={ghostCls}
@@ -438,6 +441,8 @@ export function BlysView() {
           title={editing.keyValue ? 'Sửa yếu tố/bác sĩ' : 'Thêm yếu tố/bác sĩ'}
           initial={editing.entity}
           fields={editing.keyValue ? undefined : sampleFields} requiredFields={['ysmc','BackgroundText','DataSource','yscode','AutoUpdate','Readonly','ListSource','TypeName']}
+          fieldKinds={BLYS_FIELD_KINDS}
+          fieldLabels={{ ysmc: 'Tên phần tử' }} /* dot-1475: Blys/Form gốc, khác ysmc='Bác sĩ' lưới bệnh nhân */
           submitLabel="Lưu"
           busy={busy}
           onCancel={() => setEditing(null)}
@@ -551,7 +556,7 @@ export function InpatientView({ initialZyh }: { initialZyh: string }) {
 
 /** Danh sách sửa được (chẩn đoán/phẫu thuật trang bìa): sửa từng dòng, thêm, lưu cả danh sách. */
 export function EditableList({
-  title, rows, onSave, busy, emptyText, requiredFields,
+  title, rows, onSave, busy, emptyText, requiredFields, fieldKinds,
 }: {
   title: string;
   rows: Row[];
@@ -559,6 +564,8 @@ export function EditableList({
   busy: boolean;
   emptyText: string;
   requiredFields?: string[];
+  /** Kiểu DTO đích của dòng (dot-1461): chẩn đoán BasyZdDto / phẫu thuật BasyOpDto. */
+  fieldKinds?: EmrFieldKinds;
 }) {
   const [list, setList] = useState<Row[] | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
@@ -584,6 +591,7 @@ export function EditableList({
       {editing !== null && current[editing] && (
         <EntityForm title={`Sửa dòng ${editing + 1}`} initial={current[editing]}
           fields={Object.keys(current[editing]).length === 0 ? sampleFields : undefined} requiredFields={requiredFields}
+          fieldKinds={fieldKinds}
           submitLabel="Áp dụng vào danh sách" busy={busy}
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
@@ -627,13 +635,13 @@ export function SurgeryView({ initialZyh, editMode }: { initialZyh: string; edit
       <State loading={loading} res={res} hasData={rows.length > 0}
         emptyText="Bệnh án chưa có phẫu thuật/thủ thuật nào trên trang bìa." />
       {editMode ? (
-        <EditableList title="Phẫu thuật trang bìa" rows={rows} busy={busy}
+        <EditableList title="Phẫu thuật trang bìa" rows={rows} busy={busy} fieldKinds={BASY_OP_FIELD_KINDS}
           emptyText="Chưa có dòng phẫu thuật — thêm dòng rồi lưu."
           onSave={(list) => void submit('/api/emr/home', { action: 'submit-op', list },
             'Đã lưu danh sách phẫu thuật trang bìa.')} />
       ) : (
         <>
-          <DataTable rows={rows} preferred={['ssmc', 'ssdm', 'ssrq', 'ssys', 'mzfs', 'ssjb']} maxCols={10} />
+          <DataTable rows={rows} preferred={SURGERY_COLS} maxCols={10} />
           <p className="mt-3 text-sm">
             <Link prefetch={false} className="text-blue-700 underline" href={`/benh-an/phau-thuat/soan?zyh=${encodeURIComponent(applied.zyh)}`}>
               Soạn/sửa phẫu thuật trang bìa
@@ -676,6 +684,7 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
       )}
       {mainRow && editingBasic && (
         <EntityForm title="Sửa thông tin cơ bản trang bìa" initial={mainRow} requiredFields={['XM','JKKH','GJ','MZ','GG','NL','ZY','DH','XZZYB','GZDWJDZ','DWDH','DWYB','LXRXM','GX','LXRDH','LXRDZ','RYTJ','RYSJ']}
+          fieldKinds={BASY_BASIC_FIELD_KINDS}
           submitLabel="Lưu trang bìa" busy={busy}
           onCancel={() => setEditingBasic(false)}
           onSubmit={(vo) => {
@@ -687,12 +696,14 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
       <State loading={diag.loading} res={diag.res} hasData={rowsOf(diag.res).length > 0}
         emptyText="Trang bìa chưa có chẩn đoán." />
       <EditableList title="Chẩn đoán trang bìa" rows={rowsOf(diag.res)} busy={busy} requiredFields={['JBDM','JBMC']}
+        fieldKinds={BASY_DIAG_FIELD_KINDS}
         emptyText="Chưa có dòng chẩn đoán — thêm dòng rồi lưu."
-        onSave={(list) => void submit('/api/emr/home', { action: 'submit-diag', list },
+        onSave={(list) => void submit('/api/emr/home', { action: 'submit-diag', list, zyh: applied },
           'Đã lưu chẩn đoán trang bìa.')} />
       <State loading={op.loading} res={op.res} hasData={rowsOf(op.res).length > 0}
         emptyText="Trang bìa chưa có phẫu thuật." />
       <EditableList title="Phẫu thuật trang bìa" rows={rowsOf(op.res)} busy={busy} requiredFields={['SSJCZBM','SZ','SSJCZRQ']}
+        fieldKinds={BASY_OP_FIELD_KINDS}
         emptyText="Chưa có dòng phẫu thuật — thêm dòng rồi lưu."
         onSave={(list) => void submit('/api/emr/home', { action: 'submit-op', list },
           'Đã lưu phẫu thuật trang bìa.')} />
