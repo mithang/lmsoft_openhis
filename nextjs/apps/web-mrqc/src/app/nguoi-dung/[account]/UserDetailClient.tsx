@@ -22,7 +22,10 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
+  // dot-1865 (fix-forward verify dot-1860): giá trị toàn khoảng trắng
+  // (cột char đệm hệ gốc) là trống như '' — hiện '—', giá trị thật giữ
+  // nguyên văn kể cả đệm hai đầu, số 0 giữ '0'.
+  if (v === null || v === undefined || String(v).trim() === '') return '—';
   return String(v);
 }
 
@@ -101,7 +104,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={row.departmentName?.trim() ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
         <Field
           label="Tên tổ chức"
@@ -110,7 +113,7 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Ngôn ngữ" value={text(row.languageType)} />
         <Field
           label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
+          value={`${lockText(row.locked)}${row.zt?.trim() ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
         />
       </dl>
 

@@ -32,7 +32,10 @@ interface ListResponse {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
+  // dot-1865 (fix-forward verify dot-1860): giá trị toàn khoảng trắng
+  // (cột char đệm hệ gốc) là trống như '' — hiện '—', giá trị thật giữ
+  // nguyên văn kể cả đệm hai đầu, số 0 giữ '0'.
+  if (v === null || v === undefined || String(v).trim() === '') return '—';
   return String(v);
 }
 
@@ -132,8 +135,10 @@ export function UsersClient() {
       }
       const seen = new Map<string, string>();
       for (const row of body.data) {
-        if (row.departmentCode && !seen.has(row.departmentCode)) {
-          seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
+        if (row.departmentCode?.trim() && !seen.has(row.departmentCode)) {
+          // dot-1865: tên khoa toàn khoảng trắng không được thành nhãn
+          // option trắng — rơi về mã khoa như khi tên vắng.
+          seen.set(row.departmentCode, row.departmentName?.trim() ? row.departmentName : row.departmentCode);
         }
       }
       setDeptOptions(
@@ -324,7 +329,7 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                r.departmentName ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                r.departmentName?.trim() ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
             },
             {
               key: 'org',
@@ -337,7 +342,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt !== null && r.zt !== undefined && r.zt !== '' ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {r.zt?.trim() ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
                 </span>
               ),
             },
