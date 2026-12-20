@@ -52,7 +52,10 @@ async function dispatch(
   if (!ctx) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const kind = allowlist[action];
+  // dot-520 (carry dot-511): chỉ own-property mới là action hợp lệ —
+  // `allowlist[action]` trần lấy thuộc tính kế thừa (constructor/toString/
+  // __proto__…) truthy nên lọt qua 403 tới callHerp upstream.
+  const kind = Object.hasOwn(allowlist, action) ? allowlist[action] : undefined;
   if (!kind) {
     return withSessionRefresh(
       req,

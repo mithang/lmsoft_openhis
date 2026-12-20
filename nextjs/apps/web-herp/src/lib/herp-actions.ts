@@ -87,9 +87,27 @@ export const HERP_WRITE_ACTIONS: Record<string, HerpResultKind> = {
  * hoa-thường nên `ORGANIZEID`/`USERCODE` lồng trong entity vẫn phải bỏ. */
 export const HERP_FORBIDDEN_FIELDS = new Set([
   'appid', 'token', 'tokentype', 'timestamp',
-  'organizeid', 'usercode', 'rygh', 'username', 'deptcode', 'deptname',
+  // dot-520 (carry dot-511): topOrganizeId cũng là identity org client
+  // không được khai (server tự truyền từ session; giá trị server-side
+  // trong herp-api không qua sanitize nên không bị ảnh hưởng).
+  'organizeid', 'toporganizeid', 'usercode', 'rygh', 'username', 'deptcode', 'deptname',
   'staffid',
 ]);
+
+/** dot-520 (carry dot-511): đệ quy cả mảng lồng trong mảng
+ * (`[[{OrganizeId}]]`) — trước đây chỉ object trực tiếp trong mảng mới
+ * được lọc, identity lồng sâu hơn giữ nguyên. Mỗi cấp mảng vẫn giới hạn
+ * 1000 phần tử; primitive giữ nguyên như hành vi cũ. */
+function sanitizeHerpArray(arr: unknown[], key: string): unknown[] {
+  if (arr.length > 1000) throw new Error(`Tham số ${key} quá nhiều phần tử`);
+  return arr.map((item) => {
+    if (Array.isArray(item)) return sanitizeHerpArray(item, key);
+    if (item && typeof item === 'object') {
+      return sanitizeHerpPayload(item as Record<string, unknown>);
+    }
+    return item;
+  });
+}
 
 /** Lọc payload client: bỏ trường cấm, bỏ chuỗi rỗng cho trường ngày, giới hạn kích thước. */
 export function sanitizeHerpPayload(input: Record<string, unknown>): Record<string, unknown> {
@@ -105,13 +123,9 @@ export function sanitizeHerpPayload(input: Record<string, unknown>): Record<stri
     } else if (typeof v === 'number' || typeof v === 'boolean') {
       out[k] = v;
     } else if (Array.isArray(v)) {
-      if (v.length > 1000) throw new Error(`Tham số ${k} quá nhiều phần tử`);
-      // dot-183: entity trong mảng/object lồng cũng bỏ identity client khai.
-      out[k] = v.map((item) =>
-        item && typeof item === 'object' && !Array.isArray(item)
-          ? sanitizeHerpPayload(item as Record<string, unknown>)
-          : item,
-      );
+      // dot-183 + dot-520: entity trong mảng/object lồng (kể cả mảng
+      // lồng mảng) cũng bỏ identity client khai.
+      out[k] = sanitizeHerpArray(v, k);
     } else if (typeof v === 'object') {
       out[k] = sanitizeHerpPayload(v as Record<string, unknown>);
     }
