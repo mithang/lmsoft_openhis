@@ -24,3 +24,15 @@ export function identityText(v: unknown): string {
 export function isNonFiniteText(s: string): boolean {
   return /^[+-]?(Infinity|NaN)$/.test(s.trim());
 }
+
+/** dot-2063: giá trị khởi tạo ô sửa form — chuỗi nguyên văn (không
+ * trim, giữ '001'/khoảng trắng có nghĩa), số hữu hạn và bool hợp lệ
+ * (checkbox/'true' gốc EMR) thành chữ; object/mảng/NaN/Infinity ->
+ * '' như thiếu dữ liệu thay vì '[object Object]'/'true' giả rồi Lưu
+ * ghi đè bản ghi thật. */
+export function scalarFormText(v: unknown): string {
+  if (typeof v === 'string') return v;
+  if (typeof v === 'boolean') return String(v);
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '';
+}

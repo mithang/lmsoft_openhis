@@ -19,6 +19,8 @@
  * Danh sách rỗng = tài khoản chưa được gán kho: select rỗng trung thực,
  * trường bắt buộc chặn gửi — đúng gốc khi CurrentYfbm trống, không bịa kho.
  */
+import { identityText } from './identity-text';
+
 export const YFBM_OPTIONS_ENDPOINT = '/api/PharmacyDrugStorage/PharmacyDepartmentList';
 
 /** Props dùng chung cho field/filter kho trong ParityPanel/StockActionPanel. */
@@ -47,10 +49,12 @@ export function toSelectOptions(
   const seen = new Set<string>();
   const out: SelectOption[] = [];
   for (const row of data as Record<string, unknown>[]) {
-    const value = row?.[idField] == null ? '' : String(row[idField]).trim();
+    // dot-2063: mã kho rác bỏ dòng — mảng ['0001'] không thành kho
+    // thật chọn/gửi được, object không thành '[object Object]'.
+    const value = identityText(row?.[idField]);
     if (!value || seen.has(value)) continue;
     seen.add(value);
-    const label = row?.[textField] == null ? '' : String(row[textField]).trim();
+    const label = identityText(row?.[textField]);
     out.push({ value, label: label || value });
   }
   return out;

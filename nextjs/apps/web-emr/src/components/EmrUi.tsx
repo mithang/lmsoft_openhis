@@ -5,6 +5,7 @@ import {
 } from 'react';
 import { fieldLabel, friendlyErrorMessage } from '@his-next/i18n';
 import { cellText } from '@/lib/emr-record';
+import { scalarFormText } from '@/lib/identity-text';
 import {
   applyEntityEdits, detailEntries, eligibleColumnCount, emrFieldLabel, emrFieldLabelOverride, entityFieldKindError, fieldText,
   pickColumns, scalarEntries, type EmrFieldKinds, type EmrUiRow,
@@ -332,7 +333,10 @@ export function EntityForm({
   const keys = [...baseKeys, ...[...requiredKeys, ...(ensureFields ?? []).map(canon)].filter((k) => !baseKeys.includes(k))];
   const [error, setError] = useState('');
   const [edits, setEdits] = useState<Record<string, string>>(() =>
-    Object.fromEntries(keys.map((k) => [k, initial[k] == null ? '' : String(initial[k])])),
+    // dot-2063: trường khai tường minh mà giá trị object/mảng/
+    // Infinity thành '' thay '[object Object]' trong ô sửa rồi
+    // Lưu ghi đè; bool/chuỗi nguyên văn/số hữu hạn giữ như cũ.
+    Object.fromEntries(keys.map((k) => [k, scalarFormText(initial[k])])),
   );
   // dot-1498: panel selector chỉ mở/tải khi người dùng click/gõ vào
   // trường (clickautotrigger + keyup gốc), không tự tải lúc mount; seq

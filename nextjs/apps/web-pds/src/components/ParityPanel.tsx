@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { foldSearchText, formatCellValue, formatNumber2, friendlyErrorMessage } from '@his-next/i18n';
 import { fetchParityOptions } from '@/lib/yfbm-options';
+import { identityText, scalarFormText } from '@/lib/identity-text';
 
 /**
  * dot-150 — bảng + form dùng chung cho các trang parity PDS.
@@ -500,7 +501,9 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
     }
     setForm(
       Object.fromEntries(
-        (config.formFields ?? []).map((f) => [f.name, source[f.name] == null ? '' : String(source[f.name])]),
+        // dot-2063: ô sửa từ bản ghi thật — object/mảng/Infinity
+        // thành '' thay '[object Object]' rồi Lưu ghi đè.
+        (config.formFields ?? []).map((f) => [f.name, scalarFormText(source[f.name])]),
       ),
     );
     setFormOpen(true);
@@ -644,11 +647,16 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
     return (actions ?? [])
       .filter(
         (a) =>
-          (!a.when || a.when.values.includes(String(row[a.when.field] ?? ''))) &&
+          // dot-2063: trạng thái rác (mảng ['1']/bool/object) không
+          // khớp when để hiện nút ghi; whenEmpty chỉ rỗng thật
+          // (null/undefined/chuỗi trắng) — mảng [''] không còn đếm
+          // là trống để hiện nút bổ sung ghi đè.
+          (!a.when || a.when.values.includes(identityText(row[a.when.field]))) &&
           (!a.whenEmpty ||
             row[a.whenEmpty] === null ||
             row[a.whenEmpty] === undefined ||
-            String(row[a.whenEmpty]).trim() === ''),
+            (typeof row[a.whenEmpty] === 'string' &&
+              (row[a.whenEmpty] as string).trim() === '')),
       )
       .map((a) => (
         <button
@@ -688,7 +696,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                 ) : null}
                 {config.deleteEndpoint &&
                 (!config.deleteWhen ||
-                  config.deleteWhen.values.includes(String(row[config.deleteWhen.field] ?? ''))) ? (
+                  config.deleteWhen.values.includes(identityText(row[config.deleteWhen.field]))) ? (
                   <button type="button" className="text-red-700 underline" onClick={() => void remove(row)}>
                     {config.deleteButtonLabel ?? 'Xóa'}
                   </button>
@@ -873,7 +881,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
           loading={loading}
           emptyTitle={config.emptyTitle ?? 'Chưa có dữ liệu'}
           emptyDescription="Không có bản ghi nào khớp điều kiện lọc."
-          getRowKey={(row, i) => String(row[config.rowKey] ?? i)}
+          getRowKey={(row, i) => identityText(row[config.rowKey]) || String(i)}
         />
       </div>
 
@@ -909,8 +917,8 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         <div className="mt-6">
           <h2 className="text-base font-semibold text-slate-900">
             {config.detail.title}
-            {detailRow && config.detail.labelField && detailRow[config.detail.labelField]
-              ? ` — ${String(detailRow[config.detail.labelField])}`
+            {detailRow && config.detail.labelField && identityText(detailRow[config.detail.labelField])
+              ? ` — ${identityText(detailRow[config.detail.labelField])}`
               : ''}
           </h2>
           {!detailRow ? (
@@ -951,7 +959,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                   loading={detailLoading}
                   emptyTitle={config.detail.emptyTitle ?? 'Chưa có chi tiết'}
                   emptyDescription="Dòng đã chọn không có chi tiết nào."
-                  getRowKey={(row, i) => String(row[config.detail!.rowKey] ?? i)}
+                  getRowKey={(row, i) => identityText(row[config.detail!.rowKey]) || String(i)}
                 />
               </div>
             </>

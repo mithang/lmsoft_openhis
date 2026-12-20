@@ -32,6 +32,18 @@ function treeDocParams(zyh: string, r: Row): string {
   return p.toString();
 }
 
+/**
+ * dot-2063: HTML văn bản chỉ nhận chuỗi thật (null/undefined = rỗng).
+ * Trước đây String(html) biến object thành '[object Object]' nạp vào
+ * editor — bấm Lưu ghi đè nội dung văn bản thật bằng chuỗi rác đó;
+ * mảng/bool/số cũng thành nội dung giả. Rác -> null để báo lỗi và
+ * giữ nguyên editor, không nạp.
+ */
+function recordHtml(v: unknown): string | null {
+  if (v == null) return '';
+  return typeof v === 'string' ? v : null;
+}
+
 function isDoc(r: Row): boolean {
   return isRecordDoc(r);
 }
@@ -155,18 +167,22 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
     if (!blid) { setMsg({ ok: false, text: 'Chưa chọn văn bản (blid rỗng) — chọn từ cây hoặc soạn mới từ mẫu.' }); return; }
     const r = await fetch(`/api/emr/records?${new URLSearchParams({ action: 'content', blid, bllx, zyh })}`);
     const j = await r.json();
-    if (j.ok) { applyHtml(String(j.data?.html ?? '')); setMsg({ ok: true, text: 'Đã nạp nội dung văn bản thật từ hệ thống.' }); }
+    const loadedHtml = j.ok ? recordHtml(j.data?.html) : null;
+    if (j.ok && loadedHtml !== null) { applyHtml(loadedHtml); setMsg({ ok: true, text: 'Đã nạp nội dung văn bản thật từ hệ thống.' }); }
+    else if (j.ok) setMsg({ ok: false, text: 'Nội dung văn bản trả về không hợp lệ — không nạp vào trình soạn để tránh ghi đè.' });
     else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
   };
   const loadTemplate = async () => {
     if (!mbbh) { setMsg({ ok: false, text: 'Chưa chọn mẫu (mbbh rỗng).' }); return; }
     const r = await fetch(`/api/emr/records?${new URLSearchParams({ action: 'template-content', mbbh, zyh })}`);
     const j = await r.json();
-    if (j.ok) {
-      applyHtml(String(j.data?.html ?? ''));
+    const tplHtml = j.ok ? recordHtml(j.data?.html) : null;
+    if (j.ok && tplHtml !== null) {
+      applyHtml(tplHtml);
       setBlid('');
       setMsg({ ok: true, text: 'Đã nạp HTML mẫu (không sửa mẫu gốc) — lưu sẽ tạo văn bản mới cho bệnh nhân.' });
-    } else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
+    } else if (j.ok) setMsg({ ok: false, text: 'HTML mẫu trả về không hợp lệ — không nạp vào trình soạn.' });
+    else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
   };
   useEffect(() => {
     if (initial.blid) void loadContent();
@@ -270,7 +286,7 @@ export function MergeView({ initialZyh }: { initialZyh: string }) {
   const merge = async () => {
     const res = await submit('/api/emr/records',
       { action: 'merge', zyh: treeZyh, blids: [...selected] }, 'Đã gộp nội dung các văn bản đã chọn (đọc-only).');
-    if (res.ok) setMerged(String((res.data as Row | undefined)?.html ?? ''));
+    if (res.ok) setMerged(recordHtml((res.data as Row | undefined)?.html) ?? '');
   };
   return (
     <>
@@ -326,7 +342,7 @@ export function PreviewView({ initial, printMode }: { initial: Record<string, st
   );
   const { res, loading } = useBff(url);
   const data = (res?.data ?? null) as Row | null;
-  const html = data ? String(data.html ?? '') : '';
+  const html = data ? (recordHtml(data.html) ?? '') : '';
   return (
     <>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => {

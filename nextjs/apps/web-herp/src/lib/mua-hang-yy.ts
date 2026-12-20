@@ -1,5 +1,6 @@
 import type { ChungTuColumn } from '@/lib/chung-tu';
 import { herpVietnamFirstOfMonth, herpVietnamToday } from '@/lib/herp-date';
+import { identityText } from './identity-text';
 
 /**
  * Tra cứu YY động (dot-1467) — thay lưới tự suy tối đa 8 cột + ô qybm
@@ -420,11 +421,11 @@ export function mapYySupplierOptions(data: unknown): YySupplierOption[] {
   for (const row of rows) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
     const r = row as Record<string, unknown>;
-    if (r.py == null || String(r.py).trim() === '') continue;
-    const py = String(r.py);
-    const name = r.name == null || String(r.name).trim() === ''
-      ? py
-      : String(r.name);
+    // dot-2063: py rác bỏ dòng — mảng ['ABC'] không thành QYBM gửi
+    // tra cứu mua sắm tập trung, object không thành '[object Object]'.
+    const py = identityText(r.py);
+    if (!py) continue;
+    const name = identityText(r.name) || py;
     out.push({ py, name });
   }
   return out;

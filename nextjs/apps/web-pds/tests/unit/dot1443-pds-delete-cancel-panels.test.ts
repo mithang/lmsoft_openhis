@@ -49,7 +49,8 @@ describe('dot-1443 PDS delete/cancel/state panels', () => {
     expect(panel).toContain('deleteNotice?: string;');
     expect(panel).toContain('deleteWhen?: { field: string; values: string[] };');
     expect(panel).toContain(
-      'config.deleteWhen.values.includes(String(row[config.deleteWhen.field] ?? \'\'))',
+      // dot-2063: trạng thái rác không khớp deleteWhen (identityText).
+      'config.deleteWhen.values.includes(identityText(row[config.deleteWhen.field]))',
     );
     expect(panel).toContain("{config.deleteButtonLabel ?? 'Xóa'}");
     expect(panel).toContain("setNotice(config.deleteNotice ?? 'Đã xóa.');");
