@@ -220,9 +220,11 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
       'danh-muc-thuoc/page.tsx:mzzybz',
       'danh-muc-thuoc/page.tsx:zfxz',
       'du-lieu-co-ban/cach-dung-thuoc/page.tsx:yplx',
-      'du-lieu-co-ban/khoa/page.tsx:mzzybz',
       'du-lieu-co-ban/khoa/page.tsx:RevokeYB',
       'du-lieu-co-ban/khoa/page.tsx:UploadYB',
+      // dot-1822 fix-forward verify dot-1815: sort JS code-unit
+      // 'R'/'U' < 'm' nên mzzybz đứng sau RevokeYB/UploadYB.
+      'du-lieu-co-ban/khoa/page.tsx:mzzybz',
       // dot-1815: AllowEdit ItemsData cột-only hideInForm.
       'du-lieu-co-ban/ma-loi/page.tsx:AllowEdit',
       'du-lieu-co-ban/nhom-thu-phi/page.tsx:dllb',
@@ -275,7 +277,7 @@ describe('dot-1366 cellDisplayValue', () => {
 
   it('render bảng dùng cellDisplayValue + cột mang valueLabels từ field', () => {
     expect(client).toContain(
-      'cellDisplayValue({ name: c.key, valueLabels: c.valueLabels }, row[c.key])',
+      'cellDisplayValue({ name: c.key, valueLabels: c.valueLabels, displayDecimals: c.displayDecimals }, row[c.key])',
     );
     expect(client).toContain('valueLabels: f.valueLabels');
   });

@@ -119,6 +119,12 @@ export interface BaseField {
    * (`value.replace(/[^0-9.]/g,'')`); giá trị cũ nạp sửa không
    * đụng ô giữ nguyên. Xem lib/input-format. */
   decimalOnly?: boolean;
+  /** dot-1822: cột bảng định dạng số thập phân cố định như
+   * formatter "number" + formatoptions gốc (dj SysChargeItem
+   * decimalPlaces 2/defaultValue '0.00', lsj SysMedicine
+   * decimalPlaces 4/defaultValue '0.0000'); chỉ hiển thị cột,
+   * form/payload giữ nguyên. Xem cellDisplayValue. */
+  displayDecimals?: number;
 }
 
 /** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
@@ -131,9 +137,12 @@ export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideI
  * boolean true/false -> 'true'/'false') thắng; zt giữ nhãn cũ; còn lại
  * formatCellValue (null -> '—', mã lạ giữ nguyên). Chỉ hiển thị.
  * dot-1613: valueLabels[''] (nếu khai) thắng cho null/undefined/rỗng —
- * mirror nhánh else của formatter gốc; field không khai '' giữ '—' cũ. */
+ * mirror nhánh else của formatter gốc; field không khai '' giữ '—' cũ.
+ * dot-1822: displayDecimals (formatter "number" gốc) — số hiện đúng
+ * n chữ số thập phân, ngăn nghìn ',' như jqGrid mặc định,
+ * null/rỗng hiện defaultValue 0.00…; không phải số giữ nguyên. */
 export function cellDisplayValue(
-  field: Pick<BaseField, 'name' | 'valueLabels'>,
+  field: Pick<BaseField, 'name' | 'valueLabels' | 'displayDecimals'>,
   value: unknown,
 ): string {
   if (field.valueLabels) {
@@ -143,6 +152,18 @@ export function cellDisplayValue(
     } else {
       const label = field.valueLabels[String(value)];
       if (label) return label;
+    }
+  }
+  if (field.displayDecimals !== undefined) {
+    if (value === null || value === undefined || value === '') {
+      return (0).toFixed(field.displayDecimals);
+    }
+    const n = typeof value === 'boolean' ? NaN : Number(value);
+    if (Number.isFinite(n)) {
+      const fixed = Math.abs(n).toFixed(field.displayDecimals);
+      const [int, frac] = fixed.split('.');
+      const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return `${n < 0 ? '-' : ''}${grouped}${frac ? `.${frac}` : ''}`;
     }
   }
   if (field.name === 'zt') {
@@ -475,7 +496,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   const columns = useMemo(() => {
-    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels, parentTree: Boolean(f.parentTree), codeSelector: Boolean(f.codeSelector) }));
+    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels, displayDecimals: f.displayDecimals, parentTree: Boolean(f.parentTree), codeSelector: Boolean(f.codeSelector) }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
@@ -485,7 +506,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         if (!keys.includes(k) && !/(^id$|id$|organizeid|creator|modifier|createtime|lastmodify)/i.test(k)) keys.push(k);
       }
     }
-    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined, parentTree: false, codeSelector: false }));
+    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined, displayDecimals: undefined as number | undefined, parentTree: false, codeSelector: false }));
   }, [rows, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -1041,10 +1062,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                         : c.codeSelector
                           ? codeStates[c.key] === 'ready'
                             ? codeDisplayLabel(codeOptions[c.key] ?? [], row[c.key])
-                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels }, row[c.key])
+                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels, displayDecimals: c.displayDecimals }, row[c.key])
                           : config.itemsTypeFilter && c.key === 'ItemId'
                             ? itemsTypeDisplayLabel(treeOptions, row[c.key])
-                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels }, row[c.key])}
+                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels, displayDecimals: c.displayDecimals }, row[c.key])}
                     </td>
                   ))}
                   {hasRowButtons ? (

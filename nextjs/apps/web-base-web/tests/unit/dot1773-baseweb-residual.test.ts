@@ -73,7 +73,7 @@ describe('dot-1773 cxjje digits-only + lsj/pfj blur toFixed(4) như gốc', () =
     expect(charge).not.toContain('blurDecimals');
     const med = read('src/app/danh-muc-thuoc/page.tsx');
     expect(med).toContain(
-      "{ name: 'lsj', label: 'Giá bán lẻ', type: 'number', step: 'any' , required: true, blurDecimals: 4}",
+      "{ name: 'lsj', label: 'Giá bán lẻ', type: 'number', step: 'any' , required: true, blurDecimals: 4, displayDecimals: 4}",
     );
     expect(med).toContain(
       "{ name: 'pfj', label: 'Giá bán buôn', type: 'number', step: 'any', blurDecimals: 4, hideInTable: true }",
