@@ -161,13 +161,17 @@ describe('dot-1393 Herp kho columns tranche 2', () => {
     expect(page('het-han')).toContain("{ name: 'mxyx', label: 'Chỉ tồn hiệu lực', type: 'checkbox', defaultValue: 'true', checkedValue: 'true', uncheckedValue: 'false' }");
     expect(page('ket-chuyen')).toContain('columns: CARRY_OVER_COLUMNS');
     expect(page('ket-chuyen')).toContain("{ label: 'Kết chuyển ngay', action: 'CarryOverProduct'");
-    expect(page('kiem-ke')).toContain('columns: INVENTORY_COLUMNS');
-    // dot-1429: pdId lấy từ phiếu đã chọn ở ô tìm kiếm (gốc ddlRQ),
-    // không phải row (VInventoryInfoEntity không có pdId).
-    expect(page('kiem-ke')).toContain("{ label: 'Hủy kiểm kê', action: 'CancelInventory', paramsFromSearch: { pdId: 'pdId' }");
-    // dot-1440: autoCarryDown từ checkbox mặc định '1' đúng gốc, bỏ '=0' cố định.
-    expect(page('kiem-ke')).toContain("paramsFromSearch: { pdId: 'pdId', autoCarryDown: 'autoCarryDown' }");
-    expect(page('kiem-ke')).not.toContain("autoCarryDown: '=0'");
+    // dot-1314/1320: kiem-ke là KiemKeClient chuyên biệt, không còn
+    // HerpGridView/INVENTORY_COLUMNS ở page (cột khóa ở lib kho-grid).
+    expect(page('kiem-ke')).toContain('<KiemKeClient />');
+    expect(INVENTORY_COLUMNS.length).toBeGreaterThan(0);
+    const kiem = read('src/components/KiemKeClient.tsx');
+    // pdId lấy từ phiếu đã chọn (gốc ddlRQ), không phải row.
+    expect(kiem).toContain("cancelOrEnd('CancelInventory')");
+    expect(kiem).toContain('pdId: Number(pdId)');
+    // dot-1440: autoCarryDown checkbox mặc định checked, gửi '1'/'0'.
+    expect(kiem).toContain("autoCarryDown: autoCarryDown ? '1' : '0'");
+    expect(kiem).not.toContain("autoCarryDown: '=0'");
     expect(page('thong-ke')).toContain('columns: PSI_STATISTICS_COLUMNS');
     expect(page('thong-ke')).toContain("action: 'PsiStatistics'");
     expect(page('ton-kho')).toContain('columns: WAREHOUSE_STORAGE_COLUMNS, detailColumns: WAREHOUSE_STORAGE_DETAIL_COLUMNS');

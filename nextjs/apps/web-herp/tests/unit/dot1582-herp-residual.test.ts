@@ -21,7 +21,7 @@ import { mapHerpSelectOptions } from '@/lib/herp-actions';
  *   ddzt:0, btn_search chỉ kssj/jssj; repo ddzt!=0 mới lọc) -> bỏ ô
  *   text tự chế, không gửi ddzt = 0/tất cả như gốc.
  * - loai parentId: ProductType/Index treeGrid adjacency, colModel
- *   name/remark/zt/CreatorCode/CreateTime (Id/Last*/OrganizeId
+ *   name/remark/zt/CreatorCode/CreateTime (Id/Last…/OrganizeId
  *   hidden, không cột parentId/px) -> bỏ cột GUID parentId + px;
  *   ProductType/Form parentId select bindSelect
  *   GetPatientTreeSelectJson ('' ==Vui lòng chọn==, nhãn Cấp trên)
@@ -96,16 +96,19 @@ describe('dot-1582 Herp residual manual ID filters + parentId', () => {
     const typeIndex = readRepo(`${HERP_WEB}/ProductManage/Views/ProductType/Index.cshtml`);
     expect(typeIndex).toContain('treeGrid: true');
     for (const k of ['name', 'remark', 'zt', 'CreatorCode', 'CreateTime']) {
-      expect(typeIndex).toMatch(new RegExp(`name: '${k}'`));
+      expect(typeIndex).toMatch(new RegExp(`name: ['"]${k}['"]`)); // zt gốc dùng nháy kép
     }
     expect(typeIndex).not.toContain("name: 'parentId'");
     const typeForm = readRepo(`${HERP_WEB}/ProductManage/Views/ProductType/Form.cshtml`);
     expect(typeForm).toContain('<select id="parentId"');
     expect(typeForm).toContain('==Vui lòng chọn==');
     const page = read('src/app/vat-tu/loai/page.tsx');
-    expect(page).toContain(
-      "columns: [{ key: 'name', label: 'Tên loại' }, { key: 'remark', label: 'Ghi chú' }, { key: 'zt', label: 'Hiệu lực', format: ZT_LABELS }, { key: 'CreatorCode', label: 'Người tạo' }, { key: 'CreateTime', label: 'Thời gian tạo' }]",
-    );
+    // dot-1605: nhãn name 'Đơn vị' đúng gốc + cột Sửa lần cuối/
+    // Thời gian sửa lần cuối; vẫn không cột parentId/px.
+    expect(page).toContain("{ key: 'name', label: 'Đơn vị' }, { key: 'remark', label: 'Ghi chú' }");
+    expect(page).toContain("{ key: 'zt', label: 'Hiệu lực', format: ZT_LABELS }");
+    expect(page).toContain("{ key: 'CreatorCode', label: 'Người tạo' }, { key: 'CreateTime', label: 'Thời gian tạo' }");
+    expect(page).toContain("{ key: 'LastModifierCode', label: 'Sửa lần cuối' }, { key: 'LastModifyTime', label: 'Thời gian sửa lần cuối' }");
     expect(page).not.toContain("key: 'parentId'");
     expect(page).not.toContain("key: 'px'");
     expect(page).toContain(

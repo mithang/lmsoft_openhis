@@ -90,9 +90,10 @@ describe('dot-1540 Herp residual ack/kfList/lai-lo', () => {
     const views = read('src/components/HerpViews.tsx');
     expect(views).toContain('optionsDependsOn?: string');
     expect(views).toContain('reloadDependentOptions');
-    expect(views).toContain(
-      'await bffGet(f.optionsAction as string, { [changedName]: changedValue })',
-    );
+    // optionsActionByParentValue/optionsDependsParam (dot-1686+):
+    // action theo giá trị cha, param cha đổi tên được.
+    expect(views).toContain('await bffGet(action, f.optionsActionByParentValue');
+    expect(views).toContain(': { [f.optionsDependsParam ?? changedName]: changedValue })');
     expect(views).toContain('paramsFromSearchOptional?:');
     // Merge 1320 (CONDITIONAL): chọn kho port vào KiemKeClient —
     // CurrentUserKfList kfId/kfName, tự chọn kho đầu, đổi kho nạp lại

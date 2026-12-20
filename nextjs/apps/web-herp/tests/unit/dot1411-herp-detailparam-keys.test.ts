@@ -55,9 +55,12 @@ function detailPayload(
 describe('dot-1411 Herp detailParam keys cap-phat/ton-kho', () => {
   it('showDetail: giá trị lấy từ row[idField], tên param là detailParam', () => {
     const views = read('src/components/HerpViews.tsx');
+    // detailParamsFromSearch (dot-16xx) cộng param phụ có điều kiện,
+    // khóa chính vẫn [detailParam] = row[idField] ?? row[param].
     expect(views).toContain(
-      "bffGet(config.detailAction, { [param]: fmt(row[idField] ?? row[param] ?? '') })",
+      "const detailParams: Record<string, string> = { [param]: fmt(row[idField] ?? row[param] ?? '') };",
     );
+    expect(views).toContain('const data = await bffGet(config.detailAction, detailParams);');
     expect(views).toContain("const idField = config.idField ?? 'Id';");
   });
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RECEIPT_DJLX_OPTIONS } from '@/lib/chung-tu';
+import { wrapHerpParamPayload } from '@/lib/herp-actions';
 
 /**
  * dot-1362 (xếp chồng dot-1358): lọc djlx mặc định 3 trang kho.
@@ -55,10 +56,13 @@ describe('dot-1362 Herp kho djlx default filter', () => {
   });
 
   it('BFF bọc djlx vào param (contract CrkdjSearchParamDTO)', () => {
+    // dot-1658: wrap chuyển từ herp-bff sang HERP_PARAM_WRAP ở
+    // herp-actions (dùng chung dateEndKeys); BFF vẫn gọi helper.
     const bff = read('src/lib/herp-bff.ts');
-    expect(bff).toContain("action === 'ReceiptMain'");
-    expect(bff).toMatch(/\[[^\]]*'djlx'[^\]]*\]/);
-    expect(bff).toContain('payload.param = param');
+    expect(bff).toContain('wrapHerpParamPayload(action, payload);');
+    const payload: Record<string, unknown> = { djlx: '3', page: 1, rows: 20 };
+    wrapHerpParamPayload('ReceiptMain', payload);
+    expect(payload).toEqual({ page: 1, rows: 20, param: { djlx: '3' } });
   });
 
   it('HerpViews: mặc định nạp lần đầu, chọn Tất cả/loại khác ghi đè được', () => {
@@ -67,13 +71,13 @@ describe('dot-1362 Herp kho djlx default filter', () => {
     expect(views.match(/f\.defaultValue != null/g)?.length).toBeGreaterThanOrEqual(2);
     // Select tự thêm Tất cả='' (gốc ddlDJLX "Tất cả"); giá trị rỗng bị
     // bỏ khi dựng params nên không gửi djlx -> xem mọi loại.
-    expect(views).toContain('<option value="">Tất cả</option>');
-    expect(views).toContain('if (v.trim()) params[k] = v.trim()');
+    expect(views).toContain('<option value="">{f.optionsEmptyLabel ?? \'Tất cả\'}</option>');
+    expect(views).toContain('if (v.trim() && !excludedFromSearch.has(k)) params[k] = v.trim();');
   });
 
   it('trang chung-tu giữ chọn djlx không mặc định (Query gốc)', () => {
     const src = read('src/app/chung-tu/page.tsx');
-    expect(src).toContain("{ name: 'djlx', label: 'Loại chứng từ', type: 'select'");
+    expect(src).toContain("{ name: 'djlx', label: 'Loại phiếu', type: 'select', optionsEmptyLabel: 'Tất cả', options: RECEIPT_DJLX_OPTIONS }");
     expect(src).not.toMatch(/name: 'djlx'[^}]*defaultValue/);
   });
 });

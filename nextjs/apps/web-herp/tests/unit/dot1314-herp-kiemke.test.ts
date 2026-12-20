@@ -100,7 +100,7 @@ describe('dot1314 KiemKeClient source-lock', () => {
   it('không tự StartInventory khi mở trang; hủy/kết thúc theo pdId đang chọn, không theo dòng', () => {
     const effect = client.slice(client.indexOf('useEffect('), client.indexOf('const selectedPdsj'));
     expect(effect).not.toContain('StartInventory');
-    expect(client).toContain("bffPost('StartInventory', {})");
+    expect(client).toContain("bffPost('StartInventory', warehouseId ? { warehouseId } : {})");
     expect(client).toContain('pdId: Number(pdId)');
     expect(client).not.toContain("row['pdId']");
   });

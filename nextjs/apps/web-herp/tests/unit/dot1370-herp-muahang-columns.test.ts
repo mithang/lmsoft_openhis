@@ -140,7 +140,7 @@ describe('dot-1370 Herp mua-hang explicit columns', () => {
   it('7 trang khai cột tường minh, giữ action/filter/detailParam/idField/rowActions', () => {
     const pages: Array<[string, string[]]> = [
       ['src/app/mua-hang/ke-hoach/page.tsx', ["action: 'PlanInfo'", 'columns: PLAN_COLUMNS', "detailAction: 'PlanDetail', detailParam: 'cgdh', detailColumns: PLAN_DETAIL_COLUMNS, idField: 'cgdh'", "action: 'SubmitPlan', params: { cgdh: 'cgdh' }", "action: 'CancelPlan', params: { cgdh: 'cgdh' }"]],
-      ['src/app/mua-hang/don-hang/page.tsx', ["action: 'OrderInfo'", 'columns: ORDER_COLUMNS', "detailAction: 'OrderDetailGroup', detailParam: 'orderNo', detailColumns: ORDER_DETAIL_COLUMNS"]],
+      ['src/app/mua-hang/don-hang/page.tsx', ["action: 'OrderInfo'", 'columns: ORDER_COLUMNS', "detailAction: 'OrderDetailGroup', detailParam: 'orderNo', idField: 'orderNo', detailColumns: ORDER_DETAIL_COLUMNS"]],
       ['src/app/mua-hang/page.tsx', ["action: 'PurchaseGrid'", 'columns: PURCHASE_COLUMNS', "detailAction: 'PurchaseDetailById', detailParam: 'cgId', detailColumns: PURCHASE_DETAIL_COLUMNS, idField: 'cgId'", "action: 'PurchaseDelete', params: { cgId: 'cgId' }"]],
       ['src/app/mua-hang/tra-hang/page.tsx', ["action: 'ReturnedGrid'", 'columns: RETURNED_COLUMNS', "detailAction: 'ReturnedDetailById', detailParam: 'thId', detailColumns: RETURNED_DETAIL_COLUMNS, idField: 'thId'", "action: 'ReturnedDelete', params: { thId: 'thId' }"]],
       ['src/app/mua-hang/hoa-don/page.tsx', ["action: 'BillGrid', paged: false, manualLoad: true, columns: BILL_COLUMNS"]],

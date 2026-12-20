@@ -14,6 +14,7 @@ const query = read('src/app/chung-tu/page.tsx');
 const duyet = read('src/app/chung-tu/duyet/page.tsx');
 const tamLuu = read('src/app/chung-tu/tam-luu/page.tsx');
 const views = read('src/components/HerpViews.tsx');
+const chungTuLib = read('src/lib/chung-tu.ts');
 
 describe('dot-1311 Herp fph detail (phương án A)', () => {
   it('truy vấn chung-tu: không còn nút UpdateReceiptFph hỏng crkmxId Id, vẫn xem chi tiết', () => {
@@ -33,12 +34,13 @@ describe('dot-1311 Herp fph detail (phương án A)', () => {
     expect(src).not.toContain("crkmxId: 'Id'");
     expect(src).toContain("promptField: { name: 'fph', label: 'Số hóa đơn', required: true }");
     expect(src).toContain("visibleWhenEmptyField: 'fph'");
-    // Cột chi tiết tường minh gồm fph (trước đây slice(0,8) cắt mất fph thứ 14).
-    expect(src).toContain('detailColumns');
-    expect(src).toContain("{ key: 'fph', label: 'Số hóa đơn' }");
-    expect(src).toContain("{ key: 'wzmc', label: 'Tên vật tư' }");
-    expect(src).toContain("{ key: 'sccj', label: 'Nhà sản xuất' }");
-    expect(src).not.toContain("{ key: 'crkmxId'");
+    // Cột chi tiết tường minh gồm fph (trước đây slice(0,8) cắt mất fph thứ 14);
+    // nay dùng chung CHUNG_TU_DETAIL_COLUMNS ở lib/chung-tu (dot-1358+).
+    expect(src).toContain('detailColumns: CHUNG_TU_DETAIL_COLUMNS');
+    expect(chungTuLib).toContain("{ key: 'fph', label: 'Số hóa đơn' }");
+    expect(chungTuLib).toContain("{ key: 'wzmc', label: 'Tên vật tư' }");
+    expect(chungTuLib).toContain("{ key: 'sccj', label: 'Nhà sản xuất' }");
+    expect(chungTuLib).not.toContain("{ key: 'crkmxId'");
   });
 
   it('HerpViews opt-in: detailColumns/detailRowActions/visibleWhenEmptyField, mặc định giữ hành vi cũ', () => {
@@ -63,7 +65,10 @@ describe('dot-1311 Herp fph detail (phương án A)', () => {
     expect(views).toContain('source?: Row');
     expect(views).toContain('rows: list, source: row');
     expect(views).toContain('async function runDetailRowAction');
-    expect(views).toContain('if (ok && detail?.source) await showDetail(detail.source)');
+    // dot-1887/1954: chỉ nạp lại khi vẫn đúng panel/ô lúc bấm ghi,
+    // giữ khóa rowAction qua showDetail.
+    expect(views).toContain('if (ok && detailRef.current === capturedDetail && detailFormRef.current === capturedForm)');
+    expect(views).toContain('if (detail?.source) await showDetail(detail.source);');
     expect(views).toContain('Promise<boolean>');
   });
 

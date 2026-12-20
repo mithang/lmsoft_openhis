@@ -10,7 +10,7 @@ import { HERP_WRITE_ACTIONS } from '@/lib/herp-actions';
  * dot-1614 (xếp chồng dot-1605): residual tab Người liên hệ
  * Supplier/Form gốc — trước đây Next chỉ xem SupplierContacts,
  * ContactSubmit/ContactDelete đã có allowlist nhưng không UI.
- * Nay panel chi tiết nha-cung-cap có form Họ tên*/Di động*/
+ * Nay panel chi tiết nha-cung-cap có form Họ tên* / Di động* /
  * Chức vụ/Điện thoại cố định/Email + Xóa trắng/Xác nhận, sửa
  * nạp dòng lên ô (btn_edit), cột Thao tác Xóa (DeleteContacts).
  * productCode dot-1310 BLOCKED không mở lại (khóa ở dưới).

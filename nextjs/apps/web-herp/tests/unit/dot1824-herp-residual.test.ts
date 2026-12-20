@@ -129,7 +129,8 @@ describe('dot-1824 Herp residual race tải lưới HerpGridView', () => {
       "loadSeq.current += 1;\n        setLoading(false);\n        setNotice('');\n        setError(guard.message);",
     );
     // Caller nguyên: chuyển trang, tìm, mục 3 refresh stale.
-    expect(views.match(/void load\(p, search\);/g)).toHaveLength(2);
+    // Chuyển trang dùng appliedSearch (đã Truy vấn), như appliedKeyword dot-1916.
+    expect(views.match(/void load\(p, appliedSearch\);/g)).toHaveLength(2);
     expect(views).toContain('void load(1, search);');
     expect(views).toContain('await load(1, nextSearch);');
     expect(views).toContain('await load(page, search);');

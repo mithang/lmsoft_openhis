@@ -385,7 +385,8 @@ describe('dot511 sanitize identity/envelope', () => {
       deptCode: 'K99',
       warehouseId: 'kho-2',
     });
-    const env = buildHerpEnvelope(payload, 'token-server', identity, 'org-session', new Date(2026, 11, 19, 16, 0, 0));
+    // 09:00Z = 16:00 giờ Việt Nam (dot-1693), không phụ thuộc TZ tiến trình.
+    const env = buildHerpEnvelope(payload, 'token-server', identity, 'org-session', new Date(Date.UTC(2026, 11, 19, 9, 0, 0)));
     expect(env).toMatchObject({
       keyword: 'gạc',
       AppId: HERP_APP_ID,

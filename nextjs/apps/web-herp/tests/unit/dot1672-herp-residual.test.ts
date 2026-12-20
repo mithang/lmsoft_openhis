@@ -77,7 +77,8 @@ describe('dot-1672 Herp residual cap-phat + djlx querystring + param lồng', ()
       .toBe('2025-12-15');
     const page = read('src/app/kho/cap-phat/page.tsx');
     expect(page).toContain('applyProcesses: APPLY_OUT_STOCK_PROCESSES');
-    expect(page).not.toContain("'1,2,3,4,5'");
+    // Chuỗi cũ chỉ còn trong comment giải thích; code không gửi nữa.
+    expect(page).not.toContain("applyProcesses: '1,2,3,4,5'");
     expect(page).not.toContain('2020-01-01');
     expect(page).toContain("name: 'applyProcess'");
     expect(page).toContain("name: 'applyType'");

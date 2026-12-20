@@ -96,8 +96,13 @@ describe('dot-1658 Herp residual tìm kiếm chứng từ', () => {
     const chungTu = read('src/app/chung-tu/page.tsx');
     const duyet = read('src/app/chung-tu/duyet/page.tsx');
     const tamLuu = read('src/app/chung-tu/tam-luu/page.tsx');
+    // Deep-link djlx (duyet/tam-luu): kssj=1970-01-01 để thấy chứng
+    // từ cũ của loại đó, không deep-link vẫn mặc định hôm nay.
+    expect(chungTu).toContain("name: 'kssj', label: 'Từ ngày', type: 'date', defaultValue: today");
+    for (const page of [duyet, tamLuu]) {
+      expect(page).toContain("name: 'kssj', label: 'Từ ngày', type: 'date', defaultValue: djlxQuery ? '1970-01-01' : today");
+    }
     for (const page of [chungTu, duyet, tamLuu]) {
-      expect(page).toContain("name: 'kssj', label: 'Từ ngày', type: 'date', defaultValue: today");
       expect(page).toContain("name: 'jssj', label: 'Đến ngày', type: 'date', defaultValue: today");
       expect(page).toContain("name: 'deliveryNo', label: 'Số phiếu giao hàng'");
       expect(page).not.toContain('Shell.tsx');
