@@ -107,7 +107,15 @@ export function DictionaryLookup({
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
-    setAppliedQ(keyword.trim());
+    const q = keyword.trim();
+    // dot-1951: nộp lại đúng từ khóa đã áp (kể cả chỉ khác đệm) ở
+    // trang 1 từng không đổi state nào nên effect không chạy lại —
+    // lỗi tải không có đường thử lại bằng nút Tìm; tải thẳng.
+    if (q === appliedQ && page === 1) {
+      void load(q, 1);
+      return;
+    }
+    setAppliedQ(q);
     setPage(1);
   }
 

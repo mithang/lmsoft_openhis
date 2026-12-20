@@ -82,7 +82,7 @@ export function DrugUsageDictionary() {
       } finally {
         if (isLatest()) setUsageLoading(false);
       }
-    } else {
+    } else if (isLatest()) {
       setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
       setUsageLoading(false);
     }
@@ -104,7 +104,10 @@ export function DrugUsageDictionary() {
       } finally {
         if (isLatest()) setFormLoading(false);
       }
-    } else {
+    } else if (isLatest()) {
+      // dot-1951: nhánh rejected từng thiếu guard isLatest — sau
+      // await json của bảng usage, load mới có thể đã bắt đầu nên
+      // lỗi/loading cũ ghi đè trạng thái load mới.
       setFormError('Không kết nối được máy chủ, vui lòng thử lại');
       setFormLoading(false);
     }

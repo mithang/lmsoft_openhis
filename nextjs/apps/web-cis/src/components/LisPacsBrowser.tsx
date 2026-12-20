@@ -273,6 +273,13 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
     const q = keyword.trim();
+    // dot-1951: như DictionaryLookup — nộp lại đúng từ khóa đã áp
+    // ở trang 1 không đổi state, effect không chạy, không thử lại
+    // được sau lỗi; tải thẳng tab hiện tại.
+    if (q === appliedQ && page === 1 && tab) {
+      void load(tab.endpoint, q, 1);
+      return;
+    }
     setAppliedQ(q);
     setPage(1);
   }

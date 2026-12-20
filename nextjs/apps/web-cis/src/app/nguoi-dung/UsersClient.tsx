@@ -71,12 +71,22 @@ export function deptOptionsFromRows(
     // dot-1652: mã/tên khoa số từng vỡ .trim() cả dropdown.
     const code =
       typeof row.departmentCode === 'string' ||
-      typeof row.departmentCode === 'number'
+      (typeof row.departmentCode === 'number' &&
+        Number.isFinite(row.departmentCode))
         ? String(row.departmentCode).trim()
         : '';
-    if (!code || code === 'NaN' || code === 'Infinity') continue;
+    // dot-1951: -Infinity (số hoặc chuỗi đệm) từng lọt thành option
+    // mã '-Infinity' vì chỉ lọc 'NaN'/'Infinity'.
+    if (
+      !code ||
+      code === 'NaN' ||
+      code === 'Infinity' ||
+      code === '-Infinity'
+    )
+      continue;
     const key = code.toLowerCase();
-    if (!seen.has(key)) {
+    const existing = seen.get(key);
+    if (!existing || existing.name === existing.code) {
       // dot-1756: tên khoa mảng vô hướng nối như ô hiển thị thay vì
       // lùi về mã; object/boolean vẫn lùi mã như cũ.
       const name =
@@ -87,7 +97,11 @@ export function deptOptionsFromRows(
           : Array.isArray(row.departmentName)
             ? userCellText(row.departmentName).replace(/^—$/, '')
             : '';
-      seen.set(key, { code, name: name || code });
+      // dot-1951: dòng trùng mã (đệm/hoa-thường) đến sau có tên
+      // thật từng bị dedupe bỏ qua, option giữ tên lùi mã của dòng
+      // đầu; nâng tên thật, giữ dạng mã đầu tiên đã trim.
+      if (name) seen.set(key, { code: existing?.code ?? code, name });
+      else if (!existing) seen.set(key, { code, name: code });
     }
   }
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
@@ -337,7 +351,16 @@ export function UsersClient() {
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          setAppliedKeyword(keyword);
+          // dot-1951: applied từng giữ đệm thô (' a ' khác 'a' nên
+          // tải lại cùng truy vấn) và nộp lại đúng từ khóa ở trang
+          // 1 không đổi state nên không thử lại được; trim khi áp,
+          // trùng hẳn thì tải thẳng.
+          const q = keyword.trim();
+          if (q === appliedKeyword.trim() && page === 1) {
+            void load();
+            return;
+          }
+          setAppliedKeyword(q);
           setPage(1);
         }}
       >
