@@ -177,6 +177,12 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
               // select required form gốc, nhãn cột theo enum/formatter.
               'danh-muc-thu-phi/page.tsx:zfxz',
               'du-lieu-co-ban/nhom-thu-phi/page.tsx:dllb',
+              // dot-1808: mzzybz/crkbz/yplx select required form gốc,
+              // nhãn cột theo formatter Index gốc.
+              'du-lieu-co-ban/nhom-thu-phi/page.tsx:mzzybz',
+              'du-lieu-co-ban/khoa/page.tsx:mzzybz',
+              'du-lieu-co-ban/phuong-thuc-nhap-xuat/page.tsx:crkbz',
+              'du-lieu-co-ban/cach-dung-thuoc/page.tsx:yplx',
             ].includes(`${rel}:${f.name}`)
           ) {
             // dot-1613: CollectionMethod select required form gốc
@@ -213,10 +219,14 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
       'danh-muc-thuoc/page.tsx:isSynch',
       'danh-muc-thuoc/page.tsx:mzzybz',
       'danh-muc-thuoc/page.tsx:zfxz',
+      'du-lieu-co-ban/cach-dung-thuoc/page.tsx:yplx',
+      'du-lieu-co-ban/khoa/page.tsx:mzzybz',
       'du-lieu-co-ban/khoa/page.tsx:RevokeYB',
       'du-lieu-co-ban/khoa/page.tsx:UploadYB',
       'du-lieu-co-ban/nhom-thu-phi/page.tsx:dllb',
+      'du-lieu-co-ban/nhom-thu-phi/page.tsx:mzzybz',
       'du-lieu-co-ban/nhom-thu-phi/page.tsx:sn',
+      'du-lieu-co-ban/phuong-thuc-nhap-xuat/page.tsx:crkbz',
       'phuc-hoi/khoan-thu/page.tsx:CollectionMethod',
       'quan-tri/nguoi-dung/page.tsx:Locked',
     ]);
