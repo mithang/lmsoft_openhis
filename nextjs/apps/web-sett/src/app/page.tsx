@@ -10,6 +10,7 @@ import { Shell } from '@/components/Shell';
 import { formatCellValue } from '@his-next/i18n';
 import { formatTextValue, intParamOf } from '@/lib/money';
 import { bffCount } from '@/lib/bff-envelope';
+import { drugCodeText, parseYplxFilter } from '@/lib/drug-usage-dict';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -47,7 +48,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const rawPage = typeof sp.page === 'string' ? intParamOf(sp.page, NaN) : NaN; // dot-1675: ?page=0x10 không thành trang 16
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.trunc(rawPage) : 1;
   const rowsPerPage = 10;
-  const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
+  // dot-1878: ?yplx= 1 (deep-link) loc dung tay y nhu q da trim o tren.
+  const yplxFilter = parseYplxFilter(sp.yplx);
+  const yplx = yplxFilter === '' ? undefined : Number(yplxFilter);
 
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, regRes] = await Promise.allSettled([
     getMediUsageList(undefined, yplx),
@@ -306,8 +309,10 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   { key: 'yfCode', header: 'Mã', render: (r) => formatTextValue(r.yfCode) },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => formatTextValue(r.yfmc) },
                   { key: 'py', header: 'Mã vần', render: (r) => formatTextValue(r.py) },
-                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' || (r.yplx as unknown) === 1 ? 'Thuốc tây' : r.yplx === '2' || (r.yplx as unknown) === 2 ? 'Thuốc đông y' : `Loại ${formatTextValue(r.yplx)}`) },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' || (r.zt as unknown) === 1 ? '✓ Hiệu lực' : r.zt === '0' || (r.zt as unknown) === 0 ? 'Ngừng dùng' : `Hiệu lực ${formatTextValue(r.zt)}`) },
+                  // dot-1878: yplx/zt quanh khoang trang khong thanh nhan la
+                  // (dashboard inline chua qua yplxLabel da trim dot-1868).
+                  { key: 'yplx', header: 'Loại', render: (r) => (drugCodeText(r.yplx) === '1' ? 'Thuốc tây' : drugCodeText(r.yplx) === '2' ? 'Thuốc đông y' : `Loại ${drugCodeText(r.yplx) || '—'}`) },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => (drugCodeText(r.zt) === '1' ? '✓ Hiệu lực' : drugCodeText(r.zt) === '0' ? 'Ngừng dùng' : `Hiệu lực ${drugCodeText(r.zt) || '—'}`) },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"

@@ -38,6 +38,23 @@ function textOrNull(v: unknown): string | null {
   const s = textOrEmpty(v);
   return s === '' ? null : s;
 }
+
+/** Ma loai/hieu luc da chuan hoa de so sanh/hien thi (trim, so huu han). */
+export function drugCodeText(v: unknown): string {
+  return textOrEmpty(v);
+}
+
+/**
+ * Parse tham so loc yplx tu URL/BFF: " 1 "/" 2 " (deep-link, copy URL)
+ * phai loc dung loai nhu q da trim o cung route — truoc dot-1878 so tho
+ * === '1' nen yplx quanh khoang trang roi ve '' (loc rong = hien tat ca,
+ * nguoi dung tuong dang xem rieng tay y). Gia tri la -> '' nhu cu.
+ */
+export function parseYplxFilter(raw: unknown): YplxFilter {
+  const v = textOrEmpty(raw);
+  return v === '1' || v === '2' ? v : '';
+}
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }

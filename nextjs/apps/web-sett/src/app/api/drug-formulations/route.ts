@@ -4,7 +4,7 @@ import { getDrugFormulationUsageList, getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { intParamOf } from '@/lib/money';
 import { filterJoinedFormulations, joinFormulationUsage, paginate } from '@/lib/drug-usage-dict';
-import type { YplxFilter } from '@/lib/drug-usage-dict';
+import { parseYplxFilter } from '@/lib/drug-usage-dict';
 
 /**
  * GET /api/drug-formulations?q=&page=&rows=&yplx= — dạng bào chế ↔ cách dùng,
@@ -26,8 +26,8 @@ export async function GET(req: NextRequest) {
   const q = (sp.get('q') ?? '').trim();
   const page = Math.max(1, intParamOf(sp.get('page'), 1) || 1); // dot-1675: page=0x10/1e2 không thành trang giả
   const rows = Math.min(50, Math.max(1, intParamOf(sp.get('rows'), 10) || 10));
-  const rawYplx = sp.get('yplx') ?? '';
-  const yplx: YplxFilter = rawYplx === '1' || rawYplx === '2' ? rawYplx : '';
+  // dot-1878: yplx quanh khoang trang loc dung loai, khong roi ve tat ca.
+  const yplx = parseYplxFilter(sp.get('yplx'));
   try {
     const [formulations, usages] = await Promise.all([getDrugFormulationUsageList(), getMediUsageList()]);
     const joined = joinFormulationUsage(formulations, usages);
