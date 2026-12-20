@@ -52,16 +52,41 @@ import { settApiUrl } from './env';
 
 export const SettApiCode = { OK: 10000, NOT_FOUND: 40004, ERROR: 20000 } as const;
 
+// dot-2076 (mẫu dot-2073/2074/2075): inline nullable cũ ném vỡ cả
+// danh sách/envelope vì 1 field sai kiểu, z.number() còn cho
+// Infinity/NaN lọt thành số giả. Chỉ chuỗi thật (nguyên văn) + số
+// hữu hạn mới thành chuỗi, chỉ số hữu hạn thật mới là số; bool/
+// Infinity/NaN/object/mảng -> null (thiếu), null/thiếu giữ nguyên.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
 const SettResponseSchema = z.object({
   // dot-1637: code 1e999 -> Infinity / lẻ qua z.number() thành
   // SettApiError code Infinity (route JSON code:null, message "mã
   // Infinity"); code gốc là số nguyên (10000/40004/20000) — sai dạng
   // fail-closed 20000 như parity dot-1621.
   code: z.number().int(),
-  msg: z.string().nullable().optional(),
+  msg: optStr,
   data: z.unknown().nullable().optional(),
-  sub_code: z.string().nullable().optional(),
-  sub_msg: z.string().nullable().optional(),
+  sub_code: optStr,
+  sub_msg: optStr,
 });
 
 export class SettApiError extends Error {
@@ -114,7 +139,9 @@ export function isSettNotFound(e: unknown): e is SettApiError {
   return !subCode || subCode === 'SETT_FAIL';
 }
 
-async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>): Promise<T> {
+// dot-2076: ZodType<T, ..., unknown> để T suy theo OUTPUT của schema
+// transform (optStr/optNum) thay vì input unknown (mẫu cast dot-2075).
+async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>): Promise<T> {
   const { data } = await postSettEnvelope(path, body, dataSchema);
   return data;
 }
@@ -127,7 +154,7 @@ async function postSett<T>(path: string, body: unknown, dataSchema: z.ZodType<T>
 async function postSettEnvelope<T>(
   path: string,
   body: unknown,
-  dataSchema: z.ZodType<T>,
+  dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
 ): Promise<{ data: T; subMsg: string | null }> {
   let res: Response;
   try {
@@ -174,17 +201,17 @@ async function postSettEnvelope<T>(
 /** 1 dòng đăng ký chờ khám (đúng cột proc usp_interface_OutPatientRegistrationQuery trả về). */
 export const RegistrationRowSchema = z
   .object({
-    mzh: z.string().nullable().optional(),
-    blh: z.string().nullable().optional(),
-    brxm: z.string().nullable().optional(),
-    ksmc: z.string().nullable().optional(),
-    ysxm: z.string().nullable().optional(),
-    ghsj: z.string().nullable().optional(),
-    mjzbz: z.string().nullable().optional(),
-    mjzbzValue: z.string().nullable().optional(),
-    brxzmc: z.string().nullable().optional(),
-    zjh: z.string().nullable().optional(),
-    queno: z.number().finite().nullable().optional(),
+    mzh: optStr,
+    blh: optStr,
+    brxm: optStr,
+    ksmc: optStr,
+    ysxm: optStr,
+    ghsj: optStr,
+    mjzbz: optStr,
+    mjzbzValue: optStr,
+    brxzmc: optStr,
+    zjh: optStr,
+    queno: optNum,
   })
   .passthrough();
 
@@ -247,14 +274,14 @@ const looseRegRecordText = z
   .catch(undefined);
 export const RegRecordRowSchema = z
   .object({
-    mzh: z.string().nullable().optional(),
-    kh: z.string().nullable().optional(),
-    xm: z.string().nullable().optional(),
-    blh: z.string().nullable().optional(),
-    ghf: z.number().finite().nullable().optional(),
-    zlf: z.number().finite().nullable().optional(),
-    ghrq: z.string().nullable().optional(),
-    brxz: z.string().nullable().optional(),
+    mzh: optStr,
+    kh: optStr,
+    xm: optStr,
+    blh: optStr,
+    ghf: optNum,
+    zlf: optNum,
+    ghrq: optStr,
+    brxz: optStr,
     mjzbz: looseRegRecordText,
     ghzt: looseRegRecordText,
   })
@@ -285,13 +312,13 @@ const loosePatientText = z
   .catch(undefined);
 export const InHosPatientRowSchema = z
   .object({
-    zyh: z.string().nullable().optional(),
-    xm: z.string().nullable().optional(),
-    kh: z.string().nullable().optional(),
-    bqmc: z.string().nullable().optional(),
-    cw: z.string().nullable().optional(),
-    ryrq: z.string().nullable().optional(),
-    zyts: z.number().finite().nullable().optional(),
+    zyh: optStr,
+    xm: optStr,
+    kh: optStr,
+    bqmc: optStr,
+    cw: optStr,
+    ryrq: optStr,
+    zyts: optNum,
     cyrq: loosePatientText,
     zybz: loosePatientText,
     brxzmc: loosePatientText,

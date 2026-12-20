@@ -51,7 +51,25 @@ const optStr = z
         ? String(v)
         : null,
   );
-const optBool = z.boolean().nullable().optional();
+// dot-2076: bool .NET thật + cờ vendor 1/0 (số/chuỗi '1'/'0' — CIS
+// dot-1652 locked/yjbz 1/0 từng vỡ cả danh sách) giữ semantics;
+// 'true'/'false'/Infinity/NaN/số khác/object/mảng là rác -> null
+// (không rõ) thay vì ném vỡ danh sách hay thành cờ giả trên hiển thị
+// khóa tài khoản/khoa kỹ thuật/thuốc lẻ. null/thiếu giữ nguyên.
+const optBool = z
+  .unknown()
+  .optional()
+  .transform((v): boolean | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'boolean'
+        ? v
+        : v === 1 || (typeof v === 'string' && v.trim() === '1')
+          ? true
+          : v === 0 || (typeof v === 'string' && v.trim() === '0')
+            ? false
+            : null,
+  );
 // dot-2074: zt vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET thật
 // — ztLabel/userZtSuffix đã phân xử true/false), nhưng Infinity/NaN
 // từng hiện thô 'Hiệu lực Infinity' và object/mảng ném vỡ cả danh

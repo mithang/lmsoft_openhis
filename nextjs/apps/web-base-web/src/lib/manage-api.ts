@@ -131,6 +131,25 @@ const nullableStr = z
 // dot-2075: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
 // thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
 // object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
+// dot-2076: bool .NET thật + cờ vendor 1/0 (số/chuỗi '1'/'0' — CIS
+// dot-1652 locked/yjbz 1/0 từng vỡ cả danh sách) giữ semantics;
+// 'true'/'false'/Infinity/NaN/số khác/object/mảng là rác -> null
+// (không rõ) thay vì ném vỡ danh sách hay thành cờ giả trên hiển thị
+// khóa tài khoản/khoa kỹ thuật/thuốc lẻ. null/thiếu giữ nguyên.
+const nullableBool = z
+  .unknown()
+  .optional()
+  .transform((v): boolean | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'boolean'
+        ? v
+        : v === 1 || (typeof v === 'string' && v.trim() === '1')
+          ? true
+          : v === 0 || (typeof v === 'string' && v.trim() === '0')
+            ? false
+            : null,
+  );
 const nullableNum = z
   .unknown()
   .optional()
@@ -189,7 +208,8 @@ export const MedicineSchema = z
     yfCode: nullableStr,
     zt: nullableStr,
     /** lsbz là boolean trong dữ liệu thật (214/300 dòng true/false, còn lại null) — không phải string. */
-    lsbz: z.boolean().nullable().optional(),
+    // dot-2076: lsbz bool thật/1/0 giữ semantics, rác -> null (xem optBool users/catalog).
+    lsbz: nullableBool,
     ybbz: nullableStr,
     ybdm: nullableStr,
     lsj: nullableNum,
@@ -335,9 +355,9 @@ export async function getChargeItemByCode(sfxmCode: string, organizeId: string):
 /** 1 chẩn đoán HIS — field khớp đúng probe dot-119 (mọi field nullable). */
 export const HisDiagnoseSchema = z
   .object({
-    ZDDM: z.string().nullable().optional(),
-    ZDMC: z.string().nullable().optional(),
-    ZDDM_ICD10: z.string().nullable().optional(),
+    ZDDM: nullableStr,
+    ZDMC: nullableStr,
+    ZDDM_ICD10: nullableStr,
   })
   .passthrough();
 export type HisDiagnose = z.infer<typeof HisDiagnoseSchema>;
@@ -384,7 +404,7 @@ export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]>
   const rows = await manageClient().post(
     '/api/lis/HisDiagnoseQuery',
     manageEnvelope({}, organizeId),
-    z.array(HisDiagnoseSchema),
+    z.array(HisDiagnoseSchema) as z.ZodType<HisDiagnose[]>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -420,14 +440,14 @@ export async function getCachedHisDiagnose(
 /** 1 cơ sở y tế — field khớp đúng probe dot-124 (mọi field nullable). */
 export const SysOrgSchema = z
   .object({
-    OrganizeId: z.string().nullable().optional(),
-    Name: z.string().nullable().optional(),
+    OrganizeId: nullableStr,
+    Name: nullableStr,
   })
   .passthrough();
 export type SysOrg = z.infer<typeof SysOrgSchema>;
 
 /** Danh sách cơ sở y tế từ 8016 (1 dòng probe dot-124). */
 export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
-  const rows = await callManage('/api/SysOrg/GetOrgList', {}, z.array(SysOrgSchema), organizeId);
+  const rows = await callManage('/api/SysOrg/GetOrgList', {}, z.array(SysOrgSchema) as z.ZodType<SysOrg[]>, organizeId);
   return rows ?? [];
 }

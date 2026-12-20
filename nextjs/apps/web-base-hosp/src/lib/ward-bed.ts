@@ -223,11 +223,13 @@ export async function getWardDeptRelations(organizeId: string): Promise<WardDept
 export const SettApiCode = { OK: 10000, NOT_FOUND: 40004, ERROR: 20000 } as const;
 
 const SettResponseSchema = z.object({
-  code: z.number(),
-  msg: z.string().nullable().optional(),
+  // dot-2076: code nguyên như settapi dot-1637 (Infinity/lẻ fail-closed),
+  // msg/sub_* sai kiểu -> null thay vì ném vỡ envelope BN nội trú.
+  code: z.number().int(),
+  msg: optStr,
   data: z.unknown().nullable().optional(),
-  sub_code: z.string().nullable().optional(),
-  sub_msg: z.string().nullable().optional(),
+  sub_code: optStr,
+  sub_msg: optStr,
 });
 
 export class SettApiError extends Error {

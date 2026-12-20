@@ -102,14 +102,39 @@ export function manageEnvelope<T>(data: T, organizeId: string, queryAppId: strin
   return { AppId: queryAppId, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
 }
 
+// dot-2076 (mẫu dot-2073/2074/2075): inline nullable cũ ném vỡ cả
+// danh sách/envelope vì 1 field sai kiểu, z.number() còn cho
+// Infinity/NaN lọt thành số giả. Chỉ chuỗi thật (nguyên văn) + số
+// hữu hạn mới thành chuỗi, chỉ số hữu hạn thật mới là số; bool/
+// Infinity/NaN/object/mảng -> null (thiếu), null/thiếu giữ nguyên.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
 const AppDetailSchema = z
   .object({
-    AuthId: z.string().nullable().optional(),
-    AppId: z.string().nullable().optional(),
-    AppName: z.string().nullable().optional(),
-    Domain: z.string().nullable().optional(),
-    Host: z.string().nullable().optional(),
-    AuthType: z.number().nullable().optional(),
+    AuthId: optStr,
+    AppId: optStr,
+    AppName: optStr,
+    Domain: optStr,
+    Host: optStr,
+    AuthType: optNum,
   })
   .passthrough();
 
@@ -130,7 +155,7 @@ export async function getAppDetail(appId: string, operator: OperatorModel): Prom
   const raw = await manageClient().post(
     '/api/AppManage/ApplicationQuery',
     manageEnvelope('', organizeId, cleanId),
-    AppDetailSchema,
+    AppDetailSchema as z.ZodType<z.infer<typeof AppDetailSchema>>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   const app = normalizeRegApp(raw);
@@ -156,12 +181,12 @@ export interface AppWriteInput {
 
 const AppWriteResultSchema = z
   .object({
-    AuthId: z.string().nullable().optional(),
-    AppId: z.string().nullable().optional(),
-    AppName: z.string().nullable().optional(),
-    authId: z.string().nullable().optional(),
-    appId: z.string().nullable().optional(),
-    appName: z.string().nullable().optional(),
+    AuthId: optStr,
+    AppId: optStr,
+    AppName: optStr,
+    authId: optStr,
+    appId: optStr,
+    appName: optStr,
   })
   .passthrough();
 
@@ -183,7 +208,7 @@ export async function addApplication(app: AppWriteInput, operator: OperatorModel
       },
       organizeId,
     ),
-    AppWriteResultSchema,
+    AppWriteResultSchema as z.ZodType<z.infer<typeof AppWriteResultSchema>>,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   // dot-2068: AuthId/AppId/AppName trắng/'Infinity' ở khóa đầu không

@@ -104,14 +104,40 @@ export function herpEnvelopeFormEntries(
 export const HerpRowSchema = z.record(z.string(), z.unknown());
 export type HerpRow = z.infer<typeof HerpRowSchema>;
 
+// dot-2076 (mẫu dot-2073/2074/2075): inline nullable cũ ném vỡ cả
+// danh sách/envelope vì 1 field sai kiểu, z.number() còn cho
+// Infinity/NaN lọt thành số giả. Chỉ chuỗi thật (nguyên văn) + số
+// hữu hạn mới thành chuỗi, chỉ số hữu hạn thật mới là số; bool/
+// Infinity/NaN/object/mảng -> null (thiếu), null/thiếu giữ nguyên.
+const pageCount = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isInteger(v) && v >= 0
+        ? v
+        : null,
+  );
+const pageNumber = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isInteger(v) && v >= 1
+        ? v
+        : null,
+  );
+
 export const HerpPagedSchema = z
   .union([
     z
       .object({
         rows: z.array(HerpRowSchema),
-        total: z.number().nullable().optional(),
-        page: z.number().nullable().optional(),
-        records: z.number().nullable().optional(),
+        total: pageCount,
+        page: pageNumber,
+        records: pageCount,
       })
       .passthrough(),
     z.array(HerpRowSchema),

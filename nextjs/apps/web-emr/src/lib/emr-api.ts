@@ -127,14 +127,40 @@ export const EmrRowSchema = z.record(z.string(), z.unknown());
 export type EmrRow = z.infer<typeof EmrRowSchema>;
 
 /** List phân trang {rows,total,page,records}; backend trả mảng thuần thì chuẩn hóa. */
+// dot-2076 (mẫu dot-2073/2074/2075): inline nullable cũ ném vỡ cả
+// danh sách/envelope vì 1 field sai kiểu, z.number() còn cho
+// Infinity/NaN lọt thành số giả. Chỉ chuỗi thật (nguyên văn) + số
+// hữu hạn mới thành chuỗi, chỉ số hữu hạn thật mới là số; bool/
+// Infinity/NaN/object/mảng -> null (thiếu), null/thiếu giữ nguyên.
+const pageCount = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isInteger(v) && v >= 0
+        ? v
+        : null,
+  );
+const pageNumber = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isInteger(v) && v >= 1
+        ? v
+        : null,
+  );
+
 export const EmrPagedSchema = z
   .union([
     z
       .object({
         rows: z.array(EmrRowSchema),
-        total: z.number().nullable().optional(),
-        page: z.number().nullable().optional(),
-        records: z.number().nullable().optional(),
+        total: pageCount,
+        page: pageNumber,
+        records: pageCount,
       })
       .passthrough(),
     z.array(EmrRowSchema),
@@ -149,7 +175,9 @@ export type EmrPaged = z.infer<typeof EmrPagedSchema>;
 /** Nội dung văn bản/mẫu: {html, meta|template}. */
 export const EmrContentSchema = z
   .object({
-    html: z.string().nullable().optional().transform((v) => v ?? ''),
+    // dot-2076: html không phải chuỗi thật (số/bool/object/Infinity) -> ''
+    // thay vì ném vỡ cả văn bản/mẫu; chuỗi thật giữ nguyên văn.
+    html: z.unknown().optional().transform((v) => (typeof v === 'string' ? v : '')),
     meta: EmrRowSchema.nullable().optional(),
     template: EmrRowSchema.nullable().optional(),
   })

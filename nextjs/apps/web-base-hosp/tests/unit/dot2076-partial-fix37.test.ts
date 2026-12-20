@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { DepartSchema } from '@/lib/catalog';
+import { SysUserRowSchema } from '@/lib/users';
+import { HisDiagnoseSchema, HisDoctorSchema, SysOrgSchema } from '@/lib/manage-api';
+import { BasePagedSchema } from '@/lib/base-api';
+
+/**
+ * dot-2076 partial-fix37: optBool naive + inline zod nullable còn sót
+ * (residual verify71). Bool .NET thật + cờ vendor 1/0 giữ semantics;
+ * 'true'/'false'/Infinity/NaN/object/mảng -> null (không rõ), không
+ * ném vỡ danh sách, không thành cờ/mã/tổng giả. Null/thiếu giữ nguyên.
+ */
+describe('dot-2076 base-hosp optBool + inline nullable guard', () => {
+  it('locked/yjbz bool/1/0 giữ, rác thành null', () => {
+    expect(SysUserRowSchema.parse({ locked: true }).locked).toBe(true);
+    expect(SysUserRowSchema.parse({ locked: false }).locked).toBe(false);
+    expect(SysUserRowSchema.parse({ locked: 1 }).locked).toBe(true);
+    expect(SysUserRowSchema.parse({ locked: '0' }).locked).toBe(false);
+    expect(SysUserRowSchema.parse({ locked: null }).locked).toBeNull();
+    expect(SysUserRowSchema.parse({}).locked).toBeUndefined();
+    for (const bad of ['true', 'false', Infinity, NaN, 2, {}, [true]]) {
+      expect(SysUserRowSchema.parse({ locked: bad }).locked).toBeNull();
+    }
+    expect(DepartSchema.parse({ yjbz: '0' }).yjbz).toBe(false);
+    expect(DepartSchema.parse({ yjbz: [1] }).yjbz).toBeNull();
+  });
+  it('chẩn đoán/cơ sở/bác sĩ mã số thành chuỗi, rác thành null', () => {
+    expect(HisDiagnoseSchema.parse({ ZDDM: 'A01', ZDMC: {}, ZDDM_ICD10: Infinity }))
+      .toMatchObject({ ZDDM: 'A01', ZDMC: null, ZDDM_ICD10: null });
+    expect(SysOrgSchema.parse({ OrganizeId: 7, Name: true }))
+      .toMatchObject({ OrganizeId: '7', Name: null });
+    expect(HisDoctorSchema.parse({ RYDM: 42, RYXM: 'BS A', RYLXDH: {} }))
+      .toMatchObject({ RYDM: '42', RYXM: 'BS A', RYLXDH: null });
+  });
+  it('BasePaged total/page/records rác lùi fallback', () => {
+    expect(BasePagedSchema.parse({ rows: [{ a: 1 }, { a: 2 }], total: {}, page: -1, records: Infinity }))
+      .toMatchObject({ total: 2, page: 1, records: 2 });
+  });
+});

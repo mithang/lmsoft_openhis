@@ -15,20 +15,45 @@ import { z } from 'zod';
  */
 
 // ---- SysModuleVO (14 field, xem Base.Domain) ----
+// dot-2076 (mẫu dot-2073/2074/2075): inline nullable cũ ném vỡ cả
+// danh sách/envelope vì 1 field sai kiểu, z.number() còn cho
+// Infinity/NaN lọt thành số giả. Chỉ chuỗi thật (nguyên văn) + số
+// hữu hạn mới thành chuỗi, chỉ số hữu hạn thật mới là số; bool/
+// Infinity/NaN/object/mảng -> null (thiếu), null/thiếu giữ nguyên.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
 export const MenuNodeSchema = z.object({
   id: z.string(),
-  organizeId: z.string().nullable().optional(),
-  parentId: z.string().nullable().optional(),
+  organizeId: optStr,
+  parentId: optStr,
   name: z.string(),
-  enName: z.string().nullable().optional(),
-  code: z.string().nullable().optional(),
-  appId: z.string().nullable().optional(),
-  icon: z.string().nullable().optional(),
-  urlAddress: z.string().nullable().optional(),
-  target: z.string().nullable().optional(),
-  px: z.number().nullable().optional(),
-  description: z.string().nullable().optional(),
-  zt: z.string().nullable().optional(),
+  enName: optStr,
+  code: optStr,
+  appId: optStr,
+  icon: optStr,
+  urlAddress: optStr,
+  target: optStr,
+  px: optNum,
+  description: optStr,
+  zt: optStr,
 });
 export type MenuNode = z.infer<typeof MenuNodeSchema>;
 
@@ -185,19 +210,38 @@ export function joinMenuSync(appNodes: MenuNode[], roleNodes: MenuNode[]): MenuS
 
 // ---- Người dùng (mục 6) ----
 
+// dot-2076: bool .NET thật + cờ vendor 1/0 (số/chuỗi '1'/'0' — CIS
+// dot-1652 locked/yjbz 1/0 từng vỡ cả danh sách) giữ semantics;
+// 'true'/'false'/Infinity/NaN/số khác/object/mảng là rác -> null
+// (không rõ) thay vì ném vỡ danh sách hay thành cờ giả trên hiển thị
+// khóa tài khoản/khoa kỹ thuật/thuốc lẻ. null/thiếu giữ nguyên.
+const optBool = z
+  .unknown()
+  .optional()
+  .transform((v): boolean | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'boolean'
+        ? v
+        : v === 1 || (typeof v === 'string' && v.trim() === '1')
+          ? true
+          : v === 0 || (typeof v === 'string' && v.trim() === '0')
+            ? false
+            : null,
+  );
 export const SysUserRowSchema = z.object({
   id: z.string(),
   account: z.string(),
-  name: z.string().nullable().optional(),
-  gh: z.string().nullable().optional(),
-  departmentCode: z.string().nullable().optional(),
-  departmentName: z.string().nullable().optional(),
-  locked: z.boolean().nullable().optional(),
-  zt: z.string().nullable().optional(),
-  organizeId: z.string().nullable().optional(),
-  organizeName: z.string().nullable().optional(),
-  topOrganizeId: z.string().nullable().optional(),
-  languageType: z.string().nullable().optional(),
+  name: optStr,
+  gh: optStr,
+  departmentCode: optStr,
+  departmentName: optStr,
+  locked: optBool,
+  zt: optStr,
+  organizeId: optStr,
+  organizeName: optStr,
+  topOrganizeId: optStr,
+  languageType: optStr,
 });
 export type SysUserRow = z.infer<typeof SysUserRowSchema>;
 
