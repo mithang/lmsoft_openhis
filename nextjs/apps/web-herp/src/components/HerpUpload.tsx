@@ -28,14 +28,21 @@ export function HerpUpload({
   // đang tải, đổi file lúc chờ/sau khi xong thì path/lỗi của file
   // cũ không được hiện cạnh file mới (người dùng dán nhầm path).
   const uploadSeq = useRef(0);
+  // dot-1947: busy state khóa nút chưa đủ chống bấm đúp xếp hàng
+  // trước khi render — hai submit cùng file đều POST tải lên
+  // (seq chỉ bỏ hiển thị lần cũ, máy chủ vẫn nhận hai lần); ref
+  // claim đồng bộ chặn lần thứ hai, đổi file thì mở lại như cũ.
+  const uploadBusyRef = useRef(false);
 
   async function submit() {
+    if (uploadBusyRef.current) return;
     if (!file) {
       setError('Vui lòng chọn tập tin để tải lên.');
       return;
     }
     const seq = ++uploadSeq.current;
     const submittedFile = file;
+    uploadBusyRef.current = true;
     setBusy(true);
     setError(null);
     setPath(null);
@@ -57,6 +64,7 @@ export function HerpUpload({
       setError(friendlyErrorMessage(e, 'Tải tập tin thất bại'));
     } finally {
       // Lần tải cũ về muộn không tắt busy của lần tải file mới.
+      if (seq === uploadSeq.current) uploadBusyRef.current = false;
       if (seq === uploadSeq.current) setBusy(false);
     }
   }
@@ -74,6 +82,7 @@ export function HerpUpload({
             // Đổi/xóa file là identity mới: vô hiệu lần tải đang
             // chờ, xóa path/lỗi file cũ, mở lại nút cho file mới.
             uploadSeq.current += 1;
+            uploadBusyRef.current = false;
             setFile(e.target.files?.[0] ?? null);
             setPath(null);
             setError(null);

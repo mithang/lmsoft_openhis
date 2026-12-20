@@ -85,6 +85,11 @@ export function ChungTuForm({
   // kết quả về muộn không reset form đã sửa tiếp lúc chờ POST,
   // lỗi cũ không hiện ma cạnh ô mới (notice giữ nguyên).
   const submitBusyRef = useRef(false);
+  // dot-1947: Sinh số bấm đúp xếp hàng trước khi busy khóa nút
+  // thì hai GET sinh số cùng dispatch (numberSeq chỉ bỏ hiển thị
+  // lần cũ, máy chủ vẫn cấp hai số) — ref claim đồng bộ chặn lần
+  // thứ hai; đổi mode/lưu vô hiệu lần đang chờ thì mở lại ref.
+  const numberBusyRef = useRef(false);
   const headerRef = useRef(header);
   headerRef.current = header;
   const linesRef = useRef(lines);
@@ -120,6 +125,10 @@ export function ChungTuForm({
   }, [mode, loadOptions]);
 
   function switchMode(m: ChungTuMode) {
+    // dot-1947: click đổi mode xếp hàng lúc đang lưu (nút chưa
+    // kịp khóa busy) không reset form/setBusy(false) giữa lúc
+    // chờ POST như generateNumber dot-1937 đã chặn.
+    if (submitBusyRef.current) return;
     productSeq.current += 1;
     setProductHits(null);
     setMode(m);
@@ -127,6 +136,7 @@ export function ChungTuForm({
     // vào form xuất (và ngược lại); nút đổi mode disabled khi busy
     // nên setBusy(false) ở đây không mở khóa giữa lúc đang lưu.
     numberSeq.current += 1;
+    numberBusyRef.current = false;
     setBusy(false);
     // Vô hiệu lần tải danh mục đang chờ ngay đồng bộ: response
     // mode cũ về trong khe giữa clear dưới đây và effect
@@ -152,10 +162,12 @@ export function ChungTuForm({
     // số mới vào form đang chờ POST (nút đã disabled khi busy,
     // đây chặn khe trước khi render khóa nút).
     if (submitBusyRef.current) return;
+    if (numberBusyRef.current) return;
     // Bấm Sinh số hai lần sát nhau (busy chưa kịp khóa nút) hoặc đổi
     // mode/lưu khi đang chờ: chỉ lần sinh mới nhất được điền số,
     // lỗi cũ không hiện ma, finally cũ không tắt busy của lần mới.
     const seq = ++numberSeq.current;
+    numberBusyRef.current = true;
     setBusy(true);
     setError('');
     try {
@@ -168,6 +180,7 @@ export function ChungTuForm({
       if (seq !== numberSeq.current) return;
       setError(friendlyErrorMessage(e, 'Không sinh được số phiếu'));
     } finally {
+      if (seq === numberSeq.current) numberBusyRef.current = false;
       if (seq === numberSeq.current) setBusy(false);
     }
   }
@@ -238,6 +251,7 @@ export function ChungTuForm({
     // finally của nó không tắt busy của lần lưu (submit tự tắt ở finally).
     productSeq.current += 1;
     numberSeq.current += 1;
+    numberBusyRef.current = false;
     // Danh mục còn đang tải khi lưu (lưu được ở mode xuất vì crkfs
     // không bắt buộc): vô hiệu lần tải cũ để lỗi muộn không hiện
     // cạnh notice đã lưu, rồi nạp lại ở finally để không mất danh

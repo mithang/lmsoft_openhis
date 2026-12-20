@@ -1231,6 +1231,11 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     // trước try/POST, sau confirm/prompt đồng bộ nên không có
     // khe await nào giữa kiểm tra ở đây và claim.
     if (rowActionBusyRef.current) return false;
+    // dot-1947: khóa chéo các đường ghi cùng panel — form chính/
+    // form chi tiết đang chờ POST thì thao tác dòng không mở
+    // confirm/prompt/POST song song (hai ghi cùng bản ghi, notice/
+    // lỗi/tải lại của lần này đè lần kia); claim vẫn ở dưới như cũ.
+    if (submitBusyRef.current || detailSubmitBusyRef.current) return false;
     // dot-1429: param từ ô tìm kiếm (pdId phiếu đã chọn) phải có thật
     // trước confirm/POST — trống mà gửi '' thành pdId=0 ở backend.
     for (const src of Object.values(a.paramsFromSearch ?? {})) {
@@ -1455,6 +1460,9 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     // dot-1937: đang gửi form chi tiết thì Enter/bấm lặp không
     // POST trùng và không xóa notice/lỗi của lần đang chờ.
     if (detailSubmitBusyRef.current) return;
+    // dot-1947: khóa chéo — form chính/thao tác dòng đang chờ
+    // POST thì không validate/POST form chi tiết song song.
+    if (submitBusyRef.current || rowActionBusyRef.current) return;
     const cfg = config.detailForm;
     if (!cfg || !detail?.source) return;
     const parentId = String(detail.source[idField] ?? '');
@@ -1519,6 +1527,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
 
   async function submitForm() {
     if (!config.submitAction || !form) return;
+    // dot-1947: chặn ngay đầu hàm như runRowAction/submitDetailForm
+    // dot-1937 — trước đây kiểm busy sau validate nên bấm/Enter lần
+    // hai lúc đang chờ POST (ô đã sửa thành không hợp lệ, hoặc
+    // đường ghi khác đang chạy) vẫn setError đè trạng thái lần
+    // đang chờ; khóa chéo luôn thao tác dòng/form chi tiết.
+    if (submitBusyRef.current || rowActionBusyRef.current || detailSubmitBusyRef.current) return;
     const entity: Record<string, unknown> = {};
     for (const f of config.formFields ?? []) {
       const v = (form[f.name] ?? '').trim();
