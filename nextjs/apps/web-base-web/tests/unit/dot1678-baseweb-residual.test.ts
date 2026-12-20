@@ -61,10 +61,16 @@ describe('dot-1678 provenance filter Index gốc + backend', () => {
     const actions = read('src/lib/base-actions.ts');
     expect(actions).toContain("'ChargeCategory_GetTreeSelectJson': 'rows'");
     expect(actions).toContain("'SysMedicineClassification_GetListSelectJson': 'rows'");
-    // Param lọc không bị BFF cấm (chỉ identity/organize/audit bị bỏ).
+    // Param lọc không bị BFF cấm (chỉ identity/organize/audit bị bỏ);
+    // 'ypflcode' chỉ nằm null-clear allowlist entity dot-1635, không ở forbidden.
+    const forbidden = actions.slice(
+      actions.indexOf('BASE_FORBIDDEN_FIELDS'),
+      actions.indexOf(']);', actions.indexOf('BASE_FORBIDDEN_FIELDS')),
+    );
     for (const f of ['zt', 'sfdl', 'ypflcode']) {
-      expect(actions).not.toContain(`'${f}',`);
+      expect(forbidden).not.toContain(`'${f}'`);
     }
+    expect(actions).toContain("'ypflcode', 'zbbz'"); // null-clear form SysMedicine
   });
 });
 

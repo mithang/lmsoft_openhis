@@ -57,14 +57,18 @@ describe('dot-1450 BaseWeb ItemsData không còn ParentId nhập tay', () => {
         .find((l) => l.includes("listAction: 'ItemsData_GetGridJson'"));
       expect(line, rel).toBeTruthy();
       const names = [...line!.matchAll(/\{ name: '(\w+)'/g)].map((m) => m[1]);
+      // dot-1995: + AllowEdit dot-1815 + audit Creator/LastModifier dot-1581/1669.
       expect(names, rel).toEqual([
         'Name',
         'Code',
+        'AllowEdit',
         'ItemId',
         'Description',
         'px',
         'zt',
+        'CreatorCode',
         'CreateTime',
+        'LastModifierCode',
         'LastModifyTime',
       ]);
       expect(src, rel).not.toContain('ParentId');

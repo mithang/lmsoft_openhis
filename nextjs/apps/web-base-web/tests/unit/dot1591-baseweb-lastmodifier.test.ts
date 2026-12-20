@@ -45,6 +45,8 @@ const MODIFIER_ACTIONS = new Set([
   'SysMedicineUnit_GetGridJson',
   'ItemsData_GetGridJson',
   'ItemsType_GetTreeGridJson',
+  // dot-1598 SysMedicine đủ audit riêng (dot-1995 đưa vào set để khóa thứ tự):
+  'SysMedicine_GetGridJson',
 ]);
 
 function crudPages(): { rel: string; src: string; action: string }[] {
@@ -88,7 +90,7 @@ function fieldsSegment(src: string): string {
 }
 
 describe('dot-1591 BaseWeb cột Sửa cuối LastModifierCode', () => {
-  it('30 config: đúng 22 config CreatorCode có LastModifierCode hideInForm (8 dot-1591 + 14 dot-1669 union HOSP; SysMedicine dot-1598 riêng), thứ tự audit gốc', () => {
+  it('30 config: đúng 23 config CreatorCode có LastModifierCode hideInForm (8 dot-1591 + 14 dot-1669 union HOSP + SysMedicine dot-1598), thứ tự audit gốc', () => {
     const pages = crudPages();
     expect(pages).toHaveLength(30);
     let modifierCount = 0;
@@ -112,7 +114,7 @@ describe('dot-1591 BaseWeb cột Sửa cuối LastModifierCode', () => {
         );
       }
     }
-    expect(modifierCount).toBe(22); // 8 dot-1591 + 14 dot-1669
+    expect(modifierCount).toBe(23); // 8 dot-1591 + 14 dot-1669 + SysMedicine dot-1598
   });
 
   it('grid gốc 8 config: Sửa cuối giữa Thời gian tạo và Thời gian sửa cuối', () => {

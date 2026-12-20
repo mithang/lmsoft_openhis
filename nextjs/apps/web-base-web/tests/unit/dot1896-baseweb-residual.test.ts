@@ -94,7 +94,7 @@ describe('dot-1896 px cách dùng thuốc step 1 + trần Int32 nhóm int?', () 
     );
     expect(client).toContain(
       // dot-1906: nhánh else là trần decimal cho 15 field còn lại.
-      "max={f.type === 'number' ? (f.step === '1' && !f.positiveInteger ? 2147483647 : 79228162514264337593543950335) : undefined}",
+      "max={f.type === 'number' ? (f.step === '1' && !f.positiveInteger ? 2147483647 : DECIMAL_MAX_NUMBER) : undefined}",
     );
     expect(client.indexOf('vượt giới hạn số nguyên')).toBeGreaterThan(
       client.indexOf('phải là số nguyên'),

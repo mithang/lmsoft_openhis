@@ -168,7 +168,7 @@ describe('dot-1966 fix-forward needle dot1533 + trim/busy/decimal residual', () 
     const client = read('src/components/BaseCrudClient.tsx');
     expect(client.split('formFields(config.fields)').length - 1).toBe(8);
     expect(client).toContain('Number(v) > 2147483647');
-    expect(client).toContain('Math.abs(Number(v)) >= 79228162514264337593543950335');
+    expect(client).toContain('Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER');
     expect(client).toContain('isDecimalPrecisionLost(v)');
     expect(client).toContain(
       "const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();",

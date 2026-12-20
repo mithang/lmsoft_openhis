@@ -60,7 +60,7 @@ describe('dot-1604 BaseWeb Ward trưởng khoa/y tá trưởng/trưởng KTV PHC
       expect(form, f.name).toContain(`return "xz=${f.xz}"`);
       expect(form, f.name).toContain(`$('#${f.name}').val($thistr.attr('data-gh'))`);
       expect(ent, f.name).toContain(`public string ${f.name} { get; set; }`);
-      expect(wardRepo, f.name).toContain(`zc='${f.zc}'`);
+      expect(wardRepo, f.name).toMatch(new RegExp(`zc\\s*=\\s*'${f.zc}'`)); // xz=2 gốc viết zc = 'hsz'
     }
     expect(form).toContain("url: '/Ward/Selectzccx'");
     // List trả TÊN nhân viên alias vào 3 field (cột hiện tên như gốc),

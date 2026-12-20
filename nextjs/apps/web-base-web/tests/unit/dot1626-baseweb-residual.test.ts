@@ -53,7 +53,8 @@ describe('dot-1626 BaseWeb SysChargeItem gg/ybdm/gjybdm/gjybmc/sccj/zfxz/cxjje/p
     const ent = readRepo(`${infra}Domain/Entity/Settlement/SysChargeItemEntity.cs`);
     const svc = readRepo(`${infra}DomainServices/Settlement/SysChargeItemDmnService.cs`);
     for (const f of ['gg', 'ybdm', 'gjybdm', 'gjybmc', 'sccj', 'cxjje', 'px']) {
-      expect(idx, f).toContain(`name: '${f}'`);
+      // Grid gốc trộn name: 'x' / name: "x" (ybdm/gjybdm nháy kép).
+      expect(idx, f).toMatch(new RegExp(`name: ['"]${f}['"]`));
       expect(form, f).toContain(`id="${f}" name="${f}"`);
     }
     expect(idx).toContain('name: "zfxz"');
@@ -143,10 +144,12 @@ describe('dot-1626 BaseWeb ChargeCategory dllb/fjCode/fjmc/px/sn', () => {
     expect(page).toContain(
       "{ name: 'sn', label: 'Thuế suất', type: 'number', step: 'any', valueLabels: { '': '0' }, placeholder: 'Giữ tối đa 4 chữ số thập phân' }",
     );
+    // Chỉ xét đoạn fields: searchFields zt dot-1678 đứng trước fields.
+    const fieldsSeg = page.slice(page.indexOf('fields: [{'));
     const order = ['ParentId', 'dllb', 'fjCode', 'fjmc', 'mzzybz', 'px', 'sn', 'zt'];
     for (let i = 1; i < order.length; i++) {
-      expect(page.indexOf(`name: '${order[i - 1]}'`)).toBeLessThan(
-        page.indexOf(`name: '${order[i]}'`),
+      expect(fieldsSeg.indexOf(`name: '${order[i - 1]}'`)).toBeLessThan(
+        fieldsSeg.indexOf(`name: '${order[i]}'`),
       );
     }
     const fields = [

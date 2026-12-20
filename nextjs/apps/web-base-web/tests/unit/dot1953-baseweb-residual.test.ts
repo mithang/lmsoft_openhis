@@ -158,7 +158,9 @@ describe('dot-1953 khóa ghi chéo + đóng editor cũ + identity đệm trắng
       "dutyCode={String(selected.dutyCode ?? '').trim()}",
     );
     const link = read('src/app/du-lieu-co-ban/dang-bao-che/FormulationUsageLink.tsx');
-    expect(link).toContain("setJxCode(String(list[0]['jxCode'] ?? '').trim())");
+    // dot-1995: chọn mã đầu tiên không rỗng sau trim, không lấy list[0] đệm trắng.
+    expect(link).toContain("const first = list.find((r) => String(r['jxCode'] ?? '').trim());");
+    expect(link).toContain("if (first) setJxCode(String(first['jxCode'] ?? '').trim());");
     expect(link).toContain("String(r['jxCode'] ?? '').trim() === jxCode");
     expect(link).toContain("const code = String(r['jxCode'] ?? '').trim();");
   });
@@ -176,7 +178,7 @@ describe('dot-1953 khóa ghi chéo + đóng editor cũ + identity đệm trắng
     const client = read(CLIENT);
     expect(client.split('formFields(config.fields)').length - 1).toBe(8);
     expect(client).toContain('Number(v) > 2147483647');
-    expect(client).toContain('Math.abs(Number(v)) >= 79228162514264337593543950335');
+    expect(client).toContain('Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER');
     expect(client).toContain('isDecimalPrecisionLost(v)');
     expect(read('src/lib/edit-initial-value.ts')).toContain('String(value).trim()');
     // Mật khẩu không trim, createOnly không nạp khi sửa.

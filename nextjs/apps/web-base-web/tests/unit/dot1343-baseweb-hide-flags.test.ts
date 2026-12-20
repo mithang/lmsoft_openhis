@@ -156,10 +156,13 @@ describe('dot-1343 cấu trúc BaseCrudClient (mirror tối thiểu)', () => {
     expect(client.match(/formFields\(config\.fields\)/g)).toHaveLength(8);
     expect(client).not.toContain('for (const f of config.fields)');
     expect(client).not.toContain('{config.fields.map');
-    // dot-1515: đúng 1 config.fields.filter, chỉ để lấy field
+    // dot-1515/dot-1678: codeFields gộp fields+searchFields rồi lọc
     // codeSelector nạp options (không duyệt form/payload/cột).
-    expect(client.match(/config\.fields\.filter/g)).toHaveLength(1);
-    expect(client).toContain('config.fields.filter((f) => f.codeSelector)');
+    expect(client).not.toContain('config.fields.filter');
+    expect(client).toContain(
+      'const codeFields = [...config.fields, ...(config.searchFields ?? [])]',
+    );
+    expect(client).toContain('.filter((f) => f.codeSelector)');
   });
 
   it('không mirror hideEdit/updateAction/formActionParams/pickFormSource', () => {
@@ -247,7 +250,7 @@ describe('dot-1343 danh-muc-thuoc jxmc cột-only (như dot-1340 BaseHosp)', () 
     expect(formNames).not.toContain('jxmc');
     expect(formNames).not.toContain('isSynch');
     expect(formNames).not.toContain('CreateTime');
-    expect(formNames).toHaveLength(42);
+    expect(formNames).toHaveLength(43); // dot-1995: tuple 54 - 11 hideInForm (gồm LastModifierCode dot-1598)
     // Hết trùng nhãn trong config CRUD: đúng 1 field "Dạng bào chế" (jx selector, dot-1515).
     expect(
       parseFields(src)

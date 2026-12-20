@@ -173,7 +173,7 @@ describe('dot-1914 chặn mất chính xác decimal qua Number(v) cho 15 field d
     // Trần cũ giữ nguyên: Int32 dot-1896 + decimal dot-1906.
     expect(client).toContain('Number(v) > 2147483647');
     expect(client).toContain(
-      'Math.abs(Number(v)) >= 79228162514264337593543950335',
+      'Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER',
     );
   });
 

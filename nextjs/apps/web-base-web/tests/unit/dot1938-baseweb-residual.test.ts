@@ -129,7 +129,7 @@ describe('dot-1938 race/identity/loading BaseWeb', () => {
     expect(client.split('formFields(config.fields)').length - 1).toBe(8);
     expect(client).toContain('Number(v) > 2147483647');
     expect(client).toContain(
-      'Math.abs(Number(v)) >= 79228162514264337593543950335',
+      'Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER',
     );
     expect(client).toContain('isDecimalPrecisionLost(v)');
     expect(read('src/lib/edit-initial-value.ts')).toContain('String(value).trim()');

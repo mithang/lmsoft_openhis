@@ -75,8 +75,9 @@ describe('dot-1433 BaseWeb lookup type/zxks, zhxz giữ mã', () => {
     const server = read('src/lib/code-lookups-server.ts');
     expect(server).toContain("callBase(\n      'ItemsType_GetTreeJson'");
     expect(server).toContain("callBase(\n      'Department_GetTreeSelectJson'");
-    // dot-1506 thêm 4 fetcher fail-soft cùng mẫu: tổng đúng 6
-    expect(server.match(/catch \{\s*return new Map\(\);/g)).toHaveLength(6);
+    // dot-1506 thêm 4 fetcher fail-soft + fetchItemsDataNameMap sau đó: tổng đúng 7
+    expect(server).toContain('export async function fetchItemsDataNameMap(');
+    expect(server.match(/catch \{\s*return new Map\(\);/g)).toHaveLength(7);
   });
 
   it('wire đúng chỗ; zhxz vẫn "(mã)" không map đoán; payload không đổi', () => {
@@ -95,6 +96,8 @@ describe('dot-1433 BaseWeb lookup type/zxks, zhxz giữ mã', () => {
     expect(charge).not.toContain('Khoa thực hiện mặc định (mã)');
     const cash = read('src/app/du-lieu-co-ban/phuong-thuc-tra-tien-mat/page.tsx');
     expect(cash).toContain("{ key: 'zhxz', header: 'Tính chất tài khoản (mã)', mono: true }");
-    expect(cash).not.toContain('valueLabels');
+    // dot-1995: valueLabels duy nhất là AllowEdit dot-1815; zhxz giữ mã.
+    expect(cash.match(/valueLabels/g)).toHaveLength(1);
+    expect(cash).toContain("{ name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true, valueLabels:");
   });
 });

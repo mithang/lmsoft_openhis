@@ -42,6 +42,11 @@ import {
   type DerivedColumnSpec,
 } from '@/lib/derived-column';
 
+/** dot-1995: trần decimal.MaxValue dạng Number — viết qua chuỗi để
+ * tránh literal nguyên >2^53 mất chính xác (lint no-loss-of-precision);
+ * Number('79228162514264337593543950335') cho đúng double của literal cũ. */
+export const DECIMAL_MAX_NUMBER = Number('79228162514264337593543950335');
+
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
  * (BaseController trên HOSP.API bọc controller gốc .NET Base), tìm kiếm
@@ -511,7 +516,6 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   useEffect(() => {
     if (parentField) void loadParentTree();
     // Chỉ tải cây cấp cha lần đầu theo action khai trong config.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parentField?.parentTree?.action]);
 
   // dot-1678: selector của searchFields (sfdl/ypflCode) nạp chung
@@ -548,7 +552,6 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   useEffect(() => {
     if (codeFields.length) void loadCodeSelectors();
     // Chỉ tải selector mã lần đầu theo action khai trong config.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [codeFields.map((f) => f.codeSelector?.action).join(',')]);
 
   useEffect(() => {
@@ -833,7 +836,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // giá trị bằng trần làm tròn thành double serialize
       // 7.922816251426434e+28 > decimal.MaxValue thật);
       // rỗng giữ nguyên đường xóa tùy chọn dot-1644.
-      if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && Math.abs(Number(v)) >= 79228162514264337593543950335) {
+      if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER) {
         setError(`Trường ${f.label} vượt giới hạn số thập phân (tối đa 79228162514264337593543950335)`);
         return;
       }
@@ -1572,8 +1575,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     className={inputCls}
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
-                    min={f.type === 'number' ? (f.positiveInteger ? 1 : f.allowNegative ? -79228162514264337593543950335 : 0) : undefined}
-                    max={f.type === 'number' ? (f.step === '1' && !f.positiveInteger ? 2147483647 : 79228162514264337593543950335) : undefined}
+                    min={f.type === 'number' ? (f.positiveInteger ? 1 : f.allowNegative ? -DECIMAL_MAX_NUMBER : 0) : undefined}
+                    max={f.type === 'number' ? (f.step === '1' && !f.positiveInteger ? 2147483647 : DECIMAL_MAX_NUMBER) : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm(applyConditionalClear(config.fields, applyAutoInitials(config.fields, form, f.name, f.digitsOnly ? digitsOnlyValue(e.target.value) : f.decimalOnly ? decimalOnlyValue(e.target.value) : e.target.value)))}
