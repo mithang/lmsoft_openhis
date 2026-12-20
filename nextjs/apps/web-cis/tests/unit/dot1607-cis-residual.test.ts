@@ -240,7 +240,8 @@ describe('dot-1607 guard tĩnh', () => {
     expect(read('lib/manage-api.ts')).toContain('Token: z.string().trim().min(1)');
     expect(read('lib/user-token.ts')).toContain('Token: z.string().trim().min(1)');
     expect(read('lib/cis-api.ts')).toContain('token: z.string().trim().min(1)');
-    expect(read('lib/cis-api.ts')).toContain('errorText(`Dịch vụ khám chữa bệnh trả mã ${json.code}`, json.sub_msg, json.msg)');
+    expect(read('lib/cis-api.ts')).toContain('`Dịch vụ khám chữa bệnh trả mã ${json.code ?? `HTTP ${res.status}`}`');
+    expect(read('lib/cis-api.ts')).toContain('json.sub_msg,\n        json.msg,');
     expect(read('lib/settapi.ts')).toContain('env.msg, env.sub_msg');
     expect(read('app/page.tsx')).not.toContain('String(orgRes.reason)');
     expect(read('app/api/connection-status/route.ts')).toContain("reasonText('Không rõ lỗi', r.reason)");

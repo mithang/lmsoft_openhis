@@ -156,7 +156,6 @@ export function DictionaryLookup({
           <input
             id={`${testIdPrefix}-search-input`}
             name="keyword"
-            aria-label="Tìm theo mã hoặc tên"
             data-testid={`${testIdPrefix}-search-input`}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}

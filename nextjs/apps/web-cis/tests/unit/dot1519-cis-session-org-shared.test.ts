@@ -91,6 +91,9 @@ describe('dot-1519 resolver tổ chức phiên dùng chung menu/chon-co-so/phi�
       expect(src).not.toContain('orgs[0]');
       expect(src).not.toMatch(/o\.topOrganizeId === operator\.topOrganizeId/);
     }
-    expect(choose).toContain('operator.topOrganizeId || operator.organizeId');
+    expect(choose).toContain('displayText(sessionOrgCode(operator))');
+    expect(choose).toContain(
+      "import { resolveSessionOrgName, sessionOrgCode } from '@/lib/session-org';",
+    );
   });
 });

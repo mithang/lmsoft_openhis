@@ -26,7 +26,7 @@ import type { InpatientBaseInfo, TreatmentInfo } from '@/lib/cis-api';
  * vào fixture. Tên thuốc/chẩn đoán/trạng thái engine tiếng Trung giữ
  * nguyên văn, không dịch. Không gọi mạng, không login.
  */
-const patient01000: CenterPatient = {
+const patient01000: Partial<CenterPatient> = {
   DeptCode: 'KS01',
   DeptName: 'Khoa Noi',
   BedCode: '0537',
@@ -114,7 +114,7 @@ describe('dot-108 — dựng record DRG từ dữ liệu thật 8016', () => {
   });
 
   it('zdList sắp theo ZdOrder, bỏ dòng không có Zddm', () => {
-    const diags: CenterDiag[] = [
+    const diags: Partial<CenterDiag>[] = [
       { Zyh: '01000', ZdOrder: '2', Zddm: 'K80.302' },
       { Zyh: '01000', ZdOrder: '1', Zddm: '0.001' },
       { Zyh: '01000', ZdOrder: '3', Zddm: '   ' },

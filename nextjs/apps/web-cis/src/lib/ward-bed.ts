@@ -108,7 +108,7 @@ export function areaCodeValue(v: unknown): string {
 }
 
 /** Nhãn option khu bệnh: tên trống/khoảng trắng lùi mã, mã trống chỉ hiện tên, cả hai trống '—'. */
-export function areaOptionLabel(area: PatiArea): string {
+export function areaOptionLabel(area: Partial<PatiArea>): string {
   const name = areaCodeValue(area.bqmc);
   const code = areaCodeValue(area.bqCode);
   if (name && code) return `${name} (${code})`;
@@ -124,7 +124,7 @@ export function areaOptionLabel(area: PatiArea): string {
  * chỉ lùi mã/'—' như deptOptionsFromRows dot-1951. Thẻ khu/đếm khu
  * vẫn hiện mọi dòng gốc, chỉ dropdown dedupe. */
 export function areaOptionsFromAreas(
-  areas: PatiArea[],
+  areas: Partial<PatiArea>[],
 ): { code: string; label: string; disabled: boolean }[] {
   const seen = new Map<string, { code: string; label: string; disabled: boolean }>();
   for (const area of areas) {
@@ -148,10 +148,10 @@ export function areaOptionsFromAreas(
  * dot-1563: khu không mã (option selector đã disabled dot-1535) không
  * nhận quan hệ bq rỗng/chỉ-khoảng-trắng — '' === '' từng ghép khoa
  * không rõ khu vào mọi khu không mã và giấu khỏi orphan. */
-export function groupRelationsByArea(
-  areas: PatiArea[],
-  relations: WardDeptRelation[],
-): AreaWithDepts[] {
+export function groupRelationsByArea<
+  A extends Partial<PatiArea>,
+  R extends Partial<WardDeptRelation>,
+>(areas: A[], relations: R[]): { area: A; relations: R[] }[] {
   return areas.map((area) => {
     const code = areaCodeValue(area.bqCode);
     return {
@@ -166,10 +166,10 @@ export function groupRelationsByArea(
 /** Quan hệ thuộc khu không có trong danh sách khu (dữ liệu lệch, hiện rõ).
  * dot-1563: bq rỗng/chỉ-khoảng-trắng luôn là orphan (không rõ khu),
  * kể cả khi danh sách có khu không mã. */
-export function orphanRelations(
-  areas: PatiArea[],
-  relations: WardDeptRelation[],
-): WardDeptRelation[] {
+export function orphanRelations<R extends Partial<WardDeptRelation>>(
+  areas: Partial<PatiArea>[],
+  relations: R[],
+): R[] {
   const codes = new Set(
     areas.map((a) => areaCodeValue(a.bqCode)).filter((c) => c !== ''),
   );
@@ -180,20 +180,20 @@ export function orphanRelations(
 }
 
 /** Lọc quan hệ theo mã khu; `areaCode=null` = tất cả các khu. */
-export function filterRelationsByArea(
-  relations: WardDeptRelation[],
+export function filterRelationsByArea<R extends Partial<WardDeptRelation>>(
+  relations: R[],
   areaCode: string | null,
-): WardDeptRelation[] {
+): R[] {
   const code = areaCodeValue(areaCode);
   if (!code) return relations;
   return relations.filter((r) => areaCodeValue(r.bq) === code);
 }
 
 /** Lọc quan hệ theo từ khóa trên mã/tên khoa + mã/tên khu (contains). */
-export function filterRelationsByKeyword(
-  relations: WardDeptRelation[],
+export function filterRelationsByKeyword<R extends Partial<WardDeptRelation>>(
+  relations: R[],
   keyword: string,
-): WardDeptRelation[] {
+): R[] {
   // dot-1607: gộp khoảng trắng liên tiếp hai phía như filterByKeyword.
   const kw = searchText(keyword);
   if (!kw) return relations;

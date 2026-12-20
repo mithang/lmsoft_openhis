@@ -81,7 +81,7 @@ export function formatFee(v: number | string | null | undefined): string {
  * dot-1578: trim trước so sánh — ghrq đệm khoảng trắng từng xếp
  * trước mọi ngày thật (khoảng trắng < chữ số) nên đăng ký mới nhất
  * đệm rơi xuống cuối; ghrq trắng coi như thiếu. */
-export function sortOutpReg(rows: OutpReg[]): OutpReg[] {
+export function sortOutpReg<T extends { ghrq?: string | null }>(rows: T[]): T[] {
   // dot-1631: so chuỗi thô xếp '2026-1-5' trước '2026-01-10' (mới
   // nhất sai); parse thành phần ngày/giờ, thiếu/hỏng xuống cuối,
   // hòa giữ thứ tự gốc (sort ổn định).

@@ -157,16 +157,24 @@ describe('dot-506 khóa tĩnh sanitize identity', () => {
   it('Body invoke/write không nhận identity từ client; identity tiêm từ operator của session', () => {
     const invoke = read('src/app/api/cis/invoke/route.ts');
     const write = read('src/app/api/cis/write/route.ts');
-    expect(invoke).toMatch(/const Body = z\.object\(\{\s*service: z\.string\(\)\.min\(1\),\s*method: z\.string\(\)\.min\(1\),\s*args: z\.record\(z\.unknown\(\)\)\.optional\(\),\s*\}\);/);
-    expect(write).toMatch(/const Body = z\.object\(\{\s*slug: z\.string\(\)\.min\(1\),\s*action: z\.string\(\)\.min\(1\),\s*args: z\.record\(z\.unknown\(\)\)\.optional\(\),\s*\}\);/);
+    expect(invoke).toMatch(/const Body = z\.object\(\{\s*\/\/ dot-1597:[^\n]*\n\s*service: z\.string\(\)\.trim\(\)\.min\(1\),\s*method: z\.string\(\)\.trim\(\)\.min\(1\),\s*args: z\.record\(z\.unknown\(\)\)\.optional\(\),\s*\}\);/);
+    expect(write).toMatch(/const Body = z\.object\(\{\s*\/\/ dot-1597:[^\n]*\n\s*slug: z\.string\(\)\.trim\(\)\.min\(1\),\s*action: z\.string\(\)\.trim\(\)\.min\(1\),\s*args: z\.record\(z\.unknown\(\)\)\.optional\(\),\s*\}\);/);
     for (const src of [invoke, write]) {
-      expect(src).toContain('account: operator.userCode');
-      expect(src).toContain('userId: operator.userId');
-      expect(src).toContain('organizeId: operator.organizeId ?? operator.topOrganizeId');
+      expect(src).toContain('cleanOperatorIdentity(operator)');
       expect(src).not.toContain('parsed.data.account');
       expect(src).not.toContain('parsed.data.userId');
       expect(src).not.toContain('parsed.data.organizeId');
     }
+    const identity = read('src/lib/operator-identity.ts');
+    expect(identity).toContain(
+      'account: orUndefined(firstNonBlank(operator.userCode))',
+    );
+    expect(identity).toContain(
+      'userId: orUndefined(firstNonBlank(operator.userId))',
+    );
+    expect(identity).toContain(
+      'firstNonBlank(operator.organizeId, operator.topOrganizeId)',
+    );
   });
 
   it('auth/session chỉ trả userCode/userName/userId; không route nào trả token/password/secret trong JSON', () => {

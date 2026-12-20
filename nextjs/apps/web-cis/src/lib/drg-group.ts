@@ -164,8 +164,8 @@ export function calcInHospitalDays(ryrq: string | null | undefined, now: Date): 
  */
 export function buildDrgRecordFromData(
   zyh: string,
-  patient: CenterPatient | undefined,
-  diags: CenterDiag[],
+  patient: Partial<CenterPatient> | undefined,
+  diags: Partial<CenterDiag>[],
   now: Date,
 ): DrgMedRecord {
   if (!patient) {

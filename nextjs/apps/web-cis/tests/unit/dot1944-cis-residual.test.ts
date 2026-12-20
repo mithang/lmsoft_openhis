@@ -153,7 +153,7 @@ describe('dot-1944 CisWorkspace workspace ngoài fixture còn lại theo slug + 
       "if (typeof value === 'boolean') return value ? 'Có' : 'Không';",
     );
     expect(src('components/OutpRegSearch.tsx')).toContain(
-      "formatCellValue(normalizeYplxCode(r.ghrq) || null, 'ghrq')",
+      'ghrq: normalizeYplxCode(r.ghrq) || null',
     );
     expect(src('lib/outp-reg.ts')).toContain('ghf?: unknown;');
     expect(src('app/nguoi-dung/UsersClient.tsx')).toContain('userCellText');

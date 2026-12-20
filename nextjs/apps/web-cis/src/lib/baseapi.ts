@@ -317,7 +317,7 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: kw,
     queryParams: { keyword: kw },
   });
-  const page = await baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({
+  const resultPage = await baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({
       // dot-1652: total chuỗi số như users.ts.
       // dot-1767: Number(trim) từng nhận hex/khoa học ('0x10'=16,
       // '1e2'=100) và boolean/object vỡ parse; safeCount dot-1756
@@ -330,7 +330,7 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
       rows: z.array(SysUserVOSchema).nullable().optional(),
     }) as z.ZodType<{ total: number; rows?: z.infer<typeof SysUserVOSchema>[] | null }>, await svcAuth(operator));
   // dot-1619: total vendor âm/thập phân/nhỏ hơn số dòng hiện thô ở trang chủ.
-  return { ...page, total: safeCount(page.total, page.rows?.length ?? 0) };
+  return { ...resultPage, total: safeCount(resultPage.total, resultPage.rows?.length ?? 0) };
 }
 
 /** Danh sách mã vai trò chuẩn hoá (dot-1619): đệm trim, trắng bỏ,

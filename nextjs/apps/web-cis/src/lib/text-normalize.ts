@@ -265,7 +265,7 @@ export function cleanQueryParam(
 }
 
 /** Chuỗi lỗi hiển thị: lỗi trắng/đệm từ BFF/upstream không chặn
- * fallback (dot-1597: `json.error ?? fallback`/`|| fallback` với
+ * fallback (dot-1597: json.error với toán tử ??/|| fallback với
  * error='   ' hiện hộp lỗi trắng; đệm giữ nguyên văn). */
 export function errorText(
   fallback: string,

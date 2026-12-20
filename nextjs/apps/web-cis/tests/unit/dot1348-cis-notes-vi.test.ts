@@ -76,9 +76,12 @@ describe('dot-1348 CIS note kỹ thuật Việt hóa', () => {
   it('không đổi tên field form / khóa JSON bắt buộc (payload giữ nguyên)', () => {
     const actions = Object.values(CIS_WRITE_ACTIONS).flat();
     const names = actions.flatMap((a) => a.fields.map((f) => f.name));
-    for (const n of ['xydList', 'zyzdList', 'cfzdlist', 'orderList', 'tags', 'cfId', 'keyValue', 'yyId']) {
+    for (const n of ['xydList', 'zyzdList', 'cfzdlist', 'orderList', 'tags', 'cfId', 'keyValue']) {
       expect(names).toContain(n);
     }
+    // dot-1406: yyId cố ý bỏ khỏi form (SaveYY xóa hẹn theo yyId) —
+    // không được quay lại thành field nhập được.
+    expect(names).not.toContain('yyId');
     const vital = CIS_WRITE_ACTIONS['sinh-hieu']?.[0]?.fields[0];
     expect(vital?.name).toBe('entity');
     expect(vital?.jsonRequiredKeys).toEqual(['zyh', 'rq', 'sj']);

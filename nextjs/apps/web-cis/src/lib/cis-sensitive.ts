@@ -195,6 +195,7 @@ export function cisWorkspaceColumns(
   const limit = Number.isFinite(max)
     ? Math.min(Math.max(0, Math.trunc(max)), 100)
     : 10;
+  if (limit === 0) return [];
   const columns: string[] = [];
   for (const row of rows) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) continue;

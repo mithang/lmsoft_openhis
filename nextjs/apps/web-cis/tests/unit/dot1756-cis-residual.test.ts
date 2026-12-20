@@ -176,9 +176,10 @@ describe('dot-1756 Users text mảng + khóa dòng + dept name mảng', () => {
       { departmentCode: 'A', departmentName: ['Khoa', 'A'] as never },
       { departmentCode: 'B', departmentName: true as never },
     ]);
+    // Dropdown sắp theo tên hiển thị (vi): 'B' trước 'Khoa, A'.
     expect(opts).toEqual([
-      { code: 'A', name: 'Khoa, A' },
       { code: 'B', name: 'B' },
+      { code: 'A', name: 'Khoa, A' },
     ]);
     expect(userRowKey({ account: NaN as never, id: null }, 7)).toBe('7');
   });

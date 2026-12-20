@@ -105,7 +105,7 @@ describe('dot-1392 từng đường payload', () => {
       .toEqual([{ yfCode: '5', yfmc: 'Uong' }]);
     expect(stripCisSensitive({ areas: [{ bqId: 3, bqCode: 'BQ1', organizeId: S }] }))
       .toEqual({ areas: [{ bqId: 3, bqCode: 'BQ1' }] });
-    expect(read('src/components/WardBedClient.tsx')).toContain('a.bqId ?? a.bqCode');
+    expect(read('src/components/WardBedClient.tsx')).toContain('area.bqId ?? areaCodeValue(area.bqCode)');
     // dot-1806: khóa dòng qua drugUsageRowKey (yfCode vẫn là khóa
     // nghiệp vụ, thêm hậu tố vị trí + chuẩn hoá lệch kiểu).
     expect(read('src/components/DrugUsageDictionary.tsx')).toContain('getRowKey={(r, i) => drugUsageRowKey(r, i)}');
