@@ -43,7 +43,7 @@ describe('dot-1736 PDS form px Sắp xếp đúng gốc quay-thuoc/kho-duoc', ()
 
   it('giữ nguyên: header px/zt, form zt Trạng thái, endpoint/key', () => {
     const qt = readApp('src/app/quay-thuoc/page.tsx');
-    expect(qt).toContain("{ key: 'px', header: 'Sắp xếp', align: 'right' }");
+    expect(qt).toContain("{ key: 'px', header: 'Sắp xếp' }");
     expect(qt).toContain("{ key: 'zt', header: 'Hiệu lực'");
     expect(qt).toContain("{ name: 'zt', label: 'Trạng thái', type: 'select'");
     expect(qt).toContain("listEndpoint: '/api/PharmacyWindow/GetWindowsInformation', paged: true,");

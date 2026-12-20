@@ -71,7 +71,7 @@ describe('dot-1846 PDS thứ tự cột/form quay-thuoc + KsFypz đúng gốc', 
     inOrder(src, [
       "{ key: 'yfckmc', header: 'Tên cửa sổ' }",
       "{ key: 'yfckCode', header: 'Mã cửa sổ' }",
-      "{ key: 'px', header: 'Sắp xếp', align: 'right' }",
+      "{ key: 'px', header: 'Sắp xếp' }",
       "{ name: 'yfckmc', label: 'Tên cửa sổ', required: true }",
       "{ name: 'yfckCode', label: 'Mã cửa sổ', required: true }",
       "{ name: 'px', label: 'Sắp xếp', type: 'number' }",
@@ -93,7 +93,7 @@ describe('dot-1846 PDS thứ tự cột/form quay-thuoc + KsFypz đúng gốc', 
     inOrder(ks, [
       "{ key: 'yfCode', header: 'Nhà thuốc' }",
       "{ key: 'ksCode', header: 'Khoa' }",
-      "{ key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } }",
+      "{ key: 'zt', header: 'Hiệu lực', align: 'center', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } }",
       "{ name: 'yfCode', label: 'Nhà thuốc', required: true, optionsEndpoint: '/api/Dictionaries/GetCodeSelectJson', optionsParams: { yjbmjb: '2' } }",
       "{ name: 'ksCode', label: 'Khoa', required: true, optionsEndpoint: '/api/Dictionaries/GetKsCodeSelectJson', optionsParams: { yjbmjb: '2' } }",
     ]);

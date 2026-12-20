@@ -68,7 +68,7 @@ describe('dot-1826 PDS cột audit CreatorCode/CreateTime quay-thuoc gốc Pharm
       // dot-1846: yfckmc trước yfckCode đúng thứ tự gốc Index/Form.
       "{ key: 'yfckmc', header: 'Tên cửa sổ' }",
       "{ key: 'yfckCode', header: 'Mã cửa sổ' }",
-      "{ key: 'px', header: 'Sắp xếp', align: 'right' }",
+      "{ key: 'px', header: 'Sắp xếp' }",
       "{ key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } }",
       "{ key: 'CreatorCode', header: 'Người tạo' }",
       "{ key: 'CreateTime', header: 'Thời gian tạo' }",

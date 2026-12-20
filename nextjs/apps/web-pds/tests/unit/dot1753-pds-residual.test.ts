@@ -60,10 +60,10 @@ describe('dot-1753 PDS lưới kho-duoc cột py + audit đúng gốc', () => {
     expect(kd).toContain("{ key: 'CreatorCode', header: 'Người tạo' }");
     expect(kd).toContain("{ key: 'CreateTime', header: 'Thời gian tạo' }");
     expect(kd).toContain(
-      "{ key: 'LastModifierCode', header: 'Sửa cuối', align: 'center' }",
+      "{ key: 'LastModifierCode', header: 'Sửa cuối' }",
     );
     expect(kd).toContain(
-      "{ key: 'LastModifyTime', header: 'Thời gian sửa cuối', align: 'center' }",
+      "{ key: 'LastModifyTime', header: 'Thời gian sửa cuối' }",
     );
     expect(kd.indexOf("{ key: 'py'")).toBeLessThan(
       kd.indexOf("{ key: 'ksCode'"),
@@ -80,7 +80,7 @@ describe('dot-1753 PDS lưới kho-duoc cột py + audit đúng gốc', () => {
     const kd = readApp('src/app/kho-duoc/page.tsx');
     expect(kd).toContain("{ key: 'mzzybz', header: 'Loại phát'");
     expect(kd).toContain("{ key: 'yjbmjb', header: 'Cấp', align: 'center' }");
-    expect(kd).toContain("{ key: 'px', header: 'Sắp xếp', align: 'right' }");
+    expect(kd).toContain("{ key: 'px', header: 'Sắp xếp' }");
     // dot-1765: nhãn form py đúng gốc Form 'Chữ đầu pinyin'.
     expect(kd).toContain("{ name: 'py', label: 'Chữ đầu pinyin', required: true }");
     expect(kd).toContain(

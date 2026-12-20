@@ -33,7 +33,7 @@ const AUDIT4 = [
   "{ key: 'LastModifyTime', header: 'Thời gian sửa cuối' }",
 ];
 const ZT =
-  "{ key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } }";
+  "{ key: 'zt', header: 'Hiệu lực', align: 'center', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } }";
 
 describe('dot-1835 PDS cột audit tu-dien gốc Dictionaries', () => {
   it('gốc: cả 3 colModel syyy/Fypz/KsFypz có audit sau zt đúng nhãn/thứ tự', () => {

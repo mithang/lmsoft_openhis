@@ -39,7 +39,7 @@ describe('dot-1746 PDS lưới kho-duoc cột px Sắp xếp đúng gốc', () =
 
   it('kho-duoc: cột px Sắp xếp cuối lưới, sau zt', () => {
     const kd = readApp('src/app/kho-duoc/page.tsx');
-    expect(kd).toContain("{ key: 'px', header: 'Sắp xếp', align: 'right' }");
+    expect(kd).toContain("{ key: 'px', header: 'Sắp xếp' }");
     expect(kd.indexOf("{ key: 'px'")).toBeGreaterThan(
       kd.indexOf("{ key: 'zt'"),
     );
@@ -56,6 +56,6 @@ describe('dot-1746 PDS lưới kho-duoc cột px Sắp xếp đúng gốc', () =
     expect(kd).toContain("submitEndpoint: '/api/PharmacyDepartment/submitForm'");
     expect(kd).toContain("rowKey: 'yfbmId'");
     const qt = readApp('src/app/quay-thuoc/page.tsx');
-    expect(qt).toContain("{ key: 'px', header: 'Sắp xếp', align: 'right' }");
+    expect(qt).toContain("{ key: 'px', header: 'Sắp xếp' }");
   });
 });

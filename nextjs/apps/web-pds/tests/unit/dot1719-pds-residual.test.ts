@@ -77,7 +77,7 @@ describe('dot-1719 PDS header/key lưới đúng gốc', () => {
     expect(p).toContain(
       "{ key: 'sybz', header: 'Cờ thừa thiếu', labels: { '0': 'Báo hỏng', '1': 'Báo thừa' } }",
     );
-    expect(p).toContain("{ key: 'px', header: 'Sắp xếp', align: 'right' }");
+    expect(p).toContain("{ key: 'px', header: 'Sắp xếp' }");
     expect(p.split("{ key: 'zt', header: 'Hiệu lực'").length - 1).toBe(3);
     expect(p).toContain("{ name: 'syyy', label: 'Nguyên nhân lãi/lỗ', required: true }");
     expect(p).toContain(

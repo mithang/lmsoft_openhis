@@ -20,6 +20,8 @@ export const dynamic = 'force-dynamic';
  * sửa cuối' vì SQL GetPagintionList + entity select/đủ field; KsFypz
  * chỉ CreatorCode/CreateTime vì SQL/entity không có LastModifier* —
  * cần sửa backend riêng, không bịa cột rỗng như quay-thuoc dot-1826).
+ * dot-1850: align đúng gốc Dictionaries — px syyy bỏ align right
+ * (gốc align 'left'), zt cả 3 panel align 'center' (gốc center).
  */
 export default async function DictionariesPage() {
   const operator = await requireOperator();
@@ -39,8 +41,8 @@ export default async function DictionariesPage() {
         columns: [
           { key: 'syyy', header: 'Nguyên nhân lãi/lỗ' },
           { key: 'sybz', header: 'Cờ thừa thiếu', labels: { '0': 'Báo hỏng', '1': 'Báo thừa' } },
-          { key: 'px', header: 'Sắp xếp', align: 'right' },
-          { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'px', header: 'Sắp xếp' },
+          { key: 'zt', header: 'Hiệu lực', align: 'center', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
           { key: 'CreatorCode', header: 'Người tạo' },
           { key: 'CreateTime', header: 'Thời gian tạo' },
           { key: 'LastModifierCode', header: 'Người sửa cuối' },
@@ -74,7 +76,7 @@ export default async function DictionariesPage() {
         listEndpoint: '/api/Dictionaries/GetFypzPagintionGridJson', paged: true,
         columns: [
           { key: 'ykCode', header: 'Kho thuốc' }, { key: 'yfCode', header: 'Nhà thuốc' },
-          { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'zt', header: 'Hiệu lực', align: 'center', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
           { key: 'CreatorCode', header: 'Người tạo' },
           { key: 'CreateTime', header: 'Thời gian tạo' },
           { key: 'LastModifierCode', header: 'Người sửa cuối' },
@@ -106,7 +108,7 @@ export default async function DictionariesPage() {
         listEndpoint: '/api/Dictionaries/GetKsFypzGridJson', paged: true,
         columns: [
           { key: 'yfCode', header: 'Nhà thuốc' }, { key: 'ksCode', header: 'Khoa' },
-          { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
+          { key: 'zt', header: 'Hiệu lực', align: 'center', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
           { key: 'CreatorCode', header: 'Người tạo' },
           { key: 'CreateTime', header: 'Thời gian tạo' },
         ],
