@@ -115,13 +115,25 @@ export function OpsDashboard() {
         fetch('/api/sett/registration?rows=50&page=1'),
         fetch('/api/sett/in-hos-patients'),
       ]);
-      if (seq !== seqRef.current) return;
+      // dot-1943: parse ca hai envelope roi moi seq-check + setState.
+      // Truoc day check seq TRUOC await regRes.json() roi setOpdRows/
+      // setOpdError/setFeeGroups ngay, khong recheck — load moi (interval
+      // 60s/manual) bat dau trong luc parse json thi ban cu van ghi de
+      // opd/error cua ban moi, chi dung o check sau inhJson. Anh em
+      // (CashierDesk/DeptWaiting/DrugUsage) deu check SAU await json.
       // dot-1778: envelope unknown + guard/bffObjectRows, không cast thẳng.
       const regJson = (await regRes.json().catch(() => null)) as {
         ok?: unknown;
         error?: unknown;
         data?: unknown; // dot-1801: qua bffObject duoi
       } | null;
+      const inhJson = (await inhRes.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+        note?: unknown;
+        data?: unknown;
+      } | null;
+      if (seq !== seqRef.current) return;
       let loadedOpd: OpdRow[] | null = null;
       const regData = bffObject(regJson?.data);
       if (!regJson || typeof regJson !== 'object' || !regJson.ok || !regData || !Array.isArray(regData.list)) {
@@ -132,13 +144,6 @@ export function OpsDashboard() {
         loadedOpd = bffObjectRows<OpdRow>(regData.list);
         setOpdRows(loadedOpd);
       }
-      const inhJson = (await inhRes.json().catch(() => null)) as {
-        ok?: unknown;
-        error?: unknown;
-        note?: unknown;
-        data?: unknown;
-      } | null;
-      if (seq !== seqRef.current) return;
       let loadedInh: InHosRow[] | null = null;
       if (!inhJson || typeof inhJson !== 'object' || !inhJson.ok || !Array.isArray(inhJson.data)) {
         setInHosRows(null);
@@ -167,6 +172,9 @@ export function OpsDashboard() {
           const calls = regRecordCallsForMzhs(loadedOpd.map((r) => (typeof r.mzh === 'string' ? r.mzh : '')));
           const allRecords: PaymentObjectRegRecordRow[] = [];
           for (const call of calls) {
+            // dot-1943: ban cu dung fan-out ngay khi co load moi, khong
+            // goi tiep toi 50 reg-record roi moi bi seq-check sau vong.
+            if (seq !== seqRef.current) return;
             const res = await fetch(call.url);
             const json = (await res.json().catch(() => null)) as {
               ok?: unknown;

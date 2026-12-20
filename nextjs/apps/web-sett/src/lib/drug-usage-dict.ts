@@ -224,16 +224,23 @@ export function reverseFormulations(rows: JoinedFormulation[], yplx: YplxFilter)
  */
 export function dedupeFormulationsByJxCode(rows: JoinedFormulation[]): JoinedFormulation[] {
   const seen = new Set<string>();
-  return (Array.isArray(rows) ? rows : []).filter((r) => {
+  const out: JoinedFormulation[] = [];
+  for (const r of Array.isArray(rows) ? rows : []) {
     // jxCode object/rỗng không chọn được ở <select> (value crash/giả).
-    if (!isRecord(r) || typeof r.jxCode !== 'string' || r.jxCode.trim() === '') return false;
+    if (!isRecord(r) || typeof r.jxCode !== 'string' || r.jxCode.trim() === '') continue;
     // dot-1868: dedupe theo jxCode da trim — dong BFF cu " 34 " va
     // "34" la cung 1 dang bao che, khong render 2 option trung ma.
     const code = r.jxCode.trim();
-    if (seen.has(code)) return false;
+    if (seen.has(code)) continue;
     seen.add(code);
-    return true;
-  });
+    // dot-1943: tra dong voi jxCode DA trim (copy, khong mutate goc) —
+    // truoc day dedupe theo khoa trim nhung dong giu nguyen " 34 " nen
+    // option key/value dem, selectedJx "34" cua lan tai truoc khong
+    // khop rows.some(r.jxCode === prev) o DrugUsageDictionary, lua
+    // chon bi reset ve dong dau khi padding doi giua 2 lan tai.
+    out.push(r.jxCode === code ? r : { ...r, jxCode: code });
+  }
+  return out;
 }
 
 /** Phân trang phía BFF (API gốc không phân trang) — giống mẫu /api/drug-usage. */
