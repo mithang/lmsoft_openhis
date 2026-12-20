@@ -38,7 +38,7 @@ function dose(row: MedicineRow): string {
  * ypmc.Contains phía API), phân trang server-side. Chỉ đọc; đủ 4 trạng thái
  * loading / không tìm thấy / lỗi / có dữ liệu.
  * Dạng bào chế chỉ có mã `jx` — bảng hiện mã, KHÔNG dịch mã thành tên.
- * Nhà sản xuất `ycmc` hiển thị đúng giá trị gốc (demo còn tiếng Trung chưa dịch).
+ * Tên nhà máy dược `ycmc` hiển thị đúng giá trị gốc (demo còn tiếng Trung chưa dịch).
  *
  * Lọc `jx`: vendor `GetMedicinePage` KHÔNG hỗ trợ lọc jx server-side
  * (chỉ keyword/code/ypdm) nên lọc client-side trên toàn bộ 300 dòng đã tải
@@ -268,7 +268,7 @@ export function MedicineSearch() {
                     <th className="px-4 py-3 font-medium">Đơn vị nhỏ nhất</th>
                     <th className="px-4 py-3 font-medium">Giá bán lẻ</th>
                     <th className="px-4 py-3 font-medium">Dạng bào chế (mã jx)</th>
-                    <th className="px-4 py-3 font-medium">Nhà sản xuất (tên gốc)</th>
+                    <th className="px-4 py-3 font-medium">Tên nhà máy dược</th>
                     <th className="px-4 py-3 font-medium">
                       <span className="sr-only">Chi tiết</span>
                     </th>
@@ -333,7 +333,7 @@ export function MedicineSearch() {
         Nguồn: danh mục thuốc từ hệ thống gốc — chỉ đọc. Dạng bào chế chỉ có mã
         jx (không có tên dạng nên dropdown lọc và bảng đều hiện mã thô, không dịch mã thành tên).
         Chọn 1 mã để chỉ hiện thuốc có mã đó (lọc trên toàn bộ danh mục đã tải); chọn “Tất cả dạng
-        bào chế” để xem đủ danh mục. Nhà sản xuất hiển thị đúng dữ liệu gốc (chưa dịch). Không có giá
+        bào chế” để xem đủ danh mục. Tên nhà máy dược hiển thị đúng dữ liệu gốc (chưa dịch). Không có giá
         trúng thầu/BHYT — chỉ có giá bán lẻ (lsj) và giá bán buôn (pfj).
       </p>
     </div>

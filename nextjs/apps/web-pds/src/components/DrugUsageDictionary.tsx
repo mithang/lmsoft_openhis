@@ -131,7 +131,7 @@ export function DrugUsageDictionary() {
     <div className="space-y-6">
       <form onSubmit={onSearch} className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
         <label className="min-w-0 flex-1 basis-64">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Từ khóa (tên / mã / mã PY)</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Từ khóa (tên / mã / chữ đầu pinyin)</span>
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}

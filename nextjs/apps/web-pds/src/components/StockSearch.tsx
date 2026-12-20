@@ -59,7 +59,9 @@ export function StockSearch() {
   // dot-1487: kho động theo phiên — rỗng = BFF lấy kho đầu danh sách user.
   const [yfbm, setYfbm] = useState('');
   const [keyword, setKeyword] = useState('');
-  const [appliedKeyword, setAppliedKeyword] = useState('');
+  // dot-1959: applied snapshot đủ 4 lọc — phân trang dùng bộ lọc đã nộp,
+  // không trộn kho/lowOnly/ngưỡng đang sửa dở với từ khóa đã nộp.
+  const [applied, setApplied] = useState({ yfbm: '', keyword: '', lowOnly: false, lowThreshold: 10 });
   const [lowOnly, setLowOnly] = useState(false);
   const [lowThreshold, setLowThreshold] = useState(10);
   const [data, setData] = useState<StockPage | null>(null);
@@ -72,6 +74,7 @@ export function StockSearch() {
   /** Tab chi tiết thuốc 360° (#112, dot-106): 'depts' = nhà thuốc cấp phát, 'stock' = tồn kho theo nhà thuốc. */
   const [activeTab, setActiveTab] = useState<'depts' | 'stock'>('depts');
   const seqRef = useRef(0);
+  const deptSeqRef = useRef(0);
 
   const load = useCallback(async (fb: string, q: string, low: boolean, th: number, p: number) => {
     const seq = ++seqRef.current;
@@ -108,17 +111,22 @@ export function StockSearch() {
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setAppliedKeyword(keyword);
+    setApplied({ yfbm, keyword, lowOnly, lowThreshold });
+    deptSeqRef.current += 1;
     setSelected(null);
     setDepts(null);
     void load(yfbm, keyword, lowOnly, lowThreshold, 1);
   }
 
   function onPage(p: number) {
-    void load(yfbm, appliedKeyword, lowOnly, lowThreshold, p);
+    void load(applied.yfbm, applied.keyword, applied.lowOnly, applied.lowThreshold, p);
   }
 
   async function onViewDetail(row: StockRow) {
+    // dot-1959: seq guard — bấm Xem dòng A rồi B, response A về sau không
+    // được đè bộ phận nhà thuốc của B; nộp tìm kiếm mới cũng vô hiệu hóa.
+    const seq = ++deptSeqRef.current;
+    const isLatest = () => seq === deptSeqRef.current;
     setSelected(row);
     setDepts(null);
     setDeptError(null);
@@ -128,12 +136,13 @@ export function StockSearch() {
     try {
       const res = await fetch(`/api/pds/pharmacy-departments?ypId=${row.ypId}`);
       const json = (await res.json()) as { ok: boolean; error?: string; rows?: DeptRow[] };
+      if (!isLatest()) return;
       if (!json.ok) setDeptError(json.error ?? 'Không tải được bộ phận nhà thuốc');
       else setDepts(json.rows ?? []);
     } catch {
-      setDeptError('Không kết nối được máy chủ, vui lòng thử lại');
+      if (isLatest()) setDeptError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
-      setDeptLoading(false);
+      if (isLatest()) setDeptLoading(false);
     }
   }
 
@@ -162,7 +171,7 @@ export function StockSearch() {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Từ khóa (tên / mã / mã PY)
+            Từ khóa (tên / mã / chữ đầu pinyin)
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
@@ -180,7 +189,7 @@ export function StockSearch() {
             Chỉ thuốc sắp hết hàng (khả dụng ≤ ngưỡng)
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Ngưỡng sắp hết (đơn vị nhỏ)
+            Ngưỡng sắp hết (đơn vị nhỏ nhất)
             <input
               type="number"
               min={0}
@@ -233,8 +242,8 @@ export function StockSearch() {
                     </span>
                   ),
                 },
-                { key: 'ypgg', header: 'Quy cách', render: (r) => r.ypgg ?? '—' },
-                { key: 'zxdw', header: 'Đơn vị', render: (r) => r.zxdw ?? '—' },
+                { key: 'ypgg', header: 'Quy cách thuốc', render: (r) => r.ypgg ?? '—' },
+                { key: 'zxdw', header: 'Đơn vị nhỏ nhất', render: (r) => r.zxdw ?? '—' },
                 { key: 'kscl', header: 'Tồn kho', align: 'right', render: (r) => r.kscl.toLocaleString('vi-VN') },
                 { key: 'djsl', header: 'Đóng băng', align: 'right', render: (r) => r.djsl.toLocaleString('vi-VN') },
                 { key: 'kysl', header: 'Khả dụng', align: 'right', render: (r) => r.kysl.toLocaleString('vi-VN') },
@@ -282,15 +291,15 @@ export function StockSearch() {
           </h2>
           <dl className="mt-2 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
             <div>
-              <dt className="font-medium">Quy cách</dt>
+              <dt className="font-medium">Quy cách thuốc</dt>
               <dd>{selected.ypgg ?? '—'}</dd>
             </div>
             <div>
-              <dt className="font-medium">Đơn vị (nhỏ nhất)</dt>
+              <dt className="font-medium">Đơn vị nhỏ nhất</dt>
               <dd>{selected.zxdw ?? '—'}</dd>
             </div>
             <div>
-              <dt className="font-medium">Nhà sản xuất (tên gốc)</dt>
+              <dt className="font-medium">Tên nhà máy dược</dt>
               <dd className="break-words">{selected.ycmc ?? '—'}</dd>
             </div>
             <div>
@@ -363,10 +372,10 @@ export function StockSearch() {
                   <AppTable
                     caption="Nhà thuốc được cấp phát thuốc này"
                     columns={[
-                      { key: 'yfbmmc', header: 'Tên dược', render: (r) => r.yfbmmc },
+                      { key: 'yfbmmc', header: 'Bộ phận nhà thuốc', render: (r) => r.yfbmmc },
                       { key: 'yfbmCode', header: 'Mã dược', render: (r) => <span className="whitespace-nowrap font-mono">{r.yfbmCode}</span> },
-                      { key: 'typeLabel', header: 'Loại hình', render: (r) => r.typeLabel },
-                      { key: 'yjbmjb', header: 'Cấp', align: 'right', render: (r) => (r.yjbmjb == null ? '—' : String(r.yjbmjb)) },
+                      { key: 'typeLabel', header: 'Cờ ngoại trú/nội trú', render: (r) => r.typeLabel },
+                      { key: 'yjbmjb', header: 'Cấp khoa dược', align: 'center', render: (r) => (r.yjbmjb == null ? '—' : String(r.yjbmjb)) },
                       { key: 'ksCode', header: 'Mã khoa', render: (r) => r.ksCode },
                       { key: 'zt', header: 'Trạng thái', render: (r) => (r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : r.zt ? `Trạng thái ${r.zt}` : '—') },
                     ]}

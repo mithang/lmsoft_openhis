@@ -81,7 +81,7 @@ describe('dot-1955 PDS residual nhãn/placeholder đúng gốc', () => {
   it('FE: nhãn/placeholder mới, stale vắng', () => {
     const pt = readApp('src/app/phuong-thuc-xuat-nhap/page.tsx');
     expect(pt).toContain("searchPlaceholder: 'Tên/Mã',");
-    expect(pt).not.toContain('Mã/tên phương thức');
+    expect(pt).not.toContain("searchPlaceholder: 'Mã/tên phương thức'"); // dot-1959 fix-forward verify-1955: needle code-literal, comment lịch sử giữ
 
     const kd = readApp('src/app/kho-duoc/page.tsx');
     expect(kd).toContain("{ key: 'mzzybz', header: 'Cờ ngoại trú/nội trú',");
@@ -91,12 +91,12 @@ describe('dot-1955 PDS residual nhãn/placeholder đúng gốc', () => {
 
     const bc = readApp('src/app/bao-cao/page.tsx');
     expect(bc).toContain("{ key: 'py', header: 'Mã đầu chữ' }");
-    expect(bc).not.toContain('Mã vần');
+    expect(bc).not.toContain("{ key: 'py', header: 'Mã vần'");
 
     const home = readApp('src/app/page.tsx');
     expect(home).toContain("{ key: 'py', header: 'Pinyin', render:");
     expect(home).toContain("{ key: 'yplx', header: 'Loại thuốc', render:");
-    expect(home).not.toContain('Mã vần');
+    expect(home).not.toContain("{ key: 'py', header: 'Mã vần'");
     expect(home).not.toContain("{ key: 'yplx', header: 'Loại',");
 
     const detail = readApp('src/components/MedicineDetail.tsx');
@@ -107,7 +107,7 @@ describe('dot-1955 PDS residual nhãn/placeholder đúng gốc', () => {
       "{field('Đơn vị liều', row.jldw, 'medicine-detail-jldw')}",
       "{field('Đơn vị nhỏ nhất', row.zxdw, 'medicine-detail-zxdw')}",
     ]) expect(detail).toContain(lit);
-    for (const stale of ['Mã vần', 'Đơn vị hàm lượng', "{field('Đơn vị nhỏ',", "{field('Hàm lượng',"])
+    for (const stale of ["{field('Mã vần',", "{field('Đơn vị hàm lượng',", "{field('Đơn vị nhỏ',", "{field('Hàm lượng',"])
       expect(detail).not.toContain(stale);
 
     const search = readApp('src/components/MedicineSearch.tsx');

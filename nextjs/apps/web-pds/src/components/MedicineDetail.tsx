@@ -124,9 +124,9 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
           )}
           {section(
             'Cung ứng và giá',
-            'Nhà sản xuất hiển thị đúng tên gốc (chưa dịch). Không có giá trúng thầu/BHYT — chỉ có giá bán lẻ và giá bán buôn; không suy ra giá trúng thầu/BHYT từ giá bán lẻ.',
+            'Tên nhà máy dược hiển thị đúng tên gốc (chưa dịch). Không có giá trúng thầu/BHYT — chỉ có giá bán lẻ và giá bán buôn; không suy ra giá trúng thầu/BHYT từ giá bán lẻ.',
             <>
-              {field('Nhà sản xuất (tên gốc)', row.ycmc, 'medicine-detail-ycmc')}
+              {field('Tên nhà máy dược', row.ycmc, 'medicine-detail-ycmc')}
               {field('Giá bán lẻ', row.lsj, 'medicine-detail-lsj', 'lsj')}
               {field('Giá bán buôn', row.pfj, 'medicine-detail-pfj', 'pfj')}
               {field('Mã BHYT', row.ybdm, 'medicine-detail-ybdm')}
