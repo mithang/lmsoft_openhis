@@ -452,7 +452,16 @@ export function knownSelectCellLabel(
  * SysTCMSyndrome entity không có prop AllowEdit, formatter gốc suy
  * từ rowData.OrganizeId (!OrganizeId hoặc "*" -> toggle-off, còn
  * lại toggle-on) nên thiếu value mà row có OrganizeId thì suy
- * đúng công thức gốc. */
+ * đúng công thức gốc.
+ * dot-1821 thêm OrganizeId (cột "Chỉ cơ sở hiện tại không" hiện
+ * cột duy nhất ở lưới gốc Module/Index, formatter
+ * !!cellvalue ? "Có" : "" sau Target trước Description; các lưới
+ * ProductType/ProductUnit/ProductCrkfs/User gốc hidden:true nên
+ * không thêm cột ở đó, form Module OrganizeId là input hidden):
+ * OrganizeId khác rỗng (menu riêng của cơ sở) -> Có, rỗng/null
+ * (menu chung) -> undefined để caller fallback — như quy ước FE
+ * thay cho ô trống gốc. Chỉ trang menu khai field này
+ * hideInForm nên không vào form/payload. */
 export function knownFlagCellLabel(
   name: string,
   value: unknown,
@@ -478,6 +487,9 @@ export function knownFlagCellLabel(
       return !org || org === '*' ? 'Không' : 'Có';
     }
     return undefined;
+  }
+  if (name === 'OrganizeId') {
+    return value == null || String(value) === '' ? undefined : 'Có';
   }
   if (name === 'checkstate') {
     if (value == null || String(value).trim() === '') return undefined;
