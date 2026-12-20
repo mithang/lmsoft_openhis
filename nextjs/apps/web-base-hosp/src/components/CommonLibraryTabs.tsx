@@ -123,7 +123,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },
       { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
     ],
-    note: 'Tích chọn nhiều nhóm rồi bấm Đồng bộ: hệ thống gửi Type=sfdl kèm danh sách mã nhóm đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Nhóm thu phí lớn cơ bản gốc; nhóm đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
+    note: 'Tích chọn nhiều nhóm rồi bấm Đồng bộ: hệ thống gửi kèm danh sách mã nhóm đã chọn vào cơ sở hiện tại, đúng nút Đồng bộ của mục Nhóm thu phí lớn cơ bản gốc; nhóm đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như biểu mẫu gốc.',
     toolbarActions: [
       {
         label: 'Đồng bộ nhóm thu phí đã chọn',
@@ -210,7 +210,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
       { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInForm: true },
     ],
-    note: 'Tích chọn nhiều vật tư rồi bấm Đồng bộ: hệ thống gửi Type=hc kèm danh sách mã vật tư đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Vật tư cơ bản gốc; vật tư đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
+    note: 'Tích chọn nhiều vật tư rồi bấm Đồng bộ: hệ thống gửi kèm danh sách mã vật tư đã chọn vào cơ sở hiện tại, đúng nút Đồng bộ của mục Vật tư cơ bản gốc; vật tư đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như biểu mẫu gốc.',
     toolbarActions: [
       {
         label: 'Đồng bộ vật tư đã chọn',
@@ -271,7 +271,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },
       { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
     ],
-    note: 'Tích chọn nhiều hạng mục rồi bấm Đồng bộ: hệ thống gửi Type=sfxm kèm danh sách mã hạng mục đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Hạng mục thu phí cơ bản gốc; hạng mục đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
+    note: 'Tích chọn nhiều hạng mục rồi bấm Đồng bộ: hệ thống gửi kèm danh sách mã hạng mục đã chọn vào cơ sở hiện tại, đúng nút Đồng bộ của mục Hạng mục thu phí cơ bản gốc; hạng mục đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như biểu mẫu gốc.',
     toolbarActions: [
       {
         label: 'Đồng bộ hạng mục đã chọn',
@@ -308,7 +308,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },
       { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
     ],
-    note: 'Tích chọn nhiều tần suất rồi bấm Đồng bộ: hệ thống gửi Type=yzpc kèm danh sách mã tần suất đã chọn (idList) vào cơ sở hiện tại, đúng nút Đồng bộ của tab Tần suất y lệnh gốc; tần suất đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như form gốc.',
+    note: 'Tích chọn nhiều tần suất rồi bấm Đồng bộ: hệ thống gửi kèm danh sách mã tần suất đã chọn vào cơ sở hiện tại, đúng nút Đồng bộ của mục Tần suất y lệnh gốc; tần suất đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như biểu mẫu gốc.',
     toolbarActions: [
       {
         label: 'Đồng bộ tần suất đã chọn',

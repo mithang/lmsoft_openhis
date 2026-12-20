@@ -123,7 +123,7 @@ export const WAREHOUSE_PRODUCT_COLUMNS: ChungTuColumn[] = [
   { key: 'wzzt', label: 'Trạng thái vật tư', format: { '1': 'Có thể dùng', '0': 'Không hiệu lực' } },
   { key: 'wzmc', label: 'Tên' },
   { key: 'gjybdm', label: 'Mã bảo hiểm y tế quốc gia' },
-  { key: 'py', label: 'Pinyin' },
+  { key: 'py', label: 'Mã đầu chữ' },
   { key: 'lb', label: 'Loại' },
   { key: 'zxqds', label: 'Số lượng đặt tối thiểu' },
   { key: 'zxdwmc', label: 'Đơn vị' },

@@ -128,7 +128,7 @@ export function WorkspaceClient({
             <p className="mb-2 text-sm text-slate-600">{totals.length} dòng thống kê (kèm dòng Tổng cộng như bản gốc khi có dữ liệu)</p>
             {totals.length > 0 ? (
               <AppTable caption="Thống kê theo vai trò"
-                columns={totalCols.map((c) => ({ key: c.key, header: c.header, render: (r: TotalRow) => formatCellValue(r[c.key], c.key) }))}
+                columns={totalCols.map((col) => { const c = col.key; return { key: c, header: col.header, render: (r: TotalRow) => formatCellValue(r[c], c) }; })}
                 rows={totals} getRowKey={(r: TotalRow) => String(r.brxz ?? JSON.stringify(r))} />
             ) : null}
           </div>

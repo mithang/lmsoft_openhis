@@ -3,7 +3,7 @@
 import {
   useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode,
 } from 'react';
-import { fieldLabel } from '@his-next/i18n';
+import { fieldLabel, friendlyErrorMessage } from '@his-next/i18n';
 import { cellText } from '@/lib/emr-record';
 import {
   applyEntityEdits, detailEntries, emrFieldLabel, emrFieldLabelOverride, entityFieldKindError, fieldText,
@@ -356,7 +356,7 @@ export function EntityForm({
       if (seq === selectorSeqRef.current[key]) {
         patchSelectorState(key, {
           rows: [],
-          error: e instanceof Error ? e.message : 'Không tải được danh sách chọn',
+          error: friendlyErrorMessage(e, 'Không tải được danh sách chọn'),
         });
       }
     } finally {
@@ -381,8 +381,11 @@ export function EntityForm({
       className="mt-4 rounded border border-teal-200 bg-white p-4"
       onSubmit={(e) => {
         e.preventDefault();
+        // dot-1987: nhãn trường của biểu mẫu này (kèm ghi đè fieldLabels)
+        // dùng chung tên fieldLabel như khóa dot-289/409.
+        const fieldLabel = formLabelOf;
         const missing = requiredKeys.find((k) => !(edits[k] ?? '').trim());
-        if (missing) { setError(`Vui lòng nhập ${formLabelOf(missing)}`); return; }
+        if (missing) { setError(`Vui lòng nhập ${fieldLabel(missing)}`); return; }
         // dot-1461: '2.5' vào trường int của DTO đích (kể cả trường mới
         // gốc null) chặn tiếng Việt tại form thay vì lỗi deserialize
         // backend; decimal nhận '2.5', mã string giữ '001'.
@@ -400,7 +403,7 @@ export function EntityForm({
         const badNum = keys.find(
           (k) => typeof initial[k] === 'number' && (edits[k] ?? '').trim() !== '' && !Number.isFinite(Number(edits[k])),
         );
-        if (badNum) { setError(`Trường ${formLabelOf(badNum)} phải là số hợp lệ`); return; }
+        if (badNum) { setError(`Trường ${fieldLabel(badNum)} phải là số hợp lệ`); return; }
         setError('');
         onSubmit(applyEntityEdits(initial, edits, fieldKinds));
       }}

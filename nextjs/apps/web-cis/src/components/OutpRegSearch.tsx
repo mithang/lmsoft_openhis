@@ -76,6 +76,9 @@ export function OutpRegSearch() {
     'w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none';
   const thCls = 'px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500';
   const tdCls = 'px-3 py-2 text-sm text-slate-800';
+  // dot-1987: chuẩn hoá ghrq trước khi hiện (giữ dot-1907), ô ngày
+  // vẫn qua formatCellValue theo khóa dot-291.
+  const displayRows = rows?.map((r) => ({ ...r, ghrq: normalizeYplxCode(r.ghrq) || null }));
 
   return (
     <div data-testid="outp-reg-search" className="mt-4">
@@ -151,7 +154,7 @@ export function OutpRegSearch() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
-                  {rows.map((r, i) => (
+                  {(displayRows ?? []).map((r, i) => (
                     <tr key={`${r.ghnm ?? r.mzh ?? 'row'}-${i}`}>
                       <td className={tdCls}>{displayText(normalizeYplxCode(r.mzh))}</td>
                       <td className={tdCls}>
@@ -160,7 +163,7 @@ export function OutpRegSearch() {
                       </td>
                       <td className={tdCls}>{displayText(normalizeYplxCode(r.ks))}</td>
                       <td className={tdCls}>{displayText(normalizeYplxCode(r.ys))}</td>
-                      <td className={tdCls}>{formatCellValue(normalizeYplxCode(r.ghrq) || null, 'ghrq')}</td>
+                      <td className={tdCls}>{formatCellValue(r.ghrq, 'ghrq')}</td>
                       <td className={tdCls}>
                         {ghztLabel(r.ghzt)}
                       </td>

@@ -1167,7 +1167,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     setCheckTreesLoading(false);
     if (failedLabels.length) {
       setError(
-        `Không tải được danh sách ${failedLabels.join(', ')} từ hệ thống gốc, vui lòng đóng form và thử lại`,
+        `Không tải được danh sách ${failedLabels.join(', ')} từ hệ thống gốc, vui lòng đóng biểu mẫu và thử lại`,
       );
     }
   }
@@ -1580,7 +1580,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       const notReady = checkTreesNotReady(config.formCheckTrees, checkTrees, editingId);
       if (notReady.length) {
         setError(
-          `Chưa tải được danh sách ${notReady.join(', ')} từ hệ thống gốc, vui lòng đóng form và thử lại`,
+          `Chưa tải được danh sách ${notReady.join(', ')} từ hệ thống gốc, vui lòng đóng biểu mẫu và thử lại`,
         );
         return;
       }

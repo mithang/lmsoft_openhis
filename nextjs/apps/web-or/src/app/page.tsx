@@ -69,7 +69,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     // dot-1833: userCode đệm khoảng trắng lọt UserCode/rygh trần upstream.
     userCode: operator.userCode?.trim() || undefined,
   };
-  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, patRes, arrangeRes, roomRes] =
+  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, roomRes, appsRes, patRes, arrangeRes] =
     await Promise.allSettled([
       getMediUsageList(undefined, yplx),
       getDrugFormulationUsageList(),
@@ -77,12 +77,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       getDepartList(operator),
       getSysUserPage(1, 1, undefined, operator),
       getMenuList(operator),
-      getRegAppList(operator),
-      callParity(parityOperator, '/api/ORPatient/ORPatList', { ksrq: todayStr, jsrq: todayStr, page: 1, rows: 20 }, ssoToken),
-      callParity(parityOperator, '/api/OpArrangement/GetGridList', { page: 1, rows: 20, queryParams: { keyword: null, bq: null, room: null, sszt: null } }, ssoToken),
       // dot-1574: oproom của GetGridList là OR_Room.Code -> tải danh mục
       // phòng gốc để join Name; lỗi tải -> null -> cột hiện mã gốc.
       callParity(parityOperator, '/api/Common/GetRoomlist', {}, ssoToken),
+      getRegAppList(operator),
+      callParity(parityOperator, '/api/ORPatient/ORPatList', { ksrq: todayStr, jsrq: todayStr, page: 1, rows: 20 }, ssoToken),
+      callParity(parityOperator, '/api/OpArrangement/GetGridList', { page: 1, rows: 20, queryParams: { keyword: null, bq: null, room: null, sszt: null } }, ssoToken),
     ]);
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;

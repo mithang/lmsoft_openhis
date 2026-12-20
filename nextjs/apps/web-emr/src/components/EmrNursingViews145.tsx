@@ -226,7 +226,7 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
         setUrl(hljlUrl(zyh, blId, kssj, jssj));
       }}>
         <Field label="Số nhập viện" value={zyh} onChange={setZyh} />
-        <Field label="Mã bệnh án (blId)" value={blId} onChange={setBlId} />
+        <Field label="Mã bệnh án" value={blId} onChange={setBlId} />
         <Field label="Từ ngày" type="date" value={kssj} onChange={setKssj} />
         <Field label="Đến ngày" type="date" value={jssj} onChange={setJssj} />
         <button type="submit" className={ghostCls}>Tải ghi chép</button>

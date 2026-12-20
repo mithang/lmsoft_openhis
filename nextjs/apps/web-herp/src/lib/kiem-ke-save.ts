@@ -107,7 +107,7 @@ export function buildSaveInventoryPayload(args: {
 
     const zhyz = loadedInt(row.zhyz);
     if (zhyz <= 0) {
-      return { ok: false, error: `Hạng mục (${name}) thiếu hệ số quy đổi (zhyz) nên không lưu được.` };
+      return { ok: false, error: `Hạng mục (${name}) thiếu hệ số quy đổi nên không lưu được.` };
     }
 
     if (args.theoLo) {
@@ -122,7 +122,7 @@ export function buildSaveInventoryPayload(args: {
     } else {
       const productId = row.productId === undefined || row.productId === null ? '' : String(row.productId);
       if (!productId) {
-        return { ok: false, error: `Hạng mục (${name}) thiếu mã vật tư (productId) nên không lưu được.` };
+        return { ok: false, error: `Hạng mục (${name}) thiếu mã vật tư nên không lưu được.` };
       }
       resultObjArr.push({
         productId,
