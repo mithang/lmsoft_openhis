@@ -11,9 +11,13 @@ describe('dot-409 kiểm tra biểu mẫu EMR EntityForm', () => {
     expect(s).toContain("typeof initial[k] === 'number'");
     expect(s).toContain('!Number.isFinite(Number(edits[k]))');
     expect(s).toContain('Trường ${fieldLabel(badNum)} phải là số hợp lệ');
-    // Chặn chạy sau kiểm bắt buộc, trước onSubmit/POST ghi.
-    expect(s.indexOf('phải là số hợp lệ')).toBeGreaterThan(s.indexOf('Vui lòng nhập ${fieldLabel(missing)}'));
-    expect(s.indexOf('phải là số hợp lệ')).toBeLessThan(s.indexOf('onSubmit(applyEntityEdits(initial, edits))'));
+    // Chặn chạy sau kiểm bắt buộc, trước onSubmit/POST ghi. Khóa đúng
+    // thông báo badNum (không lấy lần xuất hiện đầu của badKind dot-1461)
+    // và chữ ký onSubmit hiện tại kèm fieldKinds (dot-1461: trường mới
+    // chuỗi-số theo metadata DTO; validation dot-409 không đổi thứ tự).
+    const badNumMsg = s.indexOf('Trường ${fieldLabel(badNum)} phải là số hợp lệ');
+    expect(badNumMsg).toBeGreaterThan(s.indexOf('Vui lòng nhập ${fieldLabel(missing)}'));
+    expect(badNumMsg).toBeLessThan(s.indexOf('onSubmit(applyEntityEdits(initial, edits, fieldKinds))'));
     // Không áp luật không âm toàn cục cho EMR (chính sách dot-351/380).
     expect(s).not.toContain('phải là số không âm');
   });
