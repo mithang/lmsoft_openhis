@@ -22,6 +22,13 @@ interface SysConfigRow {
 const inputCls = 'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
 const btnCls = 'min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50';
 
+// dot-1884: ô toàn khoảng trắng/rỗng/vắng (cột char đệm) hiện '—' như
+// text() ở SsoAdminGrids/Users, không hiện ô trắng; giá trị thật kể cả
+// đệm hai đầu giữ nguyên văn. Chỉ hiển thị — bấm dòng vẫn điền giá trị gốc.
+function text(v: string | null | undefined): string {
+  return v === null || v === undefined || v.trim() === '' ? '—' : v;
+}
+
 export function SysConfigClient() {
   const [keyword, setKeyword] = useState('');
   const [rows, setRows] = useState<SysConfigRow[]>([]);
@@ -109,11 +116,11 @@ export function SysConfigClient() {
             {rows.map((row, i) => (
               <tr key={i} className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
                 onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setSavedCode(''); }}>
-                <td className="break-words px-3 py-2">{row.Code ?? ''}</td>
-                <td className="break-words px-3 py-2">{row.Name ?? ''}</td>
-                <td className="max-w-[240px] break-words px-3 py-2">{row.Value ?? ''}</td>
-                <td className="break-words px-3 py-2">{row.Memo ?? ''}</td>
-                <td className="break-words px-3 py-2">{row.LastModifierCode ?? ''}</td>
+                <td className="break-words px-3 py-2">{text(row.Code)}</td>
+                <td className="break-words px-3 py-2">{text(row.Name)}</td>
+                <td className="max-w-[240px] break-words px-3 py-2">{text(row.Value)}</td>
+                <td className="break-words px-3 py-2">{text(row.Memo)}</td>
+                <td className="break-words px-3 py-2">{text(row.LastModifierCode)}</td>
                 <td className="break-words px-3 py-2">{formatCellValue(row.LastModifyTime ?? '', 'lastModifyTime')}</td>
               </tr>
             ))}

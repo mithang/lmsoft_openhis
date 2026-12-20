@@ -33,10 +33,16 @@ export function groupYwlxLabel(v: number | null | undefined): string {
   return GROUP_YWLX_LABELS[String(v)] ?? String(v);
 }
 
-/** Chỉ giữ nhóm đang hiệu lực (zt='1' hoặc thiếu zt), sắp theo GroupTag. */
+/**
+ * Chỉ giữ nhóm đang hiệu lực (zt='1' hoặc thiếu zt), sắp theo GroupTag.
+ * dot-1884: zt đệm khoảng trắng (cột char, vd '1   '/' 1 ') trước đây so
+ * exact nên nhóm đang dùng bị loại khỏi danh sách; nay trim trước khi so.
+ * zt='0' đệm/mã lạ/trắng/rỗng vẫn bị loại như cũ, thiếu zt (null/undefined)
+ * vẫn giữ, bản ghi gốc giữ nguyên văn.
+ */
 export function normalizeNoticeGroups(rows: NoticeGroupRow[]): NoticeGroupRow[] {
   return rows
-    .filter((r) => r.zt === null || r.zt === undefined || r.zt === '1')
+    .filter((r) => r.zt === null || r.zt === undefined || r.zt.trim() === '1')
     .slice()
     .sort((a, b) => String(a.GroupTag ?? '').localeCompare(String(b.GroupTag ?? '')));
 }
