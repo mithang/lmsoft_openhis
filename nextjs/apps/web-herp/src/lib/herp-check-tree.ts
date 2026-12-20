@@ -83,8 +83,11 @@ export function flattenCheckTree(data: unknown): CheckTreeNode[] {
       parentId: identityText(r.parentId),
       depth: depthOf(r),
       // dot-2063: checkstate bool true/mảng [1] không còn tự tick
-      // (Number(true)=Number([1])=1) để gửi rel chưa từng chọn.
-      checked: checkstate !== '' && Number(checkstate) === 1,
+      // để gửi rel chưa từng chọn. dot-2093: identityText giữ chuỗi
+      // "0x1"/"1e0"/"+1"/"1.0" rồi Number()===1 vẫn tick giả —
+      // backend checkstate int 1/0 nên chỉ nguyên thập phân =1
+      // ("1"/"01" như cũ).
+      checked: /^0*1$/.test(checkstate),
     };
   });
 }

@@ -114,7 +114,15 @@ export interface HerpDashboardModule {
 export function herpDashboardExpiredModule(
   kfRows: readonly Record<string, unknown>[] | null | undefined,
 ): HerpDashboardModule {
-  const level = Number(kfRows?.[0]?.kfLeve);
+  // dot-2093: kfLeve int (LoginUserCurrentKfModel) — Number() trần
+  // nhận true/[1]/"0x1"/"1e0"/"1.0" thành kho cấp 1 giả, hiện sai
+  // đích quá hạn; chỉ số 1/chuỗi nguyên thập phân =1 ("01" như cũ).
+  const rawLevel = kfRows?.[0]?.kfLeve;
+  const level =
+    rawLevel === 1 ||
+    (typeof rawLevel === 'string' && /^0*1$/.test(rawLevel.trim()))
+      ? 1
+      : 0;
   return level === 1
     ? { href: '/kho/het-han', name: 'Vật tư hết hạn', desc: 'Vật tư sắp/đã hết hạn theo lô — cảnh báo cố định.', status: 'Dữ liệu thật qua API gốc' }
     : { href: '/kho/ton-kho?ygq=true', name: 'Vật tư quá hạn', desc: 'Tồn kho đã quá hạn theo lô — mở sẵn lọc Đã hết hạn như trang tổng quan gốc.', status: 'Dữ liệu thật qua API gốc' };
