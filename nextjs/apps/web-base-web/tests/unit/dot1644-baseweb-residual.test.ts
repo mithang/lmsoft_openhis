@@ -89,7 +89,7 @@ describe('dot-1644 wire BaseCrudClient + BFF sanitize + min allowNegative', () =
     expect(crud).toContain('const clearValue = optionalNumberClearValue(editingId, f, initialForm[f.name], form[f.name]);');
     expect(crud).toContain('if (clearValue !== undefined) entity[f.name] = clearValue;');
     // zfbl âm hợp lệ: allowNegative không còn min=0 cứng; number thường giữ min=0.
-    expect(crud).toContain("min={f.type === 'number' ? (f.positiveInteger ? 1 : f.allowNegative ? -79228162514264337593543950335 : 0) : undefined}"); // dot-1745: positiveInteger min=1; dot-1906: allowNegative min=-decimal.MaxValue thay undefined
+    expect(crud).toContain("min={f.type === 'number' ? (f.positiveInteger ? 1 : f.allowNegative ? -DECIMAL_MAX_NUMBER : 0) : undefined}"); // dot-1745: positiveInteger min=1; dot-1906: allowNegative min=-decimal.MaxValue thay undefined
     expect(crud).not.toContain("min={f.type === 'number' ? 0 : undefined}");
     const thuPhi = read('src/app/danh-muc-thu-phi/page.tsx');
     const thuoc = read('src/app/danh-muc-thuoc/page.tsx');

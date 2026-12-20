@@ -56,17 +56,31 @@ const countQualified = (select: string, qualified: string) =>
   select.match(new RegExp(`${qualified.replace('.', '\\.')}\\b`, 'g'))
     ?.length ?? 0;
 
-type FeField = { name: string; hideInForm: boolean };
+type FeField = { name: string; hideInForm: boolean; hideInTable: boolean; submitExclude: boolean };
 function feFields(rel: string): FeField[] {
   const src = read(rel);
   const anchor = src.indexOf("listAction: 'SysMedicine_GetGridJson'");
   expect(anchor).toBeGreaterThanOrEqual(0);
   const seg = src.slice(anchor, src.indexOf('], formAction', anchor));
-  return [...seg.matchAll(/\{ name: '(\w+)'([^}]*)\}/g)].map((m) => ({
-    name: m[1],
-    hideInForm: /hideInForm:\s*true/.test(m[2]),
-  }));
+  // Cắt theo từng field (object lồng showWhen/options có } riêng,
+  // regex [^}]* cũ cắt mất submitExclude đứng sau showWhen).
+  return seg
+    .split("{ name: '")
+    .slice(1)
+    .map((chunk) => ({
+      name: chunk.slice(0, chunk.indexOf("'")),
+      hideInForm: /hideInForm:\s*true/.test(chunk),
+      hideInTable: /hideInTable:\s*true/.test(chunk),
+      submitExclude: /submitExclude:\s*true/.test(chunk),
+    }));
 }
+
+// Field form-only BaseHosp đóng gói vào kssId (kháng sinh): không phải
+// cột VO/SELECT, submitExclude — khóa exact để field lạ không lọt.
+const SUBMIT_EXCLUDED = [
+  'kssType1', 'kssType2', 'qxjb', 'jlfwks', 'jlfwjs', 'pcfwks',
+  'pcfwjs', 'DDDnum', 'DDDdw', 'kssjldw', 'xj', 'kp',
+];
 
 const pages = [
   'nextjs/apps/web-base-web/src/app/danh-muc-thuoc/page.tsx',
@@ -105,13 +119,22 @@ describe('dot-1372 SysMedicine SELECT khop VO/FE', () => {
     for (const page of pages) {
       const fields = feFields(page);
       expect(fields.length, page).toBeGreaterThanOrEqual(17);
-      for (const f of fields) {
+      expect(
+        fields.filter((f) => f.submitExclude).map((f) => f.name),
+        `${page} submitExclude exact`,
+      ).toEqual(page.includes('web-base-hosp') ? SUBMIT_EXCLUDED : []);
+      for (const f of fields.filter((x) => !x.submitExclude)) {
+        // VO gốc có dạng `decimal ?cxjje` (khoảng trắng trước ?).
         expect(vo, `${page} VO ${f.name}`).toMatch(
-          new RegExp(`public [\\w?]+ ${f.name} \\{`),
+          new RegExp(`public [\\w]+\\s*\\??\\s*${f.name} \\{`),
         );
-        expect(hasColumn(listSelect, f.name), `${page} list ${f.name}`).toBe(
-          true,
-        );
+        // Field form-only hideInTable (dot-1635 mrjl/mrpc/.../isKss) chỉ
+        // cần form SELECT (test dưới), list không hiện cột nên không bắt buộc.
+        if (!f.hideInTable) {
+          expect(hasColumn(listSelect, f.name), `${page} list ${f.name}`).toBe(
+            true,
+          );
+        }
       }
       expect(hasColumn(listSelect, 'ypId'), `${page} idField list`).toBe(true);
     }
@@ -119,7 +142,9 @@ describe('dot-1372 SysMedicine SELECT khop VO/FE', () => {
 
   it('field form (khong hideInForm) duoc form SELECT nap, ke ca px', () => {
     for (const page of pages) {
-      for (const f of feFields(page).filter((x) => !x.hideInForm)) {
+      for (const f of feFields(page).filter(
+        (x) => !x.hideInForm && !x.submitExclude,
+      )) {
         expect(hasColumn(formSelect, f.name), `${page} form ${f.name}`).toBe(
           true,
         );

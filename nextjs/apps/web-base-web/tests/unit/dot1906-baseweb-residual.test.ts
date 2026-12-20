@@ -126,16 +126,20 @@ describe('dot-1906 trần decimal.MaxValue cho 15 field decimal gốc', () => {
   it('client chặn >= trần decimal sau guard Int32, trước payload; input min/max cùng điều kiện', () => {
     const client = read(CLIENT);
     expect(client).toContain(
-      `if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && Math.abs(Number(v)) >= ${DECIMAL_MAX}) {`,
+      "if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER) {",
+    );
+    // dot-1995: trần qua Number(chuỗi) tránh no-loss-of-precision, cùng double.
+    expect(client).toContain(
+      `export const DECIMAL_MAX_NUMBER = Number('${DECIMAL_MAX}');`,
     );
     expect(client).toContain(
       `setError(\`Trường \${f.label} vượt giới hạn số thập phân (tối đa ${DECIMAL_MAX})\`);`,
     );
     expect(client).toContain(
-      `min={f.type === 'number' ? (f.positiveInteger ? 1 : f.allowNegative ? -${DECIMAL_MAX} : 0) : undefined}`,
+      'min={f.type === \'number\' ? (f.positiveInteger ? 1 : f.allowNegative ? -DECIMAL_MAX_NUMBER : 0) : undefined}',
     );
     expect(client).toContain(
-      `max={f.type === 'number' ? (f.step === '1' && !f.positiveInteger ? 2147483647 : ${DECIMAL_MAX}) : undefined}`,
+      'max={f.type === \'number\' ? (f.step === \'1\' && !f.positiveInteger ? 2147483647 : DECIMAL_MAX_NUMBER) : undefined}',
     );
     expect(client.indexOf('vượt giới hạn số thập phân')).toBeGreaterThan(
       client.indexOf('vượt giới hạn số nguyên'),
@@ -146,7 +150,7 @@ describe('dot-1906 trần decimal.MaxValue cho 15 field decimal gốc', () => {
     // Predicate nguyên văn: rỗng/giá trị thường/dưới trần qua,
     // bằng trần (không biểu diễn đúng bằng Number) trở lên chặn.
     const blocked = (v: string) =>
-      v !== '' && Math.abs(Number(v)) >= 79228162514264337593543950335;
+      v !== '' && Math.abs(Number(v)) >= Number(DECIMAL_MAX);
     expect(blocked('')).toBe(false);
     expect(blocked('0')).toBe(false);
     expect(blocked('-2300')).toBe(false);

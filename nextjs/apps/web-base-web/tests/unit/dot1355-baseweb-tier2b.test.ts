@@ -190,7 +190,9 @@ describe('dot-1355 tier-2b: 11 cột VO hideInForm ở 5 trang', () => {
     // + 6 dot-1626 (fjmc ChargeCategory, Description User,
     // djdw/ypbzdm/mzzybz/cxjje SysMedicine) = 100
     // + 28 dot-1669 (14 trang × CreatorCode/LastModifierCode
-    // union grid HOSP) = 128; -1 dot-1752 cxjje vào form (ybdj alias) = 127.
-    expect(hideInFormCount).toBe(127);
+    // union grid HOSP) = 128; -1 dot-1752 cxjje vào form (ybdj alias) = 127;
+    // +7 cột AllowEdit hideInForm: dot-1815 ItemsData 4 trang +
+    // dot-1842 Organize 2 trang + dot-1856 SysTCMSyndrome 1 trang = 134.
+    expect(hideInFormCount).toBe(134);
   });
 });

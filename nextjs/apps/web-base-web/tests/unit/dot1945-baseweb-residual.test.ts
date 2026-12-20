@@ -223,7 +223,7 @@ describe('dot-1945 fix-forward dot-1938 + double-click/latest-wins ngoài BaseCr
     const client = read(CLIENT);
     expect(client.split('formFields(config.fields)').length - 1).toBe(8);
     expect(client).toContain('Number(v) > 2147483647');
-    expect(client).toContain('Math.abs(Number(v)) >= 79228162514264337593543950335');
+    expect(client).toContain('Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER');
     expect(client).toContain('isDecimalPrecisionLost(v)');
     expect(read('src/lib/edit-initial-value.ts')).toContain('String(value).trim()');
     expect(read('src/lib/conditional-field.ts')).toContain('.trim() === field.visibleWhen.value');

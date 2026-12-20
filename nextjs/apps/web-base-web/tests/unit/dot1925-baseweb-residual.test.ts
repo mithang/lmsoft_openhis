@@ -90,7 +90,7 @@ describe('dot-1925 so khớp đệm trắng khi nạp sửa/hiển thị BaseWeb
     expect(isFieldVisible(SSDJ[0], { sfdlCode: '14' })).toBe(false);
     expect(isFieldVisible(SSDJ[0], { sfdlCode: '1 3' })).toBe(false);
     expect(isFieldVisible(SSDJ[0], {})).toBe(false);
-    expect(isFieldVisible({ name: 'py' }, {})).toBe(true);
+    expect(isFieldVisible({}, {})).toBe(true); // không khai visibleWhen luôn hiện
     // Nạp sửa đệm trắng không còn xóa cấp phẫu thuật thật.
     const init = {
       sfdlCode: editInitialValue({ name: 'sfdlCode' }, '13 '),
@@ -135,7 +135,7 @@ describe('dot-1925 so khớp đệm trắng khi nạp sửa/hiển thị BaseWeb
     expect(client.split('formFields(config.fields)').length - 1).toBe(8);
     expect(client).toContain('Number(v) > 2147483647');
     expect(client).toContain(
-      'Math.abs(Number(v)) >= 79228162514264337593543950335',
+      'Math.abs(Number(v)) >= DECIMAL_MAX_NUMBER',
     );
     expect(client).toContain('isDecimalPrecisionLost(v)');
     for (const banned of [

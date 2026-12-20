@@ -66,7 +66,8 @@ describe('dot-1722 tự sinh py từ tên như Form gốc', () => {
     }
     const client = read('src/components/BaseCrudClient.tsx');
     expect(client).toContain('autoFrom?: string');
-    expect(client.match(/applyAutoInitials\(config\.fields, form, f\.name, e\.target\.value\)/g)).toHaveLength(3);
+    // 3 ô nhập (select/textarea/text); text bọc digitsOnly/decimalOnly dot-1773/1793.
+    expect(client.match(/applyAutoInitials\(config\.fields, form, f\.name,/g)).toHaveLength(3);
   });
 
   it('helper: chữ đầu mỗi từ bỏ dấu viết hoa; đổi tên ghi đè py, sửa tay py giữ nguyên', () => {

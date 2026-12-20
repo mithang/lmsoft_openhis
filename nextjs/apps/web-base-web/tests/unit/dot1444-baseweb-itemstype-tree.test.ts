@@ -99,8 +99,10 @@ describe('dot-1444 BaseWeb cây chọn loại từ điển ItemsData', () => {
     const client = readApp('src/components/BaseCrudClient.tsx');
     expect(client).toContain("bffGet('ItemsType_GetTreeJson', {})");
     expect(client).toContain('parseItemsTypeTree(data)');
-    // Không option "Tất cả" cho cây loại
-    expect(client).not.toContain("label: 'Tất cả'");
+    // Không option "Tất cả" cho cây loại; "Tất cả" duy nhất là mặc định
+    // select searchFields dot-1678 (lọc zt/ypflCode), không phải cây loại.
+    expect(client.match(/label: 'Tất cả'/g)).toHaveLength(1);
+    expect(client).toContain("(f.options ?? [{ value: '', label: 'Tất cả' }])");
     expect(client).not.toContain('>Tất cả<');
     expect(client).toContain('— Chọn loại từ điển —');
     expect(client).toContain('Vui lòng chọn loại từ điển trước.');

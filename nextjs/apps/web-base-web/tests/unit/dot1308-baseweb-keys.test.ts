@@ -65,10 +65,13 @@ describe('dot-1308 bác sĩ theo chức vụ: dutyCode thay dutyName/staffId', (
 
   it('DutyDoctors.tsx cột/render/getRowKey dùng dutyCode, bỏ dutyName/staffId của row', () => {
     const src = readSrc('src/app/du-lieu-co-ban/chuc-vu/DutyDoctors.tsx');
+    // dot-1995: render qua cellText + getRowKey trim đệm trắng (dot-1953/1966).
     expect(src).toContain(
-      "{ key: 'dutyCode', header: 'Mã chức vụ', render: (r: Row) => String(r.dutyCode ?? '—') }",
+      "{ key: 'dutyCode', header: 'Mã chức vụ', render: (r: Row) => cellText(r.dutyCode) }",
     );
-    expect(src).toContain('getRowKey={(r, i) => `${r.staffGh ?? \'\'}-${r.dutyCode ?? \'\'}-${i}`}');
+    expect(src).toContain(
+      "getRowKey={(r, i) => `${String(r.staffGh ?? '').trim()}-${String(r.dutyCode ?? '').trim()}-${i}`}",
+    );
     expect(src).not.toContain("key: 'dutyName'");
     expect(src).not.toContain('r.dutyName');
     expect(src).not.toContain('r.staffId');
