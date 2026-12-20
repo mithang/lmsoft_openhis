@@ -134,9 +134,16 @@ const EMR_STATUS_LABELS: Record<string, Record<string, string>> = {
 };
 
 export function cellText(v: unknown, key?: string): string {
-  if (v !== null && v !== undefined && v !== '' && key) {
-    const label = EMR_STATUS_LABELS[key.toLowerCase()]?.[String(v)];
-    if (label) return `${String(v)} — ${label}`;
+  // dot-2056: nhãn trạng thái chỉ khớp mã scalar (mảng ['1'] trước đây
+  // khớp giả '1 — Đã thu phí', mã đệm ' 1 ' lại trượt); trắng/Infinity
+  // coi như thiếu thay vì hiện thô. Bool/object giữ formatCellValue.
+  const code =
+    typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
+  if (code === '') return '—';
+  if (code !== null && key) {
+    const label = EMR_STATUS_LABELS[key.toLowerCase()]?.[code];
+    if (label) return `${code} — ${label}`;
   }
+  if (typeof v === 'number' && !Number.isFinite(v)) return '—';
   return formatCellValue(v, key);
 }

@@ -126,7 +126,11 @@ export async function callOutpatientPharmacy<T = unknown>(
 
 /** Nhãn fybz gốc (EnumFybz): 0=chưa xếp,1=đã xếp,2=đã phát,3=đã trả. */
 export function fybzLabel(v: unknown): string {
-  switch (String(v ?? '')) {
+  // dot-2056: chỉ mã scalar — mảng ['1'] trước đây khớp giả 'Đã xếp',
+  // object/bool/Infinity/trắng thành '[object Object]'/'true'/trắng thô.
+  const code =
+    typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+  switch (code) {
     case '0':
       return 'Chưa xếp';
     case '1':
@@ -136,6 +140,6 @@ export function fybzLabel(v: unknown): string {
     case '3':
       return 'Đã trả';
     default:
-      return v === null || v === undefined || v === '' ? '—' : String(v);
+      return code === '' ? '—' : code;
   }
 }

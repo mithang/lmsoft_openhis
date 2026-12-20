@@ -348,7 +348,9 @@ export async function uploadHerpFile(
 
 /** dot-193: che secret trong Description + bỏ trường thừa (OrganizeId/CreateTime) khỏi lưới nhật ký trả browser. */
 export function redactLogDescription(v: unknown): string {
-  if (v === null || v === undefined) return '';
+  // dot-2056: mô tả nhật ký chỉ chuỗi/số hữu hạn — object/mảng/bool/
+  // Infinity trước đây thành '[object Object]'/'true'/'Infinity'.
+  if (typeof v !== 'string' && !(typeof v === 'number' && Number.isFinite(v))) return '';
   return String(v)
     .replace(/\b(password|passwd|pwd|mat\s*khau|token|secret|appsecret|authorization)\b(\s*[:=]\s*)\S+/gi, '$1$2***')
     .replace(/\bBearer\s+\S+/gi, 'Bearer ***');

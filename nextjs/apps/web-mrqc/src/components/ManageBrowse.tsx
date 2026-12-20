@@ -84,7 +84,12 @@ function fmt(v: unknown, key?: string): string {
   return formatCellValue(v, key);
 }
 function rawFmt(v: unknown): string {
-  return v === null || v === undefined || v === '' ? '—' : String(v);
+  // dot-2056: rawFmt là nền rowKey — object/mảng/bool/Infinity/trắng
+  // trước đây thành '[object Object]'/'1'/'true'/'Infinity' làm khóa
+  // dòng giả trùng nhau; nay chỉ scalar thật, rác -> '—' (rowKey lùi index).
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '—';
 }
 
 function cellText(row: Row, cell: BrowseCell): string {
@@ -103,7 +108,7 @@ function cellText(row: Row, cell: BrowseCell): string {
 
 function cellNode(row: Row, cell: BrowseCell): ReactNode {
   const s = cellText(row, cell);
-  if (cell.indentIfNotRoot && String(row[cell.indentIfNotRoot] ?? '') !== '1') {
+  if (cell.indentIfNotRoot && rawFmt(row[cell.indentIfNotRoot]) !== '1') { // dot-2056: mảng ['1'] không còn khớp giả
     return <span style={{ paddingLeft: 16 }}>↳ {s}</span>;
   }
   return s;

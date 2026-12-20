@@ -57,8 +57,12 @@ const btn2Cls = 'min-h-[36px] rounded-md border border-slate-300 px-3 text-sm fo
 const SUPPLIER_RENDER_LIMIT = 100;
 
 function cell(c: ChungTuColumn, v: unknown): string {
-  if (c.format && v != null && v !== '') {
-    const label = c.format[String(v)];
+  // dot-2056: nhãn enum chỉ khớp mã scalar trim — mảng ['1'] trước
+  // đây khớp giả, mã đệm ' 1 ' trượt nhãn.
+  const code =
+    typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+  if (c.format && code !== '') {
+    const label = c.format[code];
     if (label) return label;
   }
   return formatCellValue(v, c.key);
