@@ -67,8 +67,8 @@ describe('dot-1937 Herp residual busy + identity các đường ghi còn lại',
     expect(capturedHeader).toBe(capturedHeader);
     // Identity chuỗi (SysConfig code/value): sửa ô/bấm dòng
     // khác đổi giá trị nên msg/lỗi cũ bị bỏ; gõ lại đúng cũ thì áp.
-    const capturedCode = 'CODE_A';
-    const capturedValue = '1';
+    const capturedCode: string = 'CODE_A';
+    const capturedValue: string = '1';
     expect('CODE_B' === capturedCode && capturedValue === capturedValue).toBe(false);
     expect(capturedCode === capturedCode && '2' === capturedValue).toBe(false);
     expect(capturedCode === capturedCode && capturedValue === capturedValue).toBe(true);
