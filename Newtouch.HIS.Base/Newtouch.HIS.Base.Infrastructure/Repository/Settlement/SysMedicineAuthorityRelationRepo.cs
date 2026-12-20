@@ -90,7 +90,7 @@ order by CreateTime desc";
 
             using (var db = new DbTrans())
             {
-                var oldAuthorityList = db.IQueryable<SysMedicineAuthorityRelationEntity>().Where(p => p.gh == gh).ToList();
+                var oldAuthorityList = db.IQueryable<SysMedicineAuthorityRelationEntity>().Where(p => p.gh == gh && p.OrganizeId == organizeId).ToList();
                 ////var oldAuthorityList = GetListBygh(gh, organizeId);
                 for (int i = 0; i < authorityLists.Count; i++)
                 {
