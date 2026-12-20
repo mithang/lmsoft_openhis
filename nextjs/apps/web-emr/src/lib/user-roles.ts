@@ -12,6 +12,18 @@ export interface HeldRole {
   code: string | null;
 }
 
+/** dot-2092: checkstate backend là int (Count hoặc 1/0) — chỉ số
+ * nguyên dương/chuỗi nguyên thập phân mới là đang giữ; Number() trần
+ * nhận true/[1]/"0x1"/"1e0"/"+1"/"1.0"/0.5/Infinity thành vai trò giả. */
+function isHeldCheckstate(v: unknown): boolean {
+  if (typeof v === 'number') return Number.isSafeInteger(v) && v > 0;
+  if (typeof v === 'string') {
+    const t = v.trim();
+    return /^\d+$/.test(t) && /[1-9]/.test(t);
+  }
+  return false;
+}
+
 export function parseHeldRoles(data: unknown): HeldRole[] {
   const rows: unknown[] = Array.isArray(data)
     ? data
@@ -23,7 +35,7 @@ export function parseHeldRoles(data: unknown): HeldRole[] {
   for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
     const row = r as Record<string, unknown>;
-    if (!(Number(row.checkstate ?? 0) > 0) && row.selected !== true) continue;
+    if (!isHeldCheckstate(row.checkstate) && row.selected !== true) continue;
     const id = typeof row.id === 'string' ? row.id.trim() : '';
     const name = typeof row.text === 'string' ? row.text.trim() : '';
     if (!id || !name || seen.has(id)) continue;
