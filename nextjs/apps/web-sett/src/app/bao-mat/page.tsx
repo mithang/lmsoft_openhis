@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Bảo mật hệ thống — nhật ký</h1>
-      <p className="mt-1 text-sm text-slate-600">Nhật ký hệ thống thật, lọc IP thêm/xóa mềm thật qua Sett.API — chỉ CRUD danh mục, chưa có lớp trung gian đọc. lưu cơ sở dữ liệu cần quyết vận hành, không giả lập.</p>
+      <p className="mt-1 text-sm text-slate-600">Nhật ký hệ thống thật, lọc IP thêm/xóa mềm thật qua Sett.API — chỉ thêm/xóa danh mục lọc IP, chưa có lớp trung gian đọc. Sao lưu cơ sở dữ liệu cần quyết vận hành, không giả lập.</p>
       <SettParityPanel sections={[
         // dot-1294 (W90): SysLogList select Id,Date,Account,... qua Q() ->
         // dictionary key nguyên văn r.GetName(i); Newtonsoft không camelCase

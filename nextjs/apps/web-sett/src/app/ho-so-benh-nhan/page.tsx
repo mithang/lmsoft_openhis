@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Hồ sơ bệnh nhân — đăng ký/thẻ</h1>
-      <p className="mt-1 text-sm text-slate-600">Danh sách/hồ sơ bệnh nhân, cập nhật tên/điện thoại, thẻ bệnh nhân cấp/hủy thật. Hồ sơ bệnh án bản gốc chưa có bảng tương ứng — chưa làm, không giả lập.</p>
+      <p className="mt-1 text-sm text-slate-600">Danh sách/hồ sơ bệnh nhân, cập nhật tên/điện thoại, thẻ bệnh nhân cấp/hủy thật. Hồ sơ bệnh án lưu trữ thật ở bảng dưới; tải tệp đính kèm lên chưa mở.</p>
       <SettParityPanel sections={[
         { title: 'Danh sách bệnh nhân', action: 'HospiterRes_GetGridJson', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/blh/giấy tờ)' }],

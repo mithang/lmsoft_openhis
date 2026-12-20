@@ -37,7 +37,7 @@ export default async function Page() {
           ] },
         ],
         searchPlaceholder: 'Mã/tên thuốc',
-        note: 'Sách gồm lô đã quá hạn và sắp hết hạn theo quy tắc xử lý gốc; sửa hạn dùng theo dòng ở trang Thuốc sắp hết hạn.',
+        note: 'Danh sách gồm lô đã quá hạn và sắp hết hạn theo quy tắc xử lý gốc; sửa hạn dùng theo dòng ở trang Thuốc sắp hết hạn.',
       }} />
     </Shell>
   );

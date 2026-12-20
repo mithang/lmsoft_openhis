@@ -80,7 +80,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'submitOrderList', title: 'Duyệt y lệnh',
       service: 'IOrderAuditDmnService', method: 'OrderAuditSubmit',
-      fields: [{ name: 'orderList', label: 'Sách y lệnh duyệt', type: 'json', required: true, placeholder: '[]' }],
+      fields: [{ name: 'orderList', label: 'Danh sách y lệnh duyệt', type: 'json', required: true, placeholder: '[]' }],
       note: 'Bản gốc; người dùng dựng từ phiên đăng nhập.', irreversible: true,
     },
     {
@@ -99,7 +99,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'submitOrderExecutionList', title: 'Thực hiện y lệnh thuốc',
       service: 'IOrderExecutionDmnService', method: 'OrderExecutionSubmit',
       fields: [
-        { name: 'orderList', label: 'Sách y lệnh', type: 'json', required: true, placeholder: '[]' },
+        { name: 'orderList', label: 'Danh sách y lệnh', type: 'json', required: true, placeholder: '[]' },
         { name: 'lyxh', label: 'Số thứ tự nguồn', type: 'number', required: true },
         { name: 'zxrq', label: 'Ngày thực hiện', type: 'datetime', required: true },
       ],
@@ -109,7 +109,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'NoFeeOrderExecutionSubmit', title: 'Thực hiện y lệnh không phí',
       service: 'IOrderExecutionDmnService', method: 'NoFeeOrderExecutionSubmit',
       fields: [
-        { name: 'orderList', label: 'Sách y lệnh', type: 'json', required: true, placeholder: '[]' },
+        { name: 'orderList', label: 'Danh sách y lệnh', type: 'json', required: true, placeholder: '[]' },
         { name: 'lyxh', label: 'Số thứ tự nguồn', type: 'number', required: true },
         { name: 'zxrq', label: 'Ngày thực hiện', type: 'datetime', required: true },
       ],
@@ -119,7 +119,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'OrderExecutionXM', title: 'Thực hiện y lệnh hạng mục',
       service: 'IOrderExecutionDmnService', method: 'OrderExecutionXM',
       fields: [
-        { name: 'orderExeList', label: 'Sách hạng mục', type: 'json', required: true, placeholder: '[]' },
+        { name: 'orderExeList', label: 'Danh sách hạng mục', type: 'json', required: true, placeholder: '[]' },
         { name: 'lyxh', label: 'Số thứ tự nguồn', type: 'number', required: true },
         { name: 'zxrq', label: 'Ngày thực hiện', type: 'datetime', required: true },
         { name: 'medicalInsurance', label: 'Bảo hiểm y tế' },

@@ -155,7 +155,7 @@ export const BASE_CATALOG_TABS: BaseCatalogTab[] = [
     ],
     rowKeyFields: ['staffGh', 'dutyCode'],
     pageSize: 10,
-    note: 'Bảng gán chức vụ theo nhân viên — một người có thể có nhiều dòng chức vụ. máy chủ lọc theo tổ chức của phiên.',
+    note: 'Bảng gán chức vụ theo nhân viên — một người có thể có nhiều dòng chức vụ. Máy chủ lọc theo tổ chức của phiên.',
   },
   {
     slug: 'dan-toc',

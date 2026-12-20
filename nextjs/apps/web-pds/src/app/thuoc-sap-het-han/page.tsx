@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thuốc sắp hết hạn</h1>
-      <p className="mt-1 text-sm text-slate-600">Sách tồn theo hạn dùng thật từ API gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Danh sách tồn theo hạn dùng thật từ API gốc.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/DrugStockSearch/GetStockExpiredSearchByPage', paged: true,
         columns: [

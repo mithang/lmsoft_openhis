@@ -47,7 +47,7 @@ export default async function Page() {
           { name: 'gys', label: 'Mã nhà cung cấp', type: 'text', placeholder: 'Mã NCC, nhiều mã cách nhau dấu phẩy' },
         ], searchPlaceholder: 'Số chứng từ', searchParam: 'pdh',
         emptyTitle: 'Chưa có chứng từ',
-        note: 'Sách chứng từ nhập/xuất của kho đã chọn (gốc). Lọc mã nhà cung cấp: nhập mã (nhiều mã cách nhau dấu phẩy), để trống là tất cả; hệ thống gốc chỉ áp lọc này khi Loại chứng từ là Tất cả, Nhập kho thuốc hoặc Xuất kho ra ngoài.',
+        note: 'Danh sách chứng từ nhập/xuất của kho đã chọn (gốc). Lọc mã nhà cung cấp: nhập mã (nhiều mã cách nhau dấu phẩy), để trống là tất cả; hệ thống gốc chỉ áp lọc này khi Loại chứng từ là Tất cả, Nhập kho thuốc hoặc Xuất kho ra ngoài.',
       }} />
       <StockActionPanel config={{ title: 'Tạo phiếu nhập kho', endpoint: '/api/DrugStorage/SaveInStorageInfo',
         confirmText: 'Ghi phiếu nhập kho và cộng tồn kho?',

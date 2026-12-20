@@ -22,7 +22,7 @@ export default async function Page() {
         ],
         rowKey: 'zyh', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
         emptyTitle: 'Chưa có bệnh nhân chờ phát',
-        note: 'Hiện chưa có bệnh nhân chờ phát ở kho đã chọn — danh sách trống là dữ liệu thật. tác phát/trả thuốc thật ở các biểu mẫu dưới.',
+        note: 'Hiện chưa có bệnh nhân chờ phát ở kho đã chọn — danh sách trống là dữ liệu thật. Thao tác phát/trả thuốc thật ở các biểu mẫu dưới.',
       }} />
 
       <StockActionPanel config={{ title: 'Phát thuốc nội trú', endpoint: '/api/HospitalizationPharmacy/DispensingDrugs',

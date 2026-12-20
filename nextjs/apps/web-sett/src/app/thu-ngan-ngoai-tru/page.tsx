@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Thu ngân ngoại trú</h1>
-      <p className="mt-1 text-sm text-slate-600">Quyết toán ngoại trú thật từ dữ liệu gốc; đơn thuốc chưa quyết toán theo số khám bệnh từ dữ liệu gốc. tiền quyết toán đầy đủ thuộc vòng sau, không giả lập.</p>
+      <p className="mt-1 text-sm text-slate-600">Quyết toán ngoại trú thật từ dữ liệu gốc; đơn thuốc chưa quyết toán theo số khám bệnh từ dữ liệu gốc. Thu phí đăng ký, thu tiền đơn chưa quyết toán và hủy thu thật ở các biểu mẫu dưới.</p>
       <SettParityPanel sections={[
         { title: 'Danh sách quyết toán ngoại trú', action: 'OutpatCharge_GetpatientAccountList', autoLoad: true,
           fields: [{ name: 'kh', label: 'Từ khóa (tên/số bệnh án/mã quyết toán)' }, { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' }],

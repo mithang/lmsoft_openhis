@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quyết toán ra viện</h1>
-      <p className="mt-1 text-sm text-slate-600">Hồ sơ và quyết toán nội trú thật. quyết toán ra viện đầy đủ (BHYT/tiền) bản gốc tự trả lỗi BHYT chưa triển khai — hiển thị đúng lỗi gốc, không giả lập.</p>
+      <p className="mt-1 text-sm text-slate-600">Hồ sơ và quyết toán nội trú thật. Quyết toán ra viện đầy đủ (BHYT/tiền) bản gốc tự trả lỗi BHYT chưa triển khai — hiển thị đúng lỗi gốc, không giả lập.</p>
       <SettParityPanel sections={[
         { title: 'Thông tin hồ sơ nội trú', action: 'DischargeSettle_GetZybrInfo',
           fields: [{ name: 'zyh', label: 'Số nội trú' }],

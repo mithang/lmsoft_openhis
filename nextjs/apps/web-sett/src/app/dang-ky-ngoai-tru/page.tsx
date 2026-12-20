@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đăng ký khám ngoại trú</h1>
-      <p className="mt-1 text-sm text-slate-600">Sách đăng ký thật từ dữ liệu gốc qua Sett.API; đăng ký mới ghi trạng thái chưa thu phí, hủy đăng ký chuyển trạng thái đã hủy như gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Danh sách đăng ký thật từ dữ liệu gốc qua Sett.API; đăng ký mới ghi trạng thái chưa thu phí, hủy đăng ký chuyển trạng thái đã hủy như gốc.</p>
       <SettParityPanel sections={[
         { title: 'Danh sách đăng ký khám', action: 'OutpatientReg_SelectRegisterlist', autoLoad: true,
           fields: [{ name: 'keyword', label: 'Từ khóa (tên/mzh/blh/kh)'}, { name: 'kssj', label: 'Từ ngày', type: 'date'}, { name: 'jssj', label: 'Đến ngày', type: 'date'}],
