@@ -6,6 +6,15 @@
  * dot-162: module (GetMenuList), nhật ký (ssoadmin GetSysLogGridJson) và
  * vai trò chỉ-đọc (GetRoleGridJson) đã nối thật; cấu hình MRMS.API
  * SysConfig đã nối dot-160 nên gỡ mrms-api khỏi blocked.
+ * dot-2004 prune đối chiếu code thật tại base a718059fa: gỡ 5 mục
+ * BLOCKED-JWT cũ (menu/orgs/departments/users/user-info — đã nối qua
+ * BFF menu, danh-muc/khoa, nguoi-dung, connection-status probe live)
+ * và 5 mục BLOCKED-NO-API cũ (mrms-mainrecord/mrms-receive/mrms-dict/
+ * mrms-common/mrms-history — đã có endpoint thật trong
+ * mrms-parity-allowlist: MainRecord/Record/MrDept/MrFee/MrFeeItem/
+ * MrFeeRel/Common/PatientHistory, dot-153). Chỉ giữ mục còn chặn thật:
+ * mẫu in report-server gốc (thống kê đã qua ReportStats/Query) và
+ * 3 HARD-BAN (export CSV đĩa máy chủ, DCSoft, trang mẫu ngẫu nhiên).
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN';
@@ -21,81 +30,11 @@ export interface BlockedIntegration {
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
-    id: 'menu',
-    name: 'Menu theo vai trò',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'orgs',
-    name: 'Tổ chức',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'departments',
-    name: 'Khoa / Phòng',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'users',
-    name: 'Người dùng',
-    endpoint: 'Dữ liệu thật qua API',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'user-info',
-    name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'mrms-mainrecord',
-    name: 'Trang đầu bệnh án — danh sách + chi tiết + lưu trữ',
-    endpoint: 'cơ sở dữ liệu MRMS nội bộ',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API hồ sơ vào API gốc.',
-  },
-  {
-    id: 'mrms-receive',
-    name: 'Ký nhận / mượn-trả hồ sơ + cây văn bản bệnh án',
-    endpoint: 'cơ sở dữ liệu MRMS nội bộ',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API nhận hồ sơ vào API gốc.',
-  },
-  {
-    id: 'mrms-dict',
-    name: 'Danh mục hồ sơ — khoa, phí, chi tiết phí, liên kết phí',
-    endpoint: 'cơ sở dữ liệu MRMS nội bộ',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API danh mục vào API gốc.',
-  },
-  {
     id: 'mrms-report-server',
-    name: 'Báo cáo thống kê — sổ tử vong, bệnh tật, nội trú, phẫu thuật, lịch sử',
+    name: 'Mẫu in báo cáo gốc (report server) — thống kê đã có qua ReportStats',
     endpoint: 'Mẫu in ngoài — chưa có cấu hình',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Cấu hình máy chủ báo cáo + orgId cho cổng mới, hoặc thêm API báo cáo vào API gốc.',
-  },
-  {
-    id: 'mrms-common',
-    name: 'Danh mục dùng chung — chẩn đoán, phẫu thuật, gây mê, khoa, đối tượng BN',
-    endpoint: 'cơ sở dữ liệu MRMS/Base nội bộ',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API danh mục chung vào API gốc.',
-  },
-  {
-    id: 'mrms-history',
-    name: 'Lịch sử bệnh nhân (nội trú / ngoại trú / phẫu thuật)',
-    endpoint: 'cơ sở dữ liệu MRMS nội bộ',
-    kind: 'BLOCKED-NO-API',
-    unlock: 'Chạy lại MRMS Web 5232 (quyết bộ nhớ/tắt tạm) hoặc thêm API lịch sử vào API gốc.',
+    unlock: 'Thống kê dữ liệu thật đã chạy qua ReportStats/Query; chỉ mẫu in gốc còn cần cấu hình máy chủ báo cáo + orgId cho cổng mới.',
   },
   {
     id: 'mrms-export',

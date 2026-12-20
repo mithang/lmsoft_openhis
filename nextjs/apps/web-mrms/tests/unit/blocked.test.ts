@@ -25,10 +25,21 @@ describe('blocked.ts — trạng thái chặn tích hợp MRMS', () => {
   });
 
   it('findBlocked tìm đúng integration MRMS chính', () => {
-    expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
     // dot-162: module/nhật ký/vai trò đã nối thật; SysConfig MRMS.API dot-160.
     expect(findBlocked('mrms-api')).toBeUndefined();
-    expect(findBlocked('mrms-mainrecord')?.kind).toBe('BLOCKED-NO-API');
+    // dot-2004 prune: mục đã nối thật không còn nằm trong catalog blocked.
+    for (const id of [
+      'menu', 'orgs', 'departments', 'users', 'user-info',
+      'mrms-mainrecord', 'mrms-receive', 'mrms-dict', 'mrms-common', 'mrms-history',
+    ]) {
+      expect(findBlocked(id), id).toBeUndefined();
+    }
+    // Chỉ giữ mục còn chặn thật: mẫu in report-server + 3 HARD-BAN.
+    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual([
+      'mrms-report-server', 'mrms-export', 'dcsoft', 'home-default',
+    ]);
+    expect(findBlocked('mrms-report-server')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('mrms-report-server')?.name).toContain('Mẫu in');
     expect(findBlocked('mrms-export')?.kind).toBe('HARD-BAN');
     expect(findBlocked('dcsoft')?.kind).toBe('HARD-BAN');
     expect(findBlocked('khong-co')).toBeUndefined();
