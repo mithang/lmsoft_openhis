@@ -13,9 +13,10 @@ export const dynamic = 'force-dynamic';
  * từ điển CIS đã có. Phần thêm thật: dân tộc/quốc tịch/chức vụ.
  * Chỉ đọc — thêm/sửa danh mục là ghi, chờ quyết #1.
  * dot-161: cài đặt bác sĩ ra khám (VisitDeptSet) đọc thật qua workspace
- * IVisitDeptSetDmnService.SelectVisitDeptSet. Quản lý đặt lịch
- * (BespeakRegisterManage — ghi SaveYy/CancelYy đã ở /dang-ky-kham dot-149)
- * và loại xét nghiệm (InspectionCategory) chưa nối workspace riêng.
+ * IVisitDeptSetDmnService.SelectVisitDeptSet.
+ * dot-2006 (verify28): quản lý đặt lịch + loại xét nghiệm đọc thật qua
+ * workspace gốc (SelectSysBespeakregister / GetListByOrg); lưu/hủy hẹn
+ * đã ở /dang-ky-kham (dot-149), thêm/sửa/xóa danh mục là ghi chờ quyết.
  */
 export default async function DanhMucPage() {
   const operator = await requireOperator();
@@ -31,10 +32,18 @@ export default async function DanhMucPage() {
         <BaseCatalogHub />
       </div>
       <CisWorkspace slug="danh-muc" />
-      <p className="mt-3 text-sm text-slate-600">
-        Còn lại chưa nối trang riêng: quản lý đặt lịch (lưu/hủy hẹn khám đã có ở trang Đăng ký khám)
-        và loại xét nghiệm. Thêm/sửa cài đặt ra khám là thao tác ghi, chờ quyết mở khóa ghi.
+      <h2 className="mt-6 text-lg font-semibold text-slate-900">Loại xét nghiệm</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Danh mục loại xét nghiệm của cơ sở, dữ liệu thật từ hệ thống gốc, chỉ đọc.
+        Thêm/sửa/xóa loại xét nghiệm là thao tác ghi, chờ quyết mở khóa ghi.
       </p>
+      <CisWorkspace slug="loai-xet-nghiem" />
+      <h2 className="mt-6 text-lg font-semibold text-slate-900">Quản lý đặt lịch khám</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Lịch đăng ký khám theo khoa/bác sĩ, dữ liệu thật từ hệ thống gốc, chỉ đọc.
+        Lưu/hủy hẹn khám đã có ở trang Đăng ký khám; xếp lịch mới là thao tác ghi, chờ quyết mở khóa ghi.
+      </p>
+      <CisWorkspace slug="quan-ly-dat-lich" />
     </Shell>
   );
 }

@@ -59,6 +59,14 @@ export async function POST(req: NextRequest) {
       // dot-1578: giữ thứ tự organizeId trước top, trắng lùi fallback/demo.
       args.zyh = firstNonBlank(operator.organizeId, operator.topOrganizeId) || DEMO_ORGANIZE_ID;
     }
+    // dot-2006: SelectSysBespeakregister lọc `LIKE '%'+@keyword+'%'` —
+    // keyword null (tải tự động không nhập) cho 0 dòng im lặng, trong
+    // khi lưới gốc luôn gửi keyword='' để hiện toàn bộ lịch. BFF tiêm
+    // '' khi client không gửi, đúng hành vi lưới gốc; keyword thật
+    // client gửi vẫn qua pickInvokeArgs như cũ.
+    if (parsed.data.service === 'ISysBespeakRegisterDmnService' && parsed.data.method === 'SelectSysBespeakregister' && args.keyword === undefined) {
+      args.keyword = '';
+    }
     // dot-149 identity người dùng thật (route trước đây chưa truyền — dot-161 nối):
     // backend dùng thay identity svc-nextjs cho OrganizeId/UserCode gốc.
     const data = await invokeCis(parsed.data.service, parsed.data.method, args, cleanOperatorIdentity(operator));
