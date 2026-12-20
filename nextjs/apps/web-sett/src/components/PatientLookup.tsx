@@ -179,6 +179,14 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
     e.preventDefault();
     const c = normalizeLookupCode(code);
     if (!c) {
+      // dot-1956: anh em duy nhat thieu mau dot-1692 — tra/chi tiet
+      // dang chay ma xoa ma roi Enter (nut disabled van submit) thi
+      // loi nhap ma bi ban cu ghi de (setSections/setSearchedCode +
+      // ghi lich su BN cu) va loading/detailLoading khong tat dung
+      // luc. Huy seq + tat ca hai loading nhu BillUnpaidLookup.
+      ++seqRef.current;
+      setLoading(false);
+      setDetailLoading(false);
       setError('Nhập mã thẻ, số khám bệnh hoặc số nhập viện để tra cứu.');
       return;
     }
