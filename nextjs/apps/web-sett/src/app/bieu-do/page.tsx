@@ -7,7 +7,18 @@ export const dynamic = 'force-dynamic';
 /** dot-156 Sett phần 3 — dữ liệu/ghi thật qua Sett.API /api/Parity (allowlist 98). */
 export default async function Page() {
   const operator = await requireOperator();
-  const now = new Date(); // dot-230: mặc định năm/tháng hiện tại, không cứng 2026/10
+  // dot-230: mặc định năm/tháng hiện tại, không cứng 2026/10.
+  // dot-2044: theo lịch bệnh viện ICT — getter local trên server UTC
+  // lùi 1 tháng (cả năm lúc giao thừa) sáng ngày 01 00:00-06:59 ICT.
+  const nowParts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: 'numeric',
+    })
+      .formatToParts(new Date())
+      .map((part) => [part.type, part.value]),
+  );
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Biểu đồ lượt khám thật</h1>
@@ -20,10 +31,10 @@ export default async function Page() {
           fields: [],
           columns: [{ key: 'thang', label: 'Tháng' }, { key: 'luot', label: 'Lượt nhập viện' }] },
         { title: 'Chỉ số hiệu suất theo tháng', action: 'Echarts_SelectPerformanceIndicator', autoLoad: true,
-          fields: [{ name: 'year', label: 'Năm', type: 'number', defaultValue: String(now.getFullYear()) }],
+          fields: [{ name: 'year', label: 'Năm', type: 'number', defaultValue: nowParts.year }],
           columns: [{ key: 'thang', label: 'Tháng' }, { key: 'tongLuot', label: 'Tổng lượt' }, { key: 'binhQuanNgay', label: 'Bình quân/ngày' }] },
         { title: 'Chỉ số hiệu suất theo ngày', action: 'Echarts_PerformanceMonthIndicator',
-          fields: [{ name: 'year', label: 'Năm', type: 'number', defaultValue: String(now.getFullYear()) }, { name: 'month', label: 'Tháng', type: 'number', defaultValue: String(now.getMonth() + 1) }],
+          fields: [{ name: 'year', label: 'Năm', type: 'number', defaultValue: nowParts.year }, { name: 'month', label: 'Tháng', type: 'number', defaultValue: nowParts.month }],
           columns: [{ key: 'ngay', label: 'Ngày' }, { key: 'tongLuot', label: 'Tổng lượt' }] },
       ]} />
     </Shell>

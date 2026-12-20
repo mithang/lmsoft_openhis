@@ -1,6 +1,6 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
-import { formatLocalDate } from '@/lib/local-date';
+import { formatLocalDate, hospitalMonthStart } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -32,7 +32,7 @@ export default async function Page() {
   // dot-1641: gốc PurchaseApproval kssj = DateTime.Now "yyyy-MM-01",
   // jssj = hôm nay (lịch local, xem local-date.ts).
   const now = new Date();
-  const kssj = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1));
+  const kssj = hospitalMonthStart(now); // dot-2044: đầu tháng lịch bệnh viện ICT, getter local server UTC lùi 1 tháng sáng 01
   const jssj = formatLocalDate(now);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>

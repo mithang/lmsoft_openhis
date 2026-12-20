@@ -1,7 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
-import { formatLocalDate } from '@/lib/local-date';
+import { formatLocalDate, hospitalDateOffset } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
@@ -16,10 +16,10 @@ export default async function Page() {
   // 00:00-06:59 ngày UTC của "ngày mai" vẫn là hôm nay local, zxsj
   // mặc định lùi thành hôm nay (đã qua 00:00) trái minDate gốc.
   const now = new Date();
-  const tomorrow = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const tomorrow = hospitalDateOffset(now, 1); // dot-2044: ngày mai lịch bệnh viện ICT (minDate gốc), getter local server UTC lùi thành hôm nay
   // dot-1641: gốc PriceAdjustmentHistory txtStartTime =
   // DateTime.Now.AddDays(-31) 00:00, txtEndTime = DateTime.Now.
-  const historyStart = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 31));
+  const historyStart = hospitalDateOffset(now, -31);
   const historyEnd = formatLocalDate(now);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>

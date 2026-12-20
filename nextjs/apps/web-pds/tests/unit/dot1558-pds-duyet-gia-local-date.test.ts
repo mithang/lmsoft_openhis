@@ -37,9 +37,9 @@ describe('dot-1558 PDS duyet-gia zxsj mặc định ngày mai local', () => {
       join(process.cwd(), 'src/app/duyet-gia/page.tsx'),
       'utf8',
     );
-    expect(page).toContain("import { formatLocalDate } from '@/lib/local-date';");
+    expect(page).toContain("import { formatLocalDate, hospitalDateOffset } from '@/lib/local-date';");
     expect(page).toContain(
-      'const tomorrow = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));',
+      'const tomorrow = hospitalDateOffset(now, 1);', // dot-2044 lịch bệnh viện ICT
     );
     expect(page).toContain("defaultValue: tomorrow");
     expect(page).not.toContain('86400000');

@@ -1,7 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
-import { addMonthsClamped, formatLocalDate } from '@/lib/local-date';
+import { addMonthsClamped, formatLocalDate, hospitalDateOffset } from '@/lib/local-date';
 import { requireOperator } from '@/lib/require-operator';
 import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
@@ -19,7 +19,7 @@ export default async function Page() {
   // vì 30/06) cắt mất chứng từ cuối kỳ.
   const now = new Date();
   const qsrj = formatLocalDate(addMonthsClamped(now, -2));
-  const jsrj = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const jsrj = hospitalDateOffset(now, 1); // dot-2044: ngày mai lịch bệnh viện ICT, getter local server UTC lùi thành hôm nay 00:00-06:59 ICT
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chứng từ nhập / xuất</h1>

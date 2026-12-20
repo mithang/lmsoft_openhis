@@ -36,12 +36,13 @@ describe('dot-1549 PDS formatLocalDate qsrj/jsrj không lệch múi giờ', () =
       'utf8',
     );
     // dot-1757: import thêm addMonthsClamped (trừ tháng kẹp cuối tháng).
-    expect(page).toContain("import { addMonthsClamped, formatLocalDate } from '@/lib/local-date';");
+    // dot-2044: jsrj qua hospitalDateOffset (lịch bệnh viện ICT).
+    expect(page).toContain("import { addMonthsClamped, formatLocalDate, hospitalDateOffset } from '@/lib/local-date';");
     expect(page).toContain(
       'const qsrj = formatLocalDate(addMonthsClamped(now, -2));',
     );
     expect(page).toContain(
-      'const jsrj = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));',
+      'const jsrj = hospitalDateOffset(now, 1);',
     );
     expect(page).not.toContain('toISOString');
   });

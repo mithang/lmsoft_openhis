@@ -37,7 +37,7 @@ export default async function CenterPatientsPage() {
           {
             name: 'srz',
             label: 'Từ khóa tìm kiếm',
-            placeholder: 'Số nhập viện / tên bệnh nhân...',
+            placeholder: 'Số nhập viện / tên bệnh nhân…', // dot-2044: '...' -> '…' như placeholder còn lại
           },
         ]}
         columns={[

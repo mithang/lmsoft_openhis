@@ -46,7 +46,11 @@ export function catalogCellText(value: unknown, format: CatalogColumn['format'],
         .filter((k) => k !== '');
       if (keys.length === 0) return '—';
       const joined = keys.join(', ');
-      return joined.length > 150 ? `${joined.slice(0, 150)}…` : joined;
+      // dot-2044: cắt 150 ký tự trước đây chỉ có '…' không biết còn
+      // bao nhiêu mục bị giấu — gắn tổng số mục để không cắt im lặng.
+      return joined.length > 150
+        ? `${joined.slice(0, 150)}… (tổng ${keys.length} mục)`
+        : joined;
     }
     return String(value);
   }
