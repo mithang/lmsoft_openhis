@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phân loại phí phục hồi</h1>
-      <BaseCrudClient config={{ title: "Phân loại phí phục hồi", description: "Phân loại phí phục hồi chức năng: danh mục phân loại phí phục hồi. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RehabChargeClassification_GetRehabChargeClassificationList', idField: 'sfflId', fields: [{ name: 'Name', label: 'Tên phân loại' , required: true}, { name: 'Code', label: 'Mã phân loại' , required: true}, { name: 'py', label: 'Mã đầu chữ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'RehabChargeClassification_GetFormJson', submitAction: 'RehabChargeClassification_SubmitForm', deleteAction: 'RehabChargeClassification_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Phân loại phí phục hồi", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Phân loại phí phục hồi chức năng: danh mục phân loại phí phục hồi. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RehabChargeClassification_GetRehabChargeClassificationList', idField: 'sfflId', fields: [{ name: 'Name', label: 'Tên phân loại' , required: true}, { name: 'Code', label: 'Mã phân loại' , required: true}, { name: 'py', label: 'Mã đầu chữ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'RehabChargeClassification_GetFormJson', submitAction: 'RehabChargeClassification_SubmitForm', deleteAction: 'RehabChargeClassification_DeleteForm' }} />
     </Shell>
   );
 }
