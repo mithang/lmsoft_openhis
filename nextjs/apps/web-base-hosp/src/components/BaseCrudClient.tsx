@@ -967,8 +967,13 @@ function fmt(v: unknown): string {
   // dot-1950: id/ma/ten dem trang nguyen van (editingId/keyValue/
   // ypId dem, ten hien dem); trim chuoi, rong van rong (khong thanh
   // '—' de param rowAction thieu field khong doi payload).
+  // dot-2041: KHONG cat 80 — fmt phuc vu payload/identity
+  // (editingId, keyValue xoa, param rowAction, ypId/ypCode uy
+  // quyen, key dong): cat + '…' lam id/ma >80 chac chan khong
+  // khop backend va key dong trung nhau. O luoi hien thi dung
+  // formatCellValue rieng; heading >80 hien du, tu xuong dong.
   const s = String(v).trim();
-  return s.length > 80 ? `${s.slice(0, 80)}…` : s;
+  return s;
 }
 
 async function bffGet(action: string, params: Record<string, string>): Promise<unknown> {
