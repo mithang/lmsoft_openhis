@@ -270,15 +270,23 @@ export function UsersClient() {
             {
               key: 'account',
               header: 'Tài khoản',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(bffKeyText(r.account) ?? '')}`}
-                  data-testid={`nguoi-dung-row-${bffKeyText(r.account) ?? ''}`}
-                  className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
-                >
-                  {text(r.account)}
-                </Link>
-              ),
+              // dot-1832: account rỗng/hỏng (bffKeyText null) trước đây vẫn
+              // link /nguoi-dung/ (quay về danh sách) — link giả; chỉ link
+              // khi có account thật, còn lại hiện —.
+              render: (r: UserRow) => {
+                const account = bffKeyText(r.account);
+                return account ? (
+                  <Link prefetch={false}
+                    href={`/nguoi-dung/${encodeURIComponent(account)}`}
+                    data-testid={`nguoi-dung-row-${account}`}
+                    className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
+                  >
+                    {text(r.account)}
+                  </Link>
+                ) : (
+                  <span className="font-mono text-[13px]">—</span>
+                );
+              },
             },
             { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => text(r.name) },
             {
@@ -314,18 +322,23 @@ export function UsersClient() {
             {
               key: 'detail',
               header: '',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(bffKeyText(r.account) ?? '')}`}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
-                >
-                  Xem chi tiết
-                </Link>
-              ),
+              render: (r: UserRow) => {
+                const account = bffKeyText(r.account);
+                return account ? (
+                  <Link prefetch={false}
+                    href={`/nguoi-dung/${encodeURIComponent(account)}`}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  >
+                    Xem chi tiết
+                  </Link>
+                ) : (
+                  <span>—</span>
+                );
+              },
             },
           ]}
           rows={rows}
-          getRowKey={(row) => bffKeyText(row.account) ?? bffKeyText(row.id) ?? ''}
+          getRowKey={(row, i) => bffKeyText(row.account) ?? bffKeyText(row.id) ?? `row-${i}`}
           emptyTitle={appliedKeyword.trim() || dept ? 'Không tìm thấy người dùng nào' : 'Chưa có người dùng nào'}
           emptyDescription={
             appliedKeyword.trim() || dept

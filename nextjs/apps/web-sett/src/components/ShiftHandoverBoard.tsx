@@ -8,7 +8,7 @@ import { BlockedPanel } from './BlockedPanel';
 import { BLOCKED_INTEGRATIONS } from '@/lib/blocked';
 import { formatDateVi, type BookingRow } from '@/lib/booking-esb';
 import { formatBookingMoney, formatCountValue } from '@/lib/booking-esb';
-import { formatDischargeDate, inHosSummaryUrl } from '@/lib/in-hos-list';
+import { formatDischargeDate, hasDischargeSummaryKey, inHosSummaryUrl } from '@/lib/in-hos-list';
 import { partitionInHosByDischarge, todayStrVn } from '@/lib/shift-handover';
 import type { DischargeEntry } from '@/lib/discharge-list';
 import type { Row } from '@/lib/patient-lookup';
@@ -342,13 +342,18 @@ function InHosTable({ entries }: { entries: DischargeEntry[] }) {
           {entries.map((e, i) => (
             <tr key={`${e.zyh ?? e.kh ?? 'row'}-${i}`} className="border-t border-slate-200">
               <td className="px-4 py-3">
-                <Link prefetch={false}
-                  href={inHosSummaryUrl(e)}
-                  className="font-semibold text-teal-700 hover:underline"
-                  title="Xem tóm tắt đợt nằm viện"
-                >
-                  {e.xm ?? '—'}
-                </Link>
+                {/* dot-1832: thiếu zyh/kh thì tên thường, không link tóm tắt giả */}
+                {hasDischargeSummaryKey(e) ? (
+                  <Link prefetch={false}
+                    href={inHosSummaryUrl(e)}
+                    className="font-semibold text-teal-700 hover:underline"
+                    title="Xem tóm tắt đợt nằm viện"
+                  >
+                    {e.xm ?? '—'}
+                  </Link>
+                ) : (
+                  <span className="font-semibold text-slate-900">{e.xm ?? '—'}</span>
+                )}
                 <div className="text-xs text-slate-500">
                   tên gốc — chưa dịch
                   {e.zybz === '3' ? ' · Đã xuất viện (mã 3)' : ''}

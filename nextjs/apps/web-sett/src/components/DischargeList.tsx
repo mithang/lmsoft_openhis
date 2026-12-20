@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   dischargeSummaryUrl,
   filterDischarged,
+  hasDischargeSummaryKey,
   formatDischargeDate,
   toDischargeEntry,
   type DischargeEntry,
@@ -142,13 +143,18 @@ export function DischargeList() {
               {entries.map((e, i) => (
                 <tr key={`${e.zyh ?? e.kh ?? 'row'}-${i}`} className="border-t border-slate-200">
                   <td className="px-4 py-3">
-                    <Link prefetch={false}
-                      href={dischargeSummaryUrl(e)}
-                      className="font-semibold text-teal-700 hover:underline"
-                      title="Xem tóm tắt đợt nằm viện"
-                    >
-                      {e.xm ?? '—'}
-                    </Link>
+                    {/* dot-1832: thiếu zyh/kh thì tên thường, không link tóm tắt giả */}
+                    {hasDischargeSummaryKey(e) ? (
+                      <Link prefetch={false}
+                        href={dischargeSummaryUrl(e)}
+                        className="font-semibold text-teal-700 hover:underline"
+                        title="Xem tóm tắt đợt nằm viện"
+                      >
+                        {e.xm ?? '—'}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold text-slate-900">{e.xm ?? '—'}</span>
+                    )}
                     <div className="text-xs text-slate-500">Đã xuất viện (mã 3)</div>
                   </td>
                   <td className="px-4 py-3 font-mono">{e.zyh ?? '—'}</td>

@@ -1,6 +1,6 @@
 'use client';
 
-import { bffErrorText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
+import { bffErrorText, bffKeyText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeFormulationsByJxCode, reverseFormulations, usagesForFormulation, yplxLabel } from '@/lib/drug-usage-dict';
@@ -254,7 +254,7 @@ export function DrugUsageDictionary() {
                 <AppTable
                   caption="Danh sách cách dùng thuốc"
                   rows={usage.rows}
-                  getRowKey={(r) => r.yfCode}
+                  getRowKey={(r, i) => `${bffKeyText(r.yfCode) ?? 'row'}-${i}`}
                   columns={[
                     {
                       key: 'yfCode',
@@ -455,7 +455,7 @@ export function DrugUsageDictionary() {
                     <AppTable
                       caption="Các cách dùng đi kèm dạng bào chế đã chọn"
                       rows={reverseUsages}
-                      getRowKey={(r) => r.yfCode}
+                      getRowKey={(r, i) => `${r.yfCode}-${i}`}
                       columns={[
                         {
                           key: 'yfCode',

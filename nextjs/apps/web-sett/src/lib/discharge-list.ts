@@ -119,10 +119,28 @@ export function formatDischargeDate(value: string | null | undefined): string {
  * deep-link `?zyh=` (tự điền + tự tra cứu khi mở trang, xem InHosSummary);
  * khi không có zyh thì dùng số thẻ kh qua `?code=`.
  */
-export function dischargeSummaryUrl(entry: DischargeEntry): string {
+function dischargeSummaryKey(
+  entry: DischargeEntry,
+): { param: 'zyh' | 'code'; value: string } | null {
   const zyh = typeof entry?.zyh === 'string' && entry.zyh.trim() !== '' ? entry.zyh.trim() : null;
   const kh = typeof entry?.kh === 'string' && entry.kh.trim() !== '' ? entry.kh.trim() : null;
-  if (zyh) return `/tom-tat-nam-vien?zyh=${encodeURIComponent(zyh)}`;
-  if (kh) return `/tom-tat-nam-vien?code=${encodeURIComponent(kh)}`;
+  if (zyh) return { param: 'zyh', value: zyh };
+  if (kh) return { param: 'code', value: kh };
+  return null;
+}
+
+/**
+ * dot-1832: dòng thiếu cả zyh lẫn kh (chỉ còn zybz/tên) trước đây vẫn
+ * render tên thành link "Xem tóm tắt" sang trang tóm tắt KHÔNG kèm mã
+ * bệnh nhân — link giả như nút sqdh dot-1810. Consumer chỉ render Link
+ * khi có khóa thật, còn lại hiện tên thường.
+ */
+export function hasDischargeSummaryKey(entry: DischargeEntry): boolean {
+  return dischargeSummaryKey(entry) !== null;
+}
+
+export function dischargeSummaryUrl(entry: DischargeEntry): string {
+  const key = dischargeSummaryKey(entry);
+  if (key) return `/tom-tat-nam-vien?${key.param}=${encodeURIComponent(key.value)}`;
   return '/tom-tat-nam-vien';
 }

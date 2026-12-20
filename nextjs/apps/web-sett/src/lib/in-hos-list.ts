@@ -25,12 +25,19 @@ import { dedupeRows, type Row } from './patient-lookup';
 import {
   dischargeSummaryUrl,
   formatDischargeDate,
+  hasDischargeSummaryKey,
   isDischarged,
   toDischargeEntry,
   type DischargeEntry,
 } from './discharge-list';
 
-export { dischargeSummaryUrl, formatDischargeDate, isDischarged, toDischargeEntry };
+export {
+  dischargeSummaryUrl,
+  formatDischargeDate,
+  hasDischargeSummaryKey,
+  isDischarged,
+  toDischargeEntry,
+};
 export type { DischargeEntry };
 
 /** Một dòng trong danh sách nội trú = cùng shape với mục ra viện #45. */
