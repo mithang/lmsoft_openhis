@@ -79,6 +79,7 @@ export function UsersClient() {
   const [deptTruncated, setDeptTruncated] = useState(false);
   const [loaded, setLoaded] = useState<{ keyword: string; dept: string; page: number; pageSize: number } | null>(null);
   const seqRef = useRef(0);
+  const deptSeqRef = useRef(0);
 
   const load = useCallback(async () => {
     const seq = ++seqRef.current;
@@ -128,6 +129,11 @@ export function UsersClient() {
   // dropdown chỉ còn "Tất cả khoa" sẽ bị đọc thành tổ chức chưa có khoa nào,
   // và khoa chỉ xuất hiện sau 100 dòng đầu sẽ thiếu mà không ai biết.
   const loadDeptOptions = useCallback(async () => {
+    // dot-1952: race guard như load chính/loadDoctors TinNhan — bấm
+    // Tải lại danh sách khoa chồng lần tải đầu thì phản hồi cũ về
+    // muộn (kể cả lỗi) trước đây ghi đè options/trạng thái của lần
+    // mới, dropdown khoa biến mất kèm lỗi giả dù lần mới thành công.
+    const seq = ++deptSeqRef.current;
     setDeptError(null);
     try {
       const r = await fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc', { credentials: 'same-origin' });
@@ -135,12 +141,14 @@ export function UsersClient() {
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
         throw new Error(body?.error ?? `Không tải được danh sách khoa (HTTP ${r.status})`);
       }
+      if (seq !== deptSeqRef.current) return;
       // dot-1897: dedupe theo mã khoa đã trim (lib/department-options) —
       // 'KS01' và 'KS01   ' trước đây thành 2 option cho cùng một lọc;
       // tên trắng rơi về mã (dot-1865), sắp theo tên đã trim (dot-1890).
       setDeptOptions(buildDepartmentOptions(body.data));
       setDeptTruncated(typeof body.total === 'number' && Number.isFinite(body.total) && body.total > body.data.length);
     } catch (e: unknown) {
+      if (seq !== deptSeqRef.current) return;
       setDeptOptions([]);
       setDeptTruncated(false);
       setDeptError(friendlyErrorMessage(e, 'Không tải được danh sách khoa'));

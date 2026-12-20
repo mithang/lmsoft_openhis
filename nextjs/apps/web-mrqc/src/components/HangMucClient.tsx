@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { isActionableRowId, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -167,6 +167,10 @@ export function HangMucClient() {
   async function remove(row: Row) {
     const id = row.Id;
     if (removingId !== null) return;
+    // dot-1952: Id vắng/0/âm/lẻ/vượt int (nullableNum) không xóa được
+    // — BFF DELETE isCanonicalPositiveId chắc chắn 400; nút Xóa cũng
+    // không hiện cho dòng này, guard này chặn đường gọi còn lại.
+    if (!isActionableRowId(id)) return;
     if (!window.confirm(`Xóa hạng mục “${fmt(row.Name)}” (mã ${fmt(row.Code)})? Thao tác ghi vào dữ liệu thật.`)) return;
     setRemovingId(String(id));
     setError(null);
@@ -263,7 +267,13 @@ export function HangMucClient() {
             {
               key: 'actions',
               header: 'Thao tác',
-              render: (r: Row) => (
+              // dot-1952: Id không nguyên dương trong miền int gốc thì
+              // không Sửa/Xóa (Sửa Id vắng thành insert nhân đôi, Xóa
+              // chắc chắn 400) — dòng vẫn hiện, thao tác hiện '—'.
+              render: (r: Row) =>
+                !isActionableRowId(r.Id) ? (
+                  '—'
+                ) : (
                 <span className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -293,7 +303,7 @@ export function HangMucClient() {
                     {removingId === String(r.Id) ? 'Đang xóa…' : 'Xóa'}
                   </button>
                 </span>
-              ),
+                ),
             },
           ]}
           rows={rows}

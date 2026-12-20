@@ -48,6 +48,23 @@ export function uniqueRowKey(code: unknown, index: number): string {
   return `${trimmedCode(code) || 'row'}-${index}`;
 }
 
+/**
+ * Id dòng có thao tác Sửa/Xóa được không (dot-1952): QcItemSchema.Id
+ * là nullableNum (mrqc-api) nên dòng hạng mục có thể Id vắng/null/0/
+ * âm/lẻ/vượt int gốc, trong khi BFF hang-muc POST đòi Id nguyên
+ * dương <= 2147483647 khi czlx=update và DELETE đòi
+ * isCanonicalPositiveId cùng miền (dot-1646/1676/1804). Trước đây
+ * HangMucClient vẫn hiện Sửa/Xóa cho mọi dòng: Id vắng điền form
+ * Id='' nên Lưu thành czlx=insert nhân đôi dòng im lặng, Id
+ * 0/âm/lẻ/vắng Xóa gửi id=0/-1/1.5/null chắc chắn 400 sau hộp xác
+ * nhận. Nay chỉ dòng Id nguyên dương trong miền int gốc mới có nút
+ * thao tác (dòng còn lại vẫn hiện nguyên, như DonXin Id trắng
+ * không checkbox dot-1919); chuỗi số không nhận vì schema là số.
+ */
+export function isActionableRowId(value: unknown): boolean {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= 2147483647;
+}
+
 export function dedupeRowsByTrimmedCode<T extends Record<string, unknown>>(
   rows: readonly T[],
   field: string,
