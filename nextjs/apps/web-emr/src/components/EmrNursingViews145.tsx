@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { DEFAULT_ZYH } from '@/lib/emr-record';
+import { formatLocalDate } from '@/lib/local-date';
 import {
   HLJL_COLS, HLJL_FIELD_KINDS, NURSING_CHECKBOX_FIELDS, NURSING_FIELD_KINDS, NURSING_PAT_COLS,
   fieldText, formatSegments,
@@ -200,13 +201,15 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
   // jlwzsj between kssj/jssj; backend mặc định hôm nay..mai nên ghi chép cũ
   // bị ẩn) — panel phải gửi blId + khoảng ngày rộng mặc định, sửa được.
   const [blId, setBlId] = useState('');
+  // dot-2042: ngày local, không toISOString (UTC lùi 1 ngày 00:00–07:00
+  // ICT — jssj ngày mai thành hôm nay, cắt ghi chép hôm nay).
   const [kssj, setKssj] = useState(() => {
     const d = new Date(); d.setFullYear(d.getFullYear() - 1);
-    return d.toISOString().slice(0, 10);
+    return formatLocalDate(d);
   });
   const [jssj, setJssj] = useState(() => {
     const d = new Date(); d.setDate(d.getDate() + 1);
-    return d.toISOString().slice(0, 10);
+    return formatLocalDate(d);
   });
   const hljlUrl = (z: string, b: string, k: string, j: string) =>
     `/api/emr/nursing?${new URLSearchParams({ action: 'hljl', zyh: z, blId: b, kssj: k, jssj: j, rows: '50' })}`;

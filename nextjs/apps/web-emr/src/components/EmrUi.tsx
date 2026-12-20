@@ -6,7 +6,7 @@ import {
 import { fieldLabel, friendlyErrorMessage } from '@his-next/i18n';
 import { cellText } from '@/lib/emr-record';
 import {
-  applyEntityEdits, detailEntries, emrFieldLabel, emrFieldLabelOverride, entityFieldKindError, fieldText,
+  applyEntityEdits, detailEntries, eligibleColumnCount, emrFieldLabel, emrFieldLabelOverride, entityFieldKindError, fieldText,
   pickColumns, scalarEntries, type EmrFieldKinds, type EmrUiRow,
 } from '@/lib/emr-ui-helpers';
 
@@ -161,7 +161,10 @@ export function DataTable({
 }) {
   if (rows.length === 0) return null;
   const cols = pickColumns(rows, preferred, maxCols);
+  // dot-2042: cắt cột ở maxCols không còn im lặng — ghi rõ tổng số cột.
+  const totalCols = eligibleColumnCount(rows);
   return (
+    <>
     <div className="mt-4 max-w-full overflow-x-auto rounded border border-slate-200 bg-white">
       <table className="min-w-full text-left text-sm">
         <thead className="bg-slate-50 text-slate-600">
@@ -194,6 +197,12 @@ export function DataTable({
         </tbody>
       </table>
     </div>
+    {totalCols > cols.length ? (
+      <p className="mt-1 text-xs text-slate-500">
+        Hiển thị {cols.length} cột đầu trên tổng {totalCols} cột dữ liệu gốc.
+      </p>
+    ) : null}
+    </>
   );
 }
 
