@@ -701,7 +701,6 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     const onMutated = () => { void reloadAllSelectOptions(); };
     window.addEventListener(HERP_GRID_MUTATED_EVENT, onMutated);
     return () => window.removeEventListener(HERP_GRID_MUTATED_EVENT, onMutated);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.action]);
 
   // dot-1431: nạp option cho select có optionsAction (bindSelect gốc).
@@ -1073,7 +1072,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         failedLabels.push(fields[i].label);
         if (!preserveValue) {
           updates[fields[i].name] = '';
-          if (fields[i].derivedTextField) updates[fields[i].derivedTextField] = '';
+          const derivedTextField = fields[i].derivedTextField;
+          if (derivedTextField) updates[derivedTextField] = '';
         }
       }
     }
@@ -2174,7 +2174,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                   ) : (
                     <input
                       className={inputCls}
-                      type={f.type === 'number' ? 'number' : 'text'}
+                      type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}
                       placeholder={f.placeholder ?? f.label}
                       value={detailForm[f.name] ?? ''}
                       onChange={(e) => setDetailForm({ ...detailForm, [f.name]: e.target.value })}

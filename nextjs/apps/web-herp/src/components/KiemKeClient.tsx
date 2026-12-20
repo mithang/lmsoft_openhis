@@ -213,7 +213,6 @@ export function KiemKeClient() {
       }
     })();
     // Chỉ nạp lần đầu khi mở trang; không tự bắt đầu kiểm kê như gốc.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectedPdsj = dates.find((d) => String(d.pdId) === pdId)?.pdsj ?? '';

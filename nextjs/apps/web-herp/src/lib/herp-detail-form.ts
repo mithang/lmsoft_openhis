@@ -19,8 +19,9 @@ export interface DetailFormField {
   /** Câu chặn đúng DataValidate/SubmitContact gốc khi ô trống. */
   requiredMessage?: string;
   /** dot-1620 opt-in: mặc định text (liên hệ); select/number cho
-   * tab Đơn vị khả dụng (unitId select, zhyz int gốc). */
-  type?: 'text' | 'number' | 'select';
+   * tab Đơn vị khả dụng (unitId select, zhyz int gốc); date cho
+   * ô ngày chi tiết (prefill cắt datetime API dot-1769). */
+  type?: 'text' | 'number' | 'select' | 'date';
   optionsAction?: string;
   optionsValueKey?: string;
   optionsTextKey?: string;
