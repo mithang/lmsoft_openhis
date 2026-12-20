@@ -6,7 +6,7 @@
  * GetSysRoleGridJson} (HerpDb). Mẫu web-emr SysConfigClient/SsoAdminGrids
  * dot-162. Demo org SysConfig có thể rỗng — hiển thị rỗng trung thực.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
@@ -88,15 +88,21 @@ export function HerpSysConfigClient() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  // dot-1831: seq chống race tải cấu hình (tìm/lưu xong tải lại
+  // chồng nhau thì lần cũ về muộn không ghi đè lưới/lỗi lần mới).
+  const configSeq = useRef(0);
 
   const load = useCallback(async (kw: string) => {
+    const seq = ++configSeq.current;
     setError('');
     try {
       const data = await fetchJson(
         `/api/he-thong?action=config&keyword=${encodeURIComponent(kw)}`,
       );
+      if (seq !== configSeq.current) return;
       setRows(Array.isArray(data) ? (data as Row[]) : []);
     } catch (e) {
+      if (seq !== configSeq.current) return;
       setError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));
       setRows([]);
     }
@@ -172,8 +178,12 @@ export function HerpSysConfigClient() {
           onSubmit={async (e) => {
             e.preventDefault();
             // dot-321: trống chặn tiếng Việt trước hộp xác nhận, không gọi API.
-            if (!code.trim()) { setError('Vui lòng nhập Mã cấu hình'); return; }
+            if (!code.trim()) { configSeq.current += 1; setError('Vui lòng nhập Mã cấu hình'); return; }
             if (!window.confirm('Lưu cấu hình? Thao tác ghi vào dữ liệu thật.')) return;
+            // dot-1831: bắt đầu lưu là ý định mới nhất — load cũ
+            // đang chờ không ghi đè kết quả/lỗi lưu; tải lại sau
+            // lưu thành công là dispatch mới nên vẫn áp như cũ.
+            configSeq.current += 1;
             setBusy(true);
             setMsg('');
             setError('');
@@ -239,14 +249,18 @@ function PagedGrid({
   const [data, setData] = useState<Paged | null>(null);
   const [error, setError] = useState('');
   const pageSize = 20;
+  // dot-1831: seq chống race tìm/chuyển trang nhật ký/vai trò.
+  const pagedSeq = useRef(0);
 
   const load = useCallback(
     async (kw: string, page: number) => {
+      const seq = ++pagedSeq.current;
       setError('');
       try {
         const d = (await fetchJson(
           `/api/he-thong?action=${action}&keyword=${encodeURIComponent(kw)}&page=${page}&rows=${pageSize}`,
         )) as Paged;
+        if (seq !== pagedSeq.current) return;
         setData({
           rows: Array.isArray(d?.rows) ? d.rows : [],
           total: d?.total ?? 1,
@@ -254,6 +268,7 @@ function PagedGrid({
           records: d?.records ?? (Array.isArray(d?.rows) ? d.rows.length : 0),
         });
       } catch (e) {
+        if (seq !== pagedSeq.current) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
         setData({ rows: [], total: 1, page: 1, records: 0 });
       }
