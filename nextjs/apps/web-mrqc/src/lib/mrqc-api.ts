@@ -19,12 +19,32 @@ import { stripPayload } from './strip-payload';
 
 export const MRQC_TOKEN_TYPE = 'MRQC';
 
+// dot-2073 (tương tự hosp-api verify68): chỉ chuỗi thật (nguyên văn)
+// + số hữu hạn mới thành chuỗi — bool/Infinity/NaN từng String(v)
+// thành Id/Code/zt giả ('true'/'Infinity'); object/mảng từng ném vỡ
+// cả danh sách. Sai kiểu thành null (thiếu) như CIS dot-1662/1775.
 const nullableStr = z
-  .union([z.string(), z.number(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
-  .transform((v) => (v === null || v === undefined ? v : String(v)));
-const nullableNum = z.number().nullable().optional();
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+// dot-2073: số không hữu hạn/sai kiểu thành null thay lọt Infinity
+// (JSON hóa thành null lặng lẽ/điểm giả) hoặc ném vỡ cả danh sách.
+const nullableNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
 
 /** MedicalApplyVo — Apply/GetBlApplyList gốc. */
 export const MedicalApplySchema = z

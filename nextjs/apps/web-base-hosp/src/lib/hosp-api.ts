@@ -45,12 +45,21 @@ export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
  * Field hiển thị: string, nhưng dữ liệu thật có `gysId` là int
  * (đối chiếu probe B2: 3526/3527/3528). Coerce về string để UI hiển thị
  * thống nhất; null giữ null. `.passthrough()` giữ field chưa khai.
+ * dot-2073 (verify68 residual): chỉ chuỗi thật (nguyên văn) + số hữu
+ * hạn mới thành chuỗi — bool/Infinity/NaN từng String(v) thành mã/tên
+ * NCC giả ('true'/'Infinity') khớp/hiện thô; object/mảng từng ném vỡ
+ * cả danh sách. Sai kiểu thành null (thiếu) như CIS dot-1662/1775.
  */
 const nullableStr = z
-  .union([z.string(), z.number(), z.boolean()])
-  .nullable()
+  .unknown()
   .optional()
-  .transform((v) => (v === null || v === undefined ? v : String(v)));
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
 
 /**
  * 1 nhà cung cấp thuốc — `MedicineSupplier/Query` (data là LIST).
