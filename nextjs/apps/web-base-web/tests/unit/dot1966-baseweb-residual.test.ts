@@ -141,20 +141,10 @@ describe('dot-1966 fix-forward needle dot1533 + trim/busy/decimal residual', () 
     const link = read('src/app/du-lieu-co-ban/dang-bao-che/FormulationUsageLink.tsx');
     expect(link).toContain("const first = list.find((r) => identityText(r['jxCode']));"); // dot-2054
     expect(link).toContain('new Set((labels as string[]).map((l) => l.trim()).filter(Boolean))');
-    expect(link).toContain('Number.isFinite(na)');
-    expect(link).not.toContain('return out.sort((a, b) => Number(a.code) - Number(b.code));');
-    // Mô phỏng comparator mới: số trước, phi-số locale, không NaN.
-    const codes = ['A1', '34', '2', 'B2'];
-    const sorted = [...codes].sort((a, b) => {
-      const na = Number(a);
-      const nb = Number(b);
-      const aNum = Number.isFinite(na);
-      const bNum = Number.isFinite(nb);
-      if (aNum && bNum) return na - nb;
-      if (aNum !== bNum) return aNum ? -1 : 1;
-      return a.localeCompare(b, 'vi');
-    });
-    expect(sorted).toEqual(['2', '34', 'A1', 'B2']);
+    // dot-2102: comparator tách compareJxCode, chỉ nguyên thập
+    // phân thuần so số (hành vi test trực tiếp ở dot2102).
+    expect(link).toContain('return out.sort((a, b) => compareJxCode(a.code, b.code));');
+    expect(link).not.toContain('Number(a.code)');
   });
 
   it('busy Logout/StaffExport + decimal YBBL text thật', () => {

@@ -152,26 +152,38 @@ export function dateTimeCellText(value: unknown, key?: string): string {
  * GetPagintionListForRegistration qua QueryWithPage) giu nguyen
  * rows server tra. Chi hien thi; payload/filter/key khong doi.
  */
+/**
+ * dot-2102: page/pageSize/totalPages/records đều là số nguyên theo
+ * caller thật (intParamOf URL, state trang, prop pageSize, records
+ * number của GridData) — Math.floor(Number(...)) trần biến rác
+ * true->[1]/[2]->2/'0x10'->16/'1e2'->100/2.9->2 thành trang/cỡ
+ * trang giả để slice, trái chính comment dot-1674 (lẻ về 1). Chỉ
+ * số nguyên JSON thật mới qua; rác -> fallback cũ (trang 1 / không
+ * slice), giá trị hợp lệ không đổi.
+ */
+const intOrNull = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isInteger(v) ? v : null;
+
 export function gridPageRows<T>(
   rows: readonly T[],
   page: unknown,
   pageSize: unknown,
   records: unknown,
 ): T[] {
-  const size = Math.floor(Number(pageSize));
-  if (!Number.isFinite(size) || size < 1) return [...rows];
+  const size = intOrNull(pageSize);
+  if (size === null || size < 1) return [...rows];
   if (rows.length <= size) return [...rows];
-  if (Number(records) !== rows.length) return [...rows];
+  if (intOrNull(records) !== rows.length) return [...rows];
   const totalPages = Math.ceil(rows.length / size);
   const current = clampListPage(page, totalPages);
   return rows.slice((current - 1) * size, current * size);
 }
 
 export function clampListPage(page: unknown, totalPages: unknown): number {
-  const total = Math.floor(Number(totalPages));
-  const last = Number.isFinite(total) && total >= 1 ? total : 1;
-  const current = Math.floor(Number(page));
-  if (!Number.isFinite(current) || current < 1) return 1;
+  const total = intOrNull(totalPages);
+  const last = total !== null && total >= 1 ? total : 1;
+  const current = intOrNull(page);
+  if (current === null || current < 1) return 1;
   return Math.min(current, last);
 }
 

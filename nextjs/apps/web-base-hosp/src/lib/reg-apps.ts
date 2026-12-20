@@ -38,9 +38,13 @@ const pickId = (...values: unknown[]): string => {
 };
 // dot-2067: authType Infinity/NaN từng hiện 'Không rõ (Infinity)';
 // chuỗi/rác ở khóa đầu cũng chặn AuthType thật phía sau.
-const pickFiniteNumber = (...values: unknown[]): number | null => {
+// dot-2102: AuthType backend là int? (AuthAppVO) / enum Web=1,
+// WebApi=2 — lẻ 1.5 từng hiện 'Không rõ (1.5)' như mã thật; chỉ số
+// nguyên mới là mã (mã nguyên lạ 9/-3 giữ để hiện 'Không rõ (9)'),
+// lẻ/bool/mảng/object/chuỗi bỏ qua alias sau như rác dot-2067.
+const pickIntNumber = (...values: unknown[]): number | null => {
   for (const v of values) {
-    if (typeof v === 'number' && Number.isFinite(v)) return v;
+    if (typeof v === 'number' && Number.isInteger(v)) return v;
   }
   return null;
 };
@@ -54,7 +58,7 @@ export function normalizeRegApp(raw: unknown): RegApp {
     appName: pickString(r.appName, r.AppName),
     domain: pickString(r.domain, r.Domain),
     host: pickString(r.host, r.Host),
-    authType: pickFiniteNumber(r.authType, r.AuthType),
+    authType: pickIntNumber(r.authType, r.AuthType),
   };
 }
 
@@ -62,7 +66,8 @@ export function normalizeRegApp(raw: unknown): RegApp {
 export function authTypeLabel(authType: number | null): string {
   if (authType === 1) return 'Web';
   if (authType === 2) return 'WebApi';
-  return authType === null ? 'Không rõ' : `Không rõ (${authType})`;
+  // dot-2102: Infinity/NaN/lẻ runtime không hiện 'Không rõ (1.5)'.
+  return authType === null || !Number.isInteger(authType) ? 'Không rõ' : `Không rõ (${authType})`;
 }
 
 /** Lọc theo từ khóa tên/AppId/domain, không phân biệt hoa/thường. */

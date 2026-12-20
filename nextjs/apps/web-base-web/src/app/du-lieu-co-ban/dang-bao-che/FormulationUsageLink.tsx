@@ -16,6 +16,21 @@ import { identityText } from '@/lib/identity-text';
  * danh sách zt='1' giữ nguyên mã (fail-soft). Ghi liên hệ ở mục quản
  * trị dạng bào chế bên dưới (panel checkbox GetDosageTree như gốc).
  */
+/**
+ * dot-2102: jxCode là MÃ chuỗi (SysMedicineFormulationEntity.jxCode
+ * string) — Number() trần sắp '0x10' như 16, '1e2' như 100, '1.5'/'+5'
+ * như số thật và đẩy lên nhóm số. Chỉ mã nguyên thập phân thuần mới
+ * so số (BigInt, mã dài không mất chính xác) và đứng trước; còn lại
+ * locale 'vi' như dot-1966.
+ */
+export function compareJxCode(a: string, b: string): number {
+  const na = /^-?\d+$/.test(a) ? BigInt(a) : null;
+  const nb = /^-?\d+$/.test(b) ? BigInt(b) : null;
+  if (na !== null && nb !== null) return na < nb ? -1 : na > nb ? 1 : a.localeCompare(b, 'vi');
+  if ((na !== null) !== (nb !== null)) return na !== null ? -1 : 1;
+  return a.localeCompare(b, 'vi');
+}
+
 export function FormulationUsageLink() {
   const [rows, setRows] = useState<CatalogRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -86,15 +101,8 @@ export function FormulationUsageLink() {
     }
     // dot-1966: mã phi-số không sinh NaN comparator (thứ tự
     // tùy tiện); số trước theo giá trị, còn lại locale.
-    return out.sort((a, b) => {
-      const na = Number(a.code);
-      const nb = Number(b.code);
-      const aNum = Number.isFinite(na) && a.code.trim() !== '';
-      const bNum = Number.isFinite(nb) && b.code.trim() !== '';
-      if (aNum && bNum) return na - nb || a.code.localeCompare(b.code, 'vi');
-      if (aNum !== bNum) return aNum ? -1 : 1;
-      return a.code.localeCompare(b.code, 'vi');
-    });
+    // dot-2102: so qua compareJxCode (chỉ nguyên thập phân thuần).
+    return out.sort((a, b) => compareJxCode(a.code, b.code));
   }, [rows]);
 
   const selectedLabel = jxOptions.find((o) => o.code === jxCode)?.label ?? jxCode;
