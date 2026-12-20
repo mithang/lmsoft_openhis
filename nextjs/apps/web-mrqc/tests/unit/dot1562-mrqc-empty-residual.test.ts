@@ -25,7 +25,7 @@ describe('dot-1562 MRQC empty/error residual', () => {
     expect(chamDiem).toContain('const requested = target ?? { bllx, zyh };'); // dot-1616: tải lại/thử lại đúng điều kiện
     expect(chamDiem).toContain('setLoadedFor(requested);');
     expect(chamDiem).toContain('setLoadedFor(null);');
-    expect(chamDiem).toContain("loadedFor.bllx === bllx && loadedFor.zyh === zyh && bllx !== ''");
+    expect(chamDiem).toContain("loadedFor !== null && trimmedCode(loadedFor.bllx) === trimmedCode(bllx) && trimmedCode(loadedFor.zyh) === trimmedCode(zyh) && trimmedCode(bllx) !== ''"); // dot-1919 so mã trim, dot-1993 cập nhật ghim
     expect(chamDiem).toContain("'Chưa tải được bảng chấm điểm'");
     expect(chamDiem).toContain("'Chưa tải bảng chấm điểm'");
     expect(chamDiem).toContain(

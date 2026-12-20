@@ -45,8 +45,8 @@ describe('dot-1817: offset/limit nguoi-dung thẳng hàng trang gốc', () => {
     expect(lib).toContain('return offset % limit === 0 && offset / limit < INT32_MAX;');
     const users = read('app/api/nguoi-dung/route.ts');
     expect(users).toContain("import { decimalIntParam, isAlignedPageOffset } from '@/lib/int-param';");
-    expect(users).toContain('offset: decimalIntParam(0).default(0),');
-    expect(users).toContain('limit: decimalIntParam(1, 100).default(20),');
+    expect(users).toContain("offset: decimalIntParam(0).default('0'),"); // dot-1993 default chuỗi, vắng param không 400
+    expect(users).toContain("limit: decimalIntParam(1, 100).default('20'),");
     expect(users).toContain(
       '}).refine((q) => Boolean(q.departmentCode) || isAlignedPageOffset(q.offset, q.limit));',
     );

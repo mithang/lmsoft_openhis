@@ -48,7 +48,7 @@ describe('dot-1599 MRQC residual chắc chắn', () => {
     expect(drg).toContain("useState('01000')");
     expect(drg).toContain('const [submittedZyh, setSubmittedZyh] = useState');
     expect(drg).toContain('setSubmittedZyh(target);');
-    expect(drg).toContain('Kết quả cho số hồ sơ đã tra: {single.zyh ?? submittedZyh}');
+    expect(drg).toContain('Kết quả cho số hồ sơ đã tra: {String(firstNonBlank(single.zyh, submittedZyh) ?? \'\')}'); // zyh trắng fallback số đã gửi, dot-1993 cập nhật ghim
     expect(drg).toContain('Số hồ sơ trên biểu mẫu đã thay đổi nhưng chưa được tra');
     expect(drg).toContain('Chưa nhập số hồ sơ');
     expect(drg).toContain('Bộ máy phân nhóm không trả thông điệp nào cho hồ sơ này.');

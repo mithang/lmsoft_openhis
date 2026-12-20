@@ -65,12 +65,12 @@ describe('dot-1676 C: phân trang thập phân chuẩn', () => {
   it('nguoi-dung/don-xin không còn z.coerce, mặc định giữ nguyên', () => {
     const users = read('app/api/nguoi-dung/route.ts');
     const donXin = read('app/api/qc/don-xin/route.ts');
-    expect(users).toContain('offset: decimalIntParam(0).default(0),');
-    expect(users).toContain('limit: decimalIntParam(1, 100).default(20),');
+    expect(users).toContain("offset: decimalIntParam(0).default('0'),"); // dot-1993 default chuỗi, vắng param không 400
+    expect(users).toContain("limit: decimalIntParam(1, 100).default('20'),");
     expect(donXin).toContain('page: decimalIntParam(1).optional(),');
     expect(donXin).toContain('rows: decimalIntParam(1, 200).optional(),');
-    expect(users).not.toContain('z.coerce');
-    expect(donXin).not.toContain('z.coerce');
+    expect(users).not.toContain('z.coerce.'); // dot-1993: 'z.coerce' còn trong comment giải thích, khóa dạng dùng thật z.coerce.<type>
+    expect(donXin).not.toContain('z.coerce.');
   });
 
   it('hành vi thật decimalIntParam: biên + dạng lạ', () => {

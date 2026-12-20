@@ -298,9 +298,10 @@ describe('dot513 allowlist sso-admin exact-match + 403/400', () => {
   it('route sso-admin: guard 401 → parse 400 → allowlist 403 → upstream', () => {
     const src = code(`${API}/sso-admin/route.ts`);
     before(src, 'getSession(req.cookies.get(SESSION_COOKIE)?.value)', '{ status: 401 }', 'sso-admin');
-    before(src, '{ status: 401 }', 'BodySchema.safeParse(await req.json()', 'sso-admin parse');
-    before(src, 'BodySchema.safeParse(await req.json()', '{ status: 400 }', 'sso-admin 400');
-    before(src, '{ status: 400 }', 'if (!isSsoAdminReadAction(parsed.data.action))', 'sso-admin allowlist');
+    before(src, '{ status: 401 }', 'hasInvalidQueryParams(req.nextUrl.searchParams, [])', 'sso-admin query guard');
+    before(src, 'hasInvalidQueryParams(req.nextUrl.searchParams, [])', 'BodySchema.safeParse(await parseJsonBody(req))', 'sso-admin parse'); // dot-1688/1780 guard+trần body trước parse, dot-1993 cập nhật ghim
+    before(src, 'BodySchema.safeParse(await parseJsonBody(req))', 'if (!parsed.success)', 'sso-admin 400');
+    before(src, 'if (!parsed.success)', 'if (!isSsoAdminReadAction(parsed.data.action))', 'sso-admin allowlist');
     before(src, 'if (!isSsoAdminReadAction(parsed.data.action))', '{ status: 403 }', 'sso-admin 403');
     before(src, '{ status: 403 }', 'await callSsoAdmin(operator, action', 'sso-admin upstream');
     // Schema body chỉ action/keyword/page/rows có giới hạn — identity bị zod strip.
@@ -503,7 +504,7 @@ describe('dot513 sanitize identity/envelope', () => {
       );
     }
     expect(code(`${API}/qc/don-xin/phe-duyet/route.ts`)).toContain(
-      "const deptCode = operator.departmentCode ?? '';",
+      "deptCode = (await resolveOperatorDepartmentCode(operator)) ?? '';", // dot-1402 khoa thật từ phiên, dot-1993 cập nhật ghim
     );
   });
 });
@@ -584,10 +585,11 @@ describe('dot513 ngoại lệ login/logout/sso-adopt/health khóa riêng', () =>
 
   it('login: parse 400 → checkPwd → chỉ tạo session khi có user.id, response tối thiểu', () => {
     const src = code(`${API}/auth/login/route.ts`);
-    expect(src).toContain('username: z.string().min(1)');
+    expect(src).toContain('username: z.string().trim().min(1)'); // dot-1646 trim/chặn trắng, dot-1993 cập nhật ghim
     expect(src).toContain('password: z.string().min(1)');
-    before(src, 'BodySchema.safeParse(await req.json()', '{ status: 400 }', 'login parse');
-    before(src, '{ status: 400 }', 'await checkPwd(parsed.data.username, parsed.data.password)', 'login checkPwd');
+    before(src, 'hasInvalidQueryParams(req.nextUrl.searchParams, [])', 'BodySchema.safeParse(await parseJsonBody(req))', 'login query guard'); // dot-1703/1780 guard+trần body trước parse, dot-1993 cập nhật ghim
+    before(src, 'BodySchema.safeParse(await parseJsonBody(req))', 'if (!parsed.success)', 'login parse');
+    before(src, 'if (!parsed.success)', 'await checkPwd(parsed.data.username, parsed.data.password)', 'login checkPwd');
     before(src, 'await checkPwd(parsed.data.username, parsed.data.password)', 'createSession({', 'login session');
     expect(src).toContain('if (!user?.id)');
     expect(src).toContain('user: { userCode: user.account, userId: user.id }');
@@ -597,9 +599,13 @@ describe('dot513 ngoại lệ login/logout/sso-adopt/health khóa riêng', () =>
 
   it('logout: destroy session + clear cookie, không upstream/401', () => {
     const src = code(`${API}/auth/logout/route.ts`);
+    // dot-1703/1729/1738: body lạ/lỗi đọc chặn 400 trước destroy;
+    // await duy nhất là guard body, không upstream (dot-1993 ghim).
+    before(src, '(await hasUnexpectedBody(req))', 'destroySession(req.cookies.get(SESSION_COOKIE)?.value)', 'logout body guard');
     before(src, 'destroySession(req.cookies.get(SESSION_COOKIE)?.value)', 'clearSessionCookieHeader()', 'logout');
     expect(src).not.toContain('{ status: 401 }');
-    expect(src).not.toContain('await ');
+    expect(src).not.toContain('checkPwd');
+    expect(src).not.toContain('fetch(');
   });
 
   it('sso-adopt route: session BFF sẵn → đích; validate SSO → mint session; lỗi → /login, Location tương đối 302', () => {

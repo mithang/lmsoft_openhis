@@ -13,7 +13,7 @@ describe('dot-313 nhãn MRQC không còn mã kỹ thuật trong ngoặc', () => 
     expect(src).not.toContain('(Bllmbmc)');
     expect(src).not.toContain('(Score)');
     expect(src).not.toContain('(Px)');
-    expect(src).toContain('BlmbId: blmbId');
+    expect(src).toContain('BlmbId: saveBlmbId'); // dot-1659 đích ghi loadedFor, dot-1993 cập nhật ghim
     expect(src).toContain('Bllmbmc: form.Bllmbmc');
   });
 

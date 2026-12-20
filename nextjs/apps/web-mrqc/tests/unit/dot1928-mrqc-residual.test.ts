@@ -119,9 +119,9 @@ describe('dot-1928 groupMenuByWorkspace — id/parentId đệm vẫn ghép đún
 describe('dot-1928 pin client/schema/BFF + quét vùng cấm', () => {
   it('PatientSearch khóa mã đích/so chọn bằng trimmedCode, hết so exact Zyh', () => {
     const src = read('src/components/PatientSearch.tsx');
-    expect(src).toContain("import { trimmedCode } from '@/lib/code-match';");
+    expect(src).toContain("import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';"); // import mở rộng sau dot-1928, dot-1993 cập nhật ghim
     expect(src).toContain('const zyh = trimmedCode(selected?.Zyh);');
-    expect(src).toContain("trimmedCode(r.Zyh) === zyh");
+    expect(src).toContain("selected === r ? 'Đang chọn' : 'Chọn hồ sơ'"); // dot-1969 so identity dòng, trùng Zyh không cùng 'Đang chọn' (dot-1993)
     expect(src).not.toContain('String(selected.Zyh) === String(r.Zyh)');
     expect(src).not.toContain("String(selected.Zyh ?? '')");
   });

@@ -114,8 +114,8 @@ export function SysConfigClient() {
             ))}
           </tr></thead>
           <tbody>
+            {/* dot-1969: khóa Code trim + chỉ số như mọi bảng khác, không chỉ chỉ số. */}
             {rows.map((row, i) => (
-              {/* dot-1969: khóa Code trim + chỉ số như mọi bảng khác, không chỉ chỉ số. */}
               <tr key={uniqueRowKey(row.Code, i)} className="cursor-pointer border-t border-slate-100 hover:bg-teal-50"
                 onClick={() => { setCode(row.Code ?? ''); setValue(row.Value ?? ''); setMsg(''); setError(''); setSavedCode(''); }}>
                 <td className="break-words px-3 py-2">{text(row.Code)}</td>

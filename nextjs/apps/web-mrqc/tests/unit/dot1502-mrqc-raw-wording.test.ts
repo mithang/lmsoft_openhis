@@ -71,7 +71,7 @@ const BANNED = [
   'gán/đổi role',
   'reset mật khẩu',
   'central API',
-  '(dutyCode',
+  ' (dutyCode)', // dot-1993: '(dutyCode)' khớp trimmedCode(dutyCode) trong code, nhãn thô thật có dấu cách trước ngoặc
   'leavingType',
   'Mã cấu hình (Code)',
   'Giá trị mới (Value)',

@@ -46,7 +46,7 @@ describe('dot-1646 MRQC residual chắc chắn', () => {
     expect(dot1584).not.toContain('if (!res.ok || !json.ok) throw new Error(json.error');
     const dot1592 = read('tests/unit/dot1592-mrqc-residual.test.ts');
     expect(dot1592).toContain(
-      "setDeptTruncated(typeof body.total === 'number' && Number.isFinite(body.total) && body.total > body.data.length);",
+      "setDeptTruncated(typeof body.total === \\'number\\' && Number.isFinite(body.total) && body.total > body.data.length);", // dot-1993: file dot1592 chứa literal đã escape \\'
     );
     // Literal nguồn thật khớp assertion mới.
     expect(read('src/components/ManageBrowse.tsx')).toContain(
@@ -99,7 +99,7 @@ describe('dot-1646 MRQC residual chắc chắn', () => {
       "}).strict().refine((item) => item.czlx !== 'update' || (item.Id !== null && item.Id !== undefined))",
     );
     expect(hangMuc).toContain(
-      ".refine((item) => item.czlx !== 'insert' || item.Id === null || item.Id === undefined);",
+      ".refine((item) => item.czlx !== 'insert' || item.Id === null || item.Id === undefined)", // dot-1804 thêm refine trần miền gốc sau đó, bỏ ';' cuối stale (dot-1993)
     );
   });
 

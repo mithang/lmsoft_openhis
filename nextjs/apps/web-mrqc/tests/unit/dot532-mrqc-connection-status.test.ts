@@ -33,7 +33,7 @@ const mockedRegApps = vi.mocked(getRegAppList);
 
 const OPERATOR = { userId: 'x', userCode: '000000', userName: '000000', topOrganizeId: 'org-1' } as never;
 const GENERIC_DETAIL = 'Chưa kết nối được, vui lòng thử lại sau';
-const UNLOCK = 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
+const UNLOCK = 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra hệ thống xác thực.'; // dot-1457 wording, dot-1993 cập nhật ghim
 
 interface StatusRow {
   id: string;
