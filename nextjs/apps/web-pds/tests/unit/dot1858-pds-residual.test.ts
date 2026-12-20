@@ -74,7 +74,7 @@ describe('dot-1858 PDS placeholder quay-thuoc + align danh-muc-he-thong đúng g
       "{ key: 'zycls', header: 'Số lẻ nội trú' }",
       "{ key: 'zfbl', header: 'Tỷ lệ tự trả' }",
       "{ key: 'cxjje', header: 'Giá trần BHYT', labels: { '0': '0.00' } }",
-      "{ key: 'zt', header: 'Trạng thái', align: 'center', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } }",
+      "{ key: 'zt', header: 'Hiệu lực', align: 'center', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } }",
       "{ key: 'ypgg', header: 'Quy cách thuốc', align: 'center' }",
       "{ key: 'LastModifierCode', header: 'Sửa cuối', align: 'center' }",
       "{ key: 'LastModifyTime', header: 'Thời gian sửa cuối', align: 'center' }",

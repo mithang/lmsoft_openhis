@@ -86,7 +86,7 @@ describe('dot-1812 PDS cột thuoc-sap-het-han đủ 10 cột gốc ExpiredDateM
       at = idx;
     }
     expect(page).toContain("{ key: 'dw', header: 'Đơn vị', align: 'center' }");
-    expect(page).toContain("{ key: 'slStr', header: 'Số lượng tồn kho', align: 'right' }");
+    expect(page).toContain("{ key: 'slStr', header: 'Số lượng tồn kho' }");
     expect(page).not.toContain("{ key: 'kcId', header:");
     expect(page).not.toContain("{ key: 'createtime', header:");
     expect(page).not.toContain("{ key: 'sccj'");

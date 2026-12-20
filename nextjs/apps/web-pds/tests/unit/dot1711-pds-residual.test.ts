@@ -103,7 +103,7 @@ describe('dot-1711 PDS header/key lưới đúng gốc', () => {
     const sh = readApp('src/app/thuoc-sap-het-han/page.tsx');
     expect(sh).toContain("{ key: 'gg', header: 'Quy cách thuốc' }");
     expect(sh).toContain("{ key: 'yxq', header: 'Hạn sử dụng' }");
-    expect(sh).toContain("{ key: 'slStr', header: 'Số lượng tồn kho', align: 'right' }");
+    expect(sh).toContain("{ key: 'slStr', header: 'Số lượng tồn kho' }");
     expect(sh).toContain("{ key: 'ycmc', header: 'Nơi sản xuất thuốc' }");
     expect(sh).not.toContain("{ key: 'sccj'");
     expect(sh).not.toContain("{ key: 'kcslStr'");

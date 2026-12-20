@@ -106,7 +106,7 @@ describe('dot-1385 PDS columns sweep', () => {
     const page = readApp('src/app/khang-sinh/page.tsx');
     const columns = sliceFrom(page, 'columns: [', 'rowKey:');
     expect(columns).toContain(
-      "{ key: 'typelevel', header: 'Cấp phân loại', align: 'center', labels: { '1': 'Phân loại cấp 1', '2': 'Phân loại cấp 2' } }",
+      "{ key: 'typelevel', header: 'Cấp phân loại', labels: { '1': 'Phân loại cấp 1', '2': 'Phân loại cấp 2' } }",
     );
     expect(columns).not.toContain("'parentId'");
     expect(page).toContain("rowKey: 'Id'");

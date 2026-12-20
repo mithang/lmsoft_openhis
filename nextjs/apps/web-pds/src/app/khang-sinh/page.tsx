@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /khang-sinh — dot-150 parity AntibioticTypeController (7 action). dot-1680: bỏ option lọc 'Cấp 3' bịa — gốc AntibioticTypeQuery chỉ có 2 lưới typelevel=1/2, formatter/form chỉ cấp 1/2 (khác trả 'error'), SQL typelevel=@Level nên cấp 3 luôn rỗng gây hiểu nhầm có dữ liệu cấp 3. dot-1694: lưới cấp 2 gốc lọc theo parentId dòng cấp 1 đã chọn (onSelectRow -> SelectGridList?typelevel=2 + parentId=rowdata.Id), FE trước chỉ gửi typelevel nên SQL GetValidListByOrg parentId rỗng -> chỉ dòng cấp 2 không cha (gần như rỗng) — nay filter 'Cấp trên' options thật từ chính SelectGridList typelevel=1 (Id/typeName, API ListRequest đã có parentId), rỗng = cấp 1 gốc (SQL parentId IS NULL/''); form parentId cũng dropdown cấp 1 thay nhập mã tay (gốc hidden parentId truyền từ dòng cấp 1 đã chọn). dot-1711: header typeName 'Tên phân loại' đúng gốc AntibioticTypeQuery (trước 'Tên loại kháng sinh'). */
+/** /khang-sinh — dot-150 parity AntibioticTypeController (7 action). dot-1680: bỏ option lọc 'Cấp 3' bịa — gốc AntibioticTypeQuery chỉ có 2 lưới typelevel=1/2, formatter/form chỉ cấp 1/2 (khác trả 'error'), SQL typelevel=@Level nên cấp 3 luôn rỗng gây hiểu nhầm có dữ liệu cấp 3. dot-1694: lưới cấp 2 gốc lọc theo parentId dòng cấp 1 đã chọn (onSelectRow -> SelectGridList?typelevel=2 + parentId=rowdata.Id), FE trước chỉ gửi typelevel nên SQL GetValidListByOrg parentId rỗng -> chỉ dòng cấp 2 không cha (gần như rỗng) — nay filter 'Cấp trên' options thật từ chính SelectGridList typelevel=1 (Id/typeName, API ListRequest đã có parentId), rỗng = cấp 1 gốc (SQL parentId IS NULL/''); form parentId cũng dropdown cấp 1 thay nhập mã tay (gốc hidden parentId truyền từ dòng cấp 1 đã chọn). dot-1711: header typeName 'Tên phân loại' đúng gốc AntibioticTypeQuery (trước 'Tên loại kháng sinh'). dot-1864: typelevel bỏ align 'center' (mặc định left) đúng colModel AntibioticTypeQuery align 'left' cả 2 lưới cấp 1/2; typeName/qxjbmc gốc left vốn không align giữ nguyên. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -15,7 +15,7 @@ export default async function Page() {
         listEndpoint: '/api/AntibioticType/SelectGridList',
         columns: [
           { key: 'typeName', header: 'Tên phân loại' },
-          { key: 'typelevel', header: 'Cấp phân loại', align: 'center', labels: { '1': 'Phân loại cấp 1', '2': 'Phân loại cấp 2' } },
+          { key: 'typelevel', header: 'Cấp phân loại', labels: { '1': 'Phân loại cấp 1', '2': 'Phân loại cấp 2' } },
           { key: 'qxjbmc', header: 'Cấp quyền' },
           { key: 'zt', header: 'Trạng thái', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
         ],
