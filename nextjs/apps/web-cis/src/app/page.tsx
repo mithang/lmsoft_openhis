@@ -288,7 +288,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[
-                  { key: 'yfCode', header: 'Mã', render: (r) => displayText(r.yfCode) },
+                  { key: 'yfCode', header: 'Mã', render: (r) => displayText(normalizeYplxCode(r.yfCode)) },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => displayText(r.yfmc) },
                   { key: 'py', header: 'Mã vần', render: (r) => displayText(r.py) },
                   { key: 'yplx', header: 'Loại', render: (r) => { const c = normalizeYplxCode(r.yplx); const n = normalizeNumericCode(c); return n === '1' ? 'Thuốc tây' : n === '2' ? 'Thuốc đông y' : c ? `Loại ${c}` : '—'; } },

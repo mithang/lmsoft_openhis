@@ -258,7 +258,10 @@ export function DrugUsageDictionary() {
                     {
                       key: 'yfCode',
                       header: 'Mã cách dùng',
-                      render: (r) => <span data-testid="drug-usage-row">{displayText(r.yfCode)}</span>,
+                      // dot-1834 (fix-forward verify dot-1830 §5): cột mã đọc mã
+                      // đã chuẩn hoá như nút Chép mã — yfCode boolean/mảng
+                      // sai kiểu từng hiện 'Có'/'1, 2' ở cột mã.
+                      render: (r) => <span data-testid="drug-usage-row">{displayText(drugUsageCode(r.yfCode))}</span>,
                     },
                     { key: 'yfmc', header: 'Tên cách dùng', render: (r) => displayText(r.yfmc) },
                     { key: 'py', header: 'Mã vần', render: (r) => displayText(r.py) },
@@ -350,7 +353,7 @@ export function DrugUsageDictionary() {
                     {
                       key: 'jxCode',
                       header: 'Mã dạng bào chế',
-                      render: (r) => <span data-testid="drug-formulation-row">{displayText(r.jxCode)}</span>,
+                      render: (r) => <span data-testid="drug-formulation-row">{displayText(drugUsageCode(r.jxCode))}</span>,
                     },
                     {
                       key: 'yfNames',
@@ -358,7 +361,7 @@ export function DrugUsageDictionary() {
                       render: (r) => (
                         <span className="break-words">
                           {joinedUsageNames(r)}
-                          <span className="block text-xs text-slate-500">Mã: {displayText(r.yfCode)}</span>
+                          <span className="block text-xs text-slate-500">Mã: {displayText(drugUsageCode(r.yfCode))}</span>
                         </span>
                       ),
                     },
