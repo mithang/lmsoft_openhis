@@ -32,6 +32,32 @@ interface ListResponse {
   error?: string;
 }
 
+/**
+ * dot-2104 (partial-fix59): main load còn sót mẫu base-web dot-2054/
+ * sett bffCount — dòng null/số/chuỗi/mảng lồng vào render crash,
+ * total Infinity (JSON 1e999)/NaN/âm/lẻ/1e21 thành phân trang giả,
+ * total nhỏ hơn dòng thật hiện "5 / 2". BFF total int>=0 (zod
+ * dot-2080) nên chỉ safe-integer >=0 mới nhận, còn lại lùi số dòng
+ * object thật; total thật lớn hơn trang giữ nguyên.
+ */
+export function usersPageState(
+  data: unknown,
+  total: unknown,
+): { rows: UserRow[]; total: number } {
+  const rows = Array.isArray(data)
+    ? data.filter(
+        (r): r is UserRow => !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  return {
+    rows,
+    total:
+      typeof total === 'number' && Number.isSafeInteger(total) && total >= 0
+        ? Math.max(total, rows.length)
+        : rows.length,
+  };
+}
+
 function text(v: unknown): string {
   // dot-1551: gồm cả toàn khoảng trắng/[]/{} rỗng -> '—' (plainCellText).
   return plainCellText(v);
@@ -144,8 +170,9 @@ export function UsersClient() {
           ),
         );
       }
-      setRows(body.data);
-      setTotal(typeof body.total === 'number' ? body.total : body.data.length);
+      const pageState = usersPageState(body.data, body.total);
+      setRows(pageState.rows);
+      setTotal(pageState.total);
     } catch (e: unknown) {
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }

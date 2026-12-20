@@ -30,6 +30,35 @@ interface ListResponse {
   error?: string;
 }
 
+/**
+ * dot-2104 (partial-fix59): như usersPageState — dòng không-object
+ * crash render, distinctPeople/upstreamTotal Infinity/âm/lẻ hiện
+ * thô. BFF staff.ts: total = rows.length (không phân trang),
+ * distinctPeople <= rows, upstreamTotal >= rows; ngoài các cận đó
+ * là rác -> lùi số dòng thật/0 như fallback cũ.
+ */
+export function staffPageState(
+  data: unknown,
+  distinctPeople: unknown,
+  upstreamTotal: unknown,
+): { rows: StaffRow[]; total: number; distinctPeople: number; upstreamTotal: number } {
+  const rows = Array.isArray(data)
+    ? data.filter(
+        (r): r is StaffRow => !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  const count = (v: unknown): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null;
+  const distinct = count(distinctPeople);
+  const upstream = count(upstreamTotal);
+  return {
+    rows,
+    total: rows.length,
+    distinctPeople: distinct !== null && distinct <= rows.length ? distinct : 0,
+    upstreamTotal: upstream !== null ? Math.max(upstream, rows.length) : rows.length,
+  };
+}
+
 function text(v: unknown): string {
   // dot-1556: helper chung plainCellText (dot-1551) — text() cục bộ cũ
   // lọt toàn khoảng trắng, lệch 2 trang người dùng đã sửa; giá trị thật
@@ -64,10 +93,11 @@ export function StaffClient() {
           ),
         );
       }
-      setRows(body.data);
-      setTotal(typeof body.total === 'number' ? body.total : body.data.length);
-      setDistinctPeople(typeof body.distinctPeople === 'number' ? body.distinctPeople : 0);
-      setUpstreamTotal(typeof body.upstreamTotal === 'number' ? body.upstreamTotal : body.data.length);
+      const pageState = staffPageState(body.data, body.distinctPeople, body.upstreamTotal);
+      setRows(pageState.rows);
+      setTotal(pageState.total);
+      setDistinctPeople(pageState.distinctPeople);
+      setUpstreamTotal(pageState.upstreamTotal);
     } catch (e: unknown) {
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
