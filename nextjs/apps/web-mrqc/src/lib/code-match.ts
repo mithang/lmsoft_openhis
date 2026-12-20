@@ -71,6 +71,24 @@ export function scalarNumber(value: unknown): number | null {
 }
 
 /**
+ * dot-2101: ô Số lỗi (qxs) ChamDiemClient — gốc ScoreItemVo.qxs
+ * int? và BFF cham-diem zod int 0..20, nhưng guard client cũ qua
+ * Number(v) trần nên "0x10"->16/"0b101"->5/"1e1"->10/"+5"/"5.0"/
+ * "5." qua thành số lỗi giả gửi lưu (BFF chỉ thấy số nguyên cuối
+ * nên không chặn được dạng chữ người dùng gõ). Nay chỉ nguyên thập
+ * phân thuần 0..20 (đệm trắng/007 như intParamOf dot-2087, số JSON
+ * nguyên trong miền) mới là qxs; bool/mảng [2]/object/rỗng/lẻ/âm/
+ * vượt 20 -> null để caller chặn lưu kèm nhãn như dot-321.
+ */
+export function qxsInputValue(value: unknown): number | null {
+  if (typeof value === 'number')
+    return Number.isInteger(value) && value >= 0 && value <= 20 ? value : null;
+  if (typeof value !== 'string' || !/^\d+$/.test(value.trim())) return null;
+  const n = Number(value.trim());
+  return n <= 20 ? n : null;
+}
+
+/**
  * Khóa React cho danh sách chỉ-đọc còn hiện cả dòng trùng mã (không
  * giấu dữ liệu như dedupeRowsByTrimmedCode): mã đệm/trắng/trùng hẳn
  * trước đây thành khóa trùng nhau (Id '   ' của hai loại mẫu, account

@@ -116,7 +116,8 @@ describe('dot-1959 PDS residual nhãn tra cứu + race/applied/dedupe', () => {
       'const deptSeqRef = useRef(0);',
       'const seq = ++deptSeqRef.current;',
       'deptSeqRef.current += 1;',
-      'setApplied({ yfbm, keyword, lowOnly, lowThreshold });',
+      // dot-2101: ngưỡng state chữ qua guard int 0..10000, applied giữ số đã parse.
+      'setApplied({ yfbm, keyword, lowOnly, lowThreshold: th });',
       'void load(applied.yfbm, applied.keyword, applied.lowOnly, applied.lowThreshold, p);',
     ])
       expect(stock).toContain(lit);
