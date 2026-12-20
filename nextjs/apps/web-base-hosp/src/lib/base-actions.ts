@@ -300,6 +300,21 @@ export const BASE_FORBIDDEN_FIELDS = new Set([
   'usercode', 'rygh', 'username', 'creatorcode', 'lastmodifiercode', 'orgscope',
 ]);
 
+/** dot-522 (carry C2 dot-516): đệ quy cả mảng lồng trong mảng
+ * (`[[{organizeId}]]`) — trước đây chỉ object trực tiếp trong mảng mới
+ * được lọc, identity lồng sâu hơn giữ nguyên lên upstream. Mỗi cấp mảng
+ * vẫn giới hạn 1000 phần tử; primitive giữ nguyên như hành vi cũ. */
+function sanitizeArray(arr: unknown[], key: string): unknown[] {
+  if (arr.length > 1000) throw new Error(`Tham số ${key} quá nhiều phần tử`);
+  return arr.map((item) => {
+    if (Array.isArray(item)) return sanitizeArray(item, key);
+    if (item && typeof item === 'object') {
+      return sanitizeRecord(item as Record<string, unknown>);
+    }
+    return item;
+  });
+}
+
 function sanitizeRecord(input: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
@@ -313,13 +328,9 @@ function sanitizeRecord(input: Record<string, unknown>): Record<string, unknown>
     } else if (typeof v === 'number' || typeof v === 'boolean') {
       out[k] = v;
     } else if (Array.isArray(v)) {
-      if (v.length > 1000) throw new Error(`Tham số ${k} quá nhiều phần tử`);
-      // dot-183: entity trong mảng cũng bỏ identity client khai.
-      out[k] = v.map((item) =>
-        item && typeof item === 'object' && !Array.isArray(item)
-          ? sanitizeRecord(item as Record<string, unknown>)
-          : item,
-      );
+      // dot-183 + dot-522: entity trong mảng/object lồng (kể cả mảng
+      // lồng mảng) cũng bỏ identity client khai.
+      out[k] = sanitizeArray(v, k);
     } else if (typeof v === 'object') {
       // entity lồng nhau cũng phải bỏ identity/OrganizeId client khai.
       out[k] = sanitizeRecord(v as Record<string, unknown>);
