@@ -44,9 +44,61 @@ export async function getCatalogAppToken(): Promise<string> {
   return res.Token;
 }
 
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
-const optStr = z.string().nullable().optional();
-const optNum = z.number().nullable().optional();
+// dot-2074: zt vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET thật
+// — ztLabel/userZtSuffix đã phân xử true/false), nhưng Infinity/NaN
+// từng hiện thô 'Hiệu lực Infinity' và object/mảng ném vỡ cả danh
+// sách; sai kiểu thành null (thiếu) như CIS dot-1767.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
+// dot-2074 (mẫu dot-2073 nullableStr): chỉ chuỗi thật (nguyên văn)
+// + số hữu hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên
+// giả ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì
+// 1 dòng. Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+// dot-2074: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
+// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
+// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
+// dot-2074: px (thứ tự)/zxks (mã khoa thực hiện) không phải cờ zt —
+// bool ở đây là sai kiểu, từng qua schema thành thứ tự/mã giả; chỉ
+// chuỗi|số hữu hạn giữ nguyên kiểu, còn lại null.
+const looseCode = z
+  .unknown()
+  .optional()
+  .transform((v): string | number | null | undefined =>
+    v === null || v === undefined || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? (v as string | number | null | undefined)
+      : null,
+  );
 const optBool = z.boolean().nullable().optional();
 
 /** Khoa — GetsysDepartList, 18 dòng probe (17 org demo + 1 org khác). */
@@ -54,7 +106,7 @@ export const DepartSchema = z
   .object({
     id: optStr, organizeId: optStr, topOrganizeId: optStr, parentId: optStr,
     name: optStr, code: optStr, py: optStr, mzzybz: optNum, yjbz: optBool,
-    px: looseStr, zt: looseStr, zxks: looseStr, ybksbm: optStr,
+    px: looseCode, zt: looseStr, zxks: looseCode, ybksbm: optStr,
   })
   .passthrough();
 export type Depart = z.infer<typeof DepartSchema>;

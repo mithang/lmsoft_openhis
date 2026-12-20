@@ -84,16 +84,59 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
   return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
 }
 
-async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+// dot-2074: schema transform có input unknown (nullableStr/Num) —
+// ZodType<T> cũ suy T thành kiểu input nên tsc đỏ ở mọi caller;
+// khai rõ input unknown để T là kiểu output sau transform.
+async function callManage<T>(
+  path: string,
+  data: unknown,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  organizeId: string,
+): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(path, manageEnvelope(data, organizeId), schema, {
+  return manageClient().post(path, manageEnvelope(data, organizeId), schema as z.ZodType<T>, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
 
-const nullableStr = z.string().nullable().optional();
-const nullableNum = z.number().nullable().optional();
-const nullableStrNum = z.union([z.string(), z.number()]).nullable().optional();
+// dot-2074 (mẫu dot-2073 nullableStr): chỉ chuỗi thật (nguyên văn)
+// + số hữu hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên
+// giả ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì
+// 1 dòng. Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
+const nullableStr = z
+  .unknown()
+  .optional()
+  .transform((v): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+// dot-2074: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
+// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
+// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
+const nullableNum = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null,
+  );
+// dot-2074: mã/trạng thái chuỗi|số giữ nguyên kiểu (chuỗi nguyên
+// văn, số hữu hạn) — bool/Infinity/NaN/object/mảng thành null thay
+// mã giả 'true'/'Infinity' hoặc ném vỡ cả danh sách.
+const nullableStrNum = z
+  .unknown()
+  .optional()
+  .transform((v): string | number | null | undefined =>
+    v === null || v === undefined || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? (v as string | number | null | undefined)
+      : null,
+  );
 
 /** Bác sĩ HIS — 14 dòng probe; RYLXDH toàn null. */
 export const HisDoctorSchema = z
