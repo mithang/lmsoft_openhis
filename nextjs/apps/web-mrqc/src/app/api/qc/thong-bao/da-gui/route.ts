@@ -8,6 +8,7 @@ import { hasUnexpectedBody } from '@/lib/request-body';
 import { isInvertedDateRange, queryDateParam } from '@/lib/date-param';
 import { DEMO_ORGANIZE_ID, getSentNotices } from '@/lib/manage-api';
 import { stripJsonString, stripPayload } from '@/lib/strip-payload';
+import { isZkNoticeGroupTag } from '@/lib/notice-group';
 
 /**
  * GET /api/qc/thong-bao/da-gui — tin QC đã gửi
@@ -94,11 +95,11 @@ export async function GET(req: NextRequest) {
     });
     if (parsed.data.dcl === '1') {
       data = data
-        .filter((n) => String(n.GroupTag ?? '').includes('ZKNoticeBl'))
+        .filter((n) => isZkNoticeGroupTag(n.GroupTag))
         .map((n) => {
           let parsedContent: unknown = null;
           try {
-            parsedContent = n.ContentData ? JSON.parse(String(n.ContentData)) : null;
+            parsedContent = typeof n.ContentData === 'string' && n.ContentData ? JSON.parse(n.ContentData) : null;
           } catch {
             parsedContent = null;
           }

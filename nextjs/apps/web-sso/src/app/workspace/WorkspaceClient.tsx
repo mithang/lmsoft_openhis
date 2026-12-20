@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 import { normalizeShortcutMenu, type ShortcutMenu } from '@/lib/sso-admin-shared';
-import { totalColumnsForDuty } from '@/lib/workspace-totals';
+import { totalColumnsForDuty, totalRowKey } from '@/lib/workspace-totals';
 
 interface DutyOption { id: string; text: string }
 type TotalRow = Record<string, unknown>;
@@ -129,7 +129,7 @@ export function WorkspaceClient({
             {totals.length > 0 ? (
               <AppTable caption="Thống kê theo vai trò"
                 columns={totalCols.map((col) => { const c = col.key; return { key: c, header: col.header, render: (r: TotalRow) => formatCellValue(r[c], c) }; })}
-                rows={totals} getRowKey={(r: TotalRow) => String(r.brxz ?? JSON.stringify(r))} />
+                rows={totals} getRowKey={(r: TotalRow, i: number) => totalRowKey(r, i)} />
             ) : null}
           </div>
         ) : null}

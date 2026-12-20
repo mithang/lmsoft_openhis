@@ -48,3 +48,22 @@ export function totalColumnsForDuty(duty: string | null | undefined): TotalColum
   if (!duty) return [];
   return TOTAL_COLUMNS[duty] ?? [];
 }
+
+/**
+ * dot-2068 (residual verify63): khóa dòng thống kê — trước đây
+ * String(brxz ?? JSON.stringify(r)): brxz mảng/object/bool thành
+ * khóa giả '[object Object]'/'true', hai dòng cùng brxz trùng khóa
+ * React dùng lại DOM/state. Nay chỉ brxz chuỗi thật (trim, không
+ * 'Infinity'/'NaN' dạng chữ) hoặc số hữu hạn + chỉ số dòng; rác
+ * lùi 'row-<index>'.
+ */
+export function totalRowKey(row: Record<string, unknown>, index: number): string {
+  const v = row?.brxz;
+  const code =
+    typeof v === 'string'
+      ? (/^[+-]?(Infinity|NaN)$/.test(v.trim()) ? '' : v.trim())
+      : typeof v === 'number' && Number.isFinite(v)
+        ? String(v)
+        : '';
+  return `${code || 'row'}-${index}`;
+}

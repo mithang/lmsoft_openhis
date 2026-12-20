@@ -6,9 +6,49 @@
  * thật từ upstream vẫn giữ) — mảng lồng/object/bool thành null/'' thay
  * vì cast `as string|null` nhận nguyên hoặc String() biến [['1']] -> '1'.
  */
-const asStr = (v: unknown): string | null =>
-  typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
-const asStrOrEmpty = (v: unknown): string => asStr(v) ?? '';
+/**
+ * dot-2068 (residual verify63, mẫu dot-2064/2067): alias đầu rác
+ * (mảng/object/bool), chỉ-khoảng-trắng hoặc mã 'Infinity'/'NaN'
+ * dạng chữ từng chặn alias thật phía sau qua `??` (id ['m1'] + Id
+ * 'm1' thành id '' mất node/dòng, organizeId object chặn
+ * OrganizeId thật). pickId: mã chuỗi trim/số hữu hạn, không
+ * Infinity/NaN dạng chữ. pickName: tên/nhãn trim. pickVerbatim:
+ * nội dung/mô tả giữ nguyên văn, chỉ bỏ qua alias trắng/rác.
+ * pickFiniteNumber: px/checkstate/noticeStu Infinity/NaN/chuỗi ở
+ * khóa đầu lùi alias thật.
+ */
+const NON_FINITE_TEXT = /^[+-]?(Infinity|NaN)$/;
+function pickId(...values: unknown[]): string | null {
+  for (const v of values) {
+    if (typeof v === 'string') {
+      const t = v.trim();
+      if (t !== '' && !NON_FINITE_TEXT.test(t)) return t;
+    } else if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  }
+  return null;
+}
+const pickIdOrEmpty = (...values: unknown[]): string => pickId(...values) ?? '';
+function pickName(...values: unknown[]): string | null {
+  for (const v of values) {
+    if (typeof v === 'string' && v.trim() !== '') return v.trim();
+    if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  }
+  return null;
+}
+const pickNameOrEmpty = (...values: unknown[]): string => pickName(...values) ?? '';
+function pickVerbatim(...values: unknown[]): string | null {
+  for (const v of values) {
+    if (typeof v === 'string' && v.trim() !== '') return v;
+    if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  }
+  return null;
+}
+function pickFiniteNumber(...values: unknown[]): number | null {
+  for (const v of values) {
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+  }
+  return null;
+}
 
 export interface ShortcutMenu {
   id: string;
@@ -21,11 +61,11 @@ export interface ShortcutMenu {
 export function normalizeShortcutMenu(raw: unknown): ShortcutMenu {
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
-    id: asStrOrEmpty(r.id ?? r.Id),
-    appId: asStr(r.appId ?? r.AppId),
-    menuName: asStrOrEmpty(r.menuName ?? r.MenuName),
-    menuUrl: asStr(r.menuUrl ?? r.MenuUrl),
-    px: typeof (r.px ?? r.Px) === 'number' ? ((r.px ?? r.Px) as number) : null,
+    id: pickIdOrEmpty(r.id, r.Id),
+    appId: pickId(r.appId, r.AppId),
+    menuName: pickNameOrEmpty(r.menuName, r.MenuName),
+    menuUrl: pickName(r.menuUrl, r.MenuUrl),
+    px: pickFiniteNumber(r.px, r.Px),
   };
 }
 
@@ -41,15 +81,14 @@ export interface RoleRow {
 
 export function normalizeRole(raw: unknown): RoleRow {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const pick = (a: string, b: string) => r[a] ?? r[b] ?? null;
   return {
-    id: asStrOrEmpty(pick('id', 'Id')),
-    name: asStrOrEmpty(pick('name', 'Name')),
-    code: asStr(pick('code', 'Code')),
-    description: asStr(pick('description', 'Description')),
-    px: typeof pick('px', 'Px') === 'number' ? (pick('px', 'Px') as number) : null,
-    zt: asStr(pick('zt', 'Zt')),
-    organizeId: asStr(pick('organizeId', 'OrganizeId')),
+    id: pickIdOrEmpty(r.id, r.Id),
+    name: pickNameOrEmpty(r.name, r.Name),
+    code: pickId(r.code, r.Code),
+    description: pickVerbatim(r.description, r.Description),
+    px: pickFiniteNumber(r.px, r.Px),
+    zt: pickId(r.zt, r.Zt),
+    organizeId: pickId(r.organizeId, r.OrganizeId),
   };
 }
 
@@ -69,24 +108,28 @@ export interface TreeNode {
 export function normalizeTreeNode(raw: unknown): Omit<TreeNode, 'children'> {
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
-    id: asStrOrEmpty(r.id),
-    parentId: asStr(r.parentId),
-    text: asStrOrEmpty(r.text),
-    value: asStr(r.value),
-    code: asStr(r.code ?? r.Code),
-    checkstate: typeof r.checkstate === 'number' ? r.checkstate : 0,
+    id: pickIdOrEmpty(r.id),
+    parentId: pickId(r.parentId),
+    text: pickNameOrEmpty(r.text),
+    value: pickId(r.value),
+    code: pickId(r.code, r.Code),
+    checkstate: pickFiniteNumber(r.checkstate) ?? 0,
     showcheck: r.showcheck === true,
     isexpand: r.isexpand === true,
-    ex3: asStr(r.ex3 ?? r.Ex3),
+    ex3: pickId(r.ex3, r.Ex3),
   };
 }
 
 /** Dựng cây từ danh sách phẳng parentId (gốc TreeViewJson); node mồ côi thành root. */
 export function buildTree(flat: Array<Omit<TreeNode, 'children'>>): TreeNode[] {
+  // dot-2068: node thiếu id (mã rác -> '') hoặc trùng id trước đây
+  // bị Map nuốt mất khỏi cây; nay giữ mọi node, byId chỉ giữ node
+  // đầu mỗi id để gắn con, node còn lại thành root như mồ côi.
+  const nodes = flat.map((n) => ({ ...n, children: [] as TreeNode[] }));
   const byId = new Map<string, TreeNode>();
-  for (const n of flat) byId.set(n.id, { ...n, children: [] });
+  for (const n of nodes) if (n.id !== '' && !byId.has(n.id)) byId.set(n.id, n);
   const roots: TreeNode[] = [];
-  for (const n of byId.values()) {
+  for (const n of nodes) {
     const parent = n.parentId ? byId.get(n.parentId) : undefined;
     if (parent && parent.id !== n.id) parent.children.push(n);
     else roots.push(n);
@@ -96,7 +139,8 @@ export function buildTree(flat: Array<Omit<TreeNode, 'children'>>): TreeNode[] {
 
 /** Id các node đang check (checkstate=1) — dùng cho cây quyền/chọn người dùng. */
 export function checkedIds(flat: Array<Omit<TreeNode, 'children'>>): string[] {
-  return flat.filter((n) => n.showcheck && n.checkstate === 1).map((n) => n.id);
+  // dot-2068: id trống (mã rác) không vào tập đã chọn gửi đi.
+  return flat.filter((n) => n.showcheck && n.checkstate === 1 && n.id !== '').map((n) => n.id);
 }
 
 export interface NoticeRow {
@@ -111,18 +155,15 @@ export interface NoticeRow {
 
 export function normalizeNotice(raw: unknown): NoticeRow {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const pick = (...keys: string[]) => {
-    for (const k of keys) if (r[k] !== undefined && r[k] !== null) return r[k];
-    return null;
-  };
+  const aliases = (...keys: string[]) => keys.map((k) => r[k]);
   return {
-    id: asStrOrEmpty(pick('id', 'Id', 'queueId', 'QueueId')),
-    title: asStrOrEmpty(pick('title', 'Title', 'msgTitle', 'MsgTitle', 'subject')),
-    content: asStr(pick('content', 'Content', 'msgContent', 'MsgContent')),
-    sendFrom: asStr(pick('sendFrom', 'SendFrom')),
-    recipient: asStr(pick('recipient', 'Recipient')),
-    noticeStu: typeof pick('noticeStu', 'NoticeStu') === 'number' ? (pick('noticeStu', 'NoticeStu') as number) : null,
-    createTime: asStr(pick('createTime', 'CreateTime', 'sendTime', 'SendTime')),
+    id: pickIdOrEmpty(...aliases('id', 'Id', 'queueId', 'QueueId')),
+    title: pickNameOrEmpty(...aliases('title', 'Title', 'msgTitle', 'MsgTitle', 'subject')),
+    content: pickVerbatim(...aliases('content', 'Content', 'msgContent', 'MsgContent')),
+    sendFrom: pickName(...aliases('sendFrom', 'SendFrom')),
+    recipient: pickName(...aliases('recipient', 'Recipient')),
+    noticeStu: pickFiniteNumber(...aliases('noticeStu', 'NoticeStu')),
+    createTime: pickId(...aliases('createTime', 'CreateTime', 'sendTime', 'SendTime')),
   };
 }
 
@@ -187,7 +228,8 @@ export function noticeStuLabel(stu: number | null): string {
     case 1: return 'Đã gửi';
     case 2: return 'Đã đọc';
     case 9: return 'Chờ xử lý';
-    default: return stu === null ? '—' : `Không rõ (${stu})`;
+    // dot-2068: Infinity/NaN runtime không hiện 'Không rõ (Infinity)'.
+    default: return stu === null ? '—' : !Number.isFinite(stu) ? 'Không rõ' : `Không rõ (${stu})`;
   }
 }
 
@@ -217,19 +259,14 @@ export interface SysLogRow {
 
 export function normalizeSysLog(raw: unknown): SysLogRow {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const pick = (a: string, b: string) => r[a] ?? r[b] ?? null;
-  const asLogStr = (v: unknown): string | null => {
-    const str = asStr(v);
-    return str === '' ? null : str;
-  };
-  const result = pick('result', 'Result');
+  const result = r.result ?? r.Result;
   return {
-    id: asStrOrEmpty(pick('id', 'Id')), date: asLogStr(pick('date', 'Date')),
-    account: asLogStr(pick('account', 'Account')), nickName: asLogStr(pick('nickName', 'NickName')),
-    moduleName: asLogStr(pick('moduleName', 'ModuleName')), type: asLogStr(pick('type', 'Type')),
-    ipAddress: asLogStr(pick('ipAddress', 'IPAddress')),
+    id: pickIdOrEmpty(r.id, r.Id), date: pickId(r.date, r.Date),
+    account: pickName(r.account, r.Account), nickName: pickName(r.nickName, r.NickName),
+    moduleName: pickName(r.moduleName, r.ModuleName), type: pickName(r.type, r.Type),
+    ipAddress: pickName(r.ipAddress, r.IPAddress),
     result: typeof result === 'boolean' ? result : null,
-    description: redactLogDescription(asLogStr(pick('description', 'Description'))),
+    description: redactLogDescription(pickVerbatim(r.description, r.Description)),
   };
 }
 
@@ -238,8 +275,9 @@ export function normalizeSysLogGrid(raw: unknown) {
   const rowsRaw = Array.isArray(r.rows) ? r.rows : [];
   return {
     rows: rowsRaw.map(normalizeSysLog),
-    total: typeof r.total === 'number' ? r.total : 1,
-    page: typeof r.page === 'number' ? r.page : 1,
-    records: typeof r.records === 'number' ? r.records : rowsRaw.length,
+    // dot-2068: total/page/records Infinity/NaN lùi mặc định.
+    total: pickFiniteNumber(r.total) ?? 1,
+    page: pickFiniteNumber(r.page) ?? 1,
+    records: pickFiniteNumber(r.records) ?? rowsRaw.length,
   };
 }

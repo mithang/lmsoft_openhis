@@ -4,6 +4,7 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { authCenterUrl, manageApiUrl } from './env';
 import { normalizeRegApp, type RegApp } from './reg-apps';
 import { decodeJwtExp } from './user-token';
+import { pickIdentityText } from './identity-text';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 (central API) — dot-103 (#102: chi tiết
@@ -185,7 +186,13 @@ export async function addApplication(app: AppWriteInput, operator: OperatorModel
     AppWriteResultSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return { authId: raw.AuthId ?? raw.authId ?? null, appId: raw.AppId ?? raw.appId ?? app.appId, appName: raw.AppName ?? raw.appName ?? app.appName };
+  // dot-2068: AuthId/AppId/AppName trắng/'Infinity' ở khóa đầu không
+  // chặn alias thật/fallback app đã gửi (mẫu pickIdentityText dot-2064).
+  return {
+    authId: pickIdentityText(raw, 'AuthId', 'authId') || null,
+    appId: pickIdentityText(raw, 'AppId', 'appId') || app.appId,
+    appName: pickIdentityText(raw, 'AppName', 'appName') || app.appName,
+  };
 }
 
 export async function delApplication(app: AppWriteInput, operator: OperatorModel) {
