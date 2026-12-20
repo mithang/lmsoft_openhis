@@ -382,7 +382,7 @@ export const EMR_FIELD_LABELS: Record<string, string> = {
   pbjyxkt: 'Vỗ lưng và ho khạc hiệu quả', ycyf: 'Phòng ngừa loét do tì đè',
   ddyf: 'Phòng ngừa ngã', qtjh: 'Điều dưỡng cơ bản khác',
   zkhl: 'Điều dưỡng chuyên khoa', dglb: 'Phân loại ống thông/biện pháp',
-  hlzd: 'Hướng dẫn điều dưỡng', wy: 'Dịch dạ dày (ml)',
+  hlzd: 'Hướng dẫn điều dưỡng', wy: 'Dịch dạ dày, đơn vị ml',
   mb: 'Mạch (lần/phút)', hx: 'Hô hấp (lần/phút)',
   ybhd: 'Độ bão hòa oxy (%)',
   hlgcjg: 'Theo dõi tình trạng bệnh và biện pháp',

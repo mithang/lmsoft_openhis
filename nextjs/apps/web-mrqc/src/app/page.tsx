@@ -245,8 +245,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 emptyDescription={
                   q || yplx
                     ? `Không có cách dùng thuốc nào khớp ${[
-                        q ? `từ khóa “${q}”` : null,
-                        yplx ? `loại ${yplx === 1 ? 'thuốc tây' : 'thuốc đông y'}` : null,
+                        q ? `từ khóa “${q}”` : '',
+                        yplx ? `loại ${yplx === 1 ? 'thuốc tây' : 'thuốc đông y'}` : '',
                       ]
                         .filter(Boolean)
                         .join(' và ')} trong dữ liệu trả về. Thử từ khóa hoặc loại thuốc khác.`

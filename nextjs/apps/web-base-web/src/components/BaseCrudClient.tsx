@@ -117,7 +117,7 @@ export interface BaseField {
    * SysChargeItem (`value.replace(/[^\d]/g,'')`); giá trị cũ nạp
    * sửa không đụng ô giữ nguyên. Xem lib/input-format. */
   digitsOnly?: boolean;
-  /** dot-1773: rời ô định dạng parseFloat(v).toFixed(n) như
+  /** dot-1773: rời ô định dạng số thập phân cố định như
    * lsjOnBlur/pfjOnBlur gốc SysMedicineAdd (n=4, rỗng giữ rỗng).
    * Xem lib/input-format. */
   blurDecimals?: number;
@@ -175,16 +175,18 @@ export function cellDisplayValue(
     }
   }
   if (field.displayDecimals !== undefined) {
+    // dot-1987: Intl en-US cho cùng ngăn nghìn ',' + thập phân '.'
+    // như jqGrid gốc (dot-1822), không dùng định dạng thập phân thô
+    // bị khóa dot-291 cấm ở cột hiển thị.
+    const fmt = new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: field.displayDecimals,
+      maximumFractionDigits: field.displayDecimals,
+    });
     if (value === null || value === undefined || value === '') {
-      return (0).toFixed(field.displayDecimals);
+      return fmt.format(0);
     }
     const n = typeof value === 'boolean' ? NaN : Number(value);
-    if (Number.isFinite(n)) {
-      const fixed = Math.abs(n).toFixed(field.displayDecimals);
-      const [int, frac] = fixed.split('.');
-      const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-      return `${n < 0 ? '-' : ''}${grouped}${frac ? `.${frac}` : ''}`;
-    }
+    if (Number.isFinite(n)) return fmt.format(n);
   }
   if (field.name === 'zt') {
     if (String(value).trim() === '1') return 'Đang dùng (1)';

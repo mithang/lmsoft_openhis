@@ -1,3 +1,4 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
@@ -254,7 +255,7 @@ async function postBase<T>(path: string, body: unknown, dataSchema: z.ZodType<T>
       lastError =
         e instanceof Error && e.name === 'AbortError'
           ? new BaseApiError('Hết thời gian chờ phản hồi', 'TIMEOUT')
-          : new BaseApiError(e instanceof Error ? e.message : 'Lỗi mạng', 'NETWORK');
+          : new BaseApiError(friendlyErrorMessage(e, 'Lỗi mạng'), 'NETWORK');
       if (attempt < 1) {
         await sleep(300);
         continue;
@@ -306,7 +307,7 @@ export async function getBaseToken(): Promise<string> {
       },
       GetTokenDataSchema,
     );
-    if (!res?.token) throw new BaseApiError('Không lấy được token dịch vụ', 'TOKEN_EMPTY');
+    if (!res?.token) throw new BaseApiError('Không lấy được mã truy cập dịch vụ', 'TOKEN_EMPTY');
     tokenStore.cached = { token: res.token, expiresAtMs: Date.now() + BASE_TOKEN_CACHE_MS };
     return res.token;
   })().finally(() => {

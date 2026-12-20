@@ -117,7 +117,7 @@ export function herpDashboardExpiredModule(
   const level = Number(kfRows?.[0]?.kfLeve);
   return level === 1
     ? { href: '/kho/het-han', name: 'Vật tư hết hạn', desc: 'Vật tư sắp/đã hết hạn theo lô — cảnh báo cố định.', status: 'Dữ liệu thật qua API gốc' }
-    : { href: '/kho/ton-kho?ygq=true', name: 'Vật tư quá hạn', desc: 'Tồn kho đã quá hạn theo lô — mở sẵn lọc Đã hết hạn như dashboard gốc.', status: 'Dữ liệu thật qua API gốc' };
+    : { href: '/kho/ton-kho?ygq=true', name: 'Vật tư quá hạn', desc: 'Tồn kho đã quá hạn theo lô — mở sẵn lọc Đã hết hạn như trang tổng quan gốc.', status: 'Dữ liệu thật qua API gốc' };
 }
 
 /** dot-1672: startTime gốc AddMonths(-1) 00:00, endTime hôm nay

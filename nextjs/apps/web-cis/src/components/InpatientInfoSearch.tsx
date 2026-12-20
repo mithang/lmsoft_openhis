@@ -100,7 +100,7 @@ function field(label: string, value: unknown, testId?: string) {
 export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: string; initialXm?: string }) {
   const [zyh, setZyh] = useState((initialZyh ?? '').trim());
   const [xm, setXm] = useState((initialXm ?? '').trim());
-  const [row, setRow] = useState<InpatientRow | null>(null);
+  const [foundRow, setRow] = useState<InpatientRow | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
@@ -163,6 +163,12 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
     if (!z || !x) return;
     await searchWith(z, x);
   }
+
+  // dot-1987: chuẩn hoá birth trước khi hiện (giữ dot-1863), ô ngày
+  // sinh vẫn qua formatCellValue theo khóa dot-381.
+  const row = foundRow
+    ? { ...foundRow, birth: normalizeYplxCode(foundRow.birth) || null }
+    : null;
 
   return (
     <div className="space-y-4">
@@ -230,7 +236,7 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
               {field('Số nhập viện', normalizeYplxCode(row.zyh), 'inpatient-search-zyh-value')}
               {field('Họ tên', normalizeYplxCode(row.xm))}
               {field('Giới tính', sexLabel(row.sex))}
-              {field('Ngày sinh', formatCellValue(normalizeYplxCode(row.birth) || null, 'birth'))}
+              {field('Ngày sinh', formatCellValue(row.birth, 'birth'))}
               {field('Số bệnh án', normalizeYplxCode(row.blh))}
               {field('Ngày nhập viện', formatCellValue(normalizeYplxCode(row.ryrq) || null, 'ryrq'))}
               {field('Khoa (mã)', normalizeYplxCode(row.DeptCode))}
