@@ -34,6 +34,11 @@ import { optionalNumberClearValue } from '@/lib/optional-number-clear';
 import { isPositiveInteger } from '@/lib/positive-integer';
 import { editInitialValue } from '@/lib/edit-initial-value';
 import { blurDecimalValue, decimalOnlyValue, digitsOnlyValue } from '@/lib/input-format';
+import {
+  derivedColumnValue,
+  rowAllowEdit,
+  type DerivedColumnSpec,
+} from '@/lib/derived-column';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -125,6 +130,14 @@ export interface BaseField {
    * decimalPlaces 4/defaultValue '0.0000'); chỉ hiển thị cột,
    * form/payload giữ nguyên. Xem cellDisplayValue. */
   displayDecimals?: number;
+  /** dot-1856: cột suy từ field khác của dòng như formatter
+   * AllowEdit SysTCMSyndrome gốc (suy từ rowData.OrganizeId,
+   * API không trả AllowEdit); chỉ khai kèm hideInForm +
+   * valueLabels, không vào form/payload. Field AllowEdit
+   * (derived hoặc bool API) còn chặn nút Sửa khi false đúng
+   * btn_edit gốc TCM/Organize/ItemsData. Xem
+   * lib/derived-column. */
+  derived?: DerivedColumnSpec;
 }
 
 /** dot-1343: field hiện cột bảng (loại form-only/createOnly/password, giữ cột-only). */
@@ -496,7 +509,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   const columns = useMemo(() => {
-    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels, displayDecimals: f.displayDecimals, parentTree: Boolean(f.parentTree), codeSelector: Boolean(f.codeSelector) }));
+    if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels, displayDecimals: f.displayDecimals, parentTree: Boolean(f.parentTree), codeSelector: Boolean(f.codeSelector), derived: f.derived }));
     const keys: string[] = [];
     for (const r of rows.slice(0, 20)) {
       for (const k of Object.keys(r)) {
@@ -506,7 +519,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         if (!keys.includes(k) && !/(^id$|id$|organizeid|creator|modifier|createtime|lastmodify)/i.test(k)) keys.push(k);
       }
     }
-    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined, displayDecimals: undefined as number | undefined, parentTree: false, codeSelector: false }));
+    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined, displayDecimals: undefined as number | undefined, parentTree: false, codeSelector: false, derived: undefined as DerivedColumnSpec | undefined }));
   }, [rows, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -1065,14 +1078,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                             : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels, displayDecimals: c.displayDecimals }, row[c.key])
                           : config.itemsTypeFilter && c.key === 'ItemId'
                             ? itemsTypeDisplayLabel(treeOptions, row[c.key])
-                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels, displayDecimals: c.displayDecimals }, row[c.key])}
+                            : cellDisplayValue({ name: c.key, valueLabels: c.valueLabels, displayDecimals: c.displayDecimals }, c.derived ? derivedColumnValue(c.derived, row) : row[c.key])}
                     </td>
                   ))}
                   {hasRowButtons ? (
                     <td className="whitespace-nowrap px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {config.submitAction ? (
-                          <button type="button" className={btnGhostCls} onClick={() => void openEdit(row)}>Sửa</button>
+                          <button type="button" className={btnGhostCls} disabled={rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} onClick={() => void openEdit(row)}>Sửa</button>
                         ) : null}
                         {(config.rowActions ?? []).map((a) => (
                           <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a, row)}>

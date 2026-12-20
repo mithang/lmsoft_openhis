@@ -212,6 +212,9 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
       }
     }
     expect(found.sort()).toEqual([
+      // dot-1842: AllowEdit Organize cột-only hideInForm 2 trang cơ sở.
+      'co-so/chi-tiet/page.tsx:AllowEdit',
+      'co-so/page.tsx:AllowEdit',
       'danh-muc-thu-phi/page.tsx:cxjje',
       'danh-muc-thu-phi/page.tsx:isSynch',
       'danh-muc-thu-phi/page.tsx:zfxz',
@@ -220,6 +223,8 @@ describe('dot-1366 cột bổ sung hideInForm', () => {
       'danh-muc-thuoc/page.tsx:mzzybz',
       'danh-muc-thuoc/page.tsx:zfxz',
       'du-lieu-co-ban/cach-dung-thuoc/page.tsx:yplx',
+      // dot-1856: AllowEdit TCM cột suy hideInForm.
+      'du-lieu-co-ban/chung-hau-dong-y/page.tsx:AllowEdit',
       'du-lieu-co-ban/khoa/page.tsx:RevokeYB',
       'du-lieu-co-ban/khoa/page.tsx:UploadYB',
       // dot-1822 fix-forward verify dot-1815: sort JS code-unit
