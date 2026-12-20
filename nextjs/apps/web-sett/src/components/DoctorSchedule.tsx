@@ -58,22 +58,37 @@ export function DoctorSchedule() {
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState<string | null>(null);
+  // dot-1963: snapshot bộ lọc ĐÃ submit (applied) cho phân trang — như
+  // ChargeItemCatalog searchedKeyword / DrugUsageDictionary appliedQ /
+  // UsersClient appliedKeyword. Trước đây fetchPage đọc thẳng filters
+  // hiện tại nên sửa khoa/bác sĩ/ngày mà chưa bấm Xem rồi bấm Trang
+  // sau là áp bộ lọc mới ở trang N (bỏ qua trang 1 của bộ lọc mới,
+  // totalPages/records của bộ lọc mới ghép page cũ), xóa ngày rồi
+  // Trang sau còn bypass validate onSubmit: BFF booking-schedule
+  // trim ngày rỗng thành undefined (route đã kiểm) nên gửi khoảng
+  // mặc định phía gốc thay vì báo chọn khoảng ngày.
+  const [appliedFilters, setAppliedFilters] = useState<{
+    ksrq: string;
+    jsrq: string;
+    ks: string;
+    ysgh: string;
+  } | null>(null);
   const seqRef = useRef(0); // dot-1692: Enter/đổi trang khi nút disabled, trang/tra cũ chậm ghi đè mới
 
-  async function fetchPage(p: number) {
+  async function fetchPage(p: number, f: { ksrq: string; jsrq: string; ks: string; ysgh: string }) {
     const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     setNote(null);
     try {
       const qs = new URLSearchParams({
-        ksrq: filters.ksrq,
-        jsrq: filters.jsrq,
+        ksrq: f.ksrq,
+        jsrq: f.jsrq,
         page: String(p),
         rows: '20',
       });
-      if (filters.ks.trim()) qs.set('ks', filters.ks.trim());
-      if (filters.ysgh.trim()) qs.set('ysgh', filters.ysgh.trim());
+      if (f.ks) qs.set('ks', f.ks);
+      if (f.ysgh) qs.set('ysgh', f.ysgh);
       const res = await fetch(`/api/sett/booking-schedule?${qs.toString()}`);
       const raw = (await res.json().catch(() => null)) as {
         ok?: unknown;
@@ -109,7 +124,7 @@ export function DoctorSchedule() {
       );
       setNote(bffNoteText(json?.note));
       setPage(p);
-      setSearched(`${formatCellValue(filters.ksrq)} → ${formatCellValue(filters.jsrq)}`);
+      setSearched(`${formatCellValue(f.ksrq)} → ${formatCellValue(f.jsrq)}`);
     } catch {
       if (seq === seqRef.current) setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
@@ -119,15 +134,24 @@ export function DoctorSchedule() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!filters.ksrq || !filters.jsrq) {
+    if (!filters.ksrq.trim() || !filters.jsrq.trim()) {
       ++seqRef.current; // dot-1692: bản tra cũ không ghi đè lỗi validate
       setLoading(false);
       setError('Chọn khoảng ngày (từ ngày – đến ngày) để xem lịch trực.');
       return;
     }
+    // dot-1963: chốt applied (đã trim như BFF route trim từng param)
+    // trước khi tra trang 1; phân trang sau đó chỉ dùng bản này.
+    const applied = {
+      ksrq: filters.ksrq.trim(),
+      jsrq: filters.jsrq.trim(),
+      ks: filters.ks.trim(),
+      ysgh: filters.ysgh.trim(),
+    };
+    setAppliedFilters(applied);
     setRows(null);
     setPagination(null);
-    await fetchPage(1);
+    await fetchPage(1, applied);
   }
 
   const totalPages =
@@ -265,13 +289,13 @@ export function DoctorSchedule() {
           ) : null}
           {totalPages !== null && totalPages > 1 ? (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <AppButton type="button" disabled={loading || page <= 1} onClick={() => fetchPage(page - 1)}>
+              <AppButton type="button" disabled={loading || page <= 1} onClick={() => appliedFilters && fetchPage(page - 1, appliedFilters)}>
                 Trang trước
               </AppButton>
               <span className="text-sm text-slate-600">
                 Trang {page}/{totalPages}
               </span>
-              <AppButton type="button" disabled={loading || page >= totalPages} onClick={() => fetchPage(page + 1)}>
+              <AppButton type="button" disabled={loading || page >= totalPages} onClick={() => appliedFilters && fetchPage(page + 1, appliedFilters)}>
                 Trang sau
               </AppButton>
             </div>
