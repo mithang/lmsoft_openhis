@@ -269,11 +269,15 @@ export function DrugUsageDictionary() {
                       // dot-1806: yfCode số/object/thiếu từ JSON cast
                       // không vỡ bảng; mã chuẩn hoá một lần cho
                       // disabled/copy/so 'Đã chép'/nhãn.
+                      // dot-1830: nhãn chỉ đọc mã đã chuẩn hoá —
+                      // yfCode boolean/mảng sai kiểu từng hiện
+                      // 'Chép mã Có'/'Chép mã 1, 2' trên nút đã
+                      // disabled; nay mã rỗng hiện 'Chép mã —'.
                       render: (r) => {
                         const code = drugUsageCode(r.yfCode);
                         return (
                           <AppButton type="button" variant="secondary" disabled={!code} onClick={() => void copyYfCode(code)}>
-                            {copiedCode !== null && copiedCode === code && !copyFailed ? 'Đã chép' : `Chép mã ${displayText(code || r.yfCode)}`}
+                            {copiedCode !== null && copiedCode === code && !copyFailed ? 'Đã chép' : `Chép mã ${displayText(code)}`}
                           </AppButton>
                         );
                       },
