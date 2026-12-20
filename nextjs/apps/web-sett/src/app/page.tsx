@@ -10,7 +10,7 @@ import { Shell } from '@/components/Shell';
 import { formatCellValue } from '@his-next/i18n';
 import { formatTextValue, intParamOf } from '@/lib/money';
 import { bffCount } from '@/lib/bff-envelope';
-import { drugCodeText, parseYplxFilter } from '@/lib/drug-usage-dict';
+import { drugCodeText, filterDrugUsage, parseYplxFilter } from '@/lib/drug-usage-dict';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 export const dynamic = 'force-dynamic';
@@ -48,7 +48,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const rawPage = typeof sp.page === 'string' ? intParamOf(sp.page, NaN) : NaN; // dot-1675: ?page=0x10 không thành trang 16
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.trunc(rawPage) : 1;
   const rowsPerPage = 10;
-  // dot-1878: ?yplx= 1 (deep-link) loc dung tay y nhu q da trim o tren.
+  // dot-1878: ?yplx= 1 (deep-link) trim nhu q o tren. dot-1895
+  // fix-forward verify dot-1878 CONDITIONAL: backend chi ap yplx khi
+  // co code (SysMedicineService.DrugUsageDic) ma dashboard goi
+  // getMediUsageList(undefined, yplx) khong code -> backend bo qua
+  // yplx, filtered cu chi loc q nen ?yplx=1 van hien tat ca loai.
+  // Loc local that o filtered ben duoi (filterDrugUsage nhu BFF
+  // drug-usage); the tong drugs.length giu tong tham chieu.
   const yplxFilter = parseYplxFilter(sp.yplx);
   const yplx = yplxFilter === '' ? undefined : Number(yplxFilter);
 
@@ -66,17 +72,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
   const formulations = formRes.status === 'fulfilled' ? formRes.value : null;
   const registrations = regRes.status === 'fulfilled' ? regRes.value : null;
-  const filtered = drugs
-    ? q
-      ? drugs.filter((r) =>
-          [r.yfmc, r.yfCode, r.py]
-            .map((v) => (typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : ''))
-            .join(' ')
-            .toLowerCase()
-            .includes(q.toLowerCase()),
-        )
-      : drugs
-    : null;
+  // dot-1895: loc local ca q + yplxFilter (xem tren) — bang/phan
+  // trang theo filtered nay, khong con phu thuoc backend ap yplx.
+  const filtered = drugs ? filterDrugUsage(drugs, q, yplxFilter) : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   const safePage = Math.min(page, totalPages);
   const pageRows = filtered ? filtered.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage) : [];
@@ -316,7 +314,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"
-                emptyDescription={q ? `Không có kết quả cho “${q}”. Thử từ khóa khác.` : 'Chưa có dữ liệu.'}
+                emptyDescription={q ? `Không có kết quả cho “${q}”. Thử từ khóa khác.` : yplxFilter ? 'Không có cách dùng thuộc loại thuốc đã chọn.' : 'Chưa có dữ liệu.'}
               />
               </div>
               <nav aria-label="Phân trang cách dùng thuốc" className="mt-4 flex items-center justify-between text-sm text-slate-700">

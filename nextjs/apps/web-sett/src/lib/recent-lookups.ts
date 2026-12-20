@@ -66,12 +66,31 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+// dot-1895: field/ywlx quanh khoang trang (entry sua tay/ban cu
+// localStorage) trim truoc khi so nhu code/name/at da trim tu
+// dot-1590 — truoc day " 1 "/" kh " bi isRecentLookup loai ca entry
+// hoac addRecentLookup lam mat ywlx/field, bam lai lich su goi sai
+// truong/loai mac dinh. Gia tri la (ke ca so/object) van khong hop le.
+function lookupFieldOf(v: unknown): LookupField | undefined {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return s === 'mzh' || s === 'kh' || s === 'zyh' ? s : undefined;
+}
+function lookupYwlxOf(v: unknown): LookupYwlx | undefined {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return s === '1' || s === '2' ? s : undefined;
+}
+/** Chuan hoa field/ywlx cua entry hop le ve ban da trim (parse/add). */
+function normalizeLookupKind(e: RecentLookup): RecentLookup {
+  const field = lookupFieldOf(e.field);
+  const ywlx = lookupYwlxOf(e.ywlx);
+  return { ...e, ...(field ? { field } : {}), ...(ywlx ? { ywlx } : {}) };
+}
+
 /** Kiểm tra 1 entry đã parse có đúng hình dạng RecentLookup không. */
 export function isRecentLookup(v: unknown): v is RecentLookup {
   if (!isRecord(v)) return false;
-  const fieldOk =
-    v.field === undefined || v.field === 'mzh' || v.field === 'kh' || v.field === 'zyh';
-  const ywlxOk = v.ywlx === undefined || v.ywlx === '1' || v.ywlx === '2';
+  const fieldOk = v.field === undefined || lookupFieldOf(v.field) !== undefined;
+  const ywlxOk = v.ywlx === undefined || lookupYwlxOf(v.ywlx) !== undefined;
   return (
     typeof v.code === 'string' &&
     v.code.trim().length > 0 &&
@@ -105,7 +124,7 @@ export function parseRecentLookups(raw: string | null): RecentLookup[] {
     const seen = new Set<string>();
     return parsed
       .filter(isRecentLookup)
-      .map((e) => ({ ...e, code: e.code.trim(), name: e.name?.trim() ?? null, at: e.at.trim() }))
+      .map((e) => normalizeLookupKind({ ...e, code: e.code.trim(), name: e.name?.trim() ?? null, at: e.at.trim() }))
       .filter((e) => {
         if (seen.has(e.code)) return false;
         seen.add(e.code);
@@ -133,7 +152,7 @@ export function loadRecentLookups(storage: StorageLike | null = browserStorage()
  * nhất rớt). Entry cũ không có field/ywlx thì giữ nguyên (không bịa field).
  */
 export function addRecentLookup(list: RecentLookup[], entry: RecentLookup): RecentLookup[] {
-  const safeList = (Array.isArray(list) ? list : []).filter(isRecentLookup);
+  const safeList = (Array.isArray(list) ? list : []).filter(isRecentLookup).map(normalizeLookupKind);
   // dot-1590: entry runtime lạ (code/name object, at không phải ngày)
   // trước đây crash .trim hoặc lưu vào localStorage rồi bị lọc khi đọc
   // lại (lịch sử biến mất im lặng). Fail-closed giữ danh sách cũ.
@@ -142,8 +161,10 @@ export function addRecentLookup(list: RecentLookup[], entry: RecentLookup): Rece
   if (!code || typeof entry.at !== 'string' || hasNonexistentIsoDate(entry.at.trim()) || hasRollingSettDateTime(entry.at.trim()) || !Number.isFinite(Date.parse(entry.at.trim()))) return safeList;
   const name = typeof entry.name === 'string' && entry.name.trim() !== '' ? entry.name.trim() : null;
   const clean: RecentLookup = { code, name, at: entry.at.trim() };
-  if (entry.field === 'mzh' || entry.field === 'kh' || entry.field === 'zyh') clean.field = entry.field;
-  if (entry.ywlx === '1' || entry.ywlx === '2') clean.ywlx = entry.ywlx;
+  const field = lookupFieldOf(entry.field);
+  if (field) clean.field = field;
+  const ywlx = lookupYwlxOf(entry.ywlx);
+  if (ywlx) clean.ywlx = ywlx;
   return [clean, ...safeList.filter((e) => e.code.trim() !== code)].slice(0, MAX_RECENT_LOOKUPS);
 }
 
