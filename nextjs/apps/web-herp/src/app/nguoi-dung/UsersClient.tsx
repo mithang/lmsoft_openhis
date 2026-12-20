@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 
@@ -67,8 +67,13 @@ export function UsersClient() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+  // dot-1922: seq chống race load — đổi bộ lọc/trang/sort liên
+  // tiếp (effect load mới dispatch trước khi load cũ về) thì
+  // response cũ về muộn không ghi đè rows/total/lỗi của lần mới.
+  const usersSeq = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++usersSeq.current;
     setRows(null);
     setLoadError(null);
     const params = new URLSearchParams({
@@ -88,9 +93,11 @@ export function UsersClient() {
             (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
         );
       }
+      if (seq !== usersSeq.current) return;
       setRows(body.data);
       setTotal(typeof body.total === 'number' ? body.total : body.data.length);
     } catch (e: unknown) {
+      if (seq !== usersSeq.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
   }, [page, pageSize, order, appliedKeyword, dept]);
@@ -207,7 +214,7 @@ export function UsersClient() {
           }}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
         >
-          Account: {order === 'asc' ? 'A → Z' : 'Z → A'}
+          Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Số dòng / trang

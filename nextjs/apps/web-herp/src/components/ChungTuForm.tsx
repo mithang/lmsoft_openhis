@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   buildChungTuPayload,
   CHUNG_TU_NUMBER_ACTION,
@@ -75,14 +75,48 @@ export function ChungTuForm({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const productSeq = useRef(0);
+  const optionsSeq = useRef(0);
+  const optionsPending = useRef(false);
+  const numberSeq = useRef(0);
+  // dot-1937: busy state khóa nút chưa đủ chống bấm đúp xếp
+  // hàng trước khi render — ref claim đồng bộ trước POST chặn
+  // lần lưu thứ hai; identity header/lines/mode tươi nhất để
+  // kết quả về muộn không reset form đã sửa tiếp lúc chờ POST,
+  // lỗi cũ không hiện ma cạnh ô mới (notice giữ nguyên).
+  const submitBusyRef = useRef(false);
+  // dot-1947: Sinh số bấm đúp xếp hàng trước khi busy khóa nút
+  // thì hai GET sinh số cùng dispatch (numberSeq chỉ bỏ hiển thị
+  // lần cũ, máy chủ vẫn cấp hai số) — ref claim đồng bộ chặn lần
+  // thứ hai; đổi mode/lưu vô hiệu lần đang chờ thì mở lại ref.
+  const numberBusyRef = useRef(false);
+  const headerRef = useRef(header);
+  headerRef.current = header;
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
 
   const loadOptions = useCallback(async (m: ChungTuMode) => {
+    // Đổi mode nhanh: response danh mục mode cũ về muộn không ghi đè
+    // phương thức của mode mới (chọn nhầm crkfs khác mode), lỗi cũ
+    // không hiện ma sau khi đã đổi mode.
+    const seq = ++optionsSeq.current;
+    optionsPending.current = true;
     try {
       const modes = rowsOf(await bffGet('StorageIOMode', { crkbz: m === 'in' ? '0' : '1' }));
+      if (seq !== optionsSeq.current) return;
       setCrkfsOptions(modes);
-      if (m === 'in') setSuppliers(rowsOf(await bffGet('SupplierSelect')));
+      if (m === 'in') {
+        const supplierRows = rowsOf(await bffGet('SupplierSelect'));
+        if (seq !== optionsSeq.current) return;
+        setSuppliers(supplierRows);
+      }
     } catch (e) {
+      if (seq !== optionsSeq.current) return;
       setError(friendlyErrorMessage(e, 'Không tải được danh mục phương thức/nhà cung cấp'));
+    } finally {
+      if (seq === optionsSeq.current) optionsPending.current = false;
     }
   }, []);
 
@@ -91,7 +125,32 @@ export function ChungTuForm({
   }, [mode, loadOptions]);
 
   function switchMode(m: ChungTuMode) {
+    // dot-1947: click đổi mode xếp hàng lúc đang lưu (nút chưa
+    // kịp khóa busy) không reset form/setBusy(false) giữa lúc
+    // chờ POST như generateNumber dot-1937 đã chặn.
+    if (submitBusyRef.current) return;
+    productSeq.current += 1;
+    setProductHits(null);
     setMode(m);
+    // Vô hiệu sinh số đang chờ của mode cũ: số phiếu nhập không lọt
+    // vào form xuất (và ngược lại); nút đổi mode disabled khi busy
+    // nên setBusy(false) ở đây không mở khóa giữa lúc đang lưu.
+    numberSeq.current += 1;
+    numberBusyRef.current = false;
+    setBusy(false);
+    // Vô hiệu lần tải danh mục đang chờ ngay đồng bộ: response
+    // mode cũ về trong khe giữa clear dưới đây và effect
+    // loadOptions(mode) dispatch sau commit không nạp lại option
+    // mode cũ dưới nhãn mode mới.
+    optionsSeq.current += 1;
+    // Xóa danh mục mode cũ: lúc chờ tải mode mới (hoặc tải lỗi)
+    // dropdown không còn option mode cũ dưới nhãn mode mới để
+    // chọn nhầm crkfs khác mode.
+    setCrkfsOptions([]);
+    setSuppliers([]);
+    // Bấm lại đúng mode hiện tại: effect không chạy lại vì mode
+    // không đổi, nên tự nạp lại danh mục vừa xóa/vô hiệu ở trên.
+    if (m === mode) void loadOptions(m);
     setHeader({ pdh: '', deliveryNo: '', crkfs: '', partnerId: '' });
     setLines([emptyChungTuLine()]);
     setNotice('');
@@ -99,34 +158,55 @@ export function ChungTuForm({
   }
 
   async function generateNumber() {
+    // dot-1937: click Sinh số xếp hàng lúc đang lưu không điền
+    // số mới vào form đang chờ POST (nút đã disabled khi busy,
+    // đây chặn khe trước khi render khóa nút).
+    if (submitBusyRef.current) return;
+    if (numberBusyRef.current) return;
+    // Bấm Sinh số hai lần sát nhau (busy chưa kịp khóa nút) hoặc đổi
+    // mode/lưu khi đang chờ: chỉ lần sinh mới nhất được điền số,
+    // lỗi cũ không hiện ma, finally cũ không tắt busy của lần mới.
+    const seq = ++numberSeq.current;
+    numberBusyRef.current = true;
     setBusy(true);
     setError('');
     try {
       const data = (await bffGet(CHUNG_TU_NUMBER_ACTION[mode])) as Row | null;
+      if (seq !== numberSeq.current) return;
       const pdh = str(data?.pdh ?? data?.message);
       if (!pdh) throw new Error('Hệ thống không trả số phiếu');
       setHeader((h) => ({ ...h, pdh }));
     } catch (e) {
+      if (seq !== numberSeq.current) return;
       setError(friendlyErrorMessage(e, 'Không sinh được số phiếu'));
     } finally {
-      setBusy(false);
+      if (seq === numberSeq.current) numberBusyRef.current = false;
+      if (seq === numberSeq.current) setBusy(false);
     }
   }
 
   async function searchProduct(lineIdx: number, keyword: string) {
+    const seq = ++productSeq.current;
     if (keyword.trim().length < 2) {
       setProductHits(null);
       return;
     }
+    // Xóa kết quả tra cũ ngay khi dispatch từ khóa mới: dropdown
+    // của từ khóa/dòng trước không còn hiện/chọn được dưới chữ
+    // đang gõ lúc chờ response (chọn nhầm vật tư của lần tra cũ).
+    setProductHits(null);
     try {
       const rows = rowsOf(await bffGet('ProductList', { keyWord: keyword.trim(), page: '1', rows: '10' }));
+      if (seq !== productSeq.current) return;
       setProductHits({ line: lineIdx, rows });
     } catch (e) {
+      if (seq !== productSeq.current) return;
       setError(friendlyErrorMessage(e, 'Không tra được vật tư'));
     }
   }
 
   function pickProduct(lineIdx: number, r: Row) {
+    productSeq.current += 1;
     setLines((ls) =>
       ls.map((l, i) =>
         i === lineIdx
@@ -149,8 +229,15 @@ export function ChungTuForm({
   }
 
   async function submit(kind: 'save' | 'temp') {
+    // dot-1937: đang lưu thì lần bấm thứ hai không validate/
+    // confirm/POST trùng, không đè notice/lỗi lần đang chờ.
+    if (submitBusyRef.current) return;
     const { payload, errors } = buildChungTuPayload(mode, header, lines);
     if (errors.length || !payload) {
+      // Vô hiệu pending search: lỗi/kết quả tra cũ không đè lỗi validate,
+      // dropdown cũ không tự mở lại sau khi đã bấm lưu.
+      productSeq.current += 1;
+      setProductHits(null);
       setError(errors.join('; '));
       setNotice('');
       return;
@@ -158,6 +245,24 @@ export function ChungTuForm({
     const action = kind === 'temp' ? 'TempInStorage' : CHUNG_TU_SAVE_ACTION[mode];
     const label = kind === 'temp' ? 'lưu tạm' : mode === 'in' ? 'lưu chứng từ nhập (chờ duyệt)' : 'lưu chứng từ xuất (chờ duyệt)';
     if (!window.confirm(`Xác nhận ${label} số ${header.pdh.trim()} với ${payload.crkdjmx.length} dòng chi tiết?`)) return;
+    // Vô hiệu pending search trước khi lưu: response tra cũ không mở lại
+    // dropdown trên form đã reset sau lưu, lỗi tra cũ không đè kết quả lưu.
+    // Vô hiệu luôn sinh số đang chờ: số cũ không điền vào form đã reset,
+    // finally của nó không tắt busy của lần lưu (submit tự tắt ở finally).
+    productSeq.current += 1;
+    numberSeq.current += 1;
+    numberBusyRef.current = false;
+    // Danh mục còn đang tải khi lưu (lưu được ở mode xuất vì crkfs
+    // không bắt buộc): vô hiệu lần tải cũ để lỗi muộn không hiện
+    // cạnh notice đã lưu, rồi nạp lại ở finally để không mất danh
+    // mục (mode không đổi được khi busy nên nạp đúng mode này).
+    const reloadOptions = optionsPending.current;
+    if (reloadOptions) optionsSeq.current += 1;
+    const capturedHeader = header;
+    const capturedLines = lines;
+    const capturedMode = mode;
+    submitBusyRef.current = true;
+    setProductHits(null);
     setBusy(true);
     setError('');
     setNotice('');
@@ -168,12 +273,25 @@ export function ChungTuForm({
           ? `Đã lưu tạm chứng từ ${header.pdh.trim()} — xem ở Chứng từ tạm lưu.`
           : `Đã lưu chứng từ ${header.pdh.trim()} — chờ duyệt ở Duyệt chứng từ.`,
       );
-      setHeader({ pdh: '', deliveryNo: '', crkfs: header.crkfs, partnerId: '' });
-      setLines([emptyChungTuLine()]);
+      // dot-1937: chỉ reset khi form còn nguyên identity lúc
+      // bấm lưu — sửa ô/thêm dòng lúc chờ POST thì giữ nguyên
+      // nội dung mới để lưu tiếp, notice đã lưu vẫn hiện.
+      if (headerRef.current === capturedHeader
+        && linesRef.current === capturedLines
+        && modeRef.current === capturedMode) {
+        setHeader({ pdh: '', deliveryNo: '', crkfs: header.crkfs, partnerId: '' });
+        setLines([emptyChungTuLine()]);
+      }
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Lưu chứng từ thất bại'));
+      if (headerRef.current === capturedHeader
+        && linesRef.current === capturedLines
+        && modeRef.current === capturedMode) {
+        setError(friendlyErrorMessage(e, 'Lưu chứng từ thất bại'));
+      }
     } finally {
+      submitBusyRef.current = false;
       setBusy(false);
+      if (reloadOptions) void loadOptions(mode);
     }
   }
 
@@ -185,10 +303,10 @@ export function ChungTuForm({
         <h2 className="font-semibold text-slate-900">Tạo chứng từ kho nhiều dòng</h2>
         {!lockMode ? (
           <>
-            <button type="button" className={mode === 'in' ? btnCls : btn2Cls} onClick={() => switchMode('in')}>
+            <button type="button" className={mode === 'in' ? btnCls : btn2Cls} disabled={busy} onClick={() => switchMode('in')}>
               Nhập kho ngoài
             </button>
-            <button type="button" className={mode === 'out' ? btnCls : btn2Cls} onClick={() => switchMode('out')}>
+            <button type="button" className={mode === 'out' ? btnCls : btn2Cls} disabled={busy} onClick={() => switchMode('out')}>
               Xuất kho ngoài
             </button>
           </>
@@ -309,7 +427,7 @@ export function ChungTuForm({
                   onChange={(e) => setLine(i, { remark: e.target.value })} /></td>
                 <td className="px-1 py-1">
                   <button type="button" className={btn2Cls} disabled={lines.length <= 1}
-                    onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
+                    onClick={() => { productSeq.current += 1; setProductHits(null); setLines((ls) => ls.filter((_, j) => j !== i)); }}>
                     Xóa dòng
                   </button>
                 </td>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -17,20 +17,35 @@ export function StockSearch() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string } | null>(null);
   const [filters, setFilters] = useState({ kf: '', productCode: '', ksrq: '', jsrq: '' });
+  const stockSeq = useRef(0);
+
+  // Sửa điều kiện lọc khi đang chờ: kết quả của bộ lọc cũ không được
+  // hiện dưới bộ lọc mới; vô hiệu pending + tắt loading ngay (finally
+  // của lần cũ bị guard nên không kẹt/không tắt loading lần mới).
+  function updateFilter(patch: Partial<typeof filters>) {
+    if (loading) {
+      stockSeq.current += 1;
+      setLoading(false);
+    }
+    setFilters((f) => ({ ...f, ...patch }));
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const seq = ++stockSeq.current;
     setLoading(true);
     setResult(null);
     try {
       const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/herp/stock?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string };
+      if (seq !== stockSeq.current) return;
       setResult(json);
     } catch {
+      if (seq !== stockSeq.current) return;
       setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
     } finally {
-      setLoading(false);
+      if (seq === stockSeq.current) setLoading(false);
     }
   }
 
@@ -42,7 +57,7 @@ export function StockSearch() {
             Kho
             <input
               value={filters.kf}
-              onChange={(e) => setFilters({ ...filters, kf: e.target.value })}
+              onChange={(e) => updateFilter({ kf: e.target.value })}
               placeholder="Mã kho hiện tại"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
@@ -51,7 +66,7 @@ export function StockSearch() {
             Mã vật tư
             <input
               value={filters.productCode}
-              onChange={(e) => setFilters({ ...filters, productCode: e.target.value })}
+              onChange={(e) => updateFilter({ productCode: e.target.value })}
               placeholder="Mã vật tư cần tra tồn kho"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
@@ -61,7 +76,7 @@ export function StockSearch() {
             <input
               type="date"
               value={filters.ksrq}
-              onChange={(e) => setFilters({ ...filters, ksrq: e.target.value })}
+              onChange={(e) => updateFilter({ ksrq: e.target.value })}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>
@@ -70,7 +85,7 @@ export function StockSearch() {
             <input
               type="date"
               value={filters.jsrq}
-              onChange={(e) => setFilters({ ...filters, jsrq: e.target.value })}
+              onChange={(e) => updateFilter({ jsrq: e.target.value })}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
           </label>

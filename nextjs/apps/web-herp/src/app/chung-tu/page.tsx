@@ -2,33 +2,35 @@ import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { ChungTuForm } from '@/components/ChungTuForm';
 import { requireOperator } from '@/lib/require-operator';
+import { CHUNG_TU_COLUMNS, CHUNG_TU_DETAIL_COLUMNS, RECEIPT_DJLX_OPTIONS, RECEIPT_SHZT_OPTIONS, herpReceiptSearchToday } from '@/lib/chung-tu';
 
 export const dynamic = 'force-dynamic';
 
 /** chung-tu — Chứng từ kho (dot-146 dữ liệu thật; dot-160 form tạo nhiều dòng). */
 export default async function Page() {
   const operator = await requireOperator();
+  // dot-1658 đúng Query.cshtml gốc: txtStartDate hôm nay 00:00,
+  // txtEndDate hôm nay+2 giờ (ô date + BFF jssj cuối ngày),
+  // initShzt mặc định Waiting=0, có ô deliveryNo Số phiếu giao
+  // hàng; trước đây ngày/shzt trống nên backend hiện mọi ngày,
+  // mọi trạng thái (trừ tạm lưu) và không lọc được deliveryNo.
+  const today = herpReceiptSearchToday(); // dot-1693 giờ Việt Nam
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <HerpGridView config={{
-        title: 'Chứng từ kho', description: 'Vấn chứng từ nhập/xuất, chi tiết, cập nhật số hóa đơn — đúng bản gốc. Tạo chứng từ nhiều dòng ở biểu mẫu dưới lưới.',
+        title: 'Chứng từ kho', description: 'Vấn chứng từ nhập/xuất, chi tiết — đúng bản gốc (truy vấn chỉ xem; bổ sung số hóa đơn ở Duyệt/Tạm lưu). Tạo chứng từ nhiều dòng ở biểu mẫu dưới lưới.',
         action: 'ReceiptMain', fixedParams: { from: 'query' }, idField: 'crkId',
         searchFields: [
-          { name: 'kssj', label: 'Từ ngày', type: 'date' }, { name: 'jssj', label: 'Đến ngày', type: 'date' },
-          { name: 'pdh', label: 'Số phiếu' }, { name: 'fph', label: 'Số hóa đơn' },
-          { name: 'djlx', label: 'Loại chứng từ', type: 'select', options: [
-            { value: '1', label: 'Nhập kho ngoài' }, { value: '2', label: 'Xuất kho ngoài' },
-            { value: '3', label: 'Xuất trực tiếp' }, { value: '4', label: 'Xuất theo phiếu lĩnh' },
-            { value: '5', label: 'Trả lại nội bộ' },
-          ] },
-          { name: 'shzt', label: 'Trạng thái duyệt', type: 'select', options: [
-            { value: '0', label: 'Chờ xử lý' }, { value: '1', label: 'Đã duyệt' },
-            { value: '2', label: 'Không duyệt' }, { value: '3', label: 'Đã hủy' },
-            { value: '4', label: 'Lưu tạm' },
-          ] },
+          { name: 'shzt', label: 'Trạng thái duyệt', type: 'select', defaultValue: '0', optionsEmptyLabel: '==Tất cả==', options: RECEIPT_SHZT_OPTIONS },
+          { name: 'kssj', label: 'Từ ngày', type: 'date', defaultValue: today }, { name: 'jssj', label: 'Đến ngày', type: 'date', defaultValue: today },
+          { name: 'fph', label: 'Số hóa đơn', placeholder: 'Số hóa đơn' },
+          { name: 'pdh', label: 'Số phiếu', placeholder: 'Số phiếu' },
+          { name: 'djlx', label: 'Loại phiếu', type: 'select', optionsEmptyLabel: 'Tất cả', options: RECEIPT_DJLX_OPTIONS },
+          { name: 'deliveryNo', label: 'Số phiếu giao hàng', placeholder: 'Số phiếu giao hàng' },
         ],
+        columns: CHUNG_TU_COLUMNS,
         detailAction: 'ReceiptDetail', detailParam: 'crkId',
-        rowActions: [{ label: 'Cập nhật số hóa đơn', action: 'UpdateReceiptFph', params: { crkmxId: 'Id' }, promptField: { name: 'fph', label: 'Số hóa đơn' } }],
+        detailColumns: CHUNG_TU_DETAIL_COLUMNS,
       }} />
       <ChungTuForm />
     </Shell>

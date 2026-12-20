@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { HerpGridView } from '@/components/HerpViews';
 import { requireOperator } from '@/lib/require-operator';
+import { DEPARTMENT_COLUMNS } from '@/lib/danh-muc-grid';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,7 @@ export default async function Page() {
         config={{
           title: 'Khoa / phòng',
           description: 'Phòng dùng trong cấp phát vật tư — đúng bản gốc.',
-          action: 'DepartmentQuery',
+          action: 'DepartmentQuery', columns: DEPARTMENT_COLUMNS,
           paged: false,
           searchFields: [{ name: 'keyword', label: 'Từ khóa khoa/phòng' }],
         }}
