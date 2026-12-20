@@ -1,9 +1,10 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { displayText, errorText, normalizeNumericCode, normalizeTestId, objectRows, safeCount } from '@/lib/text-normalize';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -21,7 +22,8 @@ export interface UserRow {
   account: string | null;
   languageType: string | null;
   locked: boolean | null;
-  zt: string | null;
+  // BFF looseStr giữ nguyên số nếu vendor trả zt dạng số (dot-114) — không khai string thuần.
+  zt: string | number | null;
 }
 
 interface ListResponse {
@@ -31,21 +33,184 @@ interface ListResponse {
   error?: string;
 }
 
+export function userCellText(v: unknown): string {
+  // dot-1756: text mảng ['Khoa','A'] từng hiện '—' (typeof object)
+  // trái displayText/catalogCellText đã nối mảng vô hướng.
+  // dot-1900: xét từng call-site text() (account/name/gh/
+  // departmentName/Code/organizeName/Id/id/topOrganizeId/
+  // languageType, BFF optStr string|null) — không ô boolean thật
+  // (locked boolean thật đi lockText riêng), nên boolean vô hướng
+  // và phần tử boolean trong mảng là sai kiểu: hiện '—'/bỏ phần tử
+  // thay 'Có'/'Không' như tên/mã thật, bảng Khoa lùi mã như
+  // deptOptionsFromRows. Mảng vô hướng còn lại vẫn nối chủ đích
+  // dot-1756; số thật kể cả 0 giữ nguyên qua displayText.
+  if (typeof v === 'boolean') return '—';
+  if (Array.isArray(v)) {
+    return displayText(v.filter((x) => typeof x !== 'boolean'));
+  }
+  return displayText(v);
+}
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  return userCellText(v);
+}
+
+/**
+ * Option dropdown khoa từ dòng thật (dot-1563): mã đệm ' KS01 '/'ks01'
+ * là MỘT khoa (lọc BFF không phân biệt hoa/thường + route trim tham
+ * số) nên dedupe theo mã trim/thường, giữ dạng mã đầu tiên đã trim;
+ * mã chỉ-khoảng-trắng không thành option trắng; tên khoa trống/đệm
+ * lùi về mã (không hiện '   (KS01)'). Trước đây option sinh từ dòng
+ * departmentCode đệm chọn vào bị route trim rồi lọc trượt chính dòng
+ * đó, và ' KS01 '/'KS01' thành 2 option cùng khoa.
+ */
+export function deptOptionsFromRows(
+  rows: Pick<UserRow, 'departmentCode' | 'departmentName'>[],
+): { code: string; name: string }[] {
+  const seen = new Map<string, { code: string; name: string }>();
+  for (const row of rows) {
+    // dot-1652: mã/tên khoa số từng vỡ .trim() cả dropdown.
+    const code =
+      typeof row.departmentCode === 'string' ||
+      (typeof row.departmentCode === 'number' &&
+        Number.isFinite(row.departmentCode))
+        ? String(row.departmentCode).trim()
+        : '';
+    // dot-1951: -Infinity (số hoặc chuỗi đệm) từng lọt thành option
+    // mã '-Infinity' vì chỉ lọc 'NaN'/'Infinity'.
+    if (
+      !code ||
+      code === 'NaN' ||
+      code === 'Infinity' ||
+      code === '-Infinity'
+    )
+      continue;
+    const key = code.toLowerCase();
+    const existing = seen.get(key);
+    if (!existing || existing.name === existing.code) {
+      // dot-1756: tên khoa mảng vô hướng nối như ô hiển thị thay vì
+      // lùi về mã; object/boolean vẫn lùi mã như cũ.
+      const name =
+        typeof row.departmentName === 'string' ||
+        (typeof row.departmentName === 'number' &&
+          Number.isFinite(row.departmentName))
+          ? String(row.departmentName).trim()
+          : Array.isArray(row.departmentName)
+            ? userCellText(row.departmentName).replace(/^—$/, '')
+            : '';
+      // dot-1951: dòng trùng mã (đệm/hoa-thường) đến sau có tên
+      // thật từng bị dedupe bỏ qua, option giữ tên lùi mã của dòng
+      // đầu; nâng tên thật, giữ dạng mã đầu tiên đã trim.
+      if (name) seen.set(key, { code: existing?.code ?? code, name });
+      else if (!existing) seen.set(key, { code, name: code });
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+}
+
+/** Nhãn zt dùng chung danh sách/chi tiết: trim mã đệm, trống -> '' (không hiện hậu tố rỗng).
+ * dot-1548: zt có thể là SỐ (BFF looseStr, test dot-114 khóa zt:1) nên
+ * String(...) trước trim — (zt ?? '').trim() vỡ cả list/detail khi zt số. */
+export function ztLabel(zt: unknown): string {
+  // dot-1607: zt NaN/Infinity không hiện hậu tố 'Trạng thái NaN'.
+  // dot-1662: zt boolean/object từng hiện 'Trạng thái true'/
+  // '[object Object]'.
+  if (
+    typeof zt !== 'string' &&
+    !(typeof zt === 'number' && Number.isFinite(zt))
+  ) {
+    return '';
+  }
+  const code = String(zt).trim();
+  if (code === '') return '';
+  // dot-1743: zt '01'/'00'/'1.0' là trạng thái thật, không phải lạ.
+  if (normalizeNumericCode(code) === '1') return 'Đang dùng';
+  if (normalizeNumericCode(code) === '0') return 'Ngừng dùng';
+  return `Trạng thái ${code}`;
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
-export function lockText(locked: boolean | null): string {
-  if (locked === true) return 'Đã khóa';
-  if (locked === false) return 'Không khóa';
+export function lockText(locked: unknown): string {
+  // dot-1662: locked 1/0/'true'/'false' từ vendor đổi kiểu từng
+  // hiện 'Không rõ' dù trạng thái khóa đọc được.
+  if (locked === true || locked === 1) return 'Đã khóa';
+  if (locked === false || locked === 0) return 'Không khóa';
+  if (typeof locked === 'string') {
+    const code = locked.trim().toLowerCase();
+    if (normalizeNumericCode(code) === '1' || code === 'true') return 'Đã khóa';
+    if (normalizeNumericCode(code) === '0' || code === 'false') return 'Không khóa';
+  }
   return 'Không rõ';
 }
 
-function shortOrgId(organizeId: string | null): string {
-  if (!organizeId) return '—';
-  return organizeId.length > 13 ? `${organizeId.slice(0, 8)}…` : organizeId;
+/**
+ * Link chi tiết người dùng (dot-1578): account đệm trim; account
+ * trống/trắng -> null (không link chết /nguoi-dung/ hay /%20%20).
+ */
+export function userDetailHref(account: unknown): string | null {
+  const a =
+    typeof account === 'string' ||
+    (typeof account === 'number' && Number.isFinite(account))
+      ? String(account).trim()
+      : '';
+  return a === '' ? null : `/nguoi-dung/${encodeURIComponent(a)}`;
+}
+
+/** Khóa dòng người dùng: account/id đệm trim, trắng lùi chỉ số. */
+export function userRowKey(
+  row: Pick<UserRow, 'account' | 'id'>,
+  index: number,
+): string {
+  const keyText = (v: unknown): string =>
+    // dot-1756: account/id NaN/Infinity từng thành khóa 'NaN' trùng
+    // mọi dòng sai kiểu như catalogRowKey dot-1662.
+    typeof v === 'string' ||
+    (typeof v === 'number' && Number.isFinite(v))
+      ? String(v).trim()
+      : '';
+  return keyText(row.account) || keyText(row.id) || String(index);
+}
+
+function shortOrgId(organizeId: unknown): string {
+  const id =
+    typeof organizeId === 'string' ||
+    (typeof organizeId === 'number' && Number.isFinite(organizeId))
+      ? String(organizeId).trim()
+      : '';
+  if (!id) return '—';
+  return id.length > 13 ? `${id.slice(0, 8)}…` : id;
+}
+
+/**
+ * Offset trang tiếp theo để gom dropdown khoa (dot-1690, sửa dot-1704):
+ * route cap limit 100 nên trước đây chỉ 100 user đầu được xét — khoa
+ * chỉ có user từ vị trí 101 trở đi không bao giờ vào dropdown. Gom
+ * tiếp tới khi đủ total hoặc trần 1000 (cùng trần BFF lọc khoa
+ * DEPT_FILTER_FETCH_LIMIT).
+ * dot-1704 (verify dot-1690 §3): BFF đã lọc dòng null/vô hướng của
+ * vendor trước khi trả nên trang vendor đủ 100 dòng có thể về client
+ * chỉ 98 (hoặc 0) dòng — coi trang ngắn là hết dữ liệu từng dừng gom
+ * sớm, khoa ở trang sau vẫn thiếu dù total còn. Offset là cửa sổ
+ * phía vendor [offset, offset+limit) nên bước tiếp luôn là
+ * offset+limit bất kể số dòng lọc còn lại (pageRows chỉ giữ trong
+ * chữ ký để caller/test cũ rõ ngữ cảnh); dừng khi cửa sổ kế chạm
+ * min(total, cap). Total hỏng caller đã lùi về offset+số dòng trả
+ * nên vẫn dừng như cũ; total khai lớn giả + trang rỗng vẫn bị trần
+ * cap chặn (tối đa cap/limit fetch), không lặp vô hạn.
+ */
+export function deptOptionsNextOffset(
+  currentOffset: number,
+  total: number,
+  pageRows: number,
+  limit = 100,
+  cap = 1000,
+): number | null {
+  void pageRows;
+  if (!Number.isFinite(total) || !Number.isFinite(currentOffset)) return null;
+  const lim = Number.isFinite(limit) && limit > 0 ? Math.trunc(limit) : 100;
+  const ceiling = Number.isFinite(cap) && cap > 0 ? Math.trunc(cap) : 1000;
+  const next = Math.max(0, Math.trunc(currentOffset)) + lim;
+  if (next >= Math.min(Math.trunc(total), ceiling)) return null;
+  return next;
 }
 
 const PAGE_SIZES = [5, 10] as const;
@@ -64,11 +229,20 @@ export function UsersClient() {
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [dept, setDept] = useState('');
   const [deptOptions, setDeptOptions] = useState<{ code: string; name: string }[]>([]);
+  // dot-1964: gom dropdown khoa lỗi giữa chừng từng break im lặng —
+  // khoa thiếu khỏi dropdown mà không dấu hiệu/thử lại (chỉ tải 1
+  // lần lúc mount); cờ lỗi + nonce để thử lại riêng phần khoa.
+  const [deptOptionsError, setDeptOptionsError] = useState(false);
+  const [deptReloadNonce, setDeptReloadNonce] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
+  // dot-1631: đổi khoa/trang/thứ tự nhanh, response cũ về muộn từng
+  // ghi đè danh sách mới (rows/total lệch trang đang xem).
+  const seqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setRows(null);
     setLoadError(null);
     const params = new URLSearchParams({
@@ -82,16 +256,22 @@ export function UsersClient() {
     try {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
-      if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+      if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) {
         throw new Error(
-          body?.error ??
-            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          errorText(
+            r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
+            body?.error,
+          ),
         );
       }
-      setRows(body.data);
-      setTotal(typeof body.total === 'number' ? body.total : body.data.length);
+      if (seq !== seqRef.current) return;
+      const rows = objectRows<UserRow>(body.data);
+      setRows(rows);
+      setTotal(safeCount(body.total, rows.length));
     } catch (e: unknown) {
-      setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
+      if (seq === seqRef.current) {
+        setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
+      }
     }
   }, [page, pageSize, order, appliedKeyword, dept]);
 
@@ -99,34 +279,57 @@ export function UsersClient() {
     void load();
   }, [load]);
 
-  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về (1 lần, limit lớn).
+  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về.
+  // dot-1690: phân trang gom tới total/trần 1000 thay vì chỉ 100
+  // user đầu (khoa của user thứ 101+ từng thiếu khỏi dropdown).
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc', { credentials: 'same-origin' })
-      .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as ListResponse | null;
-        if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
-        const seen = new Map<string, string>();
-        for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
-          }
-        }
-        if (!cancelled) {
-          setDeptOptions(
-            [...seen.entries()]
-              .map(([code, name]) => ({ code, name }))
-              .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
+    void (async () => {
+      const collected: UserRow[] = [];
+      let failed = false;
+      let offset: number | null = 0;
+      while (offset !== null && !cancelled) {
+        try {
+          const r = await fetch(
+            `/api/nguoi-dung?offset=${offset}&limit=100&sort=Account&order=asc`,
+            { credentials: 'same-origin' },
           );
+          const body = (await r.json().catch(() => null)) as ListResponse | null;
+          if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) { failed = true; break; }
+          const pageRows = objectRows<UserRow>(body.data);
+          collected.push(...pageRows);
+          // dot-1704: bước theo cửa sổ vendor offset+100, không theo
+          // số dòng BFF trả (đã lọc null nên có thể <100 dù chưa hết);
+          // total hỏng lùi offset+số dòng -> dừng như cũ.
+          offset = deptOptionsNextOffset(
+            offset,
+            safeCount(body.total, offset + body.data.length),
+            body.data.length,
+          );
+        } catch {
+          failed = true;
+          break;
         }
-      })
-      .catch(() => undefined);
+      }
+      if (!cancelled) {
+        if (collected.length > 0) {
+          setDeptOptions(deptOptionsFromRows(collected));
+        }
+        setDeptOptionsError(failed);
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [deptReloadNonce]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  // dot-1619: tổng co lại (lọc/xóa) làm page vượt cuối hiện
+  // 'Trang 999/5' + bảng rỗng; kẹp về trang cuối và tải lại.
+  useEffect(() => {
+    if (rows !== null && page > totalPages) setPage(totalPages);
+  }, [rows, page, totalPages]);
 
   const deptLabel = useMemo(() => {
     if (!dept) return '';
@@ -158,13 +361,24 @@ export function UsersClient() {
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          setAppliedKeyword(keyword);
+          // dot-1951: applied từng giữ đệm thô (' a ' khác 'a' nên
+          // tải lại cùng truy vấn) và nộp lại đúng từ khóa ở trang
+          // 1 không đổi state nên không thử lại được; trim khi áp,
+          // trùng hẳn thì tải thẳng.
+          const q = keyword.trim();
+          if (q === appliedKeyword.trim() && page === 1) {
+            void load();
+            return;
+          }
+          setAppliedKeyword(q);
           setPage(1);
         }}
       >
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
           Tìm kiếm theo tên nhân viên / mã tài khoản
           <input
+            name="keyword"
+            aria-label="Tìm kiếm theo tên nhân viên / mã tài khoản"
             data-testid="nguoi-dung-search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -175,6 +389,8 @@ export function UsersClient() {
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Khoa
           <select
+            name="departmentCode"
+            aria-label="Khoa"
             data-testid="nguoi-dung-dept"
             value={dept}
             onChange={(e) => {
@@ -184,13 +400,26 @@ export function UsersClient() {
             className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           >
             <option value="">Tất cả khoa</option>
-            {deptOptions.map((d) => (
-              <option key={d.code} value={d.code}>
+            {deptOptions.map((d, di) => (
+              <option key={`${d.code}-${di}`} value={d.code}>
                 {d.name} ({d.code})
               </option>
             ))}
           </select>
         </label>
+        {deptOptionsError ? (
+          <span className="flex items-center gap-2 text-sm text-red-700" role="alert">
+            Chưa tải đủ danh sách khoa.
+            <button
+              type="button"
+              data-testid="nguoi-dung-dept-retry"
+              onClick={() => { setDeptOptionsError(false); setDeptReloadNonce((n) => n + 1); }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-red-300 px-3 text-sm font-medium text-red-800 hover:bg-red-50"
+            >
+              Thử lại khoa
+            </button>
+          </span>
+        ) : null}
         <button
           type="submit"
           data-testid="nguoi-dung-search-btn"
@@ -212,6 +441,8 @@ export function UsersClient() {
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Số dòng / trang
           <select
+            name="pageSize"
+            aria-label="Số dòng / trang"
             data-testid="nguoi-dung-pagesize"
             value={pageSize}
             onChange={(e) => {
@@ -242,31 +473,38 @@ export function UsersClient() {
             {
               key: 'account',
               header: 'Tài khoản',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
-                  data-testid={`nguoi-dung-row-${r.account ?? ''}`}
-                  className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
-                >
-                  {text(r.account)}
-                </Link>
-              ),
+              render: (r: UserRow) => {
+                const href = userDetailHref(r.account);
+                return href ? (
+                  <Link prefetch={false}
+                    href={href}
+                    data-testid={`nguoi-dung-row-${normalizeTestId(text(r.account), 'row')}`}
+                    className="font-mono text-[13px] font-medium text-teal-800 underline hover:text-teal-900"
+                  >
+                    {text(r.account)}
+                  </Link>
+                ) : (
+                  text(r.account)
+                );
+              },
             },
             { key: 'name', header: 'Tên nhân viên', render: (r: UserRow) => text(r.name) },
             {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                r.departmentName ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                text(r.departmentName) !== '—'
+                  ? `${text(r.departmentName)} (${text(r.departmentCode)})`
+                  : text(r.departmentCode),
             },
             {
               key: 'org',
               header: 'Tổ chức',
               render: (r: UserRow) =>
-                r.organizeName ? (
-                  r.organizeName
+                text(r.organizeName) !== '—' ? (
+                  text(r.organizeName)
                 ) : (
-                  <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
+                  <span title={text(r.organizeId)} className="font-mono text-[13px]">
                     {shortOrgId(r.organizeId)}
                   </span>
                 ),
@@ -277,25 +515,30 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt !== null && r.zt !== undefined && r.zt !== '' ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {ztLabel(r.zt) ? ` (${ztLabel(r.zt)})` : ''}
                 </span>
               ),
             },
             {
               key: 'detail',
               header: '',
-              render: (r: UserRow) => (
-                <Link prefetch={false}
-                  href={`/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
-                >
-                  Xem chi tiết
-                </Link>
-              ),
+              render: (r: UserRow) => {
+                const href = userDetailHref(r.account);
+                return href ? (
+                  <Link prefetch={false}
+                    href={href}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                  >
+                    Xem chi tiết
+                  </Link>
+                ) : (
+                  '—'
+                );
+              },
             },
           ]}
           rows={rows}
-          getRowKey={(row) => row.account ?? row.id ?? ''}
+          getRowKey={(row, i) => userRowKey(row, i)}
           emptyTitle={appliedKeyword.trim() || dept ? 'Không tìm thấy người dùng nào' : 'Chưa có người dùng nào'}
           emptyDescription={
             appliedKeyword.trim() || dept
@@ -306,12 +549,12 @@ export function UsersClient() {
       </div>
 
       <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="nguoi-dung-pagination">
-        Trang {page} / {totalPages} — tổng {total} người dùng.
+        Trang {safePage} / {totalPages} — tổng {total} người dùng.
         <button
           type="button"
           data-testid="nguoi-dung-prev"
-          disabled={page <= 1}
-          onClick={() => setPage(page - 1)}
+          disabled={safePage <= 1}
+          onClick={() => setPage(safePage - 1)}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
         >
           Trang trước
@@ -319,8 +562,8 @@ export function UsersClient() {
         <button
           type="button"
           data-testid="nguoi-dung-next"
-          disabled={page >= totalPages}
-          onClick={() => setPage(page + 1)}
+          disabled={safePage >= totalPages}
+          onClick={() => setPage(safePage + 1)}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
         >
           Trang sau

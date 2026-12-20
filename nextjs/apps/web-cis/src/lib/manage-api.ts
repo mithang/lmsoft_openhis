@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { authCenterUrl, manageApiUrl } from './env';
-import { decodeJwtExp } from './user-token';
+import { tokenCacheExpiresAtMs } from './user-token';
+import { stripCisSensitive } from './cis-sensitive';
+import { firstNonBlank, normalizeNumericCode, normalizeOptBool, parseDecimalNumber, searchText } from './text-normalize';
 
 /**
  * Client BFF gọi WebAPI.Manage 8016 — dot-72 #89: tra cứu LIS / PACS thật
@@ -49,7 +51,8 @@ export const MANAGE_TOKEN_TARGET = 'API.Manage';
 /** Tổ chức demo — giá trị mặc định đã probe (dùng khi session thiếu TopOrganizeId). */
 export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
-const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+// dot-1607: token đệm trim, trắng bị chặn (trước qua min(1) rồi Bearer đệm/trắng).
+const AppTokenSchema = z.object({ Token: z.string().trim().min(1) }).passthrough();
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
@@ -68,18 +71,29 @@ interface CachedAppToken {
   expiresAtMs: number;
 }
 let cachedAppToken: CachedAppToken | null = null;
+let appTokenInflight: Promise<string> | null = null;
 
-/** App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+/** App-token target API.Manage; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s).
+ * dot-1619: gộp xin song song + hạn cache tokenCacheExpiresAtMs như catalog. */
 export async function getAppToken(): Promise<string> {
+  // dot-1767: prune token hết hạn ngay khi vào như catalog/user-token.
+  if (cachedAppToken && cachedAppToken.expiresAtMs <= Date.now()) cachedAppToken = null;
   if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
-  const res = await authClient().post(
-    '/api/Auth/GetAppToken',
-    { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
-    AppTokenSchema,
-  );
-  const exp = decodeJwtExp(res.Token);
-  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
-  return res.Token;
+  if (appTokenInflight) return appTokenInflight;
+  appTokenInflight = (async (): Promise<string> => {
+    const res = await authClient().post(
+      '/api/Auth/GetAppToken',
+      { AppId: MANAGE_APP_ID, Data: MANAGE_TOKEN_TARGET },
+      AppTokenSchema,
+    );
+    cachedAppToken = { token: res.Token, expiresAtMs: tokenCacheExpiresAtMs(res.Token) };
+    return res.Token;
+  })();
+  try {
+    return await appTokenInflight;
+  } finally {
+    appTokenInflight = null;
+  }
 }
 
 /** Timestamp envelope vendor: "yyyy-MM-dd HH:mm:ss" (đúng format probe đã gọi thành công). */
@@ -90,12 +104,19 @@ export function formatManageTimestamp(d = new Date()): string {
 
 /** Envelope `RequestBus<T>` gửi WebAPI.Manage. */
 export function manageEnvelope<T>(data: T, organizeId: string) {
-  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data };
+  // dot-1607: OrganizeId đệm trim như catalogEnvelope dot-1563.
+  return { AppId: MANAGE_APP_ID, OrganizeId: organizeId.trim(), Timestamp: formatManageTimestamp(), Data: data };
 }
 
-async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, organizeId: string): Promise<T> {
+async function callManage<T>(
+  path: string,
+  data: unknown,
+  // dot-1652: schema có transform kiểu số<->chuỗi nên Input khác Output.
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  organizeId: string,
+): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(path, manageEnvelope(data, organizeId), schema, {
+  return manageClient().post(path, manageEnvelope(data, organizeId), schema as z.ZodType<T>, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
@@ -110,8 +131,42 @@ async function callManage<T>(path: string, data: unknown, schema: z.ZodType<T>, 
 // PacsDept.yjbz là boolean thật, mzzybz là number; LisFeeItem.money là number.
 // ---------------------------------------------------------------------------
 
-const nullableStr = z.string().nullable().optional();
-const nullableNum = z.number().nullable().optional();
+// dot-1652: field mã/tên/số của vendor đổi kiểu số<->chuỗi giữa các
+// endpoint (E4/E5 int, HisPatientInfo string, Yzzt/Yzlx int) từng
+// làm schema ném vỡ cả danh sách vì 1 dòng; ép về đúng kiểu dùng.
+const nullableStr = z
+  .unknown()
+  .optional()
+  .transform((v) =>
+    // dot-1756: object/mảng thành thiếu như boolean dot-1662,
+    // không ném vỡ cả danh sách vì 1 dòng sai kiểu.
+    typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+const nullableNum = z
+  .unknown()
+  .optional()
+  .transform((v) => {
+    // dot-1756: '+5'/'.5'/'5.' đọc được; boolean/object -> null.
+    return parseDecimalNumber(v);
+  });
+
+// dot-1756: field vô hướng giữ nguyên string/number (Sex/TotalFee/
+// ZdOrder/ZdType) từng ném vỡ cả danh sách khi vendor trả boolean/
+// object; sai kiểu thành null như thiếu, consumer đã fail-closed.
+const looseScalar = z
+  .unknown()
+  .optional()
+  .transform((v) =>
+    v === undefined
+      ? undefined
+      : typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? v
+        : null,
+  );
 
 /** Khoa HIS — ep01 (18 dòng). */
 export const HisDeptSchema = z
@@ -248,7 +303,8 @@ export const PacsDeptSchema = z
     OrganizeId: nullableStr,
     ks: nullableStr,
     ksmc: nullableStr,
-    yjbz: z.boolean().nullable().optional(),
+    // dot-1756: dùng chung normalizeOptBool (đệm/'01'/'+1'/'1.0'/'-0').
+    yjbz: z.unknown().optional().transform((v) => normalizeOptBool(v)),
     mzzybz: nullableNum,
     zt: nullableStr,
   })
@@ -311,11 +367,12 @@ export async function getLisFeeItem(organizeId: string): Promise<LisFeeItem[]> {
 }
 
 export async function getPacsDept(keyword: string, organizeId: string): Promise<PacsDept[]> {
-  return callManage('/api/pacs/PacsDeptQuery', { keyword }, z.array(PacsDeptSchema), organizeId);
+  // dot-1607: keyword đệm/trắng trim trước upstream như lọc BFF-side.
+  return callManage('/api/pacs/PacsDeptQuery', { keyword: keyword.trim() }, z.array(PacsDeptSchema), organizeId);
 }
 
 export async function getPacsDoc(keyword: string, organizeId: string): Promise<PacsDoc[]> {
-  return callManage('/api/pacs/PacsDocQuery', { keyword }, z.array(PacsDocSchema), organizeId);
+  return callManage('/api/pacs/PacsDocQuery', { keyword: keyword.trim() }, z.array(PacsDocSchema), organizeId);
 }
 
 // ---------------------------------------------------------------------------
@@ -349,21 +406,34 @@ export function filterByKeyword<T extends Record<string, unknown>>(
   keyword: string,
   fields: readonly string[],
 ): T[] {
-  const kw = keyword.trim().toLowerCase();
+  // dot-1607: gộp khoảng trắng liên tiếp hai phía (searchText) —
+  // 'khoa  noi' từng trượt 'Khoa Noi'.
+  const kw = searchText(keyword);
   if (!kw) return rows;
   return rows.filter((row) =>
     fields.some((f) => {
       const v = row[f];
-      return v !== null && v !== undefined && String(v).toLowerCase().includes(kw);
+      return v !== null && v !== undefined && searchText(v).includes(kw);
     }),
   );
 }
 
-/** Phân trang server-side: page>=1, pageSize 1..100. Trả {data, total, count}. */
+/** Phân trang server-side: page>=1, pageSize 1..100. Trả {data, total, count}.
+ * dot-1376: strip denylist ở trang trả browser (sau lọc keyword BFF-side nên
+ * tìm theo BRSFZH vẫn chạy server-side; BRSFZH/BRLXDH/BRTXDZ/RYLXDH/mobile/
+ * OrganizeId PACS không còn lọt payload — không cột hiển thị nào dùng). */
 export function paginateRows<T>(rows: T[], page: number, pageSize: number): { data: T[]; total: number; count: number } {
   const total = rows.length;
-  const start = (page - 1) * pageSize;
-  const data = rows.slice(start, start + pageSize);
+  // dot-1619: page/pageSize thập phân/NaN/Infinity/<=0 ở tầng lib từng
+  // slice từ cuối (page=0 -> start âm) hoặc rỗng lệch; chuẩn hoá số
+  // nguyên, pageSize kẹp 1..100 đúng contract. Trang vượt cuối vẫn
+  // trả rỗng (contract dot-72 giữ nguyên, không kẹp trang cuối).
+  const safePage = Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1;
+  const safeSize = Number.isFinite(pageSize)
+    ? Math.min(100, Math.max(1, Math.trunc(pageSize)))
+    : 1;
+  const start = (safePage - 1) * safeSize;
+  const data = stripCisSensitive(rows.slice(start, start + safeSize));
   return { data, total, count: data.length };
 }
 
@@ -373,17 +443,45 @@ interface CachedFullList {
   fetchedAtMs: number;
 }
 const fullListCache = new Map<string, CachedFullList>();
+const fullListInflight = new Map<string, Promise<unknown[]>>();
 
 /**
  * Lấy full list có cache 60s (chỉ dùng cho bảng lớn HisDiagnose/HisOperation).
  * Cache key = tên action + OrganizeId; hết 60s gọi lại 8016.
+ * dot-1619: key đệm trim (cùng bảng/tổ chức không thành 2 cache),
+ * key trắng không dùng cache chung, và gộp loader song song cùng key
+ * (bảng 37.781 dòng từng tải 2 lần khi 2 request cùng lúc cache lạnh).
  */
 export async function getCachedFullList<T>(key: string, loader: () => Promise<T[]>): Promise<T[]> {
-  const cached = fullListCache.get(key);
+  const cacheKey = key.trim();
+  if (!cacheKey) return loader();
+  // dot-1756: prune full-list hết TTL khi vào — loader lỗi từng giữ
+  // bảng 37.781 dòng hết hạn vô hạn vì prune chỉ chạy sau khi tải xong.
+  for (const [k, v] of fullListCache) {
+    if (Date.now() - v.fetchedAtMs >= FULL_LIST_TTL_MS) fullListCache.delete(k);
+  }
+  const cached = fullListCache.get(cacheKey);
   if (cached && Date.now() - cached.fetchedAtMs < FULL_LIST_TTL_MS) return cached.rows as T[];
-  const rows = await loader();
-  fullListCache.set(key, { rows, fetchedAtMs: Date.now() });
-  return rows;
+  const pending = fullListInflight.get(cacheKey);
+  if (pending) return pending as Promise<T[]>;
+  const promise = (async (): Promise<T[]> => {
+    const rows = await loader();
+    // dot-1652: dọn full-list hết TTL mỗi lần ghi — key theo tổ chức
+    // từng giữ bảng 37.781 dòng của mọi tổ chức đã qua vô hạn.
+    for (const [k, v] of fullListCache) {
+      if (Date.now() - v.fetchedAtMs >= FULL_LIST_TTL_MS) fullListCache.delete(k);
+    }
+    fullListCache.set(cacheKey, { rows, fetchedAtMs: Date.now() });
+    return rows;
+  })();
+  fullListInflight.set(cacheKey, promise as Promise<unknown[]>);
+  try {
+    return await promise;
+  } finally {
+    if (fullListInflight.get(cacheKey) === (promise as Promise<unknown[]>)) {
+      fullListInflight.delete(cacheKey);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -393,7 +491,7 @@ export async function getCachedFullList<T>(key: string, loader: () => Promise<T[
 // CONCAT(float ypjl, dw); DeptName null thật ở demo (zxksdm không join
 // được); tên y lệnh tiếng Trung giữ nguyên văn, không dịch.
 // Trạng thái Yzzt theo EnumYzzt (HisEnum.cs): 0 Chờ duyệt, 1 Duyệt,
-// 2 Thực hiện, 3 DC, 4 Dừng. Lọc yzlx ở service: cq → Yzlb='Dài hạn',
+// 2 Thực hiện, 3 đã lệnh dừng/hủy (DC gốc, rút lại được), 4 Dừng. Lọc yzlx ở service: cq → Yzlb='Dài hạn',
 // ls → 'Tạm thời', dr → CreateTime hôm nay, zx → Yzzt=2; y lệnh XN/KT
 // (yzlx 6/7) bị service `delete ... where yzlx='6' or yzlx='7'` —
 // không bao giờ hiện ở trang này.
@@ -414,7 +512,7 @@ export const DoctorAdviceSchema = z
     Tzsj: nullableStr,
     Tzr: nullableStr,
     Zxr: nullableStr,
-    Yzzt: z.number().nullable().optional(),
+    Yzzt: nullableNum,
     Shsj: nullableStr,
     Zxsj: nullableStr,
     DeptName: nullableStr,
@@ -437,40 +535,104 @@ export const DOCTOR_ADVICE_TABS: { value: DoctorAdviceYzlx; label: string }[] = 
   { value: 'zx', label: 'Đã thực hiện' },
 ];
 
-/** Nhãn trạng thái y lệnh — đúng EnumYzzt (HisEnum.cs) + Description vendor. */
+/**
+ * Nhãn trạng thái y lệnh cho bộ lọc/chú thích — EnumYzzt gốc
+ * (EnumDBzy.cs/HisEnum.cs): 0 Chờ duyệt, 1 Duyệt, 2 Thực hiện,
+ * 3 DC, 4 Dừng. dot-1476: mã 3 không hiện thô "DC" nữa — gốc CIS
+ * (AdviceList.cshtml) không bao giờ hiện "DC" ở cột trạng thái:
+ * y lệnh đã ra lệnh dừng/hủy nhưng rút lại được (Advicedc khôi phục
+ * Duyệt/Thực hiện, xóa giờ dừng), nên nhãn lọc là "Đã lệnh dừng/hủy"
+ * và ô bảng hiện theo yzztLabel có ngữ cảnh dòng bên dưới.
+ */
 export const YZZT_LABELS: Record<number, string> = {
   0: 'Chờ duyệt',
   1: 'Duyệt',
   2: 'Thực hiện',
-  3: 'DC',
+  3: 'Đã lệnh dừng/hủy',
   4: 'Dừng',
 };
-export function yzztLabel(v: number | null | undefined): string {
-  if (v === null || v === undefined) return 'Không rõ';
+
+/**
+ * Nhãn trạng thái 1 dòng y lệnh — đúng formatter gốc CIS
+ * (AdviceList/ZyyzQueryAdviceList/MedicalorderQuery.cshtml):
+ * mã 3 (đã lệnh dừng/hủy, rút lại được) hiện "Thực hiện" nếu đã có
+ * giờ thực hiện cuối, chưa có thì "Duyệt"; mã 4 (TZ) đúng nhánh gốc
+ * `yzlb == "Dài hạn"` → "Dừng", còn lại (else: "Tạm thời" và mọi
+ * Yzlb lạ/thiếu mà dot-1491 giữ nguyên văn ở tab dr/zx) → "Hủy bỏ"
+ * (dot-1507: trước đây đảo nhánh, Yzlb lạ mặc định "Dừng" trái gốc).
+ * Không có ngữ cảnh dòng thì dùng nhãn lọc/chú thích ở trên.
+ * Giá trị mã và Yzlb của dòng không đổi.
+ */
+export function yzztLabel(
+  v: number | string | null | undefined,
+  row?: { Yzlb?: string | null; Zxsj?: string | null },
+): string {
+  // dot-1619: Yzzt NaN/Infinity hiện 'Không rõ' thay 'Không rõ (NaN)'.
+  // dot-1662: Yzzt chuỗi số ('3') từng mất ngữ cảnh dòng mã 3/4;
+  // boolean/object không phải mã trạng thái.
+  // dot-1743: '+3'/'3.0'/'3.' là mã 3 như '03' đã nhận.
+  const codeText = normalizeNumericCode(v);
+  const code = /^-?\d+$/.test(codeText)
+    ? Number(codeText)
+    : typeof v === 'number' && Number.isFinite(v)
+      ? v
+      : NaN;
+  if (!Number.isFinite(code)) return 'Không rõ';
+  v = code;
+  // dot-1607: Zxsj chỉ-khoảng-trắng = chưa thực hiện (trước truthy nên
+  // hiện 'Thực hiện'); Yzlb đệm trim trước so nhánh gốc.
+  if (row && v === 3) return firstNonBlank(row.Zxsj) ? 'Thực hiện' : 'Duyệt';
+  if (row && v === 4) return firstNonBlank(row.Yzlb) === 'Dài hạn' ? 'Dừng' : 'Hủy bỏ';
   return YZZT_LABELS[v] ?? `Không rõ (${v})`;
 }
 
 /** Lọc theo trạng thái Yzzt (BFF-side, trên dữ liệu 1 tab đã lấy về). */
 export function filterByYzzt(rows: DoctorAdvice[], yzzt: number | null): DoctorAdvice[] {
   if (yzzt === null) return rows;
-  return rows.filter((r) => r.Yzzt === yzzt);
+  // dot-1743: Yzzt chuỗi '04'/'+4' từng bị lọc trượt dù nhãn đọc được.
+  return rows.filter((r) => normalizeNumericCode(r.Yzzt) === String(yzzt));
 }
 
 /**
- * Chuẩn hóa `Yzlb` trả về (dot-101, verify live): service trả Yzlb bị lỗi
- * mã hóa — `ạ` (U+1EA1) thành `?`, vd `'Dài h?n'` thay vì `'Dài hạn'`
- * (cùng họ lỗi mojibake C-G39-2). Theo SQL service, Yzlb HOÀN TOÀN xác
- * định bởi yzlx đã hỏi (cq → 'Dài hạn', ls → 'Tạm thời'; dr/zx cũng chỉ
- * trả 2 giá trị này), nên BFF thay bằng nhãn chuẩn của tab đã hỏi thay vì
- * hiện ký tự lỗi cho người dùng. Giá trị lạ khác giữ nguyên văn.
+ * Chuẩn hóa `Yzlb` trả về (dot-101, verify live; dot-1491 sửa cách chuẩn
+ * hóa): service trả Yzlb bị lỗi mã hóa — `ạ` (U+1EA1) thành `?`, vd
+ * `'Dài h?n'` thay vì `'Dài hạn'` (cùng họ lỗi mojibake C-G39-2).
+ * Sửa mojibake THEO GIÁ TRỊ GỐC từng dòng, KHÔNG ghi đè nhãn tab: SQL
+ * service gộp #yzdata = 'Dài hạn' (zy_cqyz) ∪ 'Tạm thời' (zy_lsyz) rồi
+ * mới lọc — cq theo yzlb='Dài hạn', ls theo yzlb='Tạm thời', nhưng dr
+ * lọc CreateTime hôm nay và zx lọc Yzzt=2 nên 2 tab này chứa CẢ HAI
+ * loại. Ghi đè nhãn tab ('Hôm nay'/'Đã thực hiện') làm mất 'Tạm thời'
+ * nên yzztLabel mã 4 hiện 'Dừng' thay 'Hủy bỏ', trái formatter gốc
+ * AdviceList.cshtml (yzzt TZ: yzlb='Dài hạn' → 'Dừng', còn lại →
+ * 'Hủy bỏ'). Khớp khung 2 literal gốc với `?`/`�` thay ký tự có dấu bị
+ * lỗi (ạ/ờ) hoặc mất dấu → trả literal chuẩn. Giá trị lạ/thiếu: cq/ls
+ * dùng loại SQL đã lọc sẵn (chắc chắn đúng), dr/zx giữ nguyên văn,
+ * không bịa loại. Field/key khác của dòng không đổi.
  */
+function canonicalDoctorAdviceYzlb(v: string | null | undefined): string | null {
+  if (!v) return null;
+  const folded = v
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/\s+/g, ' ');
+  if (/^d[?�a]i h[?�a]n$/.test(folded)) return 'Dài hạn';
+  if (/^t[?�a]m th[?�o]i$/.test(folded)) return 'Tạm thời';
+  return null;
+}
+
 export function normalizeDoctorAdviceYzlb(
   rows: DoctorAdvice[],
   yzlx: DoctorAdviceYzlx,
 ): DoctorAdvice[] {
-  const label = DOCTOR_ADVICE_TABS.find((t) => t.value === yzlx)?.label;
-  if (!label) return rows;
-  return rows.map((r) => ({ ...r, Yzlb: label }));
+  const fallback = yzlx === 'cq' ? 'Dài hạn' : yzlx === 'ls' ? 'Tạm thời' : null;
+  return rows.map((r) => {
+    const canonical = canonicalDoctorAdviceYzlb(r.Yzlb);
+    if (canonical) return canonical === r.Yzlb ? r : { ...r, Yzlb: canonical };
+    return fallback ? { ...r, Yzlb: fallback } : r;
+  });
 }
 
 /** Y lệnh nội trú của 1 số nhập viện (zyh) theo loại (yzlx). */
@@ -481,7 +643,8 @@ export async function getDoctorAdvice(
 ): Promise<DoctorAdvice[]> {
   return callManage(
     '/api/MedicalDoctorsAdvice/GetDoctorAdviceRecore',
-    { zyh, yzlx },
+    // dot-1607: zyh đệm trim trước upstream.
+    { zyh: zyh.trim(), yzlx },
     z.array(DoctorAdviceSchema),
     organizeId,
   );
@@ -507,14 +670,14 @@ export const CenterPatientSchema = z
     BedCode: nullableStr,
     BedName: nullableStr,
     Xm: nullableStr,
-    Sex: z.union([z.string(), z.number()]).nullable().optional(),
+    Sex: looseScalar,
     Age: nullableStr,
     Ryrq: nullableStr,
     Cyrq: nullableStr,
     HealthCardNo: nullableStr,
     Zyh: nullableStr,
     Fylb: nullableStr,
-    TotalFee: z.union([z.string(), z.number()]).nullable().optional(),
+    TotalFee: looseScalar,
     RyysGh: nullableStr,
     Zyys: nullableStr,
     Zzys1: nullableStr,
@@ -537,8 +700,8 @@ export type CenterPatient = z.infer<typeof CenterPatientSchema>;
 export const CenterDiagSchema = z
   .object({
     Zyh: nullableStr,
-    ZdOrder: z.union([z.string(), z.number()]).nullable().optional(),
-    ZdType: z.union([z.string(), z.number()]).nullable().optional(),
+    ZdOrder: looseScalar,
+    ZdType: looseScalar,
     Zddm: nullableStr,
     Zdmc: nullableStr,
     Zdrq: nullableStr,
@@ -555,11 +718,18 @@ export interface CenterPatientQuery {
 }
 
 export async function getCenterPatients(q: CenterPatientQuery, organizeId: string): Promise<CenterPatient[]> {
-  return callManage('/api/MedicalBl/MedicalCenterPatInfo', q, z.array(CenterPatientSchema), organizeId);
+  // dot-1619: trim mọi field query ở tầng lib như zyh getCenterDiaglist.
+  const clean: CenterPatientQuery = {
+    brbz: q.brbz.trim(),
+    ksrq: q.ksrq.trim(),
+    jsrq: q.jsrq.trim(),
+    srz: q.srz.trim(),
+  };
+  return callManage('/api/MedicalBl/MedicalCenterPatInfo', clean, z.array(CenterPatientSchema), organizeId);
 }
 
 export async function getCenterDiaglist(zyh: string, organizeId: string): Promise<CenterDiag[]> {
-  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh }, z.array(CenterDiagSchema), organizeId);
+  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh: zyh.trim() }, z.array(CenterDiagSchema), organizeId);
 }
 
 /** Record đầu vào engine DRG — khớp đúng field payload đã probe (dot-86). */
@@ -583,15 +753,41 @@ export type DrgMedRecord = z.infer<typeof DrgMedRecordSchema>;
  * Kết quả 1 dòng engine trả — khớp đúng field response thật đã probe
  * (90-group-real.json). `record` luôn null ở probe.
  */
+// dot-1767: Index/status/messages boolean/object/null từng ném vỡ
+// kết quả DRG (union chỉ string/number); sai kiểu thành rỗng như
+// số không hữu hạn, không hiện 'true'/'[object Object]'.
+// dot-1795 (verify dot-1767 §4): refine undefined — field DRG thiếu
+// hẳn (Index/status/mdc/...) ném tường minh thay qua parse thành
+// ''/[] che lỗi contract engine; field có mặt sai kiểu vẫn rỗng như cũ.
+const drgStr = z.unknown().refine((v) => v !== undefined).transform((v) =>
+  typeof v === 'string' ||
+  (typeof v === 'number' && Number.isFinite(v))
+    ? String(v)
+    : '',
+);
+// dot-1767: messages chuỗi đơn/object từng vỡ parse; chuỗi/số đơn
+// thành 1 thông điệp, mảng lọc phần tử sai kiểu, lạ thành rỗng.
+const drgMessages = z.unknown().refine((v) => v !== undefined).transform((v) => {
+  const one = (x: unknown): string =>
+    typeof x === 'string' ||
+    (typeof x === 'number' && Number.isFinite(x))
+      ? String(x)
+      : '';
+  if (Array.isArray(v)) return v.map(one).filter((s) => s !== '');
+  const s = one(v);
+  return s === '' ? [] : [s];
+});
 export const DrgGroupResultSchema = z
   .object({
-    Index: z.string(),
-    status: z.string(),
-    messages: z.array(z.string()),
-    mdc: z.string(),
-    adrg: z.string(),
-    drg: z.string(),
-    record: z.unknown().nullable(),
+    Index: drgStr,
+    status: drgStr,
+    messages: drgMessages,
+    mdc: drgStr,
+    adrg: drgStr,
+    drg: drgStr,
+    // dot-1652: engine bỏ field record khi không có hồ sơ từng vỡ
+    // parse thành 502 thay vì kết quả nhóm thật.
+    record: z.unknown().nullable().optional().transform((v) => v ?? null),
   })
   .passthrough();
 export type DrgGroupResult = z.infer<typeof DrgGroupResultSchema>;
@@ -645,9 +841,19 @@ export const GHZT_LABELS: Record<string, string> = {
   '1': 'Đã quyết toán',
   '2': 'Đã trả',
 };
-export function ghztLabel(v: string | null | undefined): string {
-  if (v === null || v === undefined || v === '') return 'Không rõ';
-  return GHZT_LABELS[v] ?? `Không rõ (${v})`;
+export function ghztLabel(v: unknown): string {
+  // dot-1662: ghzt 'constructor'/'toString' lấy hàm kế thừa từ
+  // prototype làm nhãn; mã số vẫn đọc, boolean/object là thiếu.
+  const raw =
+    typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? String(v).trim()
+      : '';
+  if (raw === '') return 'Không rõ';
+  // dot-1743: '01'/'+1'/'0.0' là mã ghzt thật; mã lạ giữ nguyên văn.
+  const code = normalizeNumericCode(raw);
+  return Object.hasOwn(GHZT_LABELS, code)
+    ? GHZT_LABELS[code]
+    : `Không rõ (${raw})`;
 }
 
 export interface OutpRegQuery {
@@ -657,8 +863,12 @@ export interface OutpRegQuery {
 
 /** Tra đăng ký khám theo kh và/hoặc mzh: POST api/Outpatient/OutpRegQuery. */
 export async function getOutpReg(q: OutpRegQuery, organizeId: string): Promise<OutpReg[]> {
+  // dot-1607: kh/mzh đệm trim, trắng bỏ như thiếu (route đã validate
+  // nhưng tầng lib không gửi nguyên văn mã đệm/trắng upstream).
   const data: OutpRegQuery = {};
-  if (q.kh) data.kh = q.kh;
-  if (q.mzh) data.mzh = q.mzh;
+  const kh = firstNonBlank(q.kh);
+  const mzh = firstNonBlank(q.mzh);
+  if (kh) data.kh = kh;
+  if (mzh) data.mzh = mzh;
   return callManage('/api/Outpatient/OutpRegQuery', data, z.array(OutpRegSchema), organizeId);
 }

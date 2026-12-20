@@ -19,6 +19,8 @@ import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
 import { normalizeMenuNode, type MenuNode } from './menu';
+import { sessionOrgCode } from './session-org';
+import { firstNonBlank, safeCount } from './text-normalize';
 import type { OperatorModel } from '@his-next/shared-types';
 
 /**
@@ -61,13 +63,20 @@ function envelope<T>(data: T) {
 /** CheckPwd — AllowAnonymous. Password MD5 ở server (mật khẩu gốc không log/không lưu). */
 export async function checkPwd(username: string, passwordPlain: string) {
   const md5 = createHash('md5').update(passwordPlain, 'utf8').digest('hex');
-  const parsed = LoginBOSchema.parse({ Username: username, Password: md5 });
+  // dot-1607: username đệm trim ở tầng lib như route; mật khẩu nguyên văn.
+  const parsed = LoginBOSchema.parse({ Username: username.trim(), Password: md5 });
   return baseApi().post('/api/login/CheckPwd', envelope(parsed), SysUserVSchema);
 }
 
 /** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật (CIS dùng cách dùng thuốc khi kê đơn ngoại trú — xem ROUTE-INVENTORY.md §0). */
 export async function getMediUsageList(code?: string, yplx?: number) {
-  const req = DrugUsageRequestSchema.parse({ code: code ?? undefined, yplx: yplx ?? undefined });
+  // dot-1607: code đệm trim/trắng bỏ, yplx không hữu hạn bỏ như thiếu.
+  const req = DrugUsageRequestSchema.parse({
+    code: firstNonBlank(code) || undefined,
+    // dot-1619: yplx thập phân/âm/0 không phải mã loại thuốc, bỏ như thiếu.
+    yplx:
+      typeof yplx === 'number' && Number.isInteger(yplx) && yplx > 0 ? yplx : undefined,
+  });
   return baseApi().post('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
 }
 
@@ -82,13 +91,170 @@ export async function getDrugFormulationUsageList() {
  * từ lỗi 401. BFF KHÔNG tự mint JWT (cần AppSecret), KHÔNG đoán credential. */
 
 export async function buildLoginStatusOpr(userId: string) {
-  return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(userId), OperatorModelSchema);
+  // dot-1619: userId trắng không gọi upstream với mã rỗng.
+  const clean = userId.trim();
+  if (!clean) throw new Error('Phiên đăng nhập thiếu mã người dùng');
+  return baseApi().post('/api/login/BuildLoginStatusOpr', envelope(clean), OperatorModelSchema);
+}
+
+/** Payload GetUserInfo có thông tin user thật (dot-1696): verify
+ * dot-1662 còn true/'null'/[null]/{a:null} được coi token hiệu lực
+ * dù không mang danh tính nào. Đệ quy: chỉ chuỗi có nội dung (không
+ * 'false'/'0'/'null'/'undefined'/'[]'/'{}'), số hữu hạn khác 0,
+ * mảng/object có ít nhất 1 giá trị thật mới tính; boolean không
+ * phải thông tin user.
+ * dot-1713 (verify dot-1696 §6): '0.0' và {code:0,msg:'ok'} còn
+ * true — chuỗi 0 dạng thập phân/khoa học, 'true'/'NaN'/'Infinity',
+ * chuỗi JSON rỗng ngữ nghĩa ('[null]') cũng không phải danh tính;
+ * khóa trạng thái envelope (code/msg/message/success) không tự
+ * tính là thông tin user, nhưng data/userId thật kèm theo vẫn tính.
+ * Chuỗi mã toàn số 0 nguyên ('000000') giữ nguyên là mã thật.
+ * dot-1727: chuỗi JSON mã hoá hai lớp ('"null"'/'"[null]"') và
+ * envelope chỉ khóa trạng thái dạng khác (status/state/errcode/
+ * errmsg/errorCode/errorMessage/isSuccess) còn true cùng lý do;
+ * xét theo nội dung đã parse, khóa trạng thái không tự là danh
+ * tính — userId/data thật kèm theo (kể cả '"000000"') vẫn tính.
+ * dot-1732: envelope lỗi/kết quả dạng khác ({error:'invalid
+ * token'}/{result:'ok'}/{error_code:0}/{retCode:0}/{statusCode:
+ * 200}/khóa đệm ' code ') và chuỗi trạng thái trần 'ok'/'success'
+ * còn true cùng lý do. Khóa so sau trim + bỏ '_/-'/khoảng trắng;
+ * khóa lưỡng nghĩa (result/ok/authenticated...) chỉ là trạng thái
+ * khi giá trị nguyên thuỷ — {result:{userId}} vẫn là danh tính. */
+export function hasUserInfoPayload(raw: unknown): boolean {
+  if (typeof raw === 'string') {
+    const text = raw.trim().toLowerCase();
+    if (
+      [
+        '',
+        'false',
+        'true',
+        '0',
+        'null',
+        'undefined',
+        'nan',
+        'infinity',
+        '-infinity',
+        '+infinity',
+        '[]',
+        '{}',
+        'ok',
+        'success',
+        'successful',
+        // dot-1743 (residual verify dot-1727 §5): '+0'/'-0' là số 0,
+        // không phải mã; '000000' không chạm nhánh này.
+        '+0',
+        '-0',
+        // dot-1743 (verify dot-1732 §5): chuỗi trạng thái trần khác.
+        'done',
+        'valid',
+        'authenticated',
+        'authorized',
+      ].includes(text)
+    ) {
+      return false;
+    }
+    // 0 thập phân/khoa học ('0.0'/'-0.00'/'.0'/'0e5') là số 0,
+    // không phải mã; '000000' không có '.'/e nên không chạm nhánh này.
+    if (
+      /[.]|[eE]/.test(text) &&
+      /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(text) &&
+      Number(text) === 0
+    ) {
+      return false;
+    }
+    // Chuỗi JSON ('[null]'/'{"code":0,"msg":"ok"}', dot-1727 thêm
+    // mã hoá hai lớp '"null"'/'"[null]"') xét theo nội dung đã
+    // parse như payload thật; parse hỏng thì giữ là chuỗi có nội
+    // dung như cũ.
+    // dot-1743: ngoặc đơn một lớp ("'null'"/"'true'") xét nội dung
+    // như ngoặc kép hai lớp dot-1727; "'000000'" vẫn là mã thật.
+    if (text.startsWith("'") && text.endsWith("'") && text.length > 1) {
+      return hasUserInfoPayload(raw.trim().slice(1, -1));
+    }
+    if (
+      text.startsWith('[') ||
+      text.startsWith('{') ||
+      text.startsWith('"')
+    ) {
+      try {
+        return hasUserInfoPayload(JSON.parse(raw.trim()));
+      } catch {
+        return true;
+      }
+    }
+    return true;
+  }
+  if (typeof raw === 'number') return Number.isFinite(raw) && raw !== 0;
+  if (Array.isArray(raw)) return raw.some(hasUserInfoPayload);
+  if (raw !== null && typeof raw === 'object') {
+    // dot-1732: khóa đệm/gạch dưới (' code '/'error_code'/
+    // 'is_success') từng lọt danh sách trạng thái nguyên văn.
+    const normKey = (key: string) =>
+      key.trim().toLowerCase().replace(/[\s_-]+/g, '');
+    const alwaysStatus = [
+      'code',
+      'msg',
+      'message',
+      'success',
+      'issuccess',
+      'status',
+      'state',
+      'errcode',
+      'errmsg',
+      'errorcode',
+      'errormessage',
+      'error',
+      'errors',
+      'err',
+      'resultcode',
+      'resultmessage',
+      'retcode',
+      'retmsg',
+      'retmessage',
+      'statuscode',
+      // dot-1743 (verify dot-1732 §5): {successFlag:1} chỉ trạng thái.
+      'successflag',
+    ];
+    // Khóa lưỡng nghĩa: giá trị nguyên thuỷ là trạng thái
+    // ({result:'ok'}/{authenticated:1}), object lồng nhau có thể
+    // chứa danh tính thật ({result:{userId}}) nên xét đệ quy.
+    const primitiveStatus = [
+      'result',
+      'ret',
+      'ok',
+      'valid',
+      'isvalid',
+      'authenticated',
+      'isauthenticated',
+      'authorized',
+      'isauthorized',
+    ];
+    return Object.entries(raw)
+      .filter(([key, value]) => {
+        const k = normKey(key);
+        if (alwaysStatus.includes(k)) return false;
+        if (
+          primitiveStatus.includes(k) &&
+          (value === null || typeof value !== 'object')
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .some(([, value]) => hasUserInfoPayload(value));
+  }
+  return false;
 }
 
 export async function getUserInfoByToken(accessToken: string): Promise<boolean> {
+  // dot-1607: token trắng = không có token, không gọi upstream; đệm trim.
+  const token = accessToken.trim();
+  if (!token) return false;
   try {
-    const raw = await baseApi().post('/api/login/GetUserInfo', envelope({ access_token: accessToken }), z.unknown());
-    return raw !== null && raw !== undefined;
+    const raw = await baseApi().post('/api/login/GetUserInfo', envelope({ access_token: token }), z.unknown());
+    // dot-1652/1662/1696: payload rỗng ngữ nghĩa (false/''/0/'null'/
+    // [null]/{a:null}/true) không phải thông tin user thật.
+    return hasUserInfoPayload(raw);
   } catch {
     return false;
   }
@@ -109,8 +275,9 @@ export interface SvcOperatorContext {
   topOrganizeId?: string | null;
 }
 
-function svcOrganizeId(operator?: SvcOperatorContext | null): string {
-  return operator?.topOrganizeId || operator?.organizeId || SVC_DEMO_ORGANIZE_ID;
+/** dot-1578: top trắng lùi organize/demo, mã đệm trim (sessionOrgCode). */
+export function svcOrganizeId(operator?: SvcOperatorContext | null): string {
+  return sessionOrgCode(operator) || SVC_DEMO_ORGANIZE_ID;
 }
 
 /** Envelope BaseAPI khi gọi bằng JWT dịch vụ: AppId caller His.NextJS + OrganizeId của phiên. */
@@ -137,15 +304,56 @@ export async function getDepartList(operator?: SvcOperatorContext | null) {
 }
 
 export async function getSysUserPage(page: number, rows: number, keyword?: string, operator?: SvcOperatorContext | null) {
+  // dot-1607: page/rows thập phân/NaN/Infinity từng cho offset/limit
+  // thập phân/NaN gửi upstream; keyword đệm/trắng trim.
+  const safeRows = Number.isFinite(rows) ? Math.max(1, Math.trunc(rows)) : 1;
+  const safePage = Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1;
+  const kw = firstNonBlank(keyword);
   const req = OLPaginationSchema(QueryParamsBaseSchema).parse({
     order: 'asc',
     sort: 'Account',
-    offset: (page - 1) * rows,
-    limit: rows,
-    search: keyword ?? '',
-    queryParams: { keyword: keyword ?? '' },
+    offset: (safePage - 1) * safeRows,
+    limit: safeRows,
+    search: kw,
+    queryParams: { keyword: kw },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
+  const page = await baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({
+      // dot-1652: total chuỗi số như users.ts.
+      // dot-1767: Number(trim) từng nhận hex/khoa học ('0x10'=16,
+      // '1e2'=100) và boolean/object vỡ parse; safeCount dot-1756
+      // đọc '+12'/'1 000', lạ thành 0 rồi kẹp theo số dòng dưới.
+      // dot-1795 (verify dot-1767 §4): z.unknown() trần cho field
+      // total thiếu hẳn qua parse thành 0 che lỗi contract upstream;
+      // refine undefined để thiếu field ném tường minh, total có mặt
+      // sai kiểu (null/object/boolean) vẫn safeCount thành 0 như cũ.
+      total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v)),
+      rows: z.array(SysUserVOSchema).nullable().optional(),
+    }) as z.ZodType<{ total: number; rows?: z.infer<typeof SysUserVOSchema>[] | null }>, await svcAuth(operator));
+  // dot-1619: total vendor âm/thập phân/nhỏ hơn số dòng hiện thô ở trang chủ.
+  return { ...page, total: safeCount(page.total, page.rows?.length ?? 0) };
+}
+
+/** Danh sách mã vai trò chuẩn hoá (dot-1619): đệm trim, trắng bỏ,
+ * trùng bỏ — role ['   '] từng chặn enrich BuildLoginStatusOpr và
+ * gửi vai trò trắng lên GetMenuList nên menu rỗng. */
+export function normalizeRoleIdList(
+  roles: readonly (string | number | null | undefined)[] | null | undefined,
+): string[] {
+  // dot-1652: role id số (kiểu thật vendor hay trả int) từng vỡ
+  // .trim() cả menu; NaN/Infinity không phải mã vai trò.
+  return [
+    ...new Set(
+      (roles ?? [])
+        .map((r) =>
+          typeof r === 'number'
+            ? Number.isFinite(r)
+              ? String(r)
+              : ''
+            : (r ?? '').trim(),
+        )
+        .filter((r) => r !== ''),
+    ),
+  ];
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {
@@ -153,17 +361,20 @@ export async function getMenuList(operator: SvcOperatorContext) {
   // Session BFF chỉ có danh tính CheckPwd (không roleIdList): enrich vai trò
   // thật của người dùng đã đăng nhập qua BuildLoginStatusOpr bằng JWT dịch vụ
   // (mẫu web-sso dot-63), rồi mới xin menu theo vai trò — không menu giả.
+  // dot-1578: userId trắng không gọi BuildLoginStatusOpr('   ') và
+  // không chặn fallback; mã đệm trim trước khi gửi upstream.
+  const operatorUserId = firstNonBlank(operator.userId);
   const full: SvcOperatorContext =
-    operator.roleIdList && operator.roleIdList.length > 0
+    normalizeRoleIdList(operator.roleIdList).length > 0
       ? operator
-      : operator.userId
-        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema, auth)
+      : operatorUserId
+        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operatorUserId, operator), OperatorModelSchema, auth)
         : operator;
   const req = MenuAuthRequestSchema.parse({
-    RoleIdList: full.roleIdList ?? [],
+    RoleIdList: normalizeRoleIdList(full.roleIdList),
     IsRoot: full.isRoot ?? false,
     IsAdministrator: full.isAdministrator ?? false,
-    UserId: full.userId ?? operator.userId ?? undefined,
+    UserId: firstNonBlank(full.userId, operator.userId) || undefined,
     ValidLimit: true,
   });
   return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth);
@@ -184,9 +395,12 @@ export async function getMenuList(operator: SvcOperatorContext) {
  */
 export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuNode[]> {
   const token = await getUserToken(operator);
-  const userId = operator.userId ?? '';
+  // dot-1578: mã trắng coi như thiếu (trước đây '   ' qua được kiểm
+  // tra !userId/!organizeId rồi gửi nguyên văn), mã đệm trim, top
+  // trắng lùi organizeId.
+  const userId = firstNonBlank(operator.userId);
   if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
+  const organizeId = sessionOrgCode(operator);
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   const req = MenuAuthRequestSchema.parse({
     UserId: userId,

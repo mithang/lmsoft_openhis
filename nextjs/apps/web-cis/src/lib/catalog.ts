@@ -7,7 +7,9 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { authCenterUrl } from './env';
 import { getSession, SESSION_COOKIE } from './session';
-import { decodeJwtExp } from './user-token';
+import { tokenCacheExpiresAtMs } from './user-token';
+import { stripCisSensitive } from './cis-sensitive';
+import { normalizeOptBool, parseDecimalNumber } from './text-normalize';
 
 /**
  * Danh mục dùng chung chỉ-đọc — dot-112 (#124, CIS), mở rộng dot-55 (#60).
@@ -43,7 +45,8 @@ export const CATALOG_APP_ID = 'His.NextJS';
 /** Target token cho HIS.BaseAPI. */
 export const CATALOG_TOKEN_TARGET = 'HIS.BaseAPI';
 
-const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
+// dot-1607: token đệm trim, trắng bị chặn (trước qua min(1) rồi Bearer đệm/trắng).
+const AppTokenSchema = z.object({ Token: z.string().trim().min(1) }).passthrough();
 
 let _authClient: ApiClient | null = null;
 function authClient(): ApiClient {
@@ -56,25 +59,77 @@ interface CachedAppToken {
   expiresAtMs: number;
 }
 let cachedAppToken: CachedAppToken | null = null;
+let catalogTokenInflight: Promise<string> | null = null;
 
-/** App-token target HIS.BaseAPI; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s). */
+/** App-token target HIS.BaseAPI; tự xin lại khi hết hạn (theo `exp`, xin lại trước 60s).
+ * dot-1619: gộp xin song song thành 1 request như user-token dot-185;
+ * hạn cache qua tokenCacheExpiresAtMs (exp đã qua/cực lớn không giữ mãi). */
 export async function getCatalogAppToken(): Promise<string> {
+  // dot-1767: prune token hết hạn ngay khi vào như user-token
+  // dot-1756 — AuthCenter lỗi kéo dài từng giữ token chết vô hạn.
+  if (cachedAppToken && cachedAppToken.expiresAtMs <= Date.now()) cachedAppToken = null;
   if (cachedAppToken && cachedAppToken.expiresAtMs - Date.now() > 60_000) return cachedAppToken.token;
-  const res = await authClient().post(
-    '/api/Auth/GetAppToken',
-    { AppId: CATALOG_APP_ID, Data: CATALOG_TOKEN_TARGET },
-    AppTokenSchema,
-  );
-  const exp = decodeJwtExp(res.Token);
-  cachedAppToken = { token: res.Token, expiresAtMs: exp ? exp * 1000 : Date.now() + 60_000 };
-  return res.Token;
+  if (catalogTokenInflight) return catalogTokenInflight;
+  catalogTokenInflight = (async (): Promise<string> => {
+    const res = await authClient().post(
+      '/api/Auth/GetAppToken',
+      { AppId: CATALOG_APP_ID, Data: CATALOG_TOKEN_TARGET },
+      AppTokenSchema,
+    );
+    cachedAppToken = { token: res.Token, expiresAtMs: tokenCacheExpiresAtMs(res.Token) };
+    return res.Token;
+  })();
+  try {
+    return await catalogTokenInflight;
+  } finally {
+    catalogTokenInflight = null;
+  }
 }
 
 /* ---- Kiểu lỏng dùng chung: string/number/bool đều chấp nhận, null OK ---- */
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
-const optStr = z.string().nullable().optional();
-const optNum = z.number().nullable().optional();
-const optBool = z.boolean().nullable().optional();
+// dot-1767: zt/px/kflb... object/mảng từng ném vỡ cả danh sách vì
+// 1 dòng (union chỉ string/number/boolean, sót sau optStr dot-1756);
+// giữ nguyên vô hướng string/số hữu hạn/boolean/null như cũ (test cũ
+// khóa zt số giữ số), sai kiểu thành null như thiếu.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
+// dot-1652: code/id khoa số, mzzybz chuỗi số, yjbz 1/0 từng vỡ
+// parse cả danh sách khoa vì 1 dòng.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v) =>
+    // dot-1756: mã/tên object/mảng từng ném vỡ cả danh sách vì 1
+    // dòng (union chỉ string/number/boolean); sai kiểu thành thiếu
+    // như boolean dot-1662, không hiện '[object Object]'.
+    typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v) => {
+    // dot-1756: '+5'/'.5'/'5.' là số thật như normalizeNumericCode
+    // dot-1743; boolean/object/mảng thành null thay vì ném vỡ.
+    return parseDecimalNumber(v);
+  });
+const optBool = z
+  .unknown()
+  .optional()
+  .transform((v) => normalizeOptBool(v));
 
 /** Khoa — GetsysDepartList, 18 dòng probe (17 org demo + 1 org khác). */
 export const DepartSchema = z
@@ -114,14 +169,30 @@ export function catalogEnvelope(organizeId?: string | null, data?: unknown) {
     AppId: CATALOG_APP_ID,
     Timestamp: formatDotNetTimestamp(),
   };
-  if (organizeId) body['OrganizeId'] = organizeId;
+  // dot-1563: mã tổ chức đệm khoảng trắng không gửi nguyên văn lên
+  // upstream; chỉ-khoảng-trắng = thiếu mã (bỏ field như null/rỗng).
+  const org = (organizeId ?? '').trim();
+  if (org) body['OrganizeId'] = org;
   if (data !== undefined) body['Data'] = data;
   return body;
 }
 
-/** OrganizeId gửi upstream = org của user trong session (topOrganizeId). */
+/**
+ * OrganizeId gửi upstream = org của user trong session.
+ * dot-1563: giữ thứ tự organizeId trước topOrganizeId (lọc khoa theo
+ * organizeId — đổi sang top sẽ giữ cả khoa tổ chức khác cùng top, xem
+ * fixture dot-112), nhưng mã trống/chỉ-khoảng-trắng phải lùi sang
+ * topOrganizeId như session-org (norm trim) thay vì chặn ở ''/'   '
+ * rồi fetchCatalog báo thiếu cơ sở dù phiên có top thật. Mã trả về đã
+ * trim để envelope/lọc cùng một dạng.
+ */
 export function resolveOrganizeId(operator: OperatorModel): string {
-  return operator.organizeId ?? operator.topOrganizeId ?? '';
+  // dot-1662: mã tổ chức số từ phiên lệch kiểu từng vỡ .trim().
+  const text = (v: unknown): string =>
+    typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? String(v).trim()
+      : '';
+  return text(operator.organizeId) || text(operator.topOrganizeId);
 }
 
 type OrgRow = Record<string, unknown>;
@@ -133,11 +204,24 @@ type OrgRow = Record<string, unknown>;
  * Dòng không có cả hai cột thì giữ lại (không đủ thông tin để loại).
  */
 export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[] {
-  if (!organizeId) return rows;
-  const want = organizeId.toLowerCase();
+  // dot-1563: trim hai phía như session-org — mã đệm ' ORG ' không
+  // thành tổ chức lạ bị lọc mất, mã chỉ-khoảng-trắng = không có cột
+  // org (giữ dòng như rỗng/null, không loại oan).
+  const want = organizeId.trim().toLowerCase();
+  if (!want) return rows;
+  // dot-1662: organizeId/topOrganizeId dạng số từng bị coi không
+  // có cột org nên dòng tổ chức khác được giữ (fail-open); mã số
+  // so khớp như chuỗi, boolean/object vẫn là không có thông tin.
+  const norm = (v: unknown): string | null => {
+    const text =
+      typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v).trim()
+        : '';
+    return text !== '' ? text.toLowerCase() : null;
+  };
   return rows.filter((r) => {
-    const org = typeof r['organizeId'] === 'string' ? r['organizeId'].toLowerCase() : null;
-    const top = typeof r['topOrganizeId'] === 'string' ? r['topOrganizeId'].toLowerCase() : null;
+    const org = norm(r['organizeId']);
+    const top = norm(r['topOrganizeId']);
     if (!org && !top) return true;
     return org === want || top === want;
   });
@@ -162,7 +246,7 @@ export interface CatalogCall {
 export async function fetchCatalog<T>(
   operator: OperatorModel,
   call: CatalogCall,
-  rowSchema: z.ZodType<T>,
+  rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
 ): Promise<T[]> {
   const organizeId = call.withOrganizeId ? resolveOrganizeId(operator) : '';
   if (call.withOrganizeId && !organizeId) {
@@ -172,7 +256,7 @@ export async function fetchCatalog<T>(
   const rows = await baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    z.array(rowSchema).nullable(),
+    z.array(rowSchema as z.ZodType<T>).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -197,10 +281,12 @@ export function catalogOk(
   data: unknown[],
   endpoint: string,
   extra?: Record<string, unknown>,
+  keep?: ReadonlySet<string>,
 ): NextResponse {
   return NextResponse.json({
     ok: true,
-    data,
+    // dot-1376: strip denylist payload danh mục (organizeId/topOrganizeId... không cột nào dùng); khoa-phong giữ organizeId qua keep.
+    data: stripCisSensitive(data, keep),
     total: data.length,
     source: { endpoint },
     ...extra,

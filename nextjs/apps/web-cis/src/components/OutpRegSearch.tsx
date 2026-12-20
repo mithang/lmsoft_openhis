@@ -1,9 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { formatCellValue } from '@his-next/i18n';
 import { ghztLabel, type OutpReg } from '@/lib/manage-api';
 import { formatFee, outpRegTotalFee, validateOutpRegInput } from '@/lib/outp-reg';
+import { displayText, errorText, objectRows } from '@/lib/text-normalize';
+// dot-1889: ô chuỗi-số thô cùng họ normalizeYplxCode như yfmc trang
+// chủ; boolean/mảng sai kiểu hiện '—' thay 'Có'/'k, n'.
+// dot-1907: ô ngày ghrq cùng chuẩn hoá như birth/ryrq dot-1863 —
+// ghrq là ngày đăng ký (nullableStr BFF, chuỗi yyyy-MM-dd HH:mm:ss),
+// không phải boolean thật nên boolean/mảng/object sai kiểu từng qua
+// formatCellValue hiện 'Có'/'Không'/JSON thô ở cột Ngày đăng ký.
+import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 /**
  * Tra cứu đăng ký khám — dot-126 #139 (Outpatient/OutpRegQuery qua BFF
@@ -19,13 +27,20 @@ export function OutpRegSearch() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // dot-1631: tra cứu lại khi request cũ chưa về, response cũ ghi đè.
+  const seqRef = useRef(0);
   async function search() {
     const validated = validateOutpRegInput(kh, mzh);
     if (!validated.ok) {
+      // dot-1662: submit không hợp lệ từng không vô hiệu request
+      // cũ đang bay — response cũ về sau ghi đè lỗi vừa hiện.
+      seqRef.current += 1;
+      setLoading(false);
       setError(validated.error);
       setRows(null);
       return;
     }
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -33,18 +48,27 @@ export function OutpRegSearch() {
       if (validated.query.kh) params.set('kh', validated.query.kh);
       if (validated.query.mzh) params.set('mzh', validated.query.mzh);
       const res = await fetch(`/api/cis/dang-ky-kham?${params.toString()}`);
-      const json = (await res.json()) as { ok: boolean; data?: unknown; error?: string };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? 'Không tra cứu được đăng ký khám.');
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; data?: unknown; error?: string }
+        | null;
+      if (seq !== seqRef.current) return;
+      // dot-1631: HTTP lỗi kèm ok:true từng hiện kết quả như thành
+      // công (điểm còn sót sau dot-1619); JSON hỏng vào nhánh lỗi.
+      // dot-1792: ok phải đúng true (ok:'false'/1 truthy từng qua
+      // guard); giữ nguyên văn tiền tố guard dot-1631 (source-lock).
+      if (!res.ok || !json?.ok || json?.ok !== true || !Array.isArray(json.data)) {
+        setError(errorText('Không tra cứu được đăng ký khám.', json?.error));
         setRows(null);
         return;
       }
-      setRows(json.data as OutpReg[]);
+      setRows(objectRows<OutpReg>(json.data as unknown[]));
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại.');
-      setRows(null);
+      if (seq === seqRef.current) {
+        setError('Không kết nối được máy chủ, vui lòng thử lại.');
+        setRows(null);
+      }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -65,6 +89,8 @@ export function OutpRegSearch() {
         <label className="min-w-44 flex-1 text-sm text-slate-700">
           Mã thẻ
           <input
+            name="kh"
+            aria-label="Mã thẻ"
             className={inputCls}
             value={kh}
             onChange={(e) => setKh(e.target.value)}
@@ -75,6 +101,8 @@ export function OutpRegSearch() {
         <label className="min-w-44 flex-1 text-sm text-slate-700">
           Số khám bệnh
           <input
+            name="mzh"
+            aria-label="Số khám bệnh"
             className={inputCls}
             value={mzh}
             onChange={(e) => setMzh(e.target.value)}
@@ -125,14 +153,14 @@ export function OutpRegSearch() {
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {rows.map((r, i) => (
                     <tr key={`${r.ghnm ?? r.mzh ?? 'row'}-${i}`}>
-                      <td className={tdCls}>{r.mzh ?? '—'}</td>
+                      <td className={tdCls}>{displayText(normalizeYplxCode(r.mzh))}</td>
                       <td className={tdCls}>
-                        {r.xm ?? '—'}
-                        {r.kh ? <span className="block text-xs text-slate-500">Số thẻ: {r.kh}</span> : null}
+                        {displayText(normalizeYplxCode(r.xm))}
+                        {displayText(normalizeYplxCode(r.kh)) !== '—' ? <span className="block text-xs text-slate-500">Số thẻ: {displayText(normalizeYplxCode(r.kh))}</span> : null}
                       </td>
-                      <td className={tdCls}>{r.ks ?? '—'}</td>
-                      <td className={tdCls}>{r.ys ?? '—'}</td>
-                      <td className={tdCls}>{formatCellValue(r.ghrq, 'ghrq')}</td>
+                      <td className={tdCls}>{displayText(normalizeYplxCode(r.ks))}</td>
+                      <td className={tdCls}>{displayText(normalizeYplxCode(r.ys))}</td>
+                      <td className={tdCls}>{formatCellValue(normalizeYplxCode(r.ghrq) || null, 'ghrq')}</td>
                       <td className={tdCls}>
                         {ghztLabel(r.ghzt)}
                       </td>
@@ -140,7 +168,7 @@ export function OutpRegSearch() {
                         {formatFee(r.ghf)} / {formatFee(r.zlf)} / {formatFee(r.ckf)} / {formatFee(r.gbf)}
                       </td>
                       <td className={`${tdCls} font-semibold`}>{formatFee(outpRegTotalFee(r))}</td>
-                      <td className={tdCls}>{r.brxz ?? '—'}</td>
+                      <td className={tdCls}>{displayText(normalizeYplxCode(r.brxz))}</td>
                     </tr>
                   ))}
                 </tbody>

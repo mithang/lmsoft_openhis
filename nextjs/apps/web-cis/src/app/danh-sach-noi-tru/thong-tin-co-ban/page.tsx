@@ -1,4 +1,9 @@
 import { Shell } from '@/components/Shell';
+import {
+  hasConflictingQueryValue,
+  unambiguousQueryValue,
+} from '@/lib/text-normalize'; // dot-1696: param lặp mâu thuẫn không tự tra; dot-1732: cảnh báo thay bỏ im lặng
+import { DuplicateParamWarning } from '@/components/DuplicateParamWarning';
 import { InpatientInfoSearch } from '@/components/InpatientInfoSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -16,7 +21,7 @@ export const dynamic = 'force-dynamic';
 export default async function ThongTinCoBanPage({
   searchParams,
 }: {
-  searchParams: Promise<{ zyh?: string; xm?: string }>;
+  searchParams: Promise<{ zyh?: string | string[]; xm?: string | string[] }>;
 }) {
   const operator = await requireOperator();
   const sp = await searchParams;
@@ -28,7 +33,13 @@ export default async function ThongTinCoBanPage({
         API gốc 5334 qua máy chủ, chỉ đọc. Số CCCD không hiển thị.
       </p>
       <div className="mt-4">
-        <InpatientInfoSearch initialZyh={sp.zyh} initialXm={sp.xm} />
+        <DuplicateParamWarning
+          labels={[
+            ...(hasConflictingQueryValue(sp.zyh) ? ['số nhập viện'] : []),
+            ...(hasConflictingQueryValue(sp.xm) ? ['họ tên'] : []),
+          ]}
+        />
+        <InpatientInfoSearch initialZyh={unambiguousQueryValue(sp.zyh)} initialXm={unambiguousQueryValue(sp.xm)} />
       </div>
     </Shell>
   );

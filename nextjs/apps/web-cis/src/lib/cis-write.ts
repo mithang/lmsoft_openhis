@@ -43,13 +43,13 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       service: 'IMedicalRecordDmnService', method: 'SaveMedicalRecord',
       fields: [
         { name: 'jzObject', label: 'Lượt khám', type: 'json', required: true, placeholder: '{"mzh":"...","blh":"...","xm":"..."}' },
-        { name: 'xydList', label: 'Chẩn đoán Tây y (xydList JSON)', type: 'json', placeholder: '[]' },
-        { name: 'zyzdList', label: 'Chẩn đoán Đông y (zyzdList JSON)', type: 'json', placeholder: '[]' },
+        { name: 'xydList', label: 'Chẩn đoán Tây y (danh sách dạng JSON)', type: 'json', placeholder: '[]' },
+        { name: 'zyzdList', label: 'Chẩn đoán Đông y (danh sách dạng JSON)', type: 'json', placeholder: '[]' },
         { name: 'blObject', label: 'Bệnh án', type: 'json', required: true, placeholder: '{}' },
         { name: 'cfDto', label: 'Đơn thuốc (danh sách đơn thuốc dạng JSON)', type: 'json', placeholder: '[]' },
-        { name: 'cfzdlist', label: 'Chẩn đoán kèm đơn (cfzdlist JSON)', type: 'json', placeholder: '[]' },
+        { name: 'cfzdlist', label: 'Chẩn đoán kèm đơn (danh sách dạng JSON)', type: 'json', placeholder: '[]' },
       ],
-      note: 'Bản gốc; operatorCode từ phiên đăng nhập, trả về trong kết quả.',
+      note: 'Bản gốc; mã người thực hiện lấy từ phiên đăng nhập, trả về trong kết quả.',
       irreversible: true,
     },
     {
@@ -60,8 +60,8 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'sendSinglePresToHis', title: 'Gửi đơn thuốc sang HIS',
       service: 'IMedicalRecordDmnService', method: 'sendPresToHis',
-      fields: [mzh, { name: 'cfId', label: 'Mã đơn thuốc (cfId, trống = tất cả đơn của lượt khám)' }],
-      note: 'Bản gốc; opr từ phiên đăng nhập.', irreversible: true,
+      fields: [mzh, { name: 'cfId', label: 'Mã đơn thuốc (trống = tất cả đơn của lượt khám)' }],
+      note: 'Bản gốc; người thực hiện lấy từ phiên đăng nhập.', irreversible: true,
     },
     {
       action: 'SubmitDiag', title: 'Lưu chẩn đoán thường dùng',
@@ -73,7 +73,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SaveReservationData', title: 'Lưu hẹn tái khám',
       service: 'IReservationRepo', method: 'SubmitForm',
       fields: [{ name: 'entity', label: 'Hẹn tái khám', type: 'json', required: true, placeholder: '{"mzh":"...","yyrq":"2026-12-20","yysj":"08:00","yyks":"...","yylxfs":"..."}' }],
-      note: 'Bản gốc; yyys/tổ chức/zt từ phiên đăng nhập.',
+      note: 'Bản gốc; bác sĩ hẹn/tổ chức/trạng thái lấy từ phiên đăng nhập.',
     },
   ],
   'duyet-y-lenh': [
@@ -89,7 +89,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       fields: [
         { name: 'patList', label: 'Danh sách bệnh nhân', required: true },
         { name: 'Yzxz', label: 'Tính chất y lệnh', type: 'number', required: true, options: [{ value: '', label: '— Chọn tính chất y lệnh —' }, { value: '1', label: '1 — Tạm thời' }, { value: '2', label: '2 — Dài hạn' }] },
-        { name: 'orderList', label: 'Danh sách y lệnh (orderList JSON)', type: 'json', placeholder: '[]' },
+        { name: 'orderList', label: 'Danh sách y lệnh (danh sách dạng JSON)', type: 'json', placeholder: '[]' },
       ],
       note: 'Bản gốc (nhánh thường); người dùng từ phiên đăng nhập.', irreversible: true,
     },
@@ -139,7 +139,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SaveChangeArea', title: 'Chuyển khu bệnh nhân',
       service: 'IEntryRegistrationDmnService', method: 'SaveChangeAreaPatInfo',
       fields: [{ name: 'patChangeAreaRequestDto', label: 'Thông tin chuyển khu', type: 'json', required: true, placeholder: '{"zyh":"...","rqrq":"2026-12-17 08:00:00","cwCode":"...","wzjb":"...","ysgh":"...","ysmc":"...","lastcwCode":"...","WardCode":"...","DeptCode":"..."}' }],
-      note: 'Bản gốc (qqlx≠0); tổ chức/người dùng từ phiên đăng nhập.', irreversible: true,
+      note: 'Bản gốc; tổ chức/người dùng từ phiên đăng nhập.', irreversible: true,
     },
     {
       action: 'ChangeBed', title: 'Chuyển giường',
@@ -168,10 +168,14 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'Grouping', title: 'Nhóm chai truyền',
       service: 'IInfusionApp', method: 'Grouping',
       fields: [
-        { name: 'tags', label: 'Mã chai truyền (tags JSON)', type: 'json', required: true, placeholder: '[1,2]' },
-        { name: 'groupNo', label: 'Số nhóm', required: true },
+        { name: 'tags', label: 'Mã chai truyền (danh sách mã dạng JSON)', type: 'json', required: true, placeholder: '[1,2]' },
+        // dot-1406: gốc InfusionController.Grouping(tags, kh, mzh) tự tạo
+        // groupNo = CreateGroupNo(kh, mzh) phía server; form cũ bắt người
+        // dùng tự nhập groupNo (trùng/sai nhóm). BFF suy groupNo như gốc.
+        { name: 'kh', label: 'Số thẻ', required: true },
+        mzh,
       ],
-      note: 'Gốc.',
+      note: 'Gốc; số nhóm tự tạo từ số thẻ/số khám bệnh như hệ thống gốc.',
     },
     {
       action: 'SetSeatNum', title: 'Gán số ghế',
@@ -214,8 +218,8 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
     {
       action: 'sendSinglePresToHis', title: 'Gửi đơn thuốc sang HIS',
       service: 'IMedicalRecordDmnService', method: 'sendPresToHis',
-      fields: [mzh, { name: 'cfId', label: 'Mã đơn thuốc (cfId, trống = tất cả)' }],
-      note: 'Bản gốc; opr từ phiên đăng nhập.', irreversible: true,
+      fields: [mzh, { name: 'cfId', label: 'Mã đơn thuốc (trống = tất cả)' }],
+      note: 'Bản gốc; người thực hiện lấy từ phiên đăng nhập.', irreversible: true,
     },
   ],
   'chi-dinh': [
@@ -229,7 +233,7 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         zyh,
         { name: 'iszt', label: 'Y lệnh tạm thời' },
       ],
-      note: 'Bản gốc; czr/tổ chức từ phiên đăng nhập.', irreversible: true,
+      note: 'Bản gốc; người thao tác/tổ chức từ phiên đăng nhập.', irreversible: true,
     },
     {
       action: 'DelForm', title: 'Xóa y lệnh chưa duyệt',
@@ -239,7 +243,9 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
         { name: 'yzlx', label: 'Loại y lệnh' },
         zyh,
         { name: 'iszt', label: 'Y lệnh tạm thời' },
-        { name: 'conflinktoOR', label: 'Liên kết OR' },
+        // dot-1406: conflinktoOR gốc do controller ghi đè từ cấu hình
+        // EnableLinkToOR, không nhận từ người dùng (giá trị 'true' mở
+        // nhánh xóa liên kết OR trong AdviceDel) — bỏ khỏi form/BFF.
       ],
       note: 'Bản gốc; tổ chức từ phiên đăng nhập.', irreversible: true,
     },
@@ -259,8 +265,8 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SubmitForm', title: 'Lưu sinh hiệu',
       service: 'IInpatientVitalSignsRepo', method: 'SubmitForm',
       fields: [
-        { name: 'entity', label: 'Hiệu (JSON: zyh, rq, sj bắt buộc)', type: 'json', required: true, jsonRequiredKeys: ['zyh', 'rq', 'sj'], placeholder: '{"zyh":"...","rq":"2026-12-17","sj":8}' },
-        { name: 'keyValue', label: 'Khóa chính khi sửa (keyValue, trống = thêm mới)' },
+        { name: 'entity', label: 'Sinh hiệu (dữ liệu dạng JSON; số nhập viện, ngày, giờ bắt buộc)', type: 'json', required: true, jsonRequiredKeys: ['zyh', 'rq', 'sj'], placeholder: '{"zyh":"...","rq":"2026-12-17","sj":8}' },
+        { name: 'keyValue', label: 'Khóa chính khi sửa (trống = thêm mới)' },
       ],
       note: 'Bản gốc.',
     },
@@ -301,7 +307,10 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SaveYy', title: 'Lưu đặt hẹn khám',
       service: 'IBespeakRegisterApp', method: 'SaveYY',
       fields: [
-        { name: 'yyId', label: 'Mã hẹn (yyId, trống = mới)' },
+        // dot-1406: gốc SaveYy luôn truyền yyId='' và SaveYY xóa
+        // DeleteById(yyId) trước khi thêm mới — không cho nhập yyId
+        // (nhập mã hẹn có sẵn sẽ xóa hẹn đó). Thiếu yyId -> null,
+        // DeleteById(null) trả 0 an toàn như ''.
         { name: 'brId', label: 'Mã bệnh nhân', required: true },
         { name: 'blh', label: 'Số bệnh án' },
         { name: 'zjlx', label: 'Loại giấy tờ', type: 'number' },
@@ -321,7 +330,10 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
       action: 'SaveYy', title: 'Lưu đặt hẹn khám',
       service: 'IBespeakRegisterApp', method: 'SaveYY',
       fields: [
-        { name: 'yyId', label: 'Mã hẹn (yyId, trống = mới)' },
+        // dot-1406: gốc SaveYy luôn truyền yyId='' và SaveYY xóa
+        // DeleteById(yyId) trước khi thêm mới — không cho nhập yyId
+        // (nhập mã hẹn có sẵn sẽ xóa hẹn đó). Thiếu yyId -> null,
+        // DeleteById(null) trả 0 an toàn như ''.
         { name: 'brId', label: 'Mã bệnh nhân', required: true },
         { name: 'blh', label: 'Số bệnh án' },
         { name: 'zjlx', label: 'Loại giấy tờ', type: 'number' },
@@ -338,9 +350,70 @@ export const CIS_WRITE_ACTIONS: Record<string, CisWriteAction[]> = {
   ],
 };
 
+/**
+ * dot-1406: BFF chỉ forward đúng field khai trong allowlist. Trước đây args
+ * thừa gọi thẳng BFF lọt xuống Bind backend: conflinktoOR='true' (gốc từ
+ * cấu hình), yyId (SaveYY xóa hẹn đó trước khi thêm), startDateTime/
+ * endDateTime (gốc DateTime.Now — lùi thời gian truyền dịch), Iskf/zxks/
+ * IsRehabAuthtoNurse (nhánh phục hồi gốc tự đặt). Khóa lạ bị bỏ, không lỗi
+ * để form cũ còn gửi field đã gỡ vẫn ghi được phần hợp lệ.
+ */
+export function pickCisWriteArgs(
+  cfg: CisWriteAction,
+  args: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const f of cfg.fields) {
+    if (Object.prototype.hasOwnProperty.call(args, f.name)) out[f.name] = args[f.name];
+  }
+  return out;
+}
+
 /** Tra action ghi theo slug trang + tên action gốc; null nếu ngoài allowlist. */
 export function findCisWriteAction(slug: string, action: string): CisWriteAction | null {
-  return CIS_WRITE_ACTIONS[slug]?.find((a) => a.action === action) ?? null;
+  // dot-1607: slug/action đệm trim như Body schema route dot-1597
+  // (allowlist không đổi — action ngoài danh sách vẫn null).
+  // dot-1652: slug 'constructor'/'toString' lấy hàm kế thừa từ
+  // prototype rồi .find vỡ TypeError (500) thay vì null/403.
+  const key = slug.trim();
+  if (!Object.hasOwn(CIS_WRITE_ACTIONS, key)) return null;
+  return CIS_WRITE_ACTIONS[key]?.find((a) => a.action === action.trim()) ?? null;
+}
+
+/** Giá trị option hợp lệ của field (bỏ option trống '— Chọn —'). */
+function fieldOptionValues(f: CisWriteField): string[] {
+  return (f.options ?? []).map((o) => o.value.trim()).filter((v) => v !== '');
+}
+
+/** Ngày/giờ form hợp lệ thật (dot-1619): '2026-02-30', '2026-13-01',
+ * '25:00' từng qua coerce/validate rồi backend Bind lỗi khó hiểu.
+ * date: yyyy-MM-dd; datetime: yyyy-MM-ddTHH:mm(:ss) hoặc cách bằng
+ * khoảng trắng như dữ liệu gốc. Kiểm tra ngày tồn tại thật. */
+export function isValidWriteDateTime(
+  value: string,
+  type: 'date' | 'datetime',
+): boolean {
+  const raw = value.trim();
+  const m =
+    type === 'date'
+      ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
+      : /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(raw);
+  if (!m) return false;
+  const [, y, mo, d, hh, mm, ss] = m;
+  const date = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)));
+  if (
+    date.getUTCFullYear() !== Number(y) ||
+    date.getUTCMonth() !== Number(mo) - 1 ||
+    date.getUTCDate() !== Number(d)
+  ) {
+    return false;
+  }
+  if (type === 'datetime') {
+    if (Number(hh) > 23 || Number(mm) > 59 || (ss !== undefined && Number(ss) > 59)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** Ép kiểu field form theo khai báo gốc trước khi gửi BFF. */
@@ -355,10 +428,24 @@ export function coerceWriteArgs(
       if (f.required) return { error: `Thiếu trường bắt buộc: ${f.label}` };
       continue;
     }
+    // dot-1619: giá trị ngoài danh sách option (state form bị sửa /
+    // gọi thẳng) và ngày không tồn tại bị chặn ngay ở coerce.
+    const optionValues = fieldOptionValues(f);
+    if (optionValues.length > 0 && !optionValues.includes(raw)) {
+      return { error: `Giá trị không hợp lệ ở trường: ${f.label}` };
+    }
+    if (
+      (f.type === 'date' || f.type === 'datetime') &&
+      !isValidWriteDateTime(raw, f.type)
+    ) {
+      return { error: `Ngày/giờ không hợp lệ ở trường: ${f.label}` };
+    }
     if (f.type === 'json') {
       try { args[f.name] = JSON.parse(raw); } catch { return { error: `JSON không hợp lệ ở trường: ${f.label}` }; }
     } else if (f.type === 'number') {
-      const n = Number(raw);
+      // dot-1662: số hex/khoa học ('0x10'/'1e3') không phải số
+      // form thập phân gốc; Number() từng nhận im lặng.
+      const n = /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : NaN;
       if (!Number.isFinite(n)) return { error: `Số không hợp lệ ở trường: ${f.label}` };
       // dot-289: trường số CIS (thứ tự/mã chai/loại) không âm theo gốc.
       if (n < 0) return { error: `Trường ${f.label} phải là số không âm` };
@@ -393,7 +480,48 @@ export function validateCisWriteArgs(
       if (f.required) return { error: `Thiếu trường bắt buộc: ${f.label}` };
       continue;
     }
-    if (f.type !== 'json') continue;
+    // dot-1619: gọi thẳng BFF từng lọt field number chữ/âm/NaN/Infinity,
+    // option ngoài danh sách, ngày không tồn tại và field text dạng
+    // object/mảng/bool (client coerce chỉ chặn form). Chỉ chặn điều
+    // chắc chắn từ khai báo field; chuỗi số đệm vẫn nhận như form gửi.
+    const optionValues = fieldOptionValues(f);
+    if (optionValues.length > 0) {
+      const rawOption =
+        typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';
+      if (!optionValues.includes(rawOption)) {
+        return { error: `Giá trị không hợp lệ ở trường: ${f.label}` };
+      }
+    }
+    if (f.type === 'number') {
+      const n =
+        typeof v === 'number'
+          ? v
+          : typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())
+            ? Number(v.trim())
+            : NaN;
+      if (!Number.isFinite(n) || n < 0) {
+        return { error: `Số không hợp lệ ở trường: ${f.label}` };
+      }
+      continue;
+    }
+    if (f.type === 'date' || f.type === 'datetime') {
+      if (typeof v !== 'string' || !isValidWriteDateTime(v, f.type)) {
+        return { error: `Ngày/giờ không hợp lệ ở trường: ${f.label}` };
+      }
+      continue;
+    }
+    if (f.type !== 'json') {
+      // dot-1652: text dạng số NaN/Infinity từng lọt validate rồi
+      // JSON.stringify thành null gửi upstream như field trống.
+      if (
+        typeof v === 'object' ||
+        typeof v === 'boolean' ||
+        (typeof v === 'number' && !Number.isFinite(v))
+      ) {
+        return { error: `Giá trị không hợp lệ ở trường: ${f.label}` };
+      }
+      continue;
+    }
     const placeholder = (f.placeholder ?? '').trim();
     if (placeholder.startsWith('[') && !Array.isArray(v)) {
       return { error: `Trường ${f.label} phải là danh sách JSON` };
@@ -431,7 +559,12 @@ export function validateConsultationStatusArgs(
 ): { Id: string; sqzt: number } | { error: string } {
   const Id = typeof args.Id === 'string' ? args.Id.trim() : '';
   if (!Id) return { error: 'Thiếu mã đơn hội chẩn' };
-  const sqzt = typeof args.sqzt === 'number' || typeof args.sqzt === 'string' ? Number(args.sqzt) : NaN;
+  const sqzt =
+    typeof args.sqzt === 'number'
+      ? args.sqzt
+      : typeof args.sqzt === 'string' && /^\d+$/.test(args.sqzt.trim())
+        ? Number(args.sqzt.trim())
+        : NaN;
   if (!Number.isInteger(sqzt) || sqzt < 1 || sqzt > 4) {
     return { error: 'Trạng thái hội chẩn phải là một trong các giá trị 1, 2, 3, 4' };
   }
@@ -443,7 +576,15 @@ export function verifyConsultationStatusResult(requestedSqzt: number, readBack: 
   if (!readBack || typeof readBack !== 'object') {
     return 'Không tìm thấy đơn hội chẩn thuộc tổ chức hiện tại — trạng thái chưa được cập nhật.';
   }
-  const current = Number((readBack as { sqzt?: unknown }).sqzt);
+  // dot-1652: sqzt boolean true Number()=1 từng xác nhận giả yêu
+  // cầu sqzt=1; chỉ số/chuỗi số mới là trạng thái đọc lại thật.
+  const rawSqzt = (readBack as { sqzt?: unknown }).sqzt;
+  const current =
+    typeof rawSqzt === 'number'
+      ? rawSqzt
+      : typeof rawSqzt === 'string' && /^\d+$/.test(rawSqzt.trim())
+        ? Number(rawSqzt.trim())
+        : NaN;
   if (!Number.isInteger(current) || current !== requestedSqzt) {
     return `Chưa xác nhận được trạng thái hội chẩn (yêu cầu ${requestedSqzt}, hiện tại ${Number.isInteger(current) ? current : 'không rõ'}) — kiểm tra lại danh sách trước khi gửi lại.`;
   }

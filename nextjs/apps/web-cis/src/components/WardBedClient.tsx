@@ -1,8 +1,10 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  areaCodeValue,
+  areaOptionsFromAreas,
   filterRelationsByArea,
   filterRelationsByKeyword,
   groupRelationsByArea,
@@ -10,6 +12,11 @@ import {
   type PatiArea,
   type WardDeptRelation,
 } from '@/lib/ward-bed';
+import { displayText, errorText, foundFlagConsistent, objectRows } from '@/lib/text-normalize';
+// dot-1892: ô tên/mã thô (bqmc/ksmc/ks/bq) cùng họ
+// normalizeYplxCode; boolean/mảng sai kiểu hiện '—' thay 'Có'/'k, n',
+// tên/mã thật kể cả mã số 0 giữ nguyên (không ô boolean thật).
+import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 /**
  * Khu bệnh / quan hệ khoa–khu — client CHỈ ĐỌC (dot-117 #130, CIS).
@@ -22,20 +29,39 @@ import {
 
 interface BffResponse {
   ok: boolean;
+  found?: boolean;
   data?: { areas: PatiArea[]; relations: WardDeptRelation[] };
   error?: string;
 }
 
 async function fetchWardBed(): Promise<{ areas: PatiArea[]; relations: WardDeptRelation[] }> {
   const res = await fetch('/api/quan-ly-giuong');
-  const json = (await res.json()) as BffResponse;
-  if (!res.ok || !json.ok || !json.data) {
-    throw new Error(json.error ?? 'Không tải được khu bệnh / quan hệ khoa–khu');
+  const json = (await res.json().catch(() => null)) as BffResponse | null;
+  if (
+    !res.ok ||
+    json?.ok !== true ||
+    !json.data ||
+    !Array.isArray(json.data.areas) ||
+    !Array.isArray(json.data.relations)
+  ) {
+    throw new Error(errorText('Không tải được khu bệnh / quan hệ khoa–khu', json?.error));
   }
-  return json.data;
+  // dot-1881: route trả found = có khu hoặc có quan hệ, nhưng client
+  // từng bỏ qua cờ (họ dot-1811/1816) — found:false/'false'/thiếu kèm
+  // dòng vẫn hiện như tìm thấy, found:true rỗng lại báo chưa có khu
+  // thay vì sai shape. Xét theo dòng object thật như dot-1816:
+  // areas [null] + found:true là sai shape, fail-closed.
+  const areas = objectRows<PatiArea>(json.data.areas);
+  const relations = objectRows<WardDeptRelation>(json.data.relations);
+  if (!foundFlagConsistent(json.found, areas.length > 0 || relations.length > 0)) {
+    throw new Error(errorText('Không tải được khu bệnh / quan hệ khoa–khu', json?.error));
+  }
+  return { areas, relations };
 }
 
-const ALL_AREAS = 'all';
+// dot-1662: mã khu thật có thể là 'all' — dùng '' cho tất cả
+// như các selector khác, không va chạm sentinel.
+const ALL_AREAS = '';
 
 export function WardBedClient() {
   const [areas, setAreas] = useState<PatiArea[]>([]);
@@ -45,39 +71,46 @@ export function WardBedClient() {
   const [selectedArea, setSelectedArea] = useState<string>(ALL_AREAS);
   const [keyword, setKeyword] = useState('');
 
+  // dot-1631: tải đầu + nút thử lại dùng chung seq — response cũ về
+  // muộn không ghi đè, và load() sau unmount không setState nữa.
+  const seqRef = useRef(0);
   async function load() {
+    const seq = ++seqRef.current;
     setLoading(true);
     setLoadError(null);
     try {
       const data = await fetchWardBed();
-      setAreas(data.areas);
-      setRelations(data.relations);
+      if (seq !== seqRef.current) return;
+      setAreas(objectRows<PatiArea>(data.areas));
+      setRelations(objectRows<WardDeptRelation>(data.relations));
     } catch (e) {
-      setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));
+      if (seq === seqRef.current) {
+        setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));
+      }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await fetchWardBed();
-        if (cancelled) return;
-        setAreas(data.areas);
-        setRelations(data.relations);
-      } catch (e) {
-        if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
+    void load();
     return () => {
-      cancelled = true;
+      seqRef.current += 1;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // dot-1640: khu đã chọn không còn sau thử lại tải từng lọc rỗng
+  // trong khi select hiện 'Tất cả các khu'.
+  useEffect(() => {
+    if (
+      selectedArea !== ALL_AREAS &&
+      areas.length > 0 &&
+      !areas.some((a) => areaCodeValue(a.bqCode) === selectedArea)
+    ) {
+      setSelectedArea(ALL_AREAS);
+    }
+  }, [areas, selectedArea]);
   const grouped = useMemo(() => groupRelationsByArea(areas, relations), [areas, relations]);
   const orphans = useMemo(() => orphanRelations(areas, relations), [areas, relations]);
   const visibleRelations = useMemo(
@@ -120,6 +153,8 @@ export function WardBedClient() {
           Khu bệnh
         </label>
         <select
+          name="area"
+          aria-label="Khu bệnh"
           id="ward-bed-area"
           data-testid="area-select"
           value={selectedArea}
@@ -127,9 +162,10 @@ export function WardBedClient() {
           className="max-w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
         >
           <option value={ALL_AREAS}>Tất cả các khu</option>
-          {areas.map((a) => (
-            <option key={a.bqId ?? a.bqCode ?? a.bqmc} value={a.bqCode ?? ''}>
-              {a.bqmc ?? a.bqCode ?? '—'} ({a.bqCode ?? '—'})
+          {/* dot-1958: dedupe option trùng mã đệm/không mã (thẻ khu dưới vẫn mọi dòng). */}
+          {areaOptionsFromAreas(areas).map((o, oi) => (
+            <option key={`${o.code}-${oi}`} value={o.code} disabled={o.disabled}>
+              {o.label}
             </option>
           ))}
         </select>
@@ -137,6 +173,8 @@ export function WardBedClient() {
           Tìm khoa / khu
         </label>
         <input
+          name="keyword"
+          aria-label="Tìm khoa / khu"
           id="ward-bed-keyword"
           data-testid="keyword-input"
           type="search"
@@ -154,18 +192,18 @@ export function WardBedClient() {
       <div data-testid="area-widgets" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {areas.length === 0 ? (
           <p data-testid="area-widgets-empty" className="text-sm text-slate-600">
-            Chưa có khu bệnh nào (dữ liệu thật từ BaseAPI, không phải lỗi tải).
+            Chưa có khu bệnh nào (dữ liệu thật từ hệ thống gốc, không phải lỗi tải).
           </p>
         ) : (
-          grouped.map(({ area, relations: depts }) => (
+          grouped.map(({ area, relations: depts }, areaIndex) => (
             <div
-              key={area.bqId ?? area.bqCode ?? area.bqmc}
-              data-testid={`area-widget-${area.bqCode ?? ''}`}
+              key={`${area.bqId ?? areaCodeValue(area.bqCode) ?? ''}-${areaIndex}`}
+              data-testid={`area-widget-${areaCodeValue(area.bqCode)}`}
               className="rounded-md border border-slate-200 bg-white p-4"
             >
-              <p className="text-base font-semibold text-slate-900">{area.bqmc ?? '—'}</p>
+              <p className="text-base font-semibold text-slate-900">{displayText(normalizeYplxCode(area.bqmc))}</p>
               <p className="mt-1 text-sm text-slate-600">
-                Mã khu: <span className="font-mono">{area.bqCode ?? '—'}</span>
+                Mã khu: <span className="font-mono">{areaCodeValue(area.bqCode) || '—'}</span>
               </p>
               <p className="mt-2 text-sm text-slate-900">
                 Khoa thuộc khu: <strong>{depts.length}</strong>
@@ -176,7 +214,7 @@ export function WardBedClient() {
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">
                   {depts.map((r, i) => (
                     <li key={`${r.ks ?? ''}-${i}`}>
-                      {r.ksmc ?? '—'} (<span className="font-mono">{r.ks ?? '—'}</span>)
+                      {displayText(normalizeYplxCode(r.ksmc))} (<span className="font-mono">{displayText(normalizeYplxCode(r.ks))}</span>)
                     </li>
                   ))}
                 </ul>
@@ -199,8 +237,8 @@ export function WardBedClient() {
       {/* Bảng quan hệ khoa–khu */}
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Quan hệ khoa – khu bệnh</h2>
       <p className="mt-1 text-sm text-slate-600">
-        {visibleRelations.length}/{relations.length} dòng (BaseAPI{' '}
-        API gốc). API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
+        {visibleRelations.length}/{relations.length} dòng (dữ liệu thật từ hệ thống gốc).
+        Hệ thống gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
         tổ chức hiện tại; lọc theo khu/từ khóa thực hiện tại trang này.
       </p>
       {visibleRelations.length === 0 ? (
@@ -225,10 +263,10 @@ export function WardBedClient() {
             <tbody>
               {visibleRelations.map((r, i) => (
                 <tr key={`${r.ks ?? ''}-${r.bq ?? ''}-${i}`} className="border-t border-slate-200">
-                  <td className="px-4 py-3 font-mono">{r.ks ?? '—'}</td>
-                  <td className="px-4 py-3">{r.ksmc ?? '—'}</td>
-                  <td className="px-4 py-3 font-mono">{r.bq ?? '—'}</td>
-                  <td className="px-4 py-3">{r.bqmc ?? '—'}</td>
+                  <td className="px-4 py-3 font-mono">{displayText(normalizeYplxCode(r.ks))}</td>
+                  <td className="px-4 py-3">{displayText(normalizeYplxCode(r.ksmc))}</td>
+                  <td className="px-4 py-3 font-mono">{displayText(normalizeYplxCode(r.bq))}</td>
+                  <td className="px-4 py-3">{displayText(normalizeYplxCode(r.bqmc))}</td>
                 </tr>
               ))}
             </tbody>
@@ -241,9 +279,9 @@ export function WardBedClient() {
           Chuyển giường / thêm sửa giường / mức phí giường — chưa mở
         </h3>
         <p className="mt-1 text-sm text-amber-800">
-          Đây là thao tác <strong>ghi</strong> (WardMaintenance / BedLevelCharge ở CIS Web nội bộ) — cần quyết mở
-          khóa ghi riêng; cột BedNo còn thiếu cũng là quyết chờ người dùng. Trang này chỉ đọc khu bệnh và quan hệ
-          khoa–khu từ BaseAPI, không có nút thực hiện các thao tác trên. Tên khu/khoa giữ nguyên giá trị API trả
+          Đây là thao tác <strong>ghi</strong> (bảo trì giường / mức phí giường ở hệ thống nội trú gốc) — cần quyết mở
+          khóa ghi riêng; cột số giường còn thiếu cũng là quyết chờ người dùng. Trang này chỉ đọc khu bệnh và quan hệ
+          khoa–khu từ hệ thống gốc, không có nút thực hiện các thao tác trên. Tên khu/khoa giữ nguyên giá trị hệ thống gốc trả
           về, không tự dịch.
         </p>
       </div>

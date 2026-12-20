@@ -3,9 +3,12 @@ import {
   catalogError,
   catalogUnauthorized,
   fetchCatalog,
+  filterByOrg,
   getCatalogOperator,
+  resolveOrganizeId,
 } from '@/lib/catalog';
 import { PatiAreaSchema, WardDeptRelationSchema } from '@/lib/ward-bed';
+import { stripCisSensitive } from '@/lib/cis-sensitive';
 
 /**
  * GET /api/quan-ly-giuong — khu bệnh + quan hệ khoa–khu THẬT (dot-117 #130).
@@ -34,11 +37,19 @@ export async function GET(req: NextRequest) {
         WardDeptRelationSchema,
       ),
     ]);
+    // dot-1652: lọc khu theo tổ chức phiên như danh-muc/khu-benh —
+    // service bỏ qua OrganizeId (probe khoa dot-112) nên khu tổ chức
+    // khác từng hiện ở trang này dù tab danh mục đã lọc.
+    const ownAreas = filterByOrg(
+      areas as unknown as Record<string, unknown>[],
+      resolveOrganizeId(operator),
+    ) as unknown as typeof areas;
     return NextResponse.json({
       ok: true,
-      data: { areas, relations },
-      total: { areas: areas.length, relations: relations.length },
-      found: areas.length > 0 || relations.length > 0,
+      // dot-1376: organizeId khu bệnh không consumer hiển thị — strip.
+      data: stripCisSensitive({ areas: ownAreas, relations }),
+      total: { areas: ownAreas.length, relations: relations.length },
+      found: ownAreas.length > 0 || relations.length > 0,
       source: { endpoint: 'GetsysPatiAreaList+GetsysWardDeptRelation' },
     });
   } catch (e) {

@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
 
 /**
- * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/* và
- * asset tĩnh đều yêu cầu có cookie session. Lớp 2 (chắc chắn): page/API route
+ * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
+ * /api/health (exact-match) và asset tĩnh đều yêu cầu có cookie session.
+ * Lớp 2 (chắc chắn): page/API route
  * tự validate session qua getSession() (hết hạn/sliding) — middleware KHÔNG
  * tự nó là đủ, vì middleware không đọc được store in-memory.
  *
@@ -27,17 +28,19 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (
     pathname === '/login' ||
+    pathname === '/api/health' ||
     pathname.startsWith('/api/auth/') ||
     pathname.startsWith('/_next/') ||
     pathname === '/favicon.ico'
   ) {
     return NextResponse.next();
   }
-  if (!req.cookies.get(SESSION_COOKIE)?.value) {
+  // dot-1597: cookie chỉ-khoảng-trắng = không có cookie (trước chặn adopt SSO).
+  if (!req.cookies.get(SESSION_COOKIE)?.value?.trim()) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    if (req.cookies.get(SSO_COOKIE)?.value) {
+    if (req.cookies.get(SSO_COOKIE)?.value?.trim()) {
       const adopt = new URL('/api/auth/sso-adopt', req.url);
       adopt.searchParams.set('next', pathname + req.nextUrl.search);
       // Rewrite làm mất searchParams đặt trên URL (chứng minh live

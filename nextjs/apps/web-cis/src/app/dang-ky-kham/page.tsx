@@ -22,7 +22,7 @@ export default async function DangKyKhamPage() {
       <h1 className="text-2xl font-bold text-slate-900">Đăng ký khám</h1>
       <p className="mt-1 text-sm text-slate-600">
         Tra cứu đăng ký khám ngoại trú thật theo mã thẻ hoặc số khám bệnh: khoa, bác sĩ, ngày đăng ký,
-        trạng thái quyết toán và phí. Lưu/hủy đặt hẹn khám (SaveYy/CancelYy) ở biểu mẫu ghi bên dưới.
+        trạng thái quyết toán và phí. Lưu/hủy đặt hẹn khám ở biểu mẫu ghi bên dưới.
       </p>
       <OutpRegSearch />
       <BlockedPanel

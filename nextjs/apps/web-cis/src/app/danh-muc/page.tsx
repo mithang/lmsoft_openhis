@@ -24,7 +24,7 @@ export default async function DanhMucPage() {
       <h1 className="text-2xl font-bold text-slate-900">Danh mục nền CIS</h1>
       <p className="mt-1 text-sm text-slate-600">
         Danh mục nền dùng chung khi khám chữa bệnh: khoa/phòng, chức vụ nhân viên, dân tộc, quốc tịch,
-        khu bệnh — dữ liệu thật từ BaseAPI qua máy chủ, chỉ đọc. Thêm/sửa danh mục là thao tác ghi, chờ
+        khu bệnh — dữ liệu thật từ hệ thống gốc qua máy chủ, chỉ đọc. Thêm/sửa danh mục là thao tác ghi, chờ
         quyết mở khóa ghi.
       </p>
       <div className="mt-4">
@@ -32,9 +32,8 @@ export default async function DanhMucPage() {
       </div>
       <CisWorkspace slug="danh-muc" />
       <p className="mt-3 text-sm text-slate-600">
-        Còn lại chưa nối trang riêng: quản lý đặt lịch (lưu/hủy hẹn
-        SaveYy/CancelYy đã có ở trang Đăng ký khám) và loại xét nghiệm (InspectionCategory).
-        Thêm/sửa cài đặt ra khám là thao tác ghi (SubmitForm), chờ quyết mở khóa ghi.
+        Còn lại chưa nối trang riêng: quản lý đặt lịch (lưu/hủy hẹn khám đã có ở trang Đăng ký khám)
+        và loại xét nghiệm. Thêm/sửa cài đặt ra khám là thao tác ghi, chờ quyết mở khóa ghi.
       </p>
     </Shell>
   );

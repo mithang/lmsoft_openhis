@@ -63,8 +63,11 @@ const SLUGS: Record<string, SlugConfig> = {
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const operator = getCatalogOperator(req);
   if (!operator) return catalogUnauthorized();
-  const { slug } = await params;
-  const config = SLUGS[slug];
+  // dot-1597: slug đệm trim trước tra bảng (trước 404 oan).
+  const slug = (await params).slug.trim();
+  // dot-1652: slug 'constructor'/'toString' lấy giá trị kế thừa
+  // prototype thành config giả rồi 502 thay vì 404 danh mục lạ.
+  const config = Object.hasOwn(SLUGS, slug) ? SLUGS[slug] : undefined;
   if (!config) {
     return NextResponse.json(
       { ok: false, error: 'Danh mục không tồn tại', kind: 'NOT_FOUND' },

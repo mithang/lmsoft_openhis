@@ -68,7 +68,7 @@ describe('dot-454 CIS nested JSON validation ở BFF', () => {
     const route = readFileSync(
       join(process.cwd(), 'src/app/api/cis/write/route.ts'), 'utf8',
     );
-    expect(route).toContain('validateCisWriteArgs(cfg, parsed.data.args ?? {})');
+    expect(route).toContain('validateCisWriteArgs(cfg, args)');
     expect(route.indexOf('validateCisWriteArgs(cfg')).toBeLessThan(route.indexOf('invokeCis('));
     expect(route).toContain('status: 400');
   });

@@ -2,9 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { yplxLabel } from '@/lib/drug-usage-dict';
+import {
+  drugUsageCode,
+  drugUsageRowKey,
+  joinedUsageNames,
+  normalizeYplxCode,
+  yplxLabel,
+} from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
+import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
 
 const ROWS_PER_PAGE = 10;
 
@@ -38,9 +45,11 @@ export function DrugUsageDictionary() {
   const [formError, setFormError] = useState<string | null>(null);
   // Mã yfCode vừa chép (client-side, không ghi DB).
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   // Chặn ghi đè cũ (race): bấm Tìm/lọc liên tiếp tạo nhiều lần load song song;
   // chỉ lần load mới nhất được phép cập nhật state.
   const seqRef = useRef(0);
+  const copySeqRef = useRef(0);
 
   const load = useCallback(async (q: string, y: '' | '1' | '2', up: number, fp: number) => {
     const seq = ++seqRef.current;
@@ -55,33 +64,50 @@ export function DrugUsageDictionary() {
     if (!isLatest()) return;
     if (uRes.status === 'fulfilled') {
       try {
-        const json = (await uRes.value.json()) as { ok: boolean; error?: string; data?: UsagePage };
+        const json = (await uRes.value.json().catch(() => null)) as
+          | { ok: boolean; error?: string; data?: UsagePage }
+          | null;
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setUsageError(json.error ?? 'Không tải được danh mục cách dùng');
-        else setUsage(json.data);
+        // dot-1619: HTTP lỗi kèm ok:true / rows không phải mảng / total
+        // âm-thập phân từng báo tải được rồi vỡ render hoặc hiện thô.
+        if (!uRes.value.ok || json?.ok !== true || !json.data || !Array.isArray(json.data.rows)) {
+          setUsageError(errorText('Không tải được danh mục cách dùng', json?.error));
+        } else {
+          const rows = objectRows<DrugUsage>(json.data.rows);
+          setUsage({ ...json.data, rows, total: safeCount(json.data.total, rows.length) });
+        }
       } catch {
         if (!isLatest()) return;
         setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
       } finally {
         if (isLatest()) setUsageLoading(false);
       }
-    } else {
+    } else if (isLatest()) {
       setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
       setUsageLoading(false);
     }
     if (fRes.status === 'fulfilled') {
       try {
-        const json = (await fRes.value.json()) as { ok: boolean; error?: string; data?: FormPage };
+        const json = (await fRes.value.json().catch(() => null)) as
+          | { ok: boolean; error?: string; data?: FormPage }
+          | null;
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setFormError(json.error ?? 'Không tải được quan hệ dạng bào chế');
-        else setForms(json.data);
+        if (!fRes.value.ok || json?.ok !== true || !json.data || !Array.isArray(json.data.rows)) {
+          setFormError(errorText('Không tải được quan hệ dạng bào chế', json?.error));
+        } else {
+          const rows = objectRows<JoinedFormulation>(json.data.rows);
+          setForms({ ...json.data, rows, total: safeCount(json.data.total, rows.length) });
+        }
       } catch {
         if (!isLatest()) return;
         setFormError('Không kết nối được máy chủ, vui lòng thử lại');
       } finally {
         if (isLatest()) setFormLoading(false);
       }
-    } else {
+    } else if (isLatest()) {
+      // dot-1951: nhánh rejected từng thiếu guard isLatest — sau
+      // await json của bảng usage, load mới có thể đã bắt đầu nên
+      // lỗi/loading cũ ghi đè trạng thái load mới.
       setFormError('Không kết nối được máy chủ, vui lòng thử lại');
       setFormLoading(false);
     }
@@ -109,27 +135,46 @@ export function DrugUsageDictionary() {
 
   /** Chép mã yfCode vào clipboard (client-side, không ghi DB). */
   async function copyYfCode(code: string) {
+    // dot-1640: chép A chậm rồi B nhanh, A về muộn từng ghi đè mã B.
+    const copySeq = ++copySeqRef.current;
+    // dot-1631: clipboard bị chặn/execCommand trả false từng vẫn hiện
+    // nút 'Đã chép' (thành công giả); nay chỉ báo đã chép khi thật,
+    // thất bại vẫn hiện mã vào ô để chép tay kèm cảnh báo.
+    let ok = false;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(code);
+        ok = true;
       } else {
         const ta = document.createElement('textarea');
         ta.value = code;
         document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
+        try {
+          ta.select();
+          ok = document.execCommand('copy');
+        } finally {
+          ta.remove();
+        }
       }
     } catch {
-      // Clipboard bị chặn (quyền trình duyệt): vẫn hiện mã vào ô "Mã đã chép"
-      // để bác sĩ tự sao chép thủ công — không báo thành công giả.
-    } finally {
-      setCopiedCode(code);
+      ok = false;
     }
+    if (copySeq !== copySeqRef.current) return;
+    setCopyFailed(!ok);
+    setCopiedCode(code);
   }
 
   const usageTotalPages = usage ? Math.max(1, Math.ceil(usage.total / ROWS_PER_PAGE)) : 1;
   const formTotalPages = forms ? Math.max(1, Math.ceil(forms.total / ROWS_PER_PAGE)) : 1;
+  // dot-1640: tổng co lại khi phân trang bảng kia (load cả hai)
+  // từng hiện 'Trang 5 / 2'; BFF paginate đã kẹp rows về trang
+  // cuối nên chỉ cần kẹp state trang cho khớp rows đang hiện.
+  useEffect(() => {
+    if (usage && usagePage > usageTotalPages) setUsagePage(usageTotalPages);
+  }, [usage, usagePage, usageTotalPages]);
+  useEffect(() => {
+    if (forms && formPage > formTotalPages) setFormPage(formTotalPages);
+  }, [forms, formPage, formTotalPages]);
 
   return (
     <div className="space-y-6">
@@ -137,6 +182,8 @@ export function DrugUsageDictionary() {
         <label className="min-w-0 flex-1 basis-64">
           <span className="mb-1 block text-sm font-medium text-slate-700">Từ khóa (tên / mã / mã PY)</span>
           <input
+            name="keyword"
+            aria-label="Từ khóa (tên / mã / mã PY)"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: Sac truoc hoặc Uong"
@@ -167,12 +214,18 @@ export function DrugUsageDictionary() {
           </label>
           <input
             id="copied-yfcode"
+            name="copiedYfCode"
+            aria-label="Mã cách dùng đã chép"
             data-testid="copied-yfcode"
             readOnly
             value={copiedCode}
             className="mt-1 w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
           />
-          <p className="mt-1 text-xs text-slate-600">Chỉ chép mã trên trình duyệt, không ghi vào cơ sở dữ liệu.</p>
+          <p className="mt-1 text-xs text-slate-600">
+            {copyFailed
+              ? 'Trình duyệt chặn chép tự động — hãy tự sao chép mã trong ô trên.'
+              : 'Chỉ chép mã trên trình duyệt, không ghi vào cơ sở dữ liệu.'}
+          </p>
         </div>
       )}
 
@@ -204,24 +257,44 @@ export function DrugUsageDictionary() {
                 <AppTable
                   caption="Danh sách cách dùng thuốc"
                   rows={usage.rows}
-                  getRowKey={(r) => r.yfCode}
+                  getRowKey={(r, i) => drugUsageRowKey(r, i)}
                   columns={[
                     {
                       key: 'yfCode',
                       header: 'Mã cách dùng',
-                      render: (r) => <span data-testid="drug-usage-row">{r.yfCode}</span>,
+                      // dot-1834 (fix-forward verify dot-1830 §5): cột mã đọc mã
+                      // đã chuẩn hoá như nút Chép mã — yfCode boolean/mảng
+                      // sai kiểu từng hiện 'Có'/'1, 2' ở cột mã.
+                      render: (r) => <span data-testid="drug-usage-row">{displayText(drugUsageCode(r.yfCode))}</span>,
                     },
-                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                    { key: 'py', header: 'Mã PY', render: (r) => r.py ?? '' },
+                    // dot-1881: tên cách dùng là ô chữ như mã yfCode/py
+                    // dot-1834/1841 — yfmc boolean/mảng sai kiểu từ JSON
+                    // cast từng hiện 'Có'/'k, n'; chuẩn hoá cùng helper,
+                    // tên thật (kể cả đệm) giữ nguyên sau trim.
+                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => displayText(normalizeYplxCode(r.yfmc)) },
+                    // dot-1841: cột Mã vần là cột mã như yfCode dot-1834 —
+                    // py boolean/mảng sai kiểu từ JSON cast từng hiện
+                    // 'Có'/'1, 2'; chuẩn hoá cùng helper, py thật giữ nguyên.
+                    { key: 'py', header: 'Mã vần', render: (r) => displayText(drugUsageCode(r.py)) },
                     { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
                     {
                       key: 'copy',
                       header: 'Chép mã',
-                      render: (r) => (
-                        <AppButton type="button" variant="secondary" onClick={() => void copyYfCode(r.yfCode)}>
-                          {copiedCode === r.yfCode ? 'Đã chép' : `Chép mã ${r.yfCode}`}
-                        </AppButton>
-                      ),
+                      // dot-1806: yfCode số/object/thiếu từ JSON cast
+                      // không vỡ bảng; mã chuẩn hoá một lần cho
+                      // disabled/copy/so 'Đã chép'/nhãn.
+                      // dot-1830: nhãn chỉ đọc mã đã chuẩn hoá —
+                      // yfCode boolean/mảng sai kiểu từng hiện
+                      // 'Chép mã Có'/'Chép mã 1, 2' trên nút đã
+                      // disabled; nay mã rỗng hiện 'Chép mã —'.
+                      render: (r) => {
+                        const code = drugUsageCode(r.yfCode);
+                        return (
+                          <AppButton type="button" variant="secondary" disabled={!code} onClick={() => void copyYfCode(code)}>
+                            {copiedCode !== null && copiedCode === code && !copyFailed ? 'Đã chép' : `Chép mã ${displayText(code)}`}
+                          </AppButton>
+                        );
+                      },
                     },
                   ]}
                 />
@@ -286,24 +359,31 @@ export function DrugUsageDictionary() {
                 <AppTable
                   caption="Quan hệ dạng bào chế và cách dùng"
                   rows={forms.rows}
-                  getRowKey={(r, i) => `${r.jxCode}-${i}`}
+                  getRowKey={(r, i) => `${drugUsageCode(r.jxCode) || 'row'}-${i}`}
                   columns={[
                     {
                       key: 'jxCode',
                       header: 'Mã dạng bào chế',
-                      render: (r) => <span data-testid="drug-formulation-row">{r.jxCode}</span>,
+                      render: (r) => <span data-testid="drug-formulation-row">{displayText(drugUsageCode(r.jxCode))}</span>,
                     },
                     {
                       key: 'yfNames',
                       header: 'Cách dùng kèm theo (tên đã join)',
                       render: (r) => (
                         <span className="break-words">
-                          {r.yfNames.map((n, i) => n ?? r.yfCodes[i] ?? '').join(', ')}
-                          <span className="block text-xs text-slate-500">Mã: {r.yfCode}</span>
+                          {joinedUsageNames(r)}
+                          <span className="block text-xs text-slate-500">Mã: {displayText(drugUsageCode(r.yfCode))}</span>
                         </span>
                       ),
                     },
-                    { key: 'usageCount', header: 'Số cách dùng', render: (r) => String(r.usageCount) },
+                    {
+                      key: 'usageCount',
+                      header: 'Số cách dùng',
+                      // dot-1881: usageCount số thật giữ nguyên, nhưng
+                      // boolean/mảng sai kiểu từng hiện 'Có'/'1, 2' như
+                      // một số đếm thật; chuẩn hoá cùng helper -> '—'.
+                      render: (r) => displayText(normalizeYplxCode(r.usageCount)),
+                    },
                   ]}
                 />
               </div>

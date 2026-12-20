@@ -1,9 +1,10 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { CIS_WRITE_ACTIONS, coerceWriteArgs } from '@/lib/cis-write';
+import { errorText, firstNonBlank } from '@/lib/text-normalize';
 
 /**
  * dot-149: form ghi thật CIS — action chính của controller .NET gốc, field
@@ -12,7 +13,10 @@ import { CIS_WRITE_ACTIONS, coerceWriteArgs } from '@/lib/cis-write';
  * và phải tích xác nhận mới gửi được.
  */
 export function CisWriteForm({ slug }: { slug: string }) {
-  const actions = CIS_WRITE_ACTIONS[slug] ?? [];
+  // dot-1652: slug 'constructor' lấy hàm prototype, actions.find vỡ.
+  const actions = Object.hasOwn(CIS_WRITE_ACTIONS, slug.trim())
+    ? (CIS_WRITE_ACTIONS[slug.trim()] ?? [])
+    : [];
   const [actionName, setActionName] = useState(actions[0]?.action ?? '');
   const cfg = actions.find((a) => a.action === actionName) ?? actions[0];
   const [values, setValues] = useState<Record<string, string>>({});
@@ -20,6 +24,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   if (!cfg) return null;
 
@@ -31,6 +36,9 @@ export function CisWriteForm({ slug }: { slug: string }) {
       setResult(null);
       return;
     }
+    // dot-1640: Enter đúp từng ghi 2 lần cùng action.
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setLoading(true);
     setError(null);
     setResult(null);
@@ -40,13 +48,22 @@ export function CisWriteForm({ slug }: { slug: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ slug, action: cfg.action, args: coerced.args }),
       });
-      const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; error?: string; data?: unknown }
+        | null;
       // dot-463: HTTP lỗi không được báo thành công dù body có ok:true.
-      if (!res.ok || !json.ok) throw new Error(json.error || 'Lỗi ghi dữ liệu');
-      setResult(typeof json.data === 'string' ? json.data || 'Thành công' : JSON.stringify(json.data ?? { ok: true }, null, 2));
+      if (!res.ok || json?.ok !== true) throw new Error(errorText('Lỗi ghi dữ liệu', json?.error));
+      // dot-1619: kết quả chuỗi chỉ-khoảng-trắng hiện 'Thành công' thay
+      // hộp kết quả trắng; đệm trim như errorText.
+      setResult(
+        typeof json.data === 'string'
+          ? firstNonBlank(json.data) || 'Thành công'
+          : JSON.stringify(json.data ?? { ok: true }, null, 2),
+      );
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }
@@ -59,12 +76,15 @@ export function CisWriteForm({ slug }: { slug: string }) {
       <label className="mt-3 flex flex-col gap-1 text-sm font-medium text-slate-800">
         Thao tác
         <select
+          name="action"
+          aria-label="Thao tác"
+          disabled={loading}
           value={cfg.action}
           onChange={(e) => { setActionName(e.target.value); setValues({}); setConfirm(false); setError(null); setResult(null); }}
           className={inputCls}
         >
-          {actions.map((a) => (
-            <option key={a.action} value={a.action}>{a.title}</option>
+          {actions.map((a, ai) => (
+            <option key={`${a.action}-${ai}`} value={a.action}>{a.title}</option>
           ))}
         </select>
       </label>
@@ -75,11 +95,13 @@ export function CisWriteForm({ slug }: { slug: string }) {
         onSubmit={(e) => { e.preventDefault(); void submit(); }}
       >
         <div className="grid gap-4 md:grid-cols-2">
-          {cfg.fields.map((f) => (
-            <label key={f.name} className={`flex flex-col gap-1 text-sm font-medium text-slate-800 ${f.type === 'json' || f.type === 'textarea' ? 'md:col-span-2' : ''}`}>
+          {cfg.fields.map((f, fi) => (
+            <label key={`${f.name}-${fi}`} className={`flex flex-col gap-1 text-sm font-medium text-slate-800 ${f.type === 'json' || f.type === 'textarea' ? 'md:col-span-2' : ''}`}>
               {f.label}{f.required ? ' *' : ''}
               {f.type === 'json' || f.type === 'textarea' ? (
                 <textarea
+                  name={f.name}
+                  aria-label={f.label}
                   value={values[f.name] ?? ''}
                   placeholder={f.placeholder}
                   rows={4}
@@ -88,14 +110,18 @@ export function CisWriteForm({ slug }: { slug: string }) {
                 />
               ) : f.options ? (
                 <select
+                  name={f.name}
+                  aria-label={f.label}
                   value={values[f.name] ?? ''}
                   onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
                   className={inputCls}
                 >
-                  {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  {f.options.map((o, oi) => <option key={`${o.value}-${oi}`} value={o.value}>{o.label}</option>)}
                 </select>
               ) : (
                 <input
+                  name={f.name}
+                  aria-label={f.label}
                   type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : 'text'}
                   min={f.type === 'number' ? 0 : undefined}
                   step={f.type === 'number' ? 'any' : undefined}
@@ -110,7 +136,7 @@ export function CisWriteForm({ slug }: { slug: string }) {
         </div>
         {cfg.irreversible && (
           <label className="flex items-start gap-2 text-sm text-amber-800">
-            <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1 h-4 w-4" />
+            <input name="confirm" aria-label="Xác nhận ghi thật vào dữ liệu bệnh nhân" type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="mt-1 h-4 w-4" />
             Tôi xác nhận ghi thật vào dữ liệu bệnh nhân (không đảo ngược tự động).
           </label>
         )}

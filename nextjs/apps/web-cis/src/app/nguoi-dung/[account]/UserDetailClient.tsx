@@ -4,7 +4,8 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
-import { lockText, type UserRow } from '../UsersClient';
+import { lockText, userCellText, ztLabel, type UserRow } from '../UsersClient';
+import { errorText } from '@/lib/text-normalize';
 
 interface DetailResponse {
   ok?: boolean;
@@ -22,8 +23,11 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1578: như danh sách — trắng hiện '—', đệm trim.
+  // dot-1900: dùng chung userCellText như danh sách (boolean sai
+  // kiểu -> '—', mảng tên khoa vẫn nối dot-1756); locked boolean
+  // thật vẫn qua lockText riêng, không qua text().
+  return userCellText(v);
 }
 
 /**
@@ -34,22 +38,36 @@ function text(v: unknown): string {
 export function UserDetailClient({ account }: { account: string }) {
   const [row, setRow] = useState<UserRow | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // dot-1958: lỗi tải hồ sơ từng không có đường thử lại tại chỗ như
+  // danh sách người dùng (onRetry dot-1951/UsersClient); nonce tăng
+  // để effect chạy lại, guard cancelled cũ vẫn chống response muộn.
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setRow(null);
     setLoadError(null);
-    fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, { credentials: 'same-origin' })
+    fetch(`/api/nguoi-dung/${encodeURIComponent(account.trim())}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as DetailResponse | null;
-        if (!r.ok || !body?.ok || !body.data) {
+        // dot-1662: data vô hướng/mảng từng setRow rồi hiện hồ sơ
+        // toàn '—' như tìm thấy người dùng.
+        if (
+          !r.ok ||
+          body?.ok !== true ||
+          !body.data ||
+          typeof body.data !== 'object' ||
+          Array.isArray(body.data)
+        ) {
           throw new Error(
-            body?.error ??
-              (r.status === 401
+            errorText(
+              r.status === 401
                 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
                 : r.status === 404
-                  ? `Không tìm thấy người dùng có tài khoản “${account}”.`
-                  : `Không tải được dữ liệu (HTTP ${r.status})`),
+                  ? `Không tìm thấy người dùng có tài khoản “${account.trim()}”.`
+                  : `Không tải được dữ liệu (HTTP ${r.status})`,
+              body?.error,
+            ),
           );
         }
         if (!cancelled) setRow(body.data);
@@ -60,12 +78,16 @@ export function UserDetailClient({ account }: { account: string }) {
     return () => {
       cancelled = true;
     };
-  }, [account]);
+  }, [account, reloadNonce]);
 
   if (loadError) {
     return (
       <div data-testid="nguoi-dung-detail-error">
-        <ErrorState title="Không tải được hồ sơ người dùng" description={loadError} />
+        <ErrorState
+          title="Không tải được hồ sơ người dùng"
+          description={loadError}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+        />
         <p className="mt-4">
           <Link prefetch={false} href="/nguoi-dung" className="text-sm font-medium text-teal-800 underline hover:text-teal-900">
             ← Quay lại danh sách người dùng
@@ -90,19 +112,19 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={text(row.departmentName) !== '—' ? `${text(row.departmentName)} (${text(row.departmentCode)})` : text(row.departmentCode)}
         />
         <Field label="Mã tổ chức" value={text(row.organizeId)} />
         <Field
           label="Tên tổ chức"
-          value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
+          value={text(row.organizeName) !== '—' ? text(row.organizeName) : '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
         />
         <Field label="Mã người dùng" value={text(row.id)} />
         <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />
         <Field label="Ngôn ngữ" value={text(row.languageType)} />
         <Field
           label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
+          value={`${lockText(row.locked)}${ztLabel(row.zt) ? ` (${ztLabel(row.zt)})` : ''}`}
         />
       </dl>
 

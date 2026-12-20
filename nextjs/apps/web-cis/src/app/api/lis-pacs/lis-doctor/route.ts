@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { sessionOrgCode } from '@/lib/session-org';
 import {
   DEMO_ORGANIZE_ID,
   filterByKeyword,
@@ -9,6 +10,7 @@ import {
   LIS_PACS_SEARCH_FIELDS,
   paginateRows,
 } from '@/lib/manage-api';
+import { cleanQueryParam, conflictingQueryParams, parseDecimalIntParam } from '@/lib/text-normalize';
 
 /**
  * GET /api/lis-pacs/lis-doctor?keyword=&page=&pageSize= — 2 bác sĩ LIS thật
@@ -17,8 +19,8 @@ import {
  */
 const QuerySchema = z.object({
   keyword: z.string().optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(15),
+  page: z.union([z.string(), z.number()]).transform((v) => parseDecimalIntParam(v)).pipe(z.number().int().min(1)).default(1),
+  pageSize: z.union([z.string(), z.number()]).transform((v) => parseDecimalIntParam(v)).pipe(z.number().int().min(1).max(100)).default(15),
 });
 
 export async function GET(req: NextRequest) {
@@ -27,16 +29,25 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
+  // dot-1690: param lặp mâu thuẫn từng bị sp.get() bỏ giá trị sau
+  // im lặng (tra nhầm bệnh nhân/trang) — 400 tường minh.
+  const conflicting = conflictingQueryParams(sp, ['keyword', 'page', 'pageSize']);
+  if (conflicting.length > 0) {
+    return NextResponse.json(
+      { ok: false, error: `Tham số truy vấn bị lặp với giá trị khác nhau: ${conflicting.join(', ')}` },
+      { status: 400 },
+    );
+  }
   const parsed = QuerySchema.safeParse({
-    keyword: sp.get('keyword') ?? undefined,
-    page: sp.get('page') ?? undefined,
-    pageSize: sp.get('pageSize') ?? undefined,
+    keyword: cleanQueryParam(sp.get('keyword')),
+    page: cleanQueryParam(sp.get('page')),
+    pageSize: cleanQueryParam(sp.get('pageSize')),
   });
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   try {
-    const rows = await getLisDoctor(operator.topOrganizeId ?? DEMO_ORGANIZE_ID);
+    const rows = await getLisDoctor(sessionOrgCode(operator) || DEMO_ORGANIZE_ID);
     const filtered = filterByKeyword(rows, parsed.data.keyword ?? '', LIS_PACS_SEARCH_FIELDS['lis-doctor']);
     const page = paginateRows(filtered, parsed.data.page, parsed.data.pageSize);
     return NextResponse.json({ ok: true, ...page });

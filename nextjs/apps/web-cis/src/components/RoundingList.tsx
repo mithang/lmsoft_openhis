@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ROUNDING_FILTER_LABELS,
   ROUNDING_LIMITS,
@@ -15,6 +15,11 @@ import {
   type RoundingFilter,
   type RoundingRow,
 } from '@/lib/rounding-list';
+import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
+// dot-1892: ô chuỗi-số thô (zyh/xm/nl/bqmc/cw/zyts) cùng họ
+// normalizeYplxCode; boolean/mảng sai kiểu hiện '—' thay 'Có'/'k, n',
+// số thật nl/cw/zyts kể cả 0 giữ nguyên (không ô boolean thật).
+import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 /**
  * Danh sách đi buồng nội trú — tính năng #121 (nghiên cứu đợt 12 §3 #121).
@@ -40,24 +45,37 @@ export function RoundingList() {
   const [filter, setFilter] = useState<RoundingFilter>('all');
   const [ward, setWard] = useState('');
 
+  // dot-1631: nút làm mới không khóa khi đang tải, bấm 2 lần response
+  // cũ về muộn ghi đè danh sách + giờ cập nhật mới.
+  const seqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
       const res = await fetch('/api/cis/danh-sach-noi-tru');
-      const json = (await res.json()) as { ok: boolean; data?: unknown; error?: string };
-      if (!json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? 'Không tải được danh sách đi buồng.');
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; data?: unknown; error?: string }
+        | null;
+      if (seq !== seqRef.current) return;
+      // dot-1631: HTTP lỗi kèm ok:true từng hiện danh sách như thành
+      // công (điểm còn sót sau dot-1619); JSON hỏng cũng vào nhánh lỗi.
+      // dot-1792: ok phải đúng true (ok:'false'/1 truthy từng qua
+      // guard); giữ nguyên văn tiền tố guard dot-1631 (source-lock).
+      if (!res.ok || !json?.ok || json?.ok !== true || !Array.isArray(json.data)) {
+        setError(errorText('Không tải được danh sách đi buồng.', json?.error));
         setEntries(null);
         return;
       }
-      setEntries(json.data as RoundingRow[]);
+      setEntries(objectRows<RoundingRow>(json.data as unknown[]));
       setLastRefresh(new Date());
     } catch {
-      setError('Không kết nối được máy chủ, vui lòng thử lại.');
-      setEntries(null);
+      if (seq === seqRef.current) {
+        setError('Không kết nối được máy chủ, vui lòng thử lại.');
+        setEntries(null);
+      }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -72,6 +90,11 @@ export function RoundingList() {
   }, [entries]);
 
   const wards = useMemo(() => (entries ? wardOptions(entries) : []), [entries]);
+  // dot-1640: khu đã chọn biến mất sau làm mới từng giữ state cũ
+  // (select hiện 'Tất cả' nhưng bảng rỗng theo khu không còn).
+  useEffect(() => {
+    if (entries && ward && !wards.includes(ward)) setWard('');
+  }, [entries, ward, wards]);
 
   const visible = useMemo(
     () => (entries ? filterRoundingRows(entries, filter, ward) : []),
@@ -100,9 +123,11 @@ export function RoundingList() {
         <button
           type="button"
           onClick={() => void load()}
-          className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+          disabled={loading}
+          aria-busy={loading}
+          className="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
         >
-          Làm mới ngay
+          {loading ? 'Đang tải…' : 'Làm mới ngay'}
         </button>
         <p className="text-sm text-slate-600">
           {lastRefresh
@@ -132,6 +157,7 @@ export function RoundingList() {
         <label className="ml-1 flex items-center gap-2 text-sm text-slate-700">
           Khu/Buồng
           <select
+            name="ward"
             value={ward}
             onChange={(e) => setWard(e.target.value)}
             aria-label="Lọc theo khu/buồng"
@@ -139,8 +165,8 @@ export function RoundingList() {
             className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm"
           >
             <option value="">Tất cả khu/buồng</option>
-            {wards.map((w) => (
-              <option key={w} value={w}>
+            {wards.map((w, wi) => (
+              <option key={`${w}-${wi}`} value={w}>
                 {w}
               </option>
             ))}
@@ -174,30 +200,31 @@ export function RoundingList() {
               </tr>
             </thead>
             <tbody>
-              {visible.map((row) => (
-                <tr key={row.zyh ?? `${row.xm ?? ''}-${row.ryrq ?? ''}`} className="border-b border-slate-100 last:border-0">
+              {visible.map((row, rowIndex) => (
+                <tr key={`${displayText(normalizeYplxCode(row.zyh))}-${rowIndex}`} className="border-b border-slate-100 last:border-0">
                   <td className="px-3 py-2">
                     <Link prefetch={false}
                       href={patient360Url(row)}
                       className="font-medium text-teal-700 hover:underline"
                       title="Mở hồ sơ bệnh nhân 360°"
                     >
-                      {row.xm ?? '—'}
+                      {displayText(normalizeYplxCode(row.xm))}
                     </Link>
-                    <div className="text-xs text-slate-500">Số nội trú: {row.zyh ?? '—'}</div>
+                    <div className="text-xs text-slate-500">Số nội trú: {displayText(normalizeYplxCode(row.zyh))}</div>
                   </td>
-                  <td className="px-3 py-2">{row.nl ?? '—'}</td>
-                  <td className="px-3 py-2">{row.bqmc ?? '—'}</td>
-                  <td className="px-3 py-2">{row.cw ?? '—'}</td>
+                  <td className="px-3 py-2">{displayText(normalizeYplxCode(row.nl))}</td>
+                  <td className="px-3 py-2">{displayText(normalizeYplxCode(row.bqmc))}</td>
+                  <td className="px-3 py-2">{displayText(normalizeYplxCode(row.cw))}</td>
                   <td className="px-3 py-2">{formatRoundingDate(row.ryrq)}</td>
-                  <td className="px-3 py-2">{row.zyts ?? '—'}</td>
+                  <td className="px-3 py-2">{displayText(normalizeYplxCode(row.zyts))}</td>
                   <td className="px-3 py-2">{roundingStatusText(row)}</td>
                   <td className="px-3 py-2">
-                    {row.cqCount === null ? (
+                    {row.cqCount === null || row.cqCount === undefined ? (
                       <span title="Chưa đếm được y lệnh (máy chủ lỗi)">—</span>
                     ) : (
                       <>
-                        <span className="font-medium">{row.cqCount}</span>{' '}
+                        {/* dot-1662: cqCount âm/thập phân/chuỗi từng hiện thô. */}
+                        <span className="font-medium">{safeCount(row.cqCount)}</span>{' '}
                         <Link prefetch={false} href={doctorAdviceUrl(row)} className="text-teal-700 hover:underline">
                           Xem y lệnh
                         </Link>
@@ -214,8 +241,8 @@ export function RoundingList() {
       <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
         <h2 className="text-sm font-semibold text-amber-900">Giới hạn thật</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-900">
-          {ROUNDING_LIMITS.map((item) => (
-            <li key={item}>{item}</li>
+          {ROUNDING_LIMITS.map((item, ii) => (
+            <li key={`${item}-${ii}`}>{item}</li>
           ))}
         </ul>
       </div>

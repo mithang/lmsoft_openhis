@@ -65,3 +65,112 @@ export const CIS_WORKSPACES: Record<string, CisWorkspaceConfig> = {
   // OrganizeId vào args.zyh; field tra cứu là kspy (impl: keyword).
   'vat-ly-tri-lieu': { service: 'IDoctorserviceDmnService', method: 'GetSfxmZxksSelectJson', fields: [{ name: 'kspy', label: 'Từ khóa khoa thực hiện' }], note: 'Khoa thực hiện gốc' },
 };
+
+/**
+ * dot-1690 — pick args invoke theo đúng field workspace khai báo.
+ * Trước đây allowlist chỉ khóa service/method, args client tự do:
+ * gửi kèm organizeId/topOrganizeId/userCode/param lạ đều forward
+ * xuống domain gốc (chỉ strip 4 param cấu hình server top-level),
+ * rows=99999 kéo trang khổng lồ, field object/mảng/bool vỡ binder
+ * thành 502, field có options nhận giá trị ngoài danh sách chọn.
+ * Nay: chỉ field của (các) workspace khớp service/method + rows/page
+ * (CisWorkspace gửi cố định rows:20/page:1) được qua; khóa lạ bỏ;
+ * field trắng bỏ như cleanSearchFilters; số hữu hạn ép chuỗi như
+ * form gửi; kiểu khác hoặc giá trị ngoài options -> lỗi tường minh.
+ * Trả null khi service/method ngoài allowlist (route trả 403).
+ */
+export type PickInvokeArgsResult =
+  | { ok: true; args: Record<string, unknown> }
+  | { ok: false; error: string };
+
+function invokePageArg(value: unknown, fallback: number, max: number): number {
+  // dot-1767: rows/page '+20'/'20.'/'20.0' từng lùi mặc định dù là
+  // nguyên thật như BFF dot-1756; phân số/hex/khoa học vẫn fallback.
+  const text = typeof value === 'string' ? value.trim() : '';
+  const n =
+    typeof value === 'number'
+      ? value
+      : /^\+?\d+(?:\.0*)?$/.test(text)
+        ? Number(text)
+        : NaN;
+  return Number.isFinite(n)
+    ? Math.min(Math.max(1, Math.trunc(n)), max)
+    : fallback;
+}
+
+/**
+ * Ngày invoke hợp lệ (dot-1704, residual verify dot-1690 §7): field
+ * type 'date' phía client là <input type="date"> nên payload chuẩn
+ * luôn yyyy-mm-dd hoặc rỗng; trước đây chuỗi bất kỳ ('abc',
+ * '2026-02-30', '2026/01/01') forward thẳng xuống domain gốc thành
+ * lỗi binder/rỗng im lặng. Chỉ nhận ngày lịch thật đúng định dạng
+ * đó (kiểm vòng tròn UTC, bắt 30/02 và tháng 13).
+ */
+export function isValidInvokeDate(value: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (year < 1) return false;
+  const d = new Date(Date.UTC(2000, month - 1, day));
+  d.setUTCFullYear(year);
+  return (
+    d.getUTCFullYear() === year &&
+    d.getUTCMonth() === month - 1 &&
+    d.getUTCDate() === day
+  );
+}
+
+export function pickInvokeArgs(
+  service: string,
+  method: string,
+  args: Record<string, unknown>,
+): PickInvokeArgsResult | null {
+  const configs = Object.values(CIS_WORKSPACES).filter(
+    (w) => w.service === service && w.method === method,
+  );
+  if (configs.length === 0) return null;
+  const fields = new Map<string, CisField>();
+  for (const cfg of configs) {
+    for (const f of cfg.fields) if (!fields.has(f.name)) fields.set(f.name, f);
+  }
+  const out: Record<string, unknown> = {
+    rows: invokePageArg(args.rows, 20, 100),
+    page: invokePageArg(args.page, 1, 100000),
+  };
+  for (const [name, field] of fields) {
+    if (!Object.hasOwn(args, name)) continue;
+    const raw = args[name];
+    if (raw === null || raw === undefined) continue;
+    if (
+      typeof raw !== 'string' &&
+      !(typeof raw === 'number' && Number.isFinite(raw))
+    ) {
+      return { ok: false, error: `Tham số ${name} không hợp lệ` };
+    }
+    const value = String(raw).trim();
+    if (value === '') continue;
+    if (field.options && !field.options.some((o) => o.value === value)) {
+      return { ok: false, error: `Tham số ${name} không hợp lệ` };
+    }
+    if (field.type === 'date' && !isValidInvokeDate(value)) {
+      return { ok: false, error: `Tham số ${name} không hợp lệ` };
+    }
+    out[name] = value;
+  }
+  // dot-1704: khoảng ngày ngược (từ > đến) từng forward thành danh
+  // sách rỗng im lặng như không có dữ liệu; yyyy-mm-dd so chuỗi là
+  // so thời gian. Chỉ xét cặp cả hai đều có mặt sau pick.
+  for (const [start, end] of [
+    ['kssj', 'jssj'],
+    ['zxsj', 'zxsjend'],
+  ] as const) {
+    const from = out[start];
+    const to = out[end];
+    if (typeof from === 'string' && typeof to === 'string' && from > to) {
+      return { ok: false, error: 'Khoảng ngày không hợp lệ — ngày bắt đầu sau ngày kết thúc' };
+    }
+  }
+  return { ok: true, args: out };
+}

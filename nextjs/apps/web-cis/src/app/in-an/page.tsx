@@ -33,8 +33,8 @@ export default async function InAnPage() {
       <CisWorkspace slug="in-an-ngoai-le" />
       <BlockedPanel
         kind="BLOCKED-NO-API"
-        title="Chỉ còn mẫu in Report Server chưa nối"
-        endpoint="Mẫu in qua Report Server của hệ thống gốc; cổng mới chưa có mẫu in riêng. Dữ liệu in ở trên là dữ liệu thật từ nghiệp vụ gốc."
+        title="Chỉ còn mẫu in báo cáo gốc chưa nối"
+        endpoint="Mẫu in qua máy chủ báo cáo của hệ thống gốc; cổng mới chưa có mẫu in riêng. Dữ liệu in ở trên là dữ liệu thật từ nghiệp vụ gốc."
         unlock="Dựng mẫu in gốc cho cổng mới nếu cần đúng định dạng mẫu gốc; hiện in được bảng dữ liệu thật bằng nút In trang này."
       />
     </Shell>

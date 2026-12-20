@@ -1,5 +1,6 @@
 import type { InpatientBaseInfo } from './cis-api';
 import type { TreatmentInfo } from './cis-api';
+import { firstNonBlank } from './text-normalize';
 
 /**
  * Logic thuần cho trang Hồ sơ bệnh nhân 360° (dot-108 #116) — tách riêng
@@ -49,9 +50,12 @@ export function buildPatientBanner(
   inpatient: InpatientBaseInfo | null,
 ): PatientBanner | null {
   if (!treatment && !inpatient) return null;
-  const name = inpatient?.xm ?? treatment?.xm ?? null;
-  const dept = inpatient?.DeptCode ?? treatment?.ghksmc ?? null;
-  const date = inpatient?.ryrq ?? treatment?.ghsj ?? null;
+  // dot-1578: field nội trú chỉ-khoảng-trắng không chặn fallback lượt
+  // khám (trước đây `??` giữ chuỗi trắng -> banner trắng dù E4 có
+  // tên/khoa/ngày thật); giá trị đệm hiện đã trim.
+  const name = firstNonBlank(inpatient?.xm, treatment?.xm) || null;
+  const dept = firstNonBlank(inpatient?.DeptCode, treatment?.ghksmc) || null;
+  const date = firstNonBlank(inpatient?.ryrq, treatment?.ghsj) || null;
   return {
     name,
     dept,
@@ -61,6 +65,38 @@ export function buildPatientBanner(
 }
 
 /** Ghi chú giới hạn dữ liệu thật hiển thị dưới các tab (1 nguồn duy nhất cho component + test). */
+/**
+ * Link chi tiết lượt khám (dot-1578): mzh dòng trắng/đệm lùi mã đã
+ * tra cứu đã trim — trước đây `row.mzh ?? searchedMzh` mang param
+ * trắng/đệm sang trang đích nên tra cứu lại trượt.
+ */
+export function treatmentDetailUrl(
+  row: Pick<TreatmentInfo, 'mzh'>,
+  searchedMzh: string,
+): string {
+  const mzh = firstNonBlank(row.mzh, searchedMzh);
+  return `/tra-cuu-ngoai-tru/dieu-tri?mzh=${encodeURIComponent(mzh)}`;
+}
+
+/** Link chi tiết nội trú: zyh/xm dòng trắng/đệm lùi mã đã tra cứu. */
+export function inpatientDetailUrl(
+  row: Pick<InpatientBaseInfo, 'zyh' | 'xm'>,
+  searchedZyh: string,
+  searchedXm: string,
+): string {
+  const zyh = firstNonBlank(row.zyh, searchedZyh);
+  const xm = firstNonBlank(row.xm, searchedXm);
+  return `/danh-sach-noi-tru/thong-tin-co-ban?zyh=${encodeURIComponent(zyh)}&xm=${encodeURIComponent(xm)}`;
+}
+
+/** Khóa dòng lượt khám: jzId/mzh trắng lùi chỉ số, đệm trim. */
+export function treatmentRowKey(
+  row: Pick<TreatmentInfo, 'jzId' | 'mzh'>,
+  index: number,
+): string {
+  return firstNonBlank(row.jzId, row.mzh) || String(index);
+}
+
 export const PATIENT_360_LIMITS: string[] = [
   'Trang chỉ đọc — không có nút sửa / kê đơn / xuất viện (chờ quyết).',
   'Chưa có báo cáo xét nghiệm theo bệnh nhân trong dữ liệu mẫu — mục Xét nghiệm chỉ dẫn sang trang tra cứu xét nghiệm/chẩn đoán hình ảnh đã có.',

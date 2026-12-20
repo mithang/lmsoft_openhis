@@ -1,6 +1,7 @@
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
+import { firstNonBlank, normalizeOptBool, resolveSafeNextPath } from './text-normalize';
 
 /**
  * Nhận phiên SSO .NET (dot-87, UALogin portal CIS — theo mẫu dot-84 đã
@@ -36,7 +37,8 @@ export const SSO_SESSION_TTL_SECONDS = 1800;
 export const REDIS_KEY_PREFIX = 'OHIS';
 
 export function ssoRedisKey(token: string): string {
-  return `${REDIS_KEY_PREFIX}:${token}`;
+  // dot-1597: token cookie đệm trim — key Redis không mang đệm.
+  return `${REDIS_KEY_PREFIX}:${token.trim()}`;
 }
 
 let _client: Redis | null = null;
@@ -60,12 +62,15 @@ export function redisClient(): Redis {
 type RedisReader = Pick<Redis, 'get' | 'expire'>;
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  // dot-1662: timer timeout không được xóa từng giữ event loop
+  // thêm 5s sau mỗi adopt thành công.
+  let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
     p,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Redis timeout')), ms),
-    ),
-  ]);
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Redis timeout')), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -76,11 +81,29 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 export function normalizeOperator(raw: unknown): OperatorModel | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
-  const asStr = (v: unknown): string | null => (typeof v === 'string' ? v : null);
-  const asStrArr = (v: unknown): string[] | null =>
-    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : null;
+  // dot-1578: field đệm trim, chỉ-khoảng-trắng -> null; mảng mã bỏ
+  // phần tử trắng (role đệm từng không khớp menu theo vai trò).
+  // dot-1652: UserId/UserCode/role id số từ Redis từng thành null/
+  // bị lọc mất nên adopt từ chối phiên thật/menu rỗng vai trò;
+  // cờ admin dạng 1/'true' của serializer khác cũng là boolean thật.
+  const asStr = (v: unknown): string | null => {
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : null;
+    if (typeof v !== 'string') return null;
+    const s = v.trim();
+    return s === '' ? null : s;
+  };
+  const asStrArr = (v: unknown): string[] | null => {
+    // dot-1662: roleIdList dạng 1 mã vô hướng (serializer khác)
+    // từng thành null làm menu rỗng vai trò như mảng bị mất.
+    const list = Array.isArray(v) ? v : v === null || v === undefined ? null : [v];
+    return list
+      ? [...new Set(list.map((x) => asStr(x)).filter((x): x is string => x !== null))]
+      : null;
+  };
+  // dot-1756: cờ admin ' 01 '/'+1'/'1.0'/'-0' là boolean thật như
+  // optBool dot-1756; lạ/thiếu -> undefined như cũ.
   const asBool = (v: unknown): boolean | undefined =>
-    typeof v === 'boolean' ? v : undefined;
+    normalizeOptBool(v) ?? undefined;
   const candidate = {
     userId: asStr(o['UserId']),
     staffId: asStr(o['StaffId']),
@@ -118,7 +141,7 @@ export async function validateSsoToken(
   token: string | undefined | null,
   client?: RedisReader,
 ): Promise<OperatorModel | null> {
-  if (!token) return null;
+  if (!token.trim()) return null;
   const redis = client ?? redisClient();
   let raw: string | null;
   try {
@@ -126,7 +149,7 @@ export async function validateSsoToken(
   } catch {
     return null;
   }
-  if (!raw || raw === 'SIDELINED') return null;
+  if (!raw || raw.trim() === 'SIDELINED') return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -134,9 +157,17 @@ export async function validateSsoToken(
     return null;
   }
   const operator = normalizeOperator(parsed);
-  if (!operator || (!operator.userId && !operator.userCode)) return null;
+  // dot-1578: UserId/UserCode chỉ-khoảng-trắng coi như thiếu như rỗng.
+  if (!operator || !firstNonBlank(operator.userId, operator.userCode)) return null;
   try {
-    await redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS);
+    // dot-1640: expire treo từng treo cả adopt dù get đã có timeout.
+    const refreshed = await withTimeout(
+      redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS),
+      5000,
+    );
+    // dot-1662: key bị xóa/đá (SIDELINED) giữa get và expire thì
+    // expire trả 0 — phiên cũ không còn sống, không mint session.
+    if (refreshed === 0) return null;
   } catch {
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }
@@ -150,9 +181,9 @@ export async function validateSsoToken(
  * đúng luật này để không mở open-redirect qua route adopt.)
  */
 export function resolveAdoptTarget(next: string | null | undefined): string {
-  if (!next) return '/';
-  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
-  return next;
+  // dot-1578: luật dùng chung text-normalize (trim đệm quanh path
+  // thật; LoginForm dùng cùng luật chống open-redirect).
+  return resolveSafeNextPath(next);
 }
 
 /**
@@ -172,11 +203,22 @@ export function adoptTargetFromRequest(req: {
   url: string;
   headers: { get(name: string): string | null };
 }): string {
-  const fromNextUrl = req.nextUrl.searchParams.get('next');
-  if (fromNextUrl) return resolveAdoptTarget(fromNextUrl);
+  // dot-1607: next chỉ-khoảng-trắng ở kênh trước không chặn kênh dự
+  // phòng phía sau (trước đây truthy nên deep-link thật ở header bị bỏ, về '/').
+  // dot-1619: next không an toàn (URL ngoài, //evil, backslash, ký tự
+  // điều khiển) ở kênh trước cũng không chặn deep-link hợp lệ ở kênh
+  // dự phòng — mỗi kênh vẫn qua resolveAdoptTarget riêng, không nới guard.
+  const channelTarget = (v: string | null | undefined): string | null => {
+    const raw = firstNonBlank(v);
+    if (!raw) return null;
+    const resolved = resolveAdoptTarget(raw);
+    return resolved === '/' && raw !== '/' ? null : resolved;
+  };
+  const fromNextUrl = channelTarget(req.nextUrl.searchParams.get('next'));
+  if (fromNextUrl) return fromNextUrl;
   try {
-    const fromRawUrl = new URL(req.url).searchParams.get('next');
-    if (fromRawUrl) return resolveAdoptTarget(fromRawUrl);
+    const fromRawUrl = channelTarget(new URL(req.url).searchParams.get('next'));
+    if (fromRawUrl) return fromRawUrl;
   } catch {
     // URL thô không parse được — rơi xuống header.
   }

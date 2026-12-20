@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getMenuListbyAppId, getOrgList } from '@/lib/baseapi';
 import { baseApiAppId } from '@/lib/env';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { stripCisSensitive } from '@/lib/cis-sensitive';
+import { resolveSessionOrgName, sessionOrgCode } from '@/lib/session-org';
 
 /**
  * GET /api/menu — menu thật theo AppId CIS (BaseAPI POST api/System/GetMenuListbyAppId).
@@ -23,21 +25,26 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
-    const organizeId = operator.topOrganizeId ?? operator.organizeId ?? null;
+    // dot-1578: top trắng lùi organizeId, mã đệm trim, trống -> null.
+    const organizeId = sessionOrgCode(operator) || null;
     const [nodes, orgs] = await Promise.all([
       getMenuListbyAppId(operator),
       // Tên cơ sở thật thay GUID thô (dot-179); OrgList lỗi thì menu vẫn trả,
       // organizeName=null để UI fallback GUID cắt ngắn.
       getOrgList(operator).catch(() => []),
     ]);
-    const organizeName =
-      orgs.find((o) => o.organizeId && organizeId && o.organizeId.toLowerCase() === organizeId.toLowerCase())?.name ??
-      orgs[0]?.name ??
-      null;
+    // dot-1519: khớp chặt qua resolver chung (exact trước, mơ hồ/không
+    // khớp -> null để UI fallback mã cắt ngắn); bỏ fallback tổ chức đầu danh sách
+    // từng hiện tên cơ sở khác khi phiên không khớp tổ chức nào.
+    const organizeName = resolveSessionOrgName(orgs, operator);
     return NextResponse.json({
       ok: true,
       data: {
-        nodes,
+        // dot-1376: node organizeId/appId không consumer; appId/organizeId
+        // cấp trên giữ (RealMenu hiện tổ chức hiện tại). dot-1392: parentId
+        // vào denylist (khoa/dinh dưỡng không consumer) nhưng menu giữ qua
+        // keep — RealMenu groupMenuByWorkspace dựng cây theo parentId.
+        nodes: stripCisSensitive(nodes, new Set(['parentid'])),
         total: nodes.length,
         appId: baseApiAppId(),
         organizeId,

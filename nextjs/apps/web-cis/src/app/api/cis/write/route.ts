@@ -3,9 +3,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
+import { cleanOperatorIdentity } from '@/lib/operator-identity';
 import {
   CONSULTATION_STATUS_SCOPE,
   findCisWriteAction,
+  pickCisWriteArgs,
   validateCisWriteArgs,
   validateConsultationStatusArgs,
   verifyConsultationStatusResult,
@@ -18,8 +20,9 @@ import {
  * session — không nhận identity từ client.
  */
 const Body = z.object({
-  slug: z.string().min(1),
-  action: z.string().min(1),
+  // dot-1597: đệm trim để khớp allowlist, trắng -> 400 (trước qua min(1) rồi 403).
+  slug: z.string().trim().min(1),
+  action: z.string().trim().min(1),
   args: z.record(z.unknown()).optional(),
 });
 
@@ -34,15 +37,11 @@ export async function POST(req: NextRequest) {
   if (!cfg) {
     return NextResponse.json({ ok: false, error: `Thao tác ghi không nằm trong allowlist: ${parsed.data.slug}/${parsed.data.action}` }, { status: 403 });
   }
-  const identity = {
-    account: operator.userCode ?? undefined,
-    userId: operator.userId ?? undefined,
-    userName: operator.userName ?? undefined,
-    rygh: operator.rygh ?? undefined,
-    departmentCode: operator.departmentCode ?? undefined,
-    organizeId: operator.organizeId ?? operator.topOrganizeId ?? undefined,
-  };
-  const args = parsed.data.args ?? {};
+  // dot-1578: identity phiên trim, trắng = thiếu (không gửi mã trắng).
+  const identity = cleanOperatorIdentity(operator);
+  // dot-1406: chỉ forward field allowlist (chặn conflinktoOR/yyId/
+  // startDateTime/Iskf... tiêm qua gọi thẳng BFF — xem cis-write.ts).
+  const args = pickCisWriteArgs(cfg, parsed.data.args ?? {});
   // dot-454: deep-validate required/hình dạng JSON lồng nhau ở BFF trước
   // khi gọi domain gốc; args hợp lệ giữ nguyên, không mutate.
   const invalid = validateCisWriteArgs(cfg, args);
@@ -55,6 +54,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: consultation.error }, { status: 400 });
   }
   try {
+    // dot-1406: Grouping gốc tự tạo groupNo = CreateGroupNo(kh, mzh);
+    // không nhận groupNo từ client (pickCisWriteArgs đã bỏ nếu có gửi).
+    if (parsed.data.slug === 'truyen-dich' && cfg.action === 'Grouping') {
+      const kh = typeof args.kh === 'string' ? args.kh.trim() : '';
+      const mzh = typeof args.mzh === 'string' ? args.mzh.trim() : '';
+      if (!kh || !mzh) {
+        return NextResponse.json({ ok: false, error: 'Thiếu số thẻ/số khám bệnh để tạo số nhóm truyền dịch' }, { status: 400 });
+      }
+      const groupNo = await invokeCis('IInfusionApp', 'CreateGroupNo', { kh, mzh }, identity);
+      if (typeof groupNo !== 'string' || !groupNo.trim()) {
+        throw new Error('Không tạo được số nhóm truyền dịch từ số thẻ/số khám bệnh');
+      }
+      // dot-1607: groupNo đệm trim trước khi forward Grouping.
+      const data = await invokeCis(cfg.service, cfg.method, { tags: args.tags, groupNo: groupNo.trim() }, identity);
+      return NextResponse.json({ ok: true, data });
+    }
     const data = await invokeCis(cfg.service, cfg.method, consultation ? { Id: consultation.Id, sqzt: consultation.sqzt } : args, identity);
     if (consultation) {
       let readBack: unknown;

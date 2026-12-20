@@ -46,6 +46,22 @@ else
 // password). Re-adding env vars last restores the normal precedence: env > files.
 builder.Configuration.AddEnvironmentVariables();
 
+// dot-1421: khởi tạo AppConfig tĩnh như CIS Web Program.cs:34
+// (AppConfig.Init(builder.Configuration)). Thiếu dòng này, mọi
+// AppConfig.Get / thuộc tính tĩnh trong CIS.Infrastructure gọi qua API
+// đều đọc ""/mặc định thay vì cấu hình thật: Site*APIHost (Sett/Base/
+// Yfyk/AuthCenter cross-host call luôn trả default), TopOrganizeId
+// (Constants -> @TopOrganizeId của spFieldGetNewID), AppId/
+// Token_ApiManage (AuthenManageHelper.GetToken), RedisConnection,
+// returnHisUrl, yysz_esbBM, GuiAnTelemedicinePlatform_his_01/
+// IntegratedModuleUrl (field initializer của proxy), LocalFileBaseDir...
+// Đặt sau khi đã nạp đủ nguồn (appsettings CIS Web + env re-add thắng
+// file) để snapshot Site*/TopOrganizeId/AppId/Token/Redis lấy đúng giá
+// trị như Web; key thiếu vẫn "" như gốc, không bịa giá trị. Đây là
+// điểm tập trung duy nhất sửa được các key đọc nội bộ trong
+// Infrastructure (Bind chỉ sửa được param của method Invoke).
+Newtouch.CIS.Compat.AppConfig.Init(builder.Configuration);
+
 builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("CIS_API_URL") ?? "http://127.0.0.1:5334");
 
 builder.Services.AddLibLogging();

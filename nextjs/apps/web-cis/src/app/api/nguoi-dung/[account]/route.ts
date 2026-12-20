@@ -21,7 +21,10 @@ export async function GET(
 ) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
-  const account = decodeURIComponent((await params).account ?? '').trim();
+  // dot-1652: params đã được Next decode 1 lần — decode lần nữa làm
+  // account chứa '%' (vd '100%') ném URIError 500, account chứa
+  // '%20' literal bị đổi thành khoảng trắng tra sai người.
+  const account = ((await params).account ?? '').trim();
   if (!account) {
     return NextResponse.json(
       { ok: false, error: 'Thiếu mã tài khoản', kind: 'VALIDATION' },
@@ -31,13 +34,18 @@ export async function GET(
   try {
     const page = await fetchSysUserPage(operator, {
       offset: 0,
-      limit: 10,
+      // dot-1662: keyword khớp chứa cả tên nên >10 dòng chứa chuỗi
+      // tài khoản từng đẩy dòng khớp chính xác ra ngoài trang đầu
+      // thành 404 oan; lấy trang lớn như lọc khoa dot-114.
+      limit: 1000,
       sort: 'account',
       order: 'asc',
       keyword: account,
     });
     const row = page.rows.find(
-      (r) => typeof r.account === 'string' && r.account.toLowerCase() === account.toLowerCase(),
+      // dot-1607: account phía dòng đệm trim hai phía — dòng ' 000000 '
+      // từng 404 dù keyword đã tìm thấy chính dòng đó.
+      (r) => typeof r.account === 'string' && r.account.trim().toLowerCase() === account.toLowerCase(),
     );
     if (!row) {
       return NextResponse.json(

@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
+import { cisWorkspaceColumns } from '@/lib/cis-sensitive';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { cleanSearchFilters, errorText, safeCount, workspaceCellArg } from '@/lib/text-normalize';
 
 /**
  * dot-148: workspace dữ liệu thật cho trang CIS — form đúng tên tham số gốc,
@@ -11,15 +13,23 @@ import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18
  * Lỗi backend hiện nguyên văn (không dữ liệu giả).
  */
 export function CisWorkspace({ slug }: { slug: string }) {
-  const cfg = CIS_WORKSPACES[slug];
+  // dot-1652: slug 'constructor' lấy hàm prototype làm cfg rồi vỡ
+  // render cfg.fields; slug lạ phải là không có workspace.
+  const cfg = Object.hasOwn(CIS_WORKSPACES, slug.trim())
+    ? CIS_WORKSPACES[slug.trim()]
+    : undefined;
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries((cfg?.fields ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState<Record<string, unknown>[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
 
+  // dot-1631: tải tự động + tra cứu tay song song, response cũ về
+  // muộn ghi đè kết quả mới như các search đã có seqRef.
+  const seqRef = useRef(0);
   async function load(args: Record<string, unknown>) {
     if (!cfg) return;
+    const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -28,26 +38,53 @@ export function CisWorkspace({ slug }: { slug: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ service: cfg.service, method: cfg.method, args: { rows: 20, page: 1, ...args } }),
       });
-      const json = (await res.json()) as { ok: boolean; error?: string; data?: unknown };
-      if (!json.ok) throw new Error(json.error || 'Lỗi tải dữ liệu');
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; error?: string; data?: unknown }
+        | null;
+      if (!res.ok || json?.ok !== true) {
+        throw new Error(errorText('Lỗi tải dữ liệu', json?.error));
+      }
+      if (seq !== seqRef.current) return;
       const d = json.data as { rows?: unknown; records?: number } | unknown[];
-      const list = Array.isArray(d) ? d : Array.isArray(d?.rows) ? (d.rows as unknown[]) : d ? [d] : [];
+      // dot-1662: data vô hướng false/0/'' từng thành danh sách
+      // rỗng như không có dữ liệu; chỉ null/undefined mới rỗng.
+      const list = Array.isArray(d)
+        ? d
+        : Array.isArray(d?.rows)
+          ? (d.rows as unknown[])
+          : d !== null && d !== undefined
+            ? [d]
+            : [];
       setRows(list.map((r) => (r && typeof r === 'object' ? (r as Record<string, unknown>) : { value: r })));
-      setTotal(!Array.isArray(d) && typeof d?.records === 'number' ? d.records : list.length);
+      // dot-1619: records âm/thập phân/nhỏ hơn số dòng hiện thô.
+      setTotal(
+        !Array.isArray(d) ? safeCount(d?.records, list.length) : list.length,
+      );
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
-      setRows(null);
+      if (seq === seqRef.current) {
+        setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
+        setRows(null);
+      }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
   useEffect(() => {
-    void load(Object.fromEntries((cfg?.fields ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string])));
+    // dot-1640: đổi slug từng giữ values/rows của workspace cũ
+    // trong lúc tải (submit gửi filter trang trước sang trang này).
+    const defaults = Object.fromEntries((cfg?.fields ?? []).filter((f) => f.defaultValue !== undefined).map((f) => [f.name, f.defaultValue as string]));
+    setValues(defaults);
+    setRows(null);
+    setTotal(null);
+    void load(defaults);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
   if (!cfg) return null;
-  const cols = rows && rows.length > 0 ? Object.keys(rows[0]).slice(0, 10) : [];
+  // dot-1336: lọc denylist cột nhạy cảm/kỹ thuật trước slice(0, 10)
+  // (BFF invokeCis đã strip payload; đây là phòng thủ chiều sâu ở FE).
+  const cols = cisWorkspaceColumns(rows);
 
   return (
     // dot-227: bảng rộng cuộn trong khung overflow-x-auto riêng; clip ở gốc
@@ -61,24 +98,29 @@ export function CisWorkspace({ slug }: { slug: string }) {
         className="mt-3 flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
         onSubmit={(e) => {
           e.preventDefault();
-          void load(Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '')));
+          // dot-1578: filter trắng bỏ, đệm trim trước khi gửi invoke.
+          void load(cleanSearchFilters(values));
         }}
       >
         {cfg.fields.length > 0 && (
           <div className="grid gap-4 md:grid-cols-2">
-            {cfg.fields.map((f) => (
-              <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+            {cfg.fields.map((f, fi) => (
+              <label key={`${f.name}-${fi}`} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
                 {f.label}
                 {f.options ? (
                   <select
+                    name={f.name}
+                    aria-label={f.label}
                     value={values[f.name] ?? ''}
                     onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
                     className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
                   >
-                    {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    {f.options.map((o, oi) => <option key={`${o.value}-${oi}`} value={o.value}>{o.label}</option>)}
                   </select>
                 ) : (
                   <input
+                    name={f.name}
+                    aria-label={f.label}
                     type={f.type === 'date' ? 'date' : 'text'}
                     value={values[f.name] ?? ''}
                     onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
@@ -111,17 +153,18 @@ export function CisWorkspace({ slug }: { slug: string }) {
             <table className="min-w-full text-left text-sm">
               <thead>
                 <tr>
-                  {cols.map((c) => (
-                    <th key={c} className="border-b border-slate-200 px-3 py-2 font-medium text-slate-700">{fieldLabel(c)}</th>
+                  {cols.map((c, ci) => (
+                    <th key={`${c}-${ci}`} className="border-b border-slate-200 px-3 py-2 font-medium text-slate-700">{fieldLabel(c)}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r, i) => (
                   <tr key={i} className="border-b border-slate-100">
-                    {cols.map((c) => (
-                      <td key={c} className="max-w-[240px] truncate px-3 py-2 text-slate-800">
-                        {r[c] === null || r[c] === undefined ? '' : formatCellValue(r[c], c)}
+                    {cols.map((c, ci) => (
+                      <td key={`${c}-${ci}`} className="max-w-[240px] truncate px-3 py-2 text-slate-800">
+                        {/* dot-1578: ô trống/trắng hiện '—', đệm trim. dot-1913: cột ngày/tên/mã chứng minh được (workspaceCellArg) boolean/mảng/object sai kiểu -> '—'; cột boolean/mảng thật + cột lạ giữ nguyên, không blanket. dot-1931: truyền slug để xb/zt chỉ chuẩn hoá ở workspace VO string. */}
+                        {formatCellValue(workspaceCellArg(r[c], c, slug), c)}
                       </td>
                     ))}
                   </tr>

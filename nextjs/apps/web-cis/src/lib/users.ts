@@ -7,6 +7,8 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { getSession, SESSION_COOKIE } from './session';
 import { BFF_APP_ID, getUserToken } from './user-token';
+import { stripCisSensitive } from './cis-sensitive';
+import { normalizeOptBool, safeCount } from './text-normalize';
 
 /**
  * Bảng người dùng chỉ-đọc — dot-114 (#126, CIS; copy mẫu dot-56/dot-111).
@@ -37,9 +39,41 @@ import { BFF_APP_ID, getUserToken } from './user-token';
  * node cây. Xem `/tmp/dot56-probe-summary.md` §2.
  */
 
-const optStr = z.string().nullable().optional();
-const optBool = z.boolean().nullable().optional();
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
+// dot-1652: account/gh/departmentCode số, locked 1/0, total chuỗi
+// số từng vỡ parse cả trang người dùng vì 1 dòng/1 field.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v) =>
+    // dot-1756: mã/tên object/mảng từng ném vỡ cả danh sách vì 1
+    // dòng (union chỉ string/number/boolean); sai kiểu thành thiếu
+    // như boolean dot-1662, không hiện '[object Object]'.
+    typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+const optBool = z
+  .unknown()
+  .optional()
+  .transform((v) => normalizeOptBool(v));
+// dot-1767: zt/px/kflb... object/mảng từng ném vỡ cả danh sách vì
+// 1 dòng (union chỉ string/number/boolean, sót sau optStr dot-1756);
+// giữ nguyên vô hướng string/số hữu hạn/boolean/null như cũ (test cũ
+// khóa zt số giữ số), sai kiểu thành null như thiếu.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
 
 /**
  * Schema LỎNG theo đúng 14 field thật — nhưng CHỈ 12 field trả client.
@@ -66,12 +100,13 @@ export const SysUserRowSchema = z
   .passthrough();
 export type SysUserRow = z.infer<typeof SysUserRowSchema>;
 
-/** Loại bỏ mọi field nhạy cảm trước khi trả client (phòng vendor đổi code). */
+/** Loại bỏ mọi field nhạy cảm trước khi trả client (phòng vendor đổi code).
+ * dot-1376: strip denylist case-insensitive (UserPassword/PASSWORD/token...
+ * passthrough) thay xóa đúng-case; giữ organizeId/topOrganizeId — cột tường
+ * minh ở nguoi-dung/UserDetail. */
 export function toPublicUser(raw: unknown): SysUserRow {
   const parsed = SysUserRowSchema.parse(raw) as Record<string, unknown>;
-  delete parsed['userPassword'];
-  delete parsed['userSecretkey'];
-  return parsed as SysUserRow;
+  return stripCisSensitive(parsed, new Set(['organizeid', 'toporganizeid'])) as SysUserRow;
 }
 
 /** Sort client → tên property SysUserVO vendor dùng trong ORDER BY. */
@@ -91,8 +126,10 @@ export type UserSortKey = keyof typeof USER_SORT_FIELDS;
 export function resolveVendorSort(sort: string | null | undefined): string {
   // Object.hasOwn: key kế thừa từ prototype (`constructor`, `toString`,
   // `__proto__`…) không phải sort hợp lệ — fallback `Account` (dot-519/528).
-  if (sort && Object.hasOwn(USER_SORT_FIELDS, sort)) {
-    return USER_SORT_FIELDS[sort as UserSortKey];
+  // dot-1607: sort đệm ' name ' trim trước tra (trước rơi fallback Account).
+  const key = (sort ?? '').trim();
+  if (key && Object.hasOwn(USER_SORT_FIELDS, key)) {
+    return USER_SORT_FIELDS[key as UserSortKey];
   }
   return USER_SORT_FIELDS.account;
 }
@@ -122,16 +159,22 @@ export function buildSysUserPageBody(
   opts: SysUserPageOptions,
 ): Record<string, unknown> {
   const queryParams: Record<string, unknown> = {};
-  if (opts.keyword) queryParams['keyword'] = opts.keyword;
+  // dot-1607: keyword đệm trim/trắng bỏ, OrganizeId đệm trim, order
+  // đệm/hoa thường chuẩn hoá (vendor: order != "asc" -> Desc nên
+  // ' asc ' từng thành Desc), offset/limit nguyên không âm/hữu hạn.
+  const keyword = (opts.keyword ?? '').trim();
+  if (keyword) queryParams['keyword'] = keyword;
+  const offset = Number.isFinite(opts.offset) ? Math.max(0, Math.trunc(opts.offset)) : 0;
+  const limit = Number.isFinite(opts.limit) ? Math.max(1, Math.trunc(opts.limit)) : 1;
   return {
     AppId: BFF_APP_ID,
-    OrganizeId: organizeId,
+    OrganizeId: organizeId.trim(),
     Timestamp: formatDotNetTimestamp(),
     Data: {
-      offset: opts.offset,
-      limit: opts.limit,
+      offset,
+      limit,
       sort: resolveVendorSort(opts.sort),
-      order: opts.order ?? 'asc',
+      order: (opts.order ?? 'asc').trim().toLowerCase() === 'desc' ? 'desc' : 'asc',
       queryParams,
     },
   };
@@ -141,7 +184,15 @@ export function buildSysUserPageBody(
  * Session login chỉ lưu topOrganizeId; dot-55 đã verify topOrganizeId của
  * user demo = org demo 6d5752a7-234a-403e-aa1c-df8b45d3469f. */
 export function resolveUserOrganizeId(operator: OperatorModel): string {
-  return operator.topOrganizeId ?? operator.organizeId ?? '';
+  // dot-1563: top trống/chỉ-khoảng-trắng lùi sang organizeId (như
+  // session-org norm) thay vì chặn ở '   ' rồi báo thiếu cơ sở; mã
+  // trả về đã trim để body upstream không mang đệm khoảng trắng.
+  // dot-1662: mã tổ chức số từ phiên lệch kiểu từng vỡ .trim().
+  const text = (v: unknown): string =>
+    typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+      ? String(v).trim()
+      : '';
+  return text(operator.topOrganizeId) || text(operator.organizeId);
 }
 
 /**
@@ -173,8 +224,12 @@ export function filterByDepartmentCode<T extends { departmentCode?: string | nul
 ): T[] {
   const want = departmentCode.trim().toLowerCase();
   if (!want) return rows;
+  // dot-1563: trim cả mã phía dòng — route đã zod-trim tham số lọc nên
+  // dòng departmentCode đệm ' KS01 ' từng bị loại khỏi chính khoa của
+  // nó (option dropdown sinh từ dòng đó chọn vào ra 0 dòng).
   return rows.filter(
-    (r) => typeof r.departmentCode === 'string' && r.departmentCode.toLowerCase() === want,
+    (r) =>
+      typeof r.departmentCode === 'string' && r.departmentCode.trim().toLowerCase() === want,
   );
 }
 
@@ -186,7 +241,11 @@ export interface SysUserPageResult {
 }
 
 const SysUserPageDataSchema = z.object({
-  total: z.number(),
+  // dot-1767: như baseapi — hex/khoa học không phải total, boolean/
+  // object không vỡ parse, '+12'/'1 000' đọc được qua safeCount.
+  // dot-1795 (verify dot-1767 §4): refine undefined như baseapi —
+  // total thiếu hẳn ném tường minh thay qua parse thành 0.
+  total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v)),
   rows: z.array(z.unknown()).nullable().optional(),
 });
 
@@ -220,12 +279,20 @@ export async function fetchSysUserPage(
         order: opts.order,
         keyword: opts.keyword,
       }),
-      SysUserPageDataSchema,
+      SysUserPageDataSchema as z.ZodType<z.infer<typeof SysUserPageDataSchema>>,
       { headers },
     );
-    const filtered = filterByDepartmentCode((page.rows ?? []).map(toPublicUser), dept);
+    // dot-1662: dòng null/vô hướng trong rows từng vỡ toPublicUser
+    // cả trang như các bảng BFF dot-1652 đã lọc.
+    const objectRows = (page.rows ?? []).filter(
+      (r) => r !== null && typeof r === 'object' && !Array.isArray(r),
+    );
+    const filtered = filterByDepartmentCode(objectRows.map(toPublicUser), dept);
+    // dot-1607: slice cùng offset/limit đã chuẩn hoá như body upstream.
+    const offset = Number.isFinite(opts.offset) ? Math.max(0, Math.trunc(opts.offset)) : 0;
+    const limit = Number.isFinite(opts.limit) ? Math.max(1, Math.trunc(opts.limit)) : 1;
     return {
-      rows: filtered.slice(opts.offset, opts.offset + opts.limit),
+      rows: filtered.slice(offset, offset + limit),
       total: filtered.length,
       departmentFiltered: true,
     };
@@ -233,12 +300,16 @@ export async function fetchSysUserPage(
   const page = await baseApi().post(
     '/api/sysuser/GetSysUserPage',
     buildSysUserPageBody(organizeId, opts),
-    SysUserPageDataSchema,
+    SysUserPageDataSchema as z.ZodType<z.infer<typeof SysUserPageDataSchema>>,
     { headers },
   );
+  const rows = (page.rows ?? [])
+    .filter((r) => r !== null && typeof r === 'object' && !Array.isArray(r))
+    .map(toPublicUser);
   return {
-    rows: (page.rows ?? []).map(toPublicUser),
-    total: page.total,
+    rows,
+    // dot-1619: total vendor âm/thập phân/nhỏ hơn số dòng trang hiện thô.
+    total: safeCount(page.total, rows.length),
     departmentFiltered: false,
   };
 }

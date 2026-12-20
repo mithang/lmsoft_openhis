@@ -1,4 +1,9 @@
 import type { DrugFormulationUsage, DrugUsage } from '@his-next/shared-types';
+import {
+  normalizeNumericCode,
+  parseDecimalNumber,
+  searchText,
+} from './text-normalize';
 
 /**
  * Từ điển cách dùng thuốc — helper thuần (dễ unit test).
@@ -18,28 +23,68 @@ import type { DrugFormulationUsage, DrugUsage } from '@his-next/shared-types';
 
 export type YplxFilter = '' | '1' | '2';
 
+/**
+ * Chuẩn hoá mã yplx (dot-1548): dot-1535 đã trim ở tầng nhãn nên dòng
+ * yplx ' 2 ' hiện "Thuốc đông y", nhưng lọc/đếm/chủ đạo còn so khớp
+ * nguyên văn nên cùng dòng đó bị loại khỏi lọc đông y và card đếm
+ * trang chủ, ' 2 '/'2' chia phiếu chủ đạo, yplx chỉ-khoảng-trắng
+ * thành giá trị/chủ đạo '   '. Mọi so khớp yplx dùng chung hàm này;
+ * payload gốc không đổi.
+ */
+export function normalizeYplxCode(yplx: unknown): string {
+  // dot-1662: yplx số từ backend đổi kiểu từng vỡ .trim() cả lọc/
+  // đếm trang chủ; boolean/object không phải mã loại thuốc.
+  return typeof yplx === 'string' ||
+    (typeof yplx === 'number' && Number.isFinite(yplx))
+    ? String(yplx).trim()
+    : '';
+}
+
+/** Parse tham số lọc yplx (?yplx=): đệm khoảng trắng vẫn nhận, lạ/trống = không lọc. */
+export function parseYplxFilter(raw: string | null | undefined): YplxFilter {
+  // dot-1743: yplx là mã enum nguyên — '01'/'+1'/'1.0' = 1 như Sex DRG.
+  const code = normalizeNumericCode(raw);
+  return code === '1' || code === '2' ? code : '';
+}
+
 /** "1" thuốc tây, "2" thuốc đông y, còn lại chưa rõ loại — không bịa nhãn khác. */
 export function yplxLabel(yplx: string | null | undefined): string {
-  if (yplx === '1') return 'Thuốc tây';
-  if (yplx === '2') return 'Thuốc đông y';
+  const code = normalizeNumericCode(yplx);
+  if (code === '1') return 'Thuốc tây';
+  if (code === '2') return 'Thuốc đông y';
   return 'Chưa rõ loại';
 }
 
-/** Tách chuỗi yfCode nhiều mã ("5,402,601") thành ["5","402","601"]. */
-export function splitYfCodes(raw: string | null | undefined): string[] {
-  return (raw ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => s !== '');
+/** Tách chuỗi yfCode nhiều mã ("5,402,601") thành ["5","402","601"].
+ * dot-1652: mã trùng trong chuỗi ('5,5,402') là một cách dùng —
+ * trước đây usageCount đếm 2 lần và phiếu chủ đạo yplx bị nhân đôi
+ * phiếu của mã trùng. Giữ thứ tự xuất hiện đầu tiên. */
+export function splitYfCodes(raw: unknown): string[] {
+  const text =
+    typeof raw === 'string' ||
+    (typeof raw === 'number' && Number.isFinite(raw))
+      ? String(raw)
+      : '';
+  return [
+    ...new Set(
+      text
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s !== ''),
+    ),
+  ];
 }
 
 /** Lọc cách dùng thuốc: chuỗi con không phân biệt hoa/thường trên yfmc/yfCode/py + lọc yplx. */
 export function filterDrugUsage(rows: DrugUsage[], q: string, yplx: YplxFilter): DrugUsage[] {
-  const needle = q.trim().toLowerCase();
+  // dot-1607: gộp khoảng trắng liên tiếp hai phía như filterByKeyword.
+  const needle = searchText(q);
   return rows.filter((r) => {
-    if (yplx !== '' && (r.yplx ?? '') !== yplx) return false;
+    if (yplx !== '' && normalizeNumericCode(r.yplx) !== yplx) return false;
     if (needle === '') return true;
-    return `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(needle);
+    // dot-1652: khớp từng field — nối chuỗi từng khớp giả qua ranh
+    // giới field (yfmc 'abc' + yfCode '123' khớp từ khóa 'c 1').
+    return [r.yfmc, r.yfCode, r.py].some((v) => searchText(v).includes(needle));
   });
 }
 
@@ -73,15 +118,38 @@ export function joinFormulationUsage(
   formulations: DrugFormulationUsage[],
   usages: DrugUsage[],
 ): JoinedFormulation[] {
-  const byCode = new Map<string, DrugUsage>();
-  for (const u of usages) byCode.set(u.yfCode, u);
-  return formulations.map((f) => {
+  const byCode = new Map<string, DrugUsage | null>();
+  // Mã trong chuỗi yfCode đã trim ở splitYfCodes; khóa phía usage cũng
+  // trim hai phía (dot-1548) kẻo yfCode đệm ' 1 ' không join được tên.
+  // dot-1662: trùng yfCode khác tên/yplx từng lấy bản cuối theo thứ
+  // tự danh sách (đảo thứ tự là đổi tên/loại chủ đạo); trùng khác
+  // nhau là mơ hồ -> không join, giống hệt nhau vẫn dùng như một.
+  for (const u of usages) {
+    if (!u || typeof u !== 'object') continue;
+    const code = normalizeYplxCode(u.yfCode);
+    if (code === '') continue;
+    const prev = byCode.get(code);
+    if (prev === undefined) {
+      byCode.set(code, u);
+    } else if (
+      prev !== null &&
+      (normalizeYplxCode(prev.yfmc) !== normalizeYplxCode(u.yfmc) ||
+        // dot-1743: yplx '01' vs '1' là cùng loại, không phải trùng mâu thuẫn.
+        normalizeNumericCode(prev.yplx) !== normalizeNumericCode(u.yplx))
+    ) {
+      byCode.set(code, null);
+    }
+  }
+  return formulations
+    .filter((f) => f !== null && typeof f === 'object')
+    .map((f) => {
     const codes = splitYfCodes(f.yfCode);
     const matched = codes.map((c) => byCode.get(c) ?? null);
     const present = matched.filter((m): m is DrugUsage => m !== null);
     const counts = new Map<string, number>();
     for (const m of present) {
-      const v = m.yplx ?? '';
+      // dot-1743: '01'/'1' cùng một phiếu chủ đạo, không chia phiếu.
+      const v = normalizeNumericCode(m.yplx);
       if (v !== '') counts.set(v, (counts.get(v) ?? 0) + 1);
     }
     let dominant = '';
@@ -93,11 +161,17 @@ export function joinFormulationUsage(
       }
     }
     return {
-      jxCode: f.jxCode ?? '',
-      yfCode: f.yfCode ?? '',
+      // dot-1578: mã dạng bào chế đệm/trắng hiển thị đã trim; tên cách
+      // dùng chỉ-khoảng-trắng coi như chưa khớp (null) để UI lùi mã —
+      // trước đây '' không phải null nên join tên ra đoạn trống ', ,'.
+      jxCode: normalizeYplxCode(f.jxCode),
+      yfCode: typeof f.yfCode === 'string' ? f.yfCode : normalizeYplxCode(f.yfCode),
       yfCodes: codes,
-      yfNames: matched.map((m) => m?.yfmc ?? null),
-      yplxValues: [...new Set(present.map((m) => m.yplx ?? '').filter((v) => v !== ''))],
+      yfNames: matched.map((m) => {
+        const name = normalizeYplxCode(m?.yfmc);
+        return name === '' ? null : name;
+      }),
+      yplxValues: [...new Set(present.map((m) => normalizeNumericCode(m.yplx)).filter((v) => v !== ''))],
       yplxDominant: dominant,
       zt: f.zt ?? null,
       usageCount: codes.length,
@@ -112,22 +186,94 @@ export function joinFormulationUsage(
  * lọc "có ≥1 mã thuộc loại" trả cả 36 dòng cho đông y, không phân biệt được).
  */
 export function filterJoinedFormulations(rows: JoinedFormulation[], q: string, yplx: YplxFilter): JoinedFormulation[] {
-  const needle = q.trim().toLowerCase();
+  const needle = searchText(q);
   return rows.filter((r) => {
-    if (yplx !== '' && r.yplxDominant !== yplx) return false;
+    if (yplx !== '' && normalizeNumericCode(r.yplxDominant) !== yplx) return false;
     if (needle === '') return true;
-    const hay = `${r.jxCode} ${r.yfCode} ${r.yfNames.filter((n): n is string => n !== null).join(' ')}`.toLowerCase();
-    return hay.includes(needle);
+    // dot-1652: khớp từng field/mã/tên như filterDrugUsage — nối
+    // chuỗi khớp giả qua ranh giới jxCode/yfCode/tên cách dùng.
+    return [r.jxCode, ...r.yfCodes, ...r.yfNames].some((v) =>
+      searchText(v).includes(needle),
+    );
   });
+}
+
+/**
+ * Mã cách dùng/dạng bào chế ở biên client (dot-1806): rows BFF qua
+ * JSON cast + objectRows chỉ bảo đảm là object, nên yfCode/jxCode
+ * số/object/thiếu từng làm `r.yfCode.trim()` vỡ cả bảng từ điển
+ * (khóa dòng + nút Chép mã) vì 1 dòng lệch kiểu, như nullableStr
+ * phía BFF dot-1775. Chỉ chuỗi/số hữu hạn mới là mã (trim), sai
+ * kiểu thành '' để nút chép disabled tường minh.
+ */
+export function drugUsageCode(v: unknown): string {
+  return normalizeYplxCode(v);
+}
+
+/** Khóa dòng cách dùng duy nhất theo trang (dot-1806): trùng yfCode
+ * từng trùng khóa React như CatalogClient dot-1795; mã thiếu/sai
+ * kiểu lùi 'row', hậu tố vị trí luôn có như bảng dạng bào chế. */
+export function drugUsageRowKey(
+  row: { yfCode?: unknown } | null | undefined,
+  index: number,
+): string {
+  return `${drugUsageCode(row?.yfCode) || 'row'}-${index}`;
+}
+
+/**
+ * Tên cách dùng đã join hiển thị (dot-1806): yfNames/yfCodes từ
+ * JSON cast không phải mảng, hoặc phần tử số/object/null, từng làm
+ * `r.yfNames.map((n) => (n ?? '').trim())` vỡ cả bảng dạng bào
+ * chế. Tên trống/sai kiểu lùi mã cùng vị trí, cả hai thiếu -> '—'
+ * như cũ; không còn mảng nào dùng được -> '—'.
+ */
+export function joinedUsageNames(row: unknown): string {
+  const r =
+    row !== null && typeof row === 'object'
+      ? (row as { yfNames?: unknown; yfCodes?: unknown })
+      : {};
+  const names = Array.isArray(r.yfNames) ? r.yfNames : [];
+  const codes = Array.isArray(r.yfCodes) ? r.yfCodes : [];
+  // dot-1964: yfNames ngắn hơn/rỗng trong khi yfCodes còn mã từng
+  // mất mã ở vị trí sau (map theo names) hoặc hiện '—' dù có mã;
+  // duyệt tới độ dài lớn hơn, tên thiếu lùi mã cùng vị trí như cũ.
+  const parts = Array.from(
+    { length: Math.max(names.length, codes.length) },
+    (_, i) => drugUsageCode(names[i]) || drugUsageCode(codes[i]) || '—',
+  );
+  return parts.join(', ') || '—';
+}
+
+/** Tham số phân trang query (dot-1607): đệm/trắng/thập phân/NaN/
+ * Infinity/âm -> số nguyên >=1 (trần tùy chọn); trước đây Number(...)
+ * giữ 2.5/Infinity nên slice lệch và hiện 'Trang 2.5/Infinity'. */
+export function parsePaginationParam(
+  raw: string | null | undefined,
+  fallback: number,
+  max?: number,
+): number {
+  // dot-1662: page '0x2'/'1e2' từng thành trang 2/100; chỉ số
+  // thập phân nguyên văn mới là tham số phân trang.
+  // dot-1767: page '+2'/'2.' từng lùi fallback dù là số trang thật
+  // như BFF parseDecimalIntParam dot-1756; hex/khoa học vẫn chặn.
+  const n = parseDecimalNumber(raw) ?? NaN;
+  const v = Number.isFinite(n) && n >= 1 ? Math.trunc(n) : fallback;
+  return max !== undefined ? Math.min(v, max) : v;
 }
 
 /** Phân trang phía BFF (API gốc không phân trang) — giống mẫu /api/drug-usage. */
 export function paginate<T>(rows: T[], page: number, rowsPerPage: number): { pageRows: T[]; total: number; page: number; totalPages: number } {
+  // dot-1607: rowsPerPage/page thập phân/NaN/Infinity/<=0 chuẩn hoá
+  // số nguyên như parsePaginationParam trước khi chia/slice.
+  const safeRows = Number.isFinite(rowsPerPage) ? Math.max(1, Math.trunc(rowsPerPage)) : 1;
   const total = rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
-  const safePage = Math.min(Math.max(1, page), totalPages);
+  const totalPages = Math.max(1, Math.ceil(total / safeRows));
+  const safePage = Math.min(
+    Math.max(1, Number.isFinite(page) ? Math.trunc(page) : 1),
+    totalPages,
+  );
   return {
-    pageRows: rows.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage),
+    pageRows: rows.slice((safePage - 1) * safeRows, safePage * safeRows),
     total,
     page: safePage,
     totalPages,

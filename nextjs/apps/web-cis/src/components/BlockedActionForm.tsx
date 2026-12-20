@@ -36,11 +36,12 @@ export function BlockedActionForm({
         className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4"
       >
         {hint ? <p className="text-sm text-slate-600">{hint}</p> : null}
-        {fields.map((f) => (
-          <label key={f.name} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
+        {fields.map((f, fi) => (
+          <label key={`${f.name}-${fi}`} className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             {f.label}
             <input
               name={f.name}
+              aria-label={f.label}
               type={f.type ?? 'text'}
               placeholder={f.placeholder ?? ''}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"

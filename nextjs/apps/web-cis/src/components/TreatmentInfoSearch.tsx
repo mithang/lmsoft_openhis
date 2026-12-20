@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
+import { displayText, errorText, foundFlagConsistent, objectRows } from '@/lib/text-normalize';
+import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 /** 1 lượt khám ngoại trú đã strip zjh + kh (xem lib/cis-api.ts publicTreatmentInfo). */
 export interface TreatmentRow {
@@ -25,8 +27,8 @@ export interface TreatmentRow {
 }
 
 function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1578: ô chỉ-khoảng-trắng hiện '—', đệm trim (displayText).
+  return displayText(v);
 }
 
 function field(label: string, value: unknown, testId?: string) {
@@ -49,7 +51,7 @@ function field(label: string, value: unknown, testId?: string) {
  * trị thì tự tra cứu ngay khi mở trang; không có thì giữ hành vi cũ.
  */
 export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
-  const [mzh, setMzh] = useState(initialMzh ?? '');
+  const [mzh, setMzh] = useState((initialMzh ?? '').trim());
   const [rows, setRows] = useState<TreatmentRow[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,18 +65,28 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
     setError(null);
     try {
       const res = await fetch(`/api/cis/treatment-info?mzh=${encodeURIComponent(value)}`);
-      const json = (await res.json()) as {
+      const json = (await res.json().catch(() => null)) as {
         ok: boolean;
         error?: string;
         found?: boolean;
         data?: TreatmentRow[];
-      };
+      } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? `Không tải được thông tin điều trị (HTTP ${res.status})`);
+      const data = json?.data;
+      const rows = Array.isArray(data) ? objectRows<TreatmentRow>(data) : null;
+      // dot-1811: found từng bị bỏ qua — found:false/'false'/thiếu
+      // kèm dòng vẫn hiện bệnh nhân, found:true mà không dòng object
+      // nào lại báo không tìm thấy thay vì sai shape (như dot-1662).
+      if (
+        !res.ok ||
+        json?.ok !== true ||
+        rows === null ||
+        !foundFlagConsistent(json.found, rows.length > 0)
+      ) {
+        setError(errorText(`Không tải được thông tin điều trị (HTTP ${res.status})`, json?.error));
         setRows(null);
       } else {
-        setRows(json.data);
+        setRows(rows);
       }
       setSearched(true);
     } catch {
@@ -113,6 +125,7 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
         <label className="min-w-0 flex-1 basis-64">
           <span className="mb-1 block text-sm font-medium text-slate-700">Số khám bệnh</span>
           <input
+            name="mzh"
             value={mzh}
             onChange={(e) => setMzh(e.target.value)}
             placeholder="Ví dụ: 2410221410001"
@@ -141,28 +154,28 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
         {!loading && !error && row && (
           <section aria-label="Thông tin lượt khám" className="rounded-lg border border-slate-200 bg-white p-4">
             <h2 className="text-lg font-semibold text-slate-900" data-testid="treatment-search-name">
-              {cell(row.xm)} — {cell(row.mzh)}
+              {cell(normalizeYplxCode(row.xm))} — {cell(normalizeYplxCode(row.mzh))}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Nguồn: API gốc 5334 POST api/PatientSeekingInfo/PatientTreatmentInfoQuery — 1 lượt khám theo mzh.
+              Nguồn: thông tin lượt khám từ hệ thống khám chữa bệnh gốc — 1 lượt khám theo số khám bệnh.
               Số giấy tờ không hiển thị.
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {field('Số khám bệnh', row.mzh, 'treatment-search-mzh-value')}
-              {field('Họ tên', row.xm)}
-              {field('Giới tính', row.xb)}
-              {field('Ngày sinh', row.csny)}
-              {field('Tuổi', row.nlshow)}
-              {field('Số bệnh án', row.blh)}
-              {field('Ngày khám', row.ghsj)}
-              {field('Khoa khám', row.ghksmc)}
-              {field('Mã khoa khám', row.jzks)}
-              {field('Bác sĩ khám', row.jzysmc)}
-              {field('Đối tượng chi trả', row.brxzmc)}
-              {field('Chẩn đoán chính', row.zyzdmc)}
-              {field('Chẩn đoán phụ', row.xyzdmc)}
-              {field('Loại giấy tờ (mã)', row.zjlx)}
-              {field('Mã lượt khám', row.jzId)}
+              {field('Số khám bệnh', normalizeYplxCode(row.mzh), 'treatment-search-mzh-value')}
+              {field('Họ tên', normalizeYplxCode(row.xm))}
+              {field('Giới tính', normalizeYplxCode(row.xb))}
+              {field('Ngày sinh', normalizeYplxCode(row.csny))}
+              {field('Tuổi', normalizeYplxCode(row.nlshow))}
+              {field('Số bệnh án', normalizeYplxCode(row.blh))}
+              {field('Ngày khám', normalizeYplxCode(row.ghsj))}
+              {field('Khoa khám', normalizeYplxCode(row.ghksmc))}
+              {field('Mã khoa khám', normalizeYplxCode(row.jzks))}
+              {field('Bác sĩ khám', normalizeYplxCode(row.jzysmc))}
+              {field('Đối tượng chi trả', normalizeYplxCode(row.brxzmc))}
+              {field('Chẩn đoán chính', normalizeYplxCode(row.zyzdmc))}
+              {field('Chẩn đoán phụ', normalizeYplxCode(row.xyzdmc))}
+              {field('Loại giấy tờ (mã)', normalizeYplxCode(row.zjlx))}
+              {field('Mã lượt khám', normalizeYplxCode(row.jzId))}
             </dl>
             {rows && rows.length > 1 && (
               <p className="mt-3 text-sm text-slate-600">Tìm thấy {rows.length} lượt khám — đang hiển thị lượt đầu tiên.</p>
@@ -170,7 +183,7 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
           </section>
         )}
         {!loading && !error && !searched && (
-          <p className="text-sm text-slate-600">Nhập số khám bệnh rồi bấm cứu.</p>
+          <p className="text-sm text-slate-600">Nhập số khám bệnh rồi bấm Tra cứu.</p>
         )}
       </div>
     </div>

@@ -13,6 +13,9 @@ import { describe, expect, it } from 'vitest';
  * Giới hạn: khóa tĩnh theo text; alias/import vòng hoặc guard đặt trong
  * helper mới nằm ngoài khóa (sẽ đỏ để người sửa khai báo lại ở đây).
  * LƯU Ý: viết khi cổng tài nguyên đóng — CHƯA chạy, queued cho verifier.
+ * dot-1276: thêm health/route.ts unauth vào inventory + ngoại lệ riêng
+ * (35→36 route), khóa middleware exempt exact-match '/api/health' và
+ * health hằng số không session/env.
  */
 const APP = process.cwd();
 const read = (rel: string) => readFileSync(join(APP, rel), 'utf8');
@@ -32,6 +35,12 @@ function routeFiles(dir: string): string[] {
 const ROUTES = routeFiles(join(APP, 'src/app/api'));
 const PUBLIC = ['src/app/api/auth/login/route.ts', 'src/app/api/auth/logout/route.ts'];
 const SSO_ADOPT = 'src/app/api/auth/sso-adopt/route.ts';
+/**
+ * Ngoại lệ không session-guard: health (dot-1276: unauth, hằng số
+ * { ok, app, port }, không đọc session/env; khóa riêng bên dưới).
+ * Thêm ngoại lệ mới phải sửa test này có chủ đích.
+ */
+const HEALTH = 'src/app/api/health/route.ts';
 const CATALOG = [
   'src/app/api/danh-muc/[slug]/route.ts',
   'src/app/api/danh-muc/khoa/route.ts',
@@ -42,17 +51,36 @@ const USERS = [
   'src/app/api/nguoi-dung/route.ts',
 ];
 const DIRECT = ROUTES.filter(
-  (r) => !PUBLIC.includes(r) && r !== SSO_ADOPT && !CATALOG.includes(r) && !USERS.includes(r),
+  (r) =>
+    !PUBLIC.includes(r) && r !== SSO_ADOPT && r !== HEALTH && !CATALOG.includes(r) && !USERS.includes(r),
 );
 const GUARD = 'getSession(req.cookies.get(SESSION_COOKIE)?.value)';
 
 describe('dot-506 khóa tĩnh session guard BFF web-cis', () => {
-  it('đúng 35 route; phân loại guard khớp evidence (27 trực tiếp + sso-adopt + 3 catalog + 2 users + 2 công khai)', () => {
-    expect(ROUTES).toHaveLength(35);
+  it('đúng 36 route; phân loại guard khớp evidence (27 trực tiếp + sso-adopt + health + 3 catalog + 2 users + 2 công khai)', () => {
+    expect(ROUTES).toHaveLength(36);
     expect(DIRECT).toHaveLength(27);
-    for (const r of [...PUBLIC, SSO_ADOPT, ...CATALOG, ...USERS]) {
+    expect(27 + 1 + 1 + 3 + 2 + 2).toBe(36);
+    for (const r of [...PUBLIC, SSO_ADOPT, HEALTH, ...CATALOG, ...USERS]) {
       expect(ROUTES, r).toContain(r);
     }
+  });
+
+  it('health (dot-1276): unauth hằng số {ok,web-cis,3534}; middleware exempt exact-match /api/health', () => {
+    const health = read(HEALTH);
+    expect(health).toContain('export function GET()');
+    expect(health).toContain("NextResponse.json({ ok: true, app: 'web-cis', port: 3534 })");
+    // Unauth thật: không session/cookie/query/env/upstream, không 401-guard giả.
+    expect(health).not.toMatch(/getSession|SESSION_COOKIE|cookies|searchParams|process\.env|fetch\(/);
+    expect(health).not.toContain('status: 401');
+
+    const mw = read('src/middleware.ts');
+    // Exact-match duy nhất cho health — prefix '/api/health*' không được exempt.
+    expect(mw).toContain("pathname === '/api/health'");
+    expect(mw).not.toContain("startsWith('/api/health");
+    // Các exempt cũ giữ nguyên, không nới guard khác nhân tiện health.
+    expect(mw).toContain("pathname === '/login'");
+    expect(mw).toContain("pathname.startsWith('/api/auth/')");
   });
 
   it('mọi route trực tiếp: getSession từ SESSION_COOKIE và trả 401 khi không có session', () => {
@@ -158,8 +186,8 @@ describe('dot-506 khóa tĩnh sanitize identity', () => {
 
   it('toPublicUser xóa userPassword/userSecretkey và schema không chứa 2 field đó', () => {
     const users = read('src/lib/users.ts');
-    expect(users).toContain("delete parsed['userPassword'];");
-    expect(users).toContain("delete parsed['userSecretkey'];");
+    // dot-1376: strip denylist case-insensitive thay xóa đúng-case
+    expect(users).toContain('stripCisSensitive(parsed');
     const schema = users.slice(
       users.indexOf('export const SysUserRowSchema'),
       users.indexOf('export function toPublicUser'),

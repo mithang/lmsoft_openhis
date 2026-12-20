@@ -12,7 +12,10 @@ export const dynamic = 'force-dynamic';
 export default async function UserDetailPage({ params }: { params: Promise<{ account: string }> }) {
   const operator = await requireOperator();
   const { account } = await params;
-  const decoded = decodeURIComponent(account);
+  // dot-1662: params đã được Next decode 1 lần như API route
+  // dot-1652 — decode nữa làm account '100%' ném URIError 500,
+  // account chứa '%20' literal bị đổi thành khoảng trắng.
+  const decoded = account;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">

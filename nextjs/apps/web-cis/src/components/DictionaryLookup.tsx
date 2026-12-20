@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { cellValue } from './LisPacsBrowser';
+import { errorText, objectRows, safeCount } from '@/lib/text-normalize';
 
 export interface DictionaryColumn {
   key: string;
@@ -64,23 +65,30 @@ export function DictionaryLookup({
       try {
         const qs = new URLSearchParams({
           page: String(p),
-          pageSize: String(pageSize),
+          pageSize: String(Number.isFinite(pageSize) ? Math.min(100, Math.max(1, Math.trunc(pageSize))) : 15),
           ...(q ? { keyword: q } : {}),
         });
         const res = await fetch(`${endpoint}?${qs}`);
-        const json = (await res.json()) as {
+        const json = (await res.json().catch(() => null)) as {
           ok: boolean;
           error?: string;
           data?: Record<string, unknown>[];
           total?: number;
           count?: number;
-        };
+        } | null;
         if (!isLatest()) return;
-        if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(json.error ?? `Không tải được dữ liệu (HTTP ${res.status})`);
+        if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
+          setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json?.error));
           setResult(null);
         } else {
-          setResult({ data: json.data, total: json.total ?? 0, count: json.count ?? json.data.length });
+          // dot-1619: total/count âm/thập phân/nhỏ hơn số dòng hiện thô.
+          // dot-1652: dòng null/vô hướng trong data từng vỡ render ô.
+          const rows = objectRows<Record<string, unknown>>(json.data);
+          setResult({
+            data: rows,
+            total: safeCount(json.total, rows.length),
+            count: safeCount(json.count, rows.length),
+          });
         }
       } catch {
         if (!isLatest()) return;
@@ -99,17 +107,35 @@ export function DictionaryLookup({
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
-    setAppliedQ(keyword.trim());
+    const q = keyword.trim();
+    // dot-1951: nộp lại đúng từ khóa đã áp (kể cả chỉ khác đệm) ở
+    // trang 1 từng không đổi state nào nên effect không chạy lại —
+    // lỗi tải không có đường thử lại bằng nút Tìm; tải thẳng.
+    if (q === appliedQ && page === 1) {
+      void load(q, 1);
+      return;
+    }
+    setAppliedQ(q);
     setPage(1);
   }
 
-  const totalPages = result ? Math.max(1, Math.ceil(result.total / pageSize)) : 1;
+  const safePageSize = Number.isFinite(pageSize)
+    ? Math.min(100, Math.max(1, Math.trunc(pageSize)))
+    : 15;
+  const totalPages = result ? Math.max(1, Math.ceil(result.total / safePageSize)) : 1;
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  // dot-1619: tổng co lại làm page vượt cuối từng hiện 'Trang 999/5'
+  // + bảng rỗng; kẹp về trang cuối và tải lại trang đó.
+  useEffect(() => {
+    if (result && page > totalPages) setPage(totalPages);
+  }, [result, page, totalPages]);
   const tableColumns = columns.map((c, idx) => ({
     key: c.key,
     header: c.header,
     render: (row: Record<string, unknown>) => {
       const v = row[c.key];
-      const content = c.kind === 'money' && typeof v === 'number' ? VI_MONEY.format(v) : cellValue(v);
+      // dot-1607: tiền NaN/Infinity hiện '—' qua cellValue, không format thô.
+      const content = c.kind === 'money' && typeof v === 'number' && Number.isFinite(v) ? VI_MONEY.format(v) : cellValue(v);
       // Cột đầu mang testid để E2E đếm dòng + so sánh dữ liệu giữa các trang.
       return idx === 0 ? <span data-testid={`${testIdPrefix}-row`}>{content}</span> : content;
     },
@@ -129,6 +155,8 @@ export function DictionaryLookup({
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
             id={`${testIdPrefix}-search-input`}
+            name="keyword"
+            aria-label="Tìm theo mã hoặc tên"
             data-testid={`${testIdPrefix}-search-input`}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -147,7 +175,7 @@ export function DictionaryLookup({
           {loading
             ? 'Đang tải dữ liệu…'
             : result
-              ? `Tổng ${result.total} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${page} / ${totalPages}`
+              ? `Tổng ${result.total} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${safePage} / ${totalPages}`
               : 'Chưa tải được dữ liệu'}
         </p>
 
@@ -175,20 +203,20 @@ export function DictionaryLookup({
                 <AppButton
                   type="button"
                   variant="secondary"
-                  disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
+                  disabled={safePage <= 1}
+                  onClick={() => setPage(safePage - 1)}
                   data-testid={`${testIdPrefix}-prev`}
                 >
                   Trang trước
                 </AppButton>
                 <span data-testid={`${testIdPrefix}-pageinfo`}>
-                  Trang {page} / {totalPages}
+                  Trang {safePage} / {totalPages}
                 </span>
                 <AppButton
                   type="button"
                   variant="secondary"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage(page + 1)}
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage(safePage + 1)}
                   data-testid={`${testIdPrefix}-next`}
                 >
                   Trang sau

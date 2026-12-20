@@ -1,4 +1,6 @@
 import type { InHosPatientRow } from './settapi';
+import { stripCisSensitive } from './cis-sensitive';
+import { normalizeNumericCode } from './text-normalize';
 
 /**
  * Danh sách đi buồng nội trú (rounding list) — tính năng #121 (nghiên
@@ -30,9 +32,13 @@ export interface RoundingRow extends InHosPatientRow {
   cqCount: number | null;
 }
 
-/** Chuyển 1 dòng census thành dòng rounding list (gắn số y lệnh đã đếm). */
+/** Chuyển 1 dòng census thành dòng rounding list (gắn số y lệnh đã đếm).
+ * dot-1376: strip denylist + `kh` (số thẻ census không cột hiển thị nào ở
+ * RoundingList dùng; passthrough Sett.API không lọt trường nhạy cảm). */
 export function toRoundingRow(row: InHosPatientRow, cqCount: number | null): RoundingRow {
-  return { ...row, cqCount };
+  const { kh: _kh, ...rest } = row;
+  void _kh;
+  return { ...stripCisSensitive(rest), cqCount };
 }
 
 /** Trạng thái lọc của danh sách đi buồng: tất cả / đang nằm / đã ra viện. */
@@ -50,8 +56,16 @@ export const ROUNDING_FILTER_LABELS: Record<RoundingFilter, string> = {
  * probe live; chấp nhận cả số 3 phòng khi service trả số), còn lại là
  * 'in' — cùng định nghĩa với #49 (web-sett in-hos-list.ts).
  */
+const codeText = (v: unknown): string =>
+  typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+    ? String(v).trim()
+    : '';
+
 export function roundingStatus(row: InHosPatientRow): 'in' | 'discharged' {
-  return String(row.zybz ?? '') === '3' ? 'discharged' : 'in';
+  // dot-1535: trim như zybzLabel cùng field — ' 3 ' là đã ra viện, không phải đang nằm.
+  // dot-1662: zybz boolean/object/NaN không phải mã trạng thái.
+  // dot-1743: zybz '03'/'+3'/'3.0' là đã ra viện, không phải đang nằm.
+  return normalizeNumericCode(row.zybz) === '3' ? 'discharged' : 'in';
 }
 
 /** Lọc danh sách đi buồng theo trạng thái + khu/buồng (bqmc, '' = tất cả). */
@@ -63,15 +77,20 @@ export function filterRoundingRows(
   let out = rows;
   if (status === 'discharged') out = out.filter((r) => roundingStatus(r) === 'discharged');
   else if (status === 'in') out = out.filter((r) => roundingStatus(r) === 'in');
-  if (ward) out = out.filter((r) => (r.bqmc ?? '') === ward);
+  // dot-1563: trim hai phía như selector khu bệnh dot-1535 — ' Khu 1 '
+  // và 'Khu 1' là một khu, lọc theo dạng đã trim không loại dòng đệm;
+  // ward chỉ-khoảng-trắng = tất cả (như filterRelationsByArea).
+  const want = ward.trim();
+  if (want) out = out.filter((r) => codeText(r.bqmc) === want);
   return out;
 }
 
-/** Danh sách khu/buồng (bqmc) distinct, đã sắp xếp — cho ô lọc theo khu. */
+/** Danh sách khu/buồng (bqmc) distinct, đã sắp xếp — cho ô lọc theo khu.
+ * dot-1563: trim trước dedupe, bỏ tên chỉ-khoảng-trắng (không option trắng). */
 export function wardOptions(rows: RoundingRow[]): string[] {
-  return [...new Set(rows.map((r) => r.bqmc ?? '').filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, 'vi-VN'),
-  );
+  return [
+    ...new Set(rows.map((r) => codeText(r.bqmc)).filter((w) => w !== '')),
+  ].sort((a, b) => a.localeCompare(b, 'vi-VN'));
 }
 
 /**
@@ -79,16 +98,21 @@ export function wardOptions(rows: RoundingRow[]): string[] {
  * đang nằm thì ghi rõ mã trạng thái thô (không đoán nghĩa mã khác).
  */
 export function roundingStatusText(row: InHosPatientRow): string {
-  if (String(row.zybz ?? '') === '3') return 'Đã ra viện (mã 3)';
-  if (row.zybz) return `Đang nằm (mã ${row.zybz})`;
+  const code = codeText(row.zybz);
+  if (normalizeNumericCode(code) === '3') return 'Đã ra viện (mã 3)';
+  if (code) return `Đang nằm (mã ${code})`;
   return 'Đang nằm';
 }
 
-/** Link sang trang Hồ sơ bệnh nhân 360° #116 (deep-link ?zyh=&xm=). */
+/** Link sang trang Hồ sơ bệnh nhân 360° #116 (deep-link ?zyh=&xm=).
+ * dot-1563: trim zyh/xm, chỉ-khoảng-trắng = thiếu (trang đích tự tra
+ * theo giá trị đã trim nên param đệm/trắng chỉ làm link chết). */
 export function patient360Url(row: InHosPatientRow): string {
   const qs = new URLSearchParams();
-  if (row.zyh) qs.set('zyh', row.zyh);
-  if (row.xm) qs.set('xm', row.xm);
+  const zyh = codeText(row.zyh);
+  const xm = codeText(row.xm);
+  if (zyh) qs.set('zyh', zyh);
+  if (xm) qs.set('xm', xm);
   const q = qs.toString();
   return q ? `/ho-so-benh-nhan-360?${q}` : '/ho-so-benh-nhan-360';
 }
@@ -96,7 +120,8 @@ export function patient360Url(row: InHosPatientRow): string {
 /** Link sang trang Y lệnh nội trú của BN đó, tab Dài hạn (dot-101). */
 export function doctorAdviceUrl(row: InHosPatientRow): string {
   const qs = new URLSearchParams();
-  if (row.zyh) qs.set('zyh', row.zyh);
+  const zyh = codeText(row.zyh);
+  if (zyh) qs.set('zyh', zyh);
   qs.set('yzlx', 'cq');
   return `/danh-sach-noi-tru/y-lenh?${qs.toString()}`;
 }
@@ -106,11 +131,34 @@ export function doctorAdviceUrl(row: InHosPatientRow): string {
  * 'YYYY-MM-DD HH:mm:ss' (SQL convert 120); chuỗi khác giữ nguyên văn,
  * rỗng/null -> '—'. Không tự suy giờ/ngày khác.
  */
-export function formatRoundingDate(value: string | null | undefined): string {
-  if (!value) return '—';
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
-  if (!m) return value;
-  return `${m[3]}/${m[2]}/${m[1]}`;
+export function formatRoundingDate(value: unknown): string {
+  const v = codeText(value);
+  if (!v) return '—';
+  // dot-1640: hậu tố rác/giờ không tồn tại ('2026-01-05abc',
+  // '... 25:99') từng bị cắt thành ngày hợp lệ hiển thị.
+  // dot-1743: tháng/ngày/giờ 1 chữ số và slash năm-tháng-ngày
+  // ('2024-10-6'/'2024/10/16 08:30') cùng ngày thật từng giữ
+  // nguyên văn thay dd/mm/yyyy như dạng chuẩn.
+  const m =
+    /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/.exec(v);
+  if (!m) return v;
+  if (
+    m[4] !== undefined &&
+    (Number(m[4]) > 23 || Number(m[5]) > 59 || Number(m[6] ?? 0) > 59)
+  ) {
+    return v;
+  }
+  // dot-1631: '2026-02-30' từng hiện '30/02/2026' — ngày không tồn tại
+  // giữ nguyên văn như chuỗi lạ, không bịa ngày hiển thị.
+  const check = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (
+    check.getUTCFullYear() !== Number(m[1]) ||
+    check.getUTCMonth() !== Number(m[2]) - 1 ||
+    check.getUTCDate() !== Number(m[3])
+  ) {
+    return v;
+  }
+  return `${m[3].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[1]}`;
 }
 
 /** Ghi chú giới hạn dữ liệu thật hiển thị dưới bảng (1 nguồn duy nhất cho component + test). */
@@ -118,7 +166,7 @@ export const ROUNDING_LIMITS: string[] = [
   'Trang chỉ đọc — không có nút kê / sửa / dừng y lệnh, không có nút xuất viện / chuyển khoa (chờ quyết).',
   'Mẫu chỉ có 1 bệnh nhân nội trú và đã ra viện — lọc "Đang nằm" rỗng thật trên mẫu, không phải lỗi; không bịa bệnh nhân đang nằm.',
   'Không có sinh hiệu / xét nghiệm trong danh sách — cột "việc cần làm" chỉ có số y lệnh dài hạn + liên kết, không hiện sinh hiệu/xét nghiệm giả.',
-  'Cột "Giường" hiện đúng mã khu/buồng thô từ Sett.API — không phải số giường thật (vd 0537, xem mục Nội trú ở trang Hồ sơ 360°); không tự suy số giường từ mã cw.',
+  'Cột "Giường" hiện đúng mã khu/buồng thô từ hệ thống viện phí — không phải số giường thật (vd 0537, xem mục Nội trú ở trang Hồ sơ 360°); không tự suy số giường từ mã đó.',
   'Tên bệnh nhân mẫu đã dịch thành A Binh và hiển thị thống nhất với Sett/PDS.',
   '15 thao tác còn lại của danh sách nội trú gốc (phí nội trú, hoàn phí, trả thuốc, in ấn…) vẫn chặn — trang này chỉ làm phần danh sách.',
 ];

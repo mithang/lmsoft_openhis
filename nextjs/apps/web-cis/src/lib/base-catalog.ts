@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PatiAreaSchema } from './ward-bed';
+import { parseDecimalNumber } from './text-normalize';
 
 /**
  * Danh mục nền CIS chỉ-đọc — dot-128 (#141, research-16 mục 16h).
@@ -21,9 +22,45 @@ import { PatiAreaSchema } from './ward-bed';
  * blocked, không nút giả.
  */
 
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
-const optStr = z.string().nullable().optional();
-const optNum = z.number().nullable().optional();
+// dot-1767: zt/px/kflb... object/mảng từng ném vỡ cả danh sách vì
+// 1 dòng (union chỉ string/number/boolean, sót sau optStr dot-1756);
+// giữ nguyên vô hướng string/số hữu hạn/boolean/null như cũ (test cũ
+// khóa zt số giữ số), sai kiểu thành null như thiếu.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
+// dot-1652: dutyCode/mzCode/gjCode số, mzId/gjId chuỗi số từng vỡ
+// parse cả danh mục nền vì 1 dòng.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v) =>
+    // dot-1756: mã/tên object/mảng từng ném vỡ cả danh sách vì 1
+    // dòng (union chỉ string/number/boolean); sai kiểu thành thiếu
+    // như boolean dot-1662, không hiện '[object Object]'.
+    typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v) => {
+    // dot-1756: '+5'/'.5'/'5.' là số thật như normalizeNumericCode
+    // dot-1743; boolean/object/mảng thành null thay vì ném vỡ.
+    return parseDecimalNumber(v);
+  });
 
 /** 1 dòng gán chức vụ nhân viên — GetsysStaffDutyList, 10 dòng probe. */
 export const StaffDutySchema = z
@@ -100,7 +137,7 @@ export const BASE_CATALOG_TABS: BaseCatalogTab[] = [
     ],
     rowKeyFields: ['id'],
     pageSize: 10,
-    note: 'máy chủ lọc theo tổ chức của phiên (điểm cuối API gốc trả thêm khoa tổ chức khác). Trang chi tiết: /khoa-phong.',
+    note: 'máy chủ lọc theo tổ chức của phiên đăng nhập (dữ liệu gốc còn gồm khoa của tổ chức khác). Trang chi tiết: /khoa-phong.',
   },
   {
     slug: 'chuc-vu',
@@ -172,12 +209,17 @@ export const BASE_CATALOG_TABS: BaseCatalogTab[] = [
 ];
 
 export function baseCatalogTabBySlug(slug: string): BaseCatalogTab | null {
-  return BASE_CATALOG_TABS.find((t) => t.slug === slug) ?? null;
+  // dot-1607: slug đệm trim như route danh-muc dot-1597.
+  return BASE_CATALOG_TABS.find((t) => t.slug === slug.trim()) ?? null;
 }
 
-/** Số chức vụ khác nhau trong bảng gán chức vụ (probe: 10 dòng → 8 mã). */
+/** Số chức vụ khác nhau trong bảng gán chức vụ (probe: 10 dòng → 8 mã).
+ * dot-1563: trim trước dedupe — ' A '/'A' là một mã, mã
+ * chỉ-khoảng-trắng không tính là một chức vụ. */
 export function distinctDutyCount(rows: StaffDuty[]): number {
-  return new Set(rows.map((r) => r.dutyCode).filter((c): c is string => Boolean(c))).size;
+  return new Set(
+    rows.map((r) => (r.dutyCode ?? '').trim()).filter((c) => c !== ''),
+  ).size;
 }
 
 /** Trang danh mục/từ điển CIS đã có — hub chỉ gom link, không nhân bản. */

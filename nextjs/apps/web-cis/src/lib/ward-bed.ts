@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseDecimalNumber, searchText } from './text-normalize';
 
 /**
  * Khu bệnh / quan hệ khoa–khu CHỈ-ĐỌC — dot-117 (#130, CIS), lấp stub
@@ -23,9 +24,45 @@ import { z } from 'zod';
  * quyết mở khóa ghi (#1); cột BedNo còn thiếu cũng là quyết chờ user.
  */
 
-const looseStr = z.union([z.string(), z.number(), z.boolean()]).nullable().optional();
-const optStr = z.string().nullable().optional();
-const optNum = z.number().nullable().optional();
+// dot-1767: zt/px/kflb... object/mảng từng ném vỡ cả danh sách vì
+// 1 dòng (union chỉ string/number/boolean, sót sau optStr dot-1756);
+// giữ nguyên vô hướng string/số hữu hạn/boolean/null như cũ (test cũ
+// khóa zt số giữ số), sai kiểu thành null như thiếu.
+const looseStr = z
+  .unknown()
+  .optional()
+  .transform(
+    (v): string | number | boolean | null | undefined =>
+      v === undefined ||
+      v === null ||
+      typeof v === 'string' ||
+      typeof v === 'boolean' ||
+      (typeof v === 'number' && Number.isFinite(v))
+        ? (v as string | number | boolean | null | undefined)
+        : null,
+  );
+// dot-1652: bqCode/ks/bq số, bqId chuỗi số từng vỡ parse cả danh
+// sách khu/quan hệ; ép về đúng kiểu so khớp/hiển thị.
+const optStr = z
+  .unknown()
+  .optional()
+  .transform((v) =>
+    // dot-1756: mã/tên object/mảng từng ném vỡ cả danh sách vì 1
+    // dòng (union chỉ string/number/boolean); sai kiểu thành thiếu
+    // như boolean dot-1662, không hiện '[object Object]'.
+    typeof v === 'string' ||
+          (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null,
+  );
+const optNum = z
+  .unknown()
+  .optional()
+  .transform((v) => {
+    // dot-1756: '+5'/'.5'/'5.' là số thật như normalizeNumericCode
+    // dot-1743; boolean/object/mảng thành null thay vì ném vỡ.
+    return parseDecimalNumber(v);
+  });
 
 /** 1 khu bệnh — GetsysPatiAreaList, 3 dòng probe dot-117. */
 export const PatiAreaSchema = z
@@ -63,24 +100,83 @@ export interface AreaWithDepts {
   relations: WardDeptRelation[];
 }
 
-/** Gắn quan hệ khoa–khu vào từng khu theo mã khu (`bq` = `bqCode`). */
+/** Mã khu chuẩn hoá so khớp/selector: cột char đệm khoảng trắng không thành khu lạ. */
+export function areaCodeValue(v: unknown): string {
+  return typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+    ? String(v).trim()
+    : '';
+}
+
+/** Nhãn option khu bệnh: tên trống/khoảng trắng lùi mã, mã trống chỉ hiện tên, cả hai trống '—'. */
+export function areaOptionLabel(area: PatiArea): string {
+  const name = areaCodeValue(area.bqmc);
+  const code = areaCodeValue(area.bqCode);
+  if (name && code) return `${name} (${code})`;
+  return name || code || '—';
+}
+
+/** Option dropdown khu bệnh (dot-1958): mã đệm ' K1 '/'K1' từng
+ * thành 2 option cùng value (chọn không phân biệt được, nhãn có thể
+ * khác nhau) và nhiều khu không mã thành nhiều option '—' disabled
+ * trùng nhau. Dedupe theo mã đã trim (khớp đúng filterRelationsByArea
+ * so mã trim, không gộp hoa/thường vì lọc client phân biệt), giữ thứ
+ * tự đầu; dòng trùng mã đến sau có tên thật nâng nhãn khi nhãn đầu
+ * chỉ lùi mã/'—' như deptOptionsFromRows dot-1951. Thẻ khu/đếm khu
+ * vẫn hiện mọi dòng gốc, chỉ dropdown dedupe. */
+export function areaOptionsFromAreas(
+  areas: PatiArea[],
+): { code: string; label: string; disabled: boolean }[] {
+  const seen = new Map<string, { code: string; label: string; disabled: boolean }>();
+  for (const area of areas) {
+    const code = areaCodeValue(area.bqCode);
+    const label = areaOptionLabel(area);
+    const existing = seen.get(code);
+    if (!existing) {
+      seen.set(code, { code, label, disabled: code === '' });
+    } else if (
+      (existing.label === existing.code || existing.label === '—') &&
+      label !== code &&
+      label !== '—'
+    ) {
+      seen.set(code, { code, label, disabled: code === '' });
+    }
+  }
+  return [...seen.values()];
+}
+
+/** Gắn quan hệ khoa–khu vào từng khu theo mã khu (`bq` = `bqCode`).
+ * dot-1563: khu không mã (option selector đã disabled dot-1535) không
+ * nhận quan hệ bq rỗng/chỉ-khoảng-trắng — '' === '' từng ghép khoa
+ * không rõ khu vào mọi khu không mã và giấu khỏi orphan. */
 export function groupRelationsByArea(
   areas: PatiArea[],
   relations: WardDeptRelation[],
 ): AreaWithDepts[] {
-  return areas.map((area) => ({
-    area,
-    relations: relations.filter((r) => (r.bq ?? '') === (area.bqCode ?? '')),
-  }));
+  return areas.map((area) => {
+    const code = areaCodeValue(area.bqCode);
+    return {
+      area,
+      relations: code
+        ? relations.filter((r) => areaCodeValue(r.bq) === code)
+        : [],
+    };
+  });
 }
 
-/** Quan hệ thuộc khu không có trong danh sách khu (dữ liệu lệch, hiện rõ). */
+/** Quan hệ thuộc khu không có trong danh sách khu (dữ liệu lệch, hiện rõ).
+ * dot-1563: bq rỗng/chỉ-khoảng-trắng luôn là orphan (không rõ khu),
+ * kể cả khi danh sách có khu không mã. */
 export function orphanRelations(
   areas: PatiArea[],
   relations: WardDeptRelation[],
 ): WardDeptRelation[] {
-  const codes = new Set(areas.map((a) => a.bqCode ?? ''));
-  return relations.filter((r) => !codes.has(r.bq ?? ''));
+  const codes = new Set(
+    areas.map((a) => areaCodeValue(a.bqCode)).filter((c) => c !== ''),
+  );
+  return relations.filter((r) => {
+    const code = areaCodeValue(r.bq);
+    return code === '' || !codes.has(code);
+  });
 }
 
 /** Lọc quan hệ theo mã khu; `areaCode=null` = tất cả các khu. */
@@ -88,8 +184,9 @@ export function filterRelationsByArea(
   relations: WardDeptRelation[],
   areaCode: string | null,
 ): WardDeptRelation[] {
-  if (!areaCode) return relations;
-  return relations.filter((r) => (r.bq ?? '') === areaCode);
+  const code = areaCodeValue(areaCode);
+  if (!code) return relations;
+  return relations.filter((r) => areaCodeValue(r.bq) === code);
 }
 
 /** Lọc quan hệ theo từ khóa trên mã/tên khoa + mã/tên khu (contains). */
@@ -97,9 +194,10 @@ export function filterRelationsByKeyword(
   relations: WardDeptRelation[],
   keyword: string,
 ): WardDeptRelation[] {
-  const kw = keyword.trim().toLowerCase();
+  // dot-1607: gộp khoảng trắng liên tiếp hai phía như filterByKeyword.
+  const kw = searchText(keyword);
   if (!kw) return relations;
   return relations.filter((r) =>
-    [r.ks, r.ksmc, r.bq, r.bqmc].some((v) => (v ?? '').toLowerCase().includes(kw)),
+    [r.ks, r.ksmc, r.bq, r.bqmc].some((v) => searchText(v).includes(kw)),
   );
 }

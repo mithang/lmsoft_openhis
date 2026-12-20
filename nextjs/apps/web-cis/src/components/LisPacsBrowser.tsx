@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
 
 export interface LisPacsColumn {
   key: string;
@@ -35,7 +36,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     key: 'his-dept',
     label: 'Khoa',
     endpoint: '/api/lis-pacs/his-dept',
-    sourceNote: 'Nguồn: API gốc POST api/lis/HisDeptQuery — 18 khoa mẫu.',
+    sourceNote: 'Nguồn: danh mục khoa từ hệ thống khám chữa bệnh gốc — 18 khoa mẫu.',
     columns: [
       { key: 'KSDM', header: 'Mã khoa' },
       { key: 'KSMC', header: 'Tên khoa' },
@@ -48,7 +49,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     key: 'his-doctor',
     label: 'Bác sĩ',
     endpoint: '/api/lis-pacs/his-doctor',
-    sourceNote: 'Nguồn: API gốc POST api/lis/HisDoctorQuery — 14 bác sĩ mẫu.',
+    sourceNote: 'Nguồn: danh mục bác sĩ từ hệ thống khám chữa bệnh gốc — 14 bác sĩ mẫu.',
     columns: [
       { key: 'RYDM', header: 'Mã nhân viên' },
       { key: 'RYXM', header: 'Tên' },
@@ -63,7 +64,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     label: 'Chẩn đoán',
     endpoint: '/api/lis-pacs/his-diagnose',
     sourceNote:
-      'Nguồn: API gốc POST api/lis/HisDiagnoseQuery — 37.781 chẩn đoán mẫu; tên tiếng Trung giữ nguyên như API trả, lọc theo mã/tên/ICD-10.',
+      'Nguồn: danh mục chẩn đoán từ hệ thống khám chữa bệnh gốc — 37.781 chẩn đoán mẫu; tên tiếng Trung giữ nguyên như dữ liệu gốc, lọc theo mã/tên/ICD-10.',
     columns: [
       { key: 'ZDDM', header: 'Mã chẩn đoán' },
       { key: 'ZDMC', header: 'Tên chẩn đoán' },
@@ -76,7 +77,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     label: 'Phẫu thuật',
     endpoint: '/api/lis-pacs/his-operation',
     sourceNote:
-      'Nguồn: API gốc POST api/lis/HisOperationQuery — 13.470 phẫu thuật mẫu; tên tiếng Trung giữ nguyên như API trả.',
+      'Nguồn: danh mục phẫu thuật từ hệ thống khám chữa bệnh gốc — 13.470 phẫu thuật mẫu; tên tiếng Trung giữ nguyên như dữ liệu gốc.',
     columns: [
       { key: 'SSDM', header: 'Mã phẫu thuật' },
       { key: 'SSMC', header: 'Tên phẫu thuật' },
@@ -89,7 +90,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
     key: 'his-patient-info',
     label: 'Bệnh nhân',
     endpoint: '/api/lis-pacs/his-patient-info',
-    sourceNote: 'Nguồn: API gốc POST api/lis/HisPatientInfoQuery — 5 bệnh nhân mẫu.',
+    sourceNote: 'Nguồn: thông tin bệnh nhân từ hệ thống khám chữa bệnh gốc — 5 bệnh nhân mẫu.',
     columns: [
       { key: 'BRBH', header: 'Mã bệnh nhân' },
       { key: 'BRXM', header: 'Tên' },
@@ -119,7 +120,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
     key: 'lis-dept',
     label: 'Khoa LIS',
     endpoint: '/api/lis-pacs/lis-dept',
-    sourceNote: 'Nguồn: API gốc POST api/lis/LisDeptQuery — 18 khoa LIS mẫu.',
+    sourceNote: 'Nguồn: danh mục khoa từ hệ thống xét nghiệm (LIS) — 18 khoa LIS mẫu.',
     columns: [
       { key: 'code', header: 'Mã khoa' },
       { key: 'name', header: 'Tên khoa' },
@@ -133,7 +134,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
     key: 'lis-doctor',
     label: 'Bác sĩ LIS',
     endpoint: '/api/lis-pacs/lis-doctor',
-    sourceNote: 'Nguồn: API gốc POST api/lis/LisDoctorQuery — 2 bác sĩ LIS mẫu.',
+    sourceNote: 'Nguồn: danh mục bác sĩ từ hệ thống xét nghiệm (LIS) — 2 bác sĩ LIS mẫu.',
     columns: [
       { key: 'code', header: 'Mã bác sĩ' },
       { key: 'name', header: 'Tên' },
@@ -155,7 +156,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
       {
         key: 'money',
         header: 'Tiền',
-        render: (r) => (typeof r.money === 'number' ? VI_MONEY.format(r.money) : '—'),
+        render: (r) => (typeof r.money === 'number' && Number.isFinite(r.money) ? VI_MONEY.format(r.money) : '—'),
       },
       { key: 'source', header: 'Nguồn' },
       { key: 'isUse', header: 'Đang dùng' },
@@ -169,7 +170,7 @@ const PACS_TABS: LisPacsTab[] = [
     key: 'pacs-dept',
     label: 'Khoa PACS',
     endpoint: '/api/lis-pacs/pacs-dept',
-    sourceNote: 'Nguồn: API gốc POST api/pacs/PacsDeptQuery — 3 khoa PACS mẫu.',
+    sourceNote: 'Nguồn: danh mục khoa từ hệ thống chẩn đoán hình ảnh (PACS) — 3 khoa PACS mẫu.',
     columns: [
       { key: 'ks', header: 'Mã khoa' },
       { key: 'ksmc', header: 'Tên khoa' },
@@ -182,7 +183,7 @@ const PACS_TABS: LisPacsTab[] = [
     key: 'pacs-doc',
     label: 'Bác sĩ PACS',
     endpoint: '/api/lis-pacs/pacs-doc',
-    sourceNote: 'Nguồn: API gốc POST api/pacs/PacsDocQuery — 2 bác sĩ PACS mẫu.',
+    sourceNote: 'Nguồn: danh mục bác sĩ từ hệ thống chẩn đoán hình ảnh (PACS) — 2 bác sĩ PACS mẫu.',
     columns: [
       { key: 'code', header: 'Mã bác sĩ' },
       { key: 'name', header: 'Tên' },
@@ -206,11 +207,9 @@ type PageData = { data: Record<string, unknown>[]; total: number; count: number 
 
 const PAGE_SIZE = 15;
 
-/** Hiển thị giá trị thô: null/undefined/rỗng → "—"; boolean → Có/Không. */
+/** Hiển thị giá trị thô: null/undefined/rỗng/trắng → "—"; boolean → Có/Không (dot-1578). */
 export function cellValue(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
-  return String(v);
+  return displayText(v);
 }
 
 function defaultRender(key: string) {
@@ -244,13 +243,18 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
     try {
       const qs = new URLSearchParams({ page: String(p), pageSize: String(PAGE_SIZE), ...(q ? { keyword: q } : {}) });
       const res = await fetch(`${endpoint}?${qs}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; data?: Record<string, unknown>[]; total?: number; count?: number };
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: Record<string, unknown>[]; total?: number; count?: number } | null;
       if (!isLatest()) return;
-      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? `Không tải được dữ liệu (HTTP ${res.status})`);
+      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
+        setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json?.error));
         setResult(null);
       } else {
-        setResult({ data: json.data, total: json.total ?? 0, count: json.count ?? json.data.length });
+        const rows = objectRows<Record<string, unknown>>(json.data);
+        setResult({
+          data: rows,
+          total: safeCount(json.total, rows.length),
+          count: safeCount(json.count, rows.length),
+        });
       }
     } catch {
       if (!isLatest()) return;
@@ -269,6 +273,13 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
     const q = keyword.trim();
+    // dot-1951: như DictionaryLookup — nộp lại đúng từ khóa đã áp
+    // ở trang 1 không đổi state, effect không chạy, không thử lại
+    // được sau lỗi; tải thẳng tab hiện tại.
+    if (q === appliedQ && page === 1 && tab) {
+      void load(tab.endpoint, q, 1);
+      return;
+    }
     setAppliedQ(q);
     setPage(1);
   }
@@ -282,6 +293,11 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
   }
 
   const totalPages = result ? Math.max(1, Math.ceil(result.total / PAGE_SIZE)) : 1;
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  // dot-1619: kẹp page vượt cuối như DictionaryLookup.
+  useEffect(() => {
+    if (result && page > totalPages) setPage(totalPages);
+  }, [result, page, totalPages]);
   const columns = (tab?.columns ?? []).map((c, idx) => ({
     key: c.key,
     header: c.header,
@@ -315,6 +331,7 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
         <label className="min-w-0 flex-1 basis-64">
           <span className="mb-1 block text-sm font-medium text-slate-700">Từ khóa (mã / tên)</span>
           <input
+            name="keyword"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: KS04, hoặc mã chẩn đoán"
@@ -332,7 +349,7 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
           {loading
             ? 'Đang tải dữ liệu…'
             : result
-              ? `Tổng ${result.total} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${page} / ${totalPages}`
+              ? `Tổng ${result.total} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${safePage} / ${totalPages}`
               : 'Chưa tải được dữ liệu'}
         </p>
 
@@ -360,19 +377,19 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
                 <AppButton
                   type="button"
                   variant="secondary"
-                  disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
+                  disabled={safePage <= 1}
+                  onClick={() => setPage(safePage - 1)}
                 >
                   Trang trước
                 </AppButton>
                 <span data-testid={`${testIdPrefix}-pageinfo`}>
-                  Trang {page} / {totalPages}
+                  Trang {safePage} / {totalPages}
                 </span>
                 <AppButton
                   type="button"
                   variant="secondary"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage(page + 1)}
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage(safePage + 1)}
                 >
                   Trang sau
                 </AppButton>

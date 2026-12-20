@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
+import { cleanSearchFilters, blockedErrorText } from '@/lib/text-normalize';
 
 /**
  * Tra cứu lượt khám — form lọc thật (đúng tên field gốc .NET). Submit gọi BFF /api/cis/encounter;
@@ -10,22 +11,47 @@ import { BlockedPanel } from './BlockedPanel';
  */
 export function EncounterSearch() {
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string } | null>(null);
-  const [filters, setFilters] = useState({jzId: '', mzh: '', xm: ''});
+  const [result, setResult] = useState<{ ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string; data?: unknown } | null>(null);
+  // dot-1640: bỏ ô jzId — route/service gốc không nhận jzId, nhập
+  // vào từng bị bỏ qua im lặng rồi báo 'Đã tải dữ liệu' của danh sách.
+  const [filters, setFilters] = useState({mzh: '', xm: ''});
 
+  // dot-1631: submit lại khi request cũ chưa về, response cũ ghi đè.
+  const seqRef = useRef(0);
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const seq = ++seqRef.current;
     setLoading(true);
     setResult(null);
     try {
-      const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
+      // dot-1578: filter trắng bỏ, đệm trim trước khi gửi BFF.
+      const qs = new URLSearchParams(cleanSearchFilters(filters));
       const res = await fetch(`/api/cis/encounter?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string };
-      setResult(json);
+      const json = (await res.json().catch(() => null)) as
+        | { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string; data?: unknown }
+        | null;
+      if (seq !== seqRef.current) return;
+      // dot-1619: HTTP lỗi kèm ok:true không hiện 'Đã tải dữ liệu'.
+      // dot-1662: ok:true nhưng thiếu data từng báo 'Đã tải dữ
+      // liệu' dù không có kết quả nào được trả.
+      setResult(
+        json
+          ? {
+              ...json,
+              ok: res.ok && json.ok === true && json.data !== undefined,
+              error:
+                res.ok && json.ok === true && json.data === undefined
+                  ? 'Máy chủ trả kết quả không đúng định dạng'
+                  : json.error,
+            }
+          : { ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' },
+      );
     } catch {
-      setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
+      if (seq === seqRef.current) {
+        setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
+      }
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }
 
@@ -34,17 +60,10 @@ export function EncounterSearch() {
       <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-slate-200 bg-white p-4" role="search">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Mã lượt khám
-            <input
-              value={filters.jzId}
-              onChange={(e) => setFilters({ ...filters, jzId: e.target.value })}
-              placeholder="Mã lượt khám"
-              className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Số khám bệnh
             <input
+              name="mzh"
+              aria-label="Số khám bệnh"
               value={filters.mzh}
               onChange={(e) => setFilters({ ...filters, mzh: e.target.value })}
               placeholder="Số khám bệnh"
@@ -54,6 +73,8 @@ export function EncounterSearch() {
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Họ tên bệnh nhân
             <input
+              name="xm"
+              aria-label="Họ tên bệnh nhân"
               value={filters.xm}
               onChange={(e) => setFilters({ ...filters, xm: e.target.value })}
               placeholder="Họ tên bệnh nhân"
@@ -76,7 +97,7 @@ export function EncounterSearch() {
               endpoint={result.endpoint ?? ''}
               unlock={result.unlock ?? ''}
             >
-              <p className="mt-2 text-sm text-slate-600">{result.error ?? ''}{result.detail ? ` — ${result.detail}` : ''}</p>
+              <p className="mt-2 text-sm text-slate-600">{blockedErrorText(result.error, result.detail)}</p>
             </BlockedPanel>
           )}
         </div>

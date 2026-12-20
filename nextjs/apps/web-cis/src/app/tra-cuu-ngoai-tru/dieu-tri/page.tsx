@@ -1,4 +1,9 @@
 import { Shell } from '@/components/Shell';
+import {
+  hasConflictingQueryValue,
+  unambiguousQueryValue,
+} from '@/lib/text-normalize'; // dot-1696: param lặp mâu thuẫn không tự tra; dot-1732: cảnh báo thay bỏ im lặng
+import { DuplicateParamWarning } from '@/components/DuplicateParamWarning';
 import { TreatmentInfoSearch } from '@/components/TreatmentInfoSearch';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -15,7 +20,7 @@ export const dynamic = 'force-dynamic';
 export default async function DieuTriPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mzh?: string }>;
+  searchParams: Promise<{ mzh?: string | string[] }>;
 }) {
   const operator = await requireOperator();
   const sp = await searchParams;
@@ -27,7 +32,12 @@ export default async function DieuTriPage({
         chỉ đọc. Số giấy tờ không hiển thị.
       </p>
       <div className="mt-4">
-        <TreatmentInfoSearch initialMzh={sp.mzh} />
+        <DuplicateParamWarning
+          labels={[
+            ...(hasConflictingQueryValue(sp.mzh) ? ['số khám bệnh'] : []),
+          ]}
+        />
+        <TreatmentInfoSearch initialMzh={unambiguousQueryValue(sp.mzh)} />
       </div>
     </Shell>
   );
