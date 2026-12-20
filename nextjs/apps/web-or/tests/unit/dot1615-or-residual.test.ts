@@ -116,7 +116,7 @@ describe('dot-1615 wiring hiển thị', () => {
 
   it('nguoi-dung dropdown khoa + footer hết chữ mã rút gọn', () => {
     const list = read('src/app/nguoi-dung/UsersClient.tsx');
-    expect(list).toContain('setDeptOptions(departmentOptionsFromRows(body.data))');
+    expect(list).toContain('setDeptOptions(deptOptionsFromRows(collected))'); // dot-2032: gom phân trang
     expect(list).toContain('{departmentText(d.name, d.code)}');
     expect(list).toContain('departmentText(found.name, found.code)');
     expect(list).not.toContain('row.departmentName ?? row.departmentCode');
