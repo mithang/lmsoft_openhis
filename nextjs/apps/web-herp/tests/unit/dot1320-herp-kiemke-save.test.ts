@@ -132,7 +132,8 @@ describe('dot1320 buildSaveInventoryPayload — diff đúng gốc F8', () => {
       pdId: '999',
     });
     expect(noZhyz.ok).toBe(false);
-    if (!noZhyz.ok) expect(noZhyz.error).toContain('zhyz');
+    if (!noZhyz.ok)
+      expect(noZhyz.error).toBe('Hạng mục (Thiếu hệ số) thiếu hệ số quy đổi nên không lưu được.');
 
     expect(buildSaveInventoryPayload({ rows, edits: {}, theoLo: false, pdId: '' }).ok).toBe(false);
   });
