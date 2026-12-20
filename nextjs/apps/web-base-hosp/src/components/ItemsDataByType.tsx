@@ -45,8 +45,10 @@ export function itemsTypeNodesFromData(data: unknown): ItemsTypeNode[] {
     out.push({
       id,
       text,
-      code: row.value == null ? '' : String(row.value),
-      parentId: row.parentId == null ? '' : String(row.parentId),
+      // dot-1962: code/parentId dem trang: parentId ' p1 ' khong
+      // khop id 'p1' lam nut con thanh goc, code dem hien tho.
+      code: row.value == null ? '' : String(row.value).trim(),
+      parentId: row.parentId == null ? '' : String(row.parentId).trim(),
     });
   }
   return out;

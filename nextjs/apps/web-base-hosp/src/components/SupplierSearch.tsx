@@ -30,6 +30,9 @@ function cell(v: unknown): string {
  */
 export function SupplierSearch() {
   const [keyword, setKeyword] = useState('');
+  // dot-1962: tu khoa da ap dung (nut Tim) tach khoi draft;
+  // chuyen trang dung applied, sua o nhap chua tim khong doi loc.
+  const [appliedKeyword, setAppliedKeyword] = useState('');
   const [rows, setRows] = useState<SupplierRow[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -83,12 +86,13 @@ export function SupplierSearch() {
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
+    setAppliedKeyword(keyword.trim());
     void load(keyword.trim(), 1);
   }
 
   function gotoPage(p: number) {
     if (p < 1 || p > totalPages || p === page) return;
-    void load(keyword.trim(), p);
+    void load(appliedKeyword, p);
   }
 
   return (
@@ -155,7 +159,7 @@ export function SupplierSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">Đang hoạt động</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
-                          href={`/du-lieu-co-ban/nha-cung-cap-thuoc/${encodeURIComponent(String(row.gysCode ?? ''))}`}
+                          href={`/du-lieu-co-ban/nha-cung-cap-thuoc/${encodeURIComponent(String(row.gysCode ?? '').trim())}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="supplier-search-detail-link"
                         >

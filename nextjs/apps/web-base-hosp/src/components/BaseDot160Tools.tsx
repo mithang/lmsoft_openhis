@@ -72,6 +72,11 @@ export function ChargeItemYbblForm() {
   const [xmmc, setXmmc] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [loaded, setLoaded] = useState(false);
+  // dot-1962: ma/ten da tai (applied) tach khoi draft xmbm/xmmc;
+  // truoc day tai A roi sua o ma thanh B, Luu ghi entityList cua
+  // A duoi xmbm B. Luu dung applied cua lan tai gan nhat.
+  const [loadedCode, setLoadedCode] = useState('');
+  const [loadedName, setLoadedName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -85,6 +90,8 @@ export function ChargeItemYbblForm() {
       const list = Array.isArray(data) ? (data as Row[]) : [];
       setRows(list);
       setLoaded(true);
+      setLoadedCode(xmbm.trim());
+      setLoadedName(xmmc.trim());
       if (!list.length) setNotice('Hạng mục này chưa có dòng tỉ lệ BHYT theo tính chất (dữ liệu rỗng thật).');
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được tỉ lệ BHYT'));
@@ -96,7 +103,7 @@ export function ChargeItemYbblForm() {
   }
 
   async function save() {
-    if (!xmbm.trim()) {
+    if (!loadedCode) {
       setError('Vui lòng nhập Mã hạng mục phí trước khi lưu.');
       return;
     }
@@ -118,8 +125,8 @@ export function ChargeItemYbblForm() {
     setNotice('');
     try {
       await bffPost('SysChargeItem_SaveYbblValue', {
-        xmbm: xmbm.trim(),
-        xmmc: xmmc.trim(),
+        xmbm: loadedCode,
+        xmmc: loadedName,
         entityList: rows,
       });
       setNotice('Đã lưu tỉ lệ BHYT.');
@@ -169,8 +176,8 @@ export function ChargeItemYbblForm() {
             </thead>
             <tbody>
               {rows.map((r, i) => (
-                <tr key={String(r.xzId ?? i)} className="border-b border-slate-100">
-                  <td className="px-2 py-2">{String(r.xzmc ?? r.xzId ?? '—')}</td>
+                <tr key={String(r.xzId ?? '').trim() || i} className="border-b border-slate-100">
+                  <td className="px-2 py-2">{String(r.xzmc ?? '').trim() || String(r.xzId ?? '').trim() || '—'}</td>
                   {YBBL_FIELDS.map((f) => (
                     <td key={f.name} className="px-2 py-2">
                       <input

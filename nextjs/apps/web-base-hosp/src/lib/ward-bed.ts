@@ -272,7 +272,7 @@ export function countPatientsByArea(
     if (!code || seen.has(code)) continue;
     seen.add(code);
     out.push({
-      area: { ...area, bqCode: code },
+      area: { ...area, bqCode: code, bqmc: area.bqmc?.trim() ? area.bqmc.trim() : area.bqmc },
       count: byName.get((area.bqmc ?? '').trim()) ?? 0,
     });
   }
@@ -332,10 +332,12 @@ export function bedCellsForArea(
   return patientsInArea(patients, areas, areaCode)
     .filter((p) => (p.cw ?? '').trim() !== '' && (p.zyh ?? '').trim() !== '')
     .map((p) => ({
-      zyh: p.zyh ?? '',
+      // dot-1962: zyh/xm/bqmc dem-trang: key/selectedZyh lech
+      // ma BN da trim, ten trang dem hien o trong thay vi —.
+      zyh: (p.zyh ?? '').trim(),
       cw: (p.cw ?? '').trim(),
-      xm: p.xm ?? null,
-      bqmc: p.bqmc ?? null,
+      xm: p.xm?.trim() ? p.xm.trim() : null,
+      bqmc: p.bqmc?.trim() ? p.bqmc.trim() : null,
       status: 'occupied' as const,
     }))
     .sort((a, b) => a.cw.localeCompare(b.cw, 'vi', { numeric: true }));

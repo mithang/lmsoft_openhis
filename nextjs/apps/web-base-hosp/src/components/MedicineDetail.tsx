@@ -6,16 +6,20 @@ import type { MedicineRow } from './MedicineSearch';
 import { formatCellValue } from '@his-next/i18n';
 
 function cell(v: unknown, key?: string): string {
-  return formatCellValue(v, key);
+  // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
+  const s = formatCellValue(v, key).trim();
+  return s || '—';
 }
 
 /** dot-1557: nhãn Cờ BHYT — select form gốc SysMedicine/
  * SysMedicineAdd.cshtml:176-180 (1 Có / 0 Không); giá trị khác/rỗng
  * giữ fallback formatCellValue (mã gốc/—), không bịa nhãn. */
 export function ybbzLabelClient(code: unknown): string {
-  if (String(code ?? '') === '1') return 'Có';
-  if (String(code ?? '') === '0') return 'Không';
-  return cell(code);
+  // dot-1962: co dem trang (' 1 ') truoc day rot nhan hien ma tho.
+  const c = String(code ?? '').trim();
+  if (c === '1') return 'Có';
+  if (c === '0') return 'Không';
+  return cell(c);
 }
 
 function field(label: string, value: unknown, testId?: string, key?: string) {

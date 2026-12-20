@@ -15,7 +15,9 @@ export interface RegApp {
   authType: number | null;
 }
 
-const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
+// dot-1962: ten/ma dem-trang truthy hien o trong, key/testid/
+// selected lech ma da trim; chuan hoa trim ngay khi normalize.
+const asString = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 const asInt = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 
 /** Chuẩn hóa 1 dòng AuthAppVO — chấp nhận cả camelCase lẫn PascalCase. */

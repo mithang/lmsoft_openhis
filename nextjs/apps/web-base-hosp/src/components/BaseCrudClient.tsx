@@ -1050,6 +1050,21 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         .map((f) => [f.name, f.defaultValue as string]),
     ),
   );
+  // dot-1962: keyword/search text la o nhap (draft) chua ap dung
+  // cho den nut Tim/Enter (nhu qxSearch dot-1520); truoc day
+  // chuyen trang/tai lai sau luu-xoa-action/select loc dung draft
+  // chua tim nen trang 2 cua loc cu lai tra ket qua loc moi chua
+  // bam tim, tong/trang lech. applied* la loc cua lan load gan
+  // nhat; select searchField ap ngay chi cap nhat khoa cua no,
+  // giu applied cua o text dang sua do.
+  const [appliedKeyword, setAppliedKeyword] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (config.searchFields ?? [])
+        .filter((f) => f.defaultValue)
+        .map((f) => [f.name, f.defaultValue as string]),
+    ),
+  );
   const [form, setForm] = useState<Record<string, string> | null>(null);
   // dot-455: giá trị nạp lúc mở form, để phân biệt email cũ chưa sửa.
   const [initialForm, setInitialForm] = useState<Record<string, string>>({});
@@ -1132,6 +1147,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     },
     [config],
   );
+
+  function applySearch() {
+    setAppliedKeyword(keyword);
+    setAppliedSearch(search);
+    setPage(1);
+    void load(1, keyword, search);
+  }
 
   useEffect(() => {
     void load(1, '', search);
@@ -1515,7 +1537,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setNotice(ackMessage(data));
       setForm(null);
       setEditingId('');
-      await load(page, keyword, search);
+      await load(page, appliedKeyword, appliedSearch);
     } catch (e) {
       // Không giữ mật khẩu trong state sau khi lưu lỗi.
       setForm((prev) => {
@@ -1576,7 +1598,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     try {
       const data = await bffPost(a.action, payload);
       setNotice(ackMessage(data));
-      await load(page, keyword, search);
+      await load(page, appliedKeyword, appliedSearch);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
     } finally {
@@ -1594,7 +1616,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     try {
       const data = await bffPost(config.deleteAction, { keyValue: id, entity: { [idField]: id } });
       setNotice(ackMessage(data));
-      await load(page, keyword, search);
+      await load(page, appliedKeyword, appliedSearch);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xóa thất bại'));
     } finally {
@@ -1627,15 +1649,19 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   async function saveEmpowerment() {
     if (!empRow || empLoading) return;
-    const req = ++empReqRef.current;
     const row = empRow;
     if (empSelected.length === 0) {
       setError('Vui lòng chọn ít nhất một khoa dược được ủy quyền');
       return;
     }
+    // dot-1962 fix-forward verify dot-1950: seq sau validate +
+    // writeBusyRef chung chong ghi cheo panel voi submit/action.
+    if (writeBusyRef.current) return;
+    const req = ++empReqRef.current;
     setNotice('');
     setError('');
     setEmpLoading(true);
+    writeBusyRef.current = true;
     try {
       const data = await bffPost('SysMedicine_SubmitEmpowermentPharmacyDepartment', {
         keyValue: fmt(row[idField] ?? ''),
@@ -1653,6 +1679,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       if (empReqRef.current !== req) return;
       setError(friendlyErrorMessage(e, 'Lưu ủy quyền khoa dược thất bại'));
     } finally {
+      writeBusyRef.current = false;
       if (empReqRef.current === req) setEmpLoading(false);
     }
   }
@@ -1742,8 +1769,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // dot-1950: mo gan quyen nhan vien khac trong luc luu thi
     // reload cay cu khong duoc ghi de authGroups/authSelected
     // cua nhan vien moi (luu tiep se gui csv cay cu cho gh moi).
+    // dot-1962 fix-forward verify dot-1950: writeBusyRef chung.
+    if (writeBusyRef.current) return;
     const req = ++authReqRef.current;
     setAuthLoading(true);
+    writeBusyRef.current = true;
     try {
       const data = await bffPost('SysMedicineAuthorityRelation_UpdateAuthority', {
         gh,
@@ -1768,6 +1798,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       if (authReqRef.current !== req) return;
       setError(friendlyErrorMessage(e, 'Lưu gán quyền thất bại'));
     } finally {
+      writeBusyRef.current = false;
       if (authReqRef.current === req) setAuthLoading(false);
     }
   }
@@ -1808,7 +1839,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               className={inputCls}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
+              onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
               placeholder={config.keywordPlaceholder ?? 'Tìm theo mã / tên'}
             />
           </label>
@@ -1823,8 +1854,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 onChange={(e) => {
                   const next = { ...search, [f.name]: e.target.value };
                   setSearch(next);
+                  // dot-1962: select ap ngay nhung khong keo theo
+                  // draft keyword/text chua bam Tim.
+                  const nextApplied = { ...appliedSearch, [f.name]: e.target.value };
+                  setAppliedSearch(nextApplied);
                   setPage(1);
-                  void load(1, keyword, next);
+                  void load(1, appliedKeyword, nextApplied);
                 }}
               >
                 {[
@@ -1844,7 +1879,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 className={inputCls}
                 value={search[f.name] ?? ''}
                 onChange={(e) => setSearch({ ...search, [f.name]: e.target.value })}
-                onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); void load(1, keyword, search); } }}
+                onKeyDown={(e) => { if (e.key === 'Enter') applySearch(); }}
                 placeholder={f.placeholder ?? f.label}
               />
             )}
@@ -1853,10 +1888,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         <button
           type="button"
           className={btnCls}
-          onClick={() => {
-            setPage(1);
-            void load(1, keyword, search);
-          }}
+          onClick={applySearch}
         >
           Tìm kiếm
         </button>
@@ -2002,7 +2034,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           onClick={() => {
             const p = page - 1;
             setPage(p);
-            void load(p, keyword, search);
+            void load(p, appliedKeyword, appliedSearch);
           }}
         >
           Trang trước
@@ -2014,7 +2046,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           onClick={() => {
             const p = page + 1;
             setPage(p);
-            void load(p, keyword, search);
+            void load(p, appliedKeyword, appliedSearch);
           }}
         >
           Trang sau

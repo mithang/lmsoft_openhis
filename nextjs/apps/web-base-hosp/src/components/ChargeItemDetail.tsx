@@ -7,7 +7,9 @@ import { mzzybzLabelClient } from './ChargeItemSearch';
 import { formatCellValue } from '@his-next/i18n';
 
 function cell(v: unknown, key?: string): string {
-  return formatCellValue(v, key);
+  // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
+  const s = formatCellValue(v, key).trim();
+  return s || '—';
 }
 
 function field(label: string, value: unknown, testId?: string, key?: string) {

@@ -31,15 +31,19 @@ export interface ChargeCategoryRow {
 }
 
 function cell(v: unknown, key?: string): string {
-  return formatCellValue(v, key);
+  // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
+  const s = formatCellValue(v, key).trim();
+  return s || '—';
 }
 
 /** Nhãn ngoại/nội trú — khớp BFF `mzzybzLabel` (0 chung / 1 ngoại trú / 2 nội trú). */
 export function mzzybzLabelClient(code: string | null | undefined): string {
-  if (code === '0') return 'Chung';
-  if (code === '1') return 'Ngoại trú';
-  if (code === '2') return 'Nội trú';
-  return cell(code);
+  // dot-1962: ma dem trang (' 1 ') truoc day rot nhan hien ma tho.
+  const c = (code ?? '').trim();
+  if (c === '0') return 'Chung';
+  if (c === '1') return 'Ngoại trú';
+  if (c === '2') return 'Nội trú';
+  return cell(c);
 }
 
 /**
@@ -57,6 +61,11 @@ export function mzzybzLabelClient(code: string | null | undefined): string {
 export function ChargeItemSearch() {
   const [keyword, setKeyword] = useState('');
   const [category, setCategory] = useState('');
+  // dot-1962: loc da ap dung tach khoi draft (chuyen trang
+  // khong keo tu khoa/nhom chua bam Tim). Select nhom chi la
+  // draft nhu form goc bam Tim moi loc.
+  const [appliedKeyword, setAppliedKeyword] = useState('');
+  const [appliedCategory, setAppliedCategory] = useState('');
   const [categories, setCategories] = useState<ChargeCategoryRow[]>([]);
   const [rows, setRows] = useState<ChargeItemRow[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -68,14 +77,18 @@ export function ChargeItemSearch() {
   const seqRef = useRef(0);
 
   useEffect(() => {
+    let cancelled = false;
     fetch('/api/danh-muc/nhom-thu-phi')
       .then(async (res) => {
         const json = (await res.json()) as { ok: boolean; data?: ChargeCategoryRow[] };
-        if (res.ok && json.ok && Array.isArray(json.data)) setCategories(json.data);
+        if (!cancelled && res.ok && json.ok && Array.isArray(json.data)) setCategories(json.data);
       })
       .catch(() => {
         // Lọc nhóm là phụ trợ — lỗi tải nhóm không chặn bảng hạng mục.
       });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const load = useCallback(async (kw: string, cat: string, p: number) => {
@@ -121,12 +134,14 @@ export function ChargeItemSearch() {
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
+    setAppliedKeyword(keyword.trim());
+    setAppliedCategory(category);
     void load(keyword.trim(), category, 1);
   }
 
   function gotoPage(p: number) {
     if (p < 1 || p > totalPages || p === page) return;
-    void load(keyword.trim(), category, p);
+    void load(appliedKeyword, appliedCategory, p);
   }
 
   return (
@@ -228,7 +243,7 @@ export function ChargeItemSearch() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
-                          href={`/du-lieu-co-ban/danh-muc-thu-phi/${encodeURIComponent(String(row.sfxmCode ?? ''))}`}
+                          href={`/du-lieu-co-ban/danh-muc-thu-phi/${encodeURIComponent(String(row.sfxmCode ?? '').trim())}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="charge-item-search-detail-link"
                         >

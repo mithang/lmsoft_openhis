@@ -5,8 +5,10 @@ import Link from 'next/link';
 import type { SupplierRow } from './SupplierSearch';
 
 function cell(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
+  if (v === null || v === undefined) return '—';
+  const s = String(v).trim();
+  return s || '—';
 }
 
 function field(label: string, value: unknown, testId?: string) {

@@ -10,7 +10,9 @@ export interface Org {
   name: string;
 }
 
-const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
+// dot-1962: ten/ma dem-trang truthy hien o trong, key/testid/
+// selected lech ma da trim; chuan hoa trim ngay khi normalize.
+const asString = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
 /** Chuẩn hóa 1 dòng SysOrg — chấp nhận cả PascalCase lẫn camelCase, null → ''. */
 export function normalizeOrg(raw: unknown): Org {

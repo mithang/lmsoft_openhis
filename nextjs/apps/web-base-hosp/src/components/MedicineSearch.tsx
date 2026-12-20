@@ -23,7 +23,9 @@ export interface MedicineRow {
 }
 
 function cell(v: unknown, key?: string): string {
-  return formatCellValue(v, key);
+  // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
+  const s = formatCellValue(v, key).trim();
+  return s || '—';
 }
 
 function dose(row: MedicineRow): string {
@@ -70,6 +72,12 @@ export function MedicineSearch() {
   const applyClientFilter = useCallback((jx: string, kw: string, p: number) => {
     const current = allRowsRef.current;
     if (!current) return;
+    // dot-1962: loc client la ket qua moi nhat; huy load server
+    // dang cho (tim/chon '' truoc do) keo ve muon ghi de bang loc
+    // jx, va tat loading ket cua load bi huy.
+    ++seqRef.current;
+    setLoading(false);
+    setError(null);
     const filtered = filterMedicines(current, { jx, keyword: kw });
     const pages = Math.max(1, Math.ceil(filtered.length / 20));
     const safePage = Math.min(Math.max(1, p), pages);
@@ -291,7 +299,7 @@ export function MedicineSearch() {
                       <td className="break-words px-4 py-3 text-slate-700">{cell(row.ycmc)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link prefetch={false}
-                          href={`/du-lieu-co-ban/danh-muc-thuoc/${encodeURIComponent(String(row.ypCode ?? ''))}`}
+                          href={`/du-lieu-co-ban/danh-muc-thuoc/${encodeURIComponent(String(row.ypCode ?? '').trim())}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="medicine-search-detail-link"
                         >
