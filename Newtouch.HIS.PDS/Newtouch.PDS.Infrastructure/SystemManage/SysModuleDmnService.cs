@@ -233,7 +233,8 @@ and (b.TopOrganizeId = '*' or b.TopOrganizeId = @topOrganizeId)", new SugarParam
                     var zt = moduleEntity.zt;
                     moduleEntity.Create(true);
                     moduleEntity.zt = zt;
-                    db.Insert(moduleEntity);
+                    if (db.Insert(moduleEntity) <= 0)
+                        throw new FailedException("Không ghi được thực đơn");
 
                     if (!string.IsNullOrWhiteSpace(topOrgId))
                     {
@@ -245,7 +246,8 @@ and (b.TopOrganizeId = '*' or b.TopOrganizeId = @topOrganizeId)", new SugarParam
                             ItemType = 1
                         };
                         authEntity.Create(true);
-                        db.Insert(authEntity);
+                        if (db.Insert(authEntity) <= 0)
+                            throw new FailedException("Không ghi được quyền tổ chức của thực đơn: " + topOrgId);
                     }
 
                     db.Commit();
@@ -271,7 +273,8 @@ and (b.TopOrganizeId = '*' or b.TopOrganizeId = @topOrganizeId)", new SugarParam
                 using (var db = new EFDbTransaction().BeginTrans())
                 {
                     moduleButtonEntity.Create(true);
-                    db.Insert(moduleButtonEntity);
+                    if (db.Insert(moduleButtonEntity) <= 0)
+                        throw new FailedException("Không ghi được nút quyền");
 
                     if (!string.IsNullOrWhiteSpace(topOrgId))
                     {
@@ -283,7 +286,8 @@ and (b.TopOrganizeId = '*' or b.TopOrganizeId = @topOrganizeId)", new SugarParam
                             ItemType = 2
                         };
                         authEntity.Create(true);
-                        db.Insert(authEntity);
+                        if (db.Insert(authEntity) <= 0)
+                            throw new FailedException("Không ghi được quyền tổ chức của nút quyền: " + topOrgId);
                     }
 
                     db.Commit();

@@ -104,6 +104,7 @@ where b.OrganizeId  in (select Id from cteTree)"
                     throw new FailedException("Người dùng không tồn tại hoặc không thuộc tổ chức hiện tại: " + string.Join(",", invalidUserIds));
                 }
                 //
+                // dot-584C lop C: rows co the = 0 hop le (khong co dong con) — khong check.
                 db.Delete<SysUserRoleEntity>(p => p.RoleId == roleId && hospUserIdList.Contains(p.UserId));
 
                 //Thêm nữa
@@ -114,7 +115,8 @@ where b.OrganizeId  in (select Id from cteTree)"
                     userRoleEntity.RoleId = roleId;
                     userRoleEntity.UserId = userId;
                     userRoleEntity.Create();
-                    db.Insert(userRoleEntity);
+                    if (db.Insert(userRoleEntity) <= 0)
+                        throw new FailedException("Không ghi được vai trò của người dùng: role=" + roleId + " user=" + userId);
                 }
                 db.Commit();
             }
