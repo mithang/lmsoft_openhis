@@ -56,7 +56,10 @@ describe('dot-1435 PDS panel trả thuốc còn thiếu', () => {
 
     // API port + allowlist sẵn sàng, không cần sửa backend.
     const api = readApi('HospitalizationPharmacyController.cs');
-    expect(api).toContain('ThrowIfError(_disp.KcApplyNoReturnDrugs(req.Sqd, req.UserCode,');
+    // dot-1990: backend siết RequireApplyNos(req.Sqd) + chỉ 1 đơn/lần,
+    // gọi service bằng sqds[0] thay req.Sqd thẳng.
+    expect(api).toContain('var sqds = RequireApplyNos(req.Sqd,');
+    expect(api).toContain('ThrowIfError(_disp.KcApplyNoReturnDrugs(sqds[0], req.UserCode,');
     expect(api).toContain('req.yfbmCode, req.OrganizeId));');
     expect(readApp('src/lib/pds-parity-allowlist.ts')).toContain(
       "{ path: '/api/HospitalizationPharmacy/KcApplyNoReturnDrugsConfirm', write: true }",

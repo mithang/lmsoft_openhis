@@ -80,8 +80,11 @@ describe('dot-1460 PDS panel KcApplyNoReturnDrugs (F6 Trả lại)', () => {
     const api = readRepo(
       'Newtouch.HIS.PDS/Newtouch.PDS.API/Controllers/HospitalizationPharmacyController.cs',
     );
+    // dot-1990: backend siết RequireApplyNos(req.Sqd) + chỉ 1 đơn/lần,
+    // UpdateApplyNoStatus nhận sqds[0] thay req.Sqd thẳng.
+    expect(api).toContain('var sqds = RequireApplyNos(req.Sqd,');
     expect(api).toContain(
-      'UpdateApplyNoStatus(req, req.Sqd, "/api/Hospitalized/UpdateReturnApplyNoStatus");',
+      'UpdateApplyNoStatus(req, sqds[0],\n                    "/api/Hospitalized/UpdateReturnApplyNoStatus");',
     );
     expect(readApp('src/lib/pds-parity-allowlist.ts')).toContain(
       "{ path: '/api/HospitalizationPharmacy/KcApplyNoReturnDrugs', write: true }",

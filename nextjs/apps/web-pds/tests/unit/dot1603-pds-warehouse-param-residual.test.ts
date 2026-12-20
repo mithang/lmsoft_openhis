@@ -41,7 +41,9 @@ describe('dot-1603 PDS param kho chắc chắn: xuat-kho thiếu yfbmCode, Selec
     expect(p).toContain(
       "{ name: 'yfbmCode', label: 'Kho hiện tại', ...YFBM_OPTIONS, defaultFirstOption: true }",
     );
-    expect(p).toContain("{ name: 'rkbm', label: 'Nhà thuốc đích', ...YFBM_OPTIONS }");
+    // dot-1990: dot-1622 rkbm nạp lower-list theo yfbmCode đã chọn
+    // (GetTheLowerYfbmCodeList), không còn YFBM_OPTIONS tĩnh.
+    expect(p).toContain("{ name: 'rkbm', label: 'Nhà thuốc đích', optionsEndpoint: '/api/DrugStorage/GetTheLowerYfbmCodeList', optionsParams: { keyword: '' }, optionsParamsFromFilter: { yfbmCode: 'yfbmCode' }, idField: 'yfbmCode', textField: 'yfbmmc'");
     expect(p).not.toContain("name: 'rkbm', label: 'Kho nhận'");
     for (const key of ['ypdm', 'ypmc', 'gg', 'ycmc', 'slStr', 'lsjdjdw', 'lsze']) {
       expect(p, key).toContain(`{ key: '${key}'`);
@@ -79,8 +81,13 @@ describe('dot-1603 PDS param kho chắc chắn: xuat-kho thiếu yfbmCode, Selec
     expect(bao).toContain("{ key: 'deptName', header: 'Kho / bộ phận' }");
     expect(bao).not.toContain("{ key: 'dw'");
     // Panel khác giữ kho thật: bao-cao phát thuốc + duoc-khoa chi tiết lô.
+    // dot-1990: filters bao-cao đã xuống dòng + thêm startTime/endTime;
+    // khóa yfbmCode + emptyTitle theo đúng format hiện tại.
     expect(readApp('src/app/bao-cao/page.tsx')).toContain(
-      "filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }], emptyTitle: 'Chưa có số liệu phát thuốc trong kỳ'",
+      "rowKey: 'cfh', filters: [\n          { name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true },",
+    );
+    expect(readApp('src/app/bao-cao/page.tsx')).toContain(
+      "emptyTitle: 'Chưa có số liệu phát thuốc trong kỳ'",
     );
     expect(readApp('src/app/duoc-khoa/page.tsx')).toContain(
       "{ name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true }",

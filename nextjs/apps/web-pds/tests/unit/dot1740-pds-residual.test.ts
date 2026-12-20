@@ -42,7 +42,10 @@ describe('dot-1740 PDS Khoa lĩnh/Khoa phát thuốc đúng gốc linh-thuoc/cap
     expect(linh).toContain("{ name: 'fybmCode', label: 'Khoa phát thuốc', type: 'select', required: true, ...YFBM_OPTIONS }");
     expect(linh).toContain("{ name: 'slbmCode', label: 'Khoa lĩnh', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true }");
     const cap = readApp('src/app/cap-phat-khoa/page.tsx');
-    expect(cap).toContain("{ name: 'slbm', label: 'Khoa lĩnh' }");
+    // dot-1990: cap-phat-khoa có 2 field slbm — filter 'Khoa lĩnh (mã)'
+    // (dot-1622) + form xuất kho 'Khoa lĩnh' kèm placeholder gốc.
+    expect(cap).toContain("{ name: 'slbm', label: 'Khoa lĩnh (mã)', type: 'text', placeholder: 'Vui lòng nhập bộ phận lĩnh thuốc' }");
+    expect(cap).toContain("{ name: 'slbm', label: 'Khoa lĩnh', placeholder: 'Vui lòng nhập bộ phận lĩnh thuốc' }");
     for (const page of [linh, cap]) {
       expect(page).not.toContain("label: 'Bộ phận");
       expect(page).not.toContain("header: 'Bộ phận");

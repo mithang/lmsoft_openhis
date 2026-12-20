@@ -113,7 +113,6 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
       await Promise.all(dynamic.filter((f) => f.optionsParamsFromField).map(loadOptions));
     })();
     // Chỉ nạp options một lần khi mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function submit() {

@@ -64,10 +64,12 @@ describe('dot-1680 PDS residual linh-thuoc filters + khang-sinh cap 3', () => {
     expect(svc).toContain('sb.Append(" and sld.CreateTime >= @qsrj");');
     expect(svc).toContain('sb.Append(" and sld.CreateTime <= @jsrj");');
     expect(svc).toContain('sb.Append(" and sld.ffzt = @ffzt");');
-    // Backend defect provenance (ghi nhận, không sửa): ckyfbm join Slbm.
+    // dot-1990: defect ckyfbm join Slbm đã được sửa ở backend — nay
+    // join đúng Ckbm + OrganizeId nên ckbmmc là tên khoa phát thật.
     expect(svc).toContain(
-      'left join [NewtouchHIS_Base]..V_S_xt_yfbm(nolock) ckyfbm on ckyfbm.yfbmCode = sld.Slbm',
+      'left join [NewtouchHIS_Base]..V_S_xt_yfbm(nolock) ckyfbm on ckyfbm.yfbmCode = sld.Ckbm and ckyfbm.OrganizeId = sld.OrganizeId',
     );
+    expect(svc).not.toContain('ckyfbm.yfbmCode = sld.Slbm');
   });
 
   it('FE linh-thuoc: filter ngày hôm nay local + ffzt numeric Tất cả + nhãn cột toàn bộ', () => {
@@ -129,8 +131,9 @@ describe('dot-1680 PDS residual linh-thuoc filters + khang-sinh cap 3', () => {
     );
     expect(svc).toContain('and typelevel=@Level');
     const page = readApp('src/app/khang-sinh/page.tsx');
+    // dot-1990: dot-1694 thêm filter parentId nên filters xuống dòng.
     expect(page).toContain(
-      "filters: [{ name: 'typelevel', label: 'Cấp phân loại', defaultValue: '1', options: [",
+      "filters: [\n          { name: 'typelevel', label: 'Cấp phân loại', defaultValue: '1', options: [",
     );
     expect(page).toContain("{ value: '1', label: 'Cấp 1' }, { value: '2', label: 'Cấp 2' },");
     expect(page).not.toContain("{ value: '3', label: 'Cấp 3' }");

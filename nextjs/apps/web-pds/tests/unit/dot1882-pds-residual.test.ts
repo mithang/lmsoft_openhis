@@ -89,8 +89,9 @@ describe('dot-1882 PDS align shzt/jls + placeholder duyet-gia đúng gốc', () 
     );
     expect(page).toContain("rowKey: 'ypCode'");
     expect(page).toContain("rowKey: 'ypcode'");
-    // pfj/lsj right giữ nguyên, ngoài nhóm vòng này.
-    expect(count(page, "align: 'right'")).toBe(4);
+    // dot-1990: dot-1903 đã bỏ align 'right' pfj/lsj cả duyệt+lịch sử
+    // (colModel gốc align 'left') nên không còn align right nào.
+    expect(count(page, "align: 'right'")).toBe(0);
   });
 
   it('FE duyet-mua-thuoc: jls không align, ddzt/rowKey giữ; fpzt mua-thuoc giữ nguyên', () => {
