@@ -382,6 +382,11 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
   // (kèm xóa ô form chi tiết đang nhập), lỗi A cũ không hiện
   // ma, đóng panel rồi response cũ không tự mở lại.
   const detailSeq = useRef(0);
+  // dot-1824: seq chống race tải lưới — tìm/chuyển trang/tải lại
+  // sau ghi chồng nhau thì lần cũ về muộn không ghi đè lưới/lỗi
+  // của lần mới, finally cũ không tắt loading của lần mới; guard
+  // tìm kiếm lỗi là ý định mới nhất nên vô hiệu pending cũ.
+  const loadSeq = useRef(0);
   // dot-1614: ô form chi tiết + Id dòng đang sửa (#hdId gốc).
   const [detailForm, setDetailForm] = useState<Record<string, string>>({});
   const [detailEditingId, setDetailEditingId] = useState('');
@@ -426,6 +431,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
 
   const load = useCallback(
     async (p: number, s: Record<string, string>) => {
+      const seq = ++loadSeq.current;
       setSearched(true);
       setLoading(true);
       setError('');
@@ -442,6 +448,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           params.rows = String(pageSize);
         }
         const data = await bffGet(config.action, params);
+        if (seq !== loadSeq.current) return;
         if (Array.isArray(data)) {
           setRows(data as Row[]);
           setTotal(data.length);
@@ -470,11 +477,12 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
           setTotal(0);
         }
       } catch (e) {
+        if (seq !== loadSeq.current) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
         setRows([]);
         setTotal(0);
       } finally {
-        setLoading(false);
+        if (seq === loadSeq.current) setLoading(false);
       }
     },
     [config],
@@ -1101,6 +1109,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
     if ((config.searchFields ?? []).some(
       (f) => f.supplierSelector && !(search[f.name] ?? '').trim(),
     )) {
+      loadSeq.current += 1;
+      setLoading(false);
       setNotice('');
       setError('Vui lòng chọn nhà cung cấp');
       return;
@@ -1111,6 +1121,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       const end = Date.parse((search[range30.endField] ?? '').trim());
       if (Number.isFinite(start) && Number.isFinite(end)
         && Math.round(Math.abs(end - start) / 86_400_000) > 30) {
+        loadSeq.current += 1;
+        setLoading(false);
         setNotice('');
         setError(range30.message);
         return;
@@ -1121,6 +1133,8 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       const start = (search[guard.startField] ?? '').trim();
       const end = (search[guard.endField] ?? '').trim();
       if (end !== '' && start >= end) {
+        loadSeq.current += 1;
+        setLoading(false);
         setNotice('');
         setError(guard.message);
         return;
