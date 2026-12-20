@@ -407,7 +407,7 @@ async function callBookingESB<T>(
   organizeId: string,
   methodcode: BookingReadMethodcode,
   paradata: Record<string, unknown>,
-  dataSchema: z.ZodType<T>,
+  dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>,
   optype?: string | null,
 ): Promise<{ data: T; subMsg: string | null }> {
   const body: Record<string, unknown> = {

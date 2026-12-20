@@ -270,7 +270,7 @@ async function callEmr<T>(
   name: string,
   payload: Record<string, unknown>,
   ctx: EmrCallContext,
-  schema: z.ZodType<T>,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
 ): Promise<T> {
   // dot-162: name thường = action Emr/*; name bắt đầu '/' = path đầy đủ
   // (vd /api/Default/SysConfigList) — cùng envelope/token EMR.API.

@@ -181,7 +181,7 @@ export function baseEnvelopeErrorMessage(env: {
  * sub_msg/sub_code; data null trả null (đọc form/list rỗng thật — ack ghi
  * được guard riêng ở baseAckError); data sai schema throw generic.
  */
-export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T>): T {
+export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>): T {
   if (!json || typeof json !== 'object' || Array.isArray(json)) {
     throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
   }
@@ -258,7 +258,7 @@ function sleep(ms: number): Promise<void> {
  * 30s, retry đúng 1 lần khi mạng/timeout/HTTP 5xx, không retry lỗi nghiệp
  * vụ) nhưng parse envelope bằng parseBaseEnvelope để không mất sub_msg.
  */
-async function postBase<T>(path: string, body: unknown, dataSchema: z.ZodType<T>): Promise<T> {
+async function postBase<T>(path: string, body: unknown, dataSchema: z.ZodType<T, z.ZodTypeDef, unknown>): Promise<T> {
   const url = `${hospApiUrl()}${path}`;
   let lastError: unknown = null;
   for (let attempt = 0; attempt <= 1; attempt++) {
