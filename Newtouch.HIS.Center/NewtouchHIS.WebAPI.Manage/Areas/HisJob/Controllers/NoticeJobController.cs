@@ -16,11 +16,34 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.HisJob.Controllers
     {
         private readonly IMsgQueueDmnService _msgQueueDmn;
         private readonly ISysOrgDmnService _sysOrgVDmn;
+        private readonly ILogger<NoticeJobController> _logger;
         public NoticeJobController(IHttpClientHelper httpClient,
-            IMsgQueueDmnService msgQueueDmn, ISysOrgDmnService sysOrgVDmn) : base(httpClient)
+            IMsgQueueDmnService msgQueueDmn, ISysOrgDmnService sysOrgVDmn,
+            ILogger<NoticeJobController> logger) : base(httpClient)
         {
             _msgQueueDmn = msgQueueDmn;
             _sysOrgVDmn = sysOrgVDmn;
+            _logger = logger;
+        }
+        /// <summary>
+        /// Ghi log caller cho 4 action ghi anonymous (F-API-01 chờ quyết):
+        /// chỉ thời gian/IP/User-Agent để có evidence job ngoài còn chạy hay không.
+        /// Không log secret/token/header khác/body; không tin X-Forwarded-For.
+        /// </summary>
+        private void LogCaller(string action)
+        {
+            var userAgent = HttpContext.Request.Headers["User-Agent"].ToString()
+                .Replace("\r", " ").Replace("\n", " ");
+            if (userAgent.Length > 256)
+            {
+                userAgent = userAgent[..256];
+            }
+            _logger.LogInformation(
+                "[NoticeJob caller] Action={Action} TimeUtc={TimeUtc} RemoteIp={RemoteIp} UserAgent={UserAgent}",
+                action,
+                DateTimeOffset.UtcNow.ToString("o"),
+                HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                userAgent);
         }
         /// <summary>
         /// Tức thời chưa xử lý Tin nhắn
@@ -101,6 +124,7 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.HisJob.Controllers
         [AllowAnonymous, HttpPost]
         public async Task<BusResult<bool>> NoticeProcSuccessAsync(Request<NoticeJobResult> request)
         {
+            LogCaller("NoticeProcSuccessAsync");
             if (string.IsNullOrWhiteSpace(request.OrganizeId) || request.Data == null || string.IsNullOrWhiteSpace(request.Data.QueueId))
             {
                 return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Thông tin tổ chức,Tin nhắn Id không được để trống" };
@@ -118,6 +142,7 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.HisJob.Controllers
         [AllowAnonymous, HttpPost]
         public async Task<BusResult<bool>> NoticeProcFailedAsync(Request<NoticeJobResult> request)
         {
+            LogCaller("NoticeProcFailedAsync");
             if (string.IsNullOrWhiteSpace(request.OrganizeId) || request.Data == null || string.IsNullOrWhiteSpace(request.Data.QueueId))
             {
                 return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Thông tin tổ chức,Tin nhắn Id không được để trống" };
@@ -135,6 +160,7 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.HisJob.Controllers
         [AllowAnonymous, HttpPost]
         public async Task<BusResult<bool>> NoticeSendSuccessAsync(Request<NoticeJobResult> request)
         {
+            LogCaller("NoticeSendSuccessAsync");
             if (string.IsNullOrWhiteSpace(request.OrganizeId) || request.Data == null || string.IsNullOrWhiteSpace(request.Data.QueueId))
             {
                 return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Thông tin tổ chức,Tin nhắn Id không được để trống" };
@@ -152,6 +178,7 @@ namespace NewtouchHIS.WebAPI.Manage.Areas.HisJob.Controllers
         [AllowAnonymous, HttpPost]
         public async Task<BusResult<bool>> NoticeSendFailedAsync(Request<NoticeJobResult> request)
         {
+            LogCaller("NoticeSendFailedAsync");
             if (string.IsNullOrWhiteSpace(request.OrganizeId) || request.Data == null || string.IsNullOrWhiteSpace(request.Data.QueueId))
             {
                 return new BusResult<bool> { code = ResponseResultCode.FAIL, msg = "Thông tin tổ chức,Tin nhắn Id không được để trống" };
