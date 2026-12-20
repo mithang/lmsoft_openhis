@@ -82,7 +82,9 @@ export function DrugUsageDictionary() {
       } finally {
         if (isLatest()) setUsageLoading(false);
       }
-    } else {
+    } else if (isLatest()) {
+      // dot-1967: nhánh rejected cũng phải qua seq guard như fulfilled —
+      // load cũ lỗi không tắt loading/ghi lỗi đè load mới.
       setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
       setUsageLoading(false);
     }
@@ -98,7 +100,7 @@ export function DrugUsageDictionary() {
       } finally {
         if (isLatest()) setFormLoading(false);
       }
-    } else {
+    } else if (isLatest()) {
       setFormError('Không kết nối được máy chủ, vui lòng thử lại');
       setFormLoading(false);
     }
@@ -131,7 +133,7 @@ export function DrugUsageDictionary() {
     <div className="space-y-6">
       <form onSubmit={onSearch} className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
         <label className="min-w-0 flex-1 basis-64">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Từ khóa (tên / mã / mã PY)</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Từ khóa (tên / mã / chữ đầu pinyin)</span>
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -230,7 +232,7 @@ export function DrugUsageDictionary() {
                       ),
                     },
                     { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                    { key: 'py', header: 'Mã PY', render: (r) => r.py ?? '' },
+                    { key: 'py', header: 'Pinyin', render: (r) => r.py ?? '' },
                     { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
                   ]}
                 />

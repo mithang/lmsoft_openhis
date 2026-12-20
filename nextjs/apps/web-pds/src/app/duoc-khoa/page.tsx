@@ -3,6 +3,7 @@ import { Shell } from '@/components/Shell';
 import { ParityPanel } from '@/components/ParityPanel';
 import { StockActionPanel } from '@/components/StockActionPanel';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,10 @@ export const dynamic = 'force-dynamic';
  * Gốc .NET: PharmacyDrugStorageController — tồn tổng theo kho
  * (SelectStockTotal) + tồn chi tiết theo lô (SelectStockDetail) thật qua
  * PDS.API parity, thay panel chặn cũ.
+ * dot-1603: panel SelectStockTotal bỏ filter yfbmCode chết (API không
+ * truyền req.yfbmCode, service lấy Constants.CurrentYfbm của phiên —
+ * cùng lớp kiem-ke dot-1588); panel chi tiết theo lô vẫn chọn kho vì
+ * SelectStockDetail nhận yfbmCode thật.
  */
 export default async function PharmacyDrugStoragePage() {
   const operator = await requireOperator();
@@ -31,24 +36,29 @@ export default async function PharmacyDrugStoragePage() {
         columns: [
           { key: 'ypCode', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
           { key: 'gg', header: 'Quy cách' }, { key: 'deptName', header: 'Kho / bộ phận' },
-          { key: 'kcslstr', header: 'Tồn', align: 'right' }, { key: 'ycmc', header: 'Nhà sản xuất' },
+          { key: 'Kcslstr', header: 'Tồn', align: 'right' }, { key: 'ycmc', header: 'Nhà sản xuất' },
         ],
-        rowKey: 'ypCode', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
-          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
-          { value: '00000019', label: 'Nhà thuốc Tây y' },
-          { value: '00000020', label: 'Kho thuốc Tây y' },
-          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
-        ] }],
-        searchPlaceholder: 'Mã/tên thuốc',
-        emptyTitle: 'Chưa có tồn kho ở kho đã chọn',
-        note: 'Tổng tồn theo kho (gốc).',
+        rowKey: 'ypCode',
+        searchPlaceholder: 'Mã/tên thuốc', searchParam: 'inputCode',
+        emptyTitle: 'Chưa có tồn kho ở kho hiện tại',
+        note: 'Tổng tồn tại kho hiện tại của phiên đăng nhập (gốc StockQuery lấy kho hiện tại phía máy chủ, không chọn kho ở panel này).',
       }} />
       <StockActionPanel config={{ title: 'Tồn chi tiết theo lô', endpoint: '/api/PharmacyDrugStorage/SelectStockDetail',
         note: 'Nhập mã thuốc để xem tồn từng lô/hạn dùng/vị trí kho của kho đã chọn (gốc).',
         fields: [
           { name: 'ypCode', label: 'Mã thuốc', required: true },
-          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, defaultValue: '00000019', options: [{ value: '00000018', label: 'Nhà thuốc Y học cổ truyền' }, { value: '00000019', label: 'Nhà thuốc Tây y' }, { value: '00000020', label: 'Kho thuốc Tây y' }, { value: '00000021', label: 'Kho thuốc Y học cổ truyền' }] },
-        ] }} />
+          { name: 'yfbmCode', label: 'Kho / nhà thuốc', type: 'select', required: true, ...YFBM_OPTIONS, defaultFirstOption: true },
+        ],
+        resultColumns: [
+          { key: 'deptName', header: 'Tên khoa' }, { key: 'kcslstr', header: 'Số lượng tồn kho', align: 'right' },
+          { key: 'djslstr', header: 'Số lượng đóng băng', align: 'right' },
+          { key: 'jj', header: 'Giá nhập', align: 'right' }, { key: 'pfj', header: 'Giá bán buôn', align: 'right' },
+          { key: 'lsj', header: 'Giá bán lẻ', align: 'right' }, { key: 'ljze', header: 'Tổng giá lẻ', align: 'right' },
+          { key: 'pjze', header: 'Tổng giá buôn', align: 'right' },
+          { key: 'ph', header: 'Số lô', align: 'center' }, { key: 'pc', header: 'Lô', align: 'center' }, { key: 'yxq', header: 'Hạn sử dụng', align: 'center' },
+          { key: 'kzbz', header: 'Cờ kiểm soát', align: 'center' },
+        ],
+        resultEmptyText: 'Thuốc chưa có tồn chi tiết theo lô ở kho đã chọn.' }} />
     </Shell>
   );
 }

@@ -26,7 +26,18 @@ export interface ParityOperator {
   organizeId?: string | null;
   topOrganizeId?: string | null;
   userCode?: string | null;
+  /** Sys_User.Id của phiên — chỉ chèn cho endpoint danh sách kho theo user. */
+  userId?: string | null;
 }
+
+/**
+ * dot-1487 — endpoint danh sách kho theo user (đã allowlist dot-151):
+ * backend đọc req.userId (Sys_User.Id) để lọc Sys_UserYfbm. BFF chèn từ
+ * session và chặn client tự khai userId (xem PARITY_IDENTITY_KEYS) — không
+ * xem được danh sách kho của tài khoản khác. Chỉ chèn đúng endpoint này,
+ * không đổi payload các action ghi khác.
+ */
+export const USER_YFBM_LIST_ENDPOINT = '/api/PharmacyDrugStorage/PharmacyDepartmentList';
 
 
 /**
@@ -37,7 +48,7 @@ export interface ParityOperator {
  */
 const PARITY_IDENTITY_KEYS = new Set([
   'appid', 'token', 'tokentype', 'timestamp',
-  'organizeid', 'toporganizeid', 'usercode', 'rygh', 'creatorcode', 'lastmodifiercode',
+  'organizeid', 'toporganizeid', 'usercode', 'userid', 'rygh', 'creatorcode', 'lastmodifiercode',
   '__proto__', 'constructor', 'prototype',
 ]);
 
@@ -65,6 +76,7 @@ export function sanitizeParityParams(
 export function parityEnvelope(
   operator: ParityOperator,
   extra: Record<string, unknown> = {},
+  endpoint?: string,
 ): Record<string, unknown> {
   return {
     AppId: PDS_APP_ID,
@@ -73,6 +85,7 @@ export function parityEnvelope(
     UserCode: operator.userCode || '',
     Timestamp: formatPdsTimestamp(),
     ...sanitizeParityParams(extra),
+    ...(endpoint === USER_YFBM_LIST_ENDPOINT ? { userId: operator.userId || '' } : {}),
   };
 }
 
@@ -144,7 +157,7 @@ export async function callParity<T = unknown>(
   const res = await fetch(`${pdsApiUrl()}${path}`, {
     method: 'POST',
     headers,
-    body: JSON.stringify(parityEnvelope(operator, extra)),
+    body: JSON.stringify(parityEnvelope(operator, extra, path)),
     signal: AbortSignal.timeout(60000),
   });
   const json: unknown = await res.json().catch(() => null);

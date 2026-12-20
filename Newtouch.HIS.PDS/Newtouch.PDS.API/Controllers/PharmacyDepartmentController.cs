@@ -129,6 +129,14 @@ namespace Newtouch.PDS.API.Controllers
                 }
                 else
                 {
+                    // dot-1400: FE Next.js không gửi entity.OrganizeId được (BFF
+                    // sanitize chặn khóa identity organizeid ở mọi độ sâu) nên
+                    // tạo mới luôn Fail "Vui lòng chọn tổ chức". Điền từ
+                    // req.OrganizeId (session BFF/identity) như SysMedicine/
+                    // Dictionaries/AntibioticType cùng API; vẫn kiểm tra
+                    // IsMedicalOrganize ngay dưới.
+                    if (string.IsNullOrWhiteSpace(entity.OrganizeId))
+                        entity.OrganizeId = req.OrganizeId;
                     if (string.IsNullOrWhiteSpace(entity.OrganizeId))
                         throw new FailedException("Vui lòng chọn tổ chức");
                     if (!_organizeDmnService.IsMedicalOrganize(entity.OrganizeId))

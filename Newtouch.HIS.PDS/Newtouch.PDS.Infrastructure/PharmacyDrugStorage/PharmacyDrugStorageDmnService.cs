@@ -445,8 +445,12 @@ left join NewtouchHIS_Base.dbo.V_S_xt_yfbm(nolock) zhyzYfbm on zhyzYfbm.yfbmCode
 left join NewtouchHIS_Base.dbo.V_S_xt_yfbm(nolock) zhyzYfbm on zhyzYfbm.yfbmCode = crkdj.ckbm and zhyzYfbm.OrganizeId = crkdj.OrganizeId");
             }
 
+            // dot-1518: @Organizeid đã được truyền vào từ trước nhưng SQL
+            // chưa lọc — chi tiết phải thuộc tổ chức hiện tại như danh
+            // sách chính (SelectReceiptMainInfo lọc crkdj.OrganizeId),
+            // không đọc chi tiết chứng từ tổ chức khác qua crkId đoán được.
             sb.Append(@"
-where crkmx.crkId = @crkId
+where crkmx.crkId = @crkId and crkdj.OrganizeId = @Organizeid
 ");
             return FindList<ReceiptQueryDetailVO>(sb.ToString(), new SugarParameter[] {
                 new SugarParameter("@crkId",crkId),

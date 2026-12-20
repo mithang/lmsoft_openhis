@@ -710,8 +710,11 @@ GROUP BY d.Slbm ,M.sldmxId ,m.sldId ,d.sldh ,M.ypcode ,J.ypmc, ypsx.ypgg ,J.py ,
 		// khong phan trang, chi ToJson truc tiep).
 		public IList<SysMedicineReInfoVO> GetTransferOrders(string sldh, string curYfbmCode, string fybm, string ffzt, DateTime startDate, DateTime endDate)
 		{
-			string txtStartDate = startDate > Constants.MinDateTime ? startDate.ToString("yyyy-MM-dd") : "";
-			string txtEndDate = endDate > Constants.MinDateTime ? endDate.ToString("yyyy-MM-dd") : "";
+			// dot-1630: giu gio (goc Warehousing endDate = DateTime.Now co gio,
+			// SQL CreateTime <= @endTime) — cat con yyyy-MM-dd lam endDate
+			// hom nay thanh 00:00, loai het chung tu tao trong ngay.
+			string txtStartDate = startDate > Constants.MinDateTime ? startDate.ToString("yyyy-MM-dd HH:mm:ss") : "";
+			string txtEndDate = endDate > Constants.MinDateTime ? endDate.ToString("yyyy-MM-dd HH:mm:ss") : "";
 			var rows = GetMedicineRequestInfo(new Pagination { page = 1, rows = int.MaxValue }, sldh, curYfbmCode, ffzt, txtStartDate, txtEndDate);
 			if (!string.IsNullOrWhiteSpace(fybm))
 			{

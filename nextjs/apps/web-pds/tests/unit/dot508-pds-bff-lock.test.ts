@@ -153,7 +153,7 @@ describe('dot-508 allowlist + body schema parity', () => {
     await expect(res.json()).resolves.toEqual({ ok: true, data: [{ ypCode: 'YP508' }] });
     expect(mockCallParity).toHaveBeenCalledTimes(1);
     expect(mockCallParity).toHaveBeenCalledWith(
-      { organizeId: ORG, topOrganizeId: TOP_ORG, userCode: OPERATOR.userCode },
+      { organizeId: ORG, topOrganizeId: TOP_ORG, userCode: OPERATOR.userCode, userId: OPERATOR.userId },
       VALID_ENDPOINT,
       {},
       'sso-token-gia-lap',

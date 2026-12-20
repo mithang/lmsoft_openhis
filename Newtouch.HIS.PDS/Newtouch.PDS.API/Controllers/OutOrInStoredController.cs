@@ -168,8 +168,26 @@ namespace Newtouch.PDS.API.Controllers
             var response = CommonExecute<TransferQueryRequest, DefaultResponse>((req, resp) =>
             {
                 var ffzt = string.IsNullOrWhiteSpace(req.ffzt) ? "-1" : req.ffzt;
-                resp.data = _drugStorageDmnService.GetTransferOrders(req.sldh, req.yfbmCode,
+                // dot-1596: FE chuyen-kho khai paged:true (gửi page/rows,
+                // hiện pager) nhưng action cũ trả toàn bộ list, page/rows
+                // bị bỏ qua nên trang 2+ hiện lại y hệt trang 1. Gốc
+                // Transfer/Warehousing trả list đầy đủ không pager; cổng
+                // Next đã có pager nên cắt trang thật tại đây theo
+                // page/rows, records = tổng sau lọc sldh/ffzt/fybm.
+                var all = _drugStorageDmnService.GetTransferOrders(req.sldh, req.yfbmCode,
                     req.fybm, ffzt, req.startDate, req.endDate);
+                var p = ParityPaging.ToPagination(req);
+                var page = Math.Max(1, p.page ?? 1);
+                var rows = Math.Max(1, p.rows ?? 15);
+                p.page = page;
+                p.rows = rows;
+                p.records = all.Count;
+                var skip = (long)(page - 1) * rows;
+                resp.data = ParityPaging.PageResult(
+                    skip >= all.Count
+                        ? new List<Newtouch.HIS.Domain.ValueObjects.SysMedicineReInfoVO>()
+                        : all.Skip((int)skip).Take(rows).ToList(),
+                    p);
                 resp.code = ResponseResultCode.SUCCESS;
             }, par);
             return CreateResponse(par, response);

@@ -71,7 +71,7 @@ test.describe('PDS #26 — tra cứu cách dùng thuốc (dot-17)', () => {
   test('tìm "Sac truoc" trả đúng 1 dòng; lọc đông y trả 13 dòng; bấm Chép mã điền yfCode vào ô', async ({ page }) => {
     await page.goto('/tra-cuu-cach-dung-thuoc');
     await expect(page.getByText('Tổng 43 cách dùng')).toBeVisible();
-    await page.getByLabel('Từ khóa (tên / mã / mã PY)').fill('Sac truoc');
+    await page.getByLabel('Từ khóa (tên / mã / chữ đầu pinyin)').fill('Sac truoc');
     await page.getByRole('button', { name: 'Tìm', exact: true }).click();
     await expect(page.getByText('Tổng 1 cách dùng')).toBeVisible();
     await expect(page.getByTestId('drug-usage-row')).toHaveText('00001');
@@ -80,7 +80,7 @@ test.describe('PDS #26 — tra cứu cách dùng thuốc (dot-17)', () => {
     await expect(page.getByTestId('drug-usage-copied-code')).toHaveValue('00001');
     await expect(page.getByTestId('drug-usage-copy-feedback')).toContainText('Đã chép mã 00001');
     // Lọc đông y (yplx=2): 13 dòng thật.
-    await page.getByLabel('Từ khóa (tên / mã / mã PY)').fill('');
+    await page.getByLabel('Từ khóa (tên / mã / chữ đầu pinyin)').fill('');
     await page.getByRole('button', { name: 'Tìm', exact: true }).click();
     await page.getByRole('button', { name: /Thuốc đông y/ }).click();
     await expect(page.getByText('Tổng 13 cách dùng')).toBeVisible();
@@ -90,7 +90,7 @@ test.describe('PDS #26 — tra cứu cách dùng thuốc (dot-17)', () => {
   test('từ khóa không khớp hiện trạng thái empty, không bảng giả', async ({ page }) => {
     await page.goto('/tra-cuu-cach-dung-thuoc');
     await expect(page.getByText('Tổng 43 cách dùng')).toBeVisible();
-    await page.getByLabel('Từ khóa (tên / mã / mã PY)').fill('khong-co-cach-dung-nay');
+    await page.getByLabel('Từ khóa (tên / mã / chữ đầu pinyin)').fill('khong-co-cach-dung-nay');
     await page.getByRole('button', { name: 'Tìm', exact: true }).click();
     await expect(page.getByTestId('drug-usage-empty')).toBeVisible();
     await expect(page.getByTestId('drug-formulation-empty')).toBeVisible();

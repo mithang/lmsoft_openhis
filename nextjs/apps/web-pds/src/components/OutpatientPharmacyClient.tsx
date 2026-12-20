@@ -11,9 +11,10 @@
  *   (chờ quyết token/F-API-01) — hiển thị nguyên trạng, không giả lập
  *   thành công, không đổi trạng thái trên UI.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { fetchYfbmOptions, type SelectOption } from '@/lib/yfbm-options';
 
 type Row = Record<string, unknown>;
 const pick = (r: Row, ...keys: string[]): string => {
@@ -118,6 +119,8 @@ export function OutpatientPharmacyClient() {
   const [mainRows, setMainRows] = useState<Row[] | null>(null);
   const [mainError, setMainError] = useState('');
   const [yfbmCode, setYfbmCode] = useState('');
+  // dot-1487: options kho động theo phiên; để trống vẫn = tất cả hàng chờ.
+  const [yfbmOptions, setYfbmOptions] = useState<SelectOption[]>([]);
   const [yxq, setYxq] = useState('');
   const [waitRows, setWaitRows] = useState<Row[] | null>(null);
   const [waitError, setWaitError] = useState('');
@@ -128,25 +131,44 @@ export function OutpatientPharmacyClient() {
   const [detailError, setDetailError] = useState('');
   const [writeMsg, setWriteMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  // dot-1967: seq guard 3 luồng + applied snapshot — retry/tải lại sau
+  // ghi dùng lọc đã nộp, không trộn chữ sửa dở chưa nộp.
+  const mainSeqRef = useRef(0);
+  const waitSeqRef = useRef(0);
+  const detailSeqRef = useRef(0);
+  const [appliedMain, setAppliedMain] = useState('');
+  const [appliedWait, setAppliedWait] = useState({ yfbmCode: '', yxq: '' });
 
   const loadMain = useCallback(async (kw: string) => {
+    const seq = ++mainSeqRef.current;
+    const isLatest = () => seq === mainSeqRef.current;
+    setAppliedMain(kw);
     setMainError('');
     try {
-      setMainRows(await callBff('GetfyMainInfoList', { keyword: kw }));
+      const rows = await callBff('GetfyMainInfoList', { keyword: kw });
+      if (!isLatest()) return;
+      setMainRows(rows);
     } catch (e) {
+      if (!isLatest()) return;
       setMainError(friendlyErrorMessage(e, 'Không tải được danh sách phát thuốc'));
       setMainRows([]);
     }
   }, []);
 
   const loadWaiting = useCallback(async (yfbm: string, days: string) => {
+    const seq = ++waitSeqRef.current;
+    const isLatest = () => seq === waitSeqRef.current;
+    setAppliedWait({ yfbmCode: yfbm, yxq: days });
     setWaitError('');
     try {
       const params: Record<string, unknown> = {};
       if (yfbm.trim()) params.yfbmCode = yfbm.trim();
       if (days.trim()) params.yxq = days.trim();
-      setWaitRows(await callBff('WaitingDispenseMedicineQuery', params));
+      const rows = await callBff('WaitingDispenseMedicineQuery', params);
+      if (!isLatest()) return;
+      setWaitRows(rows);
     } catch (e) {
+      if (!isLatest()) return;
       setWaitError(friendlyErrorMessage(e, 'Không tải được hàng chờ phát thuốc'));
       setWaitRows([]);
     }
@@ -155,9 +177,14 @@ export function OutpatientPharmacyClient() {
   useEffect(() => {
     void loadMain('');
     void loadWaiting('', '');
+    void fetchYfbmOptions()
+      .then(setYfbmOptions)
+      .catch(() => setYfbmOptions([]));
   }, [loadMain, loadWaiting]);
 
   const openDetail = async (row: Row) => {
+    const seq = ++detailSeqRef.current;
+    const isLatest = () => seq === detailSeqRef.current;
     setSelected(row);
     setDetailRows(null);
     setCfInfo(null);
@@ -172,10 +199,12 @@ export function OutpatientPharmacyClient() {
         cfnm ? callBff('GetcfInfoBycfnm', { cfnm }) : Promise.resolve([]),
         cfnm ? callBff('GetpyParListBycfnm', { cfnm }) : Promise.resolve([]),
       ]);
+      if (!isLatest()) return;
       setDetailRows(detail);
       setCfInfo(info);
       setPyRows(py);
     } catch (e) {
+      if (!isLatest()) return;
       setDetailError(friendlyErrorMessage(e, 'Không tải được chi tiết đơn thuốc'));
       setDetailRows([]);
       setCfInfo([]);
@@ -194,8 +223,8 @@ export function OutpatientPharmacyClient() {
         fybz: '2',
       });
       setWriteMsg('Đã cập nhật trạng thái phát thuốc.');
-      void loadMain(keyword);
-      void loadWaiting(yfbmCode, yxq);
+      void loadMain(appliedMain);
+      void loadWaiting(appliedWait.yfbmCode, appliedWait.yxq);
     } catch (e) {
       // Trung thực: backend chưa phê duyệt ghi — hiện nguyên lỗi, không đổi UI.
       setWriteMsg(
@@ -240,7 +269,7 @@ export function OutpatientPharmacyClient() {
           <ErrorState
             title="Không tải được danh sách phát thuốc"
             description={mainError}
-            onRetry={() => void loadMain(keyword)}
+            onRetry={() => void loadMain(appliedMain)}
           />
         </div>
       ) : null}
@@ -372,13 +401,19 @@ export function OutpatientPharmacyClient() {
         }}
       >
         <label className="text-sm font-medium text-slate-800">
-          Mã nhà thuốc nhận
-          <input
+          Nhà thuốc nhận
+          <select
             className={inputCls}
             value={yfbmCode}
             onChange={(e) => setYfbmCode(e.target.value)}
-            placeholder="Để trống = tất cả"
-          />
+          >
+            <option value="">Tất cả kho được gán</option>
+            {yfbmOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label} ({o.value})
+              </option>
+            ))}
+          </select>
         </label>
         <label className="text-sm font-medium text-slate-800">
           Hạn phát (ngày)
@@ -401,7 +436,7 @@ export function OutpatientPharmacyClient() {
           <ErrorState
             title="Không tải được hàng chờ phát thuốc"
             description={waitError}
-            onRetry={() => void loadWaiting(yfbmCode, yxq)}
+            onRetry={() => void loadWaiting(appliedWait.yfbmCode, appliedWait.yxq)}
           />
         </div>
       ) : null}

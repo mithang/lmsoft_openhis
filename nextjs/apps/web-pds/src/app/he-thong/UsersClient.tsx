@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 
@@ -43,11 +43,6 @@ export function lockText(locked: boolean | null): string {
   return 'Không rõ';
 }
 
-function shortOrgId(organizeId: string | null): string {
-  if (!organizeId) return '—';
-  return organizeId.length > 13 ? `${organizeId.slice(0, 8)}…` : organizeId;
-}
-
 const PAGE_SIZES = [5, 10] as const;
 
 /**
@@ -67,8 +62,13 @@ export function UsersClient() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+  const seqRef = useRef(0);
 
   const load = useCallback(async () => {
+    // dot-1967: seq guard — đổi trang/khoa/sort/từ khóa liên tiếp,
+    // response cũ không đè danh sách/lỗi của lần tải mới nhất.
+    const seq = ++seqRef.current;
+    const isLatest = () => seq === seqRef.current;
     setRows(null);
     setLoadError(null);
     const params = new URLSearchParams({
@@ -82,6 +82,7 @@ export function UsersClient() {
     try {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
+      if (!isLatest()) return;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
         throw new Error(
           body?.error ??
@@ -91,6 +92,7 @@ export function UsersClient() {
       setRows(body.data);
       setTotal(typeof body.total === 'number' ? body.total : body.data.length);
     } catch (e: unknown) {
+      if (!isLatest()) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
     }
   }, [page, pageSize, order, appliedKeyword, dept]);
@@ -262,14 +264,7 @@ export function UsersClient() {
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) =>
-                r.organizeName ? (
-                  r.organizeName
-                ) : (
-                  <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
-                    {shortOrgId(r.organizeId)}
-                  </span>
-                ),
+              render: (r: UserRow) => r.organizeName ?? '—',
             },
             {
               key: 'status',
@@ -328,7 +323,7 @@ export function UsersClient() {
       </p>
 
       <p className="mt-4 text-sm text-slate-600">
-        Nguồn: danh sách người dùng từ hệ thống gốc. Tổ chức hiển thị mã rút gọn khi tên tổ chức trống trong dữ liệu gốc.
+        Nguồn: danh sách người dùng từ hệ thống gốc. Tên tổ chức để trống khi dữ liệu gốc không có tên (không hiển thị mã tổ chức kỹ thuật).
       </p>
     </div>
   );

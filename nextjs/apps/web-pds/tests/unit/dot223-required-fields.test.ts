@@ -10,7 +10,7 @@ describe('dot-223 trường bắt buộc PDS', () => {
     expect(read('src/app/nhap-kho/page.tsx')).not.toContain('mxList');
     const t = read('src/app/danh-muc-he-thong/page.tsx');
     for (const f of ['jxmc','jldw','jl','lsj','zycldw','mzcldw','jzlx','jybz']) expect(t).toContain(`name: '${f}'`);
-    expect(t).toContain("name: 'zt', label: 'Trạng thái', type: 'select', required: true, defaultValue: '1'");
+    expect(t).toContain("name: 'zt', label: 'Hiệu lực', type: 'select', required: true, defaultValue: '1'");
   });
 
   it('ParityField hỗ trợ defaultValue và áp dụng khi tạo mới', () => {

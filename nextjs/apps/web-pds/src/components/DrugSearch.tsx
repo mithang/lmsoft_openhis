@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { AppTable } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
@@ -16,20 +16,32 @@ export function DrugSearch() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string } | null>(null);
   const [filters, setFilters] = useState({ ypCode: '', keyword: '', fybm: '' });
+  const seqRef = useRef(0);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // dot-1967: seq guard + snapshot lọc đã nộp (trim) — nộp 2 lần liên
+    // tiếp, response cũ không đè kết quả/loading của lần mới.
+    const seq = ++seqRef.current;
+    const isLatest = () => seq === seqRef.current;
+    const submitted = {
+      ypCode: filters.ypCode.trim(),
+      keyword: filters.keyword.trim(),
+      fybm: filters.fybm.trim(),
+    };
     setLoading(true);
     setResult(null);
     try {
-      const qs = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '')));
+      const qs = new URLSearchParams(Object.fromEntries(Object.entries(submitted).filter(([, v]) => v !== '')));
       const res = await fetch(`/api/pds/inventory?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string; detail?: string; endpoint?: string; unlock?: string };
+      if (!isLatest()) return;
       setResult(json);
     } catch {
+      if (!isLatest()) return;
       setResult({ ok: false, error: 'Không kết nối được máy chủ, vui lòng thử lại' });
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }
 

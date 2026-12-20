@@ -32,9 +32,9 @@ import { authCenterUrl, manageApiUrl, pdsApiUrl } from './env';
  *   ypId lấy từ danh mục thuốc 8016, join theo ypCode.
  * - Thuốc chưa từng có bản ghi tồn ở kho đó thì KHÔNG có dòng trong kết quả
  *   (probe ep12: hỏi 300 mã ở kho 00000018 → trả 216 dòng); trang ghi rõ.
- * - Danh sách kho: KHÔNG có endpoint liệt kê kho. 4 kho dưới đây là 4 dòng
- *   zt=1 của view `NewtouchHIS_Base.dbo.V_S_xt_yfbm` với OrganizeId demo
- *   (đếm read-only 2026-12-13); bệnh viện thêm kho mới thì cần bổ sung tay.
+ * - Danh sách kho: dot-1487 lấy động theo phiên qua
+ *   PharmacyDrugStorage/PharmacyDepartmentList (kho user được gán, xem
+ *   lib/yfbm-options.ts) — không còn hardcode 4 kho demo.
  */
 
 /** AppId PDS đã verify: POST 8015 /api/Auth/GetAppToken {AppId:"PDS", Data:"API.Manage"} → code 10000. */
@@ -45,14 +45,6 @@ export const MANAGE_TOKEN_TARGET = 'API.Manage';
 export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 /** Ngưỡng "sắp hết hàng" mặc định hiển thị (kysl <= ngưỡng). Bệnh viện chưa đặt ngưỡng qua API. */
 export const LOW_STOCK_DEFAULT_THRESHOLD = 10;
-
-/** Kho/dược (yfbm) — 4 dòng zt=1 của V_S_xt_yfbm, OrganizeId demo (xem ghi chú đầu file). */
-export const PHARMACIES: ReadonlyArray<{ code: string; name: string }> = [
-  { code: '00000018', name: 'Nha thuoc Y hoc co truyen' },
-  { code: '00000019', name: 'Nha thuoc Tay y' },
-  { code: '00000020', name: 'Kho thuoc Tay y' },
-  { code: '00000021', name: 'Kho thuoc Y hoc co truyen' },
-];
 
 const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
 

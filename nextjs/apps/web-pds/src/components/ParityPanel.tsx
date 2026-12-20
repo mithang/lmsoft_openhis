@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { foldSearchText, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { foldSearchText, formatCellValue, formatNumber2, friendlyErrorMessage } from '@his-next/i18n';
+import { fetchParityOptions } from '@/lib/yfbm-options';
 
 /**
  * dot-150 — bảng + form dùng chung cho các trang parity PDS.
@@ -17,6 +18,20 @@ export interface ParityColumn {
   align?: 'left' | 'right' | 'center';
   /** Map giá trị thô -> nhãn hiển thị (vd zt 1 -> Đang dùng). */
   labels?: Record<string, string>;
+  /**
+   * dot-1665: nhãn khi giá trị rỗng/không khớp labels (formatter gốc
+   * mzzybz SysMedicine: else 'Khác' kể cả null). Chỉ áp khi có labels;
+   * không khai giữ nguyên '—'/giá trị thô như cũ.
+   */
+  defaultLabel?: string;
+  /**
+   * dot-1787: cột tiền gốc có formatter `val.toFixed(2)` (ReceiptQueryV2/
+   * Approval pjze/ljze/zje/jxcj + chi tiết jj) — hiện đúng 2 số thập
+   * phân qua formatNumber2 vi-VN (123,40; 1.234,50) thay formatCellValue
+   * chung (123,4). Opt-in từng cột; không khai giữ nguyên. Null/rỗng
+   * vẫn '—' như cũ, không bịa 0,00 cho dữ liệu thiếu.
+   */
+  format?: 'money2';
 }
 
 export interface ParityField {
@@ -35,15 +50,81 @@ export interface ParityField {
   optionsParams?: Record<string, unknown>;
   idField?: string;
   textField?: string;
+  /**
+   * dot-1487: mặc định = phần tử đầu options động (gốc: CurrentYfbm =
+   * FirstOrDefault danh sách kho của user). Chỉ khai cho "kho hiện tại";
+   * kho đích/nhận không khai — người dùng phải chọn.
+   */
+  defaultFirstOption?: boolean;
 }
 
 export interface ParityFilter {
   name: string;
   label: string;
-  options: { value: string; label: string }[];
+  /**
+   * dot-1622: filter nhập tay như gốc ApplyDelivery (slbm text,
+   * txtStartDate/txtEndDate date) / Purchase kssj/jssj — trước đây
+   * ParityFilter chỉ select nên các trang phải hardcode listParams,
+   * người dùng không đổi được điều kiện lọc gốc. Không khai = select.
+   */
+  type?: 'select' | 'text' | 'date';
+  placeholder?: string;
+  /** dot-1622: filter date gửi cuối ngày (SQL <= @endTime, gốc chọn cả giờ). */
+  endOfDay?: boolean;
+  /**
+   * dot-1622: options phụ thuộc giá trị filter khác (rkbm đích =
+   * GetTheLowerYfbmCodeList theo yfbmCode kho hiện tại, gốc
+   * DirectDeliveryBatch GetTargetDept). Map param -> tên filter nguồn;
+   * đổi nguồn thì xóa giá trị phụ thuộc và nạp lại options.
+   */
+  optionsParamsFromFilter?: Record<string, string>;
+  /** Options tĩnh; bỏ trống khi dùng optionsEndpoint (dot-1487 kho động). */
+  options?: { value: string; label: string }[];
+  optionsEndpoint?: string;
+  optionsParams?: Record<string, unknown>;
+  idField?: string;
+  textField?: string;
+  /** Mặc định phần tử đầu options động — xem ParityField.defaultFirstOption. */
+  defaultFirstOption?: boolean;
+  /**
+   * dot-1588: nhãn khi options động rỗng. Mặc định giữ nguyên
+   * 'Chưa có kho được gán' cho filter kho (dot-1487); filter động khác
+   * (đợt kiểm kê pdId) khai nhãn riêng, không báo sai là kho.
+   */
+  emptyOptionsLabel?: string;
+  /**
+   * dot-1630: nhãn option rỗng của filter select không bắt buộc (vd
+   * fybm chuyen-kho: rỗng = không lọc kho phát như gốc Warehousing
+   * gửi fybm=''). Không khai giữ 'Vui lòng chọn' (filter bắt buộc
+   * chọn như rkbm xuat-kho dot-1603).
+   * dot-1670 (fix-forward verify dot-1661): có khai thì option rỗng
+   * luôn hiện bất kể giá trị hiện tại, để chọn lại bỏ lọc được (vd
+   * 'Tất cả phân loại' ypflCode, 'Tất cả nhà thuốc phát' fybm) như
+   * gốc xóa trắng ô lọc; không khai chỉ hiện khi đang rỗng.
+   */
+  emptyOptionLabel?: string;
+  /**
+   * dot-1630: filter date có defaultValue tương đối (gốc ApplyDelivery/
+   * Warehousing mặc định -31 ngày..hôm nay) nhưng xóa trắng được để bỏ
+   * lọc ngày như gốc (WdatePicker xóa được). Không khai thì xóa trắng
+   * giữ defaultValue (kssj/jssj mua-thuoc, backend DateTime không
+   * nullable và không có sentinel bỏ lọc). emptyValue là giá trị gửi
+   * khi rỗng: mặc định '' (backend string bỏ lọc); backend DateTime
+   * có sentinel <= MinDateTime thì khai '0001-01-01'; backend
+   * DateTime? bỏ lọc khi null (dot-1687 linh-thuoc) thì khai null —
+   * '' vỡ bind JSON DateTime?.
+   */
+  clearable?: boolean;
+  emptyValue?: string | null;
   defaultValue?: string;
   /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân giá. */
   step?: string;
+  /**
+   * dot-1495: gửi giá trị filter dạng số thay chuỗi — API gốc khai int
+   * (vd GridRequest.ddzt trạng thái duyệt mua hàng), chuỗi "1" không
+   * bind được int. Chỉ khai cho filter số; filter cũ giữ chuỗi.
+   */
+  numeric?: boolean;
 }
 
 export interface ParityConfig {
@@ -67,11 +148,99 @@ export interface ParityConfig {
   keyField?: string;
   deleteEndpoint?: string;
   deleteLabel?: string;
+  /** dot-1443: nhãn nút row action khi không phải xóa (vd Hủy bỏ/Kết thúc). */
+  deleteButtonLabel?: string;
+  /** dot-1443: thông điệp thành công tương ứng nhãn nút (mặc định Đã xóa.). */
+  deleteNotice?: string;
+  /**
+   * dot-1443: chỉ hiện nút khi row[field] thuộc values — guard trạng thái
+   * gốc (vd PurchaseDelete chỉ ddzt=1 Đã lưu, Abandonzt chỉ ffzt 0/1).
+   * Backend vẫn validate; guard này khớp ẩn/hiện nút của trang gốc.
+   */
+  deleteWhen?: { field: string; values: string[] };
+  /**
+   * dot-1472: thao tác ghi theo dòng ngoài xóa (vd Nghiệm thu, bổ sung số
+   * hóa đơn khi đang trống, sửa hạn dùng) — khóa lấy từ dòng chọn như trang
+   * gốc, không nhập tay mã ẩn. `when`/`whenEmpty` khớp guard ẩn/hiện của
+   * gốc; `prompt` nhập một giá trị trước khi xác nhận ({value} trong
+   * confirmLabel được thay bằng giá trị đã nhập). Backend vẫn validate.
+   */
+  rowActions?: ParityRowAction[];
+  /**
+   * dot-1518: danh sách chi tiết theo dòng chính (master-detail như gốc
+   * ReceiptApproval: chọn chứng từ -> SelectReceipDetailInfo(crkId,djlx)
+   * -> grid chi tiết). Nút "Chi tiết" lấy param từ dòng chính, không nhập
+   * tay mã ẩn; rowActions của chi tiết giữ guard when/whenEmpty của gốc
+   * (vd bổ sung số hóa đơn chỉ khi fph dòng chi tiết trống). Trang không
+   * khai detail giữ hành vi cũ.
+   */
+  detail?: ParityDetailConfig;
   filters?: ParityFilter[];
   searchPlaceholder?: string;
+  /**
+   * dot-1564: tên param backend thật cho ô tìm kiếm (mặc định
+   * 'keyword' khi paged). Endpoint chứng từ SelectReceiptMainInfo(V2)
+   * không đọc keyword — gốc ReceiptApproval/ReceiptQuery gửi pdh
+   * (txtPDH) — nên trang chứng từ khai searchParam: 'pdh', không khai
+   * giữ 'keyword' cũ. dot-1653: khai tường minh thì gửi cả khi
+   * non-paged (bao-cao GetDrugDeliveryList trả List, không phân
+   * trang, param gốc keyWork) và không lọc client lại trên cột hiển
+   * thị — server đã LIKE cả cột không hiển thị (CardNo/Fph) nên lọc
+   * lại sẽ loại đúng dòng khớp Số thẻ/Số hóa đơn. Panel non-paged
+   * không khai searchParam giữ nguyên lọc client, không gửi keyword.
+   */
+  searchParam?: string;
+  /**
+   * dot-1612: ẩn ô tìm khi gốc không có ô tìm text và API không đọc
+   * keyword (mua-thuoc Purchase/Index chỉ kssj/jssj; xuat-kho
+   * DirectDeliveryBatch chỉ kho hiện tại + đích rkbm). Trước đây ô tìm
+   * hiện nhưng gõ gì cũng không lọc (keyword gửi đi bị API bỏ qua).
+   * Panel không khai giữ ô tìm cũ; nút Tìm vẫn tải lại theo filter.
+   */
+  hideSearch?: boolean;
   emptyTitle?: string;
   note?: string;
   pageSize?: number;
+  /**
+   * dot-1807: footer tổng như jqGrid gốc InventoryQueryV2
+   * (footerrow + completeMethod: getCol 'sum' pdscy/spje/pqje/ykje,
+   * nhãn 'Tổng cộng' ở cột sjslstr). getCol chỉ cộng dòng đang nạp
+   * (trang hiện tại) nên FE cộng đúng rows trang hiện tại, ghi rõ
+   * '(trang hiện tại)', không trình bày như tổng toàn bộ đợt.
+   * AppTable (package dùng chung) chưa có tfoot nên hiện dòng tổng
+   * ngay dưới bảng. Không khai = không hiện, trang cũ giữ nguyên.
+   * Giá trị null/không phải số bị bỏ qua như getCol; định dạng qua
+   * formatCellValue như ô thường (gốc không formatter toFixed nên
+   * không money2).
+   */
+  footerSums?: { label: string; keys: string[] };
+}
+
+export interface ParityRowAction {
+  endpoint: string;
+  label: string;
+  confirmLabel: string;
+  notice: string;
+  keyParam: string;
+  keyField: string;
+  fixedParams?: Record<string, unknown>;
+  when?: { field: string; values: string[] };
+  /** Chỉ hiện nút khi row[field] trống/null (gốc: ô nhập hóa đơn khi chưa có số). */
+  whenEmpty?: string;
+  prompt?: { param: string; label: string; type?: 'text' | 'date'; maxLength?: number };
+}
+
+export interface ParityDetailConfig {
+  title: string;
+  endpoint: string;
+  /** Param gửi backend -> field lấy từ dòng chính (vd { crkId: 'crkId', djlx: 'djlx' }). */
+  params: Record<string, string>;
+  columns: ParityColumn[];
+  rowKey: string;
+  /** Field dòng chính hiện cạnh tiêu đề chi tiết (vd pdh số chứng từ). */
+  labelField?: string;
+  emptyTitle?: string;
+  rowActions?: ParityRowAction[];
 }
 
 type Row = Record<string, unknown>;
@@ -89,10 +258,32 @@ async function callParity<T>(endpoint: string, params: Record<string, unknown>):
 
 function displayValue(row: Row, col: ParityColumn): string {
   const v = row[col.key];
-  if (v === null || v === undefined || v === '') return '—';
+  if (v === null || v === undefined || v === '') {
+    return col.labels && col.defaultLabel !== undefined ? col.defaultLabel : '—';
+  }
   const s = String(v);
   if (col.labels && col.labels[s] !== undefined) return col.labels[s];
+  if (col.labels && col.defaultLabel !== undefined) return col.defaultLabel;
+  if (col.format === 'money2') {
+    const n = typeof v === 'number' ? v : /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : Number.NaN;
+    if (Number.isFinite(n)) return formatNumber2(n);
+  }
   return formatCellValue(v, col.key);
+}
+
+// dot-1812 fix-forward verify-1807: pdscy SQL là chuỗi số lượng
+// kèm đơn vị (f_getYfbmYpComplexYpSlandDw) nên cộng số dẫn đầu
+// như getCol 'sum' gốc (parseFloat trên nội dung ô), thay regex
+// số thuần bỏ qua hết -> tổng hiện 0 sai lệch. Null/rỗng/không
+// có số dẫn đầu vẫn bỏ qua; cột tiền số thuần không đổi.
+function footerSum(rows: Row[], key: string): number {
+  let sum = 0;
+  for (const row of rows) {
+    const v = row[key];
+    const n = typeof v === 'number' ? v : typeof v === 'string' ? parseFloat(v) : Number.NaN;
+    if (Number.isFinite(n)) sum += n;
+  }
+  return sum;
 }
 
 export function ParityPanel({ config }: { config: ParityConfig }) {
@@ -102,7 +293,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   const [page, setPage] = useState(1);
   const [keyword, setKeyword] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>(() =>
-    Object.fromEntries((config.filters ?? []).map((f) => [f.name, f.defaultValue ?? f.options[0]?.value ?? ''])),
+    Object.fromEntries((config.filters ?? []).map((f) => [f.name, f.defaultValue ?? f.options?.[0]?.value ?? ''])),
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -113,24 +304,80 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   const [form, setForm] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [options, setOptions] = useState<Record<string, { value: string; label: string }[]>>({});
+  const [detailRow, setDetailRow] = useState<Row | null>(null);
+  const [detailRows, setDetailRows] = useState<Row[]>([]);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
   const seq = useRef(0);
+  const detailSeq = useRef(0);
+  // dot-1967: seq theo filter cho options phụ thuộc (như StockActionPanel).
+  const optionsSeqRef = useRef<Record<string, number>>({});
 
   const load = useCallback(
     async (p: number, kw: string, flt: Record<string, string>) => {
       const my = ++seq.current;
+      // dot-1518: tải lại danh sách chính thì xóa chi tiết cũ như gốc
+      // (btn_search clearGridData grid chi tiết) — tránh guard fph của
+      // chứng từ cũ áp lên danh sách mới.
+      detailSeq.current += 1;
+      setDetailRow(null);
+      setDetailRows([]);
+      setDetailError('');
+      setDetailLoading(false);
       setLoading(true);
       setError('');
       try {
-        const params: Record<string, unknown> = { ...(config.listParams ?? {}), ...flt };
+        // dot-1495: filter numeric gửi số (API int); còn lại giữ chuỗi như cũ.
+        const fltParams = Object.fromEntries(
+          Object.entries(flt).map(([k, v]) => {
+            const f = config.filters?.find((x) => x.name === k);
+            // dot-1622: date có defaultValue (kssj/jssj DateTime backend
+            // không nullable) bị xóa trắng thì giữ mặc định, không gửi ''
+            // làm bind lỗi. dot-1630: date clearable (mặc định tương đối
+            // -31..hôm nay như gốc) xóa trắng thì gửi emptyValue để bỏ
+            // lọc ngày như gốc, không kẹt ở mặc định.
+            const value =
+              f?.type === 'date' && v === ''
+                ? f.clearable
+                  ? f.emptyValue !== undefined
+                    ? f.emptyValue
+                    : ''
+                  : f.defaultValue
+                    ? f.defaultValue
+                    : v
+                : v;
+            return [
+              k,
+              // dot-1648: filter numeric rỗng (Tất cả, vd djlx int?) gửi
+              // null để bỏ lọc — '' vỡ bind int?/int, 0 lại lọc rỗng.
+              f?.numeric
+                ? value === ''
+                  ? null
+                  : Number(value)
+                : f?.endOfDay && value
+                  ? `${value} 23:59:59`
+                  : value,
+            ];
+          }),
+        );
+        const params: Record<string, unknown> = { ...(config.listParams ?? {}), ...fltParams };
         if (config.paged) {
           params.page = p;
           params.rows = pageSize;
-          params.keyword = kw;
         }
+        // dot-1612: hideSearch thì không gửi param tìm chết nữa.
+        // dot-1653: searchParam khai tường minh (keyWork bao-cao) gửi
+        // cả khi non-paged — trước đây chỉ gửi trong nhánh paged nên
+        // keyWork là param chết, ô tìm chỉ lọc client cột hiển thị.
+        // Panel non-paged không khai searchParam vẫn không gửi
+        // keyword (giữ lọc client như cũ, không hồi quy).
+        if (!config.hideSearch && (config.paged || config.searchParam)) params[config.searchParam ?? 'keyword'] = kw;
         const data = await callParity<unknown>(config.listEndpoint, params);
         if (my !== seq.current) return;
         if (Array.isArray(data)) {
-          const q = foldSearchText(kw.trim());
+          // dot-1653: đã gửi searchParam cho server lọc (LIKE cả cột
+          // không hiển thị CardNo/Fph) thì không lọc client lại.
+          const q = config.searchParam ? '' : foldSearchText(kw.trim());
           const filtered = q
             ? data.filter((r) =>
                 config.columns.some((c) => foldSearchText(String((r as Row)[c.key] ?? '')).includes(q)),
@@ -154,7 +401,46 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   );
 
   useEffect(() => {
-    void load(1, '', filters);
+    // dot-1487: filter động (kho theo phiên) phải nạp options trước lần tải
+    // đầu để mặc định phần tử đầu áp dụng ngay — không tải với kho rỗng rồi
+    // tải lại. Options lỗi/rỗng vẫn tải một lần với giá trị hiện có (trung
+    // thực: backend trả lỗi/rỗng nguyên văn, không bịa kho demo).
+    const dynamicFilters = (config.filters ?? []).filter((f) => f.optionsEndpoint);
+    if (dynamicFilters.length === 0) {
+      void load(1, '', filters);
+      return;
+    }
+    void (async () => {
+      const next = { ...filters };
+      const loadOptions = async (f: ParityFilter) => {
+        try {
+          const fromFilter = Object.fromEntries(
+            Object.entries(f.optionsParamsFromFilter ?? {}).map(([param, source]) => [
+              param,
+              next[source] ?? '',
+            ]),
+          );
+          const opts = await fetchParityOptions(
+            f.optionsEndpoint!,
+            { ...(f.optionsParams ?? {}), ...fromFilter },
+            f.idField ?? 'id',
+            f.textField ?? 'text',
+          );
+          setOptions((prev) => ({ ...prev, [f.name]: opts }));
+          if (f.defaultFirstOption && !next[f.name] && opts[0]) next[f.name] = opts[0].value;
+        } catch {
+          setOptions((prev) => ({ ...prev, [f.name]: [] }));
+        }
+      };
+      // dot-1622: filter phụ thuộc (rkbm theo yfbmCode) nạp SAU filter
+      // nguồn đã có mặc định phần tử đầu, không nạp với kho rỗng.
+      await Promise.all(dynamicFilters.filter((f) => !f.optionsParamsFromFilter).map(loadOptions));
+      await Promise.all(dynamicFilters.filter((f) => f.optionsParamsFromFilter).map(loadOptions));
+      setFilters(next);
+      void load(1, '', next);
+    })();
+    // Chỉ chạy một lần khi mount (filters khởi tạo từ config tĩnh).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -162,22 +448,23 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       if (!f.optionsEndpoint) continue;
       void (async () => {
         try {
-          const data = await callParity<unknown>(f.optionsEndpoint!, f.optionsParams ?? {});
-          const arr = Array.isArray(data) ? (data as Row[]) : [];
-          setOptions((prev) => ({
-            ...prev,
-            [f.name]: arr
-              .map((r) => ({
-                value: String(r[f.idField ?? 'id'] ?? ''),
-                label: String(r[f.textField ?? 'text'] ?? r[f.idField ?? 'id'] ?? ''),
-              }))
-              .filter((o) => o.value !== ''),
-          }));
+          const opts = await fetchParityOptions(
+            f.optionsEndpoint!,
+            f.optionsParams ?? {},
+            f.idField ?? 'id',
+            f.textField ?? 'text',
+          );
+          setOptions((prev) => ({ ...prev, [f.name]: opts }));
+          if (f.defaultFirstOption && opts[0]) {
+            setForm((prev) => (prev[f.name] ? prev : { ...prev, [f.name]: opts[0].value }));
+          }
         } catch {
           /* lookup lỗi: select trống, form vẫn gửi được giá trị nhập tay nếu text */
+          setOptions((prev) => ({ ...prev, [f.name]: [] }));
         }
       })();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -185,7 +472,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   function openCreate() {
     setEditing(null);
     setEditingBase(null);
-    setForm(Object.fromEntries((config.formFields ?? []).map((f) => [f.name, f.defaultValue ?? ''])));
+    setForm(Object.fromEntries((config.formFields ?? []).map((f) => [f.name, f.defaultValue ?? (f.defaultFirstOption ? (options[f.name]?.[0]?.value ?? '') : '')])));
     setFormOpen(true);
     setNotice('');
   }
@@ -258,14 +545,118 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   async function remove(row: Row) {
     if (!config.deleteEndpoint || !config.keyParam || !config.keyField) return;
     if (!window.confirm(config.deleteLabel ?? 'Xóa bản ghi này?')) return;
+    setNotice('');
     setError('');
     try {
-      await callParity(config.deleteEndpoint, { [config.keyParam]: row[config.keyField] });
-      setNotice('Đã xóa.');
+      const data = await callParity(config.deleteEndpoint, { [config.keyParam]: row[config.keyField] });
+      // dot-1443: Bill/Abandonzt API trả chuỗi lỗi trong data kèm SUCCESS
+      // (gốc Web trả Error(result)); chuỗi không rỗng = thất bại thật.
+      if (typeof data === 'string' && data.trim() !== '') throw new Error(data);
+      setNotice(config.deleteNotice ?? 'Đã xóa.');
       await load(page, keyword, filters);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xóa thất bại'));
     }
+  }
+
+  async function loadDetail(row: Row) {
+    if (!config.detail) return;
+    const my = ++detailSeq.current;
+    setDetailRow(row);
+    setDetailRows([]);
+    setDetailError('');
+    setDetailLoading(true);
+    try {
+      const params = Object.fromEntries(
+        Object.entries(config.detail.params).map(([param, field]) => [param, row[field]]),
+      );
+      const data = await callParity<unknown>(config.detail.endpoint, params);
+      if (my !== detailSeq.current) return;
+      if (Array.isArray(data)) {
+        setDetailRows(data as Row[]);
+      } else {
+        const d = (data ?? {}) as { rows?: Row[] };
+        setDetailRows(d.rows ?? []);
+      }
+    } catch (e) {
+      if (my === detailSeq.current) {
+        setDetailError(friendlyErrorMessage(e, 'Không tải được chi tiết'));
+      }
+    } finally {
+      if (my === detailSeq.current) setDetailLoading(false);
+    }
+  }
+
+  async function runRowAction(
+    row: Row,
+    action: ParityRowAction,
+    reload: () => Promise<void> = () => load(page, keyword, filters),
+  ) {
+    const params: Record<string, unknown> = {
+      ...(action.fixedParams ?? {}),
+      [action.keyParam]: row[action.keyField],
+    };
+    let value = '';
+    if (action.prompt) {
+      const entered = window.prompt(action.prompt.label);
+      if (entered === null) return;
+      value = entered.trim();
+      if (!value) {
+        setError('Vui lòng nhập giá trị trước khi thực hiện.');
+        return;
+      }
+      if (action.prompt.maxLength && value.length > action.prompt.maxLength) {
+        setError(`Giá trị tối đa ${action.prompt.maxLength} ký tự.`);
+        return;
+      }
+      if (action.prompt.type === 'date') {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+        const d = m ? new Date(`${value}T00:00:00Z`) : null;
+        if (!m || !d || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value) {
+          setError('Ngày phải đúng định dạng năm-tháng-ngày (ví dụ: 2030-12-31).');
+          return;
+        }
+      }
+      params[action.prompt.param] = value;
+    }
+    if (!window.confirm(action.confirmLabel.replace('{value}', value))) return;
+    setNotice('');
+    setError('');
+    try {
+      const data = await callParity(action.endpoint, params);
+      // Như dot-1443: chuỗi lỗi trong data kèm SUCCESS là thất bại thật.
+      if (typeof data === 'string' && data.trim() !== '') throw new Error(data);
+      setNotice(action.notice);
+      await reload();
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Thực hiện thất bại'));
+    }
+  }
+
+  function rowActionButtons(
+    row: Row,
+    actions: ParityRowAction[] | undefined,
+    reload?: () => Promise<void>,
+  ) {
+    return (actions ?? [])
+      .filter(
+        (a) =>
+          (!a.when || a.when.values.includes(String(row[a.when.field] ?? ''))) &&
+          (!a.whenEmpty ||
+            row[a.whenEmpty] === null ||
+            row[a.whenEmpty] === undefined ||
+            String(row[a.whenEmpty]).trim() === ''),
+      )
+      .map((a) => (
+        <button
+          key={`${a.endpoint}-${a.label}`}
+          type="button"
+          className="text-teal-700 underline"
+          onClick={() => void runRowAction(row, a, reload)}
+        >
+          {a.label}
+        </button>
+      ));
   }
 
   const columns = [
@@ -275,23 +666,31 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       align: c.align,
       render: (row: Row) => displayValue(row, c),
     })),
-    ...(config.formFields || config.deleteEndpoint
+    ...(config.formFields || config.deleteEndpoint || config.rowActions?.length || config.detail
       ? [
           {
             key: '__actions',
             header: 'Thao tác',
             render: (row: Row) => (
-              <span className="flex gap-2">
+              <span className="flex flex-wrap gap-2">
+                {config.detail ? (
+                  <button type="button" className="text-blue-700 underline" onClick={() => void loadDetail(row)}>
+                    Chi tiết
+                  </button>
+                ) : null}
                 {config.formFields ? (
                   <button type="button" className="text-blue-700 underline" onClick={() => void openEdit(row)}>
                     Sửa
                   </button>
                 ) : null}
-                {config.deleteEndpoint ? (
+                {config.deleteEndpoint &&
+                (!config.deleteWhen ||
+                  config.deleteWhen.values.includes(String(row[config.deleteWhen.field] ?? ''))) ? (
                   <button type="button" className="text-red-700 underline" onClick={() => void remove(row)}>
-                    Xóa
+                    {config.deleteButtonLabel ?? 'Xóa'}
                   </button>
                 ) : null}
+                {rowActionButtons(row, config.rowActions)}
               </span>
             ),
           },
@@ -302,36 +701,99 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
   return (
     <div className="mt-4">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-slate-700">Từ khóa</span>
-          <input
-            className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
-            value={keyword}
-            placeholder={config.searchPlaceholder ?? 'Tìm kiếm'}
-            onChange={(e) => setKeyword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void load(1, keyword, filters);
-            }}
-          />
-        </label>
+        {config.hideSearch ? null : (
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-medium text-slate-700">Từ khóa</span>
+            <input
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
+              value={keyword}
+              placeholder={config.searchPlaceholder ?? 'Tìm kiếm'}
+              onChange={(e) => setKeyword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void load(1, keyword, filters);
+              }}
+            />
+          </label>
+        )}
         {(config.filters ?? []).map((f) => (
           <label key={f.name} className="flex flex-col gap-1 text-sm">
             <span className="font-medium text-slate-700">{f.label}</span>
+            {f.type === 'text' || f.type === 'date' ? (
+              <input
+                className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
+                type={f.type}
+                value={filters[f.name] ?? ''}
+                placeholder={f.placeholder}
+                onChange={(e) => setFilters({ ...filters, [f.name]: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void load(1, keyword, filters);
+                }}
+              />
+            ) : (
             <select
               className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
               value={filters[f.name] ?? ''}
               onChange={(e) => {
                 const next = { ...filters, [f.name]: e.target.value };
+                // dot-1622: đổi filter nguồn (kho hiện tại) thì giá trị
+                // phụ thuộc cũ (rkbm đích cấp dưới kho cũ) không còn
+                // hợp lệ — xóa và nạp lại options theo nguồn mới.
+                const dependents = (config.filters ?? []).filter(
+                  (d) => d.optionsEndpoint && Object.values(d.optionsParamsFromFilter ?? {}).includes(f.name),
+                );
+                for (const d of dependents) next[d.name] = '';
                 setFilters(next);
+                for (const d of dependents) {
+                  const oseq = (optionsSeqRef.current[d.name] ?? 0) + 1;
+                  optionsSeqRef.current[d.name] = oseq;
+                  const isLatestOptions = () => optionsSeqRef.current[d.name] === oseq;
+                  const fromFilter = Object.fromEntries(
+                    Object.entries(d.optionsParamsFromFilter ?? {}).map(([param, source]) => [
+                      param,
+                      next[source] ?? '',
+                    ]),
+                  );
+                  void fetchParityOptions(
+                    d.optionsEndpoint!,
+                    { ...(d.optionsParams ?? {}), ...fromFilter },
+                    d.idField ?? 'id',
+                    d.textField ?? 'text',
+                  )
+                    .then((opts) => {
+                      if (isLatestOptions()) setOptions((prev) => ({ ...prev, [d.name]: opts }));
+                    })
+                    .catch(() => {
+                      if (isLatestOptions()) setOptions((prev) => ({ ...prev, [d.name]: [] }));
+                    });
+                }
                 void load(1, keyword, next);
               }}
             >
-              {f.options.map((o) => (
+              {(f.options ?? options[f.name] ?? []).length === 0 ? (
+                <option value="">
+                  {f.optionsEndpoint && options[f.name]
+                    ? (f.emptyOptionsLabel ?? 'Chưa có kho được gán')
+                    : 'Đang tải…'}
+                </option>
+              ) : (f.emptyOptionLabel || !(filters[f.name] ?? '')) &&
+                !(f.options ?? []).some((o) => o.value === '') ? (
+                // dot-1603: filter không mặc định (vd nhà thuốc đích rkbm
+                // xuat-kho) phải hiện ô trống bắt buộc chọn; trước đây
+                // select hiện phần tử đầu trong khi state vẫn '' nên
+                // không chọn lại được chính phần tử đầu đó.
+                // dot-1670: filter khai emptyOptionLabel (không bắt buộc,
+                // rỗng = bỏ lọc) giữ option rỗng cả sau khi đã chọn để
+                // quay lại 'Tất cả…' được; rkbm không khai nên chọn xong
+                // option 'Vui lòng chọn' vẫn biến mất như cũ.
+                <option value="">{f.emptyOptionLabel ?? 'Vui lòng chọn'}</option>
+              ) : null}
+              {(f.options ?? options[f.name] ?? []).map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.label}
+                  {f.optionsEndpoint ? `${o.label} (${o.value})` : o.label}
                 </option>
               ))}
             </select>
+            )}
           </label>
         ))}
         <AppButton onClick={() => void load(1, keyword, filters)}>Tìm</AppButton>
@@ -364,6 +826,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                 {f.type === 'select' || f.optionsEndpoint ? (
                   <select
                     className="min-h-[44px] rounded-md border border-slate-300 px-3 py-2"
+                    required={f.required}
                     value={form[f.name] ?? ''}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
                   >
@@ -380,6 +843,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
                     type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
                     min={f.type === 'number' ? 0 : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
+                    required={f.required}
                     value={form[f.name] ?? ''}
                     placeholder={f.placeholder}
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
@@ -410,6 +874,18 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         />
       </div>
 
+      {config.footerSums && !loading && rows.length > 0 ? (
+        <p className="mt-3 text-sm font-semibold text-slate-800">
+          {config.footerSums.label} (trang hiện tại):{' '}
+          {config.footerSums.keys
+            .map((key) => {
+              const col = config.columns.find((c) => c.key === key);
+              return `${col?.header ?? key}: ${formatCellValue(footerSum(rows, key), key)}`;
+            })
+            .join(' · ')}
+        </p>
+      ) : null}
+
       <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600">
         <span>
           Tổng {total} bản ghi{config.paged ? ` — trang ${page}/${totalPages}` : ''}
@@ -426,6 +902,59 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         ) : null}
       </div>
       {config.note ? <p className="mt-2 text-sm text-slate-500">{config.note}</p> : null}
+      {config.detail ? (
+        <div className="mt-6">
+          <h2 className="text-base font-semibold text-slate-900">
+            {config.detail.title}
+            {detailRow && config.detail.labelField && detailRow[config.detail.labelField]
+              ? ` — ${String(detailRow[config.detail.labelField])}`
+              : ''}
+          </h2>
+          {!detailRow ? (
+            <p className="mt-2 text-sm text-slate-500">Chọn Chi tiết ở một dòng phía trên để xem danh sách chi tiết.</p>
+          ) : (
+            <>
+              {detailError ? (
+                <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+                  {detailError}
+                </p>
+              ) : null}
+              <div className="mt-3">
+                <AppTable
+                  columns={[
+                    ...config.detail.columns.map((c) => ({
+                      key: c.key,
+                      header: c.header,
+                      align: c.align,
+                      render: (row: Row) => displayValue(row, c),
+                    })),
+                    ...(config.detail.rowActions?.length
+                      ? [
+                          {
+                            key: '__detail_actions',
+                            header: 'Thao tác',
+                            render: (row: Row) => (
+                              <span className="flex flex-wrap gap-2">
+                                {rowActionButtons(row, config.detail!.rowActions, () =>
+                                  detailRow ? loadDetail(detailRow) : Promise.resolve(),
+                                )}
+                              </span>
+                            ),
+                          },
+                        ]
+                      : []),
+                  ]}
+                  rows={detailRows}
+                  loading={detailLoading}
+                  emptyTitle={config.detail.emptyTitle ?? 'Chưa có chi tiết'}
+                  emptyDescription="Dòng đã chọn không có chi tiết nào."
+                  getRowKey={(row, i) => String(row[config.detail!.rowKey] ?? i)}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

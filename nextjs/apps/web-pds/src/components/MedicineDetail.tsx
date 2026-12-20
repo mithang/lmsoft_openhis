@@ -38,6 +38,15 @@ function section(title: string, note: string | null, children: React.ReactNode) 
  * Tên thuốc / nhà sản xuất hiển thị đúng giá trị gốc (demo còn tiếng Trung chưa
  * dịch) — không tự dịch. Dạng bào chế chỉ có mã jx — hiện mã, không dịch mã
  * thành tên. Thêm/sửa/xóa thuốc là ghi — chờ quyết #1 — chỉ ghi chú, không nút giả.
+ * dot-1955: nhãn py 'Chữ đầu pinyin'/ypgg 'Quy cách thuốc'/jl 'Hệ số chuyển
+ * đổi liều'/jldw 'Đơn vị liều'/zxdw 'Đơn vị nhỏ nhất' đúng formTitle
+ * SysMedicineAdd (trước 'Mã vần'/'Quy cách'/'Hàm lượng'/'Đơn vị hàm lượng'/
+ * 'Đơn vị nhỏ', đồng bộ dot-1927 ở danh-muc-he-thong).
+ * dot-1967: dlCode 'Nhóm lớn (mã)' đúng formTitle SysMedicineAdd
+ * (select dlCode required, trước 'Mã đại loại thuốc'); bzs 'Hệ số
+ * chuyển đổi kho thuốc' đúng placeholder/validation SysMedicineAdd
+ * (trước 'Số lượng đóng gói' sai ngữ nghĩa hệ số); bzdw giữ 'Đơn vị
+ * đóng gói' theo colModel SysMedicine/Index.
  */
 export function MedicineDetail({ ypCode }: { ypCode: string }) {
   const [row, setRow] = useState<(MedicineRow & Record<string, unknown>) | null>(null);
@@ -99,9 +108,9 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             <>
               {field('Tên thuốc', row.ypmc, 'medicine-detail-ypmc')}
               {field('Mã thuốc', row.ypCode, 'medicine-detail-ypcode')}
-              {field('Mã vần', row.py, 'medicine-detail-py')}
-              {field('Mã nội bộ', row.ypId, 'medicine-detail-ypid')}
-              {field('Mã đại loại thuốc', row.dlCode, 'medicine-detail-dlcode')}
+              {field('Chữ đầu pinyin', row.py, 'medicine-detail-py')}
+              {field('Mã thuốc nội bộ', row.ypId, 'medicine-detail-ypid')}
+              {field('Nhóm lớn (mã)', row.dlCode, 'medicine-detail-dlcode')}
             </>,
           )}
           {section(
@@ -109,20 +118,20 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             'Dạng bào chế chỉ có mã jx — hiện mã, không dịch mã thành tên (API không trả tên dạng).',
             <>
               {field('Dạng bào chế — mã jx', row.jx, 'medicine-detail-jx')}
-              {field('Quy cách', row.ypgg, 'medicine-detail-ypgg')}
-              {field('Hàm lượng', row.jl, 'medicine-detail-jl')}
-              {field('Đơn vị hàm lượng', row.jldw, 'medicine-detail-jldw')}
-              {field('Số lượng đóng gói', row.bzs, 'medicine-detail-bzs')}
+              {field('Quy cách thuốc', row.ypgg, 'medicine-detail-ypgg')}
+              {field('Hệ số chuyển đổi liều', row.jl, 'medicine-detail-jl')}
+              {field('Đơn vị liều', row.jldw, 'medicine-detail-jldw')}
+              {field('Hệ số chuyển đổi kho thuốc', row.bzs, 'medicine-detail-bzs')}
               {field('Đơn vị đóng gói', row.bzdw, 'medicine-detail-bzdw')}
-              {field('Đơn vị nhỏ', row.zxdw, 'medicine-detail-zxdw')}
+              {field('Đơn vị nhỏ nhất', row.zxdw, 'medicine-detail-zxdw')}
               {field('Đơn vị định giá', row.djdw, 'medicine-detail-djdw')}
             </>,
           )}
           {section(
             'Cung ứng và giá',
-            'Nhà sản xuất hiển thị đúng tên gốc (chưa dịch). Không có giá trúng thầu/BHYT — chỉ có giá bán lẻ và giá bán buôn; không suy ra giá trúng thầu/BHYT từ giá bán lẻ.',
+            'Tên nhà máy dược hiển thị đúng tên gốc (chưa dịch). Không có giá trúng thầu/BHYT — chỉ có giá bán lẻ và giá bán buôn; không suy ra giá trúng thầu/BHYT từ giá bán lẻ.',
             <>
-              {field('Nhà sản xuất (tên gốc)', row.ycmc, 'medicine-detail-ycmc')}
+              {field('Tên nhà máy dược', row.ycmc, 'medicine-detail-ycmc')}
               {field('Giá bán lẻ', row.lsj, 'medicine-detail-lsj', 'lsj')}
               {field('Giá bán buôn', row.pfj, 'medicine-detail-pfj', 'pfj')}
               {field('Mã BHYT', row.ybdm, 'medicine-detail-ybdm')}

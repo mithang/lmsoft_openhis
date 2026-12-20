@@ -38,7 +38,7 @@ function dose(row: MedicineRow): string {
  * ypmc.Contains phía API), phân trang server-side. Chỉ đọc; đủ 4 trạng thái
  * loading / không tìm thấy / lỗi / có dữ liệu.
  * Dạng bào chế chỉ có mã `jx` — bảng hiện mã, KHÔNG dịch mã thành tên.
- * Nhà sản xuất `ycmc` hiển thị đúng giá trị gốc (demo còn tiếng Trung chưa dịch).
+ * Tên nhà máy dược `ycmc` hiển thị đúng giá trị gốc (demo còn tiếng Trung chưa dịch).
  *
  * Lọc `jx`: vendor `GetMedicinePage` KHÔNG hỗ trợ lọc jx server-side
  * (chỉ keyword/code/ypdm) nên lọc client-side trên toàn bộ 300 dòng đã tải
@@ -68,6 +68,11 @@ export function MedicineSearch() {
 
   /** Lọc client-side (chế độ đã chọn mã jx): jx + từ khóa đã tìm, 20 dòng/trang. */
   const applyClientFilter = useCallback((jx: string, kw: string, p: number) => {
+    // dot-1967: lọc client-side là kết quả mới nhất — vô hiệu hóa load
+    // server đang bay, response cũ không đè bảng đã lọc theo jx/từ khóa.
+    seqRef.current += 1;
+    setLoading(false);
+    setError(null);
     const current = allRowsRef.current;
     if (!current) return;
     const filtered = filterMedicines(current, { jx, keyword: kw });
@@ -145,6 +150,18 @@ export function MedicineSearch() {
           p += 1;
         }
         if (cancelled) return;
+        // dot-1967: dedupe theo ypId (fallback ypCode) — trang chồng
+        // nhau không nhân đôi dòng/đếm jx/khóa React.
+        const seen = new Set<string>();
+        const deduped = collected.filter((r) => {
+          const k = r.ypId != null ? `id:${r.ypId}` : r.ypCode ? `code:${r.ypCode}` : '';
+          if (!k) return true;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+        collected.length = 0;
+        collected.push(...deduped);
         allRowsRef.current = collected;
         setAllRows(collected);
         setJxOptions(jxCounts(collected));
@@ -197,7 +214,7 @@ export function MedicineSearch() {
       >
         <label className="min-w-0 flex-1 basis-64">
           <span className="mb-1 block text-sm font-medium text-slate-700">
-            Tìm thuốc (tên / mã / mã vần)
+            Tìm thuốc (tên / mã)
           </span>
           <input
             value={keyword}
@@ -263,12 +280,12 @@ export function MedicineSearch() {
                   <tr className="border-b border-slate-200 text-slate-500">
                     <th className="px-4 py-3 font-medium">Mã thuốc</th>
                     <th className="px-4 py-3 font-medium">Tên thuốc</th>
-                    <th className="px-4 py-3 font-medium">Quy cách</th>
-                    <th className="px-4 py-3 font-medium">Hàm lượng</th>
-                    <th className="px-4 py-3 font-medium">Đơn vị nhỏ</th>
+                    <th className="px-4 py-3 font-medium">Quy cách thuốc</th>
+                    <th className="px-4 py-3 font-medium">Hệ số chuyển đổi liều</th>
+                    <th className="px-4 py-3 font-medium">Đơn vị nhỏ nhất</th>
                     <th className="px-4 py-3 font-medium">Giá bán lẻ</th>
                     <th className="px-4 py-3 font-medium">Dạng bào chế (mã jx)</th>
-                    <th className="px-4 py-3 font-medium">Nhà sản xuất (tên gốc)</th>
+                    <th className="px-4 py-3 font-medium">Tên nhà máy dược</th>
                     <th className="px-4 py-3 font-medium">
                       <span className="sr-only">Chi tiết</span>
                     </th>
@@ -333,7 +350,7 @@ export function MedicineSearch() {
         Nguồn: danh mục thuốc từ hệ thống gốc — chỉ đọc. Dạng bào chế chỉ có mã
         jx (không có tên dạng nên dropdown lọc và bảng đều hiện mã thô, không dịch mã thành tên).
         Chọn 1 mã để chỉ hiện thuốc có mã đó (lọc trên toàn bộ danh mục đã tải); chọn “Tất cả dạng
-        bào chế” để xem đủ danh mục. Nhà sản xuất hiển thị đúng dữ liệu gốc (chưa dịch). Không có giá
+        bào chế” để xem đủ danh mục. Tên nhà máy dược hiển thị đúng dữ liệu gốc (chưa dịch). Không có giá
         trúng thầu/BHYT — chỉ có giá bán lẻ (lsj) và giá bán buôn (pfj).
       </p>
     </div>

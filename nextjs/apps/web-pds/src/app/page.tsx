@@ -4,6 +4,7 @@ import { formatNumber } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
 import { filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
+import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 import { BlockedPanel } from '@/components/BlockedPanel';
 import { ParityPanel } from '@/components/ParityPanel';
 import { Shell } from '@/components/Shell';
@@ -29,6 +30,12 @@ interface PageProps {
  * - Bảng cảnh báo thuốc + phát thuốc hôm nay (pattern Epic Willow / Cerner
  *   PharmNet): khung bảng cảnh báo hết hạn + hàng đợi phát thuốc, dữ liệu
  *   BLOCKED-NO-API / BLOCKED-JWT — không thuốc hay đơn thuốc giả.
+ * - dot-1724: panel cảnh báo (cùng endpoint ExpiredDrugsQuery + cùng
+ *   7 cột với trang Thuốc quá hạn) header yxq 'Hạn sử dụng', kcslStr
+ *   'Số lượng tồn kho' đúng gốc ExpiredDrugsView (trước 'Hạn dùng'/'Tồn',
+ *   đồng bộ dot-1711 ở trang Thuốc quá hạn). dot-1955: bảng cách dùng
+ *   py 'Pinyin' + yplx 'Loại thuốc' đúng colModel SysMedicineUsage/Index:54/55
+ *   (trước 'Mã vần'/'Loại' cụt); placeholder trang chủ giữ nguyên chờ parent.
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
@@ -101,6 +108,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const pdsModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/nhap-kho', name: 'Nhập kho thuốc', desc: 'Phiếu nhập kho, nhập theo đơn mua, xác nhận nhập kho.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/mua-thuoc', name: 'Mua thuốc / Đặt hàng', desc: 'Kế hoạch mua, đơn đặt hàng, nhà cung cấp, trạng thái đơn.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
+    { href: '/duyet-mua-thuoc', name: 'Duyệt chứng từ mua hàng', desc: 'Chứng từ mua chờ duyệt, duyệt/thu hồi duyệt/hủy bỏ theo trạng thái.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/phat-thuoc-ngoai-tru', name: 'Phát thuốc ngoại trú', desc: 'Đơn thuốc chờ phát, danh sách phát thuốc và chi tiết đơn — đọc thật qua Sett.API; ghi chờ quyết F-API-01.', status: 'DỮ LIỆU THẬT (đọc)' },
     { href: '/phat-thuoc-noi-tru', name: 'Phát thuốc nội trú', desc: 'Phát thuốc theo y lệnh nội trú, lĩnh thuốc khoa, trả thuốc.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/ton-kho', name: 'Tồn kho thuốc', desc: 'Tồn kho theo thuốc và dược, số lượng tồn, lô/hạn dùng.', status: 'DỮ LIỆU THẬT' },
@@ -168,16 +176,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             listParams: { gpyf: 0 },
             columns: [
               { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
-              { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô' },
-              { key: 'yxq', header: 'Hạn dùng' }, { key: 'kcslStr', header: 'Tồn', align: 'right' },
+              { key: 'gg', header: 'Quy cách' }, { key: 'ph', header: 'Số lô', align: 'center' },
+              { key: 'yxq', header: 'Hạn sử dụng', align: 'center' }, { key: 'kcslStr', header: 'Số lượng tồn kho', align: 'center' },
               { key: 'sccj', header: 'Nhà sản xuất' },
             ],
-            rowKey: 'kcId', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', defaultValue: '00000019', options: [
-          { value: '00000018', label: 'Nhà thuốc Y học cổ truyền' },
-          { value: '00000019', label: 'Nhà thuốc Tây y' },
-          { value: '00000020', label: 'Kho thuốc Tây y' },
-          { value: '00000021', label: 'Kho thuốc Y học cổ truyền' },
-        ] }],
+            rowKey: 'ypdm', filters: [{ name: 'yfbmCode', label: 'Kho / nhà thuốc', ...YFBM_OPTIONS, defaultFirstOption: true }],
             searchPlaceholder: 'Mã/tên thuốc',
             emptyTitle: 'Không có thuốc quá hạn / sắp hết hạn ở kho đã chọn',
             note: 'Thuốc quá hạn/sắp hết hạn theo lô thật (gốc) — cùng dữ liệu trang Thuốc quá hạn.',
@@ -256,8 +259,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 columns={[
                   { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
                   { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                  { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
-                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
+                  { key: 'py', header: 'Pinyin', render: (r) => r.py ?? '—' },
+                  { key: 'yplx', header: 'Loại thuốc', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
                   { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
                 ]}
                 rows={pageRows}

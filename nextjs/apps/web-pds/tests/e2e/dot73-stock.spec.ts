@@ -55,7 +55,7 @@ test.describe('dot-73 — tra cứu tồn kho thuốc', () => {
     const page = await ctx.newPage();
     await page.goto('/tra-cuu-ton-kho');
     await expect(page.getByTestId('stock-summary')).toBeVisible({ timeout: 120_000 });
-    await page.getByLabel('Từ khóa (tên / mã / mã PY)').fill('Hong hoa');
+    await page.getByLabel('Từ khóa (tên / mã / chữ đầu pinyin)').fill('Hong hoa');
     await page.getByRole('button', { name: 'Tra cứu tồn kho' }).click();
     await expect(page.getByTestId('stock-pageinfo')).toContainText('tổng 1 dòng khớp lọc');
     await expect(page.getByRole('cell', { name: 'Hong hoa', exact: true })).toBeVisible();
@@ -85,7 +85,7 @@ test.describe('dot-73 — bộ phận nhà thuốc theo thuốc', () => {
     const page = await ctx.newPage();
     await page.goto('/tra-cuu-bo-phan-nha-thuoc');
     await expect(page.getByRole('heading', { name: 'Tra cứu bộ phận nhà thuốc theo thuốc' })).toBeVisible();
-    await page.getByLabel('Mã thuốc nội bộ (ypId)').fill('980');
+    await page.getByLabel('Mã thuốc nội bộ').fill('980');
     await page.getByRole('button', { name: 'Tra cứu bộ phận nhà thuốc' }).click();
     await expect(page.getByTestId('dept-summary')).toContainText('2 bộ phận nhà thuốc', { timeout: 120_000 });
     await expect(page.getByRole('table', { name: 'Danh sách bộ phận nhà thuốc theo thuốc' })).toBeVisible();

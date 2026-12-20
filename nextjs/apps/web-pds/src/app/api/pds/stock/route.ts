@@ -9,12 +9,17 @@ import {
   joinStockWithMedicines,
   LOW_STOCK_DEFAULT_THRESHOLD,
   paginateRows,
-  PHARMACIES,
   queryStock,
 } from '@/lib/pds-api';
+import { callParity, USER_YFBM_LIST_ENDPOINT } from '@/lib/pds-parity';
+import { toSelectOptions } from '@/lib/yfbm-options';
+import { SSO_COOKIE } from '@/lib/cookies';
 
 /**
- * GET /api/pds/stock?yfbm=00000018&keyword=&lowOnly=1&lowThreshold=10&page=1&pageSize=15
+ * GET /api/pds/stock?yfbm=<mã kho>&keyword=&lowOnly=1&lowThreshold=10&page=1&pageSize=15
+ * dot-1487: thiếu yfbm thì BFF lấy kho ĐẦU danh sách kho user được gán
+ * (gốc CurrentYfbm = FirstOrDefault), không còn mặc định kho demo; response
+ * `pharmacies` là danh sách động đó. User chưa được gán kho -> 422 rõ ràng.
  * — tồn kho thuốc thật (dot-73 #82).
  * BFF gọi PDS.API 5337 `Stock/query` bằng app-token AuthCenter (xem lib/pds-api.ts)
  * + danh mục thuốc 8016 `GetMedicineList` để join đơn vị/quy cách/nhà sản xuất/ypId.
@@ -26,11 +31,12 @@ import {
  * - Thuốc chưa từng có bản ghi tồn ở kho này thì không có dòng (300 mã hỏi → 216 dòng ở kho 18).
  */
 const QuerySchema = z.object({
+  // Mã kho giữ nguyên định dạng backend trả (không ép 8 chữ số demo);
+  // chỉ chặn ký tự lạ/ quá dài. Thiếu = kho đầu danh sách của user.
   yfbm: z
     .string()
-    .regex(/^\d{8}$/, 'Mã kho phải là 8 chữ số')
-    .optional()
-    .default('00000018'),
+    .regex(/^[A-Za-z0-9_-]{1,20}$/, 'Mã kho không hợp lệ')
+    .optional(),
   keyword: z.string().optional().default(''),
   lowOnly: z
     .string()
@@ -58,9 +64,33 @@ export async function GET(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
-  const { yfbm, keyword, lowOnly, lowThreshold, page, pageSize } = parsed.data;
+  const { keyword, lowOnly, lowThreshold, page, pageSize } = parsed.data;
   const organizeId = operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
   try {
+    const pharmacies = toSelectOptions(
+      await callParity(
+        {
+          // Danh sách kho lọc theo OrganizeId phiên (Sys_UserYfbm.OrganizeId);
+          // tồn/danh mục giữ nguyên organizeId cũ ở dưới.
+          organizeId: operator.organizeId ?? organizeId,
+          topOrganizeId: operator.topOrganizeId,
+          userCode: operator.userCode,
+          userId: operator.userId,
+        },
+        USER_YFBM_LIST_ENDPOINT,
+        {},
+        req.cookies.get(SSO_COOKIE)?.value,
+      ),
+      'yfbmCode',
+      'yfbmmc',
+    ).map((o) => ({ code: o.value, name: o.label }));
+    const yfbm = parsed.data.yfbm ?? pharmacies[0]?.code;
+    if (!yfbm) {
+      return NextResponse.json(
+        { ok: false, error: 'Tài khoản chưa được gán kho/nhà thuốc nào' },
+        { status: 422 },
+      );
+    }
     const medicines = await getMedicineList(organizeId);
     const stockRows = await queryStock(
       organizeId,
@@ -70,12 +100,12 @@ export async function GET(req: NextRequest) {
     const joined = joinStockWithMedicines(stockRows, medicines);
     const filtered = filterStockRows(joined, keyword, lowOnly, lowThreshold);
     const paged = paginateRows(filtered, page, pageSize);
-    const kho = PHARMACIES.find((p) => p.code === yfbm);
+    const kho = pharmacies.find((p) => p.code === yfbm);
     return NextResponse.json({
       ok: true,
       pagedByBff: true,
       kho: { code: yfbm, name: kho?.name ?? joined[0]?.lyyfmc ?? '' },
-      pharmacies: PHARMACIES,
+      pharmacies,
       counts: {
         medicinesTotal: medicines.length,
         stockRows: stockRows.length,
