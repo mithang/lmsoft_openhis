@@ -366,6 +366,27 @@ function rowIdentity(v: unknown): string {
   return s === '—' ? '' : s;
 }
 
+/** dot-2064: params mở checkSelector từ payload action — chuỗi giữ
+ * nguyên văn (param literal '=...' có thể mang khoảng trắng có
+ * nghĩa, param từ dòng đã qua rowIdentity trim sẵn), số hữu hạn
+ * thành chữ; bool/object/mảng/NaN/Infinity -> '' để nhánh chặn
+ * 'thiếu mã' phía dưới bắt, thay vì String(...) biến mảng ['K1']
+ * thành mã 'K1' giả/object thành '[object Object]' gửi BFF. */
+export function checkSelectorParams(
+  payload: Record<string, unknown>,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(payload).map(([k, v]) => [
+      k,
+      typeof v === 'string'
+        ? v
+        : typeof v === 'number' && Number.isFinite(v)
+          ? String(v)
+          : '',
+    ]),
+  );
+}
+
 async function bffGet(action: string, params: Record<string, string>): Promise<unknown> {
   const qs = new URLSearchParams({ action, ...params });
   const res = await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } });
@@ -1172,9 +1193,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     if (a.confirm && !window.confirm(a.confirm)) return;
     if (a.checkSelector) {
-      const params = Object.fromEntries(
-        Object.entries(payload).map(([k, v]) => [k, String(v ?? '')]),
-      );
+      const params = checkSelectorParams(payload); // dot-2064
       if (Object.values(params).some((v) => !v || v === '—')) {
         setNotice('');
         setError('Bản ghi thiếu mã để mở danh sách chọn');

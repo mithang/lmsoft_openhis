@@ -44,7 +44,7 @@ describe('dot-1884 normalizeNoticeGroups zt đệm', () => {
 
   it('khóa literal trim, hết so exact zt === 1 ở notice-group', () => {
     const src = read('src/lib/notice-group.ts');
-    expect(src).toContain("r.zt.trim() === '1'");
+    expect(src).toContain("groupCodeText(r.zt) === '1'"); // dot-2064
     expect(src).not.toContain("r.zt === '1'");
   });
 });

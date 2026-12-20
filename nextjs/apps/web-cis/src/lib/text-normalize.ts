@@ -23,6 +23,22 @@ export function firstNonBlank(
   return '';
 }
 
+/** dot-2064: identity/mã từ dữ liệu gốc — chỉ chuỗi (trim) và số
+ * hữu hạn; bool/object/mảng/số không hữu hạn/chuỗi 'Infinity'/'NaN'
+ * dạng chữ -> '' như thiếu dữ liệu (mẫu dot-2053/2060 identityText).
+ * Trước đây String(...) biến mảng ['KS01'] thành mã/khóa 'KS01' giả,
+ * object thành '[object Object]', bool thành 'true', Infinity
+ * thành mã hiển thị/so khớp được. displayText vẫn giữ cho ô hiển
+ * thị thường (bool Có/Không, mảng vô hướng nối ', '). */
+export function identityText(v: unknown): string {
+  if (typeof v === 'string') {
+    const s = v.trim();
+    return /^[+-]?(Infinity|NaN)$/.test(s) ? '' : s;
+  }
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '';
+}
+
 /** Ô hiển thị: null/thiếu/chỉ-khoảng-trắng -> '—', đệm -> đã trim. */
 export function displayText(v: unknown): string {
   if (v === null || v === undefined) return '—';

@@ -3,17 +3,18 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
+import { pickIdentityText } from '@/lib/identity-text';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 
 interface UserRow { userId: string; name: string; code: string; dept: string; organizeId: string }
 interface RoleNode { id: string; text: string; code: string | null; selected: boolean }
 
-function normalizeUser(raw: unknown): UserRow {
+// dot-2064: export để test targeted; pick qua identityText —
+// userId/organizeId mảng/object/bool/Infinity không thành khóa
+// ghi UpdateUserRole giả, rác ở khóa đầu lùi alias thật phía sau.
+export function normalizeUser(raw: unknown): UserRow {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const pick = (...ks: string[]) => {
-    for (const k of ks) if (r[k] != null && r[k] !== '') return String(r[k]);
-    return '';
-  };
+  const pick = (...ks: string[]) => pickIdentityText(r, ...ks);
   return {
     userId: pick('userId', 'UserId', 'id', 'Id'),
     name: pick('name', 'Name', 'userName', 'UserName', 'staffName'),

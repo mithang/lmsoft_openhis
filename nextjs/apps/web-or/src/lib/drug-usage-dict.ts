@@ -41,8 +41,20 @@ export function drugUsageYplxCellText(yplx: string | null | undefined): string {
   return `Mã ${code} (chưa xác minh ý nghĩa)`;
 }
 
+/** dot-2064: mã zt chỉ chuỗi trim/số hữu hạn/bool .NET thật;
+ * mảng ['1']/object/NaN/Infinity/chuỗi 'Infinity'/'NaN' -> '' như
+ * thiếu (mẫu identityText dot-2053/2060) thay vì String(...) biến
+ * thành '1' Hiệu lực giả/'Mã [object Object]'. */
+function ztCodeText(zt: unknown): string {
+  if (typeof zt === 'boolean') return String(zt);
+  if (typeof zt === 'number' && Number.isFinite(zt)) return String(zt);
+  if (typeof zt !== 'string') return '';
+  const s = zt.trim();
+  return /^[+-]?(Infinity|NaN)$/.test(s) ? '' : s;
+}
+
 export function drugUsageZtCellText(zt: string | boolean | null | undefined): string {
-  const code = String(zt ?? '').trim();
+  const code = ztCodeText(zt);
   if (code === '') return '—';
   // dot-1802: bản sao sót ztLabel dot-1763/userZtSuffix dot-1797 — zt
   // 'True'/true/'False'/false (.NET bool) hiện mã chưa xác minh oan.
@@ -186,7 +198,7 @@ export function joinFormulationUsage(
       yfNames: matched.map((m) => m?.yfmc ?? null),
       yplxValues: [...new Set(present.map((m) => (m.yplx ?? '').trim()).filter((v) => v !== ''))],
       yplxDominant: dominant,
-      zt: f.zt?.trim() ? f.zt.trim() : null,
+      zt: ztCodeText(f.zt) || null, // dot-2064: zt không phải chuỗi không vỡ .trim()/thành mã giả
       usageCount: codes.length,
     };
   });
