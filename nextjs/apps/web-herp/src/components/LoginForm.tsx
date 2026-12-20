@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
@@ -14,12 +14,22 @@ export function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // dot-1954: AppButton loading chỉ khóa nút sau khi render —
+  // Enter lặp/bấm đúp xếp hàng trước đó vẫn submit hai lần, hai
+  // POST đăng nhập cùng thông tin (sai mật khẩu bị đếm hai lần
+  // khóa tài khoản). Ref claim đồng bộ chặn lần thứ hai ngay
+  // đầu hàm; kiến trúc đăng nhập nguyên: cùng endpoint, payload
+  // {username, password} exact, validate dot-321, điều hướng
+  // next/refresh và liên kết SSO không đổi.
+  const submitBusyRef = useRef(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitBusyRef.current) return;
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
     if (!username.trim()) { setError('Vui lòng nhập tên đăng nhập'); return; }
     if (!password) { setError('Vui lòng nhập mật khẩu'); return; }
+    submitBusyRef.current = true;
     setError(null);
     setLoading(true);
     try {
@@ -38,6 +48,7 @@ export function LoginForm() {
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
+      submitBusyRef.current = false;
       setLoading(false);
     }
   }

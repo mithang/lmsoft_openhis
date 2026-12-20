@@ -1446,7 +1446,22 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         setDetailForm({});
         setDetailEditingId('');
       }
-      if (detail?.source) await showDetail(detail.source);
+      // dot-1954: runRowAction đã mở khóa rowAction ở finally
+      // của nó trước khi panel tải lại — giữ khóa qua showDetail
+      // (claim lại đồng bộ ngay trong continuation này, không có
+      // khe click/Enter nào chen giữa finally và claim) để đường
+      // ghi khác không POST song song trên panel/dòng cũ lúc đang
+      // tải lại rồi bị showDetail xóa ô/đè panel, như
+      // submitDetailForm giữ detailSubmitBusy qua showDetail.
+      // finally mở lại kể cả showDetail lỗi (nó tự bắt lỗi).
+      rowActionBusyRef.current = true;
+      setRowActionBusy(true);
+      try {
+        if (detail?.source) await showDetail(detail.source);
+      } finally {
+        rowActionBusyRef.current = false;
+        setRowActionBusy(false);
+      }
     }
   }
 
