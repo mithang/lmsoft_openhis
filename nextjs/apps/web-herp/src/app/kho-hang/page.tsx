@@ -31,7 +31,7 @@ export default async function Page() {
           { name: 'name', label: 'Tên', required: true, placeholder: 'Nhập tên' },
           { name: 'py', label: 'Viết tắt đầu', required: true },
           { name: 'level', label: 'Cấp', type: 'select', required: true, optionsEmptyLabel: '==Vui lòng chọn==', options: [{ value: '1', label: 'Cấp 1' }, { value: '2', label: 'Cấp 2' }, { value: '3', label: 'Cấp 3' }, { value: '4', label: 'Cấp 4' }, { value: '5', label: 'Cấp 5' }, { value: '6', label: 'Cấp 6' }] },
-          { name: 'px', label: 'Thứ tự', type: 'number', placeholder: 'Nhập thứ tự' },
+          { name: 'px', label: 'Thứ tự', type: 'number', integer: true, placeholder: 'Nhập thứ tự' },
           { name: 'zt', label: 'Hiệu lực', type: 'checkbox', defaultValue: '1' },
           { name: 'isDefSyn', label: 'Đồng bộ mặc định', type: 'checkbox', defaultValue: '0' },
           { name: 'address', label: 'Địa chỉ', type: 'textarea' },

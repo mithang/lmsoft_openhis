@@ -71,6 +71,7 @@ describe('dot-1530 Herp btn_accept giao-hang/hoa-don/thanh-toan', () => {
       'a.nestedParams ? (payload[a.nestedParams.key] as Record<string, unknown>) : payload',
     );
     expect(view).toContain('f.requiredMessage ??');
-    expect(view).toContain('f.number && !Number.isFinite(Number(value))');
+    // dot-2094: prompt text chặn hex/scientific, không chỉ finite.
+    expect(view).toContain('f.number && !isHerpPromptDecimalText(value)');
   });
 });

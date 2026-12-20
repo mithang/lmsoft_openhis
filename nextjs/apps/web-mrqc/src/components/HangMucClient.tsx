@@ -137,8 +137,14 @@ export function HangMucClient() {
     // dot-1681: Px là thứ tự hiển thị (ô step=1, form noValidate nên
     // gõ 1.5 vẫn qua) — BFF nay đòi số nguyên, chặn tại client kèm
     // hướng dẫn thay vì lỗi 400 chung.
-    if (form.Px.trim() !== '' && !Number.isSafeInteger(Number(form.Px))) {
+    // dot-2094: Px int? gốc (ZkxmEntityVo) trần int32 + Score
+    // decimal trần 7.9e28 như BFF dot-1804 — client finite/safe-
+    // integer cho qua rồi BFF 400 chung; chặn tại client kèm nhãn.
+    if (form.Px.trim() !== '' && (!Number.isSafeInteger(Number(form.Px)) || Number(form.Px) > 2147483647)) {
       setError('Trường Thứ tự hiển thị phải là số nguyên không âm'); setMessage(null); return;
+    }
+    if (Number(form.Score) > 7.9e28) {
+      setError('Trường Điểm trừ vượt giới hạn số thập phân'); setMessage(null); return;
     }
     // dot-1659: chưa chọn/tải loại mẫu mà lưu thì BlmbId rỗng tạo hạng
     // mục mồ côi không hiện ở danh sách nào (gốc chỉ thêm từ dòng loại

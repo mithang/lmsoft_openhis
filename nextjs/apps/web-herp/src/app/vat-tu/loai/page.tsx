@@ -29,7 +29,7 @@ export default async function Page() {
           { name: 'parentId', label: 'Cấp trên', type: 'select', optionsAction: 'TypeTree', optionsValueKey: 'id', optionsTextKey: 'text', optionsEmptyLabel: '==Vui lòng chọn==' },
           { name: 'name', label: 'Tên loại', required: true, placeholder: 'Vui lòng nhập tên' },
           { name: 'remark', label: 'Ghi chú' },
-          { name: 'px', label: 'Thứ tự', type: 'number', placeholder: 'Vui lòng nhập thứ tự' },
+          { name: 'px', label: 'Thứ tự', type: 'number', integer: true, placeholder: 'Vui lòng nhập thứ tự' },
           { name: 'zt', label: 'Hiệu lực', type: 'checkbox', defaultValue: '1' },
         ],
         deleteAction: 'TypeDelete',

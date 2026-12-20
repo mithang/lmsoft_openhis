@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   HERP_READ_ACTIONS, herpAckNestedSelectValue, herpClearOptionsError,
   herpCurrentOptionsLabels, herpGetActionParams, herpOptionsSeqIsCurrent,
-  herpRowActionHasGarbageParam,
+  herpRowActionHasGarbageParam, isHerpPromptDecimalText,
   herpRefreshedSelectValue, mapHerpSelectOptions,
   reconcileHerpSelectValue,
   type HerpOptionsLabelEntry, type HerpSelectOption,
@@ -42,6 +42,12 @@ export interface HerpField {
   name: string;
   label: string;
   type?: 'text' | 'date' | 'number' | 'select' | 'textarea' | 'checkbox';
+  /** dot-2094 opt-in (form type=number): trường int gốc (px
+   * kf_warehouse/wz_type int?, zxqds/kcyjz wz_product int?) —
+   * generic finite>=0 cho 1.5 qua rồi binder int từ chối; khai
+   * integer thì chặn lẻ/vượt int32 tại client. Decimal gốc
+   * (jj/lsj/zfbl) không khai, giữ nguyên. */
+  integer?: boolean;
   options?: { value: string; label: string }[];
   placeholder?: string;
   required?: boolean;
@@ -1335,7 +1341,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         setError(`Vui lòng nhập đúng ${f.label}`);
         return false;
       }
-      if (value && f.number && !Number.isFinite(Number(value))) {
+      if (value && f.number && !isHerpPromptDecimalText(value)) { // dot-2094: prompt text, chặn hex/scientific
         setNotice('');
         setError(`Vui lòng nhập đúng ${f.label}`);
         return false;
@@ -1579,6 +1585,10 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
       }
       if (f.type === 'number' && v && (!Number.isFinite(Number(v)) || Number(v) < 0)) {
         setError(`Trường ${f.label} phải là số không âm`);
+        return;
+      }
+      if (f.integer && v && (!Number.isSafeInteger(Number(v)) || Number(v) > 2147483647)) {
+        setError(`Trường ${f.label} phải là số nguyên không âm`);
         return;
       }
       if (f.excludeFromSubmit) continue;
@@ -1949,7 +1959,7 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
                 <input
                   className={inputCls}
                   type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}
-                  step={f.type === 'number' ? 'any' : undefined}
+                  step={f.type === 'number' ? (f.integer ? 1 : 'any') : undefined}
                   min={f.type === 'number' ? 0 : undefined}
                   placeholder={f.placeholder ?? f.label}
                   value={form[f.name] ?? ''}
