@@ -229,7 +229,7 @@ describe('dot-1662 khóa tĩnh component/route', () => {
       'seqRef.current += 1;\n      setLoading(false);',
     );
     expect(src('components/InpatientInfoSearch.tsx')).toContain(
-      'json.found === false',
+      '!foundFlagConsistent(json.found, json.data != null)',
     );
     expect(src('components/EncounterSearch.tsx')).toContain(
       'json.data !== undefined',

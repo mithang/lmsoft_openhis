@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { formatCellValue } from '@his-next/i18n';
-import { displayText, errorText, normalizeNumericCode } from '@/lib/text-normalize';
+import { displayText, errorText, foundFlagConsistent, normalizeNumericCode } from '@/lib/text-normalize';
 
 /** 1 bệnh nhân nội trú đã strip sfzh + cardno (xem lib/cis-api.ts publicInpatientBaseInfo). */
 export interface InpatientRow {
@@ -124,8 +124,9 @@ export function InpatientInfoSearch({ initialZyh, initialXm }: { initialZyh?: st
         json?.ok !== true ||
         // dot-1662: found:false kèm data object từng hiện hồ sơ
         // như tìm thấy; found:true thiếu data cũng là sai shape.
-        (json.found === false && json.data != null) ||
-        (json.found === true && json.data == null) ||
+        // dot-1811: found:'false'/1/thiếu hẳn từng lọt cả 2 nhánh
+        // === trên; cờ phải boolean thật và khớp data.
+        !foundFlagConsistent(json.found, json.data != null) ||
         (json.data !== null &&
           json.data !== undefined &&
           (typeof json.data !== 'object' || Array.isArray(json.data)))

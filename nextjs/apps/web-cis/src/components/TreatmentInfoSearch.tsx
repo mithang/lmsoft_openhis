@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
-import { displayText, errorText, objectRows } from '@/lib/text-normalize';
+import { displayText, errorText, foundFlagConsistent, objectRows } from '@/lib/text-normalize';
 
 /** 1 lượt khám ngoại trú đã strip zjh + kh (xem lib/cis-api.ts publicTreatmentInfo). */
 export interface TreatmentRow {
@@ -71,11 +71,21 @@ export function TreatmentInfoSearch({ initialMzh }: { initialMzh?: string }) {
         data?: TreatmentRow[];
       } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
+      const data = json?.data;
+      const rows = Array.isArray(data) ? objectRows<TreatmentRow>(data) : null;
+      // dot-1811: found từng bị bỏ qua — found:false/'false'/thiếu
+      // kèm dòng vẫn hiện bệnh nhân, found:true mà không dòng object
+      // nào lại báo không tìm thấy thay vì sai shape (như dot-1662).
+      if (
+        !res.ok ||
+        json?.ok !== true ||
+        rows === null ||
+        !foundFlagConsistent(json.found, rows.length > 0)
+      ) {
         setError(errorText(`Không tải được thông tin điều trị (HTTP ${res.status})`, json?.error));
         setRows(null);
       } else {
-        setRows(objectRows<TreatmentRow>(json.data));
+        setRows(rows);
       }
       setSearched(true);
     } catch {

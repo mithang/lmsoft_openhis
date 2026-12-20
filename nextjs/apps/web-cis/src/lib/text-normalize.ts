@@ -360,6 +360,18 @@ export function objectRows<T>(rows: readonly unknown[]): T[] {
   );
 }
 
+/** Cờ `found` của BFF tra cứu phải là boolean thật và khớp có/không
+ * dữ liệu (dot-1811): contract route luôn trả found:true+data hoặc
+ * found:false+data rỗng/null, nhưng JSON cast không bảo đảm — từng
+ * chỗ chỉ kiểm `found === false`/`=== true` từng nhánh nên
+ * found:'false'/1/thiếu hẳn kèm data vẫn hiện hồ sơ như tìm thấy
+ * (InpatientInfoSearch), còn TreatmentInfoSearch bỏ qua found nên
+ * found:false kèm dòng vẫn hiện bệnh nhân. Sai kiểu/thiếu/mâu thuẫn
+ * đều là sai shape, fail-closed như guard ok dot-1792. */
+export function foundFlagConsistent(found: unknown, hasData: boolean): boolean {
+  return (found === true && hasData) || (found === false && !hasData);
+}
+
 /**
  * Đích redirect sau đăng nhập/adopt — CHỈ path tương đối cùng origin.
  * Đệm khoảng trắng quanh path thật vẫn nhận (trim trước); URL tuyệt
