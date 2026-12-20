@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { callParity, ParityError } from '@/lib/mrms-api';
 import { SSO_COOKIE } from '@/lib/cookies';
+import { intParamOf } from '@/lib/int-param';
 
 /** dot-153: dữ liệu thật qua MRMS.API parity /api/Record/PatList (bọc controller gốc). */
 export async function GET(req: NextRequest) {
@@ -17,7 +18,8 @@ export async function GET(req: NextRequest) {
     blzt: sp.get('blzt') ?? undefined,
     kssj: sp.get('kssj') ?? undefined,
     jssj: sp.get('jssj') ?? undefined,
-    page: Number(sp.get('page') ?? 1), rows: Number(sp.get('rows') ?? 20),
+    page: Math.max(1, intParamOf(sp.get('page'), 1) || 1),
+    rows: Math.min(500, Math.max(1, intParamOf(sp.get('rows'), 20) || 20)),
   };
   try {
     const data = await callParity(

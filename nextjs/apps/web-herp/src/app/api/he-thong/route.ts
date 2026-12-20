@@ -10,6 +10,7 @@ import {
 } from '@/lib/herp-api';
 import { herpContextFromSession, herpResultCount } from '@/lib/herp-bff';
 import { withSessionRefresh } from '@/lib/session';
+import { intParamOf } from '@/lib/int-param';
 
 /**
  * /api/he-thong — hệ thống Herp SysConfig/SysLog/SysRole (dot-163, mẫu
@@ -34,8 +35,8 @@ export async function GET(req: NextRequest) {
       NextResponse.json({ ok: false, error: 'Từ khóa tìm kiếm quá dài' }, { status: 400 }),
     );
   }
-  const page = Math.min(10000, Math.max(1, Number(req.nextUrl.searchParams.get('page') ?? '1') || 1));
-  const rows = Math.min(100, Math.max(1, Number(req.nextUrl.searchParams.get('rows') ?? '20') || 20));
+  const page = Math.min(10000, Math.max(1, intParamOf(req.nextUrl.searchParams.get('page'), 1) || 1));
+  const rows = Math.min(100, Math.max(1, intParamOf(req.nextUrl.searchParams.get('rows'), 20) || 20));
   try {
     let data: unknown;
     if (action === 'config') data = await getHerpSysConfigList(keyword, ctx);
