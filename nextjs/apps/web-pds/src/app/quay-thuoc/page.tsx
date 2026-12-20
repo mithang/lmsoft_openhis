@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /quay-thuoc — dot-150 parity PharmacyWindowController (4 action). dot-1711: header px 'Sắp xếp', zt 'Hiệu lực' đúng gốc PharmacyWindow/Index (trước 'Thứ tự'/'Trạng thái'); yfckCode/yfckmc giữ 'Mã/Tên cửa sổ' rõ hơn 'Mã'/'Tên' gốc và khớp nhãn form. dot-1736: label form px 'Sắp xếp' đúng formTitle PharmacyWindow/Form (trước 'Thứ tự', header đã đúng dot-1711; zt form 'Trạng thái' giữ nguyên vì formTitle gốc là 'Trạng thái:' + checkbox 'Hiệu lực'). dot-1826: bổ sung cột audit gốc CreatorCode 'Người tạo'/CreateTime 'Thời gian tạo' sau zt đúng colModel PharmacyWindow/Index (SQL GetPagintionList select yfck.CreateTime/yfck.CreatorCode + PharmacyWindowVO đủ field nên dữ liệu thật, không sửa backend; LastModifierCode/LastModifyTime gốc chưa thêm vì SQL/VO danh sách không select/không có field — cần sửa backend riêng). */
+/** /quay-thuoc — dot-150 parity PharmacyWindowController (4 action). dot-1711: header px 'Sắp xếp', zt 'Hiệu lực' đúng gốc PharmacyWindow/Index (trước 'Thứ tự'/'Trạng thái'); yfckCode/yfckmc giữ 'Mã/Tên cửa sổ' rõ hơn 'Mã'/'Tên' gốc và khớp nhãn form. dot-1736: label form px 'Sắp xếp' đúng formTitle PharmacyWindow/Form (trước 'Thứ tự', header đã đúng dot-1711; zt form 'Trạng thái' giữ nguyên vì formTitle gốc là 'Trạng thái:' + checkbox 'Hiệu lực'). dot-1826: bổ sung cột audit gốc CreatorCode 'Người tạo'/CreateTime 'Thời gian tạo' sau zt đúng colModel PharmacyWindow/Index (SQL GetPagintionList select yfck.CreateTime/yfck.CreatorCode + PharmacyWindowVO đủ field nên dữ liệu thật, không sửa backend; LastModifierCode/LastModifyTime gốc chưa thêm vì SQL/VO danh sách không select/không có field — cần sửa backend riêng). dot-1846: thứ tự cột lưới + field form yfckmc 'Tên cửa sổ' trước yfckCode 'Mã cửa sổ' đúng colModel PharmacyWindow/Index ('Tên' trước 'Mã') và formTitle PharmacyWindow/Form (Tên trước Mã); trước FE mã trước tên lệch gốc. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -14,8 +14,8 @@ export default async function Page() {
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyWindow/GetWindowsInformation', paged: true,
         columns: [
-          { key: 'yfckCode', header: 'Mã cửa sổ' },
           { key: 'yfckmc', header: 'Tên cửa sổ' },
+          { key: 'yfckCode', header: 'Mã cửa sổ' },
           { key: 'px', header: 'Sắp xếp', align: 'right' },
           { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
           { key: 'CreatorCode', header: 'Người tạo' },
@@ -23,8 +23,8 @@ export default async function Page() {
         ],
         rowKey: 'yfckId',
         formFields: [
-          { name: 'yfckCode', label: 'Mã cửa sổ', required: true },
           { name: 'yfckmc', label: 'Tên cửa sổ', required: true },
+          { name: 'yfckCode', label: 'Mã cửa sổ', required: true },
           { name: 'px', label: 'Sắp xếp', type: 'number' },
           { name: 'zt', label: 'Trạng thái', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],

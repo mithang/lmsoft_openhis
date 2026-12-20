@@ -101,11 +101,11 @@ export default async function DictionariesPage() {
           GetKsFypzFormJson (mã thật) như gốc KsFypzForm. dot-1630:
           yfCode GetCodeSelectJson yjbmjb=2 và ksCode
           GetKsCodeSelectJson yjbmjb=2 đúng gốc KsFypzForm (trước đây
-          yfCode không lọc cấp, ksCode gửi yjbmjb=0). */}
+          yfCode không lọc cấp, ksCode gửi yjbmjb=0). dot-1846: thứ tự cột lưới + field form yfCode 'Nhà thuốc' trước ksCode 'Khoa' đúng colModel KsFypzIndex và formTitle KsFypzForm; trước FE khoa trước nhà thuốc lệch gốc. */}
       <ParityPanel config={{
         listEndpoint: '/api/Dictionaries/GetKsFypzGridJson', paged: true,
         columns: [
-          { key: 'ksCode', header: 'Khoa' }, { key: 'yfCode', header: 'Nhà thuốc' },
+          { key: 'yfCode', header: 'Nhà thuốc' }, { key: 'ksCode', header: 'Khoa' },
           { key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } },
           { key: 'CreatorCode', header: 'Người tạo' },
           { key: 'CreateTime', header: 'Thời gian tạo' },
@@ -114,8 +114,8 @@ export default async function DictionariesPage() {
         formEndpoint: '/api/Dictionaries/GetKsFypzFormJson', formKeyParam: 'keyValue',
         searchPlaceholder: 'Tên nhà thuốc',
         formFields: [
-          { name: 'ksCode', label: 'Khoa', required: true, optionsEndpoint: '/api/Dictionaries/GetKsCodeSelectJson', optionsParams: { yjbmjb: '2' } },
           { name: 'yfCode', label: 'Nhà thuốc', required: true, optionsEndpoint: '/api/Dictionaries/GetCodeSelectJson', optionsParams: { yjbmjb: '2' } },
+          { name: 'ksCode', label: 'Khoa', required: true, optionsEndpoint: '/api/Dictionaries/GetKsCodeSelectJson', optionsParams: { yjbmjb: '2' } },
           { name: 'zt', label: 'Hiệu lực', type: 'select', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/Dictionaries/SubmitKsFypzForm',

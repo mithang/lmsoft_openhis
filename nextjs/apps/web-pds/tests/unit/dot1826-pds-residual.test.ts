@@ -65,8 +65,9 @@ describe('dot-1826 PDS cột audit CreatorCode/CreateTime quay-thuoc gốc Pharm
     const src = readApp('src/app/quay-thuoc/page.tsx');
     let at = -1;
     for (const lit of [
-      "{ key: 'yfckCode', header: 'Mã cửa sổ' }",
+      // dot-1846: yfckmc trước yfckCode đúng thứ tự gốc Index/Form.
       "{ key: 'yfckmc', header: 'Tên cửa sổ' }",
+      "{ key: 'yfckCode', header: 'Mã cửa sổ' }",
       "{ key: 'px', header: 'Sắp xếp', align: 'right' }",
       "{ key: 'zt', header: 'Hiệu lực', labels: { '1': 'Đang dùng', '0': 'Đã tắt' } }",
       "{ key: 'CreatorCode', header: 'Người tạo' }",
