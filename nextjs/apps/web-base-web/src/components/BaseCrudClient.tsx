@@ -153,6 +153,22 @@ export const tableFields = (fields: BaseField[]) =>
 /** dot-1343: field vào form/payload (loại cột-only, giữ form-only kể cả required). */
 export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideInForm);
 
+/** dot-2043: khóa cột suy từ row khi fields rỗng (quét 20 dòng đầu,
+ * loại trường kỹ thuật thô dot-1410: *Id/GUID, người tạo/sửa,
+ * organize/topOrganize; mã nghiệp vụ code/*Code giữ nguyên).
+ * Bảng chỉ hiện 8 cột đầu — trước đây slice(0, 8) cắt im lặng, cột
+ * thứ 9 trở đi mất không dấu vết (mẫu dot-2042 EMR/MRMS). Nay UI
+ * ghi rõ tổng số cột suy được; payload/form không đổi. */
+export function inferredColumnKeys(rows: Record<string, unknown>[]): string[] {
+  const keys: string[] = [];
+  for (const r of rows.slice(0, 20)) {
+    for (const k of Object.keys(r)) {
+      if (!keys.includes(k) && !/(^id$|id$|organizeid|creator|modifier|createtime|lastmodify)/i.test(k)) keys.push(k);
+    }
+  }
+  return keys;
+}
+
 /** dot-1366: hiển thị ô bảng — valueLabels của field (khóa String(value),
  * boolean true/false -> 'true'/'false') thắng; zt giữ nhãn cũ; còn lại
  * formatCellValue (null -> '—', mã lạ giữ nguyên). Chỉ hiển thị.
@@ -608,19 +624,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     return false;
   }
 
+  // dot-2043: tổng cột suy được để ghi chú khi cắt 8 cột đầu.
+  const inferredKeys = useMemo(
+    () => (config.fields.length ? [] : inferredColumnKeys(rows)),
+    [rows, config.fields],
+  );
   const columns = useMemo(() => {
     if (config.fields.length) return tableFields(config.fields).map((f) => ({ key: f.name, label: f.label, valueLabels: f.valueLabels, displayDecimals: f.displayDecimals, parentTree: Boolean(f.parentTree), codeSelector: Boolean(f.codeSelector), derived: f.derived }));
-    const keys: string[] = [];
-    for (const r of rows.slice(0, 20)) {
-      for (const k of Object.keys(r)) {
-        // dot-1410: cot suy tu row (fields rong) khong hien truong ky thuat
-        // tho: *Id/GUID, nguoi tao/sua, organize/topOrganize. Ma nghiep vu
-        // (code/*Code) giu nguyen.
-        if (!keys.includes(k) && !/(^id$|id$|organizeid|creator|modifier|createtime|lastmodify)/i.test(k)) keys.push(k);
-      }
-    }
-    return keys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined, displayDecimals: undefined as number | undefined, parentTree: false, codeSelector: false, derived: undefined as DerivedColumnSpec | undefined }));
-  }, [rows, config.fields]);
+    return inferredKeys.slice(0, 8).map((k) => ({ key: k, label: fieldLabel(k), valueLabels: undefined as Record<string, string> | undefined, displayDecimals: undefined as number | undefined, parentTree: false, codeSelector: false, derived: undefined as DerivedColumnSpec | undefined }));
+  }, [inferredKeys, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -1357,6 +1369,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </tbody>
         </table>
       </div>
+      {/* dot-2043: cột suy cắt 8 cột đầu không còn im lặng (mẫu dot-2042). */}
+      {!config.fields.length && inferredKeys.length > columns.length ? (
+        <p className="mt-1 text-xs text-slate-500">
+          Hiển thị {columns.length} cột đầu trên tổng {inferredKeys.length} cột dữ liệu gốc.
+        </p>
+      ) : null}
 
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
         <span>

@@ -110,6 +110,21 @@ export const tableFields = (fields: BaseField[]) =>
 /** dot-1329: field vào form/payload (loại cột-only, giữ form-only kể cả required). */
 export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideInForm);
 
+/** dot-2043: khóa cột suy từ row khi fields rỗng (quét 20 dòng đầu,
+ * loại organizeId như cũ). Bảng chỉ hiện 8 cột đầu — trước đây
+ * slice(0, 8) cắt im lặng, cột thứ 9 trở đi mất không dấu vết
+ * (mẫu dot-2042 EMR/MRMS). Nay UI ghi rõ tổng số cột suy được;
+ * payload/form không đổi. */
+export function inferredColumnKeys(rows: Record<string, unknown>[]): string[] {
+  const keys: string[] = [];
+  for (const r of rows.slice(0, 20)) {
+    for (const k of Object.keys(r)) {
+      if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
+    }
+  }
+  return keys;
+}
+
 /** dot-1726: field dieu kien (showWhen) co hien trong form hien tai
  * khong; khong khai showWhen = luon hien. Gia tri thieu = ''. */
 export function fieldVisibleInForm(
@@ -1302,6 +1317,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     };
   }, [dependsFieldsKey, libraryScopeKey]);
 
+  // dot-2043: tổng cột suy được để ghi chú khi cắt 8 cột đầu.
+  const inferredKeys = useMemo(
+    () => (config.fields.length ? [] : inferredColumnKeys(rows)),
+    [rows, config.fields],
+  );
   const columns = useMemo(() => {
     if (config.fields.length)
       return tableFields(config.fields).map((f) => ({
@@ -1311,20 +1331,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         liveOptions: !!(f.dictCode || f.optionsAction),
         options: f.options,
       }));
-    const keys: string[] = [];
-    for (const r of rows.slice(0, 20)) {
-      for (const k of Object.keys(r)) {
-        if (!keys.includes(k) && !/organizeid/i.test(k)) keys.push(k);
-      }
-    }
-    return keys.slice(0, 8).map((k) => ({
+    return inferredKeys.slice(0, 8).map((k) => ({
       key: k,
       label: fieldLabel(k),
       dictCode: undefined as string | undefined,
       liveOptions: false,
       options: undefined as { value: string; label: string }[] | undefined,
     }));
-  }, [rows, config.fields]);
+  }, [inferredKeys, config.fields]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -2038,6 +2052,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </tbody>
         </table>
       </div>
+      {/* dot-2043: cột suy cắt 8 cột đầu không còn im lặng (mẫu dot-2042). */}
+      {!config.fields.length && inferredKeys.length > columns.length ? (
+        <p className="mt-1 text-xs text-slate-500">
+          Hiển thị {columns.length} cột đầu trên tổng {inferredKeys.length} cột dữ liệu gốc.
+        </p>
+      ) : null}
 
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
         <span>
