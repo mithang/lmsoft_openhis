@@ -4,7 +4,7 @@ import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
 
-/** /phuong-thuc-xuat-nhap — dot-150 parity MedicineStorageIOModeController. */
+/** /phuong-thuc-xuat-nhap — dot-150 parity MedicineStorageIOModeController. dot-1949: filter crkbz 'Cờ xuất/nhập kho' đúng label colModel SysMedicineStorageIOMode/Index:56 (formatter 0 Nhập kho/1 Xuất kho khớp options; trước 'Loại' cụt). */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -18,7 +18,7 @@ export default async function Page() {
           { key: 'text', header: 'Tên phương thức' },
         ],
         rowKey: 'id',
-        filters: [{ name: 'crkbz', label: 'Loại', options: [
+        filters: [{ name: 'crkbz', label: 'Cờ xuất/nhập kho', options: [
           { value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' },
         ] }],
         searchPlaceholder: 'Mã/tên phương thức',

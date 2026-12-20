@@ -94,8 +94,8 @@ describe('dot-1927 PDS label form/header/placeholder còn lại đúng gốc', (
       "{ name: 'ypgg', label: 'Quy cách thuốc', required: true }",
       "{ name: 'ycmc', label: 'Tên nhà máy dược', required: true }",
       "{ name: 'jl', label: 'Hệ số chuyển đổi liều', type: 'number', required: true }",
-      "{ name: 'zycldw', label: 'Đơn vị lẻ nội trú', required: true }",
-      "{ name: 'mzcldw', label: 'Đơn vị lẻ ngoại trú', required: true }",
+      "{ name: 'zycldw', label: 'Đơn vị lẻ nội trú', required: true, placeholder: 'Đơn vị nội trú' }",
+      "{ name: 'mzcldw', label: 'Đơn vị lẻ ngoại trú', required: true, placeholder: 'Đơn vị ngoại trú' }",
       "submitEndpoint: '/api/SysMedicine/submitForm'",
     ]) expect(dm).toContain(lit);
     for (const stale of [

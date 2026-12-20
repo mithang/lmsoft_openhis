@@ -72,7 +72,7 @@ describe('dot-1846 PDS thứ tự cột/form quay-thuoc + KsFypz đúng gốc', 
       "{ key: 'yfckmc', header: 'Tên cửa sổ' }",
       "{ key: 'yfckCode', header: 'Mã cửa sổ' }",
       "{ key: 'px', header: 'Sắp xếp' }",
-      "{ name: 'yfckmc', label: 'Tên cửa sổ', required: true }",
+      "{ name: 'yfckmc', label: 'Tên cửa sổ', required: true, placeholder: 'Vui lòng nhập tên' }",
       "{ name: 'yfckCode', label: 'Mã cửa sổ', required: true }",
       "{ name: 'px', label: 'Sắp xếp', type: 'number' }",
     ]);
