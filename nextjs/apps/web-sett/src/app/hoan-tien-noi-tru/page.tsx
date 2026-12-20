@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Hoàn tiền nội trú</h1>
-      <p className="mt-1 text-sm text-slate-600">Quyết toán nội trú thật và hoàn tiền ghi sổ (bản sao bản sao đảo ngược). Hoàn qua cổng thanh toán gốc chưa khả dụng.</p>
+      <p className="mt-1 text-sm text-slate-600">Quyết toán nội trú thật và hoàn tiền ghi sổ (bản ghi đảo ngược). Hoàn qua cổng thanh toán gốc chưa khả dụng.</p>
       <SettParityPanel sections={[
         { title: 'Quyết toán nội trú theo số nội trú', action: 'InpatientRefund_InpatientRefundQuery',
           fields: [{ name: 'zyh', label: 'Số nội trú', defaultValue: '01000' }],

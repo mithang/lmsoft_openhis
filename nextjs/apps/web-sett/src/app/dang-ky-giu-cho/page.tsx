@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đăng ký giữ chỗ chưa xác nhận</h1>
-      <p className="mt-1 text-sm text-slate-600">Tra mã xác thực giao dịch BHYT BHYT đã lưu + danh mục BHYT đọc. Cổng BHYT S03–S06 gốc chưa triển khai — lỗi rõ.</p>
+      <p className="mt-1 text-sm text-slate-600">Tra mã xác thực giao dịch BHYT đã lưu + danh mục BHYT đọc. Cổng BHYT S03–S06 gốc chưa triển khai — lỗi rõ.</p>
       <SettParityPanel sections={[
         { title: 'Mã xác thực giao dịch BHYT', action: 'DealGuiAnNotConfirm_GetJyyzmByJylsh',
           fields: [{ name: 'jylsh', label: 'Số giao dịch' }],
