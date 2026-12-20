@@ -53,11 +53,26 @@ export function destroySession(id: string | undefined | null): void {
   if (cleanId) store.delete(cleanId);
 }
 
+/**
+ * dot-1902: NODE_ENV đệm khoảng trắng/khác hoa-thường (dán từ
+ * .env/compose, cùng lớp trim env dot-1879/1885/1894 còn sót ở
+ * session.ts — verify dot-1894 mục 3 ghi nhận so sánh này) trước đây
+ * so khớp trần nên production thật mất thuộc tính Secure của cookie
+ * phiên; header xóa cookie lúc logout cũng thiếu Secure nên không
+ * khớp thuộc tính cookie đã phát ở production. Trim + không phân
+ * biệt hoa/thường cho giá trị enum này, dùng chung cả phát/xóa;
+ * development/test/thiếu env giữ nguyên không Secure (HTTP loopback).
+ */
+function secureCookieAttr(): string {
+  return process.env.NODE_ENV?.trim().toLowerCase() === 'production'
+    ? '; Secure'
+    : '';
+}
+
 export function sessionCookieHeader(id: string, expiresAt: number): string {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}${secure}`;
+  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}${secureCookieAttr()}`;
 }
 
 export function clearSessionCookieHeader(): string {
-  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
+  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureCookieAttr()}`;
 }

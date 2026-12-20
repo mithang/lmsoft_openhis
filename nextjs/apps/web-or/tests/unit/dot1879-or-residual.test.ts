@@ -64,17 +64,23 @@ afterEach(() => {
 describe('dot-1879 OR residual', () => {
   it('env URL/AppId/account trim, trắng = thiếu, secret nguyên văn', () => {
     const env = read('src/lib/env.ts');
-    for (const key of [
-      'BASE_API_URL',
-      'SSO_URL',
-      'AUTHCENTER_URL',
-      'REDIS_URL',
-      'MANAGE_API_URL',
-      'OR_API_URL',
-      'SVC_NEXTJS_ACCOUNT',
+    // dot-1902 fix-forward CONDITIONAL verify dot-1894 mục 3: refactor
+    // envUrl(name, example) ở dot-1894 làm needle process.env.<KEY>
+    // của 6 URL biến mất (count=0, vitest đỏ xác định) — khóa đúng
+    // dạng envUrl('<KEY>', '<example>') cho đủ 6 URL + thân envUrl
+    // trim/strip dùng chung; account vẫn needle trực tiếp như cũ.
+    for (const [key, example] of [
+      ['BASE_API_URL', 'http://127.0.0.1:7001'],
+      ['SSO_URL', 'http://127.0.0.1:5208'],
+      ['AUTHCENTER_URL', 'http://127.0.0.1:8015'],
+      ['REDIS_URL', 'redis://127.0.0.1:6379'],
+      ['MANAGE_API_URL', 'http://127.0.0.1:8016'],
+      ['OR_API_URL', 'http://127.0.0.1:5331'],
     ]) {
-      expect(env).toContain(`process.env.${key}?.trim()`);
+      expect(env).toContain(`envUrl('${key}', '${example}')`);
     }
+    expect(env).toContain("process.env[name]?.trim().replace(/\\/+$/, '')");
+    expect(env).toContain('process.env.SVC_NEXTJS_ACCOUNT?.trim()');
     expect(env).toContain("process.env.BASE_API_APP_ID?.trim() || 'HIS.BaseAPI'");
     // Secret không bị trim (biểu thức cũ nguyên văn).
     expect(env).toContain("return process.env.REDIS_PASSWORD || '';");
