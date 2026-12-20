@@ -99,8 +99,26 @@ export function orRowKey(
   return id === '' ? `row-${index}` : `${id}-${index}`;
 }
 
+/**
+ * dot-2070: text hiển thị tên/mã chỉ từ chuỗi thật + số hữu hạn —
+ * object/mảng/bool/Infinity trước đây String(value) hiện
+ * '[object Object]'/'a,b'/'true'/'Infinity' và chặn fallback thật ở
+ * các helper dưới. Chuỗi thật 'Infinity' giữ nguyên văn. Riêng zt
+ * bool .NET vẫn hợp lệ (userZtSuffix xử lý trước scalarText).
+ */
+function scalarText(value: unknown): string | null {
+  if (typeof value === 'string') return value;
+  return typeof value === 'number' && Number.isFinite(value) ? String(value) : null;
+}
+
+function trimmedScalarText(value: unknown): string | null {
+  const text = scalarText(value)?.trim();
+  return text ? text : null;
+}
+
 export function plainCellText(value: unknown): string {
-  return isEmptyCellValue(value) ? '—' : String(value);
+  const text = scalarText(value);
+  return text === null || text.trim() === '' ? '—' : text;
 }
 
 /**
@@ -174,16 +192,16 @@ export function departmentText(name: unknown, code: unknown): string {
   // dot-1802: tên/mã khoa bao khoảng trắng giữ nguyên văn hiển thị
   // ' Khoa Ngoại  ( KS01 )' (tên option đã trim dot-1797, đường
   // departmentText trực tiếp còn sót) -> trim cả hai, rỗng nguyên.
-  if (!isEmptyCellValue(name)) {
-    const cleanName = String(name).trim();
-    return isEmptyCellValue(code) ? cleanName : `${cleanName} (${String(code).trim()})`;
-  }
-  return isEmptyCellValue(code) ? '—' : String(code).trim();
+  const cleanName = trimmedScalarText(name);
+  const cleanCode = trimmedScalarText(code);
+  if (cleanName) return cleanCode ? `${cleanName} (${cleanCode})` : cleanName;
+  return cleanCode ?? '—';
 }
 
 export function userZtSuffix(zt: unknown): string {
-  if (isEmptyCellValue(zt)) return '';
-  const code = String(zt).trim();
+  if (typeof zt === 'boolean') return zt ? ' (Đang dùng)' : ' (Ngừng dùng)';
+  const code = trimmedScalarText(zt);
+  if (!code) return '';
   // dot-1797: zt bool/'True'/'False' (.NET) như ztLabel dot-1763,
   // trước đây hiện mã chưa xác minh oan ở danh sách/chi tiết người dùng.
   const lower = code.toLowerCase();
@@ -195,8 +213,8 @@ export function userZtSuffix(zt: unknown): string {
 export function operatorGreetingText(userName: unknown, userCode: unknown): string {
   // dot-1802: tên đệm khoảng trắng ' NV01 ' khác mã 'NV01' qua so khớp
   // trần -> hiện trùng ' NV01  (NV01)' oan; trim trước khi so/hiển thị.
-  const name = !isEmptyCellValue(userName) ? String(userName).trim() : null;
-  const code = !isEmptyCellValue(userCode) ? String(userCode).trim() : null;
+  const name = trimmedScalarText(userName);
+  const code = trimmedScalarText(userCode);
   if (name && code && name !== code) return `${name} (${code})`;
   return name ?? code ?? '—';
 }
@@ -223,15 +241,15 @@ export function operatorGreetingText(userName: unknown, userCode: unknown): stri
 export function operatorShellText(userCode: unknown, userName: unknown): string {
   // dot-1805: bản sao sót operatorGreetingText dot-1802 — mã/tên đệm
   // khoảng trắng hiện nguyên văn ở Shell mọi trang -> trim hiển thị.
-  if (!isEmptyCellValue(userCode)) return String(userCode).trim();
-  return isEmptyCellValue(userName) ? '—' : String(userName).trim();
+  return trimmedScalarText(userCode) ?? trimmedScalarText(userName) ?? '—';
 }
 
 export function firstNonEmptyText(...values: unknown[]): string {
   for (const v of values) {
     // dot-1805: detail/error đệm khoảng trắng hiện nguyên văn; trim
     // hiển thị như operatorGreetingText dot-1802, nội dung giữ nguyên.
-    if (!isEmptyCellValue(v)) return String(v).trim();
+    const text = trimmedScalarText(v);
+    if (text) return text;
   }
   return '—';
 }
@@ -301,12 +319,12 @@ export function departmentOptionsFromRows(
   // của mục đầu, tên thật đầu tiên vẫn thắng tên rỗng.
   const seen = new Map<string, { code: string; name: string }>();
   for (const row of rows) {
-    if (isEmptyCellValue(row.departmentCode)) continue;
-    const code = String(row.departmentCode).trim();
+    const code = trimmedScalarText(row.departmentCode);
+    if (!code) continue;
     const key = code.toLowerCase();
     // dot-1797 (residual tuy chon verify dot-1788): ten khoa bao khoang
     // trang giu nguyen van hien thi/sort -> trim nhu ma khoa dot-1788.
-    const name = isEmptyCellValue(row.departmentName) ? '' : String(row.departmentName).trim();
+    const name = trimmedScalarText(row.departmentName) ?? '';
     const prev = seen.get(key);
     if (!prev) seen.set(key, { code, name });
     else if (prev.name === '' && name !== '') prev.name = name;
@@ -321,9 +339,12 @@ export function actionSuccessText(message: unknown, applyno: unknown, ssxh: unkn
   const parts: string[] = [];
   // dot-1805: phần đệm khoảng trắng hiện ' Đã lưu  — Số đơn:  D01 ';
   // trim hiển thị như operatorGreetingText dot-1802.
-  if (!isEmptyCellValue(message)) parts.push(String(message).trim());
-  if (!isEmptyCellValue(applyno)) parts.push(`Số đơn: ${String(applyno).trim()}`);
-  if (!isEmptyCellValue(ssxh)) parts.push(`Số đăng ký: ${String(ssxh).trim()}`);
+  const cleanMessage = trimmedScalarText(message);
+  const cleanApplyno = trimmedScalarText(applyno);
+  const cleanSsxh = trimmedScalarText(ssxh);
+  if (cleanMessage) parts.push(cleanMessage);
+  if (cleanApplyno) parts.push(`Số đơn: ${cleanApplyno}`);
+  if (cleanSsxh) parts.push(`Số đăng ký: ${cleanSsxh}`);
   return parts.length > 0 ? parts.join(' — ') : 'Thao tác thành công.';
 }
 
