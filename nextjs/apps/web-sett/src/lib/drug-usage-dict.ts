@@ -24,7 +24,13 @@ export type YplxFilter = '' | '1' | '2';
 // .split, join để jxCode/yfmc object lọt ra render crash React. Chỉ
 // chuỗi có nội dung / số hữu hạn mới là mã/tên thật, còn lại rỗng/null.
 function textOrEmpty(v: unknown): string {
-  if (typeof v === 'string') return v.trim() === '' ? '' : v;
+  // dot-1868: tra ban da trim nhu nonEmpty anh em (admin-ops/ops/
+  // payment-object) — truoc day giu nguyen khoang trang quanh nen
+  // yplx " 1 " bi filterDrugUsage/filterJoinedFormulations so !== '1'
+  // loai dong tay y that, yplxDominant " 1 " cung bi loai, jxCode
+  // " 34 " khong dedupe voi "34" (option trung ma). Ma/ten that
+  // khong co khoang trang quanh co nghia.
+  if (typeof v === 'string') return v.trim();
   if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return '';
 }
@@ -38,8 +44,11 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 /** "1" thuốc tây, "2" thuốc đông y, còn lại chưa rõ loại — không bịa nhãn khác. */
 export function yplxLabel(yplx: string | null | undefined): string {
-  if (yplx === '1' || (yplx as unknown) === 1) return 'Thuốc tây';
-  if (yplx === '2' || (yplx as unknown) === 2) return 'Thuốc đông y';
+  // dot-1868: render tab cach dung truyen yplx tho tu BFF — " 1 "
+  // thanh "Chua ro loai" gia; trim truoc khi so nhu filter.
+  const s = typeof yplx === 'string' ? yplx.trim() : yplx;
+  if (s === '1' || (s as unknown) === 1) return 'Thuốc tây';
+  if (s === '2' || (s as unknown) === 2) return 'Thuốc đông y';
   return 'Chưa rõ loại';
 }
 
@@ -201,8 +210,11 @@ export function dedupeFormulationsByJxCode(rows: JoinedFormulation[]): JoinedFor
   return (Array.isArray(rows) ? rows : []).filter((r) => {
     // jxCode object/rỗng không chọn được ở <select> (value crash/giả).
     if (!isRecord(r) || typeof r.jxCode !== 'string' || r.jxCode.trim() === '') return false;
-    if (seen.has(r.jxCode)) return false;
-    seen.add(r.jxCode);
+    // dot-1868: dedupe theo jxCode da trim — dong BFF cu " 34 " va
+    // "34" la cung 1 dang bao che, khong render 2 option trung ma.
+    const code = r.jxCode.trim();
+    if (seen.has(code)) return false;
+    seen.add(code);
     return true;
   });
 }

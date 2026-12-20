@@ -7,13 +7,17 @@ import { parseRecentLookups } from '@/lib/recent-lookups';
  * dot-1857 Sett residual (stacked dot-1849 084a43f4b, base V2.2
  * 544f734ca; dot-1849-verify-report PASS tinh xuat hien truoc
  * commit, khong fix-forward bat buoc).
- * Hai viec that con sot:
- * 1) BFF /api/danh-muc/phi la route duy nhat chua trim keyword
- *    (client ChargeItemCatalog + moi route anh em deu trim) —
- *    keyword quanh khoang trang gui thang GetChargeItemPage: goc
- *    .NET ChargeItemService chi IsNullOrWhiteSpace roi
- *    sfxmCode == keyword / sfxmmc.Contains(keyword tho -> rong gia.
- *    Parity keyword khong dung: ParityService.S() goc da Trim.
+ * Hai viec:
+ * 1) BFF /api/danh-muc/phi trim keyword tai bien cho nhat quan
+ *    route anh em. FIX-FORWARD dot-1868 theo verify dot-1857
+ *    CONDITIONAL PASS: rationale cu ("keyword tho gui thang
+ *    GetChargeItemPage -> rong gia") SAI o tang he thong — keyword
+ *    chua bao gio toi upstream dang tho vi buildChargeItemPageQuery
+ *    (lib/manage-api.ts:184-190) da trim + bo keyword blank tu
+ *    truoc (test sett-catalog-128:121 khoa), client cung trim.
+ *    BFF trim la lop phong thu thu ba vo hai, khong sua loi rong
+ *    gia nao dang ton tai. Parity keyword khong dung:
+ *    ParityService.S() goc da Trim.
  * 2) parseRecentLookups khong dedupe theo code nhu addRecentLookup
  *    — entry trung code trong localStorage hien trung dong, trung
  *    React key code-at o RecentLookups, an slot 10 truoc slice.

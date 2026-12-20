@@ -211,9 +211,17 @@ export async function getOutPatientRegistration(keyword: string, page: number, r
   // như route registration/cashier (caller thật tối đa 50).
   const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
   const safeRows = Number.isInteger(rows) && rows >= 1 ? Math.min(50, rows) : 10;
+  // dot-1868: chuan hoa keyword tai bien lib nhu getSysUserPage
+  // (baseapi) / buildChargeItemPageQuery (manage-api) — route
+  // registration da trim va goc .NET PatientQueryService cung Trim
+  // keyword truoc khi dung LIKE, nen day la lop phong thu nhat
+  // quan, khong phai sua rong gia dang ton tai; gia tri that la
+  // keyword runtime khong phai chuoi (so/object) khong con gui
+  // JSON hong xuong model keyword:string cua goc.
+  const kw = typeof keyword === 'string' ? keyword.trim() : '';
   return postSett(
     '/api/Patient/OutPatientRegistrationQuery',
-    { keyword: keyword || '', pagination: { rows: safeRows, page: safePage } },
+    { keyword: kw, pagination: { rows: safeRows, page: safePage } },
     RegistrationListSchema,
   );
 }
