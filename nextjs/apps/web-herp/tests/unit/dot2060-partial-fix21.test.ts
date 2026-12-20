@@ -91,7 +91,7 @@ describe('dot-2060 partial fix21 Herp identityText + editing/KiemKe', () => {
     expect(kiem).toContain('value={edit ? edit[c.key as keyof KiemKeEdit] : identityText(r[c.key])}');
     expect(kiem).toContain('deptSjsl: prev[rowKey]?.deptSjsl ?? identityText(r.deptSjsl),');
     expect(kiem).toContain('minSjsl: prev[rowKey]?.minSjsl ?? identityText(r.minSjsl),');
-    expect(kiem).toContain('pdId: Number(identityText((r as Row).pdId))');
+    expect(kiem).toContain('pdId: intParamOf(identityText((r as Row).pdId), NaN)'); // dot-2091 thay Number() trần
     expect(kiem).toContain('kfId: identityText(r.kfId)');
     expect(kiem).toContain('value: identityText((r as Row).Id)');
     expect(kiem).toContain('identityText(inventory.pdId)');
