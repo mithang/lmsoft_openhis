@@ -7,7 +7,8 @@ import { expect, test } from '@playwright/test';
  *   (cách dùng thuốc) + banner BLOCKED-JWT + điều hướng các trang shell đều
  *   hiển thị trạng thái chặn đúng.
  * - /api/menu khi đã login -> 200 menu thật theo vai trò (JWT dịch vụ dot-160) hoặc 502 upstream, không menu giả.
- * - /api/clients-data, /api/applications khi đã login -> 503 BLOCKED-NO-API.
+ * - /api/applications khi đã login -> 200 dữ liệu thật (dot-123 GetRegAppList) hoặc 502 upstream.
+ * - /api/clients-data đã gỡ dot-1999 (BFF 503 chết, caller UI = 0).
  * - /api/visit-num khi đã login -> 200 dữ liệu thật 12 tháng (dot-161,
  *   HOSP.API Home_GetVisitNum) hoặc 502 upstream, không số giả.
  * - /api/connection-status khi đã login -> 200, 5 endpoint JWT đều blocked.
@@ -107,14 +108,18 @@ test.describe('Base Web — shell + trạng thái chặn (đã login)', () => {
     }
   });
 
-  test('BFF /api/clients-data, /api/applications trả 503 BLOCKED-NO-API khi đã login', async ({ page }) => {
-    for (const path of ['/api/clients-data', '/api/applications']) {
-      const { status, json } = await page.evaluate(async (p) => {
-        const r = await fetch(p);
-        return { status: r.status, json: (await r.json()) as { kind: string } };
-      }, path);
-      expect(status).toBe(503);
-      expect(json.kind).toBe('BLOCKED-NO-API');
+  test('BFF /api/applications trả dữ liệu thật (200) hoặc lỗi upstream thật (502) khi đã login — không còn 503', async ({ page }) => {
+    const { status, json } = await page.evaluate(async () => {
+      const r = await fetch('/api/applications');
+      return { status: r.status, json: (await r.json()) as { ok: boolean; data?: unknown[]; kind?: string } };
+    });
+    expect([200, 502]).toContain(status);
+    if (status === 200) {
+      expect(json.ok).toBe(true);
+      expect(Array.isArray(json.data)).toBe(true);
+    } else {
+      expect(json.ok).toBe(false);
+      expect(json.kind).toBe('UPSTREAM');
     }
   });
 

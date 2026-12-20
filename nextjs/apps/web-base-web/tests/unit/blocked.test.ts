@@ -29,7 +29,7 @@ describe('blocked.ts — trạng thái chặn tích hợp Base Web', () => {
     expect(findBlocked('reg-apps')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('sso-adopt')?.kind).toBe('BLOCKED-JWT');
     expect(findBlocked('visit-num')).toBeUndefined(); // dot-161: đã nối HOSP.API Home_GetVisitNum
-    expect(findBlocked('clients-data')?.kind).toBe('BLOCKED-NO-API');
+    expect(findBlocked('clients-data')).toBeUndefined(); // dot-1999: gỡ BFF 503 chết, caller UI = 0 (action .NET vẫn BLOCKED-NO-API, xem ROUTE-INVENTORY #13)
     expect(findBlocked('master-data')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('unique-value')?.kind).toBe('HARD-BAN');
     expect(findBlocked('authcode')?.kind).toBe('HARD-BAN');

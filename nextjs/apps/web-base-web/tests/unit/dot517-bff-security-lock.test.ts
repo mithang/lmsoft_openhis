@@ -21,11 +21,12 @@ import { GET as sessionGET } from '@/app/api/auth/session/route';
 /**
  * dot-517 — khóa tĩnh BFF security cho web-base-web (đối chiếu code thật tại
  * base caac49cc1, không copy số portal khác):
- * - 34 route /api/**: đúng 4 miễn guard session (auth/login, auth/logout,
- *   auth/sso-adopt, health), 30 còn lại guard 401 trước
+ * - 33 route /api/** (dot-1999 gỡ clients-data 503 chết, caller UI = 0):
+ *   đúng 4 miễn guard session (auth/login, auth/logout,
+ *   auth/sso-adopt, health), 29 còn lại guard 401 trước
  *   parse/query/params/upstream.
  * - dot-1281: thêm health/route.ts unauth của dot-1272 vào inventory +
- *   exempt (33→34 route, guarded giữ 30), khóa health hằng số
+ *   exempt (33→34 route, guarded giữ 30; dot-1999: 34→33, guarded 30→29), khóa health hằng số
  *   { ok, app, port: 3538 } không session/env và middleware exempt
  *   exact-match '/api/health'. Thứ tự merge parent:
  *   dot-523 → dot-540 → dot-517 → dot-1281 → dot-1272 (1281+1272 là một
@@ -118,11 +119,11 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
     }))
     .sort((a, b) => a.rel.localeCompare(b.rel));
 
-  it('đúng 34 route; miễn guard session chỉ login/logout/sso-adopt/health', () => {
-    expect(routes).toHaveLength(34);
+  it('đúng 33 route; miễn guard session chỉ login/logout/sso-adopt/health', () => {
+    expect(routes).toHaveLength(33);
     // sso-adopt có đọc getSession (đã có phiên thì redirect) nhưng không phải
     // guard 401; health (dot-1272) unauth hằng số, không đọc session/DB/env
-    // (khóa riêng bên dưới) — cả hai miễn theo path tường minh, 30 route còn
+    // (khóa riêng bên dưới) — cả hai miễn theo path tường minh, 29 route còn
     // lại bắt buộc guard. Thêm exempt mới phải sửa test này có chủ đích.
     const exempt = [
       'auth/login/route.ts',
@@ -135,8 +136,8 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
       expect(routes.some((r) => r.rel === rel), rel).toBe(true);
     }
     const guarded = routes.filter((r) => !exempt.includes(r.rel));
-    // 30 guarded + 4 exempt = 34; health không làm nới guard route nào khác.
-    expect(guarded).toHaveLength(30);
+    // 29 guarded + 4 exempt = 33; health không làm nới guard route nào khác.
+    expect(guarded).toHaveLength(29);
     expect(guarded.length + exempt.length).toBe(routes.length);
     for (const route of guarded) {
       expect(
@@ -146,7 +147,7 @@ describe('dot517 khóa tĩnh mọi BFF route web-base-web', () => {
     }
   });
 
-  it('30 route còn lại: guard đứng trước parse/query/params và có đường 401', () => {
+  it('29 route còn lại: guard đứng trước parse/query/params và có đường 401', () => {
     const guardTokens = ['getSession(', 'getCatalogOperator(', 'getUsersOperator(', 'baseBffGet', 'baseBffPost'];
     const riskTokens = ['req.json', 'req.text', 'req.formData', 'searchParams', 'await params'];
     for (const route of routes) {
