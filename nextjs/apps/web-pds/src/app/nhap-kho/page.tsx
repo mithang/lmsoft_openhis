@@ -6,7 +6,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /nhap-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1648: filter gốc ReceiptQueryV2 (qsrj/jsrj + shzt Tất cả/0..3 + djlx Tất cả/1..6 numeric + fph Số hóa đơn) trước đây bị hardcode listParams qsrj/jsrj 2020-2030 và thiếu shzt/djlx/fph nên không lọc được — nay filter thật (API ReceiptGridRequest qsrj/jsrj DateTime?/djlx int?/shzt/fph string, SQL Czsj BETWEEN + shzt/djlx bằng + fph LIKE, rỗng bỏ lọc; djlx rỗng gửi null qua ParityPanel numeric, '' sẽ vỡ bind int? và 0 lọc rỗng; jsrj endOfDay vì BETWEEN cắt chứng từ ngày cuối; mặc định ngày giữ khoảng rộng 2020-2030 như mua-thuoc dot-1622, không clearable vì '' vỡ bind DateTime?; gys multiselect gốc chưa gắn vì MedicineSupplierList chưa có trong API/allowlist). Cột shzt bổ sung như lưới gốc. dot-1771: cột lưới đúng thứ tự/nhãn colModel ReceiptQueryV2 (shzt/djlxmc/pdh/ckbmmc/gysmc/rkbmmc/crkfsmc/pjze/ljze/zje/czsj/jxcj; gốc trùng ljze/zje hai lần nên FE giữ một cột mỗi khóa), bổ sung crkfsmc/pjze/ljze/zje/jxcj vốn thiếu (ReceiptQueryVO có đủ) và tra-kho/tra-nha-cung-cap bổ sung gysmc/rkbmmc còn thiếu. */
+/** /nhap-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1648: filter gốc ReceiptQueryV2 (qsrj/jsrj + shzt Tất cả/0..3 + djlx Tất cả/1..6 numeric + fph Số hóa đơn) trước đây bị hardcode listParams qsrj/jsrj 2020-2030 và thiếu shzt/djlx/fph nên không lọc được — nay filter thật (API ReceiptGridRequest qsrj/jsrj DateTime?/djlx int?/shzt/fph string, SQL Czsj BETWEEN + shzt/djlx bằng + fph LIKE, rỗng bỏ lọc; djlx rỗng gửi null qua ParityPanel numeric, '' sẽ vỡ bind int? và 0 lọc rỗng; jsrj endOfDay vì BETWEEN cắt chứng từ ngày cuối; mặc định ngày giữ khoảng rộng 2020-2030 như mua-thuoc dot-1622, không clearable vì '' vỡ bind DateTime?; dot-2023: lọc mã nhà cung cấp gys (nhiều mã cách nhau dấu phẩy, đúng FilterGys gốc; multiselect MedicineSupplierList vẫn chưa có trong PDS.API/allowlist nên nhập mã tay, rỗng bỏ lọc)). Cột shzt bổ sung như lưới gốc. dot-1771: cột lưới đúng thứ tự/nhãn colModel ReceiptQueryV2 (shzt/djlxmc/pdh/ckbmmc/gysmc/rkbmmc/crkfsmc/pjze/ljze/zje/czsj/jxcj; gốc trùng ljze/zje hai lần nên FE giữ một cột mỗi khóa), bổ sung crkfsmc/pjze/ljze/zje/jxcj vốn thiếu (ReceiptQueryVO có đủ) và tra-kho/tra-nha-cung-cap bổ sung gysmc/rkbmmc còn thiếu. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -44,9 +44,10 @@ export default async function Page() {
             { value: '6', label: 'Phát thuốc cho khoa' },
           ] },
           { name: 'fph', label: 'Số hóa đơn', type: 'text', placeholder: 'Số hóa đơn' },
+          { name: 'gys', label: 'Mã nhà cung cấp', type: 'text', placeholder: 'Mã NCC, nhiều mã cách nhau dấu phẩy' },
         ], searchPlaceholder: 'Số chứng từ', searchParam: 'pdh',
         emptyTitle: 'Chưa có chứng từ',
-        note: 'Sách chứng từ nhập/xuất của kho đã chọn (gốc).',
+        note: 'Sách chứng từ nhập/xuất của kho đã chọn (gốc). Lọc mã nhà cung cấp: nhập mã (nhiều mã cách nhau dấu phẩy), để trống là tất cả; hệ thống gốc chỉ áp lọc này khi Loại chứng từ là Tất cả, Nhập kho thuốc hoặc Xuất kho ra ngoài.',
       }} />
       <StockActionPanel config={{ title: 'Tạo phiếu nhập kho', endpoint: '/api/DrugStorage/SaveInStorageInfo',
         confirmText: 'Ghi phiếu nhập kho và cộng tồn kho?',

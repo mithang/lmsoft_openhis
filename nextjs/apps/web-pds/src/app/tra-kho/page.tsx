@@ -6,7 +6,7 @@ import { YFBM_OPTIONS } from '@/lib/yfbm-options';
 
 export const dynamic = 'force-dynamic';
 
-/** /tra-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1648: cùng lớp nhap-kho — filter gốc ReceiptQueryV2 qsrj/jsrj/shzt/djlx/fph thay listParams ngày hardcode 2020-2030, cột shzt như lưới gốc; gys multiselect gốc chưa gắn (MedicineSupplierList chưa có API/allowlist). dot-1771: cột lưới đúng thứ tự/nhãn colModel ReceiptQueryV2 (shzt/djlxmc/pdh/ckbmmc/gysmc/rkbmmc/crkfsmc/pjze/ljze/zje/czsj/jxcj; gốc trùng ljze/zje hai lần nên FE giữ một cột mỗi khóa), bổ sung crkfsmc/pjze/ljze/zje/jxcj vốn thiếu (ReceiptQueryVO có đủ) và tra-kho/tra-nha-cung-cap bổ sung gysmc/rkbmmc còn thiếu. */
+/** /tra-kho — dot-151 parity lõi kho PDS (bọc controller gốc, dữ liệu thật). dot-1648: cùng lớp nhap-kho — filter gốc ReceiptQueryV2 qsrj/jsrj/shzt/djlx/fph thay listParams ngày hardcode 2020-2030, cột shzt như lưới gốc; dot-2023: lọc mã nhà cung cấp gys (nhiều mã cách nhau dấu phẩy, đúng FilterGys gốc; multiselect MedicineSupplierList vẫn chưa có trong PDS.API/allowlist nên nhập mã tay, rỗng bỏ lọc). dot-1771: cột lưới đúng thứ tự/nhãn colModel ReceiptQueryV2 (shzt/djlxmc/pdh/ckbmmc/gysmc/rkbmmc/crkfsmc/pjze/ljze/zje/czsj/jxcj; gốc trùng ljze/zje hai lần nên FE giữ một cột mỗi khóa), bổ sung crkfsmc/pjze/ljze/zje/jxcj vốn thiếu (ReceiptQueryVO có đủ) và tra-kho/tra-nha-cung-cap bổ sung gysmc/rkbmmc còn thiếu. */
 export default async function Page() {
   const operator = await requireOperator();
   return (
@@ -44,7 +44,9 @@ export default async function Page() {
             { value: '6', label: 'Phát thuốc cho khoa' },
           ] },
           { name: 'fph', label: 'Số hóa đơn', type: 'text', placeholder: 'Số hóa đơn' },
+          { name: 'gys', label: 'Mã nhà cung cấp', type: 'text', placeholder: 'Mã NCC, nhiều mã cách nhau dấu phẩy' },
         ], searchPlaceholder: 'Số chứng từ', searchParam: 'pdh', emptyTitle: 'Chưa có chứng từ trả kho',
+        note: 'Lọc mã nhà cung cấp: nhập mã (nhiều mã cách nhau dấu phẩy), để trống là tất cả; hệ thống gốc chỉ áp lọc này khi Loại chứng từ là Tất cả, Nhập kho thuốc hoặc Xuất kho ra ngoài.',
       }} />
       <StockActionPanel config={{ title: 'Trả lại kho theo chứng từ', endpoint: '/api/OutOrInStored/SubmitReturnInward',
         confirmText: 'Ghi trả thuốc lại kho và cộng tồn?',
