@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { settCatalogColumns, type SettCatalogKind } from '@/lib/sett-catalog-columns';
 import { formatCountValue } from '@/lib/booking-esb';
-import { decimalValueOf, hasNonexistentIsoDate } from '@/lib/money';
+import { hasNonexistentIsoDate, settNumberFieldErrorKind } from '@/lib/money';
 import { bffCount, bffErrorText, bffKeyText, bffMsgText, bffNoteText, bffObject, bffObjectRows } from '@/lib/bff-envelope';
 import {
   filterCommercialInsurance,
@@ -27,7 +27,7 @@ export interface ParityField {
   defaultValue?: string;
   placeholder?: string;
   required?: boolean;
-  /** Bước nhập số (vd '1' cho số nguyên); mặc định 'any' để nhập thập phân tiền/tỷ lệ. */
+  /** dot-2096: '1' = int32 gốc, 'any' = decimal tiền/tỷ lệ (guard settNumberFieldErrorKind); mặc định 'any'. */
   step?: string;
   /** dot-1438: field readonly tự bằng field nguồn (sycs = zcs ở form hồ sơ
    * bảo hiểm gốc: newtouch_Readonly + $('#sycs').val($('#zcs').val())).
@@ -395,15 +395,27 @@ function Section({ section }: { section: ParitySection }) {
     // không để validation gốc trình duyệt hiện thông báo theo locale).
     // dot-1675: Number() nhận "1e3" (gõ được trong input number) /"0x10"
     // thành 1000/16 rồi gửi chuỗi thô xuống ghi tiền/BHYT (zfje/price/
-    // zcs) — chỉ thập phân thuần qua decimalValueOf như tiền API
-    // dot-1664; giá trị thật (.5/5./+3/0) giữ nguyên payload.
-    const badNum = (section.fields ?? []).find((f) => {
-      if (f.type !== 'number' || (values[f.name] ?? '').trim() === '') return false;
-      const n = decimalValueOf(values[f.name]);
-      return n === null || n < 0;
-    });
+    // zcs) — chỉ thập phân thuần như tiền API dot-1664; giá trị thật
+    // (.5/5./+3/0) giữ nguyên payload.
+    // dot-2096: phân loại theo step — int gốc (jsnm/patid/year/month/
+    // zcs/qsfph...) chặn lẻ/vượt int32, decimal tiền/tỷ lệ (zfje/price/
+    // bl/bxbl) chặn hex/scientific/vượt decimal.MaxValue (Dec backend
+    // lặng lẽ về mặc định khi parse hỏng), tiền lẻ hợp lệ giữ nguyên.
+    const badNum = (section.fields ?? []).find(
+      (f) => f.type === 'number' &&
+        settNumberFieldErrorKind(f.step, values[f.name] ?? '') !== null,
+    );
     if (badNum) {
-      setError(`Trường ${badNum.label} phải là số không âm`);
+      const kind = settNumberFieldErrorKind(badNum.step, values[badNum.name] ?? '');
+      setError(
+        kind === 'integer'
+          ? `Trường ${badNum.label} phải là số nguyên`
+          : kind === 'int32'
+            ? `Trường ${badNum.label} vượt quá giới hạn số nguyên`
+            : kind === 'decimal-max'
+              ? `Trường ${badNum.label} vượt quá giới hạn số thập phân`
+              : `Trường ${badNum.label} phải là số không âm`,
+      );
       return;
     }
     // dot-1675: ngày không tồn tại (defaultValue hỏng 31/02) gửi xuống

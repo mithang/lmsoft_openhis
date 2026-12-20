@@ -163,6 +163,60 @@ export function decimalValueOf(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+export type SettNumberFieldErrorKind =
+  | 'format' | 'nonnegative' | 'integer' | 'int32' | 'decimal-max';
+
+/** decimal.MaxValue .NET — trần Dec/decimal.TryParse ở ParityService. */
+const DECIMAL_MAX_TEXT = '79228162514264337593543950335';
+
+/**
+ * dot-2096 (verify91, residual dot-2095): SettParityPanel trước đây chỉ
+ * decimalValueOf + không âm cho MỌI field number nên field int gốc
+ * (jsnm/expectedjsnm/patid/cxzyjfbbh/refundNum/zh/year/month qua
+ * int.TryParse ParityService; zcs/sycs số lần, qsfph/jsfph/dqfph số
+ * hóa đơn) gõ 1.5/2147483648 vẫn qua rồi backend bind int lỗi/trả
+ * "Thiếu jsnm" mờ, còn tiền/tỷ lệ decimal (zfje/price/bl/bxbl/
+ * total_amount qua Dec/decimal.TryParse) gõ vượt decimal.MaxValue
+ * thì Dec lặng lẽ về mặc định 0/tổng cũ — ghi sai tiền thay vì lỗi.
+ * Phân loại bằng step khai ở page: '1' = int32, 'any' = decimal.
+ * Payload Sett gửi chuỗi thô (không Number(v) như PDS/Base) nên so
+ * trần bằng chuỗi chính xác, không chặn precision: 123456789.123456789
+ * backend decimal parse nguyên vẹn vẫn qua. Giữ semantics cũ: thập
+ * phân thuần (hex/scientific chặn như dot-1675), không âm, tiền lẻ
+ * .5/5./+3 hợp lệ; riêng int, '5.0' chặn vì int.TryParse chuỗi thô
+ * không nhận dấu chấm. Rỗng = null (required xử lý riêng ở panel).
+ */
+export function settNumberFieldErrorKind(
+  step: string | undefined,
+  value: string,
+): SettNumberFieldErrorKind | null {
+  if (typeof value !== 'string') return 'format';
+  const s = value.trim();
+  if (s === '') return null;
+  const m = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(s);
+  if (!m) return 'format';
+  const intPart = (m[2] ?? '0').replace(/^0+/, '') || '0';
+  const fracPart = m[3] ?? m[4] ?? '';
+  const isZero = intPart === '0' && !/[1-9]/.test(fracPart);
+  if (m[1] === '-' && !isZero) return 'nonnegative';
+  if (step === '1') {
+    if (m[3] !== undefined || m[4] !== undefined) return 'integer';
+    if (intPart.length > 10 || (intPart.length === 10 && intPart > '2147483647')) {
+      return 'int32';
+    }
+    return null;
+  }
+  if (
+    intPart.length > DECIMAL_MAX_TEXT.length ||
+    (intPart.length === DECIMAL_MAX_TEXT.length &&
+      (intPart > DECIMAL_MAX_TEXT ||
+        (intPart === DECIMAL_MAX_TEXT && /[1-9]/.test(fracPart))))
+  ) {
+    return 'decimal-max';
+  }
+  return null;
+}
+
 /** Ngày giờ -> "12/10/2024 17:08:11" (Asia/Ho_Chi_Minh, vi-VN).
  * Sett.API trả ngày giờ địa phương KHÔNG kèm múi giờ ("2024-10-12 17:08:11")
  * — chuỗi naive được hiểu là giờ Việt Nam (+07:00), KHÔNG parse thành UTC

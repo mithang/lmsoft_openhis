@@ -49,7 +49,7 @@ export default async function Page() {
         // payload submit giữ nguyên. dot-1754: patId readonly như gốc,
         // chỉ chọn dòng tra cứu thật mới điền (không gõ tay mã lạ).
         { title: 'Đăng ký hồ sơ BHYT', action: 'MedicalInsurance_SubmitForm',
-          fields: [{ name: 'patId', label: 'Mã nội bộ bệnh nhân' , required: true}, { name: 'ksrq', label: 'Ngày bắt đầu', type: 'date' , required: true}, { name: 'jsrq', label: 'Ngày kết thúc', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng số lần', type: 'number', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', required: true, derivedFrom: 'zcs' }],
+          fields: [{ name: 'patId', label: 'Mã nội bộ bệnh nhân' , required: true}, { name: 'ksrq', label: 'Ngày bắt đầu', type: 'date' , required: true}, { name: 'jsrq', label: 'Ngày kết thúc', type: 'date' , required: true}, { name: 'zcs', label: 'Tổng số lần', type: 'number', step: '1', required: true }, { name: 'sycs', label: 'Số lần còn lại', type: 'number', step: '1', required: true, derivedFrom: 'zcs' }],
           columns: [{ key: 'patId', label: 'Mã nội bộ bệnh nhân' }],
           selectors: [{ targetField: 'patId', label: 'Tra cứu bệnh nhân (số hồ sơ bệnh án / họ tên / số giấy tờ)', action: 'OutpatientReg_PatSearchInfo', valueKey: 'patid', requireKeyword: true, displayColumns: [{ key: 'blh', label: 'Số hồ sơ bệnh án' }, { key: 'xm', label: 'Họ tên' }, { key: 'zjh', label: 'Số giấy tờ' }, { key: 'csny', label: 'Ngày sinh' }], pickedKeys: ['blh', 'xm'], hint: 'Số hồ sơ bệnh án và số giấy tờ khớp đúng, họ tên khớp một phần. Chọn dòng để tự điền mã nội bộ bệnh nhân.' }],
           submitLabel: 'Đăng ký', confirm: 'Đăng ký hồ sơ BHYT?' },

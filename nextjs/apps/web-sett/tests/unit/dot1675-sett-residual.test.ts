@@ -122,9 +122,9 @@ describe('dot-1675 env URL hỏng fail-closed, URL thật giữ nguyên', () => 
 });
 
 describe('dot-1675 parity number/date + selector race', () => {
-  it('number qua decimalValueOf, date kiểm tồn tại, không Number() validate', () => {
+  it('number qua guard thập phân thuần (dot-2096 settNumberFieldErrorKind thay decimalValueOf), date kiểm tồn tại, không Number() validate', () => {
     const s = src('src/components/SettParityPanel.tsx');
-    expect(s).toContain('decimalValueOf(values[f.name])');
+    expect(s).toContain('settNumberFieldErrorKind(f.step, values[f.name] ?? \'\')');
     expect(s).not.toContain('Number(values[f.name])');
     expect(s).toContain('hasNonexistentIsoDate((values[f.name]');
     expect(s).toContain('phải là ngày hợp lệ');

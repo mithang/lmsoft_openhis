@@ -19,7 +19,7 @@ export default async function Page() {
           fields: [{ name: 'zyh', label: 'Số nội trú' }],
           columns: [{ key: 'jsnm', label: 'Mã quyết toán' }, { key: 'zyts', label: 'Ngày nằm viện' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt tự trả' }, { key: 'fph', label: 'Số hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }, { key: 'jsksrq', label: 'Từ ngày' }, { key: 'jsjsrq', label: 'Đến ngày' }] },
         { title: 'Chi tiết quyết toán', action: 'DischargeSettle_GetDetailedQuery',
-          fields: [{ name: 'jsnm', label: 'jsnm quyết toán', type: 'number' }],
+          fields: [{ name: 'jsnm', label: 'jsnm quyết toán', type: 'number', step: '1' }],
           columns: [{ key: 'jsmxbh', label: 'Số chi tiết quyết toán' }, { key: 'xmjfbbh', label: 'Mã ghi phí' }, { key: 'yzlx', label: 'Loại y lệnh' }, { key: 'jyje', label: 'Số tiền' }, { key: 'CreateTime', label: 'Ngày tạo' }] },
         { title: 'Tổng hợp tiền quyết toán / tạm ứng', action: 'DischargeSettle_GetHospPreSettInfo',
           fields: [{ name: 'zyh', label: 'Số nội trú' }],
@@ -28,14 +28,14 @@ export default async function Page() {
           fields: [{ name: 'zyh', label: 'Số nội trú' }],
           columns: [{ key: 'zyh', label: 'Số nội trú' }] },
         { title: 'Hủy quyết toán ra viện', action: 'DischargeSettle_DoCancel', submitLabel: 'Hủy quyết toán', confirm: 'Hủy quyết toán nội trú này?',
-          fields: [{ name: 'expectedjsnm', label: 'jsnm quyết toán', type: 'number' , required: true}],
+          fields: [{ name: 'expectedjsnm', label: 'jsnm quyết toán', type: 'number', step: '1' , required: true}],
           columns: [{ key: 'cancelJsnm', label: 'jsnm hủy' }, { key: 'cxjsnm', label: 'jsnm gốc' }, { key: 'zyh', label: 'Số nội trú' }, { key: 'zje', label: 'Số tiền' }] },
               // dot-158 phần 5: Settlement nội trú đọc + cập nhật số hóa đơn
         { title: 'Danh sách quyết toán nội trú', action: 'SettlementHosp_GetPaginationSettlementList', autoLoad: true,
           fields: [{ name: 'keyword', label: 'zyh/jsnm/số HĐ' }],
           columns: [{ key: 'jsnm', label: 'Quyết toán' }, { key: 'zyh', label: 'Mã NV' }, { key: 'zje', label: 'Tổng tiền' }, { key: 'xjzf', label: 'Tiền mặt' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'jszt', label: 'Trạng thái' }] },
         { title: 'Cập nhật số hóa đơn quyết toán', action: 'SettlementHosp_UpdateSettInvoiceNo',
-          fields: [{ name: 'jsnm', label: 'Mã QT', type: 'number' , required: true}, { name: 'fph', label: 'Số hóa đơn mới' , required: true}, { name: 'mzzybz', label: 'Loại quyết toán', type: 'select', required: true, options: [
+          fields: [{ name: 'jsnm', label: 'Mã QT', type: 'number', step: '1' , required: true}, { name: 'fph', label: 'Số hóa đơn mới' , required: true}, { name: 'mzzybz', label: 'Loại quyết toán', type: 'select', required: true, options: [
             { value: '', label: 'Vui lòng chọn' }, { value: 'zy', label: 'Nội trú' }, { value: 'mz', label: 'Ngoại trú' },
           ] }],
           columns: [{ key: 'jsnm', label: 'Quyết toán' }, { key: 'fph', label: 'Hóa đơn' }, { key: 'updated', label: 'Đã cập nhật' }],
