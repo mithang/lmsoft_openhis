@@ -135,8 +135,12 @@ export function ChargeFeeBrowse() {
                   key: '__items',
                   header: 'Hạng mục',
                   render: (r: CategoryRow) => {
-                    const code = fmt(r.dlCode);
-                    const name = fmt(r.dlmc);
+                    // dot-1953: mã nhóm đệm trắng phải trim trước
+                    // khi làm code lọc hạng mục/identity chọn —
+                    // " 04 " gửi nguyên thì lọc sfdl khớp sai.
+                    const code = fmt(r.dlCode).trim();
+                    const name = fmt(r.dlmc).trim();
+                    if (!code || code === '—') return '—';
                     const active = selected?.dlCode === code;
                     return (
                       <AppButton

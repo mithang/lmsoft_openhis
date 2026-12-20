@@ -89,7 +89,7 @@ describe('dot-1533 flCode/ypcd blocked + zxks selector + checked strict', () => 
     const client = read('src/components/BaseCrudClient.tsx');
     expect(client).toContain('const options = checkedCodeOptionsOrNull(data, spec);');
     expect(client).toContain('if (!options) throw');
-    expect(client).toContain("disabled={checkState !== 'ready' || checkSaving}");
+    expect(client).toContain("disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}");
     expect(client).toContain('if (!checkPanel || checkState !== \'ready\' || checkSaving) return;');
   });
 

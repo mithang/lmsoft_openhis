@@ -27,7 +27,7 @@ export function ChucVuClient() {
         selectLabel="Xem bác sĩ"
       />
       {selected ? (
-        <DutyDoctors dutyCode={String(selected.dutyCode ?? '')} dutyName={String(selected.dutyName ?? '')} />
+        <DutyDoctors dutyCode={String(selected.dutyCode ?? '').trim()} dutyName={String(selected.dutyName ?? '').trim()} />
       ) : (
         <p className="mt-6 text-sm text-slate-600" data-testid="duty-doctors-hint">
           Bấm “Xem bác sĩ” ở một chức vụ để xem bác sĩ ngoại trú theo chức vụ đó.

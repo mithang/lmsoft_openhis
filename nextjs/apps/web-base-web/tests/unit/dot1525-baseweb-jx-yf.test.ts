@@ -131,7 +131,7 @@ describe('dot-1525 jx required + yf checkbox selector', () => {
     // dot-1533: strict shape — hỏng là error khóa Lưu, [] thật ready
     expect(client).toContain('checkedCodeOptionsOrNull(data, spec)');
     expect(client).toContain('[spec.name]: checkedCodesPayload(checkPanel.options, checkPanel.selected)');
-    expect(client).toContain("disabled={checkState !== 'ready' || checkSaving}");
+    expect(client).toContain("disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}");
     expect(client).toContain('Liên hệ hiện tại được giữ nguyên; tải lại được danh sách mới lưu được.');
     expect(client).toContain('bỏ chọn hết là bỏ hết liên hệ');
     // checkSelector xử lý trước window.prompt (prompt chỉ còn cho action khác)

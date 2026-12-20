@@ -141,7 +141,7 @@ describe('dot-1945 fix-forward dot-1938 + double-click/latest-wins ngoài BaseCr
     expect(client).toContain(
       'if (!config.submitAction || !form || savingRef.current || editLoadingRef.current) return;',
     );
-    expect(client).toContain('disabled={saving || editLoading} onClick={() => void submitForm()}>');
+    expect(client).toContain('disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>');
     expect(client).toContain("{saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}");
     expect(client).toContain('Đang tải bản ghi để sửa…');
     // openEdit xóa form cũ + khóa ngay khi bắt đầu nạp.
@@ -159,7 +159,7 @@ describe('dot-1945 fix-forward dot-1938 + double-click/latest-wins ngoài BaseCr
     expect(chooseType).toContain('checkReq.current.invalidate();');
     expect(chooseType).toContain('setCheckPanel(null);');
     expect(chooseType).toContain('lastLoadRef.current = null;');
-    expect(client.split('editReq.current.invalidate();').length - 1).toBe(3);
+    expect(client.split('editReq.current.invalidate();').length - 1).toBe(4);
     // #3 completion dùng reloadLatest, không còn params chụp cũ.
     expect(client).not.toContain('await load(page, keyword, search);');
     expect(client.split('await reloadLatest();').length - 1).toBe(4);
@@ -170,7 +170,7 @@ describe('dot-1945 fix-forward dot-1938 + double-click/latest-wins ngoài BaseCr
     expect(client).toContain('if (!config.deleteAction || actionBusyRef.current) return;');
     expect(client.split('actionBusyRef.current = true;').length - 1).toBe(2);
     expect(client.split('actionBusyRef.current = false;').length - 1).toBe(2);
-    expect(client.split('disabled={actionBusy}').length - 1).toBe(3);
+    expect(client.split('disabled={writeBusy}').length - 1).toBe(4);
     // checkPanel save khóa đồng bộ như saving.
     expect(client).toContain('checkSavingRef.current');
     expect(client).toContain("if (!checkPanel || checkState !== 'ready' || checkSavingRef.current) return;");

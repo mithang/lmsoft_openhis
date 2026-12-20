@@ -101,16 +101,16 @@ describe('dot-1938 race/identity/loading BaseWeb', () => {
     expect(client).toContain('loadReq.current.invalidate();');
     // dot-1945 fix-forward: chooseType thêm invalidate thứ 3
     // (Hủy/Thêm mới/đổi loại) — khóa chặt hơn, không nới.
-    expect(client.split('editReq.current.invalidate();').length - 1).toBe(3);
+    expect(client.split('editReq.current.invalidate();').length - 1).toBe(4);
     expect(client).toContain('checkReq.current.invalidate();');
     // Loading list chỉ tắt khi response là mới nhất.
     expect(client).toContain('if (loadReq.current.isLatest(token)) setLoading(false);');
     // Double-submit: guard đồng bộ + nút disabled + nhãn đang lưu.
-    expect(client).toContain('if (!config.submitAction || !form || savingRef.current) return;');
+    expect(client).toContain('if (!config.submitAction || !form || savingRef.current || editLoadingRef.current) return;');
     expect(client).toContain('savingRef.current = true;');
     expect(client).toContain('savingRef.current = false;');
-    expect(client).toContain("disabled={saving || editLoading} onClick={() => void submitForm()}>");
-    expect(client).toContain("{saving ? 'Đang lưu…' : 'Lưu'}");
+    expect(client).toContain("disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>");
+    expect(client).toContain("{saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}");
     // Tiền lệ seqRef DiagnoseLookup giữ nguyên.
     expect(read('src/components/DiagnoseLookup.tsx')).toContain('const seqRef = useRef(0);');
   });

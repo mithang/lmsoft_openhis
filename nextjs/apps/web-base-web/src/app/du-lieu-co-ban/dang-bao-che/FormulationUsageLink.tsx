@@ -35,7 +35,7 @@ export function FormulationUsageLink() {
         if (!cancelled) {
           const list = body.data as CatalogRow[];
           setRows(list);
-          if (list.length > 0) setJxCode(String(list[0]['jxCode'] ?? ''));
+          if (list.length > 0) setJxCode(String(list[0]['jxCode'] ?? '').trim());
         }
       })
       .catch((e: unknown) => {
@@ -48,7 +48,7 @@ export function FormulationUsageLink() {
 
   const selectedRow = useMemo(() => {
     if (!rows || !jxCode) return null;
-    return rows.find((r) => String(r['jxCode'] ?? '') === jxCode) ?? null;
+    return rows.find((r) => String(r['jxCode'] ?? '').trim() === jxCode) ?? null;
   }, [rows, jxCode]);
 
   // Nhãn từng cách dùng liên hệ ("Tên (mã)"); BFF cũ/lỗi lookup thiếu
@@ -68,7 +68,7 @@ export function FormulationUsageLink() {
     const seen = new Set<string>();
     const out: { code: string; label: string }[] = [];
     for (const r of rows) {
-      const code = String(r['jxCode'] ?? '');
+      const code = String(r['jxCode'] ?? '').trim(); // dot-1953: '34'/'34 ' là một mã, không hai option
       if (!code || seen.has(code)) continue;
       seen.add(code);
       const label = typeof r['jxLabel'] === 'string' && r['jxLabel'] ? r['jxLabel'] : code;

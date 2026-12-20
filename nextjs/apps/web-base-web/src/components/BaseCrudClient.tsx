@@ -281,6 +281,17 @@ function fmt(v: unknown): string {
   return s.length > 80 ? `${s.slice(0, 80)}…` : s;
 }
 
+/** dot-1953: identity của dòng (id/mã param action) trim đệm
+ * trắng như form field dot-1925 + selector clean() — trước
+ * đây id cũ " A " thành editingId/keyValue đệm (GetFormJson/
+ * SubmitForm/Delete/action khớp sai), id toàn khoảng trắng
+ * truthy nên form sửa "ma" còn bỏ qua createOnly mật khẩu.
+ * Rỗng/toàn trắng/null -> '' (không phải '—' hiển thị). */
+function rowIdentity(v: unknown): string {
+  const s = fmt(v).trim();
+  return s === '—' ? '' : s;
+}
+
 async function bffGet(action: string, params: Record<string, string>): Promise<unknown> {
   const qs = new URLSearchParams({ action, ...params });
   const res = await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } });
@@ -394,6 +405,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [actionBusy, setActionBusy] = useState(false);
   const actionBusyRef = useRef(false);
   const checkSavingRef = useRef(false);
+  // dot-1953: khóa ghi chéo — trước đây saving/actionBusy/
+  // checkSaving khóa riêng từng loại nên đang Lưu form vẫn
+  // Xóa/action/lưu panel cùng bản ghi được (POST song song,
+  // xóa xong form cũ còn Lưu ghi lại bản ghi đã xóa). Mọi
+  // đường ghi + mở form đều chờ ghi đang chạy xong.
+  const writeBusy = saving || actionBusy || checkSaving;
   // dot-1945 (fix-forward verify dot-1938 #3): params của
   // lần load list mới nhất — completion của submit/panel/
   // action/delete tải lại đúng view hiện tại thay vì params
@@ -599,6 +616,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   function openAdd() {
+    if (savingRef.current || actionBusyRef.current || checkSavingRef.current) return;
     if (!requireType()) return;
     // dot-1938: thêm mới hủy GetFormJson đang chờ của lần sửa
     // trước, response cũ không ghi đè form thêm mới.
@@ -621,9 +639,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function openEdit(row: Row) {
+    if (savingRef.current || actionBusyRef.current || checkSavingRef.current) return;
     if (!requireType()) return;
     const token = editReq.current.begin();
-    const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
+    const id = rowIdentity(row[idField]) || rowIdentity(row.Id) || rowIdentity(row.id);
     // dot-1945 #1: xóa form/initialForm của bản ghi trước +
     // khóa Lưu ngay khi bắt đầu nạp sửa, form chỉ hiện lại
     // khi dữ liệu của đúng editingId đã về.
@@ -631,11 +650,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setEditLoading(true);
     setForm(null);
     setInitialForm({});
-    setEditingId(id === '—' ? '' : id);
+    setEditingId(id);
     setNotice('');
     setError('');
     let src: Row = row;
-    if (config.formAction && id && id !== '—') {
+    if (config.formAction && id) {
       try {
         const data = await bffGet(config.formAction, { keyValue: id });
         if (data && typeof data === 'object' && !Array.isArray(data)) src = data as Row;
@@ -678,6 +697,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   async function submitForm() {
     if (!config.submitAction || !form || savingRef.current || editLoadingRef.current) return;
+    if (actionBusyRef.current || checkSavingRef.current) return;
     setNotice('');
     setError('');
     // dot-1745: field positiveInteger (zycls/mzcls/bzs SysMedicine)
@@ -968,6 +988,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   async function saveCheckPanel() {
     if (!checkPanel || checkState !== 'ready' || checkSavingRef.current) return;
+    if (savingRef.current || actionBusyRef.current) return;
     const spec = checkPanel.action.checkSelector;
     if (!spec) return;
     const token = checkReq.current.begin();
@@ -992,14 +1013,42 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
+  // dot-1953: action/xóa thành công trên chính bản ghi đang
+  // mở form/panel thì đóng editor cũ — trước đây xóa A xong
+  // form A vẫn mở, Lưu POST update bản ghi đã xóa (hồi sinh/
+  // lỗi mờ); UpdateZt A xong form cũ Lưu ghi đè zt mới;
+  // panel liên hệ của dòng đã xóa vẫn lưu được. Panel khớp
+  // theo payload (keyValue=id hoặc field cùng tên như jxCode).
+  function closeEditorsFor(id: string, row?: Row) {
+    if (id && editingId === id) {
+      editReq.current.invalidate();
+      editLoadingRef.current = false;
+      setEditLoading(false);
+      setForm(null);
+      setInitialForm({});
+      setEditingId('');
+    }
+    if (
+      checkPanel &&
+      Object.entries(checkPanel.payload).some(([k, v]) => {
+        const pv = v.trim();
+        return pv !== '' && (pv === id || (row !== undefined && rowIdentity(row[k]) === pv));
+      })
+    ) {
+      checkReq.current.invalidate();
+      setCheckPanel(null);
+    }
+  }
+
   async function runAction(a: BaseRowAction, row?: Row) {
     // dot-1945: đang có action/delete POST chờ thì bỏ qua
     // (không hiện confirm/prompt lần hai, không POST trùng).
     if (actionBusyRef.current) return;
+    if (savingRef.current || checkSavingRef.current) return;
     if (a.confirm && !window.confirm(a.confirm)) return;
     const payload: Record<string, unknown> = {};
     for (const [param, src] of Object.entries(a.params ?? {})) {
-      payload[param] = src.startsWith('=') ? src.slice(1) : row ? fmt(row[src] ?? '') : '';
+      payload[param] = src.startsWith('=') ? src.slice(1) : row ? rowIdentity(row[src]) : '';
     }
     if (a.checkSelector) {
       const params = Object.fromEntries(
@@ -1011,7 +1060,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         return;
       }
       const titleField = a.checkSelector.rowTitleField;
-      const title = titleField && row ? fmt(row[titleField] ?? '') : '';
+      const title = titleField && row ? fmt(row[titleField] ?? '').trim() : '';
       setNotice('');
       setError('');
       await loadCheckPanel(a, params, title && title !== '—' ? title : '');
@@ -1045,6 +1094,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     try {
       const data = await bffPost(a.action, payload);
       setNotice(ackMessage(data));
+      if (row) closeEditorsFor(rowIdentity(row[idField]) || rowIdentity(row.Id) || rowIdentity(row.id), row);
       await reloadLatest();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Thao tác thất bại'));
@@ -1056,7 +1106,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   async function deleteRow(row: Row) {
     if (!config.deleteAction || actionBusyRef.current) return;
-    const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
+    if (savingRef.current || checkSavingRef.current) return;
+    const id = rowIdentity(row[idField]) || rowIdentity(row.Id) || rowIdentity(row.id);
     if (!window.confirm('Xóa bản ghi này? Thao tác này ghi thật vào hệ thống.')) return;
     setNotice('');
     setError('');
@@ -1065,6 +1116,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     try {
       const data = await bffPost(config.deleteAction, { keyValue: id, entity: { [idField]: id } });
       setNotice(ackMessage(data));
+      closeEditorsFor(id, row);
       await reloadLatest();
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xóa thất bại'));
@@ -1224,12 +1276,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           Tìm kiếm
         </button>
         {config.submitAction ? (
-          <button type="button" className={btnGhostCls} onClick={openAdd}>
+          <button type="button" className={btnGhostCls} disabled={writeBusy} onClick={openAdd}>
             Thêm mới
           </button>
         ) : null}
         {(config.toolbarActions ?? []).map((a) => (
-          <button key={a.action + a.label} type="button" className={btnGhostCls} disabled={actionBusy} onClick={() => void runAction(a)}>
+          <button key={a.action + a.label} type="button" className={btnGhostCls} disabled={writeBusy} onClick={() => void runAction(a)}>
             {a.label}
           </button>
         ))}
@@ -1253,7 +1305,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + 1}>{config.itemsTypeFilter && !selectedTypeId ? 'Vui lòng chọn loại từ điển để xem các mục của loại đó.' : 'Chưa có dữ liệu.'}</td></tr>
             ) : (
               rows.map((row, i) => (
-                <tr key={fmt(row[idField] ?? i)} className="border-t border-slate-100">
+                <tr key={rowIdentity(row[idField]) || i} className="border-t border-slate-100">
                   {columns.map((c) => (
                     <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
                       {c.parentTree
@@ -1277,15 +1329,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <td className="whitespace-nowrap px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {config.submitAction ? (
-                          <button type="button" className={btnGhostCls} disabled={rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} onClick={() => void openEdit(row)}>Sửa</button>
+                          <button type="button" className={btnGhostCls} disabled={writeBusy || rowAllowEdit(config.fields, row) === false} title={rowAllowEdit(config.fields, row) === false ? 'Không được sửa' : undefined} onClick={() => void openEdit(row)}>Sửa</button>
                         ) : null}
                         {(config.rowActions ?? []).map((a) => (
-                          <button key={a.action + a.label} type="button" className={btnGhostCls} disabled={actionBusy} onClick={() => void runAction(a, row)}>
+                          <button key={a.action + a.label} type="button" className={btnGhostCls} disabled={writeBusy} onClick={() => void runAction(a, row)}>
                             {a.label}
                           </button>
                         ))}
                         {config.deleteAction ? (
-                          <button type="button" className={btnGhostCls} disabled={actionBusy} onClick={() => void deleteRow(row)}>Xóa</button>
+                          <button type="button" className={btnGhostCls} disabled={writeBusy} onClick={() => void deleteRow(row)}>Xóa</button>
                         ) : null}
                       </div>
                     </td>
@@ -1398,7 +1450,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button
               type="button"
               className={btnCls}
-              disabled={checkState !== 'ready' || checkSaving}
+              disabled={checkState !== 'ready' || checkSaving || saving || actionBusy}
               onClick={() => void saveCheckPanel()}
             >
               {checkSaving ? 'Đang lưu…' : 'Lưu liên hệ'}
@@ -1531,7 +1583,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             ))}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} disabled={saving || editLoading} onClick={() => void submitForm()}>
+            <button type="button" className={btnCls} disabled={saving || editLoading || actionBusy || checkSaving} onClick={() => void submitForm()}>
               {saving ? 'Đang lưu…' : editLoading ? 'Đang tải…' : 'Lưu'}
             </button>
             <button

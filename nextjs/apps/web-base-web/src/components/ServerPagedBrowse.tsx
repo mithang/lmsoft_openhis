@@ -69,7 +69,7 @@ function cellText(row: Row, cell: BrowseCell): string {
     return parts.length > 0 ? parts.join(' / ') : '—';
   }
   if (!cell.field) return '—';
-  const raw = fmt(row[cell.field]);
+  const raw = fmt(row[cell.field]).trim(); // dot-1953: khóa map trim đệm trắng như valueLabels dot-1925
   if (cell.map && raw !== '—' && cell.map[raw] !== undefined) return cell.map[raw];
   return formatCellValue(row[cell.field], cell.field);
 }
@@ -222,8 +222,11 @@ export function ServerPagedBrowse({
                   key: '__detail',
                   header: 'Chi tiết',
                   render: (row: Row) => {
-                    const code = fmt(row[rowKeyField]);
-                    return code === '—' ? (
+                    // dot-1953: mã chi tiết đệm trắng trim trước
+                    // khi vào URL — " 20240613 " lookup exact ở
+                    // trang chi tiết khớp sai/404; toàn trắng = không mã.
+                    const code = fmt(row[rowKeyField]).trim();
+                    return !code || code === '—' ? (
                       '—'
                     ) : (
                       <Link prefetch={false}
