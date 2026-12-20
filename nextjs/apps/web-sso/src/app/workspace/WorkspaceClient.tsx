@@ -1,5 +1,6 @@
 'use client';
-import { formatCellValue, formatDateISO, friendlyErrorMessage } from '@his-next/i18n';
+import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { formatLocalDate } from '@/lib/local-date';
 
 import { useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
@@ -28,7 +29,7 @@ export function WorkspaceClient({
   const [returnUrl, setReturnUrl] = useState('');
   const [appId, setAppId] = useState('');
   const [dutycode, setDutycode] = useState(duties[0]?.id ?? 'Doctor');
-  const [tjrq, setTjrq] = useState(() => formatDateISO()); // dot-1242: ngày ICT, không phải UTC
+  const [tjrq, setTjrq] = useState(() => formatLocalDate()); // dot-1242: ngày ICT, không phải UTC
   const [totals, setTotals] = useState<TotalRow[] | null>(null);
   // dot-1333: cột theo vai trò tại thời điểm tải; đổi select sau đó không đổi cột dữ liệu cũ.
   const [loadedDuty, setLoadedDuty] = useState<string | null>(null);

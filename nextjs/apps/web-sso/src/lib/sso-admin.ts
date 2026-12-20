@@ -98,7 +98,10 @@ export function buildSsoAdminData(
   full: OperatorModel,
   action: SsoAdminAction,
   params: Record<string, unknown> = {},
-) {
+  // dot-1983: Data = params nghiệp vụ (orgId của GetRoleList...) +
+  // identity — type suy luận từ spread Record làm mất các khóa params,
+  // test dot1401 đọc data.orgId bị TS2339 nên khai báo return tường minh.
+): Record<string, unknown> & ReturnType<typeof ssoAdminIdentity> {
   const targetUserId =
     action === 'GetRoleList' && typeof params.userId === 'string'
       ? params.userId
