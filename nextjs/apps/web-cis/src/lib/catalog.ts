@@ -207,7 +207,15 @@ export function resolveOrganizeId(
   );
 }
 
-type OrgRow = Record<string, unknown>;
+// dot-2085: constraint chỉ 4 cột org thật sự đọc — row schema typed
+// (PatiArea) không có index signature nên caller từng phải cast
+// as unknown as Record[]; Record<string, unknown> vẫn thỏa.
+type OrgRow = {
+  organizeId?: unknown;
+  OrganizeId?: unknown;
+  topOrganizeId?: unknown;
+  TopOrganizeId?: unknown;
+};
 
 /**
  * Lọc danh mục theo org của user. GetsysDepartList trả toàn bộ khoa mọi org
@@ -215,7 +223,9 @@ type OrgRow = Record<string, unknown>;
  * hoặc `topOrganizeId` trùng org user (so sánh không phân biệt hoa/thường).
  * Dòng không có cả hai cột thì giữ lại (không đủ thông tin để loại).
  */
-export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[] {
+export function filterByOrg<T extends OrgRow>(rows: T[], organizeId: string): T[];
+export function filterByOrg<T extends Record<string, unknown>>(rows: T[], organizeId: string): T[];
+export function filterByOrg(rows: OrgRow[], organizeId: string): OrgRow[] {
   // dot-1563: trim hai phía như session-org — mã đệm ' ORG ' không
   // thành tổ chức lạ bị lọc mất, mã chỉ-khoảng-trắng = không có cột
   // org (giữ dòng như rỗng/null, không loại oan).

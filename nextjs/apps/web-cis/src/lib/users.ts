@@ -279,7 +279,7 @@ export async function fetchSysUserPage(
         order: opts.order,
         keyword: opts.keyword,
       }),
-      SysUserPageDataSchema as z.ZodType<z.infer<typeof SysUserPageDataSchema>>,
+      SysUserPageDataSchema, // dot-2085: ApiClient.post output-type (dot-2081), bỏ cast ZodType
       { headers },
     );
     // dot-1662: dòng null/vô hướng trong rows từng vỡ toPublicUser
@@ -300,7 +300,7 @@ export async function fetchSysUserPage(
   const page = await baseApi().post(
     '/api/sysuser/GetSysUserPage',
     buildSysUserPageBody(organizeId, opts),
-    SysUserPageDataSchema as z.ZodType<z.infer<typeof SysUserPageDataSchema>>,
+    SysUserPageDataSchema, // dot-2085: ApiClient.post output-type (dot-2081), bỏ cast ZodType
     { headers },
   );
   const rows = (page.rows ?? [])

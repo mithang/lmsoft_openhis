@@ -17,10 +17,12 @@ const baseapi = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
 const nextConfig = readFileSync(join(process.cwd(), 'next.config.ts'), 'utf8');
 
 describe('dot-2079: baseapi MRQC dùng kiểu output của schema', () => {
-  it('postParsed trả z.output<S>, cast duy nhất trong wrapper', () => {
+  it('postParsed trả z.output<S>, không cast (dot-2085)', () => {
     expect(baseapi).toContain('async function postParsed<S extends z.ZodTypeAny>(');
     expect(baseapi).toContain('): Promise<z.output<S>> {');
-    expect(baseapi).toContain('schema as z.ZodType<z.output<S>>');
+    // dot-2085: post output-type (dot-2081) nên wrapper không còn cast.
+    expect(baseapi).toContain('return baseApi().post(path, body, schema, opts);');
+    expect(baseapi).not.toContain('schema as z.ZodType');
     // baseApi().post chỉ còn trong wrapper; mọi call site qua postParsed.
     expect(baseapi.match(/baseApi\(\)\.post\(/g)).toHaveLength(1);
     expect(baseapi.match(/postParsed\(/g)?.length).toBeGreaterThanOrEqual(13);
