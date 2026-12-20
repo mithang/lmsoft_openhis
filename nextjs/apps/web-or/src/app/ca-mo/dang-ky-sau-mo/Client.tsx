@@ -92,7 +92,7 @@ export function CaMoDangKySauMoClient() {
           {name:'keyValue',label:'Mã đăng ký khi sửa (trống khi tạo mới)'},
           ysghField,zlys1Field,zlys2Field,
           xhhsField,xshsField,mzysField,
-          oproomField,{name:'oporder',label:'Thứ tự mổ',required:true},anesField,{name:'isgl',label:'Cách ly',type:'select',required:true,options:[
+          oproomField,{name:'oporder',label:'Thứ tự mổ',required:true,maxLength:2},anesField,{name:'isgl',label:'Cách ly',type:'select',required:true,options:[
           {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},{name:'isjun',label:'Vô khuẩn',type:'select',required:true,options:[
           {value:'',label:'Vui lòng chọn'},{value:'0',label:'Không'},{value:'1',label:'Có'}]},
           {name:'sszdmc',label:'Chẩn đoán phẫu thuật'},qkdjField,

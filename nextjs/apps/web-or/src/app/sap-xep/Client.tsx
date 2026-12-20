@@ -52,7 +52,7 @@ export function SapXepClient() {
         fields={[
           {name:'keyValue',label:'Mã đơn',required:true},
           oproomField,
-          {name:'oporder',label:'Thứ tự mổ (tối đa 2 ký tự)'},
+          {name:'oporder',label:'Thứ tự mổ (tối đa 2 ký tự)',maxLength:2},
           {name:'sssj',label:'Thời gian mổ',type:'datetime-local',required:true},
           zlys1Field,zlys2Field,
           xhhsField,xshsField,

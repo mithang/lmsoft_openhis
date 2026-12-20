@@ -13,6 +13,7 @@ import { parityRowsOf, visibleDetailEntries } from '@/lib/mrms-parity-shape';
 import { PARITY_PREFILL_ID_EVENT, prefillContextFromRow, prefillIdForChannel, prefillIdFromRow } from '@/lib/mrms-prefill-id';
 import { mrmsEnumLabel } from '@/lib/mrms-enum-format';
 import { MRFEE_CODE2_WITHOUT_CODE1_MESSAGE, mrfeeCode2WithoutCode1, mrfeeLev3Demotion, mrfeeLev3DemotionMessage, mrfeeOldLev3Signal, type MrfeeOldLev3 } from '@/lib/mrfee-lev-guard';
+import { numberFieldErrorKind, numberFieldErrorMessage } from '@/lib/number-field';
 
 export interface Field { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: { value: string; label: string }[]; defaultValue?: string; step?: string }
 export interface Column { key: string; label: string }
@@ -125,8 +126,12 @@ export function ParityGrid(props: {
           onSubmit={(e) => {
             e.preventDefault();
             // dot-289: lọc số âm/không hữu hạn chặn tiếng Việt, không gọi API.
-            const badNum = (props.filters ?? []).find((f) => f.type === 'number' && (values[f.name] ?? '').trim() !== '' && (!Number.isFinite(Number(values[f.name])) || Number(values[f.name]) < 0));
-            if (badNum) { setError(`Trường ${badNum.label} phải là số không âm`); return; }
+            // dot-2097: phân loại int32/decimal theo step (hex/scientific/
+            // lẻ/trần) qua numberFieldErrorKind, báo theo loại.
+            const badNum = (props.filters ?? [])
+              .map((f) => ({ f, kind: f.type === 'number' ? numberFieldErrorKind(f.step, values[f.name] ?? '') : null }))
+              .find((x) => x.kind !== null);
+            if (badNum?.kind) { setError(numberFieldErrorMessage(badNum.f.label, badNum.kind)); return; }
             void load(1, values);
           }}>
           {props.filters.map((f) => (
@@ -266,8 +271,13 @@ export function ParityWriteForm(props: {
           const missing = props.fields.find((f) => f.required && !(values[f.name] ?? '').trim());
           if (missing) { setError(`Vui lòng nhập ${missing.label}`); return; }
           // dot-289: số âm/không hữu hạn chặn tiếng Việt (form noValidate).
-          const badNum = props.fields.find((f) => f.type === 'number' && (values[f.name] ?? '').trim() !== '' && (!Number.isFinite(Number(values[f.name])) || Number(values[f.name]) < 0));
-          if (badNum) { setError(`Trường ${badNum.label} phải là số không âm`); return; }
+          // dot-2097: phân loại int32/decimal theo step — NL decimal gốc
+          // (BasyVO.NL) trước là ô text nên tuổi âm/hex/trần lọt xuống
+          // bind decimal; nay chặn trước confirm, payload chuỗi giữ nguyên.
+          const badNum = props.fields
+            .map((f) => ({ f, kind: f.type === 'number' ? numberFieldErrorKind(f.step, values[f.name] ?? '') : null }))
+            .find((x) => x.kind !== null);
+          if (badNum?.kind) { setError(numberFieldErrorMessage(badNum.f.label, badNum.kind)); return; }
           // dot-1484: code1 trống + code2 có — gốc Form.cshtml cascade
           // code2 theo code1 nên tổ hợp này không tạo được; backend
           // MrFeeRepo chỉ xét code1 null là hạ Lev=1, bỏ qua code2 im
