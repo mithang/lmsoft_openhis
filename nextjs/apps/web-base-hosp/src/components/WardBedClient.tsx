@@ -181,24 +181,27 @@ export function WardBedClient() {
           ))}
         </select>
         <span className="text-sm text-slate-600">
-          {areas.length} khu bệnh · {patients.length} bệnh nhân nội trú có giường
+          {/* dot-1932: dem khu da dedupe/bo ma trang nhu widget. */}
+          {areaCounts.length} khu bệnh · {patients.length} bệnh nhân nội trú có giường
         </span>
       </div>
 
       {/* Widget mỗi khu */}
       <div data-testid="area-widgets" className="mt-4 grid gap-3 sm:grid-cols-3">
-        {areas.length === 0 ? (
+        {areaCounts.length === 0 ? (
           <p data-testid="area-widgets-empty" className="text-sm text-slate-600">
             Chưa có khu bệnh nào.
           </p>
         ) : (
           areaCounts.map(({ area, count }) => (
             <div
-              key={area.bqId ?? area.bqCode ?? area.bqmc}
+              key={area.bqCode}
               data-testid={`area-widget-${area.bqCode ?? ''}`}
               className="rounded-md border border-slate-200 bg-white p-4"
             >
-              <p className="text-base font-semibold text-slate-900">{area.bqmc ?? '—'}</p>
+              <p className="text-base font-semibold text-slate-900">
+                {area.bqmc?.trim() ? area.bqmc : '—'}
+              </p>
               <p className="mt-1 text-sm text-slate-600">
                 Mã khu: <span className="font-mono">{area.bqCode ?? '—'}</span>
               </p>

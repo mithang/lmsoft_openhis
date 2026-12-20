@@ -295,8 +295,12 @@ export function liveOptionsFromRows(
     if (!r || typeof r !== 'object') continue;
     const id = (r as Row)[valueField];
     const text = (r as Row)[labelField];
-    if (id == null || String(id) === '' || text == null || String(text) === '') continue;
-    const value = String(id);
+    // dot-1932: ma dem trang nguyen van thanh option trung/trang gia
+    // trong khi submit form da trim moi field khong-phai-password va
+    // preload/nhan cot khop ma da trim; dedupe theo ma da trim, bo ma
+    // hoac nhan trang, giu nhan/thu tu dau, khong gop hoa/thuong.
+    const value = id == null ? '' : String(id).trim();
+    if (!value || text == null || String(text).trim() === '') continue;
     if (seen.has(value)) continue;
     seen.add(value);
     out.push({ value, label: String(text) });
@@ -312,8 +316,11 @@ export function dictSelectOptions(
   currentValue: string,
 ): { value: string; label: string }[] {
   const opts = [{ value: '', label: '==Vui lòng chọn==' }, ...(dictOptions ?? [])];
-  if (currentValue !== '' && !opts.some((o) => o.value === currentValue)) {
-    opts.push({ value: currentValue, label: currentValue });
+  // dot-1932: gia tri preload dem trang khop option da trim, khong
+  // them option trung gia; ma ngoai danh sach hien ma da trim.
+  const current = currentValue.trim();
+  if (current !== '' && !opts.some((o) => o.value === current)) {
+    opts.push({ value: current, label: current });
   }
   return opts;
 }
@@ -562,13 +569,20 @@ export function dutySelectionFromRows(data: unknown): {
   const options: { id: string; text: string }[] = [];
   const selected: string[] = [];
   if (!Array.isArray(data)) return { options, selected };
+  const seen = new Set<string>();
   for (const r of data) {
     if (!r || typeof r !== 'object') continue;
-    const id = (r as Row).id;
+    // dot-1932: id dem/trang/trung nguyen van thanh checkbox trung
+    // hoac gia; id trang da chon gui dutyList=' ' ma PListOrClear
+    // backend coi la xoa het vi tri. Trim id, bo trang/nhan trang,
+    // dedupe giu dong dau nhu liveOptions/authority, khong gop
+    // hoa/thuong (PList backend trim tung phan csv).
+    const id = (r as Row).id == null ? '' : String((r as Row).id).trim();
     const text = (r as Row).text;
-    if (id == null || String(id) === '' || text == null || String(text) === '') continue;
-    options.push({ id: String(id), text: String(text) });
-    if (Number((r as Row).checkstate ?? 0) > 0) selected.push(String(id));
+    if (!id || text == null || String(text).trim() === '' || seen.has(id)) continue;
+    seen.add(id);
+    options.push({ id, text: String(text) });
+    if (Number((r as Row).checkstate ?? 0) > 0) selected.push(id);
   }
   return { options, selected };
 }
@@ -602,10 +616,14 @@ export function authorityTreeFromRows(data: unknown): {
   for (const r of data) {
     if (!r || typeof r !== 'object') continue;
     const row = r as Row;
-    const id = row.id == null ? '' : String(row.id);
+    // dot-1932: id/parentId dem trang nguyen van lam la roi khoi nhom
+    // (parentId '1' khong khop nhom ' 1 ') thanh "Quyen khac" va csv
+    // thieu id nhom, id trang thanh la gia; trim hai phia, bo nhan
+    // trang, dedupe theo id da trim, khong gop hoa/thuong.
+    const id = row.id == null ? '' : String(row.id).trim();
     const text = row.text == null ? '' : String(row.text);
-    if (!id || !text) continue;
-    const parentId = row.parentId == null ? '' : String(row.parentId);
+    if (!id || !text.trim()) continue;
+    const parentId = row.parentId == null ? '' : String(row.parentId).trim();
     if (!parentId) {
       if (!groups.some((g) => g.id === id)) groups.push({ id, text, leaves: [] });
       continue;
@@ -614,7 +632,7 @@ export function authorityTreeFromRows(data: unknown): {
     seenLeaf.add(id);
     leaves.push({
       parentId,
-      leaf: { id, text, value: row.value == null ? '' : String(row.value) },
+      leaf: { id, text, value: row.value == null ? '' : String(row.value).trim() },
       checked: Number(row.checkstate ?? 0) > 0,
     });
   }
@@ -1254,7 +1272,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           ? (f.defaultValue ?? (f.name === 'zt' ? '1' : ''))
           : f.type === 'date'
             ? dateInputValue(v)
-            : String(v);
+            : // dot-1932: preload select dem trang khong khop option
+              // da trim (select trang gia); submit von trim nen
+              // payload khong doi.
+              f.type === 'select'
+              ? String(v).trim()
+              : String(v);
     }
     // dot-1737: preload tab khang sinh theo kssId nhu goc
     // GetKssById; loi nap thi de trong (kssType1 required chan luu
@@ -1757,8 +1780,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                         : (knownSelectCellLabel(c.key, row[c.key], c.options) ??
                           knownFlagCellLabel(c.key, row[c.key], row) ??
                           (c.liveOptions
-                            ? (dictOptions[c.key]?.find((o) => o.value === String(row[c.key] ?? ''))
-                                ?.label ?? formatCellValue(row[c.key], c.key))
+                            ? (dictOptions[c.key]?.find(
+                                // dot-1932: ma dong dem trang khop option da trim.
+                                (o) => o.value === String(row[c.key] ?? '').trim(),
+                              )?.label ?? formatCellValue(row[c.key], c.key))
                             : formatCellValue(row[c.key], c.key)))}
                     </td>
                   ))}

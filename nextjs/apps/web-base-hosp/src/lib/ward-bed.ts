@@ -249,7 +249,13 @@ export interface BedCell {
   status: 'occupied';
 }
 
-/** Đếm BN (giường đang có BN) theo khu — join theo tên khu `bqmc` (BN không có `bqCode`). */
+/** Đếm BN (giường đang có BN) theo khu — join theo tên khu `bqmc` (BN không có `bqCode`).
+ * dot-1932: widget khu map areas nguyen van nen khu trung/dem trang
+ * thanh widget trung dem lai cung so BN, khu ma trang thanh widget
+ * gia khong chon duoc o dropdown (dot-1924 da bo khoi dropdown).
+ * Dedupe theo bqCode da trim giu khu dau (nhu dropdown +
+ * patientsInArea find dau), bo ma trang, bqCode tra ve da trim,
+ * khong gop hoa/thuong. */
 export function countPatientsByArea(
   patients: InHosPatientRow[],
   areas: PatiArea[],
@@ -259,7 +265,18 @@ export function countPatientsByArea(
     const name = (p.bqmc ?? '').trim();
     if (name) byName.set(name, (byName.get(name) ?? 0) + 1);
   }
-  return areas.map((area) => ({ area, count: byName.get((area.bqmc ?? '').trim()) ?? 0 }));
+  const seen = new Set<string>();
+  const out: { area: PatiArea; count: number }[] = [];
+  for (const area of areas) {
+    const code = (area.bqCode ?? '').trim();
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    out.push({
+      area: { ...area, bqCode: code },
+      count: byName.get((area.bqmc ?? '').trim()) ?? 0,
+    });
+  }
+  return out;
 }
 
 /** BN nội trú của 1 khu (theo tên khu); `areaCode=null` = tất cả các khu. */
