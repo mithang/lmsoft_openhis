@@ -19,6 +19,10 @@ export const dynamic = 'force-dynamic';
  * Tiền gốc không formatter toFixed nên không gắn money2 (verify
  * dot-1787); zsm/sfcl gốc sửa inline trên lưới, cổng hiện chỉ đọc —
  * lưu kiểm kê vẫn qua panel dưới, ghi rõ residual.
+ * dot-1807: footer tổng gốc InventoryQueryV2 (footerrow +
+ * completeMethod cộng pdscy/spje/pqje/ykje của dòng đang nạp, nhãn
+ * 'Tổng cộng' ở sjslstr) trước đây chưa có ở FE — khai footerSums,
+ * ParityPanel cộng đúng trang hiện tại như getCol gốc.
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -70,6 +74,7 @@ export default async function Page() {
             { value: '4', label: 'Không hiển thị khi cả hai đều bằng 0' },
           ] },
         ],
+        footerSums: { label: 'Tổng cộng', keys: ['pdscy', 'spje', 'pqje', 'ykje'] },
         searchPlaceholder: 'Mã/tên thuốc', searchParam: 'srm',
         emptyTitle: 'Chưa có dữ liệu kiểm kê',
         note: 'Chọn đợt kiểm kê rồi tìm; danh sách lọc theo đợt, trạng thái thuốc và hiển thị tồn kho.',

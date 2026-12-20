@@ -201,6 +201,19 @@ export interface ParityConfig {
   emptyTitle?: string;
   note?: string;
   pageSize?: number;
+  /**
+   * dot-1807: footer tổng như jqGrid gốc InventoryQueryV2
+   * (footerrow + completeMethod: getCol 'sum' pdscy/spje/pqje/ykje,
+   * nhãn 'Tổng cộng' ở cột sjslstr). getCol chỉ cộng dòng đang nạp
+   * (trang hiện tại) nên FE cộng đúng rows trang hiện tại, ghi rõ
+   * '(trang hiện tại)', không trình bày như tổng toàn bộ đợt.
+   * AppTable (package dùng chung) chưa có tfoot nên hiện dòng tổng
+   * ngay dưới bảng. Không khai = không hiện, trang cũ giữ nguyên.
+   * Giá trị null/không phải số bị bỏ qua như getCol; định dạng qua
+   * formatCellValue như ô thường (gốc không formatter toFixed nên
+   * không money2).
+   */
+  footerSums?: { label: string; keys: string[] };
 }
 
 export interface ParityRowAction {
@@ -256,6 +269,16 @@ function displayValue(row: Row, col: ParityColumn): string {
     if (Number.isFinite(n)) return formatNumber2(n);
   }
   return formatCellValue(v, col.key);
+}
+
+function footerSum(rows: Row[], key: string): number {
+  let sum = 0;
+  for (const row of rows) {
+    const v = row[key];
+    const n = typeof v === 'number' ? v : typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : Number.NaN;
+    if (Number.isFinite(n)) sum += n;
+  }
+  return sum;
 }
 
 export function ParityPanel({ config }: { config: ParityConfig }) {
@@ -834,6 +857,18 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
           getRowKey={(row, i) => String(row[config.rowKey] ?? i)}
         />
       </div>
+
+      {config.footerSums && !loading && rows.length > 0 ? (
+        <p className="mt-3 text-sm font-semibold text-slate-800">
+          {config.footerSums.label} (trang hiện tại):{' '}
+          {config.footerSums.keys
+            .map((key) => {
+              const col = config.columns.find((c) => c.key === key);
+              return `${col?.header ?? key}: ${formatCellValue(footerSum(rows, key), key)}`;
+            })
+            .join(' · ')}
+        </p>
+      ) : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600">
         <span>
