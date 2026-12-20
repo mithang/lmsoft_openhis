@@ -257,6 +257,11 @@ function PagedGrid({
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [data, setData] = useState<Paged | null>(null);
   const [error, setError] = useState('');
+  // dot-1922: đang tải thì data còn là lưới cũ — khóa nút
+  // chuyển trang tới khi lần tải mới nhất xong, tránh Truy vấn
+  // từ khóa mới (trang 1 đang tải) rồi bấm Trang sau theo
+  // data.page cũ nhảy trang của từ khóa mới bỏ qua trang 1.
+  const [loading, setLoading] = useState(false);
   const pageSize = 20;
   // dot-1831: seq chống race tìm/chuyển trang nhật ký/vai trò.
   const pagedSeq = useRef(0);
@@ -264,6 +269,7 @@ function PagedGrid({
   const load = useCallback(
     async (kw: string, page: number) => {
       const seq = ++pagedSeq.current;
+      setLoading(true);
       setError('');
       try {
         const d = (await fetchJson(
@@ -280,6 +286,9 @@ function PagedGrid({
         if (seq !== pagedSeq.current) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
         setData({ rows: [], total: 1, page: 1, records: 0 });
+      } finally {
+        // Lần cũ bị vượt không mở khóa trang của lần mới.
+        if (seq === pagedSeq.current) setLoading(false);
       }
     },
     [action],
@@ -331,7 +340,7 @@ function PagedGrid({
             <button
               type="button"
               className={btnGhostCls}
-              disabled={data.page <= 1}
+              disabled={loading || data.page <= 1}
               onClick={() => void load(appliedKeyword, data.page - 1)}
             >
               Trang trước
@@ -339,7 +348,7 @@ function PagedGrid({
             <button
               type="button"
               className={btnGhostCls}
-              disabled={data.page >= Math.max(1, data.total)}
+              disabled={loading || data.page >= Math.max(1, data.total)}
               onClick={() => void load(appliedKeyword, data.page + 1)}
             >
               Trang sau

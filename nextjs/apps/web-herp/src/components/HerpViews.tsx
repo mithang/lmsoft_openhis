@@ -1443,7 +1443,16 @@ export function HerpGridView({ config }: { config: HerpGridConfig }) {
         await showDetail(detail.source);
       }
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Lưu thất bại'));
+      // dot-1922: lỗi POST về muộn chỉ hiện khi vẫn đúng panel
+      // + ô + dòng đang sửa lúc bấm lưu (cùng identity guard
+      // nhánh thành công dot-1887) — đã chuyển chi tiết dòng
+      // khác/đóng panel/gõ ô mới thì lỗi cũ không hiện ma
+      // trên trạng thái mới.
+      if (detailRef.current === capturedDetail
+        && detailFormRef.current === capturedForm
+        && detailEditingIdRef.current === capturedEditingId) {
+        setError(friendlyErrorMessage(e, 'Lưu thất bại'));
+      }
     }
   }
 
