@@ -35,6 +35,14 @@
  *   {id=Code, text=Name} như sqlx; CRUD Next trước đây chưa có
  *   field zdlx lẫn icd10fjm (form/grid gốc đều có). Chọn rỗng khi
  *   sửa xóa thật null tường minh như zxks/sqlx.
+ * - ybksbm (dot-1829, Department/Form.cshtml HOSP.Web "Mã khoa
+ *   quốc gia"): ô text tùy chọn + floating selector
+ *   /ItemsData/GetSelectJson code="Occupation" (caption "Khoa
+ *   quốc gia", cột id/text, chọn ghi ybksbm=data-id) như sqlx/zdlx
+ *   {id=Code, text=Name}; action đã allowlist 'rows'. Trước đây
+ *   form Next nhập tay mã (dot-1613). Chọn rỗng khi sửa xóa thật
+ *   null tường minh như zxks/sqlx; mã cũ ngoài danh sách giữ
+ *   nguyên fail-soft.
  * - CategoryCode (dot-1543, Organize/Form.cshtml "Phân loại"):
  *   <select required> bindSelect /ItemsData/GetSelectJson param
  *   code="OrganizeType" (không phân biệt tổ chức) → {id=Code,

@@ -24,7 +24,8 @@ const readRepo = (p: string) => readFileSync(join(repo, p), 'utf8');
  * dot-1613 — residual chắc chắn Department + Rehab (sau dot-1604):
  * - Department grid HOSP có ybksbm (Mã khoa quốc gia) + UploadYB/
  *   RevokeYB (formatter 1=Đã, 0/khác=Chưa); form có ybksbm text tùy
- *   chọn + checkbox yjbz (Cờ kỹ thuật y tế, entity bool) / zxks (Khoa
+ *   chọn (dot-1829: select codeSelector Occupation đúng floating
+ *   selector gốc) + checkbox yjbz (Cờ kỹ thuật y tế, entity bool) / zxks (Khoa
  *   thực hiện) / zlks (Khoa chẩn trị, entity string, controller gốc
  *   "true"->"1" còn lại "0"). SELECT list dept.* + gjksmc nạp đủ,
  *   GetFormJson FindEntity trả giá trị thật. FE khoa trước đây thiếu
@@ -85,7 +86,11 @@ describe('dot-1613 BaseWeb Department ybksbm/UploadYB/RevokeYB/yjbz/zxks/zlks', 
 
   it('FE khoa: đủ 6 field đúng thứ tự grid/form, hideInForm/hideInTable đúng vai', () => {
     const page = read('src/app/du-lieu-co-ban/khoa/page.tsx');
-    expect(page).toContain("{ name: 'ybksbm', label: 'Mã khoa quốc gia' }");
+    // dot-1829: ybksbm text tự do -> select codeSelector Occupation
+    // đúng floating selector gốc Department/Form (xem dot1829 test).
+    expect(page).toContain(
+      "{ name: 'ybksbm', label: 'Mã khoa quốc gia', type: 'select', codeSelector: { action: 'ItemsData_GetSelectJson', params: { code: 'Occupation' }, valueFields: ['id'], labelFields: ['text'] } }",
+    );
     expect(page).toContain(
       "{ name: 'UploadYB', label: 'Tải lên BHYT', hideInForm: true, valueLabels: { '1': 'Đã tải lên', '0': 'Chưa tải lên', '': 'Chưa tải lên' } }",
     );
@@ -153,8 +158,12 @@ describe('dot-1613 BaseWeb Department ybksbm/UploadYB/RevokeYB/yjbz/zxks/zlks', 
     expect(api.indexOf('NormalizeBoolFlag(r, "yjbz");')).toBeLessThan(
       api.indexOf('Ent<SysDepartmentEntity>(r, old)'),
     );
-    // Xóa ybksbm khi sửa: '' tường minh (optional-text-clear) qua sanitize.
-    expect(isOptionalTextCleared('id1', { name: 'ybksbm' }, 'K01', '')).toBe(true);
+    // dot-1829: ybksbm nay là select codeSelector nên xóa khi sửa
+    // đi đường null tường minh (isCodeSelectorCleared, khóa ở
+    // dot1829 test), không còn optional-text-clear '' như text cũ.
+    expect(
+      isOptionalTextCleared('id1', { name: 'ybksbm', type: 'select' }, 'K01', ''),
+    ).toBe(false);
     expect(
       sanitizeBasePayload({
         entity: { ybksbm: '', yjbz: '1', zxks: '0', zlks: '1', UploadYB: 1 },
