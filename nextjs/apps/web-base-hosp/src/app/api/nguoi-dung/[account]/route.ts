@@ -37,7 +37,7 @@ export async function GET(
       keyword: account,
     });
     const row = page.rows.find(
-      (r) => typeof r.account === 'string' && r.account.toLowerCase() === account.toLowerCase(),
+      (r) => typeof r.account === 'string' && r.account.trim().toLowerCase() === account.toLowerCase(),
     );
     if (!row) {
       return NextResponse.json(

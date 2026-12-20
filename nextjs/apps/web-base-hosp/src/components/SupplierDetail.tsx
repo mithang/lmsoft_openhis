@@ -52,7 +52,8 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
           setError(json.error ?? `Không tải được thông tin nhà cung cấp (HTTP ${res.status})`);
           setRow(null);
         } else {
-          setRow(json.data.find((r) => r.gysCode === gysCode) ?? null);
+          // dot-1924: BFF keyword zod trim; ma dem trang hai phia cung mot NCC.
+          setRow(json.data.find((r) => (r.gysCode ?? '').trim() === gysCode.trim() && gysCode.trim() !== '') ?? null);
         }
         setSearched(true);
       })

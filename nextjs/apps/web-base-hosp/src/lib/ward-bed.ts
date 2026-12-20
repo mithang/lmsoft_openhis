@@ -268,8 +268,11 @@ export function patientsInArea(
   areas: PatiArea[],
   areaCode: string | null,
 ): InHosPatientRow[] {
-  if (!areaCode) return patients;
-  const area = areas.find((a) => a.bqCode === areaCode);
+  if (areaCode === null) return patients;
+  // dot-1924: ma khu dem trang hai phia; ma trang khong phai "tat ca khu".
+  const want = areaCode.trim();
+  if (!want) return [];
+  const area = areas.find((a) => (a.bqCode ?? '').trim() === want);
   if (!area) return [];
   const name = (area.bqmc ?? '').trim();
   return patients.filter((p) => (p.bqmc ?? '').trim() === name);

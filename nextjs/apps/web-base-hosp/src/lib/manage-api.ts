@@ -258,7 +258,9 @@ export function buildChargeItemPageQuery(
 
 /** Chọn đúng 1 thuốc theo mã trong các dòng trả về (keyword khớp ypCode hoặc ypmc.Contains). */
 export function findMedicineByCode(rows: Medicine[], ypCode: string): Medicine | null {
-  return rows.find((r) => r.ypCode === ypCode) ?? null;
+  // dot-1924: ma dem trang hai phia (char/URL) cung mot thuoc; khong gop hoa/thuong.
+  const want = ypCode.trim();
+  return rows.find((r) => (r.ypCode ?? '').trim() === want && want !== '') ?? null;
 }
 
 /**
@@ -269,7 +271,8 @@ export function findChargeItemByCode(
   rows: ChargeItem[],
   sfxmCode: string,
 ): { item: ChargeItem; duplicateCount: number } | null {
-  const matches = rows.filter((r) => r.sfxmCode === sfxmCode);
+  const want = sfxmCode.trim();
+  const matches = want ? rows.filter((r) => (r.sfxmCode ?? '').trim() === want) : [];
   if (matches.length === 0) return null;
   return { item: matches[0] as ChargeItem, duplicateCount: matches.length };
 }

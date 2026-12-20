@@ -2,6 +2,7 @@
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useMemo, useState } from 'react';
+import { dedupeDropdownOptions } from '@/lib/dropdown-options';
 import {
   BED_STATUSES,
   bedCellsForArea,
@@ -106,7 +107,7 @@ export function WardBedClient() {
   const selectedAreaName =
     selectedArea === ALL_AREAS
       ? 'Tất cả các khu'
-      : (areas.find((a) => a.bqCode === selectedArea)?.bqmc ?? selectedArea);
+      : (areas.find((a) => (a.bqCode ?? '').trim() === selectedArea.trim())?.bqmc ?? selectedArea);
 
   function retry() {
     setSelectedZyh(null);
@@ -168,9 +169,14 @@ export function WardBedClient() {
           className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
         >
           <option value={ALL_AREAS}>Tất cả các khu</option>
-          {areas.map((a) => (
-            <option key={a.bqId ?? a.bqCode ?? a.bqmc} value={a.bqCode ?? ''}>
-              {a.bqmc ?? a.bqCode ?? '—'} ({a.bqCode ?? '—'})
+          {dedupeDropdownOptions(
+            areas.map((a) => ({
+              value: a.bqCode,
+              label: `${a.bqmc?.trim() ? a.bqmc : (a.bqCode ?? '').trim()} (${(a.bqCode ?? '').trim()})`,
+            })),
+          ).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </select>

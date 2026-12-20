@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
+import { dedupeDropdownOptions } from '@/lib/dropdown-options';
 import { formatCellValue } from '@his-next/i18n';
 
 /** 1 hạng mục thu phí — đúng field WebAPI.Manage `GetChargeItemPage` trả (SysChargeItemVO). */
@@ -157,9 +158,14 @@ export function ChargeItemSearch() {
             data-testid="charge-item-search-category"
           >
             <option value="">Tất cả nhóm ({categories.length || '…'})</option>
-            {categories.map((c) => (
-              <option key={c.dlId ?? c.dlCode} value={c.dlCode ?? ''}>
-                {c.dlCode} — {c.dlmc}
+            {dedupeDropdownOptions(
+              categories.map((c) => ({
+                value: c.dlCode,
+                label: `${(c.dlCode ?? '').trim()} — ${c.dlmc ?? ''}`,
+              })),
+            ).map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
               </option>
             ))}
           </select>

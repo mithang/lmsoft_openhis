@@ -108,8 +108,10 @@ export function UsersClient() {
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
         const seen = new Map<string, string>();
         for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
+          // dot-1924: ma khoa dem trang/trang cung dich BFF trim.
+          const code = (row.departmentCode ?? '').trim();
+          if (code && !seen.has(code)) {
+            seen.set(code, row.departmentName?.trim() ? row.departmentName : code);
           }
         }
         if (!cancelled) {
