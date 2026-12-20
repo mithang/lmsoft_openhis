@@ -17,19 +17,44 @@ export interface RegApp {
 
 // dot-1962: ten/ma dem-trang truthy hien o trong, key/testid/
 // selected lech ma da trim; chuan hoa trim ngay khi normalize.
-const asString = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
-const asInt = (v: unknown): number | null => (typeof v === 'number' ? v : null);
+// dot-2067: alias đầu rác (mảng/object/bool/số) hoặc chỉ-khoảng-trắng
+// từng chặn alias thật phía sau qua `??` — lấy chuỗi không trống đầu
+// tiên; mã 'Infinity'/'NaN' dạng chữ coi như thiếu (mẫu dot-2064),
+// tên/domain/host giữ nguyên văn. Số vẫn không thành mã (hợp đồng cũ).
+const pickString = (...values: unknown[]): string => {
+  for (const v of values) {
+    if (typeof v !== 'string') continue;
+    const s = v.trim();
+    if (s !== '') return s;
+  }
+  return '';
+};
+const pickId = (...values: unknown[]): string => {
+  for (const v of values) {
+    const s = pickString(v);
+    if (s !== '' && !/^[+-]?(Infinity|NaN)$/.test(s)) return s;
+  }
+  return '';
+};
+// dot-2067: authType Infinity/NaN từng hiện 'Không rõ (Infinity)';
+// chuỗi/rác ở khóa đầu cũng chặn AuthType thật phía sau.
+const pickFiniteNumber = (...values: unknown[]): number | null => {
+  for (const v of values) {
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+  }
+  return null;
+};
 
 /** Chuẩn hóa 1 dòng AuthAppVO — chấp nhận cả camelCase lẫn PascalCase. */
 export function normalizeRegApp(raw: unknown): RegApp {
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
-    authId: asString(r.authId ?? r.AuthId),
-    appId: asString(r.appId ?? r.AppId),
-    appName: asString(r.appName ?? r.AppName),
-    domain: asString(r.domain ?? r.Domain),
-    host: asString(r.host ?? r.Host),
-    authType: asInt(r.authType ?? r.AuthType),
+    authId: pickId(r.authId, r.AuthId),
+    appId: pickId(r.appId, r.AppId),
+    appName: pickString(r.appName, r.AppName),
+    domain: pickString(r.domain, r.Domain),
+    host: pickString(r.host, r.Host),
+    authType: pickFiniteNumber(r.authType, r.AuthType),
   };
 }
 

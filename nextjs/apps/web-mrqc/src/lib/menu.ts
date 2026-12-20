@@ -21,18 +21,37 @@ export interface MenuNode {
   target: string;
 }
 
-const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
-const asNullableString = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+// dot-2067: alias đầu rác (mảng/object/bool/số) hoặc chỉ-khoảng-trắng
+// từng chặn alias thật phía sau qua `??` (id ['m1'] + Id 'm1' thành
+// id '' mất node, name trắng che Name thật) — lấy chuỗi không trống
+// đầu tiên, trim đệm cột char. Số vẫn không thành mã/tên (hợp đồng cũ).
+const pickString = (...values: unknown[]): string => {
+  for (const v of values) {
+    if (typeof v !== 'string') continue;
+    const s = v.trim();
+    if (s !== '') return s;
+  }
+  return '';
+};
+// dot-2067: id/parentId 'Infinity'/'NaN' dạng chữ không phải mã thật
+// (mẫu identityText CIS/SSO dot-2064); tên/url/target giữ nguyên văn.
+const pickId = (...values: unknown[]): string => {
+  for (const v of values) {
+    const s = pickString(v);
+    if (s !== '' && !/^[+-]?(Infinity|NaN)$/.test(s)) return s;
+  }
+  return '';
+};
 
 /** Chuẩn hóa 1 node menu — chấp nhận cả camelCase lẫn PascalCase. */
 export function normalizeMenuNode(raw: unknown): MenuNode {
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
-    id: asString(r.id ?? r.Id),
-    parentId: asNullableString(r.parentId ?? r.ParentId),
-    name: asString(r.name ?? r.Name),
-    urlAddress: asString(r.urlAddress ?? r.UrlAddress ?? r.url ?? r.Url),
-    target: asString(r.target ?? r.Target),
+    id: pickId(r.id, r.Id),
+    parentId: pickId(r.parentId, r.ParentId) || null,
+    name: pickString(r.name, r.Name),
+    urlAddress: pickString(r.urlAddress, r.UrlAddress, r.url, r.Url),
+    target: pickString(r.target, r.Target),
   };
 }
 

@@ -12,14 +12,32 @@ export interface Org {
 
 // dot-1962: ten/ma dem-trang truthy hien o trong, key/testid/
 // selected lech ma da trim; chuan hoa trim ngay khi normalize.
-const asString = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+// dot-2067: alias đầu rác (mảng/object/bool/số) hoặc chỉ-khoảng-trắng
+// từng chặn alias thật phía sau qua `??` — lấy chuỗi không trống đầu
+// tiên; mã 'Infinity'/'NaN' dạng chữ coi như thiếu (mẫu dot-2064),
+// tên/domain/host giữ nguyên văn. Số vẫn không thành mã (hợp đồng cũ).
+const pickString = (...values: unknown[]): string => {
+  for (const v of values) {
+    if (typeof v !== 'string') continue;
+    const s = v.trim();
+    if (s !== '') return s;
+  }
+  return '';
+};
+const pickId = (...values: unknown[]): string => {
+  for (const v of values) {
+    const s = pickString(v);
+    if (s !== '' && !/^[+-]?(Infinity|NaN)$/.test(s)) return s;
+  }
+  return '';
+};
 
 /** Chuẩn hóa 1 dòng SysOrg — chấp nhận cả PascalCase lẫn camelCase, null → ''. */
 export function normalizeOrg(raw: unknown): Org {
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
-    organizeId: asString(r.OrganizeId ?? r.organizeId),
-    name: asString(r.Name ?? r.name),
+    organizeId: pickId(r.OrganizeId, r.organizeId),
+    name: pickString(r.Name, r.name),
   };
 }
 
