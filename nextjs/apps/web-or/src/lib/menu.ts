@@ -46,8 +46,16 @@ export function normalizeMenuNode(raw: unknown): MenuNode {
 export function dedupeMenuNodes(nodes: MenuNode[]): MenuNode[] {
   const seen = new Set<string>();
   return nodes.filter((n) => {
-    if (seen.has(n.id)) return false;
-    seen.add(n.id);
+    // dot-1768: node zt có giá trị khác '1'/'true' là module ngừng dùng
+    // (endpoint trả module zt='1', ghi chú sidebar "đang dùng") -> bỏ;
+    // zt rỗng/thiếu là vắng mặt. Id trim khi dedupe (' id ' trùng 'id').
+    const zt = (n.zt ?? '').trim().toLowerCase();
+    if (zt !== '' && zt !== '1' && zt !== 'true') return false;
+    // dot-1797: id module là GUID — bản sao khác hoa/thường là cùng node
+    // (khớp org/mã khoa đã không phân biệt hoa-thường), giữ mục đầu.
+    const id = n.id.trim().toLowerCase();
+    if (seen.has(id)) return false;
+    seen.add(id);
     return true;
   });
 }
@@ -67,7 +75,15 @@ export function dedupeMenuNodes(nodes: MenuNode[]): MenuNode[] {
  * Nhóm xuất hiện theo thứ tự nhóm gốc đầu tiên gặp — không sắp xếp lại.
  */
 export function workspaceOf(rootName: string): string {
-  const n = rootName.toLowerCase();
+  // dot-1776: tên nhóm đã dịch có dấu ('Ngoại trú', 'Bệnh án', 'Dược')
+  // không chứa chuỗi không dấu nên rơi hết vào Quản trị; bỏ dấu + gộp
+  // khoảng trắng/dấu câu trước khi khớp, thứ tự quy tắc giữ nguyên.
+  const n = rootName
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, ' ');
   if (n.includes('ngoai tru')) return 'Khám ngoại trú';
   if (n.includes('noi tru')) return 'Nội trú';
   if (n.includes('vat tu') || n.includes('thuoc') || n.includes('duoc')) return 'Dược / Vật tư';
@@ -89,15 +105,27 @@ export interface WorkspaceGroup {
 
 /** Nhóm cây menu phẳng thành nhóm workspace; node mồ côi tách riêng. */
 export function groupMenuByWorkspace(nodes: MenuNode[]): { groups: WorkspaceGroup[]; orphans: MenuNode[] } {
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const roots = nodes.filter((n) => !n.parentId);
-  const orphans = nodes.filter((n) => n.parentId && !byId.has(n.parentId));
+  // dot-1768: parentId toàn khoảng trắng truthy thành node mồ côi thay vì
+  // gốc; parentId/id có khoảng trắng bao quanh không khớp nhau -> con bị
+  // tách mồ côi oan. Chuẩn hóa trim khi khớp (không đổi node gốc).
+  // dot-1797: parentId/id GUID khác hoa/thường vẫn là cha-con, không
+  // tách con thành mồ côi oan; node gốc giữ nguyên văn.
+  const parentOf = (n: MenuNode) => (n.parentId ?? '').trim().toLowerCase();
+  const roots = nodes.filter((n) => !parentOf(n));
+  const rootIds = new Set(roots.map((n) => n.id.trim().toLowerCase()));
+  // dot-1837: cây hiển thị chỉ 2 cấp (gốc + con trực tiếp) nên node cấp
+  // 3+, con của node mồ côi, node tự làm cha và chu trình cha-con trước
+  // đây không phải gốc/mồ côi/con của gốc -> biến mất khỏi sidebar dù
+  // total vẫn đếm. Mồ côi = có cha nhưng cha không phải gốc (gồm cha
+  // thiếu như cũ): mọi node hiện đúng 1 chỗ, không tự gắn nhóm khác.
+  const orphans = nodes.filter((n) => parentOf(n) && !rootIds.has(parentOf(n)));
   const childrenByParent = new Map<string, MenuNode[]>();
   for (const n of nodes) {
-    if (n.parentId && byId.has(n.parentId)) {
-      const arr = childrenByParent.get(n.parentId) ?? [];
+    const parentId = parentOf(n);
+    if (parentId && rootIds.has(parentId)) {
+      const arr = childrenByParent.get(parentId) ?? [];
       arr.push(n);
-      childrenByParent.set(n.parentId, arr);
+      childrenByParent.set(parentId, arr);
     }
   }
   const groups: WorkspaceGroup[] = [];
@@ -108,7 +136,7 @@ export function groupMenuByWorkspace(nodes: MenuNode[]): { groups: WorkspaceGrou
       g = { workspace, roots: [] };
       groups.push(g);
     }
-    g.roots.push({ node: root, children: childrenByParent.get(root.id) ?? [] });
+    g.roots.push({ node: root, children: childrenByParent.get(root.id.trim().toLowerCase()) ?? [] });
   }
   return { groups, orphans };
 }

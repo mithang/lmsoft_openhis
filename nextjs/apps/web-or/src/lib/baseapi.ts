@@ -19,6 +19,8 @@ import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
 import { dedupeMenuNodes, normalizeMenuNode, type MenuNode } from './menu';
+import { extractCqfsItems, extractItemDetailsItems, type CqfsItem } from './cyfs-dictionary';
+import { extractDepartmentItems } from './department-dictionary';
 import type { OperatorModel } from '@his-next/shared-types';
 
 /**
@@ -71,7 +73,11 @@ export async function checkPwd(username: string, passwordPlain: string) {
 
 /** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật (OR không có luồng nghiệp vụ nào dùng tới — xem ROUTE-INVENTORY.md §0). */
 export async function getMediUsageList(code?: string, yplx?: number) {
-  const req = DrugUsageRequestSchema.parse({ code: code ?? undefined, yplx: yplx ?? undefined });
+  // dot-1776: code toàn khoảng trắng gửi trần thành lọc mã '   ' -> 0 dòng;
+  // yplx NaN/Infinity/lẻ qua runtime làm DTO số nguyên upstream lỗi.
+  const cleanCode = code?.trim() ? code.trim() : undefined;
+  const cleanYplx = yplx !== undefined && Number.isInteger(yplx) ? yplx : undefined;
+  const req = DrugUsageRequestSchema.parse({ code: cleanCode, yplx: cleanYplx });
   return baseApi().post('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
 }
 
@@ -138,13 +144,19 @@ export async function getDepartList(operator?: SvcOperatorContext | null) {
 }
 
 export async function getSysUserPage(page: number, rows: number, keyword?: string, operator?: SvcOperatorContext | null) {
+  // dot-1776: bản sao ở baseapi còn lỗi dot-1768 đã sửa ở users.ts —
+  // keyword toàn khoảng trắng gửi trần -> vendor Contains('   ') 0 dòng;
+  // page/rows NaN/lẻ/<=0 qua runtime cho offset/limit không hợp lệ.
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
+  const safeRows = Number.isInteger(rows) && rows >= 1 ? rows : 1;
+  const cleanKeyword = keyword?.trim() ?? '';
   const req = OLPaginationSchema(QueryParamsBaseSchema).parse({
     order: 'asc',
     sort: 'Account',
-    offset: (page - 1) * rows,
-    limit: rows,
-    search: keyword ?? '',
-    queryParams: { keyword: keyword ?? '' },
+    offset: (safePage - 1) * safeRows,
+    limit: safeRows,
+    search: cleanKeyword,
+    queryParams: { keyword: cleanKeyword },
   });
   return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
 }
@@ -154,17 +166,23 @@ export async function getMenuList(operator: SvcOperatorContext) {
   // Session BFF chỉ có danh tính CheckPwd (không roleIdList): enrich vai trò
   // thật của người dùng đã đăng nhập qua BuildLoginStatusOpr bằng JWT dịch vụ
   // (mẫu web-sso dot-63), rồi mới xin menu theo vai trò — không menu giả.
+  // dot-1776: roleIdList chỉ chứa khoảng trắng truthy/length>0 chặn enrich
+  // vai trò thật rồi gửi role '   ' upstream; userId khoảng trắng qua ??
+  // che userId thật (cùng lỗi dot-1763 ở getMenuListbyAppId, đường này sót).
+  const cleanRoles = (roles?: string[] | null) =>
+    [...new Set((roles ?? []).map((r) => r?.trim()).filter((r): r is string => !!r))];
+  const operatorUserId = operator.userId?.trim() ? operator.userId.trim() : undefined;
   const full: SvcOperatorContext =
-    operator.roleIdList && operator.roleIdList.length > 0
+    cleanRoles(operator.roleIdList).length > 0
       ? operator
-      : operator.userId
-        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operator.userId, operator), OperatorModelSchema, auth)
+      : operatorUserId
+        ? await baseApi().post('/api/login/BuildLoginStatusOpr', svcEnvelope(operatorUserId, operator), OperatorModelSchema, auth)
         : operator;
   const req = MenuAuthRequestSchema.parse({
-    RoleIdList: full.roleIdList ?? [],
+    RoleIdList: cleanRoles(full.roleIdList),
     IsRoot: full.isRoot ?? false,
     IsAdministrator: full.isAdministrator ?? false,
-    UserId: full.userId ?? operator.userId ?? undefined,
+    UserId: (full.userId?.trim() ? full.userId.trim() : undefined) ?? operatorUserId,
     ValidLimit: true,
   });
   return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth);
@@ -187,9 +205,13 @@ export async function getMenuList(operator: SvcOperatorContext) {
  */
 export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuNode[]> {
   const token = await getUserToken(operator);
-  const userId = operator.userId ?? '';
+  // dot-1763: userId toàn khoảng trắng qua ??/guard rỗng, gửi trần upstream.
+  const userId = operator.userId?.trim() ?? '';
   if (!userId) throw new Error('Phiên đăng nhập thiếu mã người dùng');
-  const organizeId = operator.topOrganizeId ?? operator.organizeId ?? '';
+  // dot-1750: trim-pick, org toàn khoảng trắng không che org thật.
+  const organizeId = operator.topOrganizeId?.trim()
+    ? operator.topOrganizeId.trim()
+    : (operator.organizeId?.trim() ?? '');
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   const req = MenuAuthRequestSchema.parse({
     UserId: userId,
@@ -208,4 +230,70 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
 /** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, envelope AppId His.NextJS (mẫu verify dot-53). */
 export async function getRegAppList(operator?: SvcOperatorContext | null) {
   return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), z.array(z.object({}).passthrough()), await svcAuth(operator));
+}
+
+/**
+ * dot-1418: dictionary SysItem Type='cqfs' thật cho nhãn cyfs (residual
+ * dot-1403). BaseAPI `POST api/system/GetItemDetailsList` đã có sẵn
+ * (SystemController -> SysConfigDmnService.GetItemDetailsList: zt='1',
+ * OrganizeId in {'*', orgId}) — cùng nguồn top.clients.itemDetails gốc CIS
+ * lọc Type='cqfs'; không cần backend mới, không seed.
+ * Envelope đúng wire đã probe dot-121 (web-pds): {AppId:'His.NextJS',
+ * OrganizeId, Timestamp}, KHÔNG field Data; thiếu OrganizeId upstream trả
+ * lỗi nên org rỗng throw ngay tại BFF (không fallback org demo — dictionary
+ * phải theo org của session). JWT dịch vụ dot-160 (svc-nextjs/app-token
+ * His.NextJS -> HIS.BaseAPI). Chỉ trả mục cqfs ra ngoài, không lộ toàn bộ
+ * dictionary xuống browser.
+ */
+export async function getCqfsDictionary(organizeId: string): Promise<CqfsItem[]> {
+  const groups = await fetchItemDetailsGroups(organizeId);
+  return extractCqfsItems(groups ?? []);
+}
+
+/**
+ * dot-1556: dictionary SysItem Type='RelativeType' thật cho nhãn lxrgx
+ * (quan hệ người liên hệ là mã Code gốc Sett bindSelect
+ * itemDetails.getItems('RelativeType'), xem cyfs-dictionary.ts). Cùng
+ * nguồn/envelope/JWT/org-session như cqfs dot-1418; chỉ trả mục
+ * RelativeType ra ngoài, không lộ toàn bộ dictionary xuống browser.
+ */
+export async function getRelativeTypeDictionary(organizeId: string): Promise<CqfsItem[]> {
+  const groups = await fetchItemDetailsGroups(organizeId);
+  return extractItemDetailsItems(groups ?? [], 'RelativeType');
+}
+
+/**
+ * dot-1623: danh mục khoa thật cho join ks/DeptCode -> Name. Cùng wire
+ * getDepartList đã dùng trang chủ (envelope svcEnvelope Data='', JWT dịch
+ * vụ dot-160) nhưng org CHỈ từ session (rỗng throw, không fallback demo
+ * của svcOrganizeId) và lọc chặt organizeId thuộc org session vì vendor
+ * GetList bỏ qua OrganizeId, trả khoa mọi org (probe web-base-web/hosp).
+ * Chỉ trả {code, name}[] của org mình, không lộ khoa org khác.
+ */
+export async function getDepartmentDictionary(
+  sessionOrgIds: readonly (string | null | undefined)[],
+): Promise<CqfsItem[]> {
+  const orgs = sessionOrgIds.filter(
+    (o): o is string => typeof o === 'string' && o.trim() !== '',
+  );
+  if (orgs.length === 0) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  const rows = await baseApi().post(
+    '/api/organize/GetsysDepartList',
+    svcEnvelope('', { topOrganizeId: orgs[0] }),
+    z.array(z.object({}).passthrough()).nullable(),
+    await svcAuth({ topOrganizeId: orgs[0] }),
+  );
+  return extractDepartmentItems(rows ?? [], orgs);
+}
+
+/** Nhóm dictionary SysItem thô từ GetItemDetailsList (org session, không fallback demo). */
+async function fetchItemDetailsGroups(organizeId: string) {
+  const org = organizeId.trim();
+  if (!org) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  return baseApi().post(
+    '/api/system/GetItemDetailsList',
+    { AppId: 'His.NextJS', OrganizeId: org, Timestamp: formatDotNetTimestamp() },
+    z.array(z.object({}).passthrough()).nullable(),
+    await svcAuth({ topOrganizeId: org }),
+  );
 }

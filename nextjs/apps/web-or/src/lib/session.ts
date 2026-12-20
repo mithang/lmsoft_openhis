@@ -33,26 +33,46 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
 
 /** Lấy session + sliding expiry. Trả null nếu không có/hết hạn. */
 export function getSession(id: string | undefined | null): OperatorModel | null {
-  if (!id) return null;
-  const rec = store.get(id);
+  // dot-1859: cookie session đệm khoảng trắng tra trần trượt phiên sống
+  // (401/redirect oan, middleware thấy cookie truthy nên không adopt SSO)
+  // — bản sao sót trim token SSO dot-1845; id toàn khoảng trắng = vắng.
+  const cleanId = id?.trim();
+  if (!cleanId) return null;
+  const rec = store.get(cleanId);
   if (!rec) return null;
-  if (rec.expiresAt < Date.now()) { store.delete(id); return null; }
+  if (rec.expiresAt < Date.now()) { store.delete(cleanId); return null; }
   rec.expiresAt = Date.now() + SESSION_TTL_MS;
   return rec.operator;
 }
 
 export function destroySession(id: string | undefined | null): void {
-  if (id) store.delete(id);
+  // dot-1859: cùng trim như getSession — logout với cookie đệm khoảng
+  // trắng trước đây không xóa được phiên phía server (còn dùng lại được
+  // tới hết hạn nếu cookie bị phát lại).
+  const cleanId = id?.trim();
+  if (cleanId) store.delete(cleanId);
+}
+
+/**
+ * dot-1902: NODE_ENV đệm khoảng trắng/khác hoa-thường (dán từ
+ * .env/compose, cùng lớp trim env dot-1879/1885/1894 còn sót ở
+ * session.ts — verify dot-1894 mục 3 ghi nhận so sánh này) trước đây
+ * so khớp trần nên production thật mất thuộc tính Secure của cookie
+ * phiên; header xóa cookie lúc logout cũng thiếu Secure nên không
+ * khớp thuộc tính cookie đã phát ở production. Trim + không phân
+ * biệt hoa/thường cho giá trị enum này, dùng chung cả phát/xóa;
+ * development/test/thiếu env giữ nguyên không Secure (HTTP loopback).
+ */
+function secureCookieAttr(): string {
+  return process.env.NODE_ENV?.trim().toLowerCase() === 'production'
+    ? '; Secure'
+    : '';
 }
 
 export function sessionCookieHeader(id: string, expiresAt: number): string {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}${secure}`;
+  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}${secureCookieAttr()}`;
 }
 
 export function clearSessionCookieHeader(): string {
-  // dot-537 (carry dot-519): clear-cookie phải mang Secure ở production như
-  // set-cookie, nếu không trình duyệt có thể từ chối xóa cookie Secure qua HTTP.
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
+  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureCookieAttr()}`;
 }

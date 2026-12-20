@@ -89,13 +89,14 @@ export type UserSortKey = keyof typeof USER_SORT_FIELDS;
 /** Chỉ `Account` đã verify sống (probe asc/desc); các key còn lại là tên
  * property trong projection SysUserVO của vendor (đọc code, chưa probe live). */
 export function resolveVendorSort(sort: string | null | undefined): string {
-  // dot-537 (carry dot-519): chỉ nhận key own-property — tra trực tiếp
-  // USER_SORT_FIELDS[key] với key prototype ('constructor', 'toString',
-  // '__proto__'...) trả hàm/object kế thừa thay vì fallback 'Account'.
-  const key = sort ?? 'account';
-  return Object.hasOwn(USER_SORT_FIELDS, key)
-    ? USER_SORT_FIELDS[key as UserSortKey]
-    : USER_SORT_FIELDS.account;
+  // dot-1768: UI gửi sort='Account' (hoa) còn map khóa camelCase nên chỉ
+  // đúng nhờ fallback Account; 'Name'/'departmentcode' bị lặng lẽ đổi
+  // thành Account. Khớp khóa trim/không phân biệt hoa-thường, lạ -> Account.
+  const key = (sort ?? '').trim().toLowerCase();
+  const hit = (Object.keys(USER_SORT_FIELDS) as UserSortKey[]).find(
+    (k) => k.toLowerCase() === key,
+  );
+  return hit ? USER_SORT_FIELDS[hit] : USER_SORT_FIELDS.account;
 }
 
 export interface SysUserPageOptions {
@@ -123,7 +124,10 @@ export function buildSysUserPageBody(
   opts: SysUserPageOptions,
 ): Record<string, unknown> {
   const queryParams: Record<string, unknown> = {};
-  if (opts.keyword) queryParams['keyword'] = opts.keyword;
+  // dot-1768: keyword toàn khoảng trắng truthy bị gửi trần -> vendor
+  // Contains('   ') trả 0 dòng thay vì không lọc; trim, rỗng thì bỏ.
+  const keyword = opts.keyword?.trim();
+  if (keyword) queryParams['keyword'] = keyword;
   return {
     AppId: BFF_APP_ID,
     OrganizeId: organizeId,
@@ -132,7 +136,9 @@ export function buildSysUserPageBody(
       offset: opts.offset,
       limit: opts.limit,
       sort: resolveVendorSort(opts.sort),
-      order: opts.order ?? 'asc',
+      // dot-1768: vendor order != "asc" -> Desc, nên 'ASC'/' asc ' qua
+      // runtime (cast) sẽ sắp ngược; chuẩn hóa trim/hoa-thường.
+      order: opts.order?.trim().toLowerCase() === 'desc' ? 'desc' : 'asc',
       queryParams,
     },
   };
@@ -142,7 +148,10 @@ export function buildSysUserPageBody(
  * Session login chỉ lưu topOrganizeId; dot-55 đã verify topOrganizeId của
  * user demo = org demo 6d5752a7-234a-403e-aa1c-df8b45d3469f. */
 export function resolveUserOrganizeId(operator: OperatorModel): string {
-  return operator.topOrganizeId ?? operator.organizeId ?? '';
+  // dot-1750: ?? cũ để topOrganizeId toàn khoảng trắng che organizeId thật
+  // rồi fetchSysUserPage throw thiếu cơ sở dù session có org.
+  if (operator.topOrganizeId?.trim()) return operator.topOrganizeId.trim();
+  return operator.organizeId?.trim() ?? '';
 }
 
 /**
@@ -175,7 +184,9 @@ export function filterByDepartmentCode<T extends { departmentCode?: string | nul
   const want = departmentCode.trim().toLowerCase();
   if (!want) return rows;
   return rows.filter(
-    (r) => typeof r.departmentCode === 'string' && r.departmentCode.toLowerCase() === want,
+    // dot-1768: departmentCode dòng có khoảng trắng bao quanh không khớp
+    // want đã trim -> user bị loại oan khi lọc khoa.
+    (r) => typeof r.departmentCode === 'string' && r.departmentCode.trim().toLowerCase() === want,
   );
 }
 

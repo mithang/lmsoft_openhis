@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { operatorShellText } from '@/lib/or-lookup';
 import { requireOperator } from '@/lib/require-operator';
 import { MauPhiClient } from './Client';
 
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export default async function ChargeTemplatePage() {
   const operator = await requireOperator();
   return (
-    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+    <Shell userCode={operatorShellText(operator.userCode, operator.userName)}>
       <MauPhiClient />
     </Shell>
   );

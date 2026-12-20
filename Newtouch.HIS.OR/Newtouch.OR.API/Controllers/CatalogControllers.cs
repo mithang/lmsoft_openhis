@@ -31,7 +31,9 @@ namespace Newtouch.OR.API.Controllers
             {
                 var pagination = ParityPaging.ToPagination(r);
                 var list = _repo.GetPagintionList(pagination, r.keyword, r.OrganizeId);
-                resp.data = new { rows = list, page = 1, records = 1, total = 1 };
+                // dot-1682: records/total hardcode 1/1 lam FE hien tong 1 dong;
+                // dung PageResult nhu GetPagintionList ke ben (cung repo/pagination).
+                resp.data = ParityPaging.PageResult(list, pagination);
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -55,7 +57,11 @@ namespace Newtouch.OR.API.Controllers
         {
             var response = CommonExecute<ParityRequest, DefaultResponse>((r, resp) =>
             {
-                resp.data = _repo.FindEntity(r.keyValue);
+                // dot-1689: GetFormJson truoc day FindEntity(keyValue) khong
+                // loc co so/hieu luc nen doc duoc ban ghi co so khac/da xoa
+                // neu biet Id; dung predicate nhu DeleteData cung controller
+                // (Id + OrganizeId session + zt=1). Chi doc.
+                resp.data = _repo.FindEntity(p => p.Id == r.keyValue && p.OrganizeId == r.OrganizeId && p.zt == "1");
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -110,7 +116,9 @@ namespace Newtouch.OR.API.Controllers
             {
                 var pagination = ParityPaging.ToPagination(r);
                 var list = _repo.GetPagintionList(pagination, r.keyword, r.OrganizeId);
-                resp.data = new { rows = list, page = 1, records = 1, total = 1 };
+                // dot-1682: records/total hardcode 1/1 lam FE hien tong 1 dong;
+                // dung PageResult nhu GetPagintionList ke ben (cung repo/pagination).
+                resp.data = ParityPaging.PageResult(list, pagination);
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -134,7 +142,11 @@ namespace Newtouch.OR.API.Controllers
         {
             var response = CommonExecute<ParityRequest, DefaultResponse>((r, resp) =>
             {
-                resp.data = _repo.FindEntity(r.keyValue);
+                // dot-1689: GetFormJson truoc day FindEntity(keyValue) khong
+                // loc co so/hieu luc nen doc duoc ban ghi co so khac/da xoa
+                // neu biet Id; dung predicate nhu DeleteData cung controller
+                // (Id + OrganizeId session + zt=1). Chi doc.
+                resp.data = _repo.FindEntity(p => p.Id == r.keyValue && p.OrganizeId == r.OrganizeId && p.zt == "1");
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -189,7 +201,9 @@ namespace Newtouch.OR.API.Controllers
             {
                 var pagination = ParityPaging.ToPagination(r);
                 var list = _repo.GetPagintionList(pagination, r.keyword, r.OrganizeId);
-                resp.data = new { rows = list, page = 1, records = 1, total = 1 };
+                // dot-1682: records/total hardcode 1/1 lam FE hien tong 1 dong;
+                // dung PageResult nhu GetPagintionList ke ben (cung repo/pagination).
+                resp.data = ParityPaging.PageResult(list, pagination);
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -213,7 +227,11 @@ namespace Newtouch.OR.API.Controllers
         {
             var response = CommonExecute<ParityRequest, DefaultResponse>((r, resp) =>
             {
-                resp.data = _repo.FindEntity(r.keyValue);
+                // dot-1689: GetFormJson truoc day FindEntity(keyValue) khong
+                // loc co so/hieu luc nen doc duoc ban ghi co so khac/da xoa
+                // neu biet Id; dung predicate nhu DeleteData cung controller
+                // (Id + OrganizeId session + zt=1). Chi doc.
+                resp.data = _repo.FindEntity(p => p.Id == r.keyValue && p.OrganizeId == r.OrganizeId && p.zt == "1");
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -268,7 +286,9 @@ namespace Newtouch.OR.API.Controllers
             {
                 var pagination = ParityPaging.ToPagination(r);
                 var list = _repo.GetPagintionList(pagination, r.keyword, r.OrganizeId);
-                resp.data = new { rows = list, page = 1, records = 1, total = 1 };
+                // dot-1682: records/total hardcode 1/1 lam FE hien tong 1 dong;
+                // dung PageResult nhu GetPagintionList ke ben (cung repo/pagination).
+                resp.data = ParityPaging.PageResult(list, pagination);
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -292,7 +312,11 @@ namespace Newtouch.OR.API.Controllers
         {
             var response = CommonExecute<ParityRequest, DefaultResponse>((r, resp) =>
             {
-                resp.data = _repo.FindEntity(r.keyValue);
+                // dot-1689: GetFormJson truoc day FindEntity(keyValue) khong
+                // loc co so/hieu luc nen doc duoc ban ghi co so khac/da xoa
+                // neu biet Id; dung predicate nhu DeleteData cung controller
+                // (Id + OrganizeId session + zt=1). Chi doc.
+                resp.data = _repo.FindEntity(p => p.Id == r.keyValue && p.OrganizeId == r.OrganizeId && p.zt == "1");
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -347,7 +371,9 @@ namespace Newtouch.OR.API.Controllers
             {
                 var pagination = ParityPaging.ToPagination(r);
                 var list = _repo.GetPagintionList(pagination, r.keyword, r.OrganizeId);
-                resp.data = new { rows = list, page = 1, records = 1, total = 1 };
+                // dot-1682: records/total hardcode 1/1 lam FE hien tong 1 dong;
+                // dung PageResult nhu GetPagintionList ke ben (cung repo/pagination).
+                resp.data = ParityPaging.PageResult(list, pagination);
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);
@@ -371,7 +397,11 @@ namespace Newtouch.OR.API.Controllers
         {
             var response = CommonExecute<ParityRequest, DefaultResponse>((r, resp) =>
             {
-                resp.data = _repo.FindEntity(r.keyValue);
+                // dot-1689: GetFormJson truoc day FindEntity(keyValue) khong
+                // loc co so/hieu luc nen doc duoc ban ghi co so khac/da xoa
+                // neu biet Id; dung predicate nhu DeleteData cung controller
+                // (Id + OrganizeId session + zt=1). Chi doc.
+                resp.data = _repo.FindEntity(p => p.Id == r.keyValue && p.OrganizeId == r.OrganizeId && p.zt == "1");
                 resp.code = ResponseResultCode.SUCCESS;
             }, req);
             return CreateResponse(response);

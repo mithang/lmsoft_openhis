@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { firstNonEmptyText, plainCellText } from '@/lib/or-lookup';
 
 /**
  * Bảng nhân viên chỉ-đọc qua BFF GET /api/nhan-vien (API.Manage
@@ -30,8 +31,10 @@ interface ListResponse {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1556: helper chung plainCellText (dot-1551) — text() cục bộ cũ
+  // lọt toàn khoảng trắng, lệch 2 trang người dùng đã sửa; giá trị thật
+  // giữ nguyên văn, chỉ hiển thị.
+  return plainCellText(v);
 }
 
 export function StaffClient() {
@@ -53,9 +56,12 @@ export function StaffClient() {
       const r = await fetch(`/api/nhan-vien${qs ? `?${qs}` : ''}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+        // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback 401/HTTP.
         throw new Error(
-          body?.error ??
-            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          firstNonEmptyText(
+            body?.error,
+            r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
+          ),
         );
       }
       setRows(body.data);
@@ -130,7 +136,7 @@ export function StaffClient() {
             { key: 'name', header: 'Họ tên', render: (r: StaffRow) => text(r.name) },
             { key: 'position', header: 'Chức vụ / vị trí', render: (r: StaffRow) => text(r.position) },
             { key: 'title', header: 'Chức danh', render: (r: StaffRow) => text(r.title) },
-            { key: 'deptRole', header: 'Vai trò khoa (LIS)', render: (r: StaffRow) => text(r.deptRole) },
+            { key: 'deptRole', header: 'Vai trò khoa', render: (r: StaffRow) => text(r.deptRole) },
             { key: 'hisCode', header: 'Mã HIS', render: (r: StaffRow) => <span className="font-mono text-[13px]">{text(r.hisCode)}</span> },
             { key: 'phone', header: 'Điện thoại', render: (r: StaffRow) => text(r.phone) },
           ]}

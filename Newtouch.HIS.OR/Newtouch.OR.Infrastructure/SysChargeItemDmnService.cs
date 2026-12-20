@@ -27,6 +27,12 @@ namespace Newtouch.OR.ManageSystem.DomainServices
         /// <returns></returns>
         public IList<SysChargeTemplateGridVO> Search(Pagination pagination, string keyword,string ks, string organizeId)
         {
+            // dot-1698: join xm/sfxm truoc day khong loc zt nen zje cong
+            // ca khoan da xoa (sua mau phi dat zt='0' cho item cu roi
+            // insert item moi zt='1', GetChargeTemplateChargeItemList loc
+            // a.zt='1' va b.zt='1') -> Tong so tien nhan doi sau moi lan
+            // sua. Loc zt o join (left join giu mau khong con khoan hieu
+            // luc). Chi doc, khong dung form Luu mau phi.
             var sql = @"SELECT  SUM(ISNULL(sfxm.dj, '0.00') * ISNULL(xm.sl, 0)) zje ,
         mb.sfmb ,
         mb.sfmbbh ,
@@ -36,8 +42,8 @@ namespace Newtouch.OR.ManageSystem.DomainServices
         mb.ks ,
         mb.CreateTime
 FROM    [NewtouchHIS_Sett].dbo.xt_sfmb(NOLOCK) mb
-       LEFT JOIN [NewtouchHIS_Sett].dbo.xt_sfmbxm xm ON xm.sfmbbh = mb.sfmbbh AND xm.OrganizeId = mb.OrganizeId
-        LEFT JOIN NewtouchHIS_Base.dbo.V_S_xt_sfxm sfxm ON sfxm.sfxmCode = xm.sfxm AND sfxm.OrganizeId = xm.OrganizeId
+       LEFT JOIN [NewtouchHIS_Sett].dbo.xt_sfmbxm xm ON xm.sfmbbh = mb.sfmbbh AND xm.OrganizeId = mb.OrganizeId AND xm.zt = '1'
+        LEFT JOIN NewtouchHIS_Base.dbo.V_S_xt_sfxm sfxm ON sfxm.sfxmCode = xm.sfxm AND sfxm.OrganizeId = xm.OrganizeId AND sfxm.zt = '1'
 WHERE mb.OrganizeId = @orgId and mb.zt='1' and mb.ks=@ks
 and exists(select 1 from [NewtouchHIS_Base].dbo.V_S_Sys_Department d with(nolock) where mb.ks=d.code  and mb.organizeid =d.organizeid and d.zt='1')";
             var pars = new List<SugarParameter>();
@@ -274,9 +280,11 @@ a.kflb ,
 a.zll ,
 a.zxcs ,
 a.zxks, a.yzpc,
-a.bw
+a.bw,
+sfdl.dlmc sfdlmc
 from [NewtouchHIS_Sett].[dbo].xt_sfmbxm(nolock) a
 left join NewtouchHIS_Base.[dbo].V_S_xt_sfxm b on a.sfxm = b.sfxmCode and b.OrganizeId = @orgId
+left join NewtouchHIS_Base.[dbo].V_S_xt_sfdl(nolock) sfdl on sfdl.dlCode = b.sfdlCode and sfdl.OrganizeId = @orgId and sfdl.zt = '1'
                 where a.OrganizeId = @orgId and a.sfmbbh = @sfmbbh
                 and a.zt = '1' and b.zt = '1'";
             return this.FindList<SysChargeItemTemplateVO>(sql, new[] { new SugarParameter("@sfmbbh", sfmbbh)
@@ -286,14 +294,20 @@ left join NewtouchHIS_Base.[dbo].V_S_xt_sfxm b on a.sfxm = b.sfxmCode and b.Orga
         public SysChargeTemplateInfoVM GetSysChargeTemplateInfo(string keyValue,string orgId)
         {
             //Danh sách khoản thu phí
-            string sql = @"select sfmbbh,OrganizeId,sfmb,sfmbmc,ks,px,zt 
+            // dot-1674: them mzzybz,kffw (DTO byte non-nullable; thieu select thi payload luon 0 -> FE hien Chung/Toan vien gia cho moi mau, grid Search select mb.mzzybz that, writer insert xt_sfmb co 2 cot nay).
+            // dot-1689: orgId truoc day khong duoc dung (caller API/Web deu
+            // truyen OrganizeId session) nen biet sfmbbh la doc duoc mau phi
+            // co so khac, SysList lai lay theo OrganizeId cua mau do. Loc
+            // dung co so nhu GetChargeTemplateChargeItemList/Search. Chi doc.
+            string sql = @"select sfmbbh,OrganizeId,sfmb,sfmbmc,mzzybz,kffw,ks,px,zt
 from [NewtouchHIS_Sett].[dbo].xt_sfmb with(nolock)
-where sfmbbh=@Id
+where sfmbbh=@Id and OrganizeId=@orgId
             ";
 
             var templateEntity = this.FindList<SysChargeTemplateDto>(sql, new SugarParameter[]
             {
-                new SugarParameter("@Id",keyValue), 
+                new SugarParameter("@Id",keyValue),
+                new SugarParameter("@orgId",orgId),
             }).FirstOrDefault();
             
             if (templateEntity == null || string.IsNullOrWhiteSpace(keyValue) || templateEntity.OrganizeId == null)

@@ -4,10 +4,14 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
+import { firstNonEmptyText } from '@/lib/or-lookup';
+import { resolveSafeNextPath, resolveSsoLoginUrl } from '@/lib/safe-next';
 
-const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
+// dot-1885: trim/trắng=mặc định/strip '/' cuối như env server dot-1879
+// (fix-forward dot-1879-verify) — helper thuần lib/safe-next.
+const SSO_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
 
-export function LoginForm() {
+export function LoginForm({ initialNext }: { initialNext?: string } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [username, setUsername] = useState('');
@@ -26,14 +30,27 @@ export function LoginForm() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        // dot-1852: validate đã trim (dot-321) nhưng gửi nguyên văn —
+        // tài khoản dán kèm khoảng trắng đăng nhập hỏng oan; trim tên
+        // đăng nhập, mật khẩu giữ nguyên văn tuyệt đối.
+        body: JSON.stringify({ username: username.trim(), password }),
       });
       const json = (await res.json()) as { ok: boolean; error?: string };
       if (!json.ok) {
-        setError(json.error ?? 'Đăng nhập thất bại');
+        // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback, '' còn
+        // falsy nên không hiện lỗi nào -> firstNonEmptyText (dot-1615).
+        setError(firstNonEmptyText(json.error, 'Đăng nhập thất bại'));
         return;
       }
-      router.push(searchParams.get('next') ?? '/');
+      // dot-1852: `?next=` nguyên văn là open-redirect (https://evil,
+      // //evil, /\evil) — bản sao sót luật resolveAdoptTarget phía adopt
+      // (không dùng được ở client vì sso-adopt kéo ioredis); dùng helper
+      // thuần dùng chung lib/safe-next.
+      // dot-1923: `initialNext` do trang /login giải sẵn từ header nội
+      // bộ `x-login-next` (deep link bị rewrite, query gốc thuộc trang
+      // đích) với fallback `?next=`; chỉ khi không có prop mới đọc
+      // query tại client như cũ. Vẫn qua resolveSafeNextPath lần nữa.
+      router.push(resolveSafeNextPath(initialNext ?? searchParams.get('next')));
       router.refresh();
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');

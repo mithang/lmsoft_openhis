@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ApiError } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
 import {
-  DEMO_ORGANIZE_ID,
   getChargeItemPage,
   mzzybzLabel,
   type CatalogPage,
@@ -42,7 +41,7 @@ export interface ChargeItemRow {
   price: number | null;
   /** zfbl — tỉ lệ tự trả. */
   selfPayRatio: number | null;
-  /** zfxz — tính chất tự trả (mã gốc). */
+  /** zfxz — tính chất tự trả (mã gốc; nhãn hiển thị qua selfPayKindLabel dot-1497). */
   selfPayKind: string | null;
   /** mzzybz đã đổi nhãn ngoại/nội trú. */
   scopeLabel: string;
@@ -53,26 +52,33 @@ function clean(v: string | null | undefined): string | null {
   return s ? s : null;
 }
 
+/** dot-1768: NaN/Infinity là typeof number nhưng không phải giá/id thật. */
+function finiteNum(v: number | null | undefined): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
 /** Chuẩn hóa 1 dòng SysChargeItemVO → ChargeItemRow (field lạ bị loại, rỗng → null). */
 export function normalizeChargeItem(raw: ChargeItem): ChargeItemRow {
   return {
-    id: typeof raw.sfxmId === 'number' ? raw.sfxmId : null,
+    id: finiteNum(raw.sfxmId),
     code: clean(raw.sfxmCode),
     name: clean(raw.sfxmmc),
     categoryCode: clean(raw.sfdlCode),
     categoryName: clean(raw.dllx),
     unit: clean(raw.dw),
-    price: typeof raw.dj === 'number' ? raw.dj : null,
-    selfPayRatio: typeof raw.zfbl === 'number' ? raw.zfbl : null,
+    price: finiteNum(raw.dj),
+    selfPayRatio: finiteNum(raw.zfbl),
     selfPayKind: clean(raw.zfxz),
     scopeLabel: mzzybzLabel(clean(raw.mzzybz)),
   };
 }
 
-/** OrganizeId gửi upstream: org của user trong session; thiếu → demo org (như staff dot-125). */
+/** OrganizeId gửi upstream: org của user trong session (trim, top trước).
+ * dot-1750: thiếu org -> '' fail-closed như dictionary dot-1418/1556,
+ * KHÔNG fallback org demo (đọc hạng mục phí cơ sở khác). */
 export function resolveChargeOrganizeId(operator: OperatorModel): string {
-  const org = operator.topOrganizeId?.trim() ? operator.topOrganizeId : operator.organizeId;
-  return org?.trim() ? org : DEMO_ORGANIZE_ID;
+  if (operator.topOrganizeId?.trim()) return operator.topOrganizeId.trim();
+  return operator.organizeId?.trim() ?? '';
 }
 
 export interface ChargeItemPageResult {
@@ -88,7 +94,9 @@ export async function fetchChargeItemPage(
   operator: OperatorModel,
   opts: { keyword: string; page: number; pageSize: number },
 ): Promise<ChargeItemPageResult> {
-  const page: CatalogPage<ChargeItem> = await getChargeItemPage(resolveChargeOrganizeId(operator), opts);
+  const organizeId = resolveChargeOrganizeId(operator);
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  const page: CatalogPage<ChargeItem> = await getChargeItemPage(organizeId, opts);
   return {
     rows: page.rows.map(normalizeChargeItem),
     total: page.total,

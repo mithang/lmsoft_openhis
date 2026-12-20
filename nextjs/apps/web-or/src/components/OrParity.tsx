@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { actionSuccessText, columnCellText, firstNonEmptyText, gridPageRows, isEmptyCellValue, lookupNestedRows, lookupObjectRows, resolveSelectDisplay, trimmedFieldValues, type LookupNestedSection } from '@/lib/or-lookup';
+import type { CatalogOption } from '@/lib/or-catalog-options';
 
 /**
  * dot-152 — component parity OR: gọi BFF /api/or/parity (allowlist) tới
@@ -24,18 +26,56 @@ export async function callParity<T = unknown>(
     | { ok: boolean; data?: T; error?: string }
     | null;
   if (!res.ok || !json?.ok) {
-    throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
+    // dot-1634: error toàn khoảng trắng qua || (truthy) chặn fallback HTTP.
+    throw new Error(firstNonEmptyText(json?.error, `máy chủ trả HTTP ${res.status}`));
   }
   return json.data as T;
 }
 
+/**
+ * dot-1528/dot-1586: tải danh mục selector gốc (GetAneslist/GetRoomlist/
+ * Getbqlist/GetStafflist,
+ * allowlist sẵn có) cho form/filter. Không gửi code lọc: service gốc lọc
+ * exact-match theo code khi có code, bindSelect gốc tải toàn danh mục.
+ * Chưa tải/lỗi tải -> null để catalogField fallback nhập mã tay.
+ */
+export function useCatalogOptions(
+  endpoint: string,
+  parse: (data: unknown) => CatalogOption[] | null,
+): CatalogOption[] | null {
+  const [options, setOptions] = useState<CatalogOption[] | null>(null);
+  const parseRef = useRef(parse);
+  parseRef.current = parse;
+  useEffect(() => {
+    let alive = true;
+    callParity(endpoint, {})
+      .then((data) => {
+        if (alive) setOptions(parseRef.current(data));
+      })
+      .catch(() => {
+        if (alive) setOptions(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [endpoint]);
+  return options;
+}
+
 export function cell(v: unknown, key?: string): string {
-  return formatCellValue(v, key);
+  // dot-1634: formatCellValue chỉ chặn '' nên chuỗi toàn khoảng trắng
+  // hiện trắng và []/{} hiện JSON thô; guard rỗng dot-1424/1445 tại
+  // cell() (DataTable đã guard qua columnCellText, scalar result chưa).
+  return isEmptyCellValue(v) ? '—' : formatCellValue(v, key);
 }
 
 export interface Column {
   key: string;
   label: string;
+  /** dot-1403: formatter hiển thị riêng của cột (vd nhãn enum Pat); không khai -> cell mặc định. */
+  format?: (value: unknown) => string;
+  /** dot-1649: rỗng là trạng thái nghiệp vụ chắc chắn (left join gốc) -> formatter quyết thay guard '—' dot-1424; xem or-lookup. */
+  formatEmpty?: boolean;
 }
 
 export interface Field {
@@ -78,9 +118,15 @@ function FieldControl({ f, value, onChange, required }: {
   f: Field; value: string; onChange: (v: string) => void; required?: boolean;
 }) {
   if (f.type === 'select') {
+    // dot-1961: mã gõ tay trước khi danh mục tải xong không khớp
+    // option nào thì select hiện trống mà state vẫn gửi mã đó —
+    // resolveSelectDisplay hiện đúng giá trị đang giữ (khớp
+    // trim/hoa-thường hiện tên danh mục, mã lạ hiện chưa xác minh),
+    // state/payload/filter không đổi.
+    const { options, displayValue } = resolveSelectDisplay(f.options ?? [], value);
     return (
-      <select className={inputCls} required={required} value={value} onChange={(e) => onChange(e.target.value)}>
-        {(f.options ?? []).map((o) => (
+      <select className={inputCls} required={required} value={displayValue} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
       </select>
@@ -122,7 +168,7 @@ export function DataTable({ columns, rows }: { columns: Column[]; rows: Row[] })
             <tr key={String(r.Id ?? r.id ?? i)} className="border-b border-slate-100">
               {columns.map((c) => (
                 <td key={c.key} className="px-2 py-2 align-top">
-                  {cell(r[c.key], c.key)}
+                  {columnCellText(c, r[c.key], cell)}
                 </td>
               ))}
             </tr>
@@ -171,6 +217,13 @@ export function GridPanel({
   pageSize?: number;
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => initialValues(filters));
+  // dot-1933: bộ lọc ĐÃ áp dụng (lần load gần nhất) tách khỏi ô nhập
+  // đang gõ dở — phân trang/Tải lại trước đây load(values, ...) nên sửa
+  // filter chưa bấm Tìm rồi bấm Trang sau là nhảy sang trang 2 của bộ
+  // lọc mới (bỏ qua trang 1, total đổi giữa chừng), lệch mẫu
+  // appliedKeyword/appliedQ ở Users/Staff/DrugUsage. Chỉ submit Tìm
+  // (và load đầu) mới cập nhật appliedValues qua load().
+  const [appliedValues, setAppliedValues] = useState<Record<string, string>>(() => initialValues(filters));
   const [grid, setGrid] = useState<GridData | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -180,12 +233,17 @@ export function GridPanel({
   const load = useCallback(
     async (vals: Record<string, string>, p: number) => {
       const seq = ++seqRef.current;
+      setAppliedValues(vals);
       setLoading(true);
       setError(null);
       try {
+        // dot-1805: filter đọc đệm khoảng trắng gửi trần upstream
+        // (keyword '   '/mã ' abc ' lọc 0 dòng oan) -> trim trước
+        // buildParams; ActionForm ghi không qua đường này.
+        const cleanVals = trimmedFieldValues(vals);
         const params = buildParams
-          ? buildParams(vals, p)
-          : { ...vals, page: p, rows: pageSize };
+          ? buildParams(cleanVals, p)
+          : { ...cleanVals, page: p, rows: pageSize };
         const data = await callParity(endpoint, params);
         if (seq !== seqRef.current) return;
         setGrid(normalize(data));
@@ -243,23 +301,24 @@ export function GridPanel({
           <p className="mt-3 text-sm text-slate-500">
             Tổng {grid.records || grid.total} dòng — trang {page}/{totalPages}
           </p>
-          <DataTable columns={columns} rows={grid.rows} />
+          {/* dot-1682: endpoint tra toan bo dong thi slice theo trang; server-paged giu nguyen. */}
+          <DataTable columns={columns} rows={gridPageRows(grid.rows, page, pageSize, grid.records || grid.total)} />
           <div className="mt-3 flex gap-2">
             <button
               className={btnGhostCls}
               disabled={loading || page <= 1}
-              onClick={() => void load(values, page - 1)}
+              onClick={() => void load(appliedValues, page - 1)}
             >
               Trang trước
             </button>
             <button
               className={btnGhostCls}
               disabled={loading || page >= totalPages}
-              onClick={() => void load(values, page + 1)}
+              onClick={() => void load(appliedValues, page + 1)}
             >
               Trang sau
             </button>
-            <button className={btnGhostCls} disabled={loading} onClick={() => void load(values, page)}>
+            <button className={btnGhostCls} disabled={loading} onClick={() => void load(appliedValues, page)}>
               Tải lại
             </button>
           </div>
@@ -311,11 +370,9 @@ export function ActionForm({
               endpoint,
               buildParams(values),
             );
-            setMessage(
-              [data?.message, data?.applyno ? `Số đơn: ${data.applyno}` : '', data?.ssxh ? `Số đăng ký: ${data.ssxh}` : '']
-                .filter(Boolean)
-                .join(' — ') || 'Thao tác thành công.',
-            );
+            // dot-1615: phần message/số đơn/số đăng ký rỗng/toàn khoảng
+            // trắng bị bỏ thay vì lọt qua filter(Boolean).
+            setMessage(actionSuccessText(data?.message, data?.applyno, data?.ssxh));
             onSuccess?.();
           } catch (err) {
             setError(friendlyErrorMessage(err, 'Thao tác thất bại'));
@@ -358,12 +415,15 @@ export function LookupPanel({
   fields,
   buildParams,
   columns,
+  nestedSections,
 }: {
   title: string;
   endpoint: string;
   fields: Field[];
   buildParams: (values: Record<string, string>) => Record<string, unknown>;
   columns?: Column[];
+  /** dot-1371: mảng lồng nghiệp vụ (ss/SysList) hiện thành bảng con whitelist. */
+  nestedSections?: LookupNestedSection[];
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => initialValues(fields));
   const [result, setResult] = useState<unknown>(null);
@@ -384,7 +444,9 @@ export function LookupPanel({
           setError(null);
           setResult(null);
           try {
-            setResult(await callParity(endpoint, buildParams(values)));
+            // dot-1805: khóa tra cứu đệm khoảng trắng (keyValue/zyh
+            // ' abc ') khớp trần upstream -> không thấy bản ghi oan.
+            setResult(await callParity(endpoint, buildParams(trimmedFieldValues(values))));
           } catch (err) {
             setError(friendlyErrorMessage(err, 'Không tra cứu được'));
           } finally {
@@ -420,15 +482,31 @@ export function LookupPanel({
               rows={result as Row[]}
             />
           ) : typeof result === 'object' ? (
-            <DataTable
-              columns={[
-                { key: 'field', label: 'Trường' },
-                { key: 'value', label: 'Giá trị' },
-              ]}
-              rows={Object.entries(result as Row)
-                .filter(([, v]) => v !== null && v !== '' && typeof v !== 'object')
-                .map(([k, v]) => ({ field: fieldLabel(k), value: cell(v, k) }))}
-            />
+            <>
+              <DataTable
+                columns={[
+                  { key: 'field', label: 'Trường' },
+                  { key: 'value', label: 'Giá trị' },
+                ]}
+                rows={
+                  columns
+                    ? lookupObjectRows(result as Row, columns, cell)
+                    : Object.entries(result as Row)
+                        .filter(([, v]) => !isEmptyCellValue(v) && typeof v !== 'object')
+                        .map(([k, v]) => ({ field: fieldLabel(k), value: cell(v, k) }))
+                }
+              />
+              {(nestedSections ?? []).map((section) => {
+                const rows = lookupNestedRows(result as Row, section);
+                if (rows.length === 0) return null;
+                return (
+                  <div key={section.key} className="mt-4">
+                    <h3 className="text-sm font-semibold text-slate-900">{section.title}</h3>
+                    <DataTable columns={section.columns} rows={rows} />
+                  </div>
+                );
+              })}
+            </>
           ) : (
             <p className="text-sm">{cell(result)}</p>
           )}
@@ -466,7 +544,7 @@ export function CatalogPanel({
         submitLabel="Lưu"
         confirmText="Lưu bản ghi này vào dữ liệu thật?"
         fields={[
-          { name: 'keyValue', label: 'Mã (để trống khi thêm mới)', placeholder: 'Mã bản ghi khi sửa' },
+          { name: 'keyValue', label: 'Mã bản ghi (để trống khi thêm mới)', placeholder: 'Mã bản ghi khi sửa' },
           ...formFields,
         ]}
         buildParams={(v) => {

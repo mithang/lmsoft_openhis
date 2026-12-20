@@ -23,17 +23,28 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
-    const organizeId = operator.topOrganizeId ?? operator.organizeId ?? null;
+    const organizeId = operator.topOrganizeId?.trim()
+      ? operator.topOrganizeId.trim()
+      : operator.organizeId?.trim() || null;
     const [nodes, orgs] = await Promise.all([
       getMenuListbyAppId(operator),
       // Tên cơ sở thật thay GUID thô (dot-179); OrgList lỗi thì menu vẫn trả,
-      // organizeName=null để UI fallback GUID cắt ngắn.
+      // organizeName=null để UI hiện '—' (dot-1606: không fallback GUID).
       getOrgList(operator).catch(() => []),
     ]);
-    const organizeName =
-      orgs.find((o) => o.organizeId && organizeId && o.organizeId.toLowerCase() === organizeId.toLowerCase())?.name ??
-      orgs[0]?.name ??
-      null;
+    // dot-1750: bỏ fallback org đầu danh sách — org session không khớp danh sách thì
+    // gắn tên cơ sở đầu tiên là sai cơ sở; null để UI hiện '—' (dot-1606).
+    // dot-1763 (note verify dot-1750): khớp cả organizeId lẫn topOrganizeId
+    // của org như chon-co-so (session top != org.organizeId trước đây hiện
+    // '—' dù org đúng có trong danh sách); tên toàn khoảng trắng -> null.
+    const matchedOrg = organizeId
+      ? orgs.find((o) =>
+          [o.organizeId, o.topOrganizeId].some(
+            (id) => id?.trim() && id.trim().toLowerCase() === organizeId.toLowerCase(),
+          ),
+        )
+      : undefined;
+    const organizeName = matchedOrg?.name?.trim() ? matchedOrg.name.trim() : null;
     return NextResponse.json({
       ok: true,
       data: {

@@ -20,26 +20,107 @@ export type YplxFilter = '' | '1' | '2';
 
 /** "1" thuốc tây, "2" thuốc đông y, còn lại chưa rõ loại — không bịa nhãn khác. */
 export function yplxLabel(yplx: string | null | undefined): string {
-  if (yplx === '1') return 'Thuốc tây';
-  if (yplx === '2') return 'Thuốc đông y';
+  // dot-1768: yplx ' 1 '/' 2 ' qua so khớp trần thành chưa rõ loại.
+  const code = (yplx ?? '').trim();
+  if (code === '1') return 'Thuốc tây';
+  if (code === '2') return 'Thuốc đông y';
   return 'Chưa rõ loại';
+}
+
+/**
+ * dot-1667: ô Loại/Hiệu lực dashboard — fallback cũ `Loại ${plainCellText}`
+ * hiện 'Loại —'/'Hiệu lực —' khi rỗng và 'Loại 9' không ghi chưa xác minh
+ * khi mã lạ, lệch convention nhãn enum web-or (rỗng '—', lạ giữ mã +
+ * chưa xác minh). Nhãn đã biết giữ nguyên văn dashboard (Thuốc tây/đông y,
+ * ✓ Hiệu lực/Ngừng dùng); mã trim như nhãn enum khác.
+ */
+export function drugUsageYplxCellText(yplx: string | null | undefined): string {
+  const code = (yplx ?? '').trim();
+  if (code === '') return '—';
+  if (code === '1' || code === '2') return yplxLabel(code);
+  return `Mã ${code} (chưa xác minh ý nghĩa)`;
+}
+
+export function drugUsageZtCellText(zt: string | boolean | null | undefined): string {
+  const code = String(zt ?? '').trim();
+  if (code === '') return '—';
+  // dot-1802: bản sao sót ztLabel dot-1763/userZtSuffix dot-1797 — zt
+  // 'True'/true/'False'/false (.NET bool) hiện mã chưa xác minh oan.
+  const lower = code.toLowerCase();
+  if (code === '1' || lower === 'true') return '✓ Hiệu lực';
+  if (code === '0' || lower === 'false') return 'Ngừng dùng';
+  return `Mã ${code} (chưa xác minh ý nghĩa)`;
+}
+
+/**
+ * dot-1542 (residual dot-1528): ô `py` rỗng hiện '—' nhất quán như ô rỗng
+ * DataTable dot-1424/dot-1445. `DrugUsage.py` nullable/optional
+ * (shared-types): trang chủ cũ `py ?? '—'` còn lọt ''/toàn khoảng trắng,
+ * DrugUsageDictionary cũ `py ?? ''` trắng mọi trường hợp rỗng. `py` thật
+ * giữ nguyên văn (không trim/đổi mã tra nhanh); chỉ hiển thị, filter/payload
+ * không đổi.
+ */
+export function drugUsagePyText(py: string | null | undefined): string {
+  return py == null || py.trim() === '' ? '—' : py;
+}
+
+/**
+ * dot-1556: text cột "Cách dùng kèm theo (tên đã join)" — join cũ
+ * `names.map((n, i) => n ?? codes[i] ?? '').join(', ')` lọt tên
+ * ''/toàn khoảng trắng (yfmc string vẫn có thể rỗng) thành đoạn trắng
+ * ", ,", và mảng rỗng thành ô trắng, lệch convention ô rỗng '—'
+ * dot-1424/dot-1445/dot-1542. Tên thật giữ nguyên văn; tên rỗng fallback
+ * mã tương ứng nguyên văn; cả hai rỗng bỏ đoạn; không còn đoạn nào -> '—'.
+ * Chỉ hiển thị, join/filter/payload không đổi.
+ */
+export function formulationUsageNamesText(
+  names: readonly (string | null)[],
+  codes: readonly string[],
+): string {
+  const parts: string[] = [];
+  const len = Math.max(names.length, codes.length);
+  for (let i = 0; i < len; i += 1) {
+    const name = names[i];
+    if (name != null && name.trim() !== '') {
+      parts.push(name);
+      continue;
+    }
+    const code = codes[i];
+    if (code != null && code.trim() !== '') parts.push(code);
+  }
+  return parts.length > 0 ? parts.join(', ') : '—';
 }
 
 /** Tách chuỗi yfCode nhiều mã ("5,402,601") thành ["5","402","601"]. */
 export function splitYfCodes(raw: string | null | undefined): string[] {
+  // dot-1879: mã lặp trong chuỗi yfCode (kể cả khác hoa/thường/đệm
+  // khoảng trắng) trước đây đếm trùng usageCount, hiện tên cách dùng
+  // trùng và còn làm lệch yplxDominant (mã đông y lặp 2 lần thắng mã
+  // tây y thật) — dedupe giữ mục đầu như catalog dot-1776/join dot-1768.
+  const seen = new Set<string>();
   return (raw ?? '')
     .split(',')
     .map((s) => s.trim())
-    .filter((s) => s !== '');
+    .filter((s) => {
+      if (s === '' || seen.has(s.toLowerCase())) return false;
+      seen.add(s.toLowerCase());
+      return true;
+    });
 }
 
-/** Lọc cách dùng thuốc: chuỗi con không phân biệt hoa/thường trên yfmc/yfCode/py + lọc yplx. */
+/** dot-1788: bỏ dấu như workspaceOf dot-1776 — yfmc đã dịch có dấu
+ * không khớp keyword không dấu và ngược lại. */
+function foldText(v: string): string {
+  return v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+}
+
+/** Lọc cách dùng thuốc: chuỗi con không phân biệt hoa/thường/dấu trên yfmc/yfCode/py + lọc yplx. */
 export function filterDrugUsage(rows: DrugUsage[], q: string, yplx: YplxFilter): DrugUsage[] {
-  const needle = q.trim().toLowerCase();
+  const needle = foldText(q.trim());
   return rows.filter((r) => {
-    if (yplx !== '' && (r.yplx ?? '') !== yplx) return false;
+    if (yplx !== '' && (r.yplx ?? '').trim() !== yplx) return false;
     if (needle === '') return true;
-    return `${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`.toLowerCase().includes(needle);
+    return foldText(`${r.yfmc ?? ''} ${r.yfCode ?? ''} ${r.py ?? ''}`).includes(needle);
   });
 }
 
@@ -74,14 +155,20 @@ export function joinFormulationUsage(
   usages: DrugUsage[],
 ): JoinedFormulation[] {
   const byCode = new Map<string, DrugUsage>();
-  for (const u of usages) byCode.set(u.yfCode, u);
+  // dot-1768: yfCode có khoảng trắng bao quanh không khớp mã đã tách/trim;
+  // mã trùng giữ mục đầu như catalog khác (trước đây mục sau ghi đè).
+  for (const u of usages) {
+    // dot-1788: mã trùng/khác hoa-thường là cùng cách dùng (dot-1776).
+    const code = (u.yfCode ?? '').trim().toLowerCase();
+    if (code && !byCode.has(code)) byCode.set(code, u);
+  }
   return formulations.map((f) => {
     const codes = splitYfCodes(f.yfCode);
-    const matched = codes.map((c) => byCode.get(c) ?? null);
+    const matched = codes.map((c) => byCode.get(c.toLowerCase()) ?? null);
     const present = matched.filter((m): m is DrugUsage => m !== null);
     const counts = new Map<string, number>();
     for (const m of present) {
-      const v = m.yplx ?? '';
+      const v = (m.yplx ?? '').trim();
       if (v !== '') counts.set(v, (counts.get(v) ?? 0) + 1);
     }
     let dominant = '';
@@ -97,9 +184,9 @@ export function joinFormulationUsage(
       yfCode: f.yfCode ?? '',
       yfCodes: codes,
       yfNames: matched.map((m) => m?.yfmc ?? null),
-      yplxValues: [...new Set(present.map((m) => m.yplx ?? '').filter((v) => v !== ''))],
+      yplxValues: [...new Set(present.map((m) => (m.yplx ?? '').trim()).filter((v) => v !== ''))],
       yplxDominant: dominant,
-      zt: f.zt ?? null,
+      zt: f.zt?.trim() ? f.zt.trim() : null,
       usageCount: codes.length,
     };
   });
@@ -112,22 +199,28 @@ export function joinFormulationUsage(
  * lọc "có ≥1 mã thuộc loại" trả cả 36 dòng cho đông y, không phân biệt được).
  */
 export function filterJoinedFormulations(rows: JoinedFormulation[], q: string, yplx: YplxFilter): JoinedFormulation[] {
-  const needle = q.trim().toLowerCase();
+  const needle = foldText(q.trim());
   return rows.filter((r) => {
     if (yplx !== '' && r.yplxDominant !== yplx) return false;
     if (needle === '') return true;
-    const hay = `${r.jxCode} ${r.yfCode} ${r.yfNames.filter((n): n is string => n !== null).join(' ')}`.toLowerCase();
+    const hay = foldText(`${r.jxCode} ${r.yfCode} ${r.yfNames.filter((n): n is string => n !== null).join(' ')}`);
     return hay.includes(needle);
   });
 }
 
 /** Phân trang phía BFF (API gốc không phân trang) — giống mẫu /api/drug-usage. */
 export function paginate<T>(rows: T[], page: number, rowsPerPage: number): { pageRows: T[]; total: number; page: number; totalPages: number } {
+  // dot-1689: page/rowsPerPage le/NaN/<=0 truoc day lot vao slice
+  // (page=1.5 tra page le, NaN slice rong) — chuan hoa so nguyen
+  // nhu clampListPage dot-1674, trang vuot cuoi kep trang cuoi.
+  const size = Math.floor(rowsPerPage);
+  const safeSize = Number.isFinite(size) && size >= 1 ? size : 10;
   const total = rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
-  const safePage = Math.min(Math.max(1, page), totalPages);
+  const totalPages = Math.max(1, Math.ceil(total / safeSize));
+  const current = Math.floor(page);
+  const safePage = Number.isFinite(current) ? Math.min(Math.max(1, current), totalPages) : 1;
   return {
-    pageRows: rows.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage),
+    pageRows: rows.slice((safePage - 1) * safeSize, safePage * safeSize),
     total,
     page: safePage,
     totalPages,

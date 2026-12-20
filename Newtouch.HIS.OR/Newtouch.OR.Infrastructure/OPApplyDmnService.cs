@@ -47,8 +47,14 @@ namespace Newtouch.OR.ManageSystem.DomainServices
         {
             string sql = "";
             var para = new List<SugarParameter>();
-            para.Add(new SugarParameter("@OrgId", OrgId??"1"));
-            para.Add(new SugarParameter("@ysgh", ysgh??"1"));
+            // dot-1707: OrgId/ysgh null truoc day fallback "1" nen thieu
+            // co so/ma nhan vien van doc benh nhan co so 1 theo khu cua
+            // staffgh "1" (exists StaffWard + type=0 loc a.ysgh). Caller
+            // API/Web deu truyen OrganizeId/rygh session/identity that;
+            // GetPatInfobyzyh ke ben truyen raw fail-closed. Nay null ->
+            // rong, khong khop benh nhan nao. Chi doc.
+            para.Add(new SugarParameter("@OrgId", OrgId??""));
+            para.Add(new SugarParameter("@ysgh", ysgh??""));
 
             if (!string.IsNullOrWhiteSpace(zyh))
             {
@@ -106,7 +112,7 @@ namespace Newtouch.OR.ManageSystem.DomainServices
             }
             else if (type == 0)
             {
-                if (!string.IsNullOrWhiteSpace(ysgh??"1"))
+                if (!string.IsNullOrWhiteSpace(ysgh))
                 {
                     sql += " and a.ysgh=@ysgh ";
                 }
@@ -140,12 +146,20 @@ namespace Newtouch.OR.ManageSystem.DomainServices
 
         public IList<ORApplyInfoEntity> GetOpApplybyzyh(string zyh, string sqlx, string orgId)
         {
+            // dot-1698: Applyno cap theo co so (GetOPApplyNo orgId) nen
+            // trung so don xuyen co so la that; join expand truoc day chi
+            // applyno+px nen keo ssmcn/ssdm cua don co so khac (va dong
+            // expand da xoa zt<>1, tien le getApplyExtendByApplyno loc
+            // zt=1+OrganizeId). Chi doc.
+            // dot-1742: expand px=1 trung hieu luc (writer luon Insert
+            // khong dup-check) nhan doi dong don -> ban thang moi nhat
+            // nhu OPRegister/OpArrangement. Chi doc.
             string sql = @"SELECT a.[OrganizeId],a.[Id],a.[Applyno],a.[zyh],[xm],[xb],[csrq],[sfz],[ks]
 ,[bq],[ch],[ryrq],[zd],[sqzt],b.ssmc ssmcn,b.[ssdm],[sssj],[ysgh],[ysxm]
 ,[AnesCode],ssbw,isgl,mzys,a.[zt],a.[CreateTime],a.[CreatorCode],a.[LastModifyTime],a.[LastModifierCode]
 FROM [dbo].[OR_ApplyInfo] a with(nolock) 
 left join [dbo].[OR_ApplyInfo_Expand] b
-on a.applyno=b.applyno and b.px=1 
+on a.applyno=b.applyno and a.OrganizeId=b.OrganizeId and b.zt=1 and b.px=1 and not exists (select 1 from [dbo].[OR_ApplyInfo_Expand] b2 where b2.Applyno=b.applyno and b2.OrganizeId=b.OrganizeId and b2.px=1 and b2.zt=1 and (isnull(b2.CreateTime,'1900-01-01')>isnull(b.CreateTime,'1900-01-01') or (isnull(b2.CreateTime,'1900-01-01')=isnull(b.CreateTime,'1900-01-01') and b2.Id>b.Id)))
     where a.zt='1' and a.[OrganizeId]=@orgId ";
             if (!string.IsNullOrWhiteSpace(zyh))
             {
@@ -173,13 +187,30 @@ on a.applyno=b.applyno and b.px=1
                 throw new FailedException("Không tìm thấy thông tin đơn phẫu thuật hợp lệ!");
             }
             var applyInfo = ety.MapperTo<ORApplyInfoEntity, OpApplySubmitDTO>();
+            // dot-1657: DTO bqmc/bedcode/zdmc không cùng tên trường
+            // entity (bq/ch/zd) nên MapperTo same-name bỏ qua, payload
+            // GetFormJson luôn null 3 trường và dòng Khu bệnh/Số
+            // giường/Chẩn đoán ở chi tiết đơn không bao giờ hiện.
+            // Writer gốc: ety.bq=pat.WardCode (MÃ khu — FE join tên
+            // qua Getbqlist, không coi bqmc là tên sẵn), ety.ch=
+            // pat.ch (BedCode; nhánh NewApplyInfo pat.cwmc, giữ
+            // nguyên văn như cột ch dot-1623), ety.zd=pat.zdmc (tên
+            // chẩn đoán). Chỉ điền khi đọc, payload ghi không đổi.
+            applyInfo.bqmc = ety.bq;
+            applyInfo.bedcode = ety.ch;
+            applyInfo.zdmc = ety.zd;
             applyInfo.ssdm = new string[] { ety.ssdm };
             applyInfo.ssmcn = new string[] { ety.ssmcn };
             var ssEty = _ORApplyInfoExpandRepo.getApplyExtendByApplyno(orgId, applyNo);
             if (ssEty != null && ssEty.Count > 0)
             {
                 applyInfo.ssdm = ssEty.Select(p => p.ssdm).ToArray();
-                //applyInfo.ssmcn = ssEty.Select(p => p.ssmcn).ToArray();
+                // dot-1384: ten MOI phau thuat expand (chinh + kem theo) theo
+                // dung index ssdm; dong goc bi comment vi entity khong co
+                // ssmcn (truong ten la ssmc). ssmcn[0] = ssmc px nho nhat =
+                // ten phau thuat chinh nhu truoc (SubmitApplyForm ghi
+                // ety.ssmcn va expand[0].ssmc cung cong thuc dto.ssmcn[0]).
+                applyInfo.ssmcn = ssEty.Select(p => p.ssmc).ToArray();
             }
             if (!string.IsNullOrWhiteSpace(applyInfo.mzys) && string.IsNullOrWhiteSpace(applyInfo.mzysxm))
             {

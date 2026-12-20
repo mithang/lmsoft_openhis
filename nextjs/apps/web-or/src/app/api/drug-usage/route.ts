@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMediUsageList } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { filterDrugUsage } from '@/lib/drug-usage-dict';
+import { filterDrugUsage, paginate } from '@/lib/drug-usage-dict';
 import type { YplxFilter } from '@/lib/drug-usage-dict';
 
 /**
@@ -22,14 +22,17 @@ export async function GET(req: NextRequest) {
   const q = (sp.get('q') ?? '').trim().toLowerCase();
   const page = Math.max(1, Number(sp.get('page') ?? '1') || 1);
   const rows = Math.min(50, Math.max(1, Number(sp.get('rows') ?? '10') || 10));
-  const rawYplx = sp.get('yplx') ?? '';
+  // dot-1797: yplx=' 1 ' qua so khớp trần thành '' (bỏ lọc, trả mọi loại).
+  const rawYplx = (sp.get('yplx') ?? '').trim();
   const yplx: YplxFilter = rawYplx === '1' || rawYplx === '2' ? rawYplx : '';
   try {
     const all = await getMediUsageList();
     const filtered = filterDrugUsage(all, q, yplx);
-    const total = filtered.length;
-    const pageRows = filtered.slice((page - 1) * rows, page * rows);
-    return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: pageRows, total, page, records: total } });
+    // dot-1689: page vuot total truoc day slice rong + tra page tho
+    // (trang 999/trong du total>0), lech /api/drug-formulations dung
+    // paginate kep trang cuoi va dashboard clampListPage dot-1674.
+    const { pageRows, total, page: safePage, totalPages } = paginate(filtered, page, rows);
+    return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: pageRows, total, page: safePage, records: total, totalPages } });
   } catch (e) {
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });
   }

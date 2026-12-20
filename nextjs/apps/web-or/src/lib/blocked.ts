@@ -30,28 +30,28 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   {
     id: 'menu',
     name: 'Menu theo vai trò',
-    endpoint: 'Dữ liệu thật qua API',
+    endpoint: 'Hệ thống gốc',
     kind: 'BLOCKED-JWT',
     unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'orgs',
     name: 'Tổ chức',
-    endpoint: 'Dữ liệu thật qua API',
+    endpoint: 'Hệ thống gốc',
     kind: 'BLOCKED-JWT',
     unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'departments',
     name: 'Khoa / Phòng',
-    endpoint: 'Dữ liệu thật qua API',
+    endpoint: 'Hệ thống gốc',
     kind: 'BLOCKED-JWT',
     unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
   {
     id: 'users',
     name: 'Người dùng',
-    endpoint: 'Dữ liệu thật qua API',
+    endpoint: 'Hệ thống gốc',
     kind: 'BLOCKED-JWT',
     unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
   },
@@ -67,14 +67,14 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
     name: 'Mẫu in báo cáo phí mổ (Report Server)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Mở lại hệ thống OR gốc + mẫu in gốc, hoặc thêm API báo cáo.',
+    unlock: 'Mở lại hệ thống gốc + mẫu in gốc, hoặc thêm đường dữ liệu báo cáo.',
   },
   {
     id: 'or-report',
     name: 'Mẫu in đăng ký / thông báo mổ (Report Server)',
     endpoint: 'Dữ liệu gốc của cổng tương ứng',
     kind: 'BLOCKED-NO-API',
-    unlock: 'Mở lại hệ thống OR gốc + mẫu in gốc, hoặc thêm API báo cáo.',
+    unlock: 'Mở lại hệ thống gốc + mẫu in gốc, hoặc thêm đường dữ liệu báo cáo.',
   },
   {
     id: 'or-default',
@@ -91,7 +91,7 @@ export function blockKindLabel(kind: BlockKind): string {
     case 'BLOCKED-JWT':
       return 'Chưa kết nối được — kiểm tra mã truy cập dịch vụ.';
     case 'BLOCKED-NO-API':
-      return 'Chưa có đường API — chờ chạy lại dịch vụ gốc hoặc thêm API';
+      return 'Chưa kết nối được — chờ hệ thống gốc mở lại đường dữ liệu';
     case 'HARD-BAN':
       return 'Không hỗ trợ trong phiên bản này';
   }
@@ -101,9 +101,9 @@ export function blockKindLabel(kind: BlockKind): string {
 export function blockKindExplainer(kind: BlockKind): string {
   switch (kind) {
     case 'BLOCKED-JWT':
-      return 'Dữ liệu này cần mã truy cập của BaseAPI. Cổng mới không tự tạo mã truy cập — dùng mã truy cập dịch vụ đã nối; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
+      return 'Dữ liệu này cần mã truy cập dịch vụ của hệ thống gốc. Cổng mới không tự tạo mã truy cập — dùng mã truy cập dịch vụ đã nối; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
     case 'BLOCKED-NO-API':
-      return 'Dữ liệu này nằm trong cơ sở dữ liệu nội bộ mà chỉ hệ thống OR Web gốc đọc trực tiếp được; hiện chưa có API nào cho cổng mới gọi. Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu.';
+      return 'Dữ liệu này nằm trong cơ sở dữ liệu nội bộ mà chỉ hệ thống gốc đọc trực tiếp được; hiện chưa có đường kết nối nào cho cổng mới gọi. Cổng mới không ghi/đọc trực tiếp cơ sở dữ liệu.';
     case 'HARD-BAN':
       return 'Hệ thống gốc cũng không làm được mục này (dữ liệu mẫu của nhà cung cấp / công nghệ chỉ chạy trên Windows). Cổng mới không giả vờ làm được.';
   }

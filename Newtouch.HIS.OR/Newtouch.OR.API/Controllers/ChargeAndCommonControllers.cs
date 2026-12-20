@@ -143,12 +143,21 @@ namespace Newtouch.OR.API.Controllers
 
         private List<OperationDicVO> FilterOperations(string[] ssdmData, string organizeId)
         {
-            var dicCache = _commonDmnService.GetOperations(ssdmData, organizeId);
+            // dot-1682: dicCache goc (Web CommonController.GetOperations)
+            // la TOAN danh muc roi loc partial trong bo nho; overload
+            // string[] o Infrastructure lai exact-match ssdm IN (...) va
+            // nem FailedException khi rong, nen nhanh rong Take(100)
+            // khong bao gio toi va tim partial ma/ten chi con exact code.
+            // Overload string rong tra toan danh muc zt='1' cua org
+            // (tien le ClientsDataController.GetOperations("", org)).
+            // Chi doc; payload/key/endpoint nguyen.
+            var dicCache = _commonDmnService.GetOperations("", organizeId);
             if (ssdmData == null || ssdmData.Length == 0 || string.IsNullOrWhiteSpace(string.Join(",", ssdmData)))
                 return dicCache.Take(100).ToList();
             if (ssdmData.Length == 1)
                 return dicCache.Where(p => p.ssdm == ssdmData[0] || p.ssmc == ssdmData[0]
-                    || p.ssdm.Contains(ssdmData[0]) || p.ssmc.Contains(ssdmData[0])).ToList();
+                    || (p.ssdm != null && p.ssdm.Contains(ssdmData[0]))
+                    || (p.ssmc != null && p.ssmc.Contains(ssdmData[0]))).ToList();
             return dicCache.Where(p => ssdmData.Contains(p.ssdm)).ToList();
         }
 

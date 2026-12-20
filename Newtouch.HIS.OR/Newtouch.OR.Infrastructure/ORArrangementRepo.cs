@@ -97,6 +97,14 @@ namespace Newtouch.OR.ManageSystem.Repository
         /// <returns></returns>
         public IList<ORArrangementEntity> GetPagintionListForRegistration(Pagination pagination, string keyword, string bq,string OrganizeId)
         {
+            // dot-1725: OrganizeId rong truoc day bo loc co so nen doc
+            // lich benh nhan (xm/zyh) moi co so; fail-closed nhu
+            // OPRegister GetPagintionList dot-1718. Chi doc.
+            if (string.IsNullOrWhiteSpace(OrganizeId))
+            {
+                if (pagination != null) pagination.records = 0;
+                return new List<ORArrangementEntity>();
+            }
             var sql = new StringBuilder();
             sql.Append("select * from OR_Arrangement(nolock) where  zt != 0");
             sql.Append(" and sqzt in(2,4)");
@@ -112,11 +120,15 @@ namespace Newtouch.OR.ManageSystem.Repository
 			}
 			if (!string.IsNullOrWhiteSpace(OrganizeId))
 			{
+				// dot-1725: keyword rong thi pars con null -> pars.Add
+				// NRE; khoi tao nhu block keyword o tren.
+				pars = pars ?? new List<SugarParameter>();
 				sql.Append(" and OrganizeId=@OrganizeId");
 				pars.Add(new SugarParameter("@OrganizeId", OrganizeId.Trim()));
 			}
 			if (!string.IsNullOrWhiteSpace(bq))
             {
+                pars = pars ?? new List<SugarParameter>();
                 sql.Append(" and bq=@bq");
                 pars.Add(new SugarParameter("@bq", bq.Trim()));
             }

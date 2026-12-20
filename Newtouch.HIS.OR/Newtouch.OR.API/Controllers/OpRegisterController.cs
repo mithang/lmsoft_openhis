@@ -94,6 +94,15 @@ namespace Newtouch.OR.API.Controllers
                     result.xshsname = _sysStaff.GetNameByGh(result.xshs, r.OrganizeId);
                 if (!string.IsNullOrWhiteSpace(result.xhhs) && string.IsNullOrWhiteSpace(result.xhhsname))
                     result.xhhsname = _sysStaff.GetNameByGh(result.xhhs, r.OrganizeId);
+                // dot-1674: nhanh chua dang ky SQL chi select c.mzys (ma),
+                // khong co mzysname nhu nhanh da dang ky (ryxm rylb='5')
+                // nen cot Bac si gay me luon trong du don co mzys. Dien ten
+                // theo ma nhu 4 vai tro tren (tien le mzysxm=
+                // GetNameByGh(mzys) o OPApplyDmnService.GetOpApplybyApplyNo);
+                // mzysname khong duoc doc khi ghi (BuildStaffRecordList
+                // chi doc entity.mzys, ten tu suy qua GetStaffNameByGh).
+                if (!string.IsNullOrWhiteSpace(result.mzys) && string.IsNullOrWhiteSpace(result.mzysname))
+                    result.mzysname = _sysStaff.GetNameByGh(result.mzys, r.OrganizeId);
                 resp.data = result;
                 resp.code = ResponseResultCode.SUCCESS;
             }, req));

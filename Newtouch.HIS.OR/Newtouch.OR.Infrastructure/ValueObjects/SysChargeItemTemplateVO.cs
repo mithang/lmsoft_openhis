@@ -80,5 +80,8 @@ namespace Newtouch.OR.ManageSystem.Domain.ValueObjects
         /// <summary>Quy cách</summary>
         public string gg { get; set; }
         public int? sl { get; set; }
+
+        /// <summary>Vị trí (xt_sfmbxm.bw; dot-1384: SQL đã select a.bw nhưng VO thiếu property nên mapper bỏ, cột 'Vị trí' gốc luôn rỗng)</summary>
+        public string bw { get; set; }
     }
 }

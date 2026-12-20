@@ -32,6 +32,15 @@ namespace Newtouch.OR.ManageSystem.Repository
         /// <param name="keyword">Từ khóa lọc</param>
         public IList<ORStaffEntity> GetPagintionList(Pagination pagination, string keyword,string organizeId)
         {
+            // dot-1725: organizeId rong truoc day bo loc co so nen doc
+            // danh muc moi co so (caller API truyen r.OrganizeId session
+            // co the rong, Web truyen OrganizeId session); fail-closed
+            // nhu OPRegister GetPagintionList dot-1718. Chi doc.
+            if (string.IsNullOrWhiteSpace(organizeId))
+            {
+                if (pagination != null) pagination.records = 0;
+                return new List<ORStaffEntity>();
+            }
             var sql = new StringBuilder();
             sql.Append("select * from OR_Staff(nolock) where zt != 0");
             List<SugarParameter> pars = null;
@@ -174,6 +183,9 @@ namespace Newtouch.OR.ManageSystem.Repository
 		/// <returns></returns>
 		public IList<ORStaffEntity> GetStaffList(string organizeId, string keyword)
 		{
+			// dot-1725: organizeId rong truoc day bo loc co so nen doc
+			// nhan vien moi co so; fail-closed nhu dot-1718. Chi doc.
+			if (string.IsNullOrWhiteSpace(organizeId)) return new List<ORStaffEntity>();
 			string sql = @"select * from NewtouchHIS_Base.V_C_Sys_StaffWard where zt != 0";
 			if (!string.IsNullOrWhiteSpace(organizeId))
 			{
@@ -185,7 +197,9 @@ namespace Newtouch.OR.ManageSystem.Repository
 			//}
 			var result = this.FindList<ORStaffEntity>(sql, new SugarParameter[] {
 				new SugarParameter("@organizeId", organizeId),
-				new SugarParameter("@keyword", "%" + keyword.Trim() + "%"),
+				// dot-1725: keyword null truoc day NRE o keyword.Trim()
+				// (tien le FA-009 GetFloatStaffList); null coi nhu rong.
+				new SugarParameter("@keyword", "%" + (keyword ?? "").Trim() + "%"),
 			});
 			return result;
 		}
@@ -198,6 +212,11 @@ namespace Newtouch.OR.ManageSystem.Repository
 		/// <returns></returns>
 		public IList<ORStaffEntity> GetFloatStaffList(string organizeId, string keyword)
 		{
+			// dot-1725: organizeId rong truoc day bo loc co so nen doc
+			// nhan vien moi co so (caller API truyen r.OrganizeId
+			// session co the rong, Web fallback OrganizeId session);
+			// fail-closed nhu dot-1718. Chi doc.
+			if (string.IsNullOrWhiteSpace(organizeId)) return new List<ORStaffEntity>();
 			//string sql = @"select distinct staffId Id,staffGh code, staffName name,staffPY zjm,zt,organizeId,dateadd(dd,0,'1900-1-1')  CreateTime,''CreatorCode,dateadd(dd,0,'1900-1-1') LastModifyTime,''LastModifierCode  from NewtouchHIS_Base..V_C_Sys_StaffWard(nolock) where zt != 0";
 			string sql = @"select distinct staffId Id,staffGh code, staffName name,staffPY zjm,zt,organizeId,dateadd(dd,0,'1900-1-1')  CreateTime,''CreatorCode,dateadd(dd,0,'1900-1-1') LastModifyTime,''LastModifierCode  
 from NewtouchHIS_Base..V_C_Sys_StaffWard(nolock) 

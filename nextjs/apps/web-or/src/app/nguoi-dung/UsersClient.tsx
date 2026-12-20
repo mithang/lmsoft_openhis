@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { departmentOptionsFromRows, departmentText, firstNonEmptyText, plainCellText, userZtSuffix } from '@/lib/or-lookup';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -32,8 +33,8 @@ interface ListResponse {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1551: gồm cả toàn khoảng trắng/[]/{} rỗng -> '—' (plainCellText).
+  return plainCellText(v);
 }
 
 /** Trạng thái khóa — chỉ ghi đúng giá trị dữ liệu, không suy diễn thêm. */
@@ -41,11 +42,6 @@ export function lockText(locked: boolean | null): string {
   if (locked === true) return 'Đã khóa';
   if (locked === false) return 'Không khóa';
   return 'Không rõ';
-}
-
-function shortOrgId(organizeId: string | null): string {
-  if (!organizeId) return '—';
-  return organizeId.length > 13 ? `${organizeId.slice(0, 8)}…` : organizeId;
 }
 
 const PAGE_SIZES = [5, 10] as const;
@@ -83,9 +79,13 @@ export function UsersClient() {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+        // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback
+        // 401/HTTP (friendlyErrorMessage chỉ còn fallback chung).
         throw new Error(
-          body?.error ??
-            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          firstNonEmptyText(
+            body?.error,
+            r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
+          ),
         );
       }
       setRows(body.data);
@@ -106,18 +106,10 @@ export function UsersClient() {
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as ListResponse | null;
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
-        const seen = new Map<string, string>();
-        for (const row of body.data) {
-          if (row.departmentCode && !seen.has(row.departmentCode)) {
-            seen.set(row.departmentCode, row.departmentName ?? row.departmentCode);
-          }
-        }
+        // dot-1615: mã khoa rỗng/toàn khoảng trắng không vào dropdown,
+        // tên rỗng không che tên thật cùng mã (departmentOptionsFromRows).
         if (!cancelled) {
-          setDeptOptions(
-            [...seen.entries()]
-              .map(([code, name]) => ({ code, name }))
-              .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
-          );
+          setDeptOptions(departmentOptionsFromRows(body.data));
         }
       })
       .catch(() => undefined);
@@ -129,9 +121,9 @@ export function UsersClient() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const deptLabel = useMemo(() => {
-    if (!dept) return '';
+    if (!dept.trim()) return '';
     const found = deptOptions.find((d) => d.code === dept);
-    return found ? `${found.name} (${found.code})` : dept;
+    return found ? departmentText(found.name, found.code) : dept;
   }, [dept, deptOptions]);
 
   if (loadError) {
@@ -186,7 +178,7 @@ export function UsersClient() {
             <option value="">Tất cả khoa</option>
             {deptOptions.map((d) => (
               <option key={d.code} value={d.code}>
-                {d.name} ({d.code})
+                {departmentText(d.name, d.code)}
               </option>
             ))}
           </select>
@@ -207,7 +199,7 @@ export function UsersClient() {
           }}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
         >
-          Account: {order === 'asc' ? 'A → Z' : 'Z → A'}
+          Tài khoản: {order === 'asc' ? 'A → Z' : 'Z → A'}
         </button>
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Số dòng / trang
@@ -257,19 +249,14 @@ export function UsersClient() {
               key: 'dept',
               header: 'Khoa',
               render: (r: UserRow) =>
-                r.departmentName ? `${r.departmentName} (${text(r.departmentCode)})` : text(r.departmentCode),
+                departmentText(r.departmentName, r.departmentCode),
             },
             {
               key: 'org',
               header: 'Tổ chức',
-              render: (r: UserRow) =>
-                r.organizeName ? (
-                  r.organizeName
-                ) : (
-                  <span title={r.organizeId ?? ''} className="font-mono text-[13px]">
-                    {shortOrgId(r.organizeId)}
-                  </span>
-                ),
+              // dot-1482: tên tổ chức trống hiện '—', không fallback GUID
+              // organizeId rút gọn/title GUID đầy đủ (tiền lệ MRQC dot-1415).
+              render: (r: UserRow) => text(r.organizeName),
             },
             {
               key: 'status',
@@ -277,7 +264,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <span>
                   {lockText(r.locked)}
-                  {r.zt !== null && r.zt !== undefined && r.zt !== '' ? ` (${r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${r.zt}`})` : ''}
+                  {userZtSuffix(r.zt)}
                 </span>
               ),
             },
@@ -328,7 +315,7 @@ export function UsersClient() {
       </p>
 
       <p className="mt-4 text-sm text-slate-600">
-        Nguồn: danh sách người dùng từ hệ thống gốc. Tổ chức hiển thị mã rút gọn khi tên tổ chức trống trong dữ liệu gốc.
+        Nguồn: danh sách người dùng từ hệ thống gốc. Tên tổ chức trống trong dữ liệu gốc hiển thị “—”, không hiển thị mã tổ chức.
       </p>
     </div>
   );

@@ -1,18 +1,22 @@
 import Link from 'next/link';
 import { AppAlert, AppCard, AppTable, ErrorState } from '@his-next/ui-web';
-import { formatNumber } from '@his-next/i18n';
+import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage, getRegAppList } from '@/lib/baseapi';
-import { filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
+import { drugUsagePyText, drugUsageYplxCellText, drugUsageZtCellText, filterDrugUsage, type YplxFilter } from '@/lib/drug-usage-dict';
 import { requireOperator } from '@/lib/require-operator';
 import { cookies } from 'next/headers';
 import { SSO_COOKIE } from '@/lib/cookies';
 import { asArray, callParity, normalizeGrid } from '@/lib/or-api';
 import { Shell } from '@/components/Shell';
+import { clampListPage, dateTimeCellText, operatorGreetingText, plainCellText, operatorShellText } from '@/lib/or-lookup';
+import { catalogNameLabel, parseRoomList } from '@/lib/or-catalog-options';
 
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  searchParams: Promise<{ q?: string; page?: string; yplx?: string }>;
+  // dot-1946: query trùng (?q=a&q=b) Next trả string[] như trang
+  // /login đã khai — khai string trần là nói dối type ở runtime.
+  searchParams: Promise<{ q?: string | string[]; page?: string | string[]; yplx?: string | string[] }>;
 }
 
 /**
@@ -29,11 +33,22 @@ interface PageProps {
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
-  const sp = await searchParams;
+  const rawSp = await searchParams;
+  // dot-1946: bản sao sót xử lý query trùng của trang /login
+  // (sp.next string[] lấy [0]) — dashboard khai q/page/yplx string
+  // trần nên ?q=a&q=b / ?yplx=1&yplx=2 làm (sp.q ?? '').trim() ném
+  // TypeError 500 cả trang, ?page=2&page=3 qua Number(array)=NaN rơi
+  // về trang 1. Lấy giá trị đầu như searchParams.get ở BFF/login,
+  // trim/yplx 1-2/page clamp phía dưới giữ nguyên.
+  const firstParam = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const sp = { q: firstParam(rawSp.q), page: firstParam(rawSp.page), yplx: firstParam(rawSp.yplx) };
   const q = (sp.q ?? '').trim();
   const page = Math.max(1, Number(sp.page ?? '1') || 1);
   const rowsPerPage = 10;
-  const yplx = sp.yplx === '1' || sp.yplx === '2' ? Number(sp.yplx) : undefined;
+  // dot-1802: bản sao sót route dot-1797 — yplx=' 1 ' qua so khớp trần
+  // thành undefined bỏ lọc thuốc dashboard; trim trước khi nhận 1/2.
+  const rawYplx = (sp.yplx ?? '').trim();
+  const yplx = rawYplx === '1' || rawYplx === '2' ? Number(rawYplx) : undefined;
 
   // dot-162: tóm tắt lịch mổ thật — ORPatList hôm nay + OpArrangement
   // GetGridList, cookie SSO như BFF parity, normalizeGrid cho grid sắp xếp.
@@ -41,13 +56,20 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const today = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-  const ssoToken = (await cookies()).get(SSO_COOKIE)?.value;
+  // dot-1867: token SSO đệm khoảng trắng chuyển tiếp trần sang
+  // callParity -> cookie OR_... phía .NET tra trượt phiên, CreatorCode
+  // không resolve đúng user thật; token toàn khoảng trắng truthy còn
+  // gửi cookie rác. Bản sao sót trim validateSsoToken dot-1845 (chỉ
+  // adopt mới trim, đường parity/dashboard chưa) -> trim, trắng = vắng.
+  const ssoToken = (await cookies()).get(SSO_COOKIE)?.value?.trim() || undefined;
   const parityOperator = {
-    organizeId: operator.organizeId ?? operator.topOrganizeId,
-    topOrganizeId: operator.topOrganizeId,
-    userCode: operator.userCode,
+    // dot-1750: trim-pick như BFF parity.
+    organizeId: operator.organizeId?.trim() || operator.topOrganizeId?.trim() || undefined,
+    topOrganizeId: operator.topOrganizeId?.trim() || operator.organizeId?.trim() || undefined,
+    // dot-1833: userCode đệm khoảng trắng lọt UserCode/rygh trần upstream.
+    userCode: operator.userCode?.trim() || undefined,
   };
-  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, patRes, arrangeRes] =
+  const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, patRes, arrangeRes, roomRes] =
     await Promise.allSettled([
       getMediUsageList(undefined, yplx),
       getDrugFormulationUsageList(),
@@ -58,6 +80,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       getRegAppList(operator),
       callParity(parityOperator, '/api/ORPatient/ORPatList', { ksrq: todayStr, jsrq: todayStr, page: 1, rows: 20 }, ssoToken),
       callParity(parityOperator, '/api/OpArrangement/GetGridList', { page: 1, rows: 20, queryParams: { keyword: null, bq: null, room: null, sszt: null } }, ssoToken),
+      // dot-1574: oproom của GetGridList là OR_Room.Code -> tải danh mục
+      // phòng gốc để join Name; lỗi tải -> null -> cột hiện mã gốc.
+      callParity(parityOperator, '/api/Common/GetRoomlist', {}, ssoToken),
     ]);
 
   const drugs = drugRes.status === 'fulfilled' ? drugRes.value : null;
@@ -65,46 +90,55 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   // Lọc yplx client-side (dot-47, #54): service gốc bỏ qua yplx khi không
   // kèm `code` nên GetMediUsageList trả đủ 43 dòng dù chọn tây/đông y —
   // đúng mẫu BFF dot-17/dot-39 đã dùng filterDrugUsage. Card "Thuốc đông y"
-  // vẫn đếm trên toàn bộ `drugs` nên không đổi.
+  // vẫn đếm trên toàn bộ `drugs` nên không đổi; dot-1845 đếm qua
+  // filterDrugUsage thay vì d.yplx === '2' trần (bản sao sót trim
+  // dot-1768/1797: yplx ' 2 ' hiện nhãn đông y + lọc được nhưng
+  // card đếm thiếu).
   const yplxFilter: YplxFilter = yplx === undefined ? '' : (String(yplx) as YplxFilter);
   const filtered = drugs ? filterDrugUsage(drugs, q, yplxFilter) : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
+  // dot-1674: page URL vuot totalPages -> kep trang cuoi that thay vi
+  // slice rong + "Khong tim thay" gia du tong > 0.
+  const effectivePage = clampListPage(page, totalPages);
+  const pageRows = filtered ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage) : [];
 
+  // dot-1961: detail lỗi cũ String(reason) hiện thô 'Error: fetch
+  // failed'/''/'null' — bản sao sót friendlyErrorMessage mọi BFF/
+  // client khác đã dùng; lỗi nghiệp vụ tiếng Việt giữ nguyên.
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     {
       name: 'Tổ chức',
-      endpoint: 'Dữ liệu thật qua API',
+      endpoint: 'Hệ thống gốc',
       status: orgRes.status,
-      detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức`,
+      detail: orgRes.status === 'rejected' ? friendlyErrorMessage(orgRes.reason, 'Không rõ lỗi') : `${orgRes.value.length} tổ chức`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Khoa / Phòng',
-      endpoint: 'Dữ liệu thật qua API',
+      endpoint: 'Hệ thống gốc',
       status: deptRes.status,
-      detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa`,
+      detail: deptRes.status === 'rejected' ? friendlyErrorMessage(deptRes.reason, 'Không rõ lỗi') : `${deptRes.value.length} khoa`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Người dùng',
-      endpoint: 'Dữ liệu thật qua API',
+      endpoint: 'Hệ thống gốc',
       status: userRes.status,
-      detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng`,
+      detail: userRes.status === 'rejected' ? friendlyErrorMessage(userRes.reason, 'Không rõ lỗi') : `${userRes.value.total} người dùng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Menu theo vai trò',
-      endpoint: 'Dữ liệu thật qua API',
+      endpoint: 'Hệ thống gốc',
       status: menuRes.status,
-      detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục menu`,
+      detail: menuRes.status === 'rejected' ? friendlyErrorMessage(menuRes.reason, 'Không rõ lỗi') : `${menuRes.value.length} mục menu`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
     {
       name: 'Ứng dụng đã đăng ký',
-      endpoint: 'Dữ liệu thật qua API',
+      endpoint: 'Hệ thống gốc',
       status: appsRes.status,
-      detail: appsRes.status === 'rejected' ? String(appsRes.reason) : `${appsRes.value.length} ứng dụng`,
+      detail: appsRes.status === 'rejected' ? friendlyErrorMessage(appsRes.reason, 'Không rõ lỗi') : `${appsRes.value.length} ứng dụng`,
       unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.',
     },
   ];
@@ -112,6 +146,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   const todayPats = patRes.status === 'fulfilled' ? asArray(patRes.value) : null;
   const arrangeGrid = arrangeRes.status === 'fulfilled' ? normalizeGrid(arrangeRes.value) : null;
+  const roomOptions = roomRes.status === 'fulfilled' ? parseRoomList(roomRes.value) : null;
 
   const orModules: { href: string; name: string; desc: string; status: string }[] = [
     { href: '/lich-mo', name: 'Đơn xin mổ / Lịch mổ', desc: 'Đơn xin mổ của bệnh nhân nội trú, danh sách chờ mổ theo khoa và phẫu thuật viên.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
@@ -120,18 +155,17 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     { href: '/ca-mo/dang-ky-sau-mo', name: 'Đăng ký sau mổ', desc: 'Nhận sau mổ: đăng ký ca đã mổ, trạng thái đăng ký, hồ sơ sau mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/gay-me', name: 'Gây mê', desc: 'Mục phương pháp gây mê và bác sĩ gây mê cho ca mổ.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
     { href: '/phong-mo', name: 'Phòng mổ', desc: 'Danh mục phòng mổ, trạng thái sử dụng phòng theo ca.', status: 'DỮ LIỆU THẬT + GHI THẬT' },
-    { href: '/nhan-vien', name: 'Nhân viên phòng mổ', desc: 'Nhân viên theo chức vụ + nhân viên khung nổi thật qua API gốc.', status: 'Dữ liệu thật (chỉ đọc)' },
+    { href: '/nhan-vien', name: 'Nhân viên phòng mổ', desc: 'Nhân viên theo chức vụ + nhân viên khung nổi thật từ hệ thống gốc.', status: 'Dữ liệu thật (chỉ đọc)' },
     { href: '/bao-cao', name: 'Báo cáo đăng ký / Thông báo mổ', desc: 'Báo cáo mẫu in gốc: danh sách đăng ký mổ, thông báo mổ theo số nhập viện và số đơn.', status: 'DỮ LIỆU THẬT (mẫu in gốc chưa cấu hình)' },
     { href: '/nguoi-dung', name: 'Người dùng', desc: 'Người dùng hệ thống, vai trò, thông tin cá nhân.', status: 'DỮ LIỆU THẬT' },
   ];
 
   return (
-    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+    <Shell userCode={operatorShellText(operator.userCode, operator.userName)}>
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Tổng quan — Hệ thống phòng mổ</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Xin chào <strong>{operator.userName ?? operator.userCode ?? ''}</strong>
-          {operator.userCode ? ` (${operator.userCode})` : ''} — dữ liệu thật từ hệ thống gốc.
+          Xin chào <strong>{operatorGreetingText(operator.userName, operator.userCode)}</strong> — dữ liệu thật từ hệ thống gốc.
           Menu hiển thị theo vai trò của tài khoản đăng nhập.
         </p>
       </header>
@@ -153,12 +187,12 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           {formulations ? <p className="text-3xl font-bold text-teal-700">{formatNumber(formulations.length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
         <AppCard title="Thuốc đông y" subtitle="Cách dùng thuốc đông y — dữ liệu thật">
-          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(drugs.filter((d) => d.yplx === '2').length)}</p> : <ErrorState title="Không tải được" />}
+          {drugs ? <p className="text-3xl font-bold text-teal-700">{formatNumber(filterDrugUsage(drugs, '', '2').length)}</p> : <ErrorState title="Không tải được" />}
         </AppCard>
       </div>
 
       <section aria-label="Mô-đun phòng mổ" className="mb-6">
-        <AppCard title="Mô-đun phòng mổ" subtitle="Luồng chuẩn: đơn xin mổ → sắp xếp (phòng, ekip, gây mê) → ca mổ → đăng ký sau mổ → báo cáo. Dữ liệu/ghi thật qua API gốc.">
+        <AppCard title="Mô-đun phòng mổ" subtitle="Luồng chuẩn: đơn xin mổ → sắp xếp (phòng, ekip, gây mê) → ca mổ → đăng ký sau mổ → báo cáo. Dữ liệu/ghi thật từ hệ thống gốc.">
           <ul className="divide-y divide-slate-100">
             {orModules.map((m) => (
               <li key={m.href} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -176,14 +210,14 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Bảng trạng thái ca mổ hôm nay" className="mb-6">
-        <AppCard title="Lịch mổ hôm nay (dữ liệu thật)" subtitle="Đăng ký mổ hôm nay + lịch sắp xếp qua API gốc.">
+        <AppCard title="Lịch mổ hôm nay (dữ liệu thật)" subtitle="Đăng ký mổ hôm nay + lịch sắp xếp từ hệ thống gốc.">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <p className="text-sm font-medium text-slate-700">Đăng ký mổ hôm nay</p>
               {todayPats ? (
                 <p className="text-3xl font-bold text-teal-700">{formatNumber(todayPats.length)}</p>
               ) : (
-                <ErrorState title="Không tải được đăng ký mổ hôm nay" description={patRes.status === 'rejected' ? String(patRes.reason) : 'Không rõ lỗi'} />
+                <ErrorState title="Không tải được đăng ký mổ hôm nay" description={patRes.status === 'rejected' ? friendlyErrorMessage(patRes.reason, 'Không rõ lỗi') : 'Không rõ lỗi'} />
               )}
               <p className="mt-1 text-sm">
                 <Link prefetch={false} href="/lich-mo" className="font-semibold text-teal-700 hover:underline">Mở Đơn xin mổ / Lịch mổ</Link>
@@ -194,7 +228,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {arrangeGrid ? (
                 <p className="text-3xl font-bold text-teal-700">{formatNumber(arrangeGrid.records || arrangeGrid.total)}</p>
               ) : (
-                <ErrorState title="Không tải được lịch sắp xếp" description={arrangeRes.status === 'rejected' ? String(arrangeRes.reason) : 'Không rõ lỗi'} />
+                <ErrorState title="Không tải được lịch sắp xếp" description={arrangeRes.status === 'rejected' ? friendlyErrorMessage(arrangeRes.reason, 'Không rõ lỗi') : 'Không rõ lỗi'} />
               )}
               <p className="mt-1 text-sm">
                 <Link prefetch={false} href="/sap-xep" className="font-semibold text-teal-700 hover:underline">Mở Sắp xếp ca mổ</Link>
@@ -206,11 +240,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Lịch sắp xếp ca mổ gần nhất"
                 columns={[
-                  { key: 'Applyno', header: 'Số đơn', render: (r) => String(r.Applyno ?? '—') },
-                  { key: 'xm', header: 'Họ tên', render: (r) => String(r.xm ?? '—') },
-                  { key: 'ssmc', header: 'Phẫu thuật', render: (r) => String(r.ssmc ?? '—') },
-                  { key: 'sssj', header: 'Thời gian mổ', render: (r) => String(r.sssj ?? '—') },
-                  { key: 'oproom', header: 'Phòng mổ', render: (r) => String(r.oproom ?? '—') },
+                  { key: 'Applyno', header: 'Số đơn', render: (r) => plainCellText(r.Applyno) },
+                  { key: 'xm', header: 'Họ tên', render: (r) => plainCellText(r.xm) },
+                  { key: 'ssmc', header: 'Phẫu thuật', render: (r) => plainCellText(r.ssmc) },
+                  { key: 'sssj', header: 'Thời gian mổ', render: (r) => dateTimeCellText(r.sssj, 'sssj') },
+                  { key: 'oproom', header: 'Phòng mổ', render: (r) => catalogNameLabel(r.oproom, roomOptions) },
                 ]}
                 rows={arrangeGrid.rows.slice(0, 5)}
                 emptyTitle="Chưa có ca sắp xếp"
@@ -220,13 +254,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         </AppCard>
       </section>
 
-      <section aria-label="Trạng thái kết nối API" className="mb-6" data-testid="connection-status">
-        <AppCard title="Trạng thái kết nối API (kiểm tra trực tiếp khi tải trang)" subtitle="Nguồn dữ liệu nào bị từ chối quyền là chặn thật — không giấu, không bịa số.">
+      <section aria-label="Trạng thái kết nối hệ thống" className="mb-6" data-testid="connection-status">
+        <AppCard title="Trạng thái kết nối hệ thống (kiểm tra trực tiếp khi tải trang)" subtitle="Nguồn dữ liệu nào bị từ chối quyền là chặn thật — không giấu, không bịa số.">
           <AppTable
-            caption="Trạng thái kết nối các API BaseAPI"
+            caption="Trạng thái kết nối các nguồn dữ liệu"
             columns={[
               { key: 'name', header: 'Dữ liệu', render: (r) => r.name },
-              { key: 'endpoint', header: 'Điểm cuối API', render: (r) => r.endpoint },
+              { key: 'endpoint', header: 'Nguồn dữ liệu', render: (r) => r.endpoint },
               {
                 key: 'status',
                 header: 'Trạng thái',
@@ -235,7 +269,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               { key: 'detail', header: 'Chi tiết', render: (r) => r.detail },
             ]}
             rows={gated}
-            emptyTitle="Không có API để kiểm tra"
+            emptyTitle="Không có nguồn dữ liệu để kiểm tra"
           />
         </AppCard>
       </section>
@@ -259,7 +293,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             <select
               id="yplx"
               name="yplx"
-              defaultValue={sp.yplx ?? ''}
+              defaultValue={yplx ? String(yplx) : ''}
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             >
               <option value="">Tất cả loại thuốc</option>
@@ -275,11 +309,11 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[
-                  { key: 'yfCode', header: 'Mã', render: (r) => r.yfCode },
-                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                  { key: 'py', header: 'Mã vần', render: (r) => r.py ?? '—' },
-                  { key: 'yplx', header: 'Loại', render: (r) => (r.yplx === '1' ? 'Thuốc tây' : r.yplx === '2' ? 'Thuốc đông y' : `Loại ${r.yplx ?? '—'}`) },
-                  { key: 'zt', header: 'Hiệu lực', render: (r) => (r.zt === '1' ? '✓ Hiệu lực' : r.zt === '0' ? 'Ngừng dùng' : `Hiệu lực ${r.zt ?? '—'}`) },
+                  { key: 'yfCode', header: 'Mã', render: (r) => plainCellText(r.yfCode) },
+                  { key: 'yfmc', header: 'Tên cách dùng', render: (r) => plainCellText(r.yfmc) },
+                  { key: 'py', header: 'Mã vần', render: (r) => drugUsagePyText(r.py) },
+                  { key: 'yplx', header: 'Loại', render: (r) => drugUsageYplxCellText(r.yplx) },
+                  { key: 'zt', header: 'Hiệu lực', render: (r) => drugUsageZtCellText(r.zt) },
                 ]}
                 rows={pageRows}
                 emptyTitle="Không tìm thấy cách dùng thuốc"
@@ -287,16 +321,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               />
               <nav aria-label="Phân trang cách dùng thuốc" className="mt-4 flex items-center justify-between text-sm text-slate-700">
                 <span>
-                  Trang {formatNumber(page)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
+                  Trang {formatNumber(effectivePage)} trên {formatNumber(totalPages)} — tổng {formatNumber(filtered.length)} cách dùng
                 </span>
                 <span className="flex gap-2">
-                  {page > 1 ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                  {effectivePage > 1 ? (
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Trước
                     </Link>
                   ) : null}
-                  {page < totalPages ? (
-                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
+                  {effectivePage < totalPages ? (
+                    <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}${yplx ? `&yplx=${yplx}` : ''}`} className="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">
                       Sau
                     </Link>
                   ) : null}
@@ -304,7 +338,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               </nav>
             </>
           ) : (
-            <ErrorState title="Không tải được danh sách cách dùng thuốc" description="BaseAPI không trả dữ liệu. Thử tải lại trang." />
+            <ErrorState title="Không tải được danh sách cách dùng thuốc" description="Hệ thống gốc không trả dữ liệu. Thử tải lại trang." />
           )}
         </AppCard>
       </section>

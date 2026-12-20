@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiError } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
-import { DEMO_ORGANIZE_ID, getHisDoctor, type HisDoctor } from './manage-api';
+import { getHisDoctor, type HisDoctor } from './manage-api';
 import { getSession, SESSION_COOKIE } from './session';
 
 /**
@@ -53,25 +53,40 @@ export function normalizeStaff(raw: HisDoctor): StaffRow {
   };
 }
 
-/** Lọc keyword contains không phân biệt hoa/thường trên mã/tên/chức vụ/chức danh/vai trò khoa/mã HIS. */
+/** dot-1788: bỏ dấu như workspaceOf dot-1776 — tên/chức vụ đã dịch có
+ * dấu ('Bác sĩ', 'Điều dưỡng') không khớp keyword gõ không dấu và ngược
+ * lại (dữ liệu vendor không dấu, keyword có dấu). */
+function foldText(v: string): string {
+  return v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+}
+
+/** Lọc keyword contains không phân biệt hoa/thường/dấu trên mã/tên/chức vụ/chức danh/vai trò khoa/mã HIS. */
 export function filterStaff(rows: StaffRow[], keyword: string): StaffRow[] {
-  const kw = keyword.trim().toLowerCase();
+  const kw = foldText(keyword.trim());
   if (!kw) return rows;
   return rows.filter((r) =>
     [r.code, r.name, r.position, r.title, r.deptRole, r.hisCode].some(
-      (v) => v !== null && v.toLowerCase().includes(kw),
+      (v) => v !== null && foldText(v).includes(kw),
     ),
   );
 }
 
 /** Số người duy nhất theo mã (dòng không mã không tính). */
 export function countDistinctPeople(rows: StaffRow[]): number {
-  return new Set(rows.map((r) => r.code).filter((c): c is string => c !== null)).size;
+  // dot-1788: mã trùng khác hoa/thường/khoảng trắng là cùng người
+  // (nhất quán dedupe mã dot-1776), mã rỗng không tính.
+  return new Set(
+    rows.map((r) => r.code?.trim().toLowerCase()).filter((c): c is string => !!c),
+  ).size;
 }
 
-/** OrganizeId gửi upstream: org của user trong session; thiếu → demo org (như EMR dot-120). */
+/** OrganizeId gửi upstream: org của user trong session (trim, top trước).
+ * dot-1750: thiếu org -> '' fail-closed như dictionary dot-1418/1556,
+ * KHÔNG fallback org demo (đọc nhân viên cơ sở khác khi session thiếu org);
+ * ?? cũ cũng để org toàn khoảng trắng che organizeId thật. */
 export function resolveStaffOrganizeId(operator: OperatorModel): string {
-  return operator.topOrganizeId ?? operator.organizeId ?? DEMO_ORGANIZE_ID;
+  if (operator.topOrganizeId?.trim()) return operator.topOrganizeId.trim();
+  return operator.organizeId?.trim() ?? '';
 }
 
 export interface StaffListResult {
@@ -86,7 +101,9 @@ export async function fetchStaffList(
   operator: OperatorModel,
   keyword: string,
 ): Promise<StaffListResult> {
-  const raw = await getHisDoctor(resolveStaffOrganizeId(operator));
+  const organizeId = resolveStaffOrganizeId(operator);
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
+  const raw = await getHisDoctor(organizeId);
   const all = raw.map(normalizeStaff);
   const rows = filterStaff(all, keyword);
   return {

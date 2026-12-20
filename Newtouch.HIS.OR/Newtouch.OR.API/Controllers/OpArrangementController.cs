@@ -170,6 +170,12 @@ namespace Newtouch.OR.API.Controllers
                 applyVO.LastModifierCode = entity.LastModifierCode;
                 applyVO.LastModifyTime = entity.LastModifyTime;
                 applyVO.mzys = entity.mzys;
+                // dot-1357: dien ten bac si gay me tu Sys_Staff theo ma mzys,
+                // cung cach zlys/xhhs o GetArrangeObjByApplyId va mzysxm o
+                // OPApplyDmnService.GetOpApplybyApplyNo. mzys rong -> giu null;
+                // khong khop nhan vien -> GetNameByGh tra null (null-safe).
+                if (!string.IsNullOrWhiteSpace(entity.mzys))
+                    applyVO.mzysName = _sysStaff.GetNameByGh(entity.mzys, r.OrganizeId);
                 applyVO.OrganizeId = entity.OrganizeId;
                 applyVO.ryrq = entity.ryrq;
                 applyVO.sfz = entity.sfz;

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { yplxLabel } from '@/lib/drug-usage-dict';
+import { drugUsagePyText, formulationUsageNamesText, yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
+import { firstNonEmptyText, plainCellText } from '@/lib/or-lookup';
 
 const ROWS_PER_PAGE = 10;
 
@@ -57,7 +58,8 @@ export function DrugUsageDictionary() {
       try {
         const json = (await uRes.value.json()) as { ok: boolean; error?: string; data?: UsagePage };
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setUsageError(json.error ?? 'Không tải được danh mục cách dùng');
+        // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback.
+        if (!json.ok || !json.data) setUsageError(firstNonEmptyText(json.error, 'Không tải được danh mục cách dùng'));
         else setUsage(json.data);
       } catch {
         if (!isLatest()) return;
@@ -73,7 +75,7 @@ export function DrugUsageDictionary() {
       try {
         const json = (await fRes.value.json()) as { ok: boolean; error?: string; data?: FormPage };
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setFormError(json.error ?? 'Không tải được quan hệ dạng bào chế');
+        if (!json.ok || !json.data) setFormError(firstNonEmptyText(json.error, 'Không tải được quan hệ dạng bào chế'));
         else setForms(json.data);
       } catch {
         if (!isLatest()) return;
@@ -150,10 +152,10 @@ export function DrugUsageDictionary() {
               Tất cả
             </AppButton>
             <AppButton type="button" variant={yplx === '1' ? 'primary' : 'secondary'} aria-pressed={yplx === '1'} onClick={() => onYplx('1')}>
-              Thuốc tây (yplx=1)
+              Thuốc tây
             </AppButton>
             <AppButton type="button" variant={yplx === '2' ? 'primary' : 'secondary'} aria-pressed={yplx === '2'} onClick={() => onYplx('2')}>
-              Thuốc đông y (yplx=2)
+              Thuốc đông y
             </AppButton>
           </div>
         </fieldset>
@@ -186,7 +188,7 @@ export function DrugUsageDictionary() {
           {yplx ? ` — loại ${yplxLabel(yplx)}` : ''}
         </p>
         <p className="mt-1 text-sm text-slate-600">
-          Bấm “Chép mã” ở một cách dùng để chép mã yfCode rồi dán vào ô nhập trên phiếu gây mê.
+          Bấm “Chép mã” ở một cách dùng để chép mã cách dùng rồi dán vào ô nhập trên phiếu gây mê.
         </p>
         <div data-testid="drug-usage-board" className="mt-3">
           {usageLoading && <p data-testid="drug-usage-loading">Đang tải danh mục cách dùng…</p>}
@@ -209,10 +211,10 @@ export function DrugUsageDictionary() {
                     {
                       key: 'yfCode',
                       header: 'Mã cách dùng',
-                      render: (r) => <span data-testid="drug-usage-row">{r.yfCode}</span>,
+                      render: (r) => <span data-testid="drug-usage-row">{plainCellText(r.yfCode)}</span>,
                     },
-                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => r.yfmc },
-                    { key: 'py', header: 'Mã PY', render: (r) => r.py ?? '' },
+                    { key: 'yfmc', header: 'Tên cách dùng', render: (r) => plainCellText(r.yfmc) },
+                    { key: 'py', header: 'Mã PY', render: (r) => drugUsagePyText(r.py) },
                     { key: 'yplx', header: 'Loại thuốc', render: (r) => yplxLabel(r.yplx) },
                     {
                       key: 'copy',
@@ -291,15 +293,15 @@ export function DrugUsageDictionary() {
                     {
                       key: 'jxCode',
                       header: 'Mã dạng bào chế',
-                      render: (r) => <span data-testid="drug-formulation-row">{r.jxCode}</span>,
+                      render: (r) => <span data-testid="drug-formulation-row">{plainCellText(r.jxCode)}</span>,
                     },
                     {
                       key: 'yfNames',
                       header: 'Cách dùng kèm theo (tên đã join)',
                       render: (r) => (
                         <span className="break-words">
-                          {r.yfNames.map((n, i) => n ?? r.yfCodes[i] ?? '').join(', ')}
-                          <span className="block text-xs text-slate-500">Mã: {r.yfCode}</span>
+                          {formulationUsageNamesText(r.yfNames, r.yfCodes)}
+                          <span className="block text-xs text-slate-500">Mã: {plainCellText(r.yfCode)}</span>
                         </span>
                       ),
                     },

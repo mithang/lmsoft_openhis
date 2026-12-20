@@ -21,7 +21,12 @@ export async function GET(
 ) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
-  const account = decodeURIComponent((await params).account ?? '').trim();
+  // dot-1873: params cua Next da duoc framework giai ma mot lan (link
+  // UsersClient/UserDetailClient encode mot lan) — giai ma them lan
+  // nua lam hong account chua chuoi %XX (a%2Fb thanh a/b, tra sai
+  // nguoi) va nem URIError voi % tran (100% -> 500 thay vi 404).
+  // Chi trim nhu cu, trang van 400 ben duoi.
+  const account = ((await params).account ?? '').trim();
   if (!account) {
     return NextResponse.json(
       { ok: false, error: 'Thiếu mã tài khoản', kind: 'VALIDATION' },
@@ -37,7 +42,9 @@ export async function GET(
       keyword: account,
     });
     const row = page.rows.find(
-      (r) => typeof r.account === 'string' && r.account.toLowerCase() === account.toLowerCase(),
+      // dot-1797: account dòng dữ liệu bao khoảng trắng không khớp
+      // account param đã trim -> 404 oan dù keyword đã tìm thấy dòng.
+      (r) => typeof r.account === 'string' && r.account.trim().toLowerCase() === account.toLowerCase(),
     );
     if (!row) {
       return NextResponse.json(

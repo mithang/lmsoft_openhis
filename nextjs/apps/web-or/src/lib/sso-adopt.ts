@@ -1,6 +1,7 @@
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
+import { resolveSafeNextPath } from './safe-next';
 
 /**
  * Nhận phiên SSO .NET (dot-91, UALogin cho portal OR — theo mẫu dot-84 đã
@@ -121,11 +122,15 @@ export async function validateSsoToken(
   token: string | undefined | null,
   client?: RedisReader,
 ): Promise<OperatorModel | null> {
-  if (!token) return null;
+  // dot-1845: token cookie đệm khoảng trắng tra key OHIS:' <guid> '
+  // trượt phiên sống; token toàn khoảng trắng vẫn gọi Redis oan.
+  // GUID thật không chứa khoảng trắng -> trim trước khi tra/refresh.
+  const cleanToken = token?.trim();
+  if (!cleanToken) return null;
   const redis = client ?? redisClient();
   let raw: string | null;
   try {
-    raw = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
+    raw = await withTimeout(redis.get(ssoRedisKey(cleanToken)), 5000);
   } catch {
     return null;
   }
@@ -137,9 +142,12 @@ export async function validateSsoToken(
     return null;
   }
   const operator = normalizeOperator(parsed);
-  if (!operator || (!operator.userId && !operator.userCode)) return null;
+  // dot-1845: UserId/UserCode toàn khoảng trắng truthy qua guard cũ
+  // -> mint session BFF danh tính trắng (downstream trim thành
+  // undefined); cả hai trắng coi như thiếu như GetCurrent.
+  if (!operator || (!operator.userId?.trim() && !operator.userCode?.trim())) return null;
   try {
-    await redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS);
+    await redis.expire(ssoRedisKey(cleanToken), SSO_SESSION_TTL_SECONDS);
   } catch {
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }
@@ -147,13 +155,8 @@ export async function validateSsoToken(
 }
 
 /**
- * Đích redirect sau adopt — CHỈ cho path tương đối cùng origin.
- * `/`, `/lich-mo`, `/phong-mo?x=1` được; `https://...`, `//evil`,
- * backslash, chuỗi rỗng → `/`. (LoginForm dùng `?next=` sẵn có nên giữ
- * đúng luật này để không mở open-redirect qua route adopt.)
+ * Đích redirect sau adopt — cùng luật `resolveSafeNextPath` (lib/safe-next,
+ * thuần để LoginForm client dùng chung từ dot-1852; trước đó LoginForm
+ * push thẳng `?next=` nguyên văn). Giữ tên cũ cho route/test hiện có.
  */
-export function resolveAdoptTarget(next: string | null | undefined): string {
-  if (!next) return '/';
-  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
-  return next;
-}
+export const resolveAdoptTarget = resolveSafeNextPath;

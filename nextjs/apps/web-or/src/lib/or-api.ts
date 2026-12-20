@@ -144,8 +144,38 @@ export function parityEnvelope(
   };
 }
 
-/** Field nhạy cảm không trả ra browser (mẫu CIS strip zjh/sfzh/cardno). */
-const SENSITIVE_FIELDS = new Set(['sfzh', 'sfz', 'cardno', 'zjh']);
+/**
+ * Field nhạy cảm không trả ra browser (mẫu CIS strip zjh/sfzh/cardno).
+ * dot-1339: so khớp không phân biệt hoa/thường như MRMS (VO PascalCase
+ * Sfzh/CardNo không lọt) và bổ sung organizeid/toporganizeid (khóa kỹ thuật
+ * lộ qua LookupPanel render mọi scalar: PatListVO/ApplyVO/ArrangeListVO/
+ * RegistrationListVO/OpApplySubmitDTO đều có OrganizeId), birth/csrq (ngày
+ * sinh PatListVO/ApplyVO) và lxrdh (điện thoại liên hệ PatListVO) + sfzhm
+ * như MRMS. Không cột khai báo nào của web-or dùng các field này (tuổi nl,
+ * giới xb, tên liên hệ lxr/lxrgx giữ nguyên) nên strip ở BFF không giết cột
+ * nghiệp vụ, đồng thời chặn cả payload lẫn hiển thị LookupPanel.
+ */
+const SENSITIVE_FIELDS = new Set([
+  'sfzh', 'sfz', 'sfzhm', 'cardno', 'zjh',
+  'organizeid', 'toporganizeid',
+  'birth', 'csrq', 'lxrdh',
+]);
+
+/**
+ * dot-1395: trường chết của zy_brxxk (PatListVO sfqj bool?/gdxmzxrq
+ * DateTime?) — truy toàn repo: doc-comment entity/VO chỉ lặp lại tên
+ * trường, không colModel/form/nhãn gốc nào; nơi ghi duy nhất là
+ * ety.sfqj=null (EMR ZybrjbxxDmnService đồng bộ), các gán còn lại đều
+ * comment-out (CIS EntryRegistration, EMR gdxmzxrq) hoặc copy nguyên
+ * trạng (EMR Repo/Controller); sfqj chỉ được cast thành brzt ở CIS/EMR
+ * (alias trạng thái điều dưỡng, không phải nhãn của chính sfqj).
+ * Không nghĩa chắc chắn thì không khai cột/bịa nhãn (dot-1365 residual)
+ * và cũng không để payload BFF mang field vô nghĩa ra browser: strip
+ * tại đây (mọi callParity, gồm GetPatInfo/GetPatInfobyzyh). Nếu sau này
+ * vendor/hospital xác nhận nghĩa + có nơi ghi thật, gỡ khỏi set này và
+ * khai cột kèm nhãn gốc.
+ */
+const DEAD_FIELDS = new Set(['sfqj', 'gdxmzxrq']);
 
 export function stripSensitive<T>(data: T): T {
   if (Array.isArray(data)) return data.map((d) => stripSensitive(d)) as T;
@@ -154,7 +184,7 @@ export function stripSensitive<T>(data: T): T {
     for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
       const lower = k.toLowerCase();
       // dot-526: case-insensitive (SFZH/CardNo không lọt) + loại __proto__.
-      if (lower === '__proto__' || SENSITIVE_FIELDS.has(lower)) continue;
+      if (lower === '__proto__' || SENSITIVE_FIELDS.has(lower) || DEAD_FIELDS.has(lower)) continue;
       out[k] = stripSensitive(v);
     }
     return out as T;

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import type { ChargeItemRow } from '@/lib/charge-items';
 import { formatCellValue } from '@his-next/i18n';
+import { selfPayKindLabel } from '@/lib/or-enum-labels';
+import { firstNonEmptyText, isEmptyCellValue } from '@/lib/or-lookup';
 
 function cell(v: unknown, key?: string): string {
   return formatCellValue(v, key);
@@ -22,6 +24,11 @@ function cell(v: unknown, key?: string): string {
  */
 export function ChargeItemSearch() {
   const [keyword, setKeyword] = useState('');
+  // dot-1933: từ khóa ĐÃ áp dụng tách khỏi ô nhập đang gõ dở — gotoPage
+  // trước đây load(keyword.trim(), p) nên sửa từ khóa chưa bấm Tìm rồi
+  // bấm Trang sau là nhảy trang 2 của từ khóa mới, lệch mẫu
+  // appliedKeyword/appliedQ ở Users/Staff/DrugUsage.
+  const [appliedKeyword, setAppliedKeyword] = useState('');
   const [rows, setRows] = useState<ChargeItemRow[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -49,7 +56,8 @@ export function ChargeItemSearch() {
       };
       if (seq !== seqRef.current) return;
       if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? `Không tải được danh mục hạng mục phí (HTTP ${res.status})`);
+        // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback HTTP.
+        setError(firstNonEmptyText(json.error, `Không tải được danh mục hạng mục phí (HTTP ${res.status})`));
         setRows(null);
       } else {
         setRows(json.data);
@@ -74,12 +82,14 @@ export function ChargeItemSearch() {
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
-    void load(keyword.trim(), 1);
+    const kw = keyword.trim();
+    setAppliedKeyword(kw);
+    void load(kw, 1);
   }
 
   function gotoPage(p: number) {
     if (p < 1 || p > totalPages || p === page) return;
-    void load(keyword.trim(), p);
+    void load(appliedKeyword, p);
   }
 
   return (
@@ -144,12 +154,12 @@ export function ChargeItemSearch() {
                       <td className="break-words px-4 py-3 font-medium text-slate-900">{cell(row.name)}</td>
                       <td className="break-words px-4 py-3 text-slate-700">
                         {cell(row.categoryCode)}
-                        {row.categoryName ? ` — ${row.categoryName}` : ''}
+                        {!isEmptyCellValue(row.categoryName) ? ` — ${row.categoryName}` : ''}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.unit)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.price, 'price')}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                        Tính chất tự trả {cell(row.selfPayKind)} · Tỷ lệ tự trả {cell(row.selfPayRatio)}
+                        Tính chất tự trả {selfPayKindLabel(row.selfPayKind)} · Tỷ lệ tự trả {cell(row.selfPayRatio)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{row.scopeLabel}</td>
                     </tr>

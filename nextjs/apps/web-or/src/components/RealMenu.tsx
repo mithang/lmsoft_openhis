@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
 import { groupMenuByWorkspace, normalizeMenuNode, type MenuNode } from '@/lib/menu';
+import { firstNonEmptyText, isEmptyCellValue, plainCellText } from '@/lib/or-lookup';
 
 /**
  * Mục menu thật trên sidebar (dot-54, #59 — phần admin).
@@ -33,7 +34,8 @@ export function RealMenu() {
         const res = await fetch('/api/menu', { credentials: 'same-origin' });
         const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: MenuPayload; detail?: string; error?: string } | null;
         if (!res.ok || !json?.ok || !json.data) {
-          throw new Error(json?.detail || json?.error || `HTTP ${res.status}`);
+          // dot-1634: detail/error toàn khoảng trắng qua || chặn fallback.
+          throw new Error(firstNonEmptyText(json?.detail, json?.error, `HTTP ${res.status}`));
         }
         if (!cancelled) setPayload(json.data);
       } catch (e) {
@@ -54,7 +56,9 @@ export function RealMenu() {
             Tổng {payload.total} mục · tên mục giữ nguyên dữ liệu gốc (chưa có dấu)
           </p>
           <p data-testid="org-status" className="mt-2 break-words rounded-md bg-slate-100 px-2 py-2 text-xs text-slate-700">
-            Tổ chức hiện tại: {payload.organizeName ?? (payload.organizeId ? `${payload.organizeId.slice(0, 8)}…` : '—')} — mẫu chỉ có
+            {/* dot-1606: tên tổ chức rỗng/toàn khoảng trắng hiện '—', không
+                fallback GUID organizeId rút gọn (dot-1482 sót RealMenu). */}
+            Tổ chức hiện tại: {plainCellText(payload.organizeName)} — mẫu chỉ có
             1 tổ chức (không có tổ chức con), nên không hiển thị bộ chọn tổ chức giả.
           </p>
           <p data-testid="admin-menu-note" className="mt-2 break-words rounded-md bg-amber-50 px-2 py-2 text-xs text-amber-900">
@@ -93,14 +97,15 @@ function RealMenuTree({ nodes }: { nodes: unknown[] }) {
             {g.roots.map((r) => (
               <li key={r.node.id} className="min-w-0 px-2 py-1">
                 <p data-testid="real-menu-item" className="break-words text-sm font-semibold text-slate-800">
-                  {r.node.name}
+                  {/* dot-1615: tên mục rỗng/toàn khoảng trắng hiện '—' thay trắng. */}
+                  {plainCellText(r.node.name)}
                 </p>
                 {r.children.length > 0 ? (
                   <ul className="ml-3 mt-1 min-w-0 border-l border-slate-200 pl-2">
                     {r.children.map((c) => (
                       <li key={c.id} data-testid="real-menu-item" className="min-w-0 py-1">
-                        <p className="break-words text-sm text-slate-800">{c.name}</p>
-                        {c.urlAddress ? (
+                        <p className="break-words text-sm text-slate-800">{plainCellText(c.name)}</p>
+                        {!isEmptyCellValue(c.urlAddress) ? (
                           <p className="break-words text-xs text-slate-500">{c.urlAddress}</p>
                         ) : null}
                       </li>
@@ -115,13 +120,13 @@ function RealMenuTree({ nodes }: { nodes: unknown[] }) {
       {orphans.length > 0 ? (
         <div data-testid="real-menu-group" className="mt-3 min-w-0">
           <h3 className="break-words px-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-            Mục chưa xếp nhóm — thiếu nhóm cha trong dữ liệu trả về ({orphans.length})
+            Mục chưa xếp nhóm — nhóm cha thiếu hoặc không phải nhóm gốc trong dữ liệu trả về ({orphans.length})
           </h3>
           <ul className="mt-1 min-w-0">
             {orphans.map((o) => (
               <li key={o.id} data-testid="real-menu-item" className="min-w-0 px-2 py-1">
-                <p className="break-words text-sm text-slate-800">{o.name}</p>
-                {o.urlAddress ? <p className="break-words text-xs text-slate-500">{o.urlAddress}</p> : null}
+                <p className="break-words text-sm text-slate-800">{plainCellText(o.name)}</p>
+                {!isEmptyCellValue(o.urlAddress) ? <p className="break-words text-xs text-slate-500">{o.urlAddress}</p> : null}
               </li>
             ))}
           </ul>

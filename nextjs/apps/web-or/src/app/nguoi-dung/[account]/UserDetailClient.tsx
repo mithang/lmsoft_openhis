@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
+import { languageTypeLabel } from '@/lib/or-enum-labels';
+import { departmentText, firstNonEmptyText, plainCellText, userZtSuffix } from '@/lib/or-lookup';
 
 interface DetailResponse {
   ok?: boolean;
@@ -22,8 +24,8 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function text(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  return String(v);
+  // dot-1551: gồm cả toàn khoảng trắng/[]/{} rỗng -> '—' (plainCellText).
+  return plainCellText(v);
 }
 
 /**
@@ -43,13 +45,17 @@ export function UserDetailClient({ account }: { account: string }) {
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as DetailResponse | null;
         if (!r.ok || !body?.ok || !body.data) {
+          // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback
+          // 401/404/HTTP (friendlyErrorMessage chỉ còn fallback chung).
           throw new Error(
-            body?.error ??
-              (r.status === 401
+            firstNonEmptyText(
+              body?.error,
+              r.status === 401
                 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
                 : r.status === 404
                   ? `Không tìm thấy người dùng có tài khoản “${account}”.`
-                  : `Không tải được dữ liệu (HTTP ${r.status})`),
+                  : `Không tải được dữ liệu (HTTP ${r.status})`,
+            ),
           );
         }
         if (!cancelled) setRow(body.data);
@@ -90,19 +96,16 @@ export function UserDetailClient({ account }: { account: string }) {
         <Field label="Mã nhân viên" value={text(row.gh)} />
         <Field
           label="Khoa"
-          value={row.departmentName ? `${row.departmentName} (${text(row.departmentCode)})` : text(row.departmentCode)}
+          value={departmentText(row.departmentName, row.departmentCode)}
         />
-        <Field label="Mã tổ chức" value={text(row.organizeId)} />
         <Field
           label="Tên tổ chức"
-          value={row.organizeName ?? '— (dữ liệu gốc trống — xem ghi chú ở trang danh sách)'}
+          value={text(row.organizeName)}
         />
-        <Field label="Mã người dùng" value={text(row.id)} />
-        <Field label="Tổ chức cấp trên" value={text(row.topOrganizeId)} />
-        <Field label="Ngôn ngữ" value={text(row.languageType)} />
+        <Field label="Ngôn ngữ" value={languageTypeLabel(row.languageType)} />
         <Field
           label="Trạng thái khóa"
-          value={`${lockText(row.locked)}${row.zt !== null && row.zt !== undefined && row.zt !== '' ? ` (${row.zt === '1' ? 'Đang dùng' : row.zt === '0' ? 'Ngừng dùng' : `Trạng thái ${row.zt}`})` : ''}`}
+          value={`${lockText(row.locked)}${userZtSuffix(row.zt)}`}
         />
       </dl>
 

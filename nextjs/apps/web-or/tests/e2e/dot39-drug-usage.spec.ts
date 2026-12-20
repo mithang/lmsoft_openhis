@@ -76,7 +76,7 @@ test.describe.serial('OR dot-39 — Tra cứu cách dùng thuốc #44', () => {
     await page.getByLabel('Từ khóa (tên / mã / mã PY)').fill('');
     await page.getByRole('button', { name: 'Tìm', exact: true }).click();
     await expect(page.getByText('Tổng 43 cách dùng')).toBeVisible();
-    await page.getByRole('button', { name: 'Thuốc đông y (yplx=2)' }).click();
+    await page.getByRole('button', { name: 'Thuốc đông y', exact: true }).click();
     await expect(page.getByText('Tổng 13 cách dùng')).toBeVisible();
   });
 

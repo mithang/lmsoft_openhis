@@ -34,13 +34,27 @@ export async function GET(req: NextRequest) {
   try {
     const data = await callParity(
       {
-        organizeId: operator.organizeId ?? operator.topOrganizeId,
-        topOrganizeId: operator.topOrganizeId,
-        userCode: operator.userCode,
+        // dot-1750: trim-pick, org toàn khoảng trắng không che org thật
+        // (or-api fallback demo giữ nguyên residual union, không chạm).
+        organizeId: operator.organizeId?.trim() || operator.topOrganizeId?.trim() || undefined,
+        topOrganizeId: operator.topOrganizeId?.trim() || operator.organizeId?.trim() || undefined,
+        // dot-1833: userCode đệm khoảng trắng lọt UserCode/rygh trần
+        // upstream (bản sao sót org trim dot-1750) -> trim định danh.
+        userCode: operator.userCode?.trim() || undefined,
       },
       '/api/ORPatient/ORPatList',
-      { zyh: q.zyh ?? '', ksrq: q.ksrq ?? '', jsrq: q.jsrq ?? '', djzt: q.djzt ?? '' },
-      req.cookies.get(SSO_COOKIE)?.value,
+      // dot-1802: zyh/djzt/ngày bao khoảng trắng gửi trần upstream ->
+      // lọc mã ' 1 '/zyh đệm không khớp 0 dòng oan (cùng lớp yplx
+      // dot-1797); trim, rỗng giữ '' như cũ, key/endpoint nguyên.
+      {
+        zyh: (q.zyh ?? '').trim(),
+        ksrq: (q.ksrq ?? '').trim(),
+        jsrq: (q.jsrq ?? '').trim(),
+        djzt: (q.djzt ?? '').trim(),
+      },
+      // dot-1867: trim token SSO chuyển tiếp như dashboard (token đệm
+      // tra trượt phía .NET, token trắng gửi cookie rác).
+      req.cookies.get(SSO_COOKIE)?.value?.trim() || undefined,
     );
     return NextResponse.json({ ok: true, data });
   } catch (e) {

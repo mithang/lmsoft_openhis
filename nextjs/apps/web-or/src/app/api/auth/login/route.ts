@@ -18,8 +18,16 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: 'Tên đăng nhập và mật khẩu là bắt buộc' }, { status: 400 });
   }
+  // dot-1867: LoginForm đã trim tên đăng nhập (dot-1852) nhưng BFF
+  // nhận nguyên văn — gọi API trực tiếp với tên đệm khoảng trắng qua
+  // min(1) rồi CheckPwd trần hỏng oan, tên toàn khoảng trắng còn gọi
+  // upstream vô ích. Trim ở BFF, trắng = thiếu; mật khẩu nguyên văn.
+  const username = parsed.data.username.trim();
+  if (!username) {
+    return NextResponse.json({ ok: false, error: 'Tên đăng nhập và mật khẩu là bắt buộc' }, { status: 400 });
+  }
   try {
-    const user = await checkPwd(parsed.data.username, parsed.data.password);
+    const user = await checkPwd(username, parsed.data.password);
     if (!user?.id) {
       return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 });
     }
