@@ -58,7 +58,7 @@ export default async function Page() {
         columns: [
           { key: 'fph', header: 'Số hóa đơn' }, { key: 'yqbm', header: 'Mã công ty dược' },
           { key: 'yqmc', header: 'Tên công ty dược' },
-          { key: 'fphszje', header: 'Tổng số tiền hóa đơn bao gồm thuế', align: 'right' },
+          { key: 'fphszje', header: 'Tổng số tiền hóa đơn bao gồm thuế' },
           { key: 'fpzt', header: 'Trạng thái nhập kho', align: 'center', labels: { '0': 'Chưa nhập kho', '1': 'Đã nhập kho' } }, { key: 'CreateTime', header: 'Ngày tạo' },
         ],
         rowKey: 'fph', searchPlaceholder: 'Số hóa đơn', searchParam: 'fph',

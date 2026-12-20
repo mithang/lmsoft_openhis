@@ -52,12 +52,12 @@ describe('dot-1779 PDS cột lưới thuoc-qua-han đúng gốc ExpiredDrugsView
       "{ key: 'py', header: 'Pinyin' }",
       "{ key: 'gysmc', header: 'Tên nhà cung cấp' }",
       "{ key: 'pc', header: 'Lô' }",
-      "{ key: 'djslStr', header: 'Số lượng đóng băng', align: 'right' }",
+      "{ key: 'djslStr', header: 'Số lượng đóng băng', align: 'center' }",
       "{ key: 'jjdjdw', header: 'Đơn vị giá nhập' }",
-      "{ key: 'jjze', header: 'Tổng giá nhập', align: 'right', format: 'money2' }",
+      "{ key: 'jjze', header: 'Tổng giá nhập', align: 'center', format: 'money2' }",
       "{ key: 'lsjdjdw', header: 'Đơn giá lẻ' }",
-      "{ key: 'lsze', header: 'Tổng giá lẻ', align: 'right', format: 'money2' }",
-      "{ key: 'kcslStr', header: 'Số lượng tồn kho', align: 'right' }",
+      "{ key: 'lsze', header: 'Tổng giá lẻ', align: 'center', format: 'money2' }",
+      "{ key: 'kcslStr', header: 'Số lượng tồn kho', align: 'center' }",
       "listEndpoint: '/api/DrugStockSearch/ExpiredDrugsQuery'",
     ]) expect(page).toContain(lit);
     let prev = -1;

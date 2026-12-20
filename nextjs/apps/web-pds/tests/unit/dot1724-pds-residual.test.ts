@@ -48,7 +48,7 @@ describe('dot-1724 PDS panel cảnh báo trang chủ đúng gốc', () => {
       "{ key: 'gg', header: 'Quy cách' }",
       "{ key: 'ph', header: 'Số lô' }",
       "{ key: 'yxq', header: 'Hạn sử dụng' }",
-      "{ key: 'kcslStr', header: 'Số lượng tồn kho', align: 'right' }",
+      "{ key: 'kcslStr', header: 'Số lượng tồn kho', align: 'center' }",
       "{ key: 'sccj', header: 'Nhà sản xuất' }",
     ]) {
       expect(home).toContain(col);

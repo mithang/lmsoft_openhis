@@ -8,8 +8,7 @@ import { describe, expect, it } from 'vitest';
  * {Id,OrganizeId,fph,yqbm,fphszje,fpzt,CreatorCode,CreateTime,...})
  * bổ sung 2 cột đúng view gốc BillView.cshtml:
  * - yqbm: "Mã công ty dược" (string; PurchaseDmnService join yqbm=gys.gysCode)
- * - fphszje: "Tổng số tiền hóa đơn bao gồm thuế" (decimal, align right
- *   theo convention cột tiền pfj/lsj của portal)
+ * - fphszje: "Tổng số tiền hóa đơn bao gồm thuế" (decimal, align left đúng BillView gốc — dot-1908 sửa convention right cũ)
  * Thứ tự gốc fph -> yqbm -> fphszje, giữ fpzt/CreateTime phía sau.
  * Entity không có field tên NCC nên panel hóa đơn vẫn không có cột
  * Nhà cung cấp/gysmc/gysName (gysName chỉ đúng ở panel đơn mua PurchaseVo).
@@ -30,7 +29,7 @@ describe('dot-1319 PDS hóa đơn mua yqbm/fphszje', () => {
     const bill = panel(page, '/api/Purchase/GetBillStoreGridJson');
     expect(bill).toContain("{ key: 'yqbm', header: 'Mã công ty dược' }");
     expect(bill).toContain(
-      "{ key: 'fphszje', header: 'Tổng số tiền hóa đơn bao gồm thuế', align: 'right' }",
+      "{ key: 'fphszje', header: 'Tổng số tiền hóa đơn bao gồm thuế' }",
     );
     const order = ["'fph'", "'yqbm'", "'fphszje'", "'fpzt'", "'CreateTime'"].map((k) =>
       bill.indexOf(`{ key: ${k}`),

@@ -22,10 +22,18 @@ const readApp = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const readRepo = (rel: string) =>
   readFileSync(join(process.cwd(), '../../../', rel), 'utf8');
 
+// dot-1908: lưới chính chung-tu (ReceiptApproval) right giữ; 3 trang
+// tra cứu (ReceiptQueryV2) pjze/ljze/zje left gốc, jxcj right.
 const MAIN_COLS = [
   "{ key: 'pjze', header: 'Tiền giá bán buôn', align: 'right', format: 'money2' }",
   "{ key: 'ljze', header: 'Tiền giá lẻ', align: 'right', format: 'money2' }",
   "{ key: 'zje', header: 'Tổng số tiền giá nhập', align: 'right', format: 'money2' }",
+  "{ key: 'jxcj', header: 'Chênh lệch nhập-xuất', align: 'right', format: 'money2' }",
+];
+const QUERY_COLS = [
+  "{ key: 'pjze', header: 'Tiền giá bán buôn', format: 'money2' }",
+  "{ key: 'ljze', header: 'Tiền giá lẻ', format: 'money2' }",
+  "{ key: 'zje', header: 'Tổng số tiền giá nhập', format: 'money2' }",
   "{ key: 'jxcj', header: 'Chênh lệch nhập-xuất', align: 'right', format: 'money2' }",
 ];
 
@@ -89,7 +97,7 @@ describe('dot-1787 PDS tiền chứng từ 2 số thập phân như toFixed(2) g
   it('FE: 3 trang tra cứu + chung-tu chính/chi tiết khai money2, endpoint giữ', () => {
     for (const page of ['nhap-kho', 'tra-kho', 'tra-nha-cung-cap']) {
       const src = readApp(`src/app/${page}/page.tsx`);
-      for (const lit of MAIN_COLS) expect(src).toContain(lit);
+      for (const lit of QUERY_COLS) expect(src).toContain(lit);
       expect(src).toContain(
         "listEndpoint: '/api/PharmacyDrugStorage/SelectReceiptMainInfoV2'",
       );
@@ -99,9 +107,9 @@ describe('dot-1787 PDS tiền chứng từ 2 số thập phân như toFixed(2) g
     const chungTu = readApp('src/app/chung-tu-nhap-xuat/page.tsx');
     for (const lit of [
       ...MAIN_COLS,
-      "{ key: 'pjze', header: 'Số tiền giá bán buôn', align: 'right', format: 'money2' }",
-      "{ key: 'ljze', header: 'Số tiền giá lẻ', align: 'right', format: 'money2' }",
-      "{ key: 'jj', header: 'Giá nhập', align: 'right', format: 'money2' }",
+      "{ key: 'pjze', header: 'Số tiền giá bán buôn', format: 'money2' }",
+      "{ key: 'ljze', header: 'Số tiền giá lẻ', format: 'money2' }",
+      "{ key: 'jj', header: 'Giá nhập', format: 'money2' }",
       "listEndpoint: '/api/PharmacyDrugStorage/SelectReceiptMainInfo'",
       "endpoint: '/api/PharmacyDrugStorage/SelectReceipDetailInfo'",
     ]) expect(chungTu).toContain(lit);
@@ -115,8 +123,8 @@ describe('dot-1787 PDS tiền chứng từ 2 số thập phân như toFixed(2) g
     expect(expired).toContain('return cellvalue ? parseFloat(cellvalue).toFixed(2) : "0.00";');
     const quaHan = readApp('src/app/thuoc-qua-han/page.tsx');
     for (const lit of [
-      "{ key: 'jjze', header: 'Tổng giá nhập', align: 'right', format: 'money2' }",
-      "{ key: 'lsze', header: 'Tổng giá lẻ', align: 'right', format: 'money2' }",
+      "{ key: 'jjze', header: 'Tổng giá nhập', align: 'center', format: 'money2' }",
+      "{ key: 'lsze', header: 'Tổng giá lẻ', align: 'center', format: 'money2' }",
       "listEndpoint: '/api/DrugStockSearch/ExpiredDrugsQuery'",
     ]) expect(quaHan).toContain(lit);
     expect(quaHan.split("format: 'money2'")).toHaveLength(3);
@@ -124,6 +132,6 @@ describe('dot-1787 PDS tiền chứng từ 2 số thập phân như toFixed(2) g
     expect(quaHan).toContain("{ key: 'jjdjdw', header: 'Đơn vị giá nhập' }");
     expect(quaHan).toContain("{ key: 'lsjdjdw', header: 'Đơn giá lẻ' }");
     // kl tỷ lệ chiết khấu không phải tiền toFixed gốc — giữ thường.
-    expect(chungTu).toContain("{ key: 'kl', header: 'Tỷ lệ chiết khấu', align: 'right' }");
+    expect(chungTu).toContain("{ key: 'kl', header: 'Tỷ lệ chiết khấu' }");
   });
 });

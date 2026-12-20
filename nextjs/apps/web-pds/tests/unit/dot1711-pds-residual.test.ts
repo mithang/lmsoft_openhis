@@ -97,7 +97,7 @@ describe('dot-1711 PDS header/key lưới đúng gốc', () => {
     expect(qt).not.toContain("header: 'Thứ tự'");
     const qh = readApp('src/app/thuoc-qua-han/page.tsx');
     expect(qh).toContain("{ key: 'yxq', header: 'Hạn sử dụng' }");
-    expect(qh).toContain("{ key: 'kcslStr', header: 'Số lượng tồn kho', align: 'right' }");
+    expect(qh).toContain("{ key: 'kcslStr', header: 'Số lượng tồn kho', align: 'center' }");
     expect(qh).not.toContain("header: 'Hạn dùng'");
     expect(qh).not.toContain("header: 'Tồn'");
     const sh = readApp('src/app/thuoc-sap-het-han/page.tsx');
