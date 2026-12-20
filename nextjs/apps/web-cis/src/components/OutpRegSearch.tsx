@@ -7,6 +7,10 @@ import { formatFee, outpRegTotalFee, validateOutpRegInput } from '@/lib/outp-reg
 import { displayText, errorText, objectRows } from '@/lib/text-normalize';
 // dot-1889: ô chuỗi-số thô cùng họ normalizeYplxCode như yfmc trang
 // chủ; boolean/mảng sai kiểu hiện '—' thay 'Có'/'k, n'.
+// dot-1907: ô ngày ghrq cùng chuẩn hoá như birth/ryrq dot-1863 —
+// ghrq là ngày đăng ký (nullableStr BFF, chuỗi yyyy-MM-dd HH:mm:ss),
+// không phải boolean thật nên boolean/mảng/object sai kiểu từng qua
+// formatCellValue hiện 'Có'/'Không'/JSON thô ở cột Ngày đăng ký.
 import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 /**
@@ -156,7 +160,7 @@ export function OutpRegSearch() {
                       </td>
                       <td className={tdCls}>{displayText(normalizeYplxCode(r.ks))}</td>
                       <td className={tdCls}>{displayText(normalizeYplxCode(r.ys))}</td>
-                      <td className={tdCls}>{formatCellValue(typeof r.ghrq === 'string' ? r.ghrq.trim() || null : (r.ghrq ?? null), 'ghrq')}</td>
+                      <td className={tdCls}>{formatCellValue(normalizeYplxCode(r.ghrq) || null, 'ghrq')}</td>
                       <td className={tdCls}>
                         {ghztLabel(r.ghzt)}
                       </td>
