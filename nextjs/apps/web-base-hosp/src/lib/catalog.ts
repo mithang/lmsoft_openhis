@@ -264,7 +264,7 @@ export async function fetchCatalog<T>(
   const rows = await baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    z.array(rowSchema as z.ZodType<T>).nullable(),
+    z.array(rowSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -348,11 +348,11 @@ export type SysItemGroup = z.infer<typeof SysItemGroupSchema>;
 export async function fetchSysItems(organizeId: string): Promise<SysItemGroup[]> {
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
   const token = await getAppToken();
-  // dot-2075: schema transform input unknown — khai rõ T output + cast schema (mẫu OR dot-2074).
+  // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
   const rows = await baseApi().post<SysItemGroup[] | null>(
     '/api/system/GetItemDetailsList',
     catalogEnvelope(organizeId),
-    z.array(SysItemGroupSchema).nullable() as z.ZodType<SysItemGroup[] | null>,
+    z.array(SysItemGroupSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

@@ -192,11 +192,11 @@ export type InHosPatientRow = z.infer<typeof InHosPatientRowSchema>;
 /** Khu bệnh — GetsysPatiAreaList qua BaseAPI bằng app-token. */
 export async function getPatiAreas(organizeId: string): Promise<PatiArea[]> {
   const token = await getAppToken();
-  // dot-2075: schema transform input unknown — khai rõ T output + cast (mẫu OR).
+  // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
   const rows = await baseClient().post<PatiArea[] | null>(
     '/api/organize/GetsysPatiAreaList',
     wardBedEnvelope(organizeId),
-    z.array(PatiAreaSchema).nullable() as z.ZodType<PatiArea[] | null>,
+    z.array(PatiAreaSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -208,7 +208,7 @@ export async function getWardDeptRelations(organizeId: string): Promise<WardDept
   const rows = await baseClient().post<WardDeptRelation[] | null>(
     '/api/organize/GetsysWardDeptRelation',
     wardBedEnvelope(organizeId),
-    z.array(WardDeptRelationSchema).nullable() as z.ZodType<WardDeptRelation[] | null>,
+    z.array(WardDeptRelationSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

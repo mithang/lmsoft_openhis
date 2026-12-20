@@ -61,7 +61,8 @@ export const emrDocData = z
   .default([]);
 
 export interface EmrActionHandler<T> {
-  schema: z.ZodType<T>;
+  // dot-2084: input unknown — T la OUTPUT sau transform/default (vd emrDocData), khong phai input.
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>;
   run: (input: T, ctx: EmrCallContext) => Promise<unknown>;
 }
 
@@ -73,7 +74,7 @@ export function emrAction<S extends z.ZodTypeAny>(
   run: (input: z.output<S>, ctx: EmrCallContext) => Promise<unknown>,
 ): EmrActionHandler<unknown> {
   return {
-    schema: schema as z.ZodType<unknown>,
+    schema,
     run: run as (input: unknown, ctx: EmrCallContext) => Promise<unknown>,
   };
 }

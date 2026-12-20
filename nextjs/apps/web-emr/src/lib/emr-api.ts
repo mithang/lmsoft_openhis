@@ -289,15 +289,15 @@ async function callEmr<T>(
 }
 
 const paged = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
-  callEmr(name, payload, ctx, EmrPagedSchema as unknown as z.ZodType<EmrPaged>);
+  callEmr(name, payload, ctx, EmrPagedSchema);
 const rows = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
-  callEmr(name, payload, ctx, z.array(EmrRowSchema) as unknown as z.ZodType<EmrRow[]>);
+  callEmr(name, payload, ctx, z.array(EmrRowSchema));
 const row = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
-  callEmr(name, payload, ctx, EmrRowSchema.nullable() as unknown as z.ZodType<EmrRow | null>);
+  callEmr(name, payload, ctx, EmrRowSchema.nullable());
 const content = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
-  callEmr(name, payload, ctx, EmrContentSchema as unknown as z.ZodType<EmrContent>);
+  callEmr(name, payload, ctx, EmrContentSchema);
 const ack = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
-  callEmr(name, payload, ctx, EmrAckSchema as unknown as z.ZodType<EmrAck>);
+  callEmr(name, payload, ctx, EmrAckSchema);
 
 /* ---------------- Đọc: bệnh nhân / văn bản ---------------- */
 

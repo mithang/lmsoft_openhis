@@ -155,8 +155,8 @@ export async function getSuppliers(keyword: string, organizeId: string): Promise
   return hospClient().post(
     '/api/MedicineSupplier/Query',
     hospEnvelope({ keyword, OrganizeId: organizeId }, token),
-    // Schema có .transform nên cast về ZodType<Output> (như dot-76 cis-api.ts).
-    z.array(SupplierSchema) as unknown as z.ZodType<Supplier[]>,
+    // Schema có .transform: T là OUTPUT nhờ post input-unknown (dot-2081/2084), không cast.
+    z.array(SupplierSchema),
   );
 }
 
@@ -203,7 +203,7 @@ export async function sendNoticeToUser(orgId: string, user: string, message: str
     hospEnvelope({ orgid: orgId, user, message, msgid: msgId ?? '' }, token),
     // dot-2076: ack thông báo sai kiểu -> null rồi fallback message đã gửi,
     // không ném vỡ sau khi backend đã nhận gửi.
-    nullableStr as z.ZodType<string | null | undefined>,
+    nullableStr,
   );
   return data ?? message;
 }

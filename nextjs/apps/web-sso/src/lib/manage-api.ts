@@ -155,7 +155,7 @@ export async function getAppDetail(appId: string, operator: OperatorModel): Prom
   const raw = await manageClient().post(
     '/api/AppManage/ApplicationQuery',
     manageEnvelope('', organizeId, cleanId),
-    AppDetailSchema as z.ZodType<z.infer<typeof AppDetailSchema>>,
+    AppDetailSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   const app = normalizeRegApp(raw);
@@ -208,7 +208,7 @@ export async function addApplication(app: AppWriteInput, operator: OperatorModel
       },
       organizeId,
     ),
-    AppWriteResultSchema as z.ZodType<z.infer<typeof AppWriteResultSchema>>,
+    AppWriteResultSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   // dot-2068: AuthId/AppId/AppName trắng/'Infinity' ở khóa đầu không

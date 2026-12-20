@@ -288,16 +288,17 @@ export async function callHerpPath(
   ctx: HerpCallContext,
   kind: HerpResultKind,
 ): Promise<unknown> {
-  const schema =
+  // dot-2084: schema chọn theo kind, T=unknown là OUTPUT, input unknown (mẫu post dot-2081) — không cast.
+  const schema: z.ZodType<unknown, z.ZodTypeDef, unknown> =
     kind === 'paged'
-      ? (HerpPagedSchema as unknown as z.ZodType<unknown>)
+      ? HerpPagedSchema
       : kind === 'rows'
-        ? (z.array(HerpRowSchema) as unknown as z.ZodType<unknown>)
+        ? z.array(HerpRowSchema)
         : kind === 'row'
-          ? (HerpRowSchema.nullable() as unknown as z.ZodType<unknown>)
+          ? HerpRowSchema.nullable()
           : kind === 'ack'
-            ? (HerpAckSchema as unknown as z.ZodType<unknown>)
-            : (z.unknown() as z.ZodType<unknown>);
+            ? HerpAckSchema
+            : z.unknown();
   const token = await getHerpToken();
   try {
     return await postHerpJson(path, buildHerpEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);

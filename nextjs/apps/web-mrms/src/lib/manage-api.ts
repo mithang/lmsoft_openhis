@@ -226,11 +226,11 @@ export async function getChargeItemPage(
   const page = opts.page ?? 1;
   const pageSize = opts.pageSize ?? 20;
   const token = await getManageAppToken();
-  // dot-2075: schema transform input unknown — khai rõ T output + cast schema (mẫu OR dot-2074).
+  // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
   const data = await manageClient().post<{ rows?: ChargeItem[] | null; total: number }>(
     '/api/BaseData/GetChargeItemPage',
     manageEnvelope(buildChargeItemPageQuery(opts.keyword ?? '', page, pageSize), organizeId),
-    PageDataSchema(ChargeItemSchema) as z.ZodType<{ rows?: ChargeItem[] | null; total: number }>,
+    PageDataSchema(ChargeItemSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return toCatalogPage(data.rows ?? [], data.total, page, pageSize);

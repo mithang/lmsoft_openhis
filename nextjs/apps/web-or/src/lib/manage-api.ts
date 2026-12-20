@@ -95,12 +95,12 @@ export type HisDoctor = z.infer<typeof HisDoctorSchema>;
 
 export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
   const token = await getAppToken();
-  // dot-2074: schema transform input unknown — khai rõ T output +
-  // cast schema, tránh tsc suy T thành kiểu input (mẫu EMR callManage).
+  // dot-2074/2084: schema transform input unknown — T là OUTPUT (post dot-2081),
+  // không cast, tránh tsc suy T thành kiểu input (mẫu EMR callManage).
   return manageClient().post<HisDoctor[]>(
     '/api/lis/HisDoctorQuery',
     manageEnvelope({}, organizeId),
-    z.array(HisDoctorSchema) as z.ZodType<HisDoctor[]>,
+    z.array(HisDoctorSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
 }
@@ -232,7 +232,7 @@ export async function getChargeItemPage(
   const data = await manageClient().post<{ rows?: ChargeItem[] | null; total: number }>(
     '/api/BaseData/GetChargeItemPage',
     manageEnvelope(buildChargeItemPageQuery(opts.keyword ?? '', page, pageSize), organizeId),
-    PageDataSchema(ChargeItemSchema) as z.ZodType<{ rows?: ChargeItem[] | null; total: number }>,
+    PageDataSchema(ChargeItemSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
