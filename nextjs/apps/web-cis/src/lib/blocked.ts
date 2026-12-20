@@ -9,7 +9,9 @@
  * dot-160; danh mục giữ id/kind lịch sử + chữ đã sửa đúng sự thật. Chặn thật
  * còn lại: 5 action CIS gọi Sett.API qua SiteSettAPIHelper (SelectNotYetTreateList,
  * CallNumber, GetPatList, SaveMedicalRecord/pullHistoryMRApi, SyncSettRpDetail)
- * — token Sett.API chờ quyết F-API-01; mẫu in Report Server (in-an); WordsController
+ * — token Sett.API chờ quyết F-API-01 (panel F-API-01 giữ ở trang chủ /
+ * hàng đợi; stub BFF sett-query 503 không caller đã gỡ dot-2001, không có
+ * entry cis-sett trong bảng này); mẫu in Report Server (in-an); WordsController
  * gốc rỗng (tu-vung-bac-si); đăng ký trực tiếp chờ ghi #1/#138 (dang-ky-kham).
  * Deferred (không tự quyết): tên menu CIS trong Sys_Module chưa có dấu;
  * PatientBasic.cshtml :883/:885 địa chỉ mặc định là file của Sett.Web, không
@@ -31,7 +33,6 @@ export interface BlockedIntegration {
 
 const JWT_UNLOCK = 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.';
 const NOAPI_UNLOCK = 'Đã nối dữ liệu thật qua API gốc tới nghiệp vụ gốc; xem khu làm việc ở từng trang.';
-const SETT_UNLOCK = 'Cần mã truy cập hệ thống viện phí (quyết F-API-01 đang chờ người dùng) và hệ thống viện phí đang chạy.';
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'menu', name: 'Menu theo vai trò', endpoint: 'Dữ liệu thật qua API', kind: 'BLOCKED-JWT', unlock: JWT_UNLOCK },
@@ -48,7 +49,6 @@ export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
   { id: 'cis-inpatient', name: 'Nội trú (nhập viện / sinh hiệu / thực hiện y lệnh)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-orders', name: 'Duyệt y lệnh / thử phản ứng / dị ứng', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-queue', name: 'Hàng đợi phòng khám', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
-  { id: 'cis-sett', name: 'Tra cứu chờ khám / gọi số / ký bệnh án qua hệ thống viện phí', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-JWT', unlock: SETT_UNLOCK },
   { id: 'cis-report', name: 'Báo cáo khám chữa bệnh', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-template', name: 'Mẫu bệnh án / mẫu đơn / mẫu chỉ định', endpoint: 'Hệ thống CIS gốc (đã nối khu làm việc qua API gốc)', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },
   { id: 'cis-system', name: 'Quản trị hệ thống (người dùng / vai trò / khoa)', endpoint: 'Dữ liệu gốc của cổng tương ứng', kind: 'BLOCKED-NO-API', unlock: NOAPI_UNLOCK },

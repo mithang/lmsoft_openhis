@@ -8,7 +8,6 @@ import { expect, test } from '@playwright/test';
  *   hiển thị trạng thái chặn đúng.
  * - /api/cis/patients khi đã login -> 503 BLOCKED-NO-API (không bệnh nhân giả).
  * - /api/cis/encounter khi đã login -> 503 BLOCKED-NO-API (không bệnh án giả).
- * - /api/cis/sett-query khi đã login -> 503 BLOCKED-JWT (token Sett.API).
  * - /api/menu khi đã login -> 200, đúng 69 node thật (dot-54 #59, GetMenuListbyAppId).
  * - /api/connection-status khi đã login -> 200, 4 endpoint JWT đều blocked.
  *   LƯU Ý HARNESS: Playwright 1.55 `page.request`/`context.request` KHÔNG tự
@@ -153,16 +152,6 @@ test.describe('CIS — shell + trạng thái chặn (đã login)', () => {
     expect(res.status()).toBe(503);
     const json = (await res.json()) as { kind: string };
     expect(json.kind).toBe('BLOCKED-NO-API');
-  });
-
-  test('/api/cis/sett-query khi đã login trả 503 BLOCKED-JWT', async ({ page, context }) => {
-    const session = (await context.cookies()).find((c) => c.name === 'ohis_next_session_cis');
-    const res = await page.request.get('/api/cis/sett-query?action=SelectNotYetTreateList', {
-      headers: { Cookie: `ohis_next_session_cis=${session?.value ?? ''}` },
-    });
-    expect(res.status()).toBe(503);
-    const json = (await res.json()) as { kind: string };
-    expect(json.kind).toBe('BLOCKED-JWT');
   });
 
   test('/api/menu khi đã login trả 200, đúng 69 node thật (dot-54 #59)', async ({ page, context }) => {

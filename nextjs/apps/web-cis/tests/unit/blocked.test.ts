@@ -27,7 +27,9 @@ describe('blocked.ts — trạng thái chặn tích hợp CIS', () => {
   it('findBlocked tìm đúng integration CIS chính', () => {
     expect(findBlocked('cis-patients')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('cis-encounter')?.kind).toBe('BLOCKED-NO-API');
-    expect(findBlocked('cis-sett')?.kind).toBe('BLOCKED-JWT');
+    // dot-2001: entry cis-sett + stub sett-query 503 đã gỡ (0 caller);
+    // panel F-API-01 ở trang chủ / hàng đợi giữ nguyên, không qua bảng này.
+    expect(findBlocked('cis-sett')).toBeUndefined();
     expect(findBlocked('cis-api')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('cis-default')?.kind).toBe('HARD-BAN');
     expect(findBlocked('cis-unique')?.kind).toBe('HARD-BAN');
