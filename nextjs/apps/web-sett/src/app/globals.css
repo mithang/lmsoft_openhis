@@ -92,6 +92,16 @@ body {
   thead {
     display: table-header-group;
   }
+  /* dot-1121 (dot-1114 #13): chân bảng lặp cuối mỗi trang in như đầu bảng;
+     tiêu đề không bị bỏ lại cuối trang tách khỏi nội dung theo sau. */
+  tfoot {
+    display: table-footer-group;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
   tr {
     break-inside: avoid;
   }
