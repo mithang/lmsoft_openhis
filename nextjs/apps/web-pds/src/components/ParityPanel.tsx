@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { pdsNumberFieldErrorKind } from '@/lib/form-number';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { foldSearchText, formatCellValue, formatNumber2, friendlyErrorMessage } from '@his-next/i18n';
 import { fetchParityOptions } from '@/lib/yfbm-options';
@@ -518,9 +519,20 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         setError(`Vui lòng nhập ${f.label}`);
         return;
       }
-      if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0)) {
-        setError(`Trường ${f.label} phải là số không âm`);
-        return;
+      // dot-2095: guard int32/decimal/precision theo spec backend
+      // (xem pdsNumberFieldErrorKind) thay finite>=0 trần.
+      if (f.type === 'number' && v !== '') {
+        const kind = pdsNumberFieldErrorKind(f.step, v);
+        if (kind) {
+          setError(
+            kind === 'integer' ? `Trường ${f.label} phải là số nguyên`
+            : kind === 'int32' ? `Trường ${f.label} vượt giới hạn số nguyên (tối đa 2147483647)`
+            : kind === 'decimal-max' ? `Trường ${f.label} vượt giới hạn số thập phân (tối đa 79228162514264337593543950335)`
+            : kind === 'precision' ? `Trường ${f.label} có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập`
+            : `Trường ${f.label} phải là số không âm`,
+          );
+          return;
+        }
       }
     }
     setSaving(true);

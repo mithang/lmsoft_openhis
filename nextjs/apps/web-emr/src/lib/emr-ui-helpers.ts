@@ -778,6 +778,17 @@ function kindOf(kinds: EmrFieldKinds | undefined, key: string): EmrFieldKind | u
 }
 
 const INT_RE = /^[+-]?\d+$/;
+
+/**
+ * dot-2095: trường gốc là số nhưng không khai kinds (ô text) —
+ * Number() trần nhận '0x10'->16/'1e2'->100 thành giá trị giả gửi
+ * ghi thật. Chỉ thập phân thường (+5/.5/5./-5 binder gốc nhận);
+ * kinds decimal dot-1461 giữ exponent như cũ.
+ */
+export function isPlainDecimalText(value: string): boolean {
+  const t = value.trim();
+  return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t) && Number.isFinite(Number(t));
+}
 const DECIMAL_RE = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 
 function isValidKindValue(kind: EmrFieldKind, raw: string): boolean {
@@ -882,7 +893,7 @@ export function applyEntityEdits(
       delete out[k];
       continue;
     }
-    if (typeof orig === 'number' && raw.trim() !== '' && !Number.isNaN(Number(raw))) {
+    if (typeof orig === 'number' && raw.trim() !== '' && isPlainDecimalText(raw)) {
       out[k] = Number(raw);
     } else if (typeof orig === 'boolean' && (raw === 'true' || raw === 'false')) {
       out[k] = raw === 'true';

@@ -7,7 +7,7 @@ import { fieldLabel, friendlyErrorMessage } from '@his-next/i18n';
 import { cellText } from '@/lib/emr-record';
 import { scalarFormText } from '@/lib/identity-text';
 import {
-  applyEntityEdits, detailEntries, eligibleColumnCount, emrFieldLabel, emrFieldLabelOverride, entityFieldKindError, fieldText,
+  applyEntityEdits, detailEntries, eligibleColumnCount, emrFieldLabel, emrFieldLabelOverride, entityFieldKindError, fieldText, isPlainDecimalText,
   pickColumns, scalarEntries, type EmrFieldKinds, type EmrUiRow,
 } from '@/lib/emr-ui-helpers';
 
@@ -420,8 +420,10 @@ export function EntityForm({
         // nguyên chuỗi hoặc Infinity (JSON thành null) tới POST ghi. Chặn tiếng
         // Việt trước onSubmit; âm giữ nguyên, rỗng (xóa trắng số gốc) thì
         // applyEntityEdits bỏ field theo dot-1446.
+        // dot-2095: hex/scientific ('0x10'/'1e2') finite nhưng là
+        // giá trị giả qua Number() trần — chỉ thập phân thường.
         const badNum = keys.find(
-          (k) => typeof initial[k] === 'number' && (edits[k] ?? '').trim() !== '' && !Number.isFinite(Number(edits[k])),
+          (k) => typeof initial[k] === 'number' && (edits[k] ?? '').trim() !== '' && !isPlainDecimalText(edits[k] ?? ''),
         );
         if (badNum) { setError(`Trường ${fieldLabel(badNum)} phải là số hợp lệ`); return; }
         setError('');

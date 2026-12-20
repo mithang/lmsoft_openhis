@@ -40,7 +40,7 @@ export default async function Page() {
             { value: '0', label: 'Không phát thuốc' }, { value: '1', label: 'Thuốc ngoại trú' },
             { value: '2', label: 'Thuốc nội trú' }, { value: '3', label: 'Dùng chung ngoại trú/nội trú' }] },
           { name: 'py', label: 'Chữ đầu phiên âm', required: true },
-          { name: 'px', label: 'Sắp xếp', type: 'number' },
+          { name: 'px', label: 'Sắp xếp', type: 'number', step: '1' },
           { name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] },
         ],
         submitEndpoint: '/api/PharmacyDepartment/submitForm',

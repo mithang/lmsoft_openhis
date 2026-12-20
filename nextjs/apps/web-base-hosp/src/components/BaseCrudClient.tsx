@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { baseNumberFieldErrorKind, isDecimalText } from '@/lib/decimal-precision';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -262,7 +263,10 @@ export function antibioticKssEntity(
 ): Record<string, unknown> {
   const num = (v: string | undefined) => {
     const t = (v ?? '').trim();
-    return t === '' ? undefined : Number(t);
+    // dot-2095: liều/DDD kháng sinh decimal gốc — Number() trần
+    // nhận '0x10'->16 thành liều giả; không thập phân thuần thì
+    // bỏ field (submitForm đã chặn kèm nhãn trước khi tới đây).
+    return t === '' || !isDecimalText(t) ? undefined : Number(t);
   };
   const str = (v: string | undefined) => {
     const t = (v ?? '').trim();
@@ -1590,9 +1594,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setError(`Vui lòng nhập ${f.label}`);
         return;
       }
-      if (f.type === 'number' && v !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0)) {
-        setError(`Trường ${f.label} phải là số không âm`);
-        return;
+      // dot-2095: guard theo spec backend (int32/decimal/precision,
+      // xem baseNumberFieldErrorKind) thay finite>=0 trần.
+      if (f.type === 'number' && v !== '') {
+        const kind = baseNumberFieldErrorKind(f.step, v);
+        if (kind) {
+          setError(
+            kind === 'integer' ? `Trường ${f.label} phải là số nguyên`
+            : kind === 'int32' ? `Trường ${f.label} vượt giới hạn số nguyên (tối đa 2147483647)`
+            : kind === 'decimal-max' ? `Trường ${f.label} vượt giới hạn số thập phân (tối đa 79228162514264337593543950335)`
+            : kind === 'precision' ? `Trường ${f.label} có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập`
+            : `Trường ${f.label} phải là số không âm`,
+          );
+          return;
+        }
       }
       // dot-455: email rỗng vẫn được (gốc không bắt buộc); email cũ chưa
       // sửa giữ nguyên payload như trước, chỉ chặn giá trị mới sai định dạng.
