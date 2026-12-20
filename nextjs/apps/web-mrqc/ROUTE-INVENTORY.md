@@ -151,7 +151,10 @@ trả 404 — phải dùng route thật).
 **DỪNG dot-83 (không trang, không BFF):** #86(b) tin nhắn — `NoticeQuery` /
 `GetNoticeInfo` 40004, `Msg_NoticeQueue` demo = 0 dòng; #86(c) điểm QC —
 `GetMrqcScore` 10000 nhưng `data=[]`, `Mr_Qc_Score zt=1` demo = 0 dòng. Cả hai
-đều BLOCKED-NO-DATA (xem `src/lib/blocked.ts`: `qc-messages`, `mrqc-score`).
+đều BLOCKED-NO-DATA (lịch sử dot-83; dot-2003 đã prune `mrqc-score` khỏi catalog
+`src/lib/blocked.ts` cùng 5 mục cũ menu/orgs/departments/users/user-info —
+catalog chặn chỉ còn `mrqc-full-preview` + `dcsoft`, DRG completed/stopped giữ
+nguyên; `/api/connection-status` giữ nguyên contract probe/unlock).
 
 ### 2.5 #101 — Thông báo chưa đọc / chờ xử lý qua WebAPI.Manage 8016 (dot-104, DONE — empty thật)
 

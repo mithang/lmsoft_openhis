@@ -3,6 +3,9 @@
  * Nguồn: ROUTE-INVENTORY.md. UI dùng các hàm thuần này để hiển thị lý do chặn
  * nhất quán; trạng thái LIVE (401 thật hay chưa) do BFF /api/connection-status
  * probe trực tiếp khi tải trang.
+ * dot-2003: prune 6 mục catalog cũ (menu/orgs/departments/users/user-info/
+ * mrqc-score — đã có đường dữ liệu thật/đã xong, không còn bị chặn); chỉ giữ
+ * mrqc-full-preview + dcsoft. DRG ở COMPLETED/STOPPED bên dưới giữ nguyên.
  */
 
 export type BlockKind = 'BLOCKED-JWT' | 'BLOCKED-NO-API' | 'HARD-BAN' | 'BLOCKED-NO-DATA';
@@ -17,49 +20,6 @@ export interface BlockedIntegration {
 }
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
-  {
-    id: 'menu',
-    name: 'Menu theo vai trò',
-    endpoint: 'Dữ liệu thật từ hệ thống gốc',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'orgs',
-    name: 'Tổ chức',
-    endpoint: 'Dữ liệu thật từ hệ thống gốc',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'departments',
-    name: 'Khoa / Phòng',
-    endpoint: 'Dữ liệu thật từ hệ thống gốc',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'users',
-    name: 'Người dùng',
-    endpoint: 'Dữ liệu thật từ hệ thống gốc',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'user-info',
-    name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã kết nối bằng quyền truy cập của hệ thống; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'mrqc-score',
-    name: 'Điểm kiểm soát chất lượng',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-NO-DATA',
-    unlock:
-      'Đường kết nối chạy được nhưng mẫu điểm kiểm tra chất lượng đang dùng = 0 dòng, dữ liệu rỗng — dừng, mở lại khi mẫu có điểm kiểm tra chất lượng.',
-  },
   {
     id: 'mrqc-full-preview',
     name: 'Xem trước toàn văn hồ sơ',
