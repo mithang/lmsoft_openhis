@@ -91,9 +91,21 @@ export function parseViNumber(input: string): number | null {
 }
 
 const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?(Z|[+-]\d{2}:?\d{2})?$/;
-const CODE_KEY_RE = /(^id$|id$|code|dm$|bh$|hm$|nm$|zyh|mzh|fph|^ph$|phone|tel|cccd|cmnd|year|^nam$)/i;
-const MONEY_KEY_RE = /(tien|gia|phi|amount|money|price|cost|fee|total|zje|ghf|zlf|lsj|pfj|cbj|^dj$|^je$|_je$)/i;
-const QTY_KEY_RE = /(quantity|qty|count|soluong|kcsl|kysl|djsl|^sl$|_sl$)/i;
+// Neo từ theo ranh giới camelCase (dot-1306, rà soát W114): key được chèn '_'
+// tại ranh giới camelCase rồi mới thường hóa (xem formatCellValue), nên các từ
+// Anh/Việt neo (^|_)từ(_|$) không còn khớp chuỗi con — 'tien' trong
+// patientName/inpatient, 'fee' trong feedback, 'count' trong account/county
+// (dot-1300 vá account trần, nay neo account$ để accountAmount vẫn là tiền).
+// Hậu tố pinyin giữ nguyên; klsj/qxclsj (lsj = thời gian, không phải giá lẻ)
+// là ngoại lệ đích danh trong CODE — CODE chạy trước nên thắng 'lsj' của
+// MONEY, không cần lookbehind. 'so_luong' giữ lớp số lượng cho key camelCase
+// soLuong (chuẩn hóa thành so_luong, không còn khớp 'soluong' trần).
+// dot-1337 (W225 P2): je(_?str)?$/sl(_?str)?$ phủ pinyin viết liền
+// (bcje/pdsl, ZFJE) + họ *Str (slStr); giữ zje|kcsl|kysl|djsl cho key chứa
+// ở giữa, CODE vẫn chạy trước nên klsj/ypCodeStr giữ nguyên văn.
+const CODE_KEY_RE = /(id$|code(s|\d+|str)?$|(^|_)code_|account$|dm$|bh$|hm$|nm$|zyh|mzh|fph|^ph$|phone$|(^|_)tel(_|$)|cccd|cmnd|(^|_)year(_|$)|^nam$|^klsj$|^qxclsj$)/;
+const MONEY_KEY_RE = /((^|_)(tien|gia|phi|amount|money|price|cost|fee|total)(_|$)|zje|ghf|zlf|lsj|pfj|cbj|^dj$|je(_?str)?$)/;
+const QTY_KEY_RE = /((^|_)(quantity|qty|count|soluong|so_luong)(_|$)|kcsl|kysl|djsl|sl(_?str)?$)/;
 const STATUS_LABELS: Record<string, Record<string, string>> = {
   zt: { '1': 'Đang dùng', '0': 'Ngừng dùng' },
   ghzt: { '0': 'Chưa thu phí', '2': 'Đã hủy' },
@@ -115,7 +127,13 @@ export function formatCellValue(value: unknown, key?: string): string {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';
   if (typeof value === 'object') return JSON.stringify(value);
-  const k = (key ?? '').toLowerCase();
+  // Chèn '_' tại ranh giới camelCase trước khi thường hóa để regex neo từ
+  // (dot-1306): tongTien -> tong_tien (tiền), patientName -> patient_name
+  // (không khớp 'tien'). zt/ghzt không có camelCase nên STATUS_LABELS không đổi.
+  const k = (key ?? '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+    .toLowerCase();
   const s = String(value);
   const status = STATUS_LABELS[k]?.[s];
   if (status) return `${s} — ${status}`;
