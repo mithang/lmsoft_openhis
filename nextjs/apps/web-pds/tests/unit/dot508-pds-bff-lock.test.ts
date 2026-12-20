@@ -28,8 +28,9 @@ import {
  * - Session: TTL 30 phút sliding, destroy, cookie HttpOnly/SameSite=Lax.
  * - #106: đường token AppId "PDS" -> "API.Manage" khóa tĩnh, không đổi lén
  *   khi chưa có quyết user về friend row His.NextJS->PDS.
- * - Khóa tĩnh: mọi BFF route (trừ 3 entry login/logout/sso-adopt) phải có
- *   session guard + 401 — thêm route mới quên guard là test đỏ.
+ * - Khóa tĩnh: mọi BFF route (trừ 3 entry login/logout/sso-adopt và health
+ *   dot-1277 unauth hằng số) phải có session guard + 401 — thêm route mới
+ *   quên guard là test đỏ.
  * Mock callParity, không fetch/token thật, không secret (org/user giả lập).
  */
 
@@ -279,12 +280,14 @@ describe('dot-508 session TTL/cookie', () => {
 
 describe('dot-508 khóa tĩnh mọi BFF route PDS + #106', () => {
   // Entry không guard 401: login (tạo session), logout (hủy session),
-  // sso-adopt (nhận phiên SSO, redirect). Thêm exempt mới phải sửa test
-  // này có chủ đích — đó là điểm khóa.
+  // sso-adopt (nhận phiên SSO, redirect), health (dot-1277: unauth,
+  // hằng số { ok, app, port }, không đọc session/DB/env). Thêm exempt mới
+  // phải sửa test này có chủ đích — đó là điểm khóa.
   const ENTRY_EXEMPT = new Set([
     'auth/login/route.ts',
     'auth/logout/route.ts',
     'auth/sso-adopt/route.ts',
+    'health/route.ts',
   ]);
 
   function walkRoutes(dir: string, out: string[] = []): string[] {
@@ -299,7 +302,8 @@ describe('dot-508 khóa tĩnh mọi BFF route PDS + #106', () => {
   it('route ngoài exempt đều có session guard + 401; sso-adopt vẫn check session', () => {
     const apiDir = join(process.cwd(), 'src', 'app', 'api');
     const routes = walkRoutes(apiDir);
-    expect(routes.length).toBeGreaterThanOrEqual(20);
+    // Inventory: 20 route trước dot-1277 + health/route.ts = 21.
+    expect(routes.length).toBeGreaterThanOrEqual(21);
     const violations: string[] = [];
     for (const file of routes) {
       const rel = relative(apiDir, file);
