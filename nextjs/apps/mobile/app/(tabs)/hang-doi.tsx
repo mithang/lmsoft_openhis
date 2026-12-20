@@ -13,12 +13,15 @@ import { useMemo, useState } from 'react';
 import { EmptyState, ErrorState, LoadingState } from '../../src/components/ScreenStates';
 import {
   formatQueueTime,
+  formatTextValue,
   getOutPatientRegistration,
   groupQueueByDepartment,
   type RegistrationRow,
 } from '../../src/lib/sett-api';
 
 function QueueRow({ row }: { row: RegistrationRow }) {
+  // dot-1536: chuỗi rỗng/khoảng trắng -> '—'/nhãn fallback, không hiện trống
+  const ysxm = formatTextValue(row.ysxm, '');
   return (
     <Box
       backgroundColor={tokens.colors.surface.card}
@@ -29,14 +32,14 @@ function QueueRow({ row }: { row: RegistrationRow }) {
       marginBottom="$2"
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        Số {row.queno ?? '—'} · {row.brxm ?? '—'}
+        Số {formatTextValue(row.queno)} · {formatTextValue(row.brxm)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        {row.ksmc ?? 'Chưa rõ khoa'}
-        {row.ysxm ? ` · BS ${row.ysxm}` : ' · Chưa phân bác sĩ'}
+        {formatTextValue(row.ksmc, 'Chưa rõ khoa')}
+        {ysxm ? ` · BS ${ysxm}` : ' · Chưa phân bác sĩ'}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        Đăng ký {formatQueueTime(row.ghsj)} · Số khám {row.mzh ?? '—'}
+        Đăng ký {formatQueueTime(row.ghsj)} · Số khám {formatTextValue(row.mzh)}
       </Text>
     </Box>
   );

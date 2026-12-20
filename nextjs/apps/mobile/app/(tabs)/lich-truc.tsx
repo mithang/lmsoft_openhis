@@ -21,8 +21,10 @@ import { EmptyState, ErrorState, LoadingState } from '../../src/components/Scree
 import { useAuth } from '../../src/lib/auth';
 import {
   addDaysStr,
+  formatCountValue,
   formatDateVi,
-  formatMoneyVnd,
+  formatMoneyVndValue,
+  formatTextValue,
   getBookRecords,
   getDoctorSchedule,
   scheduleTimeRange,
@@ -32,6 +34,8 @@ import {
 } from '../../src/lib/sett-api';
 
 function ScheduleCard({ row }: { row: ScheduleRow }) {
+  // dot-1559: chuỗi rỗng/khoảng trắng -> '—'/ẩn đoạn phụ, không hiện trống
+  const ghxmmc = formatTextValue(row.ghxmmc, '');
   return (
     <Box
       backgroundColor={tokens.colors.surface.card}
@@ -43,23 +47,31 @@ function ScheduleCard({ row }: { row: ScheduleRow }) {
       testID={`schedule-row-${row.ScheduId ?? 'unknown'}`}
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        {formatDateVi(row.OutDate)} · {row.ysxm ?? '—'}
+        {formatDateVi(row.OutDate)} · {formatTextValue(row.ysxm)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        {row.czksmc ?? '—'}
-        {row.ghxmmc ? ` · ${row.ghxmmc}` : ''}
+        {formatTextValue(row.czksmc)}
+        {ghxmmc ? ` · ${ghxmmc}` : ''}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
         Khung giờ trực: {scheduleTimeRange(row as unknown as Record<string, unknown>)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
-        Số khám tối đa: {row.TotalNum ?? '—'} · Đã đặt hẹn: {row.YYNum ?? '—'}
+        Phí khám: {formatMoneyVndValue(row.RegFee)}
+      </Text>
+      <Text fontSize="$sm" color={tokens.colors.text.primary}>
+        Số khám tối đa: {formatCountValue(row.TotalNum)} · Đã đặt hẹn: {formatCountValue(row.YYNum)}
       </Text>
     </Box>
   );
 }
 
 function BookRecordCard({ row }: { row: BookRecordRow }) {
+  // dot-1559: đoạn phụ rỗng/khoảng trắng/object -> ẩn; QueueNo/PayFee
+  // giữ 0 thật, tiền vẫn qua formatMoneyVndValue
+  const ys = formatTextValue(row.ys, '');
+  const queueNo = formatTextValue(row.QueueNo, '');
+  const payFee = formatTextValue(row.PayFee, '');
   return (
     <Box
       backgroundColor={tokens.colors.surface.card}
@@ -71,26 +83,22 @@ function BookRecordCard({ row }: { row: BookRecordRow }) {
       testID={`book-row-${row.BookId ?? 'unknown'}`}
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        {row.xm ?? '—'} · {row.yyzt ?? '—'}
+        {formatTextValue(row.xm)} · {formatTextValue(row.yyzt)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        Số thẻ {row.kh ?? '—'} · Ngày hẹn {formatDateVi(row.OutDate)}
+        Số thẻ {formatTextValue(row.kh)} · Ngày hẹn {formatDateVi(row.OutDate)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
-        {row.ks ?? '—'}
-        {row.ys ? ` · BS ${row.ys}` : ''}
+        {formatTextValue(row.ks)}
+        {ys ? ` · BS ${ys}` : ''}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
         Khung giờ: {scheduleTimeRange(row as unknown as Record<string, unknown>)}
-        {row.QueueNo !== null && row.QueueNo !== undefined && String(row.QueueNo).trim() !== ''
-          ? ` · Số thứ tự ${row.QueueNo}`
-          : ''}
+        {queueNo ? ` · Số thứ tự ${queueNo}` : ''}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.primary}>
-        Phí đăng ký: {formatMoneyVnd(typeof row.RegFee === 'number' ? row.RegFee : null)}
-        {row.PayFee !== null && row.PayFee !== undefined
-          ? ` · Đã trả: ${formatMoneyVnd(typeof row.PayFee === 'number' ? row.PayFee : null)}`
-          : ''}
+        Phí đăng ký: {formatMoneyVndValue(row.RegFee)}
+        {payFee ? ` · Đã trả: ${formatMoneyVndValue(row.PayFee)}` : ''}
       </Text>
     </Box>
   );

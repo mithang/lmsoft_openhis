@@ -13,14 +13,20 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { EmptyState, ErrorState, LoadingState } from '../../src/components/ScreenStates';
 import { getDrugFormulationUsageList, getMediUsageList } from '../../src/lib/base-api';
+import { formatTextValue } from '../../src/lib/sett-api';
 
 function yplxLabel(yplx: string | null | undefined): string {
-  if (yplx === '1') return 'Thuốc tây';
-  if (yplx === '2') return 'Thuốc đông y';
+  // dot-1609: mã khoảng trắng quanh (" 1 ") vẫn là mã thật như mọi mã
+  // hiển thị qua formatTextValue; chỉ trim, "01" vẫn chưa phân loại.
+  const code = typeof yplx === 'string' ? yplx.trim() : '';
+  if (code === '1') return 'Thuốc tây';
+  if (code === '2') return 'Thuốc đông y';
   return 'Chưa phân loại';
 }
 
 function UsageRow({ item }: { item: DrugUsage }) {
+  // dot-1565: chuỗi rỗng/khoảng trắng -> '—'/ẩn đoạn mã vần, không hiện trống
+  const py = formatTextValue(item.py, '');
   return (
     <Box
       backgroundColor={tokens.colors.surface.card}
@@ -31,11 +37,11 @@ function UsageRow({ item }: { item: DrugUsage }) {
       marginBottom="$2"
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        {item.yfmc}
+        {formatTextValue(item.yfmc)}
       </Text>
       <Text fontSize="$sm" color={tokens.colors.text.secondary}>
-        Mã {item.yfCode} · {yplxLabel(item.yplx)}
-        {item.py !== null && item.py !== undefined && item.py !== '' ? ` · Mã vần ${item.py}` : ''}
+        Mã {formatTextValue(item.yfCode)} · {yplxLabel(item.yplx)}
+        {py ? ` · Mã vần ${py}` : ''}
       </Text>
     </Box>
   );
@@ -52,7 +58,7 @@ function FormulationRow({ item }: { item: DrugFormulationUsage }) {
       marginBottom="$2"
     >
       <Text color={tokens.colors.text.primary}>
-        Dạng bào chế {item.jxCode ?? '—'} ↔ cách dùng {item.yfCode ?? '—'}
+        Dạng bào chế {formatTextValue(item.jxCode)} ↔ cách dùng {formatTextValue(item.yfCode)}
       </Text>
     </Box>
   );

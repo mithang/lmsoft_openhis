@@ -13,6 +13,7 @@ import { getDrugFormulationUsageList, getMediUsageList } from '../../src/lib/bas
 import { BLOCK_KIND_SHORT_LABEL } from '../../src/lib/blocked';
 import { FEATURE_MODULES, MODULE_STATUS_LABEL } from '../../src/lib/modules';
 import { useAuth } from '../../src/lib/auth';
+import { formatTextValue } from '../../src/lib/sett-api';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -27,7 +28,7 @@ export default function HomeScreen() {
   return (
     <ScrollView testID="home-screen" padding="$4">
       <Text fontSize="$2xl" fontWeight="$bold" color={tokens.colors.text.primary}>
-        Xin chào, {identity?.account ?? 'người dùng'}
+        Xin chào, {formatTextValue(identity?.account, 'người dùng')}
       </Text>
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         Ứng dụng di động — dữ liệu thật từ hệ thống bệnh viện. Dữ liệu có phân quyền vẫn đang
@@ -59,7 +60,7 @@ export default function HomeScreen() {
           </Text>
           <Text color={tokens.colors.text.secondary}>
             Cách dùng thuốc: {usageQuery.data?.length ?? 0} dòng (vd{' '}
-            {usageQuery.data?.[0]?.yfmc ?? '—'})
+            {formatTextValue(usageQuery.data?.[0]?.yfmc)})
           </Text>
           <Text color={tokens.colors.text.secondary}>
             Dạng bào chế ↔ cách dùng: {formulationQuery.data?.length ?? 0} dòng

@@ -11,6 +11,7 @@ import { BlockedBanner } from '../../src/components/BlockedBanner';
 import { EmptyState } from '../../src/components/ScreenStates';
 import { BLOCK_KIND_SHORT_LABEL } from '../../src/lib/blocked';
 import { getFeatureModule, MODULE_STATUS_LABEL } from '../../src/lib/modules';
+import { formatTextValue } from '../../src/lib/sett-api';
 
 export default function ModuleScreen() {
   const { module: moduleId } = useLocalSearchParams<{ module?: string }>();
@@ -21,7 +22,7 @@ export default function ModuleScreen() {
       <ScrollView padding="$4">
         <EmptyState
           title="Không tìm thấy mô-đun"
-          description={`Không có mô-đun nào có mã "${moduleId ?? ''}". Quay lại trang chủ và chọn mô-đun trong danh sách.`}
+          description={`Không có mô-đun nào có mã "${formatTextValue(moduleId)}". Quay lại trang chủ và chọn mô-đun trong danh sách.`}
         />
       </ScrollView>
     );
@@ -35,10 +36,7 @@ export default function ModuleScreen() {
       <Text color={tokens.colors.text.secondary} marginBottom="$4">
         {mod.summary}
       </Text>
-      <Text fontSize="$sm" color={tokens.colors.text.secondary} marginBottom="$4">
-        Cổng gốc của mô-đun này
-      </Text>
-
+      {/* dot-1409: bỏ nhãn mồ côi "Cổng gốc…" — số cổng không hiển thị, nhãn không có giá trị đi kèm. */}
       <BlockedBanner
         kind={mod.blockedKind}
         title={`${mod.name} — ${MODULE_STATUS_LABEL[mod.status]}`}

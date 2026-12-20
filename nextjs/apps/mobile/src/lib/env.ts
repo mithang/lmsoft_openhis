@@ -15,22 +15,29 @@
  *
  * KHÔNG có secret nào ở đây: không AppSecret, không JWT, không mật khẩu.
  */
+/**
+ * Giá trị env đã trim (dot-1609): trước đây chỉ kiểm trim để xét rỗng
+ * rồi trả nguyên bản chưa trim, nên " http://127.0.0.1:7002/ " giữ
+ * khoảng trắng quanh (dấu / cuối cũng không bị cắt vì đứng trước
+ * khoảng trắng) làm fetch hỏng, AppId " His.SSO " gửi nguyên. Rỗng/
+ * toàn khoảng trắng -> mặc định như cũ; giá trị hợp lệ không đổi.
+ */
+function envValue(v: string | undefined, fallback: string): string {
+  return v && v.trim() !== '' ? v.trim() : fallback;
+}
+
 export function baseApiUrl(): string {
-  const v = process.env.EXPO_PUBLIC_BASE_API_URL;
-  return (v && v.trim() !== '' ? v : 'http://127.0.0.1:7001').replace(/\/+$/, '');
+  return envValue(process.env.EXPO_PUBLIC_BASE_API_URL, 'http://127.0.0.1:7001').replace(/\/+$/, '');
 }
 
 export function settApiUrl(): string {
-  const v = process.env.EXPO_PUBLIC_SETT_API_URL;
-  return (v && v.trim() !== '' ? v : 'http://127.0.0.1:7002').replace(/\/+$/, '');
+  return envValue(process.env.EXPO_PUBLIC_SETT_API_URL, 'http://127.0.0.1:7002').replace(/\/+$/, '');
 }
 
 export function baseApiAppId(): string {
-  const v = process.env.EXPO_PUBLIC_BASE_API_APP_ID;
-  return v && v.trim() !== '' ? v : 'His.SSO';
+  return envValue(process.env.EXPO_PUBLIC_BASE_API_APP_ID, 'His.SSO');
 }
 
 export function ssoUrl(): string {
-  const v = process.env.EXPO_PUBLIC_SSO_URL;
-  return (v && v.trim() !== '' ? v : 'http://127.0.0.1:5208').replace(/\/+$/, '');
+  return envValue(process.env.EXPO_PUBLIC_SSO_URL, 'http://127.0.0.1:5208').replace(/\/+$/, '');
 }

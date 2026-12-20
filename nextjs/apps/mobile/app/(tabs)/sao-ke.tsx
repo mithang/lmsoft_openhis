@@ -24,9 +24,11 @@ import { useAuth } from '../../src/lib/auth';
 import {
   columnsOf,
   formatStatementValue,
+  formatTextValue,
   getOrderDetailQuery,
   getOrderQuery,
   orderNoOf,
+  statementLabel,
   statementRowKey,
   type OrderQueryParams,
   type OrderRow,
@@ -38,7 +40,7 @@ function KeyValueRows({ row }: { row: OrderRow }) {
     <>
       {cols.map((key) => (
         <Text key={key} fontSize="$sm" color={tokens.colors.text.primary}>
-          {key}: {formatStatementValue((row as unknown as Record<string, unknown>)[key])}
+          {statementLabel(key)}: {formatStatementValue((row as unknown as Record<string, unknown>)[key])}
         </Text>
       ))}
     </>
@@ -68,7 +70,7 @@ function OrderCard({
       testID={`order-card-${statementRowKey(row as unknown as Record<string, unknown>, index)}`}
     >
       <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-        Đơn {orderNo ?? '—'}
+        Đơn {formatTextValue(orderNo)}
       </Text>
       <KeyValueRows row={row} />
       {orderNo !== null ? (

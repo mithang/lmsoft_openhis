@@ -89,22 +89,56 @@ async function postBaseChecked<T>(path: string, body: unknown, dataSchema: z.Zod
 export function assertVerifiedIdentity<T extends { id: string; account: string; topOrganizeId: string }>(
   user: T | null | undefined,
 ): T {
-  if (!user || !user.id.trim() || !user.account.trim() || !user.topOrganizeId.trim()) {
+  if (
+    !user ||
+    typeof user.id !== 'string' ||
+    typeof user.account !== 'string' ||
+    typeof user.topOrganizeId !== 'string' ||
+    !user.id.trim() ||
+    !user.account.trim() ||
+    !user.topOrganizeId.trim()
+  ) {
     throw new Error('Đăng nhập thất bại — hệ thống không xác nhận danh tính, vui lòng thử lại');
   }
-  return user;
+  // dot-1618: trả bản đã trim — id/account/topOrganizeId khoảng trắng
+  // quanh từ server trước đây lưu nguyên vào session rồi gửi nguyên làm
+  // OrganizeId cho Sett.API thành rỗng giả. Field khác giữ nguyên.
+  return {
+    ...user,
+    id: user.id.trim(),
+    account: user.account.trim(),
+    topOrganizeId: user.topOrganizeId.trim(),
+  };
 }
 
 /** CheckPwd — AllowAnonymous. Password MD5 ở client (mật khẩu gốc không log/không lưu). */
 export async function checkPwd(username: string, passwordPlain: string) {
-  const parsed = LoginBOSchema.parse({ Username: username, Password: md5(passwordPlain) });
+  // dot-1618: username khoảng trắng quanh trim như form/auth đã làm;
+  // toàn khoảng trắng chặn tại client bằng tiếng Việt, KHÔNG gửi lên
+  // server thành 1 lần đăng nhập sai (đếm khóa tài khoản). Mật khẩu
+  // giữ nguyên từng ký tự (khoảng trắng có thể là một phần mật khẩu).
+  const account = typeof username === 'string' ? username.trim() : '';
+  if (account === '') {
+    throw new Error('Tên đăng nhập là bắt buộc, vui lòng nhập lại');
+  }
+  const parsed = LoginBOSchema.parse({ Username: account, Password: md5(passwordPlain) });
   const user = await postBaseChecked('/api/login/CheckPwd', envelope(parsed), SysUserVSchema);
   return assertVerifiedIdentity(user);
 }
 
 /** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật. */
 export async function getMediUsageList(code?: string, yplx?: number) {
-  const req = DrugUsageRequestSchema.parse({ code: code ?? undefined, yplx: yplx ?? undefined });
+  // dot-1618: code khoảng trắng quanh trim, toàn khoảng trắng bỏ lọc
+  // như ô nhập thuốc đã làm (gửi nguyên thành rỗng giả); yplx thập
+  // phân/vô cực fail-closed tiếng Việt thay vì ZodError tiếng Anh.
+  const trimmedCode = typeof code === 'string' ? code.trim() : '';
+  if (yplx !== undefined && !Number.isInteger(yplx)) {
+    throw new Error('Loại thuốc không hợp lệ, vui lòng thử lại');
+  }
+  const req = DrugUsageRequestSchema.parse({
+    code: trimmedCode === '' ? undefined : trimmedCode,
+    yplx: yplx ?? undefined,
+  });
   return postBaseChecked('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
 }
 

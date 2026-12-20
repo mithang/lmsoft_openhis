@@ -16,13 +16,13 @@ export const baseModule: FeatureModule = {
   status: 'SHELL',
   blockedKind: 'BLOCKED-MOBILE-TOKEN',
   summary:
-    'Quản trị tổ chức, khoa/phòng, người dùng, vai trò, danh mục dùng chung — menu cố định 3 nhóm của Base Web (Quản trị hệ thống / Tổ chức / Dữ liệu cơ bản).',
+    'Quản trị tổ chức, khoa/phòng, người dùng, vai trò, danh mục dùng chung — danh mục chức năng cố định 3 nhóm của cổng quản trị nền tảng (Quản trị hệ thống / Tổ chức / Dữ liệu cơ bản).',
   unlock:
     'Mã truy cập web đã mở qua máy chủ; ứng dụng di động cần mã truy cập riêng (quyết F-API-01) để có vai trò.',
   actions: [
     'Xem tổ chức',
     'Xem khoa / phòng',
     'Xem người dùng',
-    'Xem menu theo vai trò',
+    'Xem danh mục chức năng theo vai trò',
   ],
 };

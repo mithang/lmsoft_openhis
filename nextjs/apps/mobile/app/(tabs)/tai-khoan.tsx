@@ -8,7 +8,14 @@ import { AppButton } from '@his-next/ui-mobile';
 import { useRouter } from 'expo-router';
 import { BlockedBanner } from '../../src/components/BlockedBanner';
 import { useAuth } from '../../src/lib/auth';
-import { baseApiAppId, baseApiUrl, ssoUrl } from '../../src/lib/env';
+import { formatTextValue } from '../../src/lib/sett-api';
+
+/** ISO 8601 -> giờ địa phương vi-VN; không parse được thì '—', không hiện chuỗi thô. */
+function formatVerifiedAt(iso: string | undefined): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('vi-VN');
+}
 
 export default function AccountScreen() {
   const router = useRouter();
@@ -35,16 +42,12 @@ export default function AccountScreen() {
         marginTop="$4"
       >
         <Text fontWeight="$bold" color={tokens.colors.text.primary}>
-          {identity?.account ?? 'Chưa đăng nhập'}
+          {formatTextValue(identity?.account, 'Chưa đăng nhập')}
         </Text>
-        <Text color={tokens.colors.text.secondary}>Mã người dùng: {identity?.userId ?? '—'}</Text>
+        {/* dot-1397: không hiện mã nội bộ (người dùng/tổ chức/ứng dụng) — không consumer, chỉ lộ định danh kỹ thuật. */}
         <Text color={tokens.colors.text.secondary}>
-          Tổ chức: {identity?.topOrganizeId ?? '—'}
+          Xác minh lúc: {formatVerifiedAt(identity?.verifiedAt)}
         </Text>
-        <Text color={tokens.colors.text.secondary}>
-          Xác minh lúc: {identity?.verifiedAt ?? '—'}
-        </Text>
-        <Text color={tokens.colors.text.secondary}>Mã ứng dụng: {identity?.appId ?? baseApiAppId()}</Text>
       </Box>
 
       <Text fontSize="$lg" fontWeight="$bold" marginBottom="$2" color={tokens.colors.text.primary}>
@@ -66,8 +69,7 @@ export default function AccountScreen() {
         <Text fontWeight="$bold" color={tokens.colors.text.primary}>
           Cấu hình kết nối
         </Text>
-        <Text color={tokens.colors.text.secondary}>Máy chủ dữ liệu: {baseApiUrl()}</Text>
-        <Text color={tokens.colors.text.secondary}>Cổng đăng nhập chung: {ssoUrl()}</Text>
+        {/* dot-1397: không hiện địa chỉ máy chủ/cổng đăng nhập thô. */}
         <Text fontSize="$xs" color={tokens.colors.text.secondary}>
           Địa chỉ kết nối do quản trị cấu hình khi triển khai. Trên máy thật, địa chỉ
           nội bộ của máy chủ phát triển không dùng được — phải dùng địa chỉ mạng nội bộ của bệnh viện.
