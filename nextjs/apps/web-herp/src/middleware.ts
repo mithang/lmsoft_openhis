@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
 
 /**
- * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/* và
- * asset tĩnh đều yêu cầu có cookie session. Lớp 2 (chắc chắn): page/API route
+ * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
+ * /api/health (exact-match) và asset tĩnh đều yêu cầu có cookie session.
+ * Lớp 2 (chắc chắn): page/API route
  * tự validate session qua getSession() (hết hạn/sliding) — middleware KHÔNG
  * tự nó là đủ, vì middleware không đọc được store in-memory.
  *
@@ -27,6 +28,7 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (
     pathname === '/login' ||
+    pathname === '/api/health' ||
     pathname.startsWith('/api/auth/') ||
     pathname.startsWith('/_next/') ||
     pathname === '/favicon.ico'
