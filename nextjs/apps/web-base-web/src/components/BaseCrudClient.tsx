@@ -284,8 +284,12 @@ function fmt(v: unknown): string {
   if (v == null) return '—';
   if (typeof v === 'boolean') return v ? 'Có' : 'Không';
   if (typeof v === 'object') return JSON.stringify(v);
+  // dot-2041: KHONG cat 80 — fmt la nen cua rowIdentity
+  // (editingId/keyValue xoa/param rowAction/key dong): cat + '…'
+  // lam id/ma >80 chac chan khong khop backend. O luoi hien thi
+  // dung formatCellValue rieng; title panel >80 hien du.
   const s = String(v);
-  return s.length > 80 ? `${s.slice(0, 80)}…` : s;
+  return s;
 }
 
 /** dot-1953: identity của dòng (id/mã param action) trim đệm
