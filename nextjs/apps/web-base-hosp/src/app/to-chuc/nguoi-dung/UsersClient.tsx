@@ -51,6 +51,59 @@ function shortOrgId(organizeId: string | null): string {
   return id.length > 13 ? `${id.slice(0, 8)}…` : id;
 }
 
+/**
+ * Option dropdown khoa từ dòng thật (dot-2032, copy mẫu CIS/Sett/PDS
+ * dot-1690/2029): mã đệm/khác hoa-thường là MỘT khoa (dedupe trim/
+ * thường, giữ mã đầu đã trim); mã trắng/NaN/Infinity không thành
+ * option; tên trống lùi mã, dòng sau có tên thật thì nâng tên.
+ */
+export function deptOptionsFromRows(
+  rows: Pick<UserRow, 'departmentCode' | 'departmentName'>[],
+): { code: string; name: string }[] {
+  const seen = new Map<string, { code: string; name: string }>();
+  for (const row of rows) {
+    const raw: unknown = row.departmentCode;
+    const code =
+      typeof raw === 'string' || (typeof raw === 'number' && Number.isFinite(raw))
+        ? String(raw).trim()
+        : '';
+    if (!code || code === 'NaN' || code === 'Infinity' || code === '-Infinity') continue;
+    const key = code.toLowerCase();
+    const existing = seen.get(key);
+    if (!existing || existing.name === existing.code) {
+      const rawName: unknown = row.departmentName;
+      const name =
+        typeof rawName === 'string' || (typeof rawName === 'number' && Number.isFinite(rawName))
+          ? String(rawName).trim()
+          : '';
+      if (name) seen.set(key, { code: existing?.code ?? code, name });
+      else if (!existing) seen.set(key, { code, name: code });
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+}
+
+/**
+ * Offset trang kế khi gom dropdown khoa (dot-2032, copy CIS
+ * dot-1690/1704): bước theo cửa sổ offset+limit bất kể số dòng BFF
+ * trả; dừng khi cửa sổ kế chạm min(total, trần 1000).
+ */
+export function deptOptionsNextOffset(
+  currentOffset: number,
+  total: number,
+  pageRows: number,
+  limit = 100,
+  cap = 1000,
+): number | null {
+  void pageRows;
+  if (!Number.isFinite(total) || !Number.isFinite(currentOffset)) return null;
+  const lim = Number.isFinite(limit) && limit > 0 ? Math.trunc(limit) : 100;
+  const ceiling = Number.isFinite(cap) && cap > 0 ? Math.trunc(cap) : 1000;
+  const next = Math.max(0, Math.trunc(currentOffset)) + lim;
+  if (next >= Math.min(Math.trunc(total), ceiling)) return null;
+  return next;
+}
+
 const PAGE_SIZES = [5, 10] as const;
 
 /**
@@ -67,6 +120,9 @@ export function UsersClient() {
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [dept, setDept] = useState('');
   const [deptOptions, setDeptOptions] = useState<{ code: string; name: string }[]>([]);
+  // dot-2032: lỗi gom dropdown khoa + nonce thử lại riêng.
+  const [deptOptionsError, setDeptOptionsError] = useState(false);
+  const [deptReloadNonce, setDeptReloadNonce] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(5);
   const [order, setOrder] = useState<'asc' | 'desc'>('asc');
@@ -109,36 +165,45 @@ export function UsersClient() {
     void load();
   }, [load]);
 
-  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về (1 lần, limit lớn).
+  // Dropdown khoa: lấy từ khoa có thật trong dữ liệu trả về.
+  // dot-2032 (copy mẫu CIS dot-1690/1964, Sett/PDS dot-2029): phân
+  // trang gom tới total/trần 1000 thay vì chỉ 100 user đầu (khoa của
+  // user thứ 101+ từng thiếu) và lỗi gom không còn im lặng — cờ lỗi
+  // + thử lại riêng phần khoa.
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/nguoi-dung?offset=0&limit=100&sort=Account&order=asc', { credentials: 'same-origin' })
-      .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as ListResponse | null;
-        if (!r.ok || !body?.ok || !Array.isArray(body.data)) return;
-        const seen = new Map<string, string>();
-        for (const row of body.data) {
-          // dot-1924: ma khoa dem trang/trang cung dich BFF trim.
-          const code = (row.departmentCode ?? '').trim();
-          if (code && !seen.has(code)) {
-            // dot-1941: ten khoa dem trang lam nhan dem + sort
-            // localeCompare dua khoa dem len dau sai thu tu.
-            seen.set(code, row.departmentName?.trim() ? row.departmentName.trim() : code);
-          }
-        }
-        if (!cancelled) {
-          setDeptOptions(
-            [...seen.entries()]
-              .map(([code, name]) => ({ code, name }))
-              .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
+    void (async () => {
+      const collected: UserRow[] = [];
+      let failed = false;
+      let offset: number | null = 0;
+      while (offset !== null && !cancelled) {
+        try {
+          const r = await fetch(
+            `/api/nguoi-dung?offset=${offset}&limit=100&sort=Account&order=asc`,
+            { credentials: 'same-origin' },
           );
+          const body = (await r.json().catch(() => null)) as ListResponse | null;
+          if (!r.ok || !body?.ok || !Array.isArray(body.data)) { failed = true; break; }
+          collected.push(...body.data.filter((row) => row && typeof row === 'object'));
+          const total =
+            typeof body.total === 'number' && Number.isFinite(body.total)
+              ? body.total
+              : offset + body.data.length;
+          offset = deptOptionsNextOffset(offset, total, body.data.length);
+        } catch {
+          failed = true;
+          break;
         }
-      })
-      .catch(() => undefined);
+      }
+      if (!cancelled) {
+        if (collected.length > 0) setDeptOptions(deptOptionsFromRows(collected));
+        setDeptOptionsError(failed);
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [deptReloadNonce]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -205,6 +270,19 @@ export function UsersClient() {
             ))}
           </select>
         </label>
+        {deptOptionsError ? (
+          <span className="flex items-center gap-2 text-sm text-red-700" role="alert">
+            Chưa tải đủ danh sách khoa.
+            <button
+              type="button"
+              data-testid="nguoi-dung-dept-retry"
+              onClick={() => { setDeptOptionsError(false); setDeptReloadNonce((n) => n + 1); }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-red-300 px-3 text-sm font-medium text-red-800 hover:bg-red-50"
+            >
+              Thử lại khoa
+            </button>
+          </span>
+        ) : null}
         <button
           type="submit"
           data-testid="nguoi-dung-search-btn"
