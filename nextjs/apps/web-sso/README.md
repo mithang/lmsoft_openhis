@@ -28,7 +28,6 @@ SSO .NET 5208 là cổng lõi — **không bao giờ kill/shed/restart nó**; m�
 | `GET /api/drug-usage`, `/api/drug-formulations` | `GetMediUsageList`, `GetDrugFormulationUsageList` (AllowAnonymous) | Cách dùng thuốc thật ở cổng ứng dụng (dữ liệu tham chiếu — SSO không có luồng nghiệp vụ nào dùng tới, ghi rõ nhãn) |
 | `GET /api/connection-status` | Probe live `OrgList`, `GetsysDepartList`, `GetSysUserPage`, `GetMenuList`, `GetRegAppList` | Trả trạng thái thật từng endpoint (hiện đều 401) |
 | `GET /api/apps`, `/api/menu` | `GetRegAppList`, `GetMenuList` | Đã login → 503 BLOCKED-JWT với lý do thật; chưa login → 401 |
-| `GET /api/clients-data` | `GetClientsDataJson` / `GetAsyncClientsDataJson` | Đã login → 503 BLOCKED-NO-API với lý do thật; chưa login → 401 |
 | `/` cổng ứng dụng | — | Launcher 11 portal (cấu hình appsettings + probe sống HTTP từng cổng) + số liệu thật + bảng trạng thái kết nối |
 | `/dashboard` | — | Redirect về `/`, đúng hành vi `Home/DashBoard` .NET |
 | `/privacy` | — | Trang tĩnh “Cổng công việc” (đúng bản chất view `Home/Privacy` .NET) |

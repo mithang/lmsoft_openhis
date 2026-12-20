@@ -45,6 +45,9 @@ import { BFF_APP_ID, BASE_API_LICENSE } from '@/lib/user-token';
  * chỉ gọi `redirectTo(...)`. Assert 302 + Location tương đối trên helper/
  * toàn file và khóa từng lời gọi redirectTo + điều kiện trong handler;
  * không đổi hành vi route, không nới khóa 302/đích.
+ * dot-2000: gỡ clients-data/route.ts (503 chết, không consumer trong
+ * web-sso) — inventory 17 -> 16 route, GUARDED 13 -> 12; các khóa còn
+ * lại giữ nguyên, không nới guard route nào.
  */
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -81,11 +84,11 @@ function expectBefore(text: string, first: string, second: string, label: string
   expect(a, `${label}: "${first}" phải trước "${second}"`).toBeLessThan(b);
 }
 
-/** 17 route BFF thật của web-sso sau dot-1274 (đếm bằng walk, khóa cứng danh sách). */
+/** 16 route BFF thật của web-sso sau dot-2000 (đếm bằng walk, khóa cứng danh sách). */
 const EXPECTED_ROUTES = [
   'apps/[appId]/route.ts', 'apps/route.ts', 'auth/login/route.ts',
   'auth/logout/route.ts', 'auth/session/route.ts', 'auth/sso-adopt/route.ts',
-  'clients-data/route.ts', 'connection-status/route.ts',
+  'connection-status/route.ts',
   'drug-formulations/route.ts', 'drug-usage/route.ts', 'health/route.ts',
   'menu/route.ts',
   'quan-tri/menu-cay/route.ts', 'quan-tri/menu-dong-bo/route.ts',
@@ -106,7 +109,6 @@ const EXPECTED_METHODS: Record<string, string[]> = {
   'auth/logout/route.ts': ['POST'],
   'auth/session/route.ts': ['GET'],
   'auth/sso-adopt/route.ts': ['GET'],
-  'clients-data/route.ts': ['GET'],
   'connection-status/route.ts': ['GET'],
   'drug-formulations/route.ts': ['GET'],
   'drug-usage/route.ts': ['GET'],
@@ -124,7 +126,6 @@ const AFTER_GUARD: Record<string, string[]> = {
   'apps/[appId]/route.ts': ['ctx.params', 'decodeURIComponent', 'getAppDetail('],
   'apps/route.ts': ['getRegAppList('],
   'auth/session/route.ts': [],
-  'clients-data/route.ts': ['status: 503'],
   'connection-status/route.ts': ['getOrgList(', 'getRegAppList('],
   'drug-formulations/route.ts': ['getDrugFormulationUsageList('],
   'drug-usage/route.ts': ['searchParams', 'getMediUsageList('],
@@ -143,11 +144,11 @@ const OPERATOR = {
 };
 
 describe('dot518 inventory BFF route web-sso', () => {
-  it('đúng 17 route, đúng method, không route lạ/thiếu', () => {
+  it('đúng 16 route, đúng method, không route lạ/thiếu', () => {
     expect(walkRoutes(apiRoot)).toEqual(EXPECTED_ROUTES);
     for (const rel of EXPECTED_ROUTES) {
       // Special-case duy nhất: health là sync `export function GET()`
-      // (dot-1274, hằng số, không upstream) — 16 route còn lại bắt buộc
+      // (dot-1274, hằng số, không upstream) — 15 route còn lại bắt buộc
       // `export async function`, không nới regex async cho route khác.
       const pattern = rel === 'health/route.ts'
         ? /export function (\w+)\(\)/g
@@ -159,7 +160,7 @@ describe('dot518 inventory BFF route web-sso', () => {
       }
     }
     expect(EXCEPTIONS).toHaveLength(4);
-    expect(GUARDED).toHaveLength(13);
+    expect(GUARDED).toHaveLength(12);
   });
 
   it('không route nào tự mint JWT / đọc secret / trả token ra browser', () => {
@@ -172,7 +173,7 @@ describe('dot518 inventory BFF route web-sso', () => {
 });
 
 describe('dot518 session guard 401 trước parse/allowlist/upstream', () => {
-  it('13 route guarded: getSession(SESSION_COOKIE) + 401 đứng trước parse/upstream', () => {
+  it('12 route guarded: getSession(SESSION_COOKIE) + 401 đứng trước parse/upstream', () => {
     for (const rel of GUARDED) {
       const h = handlerSlice(routeSrc(rel));
       expectBefore(h, 'getSession(req.cookies.get(SESSION_COOKIE)?.value)', 'status: 401', rel);

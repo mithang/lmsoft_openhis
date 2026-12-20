@@ -104,8 +104,8 @@ code .NET (ngoài phạm vi). Route adopt đọc Redis trực tiếp `OHIS:<toke
 | # | Action .NET | Route Next.js / BFF | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | 16 | `GET ClientsData/GetModuleDataJson` | BFF `GET /api/menu` | **BLOCKED-JWT** | Trả `authorizeMenu` = `GetMenuList()` → BaseAPI cần JWT → 401. BFF probe live (`/api/menu` trả 503 BLOCKED-JWT khi đã login, 401 khi chưa login) thay vì menu giả. |
-| 17 | `GET ClientsData/GetClientsDataJson` | BFF `GET /api/clients-data` | **BLOCKED-NO-API** | Trả nhóm lớn / nhân sự theo nhiệm vụ / mã lỗi… qua domain service SSO Web (`IOrganizeAppService`). BFF trả 503 BLOCKED-NO-API với lý do thật. (Khác MRQC: ở MRQC action này trả `{}` rỗng nên tính DONE-tương đương; ở SSO nó trả dữ liệu thật nên chặn.) |
-| 18 | `GET ClientsData/GetAsyncClientsDataJson` | BFF `GET /api/clients-data` | **BLOCKED-NO-API** | Trả `itemDetails` + quốc tịch/dân tộc/khoa/khu bệnh/từ điển + `ypjxyfdy`/`ypyf` (2 mục cuối là AllowAnonymous nhưng cả gói cần domain service). BFF trả 503 BLOCKED-NO-API. |
+| 17 | `GET ClientsData/GetClientsDataJson` | — (không BFF) | **BLOCKED-NO-API** | Trả nhóm lớn / nhân sự theo nhiệm vụ / mã lỗi… qua domain service SSO Web (`IOrganizeAppService`). dot-2000: gỡ BFF `/api/clients-data` 503 chết (không trang nào gọi) — action vẫn chặn, không tính DONE. (Khác MRQC: ở MRQC action này trả `{}` rỗng nên tính DONE-tương đương; ở SSO nó trả dữ liệu thật nên chặn.) |
+| 18 | `GET ClientsData/GetAsyncClientsDataJson` | — (không BFF) | **BLOCKED-NO-API** | Trả `itemDetails` + quốc tịch/dân tộc/khoa/khu bệnh/từ điển + `ypjxyfdy`/`ypyf` (2 mục cuối là AllowAnonymous nhưng cả gói cần domain service). dot-2000: gỡ BFF 503 chết như #17 — action vẫn chặn. |
 
 ## 2. Area `SysManage`
 
