@@ -154,6 +154,10 @@ export function ChungTuForm({
       setProductHits(null);
       return;
     }
+    // Xóa kết quả tra cũ ngay khi dispatch từ khóa mới: dropdown
+    // của từ khóa/dòng trước không còn hiện/chọn được dưới chữ
+    // đang gõ lúc chờ response (chọn nhầm vật tư của lần tra cũ).
+    setProductHits(null);
     try {
       const rows = rowsOf(await bffGet('ProductList', { keyWord: keyword.trim(), page: '1', rows: '10' }));
       if (seq !== productSeq.current) return;

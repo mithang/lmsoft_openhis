@@ -91,6 +91,11 @@ export function HerpSysConfigClient() {
   // dot-1831: seq chống race tải cấu hình (tìm/lưu xong tải lại
   // chồng nhau thì lần cũ về muộn không ghi đè lưới/lỗi lần mới).
   const configSeq = useRef(0);
+  // dot-1870: từ khóa tươi nhất cho tải lại sau lưu — sửa ô từ
+  // khóa lúc chờ POST thì lưới nạp theo chữ đang hiện, không
+  // theo closure lúc bấm lưu (ô tìm kiếm không disabled khi lưu).
+  const keywordRef = useRef(keyword);
+  keywordRef.current = keyword;
 
   const load = useCallback(async (kw: string) => {
     const seq = ++configSeq.current;
@@ -198,7 +203,7 @@ export function HerpSysConfigClient() {
                 | null;
               if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
               setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');
-              void load(keyword);
+              void load(keywordRef.current);
             } catch (err) {
               setError(friendlyErrorMessage(err, 'Không lưu được cấu hình'));
             } finally {
