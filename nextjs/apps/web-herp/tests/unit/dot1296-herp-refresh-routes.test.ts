@@ -95,6 +95,8 @@ function authed(path: string, init?: RequestInit): { req: NextRequest; id: strin
   liveIds.push(id);
   const req = new NextRequest(`http://127.0.0.1:3536${path}`, {
     ...init,
+    // RequestInit.signal cho phép null, NextRequest chỉ nhận AbortSignal|undefined.
+    signal: init?.signal ?? undefined,
     headers: { ...(init?.headers as Record<string, string> | undefined), cookie: `${SESSION_COOKIE}=${id}` },
   });
   return { req, id };
@@ -103,6 +105,8 @@ function authed(path: string, init?: RequestInit): { req: NextRequest; id: strin
 function anon(path: string, init?: RequestInit): NextRequest {
   return new NextRequest(`http://127.0.0.1:3536${path}`, {
     ...init,
+    // RequestInit.signal cho phép null, NextRequest chỉ nhận AbortSignal|undefined.
+    signal: init?.signal ?? undefined,
     headers: {
       ...(init?.headers as Record<string, string> | undefined),
       cookie: `${SESSION_COOKIE}=id-la-khong-ton-tai`,
