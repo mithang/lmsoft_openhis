@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { dedupeDropdownOptions } from '@/lib/dropdown-options';
 
 type Row = Record<string, unknown>;
 
@@ -66,7 +67,9 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         const id = t.Id ?? t.MbId;
         if (id) opts.push({ value: String(id), label: `Mẫu: ${fmt(t.Blmc ?? t.Mbmc ?? id)}` });
       }
-      setTypes(opts);
+      // dot-1912: dedupe mã loại mẫu đã trim (types/templates đệm char
+      // trùng nhau thành option trùng; BFF cham-diem trim bllx).
+      setTypes(dedupeDropdownOptions(opts));
     } catch (e) {
       if (seq !== typesSeqRef.current) return;
       setTypesError(friendlyErrorMessage(e, 'Không tải được danh sách loại mẫu bệnh án'));

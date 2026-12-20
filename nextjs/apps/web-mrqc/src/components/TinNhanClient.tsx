@@ -3,6 +3,7 @@ import { formatCellValue, formatDateISO, friendlyErrorMessage } from '@his-next/
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
+import { dedupeDropdownOptions } from '@/lib/dropdown-options';
 
 type Row = Record<string, unknown>;
 
@@ -185,9 +186,14 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
           Người nhận — bác sĩ điều trị
           <select required value={zyysgh} onChange={(e) => setZyysgh(e.target.value)} className={inputCls}>
             <option value="">— Chọn bác sĩ —</option>
-            {doctors.map((d, i) => (
-              <option key={`${String(d.RYDM ?? i)}`} value={String(d.RYDM ?? '')}>
-                {fmt(d.RYXM)} ({fmt(d.RYDM)})
+            {/* dot-1912: dedupe RYDM đã trim — bác sĩ mã đệm char trùng
+                dòng thành option trùng, BFF gui trim zyysgh nên cùng
+                một người nhận; RYDM trắng/vắng không thành option. */}
+            {dedupeDropdownOptions(
+              doctors.map((d) => ({ value: d.RYDM ?? '', label: `${fmt(d.RYXM)} (${fmt(d.RYDM)})` })),
+            ).map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
               </option>
             ))}
           </select>
