@@ -57,7 +57,7 @@ const PANELS: Record<string, { endpoint: string; placeholder: string; param: str
   },
   'kiem-ke': {
     endpoint: '/api/PharmacyDrugStorage/SelectInventoryInfoList',
-    placeholder: 'Pinyin/Tên thuốc',
+    placeholder: 'Phiên âm/Tên thuốc',
     param: 'srm',
   },
 };

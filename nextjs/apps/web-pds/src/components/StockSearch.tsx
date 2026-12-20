@@ -171,7 +171,7 @@ export function StockSearch() {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
-            Từ khóa (tên / mã / chữ đầu pinyin)
+            Từ khóa (tên / mã / chữ đầu phiên âm)
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}

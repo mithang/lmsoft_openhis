@@ -90,7 +90,7 @@ describe('dot-1927 PDS label form/header/placeholder còn lại đúng gốc', (
     const dm = readApp('src/app/danh-muc-he-thong/page.tsx');
     for (const lit of [
       "{ key: 'zxdw', header: 'Đơn vị nhỏ nhất' }",
-      "{ name: 'py', label: 'Chữ đầu pinyin', required: true }",
+      "{ name: 'py', label: 'Chữ đầu phiên âm', required: true }",
       "{ name: 'ypgg', label: 'Quy cách thuốc', required: true }",
       "{ name: 'ycmc', label: 'Tên nhà máy dược', required: true }",
       "{ name: 'jl', label: 'Hệ số chuyển đổi liều', type: 'number', required: true }",

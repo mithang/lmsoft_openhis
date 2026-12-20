@@ -67,7 +67,7 @@ describe('dot-1967 PDS residual nhãn + race/applied/dedupe/required', () => {
     expect(search).not.toContain('>Hàm lượng</th>');
 
     const usage = readApp('src/components/DrugUsageDictionary.tsx');
-    expect(usage).toContain("{ key: 'py', header: 'Pinyin',");
+    expect(usage).toContain("{ key: 'py', header: 'Mã phiên âm',");
     expect(usage).not.toContain("header: 'Mã PY'");
 
     const detail = readApp('src/components/MedicineDetail.tsx');

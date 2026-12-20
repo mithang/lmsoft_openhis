@@ -12,10 +12,10 @@ export const dynamic = 'force-dynamic';
  * Gốc .NET: DrugStorageController + DrugStockSearchController — tồn theo
  * lô/hạn dùng thật (DrugAndStockSearchByPage) + tồn/đơn vị theo thuốc-dược
  * (Pharmacy/GetYpKcslAndYpdw) qua PDS.API parity. Bỏ DrugSearch/panel 503 cũ.
- * dot-1820: panel chính bổ sung gjybdm 'Mã BHYT quốc gia'/py 'Pinyin'/
+ * dot-1820: panel chính bổ sung gjybdm 'Mã BHYT quốc gia'/py 'Mã phiên âm'/
  * lsjdjdw 'Đơn giá lẻ' của lưới chính StockQuery gốc (SQL GetDrugAndStock
  * select gjybdm/s.py/lsjdjdw, entity đủ field) trước đây thiếu nên không
- * đối chiếu được mã BHYT/pinyin/đơn giá lẻ; lsze 'Tổng giá lẻ' gốc
+ * đối chiếu được mã BHYT/phiên âm/đơn giá lẻ; lsze 'Tổng giá lẻ' gốc
  * toFixed(2) chưa gắn (money2 đổi tổng 23 cột dot-1787, parent cân nhắc).
  */
 export default async function StockPage() {
@@ -35,7 +35,7 @@ export default async function StockPage() {
         columns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
           { key: 'gjybdm', header: 'Mã BHYT quốc gia' },
-          { key: 'gg', header: 'Quy cách' }, { key: 'py', header: 'Pinyin' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'py', header: 'Mã phiên âm' },
           { key: 'dw', header: 'Đơn vị' },
           { key: 'kcsl', header: 'Tồn', align: 'right' },
           { key: 'kykc', header: 'Khả dụng', align: 'right' },

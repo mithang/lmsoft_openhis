@@ -53,7 +53,7 @@ describe('dot-1959 PDS residual nhãn tra cứu + race/applied/dedupe', () => {
     for (const lit of [
       "{ key: 'mzzybz', header: 'Cờ ngoại trú/nội trú'",
       "{ key: 'yjbmjb', header: 'Cấp khoa dược', align: 'center'",
-      'placeholder="Tên / mã / chữ đầu pinyin thuốc, ví dụ: Hong hoa"',
+      'placeholder="Tên / mã / chữ đầu phiên âm thuốc, ví dụ: Hong hoa"',
     ])
       expect(dept).toContain(lit);
     for (const stale of ["header: 'Cấp',", "header: 'Ngoại trú/nội trú'", 'mã PY'])
@@ -67,7 +67,7 @@ describe('dot-1959 PDS residual nhãn tra cứu + race/applied/dedupe', () => {
       "{ key: 'ypgg', header: 'Quy cách thuốc',",
       "{ key: 'zxdw', header: 'Đơn vị nhỏ nhất',",
       '<dt className="font-medium">Tên nhà máy dược</dt>',
-      'Từ khóa (tên / mã / chữ đầu pinyin)',
+      'Từ khóa (tên / mã / chữ đầu phiên âm)',
       'Ngưỡng sắp hết (đơn vị nhỏ nhất)',
     ])
       expect(stock).toContain(lit);
@@ -90,11 +90,11 @@ describe('dot-1959 PDS residual nhãn tra cứu + race/applied/dedupe', () => {
     expect(search).toContain('>Tên nhà máy dược</th>');
     expect(search).not.toContain('Nhà sản xuất');
     const usage = readApp('src/components/DrugUsageDictionary.tsx');
-    expect(usage).toContain('Từ khóa (tên / mã / chữ đầu pinyin)');
+    expect(usage).toContain('Từ khóa (tên / mã / chữ đầu phiên âm)');
     expect(usage).not.toContain('mã PY');
     for (const f of ['tests/e2e/pds.spec.ts', 'tests/e2e/dot73-stock.spec.ts']) {
       const e2e = readApp(f);
-      expect(e2e).toContain("getByLabel('Từ khóa (tên / mã / chữ đầu pinyin)')");
+      expect(e2e).toContain("getByLabel('Từ khóa (tên / mã / chữ đầu phiên âm)')");
       expect(e2e).not.toContain('mã PY');
     }
   });

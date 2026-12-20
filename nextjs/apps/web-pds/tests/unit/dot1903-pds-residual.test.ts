@@ -78,7 +78,7 @@ describe('dot-1903 PDS align tiền màn duyệt đúng gốc', () => {
     );
     expect(dg).toContain("rowKey: 'ypCode',");
     expect(dg).toContain("rowKey: 'ypcode',");
-    expect(count(dg, "searchPlaceholder: 'Mã thuốc/Pinyin/Tên'")).toBe(2);
+    expect(count(dg, "searchPlaceholder: 'Mã thuốc/Phiên âm/Tên'")).toBe(2);
     const dm = readApp('src/app/duyet-mua-thuoc/page.tsx');
     expect(dm).toContain("{ key: 'zje', header: 'Số tiền chứng từ' },");
     expect(count(dm, "align: 'right'")).toBe(0);

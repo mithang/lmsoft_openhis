@@ -51,7 +51,7 @@ export default async function Page() {
         // (dot-1603 mới ghi placeholder "Không lọc theo từ khóa").
         hideSearch: true,
         emptyTitle: 'Chưa có thuốc chờ xuất trực tiếp',
-        note: 'Chọn nhà thuốc đích để xem thuốc xuất trực tiếp từ kho hiện tại (gốc DirectDeliveryBatch bắt buộc chọn đích trước khi tra).',
+        note: 'Chọn nhà thuốc đích để xem thuốc xuất trực tiếp từ kho hiện tại (trang gốc bắt buộc chọn đích trước khi tra).',
       }} />
       <StockActionPanel config={{ title: 'Tạo phiếu xuất kho', endpoint: '/api/DrugStorage/SaveOutStorageInfo',
         confirmText: 'Ghi phiếu xuất kho và trừ tồn kho?',

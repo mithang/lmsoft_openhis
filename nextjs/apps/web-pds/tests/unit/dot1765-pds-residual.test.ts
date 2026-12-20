@@ -92,7 +92,7 @@ describe('dot-1765 PDS kho-duoc thứ tự/nhãn lưới + form đúng gốc', (
     expect(kd).toContain(
       "{ name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, options: [",
     );
-    expect(kd).toContain("{ name: 'py', label: 'Chữ đầu pinyin', required: true }");
+    expect(kd).toContain("{ name: 'py', label: 'Chữ đầu phiên âm', required: true }");
     expect(kd).not.toContain("label: 'Chữ đầu mã vần'");
     expect(kd).toContain(
       "{ name: 'zt', label: 'Trạng thái', type: 'select', defaultValue: '1', options: [{ value: '1', label: 'Đang dùng' }, { value: '0', label: 'Đã tắt' }] }",
@@ -117,6 +117,6 @@ describe('dot-1765 PDS kho-duoc thứ tự/nhãn lưới + form đúng gốc', (
     );
     expect(kd).toContain("submitEndpoint: '/api/PharmacyDepartment/submitForm'");
     expect(kd).toContain("rowKey: 'yfbmId'");
-    expect(kd).toContain("searchPlaceholder: 'Tên/Mã/Chữ đầu pinyin'");
+    expect(kd).toContain("searchPlaceholder: 'Tên/Mã/Chữ đầu phiên âm'");
   });
 });

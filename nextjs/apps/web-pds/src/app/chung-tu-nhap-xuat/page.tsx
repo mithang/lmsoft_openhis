@@ -91,7 +91,7 @@ export default async function Page() {
         columns: [
           { key: 'ypdm', header: 'Mã thuốc' }, { key: 'ypmc', header: 'Tên thuốc' },
           { key: 'gjybdm', header: 'Mã BHYT quốc gia' },
-          { key: 'gg', header: 'Quy cách' }, { key: 'py', header: 'Pinyin' },
+          { key: 'gg', header: 'Quy cách' }, { key: 'py', header: 'Mã phiên âm' },
           { key: 'dw', header: 'Đơn vị' },
           { key: 'kcsl', header: 'Tồn', align: 'right' },
           { key: 'kykc', header: 'Khả dụng', align: 'right' },
