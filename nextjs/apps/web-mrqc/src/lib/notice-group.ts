@@ -7,6 +7,16 @@
  * trong repo nên chỉ hiện mã thô, không bịa nhãn.
  */
 import { normalizeSearchText } from './browse-filter';
+import { scalarFormText, trimmedCode } from './code-match';
+
+/** dot-2064: mã nhóm/zt/ywlx chỉ chuỗi trim/số hữu hạn (trimmedCode
+ * dot-2053) và chuỗi 'Infinity'/'NaN' dạng chữ cũng là rác — mảng
+ * ['ZKNotice01']/['1'] không thành mã/zt thật, object không thành
+ * '[object Object]' khi sắp/lọc, bool không thành 'true'. */
+function groupCodeText(v: unknown): string {
+  const s = trimmedCode(v);
+  return /^[+-]?(Infinity|NaN)$/.test(s) ? '' : s;
+}
 
 export interface NoticeGroupRow {
   Id?: string | null;
@@ -29,8 +39,12 @@ export const GROUP_YWLX_LABELS: Record<string, string> = {
 };
 
 export function groupYwlxLabel(v: number | null | undefined): string {
-  if (v === null || v === undefined) return '—';
-  return GROUP_YWLX_LABELS[String(v)] ?? String(v);
+  // dot-2064: NaN/Infinity/mảng [1]/bool/object runtime -> '—' như
+  // thiếu, không hiện 'NaN'/'[object Object]' hay khớp nhãn giả;
+  // mã lạ hữu hạn giữ thô như cũ.
+  const code = groupCodeText(v);
+  if (code === '') return '—';
+  return GROUP_YWLX_LABELS[code] ?? code;
 }
 
 /**
@@ -47,12 +61,19 @@ export function groupYwlxLabel(v: number | null | undefined): string {
  */
 export function normalizeNoticeGroups(rows: NoticeGroupRow[]): NoticeGroupRow[] {
   return rows
-    .filter((r) => r.zt === null || r.zt === undefined || r.zt.trim() === '1')
+    // dot-2064: zt qua groupCodeText — zt số 1 giữ như '1', zt mảng
+    // ['1']/bool/object loại như mã lạ (trước đây .trim() vỡ với
+    // zt không phải chuỗi, String(GroupTag) cho khóa sắp giả).
+    .filter((r) => r.zt === null || r.zt === undefined || groupCodeText(r.zt) === '1')
     .slice()
     .sort((a, b) => {
-      const ka = String(a.GroupTag ?? '');
-      const kb = String(b.GroupTag ?? '');
-      return ka.trim().localeCompare(kb.trim()) || ka.localeCompare(kb);
+      const ka = groupCodeText(a.GroupTag);
+      const kb = groupCodeText(b.GroupTag);
+      // Tie-break nguyên văn chỉ từ chuỗi thật (dot-1890 giữ thứ tự
+      // mã đệm); GroupTag rác coi như vắng, đứng đầu theo index gốc.
+      const ra = typeof a.GroupTag === 'string' ? a.GroupTag : '';
+      const rb = typeof b.GroupTag === 'string' ? b.GroupTag : '';
+      return ka.localeCompare(kb) || ra.localeCompare(rb);
     });
 }
 
@@ -61,6 +82,11 @@ export function filterNoticeGroups(rows: NoticeGroupRow[], keyword: string): Not
   const k = normalizeSearchText(keyword).trim();
   if (!k) return rows;
   return rows.filter((r) =>
-    [r.GroupTag, r.GroupName, r.GroupDesc].some((v) => normalizeSearchText(v).includes(k)),
+    // dot-2064: field tìm qua scalarFormText — object/mảng/bool
+    // không thành '[object object]'/'zknotice01' khớp từ khóa giả;
+    // tên/mô tả chuỗi thật giữ nguyên văn để tìm như cũ.
+    [r.GroupTag, r.GroupName, r.GroupDesc].some((v) =>
+      normalizeSearchText(scalarFormText(v)).includes(k),
+    ),
   );
 }

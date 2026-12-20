@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { formatCellValue } from '@his-next/i18n';
 import { normalizeYplxCode } from '@/lib/drug-usage-dict';
-import { displayText, errorText, foundFlagConsistent, normalizeNumericCode } from '@/lib/text-normalize';
+import { displayText, errorText, foundFlagConsistent, identityText, normalizeNumericCode } from '@/lib/text-normalize';
 
 /** 1 bệnh nhân nội trú đã strip sfzh + cardno (xem lib/cis-api.ts publicInpatientBaseInfo). */
 export interface InpatientRow {
@@ -51,7 +51,9 @@ export function sexLabel(sex: string | number | null | undefined): string {
   }
   if (typeof sex === 'number' && !Number.isFinite(sex)) return '—';
   // dot-1743: sex '01'/'+1'/'1.0' là Nam như mã Sex DRG đã chuẩn hoá.
-  const code = normalizeNumericCode(sex);
+  // dot-2064: chuỗi 'Infinity'/'NaN' dạng chữ cũng là rác như số
+  // không hữu hạn (identityText) — trước đây hiện 'Không rõ' như mã lạ.
+  const code = normalizeNumericCode(identityText(sex));
   if (code === '1') return 'Nam';
   if (code === '2') return 'Nữ';
   if (code === '') return '—';
@@ -71,7 +73,9 @@ export function zybzLabel(v: string | number | null | undefined): string {
     return '—';
   }
   if (typeof v === 'number' && !Number.isFinite(v)) return '—';
-  const code = String(v ?? '').trim();
+  // dot-2064: identityText thay String(...) — chuỗi 'Infinity'/'NaN'
+  // không còn hiện 'Đang nằm (mã Infinity)'; mã thật trim như cũ.
+  const code = identityText(v);
   if (code === '') return '—';
   if (normalizeNumericCode(code) === '3') return 'Đã xuất viện (mã 3)';
   return `Đang nằm (mã ${code})`;

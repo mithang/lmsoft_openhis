@@ -59,7 +59,7 @@ describe('dot-1890 normalizeNoticeGroups sắp GroupTag đệm', () => {
 
   it('khóa literal trim + tie-break, hết so GroupTag thô', () => {
     const src = read('src/lib/notice-group.ts');
-    expect(src).toContain('ka.trim().localeCompare(kb.trim()) || ka.localeCompare(kb)');
+    expect(src).toContain('ka.localeCompare(kb) || ra.localeCompare(rb)'); // dot-2064
     expect(src).not.toContain("String(a.GroupTag ?? '').localeCompare");
   });
 });

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
+import { displayText, errorText, identityText, objectRows, safeCount } from '@/lib/text-normalize';
 
 export interface LisPacsColumn {
   key: string;
@@ -43,7 +43,8 @@ const LIS_HIS_TABS: LisPacsTab[] = [
       { key: 'KSDM_HIS', header: 'Mã HIS' },
       { key: 'KSLX', header: 'Loại khoa' },
     ],
-    rowKey: (r, i) => `${String(r.KSDM ?? '')}-${i}`,
+    // dot-2064: khóa dòng qua identityText — mã mảng/object/bool/Infinity -> '' + index, không thành khóa giả.
+    rowKey: (r, i) => `${identityText(r.KSDM)}-${i}`,
   },
   {
     key: 'his-doctor',
@@ -57,7 +58,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
       { key: 'RYZC', header: 'Chức danh' },
       { key: 'RYKSJS', header: 'Vai trò khoa' },
     ],
-    rowKey: (r, i) => `${String(r.RYDM ?? '')}-${String(r.RYGW ?? '')}-${i}`,
+    rowKey: (r, i) => `${identityText(r.RYDM)}-${identityText(r.RYGW)}-${i}`,
   },
   {
     key: 'his-diagnose',
@@ -70,7 +71,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
       { key: 'ZDMC', header: 'Tên chẩn đoán' },
       { key: 'ZDDM_ICD10', header: 'Mã ICD-10' },
     ],
-    rowKey: (r, i) => `${String(r.ZDDM ?? '')}-${i}`,
+    rowKey: (r, i) => `${identityText(r.ZDDM)}-${i}`,
   },
   {
     key: 'his-operation',
@@ -84,7 +85,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
       { key: 'SSJB', header: 'Cấp' },
       { key: 'SSDM_HIS', header: 'Mã HIS' },
     ],
-    rowKey: (r, i) => `${String(r.SSDM ?? '')}-${i}`,
+    rowKey: (r, i) => `${identityText(r.SSDM)}-${i}`,
   },
   {
     key: 'his-patient-info',
@@ -100,7 +101,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
       { key: 'BRNL', header: 'Tuổi' },
       { key: 'ZDMC', header: 'Chẩn đoán' },
     ],
-    rowKey: (r, i) => `${String(r.BRBH ?? '')}-${i}`,
+    rowKey: (r, i) => `${identityText(r.BRBH)}-${i}`,
   },
   {
     key: 'his-user-dept',
@@ -111,7 +112,7 @@ const LIS_HIS_TABS: LisPacsTab[] = [
       { key: 'RYDM', header: 'Mã nhân viên' },
       { key: 'KSDM', header: 'Mã khoa' },
     ],
-    rowKey: (r, i) => `${String(r.RYDM ?? '')}-${String(r.KSDM ?? '')}-${i}`,
+    rowKey: (r, i) => `${identityText(r.RYDM)}-${identityText(r.KSDM)}-${i}`,
   },
 ];
 
@@ -128,7 +129,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
       { key: 'isUse', header: 'Đang dùng' },
       { key: 'areaCode', header: 'Mã vùng' },
     ],
-    rowKey: (r, i) => `${String(r.code ?? '')}-${i}`,
+    rowKey: (r, i) => `${identityText(r.code)}-${i}`,
   },
   {
     key: 'lis-doctor',
@@ -142,7 +143,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
       { key: 'source', header: 'Nguồn' },
       { key: 'isUse', header: 'Đang dùng' },
     ],
-    rowKey: (r, i) => `${String(r.code ?? '')}-${i}`,
+    rowKey: (r, i) => `${identityText(r.code)}-${i}`,
   },
   {
     key: 'lis-fee-item',
@@ -161,7 +162,7 @@ const LIS_TU_DIEN_TABS: LisPacsTab[] = [
       { key: 'source', header: 'Nguồn' },
       { key: 'isUse', header: 'Đang dùng' },
     ],
-    rowKey: (r, i) => `${String(r.code ?? '')}-${i}`,
+    rowKey: (r, i) => `${identityText(r.code)}-${i}`,
   },
 ];
 
@@ -177,7 +178,7 @@ const PACS_TABS: LisPacsTab[] = [
       { key: 'yjbz', header: 'Có yêu cầu' },
       { key: 'mzzybz', header: 'Ngoại/Nội trú' },
     ],
-    rowKey: (r, i) => `${String(r.ks ?? '')}-${i}`,
+    rowKey: (r, i) => `${identityText(r.ks)}-${i}`,
   },
   {
     key: 'pacs-doc',
@@ -191,7 +192,7 @@ const PACS_TABS: LisPacsTab[] = [
       { key: 'dutyCode', header: 'Mã chức danh' },
       { key: 'ksmc', header: 'Khoa' },
     ],
-    rowKey: (r, i) => `${String(r.code ?? '')}-${i}`,
+    rowKey: (r, i) => `${identityText(r.code)}-${i}`,
   },
 ];
 

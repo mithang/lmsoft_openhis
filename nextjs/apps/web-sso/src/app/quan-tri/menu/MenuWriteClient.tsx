@@ -2,6 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
+import { pickIdentityText } from '@/lib/identity-text';
 import { ztLabel } from '@/lib/menu-admin';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 
@@ -42,10 +43,10 @@ export function MenuWriteClient() {
 
   const load = () => run(async () => {
     const raw = await ssoAdmin<Record<string, unknown>>('GetMenuFormJson', { keyValue: loadId.trim() });
-    const pick = (...ks: string[]) => {
-      for (const k of ks) if (raw?.[k] != null) return String(raw[k]);
-      return '';
-    };
+    // dot-2064: pick qua identityText — id/name/px rác
+    // (object/mảng/bool/Infinity) -> ''/lùi khóa alias thật, không
+    // nạp '[object Object]'/'true' vào form rồi Lưu ghi đè menu.
+    const pick = (...ks: string[]) => pickIdentityText(raw, ...ks);
     setForm({
       id: pick('id', 'Id'), name: pick('name', 'Name'), enName: pick('enName', 'EnName'),
       code: pick('code', 'Code'),
