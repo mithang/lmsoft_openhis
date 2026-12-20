@@ -48,7 +48,7 @@ describe('dot-1588 PDS kiem-ke gửi pdId/ypzt/kcxs theo gốc', () => {
       expect(panel).toContain(opt);
     }
     expect(panel).not.toContain("{ name: 'yfbmCode'");
-    expect(panel).toContain("searchPlaceholder: 'Mã/tên thuốc', searchParam: 'srm'");
+    expect(panel).toContain("searchPlaceholder: 'Pinyin/Tên thuốc', searchParam: 'srm'");
     // 2 panel ghi Bắt đầu/Kết thúc vẫn giữ field kho động như cũ.
     expect(src.match(/\.\.\.YFBM_OPTIONS/g)).toHaveLength(2);
   });
