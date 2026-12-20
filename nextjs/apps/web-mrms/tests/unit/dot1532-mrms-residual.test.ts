@@ -88,8 +88,6 @@ describe('dot-1532 nhan tho + chi-tiet-phi GUID/prefill code', () => {
       'src/app/trang-dau-benh-an/page.tsx',
       'src/app/nhan-ho-so/xem-truoc/page.tsx',
       'src/app/nhan-ho-so/xem-truoc-v2/page.tsx',
-      'src/components/ReceiveSearch.tsx',
-      'src/components/RecordSearch.tsx',
     ]) {
       expect(read(rel), rel).not.toContain('Số nhập viện');
       expect(read(rel), rel).not.toContain('số nhập viện');

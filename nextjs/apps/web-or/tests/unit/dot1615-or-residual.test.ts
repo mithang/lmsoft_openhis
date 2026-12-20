@@ -133,10 +133,7 @@ describe('dot-1615 wiring hiển thị', () => {
     expect(menu).toContain('!isEmptyCellValue(o.urlAddress)');
   });
 
-  it('PatientSearch/BlockedPanel/OrParity guard rỗng', () => {
-    expect(read('src/components/PatientSearch.tsx')).toContain(
-      "firstNonEmptyText(result.detail, result.error, 'Không rõ lỗi.')",
-    );
+  it('BlockedPanel/OrParity guard rỗng (PatientSearch chết đã gỡ dot-2021)', () => {
     expect(read('src/components/BlockedPanel.tsx')).toContain(
       '{!isEmptyCellValue(unlock) ? (',
     );
