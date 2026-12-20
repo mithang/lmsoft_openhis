@@ -389,8 +389,9 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
     // van inline o page thu-vien-chung, quet qua <CommonLibraryTabs>).
     expect(configs.length).toBe(61);
     expect(crudSourceFiles().length).toBe(58);
-    // Config tu-dien phải nằm trong tập quét và đủ 7 field như trước
-    // dot-1441 (Name/Code/ItemId required, ParentId/Description/px/zt).
+    // Config tu-dien phải nằm trong tập quét và đủ 8 field (dot-1803
+    // thêm AllowEdit cột-only "Cho phép sửa" như lưới ItemsData gốc
+    // sau Code; Name/Code/ItemId required, ParentId/Description/px/zt).
     const tuDien = configs.filter((c) => c.rel === 'components/ItemsDataByType.tsx');
     expect(tuDien).toHaveLength(1);
     expect(
@@ -398,6 +399,7 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
     ).toEqual([
       ['Name', false, false, true],
       ['Code', false, false, true],
+      ['AllowEdit', false, true, false],
       ['ItemId', false, false, true],
       ['ParentId', false, false, false],
       ['Description', false, false, false],

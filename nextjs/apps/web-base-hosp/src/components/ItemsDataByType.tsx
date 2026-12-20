@@ -95,6 +95,7 @@ export function itemsDataConfigForType(selected: ItemsTypeNode): BaseCrudConfig 
     fields: [
       { name: 'Name', label: 'Tên mục', required: true },
       { name: 'Code', label: 'Mã mục', required: true },
+      { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true },
       {
         name: 'ItemId',
         label: 'Loại từ điển (ItemId)',

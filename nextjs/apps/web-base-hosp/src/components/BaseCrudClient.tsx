@@ -444,7 +444,15 @@ export function knownSelectCellLabel(
  * isSynch/zt đã có nhãn formatCellValue (dot-1364), IsOpenToOrg
  * bool đã hiện Có/Không đúng nghĩa Mở cho cơ sở nên không vào
  * allowlist. Giá trị lạ/rỗng -> undefined để caller fallback
- * formatCellValue (—/mã gốc), không bịa nhãn. */
+ * formatCellValue (—/mã gốc), không bịa nhãn.
+ * dot-1803 thêm AllowEdit (cột "Cho phép sửa" hiện cột ở lưới gốc
+ * Organize/ItemsData/SysTCMSyndrome, toggle on/off; SysDiagnosis
+ * gốc hidden:true nên không thêm cột): Organize/ItemsData backend
+ * tính sẵn bool (Id != topOrgId / OrganizeId != "*") -> Có/Không;
+ * SysTCMSyndrome entity không có prop AllowEdit, formatter gốc suy
+ * từ rowData.OrganizeId (!OrganizeId hoặc "*" -> toggle-off, còn
+ * lại toggle-on) nên thiếu value mà row có OrganizeId thì suy
+ * đúng công thức gốc. */
 export function knownFlagCellLabel(
   name: string,
   value: unknown,
@@ -462,6 +470,14 @@ export function knownFlagCellLabel(
   if (name === 'Locked') {
     if (flag === undefined && value != null) return undefined;
     return flag === true || String(row?.zt ?? '') !== '1' ? 'Vô hiệu' : 'Bình thường';
+  }
+  if (name === 'AllowEdit') {
+    if (flag !== undefined) return flag ? 'Có' : 'Không';
+    if (value == null && row && 'OrganizeId' in row) {
+      const org = row.OrganizeId;
+      return !org || org === '*' ? 'Không' : 'Có';
+    }
+    return undefined;
   }
   if (name === 'checkstate') {
     if (value == null || String(value).trim() === '') return undefined;
