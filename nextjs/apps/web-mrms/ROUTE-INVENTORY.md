@@ -101,7 +101,7 @@ Lưu ý: `Index()` override đang bị comment trong code (`//public override IA
 
 | # | Action .NET | Route Next.js | Trạng thái | Ghi chú |
 |---|---|---|---|---|
-| 32 | `GET MainRecord/Main` | `/trang-dau-benh-an` (tab chính, gộp) | **SHELL** | Tab chính của trang đầu — gộp vào `/trang-dau-benh-an`, không làm trang riêng rỗng. Trang `/trang-dau-benh-an` dùng view `Index.cshtml` (action `Index()` kế thừa từ `OrgControllerBase`, override đang bị comment trong code) + form lọc thật (`ksrq`, `jsrq`, `bazt`, `keyword`, `sfzh`, `cykb` — đúng tên field `GetGridList`); submit gọi BFF `/api/records/patients` và nhận trạng thái chặn thật (không bảng giả). Nút “Xuất” gọi BFF `/api/records/export` → 451 HARD-BAN (xem §0). |
+| 32 | `GET MainRecord/Main` | `/trang-dau-benh-an` (tab chính, gộp) | **SHELL** | Tab chính của trang đầu — gộp vào `/trang-dau-benh-an`, không làm trang riêng rỗng. Trang `/trang-dau-benh-an` dùng view `Index.cshtml` (action `Index()` kế thừa từ `OrgControllerBase`, override đang bị comment trong code) + form lọc thật (`ksrq`, `jsrq`, `bazt`, `keyword`, `sfzh`, `cykb` — đúng tên field `GetGridList`); submit gọi BFF `/api/records/patients` và nhận trạng thái chặn thật (không bảng giả). Nút tải CSV danh sách (dot-2007: GET `/api/records/export`, dữ liệu lưới thật, tối đa 500 dòng đầu) + nút xuất gốc gọi POST `/api/records/export` → 451 HARD-BAN (xem §0). |
 | 33 | `GET MainRecord/MainPreView` | `/trang-dau-benh-an/xem-truoc` | **SHELL** | Xem trước trang đầu trước khi lưu trữ. Nội dung qua `GetMainRecord` (DB MRMS) → BLOCKED-NO-API. |
 | 34 | `GET MainRecord/MainEdit` | `/trang-dau-benh-an/chinh-sua` | **SHELL** | Form sửa thông tin cơ bản (`SubmitPatBasic`). Nút lưu là `BlockedActionForm` trả trạng thái chặn thật, không lưu giả. |
 | 35 | `GET MainRecord/MainPatInfo` | `/trang-dau-benh-an/thong-tin-benh-nhan` | **SHELL** | Thông tin bệnh nhân (`GetMainRecord`). |
@@ -126,7 +126,7 @@ Lưu ý: `Index()` override đang bị comment trong code (`//public override IA
 | 54 | `MainRecord/CXGDZT?dataId&ZYH&XM` | `/trang-dau-benh-an` (nút hủy trạng thái) | **BLOCKED-NO-API** | Hủy trạng thái lưu trữ (DB MRMS). |
 | 55 | `MainRecord/AjaxValueIndex` | (nội bộ — cấu hình report) | **BLOCKED-NO-API** | Chỉ trả `{orgId, ReportServerHOST}` từ session + config — không có dữ liệu nghiệp vụ riêng; khi mở khóa thì lấy từ BFF session/config. |
 | 56 | `MainRecord/SettlementQuery?zyh` | (qua BFF khi mở khóa) | **BLOCKED-NO-API** | `SettlementQuery` (DB MRMS, quyết toán). |
-| 57 | `MainRecord/MedicalRecordExportQuery?kssj&jssj` | BFF `POST /api/records/export` | **HARD-BAN** | **KHÔNG BAO GIỜ GỌI NHƯ PROBE.** Ghi file CSV xuống đĩa máy chủ (xem §0). BFF chỉ trả 451 HARD-BAN. |
+| 57 | `MainRecord/MedicalRecordExportQuery?kssj&jssj` | BFF `POST /api/records/export` | **HARD-BAN** | **KHÔNG BAO GIỜ GỌI NHƯ PROBE.** Ghi file CSV xuống đĩa máy chủ (xem §0). POST chỉ trả 451 HARD-BAN; dot-2007 thêm GET tải CSV danh sách trang đầu từ `GetGridList` thật (không phải file N041 gốc, tối đa 500 dòng đầu). |
 | 58 | `MainRecord/DiagnosticSave?Code` | (qua BFF khi mở khóa) | **BLOCKED-NO-API** | `DiagnosticSave` (DB MRMS). |
 
 ## 3. Area `RecordManage`

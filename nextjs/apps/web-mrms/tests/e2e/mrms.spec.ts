@@ -85,9 +85,10 @@ test.describe('MRMS — shell + trạng thái chặn (đã login)', () => {
     await expect(page.getByTestId('receive-search-result')).toContainText('BLOCKED-NO-API');
   });
 
-  test('nút Xuất CSV trả HARD-BAN, không gọi action .NET ghi file', async ({ page }) => {
+  test('nút tải CSV danh sách thật + xuất gốc trả HARD-BAN, không gọi action .NET ghi file', async ({ page }) => {
     await page.goto('/trang-dau-benh-an');
-    await page.getByRole('button', { name: /Xuất bảng trang đầu bệnh án/ }).click();
+    await expect(page.getByRole('link', { name: /Tải CSV danh sách trang đầu bệnh án/ })).toBeVisible();
+    await page.getByRole('button', { name: /Xuất bảng gốc trang đầu bệnh án/ }).click();
     await expect(page.getByTestId('export-result')).toContainText('HARD-BAN');
   });
 

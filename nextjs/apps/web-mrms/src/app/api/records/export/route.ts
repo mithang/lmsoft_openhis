@@ -1,6 +1,10 @@
+import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { blockKindExplainer, findBlocked } from '@/lib/blocked';
+import { callParity, ParityError } from '@/lib/mrms-api';
+import { SSO_COOKIE } from '@/lib/cookies';
+import { buildRecordsCsv, recordsRowsOf, RECORDS_EXPORT_MAX_ROWS } from '@/lib/records-export-csv';
 
 /**
  * POST /api/records/export — xuất bảng trang đầu bệnh án (CSV).
@@ -9,8 +13,11 @@ import { blockKindExplainer, findBlocked } from '@/lib/blocked';
  * `MainRecord.MedicalRecordExportQuery` ghi file CSV xuống đĩa máy chủ mỗi
  * lần gọi (FileStream + StreamWriter, tên file cứng tên bệnh viện cũ,
  * proc usp_sync_basy_Exportscv*) — gọi nó để "kiểm tra" cũng là ghi file.
- * Route này chỉ trả trạng thái chặn thật (451) để nút "Xuất" trên giao diện
- * có phản hồi rõ ràng thay vì nút chết — không gọi .NET, không ghi file.
+ * POST chỉ trả trạng thái chặn thật (451) — không gọi .NET, không ghi file.
+ * GET (dot-2007, verify28): tải CSV danh sách trang đầu từ dữ liệu lưới
+ * thật MainRecord/GetGridList (đọc parity allowlist, cùng bộ lọc
+ * ksrq/jsrq/bazt/keyword/cykb), tối đa RECORDS_EXPORT_MAX_ROWS dòng đầu,
+ * stream qua BFF — không ghi đĩa máy chủ, không phải file N041 gốc.
  */
 export async function POST(req: NextRequest) {
   if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
@@ -29,4 +36,51 @@ export async function POST(req: NextRequest) {
     },
     { status: 451 },
   );
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function GET(req: NextRequest) {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
+  const sp = req.nextUrl.searchParams;
+  const ksrq = sp.get('ksrq')?.trim() || undefined;
+  const jsrq = sp.get('jsrq')?.trim() || undefined;
+  const bazt = sp.get('bazt')?.trim() || undefined;
+  const keyword = sp.get('keyword')?.trim().slice(0, 100) || undefined;
+  const cykb = sp.get('cykb')?.trim().slice(0, 100) || undefined;
+  if ((ksrq && !DATE_RE.test(ksrq)) || (jsrq && !DATE_RE.test(jsrq)) || (ksrq && jsrq && ksrq > jsrq)) {
+    return NextResponse.json({ ok: false, error: 'Khoảng ngày xuất không hợp lệ' }, { status: 400 });
+  }
+  if (bazt && !['1', '2', '3'].includes(bazt)) {
+    return NextResponse.json({ ok: false, error: 'Trạng thái bệnh án không hợp lệ' }, { status: 400 });
+  }
+  try {
+    const data = await callParity(
+      {
+        organizeId: operator.organizeId ?? operator.topOrganizeId,
+        topOrganizeId: operator.topOrganizeId,
+        userCode: operator.userCode ?? operator.rygh,
+      },
+      '/api/MainRecord/GetGridList',
+      { ksrq, jsrq, bazt, keyword, cykb, page: 1, rows: RECORDS_EXPORT_MAX_ROWS },
+      req.cookies.get(SSO_COOKIE)?.value,
+    );
+    return new NextResponse(buildRecordsCsv(recordsRowsOf(data)), {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="trang-dau-benh-an.csv"',
+        'Cache-Control': 'no-store',
+      },
+    });
+  } catch (e) {
+    const status = e instanceof ParityError ? 422 : 502;
+    return NextResponse.json(
+      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
+      { status },
+    );
+  }
 }

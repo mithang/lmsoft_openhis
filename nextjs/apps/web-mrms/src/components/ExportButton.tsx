@@ -5,12 +5,13 @@ import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 
 /**
- * Nút "Xuất" bảng trang đầu bệnh án (CSV).
+ * Xuất trang đầu bệnh án (CSV).
  *
- * HARD-BAN: không bao giờ gọi action .NET gốc `MedicalRecordExportQuery` —
- * action đó ghi file CSV xuống đĩa máy chủ mỗi lần gọi. Nút này chỉ gọi BFF
- * /api/records/export (trả 451 HARD-BAN, không gọi .NET, không ghi file) để
- * người dùng thấy rõ vì sao chưa xuất được, thay vì nút chết.
+ * dot-2007 (verify28): nút tải CSV danh sách trang đầu từ dữ liệu lưới
+ * thật qua GET /api/records/export (tối đa 500 dòng đầu, không ghi đĩa
+ * máy chủ). Xuất gốc `MedicalRecordExportQuery` vẫn HARD-BAN — ghi file
+ * CSV xuống đĩa máy chủ mỗi lần gọi — nút phụ POST để người dùng thấy rõ
+ * vì sao mẫu xuất gốc chưa hỗ trợ, thay vì nút chết.
  */
 export function ExportButton() {
   const [loading, setLoading] = useState(false);
@@ -31,15 +32,22 @@ export function ExportButton() {
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-4 flex flex-wrap items-center gap-2">
+      <a
+        href="/api/records/export"
+        download="trang-dau-benh-an.csv"
+        className="inline-flex items-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+      >
+        Tải CSV danh sách trang đầu bệnh án (tối đa 500 dòng đầu)
+      </a>
       <AppButton type="button" loading={loading} onClick={onClick}>
-        Xuất bảng trang đầu bệnh án (CSV)
+        Xuất bảng gốc trang đầu bệnh án
       </AppButton>
       {result ? (
         <div data-testid="export-result">
           <BlockedPanel
             kind="HARD-BAN"
-            title="Chưa xuất được bảng trang đầu bệnh án"
+            title="Chưa hỗ trợ xuất bảng gốc trang đầu bệnh án"
             endpoint={result.endpoint ?? 'Xuất bảng trang đầu bệnh án — ghi tệp CSV xuống đĩa máy chủ'}
             unlock={result.unlock}
           >
