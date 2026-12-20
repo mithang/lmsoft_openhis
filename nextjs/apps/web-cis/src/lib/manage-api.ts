@@ -130,7 +130,7 @@ async function callManage<T>(
   organizeId: string,
 ): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(path, manageEnvelope(data, organizeId), schema as z.ZodType<T>, {
+  return manageClient().post(path, manageEnvelope(data, organizeId), schema, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }

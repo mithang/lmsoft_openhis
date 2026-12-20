@@ -25,7 +25,9 @@ interface SlugConfig {
   path: string;
   name: string;
   label: string;
-  schema: z.ZodType<Record<string, unknown>>;
+  // dot-2083: input unknown để schema transform (optStr/optNum) gán
+  // thẳng không cast; output vẫn Record cho filterByOrg.
+  schema: z.ZodType<Record<string, unknown>, z.ZodTypeDef, unknown>;
   orgFilter: boolean;
 }
 
@@ -34,28 +36,28 @@ const SLUGS: Record<string, SlugConfig> = {
     path: 'api/organize/GetsysStaffDutyList',
     name: 'GetsysStaffDutyList',
     label: 'danh sách chức vụ nhân viên',
-    schema: StaffDutySchema as z.ZodType<Record<string, unknown>>,
+    schema: StaffDutySchema,
     orgFilter: true,
   },
   'dan-toc': {
     path: 'api/system/GetsysNationList',
     name: 'GetsysNationList',
     label: 'danh mục dân tộc',
-    schema: NationSchema as z.ZodType<Record<string, unknown>>,
+    schema: NationSchema,
     orgFilter: false,
   },
   'quoc-tich': {
     path: 'api/system/GetsysNationalityList',
     name: 'GetsysNationalityList',
     label: 'danh mục quốc tịch',
-    schema: NationalitySchema as z.ZodType<Record<string, unknown>>,
+    schema: NationalitySchema,
     orgFilter: false,
   },
   'khu-benh': {
     path: 'api/organize/GetsysPatiAreaList',
     name: 'GetsysPatiAreaList',
     label: 'danh sách khu bệnh',
-    schema: PatiAreaSchema as z.ZodType<Record<string, unknown>>,
+    schema: PatiAreaSchema,
     orgFilter: true,
   },
 };

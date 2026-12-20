@@ -112,7 +112,7 @@ async function callManage<T>(
   return manageClient().post(
     path,
     { AppId: appId, OrganizeId: organizeId, Timestamp: formatManageTimestamp(), Data: data },
-    schema as z.ZodType<T>,
+    schema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
 }
