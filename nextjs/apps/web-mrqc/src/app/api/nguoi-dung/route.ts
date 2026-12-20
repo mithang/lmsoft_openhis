@@ -34,8 +34,12 @@ const QuerySchema = z.object({
   keyword: z.string().trim().max(100).optional(),
   // dot-1676: z.coerce nhận ''/' '=0, '0x10'=16, '1e2'=100 — chỉ
   // thập phân chuẩn như client gửi (offset=0&limit=100), vắng giữ mặc định.
-  offset: decimalIntParam(0).default(0),
-  limit: decimalIntParam(1, 100).default(20),
+  // dot-1993: default phải là chuỗi ('0'/'20') vì zod đưa giá trị
+  // default qua schema chuỗi của decimalIntParam; default số 0/20
+  // trước đây làm GET vắng offset/limit (kể cả chỉ departmentCode)
+  // 400 thay vì mặc định 0/20 như hợp đồng route.
+  offset: decimalIntParam(0).default('0'),
+  limit: decimalIntParam(1, 100).default('20'),
   // dot-1659: sort chỉ các khóa USER_SORT_FIELDS (lib/users) + 'Account'
   // client đang gửi; trước đây sort lạ lặng lẽ rơi về account như đã
   // sắp xếp theo trường người gọi chọn (order kề bên đã enum từ trước).

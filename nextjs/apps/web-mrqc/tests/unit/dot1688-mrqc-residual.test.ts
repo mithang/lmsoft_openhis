@@ -86,7 +86,7 @@ describe('dot-1688 B/C: đích ghi không hai nghĩa', () => {
   it('hang-muc insert không kèm Id', () => {
     const route = read('app/api/qc/hang-muc/route.ts');
     expect(route).toContain(
-      ".refine((item) => item.czlx !== 'insert' || item.Id === null || item.Id === undefined);",
+      ".refine((item) => item.czlx !== 'insert' || item.Id === null || item.Id === undefined)", // dot-1804 thêm refine trần miền gốc sau đó, bỏ ';' cuối stale (dot-1993)
     );
   });
 });

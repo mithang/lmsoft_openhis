@@ -14,7 +14,14 @@
     "noEmit": true,
     "incremental": true,
     "plugins": [{ "name": "next" }],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "@his-next/i18n": ["../../packages/i18n/src/index.ts"],
+      "@his-next/api-client": ["../../packages/api-client/src/index.ts"],
+      "@his-next/shared-types": ["../../packages/shared-types/src/index.ts"],
+      "@his-next/ui-web": ["../../packages/ui-web/src/index.ts"],
+      "@his-next/design-tokens": ["../../packages/design-tokens/src/index.ts"]
+    }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]

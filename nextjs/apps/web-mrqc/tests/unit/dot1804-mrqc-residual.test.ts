@@ -53,7 +53,7 @@ describe('dot-1804: số nguyên/Score trần đúng miền int/decimal gốc', 
     expect(lib).toContain('Number(v) > 0 && Number(v) <= INT32_MAX');
     expect(lib).toContain('export function decimalIntParam(min: number, max: number = INT32_MAX) {');
     const users = read('app/api/nguoi-dung/route.ts');
-    expect(users).toContain('offset: decimalIntParam(0).default(0),');
+    expect(users).toContain("offset: decimalIntParam(0).default('0'),"); // dot-1993 default chuỗi, vắng param không 400
     expect(users).toContain("error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION'");
     const donXin = read('app/api/qc/don-xin/route.ts');
     expect(donXin).toContain('page: decimalIntParam(1).optional(),');

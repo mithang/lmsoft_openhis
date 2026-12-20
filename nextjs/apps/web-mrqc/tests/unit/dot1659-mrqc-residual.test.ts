@@ -46,7 +46,7 @@ describe('dot-1659 MRQC residual chắc chắn', () => {
     expect(hangMuc).not.toContain('Bllmbmc: z.string().optional()');
     expect(hangMuc).not.toContain('zklx: z.string().optional()');
     expect(hangMuc).toContain(
-      ".refine((item) => item.czlx !== 'insert' || (item.BlmbId !== undefined && item.BlmbId.trim().length > 0));",
+      ".refine((item) => item.czlx !== 'insert' || (item.BlmbId !== undefined && item.BlmbId.trim().length > 0))", // dot-1688/1804 thêm refine sau đó, bỏ ';' cuối stale (dot-1993)
     );
     // update vẫn đòi Id (dot-1646) và client chặn chưa chọn loại mẫu.
     expect(hangMuc).toContain("item.czlx !== 'update'");
@@ -77,7 +77,7 @@ describe('dot-1659 MRQC residual chắc chắn', () => {
 
   it('ksrq/jsrq 5 route dùng queryDateParam, không còn z.string() tự do', () => {
     for (const src of dateRoutes) {
-      expect(src).toContain("import { queryDateParam } from '@/lib/date-param';");
+      expect(src).toContain("import { isInvertedDateRange, queryDateParam } from '@/lib/date-param';"); // dot-1676 thêm kiểm khoảng ngược, dot-1993 cập nhật ghim
       expect(src).toContain('ksrq: queryDateParam,');
       expect(src).toContain('jsrq: queryDateParam,');
       expect(src).not.toContain('ksrq: z.string().optional()');
