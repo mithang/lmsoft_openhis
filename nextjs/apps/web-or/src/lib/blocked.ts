@@ -5,8 +5,10 @@
  * probe trực tiếp khi tải trang.
  *
  * Phân loại theo nơi đọc dữ liệu thật trong code OR Web .NET:
- * - BLOCKED-JWT: dữ liệu qua BaseAPI 7001, cần JWT (menu/tổ chức/khoa/người
- *   dùng/thông tin người dùng; UALogin nhận phiên SSO).
+ * - dot-2012: menu/tổ chức/khoa/người dùng/thông tin người dùng đã prune
+ *   khỏi catalog — BFF nối BaseAPI thật bằng mã truy cập dịch vụ (probe
+ *   /api/connection-status + /api/menu + /nguoi-dung), unlock cũ tự ghi
+ *   "đã nối" nên không còn là mục chặn.
  * - BLOCKED-NO-API: dữ liệu qua domain service/repo của OR Web 5231 đọc thẳng
  *   DB Newtouch_OR (OrDb) — không có endpoint API nào cho BFF gọi; OR.API 5331
  *   chỉ có ORPatList (cần token mà GetToken từ chối cấp — GETTOKEN_DISABLED)
@@ -27,41 +29,6 @@ export interface BlockedIntegration {
 }
 
 export const BLOCKED_INTEGRATIONS: BlockedIntegration[] = [
-  {
-    id: 'menu',
-    name: 'Menu theo vai trò',
-    endpoint: 'Hệ thống gốc',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'orgs',
-    name: 'Tổ chức',
-    endpoint: 'Hệ thống gốc',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'departments',
-    name: 'Khoa / Phòng',
-    endpoint: 'Hệ thống gốc',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'users',
-    name: 'Người dùng',
-    endpoint: 'Hệ thống gốc',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
-  {
-    id: 'user-info',
-    name: 'Thông tin người dùng (vai trò/khoa)',
-    endpoint: 'Dữ liệu gốc của cổng tương ứng',
-    kind: 'BLOCKED-JWT',
-    unlock: 'Đã nối mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực.',
-  },
   {
     id: 'or-fee-report',
     name: 'Mẫu in báo cáo phí mổ (Report Server)',

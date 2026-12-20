@@ -31,7 +31,11 @@ describe('blocked.ts — trạng thái chặn tích hợp OR', () => {
     expect(findBlocked('or-patients')).toBeUndefined();
     expect(findBlocked('or-report')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('or-default')?.kind).toBe('HARD-BAN');
-    expect(findBlocked('menu')?.kind).toBe('BLOCKED-JWT');
+    // dot-2012: menu/orgs/departments/users/user-info đã prune (BFF nối thật).
+    for (const id of ['menu', 'orgs', 'departments', 'users', 'user-info']) {
+      expect(findBlocked(id), id).toBeUndefined();
+    }
+    expect(BLOCKED_INTEGRATIONS.map((b) => b.id)).toEqual(['or-fee-report', 'or-report', 'or-default']);
     expect(findBlocked('khong-co')).toBeUndefined();
   });
 
