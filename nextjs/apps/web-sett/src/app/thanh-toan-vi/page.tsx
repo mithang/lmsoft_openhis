@@ -18,7 +18,7 @@ export default async function Page() {
         { title: 'Giao dịch hoàn tiền ví', action: 'MicroPay_TradeRefundList', autoLoad: true,
           fields: [{ name: 'out_trade_no', label: 'Mã giao dịch' }],
           columns: [{ key: 'OutTradeNo', label: 'Mã giao dịch' }, { key: 'Amount', label: 'Số tiền hoàn' }, { key: 'RefundStatus', label: 'Trạng thái' }, { key: 'RefundReason', label: 'Lý do' }, { key: 'RefundDate', label: 'Ngày hoàn' }] },
-        { title: 'Toán ví (gốc chưa triển khai cổng)', action: 'MicroPay_MicroPaySubmit',
+        { title: 'Thanh toán ví (gốc chưa triển khai cổng)', action: 'MicroPay_MicroPaySubmit',
           fields: [{ name: 'out_trade_no', label: 'Mã giao dịch' }, { name: 'total_amount', label: 'Tổng tiền', type: 'number', step: 'any' }, { name: 'auth_code', label: 'Mã xác thực' }],
           columns: [{ key: 'OutTradeNo', label: 'Mã giao dịch' }], submitLabel: 'Thanh toán' },
       ]} />

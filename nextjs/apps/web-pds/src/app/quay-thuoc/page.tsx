@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quầy thuốc / Cửa sổ phát</h1>
-      <p className="mt-1 text-sm text-slate-600">Mục cửa sổ phát thuốc — dữ liệu thật từ API gốc, thêm/sửa đúng quy tắc xử lý gốc.</p>
+      <p className="mt-1 text-sm text-slate-600">Danh mục cửa sổ phát thuốc — dữ liệu thật từ API gốc, thêm/sửa đúng quy tắc xử lý gốc.</p>
       <ParityPanel config={{ 
         listEndpoint: '/api/PharmacyWindow/GetWindowsInformation', paged: true,
         columns: [
