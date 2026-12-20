@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { intParamOf } from '@/lib/int-param';
 import {
   fetchSysUserPage,
   getUsersOperator,
@@ -38,7 +39,13 @@ const QuerySchema = z.object({
 export async function GET(req: NextRequest) {
   const operator = getUsersOperator(req);
   if (!operator) return usersUnauthorized();
-  const parsed = QuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams.entries()));
+  // dot-2089: z.coerce.number nhận offset=0x10/limit=1e2/offset= (rỗng->0)
+  // thành phân trang giả (mẫu sett dot-1683) — hỏng -> NaN -> 400.
+  const rawQuery: Record<string, unknown> = Object.fromEntries(req.nextUrl.searchParams.entries());
+  for (const k of ['offset', 'limit'] as const) {
+    if (k in rawQuery) rawQuery[k] = intParamOf(rawQuery[k] as string, NaN);
+  }
+  const parsed = QuerySchema.safeParse(rawQuery);
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },
