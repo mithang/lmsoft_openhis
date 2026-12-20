@@ -57,7 +57,7 @@ const bad = [null, undefined, '', '   ', true, false, {}, [], ['A'], Number.NaN,
 describe('dot-1590 formatTextValue gốc', () => {
   it('chuỗi thật/số hữu hạn/0 thật giữ, còn lại —', () => {
     expect(formatTextValue('A Binh')).toBe('A Binh');
-    expect(formatTextValue(' 01000 ')).toBe(' 01000 ');
+    expect(formatTextValue(' 01000 ')).toBe('01000'); // dot-1909: trim dem trang (verify-1901)
     expect(formatTextValue(0)).toBe('0');
     expect(formatTextValue(3)).toBe('3');
     for (const v of bad) expect(formatTextValue(v)).toBe('—');

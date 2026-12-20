@@ -71,12 +71,16 @@ export function parseDecimalVi(raw: string): number | null {
  * RegRecordSearch, RegistrationSearch, dashboard, DrugUsageDictionary)
  * crash React khi runtime là object/array và hiện ô trống khi toàn
  * khoảng trắng; bool/Infinity/NaN thành chữ giả. Chỉ chuỗi có nội dung
- * (giữ nguyên thô, kể cả khoảng trắng quanh như các bản sao cell
- * dot-1575) và số hữu hạn (0 thật giữ "0") mới hiện, còn lại '—'.
+ * và số hữu hạn (0 thật giữ "0") mới hiện, còn lại '—'.
+ * dot-1909 (ghi chú verify dot-1901): caller đều là ô hiển thị/khóa
+ * React/so '—' trên dòng thô chưa qua lớp trim (dashboard/OpsDashboard
+ * zybz, search typed, Queue/Cashier, chon-co-so) — không caller nào
+ * cần giữ đệm trắng có chủ đích, nên trim hai đầu như bffKeyText/
+ * flagLabel/zybzLabel anh em; khoảng trắng trong giữ nguyên.
  * Chỉ hiển thị, không đổi dữ liệu/payload.
  */
 export function formatTextValue(v: unknown): string {
-  if (typeof v === 'string') return v.trim() === '' ? '—' : v;
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v.trim();
   if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return '—';
 }
