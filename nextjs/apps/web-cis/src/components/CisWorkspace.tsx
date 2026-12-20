@@ -78,7 +78,10 @@ export function CisWorkspace({ slug }: { slug: string }) {
     setRows(null);
     setTotal(null);
     void load(defaults);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // dot-2005: bỏ comment disable exhaustive-deps — repo không có
+    // plugin react-hooks nên disable rule không tồn tại làm build
+    // lint đỏ. Dep cố ý chỉ [slug]: cfg/load suy từ slug, thêm load
+    // (tạo lại mỗi render) sẽ tải lặp vô hạn.
   }, [slug]);
 
   if (!cfg) return null;

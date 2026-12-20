@@ -1,4 +1,3 @@
-import type { OutpReg } from './manage-api';
 import { parseDecimalNumber } from './text-normalize';
 
 /**

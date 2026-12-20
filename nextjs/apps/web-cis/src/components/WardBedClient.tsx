@@ -97,7 +97,10 @@ export function WardBedClient() {
     return () => {
       seqRef.current += 1;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // dot-2005: bỏ comment disable exhaustive-deps — repo không có
+    // plugin react-hooks nên disable rule không tồn tại làm build
+    // lint đỏ. Dep cố ý []: chỉ tải lần mount, load tạo lại mỗi
+    // render nên thêm vào dep sẽ tải lặp.
   }, []);
 
   // dot-1640: khu đã chọn không còn sau thử lại tải từng lọc rỗng

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
-import { resolveSafeNextPath, errorText } from '@/lib/text-normalize';
+import { hasControlChar, resolveSafeNextPath, errorText } from '@/lib/text-normalize';
 
 // dot-1597: env trắng/đệm -> mặc định/trim (trước link SSO trắng/hỏng).
 // dot-1619: env không phải URL http/https (thiếu scheme, scheme lạ)
@@ -26,7 +26,11 @@ const SSO_URL = (() => {
       !u.password &&
       !raw.includes('?') &&
       !raw.includes('#') &&
-      !/[\s\\\u0000-\u001f\u007f]/.test(raw) &&
+      // dot-2005: hasControlChar (charCode) thay phần ký tự điều
+      // khiển trong regex cũ (lint no-control-regex) — hợp với
+      // [\s\\] vẫn chặn đúng khoảng trắng/backslash/control như cũ.
+      !/[\s\\]/.test(raw) &&
+      !hasControlChar(raw) &&
       !authority.includes('@')
       ? u.href.replace(/\/+$/, '')
       : 'http://127.0.0.1:5208';
