@@ -1,0 +1,56 @@
+/**
+ * dot-1914: độ chính xác decimal khi submit field number BaseWeb.
+ *
+ * 15 field decimal/decimal? gốc (dot-1906: dj/zfbl/cxjje
+ * SysChargeItemEntity, lsj/jl/zfbl/pfj/cxjje + positiveInteger
+ * zycls/mzcls/bzs SysMedicineEntity, mrjl/dcxl/mbxl
+ * SysMedicinePropertyEntity, sn SysChargeCategoryEntity) ở form
+ * gốc là ô text post chuỗi nguyên văn (vd ChargeItemForm dj
+ * type="text", SysCommonMedicineAdd lsj/zycls type="text") nên
+ * bind decimal .NET giữ đúng mọi chữ số người dùng gõ (trong
+ * trần decimal.MaxValue dot-1906). FE Next gửi Number(v): double
+ * chỉ giữ ~15-17 chữ số thập phân có nghĩa, nên gõ
+ * zycls=9007199254740993 (qua regex nguyên dương dot-1745, dưới
+ * trần dot-1906) bị serialize thành 9007199254740992,
+ * dj=123456789.123456789 thành 123456789.12345679 — ghi sai
+ * lặng lẽ thay vì lỗi. Nay chặn trước POST khi giá trị thập
+ * phân của chuỗi đã gõ khác giá trị thập phân của
+ * String(Number(v)) (chuỗi JSON thật sẽ gửi): so khớp dạng
+ * chuẩn hóa sign/digits/exponent nên 1.5000 (blur toFixed(4)
+ * lsj/pfj), 1e3, +5, .5, -2300 (zfbl âm) và giá trị cũ nạp sửa
+ * (đã là String(Number) từ API) đều qua nguyên; chỉ chuỗi mà
+ * double làm tròn thật mới bị chặn. Nhóm int? step '1' không
+ * positiveInteger không vào đây: trần Int32 dot-1896 nằm trong
+ * miền nguyên exact của double. Chuỗi không phải dạng thập
+ * phân (hex/Infinity — ô number trình duyệt không sinh ra, chỉ
+ * dữ liệu nạp lạ) coi như mất chính xác để chặn thay vì gửi
+ * Number(...) ép kiểu mờ. Thuần, để test khóa.
+ */
+
+const DECIMAL_RE = /^([+-]?)(\d+(?:\.\d*)?|\.\d+)(?:[eE]([+-]?\d+))?$/;
+
+/** Dạng chuẩn hóa "sign:digits:exp10" (digits không 0 đầu/cuối,
+ * giá trị = sign * digits * 10^exp10); 0 mọi dạng là "0". */
+function normalizeDecimal(value: string): string | null {
+  const m = DECIMAL_RE.exec(value.trim());
+  if (!m) return null;
+  const [, sign, mantissa, expPart] = m;
+  const dot = mantissa.indexOf('.');
+  const intPart = dot === -1 ? mantissa : mantissa.slice(0, dot);
+  const fracPart = dot === -1 ? '' : mantissa.slice(dot + 1);
+  let digits = (intPart + fracPart).replace(/^0+/, '');
+  if (digits === '') return '0';
+  let exp10 = (expPart ? Number(expPart) : 0) - fracPart.length;
+  const trimmed = digits.replace(/0+$/, '');
+  exp10 += digits.length - trimmed.length;
+  digits = trimmed;
+  return `${sign === '-' ? '-' : '+'}:${digits}:${exp10}`;
+}
+
+/** true khi Number(value) serialize khác giá trị thập phân đã gõ. */
+export function isDecimalPrecisionLost(value: string): boolean {
+  const typed = normalizeDecimal(value);
+  if (typed === null) return true;
+  const sent = normalizeDecimal(String(Number(value)));
+  return sent === null || sent !== typed;
+}

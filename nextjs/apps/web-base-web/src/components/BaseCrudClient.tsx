@@ -32,6 +32,7 @@ import { applyAutoInitials } from '@/lib/py-initials';
 import { applyConditionalClear, isFieldVisible } from '@/lib/conditional-field';
 import { optionalNumberClearValue } from '@/lib/optional-number-clear';
 import { isPositiveInteger } from '@/lib/positive-integer';
+import { isDecimalPrecisionLost } from '@/lib/decimal-precision';
 import { editInitialValue } from '@/lib/edit-initial-value';
 import { blurDecimalValue, decimalOnlyValue, digitsOnlyValue } from '@/lib/input-format';
 import {
@@ -717,6 +718,21 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // rỗng giữ nguyên đường xóa tùy chọn dot-1644.
       if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && Math.abs(Number(v)) >= 79228162514264337593543950335) {
         setError(`Trường ${f.label} vượt giới hạn số thập phân (tối đa 79228162514264337593543950335)`);
+        return;
+      }
+      // dot-1914: cùng 15 field decimal gốc còn mất chính xác
+      // qua Number(v) ở payload dưới: form gốc ô text post
+      // chuỗi bind decimal giữ đúng chữ số đã gõ, còn double
+      // chỉ giữ ~15-17 chữ số có nghĩa nên zycls
+      // 9007199254740993 (qua regex nguyên dương + dưới trần
+      // dot-1906) serialize thành 9007199254740992,
+      // dj 123456789.123456789 thành 123456789.12345679 —
+      // ghi sai lặng lẽ. Chặn khi chuỗi đã gõ khác giá trị
+      // thập phân của String(Number(v)) (xem
+      // lib/decimal-precision); 1.5000/1e3/-2300/giá trị cũ
+      // nạp sửa qua nguyên, rỗng giữ xóa tùy chọn dot-1644.
+      if (f.type === 'number' && v !== '' && (f.step !== '1' || f.positiveInteger) && isDecimalPrecisionLost(v)) {
+        setError(`Trường ${f.label} có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập`);
         return;
       }
       // dot-455: email rỗng vẫn được (gốc không bắt buộc); email cũ chưa
