@@ -44,24 +44,26 @@ describe('dot-2267 emr content/meta fail-closed, bllx/blmb null rỗng thật', 
     }
   });
 
+  // dot-2270: template đủ 25 khóa BlmblbEntity ({} fail-closed, xem dot2270)
+  const template = { Id: 't1', OrganizeId: '*', mbqx: 0, mbbm: null, mbmc: 'Mẫu', bllxId: null, bllxmc: null, ksbm: null, ysgh: null, mblj: null, py: null, Isempty: 1, Memo: null, CreateTime: '2026-12-15T10:00:00', CreatorCode: null, LastModifyTime: null, LastModifierCode: null, zt: '1', bllx: null, IsYB: null, Ybbm: null, mzbz: null, EnableDataLoad: null, DataSource: null, LoadWay: null };
   it('template content hợp lệ: pat null/object giữ, html rỗng thật qua', () => {
-    expect(EmrTemplateContentSchema.parse({ html: '<p>m</p>', template: { Id: 't1' }, pat: null }))
-      .toEqual({ html: '<p>m</p>', template: { Id: 't1' }, pat: null });
-    expect(EmrTemplateContentSchema.parse({ html: '', template: { Id: 't1' }, pat: { zyh: '01000' } }).pat)
+    expect(EmrTemplateContentSchema.parse({ html: '<p>m</p>', template: template, pat: null }))
+      .toEqual({ html: '<p>m</p>', template: template, pat: null });
+    expect(EmrTemplateContentSchema.parse({ html: '', template: template, pat: { zyh: '01000' } }).pat)
       .toEqual({ zyh: '01000' });
   });
 
   it('template content html/template/pat lệch spec fail-closed', () => {
     for (const bad of [
-      { html: null, template: { Id: 't1' }, pat: null },
-      { html: {}, template: { Id: 't1' }, pat: null },
-      { template: { Id: 't1' }, pat: null },
+      { html: null, template: template, pat: null },
+      { html: {}, template: template, pat: null },
+      { template: template, pat: null },
       { html: '<p>m</p>', template: null, pat: null },
       { html: '<p>m</p>', pat: null },
-      { html: '<p>m</p>', template: [{ Id: 't1' }], pat: null },
-      { html: '<p>m</p>', template: { Id: 't1' } },
-      { html: '<p>m</p>', template: { Id: 't1' }, pat: '01000' },
-      { html: '<p>m</p>', template: { Id: 't1' }, pat: [{ zyh: '01000' }] },
+      { html: '<p>m</p>', template: [template], pat: null },
+      { html: '<p>m</p>', template: template },
+      { html: '<p>m</p>', template: template, pat: '01000' },
+      { html: '<p>m</p>', template: template, pat: [{ zyh: '01000' }] },
       null, [],
     ]) {
       expect(EmrTemplateContentSchema.safeParse(bad).success).toBe(false);

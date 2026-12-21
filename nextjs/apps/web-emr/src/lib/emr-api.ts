@@ -210,8 +210,8 @@ export const EmrRowsSchema = pagedRows;
  *   luôn có mặt; thiếu khóa/null ở html/meta/template là lệch spec,
  *   ném lỗi để BFF trả 502 thay văn bản rỗng giả (client nạp '' vào
  *   trình soạn có nguy cơ ghi đè). dot-2269 siết field-level meta
- *   (EmrRecordMetaSchema dưới); template {} vẫn qua — entity
- *   bl_mblb chưa rà [Required] từng field.
+ *   (EmrRecordMetaSchema dưới); dot-2270 siết field-level template
+ *   (EmrTemplateSchema dưới, entity bl_mblb đã rà từng field).
  */
 
 /**
@@ -269,8 +269,67 @@ export const EmrRecordContentSchema = z
   .object({ html: z.string(), meta: EmrRecordMetaSchema })
   .passthrough();
 export type EmrRecordContent = z.infer<typeof EmrRecordContentSchema>;
+
+/**
+ * dot-2270: field-level template (residual dot-2267/2269, template
+ * {} còn qua). Spec .NET trực tiếp: GetTemplateContent
+ * (EmrController.cs:538, resp.data 571-576 template=mb) trả nguyên
+ * entity BlmblbEntity ([SugarTable("bl_mblb")], 25 property, không
+ * [Required]/[JsonIgnore]/kế thừa — BlmblbEntity.cs:11-130),
+ * serialize mặc định JsonConvert.SerializeObject
+ * (ApiControllerBase.cs:166, không IgnoreNull/ContractResolver)
+ * nên mọi khóa luôn có mặt đúng tên property, thiếu khóa là lệch
+ * spec. Kiểu theo entity:
+ * - Id (18-19, PK string) khớp FindEntity Id==req.mbbh
+ *   (544-545) mà Require(mbbh) (543, IsNullOrWhiteSpace ném
+ *   253-257) nên chuỗi không rỗng; OrganizeId (24) khớp
+ *   ==Org(req) (187-192, trim + không rỗng) hoặc =="*" (545);
+ *   zt (103) khớp =="1" (545) — cả ba min(1), KHÔNG chốt literal
+ *   zt/OrganizeId vì so sánh SQL bỏ qua khoảng trắng cuối.
+ * - CreateTime (83) DateTime không nullable -> chuỗi ISO luôn;
+ *   LastModifyTime (93) DateTime? -> chuỗi hoặc null.
+ * - mbqx (29)/Isempty (73)/LoadWay (129) int? -> số nguyên|null.
+ * - string còn lại (mbbm/mbmc/bllxId/bllxmc/ksbm/ysgh/mblj/py/
+ *   Memo/CreatorCode/LastModifierCode/bllx/IsYB/Ybbm/mzbz/
+ *   EnableDataLoad/DataSource) nullable, không [Required] chứng
+ *   minh non-empty: null/'' rỗng thật giữ nguyên (mblj rỗng còn
+ *   là nhánh fallback newFile.html 552-562, bllx null/rỗng đi
+ *   nhánh GetBlZybrjbxx 567-570). Sai kiểu fail-closed thay
+ *   template rỗng/rác giả lọt ok:true. Khóa thừa passthrough.
+ */
+export const EmrTemplateSchema = z
+  .object({
+    Id: z.string().min(1),
+    OrganizeId: z.string().min(1),
+    mbqx: metaInt,
+    mbbm: metaStr,
+    mbmc: metaStr,
+    bllxId: metaStr,
+    bllxmc: metaStr,
+    ksbm: metaStr,
+    ysgh: metaStr,
+    mblj: metaStr,
+    py: metaStr,
+    Isempty: metaInt,
+    Memo: metaStr,
+    CreateTime: z.string(),
+    CreatorCode: metaStr,
+    LastModifyTime: metaStr,
+    LastModifierCode: metaStr,
+    zt: z.string().min(1),
+    bllx: metaStr,
+    IsYB: metaStr,
+    Ybbm: metaStr,
+    mzbz: metaStr,
+    EnableDataLoad: metaStr,
+    DataSource: metaStr,
+    LoadWay: metaInt,
+  })
+  .passthrough();
+export type EmrTemplate = z.infer<typeof EmrTemplateSchema>;
+
 export const EmrTemplateContentSchema = z
-  .object({ html: z.string(), template: EmrRowSchema, pat: EmrRowSchema.nullable() })
+  .object({ html: z.string(), template: EmrTemplateSchema, pat: EmrRowSchema.nullable() })
   .passthrough();
 export type EmrTemplateContent = z.infer<typeof EmrTemplateContentSchema>;
 // MergeRecords (EmrController.cs:841-856) resp.data={html:
