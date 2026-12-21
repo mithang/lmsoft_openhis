@@ -48,20 +48,35 @@ import type { OperatorModel } from '@his-next/shared-types';
  *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
  *  Timestamp PHẢI là ISO 8601.
  */
-// dot-2116: rows passthrough (mảng object rỗng) còn trần — 1 dòng null/số/chuỗi/mảng lồng ném vỡ cả danh sách
-// menu/ứng dụng, trong khi pagedRows (dot-2108/2114) và baseapi
-// sett/cis/or/pds/mobile (dot-2115) đã lọc dòng object thật. Dòng gốc
-// là entity object (List<SysModuleVO>/List<AuthAppVO> — HIS.BaseAPI
-// SystemController/SysUserController); lọc dòng rác, data không phải
-// mảng vẫn fail-closed như cũ, bản .nullable() giữ nguyên null.
-export const BaseApiRowsSchema = z
-  .array(z.unknown())
-  .transform((rows) =>
-    rows.filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    ),
-  );
+// dot-2226 (partial-fix178, đảo lọc lặng dot-2116; mẫu
+// web-base-hosp dot-2188): spec .NET trực tiếp HIS.BaseAPI
+// SystemController — GetMenuList (cs:45) + GetMenuListbyAppId
+// (cs:81) trả BusResult<List<SysModuleVO>>, GetRegAppList (cs:148)
+// BusResult<List<AuthAppVO>>; phần tử dựng từ query SqlSugar +
+// Mapster Adapt (SysConfigDmnService.GetMenuList cs:180/
+// GetMenuListbyAppId cs:52, AppManageDmnService.GetRegAppList
+// cs:29) nên luôn là object VO, không bao giờ null/số/chuỗi/
+// mảng/bool. Lọc lặng (dot-2116) biến payload lệch spec thành
+// menu/ứng dụng thiếu dòng giả thành công. Nay fail-closed:
+// dòng rác ném lỗi để caller hiện lỗi tường minh (route
+// /api/menu catch 502, /module ErrorState, trang chủ +
+// connection-status allSettled rejected). Rỗng thật [] giữ
+// nguyên; không siết tầng field trong vòng này (normalizeMenuNode
+// vẫn chuẩn hóa field menu như cũ).
+export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
+
+// dot-2226: riêng menu, controller trả Data = list != null ?
+// list.Adapt<List<SysModuleVO>>() : null với code SUCCESS
+// (SystemController.cs:52,88) — service trả null/default khi
+// 0 module hợp lệ / vai trò không có module nào
+// (SysConfigDmnService.cs:83,189,207,237), tức null là rỗng
+// thật theo spec, không phải lỗi. Trước đây null ném vỡ thành
+// lỗi/502 giả; nay null -> [], dòng rác vẫn fail.
+// GetRegAppList không có nhánh null (Adapt từ GetByWhere list,
+// AppManageDmnService.cs:29-33) nên giữ mảng strict ở trên.
+export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
+  (rows) => rows ?? [],
+);
 
 // dot-2224 (partial-fix176, đảo lọc lặng dot-2118; mẫu typedRows
 // dot-2222): spec .NET trực tiếp HIS.BaseAPI — mọi endpoint dùng
@@ -89,7 +104,7 @@ export const BaseApiRowsSchema = z
 // sẵn có. Rỗng thật [] giữ nguyên, .nullable()/.optional() ở
 // caller (catalog fetchCatalog, GetSysUserPage rows) giữ nguyên;
 // không siết tầng field trong vòng này. BaseApiRowsSchema
-// passthrough (menu/ứng dụng, dot-2116) còn lọc — residual riêng.
+// passthrough (menu/ứng dụng) đã fail-closed ở dot-2226.
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
 }
@@ -217,7 +232,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
     UserId: full.userId ?? operator.userId ?? undefined,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiRowsSchema, auth);
+  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema, auth);
 }
 
 /**
@@ -247,7 +262,7 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
   const raw = await baseApi().post(
     '/api/System/GetMenuListbyAppId',
     { AppId: baseApiAppId(), OrganizeId: organizeId, Timestamp: formatDotNetTimestamp(), Data: req },
-    BaseApiRowsSchema,
+    BaseApiMenuRowsSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return raw.map(normalizeMenuNode);
