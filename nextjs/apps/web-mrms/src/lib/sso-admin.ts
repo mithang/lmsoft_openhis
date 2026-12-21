@@ -151,15 +151,26 @@ export interface SsoAdminGrid<T> {
 /** Chuẩn hóa envelope lưới backend; rows thiếu/rỗng → lưới rỗng trung thực. */
 export function normalizeGrid<T>(raw: unknown, mapRow: (r: unknown) => T): SsoAdminGrid<T> {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const rowsRaw = Array.isArray(r.rows) ? r.rows : [];
+  // dot-2113: dòng null/số/chuỗi/mảng lồng thành dòng trắng giả
+  // (normalizeSysLog/Role nhận mọi rác) — lọc object thật như
+  // sanitizeHerpSysLogGrid dot-2108.
+  const rowsRaw = (Array.isArray(r.rows) ? r.rows : []).filter(
+    (row): row is Record<string, unknown> =>
+      !!row && typeof row === 'object' && !Array.isArray(row),
+  );
   // dot-2056: kẹp đếm/trang nguyên không âm như MRQC dot-1629 — âm/lẻ/
   // Infinity trước đây hiện thẳng "Tổng số: -5 dòng · trang 0/Infinity".
+  // dot-2113: floor finite còn cho 1e21 qua và lẻ 3.9 thành 3 trang
+  // giả (Pagination.cs total/page/records int?); records nhỏ hơn
+  // dòng thật thành "Tổng số: 0 dòng" cạnh dòng thật — safe-int lùi
+  // fallback như normalizeGrid mrms-api dot-2111, records chốt >=
+  // dòng thật.
   const count = (v: unknown, fallback: number, min: number) =>
-    typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.floor(v)) : fallback;
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : fallback;
   return {
     rows: rowsRaw.map(mapRow),
     total: count(r.total, 1, 1),
     page: count(r.page, 1, 1),
-    records: count(r.records, rowsRaw.length, 0),
+    records: Math.max(count(r.records, rowsRaw.length, 0), rowsRaw.length),
   };
 }

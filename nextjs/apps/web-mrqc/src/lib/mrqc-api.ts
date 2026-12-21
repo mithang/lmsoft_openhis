@@ -74,14 +74,58 @@ export const MedicalApplySchema = z
   .passthrough();
 export type MedicalApply = z.infer<typeof MedicalApplySchema>;
 
+// dot-2113: total/page/records là int? ở Pagination.cs (records tổng
+// bản ghi, total tổng trang) nhưng nullableNum trần cho lẻ/âm/1e21
+// qua thành phân trang giả, records nhỏ hơn dòng thật/total 0 cạnh
+// dòng thật thành tổng giả, dòng null/số/chuỗi/mảng lồng ném vỡ cả
+// danh sách (z.array(MedicalApplySchema)) — chốt như HerpPaged
+// dot-2108/BasePaged dot-2112: safe-int, lọc dòng object thật,
+// records >= dòng thật, total >= 1 khi có dòng.
+const pageCount = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+        ? v
+        : null,
+  );
+const pageNumber = z
+  .unknown()
+  .optional()
+  .transform((v): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isSafeInteger(v) && v >= 1
+        ? v
+        : null,
+  );
+const applyRows = z
+  .array(z.unknown())
+  .transform((rows) =>
+    rows
+      .filter(
+        (r): r is Record<string, unknown> =>
+          !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+      .map((r) => MedicalApplySchema.parse(r)),
+  );
+
 export const ApplyListSchema = z
   .object({
-    rows: z.array(MedicalApplySchema),
-    total: nullableNum,
-    page: nullableNum,
-    records: nullableNum,
+    rows: applyRows,
+    total: pageCount,
+    page: pageNumber,
+    records: pageCount,
   })
-  .passthrough();
+  .passthrough()
+  .transform((v) => ({
+    ...v,
+    total: v.total != null ? Math.max(v.total, v.rows.length > 0 ? 1 : 0) : v.rows.length,
+    page: v.page ?? 1,
+    records: Math.max(v.records ?? v.total ?? v.rows.length, v.rows.length),
+  }));
 export type ApplyList = z.infer<typeof ApplyListSchema>;
 
 /** QcItemDataEntity — SysItem/GetZkxmList, GetItemMXData, GetTyzkxm gốc. */

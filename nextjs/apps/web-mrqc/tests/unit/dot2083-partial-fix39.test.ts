@@ -36,6 +36,6 @@ describe('dot-2083 web-mrqc callQc output-type', () => {
     expect(parsed.rows[0].Id).toBeNull();
     expect(parsed.rows[0].PatName).toBe('123');
     expect(parsed.rows[0].ApplyType).toBeNull();
-    expect(parsed.total).toBeNull();
+    expect(parsed.total).toBe(1); // dot-2113: total hỏng lùi số dòng thật
   });
 });

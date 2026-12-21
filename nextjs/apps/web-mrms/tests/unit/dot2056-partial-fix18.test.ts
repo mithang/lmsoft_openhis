@@ -33,6 +33,7 @@ describe('dot-2056 partial-fix18 (web-mrms)', () => {
     expect(grid.total).toBe(1);
     expect(grid.page).toBe(1);
     expect(grid.records).toBe(2);
-    expect(normalizeGrid({ rows: [], total: 3.9, page: 2.5, records: 7.2 }, (r) => r)).toMatchObject({ total: 3, page: 2, records: 7 });
+    // dot-2113: lẻ không còn floor thành trang/tổng giả — lùi fallback (mẫu dot-2111).
+    expect(normalizeGrid({ rows: [], total: 3.9, page: 2.5, records: 7.2 }, (r) => r)).toMatchObject({ total: 1, page: 1, records: 0 });
   });
 });
