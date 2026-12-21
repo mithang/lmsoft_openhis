@@ -1,6 +1,8 @@
 /**
  * dot-2189 partial-fix142 (verify182): kiểm payload BFF phía client
- * cho DoctorAdviceSearch, fail-closed.
+ * cho DoctorAdviceSearch, fail-closed. dot-2201 partial-fix154
+ * (verify194): tab y lệnh PatientRecord360Search dùng chung helper
+ * — cùng endpoint/request pageSize=100 không page.
  *
  * Spec chứng minh trực tiếp trong web-cis:
  * - Component gọi GET /api/cis/y-lenh-noi-tru?zyh=&yzlx=<tab>&

@@ -23,8 +23,9 @@ import {
   type Patient360TabId,
 } from '@/lib/patient-360';
 import { adviceTime } from '@/components/DoctorAdviceSearch';
-import { errorText, foundFlagConsistent, objectRows, safeCount } from '@/lib/text-normalize';
+import { errorText, foundFlagConsistent } from '@/lib/text-normalize';
 import { treatmentInfoPageState } from '@/lib/treatment-info-page';
+import { doctorAdvicePageState } from '@/lib/doctor-advice-page';
 import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 function cell(v: unknown, key?: string): string {
@@ -182,19 +183,26 @@ export function PatientRecord360Search({
     try {
       const qs = new URLSearchParams({ zyh: z, yzlx: t, pageSize: '100' });
       const res = await fetch(`/api/cis/y-lenh-noi-tru?${qs}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: DoctorAdvice[]; total?: number } | null;
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string } | null;
       if (!isLatest()) return;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
+      // dot-2201: cùng endpoint/request y-lenh-noi-tru pageSize=100
+      // không page như DoctorAdviceSearch dot-2189 nhưng tab 360 còn
+      // objectRows lọc lặng dòng rác + safeCount lùi/nâng total hỏng
+      // (total>0 mà data=[] vẫn báo rỗng, yzlx echo khác tab vẫn
+      // hiện). Nay doctorAdvicePageState fail-closed mọi invariant
+      // paginateRows trang 1; rỗng thật []/0 và trunc đúng 100 dòng
+      // đầu khi total>100 (dot-1662 hiện "100 / total") giữ nguyên.
+      const page = res.ok ? doctorAdvicePageState<DoctorAdvice>(json, t) : null;
+      if (page === null) {
         setAdvice({ status: 'error', error: errorText(`Không tải được y lệnh (HTTP ${res.status})`, json?.error), data: null });
         setAdviceTotal(0);
-      } else if (objectRows<DoctorAdvice>(json.data).length === 0) {
+      } else if (page.data.length === 0) {
         setAdvice({ status: 'empty', error: null, data: [] });
-        setAdviceTotal(safeCount(json.total, 0));
+        setAdviceTotal(page.total);
       } else {
-        const objectData = objectRows<DoctorAdvice>(json.data);
-        setAdvice({ status: 'found', error: null, data: objectData });
+        setAdvice({ status: 'found', error: null, data: page.data });
         // dot-1662: trang 100 dòng đầu không phải tổng y lệnh.
-        setAdviceTotal(safeCount(json.total, objectData.length));
+        setAdviceTotal(page.total);
       }
     } catch {
       if (!isLatest()) return;
