@@ -352,6 +352,7 @@ export function HerpSysConfigClient() {
  * caller/test hiện có nhưng không còn dùng để bịa page.
  */
 export function pagedGridState(data: unknown, _requestedPage: number): Paged | null {
+  void _requestedPage;
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const d = data as {
     rows?: unknown; total?: unknown; page?: unknown; records?: unknown;
