@@ -18,10 +18,14 @@ describe('dot-1394 PDS ẩn mã tổ chức/GUID hiển thị', () => {
     expect(page).not.toContain('Mã tổ chức');
     expect(page).not.toContain('{operator.topOrganizeId');
     expect(page).toContain('<dt className="font-semibold">Tên cơ sở:</dt>');
-    expect(page).toContain('{org?.name ?? \'—\'}');
+    // dot-2233: wiring chuyển sang resolveOrgChooseState (lib/org-choose,
+    // khóa khớp topOrganizeId giữ nguyên, bỏ catch-[] + fallback orgs[0]);
+    // tên trống hiện tường minh thay '—' trần.
+    expect(page).toContain("{org?.name ?? '— (chưa xác định được từ dữ liệu trả về)'}");
     expect(page).toContain(
-      'orgs.find((o) => o.organizeId === operator.topOrganizeId || o.topOrganizeId === operator.topOrganizeId)',
+      'resolveOrgChooseState(orgResult.orgs, operator.topOrganizeId, orgResult.loadError)',
     );
+    expect(page).not.toContain('?? orgs[0]');
     expect(page).toContain('data-testid="current-org"');
   });
 
