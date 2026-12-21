@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
+import { BaseApiMenuRowsSchema, BaseApiRegAppRowsSchema } from '@/lib/baseapi';
 
 // dot-2226 (partial-fix178): BaseApiRowsSchema passthrough menu/
 // ứng dụng bỏ lọc lặng dot-2116, fail-closed theo spec .NET:
@@ -34,19 +34,23 @@ describe('dot-2226 web-emr baseapi menu/app fail-closed (partial-fix178)', () =>
   });
 
   it('ứng dụng (GetRegAppList): mảng object strict, null/dòng rác fail, [] giữ', () => {
-    expect(BaseApiRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiRowsSchema.parse([{ appId: 'EMR' }])).toEqual([{ appId: 'EMR' }]);
+    // dot-2354: fixture {appId} thiếu danh tính AuthAppVO ->
+    // dòng đủ spec (domain trắng thật giữ nguyên).
+    const app = { authId: 'a1', appId: 'EMR', appName: 'Benh an', domain: '' };
+    expect(BaseApiRegAppRowsSchema.parse([])).toEqual([]);
+    expect(BaseApiRegAppRowsSchema.parse([app])).toEqual([app]);
     for (const bad of [
-      null, undefined, {}, 'x', [null], [{ appId: 'EMR' }, 'x'], [[1]], [0],
+      null, undefined, {}, 'x', [null], [app, 'x'], [[1]], [0], [{ appId: 'EMR' }],
     ]) {
-      expect(BaseApiRowsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+      expect(BaseApiRegAppRowsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 
   it('caller: menu dùng schema nullable-rỗng, ứng dụng giữ strict, không còn lọc lặng', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
     expect(src).toContain("'/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema");
-    expect(src).toContain("'/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRowsSchema");
+    // dot-2354: GetRegAppList khóa schema typed AuthAppVO.
+    expect(src).toContain("'/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRegAppRowsSchema");
     expect(src).not.toContain('.transform((rows) =>\n    rows.filter(');
   });
 });
