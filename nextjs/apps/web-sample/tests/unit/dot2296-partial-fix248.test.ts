@@ -42,7 +42,7 @@ describe('dot-2296 web-sample baseapi strict rows (partial-fix248)', () => {
     // dot-2313: fixture cũ {id:'d1', name:{}} pass thành
     // name:null lệch spec SysDepartmentEntity (Name String
     // non-nullable) — nay fixture đúng spec + name sai kiểu fail.
-    const goodDept = { id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', parentId: null, py: 'KN', zt: '1', ybksbm: null, zxks: '1', zlks: '1', mzzybz: 0, yjbz: true };
+    const goodDept = { id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', parentId: null, py: 'KN', zt: '1', ybksbm: null, zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, creatorCode: '000000', createTime: '2024-03-28T15:11:22.477', lastModifyTime: null, lastModifierCode: null, px: null, iscz: null, ybksbm2: null };
     expect(SysDepartmentRowsSchema.parse([
       goodDept, { ...goodDept, id: 'd2', name: 'Khoa nhi', extra: 'giu' },
     ])).toEqual([
@@ -63,7 +63,7 @@ describe('dot-2296 web-sample baseapi strict rows (partial-fix248)', () => {
     for (const junk of [null, 5, 'x', [1], true, { yfCode: '2', yfmc: 'Thieu id' }, { yfId: 2, yfCode: '2', yfmc: 'Id so' }]) {
       expect(DrugUsageRowsSchema.safeParse([validDrug, junk]).success).toBe(false);
     }
-    const goodDept = { id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', parentId: null, py: 'KN', zt: '1', ybksbm: null, zxks: '1', zlks: '1', mzzybz: 0, yjbz: true };
+    const goodDept = { id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', parentId: null, py: 'KN', zt: '1', ybksbm: null, zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, creatorCode: '000000', createTime: '2024-03-28T15:11:22.477', lastModifyTime: null, lastModifierCode: null, px: null, iscz: null, ybksbm2: null };
     for (const junk of [null, 'x', 5, [1]]) {
       expect(DrugFormulationUsageRowsSchema.safeParse([{ jxCode: 'a' }, junk]).success).toBe(false);
       expect(SysOrgVoRowsSchema.safeParse([{ organizeId: 'o1' }, junk]).success).toBe(false);
