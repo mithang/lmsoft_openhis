@@ -6,7 +6,10 @@ import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH, cellText, groupRecordTree, sexLabel } from '@/lib/emr-record';
 import { detailEntries, emrFieldLabel, isDeniedAutoColumn } from '@/lib/emr-ui-helpers';
 import { identityText } from '@/lib/identity-text';
-import { normalizeEmrRecordResp, type EmrRecordKind, type EmrRecordResp } from '@/lib/emr-record-payload';
+import {
+  emrRecordData, emrRecordRows, normalizeEmrRecordResp,
+  type EmrRecordKind, type EmrRecordResp,
+} from '@/lib/emr-record-payload';
 
 /** dot-1344: nhãn cục bộ EMR trước, map chung i18n sau. */
 const labelOf = (key: string) => emrFieldLabel(key, fieldLabel);
@@ -92,7 +95,7 @@ export function PatientsView() {
   const [srz, setSrz] = useState('');
   const [url, setUrl] = useState('/api/benh-an/patients');
   const { res, loading } = useBff(url, 'list');
-  const rows = Array.isArray(res?.data) ? res.data : [];
+  const rows = emrRecordRows(res); // dot-2228: fail-closed, không fallback [] lặng
   return (
     <>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => {
@@ -124,7 +127,7 @@ export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
   const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
   const [applied, setApplied] = useState(initialZyh || DEFAULT_ZYH);
   const { res, loading } = useBff('/api/benh-an/patients', 'list');
-  const rows = Array.isArray(res?.data) ? res.data : [];
+  const rows = emrRecordRows(res); // dot-2228: fail-closed, không fallback [] lặng
   // dot-2060: Zyh qua identityText — mảng [applied]/bool/object
   // không khớp giả bệnh nhân, chuỗi đệm trắng vẫn khớp applied đã trim.
   const p = rows.find((r) => identityText(r.Zyh) !== '' && identityText(r.Zyh) === applied);
@@ -171,7 +174,7 @@ export function DiagView({ initialZyh }: { initialZyh: string }) {
   const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
   const [url, setUrl] = useState(`/api/benh-an/diag?zyh=${encodeURIComponent(initialZyh || DEFAULT_ZYH)}`);
   const { res, loading } = useBff(url, 'list');
-  const rows = Array.isArray(res?.data) ? res.data : [];
+  const rows = emrRecordRows(res); // dot-2228: fail-closed, không fallback [] lặng
   return (
     <>
       <ZyhForm zyh={zyh} setZyh={setZyh} onSubmit={() => setUrl(`/api/benh-an/diag?zyh=${encodeURIComponent(zyh.trim())}`)} />
@@ -188,7 +191,7 @@ export function TreeView({ initialZyh, docsOnly }: { initialZyh: string; docsOnl
   const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
   const [url, setUrl] = useState(`/api/benh-an/tree?zyh=${encodeURIComponent(initialZyh || DEFAULT_ZYH)}`);
   const { res, loading } = useBff(url, 'list');
-  const rows = Array.isArray(res?.data) ? res.data : [];
+  const rows = emrRecordRows(res); // dot-2228: fail-closed, không fallback [] lặng
   const { roots, docs } = groupRecordTree(rows as never[]);
   return (
     <>
@@ -213,7 +216,7 @@ export function HomeRecordView({ initialZyh }: { initialZyh: string }) {
   const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
   const [url, setUrl] = useState(`/api/benh-an/trang-bia?zyh=${encodeURIComponent(initialZyh || DEFAULT_ZYH)}`);
   const { res, loading } = useBff(url, 'record');
-  const data = res?.data && !Array.isArray(res.data) ? res.data : null;
+  const data = emrRecordData(res); // dot-2228: null thật giữ, lệch shape ném lỗi
   return (
     <>
       <ZyhForm zyh={zyh} setZyh={setZyh} onSubmit={() => setUrl(`/api/benh-an/trang-bia?zyh=${encodeURIComponent(zyh.trim())}`)} />
@@ -235,7 +238,7 @@ export function TemplatesView() {
   const [keyword, setKeyword] = useState('');
   const [url, setUrl] = useState('/api/benh-an/mau');
   const { res, loading } = useBff(url, 'list');
-  const rows = Array.isArray(res?.data) ? res.data : [];
+  const rows = emrRecordRows(res); // dot-2228: fail-closed, không fallback [] lặng
   return (
     <>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => {

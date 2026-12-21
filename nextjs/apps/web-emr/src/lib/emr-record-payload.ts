@@ -65,3 +65,28 @@ export function normalizeEmrRecordResp(json: unknown, kind: EmrRecordKind): EmrR
   }
   return { ...base, data: json.data };
 }
+
+/**
+ * dot-2228 (partial-fix180): đóng residual 5 chỗ component
+ * `Array.isArray(res?.data) ? res.data : []` (+ trang bìa
+ * `res?.data && !Array.isArray(...) ? ... : null`). normalize ở
+ * biên fetch (dot-2156) đã chặn payload lệch, nhưng fallback trần
+ * ở component vẫn nuốt lặng nếu envelope ok:true sai shape lọt
+ * qua đường khác — thành rỗng/trắng giả. Accessor fail-closed:
+ * chưa tải (null) / ok:false -> []/null (State hiện loading/lỗi,
+ * không phải rỗng giả); ok:true đúng shape -> nguyên dữ liệu
+ * ([] thật, null trang-bìa thật, field nullable trong row giữ);
+ * ok:true lệch shape -> ném lỗi tường minh như rowsOf EmrUi.
+ */
+export function emrRecordRows(res: EmrRecordResp | null): Record<string, unknown>[] {
+  if (!res || res.ok !== true) return [];
+  if (Array.isArray(res.data) && res.data.every(isPlainObject)) return res.data;
+  throw new Error(MALFORMED);
+}
+
+export function emrRecordData(res: EmrRecordResp | null): Record<string, unknown> | null {
+  if (!res || res.ok !== true) return null;
+  if (res.data === null) return null;
+  if (isPlainObject(res.data) && Object.keys(res.data).length > 0) return res.data;
+  throw new Error(MALFORMED);
+}
