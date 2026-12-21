@@ -31,11 +31,34 @@ import type { OperatorModel } from '@his-next/shared-types';
 // Dòng {}/thiếu/null/trắng/sai kiểu field bắt buộc ném ở schema
 // → route /api/danh-muc/khoa 502 tường minh thay 200 khoa thiếu
 // mã/tên/org giả; [] rỗng thật giữ nguyên ở tầng rows dot-2290.
+// dot-2326 (partial-fix278, verify318; họ catalog base-web
+// dot-2315/cis dot-2316/emr dot-2317/base-hosp dot-2318 + svc
+// SysDepartment web-mrms dot-2325): đóng residual dot-2299 để
+// lại — schema trên mới khai 13/20 field entity, creatorCode/
+// createTime/lastModifyTime/lastModifierCode/px/iscz/ybksbm2
+// passthrough không validate. Spec đối chiếu trực tiếp:
+// OrgServiceController.cs:74-83 SUCCESS vô điều kiện
+// Data=List<SysDepartmentEntity> đầy đủ 20 field;
+// SysDepartmentDmnService.cs:22-25 FindAllWithAttr không lọc
+// zt/org; entity Center CreatorCode String (cs:61) +
+// CreateTime DateTime (cs:66) non-nullable, LastModifyTime
+// DateTime? (cs:71), LastModifierCode String (cs:76), px
+// Int32? (cs:81), iscz String (cs:101), ybksbm2 String
+// (cs:106). Probe Sys_Department 18 dòng kế thừa
+// dot-2315..2325: creatorCode/createTime cột NOT NULL
+// null/trắng 0/18; lastModifyTime/lastModifierCode null
+// 7/18, px/iscz/ybksbm2 null 18/18 (cột YES nullable). Nay
+// creatorCode/createTime reqStr (thiếu/null/trắng/sai kiểu
+// fail-closed), lastModifyTime/lastModifierCode/iscz/
+// ybksbm2 strictNullableStr + px nullableInt (null/thiếu/
+// trắng giữ, sai kiểu fail) — đủ 20/20 field; [] rỗng thật,
+// zt='0', passthrough field lạ giữ nguyên.
 const reqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
 const reqInt = z.number().int().min(-2147483648).max(2147483647);
 const strictNullableStr = z.string().nullable().optional();
+const nullableInt = reqInt.nullable().optional();
 
 /** 1 khoa/phòng — GetsysDepartList (field-level dot-2299). */
 export const DepartmentSchema = z
@@ -55,6 +78,13 @@ export const DepartmentSchema = z
     zlks: strictNullableStr,
     mzzybz: reqInt,
     yjbz: z.boolean(),
+    creatorCode: reqStr,
+    createTime: reqStr,
+    lastModifyTime: strictNullableStr,
+    lastModifierCode: strictNullableStr,
+    iscz: strictNullableStr,
+    ybksbm2: strictNullableStr,
+    px: nullableInt,
   })
   .passthrough();
 export type Department = z.infer<typeof DepartmentSchema>;

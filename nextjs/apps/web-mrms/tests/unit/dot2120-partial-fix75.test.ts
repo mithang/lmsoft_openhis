@@ -42,6 +42,8 @@ describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () 
     const goodDept = {
       id: 'dept-1', code: 'KS01', name: 'Khoa', organizeId: 'org-1',
       topOrganizeId: 'top-1', zt: '1', mzzybz: 0, yjbz: false,
+      // dot-2326: creatorCode/createTime NOT NULL theo spec entity.
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
     };
     expect(depts.parse([goodDept]))
       .toEqual([expect.objectContaining({ code: 'KS01' })]);
