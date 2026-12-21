@@ -29,11 +29,12 @@ describe('dot-2137 web-base-hosp ok phải đúng true (5 chỗ)', () => {
     }
   });
 
-  it('dept-collect fail-closed (dot-2169) + DutyDoctors lọc dòng mảng/rác, extractCatalogRows bỏ dòng không-object', () => {
+  it('dept-collect fail-closed (dot-2169) + DutyDoctors/extractCatalogRows fail-closed (dot-2174)', () => {
     // dot-2169 (partial-fix122): lọc-dòng dot-2137 ở UsersClient
     // thành validator fail-closed như web-or dot-2168 — dòng
-    // mảng/rác là null -> failed, không thiếu giả. DutyDoctors/
-    // extractCatalogRows giữ mẫu cũ (residual riêng).
+    // mảng/rác là null -> failed, không thiếu giả.
+    // dot-2174 (partial-fix127): DutyDoctors/extractCatalogRows hết
+    // lọc lặng — dòng không-object là null/lỗi tường minh, [] thật giữ.
     const users = read('src/app/to-chuc/nguoi-dung/UsersClient.tsx');
     expect(users).toContain(
       "if (!row || typeof row !== 'object' || Array.isArray(row)) return null;",
@@ -42,11 +43,12 @@ describe('dot-2137 web-base-hosp ok phải đúng true (5 chỗ)', () => {
     expect(users).not.toContain(
       "body.data.filter((row) => row && typeof row === 'object'",
     );
-    expect(read('src/components/DutyDoctors.tsx')).toContain(
-      "(r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r)",
-    );
-    expect(extractCatalogRows({ data: [{ a: 1 }, null, 'x', ['y']] })).toEqual([{ a: 1 }]);
-    expect(extractCatalogRows({ data: { rows: [{ a: 1 }, 5] } })).toEqual([{ a: 1 }]);
+    const duty = read('src/components/DutyDoctors.tsx');
+    expect(duty).not.toContain('(r): r is Row =>');
+    expect(duty).toContain("throw new Error('máy chủ trả dòng dữ liệu không hợp lệ.')");
+    expect(extractCatalogRows({ data: [{ a: 1 }, null, 'x', ['y']] })).toBeNull();
+    expect(extractCatalogRows({ data: { rows: [{ a: 1 }, 5] } })).toBeNull();
+    expect(extractCatalogRows({ data: [] })).toEqual([]);
     expect(extractCatalogRows({ data: 'x' })).toBeNull();
   });
 });

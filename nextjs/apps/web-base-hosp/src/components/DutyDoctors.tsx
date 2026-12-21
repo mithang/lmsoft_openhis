@@ -39,14 +39,17 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
           throw new Error(typeof body?.error === 'string' && body.error.trim() ? body.error.trim() : `Không tải được dữ liệu (HTTP ${r.status})`);
         }
         if (!Array.isArray(body.data)) throw new Error('máy chủ trả dữ liệu không phải danh sách.');
-        // dot-2137: dòng không phải object bỏ như base-web dot-2054
-        // (render r.staffName crash/ô rác); BFF catalogOk data là mảng dòng object.
-        if (!cancelled)
-          setRows(
-            (body.data as unknown[]).filter(
-              (r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r),
-            ),
-          );
+        // dot-2174: BFF catalogOk data là mảng dòng object (DutyStaffSchema
+        // zod passthrough); dòng không phải object là vi phạm hợp đồng ->
+        // lỗi tường minh, KHÔNG lọc lặng thành thiếu/rỗng giả (dot-2137).
+        // [] thật (vendor luôn rỗng) vẫn qua trạng thái rỗng bên dưới.
+        if (
+          !(body.data as unknown[]).every(
+            (r) => !!r && typeof r === 'object' && !Array.isArray(r),
+          )
+        )
+          throw new Error('máy chủ trả dòng dữ liệu không hợp lệ.');
+        if (!cancelled) setRows(body.data as Row[]);
       })
       .catch((e: unknown) => {
         if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
