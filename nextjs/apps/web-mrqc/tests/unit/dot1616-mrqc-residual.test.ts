@@ -63,7 +63,7 @@ describe('dot-1616 MRQC residual chắc chắn', () => {
   it('LogoutButton: chỉ về /login khi máy chủ xác nhận, lỗi hiện rõ, chặn bấm đúp', () => {
     expect(logout).toContain("const res = await fetch('/api/auth/logout', {");
     expect(logout).toContain("headers: { 'Content-Type': 'application/json' }");
-    expect(logout).toContain('if (!res.ok || !json?.ok) throw new Error');
+    expect(logout).toContain('if (!res.ok || json?.ok !== true) throw new Error');
     expect(logout).toContain('Chưa đăng xuất được — phiên có thể vẫn còn. Vui lòng thử lại.');
     expect(logout).toContain('if (busyRef.current) return;');
     // Điều hướng nằm sau kiểm tra ok, không còn await fetch rồi push thẳng.
@@ -122,6 +122,6 @@ describe('dot-1616 MRQC residual chắc chắn', () => {
     expect(staff).toContain('Số nhân viên trong dữ liệu trả về cho điều kiện đã tìm: {rows.length}');
     expect(drg).toContain('const seq = ++singleSeqRef.current;');
     expect(drg).toContain('const seq = ++batchSeqRef.current;');
-    expect(drg).toContain('!json?.ok ||'); // dot-1642: guard mo rong result/messages/results, khong noi
+    expect(drg).toContain('json?.ok !== true ||'); // dot-1642: guard mo rong result/messages/results, khong noi
   });
 });

@@ -118,8 +118,8 @@ describe('dot-1642 MRQC residual chắc chắn', () => {
       "throw new Error(json?.error ?? 'Không tải được danh sách hồ sơ')",
     );
     expect(read('tests/unit/dot1624-mrqc-residual.test.ts')).toContain(
-      'if (!res.ok || !json?.ok || !Array.isArray(json.data))',
+      'if (!res.ok || json?.ok !== true || !Array.isArray(json.data))',
     );
-    expect(read('tests/unit/dot1616-mrqc-residual.test.ts')).toContain('!json?.ok ||');
+    expect(read('tests/unit/dot1616-mrqc-residual.test.ts')).toContain('json?.ok !== true ||');
   });
 });

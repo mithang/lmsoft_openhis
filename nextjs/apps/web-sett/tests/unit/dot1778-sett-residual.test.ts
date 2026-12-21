@@ -65,7 +65,7 @@ describe('dot-1778 source: 6 client không còn cast thẳng envelope', () => {
     expect(s).not.toContain('data?: StatementRow[]');
     expect(s).not.toContain('data?: Row[]');
     // Guard runtime sẵn có giữ nguyên cho từng envelope.
-    expect(count(s, '!json?.ok || !Array.isArray(json.data)')).toBe(n);
+    expect(count(s, 'json?.ok !== true || !Array.isArray(json.data)')).toBe(n);
     expect(count(s, 'bffObjectRows<')).toBe(n);
   });
 
@@ -89,6 +89,6 @@ describe('dot-1778 source: 6 client không còn cast thẳng envelope', () => {
     // Guard pha 1/pha 2 giữ nguyên.
     expect(s).toContain('!regJson.ok || !regData || !Array.isArray(regData.list)'); // dot-1801
     expect(s).toContain('!inhJson.ok || !Array.isArray(inhJson.data)');
-    expect(s).toContain('!json?.ok || !Array.isArray(json.data)');
+    expect(s).toContain('json?.ok !== true || !Array.isArray(json.data)');
   });
 });

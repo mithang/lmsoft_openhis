@@ -1074,7 +1074,7 @@ async function bffGet(action: string, params: Record<string, string>): Promise<u
   const res = await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
   // dot-2053: error object/mảng không thành '[object Object]' hiện người dùng.
-  if (!res.ok || !json?.ok)
+  if (!res.ok || json?.ok !== true)
     throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
   return json.data;
 }
@@ -1087,7 +1087,7 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
   });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
   // dot-2053: error object/mảng không thành '[object Object]' hiện người dùng.
-  if (!res.ok || !json?.ok)
+  if (!res.ok || json?.ok !== true)
     throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
   return json.data;
 }

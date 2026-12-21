@@ -30,7 +30,7 @@ export function LoginForm() {
         body: JSON.stringify({ username, password }),
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-      if (!res.ok || !json?.ok) {
+      if (!res.ok || json?.ok !== true) {
         setError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Đăng nhập thất bại');
         return;
       }

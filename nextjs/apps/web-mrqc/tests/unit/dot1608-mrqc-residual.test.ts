@@ -78,7 +78,7 @@ describe('dot-1608 MRQC residual chắc chắn', () => {
     expect(login).toContain("import { resolveAdoptTarget } from '@/lib/redirect-target';");
     expect(login).toContain("router.push(resolveAdoptTarget(searchParams.get('next')));");
     expect(login).not.toContain("router.push(searchParams.get('next') ?? '/');");
-    expect(login).toContain('if (!res.ok || !json?.ok) {');
+    expect(login).toContain('if (!res.ok || json?.ok !== true) {');
     expect(login).toContain('setError(null);');
     // Route adopt dùng chung module thuần, re-export giữ tương thích test cũ.
     expect(adopt).toContain("export { resolveAdoptTarget } from './redirect-target';");

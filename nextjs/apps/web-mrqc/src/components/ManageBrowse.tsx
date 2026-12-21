@@ -162,7 +162,7 @@ export function ManageBrowse({
         const json = (await res.json().catch(() => null)) as
           | { ok?: boolean; data?: Row[]; error?: string }
           | null;
-        if (!res.ok || !json?.ok || !Array.isArray(json.data))
+        if (!res.ok || json?.ok !== true || !Array.isArray(json.data))
           throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);
         if (seq !== seqRef.current) return;
         setRows(json.data as Row[]);

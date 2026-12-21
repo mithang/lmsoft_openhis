@@ -87,7 +87,7 @@ export function ShiftHandoverBoard() {
       const res = await fetch(`/api/sett/booking-schedule?ksrq=${today}&jsrq=${today}`);
       const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !Array.isArray(json.data)) {
+      if (json?.ok !== true || !Array.isArray(json.data)) {
         setScheduleError(bffErrorText(json?.error, 'Không tải được lịch trực hôm nay.'));
         setScheduleRows(null);
       } else {
@@ -106,7 +106,7 @@ export function ShiftHandoverBoard() {
       const res = await fetch('/api/sett/in-hos-patients');
       const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !Array.isArray(json.data)) {
+      if (json?.ok !== true || !Array.isArray(json.data)) {
         setInHosError(bffErrorText(json?.error, 'Không tải được danh sách nội trú.'));
         setInHos(null);
         setDischarged(null);

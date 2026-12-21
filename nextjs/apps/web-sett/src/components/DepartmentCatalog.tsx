@@ -41,7 +41,7 @@ export function DepartmentCatalog() {
         // dot-1764: envelope unknown + guard runtime, không cast thẳng.
         const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
         if (cancelled) return;
-        if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+        if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
           setError(bffErrorText(json?.error, `Không tải được danh mục khoa (HTTP ${res.status})`));
           setRows(null);
         } else {

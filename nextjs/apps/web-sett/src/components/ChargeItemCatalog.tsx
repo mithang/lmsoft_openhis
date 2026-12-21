@@ -60,7 +60,7 @@ export function ChargeItemCatalog() {
         totalPages?: unknown;
       } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, `Không tải được danh mục phí (HTTP ${res.status})`));
         setRows(null);
       } else {

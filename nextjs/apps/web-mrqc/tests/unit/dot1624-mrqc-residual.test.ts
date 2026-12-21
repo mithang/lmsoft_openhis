@@ -40,13 +40,13 @@ describe('dot-1624 MRQC residual chắc chắn', () => {
     expect(tinNhan).not.toContain('setSent(ja.ok ? (ja.data ?? []) : []);');
     expect(tinNhan).not.toContain('setDoctors(json.ok ? (json.data ?? []) : []);');
     // HTTP lỗi / body rỗng là lỗi tải, kể cả khi gửi tin.
-    expect(tinNhan).toContain('if (!res.ok || !json?.ok || !Array.isArray(json.data))'); // dot-1642: data sai shape là lỗi
+    expect(tinNhan).toContain('if (!res.ok || json?.ok !== true || !Array.isArray(json.data))'); // dot-1642: data sai shape là lỗi
     expect(tinNhan).toContain('Không tải được danh sách bác sĩ (HTTP ${res.status})'); // dot-1642 guard Array.isArray o tren
     // dot-2133: production đã chặt hơn needle cũ — error không phải
     // chuỗi có nội dung (số/object/trắng) lùi fallback, không hiện rác;
     // khóa đúng hành vi thật ở TinNhanClient, không nới guard.
     expect(tinNhan).toContain(
-      "if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Gửi tin nhắn thất bại');",
+      "if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Gửi tin nhắn thất bại');",
     );
     expect(tinNhan).not.toContain("throw new Error(json?.error ?? 'Gửi tin nhắn thất bại')");
     expect(tinNhan).toContain('await res.json().catch(() => null)');

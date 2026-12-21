@@ -26,7 +26,7 @@ export async function callParity<T = unknown>(
   const json = (await res.json().catch(() => null)) as
     | { ok: boolean; data?: T; error?: string }
     | null;
-  if (!res.ok || !json?.ok) {
+  if (!res.ok || json?.ok !== true) {
     // dot-1634: error toàn khoảng trắng qua || (truthy) chặn fallback HTTP.
     throw new Error(firstNonEmptyText(json?.error, `máy chủ trả HTTP ${res.status}`));
   }

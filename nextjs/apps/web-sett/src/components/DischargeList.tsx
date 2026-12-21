@@ -45,7 +45,7 @@ export function DischargeList() {
       const res = await fetch('/api/sett/in-hos-patients');
       const json = (await res.json().catch(() => null)) as { ok?: unknown; data?: unknown; error?: unknown } | null;
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !Array.isArray(json.data)) {
+      if (json?.ok !== true || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được danh sách nội trú.'));
         setEntries(null);
         return;

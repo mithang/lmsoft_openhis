@@ -92,7 +92,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       const json = (await res.json().catch(() => null)) as
         | { ok?: boolean; data?: Row[]; error?: string }
         | null;
-      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+      if (!res.ok || json?.ok !== true || !Array.isArray(json.data))
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `${fallback} (HTTP ${res.status})`);
       return json.data;
     };
@@ -129,7 +129,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         | { ok?: boolean; data?: Row[]; error?: string }
         | null;
       if (seq !== doctorsSeqRef.current) return;
-      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+      if (!res.ok || json?.ok !== true || !Array.isArray(json.data))
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách bác sĩ (HTTP ${res.status})`);
       setDoctors(json.data);
     } catch (e) {
@@ -165,7 +165,7 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       const json = (await res.json().catch(() => null)) as
         | { ok?: boolean; message?: string; error?: string }
         | null;
-      if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Gửi tin nhắn thất bại');
+      if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Gửi tin nhắn thất bại');
       setMessage(typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Gửi tin nhắn kiểm soát chất lượng thành công');
       await loadSent(loadedStatus ?? status);
     } catch (err) {

@@ -129,7 +129,7 @@ export function DrgGroupForm() {
       // shape) trước đây là phase success trắng / crash .join — là lỗi.
       if (
         !res.ok ||
-        !json?.ok ||
+        json?.ok !== true ||
         !json.result ||
         typeof json.result !== 'object' ||
         Array.isArray(json.result) ||
@@ -160,7 +160,7 @@ export function DrgGroupForm() {
       if (seq !== batchSeqRef.current) return;
       if (
         !res.ok ||
-        !json?.ok ||
+        json?.ok !== true ||
         !Array.isArray(json.results) ||
         json.results.some((r) => !r || typeof r !== 'object' || !Array.isArray(r.messages))
       ) {

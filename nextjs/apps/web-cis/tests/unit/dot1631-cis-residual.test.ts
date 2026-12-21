@@ -203,7 +203,7 @@ describe('dot-1631 race/thành công giả (khóa tĩnh)', () => {
       'components/OutpRegSearch.tsx',
     ]) {
       const code = src(rel);
-      expect(code, rel).toContain('!res.ok || !json?.ok');
+      expect(code, rel).toContain('!res.ok || json?.ok !== true');
       expect(code, rel).toContain('.json().catch(() => null)');
     }
   });

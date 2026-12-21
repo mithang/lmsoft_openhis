@@ -54,7 +54,7 @@ export function SysConfigClient() {
     try {
       const res = await fetch(`/api/qc/cai-dat?keyword=${encodeURIComponent(kw)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: SysConfigRow[]; error?: string } | null;
-      if (!res.ok || !json?.ok || !Array.isArray(json.data)) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
+      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
       if (seq !== seqRef.current) return;
       setRows(json.data);
       setLoadedKeyword(kw);
@@ -157,7 +157,7 @@ export function SysConfigClient() {
                 body: JSON.stringify({ code, value }),
               });
               const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
-              if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
+              if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
               setSavedCode(code);
               setMsg(typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã cập nhật cấu hình hệ thống');
               await load(loadedKeyword ?? keyword);

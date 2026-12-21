@@ -49,7 +49,7 @@ export function LoginForm() {
       // lỗi; HTTP lỗi không là thành công kể cả body ok=true; next chỉ
       // path cùng origin (chống open-redirect ?next=//evil).
       const json = bffObject(await res.json().catch(() => null));
-      if (!res.ok || !json?.ok) {
+      if (!res.ok || json?.ok !== true) {
         setError(bffErrorText(json?.error, 'Đăng nhập thất bại'));
         return;
       }

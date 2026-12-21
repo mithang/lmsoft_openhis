@@ -56,7 +56,7 @@ export function HerpUpload({
         error?: string;
         data?: { path: string };
       } | null;
-      if (!json?.ok || !json.data?.path) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Tải tập tin thất bại');
+      if (json?.ok !== true || !json.data?.path) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Tải tập tin thất bại');
       if (seq !== uploadSeq.current) return;
       setPath(json.data.path);
     } catch (e) {

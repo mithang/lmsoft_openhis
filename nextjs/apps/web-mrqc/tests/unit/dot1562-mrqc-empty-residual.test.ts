@@ -39,7 +39,7 @@ describe('dot-1562 MRQC empty/error residual', () => {
 
   it('ChamDiem: lỗi tải loại mẫu không bị nuốt, thông báo lưu không bị tải lại xóa', () => {
     expect(chamDiem).not.toContain('} catch {\n        setTypes([]);');
-    expect(chamDiem).toContain('if (!res.ok || !json?.ok || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))'); // dot-1616 body rỗng + dot-1642 data sai shape là lỗi
+    expect(chamDiem).toContain('if (!res.ok || json?.ok !== true || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))'); // dot-1616 body rỗng + dot-1642 data sai shape là lỗi
     expect(chamDiem).toContain(
       'Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào',
     );
@@ -48,7 +48,7 @@ describe('dot-1562 MRQC empty/error residual', () => {
     // nên save() setMessage rồi await load() vẫn giữ thông báo thành công.
     const loadBody = chamDiem.slice(chamDiem.indexOf('async function load('), chamDiem.indexOf('async function save()')); // dot-1616: load(target?)
     expect(loadBody).not.toContain('setMessage(null);');
-    expect(chamDiem).toContain('setMessage(`${json.message ?? \'Đã lưu điểm chấm\'} (loại mẫu ${saveBllx}, số nhập viện ${saveZyh})`);'); // dot-1616
+    expect(chamDiem).toContain("setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã lưu điểm chấm'} (loại mẫu ${saveBllx}, số nhập viện ${saveZyh})`);"); // dot-1616; dot-2138 needle đồng bộ message-string chặt
   });
 
   it('ChamDiem: giữ nguyên apiPath/payload tải + lưu', () => {
@@ -80,6 +80,6 @@ describe('dot-1562 MRQC empty/error residual', () => {
     expect(donXin).toContain('fetch(`/api/qc/don-xin?applyStutas=${encodeURIComponent(st)}`)');
     expect(donXin).toContain("fetch('/api/qc/don-xin/phe-duyet', {");
     expect(donXin).toContain('body: JSON.stringify({ shbhlist }),');
-    expect(donXin).toContain('if (!res.ok || !json?.ok) throw new Error(json?.error ?? \'Phê duyệt thất bại\');'); // dot-1616: body rỗng là lỗi
+    expect(donXin).toContain("if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Phê duyệt thất bại');"); // dot-1616 body rỗng là lỗi; dot-2138 needle đồng bộ error-string chặt
   });
 });

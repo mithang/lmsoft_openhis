@@ -53,7 +53,7 @@ async function fetchJson(url: string): Promise<unknown> {
     | { ok?: boolean; data?: unknown; error?: string }
     | null;
   // dot-2108: error trắng/object qua || chặn fallback HTTP / '[object Object]'.
-  if (!res.ok || !json?.ok)
+  if (!res.ok || json?.ok !== true)
     throw new Error(
       typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`,
     );
@@ -241,7 +241,7 @@ export function HerpSysConfigClient() {
               const json = (await res.json().catch(() => null)) as
                 | { ok?: boolean; message?: string; error?: string }
                 | null;
-              if (!res.ok || !json?.ok)
+              if (!res.ok || json?.ok !== true)
                 throw new Error(
                   typeof json?.error === 'string' && json.error.trim()
                     ? json.error.trim()

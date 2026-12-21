@@ -18,8 +18,8 @@ const src = (rel: string) =>
 describe('dot-1792 ok phải đúng true ở 3 guard source-lock', () => {
   it('LoginForm: tiền tố dot-1619 nguyên văn + !== true', () => {
     const code = src('components/LoginForm.tsx');
-    expect(code).toContain('!res.ok || !json?.ok');
-    expect(code).toContain('if (!res.ok || !json?.ok || json?.ok !== true) {');
+    expect(code).toContain('!res.ok || json?.ok !== true');
+    expect(code).toContain('if (!res.ok || json?.ok !== true) {');
   });
 
   it('RoundingList/OutpRegSearch: tiền tố dot-1631 nguyên văn + !== true', () => {
@@ -28,9 +28,9 @@ describe('dot-1792 ok phải đúng true ở 3 guard source-lock', () => {
       'components/OutpRegSearch.tsx',
     ]) {
       const code = src(rel);
-      expect(code, rel).toContain('!res.ok || !json?.ok');
+      expect(code, rel).toContain('!res.ok || json?.ok !== true');
       expect(code, rel).toContain(
-        'if (!res.ok || !json?.ok || json?.ok !== true || !Array.isArray(json.data)) {',
+        'if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {',
       );
       expect(code, rel).toContain('.json().catch(() => null)');
     }

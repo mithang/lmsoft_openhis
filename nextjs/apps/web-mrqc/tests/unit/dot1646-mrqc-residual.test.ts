@@ -41,19 +41,19 @@ const chamDiem = read('src/app/api/qc/cham-diem/route.ts');
 describe('dot-1646 MRQC residual chắc chắn', () => {
   it('2 assertion cũ dot1584/dot1592 đã ghim literal mới, không nới', () => {
     const dot1584 = read('tests/unit/dot1584-mrqc-empty-residual.test.ts');
-    expect(dot1584).toContain('if (!res.ok || !json?.ok || !Array.isArray(json.data))');
-    expect(dot1584).toContain('throw new Error(json?.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);');
+    expect(dot1584).toContain('if (!res.ok || json?.ok !== true || !Array.isArray(json.data))');
+    expect(dot1584).toContain("throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);"); // dot-2138
     expect(dot1584).not.toContain('if (!res.ok || !json.ok) throw new Error(json.error');
     const dot1592 = read('tests/unit/dot1592-mrqc-residual.test.ts');
     expect(dot1592).toContain(
-      "setDeptTruncated(typeof body.total === \\'number\\' && Number.isFinite(body.total) && body.total > body.data.length);", // dot-1993: file dot1592 chứa literal đã escape \\'
+      'setDeptTruncated(lastTotal !== null && lastTotal > 1000);', // dot-2138: dot1592 đã ghim literal lastTotal
     );
     // Literal nguồn thật khớp assertion mới.
     expect(read('src/components/ManageBrowse.tsx')).toContain(
-      'if (!res.ok || !json?.ok || !Array.isArray(json.data))',
+      'if (!res.ok || json?.ok !== true || !Array.isArray(json.data))',
     );
     expect(read('src/app/nguoi-dung/UsersClient.tsx')).toContain(
-      "setDeptTruncated(typeof body.total === 'number' && Number.isFinite(body.total) && body.total > body.data.length);",
+      'setDeptTruncated(lastTotal !== null && lastTotal > 1000);',
     );
   });
 

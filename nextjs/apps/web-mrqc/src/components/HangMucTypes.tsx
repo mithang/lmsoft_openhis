@@ -36,7 +36,7 @@ export function HangMucTypes() {
       const res = await fetch('/api/qc/cay-loai-mau');
       const json = (await res.json().catch(() => null)) as TreeResponse | null;
       const data = json?.data;
-      if (!res.ok || !json?.ok || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
+      if (!res.ok || json?.ok !== true || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);
       if (seq !== seqRef.current) return;
       setData(data);

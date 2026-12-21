@@ -214,7 +214,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
     try {
       const json = await fetchJson(`/api/sett/order-detail?${new URLSearchParams({ orderNo }).toString()}`);
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !Array.isArray(json.data)) {
+      if (json?.ok !== true || !Array.isArray(json.data)) {
         setOrderDetailError(bffErrorText(json?.error, 'Không tải được chi tiết đơn hàng'));
         return;
       }
@@ -235,7 +235,7 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
     try {
       const json = await fetchJson(`/api/sett/lis-report-detail?${new URLSearchParams({ sqdh, ywlx }).toString()}`);
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !Array.isArray(json.data)) {
+      if (json?.ok !== true || !Array.isArray(json.data)) {
         setLisDetailError(bffErrorText(json?.error, 'Không tải được chi tiết báo cáo'));
         return;
       }
