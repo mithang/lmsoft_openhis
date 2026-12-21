@@ -81,9 +81,52 @@ export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 // theo spec, không phải lỗi. Trước đây null ném vỡ thành lỗi giả
 // ở trang chủ và /api/menu
 // còn dòng rác bị lọc lặng; nay null -> [], dòng rác vẫn fail.
-export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
-  (rows) => rows ?? [],
-);
+// dot-2346 (verify338 partial-fix298, portal cuối họ menu —
+// mobile dot-2335, web-base-hosp 2336, web-base-web 2337,
+// web-cis 2338, web-emr 2339, web-herp 2340, web-mrms 2341,
+// web-mrqc 2342, web-pds 2343, web-sett 2344, web-sso 2345 đã
+// typed): menu còn record lỏng — caller riêng web-sample chỉ
+// MỘT getMenuList (ValidLimit:true, không normalize/enrich),
+// trang chủ allSettled chỉ đọc .length, /api/menu trả raw
+// {ok:true,data} không guard field, nên dòng {}/thiếu danh
+// tính-zt/sai kiểu thành "N mục" giả + ok data rác. Spec .NET
+// trực tiếp: SysModuleVO 13 field string? (px int?);
+// SysModuleEntity Id PK + Name [Required], IEntity zt
+// [Required] -> id/name/zt reqStr non-blank. OrganizeId cột
+// DB nullable (null = dùng chung), probe read-only
+// Sys_Module 58 dòng kế thừa dot-2336: Id/Name/zt null/trắng
+// 0/58, OrganizeId null 45 + trắng 1 -> 9 field còn lại
+// strictNullable (null/thiếu/trắng giữ, sai kiểu fail), px
+// Int32 nullable, passthrough. []/Data=null rỗng thật và
+// zt='0' giữ nguyên; reject hiện lỗi tường minh qua
+// allSettled trang chủ / 502 ở /api/menu, không vỡ trang.
+// BaseApiRowsSchema trên giữ nguyên (export record strict,
+// không còn nuôi menu).
+const menuReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field menu bắt buộc không được trắng');
+const menuStrictNullableStr = z.string().nullable().optional();
+export const SysModuleRowSchema = z
+  .object({
+    id: menuReqStr,
+    organizeId: menuStrictNullableStr,
+    parentId: menuStrictNullableStr,
+    name: menuReqStr,
+    enName: menuStrictNullableStr,
+    code: menuStrictNullableStr,
+    appId: menuStrictNullableStr,
+    icon: menuStrictNullableStr,
+    urlAddress: menuStrictNullableStr,
+    target: menuStrictNullableStr,
+    px: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+    description: menuStrictNullableStr,
+    zt: menuReqStr,
+  })
+  .passthrough();
+export const BaseApiMenuRowsSchema = z
+  .array(SysModuleRowSchema)
+  .nullable()
+  .transform((rows) => rows ?? []);
 
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
@@ -330,7 +373,7 @@ export async function getMenuList(operator: { userId?: string | null; roleIdList
     UserId: operator.userId ?? undefined,
     ValidLimit: true,
   });
-  // SysModuleVO chưa kiểm chứng field -> rows object strict,
+  // SysModuleVO typed 13/13 fail-closed (dot-2346),
   // Data=null+SUCCESS rỗng thật -> [] (dot-2296).
   return baseApi().post('/api/system/GetMenuList', envelope(req), BaseApiMenuRowsSchema);
 }
