@@ -40,6 +40,8 @@ describe('dot-2307 web-emr svc SysDepartment field-level fail-closed (partial-fi
     topOrganizeId: 'd8ee85f8-d8d1-4b5c-bd9e-1761f44242d8',
     parentId: null, py: 'FK', zt: '1',
     ybksbm: 'A05.01', zxks: '1', zlks: '1', mzzybz: 0, yjbz: true,
+    // dot-2323: creatorCode/createTime NOT NULL theo spec.
+    creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
   };
   const reqFields = [
     'id', 'code', 'name', 'organizeId', 'topOrganizeId',
@@ -65,13 +67,15 @@ describe('dot-2307 web-emr svc SysDepartment field-level fail-closed (partial-fi
       id: good.id, code: good.code, name: good.name,
       organizeId: good.organizeId, topOrganizeId: good.topOrganizeId,
       zt: good.zt, mzzybz: good.mzzybz, yjbz: good.yjbz,
+      creatorCode: good.creatorCode, createTime: good.createTime,
     };
     expect(SysDepartmentRowsSchema.parse([noNullable]))
       .toEqual([expect.objectContaining({ code: 'KS04' })]);
     expect(SysDepartmentRowsSchema.parse([{ ...good, py: '  ' }])[0]?.py).toBe('  ');
-    // Field entity không khai (creatorCode...) passthrough giữ.
-    expect(SysDepartmentRowsSchema.parse([{ ...good, creatorCode: 'admin' }]))
-      .toEqual([expect.objectContaining({ creatorCode: 'admin' })]);
+    // Field lạ ngoài entity passthrough giữ (dot-2323 đã khai
+    // creatorCode reqStr nên không còn là ca passthrough).
+    expect(SysDepartmentRowsSchema.parse([{ ...good, cotLa: 'x' }]))
+      .toEqual([expect.objectContaining({ cotLa: 'x' })]);
     // [] rỗng thật giữ nguyên.
     expect(SysDepartmentRowsSchema.parse([])).toEqual([]);
   });
