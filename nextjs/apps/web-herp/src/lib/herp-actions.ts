@@ -219,9 +219,17 @@ export function herpNumberFieldErrorKind(
 export interface HerpRowActionParamSpec {
   params?: Record<string, string>;
   numberParams?: string[];
+  // dot-2114 opt-in: param nguyên dương (djId long/djlx int
+  // BillApprovalDTO) — xem herpRowActionHasGarbageParam.
+  positiveIntegerParams?: string[];
   paramsFromSearch?: Record<string, string>;
   paramsFromSearchOptional?: Record<string, string>;
-  nestedParams?: { key: string; params: Record<string, string>; numberParams?: string[] };
+  nestedParams?: {
+    key: string;
+    params: Record<string, string>;
+    numberParams?: string[];
+    positiveIntegerParams?: string[];
+  };
 }
 
 /**
@@ -244,16 +252,34 @@ export function herpRowActionHasGarbageParam(
     || (typeof v === 'object' && v !== null)
     || (typeof v === 'number' && !Number.isFinite(v))
     || (typeof v === 'string' && isNonFiniteText(v));
+  // dot-2114: numberParams dùng chung cho djId long/djlx int
+  // (BillApprovalDTO.cs) và PSL decimal (PurchaseDeliveryVO.cs) nên
+  // isStrictDecimalText cho '5.5'/0/-1/1e21 qua thành duyệt/xóa tạm
+  // chứng từ giả hoặc bind long/int tràn mờ (Number('999...9') mất
+  // chính xác). Param khai positiveIntegerParams phải nguyên dương
+  // safe-integer như posInt buildApprovalPayload dot-2093; PSL
+  // decimal không khai nên giữ nguyên.
+  const isPositiveIntegerValue = (v: unknown): boolean => {
+    if (typeof v === 'number') return Number.isSafeInteger(v) && v > 0;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
+      const n = Number(v.trim());
+      return Number.isSafeInteger(n) && n > 0;
+    }
+    return false;
+  };
   const badRowParams = (
     params: Record<string, string> | undefined,
     numberParams: string[] | undefined,
+    positiveIntegerParams: string[] | undefined,
   ): boolean => {
     if (!row) return false;
     for (const [param, src] of Object.entries(params ?? {})) {
       if (src.startsWith('=')) continue;
       const v = row[src];
       if (garbageRowValue(v)) return true;
-      if (numberParams?.includes(param)) {
+      if (positiveIntegerParams?.includes(param)) {
+        if (!isPositiveIntegerValue(v)) return true;
+      } else if (numberParams?.includes(param)) {
         // dot-2094: chuỗi echo thập phân thuần, số JSON hữu hạn qua.
         if (typeof v === 'number') { if (!Number.isFinite(v)) return true; }
         else if (typeof v !== 'string' || !isStrictDecimalText(v)) return true;
@@ -261,16 +287,24 @@ export function herpRowActionHasGarbageParam(
     }
     return false;
   };
-  if (badRowParams(spec.params, spec.numberParams)) return true;
-  if (badRowParams(spec.nestedParams?.params, spec.nestedParams?.numberParams)) return true;
+  if (badRowParams(spec.params, spec.numberParams, spec.positiveIntegerParams)) return true;
+  if (badRowParams(
+    spec.nestedParams?.params,
+    spec.nestedParams?.numberParams,
+    spec.nestedParams?.positiveIntegerParams,
+  )) return true;
   for (const [param, src] of Object.entries(spec.paramsFromSearch ?? {})) {
     const raw = (search[src] ?? '').trim();
     // Trống đã bị chặn riêng kèm nhãn ô ở HerpViews trước guard này.
-    if (spec.numberParams?.includes(param) && raw !== '' && !isStrictDecimalText(raw)) return true;
+    if (spec.positiveIntegerParams?.includes(param)) {
+      if (raw !== '' && !isPositiveIntegerValue(raw)) return true;
+    } else if (spec.numberParams?.includes(param) && raw !== '' && !isStrictDecimalText(raw)) return true;
   }
   for (const [param, src] of Object.entries(spec.paramsFromSearchOptional ?? {})) {
     const raw = (search[src] ?? '').trim();
-    if (spec.numberParams?.includes(param) && raw !== '' && !isStrictDecimalText(raw)) return true;
+    if (spec.positiveIntegerParams?.includes(param)) {
+      if (raw !== '' && !isPositiveIntegerValue(raw)) return true;
+    } else if (spec.numberParams?.includes(param) && raw !== '' && !isStrictDecimalText(raw)) return true;
   }
   return false;
 }

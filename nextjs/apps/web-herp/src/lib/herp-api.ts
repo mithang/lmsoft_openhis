@@ -167,6 +167,13 @@ export const HerpPagedSchema = z
   );
 export type HerpPaged = z.infer<typeof HerpPagedSchema>;
 
+// dot-2114: kind 'rows' còn z.array(HerpRowSchema) trần — 1 dòng
+// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi pagedRows
+// (dot-2108) cùng file đã lọc dòng object thật. Dòng gốc là entity
+// object (List<VO> Herp.API); tái dùng pagedRows, data không phải
+// mảng vẫn fail-closed như cũ.
+export const HerpRowsSchema = pagedRows;
+
 /** Kết quả ghi: {message,...} / bool / chuỗi / số / null — chuẩn hóa {result}. */
 export const HerpAckSchema = z
   .union([z.boolean(), z.string(), z.number(), HerpRowSchema, z.null()])
@@ -311,7 +318,7 @@ export async function callHerpPath(
     kind === 'paged'
       ? HerpPagedSchema
       : kind === 'rows'
-        ? z.array(HerpRowSchema)
+        ? HerpRowsSchema
         : kind === 'row'
           ? HerpRowSchema.nullable()
           : kind === 'ack'

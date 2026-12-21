@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: {
     nestedParams: {
       key: 'dto',
       params: { djId: 'crkId', djlx: 'djlx', shzt: `=${shzt}` },
-      numberParams: ['djId', 'djlx'],
+      numberParams: ['djId', 'djlx'], positiveIntegerParams: ['djId', 'djlx'], // dot-2114 long/int
     },
     confirm: `${label} chứng từ này?`,
   });

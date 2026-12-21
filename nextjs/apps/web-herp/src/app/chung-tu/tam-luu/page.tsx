@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: {
         }],
         rowActions: [{
           label: 'Xóa tạm lưu', action: 'DeleteTemporaryCrkdj',
-          nestedParams: { key: 'dto', params: { djId: 'crkId', djlx: 'djlx', shzt: '=' }, numberParams: ['djId', 'djlx'] },
+          nestedParams: { key: 'dto', params: { djId: 'crkId', djlx: 'djlx', shzt: '=' }, numberParams: ['djId', 'djlx'], positiveIntegerParams: ['djId', 'djlx'] }, // dot-2114 long/int
           confirm: 'Xóa chứng từ tạm lưu này?',
         }],
       }} />

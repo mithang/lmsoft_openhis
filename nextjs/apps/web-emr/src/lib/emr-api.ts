@@ -190,6 +190,13 @@ export const EmrPagedSchema = z
   );
 export type EmrPaged = z.infer<typeof EmrPagedSchema>;
 
+// dot-2114: rows() còn z.array(EmrRowSchema) trần — 1 dòng
+// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi pagedRows
+// (dot-2108) cùng file đã lọc dòng object thật. Dòng gốc là entity
+// object (List<VO> EMR.API); tái dùng pagedRows, data không phải
+// mảng vẫn fail-closed như cũ.
+export const EmrRowsSchema = pagedRows;
+
 /** Nội dung văn bản/mẫu: {html, meta|template}. */
 export const EmrContentSchema = z
   .object({
@@ -309,7 +316,7 @@ async function callEmr<T>(
 const paged = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
   callEmr(name, payload, ctx, EmrPagedSchema);
 const rows = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
-  callEmr(name, payload, ctx, z.array(EmrRowSchema));
+  callEmr(name, payload, ctx, EmrRowsSchema);
 const row = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
   callEmr(name, payload, ctx, EmrRowSchema.nullable());
 const content = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
