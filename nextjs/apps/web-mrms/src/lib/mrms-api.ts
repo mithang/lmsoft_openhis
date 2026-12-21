@@ -216,34 +216,61 @@ export interface ParityGrid<T = Record<string, unknown>> {
   records: number;
 }
 
-// dot-2111: total/page/records gốc là int (Pagination.cs: records
-// tổng bản ghi, total tổng trang/Count, page trang hiện tại) —
-// typeof number trần nhận âm/lẻ/Infinity (JSON 1e999)/1e21 thành
-// tổng/trang giả, records nhỏ hơn số dòng thật thành tổng giả,
-// dòng null/chuỗi/mảng lồng crash render (mẫu emr/herp dot-2108,
-// parityTotalOf dot-2108 ngay trong portal này). Hỏng lùi số dòng
-// object thật/trang 1; giá trị nguyên hợp lệ giữ nguyên.
-const gridCount = (v: unknown, min: number): number | null =>
-  typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
-const objectRows = <T>(v: unknown): T[] =>
-  Array.isArray(v)
-    ? (v.filter((r) => !!r && typeof r === 'object' && !Array.isArray(r)) as T[])
-    : [];
+/**
+ * dot-2178 (partial-fix131, verify171): bỏ lọc lặng/fallback/Math.max
+ * của dot-2111, fail-closed theo spec trực tiếp MRMS.API
+ * ParityDtos.ParityPaging + Pagination.cs (BFF /api/mrms/parity chỉ
+ * passthrough data sau stripSensitive, không đổi kiểu; UI ParityGrid
+ * luôn gửi page >= 1, rows 20):
+ * - PageResult {rows,total,page,records}: rows là List bản ghi,
+ *   records int tổng bản ghi, total int tổng SỐ TRANG =
+ *   ceil(records / rows-trang) (0 khi records 0), page int >= 1.
+ *   Payload thành công luôn records >= rows.length và
+ *   records = 0 <=> total = 0; trang vượt cuối (rows rỗng,
+ *   records > 0, page > total) hợp lệ.
+ * - Grid1 {rows,page:1,records:1,total:1} (GetZdGridList/
+ *   GetOpGridList/GetPagintionZdList/GetPagintionSSList): records
+ *   là placeholder, tổng thật là số dòng đã tải (mẫu parityTotalOf
+ *   dot-2176) — chuẩn hóa records = rows.length, total = 1 trang
+ *   (0 khi rỗng thật); chữ ký này trùng PageResult 1 bản ghi nên
+ *   kết quả như nhau ở trường hợp đó.
+ * Trước đây data null/mảng/chuỗi, rows thiếu/không phải mảng, dòng
+ * rác bị lọc, total/page/records hỏng lùi fallback, records <
+ * rows.length nâng bằng Math.max đều bị nuốt thành lưới
+ * rỗng/thiếu/tổng giả. Lệch spec -> ném lỗi tường minh (mẫu
+ * sso-admin normalizeGrid dot-2163); rỗng thật giữ nguyên.
+ */
+const badGrid = () => new Error('Dữ liệu lưới trả về không đúng định dạng');
+const objectRows = <T>(v: unknown): T[] => {
+  if (!Array.isArray(v)) throw badGrid();
+  for (const row of v) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) throw badGrid();
+  }
+  return v as T[];
+};
 
 export function normalizeGrid<T = Record<string, unknown>>(data: unknown): ParityGrid<T> {
-  const d = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as {
-    rows?: unknown; total?: unknown; page?: unknown; records?: unknown;
-  };
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw badGrid();
+  const d = data as { rows?: unknown; total?: unknown; page?: unknown; records?: unknown };
   const rows = objectRows<T>(d.rows);
-  return {
-    rows,
-    total: gridCount(d.total, 0) ?? rows.length,
-    page: gridCount(d.page, 1) ?? 1,
-    records: Math.max(gridCount(d.records, 0) ?? rows.length, rows.length),
+  const count = (v: unknown, min: number): number => {
+    if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min) throw badGrid();
+    return v;
   };
+  const total = count(d.total, 0);
+  const page = count(d.page, 1);
+  const records = count(d.records, 0);
+  // Grid1 placeholder: tổng thật là dòng đã tải, không giữ records 1 giả.
+  if (records === 1 && total === 1 && page === 1) {
+    return { rows, total: rows.length === 0 ? 0 : 1, page, records: rows.length };
+  }
+  if (records < rows.length) throw badGrid();
+  if ((records === 0) !== (total === 0)) throw badGrid();
+  return { rows, total, page, records };
 }
 
 export function asArray<T = Record<string, unknown>>(data: unknown): T[] {
-  // dot-2111: dòng null/rác không tính là bản ghi thật.
+  // dot-2178: mảng trần endpoint list (getFeeTree/GetFeeOne/...);
+  // không phải mảng/dòng rác -> lỗi tường minh, [] thật giữ nguyên.
   return objectRows<T>(data);
 }
