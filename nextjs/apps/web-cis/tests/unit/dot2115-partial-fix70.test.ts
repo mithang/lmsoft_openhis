@@ -24,7 +24,10 @@ describe('dot-2115/2240 web-cis baseapi rows fail-closed', () => {
   it('menu null là rỗng thật [], dòng rác vẫn fail; strict giữ null fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ id: '1' }])).toEqual([{ id: '1' }]);
+    // dot-2338: fixture {id:'1'} lệch spec (thiếu name/zt
+    // [Required]) -> dòng đủ danh tính SysModuleVO.
+    expect(BaseApiMenuRowsSchema.parse([{ id: '1', name: 'Menu', zt: '1' }]))
+      .toEqual([{ id: '1', name: 'Menu', zt: '1' }]);
     expect(BaseApiMenuRowsSchema.safeParse([null, { a: 1 }]).success).toBe(false);
     expect(BaseApiRowsSchema.nullable().parse(null)).toBeNull();
     expect(BaseApiRowsSchema.nullable().safeParse([null, { a: 1 }]).success).toBe(false);
