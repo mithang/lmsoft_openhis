@@ -84,7 +84,7 @@ export function StaffClient() {
       const qs = params.toString();
       const r = await fetch(`/api/nhan-vien${qs ? `?${qs}` : ''}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
-      if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+      if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) {
         // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback 401/HTTP.
         throw new Error(
           firstNonEmptyText(

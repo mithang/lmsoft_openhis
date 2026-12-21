@@ -157,7 +157,7 @@ export function UsersClient() {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
       if (seq !== seqRef.current) return;
-      if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+      if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) {
         throw new Error(
           bffErrorText(
             body?.error,
@@ -197,7 +197,7 @@ export function UsersClient() {
             { credentials: 'same-origin' },
           );
           const body = (await r.json().catch(() => null)) as ListResponse | null;
-          if (!r.ok || !body?.ok || !Array.isArray(body.data)) { failed = true; break; }
+          if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) { failed = true; break; }
           collected.push(...bffObjectRows<UserRow>(body.data));
           offset = deptOptionsNextOffset(
             offset,

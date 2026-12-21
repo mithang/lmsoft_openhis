@@ -36,7 +36,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
     })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-        if (!r.ok || !body?.ok) {
+        if (!r.ok || body?.ok !== true) {
           throw new Error(errorText(body?.error, `Không tải được dữ liệu (HTTP ${r.status})`));
         }
         if (!Array.isArray(body.data)) throw new Error('máy chủ trả dữ liệu không phải danh sách.');

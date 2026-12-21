@@ -85,7 +85,7 @@ export function StaffClient() {
       const qs = params.toString();
       const r = await fetch(`/api/nhan-vien${qs ? `?${qs}` : ''}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
-      if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+      if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) {
         throw new Error(
           // dot-2104: error object/mảng/bool qua ?? thành
           // '[object Object]' hiện thô; chỉ chuỗi có nội dung.
