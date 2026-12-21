@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { diagnosePageState } from '@/lib/diagnose-page';
-import { sysDictionaryCount, sysDictionaryPageState } from '@/components/SysDictionary';
+import { sysDictionaryPageState } from '@/lib/sys-dictionary-page';
 import { normalizeRows } from '@/components/BaseCrudClient';
 
 // dot-2107 (partial-fix62): DiagnoseLookup/SysDictionary total/page
@@ -36,26 +36,44 @@ describe('dot-2107 base-hosp total/page (partial-fix62)', () => {
     }
   });
 
-  it('sysDictionaryPageState: total thật suy totalPages, loại rác lọc', () => {
-    const st = sysDictionaryPageState(
-      [{ type: 'XT_YP_TSSX', itemCount: 5 }, null, { type: { x: 1 }, itemCount: 1 }, { name: 'Mục', code: '1' }],
-      72,
-      999,
-    );
-    expect(st.rows).toHaveLength(2);
-    expect(st).toMatchObject({ total: 72, totalPages: 5 });
+  // dot-2186: sysDictionaryPageState fail-closed (chi tiết ở
+  // dot2186-partial-fix139.test.ts) — không còn lọc dòng rác/lùi
+  // total/suy lại totalPages/ẩn count như dot-2107.
+  it('sysDictionaryPageState payload đúng spec giữ, dòng rác/totalPages lệch -> null', () => {
+    const ok = {
+      ok: true,
+      data: [{ type: 'XT_YP_TSSX', itemCount: 5 }],
+      total: 61,
+      count: 1,
+      totalPages: 5,
+      page: 5,
+      pageSize: 15,
+      typeCount: 72,
+      itemCount: 388,
+    };
+    expect(sysDictionaryPageState(ok, 5, 15, null)).toMatchObject({ total: 61, totalPages: 5 });
+    expect(
+      sysDictionaryPageState({ ...ok, data: [{ type: 'XT_YP_TSSX', itemCount: 5 }, null], count: 2 }, 5, 15, null),
+    ).toBeNull();
+    expect(sysDictionaryPageState({ ...ok, totalPages: 999 }, 5, 15, null)).toBeNull();
   });
 
-  it('sysDictionary total hỏng lùi dòng, tin totalPages thật; count rác undefined', () => {
+  it('sysDictionary total/count hỏng -> null, không lùi về số dòng', () => {
+    const ok = {
+      ok: true,
+      data: [{ type: 'A', itemCount: 1 }],
+      total: 1,
+      count: 1,
+      totalPages: 1,
+      page: 1,
+      pageSize: 15,
+      typeCount: 1,
+      itemCount: 1,
+    };
     for (const bad of [Number.POSITIVE_INFINITY, -3, 1.5, '72', 1e21]) {
-      expect(sysDictionaryPageState([{ type: 'A', itemCount: 1 }], bad, 4)).toMatchObject({
-        total: 1,
-        totalPages: 4,
-      });
-    }
-    expect(sysDictionaryCount(388)).toBe(388);
-    for (const bad of [Number.POSITIVE_INFINITY, -1, 2.5, '388', 1e21, null]) {
-      expect(sysDictionaryCount(bad)).toBeUndefined();
+      expect(sysDictionaryPageState({ ...ok, total: bad }, 1, 15, null)).toBeNull();
+      expect(sysDictionaryPageState({ ...ok, typeCount: bad }, 1, 15, null)).toBeNull();
+      expect(sysDictionaryPageState({ ...ok, itemCount: bad }, 1, 15, null)).toBeNull();
     }
   });
 
