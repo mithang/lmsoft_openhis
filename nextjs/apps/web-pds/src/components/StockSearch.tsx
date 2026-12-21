@@ -82,6 +82,21 @@ const textOrNull = (v: unknown): string | null => identityText(v) || null;
  * mới tin totalPages thật, còn lại totalPages suy từ total.
  * Trả null khi payload không phải object hoặc rows không phải mảng
  * để caller báo lỗi tường minh thay vì bảng rỗng giả.
+ *
+ * dot-2152 (partial-fix106, verify146): pharmacies/notes còn nuốt
+ * payload lạ thành rỗng giả sau dot-2127 — pharmacies không phải
+ * mảng/phần tử rác/thiếu mã/trùng mã bị lọc thành [] rồi select
+ * hiện "Chưa có kho được gán" trong khi bảng vẫn có tồn của kho,
+ * notes lạ bị lọc mất ghi chú giới hạn dữ liệu. Spec đối chiếu:
+ * .NET PDS.API PharmacyDrugStorage/PharmacyDepartmentList SUCCESS
+ * kèm data = GetUserPharmacyDepartmentList (List), BFF
+ * /api/pds/stock ok:true luôn trả pharmacies =
+ * toSelectOptions(...).map({code, name}) (mảng object, code chuỗi
+ * không rỗng đã khử trùng, name chuỗi không rỗng label||value;
+ * user chưa gán kho + không gửi yfbm thì 422, [] chỉ còn khi gửi
+ * yfbm tường minh) và notes mảng 3 chuỗi cố định không rỗng.
+ * Nên pharmacies/notes lệch shape đó là payload hỏng -> null
+ * (caller hiện lỗi), [] pharmacies thật giữ nguyên.
  */
 export function stockPageState(
   raw: unknown,
@@ -123,11 +138,27 @@ export function stockPageState(
   const kho = isRecord(raw.kho)
     ? { code: identityText(raw.kho.code), name: identityText(raw.kho.name) }
     : { code: '', name: '' };
-  const pharmacies = (Array.isArray(raw.pharmacies) ? raw.pharmacies : [])
-    .filter(isRecord)
-    .map((p) => ({ code: identityText(p.code), name: identityText(p.name) }))
-    .filter((p) => p.code !== '')
-    .map((p) => ({ code: p.code, name: p.name || p.code }));
+  // dot-2152: pharmacies/notes fail-closed (xem comment trên) —
+  // không lọc phần tử rác thành danh sách kho/ghi chú rỗng giả.
+  if (!Array.isArray(raw.pharmacies) || !Array.isArray(raw.notes)) return null;
+  if (raw.notes.some((n) => typeof n !== 'string' || n.trim() === '')) return null;
+  const pharmacies: { code: string; name: string }[] = [];
+  const seenPharmacyCodes = new Set<string>();
+  for (const p of raw.pharmacies) {
+    if (!isRecord(p)) return null;
+    const code = identityText(p.code);
+    if (
+      typeof p.code !== 'string' ||
+      code === '' ||
+      seenPharmacyCodes.has(code) ||
+      typeof p.name !== 'string' ||
+      p.name.trim() === ''
+    ) {
+      return null;
+    }
+    seenPharmacyCodes.add(code);
+    pharmacies.push({ code, name: p.name.trim() });
+  }
   const countsRaw = isRecord(raw.counts) ? raw.counts : {};
   const count = (v: unknown): number => safeInt(v, 0) ?? 0;
   return {
@@ -147,9 +178,7 @@ export function stockPageState(
     },
     lowThreshold:
       safeInt(raw.lowThreshold, 0, 10000) ?? safeInt(requestedThreshold, 0, 10000) ?? 10,
-    notes: (Array.isArray(raw.notes) ? raw.notes : [])
-      .filter((n): n is string => typeof n === 'string' && n.trim() !== '')
-      .map((n) => n.trim()),
+    notes: (raw.notes as string[]).map((n) => n.trim()),
   };
 }
 

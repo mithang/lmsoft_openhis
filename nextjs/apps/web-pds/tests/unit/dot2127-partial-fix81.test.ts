@@ -109,20 +109,22 @@ describe('dot-2127 stockPageState (web-pds)', () => {
     });
   });
 
-  it('kho/counts/pharmacies/notes/lowThreshold lệch kiểu không crash render', () => {
+  it('kho/counts/lowThreshold lệch kiểu không crash render', () => {
+    // dot-2152: pharmacies/notes lệch shape nay fail-closed null
+    // (test dot2152-partial-fix106), không còn lọc rác thành rỗng.
     const st = stockPageState(
       page({
         kho: null,
-        pharmacies: [null, { code: { x: 1 }, name: 'Kho rác' }, { code: ' 19 ', name: '' }, 'x'],
+        pharmacies: [{ code: ' 19 ', name: ' Kho 19 ' }],
         counts: { medicinesTotal: '300', stockRows: -1, low: 1.5, zero: Number.POSITIVE_INFINITY },
         lowThreshold: 20000,
-        notes: [' Ghi chú ', '', 5, { x: 1 }, null],
+        notes: [' Ghi chú '],
       }),
       1,
       25,
     );
     expect(st?.kho).toEqual({ code: '', name: '' });
-    expect(st?.pharmacies).toEqual([{ code: '19', name: '19' }]);
+    expect(st?.pharmacies).toEqual([{ code: '19', name: 'Kho 19' }]);
     expect(st?.counts).toEqual({ medicinesTotal: 0, stockRows: 0, low: 0, zero: 0, frozen: 0 });
     expect(st?.lowThreshold).toBe(25);
     expect(st?.notes).toEqual(['Ghi chú']);
