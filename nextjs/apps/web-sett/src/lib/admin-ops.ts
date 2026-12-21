@@ -154,13 +154,35 @@ export function adminOpsEnvelope(organizeId: string) {
 // /api/danh-muc/khoa|khu-benh|khu-theo-khoa 502 tuong minh thay
 // 200 danh muc thieu ma/ten/org gia; [] rong that giu nguyen o
 // tang rows dot-2293. Duong svc getDepartList baseapi.ts
-// (SysDepartmentSchema shared-types) la residual rieng, khong
-// cham vong nay (mau dot-2299 admin/catalog vs dot-2300 svc).
+// (SysDepartmentSchema shared-types) la residual rieng, da dong
+// dot-2330 (mau dot-2299 admin/catalog vs dot-2300 svc).
+// dot-2332 (partial-fix284, verify324; residual verify322/323):
+// DepartmentSchema tren moi khai 13/20 field entity, .strip()
+// nuot creatorCode/createTime/lastModifyTime/lastModifierCode/
+// px/iscz/ybksbm2 khong validate. Spec doi chieu truc tiep:
+// caller getDepartList duoi day -> GetsysDepartList
+// (OrgServiceController.cs:74-83) SUCCESS vo dieu kien
+// Data=List<SysDepartmentEntity> day du 20 field (khong
+// subset/VO), SysDepartmentDmnService.cs:22-25 khong loc zt/org;
+// entity CreatorCode String (cs:61) + CreateTime DateTime
+// (cs:66) non-nullable, LastModifyTime DateTime? (cs:71),
+// LastModifierCode String (cs:76), px Int32? (cs:81), iscz
+// String (cs:101), ybksbm2 String (cs:106). Probe
+// Sys_Department 18 dong ke thua dot-2315..2331:
+// creatorCode/createTime cot NOT NULL null/trang 0/18;
+// lastModifyTime/lastModifierCode null 7/18, px/iscz/ybksbm2
+// null 18/18 (cot YES nullable). Nay creatorCode/createTime
+// reqStr (thieu/null/trang/sai kieu fail-closed),
+// lastModifyTime/lastModifierCode/iscz/ybksbm2
+// strictNullableStr + px nullableInt (null/thieu/trang giu, sai
+// kieu fail) — du 20/20 field; [] rong that, zt='0', strip
+// field la giu nguyen.
 const reqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'chuoi bat buoc khong duoc trang');
 const reqInt = z.number().int().min(-2147483648).max(2147483647);
 const strictNullableStr = z.string().nullable().optional();
+const nullableInt = reqInt.nullable().optional();
 
 /** 1 khoa/phong — GetsysDepartList (field-level dot-2301). */
 export const DepartmentSchema = z
@@ -180,6 +202,14 @@ export const DepartmentSchema = z
     zlks: strictNullableStr,
     mzzybz: reqInt,
     yjbz: z.boolean(),
+    // dot-2332: du 20/20 field entity (spec/probe o tren).
+    creatorCode: reqStr,
+    createTime: reqStr,
+    lastModifyTime: strictNullableStr,
+    lastModifierCode: strictNullableStr,
+    iscz: strictNullableStr,
+    ybksbm2: strictNullableStr,
+    px: nullableInt,
   })
   .strip();
 export type Department = z.infer<typeof DepartmentSchema>;

@@ -21,6 +21,10 @@ const goodDept = {
   id: 'D1', code: 'KS01', name: 'Khoa Noi', organizeId: 'ORG1',
   topOrganizeId: 'ORG1', parentId: null, py: 'NK', zt: '1',
   ybksbm: null, zxks: '1', zlks: '1', mzzybz: 0, yjbz: false,
+  // dot-2332: du 20/20 field entity (creatorCode/createTime NOT NULL).
+  creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
+  lastModifyTime: null, lastModifierCode: null, px: null,
+  iscz: null, ybksbm2: null,
 };
 const goodArea = {
   bqId: 1, bqCode: 'BQ1', bqmc: 'Khu 1', organizeId: 'ORG1', py: 'K1', zt: '1',

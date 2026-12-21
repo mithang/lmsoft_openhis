@@ -29,11 +29,17 @@ describe('dot-1764 catalogue allowlist strip (schema đã khai trong repo)', () 
       id: 'D1', code: 'KS01', name: 'Khoa Noi', organizeId: 'ORG1',
       topOrganizeId: 'ORG1', parentId: null, py: 'NK', zt: '1',
       ybksbm: 'A04', zxks: '1', zlks: '1', mzzybz: 0, yjbz: false,
+      // dot-2332: du 20/20 field entity da khai.
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
+      lastModifyTime: null, lastModifierCode: null, px: null,
+      iscz: null, ybksbm2: null,
       futureSensitiveField: 'KHONG_DUOC_LO', userPassword: 'HASH_BI_LO',
     }) as Record<string, unknown>;
     expect(Object.keys(parsed).sort()).toEqual([
-      'code', 'id', 'mzzybz', 'name', 'organizeId', 'parentId', 'py',
-      'topOrganizeId', 'ybksbm', 'yjbz', 'zlks', 'zt', 'zxks',
+      'code', 'createTime', 'creatorCode', 'id', 'iscz',
+      'lastModifierCode', 'lastModifyTime', 'mzzybz', 'name',
+      'organizeId', 'parentId', 'px', 'py', 'topOrganizeId',
+      'ybksbm', 'ybksbm2', 'yjbz', 'zlks', 'zt', 'zxks',
     ]);
     expect(parsed['code']).toBe('KS01');
   });
