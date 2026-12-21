@@ -15,13 +15,16 @@ describe('dot-2026 vai trò đang giữ Sett (parity User_Roles)', () => {
     expect(parseHeldRoles([
       { Id: 'ur1', UserId: 'u1', RoleId: 'r1', roleName: 'Quản trị', roleCode: 'ADMIN' },
       { Id: 'ur2', UserId: 'u1', RoleId: 'r2', roleName: null, roleCode: null },
-      { Id: 'ur3', UserId: 'u1', RoleId: 'r1', roleName: 'Trùng', roleCode: 'X' },
-      { Id: 'ur4', UserId: 'u1', RoleId: '', roleName: 'Thiếu', roleCode: null },
-      null,
+      { Id: 'ur3', UserId: 'u1', RoleId: 'r1', roleName: 'Quản trị', roleCode: 'ADMIN' },
     ])).toEqual([
       { id: 'r1', name: 'Quản trị', code: 'ADMIN' },
       { id: 'r2', name: 'Vai trò r2 (đã tắt hoặc thiếu tên)', code: null },
     ]);
-    expect(parseHeldRoles(undefined)).toEqual([]);
+    // dot-2161: dòng hỏng/data lạ không còn bị nuốt thành []/thiếu giả.
+    expect(parseHeldRoles([
+      { Id: 'ur4', UserId: 'u1', RoleId: '', roleName: 'Thiếu', roleCode: null },
+    ])).toBeNull();
+    expect(parseHeldRoles([null])).toBeNull();
+    expect(parseHeldRoles(undefined)).toBeNull();
   });
 });
