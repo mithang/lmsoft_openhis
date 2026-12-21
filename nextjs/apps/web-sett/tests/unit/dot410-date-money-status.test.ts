@@ -33,9 +33,11 @@ describe('dot-410 ngày/tiền/trạng thái', () => {
     expect(read('web-base-hosp/src/components/NoticeCenter.tsx')).toContain(
       "cellText(n.CreateTime, 'CreateTime')",
     );
-    expect(read('web-base-web/src/components/DetailGroups.tsx')).toContain(
-      'return formatCellValue(v, key);',
-    );
+    // dot-2141: dot-2054 guard bool/số/chuỗi trước formatCellValue theo
+    // khóa (object/rác -> '—'), không còn return trần một dòng.
+    const detail = read('web-base-web/src/components/DetailGroups.tsx');
+    expect(detail).toContain('return Number.isFinite(v) ? formatCellValue(v, key) :');
+    expect(detail).toContain('return formatCellValue(t, key);');
     const med = read('web-base-web/src/app/danh-muc-thuoc/[ypCode]/page.tsx');
     expect(med).toContain("fmtDetail(row.zt, 'zt')");
     expect(med).toContain("fmtDetail(row.lsj, 'lsj')");

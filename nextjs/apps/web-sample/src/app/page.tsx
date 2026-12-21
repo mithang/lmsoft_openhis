@@ -4,7 +4,7 @@ import { AppAlert } from '@his-next/ui-web';
 import { AppCard } from '@his-next/ui-web';
 import { AppTable } from '@his-next/ui-web';
 import { ErrorState } from '@his-next/ui-web';
-import { formatNumber } from '@his-next/i18n';
+import { formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getDrugFormulationUsageList, getMediUsageList, getMenuList, getOrgList, getSysUserPage } from '@/lib/baseapi';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { intParamOf } from '@/lib/int-param';
@@ -56,11 +56,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
   const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
 
+  // dot-2141: chi tiết lỗi qua friendlyErrorMessage như các cổng khác —
+  // String(reason) hiện 'Error: ...' tiếng Anh thô / '[object Object]'.
   const gated: { name: string; endpoint: string; status: string; detail: string }[] = [
-    { name: 'Tổ chức', endpoint: 'Danh sách tổ chức từ hệ thống gốc', status: orgRes.status, detail: orgRes.status === 'rejected' ? String(orgRes.reason) : `${orgRes.value.length} tổ chức` },
-    { name: 'Khoa / Phòng', endpoint: 'Danh mục khoa từ hệ thống gốc', status: deptRes.status, detail: deptRes.status === 'rejected' ? String(deptRes.reason) : `${deptRes.value.length} khoa` },
-    { name: 'Người dùng', endpoint: 'Danh sách người dùng từ hệ thống gốc', status: userRes.status, detail: userRes.status === 'rejected' ? String(userRes.reason) : `${userRes.value.total} người dùng` },
-    { name: 'Menu theo vai trò', endpoint: 'Menu hệ thống từ hệ thống gốc', status: menuRes.status, detail: menuRes.status === 'rejected' ? String(menuRes.reason) : `${menuRes.value.length} mục` },
+    { name: 'Tổ chức', endpoint: 'Danh sách tổ chức từ hệ thống gốc', status: orgRes.status, detail: orgRes.status === 'rejected' ? friendlyErrorMessage(orgRes.reason, 'Không tải được dữ liệu từ hệ thống gốc') : `${orgRes.value.length} tổ chức` },
+    { name: 'Khoa / Phòng', endpoint: 'Danh mục khoa từ hệ thống gốc', status: deptRes.status, detail: deptRes.status === 'rejected' ? friendlyErrorMessage(deptRes.reason, 'Không tải được dữ liệu từ hệ thống gốc') : `${deptRes.value.length} khoa` },
+    { name: 'Người dùng', endpoint: 'Danh sách người dùng từ hệ thống gốc', status: userRes.status, detail: userRes.status === 'rejected' ? friendlyErrorMessage(userRes.reason, 'Không tải được dữ liệu từ hệ thống gốc') : `${userRes.value.total} người dùng` },
+    { name: 'Menu theo vai trò', endpoint: 'Menu hệ thống từ hệ thống gốc', status: menuRes.status, detail: menuRes.status === 'rejected' ? friendlyErrorMessage(menuRes.reason, 'Không tải được dữ liệu từ hệ thống gốc') : `${menuRes.value.length} mục` },
   ];
 
   return (

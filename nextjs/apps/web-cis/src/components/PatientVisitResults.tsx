@@ -13,12 +13,8 @@ import {
   PATIENT_VISIT_PAGE_SIZE,
   patientVisitHasNext,
   patientVisitRows,
+  patientVisitTimeText,
 } from '@/lib/patient-visit';
-
-function visitTime(row: Record<string, unknown>): string {
-  const raw = firstNonBlank(row.sj, row.ghsj, row.zlkssj, row.ryrq);
-  return raw ? raw.replace('T', ' ').slice(0, 16) : '—';
-}
 
 export function PatientVisitResults({
   data,
@@ -87,7 +83,7 @@ export function PatientVisitResults({
                 <td className="px-3 py-2">{displayText(row.kh)}</td>
                 <td className="px-3 py-2">{displayText(firstNonBlank(row.mzzyh, row.mzh, row.zyh))}</td>
                 <td className="px-3 py-2">{displayText(firstNonBlank(row.ksmc, row.ghksmc))}</td>
-                <td className="px-3 py-2">{visitTime(row)}</td>
+                <td className="px-3 py-2">{patientVisitTimeText(row)}</td>
                 <td className="px-3 py-2">{displayText(row.jzlxmc)}</td>
                 <td className="px-3 py-2">{displayText(row.jsztmc)}</td>
               </tr>
