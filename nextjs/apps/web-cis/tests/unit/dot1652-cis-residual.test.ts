@@ -331,9 +331,9 @@ describe('dot-1652 identity/schema kiểu số-chuỗi', () => {
     expect(WardDeptRelationSchema.parse({ ks: 1, bq: 2 }).ks).toBe('1');
     expect(NationSchema.parse({ mzId: '5', mzCode: 6 }).mzId).toBe(5);
     expect(StaffDutySchema.parse({ dutyCode: 7 }).dutyCode).toBe('7');
-    const depart = DepartSchema.parse({ code: 8, mzzybz: '1', yjbz: 1 });
-    expect(depart.code).toBe('8');
-    expect(depart.mzzybz).toBe(1);
-    expect(depart.yjbz).toBe(true);
+    // dot-2316: DepartSchema catalog strict theo spec .NET
+    // (code String/mzzybz Int32/yjbz Boolean NOT NULL) — lệch
+    // kiểu fail-closed thay vì ép kiểu như dot-1652.
+    expect(DepartSchema.safeParse({ code: 8, mzzybz: '1', yjbz: 1 }).success).toBe(false);
   });
 });

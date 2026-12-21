@@ -30,10 +30,13 @@ const src = (rel: string) =>
 
 describe('dot-1767 looseStr/nullableStr object không vỡ danh sách', () => {
   it('catalog/base/users/ward: object/mảng thành null, vô hướng giữ nguyên', () => {
-    expect(DepartSchema.parse({ zt: {}, px: [], zxks: { a: 1 } }).zt).toBeNull();
-    expect(DepartSchema.parse({ zt: 1 }).zt).toBe(1);
-    expect(DepartSchema.parse({ zt: true }).zt).toBe(true);
-    expect(DepartSchema.parse({ zt: NaN }).zt).toBeNull();
+    // dot-2316: DepartSchema catalog strict theo spec .NET
+    // (zt String NOT NULL, px Int32? nullable) — sai kiểu
+    // fail-closed thay vì looseStr nuốt thành null/giữ vô hướng.
+    expect(DepartSchema.safeParse({ zt: {}, px: [], zxks: { a: 1 } }).success).toBe(false);
+    expect(DepartSchema.safeParse({ zt: 1 }).success).toBe(false);
+    expect(DepartSchema.safeParse({ zt: true }).success).toBe(false);
+    expect(DepartSchema.safeParse({ zt: NaN }).success).toBe(false);
     expect(NationSchema.parse({ zt: [] }).zt).toBeNull();
     expect(SysUserRowSchema.parse({ zt: {} }).zt).toBeNull();
     expect(PatiAreaSchema.parse({ zt: ['1'] }).zt).toBeNull();

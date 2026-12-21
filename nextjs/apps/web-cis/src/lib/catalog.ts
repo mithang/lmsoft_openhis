@@ -9,7 +9,6 @@ import { authCenterUrl } from './env';
 import { getSession, SESSION_COOKIE } from './session';
 import { tokenCacheExpiresAtMs } from './user-token';
 import { stripCisSensitive } from './cis-sensitive';
-import { normalizeOptBool, parseDecimalNumber } from './text-normalize';
 
 /**
  * Danh mục dùng chung chỉ-đọc — dot-112 (#124, CIS), mở rộng dot-55 (#60).
@@ -26,9 +25,9 @@ import { normalizeOptBool, parseDecimalNumber } from './text-normalize';
  * trong bộ nhớ (cache in-memory theo `exp`), KHÔNG ghi file/log/commit.
  *
  * Nguồn field: `~/workspace/goals/openhis-local-runtime-and-role-screenshots/hidden_files/dot-112-probe/112-sample-rows.json`
- * (dòng thật probe sống 2026-12-13). Mọi schema đều lỏng (field optional +
- * `.passthrough()`): vendor có thể trả null ở bất kỳ cột nào, và `zt` lúc
- * là `"1"` (string) lúc là số — schema không được vỡ vì một field.
+ * (dòng thật probe sống 2026-12-13). DepartSchema đã siết field-level
+ * strict theo spec .NET + probe cột DB ở dot-2316 (xem khối đối chiếu
+ * trước DepartSchema), vẫn `.passthrough()` field lạ vendor thêm.
  *
  * Envelope gửi BaseAPI: `{AppId:"His.NextJS", Timestamp ISO8601, OrganizeId?, Data?}`.
  * KHÔNG để client tự truyền OrganizeId/UserId — chỉ lấy từ session
@@ -86,74 +85,71 @@ export async function getCatalogAppToken(): Promise<string> {
   }
 }
 
-/* ---- Kiểu lỏng dùng chung: string/number/bool đều chấp nhận, null OK ---- */
-// dot-1767: zt/px/kflb... object/mảng từng ném vỡ cả danh sách vì
-// 1 dòng (union chỉ string/number/boolean, sót sau optStr dot-1756);
-// giữ nguyên vô hướng string/số hữu hạn/boolean/null như cũ (test cũ
-// khóa zt số giữ số), sai kiểu thành null như thiếu.
-const looseStr = z
-  .unknown()
-  .optional()
-  .transform(
-    (v): string | number | boolean | null | undefined =>
-      v === undefined ||
-      v === null ||
-      typeof v === 'string' ||
-      typeof v === 'boolean' ||
-      (typeof v === 'number' && Number.isFinite(v))
-        ? (v as string | number | boolean | null | undefined)
-        : null,
-  );
-// dot-1652: code/id khoa số, mzzybz chuỗi số, yjbz 1/0 từng vỡ
-// parse cả danh sách khoa vì 1 dòng.
-const optStr = z
-  .unknown()
-  .optional()
-  .transform((v) =>
-    // dot-1756: mã/tên object/mảng từng ném vỡ cả danh sách vì 1
-    // dòng (union chỉ string/number/boolean); sai kiểu thành thiếu
-    // như boolean dot-1662, không hiện '[object Object]'.
-    typeof v === 'string' ||
-          (typeof v === 'number' && Number.isFinite(v))
-        ? String(v)
-        : null,
-  );
-const optNum = z
-  .unknown()
-  .optional()
-  .transform((v) => {
-    // dot-1756: '+5'/'.5'/'5.' là số thật như normalizeNumericCode
-    // dot-1743; boolean/object/mảng thành null thay vì ném vỡ.
-    return parseDecimalNumber(v);
-  });
-const optBool = z
-  .unknown()
-  .optional()
-  .transform((v) => normalizeOptBool(v));
+/* ---- Kiểu strict field-level cho DepartSchema (dot-2316) ---- */
+// dot-2316 (partial-fix268, verify308; đóng residual catalog
+// DepartSchema lỏng mà dot-2306 svc để lại, cùng họ dot-2315
+// web-base-web): đường catalog /api/danh-muc/khoa gọi CÙNG
+// endpoint GetsysDepartList (OrgServiceController.cs:74-83,
+// OrganizeId trắng -> FAIL, còn lại SUCCESS vô điều kiện,
+// Data=List<SysDepartmentEntity> đầy đủ field, không
+// subset/VO/LEFT JOIN) -> SysDepartmentDmnService.GetList
+// (cs:22-25) -> FindAllWithAttr không lọc zt/OrganizeId.
+// Entity SysDepartmentEntity.cs (Center): Id/OrganizeId/
+// TopOrganizeId/Name/Code/zt/CreatorCode String non-nullable
+// (cs:16,21,26,36,41,86,61), mzzybz Int32 (cs:51), yjbz
+// Boolean (cs:56), CreateTime DateTime non-nullable (cs:66);
+// ParentId/py/zxks/ybksbm/zlks/iscz/ybksbm2/LastModifierCode
+// String (cs:31,46,91,96,111,101,106,76), LastModifyTime
+// DateTime? (cs:71), px Int32? (cs:81). Probe SELECT
+// read-only 2026-12-21 (NewtouchHIS_Base.dbo.Sys_Department,
+// 18 dòng, 18 zt='1'): cột NOT NULL Id/OrganizeId/
+// TopOrganizeId/Name/Code/zt/CreatorCode/CreateTime + mzzybz
+// tinyint + yjbz bit, null/trắng 0/18 ở field chuỗi bắt buộc;
+// cột YES nullable ParentId (null 18/18), py (null 0),
+// LastModifyTime/LastModifierCode (null 7/18), px (null
+// 18/18), zxks (null 0), ybksbm (null 1/18), iscz/ybksbm2
+// (null 18/18), zlks (null 0) nên không siết req dù probe 0
+// null. Trước sửa mọi field qua optStr/optNum/optBool/
+// looseStr (dot-1652/1756/1767 nuốt sai kiểu thành null):
+// dòng {}/all-null/thiếu/trắng/sai kiểu ở field bắt buộc vẫn
+// qua thành khoa thiếu danh tính giả 200 (filterByOrg còn giữ
+// dòng không org). Nay reqStr/reqInt/boolean field NOT NULL
+// đã chứng minh, strictNullableStr/nullableInt field cột
+// nullable (null/thiếu/trắng giữ nguyên, sai kiểu fail); lệch
+// spec ném BAD_SCHEMA -> route catalogError 502 tường minh;
+// [] rỗng thật giữ nguyên, zt='0' hợp lệ vì service không
+// lọc zt. Cột DB ngoài entity (ksdh/ksxx/UploadYB/RevokeYB)
+// không khai — passthrough giữ nguyên, residual ghi report.
+const departReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field khoa bắt buộc không được trắng');
+const departReqInt = z.number().int().min(-2147483648).max(2147483647);
+const departStrictNullableStr = z.string().nullable().optional();
+const departNullableInt = departReqInt.nullable().optional();
 
 /** Khoa — GetsysDepartList, 18 dòng probe (17 org demo + 1 org khác). */
 export const DepartSchema = z
   .object({
-    id: optStr,
-    organizeId: optStr,
-    topOrganizeId: optStr,
-    parentId: optStr,
-    name: optStr,
-    code: optStr,
-    py: optStr,
-    mzzybz: optNum,
-    yjbz: optBool,
-    creatorCode: optStr,
-    createTime: optStr,
-    lastModifyTime: optStr,
-    lastModifierCode: optStr,
-    px: looseStr,
-    zt: looseStr,
-    zxks: looseStr,
-    ybksbm: optStr,
-    iscz: looseStr,
-    ybksbm2: optStr,
-    zlks: looseStr,
+    id: departReqStr,
+    organizeId: departReqStr,
+    topOrganizeId: departReqStr,
+    parentId: departStrictNullableStr,
+    name: departReqStr,
+    code: departReqStr,
+    py: departStrictNullableStr,
+    mzzybz: departReqInt,
+    yjbz: z.boolean(),
+    creatorCode: departReqStr,
+    createTime: departReqStr,
+    lastModifyTime: departStrictNullableStr,
+    lastModifierCode: departStrictNullableStr,
+    px: departNullableInt,
+    zt: departReqStr,
+    zxks: departStrictNullableStr,
+    ybksbm: departStrictNullableStr,
+    iscz: departStrictNullableStr,
+    ybksbm2: departStrictNullableStr,
+    zlks: departStrictNullableStr,
   })
   .passthrough();
 export type Depart = z.infer<typeof DepartSchema>;
@@ -280,7 +276,8 @@ export interface CatalogCall {
  * Trước đây .nullable() + rows ?? [] biến SUCCESS lệch spec
  * thành danh mục rỗng giả; nay Data null/thiếu/không mảng/dòng
  * rác ném lỗi để route trả 502 tường minh qua catalogError.
- * Rỗng thật [] và field nullable/optional của rowSchema giữ nguyên.
+ * Rỗng thật [] và field nullable/optional của rowSchema giữ nguyên
+ * (DepartSchema siết field-level riêng ở dot-2316).
  */
 export async function fetchCatalog<T>(
   operator: OperatorModel,

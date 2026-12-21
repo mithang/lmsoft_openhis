@@ -22,7 +22,18 @@ import { WardDeptRelationSchema } from '@/lib/ward-bed';
 // SqlQueryAsync, SugarRepository.cs:466,497,571), rỗng thật [].
 // Khác menu (Data=null+SUCCESS rỗng thật) — menu giữ nullable.
 const CASES: Array<[string, Parameters<typeof baseApiTypedRows>[0], unknown]> = [
-  ['GetsysDepartList', DepartSchema, { id: 'd1', code: 'K01', name: 'Khoa 1', zt: '1' }],
+  // dot-2316: dòng khoa đúng spec đầy đủ field NOT NULL
+  // (DepartSchema catalog siết field-level partial-fix268).
+  [
+    'GetsysDepartList',
+    DepartSchema,
+    {
+      id: 'd1', code: 'K01', name: 'Khoa 1', zt: '1',
+      organizeId: 'org-a', topOrganizeId: 'org-top',
+      mzzybz: 0, yjbz: false, creatorCode: '000000',
+      createTime: '2024-03-28T15:11:22.477', px: null,
+    },
+  ],
   ['GetsysStaffDutyList', StaffDutySchema, { staffGh: '0001', dutyCode: 'BS', zt: '1' }],
   ['GetsysNationList', NationSchema, { mzCode: '01', mzmc: 'Kinh', zt: null }],
   ['GetsysNationalityList', NationalitySchema, { gjId: 1, gjCode: 'VN', gjmc: 'Viet Nam' }],
@@ -32,11 +43,13 @@ const CASES: Array<[string, Parameters<typeof baseApiTypedRows>[0], unknown]> = 
 
 describe('dot-2289 web-cis fetchCatalog fail-closed (partial-fix241)', () => {
   it('rỗng thật [] + dòng đúng spec (field nullable thật) pass cả 6', () => {
-    for (const [, schema, row] of CASES) {
+    for (const [name, schema, row] of CASES) {
       const rows = baseApiTypedRows(schema);
       expect(rows.parse([])).toEqual([]);
       expect(rows.safeParse([row]).success).toBe(true);
-      expect(rows.safeParse([{}]).success).toBe(true);
+      // dot-2316: riêng khoa [{}] fail-closed field-level;
+      // 5 schema còn lại field nullable giữ nguyên vòng này.
+      expect(rows.safeParse([{}]).success).toBe(name !== 'GetsysDepartList');
     }
   });
 
