@@ -8,12 +8,15 @@ import {
   MedRecordTreeSchema,
   MedicalHomeSchema,
   MedicalPatientSchema,
+  typedRows,
   type BlmbRecord,
   type MedDiag,
   type MedRecordTreeNode,
   type MedicalPatient,
   type PatientQuery,
 } from './emr-record';
+
+export { typedRows };
 
 
 /**
@@ -167,7 +170,7 @@ export const BllxTreeRecordSchema = z
   })
   .passthrough();
 export type BllxTreeRecord = z.infer<typeof BllxTreeRecordSchema>;
-export const BllxTreeDataSchema = z.object({ bllxmbRecord: z.array(BllxTreeRecordSchema) }).passthrough();
+export const BllxTreeDataSchema = z.object({ bllxmbRecord: typedRows(BllxTreeRecordSchema) }).passthrough();
 
 /** Loại bệnh án — bllxRecord 6 dòng. */
 export const BllxRecordSchema = z
@@ -177,7 +180,7 @@ export const BllxRecordSchema = z
   })
   .passthrough();
 export type BllxRecord = z.infer<typeof BllxRecordSchema>;
-export const BllxDataSchema = z.object({ bllxRecord: z.array(BllxRecordSchema) }).passthrough();
+export const BllxDataSchema = z.object({ bllxRecord: typedRows(BllxRecordSchema) }).passthrough();
 
 /**
  * Y lệnh bệnh nhân (dot-134 #147) — copy nguyên DoctorAdviceSchema MRQC
@@ -221,21 +224,21 @@ export async function getDoctorAdviceRecord(
   return callManage(
     '/api/MedicalDoctorsAdvice/GetDoctorAdviceRecore',
     { zyh, yzlx },
-    z.array(DoctorAdviceSchema),
+    typedRows(DoctorAdviceSchema),
     organizeId,
   );
 }
 
 export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
-  return callManage('/api/lis/HisDoctorQuery', {}, z.array(HisDoctorSchema), organizeId);
+  return callManage('/api/lis/HisDoctorQuery', {}, typedRows(HisDoctorSchema), organizeId);
 }
 
 export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]> {
-  return callManage('/api/lis/HisDiagnoseQuery', {}, z.array(HisDiagnoseSchema), organizeId);
+  return callManage('/api/lis/HisDiagnoseQuery', {}, typedRows(HisDiagnoseSchema), organizeId);
 }
 
 export async function getHisOperation(organizeId: string): Promise<HisOperation[]> {
-  return callManage('/api/lis/HisOperationQuery', {}, z.array(HisOperationSchema), organizeId);
+  return callManage('/api/lis/HisOperationQuery', {}, typedRows(HisOperationSchema), organizeId);
 }
 
 export async function getBllxTreeRecord(organizeId: string): Promise<BllxTreeRecord[]> {
@@ -292,15 +295,15 @@ export async function getCachedFullList<T>(key: string, loader: () => Promise<T[
 /** Bệnh án EMR chỉ-đọc (dot-144 parity) — xem lib/emr-record.ts. */
 
 export async function getMedicalPatients(q: PatientQuery, organizeId: string): Promise<MedicalPatient[]> {
-  return callManage('/api/MedicalBl/MedicalCenterPatInfo', q, z.array(MedicalPatientSchema), organizeId);
+  return callManage('/api/MedicalBl/MedicalCenterPatInfo', q, typedRows(MedicalPatientSchema), organizeId);
 }
 
 export async function getMedicalDiaglist(zyh: string, organizeId: string): Promise<MedDiag[]> {
-  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh }, z.array(MedDiagSchema), organizeId);
+  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh }, typedRows(MedDiagSchema), organizeId);
 }
 
 export async function getMedicalBlwsTree(zyh: string, organizeId: string): Promise<MedRecordTreeNode[]> {
-  return callManage('/api/MedicalBl/MedicalCenterBlwsTree', { zyh }, z.array(MedRecordTreeSchema), organizeId);
+  return callManage('/api/MedicalBl/MedicalCenterBlwsTree', { zyh }, typedRows(MedRecordTreeSchema), organizeId);
 }
 
 export async function getMedicalTemplates(organizeId: string): Promise<BlmbRecord[]> {
@@ -354,7 +357,7 @@ export async function getMrqcScore(
   return callManage(
     '/api/MRQCScore/GetMrqcScore',
     { orgId: organizeId, zyh, bllxId },
-    z.array(MrqcScoreSchema),
+    typedRows(MrqcScoreSchema),
     organizeId,
   );
 }

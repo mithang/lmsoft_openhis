@@ -3,6 +3,7 @@ import { ApiClient } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import { authCenterUrl, baseApiUrl } from './env';
 import { DepartmentSchema, type Department } from './catalog';
+import { baseApiTypedRows } from './baseapi';
 
 /**
  * Client BFF gọi BaseAPI 7001 lấy danh mục khoa — dot-118 #129, CHỈ ĐỌC.
@@ -83,7 +84,7 @@ export async function getDepartList(organizeId: string): Promise<Department[]> {
   const rows = await baseClient().post<Department[] | null>(
     '/api/organize/GetsysDepartList',
     catalogEnvelope(organizeId),
-    z.array(DepartmentSchema).nullable(),
+    baseApiTypedRows(DepartmentSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

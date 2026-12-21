@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import { authCenterUrl, baseApiUrl, settApiUrl } from './env';
+import { baseApiTypedRows } from './baseapi';
 
 /**
  * Client BFF cho sơ đồ giường — dot-78 (#78, portal Base HOSP), CHỈ ĐỌC.
@@ -196,7 +197,7 @@ export async function getPatiAreas(organizeId: string): Promise<PatiArea[]> {
   const rows = await baseClient().post<PatiArea[] | null>(
     '/api/organize/GetsysPatiAreaList',
     wardBedEnvelope(organizeId),
-    z.array(PatiAreaSchema).nullable(),
+    baseApiTypedRows(PatiAreaSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -208,7 +209,7 @@ export async function getWardDeptRelations(organizeId: string): Promise<WardDept
   const rows = await baseClient().post<WardDeptRelation[] | null>(
     '/api/organize/GetsysWardDeptRelation',
     wardBedEnvelope(organizeId),
-    z.array(WardDeptRelationSchema).nullable(),
+    baseApiTypedRows(WardDeptRelationSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

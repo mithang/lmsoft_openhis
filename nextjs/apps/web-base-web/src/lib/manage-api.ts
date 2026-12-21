@@ -161,6 +161,30 @@ const nullableNum = z
         : null,
   );
 
+// dot-2120: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
+// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc ném vỡ cả danh
+// sách, trong khi baseApiTypedRows (dot-2118) đã lọc dòng rác cho
+// BaseAPI. Spec backend các endpoint dùng helper này đều
+// List<Entity/VO>/IList/PageResponseRow<List<...>> (đối chiếu trực
+// tiếp controller/domain .NET, xem test dot2120) — dòng hợp lệ giữ
+// nguyên output schema cũ, dòng rác bị bỏ, không bịa danh tính;
+// data không phải mảng vẫn fail-closed, .nullable()/.optional()
+// giữ nguyên, mảng có dòng mà 0 dòng hợp lệ fail-closed thay vì
+// rỗng giả (mẫu dot-2117/dot-2119).
+export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return z.array(z.unknown()).transform((rows, ctx): T[] => {
+    const valid = rows.flatMap((r) => {
+      const parsed = rowSchema.safeParse(r);
+      return parsed.success ? [parsed.data] : [];
+    });
+    if (rows.length > 0 && valid.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
+      return z.NEVER;
+    }
+    return valid;
+  });
+}
+
 /** Nhóm thu phí — ep1-charge-category.json (57 dòng, SysChargeCategoryEntity/xt_sfdl). */
 export const ChargeCategorySchema = z
   .object({
@@ -260,10 +284,10 @@ export const ChargeItemSchema = z
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
 /** Trang phân trang `OLPagination<T>`: `{rows, total}` (limit != 0 bắt buộc). */
-export const MedicinePageSchema = z.object({ rows: z.array(MedicineSchema), total: z.number().int().nonnegative() }).passthrough();
+export const MedicinePageSchema = z.object({ rows: typedRows(MedicineSchema), total: z.number().int().nonnegative() }).passthrough();
 export type MedicinePage = z.infer<typeof MedicinePageSchema>;
 export const ChargeItemPageSchema = z
-  .object({ rows: z.array(ChargeItemSchema), total: z.number().int().nonnegative() })
+  .object({ rows: typedRows(ChargeItemSchema), total: z.number().int().nonnegative() })
   .passthrough();
 export type ChargeItemPage = z.infer<typeof ChargeItemPageSchema>;
 
@@ -297,7 +321,7 @@ export async function getMedicineByCode(ypCode: string, organizeId: string): Pro
   const rows = await callManage(
     '/api/BaseData/GetMedicineList',
     { ypdm: ypCode },
-    z.array(MedicineSchema),
+    typedRows(MedicineSchema),
     organizeId,
   );
   return rows.find((r) => r.ypCode === ypCode) ?? rows[0] ?? null;
@@ -308,7 +332,7 @@ export async function getChargeCategory(keyword: string, organizeId: string): Pr
   return callManage(
     '/api/BaseData/GetChargeCategory',
     keyword ? { keyword } : {},
-    z.array(ChargeCategorySchema),
+    typedRows(ChargeCategorySchema),
     organizeId,
   );
 }
@@ -404,7 +428,7 @@ export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]>
   const rows = await manageClient().post(
     '/api/lis/HisDiagnoseQuery',
     manageEnvelope({}, organizeId),
-    z.array(HisDiagnoseSchema),
+    typedRows(HisDiagnoseSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -448,6 +472,6 @@ export type SysOrg = z.infer<typeof SysOrgSchema>;
 
 /** Danh sách cơ sở y tế từ 8016 (1 dòng probe dot-124). */
 export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
-  const rows = await callManage('/api/SysOrg/GetOrgList', {}, z.array(SysOrgSchema), organizeId);
+  const rows = await callManage('/api/SysOrg/GetOrgList', {}, typedRows(SysOrgSchema), organizeId);
   return rows ?? [];
 }

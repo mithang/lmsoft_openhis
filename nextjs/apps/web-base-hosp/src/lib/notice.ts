@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ApiClient, ApiError } from '@his-next/api-client';
 import { manageApiUrl } from './env';
-import { getAppToken, manageEnvelope } from './manage-api';
+import { getAppToken, manageEnvelope, typedRows } from './manage-api';
 
 /**
  * Thông báo hệ thống chỉ-đọc — dot-130 #143 (research-17 mục 2).
@@ -156,7 +156,7 @@ async function postMsgQueue<T>(
 /** Nhóm thông báo thật; vendor trả 40004 khi 0 nhóm → danh sách rỗng trung thực. */
 export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]> {
   try {
-    const rows = await postMsgQueue('GetNoticeGroup', z.array(NoticeGroupSchema).nullable(), organizeId);
+    const rows = await postMsgQueue('GetNoticeGroup', typedRows(NoticeGroupSchema).nullable(), organizeId);
     return normalizeNoticeGroups(rows);
   } catch (e) {
     if (isNoDataError(e)) return [];
@@ -167,7 +167,7 @@ export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]
 /** Hộp tin thật; 40004 (rỗng) → [] trung thực, lỗi khác ném lên cho BFF trả 502. */
 export async function getNoticeInbox(organizeId: string): Promise<NoticeItem[]> {
   try {
-    const rows = await postMsgQueue('NoticeQuery', z.array(NoticeItemSchema).nullable(), organizeId);
+    const rows = await postMsgQueue('NoticeQuery', typedRows(NoticeItemSchema).nullable(), organizeId);
     return normalizeNoticeItems(rows);
   } catch (e) {
     if (isNoDataError(e)) return [];

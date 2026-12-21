@@ -168,6 +168,30 @@ const optNum = z
         : null,
   );
 
+// dot-2120: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
+// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc ném vỡ cả danh
+// sách, trong khi baseApiTypedRows (dot-2118) đã lọc dòng rác cho
+// BaseAPI. Spec backend các endpoint dùng helper này đều
+// List<Entity/VO>/IList/PageResponseRow<List<...>> (đối chiếu trực
+// tiếp controller/domain .NET, xem test dot2120) — dòng hợp lệ giữ
+// nguyên output schema cũ, dòng rác bị bỏ, không bịa danh tính;
+// data không phải mảng vẫn fail-closed, .nullable()/.optional()
+// giữ nguyên, mảng có dòng mà 0 dòng hợp lệ fail-closed thay vì
+// rỗng giả (mẫu dot-2117/dot-2119).
+export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return z.array(z.unknown()).transform((rows, ctx): T[] => {
+    const valid = rows.flatMap((r) => {
+      const parsed = rowSchema.safeParse(r);
+      return parsed.success ? [parsed.data] : [];
+    });
+    if (rows.length > 0 && valid.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
+      return z.NEVER;
+    }
+    return valid;
+  });
+}
+
 /** 1 thuốc — SysMedicineVVO, GetMedicineList/GetMedicinePage (300 dòng probe). */
 export const MedicineSchema = z
   .object({
@@ -234,7 +258,7 @@ export const ChargeItemSchema = z
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
 const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
-  z.object({ rows: z.array(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).passthrough();
+  z.object({ rows: typedRows<z.output<T>>(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).passthrough();
 
 export interface CatalogPage<T> {
   rows: T[];
@@ -384,7 +408,7 @@ let cachedCategories: { rows: ChargeCategory[]; fetchedAtMs: number } | null = n
 export async function getChargeCategories(organizeId: string): Promise<ChargeCategory[]> {
   if (cachedCategories && Date.now() - cachedCategories.fetchedAtMs < FULL_LIST_TTL_MS)
     return cachedCategories.rows;
-  const rows = await postManage('GetChargeCategory', {}, z.array(ChargeCategorySchema), organizeId);
+  const rows = await postManage('GetChargeCategory', {}, typedRows(ChargeCategorySchema), organizeId);
   cachedCategories = { rows: rows ?? [], fetchedAtMs: Date.now() };
   return cachedCategories.rows;
 }
@@ -498,7 +522,7 @@ export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]>
   const rows = await manageClient().post(
     '/api/lis/HisDiagnoseQuery',
     manageEnvelope({}, organizeId),
-    z.array(HisDiagnoseSchema),
+    typedRows(HisDiagnoseSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -546,7 +570,7 @@ export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
   const rows = await manageClient().post(
     '/api/SysOrg/GetOrgList',
     manageEnvelope({}, organizeId),
-    z.array(SysOrgSchema),
+    typedRows(SysOrgSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -581,7 +605,7 @@ export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
   const rows = await manageClient().post(
     '/api/lis/HisDoctorQuery',
     manageEnvelope({}, organizeId),
-    z.array(HisDoctorSchema),
+    typedRows(HisDoctorSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
