@@ -132,75 +132,62 @@ export function buildEmrEnvelope(
 export const EmrRowSchema = z.record(z.string(), z.unknown());
 export type EmrRow = z.infer<typeof EmrRowSchema>;
 
-/** List phân trang {rows,total,page,records}; backend trả mảng thuần thì chuẩn hóa. */
-// dot-2076 (mẫu dot-2073/2074/2075): inline nullable cũ ném vỡ cả
-// danh sách/envelope vì 1 field sai kiểu, z.number() còn cho
-// Infinity/NaN lọt thành số giả. Chỉ chuỗi thật (nguyên văn) + số
-// hữu hạn mới thành chuỗi, chỉ số hữu hạn thật mới là số; bool/
-// Infinity/NaN/object/mảng -> null (thiếu), null/thiếu giữ nguyên.
+/**
+ * List phân trang {rows,total,page,records} — dot-2220 fail-closed
+ * (đảo lọc lặng/nâng tổng dot-2076/2108/2114, residual rowsOf
+ * đa-shape). Spec .NET trực tiếp EMR.API EmrController:
+ * - Mọi endpoint paged() (GetMyPatients/GetZbqPatients/
+ *   GetYcqPatients/GetPatList/GetAdvice/GetNursingGrid/GetHljlData/
+ *   GetElementDetail/GetBlctglDiag/GetBlysGrid/GetOutpatientList/
+ *   GetHomePageList) đều `resp.data = Paged(rows, pagination)` =
+ *   {rows,total,page,records} — KHÔNG bao giờ mảng thuần, nên bỏ
+ *   nhánh union mảng + total/page/records bịa theo độ dài mảng.
+ * - Pagination.cs: ctor rows=15/page=1/records=0; Page() chỉ ghi
+ *   page/rows khi >0; domain chỉ gán records=int (QueryWithPage/
+ *   FindList(pagination) ToPageList ref total, controller
+ *   Nursing/Hljl/BlysGrid gán count) — total là getter int>=0
+ *   (records<=0 -> 0, còn lại ceil(records/rows), rows không bao
+ *   giờ null trên đường này). total/page/records lệch int an toàn
+ *   là payload lệch spec, không lùi fallback/nâng Math.max nữa.
+ *   Không chốt chéo records>=rows.length/total>=1: service không
+ *   qua QueryWithPage có thể để records=0/total=0 cạnh dòng thật.
+ * - rows là List/IList<entity|VO> (domain FindList=SqlSugar
+ *   ToList, IQueryable.ToList, Skip/Take.ToList) — phần tử luôn
+ *   object, rỗng thật []; dòng null/số/chuỗi/mảng/bool là lệch
+ *   spec, ném lỗi để BFF trả 502 thay danh sách thiếu dòng giả.
+ */
 const pageCount = z
-  .unknown()
-  .optional()
-  .transform((v): number | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
-        ? v
-        : null,
-  );
+  .number()
+  .int()
+  .min(0)
+  .refine((v) => Number.isSafeInteger(v), 'Số phân trang không đúng định dạng');
 const pageNumber = z
-  .unknown()
-  .optional()
-  .transform((v): number | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'number' && Number.isSafeInteger(v) && v >= 1
-        ? v
-        : null,
-  );
+  .number()
+  .int()
+  .min(1)
+  .refine((v) => Number.isSafeInteger(v), 'Số trang không đúng định dạng');
 
-// dot-2108: dòng null/số/chuỗi/mảng lồng từng ném vỡ cả danh sách
-// (z.record) hoặc crash render — lọc dòng object thật như dot-2104;
-// records 1e21/nhỏ hơn dòng thật, total 0 cạnh dòng thật thành
-// tổng/trang giả nên chốt ở transform dưới.
-const pagedRows = z
-  .array(z.unknown())
-  .transform((rows) =>
-    rows.filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    ),
-  );
+const pagedRows = z.array(EmrRowSchema);
 
 export const EmrPagedSchema = z
-  .union([
-    z
-      .object({
-        rows: pagedRows,
-        total: pageCount,
-        page: pageNumber,
-        records: pageCount,
-      })
-      .passthrough(),
-    pagedRows,
-  ])
-  .transform((v) =>
-    Array.isArray(v)
-      ? { rows: v, total: v.length, page: 1, records: v.length }
-      : {
-          rows: v.rows,
-          total: v.total != null ? Math.max(v.total, v.rows.length > 0 ? 1 : 0) : v.rows.length,
-          page: v.page ?? 1,
-          records: Math.max(v.records ?? v.rows.length, v.rows.length),
-        },
-  );
+  .object({
+    rows: pagedRows,
+    total: pageCount,
+    page: pageNumber,
+    records: pageCount,
+  })
+  .passthrough();
 export type EmrPaged = z.infer<typeof EmrPagedSchema>;
 
-// dot-2114: rows() còn z.array(EmrRowSchema) trần — 1 dòng
-// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi pagedRows
-// (dot-2108) cùng file đã lọc dòng object thật. Dòng gốc là entity
-// object (List<VO> EMR.API); tái dùng pagedRows, data không phải
-// mảng vẫn fail-closed như cũ.
+// dot-2220: rows() cùng invariant List/IList<entity|VO> như trên
+// (GetRecordTree/GetOutRecordTree/GetLisData/GetPacsData/
+// GetNursingPatTree/GetElementTree/GetBlTable/GetBlysList/
+// GetBlysmx/GetTableColumnList/GetRulesBllxTree/GetRulesList/
+// GetRuleItem/GetBlctglTree/GetBlysTree/GetTemplateDuty/
+// GetStaffList/GetPrintCqyz/GetPrintLsyz/GetPrintHljl — ToList/
+// FindList/List<object> cây anonymous, rỗng thật [] kể cả
+// GetTableColumnList bảng ngoài cấu hình List<object>()).
+// Dòng rác fail-closed thay lọc lặng dot-2114.
 export const EmrRowsSchema = pagedRows;
 
 /** Nội dung văn bản/mẫu: {html, meta|template}. */
@@ -467,8 +454,13 @@ export interface HomePageListQuery {
 }
 export const getHomePageList = (q: HomePageListQuery, ctx: EmrCallContext) => paged('GetHomePageList', { ...q }, ctx);
 export const getMainRecord = (zyh: string, ctx: EmrCallContext) => row('GetMainRecord', { zyh }, ctx);
-export const getHomeDiag = (bah: string, zyh: string, ctx: EmrCallContext) => rows('GetHomeDiag', { bah, zyh }, ctx);
-export const getHomeOp = (bah: string, zyh: string, ctx: EmrCallContext) => rows('GetHomeOp', { bah, zyh }, ctx);
+// dot-2220: GetHomeDiag/GetHomeOp backend trả
+// {rows=list,page=1,records=list.Count,total=1} (EmrController.
+// Clinical), không phải mảng thuần — rows() cũ parse mảng luôn
+// fail zod thành 502 dù client rowsOf đã chờ {rows}. Dùng paged()
+// đúng shape gốc; total=1 là tổng số trang như Pagination.total.
+export const getHomeDiag = (bah: string, zyh: string, ctx: EmrCallContext) => paged('GetHomeDiag', { bah, zyh }, ctx);
+export const getHomeOp = (bah: string, zyh: string, ctx: EmrCallContext) => paged('GetHomeOp', { bah, zyh }, ctx);
 export const getSettlement = (zyh: string, ctx: EmrCallContext) => row('GetSettlement', { zyh }, ctx);
 /** dot-160: phí chi tiết khoản mục (GetFormJsonFee gốc) + phí BHYT/quyết toán Sett. */
 export const getPatientFeeDetail = (zyh: string, ctx: EmrCallContext) =>

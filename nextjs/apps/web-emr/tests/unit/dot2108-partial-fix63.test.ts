@@ -29,17 +29,20 @@ describe('dot-2108 emr catalog/paged guard (partial-fix63)', () => {
     expect(catalogListState(null).error).toBe('Không tải được danh mục');
     expect(catalogListState({ ok: false, error: ' Lỗi thật ' }).error).toBe('Lỗi thật');
   });
-  it('paged schema: dòng rác lọc, records/total/page chốt an toàn', () => {
-    const p = EmrPagedSchema.parse({
-      rows: [{ a: 1 }, null, 'x', { a: 2 }], total: 0, page: 1e21, records: 1,
-    });
-    expect(p.rows).toHaveLength(2);
-    expect(p.records).toBe(2);
-    expect(p.total).toBe(1);
-    expect(p.page).toBe(1);
-    const q = EmrPagedSchema.parse({ rows: [{ a: 1 }], total: 1e21, page: 2, records: 1e21 });
-    expect(q).toMatchObject({ total: 1, page: 2, records: 1 });
-    expect(EmrPagedSchema.parse([{ a: 1 }, null]).records).toBe(1);
+  it('paged schema: dòng rác/số hỏng/mảng thuần fail-closed (dot-2220 đảo lọc/nâng)', () => {
+    for (const bad of [
+      { rows: [{ a: 1 }, null, 'x', { a: 2 }], total: 0, page: 1, records: 1 },
+      { rows: [{ a: 1 }], total: 0, page: 1e21, records: 1 },
+      { rows: [{ a: 1 }], total: 1e21, page: 2, records: 1e21 },
+      [{ a: 1 }, null],
+    ]) {
+      expect(EmrPagedSchema.safeParse(bad).success).toBe(false);
+    }
+    // Rỗng thật + total/records 0 cạnh dòng thật (service không qua
+    // QueryWithPage) giữ nguyên, không nâng giả.
+    expect(EmrPagedSchema.parse({ rows: [], total: 0, page: 1, records: 0 }))
+      .toEqual({ rows: [], total: 0, page: 1, records: 0 });
+    expect(EmrPagedSchema.parse({ rows: [{ a: 1 }], total: 0, page: 1, records: 0 }).records).toBe(0);
   });
   it('UserDetail detail/roles error guard, không còn ?? trần', () => {
     const s = readFileSync(

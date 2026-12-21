@@ -24,9 +24,9 @@ describe('dot-2076 emr optBool + inline nullable guard', () => {
     expect(DepartSchema.parse({ yjbz: true }).yjbz).toBe(true);
     expect(DepartSchema.parse({ yjbz: 'false' }).yjbz).toBeNull();
   });
-  it('EmrPaged rác lùi fallback; html không phải chuỗi thành rỗng', () => {
-    expect(EmrPagedSchema.parse({ rows: [{ a: 1 }], total: Infinity, page: {}, records: '3' }))
-      .toMatchObject({ total: 1, page: 1, records: 1 });
+  it('EmrPaged rác fail-closed (dot-2220 đảo fallback); html không phải chuỗi thành rỗng', () => {
+    expect(EmrPagedSchema.safeParse({ rows: [{ a: 1 }], total: Infinity, page: {}, records: '3' }).success)
+      .toBe(false);
     expect(EmrContentSchema.parse({ html: '<p>x</p>' }).html).toBe('<p>x</p>');
     expect(EmrContentSchema.parse({ html: {} }).html).toBe('');
     expect(EmrContentSchema.parse({ html: true }).html).toBe('');
