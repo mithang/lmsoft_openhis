@@ -4,6 +4,13 @@ import { useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { formatMzzybz } from '@/lib/pds-api';
 import { finiteCellText, identityRowKey, identityText, numericIdText } from '@/lib/identity-text';
+import {
+  parseMedicinePickRows,
+  parsePharmacyDeptResult,
+  type MedicinePick,
+  type PharmacyDeptResult,
+  type PharmacyDeptRow,
+} from '@/lib/pharmacy-dept-result';
 
 /**
  * Tra cứu bộ phận nhà thuốc theo thuốc — dữ liệu THẬT qua BFF
@@ -11,31 +18,8 @@ import { finiteCellText, identityRowKey, identityText, numericIdText } from '@/l
  * Nhập ypId trực tiếp, hoặc tìm thuốc theo tên/mã để lấy ypId thật
  * (qua /api/pds/medicines). Chỉ đọc.
  */
-interface MedicinePick {
-  ypId: number | null;
-  ypCode: string | null;
-  ypmc: string | null;
-  ypgg: string | null;
-  zxdw: string | null;
-}
-
-interface DeptRow {
-  yfbmId: number | null;
-  yfbmmc: string | null;
-  yfbmCode: string | null;
-  mzzybz: string | null;
-  yjbmjb: number | null;
-  ksCode: string | null;
-  zt: string | null;
-}
-
-interface DeptResult {
-  ypId: string;
-  drug: MedicinePick | null;
-  rows: DeptRow[];
-  total: number;
-  notes: string[];
-}
+type DeptRow = PharmacyDeptRow;
+type DeptResult = PharmacyDeptResult;
 
 export function PharmacyDeptSearch() {
   const [ypId, setYpId] = useState('');
@@ -62,20 +46,23 @@ export function PharmacyDeptSearch() {
     setError(null);
     try {
       const res = await fetch(`/api/pds/medicines?keyword=${encodeURIComponent(q)}&pageSize=10`);
-      const json = (await res.json()) as { ok: boolean; error?: string; rows?: MedicinePick[] };
+      const json = (await res.json()) as { ok: boolean; error?: string; rows?: unknown };
       if (!isLatest()) return;
-      // dot-2066: error/rows runtime lệch kiểu (object/mảng) qua
-      // identityText/Array.isArray — không render object (React
-      // crash) hay '[object Object]'.
+      // dot-2066: error runtime lệch kiểu qua identityText —
+      // không render object (React crash) hay '[object Object]'.
+      // dot-2150: ok:true mà rows không phải mảng object là payload
+      // hỏng (spec BFF medicines: rows luôn mảng object) — ném lỗi
+      // fail-closed thay vì [] thành "Không tìm thấy thuốc" giả;
+      // [] thật giữ nguyên.
       if (json.ok !== true) setError(identityText(json.error) || 'Không tải được danh mục thuốc');
       else {
+        const pickRows = parseMedicinePickRows(json.rows);
         // dot-2065: ypId qua numericIdText — mảng ['980']/bool/
         // Infinity/object (JSON runtime lệch kiểu khai) bị loại như
         // thiếu mã thay vì String(...) thành mã giả bấm tra được.
         const seen = new Set<string>();
         setPicks(
-          (Array.isArray(json.rows) ? json.rows : []).filter((m) => {
-            if (!m || typeof m !== 'object' || Array.isArray(m)) return false;
+          pickRows.filter((m) => {
             const id = numericIdText(m.ypId);
             if (id === '' || seen.has(id)) return false;
             seen.add(id);
@@ -83,8 +70,13 @@ export function PharmacyDeptSearch() {
           }),
         );
       }
-    } catch {
-      if (isLatest()) setError('Không kết nối được máy chủ, vui lòng thử lại');
+    } catch (e) {
+      if (isLatest())
+        setError(
+          e instanceof Error && e.message.startsWith('Dữ liệu ')
+            ? e.message
+            : 'Không kết nối được máy chủ, vui lòng thử lại',
+        );
     } finally {
       if (isLatest()) setPickLoading(false);
     }
@@ -98,23 +90,24 @@ export function PharmacyDeptSearch() {
     setResult(null);
     try {
       const res = await fetch(`/api/pds/pharmacy-departments?ypId=${encodeURIComponent(id)}`);
-      const json = (await res.json()) as { ok: boolean; error?: string } & Partial<DeptResult>;
+      const json = (await res.json()) as { ok: boolean; error?: string };
       if (!isLatest()) return;
       if (json.ok !== true) setError(identityText(json.error) || 'Không tải được bộ phận nhà thuốc');
       else {
-        // dot-2066: rows/notes runtime không phải mảng (hoặc phần
-        // tử null) -> rỗng thật thay vì crash khi render/key.
-        const rows = (Array.isArray(json.rows) ? json.rows : []).filter(
-          (r): r is DeptRow => !!r && typeof r === 'object' && !Array.isArray(r),
-        );
-        setResult({
-          ...(json as DeptResult),
-          rows,
-          notes: Array.isArray(json.notes) ? json.notes : [],
-        });
+        // dot-2150: ok:true mà rows/total/notes/drug/ypId lệch spec
+        // BFF (rows mảng object, total = rows.length, notes mảng
+        // chuỗi) là payload hỏng — fail-closed thay vì rỗng giả
+        // "chưa được ủy quyền cho dược nào"/đếm thiếu; [] thật
+        // (thuốc chưa ủy quyền) giữ nguyên.
+        setResult(parsePharmacyDeptResult(json));
       }
-    } catch {
-      if (isLatest()) setError('Không kết nối được máy chủ, vui lòng thử lại');
+    } catch (e) {
+      if (isLatest())
+        setError(
+          e instanceof Error && e.message.startsWith('Dữ liệu ')
+            ? e.message
+            : 'Không kết nối được máy chủ, vui lòng thử lại',
+        );
     } finally {
       if (isLatest()) setLoading(false);
     }

@@ -35,8 +35,8 @@ describe('dot-2066 PDS PharmacyDeptSearch display guard', () => {
       'const note = identityText(n)',
       "identityText(json.error) || 'Không tải được danh mục thuốc'",
       "identityText(json.error) || 'Không tải được bộ phận nhà thuốc'",
-      'Array.isArray(json.rows)',
-      'Array.isArray(json.notes)',
+      'parseMedicinePickRows(json.rows)',
+      'parsePharmacyDeptResult(json)',
     ]) {
       expect(src).toContain(lit);
     }
