@@ -98,21 +98,39 @@ function cellText(row: Row, cell: BrowseCell): string {
 
 /** dot-2107: total thuốc/hạng mục phí BFF zod int().nonnegative()
  * (manage-api Medicine/ChargeItemPageSchema) — số lẻ/1e21 không
- * trunc thành tổng bịa, lùi số dòng object thật như mẫu dot-2106. */
+ * trunc thành tổng bịa, lùi số dòng object thật như mẫu dot-2106.
+ *
+ * dot-2173 (partial-fix126, residual verify165): mẫu lọc-dòng/
+ * fallback-total/Math.max cũ chưa theo fail-closed dot-2163..2172
+ * (usersPageState base-web dot-2169) — dòng rác bị lọc thành
+ * thiếu/rỗng giả, data không phải mảng thành rỗng giả, total hỏng
+ * lùi rows.length và total < dòng thật bị Math.max nâng thành
+ * tổng giả khi BFF lạ. Đối chiếu spec: BFF GET /api/danh-muc/thuoc
+ * + /api/danh-muc/hang-muc-thu-phi ok:true luôn trả data=page.rows
+ * (manage-api Medicine/ChargeItemPageSchema: rows qua typedRows
+ * là mảng dòng object, total zod int().nonnegative()) và .NET gốc
+ * SysMedicineService.GetMedicinePage/ChargeItemService.
+ * GetChargeItemPage trả PageResponseRow<List<VO>> {rows: lát
+ * trang, total: int đếm toàn bộ khớp} nên total >= rows.length
+ * luôn đúng, []+total:0 là rỗng thật và []+total>0 là trang vượt
+ * cuối hợp lệ. Nay lệch spec -> null để caller hiện lỗi tường
+ * minh, không lọc/fallback lặng; payload đúng spec (kể cả rỗng
+ * thật/trang vượt cuối) giữ nguyên. */
 export function browsePageState(
   data: unknown,
   total: unknown,
-): { rows: Row[]; total: number } {
-  const rows = Array.isArray(data)
-    ? data.filter((r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r))
-    : [];
-  return {
-    rows,
-    total:
-      typeof total === 'number' && Number.isSafeInteger(total) && total >= 0
-        ? Math.max(total, rows.length)
-        : rows.length,
-  };
+): { rows: Row[]; total: number } | null {
+  if (!Array.isArray(data)) return null;
+  const rows: Row[] = [];
+  for (const row of data) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+    rows.push(row as Row);
+  }
+  if (typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0) {
+    return null;
+  }
+  if (total < rows.length) return null;
+  return { rows, total };
 }
 
 export function ServerPagedBrowse({
@@ -158,9 +176,9 @@ export function ServerPagedBrowse({
           total?: number;
           error?: string;
         };
-        // dot-2054: error object không '[object Object]'; dòng
-        // không phải object bỏ (render crash), total không hữu
-        // hạn/âm/chuỗi rác lùi số dòng thật, không trang Infinity.
+        // dot-2054: error object không '[object Object]'.
+        // dot-2173: payload lệch spec BFF/.NET là lỗi tường minh,
+        // không lọc dòng/fallback tổng thành rỗng/thiếu/tổng giả.
         if (!res.ok || json.ok !== true)
           throw new Error(
             typeof json.error === 'string' && json.error.trim()
@@ -169,6 +187,7 @@ export function ServerPagedBrowse({
           );
         if (!loadReq.current.isLatest(token)) return;
         const pageState = browsePageState(json.data, json.total);
+        if (!pageState) throw new Error('Dữ liệu danh mục trả về không đúng định dạng');
         setRows(pageState.rows);
         setTotal(pageState.total);
       } catch (e) {

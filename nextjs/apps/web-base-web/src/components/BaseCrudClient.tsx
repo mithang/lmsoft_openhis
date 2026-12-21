@@ -427,64 +427,75 @@ function ackMessage(data: unknown): string {
   return 'Thao tác thành công';
 }
 
-/** Chuẩn hóa data đọc: mảng / {rows,total} / object cây (children, entityJson). */
-export function normalizeRows(data: unknown): { rows: Row[]; total: number } {
+/**
+ * Chuẩn hóa data đọc listAction (dot-2173 fail-closed, xem dưới):
+ * null rỗng thật / mảng dòng object / {rows, records, total?, page?};
+ * lệch spec -> null để caller hiện lỗi tường minh.
+ */
+export function normalizeRows(data: unknown): { rows: Row[]; total: number } | null {
   // dot-2054: phần tử không phải object (null/số/chuỗi/mảng lồng)
   // không phải dòng — trước đây render row[idField] crash cả bảng;
   // total object/mảng/bool/'abc'/Infinity trước đây NaN/Infinity
   // làm tổng/trang rác, nay lùi số dòng thật đã tải (mẫu dot-2053).
-  const onlyRows = (arr: unknown[]): Row[] =>
-    arr.filter((r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r));
+  // dot-2107: total/records là đếm nguyên nên số lẻ/1e21 không
+  // trunc thành tổng bịa mà lùi số dòng thật; chuỗi số nguyên giữ
+  // (records jqGrid có thể là chuỗi) nhưng chuỗi cực dài cũng lùi.
+  //
+  // dot-2173 (partial-fix126, residual verify165): mẫu lọc-dòng/
+  // fallback-total/Math.max + object-cây cũ chưa theo fail-closed
+  // dot-2163..2172 (usersPageState base-web dot-2169) — dòng rác
+  // bị lọc thành thiếu/rỗng giả, records hỏng/thiếu lùi rows.length
+  // hoặc mượn total (tổng TRANG) làm tổng bản ghi, records < dòng
+  // thật bị Math.max nâng thành tổng giả, và mọi object lạ (kể cả
+  // {error}/{children,entityJson}) bị duỗi thành 1 dòng giả.
+  // Đối chiếu spec: mọi listAction BaseCrud đều kind 'paged' trong
+  // lib/base-actions.ts nên BFF GET /api/base (lib/base-api.ts
+  // BasePagedSchema) ok:true chỉ trả data null (upstream data null
+  // = list rỗng thật, parseBaseEnvelope) hoặc {rows: dòng object[],
+  // total: int>=0 (tổng trang), page: int>=1, records: int>=
+  // rows.length (tổng bản ghi)}; .NET gốc BaseController.Paged trả
+  // {rows: lát trang, total: Pagination.total = tổng trang, page,
+  // records: Pagination.records = tổng bản ghi}, còn GetTreeGridJson/
+  // Rehab list trả mảng phẳng dòng entity (TreeRow) được BFF gói
+  // thành cùng dạng paged — BFF không bao giờ gửi object cây hay
+  // records chuỗi. Nay lệch spec -> null, không lọc/fallback lặng;
+  // payload đúng spec (kể cả null/[] rỗng thật, []+records>0 trang
+  // vượt cuối, mảng phẳng đầy đủ) giữ nguyên.
+  const validRows = (arr: unknown[]): Row[] | null => {
+    const rows: Row[] = [];
+    for (const row of arr) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+      rows.push(row as Row);
+    }
+    return rows;
+  };
+  if (data === null) return { rows: [], total: 0 };
   if (Array.isArray(data)) {
-    const rows = onlyRows(data);
-    return { rows, total: rows.length };
+    const rows = validRows(data);
+    return rows ? { rows, total: rows.length } : null;
   }
   if (data && typeof data === 'object' && Array.isArray((data as Row).rows)) {
-    const rows = onlyRows((data as Row).rows as unknown[]);
-    const rawTotal = (data as Row).records ?? (data as Row).total;
-    // dot-2107: chốt semantics theo mẫu dot-2104..2106 — total là đếm
-    // nguyên (BFF/upstream grid records nguyên) nên số lẻ/1e21 không
-    // trunc thành tổng bịa mà lùi số dòng thật; chuỗi số nguyên giữ
-    // (records jqGrid có thể là chuỗi, test dot-2054) nhưng chuỗi
-    // cực dài Number() -> Infinity/không safe-integer cũng lùi dòng thật.
-    const parsedStringTotal =
-      typeof rawTotal === 'string' && /^\d+$/.test(rawTotal.trim())
-        ? Number(rawTotal.trim())
-        : null;
-    const total =
-      typeof rawTotal === 'number' && Number.isSafeInteger(rawTotal) && rawTotal >= 0
-        ? rawTotal
-        : parsedStringTotal !== null && Number.isSafeInteger(parsedStringTotal)
-          ? parsedStringTotal
-          : rows.length;
-    return { rows, total: Math.max(total, rows.length) };
+    const rows = validRows((data as Row).rows as unknown[]);
+    if (!rows) return null;
+    const records = (data as Row).records;
+    if (typeof records !== 'number' || !Number.isSafeInteger(records) || records < 0) {
+      return null;
+    }
+    if (records < rows.length) return null;
+    const totalPages = (data as Row).total;
+    if (
+      totalPages !== undefined &&
+      (typeof totalPages !== 'number' || !Number.isSafeInteger(totalPages) || totalPages < 0)
+    ) {
+      return null;
+    }
+    const page = (data as Row).page;
+    if (page !== undefined && (typeof page !== 'number' || !Number.isSafeInteger(page) || page < 1)) {
+      return null;
+    }
+    return { rows, total: records };
   }
-  if (data && typeof data === 'object') {
-    const flat: Row[] = [];
-    const walk = (n: Row) => {
-      const { children, entityJson, ...rest } = n as Row & { children?: Row[]; entityJson?: string };
-      let entity: Row = {};
-      if (typeof entityJson === 'string') {
-        try {
-          const parsed: unknown = JSON.parse(entityJson);
-          entity =
-            parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-              ? (parsed as Row)
-              : {};
-        } catch { entity = {}; }
-      }
-      flat.push({ ...entity, ...rest });
-      if (Array.isArray(children))
-        children.forEach((c) => {
-          if (c && typeof c === 'object' && !Array.isArray(c)) walk(c as Row);
-        });
-    };
-    walk(data as Row);
-    const rowsOnly = flat.filter((r) => Object.keys(r).length > 1);
-    const rows = rowsOnly.length ? rowsOnly : flat;
-    return { rows, total: rows.length };
-  }
-  return { rows: [], total: 0 };
+  return null;
 }
 
 const inputCls =
@@ -581,6 +592,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         const data = await bffGet(config.listAction, params);
         if (!loadReq.current.isLatest(token)) return;
         const norm = normalizeRows(data);
+        // dot-2173: payload lệch spec BFF/.NET là lỗi tường minh,
+        // không lọc dòng/fallback tổng thành rỗng/thiếu/tổng giả.
+        if (!norm) throw new Error('Dữ liệu danh mục trả về không đúng định dạng');
         setRows(norm.rows);
         setTotal(norm.total);
       } catch (e) {
