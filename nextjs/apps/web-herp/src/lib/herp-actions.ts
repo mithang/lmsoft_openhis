@@ -7,11 +7,22 @@ import { identityText, isNonFiniteText } from './identity-text';
  * GET cho đọc, POST cho ghi. Tên action khớp contract HerpController
  * (bọc 22 controller nghiệp vụ web .NET Herp gốc).
  */
+// dot-2124: 9 action list con khai 'any' (z.unknown passthrough) du
+// spec .NET tra List<VO>/mang object: TypeList/WarehouseList
+// TreeGridJson JArray (TreeModels.cs), CurrentUserDepartment
+// IList<SysDepartmentVEntity>, CommonAuditState object[] {id,text},
+// InventoryDates List<VInventoryDateDropDownEntity>, CarryLsjzDate/
+// CarryJzJssjDate List<SelectVo>, PsiByKf MonthlySummaryDTO[3],
+// RkCountByLx List<ClassificationStatisticsEntity> — doi 'rows'
+// (HerpRowsSchema dot-2114 loc dong rac, non-array fail-closed thay
+// crash render KiemKeClient r.pdId/luoi cay). KfWzUnit FindEntity
+// don/null -> 'row' nhu ProductInfo. Scalar/object that (ProductCode,
+// Generate*/New*, LastCarryTime, PendingCount, NeedDeal...) giu 'any'.
 export const HERP_READ_ACTIONS: Record<string, HerpResultKind> = {
   // Product / danh mục
   ProductList: 'paged', ProductInfo: 'row', ProductCode: 'any', CheckProductCode: 'any',
   ProductDetail: 'rows', ProductUnits: 'rows', ProductUnitList: 'rows', ProductByType: 'rows',
-  TypeList: 'any', TypeInfo: 'row', TypeTree: 'rows',
+  TypeList: 'rows', TypeInfo: 'row', TypeTree: 'rows',
   UnitList: 'paged', UnitSelect: 'rows', UnitInfo: 'row',
   CrkfsList: 'paged', CrkfsInfo: 'row',
   SfxmRelList: 'paged', SfxmRelInfo: 'row', SfdlList: 'rows', SfxmBySfdl: 'rows',
@@ -21,10 +32,10 @@ export const HERP_READ_ACTIONS: Record<string, HerpResultKind> = {
   LicenceList: 'paged', LicenceInfo: 'row', LicenceTypeList: 'paged', LicenceTypeInfo: 'row',
   LicenceTypeSelect: 'rows', LicenceBelongedList: 'paged', LicenceBelongedInfo: 'row',
   LicenceBelongedSelect: 'rows', BelongedList: 'rows',
-  WarehouseList: 'any', WarehouseInfo: 'row', WarehouseDeptTree: 'rows',
+  WarehouseList: 'rows', WarehouseInfo: 'row', WarehouseDeptTree: 'rows',
   WarehouseStaffTree: 'rows', WarehouseTypeTree: 'rows', SyncProductList: 'paged',
-  KfWzUnit: 'any', UnitByProId: 'rows', BmWzLb: 'rows', WarehouseProducts: 'paged',
-  DepartmentQuery: 'rows', CurrentUserDepartment: 'any',
+  KfWzUnit: 'row', UnitByProId: 'rows', BmWzLb: 'rows', WarehouseProducts: 'paged',
+  DepartmentQuery: 'rows', CurrentUserDepartment: 'rows',
   // Storage
   DeptStockList: 'rows', StockByWarehouse: 'rows', ProductJurisdiction: 'any',
   DeptStockPage: 'paged', StockByGys: 'rows', WarehouseStorage: 'paged',
@@ -35,7 +46,7 @@ export const HERP_READ_ACTIONS: Record<string, HerpResultKind> = {
   // Bills / purchasing / delivery
   ApplyBillQuery: 'paged', ApplyBillQueryV2: 'paged', ApplyBillDetailBySldh: 'rows',
   ApplyBillDetail: 'rows', ReceiptMain: 'paged', ReceiptDetail: 'rows',
-  CommonAuditState: 'any', CrkmxByDeliveryNo: 'rows', TemporaryCrkmx: 'rows',
+  CommonAuditState: 'rows', CrkmxByDeliveryNo: 'rows', TemporaryCrkmx: 'rows',
   NewPlanBillNo: 'any', CheckTemporaryBill: 'any', PlanInfo: 'paged',
   AdoptPlanInfo: 'paged', AuditPlanInfo: 'paged', PlanDetail: 'rows',
   WaitingPlanDetail: 'rows', AdoptWaitingPlanInfo: 'paged',
@@ -46,15 +57,15 @@ export const HERP_READ_ACTIONS: Record<string, HerpResultKind> = {
   PriceApprovalList: 'paged', PriceHistory: 'paged', PriceProfitLoss: 'paged',
   CurrentUserKfList: 'rows', SyyyList: 'paged', SyyyInfo: 'row', LossReasonList: 'rows',
   LossProfitList: 'paged', GenerateLossDjh: 'any', ZrrList: 'rows',
-  InventoryDates: 'any', InventoryQueryList: 'paged', InventoryQueryNoPc: 'paged',
-  CarryLsjzDate: 'any', CarryJzJssjDate: 'any', LastCarryTime: 'any',
+  InventoryDates: 'rows', InventoryQueryList: 'paged', InventoryQueryNoPc: 'paged',
+  CarryLsjzDate: 'rows', CarryJzJssjDate: 'rows', LastCarryTime: 'any',
   CarryOverDetail: 'paged', PsiStatistics: 'paged',
   // Purchase / returned / home
   PurchaseGrid: 'paged', PurchaseById: 'row', PurchaseDetailById: 'rows',
   BillGrid: 'rows', DeliveryGrid: 'rows', PurchaseStore: 'rows', BillPayGrid: 'rows',
   LocationList: 'paged', LocationById: 'row', YyQuery: 'rows',
   ReturnedGrid: 'paged', ReturnedById: 'row', ReturnedDetailById: 'rows',
-  PendingCount: 'any', NeedDeal: 'any', PsiByKf: 'any', RkCountByLx: 'any',
+  PendingCount: 'any', NeedDeal: 'any', PsiByKf: 'rows', RkCountByLx: 'rows',
 };
 
 export const HERP_WRITE_ACTIONS: Record<string, HerpResultKind> = {

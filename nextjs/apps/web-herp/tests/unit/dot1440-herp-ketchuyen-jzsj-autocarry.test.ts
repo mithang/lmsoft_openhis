@@ -66,7 +66,7 @@ describe('dot-1440 Herp ket-chuyen jzsj select + kiem-ke autoCarryDown', () => {
     expect(ctl).toContain('[Route("CarryLsjzDate")]');
     expect(ctl).toContain('[Route("CarryOverDetail")]');
     expect(ctl).toContain('FirstNonEmpty(req.keyWork, req.keyWord)');
-    expect(HERP_READ_ACTIONS.CarryLsjzDate).toBe('any');
+    expect(HERP_READ_ACTIONS.CarryLsjzDate).toBe('rows'); // dot-2124: List<SelectVo> spec, khong 'any' passthrough
     expect(HERP_READ_ACTIONS.CarryOverDetail).toBe('paged');
 
     const req = readRepo('Newtouch.HIS.Herp/Newtouch.Herp.API/Requests/HerpRequests.cs');

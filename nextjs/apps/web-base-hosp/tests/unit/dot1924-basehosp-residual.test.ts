@@ -75,7 +75,12 @@ describe('dot-1924 dedupe dropdown ma dem trang', () => {
   it('3 dropdown ngoai BaseCrudClient dung helper + dich trim', () => {
     const charge = read('src/components/ChargeItemSearch.tsx');
     expect(charge).toContain('dedupeDropdownOptions(');
-    expect(charge).toContain('value: c.dlCode');
+    // dot-2124: needle cu 'value: c.dlCode' da bi dot-2106 thay bang
+    // guard typeof+trim (dlCode so/object crash .trim/hien tho) roi
+    // value: code — khoa hanh vi that, khong quay lai ma nguyen van.
+    expect(charge).toContain("const code = typeof c.dlCode === 'string' ? c.dlCode.trim() : '';");
+    expect(charge).toContain('return { value: code,');
+    expect(charge).not.toContain('value: c.dlCode');
     expect(read('src/lib/manage-api.ts')).toContain('const cat = categoryCode.trim();');
     const users = read('src/app/to-chuc/nguoi-dung/UsersClient.tsx');
     // dot-2051: needle cu (inline trim/seen) da bi dot-2032 thay bang
