@@ -109,14 +109,23 @@ describe('dot-1831 Herp residual race HerpSystemViews', () => {
     expect(pgDispatch).toBeGreaterThan(pgLoad);
     expect(pgDispatch).toBeLessThan(pgAwait);
     // Guard trước setRows/setData và trước câu lỗi gốc nguyên văn.
+    // dot-2155: guard seq vẫn trước parse fail-closed + setRows
+    // (trước là setRows(Array.isArray(data) ? ... : []) nuốt rỗng giả).
     expect(sys).toContain(
-      'if (seq !== configSeq.current) return;\n      setRows(Array.isArray(data)',
+      'if (seq !== configSeq.current) return;\n      const configRows = herpConfigRows(data);',
     );
     expect(sys).toContain(
       "if (seq !== configSeq.current) return;\n      setError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));",
     );
+    // dot-2155: needle cũ guard+setData({ đã stale từ base (catch
+    // setError đứng giữa, success setData(pagedGridState(...)));
+    // guard seq vẫn trước parse fail-closed/setData(st) và trước
+    // setError + setData({ rỗng ở catch.
     expect(sys).toContain(
-      'if (seq !== pagedSeq.current) return;\n        setData({',
+      'if (seq !== pagedSeq.current) return;\n        const st = pagedGridState(d, page);',
+    );
+    expect(sys).toContain(
+      "setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));\n        setData({ rows: [], total: 1, page: 1, records: 0 });",
     );
     expect(sys).toContain(
       "if (seq !== pagedSeq.current) return;\n        setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));",

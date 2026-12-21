@@ -47,6 +47,27 @@ interface Paged {
   records: number;
 }
 
+const isRow = (r: unknown): r is Row =>
+  !!r && typeof r === 'object' && !Array.isArray(r);
+
+/**
+ * dot-2155 (partial-fix109): config từng
+ * `Array.isArray(data) ? (data as Row[]) : []` — data không phải
+ * mảng bị nuốt thành [] giả ("Không có dòng cấu hình nào", đếm 0),
+ * dòng rác null/số/chuỗi/mảng lồng cast trần vào lưới (pick trên
+ * null còn crash render). Spec: .NET Herp.API DefaultController
+ * SysConfigList trả `resp.data = q...Take(100).ToList()` (List
+ * entity, rỗng thật khi org chưa có cấu hình); BFF /api/he-thong
+ * action=config qua getHerpSysConfigList kind 'rows'
+ * (HerpRowsSchema=pagedRows) nên ok:true luôn kèm data mảng dòng
+ * object. Lệch shape -> null để caller hiện lỗi tường minh;
+ * [] thật giữ nguyên.
+ */
+export function herpConfigRows(data: unknown): Row[] | null {
+  if (!Array.isArray(data) || !data.every(isRow)) return null;
+  return data;
+}
+
 async function fetchJson(url: string): Promise<unknown> {
   const res = await fetch(url);
   const json = (await res.json().catch(() => null)) as
@@ -135,7 +156,9 @@ export function HerpSysConfigClient() {
         `/api/he-thong?action=config&keyword=${encodeURIComponent(kw)}`,
       );
       if (seq !== configSeq.current) return;
-      setRows(Array.isArray(data) ? (data as Row[]) : []);
+      const configRows = herpConfigRows(data);
+      if (!configRows) throw new Error('Dữ liệu trả về không đúng định dạng');
+      setRows(configRows);
     } catch (e) {
       if (seq !== configSeq.current) return;
       setError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));
@@ -299,14 +322,26 @@ export function HerpSysConfigClient() {
  * dot-2104..2107; BFF log đã sanitize nhưng role/client vẫn chốt).
  * total là số trang (tối thiểu 1 khi có dòng), records nâng bằng
  * số dòng thật, page hỏng lùi trang đã yêu cầu.
+ * dot-2155 (partial-fix109): phần shape rows trước đây còn nuốt
+ * payload lạ thành rỗng/thiếu giả — data không phải object hoặc
+ * rows không phải mảng -> rows [] + records 0 ("Không có nhật
+ * ký/vai trò nào khớp" giả), dòng rác bị filter bỏ lặng lẽ đếm
+ * thiếu. Spec: .NET Herp.API DefaultController
+ * GetSysLogGridJson/GetSysRoleGridJson trả
+ * `{rows: list ?? new List<...>(), records, page, total}` (rows
+ * rỗng thật khi không khớp); BFF /api/he-thong action=log|role
+ * qua kind 'paged' (HerpPagedSchema, log thêm
+ * sanitizeHerpSysLogGrid) nên ok:true luôn kèm object rows mảng
+ * dòng object. Lệch shape -> null để caller hiện lỗi tường minh;
+ * rows [] thật + fallback total/page/records dot-2108 giữ nguyên.
  */
-export function pagedGridState(data: unknown, requestedPage: number): Paged {
-  const d = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as {
+export function pagedGridState(data: unknown, requestedPage: number): Paged | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const d = data as {
     rows?: unknown; total?: unknown; page?: unknown; records?: unknown;
   };
-  const rows = Array.isArray(d.rows)
-    ? d.rows.filter((r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r))
-    : [];
+  if (!Array.isArray(d.rows) || !d.rows.every(isRow)) return null;
+  const rows = d.rows;
   const safeCount = (v: unknown, min: number): number | null => {
     if (typeof v === 'number') return Number.isSafeInteger(v) && v >= min ? v : null;
     if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
@@ -366,7 +401,9 @@ function PagedGrid({
           `/api/he-thong?action=${action}&keyword=${encodeURIComponent(kw)}&page=${page}&rows=${pageSize}`,
         )) as Paged;
         if (seq !== pagedSeq.current) return;
-        setData(pagedGridState(d, page));
+        const st = pagedGridState(d, page);
+        if (!st) throw new Error('Dữ liệu trả về không đúng định dạng');
+        setData(st);
       } catch (e) {
         if (seq !== pagedSeq.current) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
