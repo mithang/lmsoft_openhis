@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import { formatCellValue } from '@his-next/i18n';
 import { ghztLabel, type OutpReg } from '@/lib/manage-api';
 import { formatFee, outpRegTotalFee, validateOutpRegInput } from '@/lib/outp-reg';
-import { displayText, errorText, objectRows } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
+import { outpRegPageState } from '@/lib/outp-reg-page';
 // dot-1889: ô chuỗi-số thô cùng họ normalizeYplxCode như yfmc trang
 // chủ; boolean/mảng sai kiểu hiện '—' thay 'Có'/'k, n'.
 // dot-1907: ô ngày ghrq cùng chuẩn hoá như birth/ryrq dot-1863 —
@@ -61,7 +62,16 @@ export function OutpRegSearch() {
         setRows(null);
         return;
       }
-      setRows(objectRows<OutpReg>(json.data as unknown[]));
+      // dot-2191 partial-fix144: payload lệch spec BFF (dòng rác,
+      // total/count != data.length) -> lỗi tường minh thay lọc
+      // lặng objectRows thành rỗng giả; rỗng thật []/0/0 giữ nguyên.
+      const page = outpRegPageState<OutpReg>(json);
+      if (!page) {
+        setError(errorText('Không tra cứu được đăng ký khám.', json?.error));
+        setRows(null);
+        return;
+      }
+      setRows(page.data);
     } catch {
       if (seq === seqRef.current) {
         setError('Không kết nối được máy chủ, vui lòng thử lại.');
