@@ -80,12 +80,22 @@ export function catalogEnvelope(organizeId: string) {
 /** Khoa/phòng — GetsysDepartList qua BaseAPI bằng app-token (chưa lọc org). */
 export async function getDepartList(organizeId: string): Promise<Department[]> {
   const token = await getBaseAppToken();
+  // dot-2290 (partial-fix242): spec .NET trực tiếp — OrgServiceController
+  // .GetsysDepartList (HIS.BaseAPI/Controllers/OrgServiceController.cs:75-82)
+  // OrganizeId trắng → FAIL, còn lại SUCCESS Data=List<SysDepartmentEntity>
+  // từ SysDepartmentDmnService.GetList (SysDepartmentDmnService.cs:22-25)
+  // → FindAllWithAttr (SugarRepository.cs:466-468, ToListAsync) luôn List,
+  // rỗng thật là [], KHÔNG có nhánh Data=null+SUCCESS (khác menu
+  // BaseApiMenuRowsSchema nullable→[] giữ nguyên ở baseapi.ts). Bỏ
+  // nullable/fallback-rỗng cũ: Data null/thiếu/không mảng/dòng rác kèm
+  // SUCCESS là lệch spec → lỗi tường minh (route danh-muc/khoa 502) thay
+  // danh sách khoa rỗng giả; [] rỗng thật, lọc org, FAIL/401 giữ nguyên.
+  // Không siết field-level ngoài DepartmentSchema hiện có.
   // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
-  const rows = await baseClient().post<Department[] | null>(
+  return baseClient().post<Department[]>(
     '/api/organize/GetsysDepartList',
     catalogEnvelope(organizeId),
-    baseApiTypedRows(DepartmentSchema).nullable(),
+    baseApiTypedRows(DepartmentSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
 }

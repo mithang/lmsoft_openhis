@@ -17,7 +17,7 @@ import { ChargeItemSchema, typedRows } from '@/lib/manage-api';
 // - HIS.BaseAPI OrgServiceController.GetsysDepartList
 //   BusResult<List<SysDepartmentEntity>> (catalog-api getDepartList).
 describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () => {
-  it('ChargeItem page rows fail-closed (dot-2246), Department fail-closed, nullable giu null', () => {
+  it('ChargeItem page rows fail-closed (dot-2246), Department fail-closed strict (dot-2290)', () => {
     const pageRows = typedRows(ChargeItemSchema).nullable().optional();
     expect(pageRows.parse(null)).toBeNull();
     expect(pageRows.parse(undefined)).toBeUndefined();
@@ -26,8 +26,10 @@ describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () 
     for (const junk of [null, 5, 'x', [1], true]) {
       expect(pageRows.safeParse([{ sfxmCode: 'A1', dj: 1000 }, junk]).success).toBe(false);
     }
-    const depts = baseApiTypedRows(DepartmentSchema).nullable();
-    expect(depts.parse(null)).toBeNull();
+    // dot-2290: catalog Department bỏ .nullable() — Data=null+SUCCESS
+    // lệch spec GetsysDepartList (List luôn, rỗng thật []) nên fail.
+    const depts = baseApiTypedRows(DepartmentSchema);
+    expect(depts.safeParse(null).success).toBe(false);
     expect(depts.parse([])).toEqual([]);
     expect(depts.parse([{ code: 'KS01', name: 'Khoa' }, {}]))
       .toEqual([expect.objectContaining({ code: 'KS01' }), expect.anything()]);
@@ -54,6 +56,9 @@ describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () 
     expect(manage).toContain('typedRows<z.output<T>>(rowSchema).nullable().optional()');
     const catalogApi = readFileSync(join(process.cwd(), 'src/lib/catalog-api.ts'), 'utf8');
     expect(catalogApi).not.toContain('z.array(DepartmentSchema)');
-    expect(catalogApi).toContain('baseApiTypedRows(DepartmentSchema).nullable()');
+    // dot-2290: strict, không còn .nullable()/rows ?? [].
+    expect(catalogApi).toContain('baseApiTypedRows(DepartmentSchema)');
+    expect(catalogApi).not.toContain('baseApiTypedRows(DepartmentSchema).nullable()');
+    expect(catalogApi).not.toContain('rows ?? []');
   });
 });
