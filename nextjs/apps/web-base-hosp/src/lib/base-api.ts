@@ -1065,6 +1065,92 @@ export const DutyFormSchema = z
   })
   .passthrough();
 
+// dot-2371 (partial-fix323, verify363): nhóm Role/User/Module/
+// ModuleButton trong 9 'row' entity còn lỏng (BaseController.Sys.cs
+// / UserStaff.cs): Role/Module/ModuleButton GetForm(Key(r)) =
+// FindEntity(keyValue), User Safe(GetSysUserByUserId(Key(r))) với
+// SQL select a.* from Sys_User where a.Id=@userId -> SysUserVO
+// (Safe cắt password/secretkey/accesskey, VO không có field như
+// vậy) — FindEntity (RepositoryBase:61) chỉ query PK Id=@pk,
+// không lọc OrganizeId nên OrganizeId/TopOrganizeId giữ nullable
+// bảo thủ (Module OrganizeId null/trắng 46/58 dòng thật), Id không
+// trắng (Key=P trim bỏ trắng), không thấy -> data null. Entity/VO
+// Domain: Role 11 property (Sys_Role), User 18 (SysUserEntity 10
+// + SysUserVO 8, Locked bool?, field VO gh/Name/DepartmentCode/
+// DepartmentName/OrganizeId/OrganizeName/Description không có cột
+// Sys_User nên null thật nhưng chỉ chặn sai kiểu, không siết
+// null-only), Module 16 (Sys_Module, cột AppId ngoài entity),
+// ModuleButton 12 (Sys_ModuleButton); px int?, LastModifyTime
+// DateTime?, string còn lại null/trắng thật (Sys_Role px null
+// 142/159 + zt '0' 1, Sys_User LanguageType null 10/10 + zt '0' 2,
+// Sys_Module EnName null 56/58 + zt '0' 5, Sys_ModuleButton px
+// null 6/9 — probe DB read-only; mẫu dot-2235), CreatorCode/
+// LastModifierCode/zt string, CreateTime DateTime non-nullable
+// chuỗi không trắng (Newtonsoft không bỏ null nên mọi property
+// luôn có mặt). Record lỏng cũ cho {}/{Id:5}/{zt:1} qua như bản
+// ghi thật; nay typed fail-closed theo action, passthrough field
+// lạ. 'row' entity còn lại (5) giữ BaseRowSchema — residual riêng.
+export const RoleFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    OrganizeId: nullableStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    Description: nullableStr,
+    px: entityInt.nullable(),
+    ...auditShape,
+  })
+  .passthrough();
+
+export const UserFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    TopOrganizeId: nullableStr,
+    Account: nullableStr,
+    LanguageType: nullableStr,
+    px: entityInt.nullable(),
+    ...auditShape,
+    gh: nullableStr,
+    Name: nullableStr,
+    DepartmentCode: nullableStr,
+    DepartmentName: nullableStr,
+    OrganizeId: nullableStr,
+    OrganizeName: nullableStr,
+    Description: nullableStr,
+    Locked: z.boolean().nullable(),
+  })
+  .passthrough();
+
+export const ModuleFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    ParentId: nullableStr,
+    Name: nullableStr,
+    EnName: nullableStr,
+    Code: nullableStr,
+    Icon: nullableStr,
+    UrlAddress: nullableStr,
+    Target: nullableStr,
+    px: entityInt.nullable(),
+    Description: nullableStr,
+    ...auditShape,
+    OrganizeId: nullableStr,
+  })
+  .passthrough();
+
+export const ModuleButtonFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    ModuleId: nullableStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    UrlAddress: nullableStr,
+    Description: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
 const BASE_TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -1117,6 +1203,10 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
   Department_GetFormJson: DepartmentFormSchema,
   Staff_GetFormJson: StaffFormSchema,
   Duty_GetFormJson: DutyFormSchema,
+  Role_GetFormJson: RoleFormSchema,
+  User_GetFormJson: UserFormSchema,
+  Module_GetFormJson: ModuleFormSchema,
+  ModuleButton_GetFormJson: ModuleButtonFormSchema,
 };
 
 /** Schema kind 'row' theo action: typed cho action đã đối chiếu spec, còn lại record entity. */

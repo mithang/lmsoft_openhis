@@ -296,9 +296,13 @@ describe('dot-2370 typed row schema cho Organize/Department/Staff/Duty', () => {
     );
     nextEnvelope = null;
     // Entity ngoài nhóm này vẫn record lỏng (residual riêng).
-    await expect(callRow('Role_GetFormJson', { Id: 'r1', Name: 'Quản trị' })).resolves.toEqual({
-      Id: 'r1',
-      Name: 'Quản trị',
+    // dot-2371: Role_GetFormJson đã typed theo entity nên ví dụ
+    // lỏng chuyển sang Application_GetFormJson (chưa typed).
+    await expect(
+      callRow('Application_GetFormJson', { Id: 'app-1', Name: 'Ứng dụng' }),
+    ).resolves.toEqual({
+      Id: 'app-1',
+      Name: 'Ứng dụng',
     });
   });
 });
