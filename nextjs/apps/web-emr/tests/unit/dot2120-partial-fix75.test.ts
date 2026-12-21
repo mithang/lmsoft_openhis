@@ -15,8 +15,9 @@ import {
   MrqcScoreSchema, typedRows,
 } from '@/lib/manage-api';
 
-// dot-2120 (partial-fix75): z.array(XSchema) strict trần ngoài BaseAPI
-// + catalog BaseAPI còn sót. Spec .NET trực tiếp:
+// dot-2120 (partial-fix75) đã đảo ở dot-2222 (partial-fix174):
+// typedRows (Manage) fail-closed thay lọc lặng dòng rác; catalog
+// BaseAPI (baseApiTypedRows) còn lọc — residual riêng. Spec .NET:
 // - LISController BusResult<List<HisDoctor/HisDiagnose/HisOperationEntity>>,
 //   MedicalDoctorsAdviceController List<MedicalDoctorsAdviceVo>,
 //   MedicalBlController List<MedicalPatientVo/MedDiagListVo/MedRecordTree>
@@ -34,44 +35,54 @@ const ROW_SCHEMAS: Array<Parameters<typeof typedRows>[0]> = [
   DepartSchema, NationSchema, NationalitySchema, StaffDutySchema, PatiAreaSchema,
 ];
 describe('dot-2120 web-emr typed rows guard ngoai BaseAPI (partial-fix75)', () => {
-  it('loc dong rac, giu dong that + guard field cu, nullable giu null', () => {
+  it('dong rac fail-closed, dong that + guard field cu + nullable giu nguyen', () => {
     expect(typedRows(HisDoctorSchema).parse([
-      { RYDM: '000000', RYXM: 'Quan tri', RYLXDH: {} }, null, 5, 'x', [1], true,
+      { RYDM: '000000', RYXM: 'Quan tri', RYLXDH: {} },
       { RYDM: 2, RYXM: 'Bac si' },
     ])).toEqual([
       expect.objectContaining({ RYDM: '000000', RYXM: 'Quan tri', RYLXDH: null }),
       expect.objectContaining({ RYDM: '2', RYXM: 'Bac si' }),
     ]);
+    for (const badRow of [null, 5, 'x', [1], true]) {
+      expect(typedRows(HisDoctorSchema).safeParse([{ RYDM: '000000' }, badRow]).success).toBe(false);
+    }
     const patients = typedRows(MedicalPatientSchema).nullable();
     expect(patients.parse(null)).toBeNull();
-    expect(patients.parse([{ Zyh: '01000', Xm: 'Benh nhan' }, null, 'x']))
+    expect(patients.parse([{ Zyh: '01000', Xm: 'Benh nhan' }]))
       .toEqual([expect.objectContaining({ Zyh: '01000', Xm: 'Benh nhan' })]);
+    expect(patients.safeParse([{ Zyh: '01000' }, null]).success).toBe(false);
     expect(baseApiTypedRows(DepartSchema).nullable().parse(null)).toBeNull();
     expect(baseApiTypedRows(DepartSchema).parse([{ code: 'KS01', name: 'Khoa' }, null]))
       .toEqual([expect.objectContaining({ code: 'KS01' })]);
   });
-  it('nested bllx/blmb: loc dong rac trong list long', () => {
-    expect(BllxTreeDataSchema.parse({ bllxmbRecord: [{ Id: '1', bllxmc: 'Loai' }, null, 5] }).bllxmbRecord)
+  it('nested bllx/blmb: dong rac fail-closed, wrapper null/thieu la rong that', () => {
+    expect(BllxTreeDataSchema.parse({ bllxmbRecord: [{ Id: '1', bllxmc: 'Loai' }] }).bllxmbRecord)
       .toEqual([expect.objectContaining({ Id: '1' })]);
-    expect(BllxDataSchema.parse({ bllxRecord: [{ Id: '1' }, 'x'] }).bllxRecord).toHaveLength(1);
-    expect(BlmbDataSchema.parse({ blmbRecord: [{ Id: '1', Mbmc: 'Mau' }, null] }).blmbRecord)
-      .toEqual([expect.objectContaining({ Mbmc: 'Mau' })]);
-    // 0 dong hop le / khong phai mang van fail-closed, khong rong gia.
+    expect(BllxTreeDataSchema.safeParse({ bllxmbRecord: [{ Id: '1' }, null] }).success).toBe(false);
+    expect(BllxDataSchema.safeParse({ bllxRecord: [{ Id: '1' }, 'x'] }).success).toBe(false);
+    expect(BlmbDataSchema.safeParse({ blmbRecord: [{ Id: '1', Mbmc: 'Mau' }, null] }).success).toBe(false);
+    // Service chi gan list khi Count>0: null/thieu = 0 dong that.
+    expect(BllxDataSchema.parse({ bllxRecord: null }).bllxRecord).toEqual([]);
+    expect(BllxDataSchema.parse({}).bllxRecord).toEqual([]);
+    expect(BlmbDataSchema.parse({ blmbRecord: null }).blmbRecord).toEqual([]);
+    expect(BllxTreeDataSchema.parse({ bllxmbRecord: null }).bllxmbRecord).toEqual([]);
+    // Khong phai mang (ngoai null) van fail-closed, khong rong gia.
     expect(BllxDataSchema.safeParse({ bllxRecord: [null, 5] }).success).toBe(false);
     expect(BlmbDataSchema.safeParse({ blmbRecord: 'x' }).success).toBe(false);
     expect(BllxTreeDataSchema.parse({ bllxmbRecord: [] }).bllxmbRecord).toEqual([]);
   });
-  it('moi schema: rong giu rong, khong phai mang / 0 dong hop le fail-closed', () => {
+  it('moi schema: rong giu rong, khong phai mang / dong rac fail-closed', () => {
     for (const schema of ROW_SCHEMAS) {
       const rows = typedRows(schema);
       expect(rows.parse([])).toEqual([]);
-      expect(rows.parse([{}, null])).toHaveLength(1);
+      expect(rows.parse([{}])).toHaveLength(1);
+      expect(rows.safeParse([{}, null]).success).toBe(false);
       for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x']]) {
         expect(rows.safeParse(bad).success, String(bad)).toBe(false);
       }
     }
   });
-  it('khong con z.array strict da guard; input client giu strict', () => {
+  it('khong con loc lang o typedRows; input client giu strict', () => {
     const manage = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
     for (const raw of [
       'z.array(BllxTreeRecordSchema)', 'z.array(BllxRecordSchema)',
@@ -82,6 +93,8 @@ describe('dot-2120 web-emr typed rows guard ngoai BaseAPI (partial-fix75)', () =
     ]) expect(manage).not.toContain(raw);
     const record = readFileSync(join(process.cwd(), 'src/lib/emr-record.ts'), 'utf8');
     expect(record).not.toContain('z.array(BlmbRecordSchema)');
+    expect(record).toContain('return z.array(rowSchema);');
+    expect(record).not.toContain('rows.flatMap(');
     const catalog = readFileSync(join(process.cwd(), 'src/lib/catalog.ts'), 'utf8');
     expect(catalog).not.toContain('z.array(rowSchema)');
     expect(catalog).toContain('baseApiTypedRows(rowSchema).nullable()');
