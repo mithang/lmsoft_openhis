@@ -131,8 +131,10 @@ describe('dot-2199 treatment-info treatmentInfoPageState (partial-fix152)', () =
     expect(p360).toContain('treatmentInfoPageState<TreatmentInfo>(json)');
     expect(p360).not.toContain('objectRows<TreatmentInfo>');
     expect(p360).toContain('Không tải được lượt khám');
-    // Residual còn lại của Patient360: tab y lệnh vẫn objectRows/
-    // safeCount (endpoint y-lenh-noi-tru, vòng riêng) — không đụng.
-    expect(p360).toContain('objectRows<DoctorAdvice>');
+    // dot-2201: residual tab y lệnh Patient360 đã đóng — bỏ
+    // objectRows/safeCount, fail-closed doctorAdvicePageState
+    // (dot2201-partial-fix154).
+    expect(p360).not.toContain('objectRows<DoctorAdvice>');
+    expect(p360).toContain('doctorAdvicePageState<DoctorAdvice>(json, t)');
   });
 });
