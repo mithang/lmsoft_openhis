@@ -19,6 +19,73 @@ interface SyncResponse {
 }
 
 /**
+ * dot-2107 (partial-fix62): syncCount/nonsyncCount/totalApp trần còn
+ * sót mẫu dot-2104..2106 — Infinity/âm/lẻ/chuỗi/1e21 hiện thẳng,
+ * dòng null/name object crash render, isSync chuỗi truthy thành
+ * "Đã đồng bộ" giả. BFF: sync+nonsync=totalApp=joined.length, rows
+ * là joined hoặc tập con đã đồng bộ nên chỉ tin bộ ba đếm
+ * safe-integer nhất quán với dòng thật; hỏng/mâu thuẫn lùi đếm từ
+ * dòng object thật (id/name chuỗi, isSync chỉ true thật).
+ */
+export function menuSyncState(
+  data: unknown,
+  syncCount: unknown,
+  nonsyncCount: unknown,
+  totalApp: unknown,
+): { rows: MenuSyncRow[]; syncCount: number; nonsyncCount: number; totalApp: number } {
+  const rows = Array.isArray(data)
+    ? data
+        .filter(
+          (r): r is MenuSyncRow =>
+            !!r &&
+            typeof r === 'object' &&
+            !Array.isArray(r) &&
+            typeof (r as MenuSyncRow).id === 'string' &&
+            (r as MenuSyncRow).id.trim() !== '' &&
+            typeof (r as MenuSyncRow).name === 'string',
+        )
+        .map((r) => ({ ...r, isSync: r.isSync === true }))
+    : [];
+  const rowSync = rows.filter((r) => r.isSync).length;
+  const rowNonsync = rows.length - rowSync;
+  const safeInt = (v: unknown): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null;
+  const sync = safeInt(syncCount);
+  const nonsync = safeInt(nonsyncCount);
+  const total = safeInt(totalApp);
+  if (
+    sync !== null &&
+    nonsync !== null &&
+    total !== null &&
+    sync + nonsync === total &&
+    total >= rows.length &&
+    sync >= rowSync &&
+    nonsync >= rowNonsync
+  ) {
+    return { rows, syncCount: sync, nonsyncCount: nonsync, totalApp: total };
+  }
+  return { rows, syncCount: rowSync, nonsyncCount: rowNonsync, totalApp: rows.length };
+}
+
+/** dot-2107: options menu cha rác (không mảng/dòng null/id object)
+ * từng crash parents.map/key; chỉ giữ id/text chuỗi, id không rỗng. */
+export function menuParentOptions(
+  raw: unknown,
+): Array<{ id: string; text: string }> {
+  return Array.isArray(raw)
+    ? raw.filter(
+        (o): o is { id: string; text: string } =>
+          !!o &&
+          typeof o === 'object' &&
+          !Array.isArray(o) &&
+          typeof (o as { id?: unknown }).id === 'string' &&
+          ((o as { id: string }).id as string).trim() !== '' &&
+          typeof (o as { text?: unknown }).text === 'string',
+      )
+    : [];
+}
+
+/**
  * Lưới đồng bộ menu theo app — chọn app (mặc định CIS) + lọc ShowSync.
  * Gọi BFF `/api/quan-tri/menu-dong-bo` mỗi khi đổi app/lọc; dữ liệu ban đầu
  * do server truyền vào (không fetch lại lúc mount).
@@ -54,7 +121,7 @@ export function MenuSyncClient({
 
   useEffect(() => {
     ssoAdmin<Array<{ id: string; text: string }>>('GetMenuTreeSelectJson', { justTop: true })
-      .then((raw) => setParents(raw ?? []))
+      .then((raw) => setParents(menuParentOptions(raw)))
       .catch(() => setParents([]));
   }, []);
 
@@ -87,13 +154,19 @@ export function MenuSyncClient({
         `/api/quan-tri/menu-dong-bo?appId=${encodeURIComponent(nextApp)}&showSync=${nextShowSync}`,
       );
       const json = (await res.json()) as SyncResponse;
-      if (!res.ok || !json.ok || !json.data) {
-        throw new Error(json.error ?? `Lỗi ${res.status}`);
+      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
+        // dot-2107: error ''/trắng/object qua ?? chặn fallback/hiện thô.
+        throw new Error(
+          typeof json.error === 'string' && json.error.trim()
+            ? json.error.trim()
+            : `Lỗi ${res.status}`,
+        );
       }
-      setRows(json.data);
-      setSyncCount(json.syncCount ?? 0);
-      setNonsyncCount(json.nonsyncCount ?? 0);
-      setTotalApp(json.totalApp ?? json.data.length);
+      const syncState = menuSyncState(json.data, json.syncCount, json.nonsyncCount, json.totalApp);
+      setRows(syncState.rows);
+      setSyncCount(syncState.syncCount);
+      setNonsyncCount(syncState.nonsyncCount);
+      setTotalApp(syncState.totalApp);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được lưới đồng bộ menu'));
       setRows([]);

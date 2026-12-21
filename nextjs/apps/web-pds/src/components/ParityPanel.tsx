@@ -254,7 +254,12 @@ async function callParity<T>(endpoint: string, params: Record<string, unknown>):
     body: JSON.stringify({ endpoint, params }),
   });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: T; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  // dot-2107: error toàn khoảng trắng truthy qua || chặn fallback,
+  // error object thành '[object Object]'.
+  if (!res.ok || !json?.ok)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
   return json.data as T;
 }
 
@@ -290,6 +295,44 @@ function footerSum(rows: Row[], key: string): number {
     if (Number.isFinite(n)) sum += n;
   }
   return sum;
+}
+
+/**
+ * dot-2107 (partial-fix62): records/total trần còn sót mẫu
+ * dot-2104..2106 — Infinity (JSON 1e999)/âm/lẻ/chuỗi rác/1e21 thành
+ * tổng/trang giả (Trang sau không khóa), dòng null/số/chuỗi/mảng
+ * lồng crash render/lọc client. Grid gốc records là đếm nguyên;
+ * chuỗi số nguyên giữ như normalizeRows base (jqGrid có thể chuỗi)
+ * nhưng chuỗi cực dài -> Infinity/không safe-integer lùi dòng thật.
+ * records hỏng thử total, cả hai hỏng lùi số dòng object thật,
+ * total nhỏ hơn dòng thật nâng bằng số dòng.
+ */
+export function parityListState(data: unknown): { rows: Row[]; total: number } {
+  const onlyRows = (arr: unknown): Row[] =>
+    Array.isArray(arr)
+      ? arr.filter((r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r))
+      : [];
+  const safeCount = (v: unknown): number | null => {
+    if (typeof v === 'number')
+      return Number.isSafeInteger(v) && v >= 0 ? v : null;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
+      const n = Number(v.trim());
+      return Number.isSafeInteger(n) ? n : null;
+    }
+    return null;
+  };
+  if (Array.isArray(data)) {
+    const rows = onlyRows(data);
+    return { rows, total: rows.length };
+  }
+  const d = (data && typeof data === 'object' ? data : {}) as {
+    rows?: unknown;
+    records?: unknown;
+    total?: unknown;
+  };
+  const rows = onlyRows(d.rows);
+  const total = safeCount(d.records) ?? safeCount(d.total);
+  return { rows, total: total !== null ? Math.max(total, rows.length) : rows.length };
 }
 
 export function ParityPanel({ config }: { config: ParityConfig }) {
@@ -383,18 +426,20 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         if (Array.isArray(data)) {
           // dot-1653: đã gửi searchParam cho server lọc (LIKE cả cột
           // không hiển thị CardNo/Fph) thì không lọc client lại.
+          // dot-2107: lọc dòng rác trước lọc client (dòng null crash).
           const q = config.searchParam ? '' : foldSearchText(kw.trim());
+          const clean = parityListState(data).rows;
           const filtered = q
-            ? data.filter((r) =>
-                config.columns.some((c) => foldSearchText(identityText((r as Row)[c.key])).includes(q)), // dot-2069: mảng/bool/Infinity không khớp giả
+            ? clean.filter((r) =>
+                config.columns.some((c) => foldSearchText(identityText(r[c.key])).includes(q)), // dot-2069: mảng/bool/Infinity không khớp giả
               )
-            : data;
-          setRows(filtered as Row[]);
+            : clean;
+          setRows(filtered);
           setTotal(filtered.length);
         } else {
-          const d = (data ?? {}) as { rows?: Row[]; records?: number; total?: number };
-          setRows(d.rows ?? []);
-          setTotal(d.records ?? d.total ?? (d.rows ?? []).length);
+          const listState = parityListState(data);
+          setRows(listState.rows);
+          setTotal(listState.total);
         }
         setPage(p);
       } catch (e) {
@@ -590,12 +635,8 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       );
       const data = await callParity<unknown>(config.detail.endpoint, params);
       if (my !== detailSeq.current) return;
-      if (Array.isArray(data)) {
-        setDetailRows(data as Row[]);
-      } else {
-        const d = (data ?? {}) as { rows?: Row[] };
-        setDetailRows(d.rows ?? []);
-      }
+      // dot-2107: dòng chi tiết rác lọc như danh sách chính.
+      setDetailRows(parityListState(data).rows);
     } catch (e) {
       if (my === detailSeq.current) {
         setDetailError(friendlyErrorMessage(e, 'Không tải được chi tiết'));

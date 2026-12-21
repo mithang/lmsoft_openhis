@@ -87,6 +87,10 @@ describe('dot-1634 fallback lỗi rỗng/toàn khoảng trắng', () => {
     const detail = read('src/app/nguoi-dung/[account]/UserDetailClient.tsx');
     expect(detail).toContain('body?.error,');
     expect(detail).toContain('Không tìm thấy người dùng có tài khoản');
+    // dot-2107: nhánh vai trò dot-2028 cũng phải qua firstNonEmptyText.
+    expect(detail).toContain(
+      'firstNonEmptyText(body?.error, `Không tải được vai trò (HTTP ${r.status})`)',
+    );
   });
 
   it('OrParity cell() guard rỗng trước formatCellValue', () => {

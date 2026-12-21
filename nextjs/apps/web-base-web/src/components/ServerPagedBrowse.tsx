@@ -96,6 +96,25 @@ function cellText(row: Row, cell: BrowseCell): string {
   return cellScalar(row[cell.field], cell.field);
 }
 
+/** dot-2107: total thuốc/hạng mục phí BFF zod int().nonnegative()
+ * (manage-api Medicine/ChargeItemPageSchema) — số lẻ/1e21 không
+ * trunc thành tổng bịa, lùi số dòng object thật như mẫu dot-2106. */
+export function browsePageState(
+  data: unknown,
+  total: unknown,
+): { rows: Row[]; total: number } {
+  const rows = Array.isArray(data)
+    ? data.filter((r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r))
+    : [];
+  return {
+    rows,
+    total:
+      typeof total === 'number' && Number.isSafeInteger(total) && total >= 0
+        ? Math.max(total, rows.length)
+        : rows.length,
+  };
+}
+
 export function ServerPagedBrowse({
   apiPath,
   defaultParams,
@@ -149,17 +168,9 @@ export function ServerPagedBrowse({
               : `Tải dữ liệu thất bại (HTTP ${res.status})`,
           );
         if (!loadReq.current.isLatest(token)) return;
-        const pageRows = Array.isArray(json.data)
-          ? json.data.filter(
-              (r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r),
-            )
-          : [];
-        setRows(pageRows);
-        setTotal(
-          typeof json.total === 'number' && Number.isFinite(json.total) && json.total >= 0
-            ? Math.max(Math.trunc(json.total), pageRows.length)
-            : pageRows.length,
-        );
+        const pageState = browsePageState(json.data, json.total);
+        setRows(pageState.rows);
+        setTotal(pageState.total);
       } catch (e) {
         if (!loadReq.current.isLatest(token)) return;
         setRows(null);

@@ -110,6 +110,32 @@ export function deptOptionsNextOffset(
   return next;
 }
 
+
+/**
+ * dot-2107 (partial-fix62): chốt semantics total theo mẫu
+ * dot-2104..2106 — BFF total zod int().nonnegative() nên số
+ * lẻ/âm/Infinity/1e21/chuỗi là hỏng, không trunc/floor thành tổng
+ * bịa mà lùi số dòng object thật; total thật nhỏ hơn dòng thật nâng
+ * bằng số dòng. Dòng null/số/chuỗi/mảng lồng lọc trước render.
+ */
+export function usersPageState(
+  data: unknown,
+  total: unknown,
+): { rows: UserRow[]; total: number } {
+  const rows = Array.isArray(data)
+    ? data.filter(
+        (r): r is UserRow => !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  return {
+    rows,
+    total:
+      typeof total === 'number' && Number.isSafeInteger(total) && total >= 0
+        ? Math.max(total, rows.length)
+        : rows.length,
+  };
+}
+
 const PAGE_SIZES = [5, 10] as const;
 
 /**
@@ -163,17 +189,10 @@ export function UsersClient() {
         );
       }
       if (!loadReq.current.isLatest(token)) return;
-      // dot-2054: dòng không phải object bỏ; total Infinity/âm
-      // lùi số dòng thật thay vì trang vô hạn.
-      const pageRows = body.data.filter(
-        (row) => !!row && typeof row === 'object' && !Array.isArray(row),
-      );
-      setRows(pageRows);
-      setTotal(
-        typeof body.total === 'number' && Number.isFinite(body.total) && body.total >= 0
-          ? Math.max(Math.trunc(body.total), pageRows.length)
-          : pageRows.length,
-      );
+      // dot-2054/2107: dòng rác bỏ, total hỏng lùi số dòng thật.
+      const pageState = usersPageState(body.data, body.total);
+      setRows(pageState.rows);
+      setTotal(pageState.total);
     } catch (e: unknown) {
       if (!loadReq.current.isLatest(token)) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
