@@ -53,8 +53,11 @@ describe('dot-1394 PDS ẩn mã tổ chức/GUID hiển thị', () => {
     const menu = readApp('src/components/RealMenu.tsx');
     expect(menu).not.toContain('organizeId.slice');
     expect(menu).toContain("Tổ chức hiện tại: {payload.organizeName ?? '—'}");
-    expect(menu).toContain('organizeId: string | null;');
-    expect(menu).toContain('appId: string;');
+    // dot-2133: hợp đồng payload chuyển sang MenuPayloadState ở
+    // lib/menu (menuPayloadState), vẫn giữ organizeId/appId.
+    const menuLib = readApp('src/lib/menu.ts');
+    expect(menuLib).toContain('organizeId: string | null;');
+    expect(menuLib).toContain('appId: string;');
   });
 
   it('giữ consumer nghiệp vụ + chẩn đoán: CreatorCode, pdId, Điểm cuối API', () => {
