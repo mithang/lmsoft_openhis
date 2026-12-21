@@ -148,6 +148,13 @@ export const BasePagedSchema = z
   );
 export type BasePaged = z.infer<typeof BasePagedSchema>;
 
+// dot-2114: kind 'rows' còn z.array(BaseRowSchema) trần — 1 dòng
+// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi pagedRows
+// (dot-2112) cùng file đã lọc dòng object thật. Dòng gốc là entity
+// object (List<VO> Base.API); tái dùng pagedRows, data không phải
+// mảng vẫn fail-closed như cũ.
+export const BaseRowsSchema = pagedRows;
+
 /** Kết quả ghi: {message} / bool / chuỗi / số / null — chuẩn hóa {result}. */
 export const BaseAckSchema = z
   .union([z.boolean(), z.string(), z.number(), BaseRowSchema, z.null()])
@@ -407,7 +414,7 @@ export async function callBase(
     kind === 'paged'
       ? BasePagedSchema
       : kind === 'rows'
-        ? z.array(BaseRowSchema)
+        ? BaseRowsSchema
         : kind === 'row'
           ? BaseRowSchema.nullable()
           : kind === 'ack'

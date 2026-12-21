@@ -150,9 +150,18 @@ export interface HerpRowAction {
   paramsFromSearchOptional?: Record<string, string>;
   /** dot-1429 opt-in: ép số cho param long/int của backend (vd pdId). */
   numberParams?: string[];
+  /** dot-2114 opt-in: param nguyên dương long/int (djId/djlx
+   * BillApprovalDTO) chặn lẻ/0/âm/1e21 trước confirm/POST; param
+   * decimal (PSL) không khai. */
+  positiveIntegerParams?: string[];
   /** Payload lồng 1 cấp (vd duyệt chứng từ {dto:{djId,djlx,shzt}} dot-160);
    * numberParams ép số cho trường long/int của backend. */
-  nestedParams?: { key: string; params: Record<string, string>; numberParams?: string[] };
+  nestedParams?: {
+    key: string;
+    params: Record<string, string>;
+    numberParams?: string[];
+    positiveIntegerParams?: string[];
+  };
   confirm?: string;
   /** dot-1440 opt-in: confirm riêng khi ô tìm kiếm bằng giá trị khai
    * (vd autoCarryDown='1' gốc InventoryAction hỏi 'Xác nhận tự động
