@@ -126,7 +126,9 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
         schema === DepartSchema || schema === NationSchema ||
         schema === NationalitySchema || schema === StaffDutySchema ||
         // dot-2265: Medicine/ChargeItem có field required đã siết.
-        schema === MedicineSchema || schema === ChargeItemSchema
+        schema === MedicineSchema || schema === ChargeItemSchema ||
+        // dot-2360: DutyStaff staffName/staffGh/ks/ksmc NOT NULL.
+        schema === DutyStaffSchema
       ) {
         expect(rows.safeParse([{}]).success).toBe(false);
       } else {

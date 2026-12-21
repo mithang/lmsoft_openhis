@@ -47,14 +47,17 @@ const ENDPOINTS = [
 
 describe('dot-2200 web-base-hosp catalog SUCCESS payload fail-closed (partial-fix153)', () => {
   it('schema catalog không còn nullable: null/undefined/không-mảng chặn, []/dòng thật giữ', () => {
-    for (const schema of [
+    // dot-2360: DutyStaffSchema typed (hết {}) làm union mảng
+    // không còn suy luận chung — annotate tường minh cho tsc.
+    const schemas: Array<Parameters<typeof baseApiTypedRows>[0]> = [
       DepartSchema,
       NationSchema,
       NationalitySchema,
       StaffDutySchema,
       DutyStaffSchema,
       SysItemGroupSchema,
-    ]) {
+    ];
+    for (const schema of schemas) {
       const rows = baseApiTypedRows(schema);
       expect(rows.safeParse(null).success).toBe(false);
       expect(rows.safeParse(undefined).success).toBe(false);

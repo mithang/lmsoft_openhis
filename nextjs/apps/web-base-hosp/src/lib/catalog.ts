@@ -207,8 +207,39 @@ export const StaffDutySchema = z
   .passthrough();
 export type StaffDuty = z.infer<typeof StaffDutySchema>;
 
-/** Bác sĩ theo chức vụ — GetStaffByDutyCode, LUÔN 0 dòng (bug vendor). */
-export const DutyStaffSchema = z.object({}).passthrough();
+/**
+ * Bác sĩ theo chức vụ — GetStaffByDutyCode, LUÔN 0 dòng (bug vendor:
+ * controller không truyền keyword nên service lọc DutyCode=NULL).
+ * dot-2360 (verify352 partial-fix312, đóng residual verify343):
+ * trước đây `z.object({}).passthrough()` — dòng {}/thiếu danh tính/
+ * sai kiểu lọt thành bác sĩ giả 200. Đối chiếu spec .NET trực tiếp:
+ * SysUserStaffDutyDmnService.GetStaffByDutyCode (cs:36-60) SQL
+ * SELECT DISTINCT StaffName, StaffPY, StaffGh, c.Code ks, c.py kspy,
+ * c.Name ksmc FROM V_C_Sys_StaffDuty A LEFT JOIN V_S_Sys_Staff b
+ * ON a.StaffGh=b.gh INNER JOIN V_S_Sys_Department C
+ * ON b.DepartmentCode=C.Code; SysDutyStaffVO 7 field string,
+ * DutyCode không được select nên luôn null. View V_C_Sys_StaffDuty:
+ * StaffName=Sys_Staff.Name, StaffPY=py, StaffGh=gh. Probe SELECT
+ * read-only 2026-12-22: Sys_Staff Name/gh NOT NULL, py nullable;
+ * Sys_Department Code/Name NOT NULL, py nullable; mô phỏng SQL với
+ * keyword khớp rỗng chỉ 2 dòng reachable, cả 2 đủ staffName/
+ * staffGh/ks/ksmc non-blank. Nay reqStr 4 field NOT NULL đã chứng
+ * minh, nullableStr staffPY/kspy (cột py nullable) + dutyCode
+ * (không select, null thật; sai kiểu fail), passthrough field lạ.
+ * [] rỗng thật (vendor luôn rỗng) giữ nguyên; dòng rác ném
+ * BAD_SCHEMA -> route bac-si-theo-chuc-vu catalogError 502 tường minh.
+ */
+export const DutyStaffSchema = z
+  .object({
+    staffName: reqStr,
+    staffPY: nullableStr,
+    staffGh: reqStr,
+    ks: reqStr,
+    kspy: nullableStr,
+    ksmc: reqStr,
+    dutyCode: nullableStr,
+  })
+  .passthrough();
 export type DutyStaff = z.infer<typeof DutyStaffSchema>;
 
 /* ---- Envelope + lọc org ---- */
