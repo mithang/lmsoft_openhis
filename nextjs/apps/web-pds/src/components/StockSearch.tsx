@@ -187,10 +187,24 @@ export function stockPageState(
  * đã guard rows/notes dot-2066 nhưng nhánh Xem chi tiết ở đây còn
  * `json.rows ?? []` trần — rows không phải mảng/phần tử null/object
  * field từng crash toDeptDisplayRows/render. Chuẩn hoá như mẫu đó.
+ *
+ * dot-2153 (partial-fix107, verify147): chuẩn hoá dot-2127 vẫn nuốt
+ * payload lạ thành rỗng/thiếu giả — rows không phải mảng trả [],
+ * phần tử rác bị lọc bỏ, caller hiện "chưa được ủy quyền cho dược
+ * nào (rỗng thật)" hoặc đếm thiếu. Spec đối chiếu: .NET PDS.API
+ * PharmacyDepartment/EmpowermentPharmacyDepartmentQuery SUCCESS kèm
+ * data = SelectEmpowermentYfbmByYp (List, rỗng thật khi chưa ủy
+ * quyền); BFF /api/pds/pharmacy-departments ok:true luôn trả
+ * rows = departments từ typedRows(PharmacyDeptSchema) — mảng
+ * object, total = rows.length. PharmacyDeptSearch cùng endpoint đã
+ * fail-closed dot-2150. Nên rows không phải mảng object là payload
+ * hỏng -> null (caller hiện lỗi tường minh), [] thật giữ nguyên;
+ * field trong dòng object vẫn chuẩn hoá như dot-2127 (schema BFF
+ * cho phép null/thiếu từng field, không bịa danh tính).
  */
-export function stockDeptRows(raw: unknown): DeptRow[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(isRecord).map((r) => {
+export function stockDeptRows(raw: unknown): DeptRow[] | null {
+  if (!Array.isArray(raw) || raw.some((r) => !isRecord(r))) return null;
+  return (raw as Record<string, unknown>[]).map((r) => {
     const yfbmIdText = numericIdText(r.yfbmId);
     return {
       yfbmId: yfbmIdText === '' ? null : Number(yfbmIdText),
@@ -300,8 +314,11 @@ export function StockSearch() {
       const res = await fetch(`/api/pds/pharmacy-departments?ypId=${row.ypId}`);
       const json = (await res.json()) as { ok?: unknown; error?: unknown; rows?: unknown };
       if (!isLatest()) return;
-      if (!res.ok || json?.ok !== true) setDeptError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được bộ phận nhà thuốc');
-      else setDepts(stockDeptRows(json.rows));
+      // dot-2153: ok:true mà rows lệch spec -> lỗi tường minh,
+      // không hiện "chưa được ủy quyền (rỗng thật)" giả.
+      const deptRows = json?.ok === true ? stockDeptRows(json.rows) : null;
+      if (!res.ok || !deptRows) setDeptError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được bộ phận nhà thuốc');
+      else setDepts(deptRows);
     } catch {
       if (isLatest()) setDeptError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
