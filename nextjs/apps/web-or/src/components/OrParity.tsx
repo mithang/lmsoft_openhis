@@ -196,32 +196,52 @@ interface GridData {
   records: number;
 }
 
-// dot-2111: cùng guard normalizeGrid ở lib/or-api — total/page/
-// records int gốc (Pagination.cs) âm/lẻ/Infinity/1e21 và records
-// nhỏ hơn số dòng thật từng thành "Tổng -5/Infinity dòng — trang
-// 1/Infinity" + phân trang giả; dòng null/rác crash DataTable.
-// Hỏng lùi số dòng object thật/trang 1, hợp lệ giữ nguyên.
+// dot-2181 (partial-fix134, verify174): bỏ lọc lặng/fallback/
+// Math.max của dot-2111, fail-closed theo spec trực tiếp OR.API
+// (BFF /api/or/parity trả {ok:true,data} nguyên văn; mọi endpoint
+// GridPanel/CatalogPanel hoặc trả mảng trần IList<VO> object —
+// ORPatient/ORPatList, SysChargeTemplate/GetDicChargeItems,
+// BaseData/GetFloatStaffList — hoặc {rows,total,page,records}:
+// ParityPaging.PageResult {rows,total:p.total,page,records:
+// p.records} (GetPagintionListForRegistration,
+// ChargeTemplate_GetGridJson, catalog GetPagintionList) hay
+// anonymous total=records=list.Count, page=1 (OpArrangement/
+// GetGridList, OpApply/GetPatGridList, GetGridListOP). Pagination.cs
+// int: total/records >= 0, page >= 1, records >= rows.length và
+// records = 0 <=> total = 0. Trước đây data null/chuỗi/thiếu rows,
+// dòng rác bị lọc, total/page/records hỏng lùi fallback, records <
+// rows.length nâng bằng Math.max đều thành lưới rỗng/thiếu/tổng/
+// trang giả. Lệch spec -> ném lỗi tường minh để GridPanel.load hiện
+// error sẵn có (mẫu or-api dot-2179); [] thật, rỗng 0/0 và trang
+// vượt cuối (rows rỗng, records > 0) giữ nguyên.
 export function normalizeOrGrid(data: unknown): GridData {
-  const objectRows = (v: unknown): Row[] =>
-    Array.isArray(v)
-      ? (v.filter((r) => !!r && typeof r === 'object' && !Array.isArray(r)) as Row[])
-      : [];
+  const bad = () => new Error('Dữ liệu lưới trả về không đúng định dạng');
+  const objectRows = (v: unknown): Row[] => {
+    if (!Array.isArray(v)) throw bad();
+    for (const row of v) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) throw bad();
+    }
+    return v as Row[];
+  };
   if (Array.isArray(data)) {
     const rows = objectRows(data);
     return { rows, total: rows.length, page: 1, records: rows.length };
   }
-  const d = (data && typeof data === 'object' ? data : {}) as {
+  if (!data || typeof data !== 'object') throw bad();
+  const d = data as {
     rows?: unknown; total?: unknown; page?: unknown; records?: unknown;
   };
   const rows = objectRows(d.rows);
-  const count = (v: unknown, min: number): number | null =>
-    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
-  return {
-    rows,
-    total: count(d.total, 0) ?? rows.length,
-    page: count(d.page, 1) ?? 1,
-    records: Math.max(count(d.records, 0) ?? rows.length, rows.length),
+  const count = (v: unknown, min: number): number => {
+    if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min) throw bad();
+    return v;
   };
+  const total = count(d.total, 0);
+  const page = count(d.page, 1);
+  const records = count(d.records, 0);
+  if (records < rows.length) throw bad();
+  if ((records === 0) !== (total === 0)) throw bad();
+  return { rows, total, page, records };
 }
 
 /** Bảng đọc thật qua 1 endpoint parity, có lọc + phân trang server. */
