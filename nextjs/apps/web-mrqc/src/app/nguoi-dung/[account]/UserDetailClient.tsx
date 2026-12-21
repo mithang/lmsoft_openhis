@@ -63,7 +63,8 @@ export function UserDetailClient({ account }: { account: string }) {
         credentials: 'same-origin',
       });
       const body = (await r.json().catch(() => null)) as DetailResponse | null;
-      if (!r.ok || !body?.ok || !body.data || typeof body.data !== 'object' || Array.isArray(body.data)) {
+      // dot-2136: guard chặt như web-emr dot-2135 — ok:'false'/1 (truthy) không qua.
+      if (!r.ok || body?.ok !== true || !body.data || typeof body.data !== 'object' || Array.isArray(body.data)) {
         throw new Error(
           typeof body?.error === 'string' && body.error.trim() ? body.error.trim() :
             (r.status === 401
@@ -109,7 +110,7 @@ export function UserDetailClient({ account }: { account: string }) {
     })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-        if (!r.ok || !body?.ok) throw new Error(typeof body?.error === 'string' && body.error.trim() ? body.error.trim() : `Không tải được vai trò (HTTP ${r.status})`);
+        if (!r.ok || body?.ok !== true) throw new Error(typeof body?.error === 'string' && body.error.trim() ? body.error.trim() : `Không tải được vai trò (HTTP ${r.status})`);
         // BFF đã lọc checkstate>0 thành HeldRole[] (parseHeldRoles phía
         // server); client chỉ nhận dòng đúng shape, không bịa vai trò.
         const data = Array.isArray(body.data)
