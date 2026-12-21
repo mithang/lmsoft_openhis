@@ -59,9 +59,11 @@ describe('dot-459 — dispatch: POST thiếu identity → 401 handler không ch�
       body: JSON.stringify({ action: 'save' }),
     }));
     expect(res.status).toBe(401);
+    // dot-2143: thông báo hiển thị không lộ mã trường nội bộ (CreatorCode);
+    // guard/status/handler-không-chạy giữ nguyên dot-459.
     expect(await res.json()).toEqual({
       ok: false,
-      error: 'Phiên đăng nhập thiếu mã người dùng (CreatorCode), vui lòng đăng nhập lại',
+      error: 'Phiên đăng nhập thiếu mã người dùng, vui lòng đăng nhập lại',
     });
     expect(run).not.toHaveBeenCalled();
   });

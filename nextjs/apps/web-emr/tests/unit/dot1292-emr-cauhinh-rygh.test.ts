@@ -71,7 +71,7 @@ describe('dot-1292 — POST /api/cau-hinh fallback rygh', () => {
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({
       ok: false,
-      error: 'Phiên đăng nhập thiếu mã người dùng (CreatorCode), vui lòng đăng nhập lại',
+      error: 'Phiên đăng nhập thiếu mã người dùng, vui lòng đăng nhập lại',
     });
     expect(mockSubmitSysConfig).not.toHaveBeenCalled();
   });
