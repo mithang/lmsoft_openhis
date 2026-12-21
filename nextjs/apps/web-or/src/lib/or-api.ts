@@ -252,17 +252,34 @@ export interface ParityGrid<T = Record<string, unknown>> {
   records: number;
 }
 
+// dot-2111: total/page/records gốc là int (Pagination.cs: records
+// tổng bản ghi, total tổng trang/Count, page trang hiện tại) —
+// typeof number trần nhận âm/lẻ/Infinity (JSON 1e999)/1e21 thành
+// tổng/trang giả, records nhỏ hơn số dòng thật thành tổng giả,
+// dòng null/chuỗi/mảng lồng crash render (mẫu emr/herp dot-2108,
+// mrms parityTotalOf dot-2108). Hỏng lùi số dòng object thật/trang 1;
+// giá trị nguyên hợp lệ giữ nguyên.
+const gridCount = (v: unknown, min: number): number | null =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
+const objectRows = <T>(v: unknown): T[] =>
+  Array.isArray(v)
+    ? (v.filter((r) => !!r && typeof r === 'object' && !Array.isArray(r)) as T[])
+    : [];
+
 export function normalizeGrid<T = Record<string, unknown>>(data: unknown): ParityGrid<T> {
-  const d = (data ?? {}) as { rows?: unknown; total?: unknown; page?: unknown; records?: unknown };
-  const rows = Array.isArray(d.rows) ? (d.rows as T[]) : [];
+  const d = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as {
+    rows?: unknown; total?: unknown; page?: unknown; records?: unknown;
+  };
+  const rows = objectRows<T>(d.rows);
   return {
     rows,
-    total: typeof d.total === 'number' ? d.total : rows.length,
-    page: typeof d.page === 'number' ? d.page : 1,
-    records: typeof d.records === 'number' ? d.records : rows.length,
+    total: gridCount(d.total, 0) ?? rows.length,
+    page: gridCount(d.page, 1) ?? 1,
+    records: Math.max(gridCount(d.records, 0) ?? rows.length, rows.length),
   };
 }
 
 export function asArray<T = Record<string, unknown>>(data: unknown): T[] {
-  return Array.isArray(data) ? (data as T[]) : [];
+  // dot-2111: dòng null/rác không tính là bản ghi thật (đếm ca hôm nay).
+  return objectRows<T>(data);
 }
