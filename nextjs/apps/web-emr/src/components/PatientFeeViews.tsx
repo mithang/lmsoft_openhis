@@ -5,6 +5,7 @@ import { btnCls, inputCls, useBff, type Row } from '@/components/EmrUi';
 import { formatCellValue } from '@his-next/i18n';
 import { FEE_ITEMS, SETTLEMENT_COLUMNS, formatFee, hasFeeData, settlementRowKey } from '@/lib/patient-fee';
 import { parsePatientInsuranceFeeResp } from '@/lib/patient-insurance-fee-payload';
+import { parsePatientFeeResp } from '@/lib/patient-fee-payload';
 
 /**
  * Phí bệnh nhân / phí BHYT (dot-160): nhập số nhập viện (zyh) → BFF
@@ -64,8 +65,11 @@ export function PatientFeeView({ initialZyh = '' }: { initialZyh?: string }) {
   const { res, loading } = useBff(
     applied ? `/api/emr/home?action=fee&zyh=${encodeURIComponent(applied)}` : null,
   );
-  const data = (res?.ok === true ? (res.data as Row | null) : null) ?? null;
-  const fee = (data?.fee as Row | undefined) ?? null;
+  // dot-2211: fee đủ 30 khoản decimal? (toàn null = rỗng thật);
+  // payload lạ -> lỗi tường minh, không nuốt thành rỗng thật giả.
+  const parsed = res ? parsePatientFeeResp(res) : null;
+  const data = parsed?.ok === true ? parsed.data : null;
+  const fee = data?.fee ?? null;
   return (
     <div>
       <ZyhSearch initialZyh={initialZyh} onApply={setApplied} />
@@ -75,8 +79,8 @@ export function PatientFeeView({ initialZyh = '' }: { initialZyh?: string }) {
         <>
           <StateText
             loading={loading}
-            error={res && res.ok !== true ? res.error : undefined}
-            empty={!loading && res?.ok === true && !hasFeeData(fee)
+            error={!loading && parsed && parsed.ok !== true ? parsed.error : undefined}
+            empty={!loading && parsed?.ok === true && !hasFeeData(fee)
               ? `Bệnh nhân ${applied} chưa có dữ liệu phí (rỗng thật từ hệ thống gốc).`
               : undefined}
           />
