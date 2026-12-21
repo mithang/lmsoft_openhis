@@ -23,17 +23,14 @@ describe('dot-2056 partial-fix18 (web-mrms)', () => {
     expect(mrmsEnumLabel({}, 'zyh')).toBeNull();
     expect(mrmsEnumLabel('Xuất viện', 'zybz')).toBeNull();
   });
-  it('sso-admin scalar + normalizeGrid kẹp đếm', () => {
+  it('sso-admin scalar + normalizeGrid đếm hỏng fail-closed (dot-2163)', () => {
     const log = normalizeSysLog({ id: ['1'], account: {}, date: '   ' });
     expect(log.id).toBe('');
     expect(log.account).toBeNull();
     expect(log.date).toBeNull();
     expect(normalizeRole({ px: Number.NaN }).px).toBeNull();
-    const grid = normalizeGrid({ rows: [{}, {}], total: -5, page: 0, records: Number.POSITIVE_INFINITY }, (r) => r);
-    expect(grid.total).toBe(1);
-    expect(grid.page).toBe(1);
-    expect(grid.records).toBe(2);
-    // dot-2113: lẻ không còn floor thành trang/tổng giả — lùi fallback (mẫu dot-2111).
-    expect(normalizeGrid({ rows: [], total: 3.9, page: 2.5, records: 7.2 }, (r) => r)).toMatchObject({ total: 1, page: 1, records: 0 });
+    // dot-2163: đếm hỏng không còn kẹp/lùi fallback thành tổng giả — fail-closed.
+    expect(() => normalizeGrid({ rows: [{}, {}], total: -5, page: 0, records: Number.POSITIVE_INFINITY }, (r) => r)).toThrow('không đúng định dạng');
+    expect(() => normalizeGrid({ rows: [], total: 3.9, page: 2.5, records: 7.2 }, (r) => r)).toThrow('không đúng định dạng');
   });
 });
