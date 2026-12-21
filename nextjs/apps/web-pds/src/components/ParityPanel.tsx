@@ -298,41 +298,46 @@ function footerSum(rows: Row[], key: string): number {
 }
 
 /**
- * dot-2107 (partial-fix62): records/total trần còn sót mẫu
- * dot-2104..2106 — Infinity (JSON 1e999)/âm/lẻ/chuỗi rác/1e21 thành
- * tổng/trang giả (Trang sau không khóa), dòng null/số/chuỗi/mảng
- * lồng crash render/lọc client. Grid gốc records là đếm nguyên;
- * chuỗi số nguyên giữ như normalizeRows base (jqGrid có thể chuỗi)
- * nhưng chuỗi cực dài -> Infinity/không safe-integer lùi dòng thật.
- * records hỏng thử total, cả hai hỏng lùi số dòng object thật,
- * total nhỏ hơn dòng thật nâng bằng số dòng.
+ * dot-2180 (partial-fix133, verify173): bỏ lọc lặng/fallback/Math.max
+ * của dot-2107, fail-closed theo spec trực tiếp PDS.API (BFF
+ * /api/pds/parity trả {ok:true,data} nguyên văn; mọi listEndpoint/
+ * detail của panel hoặc trả mảng trần IList<VO> object — vd
+ * AntibioticType/SelectGridList, DispensePatientInfoQuery,
+ * SelectReceipDetailInfo — hoặc ParityPaging.PageResult
+ * {rows,total:p.total,page,records:p.records} với Pagination.cs int:
+ * records >= rows.length, records = 0 <=> total = 0). Trước đây data
+ * null/chuỗi/thiếu rows, dòng rác bị lọc, records chuỗi/hỏng lùi
+ * total/số dòng, records < rows.length nâng bằng Math.max đều thành
+ * danh sách rỗng/thiếu/tổng giả. Lệch spec -> ném lỗi để load/
+ * loadDetail hiện error/detailError sẵn có; [] thật, rỗng 0/0 và
+ * trang vượt cuối (rows rỗng, records > 0) giữ nguyên. Không xét
+ * page: panel không dùng và shape thống kê cùng họ không có page.
  */
 export function parityListState(data: unknown): { rows: Row[]; total: number } {
-  const onlyRows = (arr: unknown): Row[] =>
-    Array.isArray(arr)
-      ? arr.filter((r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r))
-      : [];
-  const safeCount = (v: unknown): number | null => {
-    if (typeof v === 'number')
-      return Number.isSafeInteger(v) && v >= 0 ? v : null;
-    if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
-      const n = Number(v.trim());
-      return Number.isSafeInteger(n) ? n : null;
+  const bad = () => new Error('Dữ liệu lưới trả về không đúng định dạng');
+  const onlyRows = (arr: unknown): Row[] => {
+    if (!Array.isArray(arr)) throw bad();
+    for (const row of arr) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) throw bad();
     }
-    return null;
+    return arr as Row[];
   };
   if (Array.isArray(data)) {
     const rows = onlyRows(data);
     return { rows, total: rows.length };
   }
-  const d = (data && typeof data === 'object' ? data : {}) as {
-    rows?: unknown;
-    records?: unknown;
-    total?: unknown;
-  };
+  if (!data || typeof data !== 'object') throw bad();
+  const d = data as { rows?: unknown; records?: unknown; total?: unknown };
   const rows = onlyRows(d.rows);
-  const total = safeCount(d.records) ?? safeCount(d.total);
-  return { rows, total: total !== null ? Math.max(total, rows.length) : rows.length };
+  const count = (v: unknown): number => {
+    if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0) throw bad();
+    return v;
+  };
+  const records = count(d.records);
+  const totalPages = count(d.total);
+  if (records < rows.length) throw bad();
+  if ((records === 0) !== (totalPages === 0)) throw bad();
+  return { rows, total: records };
 }
 
 export function ParityPanel({ config }: { config: ParityConfig }) {
@@ -426,7 +431,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
         if (Array.isArray(data)) {
           // dot-1653: đã gửi searchParam cho server lọc (LIKE cả cột
           // không hiển thị CardNo/Fph) thì không lọc client lại.
-          // dot-2107: lọc dòng rác trước lọc client (dòng null crash).
+          // dot-2180: parityListState fail-closed dòng rác trước lọc client.
           const q = config.searchParam ? '' : foldSearchText(kw.trim());
           const clean = parityListState(data).rows;
           const filtered = q
@@ -642,7 +647,7 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       );
       const data = await callParity<unknown>(config.detail.endpoint, params);
       if (my !== detailSeq.current) return;
-      // dot-2107: dòng chi tiết rác lọc như danh sách chính.
+      // dot-2180: dòng chi tiết rác fail-closed như danh sách chính.
       setDetailRows(parityListState(data).rows);
     } catch (e) {
       if (my === detailSeq.current) {

@@ -172,37 +172,56 @@ export interface ParityGrid<T = Record<string, unknown>> {
   records: number;
 }
 
-// dot-2112: total/page/records gốc là int (Pagination.cs: records
-// tổng bản ghi, total tổng trang, page trang hiện tại) — typeof
-// number trần nhận âm/lẻ/Infinity (JSON 1e999)/1e21 thành tổng/trang
-// giả, records nhỏ hơn số dòng thật thành tổng giả, dòng
-// null/chuỗi/mảng lồng crash render (mẫu or/mrms dot-2111). Hỏng lùi
-// số dòng object thật/trang 1; giá trị nguyên hợp lệ giữ nguyên.
-const gridCount = (v: unknown, min: number): number | null =>
-  typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
-const objectRows = <T>(v: unknown): T[] =>
-  Array.isArray(v)
-    ? (v.filter((r) => !!r && typeof r === 'object' && !Array.isArray(r)) as T[])
-    : [];
+/**
+ * dot-2180 (partial-fix133, verify173): bỏ lọc lặng/fallback/Math.max
+ * của dot-2112, fail-closed theo spec trực tiếp PDS.API (BFF
+ * /api/pds/parity trả {ok:true,data} nguyên văn, không đổi kiểu):
+ * - Lưới phân trang: ParityPaging.PageResult(rows,p) =
+ *   {rows,total:p.total,page:p.page,records:p.records}; Pagination.cs
+ *   records/total/page là int (records tổng bản ghi do service đặt,
+ *   total = ceil(records/rows-trang), page = req.page ?? 1) nên
+ *   records >= rows.length và records = 0 <=> total = 0 (rỗng thật
+ *   0/0, kể cả nhánh rỗng RequisitionGridJson; trang vượt cuối rows
+ *   rỗng records > 0 vẫn giữ).
+ * - Mảng trần: các action list không phân trang (vd
+ *   AntibioticType/SelectGridList, MedicineStorageIOModeList,
+ *   HospitalizationPharmacy/DispensePatientInfoQuery) trả IList<VO>
+ *   object.
+ * Trước đây data null/mảng/chuỗi, rows thiếu/không phải mảng, dòng rác
+ * bị lọc, total/page/records hỏng lùi fallback, records < rows.length
+ * nâng bằng Math.max đều bị nuốt thành lưới rỗng/thiếu/tổng giả. Lệch
+ * spec -> ném lỗi tường minh để caller hiện lỗi (mẫu mrms dot-2178 /
+ * or dot-2179); rỗng thật giữ nguyên.
+ */
+const badGrid = () => new Error('Dữ liệu lưới trả về không đúng định dạng');
+const objectRows = <T>(v: unknown): T[] => {
+  if (!Array.isArray(v)) throw badGrid();
+  for (const row of v) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) throw badGrid();
+  }
+  return v as T[];
+};
 
 export function normalizeGrid<T = Record<string, unknown>>(data: unknown): ParityGrid<T> {
-  const d = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as {
-    rows?: unknown; total?: unknown; page?: unknown; records?: unknown;
-  };
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw badGrid();
+  const d = data as { rows?: unknown; total?: unknown; page?: unknown; records?: unknown };
   const rows = objectRows<T>(d.rows);
-  return {
-    rows,
-    total: gridCount(d.total, 0) ?? rows.length,
-    page: gridCount(d.page, 1) ?? 1,
-    records: Math.max(gridCount(d.records, 0) ?? rows.length, rows.length),
+  const count = (v: unknown, min: number): number => {
+    if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min) throw badGrid();
+    return v;
   };
+  const total = count(d.total, 0);
+  const page = count(d.page, 1);
+  const records = count(d.records, 0);
+  if (records < rows.length) throw badGrid();
+  if ((records === 0) !== (total === 0)) throw badGrid();
+  return { rows, total, page, records };
 }
 
-/** Mảng an toàn từ data backend (null → []). Generic giữ nguyên phần
- * tử scalar hợp lệ (test dot-150 asArray([1,2])); lọc dòng object
- * chỉ ở normalizeGrid nơi rows là bản ghi. */
+/** Mảng bản ghi trần từ data backend; không phải mảng/dòng rác ->
+ * lỗi tường minh, [] thật giữ nguyên (không rỗng giả). */
 export function asArray<T = Record<string, unknown>>(data: unknown): T[] {
-  return Array.isArray(data) ? (data as T[]) : [];
+  return objectRows<T>(data);
 }
 
 function searchableText(value: unknown): string {
