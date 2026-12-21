@@ -35,6 +35,7 @@ import {
   DrugUsageSchema,
   formatDotNetTimestamp,
   LoginBOSchema,
+  SysUserVOSchema,
   SysUserVSchema,
 } from '@his-next/shared-types';
 import { z } from 'zod';
@@ -81,6 +82,79 @@ export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknow
 }
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
+
+
+// dot-2284 (verify276 partial-fix236, mẫu web-or dot-2261..
+// web-base-web dot-2276): probeSysUserPage còn
+// rows nullable/optional (BaseApiRowsSchema) + lọc dòng rác lặng
+// nên rows=null/thiếu/dòng {} thành probe "ok" giả ở
+// connection.ts (runProbe bắt lỗi -> blocked/error tường minh,
+// đường 401 JWT-gated không đổi). Spec .NET trực tiếp:
+// SysUserController.GetPagintionUserListAsync (Newtouch.HIS.SSO/
+// HIS.BaseAPI/Controllers/SysUserController.cs:28-31) SUCCESS vô
+// điều kiện BusResult<PageResponseRow<List<SysUserVO>>>; service
+// SysUserDmnService.GetPagintionUserList (Newtouch.HIS.Center/
+// NewtouchHIS.Base.DomainService/SysUser/SysUserDmnService.cs:
+// 24,56-78) dựng new SysUserVO qua GetJoinOrderbyPageList
+// (BaseDmnService.cs:276-285, PageIndexOffset cs:367-374) nên
+// rows luôn mảng đúng slice (rỗng thật []+total 0, trang vượt
+// cuối []+total>0), không null/thiếu. Danh tính
+// id/topOrganizeId/account từ bảng chính a (cs:60-62),
+// [Required] (SysUserVEntity.cs:19-20,25-26,31-32) -> không
+// trắng; KHÔNG siết ngoài danh tính: gh/name/departmentCode/
+// organizeId từ c, departmentName từ d qua LEFT JOIN (cs:57),
+// organizeName có thể null (cs:74-77), zt/languageType/locked
+// nullable live — giữ guard SysUserVOSchema nguyên trạng.
+// Khác web: mobile probe cố định offset 0/limit 5, không có
+// caller phân trang; factory vẫn nhận offset/limit để khóa
+// đúng cửa sổ đã gửi và test trang vượt cuối.
+const sysUserIdentityStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field danh tính người dùng không được trắng');
+export const SysUserVORowsSchema = z.array(
+  SysUserVOSchema.extend({
+    id: sysUserIdentityStr,
+    topOrganizeId: sysUserIdentityStr,
+    account: sysUserIdentityStr,
+  }),
+);
+
+/**
+ * dot-2284: total C# int (safe-int nonnegative), rows bắt buộc
+ * đúng slice PageIndexOffset của cửa sổ offset/limit đã gửi;
+ * lệch spec fail-closed thay probe ok giả. offset/limit ngoài
+ * safe-int fail tường minh, không đoán cửa sổ.
+ */
+export function SysUserSvcPageSchema(offset: number, limit: number) {
+  return z
+    .object({
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger),
+      rows: SysUserVORowsSchema,
+    })
+    .superRefine((data, ctx) => {
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Tham số phân trang người dùng không hợp lệ',
+        });
+        return;
+      }
+      const pageIndex = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
+      const expected = Math.min(limit, Math.max(0, data.total - (pageIndex - 1) * limit));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['rows'],
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
+        });
+      }
+    });
+}
 
 let _client: ApiClient | null = null;
 
@@ -227,6 +301,6 @@ export async function probeSysUserPage() {
       search: '',
       queryParams: { keyword: '' },
     }),
-    z.object({ total: z.number().int().nonnegative(), rows: BaseApiRowsSchema.nullable().optional() }),
+    SysUserSvcPageSchema(0, 5),
   );
 }
