@@ -361,6 +361,86 @@ export const ProductCrkfsFormSchema = z
   })
   .passthrough();
 
+// dot-2365 (partial-fix317, verify357): nhóm đồng nhất tiếp theo
+// trong 36 'row' entity còn lỏng — 4 action còn lại của
+// BaseController.Catalog.cs: SysTCMSyndrome/SysDiagnosis
+// FindEntity(KeyInt(r)), SysGlobalConfig GetForm(Key(r)) =
+// FindEntity(Id), SysDiagnosis_SurgeryUpGetGridJson FindEntity(id)
+// khi có khóa; không thấy/không khóa -> data null giữ nguyên.
+// FindEntity (RepositoryBase:61) chỉ query PK, không lọc OrganizeId
+// nên OrganizeId TCM/Diagnosis giữ nullable bảo thủ ('*'/legacy).
+// Entity Domain: PK int (zhId/zdId/id), Id GlobalConfig string không
+// trắng (P(r) trim, bỏ khóa trắng, query equality), string còn lại
+// null/trắng thật (xt_zd icd10fjm/wb/gjybdm/zdCode_yb/mxb null thật
+// — probe DB read-only; mẫu dot-2235), CreatorCode/LastModifierCode/
+// zt string, CreateTime DateTime non-nullable chuỗi không trắng
+// (Newtonsoft không bỏ null nên mọi property luôn có mặt),
+// LastModifyTime DateTime?, px int?; Surgery ssjb int + zt bool
+// non-nullable (cột DB nullable -> default 0/false), không field
+// audit. Record lỏng cũ cho {}/{zhId:"7"}/{zt:"1"} qua như bản ghi
+// thật; nay typed fail-closed theo action, passthrough field lạ.
+// 'row' entity còn lại (32) giữ BaseRowSchema — residual từng nhóm.
+export const SysTCMSyndromeFormSchema = z
+  .object({
+    zhId: entityInt,
+    OrganizeId: nullableStr,
+    zhCode: nullableStr,
+    zhmc: nullableStr,
+    py: nullableStr,
+    wb: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const SysGlobalConfigFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    Value: nullableStr,
+    Memo: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const SysDiagnosisFormSchema = z
+  .object({
+    zdId: entityInt,
+    OrganizeId: nullableStr,
+    zdCode: nullableStr,
+    zdmc: nullableStr,
+    icd10: nullableStr,
+    icd10fjm: nullableStr,
+    py: nullableStr,
+    wb: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+    zdlx: nullableStr,
+    ybnhlx: nullableStr,
+    gjybdm: nullableStr,
+    zdCode_yb: nullableStr,
+    zdmc_yb: nullableStr,
+    mxb: nullableStr,
+  })
+  .passthrough();
+
+export const SurgeryFormSchema = z
+  .object({
+    id: entityInt,
+    ssm: nullableStr,
+    ssmc: nullableStr,
+    ssjb: entityInt,
+    sslx: nullableStr,
+    sslxmc: nullableStr,
+    pym: nullableStr,
+    zt: z.boolean(),
+    ssm_yb: nullableStr,
+    ssmc_yb: nullableStr,
+  })
+  .passthrough();
+
 const BASE_TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -381,6 +461,10 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
   ProductType_GetFormJson: ProductTypeFormSchema,
   ProductUnit_GetFormJson: ProductUnitFormSchema,
   ProductCrkfs_GetFormJson: ProductCrkfsFormSchema,
+  SysTCMSyndrome_GetFormJson: SysTCMSyndromeFormSchema,
+  SysGlobalConfig_GetFormJson: SysGlobalConfigFormSchema,
+  SysDiagnosis_GetFormJson: SysDiagnosisFormSchema,
+  SysDiagnosis_SurgeryUpGetGridJson: SurgeryFormSchema,
 };
 
 /** Schema kind 'row' theo action: typed cho action đã đối chiếu spec, còn lại record entity. */
