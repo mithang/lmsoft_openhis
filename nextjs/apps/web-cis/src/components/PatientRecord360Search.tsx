@@ -24,6 +24,7 @@ import {
 } from '@/lib/patient-360';
 import { adviceTime } from '@/components/DoctorAdviceSearch';
 import { errorText, foundFlagConsistent, objectRows, safeCount } from '@/lib/text-normalize';
+import { treatmentInfoPageState } from '@/lib/treatment-info-page';
 import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 function cell(v: unknown, key?: string): string {
@@ -122,13 +123,17 @@ export function PatientRecord360Search({
       const res = await fetch(`/api/cis/treatment-info?mzh=${encodeURIComponent(m)}`);
       const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; found?: boolean; data?: TreatmentInfo[] } | null;
       if (seq !== seqRef.current) return;
-      const rows = Array.isArray(json?.data) ? objectRows<TreatmentInfo>(json.data) : null;
       // dot-1816: cùng endpoint treatment-info như TreatmentInfoSearch
       // dot-1811 nhưng tab 360 bỏ qua found — found:false/'false'/thiếu
       // kèm dòng vẫn hiện lượt khám + banner, found:true không dòng
       // object nào lại báo rỗng thay vì sai shape. Cờ phải boolean
       // thật và khớp dòng object thật, fail-closed như dot-1811.
-      if (!res.ok || json?.ok !== true || rows === null || !foundFlagConsistent(json.found, rows.length > 0)) {
+      // dot-2199: objectRows lọc lặng dòng rác + bỏ qua total/count
+      // — nay treatmentInfoPageState fail-closed mọi invariant của
+      // route như TreatmentInfoSearch; rỗng thật giữ nguyên.
+      const page = treatmentInfoPageState<TreatmentInfo>(json);
+      const rows = page?.data ?? null;
+      if (!res.ok || page === null || rows === null) {
         setTreatment({ status: 'error', error: errorText(`Không tải được lượt khám (HTTP ${res.status})`, json?.error), data: null });
       } else if (rows.length === 0) {
         setTreatment({ status: 'empty', error: null, data: [] });

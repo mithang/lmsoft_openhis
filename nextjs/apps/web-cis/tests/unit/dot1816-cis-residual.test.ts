@@ -33,15 +33,11 @@ describe('dot-1816 Patient360 found phải boolean thật và khớp data', () =
   it('fetchTreatment xét found theo dòng object thật, dùng lại rows đã lọc', () => {
     const p360 = src('components/PatientRecord360Search.tsx');
     expect(p360).toContain('found?: boolean; data?: TreatmentInfo[]');
-    expect(p360).toContain(
-      'const rows = Array.isArray(json?.data) ? objectRows<TreatmentInfo>(json.data) : null;',
-    );
-    expect(p360).toContain(
-      'rows === null || !foundFlagConsistent(json.found, rows.length > 0)',
-    );
+    // dot-2199: found/dòng object/total/count nay do
+    // treatmentInfoPageState fail-closed, hết objectRows lọc lặng.
+    expect(p360).toContain('treatmentInfoPageState<TreatmentInfo>(json)');
+    expect(p360).not.toContain('objectRows<TreatmentInfo>');
     expect(p360).toContain("setTreatment({ status: 'found', error: null, data: rows })");
-    // Không còn đường bỏ qua found: tính objectRows 2 lần trong nhánh cũ.
-    expect(p360).not.toContain('objectRows<TreatmentInfo>(json.data).length === 0');
   });
 
   it('fetchInpatient xét found trước clause data vô hướng/mảng', () => {
