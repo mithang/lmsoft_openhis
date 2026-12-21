@@ -8,15 +8,9 @@ import {
   DEFAULT_ZYH,
   YZLX_OPTIONS,
   adviceCellText,
+  adviceListState,
   type Yzlx,
 } from '@/lib/doctor-advice';
-
-interface AdviceResponse {
-  ok: boolean;
-  error?: string;
-  data?: Record<string, unknown>[];
-  count?: number;
-}
 
 /**
  * Xem y lệnh EMR chỉ-đọc (dot-134 #147) — dữ liệu thật qua BFF
@@ -32,7 +26,8 @@ export function DoctorAdviceView() {
     zyh: DEFAULT_ZYH,
     yzlx: DEFAULT_YZLX,
   });
-  const [res, setRes] = useState<AdviceResponse | null>(null);
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -46,18 +41,23 @@ export function DoctorAdviceView() {
     try {
       const qs = new URLSearchParams({ zyh: q.zyh, yzlx: q.yzlx });
       const r = await fetch(`/api/xem-y-lenh?${qs}`);
-      const json = (await r.json()) as AdviceResponse;
+      const json: unknown = await r.json().catch(() => null);
       if (seq !== seqRef.current) return;
-      if (json.ok !== true) {
-        setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được danh sách y lệnh');
-        setRes(null);
+      // dot-2202: payload lệch spec BFF → lỗi tường minh, không rỗng/tổng giả.
+      const state = adviceListState(json);
+      if (state.error) {
+        setError(state.error);
+        setRows([]);
+        setCount(0);
       } else {
-        setRes(json);
+        setRows(state.rows);
+        setCount(state.count);
       }
     } catch {
       if (seq !== seqRef.current) return;
       setError('Không kết nối được máy chủ, vui lòng thử lại');
-      setRes(null);
+      setRows([]);
+      setCount(0);
     } finally {
       if (seq === seqRef.current) setLoading(false);
     }
@@ -67,7 +67,6 @@ export function DoctorAdviceView() {
     void load(applied);
   }, [applied, load]);
 
-  const rows = res?.data ?? [];
   const selectedRow = selected !== null ? rows[selected] : undefined;
 
   return (
@@ -141,7 +140,7 @@ export function DoctorAdviceView() {
       ) : (
         <>
           <p className="mt-3 text-sm text-slate-700" data-testid="y-lenh-total">
-            Tổng {res?.count ?? rows.length} y lệnh · zyh {applied.zyh} · yzlx {applied.yzlx}
+            Tổng {count} y lệnh · zyh {applied.zyh} · yzlx {applied.yzlx}
           </p>
           <div className="mt-2 overflow-x-auto rounded-md ring-1 ring-slate-200">
             <table className="min-w-full bg-white text-left text-sm" data-testid="y-lenh-table">
