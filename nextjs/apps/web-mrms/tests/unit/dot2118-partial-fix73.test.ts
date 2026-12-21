@@ -56,6 +56,8 @@ describe('dot-2118/2238 web-mrms baseapi typed rows fail-closed', () => {
     const dept = {
       id: 'd1', code: 'KS01', name: 'Khoa nhi', organizeId: 'o1',
       topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: false,
+      // dot-2325: creatorCode/createTime NOT NULL theo spec entity.
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
       parentId: null,
     };
     expect(SysDepartmentRowsSchema.parse([
