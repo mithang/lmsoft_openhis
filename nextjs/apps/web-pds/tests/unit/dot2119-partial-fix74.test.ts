@@ -11,7 +11,9 @@ import { baseApiTypedRows } from '@/lib/baseapi';
 // List<SysMedicineVVO> + PageResponseRow<List<SysMedicineVVO>> (rows),
 // StockQueryResponseDTO.drugStockInfos List<DrugStockInfo>,
 // ISysPharmacyDepartmentDmnService List<SysPharmacyDepartmentVEntity>,
-// SystemController List<SysItemExtendVO> + Items List<SysItemDetailVO>.
+// SystemController List<SysItemExtendVO> + Items List<SysItemDetailVO>
+// (phần SysItem qua baseApiTypedRows đã đảo fail-closed dot-2241;
+// typedRows pds-api ngoài BaseAPI giữ lọc, residual riêng).
 describe('dot-2119 web-pds typed rows guard ngoai BaseAPI (partial-fix74)', () => {
   it('Medicine/Stock/PharmacyDept: loc dong rac, giu dong that', () => {
     expect(typedRows(MedicineSchema).parse([
@@ -25,12 +27,11 @@ describe('dot-2119 web-pds typed rows guard ngoai BaseAPI (partial-fix74)', () =
       { yfbmCode: '00000018', yfbmmc: 'Kho' }, [1], true,
     ])).toEqual([expect.objectContaining({ yfbmCode: '00000018' })]);
   });
-  it('SysItem group/items: thieu type bi bo, items rac bi loc, nullable giu null', () => {
+  it('SysItem group/items: thieu type/items rac fail-closed dot-2241, nullable giu null', () => {
     const groups = baseApiTypedRows(SysItemGroupSchema).nullable();
     expect(groups.parse(null)).toBeNull();
     expect(groups.parse([
-      { type: 'DoctorTitle', items: [{ name: 'BS', code: '1' }, null, 'x'] },
-      { items: [] }, null, 5,
+      { type: 'DoctorTitle', items: [{ name: 'BS', code: '1' }] },
       { type: 'OrganizeType', items: null },
     ])).toEqual([
       expect.objectContaining({
@@ -39,8 +40,16 @@ describe('dot-2119 web-pds typed rows guard ngoai BaseAPI (partial-fix74)', () =
       }),
       expect.objectContaining({ type: 'OrganizeType', items: null }),
     ]);
-    expect(baseApiTypedRows(SysItemDetailSchema).parse([{ name: 'x' }, null]))
+    for (const bad of [
+      [{ type: 'DoctorTitle', items: [{ name: 'BS' }, null] }],
+      [{ items: [] }], [null], [5],
+    ]) {
+      expect(groups.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+    expect(baseApiTypedRows(SysItemDetailSchema).parse([{ name: 'x' }]))
       .toHaveLength(1);
+    expect(baseApiTypedRows(SysItemDetailSchema).safeParse([{ name: 'x' }, null]).success)
+      .toBe(false);
   });
   it('rong giu rong, khong phai mang / 0 dong hop le fail-closed', () => {
     for (const schema of [MedicineSchema, StockRowSchema, PharmacyDeptSchema]) {
