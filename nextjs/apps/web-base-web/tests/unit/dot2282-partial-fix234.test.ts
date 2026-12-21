@@ -75,8 +75,17 @@ describe('dot-2282 web-base-web fetchCatalog Data=null fail-closed (verify274)',
   });
 
   it('dòng thật + field nullable hợp lệ giữ nguyên, dòng rác fail-closed', () => {
-    expect(baseApiTypedRows(DepartSchema).parse([{ code: 'KS01', name: 'Khoa', zt: null }]))
-      .toEqual([expect.objectContaining({ code: 'KS01', zt: null })]);
+    // dot-2315: DepartSchema siết field-level — zt String NOT
+    // NULL nên zt:null lệch spec fail; dòng đúng spec giữ nguyên.
+    const departGood = {
+      id: 'd1', organizeId: 'org-a', topOrganizeId: 'org-top', code: 'KS01',
+      name: 'Khoa', zt: '1', mzzybz: 0, yjbz: false, creatorCode: '000000',
+      createTime: '2024-03-28T15:11:22.477', parentId: null, px: null,
+    };
+    expect(baseApiTypedRows(DepartSchema).parse([departGood]))
+      .toEqual([expect.objectContaining({ code: 'KS01', zt: '1' })]);
+    expect(baseApiTypedRows(DepartSchema).safeParse([{ ...departGood, zt: null }]).success)
+      .toBe(false);
     expect(baseApiTypedRows(NationSchema).parse([{ mzCode: '01', mzmc: null }]))
       .toEqual([expect.objectContaining({ mzCode: '01', mzmc: null })]);
     // SysItem items lồng nullable (VO) + nhóm rỗng [] giữ nguyên,

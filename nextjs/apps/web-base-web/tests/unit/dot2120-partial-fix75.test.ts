@@ -96,7 +96,13 @@ describe('dot-2120/2239/2245 web-base-web typed rows: manage + catalog BaseAPI f
       const rows = baseApiTypedRows(schema);
       expect(rows.safeParse(null).success).toBe(false);
       expect(rows.parse([])).toEqual([]);
-      expect(rows.parse([{}])).toHaveLength(1);
+      // dot-2315: DepartSchema siết field-level — dòng {} lệch
+      // spec entity fail-closed; schema catalog còn lại giữ [{}].
+      if (schema === DepartSchema) {
+        expect(rows.safeParse([{}]).success).toBe(false);
+      } else {
+        expect(rows.parse([{}])).toHaveLength(1);
+      }
       for (const bad of [undefined, {}, 'x', 5, [null, 5, 'x'], [{}, null]]) {
         expect(rows.safeParse(bad).success, String(bad)).toBe(false);
       }
