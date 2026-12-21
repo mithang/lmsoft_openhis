@@ -15,11 +15,13 @@ export async function ssoAdmin<T = unknown>(
     data?: T;
     error?: string;
   };
-  if (!res.ok || !json.ok) {
+  // dot-2132: envelope BFF ok luôn boolean — ok truthy ('false'/1)
+  // hoặc body null/mảng không được coi là thành công.
+  if (!res.ok || !json || typeof json !== 'object' || Array.isArray(json) || json.ok !== true) {
     // dot-2105: error object/mảng/bool qua ?? thành '[object Object]'
     // hiện thô; chỉ chuỗi có nội dung (mẫu dot-2104).
     throw new Error(
-      typeof json.error === 'string' && json.error.trim()
+      typeof json?.error === 'string' && json.error.trim()
         ? json.error.trim()
         : `Lỗi ${res.status}`,
     );

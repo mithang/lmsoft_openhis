@@ -47,3 +47,23 @@ export function filterOrgs(orgs: Org[], keyword: string): Org[] {
   if (!q) return orgs;
   return orgs.filter((o) => `${o.name} ${o.organizeId}`.toLowerCase().includes(q));
 }
+
+/**
+ * dot-2132 (partial-fix86): chốt danh sách cơ sở phía client — BFF
+ * GET /api/co-so trả catalogOk {ok:true,data:normalizeOrg[]} nên
+ * mỗi dòng spec là {organizeId:string,name:string} ('' khi upstream
+ * null/thiếu, giữ dòng '(chưa đặt tên)'). Component trước đây
+ * setOrgs trần (base-hosp) hoặc chỉ lọc non-object (base-web
+ * dot-2054): dòng null vỡ filterOrgs, name/organizeId object vỡ
+ * render React. Sai shape (data không phải mảng) -> null để hiện
+ * lỗi, không rỗng giả; dòng rác bỏ, dòng thật chuẩn hóa lại.
+ */
+export function orgRowsState(data: unknown): Org[] | null {
+  if (!Array.isArray(data)) return null;
+  return data
+    .filter(
+      (r): r is Record<string, unknown> =>
+        !!r && typeof r === 'object' && !Array.isArray(r),
+    )
+    .map(normalizeOrg);
+}

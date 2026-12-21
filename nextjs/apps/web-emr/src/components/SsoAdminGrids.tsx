@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import type { RoleRow, SsoAdminGrid, SysLogRow } from '@/lib/sso-admin';
+import { ssoAdminGridState } from '@/lib/sso-admin-grid';
 
 /**
  * Lưới nhật ký hệ thống + vai trò chỉ-đọc (dot-162) qua BFF /api/sso-admin
@@ -52,10 +53,14 @@ function useSsoGrid<T>(action: string) {
       const json = (await r.json().catch(() => null)) as
         | { ok?: boolean; data?: SsoAdminGrid<T>; error?: string }
         | null;
-      if (!r.ok || !json?.ok || !json.data) {
+      // dot-2132: envelope ok===true + chốt shape lưới (rows mảng
+      // object thật, total/page/records nguyên an toàn) — trước đây
+      // ok truthy ('false')/rows rác/count âm-lẻ setGrid trần.
+      const gridState = r.ok && json?.ok === true ? ssoAdminGridState<T>(json.data, page) : null;
+      if (!gridState) {
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được dữ liệu (HTTP ${r.status})`);
       }
-      setGrid(json.data);
+      setGrid(gridState);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       setGrid(null);
@@ -142,7 +147,7 @@ export function SysLogGrid() {
           { key: 'moduleName', header: 'Mô-đun', render: (r: SysLogRow) => text(r.moduleName) },
           { key: 'type', header: 'Loại', render: (r: SysLogRow) => text(r.type) },
           { key: 'ip', header: 'Địa chỉ IP', render: (r: SysLogRow) => text(r.ipAddress) },
-          { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => (r.result === null ? '—' : r.result ? 'Thành công' : 'Thất bại') },
+          { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => (r.result === true ? 'Thành công' : r.result === false ? 'Thất bại' : '—') },
           { key: 'desc', header: 'Mô tả', render: (r: SysLogRow) => text(r.description) },
         ]}
         rows={state.grid?.rows ?? []}

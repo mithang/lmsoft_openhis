@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
-import { filterOrgs, type Org } from '@/lib/orgs';
+import { filterOrgs, orgRowsState, type Org } from '@/lib/orgs';
 
 /**
  * Bảng cơ sở y tế chỉ-đọc — dot-124 #136 (mẫu SystemAppsClient dot-123).
@@ -21,12 +21,16 @@ export function OrgsClient() {
     void (async () => {
       try {
         const res = await fetch('/api/co-so');
-        const json = (await res.json()) as { ok: boolean; error?: string; data?: Org[] };
+        const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: Org[] } | null;
         if (!alive) return;
-        if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được dữ liệu (HTTP ${res.status})`);
+        // dot-2132: envelope ok===true + orgRowsState lọc dòng rác/
+        // chuẩn hóa field — trước đây ok truthy/dòng null/name
+        // object setOrgs trần vỡ filter/render.
+        const rows = res.ok && json?.ok === true ? orgRowsState(json.data) : null;
+        if (!rows) {
+          setError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được dữ liệu (HTTP ${res.status})`);
         } else {
-          setOrgs(json.data);
+          setOrgs(rows);
         }
       } catch {
         if (alive) setError('Không kết nối được máy chủ, vui lòng thử lại');

@@ -5,6 +5,7 @@ import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import type { RoleRow, SsoAdminGrid, SysLogRow } from '@/lib/sso-admin';
 import { uniqueRowKey } from '@/lib/code-match';
+import { ssoAdminGridState } from '@/lib/sso-admin-grid';
 
 /**
  * Lưới nhật ký hệ thống + vai trò chỉ-đọc (dot-162) qua BFF /api/sso-admin
@@ -62,11 +63,15 @@ function useSsoGrid<T>(action: string) {
       const json = (await r.json().catch(() => null)) as
         | { ok?: boolean; data?: SsoAdminGrid<T>; error?: string }
         | null;
-      if (!r.ok || !json?.ok || !json.data || !Array.isArray(json.data.rows)) {
+      // dot-2132: envelope ok===true + chốt shape lưới (lọc dòng
+      // rác, total/page/records nguyên an toàn) — trước đây chỉ
+      // kiểm rows là mảng rồi setGrid trần, count âm-lẻ hiện thô.
+      const gridState = r.ok && json?.ok === true ? ssoAdminGridState<T>(json.data, page) : null;
+      if (!gridState) {
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được dữ liệu (HTTP ${r.status})`);
       }
       if (seq !== seqRef.current) return;
-      setGrid(json.data);
+      setGrid(gridState);
       setLoadedApplied(applied);
     } catch (e) {
       if (seq !== seqRef.current) return;
@@ -197,7 +202,7 @@ export function SysLogGrid() {
           { key: 'moduleName', header: 'Mô-đun', render: (r: SysLogRow) => text(r.moduleName) },
           { key: 'type', header: 'Loại', render: (r: SysLogRow) => text(r.type) },
           { key: 'ip', header: 'Địa chỉ IP', render: (r: SysLogRow) => text(r.ipAddress) },
-          { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => (r.result === null ? '—' : r.result ? 'Thành công' : 'Thất bại') },
+          { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => (r.result === true ? 'Thành công' : r.result === false ? 'Thất bại' : '—') },
           { key: 'desc', header: 'Mô tả', render: (r: SysLogRow) => text(r.description) },
         ]}
         rows={state.grid?.rows ?? []}
@@ -226,7 +231,7 @@ export function RoleGrid() {
           { key: 'code', header: 'Mã', render: (r: RoleRow) => text(r.code) },
           { key: 'desc', header: 'Mô tả', render: (r: RoleRow) => text(r.description) },
           { key: 'px', header: 'Thứ tự', render: (r: RoleRow) => text(r.px) },
-          { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => (r.zt?.trim() === '1' ? 'Đang hoạt động' : r.zt?.trim() === '0' ? 'Ngừng' : text(r.zt)) },
+          { key: 'zt', header: 'Trạng thái', render: (r: RoleRow) => (typeof r.zt === 'string' && r.zt.trim() === '1' ? 'Đang hoạt động' : typeof r.zt === 'string' && r.zt.trim() === '0' ? 'Ngừng' : text(r.zt)) },
         ]}
         rows={state.grid?.rows ?? []}
         getRowKey={(r: RoleRow, i: number) => uniqueRowKey(r.id, i)}

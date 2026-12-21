@@ -74,3 +74,32 @@ export function filterRegApps(apps: RegApp[], keyword: string): RegApp[] {
   if (!q) return apps;
   return apps.filter((a) => `${a.appName} ${a.appId} ${a.domain}`.toLowerCase().includes(q));
 }
+
+/**
+ * dot-2132 (partial-fix86): chốt danh sách ứng dụng phía client —
+ * BFF GET /api/applications trả catalogOk {ok:true,
+ * data:normalizeRegApp[]} nên mỗi dòng spec là chuỗi đã trim +
+ * authType int|null (mã nguyên lạ/âm/0 giữ để hiện 'Không rõ (n)').
+ * Component trước đây setApps trần (base-hosp) hoặc chỉ lọc
+ * non-object (base-web dot-2054): dòng null vỡ filterRegApps,
+ * appId/appName object vỡ render, authType lẻ/chuỗi/1e21 hiện
+ * nhãn giả. Sai shape -> null để hiện lỗi, không rỗng giả.
+ */
+export function regAppRowsState(data: unknown): RegApp[] | null {
+  if (!Array.isArray(data)) return null;
+  return data
+    .filter(
+      (r): r is Record<string, unknown> =>
+        !!r && typeof r === 'object' && !Array.isArray(r),
+    )
+    .map((r) => {
+      const app = normalizeRegApp(r);
+      return {
+        ...app,
+        authType:
+          app.authType !== null && Number.isSafeInteger(app.authType)
+            ? app.authType
+            : null,
+      };
+    });
+}
