@@ -84,9 +84,9 @@ describe('dot-2267 emr content/meta fail-closed, bllx/blmb null rỗng thật', 
     }
   });
 
-  it('bllx/blmb null/thiếu vẫn là rỗng thật [], dòng rác vẫn fail', () => {
+  it('bllx/blmb null là rỗng thật [], thiếu khóa fail từ dot-2271, dòng rác vẫn fail', () => {
     expect(BllxTreeDataSchema.parse({ bllxmbRecord: null }).bllxmbRecord).toEqual([]);
-    expect(BllxDataSchema.parse({}).bllxRecord).toEqual([]);
+    expect(BllxDataSchema.safeParse({}).success).toBe(false);
     expect(BlmbDataSchema.parse({ blmbRecord: null }).blmbRecord).toEqual([]);
     expect(BllxDataSchema.safeParse({ bllxRecord: 'x' }).success).toBe(false);
     expect(BlmbDataSchema.safeParse({ blmbRecord: [null] }).success).toBe(false);

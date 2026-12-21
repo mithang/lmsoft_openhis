@@ -56,15 +56,17 @@ describe('dot-2120 web-emr typed rows guard ngoai BaseAPI (partial-fix75)', () =
       .toEqual([expect.objectContaining({ code: 'KS01' })]);
     expect(baseApiTypedRows(DepartSchema).safeParse([{ code: 'KS01' }, null]).success).toBe(false);
   });
-  it('nested bllx/blmb: dong rac fail-closed, wrapper null/thieu la rong that', () => {
+  it('nested bllx/blmb: dong rac fail-closed, wrapper null la rong that (thieu khoa fail tu dot-2271)', () => {
     expect(BllxTreeDataSchema.parse({ bllxmbRecord: [{ Id: '1', bllxmc: 'Loai' }] }).bllxmbRecord)
       .toEqual([expect.objectContaining({ Id: '1' })]);
     expect(BllxTreeDataSchema.safeParse({ bllxmbRecord: [{ Id: '1' }, null] }).success).toBe(false);
     expect(BllxDataSchema.safeParse({ bllxRecord: [{ Id: '1' }, 'x'] }).success).toBe(false);
     expect(BlmbDataSchema.safeParse({ blmbRecord: [{ Id: '1', Mbmc: 'Mau' }, null] }).success).toBe(false);
-    // Service chi gan list khi Count>0: null/thieu = 0 dong that.
+    // Service chi gan list khi Count>0: null = 0 dong that.
+    // dot-2271: thieu khoa khong the xay ra (NullValueHandling
+    // mac dinh Include) -> fail-closed, khong rong gia.
     expect(BllxDataSchema.parse({ bllxRecord: null }).bllxRecord).toEqual([]);
-    expect(BllxDataSchema.parse({}).bllxRecord).toEqual([]);
+    expect(BllxDataSchema.safeParse({}).success).toBe(false);
     expect(BlmbDataSchema.parse({ blmbRecord: null }).blmbRecord).toEqual([]);
     expect(BllxTreeDataSchema.parse({ bllxmbRecord: null }).bllxmbRecord).toEqual([]);
     // Khong phai mang (ngoai null) van fail-closed, khong rong gia.

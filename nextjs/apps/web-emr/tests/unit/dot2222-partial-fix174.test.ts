@@ -23,7 +23,8 @@ import {
 //   MedicalBlMbItemVo.blmbRecord List<MedicalBlmbRecord>,
 //   MedicalBllxMbTreeVo.bllxmbRecord List<MedicalBllxmbTreeRecord>
 //   — MedicalBlDmnService chỉ gán list khi Count>0 nên 0 dòng thật
-//   serialize null/thiếu, là rỗng hợp lệ.
+//   serialize null, là rỗng hợp lệ (thiếu khóa fail từ dot-2271:
+//   NullValueHandling mặc định Include, khóa luôn hiện diện).
 // - MRQCScoreController.GetMrqcScore: BusResult<List<MRQCScoreVO>>.
 // Service dựng list từ GetListBySqlQuery/FindAll: phần tử luôn là
 // object entity/VO, không bao giờ null/số/chuỗi/mảng/bool; VO không
@@ -75,12 +76,13 @@ describe('dot-2222 web-emr typedRows fail-closed (partial-fix174)', () => {
       .toEqual([expect.objectContaining({ Id: '1', Px: null, Score: null })]);
   });
 
-  it('wrapper bllx/blmb: null/thieu la rong that, rac/khong mang fail-closed', () => {
+  it('wrapper bllx/blmb: null la rong that, thieu khoa/rac/khong mang fail-closed', () => {
     expect(BllxDataSchema.parse({ bllxRecord: null }).bllxRecord).toEqual([]);
-    expect(BllxDataSchema.parse({}).bllxRecord).toEqual([]);
+    expect(BllxDataSchema.safeParse({}).success).toBe(false);
     expect(BllxTreeDataSchema.parse({ bllxmbRecord: null }).bllxmbRecord).toEqual([]);
+    expect(BllxTreeDataSchema.safeParse({}).success).toBe(false);
     expect(BlmbDataSchema.parse({ blmbRecord: null }).blmbRecord).toEqual([]);
-    expect(BlmbDataSchema.parse({}).blmbRecord).toEqual([]);
+    expect(BlmbDataSchema.safeParse({}).success).toBe(false);
     expect(BllxDataSchema.parse({ bllxRecord: [{ Id: '1', ParentId: null }] }).bllxRecord)
       .toEqual([expect.objectContaining({ Id: '1', ParentId: null })]);
     for (const bad of ['x', 5, {}, [null], [{ Id: '1' }, 'x']]) {

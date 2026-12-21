@@ -171,10 +171,17 @@ export const BllxTreeRecordSchema = z
   .passthrough();
 export type BllxTreeRecord = z.infer<typeof BllxTreeRecordSchema>;
 // dot-2222: MedicalBlDmnService chỉ gán list wrapper khi Count>0
-// (MedicalbllxTreeRecord/MedicalbllxRecord) — null/thiếu là rỗng
-// thật hợp lệ, quy về []; không phải mảng / dòng rác fail-closed.
+// (MedicalbllxTreeRecord/MedicalbllxRecord) — null là rỗng thật
+// hợp lệ, quy về []; không phải mảng / dòng rác fail-closed.
+// dot-2271: thiếu khóa KHÔNG thể xảy ra theo spec serialize —
+// WebAPI.Manage Program.cs AddNewtonsoftJson để
+// NullValueHandling.Ignore bị comment (mặc định Include),
+// DefaultContractResolver, VO MedicalBllxItemVo.cs:14/52 không
+// [JsonIgnore]; khóa luôn hiện diện, 0 dòng = null tường minh.
+// Thiếu khóa là payload lệch spec -> fail-closed (.nullable()
+// bắt khóa có mặt) thay rỗng giả [] che mất lỗi backend/proxy.
 export const BllxTreeDataSchema = z
-  .object({ bllxmbRecord: typedRows(BllxTreeRecordSchema).nullish().transform((rows) => rows ?? []) })
+  .object({ bllxmbRecord: typedRows(BllxTreeRecordSchema).nullable().transform((rows) => rows ?? []) })
   .passthrough();
 
 /** Loại bệnh án — bllxRecord 6 dòng. */
@@ -186,7 +193,8 @@ export const BllxRecordSchema = z
   .passthrough();
 export type BllxRecord = z.infer<typeof BllxRecordSchema>;
 export const BllxDataSchema = z
-  .object({ bllxRecord: typedRows(BllxRecordSchema).nullish().transform((rows) => rows ?? []) })
+  // dot-2271: khóa bllxRecord luôn hiện diện (xem BllxTreeDataSchema) — thiếu khóa fail-closed, null = rỗng thật.
+  .object({ bllxRecord: typedRows(BllxRecordSchema).nullable().transform((rows) => rows ?? []) })
   .passthrough();
 
 /**
