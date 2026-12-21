@@ -122,7 +122,9 @@ export function visibleDetailEntries(
  *   sanitizeXmldataValue), OrganizeId trong record bị strip ở
  *   BFF/detail như trên.
  */
-const SINGLE_OBJECT_ENDPOINTS = new Set([
+// dot-2176: export để parityTotalOf (MrmsParity) phân loại cùng
+// contract endpoint khi kiểm tổng, không khai báo trùng danh sách.
+export const SINGLE_OBJECT_ENDPOINTS = new Set([
   '/api/MainRecord/GetFormJson',
   '/api/MainRecord/GetFormJsonFee',
   '/api/Record/LoadMedicalRecordHtml',

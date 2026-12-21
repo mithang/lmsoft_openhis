@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fieldLabel, formatCellValue, formatNumber, friendlyErrorMessage } from '@his-next/i18n';
 import { visibleAutoColumnKeys } from '@/lib/mrms-auto-columns';
-import { parityRowsOf, visibleDetailEntries } from '@/lib/mrms-parity-shape';
+import { parityRowsOf, SINGLE_OBJECT_ENDPOINTS, visibleDetailEntries } from '@/lib/mrms-parity-shape';
 import { PARITY_PREFILL_ID_EVENT, prefillContextFromRow, prefillIdForChannel, prefillIdFromRow } from '@/lib/mrms-prefill-id';
 import { mrmsEnumLabel } from '@/lib/mrms-enum-format';
 import { MRFEE_CODE2_WITHOUT_CODE1_MESSAGE, mrfeeCode2WithoutCode1, mrfeeLev3Demotion, mrfeeLev3DemotionMessage, mrfeeOldLev3Signal, type MrfeeOldLev3 } from '@/lib/mrfee-lev-guard';
@@ -55,28 +55,58 @@ async function callParity(endpoint: string, params: Record<string, unknown>) {
 // array/{rows} giữ nguyên; GetFormJson/GetFormJsonFee (BasyVO object đơn)
 // và LoadMedicalRecordHtml ({...record}) thành 1 dòng thay vì lưới rỗng.
 /**
- * dot-2108 (partial-fix63): records trần còn sót mẫu dot-2104..2107 —
- * Infinity (JSON 1e999)/1e21/lẻ qua `> 1` thành tổng giả, records
- * thật nhỏ hơn số dòng hiện (2 cạnh 20 dòng) thành tổng giả, records
- * hỏng không thử total. Grid gốc records/total là đếm nguyên (jqGrid
- * có thể chuỗi nguyên); hỏng cả hai lùi số dòng object thật, tổng
- * thật nâng tối thiểu bằng số dòng.
+ * dot-2176 (partial-fix129, verify169): bỏ Math.max/fallback tổng
+ * của dot-2108, fail-closed theo spec trực tiếp MRMS.API
+ * ParityDtos.ParityPaging + Pagination.cs (BFF /api/mrms/parity chỉ
+ * passthrough data sau stripSensitive, không đổi kiểu):
+ * - PageResult {rows,total,page,records}: records là int tổng bản
+ *   ghi (RepositoryBase ToPageList ref total), total là tổng SỐ
+ *   TRANG — dot-2108 lấy total làm tổng dòng khi records hỏng là
+ *   tổng giả; records chuỗi/lẻ/âm/Infinity/thiếu/nhỏ hơn số dòng
+ *   trang hiện đều lệch spec -> lỗi tường minh, không nâng Math.max.
+ * - Grid1 {rows,page:1,records:1,total:1} (GetZdGridList/
+ *   GetOpGridList/GetPagintionZdList/GetPagintionSSList, gương gốc
+ *   .NET Web records=1): records là placeholder, tổng thật là số
+ *   dòng đã tải — rỗng thật 0 (dot-2108 hiện tổng giả 1), nhiều
+ *   dòng hiện đúng n. Lệch chữ ký Grid1 -> lỗi.
+ * - Mảng trần (getFeeTree/GetFeeOne/GetFeeSel/GetMedRecordTree/
+ *   GetStaffListByDutyCode/GetDepartment/SysConfigList) và object
+ *   đơn (SINGLE_OBJECT_ENDPOINTS, BasyVO không có records/total/
+ *   rows; null = không tìm thấy): tổng = số dòng thật 0/1/n.
+ * - Dòng không-object bị parityRowsOf lọc lặng làm raw dài hơn
+ *   rows -> lỗi thay thiếu giả. Rỗng thật mọi dạng giữ nguyên.
  */
-export function parityTotalOf(data: unknown, rows: unknown[]): number {
-  const d = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as {
-    records?: unknown;
-    total?: unknown;
-  };
-  const safeCount = (v: unknown): number | null => {
-    if (typeof v === 'number') return Number.isSafeInteger(v) && v >= 0 ? v : null;
-    if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
-      const n = Number(v.trim());
-      return Number.isSafeInteger(n) ? n : null;
-    }
-    return null;
-  };
-  const total = safeCount(d.records) ?? safeCount(d.total);
-  return total !== null ? Math.max(total, rows.length) : rows.length;
+const GRID1_ENDPOINTS = new Set([
+  '/api/MainRecord/GetZdGridList',
+  '/api/MainRecord/GetOpGridList',
+  '/api/PatientHistory/GetPagintionZdList',
+  '/api/PatientHistory/GetPagintionSSList',
+]);
+
+export function parityTotalOf(data: unknown, rows: unknown[], endpoint: string): number {
+  const badRows = () => new Error('máy chủ trả dòng dữ liệu không hợp lệ.');
+  const badTotal = () => new Error('máy chủ trả tổng số dòng không hợp lệ.');
+  if (SINGLE_OBJECT_ENDPOINTS.has(endpoint)) {
+    if (data === null) return rows.length;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw badRows();
+    if ('rows' in data || 'records' in data || 'total' in data) throw badRows();
+    return rows.length;
+  }
+  if (Array.isArray(data)) {
+    if (GRID1_ENDPOINTS.has(endpoint)) throw badRows();
+    if (data.length !== rows.length) throw badRows();
+    return rows.length;
+  }
+  if (!data || typeof data !== 'object') throw badRows();
+  const d = data as { rows?: unknown; records?: unknown; total?: unknown; page?: unknown };
+  if (!Array.isArray(d.rows) || d.rows.length !== rows.length) throw badRows();
+  if (GRID1_ENDPOINTS.has(endpoint)) {
+    if (d.records !== 1 || d.total !== 1 || d.page !== 1) throw badTotal();
+    return rows.length;
+  }
+  if (typeof d.records !== 'number' || !Number.isSafeInteger(d.records) || d.records < rows.length)
+    throw badTotal();
+  return d.records;
 }
 // dot-1532: enum MRMS (XB/sex/bazt/RecordStu) hiện nhãn gốc thay mã thô;
 // rỗng/null hiện "—" thống nhất (trước null trống, chuỗi rỗng "—").
@@ -124,10 +154,12 @@ export function ParityGrid(props: {
       for (const [k, v] of Object.entries(vals)) if (v !== '') params[k] = v;
       const data = await callParity(props.endpoint, params);
       const r = parityRowsOf(data, props.endpoint);
-      setRows(r); setTotal(parityTotalOf(data, r)); setPage(p);
+      setRows(r); setTotal(parityTotalOf(data, r, props.endpoint)); setPage(p);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
-      setRows([]);
+      // dot-2176: lỗi (kể cả payload lệch spec) không giữ tổng cũ
+      // cạnh lưới đã xóa — tổng giả sau khi tải lại thất bại.
+      setRows([]); setTotal(0);
     } finally { setLoading(false); }
   }, [props.endpoint]);
 
