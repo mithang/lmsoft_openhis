@@ -70,7 +70,8 @@ import type { OperatorModel } from '@his-next/shared-types';
 // riêng GetSysUserPage rows .nullable()/.optional() còn sót ở caller
 // đã đóng ở dot-2277 (SysUserSvcPageSchema dưới đây); không siết
 // tầng field ngoài rowSchema hiện có.
-export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
+// (dot-2350: record lỏng đã gỡ hẳn khi caller cuối
+// GetRegAppList khóa schema typed — xem dưới.)
 
 // dot-2236: riêng menu, controller trả Data = list != null ?
 // list.Adapt<List<SysModuleVO>>() : null với code SUCCESS
@@ -78,7 +79,8 @@ export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 // hợp lệ / vai trò không có module nào (SysConfigDmnService.cs:180,
 // 189,207,237), tức null là rỗng thật theo spec, không phải lỗi.
 // Trước đây null ném vỡ thành lỗi giả; nay null -> [], dòng rác vẫn
-// fail. GetRegAppList không có nhánh null nên giữ mảng strict trên.
+// fail. GetRegAppList không có nhánh null nên mảng strict
+// typed riêng ở dot-2350 dưới đây.
 // dot-2340 (verify332 partial-fix292, mirror web-emr dot-2339 /
 // web-cis dot-2338 / web-base-web dot-2337 / web-base-hosp
 // dot-2336 / mobile dot-2335): menu còn record lỏng — dòng
@@ -128,6 +130,43 @@ export const BaseApiMenuRowsSchema = z
   .array(SysModuleRowSchema)
   .nullable()
   .transform((rows) => rows ?? []);
+
+// dot-2350 (verify342 partial-fix302, mirror web-or dot-2348):
+// GetRegAppList còn record lỏng — caller getRegAppList (JWT
+// dịch vụ dot-160), consumer trang chủ allSettled +
+// /api/connection-status chỉ đọc .length nên dòng {}/thiếu
+// danh tính/sai kiểu thành "N ứng dụng" giả. Spec trực tiếp:
+// SystemController.cs GetRegAppListAsync cs:147-152 SUCCESS
+// vô điều kiện Data=data; AppManageDmnService.GetRegAppList
+// cs:29-33 GetByWhere(zt='1') Adapt<List<AuthAppVO>> -> rỗng
+// thật [], Data=null KHÔNG genuine empty (khác menu
+// dot-2340). AuthAppVO 6 field: AuthId/AppId/AppName/Domain
+// string? Nullable:False, Host string? Nullable:True,
+// AuthType int? Nullable:True; SysAuthAppEntity AuthId PK,
+// AppId/AppName/Domain [Required] string non-nullable, Host
+// string, AuthType int?. Probe SELECT read-only 2026-12-22
+// dbo.Sys_Auth_App 16 dòng, 12 zt='1': cột NOT NULL
+// AuthId/AppId/AppName/Domain, Host/AuthType YES nullable;
+// zt='1' AuthId/AppId/AppName null/trắng 0/12 nhưng Domain
+// trắng 8/12 + Host trắng 12/12, AuthType null 0/12 giá trị
+// 1..2 -> authId/appId/appName reqStr non-blank, domain
+// string bắt buộc có mặt (trắng hợp lệ thật), host
+// strictNullable, authType Int32 nullable (không siết enum
+// 1/2, cột int legacy), passthrough.
+const regAppReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field ứng dụng bắt buộc không được trắng');
+export const AuthAppRowSchema = z
+  .object({
+    authId: regAppReqStr,
+    appId: regAppReqStr,
+    appName: regAppReqStr,
+    domain: z.string(),
+    host: z.string().nullable().optional(),
+    authType: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+  })
+  .passthrough();
+export const BaseApiRegAppRowsSchema = z.array(AuthAppRowSchema);
 
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
@@ -461,5 +500,5 @@ export async function getMenuList(operator: SvcOperatorContext) {
 
 /** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, envelope AppId His.NextJS (mẫu verify dot-53). */
 export async function getRegAppList(operator?: SvcOperatorContext | null) {
-  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRowsSchema, await svcAuth(operator));
+  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRegAppRowsSchema, await svcAuth(operator));
 }

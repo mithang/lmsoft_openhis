@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BaseApiMenuRowsSchema,
-  BaseApiRowsSchema,
+  BaseApiRegAppRowsSchema,
   DrugFormulationUsageRowsSchema,
   DrugUsageRowsSchema,
   SysDepartmentRowsSchema,
@@ -44,10 +44,15 @@ describe('dot-2236 web-herp baseapi rows fail-closed (partial-fix188)', () => {
   });
 
   it('ứng dụng (GetRegAppList): mảng object strict, null/dòng rác fail, [] giữ', () => {
-    expect(BaseApiRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiRowsSchema.parse([{ appId: 'Herp' }])).toEqual([{ appId: 'Herp' }]);
-    for (const bad of [null, undefined, {}, 'x', [null], [{ appId: 'Herp' }, 'x'], [[1]]]) {
-      expect(BaseApiRowsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    // dot-2350: fixture cũ {appId} thiếu authId/appName/
+    // domain [Required] theo spec AuthAppVO -> bổ sung
+    // (domain trắng hợp lệ thật, probe 8/12); {appId} nay
+    // fail-closed (chi tiết dot2350-partial-fix302.test.ts).
+    const app = { authId: 'a1', appId: 'Herp', appName: 'Vat tu', domain: '' };
+    expect(BaseApiRegAppRowsSchema.parse([])).toEqual([]);
+    expect(BaseApiRegAppRowsSchema.parse([app])).toEqual([app]);
+    for (const bad of [null, undefined, {}, 'x', [null], [{ appId: 'Herp' }], [app, 'x'], [[1]]]) {
+      expect(BaseApiRegAppRowsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 
@@ -127,7 +132,7 @@ describe('dot-2236 web-herp baseapi rows fail-closed (partial-fix188)', () => {
   it('caller: menu dùng schema nullable-rỗng, ứng dụng strict, không còn lọc lặng', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
     expect(src).toContain("'/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema");
-    expect(src).toContain("'/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRowsSchema");
+    expect(src).toContain("'/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRegAppRowsSchema");
     expect(src).not.toContain('rows.filter(');
     expect(src).not.toContain('flatMap');
   });
