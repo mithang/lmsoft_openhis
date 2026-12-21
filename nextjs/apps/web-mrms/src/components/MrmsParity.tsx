@@ -379,6 +379,43 @@ interface ReportData {
   note?: string;
 }
 
+/**
+ * dot-2111: ReportStatsController trả Count() int + name/code/note
+ * chuỗi + avgDays double >= 0, nhưng cast trần `as ReportData` để
+ * groups object/chuỗi crash .map, group null crash g.name, name
+ * object crash render React, count âm/lẻ/Infinity hiện thẳng.
+ * Chuẩn hóa tại biên như parityTotalOf dot-2108; hợp lệ giữ nguyên
+ * (avgDays lẻ hợp lệ, chỉ chặn âm/không hữu hạn).
+ */
+export function normalizeReportData(data: unknown): ReportData {
+  const d = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as Record<string, unknown>;
+  const count = (v: unknown): number | undefined =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
+  const text = (v: unknown): string | undefined =>
+    typeof v === 'string' && v.trim() ? v.trim() : undefined;
+  const groups = Array.isArray(d.groups)
+    ? d.groups
+        .filter((g): g is Record<string, unknown> => !!g && typeof g === 'object' && !Array.isArray(g))
+        .map((g) => ({
+          name: text(g.name),
+          code: text(g.code),
+          count: count(g.count),
+          avgDays:
+            typeof g.avgDays === 'number' && Number.isFinite(g.avgDays) && g.avgDays >= 0
+              ? g.avgDays
+              : undefined,
+        }))
+    : [];
+  return {
+    total: count(d.total),
+    totalAll: count(d.totalAll),
+    archived: count(d.archived),
+    deaths: count(d.deaths),
+    groups,
+    note: text(d.note),
+  };
+}
+
 export function ParityReport(props: { report: string; groupLabel: string }) {
   const [ksrq, setKsrq] = useState('');
   const [jsrq, setJsqr] = useState('');
@@ -391,7 +428,7 @@ export function ParityReport(props: { report: string; groupLabel: string }) {
       const params: Record<string, unknown> = { report: props.report };
       if (a) params.ksrq = a;
       if (b) params.jsrq = b;
-      setData((await callParity('/api/ReportStats/Query', params)) as ReportData);
+      setData(normalizeReportData(await callParity('/api/ReportStats/Query', params)));
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được báo cáo'));
     } finally { setLoading(false); }

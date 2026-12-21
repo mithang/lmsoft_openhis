@@ -196,17 +196,31 @@ interface GridData {
   records: number;
 }
 
-function normalize(data: unknown): GridData {
+// dot-2111: cùng guard normalizeGrid ở lib/or-api — total/page/
+// records int gốc (Pagination.cs) âm/lẻ/Infinity/1e21 và records
+// nhỏ hơn số dòng thật từng thành "Tổng -5/Infinity dòng — trang
+// 1/Infinity" + phân trang giả; dòng null/rác crash DataTable.
+// Hỏng lùi số dòng object thật/trang 1, hợp lệ giữ nguyên.
+export function normalizeOrGrid(data: unknown): GridData {
+  const objectRows = (v: unknown): Row[] =>
+    Array.isArray(v)
+      ? (v.filter((r) => !!r && typeof r === 'object' && !Array.isArray(r)) as Row[])
+      : [];
   if (Array.isArray(data)) {
-    return { rows: data as Row[], total: data.length, page: 1, records: data.length };
+    const rows = objectRows(data);
+    return { rows, total: rows.length, page: 1, records: rows.length };
   }
-  const d = (data ?? {}) as Partial<GridData>;
-  const rows = Array.isArray(d.rows) ? d.rows : [];
+  const d = (data && typeof data === 'object' ? data : {}) as {
+    rows?: unknown; total?: unknown; page?: unknown; records?: unknown;
+  };
+  const rows = objectRows(d.rows);
+  const count = (v: unknown, min: number): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
   return {
     rows,
-    total: typeof d.total === 'number' ? d.total : rows.length,
-    page: typeof d.page === 'number' ? d.page : 1,
-    records: typeof d.records === 'number' ? d.records : rows.length,
+    total: count(d.total, 0) ?? rows.length,
+    page: count(d.page, 1) ?? 1,
+    records: Math.max(count(d.records, 0) ?? rows.length, rows.length),
   };
 }
 
@@ -256,7 +270,7 @@ export function GridPanel({
           : { ...cleanVals, page: p, rows: pageSize };
         const data = await callParity(endpoint, params);
         if (seq !== seqRef.current) return;
-        setGrid(normalize(data));
+        setGrid(normalizeOrGrid(data));
         setPage(p);
       } catch (e) {
         if (seq !== seqRef.current) return;
