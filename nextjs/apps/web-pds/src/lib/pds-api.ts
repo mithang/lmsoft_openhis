@@ -425,14 +425,36 @@ export async function queryStock(organizeId: string, yfbm: string, ypCodes: stri
   return data?.drugStockInfos ?? [];
 }
 
-/** Bộ phận nhà thuốc theo ypId — KHÔNG cần token (không [DefaultAuthorize]). */
+/**
+ * dot-2294 (partial-fix246, verify286): guard Data của
+ * EmpowermentPharmacyDepartmentQuery. Spec .NET trực tiếp:
+ * PharmacyDepartmentController.cs:174-182 gán
+ * resp.data = SelectEmpowermentYfbmByYp(...) rồi SUCCESS;
+ * SysPharmacyDepartmentDmnService.cs:27,44 trả
+ * FindList<SysPharmacyDepartmentVEntity> (DmnServiceBase.cs:90-94
+ * → SqlSugar Ado.SqlQuery, DbShims.cs:25-28) — luôn List, thuốc
+ * chưa ủy quyền dược nào / ypId không tồn tại là [] thật, lỗi
+ * SQL/auth/validate đi nhánh FAIL của CommonExecute
+ * (ApiControllerBase.cs:54-91), không có nhánh SUCCESS+Data null.
+ * Envelope BusResultSchema bọc data .nullable().optional() nên
+ * SUCCESS+null/thiếu vẫn lọt qua ApiClient thành null đội lốt
+ * PharmacyDept[]; `data ?? []` cũ biến lệch spec thành "chưa ủy
+ * quyền dược nào" giả. Nay fail-closed, [] thật giữ nguyên.
+ * Không siết field-level (PharmacyDeptSchema giữ nguyên).
+ */
+export function requirePharmacyDeptRows(data: PharmacyDept[] | null | undefined): PharmacyDept[] {
+  if (!data) throw new Error('Dữ liệu bộ phận nhà thuốc trả về không đúng định dạng');
+  return data;
+}
+
+/** Bộ phận nhà thuốc theo ypId. */
 export async function queryPharmacyDepartments(organizeId: string, ypId: string): Promise<PharmacyDept[]> {
-  const data = await pdsClient().post<PharmacyDept[]>(
+  const data = await pdsClient().post<PharmacyDept[] | null>(
     '/api/PharmacyDepartment/EmpowermentPharmacyDepartmentQuery',
     { AppId: PDS_APP_ID, organizeId, ypId, Timestamp: formatPdsTimestamp() },
     typedRows(PharmacyDeptSchema),
   );
-  return data ?? [];
+  return requirePharmacyDeptRows(data);
 }
 
 // ---------------------------------------------------------------------------
