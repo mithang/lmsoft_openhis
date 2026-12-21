@@ -30,6 +30,9 @@ describe('dot-2314 web-or dictionary SysDepartment field-level (partial-fix266)'
     organizeId: 'org-a', topOrganizeId: 'org-top',
     parentId: null, py: 'KN', zt: '1',
     ybksbm: null, zxks: '1', zlks: '1', mzzybz: 0, yjbz: false,
+    // dot-2328 (partial-fix280): creatorCode/createTime NOT NULL
+    // bat buoc du 20/20 field entity.
+    creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
   };
 
   it('dong dung spec -> extract chi khoa org minh zt=1; org khac/zt=0 loc nghiep vu, trung ma giu dau', () => {

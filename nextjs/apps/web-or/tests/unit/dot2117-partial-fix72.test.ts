@@ -63,6 +63,9 @@ describe('dot-2117 web-or baseapi typed rows guard (partial-fix72, đảo dot-22
       id: 'd1', code: 'KS01', name: 'Khoa nhi',
       organizeId: 'o1', topOrganizeId: 'o1', zt: '1',
       mzzybz: 0, yjbz: true, parentId: null,
+      // dot-2328 (partial-fix280): creatorCode/createTime NOT
+      // NULL bắt buộc đủ 20/20 field entity.
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
     };
     expect(SysDepartmentRowsSchema.parse([
       dept,
