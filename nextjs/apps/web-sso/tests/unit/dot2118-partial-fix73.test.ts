@@ -49,16 +49,18 @@ describe('dot-2118/2288 web-sso baseapi typed rows strict (partial-fix73/240)', 
       expect(SysOrgVoRowsSchema.safeParse([{ organizeId: 'o1' }, bad]).success).toBe(false);
     }
   });
-  it('SysDepartment: thieu id fail tuong minh, khong bia danh tinh (dot-2288)', () => {
+  it('SysDepartment: thieu id fail tuong minh, khong bia danh tinh (dot-2288, fixture dung spec dot-2312)', () => {
+    const goodDept = { id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true };
     expect(SysDepartmentRowsSchema.parse([
-      { id: 'd1', name: {} },
-      { id: 'd2', name: 'Khoa nhi', extra: 'giu' },
+      { ...goodDept, parentId: null },
+      { ...goodDept, id: 'd2', name: 'Khoa nhi', extra: 'giu' },
     ])).toEqual([
-      expect.objectContaining({ id: 'd1', name: null }),
+      expect.objectContaining({ id: 'd1', parentId: null }),
       expect.objectContaining({ id: 'd2', name: 'Khoa nhi', extra: 'giu' }),
     ]);
-    for (const bad of [{ name: 'Thieu id' }, { id: 2 }, null]) {
-      expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1' }, bad]).success).toBe(false);
+    // dot-2312: name sai kieu/thieu field NOT NULL khong con nuot null.
+    for (const bad of [{ name: 'Thieu id' }, { id: 2 }, { id: 'd1', name: {} }, null]) {
+      expect(SysDepartmentRowsSchema.safeParse([goodDept, bad]).success).toBe(false);
     }
   });
   it('data khong phai mang/null fail-closed, mang rong that giu rong, dong rac fail', () => {
