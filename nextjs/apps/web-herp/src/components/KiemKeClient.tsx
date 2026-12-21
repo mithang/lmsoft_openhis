@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { buildSaveInventoryPayload, isKiemKeEditChanged, kiemKeRowKey, type KiemKeEdit } from '@/lib/kiem-ke-save';
 import { identityText } from '@/lib/identity-text';
+import { kiemKeDateRowsOf, kiemKePagedOf } from '@/lib/kiem-ke-payload';
 import { gridTotalOf, intParamOf } from '@/lib/int-param';
 
 /**
@@ -141,8 +142,10 @@ export function KiemKeClient() {
       if (f.wzzt) params.wzzt = f.wzzt;
       if (f.lb) params.lb = f.lb;
       const data = await bffGet(lot ? 'InventoryQueryList' : 'InventoryQueryNoPc', params);
-      const d = (data ?? {}) as { rows?: Row[]; records?: unknown; total?: unknown };
-      const list = Array.isArray(d.rows) ? d.rows : [];
+      // dot-2157: paged sai shape -> lỗi tường minh (catch dưới hiện
+      // alert), không nuốt thành lưới rỗng giả; {rows: []} thật giữ.
+      const d = kiemKePagedOf(data);
+      const list = d.rows;
       setRows(list);
       setEdits({});
       setTotal(gridTotalOf(d.records, d.total, list.length)); // dot-2100: Number() trần nhận true/hex/lẻ/âm/NaN thành tổng giả
@@ -164,8 +167,10 @@ export function KiemKeClient() {
       // thành đợt 1/5 giả; dot-2091: intParamOf thay Number() trần
       // ("0x10"->16/"1e2"->100/"5.5" thành đợt giả trên dropdown
       // rồi Lưu ghi nhầm đợt); pdsj rác thành '' trên option.
-      const list: InventoryDate[] = (Array.isArray(data) ? data : [])
-        .map((r) => ({ pdId: intParamOf(identityText((r as Row).pdId), NaN), pdsj: identityText((r as Row).pdsj) }))
+      // dot-2157: data không phải mảng row -> lỗi tường minh, không
+      // nuốt thành "Chưa có đợt kiểm kê" giả; [] thật giữ nguyên.
+      const list: InventoryDate[] = kiemKeDateRowsOf(data)
+        .map((r) => ({ pdId: intParamOf(identityText(r.pdId), NaN), pdsj: identityText(r.pdsj) }))
         .filter((d) => Number.isFinite(d.pdId) && d.pdId > 0);
       setDates(list);
       setDatesLoaded(true);
