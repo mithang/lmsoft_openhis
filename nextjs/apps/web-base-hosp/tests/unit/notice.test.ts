@@ -29,12 +29,15 @@ describe('notice dot-130 #143', () => {
     ).toThrow(/GroupTag\/GroupName/);
   });
 
-  it('normalize rỗng/null/undefined → [] trung thực', () => {
-    expect(normalizeNoticeGroups(null)).toEqual([]);
-    expect(normalizeNoticeGroups(undefined)).toEqual([]);
-    expect(normalizeNoticeGroups([])).toEqual([]);
-    expect(normalizeNoticeItems(null)).toEqual([]);
-    expect(normalizeNoticeItems([])).toEqual([]);
+  // dot-2196: SUCCESS của MsgQueue luôn Count>0; rỗng thật chỉ qua
+  // FAIL 40004 map [] ở getNoticeGroups/getNoticeInbox (không qua
+  // normalize) — null/undefined/[] tới normalize là payload hỏng.
+  it('normalize rỗng/null/undefined → throw, không giả rỗng trung thực', () => {
+    expect(() => normalizeNoticeGroups(null)).toThrow(/ít nhất 1 dòng/);
+    expect(() => normalizeNoticeGroups(undefined)).toThrow(/ít nhất 1 dòng/);
+    expect(() => normalizeNoticeGroups([])).toThrow(/ít nhất 1 dòng/);
+    expect(() => normalizeNoticeItems(null)).toThrow(/ít nhất 1 dòng/);
+    expect(() => normalizeNoticeItems([])).toThrow(/ít nhất 1 dòng/);
   });
 
   // dot-2194: NoticeQuery SQL không select Id/NoticeId, Title

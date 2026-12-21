@@ -16,9 +16,11 @@ import { normalizeNoticeGroups, normalizeNoticeItems } from '@/lib/notice';
 //   Title là string? nullable ở MsgNoticeQueueEntity. Lọc cũ theo
 //   Id/NoticeId/Title bỏ oan dòng thật Title null và lọc lặng dòng
 //   hỏng thiếu nhóm. Định danh chứng minh được = GroupTag+GroupName.
-// Giữ nguyên: rỗng thật []/null/undefined → [] (40004 đã map ở
-// getNoticeGroups/getNoticeInbox), field nullable/optional khác
+// Giữ nguyên: field nullable/optional khác
 // (GroupDesc/DefaultTitle/AppId/Title/Content...) nguyên văn.
+// (dot-2196 siết tiếp: []/null/undefined tới normalize → throw, vì
+// rỗng thật 40004 map [] ở getNoticeGroups/getNoticeInbox, không
+// qua normalize; SUCCESS luôn Count>0.)
 describe('dot-2194 web-base-hosp notice normalize fail-closed (partial-fix147)', () => {
   const group = { GroupTag: 'ZKNotice01', GroupName: 'Tin nhan to kiem soat benh an', AppId: 'MRQC' };
 
@@ -78,12 +80,12 @@ describe('dot-2194 web-base-hosp notice normalize fail-closed (partial-fix147)',
     }
   });
 
-  it('rỗng thật giữ nguyên []', () => {
-    expect(normalizeNoticeGroups([])).toEqual([]);
-    expect(normalizeNoticeGroups(null)).toEqual([]);
-    expect(normalizeNoticeGroups(undefined)).toEqual([]);
-    expect(normalizeNoticeItems([])).toEqual([]);
-    expect(normalizeNoticeItems(null)).toEqual([]);
-    expect(normalizeNoticeItems(undefined)).toEqual([]);
+  it('rỗng/null/undefined tới normalize → throw (dot-2196, rỗng thật chỉ qua 40004)', () => {
+    expect(() => normalizeNoticeGroups([])).toThrow(/ít nhất 1 dòng/);
+    expect(() => normalizeNoticeGroups(null)).toThrow(/ít nhất 1 dòng/);
+    expect(() => normalizeNoticeGroups(undefined)).toThrow(/ít nhất 1 dòng/);
+    expect(() => normalizeNoticeItems([])).toThrow(/ít nhất 1 dòng/);
+    expect(() => normalizeNoticeItems(null)).toThrow(/ít nhất 1 dòng/);
+    expect(() => normalizeNoticeItems(undefined)).toThrow(/ít nhất 1 dòng/);
   });
 });

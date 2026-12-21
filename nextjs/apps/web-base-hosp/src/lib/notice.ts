@@ -129,18 +129,34 @@ function requireNoticeGroupIdentity(
   }
 }
 
+// dot-2196 (verify189, siết residual dot-2194): MsgQueueController
+// GetNoticeGroup/NoticeQuery chỉ trả SUCCESS khi data.Count > 0 với
+// Data = List đó (NoticeGroupQuery Adapt<List<VO>>, NoticeQuery
+// GetListBySqlQuery — đều List non-null); Count==0 → FAIL 40004 và
+// getNoticeGroups/getNoticeInbox map thẳng [] ở catch, KHÔNG qua
+// normalize. Nên payload SUCCESS mà null/undefined/không-phải-mảng/
+// mảng rỗng là upstream lệch spec — trước đây typedRows().nullable()
+// + normalize null→[] nuốt thành "rỗng trung thực" giả. Nay throw
+// tường minh cho BFF trả 502; rỗng thật duy nhất là đường 40004.
+function requireNoticeRows<T>(rows: T[] | null | undefined, kind: string): T[] {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new Error(`Dữ liệu ${kind} không hợp lệ: SUCCESS phải có ít nhất 1 dòng`);
+  }
+  return rows;
+}
+
 /** Nhóm thông báo: mọi dòng phải có GroupTag+GroupName theo spec, giữ nguyên văn. */
 export function normalizeNoticeGroups(rows: NoticeGroup[] | null | undefined): NoticeGroup[] {
-  if (!Array.isArray(rows)) return [];
-  for (const r of rows) requireNoticeGroupIdentity(r, 'nhóm thông báo');
-  return [...rows];
+  const list = requireNoticeRows(rows, 'nhóm thông báo');
+  for (const r of list) requireNoticeGroupIdentity(r, 'nhóm thông báo');
+  return [...list];
 }
 
 /** Hộp tin: định danh theo nhóm join (GroupTag+GroupName), Title null vẫn là dòng thật. */
 export function normalizeNoticeItems(rows: NoticeItem[] | null | undefined): NoticeItem[] {
-  if (!Array.isArray(rows)) return [];
-  for (const r of rows) requireNoticeGroupIdentity(r, 'hộp tin thông báo');
-  return [...rows];
+  const list = requireNoticeRows(rows, 'hộp tin thông báo');
+  for (const r of list) requireNoticeGroupIdentity(r, 'hộp tin thông báo');
+  return [...list];
 }
 
 export interface NoticeSummary {
@@ -181,7 +197,7 @@ async function postMsgQueue<T>(
 /** Nhóm thông báo thật; vendor trả 40004 khi 0 nhóm → danh sách rỗng trung thực. */
 export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]> {
   try {
-    const rows = await postMsgQueue('GetNoticeGroup', typedRows(NoticeGroupSchema).nullable(), organizeId);
+    const rows = await postMsgQueue('GetNoticeGroup', typedRows(NoticeGroupSchema), organizeId);
     return normalizeNoticeGroups(rows);
   } catch (e) {
     if (isNoDataError(e)) return [];
@@ -192,7 +208,7 @@ export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]
 /** Hộp tin thật; 40004 (rỗng) → [] trung thực, lỗi khác ném lên cho BFF trả 502. */
 export async function getNoticeInbox(organizeId: string): Promise<NoticeItem[]> {
   try {
-    const rows = await postMsgQueue('NoticeQuery', typedRows(NoticeItemSchema).nullable(), organizeId);
+    const rows = await postMsgQueue('NoticeQuery', typedRows(NoticeItemSchema), organizeId);
     return normalizeNoticeItems(rows);
   } catch (e) {
     if (isNoDataError(e)) return [];
