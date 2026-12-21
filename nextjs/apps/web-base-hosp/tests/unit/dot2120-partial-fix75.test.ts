@@ -56,9 +56,11 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
     expect(notice.parse([noticeGroup]))
       .toEqual([expect.objectContaining({ GroupTag: 'ZKNotice01' })]);
     expect(notice.safeParse([noticeGroup, null]).success).toBe(false);
-    expect(typedRows(MedicineSchema).parse([{ ypCode: 'A1', ypmc: 'Thuoc' }]))
+    // dot-2265: dòng thuốc phải đủ field required đã siết.
+    const medRow = { ypId: 1, ypCode: 'A1', ypmc: 'Thuoc', lsj: 0, zt: '1' };
+    expect(typedRows(MedicineSchema).parse([medRow]))
       .toEqual([expect.objectContaining({ ypCode: 'A1' })]);
-    expect(typedRows(MedicineSchema).safeParse([{ ypCode: 'A1' }, null]).success).toBe(false);
+    expect(typedRows(MedicineSchema).safeParse([medRow, null]).success).toBe(false);
   });
   // dot-2188 (verify181): baseApiTypedRows bo loc lang — group/items
   // rac fail-closed theo List<SysItemExtendVO>/List<SysItemDetailVO>;
@@ -118,7 +120,9 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
         schema === NoticeGroupSchema || schema === NoticeItemSchema ||
         schema === PatiAreaSchema || schema === ChargeCategorySchema ||
         schema === DepartSchema || schema === NationSchema ||
-        schema === NationalitySchema || schema === StaffDutySchema
+        schema === NationalitySchema || schema === StaffDutySchema ||
+        // dot-2265: Medicine/ChargeItem có field required đã siết.
+        schema === MedicineSchema || schema === ChargeItemSchema
       ) {
         expect(rows.safeParse([{}]).success).toBe(false);
       } else {

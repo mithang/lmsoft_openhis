@@ -62,7 +62,7 @@ describe('dot-2251 HisDiagnose/HisDoctor/SysOrg strict nullable-string', () => {
     }
   });
 
-  it('source-lock: 12 field nullableStr, Medicine/ChargeItem con optStr', () => {
+  it('source-lock: 12 field nullableStr, Medicine/ChargeItem da siet dot-2265', () => {
     const src = readFileSync(
       new URL('../../src/lib/manage-api.ts', import.meta.url), 'utf8',
     );
@@ -73,8 +73,8 @@ describe('dot-2251 HisDiagnose/HisDoctor/SysOrg strict nullable-string', () => {
         expect(src).not.toContain(`    ${f}: optStr,`);
       }
     }
-    // Residual vong sau: khong siet Medicine/ChargeItem o vong nay.
-    expect(src).toContain('    ypCode: optStr,');
-    expect(src).toContain('    sfxmCode: optStr,');
+    // dot-2265 da dong residual Medicine/ChargeItem.
+    expect(src).toContain('    ypCode: reqStr,');
+    expect(src).toContain('    sfxmCode: reqStr,');
   });
 });

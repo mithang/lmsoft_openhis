@@ -74,9 +74,11 @@ describe('dot-2075 base-hosp loose/opt guard', () => {
     // dot-2223: bqId int non-nullable + zt lọc "1" + bqCode string
     // -> sai kiểu fail-closed thay vì nuốt thành null.
     expect(PatiAreaSchema.safeParse({ bqId: Infinity, bqCode: true, zt: NaN }).success).toBe(false);
-    expect(MedicineSchema.parse({ ypId: NaN, ypCode: true, lsj: Infinity, zt: false })).toMatchObject({
-      ypId: null, ypCode: null, lsj: null, zt: null,
-    });
+    // dot-2265: ypId/ypCode/lsj/zt required strict — sai kiểu
+    // fail-closed thay vì nuốt thành null.
+    expect(
+      MedicineSchema.safeParse({ ypId: NaN, ypCode: true, lsj: Infinity, zt: false }).success,
+    ).toBe(false);
   });
 
   it('object/mảng thành null thay vỡ danh sách; null/thiếu giữ nguyên', () => {

@@ -140,33 +140,58 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
 // Tên tiếng Trung (vd ycmc, sfxmmc) giữ nguyên văn, không tự dịch.
 // ---------------------------------------------------------------------------
 
-// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
-// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
-// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
-// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
-const optStr = z
-  .unknown()
-  .optional()
-  .transform((v): string | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-        ? String(v)
-        : null,
-  );
-// dot-2075: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
-// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
-// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
-const optNum = z
-  .unknown()
-  .optional()
-  .transform((v): number | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'number' && Number.isFinite(v)
-        ? v
-        : null,
-  );
+// dot-2265 (verify257 partial-fix217, đóng residual field-level
+// Medicine/ChargeItem; tiền lệ dot-2227 ChargeCategory, dot-2251
+// strict nullable-string): đối chiếu spec .NET trực tiếp —
+// BaseDataController.GetMedicinePage/GetChargeItemPage/
+// GetMaterialItemPage (cs:73-86,116-129,158+) BusResult<
+// PageResponseRow<List<SysMedicineVVO/SysChargeItemVO>>>, service
+// null -> FAIL; SysMedicineService.GetMedicinePage (cs:44-68)
+// lọc OrganizeId + zt="1" trên view V_C_xt_yp rồi Adapt VO;
+// ChargeItemService.GetChargeItemPage/GetMaterialItemPage
+// (cs:62-121,137-196) join trái dllx (c.Name) nhưng where
+// a.sfdlCode=b.dlCode + zt="1", chiếu từng field VO từ entity
+// xt_sfxm. VO/entity (SysMedicineVVO/SysMedicineVEntity,
+// SysChargeItemVO/SysChargeItemEntity) khớp nhau từng field:
+// - Chỉ siết required (reqStr/reqInt/reqNum) field [Required]/
+//   PK identity Nullable:False CÓ fixture probe thật đủ field
+//   và không bằng chứng rỗng: Medicine ypId int (probe 822 và
+//   0 thật), ypCode/ypmc, zt (lọc zt="1" cả hai nhánh), lsj
+//   decimal; ChargeItem sfxmId int PK identity, sfxmCode/
+//   sfxmmc, sfdlCode (where join dlCode), dj/zfbl decimal
+//   (zfbl âm hợp lệ theo VO, không chặn dấu; 0 thật giữ).
+// - Field [Required] còn lại (Medicine py/ycmc/zxdw/djdw/bzdw/
+//   dlCode/zfxz/ybbz + bzs/zfbl decimal; ChargeItem py/dw/
+//   zfxz/mzzybz/sfbz) KHÔNG req: py='' ở dòng probe Hong hoa
+//   và ycmc null chứng minh annotation không bảo đảm non-empty
+//   trên đường đọc (300 thuốc/23949 hạng mục dữ liệu bẩn có
+//   thể trắng ở field chưa probe) -> nullableStr/nullableNum
+//   strict kiểu, residual req chờ probe riêng.
+// - Field Nullable:True (jx/yfCode/ypgg/jldw/ybdm, jl/pfj
+//   decimal?; ybdm/gg/sccj string?, dllx string? LEFT JOIN
+//   c.Name) -> nullableStr/nullableNum, null/thiếu giữ nguyên.
+// Trước đây mọi field qua optStr/optNum: số ở field string bị
+// ép thành mã/tên giả ('42'), bool/object/mảng/chuỗi ở field
+// số bị nuốt thành null, thiếu/null/trắng ở field định danh
+// qua lặng — BFF trả 200 dòng thiếu định danh/giá giả. Nay sai
+// kiểu fail-closed ở schema (route thuoc/thu-phi/vat-tu catch
+// -> 502 tường minh); rỗng thật [] (PageDataSchema dot-2190),
+// 0 thật, py='' và ycmc/dllx null giữ nguyên.
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+const reqInt = z.number().int().min(-2147483648).max(2147483647);
+// decimal non-nullable .NET: số hữu hạn thật (kể cả 0/âm),
+// thiếu/null/sai kiểu fail-closed thay vì nuốt thành null.
+const reqNum = z.number().finite();
+// string/decimal? nullable: null/thiếu giữ nguyên, sai kiểu
+// (số/bool/object/mảng ở string; chuỗi/bool/object/mảng/
+// Infinity/NaN ở số) fail-closed thay vì ép chuỗi/nuốt null.
+const nullableStr = z.string().nullable().optional();
+const nullableNum = z.number().finite().nullable().optional();
+// int? .NET: null/thiếu giữ nguyên, sai kiểu (lẻ/chuỗi/bool/
+// object/mảng, ngoài int32) fail-closed thay vì nuốt thành null.
+const nullableInt = reqInt.nullable().optional();
 
 // dot-2190 (verify183, thay lọc lặng dot-2120): spec .NET chứng minh
 // phần tử rác bất khả thi hợp lệ ở mọi consumer — BaseDataController
@@ -183,31 +208,31 @@ export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
 }
 
-/** 1 thuốc — SysMedicineVVO, GetMedicineList/GetMedicinePage (300 dòng probe). */
+/** 1 thuốc — SysMedicineVVO, GetMedicineList/GetMedicinePage (field-level dot-2265). */
 export const MedicineSchema = z
   .object({
-    ypId: optNum,
-    ypCode: optStr,
-    ypmc: optStr,
-    py: optStr,
-    zxdw: optStr,
-    djdw: optStr,
-    lsj: optNum,
-    pfj: optNum,
-    jx: optStr,
-    yfCode: optStr,
-    ycmc: optStr,
-    ypgg: optStr,
-    jl: optNum,
-    jldw: optStr,
-    bzs: optNum,
-    bzdw: optStr,
-    ybdm: optStr,
-    zt: optStr,
-    ybbz: optStr,
-    dlCode: optStr,
-    zfxz: optStr,
-    zfbl: optNum,
+    ypId: reqInt,
+    ypCode: reqStr,
+    ypmc: reqStr,
+    py: nullableStr,
+    zxdw: nullableStr,
+    djdw: nullableStr,
+    lsj: reqNum,
+    pfj: nullableNum,
+    jx: nullableStr,
+    yfCode: nullableStr,
+    ycmc: nullableStr,
+    ypgg: nullableStr,
+    jl: nullableNum,
+    jldw: nullableStr,
+    bzs: nullableNum,
+    bzdw: nullableStr,
+    ybdm: nullableStr,
+    zt: reqStr,
+    ybbz: nullableStr,
+    dlCode: nullableStr,
+    zfxz: nullableStr,
+    zfbl: nullableNum,
   })
   .passthrough();
 export type Medicine = z.infer<typeof MedicineSchema>;
@@ -233,13 +258,7 @@ export type Medicine = z.infer<typeof MedicineSchema>;
 // (getChargeCategories ném -> route nhom-thu-phi 502 tường
 // minh); ParentId/dllb null/thiếu hợp lệ và [] rỗng thật
 // (typedRows dot-2190) giữ nguyên.
-const reqStr = z
-  .string()
-  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
-const reqInt = z.number().int().min(-2147483648).max(2147483647);
-// int? .NET: null/thiếu giữ nguyên, sai kiểu (lẻ/chuỗi/bool/
-// object/mảng, ngoài int32) fail-closed thay vì nuốt thành null.
-const nullableInt = reqInt.nullable().optional();
+// (reqStr/reqInt/nullableInt định nghĩa ở khối dot-2265 trên.)
 // dot-2251 (verify243 partial-fix203, đóng residual field-level
 // HisDiagnose/HisDoctor/SysOrg của verify242; KHÔNG chạm
 // Medicine/ChargeItem — field [Required] có rỗng thật, chờ probe
@@ -265,7 +284,7 @@ const nullableInt = reqInt.nullable().optional();
 // kiểu: sai kiểu fail-closed (route chan-doan/co-so/nhan-vien
 // catch -> 502 tường minh), null/thiếu/trắng và [] rỗng thật
 // (typedRows dot-2190) giữ nguyên.
-const nullableStr = z.string().nullable().optional();
+// (nullableStr định nghĩa ở khối dot-2265 trên.)
 
 /** 1 nhóm thu phí — GetChargeCategory (57 dòng probe, field-level dot-2227). */
 export const ChargeCategorySchema = z
@@ -281,24 +300,24 @@ export const ChargeCategorySchema = z
   .passthrough();
 export type ChargeCategory = z.infer<typeof ChargeCategorySchema>;
 
-/** 1 hạng mục thu phí / vật tư — SysChargeItemVO, GetChargeItemPage (total 23949). */
+/** 1 hạng mục thu phí / vật tư — SysChargeItemVO, GetChargeItemPage (field-level dot-2265). */
 export const ChargeItemSchema = z
   .object({
-    sfxmId: optNum,
-    sfxmCode: optStr,
-    sfxmmc: optStr,
-    sfdlCode: optStr,
-    py: optStr,
-    dw: optStr,
-    dj: optNum,
-    zfbl: optNum,
-    zfxz: optStr,
-    mzzybz: optStr,
-    sfbz: optStr,
-    ybdm: optStr,
-    gg: optStr,
-    sccj: optStr,
-    dllx: optStr,
+    sfxmId: reqInt,
+    sfxmCode: reqStr,
+    sfxmmc: reqStr,
+    sfdlCode: reqStr,
+    py: nullableStr,
+    dw: nullableStr,
+    dj: reqNum,
+    zfbl: reqNum,
+    zfxz: nullableStr,
+    mzzybz: nullableStr,
+    sfbz: nullableStr,
+    ybdm: nullableStr,
+    gg: nullableStr,
+    sccj: nullableStr,
+    dllx: nullableStr,
   })
   .passthrough();
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;

@@ -108,7 +108,10 @@ describe('manage-api schema (fixture thật đã probe)', () => {
   });
 
   it('MedicineSchema chấp nhận field null (vd ycmc null) và field lạ (.passthrough)', () => {
-    const parsed = MedicineSchema.parse({ ypCode: 'X', ycmc: null, laField: 1 });
+    // dot-2265: đủ field required đã siết, ycmc null vẫn giữ.
+    const parsed = MedicineSchema.parse({
+      ypId: 0, ypCode: 'X', ypmc: 'Thuoc X', lsj: 0, zt: '1', ycmc: null, laField: 1,
+    });
     expect(parsed.ypCode).toBe('X');
     expect(parsed.ycmc).toBeNull();
   });
