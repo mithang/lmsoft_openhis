@@ -58,8 +58,11 @@ describe('dot-2216 web-or baseapi fail-closed rows (partial-fix168)', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
     // GetsysDepartList dictionary + GetItemDetailsList: Data=null giữ nguyên.
     expect(src.match(/BaseApiRowsSchema\.nullable\(\)/g)).toHaveLength(2);
-    // GetSysUserPage rows nullable optional giữ nguyên.
-    expect(src).toContain('rows: SysUserVORowsSchema.nullable().optional()');
+    // dot-2261: GetSysUserPage đường svc siết rows bắt buộc mảng
+    // đúng slice (SysUserSvcPageSchema), bỏ nullable/optional cũ
+    // — spec ToPageListAsync luôn trả List, null là upstream hỏng.
+    expect(src).toContain('SysUserSvcPageSchema((safePage - 1) * safeRows, safeRows)');
+    expect(src).not.toContain('SysUserVORowsSchema.nullable()');
     expect(src).not.toContain('rows.filter(');
     expect(src).not.toContain('flatMap');
     expect(src).not.toContain('Không có dòng dữ liệu hợp lệ');
