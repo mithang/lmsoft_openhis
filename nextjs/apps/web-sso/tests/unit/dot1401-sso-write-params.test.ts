@@ -73,9 +73,9 @@ describe('dot1401 UserRoles gửi tổ chức của người dùng đích', () =
 describe('dot1401 DelApplication Require AuthId như DelAuthApp backend', () => {
   it('thiếu authId -> lỗi tiếng Việt trước khi gọi upstream', async () => {
     await expect(delApplication({ appId: 'HIS.X', appName: 'X' }, {}))
-      .rejects.toThrow('Thiếu mã ủy quyền (AuthId)');
+      .rejects.toThrow('Thiếu mã ủy quyền của ứng dụng cần xóa');
     await expect(delApplication({ appId: 'HIS.X', appName: 'X', authId: '  ' }, {}))
-      .rejects.toThrow('Thiếu mã ủy quyền (AuthId)');
+      .rejects.toThrow('Thiếu mã ủy quyền của ứng dụng cần xóa');
   });
 });
 

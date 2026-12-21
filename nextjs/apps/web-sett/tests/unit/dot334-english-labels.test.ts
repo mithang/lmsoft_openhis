@@ -23,9 +23,8 @@ const EXCEPTIONS: Array<[string, string]> = [
   ['apps/web-base-hosp/src/components/ItemsDataByType.tsx', '(ItemId)'],
   ['apps/web-base-hosp/src/app/he-thong/thu-vien-chung/page.tsx', '(SyncYbyp)'],
   ['apps/web-base-hosp/src/app/to-chuc/nhan-vien/page.tsx', '(dzqmUpload)'],
-  // web-emr: dot459/dot1292 (CreatorCode), dot1463 emptyText (blId).
-  ['apps/web-emr/src/app/api/cau-hinh/route.ts', '(CreatorCode)'],
-  ['apps/web-emr/src/lib/emr-bff.ts', '(CreatorCode)'],
+  // web-emr: dot1463 emptyText (blId). (CreatorCode) đã bỏ khỏi chuỗi
+  // hiển thị EMR ở dot-2143 nên exception tương ứng gỡ ở dot-2144.
   ['apps/web-emr/src/components/EmrNursingViews145.tsx', '(blId)'],
   // web-mrms: dot1404/dot1504 nhãn (Id)/(SZ) gốc.
   ['apps/web-mrms/src/app/danh-muc/chi-tiet-phi/page.tsx', '(Id)'],
@@ -33,10 +32,10 @@ const EXCEPTIONS: Array<[string, string]> = [
   ['apps/web-mrms/src/app/danh-muc/phi/page.tsx', '(Id)'],
   ['apps/web-mrms/src/app/trang-dau-benh-an/page.tsx', '(Id)'],
   ['apps/web-mrms/src/app/trang-dau-benh-an/phau-thuat/page.tsx', '(SZ)'],
-  // web-sso: dot1401 (AuthId); regex scrub credential chứa 'token' trong
+  // web-sso: regex scrub credential chứa 'token' trong
   // sso-admin-shared.ts là false positive — không phải chuỗi hiển thị,
-  // không được gỡ (gỡ = lộ credential trong log/lỗi).
-  ['apps/web-sso/src/lib/manage-api.ts', '(AuthId)'],
+  // không được gỡ (gỡ = lộ credential trong log/lỗi). (AuthId) đã bỏ
+  // khỏi thông báo lỗi hiển thị ở dot-2144 nên exception gỡ theo.
   ['apps/web-sso/src/lib/sso-admin-shared.ts', '(?:password|passwd|pwd|token'],
   // dot-2141: regex CSV MRMS bị scanner bắt nhầm thành chuỗi hiển thị
   // '(text)' — code thật, không phải nhãn (MRMS đang rebuild, không sửa prod).
