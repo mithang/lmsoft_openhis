@@ -25,8 +25,9 @@ describe('dot-2139 web-emr envelope ok phải đúng true', () => {
     ['src/components/EmrRecordViews.tsx', 'res?', 1],
     ['src/components/EmrUi.tsx', 'res', 1],
     // dot-2209: PatientInsuranceFeeView chuyển sang parsed.ok !== true
-    // (parsePatientInsuranceFeeResp), còn 1 res.ok !== true ở fee view.
-    ['src/components/PatientFeeViews.tsx', 'res', 1],
+    // (parsePatientInsuranceFeeResp); dot-2211 fee view cũng sang
+    // parsed.ok !== true (parsePatientFeeResp) — còn 0 res.ok !== true.
+    ['src/components/PatientFeeViews.tsx', 'res', 0],
   ];
 
   it('không còn guard truthy !<bien>.ok, đủ số <bien>.ok !== true', () => {

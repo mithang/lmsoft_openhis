@@ -10,6 +10,7 @@ import { isSysConfigRows, type SysConfigRow } from './sys-config-payload';
 import {
   isPatientInsuranceFeeData, type PatientInsuranceFeeData,
 } from './patient-insurance-fee-payload';
+import { isPatientFeeData, type PatientFeeData } from './patient-fee-payload';
 
 /**
  * Client BFF gọi EMR.API 5335 — dot-145 (parity web .NET EMR).
@@ -245,6 +246,17 @@ export const EmrPatientInsuranceFeeSchema =
     message: 'Dữ liệu phí BHYT/quyết toán trả về không đúng định dạng',
   });
 
+/**
+ * dot-2211: GetPatientFeeDetail data luôn {zyh, source, fee} với
+ * fee đủ 30 khoản decimal? của BasyVO (toàn null = rỗng thật) —
+ * schema riêng fail-closed thay row() cũ cho null/{} lọt thành
+ * ok:true rồi client `fee ?? null` nuốt thành "chưa có dữ liệu
+ * phí (rỗng thật)" giả.
+ */
+export const EmrPatientFeeSchema = z.custom<PatientFeeData>(isPatientFeeData, {
+  message: 'Dữ liệu phí bệnh nhân trả về không đúng định dạng',
+});
+
 /** Kết quả ghi: bool/chuỗi/object (vd CreateRecord → {blid}) — chuẩn hóa {result}. */
 export const EmrAckSchema = z
   .union([z.boolean(), z.string(), z.number(), EmrRowSchema, z.null()])
@@ -460,7 +472,7 @@ export const getHomeOp = (bah: string, zyh: string, ctx: EmrCallContext) => rows
 export const getSettlement = (zyh: string, ctx: EmrCallContext) => row('GetSettlement', { zyh }, ctx);
 /** dot-160: phí chi tiết khoản mục (GetFormJsonFee gốc) + phí BHYT/quyết toán Sett. */
 export const getPatientFeeDetail = (zyh: string, ctx: EmrCallContext) =>
-  row('GetPatientFeeDetail', { zyh }, ctx);
+  callEmr('GetPatientFeeDetail', { zyh }, ctx, EmrPatientFeeSchema);
 export const getPatientInsuranceFee = (zyh: string, ctx: EmrCallContext) =>
   callEmr('GetPatientInsuranceFee', { zyh }, ctx, EmrPatientInsuranceFeeSchema);
 

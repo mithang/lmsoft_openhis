@@ -29,8 +29,9 @@ describe('dot-2140 web-emr envelope ok phai dung true (guard duong)', () => {
     ['src/components/EmrUi.tsx', 'res', 1],
     ['src/components/EmrUi.tsx', 'res?', 1],
     // dot-2209: PatientInsuranceFeeView chuyển sang parsed?.ok === true
-    // (parsePatientInsuranceFeeResp), còn 2 res?.ok === true ở fee view.
-    ['src/components/PatientFeeViews.tsx', 'res?', 2],
+    // (parsePatientInsuranceFeeResp); dot-2211 fee view cũng sang
+    // parsed?.ok === true (parsePatientFeeResp) — còn 0 res?.ok === true.
+    ['src/components/PatientFeeViews.tsx', 'res?', 0],
     ['src/components/PrintDataView.tsx', 'inpat.res?', 1],
     ['src/components/SysStaffClient.tsx', 'res?', 1],
   ];
@@ -41,7 +42,8 @@ describe('dot-2140 web-emr envelope ok phai dung true (guard duong)', () => {
       const esc = v.replace(/[.?]/g, '\\$&');
       // guard duong con sot: <bien>.ok khong theo sau === / !==
       expect(s.match(new RegExp(esc + '\\.ok(?!\\s*(?:===|!==))', 'g')), rel).toBeNull();
-      expect(s.match(new RegExp(esc + '\\.ok === true', 'g')), rel).toHaveLength(n);
+      // dot-2211: count 0 (PatientFeeViews) -> match null, coalesce như dot-2139.
+      expect(s.match(new RegExp(esc + '\\.ok === true', 'g')) ?? [], rel).toHaveLength(n);
     }
   });
 
