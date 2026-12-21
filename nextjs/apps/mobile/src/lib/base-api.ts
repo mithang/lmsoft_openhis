@@ -35,6 +35,8 @@ import {
   DrugUsageSchema,
   formatDotNetTimestamp,
   LoginBOSchema,
+  SysDepartmentSchema,
+  SysOrgVoSchema,
   SysUserVOSchema,
   SysUserVSchema,
 } from '@his-next/shared-types';
@@ -88,6 +90,73 @@ export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknow
 }
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
+
+// dot-2334 (verify326 partial-fix286, đóng residual verify325;
+// mẫu web svc dot-2313..2333): probeOrgList/probeDepartList còn
+// BaseApiRowsSchema record lỏng — dòng {}/thiếu/trắng/sai kiểu
+// lọt thành probe "ok" giả ở connection.ts runProbe (lỗi schema
+// -> blocked/error tường minh, đường 401 JWT-gated không đổi).
+// Spec .NET trực tiếp:
+// - OrgList OrgServiceController.cs:41-50 SUCCESS Data=
+//   List<SysOrgVo> 7 field string?; SysOrgDmnService.cs:11-32
+//   lọc zt=="1", Adapt từ SysOrganizeEntity, OrganizeId=Id gán
+//   tay. Entity Id PK Nullable:False, TopOrganizeId/Name
+//   [Required] Nullable:False, ParentId/Code/gjjgdm nullable.
+//   Probe read-only 2026-12-21 Sys_Organize 2 dòng: cột NOT
+//   NULL Id/TopOrganizeId/Name/zt null/trắng 0/2; gjjgdm null
+//   1/2, Code/ParentId cột YES nullable.
+// - GetsysDepartList OrgServiceController.cs:74-83 SUCCESS vô
+//   điều kiện Data=List<SysDepartmentEntity> đủ 20 field;
+//   SysDepartmentDmnService.cs:22-25 không lọc zt/org nên
+//   zt='0' hợp lệ. Probe kế thừa dot-2313..2333: 18 dòng,
+//   id/organizeId/topOrganizeId/name/code/zt/creatorCode/
+//   createTime + mzzybz Int32/yjbz Boolean NOT NULL null/trắng
+//   0/18; ParentId/px/iscz/ybksbm2 null 18/18, ybksbm 1/18,
+//   LastModifyTime/LastModifierCode 7/18, py/zxks/zlks cột
+//   nullable. Nay reqStr/reqInt/boolean field NOT NULL đã chứng
+//   minh, strictNullable field cột nullable (null/thiếu/trắng
+//   giữ, sai kiểu fail); [] rỗng thật giữ nguyên. Không chạm
+//   shared-types/menu/drug/sysuser.
+const orgDeptReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field tổ chức/khoa bắt buộc không được trắng');
+const orgDeptStrictNullableStr = z.string().nullable().optional();
+const deptReqInt = z.number().int().min(-2147483648).max(2147483647);
+export const SysOrgVoRowsSchema = baseApiTypedRows(
+  SysOrgVoSchema.extend({
+    topOrganizeId: orgDeptReqStr,
+    organizeId: orgDeptReqStr,
+    name: orgDeptReqStr,
+    zt: orgDeptReqStr,
+    code: orgDeptStrictNullableStr,
+    parentId: orgDeptStrictNullableStr,
+    gjjgdm: orgDeptStrictNullableStr,
+  }),
+);
+export const SysDepartmentRowsSchema = baseApiTypedRows(
+  SysDepartmentSchema.extend({
+    id: orgDeptReqStr,
+    code: orgDeptReqStr,
+    name: orgDeptReqStr,
+    organizeId: orgDeptReqStr,
+    topOrganizeId: orgDeptReqStr,
+    zt: orgDeptReqStr,
+    mzzybz: deptReqInt,
+    yjbz: z.boolean(),
+    creatorCode: orgDeptReqStr,
+    createTime: orgDeptReqStr,
+    parentId: orgDeptStrictNullableStr,
+    py: orgDeptStrictNullableStr,
+    ybksbm: orgDeptStrictNullableStr,
+    zxks: orgDeptStrictNullableStr,
+    zlks: orgDeptStrictNullableStr,
+    lastModifyTime: orgDeptStrictNullableStr,
+    lastModifierCode: orgDeptStrictNullableStr,
+    iscz: orgDeptStrictNullableStr,
+    ybksbm2: orgDeptStrictNullableStr,
+    px: deptReqInt.nullable().optional(),
+  }),
+);
 
 
 // dot-2284 (verify276 partial-fix236, mẫu web-or dot-2261..
@@ -285,14 +354,14 @@ export async function probeMenuList() {
 }
 
 export async function probeOrgList() {
-  return postBaseChecked('/api/organize/OrgList', envelope(''), BaseApiRowsSchema);
+  return postBaseChecked('/api/organize/OrgList', envelope(''), SysOrgVoRowsSchema);
 }
 
 export async function probeDepartList() {
   return postBaseChecked(
     '/api/organize/GetsysDepartList',
     envelope(''),
-    BaseApiRowsSchema,
+    SysDepartmentRowsSchema,
   );
 }
 
