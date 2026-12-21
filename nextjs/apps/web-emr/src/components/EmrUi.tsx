@@ -115,16 +115,28 @@ export function Notice({ msg }: { msg: { ok: boolean; text: string } | null }) {
 
 export function rowsOf(res: BffResp | null): Row[] {
   const d = res?.data;
-  if (Array.isArray(d)) return d as Row[];
+  // dot-2112: dòng null/chuỗi/số/mảng lồng crash DataTable/render
+  // (mẫu normalizeGrid dot-2111) — chỉ dòng object thật.
+  const objectRows = (v: unknown): Row[] =>
+    Array.isArray(v)
+      ? (v.filter((r) => !!r && typeof r === 'object' && !Array.isArray(r)) as Row[])
+      : [];
+  if (Array.isArray(d)) return objectRows(d);
   if (d && typeof d === 'object' && Array.isArray((d as Row).rows)) {
-    return (d as { rows: Row[] }).rows;
+    return objectRows((d as Row).rows);
   }
   return [];
 }
 
 export function totalOf(res: BffResp | null): number | undefined {
   const d = res?.data;
-  if (d && typeof d === 'object' && typeof (d as Row).total === 'number') {
+  // dot-2112: total gốc int >=0 (Pagination.cs records/total) —
+  // typeof number trần hiện "3 / -5", "3 / 2.5", "3 / Infinity".
+  if (
+    d && typeof d === 'object' && !Array.isArray(d) &&
+    typeof (d as Row).total === 'number' &&
+    Number.isSafeInteger((d as Row).total) && ((d as Row).total as number) >= 0
+  ) {
     return (d as { total: number }).total;
   }
   return undefined;

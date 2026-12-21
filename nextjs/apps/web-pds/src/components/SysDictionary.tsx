@@ -5,6 +5,51 @@ import { cellText } from '@/lib/sys-dictionary';
 
 const PAGE_SIZE = 15;
 
+/**
+ * dot-2112: bản gốc của mẫu base-hosp dot-2107 còn sót — total/
+ * totalPages/typeCount/itemCount trần (Infinity/âm/lẻ/chuỗi/1e21
+ * thành tổng/trang giả), dòng null crash, loại object crash
+ * row.type.trim(). BFF paginateRows: total = rows.length,
+ * totalPages = ceil(total/15) nên total chỉ nhận safe-integer >=0
+ * (hỏng lùi dòng object thật, khi đó mới tin totalPages
+ * safe-integer >=1), totalPages suy lại từ total thật. Dòng loại
+ * phải có type chuỗi không rỗng; dòng mục giữ cho cellText guard.
+ */
+export function sysDictionaryPageState(
+  data: unknown,
+  total: unknown,
+  totalPages: unknown,
+  pageSize = PAGE_SIZE,
+): { rows: Array<GroupSummary | DictItem>; total: number; totalPages: number } {
+  const rows = Array.isArray(data)
+    ? data.filter(
+        (r): r is GroupSummary | DictItem =>
+          !!r &&
+          typeof r === 'object' &&
+          !Array.isArray(r) &&
+          (!('type' in r) ||
+            (typeof (r as GroupSummary).type === 'string' &&
+              (r as GroupSummary).type.trim() !== '')),
+      )
+    : [];
+  const safeInt = (v: unknown, min: number): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
+  const size = safeInt(pageSize, 1) ?? PAGE_SIZE;
+  const validTotal = safeInt(total, 0);
+  const guardedTotal = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
+  const derivedPages = Math.max(1, Math.ceil(guardedTotal / size));
+  return {
+    rows,
+    total: guardedTotal,
+    totalPages: validTotal !== null ? derivedPages : (safeInt(totalPages, 1) ?? derivedPages),
+  };
+}
+
+/** dot-2112: đếm tổng toàn từ điển chỉ hiện khi safe-integer >=0. */
+export function sysDictionaryCount(v: unknown): number | undefined {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
+}
+
 interface GroupSummary {
   type: string;
   itemCount: number;
@@ -62,7 +107,15 @@ export function SysDictionary() {
         setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được từ điển dùng chung');
         setRes(null);
       } else {
-        setRes(json);
+        const pageState = sysDictionaryPageState(json.data, json.total, json.totalPages);
+        setRes({
+          ...json,
+          data: pageState.rows,
+          total: pageState.total,
+          totalPages: pageState.totalPages,
+          typeCount: sysDictionaryCount(json.typeCount),
+          itemCount: sysDictionaryCount(json.itemCount),
+        });
       }
     } catch {
       if (seq !== seqRef.current) return;
@@ -178,7 +231,7 @@ export function SysDictionary() {
                   ? ((res?.data ?? []) as GroupSummary[]).map((row) => (
                       <tr key={row.type} className="border-b border-slate-100 last:border-0">
                         <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-800">{row.type}</td>
-                        <td className="whitespace-nowrap px-3 py-2 text-slate-800">{row.itemCount}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-slate-800">{sysDictionaryCount(row.itemCount) ?? '—'}</td>
                         <td className="whitespace-nowrap px-3 py-2">
                           <button
                             type="button"

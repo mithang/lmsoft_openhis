@@ -152,13 +152,18 @@ export interface SsoAdminGrid<T> {
 
 /** Chuẩn hóa envelope lưới backend; rows thiếu/rỗng → lưới rỗng trung thực. */
 export function normalizeGrid<T>(raw: unknown, mapRow: (r: unknown) => T): SsoAdminGrid<T> {
-  const r = (raw ?? {}) as Record<string, unknown>;
+  const r = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
   const rowsRaw = Array.isArray(r.rows) ? r.rows : [];
-  const records = typeof r.records === 'number' && Number.isFinite(r.records) ? r.records : rowsRaw.length; // dot-2052
+  // dot-2112: total/page/records gốc int (Pagination.cs) — finite trần
+  // (dot-2052) còn nhận âm/lẻ/1e21 thành "Tổng số: -5 dòng · trang
+  // 2.5/-2", records nhỏ hơn dòng thật thành tổng giả (mẫu sso
+  // dot-2100/mrms dot-2111). Hỏng lùi mặc định cũ, hợp lệ giữ nguyên.
+  const count = (v: unknown, min: number): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
   return {
     rows: rowsRaw.map(mapRow),
-    total: typeof r.total === 'number' && Number.isFinite(r.total) ? r.total : 1,
-    page: typeof r.page === 'number' && Number.isFinite(r.page) ? r.page : 1,
-    records,
+    total: count(r.total, 0) ?? 1,
+    page: count(r.page, 1) ?? 1,
+    records: Math.max(count(r.records, 0) ?? rowsRaw.length, rowsRaw.length),
   };
 }
