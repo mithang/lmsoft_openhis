@@ -102,9 +102,13 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
     for (const schema of ROW_SCHEMAS) {
       const rows = typedRows(schema);
       expect(rows.parse([])).toEqual([]);
-      // dot-2221/2223: notice + PatiArea có field bắt buộc theo
-      // spec nên {} là dòng hỏng fail-closed; còn lại {} hợp lệ.
-      if (schema === NoticeGroupSchema || schema === NoticeItemSchema || schema === PatiAreaSchema) {
+      // dot-2221/2223/2227: notice + PatiArea + ChargeCategory có
+      // field bắt buộc theo spec nên {} là dòng hỏng fail-closed;
+      // còn lại {} hợp lệ.
+      if (
+        schema === NoticeGroupSchema || schema === NoticeItemSchema ||
+        schema === PatiAreaSchema || schema === ChargeCategorySchema
+      ) {
         expect(rows.safeParse([{}]).success).toBe(false);
       } else {
         expect(rows.parse([{}])).toHaveLength(1);

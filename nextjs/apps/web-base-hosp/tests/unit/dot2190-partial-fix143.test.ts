@@ -75,10 +75,14 @@ describe('dot-2190 typedRows strict + PageData invariant (web-base-hosp)', () =>
 
   it('consumer list: dong rac fail, rong that giu, notice nullable giu null', () => {
     const lists = [
-      typedRows(ChargeCategorySchema), typedRows(HisDiagnoseSchema),
+      typedRows(HisDiagnoseSchema),
       typedRows(SysOrgSchema), typedRows(HisDoctorSchema),
       typedRows(SupplierSchema),
     ];
+    // dot-2227: ChargeCategory field [Required]/PK fail-closed —
+    // [{}] không còn là dòng hợp lệ, [] rỗng thật vẫn giữ.
+    expect(typedRows(ChargeCategorySchema).parse([])).toEqual([]);
+    expect(typedRows(ChargeCategorySchema).safeParse([{}]).success).toBe(false);
     for (const rows of lists) {
       expect(rows.parse([])).toEqual([]);
       expect(rows.parse([{}])).toHaveLength(1);

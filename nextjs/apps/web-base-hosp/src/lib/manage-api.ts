@@ -212,16 +212,45 @@ export const MedicineSchema = z
   .passthrough();
 export type Medicine = z.infer<typeof MedicineSchema>;
 
-/** 1 nhóm thu phí — GetChargeCategory (57 dòng probe). */
+// dot-2227 (verify219 partial-fix179, đóng residual field-level
+// optStr/optNum của cụm ChargeCategory; tiền lệ dot-2221 notice,
+// dot-2223 ward-bed, dot-2225 users): đối chiếu spec .NET trực
+// tiếp — BaseDataController.GetChargeCategoryAsync (cs:30-43)
+// BusResult<List<SysChargeCategoryVO>>, service null -> FAIL;
+// ChargeItemService.GetChargeCategory (cs:17-32) GetByWhere
+// SysChargeCategoryEntity (OrganizeId=orgId && zt="1") rồi
+// Adapt<List<SysChargeCategoryVO>>. VO (SysChargeCategoryVO.cs):
+// dlId int PK identity Nullable:False (cs:15-18), dlCode/dlmc/
+// mzzybz/py [Required] string Nullable:False (cs:23-27,32-36,
+// 47-52,55-79) -> reqInt/reqStr; ParentId int? Nullable:True
+// (cs:40-43, probe null) và dllb int? Nullable:True (cs:99-101,
+// probe 2) -> nullableInt strict kiểu (trước ParentId qua optStr
+// nên số bị ép thành chuỗi, dllb lẻ/chuỗi bị nuốt thành null).
+// Trước đây mọi field qua optStr/optNum: thiếu/null/trắng/sai
+// kiểu ở field [Required]/PK bị nuốt thành null, số ở field
+// string bị ép thành chuỗi giả — BFF nhom-thu-phi trả 200 dòng
+// thiếu định danh/mã/tên giả. Nay fail-closed ở schema
+// (getChargeCategories ném -> route nhom-thu-phi 502 tường
+// minh); ParentId/dllb null/thiếu hợp lệ và [] rỗng thật
+// (typedRows dot-2190) giữ nguyên.
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+const reqInt = z.number().int().min(-2147483648).max(2147483647);
+// int? .NET: null/thiếu giữ nguyên, sai kiểu (lẻ/chuỗi/bool/
+// object/mảng, ngoài int32) fail-closed thay vì nuốt thành null.
+const nullableInt = reqInt.nullable().optional();
+
+/** 1 nhóm thu phí — GetChargeCategory (57 dòng probe, field-level dot-2227). */
 export const ChargeCategorySchema = z
   .object({
-    dlId: optNum,
-    dlCode: optStr,
-    dlmc: optStr,
-    mzzybz: optStr,
-    py: optStr,
-    ParentId: optStr,
-    dllb: optNum,
+    dlId: reqInt,
+    dlCode: reqStr,
+    dlmc: reqStr,
+    mzzybz: reqStr,
+    py: reqStr,
+    ParentId: nullableInt,
+    dllb: nullableInt,
   })
   .passthrough();
 export type ChargeCategory = z.infer<typeof ChargeCategorySchema>;
