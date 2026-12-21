@@ -41,7 +41,7 @@ const chamDiem = read('src/app/api/qc/cham-diem/route.ts');
 describe('dot-1646 MRQC residual chắc chắn', () => {
   it('2 assertion cũ dot1584/dot1592 đã ghim literal mới, không nới', () => {
     const dot1584 = read('tests/unit/dot1584-mrqc-empty-residual.test.ts');
-    expect(dot1584).toContain('if (!res.ok || json?.ok !== true || !Array.isArray(json.data))');
+    expect(dot1584).toContain('if (!res.ok || json?.ok !== true || dataRows === null)'); // dot-2145
     expect(dot1584).toContain("throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);"); // dot-2138
     expect(dot1584).not.toContain('if (!res.ok || !json.ok) throw new Error(json.error');
     const dot1592 = read('tests/unit/dot1592-mrqc-residual.test.ts');
@@ -50,7 +50,7 @@ describe('dot-1646 MRQC residual chắc chắn', () => {
     );
     // Literal nguồn thật khớp assertion mới.
     expect(read('src/components/ManageBrowse.tsx')).toContain(
-      'if (!res.ok || json?.ok !== true || !Array.isArray(json.data))',
+      'if (!res.ok || json?.ok !== true || dataRows === null)', // dot-2145 objectRows
     );
     expect(read('src/app/nguoi-dung/UsersClient.tsx')).toContain(
       'setDeptTruncated(lastTotal !== null && lastTotal > 1000);',

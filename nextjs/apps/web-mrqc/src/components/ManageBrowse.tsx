@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { distinctFilterOptions, filterRows } from '@/lib/browse-filter';
+import { objectRows } from '@/lib/code-match';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
 /**
@@ -162,10 +163,11 @@ export function ManageBrowse({
         const json = (await res.json().catch(() => null)) as
           | { ok?: boolean; data?: Row[]; error?: string }
           | null;
-        if (!res.ok || json?.ok !== true || !Array.isArray(json.data))
+        const dataRows = objectRows<Row>(json?.data); // dot-2145: mọi apiPath đều typedRows BFF
+        if (!res.ok || json?.ok !== true || dataRows === null)
           throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);
         if (seq !== seqRef.current) return;
-        setRows(json.data as Row[]);
+        setRows(dataRows);
         setLoadedParams(requested);
       } catch (e) {
         if (seq !== seqRef.current) return;

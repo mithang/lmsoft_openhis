@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import type { BllxRecord, BlmbRecord } from '@/lib/manage-api';
 import { summarizeHangMucTypes } from '@/lib/hang-muc';
-import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 /**
  * Cây loại mẫu bệnh án tóm tắt cho /hang-muc (dot-129 #142).
@@ -36,10 +36,12 @@ export function HangMucTypes() {
       const res = await fetch('/api/qc/cay-loai-mau');
       const json = (await res.json().catch(() => null)) as TreeResponse | null;
       const data = json?.data;
-      if (!res.ok || json?.ok !== true || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
+      const types = objectRows<BllxRecord>(data?.types); // dot-2145
+      const templates = objectRows<BlmbRecord>(data?.templates);
+      if (!res.ok || json?.ok !== true || types === null || templates === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);
       if (seq !== seqRef.current) return;
-      setData(data);
+      setData({ types, templates });
     } catch (e) {
       if (seq !== seqRef.current) return;
       setData(null);

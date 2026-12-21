@@ -78,7 +78,7 @@ describe('dot-1919 code-match — so khớp/dedupe mã đệm còn lại', () =>
 
   it('4 client dùng hàm thật; đích BFF/schema đúng như mô tả', () => {
     const donXin = read('src/components/DonXinClient.tsx');
-    expect(donXin).toContain("import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';"); // import mở rộng sau dot-1919, dot-1993 cập nhật ghim
+    expect(donXin).toContain("import { firstNonBlank, objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';"); // dot-2145 thêm objectRows
     expect(donXin).toContain('const id = trimmedCode(r.Id);');
     expect(donXin).toContain("trimmedCode(r.ApplyStatus) === '0' && id !== ''"); // dot-2053 scalar guard
     expect(donXin).not.toContain('checked.has(String(r.Id))');
@@ -90,7 +90,7 @@ describe('dot-1919 code-match — so khớp/dedupe mã đệm còn lại', () =>
     expect(read('src/lib/mrqc-api.ts')).toContain('ApplyStatus: nullableNum,');
 
     const chamDiem = read('src/components/ChamDiemClient.tsx');
-    expect(chamDiem).toContain('dedupeRowsByTrimmedCode(json.data, \'Code\')');
+    expect(chamDiem).toContain('dedupeRowsByTrimmedCode(dataRows, \'Code\')'); // dot-2145
     expect(chamDiem).toContain('__qxsKey: uniqueRowKey(r.Code, i),'); // dot-1952 khóa qxs duy nhất theo dòng, dot-1993 cập nhật ghim
     expect(chamDiem).toContain('scalarNumber(r.qxs)'); // dot-2053 qxs scalar guard
     expect(chamDiem).toContain('Code: trimmedCode(r.Code),');

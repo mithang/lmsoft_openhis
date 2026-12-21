@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { firstNonBlank, isActionableRowId, isScorePrecisionLost, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, isActionableRowId, isScorePrecisionLost, objectRows, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -73,14 +73,16 @@ export function HangMucClient() {
       // dot-1642: như ChamDiemClient — data sai shape là lỗi tải, không
       // nuốt thành danh sách loại mẫu trống / crash for..of.
       const data = json?.data;
-      if (!res.ok || json?.ok !== true || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
+      const typeRows = objectRows<Row>(data?.types); // dot-2145
+      const templateRows = objectRows<Row>(data?.templates);
+      if (!res.ok || json?.ok !== true || typeRows === null || templateRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
       const opts: TypeOption[] = [];
-      for (const t of data.types) {
+      for (const t of typeRows) {
         const id = trimmedCode(t.Id); // dot-2053
         if (id) opts.push({ value: id, label: `${fmt(t.Bllxmc)} (${fmt(firstNonBlank(t.Bllx, t.Id))})` });
       }
-      for (const t of data.templates) {
+      for (const t of templateRows) {
         // dot-1960: Id trắng chặn MbId thật qua ??, mẫu mất khỏi dropdown.
         const id = firstNonBlank(t.Id, t.MbId);
         if (trimmedCode(id)) opts.push({ value: trimmedCode(id), label: `Mẫu: ${fmt(firstNonBlank(t.Blmc, t.Mbmc, id))}` }); // dot-2053
@@ -108,9 +110,10 @@ export function HangMucClient() {
       const res = await fetch(`/api/qc/hang-muc?blmbId=${encodeURIComponent(id)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data))
+      const dataRows = objectRows<Row>(json?.data); // dot-2145
+      if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được hạng mục QC (HTTP ${res.status})`);
-      setRows(json.data);
+      setRows(dataRows);
       setLoadedFor(id);
     } catch (e) {
       if (seq !== seqRef.current) return;

@@ -5,7 +5,7 @@ import { formatLocalDate } from '@/lib/local-date';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -92,9 +92,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
       const json = (await res.json().catch(() => null)) as
         | { ok?: boolean; data?: Row[]; error?: string }
         | null;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data))
+      const dataRows = objectRows<Row>(json?.data); // dot-2145
+      if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `${fallback} (HTTP ${res.status})`);
-      return json.data;
+      return dataRows;
     };
     const [sentResult, dclResult] = await Promise.allSettled([
       loadOne(`/api/qc/thong-bao/da-gui?status=${encodeURIComponent(st)}`, 'Không tải được tin đã gửi'),
@@ -129,9 +130,10 @@ export function TinNhanClient({ initialJzh, initialXm }: { initialJzh?: string; 
         | { ok?: boolean; data?: Row[]; error?: string }
         | null;
       if (seq !== doctorsSeqRef.current) return;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data))
+      const dataRows = objectRows<Row>(json?.data); // dot-2145
+      if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách bác sĩ (HTTP ${res.status})`);
-      setDoctors(json.data);
+      setDoctors(dataRows);
     } catch (e) {
       if (seq !== doctorsSeqRef.current) return;
       setDoctors([]);

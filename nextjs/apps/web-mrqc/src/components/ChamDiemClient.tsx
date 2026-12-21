@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { dedupeRowsByTrimmedCode, firstNonBlank, qxsInputValue, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { dedupeRowsByTrimmedCode, firstNonBlank, objectRows, qxsInputValue, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -68,15 +68,17 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       // (như BllxTree/HangMucTypes dot-1629), không nuốt thành danh sách
       // loại mẫu trống / crash for..of khi types là object.
       const data = json?.data;
-      if (!res.ok || json?.ok !== true || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
+      const typeRows = objectRows<Row>(data?.types); // dot-2145
+      const templateRows = objectRows<Row>(data?.templates);
+      if (!res.ok || json?.ok !== true || typeRows === null || templateRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
       const opts: { value: string; label: string }[] = [];
-      for (const t of data.types) {
+      for (const t of typeRows) {
         // dot-2053: Id object/bool không thành option '[object Object]'.
         const id = trimmedCode(t.Id);
         if (id) opts.push({ value: id, label: `${fmt(t.Bllxmc)} (${fmt(firstNonBlank(t.Bllx, t.Id))})` });
       }
-      for (const t of data.templates) {
+      for (const t of templateRows) {
         // dot-1960: Id trắng chặn MbId thật qua ??, mẫu mất khỏi dropdown.
         const id = firstNonBlank(t.Id, t.MbId);
         if (trimmedCode(id)) opts.push({ value: trimmedCode(id), label: `Mẫu: ${fmt(firstNonBlank(t.Blmc, t.Mbmc, id))}` }); // dot-2053
@@ -114,7 +116,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       const res = await fetch(`/api/qc/cham-diem?bllx=${encodeURIComponent(requested.bllx)}&zyh=${encodeURIComponent(requested.zyh)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data))
+      const dataRows = objectRows<Row>(json?.data); // dot-2145
+      if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được bảng chấm điểm (HTTP ${res.status})`);
       // dot-1919: dedupe dòng theo Code đã trim giữ dòng đầu — hai
       // dòng '1'/'1   ' trước đây hai ô qxs riêng rồi BFF trim Code +
@@ -129,7 +132,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       // dot-1996: spread Row (Record<string, unknown>) làm TS mất index
       // signature, deduped chỉ còn {__qxsKey: string} nên r.qxs TS2339;
       // annotate tường minh giữ cả trường gốc lẫn khóa qxs.
-      const deduped: Array<Row & { __qxsKey: string }> = dedupeRowsByTrimmedCode(json.data, 'Code').map((r, i) => ({
+      const deduped: Array<Row & { __qxsKey: string }> = dedupeRowsByTrimmedCode(dataRows, 'Code').map((r, i) => ({
         ...r,
         __qxsKey: uniqueRowKey(r.Code, i),
       }));

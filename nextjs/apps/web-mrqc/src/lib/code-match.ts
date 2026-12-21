@@ -170,6 +170,31 @@ export function isScorePrecisionLost(value: string): boolean {
   return sent === null || sent !== typed;
 }
 
+/**
+ * dot-2145 (partial-fix99): dòng rác trong mảng BFF MRQC — client
+ * trước đây chỉ kiểm Array.isArray(json.data) rồi setRows trần
+ * (DonXin/HangMuc/PatientSearch/StaffByDuty/SysConfig/TinNhan/
+ * ManageBrowse/ChamDiem) và setTypes/setTemplates trần
+ * (BllxTree/HangMucTypes + vòng types/templates ChamDiem/HangMuc),
+ * nên dòng null/số/chuỗi/bool/mảng lồng vỡ render (row.<field>,
+ * buildBllxTree t.Bllx, dedupeRowsByTrimmedCode row[field]) hoặc
+ * đếm thành dòng thật. Spec BFF đối chiếu: mọi endpoint các client
+ * này gọi đều qua typedRows (manage-api/mrqc-api: lọc dòng qua
+ * schema, mảng có dòng mà 0 dòng hợp lệ fail-closed) hoặc
+ * applyRows (ApplyListSchema don-xin: lọc object thật) — dòng hợp
+ * lệ luôn là object không phải mảng. Nay client lọc cùng chuẩn
+ * (mẫu objectRows CIS/bffObjectRows Sett): giữ dòng object thật
+ * nguyên thứ tự, bỏ dòng rác; không phải mảng hoặc có dòng mà
+ * 0 dòng object -> null để caller báo lỗi tải thay vì rỗng giả.
+ */
+export function objectRows<T>(value: unknown): T[] | null {
+  if (!Array.isArray(value)) return null;
+  const rows = value.filter(
+    (r): r is T => r !== null && typeof r === 'object' && !Array.isArray(r),
+  );
+  return value.length > 0 && rows.length === 0 ? null : rows;
+}
+
 export function dedupeRowsByTrimmedCode<T extends Record<string, unknown>>(
   rows: readonly T[],
   field: string,

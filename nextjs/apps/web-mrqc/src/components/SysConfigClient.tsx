@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 interface SysConfigRow {
   Code?: string | null;
@@ -54,9 +54,10 @@ export function SysConfigClient() {
     try {
       const res = await fetch(`/api/qc/cai-dat?keyword=${encodeURIComponent(kw)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: SysConfigRow[]; error?: string } | null;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
+      const dataRows = objectRows<SysConfigRow>(json?.data); // dot-2145
+      if (!res.ok || json?.ok !== true || dataRows === null) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
       if (seq !== seqRef.current) return;
-      setRows(json.data);
+      setRows(dataRows);
       setLoadedKeyword(kw);
     } catch (e) {
       if (seq !== seqRef.current) return;

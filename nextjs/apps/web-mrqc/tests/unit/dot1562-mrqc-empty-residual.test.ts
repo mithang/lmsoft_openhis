@@ -39,7 +39,7 @@ describe('dot-1562 MRQC empty/error residual', () => {
 
   it('ChamDiem: lỗi tải loại mẫu không bị nuốt, thông báo lưu không bị tải lại xóa', () => {
     expect(chamDiem).not.toContain('} catch {\n        setTypes([]);');
-    expect(chamDiem).toContain('if (!res.ok || json?.ok !== true || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))'); // dot-1616 body rỗng + dot-1642 data sai shape là lỗi
+    expect(chamDiem).toContain('if (!res.ok || json?.ok !== true || typeRows === null || templateRows === null)'); // dot-2145 objectRows chặt hơn Array.isArray (lọc dòng rác)
     expect(chamDiem).toContain(
       'Danh sách loại mẫu trống ở đây không có nghĩa là chưa có loại mẫu nào',
     );
