@@ -46,41 +46,47 @@ import { baseApiAppId, baseApiUrl } from './env';
  *  - Timestamp PHẢI là ISO 8601 ("yyyy-MM-dd HH:mm:ss" bị lỗi parse DateTime).
  */
 
-// dot-2115/2117: rows passthrough + z.array(XSchema) strict còn trần
-// ở web-sample (sót dot-2115) — 1 dòng null/số/chuỗi/mảng lồng hoặc
-// thiếu field bắt buộc (DrugUsage yfId/yfCode/yfmc, SysDepartment
-// id) ném vỡ cả danh sách. Backend HIS.BaseAPI trả
-// List<SysModuleVO>/List<DrugUsageEntity>/
-// List<DrugFormulationUsageVO>/List<SysOrgVo>/
-// List<SysDepartmentEntity> (SystemController/OrgServiceController)
-// — lọc dòng rác/dòng không qua schema, dòng hợp lệ giữ nguyên
-// output cũ, không bịa danh tính; data không phải mảng vẫn
-// fail-closed. Riêng rows List<SysUserVO> (SysUserController) đã
-// đóng fail-closed ở dot-2285 (SysUserSvcPageSchema dưới đây),
-// không còn lọc lặng/nullable.
-export const BaseApiRowsSchema = z
-  .array(z.unknown())
-  .transform((rows) =>
-    rows.filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    ),
-  );
+// dot-2296 (verify288 partial-fix248, đảo lọc lặng dot-2117, mẫu
+// web-base-web dot-2239): spec .NET trực tiếp HIS.BaseAPI —
+// GetMediUsageList BusResult<List<DrugUsageEntity>>
+// (SystemController.cs:162-165, SUCCESS vô điều kiện, service
+// SysMedicineService.DrugUsageDic cs:77-84 GetByWhereWithAttr
+// zt="1" -> SugarRepository.cs:497-500 ToListAsync, không nhánh
+// null), GetDrugFormulationUsageList
+// List<DrugFormulationUsageVO> (SystemController.cs:174-177,
+// service cs:120-123 Adapt từ list non-null), OrgList
+// List<SysOrgVo> (OrgServiceController.cs:41-50, service
+// SysOrgDmnService.cs:11-32 Adapt từ GetByWhereWithAttr),
+// GetsysDepartList List<SysDepartmentEntity>
+// (OrgServiceController.cs:75-82, service
+// SysDepartmentDmnService.cs:22-24 FindAllWithAttr ->
+// SugarRepository.cs:466-468 ToListAsync). Phần tử luôn object
+// entity/VO dựng từ query/Adapt, không bao giờ
+// null/số/chuỗi/mảng/bool; rỗng thật là [] giữ nguyên, Data
+// null/thiếu khi SUCCESS là lệch spec. Lọc lặng cũ biến payload
+// lệch spec thành danh sách thiếu dòng giả thành công (trang chủ
+// allSettled hiện số đếm thiếu, /api/* trả ok thiếu dòng). Nay
+// fail-closed z.array(rowSchema) như các portal khác, không siết
+// tầng field ngoài rowSchema hiện có. Riêng rows
+// List<SysUserVO> đã đóng fail-closed ở dot-2285
+// (SysUserSvcPageSchema dưới đây).
+export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
+
+// dot-2296: riêng GetMenuList, controller trả Data = list != null
+// ? list.Adapt<List<SysModuleVO>>() : null với code SUCCESS
+// (SystemController.cs:45-52) — service
+// SysConfigDmnService.GetMenuList (cs:180-249) trả null/default
+// (cs:189,207,237) khi 0 module hợp lệ / roleIdList null / vai
+// trò không có module nào, tức Data=null+SUCCESS là rỗng thật
+// theo spec, không phải lỗi. Trước đây null ném vỡ thành lỗi giả
+// ở trang chủ và /api/menu
+// còn dòng rác bị lọc lặng; nay null -> [], dòng rác vẫn fail.
+export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
+  (rows) => rows ?? [],
+);
 
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    // Mảng có dòng mà 0 dòng hợp lệ = lệch schema, fail-closed
-    // như cũ thay vì rỗng giả (khóa bởi baseapi.test web-sample).
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
@@ -241,6 +247,7 @@ export async function getMenuList(operator: { userId?: string | null; roleIdList
     UserId: operator.userId ?? undefined,
     ValidLimit: true,
   });
-  // SysModuleVO chưa kiểm chứng field -> rows object passthrough đã lọc dòng rác (dot-2117).
-  return baseApi().post('/api/system/GetMenuList', envelope(req), BaseApiRowsSchema);
+  // SysModuleVO chưa kiểm chứng field -> rows object strict,
+  // Data=null+SUCCESS rỗng thật -> [] (dot-2296).
+  return baseApi().post('/api/system/GetMenuList', envelope(req), BaseApiMenuRowsSchema);
 }
