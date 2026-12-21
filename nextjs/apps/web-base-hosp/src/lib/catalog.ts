@@ -246,10 +246,50 @@ export interface CatalogCall {
   withOrganizeId: boolean;
 }
 
+// dot-2200 (partial-fix153, verify193): không endpoint catalog nào
+// có nhánh null hợp lệ ở SUCCESS — đối chiếu từng endpoint .NET:
+// - GetRegAppList (SystemController.cs:148-152): SUCCESS Data =
+//   AppManageDmnService.GetRegAppList Adapt<List<AuthAppVO>> từ
+//   GetByWhere list (AppManageDmnService.cs:29-33).
+// - GetsysNationalityList/GetsysNationList (SystemController.cs:
+//   115-130): SUCCESS Data = GetgjList/GetmzList qua
+//   GetListBySqlQuery -> SqlQueryAsync (SysNationalityDmnService.
+//   cs:14, SysNationDmnService.cs:14, SugarRepository.cs:571-580).
+// - GetsysStaffDutyList/GetsysDepartList/GetStaffByDutyCode
+//   (OrgServiceController.cs:59-83,123-131): OrganizeId trống ->
+//   FAIL (ApiClient ném theo code); còn lại SUCCESS Data =
+//   GetStaffDutyListByOrganizeId (GetByWhereWithAttr ->
+//   ToListAsync, SysUserStaffDutyDmnService.cs:18-28,
+//   SugarRepository.cs:497-500) / SysDepartmentDmnService.GetList
+//   (FindAllWithAttr -> ToListAsync, cs:22-25,
+//   SugarRepository.cs:466-468) / GetStaffByDutyCode
+//   (GetListBySqlQuery -> SqlQueryAsync, cs:36-60; keyword null
+//   vẫn 0 dòng [] theo probe vendor, không phải null).
+// - GetItemDetailsList (SystemController.cs:99-107): OrganizeId
+//   trống -> FAIL; còn lại SUCCESS Data =
+//   SysConfigDmnService.GetItemDetailsList (cs:256-272) LINQ
+//   .ToList().Adapt<List<SysItemExtendVO>>, mỗi Items là
+//   (...).ToList() (0 mục = [], probe dot-127 có 10 loại 0 mục)
+//   nên items null/thiếu cũng là lệch spec, không phải rỗng thật.
+// Trước đây nullable + rows-fallback-rỗng (fetchCatalog/
+// fetchSysItems) và items nullable/optional nuốt SUCCESS
+// Data=null / items null-thiếu thành rỗng giả (BFF 200 total=0/
+// itemCount thiếu). BusResultSchema bọc data nullable/optional ở
+// tầng envelope nên bỏ nullable ở schema chưa đủ: SUCCESS+null
+// vẫn lọt qua ApiClient thành null đội lốt T[] — guard dưới đây
+// chặn tường minh (mẫu requireWardBedRows dot-2198). [] giữ.
+export function requireCatalogRows<T>(rows: T[] | null | undefined, name: string): T[] {
+  if (!Array.isArray(rows)) {
+    throw new Error(`Dữ liệu ${name} không hợp lệ: SUCCESS phải trả danh sách (rỗng thật là [])`);
+  }
+  return rows;
+}
+
 /**
  * Gọi 1 endpoint danh mục bằng app-token His.NextJS → HIS.BaseAPI.
- * Trả mảng dòng (null → []). KHÔNG bao giờ trả token ra ngoài, KHÔNG log token.
- * Ném ApiError khi upstream lỗi — route map thành `{ok:false, kind}`.
+ * Trả mảng dòng ([] rỗng thật giữ, SUCCESS+null fail-closed
+ * dot-2200). KHÔNG trả token ra ngoài, KHÔNG log token.
+ * Ném lỗi khi upstream lỗi/lệch spec — route map `{ok:false, kind}`.
  */
 export async function fetchCatalog<T>(
   operator: OperatorModel,
@@ -264,10 +304,10 @@ export async function fetchCatalog<T>(
   const rows = await baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    baseApiTypedRows(rowSchema).nullable(),
+    baseApiTypedRows(rowSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  return requireCatalogRows(rows, call.name);
 }
 
 /* ---- Response chuẩn (hợp đồng với dot-55 — không đổi shape) ---- */
@@ -332,7 +372,9 @@ export type SysItemDetail = z.infer<typeof SysItemDetailSchema>;
 export const SysItemGroupSchema = z
   .object({
     type: z.string(),
-    items: baseApiTypedRows(SysItemDetailSchema).nullable().optional(),
+    // dot-2200: Items luôn là List từ LINQ ToList (0 mục = []),
+    // null/thiếu là lệch spec — không còn nullable/optional.
+    items: baseApiTypedRows(SysItemDetailSchema),
   })
   .passthrough();
 export type SysItemGroup = z.infer<typeof SysItemGroupSchema>;
@@ -349,11 +391,11 @@ export async function fetchSysItems(organizeId: string): Promise<SysItemGroup[]>
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
   const token = await getAppToken();
   // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
-  const rows = await baseApi().post<SysItemGroup[] | null>(
+  const rows = await baseApi().post<SysItemGroup[]>(
     '/api/system/GetItemDetailsList',
     catalogEnvelope(organizeId),
-    baseApiTypedRows(SysItemGroupSchema).nullable(),
+    baseApiTypedRows(SysItemGroupSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  return requireCatalogRows(rows, 'GetItemDetailsList');
 }

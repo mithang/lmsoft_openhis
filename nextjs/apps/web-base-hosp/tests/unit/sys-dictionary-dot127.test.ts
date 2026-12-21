@@ -38,13 +38,13 @@ const SAMPLE: SysItemGroup[] = [
   { type: 'BloodCompClassifi', items: [] },
   { type: 'YB_DLBM ', items: [{ name: null, code: 1, zt: 1 }] },
   { type: '  ', items: [{ name: 'bo', code: 'x', zt: '1' }] },
-  { type: 'NullItems', items: null },
+  { type: 'EmptyItems', items: [] },
 ];
 
 describe('catalog.ts — schema/envelope từ điển dot-127', () => {
   it('SysItemGroupSchema parse dòng thật, kể cả name null / code+zt số', () => {
     for (const row of SAMPLE) expect(SysItemGroupSchema.parse(row).type).toBe(row.type);
-    expect(SysItemGroupSchema.parse(SAMPLE[0]).items?.[0]).toMatchObject({
+    expect(SysItemGroupSchema.parse(SAMPLE[0]).items[0]).toMatchObject({
       name: 'Tap doan',
       code: '001',
       zt: '1',
@@ -61,13 +61,13 @@ describe('catalog.ts — schema/envelope từ điển dot-127', () => {
 describe('sys-dictionary.ts — hàm thuần dot-127', () => {
   const groups = normalizeGroups(SAMPLE);
 
-  it('normalizeGroups bỏ type toàn khoảng trắng, items null → [], giữ nguyên trailing-space', () => {
+  it('normalizeGroups bỏ type toàn khoảng trắng, items [] giữ [], giữ nguyên trailing-space', () => {
     expect(groups.map((g) => g.type)).toEqual([
       'OrganizeType',
       'XT_YP_TSSX',
       'BloodCompClassifi',
       'YB_DLBM ',
-      'NullItems',
+      'EmptyItems',
     ]);
     expect(groups.at(-1)?.items).toEqual([]);
   });

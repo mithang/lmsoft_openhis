@@ -75,10 +75,11 @@ import { getServiceToken } from './user-token';
 // rows hiển thị); nay lệch spec -> schema fail, caller
 // Promise.allSettled/route catch hiện lỗi tường minh. Rỗng thật
 // [] giữ nguyên; bản .nullable()/.optional() của caller giữ
-// null/undefined (catalog/items còn lại — residual chờ đối chiếu
-// từng endpoint; ward-bed đã bỏ .nullable() ở dot-2198 vì
-// GetsysPatiAreaList/GetsysWardDeptRelation SUCCESS luôn là List,
-// guard requireWardBedRows chặn SUCCESS+null lọt qua envelope).
+// null/undefined (ward-bed đã bỏ .nullable() ở dot-2198, catalog
+// fetchCatalog/fetchSysItems + SysItemGroup.items đã bỏ
+// .nullable()/.optional() ở dot-2200 sau đối chiếu từng endpoint
+// — SUCCESS luôn là List/Items ToList, guard requireWardBedRows/
+// requireCatalogRows chặn SUCCESS+null lọt qua envelope).
 export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
 // dot-2188: riêng GetMenuList/GetAppMenuList, controller trả

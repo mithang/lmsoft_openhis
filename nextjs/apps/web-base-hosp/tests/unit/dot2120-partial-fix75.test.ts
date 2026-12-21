@@ -58,19 +58,28 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
   // dot-2188 (verify181): baseApiTypedRows bo loc lang — group/items
   // rac fail-closed theo List<SysItemExtendVO>/List<SysItemDetailVO>;
   // typedRows manage-api strict tu dot-2190 o test tren.
-  it('SysItem group/items: thieu type/items rac fail-closed, nullable giu null', () => {
-    const groups = baseApiTypedRows(SysItemGroupSchema).nullable();
-    expect(groups.parse(null)).toBeNull();
+  it('SysItem group/items: thieu type/items rac fail-closed, null fail (dot-2200)', () => {
+    // dot-2200: GetItemDetailsList SUCCESS luon List, Items luon
+    // ToList (0 muc = []) — bo nullable/optional, null/thieu fail.
+    const groups = baseApiTypedRows(SysItemGroupSchema);
+    expect(groups.safeParse(null).success).toBe(false);
+    expect(groups.parse([])).toEqual([]);
     expect(groups.parse([
       { type: 'DoctorTitle', items: [{ name: 'BS', code: '1' }] },
-      { type: 'OrganizeType', items: null },
+      { type: 'OrganizeType', items: [] },
     ])).toEqual([
       expect.objectContaining({
         type: 'DoctorTitle',
         items: [expect.objectContaining({ name: 'BS', code: '1' })],
       }),
-      expect.objectContaining({ type: 'OrganizeType', items: null }),
+      expect.objectContaining({ type: 'OrganizeType', items: [] }),
     ]);
+    for (const bad of [
+      [{ type: 'OrganizeType', items: null }],
+      [{ type: 'OrganizeType' }],
+    ]) {
+      expect(groups.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
     for (const bad of [
       [{ type: 'DoctorTitle', items: [{ name: 'BS' }, null] }],
       [{ type: 'DoctorTitle', items: ['x'] }],
