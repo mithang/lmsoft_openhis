@@ -18,7 +18,8 @@ import { buildLoginStatusOprForOperator, getOrgListForOperator } from './baseapi
  */
 
 export interface OrgItem {
-  organizeId: string | null;
+  /** Danh tính dòng — luôn có thật (xem normalizeOrg), không bao giờ null/rỗng. */
+  organizeId: string;
   topOrganizeId: string | null;
   code: string | null;
   name: string | null;
@@ -36,13 +37,37 @@ export interface OrgsPayload {
 /** OperatorModel + cờ needChooseOrgFlag (schema passthrough nên field có thật nhưng không khai trong type). */
 export type OperatorModelWithOrgFlag = OperatorModel & { needChooseOrgFlag?: boolean | null };
 
-/** Chuẩn hóa 1 dòng SysOrgVo thô → null nếu sai định dạng (bỏ dòng, không vỡ cả danh sách). */
-export function normalizeOrg(raw: unknown): OrgItem | null {
+/**
+ * Chuẩn hóa 1 dòng SysOrgVo thô — fail-closed (dot-2243, đóng residual
+ * lọc lặng còn lại sau dot-2236 strict ở tầng baseapi).
+ *
+ * Spec .NET trực tiếp: OrgServiceController.GetOrgListAsync trả
+ * BusResult<List<SysOrgVo>> (OrgServiceController.cs:41), Data =
+ * SysOrgDmnService.GetOrganizeList(...) — entities Sys_Organize zt="1"
+ * Adapt<List<SysOrgVo>>() rồi gán tay OrganizeId = entities[i].Id
+ * (SysOrgDmnService.cs:11-30); Id là khóa chính string không nullable
+ * (SysOrganizeEntity.cs). Nên mọi dòng thật luôn là object có
+ * organizeId chuỗi không rỗng; dòng null/vô hướng/mảng hoặc thiếu
+ * danh tính là payload lệch spec — ném lỗi tường minh (caller
+ * /api/orgs 502, /chon-co-so panel lỗi) thay vì bỏ lặng thành danh
+ * sách thiếu dòng giả thành công.
+ *
+ * Field còn lại của SysOrgVo đều string? (SysOrgVo.cs) nên giữ
+ * nullable nguyên trạng qua guard shared-types hiện hành (số hữu hạn
+ * → chuỗi, rác bool/Infinity/object/mảng → null) — không siết field
+ * nào ngoài danh tính organizeId.
+ */
+export function normalizeOrg(raw: unknown): OrgItem {
   const parsed = SysOrgVoSchema.safeParse(raw);
-  if (!parsed.success) return null;
+  if (!parsed.success) {
+    throw new Error('Dữ liệu tổ chức từ BaseAPI không đúng định dạng SysOrgVo');
+  }
   const v: SysOrgVo = parsed.data;
+  if (!v.organizeId || !v.organizeId.trim()) {
+    throw new Error('Dữ liệu tổ chức từ BaseAPI thiếu mã tổ chức (organizeId)');
+  }
   return {
-    organizeId: v.organizeId ?? null,
+    organizeId: v.organizeId,
     topOrganizeId: v.topOrganizeId ?? null,
     code: v.code ?? null,
     name: v.name ?? null,
@@ -51,15 +76,18 @@ export function normalizeOrg(raw: unknown): OrgItem | null {
   };
 }
 
-/** Chuẩn hóa danh sách OrgList thô: null / không phải mảng / phần tử lỗi → []. */
+/**
+ * Chuẩn hóa danh sách OrgList thô — fail-closed (dot-2243): controller
+ * luôn trả List<SysOrgVo> (không có nhánh Data=null như menu), nên
+ * null/không phải mảng là lệch spec → ném lỗi, không giả thành rỗng.
+ * Rỗng thật [] giữ nguyên []; bất kỳ dòng rác/thiếu danh tính nào
+ * cũng ném lỗi qua normalizeOrg, không lọc lặng.
+ */
 export function normalizeOrgList(raw: unknown): OrgItem[] {
-  if (!Array.isArray(raw)) return [];
-  const out: OrgItem[] = [];
-  for (const item of raw) {
-    const n = normalizeOrg(item);
-    if (n) out.push(n);
+  if (!Array.isArray(raw)) {
+    throw new Error('Danh sách tổ chức từ BaseAPI không phải mảng SysOrgVo');
   }
-  return out;
+  return raw.map((item) => normalizeOrg(item));
 }
 
 /** Ghép OperatorModel + OrgList thô thành payload trả cho trang / BFF route. */
