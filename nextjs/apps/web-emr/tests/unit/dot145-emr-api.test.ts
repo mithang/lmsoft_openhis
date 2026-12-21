@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  EMR_APP_ID, EMR_TOKEN_CACHE_MS, EMR_TOKEN_TYPE, EmrAckSchema, EmrContentSchema,
+  EMR_APP_ID, EMR_TOKEN_CACHE_MS, EMR_TOKEN_TYPE, EmrAckSchema, EmrRecordContentSchema,
   EmrPagedSchema, buildEmrEnvelope, emrTokenCacheValid, formatEmrTimestamp,
   identityFromOperator,
 } from '@/lib/emr-api';
@@ -74,10 +74,11 @@ describe('dot-145 — schema parse dữ liệu EMR.API', () => {
     expect(EmrPagedSchema.safeParse([{ a: 1 }, { a: 2 }]).success).toBe(false);
   });
 
-  it('content html null thành chuỗi rỗng, meta giữ nguyên', () => {
-    const parsed = EmrContentSchema.parse({ html: null, meta: { blid: 'b1' } });
-    expect(parsed.html).toBe('');
+  it('content html/meta hợp lệ giữ nguyên; html null fail-closed (dot-2267)', () => {
+    const parsed = EmrRecordContentSchema.parse({ html: '<p>x</p>', meta: { blid: 'b1' } });
+    expect(parsed.html).toBe('<p>x</p>');
     expect(parsed.meta).toEqual({ blid: 'b1' });
+    expect(EmrRecordContentSchema.safeParse({ html: null, meta: { blid: 'b1' } }).success).toBe(false);
   });
 
   it('ack chuẩn hóa bool/object (CreateRecord {blid})', () => {
