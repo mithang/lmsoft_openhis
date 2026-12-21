@@ -99,9 +99,57 @@ export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 // lỗi. Trước đây null ném vỡ thành lỗi giả; nay null -> [],
 // dòng rác vẫn fail. GetRegAppList không có nhánh null nên giữ
 // mảng strict trên.
-export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
-  (rows) => rows ?? [],
-);
+// dot-2343 (verify335 partial-fix295, mirror web-mrqc dot-2342 /
+// web-mrms dot-2341 / web-herp dot-2340 / web-emr dot-2339 /
+// web-cis dot-2338 / web-base-web dot-2337 / web-base-hosp
+// dot-2336 / mobile dot-2335): menu còn record lỏng — dòng
+// {}/thiếu/trắng/sai kiểu lọt thành "N mục menu" giả ở page.tsx
+// + "N mục"/reachable giả ở /api/connection-status (getMenuList
+// chỉ dùng .length qua allSettled), node rỗng ở /api/menu
+// (normalizeMenuNode). Spec .NET trực tiếp cho caller riêng
+// web-pds: HAI caller — getMenuList -> GetMenuList (JWT dịch vụ
+// svcAuth, enrich vai trò BuildLoginStatusOpr, ValidLimit:true)
+// và getMenuListbyAppId -> GetMenuListbyAppId (JWT user thật
+// getUserToken, MenuAppId=baseApiAppId()); không có
+// getAppMenuList consumer. SystemController.cs SUCCESS cả hai
+// Data=list!=null?Adapt<List<SysModuleVO>>:null; service trả
+// default/null khi 0 module/vai trò không có module ->
+// Data=null genuine empty giữ nullable->[], validLimit lọc
+// zt=="1" nhưng zt='0' vẫn hợp lệ theo cột, không siết enum.
+// SysModuleVO 13 field string? (px int?); SysModuleEntity Id
+// PK + Name [Required], IEntity zt [Required] -> id/name/zt
+// reqStr. OrganizeId cột DB nullable (null = dùng chung),
+// probe read-only Sys_Module 58 dòng (kế thừa dot-2336):
+// Id/Name/zt null/trắng 0/58, OrganizeId null 45 + trắng 1 ->
+// 9 field còn lại strictNullable (null/thiếu/trắng giữ, sai
+// kiểu fail), px Int32 nullable, passthrough. [] rỗng thật
+// giữ nguyên, đường 401 không đổi; reject hiện lỗi tường minh
+// qua allSettled/502, không vỡ trang.
+const menuReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field menu bắt buộc không được trắng');
+const menuStrictNullableStr = z.string().nullable().optional();
+export const SysModuleRowSchema = z
+  .object({
+    id: menuReqStr,
+    organizeId: menuStrictNullableStr,
+    parentId: menuStrictNullableStr,
+    name: menuReqStr,
+    enName: menuStrictNullableStr,
+    code: menuStrictNullableStr,
+    appId: menuStrictNullableStr,
+    icon: menuStrictNullableStr,
+    urlAddress: menuStrictNullableStr,
+    target: menuStrictNullableStr,
+    px: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+    description: menuStrictNullableStr,
+    zt: menuReqStr,
+  })
+  .passthrough();
+export const BaseApiMenuRowsSchema = z
+  .array(SysModuleRowSchema)
+  .nullable()
+  .transform((rows) => rows ?? []);
 
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
