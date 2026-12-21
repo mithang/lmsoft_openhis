@@ -4,7 +4,8 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { displayText, errorText, normalizeNumericCode, normalizeTestId, objectRows, safeCount } from '@/lib/text-normalize';
+import { displayText, errorText, normalizeNumericCode, normalizeTestId } from '@/lib/text-normalize';
+import { usersPageState } from '@/lib/users-page';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -186,16 +187,15 @@ function shortOrgId(organizeId: unknown): string {
  * chỉ có user từ vị trí 101 trở đi không bao giờ vào dropdown. Gom
  * tiếp tới khi đủ total hoặc trần 1000 (cùng trần BFF lọc khoa
  * DEPT_FILTER_FETCH_LIMIT).
- * dot-1704 (verify dot-1690 §3): BFF đã lọc dòng null/vô hướng của
- * vendor trước khi trả nên trang vendor đủ 100 dòng có thể về client
- * chỉ 98 (hoặc 0) dòng — coi trang ngắn là hết dữ liệu từng dừng gom
- * sớm, khoa ở trang sau vẫn thiếu dù total còn. Offset là cửa sổ
- * phía vendor [offset, offset+limit) nên bước tiếp luôn là
- * offset+limit bất kể số dòng lọc còn lại (pageRows chỉ giữ trong
- * chữ ký để caller/test cũ rõ ngữ cảnh); dừng khi cửa sổ kế chạm
- * min(total, cap). Total hỏng caller đã lùi về offset+số dòng trả
- * nên vẫn dừng như cũ; total khai lớn giả + trang rỗng vẫn bị trần
- * cap chặn (tối đa cap/limit fetch), không lặp vô hạn.
+ * dot-1704 (verify dot-1690 §3): offset là cửa sổ phía vendor
+ * [offset, offset+limit) nên bước tiếp luôn là offset+limit bất kể
+ * số dòng trang hiện tại (pageRows chỉ giữ trong chữ ký để
+ * caller/test cũ rõ ngữ cảnh); dừng khi cửa sổ kế chạm
+ * min(total, cap), trần cap chặn lặp vô hạn. dot-2197: BFF/client
+ * không còn lọc lặng dòng rác nên trang ngắn hơn cửa sổ là lệch
+ * spec — caller báo lỗi gom khoa (thử lại dot-1964) thay vì gom
+ * tiếp trên dữ liệu thiếu; total qua usersPageState đã là số
+ * nguyên thật, không safeCount lùi nữa.
  */
 export function deptOptionsNextOffset(
   currentOffset: number,
@@ -256,7 +256,14 @@ export function UsersClient() {
     try {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
-      if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) {
+      // dot-2197: payload lệch spec BFF (dòng rác, total sai kiểu/
+      // nhỏ hơn cửa sổ, trang ngắn) không còn objectRows lọc lặng
+      // + safeCount thành tổng/rỗng giả — lỗi tường minh. Rỗng
+      // thật []/0 và trang vượt cuối []/total>0 giữ nguyên.
+      const pageState = r.ok
+        ? usersPageState<UserRow>(body, (page - 1) * pageSize, pageSize)
+        : null;
+      if (pageState === null) {
         throw new Error(
           errorText(
             r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`,
@@ -265,9 +272,8 @@ export function UsersClient() {
         );
       }
       if (seq !== seqRef.current) return;
-      const rows = objectRows<UserRow>(body.data);
-      setRows(rows);
-      setTotal(safeCount(body.total, rows.length));
+      setRows(pageState.data);
+      setTotal(pageState.total);
     } catch (e: unknown) {
       if (seq === seqRef.current) {
         setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -295,16 +301,17 @@ export function UsersClient() {
             { credentials: 'same-origin' },
           );
           const body = (await r.json().catch(() => null)) as ListResponse | null;
-          if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) { failed = true; break; }
-          const pageRows = objectRows<UserRow>(body.data);
-          collected.push(...pageRows);
-          // dot-1704: bước theo cửa sổ vendor offset+100, không theo
-          // số dòng BFF trả (đã lọc null nên có thể <100 dù chưa hết);
-          // total hỏng lùi offset+số dòng -> dừng như cũ.
+          // dot-2197: trang lệch spec (dòng rác/trang ngắn/total
+          // sai kiểu) -> failed + thử lại dot-1964, không lọc lặng
+          // rồi gom khoa thiếu im lặng như objectRows/safeCount cũ.
+          const pageState = r.ok ? usersPageState<UserRow>(body, offset, 100) : null;
+          if (pageState === null) { failed = true; break; }
+          collected.push(...pageState.data);
+          // dot-1704: bước theo cửa sổ vendor offset+100.
           offset = deptOptionsNextOffset(
             offset,
-            safeCount(body.total, offset + body.data.length),
-            body.data.length,
+            pageState.total,
+            pageState.data.length,
           );
         } catch {
           failed = true;

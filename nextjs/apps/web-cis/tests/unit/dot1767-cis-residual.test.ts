@@ -53,9 +53,10 @@ describe('dot-1767 total/DRG schema', () => {
     expect(src('lib/baseapi.ts')).toContain(
       'total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v))',
     );
-    expect(src('lib/users.ts')).toContain(
-      'total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v))',
-    );
+    // dot-2197: users.ts bỏ safeCount total, schema int chặt +
+    // sysUserUpstreamRows fail-closed (baseapi còn residual riêng).
+    expect(src('lib/users.ts')).toContain('sysUserUpstreamRows(page, offset, limit)');
+    expect(src('lib/users.ts')).not.toContain('safeCount(');
     expect(src('lib/baseapi.ts')).not.toContain('Number(v.trim())');
     expect(src('lib/users.ts')).not.toContain('Number(v.trim())');
   });
