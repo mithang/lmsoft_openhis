@@ -232,15 +232,14 @@ export type PharmacyDept = z.infer<typeof PharmacyDeptSchema>;
 // service SysMedicineService.cs:20,41 Adapt từ query zt="1";
 // itemData null -> FAIL cs:60-63 nên SUCCESS không null),
 // GetMedicinePage BusResult<PageResponseRow<List<SysMedicineVVO>>>
-// (cs:73, service cs:48,69; PageResponseRow.rows là T? nullable
-// PageResponse.cs:15 nên .nullable().optional() ở caller giữ
-// nguyên). Stock: Stock/query (StockController.cs:46,52) ->
+// (cs:73, service cs:48,69; rows siết ở dot-2291 dưới đây).
+// Stock: Stock/query (StockController.cs:46,52) ->
 // StockQueryResponseDTO.drugStockInfos List<DrugStockInfo>
 // (StockQueryResponseDTO.cs:13); app khởi tạo List rỗng rồi
 // AddRange SelectStock/FindList (DrugStorageApp.cs:168-182,
 // DrugStoragePartDmnService.cs:367,386), riêng yplist null/rỗng
-// trả data null (DrugStorageApp.cs:170) nên
-// .nullable().optional() giữ nguyên. PharmacyDept:
+// trả data null (DrugStorageApp.cs:170; field siết ở dot-2291).
+// PharmacyDept:
 // EmpowermentPharmacyDepartmentQuery
 // (PharmacyDepartmentController.cs:174,180) ->
 // List<SysPharmacyDepartmentVEntity> qua FindList
@@ -258,9 +257,19 @@ export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
 }
 
-/** Response Stock/query: { drugStockInfos: [...] } hoặc data null (yplist rỗng — ep2). */
-const StockQueryDataSchema = z
-  .object({ drugStockInfos: typedRows(StockRowSchema).nullable().optional() })
+/**
+ * Response Stock/query: { drugStockInfos: [...] } hoặc data null
+ * (yplist rỗng — ep2). dot-2291 (partial-fix243, verify283): khi
+ * DTO có mặt, drugStockInfos luôn là List khởi tạo + AddRange
+ * (DrugStorageApp.cs:171-182), không bao giờ null/thiếu — field
+ * null/thiếu/không mảng kèm SUCCESS là lệch spec → fail-closed
+ * thay tồn kho rỗng giả. Riêng data null toàn phần là rỗng thật
+ * theo spec (yplist null/rỗng, DrugStorageApp.cs:170, controller
+ * StockController.cs:46-52 vẫn SUCCESS) nên queryStock giữ
+ * data?.drugStockInfos fallback [] cho đúng nhánh đó.
+ */
+export const StockQueryDataSchema = z
+  .object({ drugStockInfos: typedRows(StockRowSchema) })
   .passthrough();
 
 const FULL_LIST_TTL_MS = 60_000;
@@ -301,8 +310,19 @@ export async function getMedicineList(organizeId: string): Promise<Medicine[]> {
 // ypmc.Contains(keyword) phía vendor. Chỉ đọc — thêm/sửa thuốc chờ ghi #1.
 // ---------------------------------------------------------------------------
 
-const MedicinePageDataSchema = z
-  .object({ rows: typedRows(MedicineSchema).nullable().optional(), total: z.number().int().nonnegative() })
+// dot-2291 (partial-fix243, verify283): rows bắt buộc là mảng —
+// đối chiếu service gán rows chứ không chỉ kiểu T? nullable ở
+// PageResponse.cs:15: SysMedicineService.GetMedicinePage
+// (SysMedicineService.cs:48,68-69) qua BaseDmnService.GetPageList
+// (BaseDmnService.cs:208-213) rows = result của ToPageListAsync
+// (luôn List, rỗng thật []+total 0, trang vượt cuối []+total>0)
+// rồi Adapt<PageResponseRow<List<SysMedicineVVO>>>; controller
+// BaseDataController.cs:73-88 itemData null → FAIL, SUCCESS thì
+// Data là object trang đó. rows null/thiếu/không mảng kèm
+// SUCCESS là lệch spec → fail-closed thay trang thuốc rỗng giả.
+// total/field dòng giữ nguyên, không siết field-level.
+export const MedicinePageDataSchema = z
+  .object({ rows: typedRows(MedicineSchema), total: z.number().int().nonnegative() })
   .passthrough();
 
 export interface MedicinePage {
@@ -350,14 +370,18 @@ export async function getMedicinePage(
   const page = opts.page ?? 1;
   const pageSize = opts.pageSize ?? 20;
   const token = await getAppToken();
-  const data = await manageClient().post<{ rows?: Medicine[] | null; total: number }>(
+  const data = await manageClient().post<{ rows: Medicine[]; total: number }>(
     '/api/BaseData/GetMedicinePage',
     manageEnvelope(buildMedicinePageQuery(opts.keyword ?? '', page, pageSize), organizeId),
     MedicinePageDataSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
+  // dot-2291: envelope bọc data nullable — SUCCESS mà Data
+  // null/thiếu là lệch spec (controller FAIL khi itemData null),
+  // lỗi tường minh thay trang rỗng giả.
+  if (!data) throw new Error('Dữ liệu danh mục thuốc trả về không đúng định dạng');
   return {
-    rows: data.rows ?? [],
+    rows: data.rows,
     total: data.total,
     page,
     pageSize,
@@ -368,13 +392,17 @@ export async function getMedicinePage(
 /** 1 thuốc theo mã — GetMedicinePage với queryParams.ypdm (đã verify live). */
 export async function getMedicineByCode(organizeId: string, ypCode: string): Promise<Medicine | null> {
   const token = await getAppToken();
-  const data = await manageClient().post<{ rows?: Medicine[] | null; total: number }>(
+  const data = await manageClient().post<{ rows: Medicine[]; total: number }>(
     '/api/BaseData/GetMedicinePage',
     manageEnvelope({ offset: 0, limit: 20, queryParams: { ypdm: ypCode } }, organizeId),
     MedicinePageDataSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return findMedicineByCode(data.rows ?? [], ypCode);
+  // dot-2291: như getMedicinePage — Data null/thiếu kèm SUCCESS
+  // là lệch spec, không phải "không tìm thấy thuốc" (rỗng thật
+  // là rows [] + total 0 → findMedicineByCode trả null như cũ).
+  if (!data) throw new Error('Dữ liệu danh mục thuốc trả về không đúng định dạng');
+  return findMedicineByCode(data.rows, ypCode);
 }
 
 /**
@@ -383,7 +411,7 @@ export async function getMedicineByCode(organizeId: string, ypCode: string): Pro
  */
 export async function queryStock(organizeId: string, yfbm: string, ypCodes: string[]): Promise<StockRow[]> {
   const token = await getAppToken();
-  const data = await pdsClient().post<{ drugStockInfos?: StockRow[] | null }>(
+  const data = await pdsClient().post<{ drugStockInfos: StockRow[] } | null>(
     '/api/Stock/query',
     {
       AppId: PDS_APP_ID,

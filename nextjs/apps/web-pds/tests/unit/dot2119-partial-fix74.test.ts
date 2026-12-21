@@ -28,9 +28,11 @@ describe('dot-2119/2244 web-pds typed rows fail-closed ngoai BaseAPI', () => {
         { ypCode: '00001904-1' }, bad,
       ]).success, String(bad)).toBe(false);
     }
-    const stock = typedRows(StockRowSchema).nullable().optional();
-    expect(stock.parse(null)).toBeNull();
-    expect(stock.parse(undefined)).toBeUndefined();
+    // dot-2291: field drugStockInfos strict (data null toàn phần
+    // mới là rỗng thật — khóa ở dot2291-partial-fix243.test.ts).
+    const stock = typedRows(StockRowSchema);
+    expect(stock.safeParse(null).success).toBe(false);
+    expect(stock.safeParse(undefined).success).toBe(false);
     expect(stock.parse([{ ypCode: 'A', kscl: 10 }]))
       .toEqual([expect.objectContaining({ ypCode: 'A', kscl: 10 })]);
     expect(stock.safeParse([{ ypCode: 'A' }, null]).success).toBe(false);
@@ -44,21 +46,23 @@ describe('dot-2119/2244 web-pds typed rows fail-closed ngoai BaseAPI', () => {
       { yfbmCode: '00000018' }, true,
     ]).success).toBe(false);
   });
-  it('SysItem group/items: thieu type/items rac fail-closed dot-2241, nullable giu null', () => {
-    const groups = baseApiTypedRows(SysItemGroupSchema).nullable();
-    expect(groups.parse(null)).toBeNull();
+  it('SysItem group/items: thieu type/items rac fail-closed dot-2241, Data/items null fail dot-2291', () => {
+    const groups = baseApiTypedRows(SysItemGroupSchema);
+    expect(groups.safeParse(null).success).toBe(false);
     expect(groups.parse([
       { type: 'DoctorTitle', items: [{ name: 'BS', code: '1' }] },
-      { type: 'OrganizeType', items: null },
+      { type: 'OrganizeType', items: [] },
     ])).toEqual([
       expect.objectContaining({
         type: 'DoctorTitle',
         items: [expect.objectContaining({ name: 'BS', code: '1' })],
       }),
-      expect.objectContaining({ type: 'OrganizeType', items: null }),
+      expect.objectContaining({ type: 'OrganizeType', items: [] }),
     ]);
     for (const bad of [
       [{ type: 'DoctorTitle', items: [{ name: 'BS' }, null] }],
+      [{ type: 'OrganizeType', items: null }],
+      [{ type: 'OrganizeType' }],
       [{ items: [] }], [null], [5],
     ]) {
       expect(groups.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
