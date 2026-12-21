@@ -59,8 +59,8 @@ import type { OperatorModel } from '@his-next/shared-types';
 // null), GetMediUsageList List<DrugUsageEntity> (cs:162),
 // GetDrugFormulationUsageList List<DrugFormulationUsageVO> (cs:174),
 // OrgList List<SysOrgVo> (OrgServiceController.cs:41),
-// GetsysDepartList List<SysDepartmentEntity> (cs:75; cả caller
-// catalog-api DepartmentSchema nullable), GetSysUserPage rows
+// GetsysDepartList List<SysDepartmentEntity> (cs:75; caller
+// catalog-api DepartmentSchema strict từ dot-2290), GetSysUserPage rows
 // List<SysUserVO> (SysUserController.cs:28). Phần tử luôn là object
 // entity/VO dựng từ query service/Adapt, không bao giờ
 // null/số/chuỗi/mảng/bool; field danh tính bắt buộc theo rowSchema
@@ -74,7 +74,8 @@ import type { OperatorModel } from '@his-next/shared-types';
 // danh-muc/khoa lỗi thay khoa thiếu). Rỗng thật [] giữ nguyên;
 // riêng GetSysUserPage rows .nullable()/.optional() còn sót ở caller
 // đã đóng ở dot-2278 (SysUserSvcPageSchema dưới đây), catalog
-// Department giữ nguyên; không siết tầng field ngoài rowSchema.
+// Department .nullable() đã đóng ở dot-2290; không siết tầng field
+// ngoài rowSchema.
 export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
 // dot-2238: riêng menu, CẢ HAI endpoint MRMS dùng đều trả
