@@ -222,16 +222,24 @@ describe('dot-2365 typed row schema cho 4 action Catalog còn lại', () => {
       'Tham số keyValue không đúng định dạng số.',
     );
     nextEnvelope = null;
-    // Entity ngoài nhóm này vẫn record lỏng (residual riêng).
+    // dot-2372: Application_GetFormJson đã typed (52/52 'row'
+    // typed) nên ví dụ dùng entity đủ 8 property đúng spec.
     // dot-2370: Duty_GetFormJson đã typed theo entity nên ví dụ
     // lỏng chuyển sang Role_GetFormJson (chưa typed).
     // dot-2371: Role_GetFormJson đã typed theo entity nên ví dụ
-    // lỏng chuyển sang Application_GetFormJson (chưa typed).
+    // dot-2372: Application_GetFormJson đã typed (52/52 'row'
+    // typed) nên ví dụ dùng entity đủ 8 property đúng spec.
     await expect(
-      callRow('Application_GetFormJson', { Id: 'app-1', Name: 'Ứng dụng' }),
-    ).resolves.toEqual({
-      Id: 'app-1',
-      Name: 'Ứng dụng',
-    });
+      callRow('Application_GetFormJson', {
+        Id: 'app-1',
+        Name: 'Ứng dụng',
+        Host: null,
+        CreatorCode: '000000',
+        CreateTime: '2026-12-01 08:00:00',
+        LastModifyTime: null,
+        LastModifierCode: null,
+        zt: '1',
+      }),
+    ).resolves.toMatchObject({ Id: 'app-1', Name: 'Ứng dụng', zt: '1' });
   });
 });
