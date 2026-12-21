@@ -14,9 +14,9 @@
  * - BFF web-pds: getOrgList (lib/baseapi.ts) POST /api/organize/OrgList,
  *   envelope AppId His.NextJS + OrganizeId = topOrganizeId ||
  *   organizeId || tổ chức demo (svcOrganizeId), Data='', JWT dịch vụ
- *   (svcAuth), schema SysOrgVoRowsSchema = baseApiTypedRows dot-2117
- *   (lọc dòng rác; mảng có dòng mà 0 dòng hợp lệ hoặc data không phải
- *   mảng thì ném fail-closed; field SysOrgVo organizeId/topOrganizeId/
+ *   (svcAuth), schema SysOrgVoRowsSchema = baseApiTypedRows
+ *   (dot-2241 strict fail-closed: dòng rác hoặc data không phải
+ *   mảng thì ném lỗi; field SysOrgVo organizeId/topOrganizeId/
  *   name đều nullable qua nullableStr ở shared-types org.ts). Mọi lỗi
  *   FAIL/401 token/mạng/lệch schema đều ném lỗi ở getOrgList.
  * Trước đây page catch-trả-rỗng nuốt mọi lỗi thành rỗng giả rồi vẫn
