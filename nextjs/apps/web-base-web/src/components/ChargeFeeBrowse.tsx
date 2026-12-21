@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createLatestRequest } from '@/lib/latest-request';
 import { identityText } from '@/lib/identity-text';
+import { parseChargeCategoryRows, type ChargeCategoryRow } from '@/lib/charge-category-rows';
 import { AppButton, AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { ServerPagedBrowse } from './ServerPagedBrowse';
 
@@ -16,7 +17,7 @@ import { ServerPagedBrowse } from './ServerPagedBrowse';
  * Đủ 4 trạng thái: loading / empty / error / success. Không nút ghi.
  */
 
-type CategoryRow = Record<string, unknown>;
+type CategoryRow = ChargeCategoryRow;
 
 const CATEGORY_PAGE_SIZE = 10;
 
@@ -61,23 +62,22 @@ export function ChargeFeeBrowse() {
       const qs = new URLSearchParams();
       if (kw) qs.set('keyword', kw);
       const res = await fetch(`/api/danh-muc/nhom-thu-phi-manage?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; data?: CategoryRow[]; error?: string };
-      // dot-2054: error object không '[object Object]'; dòng
-      // không phải object bỏ thay vì render fmt(r.dlCode) crash.
+      const json = (await res.json()) as { ok: boolean; data?: unknown; error?: string };
+      // dot-2054: error object không '[object Object]'.
       if (!res.ok || json.ok !== true)
         throw new Error(
           typeof json.error === 'string' && json.error.trim()
             ? json.error.trim()
             : `Tải dữ liệu thất bại (HTTP ${res.status})`,
         );
+      // dot-2148: ok:true mà data không phải mảng object là payload
+      // hỏng (spec BFF/.NET: SUCCESS luôn kèm List) — ném lỗi
+      // fail-closed thay vì set []/lọc bỏ dòng thành rỗng giả;
+      // [] thật giữ nguyên. Parse trước isLatest để lỗi payload
+      // của request cũ vẫn bị catch lọc theo token như cũ.
+      const rows = parseChargeCategoryRows(json.data);
       if (!loadReq.current.isLatest(token)) return;
-      setCategories(
-        Array.isArray(json.data)
-          ? json.data.filter(
-              (r): r is CategoryRow => !!r && typeof r === 'object' && !Array.isArray(r),
-            )
-          : [],
-      );
+      setCategories(rows);
     } catch (e) {
       if (!loadReq.current.isLatest(token)) return;
       setCategories(null);
