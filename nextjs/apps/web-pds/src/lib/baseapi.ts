@@ -80,11 +80,13 @@ import type { OperatorModel } from '@his-next/shared-types';
 // thành công. Nay fail-closed: dòng rác ném lỗi để caller hiện
 // lỗi tường minh (trang chủ/connection-status allSettled
 // rejected, /api/menu 502, /api/tu-dien lỗi, chon-co-so
-// load-error). Rỗng thật [] giữ nguyên, .nullable() ở caller
-// (fetchSysItems null -> [], items null) giữ nguyên; riêng
-// GetSysUserPage rows nullable/optional còn sót ở caller svc đã
-// đóng ở dot-2280 (SysUserSvcPageSchema dưới đây); không siết
-// tầng field ngoài rowSchema hiện có.
+// load-error). Rỗng thật [] giữ nguyên; .nullable() ở caller
+// fetchSysItems/items đã đóng ở dot-2291 (GetItemDetailsList
+// luôn List, items luôn List con — catalog.ts), GetSysUserPage
+// rows nullable/optional ở caller svc đã đóng ở dot-2280
+// (SysUserSvcPageSchema dưới đây); riêng menu nullable->[] giữ
+// nguyên theo spec (dưới đây); không siết tầng field ngoài
+// rowSchema hiện có.
 export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
 // dot-2241: riêng menu, CẢ HAI endpoint web-pds dùng đều trả

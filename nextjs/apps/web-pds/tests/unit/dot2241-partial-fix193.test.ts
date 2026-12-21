@@ -25,11 +25,12 @@ describe('dot-2241 web-pds baseapi fail-closed (partial-fix193)', () => {
     expect(src).toContain("post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRowsSchema");
     expect(src).not.toContain('GetAppMenuList\',');
   });
-  it('catalog fetchSysItems giữ .nullable() -> [] ở caller, items nullable giữ nguyên', () => {
+  it('catalog fetchSysItems strict từ dot-2291 (GetItemDetailsList luôn List, items luôn List con)', () => {
     const catalog = readFileSync(join(process.cwd(), 'src/lib/catalog.ts'), 'utf8');
-    expect(catalog).toContain('baseApiTypedRows(SysItemGroupSchema).nullable()');
-    expect(catalog).toContain('baseApiTypedRows(SysItemDetailSchema).nullable().optional()');
-    expect(catalog).toContain('return rows ?? [];');
+    expect(catalog).toContain('baseApiTypedRows(SysItemGroupSchema),');
+    expect(catalog).toContain('items: baseApiTypedRows(SysItemDetailSchema),');
+    expect(catalog).not.toContain('SysItemGroupSchema).nullable()');
+    expect(catalog).not.toContain('return rows ?? [];');
   });
   it('không còn mẫu lọc lặng trong baseapi', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');

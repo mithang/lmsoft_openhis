@@ -21,11 +21,13 @@ import {
 // List<SysPharmacyDepartmentVEntity> FindList
 // (SysPharmacyDepartmentDmnService.cs:27,44).
 describe('dot-2244 web-pds typedRows fail-closed (partial-fix196)', () => {
-  it('caller wiring: 4 chỗ gọi typedRows, nullable/optional giữ nguyên', () => {
+  it('caller wiring: 4 chỗ gọi typedRows, field mảng strict từ dot-2291', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/pds-api.ts'), 'utf8');
-    expect(src).toContain('typedRows(StockRowSchema).nullable().optional()');
+    // dot-2291: drugStockInfos/rows bỏ nullable/optional theo spec
+    // service gán List (xem dot2291-partial-fix243.test.ts).
+    expect(src).toContain('drugStockInfos: typedRows(StockRowSchema)');
     expect(src).toContain('typedRows(MedicineSchema),');
-    expect(src).toContain('rows: typedRows(MedicineSchema).nullable().optional()');
+    expect(src).toContain('rows: typedRows(MedicineSchema),');
     expect(src).toContain('typedRows(PharmacyDeptSchema),');
     expect(src).toContain('return z.array(rowSchema);');
     expect(src).not.toContain('rows.flatMap(');
@@ -47,11 +49,11 @@ describe('dot-2244 web-pds typedRows fail-closed (partial-fix196)', () => {
       }
     }
   });
-  it('nullable/optional ở tầng mảng giữ nguyên (Stock/Page rows)', () => {
+  it('tầng mảng strict từ dot-2291: null/thiếu fail, [] thật giữ (Stock/Page rows)', () => {
     for (const schema of [MedicineSchema, StockRowSchema]) {
-      const rows = typedRows(schema).nullable().optional();
-      expect(rows.parse(null)).toBeNull();
-      expect(rows.parse(undefined)).toBeUndefined();
+      const rows = typedRows(schema);
+      expect(rows.safeParse(null).success).toBe(false);
+      expect(rows.safeParse(undefined).success).toBe(false);
       expect(rows.parse([])).toEqual([]);
       expect(rows.safeParse([null]).success).toBe(false);
     }

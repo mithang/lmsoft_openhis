@@ -65,9 +65,11 @@ describe('SysItemGroupSchema + catalogEnvelope', () => {
     expect(parsed.items).toHaveLength(5);
     expect(parsed.items?.[2]).toEqual({ name: 'Gay me', code: '000003', zt: '1' });
   });
-  it('zt số/null, items null không vỡ schema lỏng', () => {
+  it('zt số/null qua guard; items null/thiếu fail-closed từ dot-2291 (service luôn gán List)', () => {
     expect(SysItemGroupSchema.parse({ type: 'X', items: [{ name: null, code: 1, zt: 1 }] }).items).toHaveLength(1);
-    expect(SysItemGroupSchema.parse({ type: 'X', items: null }).items).toBeNull();
+    expect(SysItemGroupSchema.safeParse({ type: 'X', items: null }).success).toBe(false);
+    expect(SysItemGroupSchema.safeParse({ type: 'X' }).success).toBe(false);
+    expect(SysItemGroupSchema.parse({ type: 'X', items: [] }).items).toEqual([]);
   });
   it('envelope KHÔNG có field Data (L14-1), có AppId/OrganizeId/Timestamp', () => {
     const env = catalogEnvelope('org-1');
@@ -79,8 +81,8 @@ describe('SysItemGroupSchema + catalogEnvelope', () => {
 });
 
 describe('normalizeGroups / summarizeGroups / groupSummaries', () => {
-  it('giữ nguyên văn type trailing-space, items null → []', () => {
-    const g = normalizeGroups([{ type: 'YB_DLBM ', items: null }, { type: '  ', items: [] }]);
+  it('giữ nguyên văn type trailing-space, nhóm items [] giữ []', () => {
+    const g = normalizeGroups([{ type: 'YB_DLBM ', items: [] }, { type: '  ', items: [] }]);
     expect(g).toEqual([{ type: 'YB_DLBM ', items: [] }]);
   });
   it('đếm tổng thật từ fixture: 4 loại / 22 mục', () => {

@@ -100,10 +100,20 @@ export type SysItemDetail = z.infer<typeof SysItemDetailSchema>;
  * nguyên văn (probe có cả type trailing-space như `YB_DLBM ` — không trim,
  * tránh lệch khóa hệ thống).
  */
+// dot-2291 (partial-fix243, verify283): items bắt buộc là mảng —
+// SysConfigDmnService.GetItemDetailsList (Newtouch.HIS.Center/
+// NewtouchHIS.Base.DomainService/SysManage/SysConfigDmnService.cs:
+// 256-275) dựng Items = (from t in itemdetaildata ...).ToList()
+// cho MỌI nhóm rồi Adapt<List<SysItemExtendVO>>; nhóm 0 mục là []
+// thật, không bao giờ null/thiếu (kiểu Items List<...>? ở
+// SysItemDetailVO.cs:15 chỉ là khai báo nullable, service luôn
+// gán List). items null/thiếu/không mảng kèm SUCCESS là lệch
+// spec → fail-closed thay nhóm rỗng giả. Field mục (name/code/zt)
+// nullable/guard dot-2075 giữ nguyên.
 export const SysItemGroupSchema = z
   .object({
     type: z.string(),
-    items: baseApiTypedRows(SysItemDetailSchema).nullable().optional(),
+    items: baseApiTypedRows(SysItemDetailSchema),
   })
   .passthrough();
 export type SysItemGroup = z.infer<typeof SysItemGroupSchema>;
@@ -125,12 +135,26 @@ export function resolveOrganizeId(operator: OperatorModel): string {
 export async function fetchSysItems(organizeId: string): Promise<SysItemGroup[]> {
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
   const token = await getCatalogAppToken();
+  // dot-2291 (partial-fix243, verify283; mẫu web-base-web
+  // dot-2282/web-cis dot-2289/web-mrms dot-2290): spec .NET trực
+  // tiếp — SystemController.GetItemDetailsListAsync (Newtouch.HIS.
+  // SSO/HIS.BaseAPI/Controllers/SystemController.cs:99-106)
+  // OrganizeId trắng → FAIL, còn lại SUCCESS Data = list
+  // BusResult<List<SysItemExtendVO>> từ SysConfigDmnService.cs:
+  // 256-275 (.ToList().Adapt<List<...>>() luôn List, rỗng thật
+  // []). KHÔNG có nhánh Data=null+SUCCESS như menu. Bỏ nullable/
+  // fallback-rỗng cũ: Data null/thiếu/không mảng/dòng rác kèm
+  // SUCCESS là lệch spec → lỗi tường minh (route /api/tu-dien
+  // 502) thay từ điển rỗng giả; envelope BusResultSchema bọc
+  // data nullable nên kiểm null tường minh sau post. [] rỗng
+  // thật, FAIL/401 giữ nguyên.
   // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
-  const rows = await baseApi().post<SysItemGroup[] | null>(
+  const rows = await baseApi().post<SysItemGroup[]>(
     '/api/system/GetItemDetailsList',
     catalogEnvelope(organizeId),
-    baseApiTypedRows(SysItemGroupSchema).nullable(),
+    baseApiTypedRows(SysItemGroupSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  if (!rows) throw new Error('Dữ liệu từ điển trả về không đúng định dạng');
+  return rows;
 }
