@@ -91,10 +91,13 @@ describe('dot-1750 tên cơ sở không fallback orgs[0]', () => {
   });
 
   it('chon-co-so: khớp session trim/case-insensitive, không orgs[0]', () => {
+    // dot-2232: logic khớp chuyển sang lib/org-choose.ts (resolveOrgChooseState),
+    // semantics dot-1750 giữ nguyên; page chỉ còn wiring + plainCellText.
     const page = read('src/app/chon-co-so/page.tsx');
+    const helper = read('src/lib/org-choose.ts');
     expect(page).not.toContain('orgs[0]');
-    expect(page).toContain('sessionOrgIds.includes(o.organizeId.trim().toLowerCase())');
-    expect(page).toContain('sessionOrgIds.includes(o.topOrganizeId.trim().toLowerCase())');
+    expect(helper).toContain('sessionOrgIds.includes(o.organizeId.trim().toLowerCase())');
+    expect(helper).toContain('sessionOrgIds.includes(o.topOrganizeId.trim().toLowerCase())');
     expect(page).toContain('plainCellText(org?.name)');
   });
 });
