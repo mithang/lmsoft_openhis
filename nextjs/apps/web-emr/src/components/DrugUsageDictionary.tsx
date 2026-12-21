@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { yplxLabel } from '@/lib/drug-usage-dict';
+import { drugDictPageState, yplxLabel } from '@/lib/drug-usage-dict';
 import type { JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
 
@@ -55,33 +55,40 @@ export function DrugUsageDictionary() {
     if (!isLatest()) return;
     if (uRes.status === 'fulfilled') {
       try {
-        const json = (await uRes.value.json()) as { ok: boolean; error?: string; data?: UsagePage };
+        const json = (await uRes.value.json().catch(() => null)) as { ok: boolean; error?: string; data?: UsagePage } | null;
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setUsageError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được danh mục cách dùng');
-        else setUsage(json.data);
+        // dot-2129: HTTP lỗi kèm ok:true / rows không phải mảng / total
+        // âm-thập phân từng báo tải được rồi vỡ render hoặc hiện thô
+        // (mẫu CIS dot-1619); error trắng không chặn fallback.
+        const pageState = uRes.value.ok && json?.ok === true ? drugDictPageState<DrugUsage>(json.data, up, ROWS_PER_PAGE) : null;
+        if (!pageState) setUsageError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được danh mục cách dùng');
+        else setUsage(pageState);
       } catch {
         if (!isLatest()) return;
         setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
       } finally {
         if (isLatest()) setUsageLoading(false);
       }
-    } else {
+    } else if (isLatest()) {
       setUsageError('Không kết nối được máy chủ, vui lòng thử lại');
       setUsageLoading(false);
     }
     if (fRes.status === 'fulfilled') {
       try {
-        const json = (await fRes.value.json()) as { ok: boolean; error?: string; data?: FormPage };
+        const json = (await fRes.value.json().catch(() => null)) as { ok: boolean; error?: string; data?: FormPage } | null;
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setFormError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được quan hệ dạng bào chế');
-        else setForms(json.data);
+        const pageState = fRes.value.ok && json?.ok === true ? drugDictPageState<JoinedFormulation>(json.data, fp, ROWS_PER_PAGE) : null;
+        if (!pageState) setFormError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được quan hệ dạng bào chế');
+        else setForms(pageState);
       } catch {
         if (!isLatest()) return;
         setFormError('Không kết nối được máy chủ, vui lòng thử lại');
       } finally {
         if (isLatest()) setFormLoading(false);
       }
-    } else {
+    } else if (isLatest()) {
+      // dot-2129: nhánh rejected thiếu guard isLatest — lỗi/loading cũ
+      // từng ghi đè trạng thái load mới (mẫu CIS dot-1951).
       setFormError('Không kết nối được máy chủ, vui lòng thử lại');
       setFormLoading(false);
     }
