@@ -13,9 +13,8 @@ import {
   displayText,
   errorText,
   normalizeNumericCode,
-  objectRows,
-  safeCount,
 } from '@/lib/text-normalize';
+import { doctorAdvicePageState } from '@/lib/doctor-advice-page';
 import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 function cell(v: unknown): string {
@@ -90,19 +89,25 @@ export function DoctorAdviceSearch({ initialZyh, initialYzlx }: { initialZyh?: s
       // dot-1640: body null/JSON hỏng/data không phải mảng từng ném
       // generic hoặc setRows(object) rồi vỡ rows.filter khi lọc.
       const json = (await res.json().catch(() => null)) as
-        | { ok: boolean; error?: string; data?: DoctorAdvice[]; total?: number }
+        | { ok?: boolean; error?: string }
         | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
+      // dot-2189: payload lệch spec BFF paginateRows trang 1/
+      // pageSize 100 (dòng rác, total/count hỏng hoặc lệch slice,
+      // yzlx echo khác tab) -> lỗi tường minh, không lọc lặng
+      // dòng rác/lùi-nâng total như trước. Rỗng thật []/0 và
+      // total>100 với đúng 100 dòng đầu (dot-1662 hiện trunc rõ
+      // "100 / total") vẫn hợp lệ.
+      const pageState = res.ok
+        ? doctorAdvicePageState<DoctorAdvice>(json, t)
+        : null;
+      if (!pageState) {
         setError(errorText(`Không tải được y lệnh nội trú (HTTP ${res.status})`, json?.error));
         setRows([]);
         setTotal(0);
       } else {
-        const objectData = objectRows<DoctorAdvice>(json.data);
-        setRows(objectData);
-        // dot-1662: chỉ tải trang 100 dòng đầu nhưng từng báo số
-        // dòng đã tải như tổng; giữ total BFF để hiện trunc rõ.
-        setTotal(safeCount(json.total, objectData.length));
+        setRows(pageState.data);
+        setTotal(pageState.total);
       }
       setSearched(true);
     } catch {
