@@ -31,7 +31,12 @@ describe('dot-2236 web-herp baseapi rows fail-closed (partial-fix188)', () => {
   it('menu: null rỗng thật -> [], dòng thật giữ nguyên, dòng rác fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    const rows = [{ id: 'm1', name: 'Menu', zt: '1' }, { id: 'm2', parentId: null }];
+    // dot-2340: dòng 2 cũ thiếu name/zt [Required] theo spec
+    // SysModuleVO -> bổ sung, parentId null giữ nguyên.
+    const rows = [
+      { id: 'm1', name: 'Menu', zt: '1' },
+      { id: 'm2', name: 'Menu con', zt: '1', parentId: null },
+    ];
     expect(BaseApiMenuRowsSchema.parse(rows)).toEqual(rows);
     for (const bad of [undefined, {}, 'x', 5, [null], [{ id: 'm1' }, 5], [[1]], [true]]) {
       expect(BaseApiMenuRowsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);

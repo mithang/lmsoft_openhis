@@ -20,8 +20,13 @@ describe('dot-2116 web-herp baseapi rows guard (partial-fix71, dao dot-2236)', (
   });
   it('menu null rong that -> [], dong rac van fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ a: 1 }])).toEqual([{ a: 1 }]);
-    expect(BaseApiMenuRowsSchema.safeParse([null, { a: 1 }]).success).toBe(false);
+    // dot-2340: fixture cũ {a:1} thiếu id/name/zt [Required]
+    // theo spec SysModuleVO -> dòng đủ danh tính; {a:1} nay
+    // fail-closed (chi tiết dot2340-partial-fix292.test.ts).
+    const row = { id: 'm1', name: 'Menu', zt: '1' };
+    expect(BaseApiMenuRowsSchema.parse([row])).toEqual([row]);
+    expect(BaseApiMenuRowsSchema.safeParse([{ a: 1 }]).success).toBe(false);
+    expect(BaseApiMenuRowsSchema.safeParse([null, row]).success).toBe(false);
   });
   it('baseapi khong con mang object-rong passthrough tran', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
