@@ -48,19 +48,30 @@ const ASPIRIN = {
   ybbz: '1',
 };
 
+// dot-2272: fixture dot-81 (ypId 0, py '') đã stale — dòng thật
+// hiện tại probe read-only V_C_xt_yp: ypId 980, py 'hh', đủ
+// field [Required] (bzs 1, zfbl 0 thật, dlCode '03', ybbz '1').
 const HONG_HOA = {
-  ypId: 0,
+  ypId: 980,
   ypCode: '01002022',
   ypmc: 'Hong hoa',
-  py: '',
+  py: 'hh',
   jl: 1.0,
   jldw: 'g',
+  bzs: 1,
+  bzdw: 'g',
   zxdw: 'g',
+  djdw: 'g',
   lsj: 0.684,
+  pfj: 0.342,
+  zfbl: 0,
+  zfxz: '4',
+  dlCode: '03',
   jx: '33',
   ycmc: '河北弘汉药业有限公司',
   ypgg: '1g',
   zt: '1',
+  ybbz: '1',
 };
 
 const CHARGE_20240613 = {
@@ -108,9 +119,11 @@ describe('manage-api schema (fixture thật đã probe)', () => {
   });
 
   it('MedicineSchema chấp nhận field null (vd ycmc null) và field lạ (.passthrough)', () => {
-    // dot-2265: đủ field required đã siết, ycmc null vẫn giữ.
+    // dot-2265/2272: đủ field required đã siết, ycmc null vẫn giữ.
     const parsed = MedicineSchema.parse({
-      ypId: 0, ypCode: 'X', ypmc: 'Thuoc X', lsj: 0, zt: '1', ycmc: null, laField: 1,
+      ypId: 0, ypCode: 'X', ypmc: 'Thuoc X', py: 'tx', zxdw: 'vien',
+      djdw: 'hop', lsj: 0, bzs: 1, bzdw: 'hop', zt: '1', ybbz: '0',
+      dlCode: '01', zfxz: '4', zfbl: 0, ycmc: null, laField: 1,
     });
     expect(parsed.ypCode).toBe('X');
     expect(parsed.ycmc).toBeNull();

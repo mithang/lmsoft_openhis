@@ -18,11 +18,11 @@ import {
 // [Required], ypCode/ypmc/zt [Required], lsj decimal;
 // sfxmId int PK identity, sfxmCode/sfxmmc/sfdlCode
 // [Required], dj/zfbl decimal -> reqStr/reqInt/reqNum.
-// py='' (probe Hong hoa) + ycmc null chứng minh [Required]
-// không bảo đảm non-empty trên đường đọc -> field [Required]
-// còn lại + field Nullable:True qua nullableStr/nullableNum
-// strict kiểu (số/bool/object/mảng fail thay vì ép chuỗi/
-// nuốt null), null/thiếu/trắng và 0 thật giữ nguyên.
+// Field [Required] còn lại lúc đó qua nullableStr/nullableNum;
+// dot-2272 probe toàn bảng siết tiếp py/zxdw/djdw/bzdw/dlCode/
+// zfxz/ybbz + bzs/zfbl (Medicine) và py/zfxz/mzzybz/sfbz
+// (ChargeItem) thành required, chỉ ycmc/dw trắng thật giữ
+// nullable — test dưới cập nhật theo, khóa spec ở dot2272.
 const med = (over: Record<string, unknown> = {}) => ({
   ypId: 822, ypCode: '00001904-1', ypmc: 'Aspirin', py: 'aspl',
   zxdw: 'vien', djdw: 'hop', lsj: 6.968, pfj: 5.36, jx: '3',
@@ -38,21 +38,23 @@ const charge = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('dot-2265 Medicine/ChargeItem field-level (web-base-hosp)', () => {
-  it('dòng probe thật giữ nguyên: ypId/lsj/zfbl/dj 0 thật, py rỗng, ycmc/dllx null', () => {
+  it('dòng probe thật giữ nguyên: ypId/lsj/zfbl/dj 0 thật, ycmc/dllx null', () => {
     expect(MedicineSchema.parse(med())).toMatchObject(med());
-    expect(MedicineSchema.parse(med({ ypId: 0, lsj: 0, py: '', ycmc: null })))
-      .toMatchObject({ ypId: 0, lsj: 0, py: '', ycmc: null, zfbl: 0 });
+    expect(MedicineSchema.parse(med({ ypId: 0, lsj: 0, ycmc: null })))
+      .toMatchObject({ ypId: 0, lsj: 0, ycmc: null, zfbl: 0 });
     expect(ChargeItemSchema.parse(charge())).toMatchObject(charge());
     // zfbl âm hợp lệ theo VO (tự trả định mức), dj 0 thật giữ.
     expect(ChargeItemSchema.parse(charge({ dj: 0, zfbl: -2300 })))
       .toMatchObject({ dj: 0, zfbl: -2300 });
-    // Field nullable/[Required] chưa siết: thiếu/null/trắng giữ.
+    // Field nullable còn lại: thiếu/null/trắng giữ (ycmc/dw
+    // trắng thật probe dot-2272).
     const sparse = med();
-    delete (sparse as Record<string, unknown>).py;
-    delete (sparse as Record<string, unknown>).bzs;
-    expect(MedicineSchema.parse(sparse).py).toBeUndefined();
-    expect(MedicineSchema.parse(med({ zxdw: '  ', bzs: null, pfj: null })).bzs).toBeNull();
-    expect(ChargeItemSchema.parse(charge({ py: '', dw: null })).py).toBe('');
+    delete (sparse as Record<string, unknown>).ycmc;
+    delete (sparse as Record<string, unknown>).pfj;
+    expect(MedicineSchema.parse(sparse).ycmc).toBeUndefined();
+    expect(MedicineSchema.parse(med({ ycmc: '', pfj: null })).ycmc).toBe('');
+    expect(ChargeItemSchema.parse(charge({ dw: '' })).dw).toBe('');
+    expect(ChargeItemSchema.parse(charge({ dw: null })).dw).toBeNull();
   });
 
   it('field required thiếu/null/trắng/sai kiểu fail-closed', () => {
@@ -119,7 +121,9 @@ describe('dot-2265 Medicine/ChargeItem field-level (web-base-hosp)', () => {
     expect(src).not.toContain('const optNum');
     expect(src).toContain('    ypId: reqInt,');
     expect(src).toContain('    lsj: reqNum,');
-    expect(src).toContain('    py: nullableStr,');
+    expect(src).toContain('    py: reqStr,');
+    expect(src).toContain('    ycmc: nullableStr,');
+    expect(src).toContain('    dw: nullableStr,');
     expect(src).toContain('    sfxmId: reqInt,');
     expect(src).toContain('    dj: reqNum,');
     expect(src).toContain('    dllx: nullableStr,');
