@@ -21,8 +21,28 @@ import { canMarkNoticeRead, clampNoticePage, normalizeNotice, noticePageCount, n
  * total thật lớn hơn trang giữ nguyên.
  */
 export function noticePageState(raw: unknown): { rows: NoticeRow[]; total: number } {
-  const r = (raw ?? {}) as { total?: unknown; rows?: unknown };
-  const rows = Array.isArray(r.rows) ? r.rows.map(normalizeNotice) : [];
+  // dot-2151 (verify145): spec trực tiếp — .NET BaseAPI
+  // SsoAdminController.GetNoticeList trả
+  // BusResult<PageResponseRow<List<MsgNoticeQueueQueryRspoVO>>>,
+  // NoticeQueryPage/GetJoinPageList luôn set rows = List (rỗng thật
+  // khi không có thông báo) + total int; BFF sso-admin chuyển nguyên
+  // data đó (z.unknown, không validate). Nên raw không phải object,
+  // rows thiếu/không phải mảng, hay dòng không phải object là payload
+  // hỏng — ném lỗi để load() hiện lỗi (fail-closed) thay vì [] thành
+  // "Tổng số: 0" giả hoặc dòng trắng giả qua normalizeNotice.
+  // [] thật (kể cả total > 0 khi trang vượt/staff-join lọc hết dòng)
+  // giữ nguyên; total hỏng vẫn lùi số dòng thật như dot-2105.
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Dữ liệu thông báo không hợp lệ');
+  }
+  const r = raw as { total?: unknown; rows?: unknown };
+  if (
+    !Array.isArray(r.rows) ||
+    r.rows.some((row) => !row || typeof row !== 'object' || Array.isArray(row))
+  ) {
+    throw new Error('Dữ liệu thông báo không hợp lệ');
+  }
+  const rows = r.rows.map(normalizeNotice);
   return {
     rows,
     total:
