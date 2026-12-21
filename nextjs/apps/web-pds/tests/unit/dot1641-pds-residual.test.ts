@@ -48,7 +48,11 @@ describe('dot-1641 PDS residual filter gốc thay listParams hardcode', () => {
   it('duyet-mua-thuoc kssj đầu tháng/jssj hôm nay, không endOfDay, bỏ listParams', () => {
     const page = readApp('src/app/duyet-mua-thuoc/page.tsx');
     expect(page).not.toContain("listParams: { kssj: '2020-01-01'");
-    expect(page).toContain('new Date(now.getFullYear(), now.getMonth(), 1)');
+    // dot-2154: needle cập nhật theo dot-2044 — đầu tháng theo lịch
+    // bệnh viện ICT (hospitalMonthStart), không getter local server
+    // UTC (sáng 01 ICT lùi 1 tháng); hành vi kssj giữ nguyên.
+    expect(page).toContain('const kssj = hospitalMonthStart(now);');
+    expect(page).not.toContain('new Date(now.getFullYear(), now.getMonth(), 1)');
     expect(page).toContain(
       "{ name: 'kssj', label: 'Thời gian đơn hàng từ', type: 'date', defaultValue: kssj }",
     );
@@ -59,7 +63,11 @@ describe('dot-1641 PDS residual filter gốc thay listParams hardcode', () => {
   it('duyet-gia lịch sử startTime -31/endTime hôm nay clearable', () => {
     const page = readApp('src/app/duyet-gia/page.tsx');
     expect(page).not.toContain("listParams: { startTime: '2020-01-01'");
-    expect(page).toContain('now.getDate() - 31');
+    // dot-2154: needle cập nhật theo dot-2044 — hôm nay-31 theo lịch
+    // bệnh viện ICT (hospitalDateOffset), không getter local server
+    // UTC (00:00–06:59 ICT lùi 1 ngày); hành vi -31 giữ nguyên.
+    expect(page).toContain('const historyStart = hospitalDateOffset(now, -31);');
+    expect(page).not.toContain('now.getDate() - 31');
     expect(page).toContain(
       "{ name: 'startTime', label: 'Từ ngày', type: 'date', defaultValue: historyStart, clearable: true }",
     );

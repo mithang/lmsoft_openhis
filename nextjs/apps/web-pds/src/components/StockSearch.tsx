@@ -97,6 +97,20 @@ const textOrNull = (v: unknown): string | null => identityText(v) || null;
  * yfbm tường minh) và notes mảng 3 chuỗi cố định không rỗng.
  * Nên pharmacies/notes lệch shape đó là payload hỏng -> null
  * (caller hiện lỗi), [] pharmacies thật giữ nguyên.
+ *
+ * dot-2154 (partial-fix108, verify148): kho/counts còn nuốt payload
+ * lạ thành rỗng/0 giả sau dot-2127/2152 — kho lệch kiểu thành
+ * {code:'',name:''} (hiện "Kho ()" và không đồng bộ select), counts
+ * lệch kiểu/thiếu field thành 0 ("0 thuốc danh mục · 0 sắp hết"
+ * giả trong khi bảng có tồn thật). Spec đối chiếu: BFF
+ * /api/pds/stock ok:true luôn trả kho = {code: yfbm, name} với
+ * yfbm chuỗi không rỗng (regex query hoặc kho đầu danh sách user;
+ * chưa gán kho thì 422) và name luôn chuỗi (có thể '' khi kho gửi
+ * tường minh không nằm trong danh sách và chưa có dòng tồn), counts
+ * = 5 số nguyên không âm suy từ medicines/stockRows/joined.length
+ * và filter. Nên kho/counts lệch shape đó là payload hỏng -> null
+ * (caller hiện lỗi tường minh); name '' thật và counts 0 thật giữ
+ * nguyên. rows/total/page/lowThreshold giữ hành vi dot-2127.
  */
 export function stockPageState(
   raw: unknown,
@@ -135,9 +149,13 @@ export function stockPageState(
   const derivedPages = Math.max(1, Math.ceil(total / pageSize));
   const totalPages = validTotal !== null ? derivedPages : (safeInt(raw.totalPages, 1) ?? derivedPages);
   const wantedPage = safeInt(raw.page, 1) ?? safeInt(requestedPage, 1) ?? 1;
-  const kho = isRecord(raw.kho)
-    ? { code: identityText(raw.kho.code), name: identityText(raw.kho.name) }
-    : { code: '', name: '' };
+  // dot-2154: kho/counts fail-closed (xem comment trên) — không
+  // biến kho lệch kiểu thành mã rỗng, counts hỏng thành 0 giả.
+  if (!isRecord(raw.kho) || typeof raw.kho.code !== 'string' || typeof raw.kho.name !== 'string') {
+    return null;
+  }
+  const kho = { code: identityText(raw.kho.code), name: raw.kho.name.trim() };
+  if (kho.code === '') return null;
   // dot-2152: pharmacies/notes fail-closed (xem comment trên) —
   // không lọc phần tử rác thành danh sách kho/ghi chú rỗng giả.
   if (!Array.isArray(raw.pharmacies) || !Array.isArray(raw.notes)) return null;
@@ -159,8 +177,22 @@ export function stockPageState(
     seenPharmacyCodes.add(code);
     pharmacies.push({ code, name: p.name.trim() });
   }
-  const countsRaw = isRecord(raw.counts) ? raw.counts : {};
-  const count = (v: unknown): number => safeInt(v, 0) ?? 0;
+  if (!isRecord(raw.counts)) return null;
+  const countsRaw = raw.counts;
+  const medicinesTotal = safeInt(countsRaw.medicinesTotal, 0);
+  const stockRowsCount = safeInt(countsRaw.stockRows, 0);
+  const lowCount = safeInt(countsRaw.low, 0);
+  const zeroCount = safeInt(countsRaw.zero, 0);
+  const frozenCount = safeInt(countsRaw.frozen, 0);
+  if (
+    medicinesTotal === null ||
+    stockRowsCount === null ||
+    lowCount === null ||
+    zeroCount === null ||
+    frozenCount === null
+  ) {
+    return null;
+  }
   return {
     rows,
     total,
@@ -170,11 +202,11 @@ export function stockPageState(
     kho,
     pharmacies,
     counts: {
-      medicinesTotal: count(countsRaw.medicinesTotal),
-      stockRows: count(countsRaw.stockRows),
-      low: count(countsRaw.low),
-      zero: count(countsRaw.zero),
-      frozen: count(countsRaw.frozen),
+      medicinesTotal,
+      stockRows: stockRowsCount,
+      low: lowCount,
+      zero: zeroCount,
+      frozen: frozenCount,
     },
     lowThreshold:
       safeInt(raw.lowThreshold, 0, 10000) ?? safeInt(requestedThreshold, 0, 10000) ?? 10,
