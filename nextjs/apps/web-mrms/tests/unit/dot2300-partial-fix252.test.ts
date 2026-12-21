@@ -37,6 +37,8 @@ describe('dot-2300 web-mrms svc SysDepartment field-level fail-closed (partial-f
     topOrganizeId: 'd8ee85f8-d8d1-4b5c-bd9e-1761f44242d8',
     parentId: null, py: 'FK', zt: '1',
     ybksbm: 'A05.01', zxks: '1', zlks: '1', mzzybz: 0, yjbz: true,
+    // dot-2325: creatorCode/createTime NOT NULL theo spec entity.
+    creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
   };
   const reqFields = [
     'id', 'code', 'name', 'organizeId', 'topOrganizeId',
@@ -62,13 +64,15 @@ describe('dot-2300 web-mrms svc SysDepartment field-level fail-closed (partial-f
       id: good.id, code: good.code, name: good.name,
       organizeId: good.organizeId, topOrganizeId: good.topOrganizeId,
       zt: good.zt, mzzybz: good.mzzybz, yjbz: good.yjbz,
+      creatorCode: good.creatorCode, createTime: good.createTime,
     };
     expect(SysDepartmentRowsSchema.parse([noNullable]))
       .toEqual([expect.objectContaining({ code: 'KS04' })]);
     expect(SysDepartmentRowsSchema.parse([{ ...good, py: '  ' }])[0]?.py).toBe('  ');
-    // Field entity khong khai (creatorCode...) passthrough giu.
-    expect(SysDepartmentRowsSchema.parse([{ ...good, creatorCode: 'admin' }]))
-      .toEqual([expect.objectContaining({ creatorCode: 'admin' })]);
+    // Field la ngoai entity passthrough giu (dot-2325: creatorCode
+    // da khai reqStr nen doi ca passthrough sang field la cotLa).
+    expect(SysDepartmentRowsSchema.parse([{ ...good, cotLa: 'x' }]))
+      .toEqual([expect.objectContaining({ cotLa: 'x' })]);
     // [] rong that giu nguyen.
     expect(SysDepartmentRowsSchema.parse([])).toEqual([]);
   });
