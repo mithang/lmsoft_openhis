@@ -284,13 +284,18 @@ export function normalizeSysLog(raw: unknown): SysLogRow {
 
 export function normalizeSysLogGrid(raw: unknown) {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const rowsRaw = Array.isArray(r.rows) ? r.rows : [];
+  // dot-2113: dòng rác thành dòng SysLog trắng giả; records nhỏ hơn
+  // dòng thật/total 0 cạnh dòng thật thành tổng giả (mẫu dot-2112).
+  const rowsRaw = (Array.isArray(r.rows) ? r.rows : []).filter(
+    (row): row is Record<string, unknown> =>
+      !!row && typeof row === 'object' && !Array.isArray(row),
+  );
   return {
     rows: rowsRaw.map(normalizeSysLog),
     // dot-2068: total/page/records Infinity/NaN lùi mặc định;
     // dot-2100: lẻ/âm (2.5/-3/-5) cũng lùi, page tối thiểu 1.
-    total: pickIntNumber(0, r.total) ?? 1,
+    total: Math.max(pickIntNumber(0, r.total) ?? 1, rowsRaw.length > 0 ? 1 : 0),
     page: pickIntNumber(1, r.page) ?? 1,
-    records: pickIntNumber(0, r.records) ?? rowsRaw.length,
+    records: Math.max(pickIntNumber(0, r.records) ?? rowsRaw.length, rowsRaw.length),
   };
 }

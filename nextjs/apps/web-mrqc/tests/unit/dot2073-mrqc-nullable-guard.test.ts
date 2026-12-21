@@ -59,10 +59,11 @@ describe('dot-2073 mrqc-api nullable guard', () => {
       Score: null,
       Px: null,
     });
+    // dot-2113: total/records hỏng lùi dòng thật (0), không còn null giả.
     const list = ApplyListSchema.parse({ rows: [], total: Infinity, page: 2, records: null });
-    expect(list.total).toBeNull();
+    expect(list.total).toBe(0);
     expect(list.page).toBe(2);
-    expect(list.records).toBeNull();
+    expect(list.records).toBe(0);
     expect(MedicalApplySchema.parse({}).ApplyType).toBeUndefined();
     expect(MedicalApplySchema.parse({ ApplyType: null }).ApplyType).toBeNull();
   });

@@ -111,17 +111,18 @@ describe('dot-1629 MRQC residual chắc chắn', () => {
   });
 
   it('normalizeGrid kẹp đếm/trang; typo sso-admin; UserDetail thử lại; NoticeTabs đủ mẫu tab', () => {
+    // dot-2113: records chốt >= dòng thật; lẻ lùi fallback, không floor giả.
     expect(normalizeGrid({ rows: [{}, {}], total: -2, page: 0, records: -5 }, (r) => r)).toEqual({
       rows: [{}, {}],
       total: 1,
       page: 1,
-      records: 0,
+      records: 2,
     });
     expect(normalizeGrid({ rows: [{}], total: 3.9, page: 2.5, records: 41.2 }, (r) => r)).toEqual({
       rows: [{}],
-      total: 3,
-      page: 2,
-      records: 41,
+      total: 1,
+      page: 1,
+      records: 1,
     });
     expect(normalizeGrid(null, (r) => r)).toEqual({ rows: [], total: 1, page: 1, records: 0 });
     expect(ssoAdminRoute).toContain('Thao tác không nằm trong danh sách cho phép');
