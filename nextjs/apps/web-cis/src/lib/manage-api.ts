@@ -125,8 +125,10 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
 
 // dot-2119: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
 // null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi
-// baseApiTypedRows (dot-2117) đã lọc dòng rác cho BaseAPI. Spec
-// backend các endpoint dưới đều List<Entity/VO> (xem comment từng
+// baseApiTypedRows (dot-2117) đã lọc dòng rác cho BaseAPI
+// (dot-2240 đã đảo BaseAPI sang fail-closed; typedRows
+// manage-api này là residual ngoài phạm vi, giữ nguyên lọc).
+// Spec backend các endpoint dưới đều List<Entity/VO> (xem comment từng
 // chỗ gọi) — dòng hợp lệ giữ nguyên output schema cũ, dòng rác bị
 // bỏ, không bịa danh tính; data không phải mảng vẫn fail-closed,
 // .nullable()/.optional() giữ nguyên, mảng có dòng mà 0 dòng hợp
