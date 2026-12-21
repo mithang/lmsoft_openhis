@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { STOCK_BY_PHARMACY_WAITING, toDeptDisplayRows } from '@/lib/pds-api';
 import { intParamOf } from '@/lib/int-param';
+import { identityText, numericIdText } from '@/lib/identity-text';
 
 /**
  * Tra cứu tồn kho thuốc — dữ liệu THẬT qua BFF /api/pds/stock (dot-73 #82).
@@ -15,7 +16,7 @@ import { intParamOf } from '@/lib/int-param';
  * Bấm "Xem" 1 dòng → chi tiết thuốc + bộ phận nhà thuốc đã ủy quyền cho thuốc
  * đó (qua /api/pds/pharmacy-departments, ypId thật từ danh mục).
  */
-interface StockRow {
+export interface StockRow {
   ypCode: string;
   ypmc: string;
   lyyf: string;
@@ -31,7 +32,7 @@ interface StockRow {
   py: string | null;
 }
 
-interface StockPage {
+export interface StockPage {
   rows: StockRow[];
   total: number;
   page: number;
@@ -44,7 +45,7 @@ interface StockPage {
   notes: string[];
 }
 
-interface DeptRow {
+export interface DeptRow {
   yfbmId: number | null;
   yfbmmc: string | null;
   yfbmCode: string | null;
@@ -55,6 +56,124 @@ interface DeptRow {
 }
 
 const PAGE_SIZE = 15;
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === 'object' && !Array.isArray(v);
+const safeInt = (v: unknown, min: number, max?: number): number | null =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= min && (max === undefined || v <= max)
+    ? v
+    : null;
+const textOrNull = (v: unknown): string | null => identityText(v) || null;
+
+/**
+ * dot-2127 (partial-fix81): StockSearch là điểm total/page/rows trần
+ * còn sót mẫu medicinePageState dot-2105 — response BFF lệch kiểu
+ * runtime (rows không phải mảng/dòng null, total/page/totalPages
+ * Infinity/âm/lẻ/chuỗi, kho/counts null, pharmacies/notes phần tử
+ * object) từng cast thẳng `as StockPage` rồi crash render
+ * (data.kho.code, counts.*, kscl.toLocaleString, notes.map) hoặc
+ * hiện phân trang giả. Spec đối chiếu: DrugStockInfo gốc
+ * (StockQueryResponseDTO.cs) kscl/djsl/kysl là int, ypCode/ypmc/
+ * lyyf/lyyfmc string; BFF paginateRows total = rows.length,
+ * totalPages = ceil(total/pageSize), page kẹp [1,totalPages],
+ * lowThreshold int 0..10000 (zod route stock). Dòng thiếu mã thuốc
+ * hoặc lượng tồn không phải số nguyên an toàn bị loại như dòng
+ * hỏng (không bịa tồn 0); total hỏng lùi số dòng thật và khi đó
+ * mới tin totalPages thật, còn lại totalPages suy từ total.
+ * Trả null khi payload không phải object hoặc rows không phải mảng
+ * để caller báo lỗi tường minh thay vì bảng rỗng giả.
+ */
+export function stockPageState(
+  raw: unknown,
+  requestedPage: unknown,
+  requestedThreshold: unknown,
+): StockPage | null {
+  if (!isRecord(raw) || !Array.isArray(raw.rows)) return null;
+  const rows: StockRow[] = [];
+  for (const r of raw.rows) {
+    if (!isRecord(r)) continue;
+    const ypCode = identityText(r.ypCode);
+    const kscl = safeInt(r.kscl, Number.MIN_SAFE_INTEGER);
+    const djsl = safeInt(r.djsl, Number.MIN_SAFE_INTEGER);
+    const kysl = safeInt(r.kysl, Number.MIN_SAFE_INTEGER);
+    if (!ypCode || kscl === null || djsl === null || kysl === null) continue;
+    const ypIdText = numericIdText(r.ypId);
+    rows.push({
+      ypCode,
+      ypmc: identityText(r.ypmc),
+      lyyf: identityText(r.lyyf),
+      lyyfmc: identityText(r.lyyfmc),
+      kscl,
+      djsl,
+      kysl,
+      ypId: ypIdText === '' ? null : Number(ypIdText),
+      ypgg: textOrNull(r.ypgg),
+      zxdw: textOrNull(r.zxdw),
+      ycmc: textOrNull(r.ycmc),
+      lsj: typeof r.lsj === 'number' && Number.isFinite(r.lsj) ? r.lsj : null,
+      py: textOrNull(r.py),
+    });
+  }
+  const pageSize = safeInt(raw.pageSize, 1, 100) ?? PAGE_SIZE;
+  const validTotal = safeInt(raw.total, 0);
+  const total = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
+  const derivedPages = Math.max(1, Math.ceil(total / pageSize));
+  const totalPages = validTotal !== null ? derivedPages : (safeInt(raw.totalPages, 1) ?? derivedPages);
+  const wantedPage = safeInt(raw.page, 1) ?? safeInt(requestedPage, 1) ?? 1;
+  const kho = isRecord(raw.kho)
+    ? { code: identityText(raw.kho.code), name: identityText(raw.kho.name) }
+    : { code: '', name: '' };
+  const pharmacies = (Array.isArray(raw.pharmacies) ? raw.pharmacies : [])
+    .filter(isRecord)
+    .map((p) => ({ code: identityText(p.code), name: identityText(p.name) }))
+    .filter((p) => p.code !== '')
+    .map((p) => ({ code: p.code, name: p.name || p.code }));
+  const countsRaw = isRecord(raw.counts) ? raw.counts : {};
+  const count = (v: unknown): number => safeInt(v, 0) ?? 0;
+  return {
+    rows,
+    total,
+    page: Math.min(wantedPage, totalPages),
+    pageSize,
+    totalPages,
+    kho,
+    pharmacies,
+    counts: {
+      medicinesTotal: count(countsRaw.medicinesTotal),
+      stockRows: count(countsRaw.stockRows),
+      low: count(countsRaw.low),
+      zero: count(countsRaw.zero),
+      frozen: count(countsRaw.frozen),
+    },
+    lowThreshold:
+      safeInt(raw.lowThreshold, 0, 10000) ?? safeInt(requestedThreshold, 0, 10000) ?? 10,
+    notes: (Array.isArray(raw.notes) ? raw.notes : [])
+      .filter((n): n is string => typeof n === 'string' && n.trim() !== '')
+      .map((n) => n.trim()),
+  };
+}
+
+/**
+ * dot-2127: cùng endpoint pharmacy-departments, PharmacyDeptSearch
+ * đã guard rows/notes dot-2066 nhưng nhánh Xem chi tiết ở đây còn
+ * `json.rows ?? []` trần — rows không phải mảng/phần tử null/object
+ * field từng crash toDeptDisplayRows/render. Chuẩn hoá như mẫu đó.
+ */
+export function stockDeptRows(raw: unknown): DeptRow[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(isRecord).map((r) => {
+    const yfbmIdText = numericIdText(r.yfbmId);
+    return {
+      yfbmId: yfbmIdText === '' ? null : Number(yfbmIdText),
+      yfbmmc: textOrNull(r.yfbmmc),
+      yfbmCode: textOrNull(r.yfbmCode),
+      mzzybz: textOrNull(r.mzzybz),
+      yjbmjb: safeInt(r.yjbmjb, Number.MIN_SAFE_INTEGER),
+      ksCode: textOrNull(r.ksCode),
+      zt: textOrNull(r.zt),
+    };
+  });
+}
 
 export function StockSearch() {
   // dot-1487: kho động theo phiên — rỗng = BFF lấy kho đầu danh sách user.
@@ -95,12 +214,15 @@ export function StockSearch() {
         pageSize: String(PAGE_SIZE),
       });
       const res = await fetch(`/api/pds/stock?${qs.toString()}`);
-      const json = (await res.json()) as { ok: boolean; error?: string } & Partial<StockPage>;
+      const json = (await res.json()) as { ok?: unknown; error?: unknown } & Record<string, unknown>;
       if (!isLatest()) return;
-      if (!json.ok) setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được tồn kho');
+      // dot-2127: guard toàn bộ payload qua stockPageState (mẫu
+      // medicinePageState dot-2105) thay cast `as StockPage` trần.
+      const state = json?.ok === true ? stockPageState(json, p, th) : null;
+      if (!res.ok || !state) setError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được tồn kho');
       else {
-        setData(json as StockPage);
-        if (!fb && json.kho?.code) setYfbm(json.kho.code);
+        setData(state);
+        if (!fb && state.kho.code) setYfbm(state.kho.code);
       }
     } catch {
       if (isLatest()) setError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -147,10 +269,10 @@ export function StockSearch() {
     setDeptLoading(true);
     try {
       const res = await fetch(`/api/pds/pharmacy-departments?ypId=${row.ypId}`);
-      const json = (await res.json()) as { ok: boolean; error?: string; rows?: DeptRow[] };
+      const json = (await res.json()) as { ok?: unknown; error?: unknown; rows?: unknown };
       if (!isLatest()) return;
-      if (!json.ok) setDeptError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được bộ phận nhà thuốc');
-      else setDepts(json.rows ?? []);
+      if (!res.ok || json?.ok !== true) setDeptError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được bộ phận nhà thuốc');
+      else setDepts(stockDeptRows(json.rows));
     } catch {
       if (isLatest()) setDeptError('Không kết nối được máy chủ, vui lòng thử lại');
     } finally {
