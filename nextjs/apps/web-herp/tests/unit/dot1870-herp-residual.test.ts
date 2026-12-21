@@ -92,9 +92,22 @@ describe('dot-1870 Herp residual stale hits + stale keyword reload', () => {
     expect(sys).toContain('const keywordRef = useRef(keyword);\n  keywordRef.current = keyword;');
     // Chỉ tải lại sau lưu dùng keywordRef; tìm kiếm + retry giữ
     // load(keyword) tại thời điểm bấm (2 chỗ).
-    const msgIdx = sys.indexOf("setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');");
-    expect(msgIdx).toBeGreaterThan(-1);
-    expect(sys.slice(msgIdx, msgIdx + 200)).toContain('void load(keywordRef.current);');
+    // dot-2166 (partial-fix120, verify160): needle cũ
+    // setMsg(json.message || ...) stale từ dot-1937 — production
+    // chặt hơn (identity code/value + message chỉ chuỗi có nội
+    // dung, BFF /api/he-thong luôn trả message chuỗi khi ok) và
+    // tải lại keywordRef vẫn vô điều kiện ngoài identity guard.
+    expect(sys).not.toContain("setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');");
+    expect(sys).toContain(
+      'if (codeRef.current === capturedCode && valueRef.current === capturedValue) {\n'
+      + '                setMsg(\n'
+      + "                  typeof json.message === 'string' && json.message.trim()\n"
+      + '                    ? json.message.trim()\n'
+      + "                    : 'Đã cập nhật cấu hình hệ thống',\n"
+      + '                );\n'
+      + '              }\n'
+      + '              void load(keywordRef.current);',
+    );
     expect(sys.match(/void load\(keyword\)/g)).toHaveLength(2);
     expect(form).not.toContain('DeliveryOfReturn');
   });
