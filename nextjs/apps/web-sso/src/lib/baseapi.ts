@@ -58,7 +58,18 @@ import { normalizeMenuNode, normalizeSysUser, type MenuNode, type SysUserRow } f
 // sett/cis/or/pds/mobile (dot-2115) đã lọc dòng object thật. Dòng gốc
 // là entity object (List<SysModuleVO>/List<AuthAppVO>/SysUserVO — HIS.BaseAPI
 // SystemController/SysUserController); lọc dòng rác, data không phải
-// mảng vẫn fail-closed như cũ, bản .nullable() giữ nguyên null.
+// mảng vẫn fail-closed như cũ.
+// dot-2283 (verify275 partial-fix235, đóng residual nullable theo
+// spec .NET trực tiếp từng endpoint dùng schema này): chỉ menu có
+// nhánh Data=null+SUCCESS tường minh (BaseApiMenuRowsSchema dưới);
+// GetRegAppList (SystemController.cs:148-151 SUCCESS vô điều kiện,
+// AppManageDmnService.cs:29-32 GetByWhere zt="1" ToListAsync
+// SugarRepository.cs:246-249 + Adapt, không nhánh null) và
+// GetSysUserPage rows (SysUserController.cs:28-31, service
+// SysUserDmnService.cs:24,56-78 qua GetJoinOrderbyPageList
+// BaseDmnService.cs:276-285 rows=ToPageListAsync) luôn List —
+// null/thiếu là lệch spec, giữ/bắt buộc mảng để fail-closed lỗi
+// tường minh thay danh sách rỗng giả. Không siết tầng field.
 export const BaseApiRowsSchema = z
   .array(z.unknown())
   .transform((rows) =>
@@ -67,6 +78,21 @@ export const BaseApiRowsSchema = z
         !!r && typeof r === 'object' && !Array.isArray(r),
     ),
   );
+
+// dot-2283: riêng menu, cả ba endpoint web-sso dùng đều trả
+// Data = list != null ? list.Adapt<List<SysModuleVO>>() : null với
+// code SUCCESS (SystemController.cs:52 GetMenuList, cs:72
+// GetAppMenuList, cs:88 GetMenuListbyAppId) — service trả
+// null/default khi 0 module hợp lệ / vai trò không có module nào
+// (SysConfigDmnService.cs:81-83 GetMenuListbyAppId; cs:109-111,
+// 157-159 overload appId cho GetAppMenuList; cs:187-189,235-237
+// overload org cho GetMenuList), tức null là rỗng thật theo spec,
+// không phải lỗi. Trước đây schema mảng trần biến rỗng thật thành
+// BAD_SCHEMA/502 giả; nay null -> [], dòng rác vẫn lọc như
+// dot-2116, data rác không mảng vẫn fail-closed.
+export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
+  (rows) => rows ?? [],
+);
 
 // dot-2118: z.array(XSchema) strict còn trần ở BaseAPI — 1 dòng
 // null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc (DrugUsage
@@ -242,13 +268,18 @@ export async function getSysUserPage(
     search: keyword ?? '',
     queryParams: { keyword: keyword ?? '' },
   });
+  // dot-2283: rows bắt buộc mảng (spec ở BaseApiRowsSchema trên) —
+  // rows null/thiếu kèm SUCCESS là lệch spec, ném BAD_SCHEMA để
+  // route /api/quan-tri/nguoi-dung trả 502 / trang hiện ErrorState
+  // tường minh thay lưới "0 người dùng" giả; [] thật (kể cả
+  // total=0 hoặc trang vượt cuối) giữ nguyên.
   const res = await baseApi().post(
     '/api/sysuser/GetSysUserPage',
     envelope(req, BFF_APP_ID, organizeId),
-    z.object({ total: z.number().int().nonnegative(), rows: BaseApiRowsSchema.nullable().optional() }),
+    z.object({ total: z.number().int().nonnegative(), rows: BaseApiRowsSchema }),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return { total: res.total, rows: (res.rows ?? []).map(normalizeSysUser) };
+  return { total: res.total, rows: res.rows.map(normalizeSysUser) };
 }
 
 /**
@@ -278,7 +309,7 @@ export async function getMenuList(operator: OperatorModel): Promise<MenuNode[]> 
   const raw = await baseApi().post(
     '/api/system/GetMenuList',
     envelope(req, BFF_APP_ID, organizeId),
-    BaseApiRowsSchema,
+    BaseApiMenuRowsSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return raw.map(normalizeMenuNode);
@@ -307,7 +338,7 @@ export async function getMenuListbyAppId(
   const raw = await baseApi().post(
     '/api/System/GetMenuListbyAppId',
     envelope(req, BFF_APP_ID, organizeId),
-    BaseApiRowsSchema,
+    BaseApiMenuRowsSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return raw.map(normalizeMenuNode);
@@ -325,6 +356,8 @@ export async function getMenuListbyAppId(
  *   lọc zt=1 ở server (`GetByWhere(p => p.zt == "1")`) nên mọi dòng trả về
  *   đều là ứng dụng đang hoạt động; UI hiển thị đúng trạng thái đó, không bịa
  *   thêm cột zt.
+ * - dot-2283: không nhánh Data=null (spec ở BaseApiRowsSchema) nên
+ *   giữ schema mảng bắt buộc — null kèm SUCCESS fail-closed.
  */
 export async function getRegAppList(operator: OperatorModel): Promise<RegApp[]> {
   const token = await getUserToken(operator);
@@ -346,5 +379,5 @@ export async function getAppMenuList(operator: { userId?: string | null; roleIdL
     UserId: operator.userId ?? undefined,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetAppMenuList', envelope({ ...req, MenuAppId: operator.menuAppId ?? baseApiAppId() }), BaseApiRowsSchema);
+  return baseApi().post('/api/system/GetAppMenuList', envelope({ ...req, MenuAppId: operator.menuAppId ?? baseApiAppId() }), BaseApiMenuRowsSchema);
 }
