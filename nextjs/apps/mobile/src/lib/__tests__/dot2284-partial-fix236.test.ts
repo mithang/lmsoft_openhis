@@ -120,6 +120,9 @@ describe('dot-2284 mobile probeSysUserPage fail-closed (partial-fix236)', () => 
     expect(fn).toContain('SysUserSvcPageSchema(0, 5)');
     expect(fn).not.toContain('nullable()');
     expect(fn).not.toContain('optional()');
-    expect(src).not.toContain('BaseApiRowsSchema.nullable()');
+    // dot-2286: BaseApiRowsSchema.nullable() nay chỉ còn ở
+    // BaseApiMenuRowsSchema (menu null là rỗng thật theo spec),
+    // không phải rows của probeSysUserPage.
+    expect(src).not.toContain('rows: BaseApiRowsSchema');
   });
 });

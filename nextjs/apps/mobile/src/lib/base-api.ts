@@ -42,43 +42,49 @@ import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { md5 } from './md5';
 
-// dot-2115: rows passthrough (mảng object rỗng) còn trần — 1 dòng null/số/chuỗi/mảng lồng ném vỡ cả danh sách
-// menu/ứng dụng/khoa, trong khi pagedRows (dot-2108/2114) đã lọc
-// dòng object thật. Dòng gốc là entity object (List<SysModuleVO>/List<SysOrgVo>/List<SysDepartmentEntity> + rows SysUserV (HIS.BaseAPI));
-// lọc dòng rác, data không phải mảng vẫn fail-closed như cũ,
-// bản .nullable() giữ nguyên null.
-export const BaseApiRowsSchema = z
-  .array(z.unknown())
-  .transform((rows) =>
-    rows.filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    ),
-  );
+// dot-2286 (verify278 partial-fix238, mẫu web dot-2226/2236-2242):
+// BaseApiRowsSchema (dot-2115) + baseApiTypedRows (dot-2117) còn lọc
+// dòng rác lặng — payload lệch spec thành danh sách thiếu dòng giả
+// thành công ở probe menu/org/depart (connection.ts runProbe báo
+// "ok") và danh sách thuốc (trang chủ/thuoc). Đối chiếu spec .NET
+// trực tiếp từng endpoint mobile thực gọi:
+// - GetMenuList: SystemController.cs:45-52 SUCCESS với
+//   Data = list != null ? Adapt : null; service overload org
+//   SysConfigDmnService.cs:180 trả default khi 0 module (cs:189),
+//   null khi roleIdList null (cs:207) / vai trò không có module
+//   (cs:237) -> Data=null+SUCCESS là rỗng thật, giữ nullable->[]
+//   riêng cho menu (BaseApiMenuRowsSchema dưới).
+// - OrgList: OrgServiceController.cs:41-50 SUCCESS Data=orgList;
+//   SysOrgDmnService.GetOrganizeList cs:11-27 Adapt<List<SysOrgVo>>
+//   từ GetByWhereWithAttr (SugarRepository.cs:497-500 ToListAsync
+//   luôn List, rỗng là []), không nhánh null -> strict.
+// - GetsysDepartList: OrgServiceController.cs:75-82 SUCCESS
+//   Data=sysDepartList; SysDepartmentDmnService.GetList cs:22-25
+//   FindAllWithAttr (SugarRepository.cs:466-468 ToListAsync luôn
+//   List), không nhánh null -> strict.
+// - GetMediUsageList/GetDrugFormulationUsageList:
+//   SystemController.cs:162-165/174-177 SUCCESS vô điều kiện;
+//   SysMedicineService.DrugUsageDic cs:77-84 trả List từ
+//   GetByWhereWithAttr (lọc code/yplx bằng ToList),
+//   GetDrugFormulationUsageList cs:120-123 Adapt<List<...>> —
+//   không nhánh null -> strict z.array(rowSchema).
+// Phần tử luôn là object entity/VO dựng từ query/Adapt, không bao
+// giờ null/số/chuỗi/mảng/bool; dòng DrugUsage thiếu yfId/yfCode/
+// yfmc (field bắt buộc của DrugUsageSchema hiện có) là lệch spec.
+// Nay fail-closed: dòng rác ném lỗi để caller hiện lỗi tường minh
+// (runProbe -> blocked/error, useQuery -> trạng thái lỗi). Rỗng
+// thật [] và guard field nullable cũ của rowSchema giữ nguyên,
+// không siết tầng field ngoài rowSchema hiện có.
+export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
-// dot-2117: z.array(XSchema) strict còn trần ở BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc (DrugUsage
-// yfId/yfCode/yfmc) ném vỡ cả danh sách, trong khi
-// BaseApiRowsSchema (dot-2115) đã lọc dòng rác cho passthrough.
-// Backend HIS.BaseAPI trả List<DrugUsageEntity>/
-// List<DrugFormulationUsageVO> (SystemController) —
-// dòng hợp lệ giữ nguyên output schema cũ (kể cả guard field
-// dot-2077/2078), dòng rác bị bỏ, không bịa danh tính; data
-// không phải mảng vẫn fail-closed, bản .nullable() giữ null.
+// dot-2286: riêng menu Data=null+SUCCESS là rỗng thật theo spec
+// trên -> null thành [], dòng rác vẫn fail-closed.
+export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
+  (rows) => rows ?? [],
+);
+
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    // Mảng có dòng mà 0 dòng hợp lệ = lệch schema, fail-closed
-    // như cũ thay vì rỗng giả (khóa bởi baseapi.test web-sample).
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
@@ -274,7 +280,7 @@ export async function probeMenuList() {
   return postBaseChecked(
     '/api/system/GetMenuList',
     envelope({ RoleIdList: [], IsRoot: false, IsAdministrator: false, ValidLimit: true }),
-    BaseApiRowsSchema,
+    BaseApiMenuRowsSchema,
   );
 }
 
