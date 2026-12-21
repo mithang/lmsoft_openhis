@@ -122,7 +122,7 @@ export function ChargeItemSearch() {
       .then(async (res) => {
         const json = (await res.json()) as { ok: boolean; data?: ChargeCategoryRow[] };
         // dot-2106: dòng nhóm null/số/mảng lồng crash c.dlCode render.
-        if (!cancelled && res.ok && json.ok && Array.isArray(json.data))
+        if (!cancelled && res.ok && json.ok === true && Array.isArray(json.data))
           setCategories(
             json.data.filter(
               (c): c is ChargeCategoryRow => !!c && typeof c === 'object' && !Array.isArray(c),

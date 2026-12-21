@@ -88,7 +88,7 @@ export function useSubmit(onDone?: () => void) {
       setMsg(null);
       const res = await bffPost(url, body);
       setBusy(false);
-      if (res.ok) {
+      if (res.ok === true) {
         setMsg({ ok: true, text: okText });
         onDone?.();
       } else {
@@ -154,7 +154,7 @@ export function State({
   if (res && res.ok !== true) {
     return <p className="mt-4 rounded bg-red-50 p-3 text-sm text-red-700">Lỗi: {typeof res.error === 'string' && res.error.trim() ? res.error.trim() : 'không rõ'}</p>;
   }
-  if (res?.ok && !hasData) {
+  if (res?.ok === true && !hasData) {
     return <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-800">{emptyText}</p>;
   }
   return null;

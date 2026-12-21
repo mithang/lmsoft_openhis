@@ -101,7 +101,9 @@ describe('dot-1754 QueueBoard/AdminOps typed + total cũ', () => {
     expect(noSnap).toContain('setTotal(null);');
     // Đường tươi/snapshot vẫn đặt total thật như cũ.
     expect(s).toContain('setTotal(total);');
-    expect(s).toContain('setTotal(snap.data.total);');
+    // dot-2140: dot-2108 nang total snapshot nho hon so dong that
+    // (tong gia) bang Math.max — khoa ban that thay needle tran.
+    expect(s).toContain('setTotal(Math.max(snap.data.total, snap.data.rows.length));');
   });
 
   it('AdminOps: ok/error unknown + bffObject narrowing, total nguyên guard', () => {

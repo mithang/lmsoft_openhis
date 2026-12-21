@@ -40,7 +40,7 @@ export function PrintDataView() {
     `/api/emr/print?${new URLSearchParams({ action, zyh: applied.zyh, ...extra })}`;
   const inpat = useBff(q('inpat'));
   const inpatRow: Row | null =
-    inpat.res?.ok && inpat.res.data && typeof inpat.res.data === 'object' && !Array.isArray(inpat.res.data)
+    inpat.res?.ok === true && inpat.res.data && typeof inpat.res.data === 'object' && !Array.isArray(inpat.res.data)
       ? (inpat.res.data as Row)
       : null;
 

@@ -120,7 +120,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
         timelineRegRecordCalls(c).map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) };
+            if (json.ok === true && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) };
             return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error) };
           } catch {
             return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho hồ sơ đăng ký.' };
@@ -137,7 +137,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
         regCalls.map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(bffObject(json.data)?.list)) {
+            if (json.ok === true && Array.isArray(bffObject(json.data)?.list)) {
               return { rows: bffObjectRows<Row>(bffObject(json.data)?.list), note: bffNoteText(json?.note) };
             }
             return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error) };
@@ -163,7 +163,7 @@ export function UpcomingAppointments({ initialCode = '' }: { initialCode?: strin
       let bookNoteText: string | null = null;
       try {
         const bookJson = await fetchJson(`/api/sett/book-record?kh=${encodeURIComponent(bookKhValue)}`);
-        if (bookJson.ok && Array.isArray(bookJson.data)) {
+        if (bookJson.ok === true && Array.isArray(bookJson.data)) {
           // dot-1796: entry null/so/chuoi/mang bo nhu moi section khac —
           // truoc day cast thang lam bookRecords.length/CSV/bang dem dong gia.
           bookRows = bffObjectRows<BookingRow>(bookJson.data);

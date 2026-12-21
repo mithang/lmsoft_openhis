@@ -63,7 +63,7 @@ export function PatientFeeView({ initialZyh = '' }: { initialZyh?: string }) {
   const { res, loading } = useBff(
     applied ? `/api/emr/home?action=fee&zyh=${encodeURIComponent(applied)}` : null,
   );
-  const data = (res?.ok ? (res.data as Row | null) : null) ?? null;
+  const data = (res?.ok === true ? (res.data as Row | null) : null) ?? null;
   const fee = (data?.fee as Row | undefined) ?? null;
   return (
     <div>
@@ -75,7 +75,7 @@ export function PatientFeeView({ initialZyh = '' }: { initialZyh?: string }) {
           <StateText
             loading={loading}
             error={res && res.ok !== true ? res.error : undefined}
-            empty={!loading && res?.ok && !hasFeeData(fee)
+            empty={!loading && res?.ok === true && !hasFeeData(fee)
               ? `Bệnh nhân ${applied} chưa có dữ liệu phí (rỗng thật từ hệ thống gốc).`
               : undefined}
           />
@@ -118,7 +118,7 @@ export function PatientInsuranceFeeView({ initialZyh = '' }: { initialZyh?: stri
   const { res, loading } = useBff(
     applied ? `/api/emr/home?action=insurance-fee&zyh=${encodeURIComponent(applied)}` : null,
   );
-  const data = (res?.ok ? (res.data as Row | null) : null) ?? null;
+  const data = (res?.ok === true ? (res.data as Row | null) : null) ?? null;
   const settlements = Array.isArray(data?.settlements) ? (data.settlements as Row[]) : [];
   const money = new Set(['zje', 'zlfy', 'zffy', 'flzffy', 'jzfy', 'xjzf']);
   return (

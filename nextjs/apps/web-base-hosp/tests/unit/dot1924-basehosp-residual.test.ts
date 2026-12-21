@@ -36,6 +36,7 @@ import { filterByDepartmentCode } from '../../src/lib/users';
 import { patientsInArea } from '../../src/lib/ward-bed';
 import { commonLibraryTabConfigs } from '../../src/components/CommonLibraryTabs';
 import { deptOptionsFromRows } from '../../src/app/to-chuc/nguoi-dung/UsersClient';
+import { supplierDetailState } from '../../src/components/SupplierDetail';
 
 const unitDir = dirname(fileURLToPath(import.meta.url));
 const appRoot = join(unitDir, '../..');
@@ -145,9 +146,14 @@ describe('dot-1924 khop ma trim hai phia', () => {
   });
 
   it('NCC/user detail trim phia dong', () => {
-    expect(read('src/components/SupplierDetail.tsx')).toContain(
-      "(r.gysCode ?? '').trim() === gysCode.trim()",
-    );
+    // dot-2140: needle cu (r.gysCode ?? '').trim() da bi dot-2131 thay
+    // bang supplierDetailState (typeof guard + trim hai phia, ma trang
+    // khong khop dong trang, gysCode so huu han thanh chuoi theo spec
+    // BFF) — khoa hanh vi that thay needle cu.
+    expect(supplierDetailState([{ gysCode: ' NCC1 ' }], 'NCC1')?.row?.gysCode).toBe(' NCC1 ');
+    expect(supplierDetailState([{ gysCode: '   ' }], '   ')?.row).toBeNull();
+    expect(supplierDetailState([{ gysCode: 'ncc1' }], 'NCC1')?.row).toBeNull();
+    expect(supplierDetailState('khong-phai-mang', 'NCC1')).toBeNull();
     expect(read('src/app/api/nguoi-dung/[account]/route.ts')).toContain(
       'r.account.trim().toLowerCase() === account.toLowerCase()',
     );
