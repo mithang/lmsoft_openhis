@@ -71,8 +71,9 @@ import type { OperatorModel } from '@his-next/shared-types';
 // 2117) biến payload lệch spec thành danh sách thiếu dòng giả
 // thành công — nay fail-closed tường minh: bất kỳ dòng nào lệch
 // đều ném lỗi để route BFF trả error sẵn có. Rỗng thật [] giữ
-// nguyên, bản .nullable() ở chỗ gọi dictionary giữ nguyên
-// null (Data=null hợp lệ của GetMenuList*/GetItemDetailsList),
+// nguyên (dot-2275: Data=null chỉ hợp lệ ở GetMenuList* — xem
+// ghi chú dot-2275 dưới; dictionary GetItemDetailsList/
+// GetsysDepartList nay fail-closed khi Data=null),
 // field nullable hợp lệ trong dòng giữ nguyên qua guard cũ.
 // dot-2261 (verify253 partial-fix213, đóng residual đường svc
 // GetSysUserPage còn sót sau dot-2253 ở lib/users.ts; mẫu
@@ -343,6 +344,25 @@ export async function getRegAppList(operator?: SvcOperatorContext | null) {
   return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRowsSchema, await svcAuth(operator));
 }
 
+// dot-2275 (verify267 partial-fix227, dong residual verify266):
+// doi chieu spec .NET truc tiep — GetItemDetailsList
+// (SystemController.cs:97-107: org trang -> FAIL, con lai SUCCESS
+// Data=list; SysConfigDmnService.cs:256-275: LINQ ToList().
+// Adapt<List<SysItemExtendVO>> luon List, rong that []) va
+// GetsysDepartList (OrgServiceController.cs:74-83: org trang ->
+// FAIL, con lai SUCCESS Data=sysDepartList;
+// SysDepartmentDmnService.cs:22-25 GetList ->
+// FindAllWithAttr -> SugarRepository.cs:466-469 ToListAsync()
+// luon List, rong that []). Khac GetMenuList* (controller ghi
+// ro list khac null thi Adapt, khong thi null, nen
+// Data=null+SUCCESS hop le o menu), hai endpoint dictionary
+// nay KHONG bao gio tra Data=null khi SUCCESS dung spec.
+// Ban nullable + fallback mang rong cu bien payload lech spec
+// thanh dictionary rong gia thanh cong (FE ghi "chua xac minh"
+// oan moi ma) — nay bo, schema mang bat buoc nem BAD_SCHEMA ->
+// route dictionary tra 502 san co, FE giu ma goc. Rong that []
+// giu nguyen; khong siet field-level trong dong (extract* giu
+// guard cu).
 /**
  * dot-1418: dictionary SysItem Type='cqfs' thật cho nhãn cyfs (residual
  * dot-1403). BaseAPI `POST api/system/GetItemDetailsList` đã có sẵn
@@ -358,7 +378,7 @@ export async function getRegAppList(operator?: SvcOperatorContext | null) {
  */
 export async function getCqfsDictionary(organizeId: string): Promise<CqfsItem[]> {
   const groups = await fetchItemDetailsGroups(organizeId);
-  return extractCqfsItems(groups ?? []);
+  return extractCqfsItems(groups);
 }
 
 /**
@@ -370,7 +390,7 @@ export async function getCqfsDictionary(organizeId: string): Promise<CqfsItem[]>
  */
 export async function getRelativeTypeDictionary(organizeId: string): Promise<CqfsItem[]> {
   const groups = await fetchItemDetailsGroups(organizeId);
-  return extractItemDetailsItems(groups ?? [], 'RelativeType');
+  return extractItemDetailsItems(groups, 'RelativeType');
 }
 
 /**
@@ -391,10 +411,10 @@ export async function getDepartmentDictionary(
   const rows = await baseApi().post(
     '/api/organize/GetsysDepartList',
     svcEnvelope('', { topOrganizeId: orgs[0] }),
-    BaseApiRowsSchema.nullable(),
+    BaseApiRowsSchema,
     await svcAuth({ topOrganizeId: orgs[0] }),
   );
-  return extractDepartmentItems(rows ?? [], orgs);
+  return extractDepartmentItems(rows, orgs);
 }
 
 /** Nhóm dictionary SysItem thô từ GetItemDetailsList (org session, không fallback demo). */
@@ -404,7 +424,7 @@ async function fetchItemDetailsGroups(organizeId: string) {
   return baseApi().post(
     '/api/system/GetItemDetailsList',
     { AppId: 'His.NextJS', OrganizeId: org, Timestamp: formatDotNetTimestamp() },
-    BaseApiRowsSchema.nullable(),
+    BaseApiRowsSchema,
     await svcAuth({ topOrganizeId: org }),
   );
 }

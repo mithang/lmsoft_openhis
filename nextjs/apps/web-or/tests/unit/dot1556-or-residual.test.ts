@@ -148,7 +148,7 @@ describe('dot-1556 OR residual chắc chắn gốc', () => {
     expect(route).not.toContain('searchParams');
     const baseapi = read('src/lib/baseapi.ts');
     const fn = baseapi.slice(baseapi.indexOf('export async function getRelativeTypeDictionary'));
-    expect(fn).toContain("extractItemDetailsItems(groups ?? [], 'RelativeType')");
+    expect(fn).toContain("extractItemDetailsItems(groups, 'RelativeType')"); // dot-2275 fail-closed Data=null
     expect(fn).toContain("'/api/system/GetItemDetailsList'");
     expect(fn).not.toContain('SVC_DEMO_ORGANIZE_ID');
   });

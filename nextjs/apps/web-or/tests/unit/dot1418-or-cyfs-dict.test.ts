@@ -125,7 +125,7 @@ describe('dot-1418 OR cyfs dictionary cqfs thật', () => {
     const fn = baseapi.slice(baseapi.indexOf('export async function getCqfsDictionary'));
     expect(fn).toContain("'/api/system/GetItemDetailsList'");
     expect(fn).toContain("{ AppId: 'His.NextJS', OrganizeId: org, Timestamp: formatDotNetTimestamp() }");
-    expect(fn).toContain('extractCqfsItems(groups ?? [])');
+    expect(fn).toContain('extractCqfsItems(groups)'); // dot-2275: Data=null+SUCCESS lech spec, fail-closed
     expect(fn).not.toContain('SVC_DEMO_ORGANIZE_ID');
   });
 
