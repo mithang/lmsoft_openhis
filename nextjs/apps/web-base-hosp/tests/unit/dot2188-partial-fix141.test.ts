@@ -3,14 +3,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BaseApiMenuRowsSchema,
-  BaseApiRowsSchema,
+  BaseApiRegAppRowsSchema,
   baseApiTypedRows,
   sysUserPageSchema,
 } from '@/lib/baseapi';
 import { DepartSchema } from '@/lib/catalog';
 import { PatiAreaSchema, WardDeptRelationSchema } from '@/lib/ward-bed';
 
-// dot-2188 (partial-fix141, verify181): BaseApiRowsSchema/
+// dot-2188 (partial-fix141, verify181): rows schema/
 // baseApiTypedRows bo loc lang dong rac cua dot-2116/2118,
 // fail-closed theo spec .NET truc tiep:
 // - GetMenuList/GetAppMenuList List<SysModuleVO>, GetRegAppList
@@ -43,7 +43,8 @@ describe('dot-2188 web-base-hosp baseapi fail-closed (partial-fix141)', () => {
       expect(BaseApiMenuRowsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
     // GetRegAppList khong co nhanh null: mang strict.
-    expect(BaseApiRowsSchema.safeParse(null).success).toBe(false);
+    // dot-2351: schema typed AuthAppVO thay record lỏng.
+    expect(BaseApiRegAppRowsSchema.safeParse(null).success).toBe(false);
   });
 
   it('catalog/ward-bed typed rows: dong rac fail, [] giu nguyen', () => {

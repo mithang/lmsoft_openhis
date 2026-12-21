@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { z } from 'zod';
+import { AuthAppRowSchema } from '@/lib/baseapi';
 import { catalogError, catalogOk, catalogUnauthorized, fetchCatalog, getCatalogOperator } from '@/lib/catalog';
 import { normalizeRegApp } from '@/lib/reg-apps';
 
@@ -16,10 +16,14 @@ export async function GET(req: NextRequest) {
   const operator = getCatalogOperator(req);
   if (!operator) return catalogUnauthorized();
   try {
+    // dot-2351: schema typed AuthAppVO 6/6 (baseapi.ts) thay
+    // object-rỗng passthrough — dòng {}/thiếu danh tính fail
+    // 502 tường minh thay vì ứng dụng rỗng giả; []/domain-host
+    // trắng thật giữ nguyên qua normalizeRegApp.
     const rows = await fetchCatalog(
       operator,
       { path: 'api/system/GetRegAppList', name: 'GetRegAppList', withOrganizeId: true },
-      z.object({}).passthrough(),
+      AuthAppRowSchema,
     );
     return catalogOk(rows.map(normalizeRegApp), 'GetRegAppList');
   } catch (e) {
