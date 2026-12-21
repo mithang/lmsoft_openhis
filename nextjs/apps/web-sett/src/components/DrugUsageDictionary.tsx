@@ -16,19 +16,26 @@ type FormPage = { rows: JoinedFormulation[]; total: number; page: number; record
 
 /**
  * dot-1786: dựng page tường minh từ data chưa tin cậy (đã qua bffObject +
- * guard rows là mảng) thay spread cast UsagePage/FormPage. total/page/
- * records số hữu hạn >= 0 giữ nguyên (kể cả lẻ như trước), hỏng -> fallback
- * số dòng thật/trang yêu cầu; totalPages không consumer nào đọc nên không
- * dựng lại, field lạ trong data không vào state.
+ * guard rows là mảng) thay spread cast UsagePage/FormPage.
+ * dot-2112: BFF paginate() trả total = records = list.length, page
+ * safePage nguyên >=1 — finite trần còn nhận lẻ/1e21/page 0 và
+ * total/records nhỏ hơn dòng thật thành tổng/trang giả (mẫu
+ * dot-2111). Hỏng -> fallback số dòng thật/trang yêu cầu hợp lệ;
+ * totalPages không consumer nào đọc nên không dựng lại.
  */
-function pageOf<T extends object>(
+export function pageOf<T extends object>(
   data: Record<string, unknown>,
   fallbackPage: number,
 ): { rows: T[]; total: number; page: number; records: number } {
   const rows = bffObjectRows<T>(data.rows);
-  const num = (v: unknown, fb: number) =>
-    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fb;
-  return { rows, total: num(data.total, rows.length), page: num(data.page, fallbackPage), records: num(data.records, rows.length) };
+  const count = (v: unknown, min: number): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
+  return {
+    rows,
+    total: Math.max(count(data.total, 0) ?? rows.length, rows.length),
+    page: count(data.page, 1) ?? count(fallbackPage, 1) ?? 1,
+    records: Math.max(count(data.records, 0) ?? rows.length, rows.length),
+  };
 }
 
 /**
