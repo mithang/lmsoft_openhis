@@ -54,45 +54,30 @@ import type { OperatorModel } from '@his-next/shared-types';
  *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
  *  Timestamp PHẢI là ISO 8601.
  */
-// dot-2115: rows passthrough (mảng object rỗng) còn trần — 1 dòng null/số/chuỗi/mảng lồng ném vỡ cả danh sách
-// menu/ứng dụng/khoa, trong khi pagedRows (dot-2108/2114) đã lọc
-// dòng object thật. Dòng gốc là entity object (List<SysModuleVO>/List<AuthAppVO>/List<SysDepartmentEntity>/List<SysItemExtendVO> (HIS.BaseAPI));
-// lọc dòng rác, data không phải mảng vẫn fail-closed như cũ,
-// bản .nullable() giữ nguyên null.
-export const BaseApiRowsSchema = z
-  .array(z.unknown())
-  .transform((rows) =>
-    rows.filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    ),
-  );
+// dot-2216 (partial-fix168, đảo dot-2115/2117): spec .NET trực tiếp
+// HIS.BaseAPI — SystemController GetMenuList/GetMenuListbyAppId
+// BusResult<List<SysModuleVO>> (Data=null khi list null),
+// GetRegAppList List<AuthAppVO>, GetItemDetailsList
+// List<SysItemExtendVO>, GetMediUsageList List<DrugUsageEntity>,
+// GetDrugFormulationUsageList List<DrugFormulationUsageVO>;
+// OrgServiceController OrgList List<SysOrgVo>, GetsysDepartList
+// List<SysDepartmentEntity>; SysUserController GetSysUserPage
+// PageResponseRow<List<SysUserVO>>. Mọi dòng đều là entity/VO
+// object, không bao giờ null/số/chuỗi/mảng lồng; field bắt buộc
+// của schema dòng (DrugUsage yfId/yfCode/yfmc — string không
+// nullable trong DrugUsageEntity, SysDepartment id,
+// SysUserVO id/topOrganizeId/account [Required]) cũng không thể
+// thiếu/sai kiểu ở payload đúng spec. Lọc lặng dòng rác (dot-2115/
+// 2117) biến payload lệch spec thành danh sách thiếu dòng giả
+// thành công — nay fail-closed tường minh: bất kỳ dòng nào lệch
+// đều ném lỗi để route BFF trả error sẵn có. Rỗng thật [] giữ
+// nguyên, bản .nullable()/.optional() ở chỗ gọi giữ nguyên
+// null/undefined (Data=null hợp lệ của GetMenuList*), field
+// nullable hợp lệ trong dòng giữ nguyên qua guard schema cũ.
+export const BaseApiRowsSchema = z.array(z.record(z.unknown()));
 
-// dot-2117: z.array(XSchema) strict còn trần ở BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc (DrugUsage
-// yfId/yfCode/yfmc, SysDepartment id, SysUserVO id/topOrganizeId/
-// account) ném vỡ cả danh sách, trong khi BaseApiRowsSchema
-// (dot-2115) đã lọc dòng rác cho passthrough. Backend HIS.BaseAPI
-// trả List<DrugUsageEntity>/List<DrugFormulationUsageVO>/
-// List<SysOrgVo>/List<SysDepartmentEntity> + rows List<SysUserVO>
-// (SystemController/OrgServiceController/SysUserController) —
-// dòng hợp lệ giữ nguyên output schema cũ (kể cả guard field
-// dot-2077/2078), dòng rác bị bỏ, không bịa danh tính; data
-// không phải mảng vẫn fail-closed, bản .nullable() giữ null.
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    // Mảng có dòng mà 0 dòng hợp lệ = lệch schema, fail-closed
-    // như cũ thay vì rỗng giả (khóa bởi baseapi.test web-sample).
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
