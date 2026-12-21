@@ -61,26 +61,44 @@ export function lockText(locked: boolean | null): string {
 /**
  * dot-2107 (partial-fix62): chốt semantics total theo mẫu
  * dot-2104..2106 — BFF total zod int().nonnegative() nên số
- * lẻ/âm/Infinity/1e21/chuỗi là hỏng, không trunc/floor thành tổng
- * bịa mà lùi số dòng object thật; total thật nhỏ hơn dòng thật nâng
- * bằng số dòng. Dòng null/số/chuỗi/mảng lồng lọc trước render.
+ * lẻ/âm/Infinity/1e21/chuỗi là hỏng; dòng null/số/chuỗi/mảng
+ * lồng từng crash render, total nhỏ hơn dòng thật hiện tổng sai.
+ *
+ * dot-2170 (partial-fix123, residual verify162): mẫu lọc-dòng/
+ * fallback-total chưa theo fail-closed mới nhất (ssoAdminGridState
+ * dot-2163/2164/2165, usersPageState web-or dot-2168 + herp/
+ * base-hosp/base-web dot-2169) — dòng rác bị lọc thành thiếu/rỗng
+ * giả, total hỏng lùi rows.length và total < dòng thật bị Math.max
+ * nâng thành tổng giả khi BFF lạ. Đối chiếu spec từng portal:
+ * BFF GET /api/nguoi-dung (lib/users.ts usersOk/fetchSysUserPage)
+ * ok:true luôn trả data là mảng dòng object qua toPublicUser
+ * (SysUserRowSchema parse từng dòng, loại userPassword/
+ * userSecretkey; dòng không-object ném -> BFF 502, không ok:true)
+ * và total safe-int >=0 (zod int().nonnegative() dot-2081, hoặc
+ * filtered.length khi lọc khoa >= lát trang trả về). .NET gốc:
+ * SysUserDmnService.GetPagintionUserList ->
+ * BaseDmnService.GetJoinOrderbyPageList trả PageResponseRow
+ * {rows: lát trang, total: totalNumber SqlSugar đếm toàn bộ khớp}
+ * nên total >= rows.length luôn đúng, []+total:0 là rỗng thật và
+ * []+total>0 là trang vượt cuối hợp lệ. Nay lệch spec -> null để
+ * caller hiện lỗi tường minh, không lọc/fallback lặng; payload
+ * đúng spec (kể cả rỗng thật/trang vượt cuối) giữ nguyên.
  */
 export function usersPageState(
   data: unknown,
   total: unknown,
-): { rows: UserRow[]; total: number } {
-  const rows = Array.isArray(data)
-    ? data.filter(
-        (r): r is UserRow => !!r && typeof r === 'object' && !Array.isArray(r),
-      )
-    : [];
-  return {
-    rows,
-    total:
-      typeof total === 'number' && Number.isSafeInteger(total) && total >= 0
-        ? Math.max(total, rows.length)
-        : rows.length,
-  };
+): { rows: UserRow[]; total: number } | null {
+  if (!Array.isArray(data)) return null;
+  const rows: UserRow[] = [];
+  for (const row of data) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+    rows.push(row as UserRow);
+  }
+  if (typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0) {
+    return null;
+  }
+  if (total < rows.length) return null;
+  return { rows, total };
 }
 
 const PAGE_SIZES = [5, 10] as const;
@@ -144,9 +162,11 @@ export function UsersClient() {
         );
       }
       if (seq !== seqRef.current) return;
-      // dot-1629/2107: dòng rác lọc, total hỏng lùi số dòng thật
-      // (trước floor số lẻ/1e21 thành tổng/trang giả, dòng null crash).
+      // dot-2170: payload lệch spec BFF/.NET là lỗi tường minh
+      // (trước dot-1629/2107 lọc dòng rác/fallback total thành
+      // thiếu/rỗng/tổng giả), không hiện như danh sách thật.
       const pageState = usersPageState(body.data, body.total);
+      if (!pageState) throw new Error('Dữ liệu người dùng trả về không đúng định dạng');
       setRows(pageState.rows);
       setTotal(pageState.total);
       setLoaded({ keyword: appliedKeyword, dept, page, pageSize });
@@ -197,13 +217,16 @@ export function UsersClient() {
               : `Không tải được danh sách khoa (HTTP ${r.status})`,
           );
         }
-        collected.push(...body.data.filter((row) => row && typeof row === 'object' && !Array.isArray(row)));
-        const total =
-          typeof body.total === 'number' && Number.isFinite(body.total)
-            ? body.total
-            : offset + body.data.length;
-        lastTotal = total;
-        offset = deptOptionsNextOffset(offset, total, body.data.length);
+        // dot-2170: cùng payload /api/nguoi-dung như main load —
+        // dòng rác bị lọc lặng từng làm thiếu khoa, total hỏng
+        // fallback offset+dòng từng dừng gom sớm lặng + lastTotal
+        // giả cho cờ truncated. Lệch spec -> ném vào deptError
+        // (giữ khoa đã gom + thử lại), không thiếu giả.
+        const pageState = usersPageState(body.data, body.total);
+        if (!pageState) throw new Error('Dữ liệu người dùng trả về không đúng định dạng');
+        collected.push(...pageState.rows);
+        lastTotal = pageState.total;
+        offset = deptOptionsNextOffset(offset, pageState.total, pageState.rows.length);
       }
       if (seq !== deptSeqRef.current) return;
       // dot-1897: dedupe theo mã khoa đã trim (lib/department-options) —

@@ -25,7 +25,15 @@ describe('dot-2137 web-mrqc ok phải đúng true (2 chỗ)', () => {
     }
   });
 
-  it('dept-collect lọc dòng mảng', () => {
-    expect(read('src/app/nguoi-dung/UsersClient.tsx')).toContain("typeof row === 'object' && !Array.isArray(row)");
+  it('dept-collect qua usersPageState fail-closed, không lọc dòng mảng lặng', () => {
+    // dot-2170 (partial-fix123): lọc-dòng dot-2137 thành validator
+    // fail-closed — dòng mảng/rác là null -> lỗi khoa tường minh,
+    // không thiếu giả.
+    const users = read('src/app/nguoi-dung/UsersClient.tsx');
+    expect(users).toContain(
+      "if (!row || typeof row !== 'object' || Array.isArray(row)) return null;");
+    expect(users).toContain('lastTotal = pageState.total;');
+    expect(users).not.toContain(
+      "body.data.filter((row) => row && typeof row === 'object'");
   });
 });
