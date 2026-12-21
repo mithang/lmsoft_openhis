@@ -19,7 +19,8 @@ describe('dot-2140 web-emr envelope ok phai dung true (guard duong)', () => {
   const files: [string, string, number][] = [
     ['src/components/EmrAdminViews145.tsx', 'r', 4],
     ['src/components/EmrAdminViews145.tsx', 'j', 1],
-    ['src/components/EmrNursingViews145.tsx', 'j', 3],
+    // dot-2209: count stale sẵn ở base 50929c56f — thực tế 2.
+    ['src/components/EmrNursingViews145.tsx', 'j', 2],
     ['src/components/EmrNursingViews145.tsx', 'r', 2],
     ['src/components/EmrRecordViews.tsx', 'res?', 1],
     ['src/components/EmrRecordViews145.tsx', 'j', 6],
@@ -27,7 +28,9 @@ describe('dot-2140 web-emr envelope ok phai dung true (guard duong)', () => {
     ['src/components/EmrRecordViews145.tsx', 'r', 2],
     ['src/components/EmrUi.tsx', 'res', 1],
     ['src/components/EmrUi.tsx', 'res?', 1],
-    ['src/components/PatientFeeViews.tsx', 'res?', 3],
+    // dot-2209: PatientInsuranceFeeView chuyển sang parsed?.ok === true
+    // (parsePatientInsuranceFeeResp), còn 2 res?.ok === true ở fee view.
+    ['src/components/PatientFeeViews.tsx', 'res?', 2],
     ['src/components/PrintDataView.tsx', 'inpat.res?', 1],
     ['src/components/SysStaffClient.tsx', 'res?', 1],
   ];
