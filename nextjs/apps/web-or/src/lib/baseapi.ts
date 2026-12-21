@@ -54,6 +54,20 @@ import type { OperatorModel } from '@his-next/shared-types';
  *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
  *  Timestamp PHẢI là ISO 8601.
  */
+// dot-2115: rows passthrough (mảng object rỗng) còn trần — 1 dòng null/số/chuỗi/mảng lồng ném vỡ cả danh sách
+// menu/ứng dụng/khoa, trong khi pagedRows (dot-2108/2114) đã lọc
+// dòng object thật. Dòng gốc là entity object (List<SysModuleVO>/List<AuthAppVO>/List<SysDepartmentEntity>/List<SysItemExtendVO> (HIS.BaseAPI));
+// lọc dòng rác, data không phải mảng vẫn fail-closed như cũ,
+// bản .nullable() giữ nguyên null.
+export const BaseApiRowsSchema = z
+  .array(z.unknown())
+  .transform((rows) =>
+    rows.filter(
+      (r): r is Record<string, unknown> =>
+        !!r && typeof r === 'object' && !Array.isArray(r),
+    ),
+  );
+
 let _client: ApiClient | null = null;
 export function baseApi(): ApiClient {
   _client ??= new ApiClient({ baseUrl: baseApiUrl(), timeoutMs: 15000, maxRetries: 1 });
@@ -185,7 +199,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
     UserId: (full.userId?.trim() ? full.userId.trim() : undefined) ?? operatorUserId,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth);
+  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiRowsSchema, auth);
 }
 
 /**
@@ -221,7 +235,7 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
   const raw = await baseApi().post(
     '/api/System/GetMenuListbyAppId',
     { AppId: baseApiAppId(), OrganizeId: organizeId, Timestamp: formatDotNetTimestamp(), Data: req },
-    z.array(z.object({}).passthrough()),
+    BaseApiRowsSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return dedupeMenuNodes(raw.map(normalizeMenuNode));
@@ -229,7 +243,7 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
 
 /** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, envelope AppId His.NextJS (mẫu verify dot-53). */
 export async function getRegAppList(operator?: SvcOperatorContext | null) {
-  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), z.array(z.object({}).passthrough()), await svcAuth(operator));
+  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRowsSchema, await svcAuth(operator));
 }
 
 /**
@@ -280,7 +294,7 @@ export async function getDepartmentDictionary(
   const rows = await baseApi().post(
     '/api/organize/GetsysDepartList',
     svcEnvelope('', { topOrganizeId: orgs[0] }),
-    z.array(z.object({}).passthrough()).nullable(),
+    BaseApiRowsSchema.nullable(),
     await svcAuth({ topOrganizeId: orgs[0] }),
   );
   return extractDepartmentItems(rows ?? [], orgs);
@@ -293,7 +307,7 @@ async function fetchItemDetailsGroups(organizeId: string) {
   return baseApi().post(
     '/api/system/GetItemDetailsList',
     { AppId: 'His.NextJS', OrganizeId: org, Timestamp: formatDotNetTimestamp() },
-    z.array(z.object({}).passthrough()).nullable(),
+    BaseApiRowsSchema.nullable(),
     await svcAuth({ topOrganizeId: org }),
   );
 }

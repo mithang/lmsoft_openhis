@@ -47,6 +47,20 @@ import { pickOrganizeId } from './catalog';
  *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
  *  Timestamp PHẢI là ISO 8601.
  */
+// dot-2115: rows passthrough (mảng object rỗng) còn trần — 1 dòng null/số/chuỗi/mảng lồng ném vỡ cả danh sách
+// menu/ứng dụng/khoa, trong khi pagedRows (dot-2108/2114) đã lọc
+// dòng object thật. Dòng gốc là entity object (List<SysModuleVO>/List<AuthAppVO> (HIS.BaseAPI SystemController));
+// lọc dòng rác, data không phải mảng vẫn fail-closed như cũ,
+// bản .nullable() giữ nguyên null.
+export const BaseApiRowsSchema = z
+  .array(z.unknown())
+  .transform((rows) =>
+    rows.filter(
+      (r): r is Record<string, unknown> =>
+        !!r && typeof r === 'object' && !Array.isArray(r),
+    ),
+  );
+
 let _client: ApiClient | null = null;
 export function baseApi(): ApiClient {
   _client ??= new ApiClient({ baseUrl: baseApiUrl(), timeoutMs: 15000, maxRetries: 1 });
@@ -171,10 +185,10 @@ export async function getMenuList(operator: SvcOperatorContext) {
     UserId: pickOrganizeId(full.userId, operator?.userId) || undefined,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), z.array(z.object({}).passthrough()), auth);
+  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiRowsSchema, auth);
 }
 
 /** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, envelope AppId His.NextJS (mẫu verify dot-53). */
 export async function getRegAppList(operator?: SvcOperatorContext | null) {
-  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), z.array(z.object({}).passthrough()), await svcAuth(operator));
+  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRowsSchema, await svcAuth(operator));
 }
