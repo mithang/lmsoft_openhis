@@ -88,7 +88,9 @@ const nullableStr = z
 
 // dot-2119: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
 // null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi
-// baseApiTypedRows (dot-2117) đã lọc dòng rác cho BaseAPI. Spec
+// baseApiTypedRows (dot-2117, đã đảo fail-closed ở dot-2216 cho
+// BaseAPI; typedRows dưới đây còn lọc — residual riêng) đã lọc
+// dòng rác cho BaseAPI. Spec
 // backend các endpoint dưới đều List<Entity/VO> (xem comment từng
 // chỗ gọi) — dòng hợp lệ giữ nguyên output schema cũ, dòng rác bị
 // bỏ, không bịa danh tính; data không phải mảng vẫn fail-closed,

@@ -1,0 +1,67 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  BaseApiRowsSchema,
+  DrugFormulationUsageRowsSchema,
+  DrugUsageRowsSchema,
+  SysDepartmentRowsSchema,
+  SysOrgVoRowsSchema,
+  SysUserVORowsSchema,
+  baseApiTypedRows,
+} from '@/lib/baseapi';
+import { z } from 'zod';
+
+// dot-2216 (partial-fix168): đảo lọc lặng dot-2115/2117 ở tầng
+// BFF BaseAPI web-or. Spec .NET trực tiếp (HIS.BaseAPI):
+// SystemController GetMenuList/GetMenuListbyAppId
+// BusResult<List<SysModuleVO>> (Data=null khi list null),
+// GetRegAppList List<AuthAppVO>, GetItemDetailsList
+// List<SysItemExtendVO>, GetMediUsageList List<DrugUsageEntity>
+// (yfId/yfCode/yfmc string không nullable, py string?, px int?),
+// GetDrugFormulationUsageList List<DrugFormulationUsageVO>;
+// OrgServiceController OrgList List<SysOrgVo>, GetsysDepartList
+// List<SysDepartmentEntity>; SysUserController GetSysUserPage
+// PageResponseRow<List<SysUserVO>> (id/topOrganizeId/account
+// [Required]). Dòng lệch spec phải lỗi tường minh; rỗng thật [],
+// Data=null ở bản nullable và field nullable hợp lệ giữ nguyên.
+describe('dot-2216 web-or baseapi fail-closed rows (partial-fix168)', () => {
+  it('mọi schema dòng: 1 dòng rác lẫn dòng thật là fail, không thiếu dòng giả', () => {
+    const cases: Array<[string, { safeParse: (v: unknown) => { success: boolean } }, unknown]> = [
+      ['BaseApiRows', BaseApiRowsSchema, { id: '1' }],
+      ['DrugUsage', DrugUsageRowsSchema, { yfId: '1', yfCode: '00001', yfmc: 'Uong' }],
+      ['DrugFormulation', DrugFormulationUsageRowsSchema, { jxCode: '33', yfCode: '008' }],
+      ['SysOrgVo', SysOrgVoRowsSchema, { organizeId: 'o1', name: 'Benh vien' }],
+      ['SysDepartment', SysDepartmentRowsSchema, { id: 'd1', name: 'Khoa nhi' }],
+      ['SysUserVO', SysUserVORowsSchema, { id: 'u1', topOrganizeId: 'o1', account: '000000' }],
+    ];
+    for (const [name, schema, good] of cases) {
+      expect(schema.safeParse([good]).success, name).toBe(true);
+      expect(schema.safeParse([]).success, name).toBe(true);
+      for (const badRow of [null, 0, 'x', [good], true]) {
+        expect(schema.safeParse([good, badRow]).success, `${name}:${String(badRow)}`).toBe(false);
+        expect(schema.safeParse([badRow, good]).success, `${name}:${String(badRow)}`).toBe(false);
+      }
+    }
+  });
+  it('baseApiTypedRows generic: thiếu field bắt buộc fail, nullable hợp lệ giữ nguyên', () => {
+    const schema = baseApiTypedRows(
+      z.object({ id: z.string(), note: z.string().nullable().optional() }),
+    );
+    expect(schema.parse([{ id: '1', note: null }, { id: '2' }]))
+      .toEqual([{ id: '1', note: null }, { id: '2' }]);
+    expect(schema.safeParse([{ id: '1' }, { note: 'thieu id' }]).success).toBe(false);
+    expect(schema.nullable().parse(null)).toBeNull();
+    expect(schema.nullable().safeParse([{ id: '1' }, null]).success).toBe(false);
+  });
+  it('chỗ gọi giữ nullable/optional hợp lệ, không còn transform lọc ở baseapi', () => {
+    const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
+    // GetsysDepartList dictionary + GetItemDetailsList: Data=null giữ nguyên.
+    expect(src.match(/BaseApiRowsSchema\.nullable\(\)/g)).toHaveLength(2);
+    // GetSysUserPage rows nullable optional giữ nguyên.
+    expect(src).toContain('rows: SysUserVORowsSchema.nullable().optional()');
+    expect(src).not.toContain('rows.filter(');
+    expect(src).not.toContain('flatMap');
+    expect(src).not.toContain('Không có dòng dữ liệu hợp lệ');
+  });
+});
