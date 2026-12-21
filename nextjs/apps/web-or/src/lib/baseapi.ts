@@ -106,6 +106,54 @@ import type { OperatorModel } from '@his-next/shared-types';
 // nullableBoolFlag của SysUserVOSchema nguyên trạng.
 export const BaseApiRowsSchema = z.array(z.record(z.unknown()));
 
+// dot-2347 (verify339 partial-fix299, đóng residual verify338;
+// họ menu mobile dot-2335..web-sample dot-2346): hai caller
+// menu web-or còn record lỏng trên — getMenuList (JWT dịch vụ,
+// consumer trang chủ/connection-status chỉ đọc .length nên
+// dòng {} thành "N mục menu" giả) + getMenuListbyAppId (JWT
+// user, normalizeMenuNode chỉ bắt id/name string, zt/px sai
+// kiểu bị optStr/optNum nuốt thành null rồi dedupe giữ node
+// thiếu zt). Spec trực tiếp: SystemController.cs GetMenuList
+// cs:43-52 + GetMenuListbyAppId cs:74-84 SUCCESS Data=list
+// != null ? Adapt<List<SysModuleVO>> : null; service
+// SysConfigDmnService GetMenuList cs:180-249 /
+// GetMenuListbyAppId cs:52-86 trả null/default khi rỗng thật
+// -> Data=null genuine empty cả hai đường (bản lỏng cũ không
+// nullable nên ném lỗi giả), zt='0' hợp lệ theo cột.
+// SysModuleVO 13 field string? (px int?); SysModuleEntity Id
+// PK + Name [Required], IEntity zt [Required] -> id/name/zt
+// reqStr non-blank; OrganizeId cột nullable, probe
+// Sys_Module 58 dòng kế thừa dot-2336 Id/Name/zt null/trắng
+// 0/58, OrganizeId null 45 + trắng 1 -> 9 field còn lại
+// strictNullable, px Int32 nullable, passthrough. Record
+// lỏng giữ cho GetRegAppList/GetItemDetailsList (residual
+// riêng), không còn nuôi menu.
+const menuReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field menu bắt buộc không được trắng');
+const menuStrictNullableStr = z.string().nullable().optional();
+export const SysModuleRowSchema = z
+  .object({
+    id: menuReqStr,
+    organizeId: menuStrictNullableStr,
+    parentId: menuStrictNullableStr,
+    name: menuReqStr,
+    enName: menuStrictNullableStr,
+    code: menuStrictNullableStr,
+    appId: menuStrictNullableStr,
+    icon: menuStrictNullableStr,
+    urlAddress: menuStrictNullableStr,
+    target: menuStrictNullableStr,
+    px: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+    description: menuStrictNullableStr,
+    zt: menuReqStr,
+  })
+  .passthrough();
+export const BaseApiMenuRowsSchema = z
+  .array(SysModuleRowSchema)
+  .nullable()
+  .transform((menuRows) => menuRows ?? []);
+
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
 }
@@ -381,7 +429,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
     UserId: (full.userId?.trim() ? full.userId.trim() : undefined) ?? operatorUserId,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiRowsSchema, auth);
+  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema, auth);
 }
 
 /**
@@ -417,7 +465,7 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
   const raw = await baseApi().post(
     '/api/System/GetMenuListbyAppId',
     { AppId: baseApiAppId(), OrganizeId: organizeId, Timestamp: formatDotNetTimestamp(), Data: req },
-    BaseApiRowsSchema,
+    BaseApiMenuRowsSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return dedupeMenuNodes(raw.map(normalizeMenuNode));
