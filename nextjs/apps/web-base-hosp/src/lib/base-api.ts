@@ -511,6 +511,66 @@ export const SysWardBedFormSchema = z
   })
   .passthrough();
 
+// dot-2367 (partial-fix319, verify359): nhóm Pharmacy trong 29
+// 'row' entity còn lỏng (BaseController.Pharmacy.cs):
+// PharmacyDepartment/PharmacyWindow FindEntity(KeyInt(r)),
+// PharmacyDepartment_GetOpenMedicineFormJson FindEntity(Key(r)) với
+// Key=P trim bỏ khóa trắng nên Id không trắng; FindEntity chỉ query
+// PK, không lọc OrganizeId nên OrganizeId giữ nullable bảo thủ,
+// không thấy -> data null. Entity Domain: PK int (yfbmId/yfckId),
+// yjbmjb byte non-nullable 0..255 (không siết enum 1/2 của form),
+// string còn lại null/trắng thật (xt_yfbm jsfs/px null 4/4,
+// xt_yfbm_yp px null 17/17 + LastModifyTime null 10/17, xt_yfck
+// yfbmCode/pfyms/kqbz/px null 4/4 — probe DB read-only; mẫu
+// dot-2235), CreatorCode/LastModifierCode/zt string, CreateTime
+// DateTime non-nullable chuỗi không trắng (Newtonsoft không bỏ null
+// nên mọi property luôn có mặt), LastModifyTime DateTime?, px int?.
+// Record lỏng cũ cho {}/{yfbmId:"1"}/{zt:1} qua như bản ghi thật;
+// nay typed fail-closed theo action, passthrough field lạ. 'row'
+// entity còn lại (26) giữ BaseRowSchema — residual riêng từng nhóm.
+export const PharmacyDepartmentFormSchema = z
+  .object({
+    yfbmId: entityInt,
+    yfbmCode: nullableStr,
+    yfbmmc: nullableStr,
+    OrganizeId: nullableStr,
+    ksCode: nullableStr,
+    ynwbz: nullableStr,
+    yjbmjb: z.number().int().min(0).max(255),
+    fybz: nullableStr,
+    mzzybz: nullableStr,
+    jsfs: nullableStr,
+    py: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const PharmacyDepartmentOpenMedicineFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    yfbmCode: nullableStr,
+    dlCode: nullableStr,
+    OrganizeId: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const PharmacyWindowFormSchema = z
+  .object({
+    yfckId: entityInt,
+    yfckCode: nullableStr,
+    yfckmc: nullableStr,
+    OrganizeId: nullableStr,
+    yfbmCode: nullableStr,
+    pfyms: nullableStr,
+    kqbz: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
 const BASE_TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -538,6 +598,10 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
   Ward_GetFormJson: WardFormSchema,
   SysWardRoom_GetFormJson: SysWardRoomFormSchema,
   SysWardBed_GetFormJson: SysWardBedFormSchema,
+  PharmacyDepartment_GetFormJson: PharmacyDepartmentFormSchema,
+  PharmacyDepartment_GetOpenMedicineFormJson:
+    PharmacyDepartmentOpenMedicineFormSchema,
+  PharmacyWindow_GetFormJson: PharmacyWindowFormSchema,
 };
 
 /** Schema kind 'row' theo action: typed cho action đã đối chiếu spec, còn lại record entity. */
