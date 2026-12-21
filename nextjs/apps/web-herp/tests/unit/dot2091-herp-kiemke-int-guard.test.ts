@@ -69,7 +69,7 @@ describe('dot-2091 herp kiem-ke int guard', () => {
 
   it('KiemKeClient dropdown pdId qua intParamOf (needle)', () => {
     const kiem = readFileSync(join(process.cwd(), 'src/components/KiemKeClient.tsx'), 'utf8');
-    expect(kiem).toContain('pdId: intParamOf(identityText((r as Row).pdId), NaN)');
+    expect(kiem).toContain('pdId: intParamOf(identityText(r.pdId), NaN)');
     expect(kiem).not.toContain('pdId: Number(identityText((r as Row).pdId))');
   });
 });
