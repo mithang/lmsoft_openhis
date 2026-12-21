@@ -57,6 +57,9 @@ describe('dot-2118/2239 web-base-web baseapi typed rows fail-closed', () => {
       id: 'd1', code: 'KS01', name: 'Khoa nhi', organizeId: 'o1',
       topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: false,
       parentId: null,
+      // dot-2321 (partial-fix273): creatorCode/createTime bat
+      // buoc theo spec (dot2321-partial-fix273.test.ts).
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
     };
     expect(SysDepartmentRowsSchema.parse([
       dept,
