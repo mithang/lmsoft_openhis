@@ -172,6 +172,56 @@ export const BaseAckSchema = z
   .transform((result) => ({ result }));
 export type BaseAck = z.infer<typeof BaseAckSchema>;
 
+// dot-2362 (partial-fix314, verify354): 3 action kind 'row' duy nhất
+// trả anonymous object cố định thay vì entity GetFormJson đa dạng —
+// spec trực tiếp HOSP.API BaseController: Staff_GetFormPicture luôn
+// {image: string|null} (không chữ ký -> null; có dòng ->
+// ImagePrefix+ImageData, "" khi cả hai null), Staff_CheckEamil luôn
+// {valid: 0|1}, Consult_InitConsultInfo luôn {orgId, orgName,
+// ksCode, ksmc} với orgId = Org(r) đã trim khác rỗng (rỗng backend
+// throw), orgName/ksmc string|null, ksCode = P(r) đã trim khác
+// rỗng hoặc null. Record lỏng cũ cho {}/{valid:"1"}/{image:123} qua
+// như dữ liệu thật; nay typed fail-closed theo action, passthrough
+// field lạ như convention portal. 'row' entity còn lại giữ
+// BaseRowSchema (residual riêng); data null envelope giữ nguyên.
+const nullableStr = z.string().nullable();
+const nonBlankStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi không được để trống');
+
+export const StaffFormPictureSchema = z
+  .object({ image: nullableStr })
+  .passthrough();
+export const StaffCheckEmailSchema = z
+  .object({ valid: z.union([z.literal(0), z.literal(1)]) })
+  .passthrough();
+export const ConsultInitInfoSchema = z
+  .object({
+    orgId: nonBlankStr,
+    orgName: nullableStr,
+    ksCode: nonBlankStr.nullable(),
+    ksmc: nullableStr,
+  })
+  .passthrough();
+
+const BASE_TYPED_ROW_SCHEMAS: Record<
+  string,
+  z.ZodType<unknown, z.ZodTypeDef, unknown>
+> = {
+  Staff_GetFormPicture: StaffFormPictureSchema,
+  Staff_CheckEamil: StaffCheckEmailSchema,
+  Consult_InitConsultInfo: ConsultInitInfoSchema,
+};
+
+/** Schema kind 'row' theo action: typed cho 3 anonymous-object, còn lại record entity. */
+export function baseRowSchemaForAction(
+  action: string,
+): z.ZodType<unknown, z.ZodTypeDef, unknown> {
+  return Object.hasOwn(BASE_TYPED_ROW_SCHEMAS, action)
+    ? BASE_TYPED_ROW_SCHEMAS[action]
+    : BaseRowSchema;
+}
+
 const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
 
 export class BaseApiError extends Error {
@@ -427,7 +477,7 @@ export async function callBase(
       : kind === 'rows'
         ? BaseRowsSchema
         : kind === 'row'
-          ? BaseRowSchema.nullable()
+          ? baseRowSchemaForAction(action).nullable()
           : kind === 'ack'
             ? BaseAckSchema
             : z.unknown();
