@@ -181,18 +181,30 @@ export function isScorePrecisionLost(value: string): boolean {
  * đếm thành dòng thật. Spec BFF đối chiếu: mọi endpoint các client
  * này gọi đều qua typedRows/applyRows BFF fail-closed
  * (dot-2248: dòng rác ném lỗi 502, không lọc lặng) — dòng hợp
- * lệ luôn là object không phải mảng. Client vẫn lọc phòng thủ
- * tầng FE (residual riêng, không thay BFF fail-closed) cùng chuẩn
- * (mẫu objectRows CIS/bffObjectRows Sett): giữ dòng object thật
- * nguyên thứ tự, bỏ dòng rác; không phải mảng hoặc có dòng mà
- * 0 dòng object -> null để caller báo lỗi tải thay vì rỗng giả.
+ * lệ luôn là object không phải mảng.
+ * dot-2250 (verify242 partial-fix202, đảo lọc lặng FE dot-2145):
+ * mọi BFF các caller gọi đều đã fail-closed ở tầng BFF —
+ * typedRows z.array(rowSchema) (manage-api.ts, dot-2248; list
+ * lồng bllx/blmb null/thiếu -> [] rỗng thật, WaitProc null ->
+ * []) và applyRows z.array(MedicalApplySchema) (mrqc-api.ts,
+ * don-xin) — nên payload FE hợp lệ không bao giờ chứa dòng
+ * null/số/chuỗi/bool/mảng lồng lẫn dòng thật (phần tử .NET
+ * luôn object entity/VO: MedicalBlController List<VO>,
+ * QcController ToList(), NoticeJob/MsgQueue/LIS List<VO> —
+ * spec đầy đủ ở comment typedRows dot-2248). Lọc lặng ở FE
+ * biến payload lệch spec (BFF/proxy hỏng) thành danh sách
+ * thiếu dòng giả thành công, che lệch counts/total. Nay
+ * fail-closed: không phải mảng hoặc bất kỳ dòng nào không
+ * phải object -> null, cả 17 caller đã sẵn nhánh null ->
+ * throw lỗi tải tường minh; rỗng thật [] và mảng toàn object
+ * (kể cả dòng {}) giữ nguyên thứ tự.
  */
 export function objectRows<T>(value: unknown): T[] | null {
   if (!Array.isArray(value)) return null;
-  const rows = value.filter(
-    (r): r is T => r !== null && typeof r === 'object' && !Array.isArray(r),
-  );
-  return value.length > 0 && rows.length === 0 ? null : rows;
+  for (const r of value) {
+    if (r === null || typeof r !== 'object' || Array.isArray(r)) return null;
+  }
+  return [...value] as T[];
 }
 
 export function dedupeRowsByTrimmedCode<T extends Record<string, unknown>>(
