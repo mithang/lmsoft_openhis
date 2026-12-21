@@ -96,9 +96,8 @@ describe('dot-1634 fallback lỗi rỗng/toàn khoảng trắng', () => {
 
   it('ChargeItemSearch categoryName guard isEmptyCellValue, key nguyên', () => {
     const src = read('src/components/ChargeItemSearch.tsx');
-    expect(src).toContain(
-      "{!isEmptyCellValue(row.categoryName) ? ` — ${row.categoryName}` : ''}",
-    );
+    // dot-2106: thêm typeof string (object từng hiện [object Object]).
+    expect(src).toContain("typeof row.categoryName === 'string' && !isEmptyCellValue(row.categoryName)");
     expect(src).toContain("row.categoryName ?? ''");
   });
 });

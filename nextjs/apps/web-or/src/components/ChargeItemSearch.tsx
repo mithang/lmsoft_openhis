@@ -12,6 +12,45 @@ function cell(v: unknown, key?: string): string {
 }
 
 /**
+ * dot-2106 (partial-fix61): total/page/totalPages trần còn sót mẫu
+ * dot-2104/2105 — Infinity (JSON 1e999)/âm/lẻ/chuỗi/1e21 thành phân
+ * trang giả, dòng null/số/chuỗi/mảng lồng crash render.
+ * BFF total int>=0 + totalPages = ceil(total/pageSize) nên total chỉ
+ * nhận safe-integer >=0 (còn lại lùi số dòng object thật, khi đó mới
+ * tin totalPages safe-integer >=1), totalPages suy lại từ total thật,
+ * page kẹp [1, totalPages], hỏng lùi trang đã xin. pageSize=20.
+ */
+export function chargeItemPageState(
+  data: unknown,
+  total: unknown,
+  page: unknown,
+  totalPages: unknown,
+  requestedPage: unknown,
+  pageSize = 20,
+): { rows: ChargeItemRow[]; total: number; page: number; totalPages: number } {
+  const rows = Array.isArray(data)
+    ? data.filter(
+        (r): r is ChargeItemRow => !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  const safeInt = (v: unknown, min: number): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
+  const size = safeInt(pageSize, 1) ?? 20;
+  const validTotal = safeInt(total, 0);
+  const guardedTotal = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
+  const derivedPages = Math.max(1, Math.ceil(guardedTotal / size));
+  const guardedPages =
+    validTotal !== null ? derivedPages : (safeInt(totalPages, 1) ?? derivedPages);
+  const wanted = safeInt(page, 1) ?? safeInt(requestedPage, 1) ?? 1;
+  return {
+    rows,
+    total: guardedTotal,
+    page: Math.min(wanted, guardedPages),
+    totalPages: guardedPages,
+  };
+}
+
+/**
  * Danh mục hạng mục phí chung cho OR /mau-phi (dot-133 #146).
  * Bảng qua BFF /api/mau-phi ← WebAPI.Manage 8016 `GetChargeItemPage`
  * (app-token His.NextJS → API.Manage, mẫu HOSP dot-81/116). Tìm theo
@@ -60,10 +99,11 @@ export function ChargeItemSearch() {
         setError(firstNonEmptyText(json.error, `Không tải được danh mục hạng mục phí (HTTP ${res.status})`));
         setRows(null);
       } else {
-        setRows(json.data);
-        setTotal(json.total ?? json.data.length);
-        setPage(json.page ?? p);
-        setTotalPages(json.totalPages ?? 1);
+        const pageState = chargeItemPageState(json.data, json.total, json.page, json.totalPages, p);
+        setRows(pageState.rows);
+        setTotal(pageState.total);
+        setPage(pageState.page);
+        setTotalPages(pageState.totalPages);
       }
       setSearched(true);
     } catch {
@@ -154,14 +194,18 @@ export function ChargeItemSearch() {
                       <td className="break-words px-4 py-3 font-medium text-slate-900">{cell(row.name)}</td>
                       <td className="break-words px-4 py-3 text-slate-700">
                         {cell(row.categoryCode)}
-                        {!isEmptyCellValue(row.categoryName) ? ` — ${row.categoryName}` : ''}
+                        {/* dot-2106: categoryName object hiện '[object Object]'. */}
+                        {typeof row.categoryName === 'string' && !isEmptyCellValue(row.categoryName)
+                          ? ` — ${row.categoryName.trim()}`
+                          : ''}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.unit)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.price, 'price')}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                         Tính chất tự trả {selfPayKindLabel(row.selfPayKind)} · Tỷ lệ tự trả {cell(row.selfPayRatio)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{row.scopeLabel}</td>
+                      {/* dot-2106: scopeLabel object crash React child. */}
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.scopeLabel)}</td>
                     </tr>
                   ))}
                 </tbody>

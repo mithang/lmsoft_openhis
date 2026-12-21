@@ -35,6 +35,45 @@ function dose(row: MedicineRow): string {
 }
 
 /**
+ * dot-2106 (partial-fix61): total/page/totalPages trần còn sót mẫu
+ * dot-2104/2105 — Infinity (JSON 1e999)/âm/lẻ/chuỗi/1e21 thành phân
+ * trang giả, vòng gom jx fetch vô hạn, dòng null/số/chuỗi/mảng lồng crash render.
+ * BFF total int>=0 + totalPages = ceil(total/pageSize) nên total chỉ
+ * nhận safe-integer >=0 (còn lại lùi số dòng object thật, khi đó mới
+ * tin totalPages safe-integer >=1), totalPages suy lại từ total thật,
+ * page kẹp [1, totalPages], hỏng lùi trang đã xin. pageSize=20, vòng gom jx 100.
+ */
+export function medicinePageState(
+  data: unknown,
+  total: unknown,
+  page: unknown,
+  totalPages: unknown,
+  requestedPage: unknown,
+  pageSize = 20,
+): { rows: MedicineRow[]; total: number; page: number; totalPages: number } {
+  const rows = Array.isArray(data)
+    ? data.filter(
+        (r): r is MedicineRow => !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  const safeInt = (v: unknown, min: number): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
+  const size = safeInt(pageSize, 1) ?? 20;
+  const validTotal = safeInt(total, 0);
+  const guardedTotal = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
+  const derivedPages = Math.max(1, Math.ceil(guardedTotal / size));
+  const guardedPages =
+    validTotal !== null ? derivedPages : (safeInt(totalPages, 1) ?? derivedPages);
+  const wanted = safeInt(page, 1) ?? safeInt(requestedPage, 1) ?? 1;
+  return {
+    rows,
+    total: guardedTotal,
+    page: Math.min(wanted, guardedPages),
+    totalPages: guardedPages,
+  };
+}
+
+/**
  * Danh mục thuốc (dot-81 #81 + dot-109 #118 lọc theo mã dạng bào chế `jx`).
  * Bảng thuốc qua BFF /api/danh-muc/thuoc ← WebAPI.Manage 8016 `GetMedicinePage`
  * (app-token PDS → API.Manage). Tìm theo tên/mã (keyword khớp ypCode hoặc
@@ -107,13 +146,19 @@ export function MedicineSearch() {
       };
       if (seq !== seqRef.current) return;
       if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? `Không tải được danh sách thuốc (HTTP ${res.status})`);
+        // dot-2106: error object/mảng qua ?? thành '[object Object]'.
+        setError(
+          typeof json.error === 'string' && json.error.trim()
+            ? json.error.trim()
+            : `Không tải được danh sách thuốc (HTTP ${res.status})`,
+        );
         setRows(null);
       } else {
-        setRows(json.data);
-        setTotal(json.total ?? json.data.length);
-        setPage(json.page ?? p);
-        setTotalPages(json.totalPages ?? 1);
+        const pageState = medicinePageState(json.data, json.total, json.page, json.totalPages, p);
+        setRows(pageState.rows);
+        setTotal(pageState.total);
+        setPage(pageState.page);
+        setTotalPages(pageState.totalPages);
       }
       setSearched(true);
     } catch {
@@ -144,13 +189,23 @@ export function MedicineSearch() {
             ok: boolean;
             error?: string;
             data?: MedicineRow[];
+            total?: number;
             totalPages?: number;
           };
           if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-            throw new Error(json.error ?? `Không tải được danh mục thuốc (HTTP ${res.status})`);
+            throw new Error(
+              typeof json.error === 'string' && json.error.trim()
+                ? json.error.trim()
+                : `Không tải được danh mục thuốc (HTTP ${res.status})`,
+            );
           }
-          collected.push(...json.data);
-          pages = json.totalPages ?? 1;
+          // dot-2106: pages qua guard (Infinity từng fetch vô hạn),
+          // dòng không-object lọc trước jxCounts/filter; trang rỗng
+          // thì dừng gom thay vì xin tiếp các trang sau cũng rỗng.
+          const pageState = medicinePageState(json.data, json.total, p, json.totalPages, p, 100);
+          collected.push(...pageState.rows);
+          pages = pageState.totalPages;
+          if (pageState.rows.length === 0) break;
           p += 1;
         }
         if (cancelled) return;
