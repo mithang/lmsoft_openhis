@@ -37,20 +37,40 @@ import { BFF_APP_ID, getUserToken } from './user-token';
  * node cây. Xem `/tmp/dot56-probe-summary.md` §2.
  */
 
-// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
-// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
-// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
-// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
-const optStr = z
-  .unknown()
-  .optional()
-  .transform((v): string | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-        ? String(v)
-        : null,
-  );
+// dot-2225 (verify217 partial-fix177, đóng residual field-level
+// optStr/looseStr của cụm users; tiền lệ dot-2221 notice, dot-2223
+// ward-bed): đối chiếu spec .NET trực tiếp —
+// GetSysUserPage (SysUserController.cs:28-31) ->
+// SysUserDmnService.GetPagintionUserList (cs:24,56-73) projection
+// SysUserVO: Account/Id/TopOrganizeId/zt/LanguageType/Locked lấy từ
+// bảng chính a=SysUserVEntity (V_C_Sys_User), gh/Name/
+// DepartmentCode/OrganizeId từ c=SysStaffEntity, DepartmentName từ
+// d=SysDepartmentEntity, OrganizeName gán orgName (cs:74-77).
+// SysUserVEntity: [Required] string Id (cs:19-20)/TopOrganizeId
+// (25-26)/Account (31-32)/zt (61-62) -> reqStr; LanguageType là
+// string? nullable (37-38, probe null) dù có [Required], Locked
+// bool? nullable (55-56, probe null 1 dòng). b/c/d đều LEFT JOIN
+// (cs:57) và nhánh orgId trống (29-33) không lọc c nên
+// gh/Name/OrganizeId ([Required] ở SysStaffEntity cs:30-32,48-59)
+// vẫn null hợp lệ khi user chưa gắn staff; DepartmentCode
+// Nullable:True (SysStaffEntity cs:69-75), DepartmentName qua
+// LEFT JOIN d, OrganizeName = orgList.FirstOrDefault(...)?.Name
+// (cs:26,32,38, probe null) -> các field đó chuỗi-nullable strict
+// kiểu. Trước đây mọi field qua optStr/looseStr: thiếu/null/trắng/
+// sai kiểu ở field [Required] bị nuốt thành null, số ở field string
+// bị ép thành chuỗi giả, zt bool/số được giữ — BFF trả 200 dòng
+// thiếu định danh/trạng thái giả. Nay sai kiểu/thiếu field bắt
+// buộc fail-closed ở schema (toPublicUser ném -> fetchSysUserPage
+// ném -> route nguoi-dung/[account] usersError 502 tường minh);
+// null/thiếu/trắng ở field nullable, locked null, rỗng thật
+// 0/[] và trang vượt cuối (dot-2192) giữ nguyên.
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+// Chuỗi nullable đúng kiểu .NET string: null/thiếu/trắng giữ
+// nguyên, sai kiểu (số/bool/object/mảng) fail-closed thay vì ép
+// chuỗi giả hoặc nuốt thành null.
+const nullableStr = z.string().nullable().optional();
 // dot-2076: bool .NET thật + cờ vendor 1/0 (số/chuỗi '1'/'0' — CIS
 // dot-1652 locked/yjbz 1/0 từng vỡ cả danh sách) giữ semantics;
 // 'true'/'false'/Infinity/NaN/số khác/object/mảng là rác -> null
@@ -70,25 +90,9 @@ const optBool = z
             ? false
             : null,
   );
-// dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
-// thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
-// hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
-const looseStr = z
-  .unknown()
-  .optional()
-  .transform(
-    (v): string | number | boolean | null | undefined =>
-      v === undefined ||
-      v === null ||
-      typeof v === 'string' ||
-      typeof v === 'boolean' ||
-      (typeof v === 'number' && Number.isFinite(v))
-        ? (v as string | number | boolean | null | undefined)
-        : null,
-  );
-
 /**
- * Schema LỎNG theo đúng 14 field thật — nhưng CHỈ 12 field trả client.
+ * Schema theo đúng 14 field thật (field-level dot-2225 ở trên) —
+ * nhưng CHỈ 12 field trả client.
  * `userPassword`/`userSecretkey` KHÔNG có trong schema và bị loại bỏ dứt
  * khoát ở `toPublicUser` (kể cả khi vendor một ngày nào đó trả non-null).
  * `organizeName` giữ lại (null trên demo — BFF hiển thị tên org phải tự
@@ -96,18 +100,18 @@ const looseStr = z
  */
 export const SysUserRowSchema = z
   .object({
-    gh: optStr,
-    name: optStr,
-    departmentCode: optStr,
-    departmentName: optStr,
-    organizeId: optStr,
-    organizeName: optStr,
-    id: optStr,
-    topOrganizeId: optStr,
-    account: optStr,
-    languageType: optStr,
+    gh: nullableStr,
+    name: nullableStr,
+    departmentCode: nullableStr,
+    departmentName: nullableStr,
+    organizeId: nullableStr,
+    organizeName: nullableStr,
+    id: reqStr,
+    topOrganizeId: reqStr,
+    account: reqStr,
+    languageType: nullableStr,
     locked: optBool,
-    zt: looseStr,
+    zt: reqStr,
   })
   .passthrough();
 export type SysUserRow = z.infer<typeof SysUserRowSchema>;
@@ -246,8 +250,8 @@ export interface SysUserPageResult {
 // mảng lồng, total không safe-int hay rows.length lệch slice đều là
 // upstream hỏng -> fail-closed (route catch -> usersError 502) thay
 // vì `?? []` biến thành rỗng giả kèm total thật. Rỗng thật 0/[] và
-// trang vượt cuối []/total>0 giữ nguyên. Field-level optStr/optBool/
-// looseStr (guard dot-2075/2076) và {} giữ nguyên như dot-2190.
+// trang vượt cuối []/total>0 giữ nguyên. Field-level đã siết ở
+// dot-2225 (reqStr/nullableStr, locked optBool dot-2076 giữ).
 const SysUserRawRowSchema = z.unknown().refine(
   (v): v is Record<string, unknown> =>
     typeof v === 'object' && v !== null && !Array.isArray(v),

@@ -93,8 +93,12 @@ describe('dot-2192 SysUserPageDataSchema invariant (web-base-hosp users.ts)', ()
   });
 
   it('dong object giu nguyen qua toPublicUser, mat khau van bi loai', () => {
+    // dot-2225: dong qua toPublicUser phai du field [Required].
     const parsed = SysUserPageDataSchema(0, 20).parse({
-      rows: [{ account: '000000', userPassword: 'x', userSecretkey: 'y' }],
+      rows: [{
+        account: '000000', id: 'user-1', topOrganizeId: 'org-1', zt: '1',
+        userPassword: 'x', userSecretkey: 'y',
+      }],
       total: 1,
     });
     const pub = toPublicUser(parsed.rows[0]) as Record<string, unknown>;

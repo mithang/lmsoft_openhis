@@ -38,9 +38,16 @@ describe('dot-2075 base-hosp loose/opt guard', () => {
     };
     expect(NoticeItemSchema.parse(noticeItem)).toMatchObject({ Id: 'n1', zt: false });
     expect(InHosPatientRowSchema.parse({ zyh: '01000', zyts: 0 })).toMatchObject({ zyh: '01000', zyts: 0 });
-    expect(SysUserRowSchema.parse({ gh: 7, zt: false, locked: false })).toMatchObject({
-      gh: '7', zt: false, locked: false,
-    });
+    // dot-2225: id/topOrganizeId/account/zt [Required] string và
+    // gh string-nullable strict — gh số/zt bool fail-closed thay
+    // vì ép chuỗi/giữ nguyên (xem dot2225-partial-fix177.test.ts).
+    const userRow = {
+      gh: '000000', id: 'user-1', topOrganizeId: 'org-1',
+      account: '000000', zt: '1', locked: false,
+    };
+    expect(SysUserRowSchema.parse(userRow)).toMatchObject(userRow);
+    expect(SysUserRowSchema.safeParse({ ...userRow, gh: 7 }).success).toBe(false);
+    expect(SysUserRowSchema.safeParse({ ...userRow, zt: false }).success).toBe(false);
   });
 
   it('bool/Infinity/NaN ở mã/tên/số thành null, không thành giả', () => {
