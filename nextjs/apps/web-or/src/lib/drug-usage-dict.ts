@@ -239,14 +239,28 @@ export function paginate<T>(rows: T[], page: number, rowsPerPage: number): { pag
   };
 }
 
-/** Trang từ điển thuốc từ BFF (dot-2129): spec route /api/drug-usage +
- * /api/drug-formulations trả data {rows,total,page,records,totalPages}
- * (số nguyên, records=total). Component EMR/OR trước đây chỉ kiểm
- * !json.data rồi set thẳng nên rows không phải mảng/null từng vỡ
- * render (rows.length/map), total âm-thập phân-chuỗi hiện thô
- * "Tổng -3"/"Trang 1/2.5", HTTP lỗi kèm ok:true vẫn báo tải được —
- * mẫu CIS dot-1619 + medicinePageState dot-2105. Sai shape -> null
- * để component hiện lỗi, không báo rỗng giả. */
+/** Trang từ điển thuốc từ BFF (dot-2129, fail-closed dot-2213):
+ * spec trực tiếp route /api/drug-usage + /api/drug-formulations —
+ * cả hai dựng data bằng paginate(filtered, page, rows) ở trên và
+ * trả {rows: pageRows, total, page: safePage, records: total,
+ * totalPages}; caller duy nhất DrugUsageDictionary luôn gửi
+ * rows=ROWS_PER_PAGE=10. paginate: total = filtered.length,
+ * totalPages = max(1, ceil(total/size)), page kẹp 1..totalPages
+ * (yêu cầu vượt cuối -> trang cuối có dòng, không rỗng), rows =
+ * slice đúng trang (rỗng thật total=0 -> rows [], page 1,
+ * totalPages 1; total>0 -> rows.length =
+ * min(size, total-(page-1)*size)). Dòng là object: upstream .NET
+ * HIS.BaseAPI SystemController trả BusResult<List<DrugUsageEntity>>
+ * /List<DrugFormulationUsageVO>, BFF parse qua
+ * DrugUsageRowsSchema/DrugFormulationUsageRowsSchema rồi lọc/join
+ * thành object. Trước đây (dot-2129) dòng rác bị lọc lặng,
+ * total/records hỏng lùi rows.length, total<rows nâng Math.max,
+ * page hỏng lùi trang yêu cầu, page vượt kẹp lại, totalPages lạ
+ * bị tính lại — đều bịa tổng/trang/thiếu dòng khi payload lệch
+ * invariant bất khả thi hợp lệ trên. Nay lệch bất kỳ -> null để
+ * component hiện error sẵn có; rỗng thật + field nullable trong
+ * dòng giữ nguyên. requestedPage không còn dùng để bịa page
+ * (page BFF kẹp có thể khác trang yêu cầu hợp lệ). */
 export interface DrugDictPage<T> {
   rows: T[];
   total: number;
@@ -257,28 +271,30 @@ export interface DrugDictPage<T> {
 
 export function drugDictPageState<T>(
   data: unknown,
-  requestedPage: unknown,
+  _requestedPage: unknown,
   rowsPerPage = 10,
 ): DrugDictPage<T> | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const d = data as Record<string, unknown>;
   if (!Array.isArray(d.rows)) return null;
-  const rows = d.rows.filter(
-    (r): r is T => r !== null && typeof r === 'object' && !Array.isArray(r),
-  );
+  for (const row of d.rows) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+  }
+  const rows = d.rows as T[];
   const safeInt = (v: unknown, min: number): number | null =>
     typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
-  const size = safeInt(rowsPerPage, 1) ?? 10;
-  const validTotal = safeInt(d.total, 0);
-  const total = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / size));
-  const wanted = safeInt(d.page, 1) ?? safeInt(requestedPage, 1) ?? 1;
-  const validRecords = safeInt(d.records, 0);
-  return {
-    rows,
-    total,
-    page: Math.min(wanted, totalPages),
-    records: validRecords !== null ? Math.max(validRecords, rows.length) : total,
-    totalPages,
-  };
+  const size = safeInt(rowsPerPage, 1);
+  const total = safeInt(d.total, 0);
+  const page = safeInt(d.page, 1);
+  const records = safeInt(d.records, 0);
+  const totalPages = safeInt(d.totalPages, 1);
+  if (size === null || total === null || page === null || records === null || totalPages === null) {
+    return null;
+  }
+  if (records !== total) return null;
+  if (totalPages !== Math.max(1, Math.ceil(total / size))) return null;
+  if (page > totalPages) return null;
+  const expectedRows = total === 0 ? 0 : Math.min(size, total - (page - 1) * size);
+  if (rows.length !== expectedRows) return null;
+  return { rows, total, page, records, totalPages };
 }
