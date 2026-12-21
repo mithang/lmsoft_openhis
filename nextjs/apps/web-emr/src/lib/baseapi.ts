@@ -103,8 +103,8 @@ export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
 // lệch nào cũng ném lỗi để route BFF trả 502 / allSettled hiện lỗi
 // sẵn có. Rỗng thật [] giữ nguyên (catalog fetchCatalog
 // .nullable() đã đóng ở dot-2264, GetSysUserPage rows đã
-// strict ở dot-2263 dưới đây); không siết tầng field trong
-// vòng này. BaseApiRowsSchema
+// strict ở dot-2263, total safe-int + slice ở dot-2266 dưới
+// đây); không siết tầng field trong vòng này. BaseApiRowsSchema
 // passthrough (menu/ứng dụng) đã fail-closed ở dot-2226.
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
@@ -135,10 +135,58 @@ export const SysUserVORowsSchema = baseApiTypedRows(SysUserVOSchema);
 // .ts (SysUserPageDataSchema rows mảng strict) + web-cis
 // dot-2262. Nay rows bắt buộc là mảng: null/thiếu/rác ->
 // ApiClient BAD_SCHEMA, caller allSettled hiện lỗi tường minh.
-export const SysUserPageSchema = z.object({
-  total: z.number().int().nonnegative(),
-  rows: SysUserVORowsSchema,
-});
+// dot-2266 (verify258): đóng residual còn lại của dot-2263 —
+// total mới int().nonnegative() (chưa safe-int) và rows.length
+// chưa khớp slice. Spec .NET trực tiếp chứng minh cả hai
+// invariant: PageResponse.cs:5 total là C# int, gán từ
+// RefAsync<int> totalNumber đếm của ToPageListAsync
+// (BaseDmnService.cs:278,284-285) nên luôn safe-int >= 0;
+// rows là slice ToPageListAsync(PageIndexOffset(offset,limit),
+// limit, totalNumber) với PageIndexOffset cs:367-374 =
+// offset>0&&limit>0 ? offset/limit+1 : 1, nên
+// rows.length = clamp(total-(pageIndex-1)*limit, 0, limit)
+// đúng cửa sổ offset/limit đã gửi (SysUserDmnService.cs:56
+// truyền thẳng request.offset/limit; SysUserController.cs:
+// 28-31 SUCCESS vô điều kiện). Mẫu lib/users.ts
+// SysUserPageDataSchema + web-or dot-2261. Nay total
+// safe-int nonnegative + superRefine slice: total sai kiểu/
+// âm/lẻ/unsafe (kể cả Infinity/NaN/chuỗi) hoặc rows.length
+// lệch slice -> BAD_SCHEMA, caller allSettled (trang chủ +
+// connection-status) hiện lỗi tường minh thay tổng/trang giả.
+// Rỗng thật []+0, trang vượt cuối []+total>0 (offset>=total),
+// trang cuối partial và field nullable trong dòng
+// (SysUserVOSchema) giữ nguyên; offset/limit ngoài safe-int
+// fail tường minh, không đoán cửa sổ.
+export function SysUserPageSchema(offset: number, limit: number) {
+  return z
+    .object({
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger),
+      rows: SysUserVORowsSchema,
+    })
+    .superRefine((data, ctx) => {
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Tham số phân trang người dùng không hợp lệ',
+        });
+        return;
+      }
+      const pageIndex = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
+      const expected = Math.min(limit, Math.max(0, data.total - (pageIndex - 1) * limit));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['rows'],
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
+        });
+      }
+    });
+}
 
 let _client: ApiClient | null = null;
 export function baseApi(): ApiClient {
@@ -237,7 +285,9 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: keyword ?? '',
     queryParams: { keyword: keyword ?? '' },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), SysUserPageSchema, await svcAuth(operator));
+  // dot-2266: schema kiểm đúng cửa sổ offset/limit đã gửi vendor
+  // (total safe-int, rows đúng slice PageIndexOffset).
+  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), SysUserPageSchema(req.offset, req.limit), await svcAuth(operator));
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {

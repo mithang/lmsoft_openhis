@@ -65,14 +65,14 @@ describe('dot-2263 web-emr menu null rỗng thật + SysUser rows=null fail-clos
       null,
       undefined,
     ]) {
-      expect(SysUserPageSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+      expect(SysUserPageSchema(0, 1).safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 
   it('SysUserPage: rỗng thật []/0, trang vượt cuối []/total>0, dòng thật giữ nguyên', () => {
-    expect(SysUserPageSchema.parse({ total: 0, rows: [] })).toEqual({ total: 0, rows: [] });
-    expect(SysUserPageSchema.parse({ total: 7, rows: [] })).toEqual({ total: 7, rows: [] });
-    const parsed = SysUserPageSchema.parse({ total: 7, rows: [ROW] });
+    expect(SysUserPageSchema(0, 1).parse({ total: 0, rows: [] })).toEqual({ total: 0, rows: [] });
+    expect(SysUserPageSchema(7, 1).parse({ total: 7, rows: [] })).toEqual({ total: 7, rows: [] });
+    const parsed = SysUserPageSchema(0, 1).parse({ total: 7, rows: [ROW] });
     expect(parsed.total).toBe(7);
     expect(parsed.rows[0]).toMatchObject({
       account: '000000',
@@ -92,7 +92,7 @@ describe('dot-2263 web-emr menu null rỗng thật + SysUser rows=null fail-clos
       { total: 1.5, rows: [] },
       { rows: [] },
     ]) {
-      expect(SysUserPageSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+      expect(SysUserPageSchema(0, 1).safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
 
@@ -100,7 +100,7 @@ describe('dot-2263 web-emr menu null rỗng thật + SysUser rows=null fail-clos
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
     expect(src).toContain("'/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema");
     expect(src).toContain("'/api/System/GetMenuListbyAppId'");
-    expect(src).toContain("'/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), SysUserPageSchema");
+    expect(src).toContain("'/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), SysUserPageSchema(req.offset, req.limit)");
     expect(src).not.toContain('SysUserVORowsSchema.nullable()');
   });
 });
