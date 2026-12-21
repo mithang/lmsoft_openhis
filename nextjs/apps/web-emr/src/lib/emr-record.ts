@@ -72,8 +72,8 @@ const nullableStrNum = z
 // fail-closed tường minh: bất kỳ dòng lệch nào cũng ném lỗi để
 // route BFF trả 502 sẵn có. Rỗng thật [] giữ nguyên,
 // .nullable()/.optional() ở caller giữ nguyên; không siết tầng
-// field trong vòng này. baseApiTypedRows (BaseAPI/catalog) còn lọc
-// lặng — residual riêng, ngoài cụm này.
+// field trong vòng này. baseApiTypedRows (BaseAPI/catalog) đã đảo
+// fail-closed tương tự ở dot-2224.
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
 }

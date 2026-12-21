@@ -63,33 +63,35 @@ export const BaseApiRowsSchema = z
     ),
   );
 
-// dot-2118: z.array(XSchema) strict còn trần ở BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc (DrugUsage
-// yfId/yfCode/yfmc, SysDepartment id, SysUserVO id/topOrganizeId/
-// account) ném vỡ cả danh sách, trong khi BaseApiRowsSchema
-// (dot-2116) đã lọc dòng rác cho passthrough và sett/cis/or/pds/
-// sample/mobile đã chốt typed rows ở dot-2117. Backend HIS.BaseAPI
-// trả List<DrugUsageEntity>/List<DrugFormulationUsageVO>
-// (SystemController.cs:162,174), List<SysOrgVo>/
-// List<SysDepartmentEntity> (OrgServiceController.cs:41,75) + rows
-// List<SysUserVO> (SysUserController.cs:28) — dòng hợp lệ giữ
-// nguyên output schema cũ (kể cả guard field dot-2077/2078),
-// dòng rác bị bỏ, không bịa danh tính; data không phải mảng vẫn
-// fail-closed, bản .nullable().optional() giữ null/undefined.
+// dot-2224 (partial-fix176, đảo lọc lặng dot-2118; mẫu typedRows
+// dot-2222): spec .NET trực tiếp HIS.BaseAPI — mọi endpoint dùng
+// helper này trả BusResult<List<Entity/VO>>: GetMediUsageList
+// List<DrugUsageEntity> + GetDrugFormulationUsageList
+// List<DrugFormulationUsageVO> + GetsysNationalityList/
+// GetsysNationList (SystemController.cs:162,174,115,126), OrgList
+// List<SysOrgVo> + GetsysStaffDutyList/GetsysDepartList/
+// GetsysPatiAreaList (OrgServiceController.cs:41,59,75,91),
+// GetSysUserPage rows List<SysUserVO> (SysUserController.cs:28);
+// catalog fetchCatalog dùng chung helper này. Phần tử luôn là
+// object entity/VO dựng từ query service, không bao giờ null/số/
+// chuỗi/mảng/bool. Field danh tính bắt buộc theo entity:
+// DrugUsageEntity yfId [SugarColumn(IsPrimaryKey)] + yfCode/yfmc
+// string (DrugUsageEntity.cs:13-22), SysDepartmentEntity Id
+// IsPrimaryKey (SysDepartmentEntity.cs:15-16), SysUserVEntity
+// Id/TopOrganizeId/Account [Required] (SysUserVEntity.cs:19-32);
+// SysOrgVo/DrugFormulationUsageVO + schema catalog mọi field
+// nullable/optional đã qua guard nullable*/opt* (dot-2074/2077/
+// 2078) nên dòng hợp lệ không bao giờ trượt rowSchema. Lọc lặng
+// (dot-2118) biến payload lệch spec thành danh sách thiếu dòng giả
+// thành công (cách dùng thuốc/khoa/tổ chức/người dùng/danh mục mất
+// dòng không dấu vết). Nay fail-closed tường minh: bất kỳ dòng
+// lệch nào cũng ném lỗi để route BFF trả 502 / allSettled hiện lỗi
+// sẵn có. Rỗng thật [] giữ nguyên, .nullable()/.optional() ở
+// caller (catalog fetchCatalog, GetSysUserPage rows) giữ nguyên;
+// không siết tầng field trong vòng này. BaseApiRowsSchema
+// passthrough (menu/ứng dụng, dot-2116) còn lọc — residual riêng.
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    // Mảng có dòng mà 0 dòng hợp lệ = lệch schema, fail-closed
-    // như cũ thay vì rỗng giả (mẫu dot-2117).
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
