@@ -373,12 +373,19 @@ export async function getDepartList(operator?: SvcOperatorContext | null) {
  * Id/TopOrganizeId/Account [Required] (SysUserVEntity.cs:19-32)
  * nên dòng thiếu danh tính là lệch spec, không lọc lặng; field
  * nullable (gh/name/departmentCode/departmentName/locked/zt) giữ
- * guard SysUserVOSchema cũ. rows=null chỉ hợp lệ khi total=0,
- * rỗng thật []/0 và trang vượt cuối []/total>0 giữ nguyên.
+ * guard SysUserVOSchema cũ. Rỗng thật []/0 và trang vượt cuối
+ * []/total>0 giữ nguyên.
+ * dot-2262 (verify254, đóng residual baseapi rows=null): rows
+ * luôn là mảng ToPageListAsync (BaseDmnService.cs:276-286
+ * rows=result; cùng kết luận dot-2255 lib/users.ts) nên
+ * rows=null kèm cả total=0 là lệch spec — bỏ .nullable() ở
+ * schema và sysUserUpstreamRows hết cho null+total=0 qua thành
+ * rỗng giả; nay ApiClient BAD_SCHEMA / sysUserPageResult null
+ * -> getSysUserPage ném 502 UPSTREAM_SHAPE tường minh.
  */
 const SysUserPageSchema = z.object({
   total: z.number().refine((v) => Number.isSafeInteger(v) && v >= 0),
-  rows: z.array(z.unknown()).nullable(),
+  rows: z.array(z.unknown()),
 });
 
 export function sysUserPageResult(

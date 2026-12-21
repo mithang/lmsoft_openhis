@@ -15,9 +15,16 @@
  *   nhất: start = floor(offset/limit)*limit (offset<=0 -> 0),
  *   rows.length = min(limit, max(0, total-start)). Trang vượt cuối
  *   rows=[]/total>0 và rỗng thật rows=[]/total=0 đều hợp lệ.
- *   rows=null chỉ hợp lệ khi total=0 (PageResponseRow.rows
- *   nullable, service có null-check trước ForEach) — null kèm
- *   total>0 là mất dữ liệu, không phải rỗng thật.
+ *   dot-2262 (verify254, đóng residual baseapi rows=null; cùng
+ *   kết luận spec dot-2255 ở lib/users.ts): rows luôn là mảng
+ *   kết quả ToPageListAsync (BaseDmnService.cs:276-286 gán
+ *   rows=result), không bao giờ null — PageResponseRow.rows
+ *   khai nullable (PageResponse.cs:15) và null-check trước
+ *   ForEach (SysUserDmnService.cs:74) chỉ là phòng thủ kiểu,
+ *   không có nhánh nào gán null. rows=null kèm cả total=0 là
+ *   lệch spec, không phải rỗng thật (trước dot-2262 helper này
+ *   còn cho null+total=0 qua thành [] giả ở đường baseapi
+ *   getSysUserPage).
  * - BFF GET /api/nguoi-dung trả usersOk(rows, total): không lọc
  *   khoa total = total vendor, rows nguyên trang vendor; lọc khoa
  *   BFF lấy offset=0/limit=1000, lọc rồi slice(offset, offset+limit)
@@ -70,7 +77,7 @@ export function sysUserUpstreamRows(
   if (!isWindow(offset, limit) || !isRecord(page)) return null;
   const { total, rows } = page;
   if (!isCount(total)) return null;
-  if (rows === null) return total === 0 ? [] : null;
+  // dot-2262: rows=null (kể cả total=0) là lệch spec — xem header.
   if (!Array.isArray(rows)) return null;
   const start = offset > 0 ? Math.floor(offset / limit) * limit : 0;
   if (rows.length !== Math.min(limit, Math.max(0, total - start))) {
