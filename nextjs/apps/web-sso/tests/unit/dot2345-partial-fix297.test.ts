@@ -35,9 +35,8 @@ import { BaseApiMenuRowsSchema } from '@/lib/baseapi';
 //   45 + trang 1 -> 9 field con lai strictNullable
 //   (null/thieu/trang giu, sai kieu fail), px Int32
 //   nullable, passthrough.
-// - BaseApiRowsSchema record long GIU nguyen cho
-//   GetRegAppList (AuthAppVO khac shape, dot-2283/2287) —
-//   chi menu typed, khong siet RegApp theo.
+// - dot-2359: GetRegAppList siet typed rieng AuthAppRowSchema
+//   (AuthAppVO khac shape menu), record long go han.
 const good = {
   id: 'm1',
   organizeId: null,
@@ -135,12 +134,12 @@ describe('dot-2345 web-sso menu typed fail-closed (partial-fix297)', () => {
     expect(src).toContain("'/api/system/GetAppMenuList'");
     expect(src.match(/BaseApiMenuRowsSchema,/g)).toHaveLength(2);
     expect(src).toContain('BaseApiMenuRowsSchema);');
-    // GetRegAppList khong bi siet theo menu (AuthAppVO khac shape).
+    // GetRegAppList khong bi siet theo menu; dot-2359 typed rieng AuthAppVO.
     const regApp = src.slice(
       src.indexOf('export async function getRegAppList'),
       src.indexOf('export async function getAppMenuList'),
     );
-    expect(regApp).toContain('BaseApiRowsSchema,');
+    expect(regApp).toContain('BaseApiRegAppRowsSchema,');
     expect(regApp).not.toContain('BaseApiMenuRowsSchema');
   });
 });

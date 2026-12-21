@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BaseApiMenuRowsSchema,
-  BaseApiRowsSchema,
+  BaseApiRegAppRowsSchema,
   SysUserSvcPageSchema,
 } from '@/lib/baseapi';
 import { normalizeSysUser } from '@/lib/menu-admin';
@@ -137,17 +137,21 @@ describe('dot-2287 web-sso SysUser slice + strict-record (partial-fix239)', () =
     expect(BaseApiMenuRowsSchema.parse([{ id: 'm1', name: 'Menu', zt: '1' }]))
       .toEqual([{ id: 'm1', name: 'Menu', zt: '1' }]);
     expect(BaseApiMenuRowsSchema.safeParse([{ id: 'm1', name: 'Menu' }]).success).toBe(false);
-    expect(BaseApiRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiRowsSchema.safeParse(null).success).toBe(false);
+    // dot-2359: RegApp typed AuthAppVO 6/6, khong con record long.
+    const goodApp = { authId: 'a1', appId: 'His.SSO', appName: 'SSO', domain: '', host: '', authType: 1 };
+    expect(BaseApiRegAppRowsSchema.parse([])).toEqual([]);
+    expect(BaseApiRegAppRowsSchema.parse([goodApp])).toEqual([goodApp]);
+    expect(BaseApiRegAppRowsSchema.safeParse(null).success).toBe(false);
     for (const junk of [null, 5, 'x', [1], true]) {
       expect(BaseApiMenuRowsSchema.safeParse([{ id: 'm1', name: 'Menu', zt: '1' }, junk]).success).toBe(false);
-      expect(BaseApiRowsSchema.safeParse([{ appId: 'a1' }, junk]).success).toBe(false);
+      expect(BaseApiRegAppRowsSchema.safeParse([{ appId: 'a1' }, junk]).success).toBe(false);
     }
   });
 
   it('source: getSysUserPage khoa cua so req, khong loc lang rows', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
-    expect(src).toContain('export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));');
+    expect(src).not.toContain('BaseApiRowsSchema'); // dot-2359 go record long
+    expect(src).toContain('export const BaseApiRegAppRowsSchema = z.array(AuthAppRowSchema);');
     expect(src).toContain('SysUserSvcPageSchema(req.offset, req.limit)');
     expect(src).not.toContain('rows: BaseApiRowsSchema');
     const fn = src.slice(

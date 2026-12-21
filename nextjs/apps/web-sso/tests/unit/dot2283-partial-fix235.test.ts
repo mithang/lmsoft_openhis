@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
+import { BaseApiMenuRowsSchema, BaseApiRegAppRowsSchema } from '@/lib/baseapi';
 
 /**
  * dot-2283 partial-fix235 (verify275) — residual web-sso
@@ -54,11 +54,14 @@ describe('dot-2283 web-sso BaseApiRowsSchema nullable theo spec (partial-fix235)
     }
   });
   it('luon-List (GetRegAppList): null/thieu/dong rac fail, [] that giu', () => {
-    expect(BaseApiRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiRowsSchema.parse([{ id: '1' }, { id: '2' }]))
-      .toEqual([{ id: '1' }, { id: '2' }]);
-    for (const bad of [null, undefined, {}, 'x', 5, [{ id: '1' }, null]]) {
-      expect(BaseApiRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
+    // dot-2359: fixture AuthApp du danh tinh (domain trang that);
+    // dong {id} thieu danh tinh fail-closed theo AuthAppVO 6/6.
+    const goodApp = { authId: 'a1', appId: 'His.SSO', appName: 'SSO', domain: '', host: '', authType: 1 };
+    expect(BaseApiRegAppRowsSchema.parse([])).toEqual([]);
+    expect(BaseApiRegAppRowsSchema.parse([goodApp, { ...goodApp, authId: 'a2' }]))
+      .toEqual([goodApp, { ...goodApp, authId: 'a2' }]);
+    for (const bad of [null, undefined, {}, 'x', 5, [goodApp, null], [{ id: '1' }]]) {
+      expect(BaseApiRegAppRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
     }
   });
   it('source: 3 endpoint menu dung MenuRows, RegApp/SysUserPage mang bat buoc', () => {
@@ -76,7 +79,7 @@ describe('dot-2283 web-sso BaseApiRowsSchema nullable theo spec (partial-fix235)
       src.indexOf('export async function getRegAppList'),
       src.indexOf('export async function getAppMenuList'),
     );
-    expect(regApp).toContain('BaseApiRowsSchema,');
+    expect(regApp).toContain('BaseApiRegAppRowsSchema,'); // dot-2359 typed 6/6
     expect(regApp).not.toContain('BaseApiMenuRowsSchema');
   });
 });
