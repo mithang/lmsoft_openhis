@@ -41,7 +41,7 @@ describe('dot-2117 web-sample baseapi typed rows guard (partial-fix72)', () => {
       {},
     ]);
   });
-  it('SysDepartment/SysUserVO: thiếu id/danh tính bị bỏ, không bịa, nullable giữ null', () => {
+  it('SysDepartment lọc thiếu id; SysUserVO strict từ dot-2285 (không lọc lặng/nullable)', () => {
     expect(SysDepartmentRowsSchema.parse([
       { id: 'd1', name: {} }, { name: 'Thieu id' }, { id: 2 }, null,
       { id: 'd2', name: 'Khoa nhi', extra: 'giu' },
@@ -49,14 +49,23 @@ describe('dot-2117 web-sample baseapi typed rows guard (partial-fix72)', () => {
       expect.objectContaining({ id: 'd1', name: null }),
       expect.objectContaining({ id: 'd2', name: 'Khoa nhi', extra: 'giu' }),
     ]);
-    const users = SysUserVORowsSchema.nullable().optional();
-    expect(users.parse(null)).toBeNull();
-    expect(users.parse(undefined)).toBeUndefined();
-    expect(users.parse([
+    // dot-2285: rows SysUserVO luôn List đúng slice theo spec
+    // SysUserController — dòng thiếu danh tính/dòng rác/null
+    // fail-closed thay lọc lặng, guard field nullable giữ nguyên.
+    expect(SysUserVORowsSchema.parse([
       { id: 'u1', topOrganizeId: 'o1', account: '000000', gh: 123 },
-      { id: 'u2', account: 'thieu-org' },
-      'x',
     ])).toEqual([expect.objectContaining({ account: '000000', gh: '123' })]);
+    for (const bad of [
+      null,
+      undefined,
+      [
+        { id: 'u1', topOrganizeId: 'o1', account: '000000' },
+        { id: 'u2', account: 'thieu-org' },
+      ],
+      [{ id: 'u1', topOrganizeId: 'o1', account: '000000' }, 'x'],
+    ]) {
+      expect(SysUserVORowsSchema.safeParse(bad).success).toBe(false);
+    }
   });
   it('data không phải mảng fail-closed, mảng rỗng giữ rỗng', () => {
     for (const schema of [DrugUsageRowsSchema, SysOrgVoRowsSchema, SysDepartmentRowsSchema]) {
