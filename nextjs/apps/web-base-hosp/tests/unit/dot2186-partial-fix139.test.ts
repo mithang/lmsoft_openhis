@@ -19,8 +19,8 @@ import { sysDictionaryPageState } from '@/lib/sys-dictionary-page';
  * data=slice(start,start+pageSize), count=data.length,
  * totalPages=max(1,ceil(total/pageSize)); dòng loại
  * groupSummaries {type trim khác rỗng, itemCount safe-integer>=0},
- * dòng mục SysItemDetailSchema name string|null, code
- * string|số hữu hạn|null, zt string|số hữu hạn|bool|null.
+ * dòng mục SysItemDetailSchema name/code/zt reqStr
+ * (dot-2229 field-level; trước name/code/zt lỏng null|số|bool).
  * Trước (dot-2107): lọc lặng dòng rác + Math.max/lùi total +
  * suy lại totalPages + ẩn typeCount/itemCount hỏng.
  * Payload đúng spec dựng bằng chính paginateRows/groupSummaries/
@@ -47,8 +47,8 @@ const groupPayload = (page: number, pageSize = 15, groups: DictionaryGroup[] = G
 
 const ITEMS = [
   { name: 'Bình thường', code: '000001', zt: '1' },
-  { name: null, code: 2, zt: 1 },
-  { name: 'Cao', code: null, zt: true },
+  { name: 'Thấp', code: '000002', zt: '1' },
+  { name: 'Cao', code: '000003', zt: '1' },
 ];
 const itemPayload = (page: number, pageSize = 15, items: unknown[] = ITEMS) => ({
   ok: true,
@@ -75,7 +75,7 @@ describe('sysDictionaryPageState — payload đúng spec giữ nguyên', () => {
     expect(last?.rows[0]).toEqual({ type: 'TYPE_15', itemCount: 0 });
   });
 
-  it('mức mục: name null / code+zt số / zt bool giữ nguyên', () => {
+  it('mức mục: name/code/zt chuỗi reqStr giữ nguyên (dot-2229)', () => {
     const st = sysDictionaryPageState(itemPayload(1), 1, 15, 'XT_YP_TSSX');
     expect(st).toMatchObject({ total: 3, count: 3, totalPages: 1 });
     expect(st?.rows).toEqual(ITEMS);
@@ -168,6 +168,11 @@ describe('sysDictionaryPageState — lệch spec fail-closed (null), không lọ
       { name: 'Mục', code: Number.NaN, zt: '1' },
       { name: 'Mục', code: '1', zt: { x: 1 } },
       { name: 'Mục', code: '1', zt: Number.POSITIVE_INFINITY },
+      // dot-2229: hình dạng lỏng cũ (null/số/bool/thiếu/trắng) fail.
+      { name: null, code: 2, zt: 1 },
+      { name: 'Cao', code: null, zt: true },
+      { name: '  ', code: '1', zt: '1' },
+      { name: 'Mục', code: '1' },
     ]) {
       const payload = itemPayload(1, 15, [ITEMS[0], bad]);
       expect(sysDictionaryPageState(payload, 1, 15, 'XT_YP_TSSX')).toBeNull();

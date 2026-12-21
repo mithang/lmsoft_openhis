@@ -356,9 +356,32 @@ export function catalogError(e: unknown, label: string): NextResponse {
 
 /* ---- Từ điển dùng chung — dot-127 (#140, copy mẫu PDS dot-121 #133) ---- */
 
-/** 1 mục từ điển — probe dot-127: {name:"Tap doan", code:"001", zt:"1"}. */
+// dot-2229 (verify221 partial-fix181, đóng residual field-level
+// optStr/looseCode/looseStr của SysItemDetail; tiền lệ dot-2221
+// notice, dot-2223 ward-bed, dot-2225 users, dot-2227
+// ChargeCategory): đối chiếu spec .NET trực tiếp —
+// GetItemDetailsListAsync (SystemController.cs:99-107) ->
+// SysConfigDmnService.GetItemDetailsList (cs:256-272): mục lấy từ
+// SysItemsDetailEntity (SysManage) lọc `zt == "1"` + OrganizeId
+// thuộc {"*", orgId}, projection {Name, Code, zt} Adapt sang
+// SysItemDetailVO. Entity nguồn: Name/Code đều [Required] +
+// Nullable:False (SysItemsDetailEntity.cs:53-69) -> reqStr; zt bị
+// lọc đúng "1" ở service -> reqStr (mẫu zt dot-2223). VO đích khai
+// string? (SysItemDetailVO.cs:20-22) chỉ là kiểu chứa, không tạo
+// null từ cột NOT NULL/điều kiện lọc. Trước đây name qua optStr
+// (số ép thành chuỗi giả, null/thiếu/trắng/sai kiểu nuốt thành
+// null), code qua looseCode (số giữ nguyên), zt qua looseStr
+// (số/bool giữ nguyên) — BFF tu-dien trả 200 mục thiếu tên/mã/
+// trạng thái giả. Nay fail-closed ở schema (fetchSysItems ném ->
+// route tu-dien 502 tường minh); items [] rỗng thật (dot-2200) và
+// type trailing-space giữ nguyên.
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+
+/** 1 mục từ điển — probe dot-127: {name:"Tap doan", code:"001", zt:"1"} (field-level dot-2229). */
 export const SysItemDetailSchema = z
-  .object({ name: optStr, code: looseCode, zt: looseStr })
+  .object({ name: reqStr, code: reqStr, zt: reqStr })
   .passthrough();
 export type SysItemDetail = z.infer<typeof SysItemDetailSchema>;
 

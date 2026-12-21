@@ -36,13 +36,13 @@ const SAMPLE: SysItemGroup[] = [
     ],
   },
   { type: 'BloodCompClassifi', items: [] },
-  { type: 'YB_DLBM ', items: [{ name: null, code: 1, zt: 1 }] },
+  { type: 'YB_DLBM ', items: [{ name: 'Muc YB', code: '1', zt: '1' }] },
   { type: '  ', items: [{ name: 'bo', code: 'x', zt: '1' }] },
   { type: 'EmptyItems', items: [] },
 ];
 
 describe('catalog.ts — schema/envelope từ điển dot-127', () => {
-  it('SysItemGroupSchema parse dòng thật, kể cả name null / code+zt số', () => {
+  it('SysItemGroupSchema parse dòng thật (dot-2229: name/code/zt reqStr)', () => {
     for (const row of SAMPLE) expect(SysItemGroupSchema.parse(row).type).toBe(row.type);
     expect(SysItemGroupSchema.parse(SAMPLE[0]).items[0]).toMatchObject({
       name: 'Tap doan',
