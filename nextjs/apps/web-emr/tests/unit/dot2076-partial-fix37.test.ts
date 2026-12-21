@@ -27,7 +27,8 @@ describe('dot-2076 emr optBool + inline nullable guard', () => {
   it('EmrPaged rác fail-closed (dot-2220); html không phải chuỗi fail-closed (dot-2267 đảo dot-2076)', () => {
     expect(EmrPagedSchema.safeParse({ rows: [{ a: 1 }], total: Infinity, page: {}, records: '3' }).success)
       .toBe(false);
-    expect(EmrRecordContentSchema.parse({ html: '<p>x</p>', meta: {} }).html).toBe('<p>x</p>');
+    // dot-2269: meta du 22 khoa MetaOf (rong nay fail-closed)
+    expect(EmrRecordContentSchema.parse({ html: '<p>x</p>', meta: { id: 'r1', blid: 'b1', zyh: '01000', blmc: null, blbt: null, bllx: '1', mbId: null, blzt: 0, blrq: null, ysgh: null, ysxm: null, parentId: null, isParent: 0, planStu: null, doctype: 'html', creatorCode: '000000', createTime: '2026-12-15T10:00:00', lastModifierCode: null, lastModifyTime: null, blxtmc_yj: null, isLock: null, lockUserCode: null } }).html).toBe('<p>x</p>');
     expect(EmrRecordContentSchema.safeParse({ html: {}, meta: {} }).success).toBe(false);
     expect(EmrRecordContentSchema.safeParse({ html: true, meta: {} }).success).toBe(false);
   });

@@ -209,11 +209,64 @@ export const EmrRowsSchema = pagedRows;
  *   (ApiControllerBase.cs:166, không IgnoreNull) nên mọi khóa trên
  *   luôn có mặt; thiếu khóa/null ở html/meta/template là lệch spec,
  *   ném lỗi để BFF trả 502 thay văn bản rỗng giả (client nạp '' vào
- *   trình soạn có nguy cơ ghi đè). {} rỗng vẫn qua — chưa siết
- *   field-level meta/template.
+ *   trình soạn có nguy cơ ghi đè). dot-2269 siết field-level meta
+ *   (EmrRecordMetaSchema dưới); template {} vẫn qua — entity
+ *   bl_mblb chưa rà [Required] từng field.
  */
+
+/**
+ * dot-2269: field-level meta (residual dot-2267, meta {} còn qua).
+ * Spec .NET trực tiếp: MetaOf (EmrController.cs:457-486) là
+ * anonymous object tập khóa CỐ ĐỊNH 22 khóa, serialize mặc định
+ * JsonConvert.SerializeObject (ApiControllerBase.cs:166, không
+ * IgnoreNull, không ContractResolver — converter ngày chỉ cho
+ * deserialize, ViDateTimeJsonConverter.cs:25-31) nên mọi khóa
+ * luôn có mặt, thiếu khóa là lệch spec. Kiểu theo
+ * ZymeddocsrelationEntity.cs + medicalRecordVO.cs:21/28/29:
+ * - id string khóa chính (IsPrimaryKey), blid=rel.blId khớp
+ *   RequireRelation (446-455: Require(blid) IsNullOrWhiteSpace
+ *   ném, FindEntity blId==blid) nên chuỗi không rỗng;
+ *   createTime DateTime không nullable -> chuỗi ISO luôn.
+ * - blzt/isParent/isLock int? -> số nguyên hoặc null;
+ *   blrq/lastModifyTime DateTime? -> chuỗi hoặc null.
+ * - còn lại string (zyh/blmc/blbt/bllx/mbId/ysgh/ysxm/parentId/
+ *   planStu/doctype/creatorCode/lastModifierCode/blxtmc_yj/
+ *   lockUserCode) nullable: null rỗng thật giữ nguyên, sai kiểu
+ *   (số/object/mảng/bool) là lệch spec, fail-closed thay
+ *   DetailList hiện meta rỗng/rác giả. Khóa thừa passthrough.
+ */
+const metaStr = z.string().nullable();
+const metaInt = z.number().int().nullable();
+export const EmrRecordMetaSchema = z
+  .object({
+    id: z.string(),
+    blid: z.string().min(1),
+    zyh: metaStr,
+    blmc: metaStr,
+    blbt: metaStr,
+    bllx: metaStr,
+    mbId: metaStr,
+    blzt: metaInt,
+    blrq: metaStr,
+    ysgh: metaStr,
+    ysxm: metaStr,
+    parentId: metaStr,
+    isParent: metaInt,
+    planStu: metaStr,
+    doctype: metaStr,
+    creatorCode: metaStr,
+    createTime: z.string(),
+    lastModifierCode: metaStr,
+    lastModifyTime: metaStr,
+    blxtmc_yj: metaStr,
+    isLock: metaInt,
+    lockUserCode: metaStr,
+  })
+  .passthrough();
+export type EmrRecordMeta = z.infer<typeof EmrRecordMetaSchema>;
+
 export const EmrRecordContentSchema = z
-  .object({ html: z.string(), meta: EmrRowSchema })
+  .object({ html: z.string(), meta: EmrRecordMetaSchema })
   .passthrough();
 export type EmrRecordContent = z.infer<typeof EmrRecordContentSchema>;
 export const EmrTemplateContentSchema = z
@@ -447,8 +500,9 @@ export const getOutRecordTree = (mzh: string, ctx: EmrCallContext) => rows('GetO
 // dot-2267: GetRecordMeta resp.data=MetaOf(...) luôn object
 // (EmrController.cs:489-497 + RequireRelation ném khi thiếu rel)
 // — không qua row() nullable nữa; null là lệch spec.
+// dot-2269: siết field-level 22 khóa cố định MetaOf.
 export const getRecordMeta = (blid: string, bllx: string, zyh: string | undefined, ctx: EmrCallContext) =>
-  callEmr('GetRecordMeta', { blid, bllx, zyh }, ctx, EmrRowSchema);
+  callEmr('GetRecordMeta', { blid, bllx, zyh }, ctx, EmrRecordMetaSchema);
 /** Đọc file gốc dùng chung, KHÔNG side-effect khóa/backup như web gốc (contract). */
 export const getRecordContent = (blid: string, bllx: string, zyh: string, ctx: EmrCallContext) =>
   callEmr('GetRecordContent', { blid, bllx, zyh }, ctx, EmrRecordContentSchema);
