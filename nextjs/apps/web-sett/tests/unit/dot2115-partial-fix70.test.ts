@@ -1,27 +1,33 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BaseApiRowsSchema } from '@/lib/baseapi';
+import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
 
-// dot-2115 (partial-fix70): GetMenuList/GetRegAppList còn mảng object-rỗng
-// passthrough trần — 1 dòng rác vỡ cả danh sách; backend trả
-// List<VO/entity> object (HIS.BaseAPI SystemController/
-// OrgServiceController), mẫu pagedRows dot-2108/2114.
-describe('dot-2115 web-sett baseapi rows guard (partial-fix70)', () => {
-  it('lọc dòng rác, giữ dòng object thật, không mảng fail-closed', () => {
-    expect(BaseApiRowsSchema.parse([{ id: '1' }, null, 5, 'x', [1], true, { id: '2' }]))
+// dot-2115 (partial-fix70) đảo dot-2242 (partial-fix194): spec .NET
+// GetMenuList List<SysModuleVO> Data=null+SUCCESS là rỗng thật
+// (SystemController.cs:45,52); GetRegAppList List<AuthAppVO>
+// không nhánh null (cs:148). Dòng rác fail-closed, không lọc lặng.
+describe('dot-2115/2242 web-sett baseapi rows fail-closed (partial-fix194)', () => {
+  it('giữ dòng object thật + rỗng thật, dòng rác/không mảng fail-closed', () => {
+    expect(BaseApiRowsSchema.parse([{ id: '1' }, { id: '2' }]))
       .toEqual([{ id: '1' }, { id: '2' }]);
     expect(BaseApiRowsSchema.parse([])).toEqual([]);
-    for (const bad of [null, undefined, {}, 'x', 5]) {
+    for (const bad of [[{ id: '1' }, null], [5], ['x'], [[1]], [true], null, undefined, {}, 'x', 5]) {
       expect(BaseApiRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
     }
   });
-  it('bản nullable giữ null, vẫn lọc dòng rác', () => {
+  it('menu null -> [] rỗng thật, dòng rác vẫn fail; nullable caller giữ null', () => {
+    expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
+    expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
+    expect(BaseApiMenuRowsSchema.parse([{ id: '1' }])).toEqual([{ id: '1' }]);
+    expect(BaseApiMenuRowsSchema.safeParse([null, { a: 1 }]).success).toBe(false);
     expect(BaseApiRowsSchema.nullable().parse(null)).toBeNull();
-    expect(BaseApiRowsSchema.nullable().parse([null, { a: 1 }])).toEqual([{ a: 1 }]);
+    expect(BaseApiRowsSchema.nullable().safeParse([null, { a: 1 }]).success).toBe(false);
   });
-  it('baseapi không còn mảng object-rỗng passthrough trần', () => {
+  it('baseapi không còn lọc lặng/passthrough trần', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
     expect(src).not.toContain('z.array(z.object({}).passthrough())');
+    expect(src).not.toContain('rows.filter(');
+    expect(src).toContain('z.array(z.record(z.string(), z.unknown()))');
   });
 });

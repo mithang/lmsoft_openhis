@@ -10,9 +10,11 @@ import { baseApiTypedRows } from '@/lib/baseapi';
 // dot-2119 (partial-fix74): spec .NET BaseDataController GetChargeItemPage
 // PageResponseRow<List<SysChargeItemVO>> (rows); OrgServiceController
 // List<SysDepartmentEntity/SysWardVEntity/SysDepartmentWardRelationVO>.
+// dot-2242: phan admin-ops qua baseApiTypedRows da dao fail-closed;
+// typedRows ChargeItem (manage-api) van loc lang = residual vong rieng.
 // settapi tien/don GIU NGUYEN cho user/vendor, khong cham vong nay.
-describe('dot-2119 web-sett typed rows guard ngoai BaseAPI (partial-fix74)', () => {
-  it('ChargeItem rows + admin-ops: loc dong rac, nullable giu null', () => {
+describe('dot-2119/2242 web-sett typed rows (partial-fix74/194)', () => {
+  it('ChargeItem residual loc lang; admin-ops fail-closed, nullable giu null', () => {
     const pageRows = typedRows(ChargeItemSchema).nullable().optional();
     expect(pageRows.parse(null)).toBeNull();
     expect(pageRows.parse([{ sfxmCode: 'A1', dj: 1000 }, null, 'x']))
@@ -20,16 +22,19 @@ describe('dot-2119 web-sett typed rows guard ngoai BaseAPI (partial-fix74)', () 
     for (const schema of [DepartmentSchema, PatiAreaSchema, WardDeptRelationSchema] as Array<Parameters<typeof baseApiTypedRows>[0]>) {
       const rows = baseApiTypedRows(schema).nullable();
       expect(rows.parse(null)).toBeNull();
-      expect(rows.parse([{}, null, 5, 'x'])).toHaveLength(1);
+      expect(rows.parse([{}])).toHaveLength(1);
+      expect(rows.safeParse([{}, null]).success).toBe(false);
+      expect(rows.safeParse([5]).success).toBe(false);
       expect(rows.parse([])).toEqual([]);
       expect(rows.safeParse([null, 5]).success).toBe(false);
       expect(rows.safeParse({}).success).toBe(false);
     }
     expect(baseApiTypedRows(DepartmentSchema).parse([
-      { id: 'd1', code: 'KS01', name: {} }, null,
+      { id: 'd1', code: 'KS01', name: {} },
     ])).toEqual([expect.objectContaining({ id: 'd1', code: 'KS01', name: null })]);
+    expect(baseApiTypedRows(DepartmentSchema).safeParse([{ id: 'd1' }, null]).success).toBe(false);
   });
-  it('manage-api/admin-ops khong con z.array strict da guard, settapi giu nguyen', () => {
+  it('manage-api residual giu loc, admin-ops qua baseApiTypedRows, settapi giu nguyen', () => {
     const manage = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
     expect(manage).not.toContain('z.array(rowSchema)');
     const admin = readFileSync(join(process.cwd(), 'src/lib/admin-ops.ts'), 'utf8');

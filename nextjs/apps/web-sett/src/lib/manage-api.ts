@@ -173,8 +173,10 @@ export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
 
 // dot-2119: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi
-// baseApiTypedRows (dot-2117) đã lọc dòng rác cho BaseAPI. Spec
+// null/số/chuỗi/mảng lồng ném vỡ cả danh sách.
+// RESIDUAL dot-2242: typedRows này (ChargeItem ngoài BaseAPI) vẫn
+// lọc lặng — baseApiTypedRows BaseAPI đã đảo fail-closed dot-2242,
+// typedRows cần vòng riêng (gần schema tiền Sett, chờ quyết định). Spec
 // backend các endpoint dưới đều List<Entity/VO> (xem comment từng
 // chỗ gọi) — dòng hợp lệ giữ nguyên output schema cũ, dòng rác bị
 // bỏ, không bịa danh tính; data không phải mảng vẫn fail-closed,
