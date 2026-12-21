@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
-import { BaseApiMenuRowsSchema, baseApiTypedRows } from '@/lib/baseapi';
+import { AuthAppRowSchema, BaseApiMenuRowsSchema, baseApiTypedRows } from '@/lib/baseapi';
 import {
   CashPaySchema,
   DepartSchema,
@@ -60,8 +59,9 @@ const CATALOG_SCHEMAS = [
   baseApiTypedRows(CashPaySchema),
   baseApiTypedRows(SysItemSchema),
   baseApiTypedRows(FailedCodeMessageSchema),
-  // /api/applications GetRegAppList: row passthrough như route.
-  baseApiTypedRows(z.object({}).passthrough()),
+  // /api/applications GetRegAppList: dot-2352 schema typed
+  // AuthAppVO như route (trước là object-rỗng passthrough).
+  baseApiTypedRows(AuthAppRowSchema),
 ];
 
 describe('dot-2282 web-base-web fetchCatalog Data=null fail-closed (verify274)', () => {

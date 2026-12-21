@@ -76,7 +76,8 @@ import { getServiceToken } from './user-token';
 // (13 endpoint List SUCCESS vô điều kiện, không nhánh null như
 // menu; GetSysUserPage rows đã đóng ở dot-2276 dưới); không siết
 // tầng field ngoài rowSchema.
-export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
+// (dot-2352: record lỏng đã gỡ hẳn khi caller cuối
+// GetRegAppList khóa schema typed — xem dưới.)
 
 // dot-2239: riêng menu, CẢ HAI endpoint base-web dùng đều trả
 // Data = list != null ? list.Adapt<List<SysModuleVO>>() : null với
@@ -86,7 +87,7 @@ export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 // overload appId; cs:189,207,237 overload org), tức null là rỗng
 // thật theo spec, không phải lỗi. Trước đây null ném vỡ thành lỗi
 // giả; nay null -> [], dòng rác vẫn fail. GetRegAppList không có
-// nhánh null nên giữ mảng strict trên.
+// nhánh null nên mảng strict typed riêng ở dot-2352 dưới đây.
 // dot-2337 (verify329 partial-fix289, mirror web-base-hosp
 // dot-2336 / mobile dot-2335): menu còn record lỏng — dòng
 // {}/thiếu/trắng/sai kiểu lọt thành "N mục menu" giả ở
@@ -139,6 +140,45 @@ export const BaseApiMenuRowsSchema = z
   .array(SysModuleRowSchema)
   .nullable()
   .transform((rows) => rows ?? []);
+
+// dot-2352 (verify344 partial-fix304, mirror web-or dot-2348 /
+// web-herp dot-2350 / web-base-hosp dot-2351): GetRegAppList còn
+// HAI đường lỏng cùng endpoint ở portal này — svc getRegAppList
+// (consumer trang chủ allSettled + /api/connection-status chỉ
+// đọc .length) và catalog GET /api/applications (object-rỗng
+// passthrough rồi normalizeRegApp) nên dòng {}/thiếu danh
+// tính/sai kiểu thành "N ứng dụng"/dòng rỗng giả. Spec trực
+// tiếp: SystemController.cs GetRegAppListAsync cs:147-152
+// SUCCESS vô điều kiện Data=data; AppManageDmnService
+// .GetRegAppList cs:29-33 GetByWhere(zt='1')
+// Adapt<List<AuthAppVO>> -> rỗng thật [], Data=null KHÔNG
+// genuine empty (khác menu dot-2337). AuthAppVO 6 field:
+// AuthId/AppId/AppName/Domain string? Nullable:False, Host
+// string? Nullable:True, AuthType int? Nullable:True;
+// SysAuthAppEntity AuthId PK, AppId/AppName/Domain [Required]
+// string non-nullable, Host string, AuthType int?. Probe
+// SELECT read-only kế thừa dot-2348/2350/2351 dbo.Sys_Auth_App
+// 16 dòng, 12 zt='1': cột NOT NULL AuthId/AppId/AppName/Domain,
+// Host/AuthType YES nullable; zt='1' AuthId/AppId/AppName
+// null/trắng 0/12 nhưng Domain trắng 8/12 + Host trắng 12/12,
+// AuthType null 0/12 giá trị 1..2 -> authId/appId/appName
+// reqStr non-blank, domain string bắt buộc có mặt (trắng hợp
+// lệ thật), host strictNullable, authType Int32 nullable
+// (không siết enum 1/2, cột int legacy), passthrough.
+const regAppReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field ứng dụng bắt buộc không được trắng');
+export const AuthAppRowSchema = z
+  .object({
+    authId: regAppReqStr,
+    appId: regAppReqStr,
+    appName: regAppReqStr,
+    domain: z.string(),
+    host: z.string().nullable().optional(),
+    authType: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+  })
+  .passthrough();
+export const BaseApiRegAppRowsSchema = z.array(AuthAppRowSchema);
 
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
@@ -430,14 +470,9 @@ export async function getMenuList(operator: SvcOperatorContext) {
   return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema, auth);
 }
 
-/**
- * Danh sách ứng dụng đã đăng ký — JWT-gated, chỉ dùng để PROBE.
- * AuthAppVO chưa có schema trong @his-next/shared-types (chưa kiểm chứng field)
- * nên validate data passthrough; khi mở khóa mới đối chiếu field thật với
- * Base.Domain rồi thêm schema.
- */
+/** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, schema typed AuthAppVO dot-2352. */
 export async function getRegAppList(operator?: SvcOperatorContext | null) {
-  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRowsSchema, await svcAuth(operator));
+  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRegAppRowsSchema, await svcAuth(operator));
 }
 
 /** Menu theo ứng dụng (GetAppMenuList) — JWT-gated, chỉ dùng để PROBE. */
