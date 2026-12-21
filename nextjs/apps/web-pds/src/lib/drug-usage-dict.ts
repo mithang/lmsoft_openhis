@@ -134,3 +134,48 @@ export function paginate<T>(rows: T[], page: number, rowsPerPage: number): { pag
     totalPages,
   };
 }
+
+/** Trang từ điển thuốc từ BFF (dot-2130, residual PDS của dot-2129):
+ * spec route /api/drug-usage trả data {rows,total,page,records},
+ * /api/drug-formulations thêm totalPages (số nguyên, records=total).
+ * Component PDS trước đây chỉ kiểm !json.data rồi set thẳng nên rows
+ * không phải mảng/null từng vỡ render (rows.length/map), total
+ * âm-thập phân-chuỗi hiện thô "Tổng -3"/"Trang 1/2.5", HTTP lỗi kèm
+ * ok:true vẫn báo tải được — mẫu EMR/OR dot-2129 (CIS dot-1619 +
+ * medicinePageState dot-2105). Sai shape -> null để component hiện
+ * lỗi, không báo rỗng giả. */
+export interface DrugDictPage<T> {
+  rows: T[];
+  total: number;
+  page: number;
+  records: number;
+  totalPages: number;
+}
+
+export function drugDictPageState<T>(
+  data: unknown,
+  requestedPage: unknown,
+  rowsPerPage = 10,
+): DrugDictPage<T> | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const d = data as Record<string, unknown>;
+  if (!Array.isArray(d.rows)) return null;
+  const rows = d.rows.filter(
+    (r): r is T => r !== null && typeof r === 'object' && !Array.isArray(r),
+  );
+  const safeInt = (v: unknown, min: number): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
+  const size = safeInt(rowsPerPage, 1) ?? 10;
+  const validTotal = safeInt(d.total, 0);
+  const total = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
+  const totalPages = Math.max(1, Math.ceil(total / size));
+  const wanted = safeInt(d.page, 1) ?? safeInt(requestedPage, 1) ?? 1;
+  const validRecords = safeInt(d.records, 0);
+  return {
+    rows,
+    total,
+    page: Math.min(wanted, totalPages),
+    records: validRecords !== null ? Math.max(validRecords, rows.length) : total,
+    totalPages,
+  };
+}
