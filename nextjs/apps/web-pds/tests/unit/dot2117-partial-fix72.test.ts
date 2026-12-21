@@ -53,13 +53,23 @@ describe('dot-2117/2241 web-pds baseapi typed rows fail-closed', () => {
     expect(SysOrgVoRowsSchema.safeParse([[1]]).success).toBe(false);
   });
   it('SysDepartment/SysUserVO: thiếu id/danh tính fail, không bịa, nullable giữ null', () => {
+    // dot-2311: fixture đủ field NOT NULL theo spec entity
+    // (trước {id,name:{}} qua nhờ nullableStr nuốt sai kiểu
+    // thành null — nay name sai kiểu/thiếu field bắt buộc
+    // phải fail tường minh).
+    const dept = {
+      id: 'd1', code: 'KS01', name: 'Khoa nhi',
+      organizeId: 'o1', topOrganizeId: 'o1', zt: '1',
+      mzzybz: 0, yjbz: true, parentId: null,
+    };
     expect(SysDepartmentRowsSchema.parse([
-      { id: 'd1', name: {} },
-      { id: 'd2', name: 'Khoa nhi', extra: 'giu' },
+      dept,
+      { ...dept, id: 'd2', extra: 'giu' },
     ])).toEqual([
-      expect.objectContaining({ id: 'd1', name: null }),
+      expect.objectContaining({ id: 'd1', parentId: null }),
       expect.objectContaining({ id: 'd2', name: 'Khoa nhi', extra: 'giu' }),
     ]);
+    expect(SysDepartmentRowsSchema.safeParse([{ ...dept, name: {} }]).success).toBe(false);
     for (const bad of [[{ name: 'Thieu id' }], [{ id: 2 }], [null]]) {
       expect(SysDepartmentRowsSchema.safeParse(bad).success).toBe(false);
     }
