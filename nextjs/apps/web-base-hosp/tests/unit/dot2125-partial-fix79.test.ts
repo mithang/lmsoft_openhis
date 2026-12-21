@@ -6,7 +6,7 @@ import { BaseRowsSchema, BaseRowSchema } from '@/lib/base-api';
 // 'any' (z.unknown passthrough) du spec BaseController .NET tra
 // List<Node>/IList<entity> — dong null/rac lot thang crash render
 // cay/luoi, data khong phai mang cung lot. Doi 'rows'
-// (BaseRowsSchema dot-2114 loc dong object that, non-array
+// (BaseRowsSchema dot-2114, dot-2182 fail-closed dong object/non-array
 // fail-closed); object don {image}/{valid}/{orgId,...} -> 'row'.
 // BHYT Yb*/Gzyb*, Report tree, gia, xls giu 'any' (khong dung).
 describe('dot-2125 base-hosp any-list -> rows/row (partial-fix79)', () => {
@@ -49,10 +49,13 @@ describe('dot-2125 base-hosp any-list -> rows/row (partial-fix79)', () => {
     expect(BASE_WRITE_ACTIONS.Staff_OutpatientExport).toBe('any');
   });
 
-  it('rows loc dong rac giu dong that, non-array fail-closed; row nhan object/null', () => {
-    expect(
+  it('rows dong rac fail-closed (dot-2182), dong that giu, non-array fail; row object/null', () => {
+    expect(BaseRowsSchema.parse([{ id: '1', text: 'A' }])).toEqual([
+      { id: '1', text: 'A' },
+    ]);
+    expect(() =>
       BaseRowsSchema.parse([{ id: '1', text: 'A' }, null, 7, 'x', [1]]),
-    ).toEqual([{ id: '1', text: 'A' }]);
+    ).toThrow();
     expect(BaseRowsSchema.parse([])).toEqual([]);
     for (const bad of [null, {}, 'x', 5]) {
       expect(() => BaseRowsSchema.parse(bad), String(bad)).toThrow();

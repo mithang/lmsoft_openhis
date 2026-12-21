@@ -32,8 +32,9 @@ describe('dot-2076 base-hosp optBool + inline nullable guard', () => {
     expect(HisDoctorSchema.parse({ RYDM: 42, RYXM: 'BS A', RYLXDH: {} }))
       .toMatchObject({ RYDM: '42', RYXM: 'BS A', RYLXDH: null });
   });
-  it('BasePaged total/page/records rác lùi fallback', () => {
-    expect(BasePagedSchema.parse({ rows: [{ a: 1 }, { a: 2 }], total: {}, page: -1, records: Infinity }))
-      .toMatchObject({ total: 2, page: 1, records: 2 });
+  it('BasePaged total/page/records rác fail-closed (dot-2182)', () => {
+    expect(() =>
+      BasePagedSchema.parse({ rows: [{ a: 1 }, { a: 2 }], total: {}, page: -1, records: Infinity }),
+    ).toThrow();
   });
 });
