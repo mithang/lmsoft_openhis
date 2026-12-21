@@ -38,6 +38,38 @@ export const ghostCls =
 export const dangerCls =
   'min-h-[40px] rounded border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 disabled:opacity-50';
 
+const MALFORMED_LIST = 'Dữ liệu danh sách trả về không đúng định dạng';
+
+const isRowObject = (v: unknown): v is Row =>
+  !!v && typeof v === 'object' && !Array.isArray(v);
+
+const isSafeCount = (v: unknown, min: number): v is number =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= min;
+
+/**
+ * dot-2220: payload list lệch invariant BFF/.NET (mảng lẫn dòng
+ * null/số/chuỗi/mảng/bool; paged {rows,total,page,records} thiếu/
+ * sai kiểu — Paged() EMR.API luôn đủ 4 khóa int) là lỗi tường
+ * minh, không lọc lặng thành thiếu dòng/rỗng giả/tổng giả như
+ * objectRows dot-2112. Chỉ xét shape list: data mảng (mọi BFF
+ * mảng qua useBff là List<entity|VO>: emr rows(), mau, mrqc-score,
+ * sys-staff) hoặc object có rows kèm total/page/records (paged);
+ * object đơn (main/settlement/pat/form/basy/fee/content…) giữ
+ * nguyên, rỗng thật []/{rows:[],total:0,page:1,records:0} giữ.
+ */
+export function bffListError(res: BffResp | null): string | null {
+  if (!res || res.ok !== true) return null;
+  const d = res.data;
+  if (Array.isArray(d)) return d.every(isRowObject) ? null : MALFORMED_LIST;
+  if (isRowObject(d) && 'rows' in d && ('total' in d || 'page' in d || 'records' in d)) {
+    return Array.isArray(d.rows) && d.rows.every(isRowObject) &&
+      isSafeCount(d.total, 0) && isSafeCount(d.page, 1) && isSafeCount(d.records, 0)
+      ? null
+      : MALFORMED_LIST;
+  }
+  return null;
+}
+
 export function useBff(url: string | null) {
   const [res, setRes] = useState<BffResp | null>(null);
   const [loading, setLoading] = useState(false);
@@ -48,7 +80,12 @@ export function useBff(url: string | null) {
     try {
       const r = await fetch(u);
       const json = (await r.json()) as BffResp;
-      if (seq === seqRef.current) setRes(json);
+      // dot-2220: chặn tại biên fetch để State hiện lỗi tường minh
+      // thay vì rowsOf ném vỡ render / lọc lặng thành rỗng giả.
+      const listError = bffListError(json);
+      if (seq === seqRef.current) {
+        setRes(listError ? { ok: false, error: listError } : json);
+      }
     } catch {
       if (seq === seqRef.current) setRes({ ok: false, error: 'Không gọi được máy chủ' });
     } finally {
@@ -114,30 +151,33 @@ export function Notice({ msg }: { msg: { ok: boolean; text: string } | null }) {
 }
 
 export function rowsOf(res: BffResp | null): Row[] {
-  const d = res?.data;
-  // dot-2112: dòng null/chuỗi/số/mảng lồng crash DataTable/render
-  // (mẫu normalizeGrid dot-2111) — chỉ dòng object thật.
-  const objectRows = (v: unknown): Row[] =>
-    Array.isArray(v)
-      ? (v.filter((r) => !!r && typeof r === 'object' && !Array.isArray(r)) as Row[])
-      : [];
-  if (Array.isArray(d)) return objectRows(d);
-  if (d && typeof d === 'object' && Array.isArray((d as Row).rows)) {
-    return objectRows((d as Row).rows);
+  // Chưa tải (null) / BFF báo lỗi: State hiện loading/lỗi, không
+  // phải rỗng giả. ok:true mà data không phải mảng dòng object
+  // hoặc paged {rows,...} hợp lệ là lệch spec BFF nuôi chỗ gọi
+  // (rows()/paged() EMR.API, mau/mrqc-score/sys-staff mảng) —
+  // ném lỗi tường minh (floating selector bắt thành thông báo;
+  // đường useBff đã chặn trước ở bffListError) thay lọc lặng
+  // objectRows dot-2112 thành thiếu dòng/rỗng giả.
+  if (!res || res.ok !== true) return [];
+  const d = res.data;
+  if (Array.isArray(d) && d.every(isRowObject)) return d;
+  if (isRowObject(d) && Array.isArray(d.rows) && d.rows.every(isRowObject) &&
+    isSafeCount(d.total, 0) && isSafeCount(d.page, 1) && isSafeCount(d.records, 0)) {
+    return d.rows as Row[];
   }
-  return [];
+  throw new Error(MALFORMED_LIST);
 }
 
 export function totalOf(res: BffResp | null): number | undefined {
-  const d = res?.data;
-  // dot-2112: total gốc int >=0 (Pagination.cs records/total) —
-  // typeof number trần hiện "3 / -5", "3 / 2.5", "3 / Infinity".
-  if (
-    d && typeof d === 'object' && !Array.isArray(d) &&
-    typeof (d as Row).total === 'number' &&
-    Number.isSafeInteger((d as Row).total) && ((d as Row).total as number) >= 0
-  ) {
-    return (d as { total: number }).total;
+  if (!res || res.ok !== true) return undefined;
+  const d = res.data;
+  // Mảng thuần không có total phân trang — undefined như cũ.
+  // Paged thì total luôn int an toàn >=0 (Pagination.total);
+  // lệch là lỗi tường minh, không ẩn mẫu số thành tổng giả.
+  if (Array.isArray(d)) return undefined;
+  if (isRowObject(d) && 'rows' in d) {
+    if (isSafeCount(d.total, 0)) return d.total;
+    throw new Error(MALFORMED_LIST);
   }
   return undefined;
 }

@@ -70,10 +70,8 @@ describe('dot-145 — schema parse dữ liệu EMR.API', () => {
     expect(parsed).toEqual({ rows: [{ zyh: '01000' }], total: 7, page: 2, records: 7 });
   });
 
-  it('mảng thuần chuẩn hóa thành paged', () => {
-    const parsed = EmrPagedSchema.parse([{ a: 1 }, { a: 2 }]);
-    expect(parsed.rows).toHaveLength(2);
-    expect(parsed.total).toBe(2);
+  it('mảng thuần fail-closed (dot-2220: Paged() luôn {rows,total,page,records})', () => {
+    expect(EmrPagedSchema.safeParse([{ a: 1 }, { a: 2 }]).success).toBe(false);
   });
 
   it('content html null thành chuỗi rỗng, meta giữ nguyên', () => {
@@ -136,7 +134,14 @@ describe('dot-145 fix verifier — GetToken dedupe song song + retry token inval
         await new Promise((r) => setTimeout(r, 20));
         return jsonRes({ code: 10000, msg: '', data: { token: `tok-${tokenCalls}` } });
       }
-      return jsonRes({ code: 10000, msg: '', data: [] });
+      // dot-2220: GetNursingGrid là paged {rows,total,page,records}
+      // (Paged() gốc), GetNursingPatTree là mảng thuần.
+      return jsonRes({
+        code: 10000, msg: '',
+        data: String(url).includes('GetNursingGrid')
+          ? { rows: [], total: 0, page: 1, records: 0 }
+          : [],
+      });
     });
     const api = await freshApi(fetchMock);
     const [a, b] = await Promise.all([

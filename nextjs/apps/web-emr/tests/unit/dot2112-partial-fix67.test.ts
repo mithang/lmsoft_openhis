@@ -18,15 +18,32 @@ describe('dot-2112 web-emr grid guard (partial-fix67)', () => {
     expect(normalizeGrid({ rows: [], total: 0, page: 1, records: 0 }, id))
       .toEqual({ rows: [], total: 0, page: 1, records: 0 });
   });
-  it('rowsOf lọc dòng rác, totalOf chỉ safe-integer >=0', () => {
-    expect(rowsOf({ ok: true, data: [{ a: 1 }, null, 'x', [1], { b: 2 }] }))
-      .toEqual([{ a: 1 }, { b: 2 }]);
-    expect(rowsOf({ ok: true, data: { rows: [null, { a: 1 }], total: 9 } })).toEqual([{ a: 1 }]);
+  it('rowsOf/totalOf fail-closed (dot-2220 đảo lọc lặng dot-2112)', () => {
+    expect(rowsOf({ ok: true, data: [{ a: 1 }, { b: 2, c: null }] }))
+      .toEqual([{ a: 1 }, { b: 2, c: null }]);
+    expect(rowsOf({
+      ok: true, data: { rows: [{ a: 1 }], total: 9, page: 1, records: 9 },
+    })).toEqual([{ a: 1 }]);
     expect(rowsOf(null)).toEqual([]);
-    expect(totalOf({ ok: true, data: { rows: [], total: 9 } })).toBe(9);
-    expect(totalOf({ ok: true, data: { total: 0 } })).toBe(0);
+    expect(rowsOf({ ok: false, error: 'lỗi thật' })).toEqual([]);
+    for (const bad of [
+      [{ a: 1 }, null], ['x'], [[1]], [true],
+      { rows: [null, { a: 1 }], total: 9, page: 1, records: 9 },
+      { rows: [{ a: 1 }], total: 9 },
+      null, 'x', 5, {},
+    ]) {
+      expect(() => rowsOf({ ok: true, data: bad }), JSON.stringify(bad))
+        .toThrow('không đúng định dạng');
+    }
+    expect(totalOf({
+      ok: true, data: { rows: [], total: 9, page: 1, records: 9 },
+    })).toBe(9);
+    expect(totalOf({ ok: true, data: [] })).toBeUndefined();
+    expect(totalOf(null)).toBeUndefined();
     for (const bad of [-5, 2.5, Number.POSITIVE_INFINITY, 1e21, '9', null]) {
-      expect(totalOf({ ok: true, data: { total: bad } })).toBeUndefined();
+      expect(() => totalOf({
+        ok: true, data: { rows: [], total: bad, page: 1, records: 0 },
+      })).toThrow('không đúng định dạng');
     }
   });
 });
