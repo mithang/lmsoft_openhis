@@ -144,38 +144,53 @@ export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
 // vẫn BLOCKED-NO-API).
 // ---------------------------------------------------------------------------
 
-// dot-2074: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
-// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
-// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
-const optNum = z
-  .unknown()
-  .optional()
-  .transform((v): number | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'number' && Number.isFinite(v)
-        ? v
-        : null,
-  );
+// dot-2273 (partial-fix225, đóng residual field-level dot-2218;
+// mẫu web-base-hosp dot-2265/2272 cùng VO/endpoint): spec .NET
+// trực tiếp — SysChargeItemVO (NewtouchHIS.Base.Domain) sfxmId
+// int, sfxmCode/sfxmmc/sfdlCode/py/dw/zfxz/mzzybz/sfbz [Required]
+// string Nullable:False, dj/zfbl decimal [Required] (zfbl âm hợp
+// lệ theo VO, 0 thật giữ), ybdm/gg/sccj string? Nullable:True,
+// dllx string? (LEFT JOIN c.Name trong ChargeItemService.
+// GetChargeItemPage, where zt="1" + sfdlCode!="18" + join category
+// loại TCM/WM/cl, chiếu từng field). Probe read-only toàn tập
+// superset reachable (NewtouchHIS_Base.dbo.xt_sfxm zt='1' mọi
+// OrganizeId, 5854 dòng; endpoint còn lọc org/keyword/join nên
+// subset hẹp hơn): sfxmId/dj/zfbl null = 0 (dj=0 thật 339 dòng),
+// sfxmCode/sfxmmc/sfdlCode/py/zfxz/mzzybz/sfbz null/trắng = 0,
+// chỉ dw trắng thật 386/5854. Nay reqStr/reqInt/reqNum cho field
+// đã chứng minh, dw/ybdm/gg/sccj/dllx strictNullableStr (null/
+// thiếu giữ, sai kiểu fail-closed thay ép chuỗi/nuốt null của
+// nullableStr/optNum cũ). Payload lệch spec ném ở schema → route
+// /api/mau-phi 502 tường minh thay 200 dòng thiếu mã/tên/giá giả.
+// HisDoctor giữ nullableStr cũ (entity không [Required], RYLXDH
+// null thật) — không siết.
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+const reqInt = z.number().int().min(-2147483648).max(2147483647);
+const reqNum = z.number().finite();
+const strictNullableStr = z.string().nullable().optional();
 
-/** 1 hạng mục thu phí — SysChargeItemVO, GetChargeItemPage (total 23949). */
+/** 1 hạng mục thu phí — SysChargeItemVO, GetChargeItemPage (field-level dot-2273). */
 export const ChargeItemSchema = z
   .object({
-    sfxmId: optNum,
-    sfxmCode: nullableStr,
-    sfxmmc: nullableStr,
-    sfdlCode: nullableStr,
-    py: nullableStr,
-    dw: nullableStr,
-    dj: optNum,
-    zfbl: optNum,
-    zfxz: nullableStr,
-    mzzybz: nullableStr,
-    sfbz: nullableStr,
-    ybdm: nullableStr,
-    gg: nullableStr,
-    sccj: nullableStr,
-    dllx: nullableStr,
+    sfxmId: reqInt,
+    sfxmCode: reqStr,
+    sfxmmc: reqStr,
+    sfdlCode: reqStr,
+    py: reqStr,
+    // dw [Required] nhưng 386/5854 dòng zt='1' trắng thật
+    // (probe dot-2273) -> strictNullableStr, không reqStr.
+    dw: strictNullableStr,
+    dj: reqNum,
+    zfbl: reqNum,
+    zfxz: reqStr,
+    mzzybz: reqStr,
+    sfbz: reqStr,
+    ybdm: strictNullableStr,
+    gg: strictNullableStr,
+    sccj: strictNullableStr,
+    dllx: strictNullableStr,
   })
   .passthrough();
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;

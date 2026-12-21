@@ -12,8 +12,9 @@ import { SysUserRowSchema } from '@/lib/users';
  */
 describe('dot-2074 OR nullable/loose guard', () => {
   it('giá trị thật giữ nguyên: mã chuỗi, giá/tỉ lệ 0, zt bool', () => {
+    // dot-2273: ChargeItem field-level strict — fixture du field req.
     expect(
-      ChargeItemSchema.parse({ sfxmId: 0, sfxmCode: 'Infinity', sfxmmc: 'true', dj: 0, zfbl: 0.5 }),
+      ChargeItemSchema.parse({ sfxmId: 0, sfxmCode: 'Infinity', sfxmmc: 'true', sfdlCode: '04', py: 'PK', dj: 0, zfbl: 0.5, zfxz: '4', mzzybz: '0', sfbz: '1' }),
     ).toMatchObject({ sfxmId: 0, sfxmCode: 'Infinity', sfxmmc: 'true', dj: 0, zfbl: 0.5 });
     expect(HisDoctorSchema.parse({ RYDM: 123, RYXM: 'BS A' })).toMatchObject({ RYDM: '123', RYXM: 'BS A' });
     expect(SysUserRowSchema.parse({ gh: 7, name: 'BS A', zt: true, locked: false })).toMatchObject({
@@ -25,9 +26,10 @@ describe('dot-2074 OR nullable/loose guard', () => {
   });
 
   it('bool/Infinity/NaN thành null, không thành mã/giá giả', () => {
+    // dot-2273: ChargeItem sai kieu fail-closed thay nuot null.
     expect(
-      ChargeItemSchema.parse({ sfxmId: Infinity, sfxmCode: true, sfxmmc: false, dj: NaN, zfbl: -Infinity }),
-    ).toMatchObject({ sfxmId: null, sfxmCode: null, sfxmmc: null, dj: null, zfbl: null });
+      ChargeItemSchema.safeParse({ sfxmId: Infinity, sfxmCode: true, sfxmmc: false, dj: NaN, zfbl: -Infinity }).success,
+    ).toBe(false);
     expect(SysUserRowSchema.parse({ gh: true, name: Infinity, zt: NaN })).toMatchObject({
       gh: null,
       name: null,
@@ -36,9 +38,10 @@ describe('dot-2074 OR nullable/loose guard', () => {
   });
 
   it('object/mảng thành null thay vỡ danh sách; null/thiếu giữ nguyên', () => {
-    const row = ChargeItemSchema.parse({ sfxmCode: ['SF01'], sfxmmc: { toString: () => 'Phí' }, dj: '5000' });
-    expect(row).toMatchObject({ sfxmCode: null, sfxmmc: null, dj: null });
-    expect(row.py).toBeUndefined();
+    // dot-2273: object/mang/chuoi o field req fail-closed.
+    expect(
+      ChargeItemSchema.safeParse({ sfxmCode: ['SF01'], sfxmmc: { toString: () => 'Phí' }, dj: '5000' }).success,
+    ).toBe(false);
     expect(SysUserRowSchema.parse({ gh: ['000000'], zt: ['1'], name: null })).toMatchObject({
       gh: null,
       zt: null,
