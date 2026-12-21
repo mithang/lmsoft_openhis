@@ -586,7 +586,14 @@ export function ParityPanel({ config }: { config: ParityConfig }) {
       const entity: Record<string, unknown> = editing && editingBase ? { ...editingBase } : {};
       for (const f of config.formFields ?? []) {
         const v = form[f.name] ?? '';
-        entity[f.name] = f.type === 'number' ? (v === '' ? null : Number(v)) : v === '' ? null : v;
+        // dot-2121 (partial-fix76): validate ở trên dùng v.trim()
+        // nên echo khoảng trắng (prefill scalarFormText từ bản ghi,
+        // vd px int? trống) từng qua rồi Number(' ')=0 ghi thứ tự/
+        // mã 0 giả thay null; text toàn khoảng trắng cũng gửi ' '
+        // thay null. Số dùng bản trim, text thật giữ nguyên đệm.
+        entity[f.name] = f.type === 'number'
+          ? (v.trim() === '' ? null : Number(v.trim()))
+          : v.trim() === '' ? null : v;
       }
       const params: Record<string, unknown> = { [config.entityParam ?? 'entity']: entity };
       if (editing && config.keyParam && config.keyField) {

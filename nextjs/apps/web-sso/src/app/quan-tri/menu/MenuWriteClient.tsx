@@ -77,7 +77,10 @@ export function MenuWriteClient() {
         Code: form.code || null,
         ParentId: form.parentId || null, AppId: form.appId || null,
         Icon: form.icon || null, UrlAddress: form.urlAddress || null,
-        Target: form.target || null, px: form.px ? Number(form.px) : null,
+        // dot-2121 (partial-fix76): px int? (SysModuleEntity.cs) —
+        // echo khoảng trắng từ GetMenuFormJson qua validate trim
+        // rồi Number(' ')=0 ghi thứ tự 0 giả thay null.
+        Target: form.target || null, px: form.px.trim() ? Number(form.px.trim()) : null,
         Description: form.description || null, zt: form.zt ? 'true' : 'false',
         // dot-1459: OrganizeId trống (null) là menu dùng chung theo gốc
         // SysModule/Form (hidden, không required) + SysConfigDmnService

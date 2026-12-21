@@ -111,7 +111,10 @@ export function RoleClient() {
       permissionIds: [...permChecked].join(','),
       role: {
         Name: form.name, Code: form.code || null, Description: form.description || null,
-        px: form.px ? Number(form.px) : null, zt: form.zt ? 'true' : 'false',
+        // dot-2121 (partial-fix76): px int? (RoleInput.cs) — echo
+        // khoảng trắng qua validate trim rồi Number(' ')=0 ghi
+        // thứ tự 0 giả thay null.
+        px: form.px.trim() ? Number(form.px.trim()) : null, zt: form.zt ? 'true' : 'false',
         // dot-1459: gửi org hiện tại của vai trò khi sửa, null khi tạo
         // mới; backend ghi đè bằng tổ chức phiên (NewEntity/ModifiedEntity)
         // như gốc — không gửi giá trị người dùng tự nhập.
