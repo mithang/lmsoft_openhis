@@ -90,8 +90,17 @@ describe('dot-1922 Herp residual usersSeq + PagedGrid loading + detail error ide
     const load = bodyOf(users, 'const load = useCallback(async () => {', 'useEffect(() => {');
     expect(load.indexOf('const seq = ++usersSeq.current;'))
       .toBeLessThan(load.indexOf('const r = await fetch('));
+    // dot-2166 (partial-fix120, verify160): needle cũ
+    // setRows(body.data) stale từ dot-2105 — production chặt
+    // hơn (usersPageState lọc dòng không-object + total
+    // safe-int, BFF /api/nguoi-dung total int>=0 + rows object
+    // qua toPublicUser) và guard seq vẫn đứng trước setRows.
+    expect(load).not.toContain('setRows(body.data);');
     expect(load).toContain(
-      'if (seq !== usersSeq.current) return;\n      setRows(body.data);',
+      'if (seq !== usersSeq.current) return;\n'
+      + '      const pageState = usersPageState(body.data, body.total);\n'
+      + '      setRows(pageState.rows);\n'
+      + '      setTotal(pageState.total);',
     );
     expect(load).toContain(
       "if (seq !== usersSeq.current) return;\n      setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));",
