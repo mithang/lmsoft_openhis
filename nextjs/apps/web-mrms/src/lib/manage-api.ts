@@ -138,28 +138,27 @@ const optNum = z
         : null,
   );
 
-// dot-2120: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc ném vỡ cả danh
-// sách, trong khi baseApiTypedRows (dot-2118) đã lọc dòng rác cho
-// BaseAPI. Spec backend các endpoint dùng helper này đều
-// List<Entity/VO>/IList/PageResponseRow<List<...>> (đối chiếu trực
-// tiếp controller/domain .NET, xem test dot2120) — dòng hợp lệ giữ
-// nguyên output schema cũ, dòng rác bị bỏ, không bịa danh tính;
-// data không phải mảng vẫn fail-closed, .nullable()/.optional()
-// giữ nguyên, mảng có dòng mà 0 dòng hợp lệ fail-closed thay vì
-// rỗng giả (mẫu dot-2117/dot-2119).
+// dot-2246 (partial-fix198, đảo lọc lặng dot-2120; mẫu dot-2218
+// web-or cùng endpoint): spec .NET trực tiếp WebAPI.Manage —
+// BaseDataController.cs:116 GetChargeItemPageAsync
+// BusResult<PageResponseRow<List<SysChargeItemVO>>>; service null
+// → FAIL (cs:123-127) nên không nhánh SUCCESS+Data null;
+// ChargeItemService.cs:74/101/149 dựng từng phần tử bằng
+// `new SysChargeItemVO {...}` qua GetJoinPageList rồi Adapt —
+// phần tử luôn object VO, không bao giờ null/số/chuỗi/mảng/bool.
+// PageResponse.cs:15 rows là T? nên .nullable().optional() ở
+// PageDataSchema giữ nguyên rows null/thiếu (getChargeItemPage
+// ?? [] như cũ); rỗng thật [] (trang vượt cuối) giữ nguyên.
+// Mọi field ChargeItemSchema đều optStr/optNum nullable/optional
+// nên dòng hợp lệ không trượt; không siết tầng field [Required]
+// (sfxmCode/sfxmmc/... của SysChargeItemVO) trong vòng này —
+// dòng {} vẫn qua như cũ, đó là residual field-level riêng.
+// Lọc lặng biến payload lệch spec thành trang thiếu dòng giả
+// thành công (total vẫn nguyên nên rows/total còn lệch). Nay
+// fail-closed z.array(rowSchema): dòng rác ném lỗi để route BFF
+// /api/danh-muc/phi trả 502 sẵn có.
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 
 /** 1 hạng mục thu phí — SysChargeItemVO, GetChargeItemPage (total 23949). */

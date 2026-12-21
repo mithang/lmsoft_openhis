@@ -7,8 +7,9 @@ import { ChargeItemSchema, typedRows } from '@/lib/manage-api';
 
 // dot-2120 (partial-fix75) loc dong rac — dot-2238 (partial-fix190)
 // DAO rieng phan BaseAPI catalog Department fail-closed (spec
-// GetsysDepartList List<SysDepartmentEntity>); phan manage-api
-// typedRows giu nguyen mau cu (residual ngoai pham vi BaseAPI).
+// GetsysDepartList List<SysDepartmentEntity>); dot-2246
+// (partial-fix198) DAO tiep phan manage-api typedRows ChargeItem
+// fail-closed (spec GetChargeItemPage o test dot2246).
 // Spec .NET truc tiep:
 // - BaseDataController.GetChargeItemPage
 //   BusResult<PageResponseRow<List<SysChargeItemVO>>> (rows long,
@@ -16,12 +17,15 @@ import { ChargeItemSchema, typedRows } from '@/lib/manage-api';
 // - HIS.BaseAPI OrgServiceController.GetsysDepartList
 //   BusResult<List<SysDepartmentEntity>> (catalog-api getDepartList).
 describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () => {
-  it('ChargeItem page rows loc dong rac (manage residual), Department fail-closed, nullable giu null', () => {
+  it('ChargeItem page rows fail-closed (dot-2246), Department fail-closed, nullable giu null', () => {
     const pageRows = typedRows(ChargeItemSchema).nullable().optional();
     expect(pageRows.parse(null)).toBeNull();
     expect(pageRows.parse(undefined)).toBeUndefined();
-    expect(pageRows.parse([{ sfxmCode: 'A1', dj: 1000 }, null, 5, 'x', [1]]))
+    expect(pageRows.parse([{ sfxmCode: 'A1', dj: 1000 }]))
       .toEqual([expect.objectContaining({ sfxmCode: 'A1', dj: 1000 })]);
+    for (const junk of [null, 5, 'x', [1], true]) {
+      expect(pageRows.safeParse([{ sfxmCode: 'A1', dj: 1000 }, junk]).success).toBe(false);
+    }
     const depts = baseApiTypedRows(DepartmentSchema).nullable();
     expect(depts.parse(null)).toBeNull();
     expect(depts.parse([])).toEqual([]);
@@ -35,15 +39,18 @@ describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () 
     for (const schema of [ChargeItemSchema, DepartmentSchema]) {
       const rows = typedRows(schema);
       expect(rows.parse([])).toEqual([]);
-      expect(rows.parse([{}, null])).toHaveLength(1);
+      // dot-2246: {} van qua (khong siet field), [{} , null] fail-closed.
+      expect(rows.parse([{}])).toHaveLength(1);
+      expect(rows.safeParse([{}, null]).success).toBe(false);
       for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x']]) {
         expect(rows.safeParse(bad).success, String(bad)).toBe(false);
       }
     }
   });
-  it('khong con z.array strict da guard', () => {
+  it('typedRows strict z.array(rowSchema) (dot-2246), catalog giu baseApiTypedRows', () => {
     const manage = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
-    expect(manage).not.toContain('z.array(rowSchema)');
+    expect(manage).toContain('return z.array(rowSchema);');
+    expect(manage).not.toContain('z.array(z.unknown())');
     expect(manage).toContain('typedRows<z.output<T>>(rowSchema).nullable().optional()');
     const catalogApi = readFileSync(join(process.cwd(), 'src/lib/catalog-api.ts'), 'utf8');
     expect(catalogApi).not.toContain('z.array(DepartmentSchema)');
