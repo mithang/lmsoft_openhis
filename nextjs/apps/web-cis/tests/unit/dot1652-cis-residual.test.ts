@@ -246,12 +246,15 @@ describe('dot-1652 tìm kiếm/mã thuốc/cache', () => {
       // dot-2187: DictionaryLookup/LisPacsBrowser bỏ objectRows
       // lọc lặng, fail-closed lisPacsPageState
       // (dot2187-partial-fix140).
-      'components/DoctorAdviceSearch.tsx',
+      // dot-2189: DoctorAdviceSearch bỏ objectRows lọc lặng,
+      // fail-closed doctorAdvicePageState (dot2189-partial-fix142;
+      // gỡ khỏi danh sách ở dot-2191).
       'components/RoundingList.tsx',
       'components/WardBedClient.tsx',
       // dot-2185: DrugUsageDictionary bỏ objectRows lọc lặng,
       // fail-closed drugDictPageState (dot2185-partial-fix138).
-      'components/OutpRegSearch.tsx',
+      // dot-2191: OutpRegSearch bỏ objectRows lọc lặng,
+      // fail-closed outpRegPageState (dot2191-partial-fix144).
       'components/TreatmentInfoSearch.tsx',
       'components/PatientRecord360Search.tsx',
     ]) {
