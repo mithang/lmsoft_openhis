@@ -42,16 +42,22 @@ describe('dot-2188 web-base-hosp baseapi fail-closed (partial-fix141)', () => {
     expect(BaseApiRowsSchema.safeParse(null).success).toBe(false);
   });
 
-  it('catalog/ward-bed typed rows: dong rac fail, []/nullable giu nguyen', () => {
+  it('catalog/ward-bed typed rows: dong rac fail, [] giu nguyen', () => {
+    // dot-2198 siết tiếp: ward-bed (PatiArea/WardDeptRelation) bỏ
+    // .nullable() vì SUCCESS luôn là List (rỗng thật []); catalog
+    // Depart còn .nullable() ở caller, residual chờ đối chiếu.
+    const catalogRows = baseApiTypedRows(DepartSchema).nullable();
+    expect(catalogRows.parse(null)).toBeNull();
     for (const schema of [DepartSchema, PatiAreaSchema, WardDeptRelationSchema]) {
-      const rows = baseApiTypedRows(schema).nullable();
-      expect(rows.parse(null)).toBeNull();
+      const rows = baseApiTypedRows(schema);
       expect(rows.parse([])).toEqual([]);
       expect(rows.parse([{}])).toHaveLength(1);
       for (const bad of [[null], [5], ['x'], [[1]], [{}, null]]) {
         expect(rows.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
       }
     }
+    expect(baseApiTypedRows(PatiAreaSchema).safeParse(null).success).toBe(false);
+    expect(baseApiTypedRows(WardDeptRelationSchema).safeParse(null).success).toBe(false);
   });
 
   it('GetSysUserPage: slice dung spec giu nguyen ke ca rong/vuot cuoi', () => {
