@@ -67,7 +67,7 @@ describe('dot-1796 SettParityPanel/ChangePasswordForm/QueueBoard envelope unknow
     expect(s).toContain('data?: unknown;');
     expect(s).not.toContain('data?: { list?: unknown; pagination?:');
     expect(s).toContain('const data = bffObject(json?.data);');
-    expect(s).toContain('if (!json?.ok || !data || !Array.isArray(data.list))');
+    expect(s).toContain('if (json?.ok !== true || !data || !Array.isArray(data.list))');
     expect(s).toContain('const list = bffObjectRows<QueueRow>(data.list);');
     expect(s).toContain('bffCount(bffObject(data.pagination)?.records, list.length)');
     expect(s).not.toContain('json.data.list.filter(');

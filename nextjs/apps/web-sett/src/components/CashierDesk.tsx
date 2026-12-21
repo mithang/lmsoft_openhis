@@ -67,7 +67,7 @@ export function CashierDesk() {
       // cùng nhánh lỗi như guard rows cũ), literal total dot-1602 giữ nguyên.
       const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) {
+      if (json?.ok !== true || !json?.data || !Array.isArray(json.data.rows)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setRows(null);
         return;

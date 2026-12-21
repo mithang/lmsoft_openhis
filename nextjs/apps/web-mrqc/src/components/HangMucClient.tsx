@@ -73,7 +73,7 @@ export function HangMucClient() {
       // dot-1642: như ChamDiemClient — data sai shape là lỗi tải, không
       // nuốt thành danh sách loại mẫu trống / crash for..of.
       const data = json?.data;
-      if (!res.ok || !json?.ok || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
+      if (!res.ok || json?.ok !== true || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
       const opts: TypeOption[] = [];
       for (const t of data.types) {
@@ -108,7 +108,7 @@ export function HangMucClient() {
       const res = await fetch(`/api/qc/hang-muc?blmbId=${encodeURIComponent(id)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json?.ok || !Array.isArray(json.data))
+      if (!res.ok || json?.ok !== true || !Array.isArray(json.data))
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được hạng mục QC (HTTP ${res.status})`);
       setRows(json.data);
       setLoadedFor(id);
@@ -188,7 +188,7 @@ export function HangMucClient() {
         body: JSON.stringify({ item }),
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
-      if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Lưu hạng mục thất bại');
+      if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Lưu hạng mục thất bại');
       setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã lưu hạng mục'} (loại mẫu ${saveBlmbId})`);
       setForm({ Id: '', Name: '', Bllmbmc: '', zklx: '', Score: '0', Remark: '', Px: '' });
       await load(saveBlmbId);
@@ -214,7 +214,7 @@ export function HangMucClient() {
     try {
       const res = await fetch(`/api/qc/hang-muc?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
-      if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Xóa hạng mục thất bại');
+      if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Xóa hạng mục thất bại');
       setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã xóa hạng mục'} (hạng mục ${fmt(row.Name)})`);
       await load(loadedFor ?? blmbId);
     } catch (err) {

@@ -47,7 +47,7 @@ export function DeptWaitingBoard() {
       } | null;
       if (seq !== seqRef.current) return;
       const data = bffObject(json?.data);
-      if (!json?.ok || !data || !Array.isArray(data.list)) {
+      if (json?.ok !== true || !data || !Array.isArray(data.list)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         setDepts(null);
         setTotal(null);

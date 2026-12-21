@@ -40,7 +40,7 @@ export function ChangePasswordForm() {
       const json = (await res.json().catch(() => null)) as { ok?: unknown; data?: unknown; error?: unknown } | null; // dot-1796
       // dot-1611: error/data object-blank không thành "[object Object]"/
       // crash notice sau khi đổi đã thành công. Payload giữ nguyên.
-      if (!res.ok || !json?.ok) throw new Error(bffErrorText(json?.error, `Lỗi ${res.status}`));
+      if (!res.ok || json?.ok !== true) throw new Error(bffErrorText(json?.error, `Lỗi ${res.status}`));
       setNotice(bffNoteText(json.data) ?? 'Đặt lại mật khẩu thành công.');
       setNewpwd('');
       setRenewpwd('');

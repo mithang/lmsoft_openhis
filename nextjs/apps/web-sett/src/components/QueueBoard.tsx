@@ -218,7 +218,7 @@ export function QueueBoard({
       } | null;
       if (seq !== seqRef.current) return;
       const data = bffObject(json?.data);
-      if (!json?.ok || !data || !Array.isArray(data.list)) {
+      if (json?.ok !== true || !data || !Array.isArray(data.list)) {
         // BFF trả lỗi (máy chủ còn trả lời): KHÔNG dùng snapshot — snapshot
         // chỉ dành cho mất mạng (fetch throw), không che lỗi server.
         // dot-1747: rows đã xóa thì banner snapshot cũ cũng phải tắt,

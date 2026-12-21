@@ -89,7 +89,7 @@ export function DrugUsageDictionary() {
         const raw = (await uRes.value.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
         const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
         if (!isLatest()) return;
-        if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) setUsageError(bffErrorText(json?.error, 'Không tải được danh mục cách dùng'));
+        if (json?.ok !== true || !json?.data || !Array.isArray(json.data.rows)) setUsageError(bffErrorText(json?.error, 'Không tải được danh mục cách dùng'));
         else setUsage(pageOf<DrugUsage>(json.data, up));
       } catch {
         if (!isLatest()) return;
@@ -106,7 +106,7 @@ export function DrugUsageDictionary() {
         const raw = (await fRes.value.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
         const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
         if (!isLatest()) return;
-        if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) setFormError(bffErrorText(json?.error, 'Không tải được quan hệ dạng bào chế'));
+        if (json?.ok !== true || !json?.data || !Array.isArray(json.data.rows)) setFormError(bffErrorText(json?.error, 'Không tải được quan hệ dạng bào chế'));
         else setForms(pageOf<JoinedFormulation>(json.data, fp));
       } catch {
         if (!isLatest()) return;
@@ -139,7 +139,7 @@ export function DrugUsageDictionary() {
       const raw = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
       const json = raw ? { ok: raw.ok, error: raw.error, data: bffObject(raw.data) } : null;
       if (seq !== reverseSeqRef.current) return;
-      if (!json?.ok || !json?.data || !Array.isArray(json.data.rows)) {
+      if (json?.ok !== true || !json?.data || !Array.isArray(json.data.rows)) {
         setReverseError(bffErrorText(json?.error, 'Không tải được quan hệ dạng bào chế'));
         setReverseForms(null);
         return;

@@ -67,7 +67,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
       const res = await fetch(`/api/sett/lis-report-detail?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !Array.isArray(json.data)) {
+      if (json?.ok !== true || !Array.isArray(json.data)) {
         setDetailError(bffErrorText(json?.error, 'Không tải được chi tiết báo cáo'));
         return;
       }
@@ -111,7 +111,7 @@ export function LisReportSearch({ initialMzh = '' }: { initialMzh?: string }) {
       const res = await fetch(`/api/sett/lis-report?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; note?: unknown; data?: unknown } | null; // dot-1778 envelope unknown
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !Array.isArray(json.data)) {
+      if (json?.ok !== true || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được dữ liệu'));
         return;
       }

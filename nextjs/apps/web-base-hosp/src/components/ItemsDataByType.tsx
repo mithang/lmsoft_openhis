@@ -141,7 +141,7 @@ export function ItemsDataByType() {
           error?: string;
         } | null;
         // dot-2058: error object/mảng không thành '[object Object]'.
-        if (!res.ok || !json?.ok)
+        if (!res.ok || json?.ok !== true)
           throw new Error(
             typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
           );

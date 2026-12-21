@@ -181,7 +181,7 @@ export function OpsDashboard() {
               error?: unknown;
               data?: unknown;
             } | null;
-            if (!json || typeof json !== 'object' || !json?.ok || !Array.isArray(json.data)) {
+            if (!json || typeof json !== 'object' || json?.ok !== true || !Array.isArray(json.data)) {
               throw new Error(bffErrorText(json?.error, 'Không tải được hồ sơ đăng ký'));
             }
             allRecords.push(...bffObjectRows<PaymentObjectRegRecordRow>(json.data));

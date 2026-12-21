@@ -37,7 +37,7 @@ async function callParity(endpoint: string, params: Record<string, unknown>) {
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
   // dot-2108: error toàn khoảng trắng truthy qua || chặn fallback,
   // error object thành '[object Object]' (mẫu dot-2107 ParityPanel).
-  if (!res.ok || !json?.ok)
+  if (!res.ok || json?.ok !== true)
     throw new Error(
       typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`,
     );

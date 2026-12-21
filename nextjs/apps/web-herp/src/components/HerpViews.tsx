@@ -334,7 +334,7 @@ async function bffGet(action: string, params: Record<string, string>): Promise<u
   const qs = new URLSearchParams({ action, ...params });
   const res = await fetch(`/api/herp?${qs.toString()}`, { headers: { accept: 'application/json' } });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
+  if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
   return json.data;
 }
 
@@ -345,7 +345,7 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
     body: JSON.stringify({ action, ...payload }),
   });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
+  if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
   return json.data;
 }
 

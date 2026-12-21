@@ -76,7 +76,7 @@ async function fetchJson(url: string): Promise<unknown> {
   const res = await fetch(url);
   // dot-1754: ok/error unknown đúng runtime, narrowing qua guard/bffErrorText.
   const json = (await res.json().catch(() => null)) as { ok?: unknown; error?: unknown; data?: unknown } | null;
-  if (!json || typeof json !== 'object' || !json?.ok) {
+  if (!json || typeof json !== 'object' || json?.ok !== true) {
     throw new Error(bffErrorText(json?.error, `máy chủ trả lỗi ở ${url}`));
   }
   return json.data;

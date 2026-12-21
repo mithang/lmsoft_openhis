@@ -103,7 +103,7 @@ export function DoctorSchedule() {
         ? { ok: raw.ok, error: raw.error, note: raw.note, data: raw.data, pagination: bffObject(raw.pagination) }
         : null;
       if (seq !== seqRef.current) return;
-      if (!json?.ok || !Array.isArray(json.data)) {
+      if (json?.ok !== true || !Array.isArray(json.data)) {
         setError(bffErrorText(json?.error, 'Không tải được lịch trực'));
         return;
       }

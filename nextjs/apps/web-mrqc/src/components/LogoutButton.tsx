@@ -26,7 +26,7 @@ export function LogoutButton() {
         headers: { 'Content-Type': 'application/json' },
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean } | null;
-      if (!res.ok || !json?.ok) throw new Error('logout failed');
+      if (!res.ok || json?.ok !== true) throw new Error('logout failed');
       router.push('/login');
       router.refresh();
     } catch {

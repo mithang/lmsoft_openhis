@@ -111,7 +111,7 @@ describe('dot-1775 ok phải đúng true', () => {
       'components/RoundingList.tsx',
       'components/OutpRegSearch.tsx',
     ]) {
-      expect(src(rel), rel).toContain('!res.ok || !json?.ok');
+      expect(src(rel), rel).toContain('!res.ok || json?.ok !== true');
     }
   });
 });

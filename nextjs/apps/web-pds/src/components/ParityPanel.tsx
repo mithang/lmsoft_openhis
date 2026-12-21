@@ -256,7 +256,7 @@ async function callParity<T>(endpoint: string, params: Record<string, unknown>):
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: T; error?: string } | null;
   // dot-2107: error toàn khoảng trắng truthy qua || chặn fallback,
   // error object thành '[object Object]'.
-  if (!res.ok || !json?.ok)
+  if (!res.ok || json?.ok !== true)
     throw new Error(
       typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
     );

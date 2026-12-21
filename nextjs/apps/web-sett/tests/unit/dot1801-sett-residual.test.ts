@@ -77,7 +77,7 @@ describe('dot-1801 DeptWaiting/OpsDashboard data unknown (dot-2020: Registration
       expect(s, f).toContain('data?: unknown; // dot-1801: data/pagination qua bffObject duoi');
       expect(s, f).not.toContain('data?: { list?: unknown; pagination?:');
       expect(s, f).toContain('const data = bffObject(json?.data);');
-      expect(s, f).toContain('if (!json?.ok || !data || !Array.isArray(data.list)) {');
+      expect(s, f).toContain('if (json?.ok !== true || !data || !Array.isArray(data.list)) {');
       expect(s, f).toContain(`bffObjectRows<${row}>(data.list)`);
       expect(s, f).toContain('bffCount(bffObject(data.pagination)?.records, list.length)');
     }
