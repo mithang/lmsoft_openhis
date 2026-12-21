@@ -19,7 +19,11 @@ import { MedicineSchema, requireMedicineRows, typedRows } from '@/lib/pds-api';
 describe('dot-2295 web-pds getMedicineList nullable fail-closed (partial-fix247)', () => {
   it('guard: [] thật + dòng đúng spec qua nguyên, null/thiếu ném lỗi tường minh', () => {
     expect(requireMedicineRows([])).toEqual([]);
-    const rows = [{ ypId: 980, ypCode: '00001904-1', ypmc: 'Aspirin' }, {}];
+    const rows = [{
+      ypId: 980, ypCode: '00001904-1', ypmc: 'Aspirin', py: 'asplcrp',
+      zxdw: 'vien', lsj: 1, djdw: 'hop', bzs: 1, bzdw: 'hop',
+      zt: '1', ybbz: '1', dlCode: '01', zfxz: '1', zfbl: 0,
+    }];
     expect(requireMedicineRows(rows)).toBe(rows);
     for (const bad of [null, undefined]) {
       expect(() => requireMedicineRows(bad)).toThrow(
@@ -28,18 +32,25 @@ describe('dot-2295 web-pds getMedicineList nullable fail-closed (partial-fix247)
     }
   });
 
-  it('schema rows: []/dòng object (kể cả all-null) qua, null/thiếu/rác fail', () => {
+  it('schema rows: []/dòng thật qua, {}/all-null fail dot-2302, rác fail', () => {
     const schema = typedRows(MedicineSchema);
     expect(schema.parse([])).toEqual([]);
-    expect(schema.parse([
-      { ypId: 980, ypCode: '00001904-1', ypmc: 'Aspirin', zt: '1' },
-      { ypId: null, ypCode: null, ypmc: null },
-      {},
-    ])).toHaveLength(3);
+    expect(schema.parse([{
+      ypId: 980, ypCode: '00001904-1', ypmc: 'Aspirin', py: 'asplcrp',
+      zxdw: 'vien', lsj: 1, djdw: 'hop', bzs: 1, bzdw: 'hop',
+      zt: '1', ybbz: '1', dlCode: '01', zfxz: '1', zfbl: 0,
+    }])).toHaveLength(1);
+    // dot-2302 field-level: {}/all-null fail-closed.
+    expect(schema.safeParse([{ ypId: null, ypCode: null, ypmc: null }]).success).toBe(false);
+    expect(schema.safeParse([{}]).success).toBe(false);
     for (const bad of [
       null, undefined, {}, 'x', 5, true,
       [null], [5], ['x'], [[]],
-      [{ ypId: 980 }, null],
+      [{
+        ypId: 980, ypCode: '00001904-1', ypmc: 'Aspirin', py: 'asplcrp',
+        zxdw: 'vien', lsj: 1, djdw: 'hop', bzs: 1, bzdw: 'hop',
+        zt: '1', ybbz: '1', dlCode: '01', zfxz: '1', zfbl: 0,
+      }, null],
     ]) {
       expect(schema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }

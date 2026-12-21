@@ -35,9 +35,16 @@ describe('dot-2244 web-pds typedRows fail-closed (partial-fix196)', () => {
   });
   it('rỗng thật [] giữ nguyên, dòng rác lẫn dòng thật fail cả 3 schema', () => {
     const cases = [
-      [MedicineSchema, { ypCode: '00001904-1', ypmc: 'Aspirin' }],
+      [MedicineSchema, {
+      ypId: 822, ypCode: '00001904-1', ypmc: 'Aspirin', py: 'asplcrp',
+      zxdw: 'vien', lsj: 6.968, djdw: 'hop', bzs: 30, bzdw: 'hop',
+      zt: '1', ybbz: '1', dlCode: '01', zfxz: '1', zfbl: 0,
+    }],
       [StockRowSchema, { ypCode: 'A', lyyf: '00000018', kscl: 10, djsl: 0, kysl: 10 }],
-      [PharmacyDeptSchema, { yfbmCode: '00000018', yfbmmc: 'Kho', zt: '1' }],
+      [PharmacyDeptSchema, {
+      yfbmId: 9, yfbmmc: 'Kho', yfbmCode: '00000018',
+      OrganizeId: 'org-1', mzzybz: '3', yjbmjb: 1, ksCode: '01', zt: '1',
+    }],
     ] as const;
     for (const [schema, row] of cases) {
       const rows = typedRows(schema);
@@ -58,16 +65,15 @@ describe('dot-2244 web-pds typedRows fail-closed (partial-fix196)', () => {
       expect(rows.safeParse([null]).success).toBe(false);
     }
   });
-  it('field nullable/guard dot-2075 giữ nguyên, không siết danh tính', () => {
-    // Residual đã ghi: object rỗng/all-null vẫn qua vì rowSchema
-    // hiện có mọi field optional/nullable (khóa bởi dot-2075 +
-    // pds-pharmacy-dept); siết danh tính là round field-level
-    // riêng. Sai kiểu field thành null như cũ, không vỡ danh sách.
-    expect(typedRows(MedicineSchema).parse([{}])).toHaveLength(1);
-    expect(typedRows(PharmacyDeptSchema).parse([{
+  it('field-level dot-2302: {}/all-null Medicine/PharmacyDept fail, Stock giữ lỏng', () => {
+    // dot-2302 đóng residual field-level theo spec+probe (khóa
+    // đầy đủ ở dot2302-partial-fix254); StockRow vẫn guard lỏng
+    // dot-2075 (residual riêng).
+    expect(typedRows(MedicineSchema).safeParse([{}]).success).toBe(false);
+    expect(typedRows(PharmacyDeptSchema).safeParse([{
       yfbmId: null, yfbmmc: null, yfbmCode: null, mzzybz: null,
       yjbmjb: null, ksCode: null, zt: null,
-    }])).toHaveLength(1);
+    }]).success).toBe(false);
     expect(typedRows(StockRowSchema).parse([
       { ypCode: true, kscl: Infinity },
     ])).toEqual([expect.objectContaining({ ypCode: null, kscl: null })]);

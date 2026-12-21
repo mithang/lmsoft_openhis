@@ -160,6 +160,30 @@ const nullableNum = z
         : null,
   );
 
+// dot-2302 (partial-fix254, verify294): guard field-level cho
+// Medicine/PharmacyDept (mẫu web-or dot-2273, base-hosp
+// dot-2265/2272 cùng SysMedicineVVO, sett dot-2301). Trước đây
+// mọi field qua nullableStr/nullableNum lỏng dot-2075 nên dòng
+// {}/all-null/thiếu/trắng/sai kiểu qua schema → BFF trả 200
+// dòng thuốc/dược thiếu mã/tên/giá giả. Nay field bắt buộc
+// theo spec+probe (chi tiết ở từng schema dưới) fail-closed ở
+// schema (route catch → 502 tường minh); [] rỗng thật
+// (typedRows dot-2244, guard Data dot-2294/2295) và null/trắng
+// thật ở field nullable giữ nguyên. StockRow giữ guard lỏng
+// dot-2075 (residual riêng, không chạm vòng này).
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+const reqInt = z.number().int().min(-2147483648).max(2147483647);
+// decimal non-nullable .NET: số hữu hạn thật (kể cả 0), thiếu/
+// null/sai kiểu fail-closed thay vì nuốt thành null.
+const reqNum = z.number().finite();
+// string/decimal? nullable: null/thiếu/trắng thật giữ nguyên,
+// sai kiểu (số/bool/object/mảng ở string; chuỗi/bool/object/
+// mảng/Infinity/NaN ở số) fail-closed thay ép chuỗi/nuốt null.
+const strictNullableStr = z.string().nullable().optional();
+const strictNullableNum = z.number().finite().nullable().optional();
+
 /** 1 dòng tồn kho — Stock/query ep1/ep12 (chỉ 7 field, xem ghi chú đầu file). */
 export const StockRowSchema = z
   .object({
@@ -181,45 +205,81 @@ export type StockRow = z.infer<typeof StockRowSchema>;
  * Dạng bào chế chỉ có mã `jx` (không tên dạng — drug-formulations dot-113
  * cũng chỉ có jxCode mã thô); tên nhà sản xuất `ycmc` giữ nguyên văn.
  */
+// dot-2302 field-level: spec .NET trực tiếp — GetMedicineList
+// (BaseDataController.cs:52-65) + GetMedicinePage (cs:73-88)
+// trả SysMedicineVVO (ValueObjects/Dictionary/SysMedicineVVO.cs),
+// service SysMedicineService.cs:20-41/48-69 lọc OrganizeId=org
+// && zt="1" trên view V_C_xt_yp (= xt_yp INNER JOIN xt_ypsx,
+// zt tính CASE cả hai '1', không LEFT JOIN). VO [Required] +
+// Nullable:False: ypId int (cs:21), ypCode (cs:30), ypmc
+// (cs:39), py (cs:65), bzs decimal (cs:106), bzdw (cs:115),
+// zxdw (cs:156), djdw (cs:165), lsj decimal (cs:174), zfbl
+// decimal (cs:191), zfxz (cs:200), dlCode (cs:209), ycmc
+// (cs:234), zt (cs:455), ybbz (cs:482); Nullable:True: jl
+// decimal? (cs:89), jldw (cs:97), pfj decimal? (cs:182), jx
+// (cs:217), yfCode (cs:225), ypgg (cs:329), ybdm (cs:337).
+// Probe read-only reachable zt='1' mọi org (300 dòng/1 org,
+// 2026-12-21): cột xt_yp/xt_ypsx NOT NULL + null/trắng=0/300 ở
+// mọi field [Required] TRỪ ycmc trắng thật 6/300 (null 0) →
+// ycmc strictNullableStr như base-hosp dot-2272, không reqStr.
+// Field nullable cột YES: yfCode null 86 + trắng 214/300, ybdm
+// null 14/300; ypgg/jx/jldw/pfj/jl null/trắng=0 nhưng cột
+// nullable → strictNullable, không siết req. zfbl min 0, lsj
+// min 0.02, bzs min 1 → reqNum giữ 0 thật.
 export const MedicineSchema = z
   .object({
-    ypId: nullableNum,
-    ypCode: nullableStr,
-    ypmc: nullableStr,
-    py: nullableStr,
-    ypgg: nullableStr,
-    zxdw: nullableStr,
-    ycmc: nullableStr,
-    lsj: nullableNum,
-    djdw: nullableStr,
-    pfj: nullableNum,
-    jx: nullableStr,
-    yfCode: nullableStr,
-    jl: nullableNum,
-    jldw: nullableStr,
-    bzs: nullableNum,
-    bzdw: nullableStr,
-    ybdm: nullableStr,
-    zt: nullableStr,
-    ybbz: nullableStr,
-    dlCode: nullableStr,
-    zfxz: nullableStr,
-    zfbl: nullableNum,
+    ypId: reqInt,
+    ypCode: reqStr,
+    ypmc: reqStr,
+    py: reqStr,
+    ypgg: strictNullableStr,
+    zxdw: reqStr,
+    // ycmc [Required] nhưng 6/300 dòng zt='1' trắng thật (probe
+    // dot-2302) -> strictNullableStr, không reqStr.
+    ycmc: strictNullableStr,
+    lsj: reqNum,
+    djdw: reqStr,
+    pfj: strictNullableNum,
+    jx: strictNullableStr,
+    yfCode: strictNullableStr,
+    jl: strictNullableNum,
+    jldw: strictNullableStr,
+    bzs: reqNum,
+    bzdw: reqStr,
+    ybdm: strictNullableStr,
+    zt: reqStr,
+    ybbz: reqStr,
+    dlCode: reqStr,
+    zfxz: reqStr,
+    zfbl: reqNum,
   })
   .passthrough();
 export type Medicine = z.infer<typeof MedicineSchema>;
 
-/** 1 bộ phận nhà thuốc — EmpowermentPharmacyDepartmentQuery ep6/ep9. */
+/**
+ * 1 bộ phận nhà thuốc — EmpowermentPharmacyDepartmentQuery ep6/ep9.
+ * dot-2302 field-level: entity SysPharmacyDepartmentVEntity
+ * (Newtouch.PDS.Infrastructure/Entity/V/, [Table V_S_xt_yfbm],
+ * không [Required]: yfbmId int, yjbmjb byte, còn lại string);
+ * service SelectEmpowermentYfbmByYp
+ * (SysPharmacyDepartmentDmnService.cs:27-44) SELECT DISTINCT
+ * yfbm.* từ V_S_xt_yfbm (= SELECT ... FROM xt_yfbm, không
+ * JOIN) với yfbm.zt='1' + OrganizeId=org (INNER JOIN phía
+ * thuốc chỉ thu hẹp tập dòng). Probe read-only superset
+ * zt='1' mọi org (4 dòng/1 org): mọi cột xt_yfbm NOT NULL,
+ * null/trắng=0/4 từng field (yfbmId min 8, yjbmjb 1..2,
+ * mzzybz '3') → cả 8 field req.
+ */
 export const PharmacyDeptSchema = z
   .object({
-    yfbmId: nullableNum,
-    yfbmmc: nullableStr,
-    yfbmCode: nullableStr,
-    OrganizeId: nullableStr,
-    mzzybz: nullableStr,
-    yjbmjb: nullableNum,
-    ksCode: nullableStr,
-    zt: nullableStr,
+    yfbmId: reqInt,
+    yfbmmc: reqStr,
+    yfbmCode: reqStr,
+    OrganizeId: reqStr,
+    mzzybz: reqStr,
+    yjbmjb: reqInt,
+    ksCode: reqStr,
+    zt: reqStr,
   })
   .passthrough();
 export type PharmacyDept = z.infer<typeof PharmacyDeptSchema>;
@@ -250,9 +310,8 @@ export type PharmacyDept = z.infer<typeof PharmacyDeptSchema>;
 // thành danh sách thiếu dòng giả thành công. Nay fail-closed:
 // dòng rác ném lỗi để caller hiện lỗi tường minh. Rỗng thật []
 // giữ nguyên; không siết tầng field ngoài rowSchema hiện có
-// (mọi field nullable/optional qua guard dot-2075 — object
-// rỗng/all-null vẫn qua, siết danh tính là round field-level
-// riêng cần probe live, ghi residual ở report dot-2244).
+// (field-level Medicine/PharmacyDept siết ở dot-2302 theo
+// spec+probe; StockRow vẫn guard lỏng dot-2075).
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
 }
@@ -301,8 +360,8 @@ async function getCachedFullList<T>(key: string, loader: () => Promise<T[]>): Pr
  * .filter/.map/.find trên null → TypeError, route trả 502
  * không tường minh, và null còn bị cache 60s trong
  * getCachedFullList. Nay fail-closed ngay trong loader (ném
- * trước khi cache), [] thật giữ nguyên. Không siết field-level
- * (MedicineSchema giữ nguyên, dòng {}/all-null vẫn qua).
+ * trước khi cache), [] thật giữ nguyên. Field-level siết ở
+ * dot-2302 (dòng {}/all-null fail-closed).
  */
 export function requireMedicineRows(data: Medicine[] | null | undefined): Medicine[] {
   if (!data) throw new Error('Dữ liệu danh mục thuốc trả về không đúng định dạng');
@@ -343,7 +402,7 @@ export async function getMedicineList(organizeId: string): Promise<Medicine[]> {
 // BaseDataController.cs:73-88 itemData null → FAIL, SUCCESS thì
 // Data là object trang đó. rows null/thiếu/không mảng kèm
 // SUCCESS là lệch spec → fail-closed thay trang thuốc rỗng giả.
-// total/field dòng giữ nguyên, không siết field-level.
+// total giữ nguyên; field dòng siết ở dot-2302.
 export const MedicinePageDataSchema = z
   .object({ rows: typedRows(MedicineSchema), total: z.number().int().nonnegative() })
   .passthrough();
@@ -463,7 +522,7 @@ export async function queryStock(organizeId: string, yfbm: string, ypCodes: stri
  * SUCCESS+null/thiếu vẫn lọt qua ApiClient thành null đội lốt
  * PharmacyDept[]; `data ?? []` cũ biến lệch spec thành "chưa ủy
  * quyền dược nào" giả. Nay fail-closed, [] thật giữ nguyên.
- * Không siết field-level (PharmacyDeptSchema giữ nguyên).
+ * Field-level siết ở dot-2302 (dòng {}/all-null fail-closed).
  */
 export function requirePharmacyDeptRows(data: PharmacyDept[] | null | undefined): PharmacyDept[] {
   if (!data) throw new Error('Dữ liệu bộ phận nhà thuốc trả về không đúng định dạng');

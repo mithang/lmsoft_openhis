@@ -49,10 +49,20 @@ describe('dot-2291 web-pds nullable residual fail-closed (partial-fix243)', () =
   it('MedicinePage rows: đúng spec + []/total 0 qua, rows null/thiếu/rác fail', () => {
     expect(MedicinePageDataSchema.parse({ rows: [], total: 0 }))
       .toEqual(expect.objectContaining({ rows: [], total: 0 }));
+    // dot-2302 field-level: dòng thật đủ field bắt buộc; dòng
+    // {}/thiếu field fail-closed (khóa ở dot2302).
+    const medRow = {
+      ypId: 822, ypCode: '00001904-1', ypmc: 'Aspirin', py: 'asplcrp',
+      zxdw: 'vien', lsj: 1, djdw: 'hop', bzs: 1, bzdw: 'hop',
+      zt: '1', ybbz: '1', dlCode: '01', zfxz: '1', zfbl: 0,
+    };
     expect(MedicinePageDataSchema.parse({
-      rows: [{ ypCode: '00001904-1', ypmc: 'Aspirin' }, {}],
+      rows: [medRow, { ...medRow, ypId: 823 }],
       total: 300,
     }).rows).toHaveLength(2);
+    expect(MedicinePageDataSchema.safeParse({
+      rows: [medRow, {}], total: 300,
+    }).success).toBe(false);
     for (const bad of [
       { rows: null, total: 0 },
       { total: 0 },

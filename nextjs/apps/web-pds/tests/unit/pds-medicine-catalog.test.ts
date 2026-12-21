@@ -40,9 +40,17 @@ const aspirin: Medicine = {
   zt: '1',
   ybbz: '1',
   dlCode: '01',
+  zfxz: '1',
+  zfbl: 0,
 };
-const etamsylate: Medicine = { ypId: 826, ypCode: '00001907', ypmc: 'Etamsylate Dung dich tiem', jx: '26' };
-const noJx: Medicine = { ypCode: '00009999', ypmc: 'Thuoc khong ma jx', jx: null };
+const etamsylate: Medicine = {
+  ypId: 826, ypCode: '00001907', ypmc: 'Etamsylate Dung dich tiem', jx: '26',
+  py: 'x', zxdw: 'vien', lsj: 1, djdw: 'hop', bzs: 1, bzdw: 'hop', zt: '1', ybbz: '1', dlCode: '01', zfxz: '1', zfbl: 0,
+};
+const noJx: Medicine = {
+  ypId: 9999, ypCode: '00009999', ypmc: 'Thuoc khong ma jx', jx: null,
+  py: 'x', zxdw: 'vien', lsj: 1, djdw: 'hop', bzs: 1, bzdw: 'hop', zt: '1', ybbz: '1', dlCode: '01', zfxz: '1', zfbl: 0,
+};
 
 describe('parsePageParams', () => {
   it('mặc định page 1 pageSize 20', () => {
@@ -90,13 +98,16 @@ describe('MedicineSchema', () => {
     expect(parsed.pfj).toBe(5.36);
     expect(parsed.dlCode).toBe('01');
   });
-  it('field null/rỗng vẫn parse (dữ liệu demo nhiều null)', () => {
-    const parsed = MedicineSchema.parse({ ypCode: 'x', ycmc: null, jx: null, lsj: null });
-    expect(parsed.ypCode).toBe('x');
+  it('field nullable null vẫn parse, field bắt buộc null fail dot-2302', () => {
+    // dot-2302: ycmc/jx nullable thật (probe) giữ null; lsj
+    // [Required] null/thiếu là lệch spec -> fail-closed.
+    const parsed = MedicineSchema.parse({ ...aspirin, ycmc: null, jx: null });
+    expect(parsed.ypCode).toBe('00001904-1');
     expect(parsed.jx).toBeNull();
+    expect(MedicineSchema.safeParse({ ...aspirin, lsj: null }).success).toBe(false);
   });
-  it('sai kiểu field khai báo → null thay throw vỡ danh sách (dot-2075)', () => {
-    expect(MedicineSchema.parse({ lsj: 'sau' }).lsj).toBeNull();
+  it('sai kiểu field bắt buộc fail-closed dot-2302 (trước nuốt null dot-2075)', () => {
+    expect(MedicineSchema.safeParse({ ...aspirin, lsj: 'sau' }).success).toBe(false);
   });
 });
 
