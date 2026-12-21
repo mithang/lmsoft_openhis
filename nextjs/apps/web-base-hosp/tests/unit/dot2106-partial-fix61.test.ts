@@ -13,48 +13,34 @@ import { materialPageState } from '@/components/MaterialSearch';
 const BAD = [Number.POSITIVE_INFINITY, Number.NaN, -5, 2.5, '300', 1e21, null];
 
 describe('dot-2106 pageState guards (web-base-hosp)', () => {
-  it('supplier: lọc dòng rác, totalPages suy từ total thật (10/trang)', () => {
-    const st = supplierPageState(
-      [{ gysCode: 'a' }, null, 5, 'x', [{ gysCode: 'b' }], { gysCode: 'b' }],
-      95,
-      2,
-      999,
-      2,
-    );
-    expect(st.rows).toHaveLength(2);
-    expect(st).toMatchObject({ total: 95, page: 2, totalPages: 10 });
-    expect(supplierPageState([{ gysCode: 'a' }], 0, 1, 1, 1).total).toBe(1);
-    for (const bad of BAD) expect(supplierPageState([{ gysCode: 'a' }], bad, 1, 1, 1).total).toBe(1);
-    // total hỏng -> tin totalPages thật, page kẹp theo đó.
-    expect(supplierPageState([{ gysCode: 'a' }], '95', 99, 10, 99)).toMatchObject({
-      total: 1,
-      page: 10,
-      totalPages: 10,
-    });
+  it('supplier fail-closed dot-2219: dòng rác/total lệch -> null', () => {
+    expect(
+      supplierPageState([{ gysCode: 'a' }, null, 5, 'x', [{ gysCode: 'b' }], { gysCode: 'b' }], 95, 2, 999, 2),
+    ).toBeNull();
+    expect(supplierPageState([{ gysCode: 'a' }], 0, 1, 1, 1)).toBeNull();
+    for (const bad of BAD) expect(supplierPageState([{ gysCode: 'a' }], bad, 1, 1, 1)).toBeNull();
+    expect(supplierPageState([{ gysCode: 'a' }], '95', 99, 10, 99)).toBeNull();
+    expect(supplierPageState([], 0, 1, 1, 1)).toMatchObject({ total: 0, page: 1, totalPages: 1 });
   });
 
-  it('medicine: vòng gom jx (100/trang) totalPages Infinity không fetch vô hạn', () => {
+  it('medicine fail-closed dot-2219: vòng gom jx totalPages Infinity -> null', () => {
     const rows = [{ ypCode: 'a' }];
     for (const bad of BAD) {
-      expect(medicinePageState(rows, bad, 1, bad, 1, 100).totalPages).toBe(1);
+      expect(medicinePageState(rows, bad, 1, bad, 1, 100)).toBeNull();
     }
-    expect(medicinePageState(rows, 300, 1, Number.POSITIVE_INFINITY, 1, 100).totalPages).toBe(3);
-    expect(medicinePageState(rows, 300, 99, 99, 99)).toMatchObject({ page: 15, totalPages: 15 });
-    expect(medicinePageState(null, 300, 1, 15, 1)).toEqual({
-      rows: [],
-      total: 300,
-      page: 1,
-      totalPages: 15,
-    });
-    expect(medicinePageState([null, 'x', { ypCode: 'a' }], 300, 1, 15, 1).rows).toHaveLength(1);
+    expect(medicinePageState(rows, 300, 1, Number.POSITIVE_INFINITY, 1, 100)).toBeNull();
+    // Vượt cuối hợp lệ: rows=[] total>0, page echo đã xin.
+    expect(medicinePageState([], 300, 99, 15, 99)).toMatchObject({ page: 99, totalPages: 15 });
+    expect(medicinePageState(null, 300, 1, 15, 1)).toBeNull();
+    expect(medicinePageState([null, 'x', { ypCode: 'a' }], 300, 1, 15, 1)).toBeNull();
   });
 
-  it('chargeItem fail-closed dot-2217 / material total âm/lẻ/chuỗi lùi số dòng', () => {
+  it('chargeItem fail-closed dot-2217 / material fail-closed dot-2219', () => {
     const rows = [{ sfxmCode: 'a' }, { sfxmCode: 'b' }];
     for (const bad of BAD) {
       // dot-2217: total lệch spec BFF -> null (lỗi tường minh), không tổng giả.
       expect(chargeItemPageState(rows, bad, 1, 1, 1)).toBeNull();
-      expect(materialPageState(rows, bad, 1, 1, 1).total).toBe(2);
+      expect(materialPageState(rows, bad, 1, 1, 1)).toBeNull();
     }
     expect(chargeItemPageState(rows, 41, -3, 999, 2)).toBeNull();
     expect(chargeItemPageState(rows, 2, 1, 1, 1)).toMatchObject({
@@ -62,11 +48,8 @@ describe('dot-2106 pageState guards (web-base-hosp)', () => {
       page: 1,
       totalPages: 1,
     });
-    expect(materialPageState([null, 7, { sfxmCode: 'a' }], 0, 1, 1, 1)).toMatchObject({
-      total: 1,
-      page: 1,
-      totalPages: 1,
-    });
+    expect(materialPageState([null, 7, { sfxmCode: 'a' }], 0, 1, 1, 1)).toBeNull();
+    expect(materialPageState([], 0, 1, 1, 1)).toMatchObject({ total: 0, page: 1, totalPages: 1 });
   });
 
   it('error object không thành [object Object], hết trần total/page (source lock)', () => {

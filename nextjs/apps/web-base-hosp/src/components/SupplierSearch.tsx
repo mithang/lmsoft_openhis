@@ -24,13 +24,18 @@ function cell(v: unknown): string {
 }
 
 /**
- * dot-2106 (partial-fix61): total/page/totalPages trần còn sót mẫu
- * dot-2104/2105 — Infinity (JSON 1e999)/âm/lẻ/chuỗi/1e21 thành phân
- * trang giả, dòng null/số/chuỗi/mảng lồng crash render.
- * BFF total int>=0 + totalPages = ceil(total/pageSize) nên total chỉ
- * nhận safe-integer >=0 (còn lại lùi số dòng object thật, khi đó mới
- * tin totalPages safe-integer >=1), totalPages suy lại từ total thật,
- * page kẹp [1, totalPages], hỏng lùi trang đã xin. pageSize=10.
+ * dot-2219 (partial-fix171, thay fallback dot-2106): spec .NET
+ * MedicineSupplierController.Query ToList() -> FilterObjectProperty
+ * list object (không SUCCESS+null/dòng rác) + BFF hosp-api
+ * typedRows(SupplierSchema)/paginateSuppliers và route suppliers:
+ * data mảng dòng object, total=all.length safe-integer >=0,
+ * totalPages=max(1,ceil(total/pageSize)), page BFF kẹp
+ * min(totalPages, trang đã xin), rows là lát cắt đúng trang đó
+ * (rows.length=min(pageSize,max(0,total-(page-1)*pageSize))).
+ * Lệch invariant -> null để UI báo lỗi tường minh, thay lọc lặng
+ * dòng rác / Math.max nâng total / lùi total theo số dòng.
+ * Rỗng thật total=0/rows=[]/page=1/totalPages=1 giữ nguyên;
+ * field nullable trong dòng giữ nguyên. pageSize=10.
  */
 export function supplierPageState(
   data: unknown,
@@ -39,27 +44,22 @@ export function supplierPageState(
   totalPages: unknown,
   requestedPage: unknown,
   pageSize = 10,
-): { rows: SupplierRow[]; total: number; page: number; totalPages: number } {
-  const rows = Array.isArray(data)
-    ? data.filter(
-        (r): r is SupplierRow => !!r && typeof r === 'object' && !Array.isArray(r),
-      )
-    : [];
+): { rows: SupplierRow[]; total: number; page: number; totalPages: number } | null {
   const safeInt = (v: unknown, min: number): number | null =>
     typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
-  const size = safeInt(pageSize, 1) ?? 10;
+  const size = safeInt(pageSize, 1);
   const validTotal = safeInt(total, 0);
-  const guardedTotal = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
-  const derivedPages = Math.max(1, Math.ceil(guardedTotal / size));
-  const guardedPages =
-    validTotal !== null ? derivedPages : (safeInt(totalPages, 1) ?? derivedPages);
-  const wanted = safeInt(page, 1) ?? safeInt(requestedPage, 1) ?? 1;
-  return {
-    rows,
-    total: guardedTotal,
-    page: Math.min(wanted, guardedPages),
-    totalPages: guardedPages,
-  };
+  const validPage = safeInt(page, 1);
+  const wanted = safeInt(requestedPage, 1);
+  if (!Array.isArray(data) || size === null || validTotal === null || validPage === null || wanted === null)
+    return null;
+  if (!data.every((r) => !!r && typeof r === 'object' && !Array.isArray(r))) return null;
+  const derivedPages = Math.max(1, Math.ceil(validTotal / size));
+  if (validPage !== Math.min(derivedPages, wanted)) return null;
+  const expectedRows = Math.min(size, Math.max(0, validTotal - (validPage - 1) * size));
+  if (data.length !== expectedRows) return null;
+  if (totalPages !== derivedPages) return null;
+  return { rows: data as SupplierRow[], total: validTotal, page: validPage, totalPages: derivedPages };
 }
 
 /**
@@ -114,10 +114,16 @@ export function SupplierSearch() {
         setRows(null);
       } else {
         const pageState = supplierPageState(json.data, json.total, json.page, json.totalPages, p);
-        setRows(pageState.rows);
-        setTotal(pageState.total);
-        setPage(pageState.page);
-        setTotalPages(pageState.totalPages);
+        if (pageState === null) {
+          // dot-2219: payload lệch invariant BFF/.NET -> lỗi tường minh.
+          setError('Dữ liệu nhà cung cấp không đúng định dạng, vui lòng thử lại');
+          setRows(null);
+        } else {
+          setRows(pageState.rows);
+          setTotal(pageState.total);
+          setPage(pageState.page);
+          setTotalPages(pageState.totalPages);
+        }
       }
       setSearched(true);
     } catch {
