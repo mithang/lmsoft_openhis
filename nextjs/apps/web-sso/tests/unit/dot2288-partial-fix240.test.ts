@@ -54,9 +54,11 @@ describe('dot-2288 web-sso baseApiTypedRows strict (partial-fix240)', () => {
     ])).toHaveLength(2);
     // dot-2312: fixture khoa dung spec NOT NULL (name null/thieu
     // field la lech spec, khong con pass); nullable parentId null giu.
+    // dot-2331 (partial-fix283): creatorCode/createTime NOT NULL
+    // bat buoc du 20/20 field entity.
     expect(SysDepartmentRowsSchema.parse([
-      { ...{ id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true }, parentId: null },
-      { ...{ id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true }, id: 'd2', name: 'Khoa nhi', extra: 'giu' },
+      { ...{ id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true, creatorCode: '000000', createTime: '2024-03-28T15:11:22.477' }, parentId: null },
+      { ...{ id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true, creatorCode: '000000', createTime: '2024-03-28T15:11:22.477' }, id: 'd2', name: 'Khoa nhi', extra: 'giu' },
     ])).toEqual([
       expect.objectContaining({ id: 'd1', parentId: null }),
       expect.objectContaining({ id: 'd2', name: 'Khoa nhi', extra: 'giu' }),
@@ -75,7 +77,7 @@ describe('dot-2288 web-sso baseApiTypedRows strict (partial-fix240)', () => {
       expect(DrugUsageRowsSchema.safeParse([goodDrug, bad]).success, String(bad)).toBe(false);
       expect(DrugFormulationUsageRowsSchema.safeParse([{ jxCode: '33', yfCode: '008' }, bad]).success, String(bad)).toBe(false);
       expect(SysOrgVoRowsSchema.safeParse([{ organizeId: 'o1' }, bad]).success, String(bad)).toBe(false);
-      expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true }, bad]).success, String(bad)).toBe(false);
+      expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true, creatorCode: '000000', createTime: '2024-03-28T15:11:22.477' }, bad]).success, String(bad)).toBe(false);
     }
   });
 
@@ -93,7 +95,7 @@ describe('dot-2288 web-sso baseApiTypedRows strict (partial-fix240)', () => {
       ]).success).toBe(false);
     }
     for (const badRow of [{ name: 'Thieu id' }, { id: 2 }, { id: null }, {}]) {
-      expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true }, badRow]).success).toBe(false);
+      expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true, creatorCode: '000000', createTime: '2024-03-28T15:11:22.477' }, badRow]).success).toBe(false);
     }
   });
 
