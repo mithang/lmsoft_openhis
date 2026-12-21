@@ -15,7 +15,13 @@ describe('dot-2075 pds loose/nullable guard', () => {
     expect(SysItemDetailSchema.parse({ name: 'Infinity', code: '001', zt: '1' })).toMatchObject({
       name: 'Infinity', code: '001', zt: '1',
     });
-    expect(MedicineSchema.parse({ ypId: 0, ypCode: 'true', lsj: 0, zfbl: 0.5, zt: '1' })).toMatchObject({
+    // dot-2302: Medicine field-level req (spec+probe) — dòng đủ
+    // field bắt buộc, 0 thật giữ nguyên.
+    expect(MedicineSchema.parse({
+      ypId: 0, ypCode: 'true', ypmc: 'A', py: 'a', zxdw: 'vien',
+      lsj: 0, djdw: 'hop', bzs: 1, bzdw: 'hop', zt: '1',
+      ybbz: '1', dlCode: '01', zfxz: '1', zfbl: 0.5,
+    })).toMatchObject({
       ypId: 0, ypCode: 'true', lsj: 0, zfbl: 0.5, zt: '1',
     });
     expect(SysUserRowSchema.parse({ gh: 7, name: 'DS A', zt: true, locked: false })).toMatchObject({
@@ -27,12 +33,10 @@ describe('dot-2075 pds loose/nullable guard', () => {
     expect(SysItemDetailSchema.parse({ name: true, code: false, zt: Infinity })).toMatchObject({
       name: null, code: null, zt: null,
     });
-    expect(MedicineSchema.parse({ ypId: NaN, ypCode: true, lsj: Infinity, zt: false })).toMatchObject({
-      ypId: null, ypCode: null, lsj: null, zt: null,
-    });
-    expect(PharmacyDeptSchema.parse({ yfbmId: -Infinity, mzzybz: true, yjbmjb: '2' })).toMatchObject({
-      yfbmId: null, mzzybz: null, yjbmjb: null,
-    });
+    // dot-2302: sai kiểu field bắt buộc Medicine/PharmacyDept
+    // fail-closed thay nuốt null (khóa đầy đủ ở dot2302).
+    expect(MedicineSchema.safeParse({ ypId: NaN, ypCode: true, lsj: Infinity, zt: false }).success).toBe(false);
+    expect(PharmacyDeptSchema.safeParse({ yfbmId: -Infinity, mzzybz: true, yjbmjb: '2' }).success).toBe(false);
   });
 
   it('object/mảng thành null thay vỡ danh sách; null/thiếu giữ nguyên', () => {
@@ -41,6 +45,7 @@ describe('dot-2075 pds loose/nullable guard', () => {
     expect(SysUserRowSchema.parse({ gh: ['000000'], zt: { v: 1 }, name: null })).toMatchObject({
       gh: null, zt: null, name: null,
     });
-    expect(MedicineSchema.parse({}).ypCode).toBeUndefined();
+    // dot-2302: dòng {} Medicine fail-closed (thiếu field bắt buộc).
+    expect(MedicineSchema.safeParse({}).success).toBe(false);
   });
 });

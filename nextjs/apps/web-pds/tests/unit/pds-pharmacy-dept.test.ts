@@ -63,10 +63,8 @@ describe('PharmacyDeptSchema (dot-105 #107, probe yp822 thật)', () => {
     expect(z.array(PharmacyDeptSchema).parse([])).toEqual([]);
   });
 
-  it('field null từ API vẫn parse được (chuẩn hóa ở tầng hiển thị)', () => {
-    const rows = z.array(PharmacyDeptSchema).parse([{ yfbmId: null, yfbmmc: null, yfbmCode: null, mzzybz: null, yjbmjb: null, ksCode: null, zt: null }]);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].yfbmmc).toBeNull();
+  it('dòng all-null fail-closed dot-2302 (mọi cột NOT NULL, probe 0/4)', () => {
+    expect(z.array(PharmacyDeptSchema).safeParse([{ yfbmId: null, yfbmmc: null, yfbmCode: null, mzzybz: null, yjbmjb: null, ksCode: null, zt: null }]).success).toBe(false);
   });
 });
 

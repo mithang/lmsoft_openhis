@@ -22,7 +22,10 @@ import { PharmacyDeptSchema, requirePharmacyDeptRows, typedRows } from '@/lib/pd
 describe('dot-2294 web-pds pharmacy-departments nullable fail-closed (partial-fix246)', () => {
   it('guard: [] thật + dòng đúng spec qua nguyên, null/thiếu ném lỗi tường minh', () => {
     expect(requirePharmacyDeptRows([])).toEqual([]);
-    const rows = [{ yfbmId: 1, yfbmmc: 'Nha thuoc', yfbmCode: '00000018' }, {}];
+    const rows = [{
+      yfbmId: 1, yfbmmc: 'Nha thuoc', yfbmCode: '00000018',
+      OrganizeId: 'org-1', mzzybz: '3', yjbmjb: 1, ksCode: '01', zt: '1',
+    }];
     expect(requirePharmacyDeptRows(rows)).toBe(rows);
     for (const bad of [null, undefined]) {
       expect(() => requirePharmacyDeptRows(bad)).toThrow(
@@ -31,18 +34,23 @@ describe('dot-2294 web-pds pharmacy-departments nullable fail-closed (partial-fi
     }
   });
 
-  it('schema rows: []/dòng object (kể cả all-null) qua, null/thiếu/rác fail', () => {
+  it('schema rows: []/dòng thật qua, {}/all-null fail dot-2302, rác fail', () => {
     const schema = typedRows(PharmacyDeptSchema);
     expect(schema.parse([])).toEqual([]);
-    expect(schema.parse([
-      { yfbmId: 1, yfbmmc: 'Nha thuoc', mzzybz: '1', zt: '1' },
-      { yfbmId: null, yfbmmc: null },
-      {},
-    ])).toHaveLength(3);
+    expect(schema.parse([{
+      yfbmId: 1, yfbmmc: 'Nha thuoc', yfbmCode: '00000018',
+      OrganizeId: 'org-1', mzzybz: '1', yjbmjb: 1, ksCode: '01', zt: '1',
+    }])).toHaveLength(1);
+    // dot-2302 field-level: {}/all-null fail-closed.
+    expect(schema.safeParse([{ yfbmId: null, yfbmmc: null }]).success).toBe(false);
+    expect(schema.safeParse([{}]).success).toBe(false);
     for (const bad of [
       null, undefined, {}, 'x', 5, true,
       [null], [5], ['x'], [[]],
-      [{ yfbmId: 1 }, null],
+      [{
+        yfbmId: 1, yfbmmc: 'Nha thuoc', yfbmCode: '00000018',
+        OrganizeId: 'org-1', mzzybz: '1', yjbmjb: 1, ksCode: '01', zt: '1',
+      }, null],
     ]) {
       expect(schema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }

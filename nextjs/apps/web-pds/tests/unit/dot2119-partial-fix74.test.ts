@@ -20,13 +20,16 @@ import { baseApiTypedRows } from '@/lib/baseapi';
 // nullable/guard dot-2075 giữ nguyên, không siết danh tính.
 describe('dot-2119/2244 web-pds typed rows fail-closed ngoai BaseAPI', () => {
   it('Medicine/Stock/PharmacyDept: dòng rác fail, dòng thật + nullable giữ nguyên', () => {
-    expect(typedRows(MedicineSchema).parse([
-      { ypCode: '00001904-1', ypmc: 'Aspirin' },
-    ])).toEqual([expect.objectContaining({ ypCode: '00001904-1', ypmc: 'Aspirin' })]);
+    // dot-2302: dòng thật đủ field bắt buộc (field-level spec+probe).
+    const med = {
+      ypId: 822, ypCode: '00001904-1', ypmc: 'Aspirin', py: 'asplcrp',
+      zxdw: 'vien', lsj: 6.968, djdw: 'hop', bzs: 30, bzdw: 'hop',
+      zt: '1', ybbz: '1', dlCode: '01', zfxz: '1', zfbl: 0,
+    };
+    expect(typedRows(MedicineSchema).parse([med]))
+      .toEqual([expect.objectContaining({ ypCode: '00001904-1', ypmc: 'Aspirin' })]);
     for (const bad of [null, 5, 'x', [1], true]) {
-      expect(typedRows(MedicineSchema).safeParse([
-        { ypCode: '00001904-1' }, bad,
-      ]).success, String(bad)).toBe(false);
+      expect(typedRows(MedicineSchema).safeParse([med, bad]).success, String(bad)).toBe(false);
     }
     // dot-2291: field drugStockInfos strict (data null toàn phần
     // mới là rỗng thật — khóa ở dot2291-partial-fix243.test.ts).
@@ -36,15 +39,14 @@ describe('dot-2119/2244 web-pds typed rows fail-closed ngoai BaseAPI', () => {
     expect(stock.parse([{ ypCode: 'A', kscl: 10 }]))
       .toEqual([expect.objectContaining({ ypCode: 'A', kscl: 10 })]);
     expect(stock.safeParse([{ ypCode: 'A' }, null]).success).toBe(false);
-    expect(typedRows(PharmacyDeptSchema).parse([
-      { yfbmCode: '00000018', yfbmmc: 'Kho' },
-    ])).toEqual([expect.objectContaining({ yfbmCode: '00000018' })]);
-    expect(typedRows(PharmacyDeptSchema).safeParse([
-      { yfbmCode: '00000018' }, [1],
-    ]).success).toBe(false);
-    expect(typedRows(PharmacyDeptSchema).safeParse([
-      { yfbmCode: '00000018' }, true,
-    ]).success).toBe(false);
+    const dept = {
+      yfbmId: 9, yfbmmc: 'Kho', yfbmCode: '00000018',
+      OrganizeId: 'org-1', mzzybz: '3', yjbmjb: 1, ksCode: '01', zt: '1',
+    };
+    expect(typedRows(PharmacyDeptSchema).parse([dept]))
+      .toEqual([expect.objectContaining({ yfbmCode: '00000018' })]);
+    expect(typedRows(PharmacyDeptSchema).safeParse([dept, [1]]).success).toBe(false);
+    expect(typedRows(PharmacyDeptSchema).safeParse([dept, true]).success).toBe(false);
   });
   it('SysItem group/items: thieu type/items rac fail-closed dot-2241, Data/items null fail dot-2291', () => {
     const groups = baseApiTypedRows(SysItemGroupSchema);

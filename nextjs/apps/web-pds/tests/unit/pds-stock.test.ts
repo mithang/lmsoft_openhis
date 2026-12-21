@@ -23,7 +23,11 @@ function stockRow(ypCode: string, ypmc: string, kysl: number, djsl = 0, kscl = 0
 }
 
 function medicine(ypId: number, ypCode: string, ypmc: string, py = '', zxdw = 'vien'): Medicine {
-  return { ypId, ypCode, ypmc, py, ypgg: '100mg*30vien', zxdw, ycmc: 'Nha san xuat', lsj: 6.968 };
+  return {
+    ypId, ypCode, ypmc, py: py || 'py', ypgg: '100mg*30vien', zxdw,
+    ycmc: 'Nha san xuat', lsj: 6.968, djdw: 'hop', bzs: 1,
+    bzdw: 'hop', zt: '1', ybbz: '1', dlCode: '01', zfxz: '1', zfbl: 0,
+  };
 }
 
 const REAL_STOCK: StockRow[] = [
