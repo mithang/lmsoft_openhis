@@ -25,7 +25,13 @@ describe('dot-2115/2241 web-pds baseapi rows fail-closed', () => {
   it('menu null là rỗng thật [], dòng rác vẫn fail; strict giữ null fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ id: '1' }])).toEqual([{ id: '1' }]);
+    // dot-2343: fixture cũ {id:'1'} thiếu name/zt [Required]
+    // lệch spec SysModuleVO — bổ sung đủ danh tính; dòng thiếu
+    // name/zt nay fail-closed (xem dot2343-partial-fix295).
+    const menuRow = { id: '1', name: 'Menu', zt: '1' };
+    expect(BaseApiMenuRowsSchema.parse([menuRow])).toEqual([menuRow]);
+    expect(BaseApiMenuRowsSchema.safeParse([{ id: '1' }]).success).toBe(false);
+    expect(BaseApiMenuRowsSchema.safeParse([menuRow, null]).success).toBe(false);
     expect(BaseApiMenuRowsSchema.safeParse([null, { a: 1 }]).success).toBe(false);
     expect(BaseApiRowsSchema.nullable().parse(null)).toBeNull();
     expect(BaseApiRowsSchema.nullable().safeParse([null, { a: 1 }]).success).toBe(false);
