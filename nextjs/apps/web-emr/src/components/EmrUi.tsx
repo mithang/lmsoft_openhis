@@ -92,7 +92,7 @@ export function useSubmit(onDone?: () => void) {
         setMsg({ ok: true, text: okText });
         onDone?.();
       } else {
-        setMsg({ ok: false, text: `Lỗi: ${res.error ?? 'không rõ'}` });
+        setMsg({ ok: false, text: `Lỗi: ${typeof res.error === 'string' && res.error.trim() ? res.error.trim() : 'không rõ'}` });
       }
       return res;
     },
@@ -140,7 +140,7 @@ export function State({
 }) {
   if (loading) return <p className="mt-4 text-sm text-slate-600">Đang tải dữ liệu thật…</p>;
   if (res && !res.ok) {
-    return <p className="mt-4 rounded bg-red-50 p-3 text-sm text-red-700">Lỗi: {res.error ?? 'không rõ'}</p>;
+    return <p className="mt-4 rounded bg-red-50 p-3 text-sm text-red-700">Lỗi: {typeof res.error === 'string' && res.error.trim() ? res.error.trim() : 'không rõ'}</p>;
   }
   if (res?.ok && !hasData) {
     return <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-800">{emptyText}</p>;

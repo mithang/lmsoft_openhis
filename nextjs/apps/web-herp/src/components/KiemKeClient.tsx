@@ -69,7 +69,7 @@ async function bffGet(action: string, params: Record<string, string>): Promise<u
   const qs = new URLSearchParams({ action, ...params });
   const res = await fetch(`/api/herp?${qs.toString()}`, { headers: { accept: 'application/json' } });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
   return json.data;
 }
 
@@ -80,17 +80,20 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
     body: JSON.stringify({ action, ...payload }),
   });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
   return json.data;
 }
 
-function ackMessage(data: unknown): string {
+// dot-2109 (partial-fix64): message trắng/object qua ?? chặn msg thật
+// (mẫu dot-2107/2108) — chỉ chuỗi không trắng mới là thông báo thật.
+export function ackMessage(data: unknown): string {
   const r = (data as { result?: unknown } | null)?.result;
   if (r && typeof r === 'object') {
-    const m = (r as Row).message ?? (r as Row).msg;
-    if (typeof m === 'string' && m) return m;
+    for (const m of [(r as Row).message, (r as Row).msg]) {
+      if (typeof m === 'string' && m.trim()) return m.trim();
+    }
   }
-  if (typeof r === 'string' && r) return r;
+  if (typeof r === 'string' && r.trim()) return r.trim();
   return 'Thao tác thành công';
 }
 

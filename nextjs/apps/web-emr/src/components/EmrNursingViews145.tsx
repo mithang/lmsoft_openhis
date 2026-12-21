@@ -60,7 +60,7 @@ export function NursingView({
     const j = await resp.json();
     if (j.ok && j.data) setEditing({ entity: j.data as Row, keyValue });
     else if (j.ok) setEditing({ entity: r, keyValue });
-    else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
+    else setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ'}` });
   };
 
   return (
@@ -158,7 +158,7 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
       const rows = (kind === 'scl' ? data.scl : data.srl) ?? [];
       setText(formatSegments(rows));
       setMsg({ ok: true, text: `Đã nạp ${rows.length} đoạn lượng vào/ra.` });
-    } else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
+    } else setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ'}` });
   };
   return (
     <section className="mt-6 rounded border border-slate-200 bg-white p-4">

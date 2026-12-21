@@ -51,7 +51,7 @@ export function ExportButton() {
             endpoint={result.endpoint ?? 'Xuất bảng trang đầu bệnh án — ghi tệp CSV xuống đĩa máy chủ'}
             unlock={result.unlock}
           >
-            <p className="mt-2 text-sm text-slate-600">{result.detail ?? result.error}</p>
+            <p className="mt-2 text-sm text-slate-600">{typeof result.detail === 'string' && result.detail.trim() ? result.detail.trim() : (typeof result.error === 'string' && result.error.trim() ? result.error.trim() : '')}</p>
           </BlockedPanel>
         </div>
       ) : null}

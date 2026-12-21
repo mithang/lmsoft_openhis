@@ -344,7 +344,7 @@ export function ParityWriteForm(props: {
             // cấp 3 cũ hết chắc chắn — xóa để không cảnh báo sai lần sau.
             setMrfeeOldLev3(null);
             const d = data as { message?: string; data?: string } | null;
-            setMsg(d?.message || d?.data || 'Thao tác thành công.');
+            setMsg(typeof d?.message === 'string' && d.message.trim() ? d.message.trim() : (typeof d?.data === 'string' && d.data.trim() ? d.data.trim() : 'Thao tác thành công.'));
           } catch (err) {
             setError(friendlyErrorMessage(err, 'Thao tác thất bại'));
           } finally { setBusy(false); }

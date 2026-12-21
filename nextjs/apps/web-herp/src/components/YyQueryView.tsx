@@ -74,7 +74,7 @@ async function fetchYy(code: string, values: Record<string, string>): Promise<Ro
   const res = await fetch(`/api/herp?${qs.toString()}`, { headers: { accept: 'application/json' } });
   const json = (await res.json().catch(() => null)) as
     { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
   return Array.isArray(json.data) ? (json.data as Row[]) : [];
 }
 
@@ -83,7 +83,7 @@ async function fetchSuppliers(key: string): Promise<YySupplierOption[]> {
   const res = await fetch(`/api/herp?${qs.toString()}`, { headers: { accept: 'application/json' } });
   const json = (await res.json().catch(() => null)) as
     { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+  if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
   return mapYySupplierOptions(json.data);
 }
 
