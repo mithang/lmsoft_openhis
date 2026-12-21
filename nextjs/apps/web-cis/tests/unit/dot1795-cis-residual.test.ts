@@ -49,11 +49,14 @@ describe('dot-1795 fix-forward verify dot-1775: outpRegTotalFee unknown', () => 
 
 describe('dot-1795 total/DRG field thiếu hẳn ném tường minh', () => {
   it('total baseapi/users refine undefined trước safeCount', () => {
-    for (const rel of ['lib/baseapi.ts', 'lib/users.ts']) {
-      expect(src(rel), rel).toContain(
-        'total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v))',
-      );
-    }
+    // dot-2197: users.ts total int chặt (thiếu/sai kiểu ném như
+    // refine undefined cũ, chặt hơn); baseapi còn residual riêng.
+    expect(src('lib/baseapi.ts')).toContain(
+      'total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v))',
+    );
+    expect(src('lib/users.ts')).toContain(
+      'total: z\n    .number()\n    .refine((v) => Number.isSafeInteger(v) && v >= 0),',
+    );
   });
 
   it('DRG thiếu bất kỳ field nào (trừ record) đều ném', () => {
