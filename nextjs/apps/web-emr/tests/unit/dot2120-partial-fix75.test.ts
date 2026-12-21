@@ -15,9 +15,9 @@ import {
   MrqcScoreSchema, typedRows,
 } from '@/lib/manage-api';
 
-// dot-2120 (partial-fix75) đã đảo ở dot-2222 (partial-fix174):
-// typedRows (Manage) fail-closed thay lọc lặng dòng rác; catalog
-// BaseAPI (baseApiTypedRows) còn lọc — residual riêng. Spec .NET:
+// dot-2120 (partial-fix75) đã đảo ở dot-2222 (partial-fix174) +
+// dot-2224 (partial-fix176): typedRows (Manage) và catalog BaseAPI
+// (baseApiTypedRows) đều fail-closed thay lọc lặng dòng rác. Spec .NET:
 // - LISController BusResult<List<HisDoctor/HisDiagnose/HisOperationEntity>>,
 //   MedicalDoctorsAdviceController List<MedicalDoctorsAdviceVo>,
 //   MedicalBlController List<MedicalPatientVo/MedDiagListVo/MedRecordTree>
@@ -52,8 +52,9 @@ describe('dot-2120 web-emr typed rows guard ngoai BaseAPI (partial-fix75)', () =
       .toEqual([expect.objectContaining({ Zyh: '01000', Xm: 'Benh nhan' })]);
     expect(patients.safeParse([{ Zyh: '01000' }, null]).success).toBe(false);
     expect(baseApiTypedRows(DepartSchema).nullable().parse(null)).toBeNull();
-    expect(baseApiTypedRows(DepartSchema).parse([{ code: 'KS01', name: 'Khoa' }, null]))
+    expect(baseApiTypedRows(DepartSchema).parse([{ code: 'KS01', name: 'Khoa' }]))
       .toEqual([expect.objectContaining({ code: 'KS01' })]);
+    expect(baseApiTypedRows(DepartSchema).safeParse([{ code: 'KS01' }, null]).success).toBe(false);
   });
   it('nested bllx/blmb: dong rac fail-closed, wrapper null/thieu la rong that', () => {
     expect(BllxTreeDataSchema.parse({ bllxmbRecord: [{ Id: '1', bllxmc: 'Loai' }] }).bllxmbRecord)
