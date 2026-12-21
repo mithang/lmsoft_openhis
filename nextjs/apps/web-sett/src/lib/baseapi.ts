@@ -61,7 +61,10 @@ import { pickOrganizeId } from './catalog';
 // GetsysWardDeptRelation List<SysDepartmentWardRelationVO>
 // (cs:155) — 3 endpoint cuối qua admin-ops baseApiTypedRows
 // .nullable() -> rows ?? [] giữ nguyên, GetSysUserPage rows
-// List<SysUserVO> (SysUserController.cs:28).
+// List<SysUserVO> (SysUserController.cs:28) — riêng rows
+// nullable/optional ở caller svc getSysUserPage đã đóng ở
+// dot-2281 (SysUserSvcPageSchema dưới đây); nullable của
+// admin-ops (3 endpoint trên) giữ nguyên.
 // web-sett chỉ gọi GetMenuList cho menu — không gọi
 // GetMenuListbyAppId (cs:81) hay GetAppMenuList (cs:61).
 // Phần tử luôn là object entity/VO dựng từ query service/Adapt,
@@ -74,7 +77,8 @@ import { pickOrganizeId } from './catalog';
 // thành công. Nay fail-closed: dòng rác ném lỗi để caller hiện
 // lỗi tường minh (trang chủ/connection-status allSettled
 // rejected, /api/menu 502, danh-muc lỗi, chon-co-so load-error).
-// Rỗng thật [] giữ nguyên, .nullable() ở caller giữ nguyên;
+// Rỗng thật [] giữ nguyên, .nullable() ở caller admin-ops/menu
+// giữ nguyên (GetSysUserPage svc đã đóng dot-2281 dưới đây);
 // không siết tầng field ngoài rowSchema hiện có. Schema Sett
 // tiền/đơn/booking (settapi) KHÔNG chạm — chờ user/vendor.
 export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
@@ -98,7 +102,91 @@ export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
 export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
 export const SysDepartmentRowsSchema = baseApiTypedRows(SysDepartmentSchema);
-export const SysUserVORowsSchema = baseApiTypedRows(SysUserVOSchema);
+// dot-2281 (partial-fix233, verify273; mẫu đã đóng web-or
+// dot-2261, web-cis dot-2262, web-emr dot-2263, web-base-web
+// dot-2276, web-herp dot-2277, web-mrms dot-2278, web-mrqc
+// dot-2279, web-pds dot-2280): bản sao svc getSysUserPage ở
+// web-sett còn rows .nullable().optional() + danh tính
+// z.string() trắng lọt + total chưa safe-int + không kiểm
+// slice. Đường user-token users.ts đã strict từ dot-2252
+// (SysUserPageDataSchema) — đây là bản sao svc (JWT dịch vụ)
+// còn sót, cùng endpoint/spec. Spec .NET trực tiếp:
+// SysUserController.GetPagintionUserListAsync
+// (Newtouch.HIS.SSO/HIS.BaseAPI/Controllers/SysUserController.cs:
+// 28-31) SUCCESS vô điều kiện
+// BusResult<PageResponseRow<List<SysUserVO>>>;
+// SysUserDmnService.GetPagintionUserList (Newtouch.HIS.Center/
+// NewtouchHIS.Base.DomainService/SysUser/SysUserDmnService.cs:24,
+// 56-78) qua GetJoinOrderbyPageList (BaseDmnService.cs:276-285,
+// ToPageListAsync(PageIndexOffset(offset,limit),limit,totalNumber);
+// PageIndexOffset cs:367-374: offset>0&&limit>0 ->
+// offset/limit+1 chia nguyên, còn lại 1) nên rows luôn mảng đúng
+// slice (rỗng thật []+total 0, trang vượt cuối []+total>0), không
+// bao giờ null/thiếu — kể cả rows=null kèm total=0 mà
+// .nullable().optional() cũ cho qua thành "0 người dùng" giả ở
+// trang chủ (userRes.value.total) và "Kết nối được" giả ở
+// /api/connection-status. Danh tính Account/Id/TopOrganizeId từ
+// bảng chính a=SysUserVEntity (cs:60-62), [Required] string
+// (Newtouch.HIS.Center/NewtouchHIS.Base.Domain/Entity/SysUser/
+// SysUserVEntity.cs:19-20,25-26,31-32) -> chuỗi không trắng bắt
+// buộc (schema shared-types cũ chỉ z.string() nên ''/'   ' lọt).
+// KHÔNG siết thêm field ngoài danh tính: zt [Required] live có thể
+// null, LanguageType string? (cs:37-38), Locked bool? (cs:55-56);
+// gh/Name/DepartmentCode/OrganizeId từ c, DepartmentName từ d qua
+// LEFT JOIN (cs:57) nên null hợp lệ, OrganizeName gán orgName có
+// thể null (cs:74-77) — giữ guard nullableStr/nullableBoolFlag của
+// SysUserVOSchema nguyên trạng. Schema Sett tiền/đơn/booking
+// (settapi) KHÔNG chạm — chờ user/vendor.
+const sysUserIdentityStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field danh tính người dùng không được trắng');
+export const SysUserVORowsSchema = baseApiTypedRows(
+  SysUserVOSchema.extend({
+    id: sysUserIdentityStr,
+    topOrganizeId: sysUserIdentityStr,
+    account: sysUserIdentityStr,
+  }),
+);
+
+/**
+ * dot-2281: payload trang người dùng đường svc — total C# int
+ * (safe-int nonnegative), rows bắt buộc mảng đúng slice theo
+ * PageIndexOffset của cửa sổ offset/limit đã gửi vendor; lệch spec
+ * ném BAD_SCHEMA để caller (trang chủ Promise.allSettled hiện lỗi
+ * tường minh, /api/connection-status reachable:false) thay tổng
+ * giả. offset/limit ngoài safe-int fail tường minh, không đoán
+ * cửa sổ.
+ */
+export function SysUserSvcPageSchema(offset: number, limit: number) {
+  return z
+    .object({
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger),
+      rows: SysUserVORowsSchema,
+    })
+    .superRefine((data, ctx) => {
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Tham số phân trang người dùng không hợp lệ',
+        });
+        return;
+      }
+      const pageIndex = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
+      const expected = Math.min(limit, Math.max(0, data.total - (pageIndex - 1) * limit));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['rows'],
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
+        });
+      }
+    });
+}
 
 let _client: ApiClient | null = null;
 export function baseApi(): ApiClient {
@@ -199,7 +287,17 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: kw,
     queryParams: { keyword: kw },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number().int().nonnegative(), rows: SysUserVORowsSchema.nullable().optional() }), await svcAuth(operator));
+  // dot-2281: schema kiểm đúng cửa sổ offset/limit đã gửi vendor
+  // (rows null/thiếu/slice lệch/danh tính trắng fail-closed). Khác
+  // web-pds (không fallback, page/rows hỏng ném ở OLPaginationSchema)
+  // và web-or (safeRows fallback 1, không trần): web-sett giữ nguyên
+  // semantics dot-1651 ở trên (safePage fallback 1, safeRows fallback
+  // 20 trần 100, keyword trim) — req.offset/req.limit sau parse chính
+  // là cửa sổ đã sanitize thực gửi (OLPaginationSchema không transform
+  // offset/limit) nên factory nhận req.offset/req.limit. Caller
+  // web-sett chỉ gọi cố định (1, 1, undefined, operator) ở trang chủ
+  // + /api/connection-status.
+  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), SysUserSvcPageSchema(req.offset, req.limit), await svcAuth(operator));
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {
