@@ -115,7 +115,7 @@ const pageCount = z
   .transform((v): number | null | undefined =>
     v === null || v === undefined
       ? v
-      : typeof v === 'number' && Number.isInteger(v) && v >= 0
+      : typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
         ? v
         : null,
   );
@@ -125,27 +125,45 @@ const pageNumber = z
   .transform((v): number | null | undefined =>
     v === null || v === undefined
       ? v
-      : typeof v === 'number' && Number.isInteger(v) && v >= 1
+      : typeof v === 'number' && Number.isSafeInteger(v) && v >= 1
         ? v
         : null,
+  );
+
+// dot-2108: dòng null/số/chuỗi/mảng lồng từng ném vỡ cả danh sách
+// (z.record) hoặc crash render — lọc dòng object thật như dot-2104;
+// records 1e21/nhỏ hơn dòng thật, total 0 cạnh dòng thật thành
+// tổng/trang giả nên chốt ở transform dưới.
+const pagedRows = z
+  .array(z.unknown())
+  .transform((rows) =>
+    rows.filter(
+      (r): r is Record<string, unknown> =>
+        !!r && typeof r === 'object' && !Array.isArray(r),
+    ),
   );
 
 export const HerpPagedSchema = z
   .union([
     z
       .object({
-        rows: z.array(HerpRowSchema),
+        rows: pagedRows,
         total: pageCount,
         page: pageNumber,
         records: pageCount,
       })
       .passthrough(),
-    z.array(HerpRowSchema),
+    pagedRows,
   ])
   .transform((v) =>
     Array.isArray(v)
       ? { rows: v, total: v.length, page: 1, records: v.length }
-      : { rows: v.rows, total: v.total ?? v.rows.length, page: v.page ?? 1, records: v.records ?? v.rows.length },
+      : {
+          rows: v.rows,
+          total: v.total != null ? Math.max(v.total, v.rows.length > 0 ? 1 : 0) : v.rows.length,
+          page: v.page ?? 1,
+          records: Math.max(v.records ?? v.rows.length, v.rows.length),
+        },
   );
 export type HerpPaged = z.infer<typeof HerpPagedSchema>;
 
@@ -400,11 +418,23 @@ export function redactLogDescription(v: unknown): string {
 }
 
 export function sanitizeHerpSysLogGrid(data: unknown): unknown {
-  const d = (data ?? {}) as { rows?: unknown; total?: unknown; page?: unknown; records?: unknown };
-  const rows = Array.isArray(d.rows) ? d.rows : [];
+  const d = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as {
+    rows?: unknown; total?: unknown; page?: unknown; records?: unknown;
+  };
+  // dot-2108: dòng rác thành dòng trắng giả, total/page/records trần
+  // (Infinity/1e21/lẻ/âm/chuỗi/object) qua thẳng client thành
+  // Trang x/Infinity + nút Trang sau không khóa (mẫu dot-2104..2107).
+  const rows = Array.isArray(d.rows)
+    ? d.rows.filter(
+        (r): r is Record<string, unknown> =>
+          !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  const safeCount = (v: unknown, min: number): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
   return {
     rows: rows.map((raw) => {
-      const r = (raw ?? {}) as Record<string, unknown>;
+      const r = raw;
       const pick = (a: string, b: string) => r[a] ?? r[b] ?? null;
       return {
         Date: pick('Date', 'date'), Account: pick('Account', 'account'),
@@ -413,6 +443,8 @@ export function sanitizeHerpSysLogGrid(data: unknown): unknown {
         Result: pick('Result', 'result'), Description: redactLogDescription(pick('Description', 'description')),
       };
     }),
-    total: d.total ?? 1, page: d.page ?? 1, records: d.records ?? rows.length,
+    total: Math.max(safeCount(d.total, 0) ?? 1, rows.length > 0 ? 1 : 0),
+    page: safeCount(d.page, 1) ?? 1,
+    records: Math.max(safeCount(d.records, 0) ?? rows.length, rows.length),
   };
 }

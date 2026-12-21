@@ -35,7 +35,12 @@ async function callParity(endpoint: string, params: Record<string, unknown>) {
     body: JSON.stringify({ endpoint, params }),
   });
   const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
+  // dot-2108: error toàn khoảng trắng truthy qua || chặn fallback,
+  // error object thành '[object Object]' (mẫu dot-2107 ParityPanel).
+  if (!res.ok || !json?.ok)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`,
+    );
   // dot-466: một số action Record gốc trả lỗi lồng trong data kèm envelope
   // SUCCESS ({state:'error', message} — PreView/HandleDCWriterServicePage).
   // Không được hiện thành thành công/lưới trống: ném message gốc thành lỗi.
@@ -49,10 +54,29 @@ async function callParity(endpoint: string, params: Record<string, unknown>) {
 // dot-1341: rowsOf theo contract từng endpoint (parityRowsOf): lưới
 // array/{rows} giữ nguyên; GetFormJson/GetFormJsonFee (BasyVO object đơn)
 // và LoadMedicalRecordHtml ({...record}) thành 1 dòng thay vì lưới rỗng.
-function totalOf(data: unknown, rows: unknown[]): number {
-  const d = data as { records?: unknown; total?: unknown } | null;
-  if (typeof d?.records === 'number' && d.records > 1) return d.records;
-  return rows.length;
+/**
+ * dot-2108 (partial-fix63): records trần còn sót mẫu dot-2104..2107 —
+ * Infinity (JSON 1e999)/1e21/lẻ qua `> 1` thành tổng giả, records
+ * thật nhỏ hơn số dòng hiện (2 cạnh 20 dòng) thành tổng giả, records
+ * hỏng không thử total. Grid gốc records/total là đếm nguyên (jqGrid
+ * có thể chuỗi nguyên); hỏng cả hai lùi số dòng object thật, tổng
+ * thật nâng tối thiểu bằng số dòng.
+ */
+export function parityTotalOf(data: unknown, rows: unknown[]): number {
+  const d = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as {
+    records?: unknown;
+    total?: unknown;
+  };
+  const safeCount = (v: unknown): number | null => {
+    if (typeof v === 'number') return Number.isSafeInteger(v) && v >= 0 ? v : null;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
+      const n = Number(v.trim());
+      return Number.isSafeInteger(n) ? n : null;
+    }
+    return null;
+  };
+  const total = safeCount(d.records) ?? safeCount(d.total);
+  return total !== null ? Math.max(total, rows.length) : rows.length;
 }
 // dot-1532: enum MRMS (XB/sex/bazt/RecordStu) hiện nhãn gốc thay mã thô;
 // rỗng/null hiện "—" thống nhất (trước null trống, chuỗi rỗng "—").
@@ -100,7 +124,7 @@ export function ParityGrid(props: {
       for (const [k, v] of Object.entries(vals)) if (v !== '') params[k] = v;
       const data = await callParity(props.endpoint, params);
       const r = parityRowsOf(data, props.endpoint);
-      setRows(r); setTotal(totalOf(data, r)); setPage(p);
+      setRows(r); setTotal(parityTotalOf(data, r)); setPage(p);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
       setRows([]);

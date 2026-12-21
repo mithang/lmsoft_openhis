@@ -194,7 +194,8 @@ export function QueueBoard({
     const snap = loadOfflineSnapshot(QUEUE_SNAPSHOT_KEY, isQueueSnapshotData);
     if (!snap) return false;
     setRows(snap.data.rows);
-    setTotal(snap.data.total);
+    // dot-2108: snapshot total nhỏ hơn số dòng thật là tổng giả.
+    setTotal(Math.max(snap.data.total, snap.data.rows.length));
     setSnapshotAt(snap.savedAt);
     setShowingSnapshot(true);
     setError(null);

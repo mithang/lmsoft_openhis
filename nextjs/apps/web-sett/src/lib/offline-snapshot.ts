@@ -86,7 +86,9 @@ function isSnapshotRowArray(v: unknown): v is Record<string, unknown>[] {
   return isRowArray(v) && v.every(isSnapshotRow);
 }
 function isCount(v: unknown): boolean {
-  return typeof v === 'number' && Number.isFinite(v) && Number.isInteger(v) && v >= 0;
+  // dot-2108: total/count 1e21 trong localStorage cũ là integer nhưng
+  // không safe — snapshot hỏng, không hiện tổng giả kèm giờ lưu.
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 }
 
 /** Validate hình dạng snapshot bảng hàng đợi — sai hình thì coi như không có snapshot. */

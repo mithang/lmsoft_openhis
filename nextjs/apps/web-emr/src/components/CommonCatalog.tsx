@@ -17,6 +17,48 @@ interface CatalogResponse {
 }
 
 /**
+ * dot-2108 (partial-fix63): catalog nhận total/data/upstreamTotal/
+ * treeTotal/error trần — total Infinity/1e21/lẻ/âm thành tổng/trang
+ * giả (Trang sau không khóa), dòng null crash row[field], số phụ
+ * object crash render, error trắng/object chặn fallback (mẫu
+ * dot-2104..2107). Chỉ số nguyên an toàn mới thật; total nâng bằng
+ * số dòng object thật, số phụ hỏng bỏ hẳn thay vì hiện giả.
+ */
+export function catalogListState(json: unknown): {
+  rows: Record<string, unknown>[];
+  total: number;
+  upstreamTotal?: number;
+  treeTotal?: number;
+  error: string | null;
+} {
+  const d = (json && typeof json === 'object' && !Array.isArray(json) ? json : {}) as {
+    ok?: unknown; error?: unknown; data?: unknown; total?: unknown;
+    upstreamTotal?: unknown; treeTotal?: unknown;
+  };
+  const rows = Array.isArray(d.data)
+    ? d.data.filter(
+        (r): r is Record<string, unknown> =>
+          !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  const safeCount = (v: unknown): number | undefined =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
+  const total = safeCount(d.total);
+  return {
+    rows,
+    total: total !== undefined ? Math.max(total, rows.length) : rows.length,
+    upstreamTotal: safeCount(d.upstreamTotal),
+    treeTotal: safeCount(d.treeTotal),
+    error:
+      d.ok === true
+        ? null
+        : typeof d.error === 'string' && d.error.trim()
+          ? d.error.trim()
+          : 'Không tải được danh mục',
+  };
+}
+
+/**
  * Danh mục dùng chung EMR chỉ-đọc (dot-120 #132) — dữ liệu thật qua BFF
  * /api/danh-muc (BaseAPI catalog + API.Manage). Hub: tab 9 danh mục; trang
  * con: khóa 1 loại qua prop fixedKind. Tìm kiếm + phân trang server-side,
@@ -39,13 +81,20 @@ export function CommonCatalog({ fixedKind }: { fixedKind?: CatalogKind }) {
     try {
       const qs = new URLSearchParams({ kind: k, keyword: kw, page: String(p), pageSize: String(PAGE_SIZE) });
       const r = await fetch(`/api/danh-muc?${qs}`);
-      const json = (await r.json()) as CatalogResponse;
+      const json = (await r.json().catch(() => null)) as CatalogResponse | null;
       if (seq !== seqRef.current) return;
-      if (!json.ok) {
-        setError(json.error ?? 'Không tải được danh mục');
+      const state = catalogListState(json);
+      if (state.error) {
+        setError(state.error);
         setRes(null);
       } else {
-        setRes(json);
+        setRes({
+          ok: true,
+          data: state.rows,
+          total: state.total,
+          upstreamTotal: state.upstreamTotal,
+          treeTotal: state.treeTotal,
+        });
       }
     } catch {
       if (seq !== seqRef.current) return;
