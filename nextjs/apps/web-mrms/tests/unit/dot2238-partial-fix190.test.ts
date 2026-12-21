@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
+import { BaseApiMenuRowsSchema, BaseApiRegAppRowsSchema } from '@/lib/baseapi';
 
 // dot-2238 (partial-fix190): web-mrms BaseAPI rows fail-closed.
 // Đối chiếu spec .NET trực tiếp: GetMenuList (SystemController.cs:45,
@@ -13,14 +13,15 @@ import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
 describe('dot-2238 web-mrms baseapi fail-closed (partial-fix190)', () => {
   it('menu null -> [] rỗng thật, GetRegAppList strict null fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
-    expect(BaseApiRowsSchema.safeParse(null).success).toBe(false);
+    expect(BaseApiRegAppRowsSchema.safeParse(null).success).toBe(false);
   });
   it('caller wiring: 2 endpoint menu dùng menu schema, GetRegAppList giữ strict', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
     expect(src).toContain("post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema, auth)");
     const byAppId = src.slice(src.indexOf("'/api/system/GetMenuListbyAppId'"));
     expect(byAppId.slice(0, 400)).toContain('BaseApiMenuRowsSchema');
-    expect(src).toContain("post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRowsSchema");
+    // dot-2355: GetRegAppList khóa schema typed AuthAppVO.
+    expect(src).toContain("post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRegAppRowsSchema");
   });
   it('không còn mẫu lọc lặng trong baseapi', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
