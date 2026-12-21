@@ -170,7 +170,7 @@ describe('dot-1684 FK/catalog thuốc BaseHosp', () => {
       "'CommonLibrary_GetPcSelectJson': 'rows'",
       "'SysMedicineClassification_GetListSelectJson': 'rows'",
       "'SysMedicineFormulation_GetListSelectJson': 'rows'",
-      "'SysMedicine_GetUsageFloat': 'any'",
+      "'SysMedicine_GetUsageFloat': 'rows'",
     ]) {
       expect(actions).toContain(line);
     }

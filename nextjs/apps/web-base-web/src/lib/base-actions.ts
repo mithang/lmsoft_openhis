@@ -13,6 +13,14 @@ import type { BaseResultKind } from './base-api';
  * ngược được), Department_UpdateYbUpload (cờ UploadYB 1/0), và
  * Staff_OutpatientExport (xuất .xls, không ghi DB).
  */
+// dot-2125 (partial-fix79, mẫu herp dot-2124): action trả List<Node>/
+// IList<entity> theo spec BaseController (ItemsType_GetTreeJson +
+// SysMedicineFormulation_GetDosageTree Select Node ToList,
+// SysMedicine_GetUsageFloat IList<SysMedicineUsageEntity>) khai 'rows'
+// (BaseRowsSchema dot-2114 lọc dòng object, non-array fail-closed)
+// thay 'any' passthrough lọt dòng null/rác crash render. Giữ 'any':
+// BHYT Yb* (FloatingYPXX/GetYbName/FloatingYPXNHXX/GetYbbxblData),
+// GetItemDetailsByCode (giá), Staff_OutpatientExport (xls).
 export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'Application_GetGridJson': 'paged',
   'Application_GetFormJson': 'row',
@@ -23,7 +31,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'ItemsData_GetGridJson': 'paged',
   'ItemsData_GetFormJson': 'row',
   'ItemsType_GetTreeSelectJson': 'rows',
-  'ItemsType_GetTreeJson': 'any',
+  'ItemsType_GetTreeJson': 'rows',
   'ItemsType_GetTreeGridJson': 'paged',
   'ItemsType_GetFormJson': 'row',
   'Organize_GetGridJson': 'paged',
@@ -48,7 +56,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'SysMedicineClassification_GetFormJson': 'row',
   'SysMedicineFormulation_GetGridJson': 'paged',
   'SysMedicineFormulation_GetFormJson': 'row',
-  'SysMedicineFormulation_GetDosageTree': 'any',
+  'SysMedicineFormulation_GetDosageTree': 'rows',
   'SysMedicineFormulation_GetListSelectJson': 'rows',
   'SysMedicineStorageIOMode_GetGridJson': 'paged',
   'SysMedicineStorageIOMode_GetFormJson': 'row',
@@ -89,7 +97,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'SysMedicine_GetAllYfbm': 'rows',
   'SysMedicine_GetEmpowermentPharmacyDepartment': 'rows',
   'SysMedicine_GetItemDetailsByCode': 'any',
-  'SysMedicine_GetUsageFloat': 'any',
+  'SysMedicine_GetUsageFloat': 'rows',
   'SysChargeItem_GetGridJson': 'paged',
   'SysChargeItem_GetFormJson': 'row',
   'SysChargeItem_GetYbbxblData': 'any',

@@ -124,7 +124,7 @@ describe('dot-1444 BaseWeb cây chọn loại từ điển ItemsData', () => {
     // Cột ItemId hiện tên loại, không GUID thô
     expect(client).toContain('itemsTypeDisplayLabel(treeOptions, row[c.key])');
     // Action đã allowlist từ trước, không mở action mới
-    expect(readApp('src/lib/base-actions.ts')).toContain("'ItemsType_GetTreeJson': 'any'");
+    expect(readApp('src/lib/base-actions.ts')).toContain("'ItemsType_GetTreeJson': 'rows'");
   });
 
   it('gốc/backend: node.id là itemId/ItemId, chưa chọn không tải, GetCommonList lọc ItemId', () => {
