@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
-import { firstNonBlank, isActionableRowId, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, isActionableRowId, isScorePrecisionLost, scalarFormText, scalarNumber, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -149,6 +149,13 @@ export function HangMucClient() {
     if (Number(form.Score) > 7.9e28) {
       setError('Trường Điểm trừ vượt giới hạn số thập phân'); setMessage(null); return;
     }
+    // dot-2123 (partial-fix77): Score decimal (ZkxmEntityVo.cs)
+    // dưới trần 7.9e28 vẫn mất chính xác qua Number() ở payload
+    // (9007199254740993 -> ...992) ghi điểm trừ sai lặng lẽ —
+    // chặn kèm nhãn như decimal base-web dot-1914.
+    if (isScorePrecisionLost(form.Score)) {
+      setError('Trường Điểm trừ có quá nhiều chữ số thập phân, hệ thống không giữ đúng giá trị đã nhập'); setMessage(null); return;
+    }
     // dot-1659: chưa chọn/tải loại mẫu mà lưu thì BlmbId rỗng tạo hạng
     // mục mồ côi không hiện ở danh sách nào (gốc chỉ thêm từ dòng loại
     // mẫu đã chọn); chặn tại client kèm hướng dẫn, BFF cũng chặn 400.
@@ -160,16 +167,20 @@ export function HangMucClient() {
     // thì theo ô đang chọn (luồng thêm mới gốc).
     const saveBlmbId = loadedFor ?? blmbId;
     try {
+      // dot-2123 (partial-fix77): Id/Px int? (ZkxmEntityVo.cs) —
+      // echo khoảng trắng qua validate trim rồi Number(' ')=0 ghi
+      // Id/thứ tự 0 giả + czlx update thay insert/null (mẫu px
+      // sso/pds dot-2121); trim trước Number/czlx.
       const item = {
-        Id: form.Id ? Number(form.Id) : null,
+        Id: form.Id.trim() ? Number(form.Id.trim()) : null,
         BlmbId: saveBlmbId,
         Bllmbmc: form.Bllmbmc,
         zklx: form.zklx,
         Name: form.Name,
         Remark: form.Remark,
         Score: Number(form.Score || 0),
-        Px: form.Px ? Number(form.Px) : null,
-        czlx: form.Id ? 'update' : 'insert',
+        Px: form.Px.trim() ? Number(form.Px.trim()) : null,
+        czlx: form.Id.trim() ? 'update' : 'insert',
       };
       const res = await fetch('/api/qc/hang-muc', {
         method: 'POST',

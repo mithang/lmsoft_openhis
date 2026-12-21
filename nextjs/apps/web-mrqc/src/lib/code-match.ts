@@ -134,6 +134,42 @@ export function firstNonBlank(...values: unknown[]): unknown {
   return values.find((v) => trimmedCode(v) !== '');
 }
 
+/**
+ * dot-2123 (partial-fix77): Score hạng mục QC là `decimal`
+ * (ZkxmEntityVo.cs) nhưng form chỉ chặn trần 7.9e28 (dot-2094)
+ * rồi gửi Number(form.Score): chuỗi dưới trần mà quá chính xác
+ * (9007199254740993, 123456789.123456789) qua finite/trần rồi
+ * double làm tròn lặng lẽ thành điểm trừ sai. Chặn khi giá trị
+ * thập phân đã gõ khác String(Number(v)) sẽ serialize (mẫu
+ * decimal-precision base-web dot-1914): 1.5000/1e2/+5/.5/5./0
+ * và giá trị cũ nạp sửa (String(Number) từ API) qua nguyên;
+ * chuỗi không thập phân coi như mất chính xác để chặn.
+ */
+const DECIMAL_TEXT_RE = /^([+-]?)(\d+(?:\.\d*)?|\.\d+)(?:[eE]([+-]?\d+))?$/;
+
+function normalizeDecimalText(value: string): string | null {
+  const m = DECIMAL_TEXT_RE.exec(value.trim());
+  if (!m) return null;
+  const [, sign, mantissa, expPart] = m;
+  const dot = mantissa.indexOf('.');
+  const intPart = dot === -1 ? mantissa : mantissa.slice(0, dot);
+  const fracPart = dot === -1 ? '' : mantissa.slice(dot + 1);
+  let digits = (intPart + fracPart).replace(/^0+/, '');
+  if (digits === '') return '0';
+  let exp10 = (expPart ? Number(expPart) : 0) - fracPart.length;
+  const trimmed = digits.replace(/0+$/, '');
+  exp10 += digits.length - trimmed.length;
+  digits = trimmed;
+  return `${sign === '-' ? '-' : '+'}:${digits}:${exp10}`;
+}
+
+export function isScorePrecisionLost(value: string): boolean {
+  const typed = normalizeDecimalText(value);
+  if (typed === null) return true;
+  const sent = normalizeDecimalText(String(Number(value)));
+  return sent === null || sent !== typed;
+}
+
 export function dedupeRowsByTrimmedCode<T extends Record<string, unknown>>(
   rows: readonly T[],
   field: string,
