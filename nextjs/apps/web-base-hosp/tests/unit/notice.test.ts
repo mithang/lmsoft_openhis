@@ -8,16 +8,25 @@ import {
 } from '@/lib/notice';
 
 describe('notice dot-130 #143', () => {
-  it('normalizeNoticeGroups giữ 3 nhóm thật, bỏ dòng trống/null', () => {
+  it('normalizeNoticeGroups giữ 3 nhóm thật nguyên văn', () => {
     const rows = normalizeNoticeGroups([
       { GroupTag: 'ZKNotice01', GroupName: 'Tin nhan to kiem soat benh an', AppId: 'MRQC' },
       { GroupTag: 'ZKNotice02', GroupName: 'Tin nhan van ban benh an', AppId: 'MRQC' },
       { GroupTag: 'ZKNoticeBl000000', GroupName: 'Tin nhan to kiem soat van ban benh an', AppId: 'MRQC' },
-      { GroupTag: '  ', GroupName: null },
-      {},
     ]);
     expect(rows).toHaveLength(3);
     expect(rows[0]?.GroupName).toBe('Tin nhan to kiem soat benh an');
+  });
+
+  // dot-2194: dòng thiếu GroupTag/GroupName ([Required] entity+VO)
+  // là upstream hỏng → lỗi tường minh, không lọc lặng (xem
+  // dot2194-partial-fix147.test.ts cho đối chiếu spec đầy đủ).
+  it('normalizeNoticeGroups dòng thiếu định danh → throw, không lọc lặng', () => {
+    expect(() => normalizeNoticeGroups([{ GroupTag: '  ', GroupName: null }])).toThrow(/GroupTag\/GroupName/);
+    expect(() => normalizeNoticeGroups([{}])).toThrow(/GroupTag\/GroupName/);
+    expect(() =>
+      normalizeNoticeGroups([{ GroupTag: 'ZKNotice01', GroupName: 'x' }, { GroupTag: 'ZKNotice02' }]),
+    ).toThrow(/GroupTag\/GroupName/);
   });
 
   it('normalize rỗng/null/undefined → [] trung thực', () => {
@@ -28,8 +37,15 @@ describe('notice dot-130 #143', () => {
     expect(normalizeNoticeItems([])).toEqual([]);
   });
 
-  it('normalizeNoticeItems bỏ dòng không có Id/NoticeId/Title', () => {
-    expect(normalizeNoticeItems([{ Title: 'x' }, { Content: 'y' }, {}])).toHaveLength(1);
+  // dot-2194: NoticeQuery SQL không select Id/NoticeId, Title
+  // nullable — định danh dòng là GroupTag+GroupName từ inner join.
+  it('normalizeNoticeItems giữ dòng Title null có nhóm, throw khi thiếu nhóm', () => {
+    expect(
+      normalizeNoticeItems([{ GroupTag: 'ZKNotice01', GroupName: 'Nhom', Title: null, Content: 'y' }]),
+    ).toHaveLength(1);
+    expect(() => normalizeNoticeItems([{ Title: 'x' }])).toThrow(/GroupTag\/GroupName/);
+    expect(() => normalizeNoticeItems([{ Content: 'y' }])).toThrow(/GroupTag\/GroupName/);
+    expect(() => normalizeNoticeItems([{}])).toThrow(/GroupTag\/GroupName/);
   });
 
   it('isNoDataError chỉ đúng ApiError code 40004', () => {
