@@ -26,7 +26,7 @@ import { ChargeItemSchema, PageDataSchema } from '@/lib/manage-api';
 //   BFF offset=(page-1)*pageSize, limit=pageSize ->
 //   PageIndexOffset (BaseDmnService.cs:367-374) = page,
 //   rows.length xac dinh duy nhat theo (total,page,pageSize).
-// Field-level ChargeItem da siet dot-2298; admin-ops giu nguyen.
+// Field-level ChargeItem da siet dot-2298; admin-ops da siet dot-2301.
 const good = {
   sfxmId: 1, sfxmCode: 'A1', sfxmmc: 'Phi', sfdlCode: '01',
   py: 'P', dw: 'lan', dj: 1000, zfbl: 0, zfxz: '0', mzzybz: '0',
@@ -46,8 +46,8 @@ describe('dot-2293 web-sett admin-ops nullable + PageDataSchema invariant (parti
       expect(rows.parse([])).toEqual([]);
       expect(rows.safeParse(null).success).toBe(false);
       expect(rows.safeParse([null]).success).toBe(false);
-      // Khong siet field: dong {} van qua nhu cu.
-      expect(rows.parse([{}])).toHaveLength(1);
+      // dot-2301: field-level strict — dong {} fail-closed.
+      expect(rows.safeParse([{}]).success).toBe(false);
     }
   });
 

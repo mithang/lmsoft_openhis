@@ -36,16 +36,18 @@ describe('dot-2119/2242/2249 web-sett typed rows (partial-fix74/194/201)', () =>
     for (const schema of [DepartmentSchema, PatiAreaSchema, WardDeptRelationSchema] as Array<Parameters<typeof baseApiTypedRows>[0]>) {
       const rows = baseApiTypedRows(schema).nullable();
       expect(rows.parse(null)).toBeNull();
-      expect(rows.parse([{}])).toHaveLength(1);
+      // dot-2301: field-level strict — dong {} fail-closed.
+      expect(rows.safeParse([{}]).success).toBe(false);
       expect(rows.safeParse([{}, null]).success).toBe(false);
       expect(rows.safeParse([5]).success).toBe(false);
       expect(rows.parse([])).toEqual([]);
       expect(rows.safeParse([null, 5]).success).toBe(false);
       expect(rows.safeParse({}).success).toBe(false);
     }
-    expect(baseApiTypedRows(DepartmentSchema).parse([
+    // dot-2301: name object / thieu field bat buoc fail-closed.
+    expect(baseApiTypedRows(DepartmentSchema).safeParse([
       { id: 'd1', code: 'KS01', name: {} },
-    ])).toEqual([expect.objectContaining({ id: 'd1', code: 'KS01', name: null })]);
+    ]).success).toBe(false);
     expect(baseApiTypedRows(DepartmentSchema).safeParse([{ id: 'd1' }, null]).success).toBe(false);
   });
   it('manage-api typedRows strict (dot-2249), admin-ops qua baseApiTypedRows, settapi giu nguyen', () => {
