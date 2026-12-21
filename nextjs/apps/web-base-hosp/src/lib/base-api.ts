@@ -571,6 +571,169 @@ export const PharmacyWindowFormSchema = z
   })
   .passthrough();
 
+// dot-2368 (partial-fix320, verify360): nhóm Charge/Frequency
+// trong 26 'row' entity còn lỏng (BaseController.Settlement.cs):
+// ChargeCategory/SysChargeItem ScopeOrg="*" đọc entity Base
+// (xt_sfdl_base/xt_sfxm_Base), còn lại entity thường
+// (xt_sfdl/xt_sfxm) — hai cặp trùng hệt field, GetForm =
+// FindEntity(KeyInt); SysChargeClassification (xt_sffl, bảng vắng
+// trong demo DB nên live hiện lỗi envelope) / AgriInsurance
+// (xt_nbsfdl) / MedicalRecord (xt_basfdl) GetForm = FindEntity;
+// TypeRelation FindEntity(Key(r)) với Key=P trim bỏ khóa trắng
+// nên Id không trắng; Frequency GetOrderFrequencyEntity(KeyInt,
+// ScopeOrg) WHERE OrganizeId = ScopeOrg (Org throw khi trắng,
+// "*" hợp lệ) nên OrganizeId không trắng. FindEntity chỉ query
+// PK, không lọc OrganizeId nên OrganizeId còn lại giữ nullable
+// bảo thủ, không thấy -> data null. Entity Domain: PK int,
+// zxcs/zxzq int non-nullable, dj/zfbl decimal non-nullable hữu
+// hạn (cột DB nullable -> null map 0), sn/cxjje decimal?,
+// ParentId/dllb/duration/dwjls/jjcl/px int?, LastModifyTime/
+// LastYBUploadTime DateTime?, string còn lại null/trắng thật
+// (xt_sfdl ParentId/px null 58/58 + zt '0' 1 dòng, xt_sfxm
+// cxjje/duration/LastYBUploadTime null 5854/5854, xt_sfdl_lx px
+// null 47/47, xt_yzpc px null 49/49 — probe DB read-only; mẫu
+// dot-2235), CreatorCode/LastModifierCode/zt string, CreateTime
+// DateTime non-nullable chuỗi không trắng (Newtonsoft không bỏ
+// null nên mọi property luôn có mặt). Record lỏng cũ cho
+// {}/{dlId:"1"}/{zt:1} qua như bản ghi thật; nay typed
+// fail-closed theo action, passthrough field lạ. 'row' entity
+// còn lại (19) giữ BaseRowSchema — residual riêng từng nhóm.
+const entityDecimal = z.number().finite();
+
+export const ChargeCategoryFormSchema = z
+  .object({
+    dlId: entityInt,
+    dlCode: nullableStr,
+    dlmc: nullableStr,
+    OrganizeId: nullableStr,
+    mzzybz: nullableStr,
+    mzprintreportcode: nullableStr,
+    mzprintbillcode: nullableStr,
+    py: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+    ParentId: entityInt.nullable(),
+    reportdlcode: nullableStr,
+    dllb: entityInt.nullable(),
+    fjCode: nullableStr,
+    fjmc: nullableStr,
+    sn: entityDecimal.nullable(),
+  })
+  .passthrough();
+
+export const SysChargeClassificationFormSchema = z
+  .object({
+    flId: entityInt,
+    flCode: nullableStr,
+    flmc: nullableStr,
+    OrganizeId: nullableStr,
+    py: nullableStr,
+    ParentId: entityInt.nullable(),
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const SysChargeItemFormSchema = z
+  .object({
+    sfxmId: entityInt,
+    sfxmCode: nullableStr,
+    sfxmmc: nullableStr,
+    sfdlCode: nullableStr,
+    badlCode: nullableStr,
+    nbdlCode: nullableStr,
+    OrganizeId: nullableStr,
+    py: nullableStr,
+    dw: nullableStr,
+    dj: entityDecimal,
+    flCode: nullableStr,
+    zfbl: entityDecimal,
+    zfxz: nullableStr,
+    mzzybz: nullableStr,
+    ssbz: nullableStr,
+    tsbz: nullableStr,
+    sfbz: nullableStr,
+    ybdm: nullableStr,
+    wjdm: nullableStr,
+    CreatorCode: nullableStr,
+    CreateTime: nonBlankStr,
+    LastModifyTime: nullableStr,
+    LastModifierCode: nullableStr,
+    px: entityInt.nullable(),
+    zt: nullableStr,
+    duration: entityInt.nullable(),
+    bz: nullableStr,
+    dwjls: entityInt.nullable(),
+    jjcl: entityInt.nullable(),
+    zxks: nullableStr,
+    gg: nullableStr,
+    LastYBUploadTime: nullableStr,
+    ssdj: nullableStr,
+    sqlx: nullableStr,
+    ybbz: nullableStr,
+    xnhybdm: nullableStr,
+    gjybdm: nullableStr,
+    cxjje: entityDecimal.nullable(),
+    pzwh: nullableStr,
+    sccj: nullableStr,
+    gjybmc: nullableStr,
+    iswzsame: nullableStr,
+  })
+  .passthrough();
+
+export const SysChargeCategoryTypeRelationFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    OrganizeId: nullableStr,
+    Type: nullableStr,
+    dlCode: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const SysMedicalOrderFrequencyFormSchema = z
+  .object({
+    yzpcId: entityInt,
+    yzpcCode: nullableStr,
+    yzpcmc: nullableStr,
+    zxcs: entityInt,
+    zxzq: entityInt,
+    zxzqdw: nullableStr,
+    zbz: nullableStr,
+    zxsj: nullableStr,
+    OrganizeId: nonBlankStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+    yzpcmcsm: nullableStr,
+  })
+  .passthrough();
+
+export const SysAgriInsuranceChargeCategoryFormSchema = z
+  .object({
+    dlId: entityInt,
+    dlCode: nullableStr,
+    dlmc: nullableStr,
+    OrganizeId: nullableStr,
+    py: nullableStr,
+    mzzybz: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const SysMedicalRecordChargeCategoryFormSchema = z
+  .object({
+    dlId: entityInt,
+    dlCode: nullableStr,
+    dlmc: nullableStr,
+    OrganizeId: nullableStr,
+    py: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
 const BASE_TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -602,6 +765,16 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
   PharmacyDepartment_GetOpenMedicineFormJson:
     PharmacyDepartmentOpenMedicineFormSchema,
   PharmacyWindow_GetFormJson: PharmacyWindowFormSchema,
+  ChargeCategory_GetFormJson: ChargeCategoryFormSchema,
+  SysChargeClassification_GetFormJson: SysChargeClassificationFormSchema,
+  SysChargeItem_GetFormJson: SysChargeItemFormSchema,
+  SysChargeCategoryTypeRelation_GetFormJson:
+    SysChargeCategoryTypeRelationFormSchema,
+  SysMedicalOrderFrequency_GetFormJson: SysMedicalOrderFrequencyFormSchema,
+  SysAgriInsuranceChargeCategory_GetFormJson:
+    SysAgriInsuranceChargeCategoryFormSchema,
+  SysMedicalRecordChargeCategory_GetFormJson:
+    SysMedicalRecordChargeCategoryFormSchema,
 };
 
 /** Schema kind 'row' theo action: typed cho action đã đối chiếu spec, còn lại record entity. */
