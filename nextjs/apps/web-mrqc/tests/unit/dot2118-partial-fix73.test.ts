@@ -48,15 +48,28 @@ describe('dot-2118/2237 web-mrqc baseapi typed rows fail-closed', () => {
     expect(SysOrgVoRowsSchema.safeParse([[1]]).success).toBe(false);
   });
   it('SysDepartment/SysUserVO: dòng thật giữ nguyên, thiếu danh tính fail, nullable giữ null', () => {
+    // dot-2309 (partial-fix261): fixture cập nhật đủ field NOT
+    // NULL theo spec GetsysDepartList (id/code/name/organizeId/
+    // topOrganizeId/zt/mzzybz/yjbz) — trước đây {id,name:{}}
+    // qua nhờ guard nullableStr nuốt sai kiểu thành null; nay
+    // name sai kiểu/thiếu field bắt buộc fail-closed (xem
+    // dot2309-partial-fix261.test.ts). Nullable thật
+    // (parentId/py/ybksbm/zxks/zlks) null giữ nguyên.
+    const dept = {
+      id: 'd1', code: 'KS01', name: 'Khoa nhi', organizeId: 'o1',
+      topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true,
+      parentId: null, py: null, ybksbm: null, zxks: null, zlks: null,
+    };
     expect(SysDepartmentRowsSchema.parse([
-      { id: 'd1', name: {} },
-      { id: 'd2', name: 'Khoa nhi', extra: 'giu' },
+      dept,
+      { ...dept, id: 'd2', extra: 'giu' },
     ])).toEqual([
-      expect.objectContaining({ id: 'd1', name: null }),
+      expect.objectContaining({ id: 'd1', name: 'Khoa nhi', parentId: null }),
       expect.objectContaining({ id: 'd2', name: 'Khoa nhi', extra: 'giu' }),
     ]);
+    expect(SysDepartmentRowsSchema.safeParse([{ ...dept, name: {} }]).success).toBe(false);
     for (const junk of [{ name: 'Thieu id' }, { id: 2 }, null]) {
-      expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1' }, junk]).success).toBe(false);
+      expect(SysDepartmentRowsSchema.safeParse([dept, junk]).success).toBe(false);
     }
     const users = SysUserVORowsSchema.nullable().optional();
     expect(users.parse(null)).toBeNull();
