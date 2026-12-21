@@ -172,28 +172,33 @@ export const ChargeItemSchema = z
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
 
-// dot-2119: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng ném vỡ cả danh sách.
-// RESIDUAL dot-2242: typedRows này (ChargeItem ngoài BaseAPI) vẫn
-// lọc lặng — baseApiTypedRows BaseAPI đã đảo fail-closed dot-2242,
-// typedRows cần vòng riêng (gần schema tiền Sett, chờ quyết định). Spec
-// backend các endpoint dưới đều List<Entity/VO> (xem comment từng
-// chỗ gọi) — dòng hợp lệ giữ nguyên output schema cũ, dòng rác bị
-// bỏ, không bịa danh tính; data không phải mảng vẫn fail-closed,
-// .nullable()/.optional() giữ nguyên, mảng có dòng mà 0 dòng hợp
-// lệ fail-closed thay vì rỗng giả.
+// dot-2249 (partial-fix201, đảo lọc lặng dot-2119, đóng residual
+// dot-2242; mẫu dot-2245 web-base-web / dot-2246 web-mrms cùng
+// endpoint / dot-2247 web-cis / dot-2248 web-mrqc): consumer duy
+// nhất là PageDataSchema → getChargeItemPage →
+// POST /api/BaseData/GetChargeItemPage (route /api/danh-muc/phi).
+// Spec .NET trực tiếp WebAPI.Manage — BaseDataController.cs:116
+// GetChargeItemPageAsync
+// BusResult<PageResponseRow<List<SysChargeItemVO>>>; service null
+// → FAIL (cs:124-127) nên không nhánh SUCCESS+Data null, SUCCESS
+// Data=itemData (cs:128); ChargeItemService.cs:74/98/101/149 dựng
+// từng phần tử bằng `new SysChargeItemVO {...}` qua
+// GetJoinPageList rồi Adapt — phần tử luôn object VO, không bao
+// giờ null/số/chuỗi/mảng/bool. PageResponse.cs:15 rows là T? nên
+// .nullable().optional() ở PageDataSchema giữ nguyên rows
+// null/thiếu (getChargeItemPage ?? [] như cũ); rỗng thật [] (trang
+// vượt cuối) giữ nguyên. Mọi field ChargeItemSchema đều
+// optStr/optNum nullable/optional nên dòng hợp lệ không trượt;
+// không siết tầng field [Required] (sfxmCode/sfxmmc/... của
+// SysChargeItemVO) trong vòng này — dòng {} vẫn qua như cũ, đó là
+// residual field-level riêng (cần probe rỗng thật). Lọc lặng biến
+// payload lệch spec thành trang thiếu dòng giả thành công (total
+// vẫn nguyên nên rows/total còn lệch). Nay fail-closed
+// z.array(rowSchema): dòng rác ném lỗi để route BFF
+// /api/danh-muc/phi trả 502 sẵn có. KHÔNG chạm schema tiền/đơn/
+// booking Sett (settapi, nhóm strict-array chờ user/vendor).
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 
 const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
