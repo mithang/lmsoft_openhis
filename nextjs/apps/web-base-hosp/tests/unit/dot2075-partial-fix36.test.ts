@@ -17,8 +17,11 @@ describe('dot-2075 base-hosp loose/opt guard', () => {
   it('giá trị thật giữ nguyên: px số, zt/yjbz bool, giá/ngày nằm 0', () => {
     // dot-2235: Depart field-level strict .NET — id PK string,
     // zt string, px int?; id số/zt bool fail-closed thay vì ép/giữ.
+    // dot-2318: đủ 8 field reqStr NOT NULL (probe Sys_Department).
     const departRow = {
-      id: 'k1', code: 'KS04', px: 3, zt: '1', zxks: '1', mzzybz: 0, yjbz: true,
+      id: 'k1', organizeId: 'org-1', topOrganizeId: 'top-1',
+      name: 'Khoa Phu san', code: 'KS04', px: 3, zt: '1', zxks: '1',
+      mzzybz: 0, yjbz: true, creatorCode: '000000',
       createTime: '2024-03-28T15:11:22.477',
     };
     expect(DepartSchema.parse(departRow)).toMatchObject(departRow);

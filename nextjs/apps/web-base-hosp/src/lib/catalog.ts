@@ -20,7 +20,8 @@ import { getAppToken } from './ward-bed';
  *
  * Nguồn field: `~/workspace/goals/openhis-local-runtime-and-role-screenshots/hidden_files/dot-112-probe/112-sample-rows.json`
  * (dòng thật probe sống 2026-12-13). Schema field-level strict kiểu
- * .NET từ dot-2235 (xem khối đối chiếu spec trước DepartSchema),
+ * .NET từ dot-2235, DepartSchema siết tiếp reqStr theo probe cột
+ * NOT NULL ở dot-2318 (xem khối đối chiếu spec trước DepartSchema),
  * vẫn `.passthrough()` cho field lạ vendor thêm.
  *
  * Envelope gửi BaseAPI: `{AppId:"His.NextJS", Timestamp ISO8601, OrganizeId?, Data?}`.
@@ -48,16 +49,44 @@ export const CATALOG_APP_ID = 'His.NextJS';
 //   FindAllWithAttr<SysDepartmentEntity> (SugarRepository.cs:
 //   466-468 Queryable.ToListAsync, KHÔNG lọc zt/OrganizeId —
 //   service bỏ qua OrganizeId, BFF tự lọc filterByOrg).
-//   SysDepartmentEntity.cs:15-16 Id string [SugarColumn
-//   IsPrimaryKey] -> chuỗi bắt buộc hiện diện (PK NOT NULL;
-//   trắng không chứng minh được nên không refine trim);
+//   dot-2235 siết một phần: Id chuỗi bắt buộc hiện diện,
 //   mzzybz Int32 + yjbz Boolean + CreateTime DateTime
 //   non-nullable -> reqInt/bool/chuỗi bắt buộc; px Int32? ->
-//   nullableInt; còn lại string không [Required] trên entity
-//   khai lại (IEntity.cs [Required] OrganizeId/CreatorCode/zt
-//   bị member khai lại che, cột DB nullability không chứng minh
-//   được, không điều kiện lọc) -> nullableStr, null/thiếu/trắng
-//   giữ nguyên, kể cả zt "0"/null.
+//   nullableInt; còn lại nullableStr vì cột DB nullability
+//   chưa chứng minh được lúc đó.
+// dot-2318 (partial-fix270, verify310; đóng residual catalog
+// DepartSchema dot-2235 để lại, đồng bộ họ dot-2315
+// web-base-web + dot-2316 web-cis + dot-2317 web-emr): đối
+// chiếu lại trực tiếp .NET — controller cs:74-83 OrganizeId
+// trắng -> FAIL, còn lại SUCCESS vô điều kiện
+// Data=List<SysDepartmentEntity> đầy đủ 20 field (không
+// subset/VO/LEFT JOIN); SysDepartmentDmnService.cs:22-25
+// FindAllWithAttr không lọc zt/OrganizeId. Entity Center
+// SysDepartmentEntity.cs: Id/OrganizeId/TopOrganizeId/Name/
+// Code/CreatorCode/zt String non-nullable (cs:16,21,26,36,
+// 41,61,86), mzzybz Int32 (cs:51), yjbz Boolean (cs:56),
+// CreateTime DateTime non-nullable (cs:66); ParentId/py/
+// LastModifierCode/zxks/ybksbm/iscz/ybksbm2/zlks String
+// (cs:31,46,76,91,96,101,106,111), LastModifyTime DateTime?
+// (cs:71), px Int32? (cs:81). Probe SELECT read-only
+// Sys_Department 18 dòng (kế thừa dot-2315/2316/2317 cùng
+// reachable set, khớp fixture thật dot-112): cột NOT NULL
+// Id/OrganizeId/TopOrganizeId/Name/Code/zt/CreatorCode/
+// CreateTime + mzzybz tinyint + yjbz bit, null/trắng 0/18 ở
+// field chuỗi bắt buộc; cột YES nullable ParentId/px/iscz/
+// ybksbm2 null 18/18, ybksbm null 1/18, LastModifyTime/
+// LastModifierCode null 7/18, py/zxks/zlks nullable nên
+// không siết req dù probe 0 null. Trước dot-2318 id/
+// createTime chỉ z.string() (trắng lọt), organizeId/
+// topOrganizeId/name/code/creatorCode/zt nullableStr
+// (null/thiếu/trắng qua thành khoa thiếu danh tính giả 200,
+// filterByOrg còn giữ dòng không org). Nay reqStr 8 field
+// NOT NULL đã chứng minh, reqInt mzzybz, z.boolean() yjbz,
+// nullableStr field cột nullable (null/thiếu/trắng giữ,
+// sai kiểu fail), nullableInt px; lệch spec ném BAD_SCHEMA
+// -> route danh-muc/khoa catalogError 502 tường minh; []
+// rỗng thật giữ nguyên, zt='0' hợp lệ vì service không lọc
+// zt. Cột DB ngoài entity không khai — passthrough giữ.
 // - GetsysNationList (SystemController.cs:125-130) ->
 //   SysNationDmnService.GetmzList (cs:14): SQL CHỈ select
 //   mzCode/mzmc/py từ V_S_xt_mz where zt='1'. SysNationVEntity
@@ -106,21 +135,21 @@ const nullableInt = reqInt.nullable().optional();
 /** Khoa — GetsysDepartList, 18 dòng probe (17 org demo + 1 org khác). */
 export const DepartSchema = z
   .object({
-    id: z.string(),
-    organizeId: nullableStr,
-    topOrganizeId: nullableStr,
+    id: reqStr,
+    organizeId: reqStr,
+    topOrganizeId: reqStr,
     parentId: nullableStr,
-    name: nullableStr,
-    code: nullableStr,
+    name: reqStr,
+    code: reqStr,
     py: nullableStr,
     mzzybz: reqInt,
     yjbz: z.boolean(),
-    creatorCode: nullableStr,
-    createTime: z.string(),
+    creatorCode: reqStr,
+    createTime: reqStr,
     lastModifyTime: nullableStr,
     lastModifierCode: nullableStr,
     px: nullableInt,
-    zt: nullableStr,
+    zt: reqStr,
     zxks: nullableStr,
     ybksbm: nullableStr,
     iscz: nullableStr,
