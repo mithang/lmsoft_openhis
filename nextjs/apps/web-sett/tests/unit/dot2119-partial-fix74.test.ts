@@ -19,13 +19,18 @@ describe('dot-2119/2242/2249 web-sett typed rows (partial-fix74/194/201)', () =>
     const pageRows = typedRows(ChargeItemSchema).nullable().optional();
     expect(pageRows.parse(null)).toBeNull();
     expect(pageRows.parse(undefined)).toBeUndefined();
-    expect(pageRows.parse([{ sfxmCode: 'A1', dj: 1000 }]))
+    // dot-2298: fixture du [Required] (field-level strict).
+    const goodCharge = {
+      sfxmId: 1, sfxmCode: 'A1', sfxmmc: 'Phi', sfdlCode: '01', py: 'P',
+      dj: 1000, zfbl: 0, zfxz: '0', mzzybz: '0', sfbz: '1',
+    };
+    expect(pageRows.parse([goodCharge]))
       .toEqual([expect.objectContaining({ sfxmCode: 'A1', dj: 1000 })]);
     for (const junk of [null, 5, 'x', [1], true]) {
-      expect(pageRows.safeParse([{ sfxmCode: 'A1', dj: 1000 }, junk]).success).toBe(false);
+      expect(pageRows.safeParse([goodCharge, junk]).success).toBe(false);
     }
-    // dot-2249: {} van qua (khong siet field), [{}, null] fail-closed.
-    expect(pageRows.parse([{}])).toHaveLength(1);
+    // dot-2298: {} fail-closed (field-level da siet), [{}, null] fail.
+    expect(pageRows.safeParse([{}]).success).toBe(false);
     expect(pageRows.safeParse([{}, null]).success).toBe(false);
     expect(pageRows.parse([])).toEqual([]);
     for (const schema of [DepartmentSchema, PatiAreaSchema, WardDeptRelationSchema] as Array<Parameters<typeof baseApiTypedRows>[0]>) {
