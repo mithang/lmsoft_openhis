@@ -20,12 +20,13 @@
  *   total là tập con của typeCount, tổng itemCount của trang không
  *   vượt itemCount toàn từ điển (summarizeGroups đếm trước khi lọc).
  * - Có `type`: data là mục của đúng loại đó (found:false → items=[]
- *   nên total=0); mỗi mục qua SysItemDetailSchema (catalog.ts):
- *   name optStr → string|null|undefined, code looseCode →
- *   string|số hữu hạn|null|undefined, zt looseStr →
- *   string|số hữu hạn|boolean|null|undefined (passthrough field lạ).
- *   Upstream .NET HIS.BaseAPI SystemController.GetItemDetailsListAsync
- *   trả BusResult<List<SysItemExtendVO>> {Type, Items:[{Name,Code,zt}]}.
+ *   nên total=0); mỗi mục qua SysItemDetailSchema (catalog.ts,
+ *   field-level dot-2229): name/code/zt đều reqStr — chuỗi trim
+ *   khác rỗng (Name/Code [Required] Nullable:False ở
+ *   SysItemsDetailEntity, zt lọc "1" ở SysConfigDmnService;
+ *   passthrough field lạ). Upstream .NET HIS.BaseAPI
+ *   SystemController.GetItemDetailsListAsync trả
+ *   BusResult<List<SysItemExtendVO>> {Type, Items:[{Name,Code,zt}]}.
  *
  * Trước đây SysDictionary (dot-2107) lọc lặng dòng rác/không phải
  * object, lùi total hỏng về số dòng còn lại, Math.max nâng total nhỏ
@@ -39,9 +40,9 @@ export interface SysDictionaryGroupSummary {
 }
 
 export interface SysDictionaryItem {
-  name?: string | null;
-  code?: string | number | null;
-  zt?: string | number | boolean | null;
+  name: string;
+  code: string;
+  zt: string;
 }
 
 export interface SysDictionaryPage {
@@ -61,8 +62,9 @@ function isCount(v: unknown): v is number {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 }
 
-function isFiniteNumber(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v);
+// dot-2229: name/code/zt reqStr phía BFF — client kiểm cùng spec.
+function isReqStr(v: unknown): v is string {
+  return typeof v === 'string' && v.trim().length > 0;
 }
 
 export function sysDictionaryPageState(
@@ -109,24 +111,7 @@ export function sysDictionaryPageState(
     for (const row of data) {
       if (!isRecord(row)) return null;
       const { name, code, zt } = row;
-      if (name !== undefined && name !== null && typeof name !== 'string') return null;
-      if (
-        code !== undefined &&
-        code !== null &&
-        typeof code !== 'string' &&
-        !isFiniteNumber(code)
-      ) {
-        return null;
-      }
-      if (
-        zt !== undefined &&
-        zt !== null &&
-        typeof zt !== 'string' &&
-        typeof zt !== 'boolean' &&
-        !isFiniteNumber(zt)
-      ) {
-        return null;
-      }
+      if (!isReqStr(name) || !isReqStr(code) || !isReqStr(zt)) return null;
     }
   }
 

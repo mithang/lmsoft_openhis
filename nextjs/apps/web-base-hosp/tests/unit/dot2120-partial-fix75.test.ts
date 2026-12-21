@@ -70,7 +70,7 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
     expect(groups.safeParse(null).success).toBe(false);
     expect(groups.parse([])).toEqual([]);
     expect(groups.parse([
-      { type: 'DoctorTitle', items: [{ name: 'BS', code: '1' }] },
+      { type: 'DoctorTitle', items: [{ name: 'BS', code: '1', zt: '1' }] },
       { type: 'OrganizeType', items: [] },
     ])).toEqual([
       expect.objectContaining({
@@ -92,8 +92,15 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
     ]) {
       expect(groups.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
-    expect(baseApiTypedRows(SysItemDetailSchema).parse([{ name: 'x' }])).toHaveLength(1);
-    expect(baseApiTypedRows(SysItemDetailSchema).safeParse([{ name: 'x' }, null]).success).toBe(false);
+    // dot-2229: name/code/zt reqStr — thiếu code/zt fail-closed.
+    expect(
+      baseApiTypedRows(SysItemDetailSchema).parse([{ name: 'x', code: '1', zt: '1' }]),
+    ).toHaveLength(1);
+    expect(baseApiTypedRows(SysItemDetailSchema).safeParse([{ name: 'x' }]).success).toBe(false);
+    expect(
+      baseApiTypedRows(SysItemDetailSchema).safeParse([{ name: 'x', code: '1', zt: '1' }, null])
+        .success,
+    ).toBe(false);
     // dot-2198: ward-bed bỏ .nullable() — SUCCESS luôn List, null fail.
     expect(baseApiTypedRows(PatiAreaSchema).safeParse(null).success).toBe(false);
     expect(baseApiTypedRows(PatiAreaSchema).safeParse([{}, null]).success).toBe(false);
