@@ -52,7 +52,7 @@ describe('dot-1576 MRQC empty/error residual', () => {
     );
     expect(patientSearch).toContain('fetch(`/api/qc/patients?${qs.toString()}`)');
     expect(patientSearch).toContain(
-      'if (!res.ok || json?.ok !== true || !Array.isArray(json.data))', // dot-1616 + dot-1642 data sai shape là lỗi
+      'if (!res.ok || json?.ok !== true || dataRows === null)', // dot-2145 objectRows chặt hơn Array.isArray
     );
   });
 
@@ -91,7 +91,7 @@ describe('dot-1576 MRQC empty/error residual', () => {
     expect(staffByDuty).toContain('const qs = new URLSearchParams(requested);');
     expect(staffByDuty).toContain('fetch(`/api/qc/nhan-vien?${qs.toString()}`)');
     expect(staffByDuty).toContain(
-      'if (!res.ok || json?.ok !== true || !Array.isArray(json.data))', // dot-1616 + dot-1642 data sai shape là lỗi
+      'if (!res.ok || json?.ok !== true || dataRows === null)', // dot-2145 objectRows chặt hơn Array.isArray
     );
   });
 

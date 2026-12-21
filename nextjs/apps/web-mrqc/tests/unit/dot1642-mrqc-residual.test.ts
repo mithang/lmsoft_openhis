@@ -49,11 +49,11 @@ const hangMucRoute = read('src/app/api/qc/hang-muc/route.ts');
 describe('dot-1642 MRQC residual chắc chắn', () => {
   it('loader danh sách: data sai shape là lỗi kèm HTTP, không còn json.data ?? []', () => {
     for (const src of [chamDiem, hangMuc, donXin, patient, staff, sysConfig, tinNhan]) {
-      expect(src).toContain('!Array.isArray(json.data)');
+      expect(src).toContain('dataRows === null'); // dot-2145 objectRows chặt hơn Array.isArray
       expect(src).not.toContain('json.data ?? []');
     }
     for (const src of [chamDiem, hangMuc]) {
-      expect(src).toContain('!data || !Array.isArray(data.types) || !Array.isArray(data.templates)');
+      expect(src).toContain('typeRows === null || templateRows === null'); // dot-2145
       expect(src).not.toContain('json.data?.types ?? []');
       expect(src).not.toContain('json.data?.templates ?? []');
       expect(src).toContain('Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})');
@@ -62,10 +62,10 @@ describe('dot-1642 MRQC residual chắc chắn', () => {
     expect(hangMuc).toContain('Không tải được hạng mục QC (HTTP ${res.status})');
     expect(donXin).toContain('Không tải được danh sách đơn xin (HTTP ${res.status})');
     expect(patient).toContain('Không tải được danh sách hồ sơ (HTTP ${res.status})');
-    expect(patient).toContain('setSelected(json.data[0] ?? null);');
+    expect(patient).toContain('setSelected(dataRows[0] ?? null);'); // dot-2145
     expect(staff).toContain('Không tải được danh sách nhân viên (HTTP ${res.status})');
     expect(tinNhan).toContain('Không tải được danh sách bác sĩ (HTTP ${res.status})');
-    expect(tinNhan).toContain('return json.data;');
+    expect(tinNhan).toContain('return dataRows;'); // dot-2145
     // apiPath/payload/mặc định giữ nguyên.
     expect(chamDiem).toContain("fetch('/api/qc/cay-loai-mau')");
     expect(donXin).toContain('fetch(`/api/qc/don-xin?applyStutas=${encodeURIComponent(st)}`)');
@@ -112,13 +112,13 @@ describe('dot-1642 MRQC residual chắc chắn', () => {
 
   it('6 assertion cũ đã sang guard mới, không nới', () => {
     expect(read('tests/unit/dot1562-mrqc-empty-residual.test.ts')).toContain(
-      '!Array.isArray(data.types) || !Array.isArray(data.templates)',
+      'typeRows === null || templateRows === null', // dot-2145 objectRows
     );
     expect(read('tests/unit/dot1576-mrqc-empty-residual.test.ts')).not.toContain(
       "throw new Error(json?.error ?? 'Không tải được danh sách hồ sơ')",
     );
     expect(read('tests/unit/dot1624-mrqc-residual.test.ts')).toContain(
-      'if (!res.ok || json?.ok !== true || !Array.isArray(json.data))',
+      'if (!res.ok || json?.ok !== true || dataRows === null)', // dot-2145
     );
     expect(read('tests/unit/dot1616-mrqc-residual.test.ts')).toContain('json?.ok !== true ||');
   });

@@ -73,7 +73,7 @@ describe('dot-1584 MRQC ManageBrowse empty/error residual', () => {
       'Thử lại sẽ tải lại đúng điều kiện của lần yêu cầu trước, chưa áp dụng điều kiện hiện tại trên biểu mẫu.',
     );
     expect(browse).toContain(
-      'if (!res.ok || json?.ok !== true || !Array.isArray(json.data))',
+      'if (!res.ok || json?.ok !== true || dataRows === null)', // dot-2145
     );
     expect(browse).toContain(
       "throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);", // dot-2138 needle đồng bộ error-string chặt

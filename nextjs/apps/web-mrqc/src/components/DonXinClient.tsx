@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { firstNonBlank, trimmedCode, uniqueRowKey } from '@/lib/code-match';
+import { firstNonBlank, objectRows, trimmedCode, uniqueRowKey } from '@/lib/code-match';
 
 type Row = Record<string, unknown>;
 
@@ -60,9 +60,10 @@ export function DonXinClient() {
       const res = await fetch(`/api/qc/don-xin?applyStutas=${encodeURIComponent(st)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data))
+      const dataRows = objectRows<Row>(json?.data); // dot-2145: lọc dòng rác như applyRows BFF
+      if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách đơn xin (HTTP ${res.status})`);
-      setRows(json.data);
+      setRows(dataRows);
       setLoadedStatus(st);
       setChecked(new Set());
     } catch (e) {

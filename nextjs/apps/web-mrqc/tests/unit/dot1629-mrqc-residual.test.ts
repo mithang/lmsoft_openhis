@@ -85,11 +85,11 @@ describe('dot-1629 MRQC residual chắc chắn', () => {
 
   it('ManageBrowse/BllxTree/HangMucTypes: HTTP lỗi/body rỗng/data sai shape là lỗi, thử lại tại chỗ', () => {
     expect(manageBrowse).toContain('await res.json().catch(() => null)');
-    expect(manageBrowse).toContain('!Array.isArray(json.data)');
+    expect(manageBrowse).toContain('dataRows === null'); // dot-2145 objectRows
     expect(manageBrowse).not.toContain('setRows(Array.isArray(json.data) ? json.data : []);');
     for (const src of [bllxTree, hangMucTypes]) {
       expect(src).toContain('await res.json().catch(() => null)');
-      expect(src).toContain('!Array.isArray(data.types) || !Array.isArray(data.templates)');
+      expect(src).toContain('types === null || templates === null'); // dot-2145 objectRows
       expect(src).toContain('onRetry={() => void load()}');
       expect(src).not.toContain('window.location.reload()');
       expect(src).toContain("fetch('/api/qc/cay-loai-mau')");
