@@ -53,6 +53,21 @@ import { normalizeMenuNode, normalizeSysUser, type MenuNode, type SysUserRow } f
  *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
  *  Timestamp PHẢI là ISO 8601.
  */
+// dot-2116: rows passthrough (mảng object rỗng) còn trần — 1 dòng null/số/chuỗi/mảng lồng ném vỡ cả danh sách
+// menu/ứng dụng, trong khi pagedRows (dot-2108/2114) và baseapi
+// sett/cis/or/pds/mobile (dot-2115) đã lọc dòng object thật. Dòng gốc
+// là entity object (List<SysModuleVO>/List<AuthAppVO>/SysUserVO — HIS.BaseAPI
+// SystemController/SysUserController); lọc dòng rác, data không phải
+// mảng vẫn fail-closed như cũ, bản .nullable() giữ nguyên null.
+export const BaseApiRowsSchema = z
+  .array(z.unknown())
+  .transform((rows) =>
+    rows.filter(
+      (r): r is Record<string, unknown> =>
+        !!r && typeof r === 'object' && !Array.isArray(r),
+    ),
+  );
+
 let _client: ApiClient | null = null;
 export function baseApi(): ApiClient {
   _client ??= new ApiClient({ baseUrl: baseApiUrl(), timeoutMs: 15000, maxRetries: 1 });
@@ -198,7 +213,7 @@ export async function getSysUserPage(
   const res = await baseApi().post(
     '/api/sysuser/GetSysUserPage',
     envelope(req, BFF_APP_ID, organizeId),
-    z.object({ total: z.number().int().nonnegative(), rows: z.array(z.object({}).passthrough()).nullable().optional() }),
+    z.object({ total: z.number().int().nonnegative(), rows: BaseApiRowsSchema.nullable().optional() }),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return { total: res.total, rows: (res.rows ?? []).map(normalizeSysUser) };
@@ -231,7 +246,7 @@ export async function getMenuList(operator: OperatorModel): Promise<MenuNode[]> 
   const raw = await baseApi().post(
     '/api/system/GetMenuList',
     envelope(req, BFF_APP_ID, organizeId),
-    z.array(z.object({}).passthrough()),
+    BaseApiRowsSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return raw.map(normalizeMenuNode);
@@ -260,7 +275,7 @@ export async function getMenuListbyAppId(
   const raw = await baseApi().post(
     '/api/System/GetMenuListbyAppId',
     envelope(req, BFF_APP_ID, organizeId),
-    z.array(z.object({}).passthrough()),
+    BaseApiRowsSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return raw.map(normalizeMenuNode);
@@ -284,7 +299,7 @@ export async function getRegAppList(operator: OperatorModel): Promise<RegApp[]> 
   const raw = await baseApi().post(
     '/api/system/GetRegAppList',
     envelope('', BFF_APP_ID),
-    z.array(z.object({}).passthrough()),
+    BaseApiRowsSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return raw.map(normalizeRegApp);
@@ -299,5 +314,5 @@ export async function getAppMenuList(operator: { userId?: string | null; roleIdL
     UserId: operator.userId ?? undefined,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetAppMenuList', envelope({ ...req, MenuAppId: operator.menuAppId ?? baseApiAppId() }), z.array(z.object({}).passthrough()));
+  return baseApi().post('/api/system/GetAppMenuList', envelope({ ...req, MenuAppId: operator.menuAppId ?? baseApiAppId() }), BaseApiRowsSchema);
 }
