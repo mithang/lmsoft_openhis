@@ -43,10 +43,52 @@ describe('normalizeOrg — 1 dòng SysOrgVo', () => {
     });
   });
 
-  it('dòng sai định dạng → null (bỏ dòng, không vỡ cả danh sách)', () => {
-    expect(normalizeOrg({ organizeId: 123 })).toBeNull();
-    expect(normalizeOrg(null)).toBeNull();
-    expect(normalizeOrg('chuỗi')).toBeNull();
+  it('organizeId số hữu hạn → chuỗi theo guard shared-types hiện hành (dot-2078)', () => {
+    // Test cũ kỳ vọng bỏ dòng — stale từ trước guard coerce số→chuỗi;
+    // spec/guard hiện hành giữ mã số thành chuỗi, không bịa/không bỏ.
+    expect(normalizeOrg({ organizeId: 123 })).toEqual({
+      organizeId: '123',
+      topOrganizeId: null,
+      code: null,
+      name: null,
+      parentId: null,
+      zt: null,
+    });
+  });
+
+  it('field nullable rác → null qua guard, dòng có danh tính vẫn giữ (dot-2243)', () => {
+    expect(
+      normalizeOrg({ organizeId: 'org-3', name: true, code: {}, zt: Infinity, parentId: [] }),
+    ).toEqual({
+      organizeId: 'org-3',
+      topOrganizeId: null,
+      code: null,
+      name: null,
+      parentId: null,
+      zt: null,
+    });
+  });
+
+  it('dòng rác không phải object → ném lỗi tường minh, không bỏ lặng (dot-2243)', () => {
+    // Spec: List<SysOrgVo> phần tử luôn object từ Adapt entity.
+    expect(() => normalizeOrg(null)).toThrow(/SysOrgVo/);
+    expect(() => normalizeOrg('chuỗi')).toThrow(/SysOrgVo/);
+    expect(() => normalizeOrg(123)).toThrow(/SysOrgVo/);
+    expect(() => normalizeOrg([])).toThrow(/SysOrgVo/);
+    expect(() => normalizeOrg(true)).toThrow(/SysOrgVo/);
+  });
+
+  it('thiếu danh tính organizeId → ném lỗi, không giữ dòng vô danh (dot-2243)', () => {
+    // Spec: OrganizeId = Sys_Organize.Id khóa chính không nullable.
+    expect(() => normalizeOrg({})).toThrow(/organizeId/);
+    expect(() => normalizeOrg({ organizeId: null, name: 'Cơ sở vô danh' })).toThrow(/organizeId/);
+    expect(() => normalizeOrg({ organizeId: '' })).toThrow(/organizeId/);
+    expect(() => normalizeOrg({ organizeId: '   ' })).toThrow(/organizeId/);
+    expect(() => normalizeOrg({ organizeId: true })).toThrow(/organizeId/);
+    expect(() => normalizeOrg({ organizeId: {} })).toThrow(/organizeId/);
+    expect(() => normalizeOrg({ organizeId: [] })).toThrow(/organizeId/);
+    expect(() => normalizeOrg({ organizeId: Infinity })).toThrow(/organizeId/);
+    expect(() => normalizeOrg({ organizeId: NaN })).toThrow(/organizeId/);
   });
 });
 
@@ -55,25 +97,36 @@ describe('normalizeOrgList — danh sách OrgList thô', () => {
     expect(normalizeOrgList([])).toEqual([]);
   });
 
-  it('null / không phải mảng → []', () => {
-    expect(normalizeOrgList(null)).toEqual([]);
-    expect(normalizeOrgList(undefined)).toEqual([]);
-    expect(normalizeOrgList({})).toEqual([]);
-    expect(normalizeOrgList('không phải mảng')).toEqual([]);
+  it('null / không phải mảng → ném lỗi, không giả thành rỗng (dot-2243)', () => {
+    // Spec: BusResult<List<SysOrgVo>> không có nhánh Data=null.
+    expect(() => normalizeOrgList(null)).toThrow(/mảng SysOrgVo/);
+    expect(() => normalizeOrgList(undefined)).toThrow(/mảng SysOrgVo/);
+    expect(() => normalizeOrgList({})).toThrow(/mảng SysOrgVo/);
+    expect(() => normalizeOrgList('không phải mảng')).toThrow(/mảng SysOrgVo/);
+    expect(() => normalizeOrgList(123)).toThrow(/mảng SysOrgVo/);
   });
 
-  it('lọc dòng lỗi, giữ dòng đúng', () => {
+  it('giữ mọi dòng hợp lệ, organizeId số coerce thành chuỗi theo guard', () => {
     expect(
       normalizeOrgList([
         { organizeId: 'org-1', name: 'Cơ sở 1', zt: '1' },
         { organizeId: 999 },
-        null,
         { organizeId: 'org-2', name: 'Cơ sở 2', zt: '1' },
       ]),
     ).toEqual([
       { organizeId: 'org-1', topOrganizeId: null, code: null, name: 'Cơ sở 1', parentId: null, zt: '1' },
+      { organizeId: '999', topOrganizeId: null, code: null, name: null, parentId: null, zt: null },
       { organizeId: 'org-2', topOrganizeId: null, code: null, name: 'Cơ sở 2', parentId: null, zt: '1' },
     ]);
+  });
+
+  it('1 dòng rác/thiếu danh tính lẫn trong danh sách → ném lỗi cả danh sách, không lọc lặng', () => {
+    expect(() =>
+      normalizeOrgList([{ organizeId: 'org-1', name: 'Cơ sở 1', zt: '1' }, null]),
+    ).toThrow(/SysOrgVo/);
+    expect(() =>
+      normalizeOrgList([{ organizeId: 'org-1' }, { name: 'Cơ sở vô danh' }]),
+    ).toThrow(/organizeId/);
   });
 });
 
@@ -119,7 +172,12 @@ describe('buildOrgsPayload — ghép OperatorModel + OrgList', () => {
     expect(payload.orgs[0]?.name).toBe('Cơ sở 1');
   });
 
-  it('OrgList lỗi/null → orgs [] chứ không ném lỗi ở tầng mapping', () => {
-    expect(buildOrgsPayload({ userId: 'user-1', topOrganizeId: DEMO_ORG_ID }, null).orgs).toEqual([]);
+  it('OrgList lỗi/null → ném lỗi để caller hiện 502/panel lỗi, không giả rỗng (dot-2243)', () => {
+    expect(() => buildOrgsPayload({ userId: 'user-1', topOrganizeId: DEMO_ORG_ID }, null)).toThrow(
+      /mảng SysOrgVo/,
+    );
+    expect(() =>
+      buildOrgsPayload({ userId: 'user-1', topOrganizeId: DEMO_ORG_ID }, [{ name: 'Vô danh' }]),
+    ).toThrow(/organizeId/);
   });
 });
