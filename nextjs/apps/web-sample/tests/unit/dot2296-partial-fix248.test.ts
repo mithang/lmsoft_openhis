@@ -88,9 +88,14 @@ describe('dot-2296 web-sample baseapi strict rows (partial-fix248)', () => {
   it('menu: Data=null+SUCCESS rỗng thật -> [], dòng object giữ nguyên, dòng rác fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ id: 'm1', name: 'Menu' }, {}])).toEqual([
-      { id: 'm1', name: 'Menu' }, {},
+    // dot-2346: fixture cũ [{id,name},{}] lọt record lỏng lệch
+    // spec SysModuleVO (zt [Required]) — nay dòng đủ danh
+    // tính/zt giữ nguyên, {} fail-closed.
+    expect(BaseApiMenuRowsSchema.parse([{ id: 'm1', name: 'Menu', zt: '1' }])).toEqual([
+      { id: 'm1', name: 'Menu', zt: '1' },
     ]);
+    expect(BaseApiMenuRowsSchema.safeParse([{}]).success).toBe(false);
+    expect(BaseApiMenuRowsSchema.safeParse([{ id: 'm1', name: 'Menu' }]).success).toBe(false);
     for (const bad of [undefined, {}, 'x', 5, [{ id: 'm1' }, null], [{ id: 'm1' }, 'x'], [[1]]]) {
       expect(BaseApiMenuRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
     }
@@ -99,7 +104,11 @@ describe('dot-2296 web-sample baseapi strict rows (partial-fix248)', () => {
   it('source-lock: helper strict, getMenuList dùng menu schema nullable', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
     expect(src).toContain('return z.array(rowSchema);');
-    expect(src).toContain('BaseApiRowsSchema.nullable()');
+    // dot-2346 typed SysModuleRowSchema thay record lỏng.
+    expect(src).toContain('.array(SysModuleRowSchema)');
+    expect(src).not.toContain(
+      'export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable()',
+    );
     expect(src).toContain("'/api/system/GetMenuList', envelope(req), BaseApiMenuRowsSchema");
     expect(src).not.toContain('rows.filter(');
     expect(src).not.toContain('flatMap');
