@@ -79,17 +79,37 @@ export type CatalogRow = Record<string, unknown>;
  * Trả null khi không phải danh sách (để CatalogClient báo lỗi trung thực).
  */
 export function extractCatalogRows(body: unknown): CatalogRow[] | null {
-  if (body === null || typeof body !== 'object') return null;
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return null;
+  // dot-2175 (verify168 partial-fix128): fail-closed như normalizeRows
+  // dot-2173 — cả 3 họ BFF nuôi CatalogClient đều zod-parse mảng object
+  // phía server (danh-muc fetchCatalog/catalogOk, drug-usage
+  // DrugUsageRowsSchema, drug-formulations map object), nên phần tử
+  // không-phải-object / total-records hỏng là lệch shape: trả null để
+  // CatalogClient báo lỗi tường minh, không lọc lặng thành thiếu/rỗng
+  // giả (mẫu dot-2054). [] thật giữ nguyên.
+  if ('ok' in body && (body as { ok?: unknown }).ok !== true) return null;
   const data = (body as { data?: unknown }).data;
-  // dot-2054: phần tử không phải object không phải dòng danh mục
-  // (CatalogClient render r[field] crash / ô rác).
-  const onlyRows = (arr: unknown[]): CatalogRow[] =>
-    arr.filter(
-      (r): r is CatalogRow => !!r && typeof r === 'object' && !Array.isArray(r),
-    );
-  if (Array.isArray(data)) return onlyRows(data);
-  if (data !== null && typeof data === 'object' && Array.isArray((data as { rows?: unknown }).rows)) {
-    return onlyRows((data as { rows: unknown[] }).rows);
+  const validRows = (arr: unknown[]): CatalogRow[] | null =>
+    arr.every((r) => !!r && typeof r === 'object' && !Array.isArray(r))
+      ? (arr as CatalogRow[])
+      : null;
+  if (Array.isArray(data)) return validRows(data);
+  if (data !== null && typeof data === 'object' && !Array.isArray(data)) {
+    const paged = data as { rows?: unknown; total?: unknown; records?: unknown };
+    if (!Array.isArray(paged.rows)) return null;
+    const rows = validRows(paged.rows);
+    if (!rows) return null;
+    for (const total of [paged.total, paged.records]) {
+      if (total === undefined) continue;
+      if (
+        typeof total !== 'number' ||
+        !Number.isInteger(total) ||
+        total < rows.length
+      ) {
+        return null;
+      }
+    }
+    return rows;
   }
   return null;
 }

@@ -106,8 +106,10 @@ describe('dot-2054 normalizeRows/extractCatalogRows/heldRoles', () => {
     expect(normalizeRows([])).toEqual({ rows: [], total: 0 });
   });
   it('catalog rows + checkstate rác không thành đã gán', () => {
-    expect(extractCatalogRows({ data: [{ a: 1 }, null, 'x'] })).toEqual([{ a: 1 }]);
-    expect(extractCatalogRows({ data: { rows: [{ a: 1 }, ['x']] } })).toEqual([{ a: 1 }]);
+    // dot-2175 (partial-fix128): lọc lặng dot-2054 thành fail-closed
+    // như normalizeRows dot-2173 — dòng rác là null, không thiếu giả.
+    expect(extractCatalogRows({ data: [{ a: 1 }, null, 'x'] })).toBeNull();
+    expect(extractCatalogRows({ data: { rows: [{ a: 1 }, ['x']] } })).toBeNull();
     const rows = [
       { id: '1', text: 'A', checkstate: true },
       { id: '2', text: 'B', checkstate: [1] },
