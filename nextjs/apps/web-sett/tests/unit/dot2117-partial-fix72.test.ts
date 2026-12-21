@@ -46,13 +46,24 @@ describe('dot-2117/2242 web-sett baseapi typed rows fail-closed (partial-fix194)
     expect(SysOrgVoRowsSchema.safeParse([[1]]).success).toBe(false);
   });
   it('SysDepartment/SysUserVO: thiếu id/danh tính fail, nullable/optional giữ nguyên', () => {
+    // dot-2303 (partial-fix255): SysDepartmentRowsSchema siết
+    // field-level cùng bằng chứng admin-ops DepartmentSchema
+    // dot-2301 — fixture phải đủ field NOT NULL, name sai kiểu
+    // fail thay nuốt null như guard shared-types cũ (chi tiết ở
+    // dot2303-partial-fix255.test.ts).
+    const dept = {
+      id: 'd1', code: 'KS01', name: 'Khoa nhi', organizeId: 'o1',
+      topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: false,
+      parentId: null,
+    };
     expect(SysDepartmentRowsSchema.parse([
-      { id: 'd1', name: {} },
-      { id: 'd2', name: 'Khoa nhi', extra: 'giu' },
+      dept,
+      { ...dept, id: 'd2', extra: 'giu' },
     ])).toEqual([
-      expect.objectContaining({ id: 'd1', name: null }),
+      expect.objectContaining({ id: 'd1', name: 'Khoa nhi', parentId: null }),
       expect.objectContaining({ id: 'd2', name: 'Khoa nhi', extra: 'giu' }),
     ]);
+    expect(SysDepartmentRowsSchema.safeParse([{ ...dept, name: {} }]).success).toBe(false);
     expect(SysDepartmentRowsSchema.safeParse([{ name: 'Thieu id' }]).success).toBe(false);
     expect(SysDepartmentRowsSchema.safeParse([{ id: 2 }]).success).toBe(false);
     const users = SysUserVORowsSchema.nullable().optional();
