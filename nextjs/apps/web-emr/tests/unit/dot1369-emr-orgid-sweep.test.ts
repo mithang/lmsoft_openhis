@@ -46,8 +46,14 @@ describe('dot-1369 — EMR ẩn mã kỹ thuật còn lại (AppId /module)', ()
 
   it('appId/organizeId vẫn giữ trong MenuNode schema/payload', () => {
     const menu = read('src/lib/menu.ts');
-    expect(menu).toContain('appId: z.string().nullable().optional()');
-    expect(menu).toContain('organizeId: z.string().nullable().optional()');
+    // dot-2134: needle cũ stale — schema đã sang optStr
+    // (dot-2076: chuỗi/số hữu hạn -> chuỗi, sai kiểu -> null,
+    // null/thiếu giữ nguyên), chặt hơn nullable trần từng ném
+    // vỡ cả menu vì 1 field; appId/organizeId vẫn trong schema.
+    expect(menu).toContain('appId: optStr,');
+    expect(menu).toContain('organizeId: optStr,');
+    expect(menu).not.toContain('appId: z.string().nullable().optional()');
+    expect(menu).not.toContain('organizeId: z.string().nullable().optional()');
   });
 
   it('không tsx nào còn render tường minh mã tổ chức/AppId', () => {
