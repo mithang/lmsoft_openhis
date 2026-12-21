@@ -367,6 +367,9 @@ export function ssoAdminGridState<T>(
   data: unknown,
   _requestedPage: unknown = 1,
 ): SsoAdminGridState<T> | null {
+  // dot-2167: giữ chữ ký call-site (dot-2165) nhưng không fallback
+  // theo trang yêu cầu; void để qua ESLint no-unused-vars khi build.
+  void _requestedPage;
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const d = data as Record<string, unknown>;
   if (!Array.isArray(d.rows)) return null;
