@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { cellValue } from './LisPacsBrowser';
-import { errorText, objectRows, safeCount } from '@/lib/text-normalize';
+import { errorText } from '@/lib/text-normalize';
+import { lisPacsPageState, type LisPacsPage } from '@/lib/lis-pacs-page';
 
 export interface DictionaryColumn {
   key: string;
@@ -20,7 +21,7 @@ export interface DictionaryColumn {
 
 const VI_MONEY = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-type PageData = { data: Record<string, unknown>[]; total: number; count: number };
+type PageData = LisPacsPage;
 
 /**
  * Ô tìm kiếm lớn + bảng kết quả phân trang server-side — dot-102 #98/#99a.
@@ -63,32 +64,31 @@ export function DictionaryLookup({
       setLoading(true);
       setError(null);
       try {
+        const requestPageSize = Number.isFinite(pageSize)
+          ? Math.min(100, Math.max(1, Math.trunc(pageSize)))
+          : 15;
         const qs = new URLSearchParams({
           page: String(p),
-          pageSize: String(Number.isFinite(pageSize) ? Math.min(100, Math.max(1, Math.trunc(pageSize))) : 15),
+          pageSize: String(requestPageSize),
           ...(q ? { keyword: q } : {}),
         });
         const res = await fetch(`${endpoint}?${qs}`);
         const json = (await res.json().catch(() => null)) as {
           ok: boolean;
           error?: string;
-          data?: Record<string, unknown>[];
-          total?: number;
-          count?: number;
         } | null;
         if (!isLatest()) return;
-        if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
+        // dot-2187: payload lệch spec paginateRows (dòng rác,
+        // total/count hỏng hoặc lệch slice) -> lỗi tường minh,
+        // không lọc lặng objectRows/lùi total safeCount như trước.
+        // Rỗng thật và trang vượt cuối (data=[]/count=0/total>0,
+        // effect dưới kẹp về trang cuối) vẫn hợp lệ.
+        const pageState = res.ok ? lisPacsPageState(json, p, requestPageSize) : null;
+        if (!pageState) {
           setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json?.error));
           setResult(null);
         } else {
-          // dot-1619: total/count âm/thập phân/nhỏ hơn số dòng hiện thô.
-          // dot-1652: dòng null/vô hướng trong data từng vỡ render ô.
-          const rows = objectRows<Record<string, unknown>>(json.data);
-          setResult({
-            data: rows,
-            total: safeCount(json.total, rows.length),
-            count: safeCount(json.count, rows.length),
-          });
+          setResult(pageState);
         }
       } catch {
         if (!isLatest()) return;
