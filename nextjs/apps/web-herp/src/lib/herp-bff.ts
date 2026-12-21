@@ -44,7 +44,7 @@ export function herpResultCount(data: unknown): number {
 
 async function dispatch(
   req: NextRequest,
-  allowlist: Record<string, 'paged' | 'rows' | 'row' | 'ack' | 'any'>,
+  allowlist: Record<string, 'paged' | 'rows' | 'row' | 'ack'>,
   action: string,
   rawInput: Record<string, unknown>,
 ): Promise<NextResponse> {

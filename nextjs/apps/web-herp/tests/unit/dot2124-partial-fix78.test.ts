@@ -27,13 +27,13 @@ describe('dot-2124 herp any-list -> rows (partial-fix78)', () => {
     expect(HERP_READ_ACTIONS.KfWzUnit).toBe('row'); // FindEntity don/null
   });
 
-  it('scalar/object that giu any, khong doi mu', () => {
+  it('object don: dot-2126 doi row theo spec HerpController (needle cu any stale)', () => {
     for (const a of [
       'ProductCode', 'CheckProductCode', 'ProductJurisdiction',
       'GenerateRkdh', 'NewCkdh', 'NewPlanBillNo', 'CheckTemporaryBill',
       'GenerateLossDjh', 'LastCarryTime', 'PendingCount', 'NeedDeal',
     ]) {
-      expect(HERP_READ_ACTIONS[a], a).toBe('any');
+      expect(HERP_READ_ACTIONS[a], a).toBe('row'); // dot-2126
     }
   });
 
