@@ -17,8 +17,8 @@ import { pickOrganizeId } from './catalog';
  *   envelope AppId His.NextJS + OrganizeId = pickOrganizeId(topOrganizeId,
  *   organizeId) || tổ chức demo (svcOrganizeId, dot-1651), Data='', JWT
  *   dịch vụ (svcAuth), schema SysOrgVoRowsSchema = baseApiTypedRows
- *   dot-2117 (lọc dòng rác; mảng có dòng mà 0 dòng hợp lệ hoặc data
- *   không phải mảng thì ném fail-closed; field SysOrgVo organizeId/
+ *   strict dot-2242 (dòng rác/data không phải mảng ném fail-closed,
+ *   không lọc lặng; field SysOrgVo organizeId/
  *   topOrganizeId/name đều nullable qua nullableStr ở shared-types
  *   org.ts). Mọi lỗi FAIL/401 token/mạng/lệch schema đều ném ở
  *   getOrgList. Lưu ý envelope rơi về tổ chức demo khi phiên thiếu mã

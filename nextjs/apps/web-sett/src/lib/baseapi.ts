@@ -47,45 +47,52 @@ import { pickOrganizeId } from './catalog';
  *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
  *  Timestamp PHẢI là ISO 8601.
  */
-// dot-2115: rows passthrough (mảng object rỗng) còn trần — 1 dòng null/số/chuỗi/mảng lồng ném vỡ cả danh sách
-// menu/ứng dụng/khoa, trong khi pagedRows (dot-2108/2114) đã lọc
-// dòng object thật. Dòng gốc là entity object (List<SysModuleVO>/List<AuthAppVO> (HIS.BaseAPI SystemController));
-// lọc dòng rác, data không phải mảng vẫn fail-closed như cũ,
-// bản .nullable() giữ nguyên null.
-export const BaseApiRowsSchema = z
-  .array(z.unknown())
-  .transform((rows) =>
-    rows.filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    ),
-  );
+// dot-2242 (partial-fix194, đảo lọc lặng dot-2115/2117, mẫu
+// dot-2226/2236..2241 nhưng đối chiếu caller web-sett trực tiếp):
+// spec .NET HIS.BaseAPI — GetMenuList
+// BusResult<List<SysModuleVO>> (SystemController.cs:45),
+// GetRegAppList BusResult<List<AuthAppVO>> (cs:148, service
+// AppManageDmnService.cs:29-32 Adapt từ query zt="1", không
+// nhánh null), GetMediUsageList List<DrugUsageEntity> (cs:162),
+// GetDrugFormulationUsageList List<DrugFormulationUsageVO>
+// (cs:174), OrgList List<SysOrgVo> (OrgServiceController.cs:41),
+// GetsysDepartList List<SysDepartmentEntity> (cs:75),
+// GetsysPatiAreaList List<SysWardVEntity> (cs:91),
+// GetsysWardDeptRelation List<SysDepartmentWardRelationVO>
+// (cs:155) — 3 endpoint cuối qua admin-ops baseApiTypedRows
+// .nullable() -> rows ?? [] giữ nguyên, GetSysUserPage rows
+// List<SysUserVO> (SysUserController.cs:28).
+// web-sett chỉ gọi GetMenuList cho menu — không gọi
+// GetMenuListbyAppId (cs:81) hay GetAppMenuList (cs:61).
+// Phần tử luôn là object entity/VO dựng từ query service/Adapt,
+// không bao giờ null/số/chuỗi/mảng/bool; field danh tính bắt
+// buộc theo rowSchema hiện có (DrugUsage yfId/yfCode/yfmc,
+// SysDepartment id, SysUserVO id/topOrganizeId/account) còn
+// SysOrgVo/DrugFormulationUsageVO/admin-ops mọi field
+// nullable/optional qua guard cũ nên dòng hợp lệ không trượt.
+// Lọc lặng biến payload lệch spec thành danh sách thiếu dòng giả
+// thành công. Nay fail-closed: dòng rác ném lỗi để caller hiện
+// lỗi tường minh (trang chủ/connection-status allSettled
+// rejected, /api/menu 502, danh-muc lỗi, chon-co-so load-error).
+// Rỗng thật [] giữ nguyên, .nullable() ở caller giữ nguyên;
+// không siết tầng field ngoài rowSchema hiện có. Schema Sett
+// tiền/đơn/booking (settapi) KHÔNG chạm — chờ user/vendor.
+export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
-// dot-2117: z.array(XSchema) strict còn trần ở BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc (DrugUsage
-// yfId/yfCode/yfmc, SysDepartment id, SysUserVO id/topOrganizeId/
-// account) ném vỡ cả danh sách, trong khi BaseApiRowsSchema
-// (dot-2115) đã lọc dòng rác cho passthrough. Backend HIS.BaseAPI
-// trả List<DrugUsageEntity>/List<DrugFormulationUsageVO>/
-// List<SysOrgVo>/List<SysDepartmentEntity> + rows List<SysUserVO>
-// (SystemController/OrgServiceController/SysUserController) —
-// dòng hợp lệ giữ nguyên output schema cũ (kể cả guard field
-// dot-2077/2078), dòng rác bị bỏ, không bịa danh tính; data
-// không phải mảng vẫn fail-closed, bản .nullable() giữ null.
+// dot-2242: riêng menu, endpoint duy nhất web-sett dùng
+// GetMenuList trả Data = list != null ? list.Adapt<...>() : null
+// với code SUCCESS (SystemController.cs:52) — service overload
+// org trả default/null khi 0 module hợp lệ / vai trò không có
+// module nào (SysConfigDmnService.cs:189,207,237), tức null là
+// rỗng thật theo spec, không phải lỗi. Trước đây null ném vỡ
+// thành lỗi giả; nay null -> [], dòng rác vẫn fail.
+// GetRegAppList không có nhánh null nên giữ mảng strict trên.
+export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
+  (rows) => rows ?? [],
+);
+
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    // Mảng có dòng mà 0 dòng hợp lệ = lệch schema, fail-closed
-    // như cũ thay vì rỗng giả (khóa bởi baseapi.test web-sample).
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
@@ -217,7 +224,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
     UserId: pickOrganizeId(full.userId, operator?.userId) || undefined,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiRowsSchema, auth);
+  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema, auth);
 }
 
 /** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, envelope AppId His.NextJS (mẫu verify dot-53). */
