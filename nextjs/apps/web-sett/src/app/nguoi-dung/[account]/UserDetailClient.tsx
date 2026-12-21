@@ -78,7 +78,9 @@ export function UserDetailClient({ account }: { account: string }) {
         // dot-1611: data mảng/chuỗi/số không thành hồ sơ giả; error
         // object/blank không crash panel.
         const data = bffObject(body?.data);
-        if (!r.ok || !body?.ok || !data) {
+        // dot-2136: guard chặt như web-emr dot-2135 — ok:'false'/1
+        // (truthy) không qua; data đã qua bffObject (object, không mảng).
+        if (!r.ok || body?.ok !== true || !data) {
           throw new Error(
             bffErrorText(
               body?.error,
@@ -121,7 +123,7 @@ export function UserDetailClient({ account }: { account: string }) {
     })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: unknown; data?: unknown; error?: unknown } | null;
-        if (!r.ok || !body?.ok) {
+        if (!r.ok || body?.ok !== true) {
           throw new Error(bffErrorText(body?.error, `Không tải được vai trò (HTTP ${r.status})`));
         }
         if (!cancelled) setRoles(parseHeldRoles(body.data));

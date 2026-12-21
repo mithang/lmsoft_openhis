@@ -52,7 +52,15 @@ export function UserDetailClient({ account }: { account: string }) {
     fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as DetailResponse | null;
-        if (!r.ok || !body?.ok || !body.data) {
+        // dot-2136: guard chặt như web-emr dot-2135 — ok:'false'/1
+        // (truthy) không qua; data vô hướng/mảng không setRow hồ sơ toàn '—'.
+        if (
+          !r.ok ||
+          body?.ok !== true ||
+          !body.data ||
+          typeof body.data !== 'object' ||
+          Array.isArray(body.data)
+        ) {
           throw new Error(
             errorText(
               body?.error,
@@ -91,7 +99,7 @@ export function UserDetailClient({ account }: { account: string }) {
     })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-        if (!r.ok || !body?.ok) throw new Error(errorText(body?.error, `Không tải được vai trò (HTTP ${r.status})`));
+        if (!r.ok || body?.ok !== true) throw new Error(errorText(body?.error, `Không tải được vai trò (HTTP ${r.status})`));
         if (!cancelled) setRoles(parseHeldRoles(body.data));
       })
       .catch((e: unknown) => {

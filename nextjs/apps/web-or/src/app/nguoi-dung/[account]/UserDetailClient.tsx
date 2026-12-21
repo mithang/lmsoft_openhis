@@ -47,7 +47,15 @@ export function UserDetailClient({ account }: { account: string }) {
     fetch(`/api/nguoi-dung/${encodeURIComponent(account)}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as DetailResponse | null;
-        if (!r.ok || !body?.ok || !body.data) {
+        // dot-2136: guard chặt như web-emr dot-2135 — ok:'false'/1
+        // (truthy) không qua; data vô hướng/mảng không setRow hồ sơ toàn '—'.
+        if (
+          !r.ok ||
+          body?.ok !== true ||
+          !body.data ||
+          typeof body.data !== 'object' ||
+          Array.isArray(body.data)
+        ) {
           // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback
           // 401/404/HTTP (friendlyErrorMessage chỉ còn fallback chung).
           throw new Error(
@@ -91,7 +99,7 @@ export function UserDetailClient({ account }: { account: string }) {
     })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-        if (!r.ok || !body?.ok)
+        if (!r.ok || body?.ok !== true)
           // dot-2107: dot-2028 thêm nhánh vai trò chưa guard lỗi — error
           // ''/toàn khoảng trắng/object chặn fallback HTTP (test
           // dot-1634 đỏ sẵn, production sai chứ không phải test lạc hậu).
