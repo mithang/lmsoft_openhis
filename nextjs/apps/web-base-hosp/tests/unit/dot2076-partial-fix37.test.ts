@@ -12,14 +12,17 @@ import { BasePagedSchema } from '@/lib/base-api';
  */
 describe('dot-2076 base-hosp optBool + inline nullable guard', () => {
   it('locked/yjbz bool/1/0 giữ, rác thành null', () => {
-    expect(SysUserRowSchema.parse({ locked: true }).locked).toBe(true);
-    expect(SysUserRowSchema.parse({ locked: false }).locked).toBe(false);
-    expect(SysUserRowSchema.parse({ locked: 1 }).locked).toBe(true);
-    expect(SysUserRowSchema.parse({ locked: '0' }).locked).toBe(false);
-    expect(SysUserRowSchema.parse({ locked: null }).locked).toBeNull();
-    expect(SysUserRowSchema.parse({}).locked).toBeUndefined();
+    // dot-2225: dòng users phải đủ field [Required] mới parse;
+    // locked bool? vẫn optBool như cũ.
+    const userRow = { id: 'user-1', topOrganizeId: 'org-1', account: '000000', zt: '1' };
+    expect(SysUserRowSchema.parse({ ...userRow, locked: true }).locked).toBe(true);
+    expect(SysUserRowSchema.parse({ ...userRow, locked: false }).locked).toBe(false);
+    expect(SysUserRowSchema.parse({ ...userRow, locked: 1 }).locked).toBe(true);
+    expect(SysUserRowSchema.parse({ ...userRow, locked: '0' }).locked).toBe(false);
+    expect(SysUserRowSchema.parse({ ...userRow, locked: null }).locked).toBeNull();
+    expect(SysUserRowSchema.parse(userRow).locked).toBeUndefined();
     for (const bad of ['true', 'false', Infinity, NaN, 2, {}, [true]]) {
-      expect(SysUserRowSchema.parse({ locked: bad }).locked).toBeNull();
+      expect(SysUserRowSchema.parse({ ...userRow, locked: bad }).locked).toBeNull();
     }
     expect(DepartSchema.parse({ yjbz: '0' }).yjbz).toBe(false);
     expect(DepartSchema.parse({ yjbz: [1] }).yjbz).toBeNull();

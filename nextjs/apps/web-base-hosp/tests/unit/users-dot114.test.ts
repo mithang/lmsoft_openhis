@@ -106,8 +106,9 @@ describe('users.ts — schema parse đúng 14 field thật từ probe dot-56 (co
     expect('userSecretkey' in pub).toBe(false);
   });
 
-  it('schema lỏng: zt số vẫn parse (vendor lúc string lúc số)', () => {
-    expect(SysUserRowSchema.parse({ ...rowAdmin, zt: 1 }).zt).toBe(1);
+  it('dot-2225: zt [Required] string — zt số fail-closed thay vì giữ nguyên', () => {
+    expect(SysUserRowSchema.safeParse({ ...rowAdmin, zt: 1 }).success).toBe(false);
+    expect(SysUserRowSchema.parse(rowAdmin).zt).toBe('1');
   });
 });
 
