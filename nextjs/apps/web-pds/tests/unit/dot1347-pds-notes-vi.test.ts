@@ -79,8 +79,12 @@ describe('dot-1347 PDS note kỹ thuật Việt hóa', () => {
 
   it('form field name/type/placeholder/endpoint giữ nguyên (không đổi payload/API)', () => {
     const duyetGia = read(PAGES[0]);
+    // dot-2154: needle cập nhật theo dot-2095 — operationType là int
+    // trong DTO PDS.API (DrugStorageController) nên field thêm
+    // step: '1' (chặn lẻ/vượt int32 tại client, chặt hơn đúng spec);
+    // name/type/required/defaultValue/payload giữ nguyên.
     expect(duyetGia).toContain(
-      "{ name: 'operationType', label: 'Loại thao tác', type: 'number', required: true, defaultValue: '4' }",
+      "{ name: 'operationType', label: 'Loại thao tác', type: 'number', step: '1', required: true, defaultValue: '4' }",
     );
     expect(duyetGia).toContain("endpoint: '/api/DrugStorage/MedicineAdjustPriceApproval'");
     const kiemKe = read(PAGES[1]);

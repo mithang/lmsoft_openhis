@@ -109,23 +109,33 @@ describe('dot-2127 stockPageState (web-pds)', () => {
     });
   });
 
-  it('kho/counts/lowThreshold lệch kiểu không crash render', () => {
-    // dot-2152: pharmacies/notes lệch shape nay fail-closed null
+  it('kho/counts lệch kiểu fail-closed (dot-2154); lowThreshold lệch lùi ngưỡng đã xin', () => {
+    // dot-2152: pharmacies/notes lệch shape fail-closed null
     // (test dot2152-partial-fix106), không còn lọc rác thành rỗng.
+    // dot-2154: kho/counts lệch shape cũng fail-closed null
+    // (test dot2154-partial-fix108), không còn kho rỗng/counts 0 giả.
+    expect(stockPageState(page({ kho: null }), 1, 10)).toBeNull();
+    expect(
+      stockPageState(
+        page({
+          counts: { medicinesTotal: '300', stockRows: -1, low: 1.5, zero: Number.POSITIVE_INFINITY },
+        }),
+        1,
+        10,
+      ),
+    ).toBeNull();
     const st = stockPageState(
       page({
-        kho: null,
         pharmacies: [{ code: ' 19 ', name: ' Kho 19 ' }],
-        counts: { medicinesTotal: '300', stockRows: -1, low: 1.5, zero: Number.POSITIVE_INFINITY },
         lowThreshold: 20000,
         notes: [' Ghi chú '],
       }),
       1,
       25,
     );
-    expect(st?.kho).toEqual({ code: '', name: '' });
+    expect(st?.kho).toEqual({ code: '18', name: 'Kho 18' });
     expect(st?.pharmacies).toEqual([{ code: '19', name: 'Kho 19' }]);
-    expect(st?.counts).toEqual({ medicinesTotal: 0, stockRows: 0, low: 0, zero: 0, frozen: 0 });
+    expect(st?.counts).toEqual({ medicinesTotal: 300, stockRows: 216, low: 3, zero: 1, frozen: 2 });
     expect(st?.lowThreshold).toBe(25);
     expect(st?.notes).toEqual(['Ghi chú']);
     expect(stockPageState(page({ lowThreshold: '10' }), 1, 'x')?.lowThreshold).toBe(10);
