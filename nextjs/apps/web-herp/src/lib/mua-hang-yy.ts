@@ -407,18 +407,25 @@ export function buildYySupplierQuery(key: string): Record<string, string> {
  * Map danh sách nhà cung cấp thật thành option Mã (py) + Nhà cung
  * cấp (name) đúng colModel gốc (Id ẩn). Bỏ dòng thiếu py (không có
  * mã để gửi QYBM), name thiếu thì hiện py, trùng py giữ cả hai
- * dòng như gốc. Dữ liệu không phải mảng/{rows} -> [] (không bịa).
+ * dòng như gốc.
+ *
+ * dot-2149 (verify143, residual verify142): đối chiếu spec BFF
+ * trực tiếp — StorageSupplierList kind 'rows' (herp-actions) qua
+ * HerpRowsSchema=pagedRows (herp-api dot-2114) nên ok:true luôn
+ * kèm data là mảng dòng object, [] là rỗng thật (không NCC khớp
+ * key); {rows} là dạng 'paged', không phải của action này. Trước
+ * đây data lạ (null/{data:[]}/chuỗi/{rows}) bị nuốt thành []
+ * giả "Không có nhà cung cấp khớp (rỗng thật...)" ở cả
+ * YyQueryView.fetchSuppliers lẫn HerpViews.loadSuppliers. Nay
+ * fail-closed ném lỗi như fetchYy dot-2147 — cả hai caller đều
+ * catch hiện supplierError; [] thật giữ nguyên.
  */
 export function mapYySupplierOptions(data: unknown): YySupplierOption[] {
-  const rows = Array.isArray(data)
-    ? data
-    : data && typeof data === 'object'
-      && Array.isArray((data as { rows?: unknown }).rows)
-      ? (data as { rows: unknown[] }).rows
-      : null;
-  if (!rows) return [];
+  if (!Array.isArray(data)) {
+    throw new Error('Dữ liệu trả về không đúng định dạng');
+  }
   const out: YySupplierOption[] = [];
-  for (const row of rows) {
+  for (const row of data) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
     const r = row as Record<string, unknown>;
     // dot-2063: py rác bỏ dòng — mảng ['ABC'] không thành QYBM gửi
