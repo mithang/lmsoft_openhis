@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
+import { BaseApiMenuRowsSchema, BaseApiRegAppRowsSchema } from '@/lib/baseapi';
 
 // dot-2116 (partial-fix71) loc lang dong rac menu/ung dung da bi
 // dao o dot-2236 (partial-fix188): spec .NET List<SysModuleVO>/
@@ -11,11 +11,15 @@ import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
 // dot2236-partial-fix188.test.ts.
 describe('dot-2116 web-herp baseapi rows guard (partial-fix71, dao dot-2236)', () => {
   it('dong rac fail-closed, dong object that + [] giu nguyen', () => {
-    expect(BaseApiRowsSchema.parse([{ id: '1' }, { id: '2' }]))
-      .toEqual([{ id: '1' }, { id: '2' }]);
-    expect(BaseApiRowsSchema.parse([])).toEqual([]);
-    for (const bad of [null, undefined, {}, 'x', 5, [null], [{ id: '1' }, 5], [[1]]]) {
-      expect(BaseApiRowsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    // dot-2350: fixture cũ {id} thiếu danh tính AuthAppVO
+    // theo spec -> dòng đủ authId/appId/appName/domain;
+    // {id:'1'} nay fail-closed (chi tiết
+    // dot2350-partial-fix302.test.ts).
+    const app = { authId: 'a1', appId: 'Herp', appName: 'Vat tu', domain: '' };
+    expect(BaseApiRegAppRowsSchema.parse([app])).toEqual([app]);
+    expect(BaseApiRegAppRowsSchema.parse([])).toEqual([]);
+    for (const bad of [null, undefined, {}, 'x', 5, [null], [{ id: '1' }], [app, 5], [[1]]]) {
+      expect(BaseApiRegAppRowsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
   it('menu null rong that -> [], dong rac van fail', () => {
