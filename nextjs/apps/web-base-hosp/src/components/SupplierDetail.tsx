@@ -53,7 +53,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
         };
         if (seq !== seqRef.current) return;
         if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(json.error ?? `Không tải được thông tin nhà cung cấp (HTTP ${res.status})`);
+          setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được thông tin nhà cung cấp (HTTP ${res.status})`);
           setRow(null);
         } else {
           // dot-1924: BFF keyword zod trim; ma dem trang hai phia cung mot NCC.

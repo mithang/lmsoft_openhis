@@ -163,7 +163,7 @@ export function ManageBrowse({
           | { ok?: boolean; data?: Row[]; error?: string }
           | null;
         if (!res.ok || !json?.ok || !Array.isArray(json.data))
-          throw new Error(json?.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+          throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);
         if (seq !== seqRef.current) return;
         setRows(json.data as Row[]);
         setLoadedParams(requested);

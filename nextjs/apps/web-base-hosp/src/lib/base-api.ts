@@ -188,7 +188,10 @@ export function parseBaseEnvelope<T>(json: unknown, dataSchema: z.ZodType<T, z.Z
   const outer = json as Record<string, unknown>;
   const wrappedStatus = (outer['httpStatus'] ?? outer['HttpStatus']) as number | undefined;
   if (typeof wrappedStatus === 'number' && wrappedStatus >= 400) {
-    const wrappedMsg = (outer['message'] ?? outer['Message']) as string | undefined;
+    // dot-2110: message trắng/object không chặn Message thật phía sau.
+    const wrappedMsg = [outer['message'], outer['Message']].find(
+      (v): v is string => typeof v === 'string' && !!v.trim(),
+    );
     throw new BaseApiError(
       typeof wrappedMsg === 'string' && wrappedMsg.trim()
         ? wrappedMsg.trim()

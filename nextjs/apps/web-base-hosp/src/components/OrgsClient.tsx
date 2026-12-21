@@ -24,7 +24,7 @@ export function OrgsClient() {
         const json = (await res.json()) as { ok: boolean; error?: string; data?: Org[] };
         if (!alive) return;
         if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(json.error ?? `Không tải được dữ liệu (HTTP ${res.status})`);
+          setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được dữ liệu (HTTP ${res.status})`);
         } else {
           setOrgs(json.data);
         }

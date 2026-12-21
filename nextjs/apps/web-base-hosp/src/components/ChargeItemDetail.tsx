@@ -54,7 +54,7 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
         };
         if (seq !== seqRef.current) return;
         if (!res.ok || !json.ok || !json.data) {
-          setError(json.error ?? `Không tải được thông tin hạng mục thu phí (HTTP ${res.status})`);
+          setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được thông tin hạng mục thu phí (HTTP ${res.status})`);
           setRow(null);
         } else {
           setRow(json.data);

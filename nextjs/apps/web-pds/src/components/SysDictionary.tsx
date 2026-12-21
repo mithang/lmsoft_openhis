@@ -59,7 +59,7 @@ export function SysDictionary() {
       const json = (await r.json()) as DictionaryResponse;
       if (seq !== seqRef.current) return;
       if (!json.ok) {
-        setError(json.error ?? 'Không tải được từ điển dùng chung');
+        setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được từ điển dùng chung');
         setRes(null);
       } else {
         setRes(json);

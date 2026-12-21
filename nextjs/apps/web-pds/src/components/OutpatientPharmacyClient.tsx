@@ -75,7 +75,7 @@ async function callBff(action: string, params: Record<string, unknown>): Promise
     | null;
   if (!res.ok || !json?.ok) {
     const code = json?.code ? ` (${json.code})` : '';
-    throw new Error(`${json?.error || `Máy chủ trả HTTP ${res.status}`}${code}`);
+    throw new Error(`${typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Máy chủ trả HTTP ${res.status}`}${code}`);
   }
   return Array.isArray(json.data) ? (json.data as Row[]) : [];
 }

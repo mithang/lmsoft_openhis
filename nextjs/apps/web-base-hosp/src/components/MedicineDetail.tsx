@@ -77,7 +77,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
         };
         if (seq !== seqRef.current) return;
         if (!res.ok || !json.ok || !json.data) {
-          setError(json.error ?? `Không tải được thông tin thuốc (HTTP ${res.status})`);
+          setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được thông tin thuốc (HTTP ${res.status})`);
           setRow(null);
         } else {
           setRow(json.data);

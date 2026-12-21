@@ -53,7 +53,7 @@ export function NoticeCenter() {
       const json = (await r.json()) as NoticeResponse;
       if (seq !== seqRef.current) return;
       if (!json.ok) {
-        setError(json.error ?? 'Không tải được thông báo hệ thống');
+        setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được thông báo hệ thống');
         setRes(null);
       } else {
         setRes(json);

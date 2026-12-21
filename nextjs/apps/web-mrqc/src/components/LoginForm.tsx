@@ -31,7 +31,7 @@ export function LoginForm() {
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !json?.ok) {
-        setError(json?.error ?? 'Đăng nhập thất bại');
+        setError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Đăng nhập thất bại');
         return;
       }
       // (dot-1608) ?next= chỉ nhận path cùng origin như route adopt.
