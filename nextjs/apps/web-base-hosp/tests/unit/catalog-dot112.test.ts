@@ -51,8 +51,16 @@ describe('catalog.ts — schema parse đúng sample thật từ probe dot-112', 
     expect(STAFF_DUTY_SAMPLES.map((r) => StaffDutySchema.parse(r).dutyCode)).toEqual(['gatjys', 'tollman']);
   });
 
-  it('DutyStaffSchema chấp nhận object rỗng (GetStaffByDutyCode luôn 0 dòng)', () => {
-    expect(DutyStaffSchema.parse({})).toEqual({});
+  it('DutyStaffSchema: dòng reachable thật qua, {} fail-closed (dot-2360; GetStaffByDutyCode luôn [] thật)', () => {
+    // dot-2360: fixture cũ {} lệch spec SysDutyStaffVO/SQL join
+    // (staffName/staffGh/ks/ksmc NOT NULL) — cập nhật theo spec,
+    // chi tiết ở dot2360-partial-fix312.test.ts.
+    const row = {
+      staffName: 'Quan tri vien', staffPY: 'GLY', staffGh: '000000',
+      ks: 'KS01', kspy: 'neike', ksmc: 'Khoa Noi', dutyCode: null,
+    };
+    expect(DutyStaffSchema.parse(row)).toEqual(row);
+    expect(DutyStaffSchema.safeParse({}).success).toBe(false);
   });
 
   it('field lạ passthrough; zt số fail-closed (dot-2235, zt .NET string)', () => {
