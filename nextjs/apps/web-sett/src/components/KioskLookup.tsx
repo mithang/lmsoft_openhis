@@ -135,10 +135,10 @@ export function KioskLookup() {
   async function fetchCallRows(call: { section: string; url: string }) {
     try {
       const json = await fetchJson(call.url);
-      if (json.ok && Array.isArray(json.data))
+      if (json.ok === true && Array.isArray(json.data))
         return { section: call.section, rows: bffObjectRows<Row>(json.data), failed: false };
       if (
-        json.ok &&
+        json.ok === true &&
         Array.isArray(bffObject(json.data)?.list) // dot-1801: bffObject thay cast list
       ) {
         return { section: call.section, rows: bffObjectRows<Row>(bffObject(json.data)?.list), failed: false };

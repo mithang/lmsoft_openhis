@@ -70,7 +70,10 @@ describe('dot-2105 sysUserPageState (web-sso)', () => {
       'src/lib/sso-admin-client.ts',
     ]) {
       const src = readFileSync(join(process.cwd(), rel), 'utf8');
-      expect(src).toContain("typeof json.error === 'string' && json.error.trim()");
+      // dot-2140: sso-admin-client dung json?.error (body null khong
+      // crash) con SysUserClient json.error — ca hai cung guard typeof
+      // + trim, khong '[object Object]'.
+      expect(src).toMatch(/typeof json\??\.error === 'string' && json\.error\.trim\(\)/);
       expect(src).not.toContain('json.error ??');
     }
   });

@@ -37,7 +37,9 @@ describe('dot-1452 PDS nhãn mã thuốc nội bộ (ypId còn sót)', () => {
     expect(search).toContain("setError('Mã thuốc nội bộ phải là số (ví dụ: 980).')");
     expect(search).toContain('Chưa biết mã thuốc nội bộ? Tìm thuốc để lấy mã');
     expect(search).toContain('— mã thuốc nội bộ');
-    expect(search).toContain('Mã thuốc nội bộ <strong>{result.ypId}</strong>');
+    // dot-2140: ypId tho da qua finiteCellText (so khong huu han/object
+    // khong hien tho) — nhan giu nguyen, khoa ban da cung hoa.
+    expect(search).toContain('Mã thuốc nội bộ <strong>{finiteCellText(result.ypId)}</strong>');
     expect(search).toContain('chỉ tra bộ phận theo mã thuốc nội bộ đã nhập');
     expect(search).toContain('Thử mã thuốc nội bộ khác.');
     for (const old of [

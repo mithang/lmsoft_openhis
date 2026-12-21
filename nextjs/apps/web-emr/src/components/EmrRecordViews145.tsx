@@ -167,21 +167,21 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
     if (!blid) { setMsg({ ok: false, text: 'Chưa chọn văn bản (blid rỗng) — chọn từ cây hoặc soạn mới từ mẫu.' }); return; }
     const r = await fetch(`/api/emr/records?${new URLSearchParams({ action: 'content', blid, bllx, zyh })}`);
     const j = await r.json();
-    const loadedHtml = j.ok ? recordHtml(j.data?.html) : null;
-    if (j.ok && loadedHtml !== null) { applyHtml(loadedHtml); setMsg({ ok: true, text: 'Đã nạp nội dung văn bản thật từ hệ thống.' }); }
-    else if (j.ok) setMsg({ ok: false, text: 'Nội dung văn bản trả về không hợp lệ — không nạp vào trình soạn để tránh ghi đè.' });
+    const loadedHtml = j.ok === true ? recordHtml(j.data?.html) : null;
+    if (j.ok === true && loadedHtml !== null) { applyHtml(loadedHtml); setMsg({ ok: true, text: 'Đã nạp nội dung văn bản thật từ hệ thống.' }); }
+    else if (j.ok === true) setMsg({ ok: false, text: 'Nội dung văn bản trả về không hợp lệ — không nạp vào trình soạn để tránh ghi đè.' });
     else setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ'}` });
   };
   const loadTemplate = async () => {
     if (!mbbh) { setMsg({ ok: false, text: 'Chưa chọn mẫu (mbbh rỗng).' }); return; }
     const r = await fetch(`/api/emr/records?${new URLSearchParams({ action: 'template-content', mbbh, zyh })}`);
     const j = await r.json();
-    const tplHtml = j.ok ? recordHtml(j.data?.html) : null;
-    if (j.ok && tplHtml !== null) {
+    const tplHtml = j.ok === true ? recordHtml(j.data?.html) : null;
+    if (j.ok === true && tplHtml !== null) {
       applyHtml(tplHtml);
       setBlid('');
       setMsg({ ok: true, text: 'Đã nạp HTML mẫu (không sửa mẫu gốc) — lưu sẽ tạo văn bản mới cho bệnh nhân.' });
-    } else if (j.ok) setMsg({ ok: false, text: 'HTML mẫu trả về không hợp lệ — không nạp vào trình soạn.' });
+    } else if (j.ok === true) setMsg({ ok: false, text: 'HTML mẫu trả về không hợp lệ — không nạp vào trình soạn.' });
     else setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ'}` });
   };
   useEffect(() => {
@@ -196,7 +196,7 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
       blid ? 'Đã lưu nội dung văn bản (hệ thống sao lưu tệp trước khi ghi).' : 'Đã tạo văn bản bệnh án mới.');
     const result = (res.data as Row | undefined)?.result as Row | undefined;
     const newBlid = result ? fieldText(result, ['blid', 'BlId', 'Id', 'id']) : '';
-    if (res.ok && newBlid) setBlid(newBlid);
+    if (res.ok === true && newBlid) setBlid(newBlid);
   };
 
   return (
@@ -286,7 +286,7 @@ export function MergeView({ initialZyh }: { initialZyh: string }) {
   const merge = async () => {
     const res = await submit('/api/emr/records',
       { action: 'merge', zyh: treeZyh, blids: [...selected] }, 'Đã gộp nội dung các văn bản đã chọn (đọc-only).');
-    if (res.ok) setMerged(recordHtml((res.data as Row | undefined)?.html) ?? '');
+    if (res.ok === true) setMerged(recordHtml((res.data as Row | undefined)?.html) ?? '');
   };
   return (
     <>
@@ -464,7 +464,7 @@ export function BlysView() {
           onCancel={() => setEditing(null)}
           onSubmit={(entity) => {
             void submit('/api/emr/blys', { action: 'submit', entity, keyValue: editing.keyValue },
-              'Đã lưu yếu tố/bác sĩ.').then((r) => { if (r.ok) setEditing(null); });
+              'Đã lưu yếu tố/bác sĩ.').then((r) => { if (r.ok === true) setEditing(null); });
           }}
         />
       )}
@@ -706,7 +706,7 @@ export function HomeEditView({ initialZyh }: { initialZyh: string }) {
           onSubmit={(vo) => {
             void submit('/api/emr/home', { action: 'submit-basic', vo, reldto: null, blmbId },
               'Đã lưu trang bìa (hệ thống áp cổng quyết toán như web gốc).')
-              .then((r) => { if (r.ok) setEditingBasic(false); });
+              .then((r) => { if (r.ok === true) setEditingBasic(false); });
           }} />
       )}
       <State loading={diag.loading} res={diag.res} hasData={rowsOf(diag.res).length > 0}

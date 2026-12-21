@@ -68,7 +68,11 @@ describe('dot-1946 OR residual — query trùng dedupe giá trị đầu', () =>
     // Luật cũ giữ nguyên sau chuẩn hóa.
     expect(page).toContain("const q = (sp.q ?? '').trim();");
     expect(page).toContain("const rawYplx = (sp.yplx ?? '').trim();");
-    expect(page).toContain("const page = Math.max(1, Number(sp.page ?? '1') || 1);");
+    // dot-2140: needle cu Number(sp.page ?? '1') da bi intParamOf thay
+    // (Number tran nhan 0x10/1e2/1.5/Infinity thanh trang gia) — khoa
+    // ban that chat hon: chi nguyen thap phan qua, con lai fallback 1.
+    expect(page).toContain('const page = Math.max(1, intParamOf(sp.page, 1) || 1);');
+    expect(page).not.toContain('Number(sp.page');
     // Tiền lệ trang login lấy [0] còn nguyên.
     const login = read('src/app/login/page.tsx');
     expect(login).toContain('const queryNext = Array.isArray(sp.next) ? sp.next[0] : sp.next;');

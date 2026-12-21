@@ -38,7 +38,9 @@ describe('dot-322 ngày/tiền/trạng thái', () => {
     expect(stock).toContain("r.zt === '1' ? 'Đang dùng' : r.zt === '0' ? 'Ngừng dùng'");
     expect(stock).not.toContain('render: (r) => r.zt');
     const dept = read('web-pds/src/components/PharmacyDeptSearch.tsx');
-    expect(dept).toContain("r.zt === '0' ? 'Ngừng dùng'");
+    // dot-2140: zt tho da qua identityText (trim + sai kieu thanh rong)
+    // truoc khi so '1'/'0', ma la hien 'Trang thai <ma>' — khoa ban that.
+    expect(dept).toContain("const zt = identityText(r.zt); return zt === '1' ? 'Đang dùng' : zt === '0' ? 'Ngừng dùng'");
     const sched = read('web-sett/src/components/DoctorSchedule.tsx');
     // dot-1963: searched doc tu applied snapshot f thay filters hien tai.
     expect(sched).toContain('formatCellValue(f.ksrq)');

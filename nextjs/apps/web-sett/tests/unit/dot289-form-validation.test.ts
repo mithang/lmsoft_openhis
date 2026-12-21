@@ -12,11 +12,17 @@ describe('dot-289 kiểm tra biểu mẫu', () => {
     expect(sett).toContain('phải là số không âm');
     const mrms = read('web-mrms/src/components/MrmsParity.tsx');
     expect(mrms.match(/<form noValidate/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(mrms).toContain('phải là số không âm');
+    // dot-2140: thong bao so am MRMS da chuyen vao helper dung chung
+    // number-field (dot-2097 phan loai theo step) — panel phai dung
+    // helper va helper giu nguyen cau 'phai la so khong am'.
+    expect(mrms).toContain('numberFieldErrorMessage(badNum.f.label, badNum.kind)');
+    expect(read('web-mrms/src/lib/number-field.ts')).toContain('phải là số không âm');
     const or = read('web-or/src/components/OrParity.tsx');
     expect(or.match(/noValidate/g)?.length).toBeGreaterThanOrEqual(3);
     expect(or).toContain('function validateFields');
-    expect(or).toContain('phải là số không âm');
+    // dot-2140: nhu MRMS, thong bao so am OR da vao helper number-field.
+    expect(or).toContain('numberFieldErrorMessage(badNum.f.label, badNum.kind)');
+    expect(read('web-or/src/lib/number-field.ts')).toContain('phải là số không âm');
     expect(or).toContain('Vui lòng nhập');
   });
 

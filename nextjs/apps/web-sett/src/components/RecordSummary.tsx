@@ -100,7 +100,7 @@ export function RecordSummary() {
           timelineRegRecordCalls(c).map(async (call) => {
             try {
               const json = await fetchJson(call.url);
-              if (json.ok && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note), failed: false };
+              if (json.ok === true && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note), failed: false };
               return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error), failed: false };
             } catch {
               return { rows: [] as Row[], note: 'Không kết nối được máy chủ cho hồ sơ đăng ký.', failed: true };
@@ -111,7 +111,7 @@ export function RecordSummary() {
           summaryCalls(c).map(async (call) => {
             try {
               const json = await fetchJson(call.url);
-              if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note), failed: false };
+              if (json.ok === true && Array.isArray(json.data)) return { section: call.section, rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note), failed: false };
               return { section: call.section, rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error), failed: false };
             } catch {
               return { section: call.section, rows: [] as Row[], note: 'Không kết nối được máy chủ cho đợt nằm viện.', failed: true };
@@ -129,7 +129,7 @@ export function RecordSummary() {
         regCalls.map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(bffObject(json.data)?.list)) {
+            if (json.ok === true && Array.isArray(bffObject(json.data)?.list)) {
               return { rows: bffObjectRows<Row>(bffObject(json.data)?.list), note: bffNoteText(json?.note), failed: false };
             }
             return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error), failed: false };

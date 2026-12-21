@@ -29,7 +29,7 @@ export function SysStaffClient() {
         hasData={rows.length > 0}
         emptyText="Không có nhân viên nào khớp."
       />
-      {res?.ok ? (
+      {res?.ok === true ? (
         <p className="mt-2 text-sm text-slate-600" data-testid="sys-staff-count">
           Tổng số: {rows.length}/{all.length} nhân viên hiệu lực
         </p>

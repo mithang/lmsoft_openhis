@@ -96,7 +96,7 @@ export function InHosSummary() {
   async function fetchSection(url: string): Promise<{ rows: Row[]; note: string | null }> {
     try {
       const json = await fetchJson(url);
-      if (json.ok && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) };
+      if (json.ok === true && Array.isArray(json.data)) return { rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note) };
       return { rows: [] as Row[], note: bffNoteText(json?.note) ?? bffNoteText(json?.error) };
     } catch {
       return { rows: [] as Row[], note: 'Không kết nối được máy chủ.' };

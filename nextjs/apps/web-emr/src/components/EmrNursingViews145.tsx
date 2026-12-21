@@ -58,8 +58,8 @@ export function NursingView({
     const keyValue = rowKeyValue(r);
     const resp = await fetch(`/api/emr/nursing?${new URLSearchParams({ action: 'form', hllx, keyValue })}`);
     const j = await resp.json();
-    if (j.ok && j.data) setEditing({ entity: j.data as Row, keyValue });
-    else if (j.ok) setEditing({ entity: r, keyValue });
+    if (j.ok === true && j.data) setEditing({ entity: j.data as Row, keyValue });
+    else if (j.ok === true) setEditing({ entity: r, keyValue });
     else setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ'}` });
   };
 
@@ -128,7 +128,7 @@ export function NursingView({
             // lần lưu (kể cả không chạm/tạo mới) — chuẩn hóa tại đây,
             // preload Field vẫn nhận '1'/'true' là checked.
             void submit('/api/emr/nursing', { action: 'submit', hllx, entity: normalizeNursingCheckboxFields(entity), keyValue: editing.keyValue },
-              'Đã lưu phiếu điều dưỡng.').then((r) => { if (r.ok) setEditing(null); });
+              'Đã lưu phiếu điều dưỡng.').then((r) => { if (r.ok === true) setEditing(null); });
           }}
         />
       )}
@@ -151,7 +151,7 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
   const load = async () => {
     const r = await fetch(`/api/emr/nursing?${new URLSearchParams({ action: 'srlscl', zyh, rq, sj, bllx })}`);
     const j = await r.json();
-    if (j.ok) {
+    if (j.ok === true) {
       // dot-1407: GetSrlScl trả {srl:[...], scl:[...]} — lấy đúng nhánh
       // theo loại đang chọn (trước đây đọc như mảng nên luôn trống).
       const data = (j.data ?? {}) as { srl?: Row[]; scl?: Row[] };
@@ -263,7 +263,7 @@ function HljlPanel({ initialZyh }: { initialZyh: string }) {
           onSubmit={(data) => {
             void submit('/api/emr/nursing',
               { action: 'submit-hljl', data, blId: blId || fieldText(data, ['blId', 'BlId']), zyh },
-              'Đã lưu ghi chép điều dưỡng.').then((r) => { if (r.ok) setEditing(null); });
+              'Đã lưu ghi chép điều dưỡng.').then((r) => { if (r.ok === true) setEditing(null); });
           }} />
       )}
       <Notice msg={msg} />

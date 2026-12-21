@@ -142,7 +142,10 @@ describe('dot-1941 nhan ten dem trang', () => {
       { value: '04', label: 'Phí khám' },
     ]);
     const charge = read('src/components/ChargeItemSearch.tsx');
-    expect(charge).toContain('c.dlmc?.trim()');
+    // dot-2140: needle cu c.dlmc?.trim() da bi dot-2106 thay bang
+    // typeof guard (dlmc so/object crash .trim/hien tho) — khoa ban that.
+    expect(charge).toContain("const name = typeof c.dlmc === 'string' ? c.dlmc.trim() : '';");
+    expect(charge).toContain('label: name ? `${code} — ${name}` : code');
     expect(charge).not.toContain("label: `${(c.dlCode ?? '').trim()} — ${c.dlmc ?? ''}`");
     const ward = read('src/components/WardBedClient.tsx');
     expect(ward).toContain('a.bqmc.trim()');

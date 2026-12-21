@@ -139,7 +139,7 @@ export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
     <>
       <ZyhForm zyh={zyh} setZyh={setZyh} onSubmit={() => setApplied(zyh.trim())} />
       <State loading={loading} res={res} emptyText="Không tải được danh sách bệnh nhân." />
-      {!loading && res?.ok && !p && (
+      {!loading && res?.ok === true && !p && (
         <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-800">Không tìm thấy bệnh nhân số nhập viện {applied} trong danh sách nội trú.</p>
       )}
       {p && (

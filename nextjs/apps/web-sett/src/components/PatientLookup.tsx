@@ -120,9 +120,9 @@ export function PatientLookup({ initialCode = '' }: { initialCode?: string }) {
         calls.map(async (call) => {
           try {
             const json = await fetchJson(call.url);
-            if (json.ok && Array.isArray(json.data)) return { section: call.section, rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note), url: call.url, failed: false };
+            if (json.ok === true && Array.isArray(json.data)) return { section: call.section, rows: bffObjectRows<Row>(json.data), note: bffNoteText(json?.note), url: call.url, failed: false };
             // BFF registration trả {list, pagination}; các BFF còn lại trả mảng.
-            if (json.ok && Array.isArray(bffObject(json.data)?.list)) {
+            if (json.ok === true && Array.isArray(bffObject(json.data)?.list)) {
               return { section: call.section, rows: bffObjectRows<Row>(bffObject(json.data)?.list), note: bffNoteText(json?.note), url: call.url, failed: false };
             }
             // 40004 "không có bản ghi" đã được BFF chuyển thành [] ở 7/8 BFF;

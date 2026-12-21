@@ -229,7 +229,7 @@ export function StructureView() {
             }
             void submit('/api/emr/structure',
               { action: editing.detail ? 'submit-detail' : 'submit', entity, keyValue: editing.keyValue },
-              'Đã lưu cấu trúc bệnh án.').then((r) => { if (r.ok) setEditing(null); });
+              'Đã lưu cấu trúc bệnh án.').then((r) => { if (r.ok === true) setEditing(null); });
           }}
         />
       )}
@@ -281,7 +281,7 @@ export function StructureAddView() {
         onCancel={() => setFormKey((k) => k + 1)}
         onSubmit={(entity) => {
           void submit('/api/emr/structure', { action: 'submit', entity, keyValue: '' },
-            'Đã thêm yếu tố cấu trúc.').then((r) => { if (r.ok) setFormKey((k) => k + 1); });
+            'Đã thêm yếu tố cấu trúc.').then((r) => { if (r.ok === true) setFormKey((k) => k + 1); });
         }}
       />
       <Notice msg={msg} />
@@ -308,7 +308,7 @@ export function RulesView() {
     const j = await resp.json();
     // dot-1328: GetRuleItem trả list entity PascalCase — data[0] + map case
     // sang field form lowercase, nếu không form trống và id='' + czlx=update.
-    if (j.ok) setEditing((ruleFormFromItem(j.data) ?? ruleFormFromItem(r) ?? r) as Row);
+    if (j.ok === true) setEditing((ruleFormFromItem(j.data) ?? ruleFormFromItem(r) ?? r) as Row);
     else setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ'}` });
   };
   return (
@@ -360,7 +360,7 @@ export function RulesView() {
               czlx: String(entity.czlx ?? (entity.id || entity.Id ? 'update' : 'insert')),
             };
             void submit('/api/emr/rules', body, 'Đã lưu quy tắc bệnh án.')
-              .then((r) => { if (r.ok) setEditing(null); });
+              .then((r) => { if (r.ok === true) setEditing(null); });
           }} />
       )}
       <Notice msg={msg} />
@@ -452,7 +452,7 @@ export function BlctglView({ mode }: { mode: 'main' | 'xem' | 'chan-doan' | 'hie
             void submit('/api/emr/blctgl', {
               action: 'submit', entity: f.entity, keyValue: editing.keyValue,
               type: f.type, mlqx: f.mlqx, mlmc: f.mlmc, parentId: f.parentId,
-            }, 'Đã lưu mục danh mục bệnh án.').then((r) => { if (r.ok) setEditing(null); });
+            }, 'Đã lưu mục danh mục bệnh án.').then((r) => { if (r.ok === true) setEditing(null); });
           }} />
       )}
       <Notice msg={msg} />

@@ -26,7 +26,7 @@ export function NoticeSendForm() {
         body: JSON.stringify({ user: user.trim(), message: message.trim() }),
       });
       const json = (await r.json().catch(() => null)) as { ok?: boolean; error?: string; detail?: string } | null;
-      if (r.ok && json?.ok) {
+      if (r.ok && json?.ok === true) {
         setResult({ ok: true, text: `Đã gửi thông báo tới ${user.trim()} qua API gốc.` });
         setMessage('');
       } else {

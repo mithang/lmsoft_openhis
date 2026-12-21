@@ -29,7 +29,7 @@ export function UnreadNoticeBadge() {
       const r = await fetch('/api/qc/thong-bao/chua-doc');
       const j = (await r.json().catch(() => null)) as { ok?: boolean; count?: unknown } | null;
       if (seq !== seqRef.current) return;
-      if (r.ok && j?.ok && typeof j.count === 'number' && Number.isInteger(j.count) && j.count >= 0) {
+      if (r.ok && j?.ok === true && typeof j.count === 'number' && Number.isInteger(j.count) && j.count >= 0) {
         setCount(j.count);
       } else {
         // Tải lỗi/không hợp lệ: không giữ số cũ có thể đã sai.
