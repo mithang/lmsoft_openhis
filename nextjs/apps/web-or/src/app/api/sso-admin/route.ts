@@ -38,6 +38,9 @@ export async function POST(req: NextRequest) {
   try {
     const raw = await callSsoAdmin(operator, action, { targetUserId });
     const roles = parseHeldRoles(raw);
+    // dot-2158: upstream lệch shape List<RoleTreeNode> → 502 tường
+    // minh, không ok:true + [] ("chưa được gán vai trò nào" giả).
+    if (!roles) throw new Error('Dữ liệu vai trò trả về không đúng định dạng');
     return NextResponse.json({ ok: true, data: roles, count: roles.length });
   } catch (e) {
     return NextResponse.json(
