@@ -12,20 +12,25 @@ describe('dot-2028 vai trò đang giữ OR (SsoAdmin GetRoleList)', () => {
     expect(isSsoAdminReadAction('GetSysLogGridJson')).toBe(false);
     expect(isSsoAdminReadAction('GetRoleGridJson')).toBe(false);
   });
-  it('parseHeldRoles chỉ giữ checkstate>0/selected, bỏ trùng/thiếu id-text', () => {
+  it('parseHeldRoles chỉ giữ checkstate>0/selected; lệch shape fail-closed (dot-2158)', () => {
     expect(parseHeldRoles([
       { id: 'r1', text: 'Quản trị', code: 'ADMIN', checkstate: 1 },
       { id: 'r2', text: 'Bác sĩ', code: 'BS', checkstate: 0 },
-      { id: 'r1', text: 'Trùng', checkstate: 2 },
-      { id: '', text: 'Thiếu id', checkstate: 1 },
-      { id: 'r3', text: '  ', checkstate: 1 },
       { id: 'r4', text: 'Điều dưỡng', value: 'DD', selected: true },
-      null, 'x',
     ])).toEqual([
       { id: 'r1', name: 'Quản trị', code: 'ADMIN' },
       { id: 'r4', name: 'Điều dưỡng', code: 'DD' },
     ]);
-    expect(parseHeldRoles(null)).toEqual([]);
+    // dot-2158: trùng id/thiếu id-text ở vai trò đang giữ, phần tử rác
+    // và data không phải mảng từng bị bỏ/nuốt thành thiếu/rỗng giả —
+    // nay null (route 502 tường minh); [] thật vẫn là [].
+    expect(parseHeldRoles([{ id: 'r1', text: 'A', checkstate: 1 }, { id: 'r1', text: 'Trùng', checkstate: 2 }])).toBeNull();
+    expect(parseHeldRoles([{ id: '', text: 'Thiếu id', checkstate: 1 }])).toBeNull();
+    expect(parseHeldRoles([{ id: 'r3', text: '  ', checkstate: 1 }])).toBeNull();
+    expect(parseHeldRoles([null])).toBeNull();
+    expect(parseHeldRoles(['x'])).toBeNull();
+    expect(parseHeldRoles(null)).toBeNull();
+    expect(parseHeldRoles([])).toEqual([]);
     expect(parseHeldRoles({ rows: [{ id: 'r9', text: 'Kế toán', checkstate: 1 }] }))
       .toEqual([{ id: 'r9', name: 'Kế toán', code: null }]);
   });

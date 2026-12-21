@@ -25,24 +25,72 @@ function isHeldCheckstate(v: unknown): boolean {
   return false;
 }
 
-export function parseHeldRoles(data: unknown): HeldRole[] {
-  const rows: unknown[] = Array.isArray(data)
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+/**
+ * dot-2158 (partial-fix112): trước đây payload lạ bị nuốt thành [] —
+ * BFF trả ok:true + "chưa được gán vai trò nào" giả. Spec gốc
+ * SsoAdminController.GetRoleList: BusResult<List<RoleTreeNode>>, rỗng
+ * thật khi tổ chức chưa có vai trò (Ok(new List<RoleTreeNode>()));
+ * mỗi phần tử là object {id=x.Id (khóa chính SysRoleEntity, không
+ * null), text=x.Name ([Required], không null), code=x.Code (nullable),
+ * selected bool, checkstate int 0/1}. Vì vậy: data không phải mảng
+ * (giữ dạng bọc {rows:[...]} cũ dot-2028), phần tử không phải object,
+ * vai trò đang giữ thiếu id/text hoặc trùng id đều là lệch spec →
+ * trả null để route báo lỗi tường minh (502), không rỗng/thiếu giả.
+ * Vai trò không giữ vẫn bỏ qua như cũ (không hiển thị); checkstate
+ * chuỗi nguyên dot-2092 giữ nguyên, không chặt thêm.
+ */
+export function parseHeldRoles(data: unknown): HeldRole[] | null {
+  const rows: unknown[] | null = Array.isArray(data)
     ? data
-    : data && typeof data === 'object' && Array.isArray((data as { rows?: unknown }).rows)
-      ? ((data as { rows: unknown[] }).rows)
-      : [];
+    : isPlainRecord(data) && Array.isArray(data.rows)
+      ? data.rows
+      : null;
+  if (!rows) return null;
   const seen = new Set<string>();
   const out: HeldRole[] = [];
   for (const r of rows) {
-    if (!r || typeof r !== 'object') continue;
-    const row = r as Record<string, unknown>;
-    if (!isHeldCheckstate(row.checkstate) && row.selected !== true) continue;
-    const id = typeof row.id === 'string' ? row.id.trim() : '';
-    const name = typeof row.text === 'string' ? row.text.trim() : '';
-    if (!id || !name || seen.has(id)) continue;
+    if (!isPlainRecord(r)) return null;
+    if (!isHeldCheckstate(r.checkstate) && r.selected !== true) continue;
+    const id = typeof r.id === 'string' ? r.id.trim() : '';
+    const name = typeof r.text === 'string' ? r.text.trim() : '';
+    if (!id || !name || seen.has(id)) return null;
     seen.add(id);
-    const rawCode = typeof row.code === 'string' ? row.code : typeof row.value === 'string' ? row.value : '';
+    const rawCode = typeof r.code === 'string' ? r.code : typeof r.value === 'string' ? r.value : '';
     out.push({ id, name, code: rawCode.trim() || null });
+  }
+  return out;
+}
+
+/**
+ * dot-2158: phía client, BFF /api/sso-admin ok:true luôn trả
+ * data=HeldRole[] (id/name chuỗi không rỗng đã trim, code chuỗi không
+ * rỗng hoặc null, không trùng id — parseHeldRoles phía server) kèm
+ * count=data.length. Trước đây client set trần
+ * `Array.isArray(body.data) ? body.data.filter(...) : []`: data lạ
+ * hoặc dòng rác bị lọc thành []/thiếu giả ("chưa được gán vai trò
+ * nào"). Lệch shape → null để caller hiện lỗi tường minh; [] thật
+ * (count 0) giữ nguyên.
+ */
+export function heldRolesOf(data: unknown, count: unknown): HeldRole[] | null {
+  if (!Array.isArray(data)) return null;
+  if (typeof count !== 'number' || !Number.isSafeInteger(count) || count !== data.length) {
+    return null;
+  }
+  const seen = new Set<string>();
+  const out: HeldRole[] = [];
+  for (const r of data) {
+    if (!isPlainRecord(r)) return null;
+    const id = typeof r.id === 'string' ? r.id.trim() : '';
+    const name = typeof r.name === 'string' ? r.name.trim() : '';
+    const code =
+      r.code === null ? null : typeof r.code === 'string' && r.code.trim() ? r.code.trim() : undefined;
+    if (!id || !name || code === undefined || seen.has(id)) return null;
+    seen.add(id);
+    out.push({ id, name, code });
   }
   return out;
 }
