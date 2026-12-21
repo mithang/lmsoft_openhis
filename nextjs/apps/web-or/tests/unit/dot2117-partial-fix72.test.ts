@@ -56,15 +56,24 @@ describe('dot-2117 web-or baseapi typed rows guard (partial-fix72, đảo dot-22
     }
   });
   it('SysDepartment/SysUserVO: thiếu id/danh tính fail-closed, nullable giữ null', () => {
+    // dot-2310: fixture đủ field NOT NULL theo spec entity
+    // (trước {id,name:null} qua nhờ nullableStr nuốt — nay
+    // name null/thiếu field bắt buộc phải fail tường minh).
+    const dept = {
+      id: 'd1', code: 'KS01', name: 'Khoa nhi',
+      organizeId: 'o1', topOrganizeId: 'o1', zt: '1',
+      mzzybz: 0, yjbz: true, parentId: null,
+    };
     expect(SysDepartmentRowsSchema.parse([
-      { id: 'd1', name: null },
-      { id: 'd2', name: 'Khoa nhi', extra: 'giu' },
+      dept,
+      { ...dept, id: 'd2', extra: 'giu' },
     ])).toEqual([
-      expect.objectContaining({ id: 'd1', name: null }),
+      expect.objectContaining({ id: 'd1', parentId: null }),
       expect.objectContaining({ id: 'd2', name: 'Khoa nhi', extra: 'giu' }),
     ]);
+    expect(SysDepartmentRowsSchema.safeParse([{ ...dept, name: null }]).success).toBe(false);
     for (const badRow of [{ name: 'Thieu id' }, { id: 2 }, { id: null }, null, 'x']) {
-      expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1' }, badRow]).success).toBe(false);
+      expect(SysDepartmentRowsSchema.safeParse([dept, badRow]).success).toBe(false);
     }
     const users = SysUserVORowsSchema.nullable().optional();
     expect(users.parse(null)).toBeNull();
