@@ -80,7 +80,8 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
     }
     expect(baseApiTypedRows(SysItemDetailSchema).parse([{ name: 'x' }])).toHaveLength(1);
     expect(baseApiTypedRows(SysItemDetailSchema).safeParse([{ name: 'x' }, null]).success).toBe(false);
-    expect(baseApiTypedRows(PatiAreaSchema).nullable().parse(null)).toBeNull();
+    // dot-2198: ward-bed bỏ .nullable() — SUCCESS luôn List, null fail.
+    expect(baseApiTypedRows(PatiAreaSchema).safeParse(null).success).toBe(false);
     expect(baseApiTypedRows(PatiAreaSchema).safeParse([{}, null]).success).toBe(false);
   });
   it('moi schema: rong giu rong, khong phai mang / 0 dong hop le fail-closed', () => {

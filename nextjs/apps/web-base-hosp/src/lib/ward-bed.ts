@@ -125,29 +125,50 @@ export function wardBedEnvelope(organizeId: string) {
 }
 
 
+// dot-2198 (partial-fix151, verify191): GetsysPatiAreaList +
+// GetsysWardDeptRelation không có nhánh null hợp lệ ở SUCCESS.
+// OrgServiceController.cs:91-98,155-162: OrganizeId trống → FAIL
+// 40004 (Data null, ApiClient ném theo code); còn lại SUCCESS với
+// Data = List từ SysWardDmnService.GetbqList (GetByWhereWithAttr →
+// SqlSugar ToListAsync, SugarRepository.cs:497-500) /
+// GetWardbyDept (GetListBySqlQuery → SqlQueryAsync,
+// SugarRepository.cs:571-580) — 0 dòng là [], không bao giờ null.
+// Trước đây .nullable() + `rows ?? []` nuốt SUCCESS Data=null
+// (payload lệch spec) thành rỗng giả, BFF trả 200 total=0/
+// found:false thay vì 502. BusResultSchema bọc data
+// .nullable().optional() ở tầng envelope nên bỏ .nullable() ở
+// schema chưa đủ: SUCCESS+null vẫn lọt qua ApiClient thành null
+// đội lốt T[] — guard dưới đây chặn tường minh. [] rỗng thật giữ.
+export function requireWardBedRows<T>(rows: T[] | null | undefined, kind: string): T[] {
+  if (!Array.isArray(rows)) {
+    throw new Error(`Dữ liệu ${kind} không hợp lệ: SUCCESS phải trả danh sách (rỗng thật là [])`);
+  }
+  return rows;
+}
+
 /** Khu bệnh — GetsysPatiAreaList qua BaseAPI bằng app-token. */
 export async function getPatiAreas(organizeId: string): Promise<PatiArea[]> {
   const token = await getAppToken();
   // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
-  const rows = await baseClient().post<PatiArea[] | null>(
+  const rows = await baseClient().post<PatiArea[]>(
     '/api/organize/GetsysPatiAreaList',
     wardBedEnvelope(organizeId),
-    baseApiTypedRows(PatiAreaSchema).nullable(),
+    baseApiTypedRows(PatiAreaSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  return requireWardBedRows(rows, 'khu bệnh');
 }
 
 /** Quan hệ khoa–khu — GetsysWardDeptRelation qua BaseAPI bằng app-token. */
 export async function getWardDeptRelations(organizeId: string): Promise<WardDeptRelation[]> {
   const token = await getAppToken();
-  const rows = await baseClient().post<WardDeptRelation[] | null>(
+  const rows = await baseClient().post<WardDeptRelation[]>(
     '/api/organize/GetsysWardDeptRelation',
     wardBedEnvelope(organizeId),
-    baseApiTypedRows(WardDeptRelationSchema).nullable(),
+    baseApiTypedRows(WardDeptRelationSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  return requireWardBedRows(rows, 'quan hệ khoa–khu');
 }
 
 // ---------------------------------------------------------------------------
