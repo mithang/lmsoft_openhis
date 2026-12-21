@@ -101,8 +101,8 @@ export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
 // thành công (cách dùng thuốc/khoa/tổ chức/người dùng/danh mục mất
 // dòng không dấu vết). Nay fail-closed tường minh: bất kỳ dòng
 // lệch nào cũng ném lỗi để route BFF trả 502 / allSettled hiện lỗi
-// sẵn có. Rỗng thật [] giữ nguyên, .nullable() ở caller
-// catalog fetchCatalog giữ nguyên (GetSysUserPage rows đã
+// sẵn có. Rỗng thật [] giữ nguyên (catalog fetchCatalog
+// .nullable() đã đóng ở dot-2264, GetSysUserPage rows đã
 // strict ở dot-2263 dưới đây); không siết tầng field trong
 // vòng này. BaseApiRowsSchema
 // passthrough (menu/ứng dụng) đã fail-closed ở dot-2226.

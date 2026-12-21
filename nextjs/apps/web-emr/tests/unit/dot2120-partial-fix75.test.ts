@@ -98,7 +98,10 @@ describe('dot-2120 web-emr typed rows guard ngoai BaseAPI (partial-fix75)', () =
     expect(record).not.toContain('rows.flatMap(');
     const catalog = readFileSync(join(process.cwd(), 'src/lib/catalog.ts'), 'utf8');
     expect(catalog).not.toContain('z.array(rowSchema)');
-    expect(catalog).toContain('baseApiTypedRows(rowSchema).nullable()');
+    // dot-2264: catalog .nullable() đã đóng (Data=null lệch spec
+    // 5 endpoint List, xem dot2264-partial-fix216.test.ts).
+    expect(catalog).toContain('baseApiTypedRows(rowSchema),');
+    expect(catalog).not.toContain('baseApiTypedRows(rowSchema).nullable()');
     // Input client (ghi) khong loc lang le: giu strict co chu dich.
     const bff = readFileSync(join(process.cwd(), 'src/lib/emr-bff.ts'), 'utf8');
     expect(bff).toContain('z.array(emrEntity).max(500)');
