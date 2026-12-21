@@ -47,7 +47,8 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'RehabChargeItem_GetFormJson': 'row',
   'SysDiagnosis_GetGridJson': 'paged',
   'SysDiagnosis_SurgeryGetGridJson': 'paged',
-  'SysDiagnosis_SurgeryUpGetGridJson': 'paged',
+  // dot-2375: backend trả FindEntity SurgeryEntity/null, không phải Paged (hosp 'row' dot-2365).
+  'SysDiagnosis_SurgeryUpGetGridJson': 'row',
   'SysDiagnosis_GetFormJson': 'row',
   'SysGlobalConfig_GetGridJson': 'paged',
   'SysGlobalConfig_GetFormJson': 'row',

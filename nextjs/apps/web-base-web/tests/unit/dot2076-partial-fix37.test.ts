@@ -41,8 +41,8 @@ describe('dot-2076 base-web optBool + inline nullable guard', () => {
     expect(SysOrgSchema.parse({ OrganizeId: {}, Name: ['BV'] }))
       .toMatchObject({ OrganizeId: null, Name: null });
   });
-  it('BasePaged total/page/records rác lùi fallback', () => {
-    expect(BasePagedSchema.parse({ rows: [{ a: 1 }], total: Infinity, page: NaN, records: '9' }))
-      .toMatchObject({ total: 1, page: 1, records: 1 });
+  it('BasePaged total/page/records rác fail-closed (dot-2375, hết fallback)', () => {
+    expect(BasePagedSchema.safeParse({ rows: [{ a: 1 }], total: Infinity, page: NaN, records: '9' }).success)
+      .toBe(false);
   });
 });

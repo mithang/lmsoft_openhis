@@ -32,10 +32,11 @@ describe('dot-2125 base-web any-list -> rows (partial-fix79)', () => {
     expect(BASE_WRITE_ACTIONS.Staff_OutpatientExport).toBe('any');
   });
 
-  it('rows loc dong rac giu dong that, non-array fail-closed', () => {
+  it('rows dong rac fail-closed (dot-2375, het loc lang), non-array fail-closed', () => {
     expect(
-      BaseRowsSchema.parse([{ id: '1', text: 'A' }, null, 7, 'x', [1]]),
-    ).toEqual([{ id: '1', text: 'A' }]);
+      BaseRowsSchema.safeParse([{ id: '1', text: 'A' }, null, 7, 'x', [1]]).success,
+    ).toBe(false);
+    expect(BaseRowsSchema.parse([{ id: '1', text: 'A' }])).toEqual([{ id: '1', text: 'A' }]);
     expect(BaseRowsSchema.parse([])).toEqual([]);
     for (const bad of [null, {}, 'x', 5]) {
       expect(() => BaseRowsSchema.parse(bad), String(bad)).toThrow();
