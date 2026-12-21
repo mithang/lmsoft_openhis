@@ -28,6 +28,7 @@ describe('dot-2092 parseHeldRoles checkstate guard', () => {
       { id: 's', text: 'S', selected: 'true' },
       { id: 't', text: 'T' },
     ];
-    expect(parseHeldRoles(rows).map((r) => r.id)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    // dot-2160: parseHeldRoles trả HeldRole[] | null (fail-closed).
+    expect(parseHeldRoles(rows)?.map((r) => r.id)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
   });
 });

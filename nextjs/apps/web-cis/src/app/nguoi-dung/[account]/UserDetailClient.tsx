@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, userCellText, ztLabel, type UserRow } from '../UsersClient';
-import type { HeldRole } from '@/lib/user-roles';
+import { heldRolesOf, type HeldRole } from '@/lib/user-roles';
 import { errorText } from '@/lib/text-normalize';
 
 interface DetailResponse {
@@ -102,21 +102,17 @@ export function UserDetailClient({ account }: { account: string }) {
       body: JSON.stringify({ action: 'GetRoleList', targetUserId: userId }),
     })
       .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+        const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; count?: unknown; error?: string } | null;
         // dot-2108: như web-or dot-2107 — error ''/trắng/object chặn fallback HTTP.
         // dot-2135: guard chặt như nhánh hồ sơ trên — ok:'false'/1
         // (truthy) không được qua như thành công; BFF trả ok boolean.
         if (!r.ok || body?.ok !== true) throw new Error(errorText(`Không tải được vai trò (HTTP ${r.status})`, body?.error));
-        // BFF đã lọc checkstate>0 thành HeldRole[] (parseHeldRoles phía
-        // server); client chỉ nhận dòng đúng shape, không bịa vai trò.
-        const data = Array.isArray(body.data)
-          ? body.data.filter(
-              (x): x is HeldRole =>
-                !!x && typeof x === 'object' &&
-                typeof (x as HeldRole).id === 'string' && !!(x as HeldRole).id.trim() &&
-                typeof (x as HeldRole).name === 'string' && !!(x as HeldRole).name.trim(),
-            )
-          : [];
+        // BFF đã lọc checkstate>0 thành HeldRole[] + count (parseHeldRoles
+        // phía server); dot-2160: data/count lệch shape → lỗi tường minh
+        // qua heldRolesOf, không lọc/set trần thành [] giả ("chưa được
+        // gán vai trò nào"); [] thật (count 0) giữ nguyên.
+        const data = heldRolesOf(body.data, body.count);
+        if (!data) throw new Error('Dữ liệu vai trò trả về không đúng định dạng');
         if (!cancelled) setRoles(data);
       })
       .catch((e: unknown) => {
