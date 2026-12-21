@@ -28,7 +28,10 @@ describe('dot-2076 sett optBool + inline nullable guard', () => {
       .toMatchObject({ mzh: 'M1', xm: null, ghf: 5000, zlf: null });
     expect(InHosPatientRowSchema.parse({ zyh: 99, xm: 'BN B', cw: [], zyts: NaN }))
       .toMatchObject({ zyh: '99', xm: 'BN B', cw: null, zyts: null });
-    expect(PatiAreaSchema.parse({ bqId: '3' }).bqId).toBeNull();
-    expect(PatiAreaSchema.parse({ bqId: 3 }).bqId).toBe(3);
+    // dot-2301: PatiArea field-level strict — bqId chuoi fail-closed,
+    // fixture du NOT NULL giu nguyen.
+    const goodArea = { bqId: 3, bqCode: 'BQ1', bqmc: 'Khu 1', organizeId: 'ORG1', py: 'K1', zt: '1' };
+    expect(PatiAreaSchema.safeParse({ ...goodArea, bqId: '3' }).success).toBe(false);
+    expect(PatiAreaSchema.parse(goodArea).bqId).toBe(3);
   });
 });

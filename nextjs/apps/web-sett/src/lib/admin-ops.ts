@@ -97,113 +97,117 @@ export function adminOpsEnvelope(organizeId: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Schemas — khớp đúng field response thật đã probe (mọi field nullable/optional;
-// vendor có thể trả null ở bất kỳ cột nào). dot-1764: `.strip()` allowlist
+// Schemas — khớp đúng field response thật đã probe; field-level strict
+// dot-2301 (xem dưới). dot-1764: `.strip()` allowlist
 // thay `.passthrough()` — consumer (DepartmentCatalog/AdminOps/filterByOrg)
 // chỉ đọc đúng field đã khai, field lạ/nhạy cảm vendor trả thêm không lọt
 // về browser qua BFF danh-muc/khoa|khu-benh|khu-theo-khoa.
 // ---------------------------------------------------------------------------
 
-// dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
-// thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
-// hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
-const looseStr = z
-  .unknown()
-  .optional()
-  .transform(
-    (v): string | number | boolean | null | undefined =>
-      v === undefined ||
-      v === null ||
-      typeof v === 'string' ||
-      typeof v === 'boolean' ||
-      (typeof v === 'number' && Number.isFinite(v))
-        ? (v as string | number | boolean | null | undefined)
-        : null,
-  );
-// dot-2075: px/code/zxks/zlks/mzzybz/iscz/pzbz/brxz/xjzffs không
-// phải cờ zt/yjbz — bool ở đây là sai kiểu, từng qua schema thành
-// thứ tự/mã giả; chỉ chuỗi|số hữu hạn giữ nguyên kiểu, còn lại null
-// (tiền lệ EMR dot-2074 px/zxks).
-const looseCode = z
-  .unknown()
-  .optional()
-  .transform((v): string | number | null | undefined =>
-    v === null || v === undefined || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-      ? (v as string | number | null | undefined)
-      : null,
-  );
-// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
-// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
-// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
-// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
-const optStr = z
-  .unknown()
-  .optional()
-  .transform((v): string | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-        ? String(v)
-        : null,
-  );
+// dot-2301 (partial-fix253, dong residual field-level verify293;
+// mau web-mrms Department dot-2299 + ChargeItem dot-2298): spec
+// .NET doi chieu truc tiep tung endpoint/VO/entity, probe
+// read-only 2026-12-21 qua rs2-sql.sh (NewtouchHIS_Base):
+// - GetsysDepartList (OrgServiceController.cs:75-82) SUCCESS
+//   Data=List<SysDepartmentEntity> tu SysDepartmentDmnService
+//   .GetList (cs:22-25) -> FindAllWithAttr KHONG loc zt/OrganizeId
+//   (keyword=OrganizeId bi bo qua): reachable = TOAN BO
+//   Sys_Department moi org, ke ca zt='0' neu co (zt khong enum
+//   '1'). Entity SysDepartmentEntity.cs KHONG [Required]: Id PK
+//   String (cs:15-16), OrganizeId/TopOrganizeId/Name/Code String
+//   (cs:21,26,36,41), mzzybz Int32 (cs:51), yjbz Boolean (cs:56),
+//   zt String (cs:86); ParentId/py/zxks/ybksbm/zlks String
+//   (cs:31,46,91,96,111). Probe toan bo 18 dong (ca 18 zt='1'):
+//   cot NOT NULL Id/OrganizeId/TopOrganizeId/Name/Code/zt +
+//   mzzybz tinyint + yjbz bit, null/trang=0/18 tung field
+//   (mzzybz 0/2, yjbz 0:15/1:3); cot nullable ParentId null
+//   18/18, ybksbm null/trang 1/18, py/zxks/zlks 0/18 nhung cot
+//   YES nullable nen KHONG siet req.
+// - GetsysPatiAreaList (OrgServiceController.cs:91-98) SUCCESS
+//   Data=List<SysWardVEntity> tu SysWardDmnService.GetbqList
+//   (cs:17-21) GetByWhereWithAttr(zt='1' && OrganizeId=org) tren
+//   view V_S_xt_bq (= SELECT bqId,bqCode,bqmc,OrganizeId,py,zt
+//   FROM xt_bq). Entity SysWardVEntity.cs: bqId int (cs:14),
+//   bqCode/bqmc/OrganizeId/py/zt string (cs:15-19), KHONG
+//   [Required]. Probe reachable zt='1' moi org: 3 dong/1 org,
+//   cot xt_bq tat ca NOT NULL (bqId int, bqCode/bqmc/OrganizeId/
+//   py varchar, zt char), null/trang=0/3 tung field, bqId 1..3.
+// - GetsysWardDeptRelation (OrgServiceController.cs:155-162)
+//   SUCCESS Data=List<SysDepartmentWardRelationVO> tu
+//   SysWardDmnService.GetWardbyDept(org,null,null) (cs:29-48):
+//   SQL select a.bqCode bq, a.bqmc, c.Code ks, c.Name ksmc FROM
+//   xt_bq a LEFT JOIN Sys_DepartmentWardRelation b (zt='1') LEFT
+//   JOIN Sys_Department c (zt='1') WHERE a.OrganizeId=@org AND
+//   a.zt='1'. VO SysDepartmentWardRelationVO.cs: ks/ksmc/kspy/
+//   bq/bqmc/bqpy string (cs:5-10) KHONG [Required]; kspy/bqpy
+//   KHONG duoc select nen luon null/thieu. Probe SQL goc moi org:
+//   4 dong/1 org, bq/bqmc (xt_bq NOT NULL) null/trang=0/4,
+//   ks/ksmc null=0/4 trong demo nhung LEFT JOIN nen khu chua gan
+//   khoa cho ks/ksmc null THAT o benh vien that -> strictNullable,
+//   khong req.
+// Nay reqStr/reqInt/boolean cho field NOT NULL da chung minh,
+// strictNullableStr cho cot nullable/LEFT JOIN/khong-select
+// (null/thieu/trang giu nguyen, sai kieu fail-closed thay ep
+// chuoi/nuot null cua optStr/optNum/looseStr/looseCode cu —
+// 4 guard cu bi loai, chi 3 schema nay dung). Dong {}/all-null/
+// thieu/null/trang/sai kieu field bat buoc nem o schema -> route
+// /api/danh-muc/khoa|khu-benh|khu-theo-khoa 502 tuong minh thay
+// 200 danh muc thieu ma/ten/org gia; [] rong that giu nguyen o
+// tang rows dot-2293. Duong svc getDepartList baseapi.ts
+// (SysDepartmentSchema shared-types) la residual rieng, khong
+// cham vong nay (mau dot-2299 admin/catalog vs dot-2300 svc).
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuoi bat buoc khong duoc trang');
+const reqInt = z.number().int().min(-2147483648).max(2147483647);
+const strictNullableStr = z.string().nullable().optional();
 
-// dot-2076: bqId chỉ số hữu hạn thật — chuỗi/bool/object từng ném vỡ
-// cả danh sách khu, Infinity đã bị .finite() chặn nhưng vẫn throw.
-const optNum = z
-  .unknown()
-  .optional()
-  .transform((v): number | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'number' && Number.isFinite(v)
-        ? v
-        : null,
-  );
-
-/** 1 khoa/phòng — GetsysDepartList, 18 dòng zt=1 đã probe (KS01 Khoa Noi…). */
+/** 1 khoa/phong — GetsysDepartList (field-level dot-2301). */
 export const DepartmentSchema = z
   .object({
-    id: optStr,
-    code: optStr,
-    name: optStr,
-    organizeId: optStr,
-    topOrganizeId: optStr,
-    parentId: optStr,
-    py: optStr,
-    zt: looseStr,
-    // Field hiển thị danh mục khoa (dot-116 #128, probe 14e): mã BHYT,
-    // khoa thực hiện/điều trị, ngoại-nội trú, khoa cấp cứu.
-    ybksbm: optStr,
-    zxks: looseCode,
-    zlks: looseCode,
-    mzzybz: looseCode,
-    yjbz: looseStr,
+    id: reqStr,
+    code: reqStr,
+    name: reqStr,
+    organizeId: reqStr,
+    topOrganizeId: reqStr,
+    parentId: strictNullableStr,
+    py: strictNullableStr,
+    zt: reqStr,
+    // Ma BHYT, khoa thuc hien/dieu tri (cot nullable), ngoai-noi
+    // tru mzzybz + khoa cap cuu yjbz (NOT NULL, probe dot-2301).
+    ybksbm: strictNullableStr,
+    zxks: strictNullableStr,
+    zlks: strictNullableStr,
+    mzzybz: reqInt,
+    yjbz: z.boolean(),
   })
   .strip();
 export type Department = z.infer<typeof DepartmentSchema>;
 
-/** 1 khu bệnh — GetsysPatiAreaList, 3 dòng đã probe (dot-78). */
+/** 1 khu benh — GetsysPatiAreaList (field-level dot-2301). */
 export const PatiAreaSchema = z
   .object({
-    bqId: optNum,
-    bqCode: optStr,
-    bqmc: optStr,
-    organizeId: optStr,
-    py: optStr,
-    zt: looseStr,
+    bqId: reqInt,
+    bqCode: reqStr,
+    bqmc: reqStr,
+    organizeId: reqStr,
+    py: reqStr,
+    zt: reqStr,
   })
   .strip();
 export type PatiArea = z.infer<typeof PatiAreaSchema>;
 
-/** 1 quan hệ khoa–khu — GetsysWardDeptRelation, 4 dòng đã probe (dot-78). */
+/** 1 quan he khoa-khu — GetsysWardDeptRelation (dot-2301). */
 export const WardDeptRelationSchema = z
   .object({
-    ks: optStr,
-    ksmc: optStr,
-    kspy: optStr,
-    bq: optStr,
-    bqmc: optStr,
-    bqpy: optStr,
+    // ks/ksmc LEFT JOIN (khu chua gan khoa = null that),
+    // kspy/bqpy khong duoc select (luon null/thieu).
+    ks: strictNullableStr,
+    ksmc: strictNullableStr,
+    kspy: strictNullableStr,
+    bq: reqStr,
+    bqmc: reqStr,
+    bqpy: strictNullableStr,
   })
   .strip();
 export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
@@ -228,8 +232,7 @@ export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
 // vì 502. BusResultSchema bọc data .nullable().optional() ở tầng
 // envelope nên bỏ .nullable() chưa đủ: SUCCESS+null vẫn lọt qua
 // ApiClient thành null đội lốt T[] — guard dưới chặn tường minh.
-// [] rỗng thật giữ nguyên. Không siết field-level (optStr/optNum/
-// looseStr/looseCode giữ nguyên, cần probe dữ liệu thật).
+// [] rỗng thật giữ nguyên. Field-level đã siết ở dot-2301 trên.
 export function requireAdminOpsRows<T>(rows: T[] | null | undefined, kind: string): T[] {
   if (!Array.isArray(rows)) {
     throw new Error(`Dữ liệu ${kind} không hợp lệ: SUCCESS phải trả danh sách (rỗng thật là [])`);
