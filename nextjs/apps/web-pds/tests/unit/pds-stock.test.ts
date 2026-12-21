@@ -58,12 +58,12 @@ describe('joinStockWithMedicines (dot-73 #82)', () => {
     expect(dinhLich).toMatchObject({ ypId: null, ypmc: 'Dinh lich tu', kysl: 1000 });
   });
 
-  it('số null từ API chuẩn hóa thành 0 (không NaN)', () => {
+  it('lyyfmc null (LEFT JOIN dược tắt) thành chuỗi rỗng, số 0 thật giữ (dot-2319)', () => {
     const joined = joinStockWithMedicines(
-      [{ ypCode: 'X', ypmc: 'Thuoc X', lyyf: '00000018', lyyfmc: '', kscl: null, djsl: null, kysl: null }],
+      [{ ypCode: 'X', ypmc: 'Thuoc X', lyyf: '00000018', lyyfmc: null, kscl: 0, djsl: 0, kysl: 0 }],
       [],
     );
-    expect(joined[0]).toMatchObject({ kscl: 0, djsl: 0, kysl: 0 });
+    expect(joined[0]).toMatchObject({ lyyfmc: '', kscl: 0, djsl: 0, kysl: 0 });
   });
 });
 

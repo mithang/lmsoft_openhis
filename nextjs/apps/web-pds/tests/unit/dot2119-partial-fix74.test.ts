@@ -36,8 +36,11 @@ describe('dot-2119/2244 web-pds typed rows fail-closed ngoai BaseAPI', () => {
     const stock = typedRows(StockRowSchema);
     expect(stock.safeParse(null).success).toBe(false);
     expect(stock.safeParse(undefined).success).toBe(false);
-    expect(stock.parse([{ ypCode: 'A', kscl: 10 }]))
-      .toEqual([expect.objectContaining({ ypCode: 'A', kscl: 10 })]);
+    // dot-2319: dòng thật đủ 6 field bắt buộc + lyyfmc nullable.
+    expect(stock.parse([{
+      ypCode: 'A', ypmc: 'Thuoc A', lyyf: '00000018',
+      lyyfmc: 'Kho 18', kscl: 0, djsl: 0, kysl: 10,
+    }])).toEqual([expect.objectContaining({ ypCode: 'A', kysl: 10 })]);
     expect(stock.safeParse([{ ypCode: 'A' }, null]).success).toBe(false);
     const dept = {
       yfbmId: 9, yfbmmc: 'Kho', yfbmCode: '00000018',

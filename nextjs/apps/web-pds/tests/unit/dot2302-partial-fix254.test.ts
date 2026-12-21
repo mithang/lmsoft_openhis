@@ -129,15 +129,16 @@ describe('dot-2302 web-pds Medicine/PharmacyDept field-level (partial-fix254)', 
     }
   });
 
-  it('source-lock: guard req/strictNullable, StockRow giữ lỏng dot-2075, guard Data giữ nguyên', () => {
+  it('source-lock: guard req/strictNullable, StockRow siết dot-2319, guard Data giữ nguyên', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/pds-api.ts'), 'utf8');
     expect(src).toContain('ypId: reqInt,');
     expect(src).toContain('ycmc: strictNullableStr,');
     expect(src).toContain('yfbmId: reqInt,');
     expect(src).toContain('yjbmjb: reqInt,');
-    // StockRow không siết lây vòng này (residual riêng).
-    expect(StockRowSchema.parse({ ypCode: true, kscl: Infinity }))
-      .toMatchObject({ ypCode: null, kscl: null });
+    // dot-2319: StockRow đã siết field-level (khóa đầy đủ ở
+    // dot2319-partial-fix271) — dòng sai kiểu không còn qua.
+    expect(StockRowSchema.safeParse({ ypCode: true, kscl: Infinity }).success)
+      .toBe(false);
     expect(src).toContain('return requireMedicineRows(data);');
     expect(src).toContain('return requirePharmacyDeptRows(data);');
     expect(src).toContain('return data?.drugStockInfos ?? [];');
