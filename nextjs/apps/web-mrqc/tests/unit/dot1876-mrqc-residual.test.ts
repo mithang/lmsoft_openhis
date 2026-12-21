@@ -113,7 +113,11 @@ describe('dot-1876 nhãn zt đệm khoảng trắng (ghi chú verify dot-1871)',
     const grids = read('components/SsoAdminGrids.tsx');
     const users = read('app/nguoi-dung/UsersClient.tsx');
     const detail = read('app/nguoi-dung/[account]/UserDetailClient.tsx');
-    expect(grids).toContain("r.zt?.trim() === '1' ? 'Đang hoạt động' : r.zt?.trim() === '0'");
+    // dot-2146: needle cu stale — production chat hon bang typeof
+    // string (zt runtime so/object/mang khong vo .trim, lui text()).
+    expect(grids).toContain(
+      "typeof r.zt === 'string' && r.zt.trim() === '1' ? 'Đang hoạt động' : typeof r.zt === 'string' && r.zt.trim() === '0' ? 'Ngừng' : text(r.zt)",
+    );
     expect(users).toContain("r.zt.trim() === '1' ? 'Đang dùng' : r.zt.trim() === '0'");
     expect(detail).toContain("row.zt.trim() === '1' ? 'Đang dùng' : row.zt.trim() === '0'");
     for (const s of [grids, users, detail]) {

@@ -63,6 +63,10 @@ describe('dot-1550 MRQC empty/error residual', () => {
     expect(hangMuc).toContain("fetch('/api/qc/hang-muc', {");
     expect(hangMuc).toContain('body: JSON.stringify({ item }),');
     expect(hangMuc).toContain('fetch(`/api/qc/hang-muc?id=${encodeURIComponent(String(id))}`, { method: \'DELETE\' })');
-    expect(hangMuc).toContain("czlx: form.Id ? 'update' : 'insert',");
+    // dot-2146: needle cu stale — production dot-2123 chat hon: Id
+    // toan khoang trang trim thanh insert + Id null (khong update/0 gia).
+    expect(hangMuc).toContain("czlx: form.Id.trim() ? 'update' : 'insert',");
+    expect(hangMuc).toContain('Id: form.Id.trim() ? Number(form.Id.trim()) : null,');
+    expect(hangMuc).not.toContain("czlx: form.Id ? 'update' : 'insert',");
   });
 });

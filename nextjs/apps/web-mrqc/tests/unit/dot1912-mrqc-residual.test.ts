@@ -123,13 +123,22 @@ describe('dot-1912 dedupeDropdownOptions — dedupe mã đệm dropdown còn l�
       );
     // 3 khóa chính đã trim + tie-break nguyên văn dot-1890 (+ mã khoa
     // vốn đã trim ở department-options); không còn so khóa thô đứng đầu.
+    // dot-2146: needle cu stale — manage-api het localeCompare;
+    // notice-group dot-2064/2068: ka/kb o normalizeNoticeGroups da
+    // qua groupCodeText=trimmedCode (trim san) nen localeCompare
+    // tran tren khoa da trim + tie-break ra/rb nguyen van chuoi that;
+    // compareSentNoticeCreateTimeDesc van trim khoa chinh truoc.
+    const notice = read('src/lib/notice-group.ts');
+    expect(notice).toContain('const s = trimmedCode(v);');
+    expect(notice).toContain('const ka = groupCodeText(a.GroupTag);');
+    expect(notice).toContain('const kb = groupCodeText(b.GroupTag);');
     expect(hits.sort()).toEqual(
       [
         "src/lib/department-options.ts: a.name.trim().localeCompare(b.name.trim(), 'vi') ||",
         "src/lib/department-options.ts: a.name.localeCompare(b.name, 'vi') ||",
         "src/lib/department-options.ts: a.code.localeCompare(b.code, 'vi'),",
-        'src/lib/manage-api.ts: return kb.trim().localeCompare(ka.trim()) || kb.localeCompare(ka);',
-        'src/lib/notice-group.ts: return ka.trim().localeCompare(kb.trim()) || ka.localeCompare(kb);',
+        'src/lib/notice-group.ts: return ka.localeCompare(kb) || ra.localeCompare(rb);',
+        'src/lib/notice-group.ts: return kb.trim().localeCompare(ka.trim()) || kb.localeCompare(ka);',
       ].sort(),
     );
   });
