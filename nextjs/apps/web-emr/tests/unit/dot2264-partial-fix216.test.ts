@@ -84,6 +84,9 @@ describe('dot-2264 web-emr catalog Data=null fail-closed (verify256)', () => {
     }
     // Menu null-rỗng-thật dot-2226 không bị siết theo vòng này.
     const baseapi = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
-    expect(baseapi).toContain('BaseApiRowsSchema.nullable().transform(');
+    // dot-2354: assertion cũ lệch từ dot-2339 (menu typed) ->
+    // khóa dạng nullable->[] của schema typed hiện tại.
+    expect(baseapi).toContain('.array(SysModuleRowSchema)');
+    expect(baseapi).toContain('.transform((rows) => rows ?? []);');
   });
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
+import { BaseApiMenuRowsSchema, BaseApiRegAppRowsSchema } from '@/lib/baseapi';
 
 // dot-2116 (partial-fix71) lọc lặng dòng rác menu/ứng dụng đã bị
 // đảo ở dot-2226 (partial-fix178): spec .NET List<SysModuleVO>/
@@ -11,11 +11,14 @@ import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
 // spec ở dot2226-partial-fix178.test.ts.
 describe('dot-2116 web-emr baseapi rows guard (partial-fix71, đảo dot-2226)', () => {
   it('dòng rác fail-closed, dòng object thật + [] giữ nguyên', () => {
-    expect(BaseApiRowsSchema.parse([{ id: '1' }, { id: '2' }]))
-      .toEqual([{ id: '1' }, { id: '2' }]);
-    expect(BaseApiRowsSchema.parse([])).toEqual([]);
-    for (const bad of [null, undefined, {}, 'x', 5, [null], [{ id: '1' }, 5], [[1]]]) {
-      expect(BaseApiRowsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    // dot-2354: fixture {id} lệch spec AuthAppVO -> dòng đủ
+    // danh tính (domain trắng thật giữ nguyên).
+    const app = { authId: 'a1', appId: 'EMR', appName: 'Benh an', domain: '' };
+    expect(BaseApiRegAppRowsSchema.parse([app, { ...app, authId: 'a2' }]))
+      .toEqual([app, { ...app, authId: 'a2' }]);
+    expect(BaseApiRegAppRowsSchema.parse([])).toEqual([]);
+    for (const bad of [null, undefined, {}, 'x', 5, [null], [app, 5], [[1]], [{ id: '1' }]]) {
+      expect(BaseApiRegAppRowsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
   it('menu null rỗng thật -> [], dòng rác vẫn fail', () => {
