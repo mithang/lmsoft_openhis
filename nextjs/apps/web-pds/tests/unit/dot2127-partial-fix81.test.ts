@@ -133,13 +133,14 @@ describe('dot-2127 stockPageState (web-pds)', () => {
 });
 
 describe('dot-2127 stockDeptRows (web-pds)', () => {
-  it('rows không phải mảng -> rỗng; lọc phần tử không-object, chuẩn hoá field', () => {
-    expect(stockDeptRows(null)).toEqual([]);
-    expect(stockDeptRows({ rows: [] })).toEqual([]);
+  it('rows không phải mảng/phần tử rác -> null (dot-2153); dòng object chuẩn hoá field', () => {
+    // dot-2153: kỳ vọng cũ (rỗng/lọc bỏ) là rỗng giả — nay fail-closed.
+    expect(stockDeptRows(null)).toBeNull();
+    expect(stockDeptRows({ rows: [] })).toBeNull();
+    expect(stockDeptRows([null, 'x', { yfbmCode: 'NT01' }])).toBeNull();
+    expect(stockDeptRows([])).toEqual([]);
     expect(
       stockDeptRows([
-        null,
-        'x',
         {
           yfbmId: '7',
           yfbmmc: ' Nhà thuốc A ',
