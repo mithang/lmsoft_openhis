@@ -22,10 +22,14 @@ describe('dot-2105 noticePageState (web-sso)', () => {
     }
   });
 
-  it('rows không phải mảng / raw null không crash, total thật vẫn giữ', () => {
-    expect(noticePageState({ total: 25, rows: 'x' })).toEqual({ rows: [], total: 25 });
-    expect(noticePageState(null)).toEqual({ rows: [], total: 0 });
-    expect(noticePageState({ rows: [null, 5] }).rows).toHaveLength(2);
+  it('rows không phải mảng / raw null / dòng rác fail-closed (dot-2151)', () => {
+    // dot-2151: trước đây các payload này thành rỗng/dòng trắng giả;
+    // spec GetNoticeList luôn trả object {total, rows: List<VO>}.
+    expect(() => noticePageState({ total: 25, rows: 'x' })).toThrow('Dữ liệu thông báo không hợp lệ');
+    expect(() => noticePageState(null)).toThrow('Dữ liệu thông báo không hợp lệ');
+    expect(() => noticePageState({ rows: [null, 5] })).toThrow('Dữ liệu thông báo không hợp lệ');
+    // [] thật + total thật vẫn giữ nguyên.
+    expect(noticePageState({ total: 25, rows: [] })).toEqual({ rows: [], total: 25 });
   });
 });
 
