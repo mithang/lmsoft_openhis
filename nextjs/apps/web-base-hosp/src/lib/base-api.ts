@@ -1294,13 +1294,28 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
   CommonLibrary_GetFormJson: SysMedicineFormSchema,
 };
 
-/** Schema kind 'row' theo action: typed cho action đã đối chiếu spec, còn lại record entity. */
+/**
+ * dot-2373 (partial-fix325, verify365): khóa residual verify364 —
+ * 52/52 action 'row' của allowlist (base-actions.ts) đã typed sau
+ * dot-2372 nên BaseRowSchema record lỏng không còn là fallback:
+ * action 'row' mới thêm vào allowlist mà chưa khai schema typed
+ * theo spec .NET sẽ bị chặn fail-closed thay vì lặng lẽ qua BFF
+ * như bản ghi thật. Danh sách typed export để test khóa bằng đúng
+ * danh sách action 'row' của cả hai allowlist (52, không trùng);
+ * thêm action 'row' hợp lệ phải khai schema ở bảng trên và cập
+ * nhật khóa test một cách có ý thức.
+ */
+export const BASE_TYPED_ROW_ACTIONS: readonly string[] = Object.freeze(
+  Object.keys(BASE_TYPED_ROW_SCHEMAS),
+);
+
+/** Schema kind 'row' theo action: chỉ action đã đối chiếu spec mới có schema; ngoài bảng fail-closed. */
 export function baseRowSchemaForAction(
   action: string,
 ): z.ZodType<unknown, z.ZodTypeDef, unknown> {
   return Object.hasOwn(BASE_TYPED_ROW_SCHEMAS, action)
     ? BASE_TYPED_ROW_SCHEMAS[action]
-    : BaseRowSchema;
+    : z.never();
 }
 
 const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
@@ -1551,6 +1566,12 @@ export async function callBase(
   ctx: BaseCallContext,
   kind: BaseResultKind,
 ): Promise<unknown> {
+  // dot-2373: 'row' ngoài bảng typed chặn trước upstream — không gửi
+  // token dịch vụ + identity tới action chưa đối chiếu spec (BFF
+  // allowlist là cổng đầu, đây là lưới thứ hai cho caller trực tiếp).
+  if (kind === 'row' && !Object.hasOwn(BASE_TYPED_ROW_SCHEMAS, action)) {
+    throw new BaseApiError('Dữ liệu trả về không đúng định dạng', 'BAD_SCHEMA');
+  }
   // dot-2084: schema chọn theo kind, T=unknown là OUTPUT, input unknown (mẫu post dot-2081) — không cast.
   const schema: z.ZodType<unknown, z.ZodTypeDef, unknown> =
     kind === 'paged'
