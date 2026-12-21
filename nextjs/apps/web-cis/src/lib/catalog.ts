@@ -262,8 +262,25 @@ export interface CatalogCall {
 
 /**
  * Gọi 1 endpoint danh mục bằng app-token His.NextJS → HIS.BaseAPI.
- * Trả mảng dòng (null → []). KHÔNG bao giờ trả token ra ngoài, KHÔNG log token.
+ * KHÔNG bao giờ trả token ra ngoài, KHÔNG log token.
  * Ném ApiError khi upstream lỗi — route map thành `{ok:false, kind}`.
+ *
+ * dot-2289 fail-closed Data=null: cả 6 endpoint qua fetchCatalog
+ * (GetsysStaffDutyList/GetsysDepartList/GetsysPatiAreaList/
+ * GetsysWardDeptRelation — OrgServiceController.cs:59,75,91,155;
+ * GetsysNationalityList/GetsysNationList — SystemController.cs:115,
+ * 126) đều BusResult<List<entity/VO>>: OrganizeId trắng → FAIL
+ * (api-client ném theo code != SUCCESS trước schema), còn lại
+ * SUCCESS Data=List từ service (GetStaffDutyListByOrganizeId/
+ * GetList/GetbqList qua GetByWhereWithAttr/FindAllWithAttr
+ * ToListAsync, GetWardbyDept/GetgjList/GetmzList qua
+ * GetListBySqlQuery SqlQueryAsync — SugarRepository.cs:466,497,
+ * 571 luôn List, rỗng thật là []). KHÔNG endpoint nào có nhánh
+ * Data=null+SUCCESS như menu (BaseApiMenuRowsSchema giữ nguyên).
+ * Trước đây .nullable() + rows ?? [] biến SUCCESS lệch spec
+ * thành danh mục rỗng giả; nay Data null/thiếu/không mảng/dòng
+ * rác ném lỗi để route trả 502 tường minh qua catalogError.
+ * Rỗng thật [] và field nullable/optional của rowSchema giữ nguyên.
  */
 export async function fetchCatalog<T>(
   operator: OperatorModel,
@@ -275,13 +292,12 @@ export async function fetchCatalog<T>(
     throw new ApiError('Phiên đăng nhập thiếu thông tin cơ sở', { code: 'NO_ORGANIZE', status: 401 });
   }
   const token = await getCatalogAppToken();
-  const rows = await baseApi().post(
+  return baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    baseApiTypedRows(rowSchema).nullable(),
+    baseApiTypedRows(rowSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
 }
 
 /* ---- Response chuẩn (hợp đồng với dot-55 — không đổi shape) ---- */

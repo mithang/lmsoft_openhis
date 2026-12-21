@@ -71,6 +71,8 @@ describe('dot-2119 web-cis typed rows guard ngoai BaseAPI (partial-fix74, dao do
     expect(cis).not.toContain('z.array(TreatmentInfoSchema)');
     const catalog = readFileSync(join(process.cwd(), 'src/lib/catalog.ts'), 'utf8');
     expect(catalog).not.toContain('z.array(rowSchema)');
-    expect(catalog).toContain('baseApiTypedRows(rowSchema).nullable()');
+    // dot-2289: fetchCatalog bỏ .nullable() (6 endpoint List SUCCESS, không nhánh null).
+    expect(catalog).not.toContain('baseApiTypedRows(rowSchema).nullable()');
+    expect(catalog).toContain('baseApiTypedRows(rowSchema),');
   });
 });

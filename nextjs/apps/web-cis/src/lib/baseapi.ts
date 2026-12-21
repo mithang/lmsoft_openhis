@@ -78,8 +78,9 @@ import type { OperatorModel } from '@his-next/shared-types';
 // thành công. Nay fail-closed: dòng rác ném lỗi để caller hiện
 // lỗi tường minh (trang chủ/connection-status allSettled
 // rejected, /api/menu 502, route danh mục catalogError). Rỗng
-// thật [] giữ nguyên, .nullable() ở caller (fetchCatalog null
-// -> []) giữ nguyên; không siết tầng field ngoài rowSchema.
+// thật [] giữ nguyên; dot-2289 bỏ .nullable() ở caller
+// fetchCatalog (6 endpoint List SUCCESS, không nhánh null như
+// menu — xem catalog.ts); không siết tầng field ngoài rowSchema.
 export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
 // dot-2240: riêng menu, CẢ HAI endpoint web-cis dùng đều trả

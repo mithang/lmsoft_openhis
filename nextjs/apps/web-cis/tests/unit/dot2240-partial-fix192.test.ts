@@ -23,10 +23,11 @@ describe('dot-2240 web-cis baseapi fail-closed (partial-fix192)', () => {
     expect(byAppId.slice(0, 400)).toContain('BaseApiMenuRowsSchema');
     expect(src).toContain("post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRowsSchema");
   });
-  it('catalog fetchCatalog giữ .nullable() -> [] ở caller, dòng rác fail qua typed rows', () => {
+  it('catalog fetchCatalog strict từ dot-2289 (6 endpoint List, không nhánh null), dòng rác fail qua typed rows', () => {
     const catalog = readFileSync(join(process.cwd(), 'src/lib/catalog.ts'), 'utf8');
-    expect(catalog).toContain('baseApiTypedRows(rowSchema).nullable()');
-    expect(catalog).toContain('return rows ?? [];');
+    expect(catalog).not.toContain('baseApiTypedRows(rowSchema).nullable()');
+    expect(catalog).not.toContain('return rows ?? [];');
+    expect(catalog).toContain('baseApiTypedRows(rowSchema),');
   });
   it('không còn mẫu lọc lặng trong baseapi', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
