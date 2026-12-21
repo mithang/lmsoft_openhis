@@ -12,6 +12,7 @@ import {
   ConfirmDelete, DataTable, EntityForm, Field, LimitNote, Notice, State,
   btnCls, ghostCls, inputCls, rowsOf, totalOf, useBff, useSubmit, type Row,
 } from './EmrUi';
+import { parseSrlSclResp } from '@/lib/srl-scl-payload';
 
 /**
  * View điều dưỡng dot-145 — NursingRecord gốc qua BFF /api/emr/nursing.
@@ -149,16 +150,22 @@ function SrlSclPanel({ initialZyh }: { initialZyh: string }) {
   const [text, setText] = useState('');
   const { busy, msg, setMsg, submit } = useSubmit();
   const load = async () => {
-    const r = await fetch(`/api/emr/nursing?${new URLSearchParams({ action: 'srlscl', zyh, rq, sj, bllx })}`);
-    const j = await r.json();
-    if (j.ok === true) {
+    try {
+      const r = await fetch(`/api/emr/nursing?${new URLSearchParams({ action: 'srlscl', zyh, rq, sj, bllx })}`);
+      const j: unknown = await r.json();
       // dot-1407: GetSrlScl trả {srl:[...], scl:[...]} — lấy đúng nhánh
       // theo loại đang chọn (trước đây đọc như mảng nên luôn trống).
-      const data = (j.data ?? {}) as { srl?: Row[]; scl?: Row[] };
-      const rows = (kind === 'scl' ? data.scl : data.srl) ?? [];
-      setText(formatSegments(rows));
-      setMsg({ ok: true, text: `Đã nạp ${rows.length} đoạn lượng vào/ra.` });
-    } else setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ'}` });
+      // dot-2204: payload lạ -> lỗi tường minh, KHÔNG xoá textarea
+      // thành rỗng giả (tránh nhập đoạn mới rồi lưu đè batch thật);
+      // rỗng thật [] vẫn nạp 0 đoạn như cũ.
+      const parsed = parseSrlSclResp(j, kind);
+      if (parsed.ok) {
+        setText(formatSegments(parsed.rows));
+        setMsg({ ok: true, text: `Đã nạp ${parsed.rows.length} đoạn lượng vào/ra.` });
+      } else setMsg({ ok: false, text: `Lỗi: ${parsed.error}` });
+    } catch {
+      setMsg({ ok: false, text: 'Lỗi: Không gọi được máy chủ' });
+    }
   };
   return (
     <section className="mt-6 rounded border border-slate-200 bg-white p-4">
