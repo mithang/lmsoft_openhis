@@ -287,17 +287,40 @@ async function getCachedFullList<T>(key: string, loader: () => Promise<T[]>): Pr
   return rows;
 }
 
+/**
+ * dot-2295 (partial-fix247, verify287): guard Data của
+ * GetMedicineList. Spec .NET trực tiếp:
+ * BaseDataController.cs:52-65 BusResult<List<SysMedicineVVO>>,
+ * itemData null → FAIL, SUCCESS chỉ khi Data = itemData non-null;
+ * SysMedicineService.cs:20,41 list qua GetByWhereWithAttr rồi
+ * Adapt<List<SysMedicineVVO>> — tổ chức không có thuốc zt="1"
+ * nào là [] thật, không có nhánh SUCCESS+Data null. Envelope
+ * BusResultSchema bọc data .nullable().optional() nên
+ * SUCCESS+null/thiếu lọt qua ApiClient thành null đội lốt
+ * Medicine[]; caller medicines/stock/pharmacy-departments gọi
+ * .filter/.map/.find trên null → TypeError, route trả 502
+ * không tường minh, và null còn bị cache 60s trong
+ * getCachedFullList. Nay fail-closed ngay trong loader (ném
+ * trước khi cache), [] thật giữ nguyên. Không siết field-level
+ * (MedicineSchema giữ nguyên, dòng {}/all-null vẫn qua).
+ */
+export function requireMedicineRows(data: Medicine[] | null | undefined): Medicine[] {
+  if (!data) throw new Error('Dữ liệu danh mục thuốc trả về không đúng định dạng');
+  return data;
+}
+
 /** Danh mục thuốc đầy đủ (300 dòng demo) qua 8016, cache 60s. */
 export async function getMedicineList(organizeId: string): Promise<Medicine[]> {
   return getCachedFullList(`medlist:${organizeId}`, async () => {
     const token = await getAppToken();
     // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
-    return manageClient().post<Medicine[]>(
+    const data = await manageClient().post<Medicine[] | null>(
       '/api/BaseData/GetMedicineList',
       manageEnvelope({}, organizeId),
       typedRows(MedicineSchema),
       { headers: { Authorization: `Bearer ${token}` } },
     );
+    return requireMedicineRows(data);
   });
 }
 
