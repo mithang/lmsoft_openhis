@@ -95,15 +95,26 @@ describe('dot-2235 catalog field-level fail-closed (partial-fix187)', () => {
     ]) {
       expect(DepartSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
-    // Không lọc zt/org ở service: zt "0"/null, name/code null,
-    // px số nguyên, id trắng (PK chỉ chứng minh NOT NULL) giữ.
+    // Không lọc zt/org ở service: zt "0", px số nguyên giữ.
+    // dot-2318: probe cột NOT NULL Sys_Department chứng minh
+    // name/code/zt/id/... null/thiếu/trắng là lệch spec -> fail
+    // (trước dot-2318 các trường hợp này qua lặng).
     expect(
-      DepartSchema.parse({ ...row, zt: '0', name: null, code: null, px: 3 }),
-    ).toMatchObject({ zt: '0', name: null, code: null, px: 3 });
-    expect(DepartSchema.parse({ ...row, zt: null }).zt).toBeNull();
-    expect(DepartSchema.parse({ ...row, id: '' }).id).toBe('');
-    const { name: _name, zt: _zt, ...noNullable } = row;
-    expect(DepartSchema.parse(noNullable).name).toBeUndefined();
+      DepartSchema.parse({ ...row, zt: '0', px: 3 }),
+    ).toMatchObject({ zt: '0', px: 3 });
+    expect(DepartSchema.safeParse({ ...row, zt: null }).success).toBe(false);
+    expect(DepartSchema.safeParse({ ...row, name: null }).success).toBe(false);
+    expect(DepartSchema.safeParse({ ...row, code: null }).success).toBe(false);
+    expect(DepartSchema.safeParse({ ...row, id: '' }).success).toBe(false);
+    const noRequired = { ...row } as Record<string, unknown>;
+    delete noRequired['name'];
+    delete noRequired['zt'];
+    expect(DepartSchema.safeParse(noRequired).success).toBe(false);
+    // Field cột nullable thiếu hẳn vẫn hợp lệ.
+    const noNullable = { ...row } as Record<string, unknown>;
+    delete noNullable['py'];
+    delete noNullable['parentId'];
+    expect(DepartSchema.parse(noNullable).py).toBeUndefined();
   });
 
   it('Nation/Nationality: int + createTime bắt buộc, field không select null giữ', () => {

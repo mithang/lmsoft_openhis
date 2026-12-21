@@ -26,8 +26,12 @@ describe('dot-2076 base-hosp optBool + inline nullable guard', () => {
     }
     // dot-2235: yjbz Boolean .NET non-nullable — '0'/mảng
     // fail-closed thay vì optBool đổi/null (dòng đủ field bắt buộc).
+    // dot-2318: đủ 8 field reqStr NOT NULL (probe Sys_Department).
     const departRow = {
-      id: 'k1', mzzybz: 0, yjbz: false, createTime: '2024-03-28T15:11:22.477',
+      id: 'k1', organizeId: 'org-1', topOrganizeId: 'top-1',
+      name: 'Khoa Phu san', code: 'KS04', zt: '1',
+      mzzybz: 0, yjbz: false, creatorCode: '000000',
+      createTime: '2024-03-28T15:11:22.477',
     };
     expect(DepartSchema.parse(departRow).yjbz).toBe(false);
     expect(DepartSchema.safeParse({ ...departRow, yjbz: '0' }).success).toBe(false);

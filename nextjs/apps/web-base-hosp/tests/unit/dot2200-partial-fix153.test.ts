@@ -63,9 +63,14 @@ describe('dot-2200 web-base-hosp catalog SUCCESS payload fail-closed (partial-fi
     }
     // dot-2235: dòng tối thiểu phải đủ field non-nullable/PK
     // (Depart id/mzzybz/yjbz/createTime, Nation mzId/createTime).
+    // dot-2318: Depart đủ 8 field reqStr NOT NULL theo probe.
     expect(
       baseApiTypedRows(DepartSchema).parse([
-        { id: 'k1', name: 'Khoa A', mzzybz: 0, yjbz: true, createTime: '2024-03-28T15:11:22.477' },
+        {
+          id: 'k1', organizeId: 'org-1', topOrganizeId: 'top-1',
+          name: 'Khoa A', code: 'KS04', zt: '1', creatorCode: '000000',
+          mzzybz: 0, yjbz: true, createTime: '2024-03-28T15:11:22.477',
+        },
       ]),
     ).toHaveLength(1);
     expect(
