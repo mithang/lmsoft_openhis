@@ -1,0 +1,83 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
+
+/**
+ * dot-2283 partial-fix235 (verify275) — residual web-sso
+ * BaseApiRowsSchema nullable, doi chieu spec .NET truc tiep tung
+ * endpoint dung schema nay trong src/lib/baseapi.ts:
+ * - Menu (rong that hop le, giu nullable -> []): GetMenuList
+ *   SystemController.cs:45,52, GetAppMenuList cs:61,72,
+ *   GetMenuListbyAppId cs:81,88 deu SUCCESS +
+ *   Data = list != null ? Adapt<List<SysModuleVO>>() : null;
+ *   service SysConfigDmnService.cs:81-83 (byAppId), cs:109-111 +
+ *   157-159 (overload appId), cs:187-189 + 235-237 (overload org)
+ *   tra null/default khi 0 module / vai tro khong co module.
+ *   Truoc day schema mang tran bien rong that thanh loi gia.
+ * - Luon List (bo nullable, fail-closed): GetRegAppList
+ *   SystemController.cs:148-151 SUCCESS vo dieu kien,
+ *   AppManageDmnService.cs:29-32 GetByWhere zt="1"
+ *   (SugarRepository.cs:246-249 ToListAsync) + Adapt, khong nhanh
+ *   null; GetSysUserPage SysUserController.cs:28-31 SUCCESS vo
+ *   dieu kien PageResponseRow<List<SysUserVO>>, service
+ *   SysUserDmnService.cs:24,56-78 qua GetJoinOrderbyPageList
+ *   BaseDmnService.cs:276-285 rows=ToPageListAsync nen rows luon
+ *   mang ([]+total 0 / trang vuot cuoi []+total>0), null/thieu
+ *   la lech spec. Truoc day rows nullable.optional + fallback
+ *   rong bien upstream hong thanh "0 nguoi dung" gia.
+ * Khong siet tang field: loc dong rac dot-2116 giu nguyen.
+ */
+describe('dot-2283 web-sso BaseApiRowsSchema nullable theo spec (partial-fix235)', () => {
+  it('menu: Data=null+SUCCESS la rong that -> [], [] va dong that giu nguyen', () => {
+    expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
+    expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
+    expect(BaseApiMenuRowsSchema.parse([{ id: '1' }, null, 5, 'x', [1], { id: '2' }]))
+      .toEqual([{ id: '1' }, { id: '2' }]);
+  });
+  it('menu: data rac khong mang van fail-closed, khong nuot thanh []', () => {
+    for (const bad of [undefined, {}, 'x', 5, true]) {
+      expect(BaseApiMenuRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
+    }
+  });
+  it('luon-List (GetRegAppList/GetSysUserPage rows): null/thieu fail, [] that giu', () => {
+    expect(BaseApiRowsSchema.parse([])).toEqual([]);
+    expect(BaseApiRowsSchema.parse([{ id: '1' }, null, { id: '2' }]))
+      .toEqual([{ id: '1' }, { id: '2' }]);
+    for (const bad of [null, undefined, {}, 'x', 5]) {
+      expect(BaseApiRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
+    }
+    const page = z.object({
+      total: z.number().int().nonnegative(),
+      rows: BaseApiRowsSchema,
+    });
+    expect(page.parse({ total: 0, rows: [] })).toEqual({ total: 0, rows: [] });
+    expect(page.parse({ total: 6, rows: [] })).toEqual({ total: 6, rows: [] });
+    for (const bad of [
+      { total: 0, rows: null },
+      { total: 6, rows: null },
+      { total: 0 },
+      { total: 0, rows: {} },
+    ]) {
+      expect(page.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+  });
+  it('source: 3 endpoint menu dung MenuRows, RegApp/SysUserPage mang bat buoc', () => {
+    const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
+    expect(src).toContain('export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(');
+    expect(src.match(/BaseApiMenuRowsSchema,/g)).toHaveLength(2);
+    expect(src).toContain("'/api/system/GetAppMenuList'");
+    expect(src).toContain('BaseApiMenuRowsSchema);');
+    expect(src).toContain('rows: BaseApiRowsSchema }');
+    expect(src).not.toContain('BaseApiRowsSchema.nullable().optional()');
+    expect(src).not.toContain('res.rows ?? []');
+    // GetRegAppList giu schema strict (khong nullable hoa theo menu)
+    const regApp = src.slice(
+      src.indexOf('export async function getRegAppList'),
+      src.indexOf('export async function getAppMenuList'),
+    );
+    expect(regApp).toContain('BaseApiRowsSchema,');
+    expect(regApp).not.toContain('BaseApiMenuRowsSchema');
+  });
+});
