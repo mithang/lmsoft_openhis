@@ -956,6 +956,115 @@ export const SysMedicineAuthorityRelationFormSchema = z
   })
   .passthrough();
 
+// dot-2370 (partial-fix322, verify362): nhóm Organize/Department/
+// Staff/Duty trong 13 'row' entity còn lỏng (BaseController.Sys.cs
+// / UserStaff.cs): Organize/Department/Staff FindEntity(Key(r)),
+// Duty GetForm(Key)=FindEntity — FindEntity (RepositoryBase:61)
+// chỉ query PK Id=@pk, không lọc OrganizeId nên OrganizeId/
+// TopOrganizeId Department/Staff giữ nullable bảo thủ, Id không
+// trắng (Key=P trim bỏ trắng), không thấy -> data null. Entity
+// Domain: Organize 24 property (Sys_Organize), Department 20
+// (Sys_Department, mzzybz byte 0..255, yjbz bool, UploadYB/
+// RevokeYB int?), Staff 29 (Sys_Staff, Gender bool?, Birthday
+// DateTime?), Duty 10 (Sys_Duty); px int?, LastModifyTime
+// DateTime?, string còn lại null/trắng thật (Sys_Organize 2 dòng
+// px null 2/2 + zt '0' 1 + Email/gjjgdm null, Sys_Department 18
+// ParentId/px null 18/18 + mzzybz 0..2, Sys_Staff 6 Gender null
+// 4/6 + Birthday null 5/6 + px null 6/6, Sys_Duty 17 px/
+// Description null 17/17 — probe DB read-only; mẫu dot-2235),
+// CreatorCode/LastModifierCode/zt string, CreateTime DateTime
+// non-nullable chuỗi không trắng (Newtonsoft không bỏ null nên
+// mọi property luôn có mặt). Record lỏng cũ cho {}/{Id:5}/{zt:1}
+// qua như bản ghi thật; nay typed fail-closed theo action,
+// passthrough field lạ. 'row' entity còn lại (9) giữ
+// BaseRowSchema — residual riêng từng nhóm.
+export const OrganizeFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    ParentId: nullableStr,
+    TopOrganizeId: nullableStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    ShortName: nullableStr,
+    CategoryCode: nullableStr,
+    ManagerCode: nullableStr,
+    TelePhone: nullableStr,
+    WeChat: nullableStr,
+    Fax: nullableStr,
+    Email: nullableStr,
+    AreaId: nullableStr,
+    Address: nullableStr,
+    Description: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+    gjjgdm: nullableStr,
+    ybxzqhCode: nullableStr,
+    ybxzqhName: nullableStr,
+  })
+  .passthrough();
+
+export const DepartmentFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    OrganizeId: nullableStr,
+    TopOrganizeId: nullableStr,
+    ParentId: nullableStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    py: nullableStr,
+    mzzybz: z.number().int().min(0).max(255),
+    yjbz: z.boolean(),
+    ...auditShape,
+    px: entityInt.nullable(),
+    zxks: nullableStr,
+    ybksbm: nullableStr,
+    zlks: nullableStr,
+    UploadYB: entityInt.nullable(),
+    RevokeYB: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const StaffFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    OrganizeId: nullableStr,
+    TopOrganizeId: nullableStr,
+    gh: nullableStr,
+    zjlx: nullableStr,
+    zjh: nullableStr,
+    Name: nullableStr,
+    py: nullableStr,
+    DepartmentCode: nullableStr,
+    zc: nullableStr,
+    HeadIcon: nullableStr,
+    Gender: z.boolean().nullable(),
+    Birthday: nullableStr,
+    MobilePhone: nullableStr,
+    Email: nullableStr,
+    WeChat: nullableStr,
+    ManagerCode: nullableStr,
+    px: entityInt.nullable(),
+    Description: nullableStr,
+    ...auditShape,
+    kflb: nullableStr,
+    mbqx: nullableStr,
+    gjybdm: nullableStr,
+    MsEmail: nullableStr,
+    yszydm: nullableStr,
+  })
+  .passthrough();
+
+export const DutyFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    Description: nullableStr,
+    px: entityInt.nullable(),
+    ...auditShape,
+  })
+  .passthrough();
+
 const BASE_TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -1004,6 +1113,10 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
   SysMedicineAuthority_GetFormJson: SysMedicineAuthorityFormSchema,
   SysMedicineAuthorityRelation_GetFormJson:
     SysMedicineAuthorityRelationFormSchema,
+  Organize_GetFormJson: OrganizeFormSchema,
+  Department_GetFormJson: DepartmentFormSchema,
+  Staff_GetFormJson: StaffFormSchema,
+  Duty_GetFormJson: DutyFormSchema,
 };
 
 /** Schema kind 'row' theo action: typed cho action đã đối chiếu spec, còn lại record entity. */

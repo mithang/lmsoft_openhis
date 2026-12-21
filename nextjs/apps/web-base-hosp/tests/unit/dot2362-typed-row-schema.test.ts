@@ -130,10 +130,13 @@ describe('dot-2362 typed row schema cho 3 action anonymous-object', () => {
     nextEnvelope = null;
     // GetFormJson entity đa dạng vẫn record lỏng (residual riêng, ngoài nhóm này).
     // dot-2363: SysNation_GetFormJson đã typed theo entity nên ví dụ
-    // lỏng chuyển sang Duty_GetFormJson (chưa typed).
-    await expect(callRow('Duty_GetFormJson', { Id: 'd1', Name: 'Bác sĩ' })).resolves.toEqual({
-      Id: 'd1',
-      Name: 'Bác sĩ',
+    // lỏng chuyển sang Duty_GetFormJson (chưa typed; dot-2370
+    // Duty đã typed, ví dụ lỏng nay là Role_GetFormJson).
+    // dot-2370: Duty_GetFormJson đã typed theo entity nên ví dụ
+    // lỏng chuyển sang Role_GetFormJson (chưa typed).
+    await expect(callRow('Role_GetFormJson', { Id: 'r1', Name: 'Quản trị' })).resolves.toEqual({
+      Id: 'r1',
+      Name: 'Quản trị',
     });
   });
 });
