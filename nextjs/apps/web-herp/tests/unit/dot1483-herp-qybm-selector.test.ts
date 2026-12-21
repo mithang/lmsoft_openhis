@@ -73,10 +73,15 @@ describe('dot-1483 Herp QYBM selector', () => {
       { py: 'CTB', name: 'CTB' },
       { py: 'CTA', name: 'Công ty A2' },
     ]);
-    expect(mapYySupplierOptions({ rows: [{ py: 'X', name: 'X Co' }] }))
-      .toEqual([{ py: 'X', name: 'X Co' }]);
-    expect(mapYySupplierOptions(null)).toEqual([]);
-    expect(mapYySupplierOptions({ data: [] })).toEqual([]);
+    // dot-2149: spec BFF StorageSupplierList kind 'rows' nên
+    // data luôn mảng; {rows}/null/{data} là lạ -> fail-closed
+    // ném lỗi thay [] giả, [] thật giữ nguyên (xem dot2149 test).
+    expect(() => mapYySupplierOptions({ rows: [{ py: 'X', name: 'X Co' }] }))
+      .toThrow('Dữ liệu trả về không đúng định dạng');
+    expect(() => mapYySupplierOptions(null))
+      .toThrow('Dữ liệu trả về không đúng định dạng');
+    expect(() => mapYySupplierOptions({ data: [] }))
+      .toThrow('Dữ liệu trả về không đúng định dạng');
     expect(mapYySupplierOptions([])).toEqual([]);
   });
 
