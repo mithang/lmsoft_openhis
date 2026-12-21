@@ -55,6 +55,33 @@ export const BaseApiRowsSchema = z
     ),
   );
 
+// dot-2117: z.array(XSchema) strict còn trần ở BaseAPI — 1 dòng
+// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc (DrugUsage
+// yfId/yfCode/yfmc) ném vỡ cả danh sách, trong khi
+// BaseApiRowsSchema (dot-2115) đã lọc dòng rác cho passthrough.
+// Backend HIS.BaseAPI trả List<DrugUsageEntity>/
+// List<DrugFormulationUsageVO> (SystemController) —
+// dòng hợp lệ giữ nguyên output schema cũ (kể cả guard field
+// dot-2077/2078), dòng rác bị bỏ, không bịa danh tính; data
+// không phải mảng vẫn fail-closed, bản .nullable() giữ null.
+export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return z.array(z.unknown()).transform((rows, ctx): T[] => {
+    const valid = rows.flatMap((r) => {
+      const parsed = rowSchema.safeParse(r);
+      return parsed.success ? [parsed.data] : [];
+    });
+    // Mảng có dòng mà 0 dòng hợp lệ = lệch schema, fail-closed
+    // như cũ thay vì rỗng giả (khóa bởi baseapi.test web-sample).
+    if (rows.length > 0 && valid.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
+      return z.NEVER;
+    }
+    return valid;
+  });
+}
+export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
+export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
+
 let _client: ApiClient | null = null;
 
 export function baseApi(): ApiClient {
@@ -155,7 +182,7 @@ export async function getMediUsageList(code?: string, yplx?: number) {
     code: trimmedCode === '' ? undefined : trimmedCode,
     yplx: yplx ?? undefined,
   });
-  return postBaseChecked('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
+  return postBaseChecked('/api/system/GetMediUsageList', envelope(req), DrugUsageRowsSchema);
 }
 
 /** Dạng bào chế ↔ cách dùng — AllowAnonymous (Data là string rỗng). */
@@ -163,7 +190,7 @@ export async function getDrugFormulationUsageList() {
   return postBaseChecked(
     '/api/system/GetDrugFormulationUsageList',
     envelope(''),
-    z.array(DrugFormulationUsageSchema),
+    DrugFormulationUsageRowsSchema,
   );
 }
 
