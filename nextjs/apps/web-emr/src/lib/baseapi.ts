@@ -142,7 +142,7 @@ export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
 // strictNullableStr field cột nullable (null/thiếu/trắng giữ,
 // sai kiểu fail); [] rỗng thật giữ nguyên, zt='0' hợp lệ vì
 // service không lọc zt. Đường catalog DepartSchema (catalog.ts)
-// là residual riêng, không chạm vòng này.
+// là residual riêng của vòng này, đã đóng ở dot-2317.
 const deptReqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'field khoa bắt buộc không được trắng');

@@ -10,14 +10,27 @@ import { SysUserRowSchema } from '@/lib/users';
  * cho Infinity/NaN qua thành mã/tên/giá giả, bool thành 'true' ở
  * field mã/tên, object/mảng ném vỡ cả danh sách vì 1 dòng. Nay chỉ
  * chuỗi thật (nguyên văn, kể cả 'Infinity'/'true') + số hữu hạn qua;
- * sai kiểu thành null. Riêng zt bool .NET thật vẫn giữ (ztLabel/
- * userZtSuffix phân xử), px/zxks bool thì null (không phải cờ).
+ * sai kiểu thành null. Riêng DepartSchema da siet strict
+ * field-level o dot-2317 (spec SysDepartmentEntity + probe cot
+ * NOT NULL): id so/zt bool/sai kieu field khoa nay fail-closed
+ * thay nuot null — xem dot2317-partial-fix269.test.ts.
  */
 describe('dot-2074 EMR loose/nullable guard', () => {
   it('giá trị thật giữ nguyên: mã số→chuỗi, zt 1/bool, px số, tiền 0', () => {
-    expect(
-      DepartSchema.parse({ id: 12, code: 'KS04', name: 'Infinity', px: 3, zt: true, zxks: 'KS01', mzzybz: 0 }),
-    ).toMatchObject({ id: '12', code: 'KS04', name: 'Infinity', px: 3, zt: true, zxks: 'KS01', mzzybz: 0 });
+    // dot-2317: dong khoa dung spec giu nguyen; id so/zt bool
+    // (fixture long cu) nay fail-closed.
+    const departGood = {
+      id: 'd1', organizeId: 'o1', topOrganizeId: 'o1', code: 'KS04',
+      name: 'Infinity', px: 3, zt: '1', zxks: 'KS01', mzzybz: 0,
+      yjbz: true, creatorCode: '000000',
+      createTime: '2024-03-28T15:11:22.477',
+    };
+    expect(DepartSchema.parse(departGood)).toMatchObject({
+      id: 'd1', code: 'KS04', name: 'Infinity', px: 3, zt: '1',
+      zxks: 'KS01', mzzybz: 0,
+    });
+    expect(DepartSchema.safeParse({ ...departGood, id: 12 }).success).toBe(false);
+    expect(DepartSchema.safeParse({ ...departGood, zt: true }).success).toBe(false);
     expect(NationSchema.parse({ mzId: 0, mzCode: 'true', zt: '1' })).toMatchObject({
       mzId: 0,
       mzCode: 'true',
@@ -42,9 +55,10 @@ describe('dot-2074 EMR loose/nullable guard', () => {
   });
 
   it('bool/Infinity/NaN ở mã/tên/số thành null, không thành giả', () => {
+    // dot-2317: sai kieu field khoa fail-closed, khong nuot null.
     expect(
-      DepartSchema.parse({ id: true, code: Infinity, name: false, px: true, zt: Infinity, zxks: NaN, mzzybz: '5' }),
-    ).toMatchObject({ id: null, code: null, name: null, px: null, zt: null, zxks: null, mzzybz: null });
+      DepartSchema.safeParse({ id: true, code: Infinity, name: false, px: true, zt: Infinity, zxks: NaN, mzzybz: '5' }).success,
+    ).toBe(false);
     expect(HisDoctorSchema.parse({ RYDM: true, RYXM: -Infinity })).toMatchObject({ RYDM: null, RYXM: null });
     expect(DoctorAdviceSchema.parse({ Yzlx: true, Yzzt: Infinity, Sl: NaN })).toMatchObject({
       Yzlx: null,
@@ -59,9 +73,10 @@ describe('dot-2074 EMR loose/nullable guard', () => {
   });
 
   it('object/mảng thành null thay vỡ danh sách; null/thiếu giữ nguyên', () => {
-    const row = DepartSchema.parse({ code: ['KS04'], name: { toString: () => 'Khoa' }, zt: ['1'], px: [3] });
-    expect(row).toMatchObject({ code: null, name: null, zt: null, px: null });
-    expect(row.py).toBeUndefined();
+    // dot-2317: object/mang o field khoa fail-closed.
+    expect(
+      DepartSchema.safeParse({ code: ['KS04'], name: { toString: () => 'Khoa' }, zt: ['1'], px: [3] }).success,
+    ).toBe(false);
     expect(SysUserRowSchema.parse({ gh: ['000000'], zt: { v: 1 }, name: null })).toMatchObject({
       gh: null,
       zt: null,

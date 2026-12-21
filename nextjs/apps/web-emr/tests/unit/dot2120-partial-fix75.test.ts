@@ -52,8 +52,12 @@ describe('dot-2120 web-emr typed rows guard ngoai BaseAPI (partial-fix75)', () =
       .toEqual([expect.objectContaining({ Zyh: '01000', Xm: 'Benh nhan' })]);
     expect(patients.safeParse([{ Zyh: '01000' }, null]).success).toBe(false);
     expect(baseApiTypedRows(DepartSchema).nullable().parse(null)).toBeNull();
-    expect(baseApiTypedRows(DepartSchema).parse([{ code: 'KS01', name: 'Khoa' }]))
-      .toEqual([expect.objectContaining({ code: 'KS01' })]);
+    // dot-2317: fixture khoa du field NOT NULL theo spec.
+    expect(baseApiTypedRows(DepartSchema).parse([{
+      id: 'd1', code: 'KS01', name: 'Khoa', organizeId: 'o1',
+      topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: false,
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
+    }])).toEqual([expect.objectContaining({ code: 'KS01' })]);
     expect(baseApiTypedRows(DepartSchema).safeParse([{ code: 'KS01' }, null]).success).toBe(false);
   });
   it('nested bllx/blmb: dong rac fail-closed, wrapper null la rong that (thieu khoa fail tu dot-2271)', () => {
@@ -78,7 +82,13 @@ describe('dot-2120 web-emr typed rows guard ngoai BaseAPI (partial-fix75)', () =
     for (const schema of ROW_SCHEMAS) {
       const rows = typedRows(schema);
       expect(rows.parse([])).toEqual([]);
-      expect(rows.parse([{}])).toHaveLength(1);
+      // dot-2317: rieng DepartSchema strict field-level nen [{}]
+      // fail-closed; schema con lai giu guard long cu.
+      if (schema === DepartSchema) {
+        expect(rows.safeParse([{}]).success).toBe(false);
+      } else {
+        expect(rows.parse([{}])).toHaveLength(1);
+      }
       expect(rows.safeParse([{}, null]).success).toBe(false);
       for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x']]) {
         expect(rows.safeParse(bad).success, String(bad)).toBe(false);

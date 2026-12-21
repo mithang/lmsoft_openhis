@@ -14,8 +14,10 @@ import { decodeJwtExp } from './user-token';
  * Token CHỈ giữ trong bộ nhớ, KHÔNG ghi file/log/commit, KHÔNG trả ra browser.
  * Envelope: {AppId:"His.NextJS", Timestamp ISO8601, OrganizeId?} (không Data).
  * OrganizeId chỉ lấy từ session server-side, client không tự truyền.
- * Schema lỏng (optional + passthrough): vendor trả null ở bất kỳ cột nào,
- * zt lúc string lúc số.
+ * Đa số schema lỏng (optional + passthrough); riêng DepartSchema đã
+ * siết field-level strict theo spec .NET + probe cột DB ở dot-2317
+ * (xem khối đối chiếu trước DepartSchema), vẫn `.passthrough()`
+ * field lạ vendor thêm.
  */
 
 export const CATALOG_APP_ID = 'His.NextJS';
@@ -88,43 +90,79 @@ const optNum = z
         ? v
         : null,
   );
-// dot-2074: px (thứ tự)/zxks (mã khoa thực hiện) không phải cờ zt —
-// bool ở đây là sai kiểu, từng qua schema thành thứ tự/mã giả; chỉ
-// chuỗi|số hữu hạn giữ nguyên kiểu, còn lại null.
-const looseCode = z
-  .unknown()
-  .optional()
-  .transform((v): string | number | null | undefined =>
-    v === null || v === undefined || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-      ? (v as string | number | null | undefined)
-      : null,
-  );
-// dot-2076: bool .NET thật + cờ vendor 1/0 (số/chuỗi '1'/'0' — CIS
-// dot-1652 locked/yjbz 1/0 từng vỡ cả danh sách) giữ semantics;
-// 'true'/'false'/Infinity/NaN/số khác/object/mảng là rác -> null
-// (không rõ) thay vì ném vỡ danh sách hay thành cờ giả trên hiển thị
-// khóa tài khoản/khoa kỹ thuật/thuốc lẻ. null/thiếu giữ nguyên.
-const optBool = z
-  .unknown()
-  .optional()
-  .transform((v): boolean | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'boolean'
-        ? v
-        : v === 1 || (typeof v === 'string' && v.trim() === '1')
-          ? true
-          : v === 0 || (typeof v === 'string' && v.trim() === '0')
-            ? false
-            : null,
-  );
+// dot-2317: looseCode (px/zxks) + optBool (yjbz) dot-2074/2076 đã
+// gỡ vì DepartSchema nay strict field-level (px Int32? nullableInt,
+// zxks String nullable, yjbz Boolean) — xem khối đối chiếu dưới.
+
+/* ---- Kiểu strict field-level cho DepartSchema (dot-2317) ---- */
+// dot-2317 (partial-fix269, verify309; đóng residual catalog
+// DepartSchema lỏng mà dot-2307 svc để lại, cùng họ dot-2315
+// web-base-web + dot-2316 web-cis): đường catalog
+// /api/danh-muc?kind=khoa gọi CÙNG endpoint GetsysDepartList
+// (OrgServiceController.cs:74-83, OrganizeId trắng -> FAIL, còn
+// lại SUCCESS vô điều kiện, Data=List<SysDepartmentEntity> đầy
+// đủ field, không subset/VO/LEFT JOIN) ->
+// SysDepartmentDmnService.GetList (cs:22-25) -> FindAllWithAttr
+// không lọc zt/OrganizeId. Entity SysDepartmentEntity.cs
+// (Center): Id/OrganizeId/TopOrganizeId/Name/Code/zt/CreatorCode
+// String non-nullable (cs:16,21,26,36,41,86,61), mzzybz Int32
+// (cs:51), yjbz Boolean (cs:56), CreateTime DateTime
+// non-nullable (cs:66); ParentId/py/zxks/ybksbm/zlks/iscz/
+// ybksbm2/LastModifierCode String (cs:31,46,91,96,111,101,106,
+// 76), LastModifyTime DateTime? (cs:71), px Int32? (cs:81).
+// Probe SELECT read-only mới 2026-12-21 trong vòng này qua
+// rs2-sql.sh (NewtouchHIS_Base.dbo.Sys_Department, 18 dòng, 18
+// zt='1', khớp probe dot-2315/2316 cùng reachable set): cột NOT
+// NULL Id/OrganizeId/TopOrganizeId/Name/Code/zt/CreatorCode/
+// CreateTime + mzzybz tinyint + yjbz bit, null/trắng 0/18 ở
+// field chuỗi bắt buộc; cột YES nullable ParentId (null 18/18),
+// py (null 0), LastModifyTime/LastModifierCode (null 7/18), px
+// (null 18/18), zxks (null 0), ybksbm (null 1/18), iscz/ybksbm2
+// (null 18/18), zlks (null 0) nên không siết req dù probe 0
+// null. Trước sửa schema chỉ khai 13 field qua optStr/optNum/
+// optBool/looseStr/looseCode (dot-2074/2076 nuốt sai kiểu thành
+// null/ép kiểu), creatorCode/createTime/lastModifyTime/
+// lastModifierCode/iscz/ybksbm2/zlks không khai (passthrough
+// không validate): dòng {}/all-null/thiếu/trắng/sai kiểu ở field
+// bắt buộc vẫn qua thành khoa thiếu danh tính giả 200
+// (filterByOrg còn giữ dòng không org). Nay reqStr/reqInt/
+// boolean field NOT NULL đã chứng minh (khai đủ 20 field
+// entity), strictNullableStr/nullableInt field cột nullable
+// (null/thiếu/trắng giữ nguyên, sai kiểu fail); lệch spec ném
+// BAD_SCHEMA -> route /api/danh-muc trả 502 tường minh; [] rỗng
+// thật giữ nguyên, zt='0' hợp lệ vì service không lọc zt. Cột
+// DB ngoài entity (ksdh/ksxx/UploadYB/RevokeYB) không khai —
+// passthrough giữ nguyên, residual ghi report.
+const departReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field khoa bắt buộc không được trắng');
+const departReqInt = z.number().int().min(-2147483648).max(2147483647);
+const departStrictNullableStr = z.string().nullable().optional();
+const departNullableInt = departReqInt.nullable().optional();
 
 /** Khoa — GetsysDepartList, 18 dòng probe (17 org demo + 1 org khác). */
 export const DepartSchema = z
   .object({
-    id: optStr, organizeId: optStr, topOrganizeId: optStr, parentId: optStr,
-    name: optStr, code: optStr, py: optStr, mzzybz: optNum, yjbz: optBool,
-    px: looseCode, zt: looseStr, zxks: looseCode, ybksbm: optStr,
+    id: departReqStr,
+    organizeId: departReqStr,
+    topOrganizeId: departReqStr,
+    parentId: departStrictNullableStr,
+    name: departReqStr,
+    code: departReqStr,
+    py: departStrictNullableStr,
+    mzzybz: departReqInt,
+    yjbz: z.boolean(),
+    creatorCode: departReqStr,
+    createTime: departReqStr,
+    lastModifyTime: departStrictNullableStr,
+    lastModifierCode: departStrictNullableStr,
+    px: departNullableInt,
+    zt: departReqStr,
+    zxks: departStrictNullableStr,
+    ybksbm: departStrictNullableStr,
+    iscz: departStrictNullableStr,
+    ybksbm2: departStrictNullableStr,
+    zlks: departStrictNullableStr,
   })
   .passthrough();
 export type Depart = z.infer<typeof DepartSchema>;
@@ -212,7 +250,8 @@ export interface CatalogCall {
  * Data=null kèm SUCCESS (lệch spec) thành danh mục rỗng giả thành
  * công. Nay mảng bắt buộc: null/thiếu/rác → ApiClient BAD_SCHEMA,
  * route /api/danh-muc trả 502 tường minh; [] thật giữ nguyên.
- * Không siết tầng field trong vòng này (guard opt/loose giữ nguyên).
+ * Không siết tầng field trong vòng dot-2264 (DepartSchema siết
+ * riêng ở dot-2317; guard opt/loose schema còn lại giữ nguyên).
  */
 export async function fetchCatalog<T>(
   operator: OperatorModel,
