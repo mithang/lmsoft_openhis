@@ -12,15 +12,16 @@ describe('dot-2112 web-base-web BasePaged guard (partial-fix67)', () => {
     expect(BasePagedSchema.parse([{ a: 1 }]))
       .toEqual({ rows: [{ a: 1 }], total: 1, page: 1, records: 1 });
   });
-  it('1e21/lẻ/âm lùi fallback, dòng rác bị lọc không vỡ cả lưới', () => {
-    expect(BasePagedSchema.parse({ rows: [{ a: 1 }, null, 'x', [1]], total: 1e21, page: 2.5, records: -3 }))
-      .toEqual({ rows: [{ a: 1 }], total: 1, page: 1, records: 1 });
-    expect(BasePagedSchema.parse([null, { a: 1 }]))
-      .toEqual({ rows: [{ a: 1 }], total: 1, page: 1, records: 1 });
+  // dot-2375: lọc lặng/fallback/Math.max bị bỏ theo spec Paged()/
+  // Pagination.cs (port hosp dot-2182) — lệch spec fail-closed.
+  it('1e21/lẻ/âm/dòng rác fail-closed thay lọc lặng/fallback', () => {
+    expect(BasePagedSchema.safeParse({ rows: [{ a: 1 }, null, 'x', [1]], total: 1e21, page: 2.5, records: -3 }).success)
+      .toBe(false);
+    expect(BasePagedSchema.safeParse([null, { a: 1 }]).success).toBe(false);
   });
-  it('records nhỏ hơn dòng thật kẹp lên, total 0 cạnh dòng thật thành 1 trang', () => {
-    expect(BasePagedSchema.parse({ rows: [{}, {}, {}], total: 0, page: 1, records: 2 }))
-      .toEqual({ rows: [{}, {}, {}], total: 1, page: 1, records: 3 });
+  it('records nhỏ hơn dòng thật / total 0 cạnh records>0 fail-closed', () => {
+    expect(BasePagedSchema.safeParse({ rows: [{}, {}, {}], total: 0, page: 1, records: 2 }).success)
+      .toBe(false);
     expect(BasePagedSchema.parse({ rows: [], total: 0, page: 1, records: 0 }))
       .toEqual({ rows: [], total: 0, page: 1, records: 0 });
   });
