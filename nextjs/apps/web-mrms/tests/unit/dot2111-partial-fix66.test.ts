@@ -7,6 +7,9 @@ import { normalizeReportData } from '@/components/MrmsParity';
 // âm/lẻ/Infinity/1e21 thành tổng giả, groups object/group null/
 // name object crash render. Backend: Pagination.cs int +
 // ReportStatsController Count()/chuỗi/avgDays double.
+// dot-2215 (partial-fix167): normalizeReportData đổi fail-closed
+// theo ReportStatsController.Query — chi tiết ở
+// dot2215-partial-fix167.test.ts.
 // dot-2178 (partial-fix131): normalizeGrid/asArray đổi fail-closed
 // theo ParityPaging/Pagination.cs — hỏng/lọc lặng thành lỗi tường
 // minh, không fallback/Math.max. Chi tiết ở
@@ -37,31 +40,29 @@ describe('dot-2111 web-mrms grid/report guard (partial-fix66)', () => {
     expect(() => asArray(null)).toThrow('không đúng định dạng');
   });
 
-  it('normalizeReportData: hợp lệ giữ nguyên (avgDays lẻ), rác thành rỗng/undefined', () => {
+  it('normalizeReportData: hợp lệ giữ nguyên, hỏng -> lỗi (dot-2215 fail-closed)', () => {
     expect(normalizeReportData({
-      total: 10, totalAll: 12, archived: 3, deaths: 1,
-      groups: [{ name: ' Khoa Nội ', code: 'KN', count: 4, avgDays: 5.25 }],
+      report: 'ward', total: 10, totalAll: 12, archived: 3, deaths: 1,
+      groups: [
+        { name: ' Khoa Nội ', count: 4, avgDays: 5.25 },
+        { name: 'Khoa Ngoại', count: 6, avgDays: 0 },
+      ],
       note: ' ghi chú ',
     })).toEqual({
       total: 10, totalAll: 12, archived: 3, deaths: 1,
-      groups: [{ name: 'Khoa Nội', code: 'KN', count: 4, avgDays: 5.25 }],
+      groups: [
+        { name: 'Khoa Nội', code: undefined, count: 4, avgDays: 5.25 },
+        { name: 'Khoa Ngoại', code: undefined, count: 6, avgDays: 0 },
+      ],
       note: 'ghi chú',
     });
-    expect(normalizeReportData({
-      total: -1, totalAll: 1.5, archived: Number.POSITIVE_INFINITY, deaths: '2',
-      groups: { name: 'x' }, note: { x: 1 },
-    })).toEqual({
-      total: undefined, totalAll: undefined, archived: undefined, deaths: undefined,
-      groups: [], note: undefined,
-    });
-    expect(normalizeReportData({
-      groups: [null, 'x', { name: { x: 1 }, code: '  ', count: -3, avgDays: -2 },
-        { name: 'Khoa Ngoại', count: 2, avgDays: Number.NaN }],
-    }).groups).toEqual([
-      { name: undefined, code: undefined, count: undefined, avgDays: undefined },
-      { name: 'Khoa Ngoại', code: undefined, count: 2, avgDays: undefined },
-    ]);
-    expect(normalizeReportData(null).groups).toEqual([]);
-    expect(normalizeReportData([{ total: 5 }]).total).toBeUndefined();
+    // dot-2215: rác không còn thành rỗng/undefined (UI hiện 0 giả).
+    // Chi tiết invariant theo nhánh ở dot2215-partial-fix167.test.ts.
+    expect(() => normalizeReportData({
+      report: 'ward', total: -1, totalAll: 1.5, archived: Number.POSITIVE_INFINITY,
+      deaths: '2', groups: { name: 'x' }, note: { x: 1 },
+    })).toThrow('không đúng định dạng');
+    expect(() => normalizeReportData(null)).toThrow('không đúng định dạng');
+    expect(() => normalizeReportData([{ total: 5 }])).toThrow('không đúng định dạng');
   });
 });
