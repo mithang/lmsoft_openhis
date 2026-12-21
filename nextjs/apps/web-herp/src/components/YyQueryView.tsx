@@ -75,7 +75,17 @@ async function fetchYy(code: string, values: Record<string, string>): Promise<Ro
   const json = (await res.json().catch(() => null)) as
     { ok?: boolean; data?: unknown; error?: string } | null;
   if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
-  return Array.isArray(json.data) ? (json.data as Row[]) : [];
+  // dot-2147: BFF spec YyQuery kind 'rows' (herp-actions) qua
+  // HerpRowsSchema=pagedRows (dot-2114) nên ok:true luôn kèm data
+  // là mảng dòng object, [] là rỗng thật. Trước đây data không
+  // phải mảng bị nuốt thành [] giả "rỗng thật từ hệ thống gốc",
+  // dòng null/số/chuỗi/mảng lồng cast trần Row[] lọt vào lưới/
+  // param chi tiết. Nay fail-closed như spec + lọc dòng rác
+  // (phòng lệch phiên bản BFF), [] thật giữ nguyên.
+  if (!Array.isArray(json.data)) throw new Error('Dữ liệu trả về không đúng định dạng');
+  return json.data.filter(
+    (r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r),
+  );
 }
 
 async function fetchSuppliers(key: string): Promise<YySupplierOption[]> {
