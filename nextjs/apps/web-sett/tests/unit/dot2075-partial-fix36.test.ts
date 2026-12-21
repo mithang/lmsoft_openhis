@@ -18,6 +18,7 @@ describe('dot-2075 sett loose/opt guard', () => {
       id: 'D1', code: 'KS01', name: 'Khoa Noi', organizeId: 'ORG1',
       topOrganizeId: 'ORG1', parentId: null, py: 'NK', zt: '1',
       ybksbm: null, zxks: '1', zlks: '1', mzzybz: 0, yjbz: false,
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477', // dot-2332
     };
     expect(DepartmentSchema.parse(goodDept)).toMatchObject(goodDept);
     // dot-2298: ChargeItem field-level strict — fixture du [Required].
@@ -35,6 +36,7 @@ describe('dot-2075 sett loose/opt guard', () => {
     const goodDept2 = {
       id: 'D1', code: 'KS01', name: 'Khoa Noi', organizeId: 'ORG1',
       topOrganizeId: 'ORG1', zt: '1', mzzybz: 0, yjbz: false,
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477', // dot-2332
     };
     for (const bad of [
       { code: Infinity }, { zxks: true }, { zlks: false },
@@ -60,6 +62,7 @@ describe('dot-2075 sett loose/opt guard', () => {
     const goodDept3 = {
       id: 'D1', code: 'KS01', name: 'Khoa Noi', organizeId: 'ORG1',
       topOrganizeId: 'ORG1', zt: '1', mzzybz: 0, yjbz: false,
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477', // dot-2332
     };
     for (const bad of [{ code: ['KS01'] }, { zxks: { v: 1 } }, { zt: ['1'] }, { name: null }]) {
       expect(DepartmentSchema.safeParse({ ...goodDept3, ...bad }).success).toBe(false);
