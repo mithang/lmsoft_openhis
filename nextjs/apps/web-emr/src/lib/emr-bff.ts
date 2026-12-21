@@ -121,7 +121,7 @@ async function dispatch(
   // trước khi chạy handler, không gọi backend; đọc (GET) giữ nguyên.
   if (isWrite && !hasEmrIdentityCode(ctx.identity)) {
     return NextResponse.json(
-      { ok: false, error: 'Phiên đăng nhập thiếu mã người dùng (CreatorCode), vui lòng đăng nhập lại' },
+      { ok: false, error: 'Phiên đăng nhập thiếu mã người dùng, vui lòng đăng nhập lại' },
       { status: 401 },
     );
   }

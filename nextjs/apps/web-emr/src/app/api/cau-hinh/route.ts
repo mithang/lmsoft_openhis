@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
   // ghi được (guard riêng userCode trước đây chặn oan ca này).
   if (!hasEmrIdentityCode(ctx.identity)) {
     return NextResponse.json(
-      { ok: false, error: 'Phiên đăng nhập thiếu mã người dùng (CreatorCode), vui lòng đăng nhập lại' },
+      { ok: false, error: 'Phiên đăng nhập thiếu mã người dùng, vui lòng đăng nhập lại' },
       { status: 401 },
     );
   }
