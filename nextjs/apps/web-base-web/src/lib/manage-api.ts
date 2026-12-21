@@ -164,7 +164,9 @@ const nullableNum = z
 // dot-2120: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
 // null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc ném vỡ cả danh
 // sách, trong khi baseApiTypedRows (dot-2118) đã lọc dòng rác cho
-// BaseAPI. Spec backend các endpoint dùng helper này đều
+// BaseAPI (dot-2239 đã đảo BaseAPI sang fail-closed; typedRows
+// manage-api này là residual ngoài phạm vi, giữ nguyên lọc).
+// Spec backend các endpoint dùng helper này đều
 // List<Entity/VO>/IList/PageResponseRow<List<...>> (đối chiếu trực
 // tiếp controller/domain .NET, xem test dot2120) — dòng hợp lệ giữ
 // nguyên output schema cũ, dòng rác bị bỏ, không bịa danh tính;

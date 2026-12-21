@@ -9,57 +9,68 @@ import {
   SysUserVORowsSchema,
 } from '@/lib/baseapi';
 
-// dot-2118 (partial-fix73): BaseAPI z.array(XSchema) strict còn trần
-// — 1 dòng rác/thiếu field bắt buộc vỡ cả danh sách. Backend
-// HIS.BaseAPI: List<DrugUsageEntity>/List<DrugFormulationUsageVO>
+// dot-2118 (partial-fix73) lọc dòng rác typed — dot-2239
+// (partial-fix191) ĐẢO fail-closed: backend HIS.BaseAPI
+// List<DrugUsageEntity>/List<DrugFormulationUsageVO>
 // (SystemController.cs:162,174), List<SysOrgVo>/
 // List<SysDepartmentEntity> (OrgServiceController.cs:41,75), rows
-// List<SysUserVO> (SysUserController.cs:28). Mẫu dot-2117.
-describe('dot-2118 web-base-web baseapi typed rows guard (partial-fix73)', () => {
-  it('DrugUsage: lọc dòng rác/thiếu yfId/yfCode/yfmc, giữ dòng thật + guard field cũ', () => {
+// List<SysUserVO> (SysUserController.cs:28); phần tử luôn object
+// entity/VO, field danh tính bắt buộc theo rowSchema hiện có,
+// field nullable/optional qua guard cũ giữ nguyên.
+describe('dot-2118/2239 web-base-web baseapi typed rows fail-closed', () => {
+  it('DrugUsage: dòng thật + guard field cũ giữ nguyên, rác/thiếu danh tính fail', () => {
     const rows = DrugUsageRowsSchema.parse([
       { yfId: '1', yfCode: '00001', yfmc: 'Sac truoc', py: {}, px: Infinity },
-      null, 5, 'x', [1], true,
-      { yfCode: '2', yfmc: 'Thieu id' },
-      { yfId: 2, yfCode: '2', yfmc: 'Id so' },
       { yfId: '3', yfCode: '00003', yfmc: 'Uong', px: -2, yplx: 1 },
     ]);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ yfId: '1', py: null, px: null });
     expect(rows[1]).toMatchObject({ yfId: '3', px: -2, yplx: '1' });
+    for (const junk of [null, 5, 'x', [1], true, { yfCode: '2', yfmc: 'Thieu id' }, { yfId: 2, yfCode: '2', yfmc: 'Id so' }]) {
+      expect(DrugUsageRowsSchema.safeParse([{ yfId: '1', yfCode: '00001', yfmc: 'A' }, junk]).success).toBe(false);
+    }
   });
-  it('DrugFormulation/SysOrgVo: lọc non-object, object thật giữ guard nullable cũ', () => {
+  it('DrugFormulation/SysOrgVo: object thật giữ guard nullable cũ, non-object fail', () => {
     expect(DrugFormulationUsageRowsSchema.parse([
-      { jxCode: 33, yfCode: '008' }, null, 'x', { jxCode: {}, yfCode: true },
+      { jxCode: 33, yfCode: '008' }, { jxCode: {}, yfCode: true },
     ])).toEqual([
       expect.objectContaining({ jxCode: '33', yfCode: '008' }),
       expect.objectContaining({ jxCode: null, yfCode: null }),
     ]);
+    expect(DrugFormulationUsageRowsSchema.safeParse([{ jxCode: 33 }, null]).success).toBe(false);
     expect(SysOrgVoRowsSchema.parse([
-      { organizeId: 'o1', name: 'Benh vien' }, 5, [1], {},
+      { organizeId: 'o1', name: 'Benh vien' }, {},
     ])).toEqual([
       expect.objectContaining({ organizeId: 'o1', name: 'Benh vien' }),
       {},
     ]);
+    expect(SysOrgVoRowsSchema.safeParse([{ organizeId: 'o1' }, 5]).success).toBe(false);
+    expect(SysOrgVoRowsSchema.safeParse([[1]]).success).toBe(false);
   });
-  it('SysDepartment/SysUserVO: thiếu id/danh tính bị bỏ, không bịa, nullable giữ null', () => {
+  it('SysDepartment/SysUserVO: dòng thật giữ nguyên, thiếu danh tính fail, nullable giữ null', () => {
     expect(SysDepartmentRowsSchema.parse([
-      { id: 'd1', name: {} }, { name: 'Thieu id' }, { id: 2 }, null,
+      { id: 'd1', name: {} },
       { id: 'd2', name: 'Khoa nhi', extra: 'giu' },
     ])).toEqual([
       expect.objectContaining({ id: 'd1', name: null }),
       expect.objectContaining({ id: 'd2', name: 'Khoa nhi', extra: 'giu' }),
     ]);
+    for (const junk of [{ name: 'Thieu id' }, { id: 2 }, null]) {
+      expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1' }, junk]).success).toBe(false);
+    }
     const users = SysUserVORowsSchema.nullable().optional();
     expect(users.parse(null)).toBeNull();
     expect(users.parse(undefined)).toBeUndefined();
     expect(users.parse([
       { id: 'u1', topOrganizeId: 'o1', account: '000000', gh: 123 },
-      { id: 'u2', account: 'thieu-org' },
-      'x',
     ])).toEqual([expect.objectContaining({ account: '000000', gh: '123' })]);
+    expect(users.safeParse([
+      { id: 'u1', topOrganizeId: 'o1', account: '000000' },
+      { id: 'u2', account: 'thieu-org' },
+    ]).success).toBe(false);
+    expect(users.safeParse(['x']).success).toBe(false);
   });
-  it('data không phải mảng fail-closed, mảng rỗng giữ rỗng, 0 dòng hợp lệ fail-closed', () => {
+  it('data không phải mảng fail-closed, mảng rỗng giữ rỗng thật', () => {
     for (const schema of [DrugUsageRowsSchema, SysOrgVoRowsSchema, SysDepartmentRowsSchema]) {
       expect(schema.parse([])).toEqual([]);
       for (const bad of [null, undefined, {}, 'x', 5]) {
@@ -68,14 +79,10 @@ describe('dot-2118 web-base-web baseapi typed rows guard (partial-fix73)', () =>
       expect(schema.safeParse([null, 5, 'x']).success).toBe(false);
     }
   });
-  it('baseapi không còn z.array strict/passthrough trần của BaseAPI', () => {
+  it('baseapi không còn lọc lặng typed rows', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
-    for (const raw of [
-      'z.array(DrugUsageSchema)', 'z.array(DrugFormulationUsageSchema)',
-      'z.array(SysOrgVoSchema)', 'z.array(SysDepartmentSchema)',
-      'z.array(SysUserVOSchema)', 'z.array(z.object({}).passthrough())',
-    ]) {
-      expect(src).not.toContain(raw);
-    }
+    expect(src).not.toContain('rows.flatMap(');
+    expect(src).not.toContain('Không có dòng dữ liệu hợp lệ');
+    expect(src).toContain('return z.array(rowSchema);');
   });
 });
