@@ -31,17 +31,19 @@ export type CatalogRow = Record<string, unknown>;
  * - `{ok:true, data:[...]}` (vd /api/drug-formulations)
  * - `{ok:true, data:{rows:[...], total, ...}}` (vd /api/drug-usage — BFF phân trang sẵn)
  * Trả null khi không phải danh sách (để CatalogClient báo lỗi trung thực).
+ * dot-2174: phần tử không phải object (null/chuỗi/số/mảng) là vi phạm
+ * hợp đồng BFF — catalogOk/drug-formulations trả data mảng dòng object
+ * (zod passthrough), drug-usage trả {rows} dòng object — nên fail-closed
+ * null -> CatalogClient hiện lỗi tường minh, KHÔNG lọc lặng thành thiếu
+ * giả/rỗng giả như dot-2137. Mảng rỗng thật [] vẫn trả [].
  */
 export function extractCatalogRows(body: unknown): CatalogRow[] | null {
   if (body === null || typeof body !== 'object') return null;
   const data = (body as { data?: unknown }).data;
-  // dot-2137: phần tử không phải object không phải dòng danh mục
-  // như base-web dot-2054 (CatalogClient render r[field] crash/ô rác);
-  // BFF danh-muc/drug-usage trả data mảng hoặc {rows} toàn dòng object.
-  const onlyRows = (arr: unknown[]): CatalogRow[] =>
-    arr.filter(
-      (r): r is CatalogRow => !!r && typeof r === 'object' && !Array.isArray(r),
-    );
+  const onlyRows = (arr: unknown[]): CatalogRow[] | null =>
+    arr.every((r) => !!r && typeof r === 'object' && !Array.isArray(r))
+      ? (arr as CatalogRow[])
+      : null;
   if (Array.isArray(data)) return onlyRows(data);
   if (data !== null && typeof data === 'object' && Array.isArray((data as { rows?: unknown }).rows)) {
     return onlyRows((data as { rows: unknown[] }).rows);
