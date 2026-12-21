@@ -2,7 +2,8 @@ import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
 import { getOrgList } from '@/lib/baseapi';
 import { formatTextValue } from '@/lib/money';
-import { pickOrganizeId, resolveTopOrganizeId } from '@/lib/catalog';
+import { resolveTopOrganizeId } from '@/lib/catalog';
+import { resolveOrgChooseState } from '@/lib/org-choose';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,25 +14,27 @@ export const dynamic = 'force-dynamic';
  * qua CheckPwd). Không cho chọn org khác — đổi sang org khác trả lỗi tường minh
  * ở bản gốc (SwithOrg), và đa cơ sở đầy đủ nằm trong Framework nhị phân đã mất
  * (UALoginPre đã xóa) nên SwithOrg là BLOCKED-NO-API — xem ROUTE-INVENTORY.md.
+ * dot-2234 (partial-fix186, mẫu web-emr dot-2230/web-cis dot-2231/web-or
+ * dot-2232/web-pds dot-2233): lỗi tải OrgList không còn bị catch-trả-rỗng
+ * nuốt thành rỗng giả rồi vẫn khẳng định "chỉ có một cơ sở"; rỗng thật []
+ * và nhiều cơ sở đều nói đúng sự thật (xem lib/org-choose.ts đối chiếu
+ * spec .NET; khóa khớp resolveTopOrganizeId của web-sett giữ nguyên,
+ * không fallback orgs[0] từ dot-1651).
  */
 export default async function OrgChoosePage() {
   const operator = await requireOperator();
-  const orgs = await getOrgList(operator).catch(() => []);
-  const currentOrgId = resolveTopOrganizeId(operator);
-  // dot-1651: không khớp mã session thì tên cơ sở là —, không lấy org đầu
-  // tiên trong danh sách làm cơ sở hiện tại giả; khớp trim/không phân biệt hoa thường.
-  const org = (Array.isArray(orgs) ? orgs : []).find(
-    (o) =>
-      currentOrgId !== '' &&
-      [pickOrganizeId(o?.organizeId), pickOrganizeId(o?.topOrganizeId)].some(
-        (id) => id !== '' && id.toLowerCase() === currentOrgId.toLowerCase(),
-      ),
+  const orgResult = await getOrgList(operator).then(
+    (orgs) => ({ orgs, loadError: false }),
+    () => ({ orgs: [] as Awaited<ReturnType<typeof getOrgList>>, loadError: true }),
   );
+  const currentOrgId = resolveTopOrganizeId(operator);
+  const state = resolveOrgChooseState(orgResult.orgs, currentOrgId, orgResult.loadError);
+  const org = state.org;
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chọn cơ sở y tế</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Cơ sở y tế hiện tại của tài khoản (đơn cơ sở — chỉ có một cơ sở trong triển khai này).
+        Cơ sở y tế hiện tại của tài khoản{state.kind === 'single' ? ' (hệ thống chỉ trả một cơ sở cho tài khoản này)' : ''}.
       </p>
       <div className="mt-4 rounded-md border border-slate-200 bg-white p-4" data-testid="current-org">
         <dl className="text-sm">
@@ -48,8 +51,8 @@ export default async function OrgChoosePage() {
             <dd>{formatTextValue(operator.userCode)}</dd>
           </div>
         </dl>
-        <p className="mt-3 text-sm text-slate-600">
-          Tên cơ sở tra từ hệ thống gốc `OrgList` bằng mã truy cập dịch vụ (gồm cả tổ chức gốc). Chỉ có một cơ sở nên không có lựa chọn khác để chuyển đổi.
+        <p className="mt-3 text-sm text-slate-600" role={state.kind === 'load-error' ? 'alert' : undefined}>
+          {state.note}
         </p>
       </div>
     </Shell>
