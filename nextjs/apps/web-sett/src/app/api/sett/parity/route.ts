@@ -9,6 +9,7 @@ import {
   parityErrorMessage,
   type SettParityAction,
 } from '@/lib/sett-parity';
+import { parseHeldRoles } from '@/lib/user-roles';
 
 /**
  * POST /api/sett/parity {action, params} — dot-154 Sett parity phần 1.
@@ -53,6 +54,17 @@ export async function POST(req: NextRequest) {
           code: result.code,
           ...(result.subCode ? { sub_code: result.subCode } : {}),
         },
+        { status: 502 },
+      );
+    }
+    // dot-2161: User_Roles lệch shape UserRoles158 (mảng dòng
+    // RoleId/roleName/roleCode) → 502 tường minh, không ok:true để
+    // client hiện "chưa được gán vai trò nào" giả. Chỉ validate,
+    // KHÔNG biến đổi data/count: envelope parity dùng chung không
+    // có count và trang /vai-tro còn đọc cột thô từ data này.
+    if (action === 'User_Roles' && parseHeldRoles(result.data) === null) {
+      return NextResponse.json(
+        { ok: false, error: 'Dữ liệu vai trò trả về không đúng định dạng' },
         { status: 502 },
       );
     }

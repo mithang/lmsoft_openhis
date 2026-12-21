@@ -126,7 +126,13 @@ export function UserDetailClient({ account }: { account: string }) {
         if (!r.ok || body?.ok !== true) {
           throw new Error(bffErrorText(body?.error, `Không tải được vai trò (HTTP ${r.status})`));
         }
-        if (!cancelled) setRoles(parseHeldRoles(body.data));
+        // dot-2161: envelope parity không có count, data là mảng dòng
+        // thô UserRoles158; lệch shape → lỗi tường minh qua
+        // parseHeldRoles null, không set trần thành [] giả ("chưa
+        // được gán vai trò nào"); [] thật giữ nguyên.
+        const data = parseHeldRoles(body.data);
+        if (!data) throw new Error('Dữ liệu vai trò trả về không đúng định dạng');
+        if (!cancelled) setRoles(data);
       })
       .catch((e: unknown) => {
         if (!cancelled) setRolesError(friendlyErrorMessage(e, 'Không tải được vai trò'));
