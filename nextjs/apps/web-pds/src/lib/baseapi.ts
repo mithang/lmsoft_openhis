@@ -87,7 +87,8 @@ import type { OperatorModel } from '@his-next/shared-types';
 // (SysUserSvcPageSchema dưới đây); riêng menu nullable->[] giữ
 // nguyên theo spec (dưới đây); không siết tầng field ngoài
 // rowSchema hiện có.
-export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
+// (dot-2357: record lỏng đã gỡ hẳn khi caller cuối
+// GetRegAppList khóa schema typed — xem dưới.)
 
 // dot-2241: riêng menu, CẢ HAI endpoint web-pds dùng đều trả
 // Data = list != null ? list.Adapt<List<SysModuleVO>>() : null
@@ -97,8 +98,9 @@ export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 // 83 GetMenuListbyAppId; cs:189,207,237 overload org của
 // GetMenuList), tức null là rỗng thật theo spec, không phải
 // lỗi. Trước đây null ném vỡ thành lỗi giả; nay null -> [],
-// dòng rác vẫn fail. GetRegAppList không có nhánh null nên giữ
-// mảng strict trên.
+// dòng rác vẫn fail. GetRegAppList không có nhánh null (Adapt
+// từ GetByWhere list, AppManageDmnService.cs:29-33) nên mảng
+// strict typed riêng ở dot-2357 dưới đây.
 // dot-2343 (verify335 partial-fix295, mirror web-mrqc dot-2342 /
 // web-mrms dot-2341 / web-herp dot-2340 / web-emr dot-2339 /
 // web-cis dot-2338 / web-base-web dot-2337 / web-base-hosp
@@ -150,6 +152,48 @@ export const BaseApiMenuRowsSchema = z
   .array(SysModuleRowSchema)
   .nullable()
   .transform((rows) => rows ?? []);
+
+// dot-2357 (verify349 partial-fix309, mirror web-or dot-2348 /
+// web-herp dot-2350 / web-base-hosp dot-2351 / web-base-web
+// dot-2352 / web-cis dot-2353 / web-emr dot-2354 / web-mrms
+// dot-2355 / web-mrqc dot-2356, đối chiếu caller riêng
+// web-pds): GetRegAppList còn record lỏng ở caller DUY NHẤT svc
+// getRegAppList (đặc thù pds: baseApi().post + svcEnvelope +
+// svcAuth) — consumer trang chủ page.tsx ("N ứng dụng") +
+// /api/connection-status (allSettled, chỉ đọc .length) nên dòng
+// {}/thiếu danh tính/sai kiểu thành số giả. Đã kiểm tra:
+// web-pds KHÔNG có đường catalog /api/applications lỏng như
+// base-hosp/base-web (không tồn tại route đó; lib/catalog.ts
+// là fetchSysItems GetItemDetailsList, không gọi GetRegAppList)
+// nên chỉ đóng một đường này. Spec trực tiếp:
+// SystemController.cs GetRegAppListAsync cs:147-152 SUCCESS vô
+// điều kiện Data=data; AppManageDmnService.GetRegAppList
+// cs:29-33 GetByWhere(zt='1') Adapt<List<AuthAppVO>> -> rỗng
+// thật [], Data=null KHÔNG genuine empty (khác menu dot-2241).
+// AuthAppVO 6 field: AuthId/AppId/AppName/Domain string?
+// Nullable:False, Host string? Nullable:True, AuthType int?
+// Nullable:True. Probe SELECT read-only kế thừa Sys_Auth_App
+// 12 dòng zt='1': AuthId/AppId/AppName null/trắng 0/12 nhưng
+// Domain trắng thật 8/12, Host trắng 12/12, AuthType 1..2 ->
+// authId/appId/appName reqStr non-blank, domain string bắt
+// buộc có mặt (trắng hợp lệ thật), host strictNullable,
+// authType Int32 nullable (không siết enum 1/2, cột int
+// legacy), passthrough. []/domain-host trắng thật/401 giữ
+// nguyên; reject hiện lỗi tường minh qua allSettled.
+const regAppReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field ứng dụng bắt buộc không được trắng');
+export const AuthAppRowSchema = z
+  .object({
+    authId: regAppReqStr,
+    appId: regAppReqStr,
+    appName: regAppReqStr,
+    domain: z.string(),
+    host: z.string().nullable().optional(),
+    authType: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+  })
+  .passthrough();
+export const BaseApiRegAppRowsSchema = z.array(AuthAppRowSchema);
 
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
@@ -487,7 +531,7 @@ export async function getMenuListbyAppId(operator: OperatorModel): Promise<MenuN
   return dedupeMenuNodes(raw.map(normalizeMenuNode));
 }
 
-/** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, envelope AppId His.NextJS (mẫu verify dot-53). */
+/** Ứng dụng đã đăng ký (GetRegAppList) — JWT dịch vụ dot-160, schema typed AuthAppVO dot-2357. */
 export async function getRegAppList(operator?: SvcOperatorContext | null) {
-  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRowsSchema, await svcAuth(operator));
+  return baseApi().post('/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRegAppRowsSchema, await svcAuth(operator));
 }
