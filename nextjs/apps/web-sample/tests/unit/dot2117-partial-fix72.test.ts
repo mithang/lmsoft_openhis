@@ -48,15 +48,20 @@ describe('dot-2117 web-sample baseapi typed rows guard (partial-fix72, strict t�
     expect(SysOrgVoRowsSchema.safeParse([{ organizeId: 'o1' }, 5]).success).toBe(false);
   });
   it('SysDepartment thiếu id fail; SysUserVO strict từ dot-2285 (không lọc lặng/nullable)', () => {
+    // dot-2313: fixture cũ {id:'d1', name:{}} pass thành
+    // name:null lệch spec SysDepartmentEntity (Name String
+    // non-nullable) — nay fixture đúng spec + name sai kiểu fail.
+    const goodDept = { id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', parentId: null, py: 'KN', zt: '1', ybksbm: null, zxks: '1', zlks: '1', mzzybz: 0, yjbz: true };
     expect(SysDepartmentRowsSchema.parse([
-      { id: 'd1', name: {} },
-      { id: 'd2', name: 'Khoa nhi', extra: 'giu' },
+      goodDept,
+      { ...goodDept, id: 'd2', name: 'Khoa nhi', extra: 'giu' },
     ])).toEqual([
-      expect.objectContaining({ id: 'd1', name: null }),
+      expect.objectContaining({ id: 'd1', name: 'Khoa noi', parentId: null }),
       expect.objectContaining({ id: 'd2', name: 'Khoa nhi', extra: 'giu' }),
     ]);
+    expect(SysDepartmentRowsSchema.safeParse([{ ...goodDept, name: {} }]).success).toBe(false);
     for (const junk of [{ name: 'Thieu id' }, { id: 2 }, null]) {
-      expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1' }, junk]).success).toBe(false);
+      expect(SysDepartmentRowsSchema.safeParse([goodDept, junk]).success).toBe(false);
     }
     // dot-2285: rows SysUserVO luôn List đúng slice theo spec
     // SysUserController — dòng thiếu danh tính/dòng rác/null
