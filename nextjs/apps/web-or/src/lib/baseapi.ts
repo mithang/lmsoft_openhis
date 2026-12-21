@@ -143,8 +143,7 @@ export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
 // strictNullableStr field cột nullable (null/thiếu/trắng giữ,
 // sai kiểu fail); [] rỗng thật giữ nguyên, zt='0' hợp lệ vì
 // service không lọc zt. Đường dictionary getDepartmentDictionary
-// (BaseApiRowsSchema + extractDepartmentItems) là residual riêng,
-// không thuộc vòng này.
+// dùng chung schema này từ dot-2314 (xem dưới).
 const deptReqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'field khoa bắt buộc không được trắng');
@@ -454,6 +453,27 @@ export async function getRelativeTypeDictionary(organizeId: string): Promise<Cqf
  * của svcOrganizeId) và lọc chặt organizeId thuộc org session vì vendor
  * GetList bỏ qua OrganizeId, trả khoa mọi org (probe web-base-web/hosp).
  * Chỉ trả {code, name}[] của org mình, không lộ khoa org khác.
+ *
+ * dot-2314 (partial-fix266, verify306; residual dot-2310 để lại):
+ * trước đây đường này dùng BaseApiRowsSchema (record lỏng) rồi
+ * extractDepartmentItems lọc lặng dòng thiếu/trắng/sai kiểu
+ * code/name/organizeId/zt -> dictionary thiếu khoa giả thành
+ * công 200. Spec .NET trực tiếp cùng endpoint getDepartList:
+ * OrgServiceController.cs:74-83 SUCCESS vô điều kiện (OrganizeId
+ * trắng -> FAIL), SysDepartmentDmnService.cs:22-25 GetList ->
+ * FindAllWithAttr không lọc zt/OrganizeId, entity
+ * SysDepartmentEntity.cs String non-nullable
+ * Id/OrganizeId/TopOrganizeId/Name/Code/zt, mzzybz Int32,
+ * yjbz Boolean, ParentId/py/zxks/ybksbm/zlks cột nullable.
+ * Probe SELECT read-only 2026-12-21 (Sys_Department): 18 dòng,
+ * 18 zt='1', 2 org, field bắt buộc null/trắng 0/18, cột bắt
+ * buộc NOT NULL, ParentId null 18/18, ybksbm null 1/18. Nay
+ * dùng SysDepartmentRowsSchema field-level dot-2310: payload
+ * lệch spec ném BAD_SCHEMA -> route dictionary 502 tường minh
+ * (FE giữ mã gốc). extractDepartmentItems giữ vai lọc nghiệp
+ * vụ trên dòng đã validate: org khác + zt='0' là reachable
+ * thật (service không lọc) nên lọc bỏ, không phải lỗi; trùng
+ * mã giữ mục đầu; [] rỗng thật giữ nguyên.
  */
 export async function getDepartmentDictionary(
   sessionOrgIds: readonly (string | null | undefined)[],
@@ -465,7 +485,7 @@ export async function getDepartmentDictionary(
   const rows = await baseApi().post(
     '/api/organize/GetsysDepartList',
     svcEnvelope('', { topOrganizeId: orgs[0] }),
-    BaseApiRowsSchema,
+    SysDepartmentRowsSchema,
     await svcAuth({ topOrganizeId: orgs[0] }),
   );
   return extractDepartmentItems(rows, orgs);
