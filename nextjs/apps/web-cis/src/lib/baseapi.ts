@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ApiClient } from '@his-next/api-client';
+import { ApiClient, ApiError } from '@his-next/api-client';
 import {
   DrugFormulationUsageSchema,
   DrugUsageRequestSchema,
@@ -20,7 +20,8 @@ import { baseApiAppId, baseApiUrl } from './env';
 import { getServiceToken, getUserToken } from './user-token';
 import { normalizeMenuNode, type MenuNode } from './menu';
 import { sessionOrgCode } from './session-org';
-import { firstNonBlank, safeCount } from './text-normalize';
+import { firstNonBlank } from './text-normalize';
+import { sysUserUpstreamRows } from './users-page';
 import type { OperatorModel } from '@his-next/shared-types';
 
 /**
@@ -349,34 +350,74 @@ export async function getDepartList(operator?: SvcOperatorContext | null) {
   return baseApi().post('/api/organize/GetsysDepartList', svcEnvelope('', operator), SysDepartmentRowsSchema, await svcAuth(operator));
 }
 
+/**
+ * dot-2208 partial-fix161: trang người dùng phía trang chủ/probe
+ * (getSysUserPage) fail-closed như lib/users.ts dot-2197, thay
+ * safeCount đọc/nâng total + SysUserVORowsSchema lọc lặng dòng
+ * thiếu danh tính + rows thiếu hẳn thành rỗng giả.
+ * Spec: HIS.BaseAPI SysUserController:28-31 trả
+ * BusResult<PageResponseRow<List<SysUserVO>>>; PageResponse.total
+ * là `int`, rows nullable (PageResponse.cs:5,15); service
+ * SysUserDmnService.cs:56-78 -> GetJoinOrderbyPageList
+ * (BaseDmnService.cs:276-286) ToPageListAsync(PageIndexOffset,
+ * limit, total) nên cửa sổ rows xác định duy nhất (kiểm bởi
+ * sysUserUpstreamRows, lib/users-page.ts). SysUserVEntity
+ * Id/TopOrganizeId/Account [Required] (SysUserVEntity.cs:19-32)
+ * nên dòng thiếu danh tính là lệch spec, không lọc lặng; field
+ * nullable (gh/name/departmentCode/departmentName/locked/zt) giữ
+ * guard SysUserVOSchema cũ. rows=null chỉ hợp lệ khi total=0,
+ * rỗng thật []/0 và trang vượt cuối []/total>0 giữ nguyên.
+ */
+const SysUserPageSchema = z.object({
+  total: z.number().refine((v) => Number.isSafeInteger(v) && v >= 0),
+  rows: z.array(z.unknown()).nullable(),
+});
+
+export function sysUserPageResult(
+  page: unknown,
+  offset: number,
+  limit: number,
+): { total: number; rows: z.infer<typeof SysUserVOSchema>[] } | null {
+  const rawRows = sysUserUpstreamRows(page, offset, limit);
+  if (rawRows === null) return null;
+  const rows: z.infer<typeof SysUserVOSchema>[] = [];
+  for (const row of rawRows) {
+    const parsed = SysUserVOSchema.safeParse(row);
+    if (!parsed.success) return null;
+    rows.push(parsed.data);
+  }
+  return { total: (page as { total: number }).total, rows };
+}
+
 export async function getSysUserPage(page: number, rows: number, keyword?: string, operator?: SvcOperatorContext | null) {
   // dot-1607: page/rows thập phân/NaN/Infinity từng cho offset/limit
   // thập phân/NaN gửi upstream; keyword đệm/trắng trim.
   const safeRows = Number.isFinite(rows) ? Math.max(1, Math.trunc(rows)) : 1;
   const safePage = Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1;
   const kw = firstNonBlank(keyword);
+  const offset = (safePage - 1) * safeRows;
   const req = OLPaginationSchema(QueryParamsBaseSchema).parse({
     order: 'asc',
     sort: 'Account',
-    offset: (safePage - 1) * safeRows,
+    offset,
     limit: safeRows,
     search: kw,
     queryParams: { keyword: kw },
   });
-  const resultPage = await baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({
-      // dot-1652: total chuỗi số như users.ts.
-      // dot-1767: Number(trim) từng nhận hex/khoa học ('0x10'=16,
-      // '1e2'=100) và boolean/object vỡ parse; safeCount dot-1756
-      // đọc '+12'/'1 000', lạ thành 0 rồi kẹp theo số dòng dưới.
-      // dot-1795 (verify dot-1767 §4): z.unknown() trần cho field
-      // total thiếu hẳn qua parse thành 0 che lỗi contract upstream;
-      // refine undefined để thiếu field ném tường minh, total có mặt
-      // sai kiểu (null/object/boolean) vẫn safeCount thành 0 như cũ.
-      total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v)),
-      rows: SysUserVORowsSchema.nullable().optional(),
-    }), await svcAuth(operator)); // dot-2085: output-type, bỏ cast ZodType
-  // dot-1619: total vendor âm/thập phân/nhỏ hơn số dòng hiện thô ở trang chủ.
-  return { ...resultPage, total: safeCount(resultPage.total, resultPage.rows?.length ?? 0) };
+  const resultPage = await baseApi().post(
+    '/api/sysuser/GetSysUserPage',
+    svcEnvelope(req, operator),
+    SysUserPageSchema,
+    await svcAuth(operator),
+  );
+  const result = sysUserPageResult(resultPage, offset, safeRows);
+  if (result === null) {
+    throw new ApiError('Dữ liệu người dùng từ máy chủ không đúng định dạng', {
+      code: 'UPSTREAM_SHAPE',
+      status: 502,
+    });
+  }
+  return result;
 }
 
 /** Danh sách mã vai trò chuẩn hoá (dot-1619): đệm trim, trắng bỏ,
