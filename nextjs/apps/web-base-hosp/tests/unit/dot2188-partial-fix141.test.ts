@@ -43,11 +43,9 @@ describe('dot-2188 web-base-hosp baseapi fail-closed (partial-fix141)', () => {
   });
 
   it('catalog/ward-bed typed rows: dong rac fail, [] giu nguyen', () => {
-    // dot-2198 siết tiếp: ward-bed (PatiArea/WardDeptRelation) bỏ
-    // .nullable() vì SUCCESS luôn là List (rỗng thật []); catalog
-    // Depart còn .nullable() ở caller, residual chờ đối chiếu.
-    const catalogRows = baseApiTypedRows(DepartSchema).nullable();
-    expect(catalogRows.parse(null)).toBeNull();
+    // dot-2198 ward-bed + dot-2200 catalog bỏ .nullable() vì
+    // SUCCESS luôn là List (rỗng thật []), null fail-closed.
+    expect(baseApiTypedRows(DepartSchema).safeParse(null).success).toBe(false);
     for (const schema of [DepartSchema, PatiAreaSchema, WardDeptRelationSchema]) {
       const rows = baseApiTypedRows(schema);
       expect(rows.parse([])).toEqual([]);

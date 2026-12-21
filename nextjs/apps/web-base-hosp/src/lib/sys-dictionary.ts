@@ -21,11 +21,11 @@ export interface DictionaryGroupSummary {
   itemCount: number;
 }
 
-/** Chuẩn hóa: bỏ nhóm type rỗng/toàn khoảng trắng, items null → []. Giữ nguyên type còn lại. */
+/** Chuẩn hóa: bỏ nhóm type rỗng/toàn khoảng trắng. items luôn là mảng (dot-2200: null/thiếu fail-closed ở schema, 0 mục = []). Giữ nguyên type còn lại. */
 export function normalizeGroups(rows: SysItemGroup[]): DictionaryGroup[] {
   return rows
     .filter((r) => typeof r.type === 'string' && r.type.trim() !== '')
-    .map((r) => ({ type: r.type, items: r.items ?? [] }));
+    .map((r) => ({ type: r.type, items: r.items }));
 }
 
 /** Tổng thật từ dữ liệu upstream (không hardcode 72/388 vào logic). */
