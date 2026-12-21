@@ -412,42 +412,74 @@ interface ReportData {
 }
 
 /**
- * dot-2111: ReportStatsController trả Count() int + name/code/note
- * chuỗi + avgDays double >= 0, nhưng cast trần `as ReportData` để
- * groups object/chuỗi crash .map, group null crash g.name, name
- * object crash render React, count âm/lẻ/Infinity hiện thẳng.
- * Chuẩn hóa tại biên như parityTotalOf dot-2108; hợp lệ giữ nguyên
- * (avgDays lẻ hợp lệ, chỉ chặn âm/không hữu hạn).
+ * dot-2215 (partial-fix167, verify207): fail-closed theo spec trực
+ * tiếp ReportStatsController.Query (MRMS.API; BFF /api/mrms/parity
+ * chỉ passthrough data sau stripSensitive, không đổi kiểu) — thay
+ * lọc lặng/rỗng giả/0 giả của dot-2111:
+ * - Luôn object {report,total,totalAll,archived,deaths,groups,note}:
+ *   total=rows.Count, totalAll=all.Count (rows lọc từ all nên
+ *   total<=totalAll), archived/deaths=rows.Count(...)<=total, đều
+ *   int>=0; note chuỗi cố định không rỗng. Thiếu/lệch -> lỗi tường
+ *   minh thay hiện 0/rỗng giả.
+ * - groups luôn List GroupBy: mỗi group object, name là key đã
+ *   fallback "(chưa ghi ...)" khi gốc rỗng nên chuỗi không rỗng,
+ *   count=g.Count() int>=1. code chỉ disease (=MZZDDM, nullable:
+ *   null/rỗng hợp lệ -> undefined), avgDays chỉ
+ *   ward/inpatient/hospital (=Average double, lẻ hợp lệ, âm/không
+ *   hữu hạn lệch spec ngày nằm viện). Group rác không lọc lặng.
+ * - Invariant tổng theo nhánh: summary/homepage/default +
+ *   ward/inpatient/hospital GroupBy toàn bộ rows, không Take ->
+ *   sum(count)==total (rỗng thật total=0/groups=[] giữ nguyên);
+ *   disease Take(100) trên rows -> <=100 group, sum<=total và
+ *   <100 group thì sum==total; death GroupBy tập con rows ->
+ *   sum<=total; operation/opregister GroupBy mr_basy_ss (không
+ *   lọc kỳ) Take(100) -> chỉ <=100 group, không ràng buộc total.
  */
 export function normalizeReportData(data: unknown): ReportData {
-  const d = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as Record<string, unknown>;
-  const count = (v: unknown): number | undefined =>
-    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
-  const text = (v: unknown): string | undefined =>
-    typeof v === 'string' && v.trim() ? v.trim() : undefined;
-  const groups = Array.isArray(d.groups)
-    ? d.groups
-        .filter((g): g is Record<string, unknown> => !!g && typeof g === 'object' && !Array.isArray(g))
-        .map((g) => ({
-          name: text(g.name),
-          code: text(g.code),
-          count: count(g.count),
-          avgDays:
-            typeof g.avgDays === 'number' && Number.isFinite(g.avgDays) && g.avgDays >= 0
-              ? g.avgDays
-              : undefined,
-        }))
-    : [];
-  return {
-    total: count(d.total),
-    totalAll: count(d.totalAll),
-    archived: count(d.archived),
-    deaths: count(d.deaths),
-    groups,
-    note: text(d.note),
+  const bad = () => new Error('Dữ liệu báo cáo trả về không đúng định dạng');
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw bad();
+  const d = data as Record<string, unknown>;
+  if (typeof d.report !== 'string') throw bad();
+  const report = d.report;
+  const count = (v: unknown, min: number): number => {
+    if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min) throw bad();
+    return v;
   };
+  const total = count(d.total, 0);
+  const totalAll = count(d.totalAll, 0);
+  const archived = count(d.archived, 0);
+  const deaths = count(d.deaths, 0);
+  if (total > totalAll || archived > total || deaths > total) throw bad();
+  if (typeof d.note !== 'string' || !d.note.trim()) throw bad();
+  if (!Array.isArray(d.groups)) throw bad();
+  const needAvgDays = report === 'ward' || report === 'inpatient' || report === 'hospital';
+  const groups = d.groups.map((g) => {
+    if (!g || typeof g !== 'object' || Array.isArray(g)) throw bad();
+    const row = g as Record<string, unknown>;
+    if (typeof row.name !== 'string' || !row.name.trim()) throw bad();
+    let code: string | undefined;
+    if (row.code !== undefined && row.code !== null) {
+      if (typeof row.code !== 'string') throw bad();
+      code = row.code.trim() ? row.code.trim() : undefined;
+    }
+    let avgDays: number | undefined;
+    if (row.avgDays !== undefined) {
+      if (typeof row.avgDays !== 'number' || !Number.isFinite(row.avgDays) || row.avgDays < 0)
+        throw bad();
+      avgDays = row.avgDays;
+    } else if (needAvgDays) throw bad();
+    return { name: row.name.trim(), code, count: count(row.count, 1), avgDays };
+  });
+  const sum = groups.reduce((acc, g) => acc + (g.count ?? 0), 0);
+  if (report === 'death') {
+    if (sum > total) throw bad();
+  } else if (report === 'disease') {
+    if (groups.length > 100 || sum > total || (groups.length < 100 && sum !== total)) throw bad();
+  } else if (report === 'operation' || report === 'opregister') {
+    if (groups.length > 100) throw bad();
+  } else if (sum !== total) throw bad();
+  return { total, totalAll, archived, deaths, groups, note: d.note.trim() };
 }
-
 export function ParityReport(props: { report: string; groupLabel: string }) {
   const [ksrq, setKsrq] = useState('');
   const [jsrq, setJsqr] = useState('');
