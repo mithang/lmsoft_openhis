@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { usersPageState } from '@/lib/users-page';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -103,19 +104,6 @@ export function deptOptionsNextOffset(
   return next;
 }
 
-/** Tổng từ envelope: chỉ số nguyên không âm mới thật (dot-2029). */
-function safeCount(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : fallback;
-}
-
-/** Dòng object thật từ envelope; entry hỏng bị bỏ (dot-2029). */
-function objectRows(value: unknown): UserRow[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter(
-    (r): r is UserRow => r !== null && typeof r === 'object' && !Array.isArray(r),
-  );
-}
-
 const PAGE_SIZES = [5, 10] as const;
 
 /**
@@ -159,7 +147,14 @@ export function UsersClient() {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
       if (!isLatest()) return;
-      if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) {
+      // dot-2210: payload lệch spec BFF (dòng rác, total sai kiểu/
+      // nhỏ hơn cửa sổ, trang ngắn) không còn lọc lặng + lùi total
+      // thành tổng/rỗng giả — lỗi tường minh. Rỗng thật []/0 và
+      // trang vượt cuối []/total>0 giữ nguyên.
+      const pageState = r.ok
+        ? usersPageState<UserRow>(body, (page - 1) * pageSize, pageSize)
+        : null;
+      if (pageState === null) {
         throw new Error(
           // dot-2029: error object/trắng từng thành '[object Object]'/ô trắng.
           typeof body?.error === 'string' && body.error.trim() !== ''
@@ -169,9 +164,8 @@ export function UsersClient() {
               : `Không tải được dữ liệu (HTTP ${r.status})`,
         );
       }
-      const list = objectRows(body.data);
-      setRows(list);
-      setTotal(safeCount(body.total, list.length));
+      setRows(pageState.data);
+      setTotal(pageState.total);
     } catch (e: unknown) {
       if (!isLatest()) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
@@ -200,12 +194,16 @@ export function UsersClient() {
             { credentials: 'same-origin' },
           );
           const body = (await r.json().catch(() => null)) as ListResponse | null;
-          if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) { failed = true; break; }
-          collected.push(...objectRows(body.data));
+          // dot-2210: trang lệch spec (dòng rác/trang ngắn/total
+          // sai kiểu) -> failed + thử lại, không lọc lặng rồi gom
+          // khoa thiếu im lặng như trước.
+          const pageState = r.ok ? usersPageState<UserRow>(body, offset, 100) : null;
+          if (pageState === null) { failed = true; break; }
+          collected.push(...pageState.data);
           offset = deptOptionsNextOffset(
             offset,
-            safeCount(body.total, offset + body.data.length),
-            body.data.length,
+            pageState.total,
+            pageState.data.length,
           );
         } catch {
           failed = true;
