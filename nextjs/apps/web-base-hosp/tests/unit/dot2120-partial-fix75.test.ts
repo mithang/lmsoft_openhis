@@ -48,9 +48,14 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
     }
     const notice = typedRows(NoticeGroupSchema).nullable();
     expect(notice.parse(null)).toBeNull();
-    expect(notice.parse([{ GroupTag: 'ZKNotice01' }]))
+    // dot-2221: dòng nhóm phải đủ field [Required] VO/IEntity.
+    const noticeGroup = {
+      Id: 'g1', GroupTag: 'ZKNotice01', GroupName: 'Nhom', GroupYwlx: 0,
+      NoticeRange: 2, OrganizeId: 'org-1', CreateTime: '2023-11-30 21:33:46.497', zt: '1',
+    };
+    expect(notice.parse([noticeGroup]))
       .toEqual([expect.objectContaining({ GroupTag: 'ZKNotice01' })]);
-    expect(notice.safeParse([{ GroupTag: 'ZKNotice01' }, null]).success).toBe(false);
+    expect(notice.safeParse([noticeGroup, null]).success).toBe(false);
     expect(typedRows(MedicineSchema).parse([{ ypCode: 'A1', ypmc: 'Thuoc' }]))
       .toEqual([expect.objectContaining({ ypCode: 'A1' })]);
     expect(typedRows(MedicineSchema).safeParse([{ ypCode: 'A1' }, null]).success).toBe(false);
@@ -97,7 +102,13 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
     for (const schema of ROW_SCHEMAS) {
       const rows = typedRows(schema);
       expect(rows.parse([])).toEqual([]);
-      expect(rows.parse([{}])).toHaveLength(1);
+      // dot-2221: notice có field [Required] nên {} là dòng hỏng
+      // fail-closed; schema còn lại {} vẫn là dòng rỗng hợp lệ.
+      if (schema === NoticeGroupSchema || schema === NoticeItemSchema) {
+        expect(rows.safeParse([{}]).success).toBe(false);
+      } else {
+        expect(rows.parse([{}])).toHaveLength(1);
+      }
       for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x'], [{}, null]]) {
         expect(rows.safeParse(bad).success, String(bad)).toBe(false);
       }

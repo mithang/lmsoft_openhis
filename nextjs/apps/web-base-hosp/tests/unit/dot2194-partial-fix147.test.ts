@@ -22,7 +22,18 @@ import { normalizeNoticeGroups, normalizeNoticeItems } from '@/lib/notice';
 // rỗng thật 40004 map [] ở getNoticeGroups/getNoticeInbox, không
 // qua normalize; SUCCESS luôn Count>0.)
 describe('dot-2194 web-base-hosp notice normalize fail-closed (partial-fix147)', () => {
-  const group = { GroupTag: 'ZKNotice01', GroupName: 'Tin nhan to kiem soat benh an', AppId: 'MRQC' };
+  // dot-2221: fixture đủ field [Required] theo schema mới.
+  const group = {
+    Id: 'g1',
+    GroupTag: 'ZKNotice01',
+    GroupName: 'Tin nhan to kiem soat benh an',
+    GroupYwlx: 0,
+    NoticeRange: 2,
+    AppId: 'MRQC',
+    OrganizeId: 'org-1',
+    CreateTime: '2023-11-30 21:33:46.497',
+    zt: '1',
+  };
 
   it('nhóm thật giữ nguyên văn, kể cả field nullable null', () => {
     const rows = normalizeNoticeGroups([{ ...group, GroupDesc: null, DefaultTitle: null, AppId: null }]);
@@ -47,7 +58,7 @@ describe('dot-2194 web-base-hosp notice normalize fail-closed (partial-fix147)',
     }
     // 1 dòng hỏng trong danh sách thật cũng fail-closed cả payload,
     // không trả danh sách thiếu dòng giả.
-    expect(() => normalizeNoticeGroups([group, {}])).toThrow(/GroupTag\/GroupName/);
+    expect(() => normalizeNoticeGroups([group, {} as never])).toThrow(/GroupTag\/GroupName/);
   });
 
   it('hộp tin: dòng thật Title null/thiếu Id-NoticeId vẫn giữ (SQL không select Id)', () => {
@@ -56,11 +67,27 @@ describe('dot-2194 web-base-hosp notice normalize fail-closed (partial-fix147)',
       GroupName: 'Tin nhan to kiem soat benh an',
       Title: null,
       Content: 'noi dung',
+      SendFrom: '000000',
+      Recipient: '000001',
+      NoticeStu: 0,
+      CreateTime: '2023-11-30 21:33:46.497',
       Id: null,
       NoticeId: null,
     };
     expect(normalizeNoticeItems([item])).toEqual([item]);
-    expect(normalizeNoticeItems([{ GroupTag: 'ZKNotice01', GroupName: 'x', Title: 't' }])).toHaveLength(1);
+    expect(
+      normalizeNoticeItems([
+        {
+          GroupTag: 'ZKNotice01',
+          GroupName: 'x',
+          Title: 't',
+          SendFrom: '000000',
+          Recipient: '000001',
+          NoticeStu: 0,
+          CreateTime: '2023-11-30 21:33:46.497',
+        },
+      ]),
+    ).toHaveLength(1);
   });
 
   it('hộp tin thiếu nhóm join → throw, dù có Title/Id giả danh', () => {

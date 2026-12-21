@@ -25,8 +25,27 @@ import { ApiError } from '@his-next/api-client';
 // (kể cả []), nuốt payload hỏng thành "rỗng trung thực" giả, BFF
 // /api/thong-bao trả 200 groupCount/inboxCount=0 thay vì 502.
 describe('dot-2196 web-base-hosp notice SUCCESS payload fail-closed (partial-fix149)', () => {
-  const group = { GroupTag: 'ZKNotice01', GroupName: 'Tin nhan to kiem soat benh an', AppId: 'MRQC' };
-  const item = { GroupTag: 'ZKNotice01', GroupName: 'Tin nhan to kiem soat benh an', Title: null };
+  // dot-2221: fixture đủ field [Required] theo schema mới.
+  const group = {
+    Id: 'g1',
+    GroupTag: 'ZKNotice01',
+    GroupName: 'Tin nhan to kiem soat benh an',
+    GroupYwlx: 0,
+    NoticeRange: 2,
+    AppId: 'MRQC',
+    OrganizeId: 'org-1',
+    CreateTime: '2023-11-30 21:33:46.497',
+    zt: '1',
+  };
+  const item = {
+    GroupTag: 'ZKNotice01',
+    GroupName: 'Tin nhan to kiem soat benh an',
+    Title: null,
+    SendFrom: '000000',
+    Recipient: '000001',
+    NoticeStu: 0,
+    CreateTime: '2023-11-30 21:33:46.497',
+  };
 
   it('schema typedRows không còn nullable: SUCCESS Data=null/không-mảng bị chặn', () => {
     expect(typedRows(NoticeGroupSchema).safeParse(null).success).toBe(false);

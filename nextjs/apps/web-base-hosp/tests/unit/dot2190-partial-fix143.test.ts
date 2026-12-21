@@ -86,8 +86,12 @@ describe('dot-2190 typedRows strict + PageData invariant (web-base-hosp)', () =>
         expect(rows.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
       }
     }
-    for (const schema of [NoticeGroupSchema, NoticeItemSchema]) {
-      const rows = typedRows(schema).nullable();
+    // dot-2221: 2 schema notice khác output type (field bắt buộc
+    // khác nhau) nên không gộp union vào typedRows được nữa.
+    for (const rows of [
+      typedRows(NoticeGroupSchema).nullable(),
+      typedRows(NoticeItemSchema).nullable(),
+    ]) {
       expect(rows.parse(null)).toBeNull();
       expect(rows.parse([])).toEqual([]);
       expect(rows.safeParse([{}, null]).success).toBe(false);

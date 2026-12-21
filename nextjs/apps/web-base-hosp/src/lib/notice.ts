@@ -32,19 +32,38 @@ const optStr = z
         ? String(v)
         : null,
   );
-// dot-2075: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
-// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
-// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
-const optNum = z
-  .unknown()
-  .optional()
-  .transform((v): number | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'number' && Number.isFinite(v)
-        ? v
-        : null,
-  );
+// dot-2221 (verify213 partial-fix173, đóng residual field-level
+// optStr/optNum của cụm notice): đối chiếu spec .NET trực tiếp —
+// - GetNoticeGroup -> List<MsgNoticeGroupVO> (MsgQueueController.cs),
+//   NoticeGroupQuery = GetByWhereWithAttr(MsgNoticeGroupEntity) ->
+//   Adapt<List<VO>>. MsgNoticeGroupVO: [Required] string Id (PK)/
+//   GroupTag/GroupName, [Required] int GroupYwlx/NoticeRange;
+//   kế thừa IEntity: [Required] string OrganizeId/zt, [Required]
+//   DateTime CreateTime (JSON luôn chuỗi không trắng). GroupDesc/
+//   DefaultTitle/AppId là string? nullable -> giữ optStr (null hợp
+//   lệ, sai kiểu thành null như dot-2075).
+// - NoticeQuery -> List<MsgNoticeQueueQueryRspoVO> qua SQL select
+//   tường minh (MsgQueueDmnService.cs:514-515): b.GroupTag/
+//   b.GroupName ([Required] ở group entity), SendFrom/Recipient
+//   ([Required] string ở MsgNoticeQueueEntity), NoticeStu (int
+//   non-nullable), b.CreateTime (DateTime IEntity). Title/Content
+//   string? nullable; Id/NoticeId/SendFromName/RecipientName/
+//   AppId/AppName/zt KHÔNG được select nên null/thiếu là hợp lệ
+//   -> giữ optStr/looseStr cho các field đó.
+// Trước đây field [Required]/non-nullable qua optStr/optNum/
+// looseStr: thiếu/null/trắng/sai kiểu (bool/object/mảng/Infinity/
+// NaN/chuỗi-số) bị nuốt thành null, số ở field string bị ép thành
+// chuỗi giả, số lẻ ở field int lọt qua — BFF trả 200 dòng thiếu
+// định danh/trạng thái giả. Nay reqStr/reqInt fail-closed ở schema
+// (ApiClient ném -> route /api/thong-bao trả 502 tường minh);
+// rỗng thật vẫn là FAIL 40004 -> [] ở getNoticeGroups/Inbox,
+// không qua schema dòng. CreateTime chỉ kiểm chuỗi không trắng,
+// chưa kiểm format ngày (vendor serialize "yyyy-MM-dd HH:mm:ss.fff"
+// theo probe thật, không khóa format ở vòng này).
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+const reqInt = z.number().int().min(-2147483648).max(2147483647);
 // dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
 // thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
 // hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
@@ -64,17 +83,17 @@ const looseStr = z
 
 export const NoticeGroupSchema = z
   .object({
-    Id: optStr,
-    GroupTag: optStr,
-    GroupName: optStr,
+    Id: reqStr,
+    GroupTag: reqStr,
+    GroupName: reqStr,
     GroupDesc: optStr,
-    GroupYwlx: optNum,
-    NoticeRange: optNum,
+    GroupYwlx: reqInt,
+    NoticeRange: reqInt,
     DefaultTitle: optStr,
     AppId: optStr,
-    OrganizeId: optStr,
-    CreateTime: optStr,
-    zt: looseStr,
+    OrganizeId: reqStr,
+    CreateTime: reqStr,
+    zt: reqStr,
   })
   .passthrough();
 export type NoticeGroup = z.infer<typeof NoticeGroupSchema>;
@@ -83,18 +102,18 @@ export const NoticeItemSchema = z
   .object({
     Id: optStr,
     NoticeId: optStr,
-    GroupTag: optStr,
-    GroupName: optStr,
+    GroupTag: reqStr,
+    GroupName: reqStr,
     Title: optStr,
     Content: optStr,
-    SendFrom: optStr,
+    SendFrom: reqStr,
     SendFromName: optStr,
-    Recipient: optStr,
+    Recipient: reqStr,
     RecipientName: optStr,
-    NoticeStu: optNum,
+    NoticeStu: reqInt,
     AppId: optStr,
     AppName: optStr,
-    CreateTime: optStr,
+    CreateTime: reqStr,
     zt: looseStr,
   })
   .passthrough();
@@ -166,7 +185,12 @@ export interface NoticeSummary {
   groupAppIds: string[];
 }
 
-export function summarizeNotice(groups: NoticeGroup[], inbox: NoticeItem[]): NoticeSummary {
+// dot-2221: chỉ đọc AppId + độ dài mảng — Pick thay vì cả row
+// (field bắt buộc của schema không liên quan tới tóm tắt này).
+export function summarizeNotice(
+  groups: Array<Pick<NoticeGroup, 'AppId'>>,
+  inbox: Array<Pick<NoticeItem, 'AppId'>>,
+): NoticeSummary {
   const appIds: string[] = [];
   for (const g of groups) {
     const app = g.AppId?.trim();
