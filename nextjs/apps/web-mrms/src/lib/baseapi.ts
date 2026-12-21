@@ -60,13 +60,14 @@ import type { OperatorModel } from '@his-next/shared-types';
 // GetDrugFormulationUsageList List<DrugFormulationUsageVO> (cs:174),
 // OrgList List<SysOrgVo> (OrgServiceController.cs:41),
 // GetsysDepartList List<SysDepartmentEntity> (cs:75; caller
-// catalog-api DepartmentSchema strict từ dot-2290), GetSysUserPage rows
+// catalog-api DepartmentSchema strict từ dot-2290, field-level
+// dot-2299), GetSysUserPage rows
 // List<SysUserVO> (SysUserController.cs:28). Phần tử luôn là object
 // entity/VO dựng từ query service/Adapt, không bao giờ
 // null/số/chuỗi/mảng/bool; field danh tính bắt buộc theo rowSchema
 // hiện có (DrugUsage yfId/yfCode/yfmc, SysDepartment id, SysUserVO
-// id/topOrganizeId/account) còn SysOrgVo/DrugFormulationUsageVO/
-// Department mọi field nullable/optional qua guard cũ nên dòng hợp
+// id/topOrganizeId/account) còn SysOrgVo/DrugFormulationUsageVO
+// mọi field nullable/optional qua guard cũ nên dòng hợp
 // lệ không trượt. Lọc lặng biến payload lệch spec thành danh sách
 // thiếu dòng giả thành công. Nay fail-closed: dòng rác ném lỗi để
 // caller hiện lỗi tường minh (trang chủ/connection-status
@@ -74,8 +75,9 @@ import type { OperatorModel } from '@his-next/shared-types';
 // danh-muc/khoa lỗi thay khoa thiếu). Rỗng thật [] giữ nguyên;
 // riêng GetSysUserPage rows .nullable()/.optional() còn sót ở caller
 // đã đóng ở dot-2278 (SysUserSvcPageSchema dưới đây), catalog
-// Department .nullable() đã đóng ở dot-2290; không siết tầng field
-// ngoài rowSchema.
+// Department .nullable() đã đóng ở dot-2290 + field-level
+// dot-2299; đường svc SysDepartmentRowsSchema (shared-types) dưới
+// đây chưa siết field-level ngoài id — residual riêng.
 export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
 // dot-2238: riêng menu, CẢ HAI endpoint MRMS dùng đều trả

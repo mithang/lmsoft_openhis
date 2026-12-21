@@ -21,10 +21,11 @@ const ORG_DEMO = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 const ORG_OTHER = '77b15b1e-d867-4317-b65b-7c534920d4ff';
 const TOP_ORG = 'd8ee85f8-d8d1-4b5c-bd9e-1761f44242d8';
 
+// dot-2299: Department field NOT NULL bat buoc trong type.
 const DEPT_FIXTURE: Department[] = [
-  { code: 'KS01', name: 'Khoa Noi', py: 'NK', organizeId: ORG_DEMO, topOrganizeId: TOP_ORG, ybksbm: 'A01', zxks: '1', zlks: '1', mzzybz: 0, yjbz: false, zt: '1' },
-  { code: 'KS04', name: 'Khoa Phu san', py: 'FK', organizeId: ORG_DEMO, topOrganizeId: TOP_ORG, ybksbm: 'A05.01', zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, zt: '1' },
-  { code: '0001', name: 'Nha thuoc chi nhanh Minyang', py: 'MY', organizeId: ORG_OTHER, topOrganizeId: TOP_ORG, zt: '1' },
+  { id: 'dept-ks01', code: 'KS01', name: 'Khoa Noi', py: 'NK', organizeId: ORG_DEMO, topOrganizeId: TOP_ORG, ybksbm: 'A01', zxks: '1', zlks: '1', mzzybz: 0, yjbz: false, zt: '1' },
+  { id: 'dept-ks04', code: 'KS04', name: 'Khoa Phu san', py: 'FK', organizeId: ORG_DEMO, topOrganizeId: TOP_ORG, ybksbm: 'A05.01', zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, zt: '1' },
+  { id: 'dept-0001', code: '0001', name: 'Nha thuoc chi nhanh Minyang', py: 'MY', organizeId: ORG_OTHER, topOrganizeId: TOP_ORG, mzzybz: 0, yjbz: false, zt: '1' },
 ];
 
 describe('catalog khoa — lọc org (dot-118 #129)', () => {
@@ -97,7 +98,8 @@ describe('catalog khoa — tìm kiếm + sắp xếp', () => {
     });
     expect(parsed.code).toBe('KS04');
     expect(parsed.ybksbm).toBe('A05.01');
-    expect(DepartmentSchema.parse({ code: null, name: null }).code).toBeNull();
+    // dot-2299: code/name NOT NULL — null fail-closed (test dot2299).
+    expect(DepartmentSchema.safeParse({ code: null, name: null }).success).toBe(false);
   });
 });
 

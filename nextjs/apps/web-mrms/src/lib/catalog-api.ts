@@ -90,7 +90,8 @@ export async function getDepartList(organizeId: string): Promise<Department[]> {
   // nullable/fallback-rỗng cũ: Data null/thiếu/không mảng/dòng rác kèm
   // SUCCESS là lệch spec → lỗi tường minh (route danh-muc/khoa 502) thay
   // danh sách khoa rỗng giả; [] rỗng thật, lọc org, FAIL/401 giữ nguyên.
-  // Không siết field-level ngoài DepartmentSchema hiện có.
+  // Field-level siết tiếp ở dot-2299 (partial-fix251, xem
+  // DepartmentSchema trong catalog.ts) — dòng {} nay fail-closed.
   // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
   return baseClient().post<Department[]>(
     '/api/organize/GetsysDepartList',

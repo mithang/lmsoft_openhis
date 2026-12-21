@@ -38,15 +38,22 @@ describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () 
     const depts = baseApiTypedRows(DepartmentSchema);
     expect(depts.safeParse(null).success).toBe(false);
     expect(depts.parse([])).toEqual([]);
-    expect(depts.parse([{ code: 'KS01', name: 'Khoa' }, {}]))
-      .toEqual([expect.objectContaining({ code: 'KS01' }), expect.anything()]);
+    // dot-2299: dong khoa phai du field NOT NULL; {} fail-closed.
+    const goodDept = {
+      id: 'dept-1', code: 'KS01', name: 'Khoa', organizeId: 'org-1',
+      topOrganizeId: 'top-1', zt: '1', mzzybz: 0, yjbz: false,
+    };
+    expect(depts.parse([goodDept]))
+      .toEqual([expect.objectContaining({ code: 'KS01' })]);
+    expect(depts.safeParse([goodDept, {}]).success).toBe(false);
     for (const junk of [null, true, 5, 'x', [1]]) {
-      expect(depts.safeParse([{ code: 'KS01' }, junk]).success).toBe(false);
+      expect(depts.safeParse([goodDept, junk]).success).toBe(false);
     }
   });
   it('rong giu rong, khong phai mang / 0 dong hop le fail-closed', () => {
-    for (const schema of [ChargeItemSchema, DepartmentSchema]) {
-      const rows = typedRows(schema);
+    // dot-2299: tach hai schema (field bat buoc lam union khong
+    // con suy luan chung duoc o typedRows generic).
+    for (const rows of [typedRows(ChargeItemSchema), typedRows(DepartmentSchema)]) {
       expect(rows.parse([])).toEqual([]);
       expect(rows.safeParse([{}, null]).success).toBe(false);
       for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x']]) {
@@ -54,9 +61,9 @@ describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () 
       }
     }
     // dot-2297: ChargeItem {} fail-closed (field [Required]);
-    // Department {} van qua (chua spec/probe field-level rieng).
+    // dot-2299: Department {} cung fail-closed (field NOT NULL).
     expect(typedRows(ChargeItemSchema).safeParse([{}]).success).toBe(false);
-    expect(typedRows(DepartmentSchema).parse([{}])).toHaveLength(1);
+    expect(typedRows(DepartmentSchema).safeParse([{}]).success).toBe(false);
   });
   it('typedRows strict z.array(rowSchema) (dot-2246), catalog giu baseApiTypedRows', () => {
     const manage = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
