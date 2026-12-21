@@ -49,8 +49,14 @@ describe('dot-2264 web-emr catalog Data=null fail-closed (verify256)', () => {
   });
 
   it('dòng thật + field nullable hợp lệ giữ nguyên, dòng rác fail-closed', () => {
-    expect(baseApiTypedRows(DepartSchema).parse([{ code: 'KS01', name: 'Khoa', zt: null }]))
-      .toEqual([expect.objectContaining({ code: 'KS01', zt: null })]);
+    // dot-2317: zt cot NOT NULL nen zt:null fail-closed (xem
+    // dot2317); fixture du field NOT NULL, nullable null giu.
+    expect(baseApiTypedRows(DepartSchema).parse([{
+      id: 'd1', code: 'KS01', name: 'Khoa', organizeId: 'o1',
+      topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: false,
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
+      parentId: null, px: null,
+    }])).toEqual([expect.objectContaining({ code: 'KS01', zt: '1', px: null })]);
     expect(baseApiTypedRows(NationSchema).parse([{ mzCode: '01', mzmc: null }]))
       .toEqual([expect.objectContaining({ mzCode: '01', mzmc: null })]);
     expect(baseApiTypedRows(PatiAreaSchema).parse([{ bqCode: 'B1', bqmc: 'Khu 1' }]))

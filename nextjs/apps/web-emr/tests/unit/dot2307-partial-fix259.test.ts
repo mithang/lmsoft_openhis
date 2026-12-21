@@ -13,8 +13,8 @@ import { SysDepartmentRowsSchema } from '@/lib/baseapi';
 // (cs:22-25) -> FindAllWithAttr không lọc zt/OrganizeId (keyword
 // bị bỏ qua), Data=List<SysDepartmentEntity> đầy đủ field
 // (không subset). Đường catalog DepartSchema (optStr/loose)
-// trong chính web-emr còn lỏng hơn là residual riêng, không
-// chạm vòng này. Entity SysDepartmentEntity.cs không
+// trong chính web-emr còn lỏng hơn là residual riêng của vòng
+// này, đã đóng ở dot-2317. Entity SysDepartmentEntity.cs không
 // [Required]: Id/OrganizeId/TopOrganizeId/Name/Code/zt String
 // non-nullable (cs:16,21,26,36,41,86), mzzybz Int32 (cs:51),
 // yjbz Boolean (cs:56); ParentId/py/zxks/ybksbm/zlks String

@@ -21,6 +21,10 @@ const departDemo = {
   py: 'FK',
   mzzybz: 0,
   yjbz: true,
+  // dot-2317: creatorCode/createTime NOT NULL entity (probe
+  // Sys_Department 0/18 null) — fixture du field theo spec.
+  creatorCode: '000000',
+  createTime: '2024-03-28T15:11:22.477',
   px: null,
   zt: '1',
   zxks: '1',

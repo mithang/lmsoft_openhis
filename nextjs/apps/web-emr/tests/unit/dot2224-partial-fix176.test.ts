@@ -50,7 +50,12 @@ describe('dot-2224 web-emr baseApiTypedRows fail-closed (partial-fix176)', () =>
         parentId: null,
       }],
       [SysUserVORowsSchema, { id: 'u1', topOrganizeId: 'o1', account: '000000' }],
-      [baseApiTypedRows(DepartSchema), { code: 'KS01', name: 'Khoa' }],
+      // dot-2317: fixture khoa du field NOT NULL theo spec.
+      [baseApiTypedRows(DepartSchema), {
+        id: 'd1', code: 'KS01', name: 'Khoa', organizeId: 'o1',
+        topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: false,
+        creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
+      }],
       [baseApiTypedRows(NationSchema), { mzCode: '01', mzmc: 'Kinh' }],
       [baseApiTypedRows(NationalitySchema), { gjCode: 'VN', gjmc: 'Viet Nam' }],
       [baseApiTypedRows(StaffDutySchema), { staffGh: '000000', dutyCode: 'BS' }],
