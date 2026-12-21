@@ -521,8 +521,11 @@ export function BasyReport({ data }: { data: Row }) {
   const fee = asRow(data.fee);
   const diag = asRows(data.diag);
   const op = asRows(data.op);
-  // Payload phẳng (không có main) vẫn render như cũ để không mất dữ liệu.
-  const flat = main ? null : data;
+  // Payload phẳng thật (không khóa main/diag/op/fee) vẫn render như
+  // cũ; shape BASY có main null hợp lệ (dot-2268) không coi là phẳng
+  // để tránh render trùng diag/op ở mục lồng.
+  const hasBasyShape = ['main', 'diag', 'op', 'fee'].some((k) => k in data);
+  const flat = hasBasyShape ? null : data;
   // dot-1356: mục lồng hiện key ở h3 — key thuộc denylist dot-1344
   // (nhạy cảm/kỹ thuật/credential) không render cả mục.
   const nested = flat
@@ -565,6 +568,12 @@ export function ReportView({ initialZyh }: { initialZyh: string }) {
   const [applied, setApplied] = useState(initialZyh || DEFAULT_ZYH);
   const { res, loading } = useBff(`/api/emr/home?action=basy-report&zyh=${encodeURIComponent(applied)}`);
   const data = (res?.data as Row | null) ?? null;
+  // dot-2268: SUCCESS luôn {main,diag,op,fee} nhưng main/fee null +
+  // diag/op [] là chưa có dữ liệu trang bìa thật, hiện rỗng trung
+  // thực thay khung báo cáo trống.
+  const hasBasy = !!data && (data.main != null || data.fee != null
+    || (Array.isArray(data.diag) && data.diag.length > 0)
+    || (Array.isArray(data.op) && data.op.length > 0));
   return (
     <>
       <form className="mt-4 flex flex-wrap items-end gap-2 print:hidden" onSubmit={(e) => { e.preventDefault(); setApplied(zyh.trim()); }}>
@@ -574,9 +583,9 @@ export function ReportView({ initialZyh }: { initialZyh: string }) {
           In trang bìa
         </button>
       </form>
-      <State loading={loading} res={res} hasData={!!data}
+      <State loading={loading} res={res} hasData={hasBasy}
         emptyText="Bệnh nhân chưa có dữ liệu trang bìa BASY để báo cáo." />
-      {data && <BasyReport data={data} />}
+      {data && hasBasy && <BasyReport data={data} />}
       <LimitNote>
         Báo cáo dựng từ dữ liệu gốc (trang bìa + chẩn đoán + phẫu thuật) ngay trên cổng —
         SSRS ngoài của bản gốc không có trong contract, bố cục in là bản web tương đương nội dung.

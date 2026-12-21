@@ -268,6 +268,52 @@ export const EmrPatientFeeSchema = z.custom<PatientFeeData>(isPatientFeeData, {
   message: 'Dữ liệu phí bệnh nhân trả về không đúng định dạng',
 });
 
+/**
+ * dot-2268: rà spec .NET trực tiếp 6 endpoint còn dùng row()
+ * nullable chung, tách schema theo endpoint (bỏ row() hẳn):
+ * - GetNursingForm (EmrController.Clinical.cs:117-133): FindEntity
+ *   null -> throw FailedException, SUCCESS luôn entity object.
+ * - GetMainRecord (Clinical.cs:281-292, Next chỉ gửi zyh):
+ *   GetMainRecordbybrjbxx (MRHomePageDmnService.cs:158-300) không
+ *   thấy bệnh nhân -> throw (292), còn lại BasyVO object; null
+ *   SUCCESS không phải rỗng thiết kế (chỉ còn qua usp_getbrxx
+ *   FirstOrDefault 154 trả 0 dòng dù mr_basy có dòng — bất nhất
+ *   dữ liệu, fail-closed tường minh thay "chưa có trang bìa" giả).
+ * - GetSettlement (Clinical.cs:334-340): SettlementQuery
+ *   (MRHomePageDmnService.cs:1466-1482) IList<PatZDListVO>
+ *   FindList=ToList (EmrServiceBase.cs:24-33) — MẢNG, rỗng thật
+ *   [] khi chưa quyết toán; row() record cũ làm mảng thật fail
+ *   zod thành 502 luôn, nay đúng shape mảng như rows().
+ * - GetBasyReportData (Clinical.cs:408-423): resp.data luôn
+ *   anonymous {main,diag,op,fee}; main nullable vì controller tự
+ *   guard main!=null (415), diag/op IList FindList
+ *   (MRHomePageDmnService.cs:409/429, rỗng thật []), fee
+ *   GetMainRecordZyFee FirstOrDefault (302-314) null khi chưa
+ *   quyết toán jszt=1. Serialize mặc định ApiControllerBase.cs:166
+ *   (không IgnoreNull) nên thiếu khóa là lệch spec.
+ * - GetOutpatientPat (EmrController.Admin.cs:529-535) +
+ *   GetInpatInfo (Clinical.cs:617-623): service FirstOrDefault
+ *   (OutpatientDmnService.cs:79-101, CommonDmnService.cs:762-779),
+ *   không throw khi không thấy — null là rỗng thật hợp lệ, GIỮ
+ *   nullable và khóa bằng test dot2268.
+ * Không siết field-level trong object (chưa có [Required] chứng
+ * minh); {} vẫn qua ở các schema object.
+ */
+export const EmrNursingFormSchema = EmrRowSchema;
+export const EmrOutpatientPatSchema = EmrRowSchema.nullable();
+export const EmrMainRecordSchema = EmrRowSchema;
+export const EmrSettlementSchema = EmrRowsSchema;
+export const EmrBasyReportSchema = z
+  .object({
+    main: EmrRowSchema.nullable(),
+    diag: pagedRows,
+    op: pagedRows,
+    fee: EmrRowSchema.nullable(),
+  })
+  .passthrough();
+export type EmrBasyReport = z.infer<typeof EmrBasyReportSchema>;
+export const EmrInpatInfoSchema = EmrRowSchema.nullable();
+
 /** Kết quả ghi: bool/chuỗi/object (vd CreateRecord → {blid}) — chuẩn hóa {result}. */
 export const EmrAckSchema = z
   .union([z.boolean(), z.string(), z.number(), EmrRowSchema, z.null()])
@@ -376,8 +422,6 @@ const paged = (name: string, payload: Record<string, unknown>, ctx: EmrCallConte
   callEmr(name, payload, ctx, EmrPagedSchema);
 const rows = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
   callEmr(name, payload, ctx, EmrRowsSchema);
-const row = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
-  callEmr(name, payload, ctx, EmrRowSchema.nullable());
 const ack = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
   callEmr(name, payload, ctx, EmrAckSchema);
 
@@ -429,7 +473,7 @@ export interface NursingGridQuery {
 }
 export const getNursingGrid = (q: NursingGridQuery, ctx: EmrCallContext) => paged('GetNursingGrid', { ...q }, ctx);
 export const getNursingForm = (hllx: string, keyValue: string, ctx: EmrCallContext) =>
-  row('GetNursingForm', { hllx, keyValue }, ctx);
+  callEmr('GetNursingForm', { hllx, keyValue }, ctx, EmrNursingFormSchema);
 // dot-1407: GetSrlScl backend trả object {srl:[...], scl:[...]}, không
 // phải mảng — parse bằng schema object, schema mảng cũ luôn fail zod.
 // dot-2204: schema riêng EmrSrlSclSchema fail-closed cả 2 nhánh.
@@ -471,14 +515,16 @@ export const getBlysGrid = (keyword: string, page: number, rowsPerPage: number, 
 
 export const getOutpatientList = (mjzbz: string, keyword: string, page: number, rowsPerPage: number, ctx: EmrCallContext) =>
   paged('GetOutpatientList', { mjzbz, keyword, page, rows: rowsPerPage }, ctx);
-export const getOutpatientPat = (mzh: string, ctx: EmrCallContext) => row('GetOutpatientPat', { mzh }, ctx);
+export const getOutpatientPat = (mzh: string, ctx: EmrCallContext) =>
+  callEmr('GetOutpatientPat', { mzh }, ctx, EmrOutpatientPatSchema);
 
 export interface HomePageListQuery {
   cyksrq?: string; cyjsrq?: string; bazt?: string; keyword?: string; cyts?: string;
   page?: number; rows?: number;
 }
 export const getHomePageList = (q: HomePageListQuery, ctx: EmrCallContext) => paged('GetHomePageList', { ...q }, ctx);
-export const getMainRecord = (zyh: string, ctx: EmrCallContext) => row('GetMainRecord', { zyh }, ctx);
+export const getMainRecord = (zyh: string, ctx: EmrCallContext) =>
+  callEmr('GetMainRecord', { zyh }, ctx, EmrMainRecordSchema);
 // dot-2220: GetHomeDiag/GetHomeOp backend trả
 // {rows=list,page=1,records=list.Count,total=1} (EmrController.
 // Clinical), không phải mảng thuần — rows() cũ parse mảng luôn
@@ -486,7 +532,8 @@ export const getMainRecord = (zyh: string, ctx: EmrCallContext) => row('GetMainR
 // đúng shape gốc; total=1 là tổng số trang như Pagination.total.
 export const getHomeDiag = (bah: string, zyh: string, ctx: EmrCallContext) => paged('GetHomeDiag', { bah, zyh }, ctx);
 export const getHomeOp = (bah: string, zyh: string, ctx: EmrCallContext) => paged('GetHomeOp', { bah, zyh }, ctx);
-export const getSettlement = (zyh: string, ctx: EmrCallContext) => row('GetSettlement', { zyh }, ctx);
+export const getSettlement = (zyh: string, ctx: EmrCallContext) =>
+  callEmr('GetSettlement', { zyh }, ctx, EmrSettlementSchema);
 /** dot-160: phí chi tiết khoản mục (GetFormJsonFee gốc) + phí BHYT/quyết toán Sett. */
 export const getPatientFeeDetail = (zyh: string, ctx: EmrCallContext) =>
   callEmr('GetPatientFeeDetail', { zyh }, ctx, EmrPatientFeeSchema);
@@ -495,7 +542,8 @@ export const getPatientInsuranceFee = (zyh: string, ctx: EmrCallContext) =>
 
 export const getTemplateDuty = (blmbId: string, ctx: EmrCallContext) => rows('GetTemplateDuty', { blmbId }, ctx);
 /** Dữ liệu trang bìa+chẩn đoán+phẫu thuật để Next tự render (SSRS ngoài không có). */
-export const getBasyReportData = (zyh: string, ctx: EmrCallContext) => row('GetBasyReportData', { zyh }, ctx);
+export const getBasyReportData = (zyh: string, ctx: EmrCallContext) =>
+  callEmr('GetBasyReportData', { zyh }, ctx, EmrBasyReportSchema);
 
 /* ---------------- Ghi (đảo ngược được) ---------------- */
 
@@ -606,6 +654,6 @@ export const getPrintCqyz = (zyh: string, isSign: string, ctx: EmrCallContext) =
 export const getPrintLsyz = (zyh: string, isSign: string, ctx: EmrCallContext) =>
   rows('GetPrintLsyz', { zyh, isSign }, ctx);
 export const getInpatInfo = (zyh: string, ctx: EmrCallContext) =>
-  row('GetInpatInfo', { zyh }, ctx);
+  callEmr('GetInpatInfo', { zyh }, ctx, EmrInpatInfoSchema);
 export const getPrintHljl = (zyh: string, hljb: string, ctx: EmrCallContext) =>
   rows('GetPrintHljl', { zyh, hljb }, ctx);
