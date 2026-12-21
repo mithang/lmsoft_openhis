@@ -64,6 +64,31 @@ const btnCls =
 const btnGhostCls =
   'inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50';
 
+/**
+ * dot-2146 (partial-fix100, mau objectRows mrqc dot-2145): callBff
+ * truoc day chi kiem Array.isArray(json.data) roi cast tran Row[],
+ * data khong phai mang thanh [] (rong gia: "chua co don" khi BFF/
+ * upstream sai shape) va dong null/so/chuoi/bool/mang long vo render
+ * pick()/fmt() (r[k] tren null) hoac dem thanh dong that. Spec doi
+ * chieu: 6 action doc Sett.API OutpatientPharmacyService deu qua
+ * Q() List<Dictionary<string,object>> nen data hop le luon la mang
+ * dong object; BFF route tra nguyen data do. Nay loc cung chuan:
+ * giu dong object that nguyen thu tu, bo dong rac; khong phai mang
+ * hoac co dong ma 0 dong object -> null de caller bao loi tai thay
+ * vi rong gia; mang rong that giu []. Rieng Updatefyzt la ghi
+ * (backend hien FAIL chua phe duyet, ack tuong lai chua co spec
+ * mang) nen giu khoan dung cu: ack khong phai mang -> [], khong
+ * bien ghi thanh cong thanh loi gia; mang ack van loc dong rac.
+ */
+export function outpatientPharmacyRows(data: unknown, action: string): Row[] | null {
+  if (!Array.isArray(data)) return action === 'Updatefyzt' ? [] : null;
+  const rows = data.filter(
+    (r): r is Row => r !== null && typeof r === 'object' && !Array.isArray(r),
+  );
+  if (action === 'Updatefyzt') return rows;
+  return data.length > 0 && rows.length === 0 ? null : rows;
+}
+
 async function callBff(action: string, params: Record<string, unknown>): Promise<Row[]> {
   const res = await fetch('/api/pds/outpatient-pharmacy', {
     method: 'POST',
@@ -77,7 +102,9 @@ async function callBff(action: string, params: Record<string, unknown>): Promise
     const code = json?.code ? ` (${json.code})` : '';
     throw new Error(`${typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Máy chủ trả HTTP ${res.status}`}${code}`);
   }
-  return Array.isArray(json.data) ? (json.data as Row[]) : [];
+  const rows = outpatientPharmacyRows(json.data, action);
+  if (rows === null) throw new Error('Dữ liệu phát thuốc trả về không đúng định dạng');
+  return rows;
 }
 
 function DataTable({
