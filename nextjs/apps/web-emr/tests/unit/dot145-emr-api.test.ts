@@ -75,9 +75,11 @@ describe('dot-145 — schema parse dữ liệu EMR.API', () => {
   });
 
   it('content html/meta hợp lệ giữ nguyên; html null fail-closed (dot-2267)', () => {
-    const parsed = EmrRecordContentSchema.parse({ html: '<p>x</p>', meta: { blid: 'b1' } });
+    // dot-2269: meta du 22 khoa MetaOf
+    const meta = { id: 'r1', blid: 'b1', zyh: '01000', blmc: null, blbt: null, bllx: '1', mbId: null, blzt: 0, blrq: null, ysgh: null, ysxm: null, parentId: null, isParent: 0, planStu: null, doctype: 'html', creatorCode: '000000', createTime: '2026-12-15T10:00:00', lastModifierCode: null, lastModifyTime: null, blxtmc_yj: null, isLock: null, lockUserCode: null };
+    const parsed = EmrRecordContentSchema.parse({ html: '<p>x</p>', meta });
     expect(parsed.html).toBe('<p>x</p>');
-    expect(parsed.meta).toEqual({ blid: 'b1' });
+    expect(parsed.meta).toEqual(meta);
     expect(EmrRecordContentSchema.safeParse({ html: null, meta: { blid: 'b1' } }).success).toBe(false);
   });
 
