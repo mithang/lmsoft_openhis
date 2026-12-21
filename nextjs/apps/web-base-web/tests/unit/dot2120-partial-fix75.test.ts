@@ -56,8 +56,10 @@ describe('dot-2120/2239/2245 web-base-web typed rows: manage + catalog BaseAPI f
     expect(MedicinePageSchema.parse({ rows: [], total: 0 }).rows).toEqual([]);
   });
   it('SysItem: dong that + items nullable giu nguyen, thieu type/items rac fail-closed', () => {
-    const groups = baseApiTypedRows(SysItemSchema).nullable();
-    expect(groups.parse(null)).toBeNull();
+    // dot-2282: top-level null lech spec (GetItemDetailsList List
+    // SUCCESS vo dieu kien) -> fail; items nullable long giu nguyen.
+    const groups = baseApiTypedRows(SysItemSchema);
+    expect(groups.safeParse(null).success).toBe(false);
     expect(groups.parse([])).toEqual([]);
     expect(groups.parse([
       { type: 'DoctorTitle', items: [{ name: 'BS', code: '1' }] },
@@ -89,8 +91,10 @@ describe('dot-2120/2239/2245 web-base-web typed rows: manage + catalog BaseAPI f
   });
   it('catalog schema qua baseApiTypedRows: rong/object that giu, dong rac fail-closed', () => {
     for (const schema of CATALOG_ROW_SCHEMAS) {
-      const rows = baseApiTypedRows(schema).nullable();
-      expect(rows.parse(null)).toBeNull();
+      // dot-2282: fetchCatalog bo .nullable() — Data=null+SUCCESS
+      // lech spec 13 endpoint List, khong con rong gia.
+      const rows = baseApiTypedRows(schema);
+      expect(rows.safeParse(null).success).toBe(false);
       expect(rows.parse([])).toEqual([]);
       expect(rows.parse([{}])).toHaveLength(1);
       for (const bad of [undefined, {}, 'x', 5, [null, 5, 'x'], [{}, null]]) {
@@ -103,6 +107,8 @@ describe('dot-2120/2239/2245 web-base-web typed rows: manage + catalog BaseAPI f
     expect(manage).toContain('return z.array(rowSchema);');
     expect(manage).not.toContain('flatMap');
     const catalog = readFileSync(join(process.cwd(), 'src/lib/catalog.ts'), 'utf8');
-    expect(catalog).toContain('baseApiTypedRows(rowSchema).nullable()');
+    expect(catalog).toContain('baseApiTypedRows(rowSchema),');
+    expect(catalog).not.toContain('baseApiTypedRows(rowSchema).nullable()');
+    expect(catalog).not.toContain('rows ?? []');
   });
 });
