@@ -252,34 +252,50 @@ export interface ParityGrid<T = Record<string, unknown>> {
   records: number;
 }
 
-// dot-2111: total/page/records gốc là int (Pagination.cs: records
-// tổng bản ghi, total tổng trang/Count, page trang hiện tại) —
-// typeof number trần nhận âm/lẻ/Infinity (JSON 1e999)/1e21 thành
-// tổng/trang giả, records nhỏ hơn số dòng thật thành tổng giả,
-// dòng null/chuỗi/mảng lồng crash render (mẫu emr/herp dot-2108,
-// mrms parityTotalOf dot-2108). Hỏng lùi số dòng object thật/trang 1;
-// giá trị nguyên hợp lệ giữ nguyên.
-const gridCount = (v: unknown, min: number): number | null =>
-  typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
-const objectRows = <T>(v: unknown): T[] =>
-  Array.isArray(v)
-    ? (v.filter((r) => !!r && typeof r === 'object' && !Array.isArray(r)) as T[])
-    : [];
+/**
+ * dot-2179 (partial-fix132, verify172): bỏ lọc lặng/fallback/Math.max
+ * của dot-2111, fail-closed theo spec trực tiếp OR.API (callParity chỉ
+ * stripSensitive, không đổi kiểu; caller thật duy nhất là dashboard):
+ * - OpArrangement/GetGridList: data = { rows: IList<ArrangeListVO>,
+ *   total: list.Count, page: 1, records: list.Count } — total/records
+ *   int >= 0, page int >= 1, records >= rows.length và records = 0
+ *   <=> total = 0 (rỗng thật 0/0; bất biến này cũng đúng Pagination.cs
+ *   nên lưới phân trang/trang vượt cuối rows rỗng records > 0 vẫn giữ).
+ * - ORPatient/ORPatList: data = IList<RegistrationListVO> mảng trần.
+ * Trước đây data null/mảng/chuỗi, rows thiếu/không phải mảng, dòng rác
+ * bị lọc, total/page/records hỏng lùi fallback, records < rows.length
+ * nâng bằng Math.max đều bị nuốt thành lưới rỗng/thiếu/tổng giả (đếm
+ * ca hôm nay/lịch sắp xếp trên dashboard). Lệch spec -> ném lỗi tường
+ * minh để caller hiện ErrorState (mẫu mrms-api dot-2178); rỗng thật
+ * giữ nguyên.
+ */
+const badGrid = () => new Error('Dữ liệu lưới trả về không đúng định dạng');
+const objectRows = <T>(v: unknown): T[] => {
+  if (!Array.isArray(v)) throw badGrid();
+  for (const row of v) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) throw badGrid();
+  }
+  return v as T[];
+};
 
 export function normalizeGrid<T = Record<string, unknown>>(data: unknown): ParityGrid<T> {
-  const d = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as {
-    rows?: unknown; total?: unknown; page?: unknown; records?: unknown;
-  };
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw badGrid();
+  const d = data as { rows?: unknown; total?: unknown; page?: unknown; records?: unknown };
   const rows = objectRows<T>(d.rows);
-  return {
-    rows,
-    total: gridCount(d.total, 0) ?? rows.length,
-    page: gridCount(d.page, 1) ?? 1,
-    records: Math.max(gridCount(d.records, 0) ?? rows.length, rows.length),
+  const count = (v: unknown, min: number): number => {
+    if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min) throw badGrid();
+    return v;
   };
+  const total = count(d.total, 0);
+  const page = count(d.page, 1);
+  const records = count(d.records, 0);
+  if (records < rows.length) throw badGrid();
+  if ((records === 0) !== (total === 0)) throw badGrid();
+  return { rows, total, page, records };
 }
 
 export function asArray<T = Record<string, unknown>>(data: unknown): T[] {
-  // dot-2111: dòng null/rác không tính là bản ghi thật (đếm ca hôm nay).
+  // dot-2179: mảng trần ORPatList; không phải mảng/dòng rác -> lỗi
+  // tường minh, [] thật giữ nguyên (không đếm thiếu lặng).
   return objectRows<T>(data);
 }

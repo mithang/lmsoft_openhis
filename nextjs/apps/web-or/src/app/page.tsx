@@ -146,8 +146,19 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   ];
   const blockedCount = gated.filter((g) => g.status === 'rejected').length;
 
-  const todayPats = patRes.status === 'fulfilled' ? asArray(patRes.value) : null;
-  const arrangeGrid = arrangeRes.status === 'fulfilled' ? normalizeGrid(arrangeRes.value) : null;
+  // dot-2179: asArray/normalizeGrid fail-closed (payload lệch spec ném
+  // lỗi thay lọc lặng/tổng giả) — bắt tại đây để hiện ErrorState như
+  // lỗi tải, không 500 cả dashboard cũng không hiện 0 giả.
+  let todayPats: Record<string, unknown>[] | null = null;
+  let todayPatsError: unknown = patRes.status === 'rejected' ? patRes.reason : null;
+  if (patRes.status === 'fulfilled') {
+    try { todayPats = asArray(patRes.value); } catch (e) { todayPatsError = e; }
+  }
+  let arrangeGrid: ReturnType<typeof normalizeGrid<Record<string, unknown>>> | null = null;
+  let arrangeError: unknown = arrangeRes.status === 'rejected' ? arrangeRes.reason : null;
+  if (arrangeRes.status === 'fulfilled') {
+    try { arrangeGrid = normalizeGrid(arrangeRes.value); } catch (e) { arrangeError = e; }
+  }
   const roomOptions = roomRes.status === 'fulfilled' ? parseRoomList(roomRes.value) : null;
 
   const orModules: { href: string; name: string; desc: string; status: string }[] = [
@@ -219,7 +230,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {todayPats ? (
                 <p className="text-3xl font-bold text-teal-700">{formatNumber(todayPats.length)}</p>
               ) : (
-                <ErrorState title="Không tải được đăng ký mổ hôm nay" description={patRes.status === 'rejected' ? friendlyErrorMessage(patRes.reason, 'Không rõ lỗi') : 'Không rõ lỗi'} />
+                <ErrorState title="Không tải được đăng ký mổ hôm nay" description={friendlyErrorMessage(todayPatsError, 'Không rõ lỗi')} />
               )}
               <p className="mt-1 text-sm">
                 <Link prefetch={false} href="/lich-mo" className="font-semibold text-teal-700 hover:underline">Mở Đơn xin mổ / Lịch mổ</Link>
@@ -230,7 +241,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {arrangeGrid ? (
                 <p className="text-3xl font-bold text-teal-700">{formatNumber(arrangeGrid.records || arrangeGrid.total)}</p>
               ) : (
-                <ErrorState title="Không tải được lịch sắp xếp" description={arrangeRes.status === 'rejected' ? friendlyErrorMessage(arrangeRes.reason, 'Không rõ lỗi') : 'Không rõ lỗi'} />
+                <ErrorState title="Không tải được lịch sắp xếp" description={friendlyErrorMessage(arrangeError, 'Không rõ lỗi')} />
               )}
               <p className="mt-1 text-sm">
                 <Link prefetch={false} href="/sap-xep" className="font-semibold text-teal-700 hover:underline">Mở Sắp xếp ca mổ</Link>
