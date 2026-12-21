@@ -198,13 +198,86 @@ export const SurgeryFormSchema = z
   })
   .passthrough();
 
+// dot-2376 (partial-fix328, verify368): nhóm đồng nhất tiếp theo
+// trong 24 'row' còn lỏng — 7 GetFormJson từ điển PK int, port
+// schema web-base-hosp dot-2363 sau đối chiếu spec trực tiếp
+// (BaseController.Catalog.cs: SysNation/SysNationality GetForm ->
+// FindEntity, SysMedicineUsage GetMedicineUsageEntity ->
+// FindEntity, còn lại FindEntity(KeyInt); không khóa/không thấy ->
+// data null giữ nguyên). Entity Domain/Entity: PK int, code+name
+// string, field phụ string (py; Usage thêm yplx, Classification
+// thêm bz, StorageIOMode crkbz thay py, Unit không py),
+// CreatorCode/LastModifierCode/zt string, CreateTime DateTime
+// non-nullable chuỗi không trắng (Newtonsoft không bỏ null nên mọi
+// property luôn có mặt), LastModifyTime DateTime?, px int?. Các
+// entity này không có OrganizeId (EntityBase không có property)
+// nên không đặt điều kiện tổ chức. String C# nhận null/trắng thật
+// (nullability cột chưa chứng minh, mẫu dot-2235) nên chỉ chặn sai
+// kiểu/thiếu field; passthrough field lạ. Record lỏng cũ cho
+// {}/{mzId:"1"}/{zt:1} qua như bản ghi thật. 17 'row' còn lại giữ
+// BaseRowSchema record lỏng — residual riêng từng nhóm.
+const nonBlankStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi không được để trống');
+
+function intPkDictSchema(pk: string, code: string, name: string, extra: string[]) {
+  const shape: Record<string, z.ZodTypeAny> = {
+    [pk]: entityInt,
+    [code]: nullableStr,
+    [name]: nullableStr,
+    CreatorCode: nullableStr,
+    CreateTime: nonBlankStr,
+    LastModifyTime: nullableStr,
+    LastModifierCode: nullableStr,
+    zt: nullableStr,
+    px: entityInt.nullable(),
+  };
+  for (const field of extra) shape[field] = nullableStr;
+  return z.object(shape).passthrough();
+}
+
+export const SysNationFormSchema = intPkDictSchema('mzId', 'mzCode', 'mzmc', ['py']);
+export const SysNationalityFormSchema = intPkDictSchema('gjId', 'gjCode', 'gjmc', ['py']);
+export const SysMedicineUsageFormSchema = intPkDictSchema('yfId', 'yfCode', 'yfmc', [
+  'py',
+  'yplx',
+]);
+export const SysMedicineFormulationFormSchema = intPkDictSchema('jxId', 'jxCode', 'jxmc', [
+  'py',
+]);
+export const SysMedicineUnitFormSchema = intPkDictSchema('ypdwId', 'ypdwCode', 'ypdwmc', []);
+export const SysMedicineClassificationFormSchema = intPkDictSchema(
+  'ypflId',
+  'ypflCode',
+  'ypflmc',
+  ['py', 'bz'],
+);
+export const SysMedicineStorageIOModeFormSchema = intPkDictSchema(
+  'crkfsId',
+  'crkfsCode',
+  'crkfsmc',
+  ['crkbz'],
+);
+
+const TYPED_ROW_SCHEMAS: Record<
+  string,
+  z.ZodType<unknown, z.ZodTypeDef, unknown>
+> = {
+  SysDiagnosis_SurgeryUpGetGridJson: SurgeryFormSchema,
+  SysNation_GetFormJson: SysNationFormSchema,
+  SysNationality_GetFormJson: SysNationalityFormSchema,
+  SysMedicineUsage_GetFormJson: SysMedicineUsageFormSchema,
+  SysMedicineFormulation_GetFormJson: SysMedicineFormulationFormSchema,
+  SysMedicineUnit_GetFormJson: SysMedicineUnitFormSchema,
+  SysMedicineClassification_GetFormJson: SysMedicineClassificationFormSchema,
+  SysMedicineStorageIOMode_GetFormJson: SysMedicineStorageIOModeFormSchema,
+};
+
 /** Schema kind 'row' theo action: action đã đối chiếu spec dùng typed, còn lại record lỏng (residual). */
 export function baseRowSchemaForAction(
   action: string,
 ): z.ZodType<unknown, z.ZodTypeDef, unknown> {
-  return action === 'SysDiagnosis_SurgeryUpGetGridJson'
-    ? SurgeryFormSchema.nullable()
-    : BaseRowSchema.nullable();
+  return (TYPED_ROW_SCHEMAS[action] ?? BaseRowSchema).nullable();
 }
 
 // dot-2374 (partial-fix326, verify366; mẫu web-base-hosp dot-2361):
