@@ -29,9 +29,18 @@ describe('dot-2137 web-base-hosp ok phải đúng true (5 chỗ)', () => {
     }
   });
 
-  it('dept-collect + DutyDoctors lọc dòng mảng/rác, extractCatalogRows bỏ dòng không-object', () => {
-    expect(read('src/app/to-chuc/nguoi-dung/UsersClient.tsx')).toContain(
-      "typeof row === 'object' && !Array.isArray(row)",
+  it('dept-collect fail-closed (dot-2169) + DutyDoctors lọc dòng mảng/rác, extractCatalogRows bỏ dòng không-object', () => {
+    // dot-2169 (partial-fix122): lọc-dòng dot-2137 ở UsersClient
+    // thành validator fail-closed như web-or dot-2168 — dòng
+    // mảng/rác là null -> failed, không thiếu giả. DutyDoctors/
+    // extractCatalogRows giữ mẫu cũ (residual riêng).
+    const users = read('src/app/to-chuc/nguoi-dung/UsersClient.tsx');
+    expect(users).toContain(
+      "if (!row || typeof row !== 'object' || Array.isArray(row)) return null;",
+    );
+    expect(users).toContain('if (!pageState) { failed = true; break; }');
+    expect(users).not.toContain(
+      "body.data.filter((row) => row && typeof row === 'object'",
     );
     expect(read('src/components/DutyDoctors.tsx')).toContain(
       "(r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r)",

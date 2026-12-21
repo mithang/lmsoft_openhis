@@ -39,23 +39,41 @@ interface ListResponse {
  * trang giả, total nhỏ hơn dòng thật hiện "5 / 2". BFF total
  * int>=0 (zod dot-2080) nên chỉ safe-integer >=0 mới nhận, còn lại
  * lùi số dòng object thật; total thật lớn hơn trang giữ nguyên.
+ *
+ * dot-2169 (partial-fix122, residual verify161): mẫu lọc-dòng/
+ * fallback-total cũ chưa theo fail-closed mới nhất (web-or
+ * usersPageState dot-2168, ssoAdminGridState dot-2165) — dòng rác
+ * bị lọc thành thiếu/rỗng giả, total hỏng lùi rows.length và
+ * total < dòng thật bị Math.max nâng thành tổng giả khi BFF lạ.
+ * Đối chiếu spec: BFF GET /api/nguoi-dung (lib/users.ts usersOk/
+ * fetchSysUserPage) ok:true luôn trả data là mảng dòng object qua
+ * toPublicUser (SysUserRowSchema parse từng dòng, loại
+ * userPassword/userSecretkey; dòng không-object ném -> BFF lỗi,
+ * không ok:true) và total safe-int >=0 (zod int().nonnegative()
+ * dot-2080, hoặc filtered.length khi lọc khoa >= lát trang trả
+ * về). .NET gốc: SysUserDmnService.GetPagintionUserList ->
+ * GetJoinOrderbyPageList trả PageResponseRow {rows: lát trang,
+ * total: totalNumber SqlSugar đếm toàn bộ khớp} nên
+ * total >= rows.length luôn đúng, []+total:0 là rỗng thật và
+ * []+total>0 là trang vượt cuối hợp lệ. Nay lệch spec -> null để
+ * caller hiện lỗi tường minh, không lọc/fallback lặng; payload
+ * đúng spec (kể cả rỗng thật/trang vượt cuối) giữ nguyên.
  */
 export function usersPageState(
   data: unknown,
   total: unknown,
-): { rows: UserRow[]; total: number } {
-  const rows = Array.isArray(data)
-    ? data.filter(
-        (r): r is UserRow => !!r && typeof r === 'object' && !Array.isArray(r),
-      )
-    : [];
-  return {
-    rows,
-    total:
-      typeof total === 'number' && Number.isSafeInteger(total) && total >= 0
-        ? Math.max(total, rows.length)
-        : rows.length,
-  };
+): { rows: UserRow[]; total: number } | null {
+  if (!Array.isArray(data)) return null;
+  const rows: UserRow[] = [];
+  for (const row of data) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+    rows.push(row as UserRow);
+  }
+  if (typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0) {
+    return null;
+  }
+  if (total < rows.length) return null;
+  return { rows, total };
 }
 
 function text(v: unknown): string {
@@ -133,7 +151,10 @@ export function UsersClient() {
         );
       }
       if (seq !== usersSeq.current) return;
+      // dot-2169: payload lệch spec BFF/.NET là lỗi tường minh,
+      // không lọc dòng/fallback tổng thành rỗng/thiếu/tổng giả.
       const pageState = usersPageState(body.data, body.total);
+      if (!pageState) throw new Error('Dữ liệu người dùng trả về không đúng định dạng');
       setRows(pageState.rows);
       setTotal(pageState.total);
     } catch (e: unknown) {
@@ -165,12 +186,14 @@ export function UsersClient() {
           );
           const body = (await r.json().catch(() => null)) as ListResponse | null;
           if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) { failed = true; break; }
-          collected.push(...body.data.filter((row) => row && typeof row === 'object' && !Array.isArray(row)));
-          const total =
-            typeof body.total === 'number' && Number.isFinite(body.total)
-              ? body.total
-              : offset + body.data.length;
-          offset = deptOptionsNextOffset(offset, total, body.data.length);
+          // dot-2169: cùng payload /api/nguoi-dung như main load —
+          // dòng rác bị lọc lặng từng làm thiếu khoa, total hỏng
+          // fallback offset+dòng từng dừng gom sớm lặng. Lệch spec
+          // -> failed (cờ lỗi + thử lại khoa), không thiếu giả.
+          const pageState = usersPageState(body.data, body.total);
+          if (!pageState) { failed = true; break; }
+          collected.push(...pageState.rows);
+          offset = deptOptionsNextOffset(offset, pageState.total, pageState.rows.length);
         } catch {
           failed = true;
           break;

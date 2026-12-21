@@ -14,15 +14,22 @@ describe('dot-2107 base-web total semantics (partial-fix62)', () => {
     }
   });
 
-  it('usersPageState/browsePageState lọc dòng rác, total hỏng lùi dòng', () => {
+  it('usersPageState fail-closed (dot-2169), browsePageState giữ mẫu cũ', () => {
+    // dot-2169 (partial-fix122): usersPageState như web-or dot-2168
+    // — dòng rác/total hỏng/total < dòng thật là null, không
+    // lọc/fallback/Math.max; browsePageState giữ nguyên mẫu
+    // dot-2107 (residual riêng, chưa chạm vòng này).
     const data = [{ account: 'a' }, null, 5, 'x', [{ account: 'b' }]];
-    expect(usersPageState(data, 7)).toMatchObject({ total: 7 });
-    expect(usersPageState(data, 7).rows).toHaveLength(1);
+    expect(usersPageState(data, 7)).toBeNull();
+    expect(usersPageState([{ account: 'a' }], 7)).toMatchObject({ total: 7 });
+    expect(usersPageState([{ account: 'a' }], 7)?.rows).toHaveLength(1);
+    expect(usersPageState([], 0)).toEqual({ rows: [], total: 0 });
+    expect(usersPageState([], 7)).toEqual({ rows: [], total: 7 });
     expect(browsePageState(data, 23949).total).toBe(23949);
     for (const bad of [Number.POSITIVE_INFINITY, Number.NaN, -1, 2.5, '7', 1e21, null]) {
-      expect(usersPageState(data, bad).total).toBe(1);
+      expect(usersPageState([{ account: 'a' }], bad)).toBeNull();
       expect(browsePageState(data, bad).total).toBe(1);
     }
-    expect(usersPageState([{ account: 'a' }, { account: 'b' }], 1).total).toBe(2);
+    expect(usersPageState([{ account: 'a' }, { account: 'b' }], 1)).toBeNull();
   });
 });
