@@ -41,12 +41,12 @@ describe('dot-1811 found phải boolean thật và khớp data', () => {
     expect(inpatient).not.toContain('json.found === false');
     expect(inpatient).not.toContain('json.found === true');
     const treatment = src('components/TreatmentInfoSearch.tsx');
-    expect(treatment).toContain(
-      '!foundFlagConsistent(json.found, rows.length > 0)',
-    );
-    // rows phải là dòng object thật trước khi xét found: data
-    // [null] + found:true là sai shape, không phải tìm thấy.
-    expect(treatment).toContain('objectRows<TreatmentRow>(data)');
-    expect(treatment).toContain('setRows(rows)');
+    // dot-2199: found/dòng object/total/count nay do
+    // treatmentInfoPageState fail-closed (found khớp data, dòng
+    // object thật — data [null] + found:true là sai shape, không
+    // phải tìm thấy; hết objectRows lọc lặng).
+    expect(treatment).toContain('treatmentInfoPageState<TreatmentRow>(json)');
+    expect(treatment).not.toContain('objectRows<');
+    expect(treatment).toContain('setRows(page.data)');
   });
 });

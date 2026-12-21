@@ -256,7 +256,10 @@ describe('dot-1652 tìm kiếm/mã thuốc/cache', () => {
       // fail-closed drugDictPageState (dot2185-partial-fix138).
       // dot-2191: OutpRegSearch bỏ objectRows lọc lặng,
       // fail-closed outpRegPageState (dot2191-partial-fix144).
-      'components/TreatmentInfoSearch.tsx',
+      // dot-2199: TreatmentInfoSearch + tab lượt khám Patient360 bỏ
+      // objectRows lọc lặng, fail-closed treatmentInfoPageState
+      // (dot2199-partial-fix152); Patient360 còn objectRows ở tab
+      // y lệnh (residual vòng riêng) nên vẫn trong danh sách.
       'components/PatientRecord360Search.tsx',
     ]) {
       expect(src(f)).toContain('objectRows');
