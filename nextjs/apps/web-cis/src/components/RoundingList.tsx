@@ -15,7 +15,8 @@ import {
   type RoundingFilter,
   type RoundingRow,
 } from '@/lib/rounding-list';
-import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
+import { roundingListState } from '@/lib/rounding-page';
 // dot-1892: ô chuỗi-số thô (zyh/xm/nl/bqmc/cw/zyts) cùng họ
 // normalizeYplxCode; boolean/mảng sai kiểu hiện '—' thay 'Có'/'k, n',
 // số thật nl/cw/zyts kể cả 0 giữ nguyên (không ô boolean thật).
@@ -62,12 +63,17 @@ export function RoundingList() {
       // công (điểm còn sót sau dot-1619); JSON hỏng cũng vào nhánh lỗi.
       // dot-1792/dot-2138: ok phải đúng true (ok:'false'/1 truthy từng
       // qua guard); bỏ tiền tố truthy thừa dot-1631.
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
+      // dot-2193: payload lệch spec BFF (dòng không phải object,
+      // cqCount không phải null/số nguyên >= 0) từng bị objectRows
+      // lọc lặng + safeCount thành 0 giả; nay fail-closed lỗi tường
+      // minh, rỗng thật [] (40004) giữ nguyên. Xem lib/rounding-page.
+      const rows = roundingListState(json);
+      if (!res.ok || json?.ok !== true || rows === null) {
         setError(errorText('Không tải được danh sách đi buồng.', json?.error));
         setEntries(null);
         return;
       }
-      setEntries(objectRows<RoundingRow>(json.data as unknown[]));
+      setEntries(rows);
       setLastRefresh(new Date());
     } catch {
       if (seq === seqRef.current) {
@@ -219,12 +225,13 @@ export function RoundingList() {
                   <td className="px-3 py-2">{displayText(normalizeYplxCode(row.zyts))}</td>
                   <td className="px-3 py-2">{roundingStatusText(row)}</td>
                   <td className="px-3 py-2">
-                    {row.cqCount === null || row.cqCount === undefined ? (
+                    {row.cqCount === null ? (
                       <span title="Chưa đếm được y lệnh (máy chủ lỗi)">—</span>
                     ) : (
                       <>
-                        {/* dot-1662: cqCount âm/thập phân/chuỗi từng hiện thô. */}
-                        <span className="font-medium">{safeCount(row.cqCount)}</span>{' '}
+                        {/* dot-2193: cqCount đã validate null/số nguyên
+                            >= 0 ở roundingListState, hiện nguyên số. */}
+                        <span className="font-medium">{row.cqCount}</span>{' '}
                         <Link prefetch={false} href={doctorAdviceUrl(row)} className="text-teal-700 hover:underline">
                           Xem y lệnh
                         </Link>
