@@ -23,10 +23,15 @@ describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () 
     const pageRows = typedRows(ChargeItemSchema);
     expect(pageRows.safeParse(null).success).toBe(false);
     expect(pageRows.safeParse(undefined).success).toBe(false);
-    expect(pageRows.parse([{ sfxmCode: 'A1', dj: 1000 }]))
+    // dot-2297: dong phai du field [Required] moi qua (fixture du).
+    const goodRow = {
+      sfxmId: 1, sfxmCode: 'A1', sfxmmc: 'Phi', sfdlCode: '01',
+      py: 'P', dj: 1000, zfbl: 0, zfxz: '0', mzzybz: '0', sfbz: '1',
+    };
+    expect(pageRows.parse([goodRow]))
       .toEqual([expect.objectContaining({ sfxmCode: 'A1', dj: 1000 })]);
     for (const junk of [null, 5, 'x', [1], true]) {
-      expect(pageRows.safeParse([{ sfxmCode: 'A1', dj: 1000 }, junk]).success).toBe(false);
+      expect(pageRows.safeParse([goodRow, junk]).success).toBe(false);
     }
     // dot-2290: catalog Department bỏ .nullable() — Data=null+SUCCESS
     // lệch spec GetsysDepartList (List luôn, rỗng thật []) nên fail.
@@ -43,13 +48,15 @@ describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () 
     for (const schema of [ChargeItemSchema, DepartmentSchema]) {
       const rows = typedRows(schema);
       expect(rows.parse([])).toEqual([]);
-      // dot-2246: {} van qua (khong siet field), [{} , null] fail-closed.
-      expect(rows.parse([{}])).toHaveLength(1);
       expect(rows.safeParse([{}, null]).success).toBe(false);
       for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x']]) {
         expect(rows.safeParse(bad).success, String(bad)).toBe(false);
       }
     }
+    // dot-2297: ChargeItem {} fail-closed (field [Required]);
+    // Department {} van qua (chua spec/probe field-level rieng).
+    expect(typedRows(ChargeItemSchema).safeParse([{}]).success).toBe(false);
+    expect(typedRows(DepartmentSchema).parse([{}])).toHaveLength(1);
   });
   it('typedRows strict z.array(rowSchema) (dot-2246), catalog giu baseApiTypedRows', () => {
     const manage = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
