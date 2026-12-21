@@ -1151,6 +1151,86 @@ export const ModuleButtonFormSchema = z
   })
   .passthrough();
 
+// dot-2372 (partial-fix324, verify364): đóng 5/52 'row' entity còn
+// lỏng cuối cùng (BaseController.Sys.cs/Sys2.cs): Application/
+// ItemsData/ItemsType FindEntity(Key(r)) -> SysApplicationEntity
+// 8 property (không px)/SysItemsDetailEntity 14/SysItemsEntity 11,
+// Registor Safe(FindEntity(Key(r))) -> AccessAuthEntity 15 property
+// nhưng Safe (BaseController:582) cắt accesskey nên payload thật
+// còn 14, CommonLibrary KeyInt -> GetFormJson SQL xt_yp_base LEFT
+// JOIN xt_ypsx_base/... -> cùng SysMedicineVO 94 property như
+// SysMedicine_GetFormJson (dot-2369) nên tái dùng
+// SysMedicineFormSchema, không khóa/không thấy -> data null.
+// FindEntity chỉ query PK, không lọc OrganizeId nên OrganizeId/
+// TopOrganizeId giữ nullable bảo thủ (ItemsData OrganizeId '*'
+// 364/507 dòng dùng chung thật), Id không trắng (Key=P trim bỏ
+// trắng). px/AuthorizedLev/AuthorizedPeriod int?, LastModifyTime
+// DateTime?, string còn lại null/trắng thật (Sys_Application Host
+// null 1/4, Sys_ItemsDetail ParentId null 507/507 + px null
+// 440/507 + zt '0' 47, Sys_Items px null 73/73 + zt '0' 1,
+// xt_yp_base 0 dòng, xt_accessregistor vắng ở demo DB vendor DDL
+// nên Registor theo entity nullable bảo thủ — probe DB read-only;
+// mẫu dot-2235), CreatorCode/LastModifierCode/zt string, CreateTime
+// DateTime non-nullable chuỗi không trắng (Newtonsoft không bỏ
+// null nên mọi property luôn có mặt). Registor chặn luôn accesskey
+// (z.never) nếu backend thoái lui lộ khóa — không passthrough bí
+// mật qua BFF, field lạ khác vẫn passthrough như convention
+// portal. Record lỏng cũ cho {}/{Id:5}/{zt:1}/{accesskey:...} qua
+// như bản ghi thật; nay typed fail-closed theo action. Sau vòng
+// này 52/52 action 'row' đã typed, BaseRowSchema chỉ còn fallback
+// action ngoài bảng.
+export const ApplicationFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    Name: nullableStr,
+    Host: nullableStr,
+    ...auditShape,
+  })
+  .passthrough();
+
+export const ItemsDataFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    TopOrganizeId: nullableStr,
+    OrganizeId: nullableStr,
+    ItemId: nullableStr,
+    ParentId: nullableStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    Description: nullableStr,
+    px: entityInt.nullable(),
+    ...auditShape,
+  })
+  .passthrough();
+
+export const ItemsTypeFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    ParentId: nullableStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    Description: nullableStr,
+    px: entityInt.nullable(),
+    ...auditShape,
+  })
+  .passthrough();
+
+export const RegistorFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    OrganizeId: nullableStr,
+    RegCode: nullableStr,
+    RegName: nullableStr,
+    py: nullableStr,
+    AuthorizedLev: entityInt.nullable(),
+    AuthorizedPeriod: entityInt.nullable(),
+    Memo: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+    accesskey: z.never().optional(),
+  })
+  .passthrough();
+
 const BASE_TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -1207,6 +1287,11 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
   User_GetFormJson: UserFormSchema,
   Module_GetFormJson: ModuleFormSchema,
   ModuleButton_GetFormJson: ModuleButtonFormSchema,
+  Application_GetFormJson: ApplicationFormSchema,
+  ItemsData_GetFormJson: ItemsDataFormSchema,
+  ItemsType_GetFormJson: ItemsTypeFormSchema,
+  Registor_GetRegistorForm: RegistorFormSchema,
+  CommonLibrary_GetFormJson: SysMedicineFormSchema,
 };
 
 /** Schema kind 'row' theo action: typed cho action đã đối chiếu spec, còn lại record entity. */
