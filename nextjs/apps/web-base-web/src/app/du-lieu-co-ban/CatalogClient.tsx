@@ -78,7 +78,7 @@ export function CatalogClient({
     fetch(fetchUrl ?? `/api/danh-muc/${slug}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-        if (!r.ok || !body?.ok) {
+        if (!r.ok || body?.ok !== true) {
           throw new Error(
             errorText(
               body?.error,

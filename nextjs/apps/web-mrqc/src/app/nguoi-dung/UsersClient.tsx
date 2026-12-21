@@ -133,7 +133,7 @@ export function UsersClient() {
     try {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
-      if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+      if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) {
         // dot-2107: error ''/trắng/object qua ?? chặn fallback 401/HTTP.
         throw new Error(
           typeof body?.error === 'string' && body.error.trim()
@@ -190,14 +190,14 @@ export function UsersClient() {
           { credentials: 'same-origin' },
         );
         const body = (await r.json().catch(() => null)) as ListResponse | null;
-        if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+        if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) {
           throw new Error(
             typeof body?.error === 'string' && body.error.trim()
               ? body.error.trim()
               : `Không tải được danh sách khoa (HTTP ${r.status})`,
           );
         }
-        collected.push(...body.data.filter((row) => row && typeof row === 'object'));
+        collected.push(...body.data.filter((row) => row && typeof row === 'object' && !Array.isArray(row)));
         const total =
           typeof body.total === 'number' && Number.isFinite(body.total)
             ? body.total

@@ -35,11 +35,18 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
     })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-        if (!r.ok || !body?.ok) {
+        if (!r.ok || body?.ok !== true) {
           throw new Error(typeof body?.error === 'string' && body.error.trim() ? body.error.trim() : `Không tải được dữ liệu (HTTP ${r.status})`);
         }
         if (!Array.isArray(body.data)) throw new Error('máy chủ trả dữ liệu không phải danh sách.');
-        if (!cancelled) setRows(body.data as Row[]);
+        // dot-2137: dòng không phải object bỏ như base-web dot-2054
+        // (render r.staffName crash/ô rác); BFF catalogOk data là mảng dòng object.
+        if (!cancelled)
+          setRows(
+            (body.data as unknown[]).filter(
+              (r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r),
+            ),
+          );
       })
       .catch((e: unknown) => {
         if (!cancelled) setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));

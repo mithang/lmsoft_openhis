@@ -159,7 +159,7 @@ export function UsersClient() {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
       if (!isLatest()) return;
-      if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+      if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) {
         throw new Error(
           // dot-2029: error object/trắng từng thành '[object Object]'/ô trắng.
           typeof body?.error === 'string' && body.error.trim() !== ''
@@ -200,7 +200,7 @@ export function UsersClient() {
             { credentials: 'same-origin' },
           );
           const body = (await r.json().catch(() => null)) as ListResponse | null;
-          if (!r.ok || !body?.ok || !Array.isArray(body.data)) { failed = true; break; }
+          if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) { failed = true; break; }
           collected.push(...objectRows(body.data));
           offset = deptOptionsNextOffset(
             offset,

@@ -100,7 +100,7 @@ export function CatalogClient({
     fetch(fetchUrl ?? `/api/danh-muc/${slug}`, { credentials: 'same-origin' })
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-        if (!r.ok || !body?.ok) {
+        if (!r.ok || body?.ok !== true) {
           throw new Error(
             typeof body?.error === 'string' && body.error.trim() ? body.error.trim() :
               (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),

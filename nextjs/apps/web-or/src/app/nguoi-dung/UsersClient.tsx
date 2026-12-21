@@ -160,7 +160,7 @@ export function UsersClient() {
     try {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
-      if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+      if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) {
         // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback
         // 401/HTTP (friendlyErrorMessage chỉ còn fallback chung).
         throw new Error(
@@ -200,8 +200,8 @@ export function UsersClient() {
             { credentials: 'same-origin' },
           );
           const body = (await r.json().catch(() => null)) as ListResponse | null;
-          if (!r.ok || !body?.ok || !Array.isArray(body.data)) { failed = true; break; }
-          collected.push(...body.data.filter((row) => row && typeof row === 'object'));
+          if (!r.ok || body?.ok !== true || !Array.isArray(body.data)) { failed = true; break; }
+          collected.push(...body.data.filter((row) => row && typeof row === 'object' && !Array.isArray(row)));
           const total =
             typeof body.total === 'number' && Number.isFinite(body.total)
               ? body.total
