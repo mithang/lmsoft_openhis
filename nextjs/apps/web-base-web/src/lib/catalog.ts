@@ -389,9 +389,46 @@ export interface CatalogCall {
 }
 
 /**
- * Gọi 1 endpoint danh mục bằng JWT theo user thật. Trả mảng dòng (null → []).
+ * Gọi 1 endpoint danh mục bằng JWT theo user thật. Trả mảng dòng.
  * KHÔNG bao giờ trả token ra ngoài, KHÔNG log token (ApiClient đã redact).
  * Ném ApiError khi upstream lỗi — route map thành `{ok:false, kind}`.
+ *
+ * dot-2282 (verify274 partial-fix234, đóng residual nullable→[],
+ * mẫu web-emr dot-2264): cả 13 endpoint qua đây đều trả SUCCESS vô
+ * điều kiện với Data = List<...> service, KHÔNG nhánh Data=null nào
+ * (khác menu SystemController.cs:52,72 `list != null ? Adapt : null`
+ * — null ở menu là rỗng thật, giữ BaseApiMenuRowsSchema):
+ * - OrgServiceController.cs:59,65-66 GetsysStaffDutyList,
+ *   cs:75,81-82 GetsysDepartList, cs:91,97-98 GetsysPatiAreaList,
+ *   cs:107,113-114 GetsysMajorClassList, cs:123,129-130
+ *   GetStaffByDutyCode, cs:139,145-146 GetsysPatientNatureList,
+ *   cs:155,161-162 GetsysWardDeptRelation, cs:171,177-178
+ *   GetSysFailedCodeMessageMapList (FAIL riêng khi thiếu
+ *   OrganizeId, không phải SUCCESS+null).
+ * - SystemController.cs:99,105-106 GetItemDetailsList (FAIL riêng
+ *   khi thiếu OrganizeId), cs:115,117-118 GetsysNationalityList,
+ *   cs:126,128-129 GetsysNationList, cs:137,139-140
+ *   GetSysForCashPayList, cs:148,150-151 GetRegAppList.
+ * Service luôn List từ query SqlSugar/LINQ, rỗng thật là []:
+ * GetByWhereWithAttr (SysUserStaffDutyDmnService.cs:18-26,
+ * SysWardDmnService.cs:17-20 GetbqList, SysChargeCategoryDmnService
+ * .cs:14-17, SysPatBasicInfoAppDmnService.cs:12-15,
+ * SysForCashPayDmnService.cs:15-17), FindAllWithAttr
+ * (SysDepartmentDmnService.cs:22-24, SysFailedCodeMessageMapp
+ * DmnService.cs:14-22 — nhánh orgId trống không tới được vì
+ * controller đã chặn), GetListBySqlQuery (SysNationDmnService
+ * .cs:14-18, SysNationalityDmnService.cs:14-18,
+ * SysUserStaffDutyDmnService.cs:36,51-55 GetStaffByDutyCode,
+ * SysWardDmnService.cs:29,44-48 GetWardbyDept), LINQ ToList+Adapt
+ * (SysConfigDmnService.cs:256-274 GetItemDetailsList,
+ * AppManageDmnService.cs:29-32 GetRegAppList); repository
+ * SugarRepository.cs:466-468/497-499 ToListAsync, cs:571-578
+ * SqlQueryAsync. Trước đây nullable + fallback rỗng biến Data=null
+ * kèm SUCCESS (lệch spec) thành danh mục rỗng giả thành công. Nay
+ * mảng bắt buộc: null/thiếu/rác → ApiClient BAD_SCHEMA, route
+ * /api/danh-muc + /api/applications trả 502 tường minh qua
+ * catalogError; [] thật giữ nguyên. Không siết tầng field trong
+ * vòng này (guard opt/loose + SysItem items nullable giữ nguyên).
  */
 export async function fetchCatalog<T>(
   operator: OperatorModel,
@@ -403,13 +440,12 @@ export async function fetchCatalog<T>(
     throw new ApiError('Phiên đăng nhập thiếu thông tin cơ sở', { code: 'NO_ORGANIZE', status: 401 });
   }
   const token = await getUserToken(operator);
-  const rows = await baseApi().post(
+  return baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    baseApiTypedRows(rowSchema).nullable(),
+    baseApiTypedRows(rowSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
 }
 
 /* ---- Response chuẩn (hợp đồng với builder B — không đổi shape) ---- */

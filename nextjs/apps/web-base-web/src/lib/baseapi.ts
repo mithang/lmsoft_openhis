@@ -71,9 +71,10 @@ import { getServiceToken } from './user-token';
 // lặng biến payload lệch spec thành danh sách thiếu dòng giả thành
 // công. Nay fail-closed: dòng rác ném lỗi để caller hiện lỗi tường
 // minh (trang chủ/connection-status allSettled rejected, /api/menu
-// 502, route danh mục catalogError). Rỗng thật [] giữ nguyên,
-// .nullable()/.optional() ở caller fetchCatalog null -> [] giữ
-// nguyên (GetSysUserPage rows đã đóng ở dot-2276 dưới); không siết
+// 502, route danh mục catalogError). Rỗng thật [] giữ nguyên;
+// .nullable() ở caller fetchCatalog null -> [] đã đóng ở dot-2282
+// (13 endpoint List SUCCESS vô điều kiện, không nhánh null như
+// menu; GetSysUserPage rows đã đóng ở dot-2276 dưới); không siết
 // tầng field ngoài rowSchema.
 export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
