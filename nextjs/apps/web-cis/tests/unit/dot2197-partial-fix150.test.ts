@@ -111,8 +111,10 @@ describe('dot-2197 usersPageState (UsersClient)', () => {
     expect(client).not.toContain('objectRows<');
     expect(client).not.toContain('safeCount(');
     const bff = src('lib/users.ts');
-    expect(bff).toContain('checkedUpstreamRows(page, 0, DEPT_FILTER_FETCH_LIMIT)');
-    expect(bff).toContain('checkedUpstreamRows(page, offset, limit)');
+    // dot-2255: BFF chuyển sang SysUserPageDataSchema(offset,limit)
+    // (danh tính + slice trong schema), bỏ checkedUpstreamRows.
+    expect(bff).toContain('SysUserPageDataSchema(0, DEPT_FILTER_FETCH_LIMIT)');
+    expect(bff).toContain('SysUserPageDataSchema(offset, limit)');
     expect(bff).not.toContain('safeCount(');
     expect(bff).not.toContain('.filter(\n      (r) => r !== null');
   });

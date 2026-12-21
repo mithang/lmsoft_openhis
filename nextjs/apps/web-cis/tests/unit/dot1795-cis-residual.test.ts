@@ -49,7 +49,8 @@ describe('dot-1795 fix-forward verify dot-1775: outpRegTotalFee unknown', () => 
 
 describe('dot-1795 total/DRG field thiếu hẳn ném tường minh', () => {
   it('total baseapi/users refine undefined trước safeCount', () => {
-    // dot-2197: users.ts total int chặt (thiếu/sai kiểu ném như
+    // dot-2197/2255: users.ts total int chặt trong
+    // SysUserPageDataSchema(offset,limit) (thiếu/sai kiểu ném như
     // refine undefined cũ, chặt hơn); dot-2208: baseapi
     // getSysUserPage cũng int chặt, hết safeCount residual.
     expect(src('lib/baseapi.ts')).toContain(
@@ -57,7 +58,7 @@ describe('dot-1795 total/DRG field thiếu hẳn ném tường minh', () => {
     );
     expect(src('lib/baseapi.ts')).not.toContain('safeCount(');
     expect(src('lib/users.ts')).toContain(
-      'total: z\n    .number()\n    .refine((v) => Number.isSafeInteger(v) && v >= 0),',
+      'total: z\n        .number()\n        .refine((v) => Number.isSafeInteger(v) && v >= 0),',
     );
   });
 
