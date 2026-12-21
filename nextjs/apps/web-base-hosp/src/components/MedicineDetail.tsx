@@ -38,6 +38,64 @@ function field(label: string, value: unknown, testId?: string, key?: string) {
   );
 }
 
+/**
+ * dot-2131 (partial-fix85): `json.data` object trần như MedicineDetail
+ * web-pds dot-2128 — data chuỗi/số/bool/mảng/`{}` thành chi tiết rỗng
+ * giả, thuốc khác mã hiện dưới URL mã đã xin. Spec BFF
+ * /api/danh-muc/thuoc/[ypCode]: chỉ trả data khi findMedicineByCode
+ * khớp đúng ypCode đã xin, dòng qua MedicineSchema (optStr: chuỗi/số
+ * hữu hạn thành chuỗi, sai kiểu null; optNum: chỉ số hữu hạn) trên
+ * SysMedicineVVO. Chỉ object không-mảng có ypCode chuỗi không trắng
+ * khớp mã đã xin (trim hai phía) mới là thuốc thật; field hiển thị
+ * lệch kiểu chuẩn hoá đúng optStr/optNum như BFF, hợp lệ nguyên văn.
+ */
+export function medicineDetailRow(
+  raw: unknown,
+  requestedYpCode: string,
+): (MedicineRow & Record<string, unknown>) | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const src = raw as Record<string, unknown>;
+  const wanted = typeof requestedYpCode === 'string' ? requestedYpCode.trim() : '';
+  if (!wanted || typeof src.ypCode !== 'string' || src.ypCode.trim() !== wanted) return null;
+  const str = (v: unknown): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null;
+  const num = (v: unknown): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null;
+  return {
+    ...src,
+    ypId: num(src.ypId),
+    ypCode: src.ypCode,
+    ypmc: str(src.ypmc),
+    py: str(src.py),
+    zxdw: str(src.zxdw),
+    djdw: str(src.djdw),
+    lsj: num(src.lsj),
+    pfj: num(src.pfj),
+    jx: str(src.jx),
+    yfCode: str(src.yfCode),
+    ycmc: str(src.ycmc),
+    ypgg: str(src.ypgg),
+    jl: num(src.jl),
+    jldw: str(src.jldw),
+    bzs: num(src.bzs),
+    bzdw: str(src.bzdw),
+    ybdm: str(src.ybdm),
+    zt: str(src.zt),
+    ybbz: str(src.ybbz),
+    dlCode: str(src.dlCode),
+    zfxz: str(src.zfxz),
+    zfbl: num(src.zfbl),
+  };
+}
+
 function section(title: string, note: string | null, children: React.ReactNode) {
   return (
     <section aria-label={title} className="rounded-lg border border-slate-200 bg-white p-4">
@@ -70,17 +128,28 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
     setError(null);
     fetch(`/api/danh-muc/thuoc/${encodeURIComponent(ypCode)}`)
       .then(async (res) => {
-        const json = (await res.json()) as {
-          ok: boolean;
-          error?: string;
-          data?: MedicineRow & Record<string, unknown>;
-        };
+        const json = (await res.json().catch(() => null)) as {
+          ok?: unknown;
+          error?: unknown;
+          data?: unknown;
+        } | null;
         if (seq !== seqRef.current) return;
-        if (!res.ok || !json.ok || !json.data) {
-          setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được thông tin thuốc (HTTP ${res.status})`);
+        // dot-2131: envelope trần — json null/hỏng từng ném vào catch
+        // thành 'Không kết nối' sai nguyên nhân, ok truthy ('false'/1)
+        // qua như ok thật. BFF luôn trả object {ok: boolean, ...}.
+        const payload =
+          json && typeof json === 'object' && !Array.isArray(json) ? json : null;
+        const detailRow =
+          payload && payload.ok === true ? medicineDetailRow(payload.data, ypCode) : null;
+        if (!res.ok || !detailRow) {
+          setError(
+            payload && typeof payload.error === 'string' && payload.error.trim()
+              ? payload.error.trim()
+              : `Không tải được thông tin thuốc (HTTP ${res.status})`,
+          );
           setRow(null);
         } else {
-          setRow(json.data);
+          setRow(detailRow);
         }
         setSearched(true);
       })

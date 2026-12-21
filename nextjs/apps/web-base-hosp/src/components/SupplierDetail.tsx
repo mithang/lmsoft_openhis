@@ -25,6 +25,46 @@ function field(label: string, value: unknown, testId?: string) {
 }
 
 /**
+ * dot-2131 (partial-fix85): `json.data` mảng trần — dòng null trong
+ * mảng từng vỡ `.find` (r.gysCode), gysCode số/object từng so trim
+ * sai kiểu, ok truthy/json hỏng thành lỗi kết nối sai nguyên nhân.
+ * Spec BFF /api/hosp/suppliers: data là mảng dòng qua SupplierSchema
+ * (nullableStr: chuỗi/số hữu hạn thành chuỗi — gysId int thật thành
+ * chuỗi — sai kiểu null) đúng 4 field gysId/gysCode/gysmc/py. Data
+ * không phải mảng -> null (caller báo lỗi); mảng hợp lệ mà không
+ * dòng nào khớp mã đã xin (trim hai phía) -> row null (không tìm
+ * thấy thật, giữ nguyên semantics cũ).
+ */
+export function supplierDetailState(
+  data: unknown,
+  requestedGysCode: string,
+): { row: SupplierRow | null } | null {
+  if (!Array.isArray(data)) return null;
+  const wanted = typeof requestedGysCode === 'string' ? requestedGysCode.trim() : '';
+  const str = (v: unknown): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null;
+  for (const raw of data) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const src = raw as Record<string, unknown>;
+    const row: SupplierRow = {
+      ...src,
+      gysId: str(src.gysId),
+      gysCode: str(src.gysCode),
+      gysmc: str(src.gysmc),
+      py: str(src.py),
+    };
+    if (wanted && typeof row.gysCode === 'string' && row.gysCode.trim() === wanted) {
+      return { row };
+    }
+  }
+  return { row: null };
+}
+
+/**
  * Chi tiết 1 nhà cung cấp thuốc (dot-77 #70).
  * Tra đúng NCC bằng BFF /api/hosp/suppliers?keyword=<gysCode> rồi khớp chính xác
  * theo mã (HOSP.API không có endpoint chi tiết riêng; Query theo keyword trả list).
@@ -46,18 +86,28 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
     setError(null);
     fetch(`/api/hosp/suppliers?keyword=${encodeURIComponent(gysCode)}&pageSize=100`)
       .then(async (res) => {
-        const json = (await res.json()) as {
-          ok: boolean;
-          error?: string;
-          data?: SupplierRow[];
-        };
+        const json = (await res.json().catch(() => null)) as {
+          ok?: unknown;
+          error?: unknown;
+          data?: unknown;
+        } | null;
         if (seq !== seqRef.current) return;
-        if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được thông tin nhà cung cấp (HTTP ${res.status})`);
+        // dot-2131: envelope trần như MedicineDetail — BFF luôn trả
+        // object {ok: boolean, ...}, ok truthy không phải ok thật.
+        const payload =
+          json && typeof json === 'object' && !Array.isArray(json) ? json : null;
+        const state =
+          payload && payload.ok === true ? supplierDetailState(payload.data, gysCode) : null;
+        if (!res.ok || !state) {
+          setError(
+            payload && typeof payload.error === 'string' && payload.error.trim()
+              ? payload.error.trim()
+              : `Không tải được thông tin nhà cung cấp (HTTP ${res.status})`,
+          );
           setRow(null);
         } else {
           // dot-1924: BFF keyword zod trim; ma dem trang hai phia cung mot NCC.
-          setRow(json.data.find((r) => (r.gysCode ?? '').trim() === gysCode.trim() && gysCode.trim() !== '') ?? null);
+          setRow(state.row);
         }
         setSearched(true);
       })

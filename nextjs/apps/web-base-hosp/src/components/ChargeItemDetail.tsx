@@ -24,6 +24,63 @@ function field(label: string, value: unknown, testId?: string, key?: string) {
 }
 
 /**
+ * dot-2131 (partial-fix85): `json.data`/`duplicateCount` trần — data
+ * chuỗi/số/bool/mảng/`{}` thành chi tiết rỗng giả, hạng mục khác mã
+ * hiện dưới URL mã đã xin, duplicateCount '5'/2.5 hiện thô trong câu
+ * trùng dòng. Spec BFF /api/danh-muc/thu-phi/[sfxmCode]: chỉ trả data
+ * khi findChargeItemByCode khớp đúng sfxmCode đã xin (duplicateCount =
+ * matches.length, nguyên >= 1), dòng qua ChargeItemSchema (optStr:
+ * chuỗi/số hữu hạn thành chuỗi, sai kiểu null; optNum: chỉ số hữu
+ * hạn) trên SysChargeItemVO. Chỉ object không-mảng có sfxmCode chuỗi
+ * không trắng khớp mã đã xin (trim hai phía) mới là hạng mục thật.
+ */
+export function chargeItemDetailRow(
+  raw: unknown,
+  requestedSfxmCode: string,
+): ChargeItemRow | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const src = raw as Record<string, unknown>;
+  const wanted = typeof requestedSfxmCode === 'string' ? requestedSfxmCode.trim() : '';
+  if (!wanted || typeof src.sfxmCode !== 'string' || src.sfxmCode.trim() !== wanted) return null;
+  const str = (v: unknown): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null;
+  const num = (v: unknown): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null;
+  return {
+    ...src,
+    sfxmId: num(src.sfxmId),
+    sfxmCode: src.sfxmCode,
+    sfxmmc: str(src.sfxmmc),
+    sfdlCode: str(src.sfdlCode),
+    py: str(src.py),
+    dw: str(src.dw),
+    dj: num(src.dj),
+    zfbl: num(src.zfbl),
+    zfxz: str(src.zfxz),
+    mzzybz: str(src.mzzybz),
+    sfbz: str(src.sfbz),
+    ybdm: str(src.ybdm),
+    gg: str(src.gg),
+    sccj: str(src.sccj),
+    dllx: str(src.dllx),
+  };
+}
+
+/** dot-2131: duplicateCount BFF là matches.length (nguyên >= 1 khi có
+ * dòng); rác lùi 1 (không bịa câu trùng dòng). */
+export function chargeItemDuplicateCount(v: unknown): number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 ? v : 1;
+}
+
+/**
  * Chi tiết 1 hạng mục thu phí (dot-81 #81).
  * Tra đúng hạng mục bằng BFF /api/danh-muc/thu-phi/[sfxmCode] ← WebAPI.Manage 8016
  * `GetChargeItemPage` với queryParams.keyword = sfxmCode. Chỉ đọc; đủ 4 trạng thái
@@ -46,19 +103,29 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
     setError(null);
     fetch(`/api/danh-muc/thu-phi/${encodeURIComponent(sfxmCode)}`)
       .then(async (res) => {
-        const json = (await res.json()) as {
-          ok: boolean;
-          error?: string;
-          data?: ChargeItemRow;
-          duplicateCount?: number;
-        };
+        const json = (await res.json().catch(() => null)) as {
+          ok?: unknown;
+          error?: unknown;
+          data?: unknown;
+          duplicateCount?: unknown;
+        } | null;
         if (seq !== seqRef.current) return;
-        if (!res.ok || !json.ok || !json.data) {
-          setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được thông tin hạng mục thu phí (HTTP ${res.status})`);
+        // dot-2131: envelope trần như MedicineDetail — BFF luôn trả
+        // object {ok: boolean, ...}, ok truthy không phải ok thật.
+        const payload =
+          json && typeof json === 'object' && !Array.isArray(json) ? json : null;
+        const detailRow =
+          payload && payload.ok === true ? chargeItemDetailRow(payload.data, sfxmCode) : null;
+        if (!res.ok || !detailRow) {
+          setError(
+            payload && typeof payload.error === 'string' && payload.error.trim()
+              ? payload.error.trim()
+              : `Không tải được thông tin hạng mục thu phí (HTTP ${res.status})`,
+          );
           setRow(null);
         } else {
-          setRow(json.data);
-          setDuplicateCount(json.duplicateCount ?? 1);
+          setRow(detailRow);
+          setDuplicateCount(chargeItemDuplicateCount(payload?.duplicateCount));
         }
         setSearched(true);
       })
