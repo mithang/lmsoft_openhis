@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
 
 /**
@@ -27,40 +26,31 @@ import { BaseApiMenuRowsSchema, BaseApiRowsSchema } from '@/lib/baseapi';
  *   mang ([]+total 0 / trang vuot cuoi []+total>0), null/thieu
  *   la lech spec. Truoc day rows nullable.optional + fallback
  *   rong bien upstream hong thanh "0 nguoi dung" gia.
- * Khong siet tang field: loc dong rac dot-2116 giu nguyen.
+ * dot-2287 cap nhat: loc dong rac dot-2116 da dao sang
+ * strict-record fail-closed; GetSysUserPage dung
+ * SysUserSvcPageSchema (field-level/slice) thay BaseApiRowsSchema.
  */
 describe('dot-2283 web-sso BaseApiRowsSchema nullable theo spec (partial-fix235)', () => {
   it('menu: Data=null+SUCCESS la rong that -> [], [] va dong that giu nguyen', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ id: '1' }, null, 5, 'x', [1], { id: '2' }]))
+    expect(BaseApiMenuRowsSchema.parse([{ id: '1' }, { id: '2' }]))
       .toEqual([{ id: '1' }, { id: '2' }]);
+    for (const junk of [null, 5, 'x', [1], true]) {
+      expect(BaseApiMenuRowsSchema.safeParse([{ id: '1' }, junk]).success).toBe(false);
+    }
   });
   it('menu: data rac khong mang van fail-closed, khong nuot thanh []', () => {
     for (const bad of [undefined, {}, 'x', 5, true]) {
       expect(BaseApiMenuRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
     }
   });
-  it('luon-List (GetRegAppList/GetSysUserPage rows): null/thieu fail, [] that giu', () => {
+  it('luon-List (GetRegAppList): null/thieu/dong rac fail, [] that giu', () => {
     expect(BaseApiRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiRowsSchema.parse([{ id: '1' }, null, { id: '2' }]))
+    expect(BaseApiRowsSchema.parse([{ id: '1' }, { id: '2' }]))
       .toEqual([{ id: '1' }, { id: '2' }]);
-    for (const bad of [null, undefined, {}, 'x', 5]) {
+    for (const bad of [null, undefined, {}, 'x', 5, [{ id: '1' }, null]]) {
       expect(BaseApiRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
-    }
-    const page = z.object({
-      total: z.number().int().nonnegative(),
-      rows: BaseApiRowsSchema,
-    });
-    expect(page.parse({ total: 0, rows: [] })).toEqual({ total: 0, rows: [] });
-    expect(page.parse({ total: 6, rows: [] })).toEqual({ total: 6, rows: [] });
-    for (const bad of [
-      { total: 0, rows: null },
-      { total: 6, rows: null },
-      { total: 0 },
-      { total: 0, rows: {} },
-    ]) {
-      expect(page.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
   });
   it('source: 3 endpoint menu dung MenuRows, RegApp/SysUserPage mang bat buoc', () => {
@@ -69,7 +59,8 @@ describe('dot-2283 web-sso BaseApiRowsSchema nullable theo spec (partial-fix235)
     expect(src.match(/BaseApiMenuRowsSchema,/g)).toHaveLength(2);
     expect(src).toContain("'/api/system/GetAppMenuList'");
     expect(src).toContain('BaseApiMenuRowsSchema);');
-    expect(src).toContain('rows: BaseApiRowsSchema }');
+    expect(src).toContain('SysUserSvcPageSchema(req.offset, req.limit)');
+    expect(src).not.toContain('rows: BaseApiRowsSchema');
     expect(src).not.toContain('BaseApiRowsSchema.nullable().optional()');
     expect(src).not.toContain('res.rows ?? []');
     // GetRegAppList giu schema strict (khong nullable hoa theo menu)
