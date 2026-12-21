@@ -51,12 +51,14 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
     expect(pageRows.parse([{ sfxmCode: 'A1', dj: 1000 }, 'x']))
       .toEqual([expect.objectContaining({ sfxmCode: 'A1', dj: 1000 })]);
   });
-  it('SysItem group/items: thieu type bi bo, items rac bi loc, nullable giu null', () => {
+  // dot-2188 (verify181): baseApiTypedRows bo loc lang — group/items
+  // rac fail-closed theo List<SysItemExtendVO>/List<SysItemDetailVO>;
+  // typedRows manage-api (ngoai scope) van loc nhu cu o test tren.
+  it('SysItem group/items: thieu type/items rac fail-closed, nullable giu null', () => {
     const groups = baseApiTypedRows(SysItemGroupSchema).nullable();
     expect(groups.parse(null)).toBeNull();
     expect(groups.parse([
-      { type: 'DoctorTitle', items: [{ name: 'BS', code: '1' }, null, 'x'] },
-      { items: [] }, null, 5,
+      { type: 'DoctorTitle', items: [{ name: 'BS', code: '1' }] },
       { type: 'OrganizeType', items: null },
     ])).toEqual([
       expect.objectContaining({
@@ -65,8 +67,17 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
       }),
       expect.objectContaining({ type: 'OrganizeType', items: null }),
     ]);
-    expect(baseApiTypedRows(SysItemDetailSchema).parse([{ name: 'x' }, null])).toHaveLength(1);
+    for (const bad of [
+      [{ type: 'DoctorTitle', items: [{ name: 'BS' }, null] }],
+      [{ type: 'DoctorTitle', items: ['x'] }],
+      [{ items: [] }], [null], [5],
+    ]) {
+      expect(groups.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+    expect(baseApiTypedRows(SysItemDetailSchema).parse([{ name: 'x' }])).toHaveLength(1);
+    expect(baseApiTypedRows(SysItemDetailSchema).safeParse([{ name: 'x' }, null]).success).toBe(false);
     expect(baseApiTypedRows(PatiAreaSchema).nullable().parse(null)).toBeNull();
+    expect(baseApiTypedRows(PatiAreaSchema).safeParse([{}, null]).success).toBe(false);
   });
   it('moi schema: rong giu rong, khong phai mang / 0 dong hop le fail-closed', () => {
     for (const schema of ROW_SCHEMAS) {
