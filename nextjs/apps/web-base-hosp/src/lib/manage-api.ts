@@ -168,28 +168,19 @@ const optNum = z
         : null,
   );
 
-// dot-2120: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc ném vỡ cả danh
-// sách, trong khi baseApiTypedRows (dot-2118) đã lọc dòng rác cho
-// BaseAPI. Spec backend các endpoint dùng helper này đều
-// List<Entity/VO>/IList/PageResponseRow<List<...>> (đối chiếu trực
-// tiếp controller/domain .NET, xem test dot2120) — dòng hợp lệ giữ
-// nguyên output schema cũ, dòng rác bị bỏ, không bịa danh tính;
-// data không phải mảng vẫn fail-closed, .nullable()/.optional()
-// giữ nguyên, mảng có dòng mà 0 dòng hợp lệ fail-closed thay vì
-// rỗng giả (mẫu dot-2117/dot-2119).
+// dot-2190 (verify183, thay lọc lặng dot-2120): spec .NET chứng minh
+// phần tử rác bất khả thi hợp lệ ở mọi consumer — BaseDataController
+// List<SysChargeCategoryVO>/PageResponseRow<List<...>> (service null
+// → FAIL, không nhánh SUCCESS+null), LIS List<HisDiagnose/HisDoctor
+// Entity>, SysOrg List<SysOrgIndexVo>, MsgQueue List<MsgNotice*VO>
+// (Count==0 → FAIL 40004, BFF đã map → []), HOSP Supplier ToList()
+// → List<Dictionary<string,object>>. Dòng null/số/chuỗi/mảng lồng
+// hay thiếu field bắt buộc là upstream hỏng → fail-closed tường minh
+// (BFF catch → 502) thay vì lọc lặng thành danh sách thiếu dòng giả;
+// rỗng thật [] giữ nguyên, .nullable() ở notice giữ nguyên (mẫu
+// dot-2188 baseApiTypedRows).
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 
 /** 1 thuốc — SysMedicineVVO, GetMedicineList/GetMedicinePage (300 dòng probe). */
@@ -257,8 +248,34 @@ export const ChargeItemSchema = z
   .passthrough();
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
-const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
-  z.object({ rows: typedRows<z.output<T>>(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).passthrough();
+// dot-2190: PageResponseRow<List<...>> — BaseDmnService.GetPageList/
+// GetJoinPageList luôn rows=ToPageListAsync(PageIndexOffset(offset,
+// limit),limit,totalNumber), total=totalNumber (int C#); controller
+// service null → FAIL nên không nhánh SUCCESS rows null/thiếu. BFF
+// gửi offset=(page-1)*pageSize, limit=pageSize (by-code 0/20) →
+// rows.length xác định duy nhất theo (total,page,pageSize): rỗng
+// thật 0/[] và trang vượt cuối []/total>0 hợp lệ, lệch invariant là
+// upstream hỏng → fail-closed thay vì trang thiếu dòng giả.
+export const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T, page: number, pageSize: number) =>
+  z
+    .object({
+      rows: typedRows<z.output<T>>(rowSchema),
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger),
+    })
+    .passthrough()
+    .superRefine((data, ctx) => {
+      if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Tham số trang không hợp lệ' });
+        return;
+      }
+      const expected = Math.min(pageSize, Math.max(0, data.total - (page - 1) * pageSize));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở trang ${page}/${pageSize}`,
+        });
+      }
+    });
 
 export interface CatalogPage<T> {
   rows: T[];
@@ -384,10 +401,10 @@ export async function getMedicinePage(
   const data = await postManage(
     'GetMedicinePage',
     buildMedicinePageQuery(opts.keyword ?? '', page, pageSize),
-    PageDataSchema(MedicineSchema),
+    PageDataSchema(MedicineSchema, page, pageSize),
     organizeId,
   );
-  return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
+  return toCatalogPage(data.rows, data.total, page, pageSize);
 }
 
 /** 1 thuốc theo mã — GetMedicinePage với queryParams.ypdm (đã verify live). */
@@ -395,10 +412,10 @@ export async function getMedicineByCode(organizeId: string, ypCode: string): Pro
   const data = await postManage(
     'GetMedicinePage',
     { offset: 0, limit: 20, queryParams: { ypdm: ypCode } },
-    PageDataSchema(MedicineSchema),
+    PageDataSchema(MedicineSchema, 1, 20),
     organizeId,
   );
-  return findMedicineByCode(data.rows ?? [], ypCode);
+  return findMedicineByCode(data.rows, ypCode);
 }
 
 /** Nhóm thu phí — GetChargeCategory (57 dòng), cache 60s (danh mục ít đổi). */
@@ -409,7 +426,7 @@ export async function getChargeCategories(organizeId: string): Promise<ChargeCat
   if (cachedCategories && Date.now() - cachedCategories.fetchedAtMs < FULL_LIST_TTL_MS)
     return cachedCategories.rows;
   const rows = await postManage('GetChargeCategory', {}, typedRows(ChargeCategorySchema), organizeId);
-  cachedCategories = { rows: rows ?? [], fetchedAtMs: Date.now() };
+  cachedCategories = { rows, fetchedAtMs: Date.now() };
   return cachedCategories.rows;
 }
 
@@ -423,10 +440,10 @@ export async function getChargeItemPage(
   const data = await postManage(
     'GetChargeItemPage',
     buildChargeItemPageQuery(opts.keyword ?? '', opts.categoryCode ?? '', page, pageSize),
-    PageDataSchema(ChargeItemSchema),
+    PageDataSchema(ChargeItemSchema, page, pageSize),
     organizeId,
   );
-  return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
+  return toCatalogPage(data.rows, data.total, page, pageSize);
 }
 
 /** 1 hạng mục thu phí theo mã — GetChargeItemPage với queryParams.keyword = sfxmCode. */
@@ -437,10 +454,10 @@ export async function getChargeItemByCode(
   const data = await postManage(
     'GetChargeItemPage',
     { offset: 0, limit: 20, queryParams: { keyword: sfxmCode } },
-    PageDataSchema(ChargeItemSchema),
+    PageDataSchema(ChargeItemSchema, 1, 20),
     organizeId,
   );
-  return findChargeItemByCode(data.rows ?? [], sfxmCode);
+  return findChargeItemByCode(data.rows, sfxmCode);
 }
 
 /** Trang vật tư — GetMaterialItemPage (demo total 0, sfdlCode='18'). */
@@ -453,10 +470,10 @@ export async function getMaterialItemPage(
   const data = await postManage(
     'GetMaterialItemPage',
     buildChargeItemPageQuery(opts.keyword ?? '', '', page, pageSize),
-    PageDataSchema(ChargeItemSchema),
+    PageDataSchema(ChargeItemSchema, page, pageSize),
     organizeId,
   );
-  return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
+  return toCatalogPage(data.rows, data.total, page, pageSize);
 }
 
 // ---------------------------------------------------------------------------
@@ -525,7 +542,7 @@ export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]>
     typedRows(HisDiagnoseSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  return rows;
 }
 
 const DIAGNOSE_CACHE_TTL_MS = 60_000;
@@ -573,7 +590,7 @@ export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
     typedRows(SysOrgSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  return rows;
 }
 
 // ---------------------------------------------------------------------------
@@ -608,5 +625,5 @@ export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
     typedRows(HisDoctorSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  return rows;
 }
