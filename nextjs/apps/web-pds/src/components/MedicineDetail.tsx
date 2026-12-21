@@ -20,6 +20,68 @@ function field(label: string, value: unknown, testId?: string, key?: string) {
   );
 }
 
+/**
+ * dot-2128 (partial-fix82): `json.data` object trần — data chuỗi/số/
+ * bool/mảng/`{}` từng thành trang chi tiết rỗng giả (mọi ô '—'), data
+ * thuốc khác mã từng hiện dưới URL mã đã xin. Spec: BFF
+ * /api/danh-muc/thuoc/[ypCode] chỉ trả data khi findMedicineByCode
+ * khớp đúng `ypCode === mã đã xin`, dòng qua MedicineSchema
+ * (nullableStr: chuỗi/số hữu hạn thành chuỗi, sai kiểu thành null;
+ * nullableNum: chỉ số hữu hạn, sai kiểu thành null) trên
+ * SysMedicineVVO (ypCode/ypmc Required, jl/bzs/lsj/pfj/zfbl decimal,
+ * ypId int). Chỉ object không-mảng có ypCode chuỗi không trắng khớp
+ * mã đã xin (trim hai phía) mới là thuốc thật; field hiển thị lệch
+ * kiểu chuẩn hoá đúng nullableStr/nullableNum như BFF (không bịa
+ * tên/giá), field hợp lệ giữ nguyên văn. Còn lại null để caller báo
+ * lỗi tường minh thay vì chi tiết rỗng giả.
+ */
+export function medicineDetailRow(
+  raw: unknown,
+  requestedYpCode: string,
+): (MedicineRow & Record<string, unknown>) | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const src = raw as Record<string, unknown>;
+  const wanted = typeof requestedYpCode === 'string' ? requestedYpCode.trim() : '';
+  if (!wanted || typeof src.ypCode !== 'string' || src.ypCode.trim() !== wanted) return null;
+  const str = (v: unknown): string | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
+        ? String(v)
+        : null;
+  const num = (v: unknown): number | null | undefined =>
+    v === null || v === undefined
+      ? v
+      : typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : null;
+  return {
+    ...src,
+    ypId: num(src.ypId),
+    ypCode: src.ypCode,
+    ypmc: str(src.ypmc),
+    py: str(src.py),
+    dlCode: str(src.dlCode),
+    jx: str(src.jx),
+    ypgg: str(src.ypgg),
+    jl: num(src.jl),
+    jldw: str(src.jldw),
+    bzs: num(src.bzs),
+    bzdw: str(src.bzdw),
+    zxdw: str(src.zxdw),
+    djdw: str(src.djdw),
+    ycmc: str(src.ycmc),
+    lsj: num(src.lsj),
+    pfj: num(src.pfj),
+    ybdm: str(src.ybdm),
+    zfxz: str(src.zfxz),
+    zfbl: num(src.zfbl),
+    zt: str(src.zt),
+    ybbz: str(src.ybbz),
+    yfCode: str(src.yfCode),
+  };
+}
+
 function section(title: string, note: string | null, children: React.ReactNode) {
   return (
     <section aria-label={title} className="rounded-lg border border-slate-200 bg-white p-4">
@@ -62,16 +124,26 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
     fetch(`/api/danh-muc/thuoc/${encodeURIComponent(ypCode)}`)
       .then(async (res) => {
         const json = (await res.json()) as {
-          ok: boolean;
-          error?: string;
-          data?: MedicineRow & Record<string, unknown>;
-        };
+          ok?: unknown;
+          error?: unknown;
+          data?: unknown;
+        } | null;
         if (seq !== seqRef.current) return;
-        if (!res.ok || !json.ok || !json.data) {
-          setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được thông tin thuốc (HTTP ${res.status})`);
+        // dot-2128: envelope trần — json null từng ném vào catch thành
+        // 'Không kết nối' sai nguyên nhân, ok truthy ('false'/1) từng
+        // qua như ok thật. BFF luôn trả object {ok: boolean, ...}.
+        const payload =
+          json && typeof json === 'object' && !Array.isArray(json) ? json : null;
+        const row = payload && payload.ok === true ? medicineDetailRow(payload.data, ypCode) : null;
+        if (!res.ok || !row) {
+          setError(
+            payload && typeof payload.error === 'string' && payload.error.trim()
+              ? payload.error.trim()
+              : `Không tải được thông tin thuốc (HTTP ${res.status})`,
+          );
           setRow(null);
         } else {
-          setRow(json.data);
+          setRow(row);
         }
         setSearched(true);
       })

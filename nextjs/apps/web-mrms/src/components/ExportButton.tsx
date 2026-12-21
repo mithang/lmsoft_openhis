@@ -4,6 +4,44 @@ import { useState } from 'react';
 import { AppButton } from '@his-next/ui-web';
 import { BlockedPanel } from './BlockedPanel';
 
+export interface ExportBlockedResult {
+  error?: string;
+  detail?: string;
+  endpoint: string;
+  unlock?: string;
+}
+
+/** Fallback endpoint gốc khi BFF không trả endpoint dùng được. */
+export const EXPORT_ENDPOINT_FALLBACK =
+  'Xuất bảng trang đầu bệnh án — ghi tệp CSV xuống đĩa máy chủ';
+
+/**
+ * dot-2128 (partial-fix82): endpoint/unlock còn `??`/trần — BFF POST
+ * /api/records/export trả endpoint/unlock là chuỗi (`blocked?.endpoint
+ * ?? ''` nên có thể rỗng), detail/error cũng chuỗi; `??` không chặn
+ * chuỗi rỗng/trắng (panel hiện endpoint trống) và object/mảng/số/bool
+ * lọt thẳng vào JSX BlockedPanel (crash render hoặc hiện giá trị giả),
+ * trong khi detail/error đã guard typeof+trim từ dot-2109. Chỉ chuỗi
+ * không trắng mới là endpoint/unlock/detail/error thật, còn lại
+ * endpoint lùi fallback gốc, unlock/detail/error bỏ như thiếu.
+ * Payload không phải object cũng về panel chặn với fallback — không
+ * im lặng mất phản hồi sau khi bấm, không bịa detail/error.
+ */
+export function exportBlockedResult(raw: unknown): ExportBlockedResult {
+  const src =
+    raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const text = (v: unknown): string | undefined =>
+    typeof v === 'string' && v.trim() ? v.trim() : undefined;
+  return {
+    error: typeof src.error === 'string' && src.error.trim() ? src.error.trim() : undefined,
+    detail: typeof src.detail === 'string' && src.detail.trim() ? src.detail.trim() : undefined,
+    endpoint: text(src.endpoint) ?? EXPORT_ENDPOINT_FALLBACK,
+    unlock: text(src.unlock),
+  };
+}
+
 /**
  * Xuất trang đầu bệnh án (CSV).
  *
@@ -15,17 +53,16 @@ import { BlockedPanel } from './BlockedPanel';
  */
 export function ExportButton() {
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ error?: string; detail?: string; endpoint?: string; unlock?: string } | null>(null);
+  const [result, setResult] = useState<ExportBlockedResult | null>(null);
 
   async function onClick() {
     setLoading(true);
     setResult(null);
     try {
       const res = await fetch('/api/records/export', { method: 'POST' });
-      const json = (await res.json()) as { error?: string; detail?: string; endpoint?: string; unlock?: string };
-      setResult(json);
+      setResult(exportBlockedResult(await res.json()));
     } catch {
-      setResult({ error: 'Không kết nối được máy chủ, vui lòng thử lại' });
+      setResult({ error: 'Không kết nối được máy chủ, vui lòng thử lại', endpoint: EXPORT_ENDPOINT_FALLBACK });
     } finally {
       setLoading(false);
     }
@@ -48,10 +85,10 @@ export function ExportButton() {
           <BlockedPanel
             kind="HARD-BAN"
             title="Chưa hỗ trợ xuất bảng gốc trang đầu bệnh án"
-            endpoint={result.endpoint ?? 'Xuất bảng trang đầu bệnh án — ghi tệp CSV xuống đĩa máy chủ'}
+            endpoint={result.endpoint}
             unlock={result.unlock}
           >
-            <p className="mt-2 text-sm text-slate-600">{typeof result.detail === 'string' && result.detail.trim() ? result.detail.trim() : (typeof result.error === 'string' && result.error.trim() ? result.error.trim() : '')}</p>
+            <p className="mt-2 text-sm text-slate-600">{result.detail ? result.detail : result.error ? result.error : ''}</p>
           </BlockedPanel>
         </div>
       ) : null}
