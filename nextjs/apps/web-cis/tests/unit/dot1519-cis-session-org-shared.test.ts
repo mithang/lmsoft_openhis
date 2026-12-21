@@ -86,14 +86,19 @@ describe('dot-1519 resolver tổ chức phiên dùng chung menu/chon-co-so/phi�
   it('menu + chon-co-so dùng resolver chung, không còn orgs[0]/find lệch', () => {
     const menu = read('app/api/menu/route.ts');
     const choose = read('app/chon-co-so/page.tsx');
+    expect(menu).toContain('resolveSessionOrgName(orgs, operator)');
     for (const src of [menu, choose]) {
-      expect(src).toContain('resolveSessionOrgName(orgs, operator)');
       expect(src).not.toContain('orgs[0]');
       expect(src).not.toMatch(/o\.topOrganizeId === operator\.topOrganizeId/);
     }
-    expect(choose).toContain('displayText(sessionOrgCode(operator))');
+    // dot-2231: chon-co-so qua resolveOrgChooseState (phân biệt lỗi
+    // tải/rỗng thật) nhưng helper vẫn ủy quyền khớp cho resolver
+    // chung resolveSessionOrg — không quay lại find-đầu/fallback đầu.
     expect(choose).toContain(
-      "import { resolveSessionOrgName, sessionOrgCode } from '@/lib/session-org';",
+      'resolveOrgChooseState(orgResult.orgs, operator, orgResult.loadError)',
     );
+    expect(choose).toContain('displayText(sessionOrgCode(operator))');
+    expect(choose).toContain("import { sessionOrgCode } from '@/lib/session-org';");
+    expect(choose).toContain("import { resolveOrgChooseState } from '@/lib/org-choose';");
   });
 });
