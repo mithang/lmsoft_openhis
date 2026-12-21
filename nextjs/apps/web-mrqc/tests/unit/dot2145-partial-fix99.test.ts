@@ -12,19 +12,19 @@ import { objectRows } from '@/lib/code-match';
  * Spec BFF doi chieu: moi endpoint cac client nay goi deu qua
  * typedRows/applyRows BFF fail-closed (dot-2248 dao loc lang
  * dot-2120/dot-2113: dong rac nem loi 502) — dong hop le luon
- * la object khong phai mang. objectRows loc cung chuan (mau
- * objectRows CIS/bffObjectRows Sett): giu dong object that nguyen
- * thu tu, bo dong rac; khong phai mang hoac co dong ma 0 dong
- * object -> null de caller bao loi tai thay vi rong gia; mang
- * rong that giu [] (ket luan empty cu).
+ * la object khong phai mang. dot-2250 dao loc lang FE: dong rac
+ * bat ky -> null fail-closed (caller bao loi tai tuong minh),
+ * khong con bo dong rac thanh danh sach thieu dong gia; mang
+ * toan object giu nguyen thu tu, rong that giu [].
  */
 describe('dot-2145 web-mrqc objectRows loc dong rac BFF', () => {
   const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
-  it('giu dong object that nguyen thu tu, bo null/so/chuoi/bool/mang long', () => {
+  it('giu dong object that nguyen thu tu; dong rac lan dong that -> null (dot-2250)', () => {
     const a = { Id: '1' };
     const b = { Id: '2' };
-    expect(objectRows([a, null, 1, 'x', true, [b], undefined, b])).toEqual([a, b]);
+    expect(objectRows([a, b])).toEqual([a, b]);
+    expect(objectRows([a, null, 1, 'x', true, [b], undefined, b])).toBeNull();
     expect(objectRows([])).toEqual([]);
   });
 
