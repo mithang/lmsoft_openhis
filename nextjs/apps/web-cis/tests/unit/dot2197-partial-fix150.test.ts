@@ -11,8 +11,9 @@ import { sysUserUpstreamRows, usersPageState } from '@/lib/users-page';
  *   List object); SysUserDmnService -> GetJoinOrderbyPageList ->
  *   ToPageListAsync(PageIndexOffset(offset,limit)=offset/limit+1,
  *   limit, total) nên rows.length = min(limit, max(0,total-start)),
- *   start=floor(offset/limit)*limit. rows=null chỉ hợp lệ total=0
- *   (rows nullable + service null-check).
+ *   start=floor(offset/limit)*limit. (dot-2262 sửa kết luận cũ:
+ *   rows luôn mảng ToPageListAsync nên rows=null kể cả total=0
+ *   là lệch spec, không còn cho qua thành [].)
  * - BFF GET /api/nguoi-dung usersOk(rows,total): không lọc khoa
  *   nguyên trang vendor; lọc khoa slice(offset,offset+limit),
  *   total=filtered.length. Client offset căn limit nên
@@ -36,9 +37,9 @@ describe('dot-2197 sysUserUpstreamRows (BFF lib/users)', () => {
     expect(sysUserUpstreamRows({ total: 1500, rows: ROWS }, 0, 2)).toEqual(ROWS);
   });
 
-  it('rỗng thật []/0, rows=null/total=0 và trang vượt cuối []/total>0 hợp lệ', () => {
+  it('rỗng thật []/0 và trang vượt cuối []/total>0 hợp lệ; rows=null/total=0 lệch spec (dot-2262)', () => {
     expect(sysUserUpstreamRows({ total: 0, rows: [] }, 0, 10)).toEqual([]);
-    expect(sysUserUpstreamRows({ total: 0, rows: null }, 0, 10)).toEqual([]);
+    expect(sysUserUpstreamRows({ total: 0, rows: null }, 0, 10)).toBeNull();
     expect(sysUserUpstreamRows({ total: 7, rows: [] }, 10, 10)).toEqual([]);
   });
 

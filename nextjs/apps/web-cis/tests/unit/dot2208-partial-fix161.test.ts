@@ -19,8 +19,9 @@ import { sysUserPageResult } from '@/lib/baseapi';
  * lặng dòng rác/thiếu danh tính; rows thiếu hẳn -> rỗng giả.
  * Nay lệch spec -> null -> getSysUserPage ném ApiError 502
  * UPSTREAM_SHAPE (trang chủ/probe hiện lỗi tường minh qua
- * Promise.allSettled). Rỗng thật, trang vượt cuối, rows=null
- * khi total=0 và field nullable hợp lệ giữ nguyên.
+ * Promise.allSettled). Rỗng thật, trang vượt cuối và field
+ * nullable hợp lệ giữ nguyên. (dot-2262: rows=null kể cả
+ * total=0 là lệch spec, không còn thành rỗng giả.)
  */
 const ROW = {
   id: 'u1',
@@ -56,15 +57,12 @@ describe('dot-2208 sysUserPageResult (baseapi getSysUserPage)', () => {
     expect(sysUserPageResult({ total: 7, rows: [ROW] }, 6, 2)?.total).toBe(7);
   });
 
-  it('rỗng thật []/0, rows=null/total=0, trang vượt cuối []/total>0 hợp lệ', () => {
+  it('rỗng thật []/0, trang vượt cuối []/total>0 hợp lệ; rows=null/total=0 lệch spec (dot-2262)', () => {
     expect(sysUserPageResult({ total: 0, rows: [] }, 0, 1)).toEqual({
       total: 0,
       rows: [],
     });
-    expect(sysUserPageResult({ total: 0, rows: null }, 0, 1)).toEqual({
-      total: 0,
-      rows: [],
-    });
+    expect(sysUserPageResult({ total: 0, rows: null }, 0, 1)).toBeNull();
     expect(sysUserPageResult({ total: 7, rows: [] }, 10, 10)).toEqual({
       total: 7,
       rows: [],
