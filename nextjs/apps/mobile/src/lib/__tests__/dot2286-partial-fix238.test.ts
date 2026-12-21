@@ -26,10 +26,13 @@ describe('dot-2286 mobile base-api rows fail-closed (partial-fix238)', () => {
   it('menu: null/[] là rỗng thật, dòng thật giữ nguyên, dòng rác fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ id: 'm1', name: 'Menu' }]))
-      .toEqual([{ id: 'm1', name: 'Menu' }]);
+    // dot-2335: menu typed SysModuleVO — id/name/zt bắt buộc.
+    expect(BaseApiMenuRowsSchema.parse([{ id: 'm1', name: 'Menu', zt: '1' }]))
+      .toEqual([{ id: 'm1', name: 'Menu', zt: '1' }]);
     for (const junk of [null, 5, 'x', [1], true]) {
-      expect(BaseApiMenuRowsSchema.safeParse([{ id: 'm1' }, junk]).success).toBe(false);
+      expect(
+        BaseApiMenuRowsSchema.safeParse([{ id: 'm1', name: 'Menu', zt: '1' }, junk]).success,
+      ).toBe(false);
     }
     for (const bad of [undefined, {}, 'x', 5]) {
       expect(BaseApiMenuRowsSchema.safeParse(bad).success).toBe(false);
