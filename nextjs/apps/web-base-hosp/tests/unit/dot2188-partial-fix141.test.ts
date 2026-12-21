@@ -34,8 +34,12 @@ describe('dot-2188 web-base-hosp baseapi fail-closed (partial-fix141)', () => {
   it('menu: null spec rong that -> [], dong that giu, dong rac fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ id: 'm1' }])).toEqual([{ id: 'm1' }]);
-    for (const bad of [undefined, {}, 'x', [null], [{ id: 'm1' }, 5], [[1]]]) {
+    // dot-2336: menu typed SysModuleVO 13/13 — {id} thieu
+    // name/zt bat buoc theo spec la dong rac, fail-closed.
+    expect(
+      BaseApiMenuRowsSchema.parse([{ id: 'm1', name: 'Menu', zt: '1' }]),
+    ).toEqual([{ id: 'm1', name: 'Menu', zt: '1' }]);
+    for (const bad of [undefined, {}, 'x', [null], [{ id: 'm1' }], [{ id: 'm1', name: 'Menu', zt: '1' }, 5], [[1]]]) {
       expect(BaseApiMenuRowsSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
     }
     // GetRegAppList khong co nhanh null: mang strict.
