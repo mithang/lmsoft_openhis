@@ -6,6 +6,7 @@ import { fieldLabel } from '@his-next/i18n';
 import { DEFAULT_ZYH, cellText, groupRecordTree, sexLabel } from '@/lib/emr-record';
 import { detailEntries, emrFieldLabel, isDeniedAutoColumn } from '@/lib/emr-ui-helpers';
 import { identityText } from '@/lib/identity-text';
+import { normalizeEmrRecordResp, type EmrRecordKind, type EmrRecordResp } from '@/lib/emr-record-payload';
 
 /** dot-1344: nhãn cục bộ EMR trước, map chung i18n sau. */
 const labelOf = (key: string) => emrFieldLabel(key, fieldLabel);
@@ -17,10 +18,12 @@ const labelOf = (key: string) => emrFieldLabel(key, fieldLabel);
  * ghi/giả; nội dung nguyên văn API trả.
  */
 
-type Row = Record<string, unknown>;
-interface Resp { ok: boolean; error?: string; data?: Row[] | Row | null; count?: number; total?: number }
+type Resp = EmrRecordResp;
 
-function useBff(url: string) {
+// dot-2156: payload BFF sai shape (list không phải mảng row / trang bìa
+// không phải object|null) -> lỗi tường minh qua normalizeEmrRecordResp,
+// không còn set trần Array.isArray nuốt thành rỗng/trắng giả.
+function useBff(url: string, kind: EmrRecordKind) {
   const [res, setRes] = useState<Resp | null>(null);
   const [loading, setLoading] = useState(true);
   const seqRef = useRef(0);
@@ -29,14 +32,14 @@ function useBff(url: string) {
     setLoading(true);
     try {
       const r = await fetch(u);
-      const json = (await r.json()) as Resp;
-      if (seq === seqRef.current) setRes(json);
+      const json: unknown = await r.json();
+      if (seq === seqRef.current) setRes(normalizeEmrRecordResp(json, kind));
     } catch {
       if (seq === seqRef.current) setRes({ ok: false, error: 'Không gọi được máy chủ' });
     } finally {
       if (seq === seqRef.current) setLoading(false);
     }
-  }, []);
+  }, [kind]);
   useEffect(() => { void load(url); }, [url, load]);
   return { res, loading };
 }
@@ -88,7 +91,7 @@ export function PatientsView() {
   const [jsrq, setJsrq] = useState('2026-12-31');
   const [srz, setSrz] = useState('');
   const [url, setUrl] = useState('/api/benh-an/patients');
-  const { res, loading } = useBff(url);
+  const { res, loading } = useBff(url, 'list');
   const rows = Array.isArray(res?.data) ? res.data : [];
   return (
     <>
@@ -120,7 +123,7 @@ export function PatientsView() {
 export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
   const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
   const [applied, setApplied] = useState(initialZyh || DEFAULT_ZYH);
-  const { res, loading } = useBff('/api/benh-an/patients');
+  const { res, loading } = useBff('/api/benh-an/patients', 'list');
   const rows = Array.isArray(res?.data) ? res.data : [];
   // dot-2060: Zyh qua identityText — mảng [applied]/bool/object
   // không khớp giả bệnh nhân, chuỗi đệm trắng vẫn khớp applied đã trim.
@@ -167,7 +170,7 @@ export function PatientDetailView({ initialZyh }: { initialZyh: string }) {
 export function DiagView({ initialZyh }: { initialZyh: string }) {
   const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
   const [url, setUrl] = useState(`/api/benh-an/diag?zyh=${encodeURIComponent(initialZyh || DEFAULT_ZYH)}`);
-  const { res, loading } = useBff(url);
+  const { res, loading } = useBff(url, 'list');
   const rows = Array.isArray(res?.data) ? res.data : [];
   return (
     <>
@@ -184,7 +187,7 @@ export function DiagView({ initialZyh }: { initialZyh: string }) {
 export function TreeView({ initialZyh, docsOnly }: { initialZyh: string; docsOnly?: boolean }) {
   const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
   const [url, setUrl] = useState(`/api/benh-an/tree?zyh=${encodeURIComponent(initialZyh || DEFAULT_ZYH)}`);
-  const { res, loading } = useBff(url);
+  const { res, loading } = useBff(url, 'list');
   const rows = Array.isArray(res?.data) ? res.data : [];
   const { roots, docs } = groupRecordTree(rows as never[]);
   return (
@@ -209,7 +212,7 @@ export function TreeView({ initialZyh, docsOnly }: { initialZyh: string; docsOnl
 export function HomeRecordView({ initialZyh }: { initialZyh: string }) {
   const [zyh, setZyh] = useState(initialZyh || DEFAULT_ZYH);
   const [url, setUrl] = useState(`/api/benh-an/trang-bia?zyh=${encodeURIComponent(initialZyh || DEFAULT_ZYH)}`);
-  const { res, loading } = useBff(url);
+  const { res, loading } = useBff(url, 'record');
   const data = res?.data && !Array.isArray(res.data) ? res.data : null;
   return (
     <>
@@ -231,7 +234,7 @@ export function HomeRecordView({ initialZyh }: { initialZyh: string }) {
 export function TemplatesView() {
   const [keyword, setKeyword] = useState('');
   const [url, setUrl] = useState('/api/benh-an/mau');
-  const { res, loading } = useBff(url);
+  const { res, loading } = useBff(url, 'list');
   const rows = Array.isArray(res?.data) ? res.data : [];
   return (
     <>
