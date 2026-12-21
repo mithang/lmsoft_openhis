@@ -90,8 +90,10 @@ describe('dot-2262 baseapi rows=null fail-closed (web-cis)', () => {
     expect(s).not.toContain('rows: z.array(z.unknown()).nullable()');
     expect(s).toContain('sysUserPageResult(resultPage, offset, safeRows)');
     expect(s).toContain("code: 'UPSTREAM_SHAPE'");
-    // Menu rows=null là rỗng thật theo spec riêng (dot-2240) — không đụng.
-    expect(s).toContain('BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable()');
+    // Menu rows=null là rỗng thật theo spec riêng (dot-2240);
+    // dot-2338 siết typed SysModuleRowSchema, nullable->[] giữ.
+    expect(s).toContain('SysModuleRowSchema');
+    expect(s).not.toContain('BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable()');
     const u = src('lib/users-page.ts');
     expect(u).not.toContain('total === 0 ? []');
   });
