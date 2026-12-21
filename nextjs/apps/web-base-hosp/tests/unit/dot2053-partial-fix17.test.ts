@@ -117,15 +117,24 @@ describe('dot-2053 Base HOSP nhãn/gate/action/normalize', () => {
     expect(selectedIdList(['12', '1e2', '0x10', '+5', '5.0', ' 7 '])).toEqual([12, 7]);
   });
 
-  it('normalizeRows lọc dòng rác, total rác lùi số dòng', () => {
-    expect(normalizeRows([{ Id: 1 }, null, 'x', [1], 5])).toEqual({
-      rows: [{ Id: 1 }],
-      total: 1,
-    });
-    expect(normalizeRows({ rows: [{ Id: 1 }, null], records: {} }).total).toBe(1);
+  it('normalizeRows fail-closed dòng/total rác (dot-2177), đúng spec giữ', () => {
+    // dot-2177 (partial-fix130): hết lọc lặng/lùi tổng/Math.max —
+    // dòng không-object, records hỏng hoặc < rows.length là lỗi
+    // tường minh; [] thật và records chuỗi nguyên giữ nguyên.
+    expect(() => normalizeRows([{ Id: 1 }, null, 'x', [1], 5])).toThrow(
+      'dòng dữ liệu không hợp lệ',
+    );
+    expect(() => normalizeRows({ rows: [{ Id: 1 }, null], records: {} })).toThrow(
+      'dòng dữ liệu không hợp lệ',
+    );
     expect(normalizeRows({ rows: [{ Id: 1 }], records: '42' }).total).toBe(42);
-    expect(normalizeRows({ rows: [{ Id: 1 }], records: Infinity }).total).toBe(1);
-    expect(normalizeRows({ rows: [{ Id: 1 }, { Id: 2 }], records: 1 }).total).toBe(2);
+    expect(() => normalizeRows({ rows: [{ Id: 1 }], records: Infinity })).toThrow(
+      'tổng số bản ghi không hợp lệ',
+    );
+    expect(() => normalizeRows({ rows: [{ Id: 1 }, { Id: 2 }], records: 1 })).toThrow(
+      'tổng số bản ghi không hợp lệ',
+    );
+    expect(normalizeRows([])).toEqual({ rows: [], total: 0 });
   });
 
   it('fmt/delete/empowerment/gh/row-id có guard (needle)', () => {

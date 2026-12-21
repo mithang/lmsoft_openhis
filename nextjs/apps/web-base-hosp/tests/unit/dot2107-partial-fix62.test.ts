@@ -42,12 +42,14 @@ describe('dot-2107 base-hosp total/page (partial-fix62)', () => {
     }
   });
 
-  it('normalizeRows: lẻ/1e21/chuỗi cực dài lùi dòng, chuỗi nguyên giữ', () => {
+  it('normalizeRows: lẻ/1e21/chuỗi cực dài fail-closed (dot-2177), chuỗi nguyên giữ', () => {
     const rows = [{ Id: 1 }, { Id: 2 }];
     expect(normalizeRows({ rows, records: '42' }).total).toBe(42);
     expect(normalizeRows({ rows, records: 42 }).total).toBe(42);
     for (const bad of [2.5, 1e21, Number.POSITIVE_INFINITY, '9'.repeat(400), '9007199254740993']) {
-      expect(normalizeRows({ rows, records: bad }).total).toBe(2);
+      expect(() => normalizeRows({ rows, records: bad })).toThrow(
+        'tổng số bản ghi không hợp lệ',
+      );
     }
   });
 });

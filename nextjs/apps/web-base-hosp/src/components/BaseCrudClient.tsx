@@ -1106,14 +1106,24 @@ function ackMessage(data: unknown): string {
   return 'Thao tác thành công';
 }
 
-/** Chuẩn hóa data đọc: mảng / {rows,total} / object cây (children, entityJson). */
+/** Chuẩn hóa data đọc theo hợp đồng BFF /api/base (dot-2177):
+ * listAction 'paged' -> {rows,total,page,records} (BasePagedSchema
+ * luôn records nguyên >= rows.length; backend Paged() records =
+ * Pagination.records tổng bản ghi, total = tổng trang), 'rows' +
+ * empowerment -> mảng dòng object, 'any' duy nhất
+ * ReportManagement_GetReportTree -> List<TreeRow> mảng object.
+ * Không producer nào trả object cây đơn (children/entityJson là
+ * shape web .NET gốc, API đã phẳng hóa TreeRow) hay data null/scalar
+ * cho lưới. Lệch spec -> ném lỗi tường minh (caller load/
+ * empowerment đều catch hiện error), KHÔNG lọc lặng dòng rác
+ * (dot-2053), lùi tổng về số dòng hay Math.max tổng giả
+ * (dot-2107), rỗng giả. [] thật / records 0 giữ nguyên. */
 export function normalizeRows(data: unknown): { rows: Row[]; total: number } {
-  // dot-2053: phần tử không phải object (null/số/chuỗi) không phải
-  // dòng — trước đây render row[idField] crash cả bảng; total
-  // object/mảng/bool/'abc'/Infinity trước đây NaN/Infinity làm
-  // tổng/trang rác, nay lùi số dòng thật đã tải. Chuỗi số giữ.
-  const onlyRows = (arr: unknown[]): Row[] =>
-    arr.filter((r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r));
+  const onlyRows = (arr: unknown[]): Row[] => {
+    if (!arr.every((r) => !!r && typeof r === 'object' && !Array.isArray(r)))
+      throw new Error('máy chủ trả dòng dữ liệu không hợp lệ.');
+    return arr as Row[];
+  };
   if (Array.isArray(data)) {
     const rows = onlyRows(data);
     return { rows, total: rows.length };
@@ -1121,11 +1131,10 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } {
   if (data && typeof data === 'object' && Array.isArray((data as Row).rows)) {
     const rows = onlyRows((data as Row).rows as unknown[]);
     const rawTotal = (data as Row).records ?? (data as Row).total;
-    // dot-2107: chốt semantics theo mẫu dot-2104..2106 — total là đếm
-    // nguyên (BFF/upstream grid records nguyên) nên số lẻ/1e21 không
-    // trunc thành tổng bịa mà lùi số dòng thật; chuỗi số nguyên giữ
-    // (records jqGrid có thể là chuỗi, test dot-2053) nhưng chuỗi
-    // cực dài Number() -> Infinity/không safe-integer cũng lùi dòng thật.
+    // dot-2107 semantics giữ: total/records là đếm nguyên, chuỗi số
+    // nguyên giữ (records jqGrid có thể là chuỗi); lẻ/1e21/Infinity/
+    // chuỗi cực dài/object/bool/thiếu cả records+total là hỏng.
+    // dot-2177: hỏng hoặc < rows.length -> lỗi, không tổng giả.
     const parsedStringTotal =
       typeof rawTotal === 'string' && /^\d+$/.test(rawTotal.trim())
         ? Number(rawTotal.trim())
@@ -1135,35 +1144,12 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } {
         ? rawTotal
         : parsedStringTotal !== null && Number.isSafeInteger(parsedStringTotal)
           ? parsedStringTotal
-          : rows.length;
-    return { rows, total: Math.max(total, rows.length) };
+          : null;
+    if (total === null || total < rows.length)
+      throw new Error('máy chủ trả tổng số bản ghi không hợp lệ.');
+    return { rows, total };
   }
-  if (data && typeof data === 'object') {
-    const flat: Row[] = [];
-    const walk = (n: Row) => {
-      const { children, entityJson, ...rest } = n as Row & { children?: Row[]; entityJson?: string };
-      let entity: Row = {};
-      if (typeof entityJson === 'string') {
-        try {
-          const parsed: unknown = JSON.parse(entityJson);
-          entity =
-            parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-              ? (parsed as Row)
-              : {};
-        } catch { entity = {}; }
-      }
-      flat.push({ ...entity, ...rest });
-      if (Array.isArray(children))
-        children.forEach((c) => {
-          if (c && typeof c === 'object' && !Array.isArray(c)) walk(c as Row);
-        });
-    };
-    walk(data as Row);
-    const rowsOnly = flat.filter((r) => Object.keys(r).length > 1);
-    const rows = rowsOnly.length ? rowsOnly : flat;
-    return { rows, total: rows.length };
-  }
-  return { rows: [], total: 0 };
+  throw new Error('máy chủ trả dữ liệu không phải danh sách.');
 }
 
 const inputCls =
