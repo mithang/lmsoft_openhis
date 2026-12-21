@@ -12,17 +12,16 @@ describe('dot-2108 herp paged guard (partial-fix63)', () => {
     expect(pagedGridState(
       { rows: [{ a: 1 }, null, 5], total: Number.POSITIVE_INFINITY, page: {}, records: 1 }, 3),
     ).toBeNull();
-    const st = pagedGridState(
-      { rows: [{ a: 1 }], total: Number.POSITIVE_INFINITY, page: {}, records: 1 }, 3);
-    expect(st?.rows).toHaveLength(1);
-    expect(st?.total).toBe(1);
-    expect(st?.page).toBe(3);
-    expect(st?.records).toBe(1);
+    // dot-2212: counts lệch invariant không còn fallback/nâng
+    // giả (BFF HerpPagedSchema strict dot-2207) — null fail-closed.
+    expect(pagedGridState(
+      { rows: [{ a: 1 }], total: Number.POSITIVE_INFINITY, page: {}, records: 1 }, 3),
+    ).toBeNull();
     expect(pagedGridState({ rows: [{ a: 1 }, { a: 2 }], total: 0, page: '2', records: '9' }, 1))
-      .toMatchObject({ total: 1, page: 2, records: 9 });
+      .toBeNull();
     for (const bad of [1e21, 2.5, -1, 'x', {}]) {
       expect(pagedGridState({ rows: [{ a: 1 }], total: bad, page: bad, records: bad }, 1))
-        .toMatchObject({ total: 1, page: 1, records: 1 });
+        .toBeNull();
     }
   });
   it('sanitize syslog: dòng rác/counts rác fail-closed (dot-2207)', () => {
