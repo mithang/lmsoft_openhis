@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
-import { authTypeLabel, filterRegApps, type RegApp } from '@/lib/reg-apps';
+import { authTypeLabel, filterRegApps, regAppRowsState, type RegApp } from '@/lib/reg-apps';
 
 /**
  * Bảng ứng dụng hệ thống chỉ-đọc — dot-123 #135 (mẫu SSO AppsClient dot-53,
@@ -21,12 +21,15 @@ export function SystemAppsClient() {
     void (async () => {
       try {
         const res = await fetch('/api/applications');
-        const json = (await res.json()) as { ok: boolean; error?: string; data?: RegApp[] };
+        const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: RegApp[] } | null;
         if (!alive) return;
-        if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được dữ liệu (HTTP ${res.status})`);
+        // dot-2132: envelope ok===true + regAppRowsState lọc dòng
+        // rác/chuẩn hóa field/authType — trước đây setApps trần.
+        const rows = res.ok && json?.ok === true ? regAppRowsState(json.data) : null;
+        if (!rows) {
+          setError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được dữ liệu (HTTP ${res.status})`);
         } else {
-          setApps(json.data);
+          setApps(rows);
         }
       } catch {
         if (alive) setError('Không kết nối được máy chủ, vui lòng thử lại');

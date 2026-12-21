@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
-import type { SysLogRow } from '@/lib/sso-admin-shared';
+import { ssoAdminGridState, type SysLogRow } from '@/lib/sso-admin-shared';
 
 interface Grid { rows: SysLogRow[]; total: number; page: number; records: number }
 const PAGE_ROWS = 20;
@@ -33,8 +33,13 @@ export function SysLogClient() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const data = await ssoAdmin<Grid>('GetSysLogGridJson', { keyword: applied, page, rows: PAGE_ROWS });
-      setGrid(data);
+      const data = await ssoAdmin<unknown>('GetSysLogGridJson', { keyword: applied, page, rows: PAGE_ROWS });
+      // dot-2132: chốt shape lưới trước setGrid — rows không phải
+      // mảng/dòng rác/count âm-lẻ từng vỡ render hoặc hiện thô;
+      // sai shape hiện lỗi, không rỗng giả.
+      const gridState = ssoAdminGridState<SysLogRow>(data, page);
+      if (!gridState) throw new Error('Dữ liệu nhật ký trả về không đúng định dạng');
+      setGrid(gridState);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được nhật ký'));
       setGrid(null);
@@ -79,7 +84,7 @@ export function SysLogClient() {
           { key: 'moduleName', header: 'Mô-đun', render: (r: SysLogRow) => text(r.moduleName) },
           { key: 'type', header: 'Loại', render: (r: SysLogRow) => text(r.type) },
           { key: 'ip', header: 'Địa chỉ IP', render: (r: SysLogRow) => text(r.ipAddress) },
-          { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => (r.result === null ? '—' : r.result ? 'Thành công' : 'Thất bại') },
+          { key: 'result', header: 'Kết quả', render: (r: SysLogRow) => (r.result === true ? 'Thành công' : r.result === false ? 'Thất bại' : '—') },
           { key: 'desc', header: 'Mô tả', render: (r: SysLogRow) => text(r.description) },
         ]}
         rows={grid.rows}
