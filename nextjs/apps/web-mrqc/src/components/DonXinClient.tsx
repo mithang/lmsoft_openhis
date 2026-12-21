@@ -60,7 +60,7 @@ export function DonXinClient() {
       const res = await fetch(`/api/qc/don-xin?applyStutas=${encodeURIComponent(st)}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
-      const dataRows = objectRows<Row>(json?.data); // dot-2145: lọc dòng rác như applyRows BFF
+      const dataRows = objectRows<Row>(json?.data); // dot-2145: objectRows phòng thủ FE (BFF applyRows fail-closed dot-2248)
       if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách đơn xin (HTTP ${res.status})`);
       setRows(dataRows);

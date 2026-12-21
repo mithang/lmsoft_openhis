@@ -25,6 +25,10 @@ import {
 //   DefaultController.SysConfigList IQueryable().ToList().
 // GIU strict: DRG (DrgGroupListSchema/zdList/ssList/messages) +
 // NewNotice z.array(z.string()) ack ghi + input cham-diem entity.
+// dot-2248 (partial-fix200): dao loc lang dot-2120 sang fail-closed
+// z.array(rowSchema) (spec doi chieu lai truc tiep, xem test
+// dot2248); test nay cap nhat assert loc lang -> fail-closed,
+// nested null/thieu la rong that, nullable chi con WaitProc.
 const ROW_SCHEMAS: Array<Parameters<typeof typedRows>[0]> = [
   CenterPatientSchema, CenterDiagSchema, CenterBlwsNodeSchema, DoctorAdviceSchema,
   BllxTreeRecordSchema, BllxRecordSchema, BlmbRecordSchema, MsgNoticeQueueSchema,
@@ -32,39 +36,41 @@ const ROW_SCHEMAS: Array<Parameters<typeof typedRows>[0]> = [
   QcItemSchema, ScoreItemSchema, DutyStaffSchema, SysConfigSchema,
 ];
 describe('dot-2120 web-mrqc typed rows guard ngoai BaseAPI (partial-fix75)', () => {
-  it('loc dong rac, giu dong that, nullable giu null', () => {
+  it('dong rac fail-closed (dot-2248), dong that giu, WaitProc nullable giu null', () => {
     expect(typedRows(CenterPatientSchema).parse([
-      { Zyh: '01000', Xm: 'Benh nhan' }, null, 5, 'x', [1], true,
+      { Zyh: '01000', Xm: 'Benh nhan' },
     ])).toEqual([expect.objectContaining({ Zyh: '01000' })]);
+    for (const junk of [null, 5, 'x', [1], true]) {
+      expect(typedRows(CenterPatientSchema).safeParse([{ Zyh: '01000' }, junk]).success).toBe(false);
+    }
     const queue = typedRows(MsgNoticeQueueSchema).nullable();
     expect(queue.parse(null)).toBeNull();
-    expect(queue.parse([{ Id: '1', Title: 'Tin' }, null]))
-      .toEqual([expect.objectContaining({ Id: '1', Title: 'Tin' })]);
-    expect(typedRows(QcItemSchema).parse([{ Id: 1, Code: 'QC1', Name: 'Hang muc' }, null]))
-      .toEqual([expect.objectContaining({ Code: 'QC1' })]);
-    expect(typedRows(SysConfigSchema).parse([{ Code: 'CFG', Value: '1' }, 'x']))
-      .toEqual([expect.objectContaining({ Code: 'CFG' })]);
+    expect(queue.safeParse([{ Id: '1', Title: 'Tin' }, null]).success).toBe(false);
+    expect(typedRows(QcItemSchema).safeParse([{ Id: 1, Code: 'QC1' }, null]).success).toBe(false);
+    expect(typedRows(SysConfigSchema).safeParse([{ Code: 'CFG', Value: '1' }, 'x']).success).toBe(false);
   });
-  it('nested bllx/blmb: loc dong rac trong list long, 0 hop le fail-closed', () => {
-    expect(BllxTreeDataSchema.parse({ bllxmbRecord: [{ Id: '1' }, null] }).bllxmbRecord).toHaveLength(1);
-    expect(BllxDataSchema.parse({ bllxRecord: [{ Id: '1', Bllxmc: 'Loai' }, 5] }).bllxRecord)
+  it('nested bllx/blmb: dong rac fail-closed, null/thieu/rong la rong that (dot-2248)', () => {
+    expect(BllxTreeDataSchema.safeParse({ bllxmbRecord: [{ Id: '1' }, null] }).success).toBe(false);
+    expect(BllxDataSchema.parse({ bllxRecord: [{ Id: '1', Bllxmc: 'Loai' }] }).bllxRecord)
       .toEqual([expect.objectContaining({ Bllxmc: 'Loai' })]);
-    expect(BlmbDataSchema.parse({ blmbRecord: [{ Id: '1' }, 'x'] }).blmbRecord).toHaveLength(1);
+    expect(BlmbDataSchema.safeParse({ blmbRecord: [{ Id: '1' }, 'x'] }).success).toBe(false);
     expect(BllxDataSchema.safeParse({ bllxRecord: [null, 5] }).success).toBe(false);
     expect(BlmbDataSchema.safeParse({ blmbRecord: 'x' }).success).toBe(false);
     expect(BllxTreeDataSchema.parse({ bllxmbRecord: [] }).bllxmbRecord).toEqual([]);
+    expect(BllxTreeDataSchema.parse({ bllxmbRecord: null }).bllxmbRecord).toEqual([]);
+    expect(BllxDataSchema.parse({}).bllxRecord).toEqual([]);
   });
-  it('moi schema: rong giu rong, khong phai mang / 0 dong hop le fail-closed', () => {
+  it('moi schema: rong giu rong, khong phai mang / dong rac fail-closed', () => {
     for (const schema of ROW_SCHEMAS) {
       const rows = typedRows(schema);
       expect(rows.parse([])).toEqual([]);
-      expect(rows.parse([{}, null])).toHaveLength(1);
-      for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x']]) {
+      expect(rows.parse([{}])).toHaveLength(1);
+      for (const bad of [null, undefined, {}, 'x', 5, [{}, null], [null, 5, 'x']]) {
         expect(rows.safeParse(bad).success, String(bad)).toBe(false);
       }
     }
   });
-  it('khong con z.array strict da guard; DRG/NewNotice giu strict', () => {
+  it('consumer qua typedRows strict (dot-2248); DRG/NewNotice giu strict', () => {
     const manage = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
     for (const raw of [
       'z.array(BllxTreeRecordSchema)', 'z.array(BllxRecordSchema)',

@@ -172,28 +172,53 @@ const nullableStrNum = z
       : null,
   );
 
-// dot-2120: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc ném vỡ cả danh
-// sách, trong khi baseApiTypedRows (dot-2118) đã lọc dòng rác cho
-// BaseAPI. Spec backend các endpoint dùng helper này đều
-// List<Entity/VO>/IList/PageResponseRow<List<...>> (đối chiếu trực
-// tiếp controller/domain .NET, xem test dot2120) — dòng hợp lệ giữ
-// nguyên output schema cũ, dòng rác bị bỏ, không bịa danh tính;
-// data không phải mảng vẫn fail-closed, .nullable()/.optional()
-// giữ nguyên, mảng có dòng mà 0 dòng hợp lệ fail-closed thay vì
-// rỗng giả (mẫu dot-2117/dot-2119).
+// dot-2248 (partial-fix200, đảo lọc lặng dot-2120; mẫu dot-2245
+// web-base-web / dot-2246 web-mrms / dot-2247 web-cis): spec .NET
+// trực tiếp cho mọi consumer —
+// - MedicalBlController.cs:36-43/52-59/68-75 (bllx/blmb/bllxmb
+//   lồng), :84/102-103 CenterPatient, :113/127-128 CenterDiag,
+//   :137/151-152 CenterBlwsTree: SUCCESS Data=data không kiểm
+//   null, nhưng service MedicalBlDmnService.cs:31/50/69/121/146/
+//   229 đều GetListBySqlQuery<VO> → SugarRepository.cs:571-578
+//   SqlQueryAsync<T> trả List (rỗng thật [], không null). Riêng
+//   3 list lồng chỉ được gán khi Count>0 (MedicalBlDmnService.cs:
+//   34-39/53-58/79-84, VO MedicalBllxItemVo.cs:14/32/52 không
+//   khởi tạo) nên SUCCESS+list-lồng null/thiếu là rỗng thật —
+//   .nullish().transform(?? []) ở 3 DataSchema dưới (mẫu web-emr
+//   dot-2222), trước đây null ném vỡ oan.
+// - MedicalDoctorsAdviceController.cs:39/53-54 DoctorAdvice,
+//   :63/89-90 InspectionExam: service
+//   MedicalDoctorsAdviceService.cs:88-93/159-166
+//   GetListBySqlQuery<VO> như trên — SUCCESS+null không có thật,
+//   bỏ .nullable() cũ ở InspectionExam.
+// - NoticeJobController.cs:55/80 WaitProc: SUCCESS Data=
+//   msg.Count==0?null:msg — SUCCESS+null là rỗng thật, GIỮ
+//   .nullable(). :90/116 UnReadProc: SUCCESS Data=msg (list,
+//   rỗng []) — bỏ .nullable() cũ.
+// - MsgQueueController.cs:52/59-64 GetNoticeGroup, :120/127-132
+//   NoticeQuery (SentNotice): rỗng → FAIL, SUCCESS chỉ khi
+//   Data=data có dòng (service MsgQueueDmnService.cs:95-99
+//   Adapt<List<VO>>, :512/523-530 GetListBySqlQuery) — bỏ
+//   .nullable() cũ; FAIL 40004 vẫn được caller bắt như cũ.
+// - LISController.cs:80/84-88 HisDoctorQuery: result null →
+//   FAIL, SUCCESS Data=result (LisHisDoctorDmnService.cs:14-17
+//   FindAll) — bỏ .nullable() cũ.
+// - mrqc-api consumer (QcItem x3/ScoreItem/DutyStaff/SysConfig):
+//   QcController.cs:148-151/163-164/177-178 IQueryable().ToList(),
+//   :218 Getybbxbldata (QcBlzkDmnService.cs:97/109
+//   SqlQueryable<ScoreItemVo>.ToList()), :245 GetStaffByDutyCode
+//   (ApplyAndCommon.cs:135/163 SqlQueryable<SysDutyStaffVO>
+//   .ToList()), DefaultController.cs:55-59 SysConfigList
+//   IQueryable().ToList() — SUCCESS luôn list thật, không null.
+// Phần tử luôn object entity/VO từ ORM/SQL mapping, không bao
+// giờ null/số/chuỗi/mảng/bool. Mọi field rowSchema đều guard
+// nullable/optional nên dòng hợp lệ không trượt; không siết
+// field-level vòng này — dòng {} vẫn qua, residual riêng. Lọc
+// lặng biến payload lệch spec thành danh sách thiếu dòng giả
+// thành công. Nay fail-closed z.array(rowSchema): dòng rác ném
+// lỗi để route BFF trả 502 sẵn có; rỗng thật [] giữ nguyên.
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 
 /** #1 — DS bệnh nhân trung tâm (ep1-patinfo.json, 1 dòng demo). */
@@ -305,7 +330,10 @@ export const BllxTreeRecordSchema = z
   })
   .passthrough();
 export type BllxTreeRecord = z.infer<typeof BllxTreeRecordSchema>;
-export const BllxTreeDataSchema = z.object({ bllxmbRecord: typedRows(BllxTreeRecordSchema) }).passthrough();
+// dot-2248: list lồng null/thiếu = rỗng thật (chỉ gán khi Count>0, xem typedRows).
+export const BllxTreeDataSchema = z
+  .object({ bllxmbRecord: typedRows(BllxTreeRecordSchema).nullish().transform((rows) => rows ?? []) })
+  .passthrough();
 
 /**
  * #8 (dot-64) — Loại bệnh án (ep1-bllx.json, bllxRecord 6 dòng: bl_bllx zt=1).
@@ -322,7 +350,9 @@ export const BllxRecordSchema = z
   })
   .passthrough();
 export type BllxRecord = z.infer<typeof BllxRecordSchema>;
-export const BllxDataSchema = z.object({ bllxRecord: typedRows(BllxRecordSchema) }).passthrough();
+export const BllxDataSchema = z
+  .object({ bllxRecord: typedRows(BllxRecordSchema).nullish().transform((rows) => rows ?? []) })
+  .passthrough();
 
 /**
  * #9 (dot-64) — Mẫu bệnh án (ep2-blmb.json, blmbRecord 14 dòng: bl_mblb zt=1).
@@ -342,7 +372,9 @@ export const BlmbRecordSchema = z
   })
   .passthrough();
 export type BlmbRecord = z.infer<typeof BlmbRecordSchema>;
-export const BlmbDataSchema = z.object({ blmbRecord: typedRows(BlmbRecordSchema) }).passthrough();
+export const BlmbDataSchema = z
+  .object({ blmbRecord: typedRows(BlmbRecordSchema).nullish().transform((rows) => rows ?? []) })
+  .passthrough();
 
 // ---------------------------------------------------------------------------
 // 7 hàm đọc — mỗi hàm = 1 endpoint probe PASS. Param mặc định lấy từ probe.
@@ -558,17 +590,18 @@ export async function getNoticeWaitProc(organizeId: string): Promise<MsgNoticeQu
 /**
  * Tin đã gửi chưa đọc: POST api/NoticeJob/NoticeUnReadProc (NoticeStu=Send=1,
  * quá 1 giờ theo LastModifyTime). Data="" vì Request<string>. Vendor trả
- * Data=[] khi 0 tin — chuẩn hóa null về [] cho đồng nhất với WaitProc.
+ * Data=[] khi 0 tin (NoticeJobController.cs:116, không null — dot-2248
+ * bỏ .nullable() cũ, SUCCESS+null lệch spec fail-closed).
  */
 export async function getNoticeUnReadProc(organizeId: string): Promise<MsgNoticeQueue[]> {
   const data = await callManage(
     '/api/NoticeJob/NoticeUnReadProc',
     '',
-    typedRows(MsgNoticeQueueSchema).nullable(),
+    typedRows(MsgNoticeQueueSchema),
     organizeId,
   );
   // dot-1375: strip trong chuỗi ContentData như getNoticeWaitProc.
-  return stripPayload(data ?? [], ['AppId', 'CreatorCode']).map((n) => ({
+  return stripPayload(data, ['AppId', 'CreatorCode']).map((n) => ({
     ...n,
     ContentData: stripJsonString(n.ContentData, ['AppId', 'CreatorCode'], 'null'),
   }));
@@ -614,14 +647,14 @@ export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]
   const data = await callManage(
     '/api/MsgQueue/GetNoticeGroup',
     {},
-    typedRows(NoticeGroupSchema).nullable(),
+    typedRows(NoticeGroupSchema),
     organizeId,
   );
   // AppId/CreatorCode là cột tường minh ở NoticeGroups — giữ.
   // dot-1375: DefaultContentData hiển thị nguyên chuỗi ("Dữ liệu mẫu") nên
   // strip trong chuỗi JSON, giữ field; chuỗi không phải JSON (mẫu hiển thị)
   // giữ nguyên văn — xem stripJsonString.
-  return stripPayload(data ?? [], ['AppId', 'CreatorCode']).map((g) => ({
+  return stripPayload(data, ['AppId', 'CreatorCode']).map((g) => ({
     ...g,
     DefaultContentData: stripJsonString(g.DefaultContentData, ['AppId', 'CreatorCode']),
   }));
@@ -662,10 +695,10 @@ export async function getInspectionExamination(q: InspectionExamQuery, organizeI
   const data = await callManage(
     '/api/MedicalDoctorsAdvice/GetInspectionExaminationRecore',
     q,
-    typedRows(InspectionExamSchema).nullable(),
+    typedRows(InspectionExamSchema),
     organizeId,
   );
-  return stripPayload(data ?? []);
+  return stripPayload(data);
 }
 
 /** Dòng tin đã gửi — MsgQueue/NoticeQuery (join nhóm, CreateTime của nhóm như gốc). */
@@ -694,14 +727,14 @@ export async function getSentNotices(
     const data = await callManage(
       '/api/MsgQueue/NoticeQuery',
       { NoticeStu: status === '' ? null : Number(status), ksrq, jsrq },
-      typedRows(SentNoticeSchema).nullable(),
+      typedRows(SentNoticeSchema),
       organizeId,
       MRQC_APP_ID,
     );
     // dot-1375: strip trong chuỗi ContentData gốc (route da-gui parse bản đã
     // strip này thành `parsed`; FE không dùng chuỗi gốc). Malformed → null,
     // `parsed` ở route vốn đã null trong trường hợp đó.
-    return stripPayload(data ?? [])
+    return stripPayload(data)
       .map((n) => ({ ...n, ContentData: stripJsonString(n.ContentData, [], 'null') }))
       // dot-1890: gốc sắp theo CreateTime kiểu DateTime (giá trị, không đệm);
       // chuỗi đệm đầu ở đây trước đây bị đẩy xuống cuối khi sắp giảm dần.
@@ -784,11 +817,11 @@ export async function sendQcNotice(
     const existing = await callManage(
       '/api/MsgQueue/GetNoticeGroup',
       { GroupTag: group.GroupTag },
-      typedRows(NoticeGroupSchema).nullable(),
+      typedRows(NoticeGroupSchema),
       organizeId,
       MRQC_APP_ID,
     );
-    if (existing && existing.length > 0 && existing[0].Id) groupId = existing[0].Id;
+    if (existing.length > 0 && existing[0].Id) groupId = existing[0].Id;
   } catch (e) {
     if (!(e instanceof ApiError && e.code === 40004)) throw e;
   }
@@ -832,6 +865,6 @@ export type HisDoctor = z.infer<typeof HisDoctorSchema>;
 
 /** Danh sách bác sĩ (không tham số, không lọc tổ chức — đúng gốc Manage). */
 export async function getHisDoctors(organizeId: string): Promise<HisDoctor[]> {
-  const data = await callManage('/api/lis/HisDoctorQuery', '', typedRows(HisDoctorSchema).nullable(), organizeId);
-  return stripPayload(data ?? []);
+  const data = await callManage('/api/lis/HisDoctorQuery', '', typedRows(HisDoctorSchema), organizeId);
+  return stripPayload(data);
 }

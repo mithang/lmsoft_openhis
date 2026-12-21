@@ -53,7 +53,7 @@ export function PatientSearch() {
       const res = await fetch(`/api/qc/patients?${qs.toString()}`);
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
-      const dataRows = objectRows<Row>(json?.data); // dot-2145: lọc dòng rác như typedRows BFF
+      const dataRows = objectRows<Row>(json?.data); // dot-2145: objectRows phòng thủ FE (BFF typedRows fail-closed dot-2248)
       if (!res.ok || json?.ok !== true || dataRows === null)
         throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách hồ sơ (HTTP ${res.status})`);
       setRows(dataRows);
