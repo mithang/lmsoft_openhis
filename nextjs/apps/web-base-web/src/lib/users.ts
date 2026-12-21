@@ -163,19 +163,34 @@ export const DEPT_FILTER_FETCH_LIMIT = 1000;
  * KHÔNG kèm `search` (probe không gửi; service cũng không đọc nó) và
  * KHÔNG để client tự truyền OrganizeId — chỉ lấy từ session server-side.
  */
+/** dot-2254: offset/limit Infinity/lẻ/âm từng gửi pagination hỏng
+ * xuống gốc (route đã chặn nhưng fetch nội bộ/lọc khoa thì không);
+ * limit trần 1000 = DEPT_FILTER_FETCH_LIMIT nội bộ. Dùng chung cho
+ * body gửi đi và schema kiểm trang trả về để hai phía không lệch
+ * nhau khi opts hỏng (mẫu web-sett dot-2252/web-or dot-2253). */
+function pageParamsOf(opts: SysUserPageOptions): { offset: number; limit: number } {
+  const rawOffset = opts?.offset;
+  const rawLimit = opts?.limit;
+  return {
+    offset: Number.isInteger(rawOffset) && (rawOffset as number) >= 0 ? (rawOffset as number) : 0,
+    limit: Number.isInteger(rawLimit) && (rawLimit as number) >= 1 ? Math.min(1000, rawLimit as number) : 20,
+  };
+}
+
 export function buildSysUserPageBody(
   organizeId: string,
   opts: SysUserPageOptions,
 ): Record<string, unknown> {
   const queryParams: Record<string, unknown> = {};
   if (opts.keyword) queryParams['keyword'] = opts.keyword;
+  const { offset, limit } = pageParamsOf(opts);
   return {
     AppId: BFF_APP_ID,
     OrganizeId: organizeId,
     Timestamp: formatDotNetTimestamp(),
     Data: {
-      offset: opts.offset,
-      limit: opts.limit,
+      offset,
+      limit,
       sort: resolveVendorSort(opts.sort),
       order: opts.order ?? 'asc',
       queryParams,
@@ -231,10 +246,79 @@ export interface SysUserPageResult {
   departmentFiltered: boolean;
 }
 
-const SysUserPageDataSchema = z.object({
-  total: z.number().int().nonnegative(), // dot-2080: total Infinity/âm/lẻ fail-closed, không thành tổng giả/JSON null
-  rows: z.array(z.unknown()).nullable().optional(),
+// dot-2254 (verify246 partial-fix206, đóng residual rows
+// z.array(z.unknown()); mẫu web-sett dot-2252/web-or dot-2253):
+// đối chiếu spec .NET trực tiếp — SysUserController.
+// GetPagintionUserListAsync (HIS.BaseAPI/Controllers/
+// SysUserController.cs:28-31) trả SUCCESS vô điều kiện
+// BusResult<PageResponseRow<List<SysUserVO>>>; service
+// SysUserDmnService.GetPagintionUserList (Newtouch.HIS.Center/
+// .../SysUser/SysUserDmnService.cs:24,56-77) dựng từng phần tử
+// `new SysUserVO` qua GetJoinOrderbyPageList (BaseDmnService.cs:
+// 276-285: rows=ToPageListAsync(PageIndexOffset(offset,limit),
+// limit,totalNumber), total=totalNumber; PageIndexOffset cs:
+// 367-374: offset>0&&limit>0 -> offset/limit+1 chia nguyên, còn
+// lại 1) nên phần tử luôn object VO, rows luôn mảng (rỗng thật
+// []+total 0, trang vượt cuối []+total>0), không bao giờ
+// null/thiếu/vô hướng/mảng lồng. Danh tính Account/Id/
+// TopOrganizeId lấy từ bảng chính a=SysUserVEntity (cs:60-62),
+// [Required] string (Entity/SysUser/SysUserVEntity.cs:19-20,
+// 25-26,31-32; probe dot-56 mọi dòng có đủ) -> chuỗi không trắng
+// bắt buộc. KHÔNG siết thêm [Required] chưa chứng minh: zt
+// (cs:61-62) live có thể null, LanguageType string? nullable
+// (cs:37-38, probe null), Locked bool? (cs:55-56, probe null 1
+// dòng); gh/Name/DepartmentCode/OrganizeId từ c và
+// DepartmentName từ d qua LEFT JOIN (cs:57) nên null hợp lệ khi
+// user chưa gắn staff/khoa, OrganizeName gán orgName có thể null
+// (cs:74-77, probe null) — các field đó giữ guard
+// optStr/looseStr/optBool dot-2075/2076 nguyên trạng. Trước đây
+// rows unknown + `?? []`: dòng {}/thiếu danh tính/sai kiểu danh
+// tính thành dòng người dùng giả 200, rows null/thiếu thành rỗng
+// giả kèm total thật. Nay fail-closed: ApiClient ném BAD_SCHEMA
+// -> route /api/nguoi-dung(+/[account]) usersError 502 tường
+// minh. rows.length lệch slice theo PageIndexOffset cũng là
+// upstream hỏng (total/rows lệch nhau) -> fail.
+const identityStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field danh tính người dùng không được trắng');
+const SysUserPageRowSchema = SysUserRowSchema.extend({
+  id: identityStr,
+  topOrganizeId: identityStr,
+  account: identityStr,
 });
+
+export function SysUserPageDataSchema(offset: number, limit: number) {
+  return z
+    .object({
+      // dot-2080: total Infinity/âm/lẻ fail-closed, không thành tổng
+      // giả/JSON null; dot-2254: thêm safe-int (total C# int).
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger),
+      rows: z.array(SysUserPageRowSchema),
+    })
+    .superRefine((data, ctx) => {
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Tham số phân trang người dùng không hợp lệ',
+        });
+        return;
+      }
+      const pageIndex = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
+      const expected = Math.min(limit, Math.max(0, data.total - (pageIndex - 1) * limit));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['rows'],
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
+        });
+      }
+    });
+}
 
 /**
  * Gọi `api/sysuser/GetSysUserPage` bằng JWT theo user thật.
@@ -266,24 +350,26 @@ export async function fetchSysUserPage(
         order: opts.order,
         keyword: opts.keyword,
       }),
-      SysUserPageDataSchema,
+      SysUserPageDataSchema(0, DEPT_FILTER_FETCH_LIMIT),
       { headers },
     );
-    const filtered = filterByDepartmentCode((page.rows ?? []).map(toPublicUser), dept);
+    const filtered = filterByDepartmentCode(page.rows.map(toPublicUser), dept);
+    const { offset, limit } = pageParamsOf(opts);
     return {
-      rows: filtered.slice(opts.offset, opts.offset + opts.limit),
+      rows: filtered.slice(offset, offset + limit),
       total: filtered.length,
       departmentFiltered: true,
     };
   }
+  const { offset, limit } = pageParamsOf(opts);
   const page = await baseApi().post(
     '/api/sysuser/GetSysUserPage',
     buildSysUserPageBody(organizeId, opts),
-    SysUserPageDataSchema,
+    SysUserPageDataSchema(offset, limit),
     { headers },
   );
   return {
-    rows: (page.rows ?? []).map(toPublicUser),
+    rows: page.rows.map(toPublicUser),
     total: page.total,
     departmentFiltered: false,
   };
