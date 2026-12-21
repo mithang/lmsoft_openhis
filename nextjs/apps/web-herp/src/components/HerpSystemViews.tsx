@@ -332,32 +332,37 @@ export function HerpSysConfigClient() {
  * rỗng thật khi không khớp); BFF /api/he-thong action=log|role
  * qua kind 'paged' (HerpPagedSchema, log thêm
  * sanitizeHerpSysLogGrid) nên ok:true luôn kèm object rows mảng
- * dòng object. Lệch shape -> null để caller hiện lỗi tường minh;
- * rows [] thật + fallback total/page/records dot-2108 giữ nguyên.
+ * dòng object. Lệch shape -> null để caller hiện lỗi tường minh.
+ * dot-2212 (partial-fix165): bỏ nốt fallback counts dot-2108 còn
+ * sót sau khi BFF strict ở dot-2207 — đối chiếu trực tiếp
+ * HerpPagedSchema (rows dòng object strict; total/records
+ * safe-int >=0 bắt buộc, page safe-int >=1, records >=
+ * rows.length, records=0 <=> total=0) và .NET
+ * DefaultController GetSysLogGridJson/GetSysRoleGridJson (page
+ * ép >=1, records = count(1) >= số dòng trang, total =
+ * ceil(records/rows) nên =0 đúng khi records=0; Paged/PagedList
+ * + Pagination.total cùng invariant). safeCount cũ ép chuỗi số
+ * và lùi/nâng total/page/records (total 0 cạnh dòng thật -> 1,
+ * records thiếu -> rows.length, page hỏng -> trang yêu cầu)
+ * thành tổng/trang giả. Nay counts lệch invariant -> null để
+ * caller ném lỗi tường minh (ErrorState sẵn có); rỗng thật
+ * {rows:[],total:0,page:1,records:0}, trang vượt cuối
+ * {rows:[],total>=1,page>total,records>0} và field nullable
+ * trong dòng giữ nguyên. requestedPage giữ trong chữ ký cho
+ * caller/test hiện có nhưng không còn dùng để bịa page.
  */
-export function pagedGridState(data: unknown, requestedPage: number): Paged | null {
+export function pagedGridState(data: unknown, _requestedPage: number): Paged | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const d = data as {
     rows?: unknown; total?: unknown; page?: unknown; records?: unknown;
   };
   if (!Array.isArray(d.rows) || !d.rows.every(isRow)) return null;
   const rows = d.rows;
-  const safeCount = (v: unknown, min: number): number | null => {
-    if (typeof v === 'number') return Number.isSafeInteger(v) && v >= min ? v : null;
-    if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
-      const n = Number(v.trim());
-      return Number.isSafeInteger(n) && n >= min ? n : null;
-    }
-    return null;
-  };
-  const fallbackPage =
-    Number.isSafeInteger(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
-  return {
-    rows,
-    total: Math.max(safeCount(d.total, 0) ?? 1, rows.length > 0 ? 1 : 0),
-    page: safeCount(d.page, 1) ?? fallbackPage,
-    records: Math.max(safeCount(d.records, 0) ?? rows.length, rows.length),
-  };
+  const isCount = (v: unknown, min: number): v is number =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min;
+  if (!isCount(d.total, 0) || !isCount(d.page, 1) || !isCount(d.records, 0)) return null;
+  if (d.records < rows.length || (d.records === 0) !== (d.total === 0)) return null;
+  return { rows, total: d.total, page: d.page, records: d.records };
 }
 
 function PagedGrid({

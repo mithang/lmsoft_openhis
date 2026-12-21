@@ -20,9 +20,9 @@ import { herpConfigRows, pagedGridState } from '@/components/HerpSystemViews';
  * 'rows' (HerpRowsSchema=pagedRows), action=log|role qua kind
  * 'paged' (HerpPagedSchema; log thêm sanitizeHerpSysLogGrid) nên
  * ok:true luôn kèm đúng shape trên. Client nay fail-closed hiện
- * lỗi khi lệch shape; []/rows [] thật và fallback
- * total/page/records dot-2108 giữ nguyên, không strict thêm field
- * trong dòng.
+ * lỗi khi lệch shape; []/rows [] thật giữ nguyên, không strict
+ * thêm field trong dòng. (dot-2212: fallback total/page/records
+ * dot-2108 cũng bỏ — counts lệch invariant -> null.)
  */
 describe('dot-2155 web-herp HerpSystemViews config/paged fail-closed', () => {
   const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
@@ -73,12 +73,12 @@ describe('dot-2155 web-herp HerpSystemViews config/paged fail-closed', () => {
     }
   });
 
-  it('pagedGridState: fallback total/page/records dot-2108 giữ nguyên', () => {
+  it('pagedGridState: counts lệch invariant -> null (dot-2212 bỏ fallback dot-2108)', () => {
     expect(pagedGridState({ rows: [{ a: 1 }, { a: 2 }], total: 0, page: '2', records: '9' }, 1))
-      .toMatchObject({ total: 1, page: 2, records: 9 });
+      .toBeNull();
     for (const bad of [1e21, 2.5, -1, 'x', {}]) {
       expect(pagedGridState({ rows: [{ a: 1 }], total: bad, page: bad, records: bad }, 1))
-        .toMatchObject({ total: 1, page: 1, records: 1 });
+        .toBeNull();
     }
   });
 
