@@ -2,77 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cellText } from '@/lib/sys-dictionary';
+import {
+  sysDictionaryPageState,
+  type SysDictionaryGroupSummary,
+  type SysDictionaryItem,
+  type SysDictionaryPage,
+} from '@/lib/sys-dictionary-page';
 
 const PAGE_SIZE = 15;
 
-/**
- * dot-2107 (partial-fix62): total/totalPages/typeCount/itemCount trần
- * còn sót mẫu dot-2104..2106 — Infinity/âm/lẻ/chuỗi/1e21 thành
- * tổng/trang giả, dòng null crash, loại object crash row.type.trim().
- * BFF paginateRows: total = rows.length, totalPages = ceil(total/15)
- * nên total chỉ nhận safe-integer >=0 (hỏng lùi dòng object thật, khi
- * đó mới tin totalPages safe-integer >=1 như mẫu supplier dot-2106),
- * totalPages suy lại từ total thật. Dòng loại phải có type chuỗi
- * không rỗng; dòng mục (không có type) giữ cho cellText guard.
- */
-export function sysDictionaryPageState(
-  data: unknown,
-  total: unknown,
-  totalPages: unknown,
-  pageSize = PAGE_SIZE,
-): { rows: Array<GroupSummary | DictItem>; total: number; totalPages: number } {
-  const rows = Array.isArray(data)
-    ? data.filter(
-        (r): r is GroupSummary | DictItem =>
-          !!r &&
-          typeof r === 'object' &&
-          !Array.isArray(r) &&
-          (!('type' in r) ||
-            (typeof (r as GroupSummary).type === 'string' &&
-              (r as GroupSummary).type.trim() !== '')),
-      )
-    : [];
-  const safeInt = (v: unknown, min: number): number | null =>
-    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
-  const size = safeInt(pageSize, 1) ?? PAGE_SIZE;
-  const validTotal = safeInt(total, 0);
-  const guardedTotal = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
-  const derivedPages = Math.max(1, Math.ceil(guardedTotal / size));
-  return {
-    rows,
-    total: guardedTotal,
-    totalPages: validTotal !== null ? derivedPages : (safeInt(totalPages, 1) ?? derivedPages),
-  };
-}
-
-/** dot-2107: đếm tổng toàn từ điển chỉ hiện khi safe-integer >=0. */
-export function sysDictionaryCount(v: unknown): number | undefined {
-  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
-}
-
-interface GroupSummary {
-  type: string;
-  itemCount: number;
-}
-
-interface DictItem {
-  name?: string | null;
-  code?: string | number | boolean | null;
-  zt?: string | number | boolean | null;
-}
-
-interface DictionaryResponse {
-  ok: boolean;
-  error?: string;
-  found?: boolean;
-  type?: string;
-  data?: Array<GroupSummary | DictItem>;
-  total?: number;
-  totalPages?: number;
-  typeCount?: number;
-  itemCount?: number;
-  source?: { endpoint: string };
-}
+type GroupSummary = SysDictionaryGroupSummary;
+type DictItem = SysDictionaryItem;
 
 /**
  * Từ điển dùng chung Base HOSP chỉ-đọc (dot-127 #140, copy mẫu PDS dot-121 #133) — dữ liệu thật qua BFF
@@ -85,9 +25,9 @@ interface DictionaryResponse {
 export function SysDictionary({ initialType = null }: { initialType?: string | null } = {}) {
   const [keyword, setKeyword] = useState('');
   const [applied, setApplied] = useState('');
-  const [selectedType, setSelectedType] = useState<string | null>(initialType);
+  const [selectedType, setSelectedType] = useState<string | null>(initialType ? initialType : null);
   const [page, setPage] = useState(1);
-  const [res, setRes] = useState<DictionaryResponse | null>(null);
+  const [res, setRes] = useState<SysDictionaryPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
@@ -101,26 +41,32 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
       if (type) qs.set('type', type);
       else if (kw) qs.set('keyword', kw);
       const r = await fetch(`/api/tu-dien?${qs}`);
-      const json = (await r.json()) as DictionaryResponse;
+      const json = (await r.json().catch(() => null)) as {
+        ok?: unknown;
+        error?: unknown;
+      } | null;
       if (seq !== seqRef.current) return;
-      if (json.ok !== true) {
+      if (!json || json.ok !== true) {
         // dot-2107: error ''/trắng/object qua ?? chặn fallback/hiện thô.
         setError(
-          typeof json.error === 'string' && json.error.trim()
+          typeof json?.error === 'string' && json.error.trim()
             ? json.error.trim()
             : 'Không tải được từ điển dùng chung',
         );
         setRes(null);
       } else {
-        const pageState = sysDictionaryPageState(json.data, json.total, json.totalPages);
-        setRes({
-          ...json,
-          data: pageState.rows,
-          total: pageState.total,
-          totalPages: pageState.totalPages,
-          typeCount: sysDictionaryCount(json.typeCount),
-          itemCount: sysDictionaryCount(json.itemCount),
-        });
+        // dot-2186: payload lệch spec paginateRows/groupSummaries/
+        // SysItemDetailSchema (dòng rác, total/count/totalPages hỏng
+        // hoặc không khớp slice) -> lỗi tường minh, không lọc lặng/
+        // lùi tổng như dot-2107. Rỗng thật và trang vượt cuối vẫn
+        // hợp lệ (lib/sys-dictionary-page.ts).
+        const pageState = sysDictionaryPageState(json, p, PAGE_SIZE, type);
+        if (!pageState) {
+          setError('Dữ liệu từ điển trả về không đúng định dạng');
+          setRes(null);
+        } else {
+          setRes(pageState);
+        }
       }
     } catch {
       if (seq !== seqRef.current) return;
@@ -136,7 +82,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
   }, [applied, selectedType, page, load]);
 
   const total = res?.total ?? 0;
-  const totalPages = res?.totalPages ?? Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages = res?.totalPages ?? 1;
 
   return (
     <div className="mt-4">
@@ -188,9 +134,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
 
       <p className="mt-2 text-xs text-slate-500">
         Nguồn: từ điển hệ thống từ hệ thống gốc · chỉ đọc
-        {res?.typeCount !== undefined && res?.itemCount !== undefined
-          ? ` · toàn bộ từ điển ${res.typeCount} loại / ${res.itemCount} mục`
-          : ''}
+        {res ? ` · toàn bộ từ điển ${res.typeCount} loại / ${res.itemCount} mục` : ''}
       </p>
 
       {loading ? (
@@ -233,11 +177,11 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
               </thead>
               <tbody>
                 {selectedType === null
-                  ? ((res?.data ?? []) as GroupSummary[]).map((row) => (
+                  ? ((res?.rows ?? []) as GroupSummary[]).map((row) => (
                       <tr key={row.type} className="border-b border-slate-100 last:border-0">
                         <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-800">{row.type}</td>
                         <td className="whitespace-nowrap px-3 py-2 text-slate-800">
-                          {sysDictionaryCount(row.itemCount) ?? '—'}
+                          {row.itemCount}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2">
                           <button
@@ -254,7 +198,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                         </td>
                       </tr>
                     ))
-                  : ((res?.data ?? []) as DictItem[]).map((row, i) => (
+                  : ((res?.rows ?? []) as DictItem[]).map((row, i) => (
                       <tr key={i} className="border-b border-slate-100 last:border-0">
                         <td className="whitespace-nowrap px-3 py-2 text-slate-800">{cellText(row.name)}</td>
                         <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-800">
@@ -263,7 +207,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                         <td className="whitespace-nowrap px-3 py-2 text-slate-800">{cellText(row.zt, 'zt')}</td>
                       </tr>
                     ))}
-                {(res?.data ?? []).length === 0 ? (
+                {(res?.rows ?? []).length === 0 ? (
                   <tr>
                     <td colSpan={3} className="px-3 py-4 text-center text-slate-500">
                       {selectedType === null ? 'Không có loại nào khớp.' : 'Loại này không có mục nào.'}

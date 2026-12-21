@@ -17,7 +17,9 @@ describe('dot-2139 web-base-hosp envelope ok phải đúng true', () => {
   // [file, biến envelope, tổng số `<bien>.ok !== true` trong file sau dot-2139]
   const files: [string, string, number][] = [
     ['src/components/ChargeItemSearch.tsx', 'json', 1],
-    ['src/components/DiagnoseLookup.tsx', 'json', 1],
+    // dot-2184: guard json.ok chuyển vào lib/diagnose-page.ts
+    // (diagnosePageState), component còn 0 — vẫn cấm !json.ok.
+    ['src/components/DiagnoseLookup.tsx', 'json', 0],
     ['src/components/LoginForm.tsx', 'json', 1],
     ['src/components/MaterialSearch.tsx', 'json', 1],
     ['src/components/MedicineSearch.tsx', 'json', 2],
@@ -35,7 +37,7 @@ describe('dot-2139 web-base-hosp envelope ok phải đúng true', () => {
       expect(s, rel).not.toContain(`!${v}.ok`);
       expect(s, rel).not.toContain(`!${v}?.ok`);
       const pat = new RegExp(`${v.replace('?', '\\?')}` + '\\.ok !== true', 'g');
-      expect(s.match(pat), rel).toHaveLength(n);
+      expect(s.match(pat) ?? [], rel).toHaveLength(n);
     }
   });
 
