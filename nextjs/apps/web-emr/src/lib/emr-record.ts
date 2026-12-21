@@ -54,28 +54,28 @@ const nullableStrNum = z
       : null,
   );
 
-// dot-2120: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc ném vỡ cả danh
-// sách, trong khi baseApiTypedRows (dot-2118) đã lọc dòng rác cho
-// BaseAPI. Spec backend các endpoint dùng helper này đều
-// List<Entity/VO>/IList/PageResponseRow<List<...>> (đối chiếu trực
-// tiếp controller/domain .NET, xem test dot2120) — dòng hợp lệ giữ
-// nguyên output schema cũ, dòng rác bị bỏ, không bịa danh tính;
-// data không phải mảng vẫn fail-closed, .nullable()/.optional()
-// giữ nguyên, mảng có dòng mà 0 dòng hợp lệ fail-closed thay vì
-// rỗng giả (mẫu dot-2117/dot-2119).
+// dot-2222 (partial-fix174, đảo lọc lặng dot-2120; mẫu web-or
+// dot-2218): spec .NET trực tiếp WebAPI.Manage — mọi endpoint dùng
+// helper này trả BusResult<List<Entity/VO>> (LISController
+// HisDoctor/HisDiagnose/HisOperationQuery, MedicalDoctorsAdvice-
+// Controller.GetDoctorAdviceRecore, MedicalBlController
+// MedicalCenterPatInfo/Diaglist/BlwsTree, MRQCScoreController.
+// GetMrqcScore) hoặc wrapper List<...> lồng (MedicalBllxItemVo.
+// bllxRecord, MedicalBlMbItemVo.blmbRecord, MedicalBllxMbTreeVo.
+// bllxmbRecord), service dựng list từ GetListBySqlQuery/FindAll —
+// phần tử luôn là object entity/VO, không bao giờ null/số/chuỗi/
+// mảng/bool; các VO/entity không có [Required], field string/num
+// nullable thật (vd RYLXDH null) đã qua guard nullable* cũ, nên
+// dòng hợp lệ không bao giờ trượt rowSchema. Lọc lặng (dot-2120)
+// biến payload lệch spec thành danh sách thiếu dòng giả thành công
+// (BN/chẩn đoán/y lệnh/mẫu/điểm QC mất dòng không dấu vết). Nay
+// fail-closed tường minh: bất kỳ dòng lệch nào cũng ném lỗi để
+// route BFF trả 502 sẵn có. Rỗng thật [] giữ nguyên,
+// .nullable()/.optional() ở caller giữ nguyên; không siết tầng
+// field trong vòng này. baseApiTypedRows (BaseAPI/catalog) còn lọc
+// lặng — residual riêng, ngoài cụm này.
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 
 export const MedicalPatientSchema = z
@@ -116,7 +116,14 @@ export const BlmbRecordSchema = z
   })
   .passthrough();
 export type BlmbRecord = z.infer<typeof BlmbRecordSchema>;
-export const BlmbDataSchema = z.object({ blmbRecord: typedRows(BlmbRecordSchema) }).passthrough();
+// dot-2222: MedicalBlDmnService.MedicalblmbRecord chỉ gán
+// blmbRecord khi Count>0 — 0 mẫu thật serialize thành null (hoặc
+// thiếu), đó là rỗng hợp lệ chứ không phải lệch spec; quy về []
+// thay vì 502 giả. Giá trị khác không phải mảng / dòng rác vẫn
+// fail-closed qua typedRows.
+export const BlmbDataSchema = z
+  .object({ blmbRecord: typedRows(BlmbRecordSchema).nullish().transform((rows) => rows ?? []) })
+  .passthrough();
 
 /** Trang bìa BASY — object tự do, hiển thị cặp trường/giá trị nguyên văn. */
 export const MedicalHomeSchema = z.record(z.string(), z.unknown());

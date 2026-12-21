@@ -170,7 +170,12 @@ export const BllxTreeRecordSchema = z
   })
   .passthrough();
 export type BllxTreeRecord = z.infer<typeof BllxTreeRecordSchema>;
-export const BllxTreeDataSchema = z.object({ bllxmbRecord: typedRows(BllxTreeRecordSchema) }).passthrough();
+// dot-2222: MedicalBlDmnService chỉ gán list wrapper khi Count>0
+// (MedicalbllxTreeRecord/MedicalbllxRecord) — null/thiếu là rỗng
+// thật hợp lệ, quy về []; không phải mảng / dòng rác fail-closed.
+export const BllxTreeDataSchema = z
+  .object({ bllxmbRecord: typedRows(BllxTreeRecordSchema).nullish().transform((rows) => rows ?? []) })
+  .passthrough();
 
 /** Loại bệnh án — bllxRecord 6 dòng. */
 export const BllxRecordSchema = z
@@ -180,7 +185,9 @@ export const BllxRecordSchema = z
   })
   .passthrough();
 export type BllxRecord = z.infer<typeof BllxRecordSchema>;
-export const BllxDataSchema = z.object({ bllxRecord: typedRows(BllxRecordSchema) }).passthrough();
+export const BllxDataSchema = z
+  .object({ bllxRecord: typedRows(BllxRecordSchema).nullish().transform((rows) => rows ?? []) })
+  .passthrough();
 
 /**
  * Y lệnh bệnh nhân (dot-134 #147) — copy nguyên DoctorAdviceSchema MRQC
