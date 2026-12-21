@@ -184,10 +184,10 @@ export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 // Data=itemData (cs:128); ChargeItemService.cs:74/98/101/149 dựng
 // từng phần tử bằng `new SysChargeItemVO {...}` qua
 // GetJoinPageList rồi Adapt — phần tử luôn object VO, không bao
-// giờ null/số/chuỗi/mảng/bool. PageResponse.cs:15 rows là T? nên
-// .nullable().optional() ở PageDataSchema giữ nguyên rows
-// null/thiếu (getChargeItemPage ?? [] như cũ); rỗng thật [] (trang
-// vượt cuối) giữ nguyên. Mọi field ChargeItemSchema đều
+// giờ null/số/chuỗi/mảng/bool. (dot-2293 partial-fix245 đóng
+// residual rows nullable còn lại của dot-2249 — xem PageDataSchema
+// bên dưới; rỗng thật [] trang vượt cuối giữ nguyên.) Mọi field
+// ChargeItemSchema đều
 // optStr/optNum nullable/optional nên dòng hợp lệ không trượt;
 // không siết tầng field [Required] (sfxmCode/sfxmmc/... của
 // SysChargeItemVO) trong vòng này — dòng {} vẫn qua như cũ, đó là
@@ -201,8 +201,50 @@ export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
 }
 
-const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
-  z.object({ rows: typedRows<z.output<T>>(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).strip();
+// dot-2293 (partial-fix245, đóng residual verify283/284; mẫu
+// web-mrms dot-2292 + web-base-hosp dot-2190/web-or dot-2274 cùng
+// endpoint): spec .NET trực tiếp — BaseDataController.cs:116-128
+// GetChargeItemPageAsync: request/limit sai → FAIL, service null
+// → FAIL, chỉ SUCCESS kèm Data=itemData; ChargeItemService.cs:
+// 74,98,149 GetChargeItemPage → BaseDmnService.cs:256-264
+// GetJoinPageList (3 bảng) luôn rows=result của SqlSugar
+// ToPageListAsync(PageIndexOffset(offset,limit),limit,totalNumber),
+// total=totalNumber (RefAsync<int>, PageResponse.cs:6 total int)
+// rồi Adapt cùng kiểu PageResponseRow<List<SysChargeItemVO>> —
+// rows luôn List khi SUCCESS ([] khi rỗng/trang vượt cuối),
+// không nhánh rows null/thiếu (PageResponse.cs:15 rows T? chỉ là
+// khai báo generic; khác WaitProc web-mrqc null+SUCCESS rỗng
+// thật). BFF gửi offset=(page-1)*pageSize, limit=pageSize →
+// PageIndexOffset (BaseDmnService.cs:367-374) = page, rows.length
+// xác định duy nhất theo (total,page,pageSize). Nay bỏ
+// .nullable().optional() + `rows ?? []` cũ (từng biến rows
+// null/thiếu/slice lệch thành danh sách rỗng/thiếu dòng giả
+// thành công): rỗng thật []+0, trang vượt cuối []/total>0,
+// partial page cuối giữ nguyên; rows null/thiếu, total rác
+// (âm/lẻ/không safe-int), slice lệch → fail-closed ở schema,
+// route /api/danh-muc/phi trả 502 tường minh. Không siết
+// field-level ngoài phạm vi (residual dot-2249 giữ nguyên).
+export const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T, page: number, pageSize: number) =>
+  z
+    .object({
+      rows: typedRows<z.output<T>>(rowSchema),
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger),
+    })
+    .strip()
+    .superRefine((data, ctx) => {
+      if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Tham số trang không hợp lệ' });
+        return;
+      }
+      const expected = Math.min(pageSize, Math.max(0, data.total - (page - 1) * pageSize));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['rows'],
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở trang ${page}/${pageSize}`,
+        });
+      }
+    });
 
 export interface CatalogPage<T> {
   rows: T[];
@@ -282,11 +324,18 @@ export async function getChargeItemPage(
   const pageSize = Number.isInteger(opts?.pageSize) && (opts.pageSize as number) >= 1 ? Math.min(100, opts.pageSize as number) : 20;
   const token = await getManageAppToken();
   // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
-  const data = await manageClient().post<{ rows?: ChargeItem[] | null; total: number }>(
+  // dot-2293: BusResultSchema bọc data .nullable().optional() ở
+  // tầng envelope nên SUCCESS+Data null (lệch spec, service null
+  // đã FAIL ở controller) vẫn lọt qua ApiClient — guard tường
+  // minh thay `rows ?? []` cũ, route trả 502.
+  const data = await manageClient().post<{ rows: ChargeItem[]; total: number } | null>(
     '/api/BaseData/GetChargeItemPage',
     manageEnvelope(buildChargeItemPageQuery(opts?.keyword ?? '', page, pageSize), organizeId),
-    PageDataSchema(ChargeItemSchema),
+    PageDataSchema(ChargeItemSchema, page, pageSize),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
+  if (!data || !Array.isArray(data.rows)) {
+    throw new Error('Dữ liệu hạng mục thu phí không hợp lệ: SUCCESS phải trả trang dữ liệu (rỗng thật là rows [])');
+  }
+  return toCatalogPage(data.rows, data.total, page, pageSize);
 }

@@ -208,39 +208,68 @@ export const WardDeptRelationSchema = z
   .strip();
 export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
 
+// dot-2293 (partial-fix245, đóng residual verify283/284; mẫu
+// web-base-hosp dot-2198 requireWardBedRows + web-base-web
+// dot-2282 cùng 3 endpoint): spec .NET trực tiếp
+// OrgServiceController.cs — GetsysDepartList cs:74-83,
+// GetsysPatiAreaList cs:90-98, GetsysWardDeptRelation cs:154-162:
+// OrganizeId trắng → FAIL (ApiClient ném theo code), còn lại
+// SUCCESS vô điều kiện với Data = List service, KHÔNG nhánh
+// SUCCESS+Data null (khác menu SystemController.cs:52 null là
+// rỗng thật — không chạm ở đây). Service luôn List, 0 dòng là []:
+// SysDepartmentDmnService.cs:22-25 GetList = FindAllWithAttr
+// (SugarRepository.cs:466-469 Queryable.ToListAsync);
+// SysWardDmnService.cs:17-21 GetbqList = GetByWhereWithAttr
+// (SugarRepository.cs:497-500 ToListAsync); SysWardDmnService.cs:
+// 29,44-48 GetWardbyDept = GetListBySqlQuery (SugarRepository.cs:
+// 571-579 SqlQueryAsync). Trước đây .nullable() + `rows ?? []`
+// nuốt SUCCESS Data=null (lệch spec) thành danh mục rỗng giả,
+// BFF danh-muc/khoa|khu-benh|khu-theo-khoa trả 200 total=0 thay
+// vì 502. BusResultSchema bọc data .nullable().optional() ở tầng
+// envelope nên bỏ .nullable() chưa đủ: SUCCESS+null vẫn lọt qua
+// ApiClient thành null đội lốt T[] — guard dưới chặn tường minh.
+// [] rỗng thật giữ nguyên. Không siết field-level (optStr/optNum/
+// looseStr/looseCode giữ nguyên, cần probe dữ liệu thật).
+export function requireAdminOpsRows<T>(rows: T[] | null | undefined, kind: string): T[] {
+  if (!Array.isArray(rows)) {
+    throw new Error(`Dữ liệu ${kind} không hợp lệ: SUCCESS phải trả danh sách (rỗng thật là [])`);
+  }
+  return rows;
+}
+
 /** Khoa/phòng — GetsysDepartList qua BaseAPI bằng app-token. */
 export async function getDepartList(organizeId: string): Promise<Department[]> {
   const token = await getAppToken();
   // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
-  const rows = await baseClient().post<Department[] | null>(
+  const rows = await baseClient().post<Department[]>(
     '/api/organize/GetsysDepartList',
     adminOpsEnvelope(organizeId),
-    baseApiTypedRows(DepartmentSchema).nullable(),
+    baseApiTypedRows(DepartmentSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  return requireAdminOpsRows(rows, 'khoa/phòng');
 }
 
 /** Khu bệnh — GetsysPatiAreaList qua BaseAPI bằng app-token. */
 export async function getPatiAreas(organizeId: string): Promise<PatiArea[]> {
   const token = await getAppToken();
-  const rows = await baseClient().post<PatiArea[] | null>(
+  const rows = await baseClient().post<PatiArea[]>(
     '/api/organize/GetsysPatiAreaList',
     adminOpsEnvelope(organizeId),
-    baseApiTypedRows(PatiAreaSchema).nullable(),
+    baseApiTypedRows(PatiAreaSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  return requireAdminOpsRows(rows, 'khu bệnh');
 }
 
 /** Quan hệ khoa–khu — GetsysWardDeptRelation qua BaseAPI bằng app-token. */
 export async function getWardDeptRelations(organizeId: string): Promise<WardDeptRelation[]> {
   const token = await getAppToken();
-  const rows = await baseClient().post<WardDeptRelation[] | null>(
+  const rows = await baseClient().post<WardDeptRelation[]>(
     '/api/organize/GetsysWardDeptRelation',
     adminOpsEnvelope(organizeId),
-    baseApiTypedRows(WardDeptRelationSchema).nullable(),
+    baseApiTypedRows(WardDeptRelationSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  return requireAdminOpsRows(rows, 'quan hệ khoa–khu');
 }
