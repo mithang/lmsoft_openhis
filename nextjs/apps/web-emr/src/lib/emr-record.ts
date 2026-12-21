@@ -117,12 +117,17 @@ export const BlmbRecordSchema = z
   .passthrough();
 export type BlmbRecord = z.infer<typeof BlmbRecordSchema>;
 // dot-2222: MedicalBlDmnService.MedicalblmbRecord chỉ gán
-// blmbRecord khi Count>0 — 0 mẫu thật serialize thành null (hoặc
-// thiếu), đó là rỗng hợp lệ chứ không phải lệch spec; quy về []
-// thay vì 502 giả. Giá trị khác không phải mảng / dòng rác vẫn
+// blmbRecord khi Count>0 — 0 mẫu thật serialize thành null, đó
+// là rỗng hợp lệ chứ không phải lệch spec; quy về [] thay vì
+// 502 giả. Giá trị khác không phải mảng / dòng rác vẫn
 // fail-closed qua typedRows.
+// dot-2271: thiếu khóa không thể xảy ra — WebAPI.Manage
+// Program.cs NullValueHandling.Ignore bị comment (mặc định
+// Include), VO MedicalBlMbItemVo.blmbRecord (MedicalBllxItemVo
+// .cs:32) không [JsonIgnore]; khóa luôn hiện diện. Thiếu khóa
+// là lệch spec -> fail-closed (.nullable()) thay rỗng giả.
 export const BlmbDataSchema = z
-  .object({ blmbRecord: typedRows(BlmbRecordSchema).nullish().transform((rows) => rows ?? []) })
+  .object({ blmbRecord: typedRows(BlmbRecordSchema).nullable().transform((rows) => rows ?? []) })
   .passthrough();
 
 /** Trang bìa BASY — object tự do, hiển thị cặp trường/giá trị nguyên văn. */
