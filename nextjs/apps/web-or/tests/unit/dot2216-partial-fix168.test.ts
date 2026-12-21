@@ -32,7 +32,12 @@ describe('dot-2216 web-or baseapi fail-closed rows (partial-fix168)', () => {
       ['DrugUsage', DrugUsageRowsSchema, { yfId: '1', yfCode: '00001', yfmc: 'Uong' }],
       ['DrugFormulation', DrugFormulationUsageRowsSchema, { jxCode: '33', yfCode: '008' }],
       ['SysOrgVo', SysOrgVoRowsSchema, { organizeId: 'o1', name: 'Benh vien' }],
-      ['SysDepartment', SysDepartmentRowsSchema, { id: 'd1', name: 'Khoa nhi' }],
+      // dot-2310: fixture đủ field NOT NULL theo spec entity.
+      ['SysDepartment', SysDepartmentRowsSchema, {
+        id: 'd1', code: 'KS01', name: 'Khoa nhi',
+        organizeId: 'o1', topOrganizeId: 'o1', zt: '1',
+        mzzybz: 0, yjbz: true, parentId: null,
+      }],
       ['SysUserVO', SysUserVORowsSchema, { id: 'u1', topOrganizeId: 'o1', account: '000000' }],
     ];
     for (const [name, schema, good] of cases) {
