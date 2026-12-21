@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { lockText, type UserRow } from '../UsersClient';
-import type { HeldRole } from '@/lib/user-roles';
+import { heldRolesOf, type HeldRole } from '@/lib/user-roles';
 
 interface DetailResponse {
   ok?: boolean;
@@ -109,18 +109,14 @@ export function UserDetailClient({ account }: { account: string }) {
       body: JSON.stringify({ action: 'GetRoleList', targetUserId: userId }),
     })
       .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+        const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; count?: unknown; error?: string } | null;
         if (!r.ok || body?.ok !== true) throw new Error(typeof body?.error === 'string' && body.error.trim() ? body.error.trim() : `Không tải được vai trò (HTTP ${r.status})`);
-        // BFF đã lọc checkstate>0 thành HeldRole[] (parseHeldRoles phía
-        // server); client chỉ nhận dòng đúng shape, không bịa vai trò.
-        const data = Array.isArray(body.data)
-          ? body.data.filter(
-              (x): x is HeldRole =>
-                !!x && typeof x === 'object' &&
-                typeof (x as HeldRole).id === 'string' && !!(x as HeldRole).id.trim() &&
-                typeof (x as HeldRole).name === 'string' && !!(x as HeldRole).name.trim(),
-            )
-          : [];
+        // BFF đã lọc checkstate>0 thành HeldRole[] + count (parseHeldRoles
+        // phía server); dot-2160: data/count lệch shape → lỗi tường minh
+        // qua heldRolesOf, không lọc/set trần thành [] giả ("chưa được
+        // gán vai trò nào"); [] thật (count 0) giữ nguyên.
+        const data = heldRolesOf(body.data, body.count);
+        if (!data) throw new Error('Dữ liệu vai trò trả về không đúng định dạng');
         if (!cancelled) setRoles(data);
       })
       .catch((e: unknown) => {
