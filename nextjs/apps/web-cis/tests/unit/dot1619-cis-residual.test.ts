@@ -192,7 +192,10 @@ describe('dot-1619 guard tĩnh component/cache', () => {
     expect(read('src/components/LisPacsBrowser.tsx')).toContain('page > totalPages');
     expect(read('src/app/nguoi-dung/UsersClient.tsx')).toContain('safeCount(body.total, rows.length)'); // dot-1690: stale từ dot-1662 lọc dòng null (rows=objectRows) — kỳ vọng cũ body.data.length
     expect(read('src/components/DrugUsageDictionary.tsx')).toContain('Array.isArray(json.data.rows)');
-    expect(read('src/components/RealMenu.tsx')).toContain('Array.isArray(json.data.nodes)');
+    // dot-2134: guard nodes-mảng chuyển vào menuPayloadState
+    // (lib/menu, đồng bộ dot-2133), RealMenu giữ ok!==true.
+    expect(read('src/components/RealMenu.tsx')).toContain('menuPayloadState(json?.data)');
+    expect(read('src/components/RealMenu.tsx')).toContain('json?.ok !== true');
     expect(read('src/components/BlockedPanel.tsx')).toContain('firstNonBlank(endpoint)');
   });
 });

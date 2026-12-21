@@ -217,3 +217,53 @@ export function groupMenuByWorkspace(nodes: MenuNode[]): { groups: WorkspaceGrou
   const orphans = nodes.filter((n) => !reached.has(n));
   return { groups, orphans };
 }
+
+/**
+ * dot-2134 (đồng bộ menuPayloadState or/pds/emr dot-2133, giữ
+ * semantics CIS): payload BFF GET /api/menu là
+ * {nodes: MenuNode[], total: nodes.length, appId: string,
+ * organizeId: string|null, organizeName: string|null} (BaseAPI
+ * GetMenuListbyAppId, BFF normalizeMenuNode + total=nodes.length).
+ * Client trước đây chỉ guard ok===true + nodes là mảng +
+ * safeCount(total, nodes.length): total 999/chuỗi '12' lớn hơn
+ * node thật hiện đếm giả, 1 node rác (null/thiếu id/name) ném vỡ
+ * cả cây menu ở RealMenuTree, organizeId/organizeName object
+ * lọt qua cast trần. Nay: data sai shape -> null (caller throw
+ * lỗi, không rỗng giả); lọc node rác riêng qua normalizeMenuNode
+ * CIS (id/name số hữu hạn -> chuỗi dot-1640, sai kiểu -> rỗng
+ * dot-1662/1756, thiếu id/name vẫn ném nên bị lọc — không bịa
+ * danh tính); total đếm lại từ node thật đã lọc (BFF
+ * total=nodes.length, không tin total trần — total 0 khi rỗng
+ * thật vẫn 0); appId/organizeId/organizeName rác/trắng ->
+ * ''/null/null (nullable giữ null, orgStatusLabel fallback cũ).
+ */
+export interface MenuPayloadState {
+  nodes: MenuNode[];
+  total: number;
+  appId: string;
+  organizeId: string | null;
+  organizeName: string | null;
+}
+
+export function menuPayloadState(data: unknown): MenuPayloadState | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const d = data as Record<string, unknown>;
+  if (!Array.isArray(d.nodes)) return null;
+  const nodes: MenuNode[] = [];
+  for (const raw of d.nodes) {
+    try {
+      nodes.push(normalizeMenuNode(raw));
+    } catch {
+      // Node rác bỏ riêng, không vỡ cả menu như map trần trước đây.
+    }
+  }
+  const textOrNull = (v: unknown): string | null =>
+    typeof v === 'string' && v.trim() ? v.trim() : null;
+  return {
+    nodes,
+    total: nodes.length,
+    appId: textOrNull(d.appId) ?? '',
+    organizeId: textOrNull(d.organizeId),
+    organizeName: textOrNull(d.organizeName),
+  };
+}

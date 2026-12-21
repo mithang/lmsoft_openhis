@@ -42,7 +42,11 @@ describe('dot-1394 PDS ẩn mã tổ chức/GUID hiển thị', () => {
     const list = readApp('src/app/he-thong/UsersClient.tsx');
     expect(list).not.toContain('shortOrgId');
     expect(list).not.toContain('title={r.organizeId');
-    expect(list).toContain("render: (r: UserRow) => r.organizeName ?? '—'");
+    // dot-2134: needle cũ stale — production đã qua keyText
+    // (dot-2029: tên trắng/object/bool -> null -> '—', tên thật
+    // trim), chặt hơn r.organizeName ?? '—' trần, không hiện GUID.
+    expect(list).toContain("render: (r: UserRow) => keyText(r.organizeName) ?? '—'");
+    expect(list).not.toContain("render: (r: UserRow) => r.organizeName ?? '—'");
     expect(list).toContain('organizeId: string | null;');
     expect(list).toContain('topOrganizeId: string | null;');
     expect(list).toContain('getRowKey={(row) => row.account ?? row.id ?? \'\'}');

@@ -71,8 +71,12 @@ describe('dot-1634 fallback lỗi rỗng/toàn khoảng trắng', () => {
       'firstNonEmptyText(json.error, `Không tải được danh mục hạng mục phí (HTTP ${res.status})`)',
     );
     const drug = read('src/components/DrugUsageDictionary.tsx');
-    expect(drug).toContain("firstNonEmptyText(json.error, 'Không tải được danh mục cách dùng')");
-    expect(drug).toContain("firstNonEmptyText(json.error, 'Không tải được quan hệ dạng bào chế')");
+    // dot-2134: needle cũ stale — production đã là json?.error
+    // (null-safe, chặt hơn json.error trần) sau drugDictPageState
+    // dot-2130; fallback giữ nguyên, không nới.
+    expect(drug).toContain("firstNonEmptyText(json?.error, 'Không tải được danh mục cách dùng')");
+    expect(drug).toContain("firstNonEmptyText(json?.error, 'Không tải được quan hệ dạng bào chế')");
+    expect(drug).not.toContain('firstNonEmptyText(json.error,');
     expect(read('src/components/OrParity.tsx')).toContain(
       'firstNonEmptyText(json?.error, `máy chủ trả HTTP ${res.status}`)',
     );

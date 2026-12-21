@@ -2,8 +2,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
-import { groupMenuByWorkspace, normalizeMenuNode, orgStatusLabel, type MenuNode } from '@/lib/menu';
-import { displayText, errorText, safeCount } from '@/lib/text-normalize';
+import { groupMenuByWorkspace, menuPayloadState, normalizeMenuNode, orgStatusLabel, type MenuNode, type MenuPayloadState } from '@/lib/menu';
+import { displayText, firstNonBlank } from '@/lib/text-normalize';
 
 /**
  * Mục menu thật trên sidebar (dot-54, #59 — phần admin).
@@ -15,16 +15,8 @@ import { displayText, errorText, safeCount } from '@/lib/text-normalize';
  *   .NET không phải route của portal này).
  * - Ghi chú admin + trạng thái tổ chức hiển thị RÕ trong khối (xem dưới).
  */
-interface MenuPayload {
-  nodes: unknown[];
-  total: number;
-  appId: string;
-  organizeId: string | null;
-  organizeName?: string | null;
-}
-
 export function RealMenu() {
-  const [payload, setPayload] = useState<MenuPayload | null>(null);
+  const [payload, setPayload] = useState<MenuPayloadState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,18 +24,16 @@ export function RealMenu() {
     (async () => {
       try {
         const res = await fetch('/api/menu', { credentials: 'same-origin' });
-        const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: MenuPayload; detail?: string; error?: string } | null;
-        if (!res.ok || json?.ok !== true || !json.data || !Array.isArray(json.data.nodes)) {
-          throw new Error(errorText(`HTTP ${res.status}`, json?.detail, json?.error));
+        const json = (await res.json().catch(() => null)) as { ok?: unknown; data?: unknown; detail?: unknown; error?: unknown } | null;
+        // dot-2134: đồng bộ menuPayloadState or/pds/emr dot-2133 —
+        // envelope ok!==true (dot-1775) + state null khi sai shape
+        // là lỗi, không rỗng giả; node rác lọc riêng, total đếm
+        // lại từ node thật thay safeCount tin total trần dot-1619.
+        const state = menuPayloadState(json?.data);
+        if (!res.ok || json?.ok !== true || !state) {
+          throw new Error(firstNonBlank(json?.detail, json?.error, `HTTP ${res.status}`));
         }
-        if (!cancelled) {
-          // dot-1619: total âm/thập phân/nhỏ hơn số node hiện thô;
-          // nodes không phải mảng từng vỡ cả sidebar menu.
-          setPayload({
-            ...json.data,
-            total: safeCount(json.data.total, json.data.nodes.length),
-          });
-        }
+        if (!cancelled) setPayload(state);
       } catch (e) {
         if (!cancelled) setError(friendlyErrorMessage(e, 'Lỗi tải menu'));
       }
