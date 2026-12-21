@@ -20,8 +20,11 @@ describe('dot-2116 web-emr baseapi rows guard (partial-fix71, đảo dot-2226)',
   });
   it('menu null rỗng thật -> [], dòng rác vẫn fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ a: 1 }])).toEqual([{ a: 1 }]);
-    expect(BaseApiMenuRowsSchema.safeParse([null, { a: 1 }]).success).toBe(false);
+    // dot-2339: fixture {a:1} lệch spec SysModuleVO (id PK +
+    // name/zt [Required]) -> dòng đủ danh tính theo spec.
+    const menuRow = { id: 'm1', name: 'Menu', zt: '1' };
+    expect(BaseApiMenuRowsSchema.parse([menuRow])).toEqual([menuRow]);
+    expect(BaseApiMenuRowsSchema.safeParse([null, menuRow]).success).toBe(false);
   });
   it('baseapi không còn mảng object-rỗng passthrough trần', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');

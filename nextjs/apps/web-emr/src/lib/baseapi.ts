@@ -74,9 +74,58 @@ export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 // lỗi/502 giả; nay null -> [], dòng rác vẫn fail.
 // GetRegAppList không có nhánh null (Adapt từ GetByWhere list,
 // AppManageDmnService.cs:29-33) nên giữ mảng strict ở trên.
-export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
-  (rows) => rows ?? [],
-);
+// dot-2339 (verify331 partial-fix291, mirror web-cis dot-2338 /
+// web-base-web dot-2337 / web-base-hosp dot-2336 / mobile
+// dot-2335): menu còn record lỏng — dòng {}/thiếu/trắng/sai
+// kiểu lọt thành "N mục" giả ở page/connection-status
+// (getMenuList chỉ dùng .length qua allSettled), bảng /module
+// dedupe theo id rỗng, node rác ở /api/menu
+// (getMenuListbyAppId -> normalizeMenuNode nuốt sai kiểu,
+// catch -> 502). Spec .NET trực tiếp cho caller riêng web-emr:
+// getMenuList -> GetMenuList (JWT dịch vụ, enrich vai trò
+// BuildLoginStatusOpr, ValidLimit:true) + getMenuListbyAppId
+// -> GetMenuListbyAppId (JWT user thật, MenuAppId=EMR,
+// ValidLimit:true); không có getAppMenuList consumer.
+// SystemController.cs SUCCESS Data=list!=null?
+// Adapt<List<SysModuleVO>>:null; SysConfigDmnService trả
+// default/null khi 0 module/roleIdList null/vai trò không có
+// module -> Data=null genuine empty giữ nullable->[],
+// validLimit lọc zt=="1" nhưng zt='0' vẫn hợp lệ theo cột,
+// không siết enum. SysModuleVO 13 field string? (px int?);
+// SysModuleEntity Id PK + Name [Required], IEntity zt
+// [Required] -> id/name/zt reqStr. OrganizeId cột DB
+// nullable, service query OrganizeId==null (dùng chung),
+// probe read-only Sys_Module 58 dòng (kế thừa dot-2336):
+// Id/Name/zt null/trắng 0/58, OrganizeId null 45 + trắng 1
+// -> 9 field còn lại strictNullable (null/thiếu/trắng giữ,
+// sai kiểu fail), px Int32 nullable, passthrough. [] rỗng
+// thật giữ nguyên, đường 401 JWT-gated không đổi; reject
+// hiện lỗi tường minh, không vỡ trang.
+const menuReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field menu bắt buộc không được trắng');
+const menuStrictNullableStr = z.string().nullable().optional();
+export const SysModuleRowSchema = z
+  .object({
+    id: menuReqStr,
+    organizeId: menuStrictNullableStr,
+    parentId: menuStrictNullableStr,
+    name: menuReqStr,
+    enName: menuStrictNullableStr,
+    code: menuStrictNullableStr,
+    appId: menuStrictNullableStr,
+    icon: menuStrictNullableStr,
+    urlAddress: menuStrictNullableStr,
+    target: menuStrictNullableStr,
+    px: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+    description: menuStrictNullableStr,
+    zt: menuReqStr,
+  })
+  .passthrough();
+export const BaseApiMenuRowsSchema = z
+  .array(SysModuleRowSchema)
+  .nullable()
+  .transform((rows) => rows ?? []);
 
 // dot-2224 (partial-fix176, đảo lọc lặng dot-2118; mẫu typedRows
 // dot-2222): spec .NET trực tiếp HIS.BaseAPI — mọi endpoint dùng

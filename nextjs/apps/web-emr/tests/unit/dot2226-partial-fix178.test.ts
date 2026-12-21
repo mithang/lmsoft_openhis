@@ -18,7 +18,12 @@ describe('dot-2226 web-emr baseapi menu/app fail-closed (partial-fix178)', () =>
   it('menu: null rỗng thật -> [], dòng thật giữ nguyên văn, dòng rác fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    const rows = [{ id: 'm1', name: 'Menu', zt: '1' }, { id: 'm2', parentId: null }];
+    // dot-2339: dòng 2 cũ thiếu name/zt [Required] theo spec
+    // SysModuleVO -> bổ sung đủ danh tính, parentId null giữ.
+    const rows = [
+      { id: 'm1', name: 'Menu', zt: '1' },
+      { id: 'm2', name: 'Menu con', zt: '1', parentId: null },
+    ];
     expect(BaseApiMenuRowsSchema.parse(rows)).toEqual(rows);
     for (const bad of [
       undefined, {}, 'x', 5, true,
