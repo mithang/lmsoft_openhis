@@ -232,10 +232,58 @@ export interface SysUserPageResult {
   departmentFiltered: boolean;
 }
 
-const SysUserPageDataSchema = z.object({
-  total: z.number().int().nonnegative(), // dot-2080: total Infinity/âm/lẻ fail-closed, không thành tổng giả/JSON null
-  rows: z.array(z.unknown()).nullable().optional(),
-});
+// dot-2192 (verify185 partial-fix145, mẫu dot-2188 sysUserPageSchema
+// cùng endpoint ở baseapi.ts + dot-2190 PageDataSchema): spec .NET
+// trực tiếp — SysUserController.GetPagintionUserListAsync trả
+// BusResult<PageResponseRow<List<SysUserVO>>> SUCCESS vô điều kiện,
+// service GetPagintionUserList -> BaseDmnService.
+// GetJoinOrderbyPageList luôn gán rows=ToPageListAsync(
+// PageIndexOffset(offset,limit), limit, totalNumber), total=
+// totalNumber (int C#, PageResponse.cs). PageIndexOffset:
+// offset>0&&limit>0 -> offset/limit+1 (chia nguyên), ngược lại 1;
+// nên slice thật bỏ qua (pageIndex-1)*limit dòng, KHÔNG phải offset
+// khi offset không tròn limit. rows null/thiếu, dòng null/vô hướng/
+// mảng lồng, total không safe-int hay rows.length lệch slice đều là
+// upstream hỏng -> fail-closed (route catch -> usersError 502) thay
+// vì `?? []` biến thành rỗng giả kèm total thật. Rỗng thật 0/[] và
+// trang vượt cuối []/total>0 giữ nguyên. Field-level optStr/optBool/
+// looseStr (guard dot-2075/2076) và {} giữ nguyên như dot-2190.
+const SysUserRawRowSchema = z.unknown().refine(
+  (v): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v),
+  'dòng người dùng không phải object',
+);
+
+export function SysUserPageDataSchema(offset: number, limit: number) {
+  return z
+    .object({
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger), // dot-2080: total Infinity/âm/lẻ fail-closed, không thành tổng giả/JSON null
+      rows: z.array(SysUserRawRowSchema),
+    })
+    .superRefine((data, ctx) => {
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Tham số phân trang người dùng không hợp lệ',
+        });
+        return;
+      }
+      const pageIndex = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
+      const expected = Math.min(limit, Math.max(0, data.total - (pageIndex - 1) * limit));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['rows'],
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
+        });
+      }
+    });
+}
 
 /**
  * Gọi `api/sysuser/GetSysUserPage` bằng JWT theo user thật.
@@ -267,10 +315,10 @@ export async function fetchSysUserPage(
         order: opts.order,
         keyword: opts.keyword,
       }),
-      SysUserPageDataSchema,
+      SysUserPageDataSchema(0, DEPT_FILTER_FETCH_LIMIT),
       { headers },
     );
-    const filtered = filterByDepartmentCode((page.rows ?? []).map(toPublicUser), dept);
+    const filtered = filterByDepartmentCode(page.rows.map(toPublicUser), dept);
     return {
       rows: filtered.slice(opts.offset, opts.offset + opts.limit),
       total: filtered.length,
@@ -280,11 +328,11 @@ export async function fetchSysUserPage(
   const page = await baseApi().post(
     '/api/sysuser/GetSysUserPage',
     buildSysUserPageBody(organizeId, opts),
-    SysUserPageDataSchema,
+    SysUserPageDataSchema(opts.offset, opts.limit),
     { headers },
   );
   return {
-    rows: (page.rows ?? []).map(toPublicUser),
+    rows: page.rows.map(toPublicUser),
     total: page.total,
     departmentFiltered: false,
   };
