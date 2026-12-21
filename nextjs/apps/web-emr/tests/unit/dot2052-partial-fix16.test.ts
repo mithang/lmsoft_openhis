@@ -9,8 +9,8 @@ describe('dot-2052 EMR sso-admin guard', () => {
     const role = normalizeRole({ id: 5, name: { a: 1 }, code: ' R ', px: Infinity, zt: true });
     expect(role).toMatchObject({ id: '5', name: '', code: ' R ', px: null, zt: 'true' });
   });
-  it('grid số không hữu hạn lùi mặc định', () => {
-    const g = normalizeGrid({ rows: [{ id: 1 }], records: Infinity, total: NaN, page: Infinity }, (r) => r);
-    expect(g).toMatchObject({ records: 1, total: 1, page: 1 });
+  it('grid số không hữu hạn -> lỗi (dot-2164 fail-closed)', () => {
+    expect(() => normalizeGrid({ rows: [{ id: 1 }], records: Infinity, total: NaN, page: Infinity }, (r) => r))
+      .toThrow('không đúng định dạng');
   });
 });

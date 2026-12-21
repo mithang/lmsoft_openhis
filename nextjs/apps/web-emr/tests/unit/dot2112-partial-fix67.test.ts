@@ -5,16 +5,18 @@ import { rowsOf, totalOf } from '@/components/EmrUi';
 // dot-2112 (partial-fix67): sso-admin normalizeGrid finite trần +
 // EmrUi rowsOf/totalOf trần. Backend: Pagination.cs int.
 describe('dot-2112 web-emr grid guard (partial-fix67)', () => {
-  it('normalizeGrid: hợp lệ giữ, âm/lẻ/1e21 lùi mặc định, records >= dòng', () => {
+  it('normalizeGrid: hợp lệ giữ, âm/lẻ/1e21/records<dòng -> lỗi (dot-2164)', () => {
     const id = (r: unknown) => r;
     expect(normalizeGrid({ rows: [{ id: 1 }], total: 3, page: 2, records: 41 }, id))
       .toMatchObject({ total: 3, page: 2, records: 41 });
-    expect(normalizeGrid({ rows: [{}, {}], total: -2, page: 2.5, records: 1 }, id))
-      .toMatchObject({ total: 1, page: 1, records: 2 });
-    expect(normalizeGrid({ rows: [{}], total: 1e21, page: 0, records: -5 }, id))
-      .toMatchObject({ total: 1, page: 1, records: 1 });
-    expect(normalizeGrid(null, id)).toEqual({ rows: [], total: 1, page: 1, records: 0 });
-    expect(normalizeGrid([{ total: 5 }], id)).toEqual({ rows: [], total: 1, page: 1, records: 0 });
+    expect(() => normalizeGrid({ rows: [{}, {}], total: -2, page: 2.5, records: 1 }, id))
+      .toThrow('không đúng định dạng');
+    expect(() => normalizeGrid({ rows: [{}], total: 1e21, page: 0, records: -5 }, id))
+      .toThrow('không đúng định dạng');
+    expect(() => normalizeGrid(null, id)).toThrow('không đúng định dạng');
+    expect(() => normalizeGrid([{ total: 5 }], id)).toThrow('không đúng định dạng');
+    expect(normalizeGrid({ rows: [], total: 0, page: 1, records: 0 }, id))
+      .toEqual({ rows: [], total: 0, page: 1, records: 0 });
   });
   it('rowsOf lọc dòng rác, totalOf chỉ safe-integer >=0', () => {
     expect(rowsOf({ ok: true, data: [{ a: 1 }, null, 'x', [1], { b: 2 }] }))

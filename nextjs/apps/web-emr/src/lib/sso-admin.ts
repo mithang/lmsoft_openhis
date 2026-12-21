@@ -150,20 +150,45 @@ export interface SsoAdminGrid<T> {
   records: number;
 }
 
-/** Chuẩn hóa envelope lưới backend; rows thiếu/rỗng → lưới rỗng trung thực. */
+/**
+ * dot-2164 (partial-fix118, residual verify157; mẫu web-mrms
+ * dot-2163): chuẩn hóa envelope lưới backend fail-closed. Spec gốc
+ * SsoAdminController (HIS.BaseAPI): GetRoleGridJson trả
+ * BusResult<RoleGridResult> rows = List<SysRoleEntity> Skip/Take
+ * (?? new List khi service null), records = list.Count sau lọc,
+ * page = q.page, total = ceil(records / q.rows); GetSysLogGridJson
+ * rows = list ?? new List, records = count(1) cùng điều kiện lọc,
+ * page chuẩn hóa >= 1, total = ceil(records / rows-trang). BFF luôn
+ * gửi page >= 1 và rows 1..100 (route BodySchema + callSsoAdmin mặc
+ * định 1/20) và api-client chỉ trả envelope.data khi BusResult code
+ * 10000 (Fail đã ném lỗi), nên payload thành công luôn là object
+ * {rows: mảng object, total/page/records int} với records >=
+ * rows.length, records = 0 <=> total = 0 + rows rỗng thật, trang
+ * vượt cuối (rows rỗng, records > 0, page > total) hợp lệ. Trước
+ * đây payload lạ (raw null/chuỗi, rows thiếu/không phải mảng, dòng
+ * rác, total/page/records hỏng lùi fallback, records < rows.length
+ * nâng bằng Math.max, total 0 thật nâng thành 1) bị nuốt thành lưới
+ * rỗng/tổng giả mà route vẫn ok:true. Lệch spec -> ném lỗi để route
+ * trả 502 tường minh; [] thật (total 0, records 0) giữ nguyên.
+ */
 export function normalizeGrid<T>(raw: unknown, mapRow: (r: unknown) => T): SsoAdminGrid<T> {
-  const r = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
-  const rowsRaw = Array.isArray(r.rows) ? r.rows : [];
-  // dot-2112: total/page/records gốc int (Pagination.cs) — finite trần
-  // (dot-2052) còn nhận âm/lẻ/1e21 thành "Tổng số: -5 dòng · trang
-  // 2.5/-2", records nhỏ hơn dòng thật thành tổng giả (mẫu sso
-  // dot-2100/mrms dot-2111). Hỏng lùi mặc định cũ, hợp lệ giữ nguyên.
-  const count = (v: unknown, min: number): number | null =>
-    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
-  return {
-    rows: rowsRaw.map(mapRow),
-    total: count(r.total, 0) ?? 1,
-    page: count(r.page, 1) ?? 1,
-    records: Math.max(count(r.records, 0) ?? rowsRaw.length, rowsRaw.length),
+  const bad = () => new Error('Dữ liệu lưới trả về không đúng định dạng');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw bad();
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.rows)) throw bad();
+  const rowsRaw: Record<string, unknown>[] = [];
+  for (const row of r.rows) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) throw bad();
+    rowsRaw.push(row as Record<string, unknown>);
+  }
+  const count = (v: unknown, min: number): number => {
+    if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min) throw bad();
+    return v;
   };
+  const total = count(r.total, 0);
+  const page = count(r.page, 1);
+  const records = count(r.records, 0);
+  if (records < rowsRaw.length) throw bad();
+  if ((records === 0) !== (total === 0)) throw bad();
+  return { rows: rowsRaw.map(mapRow), total, page, records };
 }

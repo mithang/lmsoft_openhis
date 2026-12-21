@@ -110,21 +110,16 @@ describe('dot-1629 MRQC residual chắc chắn', () => {
     expect(drugUsage).not.toContain("Number(sp.get('yplx'))");
   });
 
-  it('normalizeGrid kẹp đếm/trang; typo sso-admin; UserDetail thử lại; NoticeTabs đủ mẫu tab', () => {
-    // dot-2113: records chốt >= dòng thật; lẻ lùi fallback, không floor giả.
-    expect(normalizeGrid({ rows: [{}, {}], total: -2, page: 0, records: -5 }, (r) => r)).toEqual({
-      rows: [{}, {}],
-      total: 1,
-      page: 1,
-      records: 2,
-    });
-    expect(normalizeGrid({ rows: [{}], total: 3.9, page: 2.5, records: 41.2 }, (r) => r)).toEqual({
-      rows: [{}],
-      total: 1,
-      page: 1,
-      records: 1,
-    });
-    expect(normalizeGrid(null, (r) => r)).toEqual({ rows: [], total: 1, page: 1, records: 0 });
+  it('normalizeGrid đếm/trang hỏng fail-closed (dot-2164); typo sso-admin; UserDetail thử lại; NoticeTabs đủ mẫu tab', () => {
+    // dot-2164: đếm hỏng/payload thiếu không còn kẹp/lùi fallback
+    // thành tổng giả — ném lỗi để route 502 (mẫu web-mrms dot-2163).
+    expect(() => normalizeGrid({ rows: [{}, {}], total: -2, page: 0, records: -5 }, (r) => r))
+      .toThrow('không đúng định dạng');
+    expect(() => normalizeGrid({ rows: [{}], total: 3.9, page: 2.5, records: 41.2 }, (r) => r))
+      .toThrow('không đúng định dạng');
+    expect(() => normalizeGrid(null, (r) => r)).toThrow('không đúng định dạng');
+    expect(normalizeGrid({ rows: [], total: 0, page: 1, records: 0 }, (r) => r))
+      .toEqual({ rows: [], total: 0, page: 1, records: 0 });
     expect(ssoAdminRoute).toContain('Thao tác không nằm trong danh sách cho phép');
     expect(ssoAdminRoute).not.toContain("'Tác không nằm");
     expect(userDetail).toContain('onRetry={() => void load()}');

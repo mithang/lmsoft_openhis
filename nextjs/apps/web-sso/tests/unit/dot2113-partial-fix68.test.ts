@@ -16,25 +16,22 @@ describe('dot-2113 web-sso SysLog grid guard (partial-fix68)', () => {
     expect(g.rows[0]?.account).toBe('a');
   });
 
-  it('records/total nhỏ hơn dòng thật được chốt lên, lẻ/1e21 lùi fallback', () => {
-    const g = normalizeSysLogGrid({ rows: [{}, {}], total: 0, page: 1, records: 1 });
-    expect(g).toMatchObject({ total: 1, page: 1, records: 2 });
-    expect(normalizeSysLogGrid({ rows: [{}], total: 1e21, page: 2.5, records: -5 })).toMatchObject({
-      total: 1,
-      page: 1,
-      records: 1,
-    });
+  it('records/total nhỏ hơn dòng thật, lẻ/1e21 -> lỗi (dot-2164 fail-closed)', () => {
+    expect(() => normalizeSysLogGrid({ rows: [{}, {}], total: 0, page: 1, records: 1 }))
+      .toThrow('không đúng định dạng');
+    expect(() => normalizeSysLogGrid({ rows: [{}], total: 1e21, page: 2.5, records: -5 }))
+      .toThrow('không đúng định dạng');
   });
 
-  it('dòng null/số/chuỗi/mảng lồng bị lọc', () => {
-    const g = normalizeSysLogGrid({
+  it('dòng null/số/chuỗi/mảng lồng -> lỗi, không lọc thiếu giả (dot-2164)', () => {
+    expect(() => normalizeSysLogGrid({
       rows: [{ id: '1' }, null, 'x', 5, [1]],
       total: 1,
       page: 1,
       records: 1,
-    });
-    expect(g.rows).toHaveLength(1);
-    expect(g.rows[0]?.id).toBe('1');
-    expect(normalizeSysLogGrid(null)).toEqual({ rows: [], total: 1, page: 1, records: 0 });
+    })).toThrow('không đúng định dạng');
+    expect(() => normalizeSysLogGrid(null)).toThrow('không đúng định dạng');
+    expect(normalizeSysLogGrid({ rows: [], total: 0, page: 1, records: 0 }))
+      .toEqual({ rows: [], total: 0, page: 1, records: 0 });
   });
 });

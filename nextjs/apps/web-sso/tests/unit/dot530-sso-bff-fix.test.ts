@@ -44,7 +44,7 @@ describe('dot530 (2) sso-admin body/params -> 400, appId chỉ string', () => {
       'status: 401', 'req.json()',
       "body.action === 'AddApplication' || body.action === 'DelApplication'",
       'isSsoAdminAction(body.action)', 'status: 403',
-      'callSsoAdmin(operator, body.action, params)',
+      'callSsoAdmin(operator, body.action, gridParams)',
     ].map((needle) => handler.indexOf(needle));
     expect(order.every((idx) => idx >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);

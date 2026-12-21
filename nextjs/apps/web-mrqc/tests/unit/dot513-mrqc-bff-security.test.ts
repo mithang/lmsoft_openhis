@@ -387,7 +387,8 @@ describe('dot513 sanitize identity/envelope', () => {
       px: 3,
       zt: null,
     });
-    expect(normalizeGrid(null, normalizeRole)).toEqual({ rows: [], total: 1, page: 1, records: 0 });
+    expect(() => normalizeGrid(null, normalizeRole)).toThrow('không đúng định dạng'); // dot-2164 fail-closed
+    expect(normalizeGrid({ rows: [], total: 0, page: 1, records: 0 }, normalizeRole)).toEqual({ rows: [], total: 0, page: 1, records: 0 });
     expect(normalizeGrid({ rows: [{ Id: '2', Name: 'A' }], total: 5, page: 2, records: 9 }, normalizeRole))
       .toMatchObject({ total: 5, page: 2, records: 9 });
   });
