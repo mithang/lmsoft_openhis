@@ -88,15 +88,14 @@ describe('dot-1881 WardBedClient xét cờ found quan-ly-giuong', () => {
   });
 
   it('source-lock: client import + xét found, route giữ contract found', () => {
+    // dot-2195: client chuyển sang wardBedPageState fail-closed
+    // (found xét theo độ dài mảng gốc + total + dòng object,
+    // không objectRows lọc lặng như dot-1881); contract found
+    // của route giữ nguyên. Ca found=false + [null] ở trên là
+    // biểu thức cũ — nay wardBedPageState trả null (dot2195).
     const s = src('components/WardBedClient.tsx');
-    expect(s).toContain('foundFlagConsistent');
-    expect(s).toContain('found?: boolean;');
-    expect(s).toContain('const areas = objectRows<PatiArea>(json.data.areas);');
-    expect(s).toContain('const relations = objectRows<WardDeptRelation>(json.data.relations);');
-    expect(s).toContain(
-      '!foundFlagConsistent(json.found, areas.length > 0 || relations.length > 0)',
-    );
-    expect(s).toContain('return { areas, relations };');
+    expect(s).toContain('wardBedPageState<PatiArea, WardDeptRelation>(json)');
+    expect(s).not.toContain('objectRows<');
     expect(s).not.toContain('return json.data;');
     const route = src('app/api/quan-ly-giuong/route.ts');
     expect(route).toContain('found: ownAreas.length > 0 || relations.length > 0,');

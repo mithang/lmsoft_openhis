@@ -250,7 +250,8 @@ describe('dot-1652 tìm kiếm/mã thuốc/cache', () => {
       // fail-closed doctorAdvicePageState (dot2189-partial-fix142;
       // gỡ khỏi danh sách ở dot-2191).
       'components/RoundingList.tsx',
-      'components/WardBedClient.tsx',
+      // dot-2195: WardBedClient bỏ objectRows lọc lặng,
+      // fail-closed wardBedPageState (dot2195-partial-fix148).
       // dot-2185: DrugUsageDictionary bỏ objectRows lọc lặng,
       // fail-closed drugDictPageState (dot2185-partial-fix138).
       // dot-2191: OutpRegSearch bỏ objectRows lọc lặng,
