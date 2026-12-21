@@ -14,7 +14,9 @@ export async function GET(req: NextRequest) {
   const keyword = sp.get('q') ?? '';
   try {
     const data = await getSysUserPage(page, rows, keyword);
-    return NextResponse.json({ ok: true, data: { rows: data.rows ?? [], total: data.total, page, records: data.total } });
+    // dot-2285: rows luôn mảng đúng slice (SysUserSvcPageSchema
+    // fail-closed khi null/thiếu/lệch) — không còn fallback rỗng giả.
+    return NextResponse.json({ ok: true, data: { rows: data.rows, total: data.total, page, records: data.total } });
   } catch (e) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : 'Lỗi máy chủ' }, { status: 502 });
   }

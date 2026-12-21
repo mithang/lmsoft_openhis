@@ -49,14 +49,15 @@ import { baseApiAppId, baseApiUrl } from './env';
 // dot-2115/2117: rows passthrough + z.array(XSchema) strict còn trần
 // ở web-sample (sót dot-2115) — 1 dòng null/số/chuỗi/mảng lồng hoặc
 // thiếu field bắt buộc (DrugUsage yfId/yfCode/yfmc, SysDepartment
-// id, SysUserVO id/topOrganizeId/account) ném vỡ cả danh sách.
-// Backend HIS.BaseAPI trả List<SysModuleVO>/List<DrugUsageEntity>/
+// id) ném vỡ cả danh sách. Backend HIS.BaseAPI trả
+// List<SysModuleVO>/List<DrugUsageEntity>/
 // List<DrugFormulationUsageVO>/List<SysOrgVo>/
-// List<SysDepartmentEntity> + rows List<SysUserVO>
-// (SystemController/OrgServiceController/SysUserController) —
-// lọc dòng rác/dòng không qua schema, dòng hợp lệ giữ nguyên
+// List<SysDepartmentEntity> (SystemController/OrgServiceController)
+// — lọc dòng rác/dòng không qua schema, dòng hợp lệ giữ nguyên
 // output cũ, không bịa danh tính; data không phải mảng vẫn
-// fail-closed, bản .nullable() giữ null.
+// fail-closed. Riêng rows List<SysUserVO> (SysUserController) đã
+// đóng fail-closed ở dot-2285 (SysUserSvcPageSchema dưới đây),
+// không còn lọc lặng/nullable.
 export const BaseApiRowsSchema = z
   .array(z.unknown())
   .transform((rows) =>
@@ -85,7 +86,80 @@ export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
 export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
 export const SysDepartmentRowsSchema = baseApiTypedRows(SysDepartmentSchema);
-export const SysUserVORowsSchema = baseApiTypedRows(SysUserVOSchema);
+
+// dot-2285 (verify277 partial-fix237, mẫu đã merge web-or
+// dot-2261..web-sett dot-2281, mobile dot-2284): getSysUserPage
+// web-sample còn rows .nullable().optional() + lọc dòng rác lặng
+// (baseApiTypedRows) + danh tính z.string() trắng lọt + total
+// chưa safe-int + không kiểm slice, nên rows=null/thiếu/dòng {}
+// thành "0 người dùng" giả ở trang chủ (userRes.value.total) và
+// rows rỗng giả ở /api/users. Spec .NET trực tiếp:
+// SysUserController.GetPagintionUserListAsync (Newtouch.HIS.SSO/
+// HIS.BaseAPI/Controllers/SysUserController.cs:28-31) SUCCESS vô
+// điều kiện BusResult<PageResponseRow<List<SysUserVO>>>; service
+// SysUserDmnService.GetPagintionUserList (Newtouch.HIS.Center/
+// NewtouchHIS.Base.DomainService/SysUser/SysUserDmnService.cs:
+// 24,56-78) dựng new SysUserVO qua GetJoinOrderbyPageList
+// (BaseDmnService.cs:276-285, PageIndexOffset cs:367-374:
+// offset>0&&limit>0 -> offset/limit+1 chia nguyên, còn lại 1) nên
+// rows luôn mảng đúng slice (rỗng thật []+total 0, trang vượt
+// cuối []+total>0), không null/thiếu. Danh tính
+// id/topOrganizeId/account từ bảng chính a (cs:60-62),
+// [Required] (SysUserVEntity.cs:19-20,25-26,31-32) -> không
+// trắng; KHÔNG siết ngoài danh tính: gh/name/departmentCode/
+// organizeId từ c, departmentName từ d qua LEFT JOIN (cs:57),
+// organizeName có thể null (cs:74-77), zt/languageType/locked
+// nullable live — giữ guard SysUserVOSchema nguyên trạng. Như
+// mobile dot-2284, rows dùng z.array strict (không lọc lặng):
+// caller duy nhất của SysUserVORowsSchema ở web-sample là
+// getSysUserPage nên không còn đường lọc dòng rác cho SysUserVO.
+const sysUserIdentityStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field danh tính người dùng không được trắng');
+export const SysUserVORowsSchema = z.array(
+  SysUserVOSchema.extend({
+    id: sysUserIdentityStr,
+    topOrganizeId: sysUserIdentityStr,
+    account: sysUserIdentityStr,
+  }),
+);
+
+/**
+ * dot-2285: total C# int (safe-int nonnegative), rows bắt buộc
+ * đúng slice PageIndexOffset của cửa sổ offset/limit đã gửi;
+ * lệch spec fail-closed thay tổng/rỗng giả. offset/limit ngoài
+ * safe-int fail tường minh, không đoán cửa sổ.
+ */
+export function SysUserSvcPageSchema(offset: number, limit: number) {
+  return z
+    .object({
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger),
+      rows: SysUserVORowsSchema,
+    })
+    .superRefine((data, ctx) => {
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Tham số phân trang người dùng không hợp lệ',
+        });
+        return;
+      }
+      const pageIndex = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
+      const expected = Math.min(limit, Math.max(0, data.total - (pageIndex - 1) * limit));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['rows'],
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
+        });
+      }
+    });
+}
 
 let _client: ApiClient | null = null;
 export function baseApi(): ApiClient {
@@ -147,7 +221,16 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: keyword ?? '',
     queryParams: { keyword: keyword ?? '' },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', envelope(req), z.object({ total: z.number().int().nonnegative(), rows: SysUserVORowsSchema.nullable().optional() }));
+  // dot-2285: schema kiểm đúng cửa sổ offset/limit đã gửi vendor
+  // (rows null/thiếu/slice lệch/danh tính trắng fail-closed).
+  // Khác mobile (probe cố định 0/5) và web-sett (sanitize trong
+  // svc): web-sample không sanitize trong getSysUserPage — caller
+  // /api/users kẹp page>=1, rows 1..50 (intParamOf), trang chủ gọi
+  // cố định (1, 1); page/rows hỏng (0/lẻ/âm) ném ở
+  // OLPaginationSchema strict int trước khi gửi, semantics request
+  // giữ nguyên. OLPaginationSchema không transform offset/limit
+  // nên req.offset/req.limit chính là cửa sổ thực gửi.
+  return baseApi().post('/api/sysuser/GetSysUserPage', envelope(req), SysUserSvcPageSchema(req.offset, req.limit));
 }
 
 export async function getMenuList(operator: { userId?: string | null; roleIdList?: string[] | null; isRoot?: boolean; isAdministrator?: boolean }) {
