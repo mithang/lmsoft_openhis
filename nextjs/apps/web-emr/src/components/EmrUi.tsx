@@ -171,13 +171,26 @@ export function rowsOf(res: BffResp | null): Row[] {
 export function totalOf(res: BffResp | null): number | undefined {
   if (!res || res.ok !== true) return undefined;
   const d = res.data;
-  // Mảng thuần không có total phân trang — undefined như cũ.
-  // Paged thì total luôn int an toàn >=0 (Pagination.total);
-  // lệch là lỗi tường minh, không ẩn mẫu số thành tổng giả.
+  // Mảng thuần không có mẫu số phân trang — undefined như cũ.
+  // dot-2228: mẫu số hiển thị "rows.length / X dòng" phải là
+  // records (Pagination.records = tổng số bản ghi), KHÔNG phải
+  // total (Pagination.total = tổng số TRANG, getter
+  // ceil(records/rows) — Pagination.cs; Paged() EMR.API xuất cả
+  // hai). Trước đây trả d.total nên 15 dòng/trang, 41 bản ghi
+  // hiện "15 / 3" thay vì "15 / 41". total/records lệch int an
+  // toàn >=0 là lỗi tường minh; records=0 cạnh dòng thật giữ
+  // (service không qua QueryWithPage chưa gán records — dot-2220,
+  // chỗ gọi ẩn mẫu số 0), nhưng 0<records<rows.length trái spec
+  // records=tổng bản ghi chứa trang này -> fail-closed.
   if (Array.isArray(d)) return undefined;
   if (isRowObject(d) && 'rows' in d) {
-    if (isSafeCount(d.total, 0)) return d.total;
-    throw new Error(MALFORMED_LIST);
+    if (!isSafeCount(d.total, 0) || !isSafeCount(d.records, 0)) {
+      throw new Error(MALFORMED_LIST);
+    }
+    if (Array.isArray(d.rows) && d.records > 0 && d.records < d.rows.length) {
+      throw new Error(MALFORMED_LIST);
+    }
+    return d.records;
   }
   return undefined;
 }
