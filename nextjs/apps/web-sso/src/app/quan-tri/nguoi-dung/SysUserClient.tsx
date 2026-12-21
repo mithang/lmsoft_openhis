@@ -18,6 +18,43 @@ interface UsersResponse {
 }
 
 /**
+ * dot-2105 (partial-fix60): total/page/totalPages trần còn sót mẫu
+ * dot-2104 — Infinity (JSON 1e999)/NaN/âm/lẻ/chuỗi/1e21 thành phân
+ * trang giả, dòng null/số/chuỗi/mảng lồng crash render r.account.
+ * BFF total int>=0 (zod) + totalPages = ceil(total/PAGE_SIZE) nên
+ * total chỉ nhận safe-integer >=0 (còn lại lùi số dòng object thật,
+ * khi đó mới tin totalPages safe-integer >=1), totalPages suy lại
+ * từ total thật, page kẹp [1, totalPages], hỏng lùi trang đã xin.
+ */
+export function sysUserPageState(
+  data: unknown,
+  total: unknown,
+  page: unknown,
+  totalPages: unknown,
+  requestedPage: unknown,
+): { rows: SysUserRow[]; total: number; page: number; totalPages: number } {
+  const rows = Array.isArray(data)
+    ? data.filter(
+        (r): r is SysUserRow => !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  const safeInt = (v: unknown, min: number): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
+  const validTotal = safeInt(total, 0);
+  const guardedTotal = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
+  const derivedPages = Math.max(1, Math.ceil(guardedTotal / PAGE_SIZE));
+  const guardedPages =
+    validTotal !== null ? derivedPages : (safeInt(totalPages, 1) ?? derivedPages);
+  const wanted = safeInt(page, 1) ?? safeInt(requestedPage, 1) ?? 1;
+  return {
+    rows,
+    total: guardedTotal,
+    page: Math.min(wanted, guardedPages),
+    totalPages: guardedPages,
+  };
+}
+
+/**
  * Lưới người dùng — tìm theo keyword + phân trang server (dot-63 #85, mục 6).
  * Gọi BFF `/api/quan-tri/nguoi-dung` khi đổi trang và sau khi ngừng gõ từ khóa
  * (debounce, dot-1138 theo dot-1126); dữ liệu ban đầu do server truyền vào.
@@ -29,10 +66,13 @@ export function SysUserClient({
   initialRows: SysUserRow[];
   initialTotal: number;
 }) {
-  const [rows, setRows] = useState<SysUserRow[]>(initialRows);
-  const [total, setTotal] = useState(initialTotal);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(Math.max(1, Math.ceil(initialTotal / PAGE_SIZE)));
+  // dot-2105: initialTotal từ zod int>=0 vẫn có thể 1e21 (không
+  // safe-integer) -> totalPages khổng lồ giả; qua cùng guard.
+  const initial = sysUserPageState(initialRows, initialTotal, 1, undefined, 1);
+  const [rows, setRows] = useState<SysUserRow[]>(initial.rows);
+  const [total, setTotal] = useState(initial.total);
+  const [page, setPage] = useState(initial.page);
+  const [totalPages, setTotalPages] = useState(initial.totalPages);
   const [keyword, setKeyword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,11 +94,19 @@ export function SysUserClient({
       );
       const json = (await res.json()) as UsersResponse;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json.ok || !json.data) throw new Error(json.error ?? `Lỗi ${res.status}`);
-      setRows(json.data);
-      setTotal(json.total ?? 0);
-      setPage(json.page ?? nextPage);
-      setTotalPages(json.totalPages ?? 1);
+      if (!res.ok || !json.ok || !json.data) {
+        // dot-2105: error object/mảng qua ?? thành '[object Object]'.
+        throw new Error(
+          typeof json.error === 'string' && json.error.trim()
+            ? json.error.trim()
+            : `Lỗi ${res.status}`,
+        );
+      }
+      const pageState = sysUserPageState(json.data, json.total, json.page, json.totalPages, nextPage);
+      setRows(pageState.rows);
+      setTotal(pageState.total);
+      setPage(pageState.page);
+      setTotalPages(pageState.totalPages);
     } catch (e) {
       // Request cũ bị hủy khi có request mới hơn: không hiện lỗi, không xóa rows.
       if (seq !== seqRef.current || (e instanceof DOMException && e.name === 'AbortError')) return;

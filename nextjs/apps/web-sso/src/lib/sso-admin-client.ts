@@ -16,7 +16,13 @@ export async function ssoAdmin<T = unknown>(
     error?: string;
   };
   if (!res.ok || !json.ok) {
-    throw new Error(json.error ?? `Lỗi ${res.status}`);
+    // dot-2105: error object/mảng/bool qua ?? thành '[object Object]'
+    // hiện thô; chỉ chuỗi có nội dung (mẫu dot-2104).
+    throw new Error(
+      typeof json.error === 'string' && json.error.trim()
+        ? json.error.trim()
+        : `Lỗi ${res.status}`,
+    );
   }
   return json.data as T;
 }
