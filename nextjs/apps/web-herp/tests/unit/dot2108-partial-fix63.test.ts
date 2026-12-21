@@ -25,20 +25,23 @@ describe('dot-2108 herp paged guard (partial-fix63)', () => {
         .toMatchObject({ total: 1, page: 1, records: 1 });
     }
   });
-  it('sanitize syslog: dòng rác bỏ, total/page/records không qua trần', () => {
-    const g = sanitizeHerpSysLogGrid({
+  it('sanitize syslog: dòng rác/counts rác fail-closed (dot-2207)', () => {
+    expect(() => sanitizeHerpSysLogGrid({
       rows: [{ Account: '000000', Description: 'x' }, null, 'y'],
       total: 1e21, page: Number.POSITIVE_INFINITY, records: 0,
+    })).toThrow('Dữ liệu trả về không đúng định dạng');
+    const g = sanitizeHerpSysLogGrid({
+      rows: [{ Account: '000000', Description: 'x' }], total: 1, page: 1, records: 1,
     }) as { rows: unknown[]; total: number; page: number; records: number };
     expect(g.rows).toHaveLength(1);
     expect(g).toMatchObject({ total: 1, page: 1, records: 1 });
   });
-  it('paged schema: như EMR — dòng rác lọc, records nâng, 1e21 lùi', () => {
-    const p = HerpPagedSchema.parse({
+  it('paged schema: dòng rác/counts lệch fail-closed (dot-2207)', () => {
+    expect(HerpPagedSchema.safeParse({
       rows: [{ a: 1 }, null, { a: 2 }], total: 0, page: 1e21, records: 1,
-    });
-    expect(p.rows).toHaveLength(2);
-    expect(p).toMatchObject({ total: 1, page: 1, records: 2 });
+    }).success).toBe(false);
+    expect(HerpPagedSchema.parse({ rows: [{ a: 1 }, { a: 2 }], total: 1, page: 1, records: 2 }))
+      .toMatchObject({ total: 1, page: 1, records: 2 });
   });
   it('UserDetail + HerpSystemViews error guard, không còn ??/|| trần', () => {
     const detail = readFileSync(

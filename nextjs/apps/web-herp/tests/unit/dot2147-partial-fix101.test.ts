@@ -21,7 +21,7 @@ describe('dot-2147 web-herp YyQuery fail-closed, lọc dòng rác', () => {
     expect(read('src/lib/herp-actions.ts')).toContain("YyQuery: 'rows'");
     const api = read('src/lib/herp-api.ts');
     expect(api).toContain('export const HerpRowsSchema = pagedRows;');
-    expect(api).toContain("!!r && typeof r === 'object' && !Array.isArray(r)");
+    expect(api).toContain('const pagedRows = z.array(HerpRowSchema);'); // dot-2207 strict thay lọc
   });
 
   it('fetchYy không còn cast trần / nuốt data lạ thành []', () => {

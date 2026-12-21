@@ -37,10 +37,16 @@ describe('dot-2124 herp any-list -> rows (partial-fix78)', () => {
     }
   });
 
-  it('envelope rows: loc dong rac giu dong that, non-array fail-closed', () => {
-    expect(
+  it('envelope rows: dong rac fail-closed, dong that giu (dot-2207)', () => {
+    expect(() =>
       parseHerpEnvelope(
         { code: 10000, data: [{ pdId: 5, pdsj: '2026-12-21' }, null, 7, 'x', [1]] },
+        HerpRowsSchema,
+      ),
+    ).toThrow();
+    expect(
+      parseHerpEnvelope(
+        { code: 10000, data: [{ pdId: 5, pdsj: '2026-12-21' }] },
         HerpRowsSchema,
       ),
     ).toEqual([{ pdId: 5, pdsj: '2026-12-21' }]);

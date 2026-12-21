@@ -12,9 +12,10 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 // thuần nhận '5.5'/0/-1/1e21 thành duyệt/xóa tạm chứng từ giả,
 // trong khi PSL decimal (PurchaseDeliveryVO.cs) phải giữ lẻ.
 describe('dot-2114 herp rows + positiveIntegerParams (partial-fix69)', () => {
-  it('HerpRowsSchema: lọc dòng rác, giữ dòng object thật, không mảng fail-closed', () => {
-    expect(HerpRowsSchema.parse([{ a: 1 }, null, 5, 'x', [1], true, { b: 2 }]))
-      .toEqual([{ a: 1 }, { b: 2 }]);
+  it('HerpRowsSchema: dòng rác fail-closed, giữ dòng object thật (dot-2207)', () => {
+    expect(HerpRowsSchema.safeParse([{ a: 1 }, null, 5, 'x', [1], true, { b: 2 }]).success)
+      .toBe(false);
+    expect(HerpRowsSchema.parse([{ a: 1 }, { b: 2 }])).toEqual([{ a: 1 }, { b: 2 }]);
     expect(HerpRowsSchema.parse([])).toEqual([]);
     for (const bad of [null, undefined, {}, 'x', 5]) {
       expect(HerpRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
