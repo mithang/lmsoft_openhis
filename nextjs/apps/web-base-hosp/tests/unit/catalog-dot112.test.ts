@@ -55,11 +55,10 @@ describe('catalog.ts — schema parse đúng sample thật từ probe dot-112', 
     expect(DutyStaffSchema.parse({})).toEqual({});
   });
 
-  it('schema lỏng: zt lúc string lúc số đều parse được, field lạ passthrough', () => {
-    const numZt = { ...DEPART_SAMPLES[0], zt: 1, cotLaVendorThem: 'x' };
-    const parsed = DepartSchema.parse(numZt);
-    expect(parsed.zt).toBe(1);
+  it('field lạ passthrough; zt số fail-closed (dot-2235, zt .NET string)', () => {
+    const parsed = DepartSchema.parse({ ...DEPART_SAMPLES[0], cotLaVendorThem: 'x' });
     expect((parsed as Record<string, unknown>)['cotLaVendorThem']).toBe('x');
+    expect(DepartSchema.safeParse({ ...DEPART_SAMPLES[0], zt: 1 }).success).toBe(false);
   });
 });
 

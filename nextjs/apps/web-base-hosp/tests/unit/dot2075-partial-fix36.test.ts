@@ -15,9 +15,15 @@ import { InHosPatientRowSchema, PatiAreaSchema } from '@/lib/ward-bed';
  */
 describe('dot-2075 base-hosp loose/opt guard', () => {
   it('giá trị thật giữ nguyên: px số, zt/yjbz bool, giá/ngày nằm 0', () => {
-    expect(
-      DepartSchema.parse({ id: 12, code: 'KS04', px: 3, zt: true, zxks: '1', mzzybz: 0, yjbz: true }),
-    ).toMatchObject({ id: '12', code: 'KS04', px: 3, zt: true, zxks: '1', mzzybz: 0, yjbz: true });
+    // dot-2235: Depart field-level strict .NET — id PK string,
+    // zt string, px int?; id số/zt bool fail-closed thay vì ép/giữ.
+    const departRow = {
+      id: 'k1', code: 'KS04', px: 3, zt: '1', zxks: '1', mzzybz: 0, yjbz: true,
+      createTime: '2024-03-28T15:11:22.477',
+    };
+    expect(DepartSchema.parse(departRow)).toMatchObject(departRow);
+    expect(DepartSchema.safeParse({ ...departRow, id: 12 }).success).toBe(false);
+    expect(DepartSchema.safeParse({ ...departRow, zt: true }).success).toBe(false);
     expect(SysItemDetailSchema.parse({ name: 'Infinity', code: '001', zt: '1' })).toMatchObject({
       name: 'Infinity', code: '001', zt: '1',
     });
@@ -51,9 +57,10 @@ describe('dot-2075 base-hosp loose/opt guard', () => {
   });
 
   it('bool/Infinity/NaN ở mã/tên/số thành null, không thành giả', () => {
+    // dot-2235: sai kiểu Depart fail-closed thay vì nuốt thành null.
     expect(
-      DepartSchema.parse({ id: true, code: Infinity, px: true, zt: NaN, zxks: false, mzzybz: '5' }),
-    ).toMatchObject({ id: null, code: null, px: null, zt: null, zxks: null, mzzybz: null });
+      DepartSchema.safeParse({ id: true, code: Infinity, px: true, zt: NaN, zxks: false, mzzybz: '5' }).success,
+    ).toBe(false);
     // dot-2221: NoticeStu int non-nullable NaN -> fail-closed thay
     // vì null; field nullable/không-select sai kiểu vẫn thành null.
     const noticeItem = {
@@ -73,9 +80,10 @@ describe('dot-2075 base-hosp loose/opt guard', () => {
   });
 
   it('object/mảng thành null thay vỡ danh sách; null/thiếu giữ nguyên', () => {
-    const row = DepartSchema.parse({ code: ['KS04'], name: { v: 1 }, zt: ['1'], px: [3] });
-    expect(row).toMatchObject({ code: null, name: null, zt: null, px: null });
-    expect(row.py).toBeUndefined();
+    // dot-2235: object/mảng ở field Depart fail-closed.
+    expect(
+      DepartSchema.safeParse({ code: ['KS04'], name: { v: 1 }, zt: ['1'], px: [3] }).success,
+    ).toBe(false);
     expect(InHosPatientRowSchema.parse({ zyh: ['01000'], zyts: '3', xm: null })).toMatchObject({
       zyh: null, zyts: null, xm: null,
     });

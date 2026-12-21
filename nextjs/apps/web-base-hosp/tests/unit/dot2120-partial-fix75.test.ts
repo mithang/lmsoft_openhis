@@ -111,10 +111,14 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
       expect(rows.parse([])).toEqual([]);
       // dot-2221/2223/2227: notice + PatiArea + ChargeCategory có
       // field bắt buộc theo spec nên {} là dòng hỏng fail-closed;
+      // dot-2235: Depart/Nation/Nationality/StaffDuty cũng có
+      // field bắt buộc (PK/int/bool/DateTime, zt/organizeId lọc);
       // còn lại {} hợp lệ.
       if (
         schema === NoticeGroupSchema || schema === NoticeItemSchema ||
-        schema === PatiAreaSchema || schema === ChargeCategorySchema
+        schema === PatiAreaSchema || schema === ChargeCategorySchema ||
+        schema === DepartSchema || schema === NationSchema ||
+        schema === NationalitySchema || schema === StaffDutySchema
       ) {
         expect(rows.safeParse([{}]).success).toBe(false);
       } else {

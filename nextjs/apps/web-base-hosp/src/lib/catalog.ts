@@ -19,9 +19,9 @@ import { getAppToken } from './ward-bed';
  * khớp đúng probe user-token dot-55: 18/71/262/10/0).
  *
  * Nguồn field: `~/workspace/goals/openhis-local-runtime-and-role-screenshots/hidden_files/dot-112-probe/112-sample-rows.json`
- * (dòng thật probe sống 2026-12-13). Mọi schema đều lỏng (field optional +
- * `.passthrough()`): vendor có thể trả null ở bất kỳ cột nào, và `zt` lúc
- * là `"1"` (string) lúc là số — schema không được vỡ vì một field.
+ * (dòng thật probe sống 2026-12-13). Schema field-level strict kiểu
+ * .NET từ dot-2235 (xem khối đối chiếu spec trước DepartSchema),
+ * vẫn `.passthrough()` cho field lạ vendor thêm.
  *
  * Envelope gửi BaseAPI: `{AppId:"His.NextJS", Timestamp ISO8601, OrganizeId?, Data?}`.
  * KHÔNG để client tự truyền OrganizeId/UserId — chỉ lấy từ session
@@ -38,105 +38,94 @@ import { getAppToken } from './ward-bed';
 /** AppId BFF gọi BaseAPI — đúng body probe đã verify (khác AppId login của HOSP). */
 export const CATALOG_APP_ID = 'His.NextJS';
 
-/* ---- Kiểu lỏng dùng chung: string/number/bool đều chấp nhận, null OK ---- */
-// dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
-// thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
-// hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
-const looseStr = z
-  .unknown()
-  .optional()
-  .transform(
-    (v): string | number | boolean | null | undefined =>
-      v === undefined ||
-      v === null ||
-      typeof v === 'string' ||
-      typeof v === 'boolean' ||
-      (typeof v === 'number' && Number.isFinite(v))
-        ? (v as string | number | boolean | null | undefined)
-        : null,
-  );
-// dot-2075: px/code/zxks/zlks/mzzybz/iscz/pzbz/brxz/xjzffs không
-// phải cờ zt/yjbz — bool ở đây là sai kiểu, từng qua schema thành
-// thứ tự/mã giả; chỉ chuỗi|số hữu hạn giữ nguyên kiểu, còn lại null
-// (tiền lệ EMR dot-2074 px/zxks).
-const looseCode = z
-  .unknown()
-  .optional()
-  .transform((v): string | number | null | undefined =>
-    v === null || v === undefined || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-      ? (v as string | number | null | undefined)
-      : null,
-  );
-// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
-// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
-// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
-// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
-const optStr = z
-  .unknown()
-  .optional()
-  .transform((v): string | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-        ? String(v)
-        : null,
-  );
-// dot-2075: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
-// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
-// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
-const optNum = z
-  .unknown()
-  .optional()
-  .transform((v): number | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'number' && Number.isFinite(v)
-        ? v
-        : null,
-  );
-// dot-2076: bool .NET thật + cờ vendor 1/0 (số/chuỗi '1'/'0' — CIS
-// dot-1652 locked/yjbz 1/0 từng vỡ cả danh sách) giữ semantics;
-// 'true'/'false'/Infinity/NaN/số khác/object/mảng là rác -> null
-// (không rõ) thay vì ném vỡ danh sách hay thành cờ giả trên hiển thị
-// khóa tài khoản/khoa kỹ thuật/thuốc lẻ. null/thiếu giữ nguyên.
-const optBool = z
-  .unknown()
-  .optional()
-  .transform((v): boolean | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'boolean'
-        ? v
-        : v === 1 || (typeof v === 'string' && v.trim() === '1')
-          ? true
-          : v === 0 || (typeof v === 'string' && v.trim() === '0')
-            ? false
-            : null,
-  );
+/* ---- Kiểu strict field-level (dot-2235) ---- */
+// dot-2235 (verify227 partial-fix187, đóng residual field-level
+// Depart/Nation/Nationality/StaffDuty; tiền lệ dot-2223 ward-bed,
+// dot-2225 users, dot-2229 SysItemDetail): đối chiếu spec .NET
+// trực tiếp từng endpoint, KHÔNG quét mù:
+// - GetsysDepartList (OrgServiceController.cs:74-83) ->
+//   SysDepartmentDmnService.GetList (cs:22-25) =
+//   FindAllWithAttr<SysDepartmentEntity> (SugarRepository.cs:
+//   466-468 Queryable.ToListAsync, KHÔNG lọc zt/OrganizeId —
+//   service bỏ qua OrganizeId, BFF tự lọc filterByOrg).
+//   SysDepartmentEntity.cs:15-16 Id string [SugarColumn
+//   IsPrimaryKey] -> chuỗi bắt buộc hiện diện (PK NOT NULL;
+//   trắng không chứng minh được nên không refine trim);
+//   mzzybz Int32 + yjbz Boolean + CreateTime DateTime
+//   non-nullable -> reqInt/bool/chuỗi bắt buộc; px Int32? ->
+//   nullableInt; còn lại string không [Required] trên entity
+//   khai lại (IEntity.cs [Required] OrganizeId/CreatorCode/zt
+//   bị member khai lại che, cột DB nullability không chứng minh
+//   được, không điều kiện lọc) -> nullableStr, null/thiếu/trắng
+//   giữ nguyên, kể cả zt "0"/null.
+// - GetsysNationList (SystemController.cs:125-130) ->
+//   SysNationDmnService.GetmzList (cs:14): SQL CHỈ select
+//   mzCode/mzmc/py từ V_S_xt_mz where zt='1'. SysNationVEntity
+//   mzId int non-nullable không được select -> mặc định 0
+//   (probe dot-112 mzId:0) -> reqInt; mzCode/mzmc/py string
+//   không [Required], nullability cột view không chứng minh
+//   -> nullableStr. Field ISysEntity (zt/CreatorCode
+//   [Required] ISysEntity.cs) không được select nên null thật
+//   (probe zt:null/creatorCode:null) -> nullableStr, KHÔNG
+//   reqStr; CreateTime DateTime mặc định '0001-01-01T00:00:00'
+//   (probe) -> chuỗi bắt buộc; LastModifyTime DateTime? ->
+//   nullableStr.
+// - GetsysNationalityList (SystemController.cs:114-120) ->
+//   SysNationalityDmnService.GetgjList (cs:14): SQL select
+//   gjId/gjCode/py/gjmc từ V_S_xt_gj where zt='1' ->
+//   gjId int reqInt, gjCode/gjmc/py nullableStr, field
+//   ISysEntity không select như Nation (zt null thật probe).
+// - GetsysStaffDutyList (OrgServiceController.cs:58-67,
+//   OrganizeId trắng -> FAIL) ->
+//   SysUserStaffDutyDmnService.GetStaffDutyListByOrganizeId
+//   (cs:18-28) lọc zt=="1" && OrganizeId==orgId ->
+//   zt/organizeId reqStr (mẫu zt dot-2223, không literal vì
+//   SQL equality có thể khớp trailing-space); còn lại string
+//   của view V_C_Sys_StaffDuty không [Required]
+//   (SysStaffDutyComplexVEntity.cs, probe kflb null) ->
+//   nullableStr.
+// Trước đây mọi field qua optStr/optNum/optBool/looseStr/
+// looseCode (dot-2075/2076): số ở field string bị ép chuỗi giả,
+// chuỗi/bool/Infinity ở field int/bool bị nuốt thành null,
+// zt số/bool được giữ, thiếu field non-nullable/PK qua lặng —
+// BFF danh-muc/khoa|dan-toc|quoc-tich|chuc-vu trả 200 dòng
+// thiếu định danh/trạng thái giả. Nay sai kiểu/thiếu field bắt
+// buộc fail-closed ở schema (fetchCatalog ném -> route
+// catalogError 502 tường minh); null/thiếu/trắng ở field
+// nullable, zt Depart không lọc, [] rỗng thật (dot-2200) giữ.
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+// Chuỗi nullable đúng kiểu .NET string: null/thiếu/trắng giữ
+// nguyên, sai kiểu (số/bool/object/mảng) fail-closed thay vì ép
+// chuỗi giả hoặc nuốt thành null.
+const nullableStr = z.string().nullable().optional();
+const reqInt = z.number().int().min(-2147483648).max(2147483647);
+const nullableInt = reqInt.nullable().optional();
 
 /** Khoa — GetsysDepartList, 18 dòng probe (17 org demo + 1 org khác). */
 export const DepartSchema = z
   .object({
-    id: optStr,
-    organizeId: optStr,
-    topOrganizeId: optStr,
-    parentId: optStr,
-    name: optStr,
-    code: optStr,
-    py: optStr,
-    mzzybz: optNum,
-    yjbz: optBool,
-    creatorCode: optStr,
-    createTime: optStr,
-    lastModifyTime: optStr,
-    lastModifierCode: optStr,
-    px: looseCode,
-    zt: looseStr,
-    zxks: looseCode,
-    ybksbm: optStr,
-    iscz: looseCode,
-    ybksbm2: optStr,
-    zlks: looseCode,
+    id: z.string(),
+    organizeId: nullableStr,
+    topOrganizeId: nullableStr,
+    parentId: nullableStr,
+    name: nullableStr,
+    code: nullableStr,
+    py: nullableStr,
+    mzzybz: reqInt,
+    yjbz: z.boolean(),
+    creatorCode: nullableStr,
+    createTime: z.string(),
+    lastModifyTime: nullableStr,
+    lastModifierCode: nullableStr,
+    px: nullableInt,
+    zt: nullableStr,
+    zxks: nullableStr,
+    ybksbm: nullableStr,
+    iscz: nullableStr,
+    ybksbm2: nullableStr,
+    zlks: nullableStr,
   })
   .passthrough();
 export type Depart = z.infer<typeof DepartSchema>;
@@ -144,15 +133,15 @@ export type Depart = z.infer<typeof DepartSchema>;
 /** Dân tộc — GetsysNationList, 71 dòng. */
 export const NationSchema = z
   .object({
-    mzId: optNum,
-    mzCode: optStr,
-    mzmc: optStr,
-    py: optStr,
-    zt: looseStr,
-    createTime: optStr,
-    creatorCode: optStr,
-    lastModifyTime: optStr,
-    lastModifierCode: optStr,
+    mzId: reqInt,
+    mzCode: nullableStr,
+    mzmc: nullableStr,
+    py: nullableStr,
+    zt: nullableStr,
+    createTime: z.string(),
+    creatorCode: nullableStr,
+    lastModifyTime: nullableStr,
+    lastModifierCode: nullableStr,
   })
   .passthrough();
 export type Nation = z.infer<typeof NationSchema>;
@@ -160,15 +149,15 @@ export type Nation = z.infer<typeof NationSchema>;
 /** Quốc tịch — GetsysNationalityList, 262 dòng. */
 export const NationalitySchema = z
   .object({
-    gjId: optNum,
-    gjCode: optStr,
-    gjmc: optStr,
-    py: optStr,
-    zt: looseStr,
-    createTime: optStr,
-    creatorCode: optStr,
-    lastModifyTime: optStr,
-    lastModifierCode: optStr,
+    gjId: reqInt,
+    gjCode: nullableStr,
+    gjmc: nullableStr,
+    py: nullableStr,
+    zt: nullableStr,
+    createTime: z.string(),
+    creatorCode: nullableStr,
+    lastModifyTime: nullableStr,
+    lastModifierCode: nullableStr,
   })
   .passthrough();
 export type Nationality = z.infer<typeof NationalitySchema>;
@@ -176,15 +165,15 @@ export type Nationality = z.infer<typeof NationalitySchema>;
 /** Chức vụ / nhân viên theo chức vụ — GetsysStaffDutyList, 10 dòng. */
 export const StaffDutySchema = z
   .object({
-    staffId: optStr,
-    staffName: optStr,
-    staffPY: optStr,
-    staffGh: optStr,
-    organizeId: optStr,
-    dutyCode: optStr,
-    dutyName: optStr,
-    zt: looseStr,
-    kflb: optStr,
+    staffId: nullableStr,
+    staffName: nullableStr,
+    staffPY: nullableStr,
+    staffGh: nullableStr,
+    organizeId: reqStr,
+    dutyCode: nullableStr,
+    dutyName: nullableStr,
+    zt: reqStr,
+    kflb: nullableStr,
   })
   .passthrough();
 export type StaffDuty = z.infer<typeof StaffDutySchema>;
@@ -375,10 +364,6 @@ export function catalogError(e: unknown, label: string): NextResponse {
 // trạng thái giả. Nay fail-closed ở schema (fetchSysItems ném ->
 // route tu-dien 502 tường minh); items [] rỗng thật (dot-2200) và
 // type trailing-space giữ nguyên.
-const reqStr = z
-  .string()
-  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
-
 /** 1 mục từ điển — probe dot-127: {name:"Tap doan", code:"001", zt:"1"} (field-level dot-2229). */
 export const SysItemDetailSchema = z
   .object({ name: reqStr, code: reqStr, zt: reqStr })

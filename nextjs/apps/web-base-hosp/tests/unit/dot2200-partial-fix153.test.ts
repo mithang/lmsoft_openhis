@@ -61,8 +61,18 @@ describe('dot-2200 web-base-hosp catalog SUCCESS payload fail-closed (partial-fi
       expect(rows.safeParse({}).success).toBe(false);
       expect(rows.parse([])).toEqual([]);
     }
-    expect(baseApiTypedRows(DepartSchema).parse([{ id: 'k1', name: 'Khoa A' }])).toHaveLength(1);
-    expect(baseApiTypedRows(NationSchema).parse([{ mzCode: '01', mzmc: 'Kinh' }])).toHaveLength(1);
+    // dot-2235: dòng tối thiểu phải đủ field non-nullable/PK
+    // (Depart id/mzzybz/yjbz/createTime, Nation mzId/createTime).
+    expect(
+      baseApiTypedRows(DepartSchema).parse([
+        { id: 'k1', name: 'Khoa A', mzzybz: 0, yjbz: true, createTime: '2024-03-28T15:11:22.477' },
+      ]),
+    ).toHaveLength(1);
+    expect(
+      baseApiTypedRows(NationSchema).parse([
+        { mzId: 0, mzCode: '01', mzmc: 'Kinh', createTime: '0001-01-01T00:00:00' },
+      ]),
+    ).toHaveLength(1);
   });
 
   it('SysItemGroup.items: null/thiếu/không-mảng/dòng rác fail, [] và mục thật giữ', () => {
