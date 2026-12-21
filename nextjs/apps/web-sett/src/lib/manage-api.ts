@@ -171,8 +171,31 @@ export const ChargeItemSchema = z
   .strip();
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
+
+// dot-2119: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
+// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi
+// baseApiTypedRows (dot-2117) đã lọc dòng rác cho BaseAPI. Spec
+// backend các endpoint dưới đều List<Entity/VO> (xem comment từng
+// chỗ gọi) — dòng hợp lệ giữ nguyên output schema cũ, dòng rác bị
+// bỏ, không bịa danh tính; data không phải mảng vẫn fail-closed,
+// .nullable()/.optional() giữ nguyên, mảng có dòng mà 0 dòng hợp
+// lệ fail-closed thay vì rỗng giả.
+export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return z.array(z.unknown()).transform((rows, ctx): T[] => {
+    const valid = rows.flatMap((r) => {
+      const parsed = rowSchema.safeParse(r);
+      return parsed.success ? [parsed.data] : [];
+    });
+    if (rows.length > 0 && valid.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
+      return z.NEVER;
+    }
+    return valid;
+  });
+}
+
 const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
-  z.object({ rows: z.array(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).strip();
+  z.object({ rows: typedRows<z.output<T>>(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).strip();
 
 export interface CatalogPage<T> {
   rows: T[];

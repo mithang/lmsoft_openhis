@@ -122,6 +122,29 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
   return { AppId: MANAGE_APP_ID, OrganizeId: organizeId.trim(), Timestamp: formatManageTimestamp(), Data: data };
 }
 
+
+// dot-2119: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
+// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi
+// baseApiTypedRows (dot-2117) đã lọc dòng rác cho BaseAPI. Spec
+// backend các endpoint dưới đều List<Entity/VO> (xem comment từng
+// chỗ gọi) — dòng hợp lệ giữ nguyên output schema cũ, dòng rác bị
+// bỏ, không bịa danh tính; data không phải mảng vẫn fail-closed,
+// .nullable()/.optional() giữ nguyên, mảng có dòng mà 0 dòng hợp
+// lệ fail-closed thay vì rỗng giả.
+export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return z.array(z.unknown()).transform((rows, ctx): T[] => {
+    const valid = rows.flatMap((r) => {
+      const parsed = rowSchema.safeParse(r);
+      return parsed.success ? [parsed.data] : [];
+    });
+    if (rows.length > 0 && valid.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
+      return z.NEVER;
+    }
+    return valid;
+  });
+}
+
 async function callManage<T>(
   path: string,
   data: unknown,
@@ -345,48 +368,48 @@ export type PacsDoc = z.infer<typeof PacsDocSchema>;
 // ---------------------------------------------------------------------------
 
 export async function getHisDept(organizeId: string): Promise<HisDept[]> {
-  return callManage('/api/lis/HisDeptQuery', {}, z.array(HisDeptSchema), organizeId);
+  return callManage('/api/lis/HisDeptQuery', {}, typedRows(HisDeptSchema), organizeId);
 }
 
 export async function getHisDoctor(organizeId: string): Promise<HisDoctor[]> {
-  return callManage('/api/lis/HisDoctorQuery', {}, z.array(HisDoctorSchema), organizeId);
+  return callManage('/api/lis/HisDoctorQuery', {}, typedRows(HisDoctorSchema), organizeId);
 }
 
 export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]> {
-  return callManage('/api/lis/HisDiagnoseQuery', {}, z.array(HisDiagnoseSchema), organizeId);
+  return callManage('/api/lis/HisDiagnoseQuery', {}, typedRows(HisDiagnoseSchema), organizeId);
 }
 
 export async function getHisOperation(organizeId: string): Promise<HisOperation[]> {
-  return callManage('/api/lis/HisOperationQuery', {}, z.array(HisOperationSchema), organizeId);
+  return callManage('/api/lis/HisOperationQuery', {}, typedRows(HisOperationSchema), organizeId);
 }
 
 export async function getHisPatientInfo(organizeId: string): Promise<HisPatientInfo[]> {
-  return callManage('/api/lis/HisPatientInfoQuery', {}, z.array(HisPatientInfoSchema), organizeId);
+  return callManage('/api/lis/HisPatientInfoQuery', {}, typedRows(HisPatientInfoSchema), organizeId);
 }
 
 export async function getHisUserDept(organizeId: string): Promise<HisUserDept[]> {
-  return callManage('/api/lis/HisUserDeptQuery', {}, z.array(HisUserDeptSchema), organizeId);
+  return callManage('/api/lis/HisUserDeptQuery', {}, typedRows(HisUserDeptSchema), organizeId);
 }
 
 export async function getLisDept(organizeId: string): Promise<LisDept[]> {
-  return callManage('/api/lis/LisDeptQuery', {}, z.array(LisDeptSchema), organizeId);
+  return callManage('/api/lis/LisDeptQuery', {}, typedRows(LisDeptSchema), organizeId);
 }
 
 export async function getLisDoctor(organizeId: string): Promise<LisDoctor[]> {
-  return callManage('/api/lis/LisDoctorQuery', {}, z.array(LisDoctorSchema), organizeId);
+  return callManage('/api/lis/LisDoctorQuery', {}, typedRows(LisDoctorSchema), organizeId);
 }
 
 export async function getLisFeeItem(organizeId: string): Promise<LisFeeItem[]> {
-  return callManage('/api/lis/LisFeeItemQuery', {}, z.array(LisFeeItemSchema), organizeId);
+  return callManage('/api/lis/LisFeeItemQuery', {}, typedRows(LisFeeItemSchema), organizeId);
 }
 
 export async function getPacsDept(keyword: string, organizeId: string): Promise<PacsDept[]> {
   // dot-1607: keyword đệm/trắng trim trước upstream như lọc BFF-side.
-  return callManage('/api/pacs/PacsDeptQuery', { keyword: keyword.trim() }, z.array(PacsDeptSchema), organizeId);
+  return callManage('/api/pacs/PacsDeptQuery', { keyword: keyword.trim() }, typedRows(PacsDeptSchema), organizeId);
 }
 
 export async function getPacsDoc(keyword: string, organizeId: string): Promise<PacsDoc[]> {
-  return callManage('/api/pacs/PacsDocQuery', { keyword: keyword.trim() }, z.array(PacsDocSchema), organizeId);
+  return callManage('/api/pacs/PacsDocQuery', { keyword: keyword.trim() }, typedRows(PacsDocSchema), organizeId);
 }
 
 // ---------------------------------------------------------------------------
@@ -659,7 +682,7 @@ export async function getDoctorAdvice(
     '/api/MedicalDoctorsAdvice/GetDoctorAdviceRecore',
     // dot-1607: zyh đệm trim trước upstream.
     { zyh: zyh.trim(), yzlx },
-    z.array(DoctorAdviceSchema),
+    typedRows(DoctorAdviceSchema),
     organizeId,
   );
 }
@@ -739,11 +762,11 @@ export async function getCenterPatients(q: CenterPatientQuery, organizeId: strin
     jsrq: q.jsrq.trim(),
     srz: q.srz.trim(),
   };
-  return callManage('/api/MedicalBl/MedicalCenterPatInfo', clean, z.array(CenterPatientSchema), organizeId);
+  return callManage('/api/MedicalBl/MedicalCenterPatInfo', clean, typedRows(CenterPatientSchema), organizeId);
 }
 
 export async function getCenterDiaglist(zyh: string, organizeId: string): Promise<CenterDiag[]> {
-  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh: zyh.trim() }, z.array(CenterDiagSchema), organizeId);
+  return callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh: zyh.trim() }, typedRows(CenterDiagSchema), organizeId);
 }
 
 /** Record đầu vào engine DRG — khớp đúng field payload đã probe (dot-86). */
