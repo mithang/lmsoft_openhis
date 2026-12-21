@@ -111,7 +111,7 @@ describe('dot-2054 normalizeRows/extractCatalogRows/heldRoles', () => {
       { id: '4', text: 'D', checkstate: '2' },
       { id: '5', text: 'E', checkstate: Infinity },
     ];
-    expect(parseHeldRoles(rows).map((r) => r.id)).toEqual(['3', '4']);
+    expect(parseHeldRoles(rows, rows.length)?.map((r) => r.id)).toEqual(['3', '4']); // dot-2159 fail-closed signature
   });
 });
 

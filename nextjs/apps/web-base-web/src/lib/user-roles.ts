@@ -24,23 +24,48 @@ function isHeldCheckstate(v: unknown): boolean {
   return false;
 }
 
-export function parseHeldRoles(data: unknown): HeldRole[] {
-  const rows: unknown[] = Array.isArray(data)
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+/**
+ * dot-2159 (partial-fix113, mẫu dot-2158 web-or): trước đây payload lạ
+ * bị nuốt thành []/thiếu — client set trần parseHeldRoles(body.data)
+ * nên hiện "chưa được gán vai trò nào" giả. Spec gốc trực tiếp:
+ * HOSP.API BaseController.Role_GetRoleList trả List<Node> (Node:
+ * id=role.Id khóa chính SysRoleEntity, text=role.Name, value=role.Code
+ * nullable, checkstate=int Count Sys_UserRole), rỗng thật khi tổ chức
+ * chưa có vai trò zt=1; RoleController.GetRoleList gốc cùng shape
+ * TreeViewModel. BFF /api/base ok:true luôn kèm count=baseResultCount
+ * (data mảng → count=data.length; dạng bọc {rows} cũ dot-2025 →
+ * count=rows.length). Vì vậy data không phải mảng/{rows}, count lệch/
+ * thiếu, phần tử không phải object, vai trò đang giữ thiếu id/text,
+ * value không phải chuỗi/null/thiếu hoặc trùng id đều là lệch spec → trả
+ * null để client hiện lỗi tường minh, không rỗng/thiếu giả. Vai trò
+ * không giữ vẫn bỏ qua như cũ; checkstate chuỗi nguyên dot-2092 giữ
+ * nguyên, không chặt thêm. [] thật (count 0) giữ nguyên.
+ */
+export function parseHeldRoles(data: unknown, count: unknown): HeldRole[] | null {
+  const rows: unknown[] | null = Array.isArray(data)
     ? data
-    : data && typeof data === 'object' && Array.isArray((data as { rows?: unknown }).rows)
-      ? ((data as { rows: unknown[] }).rows)
-      : [];
+    : isPlainRecord(data) && Array.isArray(data.rows)
+      ? data.rows
+      : null;
+  if (!rows) return null;
+  if (typeof count !== 'number' || !Number.isSafeInteger(count) || count !== rows.length) {
+    return null;
+  }
   const seen = new Set<string>();
   const out: HeldRole[] = [];
   for (const r of rows) {
-    if (!r || typeof r !== 'object') continue;
-    const row = r as Record<string, unknown>;
-    if (!isHeldCheckstate(row.checkstate)) continue;
-    const id = typeof row.id === 'string' ? row.id.trim() : '';
-    const name = typeof row.text === 'string' ? row.text.trim() : '';
-    if (!id || !name || seen.has(id)) continue;
+    if (!isPlainRecord(r)) return null;
+    if (!isHeldCheckstate(r.checkstate)) continue;
+    const id = typeof r.id === 'string' ? r.id.trim() : '';
+    const name = typeof r.text === 'string' ? r.text.trim() : '';
+    if (!id || !name || seen.has(id)) return null;
+    if (r.value != null && typeof r.value !== 'string') return null;
     seen.add(id);
-    const code = typeof row.value === 'string' ? row.value.trim() : '';
+    const code = typeof r.value === 'string' ? r.value.trim() : '';
     out.push({ id, name, code: code || null });
   }
   return out;
