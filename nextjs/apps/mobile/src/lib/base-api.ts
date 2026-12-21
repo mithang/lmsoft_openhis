@@ -81,9 +81,49 @@ export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
 // dot-2286: riêng menu Data=null+SUCCESS là rỗng thật theo spec
 // trên -> null thành [], dòng rác vẫn fail-closed.
-export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
-  (rows) => rows ?? [],
-);
+// dot-2335 (verify327 partial-fix287, đóng residual verify326):
+// menu còn record lỏng — dòng {}/thiếu/trắng/sai kiểu lọt thành
+// probe "ok" giả. Spec .NET trực tiếp: SystemController.cs:43-52
+// SUCCESS Data=list!=null?Adapt<List<SysModuleVO>>:null;
+// SysConfigDmnService.cs:180-245 trả default/null khi 0 module/
+// roleIdList null/vai trò không có module -> Data=null genuine
+// empty giữ nullable->[], validLimit lọc zt=="1". SysModuleVO
+// 13 field string? (px int?); SysModuleEntity Id PK + Name
+// [Required] Nullable:False, IEntity zt [Required] Nullable:
+// False -> id/name/zt reqStr. OrganizeId [Required] ở IEntity
+// nhưng cột DB YES nullable, service query OrganizeId==null
+// (dùng chung), VO comment null=dùng chung, probe read-only
+// 2026-12-22 Sys_Module 58 dòng: Id/Name/zt null/trắng 0/58,
+// OrganizeId null 45 + trắng 1, ParentId/EnName/Code/AppId/
+// Icon/UrlAddress/Description/px null nhiều, Target cột YES
+// -> các field còn lại strictNullable (null/thiếu/trắng giữ,
+// sai kiểu fail), px Int32 nullable. [] rỗng thật giữ nguyên,
+// đường 401 JWT-gated không đổi.
+const menuReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field menu bắt buộc không được trắng');
+const menuStrictNullableStr = z.string().nullable().optional();
+export const SysModuleRowSchema = z
+  .object({
+    id: menuReqStr,
+    organizeId: menuStrictNullableStr,
+    parentId: menuStrictNullableStr,
+    name: menuReqStr,
+    enName: menuStrictNullableStr,
+    code: menuStrictNullableStr,
+    appId: menuStrictNullableStr,
+    icon: menuStrictNullableStr,
+    urlAddress: menuStrictNullableStr,
+    target: menuStrictNullableStr,
+    px: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+    description: menuStrictNullableStr,
+    zt: menuReqStr,
+  })
+  .passthrough();
+export const BaseApiMenuRowsSchema = z
+  .array(SysModuleRowSchema)
+  .nullable()
+  .transform((rows) => rows ?? []);
 
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);

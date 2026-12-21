@@ -21,8 +21,12 @@ describe('dot-2115 mobile base-api rows guard (partial-fix70)', () => {
   it('menu null là rỗng thật, dòng rác vẫn fail; strict rows null fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ id: 'm1' }])).toEqual([{ id: 'm1' }]);
-    expect(BaseApiMenuRowsSchema.safeParse([{ id: 'm1' }, null]).success).toBe(false);
+    // dot-2335: menu typed SysModuleVO — id/name/zt bắt buộc.
+    expect(BaseApiMenuRowsSchema.parse([{ id: 'm1', name: 'Menu', zt: '1' }]))
+      .toEqual([{ id: 'm1', name: 'Menu', zt: '1' }]);
+    expect(
+      BaseApiMenuRowsSchema.safeParse([{ id: 'm1', name: 'Menu', zt: '1' }, null]).success,
+    ).toBe(false);
     for (const bad of [undefined, {}, 'x', 5]) {
       expect(BaseApiMenuRowsSchema.safeParse(bad).success).toBe(false);
     }
