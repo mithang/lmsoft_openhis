@@ -6,6 +6,7 @@ import { sanitizeEmrValue } from './emr-sanitize';
 import { emrApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { hljlSubmitPayload, templateDutyListJson } from './emr-ui-helpers';
 import { isSrlSclData, type SrlSclData } from './srl-scl-payload';
+import { isSysConfigRows, type SysConfigRow } from './sys-config-payload';
 
 /**
  * Client BFF gọi EMR.API 5335 — dot-145 (parity web .NET EMR).
@@ -218,6 +219,15 @@ export type EmrContent = z.infer<typeof EmrContentSchema>;
  */
 export const EmrSrlSclSchema = z.custom<SrlSclData>(isSrlSclData, {
   message: 'Dữ liệu lượng vào/ra trả về không đúng định dạng',
+});
+
+/**
+ * dot-2206: SysConfigList data luôn List<SysConfigEntity> (ToList,
+ * rỗng thật []) — schema riêng fail-closed thay rows()/pagedRows cũ
+ * lọc lặng dòng rác rồi client `data ?? []` nuốt thành 0 dòng giả.
+ */
+export const EmrSysConfigSchema = z.custom<SysConfigRow[]>(isSysConfigRows, {
+  message: 'Dữ liệu cấu hình hệ thống trả về không đúng định dạng',
 });
 
 /** Kết quả ghi: bool/chuỗi/object (vd CreateRecord → {blid}) — chuẩn hóa {result}. */
@@ -538,7 +548,7 @@ export const mergeRecords = (zyh: string, blids: string[], ctx: EmrCallContext) 
 
 /** Default/SysConfigList — Sys_Config của tổ chức (zt='1', lọc keyword Code/Name, tối đa 100). */
 export const getSysConfigList = (keyword: string, ctx: EmrCallContext) =>
-  rows('/api/Default/SysConfigList', { keyword }, ctx);
+  callEmr('/api/Default/SysConfigList', { keyword }, ctx, EmrSysConfigSchema);
 /** Default/SysConfigSubmit — sửa Sys_Config.Value theo Code (đảo ngược được, không tạo dòng mới). */
 export const submitSysConfig = (code: string, value: string, ctx: EmrCallContext) =>
   ack('/api/Default/SysConfigSubmit', { code, value }, ctx);

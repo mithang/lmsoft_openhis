@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorState, LoadingState } from '@his-next/ui-web';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { parseSysConfigResp } from '@/lib/sys-config-payload';
 
 type Row = Record<string, unknown>;
 const pick = (r: Row, a: string, b: string): string => {
@@ -51,13 +52,21 @@ export function SysConfigClient() {
     try {
       const res = await fetch(`/api/cau-hinh?keyword=${encodeURIComponent(kw)}`);
       const json = (await res.json().catch(() => null)) as
-        | { ok?: boolean; data?: Row[]; error?: string }
+        | { ok?: boolean; error?: string }
         | null;
       if (!res.ok || json?.ok !== true) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
-      setRows(json.data ?? []);
+      // dot-2206: data SysConfigList luôn mảng entity + count khớp
+      // (BFF route) — payload lạ là lỗi tường minh, không `?? []`
+      // thành "0 dòng / không có dòng nào khớp" giả; rỗng thật []
+      // vẫn hiện trống thật như cũ.
+      const parsed = parseSysConfigResp(json);
+      if (!parsed.ok) throw new Error(parsed.error);
+      setRows(parsed.rows);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));
-      setRows([]);
+      // dot-2206: lỗi thì bỏ bảng (null) thay vì hiện tổng 0/rỗng
+      // giả cạnh banner lỗi; retry qua ErrorState.
+      setRows(null);
     }
   }, []);
 
