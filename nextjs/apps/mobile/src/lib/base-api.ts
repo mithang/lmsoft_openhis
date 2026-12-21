@@ -41,6 +41,20 @@ import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
 import { md5 } from './md5';
 
+// dot-2115: rows passthrough (mảng object rỗng) còn trần — 1 dòng null/số/chuỗi/mảng lồng ném vỡ cả danh sách
+// menu/ứng dụng/khoa, trong khi pagedRows (dot-2108/2114) đã lọc
+// dòng object thật. Dòng gốc là entity object (List<SysModuleVO>/List<SysOrgVo>/List<SysDepartmentEntity> + rows SysUserV (HIS.BaseAPI));
+// lọc dòng rác, data không phải mảng vẫn fail-closed như cũ,
+// bản .nullable() giữ nguyên null.
+export const BaseApiRowsSchema = z
+  .array(z.unknown())
+  .transform((rows) =>
+    rows.filter(
+      (r): r is Record<string, unknown> =>
+        !!r && typeof r === 'object' && !Array.isArray(r),
+    ),
+  );
+
 let _client: ApiClient | null = null;
 
 export function baseApi(): ApiClient {
@@ -159,19 +173,19 @@ export async function probeMenuList() {
   return postBaseChecked(
     '/api/system/GetMenuList',
     envelope({ RoleIdList: [], IsRoot: false, IsAdministrator: false, ValidLimit: true }),
-    z.array(z.object({}).passthrough()),
+    BaseApiRowsSchema,
   );
 }
 
 export async function probeOrgList() {
-  return postBaseChecked('/api/organize/OrgList', envelope(''), z.array(z.object({}).passthrough()));
+  return postBaseChecked('/api/organize/OrgList', envelope(''), BaseApiRowsSchema);
 }
 
 export async function probeDepartList() {
   return postBaseChecked(
     '/api/organize/GetsysDepartList',
     envelope(''),
-    z.array(z.object({}).passthrough()),
+    BaseApiRowsSchema,
   );
 }
 
@@ -186,6 +200,6 @@ export async function probeSysUserPage() {
       search: '',
       queryParams: { keyword: '' },
     }),
-    z.object({ total: z.number().int().nonnegative(), rows: z.array(z.object({}).passthrough()).nullable().optional() }),
+    z.object({ total: z.number().int().nonnegative(), rows: BaseApiRowsSchema.nullable().optional() }),
   );
 }
