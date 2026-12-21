@@ -148,29 +148,45 @@ export function SysUserSvcPageSchema(offset: number, limit: number) {
     });
 }
 
-// dot-2118: z.array(XSchema) strict còn trần ở BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc (DrugUsage
-// yfId/yfCode/yfmc, SysDepartment id) ném vỡ cả danh sách, trong
-// khi các portal khác đã chốt typed rows ở dot-2117. Backend HIS.BaseAPI trả List<DrugUsageEntity>/
-// List<DrugFormulationUsageVO> (SystemController.cs:162,174),
-// List<SysOrgVo>/List<SysDepartmentEntity>
-// (OrgServiceController.cs:41,75) — dòng hợp lệ giữ nguyên output
-// schema cũ (kể cả guard field dot-2077/2078), dòng rác bị bỏ,
-// không bịa danh tính; data không phải mảng vẫn fail-closed.
+// dot-2118 lọc dòng rác lặng, dot-2288 (verify280 partial-fix240,
+// mẫu mobile dot-2286) đóng residual: đối chiếu spec .NET trực
+// tiếp từng endpoint web-sso thực gọi, cả 4 đều không có nhánh
+// Data=null+SUCCESS (khác menu dot-2283/2287, giữ nguyên trên):
+// - GetMediUsageList SystemController.cs:162-165 SUCCESS vô điều
+//   kiện; SysMedicineService.DrugUsageDic cs:77-84 trả List từ
+//   GetByWhereWithAttr (SugarRepository.cs:497-500 ToListAsync
+//   luôn List, rỗng là []), lọc code/yplx bằng ToList cs:82.
+// - GetDrugFormulationUsageList SystemController.cs:174-177
+//   SUCCESS vô điều kiện; SysMedicineService.cs:120-123
+//   Adapt<List<DrugFormulationUsageVO>> từ GetByWhereWithAttr.
+// - OrgList OrgServiceController.cs:41-50: OrganizeId trắng ->
+//   FAIL (api-client ném theo code != SUCCESS trước schema),
+//   còn lại SUCCESS Data=orgList; SysOrgDmnService.
+//   GetOrganizeList cs:11-32 Adapt<List<SysOrgVo>> từ
+//   GetByWhereWithAttr + gán OrganizeId=Id cs:28-31, không null
+//   (nhánh default cs:44-47 là GetOrganizeTree, endpoint không
+//   dùng).
+// - GetsysDepartList OrgServiceController.cs:75-82: OrganizeId
+//   trắng -> FAIL như trên, còn lại SUCCESS;
+//   SysDepartmentDmnService.GetList cs:22-25 FindAllWithAttr
+//   (SugarRepository.cs:466-468 ToListAsync luôn List).
+// Phần tử luôn là object entity/VO dựng từ query/Adapt, không bao
+// giờ null/số/chuỗi/mảng/bool; dòng DrugUsage thiếu yfId (PK
+// DrugUsageEntity.cs:13-14)/yfCode/yfmc (cs:18,22 string
+// non-nullable), SysDepartment thiếu id (PK
+// SysDepartmentEntity.cs:15-16) là lệch spec. Field nullable
+// thật giữ guard rowSchema cũ: SysOrgVo mọi field string?
+// (SysOrgVo.cs:8-14), DrugFormulationUsageVO jxCode/yfCode/zt
+// string? (DrugUsageExtendVO.cs:8-10, dù entity [Required]
+// DrugFormulationUsageEntity.cs:24,33 — không siết field ngoài
+// rowSchema hiện có, mẫu dot-2286), py/px/yplx nullable
+// (DrugUsageEntity.cs:23,27), SysDepartment field phụ nullable.
+// Nay strict fail-closed: dòng rác/thiếu field bắt buộc kèm
+// SUCCESS ném lỗi tường minh (route 502 / ErrorState / probe
+// blocked) thay danh sách thuốc/tổ chức/khoa thiếu dòng giả;
+// rỗng thật [] và hành vi 401/JWT/FAIL giữ nguyên.
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    // Mảng có dòng mà 0 dòng hợp lệ = lệch schema, fail-closed
-    // như cũ thay vì rỗng giả (mẫu dot-2117).
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
