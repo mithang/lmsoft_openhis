@@ -186,7 +186,7 @@ describe('dot-1619 guard tĩnh component/cache', () => {
   it('component HTTP-ok/blank/total/page clamp có mặt, Shell không chạm', () => {
     expect(read('src/components/LoginForm.tsx')).toContain('!res.ok || json?.ok !== true');
     expect(read('src/components/CisWriteForm.tsx')).toContain("firstNonBlank(json.data) || 'Thành công'");
-    expect(read('src/components/CisWorkspace.tsx')).toContain('safeCount(d?.records, list.length)');
+    expect(read('src/components/CisWorkspace.tsx')).toContain('cisWorkspacePageState(slug, json.data)'); // dot-2205: bỏ safeCount(records) lùi/nâng tổng, fail-closed theo spec từng method
     expect(read('src/components/CatalogClient.tsx')).toContain('collapseSearchWhitespace');
     expect(read('src/components/DictionaryLookup.tsx')).toContain('page > totalPages');
     expect(read('src/components/LisPacsBrowser.tsx')).toContain('page > totalPages');

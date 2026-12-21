@@ -5,7 +5,8 @@ import { AppButton } from '@his-next/ui-web';
 import { CIS_WORKSPACES } from '@/lib/cis-workspaces';
 import { cisWorkspaceColumns } from '@/lib/cis-sensitive';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { cleanSearchFilters, errorText, safeCount, workspaceCellArg, workspaceCellText } from '@/lib/text-normalize';
+import { cisWorkspacePageState } from '@/lib/cis-workspace-page';
+import { cleanSearchFilters, errorText, workspaceCellArg, workspaceCellText } from '@/lib/text-normalize';
 
 /**
  * dot-148: workspace dữ liệu thật cho trang CIS — form đúng tên tham số gốc,
@@ -45,25 +46,23 @@ export function CisWorkspace({ slug }: { slug: string }) {
         throw new Error(errorText('Lỗi tải dữ liệu', json?.error));
       }
       if (seq !== seqRef.current) return;
-      const d = json.data as { rows?: unknown; records?: number } | unknown[];
-      // dot-1662: data vô hướng false/0/'' từng thành danh sách
-      // rỗng như không có dữ liệu; chỉ null/undefined mới rỗng.
-      const list = Array.isArray(d)
-        ? d
-        : Array.isArray(d?.rows)
-          ? (d.rows as unknown[])
-          : d !== null && d !== undefined
-            ? [d]
-            : [];
-      setRows(list.map((r) => (r && typeof r === 'object' ? (r as Record<string, unknown>) : { value: r })));
-      // dot-1619: records âm/thập phân/nhỏ hơn số dòng hiện thô.
-      setTotal(
-        !Array.isArray(d) ? safeCount(d?.records, list.length) : list.length,
-      );
+      // dot-2205: payload kiểm theo spec từng method generic
+      // (cis-workspace-page) — records/total lệch, dòng rác, data
+      // vô hướng/thiếu từng bị safeCount lùi/nâng thành tổng/rỗng
+      // giả; nay lỗi tường minh. Rỗng thật (kể cả sentinel
+      // {ok:true} result null) và bao-cao/sinh-hieu records=0
+      // không đếm giữ nguyên.
+      const pageState = cisWorkspacePageState(slug, json.data);
+      if (!pageState) {
+        throw new Error('Dữ liệu trả về không đúng định dạng, vui lòng thử lại');
+      }
+      setRows(pageState.rows);
+      setTotal(pageState.total);
     } catch (e) {
       if (seq === seqRef.current) {
         setError(friendlyErrorMessage(e, 'Không kết nối được máy chủ'));
         setRows(null);
+        setTotal(null);
       }
     } finally {
       if (seq === seqRef.current) setLoading(false);
