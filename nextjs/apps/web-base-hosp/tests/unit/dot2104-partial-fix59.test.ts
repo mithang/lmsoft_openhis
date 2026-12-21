@@ -10,7 +10,8 @@ import { staffPageState } from '@/app/to-chuc/nhan-vien/StaffClient';
 // dot-2169 (partial-fix122): usersPageState chuyển fail-closed như
 // web-or dot-2168 — dòng rác/total hỏng/total < dòng thật là null
 // (lỗi tường minh), không lọc/fallback/Math.max nữa;
-// staffPageState giữ nguyên mẫu dot-2104 (residual riêng).
+// dot-2171 (partial-fix124): staffPageState cũng fail-closed
+// (xem dot2171-partial-fix124.test.ts).
 describe('dot-2104 usersPageState (web-base-hosp)', () => {
   it('dòng không-object -> null, total thật > trang giữ nguyên', () => {
     expect(usersPageState(
@@ -33,20 +34,27 @@ describe('dot-2104 usersPageState (web-base-hosp)', () => {
     expect(usersPageState(null, 25)).toBeNull();
   });
 
-  it('staff: total=dòng thật, distinct/upstream ngoài cận BFF lùi', () => {
-    const rows = [{ code: 'A' }, null, 'x', [{ code: 'B' }], { code: 'B' }];
-    expect(staffPageState(rows, 2, 14)).toMatchObject({
-      total: 2, distinctPeople: 2, upstreamTotal: 14,
+  it('staff: đúng spec giữ nguyên, dòng rác/count ngoài cận BFF -> null', () => {
+    const rows = [{ code: 'A' }, { code: 'B' }];
+    expect(staffPageState(rows, 2, 2, 14)).toEqual({
+      rows, total: 2, distinctPeople: 2, upstreamTotal: 14,
     });
-    expect(staffPageState(rows, 2, 14).rows).toHaveLength(2);
+    expect(staffPageState([{ code: 'A' }, null, 'x', [{ code: 'B' }]], 4, 2, 14)).toBeNull();
     for (const bad of [Number.POSITIVE_INFINITY, Number.NaN, -1, 1.5, '2', 99]) {
-      expect(staffPageState(rows, bad, 14).distinctPeople).toBe(0);
+      expect(staffPageState(rows, 2, bad, 14)).toBeNull();
     }
     for (const bad of [Number.POSITIVE_INFINITY, -5, 2.5, '14', 1]) {
-      expect(staffPageState(rows, 1, bad).upstreamTotal).toBe(2);
+      expect(staffPageState(rows, 2, 1, bad)).toBeNull();
     }
-    expect(staffPageState(null, 1, 1)).toEqual({
-      rows: [], total: 0, distinctPeople: 0, upstreamTotal: 1,
+    for (const bad of [Number.POSITIVE_INFINITY, Number.NaN, -1, 1.5, '2', 1, 3]) {
+      expect(staffPageState(rows, bad, 2, 14)).toBeNull();
+    }
+    expect(staffPageState(null, 0, 0, 0)).toBeNull();
+    expect(staffPageState([], 0, 0, 0)).toEqual({
+      rows: [], total: 0, distinctPeople: 0, upstreamTotal: 0,
+    });
+    expect(staffPageState([], 0, 0, 14)).toEqual({
+      rows: [], total: 0, distinctPeople: 0, upstreamTotal: 14,
     });
   });
 
