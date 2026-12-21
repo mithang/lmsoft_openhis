@@ -28,11 +28,12 @@ describe('dot-162 sso-admin rút gọn (EMR)', () => {
     expect(role).toMatchObject({ id: 'r1', name: 'Quản trị', code: 'ADMIN', px: 1, zt: '1' });
   });
 
-  it('normalizeGrid giữ rows/total/page/records, thiếu thì rỗng trung thực', () => {
+  it('normalizeGrid giữ rows/total/page/records, payload thiếu -> lỗi (dot-2164 fail-closed)', () => {
     const g = normalizeGrid({ rows: [{ Id: '1', Account: 'a' }], total: 3, page: 2, records: 41 }, normalizeSysLog);
     expect(g).toMatchObject({ total: 3, page: 2, records: 41 });
     expect(g.rows[0]?.account).toBe('a');
-    expect(normalizeGrid(null, normalizeRole)).toEqual({ rows: [], total: 1, page: 1, records: 0 });
+    expect(() => normalizeGrid(null, normalizeRole)).toThrow('không đúng định dạng');
+    expect(normalizeGrid({ rows: [], total: 0, page: 1, records: 0 }, normalizeRole)).toEqual({ rows: [], total: 0, page: 1, records: 0 });
   });
 
   it('MrqcScoreSchema parse dòng điểm QC Manage (Score/TotalScore chuỗi)', () => {

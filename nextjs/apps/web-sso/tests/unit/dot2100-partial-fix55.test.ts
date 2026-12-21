@@ -24,12 +24,14 @@ describe('dot-2100 pickIntNumber (sso)', () => {
     expect(normalizeNotice({ id: 'x', noticeStu: '1', NoticeStu: 2 }).noticeStu).toBe(2);
   });
 
-  it('lưới SysLog: total/page/records lẻ/âm lùi mặc định, thật giữ', () => {
+  it('lưới SysLog: total/page/records lẻ/âm -> lỗi (dot-2164), thật giữ', () => {
     expect(normalizeSysLogGrid({ rows: [{}], total: 3, page: 2, records: 25 }))
       .toMatchObject({ total: 3, page: 2, records: 25 });
-    expect(normalizeSysLogGrid({ rows: [{}, {}], total: 2.5, page: -3, records: -5 }))
-      .toMatchObject({ total: 1, page: 1, records: 2 });
-    expect(normalizeSysLogGrid({ rows: [], total: 0, page: 0, records: 0 }))
+    expect(() => normalizeSysLogGrid({ rows: [{}, {}], total: 2.5, page: -3, records: -5 }))
+      .toThrow('không đúng định dạng');
+    expect(() => normalizeSysLogGrid({ rows: [], total: 0, page: 0, records: 0 }))
+      .toThrow('không đúng định dạng');
+    expect(normalizeSysLogGrid({ rows: [], total: 0, page: 1, records: 0 }))
       .toMatchObject({ total: 0, page: 1, records: 0 });
   });
 });

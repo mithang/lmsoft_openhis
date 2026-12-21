@@ -76,8 +76,11 @@ describe('dot-2068 web-sso sso-admin-shared alias rác', () => {
       id: [['1']], Id: 'l1', date: 'NaN', Date: '2026-01-01', account: ['a'], Account: 'admin',
       description: '  password=abc  ',
     })).toMatchObject({ id: 'l1', date: '2026-01-01', account: 'admin', description: '  password=***  ' });
-    expect(normalizeSysLogGrid({ rows: [], total: Infinity, page: NaN, records: 'x' }))
-      .toEqual({ rows: [], total: 1, page: 1, records: 0 });
+    // dot-2164: đếm hỏng fail-closed, không lùi tổng giả.
+    expect(() => normalizeSysLogGrid({ rows: [], total: Infinity, page: NaN, records: 'x' }))
+      .toThrow('không đúng định dạng');
+    expect(normalizeSysLogGrid({ rows: [], total: 0, page: 1, records: 0 }))
+      .toEqual({ rows: [], total: 0, page: 1, records: 0 });
     expect(noticeStuLabel(Infinity)).toBe('Không rõ');
   });
 

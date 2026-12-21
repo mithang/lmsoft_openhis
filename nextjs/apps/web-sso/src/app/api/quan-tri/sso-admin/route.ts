@@ -1,7 +1,9 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { callSsoAdmin, isSsoAdminAction, normalizeSysLogGrid } from '@/lib/sso-admin';
+import {
+  callSsoAdmin, isSsoAdminAction, normalizeRoleGrid, normalizeSysLogGrid, ROLE_PAGE_SIZE,
+} from '@/lib/sso-admin';
 import { addApplication, delApplication } from '@/lib/manage-api';
 
 /**
@@ -65,8 +67,30 @@ export async function POST(req: NextRequest) {
     if (!isSsoAdminAction(body.action)) {
       return NextResponse.json({ ok: false, error: 'Thao tác không được phép' }, { status: 403 });
     }
-    const raw = await callSsoAdmin(operator, body.action, params);
-    const data = body.action === 'GetSysLogGridJson' ? normalizeSysLogGrid(raw) : raw;
+    // dot-2164: GetRoleGridJson page echo = q.page nullable, total
+    // theo q.rows — chốt page/rows hợp lệ như BodySchema mrqc/emr
+    // (thiếu -> mặc định 1/ROLE_PAGE_SIZE, sai -> 400) để
+    // normalizeRoleGrid fail-closed không 502 oan request thiếu
+    // trang; RoleClient luôn gửi page >= 1, rows = ROLE_PAGE_SIZE.
+    let gridParams = params;
+    if (body.action === 'GetRoleGridJson') {
+      const pageOk = params.page === undefined
+        || (typeof params.page === 'number' && Number.isSafeInteger(params.page)
+          && params.page >= 1 && params.page <= 10000);
+      const rowsOk = params.rows === undefined
+        || (typeof params.rows === 'number' && Number.isSafeInteger(params.rows)
+          && params.rows >= 1 && params.rows <= ROLE_PAGE_SIZE);
+      if (!pageOk || !rowsOk) {
+        return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ' }, { status: 400 });
+      }
+      gridParams = { ...params, page: params.page ?? 1, rows: params.rows ?? ROLE_PAGE_SIZE };
+    }
+    const raw = await callSsoAdmin(operator, body.action, gridParams);
+    const data = body.action === 'GetSysLogGridJson'
+      ? normalizeSysLogGrid(raw)
+      : body.action === 'GetRoleGridJson'
+        ? normalizeRoleGrid(raw)
+        : raw;
     return NextResponse.json({ ok: true, data });
   } catch (e) {
     const detail = friendlyErrorMessage(e, 'Lỗi máy chủ');

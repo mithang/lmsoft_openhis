@@ -43,16 +43,16 @@ describe('dot-2113 web-mrqc grid guard (partial-fix68)', () => {
     expect(v.rows.map((r) => r.Id)).toEqual(['1', '2']);
   });
 
-  it('normalizeGrid: hợp lệ giữ, 1e21/lẻ/âm lùi, records >= dòng thật, dòng rác lọc', () => {
+  it('normalizeGrid: hợp lệ giữ, 1e21/lẻ/âm/dòng rác -> lỗi (dot-2164 fail-closed)', () => {
     expect(
       normalizeGrid({ rows: [{ Id: '1', Account: 'a' }], total: 3, page: 2, records: 41 }, normalizeSysLog),
     ).toMatchObject({ total: 3, page: 2, records: 41 });
-    const g = normalizeGrid(
+    expect(() => normalizeGrid(
       { rows: [{ Id: '1' }, null, 'x', [1]], total: 1e21, page: 2.5, records: 0 },
       normalizeSysLog,
-    );
-    expect(g.rows).toHaveLength(1);
-    expect(g).toMatchObject({ total: 1, page: 1, records: 1 });
-    expect(normalizeGrid(null, normalizeSysLog)).toEqual({ rows: [], total: 1, page: 1, records: 0 });
+    )).toThrow('không đúng định dạng');
+    expect(() => normalizeGrid(null, normalizeSysLog)).toThrow('không đúng định dạng');
+    expect(normalizeGrid({ rows: [], total: 0, page: 1, records: 0 }, normalizeSysLog))
+      .toEqual({ rows: [], total: 0, page: 1, records: 0 });
   });
 });

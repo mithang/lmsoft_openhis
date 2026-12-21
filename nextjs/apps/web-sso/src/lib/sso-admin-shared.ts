@@ -282,22 +282,57 @@ export function normalizeSysLog(raw: unknown): SysLogRow {
   };
 }
 
-export function normalizeSysLogGrid(raw: unknown) {
-  const r = (raw ?? {}) as Record<string, unknown>;
-  // dot-2113: dòng rác thành dòng SysLog trắng giả; records nhỏ hơn
-  // dòng thật/total 0 cạnh dòng thật thành tổng giả (mẫu dot-2112).
-  const rowsRaw = (Array.isArray(r.rows) ? r.rows : []).filter(
-    (row): row is Record<string, unknown> =>
-      !!row && typeof row === 'object' && !Array.isArray(row),
-  );
-  return {
-    rows: rowsRaw.map(normalizeSysLog),
-    // dot-2068: total/page/records Infinity/NaN lùi mặc định;
-    // dot-2100: lẻ/âm (2.5/-3/-5) cũng lùi, page tối thiểu 1.
-    total: Math.max(pickIntNumber(0, r.total) ?? 1, rowsRaw.length > 0 ? 1 : 0),
-    page: pickIntNumber(1, r.page) ?? 1,
-    records: Math.max(pickIntNumber(0, r.records) ?? rowsRaw.length, rowsRaw.length),
+/**
+ * dot-2164 (partial-fix118, residual verify157; mẫu web-mrms
+ * dot-2163): lưới sso-admin fail-closed. Spec gốc
+ * SsoAdminController (HIS.BaseAPI): GetSysLogGridJson rows =
+ * list ?? new List, records = count(1) cùng điều kiện lọc, page
+ * chuẩn hóa >= 1, total = ceil(records / rows-trang);
+ * GetRoleGridJson rows = List<SysRoleEntity> Skip/Take (?? new
+ * List), records = list.Count sau lọc, page = q.page (nullable),
+ * total = ceil(records / q.rows) — route BFF chốt page/rows hợp lệ
+ * (mặc định 1/ROLE_PAGE_SIZE, sai -> 400 như BodySchema mrqc/emr)
+ * trước khi gọi nên page echo luôn >= 1. api-client chỉ trả
+ * envelope.data khi BusResult code 10000 (Fail đã ném lỗi), nên
+ * payload thành công luôn là object {rows: mảng object,
+ * total/page/records int} với records >= rows.length, records = 0
+ * <=> total = 0 + rows rỗng thật, trang vượt cuối hợp lệ. Trước
+ * đây normalizeSysLogGrid nuốt payload lạ thành lưới rỗng/tổng giả
+ * (rowsRaw [] + lọc dòng rác + fallback + Math.max) còn
+ * GetRoleGridJson chuyển nguyên raw cho RoleClient tự nuốt
+ * (raw?.rows ?? [] + roleTotal fallback). Lệch spec -> ném lỗi để
+ * route trả 502 tường minh; [] thật giữ nguyên. Dòng vai trò
+ * normalizeRole server-side (id/name/code/description/px/zt/
+ * organizeId) — RoleClient normalizeRole lại idempotent.
+ */
+function normalizeSsoAdminGrid<T>(raw: unknown, mapRow: (r: unknown) => T) {
+  const bad = () => new Error('Dữ liệu lưới trả về không đúng định dạng');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw bad();
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.rows)) throw bad();
+  const rowsRaw: Record<string, unknown>[] = [];
+  for (const row of r.rows) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) throw bad();
+    rowsRaw.push(row as Record<string, unknown>);
+  }
+  const count = (v: unknown, min: number): number => {
+    if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min) throw bad();
+    return v;
   };
+  const total = count(r.total, 0);
+  const page = count(r.page, 1);
+  const records = count(r.records, 0);
+  if (records < rowsRaw.length) throw bad();
+  if ((records === 0) !== (total === 0)) throw bad();
+  return { rows: rowsRaw.map(mapRow), total, page, records };
+}
+
+export function normalizeSysLogGrid(raw: unknown) {
+  return normalizeSsoAdminGrid(raw, normalizeSysLog);
+}
+
+export function normalizeRoleGrid(raw: unknown) {
+  return normalizeSsoAdminGrid(raw, normalizeRole);
 }
 
 /**

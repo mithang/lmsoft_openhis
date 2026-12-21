@@ -343,7 +343,7 @@ describe('dot518 allowlist exact-match sso-admin (25 + 2 manage)', () => {
     expect(h).toContain("body.action === 'AddApplication' || body.action === 'DelApplication'");
     expectBefore(h, "body.action === 'AddApplication'", 'isSsoAdminAction(body.action)', 'sso-admin manage-trước-allowlist');
     expectBefore(h, 'isSsoAdminAction(body.action)', 'status: 403', 'sso-admin allowlist-403');
-    expectBefore(h, 'status: 403', 'callSsoAdmin(operator, body.action, params)', 'sso-admin 403-trước-upstream');
+    expectBefore(h, 'status: 403', 'callSsoAdmin(operator, body.action, gridParams)', 'sso-admin 403-trước-upstream');
     // Không dispatch động theo chuỗi client ngoài allowlist.
     expect(h).not.toMatch(/\[body\.action\]|\$\{body\.action\}/);
     expect(src('lib/sso-admin.ts')).toContain('`/api/ssoadmin/${action}`');
@@ -489,7 +489,7 @@ describe('dot518 sanitize identity/envelope', () => {
       rows: [{ Id: '1', Account: '000000', Description: 'pwd=abc123' }], total: 1, page: 1, records: 1,
     });
     expect(grid.rows[0]?.description).toBe('pwd=***');
-    expect(normalizeSysLogGrid({ rows: 'khong-phai-mang' }).rows).toEqual([]);
+    expect(() => normalizeSysLogGrid({ rows: 'khong-phai-mang' })).toThrow('không đúng định dạng'); // dot-2164
   });
 
   it('CARRY sanitize mảng lồng/object + redact JSON: field string phải string|null, secret JSON phải che', () => {
