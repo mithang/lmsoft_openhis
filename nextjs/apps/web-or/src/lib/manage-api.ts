@@ -86,28 +86,31 @@ const nullableStr = z
   );
 
 
-// dot-2119: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi
-// baseApiTypedRows (dot-2117, đã đảo fail-closed ở dot-2216 cho
-// BaseAPI; typedRows dưới đây còn lọc — residual riêng) đã lọc
-// dòng rác cho BaseAPI. Spec
-// backend các endpoint dưới đều List<Entity/VO> (xem comment từng
-// chỗ gọi) — dòng hợp lệ giữ nguyên output schema cũ, dòng rác bị
-// bỏ, không bịa danh tính; data không phải mảng vẫn fail-closed,
-// .nullable()/.optional() giữ nguyên, mảng có dòng mà 0 dòng hợp
-// lệ fail-closed thay vì rỗng giả.
+// dot-2218 (partial-fix170, đảo dot-2119; residual verify208/209,
+// mẫu baseApiTypedRows dot-2216): spec .NET trực tiếp WebAPI.Manage
+// — LISController.HisDoctorQuery BusResult<List<HisDoctorEntity>>
+// (LisHisDoctorDmnService.HisDoctorQuery = FindAll, null -> FAIL;
+// HisDoctorEntity mọi field string, RYDM khóa chính, probe dot-125
+// RYLXDH toàn null) và BaseDataController.GetChargeItemPageAsync
+// BusResult<PageResponseRow<List<SysChargeItemVO>>> (rows là
+// T? của PageResponseRow, total int; ChargeItemService.
+// GetChargeItemPage chiếu từng dòng thành SysChargeItemVO —
+// sfxmCode/sfxmmc/sfdlCode/py/dw/zfxz/mzzybz/sfbz [Required],
+// dj/zfbl decimal [Required], sfxmId int, ybdm/gg/sccj/dllx
+// string? nullable). Mọi dòng đều là entity/VO object, không bao
+// giờ null/số/chuỗi/mảng lồng/bool; lọc lặng dòng rác (dot-2119)
+// biến payload lệch spec thành danh sách nhân viên/hạng mục phí
+// thiếu dòng giả thành công (total phân trang vẫn giữ nguyên nên
+// còn lệch rows/total). Nay fail-closed tường minh: bất kỳ dòng
+// nào lệch đều ném lỗi để route BFF /api/nhan-vien, /api/mau-phi
+// trả 502 sẵn có. Rỗng thật [] (kể cả trang vượt cuối rows=[])
+// giữ nguyên, .nullable()/.optional() ở PageDataSchema giữ nguyên
+// rows null/undefined (PageResponseRow.rows là T?), field
+// nullable hợp lệ trong dòng (RYLXDH/ybdm/gg/sccj/dllx null) giữ
+// nguyên qua guard nullableStr/optNum cũ — không siết tầng field
+// [Required] trong vòng này.
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 
 /** Nhân viên/bác sĩ HIS theo chức vụ — 14 dòng probe dot-125; RYLXDH toàn null. */

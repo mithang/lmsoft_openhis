@@ -3,25 +3,41 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ChargeItemSchema, HisDoctorSchema, typedRows } from '@/lib/manage-api';
 
-// dot-2119 (partial-fix74): spec .NET LISController
-// BusResult<List<HisDoctorEntity>>, BaseDataController GetChargeItemPage
-// BusResult<PageResponseRow<List<SysChargeItemVO>>> (rows).
-describe('dot-2119 web-or typed rows guard ngoai BaseAPI (partial-fix74)', () => {
-  it('HisDoctor/ChargeItem: loc dong rac, giu dong that + guard field cu', () => {
+// dot-2119 (partial-fix74) đã đảo ở dot-2218 (partial-fix170):
+// spec .NET LISController HisDoctorQuery
+// BusResult<List<HisDoctorEntity>>, BaseDataController
+// GetChargeItemPage BusResult<PageResponseRow<List<SysChargeItemVO>>>
+// (rows) — dòng null/số/chuỗi/mảng lồng là payload lệch spec,
+// fail-closed thay vì lọc lặng thành danh sách thiếu dòng. Rỗng
+// thật [] và rows null/undefined (PageResponseRow.rows là T?)
+// giữ nguyên, field nullable hợp lệ giữ null.
+describe('dot-2119 web-or typed rows guard ngoai BaseAPI (partial-fix74, dao dot-2218)', () => {
+  it('HisDoctor/ChargeItem: dong that + nullable hop le giu nguyen, dong rac fail-closed', () => {
     expect(typedRows(HisDoctorSchema).parse([
-      { RYDM: '000000', RYXM: 'Quan tri', RYLXDH: {} }, null, 5, 'x', [1],
-      { RYDM: 2, RYXM: 'Bac si' },
+      { RYDM: '000000', RYXM: 'Quan tri', RYLXDH: null },
+      { RYDM: '2', RYXM: 'Bac si', RYLXDH: null },
     ])).toEqual([
       expect.objectContaining({ RYDM: '000000', RYLXDH: null }),
       expect.objectContaining({ RYDM: '2', RYXM: 'Bac si' }),
     ]);
+    for (const badRow of [null, 5, 'x', [1], true]) {
+      expect(
+        typedRows(HisDoctorSchema).safeParse([{ RYDM: '000000' }, badRow]).success,
+        String(badRow),
+      ).toBe(false);
+      expect(
+        typedRows(ChargeItemSchema).safeParse([{ sfxmCode: 'A1', dj: 1000 }, badRow]).success,
+        String(badRow),
+      ).toBe(false);
+    }
     const pageRows = typedRows(ChargeItemSchema).nullable().optional();
     expect(pageRows.parse(null)).toBeNull();
     expect(pageRows.parse(undefined)).toBeUndefined();
-    expect(pageRows.parse([{ sfxmCode: 'A1', dj: 1000 }, null, 'x']))
-      .toEqual([expect.objectContaining({ sfxmCode: 'A1', dj: 1000 })]);
+    expect(pageRows.parse([{ sfxmCode: 'A1', dj: 1000, ybdm: null, gg: null, sccj: null, dllx: null }]))
+      .toEqual([expect.objectContaining({ sfxmCode: 'A1', dj: 1000, ybdm: null })]);
+    expect(pageRows.safeParse([{ sfxmCode: 'A1' }, null]).success).toBe(false);
   });
-  it('rong giu rong, khong phai mang / 0 dong hop le fail-closed', () => {
+  it('rong giu rong, khong phai mang / toan dong rac fail-closed', () => {
     for (const schema of [HisDoctorSchema, ChargeItemSchema]) {
       const rows = typedRows(schema);
       expect(rows.parse([])).toEqual([]);
@@ -30,9 +46,9 @@ describe('dot-2119 web-or typed rows guard ngoai BaseAPI (partial-fix74)', () =>
       }
     }
   });
-  it('manage-api khong con z.array strict da guard', () => {
+  it('manage-api khong con loc lang dong rac', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
-    expect(src).not.toContain('z.array(HisDoctorSchema)');
-    expect(src).not.toContain('z.array(rowSchema)');
+    expect(src).not.toContain('rows.flatMap(');
+    expect(src).toContain('return z.array(rowSchema);');
   });
 });
