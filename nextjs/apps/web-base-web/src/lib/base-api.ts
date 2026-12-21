@@ -168,9 +168,20 @@ export type BasePaged = z.infer<typeof BasePagedSchema>;
 // mảng vẫn fail-closed như cũ.
 export const BaseRowsSchema = pagedRows;
 
-/** Kết quả ghi: {message} / bool / chuỗi / số / null — chuẩn hóa {result}. */
+// dot-2374 (partial-fix326, verify366; mẫu web-base-hosp dot-2361):
+// spec trực tiếp HOSP.API BaseController — cả 46 action 'ack'
+// (base-actions.ts) đều chỉ return Ok(string[, extra]) nên data
+// luôn là object {message: string, ...extra} (extra {id} của
+// SysMedicine_SubmitKssForm); message "" là thành công thật. Union
+// cũ bool/chuỗi/số/record lỏng/null cho data true/"x"/123/{} qua
+// schema rồi baseAckError coi là thành công giả. Nay fail-closed:
+// thiếu/sai kiểu message -> BAD_SCHEMA tường minh; data null vẫn
+// do parseBaseEnvelope trả null và baseAckError chặn không xác
+// nhận; extra giữ nguyên passthrough.
+/** Kết quả ghi {message, ...extra} — chuẩn hóa {result}. */
 export const BaseAckSchema = z
-  .union([z.boolean(), z.string(), z.number(), BaseRowSchema, z.null()])
+  .object({ message: z.string() })
+  .passthrough()
   .transform((result) => ({ result }));
 export type BaseAck = z.infer<typeof BaseAckSchema>;
 
