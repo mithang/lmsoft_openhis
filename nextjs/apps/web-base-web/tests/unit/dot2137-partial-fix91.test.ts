@@ -28,7 +28,15 @@ describe('dot-2137 web-base-web ok phải đúng true (5 chỗ)', () => {
     }
   });
 
-  it('dept-collect lọc dòng mảng', () => {
-    expect(read('src/app/quan-tri/nguoi-dung/UsersClient.tsx')).toContain("typeof row === 'object' && !Array.isArray(row)");
+  it('dept-collect qua usersPageState fail-closed, không lọc dòng mảng lặng', () => {
+    // dot-2169 (partial-fix122): lọc-dòng dot-2137 thành validator
+    // fail-closed như web-or dot-2168 — dòng mảng/rác là null ->
+    // failed, không thiếu giả.
+    const users = read('src/app/quan-tri/nguoi-dung/UsersClient.tsx');
+    expect(users).toContain(
+      "if (!row || typeof row !== 'object' || Array.isArray(row)) return null;");
+    expect(users).toContain('if (!pageState) { failed = true; break; }');
+    expect(users).not.toContain(
+      "body.data.filter((row) => row && typeof row === 'object'");
   });
 });

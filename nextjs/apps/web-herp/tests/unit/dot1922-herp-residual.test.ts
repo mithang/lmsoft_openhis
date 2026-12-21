@@ -92,13 +92,19 @@ describe('dot-1922 Herp residual usersSeq + PagedGrid loading + detail error ide
       .toBeLessThan(load.indexOf('const r = await fetch('));
     // dot-2166 (partial-fix120, verify160): needle cũ
     // setRows(body.data) stale từ dot-2105 — production chặt
-    // hơn (usersPageState lọc dòng không-object + total
-    // safe-int, BFF /api/nguoi-dung total int>=0 + rows object
-    // qua toPublicUser) và guard seq vẫn đứng trước setRows.
+    // hơn (usersPageState + total safe-int, BFF /api/nguoi-dung
+    // total int>=0 + rows object qua toPublicUser) và guard seq
+    // vẫn đứng trước setRows.
+    // dot-2169 (partial-fix122): usersPageState fail-closed như
+    // web-or dot-2168 — lệch spec ném lỗi tường minh trước
+    // setRows, không lọc dòng/fallback tổng nữa.
     expect(load).not.toContain('setRows(body.data);');
     expect(load).toContain(
       'if (seq !== usersSeq.current) return;\n'
+      + '      // dot-2169: payload lệch spec BFF/.NET là lỗi tường minh,\n'
+      + '      // không lọc dòng/fallback tổng thành rỗng/thiếu/tổng giả.\n'
       + '      const pageState = usersPageState(body.data, body.total);\n'
+      + "      if (!pageState) throw new Error('Dữ liệu người dùng trả về không đúng định dạng');\n"
       + '      setRows(pageState.rows);\n'
       + '      setTotal(pageState.total);',
     );
