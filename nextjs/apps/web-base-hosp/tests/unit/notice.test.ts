@@ -9,10 +9,24 @@ import {
 
 describe('notice dot-130 #143', () => {
   it('normalizeNoticeGroups giữ 3 nhóm thật nguyên văn', () => {
+    // dot-2221: fixture đủ field [Required] VO/IEntity.
+    const base = {
+      GroupYwlx: 0,
+      NoticeRange: 2,
+      AppId: 'MRQC',
+      OrganizeId: 'org-1',
+      CreateTime: '2023-11-30 21:33:46.497',
+      zt: '1',
+    };
     const rows = normalizeNoticeGroups([
-      { GroupTag: 'ZKNotice01', GroupName: 'Tin nhan to kiem soat benh an', AppId: 'MRQC' },
-      { GroupTag: 'ZKNotice02', GroupName: 'Tin nhan van ban benh an', AppId: 'MRQC' },
-      { GroupTag: 'ZKNoticeBl000000', GroupName: 'Tin nhan to kiem soat van ban benh an', AppId: 'MRQC' },
+      { ...base, Id: 'g1', GroupTag: 'ZKNotice01', GroupName: 'Tin nhan to kiem soat benh an' },
+      { ...base, Id: 'g2', GroupTag: 'ZKNotice02', GroupName: 'Tin nhan van ban benh an' },
+      {
+        ...base,
+        Id: 'g3',
+        GroupTag: 'ZKNoticeBl000000',
+        GroupName: 'Tin nhan to kiem soat van ban benh an',
+      },
     ]);
     expect(rows).toHaveLength(3);
     expect(rows[0]?.GroupName).toBe('Tin nhan to kiem soat benh an');
@@ -22,10 +36,15 @@ describe('notice dot-130 #143', () => {
   // là upstream hỏng → lỗi tường minh, không lọc lặng (xem
   // dot2194-partial-fix147.test.ts cho đối chiếu spec đầy đủ).
   it('normalizeNoticeGroups dòng thiếu định danh → throw, không lọc lặng', () => {
-    expect(() => normalizeNoticeGroups([{ GroupTag: '  ', GroupName: null }])).toThrow(/GroupTag\/GroupName/);
-    expect(() => normalizeNoticeGroups([{}])).toThrow(/GroupTag\/GroupName/);
     expect(() =>
-      normalizeNoticeGroups([{ GroupTag: 'ZKNotice01', GroupName: 'x' }, { GroupTag: 'ZKNotice02' }]),
+      normalizeNoticeGroups([{ GroupTag: '  ', GroupName: null } as never]),
+    ).toThrow(/GroupTag\/GroupName/);
+    expect(() => normalizeNoticeGroups([{} as never])).toThrow(/GroupTag\/GroupName/);
+    expect(() =>
+      normalizeNoticeGroups([
+        { GroupTag: 'ZKNotice01', GroupName: 'x' },
+        { GroupTag: 'ZKNotice02' },
+      ] as never),
     ).toThrow(/GroupTag\/GroupName/);
   });
 
@@ -44,11 +63,22 @@ describe('notice dot-130 #143', () => {
   // nullable — định danh dòng là GroupTag+GroupName từ inner join.
   it('normalizeNoticeItems giữ dòng Title null có nhóm, throw khi thiếu nhóm', () => {
     expect(
-      normalizeNoticeItems([{ GroupTag: 'ZKNotice01', GroupName: 'Nhom', Title: null, Content: 'y' }]),
+      normalizeNoticeItems([
+        {
+          GroupTag: 'ZKNotice01',
+          GroupName: 'Nhom',
+          Title: null,
+          Content: 'y',
+          SendFrom: '000000',
+          Recipient: '000001',
+          NoticeStu: 0,
+          CreateTime: '2023-11-30 21:33:46.497',
+        },
+      ]),
     ).toHaveLength(1);
-    expect(() => normalizeNoticeItems([{ Title: 'x' }])).toThrow(/GroupTag\/GroupName/);
-    expect(() => normalizeNoticeItems([{ Content: 'y' }])).toThrow(/GroupTag\/GroupName/);
-    expect(() => normalizeNoticeItems([{}])).toThrow(/GroupTag\/GroupName/);
+    expect(() => normalizeNoticeItems([{ Title: 'x' } as never])).toThrow(/GroupTag\/GroupName/);
+    expect(() => normalizeNoticeItems([{ Content: 'y' } as never])).toThrow(/GroupTag\/GroupName/);
+    expect(() => normalizeNoticeItems([{} as never])).toThrow(/GroupTag\/GroupName/);
   });
 
   it('isNoDataError chỉ đúng ApiError code 40004', () => {
@@ -60,11 +90,8 @@ describe('notice dot-130 #143', () => {
 
   it('summarizeNotice đếm nhóm/hộp tin + AppId phân biệt nguyên văn', () => {
     const s = summarizeNotice(
-      [
-        { GroupTag: 'ZKNotice01', AppId: 'MRQC' },
-        { GroupTag: 'ZKNotice02', AppId: 'MRQC' },
-        { GroupTag: 'X', AppId: null },
-      ],
+      // dot-2221: summarizeNotice chỉ nhận Pick<AppId>.
+      [{ AppId: 'MRQC' }, { AppId: 'MRQC' }, { AppId: null }],
       [],
     );
     expect(s).toEqual({ groupCount: 3, inboxCount: 0, groupAppIds: ['MRQC'] });

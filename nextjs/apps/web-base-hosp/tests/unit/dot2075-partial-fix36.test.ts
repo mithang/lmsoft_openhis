@@ -21,10 +21,22 @@ describe('dot-2075 base-hosp loose/opt guard', () => {
     expect(SysItemDetailSchema.parse({ name: 'Infinity', code: '001', zt: '1' })).toMatchObject({
       name: 'Infinity', code: '001', zt: '1',
     });
-    expect(NoticeGroupSchema.parse({ Id: 5, GroupTag: 'ZKNotice01', GroupYwlx: 0, zt: '1' })).toMatchObject({
-      Id: '5', GroupTag: 'ZKNotice01', GroupYwlx: 0, zt: '1',
+    // dot-2221: field [Required] notice fail-closed (Id số không còn
+    // ép thành chuỗi, thiếu field bắt buộc không còn qua) — xem
+    // dot2221-partial-fix173.test.ts cho đối chiếu spec đầy đủ.
+    const noticeGroup = {
+      Id: 'g1', GroupTag: 'ZKNotice01', GroupName: 'Nhom', GroupYwlx: 0,
+      NoticeRange: 2, OrganizeId: 'org-1', CreateTime: '2023-11-30 21:33:46.497', zt: '1',
+    };
+    expect(NoticeGroupSchema.parse(noticeGroup)).toMatchObject({
+      Id: 'g1', GroupTag: 'ZKNotice01', GroupYwlx: 0, zt: '1',
     });
-    expect(NoticeItemSchema.parse({ Id: 'n1', zt: false })).toMatchObject({ Id: 'n1', zt: false });
+    expect(NoticeGroupSchema.safeParse({ ...noticeGroup, Id: 5 }).success).toBe(false);
+    const noticeItem = {
+      Id: 'n1', GroupTag: 'ZKNotice01', GroupName: 'Nhom', SendFrom: '000000',
+      Recipient: '000001', NoticeStu: 0, CreateTime: '2023-11-30 21:33:46.497', zt: false,
+    };
+    expect(NoticeItemSchema.parse(noticeItem)).toMatchObject({ Id: 'n1', zt: false });
     expect(InHosPatientRowSchema.parse({ zyh: '01000', zyts: 0 })).toMatchObject({ zyh: '01000', zyts: 0 });
     expect(SysUserRowSchema.parse({ gh: 7, zt: false, locked: false })).toMatchObject({
       gh: '7', zt: false, locked: false,
@@ -35,9 +47,16 @@ describe('dot-2075 base-hosp loose/opt guard', () => {
     expect(
       DepartSchema.parse({ id: true, code: Infinity, px: true, zt: NaN, zxks: false, mzzybz: '5' }),
     ).toMatchObject({ id: null, code: null, px: null, zt: null, zxks: null, mzzybz: null });
-    expect(NoticeItemSchema.parse({ Id: true, Title: Infinity, NoticeStu: NaN, zt: Infinity })).toMatchObject({
-      Id: null, Title: null, NoticeStu: null, zt: null,
-    });
+    // dot-2221: NoticeStu int non-nullable NaN -> fail-closed thay
+    // vì null; field nullable/không-select sai kiểu vẫn thành null.
+    const noticeItem = {
+      GroupTag: 'ZKNotice01', GroupName: 'Nhom', SendFrom: '000000',
+      Recipient: '000001', NoticeStu: 0, CreateTime: '2023-11-30 21:33:46.497',
+    };
+    expect(
+      NoticeItemSchema.parse({ ...noticeItem, Id: true, Title: Infinity, zt: Infinity }),
+    ).toMatchObject({ Id: null, Title: null, zt: null });
+    expect(NoticeItemSchema.safeParse({ ...noticeItem, NoticeStu: NaN }).success).toBe(false);
     expect(PatiAreaSchema.parse({ bqId: Infinity, bqCode: true, zt: NaN })).toMatchObject({
       bqId: null, bqCode: null, zt: null,
     });
