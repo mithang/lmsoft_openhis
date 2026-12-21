@@ -87,19 +87,23 @@ describe('dot-2054 cellDisplayValue', () => {
 });
 
 describe('dot-2054 normalizeRows/extractCatalogRows/heldRoles', () => {
-  it('dòng không object bỏ, total rác lùi số dòng thật', () => {
-    expect(normalizeRows([{ Id: '1' }, null, 'x', 5, ['y']])).toEqual({
+  it('normalizeRows fail-closed (dot-2173), không lọc/fallback lặng', () => {
+    // dot-2173 (partial-fix126): mẫu lọc-dòng/fallback-total
+    // dot-2054/2107 thành validator fail-closed như usersPageState
+    // dot-2169 — dòng rác/records hỏng/thiếu/records < dòng thật
+    // là null -> lỗi tường minh, không thiếu/rỗng/tổng giả.
+    expect(normalizeRows([{ Id: '1' }, null, 'x', 5, ['y']])).toBeNull();
+    expect(normalizeRows({ rows: [{ Id: '1' }, null], records: 1 })).toBeNull();
+    expect(normalizeRows({ rows: [{ Id: '1' }], records: 'abc' })).toBeNull();
+    expect(normalizeRows({ rows: [{ Id: '1' }], records: true })).toBeNull();
+    expect(normalizeRows({ rows: [{ Id: '1' }], records: '25' })).toBeNull();
+    expect(normalizeRows({ rows: [{ Id: '1' }, { Id: '2' }], records: 1 })).toBeNull();
+    expect(normalizeRows({ rows: [{ Id: '1' }], records: 25, total: 2, page: 1 })).toEqual({
       rows: [{ Id: '1' }],
-      total: 1,
+      total: 25,
     });
-    expect(normalizeRows({ rows: [{ Id: '1' }, null], total: Infinity })).toEqual({
-      rows: [{ Id: '1' }],
-      total: 1,
-    });
-    expect(normalizeRows({ rows: [{ Id: '1' }], records: 'abc' }).total).toBe(1);
-    expect(normalizeRows({ rows: [{ Id: '1' }], records: true }).total).toBe(1);
-    expect(normalizeRows({ rows: [{ Id: '1' }], records: '25' }).total).toBe(25);
-    expect(normalizeRows({ rows: [{ Id: '1' }, { Id: '2' }], total: 1 }).total).toBe(2);
+    expect(normalizeRows(null)).toEqual({ rows: [], total: 0 });
+    expect(normalizeRows([])).toEqual({ rows: [], total: 0 });
   });
   it('catalog rows + checkstate rác không thành đã gán', () => {
     expect(extractCatalogRows({ data: [{ a: 1 }, null, 'x'] })).toEqual([{ a: 1 }]);
