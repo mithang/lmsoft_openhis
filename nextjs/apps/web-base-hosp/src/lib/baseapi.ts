@@ -48,48 +48,51 @@ import { getServiceToken } from './user-token';
  *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
  *  Timestamp PHẢI là ISO 8601.
  */
-// dot-2116: rows passthrough (mảng object rỗng) còn trần — 1 dòng null/số/chuỗi/mảng lồng ném vỡ cả danh sách
-// menu/ứng dụng, trong khi pagedRows (dot-2108/2114) và baseapi
-// sett/cis/or/pds/mobile (dot-2115) đã lọc dòng object thật. Dòng gốc
-// là entity object (List<SysModuleVO>/List<AuthAppVO> — HIS.BaseAPI
-// SystemController/SysUserController); lọc dòng rác, data không phải
-// mảng vẫn fail-closed như cũ, bản .nullable() giữ nguyên null.
-export const BaseApiRowsSchema = z
-  .array(z.unknown())
-  .transform((rows) =>
-    rows.filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    ),
-  );
+// dot-2188 (partial-fix141, verify181): bỏ lọc lặng dòng rác của
+// dot-2116/2118, fail-closed theo spec .NET trực tiếp (mẫu
+// base-api.ts dot-2182). Mọi endpoint nuôi hai schema này đều trả
+// List<entity/VO> object từ query SqlSugar/Mapster Adapt —
+// GetMenuList/GetAppMenuList List<SysModuleVO>, GetRegAppList
+// List<AuthAppVO> (HIS.BaseAPI SystemController.cs:45,61,148),
+// GetMediUsageList List<DrugUsageEntity> +
+// GetDrugFormulationUsageList List<DrugFormulationUsageVO>
+// (SystemController.cs:162,174), OrgList List<SysOrgVo> +
+// GetsysDepartList List<SysDepartmentEntity>
+// (OrgServiceController.cs:41,75), GetSysUserPage rows
+// List<SysUserVO> (SysUserController.cs:28), catalog
+// GetsysDepartList/GetsysNationList/GetsysNationalityList/
+// GetsysStaffDutyList/GetStaffByDutyCode/GetRegAppList +
+// GetItemDetailsList List<SysItemExtendVO> (Items
+// List<SysItemDetailVO>), ward-bed GetsysPatiAreaList
+// List<SysWardVEntity> + GetsysWardDeptRelation
+// List<SysDepartmentWardRelationVO> (OrgServiceController.cs:98,155).
+// Không service nào chèn phần tử null/vô hướng/mảng lồng hợp lệ;
+// field bắt buộc (DrugUsage yfId/yfCode/yfmc, SysDepartment id,
+// SysUserVO id/topOrganizeId/account, SysItemGroup type) là cột
+// danh tính non-nullable trong entity/VO .NET, guard field
+// nullable dot-2077/2078 vẫn giữ nguyên. Trước đây 1 dòng rác bị
+// bỏ lặng (thiếu dòng/rỗng giả, total GetSysUserPage không khớp
+// rows hiển thị); nay lệch spec -> schema fail, caller
+// Promise.allSettled/route catch hiện lỗi tường minh. Rỗng thật
+// [] giữ nguyên; bản .nullable()/.optional() của caller giữ
+// null/undefined (catalog/ward-bed/items — spec VO khai nullable).
+export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
-// dot-2118: z.array(XSchema) strict còn trần ở BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc (DrugUsage
-// yfId/yfCode/yfmc, SysDepartment id, SysUserVO id/topOrganizeId/
-// account) ném vỡ cả danh sách, trong khi BaseApiRowsSchema
-// (dot-2116) đã lọc dòng rác cho passthrough và sett/cis/or/pds/
-// sample/mobile đã chốt typed rows ở dot-2117. Backend HIS.BaseAPI
-// trả List<DrugUsageEntity>/List<DrugFormulationUsageVO>
-// (SystemController.cs:162,174), List<SysOrgVo>/
-// List<SysDepartmentEntity> (OrgServiceController.cs:41,75) + rows
-// List<SysUserVO> (SysUserController.cs:28) — dòng hợp lệ giữ
-// nguyên output schema cũ (kể cả guard field dot-2077/2078),
-// dòng rác bị bỏ, không bịa danh tính; data không phải mảng vẫn
-// fail-closed, bản .nullable().optional() giữ null/undefined.
+// dot-2188: riêng GetMenuList/GetAppMenuList, controller trả
+// Data = list != null ? list.Adapt<List<SysModuleVO>>() : null
+// với code SUCCESS (SystemController.cs:52,72) — service
+// SysConfigDmnService.GetMenuList trả null/default khi 0 module
+// hợp lệ / vai trò không có module nào, tức null là rỗng thật
+// theo spec, không phải lỗi. Trước đây null ném vỡ thành
+// "chưa kết nối"/502 giả; nay null -> [], dòng rác vẫn fail.
+// GetRegAppList không có nhánh null (Adapt từ GetByWhere list)
+// nên giữ mảng strict.
+export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
+  (rows) => rows ?? [],
+);
+
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    // Mảng có dòng mà 0 dòng hợp lệ = lệch schema, fail-closed
-    // như cũ thay vì rỗng giả (mẫu dot-2117).
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
@@ -182,6 +185,34 @@ export async function getDepartList(operator?: SvcOperatorContext | null) {
   return baseApi().post('/api/organize/GetsysDepartList', svcEnvelope('', operator), SysDepartmentRowsSchema, await svcAuth(operator));
 }
 
+// dot-2188: GetSysUserPage = PageResponseRow<List<SysUserVO>>
+// (SysUserController.cs:28) dựng ở SysUserDmnService.
+// GetPagintionUserList -> BaseDmnService.GetJoinOrderbyPageList:
+// rows = ToPageListAsync(PageIndexOffset(offset,limit), limit,
+// totalNumber), total = totalNumber (int). Request ở đây offset =
+// (page-1)*limit nên PageIndexOffset = page; rows luôn là List
+// (không null/thiếu) và rows.length xác định duy nhất bởi
+// (total,page,limit): trang vượt cuối rows=[]/total>0 hợp lệ,
+// rỗng thật total=0/rows=[]. Trước đây rows null/thiếu + total
+// >2^53 vẫn qua (rỗng/tổng giả); nay lệch -> fail-closed.
+export function sysUserPageSchema(page: number, rowsPerPage: number) {
+  return z
+    .object({
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger, 'tổng số người dùng không hợp lệ'),
+      rows: SysUserVORowsSchema,
+    })
+    .superRefine((v, ctx) => {
+      const expected = Math.min(rowsPerPage, Math.max(0, v.total - (page - 1) * rowsPerPage));
+      if (v.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['rows'],
+          message: 'số dòng người dùng không khớp tổng số/trang',
+        });
+      }
+    });
+}
+
 export async function getSysUserPage(page: number, rows: number, keyword?: string, operator?: SvcOperatorContext | null) {
   const req = OLPaginationSchema(QueryParamsBaseSchema).parse({
     order: 'asc',
@@ -191,7 +222,7 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: keyword ?? '',
     queryParams: { keyword: keyword ?? '' },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number().int().nonnegative(), rows: SysUserVORowsSchema.nullable().optional() }), await svcAuth(operator));
+  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), sysUserPageSchema(page, rows), await svcAuth(operator));
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {
@@ -212,7 +243,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
     UserId: full.userId ?? operator.userId ?? undefined,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiRowsSchema, auth);
+  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema, auth);
 }
 
 /**
@@ -234,5 +265,5 @@ export async function getAppMenuList(operator: { userId?: string | null; roleIdL
     UserId: operator.userId ?? undefined,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetAppMenuList', envelope({ ...req, MenuAppId: operator.menuAppId ?? baseApiAppId() }), BaseApiRowsSchema);
+  return baseApi().post('/api/system/GetAppMenuList', envelope({ ...req, MenuAppId: operator.menuAppId ?? baseApiAppId() }), BaseApiMenuRowsSchema);
 }
