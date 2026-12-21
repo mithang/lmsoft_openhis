@@ -23,7 +23,11 @@ import { NoticeGroupSchema, NoticeItemSchema } from '@/lib/notice';
 // (BFF catch -> 502), khong loc lang thanh danh sach thieu dong gia.
 // Residual vong sau: users.ts invariant, notice normalize* loc dong
 // thieu dinh danh.
-const med = (n: number) => Array.from({ length: n }, (_, i) => ({ ypCode: `A${i}` }));
+// dot-2265: dòng thuốc đủ field required đã siết.
+const med = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    ypId: i, ypCode: `A${i}`, ypmc: `Thuoc ${i}`, lsj: 0, zt: '1',
+  }));
 
 describe('dot-2190 typedRows strict + PageData invariant (web-base-hosp)', () => {
   it('PageData: rong that / trang cuoi le / trang vuot cuoi giu nguyen', () => {
@@ -38,7 +42,12 @@ describe('dot-2190 typedRows strict + PageData invariant (web-base-hosp)', () =>
       .toMatchObject({ rows: [], total: 300 });
     // Trang cuoi khong tron: total 41, pageSize 20 -> trang 3 dung 1 dong.
     expect(PageDataSchema(ChargeItemSchema, 3, 20)
-      .parse({ rows: [{ sfxmCode: 'A1' }], total: 41 }).rows).toHaveLength(1);
+      .parse({
+        rows: [{
+          sfxmId: 1, sfxmCode: 'A1', sfxmmc: 'Muc', sfdlCode: '01', dj: 0, zfbl: 0,
+        }],
+        total: 41,
+      }).rows).toHaveLength(1);
     // By-code limit 20 trang 1.
     expect(PageDataSchema(MedicineSchema, 1, 20).parse({ rows: med(1), total: 1 }).rows)
       .toHaveLength(1);
