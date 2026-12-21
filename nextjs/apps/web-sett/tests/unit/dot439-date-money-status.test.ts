@@ -17,7 +17,11 @@ describe('dot-439 ngày/tiền/trạng thái', () => {
 
   it('Base Web duyệt phân trang định dạng theo khóa, map tra giá trị thô', () => {
     const s = read('web-base-web/src/components/ServerPagedBrowse.tsx');
-    expect(s).toContain('formatCellValue(row[cell.field], cell.field)');
+    // dot-2141: dot-2054 cellScalar guard bool/số/chuỗi rồi mới
+    // formatCellValue theo field; map vẫn tra giá trị thô.
+    expect(s).toContain('return cellScalar(row[cell.field], cell.field);');
+    expect(s).toContain('formatCellValue(v, field)');
+    expect(s).toContain('formatCellValue(t, field)');
     expect(s).toContain('cell.map[raw]');
   });
 
