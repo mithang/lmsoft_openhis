@@ -18,9 +18,11 @@ import { ChargeItemSchema, typedRows } from '@/lib/manage-api';
 //   BusResult<List<SysDepartmentEntity>> (catalog-api getDepartList).
 describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () => {
   it('ChargeItem page rows fail-closed (dot-2246), Department fail-closed strict (dot-2290)', () => {
-    const pageRows = typedRows(ChargeItemSchema).nullable().optional();
-    expect(pageRows.parse(null)).toBeNull();
-    expect(pageRows.parse(undefined)).toBeUndefined();
+    // dot-2292: PageDataSchema bo .nullable().optional() — rows
+    // null/thieu lech spec (rows luon List khi SUCCESS) nen fail.
+    const pageRows = typedRows(ChargeItemSchema);
+    expect(pageRows.safeParse(null).success).toBe(false);
+    expect(pageRows.safeParse(undefined).success).toBe(false);
     expect(pageRows.parse([{ sfxmCode: 'A1', dj: 1000 }]))
       .toEqual([expect.objectContaining({ sfxmCode: 'A1', dj: 1000 })]);
     for (const junk of [null, 5, 'x', [1], true]) {
@@ -53,7 +55,10 @@ describe('dot-2120 web-mrms typed rows guard ngoai BaseAPI (partial-fix75)', () 
     const manage = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
     expect(manage).toContain('return z.array(rowSchema);');
     expect(manage).not.toContain('z.array(z.unknown())');
-    expect(manage).toContain('typedRows<z.output<T>>(rowSchema).nullable().optional()');
+    // dot-2292: strict, khong con .nullable().optional()/rows ?? [].
+    expect(manage).toContain('rows: typedRows<z.output<T>>(rowSchema),');
+    expect(manage).not.toContain('typedRows<z.output<T>>(rowSchema).nullable()');
+    expect(manage).not.toContain('data.rows ?? []');
     const catalogApi = readFileSync(join(process.cwd(), 'src/lib/catalog-api.ts'), 'utf8');
     expect(catalogApi).not.toContain('z.array(DepartmentSchema)');
     // dot-2290: strict, không còn .nullable()/rows ?? [].

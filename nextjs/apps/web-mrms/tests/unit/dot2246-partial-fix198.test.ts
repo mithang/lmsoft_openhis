@@ -13,8 +13,10 @@ import { ChargeItemSchema, toCatalogPage, typedRows } from '@/lib/manage-api';
 //   phan tu `new SysChargeItemVO {...}` roi Adapt
 //   PageResponseRow<List<SysChargeItemVO>> — phan tu luon object
 //   VO, khong bao gio null/so/chuoi/mang/bool.
-// - PageResponse.cs:15 rows la T? -> rows null/thieu hop le,
-//   PageDataSchema .nullable().optional() giu nguyen.
+// - PageResponse.cs:15 rows la T? (khai bao generic) — dot-2292
+//   chung minh runtime rows luon List khi SUCCESS, PageDataSchema
+//   bo .nullable().optional() + invariant rows/total (test
+//   dot2292); typedRows tu no van strict z.array.
 // - SysChargeItemVO: sfxmCode/sfxmmc/sfdlCode/py/dw/zfxz/mzzybz/
 //   sfbz [Required], dj/zfbl decimal, sfxmId int,
 //   ybdm/gg/sccj/dllx string? nullable. Khong siet tang field
@@ -30,8 +32,8 @@ describe('dot-2246 web-mrms manage-api typedRows fail-closed (partial-fix198)', 
     sfbz: '1', ybdm: null, gg: null, sccj: null, dllx: null,
   };
 
-  it('ChargeItem page rows: dong rac fail-closed, nullable giu null', () => {
-    const pageRows = typedRows(ChargeItemSchema).nullable().optional();
+  it('ChargeItem page rows: dong rac fail-closed, field nullable giu null', () => {
+    const pageRows = typedRows(ChargeItemSchema);
     expect(pageRows.parse([good])).toEqual([
       expect.objectContaining({ sfxmCode: 'A1', dj: 1000, ybdm: null, dllx: null }),
     ]);
@@ -42,10 +44,10 @@ describe('dot-2246 web-mrms manage-api typedRows fail-closed (partial-fix198)', 
     }
   });
 
-  it('rows null/thieu (T?) + rong that [] giu nguyen, khong phai mang fail-closed', () => {
-    const pageRows = typedRows(ChargeItemSchema).nullable().optional();
-    expect(pageRows.parse(null)).toBeNull();
-    expect(pageRows.parse(undefined)).toBeUndefined();
+  it('rows null/thieu fail-closed o typedRows (dot-2292) + rong that [] giu nguyen', () => {
+    const pageRows = typedRows(ChargeItemSchema);
+    expect(pageRows.safeParse(null).success).toBe(false);
+    expect(pageRows.safeParse(undefined).success).toBe(false);
     expect(pageRows.parse([])).toEqual([]);
     // Trang vuot cuoi: rows=[] nhung total that giu nguyen.
     expect(toCatalogPage([], 23949, 9999, 20)).toMatchObject({
@@ -65,11 +67,12 @@ describe('dot-2246 web-mrms manage-api typedRows fail-closed (partial-fix198)', 
     expect(typedRows(ChargeItemSchema).parse([{}])).toHaveLength(1);
   });
 
-  it('source-lock: typedRows strict z.array(rowSchema), PageData giu nullable/optional', () => {
+  it('source-lock: typedRows strict z.array(rowSchema), PageData strict (dot-2292)', () => {
     const manage = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
     expect(manage).toContain('return z.array(rowSchema);');
     expect(manage).not.toContain('z.array(z.unknown())');
     expect(manage).not.toContain('Không có dòng dữ liệu hợp lệ');
-    expect(manage).toContain('typedRows<z.output<T>>(rowSchema).nullable().optional()');
+    expect(manage).toContain('rows: typedRows<z.output<T>>(rowSchema),');
+    expect(manage).not.toContain('typedRows<z.output<T>>(rowSchema).nullable()');
   });
 });

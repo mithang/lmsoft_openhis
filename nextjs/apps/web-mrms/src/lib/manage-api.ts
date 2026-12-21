@@ -146,9 +146,10 @@ const optNum = z
 // ChargeItemService.cs:74/101/149 dựng từng phần tử bằng
 // `new SysChargeItemVO {...}` qua GetJoinPageList rồi Adapt —
 // phần tử luôn object VO, không bao giờ null/số/chuỗi/mảng/bool.
-// PageResponse.cs:15 rows là T? nên .nullable().optional() ở
-// PageDataSchema giữ nguyên rows null/thiếu (getChargeItemPage
-// ?? [] như cũ); rỗng thật [] (trang vượt cuối) giữ nguyên.
+// PageResponse.cs:15 rows là T? (khai báo generic) — dot-2292
+// (partial-fix244) chứng minh runtime rows luôn List khi SUCCESS
+// nên bỏ .nullable().optional() + `?? []`, xem PageDataSchema
+// bên dưới; rỗng thật [] (trang vượt cuối) giữ nguyên.
 // Mọi field ChargeItemSchema đều optStr/optNum nullable/optional
 // nên dòng hợp lệ không trượt; không siết tầng field [Required]
 // (sfxmCode/sfxmmc/... của SysChargeItemVO) trong vòng này —
@@ -183,8 +184,49 @@ export const ChargeItemSchema = z
   .passthrough();
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 
-const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T) =>
-  z.object({ rows: typedRows<z.output<T>>(rowSchema).nullable().optional(), total: z.number().int().nonnegative() }).passthrough();
+// dot-2292 (partial-fix244, đóng residual verify284; mẫu
+// web-base-hosp dot-2190 + web-or dot-2274 cùng endpoint): spec
+// .NET trực tiếp — BaseDataController.cs:116-128
+// GetChargeItemPageAsync: service null → FAIL, chỉ SUCCESS kèm
+// Data=itemData; ChargeItemService.cs:74/98/149
+// GetChargeItemPage → BaseDmnService.cs:256-264 GetJoinPageList
+// (3 bảng) luôn rows=result của SqlSugar ToPageListAsync(
+// PageIndexOffset(offset,limit),limit,totalNumber), total=
+// totalNumber (RefAsync<int>, PageResponse.cs:6 total int) rồi
+// Adapt cùng kiểu PageResponseRow<List<SysChargeItemVO>> — rows
+// luôn List khi SUCCESS ([] khi rỗng/trang vượt cuối), không
+// nhánh rows null/thiếu (PageResponseRow.rows T? ở
+// PageResponse.cs:15 chỉ là khai báo generic). BFF gửi
+// offset=(page-1)*pageSize, limit=pageSize (safePage/
+// safePageSize) → PageIndexOffset (BaseDmnService.cs:367-374)
+// = page, rows.length xác định duy nhất theo (total,page,
+// pageSize). Nay bỏ .nullable()/.optional() + `rows ?? []` cũ
+// (từng biến rows null/thiếu/slice lệch thành danh sách rỗng/
+// thiếu dòng giả thành công): rỗng thật []+0, trang vượt cuối
+// []/total>0, partial page cuối giữ nguyên; rows null/thiếu,
+// total rác (âm/lẻ/không safe-int), slice lệch → fail-closed ở
+// schema, route /api/danh-muc/phi trả 502 tường minh. Không
+// siết field-level ngoài phạm vi (residual dot-2246 giữ nguyên).
+export const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T, page: number, pageSize: number) =>
+  z
+    .object({
+      rows: typedRows<z.output<T>>(rowSchema),
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger),
+    })
+    .passthrough()
+    .superRefine((data, ctx) => {
+      if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Tham số trang không hợp lệ' });
+        return;
+      }
+      const expected = Math.min(pageSize, Math.max(0, data.total - (page - 1) * pageSize));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở trang ${page}/${pageSize}`,
+        });
+      }
+    });
 
 export interface CatalogPage<T> {
   rows: T[];
@@ -212,12 +254,21 @@ export function parsePageParams(searchParams: URLSearchParams): { page: number; 
   return { page, pageSize };
 }
 
+/** dot-2292: chuẩn hóa page/pageSize như parsePageParams (page
+ * nguyên ≥1, pageSize nguyên 1–100) để offset/limit gửi upstream
+ * khớp invariant PageDataSchema; sai về mặc định 1/20 thay vì
+ * gửi trần. Route vẫn throw 400 qua parsePageParams. */
+function safePage(page: number): number {
+  return Number.isInteger(page) && page >= 1 ? page : 1;
+}
+function safePageSize(pageSize: number): number {
+  return Number.isInteger(pageSize) && pageSize >= 1 ? Math.min(pageSize, 100) : 20;
+}
+
 /** Offset 0-based cho action Page từ page 1-based. */
 export function pageOffset(page: number, pageSize: number): number {
   // dot-2086: mẫu sett — page/pageSize lẻ/NaN/<=0 không thành offset giả.
-  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
-  const safeSize = Number.isInteger(pageSize) && pageSize >= 1 ? Math.min(100, pageSize) : 20;
-  return (safePage - 1) * safeSize;
+  return (safePage(page) - 1) * safePageSize(pageSize);
 }
 
 /** Gói kết quả Page thành CatalogPage (totalPages ≥ 1 kể cả total 0). */
@@ -230,7 +281,7 @@ export function buildChargeItemPageQuery(keyword: string, page: number, pageSize
   const kw = keyword.trim();
   return {
     offset: pageOffset(page, pageSize),
-    limit: pageSize,
+    limit: safePageSize(pageSize),
     queryParams: kw ? { keyword: kw } : {},
   };
 }
@@ -252,15 +303,15 @@ export async function getChargeItemPage(
   organizeId: string,
   opts: { keyword?: string; page?: number; pageSize?: number } = {},
 ): Promise<CatalogPage<ChargeItem>> {
-  const page = opts.page ?? 1;
-  const pageSize = opts.pageSize ?? 20;
+  const page = safePage(opts.page ?? 1);
+  const pageSize = safePageSize(opts.pageSize ?? 20);
   const token = await getManageAppToken();
   // dot-2075/2084: schema transform input unknown — T là OUTPUT (post dot-2081), không cast.
-  const data = await manageClient().post<{ rows?: ChargeItem[] | null; total: number }>(
+  const data = await manageClient().post<{ rows: ChargeItem[]; total: number }>(
     '/api/BaseData/GetChargeItemPage',
     manageEnvelope(buildChargeItemPageQuery(opts.keyword ?? '', page, pageSize), organizeId),
-    PageDataSchema(ChargeItemSchema),
+    PageDataSchema(ChargeItemSchema, page, pageSize),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return toCatalogPage(data.rows ?? [], data.total, page, pageSize);
+  return toCatalogPage(data.rows, data.total, page, pageSize);
 }
