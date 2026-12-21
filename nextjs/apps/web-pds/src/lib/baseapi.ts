@@ -66,6 +66,38 @@ export const BaseApiRowsSchema = z
     ),
   );
 
+// dot-2117: z.array(XSchema) strict còn trần ở BaseAPI — 1 dòng
+// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc (DrugUsage
+// yfId/yfCode/yfmc, SysDepartment id, SysUserVO id/topOrganizeId/
+// account) ném vỡ cả danh sách, trong khi BaseApiRowsSchema
+// (dot-2115) đã lọc dòng rác cho passthrough. Backend HIS.BaseAPI
+// trả List<DrugUsageEntity>/List<DrugFormulationUsageVO>/
+// List<SysOrgVo>/List<SysDepartmentEntity> + rows List<SysUserVO>
+// (SystemController/OrgServiceController/SysUserController) —
+// dòng hợp lệ giữ nguyên output schema cũ (kể cả guard field
+// dot-2077/2078), dòng rác bị bỏ, không bịa danh tính; data
+// không phải mảng vẫn fail-closed, bản .nullable() giữ null.
+export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return z.array(z.unknown()).transform((rows, ctx): T[] => {
+    const valid = rows.flatMap((r) => {
+      const parsed = rowSchema.safeParse(r);
+      return parsed.success ? [parsed.data] : [];
+    });
+    // Mảng có dòng mà 0 dòng hợp lệ = lệch schema, fail-closed
+    // như cũ thay vì rỗng giả (khóa bởi baseapi.test web-sample).
+    if (rows.length > 0 && valid.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
+      return z.NEVER;
+    }
+    return valid;
+  });
+}
+export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
+export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
+export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
+export const SysDepartmentRowsSchema = baseApiTypedRows(SysDepartmentSchema);
+export const SysUserVORowsSchema = baseApiTypedRows(SysUserVOSchema);
+
 let _client: ApiClient | null = null;
 export function baseApi(): ApiClient {
   _client ??= new ApiClient({ baseUrl: baseApiUrl(), timeoutMs: 15000, maxRetries: 1 });
@@ -86,12 +118,12 @@ export async function checkPwd(username: string, passwordPlain: string) {
 /** Cách dùng thuốc — AllowAnonymous. Dữ liệu tham chiếu thật (OR không có luồng nghiệp vụ nào dùng tới — xem ROUTE-INVENTORY.md §0). */
 export async function getMediUsageList(code?: string, yplx?: number) {
   const req = DrugUsageRequestSchema.parse({ code: code ?? undefined, yplx: yplx ?? undefined });
-  return baseApi().post('/api/system/GetMediUsageList', envelope(req), z.array(DrugUsageSchema));
+  return baseApi().post('/api/system/GetMediUsageList', envelope(req), DrugUsageRowsSchema);
 }
 
 /** Dạng bào chế ↔ cách dùng — AllowAnonymous (Data là string rỗng). */
 export async function getDrugFormulationUsageList() {
-  return baseApi().post('/api/system/GetDrugFormulationUsageList', envelope(''), z.array(DrugFormulationUsageSchema));
+  return baseApi().post('/api/system/GetDrugFormulationUsageList', envelope(''), DrugFormulationUsageRowsSchema);
 }
 
 /* ---- JWT-GATED (401 khi chưa có JWT — chỉ dùng để probe trạng thái thật) ---- */
@@ -144,11 +176,11 @@ async function svcAuth(operator?: SvcOperatorContext | null) {
 }
 
 export async function getOrgList(operator?: SvcOperatorContext | null) {
-  return baseApi().post('/api/organize/OrgList', svcEnvelope('', operator), z.array(SysOrgVoSchema), await svcAuth(operator));
+  return baseApi().post('/api/organize/OrgList', svcEnvelope('', operator), SysOrgVoRowsSchema, await svcAuth(operator));
 }
 
 export async function getDepartList(operator?: SvcOperatorContext | null) {
-  return baseApi().post('/api/organize/GetsysDepartList', svcEnvelope('', operator), z.array(SysDepartmentSchema), await svcAuth(operator));
+  return baseApi().post('/api/organize/GetsysDepartList', svcEnvelope('', operator), SysDepartmentRowsSchema, await svcAuth(operator));
 }
 
 export async function getSysUserPage(page: number, rows: number, keyword?: string, operator?: SvcOperatorContext | null) {
@@ -160,7 +192,7 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: keyword ?? '',
     queryParams: { keyword: keyword ?? '' },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number().int().nonnegative(), rows: z.array(SysUserVOSchema).nullable().optional() }), await svcAuth(operator));
+  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number().int().nonnegative(), rows: SysUserVORowsSchema.nullable().optional() }), await svcAuth(operator));
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {
