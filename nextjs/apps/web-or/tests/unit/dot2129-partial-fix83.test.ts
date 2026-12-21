@@ -16,29 +16,19 @@ describe('dot-2129 web-or drugDictPageState (partial-fix83)', () => {
       expect(drugDictPageState(bad, 1, 10)).toBeNull();
     }
   });
-  it('loc dong rac, giu dong that; total/records/page chuan hoa', () => {
-    const st = drugDictPageState(
-      { rows: [null, 'x', 5, [1], { yfCode: '1' }, { yfCode: '2' }], total: 43, page: 2, records: 43, totalPages: 99 },
-      1, 10,
-    );
-    expect(st).toEqual({ rows: [{ yfCode: '1' }, { yfCode: '2' }], total: 43, page: 2, records: 43, totalPages: 5 });
-  });
-  it('total am/thap phan/chuoi/NaN/Infinity -> lui so dong that', () => {
-    for (const bad of [-3, 2.5, '43', '0x10', Number.NaN, Number.POSITIVE_INFINITY, null]) {
-      const st = drugDictPageState({ rows: [{ yfCode: '1' }], total: bad, page: 1, records: bad }, 1, 10);
-      expect(st).toMatchObject({ total: 1, records: 1, totalPages: 1, page: 1 });
+  // dot-2213: fallback dot-2129 (loc dong rac/lui total/kep page)
+  // da bo, fail-closed theo invariant paginate() cua BFF.
+  it('dong rac/total hong/page vuot -> null, khong loc/lui/kep', () => {
+    expect(drugDictPageState(
+      { rows: [null, { yfCode: '1' }], total: 43, page: 2, records: 43, totalPages: 5 }, 1, 10,
+    )).toBeNull();
+    for (const bad of [-3, 2.5, '43', Number.NaN, Number.POSITIVE_INFINITY, null]) {
+      expect(drugDictPageState({ rows: [{ yfCode: '1' }], total: bad, page: 1, records: bad, totalPages: 1 }, 1, 10)).toBeNull();
     }
-    // total nho hon so dong da tra -> nang len so dong that
-    expect(drugDictPageState({ rows: [{}, {}], total: 1, page: 1, records: 0 }, 1, 10))
-      .toMatchObject({ total: 2, records: 2 });
-  });
-  it('page vuot totalPages -> kep; page rac -> trang yeu cau', () => {
-    expect(drugDictPageState({ rows: [], total: 25, page: 99, records: 25 }, 1, 10))
-      .toMatchObject({ page: 3, totalPages: 3 });
-    expect(drugDictPageState({ rows: [], total: 25, page: '2', records: 25 }, 2, 10))
-      .toMatchObject({ page: 2 });
-    expect(drugDictPageState({ rows: [], total: 0, page: 0, records: 0 }, 0, 10))
-      .toMatchObject({ page: 1, totalPages: 1, total: 0 });
+    expect(drugDictPageState({ rows: [{}, {}], total: 1, page: 1, records: 0, totalPages: 1 }, 1, 10)).toBeNull();
+    expect(drugDictPageState({ rows: [], total: 25, page: 99, records: 25, totalPages: 3 }, 1, 10)).toBeNull();
+    expect(drugDictPageState({ rows: [], total: 0, page: 1, records: 0, totalPages: 1 }, 1, 10))
+      .toEqual({ rows: [], total: 0, page: 1, records: 0, totalPages: 1 });
   });
   it('component guard res.ok/ok/pageState + isLatest nhanh rejected', () => {
     const src = readFileSync(join(process.cwd(), 'src/components/DrugUsageDictionary.tsx'), 'utf8');
