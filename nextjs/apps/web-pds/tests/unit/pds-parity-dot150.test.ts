@@ -24,11 +24,13 @@ describe('dot-150 pds parity', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it('normalizeGrid/asArray/filterByKeyword an toàn với dữ liệu null', () => {
-    expect(normalizeGrid(null)).toEqual({ rows: [], total: 0, page: 1, records: 0 });
-    expect(normalizeGrid({ rows: [{ a: 1 }], records: 9, page: 2 }).records).toBe(9);
-    expect(asArray(null)).toEqual([]);
-    expect(asArray([1, 2])).toEqual([1, 2]);
+  it('normalizeGrid/asArray fail-closed (dot-2180); filterByKeyword giữ', () => {
+    expect(normalizeGrid({ rows: [], total: 0, page: 1, records: 0 }))
+      .toEqual({ rows: [], total: 0, page: 1, records: 0 });
+    expect(normalizeGrid({ rows: [{ a: 1 }], total: 5, records: 9, page: 2 }).records).toBe(9);
+    expect(() => normalizeGrid(null)).toThrow('Dữ liệu lưới trả về không đúng định dạng');
+    expect(asArray([])).toEqual([]);
+    expect(() => asArray(null)).toThrow('Dữ liệu lưới trả về không đúng định dạng');
     const rows = [{ name: 'Aspirin' }, { name: 'Paracetamol' }];
     expect(filterByKeyword(rows, 'asp', ['name'])).toHaveLength(1);
     expect(filterByKeyword(rows, '', ['name'])).toHaveLength(2);
