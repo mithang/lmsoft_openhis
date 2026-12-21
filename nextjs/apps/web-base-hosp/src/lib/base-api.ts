@@ -441,6 +441,76 @@ export const SurgeryFormSchema = z
   })
   .passthrough();
 
+// dot-2366 (partial-fix318, verify358): nhóm Ward/Room/Bed trong 32
+// 'row' entity còn lỏng (BaseController.Settlement.cs): Ward/
+// SysWardRoom FindEntity(KeyInt(r)) — chỉ query PK, không lọc
+// OrganizeId nên OrganizeId giữ nullable bảo thủ; SysWardBed
+// GetWardBedList(KeyInt, Org(r)).FirstOrDefault() — WHERE
+// cw.OrganizeId=@orgId với Org(r) throw khi trắng nên OrganizeId
+// không trắng, cwId vắng/<=0 trả giường đầu tiên của Org (giữ
+// nguyên), không thấy -> data null. Entity/VO Domain: PK int
+// (bqId/bfId/cwId), string còn lại null/trắng thật (xt_bq
+// kzr_gh/hsz_gh/kfzlsz_gh/px null 3/3, xt_bf bz/px null 5/5, xt_cw
+// cwf/px null 20/20 — probe DB read-only; mẫu dot-2235), CreatorCode/
+// LastModifierCode/zt string, CreateTime DateTime non-nullable chuỗi
+// không trắng (Newtonsoft không bỏ null nên mọi property luôn có
+// mặt), LastModifyTime DateTime?, px int?, Bed sfzy bool? (SQL không
+// select nên luôn null ở action này), bqmc/bfNo LEFT JOIN null thật.
+// Record lỏng cũ cho {}/{bqId:"1"}/{zt:1} qua như bản ghi thật; nay
+// typed fail-closed theo action, passthrough field lạ. 'row' entity
+// còn lại (29) giữ BaseRowSchema — residual riêng từng nhóm.
+export const WardFormSchema = z
+  .object({
+    bqId: entityInt,
+    bqCode: nullableStr,
+    bqmc: nullableStr,
+    OrganizeId: nullableStr,
+    py: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+    kzr_gh: nullableStr,
+    hsz_gh: nullableStr,
+    kfzlsz_gh: nullableStr,
+  })
+  .passthrough();
+
+export const SysWardRoomFormSchema = z
+  .object({
+    bfId: entityInt,
+    OrganizeId: nullableStr,
+    bfCode: nullableStr,
+    bfNo: nullableStr,
+    bqCode: nullableStr,
+    ksCode: nullableStr,
+    bz: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const SysWardBedFormSchema = z
+  .object({
+    cwId: entityInt,
+    OrganizeId: nonBlankStr,
+    cwCode: nullableStr,
+    cwmc: nullableStr,
+    bqCode: nullableStr,
+    jcbz: nullableStr,
+    cwf: nullableStr,
+    djyyjsf: nullableStr,
+    bszlf: nullableStr,
+    yymjkqjhf: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+    bfCode: nullableStr,
+    cwlx: nullableStr,
+    sfzy: z.boolean().nullable(),
+    cwdj: nullableStr,
+    bqmc: nullableStr,
+    bfNo: nullableStr,
+  })
+  .passthrough();
+
 const BASE_TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -465,6 +535,9 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
   SysGlobalConfig_GetFormJson: SysGlobalConfigFormSchema,
   SysDiagnosis_GetFormJson: SysDiagnosisFormSchema,
   SysDiagnosis_SurgeryUpGetGridJson: SurgeryFormSchema,
+  Ward_GetFormJson: WardFormSchema,
+  SysWardRoom_GetFormJson: SysWardRoomFormSchema,
+  SysWardBed_GetFormJson: SysWardBedFormSchema,
 };
 
 /** Schema kind 'row' theo action: typed cho action đã đối chiếu spec, còn lại record entity. */
