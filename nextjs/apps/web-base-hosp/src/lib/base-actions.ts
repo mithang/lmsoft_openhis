@@ -18,7 +18,7 @@ import type { BaseResultKind } from './base-api';
 // SysMedicineFormulation_GetDosageTree + RoleAuthorize_GetPermissionTree
 // Select Node ToList, Project_TreeViewdata List<object> Node,
 // SysMedicine_GetUsageFloat IList<SysMedicineUsageEntity>) khai 'rows'
-// (BaseRowsSchema dot-2114 lọc dòng object, non-array fail-closed);
+// (BaseRowsSchema dot-2114, dot-2182 fail-closed dòng object/non-array);
 // object đơn {image}/{valid}/{orgId,...} (Staff_GetFormPicture/
 // Staff_CheckEamil/Consult_InitConsultInfo) khai 'row'. Giữ 'any':
 // BHYT Yb*/Gzyb*, ReportManagement tree, GetItemDetailsByCode (giá),

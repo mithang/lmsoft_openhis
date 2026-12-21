@@ -42,10 +42,13 @@ describe('base-api dot-147', () => {
     expect(id.userName).toBe('');
   });
 
-  it('paged schema chuẩn hóa mảng thuần và object {rows,total}', () => {
+  it('paged schema chuẩn hóa mảng thuần và Paged đủ {rows,total,page,records}', () => {
     expect(BasePagedSchema.parse([{ a: 1 }]).records).toBe(1);
-    const p = BasePagedSchema.parse({ rows: [{ a: 1 }], total: 5 });
-    expect(p).toMatchObject({ total: 5, records: 5 });
+    // dot-2182: Paged()/EmptyPaged luôn đủ 4 trường; thiếu page/
+    // records không producer nào trả -> fail-closed, không fallback.
+    const p = BasePagedSchema.parse({ rows: [{ a: 1 }], total: 5, page: 1, records: 41 });
+    expect(p).toMatchObject({ total: 5, page: 1, records: 41 });
+    expect(() => BasePagedSchema.parse({ rows: [{ a: 1 }], total: 5 })).toThrow();
   });
 });
 

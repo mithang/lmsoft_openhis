@@ -84,45 +84,45 @@ export function buildBaseEnvelope(
 export const BaseRowSchema = z.record(z.string(), z.unknown());
 export type BaseRow = z.infer<typeof BaseRowSchema>;
 
-// dot-2076 (mẫu dot-2073/2074/2075): inline nullable cũ ném vỡ cả
-// danh sách/envelope vì 1 field sai kiểu, z.number() còn cho
-// Infinity/NaN lọt thành số giả. Chỉ chuỗi thật (nguyên văn) + số
-// hữu hạn mới thành chuỗi, chỉ số hữu hạn thật mới là số; bool/
-// Infinity/NaN/object/mảng -> null (thiếu), null/thiếu giữ nguyên.
+// dot-2182 (partial-fix135, verify175): bỏ lọc lặng/fallback/
+// Math.max của dot-2076/2112/2114, fail-closed theo spec trực
+// tiếp HOSP.API BaseController (BFF base-bff dispatch đã catch ->
+// 502 lỗi tường minh, parseBaseEnvelope ném BAD_SCHEMA):
+// - Nhánh object chỉ từ Paged()/EmptyPaged(): luôn đủ
+//   {rows,total,page,records}; pagination từ Page() (page nguyên
+//   >= 1, rows/trang 1..500), records = tổng bản ghi do query
+//   phân trang gán (RepositoryBase/DmnServiceBase QueryWithPage,
+//   FindList), total = Pagination.total tính từ records
+//   (records = 0 <=> total = 0), records >= rows.length của trang.
+// - Nhánh mảng trần: action 'paged' còn lại trả IList<entity>/
+//   List<TreeRow object> nguyên danh sách (GetList/GetTreeGridJson/
+//   ItemsData/SysMedicineAuthority) nên records = total =
+//   rows.length, page = 1 là suy ra thật, giữ nguyên.
+// - kind 'rows' (BaseRowsSchema dùng chung pagedRows): List<VO/
+//   entity/Node> object (dot-2125).
+// Trước đây dòng null/số/chuỗi/mảng lồng bị lọc lặng thành thiếu/
+// rỗng giả, total/page/records thiếu/hỏng (null/chuỗi/lẻ/âm/1e21/
+// Infinity) lùi fallback và records < rows.length, total 0 cạnh
+// dòng thật được Math.max nâng thành tổng/trang giả. Lệch spec ->
+// schema fail; [] thật, rỗng 0/0 và trang vượt cuối (rows rỗng,
+// records > 0) giữ nguyên.
 const pageCount = z
-  .unknown()
-  .optional()
-  .transform((v): number | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
-        ? v
-        : null,
-  );
+  .number()
+  .refine((v) => Number.isSafeInteger(v) && v >= 0, 'tổng số bản ghi không hợp lệ');
 const pageNumber = z
-  .unknown()
-  .optional()
-  .transform((v): number | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'number' && Number.isSafeInteger(v) && v >= 1
-        ? v
-        : null,
-  );
+  .number()
+  .refine((v) => Number.isSafeInteger(v) && v >= 1, 'số trang không hợp lệ');
 
-// dot-2112: dòng null/số/chuỗi/mảng lồng từng ném vỡ cả danh sách
-// (z.record) hoặc crash render — lọc dòng object thật như herp/emr
-// dot-2108; isInteger trần còn nhận 1e21, records nhỏ hơn dòng thật
-// và total 0 cạnh dòng thật thành tổng/trang giả (Pagination.cs:
-// records tổng bản ghi, total tổng trang) nên chốt ở transform.
-const pagedRows = z
-  .array(z.unknown())
-  .transform((rows) =>
-    rows.filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    ),
-  );
+const pagedRows = z.array(z.unknown()).transform((rows, ctx) => {
+  if (!rows.every((r) => !!r && typeof r === 'object' && !Array.isArray(r))) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'máy chủ trả dòng dữ liệu không hợp lệ',
+    });
+    return z.NEVER;
+  }
+  return rows as Record<string, unknown>[];
+});
 
 export const BasePagedSchema = z
   .union([
@@ -136,23 +136,24 @@ export const BasePagedSchema = z
       .passthrough(),
     pagedRows,
   ])
-  .transform((v) =>
-    Array.isArray(v)
-      ? { rows: v, total: v.length, page: 1, records: v.length }
-      : {
-          rows: v.rows,
-          total: v.total != null ? Math.max(v.total, v.rows.length > 0 ? 1 : 0) : v.rows.length,
-          page: v.page ?? 1,
-          records: Math.max(v.records ?? v.total ?? v.rows.length, v.rows.length),
-        },
-  );
+  .transform((v, ctx) => {
+    if (Array.isArray(v)) {
+      return { rows: v, total: v.length, page: 1, records: v.length };
+    }
+    if (v.records < v.rows.length || (v.records === 0) !== (v.total === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'máy chủ trả tổng số bản ghi không hợp lệ',
+      });
+      return z.NEVER;
+    }
+    return { rows: v.rows, total: v.total, page: v.page, records: v.records };
+  });
 export type BasePaged = z.infer<typeof BasePagedSchema>;
 
-// dot-2114: kind 'rows' còn z.array(BaseRowSchema) trần — 1 dòng
-// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi pagedRows
-// (dot-2112) cùng file đã lọc dòng object thật. Dòng gốc là entity
-// object (List<VO> Base.API); tái dùng pagedRows, data không phải
-// mảng vẫn fail-closed như cũ.
+// dot-2114/dot-2182: kind 'rows' tái dùng pagedRows — dòng gốc là
+// entity object (List<VO> Base.API); dòng rác/data không phải mảng
+// đều fail-closed, [] thật giữ nguyên.
 export const BaseRowsSchema = pagedRows;
 
 /** Kết quả ghi: {message} / bool / chuỗi / số / null — chuẩn hóa {result}. */
