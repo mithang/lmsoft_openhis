@@ -48,48 +48,49 @@ import { getServiceToken } from './user-token';
  *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
  *  Timestamp PHẢI là ISO 8601.
  */
-// dot-2116: rows passthrough (mảng object rỗng) còn trần — 1 dòng null/số/chuỗi/mảng lồng ném vỡ cả danh sách
-// menu/ứng dụng, trong khi pagedRows (dot-2108/2114) và baseapi
-// sett/cis/or/pds/mobile (dot-2115) đã lọc dòng object thật. Dòng gốc
-// là entity object (List<SysModuleVO>/List<AuthAppVO> — HIS.BaseAPI
-// SystemController/SysUserController); lọc dòng rác, data không phải
-// mảng vẫn fail-closed như cũ, bản .nullable() giữ nguyên null.
-export const BaseApiRowsSchema = z
-  .array(z.unknown())
-  .transform((rows) =>
-    rows.filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    ),
-  );
+// dot-2239 (partial-fix191, đảo lọc lặng dot-2116/2118, mẫu
+// dot-2236/2237/2238): spec .NET trực tiếp HIS.BaseAPI —
+// GetMenuList BusResult<List<SysModuleVO>> (SystemController.cs:45),
+// GetAppMenuList cùng kiểu (cs:61), GetRegAppList
+// BusResult<List<AuthAppVO>> (cs:148, service
+// AppManageDmnService.cs:29-32 Adapt từ query zt="1", không nhánh
+// null), GetMediUsageList List<DrugUsageEntity> (cs:162),
+// GetDrugFormulationUsageList List<DrugFormulationUsageVO> (cs:174),
+// OrgList List<SysOrgVo> (OrgServiceController.cs:41),
+// GetsysDepartList List<SysDepartmentEntity> (cs:75),
+// GetSysUserPage rows List<SysUserVO> (SysUserController.cs:28).
+// baseApiTypedRows còn phục vụ catalog fetchCatalog (List<...> các
+// endpoint OrgService/SystemController cs:41-178 + GetItemDetailsList
+// List<SysItemExtendVO> cs:99, Items lồng) và /api/applications
+// GetRegAppList. Phần tử luôn là object entity/VO dựng từ query
+// service/Adapt, không bao giờ null/số/chuỗi/mảng/bool; field danh
+// tính bắt buộc theo rowSchema hiện có (DrugUsage yfId/yfCode/yfmc,
+// SysDepartment id, SysUserVO id/topOrganizeId/account, SysItem
+// type) còn catalog/SysOrgVo/DrugFormulationUsageVO mọi field
+// nullable/optional qua guard cũ nên dòng hợp lệ không trượt. Lọc
+// lặng biến payload lệch spec thành danh sách thiếu dòng giả thành
+// công. Nay fail-closed: dòng rác ném lỗi để caller hiện lỗi tường
+// minh (trang chủ/connection-status allSettled rejected, /api/menu
+// 502, route danh mục catalogError). Rỗng thật [] giữ nguyên,
+// .nullable()/.optional() ở caller (GetSysUserPage rows, fetchCatalog
+// null -> []) giữ nguyên; không siết tầng field ngoài rowSchema.
+export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
-// dot-2118: z.array(XSchema) strict còn trần ở BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc (DrugUsage
-// yfId/yfCode/yfmc, SysDepartment id, SysUserVO id/topOrganizeId/
-// account) ném vỡ cả danh sách, trong khi BaseApiRowsSchema
-// (dot-2116) đã lọc dòng rác cho passthrough và sett/cis/or/pds/
-// sample/mobile đã chốt typed rows ở dot-2117. Backend HIS.BaseAPI
-// trả List<DrugUsageEntity>/List<DrugFormulationUsageVO>
-// (SystemController.cs:162,174), List<SysOrgVo>/
-// List<SysDepartmentEntity> (OrgServiceController.cs:41,75) + rows
-// List<SysUserVO> (SysUserController.cs:28) — dòng hợp lệ giữ
-// nguyên output schema cũ (kể cả guard field dot-2077/2078),
-// dòng rác bị bỏ, không bịa danh tính; data không phải mảng vẫn
-// fail-closed, bản .nullable().optional() giữ null/undefined.
+// dot-2239: riêng menu, CẢ HAI endpoint base-web dùng đều trả
+// Data = list != null ? list.Adapt<List<SysModuleVO>>() : null với
+// code SUCCESS (SystemController.cs:52 GetMenuList, cs:72
+// GetAppMenuList) — service trả null/default khi 0 module hợp lệ /
+// vai trò không có module nào (SysConfigDmnService.cs:111,129,159
+// overload appId; cs:189,207,237 overload org), tức null là rỗng
+// thật theo spec, không phải lỗi. Trước đây null ném vỡ thành lỗi
+// giả; nay null -> [], dòng rác vẫn fail. GetRegAppList không có
+// nhánh null nên giữ mảng strict trên.
+export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
+  (rows) => rows ?? [],
+);
+
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    // Mảng có dòng mà 0 dòng hợp lệ = lệch schema, fail-closed
-    // như cũ thay vì rỗng giả (mẫu dot-2117).
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
@@ -212,7 +213,7 @@ export async function getMenuList(operator: SvcOperatorContext) {
     UserId: full.userId ?? operator.userId ?? undefined,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiRowsSchema, auth);
+  return baseApi().post('/api/system/GetMenuList', svcEnvelope(req, operator), BaseApiMenuRowsSchema, auth);
 }
 
 /**
@@ -234,5 +235,5 @@ export async function getAppMenuList(operator: { userId?: string | null; roleIdL
     UserId: operator.userId ?? undefined,
     ValidLimit: true,
   });
-  return baseApi().post('/api/system/GetAppMenuList', envelope({ ...req, MenuAppId: operator.menuAppId ?? baseApiAppId() }), BaseApiRowsSchema);
+  return baseApi().post('/api/system/GetAppMenuList', envelope({ ...req, MenuAppId: operator.menuAppId ?? baseApiAppId() }), BaseApiMenuRowsSchema);
 }
