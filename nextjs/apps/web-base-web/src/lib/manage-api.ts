@@ -161,30 +161,28 @@ const nullableNum = z
         : null,
   );
 
-// dot-2120: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc ném vỡ cả danh
-// sách, trong khi baseApiTypedRows (dot-2118) đã lọc dòng rác cho
-// BaseAPI (dot-2239 đã đảo BaseAPI sang fail-closed; typedRows
-// manage-api này là residual ngoài phạm vi, giữ nguyên lọc).
-// Spec backend các endpoint dùng helper này đều
-// List<Entity/VO>/IList/PageResponseRow<List<...>> (đối chiếu trực
-// tiếp controller/domain .NET, xem test dot2120) — dòng hợp lệ giữ
-// nguyên output schema cũ, dòng rác bị bỏ, không bịa danh tính;
-// data không phải mảng vẫn fail-closed, .nullable()/.optional()
-// giữ nguyên, mảng có dòng mà 0 dòng hợp lệ fail-closed thay vì
-// rỗng giả (mẫu dot-2117/dot-2119).
+// dot-2245 (partial-fix197, verify237, đảo lọc lặng dot-2120; mẫu
+// dot-2190 web-base-hosp + dot-2239 BaseAPI portal này): spec .NET
+// trực tiếp WebAPI.Manage — BaseDataController.cs:31
+// BusResult<List<SysChargeCategoryVO>>, cs:52 List<SysMedicineVVO>,
+// cs:73 PageResponseRow<List<SysMedicineVVO>>, cs:116
+// PageResponseRow<List<SysChargeItemVO>>; LISController.cs:97
+// List<HisDiagnoseEntity>; SysOrgController.cs:31
+// List<SysOrgIndexVo> (Adapt<List<...>> cs:38). Mọi controller:
+// service null → code FAIL (BaseData cs:40/61/82/125, LIS cs:101,
+// SysOrg cs:34) nên không nhánh SUCCESS+data null; service dựng
+// phần tử từ query/Adapt/FindAll (SysMedicineService.cs:40-41,
+// ChargeItemService.cs:17ff, LisHisDiagnoseDmnService.cs:14-17) —
+// phần tử luôn object entity/VO, không bao giờ
+// null/số/chuỗi/mảng/bool. Mọi field rowSchema hiện có đều
+// nullable/optional qua guard nullableStr/Num/Bool nên dòng hợp lệ
+// không trượt; không siết tầng field. Lọc lặng biến payload lệch
+// spec thành danh sách/trang thiếu dòng giả thành công. Nay
+// fail-closed z.array(rowSchema): dòng rác ném BAD_SCHEMA để route
+// BFF hiện lỗi tường minh; rỗng thật [] giữ nguyên,
+// .nullable()/.optional() ở caller (nếu có) giữ nguyên.
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 
 /** Nhóm thu phí — ep1-charge-category.json (57 dòng, SysChargeCategoryEntity/xt_sfdl). */
@@ -433,7 +431,7 @@ export async function getHisDiagnose(organizeId: string): Promise<HisDiagnose[]>
     typedRows(HisDiagnoseSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
+  return rows;
 }
 
 const DIAGNOSE_CACHE_TTL_MS = 60_000;
@@ -475,5 +473,5 @@ export type SysOrg = z.infer<typeof SysOrgSchema>;
 /** Danh sách cơ sở y tế từ 8016 (1 dòng probe dot-124). */
 export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
   const rows = await callManage('/api/SysOrg/GetOrgList', {}, typedRows(SysOrgSchema), organizeId);
-  return rows ?? [];
+  return rows;
 }
