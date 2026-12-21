@@ -25,14 +25,17 @@ import {
 // BusResultSchema bọc data .nullable().optional() nên cần thêm
 // requireWardBedRows chặn SUCCESS+null lọt qua ApiClient.
 describe('dot-2198 web-base-hosp ward-bed SUCCESS payload fail-closed (partial-fix151)', () => {
-  const area = { bqCode: '00000012', bqmc: 'Khu A' };
+  // dot-2223: dòng khu đủ field bắt buộc bqId/organizeId/zt.
+  const area = { bqId: 1, bqCode: '00000012', bqmc: 'Khu A', organizeId: 'org-1', py: null, zt: '1' };
   const relation = { ks: 'K01', ksmc: 'Khoa A', bq: '00000012', bqmc: 'Khu A' };
 
   it('schema typedRows không còn nullable: null/undefined/không-mảng bị chặn, []/dòng thật giữ', () => {
-    for (const [schema, row] of [
+    // dot-2223: khai kiểu chung (PatiArea có field bắt buộc).
+    const cases: Array<[Parameters<typeof baseApiTypedRows>[0], unknown]> = [
       [PatiAreaSchema, area],
       [WardDeptRelationSchema, relation],
-    ] as const) {
+    ];
+    for (const [schema, row] of cases) {
       const rows = baseApiTypedRows(schema);
       expect(rows.safeParse(null).success).toBe(false);
       expect(rows.safeParse(undefined).success).toBe(false);

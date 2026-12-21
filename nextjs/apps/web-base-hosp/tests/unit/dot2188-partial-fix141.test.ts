@@ -46,10 +46,21 @@ describe('dot-2188 web-base-hosp baseapi fail-closed (partial-fix141)', () => {
     // dot-2198 ward-bed + dot-2200 catalog bỏ .nullable() vì
     // SUCCESS luôn là List (rỗng thật []), null fail-closed.
     expect(baseApiTypedRows(DepartSchema).safeParse(null).success).toBe(false);
-    for (const schema of [DepartSchema, PatiAreaSchema, WardDeptRelationSchema]) {
+    // dot-2223: khai kiểu chung vì PatiArea nay có field bắt buộc,
+    // union schema không còn suy được T chung cho baseApiTypedRows.
+    const schemas: Array<Parameters<typeof baseApiTypedRows>[0]> = [
+      DepartSchema, PatiAreaSchema, WardDeptRelationSchema,
+    ];
+    for (const schema of schemas) {
       const rows = baseApiTypedRows(schema);
       expect(rows.parse([])).toEqual([]);
-      expect(rows.parse([{}])).toHaveLength(1);
+      // dot-2223: PatiArea {} thiếu bqId/organizeId/zt bắt buộc
+      // theo spec -> fail; Depart/WardDeptRelation {} vẫn hợp lệ.
+      if (schema === PatiAreaSchema) {
+        expect(rows.safeParse([{}]).success).toBe(false);
+      } else {
+        expect(rows.parse([{}])).toHaveLength(1);
+      }
       for (const bad of [[null], [5], ['x'], [[1]], [{}, null]]) {
         expect(rows.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
       }

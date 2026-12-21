@@ -13,26 +13,50 @@ import { z } from 'zod';
  */
 
 // ---------------------------------------------------------------------------
-// Schemas — khớp đúng field response thật đã probe (mọi field nullable/optional,
-// `.passthrough()`; vendor có thể trả null ở bất kỳ cột nào).
+// Schemas — khớp đúng field response thật đã probe (`.passthrough()`).
+// dot-2223 (verify215 partial-fix175, đóng residual field-level
+// optStr/optNum/looseStr của cụm ward-bed BaseAPI; tiền lệ dot-2221
+// notice): đối chiếu spec .NET trực tiếp —
+// - GetsysPatiAreaList (OrgServiceController.cs:91-98) ->
+//   BusResult<List<SysWardVEntity>>; SysWardDmnService.GetbqList
+//   lọc `zt == "1" && OrganizeId == orgId` (orgId không trắng do
+//   controller chặn trước), SysWardVEntity: int bqId (PK ở
+//   SysWardEntity/xt_bq) non-nullable, string bqCode/bqmc/
+//   OrganizeId (JSON camelCase organizeId)/py/zt, không [Required]
+//   cho bqCode/bqmc/py và view V_S_xt_bq có thể null các cột đó
+//   (fixture probe py null) -> bqId/organizeId/zt reqInt/reqStr,
+//   còn lại chuỗi-nullable strict kiểu.
+// - GetsysWardDeptRelation (OrgServiceController.cs:155-162) ->
+//   List<SysDepartmentWardRelationVO> (mọi field string);
+//   GetWardbyDept SQL chỉ select a.bqCode bq, a.bqmc, c.Code ks,
+//   c.Name ksmc với LEFT JOIN Sys_DepartmentWardRelation +
+//   Sys_Department -> ks/ksmc null hợp lệ khi khu chưa gắn khoa,
+//   kspy/bqpy không được select -> luôn null/thiếu hợp lệ,
+//   bq/bqmc lấy từ xt_bq không có [Required]/NOT NULL chứng minh
+//   được -> mọi field chuỗi-nullable strict kiểu, null/thiếu/
+//   trắng giữ nguyên.
+// Trước đây các field trên qua optStr/optNum/looseStr: số ở field
+// string bị ép thành chuỗi giả, bool/number/null ở zt được giữ,
+// bqId lẻ/chuỗi-số/thiếu bị nuốt thành null — BFF khu-benh/
+// khu-theo-khoa trả 200 dòng thiếu định danh/trạng thái giả. Nay
+// sai kiểu/thiếu field bắt buộc fail-closed ở schema (ApiClient
+// ném -> route trả 502 tường minh); [] rỗng thật giữ nguyên
+// (dot-2198 requireWardBedRows).
+// Residual giữ nguyên có chủ đích: InHosPatientRowSchema (Sett.API
+// PatientAnonService SQL thô -> Dictionary, kiểu cột xb/zybz/...
+// không có entity chứng minh, chỉ có fixture probe chuỗi) vẫn
+// optStr/optNum; envelope Sett msg/sub_* ở ward-bed.ts vẫn
+// wardBedOptStr.
 // ---------------------------------------------------------------------------
 
-// dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
-// thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
-// hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
-const looseStr = z
-  .unknown()
-  .optional()
-  .transform(
-    (v): string | number | boolean | null | undefined =>
-      v === undefined ||
-      v === null ||
-      typeof v === 'string' ||
-      typeof v === 'boolean' ||
-      (typeof v === 'number' && Number.isFinite(v))
-        ? (v as string | number | boolean | null | undefined)
-        : null,
-  );
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+const reqInt = z.number().int().min(-2147483648).max(2147483647);
+// Chuỗi nullable đúng kiểu .NET string: null/thiếu/trắng giữ
+// nguyên, sai kiểu (số/bool/object/mảng) fail-closed thay vì ép
+// chuỗi giả hoặc nuốt thành null.
+const nullableStr = z.string().nullable().optional();
 // dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
 // hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
 // ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
@@ -64,12 +88,12 @@ const optNum = z
 /** 1 khu bệnh — GetsysPatiAreaList, 3 dòng probe. */
 export const PatiAreaSchema = z
   .object({
-    bqId: optNum,
-    bqCode: wardBedOptStr,
-    bqmc: wardBedOptStr,
-    organizeId: wardBedOptStr,
-    py: wardBedOptStr,
-    zt: looseStr,
+    bqId: reqInt,
+    bqCode: nullableStr,
+    bqmc: nullableStr,
+    organizeId: reqStr,
+    py: nullableStr,
+    zt: reqStr,
   })
   .passthrough();
 export type PatiArea = z.infer<typeof PatiAreaSchema>;
@@ -77,12 +101,12 @@ export type PatiArea = z.infer<typeof PatiAreaSchema>;
 /** 1 quan hệ khoa–khu — GetsysWardDeptRelation, 4 dòng probe. */
 export const WardDeptRelationSchema = z
   .object({
-    ks: wardBedOptStr,
-    ksmc: wardBedOptStr,
-    kspy: wardBedOptStr,
-    bq: wardBedOptStr,
-    bqmc: wardBedOptStr,
-    bqpy: wardBedOptStr,
+    ks: nullableStr,
+    ksmc: nullableStr,
+    kspy: nullableStr,
+    bq: nullableStr,
+    bqmc: nullableStr,
+    bqpy: nullableStr,
   })
   .passthrough();
 export type WardDeptRelation = z.infer<typeof WardDeptRelationSchema>;
