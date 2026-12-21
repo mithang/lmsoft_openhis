@@ -116,11 +116,16 @@ describe('dot-1527 trùng exact organizeId fail-closed', () => {
     const menu = read('app/api/menu/route.ts');
     const choose = read('app/chon-co-so/page.tsx');
     const sheet = read('app/sinh-hieu/page.tsx');
+    expect(menu).toContain('resolveSessionOrgName(orgs, operator)');
     for (const src of [menu, choose]) {
-      expect(src).toContain('resolveSessionOrgName(orgs, operator)');
       expect(src).not.toContain('orgs[0]');
     }
-    expect(choose).toContain("orgName ?? '—'");
+    // dot-2231: chon-co-so qua resolveOrgChooseState ủy quyền khớp
+    // cho resolver chung; tên chưa xác định nói rõ thay vì '—' trơ.
+    expect(choose).toContain(
+      'resolveOrgChooseState(orgResult.orgs, operator, orgResult.loadError)',
+    );
+    expect(choose).toContain("orgName ?? '— (chưa xác định được từ dữ liệu trả về)'");
     expect(sheet).toContain("sheetOrg.reason === 'org-ambiguous'");
     expect(sheet).toContain('trùng mã tổ chức gốc');
   });
