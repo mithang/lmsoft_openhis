@@ -104,7 +104,9 @@ export function UserDetailClient({ account }: { account: string }) {
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
         // dot-2108: như web-or dot-2107 — error ''/trắng/object chặn fallback HTTP.
-        if (!r.ok || !body?.ok) throw new Error(errorText(`Không tải được vai trò (HTTP ${r.status})`, body?.error));
+        // dot-2135: guard chặt như nhánh hồ sơ trên — ok:'false'/1
+        // (truthy) không được qua như thành công; BFF trả ok boolean.
+        if (!r.ok || body?.ok !== true) throw new Error(errorText(`Không tải được vai trò (HTTP ${r.status})`, body?.error));
         // BFF đã lọc checkstate>0 thành HeldRole[] (parseHeldRoles phía
         // server); client chỉ nhận dòng đúng shape, không bịa vai trò.
         const data = Array.isArray(body.data)
