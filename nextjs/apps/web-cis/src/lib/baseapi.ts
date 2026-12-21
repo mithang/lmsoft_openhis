@@ -134,11 +134,36 @@ export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
 // sai kiểu fail); [] rỗng thật giữ nguyên, zt='0' hợp lệ vì
 // service không lọc zt. Đường catalog DepartSchema (catalog.ts)
 // residual riêng vòng này, đã siết field-level ở dot-2316.
+// dot-2322 (partial-fix274, verify314; đóng residual đường svc
+// dot-2306 để lại, đồng bộ catalog DepartSchema dot-2316 cùng
+// portal, mẫu web-base-hosp dot-2320 + web-base-web dot-2321):
+// đối chiếu lại trực tiếp .NET — controller
+// OrgServiceController.cs:74-83 OrganizeId trắng -> FAIL, còn
+// lại SUCCESS vô điều kiện Data=List<SysDepartmentEntity> đầy
+// đủ 20 field; SysDepartmentDmnService.cs:22-25 FindAllWithAttr
+// không lọc zt/OrganizeId. Entity Center SysDepartmentEntity.cs:
+// CreatorCode String non-nullable (cs:61), CreateTime DateTime
+// non-nullable (cs:66) — hai field dot-2306 chưa khai nên
+// passthrough không validate, dòng thiếu/trắng vẫn qua thành
+// số khoa giả; LastModifyTime DateTime? (cs:71),
+// LastModifierCode String (cs:76), px Int32? (cs:81), iscz
+// String (cs:101), ybksbm2 String (cs:106) cũng chưa khai.
+// Probe Sys_Department 18 dòng (kế thừa dot-2315..2321):
+// CreatorCode/CreateTime cột NOT NULL null/trắng 0/18; cột YES
+// nullable px/iscz/ybksbm2 null 18/18,
+// LastModifyTime/LastModifierCode null 7/18. Nay
+// creatorCode/createTime deptReqStr (thiếu/null/trắng/sai kiểu
+// fail-closed), lastModifyTime/lastModifierCode/iscz/ybksbm2
+// deptStrictNullableStr + px deptNullableInt (null/thiếu/trắng
+// giữ, sai kiểu fail) — khai đủ 20/20 field entity; [] rỗng
+// thật, zt='0', nullable null giữ nguyên, caller
+// allSettled/.length semantics không đổi.
 const deptReqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'field khoa bắt buộc không được trắng');
 const deptReqInt = z.number().int().min(-2147483648).max(2147483647);
 const deptStrictNullableStr = z.string().nullable().optional();
+const deptNullableInt = deptReqInt.nullable().optional();
 export const SysDepartmentRowsSchema = baseApiTypedRows(
   SysDepartmentSchema.extend({
     id: deptReqStr,
@@ -149,11 +174,18 @@ export const SysDepartmentRowsSchema = baseApiTypedRows(
     zt: deptReqStr,
     mzzybz: deptReqInt,
     yjbz: z.boolean(),
+    creatorCode: deptReqStr,
+    createTime: deptReqStr,
     parentId: deptStrictNullableStr,
     py: deptStrictNullableStr,
     ybksbm: deptStrictNullableStr,
     zxks: deptStrictNullableStr,
     zlks: deptStrictNullableStr,
+    lastModifyTime: deptStrictNullableStr,
+    lastModifierCode: deptStrictNullableStr,
+    iscz: deptStrictNullableStr,
+    ybksbm2: deptStrictNullableStr,
+    px: deptNullableInt,
   }),
 );
 export const SysUserVORowsSchema = baseApiTypedRows(SysUserVOSchema);
