@@ -77,13 +77,14 @@ describe('dot-2286 mobile base-api rows fail-closed (partial-fix238)', () => {
       src.indexOf('export async function probeOrgList'),
       src.indexOf('export async function probeDepartList'),
     );
-    expect(orgFn).toContain('BaseApiRowsSchema');
+    // dot-2334: org/depart nay schema typed fail-closed riêng.
+    expect(orgFn).toContain('SysOrgVoRowsSchema');
     expect(orgFn).not.toContain('Menu');
     const departFn = src.slice(
       src.indexOf('export async function probeDepartList'),
       src.indexOf('export async function probeSysUserPage'),
     );
-    expect(departFn).toContain('BaseApiRowsSchema');
+    expect(departFn).toContain('SysDepartmentRowsSchema');
     expect(departFn).not.toContain('Menu');
     expect(src).toContain('export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));');
     expect(src).toContain('return z.array(rowSchema);');
