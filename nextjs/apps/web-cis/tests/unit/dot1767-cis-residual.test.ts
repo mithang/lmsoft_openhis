@@ -50,11 +50,14 @@ describe('dot-1767 looseStr/nullableStr object không vỡ danh sách', () => {
 
 describe('dot-1767 total/DRG schema', () => {
   it('total qua safeCount, không Number(trim) hex/khoa học', () => {
+    // dot-2208: baseapi getSysUserPage bỏ nốt safeCount total,
+    // schema int chặt + sysUserPageResult fail-closed như users.ts.
     expect(src('lib/baseapi.ts')).toContain(
-      'total: z.unknown().refine((v) => v !== undefined).transform((v) => safeCount(v))',
+      'total: z.number().refine((v) => Number.isSafeInteger(v) && v >= 0),',
     );
+    expect(src('lib/baseapi.ts')).not.toContain('safeCount(');
     // dot-2197: users.ts bỏ safeCount total, schema int chặt +
-    // sysUserUpstreamRows fail-closed (baseapi còn residual riêng).
+    // sysUserUpstreamRows fail-closed.
     expect(src('lib/users.ts')).toContain('sysUserUpstreamRows(page, offset, limit)');
     expect(src('lib/users.ts')).not.toContain('safeCount(');
     expect(src('lib/baseapi.ts')).not.toContain('Number(v.trim())');
