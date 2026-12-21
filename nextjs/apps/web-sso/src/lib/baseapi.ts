@@ -67,12 +67,43 @@ import { normalizeMenuNode, normalizeSysUser, type MenuNode, type SysUserRow } f
 // null/default khi 0 module/vai trò không có module —
 // SysConfigDmnService.cs:81-83,109-111,157-159,187-189,235-237)
 // nên riêng menu nullable -> [] (rỗng thật); RegApp null/thiếu là
-// lệch spec, mảng bắt buộc. Schema record này nay chỉ còn
-// GetRegAppList (AuthAppVO, normalizeRegApp giữ guard field);
-// menu siết field-level ở SysModuleRowSchema dot-2345 dưới.
-// GetSysUserPage không còn dùng schema này — xem
+// lệch spec, mảng bắt buộc. Menu siết field-level ở
+// SysModuleRowSchema dot-2345 dưới; GetSysUserPage xem
 // SysUserSvcPageSchema dưới (field-level + slice invariant).
-export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
+// dot-2359 (verify351 partial-fix311, residual cuối họ
+// GetRegAppList sau 10 portal dot-2348/2350-2358): RegApp còn
+// record lỏng — normalizeRegApp chỉ làm trắng field hỏng nên
+// dòng {}/thiếu danh tính thành ứng dụng giả trắng ở trang chủ/
+// connection-status (số đếm), /api/apps, /quan-tri/ung-dung
+// (AppsClient đọc appName/appId/authId/authType), /sso-index
+// (link từ domain/host), /quan-tri/menu/dong-bo. Spec .NET trực
+// tiếp: SystemController.cs:147-152 SUCCESS vô điều kiện
+// Data=data không nhánh null; AppManageDmnService.cs:29-33
+// GetByWhere(zt='1') Adapt<List<AuthAppVO>> -> rỗng thật [],
+// Data=null không genuine. AuthAppVO 6 field: AuthId/AppId/
+// AppName/Domain string? Nullable:False; Host string?
+// Nullable:True; AuthType int? Nullable:True. Probe read-only
+// kế thừa Sys_Auth_App 12 dòng zt='1': AuthId/AppId/AppName
+// null/trắng 0/12, Domain trắng thật 8/12, Host trắng 12/12,
+// AuthType 1..2 -> authId/appId/appName reqStr non-blank,
+// domain string bắt buộc có mặt (trắng giữ, thiếu/null/sai
+// kiểu fail-closed), host strictNullable, authType Int32
+// nullable không siết enum, passthrough. Đường manage-api
+// getAppDetail (ApplicationQuery PascalCase) riêng, không chạm.
+const regAppReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field ứng dụng bắt buộc không được trắng');
+export const AuthAppRowSchema = z
+  .object({
+    authId: regAppReqStr,
+    appId: regAppReqStr,
+    appName: regAppReqStr,
+    domain: z.string(),
+    host: z.string().nullable().optional(),
+    authType: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+  })
+  .passthrough();
+export const BaseApiRegAppRowsSchema = z.array(AuthAppRowSchema);
 
 // dot-2283: riêng menu, cả ba endpoint web-sso dùng đều trả
 // Data = list != null ? list.Adapt<List<SysModuleVO>>() : null với
@@ -104,8 +135,8 @@ export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 // strictNullable (null/thiếu/trắng giữ, sai kiểu fail), px
 // Int32 nullable, passthrough. [] rỗng thật giữ nguyên, đường
 // 401/FAIL không đổi; reject hiện lỗi tường minh qua
-// allSettled/route, không vỡ trang. BaseApiRowsSchema trên
-// giữ nguyên cho GetRegAppList (AuthAppVO khác shape).
+// allSettled/route, không vỡ trang. GetRegAppList siết typed
+// riêng ở AuthAppRowSchema dot-2359 trên (AuthAppVO khác shape).
 const menuReqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'field menu bắt buộc không được trắng');
@@ -560,15 +591,16 @@ export async function getMenuListbyAppId(
  *   lọc zt=1 ở server (`GetByWhere(p => p.zt == "1")`) nên mọi dòng trả về
  *   đều là ứng dụng đang hoạt động; UI hiển thị đúng trạng thái đó, không bịa
  *   thêm cột zt.
- * - dot-2283: không nhánh Data=null (spec ở BaseApiRowsSchema) nên
- *   giữ schema mảng bắt buộc — null kèm SUCCESS fail-closed.
+ * - dot-2283: không nhánh Data=null nên giữ schema mảng bắt
+ *   buộc — null kèm SUCCESS fail-closed. dot-2359: khóa
+ *   BaseApiRegAppRowsSchema typed 6/6 (spec ở AuthAppRowSchema).
  */
 export async function getRegAppList(operator: OperatorModel): Promise<RegApp[]> {
   const token = await getUserToken(operator);
   const raw = await baseApi().post(
     '/api/system/GetRegAppList',
     envelope('', BFF_APP_ID),
-    BaseApiRowsSchema,
+    BaseApiRegAppRowsSchema,
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return raw.map(normalizeRegApp);
