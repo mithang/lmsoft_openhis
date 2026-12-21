@@ -225,28 +225,37 @@ export const PharmacyDeptSchema = z
 export type PharmacyDept = z.infer<typeof PharmacyDeptSchema>;
 
 
-// dot-2119: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi
-// baseApiTypedRows (dot-2117) đã lọc dòng rác cho BaseAPI
-// (dot-2241 đã đảo BaseAPI sang fail-closed; typedRows pds-api
-// này là residual ngoài BaseAPI, giữ nguyên lọc). Spec
-// backend các endpoint dưới đều List<Entity/VO> (xem comment từng
-// chỗ gọi) — dòng hợp lệ giữ nguyên output schema cũ, dòng rác bị
-// bỏ, không bịa danh tính; data không phải mảng vẫn fail-closed,
-// .nullable()/.optional() giữ nguyên, mảng có dòng mà 0 dòng hợp
-// lệ fail-closed thay vì rỗng giả.
+// dot-2244 (partial-fix196, đảo lọc lặng dot-2119, mẫu
+// dot-2236..2243 nhưng đối chiếu caller web-pds trực tiếp):
+// spec .NET — Medicine: GetMedicineList
+// BusResult<List<SysMedicineVVO>> (BaseDataController.cs:52,
+// service SysMedicineService.cs:20,41 Adapt từ query zt="1";
+// itemData null -> FAIL cs:60-63 nên SUCCESS không null),
+// GetMedicinePage BusResult<PageResponseRow<List<SysMedicineVVO>>>
+// (cs:73, service cs:48,69; PageResponseRow.rows là T? nullable
+// PageResponse.cs:15 nên .nullable().optional() ở caller giữ
+// nguyên). Stock: Stock/query (StockController.cs:46,52) ->
+// StockQueryResponseDTO.drugStockInfos List<DrugStockInfo>
+// (StockQueryResponseDTO.cs:13); app khởi tạo List rỗng rồi
+// AddRange SelectStock/FindList (DrugStorageApp.cs:168-182,
+// DrugStoragePartDmnService.cs:367,386), riêng yplist null/rỗng
+// trả data null (DrugStorageApp.cs:170) nên
+// .nullable().optional() giữ nguyên. PharmacyDept:
+// EmpowermentPharmacyDepartmentQuery
+// (PharmacyDepartmentController.cs:174,180) ->
+// List<SysPharmacyDepartmentVEntity> qua FindList
+// (SysPharmacyDepartmentDmnService.cs:27,44), rỗng thật [] khi
+// thuốc chưa ủy quyền dược nào. Phần tử luôn là object
+// entity/VO/DTO dựng từ query/Adapt/FindList, không bao giờ
+// null/số/chuỗi/mảng/bool. Lọc lặng biến payload lệch spec
+// thành danh sách thiếu dòng giả thành công. Nay fail-closed:
+// dòng rác ném lỗi để caller hiện lỗi tường minh. Rỗng thật []
+// giữ nguyên; không siết tầng field ngoài rowSchema hiện có
+// (mọi field nullable/optional qua guard dot-2075 — object
+// rỗng/all-null vẫn qua, siết danh tính là round field-level
+// riêng cần probe live, ghi residual ở report dot-2244).
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 
 /** Response Stock/query: { drugStockInfos: [...] } hoặc data null (yplist rỗng — ep2). */
