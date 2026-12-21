@@ -104,7 +104,8 @@ import type { OperatorModel } from '@his-next/shared-types';
 // qua LEFT JOIN (cs:57) nên null hợp lệ, OrganizeName gán
 // orgName có thể null (cs:74-77) — giữ guard nullableStr/
 // nullableBoolFlag của SysUserVOSchema nguyên trạng.
-export const BaseApiRowsSchema = z.array(z.record(z.unknown()));
+// (dot-2349: record lỏng BaseApiRowsSchema đã gỡ hẳn khi caller
+// cuối GetItemDetailsList khóa schema typed — xem dưới.)
 
 // dot-2347 (verify339 partial-fix299, đóng residual verify338;
 // họ menu mobile dot-2335..web-sample dot-2346): hai caller
@@ -193,6 +194,55 @@ export const AuthAppRowSchema = z
   })
   .passthrough();
 export const BaseApiRegAppRowsSchema = z.array(AuthAppRowSchema);
+
+// dot-2349 (verify341 partial-fix301, đóng residual verify340):
+// GetItemDetailsList còn record lỏng cuối cùng — caller
+// fetchItemDetailsGroups (JWT dịch vụ dot-160, org session),
+// consumer cqfs/RelativeType qua extract* lọc lặng nhóm/mục
+// thiếu Code/Name/zt nên payload lệch spec thành dictionary
+// thiếu/rỗng giả 200, FE ghi "chưa xác minh" oan. Spec trực
+// tiếp: SystemController.cs GetItemDetailsListAsync cs:97-107
+// OrganizeId trắng -> FAIL, còn lại SUCCESS Data=list;
+// SysConfigDmnService.GetItemDetailsList cs:256-275 itemdata
+// SysItemsEntity zt='1', itemdetaildata SysItemsDetailEntity
+// zt='1' + OrganizeId in {'*',orgId}, projection
+// {Type=k.Code, Items=(...{Name,Code,zt}).ToList()}.ToList()
+// .Adapt<List<SysItemExtendVO>> -> rỗng thật [], Data=null
+// KHÔNG genuine empty, Items luôn mảng (nhóm 0 mục = []).
+// SysItemExtendVO Type string non-nullable, Items
+// List<SysItemDetailVO>? (service luôn gán List);
+// SysItemDetailVO Name/Code/zt string? chỉ là kiểu chứa.
+// Entity nguồn: SysItemsEntity.Code [Required] string
+// Nullable:False, SysItemsDetailEntity Name/Code [Required]
+// string Nullable:False, zt IEntity [Required] + lọc zt='1'.
+// Probe SELECT read-only 2026-12-22 NewtouchHIS_Base.dbo:
+// Sys_Items 73 dòng/72 zt='1', Code null/trắng 0/72, 6 Code
+// trailing-space (khóa hệ thống, giữ nguyên văn — reqStr chỉ
+// chặn trắng toàn bộ, không trim giá trị), cột Code/Name/zt
+// NOT NULL; Sys_ItemsDetail 507/460 zt='1', Name/Code/zt
+// null/trắng 0/460, cột Name/Code/zt NOT NULL, 3 nhóm zt='1'
+// không mục nào (items [] thật). Nay type/name/code/zt
+// reqStr non-blank (zt không siết literal '1' — mẫu dot-2229,
+// extract giữ lọc zt), items mảng bắt buộc, passthrough.
+// Reject ném BAD_SCHEMA -> route dictionary 502 sẵn có, FE
+// giữ mã gốc; 401 session/upstream giữ nguyên.
+const itemDetailsReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field từ điển bắt buộc không được trắng');
+export const SysItemDetailRowSchema = z
+  .object({
+    name: itemDetailsReqStr,
+    code: itemDetailsReqStr,
+    zt: itemDetailsReqStr,
+  })
+  .passthrough();
+export const SysItemExtendRowSchema = z
+  .object({
+    type: itemDetailsReqStr,
+    items: z.array(SysItemDetailRowSchema),
+  })
+  .passthrough();
+export const BaseApiItemDetailsRowsSchema = z.array(SysItemExtendRowSchema);
 
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
@@ -534,7 +584,7 @@ export async function getRegAppList(operator?: SvcOperatorContext | null) {
 // oan moi ma) — nay bo, schema mang bat buoc nem BAD_SCHEMA ->
 // route dictionary tra 502 san co, FE giu ma goc. Rong that []
 // giu nguyen; khong siet field-level trong dong (extract* giu
-// guard cu).
+// guard cu) — field-level GetItemDetailsList da siet o dot-2349.
 /**
  * dot-1418: dictionary SysItem Type='cqfs' thật cho nhãn cyfs (residual
  * dot-1403). BaseAPI `POST api/system/GetItemDetailsList` đã có sẵn
@@ -610,14 +660,20 @@ export async function getDepartmentDictionary(
   return extractDepartmentItems(rows, orgs);
 }
 
-/** Nhóm dictionary SysItem thô từ GetItemDetailsList (org session, không fallback demo). */
+/**
+ * Nhóm dictionary SysItem từ GetItemDetailsList (org session,
+ * không fallback demo). dot-2349: schema typed field-level
+ * BaseApiItemDetailsRowsSchema thay record lỏng — payload lệch
+ * spec ném BAD_SCHEMA -> route dictionary 502, không còn
+ * dictionary thiếu/rỗng giả qua extract*.
+ */
 async function fetchItemDetailsGroups(organizeId: string) {
   const org = organizeId.trim();
   if (!org) throw new Error('Phiên đăng nhập thiếu mã tổ chức');
   return baseApi().post(
     '/api/system/GetItemDetailsList',
     { AppId: 'His.NextJS', OrganizeId: org, Timestamp: formatDotNetTimestamp() },
-    BaseApiRowsSchema,
+    BaseApiItemDetailsRowsSchema,
     await svcAuth({ topOrganizeId: org }),
   );
 }
