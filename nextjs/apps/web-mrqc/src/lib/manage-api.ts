@@ -172,6 +172,30 @@ const nullableStrNum = z
       : null,
   );
 
+// dot-2120: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
+// null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc ném vỡ cả danh
+// sách, trong khi baseApiTypedRows (dot-2118) đã lọc dòng rác cho
+// BaseAPI. Spec backend các endpoint dùng helper này đều
+// List<Entity/VO>/IList/PageResponseRow<List<...>> (đối chiếu trực
+// tiếp controller/domain .NET, xem test dot2120) — dòng hợp lệ giữ
+// nguyên output schema cũ, dòng rác bị bỏ, không bịa danh tính;
+// data không phải mảng vẫn fail-closed, .nullable()/.optional()
+// giữ nguyên, mảng có dòng mà 0 dòng hợp lệ fail-closed thay vì
+// rỗng giả (mẫu dot-2117/dot-2119).
+export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return z.array(z.unknown()).transform((rows, ctx): T[] => {
+    const valid = rows.flatMap((r) => {
+      const parsed = rowSchema.safeParse(r);
+      return parsed.success ? [parsed.data] : [];
+    });
+    if (rows.length > 0 && valid.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
+      return z.NEVER;
+    }
+    return valid;
+  });
+}
+
 /** #1 — DS bệnh nhân trung tâm (ep1-patinfo.json, 1 dòng demo). */
 export const CenterPatientSchema = z
   .object({
@@ -281,7 +305,7 @@ export const BllxTreeRecordSchema = z
   })
   .passthrough();
 export type BllxTreeRecord = z.infer<typeof BllxTreeRecordSchema>;
-export const BllxTreeDataSchema = z.object({ bllxmbRecord: z.array(BllxTreeRecordSchema) }).passthrough();
+export const BllxTreeDataSchema = z.object({ bllxmbRecord: typedRows(BllxTreeRecordSchema) }).passthrough();
 
 /**
  * #8 (dot-64) — Loại bệnh án (ep1-bllx.json, bllxRecord 6 dòng: bl_bllx zt=1).
@@ -298,7 +322,7 @@ export const BllxRecordSchema = z
   })
   .passthrough();
 export type BllxRecord = z.infer<typeof BllxRecordSchema>;
-export const BllxDataSchema = z.object({ bllxRecord: z.array(BllxRecordSchema) }).passthrough();
+export const BllxDataSchema = z.object({ bllxRecord: typedRows(BllxRecordSchema) }).passthrough();
 
 /**
  * #9 (dot-64) — Mẫu bệnh án (ep2-blmb.json, blmbRecord 14 dòng: bl_mblb zt=1).
@@ -318,7 +342,7 @@ export const BlmbRecordSchema = z
   })
   .passthrough();
 export type BlmbRecord = z.infer<typeof BlmbRecordSchema>;
-export const BlmbDataSchema = z.object({ blmbRecord: z.array(BlmbRecordSchema) }).passthrough();
+export const BlmbDataSchema = z.object({ blmbRecord: typedRows(BlmbRecordSchema) }).passthrough();
 
 // ---------------------------------------------------------------------------
 // 7 hàm đọc — mỗi hàm = 1 endpoint probe PASS. Param mặc định lấy từ probe.
@@ -333,15 +357,15 @@ export interface CenterPatientQuery {
 
 export async function getCenterPatients(q: CenterPatientQuery, organizeId: string): Promise<CenterPatient[]> {
   // dot-1361: strip field kỹ thuật/credential thừa; Sfzh/HealthCardNo giữ nguyên (cột tường minh).
-  return stripPayload(await callManage('/api/MedicalBl/MedicalCenterPatInfo', q, z.array(CenterPatientSchema), organizeId));
+  return stripPayload(await callManage('/api/MedicalBl/MedicalCenterPatInfo', q, typedRows(CenterPatientSchema), organizeId));
 }
 
 export async function getCenterDiaglist(zyh: string, organizeId: string): Promise<CenterDiag[]> {
-  return stripPayload(await callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh }, z.array(CenterDiagSchema), organizeId));
+  return stripPayload(await callManage('/api/MedicalBl/MedicalCenterDiaglist', { zyh }, typedRows(CenterDiagSchema), organizeId));
 }
 
 export async function getCenterBlwsTree(zyh: string, organizeId: string): Promise<CenterBlwsNode[]> {
-  return stripPayload(await callManage('/api/MedicalBl/MedicalCenterBlwsTree', { zyh }, z.array(CenterBlwsNodeSchema), organizeId));
+  return stripPayload(await callManage('/api/MedicalBl/MedicalCenterBlwsTree', { zyh }, typedRows(CenterBlwsNodeSchema), organizeId));
 }
 
 export async function getDoctorAdviceRecord(
@@ -353,7 +377,7 @@ export async function getDoctorAdviceRecord(
     await callManage(
       '/api/MedicalDoctorsAdvice/GetDoctorAdviceRecore',
       { zyh, yzlx },
-      z.array(DoctorAdviceSchema),
+      typedRows(DoctorAdviceSchema),
       organizeId,
     ),
   );
@@ -519,7 +543,7 @@ export async function getNoticeWaitProc(organizeId: string): Promise<MsgNoticeQu
   const data = await callManage(
     '/api/NoticeJob/NoticeImmediatelyWaitProc',
     '',
-    z.array(MsgNoticeQueueSchema).nullable(),
+    typedRows(MsgNoticeQueueSchema).nullable(),
     organizeId,
   );
   // AppId/CreatorCode là cột tường minh ở chi tiết NoticeTabs — giữ; OrganizeId/LastModifierCode strip.
@@ -540,7 +564,7 @@ export async function getNoticeUnReadProc(organizeId: string): Promise<MsgNotice
   const data = await callManage(
     '/api/NoticeJob/NoticeUnReadProc',
     '',
-    z.array(MsgNoticeQueueSchema).nullable(),
+    typedRows(MsgNoticeQueueSchema).nullable(),
     organizeId,
   );
   // dot-1375: strip trong chuỗi ContentData như getNoticeWaitProc.
@@ -590,7 +614,7 @@ export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]
   const data = await callManage(
     '/api/MsgQueue/GetNoticeGroup',
     {},
-    z.array(NoticeGroupSchema).nullable(),
+    typedRows(NoticeGroupSchema).nullable(),
     organizeId,
   );
   // AppId/CreatorCode là cột tường minh ở NoticeGroups — giữ.
@@ -638,7 +662,7 @@ export async function getInspectionExamination(q: InspectionExamQuery, organizeI
   const data = await callManage(
     '/api/MedicalDoctorsAdvice/GetInspectionExaminationRecore',
     q,
-    z.array(InspectionExamSchema).nullable(),
+    typedRows(InspectionExamSchema).nullable(),
     organizeId,
   );
   return stripPayload(data ?? []);
@@ -670,7 +694,7 @@ export async function getSentNotices(
     const data = await callManage(
       '/api/MsgQueue/NoticeQuery',
       { NoticeStu: status === '' ? null : Number(status), ksrq, jsrq },
-      z.array(SentNoticeSchema).nullable(),
+      typedRows(SentNoticeSchema).nullable(),
       organizeId,
       MRQC_APP_ID,
     );
@@ -760,7 +784,7 @@ export async function sendQcNotice(
     const existing = await callManage(
       '/api/MsgQueue/GetNoticeGroup',
       { GroupTag: group.GroupTag },
-      z.array(NoticeGroupSchema).nullable(),
+      typedRows(NoticeGroupSchema).nullable(),
       organizeId,
       MRQC_APP_ID,
     );
@@ -808,6 +832,6 @@ export type HisDoctor = z.infer<typeof HisDoctorSchema>;
 
 /** Danh sách bác sĩ (không tham số, không lọc tổ chức — đúng gốc Manage). */
 export async function getHisDoctors(organizeId: string): Promise<HisDoctor[]> {
-  const data = await callManage('/api/lis/HisDoctorQuery', '', z.array(HisDoctorSchema).nullable(), organizeId);
+  const data = await callManage('/api/lis/HisDoctorQuery', '', typedRows(HisDoctorSchema).nullable(), organizeId);
   return stripPayload(data ?? []);
 }

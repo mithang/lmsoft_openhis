@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ApiError } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
-import { baseApi } from './baseapi';
+import { baseApi, baseApiTypedRows } from './baseapi';
 import { getSession, SESSION_COOKIE } from './session';
 import { getAppToken } from './ward-bed';
 
@@ -264,7 +264,7 @@ export async function fetchCatalog<T>(
   const rows = await baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    z.array(rowSchema).nullable(),
+    baseApiTypedRows(rowSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -332,7 +332,7 @@ export type SysItemDetail = z.infer<typeof SysItemDetailSchema>;
 export const SysItemGroupSchema = z
   .object({
     type: z.string(),
-    items: z.array(SysItemDetailSchema).nullable().optional(),
+    items: baseApiTypedRows(SysItemDetailSchema).nullable().optional(),
   })
   .passthrough();
 export type SysItemGroup = z.infer<typeof SysItemGroupSchema>;
@@ -352,7 +352,7 @@ export async function fetchSysItems(organizeId: string): Promise<SysItemGroup[]>
   const rows = await baseApi().post<SysItemGroup[] | null>(
     '/api/system/GetItemDetailsList',
     catalogEnvelope(organizeId),
-    z.array(SysItemGroupSchema).nullable(),
+    baseApiTypedRows(SysItemGroupSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

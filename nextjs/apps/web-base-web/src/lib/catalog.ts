@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ApiError } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
-import { baseApi } from './baseapi';
+import { baseApi, baseApiTypedRows } from './baseapi';
 import { getSession, SESSION_COOKIE } from './session';
 import { BFF_APP_ID, getUserToken } from './user-token';
 
@@ -310,8 +310,7 @@ export type CashPay = z.infer<typeof CashPaySchema>;
 export const SysItemSchema = z
   .object({
     type: z.string(),
-    items: z
-      .array(z.object({ name: optStr, code: optStr, zt: optStr }).passthrough())
+    items: baseApiTypedRows(z.object({ name: optStr, code: optStr, zt: optStr }).passthrough())
       .nullable()
       .optional(),
   })
@@ -407,7 +406,7 @@ export async function fetchCatalog<T>(
   const rows = await baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    z.array(rowSchema).nullable(),
+    baseApiTypedRows(rowSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

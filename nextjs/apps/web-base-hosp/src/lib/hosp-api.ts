@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import { typedRows } from './manage-api';
 
 /**
  * Client BFF gọi HOSP.API 5333 — dot-77 (#70, chỉ đọc).
@@ -156,7 +157,7 @@ export async function getSuppliers(keyword: string, organizeId: string): Promise
     '/api/MedicineSupplier/Query',
     hospEnvelope({ keyword, OrganizeId: organizeId }, token),
     // Schema có .transform: T là OUTPUT nhờ post input-unknown (dot-2081/2084), không cast.
-    z.array(SupplierSchema),
+    typedRows(SupplierSchema),
   );
 }
 

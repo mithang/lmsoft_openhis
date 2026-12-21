@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { mrqcApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { stripPayload } from './strip-payload';
+import { typedRows } from './manage-api';
 
 /**
  * Client BFF gọi MRQC.API 5320 — dot-143 (parity web .NET MRQC).
@@ -264,17 +265,17 @@ export function updateApplyStatus(shbhlist: string, deptCode: string, userCode: 
 
 /** SysItem/GetZkxmList — hạng mục QC theo BlmbId (keyword gốc). */
 export async function getZkxmList(keyword: string, organizeId: string): Promise<QcItem[]> {
-  return stripPayload(await callQc('/api/Qc/GetZkxmList', { keyword }, z.array(QcItemSchema), organizeId));
+  return stripPayload(await callQc('/api/Qc/GetZkxmList', { keyword }, typedRows(QcItemSchema), organizeId));
 }
 
 /** SysItem/GetItemMXData — chi tiết 1 hạng mục. */
 export async function getItemMxData(id: number, organizeId: string): Promise<QcItem[]> {
-  return stripPayload(await callQc('/api/Qc/GetItemMXData', { Id: id }, z.array(QcItemSchema), organizeId));
+  return stripPayload(await callQc('/api/Qc/GetItemMXData', { Id: id }, typedRows(QcItemSchema), organizeId));
 }
 
 /** MedicalCenter/GetTyzkxm — hạng mục theo loại + từ khóa tên. */
 export async function getTyzkxm(bllx: string, keyword: string, organizeId: string): Promise<QcItem[]> {
-  return stripPayload(await callQc('/api/Qc/GetTyzkxm', { bllx, keyword }, z.array(QcItemSchema), organizeId));
+  return stripPayload(await callQc('/api/Qc/GetTyzkxm', { bllx, keyword }, typedRows(QcItemSchema), organizeId));
 }
 
 export interface QcItemForm {
@@ -302,7 +303,7 @@ export function deleteQcItem(id: number, organizeId: string): Promise<boolean> {
 
 /** MedicalCenter/Getybbxbldata — hạng mục + điểm đã chấm của hồ sơ. */
 export async function getScoreData(bllx: string, zyh: string, organizeId: string): Promise<ScoreItem[]> {
-  return stripPayload(await callQc('/api/Qc/Getybbxbldata', { bllx, zyh }, z.array(ScoreItemSchema), organizeId));
+  return stripPayload(await callQc('/api/Qc/Getybbxbldata', { bllx, zyh }, typedRows(ScoreItemSchema), organizeId));
 }
 
 export interface ScoreFormItem {
@@ -334,7 +335,7 @@ export async function getStaffByDutyCode(dutyCode: string, keyword: string, orga
     await callQc(
       '/api/Qc/GetStaffByDutyCode',
       { dutyCode, keyword },
-      z.array(DutyStaffSchema),
+      typedRows(DutyStaffSchema),
       organizeId,
     ),
   );
@@ -364,7 +365,7 @@ export async function getSysConfigList(keyword: string, organizeId: string): Pro
   // LastModifierCode là cột tường minh "Người sửa cuối" (SysConfigClient) — giữ;
   // OrganizeId/CreatorCode không hiển thị — strip.
   return stripPayload(
-    await callQc('/api/Default/SysConfigList', { keyword }, z.array(SysConfigSchema), organizeId),
+    await callQc('/api/Default/SysConfigList', { keyword }, typedRows(SysConfigSchema), organizeId),
     ['LastModifierCode'],
   );
 }

@@ -1,0 +1,92 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { baseApiTypedRows } from '@/lib/baseapi';
+import {
+  DepartSchema, NationSchema, NationalitySchema, PatiAreaSchema, StaffDutySchema,
+} from '@/lib/catalog';
+import {
+  BlmbDataSchema, BlmbRecordSchema, MedDiagSchema, MedRecordTreeSchema,
+  MedicalPatientSchema,
+} from '@/lib/emr-record';
+import {
+  BllxDataSchema, BllxRecordSchema, BllxTreeDataSchema, BllxTreeRecordSchema,
+  DoctorAdviceSchema, HisDiagnoseSchema, HisDoctorSchema, HisOperationSchema,
+  MrqcScoreSchema, typedRows,
+} from '@/lib/manage-api';
+
+// dot-2120 (partial-fix75): z.array(XSchema) strict trần ngoài BaseAPI
+// + catalog BaseAPI còn sót. Spec .NET trực tiếp:
+// - LISController BusResult<List<HisDoctor/HisDiagnose/HisOperationEntity>>,
+//   MedicalDoctorsAdviceController List<MedicalDoctorsAdviceVo>,
+//   MedicalBlController List<MedicalPatientVo/MedDiagListVo/MedRecordTree>
+//   + MedicalBllxItemVo.bllxRecord List<MedicalBllxRecord> /
+//   MedicalBlMbItemVo.blmbRecord List<MedicalBlmbRecord> /
+//   MedicalBllxMbTreeVo.bllxmbRecord List<MedicalBllxmbTreeRecord>,
+//   MRQCScoreController List<MRQCScoreVO>.
+// - HIS.BaseAPI OrgService/SystemController List<SysDepartmentEntity/
+//   SysWardVEntity/SysNationVEntity/SysNationalityVEntity/
+//   SysStaffDutyComplexVEntity> (catalog fetchCatalog).
+const ROW_SCHEMAS: Array<Parameters<typeof typedRows>[0]> = [
+  HisDoctorSchema, HisDiagnoseSchema, HisOperationSchema, DoctorAdviceSchema,
+  MedicalPatientSchema, MedDiagSchema, MedRecordTreeSchema, BlmbRecordSchema,
+  BllxTreeRecordSchema, BllxRecordSchema, MrqcScoreSchema,
+  DepartSchema, NationSchema, NationalitySchema, StaffDutySchema, PatiAreaSchema,
+];
+describe('dot-2120 web-emr typed rows guard ngoai BaseAPI (partial-fix75)', () => {
+  it('loc dong rac, giu dong that + guard field cu, nullable giu null', () => {
+    expect(typedRows(HisDoctorSchema).parse([
+      { RYDM: '000000', RYXM: 'Quan tri', RYLXDH: {} }, null, 5, 'x', [1], true,
+      { RYDM: 2, RYXM: 'Bac si' },
+    ])).toEqual([
+      expect.objectContaining({ RYDM: '000000', RYXM: 'Quan tri', RYLXDH: null }),
+      expect.objectContaining({ RYDM: '2', RYXM: 'Bac si' }),
+    ]);
+    const patients = typedRows(MedicalPatientSchema).nullable();
+    expect(patients.parse(null)).toBeNull();
+    expect(patients.parse([{ Zyh: '01000', Xm: 'Benh nhan' }, null, 'x']))
+      .toEqual([expect.objectContaining({ Zyh: '01000', Xm: 'Benh nhan' })]);
+    expect(baseApiTypedRows(DepartSchema).nullable().parse(null)).toBeNull();
+    expect(baseApiTypedRows(DepartSchema).parse([{ code: 'KS01', name: 'Khoa' }, null]))
+      .toEqual([expect.objectContaining({ code: 'KS01' })]);
+  });
+  it('nested bllx/blmb: loc dong rac trong list long', () => {
+    expect(BllxTreeDataSchema.parse({ bllxmbRecord: [{ Id: '1', bllxmc: 'Loai' }, null, 5] }).bllxmbRecord)
+      .toEqual([expect.objectContaining({ Id: '1' })]);
+    expect(BllxDataSchema.parse({ bllxRecord: [{ Id: '1' }, 'x'] }).bllxRecord).toHaveLength(1);
+    expect(BlmbDataSchema.parse({ blmbRecord: [{ Id: '1', Mbmc: 'Mau' }, null] }).blmbRecord)
+      .toEqual([expect.objectContaining({ Mbmc: 'Mau' })]);
+    // 0 dong hop le / khong phai mang van fail-closed, khong rong gia.
+    expect(BllxDataSchema.safeParse({ bllxRecord: [null, 5] }).success).toBe(false);
+    expect(BlmbDataSchema.safeParse({ blmbRecord: 'x' }).success).toBe(false);
+    expect(BllxTreeDataSchema.parse({ bllxmbRecord: [] }).bllxmbRecord).toEqual([]);
+  });
+  it('moi schema: rong giu rong, khong phai mang / 0 dong hop le fail-closed', () => {
+    for (const schema of ROW_SCHEMAS) {
+      const rows = typedRows(schema);
+      expect(rows.parse([])).toEqual([]);
+      expect(rows.parse([{}, null])).toHaveLength(1);
+      for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x']]) {
+        expect(rows.safeParse(bad).success, String(bad)).toBe(false);
+      }
+    }
+  });
+  it('khong con z.array strict da guard; input client giu strict', () => {
+    const manage = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
+    for (const raw of [
+      'z.array(BllxTreeRecordSchema)', 'z.array(BllxRecordSchema)',
+      'z.array(DoctorAdviceSchema)', 'z.array(HisDoctorSchema)',
+      'z.array(HisDiagnoseSchema)', 'z.array(HisOperationSchema)',
+      'z.array(MedicalPatientSchema)', 'z.array(MedDiagSchema)',
+      'z.array(MedRecordTreeSchema)', 'z.array(MrqcScoreSchema)',
+    ]) expect(manage).not.toContain(raw);
+    const record = readFileSync(join(process.cwd(), 'src/lib/emr-record.ts'), 'utf8');
+    expect(record).not.toContain('z.array(BlmbRecordSchema)');
+    const catalog = readFileSync(join(process.cwd(), 'src/lib/catalog.ts'), 'utf8');
+    expect(catalog).not.toContain('z.array(rowSchema)');
+    expect(catalog).toContain('baseApiTypedRows(rowSchema).nullable()');
+    // Input client (ghi) khong loc lang le: giu strict co chu dich.
+    const bff = readFileSync(join(process.cwd(), 'src/lib/emr-bff.ts'), 'utf8');
+    expect(bff).toContain('z.array(emrEntity).max(500)');
+  });
+});
