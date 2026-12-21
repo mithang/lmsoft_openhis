@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DepartSchema } from '@/lib/catalog';
 import { SysUserRowSchema } from '@/lib/users';
-import { EmrContentSchema, EmrPagedSchema } from '@/lib/emr-api';
+import { EmrPagedSchema, EmrRecordContentSchema } from '@/lib/emr-api';
 import { MenuNodeSchema } from '@/lib/menu';
 
 /**
@@ -24,12 +24,12 @@ describe('dot-2076 emr optBool + inline nullable guard', () => {
     expect(DepartSchema.parse({ yjbz: true }).yjbz).toBe(true);
     expect(DepartSchema.parse({ yjbz: 'false' }).yjbz).toBeNull();
   });
-  it('EmrPaged rác fail-closed (dot-2220 đảo fallback); html không phải chuỗi thành rỗng', () => {
+  it('EmrPaged rác fail-closed (dot-2220); html không phải chuỗi fail-closed (dot-2267 đảo dot-2076)', () => {
     expect(EmrPagedSchema.safeParse({ rows: [{ a: 1 }], total: Infinity, page: {}, records: '3' }).success)
       .toBe(false);
-    expect(EmrContentSchema.parse({ html: '<p>x</p>' }).html).toBe('<p>x</p>');
-    expect(EmrContentSchema.parse({ html: {} }).html).toBe('');
-    expect(EmrContentSchema.parse({ html: true }).html).toBe('');
+    expect(EmrRecordContentSchema.parse({ html: '<p>x</p>', meta: {} }).html).toBe('<p>x</p>');
+    expect(EmrRecordContentSchema.safeParse({ html: {}, meta: {} }).success).toBe(false);
+    expect(EmrRecordContentSchema.safeParse({ html: true, meta: {} }).success).toBe(false);
   });
   it('menu optional sai kiểu thành null, px Infinity thành null', () => {
     expect(MenuNodeSchema.parse({ id: '1', name: 'M', parentId: 9, urlAddress: {}, px: Infinity, zt: 1 }))

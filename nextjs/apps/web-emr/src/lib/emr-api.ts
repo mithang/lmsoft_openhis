@@ -190,17 +190,41 @@ export type EmrPaged = z.infer<typeof EmrPagedSchema>;
 // Dòng rác fail-closed thay lọc lặng dot-2114.
 export const EmrRowsSchema = pagedRows;
 
-/** Nội dung văn bản/mẫu: {html, meta|template}. */
-export const EmrContentSchema = z
-  .object({
-    // dot-2076: html không phải chuỗi thật (số/bool/object/Infinity) -> ''
-    // thay vì ném vỡ cả văn bản/mẫu; chuỗi thật giữ nguyên văn.
-    html: z.unknown().optional().transform((v) => (typeof v === 'string' ? v : '')),
-    meta: EmrRowSchema.nullable().optional(),
-    template: EmrRowSchema.nullable().optional(),
-  })
+/**
+ * dot-2267: tách schema nội dung theo endpoint, fail-closed (đảo
+ * EmrContentSchema dùng chung dot-2076: html rác -> '' giả, meta/
+ * template nullable+optional cho null/thiếu lọt ok:true). Spec .NET
+ * trực tiếp EMR.API EmrController.cs:
+ * - GetRecordContent (520, resp.data 528-532) luôn {html, meta}:
+ *   html=ReadRecordHtml (503-516, thiếu tệp ném FailedException,
+ *   còn lại File.ReadAllText — chuỗi, '' là tệp rỗng thật);
+ *   meta=MetaOf (457-486) luôn anonymous object, rel không null vì
+ *   RequireRelation (446-455) ném khi không tìm thấy.
+ * - GetTemplateContent (538, resp.data 571-576) luôn
+ *   {html, template, pat}: html=File.ReadAllText (573, chuỗi);
+ *   template=mb (574) entity bl_mblb, mb null đã ném ở 546-547;
+ *   pat (564-570) null hợp lệ khi zyh trống, còn lại BasyVO/
+ *   blzybrjbxxVO object hoặc null từ service.
+ * - Serialize mặc định JsonConvert.SerializeObject
+ *   (ApiControllerBase.cs:166, không IgnoreNull) nên mọi khóa trên
+ *   luôn có mặt; thiếu khóa/null ở html/meta/template là lệch spec,
+ *   ném lỗi để BFF trả 502 thay văn bản rỗng giả (client nạp '' vào
+ *   trình soạn có nguy cơ ghi đè). {} rỗng vẫn qua — chưa siết
+ *   field-level meta/template.
+ */
+export const EmrRecordContentSchema = z
+  .object({ html: z.string(), meta: EmrRowSchema })
   .passthrough();
-export type EmrContent = z.infer<typeof EmrContentSchema>;
+export type EmrRecordContent = z.infer<typeof EmrRecordContentSchema>;
+export const EmrTemplateContentSchema = z
+  .object({ html: z.string(), template: EmrRowSchema, pat: EmrRowSchema.nullable() })
+  .passthrough();
+export type EmrTemplateContent = z.infer<typeof EmrTemplateContentSchema>;
+// MergeRecords (EmrController.cs:841-856) resp.data={html:
+// string.Join} — luôn chuỗi ('' không thể vì blids rỗng đã ném
+// 848-849, mỗi part ReadRecordHtml), không meta/template.
+export const EmrMergeContentSchema = z.object({ html: z.string() }).passthrough();
+export type EmrMergeContent = z.infer<typeof EmrMergeContentSchema>;
 
 /**
  * dot-2204: GetSrlScl data luôn {srl:[...],scl:[...]} (EMR.API dựng
@@ -354,8 +378,6 @@ const rows = (name: string, payload: Record<string, unknown>, ctx: EmrCallContex
   callEmr(name, payload, ctx, EmrRowsSchema);
 const row = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
   callEmr(name, payload, ctx, EmrRowSchema.nullable());
-const content = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
-  callEmr(name, payload, ctx, EmrContentSchema);
 const ack = (name: string, payload: Record<string, unknown>, ctx: EmrCallContext) =>
   callEmr(name, payload, ctx, EmrAckSchema);
 
@@ -378,13 +400,16 @@ export const getPatList = (q: PatListQuery, ctx: EmrCallContext) => paged('GetPa
 
 export const getRecordTree = (zyh: string, ctx: EmrCallContext) => rows('GetRecordTree', { zyh }, ctx);
 export const getOutRecordTree = (mzh: string, ctx: EmrCallContext) => rows('GetOutRecordTree', { mzh }, ctx);
+// dot-2267: GetRecordMeta resp.data=MetaOf(...) luôn object
+// (EmrController.cs:489-497 + RequireRelation ném khi thiếu rel)
+// — không qua row() nullable nữa; null là lệch spec.
 export const getRecordMeta = (blid: string, bllx: string, zyh: string | undefined, ctx: EmrCallContext) =>
-  row('GetRecordMeta', { blid, bllx, zyh }, ctx);
+  callEmr('GetRecordMeta', { blid, bllx, zyh }, ctx, EmrRowSchema);
 /** Đọc file gốc dùng chung, KHÔNG side-effect khóa/backup như web gốc (contract). */
 export const getRecordContent = (blid: string, bllx: string, zyh: string, ctx: EmrCallContext) =>
-  content('GetRecordContent', { blid, bllx, zyh }, ctx);
+  callEmr('GetRecordContent', { blid, bllx, zyh }, ctx, EmrRecordContentSchema);
 export const getTemplateContent = (mbbh: string, zyh: string, ctx: EmrCallContext) =>
-  content('GetTemplateContent', { mbbh, zyh }, ctx);
+  callEmr('GetTemplateContent', { mbbh, zyh }, ctx, EmrTemplateContentSchema);
 
 export interface LisPacsQuery { zymzh: string; type?: string; ztmc?: string; kssj?: string; jssj?: string }
 export const getLisData = (q: LisPacsQuery, ctx: EmrCallContext) => rows('GetLisData', { ...q }, ctx);
@@ -561,7 +586,7 @@ export const deleteRecord = (blid: string, zyh: string, ctx: EmrCallContext) =>
 
 /** Gộp nội dung đọc-only (không DCSoft) → {html}. */
 export const mergeRecords = (zyh: string, blids: string[], ctx: EmrCallContext) =>
-  content('MergeRecords', { zyh, blids }, ctx);
+  callEmr('MergeRecords', { zyh, blids }, ctx, EmrMergeContentSchema);
 
 /* ---------------- dot-162: cấu hình / nhân viên / print-data ---------------- */
 
