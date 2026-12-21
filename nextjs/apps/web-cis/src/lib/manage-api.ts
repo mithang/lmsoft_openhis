@@ -123,28 +123,39 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
 }
 
 
-// dot-2119: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
-// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi
-// baseApiTypedRows (dot-2117) đã lọc dòng rác cho BaseAPI
-// (dot-2240 đã đảo BaseAPI sang fail-closed; typedRows
-// manage-api này là residual ngoài phạm vi, giữ nguyên lọc).
-// Spec backend các endpoint dưới đều List<Entity/VO> (xem comment từng
-// chỗ gọi) — dòng hợp lệ giữ nguyên output schema cũ, dòng rác bị
-// bỏ, không bịa danh tính; data không phải mảng vẫn fail-closed,
-// .nullable()/.optional() giữ nguyên, mảng có dòng mà 0 dòng hợp
-// lệ fail-closed thay vì rỗng giả.
+// dot-2247 (partial-fix199, đảo lọc lặng dot-2119; mẫu dot-2218
+// web-or / dot-2245 web-base-web / dot-2246 web-mrms): spec .NET
+// trực tiếp cho cả 15 consumer —
+// - LIS 9 action (LISController.cs:63/80/97/131/148/182/199/217/234
+//   BusResult<List<...Entity>>) + PACS 2 action
+//   (PACSController.cs:39 List<HisDeptVO>, :59 List<HisStaffVO>):
+//   service null → FAIL, SUCCESS chỉ khi Data=result (list thật);
+//   OrgBaseDmnService.cs:19-27/33-40 dựng `new HisDeptVO/HisStaffVO`.
+// - DoctorAdvice (MedicalDoctorsAdviceController.cs:39/53-54),
+//   CenterPatient/CenterDiag (MedicalBlController.cs:84/102-103,
+//   :113/127-128): controller SUCCESS Data=data không kiểm null,
+//   nhưng service đều GetListBySqlQuery<VO>
+//   (MedicalDoctorsAdviceService.cs:88-93;
+//   MedicalBlDmnService.cs:121-127/146-150) →
+//   SugarRepository.cs:571-578 SqlQueryAsync<T> trả List (rỗng
+//   thật [], không null).
+// - TreatmentInfo (PatientTreatmentInfoController.cs:33-36
+//   SUCCESS resp.data=SelectTreatmentEntities):
+//   TreatmentDmnService.cs:33/48 FindList<TreatmentVo> →
+//   EFDbTransaction.cs:156-158 SqlQuery.ToList(), không null.
+// Phần tử luôn object entity/VO từ ORM/SQL mapping hoặc `new VO`,
+// không bao giờ null/số/chuỗi/mảng/bool; không consumer nào dùng
+// .nullable()/.optional() tầng mảng nên không có SUCCESS+Data null
+// thật để giữ — data null/không phải mảng fail-closed như cũ, rỗng
+// thật [] giữ nguyên. Mọi field rowSchema đều guard
+// nullable/optional nên dòng hợp lệ không trượt; không siết
+// field-level vòng này — dòng {} vẫn qua, residual riêng. Lọc lặng
+// biến payload lệch spec thành danh sách thiếu dòng giả thành công
+// (total/count BFF tính trên rows đã lọc nên còn che lệch). Nay
+// fail-closed z.array(rowSchema): dòng rác ném lỗi để route BFF
+// trả 502 sẵn có.
 export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
-  return z.array(z.unknown()).transform((rows, ctx): T[] => {
-    const valid = rows.flatMap((r) => {
-      const parsed = rowSchema.safeParse(r);
-      return parsed.success ? [parsed.data] : [];
-    });
-    if (rows.length > 0 && valid.length === 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
-      return z.NEVER;
-    }
-    return valid;
-  });
+  return z.array(rowSchema);
 }
 
 async function callManage<T>(
