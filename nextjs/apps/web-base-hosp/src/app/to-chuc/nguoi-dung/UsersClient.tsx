@@ -31,6 +31,32 @@ interface ListResponse {
   error?: string;
 }
 
+/**
+ * dot-2104 (partial-fix59): main load còn sót mẫu base-web dot-2054/
+ * sett bffCount — dòng null/số/chuỗi/mảng lồng vào render crash,
+ * total Infinity (JSON 1e999)/NaN/âm/lẻ/1e21 thành phân trang giả,
+ * total nhỏ hơn dòng thật hiện "5 / 2". BFF total int>=0 (zod
+ * dot-2080) nên chỉ safe-integer >=0 mới nhận, còn lại lùi số dòng
+ * object thật; total thật lớn hơn trang giữ nguyên.
+ */
+export function usersPageState(
+  data: unknown,
+  total: unknown,
+): { rows: UserRow[]; total: number } {
+  const rows = Array.isArray(data)
+    ? data.filter(
+        (r): r is UserRow => !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  return {
+    rows,
+    total:
+      typeof total === 'number' && Number.isSafeInteger(total) && total >= 0
+        ? Math.max(total, rows.length)
+        : rows.length,
+  };
+}
+
 function text(v: unknown): string {
   // dot-1941: ten/ma dem trang hien nguyen van, trang dem khong
   // thanh —; trim hien thi.
@@ -152,13 +178,19 @@ export function UsersClient() {
       const body = (await r.json().catch(() => null)) as ListResponse | null;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
         throw new Error(
-          body?.error ??
-            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          // dot-2104: error object/mảng/bool qua ?? thành
+          // '[object Object]' hiện thô; chỉ chuỗi có nội dung.
+          typeof body?.error === 'string' && body.error.trim()
+            ? body.error.trim()
+            : r.status === 401
+              ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
+              : `Không tải được dữ liệu (HTTP ${r.status})`,
         );
       }
       if (seq !== seqRef.current) return;
-      setRows(body.data);
-      setTotal(typeof body.total === 'number' ? body.total : body.data.length);
+      const pageState = usersPageState(body.data, body.total);
+      setRows(pageState.rows);
+      setTotal(pageState.total);
     } catch (e: unknown) {
       if (seq !== seqRef.current) return;
       setLoadError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
