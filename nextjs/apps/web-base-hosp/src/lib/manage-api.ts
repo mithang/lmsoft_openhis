@@ -240,6 +240,32 @@ const reqInt = z.number().int().min(-2147483648).max(2147483647);
 // int? .NET: null/thiếu giữ nguyên, sai kiểu (lẻ/chuỗi/bool/
 // object/mảng, ngoài int32) fail-closed thay vì nuốt thành null.
 const nullableInt = reqInt.nullable().optional();
+// dot-2251 (verify243 partial-fix203, đóng residual field-level
+// HisDiagnose/HisDoctor/SysOrg của verify242; KHÔNG chạm
+// Medicine/ChargeItem — field [Required] có rỗng thật, chờ probe
+// riêng): đối chiếu spec .NET trực tiếp —
+// - LISController.HisDiagnoseQuery/HisDoctorQuery (cs:80-106)
+//   BusResult<List<HisDiagnose/HisDoctorEntity>>, service null ->
+//   FAIL; LisHisDiagnose/HisDoctorDmnService (cs:14-18) FindAll()
+//   trên view V_HIS_DIAGNOSE/V_HIS_DOCTOR. Entity
+//   HisDiagnoseEntity.cs:15-18 (ZDDM/ZDMC/ZDDM_ICD10) và
+//   HisDoctorEntity.cs:16-23 (RYDM/RYXM/RYGW/RYDM_HIS/RYLXDH/
+//   RYKSJS/RYZC) đều `string` thường, chỉ PK annotation
+//   [SugarColumn(IsPrimaryKey=true)] ở ZDDM/RYDM, KHÔNG [Required]/
+//   Nullable:False — không chứng minh được bắt buộc (probe
+//   dot-131 RYLXDH toàn null) nên KHÔNG reqStr.
+// - SysOrgController.GetOrgListAsync (cs:31-38)
+//   BusResult<List<SysOrgIndexVo>>, orgData null -> FAIL;
+//   SysOrgVo.cs:19-20 OrganizeId/Name đều `string?` (probe
+//   dot-124 OrganizeId:null).
+// Serializer .NET chỉ phát chuỗi hoặc null cho các field này;
+// số/bool/object/mảng là upstream hỏng. Trước đây optStr ép số
+// thành chuỗi giả ('42') và nuốt bool/object/mảng thành null —
+// BFF trả 200 mã/tên giả hoặc thiếu lặng. Nay nullableStr strict
+// kiểu: sai kiểu fail-closed (route chan-doan/co-so/nhan-vien
+// catch -> 502 tường minh), null/thiếu/trắng và [] rỗng thật
+// (typedRows dot-2190) giữ nguyên.
+const nullableStr = z.string().nullable().optional();
 
 /** 1 nhóm thu phí — GetChargeCategory (57 dòng probe, field-level dot-2227). */
 export const ChargeCategorySchema = z
@@ -516,12 +542,12 @@ export async function getMaterialItemPage(
 // TUYỆT ĐỐI không trả full list về browser. Chỉ đọc; thêm/sửa chờ ghi #1.
 // ---------------------------------------------------------------------------
 
-/** 1 chẩn đoán HIS — field khớp đúng probe dot-119 (mọi field nullable). */
+/** 1 chẩn đoán HIS — probe dot-119; strict nullable-string dot-2251. */
 export const HisDiagnoseSchema = z
   .object({
-    ZDDM: optStr,
-    ZDMC: optStr,
-    ZDDM_ICD10: optStr,
+    ZDDM: nullableStr,
+    ZDMC: nullableStr,
+    ZDDM_ICD10: nullableStr,
   })
   .passthrough();
 export type HisDiagnose = z.infer<typeof HisDiagnoseSchema>;
@@ -601,11 +627,11 @@ export async function getCachedHisDiagnose(
 // thêm/sửa cơ sở chờ ghi #1. Tên giữ nguyên văn, không tự dịch.
 // ---------------------------------------------------------------------------
 
-/** 1 cơ sở y tế — field khớp đúng probe dot-124 (mọi field nullable). */
+/** 1 cơ sở y tế — probe dot-124; strict nullable-string dot-2251. */
 export const SysOrgSchema = z
   .object({
-    OrganizeId: optStr,
-    Name: optStr,
+    OrganizeId: nullableStr,
+    Name: nullableStr,
   })
   .passthrough();
 export type SysOrg = z.infer<typeof SysOrgSchema>;
@@ -631,16 +657,16 @@ export async function getOrgList(organizeId: string): Promise<SysOrg[]> {
 // chẩn/xuất Excel vẫn BLOCKED-NO-API). Chỉ đọc; ghi chờ quyết ghi #1.
 // ---------------------------------------------------------------------------
 
-/** 1 dòng nhân viên theo chức vụ — field khớp probe dot-131 (nullable). */
+/** 1 dòng nhân viên theo chức vụ — probe dot-131; strict nullable-string dot-2251. */
 export const HisDoctorSchema = z
   .object({
-    RYDM: optStr,
-    RYXM: optStr,
-    RYGW: optStr,
-    RYDM_HIS: optStr,
-    RYLXDH: optStr,
-    RYKSJS: optStr,
-    RYZC: optStr,
+    RYDM: nullableStr,
+    RYXM: nullableStr,
+    RYGW: nullableStr,
+    RYDM_HIS: nullableStr,
+    RYLXDH: nullableStr,
+    RYKSJS: nullableStr,
+    RYZC: nullableStr,
   })
   .passthrough();
 export type HisDoctor = z.infer<typeof HisDoctorSchema>;

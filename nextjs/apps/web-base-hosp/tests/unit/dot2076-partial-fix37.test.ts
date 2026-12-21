@@ -33,13 +33,20 @@ describe('dot-2076 base-hosp optBool + inline nullable guard', () => {
     expect(DepartSchema.safeParse({ ...departRow, yjbz: '0' }).success).toBe(false);
     expect(DepartSchema.safeParse({ ...departRow, yjbz: [1] }).success).toBe(false);
   });
-  it('chẩn đoán/cơ sở/bác sĩ mã số thành chuỗi, rác thành null', () => {
-    expect(HisDiagnoseSchema.parse({ ZDDM: 'A01', ZDMC: {}, ZDDM_ICD10: Infinity }))
-      .toMatchObject({ ZDDM: 'A01', ZDMC: null, ZDDM_ICD10: null });
-    expect(SysOrgSchema.parse({ OrganizeId: 7, Name: true }))
-      .toMatchObject({ OrganizeId: '7', Name: null });
-    expect(HisDoctorSchema.parse({ RYDM: 42, RYXM: 'BS A', RYLXDH: {} }))
+  it('chẩn đoán/cơ sở/bác sĩ strict nullable-string (dot-2251)', () => {
+    // dot-2251: entity string/string? .NET — số/bool/object không
+    // còn ép chuỗi giả/nuốt null, fail-closed; null/thiếu giữ.
+    expect(HisDiagnoseSchema.parse({ ZDDM: 'A01', ZDMC: null }))
+      .toMatchObject({ ZDDM: 'A01', ZDMC: null });
+    expect(HisDiagnoseSchema.safeParse({ ZDDM: 'A01', ZDMC: {}, ZDDM_ICD10: Infinity }).success)
+      .toBe(false);
+    expect(SysOrgSchema.parse({ OrganizeId: null, Name: 'BV' }))
+      .toMatchObject({ OrganizeId: null, Name: 'BV' });
+    expect(SysOrgSchema.safeParse({ OrganizeId: 7, Name: true }).success).toBe(false);
+    expect(HisDoctorSchema.parse({ RYDM: '42', RYXM: 'BS A', RYLXDH: null }))
       .toMatchObject({ RYDM: '42', RYXM: 'BS A', RYLXDH: null });
+    expect(HisDoctorSchema.safeParse({ RYDM: 42, RYXM: 'BS A', RYLXDH: {} }).success)
+      .toBe(false);
   });
   it('BasePaged total/page/records rác fail-closed (dot-2182)', () => {
     expect(() =>
