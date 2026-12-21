@@ -44,9 +44,9 @@ describe('dot-1431 Herp dropdown mốc kiểm kê/kết chuyển', () => {
     expect(ctl).toContain('_kcKcjzRepo.GetlsjzDateTime(CurrentKfId(), Org(req))');
     // jsjzsj '' = 'Hiện tại' do backend chèn, FE không tự bịa.
     expect(ctl).toContain('list.Insert(0, new SelectVo { value = "", text = "Hiện tại" });');
-    expect(HERP_READ_ACTIONS.InventoryDates).toBe('any');
-    expect(HERP_READ_ACTIONS.CarryLsjzDate).toBe('any');
-    expect(HERP_READ_ACTIONS.CarryJzJssjDate).toBe('any');
+    expect(HERP_READ_ACTIONS.InventoryDates).toBe('rows'); // dot-2124: List<VInventoryDateDropDownEntity> spec
+    expect(HERP_READ_ACTIONS.CarryLsjzDate).toBe('rows'); // dot-2124: List<SelectVo> spec, khong 'any' passthrough
+    expect(HERP_READ_ACTIONS.CarryJzJssjDate).toBe('rows'); // dot-2124
 
     const repo = readRepo(
       'Newtouch.HIS.Herp/Newtouch.Herp.Infrastructure/Repository/StorageManage/KcKcjzRepo.cs',
