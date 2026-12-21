@@ -1,66 +1,60 @@
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
 
-// dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
-// thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
-// hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
-const looseStr = z
-  .unknown()
-  .optional()
-  .transform(
-    (v): string | number | boolean | null | undefined =>
-      v === undefined ||
-      v === null ||
-      typeof v === 'string' ||
-      typeof v === 'boolean' ||
-      (typeof v === 'number' && Number.isFinite(v))
-        ? (v as string | number | boolean | null | undefined)
-        : null,
-  );
-// dot-2075: px/code/zxks/zlks/mzzybz/iscz/pzbz/brxz/xjzffs không
-// phải cờ zt/yjbz — bool ở đây là sai kiểu, từng qua schema thành
-// thứ tự/mã giả; chỉ chuỗi|số hữu hạn giữ nguyên kiểu, còn lại null
-// (tiền lệ EMR dot-2074 px/zxks).
-const looseCode = z
-  .unknown()
-  .optional()
-  .transform((v): string | number | null | undefined =>
-    v === null || v === undefined || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-      ? (v as string | number | null | undefined)
-      : null,
-  );
-// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
-// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
-// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
-// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
-const optStr = z
-  .unknown()
-  .optional()
-  .transform((v): string | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-        ? String(v)
-        : null,
-  );
+// dot-2299 (partial-fix251, đóng residual field-level dot-2290;
+// mẫu ChargeItem web-mrms dot-2297/web-or dot-2273): spec .NET
+// đối chiếu trực tiếp — OrgServiceController.GetsysDepartList
+// (HIS.BaseAPI/Controllers/OrgServiceController.cs:75-82) SUCCESS
+// Data=List<SysDepartmentEntity> từ SysDepartmentDmnService
+// .GetList (SysDepartmentDmnService.cs:22-25) → FindAllWithAttr
+// (SugarRepository.cs:466-468 Queryable<T>().ToListAsync()) KHÔNG
+// lọc zt/OrganizeId: reachable là TOÀN BỘ Sys_Department mọi org
+// (kể cả zt='0' nếu có ở bệnh viện thật — zt không enum '1').
+// Entity SysDepartmentEntity.cs (NewtouchHIS.Base.Domain/Entity/
+// Organize, Nullable enable ở csproj:6, KHÔNG [Required] nào):
+// Id String PK (cs:15-16), OrganizeId/TopOrganizeId/Name/Code
+// String (cs:21,26,36,41), mzzybz Int32 (cs:51), yjbz Boolean
+// (cs:56), zt String (cs:86) — đều non-nullable; ParentId/py/
+// zxks/ybksbm/zlks String (cs:31,46,91,96,111) nhưng cột DB
+// nullable. Probe read-only 2026-12-21 (NewtouchHIS_Base.dbo.
+// Sys_Department, toàn bộ 18 dòng, cả 18 zt='1' nên subset
+// zt='1' trùng toàn tập): cột NOT NULL Id/OrganizeId/
+// TopOrganizeId/Name/Code/zt (varchar/char) + mzzybz tinyint +
+// yjbz bit, null/trắng = 0/18 từng field (mzzybz giá trị 0/2,
+// yjbz 0:15/1:3); cột nullable ParentId null 18/18, ybksbm null
+// 1/18, py/zxks/zlks null/trắng 0/18 nhưng cột YES nullable nên
+// KHÔNG siết req (dữ liệu thật có thể null). Nay reqStr/reqInt/
+// boolean cho field NOT NULL đã chứng minh, strictNullableStr
+// cho field cột nullable (null/thiếu/trắng giữ nguyên, sai kiểu
+// fail-closed thay ép chuỗi/nuốt null của optStr/looseStr/
+// looseCode cũ — 3 guard cũ bị loại, chỉ DepartmentSchema dùng).
+// Dòng {}/thiếu/null/trắng/sai kiểu field bắt buộc ném ở schema
+// → route /api/danh-muc/khoa 502 tường minh thay 200 khoa thiếu
+// mã/tên/org giả; [] rỗng thật giữ nguyên ở tầng rows dot-2290.
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+const reqInt = z.number().int().min(-2147483648).max(2147483647);
+const strictNullableStr = z.string().nullable().optional();
 
-/** 1 khoa/phòng — GetsysDepartList, 18 dòng zt=1 đã probe (KS04 Khoa Phu san…). */
+/** 1 khoa/phòng — GetsysDepartList (field-level dot-2299). */
 export const DepartmentSchema = z
   .object({
-    id: optStr,
-    code: optStr,
-    name: optStr,
-    organizeId: optStr,
-    topOrganizeId: optStr,
-    parentId: optStr,
-    py: optStr,
-    zt: looseStr,
-    // Mã BHYT, khoa thực hiện/điều trị, ngoại-nội trú, khoa cấp cứu (probe dot-118).
-    ybksbm: optStr,
-    zxks: looseCode,
-    zlks: looseCode,
-    mzzybz: looseCode,
-    yjbz: looseStr,
+    id: reqStr,
+    code: reqStr,
+    name: reqStr,
+    organizeId: reqStr,
+    topOrganizeId: reqStr,
+    parentId: strictNullableStr,
+    py: strictNullableStr,
+    zt: reqStr,
+    // Mã BHYT, khoa thực hiện/điều trị (cột nullable), ngoại-nội
+    // trú mzzybz + khoa cấp cứu yjbz (NOT NULL, probe dot-2299).
+    ybksbm: strictNullableStr,
+    zxks: strictNullableStr,
+    zlks: strictNullableStr,
+    mzzybz: reqInt,
+    yjbz: z.boolean(),
   })
   .passthrough();
 export type Department = z.infer<typeof DepartmentSchema>;

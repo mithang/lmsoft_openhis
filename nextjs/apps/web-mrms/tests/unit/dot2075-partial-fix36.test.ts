@@ -11,10 +11,16 @@ import { SysUserRowSchema } from '@/lib/users';
  * bool .NET thật (fixture yjbz bool) vẫn giữ.
  */
 describe('dot-2075 mrms loose/opt guard', () => {
-  it('giá trị thật giữ nguyên: zxks/zlks 1, mzzybz 0, yjbz/zt bool, giá 0', () => {
+  it('giá trị thật giữ nguyên: zxks/zlks 1, mzzybz 0, yjbz bool, zt 1, giá 0', () => {
+    // dot-2299: Department field-level req guard — dong du field
+    // NOT NULL moi qua (id so/ep chuoi cu nay fail o test dot2299).
     expect(
-      DepartmentSchema.parse({ id: 12, code: 'KS04', zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, zt: '1' }),
-    ).toMatchObject({ id: '12', code: 'KS04', zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, zt: '1' });
+      DepartmentSchema.parse({
+        id: 'dept-1', code: 'KS04', name: 'Khoa Phu san',
+        organizeId: 'org-1', topOrganizeId: 'top-1',
+        zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, zt: '1',
+      }),
+    ).toMatchObject({ id: 'dept-1', code: 'KS04', zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, zt: '1' });
     // dot-2297: ChargeItem field-level req guard — dong du field
     // [Required] (dj=0 that giu), thieu field fail o test dot2297.
     expect(ChargeItemSchema.parse({
@@ -27,18 +33,25 @@ describe('dot-2075 mrms loose/opt guard', () => {
   });
 
   it('bool/Infinity/NaN ở mã/số thành null, không thành giả', () => {
+    // dot-2299: sai kieu field khoa fail-closed thay nuot null.
     expect(
-      DepartmentSchema.parse({ code: true, zxks: true, zlks: Infinity, mzzybz: false, zt: NaN }),
-    ).toMatchObject({ code: null, zxks: null, zlks: null, mzzybz: null, zt: null });
+      DepartmentSchema.safeParse({ code: true, zxks: true, zlks: Infinity, mzzybz: false, zt: NaN }).success,
+    ).toBe(false);
     // dot-2297: sai kieu field bat buoc fail-closed thay nuot null.
     expect(ChargeItemSchema.safeParse({
       sfxmId: Infinity, sfxmCode: false, dj: NaN, zfbl: '0.5',
     }).success).toBe(false);
   });
 
-  it('object/mảng thành null thay vỡ danh sách; null/thiếu giữ nguyên', () => {
-    const row = DepartmentSchema.parse({ code: ['KS04'], zxks: { v: 1 }, zt: ['1'], name: null });
-    expect(row).toMatchObject({ code: null, zxks: null, zt: null, name: null });
+  it('object/mảng/null field bắt buộc fail-closed (dot-2299); nullable thiếu giữ nguyên', () => {
+    expect(
+      DepartmentSchema.safeParse({ code: ['KS04'], zxks: { v: 1 }, zt: ['1'], name: null }).success,
+    ).toBe(false);
+    const row = DepartmentSchema.parse({
+      id: 'dept-1', code: 'KS04', name: 'Khoa', organizeId: 'org-1',
+      topOrganizeId: 'top-1', zt: '1', mzzybz: 0, yjbz: false,
+    });
     expect(row.py).toBeUndefined();
+    expect(row.parentId).toBeUndefined();
   });
 });

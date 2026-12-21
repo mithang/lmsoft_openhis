@@ -19,14 +19,20 @@ import { DepartmentSchema } from '@/lib/catalog';
 describe('dot-2290 web-mrms catalog Department Data=null fail-closed (partial-fix242)', () => {
   const rows = baseApiTypedRows(DepartmentSchema);
 
-  it('rỗng thật [] và dòng đúng spec (kể cả {}) pass, không siết field-level', () => {
+  it('rỗng thật [] và dòng đúng spec pass; {} fail field-level dot-2299', () => {
     expect(rows.parse([])).toEqual([]);
-    expect(rows.parse([{ code: 'KS04', name: 'Khoa Phu san', zt: '1' }, {}])).toEqual([
+    const goodDept = {
+      id: 'dept-1', code: 'KS04', name: 'Khoa Phu san',
+      organizeId: 'org-1', topOrganizeId: 'top-1', zt: '1',
+      mzzybz: 0, yjbz: true, parentId: null, ybksbm: null,
+    };
+    expect(rows.parse([goodDept])).toEqual([
       expect.objectContaining({ code: 'KS04', name: 'Khoa Phu san' }),
-      expect.anything(),
     ]);
-    // Field nullable thật giữ nguyên (DepartmentSchema guard cũ).
-    expect(rows.parse([{ code: null, name: null }])[0].code).toBeNull();
+    // dot-2299: {} / code+name null (NOT NULL) fail-closed;
+    // nullable that parentId/ybksbm null o dong du field giu.
+    expect(rows.safeParse([{}]).success).toBe(false);
+    expect(rows.safeParse([{ code: null, name: null }]).success).toBe(false);
   });
 
   it('Data null/thiếu/không mảng kèm SUCCESS fail, không thành khoa rỗng giả', () => {
@@ -36,8 +42,12 @@ describe('dot-2290 web-mrms catalog Department Data=null fail-closed (partial-fi
   });
 
   it('dòng rác lẫn dòng thật fail-closed', () => {
+    const goodDept = {
+      id: 'dept-1', code: 'KS04', name: 'Khoa', organizeId: 'org-1',
+      topOrganizeId: 'top-1', zt: '1', mzzybz: 0, yjbz: true,
+    };
     for (const junk of [null, true, 5, 'x', [1]]) {
-      expect(rows.safeParse([{ code: 'KS04' }, junk]).success).toBe(false);
+      expect(rows.safeParse([goodDept, junk]).success).toBe(false);
     }
   });
 
