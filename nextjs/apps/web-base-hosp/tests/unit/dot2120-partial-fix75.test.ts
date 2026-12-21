@@ -56,8 +56,12 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
     expect(notice.parse([noticeGroup]))
       .toEqual([expect.objectContaining({ GroupTag: 'ZKNotice01' })]);
     expect(notice.safeParse([noticeGroup, null]).success).toBe(false);
-    // dot-2265: dòng thuốc phải đủ field required đã siết.
-    const medRow = { ypId: 1, ypCode: 'A1', ypmc: 'Thuoc', lsj: 0, zt: '1' };
+    // dot-2265/2272: dòng thuốc phải đủ field required đã siết.
+    const medRow = {
+      ypId: 1, ypCode: 'A1', ypmc: 'Thuoc', py: 't', zxdw: 'vien',
+      djdw: 'hop', lsj: 0, bzs: 1, bzdw: 'hop', zt: '1', ybbz: '1',
+      dlCode: '01', zfxz: '4', zfbl: 0,
+    };
     expect(typedRows(MedicineSchema).parse([medRow]))
       .toEqual([expect.objectContaining({ ypCode: 'A1' })]);
     expect(typedRows(MedicineSchema).safeParse([medRow, null]).success).toBe(false);

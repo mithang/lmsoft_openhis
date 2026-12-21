@@ -162,11 +162,18 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
 //   (zfbl âm hợp lệ theo VO, không chặn dấu; 0 thật giữ).
 // - Field [Required] còn lại (Medicine py/ycmc/zxdw/djdw/bzdw/
 //   dlCode/zfxz/ybbz + bzs/zfbl decimal; ChargeItem py/dw/
-//   zfxz/mzzybz/sfbz) KHÔNG req: py='' ở dòng probe Hong hoa
-//   và ycmc null chứng minh annotation không bảo đảm non-empty
-//   trên đường đọc (300 thuốc/23949 hạng mục dữ liệu bẩn có
-//   thể trắng ở field chưa probe) -> nullableStr/nullableNum
-//   strict kiểu, residual req chờ probe riêng.
+//   zfxz/mzzybz/sfbz) lúc dot-2265 KHÔNG req vì chưa probe
+//   toàn bảng. dot-2272 (verify264 partial-fix224) probe
+//   read-only toàn tập superset reachable (NewtouchHIS_Base,
+//   zt='1' mọi OrganizeId; endpoint còn lọc org/keyword/join
+//   category nên subset hẹp hơn): Medicine V_C_xt_yp 300 dòng
+//   py/zxdw/djdw/bzdw/dlCode/zfxz/ybbz null/trắng = 0, bzs/
+//   zfbl null = 0 (zfbl=0 thật 300/300, bzs 1..180) -> reqStr/
+//   reqNum; ChargeItem xt_sfxm 5854 dòng py/zfxz/mzzybz/sfbz
+//   null/trắng = 0 -> reqStr. Fixture py='' Hong hoa dot-81
+//   đã stale: dòng 01002022 hiện py='hh' đủ field. Chỉ ycmc
+//   (6/300 trắng) và dw (386/5854 trắng) có rỗng thật chứng
+//   minh -> giữ nullableStr, không req.
 // - Field Nullable:True (jx/yfCode/ypgg/jldw/ybdm, jl/pfj
 //   decimal?; ybdm/gg/sccj string?, dllx string? LEFT JOIN
 //   c.Name) -> nullableStr/nullableNum, null/thiếu giữ nguyên.
@@ -176,7 +183,7 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
 // qua lặng — BFF trả 200 dòng thiếu định danh/giá giả. Nay sai
 // kiểu fail-closed ở schema (route thuoc/thu-phi/vat-tu catch
 // -> 502 tường minh); rỗng thật [] (PageDataSchema dot-2190),
-// 0 thật, py='' và ycmc/dllx null giữ nguyên.
+// 0 thật và ycmc/dw trắng, dllx null giữ nguyên.
 const reqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
@@ -208,31 +215,33 @@ export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
 }
 
-/** 1 thuốc — SysMedicineVVO, GetMedicineList/GetMedicinePage (field-level dot-2265). */
+/** 1 thuốc — SysMedicineVVO, GetMedicineList/GetMedicinePage (field-level dot-2265/2272). */
 export const MedicineSchema = z
   .object({
     ypId: reqInt,
     ypCode: reqStr,
     ypmc: reqStr,
-    py: nullableStr,
-    zxdw: nullableStr,
-    djdw: nullableStr,
+    py: reqStr,
+    zxdw: reqStr,
+    djdw: reqStr,
     lsj: reqNum,
     pfj: nullableNum,
     jx: nullableStr,
     yfCode: nullableStr,
+    // ycmc [Required] nhưng 6/300 dòng zt='1' trắng thật (probe
+    // dot-2272) -> nullableStr, không reqStr.
     ycmc: nullableStr,
     ypgg: nullableStr,
     jl: nullableNum,
     jldw: nullableStr,
-    bzs: nullableNum,
-    bzdw: nullableStr,
+    bzs: reqNum,
+    bzdw: reqStr,
     ybdm: nullableStr,
     zt: reqStr,
-    ybbz: nullableStr,
-    dlCode: nullableStr,
-    zfxz: nullableStr,
-    zfbl: nullableNum,
+    ybbz: reqStr,
+    dlCode: reqStr,
+    zfxz: reqStr,
+    zfbl: reqNum,
   })
   .passthrough();
 export type Medicine = z.infer<typeof MedicineSchema>;
@@ -300,20 +309,22 @@ export const ChargeCategorySchema = z
   .passthrough();
 export type ChargeCategory = z.infer<typeof ChargeCategorySchema>;
 
-/** 1 hạng mục thu phí / vật tư — SysChargeItemVO, GetChargeItemPage (field-level dot-2265). */
+/** 1 hạng mục thu phí / vật tư — SysChargeItemVO, GetChargeItemPage (field-level dot-2265/2272). */
 export const ChargeItemSchema = z
   .object({
     sfxmId: reqInt,
     sfxmCode: reqStr,
     sfxmmc: reqStr,
     sfdlCode: reqStr,
-    py: nullableStr,
+    py: reqStr,
+    // dw [Required] nhưng 386/5854 dòng zt='1' trắng thật
+    // (probe dot-2272) -> nullableStr, không reqStr.
     dw: nullableStr,
     dj: reqNum,
     zfbl: reqNum,
-    zfxz: nullableStr,
-    mzzybz: nullableStr,
-    sfbz: nullableStr,
+    zfxz: reqStr,
+    mzzybz: reqStr,
+    sfbz: reqStr,
     ybdm: nullableStr,
     gg: nullableStr,
     sccj: nullableStr,

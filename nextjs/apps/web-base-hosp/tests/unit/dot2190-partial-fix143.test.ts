@@ -23,10 +23,12 @@ import { NoticeGroupSchema, NoticeItemSchema } from '@/lib/notice';
 // (BFF catch -> 502), khong loc lang thanh danh sach thieu dong gia.
 // Residual vong sau: users.ts invariant, notice normalize* loc dong
 // thieu dinh danh.
-// dot-2265: dòng thuốc đủ field required đã siết.
+// dot-2265/2272: dòng thuốc đủ field required đã siết.
 const med = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
-    ypId: i, ypCode: `A${i}`, ypmc: `Thuoc ${i}`, lsj: 0, zt: '1',
+    ypId: i, ypCode: `A${i}`, ypmc: `Thuoc ${i}`, py: 't', zxdw: 'vien',
+    djdw: 'hop', lsj: 0, bzs: 1, bzdw: 'hop', zt: '1', ybbz: '1',
+    dlCode: '01', zfxz: '4', zfbl: 0,
   }));
 
 describe('dot-2190 typedRows strict + PageData invariant (web-base-hosp)', () => {
@@ -44,7 +46,8 @@ describe('dot-2190 typedRows strict + PageData invariant (web-base-hosp)', () =>
     expect(PageDataSchema(ChargeItemSchema, 3, 20)
       .parse({
         rows: [{
-          sfxmId: 1, sfxmCode: 'A1', sfxmmc: 'Muc', sfdlCode: '01', dj: 0, zfbl: 0,
+          sfxmId: 1, sfxmCode: 'A1', sfxmmc: 'Muc', sfdlCode: '01',
+          py: 'm', dj: 0, zfbl: 0, zfxz: '4', mzzybz: '0', sfbz: '1',
         }],
         total: 41,
       }).rows).toHaveLength(1);
