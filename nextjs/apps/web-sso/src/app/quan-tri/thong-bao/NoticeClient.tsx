@@ -12,6 +12,26 @@ import { canMarkNoticeRead, clampNoticePage, normalizeNotice, noticePageCount, n
  * + NoticeStuRead đánh dấu đã đọc (dot-1419: nút chỉ hiện khi
  * NoticeStu=Send(1) như noticeReadProc gốc, không gate hướng thư/role).
  */
+/**
+ * dot-2105 (partial-fix60): total trần còn sót mẫu dot-2104 —
+ * Infinity (JSON 1e999)/NaN/âm/lẻ/chuỗi hiện thô ở dòng "Tổng số"
+ * (noticePageCount đã kẹp số trang nhưng không sửa total hiển thị),
+ * total nhỏ hơn dòng thật hiện "5 / 2", rows không phải mảng crash
+ * .map. Chỉ safe-integer >=0 mới nhận, còn lại lùi số dòng thật;
+ * total thật lớn hơn trang giữ nguyên.
+ */
+export function noticePageState(raw: unknown): { rows: NoticeRow[]; total: number } {
+  const r = (raw ?? {}) as { total?: unknown; rows?: unknown };
+  const rows = Array.isArray(r.rows) ? r.rows.map(normalizeNotice) : [];
+  return {
+    rows,
+    total:
+      typeof r.total === 'number' && Number.isSafeInteger(r.total) && r.total >= 0
+        ? Math.max(r.total, rows.length)
+        : rows.length,
+  };
+}
+
 export function NoticeClient() {
   const [msgtype, setMsgtype] = useState(1);
   const [rows, setRows] = useState<NoticeRow[]>([]);
@@ -31,8 +51,9 @@ export function NoticeClient() {
           queryParams: { msgtype: type },
         },
       });
-      setRows((raw?.rows ?? []).map(normalizeNotice));
-      setTotal(raw?.total ?? (raw?.rows ?? []).length);
+      const pageState = noticePageState(raw);
+      setRows(pageState.rows);
+      setTotal(pageState.total);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được thông báo'));
       setRows([]); setTotal(0);
