@@ -35,13 +35,18 @@ function dose(row: MedicineRow): string {
 }
 
 /**
- * dot-2106 (partial-fix61): total/page/totalPages trần còn sót mẫu
- * dot-2104/2105 — Infinity (JSON 1e999)/âm/lẻ/chuỗi/1e21 thành phân
- * trang giả, vòng gom jx fetch vô hạn, dòng null/số/chuỗi/mảng lồng crash render.
- * BFF total int>=0 + totalPages = ceil(total/pageSize) nên total chỉ
- * nhận safe-integer >=0 (còn lại lùi số dòng object thật, khi đó mới
- * tin totalPages safe-integer >=1), totalPages suy lại từ total thật,
- * page kẹp [1, totalPages], hỏng lùi trang đã xin. pageSize=20, vòng gom jx 100.
+ * dot-2219 (partial-fix171, thay fallback dot-2106): spec .NET
+ * BaseDataController.GetMedicinePage BusResult<PageResponseRow<
+ * List<SysMedicineVVO>>> (service null -> FAIL, không SUCCESS+null)
+ * + BFF manage-api PageDataSchema/toCatalogPage và route thuoc:
+ * data mảng dòng object, total safe-integer >=0, page đúng trang
+ * đã xin, rows.length=min(pageSize,max(0,total-(page-1)*pageSize)),
+ * totalPages=max(1,ceil(total/pageSize)). Lệch invariant -> null
+ * để UI/vòng gom jx báo lỗi tường minh, thay lọc lặng dòng rác /
+ * Math.max nâng total / tin totalPages trần (fetch vô hạn).
+ * Rỗng thật total=0/rows=[] và trang vượt cuối rows=[]/total>0
+ * giữ nguyên; field nullable trong dòng giữ nguyên.
+ * pageSize=20, vòng gom jx 100.
  */
 export function medicinePageState(
   data: unknown,
@@ -50,27 +55,22 @@ export function medicinePageState(
   totalPages: unknown,
   requestedPage: unknown,
   pageSize = 20,
-): { rows: MedicineRow[]; total: number; page: number; totalPages: number } {
-  const rows = Array.isArray(data)
-    ? data.filter(
-        (r): r is MedicineRow => !!r && typeof r === 'object' && !Array.isArray(r),
-      )
-    : [];
+): { rows: MedicineRow[]; total: number; page: number; totalPages: number } | null {
   const safeInt = (v: unknown, min: number): number | null =>
     typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
-  const size = safeInt(pageSize, 1) ?? 20;
+  const size = safeInt(pageSize, 1);
   const validTotal = safeInt(total, 0);
-  const guardedTotal = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
-  const derivedPages = Math.max(1, Math.ceil(guardedTotal / size));
-  const guardedPages =
-    validTotal !== null ? derivedPages : (safeInt(totalPages, 1) ?? derivedPages);
-  const wanted = safeInt(page, 1) ?? safeInt(requestedPage, 1) ?? 1;
-  return {
-    rows,
-    total: guardedTotal,
-    page: Math.min(wanted, guardedPages),
-    totalPages: guardedPages,
-  };
+  const validPage = safeInt(page, 1);
+  const wanted = safeInt(requestedPage, 1);
+  if (!Array.isArray(data) || size === null || validTotal === null || validPage === null || wanted === null)
+    return null;
+  if (!data.every((r) => !!r && typeof r === 'object' && !Array.isArray(r))) return null;
+  const derivedPages = Math.max(1, Math.ceil(validTotal / size));
+  if (validPage !== wanted) return null;
+  const expectedRows = Math.min(size, Math.max(0, validTotal - (validPage - 1) * size));
+  if (data.length !== expectedRows) return null;
+  if (totalPages !== derivedPages) return null;
+  return { rows: data as MedicineRow[], total: validTotal, page: validPage, totalPages: derivedPages };
 }
 
 /**
@@ -155,10 +155,16 @@ export function MedicineSearch() {
         setRows(null);
       } else {
         const pageState = medicinePageState(json.data, json.total, json.page, json.totalPages, p);
-        setRows(pageState.rows);
-        setTotal(pageState.total);
-        setPage(pageState.page);
-        setTotalPages(pageState.totalPages);
+        if (pageState === null) {
+          // dot-2219: payload lệch invariant BFF/.NET -> lỗi tường minh.
+          setError('Dữ liệu thuốc không đúng định dạng, vui lòng thử lại');
+          setRows(null);
+        } else {
+          setRows(pageState.rows);
+          setTotal(pageState.total);
+          setPage(pageState.page);
+          setTotalPages(pageState.totalPages);
+        }
       }
       setSearched(true);
     } catch {
@@ -190,6 +196,7 @@ export function MedicineSearch() {
             error?: string;
             data?: MedicineRow[];
             total?: number;
+            page?: number;
             totalPages?: number;
           };
           if (!res.ok || json.ok !== true || !Array.isArray(json.data)) {
@@ -199,10 +206,10 @@ export function MedicineSearch() {
                 : `Không tải được danh mục thuốc (HTTP ${res.status})`,
             );
           }
-          // dot-2106: pages qua guard (Infinity từng fetch vô hạn),
-          // dòng không-object lọc trước jxCounts/filter; trang rỗng
-          // thì dừng gom thay vì xin tiếp các trang sau cũng rỗng.
-          const pageState = medicinePageState(json.data, json.total, p, json.totalPages, p, 100);
+          // dot-2219: kiểm page thật của BFF; lệch invariant ->
+          // throw để jxError tường minh, không gom thiếu dòng lặng.
+          const pageState = medicinePageState(json.data, json.total, json.page, json.totalPages, p, 100);
+          if (pageState === null) throw new Error('Dữ liệu thuốc không đúng định dạng');
           collected.push(...pageState.rows);
           pages = pageState.totalPages;
           if (pageState.rows.length === 0) break;
