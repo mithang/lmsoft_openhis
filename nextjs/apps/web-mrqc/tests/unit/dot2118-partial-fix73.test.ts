@@ -58,6 +58,9 @@ describe('dot-2118/2237 web-mrqc baseapi typed rows fail-closed', () => {
     const dept = {
       id: 'd1', code: 'KS01', name: 'Khoa nhi', organizeId: 'o1',
       topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true,
+      // dot-2327 (partial-fix279): creatorCode/createTime NOT
+      // NULL bắt buộc đủ 20/20 field entity.
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
       parentId: null, py: null, ybksbm: null, zxks: null, zlks: null,
     };
     expect(SysDepartmentRowsSchema.parse([
