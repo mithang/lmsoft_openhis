@@ -67,8 +67,9 @@ import { normalizeMenuNode, normalizeSysUser, type MenuNode, type SysUserRow } f
 // null/default khi 0 module/vai trò không có module —
 // SysConfigDmnService.cs:81-83,109-111,157-159,187-189,235-237)
 // nên riêng menu nullable -> [] (rỗng thật); RegApp null/thiếu là
-// lệch spec, mảng bắt buộc. Không siết field-level ở schema này:
-// normalizeMenuNode/normalizeRegApp giữ guard field hiện có.
+// lệch spec, mảng bắt buộc. Schema record này nay chỉ còn
+// GetRegAppList (AuthAppVO, normalizeRegApp giữ guard field);
+// menu siết field-level ở SysModuleRowSchema dot-2345 dưới.
 // GetSysUserPage không còn dùng schema này — xem
 // SysUserSvcPageSchema dưới (field-level + slice invariant).
 export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
@@ -80,9 +81,56 @@ export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 // theo spec, không phải lỗi. dot-2287: dòng rác trong mảng nay
 // fail-closed (strict-record trên) thay lọc lặng dot-2116; data
 // rác không mảng vẫn fail-closed như cũ.
-export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
-  (rows) => rows ?? [],
-);
+// dot-2345 (verify337 partial-fix297, mirror mobile dot-2335 /
+// web-base-hosp 2336 / web-base-web 2337 / web-cis 2338 /
+// web-emr 2339 / web-herp 2340 / web-mrms 2341 / web-mrqc 2342 /
+// web-pds 2343 / web-sett 2344): menu còn record lỏng —
+// normalizeMenuNode chỉ bắt id/name là string (trắng vẫn lọt),
+// zt optStr nuốt thiếu/null/số, field phụ sai kiểu thành null
+// lặng, getAppMenuList trả raw không normalize; dòng thiếu
+// danh tính/zt thành node + số mục menu giả ở page/sso-index/
+// menu routes. Spec .NET trực tiếp cho caller riêng web-sso:
+// BA caller getMenuList (ValidLimit:true, enrich
+// BuildLoginStatusOpr) + getMenuListbyAppId (ValidLimit tham
+// số) đều raw.map(normalizeMenuNode), getAppMenuList probe
+// raw; service trả null/default khi 0 module/vai trò không có
+// module -> Data=null genuine empty giữ nullable->[], zt='0'
+// hợp lệ theo cột, không siết enum. SysModuleVO 13 field
+// string? (px int?); SysModuleEntity Id PK + Name [Required],
+// IEntity zt [Required] -> id/name/zt reqStr. OrganizeId cột
+// DB nullable (null = dùng chung), probe read-only
+// Sys_Module 58 dòng (kế thừa dot-2336): Id/Name/zt null/trắng
+// 0/58, OrganizeId null 45 + trắng 1 -> 9 field còn lại
+// strictNullable (null/thiếu/trắng giữ, sai kiểu fail), px
+// Int32 nullable, passthrough. [] rỗng thật giữ nguyên, đường
+// 401/FAIL không đổi; reject hiện lỗi tường minh qua
+// allSettled/route, không vỡ trang. BaseApiRowsSchema trên
+// giữ nguyên cho GetRegAppList (AuthAppVO khác shape).
+const menuReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field menu bắt buộc không được trắng');
+const menuStrictNullableStr = z.string().nullable().optional();
+export const SysModuleRowSchema = z
+  .object({
+    id: menuReqStr,
+    organizeId: menuStrictNullableStr,
+    parentId: menuStrictNullableStr,
+    name: menuReqStr,
+    enName: menuStrictNullableStr,
+    code: menuStrictNullableStr,
+    appId: menuStrictNullableStr,
+    icon: menuStrictNullableStr,
+    urlAddress: menuStrictNullableStr,
+    target: menuStrictNullableStr,
+    px: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+    description: menuStrictNullableStr,
+    zt: menuReqStr,
+  })
+  .passthrough();
+export const BaseApiMenuRowsSchema = z
+  .array(SysModuleRowSchema)
+  .nullable()
+  .transform((rows) => rows ?? []);
 
 // dot-2287: field-level + slice invariant SysUserVO cho
 // GetSysUserPage. Spec .NET trực tiếp: SysUserController.cs:28-31

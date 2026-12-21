@@ -115,7 +115,9 @@ describe('dot-2288 web-sso baseApiTypedRows strict (partial-fix240)', () => {
     expect(src).toContain('return z.array(rowSchema);');
     expect(src).not.toContain('rows.flatMap');
     expect(src).not.toContain('Không có dòng dữ liệu hợp lệ');
-    // Menu nullable->[] dot-2283/2287 giu nguyen, khong pha.
-    expect(src).toContain('BaseApiRowsSchema.nullable()');
+    // Menu nullable->[] dot-2283/2287 giu nguyen, khong pha;
+    // dot-2345 typed SysModuleRowSchema thay record long.
+    expect(src).toContain('.array(SysModuleRowSchema)');
+    expect(src).not.toContain('BaseApiRowsSchema.nullable()');
   });
 });

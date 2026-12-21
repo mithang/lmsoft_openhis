@@ -133,12 +133,14 @@ describe('dot-2287 web-sso SysUser slice + strict-record (partial-fix239)', () =
   it('strict-record menu/RegApp: menu null rong that, dong rac fail toan bo', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ id: 'm1', name: 'Menu' }]))
-      .toEqual([{ id: 'm1', name: 'Menu' }]);
+    // dot-2345: bo sung zt [Required]; thieu zt fail-closed.
+    expect(BaseApiMenuRowsSchema.parse([{ id: 'm1', name: 'Menu', zt: '1' }]))
+      .toEqual([{ id: 'm1', name: 'Menu', zt: '1' }]);
+    expect(BaseApiMenuRowsSchema.safeParse([{ id: 'm1', name: 'Menu' }]).success).toBe(false);
     expect(BaseApiRowsSchema.parse([])).toEqual([]);
     expect(BaseApiRowsSchema.safeParse(null).success).toBe(false);
     for (const junk of [null, 5, 'x', [1], true]) {
-      expect(BaseApiMenuRowsSchema.safeParse([{ id: 'm1' }, junk]).success).toBe(false);
+      expect(BaseApiMenuRowsSchema.safeParse([{ id: 'm1', name: 'Menu', zt: '1' }, junk]).success).toBe(false);
       expect(BaseApiRowsSchema.safeParse([{ appId: 'a1' }, junk]).success).toBe(false);
     }
   });

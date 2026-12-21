@@ -34,10 +34,18 @@ describe('dot-2283 web-sso BaseApiRowsSchema nullable theo spec (partial-fix235)
   it('menu: Data=null+SUCCESS la rong that -> [], [] va dong that giu nguyen', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ id: '1' }, { id: '2' }]))
-      .toEqual([{ id: '1' }, { id: '2' }]);
+    // dot-2345: fixture menu bo sung name/zt [Required] theo
+    // SysModuleVO 13/13; dong thieu name/zt fail-closed.
+    expect(BaseApiMenuRowsSchema.parse([
+      { id: '1', name: 'Menu 1', zt: '1' },
+      { id: '2', name: 'Menu 2', zt: '1' },
+    ])).toEqual([
+      { id: '1', name: 'Menu 1', zt: '1' },
+      { id: '2', name: 'Menu 2', zt: '1' },
+    ]);
+    expect(BaseApiMenuRowsSchema.safeParse([{ id: '1' }]).success).toBe(false);
     for (const junk of [null, 5, 'x', [1], true]) {
-      expect(BaseApiMenuRowsSchema.safeParse([{ id: '1' }, junk]).success).toBe(false);
+      expect(BaseApiMenuRowsSchema.safeParse([{ id: '1', name: 'Menu', zt: '1' }, junk]).success).toBe(false);
     }
   });
   it('menu: data rac khong mang van fail-closed, khong nuot thanh []', () => {
@@ -55,7 +63,7 @@ describe('dot-2283 web-sso BaseApiRowsSchema nullable theo spec (partial-fix235)
   });
   it('source: 3 endpoint menu dung MenuRows, RegApp/SysUserPage mang bat buoc', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
-    expect(src).toContain('export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(');
+    expect(src).toContain('SysModuleRowSchema'); // dot-2345 typed, khong con record long
     expect(src.match(/BaseApiMenuRowsSchema,/g)).toHaveLength(2);
     expect(src).toContain("'/api/system/GetAppMenuList'");
     expect(src).toContain('BaseApiMenuRowsSchema);');
