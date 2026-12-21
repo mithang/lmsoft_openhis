@@ -1119,11 +1119,20 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } {
   if (data && typeof data === 'object' && Array.isArray((data as Row).rows)) {
     const rows = onlyRows((data as Row).rows as unknown[]);
     const rawTotal = (data as Row).records ?? (data as Row).total;
+    // dot-2107: chốt semantics theo mẫu dot-2104..2106 — total là đếm
+    // nguyên (BFF/upstream grid records nguyên) nên số lẻ/1e21 không
+    // trunc thành tổng bịa mà lùi số dòng thật; chuỗi số nguyên giữ
+    // (records jqGrid có thể là chuỗi, test dot-2053) nhưng chuỗi
+    // cực dài Number() -> Infinity/không safe-integer cũng lùi dòng thật.
+    const parsedStringTotal =
+      typeof rawTotal === 'string' && /^\d+$/.test(rawTotal.trim())
+        ? Number(rawTotal.trim())
+        : null;
     const total =
-      typeof rawTotal === 'number' && Number.isFinite(rawTotal) && rawTotal >= 0
-        ? Math.trunc(rawTotal)
-        : typeof rawTotal === 'string' && /^\d+$/.test(rawTotal.trim())
-          ? Number(rawTotal.trim())
+      typeof rawTotal === 'number' && Number.isSafeInteger(rawTotal) && rawTotal >= 0
+        ? rawTotal
+        : parsedStringTotal !== null && Number.isSafeInteger(parsedStringTotal)
+          ? parsedStringTotal
           : rows.length;
     return { rows, total: Math.max(total, rows.length) };
   }

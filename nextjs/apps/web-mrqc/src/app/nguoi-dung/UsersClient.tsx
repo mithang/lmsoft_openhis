@@ -57,6 +57,32 @@ export function lockText(locked: boolean | null): string {
   return 'Không rõ';
 }
 
+
+/**
+ * dot-2107 (partial-fix62): chốt semantics total theo mẫu
+ * dot-2104..2106 — BFF total zod int().nonnegative() nên số
+ * lẻ/âm/Infinity/1e21/chuỗi là hỏng, không trunc/floor thành tổng
+ * bịa mà lùi số dòng object thật; total thật nhỏ hơn dòng thật nâng
+ * bằng số dòng. Dòng null/số/chuỗi/mảng lồng lọc trước render.
+ */
+export function usersPageState(
+  data: unknown,
+  total: unknown,
+): { rows: UserRow[]; total: number } {
+  const rows = Array.isArray(data)
+    ? data.filter(
+        (r): r is UserRow => !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  return {
+    rows,
+    total:
+      typeof total === 'number' && Number.isSafeInteger(total) && total >= 0
+        ? Math.max(total, rows.length)
+        : rows.length,
+  };
+}
+
 const PAGE_SIZES = [5, 10] as const;
 
 /**
@@ -108,19 +134,21 @@ export function UsersClient() {
       const r = await fetch(`/api/nguoi-dung?${params.toString()}`, { credentials: 'same-origin' });
       const body = (await r.json().catch(() => null)) as ListResponse | null;
       if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
+        // dot-2107: error ''/trắng/object qua ?? chặn fallback 401/HTTP.
         throw new Error(
-          body?.error ??
-            (r.status === 401 ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.' : `Không tải được dữ liệu (HTTP ${r.status})`),
+          typeof body?.error === 'string' && body.error.trim()
+            ? body.error.trim()
+            : r.status === 401
+              ? 'Phiên đăng nhập đã hết hạn — đăng nhập lại.'
+              : `Không tải được dữ liệu (HTTP ${r.status})`,
         );
       }
       if (seq !== seqRef.current) return;
-      setRows(body.data);
-      // dot-1629: total âm/lẻ/không hữu hạn không hiện thẳng lên đếm/trang.
-      setTotal(
-        typeof body.total === 'number' && Number.isFinite(body.total) && body.total >= 0
-          ? Math.floor(body.total)
-          : body.data.length,
-      );
+      // dot-1629/2107: dòng rác lọc, total hỏng lùi số dòng thật
+      // (trước floor số lẻ/1e21 thành tổng/trang giả, dòng null crash).
+      const pageState = usersPageState(body.data, body.total);
+      setRows(pageState.rows);
+      setTotal(pageState.total);
       setLoaded({ keyword: appliedKeyword, dept, page, pageSize });
     } catch (e: unknown) {
       if (seq !== seqRef.current) return;
@@ -163,7 +191,11 @@ export function UsersClient() {
         );
         const body = (await r.json().catch(() => null)) as ListResponse | null;
         if (!r.ok || !body?.ok || !Array.isArray(body.data)) {
-          throw new Error(body?.error ?? `Không tải được danh sách khoa (HTTP ${r.status})`);
+          throw new Error(
+            typeof body?.error === 'string' && body.error.trim()
+              ? body.error.trim()
+              : `Không tải được danh sách khoa (HTTP ${r.status})`,
+          );
         }
         collected.push(...body.data.filter((row) => row && typeof row === 'object'));
         const total =

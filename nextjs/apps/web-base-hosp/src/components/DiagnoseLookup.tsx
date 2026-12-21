@@ -6,8 +6,41 @@ import { AppButton, AppTable } from '@his-next/ui-web';
 type DiagnoseRow = { ZDDM?: string | null; ZDMC?: string | null; ZDDM_ICD10?: string | null };
 type PageData = { data: DiagnoseRow[]; total: number; count: number };
 
-function cell(v: string | null | undefined): string {
-  return v === null || v === undefined || v === '' ? '—' : v;
+function cell(v: unknown): string {
+  // dot-2107: field object/mảng/bool từng qua cell() thành React child
+  // crash; số hữu hạn hiện nguyên, chuỗi trắng là trống.
+  if (typeof v === 'string') return v.trim() === '' ? '—' : v;
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  return '—';
+}
+
+/**
+ * dot-2107 (partial-fix62): total/count trần còn sót mẫu dot-2104..2106 —
+ * Infinity (JSON 1e999)/âm/lẻ/chuỗi/1e21 thành tổng/trang giả (nút Trang
+ * sau không bao giờ khóa), dòng null/số/chuỗi/mảng lồng crash render.
+ * BFF paginateDiagnose: total = rows.length, count = data.length nên chỉ
+ * nhận safe-integer >=0; total hỏng lùi số dòng object thật, total nhỏ
+ * hơn dòng thật nâng bằng số dòng, count kẹp [0, rows] hỏng lùi rows.
+ */
+export function diagnosePageState(
+  data: unknown,
+  total: unknown,
+  count: unknown,
+): PageData {
+  const rows = Array.isArray(data)
+    ? data.filter(
+        (r): r is DiagnoseRow => !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  const safeInt = (v: unknown): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null;
+  const validTotal = safeInt(total);
+  const validCount = safeInt(count);
+  return {
+    data: rows,
+    total: validTotal !== null ? Math.max(validTotal, rows.length) : rows.length,
+    count: validCount !== null ? Math.min(validCount, rows.length) : rows.length,
+  };
 }
 
 /**
@@ -48,10 +81,16 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
         };
         if (!isLatest()) return;
         if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-          setError(json.error ?? `Không tải được dữ liệu (HTTP ${res.status})`);
+          // dot-2107: error ''/trắng/object qua ?? chặn fallback HTTP
+          // hoặc hiện '[object Object]'.
+          setError(
+            typeof json.error === 'string' && json.error.trim()
+              ? json.error.trim()
+              : `Không tải được dữ liệu (HTTP ${res.status})`,
+          );
           setResult(null);
         } else {
-          setResult({ data: json.data, total: json.total ?? 0, count: json.count ?? json.data.length });
+          setResult(diagnosePageState(json.data, json.total, json.count));
         }
       } catch {
         if (!isLatest()) return;

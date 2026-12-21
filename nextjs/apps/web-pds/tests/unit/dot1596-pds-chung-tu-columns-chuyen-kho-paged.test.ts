@@ -92,8 +92,9 @@ describe('dot-1596 PDS cột chung-tu theo SQL thật + chuyen-kho phân trang t
 
     // ParityPanel paged đọc {rows,records}; Pagination.total suy từ records/rows.
     const panel = readApp('src/components/ParityPanel.tsx');
-    expect(panel).toContain('setRows(d.rows ?? []);');
-    expect(panel).toContain('setTotal(d.records ?? d.total ?? (d.rows ?? []).length);');
+    expect(panel).toContain('setRows(listState.rows);');
+    // dot-2107: records/total qua parityListState guard, không trần ?? nữa.
+    expect(panel).toContain('setTotal(listState.total);');
     const paging = readRepo('Newtouch.HIS.Lib/NewtouchHIS.Lib.Base/Model/Interface/Pagination.cs');
     expect(paging).toContain('records % this.rows == 0 ? records / this.rows : records / this.rows + 1');
   });
