@@ -51,6 +51,12 @@ describe('blocked.ts — trạng thái chặn tích hợp Sett', () => {
     expect(findBlocked('bed-occupancy-pct')?.unlock).not.toContain('mã truy cập dịch vụ');
     expect(findBlocked('sett-reminder')?.unlock).toContain('dịch vụ gửi tin');
     expect(findBlocked('sett-reminder')?.unlock).not.toContain('mã truy cập dịch vụ');
+    // dot-2142: chuỗi hiển thị cho user không còn thuật ngữ 'endpoint'
+    // (BlockedPanel render endpoint dưới nhãn 'Nguồn dữ liệu gốc:').
+    expect(findBlocked('sett-reminder')?.endpoint).toContain('Không có API gửi tin nhắc hẹn');
+    for (const b of BLOCKED_INTEGRATIONS) {
+      expect(`${b.name} ${b.endpoint} ${b.unlock}`).not.toMatch(/\bendpoint\b/i);
+    }
     // sett-write/sett-booking giữ nguyên chặn ghi.
     expect(findBlocked('sett-booking')?.kind).toBe('BLOCKED-NO-API');
     expect(findBlocked('sett-booking')?.unlock).toContain('ghi vẫn chặn');
