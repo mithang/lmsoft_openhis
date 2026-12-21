@@ -21,8 +21,16 @@ describe('dot-2076 base-web optBool + inline nullable guard', () => {
     for (const bad of ['true', 'false', Infinity, NaN, 2, {}, [true]]) {
       expect(SysUserRowSchema.parse({ locked: bad }).locked).toBeNull();
     }
-    expect(DepartSchema.parse({ yjbz: 1 }).yjbz).toBe(true);
-    expect(DepartSchema.parse({ yjbz: 'true' }).yjbz).toBeNull();
+    // dot-2315: yjbz Boolean non-nullable theo entity — 1/'true'
+    // lệch spec fail-closed thay vì ép bool/null.
+    const departGood = {
+      id: 'd1', organizeId: 'org-a', topOrganizeId: 'org-top', code: 'KS04',
+      name: 'Khoa', zt: '1', mzzybz: 0, creatorCode: '000000',
+      createTime: '2024-03-28T15:11:22.477',
+    };
+    expect(DepartSchema.parse({ ...departGood, yjbz: true }).yjbz).toBe(true);
+    expect(DepartSchema.safeParse({ ...departGood, yjbz: 1 }).success).toBe(false);
+    expect(DepartSchema.safeParse({ ...departGood, yjbz: 'true' }).success).toBe(false);
     expect(MedicineSchema.parse({ lsbz: false }).lsbz).toBe(false);
     expect(MedicineSchema.parse({ lsbz: '1' }).lsbz).toBe(true);
     expect(MedicineSchema.parse({ lsbz: {} }).lsbz).toBeNull();

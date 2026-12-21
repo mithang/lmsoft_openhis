@@ -12,9 +12,19 @@ import { SysUserRowSchema } from '@/lib/users';
  */
 describe('dot-2075 base-web loose/nullable guard', () => {
   it('giá trị thật giữ nguyên: mã số→chuỗi, zt/yjbz bool, px số, giá 0', () => {
-    expect(
-      DepartSchema.parse({ id: 12, code: 'KS04', name: 'Infinity', px: 3, zt: true, zxks: '1', mzzybz: 0, yjbz: false }),
-    ).toMatchObject({ id: '12', code: 'KS04', name: 'Infinity', px: 3, zt: true, zxks: '1', mzzybz: 0, yjbz: false });
+    // dot-2315: DepartSchema siết field-level theo spec entity
+    // (id/zt String, yjbz Boolean) — fixture cũ id số/zt bool
+    // lệch spec nay fail-closed, dòng đúng spec giữ nguyên.
+    const departGood = {
+      id: 'd1', organizeId: 'org-a', topOrganizeId: 'org-top', code: 'KS04',
+      name: 'Infinity', px: 3, zt: '1', zxks: '1', mzzybz: 0, yjbz: false,
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
+    };
+    expect(DepartSchema.parse(departGood)).toMatchObject({
+      id: 'd1', code: 'KS04', name: 'Infinity', px: 3, zt: '1', zxks: '1', mzzybz: 0, yjbz: false,
+    });
+    expect(DepartSchema.safeParse({ ...departGood, id: 12 }).success).toBe(false);
+    expect(DepartSchema.safeParse({ ...departGood, zt: true }).success).toBe(false);
     expect(PatientNatureSchema.parse({ brxz: '0', brxzlb: '1', pzbz: '0', mzzybz: '0', zt: '1' })).toMatchObject({
       brxz: '0', brxzlb: '1', pzbz: '0', mzzybz: '0', zt: '1',
     });
@@ -27,9 +37,10 @@ describe('dot-2075 base-web loose/nullable guard', () => {
   });
 
   it('bool/Infinity/NaN ở mã/tên/số thành null, không thành giả', () => {
+    // dot-2315: sai kiểu ở DepartSchema fail-closed thay vì null.
     expect(
-      DepartSchema.parse({ id: true, code: Infinity, name: false, px: true, zt: Infinity, zxks: NaN, mzzybz: '5' }),
-    ).toMatchObject({ id: null, code: null, name: null, px: null, zt: null, zxks: null, mzzybz: null });
+      DepartSchema.safeParse({ id: true, code: Infinity, name: false, px: true, zt: Infinity, zxks: NaN, mzzybz: '5' }).success,
+    ).toBe(false);
     expect(CashPaySchema.parse({ xjzffs: true, zt: NaN, px: Infinity })).toMatchObject({
       xjzffs: null, zt: null, px: null,
     });
@@ -42,9 +53,10 @@ describe('dot-2075 base-web loose/nullable guard', () => {
   });
 
   it('object/mảng thành null thay vỡ danh sách; null/thiếu giữ nguyên', () => {
-    const row = DepartSchema.parse({ code: ['KS04'], name: { toString: () => 'Khoa' }, zt: ['1'], px: [3] });
-    expect(row).toMatchObject({ code: null, name: null, zt: null, px: null });
-    expect(row.py).toBeUndefined();
+    // dot-2315: object/mảng ở DepartSchema fail-closed.
+    expect(
+      DepartSchema.safeParse({ code: ['KS04'], name: { toString: () => 'Khoa' }, zt: ['1'], px: [3] }).success,
+    ).toBe(false);
     expect(ChargeItemSchema.parse({ sfxmCode: { v: 1 }, dj: ['5'], sfxmmc: null })).toMatchObject({
       sfxmCode: null, dj: null, sfxmmc: null,
     });
