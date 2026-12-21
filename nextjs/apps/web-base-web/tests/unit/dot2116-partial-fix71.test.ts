@@ -23,8 +23,12 @@ describe('dot-2116/2239 web-base-web baseapi rows fail-closed', () => {
   it('menu: null là rỗng thật -> [], dòng rác vẫn fail, không mảng khác fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
     expect(BaseApiMenuRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiMenuRowsSchema.parse([{ id: 'm1' }])).toEqual([{ id: 'm1' }]);
-    expect(BaseApiMenuRowsSchema.safeParse([{ id: 'm1' }, null]).success).toBe(false);
+    // dot-2337: fixture {id:'m1'} lệch spec SysModuleVO (thiếu
+    // name/zt [Required]) -> cập nhật theo spec, xem
+    // dot2337-partial-fix289.test.ts.
+    const menuRow = { id: 'm1', name: 'Menu', zt: '1' };
+    expect(BaseApiMenuRowsSchema.parse([menuRow])).toEqual([menuRow]);
+    expect(BaseApiMenuRowsSchema.safeParse([menuRow, null]).success).toBe(false);
     for (const bad of [undefined, {}, 'x', 5]) {
       expect(BaseApiMenuRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
     }
