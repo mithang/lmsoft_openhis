@@ -50,7 +50,9 @@ describe('dot-2118/2288 web-sso baseapi typed rows strict (partial-fix73/240)', 
     }
   });
   it('SysDepartment: thieu id fail tuong minh, khong bia danh tinh (dot-2288, fixture dung spec dot-2312)', () => {
-    const goodDept = { id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true };
+    // dot-2331 (partial-fix283): creatorCode/createTime NOT
+    // NULL bắt buộc đủ 20/20 field entity.
+    const goodDept = { id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: true, creatorCode: '000000', createTime: '2024-03-28T15:11:22.477' };
     expect(SysDepartmentRowsSchema.parse([
       { ...goodDept, parentId: null },
       { ...goodDept, id: 'd2', name: 'Khoa nhi', extra: 'giu' },
