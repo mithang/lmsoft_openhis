@@ -13,6 +13,16 @@ import type { BaseResultKind } from './base-api';
  * ngược được), Department_UpdateYbUpload (cờ UploadYB 1/0), và
  * Staff_OutpatientExport (xuất .xls, không ghi DB).
  */
+// dot-2125 (partial-fix79, mẫu herp dot-2124): action trả List<Node>/
+// IList<entity> theo spec BaseController (ItemsType_GetTreeJson +
+// SysMedicineFormulation_GetDosageTree + RoleAuthorize_GetPermissionTree
+// Select Node ToList, Project_TreeViewdata List<object> Node,
+// SysMedicine_GetUsageFloat IList<SysMedicineUsageEntity>) khai 'rows'
+// (BaseRowsSchema dot-2114 lọc dòng object, non-array fail-closed);
+// object đơn {image}/{valid}/{orgId,...} (Staff_GetFormPicture/
+// Staff_CheckEamil/Consult_InitConsultInfo) khai 'row'. Giữ 'any':
+// BHYT Yb*/Gzyb*, ReportManagement tree, GetItemDetailsByCode (giá),
+// Staff_OutpatientExport (xls).
 export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'Organize_GetGridJson': 'paged',
   'Organize_GetFormJson': 'row',
@@ -26,10 +36,10 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'Department_GetWardInfo': 'rows',
   'Staff_GetGridJson': 'paged',
   'Staff_GetFormJson': 'row',
-  'Staff_GetFormPicture': 'any',
+  'Staff_GetFormPicture': 'row',
   'Staff_GetStaffSelecotrTree': 'rows',
   'Staff_GetWardInfo': 'rows',
-  'Staff_CheckEamil': 'any',
+  'Staff_CheckEamil': 'row',
   'Staff_GetConsultInfo': 'rows',
   'Duty_GetGridJson': 'paged',
   'Duty_GetFormJson': 'row',
@@ -37,7 +47,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'Role_GetGridJson': 'paged',
   'Role_GetFormJson': 'row',
   'Role_GetRoleList': 'rows',
-  'RoleAuthorize_GetPermissionTree': 'any',
+  'RoleAuthorize_GetPermissionTree': 'rows',
   'User_GetGridJson': 'paged',
   'User_GetFormJson': 'row',
   'User_GetSysUserSelectorTree': 'rows',
@@ -56,7 +66,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'Combination_GetYbclxxList': 'paged',
   'Combination_GetXmxxList': 'paged',
   'Combination_GetYbxmxxList': 'paged',
-  'Project_TreeViewdata': 'any',
+  'Project_TreeViewdata': 'rows',
   'Project_GetProjectMx': 'rows',
   'Project_GetXmandYp': 'rows',
   'Project_GetMlByKmdm': 'rows',
@@ -65,7 +75,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'ItemsData_GetGridJson': 'paged',
   'ItemsData_GetFormJson': 'row',
   'ItemsType_GetTreeSelectJson': 'rows',
-  'ItemsType_GetTreeJson': 'any',
+  'ItemsType_GetTreeJson': 'rows',
   'ItemsType_GetTreeGridJson': 'paged',
   'ItemsType_GetFormJson': 'row',
   'SysGlobalConfig_GetGridJson': 'paged',
@@ -80,7 +90,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'CommonLibrary_GetFormJson': 'row',
   'Consult_GetDeptList': 'rows',
   'Consult_GetConsultListByDept': 'rows',
-  'Consult_InitConsultInfo': 'any',
+  'Consult_InitConsultInfo': 'row',
   'Consult_GetExpertListByDept': 'rows',
   'SysNation_GetGridJson': 'paged',
   'SysNation_GetFormJson': 'row',
@@ -96,7 +106,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'SysMedicineUsage_GetFormJson': 'row',
   'SysMedicineFormulation_GetGridJson': 'paged',
   'SysMedicineFormulation_GetFormJson': 'row',
-  'SysMedicineFormulation_GetDosageTree': 'any',
+  'SysMedicineFormulation_GetDosageTree': 'rows',
   'SysMedicineFormulation_GetListSelectJson': 'rows',
   'SysMedicineUnit_GetGridJson': 'paged',
   'SysMedicineUnit_GetFormJson': 'row',
@@ -116,7 +126,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'SysMedicine_GetAllYfbm': 'rows',
   'SysMedicine_GetEmpowermentPharmacyDepartment': 'rows',
   'SysMedicine_GetItemDetailsByCode': 'any',
-  'SysMedicine_GetUsageFloat': 'any',
+  'SysMedicine_GetUsageFloat': 'rows',
   'MedicineSupplier_GetGridJson': 'paged',
   'MedicineSupplier_GetFormJson': 'row',
   'PharmacyDepartment_GetGridJson': 'paged',

@@ -114,7 +114,7 @@ describe('dot-1525 jx required + yf checkbox selector', () => {
 
   it('wire: checkSelector thay prompt, action allowlist sẵn, fail-soft không lưu khi lỗi tải', () => {
     const actions = read('src/lib/base-actions.ts');
-    expect(actions).toContain("'SysMedicineFormulation_GetDosageTree': 'any'");
+    expect(actions).toContain("'SysMedicineFormulation_GetDosageTree': 'rows'");
     expect(actions).toContain("'SysMedicineFormulation_SubmitUsage': 'ack'");
     expect(actions).toContain("'SysMedicineFormulation_GetListSelectJson': 'rows'");
 

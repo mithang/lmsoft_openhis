@@ -92,7 +92,7 @@ describe('dot-1441 config loc theo loai da chon', () => {
 
 describe('dot-1441 wire cay + BFF allowlist san co', () => {
   it('allowlist BaseHosp da co ItemsType_GetTreeJson (khong sua ngoai app)', () => {
-    expect(BASE_READ_ACTIONS['ItemsType_GetTreeJson']).toBe('any');
+    expect(BASE_READ_ACTIONS['ItemsType_GetTreeJson']).toBe('rows'); // dot-2125: spec List<Node>
     expect(BASE_READ_ACTIONS['ItemsData_GetGridJson']).toBeDefined();
   });
 
