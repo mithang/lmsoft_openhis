@@ -49,16 +49,18 @@ describe('dot-2106 pageState guards (web-base-hosp)', () => {
     expect(medicinePageState([null, 'x', { ypCode: 'a' }], 300, 1, 15, 1).rows).toHaveLength(1);
   });
 
-  it('chargeItem/material: total âm/lẻ/chuỗi lùi số dòng, page hỏng lùi trang xin', () => {
+  it('chargeItem fail-closed dot-2217 / material total âm/lẻ/chuỗi lùi số dòng', () => {
     const rows = [{ sfxmCode: 'a' }, { sfxmCode: 'b' }];
     for (const bad of BAD) {
-      expect(chargeItemPageState(rows, bad, 1, 1, 1).total).toBe(2);
+      // dot-2217: total lệch spec BFF -> null (lỗi tường minh), không tổng giả.
+      expect(chargeItemPageState(rows, bad, 1, 1, 1)).toBeNull();
       expect(materialPageState(rows, bad, 1, 1, 1).total).toBe(2);
     }
-    expect(chargeItemPageState(rows, 41, -3, 999, 2)).toMatchObject({
-      total: 41,
-      page: 2,
-      totalPages: 3,
+    expect(chargeItemPageState(rows, 41, -3, 999, 2)).toBeNull();
+    expect(chargeItemPageState(rows, 2, 1, 1, 1)).toMatchObject({
+      total: 2,
+      page: 1,
+      totalPages: 1,
     });
     expect(materialPageState([null, 7, { sfxmCode: 'a' }], 0, 1, 1, 1)).toMatchObject({
       total: 1,

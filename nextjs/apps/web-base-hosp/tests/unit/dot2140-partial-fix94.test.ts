@@ -17,7 +17,10 @@ describe('dot-2140 web-base-hosp envelope ok phai dung true (guard duong)', () =
   const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
   // [file, bien envelope (ke ca ?. neu co), tong so `<bien>.ok === true` sau dot-2140]
   const files: [string, string, number][] = [
-    ['src/components/ChargeItemSearch.tsx', 'json', 1],
+    // dot-2217: guard nhom thu phi chuyen vao chargeCategoriesOf (j.ok !== true),
+    // load() dung json.ok !== true — ca hai deu chat, khong con === true.
+    ['src/components/ChargeItemSearch.tsx', 'json', 0],
+    ['src/components/ChargeItemSearch.tsx', 'j', 0],
     ['src/components/NoticeSendForm.tsx', 'json?', 1],
   ];
 
@@ -27,7 +30,7 @@ describe('dot-2140 web-base-hosp envelope ok phai dung true (guard duong)', () =
       const esc = v.replace(/[.?]/g, '\\$&');
       // guard duong con sot: <bien>.ok khong theo sau === / !==
       expect(s.match(new RegExp(esc + '\\.ok(?!\\s*(?:===|!==))', 'g')), rel).toBeNull();
-      expect(s.match(new RegExp(esc + '\\.ok === true', 'g')), rel).toHaveLength(n);
+      expect(s.match(new RegExp(esc + '\\.ok === true', 'g')) ?? [], rel).toHaveLength(n);
     }
   });
 

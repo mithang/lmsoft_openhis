@@ -48,13 +48,18 @@ export function mzzybzLabelClient(code: string | null | undefined): string {
 }
 
 /**
- * dot-2106 (partial-fix61): total/page/totalPages trần còn sót mẫu
- * dot-2104/2105 — Infinity (JSON 1e999)/âm/lẻ/chuỗi/1e21 thành phân
- * trang giả, dòng null/số/chuỗi/mảng lồng crash render.
- * BFF total int>=0 + totalPages = ceil(total/pageSize) nên total chỉ
- * nhận safe-integer >=0 (còn lại lùi số dòng object thật, khi đó mới
- * tin totalPages safe-integer >=1), totalPages suy lại từ total thật,
- * page kẹp [1, totalPages], hỏng lùi trang đã xin. pageSize=20.
+ * dot-2217 (partial-fix169, thay fallback dot-2106): spec .NET
+ * BaseDataController.GetChargeItemPage BusResult<PageResponseRow<
+ * List<SysChargeItemVO>>> (service null -> FAIL, không SUCCESS+null)
+ * + BFF manage-api PageDataSchema/toCatalogPage và route thu-phi:
+ * data là mảng dòng object, total safe-integer >=0,
+ * rows.length = min(pageSize, max(0,total-(page-1)*pageSize)),
+ * page đúng trang đã xin, totalPages = max(1,ceil(total/pageSize)).
+ * Payload lệch bất kỳ invariant nào là upstream/BFF hỏng -> null để
+ * UI báo lỗi tường minh, thay lọc lặng dòng rác / total lùi số dòng
+ * / kẹp trang thành danh sách thiếu dòng + tổng giả thành công.
+ * Rỗng thật total=0/rows=[]/page=1/totalPages=1 và trang vượt cuối
+ * rows=[]/total>0 giữ nguyên; field nullable trong dòng giữ nguyên.
  */
 export function chargeItemPageState(
   data: unknown,
@@ -63,27 +68,47 @@ export function chargeItemPageState(
   totalPages: unknown,
   requestedPage: unknown,
   pageSize = 20,
-): { rows: ChargeItemRow[]; total: number; page: number; totalPages: number } {
-  const rows = Array.isArray(data)
-    ? data.filter(
-        (r): r is ChargeItemRow => !!r && typeof r === 'object' && !Array.isArray(r),
-      )
-    : [];
+): { rows: ChargeItemRow[]; total: number; page: number; totalPages: number } | null {
   const safeInt = (v: unknown, min: number): number | null =>
     typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
-  const size = safeInt(pageSize, 1) ?? 20;
+  const size = safeInt(pageSize, 1);
   const validTotal = safeInt(total, 0);
-  const guardedTotal = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
-  const derivedPages = Math.max(1, Math.ceil(guardedTotal / size));
-  const guardedPages =
-    validTotal !== null ? derivedPages : (safeInt(totalPages, 1) ?? derivedPages);
-  const wanted = safeInt(page, 1) ?? safeInt(requestedPage, 1) ?? 1;
-  return {
-    rows,
-    total: guardedTotal,
-    page: Math.min(wanted, guardedPages),
-    totalPages: guardedPages,
-  };
+  const validPage = safeInt(page, 1);
+  const wanted = safeInt(requestedPage, 1);
+  if (!Array.isArray(data) || size === null || validTotal === null || validPage === null || wanted === null)
+    return null;
+  if (validPage !== wanted) return null;
+  if (!data.every((r) => !!r && typeof r === 'object' && !Array.isArray(r))) return null;
+  const expectedRows = Math.min(size, Math.max(0, validTotal - (validPage - 1) * size));
+  if (data.length !== expectedRows) return null;
+  const derivedPages = Math.max(1, Math.ceil(validTotal / size));
+  if (totalPages !== derivedPages) return null;
+  return { rows: data as ChargeItemRow[], total: validTotal, page: validPage, totalPages: derivedPages };
+}
+
+/**
+ * dot-2217: nhóm thu phí — .NET GetChargeCategory
+ * BusResult<List<SysChargeCategoryVO>> (null -> FAIL), dlCode/dlmc
+ * [Required] string; BFF route nhom-thu-phi trả total=data.length.
+ * Trước đây client lọc lặng dòng rác + nuốt lỗi fetch thành danh
+ * sách nhóm rỗng giả. Lệch spec -> null để UI báo lỗi tường minh
+ * (bảng hạng mục vẫn tải, không bịa nhóm); rỗng thật [] giữ nguyên.
+ */
+export function chargeCategoriesOf(json: unknown): ChargeCategoryRow[] | null {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
+  const j = json as { ok?: unknown; data?: unknown; total?: unknown };
+  if (j.ok !== true || !Array.isArray(j.data) || j.total !== j.data.length) return null;
+  const valid = j.data.every(
+    (c) =>
+      !!c &&
+      typeof c === 'object' &&
+      !Array.isArray(c) &&
+      typeof (c as ChargeCategoryRow).dlCode === 'string' &&
+      ((c as ChargeCategoryRow).dlCode as string).trim() !== '' &&
+      typeof (c as ChargeCategoryRow).dlmc === 'string' &&
+      ((c as ChargeCategoryRow).dlmc as string).trim() !== '',
+  );
+  return valid ? (j.data as ChargeCategoryRow[]) : null;
 }
 
 /**
@@ -107,6 +132,8 @@ export function ChargeItemSearch() {
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [appliedCategory, setAppliedCategory] = useState('');
   const [categories, setCategories] = useState<ChargeCategoryRow[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
   const [rows, setRows] = useState<ChargeItemRow[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -120,17 +147,24 @@ export function ChargeItemSearch() {
     let cancelled = false;
     fetch('/api/danh-muc/nhom-thu-phi')
       .then(async (res) => {
-        const json = (await res.json()) as { ok: boolean; data?: ChargeCategoryRow[] };
-        // dot-2106: dòng nhóm null/số/mảng lồng crash c.dlCode render.
-        if (!cancelled && res.ok && json.ok === true && Array.isArray(json.data))
-          setCategories(
-            json.data.filter(
-              (c): c is ChargeCategoryRow => !!c && typeof c === 'object' && !Array.isArray(c),
-            ),
-          );
+        const json: unknown = await res.json().catch(() => null);
+        if (cancelled) return;
+        const cats = res.ok ? chargeCategoriesOf(json) : null;
+        if (cats === null) {
+          // dot-2217: lỗi nhóm hiện tường minh, không rỗng giả;
+          // bảng hạng mục vẫn tải độc lập.
+          const msg =
+            json && typeof json === 'object' && typeof (json as { error?: unknown }).error === 'string'
+              ? ((json as { error: string }).error.trim() || null)
+              : null;
+          setCategoryError(msg ?? `Không tải được danh sách nhóm thu phí (HTTP ${res.status})`);
+          return;
+        }
+        setCategories(cats);
+        setCategoriesLoaded(true);
       })
       .catch(() => {
-        // Lọc nhóm là phụ trợ — lỗi tải nhóm không chặn bảng hạng mục.
+        if (!cancelled) setCategoryError('Không kết nối được máy chủ để tải nhóm thu phí');
       });
     return () => {
       cancelled = true;
@@ -164,10 +198,16 @@ export function ChargeItemSearch() {
         setRows(null);
       } else {
         const pageState = chargeItemPageState(json.data, json.total, json.page, json.totalPages, p);
-        setRows(pageState.rows);
-        setTotal(pageState.total);
-        setPage(pageState.page);
-        setTotalPages(pageState.totalPages);
+        if (pageState === null) {
+          // dot-2217: payload lệch invariant BFF/.NET -> lỗi tường minh.
+          setError('Dữ liệu hạng mục thu phí không đúng định dạng, vui lòng thử lại');
+          setRows(null);
+        } else {
+          setRows(pageState.rows);
+          setTotal(pageState.total);
+          setPage(pageState.page);
+          setTotalPages(pageState.totalPages);
+        }
       }
       setSearched(true);
     } catch {
@@ -224,7 +264,7 @@ export function ChargeItemSearch() {
             aria-label="Lọc theo nhóm thu phí"
             data-testid="charge-item-search-category"
           >
-            <option value="">Tất cả nhóm ({categories.length || '…'})</option>
+            <option value="">Tất cả nhóm ({categoriesLoaded ? categories.length : '…'})</option>
             {dedupeDropdownOptions(
               categories.map((c) => {
                 // dot-2106: dlCode/dlmc số/object crash .trim / hiện thô.
@@ -243,6 +283,12 @@ export function ChargeItemSearch() {
           Tìm kiếm
         </AppButton>
       </form>
+
+      {categoryError && (
+        <p data-testid="charge-item-category-error" role="alert" className="text-sm text-red-700">
+          {categoryError}
+        </p>
+      )}
 
       <div data-testid="charge-item-search-board">
         {loading && <p data-testid="charge-item-search-loading">Đang tải dữ liệu…</p>}
