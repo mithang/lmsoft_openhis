@@ -1,21 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { diagnosePageState } from '@/components/DiagnoseLookup';
+import { diagnosePageState } from '@/lib/diagnose-page';
 import { sysDictionaryCount, sysDictionaryPageState } from '@/components/SysDictionary';
 import { normalizeRows } from '@/components/BaseCrudClient';
 
 // dot-2107 (partial-fix62): DiagnoseLookup/SysDictionary total/page
 // trần + normalizeRows semantics (lẻ/1e21/chuỗi cực dài không trunc).
 describe('dot-2107 base-hosp total/page (partial-fix62)', () => {
-  it('diagnosePageState lọc dòng rác, total thật giữ, count kẹp', () => {
-    const st = diagnosePageState([{ ZDDM: 'A00' }, null, 5, 'x', [{ ZDDM: 'B' }]], 37781, 99);
-    expect(st.data).toHaveLength(1);
-    expect(st).toMatchObject({ total: 37781, count: 1 });
-    expect(diagnosePageState([{ ZDDM: 'A' }, { ZDDM: 'B' }], 1, 2).total).toBe(2);
+  // dot-2184: diagnosePageState fail-closed (chi tiết ở
+  // dot2184-partial-fix137.test.ts) — không còn lọc dòng rác/lùi
+  // total/kẹp count như dot-2107.
+  it('diagnosePageState payload đúng spec giữ, dòng rác/count lệch -> null', () => {
+    const st = diagnosePageState(
+      { ok: true, data: [{ ZDDM: 'A00' }], total: 37781, count: 1 },
+      1,
+      15,
+    );
+    // Trang 1 pageSize 15 mà total 37781 chỉ có 1 dòng = lệch slice.
+    expect(st).toBeNull();
+    expect(
+      diagnosePageState({ ok: true, data: [{ ZDDM: 'A' }, { ZDDM: 'B' }], total: 2, count: 2 }, 1, 15),
+    ).toMatchObject({ total: 2, count: 2 });
+    expect(
+      diagnosePageState({ ok: true, data: [{ ZDDM: 'A00' }, null], total: 2, count: 2 }, 1, 15),
+    ).toBeNull();
   });
 
-  it('diagnose total Infinity/âm/lẻ/chuỗi/1e21 lùi số dòng', () => {
+  it('diagnose total/count Infinity/âm/lẻ/chuỗi/1e21 -> null, không lùi', () => {
     for (const bad of [Number.POSITIVE_INFINITY, Number.NaN, -1, 2.5, '42', 1e21, null]) {
-      expect(diagnosePageState([{ ZDDM: 'A' }], bad, bad)).toMatchObject({ total: 1, count: 1 });
+      expect(
+        diagnosePageState({ ok: true, data: [{ ZDDM: 'A' }], total: bad, count: 1 }, 1, 15),
+      ).toBeNull();
+      expect(
+        diagnosePageState({ ok: true, data: [{ ZDDM: 'A' }], total: 1, count: bad }, 1, 15),
+      ).toBeNull();
     }
   });
 
