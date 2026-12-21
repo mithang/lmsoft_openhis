@@ -48,6 +48,45 @@ export function mzzybzLabelClient(code: string | null | undefined): string {
 }
 
 /**
+ * dot-2106 (partial-fix61): total/page/totalPages trần còn sót mẫu
+ * dot-2104/2105 — Infinity (JSON 1e999)/âm/lẻ/chuỗi/1e21 thành phân
+ * trang giả, dòng null/số/chuỗi/mảng lồng crash render.
+ * BFF total int>=0 + totalPages = ceil(total/pageSize) nên total chỉ
+ * nhận safe-integer >=0 (còn lại lùi số dòng object thật, khi đó mới
+ * tin totalPages safe-integer >=1), totalPages suy lại từ total thật,
+ * page kẹp [1, totalPages], hỏng lùi trang đã xin. pageSize=20.
+ */
+export function chargeItemPageState(
+  data: unknown,
+  total: unknown,
+  page: unknown,
+  totalPages: unknown,
+  requestedPage: unknown,
+  pageSize = 20,
+): { rows: ChargeItemRow[]; total: number; page: number; totalPages: number } {
+  const rows = Array.isArray(data)
+    ? data.filter(
+        (r): r is ChargeItemRow => !!r && typeof r === 'object' && !Array.isArray(r),
+      )
+    : [];
+  const safeInt = (v: unknown, min: number): number | null =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
+  const size = safeInt(pageSize, 1) ?? 20;
+  const validTotal = safeInt(total, 0);
+  const guardedTotal = validTotal !== null ? Math.max(validTotal, rows.length) : rows.length;
+  const derivedPages = Math.max(1, Math.ceil(guardedTotal / size));
+  const guardedPages =
+    validTotal !== null ? derivedPages : (safeInt(totalPages, 1) ?? derivedPages);
+  const wanted = safeInt(page, 1) ?? safeInt(requestedPage, 1) ?? 1;
+  return {
+    rows,
+    total: guardedTotal,
+    page: Math.min(wanted, guardedPages),
+    totalPages: guardedPages,
+  };
+}
+
+/**
  * Danh mục hạng mục thu phí (dot-81 #81).
  * Bảng qua BFF /api/danh-muc/thu-phi ← WebAPI.Manage 8016 `GetChargeItemPage`
  * (app-token PDS → API.Manage). Tìm theo tên/mã, lọc theo nhóm thu phí
@@ -82,7 +121,13 @@ export function ChargeItemSearch() {
     fetch('/api/danh-muc/nhom-thu-phi')
       .then(async (res) => {
         const json = (await res.json()) as { ok: boolean; data?: ChargeCategoryRow[] };
-        if (!cancelled && res.ok && json.ok && Array.isArray(json.data)) setCategories(json.data);
+        // dot-2106: dòng nhóm null/số/mảng lồng crash c.dlCode render.
+        if (!cancelled && res.ok && json.ok && Array.isArray(json.data))
+          setCategories(
+            json.data.filter(
+              (c): c is ChargeCategoryRow => !!c && typeof c === 'object' && !Array.isArray(c),
+            ),
+          );
       })
       .catch(() => {
         // Lọc nhóm là phụ trợ — lỗi tải nhóm không chặn bảng hạng mục.
@@ -110,13 +155,19 @@ export function ChargeItemSearch() {
       };
       if (seq !== seqRef.current) return;
       if (!res.ok || !json.ok || !Array.isArray(json.data)) {
-        setError(json.error ?? `Không tải được danh sách hạng mục thu phí (HTTP ${res.status})`);
+        // dot-2106: error object/mảng qua ?? thành '[object Object]'.
+        setError(
+          typeof json.error === 'string' && json.error.trim()
+            ? json.error.trim()
+            : `Không tải được danh sách hạng mục thu phí (HTTP ${res.status})`,
+        );
         setRows(null);
       } else {
-        setRows(json.data);
-        setTotal(json.total ?? json.data.length);
-        setPage(json.page ?? p);
-        setTotalPages(json.totalPages ?? 1);
+        const pageState = chargeItemPageState(json.data, json.total, json.page, json.totalPages, p);
+        setRows(pageState.rows);
+        setTotal(pageState.total);
+        setPage(pageState.page);
+        setTotalPages(pageState.totalPages);
       }
       setSearched(true);
     } catch {
@@ -175,10 +226,12 @@ export function ChargeItemSearch() {
           >
             <option value="">Tất cả nhóm ({categories.length || '…'})</option>
             {dedupeDropdownOptions(
-              categories.map((c) => ({
-                value: c.dlCode,
-                label: c.dlmc?.trim() ? `${(c.dlCode ?? '').trim()} — ${c.dlmc.trim()}` : (c.dlCode ?? '').trim(),
-              })),
+              categories.map((c) => {
+                // dot-2106: dlCode/dlmc số/object crash .trim / hiện thô.
+                const code = typeof c.dlCode === 'string' ? c.dlCode.trim() : '';
+                const name = typeof c.dlmc === 'string' ? c.dlmc.trim() : '';
+                return { value: code, label: name ? `${code} — ${name}` : code };
+              }),
             ).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
