@@ -69,7 +69,7 @@ export function Shell({ userCode, children }: { userCode: string; children: Reac
           ok?: boolean;
           data?: { nodes?: unknown[]; total?: number; organization?: { organizeId?: string | null; organizeName?: string | null } };
         };
-        if (alive && j?.ok && Array.isArray(j?.data?.nodes)) {
+        if (alive && j?.ok === true && Array.isArray(j?.data?.nodes)) {
           const nodes = j.data.nodes.map(normalizeMenuNode);
           setRealMenu({
             nodes,
