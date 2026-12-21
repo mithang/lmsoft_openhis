@@ -122,7 +122,7 @@ export function DrgGroupForm() {
       if (seq !== singleSeqRef.current) return;
       if (res.status === 404) {
         setPhase('not-found');
-        setError(json?.error ?? `Không tìm thấy hồ sơ ${target}`);
+        setError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tìm thấy hồ sơ ${target}`);
         return;
       }
       // dot-1642: ok:true nhưng thiếu result/messages (hoặc zdList sai
@@ -137,7 +137,7 @@ export function DrgGroupForm() {
         (json.input !== undefined && !Array.isArray(json.input?.zdList))
       ) {
         setPhase('error');
-        setError(json?.error ?? `Không nhóm được DRG (HTTP ${res.status})`);
+        setError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không nhóm được DRG (HTTP ${res.status})`);
         return;
       }
       setSingle(json);
@@ -165,7 +165,7 @@ export function DrgGroupForm() {
         json.results.some((r) => !r || typeof r !== 'object' || !Array.isArray(r.messages))
       ) {
         setBatchPhase('error');
-        setBatchError(json?.error ?? `Không chạy được nhóm hàng loạt (HTTP ${res.status})`);
+        setBatchError(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không chạy được nhóm hàng loạt (HTTP ${res.status})`);
         return;
       }
       setBatch(json);

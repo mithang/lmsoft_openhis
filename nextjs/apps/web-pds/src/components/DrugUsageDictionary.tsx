@@ -74,7 +74,7 @@ export function DrugUsageDictionary() {
       try {
         const json = (await uRes.value.json()) as { ok: boolean; error?: string; data?: UsagePage };
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setUsageError(json.error ?? 'Không tải được danh mục cách dùng');
+        if (!json.ok || !json.data) setUsageError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được danh mục cách dùng');
         else setUsage(json.data);
       } catch {
         if (!isLatest()) return;
@@ -92,7 +92,7 @@ export function DrugUsageDictionary() {
       try {
         const json = (await fRes.value.json()) as { ok: boolean; error?: string; data?: FormPage };
         if (!isLatest()) return;
-        if (!json.ok || !json.data) setFormError(json.error ?? 'Không tải được quan hệ dạng bào chế');
+        if (!json.ok || !json.data) setFormError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được quan hệ dạng bào chế');
         else setForms(json.data);
       } catch {
         if (!isLatest()) return;

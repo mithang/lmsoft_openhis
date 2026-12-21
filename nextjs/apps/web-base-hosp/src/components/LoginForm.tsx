@@ -42,7 +42,7 @@ export function LoginForm() {
       });
       const json = (await res.json()) as { ok: boolean; error?: string };
       if (!json.ok) {
-        setError(json.error ?? 'Đăng nhập thất bại');
+        setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Đăng nhập thất bại');
         return;
       }
       router.push(searchParams.get('next') ?? '/');

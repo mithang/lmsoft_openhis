@@ -417,11 +417,13 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 function ackMessage(data: unknown): string {
   const r = (data as { result?: unknown } | null)?.result;
   if (r && typeof r === 'object') {
-    const m = (r as Row).message ?? (r as Row).msg;
-    if (typeof m === 'string' && m) return m;
+    // dot-2110: message trắng/object không chặn msg thật; trắng không hiện notice trống (mẫu base-hosp dot-1950).
+    const rawMessage = (r as Row).message;
+    const m = typeof rawMessage === 'string' && rawMessage.trim() ? rawMessage : (r as Row).msg;
+    if (typeof m === 'string' && m.trim()) return m.trim();
     return 'Thao tác thành công';
   }
-  if (typeof r === 'string' && r) return r;
+  if (typeof r === 'string' && r.trim()) return r.trim();
   return 'Thao tác thành công';
 }
 

@@ -14,7 +14,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
     return (
       <div className="mt-3" data-testid="visit-num-error">
         <AppAlert tone="danger" title="Chưa tải được số lượng người khám">
-          {error ?? 'Không rõ lỗi'} — chưa kết nối được hệ thống gốc, vui lòng thử lại hoặc liên hệ quản trị.
+          {typeof error === 'string' && error.trim() ? error.trim() : 'Không rõ lỗi'} — chưa kết nối được hệ thống gốc, vui lòng thử lại hoặc liên hệ quản trị.
         </AppAlert>
       </div>
     );

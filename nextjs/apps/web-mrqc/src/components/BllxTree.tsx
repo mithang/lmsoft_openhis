@@ -66,7 +66,7 @@ export function BllxTree() {
       const json = (await res.json().catch(() => null)) as TreeResponse | null;
       const data = json?.data;
       if (!res.ok || !json?.ok || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
-        throw new Error(json?.error ?? `Tải dữ liệu thất bại (HTTP ${res.status})`);
+        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Tải dữ liệu thất bại (HTTP ${res.status})`);
       if (seq !== seqRef.current) return;
       setTypes(data.types);
       setTemplates(data.templates);
@@ -143,7 +143,7 @@ export function BllxTree() {
     return (
       <ErrorState
         title="Không tải được cây loại mẫu bệnh án"
-        description={error ?? 'Không tải được dữ liệu'}
+        description={typeof error === 'string' && error.trim() ? error.trim() : 'Không tải được dữ liệu'}
         onRetry={() => void load()}
       />
     );

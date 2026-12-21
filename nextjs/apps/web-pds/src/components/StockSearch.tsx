@@ -97,7 +97,7 @@ export function StockSearch() {
       const res = await fetch(`/api/pds/stock?${qs.toString()}`);
       const json = (await res.json()) as { ok: boolean; error?: string } & Partial<StockPage>;
       if (!isLatest()) return;
-      if (!json.ok) setError(json.error ?? 'Không tải được tồn kho');
+      if (!json.ok) setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được tồn kho');
       else {
         setData(json as StockPage);
         if (!fb && json.kho?.code) setYfbm(json.kho.code);
@@ -149,7 +149,7 @@ export function StockSearch() {
       const res = await fetch(`/api/pds/pharmacy-departments?ypId=${row.ypId}`);
       const json = (await res.json()) as { ok: boolean; error?: string; rows?: DeptRow[] };
       if (!isLatest()) return;
-      if (!json.ok) setDeptError(json.error ?? 'Không tải được bộ phận nhà thuốc');
+      if (!json.ok) setDeptError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được bộ phận nhà thuốc');
       else setDepts(json.rows ?? []);
     } catch {
       if (isLatest()) setDeptError('Không kết nối được máy chủ, vui lòng thử lại');

@@ -117,7 +117,12 @@ export async function callOutpatientPharmacy<T = unknown>(
   };
   if (json.code !== 10000) {
     throw new OutpatientPharmacyError(
-      json.sub_msg || json.msg || `Sett.API lỗi mã ${json.code ?? 'không rõ'}`,
+      // dot-2110: sub_msg trắng/object chặn msg thật / thành '[object Object]'.
+      (typeof json.sub_msg === 'string' && json.sub_msg.trim()
+        ? json.sub_msg.trim()
+        : typeof json.msg === 'string' && json.msg.trim()
+          ? json.msg.trim()
+          : `Sett.API lỗi mã ${json.code ?? 'không rõ'}`),
       json.sub_code || json.code || 'UNKNOWN',
     );
   }

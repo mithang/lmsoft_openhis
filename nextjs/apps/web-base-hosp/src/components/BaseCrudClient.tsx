@@ -1095,7 +1095,9 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
 function ackMessage(data: unknown): string {
   const r = (data as { result?: unknown } | null)?.result;
   if (r && typeof r === 'object') {
-    const m = (r as Row).message ?? (r as Row).msg;
+    // dot-2110: message trắng/object không chặn msg thật phía sau.
+    const rawMessage = (r as Row).message;
+    const m = typeof rawMessage === 'string' && rawMessage.trim() ? rawMessage : (r as Row).msg;
     // dot-1950: message trang dem truthy hien notice trong.
     if (typeof m === 'string' && m.trim()) return m.trim();
     return 'Thao tác thành công';

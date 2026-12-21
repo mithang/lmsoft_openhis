@@ -83,7 +83,7 @@ export function fetchParityOptions(
       const json = (await res.json().catch(() => null)) as
         | { ok?: boolean; data?: unknown; error?: string }
         | null;
-      if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+      if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
       return toSelectOptions(json.data, idField, textField);
     })();
     optionsCache.set(key, cached);

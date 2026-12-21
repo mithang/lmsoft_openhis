@@ -63,7 +63,7 @@ function useSsoGrid<T>(action: string) {
         | { ok?: boolean; data?: SsoAdminGrid<T>; error?: string }
         | null;
       if (!r.ok || !json?.ok || !json.data || !Array.isArray(json.data.rows)) {
-        throw new Error(json?.error ?? `Không tải được dữ liệu (HTTP ${r.status})`);
+        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được dữ liệu (HTTP ${r.status})`);
       }
       if (seq !== seqRef.current) return;
       setGrid(json.data);

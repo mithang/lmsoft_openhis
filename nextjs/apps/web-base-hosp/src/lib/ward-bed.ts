@@ -263,7 +263,7 @@ export async function getInHosPatients(organizeId: string): Promise<InHosPatient
   if (!res.ok) throw new SettApiError(res.status, `Sett.API trả HTTP ${res.status}`);
   const env = SettResponseSchema.parse(await res.json());
   if (env.code !== SettApiCode.OK) {
-    throw new SettApiError(env.code, env.msg || `Sett.API trả mã ${env.code}`);
+    throw new SettApiError(env.code, typeof env.msg === 'string' && env.msg.trim() ? env.msg.trim() : `Sett.API trả mã ${env.code}`);
   }
   return z.array(InHosPatientRowSchema).parse(env.data ?? []);
 }

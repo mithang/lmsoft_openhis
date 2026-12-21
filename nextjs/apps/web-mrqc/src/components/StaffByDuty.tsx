@@ -50,7 +50,7 @@ export function StaffByDuty() {
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
       if (!res.ok || !json?.ok || !Array.isArray(json.data))
-        throw new Error(json?.error ?? `Không tải được danh sách nhân viên (HTTP ${res.status})`);
+        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách nhân viên (HTTP ${res.status})`);
       setRows(json.data);
       setLoadedFor(requested);
     } catch (err) {

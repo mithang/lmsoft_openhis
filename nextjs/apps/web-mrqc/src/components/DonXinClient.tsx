@@ -61,7 +61,7 @@ export function DonXinClient() {
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
       if (!res.ok || !json?.ok || !Array.isArray(json.data))
-        throw new Error(json?.error ?? `Không tải được danh sách đơn xin (HTTP ${res.status})`);
+        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách đơn xin (HTTP ${res.status})`);
       setRows(json.data);
       setLoadedStatus(st);
       setChecked(new Set());
@@ -93,8 +93,8 @@ export function DonXinClient() {
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
       // dot-460: HTTP lỗi (vd 409) luôn là thất bại kể cả khi body mâu thuẫn.
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Phê duyệt thất bại');
-      setMessage(`${json.message ?? 'Phê duyệt thành công'} (số đơn đã duyệt: ${shbhlist})`);
+      if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Phê duyệt thất bại');
+      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Phê duyệt thành công'} (số đơn đã duyệt: ${shbhlist})`);
       await load(loadedStatus ?? status);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Phê duyệt thất bại'));

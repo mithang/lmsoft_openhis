@@ -170,7 +170,7 @@ export function StockActionPanel({ config }: { config: StockActionConfig }) {
         data?: unknown;
         error?: string;
       } | null;
-      if (!res.ok || !json?.ok) throw new Error(json?.error || `Lỗi ${res.status}`);
+      if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`);
       if (config.resultColumns && (json.data === null || json.data === undefined)) {
         setResultRows([]);
       } else if (config.resultColumns && Array.isArray(json.data)) {

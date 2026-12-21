@@ -69,7 +69,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       // loại mẫu trống / crash for..of khi types là object.
       const data = json?.data;
       if (!res.ok || !json?.ok || !data || !Array.isArray(data.types) || !Array.isArray(data.templates))
-        throw new Error(json?.error ?? `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
+        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được danh sách loại mẫu bệnh án (HTTP ${res.status})`);
       const opts: { value: string; label: string }[] = [];
       for (const t of data.types) {
         // dot-2053: Id object/bool không thành option '[object Object]'.
@@ -115,7 +115,7 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
       const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: Row[]; error?: string } | null;
       if (seq !== seqRef.current) return;
       if (!res.ok || !json?.ok || !Array.isArray(json.data))
-        throw new Error(json?.error ?? `Không tải được bảng chấm điểm (HTTP ${res.status})`);
+        throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Không tải được bảng chấm điểm (HTTP ${res.status})`);
       // dot-1919: dedupe dòng theo Code đã trim giữ dòng đầu — hai
       // dòng '1'/'1   ' trước đây hai ô qxs riêng rồi BFF trim Code +
       // kiểm trùng sau trim từ chối cả lần lưu.
@@ -190,8 +190,8 @@ export function ChamDiemClient({ initialZyh }: { initialZyh?: string }) {
         body: JSON.stringify({ entity, bllx: saveBllx, blmc, zyh: saveZyh }),
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; message?: string; error?: string } | null;
-      if (!res.ok || !json?.ok) throw new Error(json?.error ?? 'Lưu điểm chấm thất bại');
-      setMessage(`${json.message ?? 'Đã lưu điểm chấm'} (loại mẫu ${saveBllx}, số nhập viện ${saveZyh})`);
+      if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : 'Lưu điểm chấm thất bại');
+      setMessage(`${typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã lưu điểm chấm'} (loại mẫu ${saveBllx}, số nhập viện ${saveZyh})`);
       await load(loadedFor);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu điểm chấm thất bại'));
