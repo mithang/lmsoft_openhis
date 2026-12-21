@@ -24,8 +24,14 @@ describe('dot-2076 base-hosp optBool + inline nullable guard', () => {
     for (const bad of ['true', 'false', Infinity, NaN, 2, {}, [true]]) {
       expect(SysUserRowSchema.parse({ ...userRow, locked: bad }).locked).toBeNull();
     }
-    expect(DepartSchema.parse({ yjbz: '0' }).yjbz).toBe(false);
-    expect(DepartSchema.parse({ yjbz: [1] }).yjbz).toBeNull();
+    // dot-2235: yjbz Boolean .NET non-nullable — '0'/mảng
+    // fail-closed thay vì optBool đổi/null (dòng đủ field bắt buộc).
+    const departRow = {
+      id: 'k1', mzzybz: 0, yjbz: false, createTime: '2024-03-28T15:11:22.477',
+    };
+    expect(DepartSchema.parse(departRow).yjbz).toBe(false);
+    expect(DepartSchema.safeParse({ ...departRow, yjbz: '0' }).success).toBe(false);
+    expect(DepartSchema.safeParse({ ...departRow, yjbz: [1] }).success).toBe(false);
   });
   it('chẩn đoán/cơ sở/bác sĩ mã số thành chuỗi, rác thành null', () => {
     expect(HisDiagnoseSchema.parse({ ZDDM: 'A01', ZDMC: {}, ZDDM_ICD10: Infinity }))

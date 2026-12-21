@@ -55,8 +55,10 @@ describe('dot-2188 web-base-hosp baseapi fail-closed (partial-fix141)', () => {
       const rows = baseApiTypedRows(schema);
       expect(rows.parse([])).toEqual([]);
       // dot-2223: PatiArea {} thiếu bqId/organizeId/zt bắt buộc
-      // theo spec -> fail; Depart/WardDeptRelation {} vẫn hợp lệ.
-      if (schema === PatiAreaSchema) {
+      // theo spec -> fail; dot-2235: Depart {} thiếu PK/non-
+      // nullable id/mzzybz/yjbz/createTime -> fail;
+      // WardDeptRelation {} vẫn hợp lệ.
+      if (schema === PatiAreaSchema || schema === DepartSchema) {
         expect(rows.safeParse([{}]).success).toBe(false);
       } else {
         expect(rows.parse([{}])).toHaveLength(1);
