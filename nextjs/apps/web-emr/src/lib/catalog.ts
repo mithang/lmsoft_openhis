@@ -191,7 +191,29 @@ export interface CatalogCall {
   withOrganizeId: boolean;
 }
 
-/** Gọi 1 endpoint danh mục BaseAPI bằng app-token. Ném lỗi khi upstream lỗi. */
+/**
+ * Gọi 1 endpoint danh mục BaseAPI bằng app-token. Ném lỗi khi upstream lỗi.
+ *
+ * dot-2264 (verify256, đóng residual nullable→[]): cả 5 endpoint qua
+ * đây đều trả SUCCESS vô điều kiện với Data = List service, không
+ * nhánh Data=null nào (khác menu dot-2226 list!=null?…:null):
+ * - OrgServiceController.cs:59,65-66 GetsysStaffDutyList,
+ *   cs:75,81-82 GetsysDepartList, cs:91,97-98 GetsysPatiAreaList
+ *   (FAIL riêng khi thiếu OrganizeId, không phải SUCCESS+null).
+ * - SystemController.cs:115,117-118 GetsysNationalityList,
+ *   cs:126,128-129 GetsysNationList.
+ * Service luôn List từ query SqlSugar, rỗng thật là []:
+ * SysUserStaffDutyDmnService.cs:18,22,26 + SysWardDmnService.cs:
+ * 17,19-20 (GetByWhereWithAttr), SysDepartmentDmnService.cs:22,24
+ * (FindAllWithAttr), SysNationalityDmnService.cs:14,16-18 +
+ * SysNationDmnService.cs:14,16-18 (GetListBySqlQuery); repository
+ * SugarRepository.cs:466-468/497-499 ToListAsync, cs:571-578
+ * SqlQueryAsync. Trước đây .nullable() + rows ?? [] biến
+ * Data=null kèm SUCCESS (lệch spec) thành danh mục rỗng giả thành
+ * công. Nay mảng bắt buộc: null/thiếu/rác → ApiClient BAD_SCHEMA,
+ * route /api/danh-muc trả 502 tường minh; [] thật giữ nguyên.
+ * Không siết tầng field trong vòng này (guard opt/loose giữ nguyên).
+ */
 export async function fetchCatalog<T>(
   operator: OperatorModel,
   call: CatalogCall,
@@ -200,11 +222,10 @@ export async function fetchCatalog<T>(
   const organizeId = call.withOrganizeId ? resolveOrganizeId(operator) : '';
   if (call.withOrganizeId && !organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
   const token = await getCatalogAppToken();
-  const rows = await baseApi().post(
+  return baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    baseApiTypedRows(rowSchema).nullable(),
+    baseApiTypedRows(rowSchema),
     { headers: { Authorization: `Bearer ${token}` } },
   );
-  return rows ?? [];
 }

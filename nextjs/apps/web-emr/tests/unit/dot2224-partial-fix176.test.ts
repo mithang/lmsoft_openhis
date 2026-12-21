@@ -76,12 +76,15 @@ describe('dot-2224 web-emr baseApiTypedRows fail-closed (partial-fix176)', () =>
     expect(SysUserVORowsSchema.safeParse([{ id: 'u1', account: '000000' }]).success).toBe(false);
     expect(SysUserVORowsSchema.safeParse([{ id: 'u1', topOrganizeId: 'o1' }]).success).toBe(false);
   });
-  it('source lock: không còn lọc lặng trong baseapi; catalog vẫn nullable', () => {
+  it('source lock: không còn lọc lặng trong baseapi; catalog hết nullable dot-2264', () => {
     const baseapi = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
     expect(baseapi).toContain('return z.array(rowSchema);');
     expect(baseapi).not.toContain('rows.flatMap(');
     expect(baseapi).not.toContain('Không có dòng dữ liệu hợp lệ');
     const catalog = readFileSync(join(process.cwd(), 'src/lib/catalog.ts'), 'utf8');
-    expect(catalog).toContain('baseApiTypedRows(rowSchema).nullable()');
+    // dot-2264: Data=null kèm SUCCESS lệch spec 5 endpoint List
+    // (xem dot2264-partial-fix216.test.ts), không còn nullable→[].
+    expect(catalog).toContain('baseApiTypedRows(rowSchema),');
+    expect(catalog).not.toContain('baseApiTypedRows(rowSchema).nullable()');
   });
 });
