@@ -31,31 +31,50 @@ interface ListResponse {
 
 /**
  * dot-2104 (partial-fix59): như usersPageState — dòng không-object
- * crash render, distinctPeople/upstreamTotal Infinity/âm/lẻ hiện
- * thô. BFF staff.ts: total = rows.length (không phân trang),
- * distinctPeople <= rows, upstreamTotal >= rows; ngoài các cận đó
- * là rác -> lùi số dòng thật/0 như fallback cũ.
+ * crash render, distinctPeople/upstreamTotal Infinity/âm/lẻ hiện thô.
+ *
+ * dot-2171 (partial-fix124, residual verify163): mẫu lọc-dòng/
+ * fallback-count dot-2104 chưa theo fail-closed usersPageState
+ * dot-2168/2169 — dòng rác bị lọc thành thiếu/rỗng giả, count hỏng
+ * lùi 0/rows.length và upstreamTotal < dòng thật bị Math.max nâng
+ * thành tổng giả khi BFF lạ. Đối chiếu spec trực tiếp: BFF
+ * GET /api/to-chuc/nhan-vien (lib/staff.ts staffOk/fetchStaffList) ok:true luôn
+ * trả data là mảng dòng object qua normalizeStaff (getHisDoctor
+ * typedRows(HisDoctorSchema) parse từng dòng upstream), KHÔNG
+ * phân trang nên total === rows.length (khác usersPageState phân
+ * trang total >= rows.length), distinctPeople =
+ * countDistinctPeople(rows) nên 0 <= distinctPeople <= rows.length,
+ * upstreamTotal = all.length trước lọc keyword nên
+ * upstreamTotal >= rows.length. .NET gốc: LISController.
+ * HisDoctorQuery -> LisHisDoctorDmnService.HisDoctorQuery trả
+ * BusResult<List<HisDoctorEntity>> (FindAll; null -> FAIL, không
+ * ok) — không total/phân trang upstream, các count đều BFF suy ra
+ * như trên. []+total/distinct/upstream 0 là rỗng thật; []+0/0+
+ * upstream>0 là lọc keyword không khớp (tương đương trang vượt
+ * cuối) hợp lệ. Nay lệch spec -> null để caller hiện lỗi tường
+ * minh, không lọc/fallback lặng; payload đúng spec giữ nguyên.
  */
 export function staffPageState(
   data: unknown,
+  total: unknown,
   distinctPeople: unknown,
   upstreamTotal: unknown,
-): { rows: StaffRow[]; total: number; distinctPeople: number; upstreamTotal: number } {
-  const rows = Array.isArray(data)
-    ? data.filter(
-        (r): r is StaffRow => !!r && typeof r === 'object' && !Array.isArray(r),
-      )
-    : [];
+): { rows: StaffRow[]; total: number; distinctPeople: number; upstreamTotal: number } | null {
+  if (!Array.isArray(data)) return null;
+  const rows: StaffRow[] = [];
+  for (const row of data) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+    rows.push(row as StaffRow);
+  }
   const count = (v: unknown): number | null =>
     typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null;
+  const totalCount = count(total);
   const distinct = count(distinctPeople);
   const upstream = count(upstreamTotal);
-  return {
-    rows,
-    total: rows.length,
-    distinctPeople: distinct !== null && distinct <= rows.length ? distinct : 0,
-    upstreamTotal: upstream !== null ? Math.max(upstream, rows.length) : rows.length,
-  };
+  if (totalCount === null || totalCount !== rows.length) return null;
+  if (distinct === null || distinct > rows.length) return null;
+  if (upstream === null || upstream < rows.length) return null;
+  return { rows, total: totalCount, distinctPeople: distinct, upstreamTotal: upstream };
 }
 
 function text(v: unknown): string {
@@ -103,7 +122,10 @@ export function StaffClient() {
         );
       }
       if (seq !== seqRef.current) return;
-      const pageState = staffPageState(body.data, body.distinctPeople, body.upstreamTotal);
+      // dot-2171: payload lệch spec BFF/.NET là lỗi tường minh,
+      // không lọc dòng/fallback count thành rỗng/thiếu/tổng giả.
+      const pageState = staffPageState(body.data, body.total, body.distinctPeople, body.upstreamTotal);
+      if (!pageState) throw new Error('Dữ liệu nhân viên trả về không đúng định dạng');
       setRows(pageState.rows);
       setTotal(pageState.total);
       setDistinctPeople(pageState.distinctPeople);
