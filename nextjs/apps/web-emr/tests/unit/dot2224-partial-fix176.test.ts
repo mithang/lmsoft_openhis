@@ -42,7 +42,13 @@ describe('dot-2224 web-emr baseApiTypedRows fail-closed (partial-fix176)', () =>
       [DrugUsageRowsSchema, { yfId: '1', yfCode: '00001', yfmc: 'Uong' }],
       [DrugFormulationUsageRowsSchema, { jxCode: '33', yfCode: '008' }],
       [SysOrgVoRowsSchema, { organizeId: 'o1', name: 'Benh vien' }],
-      [SysDepartmentRowsSchema, { id: 'd1', name: 'Khoa nhi' }],
+      // dot-2307 (partial-fix259): fixture đủ field NOT NULL
+      // theo siết field-level svc SysDepartment.
+      [SysDepartmentRowsSchema, {
+        id: 'd1', code: 'KS01', name: 'Khoa nhi', organizeId: 'o1',
+        topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: false,
+        parentId: null,
+      }],
       [SysUserVORowsSchema, { id: 'u1', topOrganizeId: 'o1', account: '000000' }],
       [baseApiTypedRows(DepartSchema), { code: 'KS01', name: 'Khoa' }],
       [baseApiTypedRows(NationSchema), { mzCode: '01', mzmc: 'Kinh' }],
