@@ -12,6 +12,7 @@ import {
   QueryParamsBaseSchema,
   SysDepartmentSchema,
   SysOrgVoSchema,
+  SysUserVOSchema,
   SysUserVSchema,
 } from '@his-next/shared-types';
 import { z } from 'zod';
@@ -53,54 +54,104 @@ import { normalizeMenuNode, normalizeSysUser, type MenuNode, type SysUserRow } f
  *  {httpStatus, message, busData:{code,msg,data}, timeOut}; body camelCase;
  *  Timestamp PHẢI là ISO 8601.
  */
-// dot-2116: rows passthrough (mảng object rỗng) còn trần — 1 dòng null/số/chuỗi/mảng lồng ném vỡ cả danh sách
-// menu/ứng dụng, trong khi pagedRows (dot-2108/2114) và baseapi
-// sett/cis/or/pds/mobile (dot-2115) đã lọc dòng object thật. Dòng gốc
-// là entity object (List<SysModuleVO>/List<AuthAppVO>/SysUserVO — HIS.BaseAPI
-// SystemController/SysUserController); lọc dòng rác, data không phải
-// mảng vẫn fail-closed như cũ.
-// dot-2283 (verify275 partial-fix235, đóng residual nullable theo
-// spec .NET trực tiếp từng endpoint dùng schema này): chỉ menu có
-// nhánh Data=null+SUCCESS tường minh (BaseApiMenuRowsSchema dưới);
-// GetRegAppList (SystemController.cs:148-151 SUCCESS vô điều kiện,
-// AppManageDmnService.cs:29-32 GetByWhere zt="1" ToListAsync
-// SugarRepository.cs:246-249 + Adapt, không nhánh null) và
-// GetSysUserPage rows (SysUserController.cs:28-31, service
-// SysUserDmnService.cs:24,56-78 qua GetJoinOrderbyPageList
-// BaseDmnService.cs:276-285 rows=ToPageListAsync) luôn List —
-// null/thiếu là lệch spec, giữ/bắt buộc mảng để fail-closed lỗi
-// tường minh thay danh sách rỗng giả. Không siết tầng field.
-export const BaseApiRowsSchema = z
-  .array(z.unknown())
-  .transform((rows) =>
-    rows.filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    ),
-  );
+// dot-2116 lọc dòng rác lặng, dot-2283 chốt nullable theo spec,
+// dot-2287 (verify279 partial-fix239) đóng strict-record còn lại:
+// phần tử của List<SysModuleVO> (GetMenuList SystemController.cs:
+// 45-52, GetAppMenuList cs:61-72, GetMenuListbyAppId cs:81-88) và
+// List<AuthAppVO> (GetRegAppList cs:148-151, AppManageDmnService
+// GetByWhere zt="1" ToListAsync + Adapt, không nhánh null) luôn là
+// object VO dựng từ query/Adapt — không bao giờ null/số/chuỗi/mảng/
+// bool. Dòng rác kèm SUCCESS là lệch spec: fail-closed lỗi tường
+// minh thay danh sách thiếu node/app giả (trước đây lọc lặng).
+// Chỉ menu có nhánh Data=null+SUCCESS tường minh (service trả
+// null/default khi 0 module/vai trò không có module —
+// SysConfigDmnService.cs:81-83,109-111,157-159,187-189,235-237)
+// nên riêng menu nullable -> [] (rỗng thật); RegApp null/thiếu là
+// lệch spec, mảng bắt buộc. Không siết field-level ở schema này:
+// normalizeMenuNode/normalizeRegApp giữ guard field hiện có.
+// GetSysUserPage không còn dùng schema này — xem
+// SysUserSvcPageSchema dưới (field-level + slice invariant).
+export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
 // dot-2283: riêng menu, cả ba endpoint web-sso dùng đều trả
 // Data = list != null ? list.Adapt<List<SysModuleVO>>() : null với
 // code SUCCESS (SystemController.cs:52 GetMenuList, cs:72
-// GetAppMenuList, cs:88 GetMenuListbyAppId) — service trả
-// null/default khi 0 module hợp lệ / vai trò không có module nào
-// (SysConfigDmnService.cs:81-83 GetMenuListbyAppId; cs:109-111,
-// 157-159 overload appId cho GetAppMenuList; cs:187-189,235-237
-// overload org cho GetMenuList), tức null là rỗng thật theo spec,
-// không phải lỗi. Trước đây schema mảng trần biến rỗng thật thành
-// BAD_SCHEMA/502 giả; nay null -> [], dòng rác vẫn lọc như
-// dot-2116, data rác không mảng vẫn fail-closed.
+// GetAppMenuList, cs:88 GetMenuListbyAppId) — null là rỗng thật
+// theo spec, không phải lỗi. dot-2287: dòng rác trong mảng nay
+// fail-closed (strict-record trên) thay lọc lặng dot-2116; data
+// rác không mảng vẫn fail-closed như cũ.
 export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
   (rows) => rows ?? [],
 );
 
+// dot-2287: field-level + slice invariant SysUserVO cho
+// GetSysUserPage. Spec .NET trực tiếp: SysUserController.cs:28-31
+// SUCCESS vô điều kiện BusResult<PageResponseRow<List<SysUserVO>>>;
+// SysUserDmnService.cs:24,56-78 dựng new SysUserVO qua
+// GetJoinOrderbyPageList (BaseDmnService.cs:276-285,
+// PageIndexOffset cs:367-374: offset>0&&limit>0 ->
+// offset/limit+1 chia nguyên, còn lại 1) nên rows luôn mảng đúng
+// slice (rỗng thật []+total 0, trang vượt cuối []+total>0), không
+// null/thiếu/dòng rác. Danh tính id/topOrganizeId/account từ bảng
+// chính a (SysUserDmnService.cs:60-62), [Required]
+// (SysUserVEntity.cs:19-20,25-26,31-32) -> không trắng. KHÔNG
+// siết ngoài danh tính: gh/name/departmentCode từ c,
+// departmentName từ d, organizeId từ c qua LEFT JOIN (cs:57),
+// organizeName có thể null (cs:74-77), zt/languageType/locked
+// nullable live — giữ guard SysUserVOSchema + normalizeSysUser
+// (loại userPassword/userSecretkey) nguyên trạng.
+const sysUserIdentityStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field danh tính người dùng không được trắng');
+export const SysUserVORowsSchema = z.array(
+  SysUserVOSchema.extend({
+    id: sysUserIdentityStr,
+    topOrganizeId: sysUserIdentityStr,
+    account: sysUserIdentityStr,
+  }),
+);
+
+/**
+ * dot-2287: total C# int (safe-int nonnegative), rows bắt buộc
+ * đúng slice PageIndexOffset của cửa sổ offset/limit đã gửi;
+ * lệch spec fail-closed thay tổng/rỗng giả. offset/limit ngoài
+ * safe-int fail tường minh, không đoán cửa sổ.
+ */
+export function SysUserSvcPageSchema(offset: number, limit: number) {
+  return z
+    .object({
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger),
+      rows: SysUserVORowsSchema,
+    })
+    .superRefine((data, ctx) => {
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Tham số phân trang người dùng không hợp lệ',
+        });
+        return;
+      }
+      const pageIndex = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
+      const expected = Math.min(limit, Math.max(0, data.total - (pageIndex - 1) * limit));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['rows'],
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
+        });
+      }
+    });
+}
+
 // dot-2118: z.array(XSchema) strict còn trần ở BaseAPI — 1 dòng
 // null/số/chuỗi/mảng lồng hoặc thiếu field bắt buộc (DrugUsage
 // yfId/yfCode/yfmc, SysDepartment id) ném vỡ cả danh sách, trong
-// khi BaseApiRowsSchema (dot-2116) đã lọc dòng rác cho passthrough
-// (kể cả rows SysUserVO của GetSysUserPage — giữ nguyên đường
-// normalizeSysUser) và sett/cis/or/pds/sample/mobile đã chốt typed
-// rows ở dot-2117. Backend HIS.BaseAPI trả List<DrugUsageEntity>/
+// khi các portal khác đã chốt typed rows ở dot-2117. Backend HIS.BaseAPI trả List<DrugUsageEntity>/
 // List<DrugFormulationUsageVO> (SystemController.cs:162,174),
 // List<SysOrgVo>/List<SysDepartmentEntity>
 // (OrgServiceController.cs:41,75) — dòng hợp lệ giữ nguyên output
@@ -268,15 +319,20 @@ export async function getSysUserPage(
     search: keyword ?? '',
     queryParams: { keyword: keyword ?? '' },
   });
-  // dot-2283: rows bắt buộc mảng (spec ở BaseApiRowsSchema trên) —
-  // rows null/thiếu kèm SUCCESS là lệch spec, ném BAD_SCHEMA để
-  // route /api/quan-tri/nguoi-dung trả 502 / trang hiện ErrorState
-  // tường minh thay lưới "0 người dùng" giả; [] thật (kể cả
-  // total=0 hoặc trang vượt cuối) giữ nguyên.
+  // dot-2283 rows bắt buộc mảng, dot-2287 siết field-level/slice
+  // (SysUserSvcPageSchema trên): rows null/thiếu/dòng rác/danh
+  // tính trắng/slice lệch kèm SUCCESS là lệch spec, ném
+  // BAD_SCHEMA để route /api/quan-tri/nguoi-dung trả 502 / trang
+  // hiện ErrorState tường minh thay lưới "0 người dùng" giả; []
+  // thật (kể cả total=0 hoặc trang vượt cuối) giữ nguyên. Caller
+  // kẹp page>=1, rows 1..50 (route) hoặc cố định (1,1)/(1,5)
+  // (trang chủ/connection-status/trang người dùng); req.offset/
+  // req.limit là cửa sổ thực gửi (OLPaginationSchema không
+  // transform) nên factory khóa đúng cửa sổ đó.
   const res = await baseApi().post(
     '/api/sysuser/GetSysUserPage',
     envelope(req, BFF_APP_ID, organizeId),
-    z.object({ total: z.number().int().nonnegative(), rows: BaseApiRowsSchema }),
+    SysUserSvcPageSchema(req.offset, req.limit),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return { total: res.total, rows: res.rows.map(normalizeSysUser) };
