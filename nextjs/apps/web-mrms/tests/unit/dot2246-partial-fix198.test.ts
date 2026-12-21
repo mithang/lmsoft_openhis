@@ -19,9 +19,8 @@ import { ChargeItemSchema, toCatalogPage, typedRows } from '@/lib/manage-api';
 //   dot2292); typedRows tu no van strict z.array.
 // - SysChargeItemVO: sfxmCode/sfxmmc/sfdlCode/py/dw/zfxz/mzzybz/
 //   sfbz [Required], dj/zfbl decimal, sfxmId int,
-//   ybdm/gg/sccj/dllx string? nullable. Khong siet tang field
-//   [Required] vong nay: guard optStr/optNum cu giu nguyen,
-//   dong {} van qua nhu cu (residual field-level rieng).
+//   ybdm/gg/sccj/dllx string? nullable. Field-level siet o
+//   dot-2297 (test dot2297): dong {} / sai kieu nay fail-closed.
 // Dong rac lan dong that la lech spec -> fail-closed (route BFF
 // /api/danh-muc/phi tra 502 san co) thay trang thieu dong gia
 // thanh cong (total giu nguyen nen rows/total con lech).
@@ -59,12 +58,13 @@ describe('dot-2246 web-mrms manage-api typedRows fail-closed (partial-fix198)', 
     }
   });
 
-  it('khong siet field: guard optStr/optNum cu giu nguyen ({} + sai kieu -> null)', () => {
-    const [row] = typedRows(ChargeItemSchema).parse([
-      { sfxmCode: { x: 1 }, dj: 'rac', ybdm: false },
-    ]);
-    expect(row).toMatchObject({ sfxmCode: null, dj: null, ybdm: null });
-    expect(typedRows(ChargeItemSchema).parse([{}])).toHaveLength(1);
+  it('dot-2297 siet field: {} + sai kieu fail-closed (truoc nuot null)', () => {
+    expect(typedRows(ChargeItemSchema)
+      .safeParse([{ sfxmCode: { x: 1 }, dj: 'rac', ybdm: false }]).success).toBe(false);
+    expect(typedRows(ChargeItemSchema).safeParse([{}]).success).toBe(false);
+    // Nullable that (ybdm/dllx null, dw trang) van qua o dong du field.
+    expect(typedRows(ChargeItemSchema).parse([{ ...good, dw: '  ' }]))
+      .toEqual([expect.objectContaining({ dw: '  ', ybdm: null, dllx: null })]);
   });
 
   it('source-lock: typedRows strict z.array(rowSchema), PageData strict (dot-2292)', () => {

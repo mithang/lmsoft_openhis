@@ -156,7 +156,9 @@ describe('manage-api phí — hàm thuần (dot-118 #129)', () => {
       dw: '次',
       dj: 1.0,
       zfbl: 1.0,
+      zfxz: '0',
       mzzybz: '0',
+      sfbz: '1',
       ybdm: '001101000010000-AAAA000020',
       dllx: 'Xet nghiem',
     };
@@ -164,6 +166,7 @@ describe('manage-api phí — hàm thuần (dot-118 #129)', () => {
     const b = ChargeItemSchema.parse({ ...row, dllx: 'Kiem tra' });
     expect(a.sfxmCode).toBe(b.sfxmCode);
     expect(a.dllx).not.toBe(b.dllx);
-    expect(ChargeItemSchema.parse({ sfxmCode: null, dj: null }).dj).toBeNull();
+    // dot-2297: field [Required] null/thieu fail-closed (truoc qua thanh null gia).
+    expect(ChargeItemSchema.safeParse({ sfxmCode: null, dj: null }).success).toBe(false);
   });
 });

@@ -106,37 +106,10 @@ export function manageEnvelope<T>(data: T, organizeId: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Schemas — khớp field response thật đã probe (14f). Mọi field
-// nullable/optional + `.passthrough()`; chỉ khai field dùng tới.
+// Schemas — khớp field response thật đã probe (14f) + spec VO
+// .NET (field-level dot-2297 bên dưới); `.passthrough()`, chỉ
+// khai field dùng tới.
 // ---------------------------------------------------------------------------
-
-// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
-// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
-// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
-// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
-const optStr = z
-  .unknown()
-  .optional()
-  .transform((v): string | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-        ? String(v)
-        : null,
-  );
-// dot-2075: chỉ số hữu hạn thật giữ nguyên — Infinity/NaN từng lọt
-// thành giá/tỉ lệ/điểm giả (JSON hóa null lặng lẽ), chuỗi/bool/
-// object/mảng từng ném vỡ cả danh sách. Sai kiểu thành null.
-const optNum = z
-  .unknown()
-  .optional()
-  .transform((v): number | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'number' && Number.isFinite(v)
-        ? v
-        : null,
-  );
 
 // dot-2246 (partial-fix198, đảo lọc lặng dot-2120; mẫu dot-2218
 // web-or cùng endpoint): spec .NET trực tiếp WebAPI.Manage —
@@ -150,10 +123,8 @@ const optNum = z
 // (partial-fix244) chứng minh runtime rows luôn List khi SUCCESS
 // nên bỏ .nullable().optional() + `?? []`, xem PageDataSchema
 // bên dưới; rỗng thật [] (trang vượt cuối) giữ nguyên.
-// Mọi field ChargeItemSchema đều optStr/optNum nullable/optional
-// nên dòng hợp lệ không trượt; không siết tầng field [Required]
-// (sfxmCode/sfxmmc/... của SysChargeItemVO) trong vòng này —
-// dòng {} vẫn qua như cũ, đó là residual field-level riêng.
+// Field-level [Required] siết tiếp ở dot-2297 (partial-fix249,
+// xem ChargeItemSchema bên dưới) — dòng {} nay fail-closed.
 // Lọc lặng biến payload lệch spec thành trang thiếu dòng giả
 // thành công (total vẫn nguyên nên rows/total còn lệch). Nay
 // fail-closed z.array(rowSchema): dòng rác ném lỗi để route BFF
@@ -162,24 +133,55 @@ export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
 }
 
-/** 1 hạng mục thu phí — SysChargeItemVO, GetChargeItemPage (total 23949). */
+// dot-2297 (partial-fix249, đóng residual field-level dot-2246;
+// mẫu web-or dot-2273 + web-base-hosp dot-2265/2272 cùng VO/
+// endpoint): spec .NET đối chiếu trực tiếp — SysChargeItemVO
+// (NewtouchHIS.Base.Domain/ValueObjects/Dictionary) sfxmId int,
+// sfxmCode/sfxmmc/sfdlCode/py/dw/zfxz/mzzybz/sfbz [Required]
+// string Nullable:False, dj/zfbl decimal [Required] (zfbl âm hợp
+// lệ theo VO, 0 thật giữ), ybdm/gg/sccj string? Nullable:True,
+// dllx string? (LEFT JOIN c.Name trong ChargeItemService.
+// GetChargeItemPage cs:74/98/149, where zt="1" + sfdlCode!="18"
+// + join category loại TCM/WM/cl, chiếu từng field a.*). Probe
+// read-only toàn tập superset reachable (NewtouchHIS_Base.dbo.
+// xt_sfxm zt='1' mọi OrganizeId, 5854 dòng, 2026-12-21; endpoint
+// còn lọc org/keyword/join nên subset hẹp hơn): sfxmId/dj/zfbl
+// null = 0 (dj=0 thật 339 dòng), sfxmCode/sfxmmc/sfdlCode/py/
+// zfxz/mzzybz/sfbz null/trắng = 0, chỉ dw trắng thật 386/5854.
+// Nay reqStr/reqInt/reqNum cho field đã chứng minh,
+// dw/ybdm/gg/sccj/dllx strictNullableStr (null/thiếu/trắng dw
+// giữ nguyên, sai kiểu fail-closed thay ép chuỗi/nuốt null của
+// optStr/optNum cũ — optStr/optNum bị loại khỏi file, chỉ
+// ChargeItemSchema dùng). Payload lệch spec ném ở schema → route
+// /api/danh-muc/phi 502 tường minh thay 200 dòng thiếu mã/tên/
+// giá giả; rỗng thật [] giữ nguyên ở PageDataSchema dot-2292.
+const reqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+const reqInt = z.number().int().min(-2147483648).max(2147483647);
+const reqNum = z.number().finite();
+const strictNullableStr = z.string().nullable().optional();
+
+/** 1 hạng mục thu phí — SysChargeItemVO, GetChargeItemPage (field-level dot-2297). */
 export const ChargeItemSchema = z
   .object({
-    sfxmId: optNum,
-    sfxmCode: optStr,
-    sfxmmc: optStr,
-    sfdlCode: optStr,
-    py: optStr,
-    dw: optStr,
-    dj: optNum,
-    zfbl: optNum,
-    zfxz: optStr,
-    mzzybz: optStr,
-    sfbz: optStr,
-    ybdm: optStr,
-    gg: optStr,
-    sccj: optStr,
-    dllx: optStr,
+    sfxmId: reqInt,
+    sfxmCode: reqStr,
+    sfxmmc: reqStr,
+    sfdlCode: reqStr,
+    py: reqStr,
+    // dw [Required] nhưng 386/5854 dòng zt='1' trắng thật
+    // (probe dot-2272/2273) -> strictNullableStr, không reqStr.
+    dw: strictNullableStr,
+    dj: reqNum,
+    zfbl: reqNum,
+    zfxz: reqStr,
+    mzzybz: reqStr,
+    sfbz: reqStr,
+    ybdm: strictNullableStr,
+    gg: strictNullableStr,
+    sccj: strictNullableStr,
+    dllx: strictNullableStr,
   })
   .passthrough();
 export type ChargeItem = z.infer<typeof ChargeItemSchema>;
@@ -206,7 +208,7 @@ export type ChargeItem = z.infer<typeof ChargeItemSchema>;
 // []/total>0, partial page cuối giữ nguyên; rows null/thiếu,
 // total rác (âm/lẻ/không safe-int), slice lệch → fail-closed ở
 // schema, route /api/danh-muc/phi trả 502 tường minh. Không
-// siết field-level ngoài phạm vi (residual dot-2246 giữ nguyên).
+// siết field-level ngoài phạm vi (đóng ở dot-2297).
 export const PageDataSchema = <T extends z.ZodTypeAny>(rowSchema: T, page: number, pageSize: number) =>
   z
     .object({

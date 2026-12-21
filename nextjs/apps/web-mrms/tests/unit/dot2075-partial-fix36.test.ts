@@ -15,9 +15,12 @@ describe('dot-2075 mrms loose/opt guard', () => {
     expect(
       DepartmentSchema.parse({ id: 12, code: 'KS04', zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, zt: '1' }),
     ).toMatchObject({ id: '12', code: 'KS04', zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, zt: '1' });
-    expect(ChargeItemSchema.parse({ sfxmId: 0, sfxmCode: 'Infinity', dj: 0, mzzybz: '1' })).toMatchObject({
-      sfxmId: 0, sfxmCode: 'Infinity', dj: 0, mzzybz: '1',
-    });
+    // dot-2297: ChargeItem field-level req guard — dong du field
+    // [Required] (dj=0 that giu), thieu field fail o test dot2297.
+    expect(ChargeItemSchema.parse({
+      sfxmId: 0, sfxmCode: 'Infinity', sfxmmc: 'Phi', sfdlCode: '04',
+      py: 'P', dj: 0, zfbl: 0, zfxz: '0', mzzybz: '1', sfbz: '1',
+    })).toMatchObject({ sfxmId: 0, sfxmCode: 'Infinity', dj: 0, mzzybz: '1' });
     expect(SysUserRowSchema.parse({ gh: 7, zt: false, locked: false })).toMatchObject({
       gh: '7', zt: false, locked: false,
     });
@@ -27,9 +30,10 @@ describe('dot-2075 mrms loose/opt guard', () => {
     expect(
       DepartmentSchema.parse({ code: true, zxks: true, zlks: Infinity, mzzybz: false, zt: NaN }),
     ).toMatchObject({ code: null, zxks: null, zlks: null, mzzybz: null, zt: null });
-    expect(ChargeItemSchema.parse({ sfxmId: Infinity, sfxmCode: false, dj: NaN, zfbl: '0.5' })).toMatchObject({
-      sfxmId: null, sfxmCode: null, dj: null, zfbl: null,
-    });
+    // dot-2297: sai kieu field bat buoc fail-closed thay nuot null.
+    expect(ChargeItemSchema.safeParse({
+      sfxmId: Infinity, sfxmCode: false, dj: NaN, zfbl: '0.5',
+    }).success).toBe(false);
   });
 
   it('object/mảng thành null thay vỡ danh sách; null/thiếu giữ nguyên', () => {
