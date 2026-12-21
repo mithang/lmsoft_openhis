@@ -243,8 +243,9 @@ describe('dot-1652 tìm kiếm/mã thuốc/cache', () => {
   it('objectRows chỉ giữ dòng object thật', () => {
     expect(objectRows([null, 1, 'x', [], { a: 1 }])).toEqual([{ a: 1 }]);
     for (const f of [
-      'components/DictionaryLookup.tsx',
-      'components/LisPacsBrowser.tsx',
+      // dot-2187: DictionaryLookup/LisPacsBrowser bỏ objectRows
+      // lọc lặng, fail-closed lisPacsPageState
+      // (dot2187-partial-fix140).
       'components/DoctorAdviceSearch.tsx',
       'components/RoundingList.tsx',
       'components/WardBedClient.tsx',

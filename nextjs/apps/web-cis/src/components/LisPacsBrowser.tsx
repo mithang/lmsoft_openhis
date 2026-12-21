@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
-import { displayText, errorText, identityText, objectRows, safeCount } from '@/lib/text-normalize';
+import { displayText, errorText, identityText } from '@/lib/text-normalize';
+import { lisPacsPageState, type LisPacsPage } from '@/lib/lis-pacs-page';
 
 export interface LisPacsColumn {
   key: string;
@@ -204,7 +205,7 @@ const TABS_BY_VARIANT: Record<LisPacsVariant, LisPacsTab[]> = {
   pacs: PACS_TABS,
 };
 
-type PageData = { data: Record<string, unknown>[]; total: number; count: number };
+type PageData = LisPacsPage;
 
 const PAGE_SIZE = 15;
 
@@ -244,18 +245,19 @@ export function LisPacsBrowser({ variant, testIdPrefix }: { variant: LisPacsVari
     try {
       const qs = new URLSearchParams({ page: String(p), pageSize: String(PAGE_SIZE), ...(q ? { keyword: q } : {}) });
       const res = await fetch(`${endpoint}?${qs}`);
-      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string; data?: Record<string, unknown>[]; total?: number; count?: number } | null;
+      const json = (await res.json().catch(() => null)) as { ok: boolean; error?: string } | null;
       if (!isLatest()) return;
-      if (!res.ok || json?.ok !== true || !Array.isArray(json.data)) {
+      // dot-2187: payload lệch spec paginateRows (dòng rác,
+      // total/count hỏng hoặc lệch slice) -> lỗi tường minh,
+      // không lọc lặng objectRows/lùi total safeCount như trước.
+      // Rỗng thật và trang vượt cuối (data=[]/count=0/total>0,
+      // effect dưới kẹp về trang cuối) vẫn hợp lệ.
+      const pageState = res.ok ? lisPacsPageState(json, p, PAGE_SIZE) : null;
+      if (!pageState) {
         setError(errorText(`Không tải được dữ liệu (HTTP ${res.status})`, json?.error));
         setResult(null);
       } else {
-        const rows = objectRows<Record<string, unknown>>(json.data);
-        setResult({
-          data: rows,
-          total: safeCount(json.total, rows.length),
-          count: safeCount(json.count, rows.length),
-        });
+        setResult(pageState);
       }
     } catch {
       if (!isLatest()) return;
