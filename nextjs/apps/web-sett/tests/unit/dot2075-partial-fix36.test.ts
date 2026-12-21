@@ -15,9 +15,11 @@ describe('dot-2075 sett loose/opt guard', () => {
     expect(
       DepartmentSchema.parse({ id: 12, code: 'KS01', zxks: '1', zlks: '1', mzzybz: 0, yjbz: false, zt: '1' }),
     ).toMatchObject({ id: '12', code: 'KS01', zxks: '1', zlks: '1', mzzybz: 0, yjbz: false, zt: '1' });
-    expect(ChargeItemSchema.parse({ sfxmId: 0, sfxmCode: 'true', dj: 0, zfbl: 0.5 })).toMatchObject({
-      sfxmId: 0, sfxmCode: 'true', dj: 0, zfbl: 0.5,
-    });
+    // dot-2298: ChargeItem field-level strict — fixture du [Required].
+    expect(ChargeItemSchema.parse({
+      sfxmId: 0, sfxmCode: 'true', sfxmmc: 'Phi', sfdlCode: '01', py: 'P',
+      dj: 0, zfbl: 0.5, zfxz: '0', mzzybz: '0', sfbz: '1',
+    })).toMatchObject({ sfxmId: 0, sfxmCode: 'true', dj: 0, zfbl: 0.5 });
     expect(SysUserRowSchema.parse({ gh: 7, zt: true, locked: false })).toMatchObject({
       gh: '7', zt: true, locked: false,
     });
@@ -27,9 +29,16 @@ describe('dot-2075 sett loose/opt guard', () => {
     expect(
       DepartmentSchema.parse({ code: Infinity, zxks: true, zlks: false, mzzybz: NaN, zt: Infinity }),
     ).toMatchObject({ code: null, zxks: null, zlks: null, mzzybz: null, zt: null });
-    expect(ChargeItemSchema.parse({ sfxmId: '5', sfxmCode: true, dj: Infinity, zfbl: NaN })).toMatchObject({
-      sfxmId: null, sfxmCode: null, dj: null, zfbl: null,
-    });
+    // dot-2298: sai kieu ChargeItem fail-closed, khong nuot null nua.
+    const goodCharge = {
+      sfxmId: 5, sfxmCode: 'A1', sfxmmc: 'Phi', sfdlCode: '01', py: 'P',
+      dj: 1000, zfbl: 0.5, zfxz: '0', mzzybz: '0', sfbz: '1',
+    };
+    for (const bad of [
+      { sfxmId: '5' }, { sfxmCode: true }, { dj: Infinity }, { zfbl: NaN },
+    ]) {
+      expect(ChargeItemSchema.safeParse({ ...goodCharge, ...bad }).success).toBe(false);
+    }
   });
 
   it('object/mảng thành null thay vỡ danh sách; null/thiếu giữ nguyên', () => {

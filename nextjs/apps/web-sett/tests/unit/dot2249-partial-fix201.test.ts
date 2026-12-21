@@ -21,10 +21,9 @@ import { ChargeItemSchema, toCatalogPage, typedRows } from '@/lib/manage-api';
 //   PageDataSchema bo nullable/optional (xem test dot2293).
 // - SysChargeItemVO: sfxmCode/sfxmmc/sfdlCode/py/dw/zfxz/mzzybz/
 //   sfbz [Required], dj/zfbl decimal, sfxmId int,
-//   ybdm/gg/sccj/dllx string? nullable. Khong siet tang field
-//   [Required] vong nay: guard optStr/optNum cu giu nguyen,
-//   dong {} van qua nhu cu (residual field-level rieng, can
-//   probe rong that).
+//   ybdm/gg/sccj/dllx string? nullable. Field-level [Required]
+//   da siet o dot-2298 (probe 5854 dong zt='1', dw trang that
+//   386) — dong {} nay fail-closed, xem test dot2298.
 // Dong rac lan dong that la lech spec -> fail-closed (route BFF
 // /api/danh-muc/phi tra 502 san co) thay trang thieu dong gia
 // thanh cong (total giu nguyen nen rows/total con lech).
@@ -62,12 +61,12 @@ describe('dot-2249 web-sett manage-api typedRows fail-closed (partial-fix201)', 
     }
   });
 
-  it('khong siet field: guard optStr/optNum cu giu nguyen ({} + sai kieu -> null)', () => {
-    const [row] = typedRows(ChargeItemSchema).parse([
+  it('field-level da siet dot-2298: {} + sai kieu fail-closed, dw trang qua', () => {
+    expect(typedRows(ChargeItemSchema).safeParse([
       { sfxmCode: { x: 1 }, dj: 'rac', ybdm: false },
-    ]);
-    expect(row).toMatchObject({ sfxmCode: null, dj: null, ybdm: null });
-    expect(typedRows(ChargeItemSchema).parse([{}])).toHaveLength(1);
+    ]).success).toBe(false);
+    expect(typedRows(ChargeItemSchema).safeParse([{}]).success).toBe(false);
+    expect(typedRows(ChargeItemSchema).parse([{ ...good, dw: '  ' }])[0]?.dw).toBe('  ');
   });
 
   it('source-lock: typedRows strict, PageData bo nullable/optional (dot-2293), settapi khong cham', () => {

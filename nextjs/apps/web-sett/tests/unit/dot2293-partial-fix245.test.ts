@@ -26,7 +26,7 @@ import { ChargeItemSchema, PageDataSchema } from '@/lib/manage-api';
 //   BFF offset=(page-1)*pageSize, limit=pageSize ->
 //   PageIndexOffset (BaseDmnService.cs:367-374) = page,
 //   rows.length xac dinh duy nhat theo (total,page,pageSize).
-// Khong siet field-level: optStr/optNum/loose* giu nguyen.
+// Field-level ChargeItem da siet dot-2298; admin-ops giu nguyen.
 const good = {
   sfxmId: 1, sfxmCode: 'A1', sfxmmc: 'Phi', sfdlCode: '01',
   py: 'P', dw: 'lan', dj: 1000, zfbl: 0, zfxz: '0', mzzybz: '0',
@@ -57,8 +57,8 @@ describe('dot-2293 web-sett admin-ops nullable + PageDataSchema invariant (parti
     expect(schema(1, 20).parse({ rows: rowsOf(20), total: 23949 }).rows).toHaveLength(20);
     expect(schema(2, 20).parse({ rows: rowsOf(5), total: 25 }).rows).toHaveLength(5);
     expect(schema(1, 20).parse({ rows: rowsOf(3), total: 3 }).rows).toHaveLength(3);
-    // Khong siet field: dong {} van qua (residual field-level).
-    expect(schema(1, 20).parse({ rows: [{}], total: 1 }).rows).toHaveLength(1);
+    // dot-2298: dong {} fail-closed (field-level da siet).
+    expect(schema(1, 20).safeParse({ rows: [{}], total: 1 }).success).toBe(false);
   });
 
   it('PageData: rows null/thieu/sai kieu fail-closed', () => {

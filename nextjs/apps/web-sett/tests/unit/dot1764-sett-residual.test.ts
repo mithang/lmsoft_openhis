@@ -58,8 +58,8 @@ describe('dot-1764 catalogue allowlist strip (schema đã khai trong repo)', () 
   it('ChargeItemSchema chỉ giữ field đã khai, field lạ bị strip', () => {
     const parsed = ChargeItemSchema.parse({
       sfxmId: 1, sfxmCode: '20240613', sfxmmc: 'Phi kham', sfdlCode: '01',
-      py: 'PK', dw: 'lan', dj: 50000, zfbl: 0.2, zfxz: null, mzzybz: '1',
-      sfbz: null, ybdm: 'YB1', gg: null, sccj: null, dllx: 'A',
+      py: 'PK', dw: 'lan', dj: 50000, zfbl: 0.2, zfxz: '0', mzzybz: '1',
+      sfbz: '1', ybdm: 'YB1', gg: null, sccj: null, dllx: 'A',
       futureSensitiveField: 'KHONG_DUOC_LO', costPriceInternal: 1,
     }) as Record<string, unknown>;
     expect(Object.keys(parsed).sort()).toEqual([
