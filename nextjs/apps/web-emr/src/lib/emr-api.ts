@@ -7,6 +7,9 @@ import { emrApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { hljlSubmitPayload, templateDutyListJson } from './emr-ui-helpers';
 import { isSrlSclData, type SrlSclData } from './srl-scl-payload';
 import { isSysConfigRows, type SysConfigRow } from './sys-config-payload';
+import {
+  isPatientInsuranceFeeData, type PatientInsuranceFeeData,
+} from './patient-insurance-fee-payload';
 
 /**
  * Client BFF gọi EMR.API 5335 — dot-145 (parity web .NET EMR).
@@ -230,6 +233,18 @@ export const EmrSysConfigSchema = z.custom<SysConfigRow[]>(isSysConfigRows, {
   message: 'Dữ liệu cấu hình hệ thống trả về không đúng định dạng',
 });
 
+/**
+ * dot-2209: GetPatientInsuranceFee data luôn PatInsuranceFeeDto với
+ * settlements List<PatSettlementDto> (khởi tạo rỗng + ToList gán lại,
+ * rỗng thật []) — schema riêng fail-closed thay row() cũ cho
+ * null/{} lọt thành ok:true rồi client nuốt settlements lạ thành
+ * "chưa có lần quyết toán nào" giả.
+ */
+export const EmrPatientInsuranceFeeSchema =
+  z.custom<PatientInsuranceFeeData>(isPatientInsuranceFeeData, {
+    message: 'Dữ liệu phí BHYT/quyết toán trả về không đúng định dạng',
+  });
+
 /** Kết quả ghi: bool/chuỗi/object (vd CreateRecord → {blid}) — chuẩn hóa {result}. */
 export const EmrAckSchema = z
   .union([z.boolean(), z.string(), z.number(), EmrRowSchema, z.null()])
@@ -447,7 +462,7 @@ export const getSettlement = (zyh: string, ctx: EmrCallContext) => row('GetSettl
 export const getPatientFeeDetail = (zyh: string, ctx: EmrCallContext) =>
   row('GetPatientFeeDetail', { zyh }, ctx);
 export const getPatientInsuranceFee = (zyh: string, ctx: EmrCallContext) =>
-  row('GetPatientInsuranceFee', { zyh }, ctx);
+  callEmr('GetPatientInsuranceFee', { zyh }, ctx, EmrPatientInsuranceFeeSchema);
 
 export const getTemplateDuty = (blmbId: string, ctx: EmrCallContext) => rows('GetTemplateDuty', { blmbId }, ctx);
 /** Dữ liệu trang bìa+chẩn đoán+phẫu thuật để Next tự render (SSRS ngoài không có). */

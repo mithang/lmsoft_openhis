@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { btnCls, inputCls, useBff, type Row } from '@/components/EmrUi';
 import { formatCellValue } from '@his-next/i18n';
 import { FEE_ITEMS, SETTLEMENT_COLUMNS, formatFee, hasFeeData, settlementRowKey } from '@/lib/patient-fee';
+import { parsePatientInsuranceFeeResp } from '@/lib/patient-insurance-fee-payload';
 
 /**
  * Phí bệnh nhân / phí BHYT (dot-160): nhập số nhập viện (zyh) → BFF
@@ -118,8 +119,11 @@ export function PatientInsuranceFeeView({ initialZyh = '' }: { initialZyh?: stri
   const { res, loading } = useBff(
     applied ? `/api/emr/home?action=insurance-fee&zyh=${encodeURIComponent(applied)}` : null,
   );
-  const data = (res?.ok === true ? (res.data as Row | null) : null) ?? null;
-  const settlements = Array.isArray(data?.settlements) ? (data.settlements as Row[]) : [];
+  // dot-2209: settlements luôn mảng dòng thật (rỗng thật []); payload
+  // lạ -> lỗi tường minh, không nuốt thành "chưa quyết toán" giả.
+  const parsed = res ? parsePatientInsuranceFeeResp(res) : null;
+  const data = parsed?.ok === true ? parsed.data : null;
+  const settlements: Row[] = data?.settlements ?? [];
   const money = new Set(['zje', 'zlfy', 'zffy', 'flzffy', 'jzfy', 'xjzf']);
   return (
     <div>
@@ -130,7 +134,10 @@ export function PatientInsuranceFeeView({ initialZyh = '' }: { initialZyh?: stri
         </p>
       ) : (
         <>
-          <StateText loading={loading} error={res && res.ok !== true ? res.error : undefined} />
+          <StateText
+            loading={loading}
+            error={!loading && parsed && parsed.ok !== true ? parsed.error : undefined}
+          />
           {data && !loading ? (
             <>
               <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">

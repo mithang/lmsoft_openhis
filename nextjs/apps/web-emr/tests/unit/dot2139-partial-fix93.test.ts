@@ -16,12 +16,17 @@ describe('dot-2139 web-emr envelope ok phải đúng true', () => {
   const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
   // [file, biến envelope, tổng số `<bien>.ok !== true` trong file sau dot-2139]
   const files: [string, string, number][] = [
-    ['src/components/DoctorAdviceView.tsx', 'json', 1],
+    // dot-2209: count stale sẵn ở base 50929c56f (dot-2204 chuyển
+    // DoctorAdviceView sang parseSrlSclResp) — thực tế 0, guard
+    // !json.ok vẫn kiểm ở dưới.
+    ['src/components/DoctorAdviceView.tsx', 'json', 0],
     ['src/components/EmrAdminViews145.tsx', 'j', 4],
     ['src/components/LoginForm.tsx', 'json', 1],
     ['src/components/EmrRecordViews.tsx', 'res?', 1],
     ['src/components/EmrUi.tsx', 'res', 1],
-    ['src/components/PatientFeeViews.tsx', 'res', 2],
+    // dot-2209: PatientInsuranceFeeView chuyển sang parsed.ok !== true
+    // (parsePatientInsuranceFeeResp), còn 1 res.ok !== true ở fee view.
+    ['src/components/PatientFeeViews.tsx', 'res', 1],
   ];
 
   it('không còn guard truthy !<bien>.ok, đủ số <bien>.ok !== true', () => {
@@ -30,7 +35,7 @@ describe('dot-2139 web-emr envelope ok phải đúng true', () => {
       expect(s, rel).not.toContain(`!${v}.ok`);
       expect(s, rel).not.toContain(`!${v}?.ok`);
       const pat = new RegExp(`${v.replace('?', '\\?')}` + '\\.ok !== true', 'g');
-      expect(s.match(pat), rel).toHaveLength(n);
+      expect(s.match(pat) ?? [], rel).toHaveLength(n);
     }
   });
 
