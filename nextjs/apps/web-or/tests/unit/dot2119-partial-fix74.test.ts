@@ -26,16 +26,16 @@ describe('dot-2119 web-or typed rows guard ngoai BaseAPI (partial-fix74, dao dot
         String(badRow),
       ).toBe(false);
       expect(
-        typedRows(ChargeItemSchema).safeParse([{ sfxmCode: 'A1', dj: 1000 }, badRow]).success,
+        typedRows(ChargeItemSchema).safeParse([{ sfxmId: 1, sfxmCode: 'A1', sfxmmc: 'Phi', sfdlCode: '01', py: 'P', dj: 1000, zfbl: 0, zfxz: '0', mzzybz: '0', sfbz: '1' }, badRow]).success,
         String(badRow),
       ).toBe(false);
     }
     const pageRows = typedRows(ChargeItemSchema).nullable().optional();
     expect(pageRows.parse(null)).toBeNull();
     expect(pageRows.parse(undefined)).toBeUndefined();
-    expect(pageRows.parse([{ sfxmCode: 'A1', dj: 1000, ybdm: null, gg: null, sccj: null, dllx: null }]))
+    expect(pageRows.parse([{ sfxmId: 1, sfxmCode: 'A1', sfxmmc: 'Phi', sfdlCode: '01', py: 'P', dj: 1000, zfbl: 0, zfxz: '0', mzzybz: '0', sfbz: '1', ybdm: null, gg: null, sccj: null, dllx: null }]))
       .toEqual([expect.objectContaining({ sfxmCode: 'A1', dj: 1000, ybdm: null })]);
-    expect(pageRows.safeParse([{ sfxmCode: 'A1' }, null]).success).toBe(false);
+    expect(pageRows.safeParse([{ sfxmId: 1, sfxmCode: 'A1', sfxmmc: 'Phi', sfdlCode: '01', py: 'P', dj: 1000, zfbl: 0, zfxz: '0', mzzybz: '0', sfbz: '1' }, null]).success).toBe(false);
   });
   it('rong giu rong, khong phai mang / toan dong rac fail-closed', () => {
     for (const schema of [HisDoctorSchema, ChargeItemSchema]) {
