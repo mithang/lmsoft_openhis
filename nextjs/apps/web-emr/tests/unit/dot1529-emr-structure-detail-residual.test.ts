@@ -119,7 +119,7 @@ describe('dot-1529 — chi tiết cấu trúc Bljgh nhãn/cột/enum/selector', 
     expect(view).toContain("{ key: 'ysdl', label: 'Phần tử cha' }");
     expect(view).toContain('fetch(elementSelectorUrl(keyword))');
     expect(view).toContain('apply: elementSelectorEdits');
-    expect(view).toContain("if (!j.ok) throw new Error(j.error ?? 'không rõ')");
+    expect(view).toContain("if (j.ok !== true) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ')");
   });
 
   it('fieldOptions Sybz/Element_Type chỉ chi tiết, placeholder giữ required', () => {

@@ -103,7 +103,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
       const r = await fetch(`/api/tu-dien?${qs}`);
       const json = (await r.json()) as DictionaryResponse;
       if (seq !== seqRef.current) return;
-      if (!json.ok) {
+      if (json.ok !== true) {
         // dot-2107: error ''/trắng/object qua ?? chặn fallback/hiện thô.
         setError(
           typeof json.error === 'string' && json.error.trim()

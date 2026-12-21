@@ -87,8 +87,8 @@ describe('dot-1778 source: 6 client không còn cast thẳng envelope', () => {
     );
     expect(count(s, 'ok?: unknown;')).toBe(3);
     // Guard pha 1/pha 2 giữ nguyên.
-    expect(s).toContain('!regJson.ok || !regData || !Array.isArray(regData.list)'); // dot-1801
-    expect(s).toContain('!inhJson.ok || !Array.isArray(inhJson.data)');
+    expect(s).toContain('regJson.ok !== true || !regData || !Array.isArray(regData.list)'); // dot-1801
+    expect(s).toContain('inhJson.ok !== true || !Array.isArray(inhJson.data)');
     expect(s).toContain('json?.ok !== true || !Array.isArray(json.data)');
   });
 });

@@ -43,7 +43,7 @@ function useBff(url: string) {
 
 function State({ loading, res, emptyText }: { loading: boolean; res: Resp | null; emptyText: string }) {
   if (loading) return <p className="mt-4 text-sm text-slate-600">Đang tải dữ liệu thật…</p>;
-  if (!res?.ok) return <p className="mt-4 rounded bg-red-50 p-3 text-sm text-red-700">Lỗi: {typeof res?.error === 'string' && res.error.trim() ? res.error.trim() : 'không rõ'}</p>;
+  if (res?.ok !== true) return <p className="mt-4 rounded bg-red-50 p-3 text-sm text-red-700">Lỗi: {typeof res?.error === 'string' && res.error.trim() ? res.error.trim() : 'không rõ'}</p>;
   const d = res.data;
   if (!d || (Array.isArray(d) && d.length === 0))
     return <p className="mt-4 rounded bg-amber-50 p-3 text-sm text-amber-800">{emptyText}</p>;

@@ -154,7 +154,7 @@ export function MenuSyncClient({
         `/api/quan-tri/menu-dong-bo?appId=${encodeURIComponent(nextApp)}&showSync=${nextShowSync}`,
       );
       const json = (await res.json()) as SyncResponse;
-      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
+      if (!res.ok || json.ok !== true || !Array.isArray(json.data)) {
         // dot-2107: error ''/trắng/object qua ?? chặn fallback/hiện thô.
         throw new Error(
           typeof json.error === 'string' && json.error.trim()

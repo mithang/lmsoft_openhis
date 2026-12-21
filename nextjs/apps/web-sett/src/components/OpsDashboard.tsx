@@ -136,7 +136,7 @@ export function OpsDashboard() {
       if (seq !== seqRef.current) return;
       let loadedOpd: OpdRow[] | null = null;
       const regData = bffObject(regJson?.data);
-      if (!regJson || typeof regJson !== 'object' || !regJson.ok || !regData || !Array.isArray(regData.list)) {
+      if (!regJson || typeof regJson !== 'object' || regJson.ok !== true || !regData || !Array.isArray(regData.list)) {
         setOpdRows(null);
         setOpdError(bffErrorText(regJson?.error, 'Không tải được danh sách chờ khám'));
         setFeeGroups(null);
@@ -145,7 +145,7 @@ export function OpsDashboard() {
         setOpdRows(loadedOpd);
       }
       let loadedInh: InHosRow[] | null = null;
-      if (!inhJson || typeof inhJson !== 'object' || !inhJson.ok || !Array.isArray(inhJson.data)) {
+      if (!inhJson || typeof inhJson !== 'object' || inhJson.ok !== true || !Array.isArray(inhJson.data)) {
         setInHosRows(null);
         setInHosError(bffErrorText(inhJson?.error, 'Không tải được danh sách nội trú'));
       } else {

@@ -158,7 +158,7 @@ export function StructureView() {
             load: async (keyword) => {
               const resp = await fetch(elementSelectorUrl(keyword));
               const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
-              if (!j.ok) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
+              if (j.ok !== true) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
               return rowsOf(j);
             },
             apply: elementSelectorEdits,
@@ -183,7 +183,7 @@ export function StructureView() {
               if (!ysmxId.trim()) return [];
               const resp = await fetch(elementMxSelectorUrl(ysmxId));
               const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
-              if (!j.ok) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
+              if (j.ok !== true) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
               return rowsOf(j);
             },
             apply: elementMxSelectorEdits,
@@ -209,7 +209,7 @@ export function StructureView() {
               if (!selectedTableEnglishName.trim()) return [];
               const resp = await fetch(tableColumnSelectorUrl(selectedTableEnglishName, keyword));
               const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
-              if (!j.ok) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
+              if (j.ok !== true) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
               return rowsOf(j);
             },
             apply: tableColumnSelectorEdits,
@@ -271,7 +271,7 @@ export function StructureAddView() {
           load: async (keyword) => {
             const resp = await fetch(blTableSelectorUrl(keyword));
             const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
-            if (!j.ok) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
+            if (j.ok !== true) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
             return rowsOf(j);
           },
           apply: blTableSelectorEdits,

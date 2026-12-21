@@ -36,7 +36,7 @@ export function LoginForm({ initialNext }: { initialNext?: string } = {}) {
         body: JSON.stringify({ username: username.trim(), password }),
       });
       const json = (await res.json()) as { ok: boolean; error?: string };
-      if (!json.ok) {
+      if (json.ok !== true) {
         // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback, '' còn
         // falsy nên không hiện lỗi nào -> firstNonEmptyText (dot-1615).
         setError(firstNonEmptyText(json.error, 'Đăng nhập thất bại'));

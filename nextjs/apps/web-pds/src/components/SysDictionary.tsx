@@ -103,7 +103,7 @@ export function SysDictionary() {
       const r = await fetch(`/api/tu-dien?${qs}`);
       const json = (await r.json()) as DictionaryResponse;
       if (seq !== seqRef.current) return;
-      if (!json.ok) {
+      if (json.ok !== true) {
         setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được từ điển dùng chung');
         setRes(null);
       } else {

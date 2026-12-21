@@ -49,7 +49,7 @@ describe('dot-1796 SettParityPanel/ChangePasswordForm/QueueBoard envelope unknow
     const s = src('src/components/SettParityPanel.tsx');
     expect(s).toContain('ok?: unknown;');
     expect(s).not.toContain('ok?: boolean');
-    expect(s).toContain('if (!res.ok || !json.ok)');
+    expect(s).toContain('if (!res.ok || json.ok !== true)');
     expect(s).toContain('bffMsgText(json.msg, json.sub_msg)');
   });
 
