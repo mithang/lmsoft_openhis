@@ -49,7 +49,7 @@ export function DoctorAdviceView() {
       const json = (await r.json()) as AdviceResponse;
       if (seq !== seqRef.current) return;
       if (!json.ok) {
-        setError(json.error ?? 'Không tải được danh sách y lệnh');
+        setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được danh sách y lệnh');
         setRes(null);
       } else {
         setRes(json);

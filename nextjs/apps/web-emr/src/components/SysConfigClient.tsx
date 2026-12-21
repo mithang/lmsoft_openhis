@@ -53,7 +53,7 @@ export function SysConfigClient() {
       const json = (await res.json().catch(() => null)) as
         | { ok?: boolean; data?: Row[]; error?: string }
         | null;
-      if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
+      if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
       setRows(json.data ?? []);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Không tải được cấu hình hệ thống'));
@@ -155,8 +155,8 @@ export function SysConfigClient() {
               const json = (await res.json().catch(() => null)) as
                 | { ok?: boolean; message?: string; error?: string }
                 | null;
-              if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
-              setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');
+              if (!res.ok || !json?.ok) throw new Error(typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`);
+              setMsg(typeof json.message === 'string' && json.message.trim() ? json.message.trim() : 'Đã cập nhật cấu hình hệ thống');
               void load(keyword);
             } catch (err) {
               setError(friendlyErrorMessage(err, 'Không lưu được cấu hình'));

@@ -158,7 +158,7 @@ export function StructureView() {
             load: async (keyword) => {
               const resp = await fetch(elementSelectorUrl(keyword));
               const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
-              if (!j.ok) throw new Error(j.error ?? 'không rõ');
+              if (!j.ok) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
               return rowsOf(j);
             },
             apply: elementSelectorEdits,
@@ -183,7 +183,7 @@ export function StructureView() {
               if (!ysmxId.trim()) return [];
               const resp = await fetch(elementMxSelectorUrl(ysmxId));
               const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
-              if (!j.ok) throw new Error(j.error ?? 'không rõ');
+              if (!j.ok) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
               return rowsOf(j);
             },
             apply: elementMxSelectorEdits,
@@ -209,7 +209,7 @@ export function StructureView() {
               if (!selectedTableEnglishName.trim()) return [];
               const resp = await fetch(tableColumnSelectorUrl(selectedTableEnglishName, keyword));
               const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
-              if (!j.ok) throw new Error(j.error ?? 'không rõ');
+              if (!j.ok) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
               return rowsOf(j);
             },
             apply: tableColumnSelectorEdits,
@@ -271,7 +271,7 @@ export function StructureAddView() {
           load: async (keyword) => {
             const resp = await fetch(blTableSelectorUrl(keyword));
             const j = (await resp.json()) as { ok: boolean; error?: string; data?: unknown };
-            if (!j.ok) throw new Error(j.error ?? 'không rõ');
+            if (!j.ok) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ');
             return rowsOf(j);
           },
           apply: blTableSelectorEdits,
@@ -309,7 +309,7 @@ export function RulesView() {
     // dot-1328: GetRuleItem trả list entity PascalCase — data[0] + map case
     // sang field form lowercase, nếu không form trống và id='' + czlx=update.
     if (j.ok) setEditing((ruleFormFromItem(j.data) ?? ruleFormFromItem(r) ?? r) as Row);
-    else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
+    else setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ'}` });
   };
   return (
     <>

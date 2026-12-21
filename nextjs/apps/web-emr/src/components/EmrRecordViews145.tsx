@@ -170,7 +170,7 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
     const loadedHtml = j.ok ? recordHtml(j.data?.html) : null;
     if (j.ok && loadedHtml !== null) { applyHtml(loadedHtml); setMsg({ ok: true, text: 'Đã nạp nội dung văn bản thật từ hệ thống.' }); }
     else if (j.ok) setMsg({ ok: false, text: 'Nội dung văn bản trả về không hợp lệ — không nạp vào trình soạn để tránh ghi đè.' });
-    else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
+    else setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ'}` });
   };
   const loadTemplate = async () => {
     if (!mbbh) { setMsg({ ok: false, text: 'Chưa chọn mẫu (mbbh rỗng).' }); return; }
@@ -182,7 +182,7 @@ export function EditorView({ initial }: { initial: Record<string, string> }) {
       setBlid('');
       setMsg({ ok: true, text: 'Đã nạp HTML mẫu (không sửa mẫu gốc) — lưu sẽ tạo văn bản mới cho bệnh nhân.' });
     } else if (j.ok) setMsg({ ok: false, text: 'HTML mẫu trả về không hợp lệ — không nạp vào trình soạn.' });
-    else setMsg({ ok: false, text: `Lỗi: ${j.error ?? 'không rõ'}` });
+    else setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ'}` });
   };
   useEffect(() => {
     if (initial.blid) void loadContent();

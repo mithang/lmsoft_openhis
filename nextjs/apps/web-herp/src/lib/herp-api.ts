@@ -393,7 +393,9 @@ export async function uploadHerpFile(
       data?: { path?: string; fileName?: string };
     } | null;
     if (!json || json.code !== 10000 || !json.data?.path) {
-      throw new Error(json?.sub_msg || json?.msg || `Tải lên thất bại (HTTP ${res.status})`);
+      throw new Error(
+        typeof json?.sub_msg === 'string' && json.sub_msg.trim() ? json.sub_msg.trim() : (typeof json?.msg === 'string' && json.msg.trim() ? json.msg.trim() : `Tải lên thất bại (HTTP ${res.status})`),
+      );
     }
     return { path: json.data.path, fileName: json.data.fileName ?? file.name };
   };
