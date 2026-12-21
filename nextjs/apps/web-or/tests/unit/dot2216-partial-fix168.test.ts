@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  BaseApiRowsSchema,
+  BaseApiItemDetailsRowsSchema,
   DrugFormulationUsageRowsSchema,
   DrugUsageRowsSchema,
   SysDepartmentRowsSchema,
@@ -28,7 +28,8 @@ import { z } from 'zod';
 describe('dot-2216 web-or baseapi fail-closed rows (partial-fix168)', () => {
   it('mọi schema dòng: 1 dòng rác lẫn dòng thật là fail, không thiếu dòng giả', () => {
     const cases: Array<[string, { safeParse: (v: unknown) => { success: boolean } }, unknown]> = [
-      ['BaseApiRows', BaseApiRowsSchema, { id: '1' }],
+      // dot-2349: record long da go; GetItemDetailsList typed thay the.
+      ['BaseApiItemDetails', BaseApiItemDetailsRowsSchema, { type: 'cqfs', items: [{ name: 'Ra khu', code: '1', zt: '1' }] }],
       ['DrugUsage', DrugUsageRowsSchema, { yfId: '1', yfCode: '00001', yfmc: 'Uong' }],
       ['DrugFormulation', DrugFormulationUsageRowsSchema, { jxCode: '33', yfCode: '008' }],
       ['SysOrgVo', SysOrgVoRowsSchema, { organizeId: 'o1', name: 'Benh vien' }],
@@ -68,6 +69,7 @@ describe('dot-2216 web-or baseapi fail-closed rows (partial-fix168)', () => {
     // tra List (ToList/ToListAsync) nen Data=null+SUCCESS lech spec
     // -> bo nullable o ca hai cho goi dictionary, fail-closed.
     expect(src.match(/BaseApiRowsSchema\.nullable\(\)/g)).toBeNull();
+    expect(src).not.toContain('export const BaseApiRowsSchema');
     // dot-2261: GetSysUserPage đường svc siết rows bắt buộc mảng
     // đúng slice (SysUserSvcPageSchema), bỏ nullable/optional cũ
     // — spec ToPageListAsync luôn trả List, null là upstream hỏng.

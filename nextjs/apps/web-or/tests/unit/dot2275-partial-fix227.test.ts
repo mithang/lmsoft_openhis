@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BaseApiRowsSchema } from '@/lib/baseapi';
+// dot-2349: record long da go, schema typed GetItemDetailsList thay the.
+import { BaseApiItemDetailsRowsSchema } from '@/lib/baseapi';
 import { extractCqfsItems, extractItemDetailsItems } from '@/lib/cyfs-dictionary';
 import { extractDepartmentItems } from '@/lib/department-dictionary';
 
@@ -21,8 +22,8 @@ import { extractDepartmentItems } from '@/lib/department-dictionary';
 // BAD_SCHEMA -> route dictionary tra 502 san co, FE giu ma goc.
 describe('dot-2275 web-or baseapi dictionary Data=null fail-closed (partial-fix227)', () => {
   it('rong that [] + dong object that giu nguyen', () => {
-    expect(BaseApiRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiRowsSchema.parse([{ type: 'cqfs', items: [] }])).toEqual([
+    expect(BaseApiItemDetailsRowsSchema.parse([])).toEqual([]);
+    expect(BaseApiItemDetailsRowsSchema.parse([{ type: 'cqfs', items: [] }])).toEqual([
       { type: 'cqfs', items: [] },
     ]);
     // extract* giu guard cu: nhom/khoa dung spec trich binh thuong,
@@ -45,13 +46,14 @@ describe('dot-2275 web-or baseapi dictionary Data=null fail-closed (partial-fix2
 
   it('Data=null/thieu/sai kieu/dong rac fail-closed, khong thanh rong gia', () => {
     for (const bad of [null, undefined, 'x', 0, true, {}, [null], [{ a: 1 }, null], [[{ a: 1 }]]]) {
-      expect(BaseApiRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
+      expect(BaseApiItemDetailsRowsSchema.safeParse(bad).success, String(bad)).toBe(false);
     }
   });
 
   it('cho goi dictionary khong con nullable/fallback mang rong, route 502 san co', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
     expect(src).not.toContain('BaseApiRowsSchema.nullable()');
+    expect(src).not.toContain('export const BaseApiRowsSchema');
     expect(src).not.toContain('groups ?? []');
     expect(src).not.toContain('rows ?? []');
     expect(src).toContain('extractCqfsItems(groups)');

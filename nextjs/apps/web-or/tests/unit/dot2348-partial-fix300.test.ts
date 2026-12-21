@@ -117,7 +117,7 @@ describe('dot-2348 web-or GetRegAppList typed fail-closed (partial-fix300)', () 
     }
   });
 
-  it('caller GetRegAppList khoa schema typed, record long chi con GetItemDetailsList', () => {
+  it('caller GetRegAppList khoa schema typed, GetItemDetailsList typed o dot-2349', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
     expect(src).toContain('AuthAppRowSchema');
     expect(src).toContain('BaseApiRegAppRowsSchema');
@@ -129,9 +129,11 @@ describe('dot-2348 web-or GetRegAppList typed fail-closed (partial-fix300)', () 
       "'/api/system/GetRegAppList', svcEnvelope('', operator), BaseApiRegAppRowsSchema, await svcAuth(operator)",
     );
     expect(fn).not.toContain('BaseApiRowsSchema,');
-    // Dinh nghia record long + 1 cho goi con lai
-    // (fetchItemDetailsGroups, residual rieng) + ghi chu lich su.
+    // dot-2349: fetchItemDetailsGroups khoa schema typed,
+    // dinh nghia record long da go han.
     const itemFn = src.slice(src.indexOf('async function fetchItemDetailsGroups'));
-    expect(itemFn).toContain('BaseApiRowsSchema,');
+    expect(itemFn).toContain('BaseApiItemDetailsRowsSchema,');
+    expect(itemFn).not.toContain('BaseApiRowsSchema,');
+    expect(src).not.toContain('export const BaseApiRowsSchema');
   });
 });
