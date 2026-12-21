@@ -15,7 +15,7 @@ import { baseApiTypedRows } from '@/lib/baseapi';
 // (manage-api) fail-closed (spec GetChargeItemPage o test dot2249).
 // settapi tien/don GIU NGUYEN cho user/vendor, khong cham vong nay.
 describe('dot-2119/2242/2249 web-sett typed rows (partial-fix74/194/201)', () => {
-  it('ChargeItem fail-closed (dot-2249); admin-ops fail-closed, nullable giu null', () => {
+  it('ChargeItem fail-closed (dot-2249); admin-ops fail-closed (nullable da dong dot-2293)', () => {
     const pageRows = typedRows(ChargeItemSchema).nullable().optional();
     expect(pageRows.parse(null)).toBeNull();
     expect(pageRows.parse(undefined)).toBeUndefined();
@@ -47,7 +47,7 @@ describe('dot-2119/2242/2249 web-sett typed rows (partial-fix74/194/201)', () =>
     const manage = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
     expect(manage).toContain('return z.array(rowSchema);');
     expect(manage).not.toContain('z.array(z.unknown())');
-    expect(manage).toContain('typedRows<z.output<T>>(rowSchema).nullable().optional()');
+    expect(manage).not.toContain('typedRows<z.output<T>>(rowSchema).nullable()'); // dot-2293
     const admin = readFileSync(join(process.cwd(), 'src/lib/admin-ops.ts'), 'utf8');
     for (const raw of [
       'z.array(DepartmentSchema)', 'z.array(PatiAreaSchema)',

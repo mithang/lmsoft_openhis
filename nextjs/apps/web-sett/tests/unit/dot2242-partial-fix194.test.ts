@@ -19,11 +19,12 @@ describe('dot-2242 web-sett BaseAPI wiring (partial-fix194)', () => {
     expect(src).not.toContain("post('/api/system/GetMenuListbyAppId'");
     expect(src).not.toContain("post('/api/system/GetAppMenuList'");
   });
-  it('admin-ops nullable caller giu nguyen, settapi khong cham', () => {
+  it('admin-ops nullable caller da dong dot-2293, settapi khong cham', () => {
     const admin = readFileSync(join(process.cwd(), 'src/lib/admin-ops.ts'), 'utf8');
-    expect(admin).toContain('baseApiTypedRows(DepartmentSchema).nullable()');
-    expect(admin).toContain('baseApiTypedRows(PatiAreaSchema).nullable()');
-    expect(admin).toContain('baseApiTypedRows(WardDeptRelationSchema).nullable()');
+    expect(admin).not.toContain('baseApiTypedRows(DepartmentSchema).nullable()');
+    expect(admin).not.toContain('baseApiTypedRows(PatiAreaSchema).nullable()');
+    expect(admin).not.toContain('baseApiTypedRows(WardDeptRelationSchema).nullable()');
+    expect(admin).toContain('requireAdminOpsRows(rows,');
     const settapi = readFileSync(join(process.cwd(), 'src/lib/settapi.ts'), 'utf8');
     expect(settapi).toContain('z.array(z.object({}).passthrough())');
   });
