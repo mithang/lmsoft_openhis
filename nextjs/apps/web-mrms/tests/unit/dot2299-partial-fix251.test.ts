@@ -41,6 +41,8 @@ describe('dot-2299 web-mrms Department field-level fail-closed (partial-fix251)'
     topOrganizeId: 'd8ee85f8-d8d1-4b5c-bd9e-1761f44242d8',
     parentId: null, py: 'FK', zt: '1',
     ybksbm: 'A05.01', zxks: '1', zlks: '1', mzzybz: 0, yjbz: true,
+    // dot-2326: creatorCode/createTime NOT NULL theo spec entity.
+    creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
   };
   const reqFields = [
     'id', 'code', 'name', 'organizeId', 'topOrganizeId',
@@ -64,6 +66,7 @@ describe('dot-2299 web-mrms Department field-level fail-closed (partial-fix251)'
       id: good.id, code: good.code, name: good.name,
       organizeId: good.organizeId, topOrganizeId: good.topOrganizeId,
       zt: good.zt, mzzybz: good.mzzybz, yjbz: good.yjbz,
+      creatorCode: good.creatorCode, createTime: good.createTime,
     };
     expect(DepartmentSchema.parse(noNullable)).toMatchObject({ code: 'KS04' });
     expect(DepartmentSchema.parse({ ...good, py: '  ' }).py).toBe('  ');

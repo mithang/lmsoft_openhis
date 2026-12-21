@@ -25,6 +25,8 @@ describe('dot-2290 web-mrms catalog Department Data=null fail-closed (partial-fi
       id: 'dept-1', code: 'KS04', name: 'Khoa Phu san',
       organizeId: 'org-1', topOrganizeId: 'top-1', zt: '1',
       mzzybz: 0, yjbz: true, parentId: null, ybksbm: null,
+      // dot-2326: creatorCode/createTime NOT NULL theo spec entity.
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
     };
     expect(rows.parse([goodDept])).toEqual([
       expect.objectContaining({ code: 'KS04', name: 'Khoa Phu san' }),
@@ -45,6 +47,7 @@ describe('dot-2290 web-mrms catalog Department Data=null fail-closed (partial-fi
     const goodDept = {
       id: 'dept-1', code: 'KS04', name: 'Khoa', organizeId: 'org-1',
       topOrganizeId: 'top-1', zt: '1', mzzybz: 0, yjbz: true,
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
     };
     for (const junk of [null, true, 5, 'x', [1]]) {
       expect(rows.safeParse([goodDept, junk]).success).toBe(false);

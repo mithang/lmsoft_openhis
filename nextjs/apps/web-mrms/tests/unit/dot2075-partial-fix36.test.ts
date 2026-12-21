@@ -19,6 +19,8 @@ describe('dot-2075 mrms loose/opt guard', () => {
         id: 'dept-1', code: 'KS04', name: 'Khoa Phu san',
         organizeId: 'org-1', topOrganizeId: 'top-1',
         zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, zt: '1',
+        // dot-2326: creatorCode/createTime NOT NULL theo spec entity.
+        creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
       }),
     ).toMatchObject({ id: 'dept-1', code: 'KS04', zxks: '1', zlks: '1', mzzybz: 0, yjbz: true, zt: '1' });
     // dot-2297: ChargeItem field-level req guard — dong du field
@@ -50,6 +52,7 @@ describe('dot-2075 mrms loose/opt guard', () => {
     const row = DepartmentSchema.parse({
       id: 'dept-1', code: 'KS04', name: 'Khoa', organizeId: 'org-1',
       topOrganizeId: 'top-1', zt: '1', mzzybz: 0, yjbz: false,
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
     });
     expect(row.py).toBeUndefined();
     expect(row.parentId).toBeUndefined();
