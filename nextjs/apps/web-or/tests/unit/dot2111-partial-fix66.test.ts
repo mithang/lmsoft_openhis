@@ -6,30 +6,38 @@ import { normalizeOrGrid } from '@/components/OrParity';
 // normalizeGrid (lib) + normalize GridPanel — âm/lẻ/Infinity/1e21
 // thành tổng/trang giả, records < số dòng thật thành tổng giả, dòng
 // null/rác crash render/đếm ca giả. Backend int (Pagination.cs).
+// dot-2179 (partial-fix132): normalizeGrid/asArray (lib) đổi
+// fail-closed theo spec OR.API GetGridList/ORPatList — hỏng/lọc lặng
+// thành lỗi tường minh, không fallback/Math.max. Chi tiết ở
+// dot2179-partial-fix132.test.ts. normalizeOrGrid (component) chưa đổi.
 describe('dot-2111 web-or grid guard (partial-fix66)', () => {
-  it('normalizeGrid: hợp lệ giữ nguyên, hỏng lùi dòng thật/trang 1', () => {
+  it('normalizeGrid: hợp lệ giữ nguyên, hỏng -> lỗi (dot-2179 fail-closed)', () => {
     expect(normalizeGrid({ rows: [{ a: 1 }], total: 9, page: 2, records: 9 })).toEqual({
       rows: [{ a: 1 }], total: 9, page: 2, records: 9,
     });
-    expect(normalizeGrid({ rows: [{}, {}], total: -5, page: 0, records: Number.POSITIVE_INFINITY }))
-      .toEqual({ rows: [{}, {}], total: 2, page: 1, records: 2 });
-    expect(normalizeGrid({ rows: [{}], total: 3.9, page: 2.5, records: 1e21 }))
-      .toEqual({ rows: [{}], total: 1, page: 1, records: 1 });
-    // records thật nhỏ hơn số dòng hiện -> nâng bằng số dòng (dot-2108).
-    expect(normalizeGrid({ rows: [{}, {}, {}], total: 1, page: 1, records: 2 }).records).toBe(3);
+    expect(() => normalizeGrid({ rows: [{}, {}], total: -5, page: 0, records: Number.POSITIVE_INFINITY }))
+      .toThrow('không đúng định dạng');
+    expect(() => normalizeGrid({ rows: [{}], total: 3.9, page: 2.5, records: 1e21 }))
+      .toThrow('không đúng định dạng');
+    // records nhỏ hơn số dòng thật -> lỗi, không Math.max nâng tổng giả.
+    expect(() => normalizeGrid({ rows: [{}, {}, {}], total: 1, page: 1, records: 2 }))
+      .toThrow('không đúng định dạng');
     // total/records 0 hợp lệ khi rỗng (Pagination.total=0).
     expect(normalizeGrid({ rows: [], total: 0, page: 1, records: 0 }))
       .toEqual({ rows: [], total: 0, page: 1, records: 0 });
-    expect(normalizeGrid(null)).toEqual({ rows: [], total: 0, page: 1, records: 0 });
-    expect(normalizeGrid([{ a: 1 }])).toEqual({ rows: [], total: 0, page: 1, records: 0 });
+    expect(() => normalizeGrid(null)).toThrow('không đúng định dạng');
+    expect(() => normalizeGrid([{ a: 1 }])).toThrow('không đúng định dạng');
   });
 
-  it('normalizeGrid/asArray: dòng null/chuỗi/số/mảng lồng bị lọc', () => {
+  it('normalizeGrid/asArray: dòng null/chuỗi/số/mảng lồng -> lỗi, không lọc lặng', () => {
     const rows = [{ a: 1 }, null, 'x', 5, [1], { b: 2 }];
-    expect(normalizeGrid({ rows, total: 2, page: 1, records: 2 }).rows).toEqual([{ a: 1 }, { b: 2 }]);
-    expect(asArray(rows)).toEqual([{ a: 1 }, { b: 2 }]);
-    expect(asArray(null)).toEqual([]);
-    expect(asArray({ rows })).toEqual([]);
+    expect(() => normalizeGrid({ rows, total: 2, page: 1, records: 2 }))
+      .toThrow('không đúng định dạng');
+    expect(() => asArray(rows)).toThrow('không đúng định dạng');
+    expect(asArray([{ a: 1 }, { b: 2 }])).toEqual([{ a: 1 }, { b: 2 }]);
+    expect(asArray([])).toEqual([]);
+    expect(() => asArray(null)).toThrow('không đúng định dạng');
+    expect(() => asArray({ rows })).toThrow('không đúng định dạng');
   });
 
   it('normalizeOrGrid (GridPanel): cùng semantics, mảng trần lọc dòng rác', () => {
