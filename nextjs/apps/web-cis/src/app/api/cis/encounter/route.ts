@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
 import { firstNonBlank, conflictingQueryParams } from '@/lib/text-normalize';
-import { PATIENT_VISIT_PAGE_SIZE, parsePatientVisitPage } from '@/lib/patient-visit';
+import { PATIENT_VISIT_PAGE_SIZE, parsePatientVisitPage, patientVisitListState, patientVisitSingleRows } from '@/lib/patient-visit';
 
 /**
  * GET /api/cis/encounter — lượt khám ngoại trú thật (dot-148).
@@ -59,6 +59,16 @@ export async function GET(req: NextRequest) {
     const data = mzh
       ? await invokeCis('ITreatmentDmnService', 'SelectTreatmentEntitie', { mzh })
       : await invokeCis('ITreatmentDmnService', 'GetPatientVisitList', { rows: PATIENT_VISIT_PAGE_SIZE, page, xm: xm || undefined });
+    // dot-2203: nhánh xm kiểm {rows,total,page,records}, nhánh mzh
+    // kiểm TreatEntityObj/sentinel {ok:true} — lệch spec là 502
+    // tường minh, không ok:true cho client thành rỗng/dòng trắng giả.
+    const valid = mzh ? patientVisitSingleRows(data) : patientVisitListState(data, page);
+    if (!valid) {
+      return NextResponse.json(
+        { ok: false, error: 'Dịch vụ khám chữa bệnh trả dữ liệu lượt khám không đúng định dạng' },
+        { status: 502 },
+      );
+    }
     return NextResponse.json({ ok: true, data, pagination: { page, rows: PATIENT_VISIT_PAGE_SIZE } });
   } catch (e) {
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi API gốc') }, { status: 502 });

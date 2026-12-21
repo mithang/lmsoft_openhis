@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { invokeCis } from '@/lib/cis-api';
 import { compareIsoDateParam, firstNonBlank, isValidIsoDateParam, conflictingQueryParams } from '@/lib/text-normalize';
-import { PATIENT_VISIT_PAGE_SIZE, parsePatientVisitPage } from '@/lib/patient-visit';
+import { PATIENT_VISIT_PAGE_SIZE, parsePatientVisitPage, patientVisitListState } from '@/lib/patient-visit';
 
 /**
  * GET /api/cis/patients — danh sách lượt khám ngoại trú thật (dot-148).
@@ -68,6 +68,15 @@ export async function GET(req: NextRequest) {
       kssj: ksrq || undefined,
       jssj: jsrq || undefined,
     });
+    // dot-2203: Invoke bọc {rows,total,page,records} — lệch spec
+    // (dòng rác/thiếu records/total sai cửa sổ) là 502 tường minh,
+    // không trả ok:true để client lọc lặng thành rỗng giả.
+    if (!patientVisitListState(data, page)) {
+      return NextResponse.json(
+        { ok: false, error: 'Dịch vụ khám chữa bệnh trả dữ liệu lượt khám không đúng định dạng' },
+        { status: 502 },
+      );
+    }
     return NextResponse.json({ ok: true, data, pagination: { page, rows: PATIENT_VISIT_PAGE_SIZE } });
   } catch (e) {
     return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi API gốc') }, { status: 502 });
