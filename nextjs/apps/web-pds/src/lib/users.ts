@@ -7,7 +7,6 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { getSession, SESSION_COOKIE } from './session';
 import { BFF_APP_ID, getUserToken } from './user-token';
-import { sysUserUpstreamRows } from './users-page';
 
 /**
  * Bảng người dùng chỉ-đọc — dot-111 (#120, PDS; copy mẫu dot-56 #61 Base Web).
@@ -159,6 +158,34 @@ export interface SysUserPageOptions {
 export const DEPT_FILTER_FETCH_LIMIT = 1000;
 
 /**
+ * dot-2260: offset/limit dùng chung cho body gửi đi và schema kiểm
+ * trang trả về để hai phía không lệch nhau khi opts hỏng (mẫu
+ * web-sett dot-2252..web-mrqc dot-2259). Khác mẫu ở semantics gốc
+ * của web-pds, giữ nguyên chuẩn hoá dot-2210 đã có trong
+ * fetchSysUserPage thay vì đổi theo portal khác: route
+ * /api/nguoi-dung khóa offset nguyên thập phân (intParamOf,
+ * safe-int) min 0 KHÔNG trần trên, không refine thẳng hàng limit,
+ * limit 1..100 mặc định 20; chi tiết [account] offset 0/limit 10
+ * keyword=account (không quét trang); lọc khoa nội bộ 0/1000;
+ * không có withSessionRefresh ở list/detail — caller thật không
+ * đổi hành vi. Chỉ opts hỏng khi gọi thẳng: thập phân trunc như
+ * dot-2210 (offset 2.9 -> 2, limit 20.9 -> 20; không về mặc định
+ * 20 như MRQC, limit hỏng -> 1), âm/0 limit -> 1, non-finite ->
+ * offset 0/limit 1, KHÔNG trần limit (route đã trần 100, trần
+ * 1000 chỉ là dept-fetch nội bộ). Offset ngoài safe-int giữ
+ * nguyên để schema superRefine fail tường minh như
+ * checkedUpstreamRows dot-2210 trước đây, không đoán cửa sổ.
+ */
+function pageParamsOf(opts: SysUserPageOptions): { offset: number; limit: number } {
+  const rawOffset = opts?.offset;
+  const rawLimit = opts?.limit;
+  return {
+    offset: Number.isFinite(rawOffset) ? Math.max(0, Math.trunc(rawOffset as number)) : 0,
+    limit: Number.isFinite(rawLimit) ? Math.max(1, Math.trunc(rawLimit as number)) : 1,
+  };
+}
+
+/**
  * Body gửi BaseAPI — đúng shape probe đã verify:
  * `{AppId:"His.NextJS", OrganizeId:<org session>, Timestamp ISO8601,
  *   Data:{offset, limit, sort, order, queryParams:{keyword?}}}`.
@@ -171,13 +198,14 @@ export function buildSysUserPageBody(
 ): Record<string, unknown> {
   const queryParams: Record<string, unknown> = {};
   if (opts.keyword) queryParams['keyword'] = opts.keyword;
+  const { offset, limit } = pageParamsOf(opts);
   return {
     AppId: BFF_APP_ID,
     OrganizeId: organizeId,
     Timestamp: formatDotNetTimestamp(),
     Data: {
-      offset: opts.offset,
-      limit: opts.limit,
+      offset,
+      limit,
       sort: resolveVendorSort(opts.sort),
       order: opts.order ?? 'asc',
       queryParams,
@@ -233,33 +261,87 @@ export interface SysUserPageResult {
   departmentFiltered: boolean;
 }
 
-const SysUserPageDataSchema = z.object({
-  // dot-2210: total vendor là `int` (PageResponse.total) và rows
-  // List<SysUserVO> — total chuỗi/thập phân/âm/thiếu, rows thiếu
-  // hẳn từng qua `?? []` thành rỗng giả. Nay schema chặt +
-  // sysUserUpstreamRows kiểm invariant cửa sổ trang
-  // (lib/users-page.ts), lệch spec ném lỗi tường minh. rows=null
-  // chỉ còn hợp lệ khi total=0.
-  total: z
-    .number()
-    .refine((v) => Number.isSafeInteger(v) && v >= 0),
-  rows: z.array(z.unknown()).nullable(),
+// dot-2260 (verify252 partial-fix212, đóng residual cuối rows
+// z.array(z.unknown()) trong users.ts; mẫu web-sett dot-2252/
+// web-or dot-2253/web-base-web dot-2254/web-cis dot-2255/web-emr
+// dot-2256/web-herp dot-2257/web-mrms dot-2258/web-mrqc
+// dot-2259): đối chiếu spec .NET trực tiếp — SysUserController
+// .GetPagintionUserListAsync (Newtouch.HIS.SSO/HIS.BaseAPI/
+// Controllers/SysUserController.cs:28-31) trả SUCCESS vô điều
+// kiện BusResult<PageResponseRow<List<SysUserVO>>>; service
+// SysUserDmnService.GetPagintionUserList (Newtouch.HIS.Center/
+// NewtouchHIS.Base.DomainService/SysUser/SysUserDmnService.cs:
+// 24,56-78) dựng từng phần tử `new SysUserVO` qua
+// GetJoinOrderbyPageList (BaseDmnService.cs:276-286:
+// rows=ToPageListAsync(PageIndexOffset(offset,limit),limit,
+// totalNumber), total=totalNumber; PageIndexOffset cs:367-374:
+// offset>0&&limit>0 -> offset/limit+1 chia nguyên, còn lại 1) nên
+// phần tử luôn object VO, rows luôn mảng (rỗng thật []+total 0,
+// trang vượt cuối []+total>0), không bao giờ null/thiếu/vô
+// hướng/mảng lồng — kể cả rows=null kèm total=0 mà dot-2210 còn
+// cho qua. Danh tính Account/Id/TopOrganizeId lấy từ bảng chính
+// a=SysUserVEntity (cs:60-62), [Required] string
+// (Newtouch.HIS.Center/NewtouchHIS.Base.Domain/Entity/SysUser/
+// SysUserVEntity.cs:19-20,25-26,31-32; probe dot-56/111 mọi dòng
+// có đủ) -> chuỗi không trắng bắt buộc. KHÔNG siết thêm field
+// ngoài danh tính: zt [Required] (cs:61-62) live có thể null,
+// LanguageType string? nullable (cs:37-38, probe null), Locked
+// bool? (cs:55-56, probe null 1 dòng); gh/Name/DepartmentCode/
+// OrganizeId từ c và DepartmentName từ d qua LEFT JOIN (cs:57)
+// nên null hợp lệ (org guard cs:39 chỉ bắt c.Id không trắng khi
+// có org, field c/d còn lại vẫn nullable), OrganizeName gán
+// orgName có thể null (cs:74-77, probe null) — các field đó giữ
+// guard optStr/looseStr/optBool (dot-2075/2076) nguyên trạng.
+// Trước đây rows unknown nullable + checkedUpstreamRows chỉ kiểm
+// record/slice: dòng {}/thiếu danh tính/sai kiểu danh tính thành
+// dòng người dùng giả 200 qua toPublicUser, rows=null+total=0
+// thành rỗng giả. Nay fail-closed ngay ở schema: ApiClient ném
+// BAD_SCHEMA -> route /api/nguoi-dung(+/[account]) usersError 502
+// tường minh. rows.length lệch slice theo PageIndexOffset cũng
+// là upstream hỏng (total/rows lệch nhau) -> fail. Lớp
+// checkedUpstreamRows/sysUserUpstreamRows dot-2210 trùng lặp bị
+// gỡ; usersPageState phía client giữ nguyên.
+const identityStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field danh tính người dùng không được trắng');
+const SysUserPageRowSchema = SysUserRowSchema.extend({
+  id: identityStr,
+  topOrganizeId: identityStr,
+  account: identityStr,
 });
 
-/** Dòng vendor đã kiểm invariant hoặc ném lỗi upstream tường minh. */
-function checkedUpstreamRows(
-  page: z.infer<typeof SysUserPageDataSchema>,
-  offset: number,
-  limit: number,
-): Record<string, unknown>[] {
-  const rows = sysUserUpstreamRows(page, offset, limit);
-  if (rows === null) {
-    throw new ApiError('Dữ liệu người dùng từ máy chủ không đúng định dạng', {
-      code: 'UPSTREAM_SHAPE',
-      status: 502,
+export function SysUserPageDataSchema(offset: number, limit: number) {
+  return z
+    .object({
+      // dot-2210: total vendor là `int` (PageResponse.total) —
+      // chuỗi/thập phân/âm/thiếu fail-closed; dot-2260 giữ
+      // safe-int nonnegative như mẫu dot-2252..2259.
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger),
+      rows: z.array(SysUserPageRowSchema),
+    })
+    .superRefine((data, ctx) => {
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Tham số phân trang người dùng không hợp lệ',
+        });
+        return;
+      }
+      const pageIndex = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
+      const expected = Math.min(limit, Math.max(0, data.total - (pageIndex - 1) * limit));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['rows'],
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
+        });
+      }
     });
-  }
-  return rows;
 }
 
 /**
@@ -282,11 +364,9 @@ export async function fetchSysUserPage(
   const token = await getUserToken(operator);
   const headers = { Authorization: `Bearer ${token}` };
   const dept = opts.departmentCode?.trim();
-  // dot-2210: cửa sổ kiểm/slice theo offset/limit nguyên đã chuẩn
-  // hoá, và body upstream gửi đúng cửa sổ đó (route đã zod nguyên,
-  // chuẩn hoá ở đây giữ hai tầng khớp nhau cho mọi caller).
-  const offset = Number.isFinite(opts.offset) ? Math.max(0, Math.trunc(opts.offset)) : 0;
-  const limit = Number.isFinite(opts.limit) ? Math.max(1, Math.trunc(opts.limit)) : 1;
+  // dot-2260: cửa sổ schema/slice theo cùng offset/limit đã chuẩn
+  // hoá như body upstream (pageParamsOf, semantics dot-2210).
+  const { offset, limit } = pageParamsOf(opts);
   if (dept) {
     const page = await baseApi().post(
       '/api/sysuser/GetSysUserPage',
@@ -297,14 +377,12 @@ export async function fetchSysUserPage(
         order: opts.order,
         keyword: opts.keyword,
       }),
-      SysUserPageDataSchema,
+      SysUserPageDataSchema(0, DEPT_FILTER_FETCH_LIMIT),
       { headers },
     );
-    // dot-2210: dòng null/vô hướng/mảng lồng hoặc rows ngắn hơn
-    // cửa sổ vendor không còn lọc lặng (khoa mất im lặng) —
-    // fail-closed như nhánh không lọc khoa.
-    const upstreamRows = checkedUpstreamRows(page, 0, DEPT_FILTER_FETCH_LIMIT);
-    const filtered = filterByDepartmentCode(upstreamRows.map(toPublicUser), dept);
+    // dot-2260: schema đã kiểm danh tính + slice trần 1000; dòng
+    // rác không còn lọc lặng (khoa mất im lặng).
+    const filtered = filterByDepartmentCode(page.rows.map(toPublicUser), dept);
     return {
       rows: filtered.slice(offset, offset + limit),
       total: filtered.length,
@@ -314,11 +392,12 @@ export async function fetchSysUserPage(
   const page = await baseApi().post(
     '/api/sysuser/GetSysUserPage',
     buildSysUserPageBody(organizeId, { ...opts, offset, limit }),
-    SysUserPageDataSchema,
+    SysUserPageDataSchema(offset, limit),
     { headers },
   );
-  // dot-2210: total giữ nguyên vendor, không `?? []`/lùi nữa.
-  const rows = checkedUpstreamRows(page, offset, limit).map(toPublicUser);
+  // dot-2260: total giữ nguyên vendor, rows đã qua schema danh
+  // tính/slice, không `?? []`/lùi nữa.
+  const rows = page.rows.map(toPublicUser);
   return {
     rows,
     total: page.total,

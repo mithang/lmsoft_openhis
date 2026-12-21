@@ -2,7 +2,11 @@
  * dot-2210 partial-fix163 (verify203): kiểm payload trang người
  * dùng fail-closed ở cả hai tầng BFF (lib/users.ts) và client
  * (UsersClient), thay lọc lặng dòng rác + safeCount lùi total.
- * Mẫu CIS dot-2197, spec đối chiếu trực tiếp lại cho PDS:
+ * Mẫu CIS dot-2197, spec đối chiếu trực tiếp lại cho PDS.
+ * dot-2260: tầng BFF chuyển hẳn vào SysUserPageDataSchema
+ * (lib/users.ts, thêm danh tính id/account/topOrganizeId +
+ * rows null fail kể cả total=0) nên sysUserUpstreamRows bị gỡ;
+ * file này còn usersPageState phía client:
  *
  * - .NET HIS.BaseAPI SysUserController.GetPagintionUserListAsync
  *   trả BusResult<PageResponseRow<List<SysUserVO>>>; PageResponse
@@ -15,9 +19,8 @@
  *   nhất: start = floor(offset/limit)*limit (offset<=0 -> 0),
  *   rows.length = min(limit, max(0, total-start)). Trang vượt cuối
  *   rows=[]/total>0 và rỗng thật rows=[]/total=0 đều hợp lệ.
- *   rows=null chỉ hợp lệ khi total=0 (PageResponseRow.rows
- *   nullable, service có null-check trước ForEach) — null kèm
- *   total>0 là mất dữ liệu, không phải rỗng thật.
+ *   (dot-2210 còn cho rows=null khi total=0; dot-2260 siết:
+ *   ToPageListAsync luôn trả List nên null là upstream hỏng.)
  * - BFF GET /api/nguoi-dung trả usersOk(rows, total): không lọc
  *   khoa total = total vendor, rows nguyên trang vendor; lọc khoa
  *   BFF lấy offset=0/limit=1000, lọc rồi slice(offset, offset+limit)
@@ -57,31 +60,6 @@ function isWindow(offset: unknown, limit: unknown): boolean {
     Number.isSafeInteger(limit) &&
     limit >= 1
   );
-}
-
-/**
- * Dòng upstream vendor đã kiểm invariant, hoặc null khi lệch spec.
- * offset/limit là cửa sổ đã gửi vendor (đã chuẩn hoá nguyên ở
- * fetchSysUserPage); start theo PageIndexOffset chia nguyên.
- */
-export function sysUserUpstreamRows(
-  page: unknown,
-  offset: number,
-  limit: number,
-): Record<string, unknown>[] | null {
-  if (!isWindow(offset, limit) || !isRecord(page)) return null;
-  const { total, rows } = page;
-  if (!isCount(total)) return null;
-  if (rows === null) return total === 0 ? [] : null;
-  if (!Array.isArray(rows)) return null;
-  const start = offset > 0 ? Math.floor(offset / limit) * limit : 0;
-  if (rows.length !== Math.min(limit, Math.max(0, total - start))) {
-    return null;
-  }
-  for (const row of rows) {
-    if (!isRecord(row)) return null;
-  }
-  return rows as Record<string, unknown>[];
 }
 
 /**
