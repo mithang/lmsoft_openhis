@@ -71,6 +71,60 @@ export const ADVICE_DETAILS: AdviceColumn[] = [
   { field: 'Yzzt', label: 'Trạng thái' },
 ];
 
+/**
+ * dot-2202 (partial-fix155, fail-closed): spec BFF GET /api/xem-y-lenh —
+ * thành công luôn {ok:true, data, count: data.length}, lỗi luôn
+ * {ok:false, error: chuỗi}. Nguồn .NET MedicalDoctorsAdviceController
+ * GetDoctorAdviceRecore trả BusResult<List<MedicalDoctorsAdviceVo>>
+ * SUCCESS + Data=list (service query SQL trả list, [] là rỗng thật);
+ * BFF qua typedRows(DoctorAdviceSchema) nên data luôn mảng object,
+ * field trong dòng nullable hợp lệ (Zh/Tzr/DeptName... null) giữ nguyên.
+ * Trước đây client `res?.data ?? []` + `count ?? rows.length`: ok:true mà
+ * data thiếu/không phải mảng thành "Không tìm thấy y lệnh nào" giả, dòng
+ * null/rác crash render, count thiếu/hỏng lùi thành tổng tự suy hoặc hiện
+ * nguyên số âm/thập phân. Nay lệch spec → error tường minh, rows/count
+ * rỗng; [] thật + count 0 giữ nguyên.
+ */
+export function adviceListState(json: unknown): {
+  rows: Record<string, unknown>[];
+  count: number;
+  error: string | null;
+} {
+  const fail = (error: string) => ({ rows: [], count: 0, error });
+  if (!json || typeof json !== 'object' || Array.isArray(json)) {
+    return fail('Không tải được danh sách y lệnh');
+  }
+  const d = json as { ok?: unknown; error?: unknown; data?: unknown; count?: unknown };
+  if (d.ok !== true) {
+    return fail(
+      typeof d.error === 'string' && d.error.trim()
+        ? d.error.trim()
+        : 'Không tải được danh sách y lệnh',
+    );
+  }
+  // ok:true mà vẫn kèm error thật là envelope mâu thuẫn (mẫu dot-2162).
+  if (typeof d.error === 'string' && d.error.trim()) return fail(d.error.trim());
+  if (d.error !== undefined && d.error !== null && typeof d.error !== 'string') {
+    return fail('Không tải được danh sách y lệnh');
+  }
+  if (!Array.isArray(d.data)) return fail('Không tải được danh sách y lệnh');
+  const rows: Record<string, unknown>[] = [];
+  for (const r of d.data) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) {
+      return fail('Không tải được danh sách y lệnh');
+    }
+    rows.push(r as Record<string, unknown>);
+  }
+  const safeCount = (v: unknown): number | undefined =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
+  // BFF luôn gửi count = data.length; thiếu/lệch là lệch spec, không lùi
+  // thành rows.length (tổng tự suy che payload hỏng).
+  if (safeCount(d.count) !== rows.length) {
+    return fail('Không tải được danh sách y lệnh');
+  }
+  return { rows, count: rows.length, error: null };
+}
+
 /** Hiển thị ô bảng: null/rỗng → '—', còn lại nguyên văn API trả. */
 export function adviceCellText(value: unknown): string {
   // dot-2056: object/mảng/bool/Infinity trước đây String(value) thành
