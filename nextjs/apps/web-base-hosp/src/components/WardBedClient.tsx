@@ -12,7 +12,7 @@ import {
   type InHosPatientRow,
   type PatiArea,
   type WardDeptRelation,
-} from '@/lib/ward-bed';
+} from '@/lib/ward-bed-shared';
 
 /**
  * Sơ đồ giường — client tương tác (dot-78, CHỈ ĐỌC, vòng 1).
