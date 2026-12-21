@@ -145,7 +145,13 @@ export function sanitizeHerpPayload(input: Record<string, unknown>): Record<stri
  */
 function isStrictDecimalText(s: string): boolean {
   const t = s.trim();
-  return /^-?\d+(\.\d+)?$/.test(t) && Number.isFinite(Number(t));
+  // dot-2121 (partial-fix76): PSL decimal (PurchaseYY131.cs/
+  // PurchaseDeliveryVO.cs) chuỗi cực dài/cực chính xác qua finite
+  // rồi Number() ở HerpViews mất chính xác double/vượt
+  // decimal.MaxValue thành số lượng nghiệm thu giả — chặn
+  // decimal-max/precision như form chính dot-2098, giữ âm/lẻ.
+  return /^-?\d+(\.\d+)?$/.test(t)
+    && herpNumberFieldErrorKind(false, t, true) === null;
 }
 
 /**
@@ -158,7 +164,14 @@ function isStrictDecimalText(s: string): boolean {
  */
 export function isHerpPromptDecimalText(value: string): boolean {
   const t = value.trim();
-  return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t) && Number.isFinite(Number(t));
+  // dot-2121 (partial-fix76): YSTGS/YSBGS (PurchaseYY131.cs) +
+  // FPHSZJE (PurchaseYY132/133.cs) đều decimal — chuỗi 29 chữ số
+  // qua finite rồi Number() mất chính xác/vượt decimal.MaxValue
+  // ghi số lượng/tiền hóa đơn sai lặng lẽ. Chặn decimal-max/
+  // precision như form chính dot-2098; scientific vẫn chặn bởi
+  // regex trên, âm vẫn giữ (allowNegative).
+  return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t)
+    && herpNumberFieldErrorKind(false, t, true) === null;
 }
 
 /**
