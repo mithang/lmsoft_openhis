@@ -98,9 +98,13 @@ export function UserDetailClient({ account }: { account: string }) {
       headers: { accept: 'application/json' },
     })
       .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+        const body = (await r.json().catch(() => null)) as { ok?: boolean; data?: unknown; count?: unknown; error?: string } | null;
         if (!r.ok || body?.ok !== true) throw new Error(errorText(body?.error, `Không tải được vai trò (HTTP ${r.status})`));
-        if (!cancelled) setRoles(parseHeldRoles(body.data));
+        // dot-2159: data/count lệch shape → lỗi tường minh qua
+        // parseHeldRoles fail-closed, không [] giả; [] thật giữ nguyên.
+        const heldRoles = parseHeldRoles(body.data, body.count);
+        if (!heldRoles) throw new Error('Dữ liệu vai trò trả về không đúng định dạng');
+        if (!cancelled) setRoles(heldRoles);
       })
       .catch((e: unknown) => {
         if (!cancelled) setRolesError(friendlyErrorMessage(e, 'Không tải được vai trò'));
