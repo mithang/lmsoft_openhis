@@ -146,8 +146,11 @@ describe('dot-1640 khóa tĩnh race/shape/filter', () => {
       expect(s, f).toContain('res.json().catch(() => null)');
       expect(s, f).toContain('json?.');
     }
+    // dot-2195: khóa cũ '!Array.isArray(json.data)' stale từ
+    // dot-2189 — DoctorAdviceSearch chuyển kiểm payload sang
+    // doctorAdvicePageState fail-closed (lib/doctor-advice-page.ts).
     expect(src('components/DoctorAdviceSearch.tsx')).toContain(
-      '!Array.isArray(json.data)',
+      'doctorAdvicePageState<DoctorAdvice>(json, t)',
     );
     expect(src('components/CatalogClient.tsx')).toContain(
       "typeof r === 'object' && !Array.isArray(r)",

@@ -12,7 +12,8 @@ import {
   type PatiArea,
   type WardDeptRelation,
 } from '@/lib/ward-bed';
-import { displayText, errorText, foundFlagConsistent, objectRows } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
+import { wardBedPageState } from '@/lib/ward-bed-page';
 // dot-1892: ô tên/mã thô (bqmc/ksmc/ks/bq) cùng họ
 // normalizeYplxCode; boolean/mảng sai kiểu hiện '—' thay 'Có'/'k, n',
 // tên/mã thật kể cả mã số 0 giữ nguyên (không ô boolean thật).
@@ -29,34 +30,21 @@ import { normalizeYplxCode } from '@/lib/drug-usage-dict';
 
 interface BffResponse {
   ok: boolean;
-  found?: boolean;
-  data?: { areas: PatiArea[]; relations: WardDeptRelation[] };
   error?: string;
 }
 
 async function fetchWardBed(): Promise<{ areas: PatiArea[]; relations: WardDeptRelation[] }> {
   const res = await fetch('/api/quan-ly-giuong');
   const json = (await res.json().catch(() => null)) as BffResponse | null;
-  if (
-    !res.ok ||
-    json?.ok !== true ||
-    !json.data ||
-    !Array.isArray(json.data.areas) ||
-    !Array.isArray(json.data.relations)
-  ) {
+  // dot-2195: wardBedPageState fail-closed theo spec route (xem
+  // lib/ward-bed-page.ts) — thay objectRows lọc lặng dòng rác +
+  // bỏ qua total trước đây (dot-1881 chỉ xét found theo dòng còn
+  // lại sau lọc nên [khu thật, null] vẫn qua, đếm thiếu im lặng).
+  const page = res.ok ? wardBedPageState<PatiArea, WardDeptRelation>(json) : null;
+  if (!page) {
     throw new Error(errorText('Không tải được khu bệnh / quan hệ khoa–khu', json?.error));
   }
-  // dot-1881: route trả found = có khu hoặc có quan hệ, nhưng client
-  // từng bỏ qua cờ (họ dot-1811/1816) — found:false/'false'/thiếu kèm
-  // dòng vẫn hiện như tìm thấy, found:true rỗng lại báo chưa có khu
-  // thay vì sai shape. Xét theo dòng object thật như dot-1816:
-  // areas [null] + found:true là sai shape, fail-closed.
-  const areas = objectRows<PatiArea>(json.data.areas);
-  const relations = objectRows<WardDeptRelation>(json.data.relations);
-  if (!foundFlagConsistent(json.found, areas.length > 0 || relations.length > 0)) {
-    throw new Error(errorText('Không tải được khu bệnh / quan hệ khoa–khu', json?.error));
-  }
-  return { areas, relations };
+  return page;
 }
 
 // dot-1662: mã khu thật có thể là 'all' — dùng '' cho tất cả
@@ -81,8 +69,8 @@ export function WardBedClient() {
     try {
       const data = await fetchWardBed();
       if (seq !== seqRef.current) return;
-      setAreas(objectRows<PatiArea>(data.areas));
-      setRelations(objectRows<WardDeptRelation>(data.relations));
+      setAreas(data.areas);
+      setRelations(data.relations);
     } catch (e) {
       if (seq === seqRef.current) {
         setLoadError(friendlyErrorMessage(e, 'Lỗi máy chủ'));
