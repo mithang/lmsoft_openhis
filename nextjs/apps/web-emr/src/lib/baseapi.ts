@@ -101,9 +101,10 @@ export const BaseApiMenuRowsSchema = BaseApiRowsSchema.nullable().transform(
 // thành công (cách dùng thuốc/khoa/tổ chức/người dùng/danh mục mất
 // dòng không dấu vết). Nay fail-closed tường minh: bất kỳ dòng
 // lệch nào cũng ném lỗi để route BFF trả 502 / allSettled hiện lỗi
-// sẵn có. Rỗng thật [] giữ nguyên, .nullable()/.optional() ở
-// caller (catalog fetchCatalog, GetSysUserPage rows) giữ nguyên;
-// không siết tầng field trong vòng này. BaseApiRowsSchema
+// sẵn có. Rỗng thật [] giữ nguyên, .nullable() ở caller
+// catalog fetchCatalog giữ nguyên (GetSysUserPage rows đã
+// strict ở dot-2263 dưới đây); không siết tầng field trong
+// vòng này. BaseApiRowsSchema
 // passthrough (menu/ứng dụng) đã fail-closed ở dot-2226.
 export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
   return z.array(rowSchema);
@@ -113,6 +114,31 @@ export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUs
 export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
 export const SysDepartmentRowsSchema = baseApiTypedRows(SysDepartmentSchema);
 export const SysUserVORowsSchema = baseApiTypedRows(SysUserVOSchema);
+
+// dot-2263 (verify255): residual gốc "menu rows=null web-emr
+// chưa rà" đã đóng từ dot-2226 — Data=null+SUCCESS là rỗng
+// thật hợp lệ (SystemController.cs:52,88 + SysConfigDmnService
+// .cs:83,189,207,237) và BaseApiMenuRowsSchema null->[] đã có
+// test khóa, không sửa thừa. Residual kế tiếp cùng mẫu trong
+// web-emr: getSysUserPage (trang chủ + probe connection-status,
+// gọi 1/1) còn rows .nullable().optional() nên rows=null/thiếu
+// kèm SUCCESS lọt thành trang người dùng rỗng giả. Spec .NET
+// trực tiếp: SysUserController.cs:28-31 trả SUCCESS vô điều kiện
+// BusResult<PageResponseRow<List<SysUserVO>>>; SysUserDmnService
+// .cs:24,56-78 dựng pageData qua GetJoinOrderbyPageList, chỉ
+// null-check phòng thủ trước ForEach (cs:74), return nguyên
+// trạng — không nhánh nào gán rows=null/Data=null;
+// BaseDmnService.cs:276-285 rows=result của ToPageListAsync
+// (luôn List: rỗng thật []+total 0, trang vượt cuối []+total>0),
+// total=totalNumber; PageResponse.cs:5,15 total int, rows T?
+// nullable chỉ là khai báo kiểu generic. Cùng kết luận lib/users
+// .ts (SysUserPageDataSchema rows mảng strict) + web-cis
+// dot-2262. Nay rows bắt buộc là mảng: null/thiếu/rác ->
+// ApiClient BAD_SCHEMA, caller allSettled hiện lỗi tường minh.
+export const SysUserPageSchema = z.object({
+  total: z.number().int().nonnegative(),
+  rows: SysUserVORowsSchema,
+});
 
 let _client: ApiClient | null = null;
 export function baseApi(): ApiClient {
@@ -211,7 +237,7 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
     search: keyword ?? '',
     queryParams: { keyword: keyword ?? '' },
   });
-  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number().int().nonnegative(), rows: SysUserVORowsSchema.nullable().optional() }), await svcAuth(operator));
+  return baseApi().post('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), SysUserPageSchema, await svcAuth(operator));
 }
 
 export async function getMenuList(operator: SvcOperatorContext) {
