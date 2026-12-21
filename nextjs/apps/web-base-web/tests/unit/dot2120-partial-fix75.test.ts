@@ -13,9 +13,8 @@ import {
 } from '@/lib/manage-api';
 
 // dot-2120 (partial-fix75) lọc dòng rác — dot-2239 (partial-fix191)
-// ĐẢO riêng phần BaseAPI catalog (fetchCatalog + SysItem items)
-// fail-closed; phần manage-api typedRows giữ nguyên mẫu cũ
-// (residual ngoài phạm vi BaseAPI). Spec .NET trực tiếp:
+// đảo BaseAPI catalog, dot-2245 (partial-fix197) đảo nốt manage-api
+// typedRows sang fail-closed. Spec .NET trực tiếp:
 // - BaseDataController List<SysChargeCategoryVO/SysMedicineVVO> +
 //   PageResponseRow<List<SysMedicineVVO/SysChargeItemVO>> (rows),
 //   LISController List<HisDiagnoseEntity>, SysOrgController
@@ -36,18 +35,22 @@ const CATALOG_ROW_SCHEMAS: Array<Parameters<typeof baseApiTypedRows>[0]> = [
   PatientNatureSchema, StaffDutySchema, DutyStaffSchema, PatiAreaSchema,
   WardDeptRelationSchema, MajorClassSchema, CashPaySchema, FailedCodeMessageSchema,
 ];
-describe('dot-2120/2239 web-base-web typed rows: manage loc (residual), catalog BaseAPI fail-closed', () => {
-  it('manage typedRows loc dong rac (residual), giu dong that, page rows guard', () => {
+describe('dot-2120/2239/2245 web-base-web typed rows: manage + catalog BaseAPI fail-closed', () => {
+  it('manage typedRows dong that giu nguyen, dong rac fail-closed (dot-2245)', () => {
     expect(typedRows(MedicineSchema).parse([
-      { ypCode: 'A1', ypmc: 'Thuoc' }, null, 5, 'x', [1], true,
+      { ypCode: 'A1', ypmc: 'Thuoc' },
     ])).toEqual([expect.objectContaining({ ypCode: 'A1' })]);
+    for (const junk of [null, 5, 'x', [1], true]) {
+      expect(typedRows(MedicineSchema).safeParse([{ ypCode: 'A1' }, junk]).success).toBe(false);
+    }
     expect(MedicinePageSchema.parse({
-      rows: [{ ypCode: 'A1' }, null, 'x'], total: 300,
+      rows: [{ ypCode: 'A1' }], total: 300,
     })).toMatchObject({ rows: [expect.objectContaining({ ypCode: 'A1' })], total: 300 });
     expect(ChargeItemPageSchema.parse({
-      rows: [{ sfxmCode: 'B1', dj: 1000 }, null], total: 23949,
+      rows: [{ sfxmCode: 'B1', dj: 1000 }], total: 23949,
     }).rows).toEqual([expect.objectContaining({ sfxmCode: 'B1', dj: 1000 })]);
-    // rows co dong ma 0 hop le / khong phai mang: fail-closed.
+    expect(MedicinePageSchema.safeParse({ rows: [{ ypCode: 'A1' }, null], total: 300 }).success).toBe(false);
+    expect(ChargeItemPageSchema.safeParse({ rows: [{ sfxmCode: 'B1' }, 'x'], total: 23949 }).success).toBe(false);
     expect(MedicinePageSchema.safeParse({ rows: [null, 5], total: 2 }).success).toBe(false);
     expect(ChargeItemPageSchema.safeParse({ rows: 'x', total: 1 }).success).toBe(false);
     expect(MedicinePageSchema.parse({ rows: [], total: 0 }).rows).toEqual([]);
@@ -74,12 +77,12 @@ describe('dot-2120/2239 web-base-web typed rows: manage loc (residual), catalog 
     expect(SysItemSchema.safeParse({ type: 'X', items: { key: 'value' } }).success).toBe(false);
     expect(SysItemSchema.safeParse({ type: 'X', items: [null, 5] }).success).toBe(false);
   });
-  it('manage schema: rong giu rong, khong phai mang / 0 dong hop le fail-closed', () => {
+  it('manage schema: rong/object that giu, dong rac fail-closed (dot-2245)', () => {
     for (const schema of MANAGE_ROW_SCHEMAS) {
       const rows = typedRows(schema);
       expect(rows.parse([])).toEqual([]);
-      expect(rows.parse([{}, null])).toHaveLength(1);
-      for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x']]) {
+      expect(rows.parse([{}])).toHaveLength(1);
+      for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x'], [{}, null]]) {
         expect(rows.safeParse(bad).success, String(bad)).toBe(false);
       }
     }
@@ -95,13 +98,10 @@ describe('dot-2120/2239 web-base-web typed rows: manage loc (residual), catalog 
       }
     }
   });
-  it('khong con z.array strict da guard o manage, catalog giu wiring baseApiTypedRows', () => {
+  it('manage typedRows strict z.array(rowSchema), catalog giu wiring baseApiTypedRows', () => {
     const manage = readFileSync(join(process.cwd(), 'src/lib/manage-api.ts'), 'utf8');
-    for (const raw of [
-      'z.array(MedicineSchema)', 'z.array(ChargeItemSchema)',
-      'z.array(ChargeCategorySchema)', 'z.array(HisDiagnoseSchema)',
-      'z.array(SysOrgSchema)',
-    ]) expect(manage).not.toContain(raw);
+    expect(manage).toContain('return z.array(rowSchema);');
+    expect(manage).not.toContain('flatMap');
     const catalog = readFileSync(join(process.cwd(), 'src/lib/catalog.ts'), 'utf8');
     expect(catalog).toContain('baseApiTypedRows(rowSchema).nullable()');
   });
