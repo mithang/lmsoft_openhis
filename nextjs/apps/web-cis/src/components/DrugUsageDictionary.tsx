@@ -3,20 +3,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import {
+  drugDictPageState,
   drugUsageCode,
   drugUsageRowKey,
   joinedUsageNames,
   normalizeYplxCode,
   yplxLabel,
 } from '@/lib/drug-usage-dict';
-import type { JoinedFormulation } from '@/lib/drug-usage-dict';
+import type { DrugDictPage, JoinedFormulation } from '@/lib/drug-usage-dict';
 import type { DrugUsage } from '@his-next/shared-types';
-import { displayText, errorText, objectRows, safeCount } from '@/lib/text-normalize';
+import { displayText, errorText } from '@/lib/text-normalize';
 
 const ROWS_PER_PAGE = 10;
 
-type UsagePage = { rows: DrugUsage[]; total: number; page: number; records: number; totalPages?: number };
-type FormPage = { rows: JoinedFormulation[]; total: number; page: number; records: number; totalPages?: number };
+type UsagePage = DrugDictPage<DrugUsage>;
+type FormPage = DrugDictPage<JoinedFormulation>;
 
 /**
  * Tra cứu cách dùng thuốc — TỪ ĐIỂN DANH MỤC, dữ liệu THẬT qua BFF
@@ -64,17 +65,30 @@ export function DrugUsageDictionary() {
     if (!isLatest()) return;
     if (uRes.status === 'fulfilled') {
       try {
-        const json = (await uRes.value.json().catch(() => null)) as
-          | { ok: boolean; error?: string; data?: UsagePage }
-          | null;
+        const json: unknown = await uRes.value.json().catch(() => null);
         if (!isLatest()) return;
-        // dot-1619: HTTP lỗi kèm ok:true / rows không phải mảng / total
-        // âm-thập phân từng báo tải được rồi vỡ render hoặc hiện thô.
-        if (!uRes.value.ok || json?.ok !== true || !json.data || !Array.isArray(json.data.rows)) {
-          setUsageError(errorText('Không tải được danh mục cách dùng', json?.error));
+        // dot-2185: payload lệch spec BFF paginate (dòng rác,
+        // total/records/page/totalPages hỏng hoặc không khớp slice)
+        // -> lỗi tường minh, không lọc lặng/lùi total như
+        // objectRows+safeCount trước đây. Rỗng thật và trang vượt
+        // cuối (BFF kẹp về trang cuối) vẫn hợp lệ
+        // (lib/drug-usage-dict.ts drugDictPageState).
+        const parsed = uRes.value.ok
+          ? drugDictPageState<DrugUsage>(json, up, ROWS_PER_PAGE)
+          : null;
+        if (!parsed) {
+          const serverError =
+            json && typeof json === 'object' && !Array.isArray(json)
+              ? (json as { error?: unknown }).error
+              : undefined;
+          setUsageError(
+            errorText(
+              'Không tải được danh mục cách dùng',
+              typeof serverError === 'string' ? serverError : undefined,
+            ),
+          );
         } else {
-          const rows = objectRows<DrugUsage>(json.data.rows);
-          setUsage({ ...json.data, rows, total: safeCount(json.data.total, rows.length) });
+          setUsage(parsed);
         }
       } catch {
         if (!isLatest()) return;
@@ -88,15 +102,26 @@ export function DrugUsageDictionary() {
     }
     if (fRes.status === 'fulfilled') {
       try {
-        const json = (await fRes.value.json().catch(() => null)) as
-          | { ok: boolean; error?: string; data?: FormPage }
-          | null;
+        const json: unknown = await fRes.value.json().catch(() => null);
         if (!isLatest()) return;
-        if (!fRes.value.ok || json?.ok !== true || !json.data || !Array.isArray(json.data.rows)) {
-          setFormError(errorText('Không tải được quan hệ dạng bào chế', json?.error));
+        // dot-2185: cùng fail-closed drugDictPageState như bảng cách
+        // dùng ở trên — không lọc lặng dòng rác/lùi total.
+        const parsed = fRes.value.ok
+          ? drugDictPageState<JoinedFormulation>(json, fp, ROWS_PER_PAGE)
+          : null;
+        if (!parsed) {
+          const serverError =
+            json && typeof json === 'object' && !Array.isArray(json)
+              ? (json as { error?: unknown }).error
+              : undefined;
+          setFormError(
+            errorText(
+              'Không tải được quan hệ dạng bào chế',
+              typeof serverError === 'string' ? serverError : undefined,
+            ),
+          );
         } else {
-          const rows = objectRows<JoinedFormulation>(json.data.rows);
-          setForms({ ...json.data, rows, total: safeCount(json.data.total, rows.length) });
+          setForms(parsed);
         }
       } catch {
         if (!isLatest()) return;

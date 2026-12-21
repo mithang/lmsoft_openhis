@@ -248,7 +248,8 @@ describe('dot-1652 tìm kiếm/mã thuốc/cache', () => {
       'components/DoctorAdviceSearch.tsx',
       'components/RoundingList.tsx',
       'components/WardBedClient.tsx',
-      'components/DrugUsageDictionary.tsx',
+      // dot-2185: DrugUsageDictionary bỏ objectRows lọc lặng,
+      // fail-closed drugDictPageState (dot2185-partial-fix138).
       'components/OutpRegSearch.tsx',
       'components/TreatmentInfoSearch.tsx',
       'components/PatientRecord360Search.tsx',
