@@ -3,6 +3,7 @@ import { ApiClient } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import { authCenterUrl, baseApiUrl } from './env';
 import { pickOrganizeId } from './catalog';
+import { baseApiTypedRows } from './baseapi';
 
 /**
  * Client BFF cho danh mục khoa/khu bệnh — dot-79 (#77, portal Sett), CHỈ ĐỌC.
@@ -214,7 +215,7 @@ export async function getDepartList(organizeId: string): Promise<Department[]> {
   const rows = await baseClient().post<Department[] | null>(
     '/api/organize/GetsysDepartList',
     adminOpsEnvelope(organizeId),
-    z.array(DepartmentSchema).nullable(),
+    baseApiTypedRows(DepartmentSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -226,7 +227,7 @@ export async function getPatiAreas(organizeId: string): Promise<PatiArea[]> {
   const rows = await baseClient().post<PatiArea[] | null>(
     '/api/organize/GetsysPatiAreaList',
     adminOpsEnvelope(organizeId),
-    z.array(PatiAreaSchema).nullable(),
+    baseApiTypedRows(PatiAreaSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];
@@ -238,7 +239,7 @@ export async function getWardDeptRelations(organizeId: string): Promise<WardDept
   const rows = await baseClient().post<WardDeptRelation[] | null>(
     '/api/organize/GetsysWardDeptRelation',
     adminOpsEnvelope(organizeId),
-    z.array(WardDeptRelationSchema).nullable(),
+    baseApiTypedRows(WardDeptRelationSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

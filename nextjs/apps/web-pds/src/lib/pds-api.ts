@@ -224,9 +224,32 @@ export const PharmacyDeptSchema = z
   .passthrough();
 export type PharmacyDept = z.infer<typeof PharmacyDeptSchema>;
 
+
+// dot-2119: z.array(XSchema) strict còn trần ngoài BaseAPI — 1 dòng
+// null/số/chuỗi/mảng lồng ném vỡ cả danh sách, trong khi
+// baseApiTypedRows (dot-2117) đã lọc dòng rác cho BaseAPI. Spec
+// backend các endpoint dưới đều List<Entity/VO> (xem comment từng
+// chỗ gọi) — dòng hợp lệ giữ nguyên output schema cũ, dòng rác bị
+// bỏ, không bịa danh tính; data không phải mảng vẫn fail-closed,
+// .nullable()/.optional() giữ nguyên, mảng có dòng mà 0 dòng hợp
+// lệ fail-closed thay vì rỗng giả.
+export function typedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknown>) {
+  return z.array(z.unknown()).transform((rows, ctx): T[] => {
+    const valid = rows.flatMap((r) => {
+      const parsed = rowSchema.safeParse(r);
+      return parsed.success ? [parsed.data] : [];
+    });
+    if (rows.length > 0 && valid.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Không có dòng dữ liệu hợp lệ' });
+      return z.NEVER;
+    }
+    return valid;
+  });
+}
+
 /** Response Stock/query: { drugStockInfos: [...] } hoặc data null (yplist rỗng — ep2). */
 const StockQueryDataSchema = z
-  .object({ drugStockInfos: z.array(StockRowSchema).nullable().optional() })
+  .object({ drugStockInfos: typedRows(StockRowSchema).nullable().optional() })
   .passthrough();
 
 const FULL_LIST_TTL_MS = 60_000;
@@ -252,7 +275,7 @@ export async function getMedicineList(organizeId: string): Promise<Medicine[]> {
     return manageClient().post<Medicine[]>(
       '/api/BaseData/GetMedicineList',
       manageEnvelope({}, organizeId),
-      z.array(MedicineSchema),
+      typedRows(MedicineSchema),
       { headers: { Authorization: `Bearer ${token}` } },
     );
   });
@@ -268,7 +291,7 @@ export async function getMedicineList(organizeId: string): Promise<Medicine[]> {
 // ---------------------------------------------------------------------------
 
 const MedicinePageDataSchema = z
-  .object({ rows: z.array(MedicineSchema).nullable().optional(), total: z.number().int().nonnegative() })
+  .object({ rows: typedRows(MedicineSchema).nullable().optional(), total: z.number().int().nonnegative() })
   .passthrough();
 
 export interface MedicinePage {
@@ -368,7 +391,7 @@ export async function queryPharmacyDepartments(organizeId: string, ypId: string)
   const data = await pdsClient().post<PharmacyDept[]>(
     '/api/PharmacyDepartment/EmpowermentPharmacyDepartmentQuery',
     { AppId: PDS_APP_ID, organizeId, ypId, Timestamp: formatPdsTimestamp() },
-    z.array(PharmacyDeptSchema),
+    typedRows(PharmacyDeptSchema),
   );
   return data ?? [];
 }

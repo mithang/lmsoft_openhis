@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ApiClient, ApiError } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
-import { baseApi } from './baseapi';
+import { baseApi, baseApiTypedRows } from './baseapi';
 import { authCenterUrl } from './env';
 import { getSession, SESSION_COOKIE } from './session';
 import { tokenCacheExpiresAtMs } from './user-token';
@@ -278,7 +278,7 @@ export async function fetchCatalog<T>(
   const rows = await baseApi().post(
     `/${call.path.replace(/^\/+/, '')}`,
     catalogEnvelope(call.withOrganizeId ? organizeId : undefined),
-    z.array(rowSchema).nullable(),
+    baseApiTypedRows(rowSchema).nullable(),
     { headers: { Authorization: `Bearer ${token}` } },
   );
   return rows ?? [];

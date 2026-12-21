@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { cisApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
-import { DEMO_ORGANIZE_ID } from './manage-api';
+import { DEMO_ORGANIZE_ID, typedRows } from './manage-api';
 import { stripCisSensitive } from './cis-sensitive';
 import { errorText, firstNonBlank } from './text-normalize';
 
@@ -218,7 +218,7 @@ export async function getTreatmentInfo(mzh: string, organizeId: string): Promise
     cisEnvelope({ mzh: mzh.trim(), OrganizeId: organizeId.trim() }, token),
     // dot-2085: ApiClient.post ZodType<T, Def, unknown> (dot-2081) suy T là
     // OUTPUT sau .transform nên truyền thẳng schema, bỏ cast.
-    z.array(TreatmentInfoSchema),
+    typedRows(TreatmentInfoSchema),
   );
 }
 
