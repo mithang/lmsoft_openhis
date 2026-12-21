@@ -78,9 +78,18 @@ describe('dot-2291 web-pds nullable residual fail-closed (partial-fix243)', () =
 
   it('Stock drugStockInfos: đúng spec + [] qua, field null/thiếu/rác fail (data null toàn phần là rỗng thật ở caller)', () => {
     expect(StockQueryDataSchema.parse({ drugStockInfos: [] }).drugStockInfos).toEqual([]);
+    // dot-2319: dòng thật đủ field bắt buộc; {} lệch spec fail
+    // (khóa đầy đủ ở dot2319-partial-fix271).
+    const stockRow = {
+      ypCode: 'A', ypmc: 'Thuoc A', lyyf: '00000018',
+      lyyfmc: 'Kho 18', kscl: 0, djsl: 0, kysl: 10,
+    };
     expect(StockQueryDataSchema.parse({
-      drugStockInfos: [{ ypCode: 'A', lyyf: '00000018', kscl: 10 }, {}],
+      drugStockInfos: [stockRow, { ...stockRow, ypCode: 'B', kysl: 0 }],
     }).drugStockInfos).toHaveLength(2);
+    expect(StockQueryDataSchema.safeParse({
+      drugStockInfos: [stockRow, {}],
+    }).success).toBe(false);
     for (const bad of [
       { drugStockInfos: null },
       {},

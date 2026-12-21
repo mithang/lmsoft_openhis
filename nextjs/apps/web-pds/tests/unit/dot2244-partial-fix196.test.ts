@@ -40,7 +40,10 @@ describe('dot-2244 web-pds typedRows fail-closed (partial-fix196)', () => {
       zxdw: 'vien', lsj: 6.968, djdw: 'hop', bzs: 30, bzdw: 'hop',
       zt: '1', ybbz: '1', dlCode: '01', zfxz: '1', zfbl: 0,
     }],
-      [StockRowSchema, { ypCode: 'A', lyyf: '00000018', kscl: 10, djsl: 0, kysl: 10 }],
+      [StockRowSchema, {
+      ypCode: 'A', ypmc: 'Thuoc A', lyyf: '00000018',
+      lyyfmc: 'Kho 18', kscl: 0, djsl: 0, kysl: 10,
+    }],
       [PharmacyDeptSchema, {
       yfbmId: 9, yfbmmc: 'Kho', yfbmCode: '00000018',
       OrganizeId: 'org-1', mzzybz: '3', yjbmjb: 1, ksCode: '01', zt: '1',
@@ -65,17 +68,18 @@ describe('dot-2244 web-pds typedRows fail-closed (partial-fix196)', () => {
       expect(rows.safeParse([null]).success).toBe(false);
     }
   });
-  it('field-level dot-2302: {}/all-null Medicine/PharmacyDept fail, Stock giữ lỏng', () => {
-    // dot-2302 đóng residual field-level theo spec+probe (khóa
-    // đầy đủ ở dot2302-partial-fix254); StockRow vẫn guard lỏng
-    // dot-2075 (residual riêng).
+  it('field-level dot-2302/2319: {}/all-null cả 3 schema fail', () => {
+    // dot-2302 Medicine/PharmacyDept, dot-2319 StockRow đóng
+    // residual field-level theo spec+probe (khóa đầy đủ ở
+    // dot2302-partial-fix254 / dot2319-partial-fix271).
     expect(typedRows(MedicineSchema).safeParse([{}]).success).toBe(false);
     expect(typedRows(PharmacyDeptSchema).safeParse([{
       yfbmId: null, yfbmmc: null, yfbmCode: null, mzzybz: null,
       yjbmjb: null, ksCode: null, zt: null,
     }]).success).toBe(false);
-    expect(typedRows(StockRowSchema).parse([
+    expect(typedRows(StockRowSchema).safeParse([
       { ypCode: true, kscl: Infinity },
-    ])).toEqual([expect.objectContaining({ ypCode: null, kscl: null })]);
+    ]).success).toBe(false);
+    expect(typedRows(StockRowSchema).safeParse([{}]).success).toBe(false);
   });
 });
