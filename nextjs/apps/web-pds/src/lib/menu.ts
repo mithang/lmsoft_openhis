@@ -137,3 +137,49 @@ export function groupMenuByWorkspace(nodes: MenuNode[]): { groups: WorkspaceGrou
   }
   return { groups, orphans };
 }
+/**
+ * dot-2133 (mẫu CIS RealMenu dot-1619/2047 + drugDictPageState
+ * dot-2129): payload BFF GET /api/menu là
+ * {nodes: MenuNode[], total: nodes.length, appId: string,
+ * organizeId: string|null, organizeName: string|null} (BaseAPI
+ * GetMenuListbyAppId, BFF normalizeMenuNode + total=nodes.length).
+ * Client trước đây setPayload(json.data) trần + envelope !json?.ok
+ * nhận ok truthy ('false'/1): nodes không phải mảng vỡ sidebar,
+ * total chuỗi/object/âm/lẻ hiện đếm giả, organizeName object vỡ
+ * render, 1 node rác (null/id số/name object) ném vỡ cả cây menu.
+ * Nay: data sai shape -> null (caller throw lỗi, không rỗng giả);
+ * lọc node rác qua normalizeMenuNode, giữ node thật nguyên văn;
+ * total đếm lại từ node thật đã lọc (BFF total=nodes.length, không
+ * tin total trần — total 0 khi rỗng thật vẫn 0); appId/organizeId/
+ * organizeName rác/trắng -> ''/null/null (nullable giữ null).
+ */
+export interface MenuPayloadState {
+  nodes: MenuNode[];
+  total: number;
+  appId: string;
+  organizeId: string | null;
+  organizeName: string | null;
+}
+
+export function menuPayloadState(data: unknown): MenuPayloadState | null {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const d = data as Record<string, unknown>;
+  if (!Array.isArray(d.nodes)) return null;
+  const nodes: MenuNode[] = [];
+  for (const raw of d.nodes) {
+    try {
+      nodes.push(normalizeMenuNode(raw));
+    } catch {
+      // Node rác bỏ riêng, không vỡ cả menu như map trần trước đây.
+    }
+  }
+  const textOrNull = (v: unknown): string | null =>
+    typeof v === 'string' && v.trim() ? v.trim() : null;
+  return {
+    nodes,
+    total: nodes.length,
+    appId: textOrNull(d.appId) ?? '',
+    organizeId: textOrNull(d.organizeId),
+    organizeName: textOrNull(d.organizeName),
+  };
+}

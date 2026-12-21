@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useEffect, useState } from 'react';
-import { groupMenuByWorkspace, normalizeMenuNode, type MenuNode } from '@/lib/menu';
+import { groupMenuByWorkspace, menuPayloadState, normalizeMenuNode, type MenuNode, type MenuPayloadState } from '@/lib/menu';
 import { firstNonEmptyText, isEmptyCellValue, plainCellText } from '@/lib/or-lookup';
 
 /**
@@ -15,16 +15,8 @@ import { firstNonEmptyText, isEmptyCellValue, plainCellText } from '@/lib/or-loo
  *   .NET không phải route của portal này).
  * - Ghi chú admin + trạng thái tổ chức hiển thị RÕ trong khối (xem dưới).
  */
-interface MenuPayload {
-  nodes: unknown[];
-  total: number;
-  appId: string;
-  organizeId: string | null;
-  organizeName?: string | null;
-}
-
 export function RealMenu() {
-  const [payload, setPayload] = useState<MenuPayload | null>(null);
+  const [payload, setPayload] = useState<MenuPayloadState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,12 +24,15 @@ export function RealMenu() {
     (async () => {
       try {
         const res = await fetch('/api/menu', { credentials: 'same-origin' });
-        const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: MenuPayload; detail?: string; error?: string } | null;
-        if (!res.ok || !json?.ok || !json.data) {
+        const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; detail?: string; error?: string } | null;
+        // dot-2133: envelope ok===true + menuPayloadState (nodes/total/
+        // organizeName trần từng vỡ sidebar/đếm giả; mẫu CIS dot-1619).
+        const state = res.ok && json?.ok === true ? menuPayloadState(json.data) : null;
+        if (!state) {
           // dot-1634: detail/error toàn khoảng trắng qua || chặn fallback.
           throw new Error(firstNonEmptyText(json?.detail, json?.error, `HTTP ${res.status}`));
         }
-        if (!cancelled) setPayload(json.data);
+        if (!cancelled) setPayload(state);
       } catch (e) {
         if (!cancelled) setError(friendlyErrorMessage(e, 'Lỗi tải menu'));
       }
