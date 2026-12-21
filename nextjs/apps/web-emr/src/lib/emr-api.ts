@@ -5,6 +5,7 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { sanitizeEmrValue } from './emr-sanitize';
 import { emrApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { hljlSubmitPayload, templateDutyListJson } from './emr-ui-helpers';
+import { isSrlSclData, type SrlSclData } from './srl-scl-payload';
 
 /**
  * Client BFF gọi EMR.API 5335 — dot-145 (parity web .NET EMR).
@@ -209,6 +210,16 @@ export const EmrContentSchema = z
   .passthrough();
 export type EmrContent = z.infer<typeof EmrContentSchema>;
 
+/**
+ * dot-2204: GetSrlScl data luôn {srl:[...],scl:[...]} (EMR.API dựng
+ * object từ 2 IList entity) — schema riêng fail-closed thay
+ * EmrRowSchema.nullable() cũ cho null/{}/nhánh rác lọt thành ok:true
+ * rồi client nuốt thành "0 đoạn" giả. Rỗng thật [] giữ nguyên.
+ */
+export const EmrSrlSclSchema = z.custom<SrlSclData>(isSrlSclData, {
+  message: 'Dữ liệu lượng vào/ra trả về không đúng định dạng',
+});
+
 /** Kết quả ghi: bool/chuỗi/object (vd CreateRecord → {blid}) — chuẩn hóa {result}. */
 export const EmrAckSchema = z
   .union([z.boolean(), z.string(), z.number(), EmrRowSchema, z.null()])
@@ -372,8 +383,9 @@ export const getNursingForm = (hllx: string, keyValue: string, ctx: EmrCallConte
   row('GetNursingForm', { hllx, keyValue }, ctx);
 // dot-1407: GetSrlScl backend trả object {srl:[...], scl:[...]}, không
 // phải mảng — parse bằng schema object, schema mảng cũ luôn fail zod.
+// dot-2204: schema riêng EmrSrlSclSchema fail-closed cả 2 nhánh.
 export const getSrlScl = (zyh: string, rq: string, sj: string, bllx: string, ctx: EmrCallContext) =>
-  row('GetSrlScl', { zyh, rq, sj, bllx }, ctx);
+  callEmr('GetSrlScl', { zyh, rq, sj, bllx }, ctx, EmrSrlSclSchema);
 
 export interface HljlQuery { zyh?: string; blId?: string; kssj?: string; jssj?: string; page?: number; rows?: number }
 export const getHljlData = (q: HljlQuery, ctx: EmrCallContext) => paged('GetHljlData', { ...q }, ctx);

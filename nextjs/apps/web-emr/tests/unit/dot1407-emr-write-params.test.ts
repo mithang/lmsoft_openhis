@@ -72,9 +72,11 @@ describe('dot-1407 — EMR write params', () => {
     const api = read('src/lib/emr-api.ts');
     expect(api).toContain('segments: string[][]');
     // GetSrlScl object {srl,scl}: schema object, panel lấy đúng nhánh kind.
-    expect(api).toContain("row('GetSrlScl'");
+    // dot-2204: schema riêng fail-closed + panel parse qua helper.
+    expect(api).toContain("callEmr('GetSrlScl', { zyh, rq, sj, bllx }, ctx, EmrSrlSclSchema)");
     const panel = read('src/components/EmrNursingViews145.tsx');
-    expect(panel).toContain("kind === 'scl' ? data.scl : data.srl");
+    expect(panel).toContain('parseSrlSclResp(j, kind)');
+    expect(panel).not.toContain('?? []');
   });
 
   it('SubmitRule BFF ép rulesDay int / px int-or-null', () => {
