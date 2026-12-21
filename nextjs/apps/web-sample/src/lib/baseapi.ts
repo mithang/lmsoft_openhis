@@ -91,7 +91,60 @@ export function baseApiTypedRows<T>(rowSchema: z.ZodType<T, z.ZodTypeDef, unknow
 export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
 export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
-export const SysDepartmentRowsSchema = baseApiTypedRows(SysDepartmentSchema);
+// dot-2313 (partial-fix265, đóng residual verify305; mẫu
+// web-mrms dot-2300 + web-sett dot-2303 + web-base-hosp dot-2304
+// + web-base-web dot-2305 + web-cis dot-2306 + web-emr dot-2307
+// + web-herp dot-2308 + web-mrqc dot-2309 + web-or dot-2310 +
+// web-pds dot-2311 + web-sso dot-2312 svc .extend() không chạm
+// shared-types): đường svc getDepartList gọi CÙNG endpoint
+// GetsysDepartList (OrgServiceController.cs:74-83, OrganizeId
+// trắng -> FAIL, còn lại SUCCESS vô điều kiện) →
+// SysDepartmentDmnService.GetList (cs:22-25) → FindAllWithAttr
+// không lọc zt/OrganizeId (keyword bị bỏ qua),
+// Data=List<SysDepartmentEntity> đầy đủ field (không subset).
+// Entity SysDepartmentEntity.cs không [Required],
+// Id/OrganizeId/TopOrganizeId/Name/Code/zt String non-nullable
+// (cs:16,21,26,36,41,86), mzzybz Int32 (cs:51), yjbz Boolean
+// (cs:56); ParentId/py/zxks/ybksbm/zlks String
+// (cs:31,46,91,96,111) cột DB nullable. Probe read-only
+// 2026-12-21 kế thừa dot-2299/2301/2303 (NewtouchHIS_Base.dbo
+// .Sys_Department 18/18 dòng, cả 18 zt='1'): cột NOT NULL
+// Id/OrganizeId/TopOrganizeId/Name/Code/zt + mzzybz tinyint +
+// yjbz bit null/trắng 0/18; ParentId null 18/18, ybksbm null
+// 1/18, py/zxks/zlks cột YES nullable nên không siết req dù
+// probe 0 null. Trước sửa schema shared-types chỉ id: z.string()
+// (trắng lọt), code/name/org/py nullableStr nuốt sai kiểu thành
+// null, mzzybz/yjbz guard nullable, zt/ybksbm/zxks/zlks không
+// khai (passthrough không validate) — dòng thiếu danh tính vẫn
+// qua thành "N khoa" giả ở trang chủ (allSettled, chỉ .length)
+// và ok thiếu field ở /api/departments (reject -> lỗi tường minh
+// ở trang chủ / 502 ở route, không vỡ trang; semantics caller
+// giữ nguyên). Nay reqStr/reqInt/boolean field NOT NULL đã
+// chứng minh, strictNullableStr field cột nullable
+// (null/thiếu/trắng giữ, sai kiểu fail); [] rỗng thật giữ
+// nguyên, zt='0' hợp lệ vì service không lọc zt.
+const deptReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field khoa bắt buộc không được trắng');
+const deptReqInt = z.number().int().min(-2147483648).max(2147483647);
+const deptStrictNullableStr = z.string().nullable().optional();
+export const SysDepartmentRowsSchema = baseApiTypedRows(
+  SysDepartmentSchema.extend({
+    id: deptReqStr,
+    code: deptReqStr,
+    name: deptReqStr,
+    organizeId: deptReqStr,
+    topOrganizeId: deptReqStr,
+    zt: deptReqStr,
+    mzzybz: deptReqInt,
+    yjbz: z.boolean(),
+    parentId: deptStrictNullableStr,
+    py: deptStrictNullableStr,
+    ybksbm: deptStrictNullableStr,
+    zxks: deptStrictNullableStr,
+    zlks: deptStrictNullableStr,
+  }),
+);
 
 // dot-2285 (verify277 partial-fix237, mẫu đã merge web-or
 // dot-2261..web-sett dot-2281, mobile dot-2284): getSysUserPage

@@ -39,12 +39,17 @@ describe('dot-2296 web-sample baseapi strict rows (partial-fix248)', () => {
       expect.objectContaining({ organizeId: 'o1', name: 'Benh vien' }),
       {},
     ]);
+    // dot-2313: fixture cũ {id:'d1', name:{}} pass thành
+    // name:null lệch spec SysDepartmentEntity (Name String
+    // non-nullable) — nay fixture đúng spec + name sai kiểu fail.
+    const goodDept = { id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', parentId: null, py: 'KN', zt: '1', ybksbm: null, zxks: '1', zlks: '1', mzzybz: 0, yjbz: true };
     expect(SysDepartmentRowsSchema.parse([
-      { id: 'd1', name: {} }, { id: 'd2', name: 'Khoa nhi', extra: 'giu' },
+      goodDept, { ...goodDept, id: 'd2', name: 'Khoa nhi', extra: 'giu' },
     ])).toEqual([
-      expect.objectContaining({ id: 'd1', name: null }),
+      expect.objectContaining({ id: 'd1', name: 'Khoa noi', parentId: null }),
       expect.objectContaining({ id: 'd2', name: 'Khoa nhi', extra: 'giu' }),
     ]);
+    expect(SysDepartmentRowsSchema.safeParse([{ ...goodDept, name: {} }]).success).toBe(false);
     for (const schema of [
       DrugUsageRowsSchema, DrugFormulationUsageRowsSchema,
       SysOrgVoRowsSchema, SysDepartmentRowsSchema, BaseApiRowsSchema,
@@ -58,14 +63,15 @@ describe('dot-2296 web-sample baseapi strict rows (partial-fix248)', () => {
     for (const junk of [null, 5, 'x', [1], true, { yfCode: '2', yfmc: 'Thieu id' }, { yfId: 2, yfCode: '2', yfmc: 'Id so' }]) {
       expect(DrugUsageRowsSchema.safeParse([validDrug, junk]).success).toBe(false);
     }
+    const goodDept = { id: 'd1', code: 'KS01', name: 'Khoa noi', organizeId: 'o1', topOrganizeId: 'o1', parentId: null, py: 'KN', zt: '1', ybksbm: null, zxks: '1', zlks: '1', mzzybz: 0, yjbz: true };
     for (const junk of [null, 'x', 5, [1]]) {
       expect(DrugFormulationUsageRowsSchema.safeParse([{ jxCode: 'a' }, junk]).success).toBe(false);
       expect(SysOrgVoRowsSchema.safeParse([{ organizeId: 'o1' }, junk]).success).toBe(false);
-      expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1' }, junk]).success).toBe(false);
+      expect(SysDepartmentRowsSchema.safeParse([goodDept, junk]).success).toBe(false);
       expect(BaseApiRowsSchema.safeParse([{ id: 'm1' }, junk]).success).toBe(false);
     }
-    expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1' }, { name: 'Thieu id' }]).success).toBe(false);
-    expect(SysDepartmentRowsSchema.safeParse([{ id: 'd1' }, { id: 2 }]).success).toBe(false);
+    expect(SysDepartmentRowsSchema.safeParse([goodDept, { name: 'Thieu id' }]).success).toBe(false);
+    expect(SysDepartmentRowsSchema.safeParse([goodDept, { id: 2 }]).success).toBe(false);
   });
 
   it('typed rows: Data null/thiếu/không phải mảng fail-closed (không nhánh null theo spec)', () => {
