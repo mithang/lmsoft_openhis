@@ -82,7 +82,7 @@ describe('dot-1555 — AreValuemc ElementMx selector + chặn Element_Type=1', (
     expect(view).toContain("find(([k]) => k.toLowerCase() === 'ysmxid')");
     expect(view).toContain('if (!ysmxId.trim()) return [];');
     expect(view).toContain('fetch(elementMxSelectorUrl(ysmxId))');
-    expect(view.split("if (!j.ok) throw new Error(j.error ?? 'không rõ')").length)
+    expect(view.split("if (j.ok !== true) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ')").length)
       .toBeGreaterThanOrEqual(3);
   });
 

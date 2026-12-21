@@ -143,7 +143,7 @@ export function MedicineSearch() {
         totalPages?: number;
       };
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
+      if (!res.ok || json.ok !== true || !Array.isArray(json.data)) {
         // dot-2105: error object/mảng qua ?? thành '[object Object]'.
         setError(
           typeof json.error === 'string' && json.error.trim()
@@ -190,7 +190,7 @@ export function MedicineSearch() {
             total?: number;
             totalPages?: number;
           };
-          if (!res.ok || !json.ok || !Array.isArray(json.data)) {
+          if (!res.ok || json.ok !== true || !Array.isArray(json.data)) {
             throw new Error(
               typeof json.error === 'string' && json.error.trim()
                 ? json.error.trim()

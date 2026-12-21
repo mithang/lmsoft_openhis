@@ -94,7 +94,7 @@ export function ChargeItemSearch() {
         totalPages?: number;
       };
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
+      if (!res.ok || json.ok !== true || !Array.isArray(json.data)) {
         // dot-1634: error ''/toàn khoảng trắng qua ?? chặn fallback HTTP.
         setError(firstNonEmptyText(json.error, `Không tải được danh mục hạng mục phí (HTTP ${res.status})`));
         setRows(null);

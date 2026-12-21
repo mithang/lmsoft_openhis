@@ -70,15 +70,15 @@ describe('dot-1621 safe-next chặn control/space (tab/LF/CR bypass)', () => {
 });
 
 describe('dot-1621 envelope JSON null guard toàn web-sett', () => {
-  it('mọi .json() ở component đều catch null; không !json.ok trần (trừ parity đã normalize {})', () => {
+  it('mọi .json() ở component đều catch null; không !json.ok trần (dot-2139: parity cũng json.ok !== true)', () => {
     const dir = join(process.cwd(), 'src/components');
     const files = readdirSync(dir).filter((f) => f.endsWith('.tsx'));
     expect(files.length).toBeGreaterThan(20);
     for (const f of files) {
       const text = readFileSync(join(dir, f), 'utf8');
       expect(text, f).not.toContain('.json()) as');
+      expect(text, f).not.toContain('!json.ok');
       if (f !== 'SettParityPanel.tsx') {
-        expect(text, f).not.toContain('!json.ok');
         expect(text, f).not.toContain('bffErrorText(json.error');
         expect(text, f).not.toContain('bffNoteText(json.note');
       }

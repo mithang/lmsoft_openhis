@@ -94,7 +94,7 @@ export function SysUserClient({
       );
       const json = (await res.json()) as UsersResponse;
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json.ok || !json.data) {
+      if (!res.ok || json.ok !== true || !json.data) {
         // dot-2105: error object/mảng qua ?? thành '[object Object]'.
         throw new Error(
           typeof json.error === 'string' && json.error.trim()

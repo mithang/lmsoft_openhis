@@ -55,9 +55,9 @@ async function fetchAll(): Promise<{
     BffList<WardDeptRelation>,
     BffList<InHosPatientRow>,
   ];
-  if (!aRes.ok || !aJson.ok) throw new Error(typeof aJson.error === 'string' && aJson.error.trim() ? aJson.error.trim() : 'Không tải được danh sách khu bệnh');
-  if (!rRes.ok || !rJson.ok) throw new Error(typeof rJson.error === 'string' && rJson.error.trim() ? rJson.error.trim() : 'Không tải được quan hệ khu theo khoa');
-  if (!pRes.ok || !pJson.ok) throw new Error(typeof pJson.error === 'string' && pJson.error.trim() ? pJson.error.trim() : 'Không tải được danh sách bệnh nhân nội trú');
+  if (!aRes.ok || aJson.ok !== true) throw new Error(typeof aJson.error === 'string' && aJson.error.trim() ? aJson.error.trim() : 'Không tải được danh sách khu bệnh');
+  if (!rRes.ok || rJson.ok !== true) throw new Error(typeof rJson.error === 'string' && rJson.error.trim() ? rJson.error.trim() : 'Không tải được quan hệ khu theo khoa');
+  if (!pRes.ok || pJson.ok !== true) throw new Error(typeof pJson.error === 'string' && pJson.error.trim() ? pJson.error.trim() : 'Không tải được danh sách bệnh nhân nội trú');
   return { areas: aJson.data ?? [], relations: rJson.data ?? [], patients: pJson.data ?? [] };
 }
 

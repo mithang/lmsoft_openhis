@@ -26,7 +26,7 @@ export function LoginForm() {
         body: JSON.stringify({ username, password }),
       });
       const json = (await res.json()) as { ok: boolean; error?: string };
-      if (!json.ok) { setError(json.error ?? 'Đăng nhập thất bại'); return; }
+      if (json.ok !== true) { setError(json.error ?? 'Đăng nhập thất bại'); return; }
       router.push(searchParams.get('next') ?? '/');
       router.refresh();
     } catch {

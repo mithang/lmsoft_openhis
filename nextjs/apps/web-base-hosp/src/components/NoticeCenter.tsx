@@ -52,7 +52,7 @@ export function NoticeCenter() {
       const r = await fetch('/api/thong-bao');
       const json = (await r.json()) as NoticeResponse;
       if (seq !== seqRef.current) return;
-      if (!json.ok) {
+      if (json.ok !== true) {
         setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được thông báo hệ thống');
         setRes(null);
       } else {

@@ -50,7 +50,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
           count?: number;
         };
         if (!isLatest()) return;
-        if (!res.ok || !json.ok || !Array.isArray(json.data)) {
+        if (!res.ok || json.ok !== true || !Array.isArray(json.data)) {
           setError(errorText(json.error, `Không tải được dữ liệu (HTTP ${res.status})`));
           setResult(null);
         } else {

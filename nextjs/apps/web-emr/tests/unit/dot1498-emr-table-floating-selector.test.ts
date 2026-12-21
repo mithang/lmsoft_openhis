@@ -64,7 +64,7 @@ describe('dot-1498 — Table_Name floating selector đúng BlmlAdd gốc', () =>
     expect(view).toContain("field: 'Table_Name'");
     expect(view).toContain("{ key: 'bllxmc', label: 'Tên bệnh án' }");
     expect(view).toContain("{ key: 'relTB', label: 'Tên bảng' }");
-    expect(view).toContain("if (!j.ok) throw new Error(j.error ?? 'không rõ')");
+    expect(view).toContain("if (j.ok !== true) throw new Error(typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ')");
     // dot-1489 khóa cũ giữ nguyên: fields/required không nới.
     expect(view).toContain('fields={sampleFieldsOf(rows) ?? STRUCTURE_ADD_FIELDS}');
     expect(view).toContain("requiredFields={['Table_EngLish_Name','Table_Name','Regex']}");

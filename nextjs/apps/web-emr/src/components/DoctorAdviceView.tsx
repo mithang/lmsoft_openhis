@@ -48,7 +48,7 @@ export function DoctorAdviceView() {
       const r = await fetch(`/api/xem-y-lenh?${qs}`);
       const json = (await r.json()) as AdviceResponse;
       if (seq !== seqRef.current) return;
-      if (!json.ok) {
+      if (json.ok !== true) {
         setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được danh sách y lệnh');
         setRes(null);
       } else {

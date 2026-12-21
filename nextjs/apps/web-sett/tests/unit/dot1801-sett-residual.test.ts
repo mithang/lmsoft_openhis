@@ -89,7 +89,7 @@ describe('dot-1801 DeptWaiting/OpsDashboard data unknown (dot-2020: Registration
     expect(s).toContain('data?: unknown; // dot-1801: qua bffObject duoi');
     expect(s).not.toContain('data?: { list?: unknown } | null;');
     expect(s).toContain('const regData = bffObject(regJson?.data);');
-    expect(s).toContain('!regJson.ok || !regData || !Array.isArray(regData.list)');
+    expect(s).toContain('regJson.ok !== true || !regData || !Array.isArray(regData.list)');
     expect(s).toContain('loadedOpd = bffObjectRows<OpdRow>(regData.list);');
   });
 });

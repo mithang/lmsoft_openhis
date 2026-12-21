@@ -64,7 +64,7 @@ export function ChargeFeeBrowse() {
       const json = (await res.json()) as { ok: boolean; data?: CategoryRow[]; error?: string };
       // dot-2054: error object không '[object Object]'; dòng
       // không phải object bỏ thay vì render fmt(r.dlCode) crash.
-      if (!res.ok || !json.ok)
+      if (!res.ok || json.ok !== true)
         throw new Error(
           typeof json.error === 'string' && json.error.trim()
             ? json.error.trim()

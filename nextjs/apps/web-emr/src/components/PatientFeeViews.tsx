@@ -74,7 +74,7 @@ export function PatientFeeView({ initialZyh = '' }: { initialZyh?: string }) {
         <>
           <StateText
             loading={loading}
-            error={res && !res.ok ? res.error : undefined}
+            error={res && res.ok !== true ? res.error : undefined}
             empty={!loading && res?.ok && !hasFeeData(fee)
               ? `Bệnh nhân ${applied} chưa có dữ liệu phí (rỗng thật từ hệ thống gốc).`
               : undefined}
@@ -130,7 +130,7 @@ export function PatientInsuranceFeeView({ initialZyh = '' }: { initialZyh?: stri
         </p>
       ) : (
         <>
-          <StateText loading={loading} error={res && !res.ok ? res.error : undefined} />
+          <StateText loading={loading} error={res && res.ok !== true ? res.error : undefined} />
           {data && !loading ? (
             <>
               <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">

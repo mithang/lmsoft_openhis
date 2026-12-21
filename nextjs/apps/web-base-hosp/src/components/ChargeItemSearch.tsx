@@ -154,7 +154,7 @@ export function ChargeItemSearch() {
         totalPages?: number;
       };
       if (seq !== seqRef.current) return;
-      if (!res.ok || !json.ok || !Array.isArray(json.data)) {
+      if (!res.ok || json.ok !== true || !Array.isArray(json.data)) {
         // dot-2106: error object/mảng qua ?? thành '[object Object]'.
         setError(
           typeof json.error === 'string' && json.error.trim()

@@ -161,7 +161,7 @@ export function ServerPagedBrowse({
         // dot-2054: error object không '[object Object]'; dòng
         // không phải object bỏ (render crash), total không hữu
         // hạn/âm/chuỗi rác lùi số dòng thật, không trang Infinity.
-        if (!res.ok || !json.ok)
+        if (!res.ok || json.ok !== true)
           throw new Error(
             typeof json.error === 'string' && json.error.trim()
               ? json.error.trim()

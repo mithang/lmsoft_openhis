@@ -143,7 +143,7 @@ async function callParity(action: string, params: Record<string, unknown>) {
   // error rỗng/toàn khoảng trắng thì fallback kèm status.
   // dot-1611: envelope null/mảng, error/msg/sub_msg object/số không crash
   // `.trim()` — nhất là sau ghi thành công (báo lỗi giả -> gửi lại).
-  if (!res.ok || !json.ok) {
+  if (!res.ok || json.ok !== true) {
     throw new Error(bffErrorText(json.error, `Không tải được dữ liệu (HTTP ${res.status})`));
   }
   // sub_msg khác msg (chi tiết bổ sung) thì giữ cả hai, không nuốt.

@@ -67,7 +67,7 @@ export function PharmacyDeptSearch() {
       // dot-2066: error/rows runtime lệch kiểu (object/mảng) qua
       // identityText/Array.isArray — không render object (React
       // crash) hay '[object Object]'.
-      if (!json.ok) setError(identityText(json.error) || 'Không tải được danh mục thuốc');
+      if (json.ok !== true) setError(identityText(json.error) || 'Không tải được danh mục thuốc');
       else {
         // dot-2065: ypId qua numericIdText — mảng ['980']/bool/
         // Infinity/object (JSON runtime lệch kiểu khai) bị loại như
@@ -100,7 +100,7 @@ export function PharmacyDeptSearch() {
       const res = await fetch(`/api/pds/pharmacy-departments?ypId=${encodeURIComponent(id)}`);
       const json = (await res.json()) as { ok: boolean; error?: string } & Partial<DeptResult>;
       if (!isLatest()) return;
-      if (!json.ok) setError(identityText(json.error) || 'Không tải được bộ phận nhà thuốc');
+      if (json.ok !== true) setError(identityText(json.error) || 'Không tải được bộ phận nhà thuốc');
       else {
         // dot-2066: rows/notes runtime không phải mảng (hoặc phần
         // tử null) -> rỗng thật thay vì crash khi render/key.

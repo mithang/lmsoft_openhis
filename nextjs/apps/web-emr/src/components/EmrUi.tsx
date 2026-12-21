@@ -151,7 +151,7 @@ export function State({
   hasData: boolean;
 }) {
   if (loading) return <p className="mt-4 text-sm text-slate-600">Đang tải dữ liệu thật…</p>;
-  if (res && !res.ok) {
+  if (res && res.ok !== true) {
     return <p className="mt-4 rounded bg-red-50 p-3 text-sm text-red-700">Lỗi: {typeof res.error === 'string' && res.error.trim() ? res.error.trim() : 'không rõ'}</p>;
   }
   if (res?.ok && !hasData) {
