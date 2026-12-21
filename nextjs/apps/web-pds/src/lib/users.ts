@@ -7,6 +7,7 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
 import { getSession, SESSION_COOKIE } from './session';
 import { BFF_APP_ID, getUserToken } from './user-token';
+import { sysUserUpstreamRows } from './users-page';
 
 /**
  * Bảng người dùng chỉ-đọc — dot-111 (#120, PDS; copy mẫu dot-56 #61 Base Web).
@@ -233,9 +234,33 @@ export interface SysUserPageResult {
 }
 
 const SysUserPageDataSchema = z.object({
-  total: z.number().int().nonnegative(), // dot-2080: total Infinity/âm/lẻ fail-closed, không thành tổng giả/JSON null
-  rows: z.array(z.unknown()).nullable().optional(),
+  // dot-2210: total vendor là `int` (PageResponse.total) và rows
+  // List<SysUserVO> — total chuỗi/thập phân/âm/thiếu, rows thiếu
+  // hẳn từng qua `?? []` thành rỗng giả. Nay schema chặt +
+  // sysUserUpstreamRows kiểm invariant cửa sổ trang
+  // (lib/users-page.ts), lệch spec ném lỗi tường minh. rows=null
+  // chỉ còn hợp lệ khi total=0.
+  total: z
+    .number()
+    .refine((v) => Number.isSafeInteger(v) && v >= 0),
+  rows: z.array(z.unknown()).nullable(),
 });
+
+/** Dòng vendor đã kiểm invariant hoặc ném lỗi upstream tường minh. */
+function checkedUpstreamRows(
+  page: z.infer<typeof SysUserPageDataSchema>,
+  offset: number,
+  limit: number,
+): Record<string, unknown>[] {
+  const rows = sysUserUpstreamRows(page, offset, limit);
+  if (rows === null) {
+    throw new ApiError('Dữ liệu người dùng từ máy chủ không đúng định dạng', {
+      code: 'UPSTREAM_SHAPE',
+      status: 502,
+    });
+  }
+  return rows;
+}
 
 /**
  * Gọi `api/sysuser/GetSysUserPage` bằng JWT theo user thật.
@@ -257,6 +282,11 @@ export async function fetchSysUserPage(
   const token = await getUserToken(operator);
   const headers = { Authorization: `Bearer ${token}` };
   const dept = opts.departmentCode?.trim();
+  // dot-2210: cửa sổ kiểm/slice theo offset/limit nguyên đã chuẩn
+  // hoá, và body upstream gửi đúng cửa sổ đó (route đã zod nguyên,
+  // chuẩn hoá ở đây giữ hai tầng khớp nhau cho mọi caller).
+  const offset = Number.isFinite(opts.offset) ? Math.max(0, Math.trunc(opts.offset)) : 0;
+  const limit = Number.isFinite(opts.limit) ? Math.max(1, Math.trunc(opts.limit)) : 1;
   if (dept) {
     const page = await baseApi().post(
       '/api/sysuser/GetSysUserPage',
@@ -270,21 +300,27 @@ export async function fetchSysUserPage(
       SysUserPageDataSchema,
       { headers },
     );
-    const filtered = filterByDepartmentCode((page.rows ?? []).map(toPublicUser), dept);
+    // dot-2210: dòng null/vô hướng/mảng lồng hoặc rows ngắn hơn
+    // cửa sổ vendor không còn lọc lặng (khoa mất im lặng) —
+    // fail-closed như nhánh không lọc khoa.
+    const upstreamRows = checkedUpstreamRows(page, 0, DEPT_FILTER_FETCH_LIMIT);
+    const filtered = filterByDepartmentCode(upstreamRows.map(toPublicUser), dept);
     return {
-      rows: filtered.slice(opts.offset, opts.offset + opts.limit),
+      rows: filtered.slice(offset, offset + limit),
       total: filtered.length,
       departmentFiltered: true,
     };
   }
   const page = await baseApi().post(
     '/api/sysuser/GetSysUserPage',
-    buildSysUserPageBody(organizeId, opts),
+    buildSysUserPageBody(organizeId, { ...opts, offset, limit }),
     SysUserPageDataSchema,
     { headers },
   );
+  // dot-2210: total giữ nguyên vendor, không `?? []`/lùi nữa.
+  const rows = checkedUpstreamRows(page, offset, limit).map(toPublicUser);
   return {
-    rows: (page.rows ?? []).map(toPublicUser),
+    rows,
     total: page.total,
     departmentFiltered: false,
   };
