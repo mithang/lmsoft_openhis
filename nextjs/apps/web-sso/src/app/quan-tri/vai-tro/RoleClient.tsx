@@ -8,7 +8,7 @@ import { ztLabel } from '@/lib/menu-admin';
 import { btnCls, btnGhostCls, inputCls, labelCls, ssoAdmin } from '@/lib/sso-admin-client';
 import {
   buildTree, checkedIds, clampRolePage, normalizeRole, normalizeTreeNode,
-  rolePageCount, roleTotal, ROLE_PAGE_SIZE,
+  rolePageCount, ssoAdminGridState, ROLE_PAGE_SIZE,
   type RoleRow, type TreeNode,
 } from '@/lib/sso-admin-shared';
 
@@ -40,11 +40,16 @@ export function RoleClient() {
 
   const loadRoles = useCallback(async (kw: string, pageNo = 1): Promise<void> => {
     const wanted = Math.max(1, Math.trunc(pageNo) || 1);
-    const raw = await ssoAdmin<{ rows?: unknown[]; records?: number }>('GetRoleGridJson', {
+    const raw = await ssoAdmin<unknown>('GetRoleGridJson', {
       keyword: kw, page: wanted, rows: ROLE_PAGE_SIZE,
     });
-    const rows = (raw?.rows ?? []).map(normalizeRole);
-    const total = roleTotal(raw?.records, rows.length);
+    // dot-2165: BFF GetRoleGridJson đã normalizeRoleGrid fail-closed
+    // (dot-2164); client chốt lại cùng spec — trước đây raw?.rows ??
+    // [] + roleTotal fallback nuốt BFF lạ thành rỗng/tổng giả.
+    const gridState = ssoAdminGridState<RoleRow>(raw, wanted);
+    if (!gridState) throw new Error('Dữ liệu vai trò trả về không đúng định dạng');
+    const rows = gridState.rows.map(normalizeRole);
+    const total = gridState.records;
     // Xóa vai trò cuối của trang cuối: trang yêu cầu vượt tổng mới
     // thì tải lại trang cuối thật thay vì lưới rỗng + tổng > 0.
     if (total > 0 && wanted > rolePageCount(total)) {

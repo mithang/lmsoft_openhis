@@ -82,7 +82,7 @@ describe('dot-1642 MRQC residual chắc chắn', () => {
     expect(drg).toContain('json.results.some((r) => !r || typeof r !== \'object\' || !Array.isArray(r.messages))');
     // dot-2134: needle cũ stale — dot-2132 đã chuyển sang
     // ssoAdminGridState (data non-object/mảng hoặc rows non-array
-    // -> null -> lỗi, lọc dòng rác, ok===true), chặt hơn guard
+    // -> null -> lỗi, dòng rác fail-closed dot-2165, ok===true), chặt hơn guard
     // rows-mảng trần của dot-1642, không nới.
     expect(ssoGrids).toContain(
       'const gridState = r.ok && json?.ok === true ? ssoAdminGridState<T>(json.data, page) : null;',

@@ -224,15 +224,8 @@ export function clampRolePage(page: number, total: number): number {
   return clampNoticePage(page, total, ROLE_PAGE_SIZE);
 }
 
-/** Tổng vai trò từ records gốc; records vắng/hỏng/nhỏ hơn số dòng đã
- * nhận thì lùi số dòng thật, không hiện tổng nhỏ hơn dữ liệu đang thấy. */
-export function roleTotal(records: unknown, rowCount: number): number {
-  const rows = Number.isFinite(rowCount) && rowCount > 0 ? Math.trunc(rowCount) : 0;
-  const rec = typeof records === 'number' && Number.isFinite(records) && records > 0
-    ? Math.trunc(records)
-    : 0;
-  return Math.max(rec, rows);
-}
+/* dot-2165: roleTotal fallback (records hỏng -> rows.length) đã gỡ;
+ * tổng vai trò chỉ từ records đã qua ssoAdminGridState fail-closed. */
 
 export function noticeStuLabel(stu: number | null): string {
   switch (stu) {
@@ -337,8 +330,8 @@ export function normalizeRoleGrid(raw: unknown) {
 
 /**
  * dot-2132 (partial-fix86): chốt lưới sso-admin phía client — BFF
- * /api/quan-tri/sso-admin (GetSysLogGridJson normalizeSysLogGrid) trả {ok:true,data:{rows,total,page,records}} đã
- * normalizeGrid server-side (rows object thật, total/page/records
+ * /api/quan-tri/sso-admin trả {ok:true,data:{rows,total,page,records}}
+ * đã normalizeSysLogGrid/normalizeRoleGrid server-side (rows object thật, total/page/records
  * int — Pagination.cs), nhưng component trước đây chỉ kiểm
  * !json.data rồi setGrid trần: rows không phải mảng vỡ render,
  * dòng null/số/chuỗi thành dòng trắng giả/crash getRowKey, total/
@@ -348,6 +341,20 @@ export function normalizeRoleGrid(raw: unknown) {
  * Sai shape -> null để component hiện lỗi, không rỗng giả; giá
  * trị thật giữ nguyên (total/records 0 khi rỗng, page thật).
  * File thuần (không import server) để client component dùng được.
+ *
+ * dot-2165 (partial-fix119, residual verify158): BFF normalizeSsoAdminGrid
+ * đã fail-closed (web-sso dot-2164; web-mrms dot-2163,
+ * web-mrqc/web-emr dot-2164) nên payload ok:true đúng spec luôn là object
+ * {rows: mảng dòng object id string (normalizeSysLog/Role),
+ * total/page/records safe-int, records >= rows.length,
+ * records = 0 <=> total = 0}, []+total:0+records:0 là rỗng thật
+ * và trang vượt cuối (rows rỗng, records > 0, page > total) hợp
+ * lệ. Validator client trước đây vẫn lọc dòng rác/id rác thành
+ * thiếu/rỗng giả và fallback total/page/records hỏng (Math.max,
+ * trang yêu cầu, rows.length) thành tổng/trang giả khi BFF lạ.
+ * Nay lệch spec -> null để component hiện lỗi tường minh, không
+ * lọc/fallback lặng; tham số trang yêu cầu giữ cho tương thích
+ * call-site nhưng không còn dùng làm fallback.
  */
 export interface SsoAdminGridState<T> {
   rows: T[];
@@ -358,30 +365,26 @@ export interface SsoAdminGridState<T> {
 
 export function ssoAdminGridState<T>(
   data: unknown,
-  requestedPage: unknown = 1,
+  _requestedPage: unknown = 1,
 ): SsoAdminGridState<T> | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const d = data as Record<string, unknown>;
   if (!Array.isArray(d.rows)) return null;
-  const rows = d.rows
-    .filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    )
-    .map((r) => {
-      // id spec BFF là string (normalizeSysLog/Role asId); id rác
-      // object/mảng từng thành key '[object Object]' trùng nhau.
-      if (typeof r.id === 'string') return r as T;
-      const id =
-        typeof r.id === 'number' && Number.isFinite(r.id) ? String(r.id) : '';
-      return { ...r, id } as T;
-    });
+  const rows: T[] = [];
+  for (const row of d.rows) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+    // id spec BFF là string (normalizeSysLog/Role); id số/object/
+    // mảng/thiếu là BFF lệch shape, không ép ''/String(id) lặng.
+    if (typeof (row as Record<string, unknown>).id !== 'string') return null;
+    rows.push(row as T);
+  }
   const safeInt = (v: unknown, min: number): number | null =>
     typeof v === 'number' && Number.isSafeInteger(v) && v >= min ? v : null;
-  return {
-    rows,
-    total: Math.max(safeInt(d.total, 0) ?? 1, rows.length > 0 ? 1 : 0),
-    page: safeInt(d.page, 1) ?? safeInt(requestedPage, 1) ?? 1,
-    records: Math.max(safeInt(d.records, 0) ?? rows.length, rows.length),
-  };
+  const total = safeInt(d.total, 0);
+  const page = safeInt(d.page, 1);
+  const records = safeInt(d.records, 0);
+  if (total === null || page === null || records === null) return null;
+  if (records < rows.length) return null;
+  if ((records === 0) !== (total === 0)) return null;
+  return { rows, total, page, records };
 }
