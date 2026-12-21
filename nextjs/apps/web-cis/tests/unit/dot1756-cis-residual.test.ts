@@ -135,14 +135,12 @@ describe('dot-1756 menu numeric fields + menuOptStr boolean/object', () => {
 
 describe('dot-1756 schema optStr/optNum/optBool sai kiểu không vỡ danh sách', () => {
   it('catalog/users/base/ward/manage cùng helper', () => {
-    const depart = DepartSchema.parse({
-      code: { x: 1 },
-      mzzybz: '+2',
-      yjbz: ' 01 ',
-    });
-    expect(depart.code).toBeNull();
-    expect(depart.mzzybz).toBe(2);
-    expect(depart.yjbz).toBe(true);
+    // dot-2316: DepartSchema catalog strict theo spec .NET —
+    // code object/mzzybz chuỗi/yjbz chuỗi fail-closed thay vì
+    // nuốt thành null/ép kiểu như dot-1756.
+    expect(
+      DepartSchema.safeParse({ code: { x: 1 }, mzzybz: '+2', yjbz: ' 01 ' }).success,
+    ).toBe(false);
     expect(SysUserRowSchema.parse({ account: ['a'], locked: '-0' }).locked).toBe(false);
     expect(SysUserRowSchema.parse({ account: ['a'] }).account).toBeNull();
     expect(NationSchema.parse({ mzId: '.5' }).mzId).toBe(0.5);

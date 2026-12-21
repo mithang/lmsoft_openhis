@@ -31,10 +31,12 @@ describe('catalog.ts — schema parse đúng sample thật từ probe dot-112', 
     expect(DEPART_SAMPLES.map((r) => DepartSchema.parse(r).code)).toEqual(['KS04', 'KS18']);
   });
 
-  it('schema lỏng: zt lúc string lúc số đều parse được, field lạ passthrough', () => {
-    const numZt = { ...DEPART_SAMPLES[0], zt: 1, cotLaVendorThem: 'x' };
-    const parsed = DepartSchema.parse(numZt);
-    expect(parsed.zt).toBe(1);
+  it('dot-2316: zt số lệch spec fail-closed, field lạ vẫn passthrough', () => {
+    // zt cột char NOT NULL + entity String: số là lệch spec, không
+    // còn schema lỏng nuốt thành zt số (dot-2316 partial-fix268).
+    expect(DepartSchema.safeParse({ ...DEPART_SAMPLES[0], zt: 1 }).success).toBe(false);
+    const parsed = DepartSchema.parse({ ...DEPART_SAMPLES[0], cotLaVendorThem: 'x' });
+    expect(parsed.zt).toBe('1');
     expect((parsed as Record<string, unknown>)['cotLaVendorThem']).toBe('x');
   });
 });

@@ -11,8 +11,8 @@ import { SysDepartmentRowsSchema } from '@/lib/baseapi';
 // lai SUCCESS vo dieu kien) -> SysDepartmentDmnService.GetList
 // (cs:22-25) -> FindAllWithAttr khong loc zt/OrganizeId (keyword
 // bi bo qua), Data=List<SysDepartmentEntity> day du field
-// (khong subset). Duong catalog DepartSchema (optStr/loose) trong
-// chinh web-cis con long hon la residual rieng, khong cham vong nay. Entity
+// (khong subset). Duong catalog DepartSchema trong chinh
+// web-cis residual rieng vong nay, da siet o dot-2316. Entity
 // SysDepartmentEntity.cs
 // khong [Required]: Id/OrganizeId/TopOrganizeId/Name/Code/zt
 // String non-nullable (cs:16,21,26,36,41,86), mzzybz Int32
