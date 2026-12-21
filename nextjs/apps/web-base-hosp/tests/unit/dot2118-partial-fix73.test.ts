@@ -58,6 +58,8 @@ describe('dot-2118 web-base-hosp baseapi typed rows guard (partial-fix73)', () =
       id: 'd1', code: 'KS01', name: 'Khoa nhi', organizeId: 'o1',
       topOrganizeId: 'o1', zt: '1', mzzybz: 0, yjbz: false,
       parentId: null,
+      // dot-2320: creatorCode/createTime NOT NULL duong svc.
+      creatorCode: '000000', createTime: '2024-03-28T15:11:22.477',
     };
     expect(SysDepartmentRowsSchema.parse([
       dept,
