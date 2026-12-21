@@ -107,15 +107,40 @@ export function isNoDataError(e: unknown): boolean {
   return e instanceof ApiError && e.code === NO_DATA_CODE;
 }
 
-/** Chuẩn hóa nhóm: bỏ dòng không có cả GroupTag lẫn GroupName, giữ nguyên văn còn lại. */
-export function normalizeNoticeGroups(rows: NoticeGroup[] | null | undefined): NoticeGroup[] {
-  if (!Array.isArray(rows)) return [];
-  return rows.filter((r) => Boolean(r?.GroupTag?.trim() || r?.GroupName?.trim()));
+// dot-2194 (verify187, thay lọc lặng): spec .NET chứng minh dòng
+// thiếu định danh nhóm bất khả thi hợp lệ — MsgNoticeGroupEntity +
+// MsgNoticeGroupVO đều [Required] string non-nullable GroupTag và
+// GroupName; NoticeGroupQuery trả entity qua GetByWhereWithAttr rồi
+// Adapt sang VO, controller Count==0 → FAIL 40004 (đã map [] ở
+// getNoticeGroups). NoticeQuery SQL inner-join Msg_NoticeGroup b và
+// select b.GroupTag/b.GroupName, trong khi Id/NoticeId KHÔNG được
+// select (luôn null) và Title là string? nullable ở
+// MsgNoticeQueueEntity — lọc cũ theo Id/NoticeId/Title vừa lọc lặng
+// dòng hỏng, vừa bỏ oan dòng thật Title null. Nay dòng thiếu
+// GroupTag/GroupName (trắng/null/thiếu) là upstream hỏng → ném lỗi
+// tường minh cho BFF trả 502 thay danh sách thiếu dòng giả; rỗng
+// thật [] (40004) và Title null hợp lệ giữ nguyên.
+function requireNoticeGroupIdentity(
+  row: { GroupTag?: string | null; GroupName?: string | null } | null | undefined,
+  kind: string,
+): void {
+  if (!row?.GroupTag?.trim() || !row?.GroupName?.trim()) {
+    throw new Error(`Dữ liệu ${kind} không hợp lệ: thiếu GroupTag/GroupName`);
+  }
 }
 
+/** Nhóm thông báo: mọi dòng phải có GroupTag+GroupName theo spec, giữ nguyên văn. */
+export function normalizeNoticeGroups(rows: NoticeGroup[] | null | undefined): NoticeGroup[] {
+  if (!Array.isArray(rows)) return [];
+  for (const r of rows) requireNoticeGroupIdentity(r, 'nhóm thông báo');
+  return [...rows];
+}
+
+/** Hộp tin: định danh theo nhóm join (GroupTag+GroupName), Title null vẫn là dòng thật. */
 export function normalizeNoticeItems(rows: NoticeItem[] | null | undefined): NoticeItem[] {
   if (!Array.isArray(rows)) return [];
-  return rows.filter((r) => Boolean(r?.Id?.trim() || r?.NoticeId?.trim() || r?.Title?.trim()));
+  for (const r of rows) requireNoticeGroupIdentity(r, 'hộp tin thông báo');
+  return [...rows];
 }
 
 export interface NoticeSummary {
