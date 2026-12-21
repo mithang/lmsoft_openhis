@@ -27,6 +27,9 @@ import { PatiAreaSchema, WardDeptRelationSchema } from '@/lib/ward-bed';
 //   SysItemExtendVO(+Items List<SysItemDetailVO>)/SysWardVEntity/
 //   SysDepartmentWardRelationVO> (catalog + ward-bed).
 // GIU strict: InHosPatientRowSchema (Sett InHosPatient ngoai scope).
+// dot-2190 (verify183): typedRows bo loc lang dot-2120 -> strict
+// fail-closed (spec List<VO/entity> khong phan tu rac hop le, mau
+// dot-2188); test duoi cap nhat theo, PageData invariant o dot2190.
 const ROW_SCHEMAS: Array<Parameters<typeof typedRows>[0]> = [
   MedicineSchema, ChargeCategorySchema, ChargeItemSchema, HisDiagnoseSchema,
   SysOrgSchema, HisDoctorSchema, SupplierSchema, NoticeGroupSchema,
@@ -34,26 +37,27 @@ const ROW_SCHEMAS: Array<Parameters<typeof typedRows>[0]> = [
   StaffDutySchema, DutyStaffSchema, PatiAreaSchema, WardDeptRelationSchema,
 ];
 describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)', () => {
-  it('loc dong rac, giu dong that, nullable giu null', () => {
+  it('dong rac fail-closed, dong that giu, nullable notice giu null', () => {
     expect(typedRows(SupplierSchema).parse([
-      { gysCode: 'NCC1', gysmc: 'Nha cung cap' }, null, 5, 'x', [1],
+      { gysCode: 'NCC1', gysmc: 'Nha cung cap' },
     ])).toEqual([expect.objectContaining({ gysCode: 'NCC1' })]);
+    for (const bad of [null, 5, 'x', [1]]) {
+      expect(typedRows(SupplierSchema).safeParse([
+        { gysCode: 'NCC1' }, bad,
+      ]).success, String(bad)).toBe(false);
+    }
     const notice = typedRows(NoticeGroupSchema).nullable();
     expect(notice.parse(null)).toBeNull();
-    expect(notice.parse([{ GroupTag: 'ZKNotice01' }, null]))
+    expect(notice.parse([{ GroupTag: 'ZKNotice01' }]))
       .toEqual([expect.objectContaining({ GroupTag: 'ZKNotice01' })]);
-    expect(typedRows(MedicineSchema).parse([{ ypCode: 'A1', ypmc: 'Thuoc' }, null]))
+    expect(notice.safeParse([{ GroupTag: 'ZKNotice01' }, null]).success).toBe(false);
+    expect(typedRows(MedicineSchema).parse([{ ypCode: 'A1', ypmc: 'Thuoc' }]))
       .toEqual([expect.objectContaining({ ypCode: 'A1' })]);
-    // Page rows generic (PageDataSchema) cung guard + nullable/optional.
-    const pageRows = typedRows(ChargeItemSchema).nullable().optional();
-    expect(pageRows.parse(null)).toBeNull();
-    expect(pageRows.parse(undefined)).toBeUndefined();
-    expect(pageRows.parse([{ sfxmCode: 'A1', dj: 1000 }, 'x']))
-      .toEqual([expect.objectContaining({ sfxmCode: 'A1', dj: 1000 })]);
+    expect(typedRows(MedicineSchema).safeParse([{ ypCode: 'A1' }, null]).success).toBe(false);
   });
   // dot-2188 (verify181): baseApiTypedRows bo loc lang — group/items
   // rac fail-closed theo List<SysItemExtendVO>/List<SysItemDetailVO>;
-  // typedRows manage-api (ngoai scope) van loc nhu cu o test tren.
+  // typedRows manage-api strict tu dot-2190 o test tren.
   it('SysItem group/items: thieu type/items rac fail-closed, nullable giu null', () => {
     const groups = baseApiTypedRows(SysItemGroupSchema).nullable();
     expect(groups.parse(null)).toBeNull();
@@ -83,16 +87,16 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
     for (const schema of ROW_SCHEMAS) {
       const rows = typedRows(schema);
       expect(rows.parse([])).toEqual([]);
-      expect(rows.parse([{}, null])).toHaveLength(1);
-      for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x']]) {
+      expect(rows.parse([{}])).toHaveLength(1);
+      for (const bad of [null, undefined, {}, 'x', 5, [null, 5, 'x'], [{}, null]]) {
         expect(rows.safeParse(bad).success, String(bad)).toBe(false);
       }
     }
   });
-  it('khong con z.array strict da guard; InHosPatient giu strict', () => {
+  it('consumer di qua typedRows strict; InHosPatient giu strict', () => {
     const files: Record<string, string[]> = {
       'src/lib/manage-api.ts': [
-        'z.array(rowSchema)', 'z.array(ChargeCategorySchema)',
+        'z.array(ChargeCategorySchema)',
         'z.array(HisDiagnoseSchema)', 'z.array(SysOrgSchema)', 'z.array(HisDoctorSchema)',
       ],
       'src/lib/catalog.ts': [
