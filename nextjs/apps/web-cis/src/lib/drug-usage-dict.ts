@@ -279,3 +279,82 @@ export function paginate<T>(rows: T[], page: number, rowsPerPage: number): { pag
     totalPages,
   };
 }
+
+/**
+ * dot-2185 partial-fix138 (verify178): kiểm payload BFF phía client
+ * cho cả hai bảng DrugUsageDictionary, fail-closed.
+ *
+ * Spec chứng minh trực tiếp trong web-cis:
+ * - GET /api/drug-usage và /api/drug-formulations đều trả
+ *   `{ ok: true, pagedByBff: true, data: { rows, total, page,
+ *   records: total, totalPages } }` (lỗi: `{ ok: false, error }`);
+ *   rows param qua parsePaginationParam(..., 10, 50) nên 1..50.
+ * - paginate() ở trên: `total = filtered.length`,
+ *   `totalPages = max(1, ceil(total/rowsPerPage))`,
+ *   `page = clamp(requested, 1, totalPages)` (trang vượt cuối kẹp về
+ *   trang cuối, KHÔNG trả rỗng), rows = slice của trang đã kẹp —
+ *   nên rows.length bị xác định duy nhất bởi (total, page,
+ *   rowsPerPage); rỗng thật total=0/records=0/page=1/totalPages=1/
+ *   rows=[] hợp lệ.
+ * - Dòng usage qua DrugUsageSchema (object) + stripCisSensitive,
+ *   dòng formulation là JoinedFormulation do BFF dựng (object) —
+ *   mỗi dòng BFF trả là object, không phải null/vô hướng/mảng lồng.
+ *   Upstream .NET HIS.BaseAPI SystemController GetMediUsageList trả
+ *   BusResult<List<DrugUsageEntity>>, GetDrugFormulationUsageList
+ *   BusResult<List<DrugFormulationUsageVO>>.
+ *
+ * Trước đây component lọc lặng dòng không phải object bằng
+ * objectRows rồi safeCount(total, rows.length) lùi/nâng total hỏng
+ * hoặc nhỏ hơn số dòng — payload lệch spec thành tổng giả, dòng
+ * mất im lặng, rỗng giả khi total>0 mà rows=[]. Nay lệch bất kỳ
+ * invariant nào -> null để component báo lỗi tường minh, không sửa
+ * số. Field trong dòng giữ nguyên cơ chế chuẩn hoá hiển thị cũ
+ * (drugUsageCode/normalizeYplxCode/joinedUsageNames).
+ */
+export interface DrugDictPage<T> {
+  rows: T[];
+  total: number;
+  page: number;
+  records: number;
+  totalPages: number;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function isCount(v: unknown): v is number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+}
+
+export function drugDictPageState<T>(
+  json: unknown,
+  requestedPage: number,
+  rowsPerPage: number,
+): DrugDictPage<T> | null {
+  if (!isCount(requestedPage) || requestedPage < 1) return null;
+  if (!isCount(rowsPerPage) || rowsPerPage < 1 || rowsPerPage > 50) return null;
+  if (!isRecord(json) || json.ok !== true || json.pagedByBff !== true) return null;
+  const data = json.data;
+  if (!isRecord(data)) return null;
+  const { rows, total, page, records, totalPages } = data;
+  if (!Array.isArray(rows)) return null;
+  if (!isCount(total) || !isCount(page) || !isCount(records) || !isCount(totalPages)) {
+    return null;
+  }
+  if (records !== total) return null;
+  if (totalPages !== Math.max(1, Math.ceil(total / rowsPerPage))) return null;
+  // paginate kẹp trang vượt cuối về trang cuối.
+  if (page !== Math.min(requestedPage, totalPages)) return null;
+  const expected =
+    total === 0
+      ? 0
+      : page < totalPages
+        ? rowsPerPage
+        : total - (totalPages - 1) * rowsPerPage;
+  if (rows.length !== expected) return null;
+  for (const row of rows) {
+    if (!isRecord(row)) return null;
+  }
+  return { rows: rows as T[], total, page, records, totalPages };
+}
