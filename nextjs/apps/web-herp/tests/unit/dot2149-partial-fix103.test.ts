@@ -25,7 +25,7 @@ describe('dot-2149 web-herp supplier data lạ fail-closed, không rỗng giả'
     expect(HERP_READ_ACTIONS.StorageSupplierList).toBe('rows');
     const api = read('src/lib/herp-api.ts');
     expect(api).toContain('export const HerpRowsSchema = pagedRows;');
-    expect(api).toContain("!!r && typeof r === 'object' && !Array.isArray(r)");
+    expect(api).toContain('const pagedRows = z.array(HerpRowSchema);'); // dot-2207 strict thay lọc
   });
 
   it('[] thật (không NCC khớp key) giữ nguyên rỗng', () => {

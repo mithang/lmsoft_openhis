@@ -42,8 +42,8 @@ describe('herp-api dot-146', () => {
     expect(id.warehouseId).toBe('');
   });
 
-  it('paged schema chuẩn hóa mảng thuần và object phân trang', () => {
-    expect(HerpPagedSchema.parse([{ a: 1 }]).records).toBe(1);
+  it('paged schema: mảng thuần fail-closed, object phân trang giữ nguyên (dot-2207)', () => {
+    expect(HerpPagedSchema.safeParse([{ a: 1 }]).success).toBe(false);
     const p = HerpPagedSchema.parse({ rows: [{ a: 1 }], total: 5, page: 2, records: 99 });
     expect(p).toMatchObject({ total: 5, page: 2, records: 99 });
   });
