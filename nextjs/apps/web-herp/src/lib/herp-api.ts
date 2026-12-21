@@ -290,7 +290,9 @@ export interface HerpCallContext {
   organizeId: string;
 }
 
-export type HerpResultKind = 'paged' | 'rows' | 'row' | 'ack' | 'any';
+// dot-2126: kind 'any' (z.unknown passthrough) go han — moi action
+// spec .NET deu paged/rows/row/ack, khong con duong rac lot thang.
+export type HerpResultKind = 'paged' | 'rows' | 'row' | 'ack';
 
 /** Gọi 1 action Herp.API theo contract dot-146; kind quyết schema chuẩn hóa. */
 export async function callHerp(
@@ -321,9 +323,7 @@ export async function callHerpPath(
         ? HerpRowsSchema
         : kind === 'row'
           ? HerpRowSchema.nullable()
-          : kind === 'ack'
-            ? HerpAckSchema
-            : z.unknown();
+          : HerpAckSchema;
   const token = await getHerpToken();
   try {
     return await postHerpJson(path, buildHerpEnvelope(payload, token, ctx.identity, ctx.organizeId), schema);
