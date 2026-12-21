@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorText, identityText } from '@/lib/identity-text';
+import { diagnosePageState, type DiagnosePage, type DiagnoseRow } from '@/lib/diagnose-page';
 import { AppButton, AppTable } from '@his-next/ui-web';
 
-type DiagnoseRow = { ZDDM?: string | null; ZDMC?: string | null; ZDDM_ICD10?: string | null };
-type PageData = { data: DiagnoseRow[]; total: number; count: number };
 
 function cell(v: unknown): string {
   // dot-2054: mã/tên object/bool/Infinity/trắng -> '—' (trước
@@ -24,7 +23,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
   const [keyword, setKeyword] = useState('');
   const [appliedQ, setAppliedQ] = useState('');
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState<PageData | null>(null);
+  const [result, setResult] = useState<DiagnosePage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
@@ -42,28 +41,29 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
           ...(q ? { keyword: q } : {}),
         });
         const res = await fetch(`/api/danh-muc/chan-doan?${qs}`);
-        const json = (await res.json()) as {
-          ok: boolean;
-          error?: string;
-          data?: DiagnoseRow[];
-          total?: number;
-          count?: number;
-        };
+        const json: unknown = await res.json().catch(() => null);
         if (!isLatest()) return;
-        if (!res.ok || json.ok !== true || !Array.isArray(json.data)) {
-          setError(errorText(json.error, `Không tải được dữ liệu (HTTP ${res.status})`));
+        // dot-2183: payload lệch spec paginateDiagnose (dòng rác,
+        // total/count hỏng hoặc không khớp slice) -> lỗi tường minh,
+        // không lọc lặng/lùi tổng như dot-2054. Rỗng thật và trang
+        // vượt cuối vẫn hợp lệ (diagnose-page.ts).
+        const parsed = res.ok ? diagnosePageState(json, p, pageSize) : null;
+        if (!parsed) {
+          const serverError =
+            json && typeof json === 'object' && !Array.isArray(json)
+              ? (json as { error?: unknown }).error
+              : undefined;
+          setError(
+            errorText(
+              serverError,
+              res.ok
+                ? 'Dữ liệu chẩn đoán trả về không đúng định dạng'
+                : `Không tải được dữ liệu (HTTP ${res.status})`,
+            ),
+          );
           setResult(null);
         } else {
-          // dot-2054: dòng không phải object bỏ; total/count
-          // không hữu hạn/âm lùi số dòng thật.
-          const pageRows = json.data.filter(
-            (r) => !!r && typeof r === 'object' && !Array.isArray(r),
-          );
-          const sane = (n: unknown) =>
-            typeof n === 'number' && Number.isFinite(n) && n >= 0
-              ? Math.max(Math.trunc(n), pageRows.length)
-              : pageRows.length;
-          setResult({ data: pageRows, total: sane(json.total), count: sane(json.count) });
+          setResult(parsed);
         }
       } catch {
         if (!isLatest()) return;
