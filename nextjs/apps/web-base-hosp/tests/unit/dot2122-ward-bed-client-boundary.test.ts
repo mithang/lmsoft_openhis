@@ -42,9 +42,9 @@ describe('dot-2122 ward-bed client/server boundary', () => {
     expect(BED_STATUSES).toBe(SHARED_BED_STATUSES);
     expect(bedCellsForArea).toBe(sharedBedCellsForArea);
     expect(PatiAreaSchema).toBe(SharedPatiAreaSchema);
-    expect(SharedPatiAreaSchema.parse({ bqCode: '00000012', bqmc: 'Khu A' })).toMatchObject({
-      bqCode: '00000012',
-      bqmc: 'Khu A',
-    });
+    // dot-2223: dòng khu phải đủ bqId/organizeId/zt theo spec.
+    expect(SharedPatiAreaSchema.parse({
+      bqId: 1, bqCode: '00000012', bqmc: 'Khu A', organizeId: 'org-1', py: null, zt: '1',
+    })).toMatchObject({ bqCode: '00000012', bqmc: 'Khu A' });
   });
 });
