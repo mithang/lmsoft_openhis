@@ -263,6 +263,104 @@ export const SysMedicineStorageIOModeFormSchema = intPkDictSchema(
   ['crkbz'],
 );
 
+// dot-2364 (partial-fix316, verify356): nhóm đồng nhất tiếp theo
+// trong 42 'row' entity còn lỏng — 6 GetFormJson Rehab/Product
+// (BaseController.RehabProduct.cs): RehabChargeClassification repo
+// FirstOrDefault(OrganizeId==Org && sfflId==key), RehabChargeItem
+// RehabilitationDmnService SQL kf_sfxm.* + sfflName,
+// RehabChargeItemComparison SQL đúng 8 cột LEFT JOIN, ProductType/
+// ProductUnit/ProductCrkfs FindEntity(Id==key); không thấy ->
+// data null giữ nguyên. Entity/VO Domain: PK string không trắng
+// (query equality theo khóa), OrganizeId Rehab không trắng (Org(r)
+// throw khi trắng), string còn lại null/trắng thật (dw/remark/
+// parentId/py null thật — probe DB read-only; mẫu dot-2235),
+// CreatorCode/LastModifierCode/zt string, CreateTime DateTime
+// non-nullable chuỗi không trắng (Newtonsoft không bỏ null nên mọi
+// property luôn có mặt), LastModifyTime DateTime?, px/duration/
+// xtsfxm_duration int?, CollectionMethod int, dj decimal? hữu hạn,
+// cột join Comparison null thật khi không khớp. Record lỏng cũ cho
+// {}/{sfflId:1}/{zt:1} qua như bản ghi thật; nay typed fail-closed
+// theo action, passthrough field lạ. 'row' entity còn lại (36) giữ
+// BaseRowSchema — residual riêng từng nhóm.
+const auditShape = {
+  CreatorCode: nullableStr,
+  CreateTime: nonBlankStr,
+  LastModifyTime: nullableStr,
+  LastModifierCode: nullableStr,
+  zt: nullableStr,
+};
+
+export const RehabChargeClassificationFormSchema = z
+  .object({
+    sfflId: nonBlankStr,
+    OrganizeId: nonBlankStr,
+    Code: nullableStr,
+    Name: nullableStr,
+    py: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const RehabChargeItemFormSchema = z
+  .object({
+    sfxmId: nonBlankStr,
+    OrganizeId: nonBlankStr,
+    dw: nullableStr,
+    CollectionMethod: entityInt,
+    Code: nullableStr,
+    Name: nullableStr,
+    sfflCode: nullableStr,
+    py: nullableStr,
+    duration: entityInt.nullable(),
+    ...auditShape,
+    px: entityInt.nullable(),
+    sfflName: nullableStr,
+  })
+  .passthrough();
+
+export const RehabChargeItemComparisonFormSchema = z
+  .object({
+    OrganizeId: nonBlankStr,
+    sfxmdzId: nonBlankStr,
+    kfsfxmName: nullableStr,
+    kfsfxmCode: nullableStr,
+    xtsfxmName: nullableStr,
+    xtsfxmCode: nullableStr,
+    xtsfxm_duration: entityInt.nullable(),
+    dj: z.number().finite().nullable(),
+  })
+  .passthrough();
+
+export const ProductTypeFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    parentId: nullableStr,
+    name: nullableStr,
+    remark: nullableStr,
+    px: entityInt.nullable(),
+    ...auditShape,
+  })
+  .passthrough();
+
+export const ProductUnitFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    name: nullableStr,
+    remark: nullableStr,
+    ...auditShape,
+  })
+  .passthrough();
+
+export const ProductCrkfsFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    crkfsmc: nullableStr,
+    crkbz: nullableStr,
+    ...auditShape,
+  })
+  .passthrough();
+
 const BASE_TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -277,6 +375,12 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
   SysMedicineUnit_GetFormJson: SysMedicineUnitFormSchema,
   SysMedicineClassification_GetFormJson: SysMedicineClassificationFormSchema,
   SysMedicineStorageIOMode_GetFormJson: SysMedicineStorageIOModeFormSchema,
+  RehabChargeClassification_GetFormJson: RehabChargeClassificationFormSchema,
+  RehabChargeItem_GetFormJson: RehabChargeItemFormSchema,
+  RehabChargeItemComparison_GetFormJson: RehabChargeItemComparisonFormSchema,
+  ProductType_GetFormJson: ProductTypeFormSchema,
+  ProductUnit_GetFormJson: ProductUnitFormSchema,
+  ProductCrkfs_GetFormJson: ProductCrkfsFormSchema,
 };
 
 /** Schema kind 'row' theo action: typed cho action đã đối chiếu spec, còn lại record entity. */
