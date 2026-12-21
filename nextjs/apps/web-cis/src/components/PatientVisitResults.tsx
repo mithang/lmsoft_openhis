@@ -6,13 +6,16 @@
  * (cố định page 1/rows 20) — lượt khám thứ 21+ không xem được, dòng
  * đã tải cũng không hiện. Nay hiện cột PatientVisitInfoVO gốc
  * (xm/kh/mzzyh/ksmc/sj/jzlxmc/jsztmc; nhánh mzh lùi mzh/ghsj) +
- * chuyển trang; Invoke không trả records nên không hiện tổng bịa.
+ * chuyển trang; dot-2203 kiểm fail-closed payload Invoke
+ * {rows,total,page,records} / sentinel {ok:true} nhánh mzh
+ * (lib/patient-visit.ts) — lệch spec báo lỗi, không rỗng/dòng giả.
  */
 import { displayText, firstNonBlank } from '@/lib/text-normalize';
 import {
   PATIENT_VISIT_PAGE_SIZE,
   patientVisitHasNext,
-  patientVisitRows,
+  patientVisitListState,
+  patientVisitSingleRows,
   patientVisitTimeText,
 } from '@/lib/patient-visit';
 
@@ -32,7 +35,15 @@ export function PatientVisitResults({
   onPage: (page: number) => void;
   testIdPrefix: string;
 }) {
-  const rows = patientVisitRows(data);
+  const list = paged ? patientVisitListState(data, page) : null;
+  const rows = paged ? list?.rows : (patientVisitSingleRows(data) ?? undefined);
+  if (!rows) {
+    return (
+      <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        Máy chủ trả dữ liệu lượt khám không đúng định dạng.
+      </p>
+    );
+  }
   if (rows.length === 0) {
     return (
       <div>
@@ -55,12 +66,12 @@ export function PatientVisitResults({
       </div>
     );
   }
-  const hasNext = paged && patientVisitHasNext(rows.length);
+  const hasNext = !!list && patientVisitHasNext(list.records, page);
   return (
     <div>
       <p className="text-sm text-slate-600">
         {paged
-          ? `Trang ${page} · ${rows.length} lượt khám (tối đa ${PATIENT_VISIT_PAGE_SIZE} dòng/trang${hasNext ? ', có thể còn trang sau' : ''}).`
+          ? `Trang ${page}/${list?.total ?? 0} · ${rows.length} lượt khám (tổng ${list?.records ?? 0}, tối đa ${PATIENT_VISIT_PAGE_SIZE} dòng/trang).`
           : `${rows.length} lượt khám.`}
       </p>
       <div className="mt-2 overflow-x-auto rounded-md border border-slate-200 bg-white">

@@ -5,7 +5,8 @@ import {
   PATIENT_VISIT_PAGE_SIZE,
   parsePatientVisitPage,
   patientVisitHasNext,
-  patientVisitRows,
+  patientVisitListState,
+  patientVisitSingleRows,
 } from '@/lib/patient-visit';
 
 // dot-2038: PatientSearch/EncounterSearch từng cố định page 1/rows 20
@@ -25,17 +26,19 @@ describe('dot-2038 patient visit pagination', () => {
     expect(parsePatientVisitPage('10001')).toBeNull();
   });
 
-  it('rows: mảng VO / {rows} / 1 object mzh; phần tử rác bị loại', () => {
-    expect(patientVisitRows([{ xm: 'A' }, null, 'x', []])).toEqual([{ xm: 'A' }]);
-    expect(patientVisitRows({ rows: [{ xm: 'B' }] })).toEqual([{ xm: 'B' }]);
-    expect(patientVisitRows({ xm: 'C', mzh: '1' })).toEqual([{ xm: 'C', mzh: '1' }]);
-    expect(patientVisitRows(null)).toEqual([]);
-    expect(patientVisitRows('x')).toEqual([]);
+  it('rows fail-closed dot-2203: {rows,total,page,records} / sentinel mzh', () => {
+    expect(patientVisitListState({ rows: [{ xm: 'B' }], total: 1, page: 1, records: 1 }, 1)?.rows)
+      .toEqual([{ xm: 'B' }]);
+    expect(patientVisitListState([{ xm: 'A' }], 1)).toBeNull();
+    expect(patientVisitSingleRows({ xm: 'C', mzh: '1' })).toEqual([{ xm: 'C', mzh: '1' }]);
+    expect(patientVisitSingleRows({ ok: true })).toEqual([]);
+    expect(patientVisitSingleRows(null)).toBeNull();
   });
 
-  it('hasNext chỉ khi trang đầy (Invoke không trả records)', () => {
-    expect(patientVisitHasNext(PATIENT_VISIT_PAGE_SIZE - 1)).toBe(false);
-    expect(patientVisitHasNext(PATIENT_VISIT_PAGE_SIZE)).toBe(true);
+  it('hasNext theo records thật (Pagination.records của Invoke)', () => {
+    expect(patientVisitHasNext(PATIENT_VISIT_PAGE_SIZE, 1)).toBe(false);
+    expect(patientVisitHasNext(PATIENT_VISIT_PAGE_SIZE + 1, 1)).toBe(true);
+    expect(patientVisitHasNext(PATIENT_VISIT_PAGE_SIZE + 1, 2)).toBe(false);
   });
 
   it('route + component không còn cố định page 1 / text placeholder', () => {

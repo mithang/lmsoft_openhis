@@ -1,12 +1,31 @@
 /**
- * Lượt khám ngoại trú/nội trú (dot-2038): GetPatientVisitList gốc
- * QueryWithPage theo Pagination(rows,page) nhưng đường Invoke chỉ trả
- * IList<PatientVisitInfoVO> — records/total bị mất, nên UI không biết
- * tổng; phân trang dựa vào trang đầy (đủ 20 dòng thì có thể còn trang
- * sau), không bịa tổng. Nhánh SelectTreatmentEntitie (mzh) trả 1 object.
+ * Lượt khám ngoại trú/nội trú (dot-2038, fail-closed dot-2203).
+ *
+ * Spec đối chiếu trực tiếp .NET:
+ * - ITreatmentDmnService.GetPatientVisitList(Pagination, ...) trả
+ *   IList<PatientVisitInfoVO> qua QueryWithPage/PageSlice
+ *   Skip((page-1)*rows).Take(rows), pagination.records = tổng thật.
+ *   CisController.Invoke thấy param Pagination nên bọc data =
+ *   { rows, total, page, records }: rows là mảng VO (tối đa rows=20
+ *   BFF gửi), page echo trang đã bind, records nguyên >= 0,
+ *   total = records>0 ? ceil(records/rows) : 0 (Pagination.total).
+ *   Số dòng xác định duy nhất theo records/page; trang vượt cuối
+ *   rows=[] kèm records>0 và rỗng thật rows=[]/records=0/total=0
+ *   đều hợp lệ.
+ * - SelectTreatmentEntitie(mzh) trả TreatEntityObj qua
+ *   FirstOrDefault: 1 object, hoặc null khi không thấy; Invoke
+ *   không có Pagination nên data = result ?? { ok: true } — sentinel
+ *   { ok: true } (đúng 1 khóa, TreatEntityObj không có field ok)
+ *   là "không thấy", không phải 1 dòng trắng.
+ *
+ * Trước đây patientVisitRows objectRows lọc lặng dòng rác, nhận cả
+ * mảng trần/{rows} thiếu total/records/page, vô hướng/null thành
+ * rỗng giả và sentinel {ok:true} thành 1 lượt khám trắng. Nay lệch
+ * spec -> null để BFF trả 502 / client báo lỗi tường minh. Field
+ * trong dòng (nullable string/DateTime? sj) giữ nguyên chuẩn hoá cũ.
  */
 import { formatCellValue } from '@his-next/i18n';
-import { firstNonBlank, objectRows } from './text-normalize';
+import { firstNonBlank } from './text-normalize';
 
 export const PATIENT_VISIT_PAGE_SIZE = 20;
 
@@ -23,20 +42,65 @@ export function parsePatientVisitPage(v: unknown): number | null {
 
 export type PatientVisitRow = Record<string, unknown>;
 
-/** Chuẩn hoá data BFF thành dòng: mảng VO, {rows:[...]}, hoặc 1 object. */
-export function patientVisitRows(data: unknown): PatientVisitRow[] {
-  if (Array.isArray(data)) return objectRows<PatientVisitRow>(data);
-  if (data !== null && typeof data === 'object') {
-    const rows = (data as { rows?: unknown }).rows;
-    if (Array.isArray(rows)) return objectRows<PatientVisitRow>(rows);
-    return [data as PatientVisitRow];
-  }
-  return [];
+export interface PatientVisitListState {
+  rows: PatientVisitRow[];
+  records: number;
+  total: number;
 }
 
-/** Trang đầy đủ dòng thì có thể còn trang sau (không có records gốc). */
-export function patientVisitHasNext(rowCount: number): boolean {
-  return rowCount >= PATIENT_VISIT_PAGE_SIZE;
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function isCount(v: unknown): v is number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+}
+
+/**
+ * Payload danh sách Invoke {rows,total,page,records} đã kiểm
+ * invariant theo trang BFF đã gửi, hoặc null khi lệch spec.
+ */
+export function patientVisitListState(
+  data: unknown,
+  page: number,
+): PatientVisitListState | null {
+  if (!Number.isSafeInteger(page) || page < 1 || !isRecord(data)) return null;
+  const { rows, total, page: echoPage, records } = data;
+  if (!Array.isArray(rows) || !isCount(records) || !isCount(total)) return null;
+  if (echoPage !== page) return null;
+  if (total !== (records === 0 ? 0 : Math.ceil(records / PATIENT_VISIT_PAGE_SIZE))) {
+    return null;
+  }
+  const expected = Math.min(
+    PATIENT_VISIT_PAGE_SIZE,
+    Math.max(0, records - (page - 1) * PATIENT_VISIT_PAGE_SIZE),
+  );
+  if (rows.length !== expected) return null;
+  for (const row of rows) {
+    if (!isRecord(row)) return null;
+  }
+  return { rows: rows as PatientVisitRow[], records, total };
+}
+
+/**
+ * Payload nhánh mzh: TreatEntityObj 1 object -> [row]; sentinel
+ * Invoke {ok:true} (FirstOrDefault null) -> []; còn lại null.
+ */
+export function patientVisitSingleRows(data: unknown): PatientVisitRow[] | null {
+  if (!isRecord(data)) return null;
+  const keys = Object.keys(data);
+  if (keys.length === 1 && keys[0] === 'ok' && data.ok === true) return [];
+  return [data];
+}
+
+/** Còn trang sau theo records thật của Pagination, không đoán trang đầy. */
+export function patientVisitHasNext(records: number, page: number): boolean {
+  return (
+    isCount(records) &&
+    Number.isSafeInteger(page) &&
+    page >= 1 &&
+    page * PATIENT_VISIT_PAGE_SIZE < records
+  );
 }
 
 const VISIT_TIME_FIELDS = ['sj', 'ghsj', 'zlkssj', 'ryrq'] as const;
