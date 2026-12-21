@@ -56,8 +56,10 @@ describe('dot-2216 web-or baseapi fail-closed rows (partial-fix168)', () => {
   });
   it('chỗ gọi giữ nullable/optional hợp lệ, không còn transform lọc ở baseapi', () => {
     const src = readFileSync(join(process.cwd(), 'src/lib/baseapi.ts'), 'utf8');
-    // GetsysDepartList dictionary + GetItemDetailsList: Data=null giữ nguyên.
-    expect(src.match(/BaseApiRowsSchema\.nullable\(\)/g)).toHaveLength(2);
+    // dot-2275: GetsysDepartList + GetItemDetailsList service luon
+    // tra List (ToList/ToListAsync) nen Data=null+SUCCESS lech spec
+    // -> bo nullable o ca hai cho goi dictionary, fail-closed.
+    expect(src.match(/BaseApiRowsSchema\.nullable\(\)/g)).toBeNull();
     // dot-2261: GetSysUserPage đường svc siết rows bắt buộc mảng
     // đúng slice (SysUserSvcPageSchema), bỏ nullable/optional cũ
     // — spec ToPageListAsync luôn trả List, null là upstream hỏng.

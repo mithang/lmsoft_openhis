@@ -136,7 +136,7 @@ describe('dot-1623 wiring ks/DeptCode + ch Số giường', () => {
     const base = read('src/lib/baseapi.ts');
     expect(base).toContain('export async function getDepartmentDictionary(');
     expect(base).toContain("'/api/organize/GetsysDepartList'");
-    expect(base).toContain('extractDepartmentItems(rows ?? [], orgs)');
+    expect(base).toContain('extractDepartmentItems(rows, orgs)'); // dot-2275 fail-closed Data=null
     const hook = read('src/lib/use-department-names.ts');
     expect(hook).toContain("fetch('/api/dictionary/department')");
     expect(hook).toContain('parseDepartmentResponse(json)');
