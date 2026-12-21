@@ -7,6 +7,9 @@ import { normalizeGrid, normalizeSysLog } from '@/lib/sso-admin';
 // sso-admin normalizeGrid floor finite (1e21/lẻ qua, records<dòng,
 // dòng rác thành dòng trắng) — mẫu dot-2108/2111/2112, spec
 // Pagination.cs int? records/total/page.
+// dot-2248: đảo lọc lặng dòng rác ApplyList (dot-2113) sang
+// fail-closed — spec QcController.cs:53-72 + ApplyAndCommon.cs:
+// 26/68-73 ToPageList<MedicalApplyVo>, xem test dot2248.
 describe('dot-2113 web-mrqc grid guard (partial-fix68)', () => {
   it('ApplyList: hợp lệ giữ nguyên', () => {
     const v = ApplyListSchema.parse({
@@ -33,9 +36,17 @@ describe('dot-2113 web-mrqc grid guard (partial-fix68)', () => {
     });
   });
 
-  it('ApplyList: dòng null/số/chuỗi/mảng lồng bị lọc, không vỡ danh sách', () => {
+  it('ApplyList: dòng null/số/chuỗi/mảng lồng fail-closed (dot-2248, không lọc lặng)', () => {
+    for (const junk of [null, 'x', 5, [1], true]) {
+      expect(ApplyListSchema.safeParse({
+        rows: [{ Id: '1' }, junk, { Id: '2' }],
+        total: 1,
+        page: 1,
+        records: 2,
+      }).success, String(junk)).toBe(false);
+    }
     const v = ApplyListSchema.parse({
-      rows: [{ Id: '1' }, null, 'x', 5, [1], { Id: '2' }],
+      rows: [{ Id: '1' }, { Id: '2' }],
       total: 1,
       page: 1,
       records: 2,

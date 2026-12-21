@@ -54,7 +54,8 @@ describe('dot-1451 MRQC ẩn ID kỹ thuật còn lại NoticeGroups/dashboard (
     };
     expect(normalizeNoticeGroups([row])).toEqual([row]);
     const api = displayed('src/lib/manage-api.ts');
-    expect(api).toContain("stripPayload(data ?? [], ['AppId', 'CreatorCode'])");
+    // dot-2248: GetNoticeGroup bo .nullable() (rong -> FAIL) nen data khong con ?? [].
+    expect(api).toContain("stripPayload(data, ['AppId', 'CreatorCode']).map((g) => ({");
     expect(api).toContain(
       "DefaultContentData: stripJsonString(g.DefaultContentData, ['AppId', 'CreatorCode'])",
     );

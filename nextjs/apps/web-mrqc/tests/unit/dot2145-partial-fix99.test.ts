@@ -10,9 +10,8 @@ import { objectRows } from '@/lib/code-match';
  * render (row.<field>, buildBllxTree t.Bllx,
  * dedupeRowsByTrimmedCode row[field]) hoac dem thanh dong that.
  * Spec BFF doi chieu: moi endpoint cac client nay goi deu qua
- * typedRows (manage-api/mrqc-api: loc dong qua schema, mang co
- * dong ma 0 dong hop le fail-closed) hoac applyRows
- * (ApplyListSchema don-xin: loc object that) — dong hop le luon
+ * typedRows/applyRows BFF fail-closed (dot-2248 dao loc lang
+ * dot-2120/dot-2113: dong rac nem loi 502) — dong hop le luon
  * la object khong phai mang. objectRows loc cung chuan (mau
  * objectRows CIS/bffObjectRows Sett): giu dong object that nguyen
  * thu tu, bo dong rac; khong phai mang hoac co dong ma 0 dong
@@ -63,12 +62,13 @@ describe('dot-2145 web-mrqc objectRows loc dong rac BFF', () => {
     expect(total).toBe(17);
   });
 
-  it('spec BFF: typedRows/applyRows loc dong object, 0 dong hop le fail-closed', () => {
+  it('spec BFF: typedRows/applyRows fail-closed strict (dot-2248, khong loc lang)', () => {
     const manage = read('src/lib/manage-api.ts');
     expect(manage).toContain('export function typedRows');
-    expect(manage).toContain("message: 'Không có dòng dữ liệu hợp lệ'");
+    expect(manage).toContain('return z.array(rowSchema);');
+    expect(manage).not.toContain('Không có dòng dữ liệu hợp lệ');
     const mrqc = read('src/lib/mrqc-api.ts');
-    expect(mrqc).toContain('const applyRows');
-    expect(mrqc).toContain("!!r && typeof r === 'object' && !Array.isArray(r)");
+    expect(mrqc).toContain('const applyRows = z.array(MedicalApplySchema);');
+    expect(mrqc).not.toContain("!!r && typeof r === 'object' && !Array.isArray(r)");
   });
 });

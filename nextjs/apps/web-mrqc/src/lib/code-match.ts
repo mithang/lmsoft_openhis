@@ -179,10 +179,10 @@ export function isScorePrecisionLost(value: string): boolean {
  * nên dòng null/số/chuỗi/bool/mảng lồng vỡ render (row.<field>,
  * buildBllxTree t.Bllx, dedupeRowsByTrimmedCode row[field]) hoặc
  * đếm thành dòng thật. Spec BFF đối chiếu: mọi endpoint các client
- * này gọi đều qua typedRows (manage-api/mrqc-api: lọc dòng qua
- * schema, mảng có dòng mà 0 dòng hợp lệ fail-closed) hoặc
- * applyRows (ApplyListSchema don-xin: lọc object thật) — dòng hợp
- * lệ luôn là object không phải mảng. Nay client lọc cùng chuẩn
+ * này gọi đều qua typedRows/applyRows BFF fail-closed
+ * (dot-2248: dòng rác ném lỗi 502, không lọc lặng) — dòng hợp
+ * lệ luôn là object không phải mảng. Client vẫn lọc phòng thủ
+ * tầng FE (residual riêng, không thay BFF fail-closed) cùng chuẩn
  * (mẫu objectRows CIS/bffObjectRows Sett): giữ dòng object thật
  * nguyên thứ tự, bỏ dòng rác; không phải mảng hoặc có dòng mà
  * 0 dòng object -> null để caller báo lỗi tải thay vì rỗng giả.

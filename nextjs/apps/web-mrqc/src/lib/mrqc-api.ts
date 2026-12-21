@@ -78,10 +78,16 @@ export type MedicalApply = z.infer<typeof MedicalApplySchema>;
 // dot-2113: total/page/records là int? ở Pagination.cs (records tổng
 // bản ghi, total tổng trang) nhưng nullableNum trần cho lẻ/âm/1e21
 // qua thành phân trang giả, records nhỏ hơn dòng thật/total 0 cạnh
-// dòng thật thành tổng giả, dòng null/số/chuỗi/mảng lồng ném vỡ cả
-// danh sách (z.array(MedicalApplySchema)) — chốt như HerpPaged
-// dot-2108/BasePaged dot-2112: safe-int, lọc dòng object thật,
-// records >= dòng thật, total >= 1 khi có dòng.
+// dòng thật thành tổng giả — chốt như HerpPaged dot-2108/BasePaged
+// dot-2112: safe-int, records >= dòng thật, total >= 1 khi có dòng.
+// dot-2248 (đảo lọc lặng dòng rác dot-2113): spec QcController.cs:
+// 53-72 SUCCESS resp.data={rows,total,page,records}, rows từ
+// ApplyAndCommon.cs:26/68-73 SqlQueryable<MedicalApplyVo>
+// .ToPageList(...) — list thật (rỗng []), phần tử luôn object VO,
+// không bao giờ null/số/chuỗi/mảng/bool. Lọc lặng biến payload
+// lệch spec thành trang thiếu dòng giả (records/total còn chốt
+// theo dòng đã lọc nên che lệch). Nay rows strict
+// z.array(MedicalApplySchema) fail-closed như typedRows.
 const pageCount = z
   .unknown()
   .optional()
@@ -102,16 +108,7 @@ const pageNumber = z
         ? v
         : null,
   );
-const applyRows = z
-  .array(z.unknown())
-  .transform((rows) =>
-    rows
-      .filter(
-        (r): r is Record<string, unknown> =>
-          !!r && typeof r === 'object' && !Array.isArray(r),
-      )
-      .map((r) => MedicalApplySchema.parse(r)),
-  );
+const applyRows = z.array(MedicalApplySchema);
 
 export const ApplyListSchema = z
   .object({
