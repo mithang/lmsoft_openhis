@@ -54,7 +54,8 @@ const isSafeCount = (v: unknown, min: number): v is number =>
  * objectRows dot-2112. Chỉ xét shape list: data mảng (mọi BFF
  * mảng qua useBff là List<entity|VO>: emr rows(), mau, mrqc-score,
  * sys-staff) hoặc object có rows kèm total/page/records (paged);
- * object đơn (main/settlement/pat/form/basy/fee/content…) giữ
+ * object đơn (main/pat/form/basy/fee/content…; settlement là mảng
+ * IList từ dot-2268) giữ
  * nguyên, rỗng thật []/{rows:[],total:0,page:1,records:0} giữ.
  */
 export function bffListError(res: BffResp | null): string | null {

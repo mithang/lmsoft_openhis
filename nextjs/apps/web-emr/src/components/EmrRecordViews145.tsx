@@ -549,6 +549,9 @@ export function InpatientView({ initialZyh }: { initialZyh: string }) {
   const pat = useBff(`/api/emr/patients?${new URLSearchParams({ action: 'list', zyh: applied, rows: '10' })}`);
   const main = useBff(`/api/emr/home?action=main&zyh=${encodeURIComponent(applied)}`);
   const settle = useBff(`/api/emr/home?action=settlement&zyh=${encodeURIComponent(applied)}`);
+  // dot-2268: GetSettlement là IList<PatZDListVO> (mảng, [] chưa
+  // quyết toán) — render bảng dòng thật thay DetailList object cũ.
+  const settleRows = rowsOf(settle.res);
   const rows = rowsOf(pat.res);
   return (
     <>
@@ -562,9 +565,10 @@ export function InpatientView({ initialZyh }: { initialZyh: string }) {
       <State loading={main.loading} res={main.res} hasData={!!main.res?.data}
         emptyText="Chưa có trang bìa chính cho bệnh nhân này." />
       <DetailList data={(main.res?.data as Row | null) ?? null} title="Trang bìa chính bệnh án" />
-      <State loading={settle.loading} res={settle.res} hasData={!!settle.res?.data}
+      <h2 className="mt-5 text-base font-semibold text-slate-900">Quyết toán</h2>
+      <State loading={settle.loading} res={settle.res} hasData={settleRows.length > 0}
         emptyText="Chưa có thông tin quyết toán cho bệnh nhân này." />
-      <DetailList data={(settle.res?.data as Row | null) ?? null} title="Quyết toán" />
+      <DataTable rows={settleRows} preferred={['ZYH', 'zyh', 'CreateTime']} maxCols={4} />
       <RecordTreePanel zyh={applied} />
     </>
   );

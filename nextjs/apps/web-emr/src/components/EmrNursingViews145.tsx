@@ -59,9 +59,14 @@ export function NursingView({
     const keyValue = rowKeyValue(r);
     const resp = await fetch(`/api/emr/nursing?${new URLSearchParams({ action: 'form', hllx, keyValue })}`);
     const j = await resp.json();
-    if (j.ok === true && j.data) setEditing({ entity: j.data as Row, keyValue });
-    else if (j.ok === true) setEditing({ entity: r, keyValue });
-    else setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'không rõ'}` });
+    // dot-2268: GetNursingForm SUCCESS luôn entity object (backend
+    // throw khi không thấy phiếu) — ok mà data không phải object là
+    // lệch spec, báo lỗi tường minh thay mở form từ dòng lưới giả.
+    if (j.ok === true && j.data && typeof j.data === 'object' && !Array.isArray(j.data)) {
+      setEditing({ entity: j.data as Row, keyValue });
+    } else {
+      setMsg({ ok: false, text: `Lỗi: ${typeof j.error === 'string' && j.error.trim() ? j.error.trim() : 'Dữ liệu phiếu điều dưỡng trả về không đúng định dạng'}` });
+    }
   };
 
   return (
