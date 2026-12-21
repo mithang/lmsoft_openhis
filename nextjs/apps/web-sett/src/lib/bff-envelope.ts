@@ -29,7 +29,9 @@ export function bffNoteText(value: unknown): string | null {
 /** Tổng/số trang từ envelope: chỉ số nguyên không âm mới thật (0 giữ);
  * Infinity/âm/lẻ/object -> fallback caller (thường là độ dài list thật). */
 export function bffCount(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : fallback;
+  // dot-2108: 1e21 là integer nhưng không biểu diễn chính xác được —
+  // hiện thành tổng/trang giả (mẫu dot-2104..2107), lùi fallback thật.
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : fallback;
 }
 
 /** Envelope phải là object thường; null/mảng/số/chuỗi -> null (không crash `.ok`). */

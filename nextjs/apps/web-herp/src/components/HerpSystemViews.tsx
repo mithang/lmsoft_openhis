@@ -52,7 +52,11 @@ async function fetchJson(url: string): Promise<unknown> {
   const json = (await res.json().catch(() => null)) as
     | { ok?: boolean; data?: unknown; error?: string }
     | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
+  // dot-2108: error trắng/object qua || chặn fallback HTTP / '[object Object]'.
+  if (!res.ok || !json?.ok)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `máy chủ trả HTTP ${res.status}`,
+    );
   return json.data;
 }
 
@@ -237,12 +241,21 @@ export function HerpSysConfigClient() {
               const json = (await res.json().catch(() => null)) as
                 | { ok?: boolean; message?: string; error?: string }
                 | null;
-              if (!res.ok || !json?.ok) throw new Error(json?.error || `máy chủ trả HTTP ${res.status}`);
+              if (!res.ok || !json?.ok)
+                throw new Error(
+                  typeof json?.error === 'string' && json.error.trim()
+                    ? json.error.trim()
+                    : `máy chủ trả HTTP ${res.status}`,
+                );
               // dot-1937: chỉ hiện msg khi ô còn nguyên code/
               // value lúc bấm lưu; tải lại lưới vẫn vô điều kiện
               // theo từ khóa tươi nhất như dot-1870.
               if (codeRef.current === capturedCode && valueRef.current === capturedValue) {
-                setMsg(json.message || 'Đã cập nhật cấu hình hệ thống');
+                setMsg(
+                  typeof json.message === 'string' && json.message.trim()
+                    ? json.message.trim()
+                    : 'Đã cập nhật cấu hình hệ thống',
+                );
               }
               void load(keywordRef.current);
             } catch (err) {
@@ -277,6 +290,39 @@ export function HerpSysConfigClient() {
       </section>
     </section>
   );
+}
+
+/**
+ * dot-2108 (partial-fix63): PagedGrid nhận total/page/records/rows
+ * trần — Infinity/1e21/lẻ/âm/chuỗi/object thành Trang x/Infinity,
+ * nút Trang sau không khóa, dòng null crash renderRow (mẫu
+ * dot-2104..2107; BFF log đã sanitize nhưng role/client vẫn chốt).
+ * total là số trang (tối thiểu 1 khi có dòng), records nâng bằng
+ * số dòng thật, page hỏng lùi trang đã yêu cầu.
+ */
+export function pagedGridState(data: unknown, requestedPage: number): Paged {
+  const d = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as {
+    rows?: unknown; total?: unknown; page?: unknown; records?: unknown;
+  };
+  const rows = Array.isArray(d.rows)
+    ? d.rows.filter((r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r))
+    : [];
+  const safeCount = (v: unknown, min: number): number | null => {
+    if (typeof v === 'number') return Number.isSafeInteger(v) && v >= min ? v : null;
+    if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
+      const n = Number(v.trim());
+      return Number.isSafeInteger(n) && n >= min ? n : null;
+    }
+    return null;
+  };
+  const fallbackPage =
+    Number.isSafeInteger(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
+  return {
+    rows,
+    total: Math.max(safeCount(d.total, 0) ?? 1, rows.length > 0 ? 1 : 0),
+    page: safeCount(d.page, 1) ?? fallbackPage,
+    records: Math.max(safeCount(d.records, 0) ?? rows.length, rows.length),
+  };
 }
 
 function PagedGrid({
@@ -320,12 +366,7 @@ function PagedGrid({
           `/api/he-thong?action=${action}&keyword=${encodeURIComponent(kw)}&page=${page}&rows=${pageSize}`,
         )) as Paged;
         if (seq !== pagedSeq.current) return;
-        setData({
-          rows: Array.isArray(d?.rows) ? d.rows : [],
-          total: d?.total ?? 1,
-          page: d?.page ?? page,
-          records: d?.records ?? (Array.isArray(d?.rows) ? d.rows.length : 0),
-        });
+        setData(pagedGridState(d, page));
       } catch (e) {
         if (seq !== pagedSeq.current) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
