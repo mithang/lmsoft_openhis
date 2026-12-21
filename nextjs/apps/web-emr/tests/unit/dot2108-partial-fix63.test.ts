@@ -6,20 +6,23 @@ import { EmrPagedSchema } from '@/lib/emr-api';
 
 // dot-2108 (partial-fix63): catalog + paged schema total/page/rows/error.
 describe('dot-2108 emr catalog/paged guard (partial-fix63)', () => {
-  it('catalog: lọc dòng rác, total nâng bằng dòng thật, số phụ hỏng bỏ', () => {
+  it('catalog: dòng rác/total thiếu/số phụ hỏng fail-closed (dot-2162)', () => {
+    // dot-2162 supersede kỳ vọng cũ "lọc dòng rác, total nâng, số phụ
+    // hỏng bỏ": payload lệch spec BFF là lỗi tường minh, không rỗng giả.
     const st = catalogListState({
       ok: true, data: [{ id: 1 }, null, 5, [{ id: 2 }], { id: 3 }],
       total: 1, upstreamTotal: 1e21, treeTotal: {},
     });
-    expect(st.rows).toHaveLength(2);
-    expect(st.total).toBe(2);
-    expect(st.upstreamTotal).toBeUndefined();
-    expect(st.treeTotal).toBeUndefined();
-    expect(st.error).toBeNull();
+    expect(st.rows).toEqual([]);
+    expect(st.total).toBe(0);
+    expect(st.error).toBe('Không tải được danh mục');
+    expect(catalogListState({ ok: true, data: [{ id: 1 }, { id: 3 }], total: 2 }).error).toBeNull();
   });
-  it('catalog: total hỏng lùi dòng thật; error trắng/object lùi fallback', () => {
+  it('catalog: total hỏng fail-closed; error trắng/object lùi fallback', () => {
     for (const bad of [Number.POSITIVE_INFINITY, 1e21, 2.5, -1, '9', {}]) {
-      expect(catalogListState({ ok: true, data: [{ id: 1 }], total: bad }).total).toBe(1);
+      const st = catalogListState({ ok: true, data: [{ id: 1 }], total: bad });
+      expect(st.error).toBe('Không tải được danh mục');
+      expect(st.rows).toEqual([]);
     }
     expect(catalogListState({ ok: false, error: '   ' }).error).toBe('Không tải được danh mục');
     expect(catalogListState({ ok: false, error: {} }).error).toBe('Không tải được danh mục');

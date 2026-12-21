@@ -17,12 +17,20 @@ interface CatalogResponse {
 }
 
 /**
- * dot-2108 (partial-fix63): catalog nhận total/data/upstreamTotal/
- * treeTotal/error trần — total Infinity/1e21/lẻ/âm thành tổng/trang
- * giả (Trang sau không khóa), dòng null crash row[field], số phụ
- * object crash render, error trắng/object chặn fallback (mẫu
- * dot-2104..2107). Chỉ số nguyên an toàn mới thật; total nâng bằng
- * số dòng object thật, số phụ hỏng bỏ hẳn thay vì hiện giả.
+ * dot-2108 (partial-fix63) + dot-2162 (partial-fix116, fail-closed):
+ * spec BFF GET /api/danh-muc — thành công luôn là
+ * {ok:true, data: page.data, total: page.total, count: page.count,
+ * ...extra} với paginateRows: total = độ dài danh sách đã lọc
+ * (>= số dòng của trang), count = data.length; extra chỉ có
+ * upstreamTotal (khoa, trước lọc org nên >= total) hoặc treeTotal
+ * (loại bệnh án). Lỗi luôn {ok:false, error: chuỗi}. Nguồn .NET
+ * (BaseAPI Getsys*List: BusResult<List<...>> SUCCESS + Data=list,
+ * API.Manage qua manage-api) đều trả list thật — [] là rỗng thật.
+ * Trước dot-2162 payload lạ bị nuốt: ok:true mà data thiếu/không
+ * phải mảng/dòng rác bị lọc lặng lẽ, total hỏng lùi thành số dòng
+ * trang — UI hiện "Không có mục nào khớp"/tổng giả. Nay lệch spec
+ * → error tường minh, rows/total rỗng; [] thật + total 0 giữ nguyên,
+ * trang vượt cuối (data [] nhưng total > 0) vẫn hợp lệ.
  */
 export function catalogListState(json: unknown): {
   rows: Record<string, unknown>[];
@@ -31,31 +39,53 @@ export function catalogListState(json: unknown): {
   treeTotal?: number;
   error: string | null;
 } {
-  const d = (json && typeof json === 'object' && !Array.isArray(json) ? json : {}) as {
+  const fail = (error: string) => ({ rows: [], total: 0, error });
+  if (!json || typeof json !== 'object' || Array.isArray(json)) {
+    return fail('Không tải được danh mục');
+  }
+  const d = json as {
     ok?: unknown; error?: unknown; data?: unknown; total?: unknown;
-    upstreamTotal?: unknown; treeTotal?: unknown;
+    count?: unknown; upstreamTotal?: unknown; treeTotal?: unknown;
   };
-  const rows = Array.isArray(d.data)
-    ? d.data.filter(
-        (r): r is Record<string, unknown> =>
-          !!r && typeof r === 'object' && !Array.isArray(r),
-      )
-    : [];
+  if (d.ok !== true) {
+    return fail(
+      typeof d.error === 'string' && d.error.trim()
+        ? d.error.trim()
+        : 'Không tải được danh mục',
+    );
+  }
+  // ok:true mà vẫn kèm error thật là envelope mâu thuẫn — không hiện
+  // danh sách như thể thành công.
+  if (typeof d.error === 'string' && d.error.trim()) return fail(d.error.trim());
+  if (d.error !== undefined && d.error !== null && typeof d.error !== 'string') {
+    return fail('Không tải được danh mục');
+  }
+  if (!Array.isArray(d.data)) return fail('Không tải được danh mục');
+  const rows: Record<string, unknown>[] = [];
+  for (const r of d.data) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) {
+      return fail('Không tải được danh mục');
+    }
+    rows.push(r as Record<string, unknown>);
+  }
   const safeCount = (v: unknown): number | undefined =>
     typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
   const total = safeCount(d.total);
-  return {
-    rows,
-    total: total !== undefined ? Math.max(total, rows.length) : rows.length,
-    upstreamTotal: safeCount(d.upstreamTotal),
-    treeTotal: safeCount(d.treeTotal),
-    error:
-      d.ok === true
-        ? null
-        : typeof d.error === 'string' && d.error.trim()
-          ? d.error.trim()
-          : 'Không tải được danh mục',
-  };
+  if (total === undefined || total < rows.length) {
+    return fail('Không tải được danh mục');
+  }
+  if (d.count !== undefined && safeCount(d.count) !== rows.length) {
+    return fail('Không tải được danh mục');
+  }
+  const upstreamTotal = safeCount(d.upstreamTotal);
+  if (d.upstreamTotal !== undefined && (upstreamTotal === undefined || upstreamTotal < total)) {
+    return fail('Không tải được danh mục');
+  }
+  const treeTotal = safeCount(d.treeTotal);
+  if (d.treeTotal !== undefined && treeTotal === undefined) {
+    return fail('Không tải được danh mục');
+  }
+  return { rows, total, upstreamTotal, treeTotal, error: null };
 }
 
 /**
