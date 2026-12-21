@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   clampRolePage,
   rolePageCount,
-  roleTotal,
   ROLE_PAGE_SIZE,
 } from '@/lib/sso-admin-shared';
 
@@ -32,16 +31,8 @@ describe('dot-2037 web-sso vai trò phân trang', () => {
     expect(clampRolePage(Number.NaN, 250)).toBe(1);
   });
 
-  it('tổng từ records, records vắng/hỏng/nhỏ hơn dòng thật thì lùi dòng thật', () => {
-    expect(roleTotal(250, 100)).toBe(250);
-    expect(roleTotal(37, 37)).toBe(37);
-    expect(roleTotal(undefined, 100)).toBe(100);
-    expect(roleTotal(Number.NaN, 3)).toBe(3);
-    expect(roleTotal(-5, 3)).toBe(3);
-    expect(roleTotal(2, 3)).toBe(3);
-    expect(roleTotal('250', 100)).toBe(100);
-    expect(roleTotal(0, 0)).toBe(0);
-  });
+  // dot-2165: roleTotal fallback da go — tong chi tu records qua
+  // ssoAdminGridState fail-closed (test dot2165), records hong la loi.
 
   it('UI gửi page theo trang đang xem, có nút chuyển trang, không còn cố định trang 1', () => {
     const client = src('app/quan-tri/vai-tro/RoleClient.tsx');
@@ -52,5 +43,7 @@ describe('dot-2037 web-sso vai trò phân trang', () => {
     expect(client).toContain('loadRoles(appliedKeyword, rolePage)');
     expect(client).not.toContain('page: 1, rows: 100');
     expect(client).not.toContain('Tổng số: {roles.length}');
+    expect(client).toContain('ssoAdminGridState<RoleRow>(raw, wanted)');
+    expect(client).not.toContain('raw?.rows ?? []');
   });
 });
