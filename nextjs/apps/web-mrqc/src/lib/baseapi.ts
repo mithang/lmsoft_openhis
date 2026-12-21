@@ -71,8 +71,9 @@ import type { OperatorModel } from '@his-next/shared-types';
 // thành công. Nay fail-closed: dòng rác ném lỗi để caller hiện lỗi
 // tường minh (trang chủ/connection-status allSettled rejected,
 // /chon-co-so panel lỗi, /api/menu lỗi thay menu thiếu node). Rỗng
-// thật [] giữ nguyên, .nullable()/.optional() ở caller
-// (GetSysUserPage rows) giữ nguyên; không siết tầng field ngoài
+// thật [] giữ nguyên; riêng GetSysUserPage rows
+// .nullable()/.optional() còn sót ở caller svc đã đóng ở dot-2279
+// (SysUserSvcPageSchema dưới đây); không siết tầng field ngoài
 // rowSchema hiện có.
 export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 
@@ -96,7 +97,89 @@ export const DrugUsageRowsSchema = baseApiTypedRows(DrugUsageSchema);
 export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUsageSchema);
 export const SysOrgVoRowsSchema = baseApiTypedRows(SysOrgVoSchema);
 export const SysDepartmentRowsSchema = baseApiTypedRows(SysDepartmentSchema);
-export const SysUserVORowsSchema = baseApiTypedRows(SysUserVOSchema);
+// dot-2279 (partial-fix231, verify271; mẫu đã đóng web-or
+// dot-2261, web-cis dot-2262, web-emr dot-2263, web-base-web
+// dot-2276, web-herp dot-2277, web-mrms dot-2278): bản sao svc
+// getSysUserPage ở web-mrqc còn rows .nullable().optional() + danh
+// tính z.string() trắng lọt + total chưa safe-int + không kiểm
+// slice. Đường user-token users.ts đã strict từ dot-2259
+// (SysUserPageDataSchema) — đây là bản sao svc (JWT dịch vụ) còn
+// sót, cùng endpoint/spec. Spec .NET trực tiếp:
+// SysUserController.GetPagintionUserListAsync
+// (Newtouch.HIS.SSO/HIS.BaseAPI/Controllers/SysUserController.cs:
+// 28-31) SUCCESS vô điều kiện
+// BusResult<PageResponseRow<List<SysUserVO>>>;
+// SysUserDmnService.GetPagintionUserList (Newtouch.HIS.Center/
+// NewtouchHIS.Base.DomainService/SysUser/SysUserDmnService.cs:24,
+// 56-78) qua GetJoinOrderbyPageList (BaseDmnService.cs:276-285,
+// ToPageListAsync(PageIndexOffset(offset,limit),limit,totalNumber);
+// PageIndexOffset cs:367-374: offset>0&&limit>0 ->
+// offset/limit+1 chia nguyên, còn lại 1) nên rows luôn mảng đúng
+// slice (rỗng thật []+total 0, trang vượt cuối []+total>0), không
+// bao giờ null/thiếu — kể cả rows=null kèm total=0 mà
+// .nullable().optional() cũ cho qua thành "0 người dùng" giả ở
+// trang chủ (userRes.value.total) và "Kết nối được" giả ở
+// /api/connection-status. Danh tính Account/Id/TopOrganizeId từ
+// bảng chính a=SysUserVEntity (cs:60-62), [Required] string
+// (Newtouch.HIS.Center/NewtouchHIS.Base.Domain/Entity/SysUser/
+// SysUserVEntity.cs:19-20,25-26,31-32) -> chuỗi không trắng bắt
+// buộc (schema shared-types cũ chỉ z.string() nên ''/'   ' lọt).
+// KHÔNG siết thêm field ngoài danh tính: zt [Required] live có thể
+// null, LanguageType string? (cs:37-38), Locked bool? (cs:55-56);
+// gh/Name/DepartmentCode/OrganizeId từ c, DepartmentName từ d qua
+// LEFT JOIN (cs:57) nên null hợp lệ, OrganizeName gán orgName có
+// thể null (cs:74-77) — giữ guard nullableStr/nullableBoolFlag của
+// SysUserVOSchema nguyên trạng.
+const sysUserIdentityStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field danh tính người dùng không được trắng');
+export const SysUserVORowsSchema = baseApiTypedRows(
+  SysUserVOSchema.extend({
+    id: sysUserIdentityStr,
+    topOrganizeId: sysUserIdentityStr,
+    account: sysUserIdentityStr,
+  }),
+);
+
+/**
+ * dot-2279: payload trang người dùng đường svc — total C# int
+ * (safe-int nonnegative), rows bắt buộc mảng đúng slice theo
+ * PageIndexOffset của cửa sổ offset/limit đã gửi vendor; lệch spec
+ * ném BAD_SCHEMA để caller (trang chủ Promise.allSettled hiện lỗi
+ * tường minh, /api/connection-status reachable:false) thay tổng
+ * giả. offset/limit ngoài safe-int fail tường minh, không đoán
+ * cửa sổ.
+ */
+export function SysUserSvcPageSchema(offset: number, limit: number) {
+  return z
+    .object({
+      total: z.number().int().nonnegative().refine(Number.isSafeInteger),
+      rows: SysUserVORowsSchema,
+    })
+    .superRefine((data, ctx) => {
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Tham số phân trang người dùng không hợp lệ',
+        });
+        return;
+      }
+      const pageIndex = offset > 0 ? Math.floor(offset / limit) + 1 : 1;
+      const expected = Math.min(limit, Math.max(0, data.total - (pageIndex - 1) * limit));
+      if (data.rows.length !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['rows'],
+          message: `rows.length ${data.rows.length} lệch total ${data.total} ở offset ${offset}/limit ${limit}`,
+        });
+      }
+    });
+}
 
 let _client: ApiClient | null = null;
 export function baseApi(): ApiClient {
@@ -221,8 +304,18 @@ export async function getSysUserPage(page: number, rows: number, keyword?: strin
   });
   // Chỉ dùng để đếm/probe (dashboard/connection-status); vẫn strip để
   // userPassword/userSecretkey/token thừa không lọt qua bất kỳ đường nào.
+  // dot-2279: schema kiểm đúng cửa sổ offset/limit đã gửi vendor
+  // (rows null/thiếu/slice lệch/danh tính trắng fail-closed). Caller
+  // web-mrqc chỉ gọi cố định (1, 1, undefined, operator) ở trang chủ
+  // + /api/connection-status (operator chỉ vào envelope/auth, không
+  // đổi cửa sổ), và request đã strict qua OLPaginationSchema
+  // (offset int nonnegative, limit int positive — page/rows hỏng
+  // ném trước khi gửi) nên giữ nguyên semantics request, không thêm
+  // fallback safePage/safeRows; factory nhận req.offset/req.limit
+  // đã parse, đúng cửa sổ thực gửi. stripPayload giữ
+  // organizeId/topOrganizeId như cũ.
   return stripPayload(
-    await postParsed('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), z.object({ total: z.number().int().nonnegative(), rows: SysUserVORowsSchema.nullable().optional() }), await svcAuth(operator)),
+    await postParsed('/api/sysuser/GetSysUserPage', svcEnvelope(req, operator), SysUserSvcPageSchema(req.offset, req.limit), await svcAuth(operator)),
     ['organizeId', 'topOrganizeId'],
   );
 }
