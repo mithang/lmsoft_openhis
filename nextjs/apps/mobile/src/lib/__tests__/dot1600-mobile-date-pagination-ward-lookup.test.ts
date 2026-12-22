@@ -147,10 +147,10 @@ describe('dot-1600 lookupPatient mzh khoảng trắng quanh', () => {
         if (kw === '2410120860003') {
           return settResponse(10000, {
             list: [{ mzh: '2410120860003', ksmc: 'Khoa Noi', ysxm: 'BS A', ghsj: null, queno: 3 }],
-            pagination: { page: 1, rows: 10, records: 1 },
+            pagination: { page: 1, rows: 10, sidx: 'operatingTime', sord: '', records: 1, total: 1 },
           });
         }
-        return settResponse(40004, null);
+        return settResponse(10000, { list: [], pagination: { page: 1, rows: 10, sidx: 'operatingTime', sord: '', records: 0, total: 0 } });
       }
       const pd = (body as { paradata?: { kh?: string } }).paradata ?? {};
       if (pd.kh === '10000') {
@@ -169,7 +169,7 @@ describe('dot-1600 lookupPatient mzh khoảng trắng quanh', () => {
     fetchMock.mockImplementation(async (url: string, opts: { body: string }) => {
       const body = JSON.parse(opts.body) as Record<string, unknown>;
       if (String(url).includes('OutPatientRegistrationQuery')) {
-        return settResponse(40004, null);
+        return settResponse(10000, { list: [], pagination: { page: 1, rows: 10, sidx: 'operatingTime', sord: '', records: 0, total: 0 } });
       }
       const pd = (body as { paradata?: { kh?: string } }).paradata ?? {};
       if (pd.kh === '10000') {

@@ -97,7 +97,7 @@ const REG_RECORD = {
 describe('getOutPatientRegistration', () => {
   it('gửi đúng URL + body {keyword, pagination}, parse {list, pagination}', async () => {
     fetchMock.mockResolvedValueOnce(
-      settResponse(10000, { list: [REG_ROW], pagination: { page: 1, rows: 10, records: 1 } }),
+      settResponse(10000, { list: [REG_ROW], pagination: { page: 1, rows: 10, sidx: 'operatingTime', sord: '', records: 1, total: 1 } }),
     );
     const out = await getOutPatientRegistration('A Binh', 1, 10);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -109,10 +109,9 @@ describe('getOutPatientRegistration', () => {
     expect(out.list[0]?.queno).toBe(3);
   });
 
-  it('40004 -> {list: [], pagination: null} (không ném)', async () => {
-    fetchMock.mockResolvedValueOnce(settResponse(40004, null, 'Không tìm thấy bản ghi'));
-    const out = await getOutPatientRegistration('99999', 1, 10);
-    expect(out).toEqual({ list: [], pagination: null });
+  it('40004 -> ném SettApiError (dot-2384: rỗng thật là 10000 list [], 40004 chỉ là validation/cấu hình)', async () => {
+    fetchMock.mockResolvedValueOnce(settResponse(40004, null, 'OrganizeId không hợp lệ'));
+    await expect(getOutPatientRegistration('99999', 1, 10)).rejects.toBeInstanceOf(SettApiError);
   });
 
   it('20000 -> ném SettApiError kèm code', async () => {
@@ -163,9 +162,10 @@ describe('lookupPatient (fan-out)', () => {
       if (String(url).includes('OutPatientRegistrationQuery')) {
         const kw = (body as { keyword?: string }).keyword ?? '';
         if (kw === '2410120860003') {
-          return settResponse(10000, { list: [REG_ROW], pagination: { page: 1, rows: 10, records: 1 } });
+          return settResponse(10000, { list: [REG_ROW], pagination: { page: 1, rows: 10, sidx: 'operatingTime', sord: '', records: 1, total: 1 } });
         }
-        return settResponse(40004, null, 'Không tìm thấy bản ghi');
+        // dot-2384: không khớp keyword là rỗng thật 10000 list [], không phải 40004.
+        return settResponse(10000, { list: [], pagination: { page: 1, rows: 10, sidx: 'operatingTime', sord: '', records: 0, total: 0 } });
       }
       const pd = (body as { paradata?: { kh?: string; mzh?: string } }).paradata ?? {};
       if (pd.kh === '10000' || pd.mzh === '2410120860003') {
@@ -198,7 +198,12 @@ describe('lookupPatient (fan-out)', () => {
 
   it('1 phần lỗi mạng -> các phần còn lại vẫn trả, allFailed=false', async () => {
     fetchMock
-      .mockResolvedValueOnce(settResponse(10000, { list: [], pagination: null }))
+      .mockResolvedValueOnce(
+        settResponse(10000, {
+          list: [],
+          pagination: { page: 1, rows: 10, sidx: 'operatingTime', sord: '', records: 0, total: 0 },
+        }),
+      )
       .mockRejectedValueOnce(new Error('network down'))
       .mockResolvedValueOnce(settResponse(10000, [REG_RECORD]));
     const out = await lookupPatient('org-1', '10000');

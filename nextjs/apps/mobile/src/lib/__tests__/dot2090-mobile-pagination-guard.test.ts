@@ -9,17 +9,17 @@
 import { RegistrationListSchema } from '../sett-api';
 
 describe('dot-2090 mobile pagination guard', () => {
-  it('pagination hợp lệ + thiếu/null giữ nguyên', () => {
-    const ok = RegistrationListSchema.parse({
-      list: [],
-      pagination: { page: 1, rows: 50, records: 3, total: 1 },
-    });
-    expect(ok.pagination).toEqual({ page: 1, rows: 50, records: 3, total: 1 });
-    expect(RegistrationListSchema.parse({ list: [], pagination: null }).pagination).toBeNull();
-    expect(RegistrationListSchema.parse({ list: [] }).pagination).toBeUndefined();
+  it('pagination đủ spec giữ nguyên; null/thiếu/thiếu field fail-closed (dot-2384)', () => {
+    // dot-2384: PatientQueryService luôn dựng pagination đủ 6 field —
+    // lock cũ "thiếu/null giữ nguyên" của dot-2090 lệch spec, nay siết.
+    const full = { page: 1, rows: 50, sidx: 'operatingTime', sord: '', records: 3, total: 1 };
+    const ok = RegistrationListSchema.parse({ list: [], pagination: full });
+    expect(ok.pagination).toEqual(full);
+    expect(RegistrationListSchema.safeParse({ list: [], pagination: null }).success).toBe(false);
+    expect(RegistrationListSchema.safeParse({ list: [] }).success).toBe(false);
     expect(
-      RegistrationListSchema.parse({ list: [], pagination: { records: 0, total: 0 } }).pagination,
-    ).toEqual({ records: 0, total: 0 });
+      RegistrationListSchema.safeParse({ list: [], pagination: { records: 0, total: 0 } }).success,
+    ).toBe(false);
   });
 
   it('page/rows/records/total vô cực/âm/thập phân/0-sai-ngưỡng fail-closed', () => {
