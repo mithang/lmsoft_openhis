@@ -155,7 +155,8 @@ const TIER2B: Array<[string, Array<[string, string]>]> = [
       ['Locked', 'Cho phép đăng nhập'], // dot-1587: nhan cot goc User/Index
     ],
   ],
-  ['to-chuc/nut-chuc-nang', [['IsOpenToOrg', 'Mở cho cơ sở']]],
+  // dot-2400: nut-chuc-nang chuyển client riêng (không còn fields
+  // config generic); cột IsOpenToOrg 'Mở cho cơ sở' khóa ở dot2400.
 ];
 
 describe('dot-1351 tier-2b cột VO hideInForm BaseHosp', () => {
@@ -177,9 +178,10 @@ describe('dot-1351 tier-2b cột VO hideInForm BaseHosp', () => {
     }
   });
 
-  it('tổng 13 trang / 25 cột tier-2b, không trang nào hideInForm+required', () => {
-    expect(TIER2B).toHaveLength(13);
-    expect(TIER2B.reduce((n, [, added]) => n + added.length, 0)).toBe(25);
+  it('tổng 12 trang / 24 cột tier-2b, không trang nào hideInForm+required', () => {
+    // dot-2400: nut-chuc-nang rời danh sách generic (client riêng).
+    expect(TIER2B).toHaveLength(12);
+    expect(TIER2B.reduce((n, [, added]) => n + added.length, 0)).toBe(24);
     for (const [rel] of TIER2B) {
       for (const f of parseFields(page(rel))) {
         expect(f.hideInForm && f.required, `${rel}:${f.name}`).toBe(false);

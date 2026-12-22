@@ -60,7 +60,7 @@ const PAGES: Array<[string, string, Col[]]> = [
   ['to-chuc/khoa-phong', 'Views/Department', COLS4],
   ['to-chuc/menu', 'Views/Module', COLS4],
   ['to-chuc/nguoi-dung', 'Views/User', COLS4],
-  ['to-chuc/nut-chuc-nang', 'Views/ModuleButton', COLS4],
+  // dot-2400: nut-chuc-nang client riêng, cột audit khóa ở dot2400.
   ['to-chuc', 'Views/Organize', COLS4],
   ['to-chuc/ung-dung', 'Areas/Sys/Views/Application', COLS_TIME],
   ['to-chuc/vai-tro', 'Views/Role', COLS4],

@@ -55,7 +55,8 @@ const cases: [string, string, string, string, string][] = [
 //  file HOSP.API, action API, listAction FE]
 const hideCases: [string, string, string, string, string, string, string][] = [
   ['du-lieu-co-ban/loai-khang-sinh', 'Views/AntibioticType/AntibioticTypeQuerry.cshtml', 'Controllers/PharmacyDrugStorage/AntibioticTypeController.cs', 'SelectGridList(string typelevel, string parentId = null)', 'BaseController.Pharmacy.cs', 'AntibioticType_SelectGridList', 'AntibioticType_SelectGridList'],
-  ['to-chuc/nut-chuc-nang', 'Views/ModuleButton/Index.cshtml', 'Controllers/Sys/ModuleButtonController.cs', 'GetGridJson(string moduleId)', 'BaseController.Sys.cs', 'ModuleButton_GetGridJson', 'ModuleButton_GetGridJson'],
+  // dot-2400: nut-chuc-nang client riêng gửi moduleId thật, không còn
+  // hideKeyword/listAction generic; khóa ở dot2400.
   ['to-chuc/ung-dung', 'Areas/Sys/Views/Application/Index.cshtml', 'Areas/Sys/Controllers/ApplicationController.cs', 'GetGridJson()', 'BaseController.Sys.cs', 'Application_GetGridJson', 'Application_GetGridJson'],
 ];
 
