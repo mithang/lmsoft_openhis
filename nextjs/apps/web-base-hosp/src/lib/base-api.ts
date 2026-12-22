@@ -81,8 +81,12 @@ export function buildBaseEnvelope(
   };
 }
 
-export const BaseRowSchema = z.record(z.string(), z.unknown());
-export type BaseRow = z.infer<typeof BaseRowSchema>;
+// dot-2379 (partial-fix331, verify376): export record lỏng
+// BaseRowSchema + type BaseRow đã gỡ hẳn — sau dot-2373, 52/52
+// action 'row' typed qua baseRowSchemaForAction và action ngoài
+// bảng fail-closed z.never(), export không còn caller production
+// nào (chỉ test dot-2125/dot-2373 từng import). Giữ lại là đường
+// lùi lặng cho caller mới import record lỏng.
 
 // dot-2182 (partial-fix135, verify175): bỏ lọc lặng/fallback/
 // Math.max của dot-2076/2112/2114, fail-closed theo spec trực
@@ -1177,8 +1181,8 @@ export const ModuleButtonFormSchema = z
 // mật qua BFF, field lạ khác vẫn passthrough như convention
 // portal. Record lỏng cũ cho {}/{Id:5}/{zt:1}/{accesskey:...} qua
 // như bản ghi thật; nay typed fail-closed theo action. Sau vòng
-// này 52/52 action 'row' đã typed, BaseRowSchema chỉ còn fallback
-// action ngoài bảng.
+// này 52/52 action 'row' đã typed (dot-2373 chặn fallback ngoài
+// bảng, dot-2379 gỡ hẳn export record lỏng).
 export const ApplicationFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -1297,7 +1301,8 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
 /**
  * dot-2373 (partial-fix325, verify365): khóa residual verify364 —
  * 52/52 action 'row' của allowlist (base-actions.ts) đã typed sau
- * dot-2372 nên BaseRowSchema record lỏng không còn là fallback:
+ * dot-2372 nên record lỏng cũ không còn là fallback (export đã
+ * gỡ hẳn ở dot-2379):
  * action 'row' mới thêm vào allowlist mà chưa khai schema typed
  * theo spec .NET sẽ bị chặn fail-closed thay vì lặng lẽ qua BFF
  * như bản ghi thật. Danh sách typed export để test khóa bằng đúng

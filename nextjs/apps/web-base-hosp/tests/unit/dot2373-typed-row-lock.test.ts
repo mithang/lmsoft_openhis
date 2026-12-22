@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS } from '@/lib/base-actions';
 import {
   BASE_TYPED_ROW_ACTIONS,
-  BaseRowSchema,
   baseRowSchemaForAction,
   callBase,
   type BaseCallContext,
@@ -12,8 +11,9 @@ import {
  * dot-2373 (partial-fix325, verify365): khóa residual verify364 —
  * sau dot-2372 cả 52/52 action kind 'row' trong allowlist
  * (base-actions.ts) đã có schema typed trong BASE_TYPED_ROW_SCHEMAS
- * (base-api.ts), nhưng BaseRowSchema record lỏng vẫn là fallback
- * cho action ngoài bảng: thêm action 'row' mới vào allowlist mà
+ * (base-api.ts), nhưng record lỏng cũ vẫn là fallback cho action
+ * ngoài bảng (export đã gỡ hẳn ở dot-2379): thêm action 'row'
+ * mới vào allowlist mà
  * quên khai schema typed thì payload {} / sai kiểu vẫn qua BFF như
  * bản ghi thật, lặng lẽ tái mở residual đã đóng 11 vòng
  * dot-2362..2372. Nay (1) danh sách action 'row' của cả hai
@@ -68,10 +68,9 @@ describe('dot-2373 khóa danh sách row = typed map', () => {
     expect(new Set(BASE_TYPED_ROW_ACTIONS).size).toBe(BASE_TYPED_ROW_ACTIONS.length);
   });
 
-  it('mọi action row dùng schema typed chặn {}, không phải BaseRowSchema lỏng', () => {
+  it('mọi action row dùng schema typed chặn {} (không lùi record lỏng)', () => {
     for (const action of rowActions()) {
       const schema = baseRowSchemaForAction(action);
-      expect(schema, action).not.toBe(BaseRowSchema);
       expect(schema.safeParse({}).success, action).toBe(false);
     }
   });
@@ -85,7 +84,6 @@ describe('dot-2373 khóa danh sách row = typed map', () => {
       'hasOwnProperty',
     ]) {
       const schema = baseRowSchemaForAction(action);
-      expect(schema, action).not.toBe(BaseRowSchema);
       expect(schema.safeParse({}).success, action).toBe(false);
       expect(schema.safeParse({ Id: 'x-1' }).success, action).toBe(false);
     }
