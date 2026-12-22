@@ -108,7 +108,18 @@ describe('dot-1609 getOutPatientRegistration keyword/pagination', () => {
       return {
         ok: true,
         status: 200,
-        json: async () => ({ code: 40004, msg: '', data: null, sub_code: null, sub_msg: null }),
+        // dot-2384: rỗng thật của registration là 10000 list [] +
+        // pagination đủ spec (40004 chỉ là validation/cấu hình).
+        json: async () => ({
+          code: 10000,
+          msg: '',
+          data: {
+            list: [],
+            pagination: { page: 1, rows: 20, sidx: 'operatingTime', sord: '', records: 0, total: 0 },
+          },
+          sub_code: '',
+          sub_msg: '',
+        }),
       };
     });
     await getOutPatientRegistration(' 2410120860003 ', Infinity, 2.5);

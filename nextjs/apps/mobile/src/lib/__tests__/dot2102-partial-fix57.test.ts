@@ -22,18 +22,18 @@ beforeEach(() => {
 });
 
 describe('dot-2102 mobile sett code int', () => {
-  it('code nguyên thật giữ nguyên (10000 OK, 40004 rỗng)', async () => {
+  it('code nguyên thật giữ nguyên (10000 OK rỗng thật, 40004 ném lỗi dot-2384)', async () => {
     fetchMock.mockResolvedValueOnce(
-      settResponse(10000, { list: [], pagination: { page: 1, rows: 10, records: 0 } }),
+      settResponse(10000, { list: [], pagination: { page: 1, rows: 10, sidx: 'operatingTime', sord: '', records: 0, total: 0 } }),
     );
     await expect(getOutPatientRegistration('', 1, 10)).resolves.toEqual({
       list: [],
-      pagination: { page: 1, rows: 10, records: 0 },
+      pagination: { page: 1, rows: 10, sidx: 'operatingTime', sord: '', records: 0, total: 0 },
     });
-    fetchMock.mockResolvedValueOnce(settResponse(40004, null, 'Không tìm thấy'));
-    await expect(getOutPatientRegistration('x', 1, 10)).resolves.toEqual({
-      list: [],
-      pagination: null,
+    fetchMock.mockResolvedValueOnce(settResponse(40004, null, 'OrganizeId không hợp lệ'));
+    await expect(getOutPatientRegistration('x', 1, 10)).rejects.toMatchObject({
+      name: 'SettApiError',
+      code: 40004,
     });
   });
 

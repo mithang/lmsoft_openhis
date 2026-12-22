@@ -69,8 +69,11 @@ describe('dot-1618 OrganizeId/kh/mzh trim mọi getter Sett', () => {
       methodcode: 'OutpatRegRecord',
       paradata: { kh: '10000', mzh: '2410120860003' },
     });
-    await getOutpatRegRecord('org-1', '   ', undefined);
-    expect(bodies[1]?.paradata).toEqual({ kh: '', mzh: '' });
+    // dot-2384: kh+mzh đều trống là Fail validation của
+    // PatientAnonService — guard tại lib ném lỗi rõ, không gửi fetch
+    // rồi nuốt 40004 thành [] (lock cũ bodies[1] kh/mzh '' đã bỏ).
+    await expect(getOutpatRegRecord('org-1', '   ', undefined)).rejects.toThrow('Thiếu mã tra cứu');
+    expect(bodies).toHaveLength(1);
     await getBillUnpaidByMzh(' org-1 ', '2410120860003');
     await getBillItemDetail(' org-1 ', '100000');
     await getDoctorSchedule(' org-1 ', { fromDate: '2026-12-20' });

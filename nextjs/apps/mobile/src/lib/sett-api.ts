@@ -11,8 +11,13 @@
  * cho bệnh nhân tự tra cứu vẫn chờ quyết xác thực khách, không làm ở đây.
  *
  * Envelope Sett.API: {code, msg, data, sub_code, sub_msg} — LUÔN HTTP 200.
- * code 10000 = OK; 40004 = không có bản ghi khớp (kết quả đúng, client
- * chuyển thành rỗng, giống BFF web); 20000 = lỗi (ném SettApiError).
+ * code 10000 = OK; 40004 = Fail (ResponseBaseOld.Fail): ở endpoint tra
+ * cứu là không có bản ghi khớp (client chuyển thành rỗng khi sub_code
+ * rỗng/SETT_FAIL — isSettNotFound dot-2384), nhưng cũng là
+ * validation/cấu hình (sub_code riêng vd GATEWAY_PARAM_REQUIRED, hoặc
+ * mọi 40004 của OutPatientRegistrationQuery mà rỗng thật là 10000
+ * list []) — các trường hợp đó ném SettApiError, không rỗng giả;
+ * 20000 = lỗi (ném SettApiError).
  * KHÔNG dùng ApiClient của BaseAPI ở đây — envelope khác nhau
  * (BaseAPI bọc {httpStatus, busData:{code,msg,data}}).
  *
@@ -46,10 +51,27 @@ export class SettApiError extends Error {
   constructor(
     public code: number,
     message: string,
+    // dot-2384: giữ sub_code của envelope để phân biệt rỗng thật với
+    // lỗi cổng/validation cùng code 40004 (xem isSettNotFound).
+    public subCode: string | null = null,
   ) {
     super(message);
     this.name = 'SettApiError';
   }
+}
+
+/**
+ * dot-2384 (mẫu web-sett dot-469): chỉ 40004 "rỗng thật" (sub_code
+ * rỗng/SETT_FAIL mặc định của ResponseBaseOld.Fail) mới được chuyển
+ * thành danh sách rỗng. 40004 kèm sub_code riêng (vd
+ * GATEWAY_PARAM_REQUIRED khi cổng BookingESB thiếu
+ * OrganizeId/methodcode — BookingService.Dispatch) là lỗi cấu
+ * hình/tham số: chuyển thành [] là rỗng giả, phải nổi thành lỗi.
+ */
+export function isSettNotFound(e: unknown): e is SettApiError {
+  if (!(e instanceof SettApiError) || e.code !== SettApiCode.NOT_FOUND) return false;
+  const subCode = typeof e.subCode === 'string' ? e.subCode.trim() : '';
+  return !subCode || subCode === 'SETT_FAIL';
 }
 
 const SETT_TIMEOUT_MS = 15000;
@@ -133,7 +155,7 @@ async function postSettEnvelope<T>(
     }
     const env = envParsed.data;
     if (env.code !== SettApiCode.OK) {
-      throw new SettApiError(env.code, settEnvelopeErrorMessage(env));
+      throw new SettApiError(env.code, settEnvelopeErrorMessage(env), env.sub_code ?? null);
     }
     // code 10000 nhưng data sai schema/null: fail-closed tiếng Việt, không
     // để ZodError (JSON tiếng Anh) lọt ra UI, không coi là rỗng/thành công.
@@ -198,49 +220,51 @@ export const RegistrationListSchema = z.object({
   // >= 0 (Pagination.total), cùng ngưỡng parseSchedulePagination
   // dot-1593 + total int().nonnegative() dot-2082. Sai dạng fail-closed
   // như total các portal; payload hợp lệ không đổi.
+  // dot-2384: PatientQueryService.Query LUÔN dựng pagination đủ 6 field
+  // {page, rows, sidx, sord, records, total} (sidx canonical không
+  // rỗng, sord ''/asc/desc sau chuẩn hoá) kể cả khi list rỗng thật —
+  // nullable/optional/thiếu field là lệch spec, fail-closed thay vì
+  // nhận phân trang thiếu giả. records/total 0 thật giữ nguyên.
   pagination: z
     .object({
-      page: z.number().int().min(1).optional(),
-      rows: z.number().int().min(1).optional(),
-      records: z.number().int().nonnegative().optional(),
-      total: z.number().int().nonnegative().optional(),
+      page: z.number().int().min(1),
+      rows: z.number().int().min(1),
+      sidx: z.string().min(1),
+      sord: z.enum(['', 'asc', 'desc']),
+      records: z.number().int().nonnegative(),
+      total: z.number().int().nonnegative(),
     })
-    .passthrough()
-    .nullable()
-    .optional(),
+    .passthrough(),
 });
 
 export type RegistrationList = z.infer<typeof RegistrationListSchema>;
 
 /**
  * Đăng ký chờ khám — POST api/Patient/OutPatientRegistrationQuery.
- * keyword rỗng = toàn bộ ca chờ hôm nay (bảng hàng đợi). 40004 -> rỗng.
+ * keyword rỗng = toàn bộ ca chờ hôm nay (bảng hàng đợi).
+ * dot-2384: rỗng thật là 10000 {list: [], pagination} (PatientQueryService
+ * cố tình không Fail khi 0 dòng); 40004 ở endpoint này CHỈ là
+ * validation/cấu hình (req rỗng, OrganizeId thiếu/sai, sidx/sord sai)
+ * nên ném lỗi rõ — trước đây nuốt thành hàng đợi rỗng giả.
  */
 export async function getOutPatientRegistration(
   keyword: string,
   page: number,
   rows: number,
 ): Promise<RegistrationList> {
-  try {
-    return await postSett(
-      '/api/Patient/OutPatientRegistrationQuery',
-      // dot-1609: keyword khoảng trắng quanh trim như mọi mã tra cứu
-      // khác (toàn khoảng trắng -> '' = toàn bộ ca chờ như đã ghi ở
-      // trên); page/rows vô cực/thập phân qua pageValueOf như lịch
-      // trực dot-1600 — trước đây page vô cực thành "page":null trong
-      // JSON, rows 2.5 gửi nguyên. Payload hợp lệ không đổi.
-      {
-        keyword: keyword.trim(),
-        pagination: { rows: pageValueOf(rows, 20), page: pageValueOf(page, 1) },
-      },
-      RegistrationListSchema,
-    );
-  } catch (e) {
-    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
-      return { list: [], pagination: null };
-    }
-    throw e;
-  }
+  return postSett(
+    '/api/Patient/OutPatientRegistrationQuery',
+    // dot-1609: keyword khoảng trắng quanh trim như mọi mã tra cứu
+    // khác (toàn khoảng trắng -> '' = toàn bộ ca chờ như đã ghi ở
+    // trên); page/rows vô cực/thập phân qua pageValueOf như lịch
+    // trực dot-1600 — trước đây page vô cực thành "page":null trong
+    // JSON, rows 2.5 gửi nguyên. Payload hợp lệ không đổi.
+    {
+      keyword: keyword.trim(),
+      pagination: { rows: pageValueOf(rows, 20), page: pageValueOf(page, 1) },
+    },
+    RegistrationListSchema,
+  );
 }
 
 /** 1 dòng hồ sơ đăng ký theo thẻ/mã khám (ghf/zlf là tiền VND thật). */
@@ -269,6 +293,12 @@ export async function getOutpatRegRecord(
   mzh?: string,
 ): Promise<RegRecordRow[]> {
   const orgId = requireOrganizeId(organizeId);
+  // dot-2384: PatientAnonService.OutpatRegRecord Fail validation khi
+  // kh+mzh đều trống — guard tại lib như getOrderQuery, không để
+  // 40004 validation bị nuốt thành [] rỗng giả ở catch dưới.
+  if (!(kh ?? '').trim() && !(mzh ?? '').trim()) {
+    throw new Error('Thiếu mã tra cứu — cần mã thẻ (kh) hoặc số khám (mzh).');
+  }
   try {
     return await postSett(
       '/api/PatientAnon/OutpatRegRecord',
@@ -278,7 +308,7 @@ export async function getOutpatRegRecord(
       z.array(RegRecordRowSchema),
     );
   } catch (e) {
-    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+    if (isSettNotFound(e)) {
       return [];
     }
     throw e;
@@ -434,13 +464,19 @@ async function callBookingESB<T>(
   return postSettEnvelope('/api/OutpBook/BookingESB', body, dataSchema);
 }
 
-/** Y028 — đơn thuốc ngoại trú chưa thanh toán theo mzh (cfzt='0'). 40004 -> []. */
+/** Y028 — đơn thuốc ngoại trú chưa thanh toán theo mzh (cfzt='0'). 40004 rỗng thật -> []. */
 export async function getBillUnpaidByMzh(organizeId: string, mzh: string): Promise<BillUnpaidRow[]> {
+  // dot-2384: mzh là khóa bắt buộc của Y028 (SQL gh.mzh=@mzh) — trống
+  // thì backend chỉ trả Fail không-dòng, nuốt thành [] là "không nợ"
+  // giả. Guard tại lib, không gọi fetch.
+  if (!mzh.trim()) {
+    throw new Error('Thiếu số khám (mzh) — cần số khám để tra đơn chưa thanh toán.');
+  }
   try {
     const { data } = await callBookingESB(organizeId, 'Y028', { mzh: mzh.trim() }, z.array(BillUnpaidRowSchema));
     return data;
   } catch (e) {
-    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+    if (isSettNotFound(e)) {
       return [];
     }
     throw e;
@@ -456,13 +492,18 @@ export async function getBillItemDetail(
   presId: string,
   mzh?: string,
 ): Promise<BillItemRow[]> {
+  // dot-2384: BookingService.BillItemDetail Fail validation khi
+  // PresId trống — guard tại lib, không để catch nuốt thành [].
+  if (!presId.trim()) {
+    throw new Error('Thiếu mã đơn (PresId) — cần mã đơn để tra chi tiết hạng mục.');
+  }
   const paradata: Record<string, unknown> = { PresId: presId.trim() };
   if (mzh && mzh.trim()) paradata.mzh = mzh.trim();
   try {
     const { data } = await callBookingESB(organizeId, 'Y029', paradata, z.array(BillItemRowSchema));
     return data;
   } catch (e) {
-    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+    if (isSettNotFound(e)) {
       return [];
     }
     throw e;
@@ -872,7 +913,7 @@ export async function getDoctorSchedule(
     );
     return { rows: data, pagination: parseSchedulePagination(subMsg) ?? { page, rows: rowsPerPage, records: data.length } };
   } catch (e) {
-    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+    if (isSettNotFound(e)) {
       return { rows: [], pagination: { page, rows: rowsPerPage, records: 0 } };
     }
     throw e;
@@ -900,7 +941,7 @@ export async function getBookRecords(
     );
     return data;
   } catch (e) {
-    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+    if (isSettNotFound(e)) {
       return [];
     }
     throw e;
@@ -955,7 +996,7 @@ export async function getInHosPatients(
       z.array(InHosPatientRowSchema),
     );
   } catch (e) {
-    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+    if (isSettNotFound(e)) {
       return [];
     }
     throw e;
@@ -1398,7 +1439,7 @@ export async function getOrderQuery(organizeId: string, params: OrderQueryParams
       z.array(OrderRowSchema),
     );
   } catch (e) {
-    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+    if (isSettNotFound(e)) {
       return [];
     }
     throw e;
@@ -1423,7 +1464,11 @@ const OrderDetailDataSchema: z.ZodType<OrderRow[], z.ZodTypeDef, unknown> = z.un
       zyList: z.array(OrderRowSchema).optional(),
     })
     .passthrough()
-    .refine((d) => Array.isArray(d.mzList) || Array.isArray(d.zyList))
+    // dot-2384: OrderService.OrderDetail trả anonymous type đúng MỘT
+    // key ({mzList} hoặc {zyList}, list không bao giờ null, [] thật
+    // khi đơn không có dòng chi tiết) — cả hai key là lệch spec,
+    // fail-closed thay vì lặng lẽ bỏ zyList; không key nào cũng fail.
+    .refine((d) => Array.isArray(d.mzList) !== Array.isArray(d.zyList))
     .transform((d) => d.mzList ?? d.zyList ?? []),
 ]);
 
@@ -1444,7 +1489,7 @@ export async function getOrderDetailQuery(organizeId: string, orderNo: string): 
       OrderDetailDataSchema,
     );
   } catch (e) {
-    if (e instanceof SettApiError && e.code === SettApiCode.NOT_FOUND) {
+    if (isSettNotFound(e)) {
       return [];
     }
     throw e;
