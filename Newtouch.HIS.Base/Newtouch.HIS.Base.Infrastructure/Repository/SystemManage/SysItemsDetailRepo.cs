@@ -187,7 +187,11 @@ where sfxmId not in
         }
 
         public int UpdateMx(string orgid, string kmdm, string xmdm, string czydm) {
-            var sql = @"update  sys_kmglmx set zt=0,LastModifierCode=@czydm,LastModifyTime=GETDATE() where xmdm=@xmdm and xmdm=@xmdm and OrganizeId=@orgid";
+            // A157 (dot-2406): predicate đầu từng là xmdm=@xmdm lặp lại,
+            // @kmdm truyền vào nhưng không dùng -> xóa chi tiết Mx tắt
+            // xmdm trên mọi kmdm của tổ chức. Khóa đúng (kmdm,xmdm,org)
+            // như InsertMx/GetProjectMxVO và action UpdateProjectMx gốc.
+            var sql = @"update  sys_kmglmx set zt=0,LastModifierCode=@czydm,LastModifyTime=GETDATE() where kmdm=@kmdm and xmdm=@xmdm and OrganizeId=@orgid";
 
             var pars = new List<SqlParameter>();
             pars.Add(new SqlParameter("@xmdm", xmdm));
