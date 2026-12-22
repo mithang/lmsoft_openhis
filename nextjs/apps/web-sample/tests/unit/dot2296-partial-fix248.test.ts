@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BaseApiMenuRowsSchema,
-  BaseApiRowsSchema,
   DrugFormulationUsageRowsSchema,
   DrugUsageRowsSchema,
   SysDepartmentRowsSchema,
@@ -18,6 +17,9 @@ import {
 // tử luôn object entity/VO. Riêng GetMenuList
 // (SystemController.cs:45-52) Data=null+SUCCESS là rỗng thật
 // (service SysConfigDmnService.cs:189,207,237 trả null/default).
+// dot-2383: export record lỏng BaseApiRowsSchema đã gỡ hẳn
+// (không caller production, menu typed dot-2346) — test này
+// bỏ phần tự kiểm export đó, khóa gỡ ở dot2383-partial-fix335.
 describe('dot-2296 web-sample baseapi strict rows (partial-fix248)', () => {
   it('typed rows: dòng hợp lệ + guard field cũ giữ nguyên, [] thật giữ []', () => {
     expect(DrugUsageRowsSchema.parse([
@@ -52,7 +54,7 @@ describe('dot-2296 web-sample baseapi strict rows (partial-fix248)', () => {
     expect(SysDepartmentRowsSchema.safeParse([{ ...goodDept, name: {} }]).success).toBe(false);
     for (const schema of [
       DrugUsageRowsSchema, DrugFormulationUsageRowsSchema,
-      SysOrgVoRowsSchema, SysDepartmentRowsSchema, BaseApiRowsSchema,
+      SysOrgVoRowsSchema, SysDepartmentRowsSchema,
     ]) {
       expect(schema.parse([])).toEqual([]);
     }
@@ -68,7 +70,6 @@ describe('dot-2296 web-sample baseapi strict rows (partial-fix248)', () => {
       expect(DrugFormulationUsageRowsSchema.safeParse([{ jxCode: 'a' }, junk]).success).toBe(false);
       expect(SysOrgVoRowsSchema.safeParse([{ organizeId: 'o1' }, junk]).success).toBe(false);
       expect(SysDepartmentRowsSchema.safeParse([goodDept, junk]).success).toBe(false);
-      expect(BaseApiRowsSchema.safeParse([{ id: 'm1' }, junk]).success).toBe(false);
     }
     expect(SysDepartmentRowsSchema.safeParse([goodDept, { name: 'Thieu id' }]).success).toBe(false);
     expect(SysDepartmentRowsSchema.safeParse([goodDept, { id: 2 }]).success).toBe(false);
@@ -77,7 +78,7 @@ describe('dot-2296 web-sample baseapi strict rows (partial-fix248)', () => {
   it('typed rows: Data null/thiếu/không phải mảng fail-closed (không nhánh null theo spec)', () => {
     for (const schema of [
       DrugUsageRowsSchema, DrugFormulationUsageRowsSchema,
-      SysOrgVoRowsSchema, SysDepartmentRowsSchema, BaseApiRowsSchema,
+      SysOrgVoRowsSchema, SysDepartmentRowsSchema,
     ]) {
       for (const bad of [null, undefined, {}, 'x', 5]) {
         expect(schema.safeParse(bad).success, String(bad)).toBe(false);

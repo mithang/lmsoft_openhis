@@ -70,7 +70,20 @@ import { baseApiAppId, baseApiUrl } from './env';
 // tầng field ngoài rowSchema hiện có. Riêng rows
 // List<SysUserVO> đã đóng fail-closed ở dot-2285
 // (SysUserSvcPageSchema dưới đây).
-export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
+// dot-2383 (partial-fix335): export record lỏng còn sót từ
+// dot-2296 đã gỡ hẳn — đối chiếu spec .NET trực tiếp cả 9
+// đường baseApi().post trong file này đều dùng schema typed
+// riêng theo endpoint (CheckPwd SysUserVSchema,
+// GetMediUsageList DrugUsageRowsSchema,
+// GetDrugFormulationUsageList
+// DrugFormulationUsageRowsSchema, BuildLoginStatusOpr
+// OperatorModelSchema, GetUserInfo z.unknown() chỉ đọc
+// có/không, OrgList SysOrgVoRowsSchema, GetsysDepartList
+// SysDepartmentRowsSchema, GetSysUserPage
+// SysUserSvcPageSchema, GetMenuList schema menu typed
+// dot-2346) và không route/page/lib nào import export
+// đó; giữ lại chỉ là bề mặt tái dùng record lỏng (dòng {}
+// lọt) cho caller tương lai.
 
 // dot-2296: riêng GetMenuList, controller trả Data = list != null
 // ? list.Adapt<List<SysModuleVO>>() : null với code SUCCESS
@@ -100,8 +113,8 @@ export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
 // Int32 nullable, passthrough. []/Data=null rỗng thật và
 // zt='0' giữ nguyên; reject hiện lỗi tường minh qua
 // allSettled trang chủ / 502 ở /api/menu, không vỡ trang.
-// BaseApiRowsSchema trên giữ nguyên (export record strict,
-// không còn nuôi menu).
+// Export record lỏng cũ không còn nuôi menu và đã gỡ hẳn
+// ở dot-2383 (không còn caller production).
 const menuReqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'field menu bắt buộc không được trắng');
