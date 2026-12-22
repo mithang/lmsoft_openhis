@@ -1,0 +1,399 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import {
+  fetchTradePricePlus,
+  fetchXnhMedicines,
+  fetchYbMedicines,
+  fetchYbNames,
+  lxLabelForSfdl,
+  retailPricePreview,
+  ybMedicineFill,
+  ybNameFill,
+  type CatalogResult,
+  type MedicineBhytFetch,
+  type XnhMedicineRow,
+  type YbMedicineRow,
+  type YbNameRow,
+} from './medicine-bhyt';
+
+/**
+ * dot-2407 (review vòng 12, A265/A266/A269/A273): panel tra cứu
+ * danh mục BHYT dưới CRUD thuốc, đúng floating selector gốc
+ * SysMedicineAdd (thuốc BHYT + BHYT nông thôn mới) và
+ * SysChargeItem/Form (tên hạng mục BHYT theo loại thu phí).
+ * Chọn 1 dòng hiện đúng các giá trị form gốc sẽ điền để đối chiếu
+ * trước khi nhập tay vào form thuốc/hạng mục phí. Hệ số
+ * TradePricePlus chỉ xem trước giá bán lẻ — gốc đã bỏ tự động sửa
+ * giá nên panel không tự sửa giá bán lẻ của form. Chỉ đọc.
+ */
+
+const browserFetch: MedicineBhytFetch = (input, init) => fetch(input, init);
+const RENDER_CAP = 100;
+
+function errText(e: unknown): string {
+  return e instanceof Error && e.message ? e.message : 'Không gọi được API gốc';
+}
+
+const inputCls =
+  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+const btnCls =
+  'inline-flex min-h-[36px] items-center rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+const thCls = 'px-2 py-1.5 text-left font-medium text-slate-600';
+const tdCls = 'px-2 py-1.5 align-top text-slate-800';
+
+function NullNote() {
+  return (
+    <p className="text-sm text-amber-700">
+      Hệ thống gốc không trả danh sách (bảng danh mục BHYT có thể chưa được nạp
+      cho cơ sở này) — đây không phải kết quả rỗng đã xác nhận.
+    </p>
+  );
+}
+
+function FillPreview({ fill }: { fill: Record<string, string> }) {
+  return (
+    <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
+      <p className="font-medium text-slate-900">
+        Giá trị form gốc sẽ điền khi chọn dòng này:
+      </p>
+      <ul className="mt-1 grid gap-1 sm:grid-cols-2">
+        {Object.entries(fill).map(([k, v]) => (
+          <li key={k}>
+            <span className="font-mono text-xs">{k}</span> = {v || '(rỗng)'}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function MedicineBhytClient() {
+  const [ybKeyword, setYbKeyword] = useState('');
+  const [yb, setYb] = useState<CatalogResult<YbMedicineRow> | null>(null);
+  const [ybSelected, setYbSelected] = useState<YbMedicineRow | null>(null);
+  const [xnhKeyword, setXnhKeyword] = useState('');
+  const [xnh, setXnh] = useState<CatalogResult<XnhMedicineRow> | null>(null);
+  const [xnhSelected, setXnhSelected] = useState<XnhMedicineRow | null>(null);
+  const [nameKeyword, setNameKeyword] = useState('');
+  const [sfdlCode, setSfdlCode] = useState('');
+  const [names, setNames] = useState<CatalogResult<YbNameRow> | null>(null);
+  const [nameSelected, setNameSelected] = useState<YbNameRow | null>(null);
+  const [coefficient, setCoefficient] = useState<number | null | undefined>(undefined);
+  const [pfj, setPfj] = useState('');
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const requestRef = useRef(0);
+
+  async function run(key: string, fn: () => Promise<void>) {
+    const token = ++requestRef.current;
+    setBusy(key);
+    setError('');
+    try {
+      await fn();
+    } catch (e) {
+      if (requestRef.current === token) setError(errText(e));
+    } finally {
+      if (requestRef.current === token) setBusy('');
+    }
+  }
+
+  const pfjNumber = pfj.trim() === '' ? null : Number(pfj);
+  const preview =
+    coefficient != null && pfjNumber !== null && Number.isFinite(pfjNumber) && pfjNumber >= 0
+      ? retailPricePreview(pfjNumber, coefficient)
+      : null;
+
+  return (
+    <section className="mt-6 space-y-6 rounded-lg border border-slate-200 bg-white p-4">
+      <div>
+        <h2 className="text-base font-semibold text-slate-900">
+          Tra cứu danh mục BHYT
+        </h2>
+        <p className="text-sm text-slate-600">
+          Đúng các lớp nổi chọn BHYT của form gốc: thuốc BHYT và BHYT nông thôn
+          mới cho form thuốc, tên hạng mục BHYT cho form hạng mục phí. Chọn một
+          dòng để xem giá trị sẽ điền; panel chỉ đọc, không ghi dữ liệu và không
+          đồng bộ BHYT bên ngoài.
+        </p>
+        {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-slate-900">Thuốc BHYT</h3>
+        <div className="flex flex-wrap gap-2">
+          <input
+            className={`${inputCls} max-w-md flex-1`}
+            value={ybKeyword}
+            onChange={(e) => setYbKeyword(e.target.value)}
+            placeholder="Tên/mã BHYT/mã BHYT quốc gia/số đăng ký/nhà sản xuất"
+            aria-label="Từ khóa thuốc BHYT"
+          />
+          <button
+            type="button"
+            className={btnCls}
+            disabled={busy !== ''}
+            onClick={() =>
+              run('yb', async () => {
+                setYbSelected(null);
+                setYb(await fetchYbMedicines(browserFetch, ybKeyword));
+              })
+            }
+          >
+            {busy === 'yb' ? 'Đang tra…' : 'Tra cứu'}
+          </button>
+        </div>
+        {yb?.nullResult ? <NullNote /> : null}
+        {yb && !yb.nullResult ? (
+          <p className="text-sm text-slate-600">
+            {yb.rows.length} dòng (hệ thống gốc trả tối đa 200 dòng đầu)
+            {yb.rows.length > RENDER_CAP ? `, hiển thị ${RENDER_CAP} dòng đầu` : ''}
+          </p>
+        ) : null}
+        {yb && yb.rows.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="border-b border-slate-200">
+                  <th className={thCls}>Tên</th>
+                  <th className={thCls}>Mã BHYT</th>
+                  <th className={thCls}>Quy cách</th>
+                  <th className={thCls}>Nhà sản xuất</th>
+                  <th className={thCls}>Số đăng ký</th>
+                  <th className={thCls}>Tính chất</th>
+                  <th className={thCls}>Giá trần BHYT</th>
+                  <th className={thCls}>Mã BHYT quốc gia</th>
+                  <th className={thCls}>Dạng bào chế</th>
+                  <th className={thCls} />
+                </tr>
+              </thead>
+              <tbody>
+                {yb.rows.slice(0, RENDER_CAP).map((r, i) => (
+                  <tr key={`${r.ybdm}-${r.gjybdm}-${i}`} className="border-b border-slate-100">
+                    <td className={tdCls}>{r.ypmc}</td>
+                    <td className={tdCls}>{r.ybdm}</td>
+                    <td className={tdCls}>{r.gg}</td>
+                    <td className={tdCls}>{r.ycmc}</td>
+                    <td className={tdCls}>{r.pzwh}</td>
+                    <td className={tdCls}>{r.ypxz}</td>
+                    <td className={tdCls}>{r.ybdj ?? ''}</td>
+                    <td className={tdCls}>{r.gjybdm}</td>
+                    <td className={tdCls}>{r.jxmc}</td>
+                    <td className={tdCls}>
+                      <button
+                        type="button"
+                        className="text-teal-700 underline"
+                        onClick={() => setYbSelected(r)}
+                      >
+                        Chọn
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        {ybSelected ? <FillPreview fill={ybMedicineFill(ybSelected)} /> : null}
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-slate-900">
+          Thuốc BHYT nông thôn mới
+        </h3>
+        <div className="flex flex-wrap gap-2">
+          <input
+            className={`${inputCls} max-w-md flex-1`}
+            value={xnhKeyword}
+            onChange={(e) => setXnhKeyword(e.target.value)}
+            placeholder="Tên/mã BHYT nông thôn mới (bắt buộc nhập từ khóa)"
+            aria-label="Từ khóa BHYT nông thôn mới"
+          />
+          <button
+            type="button"
+            className={btnCls}
+            disabled={busy !== ''}
+            onClick={() =>
+              run('xnh', async () => {
+                setXnhSelected(null);
+                setXnh(await fetchXnhMedicines(browserFetch, xnhKeyword));
+              })
+            }
+          >
+            {busy === 'xnh' ? 'Đang tra…' : 'Tra cứu'}
+          </button>
+        </div>
+        {xnh?.nullResult ? <NullNote /> : null}
+        {xnh && xnh.rows.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead>
+                <tr className="border-b border-slate-200">
+                  <th className={thCls}>Tên</th>
+                  <th className={thCls}>Mã BHYT nông thôn mới</th>
+                  <th className={thCls}>Dạng bào chế</th>
+                  <th className={thCls}>Thuốc cơ bản</th>
+                  <th className={thCls} />
+                </tr>
+              </thead>
+              <tbody>
+                {xnh.rows.slice(0, RENDER_CAP).map((r, i) => (
+                  <tr key={`${r.code}-${i}`} className="border-b border-slate-100">
+                    <td className={tdCls}>{r.name}</td>
+                    <td className={tdCls}>{r.code}</td>
+                    <td className={tdCls}>{r.dosageForm}</td>
+                    <td className={tdCls}>{r.isBase}</td>
+                    <td className={tdCls}>
+                      <button
+                        type="button"
+                        className="text-teal-700 underline"
+                        onClick={() => setXnhSelected(r)}
+                      >
+                        Chọn
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        {xnhSelected ? (
+          <FillPreview fill={{ xnhybdm: xnhSelected.code }} />
+        ) : null}
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-slate-900">
+          Tên hạng mục BHYT (cho hạng mục phí)
+        </h3>
+        <div className="flex flex-wrap gap-2">
+          <input
+            className={`${inputCls} max-w-md flex-1`}
+            value={nameKeyword}
+            onChange={(e) => setNameKeyword(e.target.value)}
+            placeholder="Tên/mã BHYT/mã BHYT quốc gia hạng mục"
+            aria-label="Từ khóa tên hạng mục BHYT"
+          />
+          <input
+            className={`${inputCls} max-w-[220px]`}
+            value={sfdlCode}
+            onChange={(e) => setSfdlCode(e.target.value)}
+            placeholder="Mã loại thu phí (sfdlCode)"
+            aria-label="Mã loại thu phí"
+          />
+          <button
+            type="button"
+            className={btnCls}
+            disabled={busy !== ''}
+            onClick={() =>
+              run('name', async () => {
+                setNameSelected(null);
+                setNames(await fetchYbNames(browserFetch, nameKeyword, sfdlCode));
+              })
+            }
+          >
+            {busy === 'name' ? 'Đang tra…' : 'Tra cứu'}
+          </button>
+        </div>
+        <p className="text-sm text-slate-600">
+          Loại hiện tại: {lxLabelForSfdl(sfdlCode)} (mã 126/00000015/00000016 là
+          Vật tư, còn lại Hạng mục như hệ thống gốc). Hệ thống gốc trả tối đa 50
+          dòng đầu.
+        </p>
+        {names?.nullResult ? <NullNote /> : null}
+        {names && names.rows.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="border-b border-slate-200">
+                  <th className={thCls}>Loại</th>
+                  <th className={thCls}>Tên hạng mục quốc gia</th>
+                  <th className={thCls}>Mã BHYT quốc gia</th>
+                  <th className={thCls}>Quy cách</th>
+                  <th className={thCls}>Đơn vị</th>
+                  <th className={thCls}>Giá trần BHYT</th>
+                  <th className={thCls}>Số đăng ký</th>
+                  <th className={thCls}>Nhà sản xuất</th>
+                  <th className={thCls}>Mã BHYT</th>
+                  <th className={thCls} />
+                </tr>
+              </thead>
+              <tbody>
+                {names.rows.slice(0, RENDER_CAP).map((r) => (
+                  <tr key={r.id} className="border-b border-slate-100">
+                    <td className={tdCls}>{r.lx}</td>
+                    <td className={tdCls}>{r.xmmc}</td>
+                    <td className={tdCls}>{r.gjybdm}</td>
+                    <td className={tdCls}>{r.gg}</td>
+                    <td className={tdCls}>{r.dw}</td>
+                    <td className={tdCls}>{r.ybxj ?? ''}</td>
+                    <td className={tdCls}>{r.pzwh}</td>
+                    <td className={tdCls}>{r.sccj}</td>
+                    <td className={tdCls}>{r.dfybdm}</td>
+                    <td className={tdCls}>
+                      <button
+                        type="button"
+                        className="text-teal-700 underline"
+                        onClick={() => setNameSelected(r)}
+                      >
+                        Chọn
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        {nameSelected ? <FillPreview fill={ybNameFill(nameSelected)} /> : null}
+      </div>
+
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-slate-900">
+          Hệ số giá bán lẻ (TradePricePlus)
+        </h3>
+        <p className="text-sm text-slate-600">
+          Tra hệ số cấu hình trong từ điển hệ thống và xem trước giá bán lẻ =
+          giá bán buôn × hệ số. Form gốc đã bỏ tự động sửa giá bán lẻ nên panel
+          không tự sửa giá bán lẻ của form thuốc.
+        </p>
+        <div className="flex flex-wrap items-end gap-2">
+          <button
+            type="button"
+            className={btnCls}
+            disabled={busy !== ''}
+            onClick={() =>
+              run('coef', async () => {
+                setCoefficient(await fetchTradePricePlus(browserFetch));
+              })
+            }
+          >
+            {busy === 'coef' ? 'Đang tra…' : 'Tra hệ số'}
+          </button>
+          <label className="text-sm text-slate-700">
+            Giá bán buôn xem trước
+            <input
+              className={`${inputCls} mt-1 max-w-[200px]`}
+              value={pfj}
+              onChange={(e) => setPfj(e.target.value)}
+              inputMode="decimal"
+              placeholder="Ví dụ 10000"
+            />
+          </label>
+        </div>
+        {coefficient === null ? (
+          <p className="text-sm text-amber-700">
+            Chưa cấu hình hệ số TradePricePlus trong từ điển hệ thống.
+          </p>
+        ) : null}
+        {coefficient != null ? (
+          <p className="text-sm text-slate-700">
+            Hệ số hiện tại: {coefficient}
+            {preview !== null ? ` — giá bán lẻ xem trước: ${preview}` : ''}
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
