@@ -324,6 +324,126 @@ export const SysDiagnosisFormSchema = z
   })
   .passthrough();
 
+// dot-2378 (partial-fix330, verify371/375): nhóm đồng nhất tiếp
+// theo trong 14 'row' còn lỏng — RehabChargeClassification/
+// RehabChargeItem/ChargeCategory/SysChargeItem GetFormJson, port
+// schema web-base-hosp dot-2364/2368 sau đối chiếu spec trực tiếp
+// (BaseController.RehabProduct.cs: RehabChargeClassification repo
+// FirstOrDefault(OrganizeId==Org && sfflId==key), RehabChargeItem
+// RehabilitationDmnService SQL kf_sfxm.* + sfflName LEFT JOIN
+// kf_sffl WHERE OrganizeId=@Org AND sfxmId=@key ->
+// RehabChargeItemVO; BaseController.Settlement.cs:
+// ChargeCategory/SysChargeItem KeyInt(r) (không khóa -> data
+// null), ScopeOrg="*" đọc entity Base (xt_sfdl_base/
+// xt_sfxm_Base), còn lại entity thường (xt_sfdl/xt_sfxm) — hai
+// cặp trùng hệt field, GetForm = FindEntity(PK) chỉ query PK).
+// Rehab PK string + OrganizeId không trắng (query equality,
+// Org(r) throw khi trắng), CollectionMethod int non-nullable,
+// duration int?, sfflName nullable (join miss); ChargeCategory/
+// SysChargeItem PK int, OrganizeId nullable bảo thủ (FindEntity
+// không lọc org), ParentId/dllb/duration/dwjls/jjcl int?,
+// dj/zfbl decimal non-nullable hữu hạn (cột DB nullable -> null
+// map 0), sn/cxjje decimal?, LastYBUploadTime DateTime?. String
+// còn lại null/trắng thật (nullability cột chưa chứng minh, mẫu
+// dot-2235), CreatorCode/LastModifierCode/zt string (zt '0'/null
+// giữ), CreateTime DateTime non-nullable chuỗi không trắng
+// (Newtonsoft không bỏ null nên mọi property luôn có mặt),
+// LastModifyTime DateTime?, px int? (auditShape web đã gồm px).
+// Record lỏng cũ cho {}/{sfflId:1}/{dlId:"1"}/{zt:1} qua như bản
+// ghi thật; nay typed fail-closed theo action, passthrough field
+// lạ. 10 'row' còn lại giữ BaseRowSchema record lỏng — residual
+// riêng từng nhóm.
+const entityDecimal = z.number().finite();
+
+export const RehabChargeClassificationFormSchema = z
+  .object({
+    sfflId: nonBlankStr,
+    OrganizeId: nonBlankStr,
+    Code: nullableStr,
+    Name: nullableStr,
+    py: nullableStr,
+    ...auditShape,
+  })
+  .passthrough();
+
+export const RehabChargeItemFormSchema = z
+  .object({
+    sfxmId: nonBlankStr,
+    OrganizeId: nonBlankStr,
+    dw: nullableStr,
+    CollectionMethod: entityInt,
+    Code: nullableStr,
+    Name: nullableStr,
+    sfflCode: nullableStr,
+    py: nullableStr,
+    duration: entityInt.nullable(),
+    ...auditShape,
+    sfflName: nullableStr,
+  })
+  .passthrough();
+
+export const ChargeCategoryFormSchema = z
+  .object({
+    dlId: entityInt,
+    dlCode: nullableStr,
+    dlmc: nullableStr,
+    OrganizeId: nullableStr,
+    mzzybz: nullableStr,
+    mzprintreportcode: nullableStr,
+    mzprintbillcode: nullableStr,
+    py: nullableStr,
+    ...auditShape,
+    ParentId: entityInt.nullable(),
+    reportdlcode: nullableStr,
+    dllb: entityInt.nullable(),
+    fjCode: nullableStr,
+    fjmc: nullableStr,
+    sn: entityDecimal.nullable(),
+  })
+  .passthrough();
+
+export const SysChargeItemFormSchema = z
+  .object({
+    sfxmId: entityInt,
+    sfxmCode: nullableStr,
+    sfxmmc: nullableStr,
+    sfdlCode: nullableStr,
+    badlCode: nullableStr,
+    nbdlCode: nullableStr,
+    OrganizeId: nullableStr,
+    py: nullableStr,
+    dw: nullableStr,
+    dj: entityDecimal,
+    flCode: nullableStr,
+    zfbl: entityDecimal,
+    zfxz: nullableStr,
+    mzzybz: nullableStr,
+    ssbz: nullableStr,
+    tsbz: nullableStr,
+    sfbz: nullableStr,
+    ybdm: nullableStr,
+    wjdm: nullableStr,
+    ...auditShape,
+    duration: entityInt.nullable(),
+    bz: nullableStr,
+    dwjls: entityInt.nullable(),
+    jjcl: entityInt.nullable(),
+    zxks: nullableStr,
+    gg: nullableStr,
+    LastYBUploadTime: nullableStr,
+    ssdj: nullableStr,
+    sqlx: nullableStr,
+    ybbz: nullableStr,
+    xnhybdm: nullableStr,
+    gjybdm: nullableStr,
+    cxjje: entityDecimal.nullable(),
+    pzwh: nullableStr,
+    sccj: nullableStr,
+    gjybmc: nullableStr,
+    iswzsame: nullableStr,
+  })
+  .passthrough();
+
 const TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -339,6 +459,10 @@ const TYPED_ROW_SCHEMAS: Record<
   SysTCMSyndrome_GetFormJson: SysTCMSyndromeFormSchema,
   SysGlobalConfig_GetFormJson: SysGlobalConfigFormSchema,
   SysDiagnosis_GetFormJson: SysDiagnosisFormSchema,
+  RehabChargeClassification_GetFormJson: RehabChargeClassificationFormSchema,
+  RehabChargeItem_GetFormJson: RehabChargeItemFormSchema,
+  ChargeCategory_GetFormJson: ChargeCategoryFormSchema,
+  SysChargeItem_GetFormJson: SysChargeItemFormSchema,
 };
 
 /** Schema kind 'row' theo action: action đã đối chiếu spec dùng typed, còn lại record lỏng (residual). */
