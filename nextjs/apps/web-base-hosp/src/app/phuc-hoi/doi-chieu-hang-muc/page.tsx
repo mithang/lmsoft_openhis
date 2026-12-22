@@ -9,13 +9,24 @@ export const dynamic = 'force-dynamic';
  * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
  * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
  * thì không hiện (xem note trên trang nếu có).
+ *
+ * dot-2397 (A180/A182/A183/A185): form đúng Form.cshtml gốc — tên
+ * hạng mục phục hồi/HIS required làm ô chọn (trước hideInForm nên
+ * chỉ gõ mã mù; entity xt_kf_sfxmdz chỉ lưu mã+zt, tên là VO join
+ * nên submitExclude, không gửi tên giả vào entity), floating
+ * selector GetRehabBindSelect
+ * (Code/Name) + GetHisBindSelect (sfxmCode/sfxmmc, nhãn kèm
+ * dj/duration) gõ >=2 ký tự chọn tên điền mã, zt checkbox Hiệu
+ * lực. Cột bảng theo Index gốc: mã/tên phục hồi, mã/tên HIS, đơn
+ * giá, thời lượng, hiệu lực (dj/duration cột join chỉ đọc; list/
+ * form SQL gốc không select zt nên checkbox mặc định 1 như gốc).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đối chiếu hạng mục</h1>
-      <BaseCrudClient config={{ title: "Đối chiếu hạng mục", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đối chiếu hạng mục phục hồi: liên hệ hạng mục phục hồi với hạng mục hệ thống. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RehabChargeItemComparison_GetRehabChargeItemComparisonList', idField: 'sfxmdzId', fields: [{ name: 'kfsfxmName', label: 'Tên hạng mục phục hồi', hideInForm: true }, { name: 'xtsfxmName', label: 'Tên hạng mục hệ thống', hideInForm: true }, { name: 'kfsfxmCode', label: 'Mã phục hồi' , required: true}, { name: 'xtsfxmCode', label: 'Mã hệ thống' , required: true}, { name: 'xtsfxm_duration', label: 'Thời lượng', type: 'number', hideInForm: true }, { name: 'dj', label: 'Đơn giá', type: 'number', step: 'any', hideInForm: true }], formAction: 'RehabChargeItemComparison_GetFormJson', submitAction: 'RehabChargeItemComparison_SubmitForm', deleteAction: 'RehabChargeItemComparison_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Đối chiếu hạng mục", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đối chiếu hạng mục phục hồi: liên hệ hạng mục phục hồi với hạng mục hệ thống. Gõ tên hạng mục (từ 2 ký tự) để chọn từ danh mục gốc và tự điền mã. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RehabChargeItemComparison_GetRehabChargeItemComparisonList', idField: 'sfxmdzId', fields: [{ name: 'kfsfxmCode', label: 'Mã hạng mục phục hồi chức năng', required: true }, { name: 'kfsfxmName', label: 'Tên hạng mục phục hồi chức năng', required: true, lookupAction: 'RehabChargeItemComparison_GetRehabBindSelect', lookupNameField: 'Name', lookupCodeField: 'Code', lookupTargetField: 'kfsfxmCode', submitExclude: true }, { name: 'xtsfxmCode', label: 'HIS Mã hạng mục', required: true }, { name: 'xtsfxmName', label: 'HIS Tên hạng mục', required: true, lookupAction: 'RehabChargeItemComparison_GetHisBindSelect', lookupNameField: 'sfxmmc', lookupCodeField: 'sfxmCode', lookupTargetField: 'xtsfxmCode', lookupExtraFields: ['dj', 'duration'], submitExclude: true }, { name: 'dj', label: 'HIS Đơn giá hạng mục', type: 'number', step: 'any', hideInForm: true }, { name: 'xtsfxm_duration', label: 'HIS Thời lượng hạng mục', type: 'number', hideInForm: true }, { name: 'zt', label: 'Hiệu lực' }], formAction: 'RehabChargeItemComparison_GetFormJson', submitAction: 'RehabChargeItemComparison_SubmitForm', deleteAction: 'RehabChargeItemComparison_DeleteForm' }} />
     </Shell>
   );
 }

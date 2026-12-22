@@ -65,6 +65,16 @@ export interface BaseField {
    * optionsAction (select FK): cột bảng giữ nguyên giá trị gốc,
    * không map nhãn. */
   suggestionsAction?: string;
+  /** dot-2397: floating selector cặp tên->mã gốc (RehabChargeItem
+   * Comparison/Form: gõ tên >=2 ký tự gọi BindSelect keyword, chọn
+   * dòng điền cả tên lẫn mã field đích). Khác suggestionsAction
+   * (nạp một lần, chỉ gợi ý giá trị của chính field): lookup fetch
+   * theo keyword đang gõ và chỉ tự điền mã khi tên khớp duy nhất. */
+  lookupAction?: string;
+  lookupNameField?: string;
+  lookupCodeField?: string;
+  lookupTargetField?: string;
+  lookupExtraFields?: string[];
   /** dot-1726: field dieu kien nhu div_ypsx/div_sfdl/div_kss form goc
    * SysMedicineAuthority/Form (getSelectByLx theo rel_lxcode): chi
    * render + validate required + vao payload khi form[field] ===
@@ -380,6 +390,56 @@ export function liveOptionsFromRows(
     out.push({ value, label });
   }
   return out;
+}
+
+/** dot-2397: cặp tên/mã từ rows BindSelect gốc (Rehab Code/Name,
+ * HIS sfxmCode/sfxmmc + dj/duration hiện ở nhãn gợi ý). Bỏ dòng
+ * thiếu tên/mã hoặc mã object/bool; trùng cặp giữ dòng đầu, trùng
+ * tên khác mã giữ cả hai để applyLookupSelection không đoán. */
+export interface LookupPair { name: string; code: string; label: string }
+export function lookupPairsFromRows(
+  data: unknown,
+  nameField: string,
+  codeField: string,
+  extraFields: string[] = [],
+): LookupPair[] {
+  const rows = Array.isArray(data)
+    ? data
+    : data && typeof data === 'object' && Array.isArray((data as Row).rows)
+      ? ((data as Row).rows as unknown[])
+      : [];
+  const out: LookupPair[] = [];
+  const seen = new Set<string>();
+  for (const r of rows) {
+    if (!r || typeof r !== 'object') continue;
+    const name = identityText((r as Row)[nameField]);
+    const code = identityText((r as Row)[codeField]);
+    if (!name || !code) continue;
+    const key = `${name}\u0000${code}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const extras = extraFields
+      .map((f) => identityText((r as Row)[f]))
+      .filter(Boolean);
+    out.push({ name, code, label: [code, ...extras].join(' · ') });
+  }
+  return out;
+}
+
+/** dot-2397: chọn tên trong datalist -> điền mã đích như
+ * itemdbclickhandler gốc; tên trùng nhiều mã hoặc gõ tay chưa khớp
+ * thì giữ nguyên mã hiện có (không đoán, người dùng sửa mã tay). */
+export function applyLookupSelection(
+  form: Record<string, string>,
+  nameField: string,
+  targetField: string,
+  pairs: LookupPair[],
+  value: string,
+): Record<string, string> {
+  const matches = pairs.filter((p) => p.name === value.trim());
+  return matches.length === 1
+    ? { ...form, [nameField]: value, [targetField]: matches[0].code }
+    : { ...form, [nameField]: value };
 }
 
 /** dot-1383: options cho select dictCode — option rỗng gốc + mục từ điển;
@@ -1210,6 +1270,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [editingId, setEditingId] = useState('');
   // dot-1383: options từ điển theo tên field (chỉ field khai dictCode).
   const [dictOptions, setDictOptions] = useState<Record<string, { value: string; label: string }[]>>({});
+  // dot-2397: gợi ý lookup tên->mã theo field + timer debounce/req
+  // counter chống kết quả keyword cũ về muộn ghi đè gợi ý mới.
+  const [lookupPairs, setLookupPairs] = useState<Record<string, LookupPair[]>>({});
+  const lookupTimerRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const lookupReqRef = useRef<Record<string, number>>({});
   // dot-1462: vị trí nhân viên (staffDutyList) trong form Staff.
   const [dutyOptions, setDutyOptions] = useState<{ id: string; text: string }[]>([]);
   const [dutySelected, setDutySelected] = useState<string[]>([]);
@@ -1579,6 +1644,42 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setForm(init);
     setInitialForm(init);
     loadDuties(id === '—' ? '' : id);
+  }
+
+  // dot-2397: floating selector gốc minlength 2 — gõ đủ 2 ký tự
+  // mới gọi BindSelect với keyword đang gõ (org theo phiên BFF như
+  // OrganizeId form gốc); lỗi tải giữ gợi ý cũ/rỗng, không chặn
+  // gõ tay tên+mã như form gốc.
+  function onLookupChange(f: BaseField, value: string) {
+    const targetField = f.lookupTargetField;
+    if (!f.lookupAction || !targetField) return;
+    setForm((prev) =>
+      prev
+        ? applyLookupSelection(prev, f.name, targetField, lookupPairs[f.name] ?? [], value)
+        : prev,
+    );
+    if (value.trim().length < 2) {
+      setLookupPairs((prev) => (prev[f.name]?.length ? { ...prev, [f.name]: [] } : prev));
+      return;
+    }
+    clearTimeout(lookupTimerRef.current[f.name]);
+    const req = (lookupReqRef.current[f.name] = (lookupReqRef.current[f.name] ?? 0) + 1);
+    lookupTimerRef.current[f.name] = setTimeout(() => {
+      bffGet(f.lookupAction as string, { keyword: value.trim() })
+        .then((data) => {
+          if (lookupReqRef.current[f.name] !== req) return;
+          setLookupPairs((prev) => ({
+            ...prev,
+            [f.name]: lookupPairsFromRows(
+              data,
+              f.lookupNameField ?? 'Name',
+              f.lookupCodeField ?? 'Code',
+              f.lookupExtraFields ?? [],
+            ),
+          }));
+        })
+        .catch(() => {});
+    }, 300);
   }
 
   async function submitForm() {
@@ -2524,13 +2625,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <>
                   <input
                     className={inputCls}
-                    list={f.suggestionsAction ? `${datalistIdPrefix}-${f.name}` : undefined}
+                    list={f.suggestionsAction || f.lookupAction ? `${datalistIdPrefix}-${f.name}` : undefined}
                     type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
                     min={f.type === 'number' ? 0 : undefined}
                     step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                    onChange={(e) =>
+                      f.lookupAction
+                        ? onLookupChange(f, e.target.value)
+                        : setForm({ ...form, [f.name]: e.target.value })
+                    }
                     onBlur={
                       f.identityBlur
                         ? (e) => {
@@ -2545,6 +2650,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <datalist id={`${datalistIdPrefix}-${f.name}`}>
                       {(dictOptions[f.name] ?? []).map((o) => (
                         <option key={o.value} value={o.value} label={o.label} />
+                      ))}
+                    </datalist>
+                  ) : f.lookupAction ? (
+                    <datalist id={`${datalistIdPrefix}-${f.name}`}>
+                      {(lookupPairs[f.name] ?? []).map((o) => (
+                        <option key={`${o.name}-${o.code}`} value={o.name} label={o.label} />
                       ))}
                     </datalist>
                   ) : null}
