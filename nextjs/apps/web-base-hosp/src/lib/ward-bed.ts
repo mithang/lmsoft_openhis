@@ -222,5 +222,17 @@ export async function getInHosPatients(organizeId: string): Promise<InHosPatient
   if (env.code !== SettApiCode.OK) {
     throw new SettApiError(env.code, typeof env.msg === 'string' && env.msg.trim() ? env.msg.trim() : `Sett.API trả mã ${env.code}`);
   }
-  return z.array(InHosPatientRowSchema).parse(env.data ?? []);
+  // dot-2389: PatientAnonService.InHosPatientQuery (cs:97-99) chi
+  // Ok(rows) khi rows.Count > 0; 0 dong la Fail 40004 (route tra
+  // rong trung thuc found:false). SUCCESS + data null/thieu/[]/
+  // khong-mang la payload lech spec — truoc day `env.data ?? []`
+  // nuot thanh rong gia 200 found:false, che loi upstream. Nem
+  // SettApiError ERROR (khong phai 40004) de route tra 502.
+  if (!Array.isArray(env.data) || env.data.length === 0) {
+    throw new SettApiError(
+      SettApiCode.ERROR,
+      'Dữ liệu bệnh nhân nội trú không hợp lệ: SUCCESS phải trả danh sách không rỗng (0 dòng là mã 40004)',
+    );
+  }
+  return z.array(InHosPatientRowSchema).parse(env.data);
 }
