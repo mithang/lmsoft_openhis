@@ -220,17 +220,21 @@ const nonBlankStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'chuỗi không được để trống');
 
+const auditShape = {
+  CreatorCode: nullableStr,
+  CreateTime: nonBlankStr,
+  LastModifyTime: nullableStr,
+  LastModifierCode: nullableStr,
+  zt: nullableStr,
+  px: entityInt.nullable(),
+};
+
 function intPkDictSchema(pk: string, code: string, name: string, extra: string[]) {
   const shape: Record<string, z.ZodTypeAny> = {
     [pk]: entityInt,
     [code]: nullableStr,
     [name]: nullableStr,
-    CreatorCode: nullableStr,
-    CreateTime: nonBlankStr,
-    LastModifyTime: nullableStr,
-    LastModifierCode: nullableStr,
-    zt: nullableStr,
-    px: entityInt.nullable(),
+    ...auditShape,
   };
   for (const field of extra) shape[field] = nullableStr;
   return z.object(shape).passthrough();
@@ -259,6 +263,67 @@ export const SysMedicineStorageIOModeFormSchema = intPkDictSchema(
   ['crkbz'],
 );
 
+// dot-2377 (partial-fix329, verify369/370): nhóm đồng nhất tiếp
+// theo trong 17 'row' còn lỏng — SysDiagnosis/SysGlobalConfig/
+// SysTCMSyndrome GetFormJson, port schema web-base-hosp dot-2365
+// sau đối chiếu spec trực tiếp (BaseController.Catalog.cs:
+// SysTCMSyndrome/SysDiagnosis FindEntity(KeyInt(r)),
+// SysGlobalConfig GetForm(Key(r)) = FindEntity(Id); không khóa/
+// không thấy -> data null giữ nguyên). RepositoryBase.FindEntity
+// chỉ query PK, không lọc OrganizeId nên OrganizeId TCM/Diagnosis
+// giữ nullable bảo thủ ('*'/legacy). Entity Domain: PK int
+// (zhId/zdId), Id GlobalConfig string không trắng (P(r) trim, bỏ
+// khóa trắng, query equality), string còn lại null/trắng thật
+// (nullability cột chưa chứng minh, mẫu dot-2235),
+// CreatorCode/LastModifierCode/zt string (zt '0'/null giữ),
+// CreateTime DateTime non-nullable chuỗi không trắng (Newtonsoft
+// không bỏ null nên mọi property luôn có mặt), LastModifyTime
+// DateTime?, px int?. Record lỏng cũ cho {}/{zhId:"7"}/{zt:1} qua
+// như bản ghi thật. 14 'row' còn lại giữ BaseRowSchema record
+// lỏng — residual riêng từng nhóm.
+export const SysTCMSyndromeFormSchema = z
+  .object({
+    zhId: entityInt,
+    OrganizeId: nullableStr,
+    zhCode: nullableStr,
+    zhmc: nullableStr,
+    py: nullableStr,
+    wb: nullableStr,
+    ...auditShape,
+  })
+  .passthrough();
+
+export const SysGlobalConfigFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    Value: nullableStr,
+    Memo: nullableStr,
+    ...auditShape,
+  })
+  .passthrough();
+
+export const SysDiagnosisFormSchema = z
+  .object({
+    zdId: entityInt,
+    OrganizeId: nullableStr,
+    zdCode: nullableStr,
+    zdmc: nullableStr,
+    icd10: nullableStr,
+    icd10fjm: nullableStr,
+    py: nullableStr,
+    wb: nullableStr,
+    ...auditShape,
+    zdlx: nullableStr,
+    ybnhlx: nullableStr,
+    gjybdm: nullableStr,
+    zdCode_yb: nullableStr,
+    zdmc_yb: nullableStr,
+    mxb: nullableStr,
+  })
+  .passthrough();
+
 const TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -271,6 +336,9 @@ const TYPED_ROW_SCHEMAS: Record<
   SysMedicineUnit_GetFormJson: SysMedicineUnitFormSchema,
   SysMedicineClassification_GetFormJson: SysMedicineClassificationFormSchema,
   SysMedicineStorageIOMode_GetFormJson: SysMedicineStorageIOModeFormSchema,
+  SysTCMSyndrome_GetFormJson: SysTCMSyndromeFormSchema,
+  SysGlobalConfig_GetFormJson: SysGlobalConfigFormSchema,
+  SysDiagnosis_GetFormJson: SysDiagnosisFormSchema,
 };
 
 /** Schema kind 'row' theo action: action đã đối chiếu spec dùng typed, còn lại record lỏng (residual). */
