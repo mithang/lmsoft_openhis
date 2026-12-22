@@ -45,7 +45,8 @@ import { baseApiAppId, baseApiUrl } from './env';
 import { md5 } from './md5';
 
 // dot-2286 (verify278 partial-fix238, mẫu web dot-2226/2236-2242):
-// BaseApiRowsSchema (dot-2115) + baseApiTypedRows (dot-2117) còn lọc
+// Schema rows record lỏng cũ (dot-2115) + baseApiTypedRows
+// (dot-2117) còn lọc
 // dòng rác lặng — payload lệch spec thành danh sách thiếu dòng giả
 // thành công ở probe menu/org/depart (connection.ts runProbe báo
 // "ok") và danh sách thuốc (trang chủ/thuoc). Đối chiếu spec .NET
@@ -77,7 +78,19 @@ import { md5 } from './md5';
 // (runProbe -> blocked/error, useQuery -> trạng thái lỗi). Rỗng
 // thật [] và guard field nullable cũ của rowSchema giữ nguyên,
 // không siết tầng field ngoài rowSchema hiện có.
-export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));
+// dot-2386 (verify383 partial-fix338): export record lỏng còn sót
+// từ dot-2115 đã gỡ hẳn — đối chiếu spec .NET trực tiếp cả 7
+// đường postBaseChecked trong file này đều dùng schema typed
+// riêng theo endpoint (CheckPwd SysUserVSchema,
+// GetMediUsageList DrugUsageRowsSchema,
+// GetDrugFormulationUsageList
+// DrugFormulationUsageRowsSchema, GetMenuList
+// BaseApiMenuRowsSchema typed dot-2335, OrgList
+// SysOrgVoRowsSchema + GetsysDepartList
+// SysDepartmentRowsSchema dot-2334, GetSysUserPage
+// SysUserSvcPageSchema dot-2284) và không app/src nào import
+// export đó; giữ lại chỉ là bề mặt tái dùng record lỏng (dòng {}
+// lọt) cho caller tương lai.
 
 // dot-2286: riêng menu Data=null+SUCCESS là rỗng thật theo spec
 // trên -> null thành [], dòng rác vẫn fail-closed.
@@ -133,7 +146,7 @@ export const DrugFormulationUsageRowsSchema = baseApiTypedRows(DrugFormulationUs
 
 // dot-2334 (verify326 partial-fix286, đóng residual verify325;
 // mẫu web svc dot-2313..2333): probeOrgList/probeDepartList còn
-// BaseApiRowsSchema record lỏng — dòng {}/thiếu/trắng/sai kiểu
+// record lỏng cũ — dòng {}/thiếu/trắng/sai kiểu
 // lọt thành probe "ok" giả ở connection.ts runProbe (lỗi schema
 // -> blocked/error tường minh, đường 401 JWT-gated không đổi).
 // Spec .NET trực tiếp:
@@ -201,7 +214,7 @@ export const SysDepartmentRowsSchema = baseApiTypedRows(
 
 // dot-2284 (verify276 partial-fix236, mẫu web-or dot-2261..
 // web-base-web dot-2276): probeSysUserPage còn
-// rows nullable/optional (BaseApiRowsSchema) + lọc dòng rác lặng
+// rows nullable/optional (record lỏng cũ) + lọc dòng rác lặng
 // nên rows=null/thiếu/dòng {} thành probe "ok" giả ở
 // connection.ts (runProbe bắt lỗi -> blocked/error tường minh,
 // đường 401 JWT-gated không đổi). Spec .NET trực tiếp:
