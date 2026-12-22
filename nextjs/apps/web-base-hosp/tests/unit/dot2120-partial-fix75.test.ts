@@ -38,12 +38,14 @@ const ROW_SCHEMAS: Array<Parameters<typeof typedRows>[0]> = [
 ];
 describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)', () => {
   it('dong rac fail-closed, dong that giu, nullable notice giu null', () => {
-    expect(typedRows(SupplierSchema).parse([
-      { gysCode: 'NCC1', gysmc: 'Nha cung cap' },
-    ])).toEqual([expect.objectContaining({ gysCode: 'NCC1' })]);
+    // dot-2387: dong NCC phai du 4 key spec (gysId int PK, con lai string|null).
+    const supplierRow = { gysId: 3526, gysCode: 'NCC1', gysmc: 'Nha cung cap', py: 'ncc' };
+    expect(typedRows(SupplierSchema).parse([supplierRow]))
+      .toEqual([expect.objectContaining({ gysId: '3526', gysCode: 'NCC1' })]);
+    expect(typedRows(SupplierSchema).safeParse([{}]).success).toBe(false);
     for (const bad of [null, 5, 'x', [1]]) {
       expect(typedRows(SupplierSchema).safeParse([
-        { gysCode: 'NCC1' }, bad,
+        supplierRow, bad,
       ]).success, String(bad)).toBe(false);
     }
     const notice = typedRows(NoticeGroupSchema).nullable();
@@ -128,7 +130,9 @@ describe('dot-2120 web-base-hosp typed rows guard ngoai BaseAPI (partial-fix75)'
         // dot-2265: Medicine/ChargeItem có field required đã siết.
         schema === MedicineSchema || schema === ChargeItemSchema ||
         // dot-2360: DutyStaff staffName/staffGh/ks/ksmc NOT NULL.
-        schema === DutyStaffSchema
+        schema === DutyStaffSchema ||
+        // dot-2387: Supplier đủ 4 key spec, gysId int PK non-nullable.
+        schema === SupplierSchema
       ) {
         expect(rows.safeParse([{}]).success).toBe(false);
       } else {

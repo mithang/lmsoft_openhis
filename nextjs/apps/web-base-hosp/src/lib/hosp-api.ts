@@ -68,13 +68,28 @@ const nullableStr = z
  * gốc tiếng Trung chưa dịch — UI hiển thị nguyên văn + gắn nhãn, không tự dịch.
  * API chỉ trả 4 field này: KHÔNG có liên hệ/địa chỉ/điện thoại, KHÔNG có
  * danh sách thuốc theo NCC.
+ * dot-2387 (partial-fix339, verify384): spec .NET trực tiếp
+ * MedicineSupplierController.Query ToList() + FilterObjectProperty
+ * (includeProps gysId/gysCode/gysmc/py) — ApiControllerBase luôn emit
+ * đủ 4 key mỗi dòng (BFF không gửi ResponseColumns), Newtonsoft không
+ * bỏ null; SysMedicineSupplierEntity gysId int PK non-nullable,
+ * gysCode/gysmc/py string (null thật khi cột NULL). Schema cũ
+ * all-optional nullableStr cho {}/thiếu key/sai kiểu lọt thành dòng
+ * NCC giả đếm vào total phân trang; nay typed fail-closed như
+ * MedicineSupplierFormSchema dot-2369 (gysId int→chuỗi giữ output cũ,
+ * kể cả 0), passthrough field lạ, [] rỗng thật giữ nguyên.
  */
 export const SupplierSchema = z
   .object({
-    gysId: nullableStr,
-    gysCode: nullableStr,
-    gysmc: nullableStr,
-    py: nullableStr,
+    gysId: z
+      .number()
+      .int()
+      .min(-2147483648)
+      .max(2147483647)
+      .transform((v) => String(v)),
+    gysCode: z.string().nullable(),
+    gysmc: z.string().nullable(),
+    py: z.string().nullable(),
   })
   .passthrough();
 export type Supplier = z.infer<typeof SupplierSchema>;
