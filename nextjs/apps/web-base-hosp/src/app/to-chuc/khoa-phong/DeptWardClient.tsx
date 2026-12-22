@@ -1,0 +1,268 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  fetchDepartments,
+  fetchDeptWards,
+  needsClearConfirm,
+  saveDeptWards,
+  type DeptOption,
+  type DeptWardFetch,
+  type WardOption,
+} from './dept-ward';
+
+/**
+ * dot-2392 (A058/A060/A062): "Thông tin khu bệnh" của khoa — bản Next của
+ * modal WardInfo gốc (Department/Index btn_wards -> WardInfo.cshtml):
+ * chọn 1 khoa, checkbox các khu bệnh hiệu lực của tổ chức với trạng thái
+ * đang liên kết (GetWardInfo checkstate>0), bấm lưu mới ghi
+ * UpdateDeptWard {keyValue, wardList csv} qua BFF /api/base; bỏ chọn hết
+ * = xóa hết liên kết như gốc (có hỏi xác nhận). Chưa nạp thành công /
+ * nạp lỗi / danh sách khu rỗng (gốc trả [] cả khi khoa sai lẫn khi tổ
+ * chức chưa có khu) thì khóa nút lưu, không lưu mù từ trạng thái thiếu.
+ */
+
+const browserFetch: DeptWardFetch = (input, init) => fetch(input, init);
+
+type WardState =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'loaded'; options: WardOption[]; initial: string[] };
+
+function errText(e: unknown): string {
+  return e instanceof Error && e.message ? e.message : 'Không gọi được API gốc';
+}
+
+export function DeptWardClient() {
+  const [depts, setDepts] = useState<DeptOption[] | null>(null);
+  const [deptError, setDeptError] = useState('');
+  const [deptId, setDeptId] = useState('');
+  const [ward, setWard] = useState<WardState>({ kind: 'idle' });
+  const [selected, setSelected] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const requestRef = useRef(0);
+
+  const loadDepts = useCallback(async () => {
+    setDeptError('');
+    try {
+      setDepts(await fetchDepartments(browserFetch));
+    } catch (e) {
+      setDepts(null);
+      setDeptError(errText(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDepts();
+  }, [loadDepts]);
+
+  const loadWards = useCallback(async (id: string) => {
+    const token = ++requestRef.current;
+    setWard({ kind: 'loading' });
+    setSelected([]);
+    setMessage('');
+    setSaveError('');
+    try {
+      const data = await fetchDeptWards(browserFetch, id);
+      if (requestRef.current !== token) return;
+      setWard({ kind: 'loaded', options: data.options, initial: data.selected });
+      setSelected(data.selected);
+    } catch (e) {
+      if (requestRef.current !== token) return;
+      setWard({ kind: 'error', message: errText(e) });
+    }
+  }, []);
+
+  const onDeptChange = (id: string) => {
+    setDeptId(id);
+    if (!id) {
+      requestRef.current += 1;
+      setWard({ kind: 'idle' });
+      setSelected([]);
+      setMessage('');
+      setSaveError('');
+      return;
+    }
+    void loadWards(id);
+  };
+
+  const toggle = (code: string, checked: boolean) => {
+    setSelected((prev) =>
+      checked ? [...prev.filter((c) => c !== code), code] : prev.filter((c) => c !== code),
+    );
+    setMessage('');
+    setSaveError('');
+  };
+
+  const canSave =
+    ward.kind === 'loaded' && ward.options.length > 0 && deptId !== '' && !saving;
+
+  const onSave = async () => {
+    if (ward.kind !== 'loaded' || !canSave) return;
+    if (
+      needsClearConfirm(ward.initial, selected) &&
+      !window.confirm(
+        'Bỏ chọn hết sẽ xóa toàn bộ liên kết khu bệnh của khoa này. Tiếp tục lưu?',
+      )
+    ) {
+      return;
+    }
+    const token = ++requestRef.current;
+    setSaving(true);
+    setMessage('');
+    setSaveError('');
+    try {
+      await saveDeptWards(browserFetch, deptId, ward.options, selected);
+    } catch (e) {
+      if (requestRef.current === token) setSaveError(errText(e));
+      setSaving(false);
+      return;
+    }
+    // Lưu xong nạp lại GetWardInfo để hiện đúng trạng thái đã ghi.
+    try {
+      const fresh = await fetchDeptWards(browserFetch, deptId);
+      if (requestRef.current !== token) return;
+      setWard({ kind: 'loaded', options: fresh.options, initial: fresh.selected });
+      setSelected(fresh.selected);
+      setMessage('Thao tác thành công.');
+    } catch (e) {
+      if (requestRef.current !== token) return;
+      setWard({
+        kind: 'error',
+        message: `Đã lưu liên kết nhưng tải lại trạng thái thất bại: ${errText(e)}`,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section
+      aria-labelledby="dept-ward-heading"
+      className="mt-6 rounded-md border border-slate-200 bg-white p-4"
+    >
+      <h2 id="dept-ward-heading" className="text-lg font-semibold text-slate-900">
+        Thông tin khu bệnh
+      </h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Liên kết khoa với các khu bệnh của tổ chức, đúng thao tác gốc: chọn khoa,
+        tích các khu bệnh thuộc khoa rồi lưu. Bỏ tích hết và lưu sẽ xóa toàn bộ
+        liên kết của khoa.
+      </p>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <label htmlFor="dept-ward-dept" className="text-sm font-medium text-slate-700">
+          Khoa / Phòng
+        </label>
+        <select
+          id="dept-ward-dept"
+          data-testid="dept-ward-dept"
+          value={deptId}
+          disabled={depts === null || saving}
+          onChange={(e) => onDeptChange(e.target.value)}
+          className="min-w-64 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+        >
+          <option value="">Vui lòng chọn một bản ghi</option>
+          {(depts ?? []).map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
+        {depts === null && !deptError ? (
+          <span className="text-sm text-slate-600">Đang tải danh sách khoa…</span>
+        ) : null}
+      </div>
+
+      {deptError ? (
+        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+          <p className="text-sm text-red-700">
+            Không tải được danh sách khoa: {deptError}
+          </p>
+          <button
+            type="button"
+            onClick={() => void loadDepts()}
+            className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
+          >
+            Tải lại
+          </button>
+        </div>
+      ) : null}
+
+      {ward.kind === 'loading' ? (
+        <p data-testid="dept-ward-loading" className="mt-4 text-sm text-slate-600">
+          Đang tải khu bệnh của khoa…
+        </p>
+      ) : null}
+
+      {ward.kind === 'error' ? (
+        <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3">
+          <p className="text-sm text-red-700">
+            Không tải được khu bệnh của khoa: {ward.message}
+          </p>
+          <button
+            type="button"
+            disabled={!deptId || saving}
+            onClick={() => void loadWards(deptId)}
+            className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 disabled:bg-slate-400"
+          >
+            Tải lại
+          </button>
+        </div>
+      ) : null}
+
+      {ward.kind === 'loaded' ? (
+        ward.options.length === 0 ? (
+          <p data-testid="dept-ward-empty" className="mt-4 text-sm text-slate-600">
+            Không có khu bệnh hiệu lực nào để liên kết với khoa này (hệ thống gốc
+            trả danh sách rỗng). Chưa thể lưu từ trạng thái này.
+          </p>
+        ) : (
+          <fieldset className="mt-4">
+            <legend className="text-sm font-medium text-slate-700">
+              Khu bệnh liên kết ({selected.length}/{ward.options.length} đã chọn)
+            </legend>
+            <div className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
+              <ul className="space-y-2">
+                {ward.options.map((o) => (
+                  <li key={o.code}>
+                    <label className="flex items-center gap-2 text-sm text-slate-900">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(o.code)}
+                        disabled={saving}
+                        onChange={(e) => toggle(o.code, e.target.checked)}
+                        className="h-4 w-4"
+                      />
+                      <span>{o.name}</span>
+                      <span className="font-mono text-xs text-slate-500">{o.code}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </fieldset>
+        )
+      ) : null}
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          data-testid="dept-ward-save"
+          disabled={!canSave}
+          onClick={() => void onSave()}
+          className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
+        >
+          {saving ? 'Đang lưu…' : 'Lưu liên kết khu bệnh'}
+        </button>
+        <span aria-live="polite" className="text-sm">
+          {message ? <span className="text-green-700">{message}</span> : null}
+          {saveError ? <span className="text-red-700">{saveError}</span> : null}
+        </span>
+      </div>
+    </section>
+  );
+}
