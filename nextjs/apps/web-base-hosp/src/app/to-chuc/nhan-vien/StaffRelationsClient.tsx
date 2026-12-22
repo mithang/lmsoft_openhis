@@ -222,7 +222,7 @@ function RelationSection({
 
 export function StaffRelationsClient() {
   const [staffList, setStaffList] = useState<StaffOption[] | null>(null);
-  const [total, setTotal] = useState(0);
+  const [records, setRecords] = useState(0);
   const [listError, setListError] = useState('');
   const [keyword, setKeyword] = useState('');
   const [staffId, setStaffId] = useState('');
@@ -235,7 +235,7 @@ export function StaffRelationsClient() {
       const data = await fetchStaffOptions(browserFetch, kw);
       if (requestRef.current !== token) return;
       setStaffList(data.options);
-      setTotal(data.total);
+      setRecords(data.records);
       setStaffId((prev) =>
         data.options.some((s) => s.id === prev) ? prev : '',
       );
@@ -322,9 +322,9 @@ export function StaffRelationsClient() {
         ) : null}
       </div>
 
-      {staffList !== null && total > staffList.length ? (
+      {staffList !== null && records > staffList.length ? (
         <p className="mt-2 text-sm text-amber-800">
-          Danh sách hiện {staffList.length}/{total} nhân viên — dùng ô tìm kiếm để
+          Danh sách hiện {staffList.length}/{records} nhân viên — dùng ô tìm kiếm để
           thu hẹp.
         </p>
       ) : null}

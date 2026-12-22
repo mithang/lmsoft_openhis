@@ -178,27 +178,41 @@ export function selectionFromRows(
 }
 
 /**
- * Paged Staff_GetGridJson {rows,total} -> option chọn nhân viên.
- * Dòng thiếu Id hoặc total hỏng thì ném (chọn nhầm nhân viên sẽ ghi
- * quan hệ sai người); tên trống hiện theo gh/Id như lưới gốc vẫn
- * chọn được dòng đó. Trùng Id giữ dòng đầu.
+ * Paged Staff_GetGridJson {rows,total,page,records} -> option chọn
+ * nhân viên. Đúng spec HOSP.API Paged() / Pagination gốc
+ * (dot-2408, verify386): records = tổng số bản ghi, total = tổng
+ * số trang (ceil(records/rows)), records=0 <=> total=0 — demo 14
+ * nhân viên rows=500 trả total=1, records=14, đọc total như tổng
+ * bản ghi sẽ ném MALFORMED và khóa select rỗng. Cùng kiểm tra
+ * BasePagedSchema (lib/base-api): records/total nguyên an toàn
+ * >= 0, page nguyên >= 1, records >= rows.length; thiếu/chuỗi/lẻ/
+ * âm đều ném (chọn nhầm nhân viên sẽ ghi quan hệ sai người). Tên
+ * trống hiện theo gh/Id như lưới gốc vẫn chọn được dòng đó. Trùng
+ * Id giữ dòng đầu. Trả records (không phải total trang) để UI cảnh
+ * báo danh sách bị cắt ở 500 dòng đầu.
  */
 export function staffOptionsFromPaged(data: unknown): {
   options: StaffOption[];
-  total: number;
+  records: number;
 } {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error(MALFORMED);
   }
   const d = data as Record<string, unknown>;
   if (!Array.isArray(d.rows)) throw new Error(MALFORMED);
-  const total =
-    typeof d.total === 'number' && Number.isInteger(d.total) && d.total >= 0
-      ? d.total
-      : typeof d.total === 'string' && /^\d+$/.test(d.total.trim())
-        ? Number(d.total.trim())
-        : null;
-  if (total === null || total < d.rows.length) throw new Error(MALFORMED);
+  const isCount = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  if (
+    !isCount(d.records) ||
+    !isCount(d.total) ||
+    !isCount(d.page) ||
+    d.page < 1 ||
+    d.records < d.rows.length ||
+    (d.records === 0) !== (d.total === 0)
+  ) {
+    throw new Error(MALFORMED);
+  }
+  const records = d.records;
   const options: StaffOption[] = [];
   const seen = new Set<string>();
   for (const row of d.rows) {
@@ -219,7 +233,7 @@ export function staffOptionsFromPaged(data: unknown): {
       departmentName: identityText(r.DepartmentName),
     });
   }
-  return { options, total };
+  return { options, records };
 }
 
 /**
@@ -273,7 +287,7 @@ async function bffData(
 export async function fetchStaffOptions(
   fetchFn: StaffRelationsFetch,
   keyword = '',
-): Promise<{ options: StaffOption[]; total: number }> {
+): Promise<{ options: StaffOption[]; records: number }> {
   const qs = new URLSearchParams({
     action: 'Staff_GetGridJson',
     page: '1',
