@@ -1,7 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { DEMO_ORGANIZE_ID, getChargeItemPage, parsePageParams } from '@/lib/manage-api';
+import { getChargeItemPage, parsePageParams } from '@/lib/manage-api';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/danh-muc/thu-phi — hạng mục thu phí THẬT qua WebAPI.Manage 8016
@@ -27,7 +28,8 @@ export async function GET(req: NextRequest) {
     );
   }
   try {
-    const organizeId = operator.topOrganizeId?.trim() ? operator.topOrganizeId : DEMO_ORGANIZE_ID;
+    const organizeId = sessionOrganizeId(operator);
+    if (!organizeId) return organizeIdMissingResponse();
     const page = await getChargeItemPage(organizeId, {
       keyword: req.nextUrl.searchParams.get('keyword') ?? '',
       categoryCode: req.nextUrl.searchParams.get('category') ?? '',

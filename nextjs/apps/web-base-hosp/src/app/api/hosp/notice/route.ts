@@ -1,7 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
-import { DEMO_ORGANIZE_ID, sendNoticeToUser } from '@/lib/hosp-api';
+import { sendNoticeToUser } from '@/lib/hosp-api';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * /api/hosp/notice — thông báo đẩy qua HOSP.API 5333 (dot-160).
@@ -47,7 +48,8 @@ export async function POST(req: NextRequest) {
     );
   }
   try {
-    const orgId = operator.topOrganizeId || operator.organizeId || DEMO_ORGANIZE_ID;
+    const orgId = sessionOrganizeId(operator);
+    if (!orgId) return organizeIdMissingResponse();
     const sent = await sendNoticeToUser(orgId, user, message, msgid || undefined);
     return NextResponse.json({ ok: true, data: { user, message: sent } });
   } catch (e) {

@@ -2,6 +2,7 @@ import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
 import { NoticeSendForm } from '@/components/NoticeSendForm';
 import { NoticeCenter } from '@/components/NoticeCenter';
+import { NoticeRealtime } from '@/components/NoticeRealtime';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,7 @@ export const dynamic = 'force-dynamic';
  * (GetNoticeGroup 3 nhóm AppId MRQC, NoticeQuery hộp tin rỗng 40004 —
  * probe-gate 2026-12-14). Gửi thông báo thật qua HOSP.API 5333
  * api/notice/sendNoticeToUser bằng token dịch vụ svc-nextjs (dot-160).
+ * dot-2405 D5: nhận đẩy realtime qua NoticeHub SignalR Core (NoticeRealtime).
  */
 export default async function NoticePage() {
   const operator = await requireOperator();
@@ -22,6 +24,7 @@ export default async function NoticePage() {
         <strong>{operator.userCode ?? operator.userName ?? ''}</strong>.
       </p>
       <NoticeCenter />
+      <NoticeRealtime />
       <NoticeSendForm />
     </Shell>
   );

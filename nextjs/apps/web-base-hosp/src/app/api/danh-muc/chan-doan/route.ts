@@ -4,11 +4,11 @@ import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { intParamOf } from '@/lib/int-param';
 import {
-  DEMO_ORGANIZE_ID,
   filterDiagnoseByKeyword,
   getCachedHisDiagnose,
   paginateDiagnose,
 } from '@/lib/manage-api';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/danh-muc/chan-doan?keyword=&page=&pageSize= — danh mục chẩn đoán
@@ -41,7 +41,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
   }
   try {
-    const organizeId = operator.topOrganizeId?.trim() ? operator.topOrganizeId : DEMO_ORGANIZE_ID;
+    const organizeId = sessionOrganizeId(operator);
+    if (!organizeId) return organizeIdMissingResponse();
     const rows = await getCachedHisDiagnose(organizeId);
     const filtered = filterDiagnoseByKeyword(rows, parsed.data.keyword ?? '');
     const page = paginateDiagnose(filtered, parsed.data.page, parsed.data.pageSize);

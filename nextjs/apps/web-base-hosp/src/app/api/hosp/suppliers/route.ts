@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { intParamOf } from '@/lib/int-param';
-import { DEMO_ORGANIZE_ID, getSuppliers, paginateSuppliers } from '@/lib/hosp-api';
+import { getSuppliers, paginateSuppliers } from '@/lib/hosp-api';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/hosp/suppliers?keyword=&page=&pageSize= — danh sách nhà cung cấp thuốc (dot-77 #70).
@@ -35,10 +36,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Tham số phân trang không hợp lệ' }, { status: 400 });
   }
   try {
-    const all = await getSuppliers(
-      parsed.data.keyword,
-      operator.topOrganizeId ?? DEMO_ORGANIZE_ID,
-    );
+    const organizeId = sessionOrganizeId(operator);
+    if (!organizeId) return organizeIdMissingResponse();
+    const all = await getSuppliers(parsed.data.keyword, organizeId);
     const page = paginateSuppliers(all, parsed.data.page, parsed.data.pageSize);
     return NextResponse.json({
       ok: true,

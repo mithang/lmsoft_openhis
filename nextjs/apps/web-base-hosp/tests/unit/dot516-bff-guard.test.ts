@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { baseBffGet, baseBffPost, baseContextFromSession, DEMO_ORGANIZE_ID } from '@/lib/base-bff';
+import { baseBffGet, baseBffPost, baseContextFromSession } from '@/lib/base-bff';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
 import {
   clearSessionCookieHeader,
@@ -79,8 +79,8 @@ function reqWithSession(
 describe('dot516 quét tĩnh mọi BFF route', () => {
   const routes = listRoutes(apiRoot);
 
-  it('đúng 35 route (38 trừ 3 route 503 chết prune dot-1998), miễn trừ đúng login/logout/sso-adopt/health', () => {
-    expect(routes).toHaveLength(35);
+  it('đúng 36 route (35 + doi-mat-khau dot-2396; 38 trừ 3 route 503 chết prune dot-1998), miễn trừ đúng login/logout/sso-adopt/health', () => {
+    expect(routes).toHaveLength(36);
     for (const exempt of EXEMPT) expect(routes).toContain(exempt);
     // dot-1998 prune có chủ đích, không được hồi sinh route 503 chết.
     for (const pruned of ['clients-data/route.ts', 'hosp/organize/route.ts', 'hosp/staff/route.ts']) {
@@ -90,7 +90,7 @@ describe('dot516 quét tĩnh mọi BFF route', () => {
 
   it('mọi route không miễn trừ đều có session guard + đường 401', () => {
     const guardRe =
-      /(getSession|getCatalogOperator|getUsersOperator|getStaffOperator)\(|baseBff(Get|Post)/;
+      /(getSession|getCatalogOperator|getUsersOperator|getStaffOperator|baseContextFromSession)\(|baseBff(Get|Post)/;
     for (const route of routes) {
       if (EXEMPT.has(route)) continue;
       const src = readFileSync(join(apiRoot, route), 'utf8');
@@ -105,7 +105,7 @@ describe('dot516 quét tĩnh mọi BFF route', () => {
 
   it('guard đứng trước mọi parse tham số/body/params trong từng route', () => {
     const guardRe =
-      /(getSession|getCatalogOperator|getUsersOperator|getStaffOperator)\(|baseBff(Get|Post)/;
+      /(getSession|getCatalogOperator|getUsersOperator|getStaffOperator|baseContextFromSession)\(|baseBff(Get|Post)/;
     const parseRe =
       /req\.json\(|searchParams|await params|safeParse\(|parsePageParams\(|parseDictionaryQuery\(/;
     for (const route of routes) {
@@ -307,7 +307,7 @@ describe('dot516 /api/base 401 thắng allowlist/parse', () => {
     expect(str.status).toBe(400);
   });
 
-  it('baseContextFromSession: identity/org từ session, fallback org demo', () => {
+  it('baseContextFromSession: identity/org từ session, thiếu org fail-closed (dot-2405 D3)', () => {
     expect(baseContextFromSession(new NextRequest('http://127.0.0.1:3533/api/base'))).toBeNull();
     const ctx = baseContextFromSession(reqWithSession('/api/base'));
     expect(ctx?.identity).toEqual({ userCode: '000000', userName: 'Quan tri vien' });
@@ -319,6 +319,6 @@ describe('dot516 /api/base 401 thắng allowlist/parse', () => {
         headers: { cookie: `${SESSION_COOKIE}=${id}` },
       }),
     );
-    expect(fallback?.organizeId).toBe(DEMO_ORGANIZE_ID);
+    expect(fallback).toBeNull(); // dot-2405: không fallback org demo
   });
 });

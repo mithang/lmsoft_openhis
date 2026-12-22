@@ -1,6 +1,6 @@
 import type { OperatorModel } from '@his-next/shared-types';
 import { callBase, identityFromOperator } from './base-api';
-import { DEMO_ORGANIZE_ID } from './base-bff';
+import { sessionOrganizeId } from './org-scope';
 
 /**
  * Số lượng người khám 12 tháng (Home/GetVisitNum) — dot-161.
@@ -75,18 +75,20 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
 /**
  * OrganizeId gửi backend = cơ sở của operator (gốc: opr.OrganizeId), không
  * phải top org — nhánh admin backend tự dùng TopOrganizeId cấu hình.
- * Session chỉ có topOrganizeId thì dùng nó; thiếu cả hai mới rơi về org
- * demo như baseContextFromSession (dot-147) để envelope không trống.
+ * Session chỉ có topOrganizeId thì dùng nó; thiếu cả hai -> null để
+ * route trả 403 NO_ORGANIZE fail-closed (dot-2405 D3), không org demo.
  */
-export function resolveVisitNumOrganizeId(operator: OperatorModel): string {
-  return operator.organizeId ?? operator.topOrganizeId ?? DEMO_ORGANIZE_ID;
+export function resolveVisitNumOrganizeId(operator: OperatorModel): string | null {
+  return sessionOrganizeId(operator, 'organize');
 }
 
 export async function fetchVisitNum(operator: OperatorModel): Promise<VisitNumData> {
+  const organizeId = resolveVisitNumOrganizeId(operator);
+  if (!organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
   const data = await callBase(
     'Home_GetVisitNum',
     {},
-    { identity: identityFromOperator(operator), organizeId: resolveVisitNumOrganizeId(operator) },
+    { identity: identityFromOperator(operator), organizeId },
     'any',
   );
   return normalizeVisitNum(data);
