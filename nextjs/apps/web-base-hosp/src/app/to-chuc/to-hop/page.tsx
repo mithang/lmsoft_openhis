@@ -1,21 +1,22 @@
 import { Shell } from '@/components/Shell';
-import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
+import { CombinationClient } from './CombinationClient';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Tổ hợp (mẫu gộp) (Combination) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
- * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
- * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
- * thì không hiện (xem note trên trang nếu có).
+ * Tổ hợp (mẫu gộp) (Combination) — dot-2391: 4 tab đối mã BHYT chỉ đọc
+ * đúng 4 view gốc (Index/materialIndex/projectIndex/CatalogComparison),
+ * nối UI caller cho 6 action BFF-only A022-A027 (GetMldzxx/GetClxx/
+ * GetXmxx + GetYpypxx/GetYbclxx/GetYbxmxx) qua BFF /api/base ←
+ * BaseController HOSP.API. Lưu đối chiếu BHYT giữ chặn (A030-A032).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Tổ hợp (mẫu gộp)</h1>
-      <BaseCrudClient config={{ title: "Tổ hợp (mẫu gộp)", description: "Mẫu gộp tổ hợp: danh sách thuốc/vật tư/hạng mục để gộp thành mẫu dùng chung (thuốc–BHYT, vật tư, hạng mục). Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'Combination_GetYpxxList', idField: 'ypCode', fields: [{ name: 'ypCode', label: 'Mã thuốc' }, { name: 'ypmc', label: 'Tên thuốc' }], note: "Chỉ đọc danh sách đối chiếu. Lưu đối chiếu BHYT là ghi đối chiếu BHYT nhạy cảm — không mở ở cổng mới, giữ chặn.", searchFields: [{ name: 'ybCode', label: 'Mã BHYT' }] }} />
+      <CombinationClient />
     </Shell>
   );
 }
