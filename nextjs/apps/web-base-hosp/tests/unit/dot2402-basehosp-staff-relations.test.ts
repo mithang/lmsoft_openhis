@@ -123,33 +123,34 @@ describe('dot-2402 selectionFromRows (Node gốc 3 modal)', () => {
 });
 
 describe('dot-2402 staffOptionsFromPaged (Staff_GetGridJson)', () => {
-  it('Id/gh/Name/DepartmentCode, trùng Id giữ dòng đầu, total nguyên', () => {
+  it('Id/gh/Name/DepartmentCode, trùng Id giữ dòng đầu, records=tổng bản ghi (dot-2408: total=tổng trang)', () => {
     const out = staffOptionsFromPaged({
       rows: [
         { Id: 's1', gh: '0001', Name: 'Nguyễn Văn A', DepartmentCode: 'K01', DepartmentName: 'Khoa Nội' },
         { Id: 's1', gh: '0001', Name: 'Trùng', DepartmentCode: 'K02' },
         { Id: 's2', gh: '0002', Name: '', DepartmentCode: null },
       ],
-      total: 7,
+      total: 1,
       page: 1,
       records: 7,
     });
-    expect(out.total).toBe(7);
+    expect(out.records).toBe(7);
     expect(out.options).toEqual([
       { id: 's1', gh: '0001', name: 'Nguyễn Văn A', departmentCode: 'K01', departmentName: 'Khoa Nội' },
       { id: 's2', gh: '0002', name: '0002', departmentCode: '', departmentName: '' },
     ]);
   });
 
-  it('fail-closed: paged hỏng / dòng thiếu Id / total hỏng', () => {
+  it('fail-closed: paged hỏng / dòng thiếu Id / records-total-page hỏng', () => {
     for (const bad of [
       null,
       [],
-      { rows: 'x', total: 0 },
-      { rows: [{ Name: 'Không Id' }], total: 1 },
-      { rows: [], total: -1 },
-      { rows: [], total: 1.5 },
-      { rows: [{ Id: 's1' }], total: 0 },
+      { rows: 'x', total: 0, page: 1, records: 0 },
+      { rows: [{ Name: 'Không Id' }], total: 1, page: 1, records: 1 },
+      { rows: [], total: -1, page: 1, records: 0 },
+      { rows: [], total: 1.5, page: 1, records: 0 },
+      { rows: [{ Id: 's1' }], total: 0, page: 1, records: 1 },
+      { rows: [{ Id: 's1' }], total: 1, page: 1, records: 0 },
     ]) {
       expect(() => staffOptionsFromPaged(bad)).toThrow(/không đúng định dạng/);
     }
@@ -194,7 +195,10 @@ describe('dot-2402 fetch/save đúng contract gốc qua BFF /api/base', () => {
   });
 
   it('fetchStaffOptions: Staff_GetGridJson page=1 rows=500 + keyword khi có', async () => {
-    const fn = mockFetch({ ok: true, data: { rows: [], total: 0 } });
+    const fn = mockFetch({
+      ok: true,
+      data: { rows: [], total: 0, page: 1, records: 0 },
+    });
     await fetchStaffOptions(fn, '  nguyễn ');
     expect(String(fn.mock.calls[0][0])).toContain('action=Staff_GetGridJson');
     expect(String(fn.mock.calls[0][0])).toContain('page=1');
