@@ -4,9 +4,7 @@ import {
   catalogUnauthorized,
   fetchSysItems,
   getCatalogOperator,
-  resolveOrganizeId,
 } from '@/lib/catalog';
-import { DEMO_ORGANIZE_ID } from '@/lib/hosp-api';
 import {
   filterGroups,
   findGroup,
@@ -16,6 +14,7 @@ import {
   parseDictionaryQuery,
   summarizeGroups,
 } from '@/lib/sys-dictionary';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/tu-dien?keyword=&type=&page=&pageSize= — từ điển dùng chung THẬT
@@ -27,7 +26,7 @@ import {
  * - Có `type` (khớp chính xác nguyên văn): mục của loại đó {name, code, zt}
  *   phân trang; type không tồn tại → found:false, total 0 (không bịa).
  * Session bắt buộc 401, tham số sai 400, upstream lỗi 502. OrganizeId chỉ
- * từ session (fallback org demo như mẫu PDS). Token chỉ ở server.
+ * từ session; thiếu org -> 403 NO_ORGANIZE fail-closed (dot-2405 D3).
  */
 export async function GET(req: NextRequest) {
   const operator = getCatalogOperator(req);
@@ -42,7 +41,8 @@ export async function GET(req: NextRequest) {
     );
   }
   try {
-    const organizeId = resolveOrganizeId(operator) || DEMO_ORGANIZE_ID;
+    const organizeId = sessionOrganizeId(operator, 'organize');
+    if (!organizeId) return organizeIdMissingResponse();
     const groups = normalizeGroups(await fetchSysItems(organizeId));
     const totals = summarizeGroups(groups);
     if (query.type) {

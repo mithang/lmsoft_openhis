@@ -1,7 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { DEMO_ORGANIZE_ID, getMaterialItemPage, parsePageParams } from '@/lib/manage-api';
+import { getMaterialItemPage, parsePageParams } from '@/lib/manage-api';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/danh-muc/vat-tu — vật tư THẬT qua WebAPI.Manage 8016
@@ -26,7 +27,8 @@ export async function GET(req: NextRequest) {
     );
   }
   try {
-    const organizeId = operator.topOrganizeId?.trim() ? operator.topOrganizeId : DEMO_ORGANIZE_ID;
+    const organizeId = sessionOrganizeId(operator);
+    if (!organizeId) return organizeIdMissingResponse();
     const page = await getMaterialItemPage(organizeId, {
       keyword: req.nextUrl.searchParams.get('keyword') ?? '',
       page: params.page,

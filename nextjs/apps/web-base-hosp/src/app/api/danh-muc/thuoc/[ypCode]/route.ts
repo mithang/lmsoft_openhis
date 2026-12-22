@@ -1,7 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { DEMO_ORGANIZE_ID, getMedicineByCode } from '@/lib/manage-api';
+import { getMedicineByCode } from '@/lib/manage-api';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/danh-muc/thuoc/[ypCode] — 1 thuốc THẬT qua WebAPI.Manage 8016
@@ -16,7 +17,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ ypC
   const { ypCode } = await params;
   const code = decodeURIComponent(ypCode);
   try {
-    const organizeId = operator.topOrganizeId?.trim() ? operator.topOrganizeId : DEMO_ORGANIZE_ID;
+    const organizeId = sessionOrganizeId(operator);
+    if (!organizeId) return organizeIdMissingResponse();
     const row = await getMedicineByCode(organizeId, code);
     if (!row) {
       return NextResponse.json(

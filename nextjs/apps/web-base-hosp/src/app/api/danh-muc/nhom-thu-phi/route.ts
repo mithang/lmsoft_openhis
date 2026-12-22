@@ -1,7 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { DEMO_ORGANIZE_ID, getChargeCategories } from '@/lib/manage-api';
+import { getChargeCategories } from '@/lib/manage-api';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/danh-muc/nhom-thu-phi — 57 nhóm thu phí THẬT qua WebAPI.Manage 8016
@@ -15,7 +16,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
-    const organizeId = operator.topOrganizeId?.trim() ? operator.topOrganizeId : DEMO_ORGANIZE_ID;
+    const organizeId = sessionOrganizeId(operator);
+    if (!organizeId) return organizeIdMissingResponse();
     const data = await getChargeCategories(organizeId);
     return NextResponse.json({
       ok: true,

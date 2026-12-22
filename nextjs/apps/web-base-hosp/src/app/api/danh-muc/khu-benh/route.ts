@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { getPatiAreas } from '@/lib/ward-bed';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/danh-muc/khu-benh — khu bệnh THẬT qua BaseAPI
@@ -15,7 +16,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
-    const data = await getPatiAreas(operator.topOrganizeId ?? '');
+    const organizeId = sessionOrganizeId(operator);
+    if (!organizeId) return organizeIdMissingResponse();
+    const data = await getPatiAreas(organizeId);
     return NextResponse.json({
       ok: true,
       data,

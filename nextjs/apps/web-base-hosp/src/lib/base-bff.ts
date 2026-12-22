@@ -1,7 +1,9 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
+import { isRootOnlyWriteAction, resolveRootAuthority } from './authority';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
+import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
 import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
 
@@ -10,16 +12,20 @@ import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
  * {action:<ghi>,...}. Session 401, action ngoài allowlist 403, upstream 502,
  * trả {ok:true,data,count}. Identity + OrganizeId từ operator session —
  * client không khai được (sanitize bỏ trường cấm, envelope ghi đè).
+ * dot-2405 (D3/X-08): session thiếu OrganizeId -> 403 NO_ORGANIZE
+ * fail-closed, bỏ fallback org demo cứng (xem lib/org-scope.ts).
+ * dot-2405 (D2/X-07): 5 action ghi ModuleButton chỉ root như view gốc
+ * (xem lib/authority.ts), user thường gọi thẳng BFF bị 403.
  */
-
-export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 
 export function baseContextFromSession(req: NextRequest): BaseCallContext | null {
   const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!operator) return null;
+  const organizeId = sessionOrganizeId(operator);
+  if (!organizeId) return null;
   return {
     identity: identityFromOperator(operator),
-    organizeId: operator.topOrganizeId ?? operator.organizeId ?? DEMO_ORGANIZE_ID,
+    organizeId,
   };
 }
 
@@ -98,9 +104,14 @@ async function dispatch(
   action: string,
   rawInput: Record<string, unknown>,
 ): Promise<NextResponse> {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) {
+    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+  }
   const ctx = baseContextFromSession(req);
   if (!ctx) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    // dot-2405 D3: đã login nhưng thiếu cơ sở -> 403, không org demo.
+    return withSessionRefresh(req, organizeIdMissingResponse());
   }
   // dot-522 (carry C1 dot-516): chỉ own-property mới là action hợp lệ —
   // `allowlist[action]` trần lấy thuộc tính kế thừa (constructor/toString/
@@ -117,6 +128,40 @@ async function dispatch(
         { status: 403 },
       ),
     );
+  }
+  // dot-2405 D2: ghi ModuleButton chỉ root (view gốc ẩn nút khi không
+  // IsRoot) — chặn gọi thẳng BFF bypass UI; enrich quyền lỗi -> 502
+  // fail-closed, không cho ghi qua khi chưa xác minh được.
+  if (isRootOnlyWriteAction(action)) {
+    let isRoot: boolean;
+    try {
+      isRoot = await resolveRootAuthority(operator);
+    } catch (e) {
+      return withSessionRefresh(
+        req,
+        NextResponse.json(
+          {
+            ok: false,
+            kind: 'AUTHORITY_UNAVAILABLE',
+            error: friendlyErrorMessage(e, 'Không xác minh được quyền quản trị gốc'),
+          },
+          { status: 502 },
+        ),
+      );
+    }
+    if (!isRoot) {
+      return withSessionRefresh(
+        req,
+        NextResponse.json(
+          {
+            ok: false,
+            kind: 'FORBIDDEN_ROOT_ONLY',
+            error: 'Thao tác này chỉ dành cho quản trị gốc (IsRoot) như trang gốc.',
+          },
+          { status: 403 },
+        ),
+      );
+    }
   }
   try {
     const payload = withBaseOrgScope(action, sanitizeBasePayload(rawInput, action));
@@ -171,13 +216,13 @@ export async function baseBffPost(req: NextRequest): Promise<NextResponse> {
   try {
     body = await req.json();
   } catch {
-    if (!baseContextFromSession(req)) {
+    if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
     return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 }));
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    if (!baseContextFromSession(req)) {
+    if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
     return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 }));

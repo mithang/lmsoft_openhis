@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { fetchVisitNum } from '@/lib/visit-num';
 
 /**
@@ -16,6 +17,7 @@ export async function GET(req: NextRequest) {
   if (!operator) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  if (!sessionOrganizeId(operator, 'organize')) return organizeIdMissingResponse();
   try {
     const data = await fetchVisitNum(operator);
     return NextResponse.json({ ok: true, data });

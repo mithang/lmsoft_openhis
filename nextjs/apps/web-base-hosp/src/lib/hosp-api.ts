@@ -39,8 +39,8 @@ import { typedRows } from './manage-api';
 
 /** TokenType nhất quán giữa lúc cấp (GetToken) và lúc gọi (Query). */
 export const HOSP_TOKEN_TYPE = 'base.api';
-/** Tổ chức demo — fallback khi session thiếu TopOrganizeId. */
-export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+/* dot-2405 D3: hằng org demo fallback đã gỡ — thiếu org fail-closed
+ * 403 NO_ORGANIZE ở route (lib/org-scope.ts), không đọc/ghi cơ sở demo. */
 
 /**
  * Field hiển thị: string, nhưng dữ liệu thật có `gysId` là int

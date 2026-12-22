@@ -1,7 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { DEMO_ORGANIZE_ID, getChargeItemByCode } from '@/lib/manage-api';
+import { getChargeItemByCode } from '@/lib/manage-api';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/danh-muc/thu-phi/[sfxmCode] — 1 hạng mục thu phí THẬT qua WebAPI.Manage 8016
@@ -17,7 +18,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ sfx
   const { sfxmCode } = await params;
   const code = decodeURIComponent(sfxmCode);
   try {
-    const organizeId = operator.topOrganizeId?.trim() ? operator.topOrganizeId : DEMO_ORGANIZE_ID;
+    const organizeId = sessionOrganizeId(operator);
+    if (!organizeId) return organizeIdMissingResponse();
     const found = await getChargeItemByCode(organizeId, code);
     if (!found) {
       return NextResponse.json(

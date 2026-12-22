@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
 import { getInHosPatients, SettApiError } from '@/lib/ward-bed';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/noi-tru/benh-nhan — toàn bộ BN nội trú THẬT qua Sett.API 7002
@@ -17,7 +18,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
-    const data = await getInHosPatients(operator.topOrganizeId ?? '');
+    const organizeId = sessionOrganizeId(operator);
+    if (!organizeId) return organizeIdMissingResponse();
+    const data = await getInHosPatients(organizeId);
     return NextResponse.json({
       ok: true,
       data,

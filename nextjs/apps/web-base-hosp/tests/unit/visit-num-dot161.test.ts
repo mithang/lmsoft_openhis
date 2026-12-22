@@ -63,7 +63,7 @@ describe('resolveVisitNumOrganizeId — org của operator, không phải top or
   it('ưu tiên organizeId, thiếu mới topOrganizeId', () => {
     expect(resolveVisitNumOrganizeId(operator as never)).toBe('org-1');
     expect(resolveVisitNumOrganizeId({ topOrganizeId: 'top-1' } as never)).toBe('top-1');
-    expect(resolveVisitNumOrganizeId({} as never)).toBeTruthy();
+    expect(resolveVisitNumOrganizeId({} as never)).toBeNull(); // dot-2405 D3 fail-closed
   });
 });
 

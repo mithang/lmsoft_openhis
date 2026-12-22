@@ -1,7 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { catalogError, catalogOk, catalogUnauthorized, getCatalogOperator } from '@/lib/catalog';
-import { DEMO_ORGANIZE_ID, getOrgList } from '@/lib/manage-api';
+import { getOrgList } from '@/lib/manage-api';
 import { normalizeOrg } from '@/lib/orgs';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/co-so — cơ sở y tế (dot-124 #136, research-15).
@@ -16,7 +17,8 @@ export async function GET(req: NextRequest) {
   const operator = getCatalogOperator(req);
   if (!operator) return catalogUnauthorized();
   try {
-    const organizeId = operator.topOrganizeId?.trim() ? operator.topOrganizeId : DEMO_ORGANIZE_ID;
+    const organizeId = sessionOrganizeId(operator);
+    if (!organizeId) return organizeIdMissingResponse();
     const rows = await getOrgList(organizeId);
     return catalogOk(rows.map(normalizeOrg), 'SysOrg/GetOrgList');
   } catch (e) {

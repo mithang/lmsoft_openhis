@@ -1,7 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, SESSION_COOKIE } from '@/lib/session';
-import { DEMO_ORGANIZE_ID, getMedicinePage, parsePageParams } from '@/lib/manage-api';
+import { getMedicinePage, parsePageParams } from '@/lib/manage-api';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
 /**
  * GET /api/danh-muc/thuoc — danh mục thuốc THẬT qua WebAPI.Manage 8016
@@ -24,7 +25,8 @@ export async function GET(req: NextRequest) {
     );
   }
   try {
-    const organizeId = operator.topOrganizeId?.trim() ? operator.topOrganizeId : DEMO_ORGANIZE_ID;
+    const organizeId = sessionOrganizeId(operator);
+    if (!organizeId) return organizeIdMissingResponse();
     const page = await getMedicinePage(organizeId, {
       keyword: req.nextUrl.searchParams.get('keyword') ?? '',
       page: params.page,
