@@ -2,6 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
+import { validatePersonalPasswordValue } from './personal-password';
 import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
 
 /**
@@ -119,6 +120,23 @@ async function dispatch(
   }
   try {
     const payload = withBaseOrgScope(action, sanitizeBasePayload(rawInput));
+    // dot-2396 (X-26/A350): backend User_SubmitPersonalPassword không
+    // ép độ phức tạp — gọi thẳng /api/base bỏ qua UI cũng phải qua
+    // validate gốc (6-16, chữ+số) và chỉ gửi đúng {newpwd} đã trim,
+    // field lạ không lên upstream. Đường UI chính: /api/doi-mat-khau.
+    if (action === 'User_SubmitPersonalPassword') {
+      const invalid = validatePersonalPasswordValue(payload.newpwd);
+      if (invalid) {
+        return withSessionRefresh(
+          req,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+      payload.newpwd = (payload.newpwd as string).trim();
+      for (const k of Object.keys(payload)) {
+        if (k !== 'newpwd') delete payload[k];
+      }
+    }
     // page/rows từ query là chuỗi — ép số cho backend Pagination.
     for (const k of ['page', 'rows']) {
       if (typeof payload[k] === 'string') {
