@@ -1,0 +1,310 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { friendlyErrorMessage } from '@his-next/i18n';
+import { identityText } from '@/lib/identity-text';
+
+/**
+ * dot-2394 (A012/A014 verify386): "Ủy quyền cơ sở" cho ứng dụng.
+ * Gốc Areas/Sys Application/Index: btn_authorg lấy Id dòng chọn (chưa
+ * chọn -> "Vui lòng chọn một bản ghi") mở modal Organizes?keyValue=Id;
+ * Organizes.cshtml treeview showcheck /Sys/Organize/GetAuthOrganizeList
+ * {appid:keyValue}, submit POST /Sys/Application/UpdateAuthOrganizeList
+ * ?keyValue=Id {orgList:String(checkedNodes)}.
+ * Contract HOSP.API: Organize_GetAuthOrganizeList {appid} trả Node phẳng
+ * {id=Organize.Id, text=Name, value=Code, parentId=null, showcheck=true,
+ * checkstate=Count(đã ủy quyền cho app), hasChildren=false} cho mọi tổ
+ * chức zt=1 (Areas OrganizeController.GetAuthOrganizeList);
+ * Application_UpdateAuthOrganizeList {keyValue, orgList[]} ghi thật,
+ * API chặn keyValue/orgList rỗng thay success giả của controller gốc
+ * (guard IsNullOrWhiteSpace rồi vẫn Success) — UI chặn trước cùng
+ * message, không gửi payload rỗng.
+ * "Ủy quyền tất cả"/"Hủy tất cả" trong modal gốc đã có rowAction
+ * Application_AuthAllOrganize/AuthCancelAllOrganize ở bảng quản trị
+ * phía dưới nên không nhân bản tại đây.
+ */
+
+export interface AuthOrganizeNode {
+  id: string;
+  text: string;
+  /** Code tổ chức (Node.value gốc) — chỉ hiển thị, orgList gửi id. */
+  code: string;
+  checked: boolean;
+}
+
+export interface ApplicationOption {
+  id: string;
+  name: string;
+}
+
+/** checkstate backend là int Count — chỉ số nguyên dương/chuỗi nguyên
+ * thập phân mới là đã ủy quyền (mẫu user-roles dot-2092). */
+function isCheckedState(v: unknown): boolean {
+  if (typeof v === 'number') return Number.isSafeInteger(v) && v > 0;
+  if (typeof v === 'string') {
+    const t = v.trim();
+    return /^\d+$/.test(t) && /[1-9]/.test(t);
+  }
+  return false;
+}
+
+/** Chuẩn hóa Node phẳng GetAuthOrganizeList; bỏ nút thiếu id/text, trùng id giữ nút đầu. */
+export function authOrganizeNodesFromData(data: unknown): AuthOrganizeNode[] {
+  if (!Array.isArray(data)) return [];
+  const seen = new Set<string>();
+  const out: AuthOrganizeNode[] = [];
+  for (const r of data) {
+    if (!r || typeof r !== 'object') continue;
+    const row = r as Record<string, unknown>;
+    const id = identityText(row.id);
+    const text = identityText(row.text);
+    if (!id || !text || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, text, code: identityText(row.value), checked: isCheckedState(row.checkstate) });
+  }
+  return out;
+}
+
+/** Application_GetGridJson kind 'paged': {rows:[{Id,Name,...}], total}. */
+export function applicationOptionsFromData(data: unknown): {
+  options: ApplicationOption[];
+  total: number;
+} {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return { options: [], total: 0 };
+  const rows = Array.isArray((data as Record<string, unknown>).rows)
+    ? ((data as Record<string, unknown>).rows as unknown[])
+    : [];
+  const rawTotal = (data as Record<string, unknown>).total;
+  const total =
+    typeof rawTotal === 'number' && Number.isSafeInteger(rawTotal) && rawTotal >= 0
+      ? rawTotal
+      : rows.length;
+  const seen = new Set<string>();
+  const options: ApplicationOption[] = [];
+  for (const r of rows) {
+    if (!r || typeof r !== 'object') continue;
+    const row = r as Record<string, unknown>;
+    const id = identityText(row.Id);
+    const name = identityText(row.Name);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    options.push({ id, name: name || id });
+  }
+  return { options, total };
+}
+
+/** Payload A014; thiếu ứng dụng hoặc không tổ chức nào -> null (không gửi). */
+export function buildUpdateAuthOrganizePayload(
+  appId: string,
+  checkedOrgIds: string[],
+): { keyValue: string; orgList: string[] } | null {
+  const keyValue = appId.trim();
+  const orgList = [...new Set(checkedOrgIds.map((v) => v.trim()).filter(Boolean))];
+  if (!keyValue || orgList.length === 0) return null;
+  return { keyValue, orgList };
+}
+
+async function bffJson(res: Response): Promise<unknown> {
+  const json = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    data?: unknown;
+    error?: string;
+  } | null;
+  if (!res.ok || json?.ok !== true)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
+  return json.data;
+}
+
+export function ApplicationOrganizeAuth() {
+  const [apps, setApps] = useState<ApplicationOption[]>([]);
+  const [appsTotal, setAppsTotal] = useState(0);
+  const [appId, setAppId] = useState('');
+  const [orgs, setOrgs] = useState<AuthOrganizeNode[]>([]);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [loadingApps, setLoadingApps] = useState(true);
+  const [loadingOrgs, setLoadingOrgs] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingApps(true);
+    fetch('/api/base?action=Application_GetGridJson&page=1&rows=500', {
+      headers: { accept: 'application/json' },
+    })
+      .then(bffJson)
+      .then((data) => {
+        if (cancelled) return;
+        const parsed = applicationOptionsFromData(data);
+        setApps(parsed.options);
+        setAppsTotal(parsed.total);
+      })
+      .catch((e) => {
+        if (!cancelled)
+          setError(friendlyErrorMessage(e, 'Không tải được danh sách ứng dụng. Vui lòng thử lại.'));
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingApps(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadTick]);
+
+  useEffect(() => {
+    if (!appId) {
+      setOrgs([]);
+      setChecked(new Set());
+      return;
+    }
+    let cancelled = false;
+    setLoadingOrgs(true);
+    setError('');
+    // Không xóa notice tại đây: reload sau lưu (reloadTick) phải giữ
+    // "Thao tác thành công."; đổi ứng dụng mới xóa ở onChange.
+    const qs = new URLSearchParams({ action: 'Organize_GetAuthOrganizeList', appid: appId });
+    fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } })
+      .then(bffJson)
+      .then((data) => {
+        if (cancelled) return;
+        const nodes = authOrganizeNodesFromData(data);
+        setOrgs(nodes);
+        setChecked(new Set(nodes.filter((n) => n.checked).map((n) => n.id)));
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setOrgs([]);
+          setChecked(new Set());
+          setError(
+            friendlyErrorMessage(e, 'Không tải được danh sách cơ sở ủy quyền. Vui lòng thử lại.'),
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingOrgs(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [appId, reloadTick]);
+
+  async function submit() {
+    if (!appId) {
+      setError('Vui lòng chọn một bản ghi');
+      return;
+    }
+    const payload = buildUpdateAuthOrganizePayload(appId, [...checked]);
+    if (!payload) {
+      setError('Vui lòng chọn tổ chức được ủy quyền.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch('/api/base', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ action: 'Application_UpdateAuthOrganizeList', ...payload }),
+      });
+      await bffJson(res);
+      setNotice('Thao tác thành công.');
+      setReloadTick((t) => t + 1);
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Không lưu được ủy quyền cơ sở. Vui lòng thử lại.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section aria-label="Ủy quyền cơ sở" className="mt-6">
+      <h2 className="text-lg font-semibold text-slate-900">Ủy quyền cơ sở</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Chọn ứng dụng rồi tích các cơ sở được ủy quyền, như chức năng gốc. Lưu sẽ ghi danh sách đã
+        tích cho ứng dụng đó.
+      </p>
+      <label className="mt-3 block text-sm font-medium text-slate-800" htmlFor="auth-app-select">
+        Ứng dụng
+      </label>
+      <select
+        id="auth-app-select"
+        value={appId}
+        onChange={(e) => { setAppId(e.target.value); setNotice(''); }}
+        disabled={loadingApps}
+        className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+      >
+        <option value="">==Vui lòng chọn==</option>
+        {apps.map((a) => (
+          <option key={a.id} value={a.id}>
+            {a.name}
+          </option>
+        ))}
+      </select>
+      {appsTotal > apps.length ? (
+        <p className="mt-2 text-sm text-amber-800">
+          Danh sách ứng dụng đang hiện {apps.length}/{appsTotal} mục đầu; ứng dụng ngoài danh sách
+          này chưa chọn được tại đây.
+        </p>
+      ) : null}
+      {error ? (
+        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          {error}
+        </div>
+      ) : null}
+      {notice ? (
+        <div className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+          {notice}
+        </div>
+      ) : null}
+      {loadingApps ? (
+        <p className="mt-3 text-sm text-slate-600">Đang tải danh sách ứng dụng…</p>
+      ) : !appId ? (
+        <p className="mt-3 text-sm text-slate-600">Vui lòng chọn một bản ghi</p>
+      ) : loadingOrgs ? (
+        <p className="mt-3 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>
+      ) : orgs.length === 0 ? (
+        <p className="mt-3 text-sm text-slate-600">Chưa có cơ sở nào đang hoạt động.</p>
+      ) : (
+        <div className="mt-3 max-h-80 overflow-y-auto rounded-md border border-slate-200 p-2">
+          {orgs.map((org) => (
+            <label
+              key={org.id}
+              className="flex min-h-[36px] cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-slate-800 hover:bg-slate-100"
+            >
+              <input
+                type="checkbox"
+                checked={checked.has(org.id)}
+                onChange={(e) =>
+                  setChecked((prev) => {
+                    const next = new Set(prev);
+                    if (e.target.checked) next.add(org.id);
+                    else next.delete(org.id);
+                    return next;
+                  })
+                }
+                className="h-4 w-4"
+              />
+              <span>
+                {org.text}
+                {org.code ? <span className="text-slate-500"> ({org.code})</span> : null}
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => void submit()}
+        disabled={saving || loadingApps || loadingOrgs}
+        className="mt-3 inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+      >
+        {saving ? 'Đang lưu…' : 'Lưu ủy quyền cơ sở'}
+      </button>
+    </section>
+  );
+}

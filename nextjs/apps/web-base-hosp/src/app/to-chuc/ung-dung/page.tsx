@@ -1,6 +1,7 @@
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { SystemAppsClient } from '@/components/SystemAppsClient';
+import { ApplicationOrganizeAuth } from './ApplicationOrganizeAuth';
 import { requireOperator } from '@/lib/require-operator';
 
 export const dynamic = 'force-dynamic';
@@ -36,6 +37,9 @@ export default async function Page() {
       <div className="mt-4">
         <SystemAppsClient />
       </div>
+      {/* dot-2394 A012/A014: modal Organizes gốc (ủy quyền cơ sở theo
+          ứng dụng) — chọn ứng dụng, tích cơ sở, lưu UpdateAuthOrganizeList. */}
+      <ApplicationOrganizeAuth />
       <BaseCrudClient config={{ title: "Quản trị ứng dụng hệ thống", hideKeyword: true, description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên ứng dụng' , required: true}, { name: 'Host', label: 'Địa chỉ máy chủ' , required: true}, { name: 'zt', label: 'Trạng thái' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm', rowActions: [{ label: 'Cấp quyền mọi cơ sở', action: 'Application_AuthAllOrganize', params: { keyValue: 'Id' } }, { label: 'Thu quyền mọi cơ sở', action: 'Application_AuthCancelAllOrganize', params: { keyValue: 'Id' } }] }} />
     </Shell>
   );
