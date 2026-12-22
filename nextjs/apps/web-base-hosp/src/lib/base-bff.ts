@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
-import { getSession, SESSION_COOKIE } from './session';
+import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -107,9 +107,14 @@ async function dispatch(
   // upstream kèm token dịch vụ + identity session.
   const kind = Object.hasOwn(allowlist, action) ? allowlist[action] : undefined;
   if (!kind) {
-    return NextResponse.json(
-      { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
-      { status: 403 },
+    // dot-2390 (D1): response sau guard refresh Max-Age cookie theo sliding
+    // server (throttle 60s trong session.ts); 401 ở trên trả trần.
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
+        { status: 403 },
+      ),
     );
   }
   try {
@@ -122,11 +127,17 @@ async function dispatch(
       }
     }
     const data = await callBase(action, payload, ctx, kind);
-    return NextResponse.json({ ok: true, data, count: baseResultCount(data) });
+    return withSessionRefresh(
+      req,
+      NextResponse.json({ ok: true, data, count: baseResultCount(data) }),
+    );
   } catch (e) {
-    return NextResponse.json(
-      { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
-      { status: 502 },
+    return withSessionRefresh(
+      req,
+      NextResponse.json(
+        { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
+        { status: 502 },
+      ),
     );
   }
 }
@@ -145,13 +156,13 @@ export async function baseBffPost(req: NextRequest): Promise<NextResponse> {
     if (!baseContextFromSession(req)) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 });
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 }));
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     if (!baseContextFromSession(req)) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    return NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 });
+    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 }));
   }
   const { action, ...rest } = body as Record<string, unknown>;
   return dispatch(req, BASE_WRITE_ACTIONS, typeof action === 'string' ? action : '', rest);

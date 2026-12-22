@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
-import { createSession, getSession, sessionCookieHeader } from '@/lib/session';
+import { createSession, getSession, refreshSessionCookieHeader, sessionCookieHeader } from '@/lib/session';
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 
 /**
@@ -33,7 +33,12 @@ export async function GET(req: NextRequest) {
   const loginLocation = `/login?next=${encodeURIComponent(target)}`;
 
   if (getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
-    return redirectTo(target);
+    // dot-2390 (D1): đã có session BFF sống thì refresh Max-Age cookie theo
+    // sliding (throttle 60s; chưa đến hạn thì header undefined như cũ).
+    return redirectTo(
+      target,
+      refreshSessionCookieHeader(req.cookies.get(SESSION_COOKIE)?.value) ?? undefined,
+    );
   }
   const ssoToken = req.cookies.get(SSO_COOKIE)?.value;
   if (!ssoToken) return redirectTo(loginLocation);
