@@ -1,0 +1,380 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  fetchUserOptions,
+  fetchUserRelation,
+  needsClearConfirm,
+  saveUserRelation,
+  USER_RELATION_SPECS,
+  type UserOption,
+  type UserRelationKind,
+  type UserRelationOption,
+  type UserRelationsFetch,
+} from './user-relations';
+
+/**
+ * dot-2403 (A216/A213/A353/A338/A343/A354/A347/A352 + X-27): 3 thao
+ * tác gốc User/Index — "Nhân viên liên quan" (Staff/Selector
+ * from=userrelatioinstaff), "Nhà thuốc liên quan"
+ * (CorrelationPharmacy), "Vai trò liên quan" (Roles, chặn khi dòng
+ * chưa có OrganizeId) — bản Next dạng panel trên trang người dùng:
+ * chọn 1 người dùng, mỗi mục checkbox dữ liệu hiệu lực với trạng
+ * thái đang liên kết (checkstate>0), bấm lưu mới ghi
+ * User_SubmitUserStaff/User_SubmitUserYfbm/User_UpdateUserRole qua
+ * BFF /api/base; bỏ tích hết = xóa hết liên kết như gốc (có hỏi xác
+ * nhận). Chưa nạp thành công / nạp lỗi / danh sách rỗng thì khóa
+ * nút lưu, không lưu mù.
+ */
+
+const browserFetch: UserRelationsFetch = (input, init) => fetch(input, init);
+
+type RelationState =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'loaded'; options: UserRelationOption[]; initial: string[] };
+
+function errText(e: unknown): string {
+  return e instanceof Error && e.message ? e.message : 'Không gọi được API gốc';
+}
+
+const RELATION_HINTS: Record<UserRelationKind, string> = {
+  staff:
+    'Nhân viên theo cơ sở/khoa như cây chọn gốc; tích các nhân viên liên kết với người dùng rồi lưu. Nhân viên đã gán cho người dùng khác sẽ bị hệ thống gốc chặn. Bỏ tích hết và lưu sẽ xóa toàn bộ liên kết.',
+  pharmacy:
+    'Nhà thuốc/kho dược theo cơ sở; tích các nhà thuốc người dùng được liên kết rồi lưu. Bỏ tích hết và lưu sẽ xóa toàn bộ liên kết.',
+  role: 'Vai trò hiệu lực của tổ chức hiện tại; tích các vai trò của người dùng rồi lưu. Bỏ tích hết và lưu sẽ xóa toàn bộ vai trò.',
+};
+
+function RelationSection({
+  kind,
+  user,
+}: {
+  kind: UserRelationKind;
+  user: UserOption;
+}) {
+  const spec = USER_RELATION_SPECS[kind];
+  const [state, setState] = useState<RelationState>({ kind: 'loading' });
+  const [selected, setSelected] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const requestRef = useRef(0);
+
+  const load = useCallback(async () => {
+    const token = ++requestRef.current;
+    setState({ kind: 'loading' });
+    setSelected([]);
+    setMessage('');
+    setSaveError('');
+    try {
+      const data = await fetchUserRelation(browserFetch, kind, user);
+      if (requestRef.current !== token) return;
+      setState({ kind: 'loaded', options: data.options, initial: data.selected });
+      setSelected(data.selected);
+    } catch (e) {
+      if (requestRef.current !== token) return;
+      setState({ kind: 'error', message: errText(e) });
+    }
+  }, [kind, user]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const toggle = (code: string, checked: boolean) => {
+    setSelected((prev) =>
+      checked ? [...prev.filter((c) => c !== code), code] : prev.filter((c) => c !== code),
+    );
+    setMessage('');
+    setSaveError('');
+  };
+
+  const canSave = state.kind === 'loaded' && state.options.length > 0 && !saving;
+
+  const onSave = async () => {
+    if (state.kind !== 'loaded' || !canSave) return;
+    if (needsClearConfirm(state.initial, selected) && !window.confirm(spec.clearText)) {
+      return;
+    }
+    const token = ++requestRef.current;
+    setSaving(true);
+    setMessage('');
+    setSaveError('');
+    try {
+      await saveUserRelation(browserFetch, kind, user, state.options, selected);
+    } catch (e) {
+      if (requestRef.current === token) setSaveError(errText(e));
+      setSaving(false);
+      return;
+    }
+    // Lưu xong nạp lại để hiện đúng trạng thái đã ghi.
+    try {
+      const fresh = await fetchUserRelation(browserFetch, kind, user);
+      if (requestRef.current !== token) return;
+      setState({ kind: 'loaded', options: fresh.options, initial: fresh.selected });
+      setSelected(fresh.selected);
+      setMessage('Thao tác thành công.');
+    } catch (e) {
+      if (requestRef.current !== token) return;
+      setState({
+        kind: 'error',
+        message: `Đã lưu nhưng tải lại trạng thái thất bại: ${errText(e)}`,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const headingId = `user-relation-${kind}-heading`;
+  const groups: { group: string; options: UserRelationOption[] }[] = [];
+  if (state.kind === 'loaded') {
+    for (const o of state.options) {
+      const last = groups[groups.length - 1];
+      if (last && last.group === o.group) last.options.push(o);
+      else groups.push({ group: o.group, options: [o] });
+    }
+  }
+  return (
+    <div className="mt-4 rounded-md border border-slate-200 p-4">
+      <h3 id={headingId} className="text-base font-semibold text-slate-900">
+        {spec.title}
+      </h3>
+      <p className="mt-1 text-sm text-slate-600">{RELATION_HINTS[kind]}</p>
+      {kind === 'role' && !user.organizeId ? (
+        <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Vui lòng gán nhân viên cho người dùng trước — người dùng này chưa có cơ
+          sở/nhân viên liên kết nên chưa mở được vai trò như hệ thống gốc.
+        </p>
+      ) : null}
+
+      {state.kind === 'loading' ? (
+        <p className="mt-3 text-sm text-slate-600">Đang tải {spec.title.toLowerCase()}…</p>
+      ) : null}
+
+      {state.kind === 'error' ? (
+        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+          <p className="text-sm text-red-700">
+            Không tải được {spec.title.toLowerCase()}: {state.message}
+          </p>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void load()}
+            className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 disabled:bg-slate-400"
+          >
+            Tải lại
+          </button>
+        </div>
+      ) : null}
+
+      {state.kind === 'loaded' ? (
+        state.options.length === 0 ? (
+          <p className="mt-3 text-sm text-slate-600">
+            Không có dữ liệu hiệu lực nào để liên kết với người dùng này (hệ thống
+            gốc trả danh sách rỗng). Chưa thể lưu từ trạng thái này.
+          </p>
+        ) : (
+          <fieldset className="mt-3">
+            <legend className="text-sm font-medium text-slate-700">
+              {spec.title} ({selected.length}/{state.options.length} đã chọn)
+            </legend>
+            <div className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
+              {groups.map((g, gi) => (
+                <div key={`${g.group}-${gi}`} className={gi > 0 ? 'mt-3' : ''}>
+                  {g.group ? (
+                    <p className="text-xs font-semibold tracking-wide text-slate-500">
+                      {g.group}
+                    </p>
+                  ) : null}
+                  <ul className="mt-1 space-y-2">
+                    {g.options.map((o) => (
+                      <li key={o.code}>
+                        <label className="flex items-center gap-2 text-sm text-slate-900">
+                          <input
+                            type="checkbox"
+                            checked={selected.includes(o.code)}
+                            disabled={saving}
+                            onChange={(e) => toggle(o.code, e.target.checked)}
+                            className="h-4 w-4"
+                          />
+                          <span>{o.name}</span>
+                          {o.sub ? (
+                            <span className="font-mono text-xs text-slate-500">
+                              {o.sub}
+                            </span>
+                          ) : null}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        )
+      ) : null}
+
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          data-testid={`user-relation-${kind}-save`}
+          disabled={!canSave}
+          onClick={() => void onSave()}
+          className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
+        >
+          {saving ? 'Đang lưu…' : `Lưu ${spec.title.toLowerCase()}`}
+        </button>
+        <span aria-live="polite" className="text-sm text-green-700">
+          {message}
+        </span>
+        {saveError ? (
+          <span aria-live="polite" className="text-sm text-red-700">
+            {saveError}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function UserRelationsClient() {
+  const [userList, setUserList] = useState<UserOption[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [listError, setListError] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [userId, setUserId] = useState('');
+  const requestRef = useRef(0);
+
+  const loadUsers = useCallback(async (kw: string) => {
+    const token = ++requestRef.current;
+    setListError('');
+    try {
+      const data = await fetchUserOptions(browserFetch, kw);
+      if (requestRef.current !== token) return;
+      setUserList(data.options);
+      setTotal(data.total);
+      setUserId((prev) => (data.options.some((u) => u.id === prev) ? prev : ''));
+    } catch (e) {
+      if (requestRef.current !== token) return;
+      setUserList(null);
+      setListError(errText(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadUsers('');
+  }, [loadUsers]);
+
+  const user = (userList ?? []).find((u) => u.id === userId) ?? null;
+
+  return (
+    <section
+      aria-labelledby="user-relations-heading"
+      className="mt-6 rounded-md border border-slate-200 bg-white p-4"
+    >
+      <h2 id="user-relations-heading" className="text-lg font-semibold text-slate-900">
+        Nhân viên / Nhà thuốc / Vai trò liên quan của người dùng
+      </h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Đúng 3 thao tác gốc trên danh sách người dùng: chọn một người dùng rồi tích
+        nhân viên, nhà thuốc và vai trò liên kết.
+      </p>
+
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label
+            htmlFor="user-relations-keyword"
+            className="text-sm font-medium text-slate-700"
+          >
+            Tìm người dùng
+          </label>
+          <input
+            id="user-relations-keyword"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void loadUsers(keyword);
+            }}
+            placeholder="Họ tên/Tài khoản/Mã nhân viên"
+            className="mt-1 block min-w-48 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => void loadUsers(keyword)}
+          className="rounded-md bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+        >
+          Tìm kiếm
+        </button>
+        <div>
+          <label
+            htmlFor="user-relations-user"
+            className="text-sm font-medium text-slate-700"
+          >
+            Người dùng
+          </label>
+          <select
+            id="user-relations-user"
+            data-testid="user-relations-user"
+            value={userId}
+            disabled={userList === null}
+            onChange={(e) => setUserId(e.target.value)}
+            className="mt-1 block min-w-64 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+          >
+            <option value="">Vui lòng chọn một bản ghi</option>
+            {(userList ?? []).map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.account ? `${u.account} — ` : ''}
+                {u.name}
+                {u.departmentName ? ` (${u.departmentName})` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+        {userList === null && !listError ? (
+          <span className="text-sm text-slate-600">Đang tải danh sách người dùng…</span>
+        ) : null}
+      </div>
+
+      {userList !== null && total > userList.length ? (
+        <p className="mt-2 text-sm text-amber-800">
+          Danh sách hiện {userList.length}/{total} người dùng — dùng ô tìm kiếm để
+          thu hẹp.
+        </p>
+      ) : null}
+
+      {listError ? (
+        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+          <p className="text-sm text-red-700">
+            Không tải được danh sách người dùng: {listError}
+          </p>
+          <button
+            type="button"
+            onClick={() => void loadUsers(keyword)}
+            className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
+          >
+            Tải lại
+          </button>
+        </div>
+      ) : null}
+
+      {user ? (
+        <>
+          <RelationSection key={`staff-${user.id}`} kind="staff" user={user} />
+          <RelationSection key={`pharmacy-${user.id}`} kind="pharmacy" user={user} />
+          <RelationSection
+            key={`role-${user.id}-${user.organizeId}`}
+            kind="role"
+            user={user}
+          />
+        </>
+      ) : (
+        <p className="mt-4 text-sm text-slate-600">
+          Vui lòng chọn một bản ghi người dùng để xem nhân viên, nhà thuốc và vai
+          trò liên kết.
+        </p>
+      )}
+    </section>
+  );
+}
