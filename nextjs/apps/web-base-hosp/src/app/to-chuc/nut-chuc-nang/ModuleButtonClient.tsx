@@ -1,0 +1,564 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  authAllButtonOrgs,
+  deleteButton,
+  fetchButtonForm,
+  fetchButtonOrgs,
+  fetchButtons,
+  fetchModules,
+  needsClearAuthConfirm,
+  saveButtonOrgs,
+  submitButton,
+  validateButtonForm,
+  type ButtonFormValues,
+  type ButtonRow,
+  type ModuleButtonFetch,
+  type ModuleOption,
+  type OrgOption,
+} from './module-button';
+
+/**
+ * dot-2400 (A106-A113): bản Next của ModuleButton Index/Form/Organizes
+ * gốc. Chọn menu trước (gốc nhận moduleId từ query của trang menu),
+ * lưới nút của đúng menu đó; Tạo/Sửa/Xóa/Ủy quyền cơ sở chỉ hiện với
+ * IsRoot như toolbar gốc. Ủy quyền cơ sở là panel checkbox tổ chức
+ * (authType=modulebutton) + Lưu/Ủy quyền tất cả/Hủy tất cả, thay modal
+ * Organizes 350x550 gốc. Chưa nạp thành công thì khóa ghi, không lưu
+ * mù từ trạng thái thiếu.
+ */
+
+const browserFetch: ModuleButtonFetch = (input, init) => fetch(input, init);
+
+type ButtonsState =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'loaded'; rows: ButtonRow[] };
+
+type OrgState =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'loaded'; options: OrgOption[]; initial: string[] };
+
+const EMPTY_FORM: ButtonFormValues = {
+  name: '',
+  code: '',
+  urlAddress: '',
+  px: '',
+  zt: true,
+  description: '',
+};
+
+function errText(e: unknown): string {
+  return e instanceof Error && e.message ? e.message : 'Không gọi được API gốc';
+}
+
+function dateOnly(v: string): string {
+  return v ? v.slice(0, 10) : '';
+}
+
+/** Thụt cấp option menu theo parentId (chặn chu trình), như cây gốc. */
+function moduleDepth(modules: ModuleOption[], m: ModuleOption): number {
+  const byId = new Map(modules.map((x) => [x.id, x]));
+  let depth = 0;
+  let cur: ModuleOption | undefined = m;
+  const seen = new Set<string>();
+  while (cur?.parentId && byId.has(cur.parentId) && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    depth += 1;
+    cur = byId.get(cur.parentId);
+  }
+  return Math.min(depth, 6);
+}
+
+export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
+  const [modules, setModules] = useState<ModuleOption[] | null>(null);
+  const [moduleError, setModuleError] = useState('');
+  const [moduleId, setModuleId] = useState('');
+  const [buttons, setButtons] = useState<ButtonsState>({ kind: 'idle' });
+  const [form, setForm] = useState<{
+    keyValue: string | null;
+    values: ButtonFormValues;
+  } | null>(null);
+  const [authButton, setAuthButton] = useState<ButtonRow | null>(null);
+  const [orgs, setOrgs] = useState<OrgState>({ kind: 'idle' });
+  const [selectedOrgs, setSelectedOrgs] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const buttonsRef = useRef(0);
+  const orgsRef = useRef(0);
+
+  const loadModules = useCallback(async () => {
+    setModuleError('');
+    try {
+      setModules(await fetchModules(browserFetch));
+    } catch (e) {
+      setModules(null);
+      setModuleError(errText(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadModules();
+  }, [loadModules]);
+
+  const loadButtons = useCallback(async (mid: string) => {
+    const token = ++buttonsRef.current;
+    setButtons({ kind: 'loading' });
+    try {
+      const rows = await fetchButtons(browserFetch, mid);
+      if (buttonsRef.current !== token) return;
+      setButtons({ kind: 'loaded', rows });
+    } catch (e) {
+      if (buttonsRef.current !== token) return;
+      setButtons({ kind: 'error', message: errText(e) });
+    }
+  }, []);
+
+  const loadOrgs = useCallback(async (buttonId: string) => {
+    const token = ++orgsRef.current;
+    setOrgs({ kind: 'loading' });
+    setSelectedOrgs([]);
+    try {
+      const data = await fetchButtonOrgs(browserFetch, buttonId);
+      if (orgsRef.current !== token) return;
+      setOrgs({ kind: 'loaded', options: data.options, initial: data.selected });
+      setSelectedOrgs(data.selected);
+    } catch (e) {
+      if (orgsRef.current !== token) return;
+      setOrgs({ kind: 'error', message: errText(e) });
+    }
+  }, []);
+
+  const onModuleChange = (mid: string) => {
+    setModuleId(mid);
+    setForm(null);
+    setAuthButton(null);
+    setOrgs({ kind: 'idle' });
+    setMessage('');
+    setError('');
+    if (!mid) {
+      buttonsRef.current += 1;
+      setButtons({ kind: 'idle' });
+      return;
+    }
+    void loadButtons(mid);
+  };
+
+  const moduleName = useMemo(
+    () => modules?.find((m) => m.id === moduleId)?.name ?? '',
+    [modules, moduleId],
+  );
+
+  const openCreate = () => {
+    if (!moduleId) {
+      setError('Vui lòng chọn một bản ghi');
+      return;
+    }
+    setError('');
+    setMessage('');
+    setForm({ keyValue: null, values: EMPTY_FORM });
+  };
+
+  const openEdit = async (row: ButtonRow) => {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const values = await fetchButtonForm(browserFetch, moduleId, row.id);
+      setForm({ keyValue: row.id, values });
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitForm = async () => {
+    if (!form) return;
+    const invalid = validateButtonForm(form.values);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const msg = await submitButton(browserFetch, moduleId, form.keyValue, form.values);
+      setForm(null);
+      setMessage(msg || 'Thao tác thành công.');
+      await loadButtons(moduleId);
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeButton = async (row: ButtonRow) => {
+    if (!window.confirm(`Xóa nút chức năng "${row.name}"?`)) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const msg = await deleteButton(browserFetch, row.id);
+      if (authButton?.id === row.id) {
+        setAuthButton(null);
+        setOrgs({ kind: 'idle' });
+      }
+      setMessage(msg || 'Xóa thành công.');
+      await loadButtons(moduleId);
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openAuth = (row: ButtonRow) => {
+    setError('');
+    setMessage('');
+    setAuthButton(row);
+    void loadOrgs(row.id);
+  };
+
+  const afterAuthWrite = async (msg: string) => {
+    setMessage(msg || 'Thao tác thành công.');
+    if (authButton) await loadOrgs(authButton.id);
+    if (moduleId) await loadButtons(moduleId);
+  };
+
+  const saveOrgs = async () => {
+    if (!authButton || orgs.kind !== 'loaded') return;
+    if (
+      needsClearAuthConfirm(orgs.initial, selectedOrgs) &&
+      !window.confirm('Bỏ chọn hết sẽ xóa toàn bộ ủy quyền cơ sở của nút này. Tiếp tục?')
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const msg = await saveButtonOrgs(
+        browserFetch,
+        authButton.id,
+        orgs.options,
+        selectedOrgs,
+      );
+      await afterAuthWrite(msg);
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const authAll = async (all: boolean) => {
+    if (!authButton) return;
+    const label = all ? 'Ủy quyền cho tất cả cơ sở' : 'Hủy tất cả ủy quyền';
+    if (!window.confirm(label)) return;
+    setBusy(true);
+    setError('');
+    try {
+      const msg = await authAllButtonOrgs(browserFetch, authButton.id, all);
+      await afterAuthWrite(msg);
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inputClass =
+    'w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  const btnClass =
+    'rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50';
+  const btnGhost =
+    'rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 disabled:opacity-50';
+
+  return (
+    <div className="mt-4 space-y-4">
+      <p className="text-sm text-slate-600">
+        Nút chức năng gắn với từng menu: chọn menu để xem nút của menu đó, đúng
+        trang gốc nhận moduleId. Dữ liệu thật qua API gốc.
+        {!isRoot && ' Tài khoản hiện tại chỉ xem, tạo/sửa/xóa/ủy quyền dành cho quản trị gốc như trang gốc.'}
+      </p>
+
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="min-w-64 flex-1 text-sm text-slate-700">
+          Menu
+          <select
+            className={inputClass}
+            value={moduleId}
+            disabled={busy || modules === null}
+            onChange={(e) => onModuleChange(e.target.value)}
+          >
+            <option value="">Vui lòng chọn một bản ghi</option>
+            {(modules ?? []).map((m) => (
+              <option key={m.id} value={m.id}>
+                {`${'  '.repeat(moduleDepth(modules ?? [], m))}${m.name}`}
+              </option>
+            ))}
+          </select>
+        </label>
+        {isRoot && (
+          <button type="button" className={btnClass} disabled={busy || !moduleId} onClick={openCreate}>
+            Tạo mới
+          </button>
+        )}
+        {moduleId && (
+          <button
+            type="button"
+            className={btnGhost}
+            disabled={busy}
+            onClick={() => void loadButtons(moduleId)}
+          >
+            Tải lại
+          </button>
+        )}
+      </div>
+      {moduleError && (
+        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {moduleError}{' '}
+          <button type="button" className="underline" onClick={() => void loadModules()}>
+            Thử lại
+          </button>
+        </p>
+      )}
+      <div aria-live="polite">
+        {message && (
+          <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            {message}
+          </p>
+        )}
+        {error && (
+          <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            {error}
+          </p>
+        )}
+      </div>
+
+      {buttons.kind === 'loading' && <p className="text-sm text-slate-600">Đang tải nút chức năng…</p>}
+      {buttons.kind === 'error' && (
+        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {buttons.message}
+        </p>
+      )}
+      {buttons.kind === 'loaded' && (
+        <div className="overflow-x-auto rounded-md border border-slate-200">
+          <table className="min-w-full text-left text-sm">
+            <thead className="bg-slate-50 text-slate-700">
+              <tr>
+                {['Tên', 'Kết nối', 'Mã', 'Mở cho cơ sở', 'Giới thiệu', 'Thứ tự', 'Hiệu lực', 'Người tạo', 'Thời gian tạo', 'Sửa cuối', 'Thời gian sửa cuối', 'Thao tác'].map(
+                  (h) => (
+                    <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">
+                      {h}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {buttons.rows.map((row) => (
+                <tr key={row.id} className="border-t border-slate-100">
+                  <td className="px-3 py-2">{row.name}</td>
+                  <td className="px-3 py-2">{row.urlAddress}</td>
+                  <td className="px-3 py-2">{row.code}</td>
+                  <td className="px-3 py-2">{row.isOpenToOrg ? 'Có' : 'Không'}</td>
+                  <td className="px-3 py-2">{row.description}</td>
+                  <td className="px-3 py-2">{row.px ?? ''}</td>
+                  <td className="px-3 py-2">{row.zt === '1' ? 'Hiệu lực' : 'Ngừng'}</td>
+                  <td className="px-3 py-2">{row.creatorCode}</td>
+                  <td className="px-3 py-2">{dateOnly(row.createTime)}</td>
+                  <td className="px-3 py-2">{row.lastModifierCode}</td>
+                  <td className="px-3 py-2">{dateOnly(row.lastModifyTime)}</td>
+                  <td className="whitespace-nowrap px-3 py-2">
+                    {isRoot ? (
+                      <span className="flex gap-2">
+                        <button type="button" className="text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openEdit(row)}>
+                          Sửa
+                        </button>
+                        <button type="button" className="text-red-700 underline disabled:opacity-50" disabled={busy} onClick={() => void removeButton(row)}>
+                          Xóa
+                        </button>
+                        <button type="button" className="text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => openAuth(row)}>
+                          Ủy quyền cơ sở
+                        </button>
+                      </span>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {buttons.rows.length === 0 && (
+                <tr className="border-t border-slate-100">
+                  <td className="px-3 py-3 text-slate-500" colSpan={12}>
+                    Menu này chưa có nút chức năng nào.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {form && (
+        <section className="rounded-md border border-slate-200 p-4">
+          <h2 className="text-base font-semibold text-slate-900">
+            {form.keyValue ? 'Sửa nút' : 'Thêm nút mới'}
+            {moduleName ? ` — ${moduleName}` : ''}
+          </h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="text-sm text-slate-700">
+              Tên *
+              <input
+                className={inputClass}
+                value={form.values.name}
+                placeholder="Vui lòng nhập tên"
+                onChange={(e) => setForm({ ...form, values: { ...form.values, name: e.target.value } })}
+              />
+            </label>
+            <label className="text-sm text-slate-700">
+              Mã *
+              <input
+                className={inputClass}
+                value={form.values.code}
+                placeholder="Vui lòng nhập mã"
+                onChange={(e) => setForm({ ...form, values: { ...form.values, code: e.target.value } })}
+              />
+            </label>
+            <label className="text-sm text-slate-700">
+              Kết nối
+              <input
+                className={inputClass}
+                value={form.values.urlAddress}
+                onChange={(e) => setForm({ ...form, values: { ...form.values, urlAddress: e.target.value } })}
+              />
+            </label>
+            <label className="text-sm text-slate-700">
+              Thứ tự
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                value={form.values.px}
+                onChange={(e) => setForm({ ...form, values: { ...form.values, px: e.target.value } })}
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={form.values.zt}
+                onChange={(e) => setForm({ ...form, values: { ...form.values, zt: e.target.checked } })}
+              />
+              Hiệu lực
+            </label>
+            <label className="text-sm text-slate-700 sm:col-span-2">
+              Mô tả
+              <textarea
+                className={inputClass}
+                rows={3}
+                value={form.values.description}
+                onChange={(e) => setForm({ ...form, values: { ...form.values, description: e.target.value } })}
+              />
+            </label>
+          </div>
+          <div className="mt-3 flex gap-2">
+            <button type="button" className={btnClass} disabled={busy} onClick={() => void submitForm()}>
+              Lưu
+            </button>
+            <button type="button" className={btnGhost} disabled={busy} onClick={() => setForm(null)}>
+              Hủy
+            </button>
+          </div>
+        </section>
+      )}
+
+      {authButton && (
+        <section className="rounded-md border border-slate-200 p-4">
+          <h2 className="text-base font-semibold text-slate-900">
+            Ủy quyền cơ sở — {authButton.name} ({authButton.code})
+          </h2>
+          {orgs.kind === 'loading' && <p className="mt-2 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>}
+          {orgs.kind === 'error' && (
+            <p className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+              {orgs.message}{' '}
+              <button type="button" className="underline" onClick={() => void loadOrgs(authButton.id)}>
+                Thử lại
+              </button>
+            </p>
+          )}
+          {orgs.kind === 'loaded' && (
+            <>
+              <p className="mt-2 text-sm text-slate-600">
+                Đã chọn {selectedOrgs.length}/{orgs.options.length} cơ sở. Bỏ chọn hết rồi lưu sẽ xóa toàn bộ ủy quyền của nút này.
+              </p>
+              {orgs.options.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500">
+                  Chưa có cơ sở cấp trên hiệu lực nào để ủy quyền; nút lưu bị khóa để không xóa ủy quyền hiện có một cách mù.
+                </p>
+              ) : (
+                <div className="mt-2 max-h-96 space-y-1 overflow-y-auto">
+                  {orgs.options.map((o) => (
+                    <label key={o.id} className="flex items-center gap-2 text-sm text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={selectedOrgs.includes(o.id)}
+                        disabled={busy}
+                        onChange={(e) =>
+                          setSelectedOrgs((prev) =>
+                            e.target.checked
+                              ? [...prev, o.id]
+                              : prev.filter((x) => x !== o.id),
+                          )
+                        }
+                      />
+                      {o.name}
+                      {o.code ? <span className="text-slate-400">({o.code})</span> : null}
+                    </label>
+                  ))}
+                </div>
+              )}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={btnClass}
+                  disabled={busy || orgs.options.length === 0}
+                  onClick={() => void saveOrgs()}
+                >
+                  Lưu ủy quyền
+                </button>
+                <button type="button" className={btnGhost} disabled={busy} onClick={() => void authAll(true)}>
+                  Ủy quyền tất cả
+                </button>
+                <button
+                  type="button"
+                  className="rounded-md border border-red-300 px-3 py-2 text-sm text-red-700 disabled:opacity-50"
+                  disabled={busy}
+                  onClick={() => void authAll(false)}
+                >
+                  Hủy tất cả
+                </button>
+                <button
+                  type="button"
+                  className={btnGhost}
+                  disabled={busy}
+                  onClick={() => {
+                    setAuthButton(null);
+                    setOrgs({ kind: 'idle' });
+                  }}
+                >
+                  Đóng
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

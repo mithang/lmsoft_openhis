@@ -88,9 +88,15 @@ describe('dot-1449 rowAction params dung ten backend', () => {
     expect(page('to-chuc/ung-dung')).toContain(
       "action: 'Application_AuthAllOrganize', params: { keyValue: 'Id' }",
     );
-    expect(page('to-chuc/nut-chuc-nang')).toContain(
-      "action: 'ModuleButton_AuthAllOrganize', promptField: { name: 'keyValue'",
+    // dot-2400: nut-chuc-nang bỏ prompt nhập tay keyValue, AuthAll đi
+    // từ dòng nút đã chọn trong ModuleButtonClient (keyValue=Id nút).
+    expect(page('to-chuc/nut-chuc-nang')).not.toContain('promptField');
+    const mbClient = readFileSync(
+      join(appRoot, 'src/app/to-chuc/nut-chuc-nang/module-button.ts'),
+      'utf8',
     );
+    expect(mbClient).toContain("'ModuleButton_AuthAllOrganize'");
+    expect(mbClient).toContain('keyValue: requireId(keyValue)');
     expect(page('to-chuc/du-an')).toContain("formActionParams: { kmdm: 'id' }");
   });
 
