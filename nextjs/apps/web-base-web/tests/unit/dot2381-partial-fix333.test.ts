@@ -188,7 +188,7 @@ describe('dot-2381 base-web typed row Organize/Department/Duty', () => {
     }
   });
 
-  it('envelope: data lệch spec BAD_SCHEMA, null/40004 giữ nguyên, row residual không đổi', () => {
+  it('envelope: data lệch spec BAD_SCHEMA, null/40004 giữ nguyên, row ngoài bảng fail-closed (dot-2382)', () => {
     expect(() =>
       parseBaseEnvelope(
         { code: 10000, data: { Id: 5 } },
@@ -209,9 +209,9 @@ describe('dot-2381 base-web typed row Organize/Department/Duty', () => {
     ).toThrowError(
       expect.objectContaining({ code: 40004, message: 'Không tìm thấy dữ liệu' }),
     );
-    // Residual: 'row' ngoài nhóm (vd Ward) vẫn record lỏng.
-    expect(baseRowSchemaForAction('Ward_GetFormJson').parse({ bqId: 1 })).toEqual({
-      bqId: 1,
-    });
+    // dot-2382: 25/25 'row' đã typed, action ngoài bảng fail-closed.
+    expect(
+      baseRowSchemaForAction('Unknown_GetFormJson').safeParse({ bqId: 1 }).success,
+    ).toBe(false);
   });
 });
