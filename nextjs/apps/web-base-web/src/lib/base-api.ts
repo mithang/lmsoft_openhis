@@ -511,6 +511,82 @@ export const ItemsTypeFormSchema = z
   })
   .passthrough();
 
+// dot-2381 (partial-fix333, verify378): nhóm đồng nhất tiếp theo
+// trong 7 'row' còn lỏng — Organize/Department/Duty GetFormJson,
+// port schema web-base-hosp dot-2370 sau đối chiếu spec trực tiếp
+// (BaseController.Sys.cs:86/207 Organize/Department FindEntity(Key(r)),
+// :296 Duty GetForm(Key(r)) = FindEntity (SysDutyRepo); Key=P trim bỏ
+// khóa trắng, không khóa/không thấy -> data null giữ nguyên).
+// RepositoryBase.FindEntity:61 chỉ query PK Id=@pk, không lọc
+// OrganizeId nên OrganizeId/TopOrganizeId giữ nullable bảo thủ, Id
+// không trắng (query equality theo khóa). Entity
+// Domain/Entity/SystemManage: SysOrganizeEntity 24 property,
+// SysDepartmentEntity 20 (mzzybz byte non-nullable 0..255, yjbz bool
+// non-nullable, UploadYB/RevokeYB int?), SysDutyEntity 10; px int?
+// (auditShape web dot-2376 đã gồm px), LastModifyTime DateTime?,
+// string còn lại null/trắng thật (nullability cột chưa chứng minh,
+// mẫu dot-2235; ParentId/Email/Description null, zt '0' thật),
+// CreatorCode/LastModifierCode/zt string, CreateTime DateTime
+// non-nullable chuỗi không trắng (Newtonsoft không bỏ null nên mọi
+// property luôn có mặt). Record lỏng cũ cho {}/{Id:5}/{zt:1} qua như
+// bản ghi thật; nay typed fail-closed theo action, passthrough field
+// lạ. 4 'row' còn lại (Ward/User/SysMedicine_GetFormJson/
+// SysMedicine_GetKssById) giữ BaseRowSchema record lỏng — residual
+// riêng từng nhóm.
+export const OrganizeFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    ParentId: nullableStr,
+    TopOrganizeId: nullableStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    ShortName: nullableStr,
+    CategoryCode: nullableStr,
+    ManagerCode: nullableStr,
+    TelePhone: nullableStr,
+    WeChat: nullableStr,
+    Fax: nullableStr,
+    Email: nullableStr,
+    AreaId: nullableStr,
+    Address: nullableStr,
+    Description: nullableStr,
+    gjjgdm: nullableStr,
+    ybxzqhCode: nullableStr,
+    ybxzqhName: nullableStr,
+    ...auditShape,
+  })
+  .passthrough();
+
+export const DepartmentFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    OrganizeId: nullableStr,
+    TopOrganizeId: nullableStr,
+    ParentId: nullableStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    py: nullableStr,
+    mzzybz: z.number().int().min(0).max(255),
+    yjbz: z.boolean(),
+    zxks: nullableStr,
+    ybksbm: nullableStr,
+    zlks: nullableStr,
+    UploadYB: entityInt.nullable(),
+    RevokeYB: entityInt.nullable(),
+    ...auditShape,
+  })
+  .passthrough();
+
+export const DutyFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    Description: nullableStr,
+    ...auditShape,
+  })
+  .passthrough();
+
 const TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -533,6 +609,9 @@ const TYPED_ROW_SCHEMAS: Record<
   Application_GetFormJson: ApplicationFormSchema,
   ItemsData_GetFormJson: ItemsDataFormSchema,
   ItemsType_GetFormJson: ItemsTypeFormSchema,
+  Organize_GetFormJson: OrganizeFormSchema,
+  Department_GetFormJson: DepartmentFormSchema,
+  Duty_GetFormJson: DutyFormSchema,
 };
 
 /** Schema kind 'row' theo action: action đã đối chiếu spec dùng typed, còn lại record lỏng (residual). */

@@ -251,8 +251,8 @@ describe('dot-2378 base-web typed row Rehab/ChargeCategory/SysChargeItem', () =>
     ).toThrowError(
       expect.objectContaining({ code: 40004, message: 'Không tìm thấy khoản thu' }),
     );
-    // Residual: 'row' ngoài nhóm (vd Duty, dot-2380 Application đã typed) vẫn record lỏng.
-    expect(baseRowSchemaForAction('Duty_GetFormJson').parse({ Id: 'a1' })).toEqual({
+    // Residual: 'row' ngoài nhóm (vd Ward, dot-2381 Duty đã typed) vẫn record lỏng.
+    expect(baseRowSchemaForAction('Ward_GetFormJson').parse({ Id: 'a1' })).toEqual({
       Id: 'a1',
     });
   });
