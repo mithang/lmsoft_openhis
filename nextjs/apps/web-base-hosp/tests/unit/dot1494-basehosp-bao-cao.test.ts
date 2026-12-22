@@ -22,6 +22,10 @@ import { rowActionVisible, type BaseRowAction } from '../../src/components/BaseC
 const unitDir = dirname(fileURLToPath(import.meta.url));
 const appRoot = join(unitDir, '../..');
 const page = readFileSync(join(appRoot, 'src/app/he-thong/bao-cao/page.tsx'), 'utf8');
+// dot-2401: bao-cao dung ReportClient/report.ts rieng dung spec goc;
+// payload Bat/Vo hieu khoa bang mock fetch o dot2401 test.
+const reportClient = readFileSync(join(appRoot, 'src/app/he-thong/bao-cao/ReportClient.tsx'), 'utf8');
+const reportLib = readFileSync(join(appRoot, 'src/app/he-thong/bao-cao/report.ts'), 'utf8');
 const client = readFileSync(join(appRoot, 'src/components/BaseCrudClient.tsx'), 'utf8');
 
 const bat: BaseRowAction = {
@@ -48,13 +52,11 @@ const voHieu: BaseRowAction = {
 };
 
 describe('dot-1494 bao-cao Bat/Vo hieu dung goc, khong prompt', () => {
-  it('trang: 2 nut co dinh ReportStatus =1/=0, ReportId tu ismx, khong promptField', () => {
-    expect(page).toContain(
-      "label: 'Bật báo cáo', action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx', ReportStatus: '=1' }",
-    );
-    expect(page).toContain(
-      "label: 'Vô hiệu báo cáo', action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx', ReportStatus: '=0' }",
-    );
+  it('trang: 2 nut co dinh ReportStatus 1/0, ReportId tu ismx, khong promptField', () => {
+    expect(page).toContain('ReportClient');
+    expect(reportClient).toContain("setDetailStatus(browserFetch, row.ismx, '1')");
+    expect(reportClient).toContain("setDetailStatus(browserFetch, row.ismx, '0')");
+    expect(reportLib).toContain("'ReportManagement_ReportStopOrON'");
     expect(page).not.toContain('promptField');
     expect(page).not.toContain('Bật/tắt báo cáo');
   });
@@ -86,15 +88,20 @@ describe('dot-1494 bao-cao Bat/Vo hieu dung goc, khong prompt', () => {
     expect(page).toContain('cấu hình ReportUrl');
     expect(page).not.toContain('kyedit');
     expect(page).not.toContain('postMessage');
+    expect(reportClient).not.toContain('kyedit');
+    expect(reportClient).not.toContain('postMessage');
     expect(page).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
   });
 
-  it('ma noi bo an khoi luoi nhu goc hidden:true', () => {
+  it('ma noi bo khong hien cot/field nhu goc hidden:true (dot-2401 cay rieng)', () => {
+    // ismx/isty/parentId chi la du lieu phan loai cay trong report.ts,
+    // khong render cot/field trong ReportClient/page.
     for (const f of ['ismx', 'isty', 'parentId']) {
-      expect(page).toContain(`name: '${f}'`);
+      expect(reportLib).toContain(f);
+      expect(page).not.toContain(`name: '${f}'`);
     }
-    expect(page).toContain("name: 'ismx', label: 'Mã chi tiết (ismx)', hideInForm: true, hideInTable: true");
-    expect(page).toContain("name: 'isty', label: 'Trạng thái (isty)', hideInForm: true, hideInTable: true");
-    expect(page).toContain("name: 'parentId', label: 'Mã cấp trên', hideInForm: true, hideInTable: true");
+    expect(reportClient).not.toContain('>ismx<');
+    expect(reportClient).not.toContain('>isty<');
+    expect(reportClient).not.toContain('>parentId<');
   });
 });

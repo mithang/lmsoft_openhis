@@ -171,7 +171,7 @@ describe('dot-1566 grid formatter labels yplx/crkbz/cwlx/zxzqdw/zfxz BaseHosp', 
       "action: 'Department_UpdateYbUpload', params: { id: 'Id' }, promptField: { name: 'uploadYB'",
     );
     expect(page('he-thong/bao-cao')).toContain('cấu hình ReportUrl');
-    expect(page('he-thong/bao-cao')).toContain("listAction: 'ReportManagement_GetReportTree'");
+    expect(page('he-thong/bao-cao')).toContain('ReportClient'); // dot-2401: cay GetReportTree trong report.ts
     const medDetail = read(join(appRoot, 'src/components/MedicineDetail.tsx'));
     expect(medDetail).toContain("field('Tính chất tự trả (mã)', row.zfxz, 'medicine-detail-zfxz')");
   });

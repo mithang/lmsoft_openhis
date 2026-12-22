@@ -110,7 +110,7 @@ describe('dot-1587 flag labels ynwbz/fybz/Locked/checkstate BaseHosp', () => {
       "action: 'Department_UpdateYbUpload', params: { id: 'Id' }, promptField: { name: 'uploadYB'",
     );
     expect(page('he-thong/bao-cao')).toContain('cấu hình ReportUrl');
-    expect(page('he-thong/bao-cao')).toContain("listAction: 'ReportManagement_GetReportTree'");
+    expect(page('he-thong/bao-cao')).toContain('ReportClient'); // dot-2401: cay GetReportTree trong report.ts
     const tabs = read(join(appRoot, 'src/components/CommonLibraryTabs.tsx'));
     expect(tabs).toContain('dot-1480: Thêm/Sửa bản ghi thư viện chung');
     expect(tabs).toContain("fixedParams: { libraryScope: 'common' }");
