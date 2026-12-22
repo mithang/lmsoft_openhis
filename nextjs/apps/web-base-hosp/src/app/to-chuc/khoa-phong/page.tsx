@@ -2,6 +2,7 @@ import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { CatalogClient } from '@/components/CatalogClient';
 import { requireOperator } from '@/lib/require-operator';
+import { DeptWardClient } from './DeptWardClient';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +41,9 @@ export default async function Page() {
         />
       </div>
       <BaseCrudClient config={{ title: "Quản trị khoa/phòng", keywordPlaceholder: 'Tên/Mã', description: "Đọc/ghi dữ liệu thật, đúng thao tác của hệ thống gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Department_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên khoa/phòng' , required: true}, { name: 'Code', label: 'Mã khoa' , required: true}, { name: 'ybksbm', label: 'Mã khoa quốc gia', suggestionsAction: 'ItemsData_GetSelectJson', optionsParams: { code: 'Occupation' } }, { name: 'py', label: 'Mã đầu chữ' , required: true}, { name: 'ParentId', label: 'Khoa cha', type: 'select', optionsAction: 'Department_GetTreeSelectJson', optionsParams: { treeidFieldName: 'Id' } }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] }, { name: 'OrganizeName', label: 'Cơ sở', hideInForm: true }, { name: 'gjksmc', label: 'Khoa BHYT', hideInForm: true }, { name: 'yjbz', label: 'Cờ kỹ thuật y tế', type: 'checkbox', defaultValue: '0', hideInTable: true }, { name: 'zxks', label: 'Khoa thực hiện', type: 'checkbox', defaultValue: '0', hideInTable: true }, { name: 'zlks', label: 'Khoa chẩn trị', type: 'checkbox', defaultValue: '0', hideInTable: true }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Department_GetFormJson', submitAction: 'Department_SubmitForm', rowActions: [{ label: 'Cập nhật trạng thái tải BHYT', action: 'Department_UpdateYbUpload', params: { id: 'Id' }, promptField: { name: 'uploadYB', label: 'Đã tải lên BHYT (1 = đã tải, 0 = chưa)', allowedValues: ['0', '1'] } }] }} />
+      {/* dot-2392 A058/A060/A062: modal WardInfo gốc (btn_wards) — chọn khoa,
+          checkbox khu bệnh đang liên kết, lưu UpdateDeptWard qua form. */}
+      <DeptWardClient />
     </Shell>
   );
 }
