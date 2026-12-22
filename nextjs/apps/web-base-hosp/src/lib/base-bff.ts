@@ -119,7 +119,7 @@ async function dispatch(
     );
   }
   try {
-    const payload = withBaseOrgScope(action, sanitizeBasePayload(rawInput));
+    const payload = withBaseOrgScope(action, sanitizeBasePayload(rawInput, action));
     // dot-2396 (X-26/A350): backend User_SubmitPersonalPassword không
     // ép độ phức tạp — gọi thẳng /api/base bỏ qua UI cũng phải qua
     // validate gốc (6-16, chữ+số) và chỉ gửi đúng {newpwd} đã trim,
