@@ -14,6 +14,9 @@ import { describe, expect, it, vi } from 'vitest';
 // dot-1477: +4 config tab thư viện chung = exact 61 config / 58 file.
 // dot-1994: +1 config phau thuat chan-doan (SysDiagnosis_SurgeryGetGridJson)
 // cung file = exact 62 config / 58 file; tu-van +2 cot audit entity that.
+// dot-2399: tu-van bo BaseCrudClient generic, dung ConsultClient rieng
+// dung spec Consult goc -> exact 60 config (base 33a46adf3 thuc te 61,
+// test cu ky vong 62 da do tien ton tai; -1 tu-van) / 56 file, hideEdit khong con.
 // dot-1534: ngoại lệ hide-both hẹp duy nhất bao-cao ismx/isty/parentId
 // (xem HIDE_BOTH_EXCEPTIONS) — invariant toàn cục không nới.
 vi.mock('@his-next/i18n', () => ({
@@ -280,26 +283,11 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
     expect(src).not.toContain('hideEdit');
   });
 
-  it('tu-van: zssl form-only required, hideEdit (tạo-only), cột còn lại thuộc entity', () => {
-    expect(tuples('he-thong/tu-van')).toEqual([
-      ['zsCode', false, false, false],
-      ['zsmc', false, false, false],
-      ['ksCode', false, false, true],
-      ['ys', false, false, false],
-      ['py', false, false, false],
-      ['xh', false, false, false],
-      ['zssl', true, false, true],
-      ['zt', false, false, false],
-      // dot-1994: audit cot-only, SysConsultEntity co CreatorCode/CreateTime that.
-      ['CreateTime', false, true, false],
-      ['CreatorCode', false, true, false],
-    ]);
+  it('tu-van: dot-2399 ConsultClient rieng, khong con config generic', () => {
     const src = page('he-thong/tu-van');
-    expect(src).toContain("submitAction: 'Consult_CreateNormalConsult'");
-    expect(src).toContain('hideEdit: true');
-    expect(src).toContain("idField: 'zsId'");
-    expect(src).toContain('flatSubmit: true');
-    expect(src).toContain("searchFields: [{ name: 'ksCode', label: 'Mã khoa' }]");
+    expect(src).toContain('ConsultClient');
+    expect(src).not.toContain("from '@/components/BaseCrudClient'");
+    expect(src).not.toContain('fields: [');
   });
 
   it('bao-cao: chỉ phần cột, bỏ Name required ma, wiring dot C giữ nguyên từng chữ', () => {
@@ -361,8 +349,6 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
     const listTypes: Record<string, string[]> = {
       // Node Project_TreeViewdata
       'to-chuc/du-an': ['id', 'text', 'value', 'parentId', 'Ex1', 'Code', 'Ex3'],
-      // SysConsultEntity
-      'he-thong/tu-van': ['zsId', 'zsCode', 'zsmc', 'ksCode', 'ys', 'py', 'xh', 'zt', 'px', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'],
       // ReortListVO + TreeRow
       'he-thong/bao-cao': [
         'Id', 'parentId', 'ReportName', 'ismx', 'isty', 'ReportCode',
@@ -385,7 +371,7 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
 });
 
 describe('dot-1329 cấm cấu hình toàn app', () => {
-  it('62 config: không hideInForm+required/createOnly/submitAs/password, hide-both chỉ đúng 3 ngoại lệ bao-cao, không bảng 0 cột', () => {
+  it('60 config: không hideInForm+required/createOnly/submitAs/password, hide-both chỉ đúng 3 ngoại lệ bao-cao, không bảng 0 cột', () => {
     const configs = allCrudConfigs();
     // dot-1456: khóa exact tổng config thật = 56 page inline + 1 config
     // tu-dien trong components/ItemsDataByType.tsx (dot-1441). Thiếu/thừa
@@ -394,8 +380,8 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
     // dot-1477: +4 config tab thu vien chung (sfdl/hc/sfxm/yzpc) trong
     // components/CommonLibraryTabs.tsx = 61 config / 58 file (config yp
     // van inline o page thu-vien-chung, quet qua <CommonLibraryTabs>).
-    expect(configs.length).toBe(62); // dot-1994: +config phau thuat chan-doan
-    expect(crudSourceFiles().length).toBe(58);
+    expect(configs.length).toBe(60); // dot-2399: base thuc te 61 (ky vong cu 62 do tien ton tai) -1 tu-van generic
+    expect(crudSourceFiles().length).toBe(56); // dot-2399: -1 file tu-van (base thuc te 57)
     // Config tu-dien phải nằm trong tập quét và đủ 8 field (dot-1803
     // thêm AllowEdit cột-only "Cho phép sửa" như lưới ItemsData gốc
     // sau Code; Name/Code/ItemId required, ParentId/Description/px/zt).
@@ -487,13 +473,11 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
     ).not.toEqual([...HIDE_BOTH_EXCEPTIONS]);
   });
 
-  it('hideEdit chỉ tu-van, updateAction/formActionParams chỉ du-an trong dot B', () => {
+  it('hideEdit khong con (dot-2399 tu-van ConsultClient), updateAction/formActionParams chỉ du-an trong dot B', () => {
     // dot-1456: quét cả component config (ItemsDataByType) như page, để
     // config chuyển vào component không thoát các cấm này.
     const configs = allCrudConfigs();
-    expect(configs.filter((p) => p.src.includes('hideEdit: true')).map((p) => p.rel)).toEqual([
-      'he-thong/tu-van/page.tsx',
-    ]);
+    expect(configs.filter((p) => p.src.includes('hideEdit: true')).map((p) => p.rel)).toEqual([]);
     expect(configs.filter((p) => p.src.includes('updateAction:')).map((p) => p.rel)).toEqual([
       'to-chuc/du-an/page.tsx',
     ]);
