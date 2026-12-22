@@ -1,0 +1,364 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  deleteProjectMl,
+  fetchProjectCatalog,
+  fetchProjectMx,
+  filterProjects,
+  insertProjectMx,
+  xmlxLabel,
+  type ProjectCatalog,
+  type ProjectMxData,
+  type ProjectMxFetch,
+} from './project-mx';
+
+/**
+ * dot-2404 (review vòng 11, A150/A151/A152/A158/A160): panel chi
+ * tiết gói mẫu (Mx) dưới CRUD cây dự án — chọn dự án gốc (GetSjdm)
+ * để lọc, chọn 1 dự án, xem chi tiết Mx hiệu lực (GetProjectMx),
+ * thêm ứng viên hạng mục phí/thuốc chưa nằm trong gói nào
+ * (GetXmandYp theo xmlx của dự án -> InsertProjectMx), xóa dự án
+ * không còn mục con (DeleteMl, server chặn nếu còn con như gốc).
+ * Xóa từng chi tiết Mx chưa mở: SQL gốc UpdateMx xóa theo xmdm trên
+ * mọi dự án của tổ chức (thiếu điều kiện kmdm) — mở nút sẽ xóa
+ * nhầm gói khác; chờ sửa backend (A157 residual).
+ */
+
+const browserFetch: ProjectMxFetch = (input, init) => fetch(input, init);
+
+const CANDIDATE_RENDER_CAP = 100;
+
+function errText(e: unknown): string {
+  return e instanceof Error && e.message ? e.message : 'Không gọi được API gốc';
+}
+
+const inputCls =
+  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+const btnCls =
+  'inline-flex min-h-[36px] items-center rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+const btnGhostCls =
+  'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+
+export function ProjectMxClient() {
+  const [catalog, setCatalog] = useState<ProjectCatalog | null>(null);
+  const [catalogError, setCatalogError] = useState('');
+  const [rootKmdm, setRootKmdm] = useState('');
+  const [kmdm, setKmdm] = useState('');
+  const [data, setData] = useState<ProjectMxData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [keyword, setKeyword] = useState('');
+  const requestRef = useRef(0);
+
+  const loadCatalog = useCallback(async () => {
+    const token = ++requestRef.current;
+    setCatalogError('');
+    try {
+      const fresh = await fetchProjectCatalog(browserFetch);
+      if (requestRef.current !== token) return;
+      setCatalog(fresh);
+    } catch (e) {
+      if (requestRef.current !== token) return;
+      setCatalog(null);
+      setCatalogError(errText(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCatalog();
+  }, [loadCatalog]);
+
+  const visibleProjects = useMemo(
+    () => (catalog ? filterProjects(catalog.projects, rootKmdm) : []),
+    [catalog, rootKmdm],
+  );
+
+  const childCount = useMemo(() => {
+    if (!catalog || !kmdm) return 0;
+    return catalog.projects.filter((p) => p.parentId === kmdm).length;
+  }, [catalog, kmdm]);
+
+  const loadMx = useCallback(async (code: string) => {
+    const token = ++requestRef.current;
+    setLoading(true);
+    setError('');
+    setMessage('');
+    setData(null);
+    try {
+      const fresh = await fetchProjectMx(browserFetch, code);
+      if (requestRef.current !== token) return;
+      setData(fresh);
+    } catch (e) {
+      if (requestRef.current !== token) return;
+      setError(errText(e));
+    } finally {
+      if (requestRef.current === token) setLoading(false);
+    }
+  }, []);
+
+  const onSelectProject = (code: string) => {
+    setKmdm(code);
+    setKeyword('');
+    if (code) void loadMx(code);
+    else {
+      requestRef.current += 1;
+      setData(null);
+      setError('');
+      setMessage('');
+    }
+  };
+
+  const reloadAfterWrite = async (code: string, okMessage: string) => {
+    try {
+      const fresh = await fetchProjectMx(browserFetch, code);
+      setData(fresh);
+      setMessage(okMessage);
+    } catch (e) {
+      setData(null);
+      setError(`Đã ghi nhưng tải lại thất bại: ${errText(e)}`);
+    }
+  };
+
+  const onAdd = async (xmdm: string, label: string) => {
+    if (!data || busy) return;
+    if (!window.confirm(`Thêm "${label}" vào gói mẫu ${data.detail.kmmc} (${kmdm})?`)) {
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await insertProjectMx(browserFetch, kmdm, xmdm);
+    } catch (e) {
+      setError(errText(e));
+      setBusy(false);
+      return;
+    }
+    await reloadAfterWrite(kmdm, 'Thêm thành công!');
+    setBusy(false);
+  };
+
+  const onDeleteProject = async () => {
+    if (!data || busy || childCount > 0) return;
+    const mxNote =
+      data.mx.length > 0
+        ? ` Gói đang có ${data.mx.length} chi tiết Mx; xóa dự án không xóa các chi tiết này ở hệ thống gốc.`
+        : '';
+    if (
+      !window.confirm(
+        `Xóa dự án/gói mẫu ${data.detail.kmmc} (${kmdm})?${mxNote} Thao tác không khôi phục được từ cổng này.`,
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await deleteProjectMl(browserFetch, kmdm);
+    } catch (e) {
+      setError(errText(e));
+      setBusy(false);
+      return;
+    }
+    setKmdm('');
+    setData(null);
+    setMessage('Xóa thành công!');
+    await loadCatalog();
+    setBusy(false);
+  };
+
+  const filteredCandidates = useMemo(() => {
+    if (!data) return [];
+    const kw = keyword.trim().toLowerCase();
+    if (!kw) return data.candidates;
+    return data.candidates.filter(
+      (c) =>
+        c.code.toLowerCase().includes(kw) ||
+        c.name.toLowerCase().includes(kw) ||
+        c.xmdm.includes(kw),
+    );
+  }, [data, keyword]);
+
+  return (
+    <section className="mt-8 rounded-lg border border-slate-200 bg-white p-4">
+      <h2 className="text-lg font-semibold text-slate-900">Chi tiết gói mẫu (Mx)</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Chọn dự án để xem các hạng mục phí/thuốc đã gộp trong gói, thêm ứng viên chưa nằm trong
+        gói nào, hoặc xóa dự án không còn mục con. Dữ liệu thật qua API gốc.
+      </p>
+      <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        Xóa từng chi tiết Mx chưa mở ở cổng mới: thao tác xóa chi tiết ở hệ thống gốc hiện xóa
+        theo mã hạng mục trên mọi gói của tổ chức (thiếu điều kiện mã dự án), mở nút sẽ xóa nhầm
+        gói khác. Cần sửa máy chủ trước khi mở.
+      </p>
+
+      {catalogError ? (
+        <div className="mt-4">
+          <p className="text-sm text-red-700">{catalogError}</p>
+          <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void loadCatalog()}>
+            Tải lại danh sách dự án
+          </button>
+        </div>
+      ) : !catalog ? (
+        <p className="mt-4 text-sm text-slate-600">Đang tải danh sách dự án…</p>
+      ) : catalog.projects.length === 0 ? (
+        <p className="mt-4 text-sm text-slate-600">
+          Chưa có dự án/gói mẫu nào. Thêm dự án ở bảng phía trên trước.
+        </p>
+      ) : (
+        <>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm text-slate-700">
+              Dự án gốc (lọc)
+              <select
+                className={inputCls}
+                value={rootKmdm}
+                onChange={(e) => {
+                  setRootKmdm(e.target.value);
+                  onSelectProject('');
+                }}
+              >
+                <option value="">Tất cả dự án</option>
+                {catalog.roots.map((r) => (
+                  <option key={r.kmdm} value={r.kmdm}>
+                    {r.kmdm} — {r.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm text-slate-700">
+              Dự án/gói mẫu
+              <select
+                className={inputCls}
+                value={kmdm}
+                onChange={(e) => onSelectProject(e.target.value)}
+              >
+                <option value="">==Vui lòng chọn==</option>
+                {visibleProjects.map((p) => (
+                  <option key={p.kmdm} value={p.kmdm}>
+                    {p.isRoot ? '' : '— '}
+                    {p.kmdm} — {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {message ? <p className="mt-3 text-sm text-teal-800">{message}</p> : null}
+          {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
+          {loading ? <p className="mt-3 text-sm text-slate-600">Đang tải chi tiết gói…</p> : null}
+
+          {data && !loading ? (
+            <div className="mt-4">
+              <p className="text-sm text-slate-700">
+                <strong>
+                  {data.detail.kmdm} — {data.detail.kmmc}
+                </strong>{' '}
+                · Nguồn ứng viên: {xmlxLabel(data.detail.xmlx)}
+                {data.detail.sjkmdm ? ` · Mục cấp trên: ${data.detail.sjkmdm}` : ' · Dự án gốc'}
+                {data.detail.sl !== null ? ` · Số lượng: ${data.detail.sl}` : ''}
+              </p>
+
+              <h3 className="mt-4 text-sm font-semibold text-slate-900">
+                Chi tiết đang hiệu lực ({data.mx.length})
+              </h3>
+              {data.mx.length === 0 ? (
+                <p className="mt-1 text-sm text-slate-600">Gói chưa có chi tiết nào.</p>
+              ) : (
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-600">
+                        <th className="py-2 pr-3 font-medium">Mã hạng mục/thuốc (xmdm)</th>
+                        <th className="py-2 pr-3 font-medium">Người tạo</th>
+                        <th className="py-2 font-medium">Thời gian tạo</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.mx.map((m) => (
+                        <tr key={m.xmdm} className="border-b border-slate-100">
+                          <td className="py-2 pr-3">
+                            {m.xmdm}
+                            {m.count > 1 ? ` (trùng ${m.count} dòng)` : ''}
+                          </td>
+                          <td className="py-2 pr-3">{m.creatorCode || '—'}</td>
+                          <td className="py-2">{m.createTime || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <h3 className="mt-5 text-sm font-semibold text-slate-900">
+                Thêm vào gói ({filteredCandidates.length}
+                {keyword.trim() ? ` / ${data.candidates.length}` : ''} ứng viên chưa nằm trong
+                gói nào)
+              </h3>
+              <input
+                className={`${inputCls} mt-2`}
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder="Tìm theo mã/tên hạng mục hoặc thuốc"
+                aria-label="Tìm ứng viên thêm vào gói"
+              />
+              {filteredCandidates.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-600">
+                  Không còn ứng viên phù hợp từ nguồn {xmlxLabel(data.detail.xmlx)}.
+                </p>
+              ) : (
+                <ul className="mt-2 divide-y divide-slate-100">
+                  {filteredCandidates.slice(0, CANDIDATE_RENDER_CAP).map((c) => (
+                    <li
+                      key={c.xmdm}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                    >
+                      <span className="min-w-0">
+                        <strong>{c.code}</strong> — {c.name}{' '}
+                        <span className="text-slate-500">(mã nội bộ {c.xmdm})</span>
+                      </span>
+                      <button
+                        type="button"
+                        className={btnCls}
+                        disabled={busy}
+                        onClick={() => void onAdd(c.xmdm, `${c.code} — ${c.name}`)}
+                      >
+                        Thêm vào gói
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {filteredCandidates.length > CANDIDATE_RENDER_CAP ? (
+                <p className="mt-2 text-sm text-slate-600">
+                  Đang hiện {CANDIDATE_RENDER_CAP} ứng viên đầu; nhập từ khóa để lọc tiếp.
+                </p>
+              ) : null}
+
+              <div className="mt-6 border-t border-slate-200 pt-4">
+                <button
+                  type="button"
+                  className={btnGhostCls}
+                  disabled={busy || childCount > 0}
+                  onClick={() => void onDeleteProject()}
+                >
+                  Xóa dự án/gói mẫu này
+                </button>
+                {childCount > 0 ? (
+                  <p className="mt-2 text-sm text-slate-600">
+                    Danh mục vẫn còn {childCount} mục con, không thể xóa danh mục này (như hệ
+                    thống gốc).
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
+    </section>
+  );
+}
