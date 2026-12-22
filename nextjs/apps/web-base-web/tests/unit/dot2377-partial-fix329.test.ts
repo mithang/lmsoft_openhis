@@ -160,7 +160,7 @@ describe('dot-2377 base-web typed row SysDiagnosis/SysGlobalConfig/SysTCMSyndrom
     }
   });
 
-  it('envelope: data lệch spec BAD_SCHEMA, null/40004 giữ nguyên, row residual không đổi', () => {
+  it('envelope: data lệch spec BAD_SCHEMA, null/40004 giữ nguyên, row ngoài bảng fail-closed (dot-2382)', () => {
     expect(() =>
       parseBaseEnvelope(
         { code: 10000, data: { zhId: '7' } },
@@ -181,8 +181,9 @@ describe('dot-2377 base-web typed row SysDiagnosis/SysGlobalConfig/SysTCMSyndrom
     ).toThrowError(expect.objectContaining({
       code: 40004, message: 'Không tìm thấy cấu hình',
     }));
-    // Residual: 'row' ngoài nhóm (vd Ward, dot-2381 Duty đã typed) vẫn record lỏng.
-    expect(baseRowSchemaForAction('Ward_GetFormJson').parse({ Id: 'a1' }))
-      .toEqual({ Id: 'a1' });
+    // dot-2382: 25/25 'row' đã typed, action ngoài bảng fail-closed.
+    expect(
+      baseRowSchemaForAction('Unknown_GetFormJson').safeParse({ Id: 'a1' }).success,
+    ).toBe(false);
   });
 });

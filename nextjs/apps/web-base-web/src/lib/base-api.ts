@@ -94,8 +94,12 @@ export function buildBaseEnvelope(
   };
 }
 
-export const BaseRowSchema = z.record(z.string(), z.unknown());
-export type BaseRow = z.infer<typeof BaseRowSchema>;
+// dot-2382 (partial-fix334, verify379): export record lỏng
+// BaseRowSchema + type BaseRow đã gỡ hẳn — sau vòng này 25/25
+// action 'row' typed qua baseRowSchemaForAction và action ngoài
+// bảng fail-closed z.never() (mẫu web-base-hosp dot-2373/2379),
+// export không còn caller production nào. Giữ lại là đường lùi
+// lặng cho caller mới import record lỏng.
 
 // dot-2375 (partial-fix327, verify367 residual 2; port web-base-hosp
 // dot-2182): bỏ lọc lặng/fallback/Math.max của dot-2076/2112/2114,
@@ -587,6 +591,193 @@ export const DutyFormSchema = z
   })
   .passthrough();
 
+// dot-2382 (partial-fix334, verify379): đóng 4/25 'row' còn lỏng
+// cuối cùng — Ward/User/SysMedicine_GetFormJson/
+// SysMedicine_GetKssById, port schema web-base-hosp
+// dot-2366/2369/2371 sau đối chiếu spec trực tiếp
+// (BaseController.Settlement.cs:751 Ward FindEntity(KeyInt(r)),
+// RepositoryBase:61 chỉ query PK không lọc OrganizeId nên
+// OrganizeId nullable bảo thủ; BaseController.UserStaff.cs:48
+// User Safe(GetSysUserByUserId(Key(r))) SQL select a.* from
+// Sys_User where a.Id=@userId -> SysUserVO, Safe cắt
+// password/secretkey/accesskey, Id không trắng;
+// BaseController.Pharmacy.cs:62 SysMedicine_GetFormJson KeyInt
+// -> SysMedicineDmnService.GetFormJson SQL xt_yp LEFT JOIN
+// xt_ypsx/xt_sfdl/xt_ypjx/xt_ypfl/xt_ypyf WHERE ypId=@ypId
+// không lọc OrganizeId -> SysMedicineVO 94 property, cột không
+// select giữ default null/0, CreateTime VO DateTime? nên
+// nullable khác auditShape entity; :129 SysMedicine_GetKssById
+// GetKssInfo(Key(r,"Id","id","keyValue"), Org(r)) =
+// FindEntity(Id==Key && OrganizeId==Org) ->
+// SysMedicineAntibioticInfoEntity 19 property KHÔNG có px nên
+// dùng auditShapeNoPx, Id/OrganizeId không trắng; không khóa/
+// không thấy -> data null giữ nguyên). PK int (bqId/ypId),
+// ypsxId/mrbzq/ypcd int non-nullable (LEFT JOIN null map 0),
+// cfl/jl/bzs/mzcls/zycls/cls/lsj/pfj/zfbl decimal non-nullable
+// hữu hạn (cột DB nullable -> null map 0), medid/medextid/px/
+// syts/kcyjz int?, yl/dczdjl/dczdsl/ljzdjl/ljzdsl/mrjl/cxjje/
+// dcxl/mbxl + Kss jlfwBegin/jlfwEnd/pcfwBegin/pcfwEnd/DDDnum/xj
+// decimal?, Locked bool?, LastModifyTime/zjtzsj/
+// LastYBUploadTime DateTime?, string còn lại null/trắng thật
+// (nullability cột chưa chứng minh, mẫu dot-2235; field VO User
+// không có cột Sys_User nên null thật, zt '0' thật),
+// CreatorCode/LastModifierCode/zt string, CreateTime entity
+// DateTime non-nullable chuỗi không trắng (Newtonsoft không bỏ
+// null nên mọi property luôn có mặt). Record lỏng cũ cho
+// {}/{bqId:"1"}/{zt:1} qua như bản ghi thật; nay typed
+// fail-closed theo action, passthrough field lạ, 25/25 'row'
+// đã typed.
+export const WardFormSchema = z
+  .object({
+    bqId: entityInt,
+    bqCode: nullableStr,
+    bqmc: nullableStr,
+    OrganizeId: nullableStr,
+    py: nullableStr,
+    ...auditShape,
+    kzr_gh: nullableStr,
+    hsz_gh: nullableStr,
+    kfzlsz_gh: nullableStr,
+  })
+  .passthrough();
+
+export const UserFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    TopOrganizeId: nullableStr,
+    Account: nullableStr,
+    LanguageType: nullableStr,
+    ...auditShape,
+    gh: nullableStr,
+    Name: nullableStr,
+    DepartmentCode: nullableStr,
+    DepartmentName: nullableStr,
+    OrganizeId: nullableStr,
+    OrganizeName: nullableStr,
+    Description: nullableStr,
+    Locked: z.boolean().nullable(),
+  })
+  .passthrough();
+
+export const SysMedicineFormSchema = z
+  .object({
+    ypId: entityInt,
+    ypCode: nullableStr,
+    ypmc: nullableStr,
+    TopOrganizeId: nullableStr,
+    OrganizeId: nullableStr,
+    ypqz: nullableStr,
+    yphz: nullableStr,
+    spm: nullableStr,
+    py: nullableStr,
+    cfl: entityDecimal,
+    cfdw: nullableStr,
+    jl: entityDecimal,
+    jldw: nullableStr,
+    bzs: entityDecimal,
+    bzdw: nullableStr,
+    mzcls: entityDecimal,
+    mzcldw: nullableStr,
+    zxdw: nullableStr,
+    zycls: entityDecimal,
+    zycldw: nullableStr,
+    cls: entityDecimal,
+    cldw: nullableStr,
+    djdw: nullableStr,
+    lsj: entityDecimal,
+    pfj: entityDecimal,
+    zfbl: entityDecimal,
+    zfxz: nullableStr,
+    dlCode: nullableStr,
+    jx: nullableStr,
+    ycmc: nullableStr,
+    medid: entityInt.nullable(),
+    medextid: entityInt.nullable(),
+    ypbzdm: nullableStr,
+    yfbmCode: nullableStr,
+    nbdl: nullableStr,
+    mzzybz: nullableStr,
+    CreatorCode: nullableStr,
+    CreateTime: nullableStr,
+    LastModifyTime: nullableStr,
+    LastModifierCode: nullableStr,
+    zt: nullableStr,
+    px: entityInt.nullable(),
+    ypsxId: entityInt,
+    shbz: nullableStr,
+    tsbz: nullableStr,
+    jsbz: nullableStr,
+    gzy: nullableStr,
+    mzy: nullableStr,
+    yljsy: nullableStr,
+    zbbz: nullableStr,
+    zlff: nullableStr,
+    sjap: nullableStr,
+    yl: entityDecimal.nullable(),
+    yldw: nullableStr,
+    ypgg: nullableStr,
+    ybdm: nullableStr,
+    syts: entityInt.nullable(),
+    dczdjl: entityDecimal.nullable(),
+    dczdsl: entityDecimal.nullable(),
+    ljzdjl: entityDecimal.nullable(),
+    ljzdsl: entityDecimal.nullable(),
+    pzwh: nullableStr,
+    yptssx: nullableStr,
+    ypflCode: nullableStr,
+    jzlx: nullableStr,
+    mrbzq: entityInt,
+    zjtzsj: nullableStr,
+    xglx: nullableStr,
+    ghdw: nullableStr,
+    ypcd: entityInt,
+    sfdlMc: nullableStr,
+    jxmc: nullableStr,
+    ypflMc: nullableStr,
+    LastYBUploadTime: nullableStr,
+    isSynch: nullableStr,
+    mrjl: entityDecimal.nullable(),
+    mrpc: nullableStr,
+    isKss: nullableStr,
+    kssId: nullableStr,
+    jybz: nullableStr,
+    ybbz: nullableStr,
+    xnhybdm: nullableStr,
+    bz: nullableStr,
+    gjybdm: nullableStr,
+    gjybmc: nullableStr,
+    cxjje: entityDecimal.nullable(),
+    tsypbz: nullableStr,
+    dcxl: entityDecimal.nullable(),
+    mbxl: entityDecimal.nullable(),
+    mryf: nullableStr,
+    mryfmc: nullableStr,
+    ybgg: nullableStr,
+    ypzsm: nullableStr,
+    kcyjz: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const SysMedicineKssFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    OrganizeId: nonBlankStr,
+    kssLevel1TypeId: nullableStr,
+    kssLevel2TypeId: nullableStr,
+    qxjb: nullableStr,
+    jlfwBegin: entityDecimal.nullable(),
+    jlfwEnd: entityDecimal.nullable(),
+    pcfwBegin: entityDecimal.nullable(),
+    pcfwEnd: entityDecimal.nullable(),
+    DDDnum: entityDecimal.nullable(),
+    DDDdw: nullableStr,
+    xj: entityDecimal.nullable(),
+    kp: nullableStr,
+    ...auditShapeNoPx,
+    kssjldw: nullableStr,
+  })
+  .passthrough();
+
 const TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -612,13 +803,34 @@ const TYPED_ROW_SCHEMAS: Record<
   Organize_GetFormJson: OrganizeFormSchema,
   Department_GetFormJson: DepartmentFormSchema,
   Duty_GetFormJson: DutyFormSchema,
+  Ward_GetFormJson: WardFormSchema,
+  User_GetFormJson: UserFormSchema,
+  SysMedicine_GetFormJson: SysMedicineFormSchema,
+  SysMedicine_GetKssById: SysMedicineKssFormSchema,
 };
 
-/** Schema kind 'row' theo action: action đã đối chiếu spec dùng typed, còn lại record lỏng (residual). */
+/**
+ * dot-2382: khóa residual verify379 — 25/25 action 'row' của
+ * allowlist (base-actions.ts) đã typed sau vòng này nên record
+ * lỏng cũ không còn là fallback (export đã gỡ ở trên): action
+ * 'row' mới thêm vào allowlist mà chưa khai schema typed theo
+ * spec .NET sẽ bị chặn fail-closed thay vì lặng lẽ qua BFF như
+ * bản ghi thật. Danh sách typed export để test khóa bằng đúng
+ * danh sách action 'row' của cả hai allowlist (25, không trùng);
+ * thêm action 'row' hợp lệ phải khai schema ở bảng trên và cập
+ * nhật khóa test một cách có ý thức.
+ */
+export const BASE_TYPED_ROW_ACTIONS: readonly string[] = Object.freeze(
+  Object.keys(TYPED_ROW_SCHEMAS),
+);
+
+/** Schema kind 'row' theo action: chỉ action đã đối chiếu spec mới có schema; ngoài bảng fail-closed. */
 export function baseRowSchemaForAction(
   action: string,
 ): z.ZodType<unknown, z.ZodTypeDef, unknown> {
-  return (TYPED_ROW_SCHEMAS[action] ?? BaseRowSchema).nullable();
+  return Object.hasOwn(TYPED_ROW_SCHEMAS, action)
+    ? TYPED_ROW_SCHEMAS[action].nullable()
+    : z.never();
 }
 
 // dot-2374 (partial-fix326, verify366; mẫu web-base-hosp dot-2361):
