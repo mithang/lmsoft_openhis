@@ -444,6 +444,73 @@ export const SysChargeItemFormSchema = z
   })
   .passthrough();
 
+// dot-2380 (partial-fix332, verify377): nhóm đồng nhất tiếp theo
+// trong 10 'row' còn lỏng — Application/ItemsData/ItemsType
+// GetFormJson, port schema web-base-hosp dot-2372 sau đối chiếu spec
+// trực tiếp (BaseController.Sys.cs:612 Application FindEntity(Key(r)),
+// BaseController.Sys2.cs:66/133 ItemsData/ItemsType FindEntity(Key(r));
+// Key=P trim bỏ khóa trắng, không khóa/không thấy -> data null giữ
+// nguyên). FindEntity chỉ query PK, không lọc OrganizeId nên
+// TopOrganizeId/OrganizeId giữ nullable bảo thủ (ItemsData OrganizeId
+// '*' dùng chung thật), Id không trắng (query equality theo khóa).
+// Entity Domain/Entity/SystemManage: SysApplicationEntity 8 property
+// (Id/Name/Host + audit, KHÔNG có px — auditShape web dot-2376 có px
+// nên nhóm này dùng auditShapeNoPx, không spread nguyên),
+// SysItemsDetailEntity 14 property (TopOrganizeId/OrganizeId/ItemId/
+// ParentId/Name/Code/Description, px int?), SysItemsEntity 11
+// property (ParentId/Name/Code/Description, px int?). String còn lại
+// null/trắng thật (nullability cột chưa chứng minh, mẫu dot-2235;
+// ParentId null, zt '0' thật), CreatorCode/LastModifierCode/zt string,
+// CreateTime DateTime non-nullable chuỗi không trắng (Newtonsoft
+// không bỏ null nên mọi property luôn có mặt), LastModifyTime
+// DateTime?. Record lỏng cũ cho {}/{Id:5}/{zt:1} qua như bản ghi
+// thật; nay typed fail-closed theo action, passthrough field lạ.
+// 7 'row' còn lại giữ BaseRowSchema record lỏng — residual riêng
+// từng nhóm.
+const auditShapeNoPx = {
+  CreatorCode: nullableStr,
+  CreateTime: nonBlankStr,
+  LastModifyTime: nullableStr,
+  LastModifierCode: nullableStr,
+  zt: nullableStr,
+};
+
+export const ApplicationFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    Name: nullableStr,
+    Host: nullableStr,
+    ...auditShapeNoPx,
+  })
+  .passthrough();
+
+export const ItemsDataFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    TopOrganizeId: nullableStr,
+    OrganizeId: nullableStr,
+    ItemId: nullableStr,
+    ParentId: nullableStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    Description: nullableStr,
+    px: entityInt.nullable(),
+    ...auditShapeNoPx,
+  })
+  .passthrough();
+
+export const ItemsTypeFormSchema = z
+  .object({
+    Id: nonBlankStr,
+    ParentId: nullableStr,
+    Name: nullableStr,
+    Code: nullableStr,
+    Description: nullableStr,
+    px: entityInt.nullable(),
+    ...auditShapeNoPx,
+  })
+  .passthrough();
+
 const TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -463,6 +530,9 @@ const TYPED_ROW_SCHEMAS: Record<
   RehabChargeItem_GetFormJson: RehabChargeItemFormSchema,
   ChargeCategory_GetFormJson: ChargeCategoryFormSchema,
   SysChargeItem_GetFormJson: SysChargeItemFormSchema,
+  Application_GetFormJson: ApplicationFormSchema,
+  ItemsData_GetFormJson: ItemsDataFormSchema,
+  ItemsType_GetFormJson: ItemsTypeFormSchema,
 };
 
 /** Schema kind 'row' theo action: action đã đối chiếu spec dùng typed, còn lại record lỏng (residual). */

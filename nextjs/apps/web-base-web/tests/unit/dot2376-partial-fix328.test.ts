@@ -141,8 +141,8 @@ describe('dot-2376 base-web typed row 7 GetFormJson từ điển PK int', () => 
     ).toThrowError(expect.objectContaining({
       code: 40004, message: 'Không tìm thấy dân tộc',
     }));
-    // Residual: 'row' ngoài nhóm (vd Application) vẫn record lỏng.
-    expect(baseRowSchemaForAction('Application_GetFormJson').parse({ Id: 'a1' }))
+    // Residual: 'row' ngoài nhóm (vd Duty, dot-2380 Application đã typed) vẫn record lỏng.
+    expect(baseRowSchemaForAction('Duty_GetFormJson').parse({ Id: 'a1' }))
       .toEqual({ Id: 'a1' });
   });
 });
