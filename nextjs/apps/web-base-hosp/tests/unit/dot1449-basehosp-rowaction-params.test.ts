@@ -50,16 +50,13 @@ describe('dot-1449 rowAction params dung ten backend', () => {
     expect(src).not.toContain("params: { keyValue: 'Id' }");
   });
 
-  it('bao-cao: ReportId tu ismx + ReportStatus co dinh 1/0 (dot-1494 bo prompt)', () => {
+  it('bao-cao: ReportId tu ismx + ReportStatus co dinh 1/0 (dot-1494 bo prompt, dot-2401 ReportClient)', () => {
     const src = page('he-thong/bao-cao');
-    expect(src).toContain(
-      "action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx', ReportStatus: '=1' }",
-    );
-    expect(src).toContain(
-      "action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx', ReportStatus: '=0' }",
-    );
+    expect(src).toContain('ReportClient');
     expect(src).not.toContain('promptField');
     expect(src).not.toContain("params: { keyValue: 'Id' }");
+    // Payload Bat/Vo hieu {ReportId:ismx, ReportStatus:'1'/'0'} khoa
+    // bang mock fetch o dot2401-basehosp-report.test.ts.
   });
 
   it('quan-he-uy-quyen-thuoc: dot-1501 bo prompt, gan quyen cay checkbox gh/AuthorityList', () => {

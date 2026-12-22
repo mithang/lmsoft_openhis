@@ -1,0 +1,570 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  deleteDetail,
+  deleteMain,
+  fetchDetailInfo,
+  fetchHospitalOptions,
+  fetchParentInfo,
+  fetchTree,
+  setDetailStatus,
+  submitDetail,
+  submitMain,
+  type HospitalOption,
+  type ReportDetailInfo,
+  type ReportFetch,
+  type ReportParentInfo,
+  type ReportRow,
+} from './report';
+
+/**
+ * dot-2401 (A187-A196): quản lý báo cáo — bản Next của
+ * ReportManagement/Index + Form + MianForm gốc: lọc Tên báo cáo +
+ * loại (mặc định Báo cáo chương trình), cây gốc/chính/chi tiết với
+ * thao tác theo loại dòng (thêm chính ở nút gốc; thêm chi tiết + xóa
+ * chính ở dòng chính; Bật/Vô hiệu + Sửa + Xóa chi tiết ở dòng chi
+ * tiết, [Dừng] khi isty="0"). Form nạp GetReportMXTree/
+ * GetReportMXData + select Tổ chức trước khi cho ghi; nạp lỗi/rỗng
+ * thì khóa nút lưu, không ghi mù. Chạy/thiết kế báo cáo (iframe
+ * ReportUrl gốc) chưa mở — note ở page, không nút giả.
+ */
+
+const browserFetch: ReportFetch = (input, init) => fetch(input, init);
+
+type Panel =
+  | { kind: 'none' }
+  | { kind: 'main'; row: ReportRow }
+  | { kind: 'detail-add'; row: ReportRow }
+  | { kind: 'detail-update'; row: ReportRow };
+
+function errText(e: unknown): string {
+  return e instanceof Error && e.message ? e.message : 'Không gọi được API gốc';
+}
+
+const inputCls =
+  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+const btnCls =
+  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+const btnGhostCls =
+  'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+const btnDangerCls =
+  'inline-flex min-h-[36px] items-center rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50';
+const labelCls = 'block text-sm font-medium text-slate-700';
+
+export function ReportClient() {
+  const [keyword, setKeyword] = useState('');
+  const [reportType, setReportType] = useState('1');
+  const [rows, setRows] = useState<ReportRow[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [panel, setPanel] = useState<Panel>({ kind: 'none' });
+  const [parent, setParent] = useState<ReportParentInfo | null>(null);
+  const [detail, setDetail] = useState<ReportDetailInfo | null>(null);
+  const [hospitals, setHospitals] = useState<HospitalOption[] | null>(null);
+  const [panelError, setPanelError] = useState('');
+  const [hospitalCode, setHospitalCode] = useState('');
+  const [formReportType, setFormReportType] = useState('1');
+  const [reportName, setReportName] = useState('');
+  const [px, setPx] = useState('');
+  const [name, setName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [actionError, setActionError] = useState('');
+  const treeReqRef = useRef(0);
+  const panelReqRef = useRef(0);
+
+  const loadTree = useCallback(async (kw: string, type: string) => {
+    const req = ++treeReqRef.current;
+    setLoading(true);
+    setLoadError('');
+    try {
+      const data = await fetchTree(browserFetch, kw, type);
+      if (treeReqRef.current !== req) return;
+      setRows(data);
+    } catch (e) {
+      if (treeReqRef.current !== req) return;
+      setRows(null);
+      setLoadError(errText(e));
+    } finally {
+      if (treeReqRef.current === req) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadTree('', '1');
+  }, [loadTree]);
+
+  const reload = useCallback(() => {
+    void loadTree(keyword, reportType);
+  }, [keyword, loadTree, reportType]);
+
+  const openPanel = useCallback(async (next: Panel) => {
+    const req = ++panelReqRef.current;
+    setPanel(next);
+    setParent(null);
+    setDetail(null);
+    setHospitals(null);
+    setPanelError('');
+    setActionError('');
+    setHospitalCode('');
+    setFormReportType('1');
+    setReportName('');
+    setPx('');
+    setName('');
+    if (next.kind === 'none') return;
+    try {
+      const options = await fetchHospitalOptions(browserFetch);
+      if (panelReqRef.current !== req) return;
+      setHospitals(options);
+      if (next.kind === 'detail-update') {
+        const info = await fetchDetailInfo(browserFetch, next.row.ismx);
+        if (panelReqRef.current !== req) return;
+        setDetail(info);
+        setName(info.name);
+        setHospitalCode(info.hospitalCode);
+      } else {
+        const info = await fetchParentInfo(browserFetch, next.row.id);
+        if (panelReqRef.current !== req) return;
+        setParent(info);
+      }
+    } catch (e) {
+      if (panelReqRef.current !== req) return;
+      setPanelError(errText(e));
+    }
+  }, []);
+
+  const panelReady =
+    hospitals !== null &&
+    hospitals.length > 0 &&
+    !panelError &&
+    (panel.kind === 'detail-update' ? detail !== null : parent !== null);
+
+  const runAction = useCallback(
+    async (fn: () => Promise<string>, doneNotice?: string) => {
+      setSaving(true);
+      setActionError('');
+      setNotice('');
+      try {
+        const message = await fn();
+        setNotice(doneNotice ?? message);
+        setPanel({ kind: 'none' });
+        reload();
+      } catch (e) {
+        setActionError(errText(e));
+      } finally {
+        setSaving(false);
+      }
+    },
+    [reload],
+  );
+
+  const save = useCallback(() => {
+    if (panel.kind === 'main' && parent) {
+      void runAction(
+        () =>
+          submitMain(browserFetch, panel.row.id, parent, {
+            hospitalCode,
+            reportType: formReportType,
+            reportName,
+            px,
+          }),
+        'Tạo báo cáo thành công',
+      );
+    } else if (panel.kind === 'detail-add' && parent) {
+      void runAction(
+        () =>
+          submitDetail(browserFetch, {
+            mode: 'add',
+            reportId: panel.row.id,
+            parent,
+            hospitalCode,
+            name,
+          }),
+        'Tạo báo cáo thành công',
+      );
+    } else if (panel.kind === 'detail-update' && detail) {
+      void runAction(
+        () =>
+          submitDetail(browserFetch, {
+            mode: 'update',
+            detail,
+            hospitalCode,
+            name,
+          }),
+        'Sửa báo cáo thành công',
+      );
+    }
+  }, [detail, formReportType, hospitalCode, name, panel, parent, px, reportName, runAction]);
+
+  const confirmDelete = useCallback(
+    (row: ReportRow) => {
+      if (!window.confirm('Bạn có chắc muốn xóa báo cáo hiện tại?')) return;
+      if (row.kind === 'detail') {
+        void runAction(() => deleteDetail(browserFetch, row.ismx), 'Xóa báo cáo thành công');
+      } else if (row.kind === 'main') {
+        void runAction(() => deleteMain(browserFetch, row.id), 'Xóa báo cáo thành công');
+      }
+    },
+    [runAction],
+  );
+
+  return (
+    <div className="mt-4 space-y-4">
+      <form
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          reload();
+        }}
+      >
+        <div className="min-w-[200px] flex-1">
+          <label className={labelCls} htmlFor="report-keyword">
+            Tên báo cáo
+          </label>
+          <input
+            id="report-keyword"
+            className={inputCls}
+            value={keyword}
+            placeholder="Tên báo cáo"
+            onChange={(e) => setKeyword(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className={labelCls} htmlFor="report-type">
+            Loại báo cáo
+          </label>
+          <select
+            id="report-type"
+            className={inputCls}
+            value={reportType}
+            onChange={(e) => {
+              setReportType(e.target.value);
+              void loadTree(keyword, e.target.value);
+            }}
+          >
+            <option value="">==Tất cả==</option>
+            <option value="1">Báo cáo chương trình</option>
+            <option value="2">Báo cáo truy vấn</option>
+          </select>
+        </div>
+        <button type="submit" className={btnCls} disabled={loading}>
+          Tìm
+        </button>
+      </form>
+
+      {notice ? (
+        <p role="status" className="rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-800">
+          {notice}
+        </p>
+      ) : null}
+      {actionError ? (
+        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          {actionError}
+        </p>
+      ) : null}
+      {loadError ? (
+        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          {loadError}
+        </p>
+      ) : null}
+
+      {loading ? (
+        <p className="text-sm text-slate-600">Đang tải cây báo cáo…</p>
+      ) : rows !== null && rows.length === 0 ? (
+        <p className="text-sm text-slate-600">Không có báo cáo nào khớp điều kiện lọc.</p>
+      ) : rows !== null ? (
+        <ul className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
+          {rows.map((row) => (
+            <li
+              key={row.id}
+              className="flex flex-wrap items-center gap-2 px-3 py-2"
+              style={{ paddingLeft: `${12 + row.depth * 24}px` }}
+            >
+              <span
+                className={
+                  row.kind === 'detail'
+                    ? 'min-w-0 flex-1 text-sm text-slate-900'
+                    : 'min-w-0 flex-1 text-sm font-medium text-slate-900'
+                }
+              >
+                {row.stopped ? <span className="mr-1 text-red-600">[Dừng]</span> : null}
+                {row.reportName || row.reportCode || row.id}
+              </span>
+              {row.kind === 'root' ? (
+                <button
+                  type="button"
+                  className={btnGhostCls}
+                  disabled={saving}
+                  onClick={() => void openPanel({ kind: 'main', row })}
+                >
+                  Thêm báo cáo chính
+                </button>
+              ) : null}
+              {row.kind === 'main' ? (
+                <>
+                  <button
+                    type="button"
+                    className={btnGhostCls}
+                    disabled={saving}
+                    onClick={() => void openPanel({ kind: 'detail-add', row })}
+                  >
+                    Thêm chi tiết
+                  </button>
+                  <button
+                    type="button"
+                    className={btnDangerCls}
+                    disabled={saving}
+                    onClick={() => confirmDelete(row)}
+                  >
+                    Xóa báo cáo chính
+                  </button>
+                </>
+              ) : null}
+              {row.kind === 'detail' ? (
+                <>
+                  {row.stopped ? (
+                    <button
+                      type="button"
+                      className={btnGhostCls}
+                      disabled={saving}
+                      onClick={() =>
+                        void runAction(
+                          () => setDetailStatus(browserFetch, row.ismx, '1'),
+                          'Bật báo cáo thành công',
+                        )
+                      }
+                    >
+                      Bật
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className={btnGhostCls}
+                      disabled={saving}
+                      onClick={() =>
+                        void runAction(
+                          () => setDetailStatus(browserFetch, row.ismx, '0'),
+                          'Dừng báo cáo thành công',
+                        )
+                      }
+                    >
+                      Vô hiệu
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={btnGhostCls}
+                    disabled={saving}
+                    onClick={() => void openPanel({ kind: 'detail-update', row })}
+                  >
+                    Sửa
+                  </button>
+                  <button
+                    type="button"
+                    className={btnDangerCls}
+                    disabled={saving}
+                    onClick={() => confirmDelete(row)}
+                  >
+                    Xóa chi tiết
+                  </button>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {panel.kind !== 'none' ? (
+        <section className="rounded-md border border-slate-200 bg-white p-4">
+          <h2 className="text-base font-semibold text-slate-900">
+            {panel.kind === 'main'
+              ? 'Thêm báo cáo mới'
+              : panel.kind === 'detail-add'
+                ? 'Thêm báo cáo mới'
+                : 'Sửa báo cáo'}
+          </h2>
+          {panelError ? (
+            <p role="alert" className="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+              {panelError}
+            </p>
+          ) : !panelReady ? (
+            <p className="mt-2 text-sm text-slate-600">Đang nạp thông tin biểu mẫu…</p>
+          ) : (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className={labelCls} htmlFor="report-hospital">
+                  * Tổ chức
+                </label>
+                <select
+                  id="report-hospital"
+                  className={inputCls}
+                  value={hospitalCode}
+                  onChange={(e) => setHospitalCode(e.target.value)}
+                >
+                  <option value="">==Vui lòng chọn==</option>
+                  {hospitals?.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                  {hospitalCode &&
+                  hospitals &&
+                  !hospitals.some((o) => o.value === hospitalCode) ? (
+                    <option value={hospitalCode}>{hospitalCode}</option>
+                  ) : null}
+                </select>
+              </div>
+              {panel.kind === 'main' && parent ? (
+                <>
+                  <div>
+                    <label className={labelCls} htmlFor="report-system-name">
+                      Tên hệ thống
+                    </label>
+                    <input
+                      id="report-system-name"
+                      className={inputCls}
+                      value={parent.systemName}
+                      disabled
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls} htmlFor="report-form-type">
+                      * Loại báo cáo
+                    </label>
+                    <select
+                      id="report-form-type"
+                      className={inputCls}
+                      value={formReportType}
+                      onChange={(e) => setFormReportType(e.target.value)}
+                    >
+                      <option value="1">Báo cáo chương trình</option>
+                      <option value="2">Báo cáo truy vấn</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelCls} htmlFor="report-name">
+                      Tên báo cáo
+                    </label>
+                    <input
+                      id="report-name"
+                      className={inputCls}
+                      value={reportName}
+                      onChange={(e) => setReportName(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls} htmlFor="report-px">
+                      Thứ tự
+                    </label>
+                    <input
+                      id="report-px"
+                      className={inputCls}
+                      inputMode="numeric"
+                      value={px}
+                      onChange={(e) => setPx(e.target.value)}
+                    />
+                  </div>
+                </>
+              ) : null}
+              {panel.kind === 'detail-add' && parent ? (
+                <>
+                  <div>
+                    <label className={labelCls} htmlFor="report-parent-name">
+                      Báo cáo
+                    </label>
+                    <input
+                      id="report-parent-name"
+                      className={inputCls}
+                      value={parent.reportName}
+                      disabled
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls} htmlFor="report-detail-name">
+                      * Tên
+                    </label>
+                    <input
+                      id="report-detail-name"
+                      className={inputCls}
+                      value={name}
+                      placeholder="Vui lòng nhập tên"
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls} htmlFor="report-code">
+                      Mã
+                    </label>
+                    <input
+                      id="report-code"
+                      className={inputCls}
+                      value={parent.reportCode}
+                      disabled
+                    />
+                  </div>
+                </>
+              ) : null}
+              {panel.kind === 'detail-update' && detail ? (
+                <>
+                  <div>
+                    <label className={labelCls} htmlFor="report-parent-name">
+                      Báo cáo
+                    </label>
+                    <input
+                      id="report-parent-name"
+                      className={inputCls}
+                      value={detail.parentName}
+                      disabled
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls} htmlFor="report-detail-name">
+                      * Tên
+                    </label>
+                    <input
+                      id="report-detail-name"
+                      className={inputCls}
+                      value={name}
+                      placeholder="Vui lòng nhập tên"
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls} htmlFor="report-code">
+                      Mã
+                    </label>
+                    <input
+                      id="report-code"
+                      className={inputCls}
+                      value={detail.reportCode}
+                      disabled
+                    />
+                  </div>
+                </>
+              ) : null}
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={btnCls}
+              disabled={saving || !panelReady}
+              onClick={save}
+            >
+              Lưu
+            </button>
+            <button
+              type="button"
+              className={btnGhostCls}
+              disabled={saving}
+              onClick={() => void openPanel({ kind: 'none' })}
+            >
+              Đóng
+            </button>
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}

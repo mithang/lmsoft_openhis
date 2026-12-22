@@ -19,6 +19,10 @@ import { describe, expect, it, vi } from 'vitest';
 // test cu ky vong 62 da do tien ton tai; -1 tu-van) / 56 file, hideEdit khong con.
 // dot-1534: ngoại lệ hide-both hẹp duy nhất bao-cao ismx/isty/parentId
 // (xem HIDE_BOTH_EXCEPTIONS) — invariant toàn cục không nới.
+// dot-2401: bao-cao bo BaseCrudClient generic, dung ReportClient rieng
+// dung spec ReportManagement goc -> exact 59 config / 55 file, ngoai le
+// hide-both bao-cao khong con (ismx/isty/parentId la du lieu cay noi bo
+// cua report.ts, khong phai field config).
 vi.mock('@his-next/i18n', () => ({
   fieldLabel: (k: string) => k,
   formatCellValue: (v: unknown) => String(v ?? ''),
@@ -149,11 +153,9 @@ function crudSourceFiles(): { rel: string; src: string }[] {
  * loại, rowAction/showWhen đọc thẳng row nên không ảnh hưởng.
  * Thêm field hide-both khác, đổi tên/xóa 1 trong 3, hay hiện lại 1
  * trong 3 ở bảng/form đều làm exact-set dưới đây đỏ để rà soát lại. */
-const HIDE_BOTH_EXCEPTIONS = [
-  'he-thong/bao-cao/page.tsx:ismx',
-  'he-thong/bao-cao/page.tsx:isty',
-  'he-thong/bao-cao/page.tsx:parentId',
-] as const;
+// dot-2401: bao-cao khong con config generic nen exact-set rong; bat ky
+// field hide-both nao con lai trong app deu do de ra soat lai.
+const HIDE_BOTH_EXCEPTIONS = [] as const;
 
 /** Mọi field ẩn cả bảng lẫn form, khóa dạng `rel:name`, đã sắp xếp. */
 function hideBothKeys(
@@ -290,31 +292,13 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
     expect(src).not.toContain('fields: [');
   });
 
-  it('bao-cao: chỉ phần cột, bỏ Name required ma, wiring dot C giữ nguyên từng chữ', () => {
-    expect(tuples('he-thong/bao-cao')).toEqual([
-      ['ReportName', false, false, true],
-      ['ReportCode', false, false, false],
-      ['ismx', true, true, false],
-      ['isty', true, true, false],
-      ['parentId', true, true, false],
-      ['HospitalCode', true, false, true],
-      ['SystemCode', true, false, false],
-      ['ReportType', true, false, true],
-      ['SystemName', true, false, true],
-      ['px', true, false, true],
-    ]);
+  it('bao-cao: dot-2401 ReportClient rieng, khong con config generic', () => {
     const src = page('he-thong/bao-cao');
-    expect(parseFields(src).map((f) => f.name)).not.toContain('Name');
-    expect(src).not.toContain('hideEdit');
-    // Wiring sau fields: dot-1494 bỏ prompt dot-1449, 2 nút Bật/Vô hiệu
-    // cố định ReportStatus '=1'/'=0' + showWhen dòng chi tiết đúng gốc
-    // Index.cshtml; note BLOCKED chạy báo cáo (thiếu ReportUrl).
-    expect(src).toContain(
-      "formAction: 'ReportManagement_GetReportMXData', submitAction: 'ReportManagement_SubmitFormMain', deleteAction: 'ReportManagement_ReportDelMain', note: 'Chạy/thiết kế báo cáo chưa mở ở cổng mới:",
-    );
-    expect(src).toContain(
-      "rowActions: [{ label: 'Bật báo cáo', action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx', ReportStatus: '=1' }, showWhen: [{ field: 'ismx', notEquals: '0' }, { field: 'ismx', notEquals: '' }, { field: 'parentId', notEquals: '' }, { field: 'isty', equals: '0' }] }, { label: 'Vô hiệu báo cáo', action: 'ReportManagement_ReportStopOrON', params: { ReportId: 'ismx', ReportStatus: '=0' }, showWhen: [{ field: 'ismx', notEquals: '0' }, { field: 'ismx', notEquals: '' }, { field: 'parentId', notEquals: '' }, { field: 'isty', notEquals: '0' }] }]",
-    );
+    expect(src).toContain('ReportClient');
+    expect(src).not.toContain("from '@/components/BaseCrudClient'");
+    expect(src).not.toContain('fields: [');
+    expect(src).toContain('Chạy/thiết kế báo cáo chưa mở ở cổng mới');
+    expect(src).toContain('cấu hình ReportUrl');
     expect(src).not.toContain('promptField');
   });
 
@@ -349,11 +333,6 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
     const listTypes: Record<string, string[]> = {
       // Node Project_TreeViewdata
       'to-chuc/du-an': ['id', 'text', 'value', 'parentId', 'Ex1', 'Code', 'Ex3'],
-      // ReortListVO + TreeRow
-      'he-thong/bao-cao': [
-        'Id', 'parentId', 'ReportName', 'ismx', 'isty', 'ReportCode',
-        'id', 'isLeaf', 'expanded', 'hasChildren',
-      ],
       // SysMedicineAuthorityVO : Entity
       'thanh-toan/uy-quyen-thuoc': [
         'qxId', 'qxCode', 'qxmc', 'rel_lxcode', 'rel_value', 'zt',
@@ -371,7 +350,7 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
 });
 
 describe('dot-1329 cấm cấu hình toàn app', () => {
-  it('60 config: không hideInForm+required/createOnly/submitAs/password, hide-both chỉ đúng 3 ngoại lệ bao-cao, không bảng 0 cột', () => {
+  it('59 config: không hideInForm+required/createOnly/submitAs/password, hide-both không còn ngoại lệ, không bảng 0 cột', () => {
     const configs = allCrudConfigs();
     // dot-1456: khóa exact tổng config thật = 56 page inline + 1 config
     // tu-dien trong components/ItemsDataByType.tsx (dot-1441). Thiếu/thừa
@@ -380,8 +359,8 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
     // dot-1477: +4 config tab thu vien chung (sfdl/hc/sfxm/yzpc) trong
     // components/CommonLibraryTabs.tsx = 61 config / 58 file (config yp
     // van inline o page thu-vien-chung, quet qua <CommonLibraryTabs>).
-    expect(configs.length).toBe(60); // dot-2399: base thuc te 61 (ky vong cu 62 do tien ton tai) -1 tu-van generic
-    expect(crudSourceFiles().length).toBe(56); // dot-2399: -1 file tu-van (base thuc te 57)
+    expect(configs.length).toBe(59); // dot-2401: -1 bao-cao generic (dot-2399: 60)
+    expect(crudSourceFiles().length).toBe(55); // dot-2401: -1 file bao-cao (dot-2399: 56)
     // Config tu-dien phải nằm trong tập quét và đủ 8 field (dot-1803
     // thêm AllowEdit cột-only "Cho phép sửa" như lưới ItemsData gốc
     // sau Code; Name/Code/ItemId required, ParentId/Description/px/zt).
@@ -441,7 +420,8 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
       submitAs: false,
       password: false,
     });
-    // Đúng 3 ngoại lệ bao-cao thì khớp exact-set.
+    // dot-2401: exact-set rong — khong field hide-both nao khop.
+    expect(hideBothKeys([])).toEqual([...HIDE_BOTH_EXCEPTIONS]);
     expect(
       hideBothKeys([
         {
@@ -449,7 +429,7 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
           fields: [field('ismx'), field('isty'), field('parentId')],
         },
       ]),
-    ).toEqual([...HIDE_BOTH_EXCEPTIONS]);
+    ).not.toEqual([...HIDE_BOTH_EXCEPTIONS]);
     // Field khác ẩn cả hai — kể cả thêm ngay trong bao-cao hay trang
     // khác — đều cho key ngoài exact-set nên invariant trên phải đỏ.
     expect(

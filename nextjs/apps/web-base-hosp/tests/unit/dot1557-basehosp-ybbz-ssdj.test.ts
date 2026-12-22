@@ -136,6 +136,6 @@ describe('dot-1557 ybbz/ssdj khong con raw + mzzybz i18n BaseHosp', () => {
       "action: 'Department_UpdateYbUpload', params: { id: 'Id' }, promptField: { name: 'uploadYB'",
     );
     expect(page('he-thong/bao-cao')).toContain('cấu hình ReportUrl');
-    expect(page('he-thong/bao-cao')).toContain("listAction: 'ReportManagement_GetReportTree'");
+    expect(page('he-thong/bao-cao')).toContain('ReportClient'); // dot-2401: cay GetReportTree trong report.ts
   });
 });
