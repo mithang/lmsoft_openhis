@@ -130,8 +130,76 @@ export const BlmbDataSchema = z
   .object({ blmbRecord: typedRows(BlmbRecordSchema).nullable().transform((rows) => rows ?? []) })
   .passthrough();
 
-/** Trang bìa BASY — object tự do, hiển thị cặp trường/giá trị nguyên văn. */
-export const MedicalHomeSchema = z.record(z.string(), z.unknown());
+/**
+ * dot-2385 (partial-fix337, verify382): trang bìa BASY typed
+ * fail-closed, thay record tự do ({} / sai kiểu từng lọt thành
+ * ok:true count=1 giả ở BFF trang-bia). Spec .NET trực tiếp:
+ * MedicalHomeController.cs:34-52 BusResult<MedicalHomeVO>
+ * SUCCESS Data=data; MedicalHomeRDmnService.cs:28-49 select *
+ * mr_basy where zyh=@zyh and organizeid=@orgId and zt='1',
+ * 0 dòng ném FailedException (BFF bắt 40004 -> null trung
+ * thực, không đổi) nên SUCCESS luôn là VO thật. MedicalHomeVO
+ * .cs: CSRQ/RYSJ DateTime + NL decimal không nullable (luôn
+ * chuỗi/số), BZYZSNL/XSECSTZ/XSERYTZ/ZFY/ZFJE decimal?,
+ * ZKRQ DateTime?, còn lại string. DiagList/OperationList chỉ
+ * gán khi Count>0 (cs:42-48) -> rỗng thật là null, khóa luôn
+ * hiện diện (Newtonsoft Include, dot-2271); dòng nested query
+ * ZYH/OrganizeId/zt='1', Id PK, ZDOrder/SSOrder int,
+ * CreateTime DateTime. Nay reqStr Id/OrganizeId/ZYH/CSRQ/
+ * RYSJ, NL số hữu hạn bắt buộc, field còn lại strictNullable
+ * (null/thiếu/trắng giữ, sai kiểu fail), nested nullable
+ * typed rows; passthrough giữ field lạ nguyên văn hiển thị.
+ */
+const homeReqStr = z
+  .string()
+  .refine((v) => v.trim().length > 0, 'field trang bìa bắt buộc không được trắng');
+const homeStrictNullableStr = z.string().nullable().optional();
+const homeStrictNullableNum = z.number().finite().nullable().optional();
+const homeReqInt = z.number().int().min(-2147483648).max(2147483647);
+const MedicalHomeDiagSchema = z
+  .object({
+    Id: homeReqStr, BAH: homeStrictNullableStr, ZYH: homeReqStr, ZDOrder: homeReqInt,
+    JBDM: homeStrictNullableStr, JBMC: homeStrictNullableStr, RYBQ: homeStrictNullableStr,
+    RYBQMS: homeStrictNullableStr, CYQK: homeStrictNullableStr, CYQKMS: homeStrictNullableStr,
+    zt: homeReqStr, CreateTime: homeReqStr, CreatorCode: homeStrictNullableStr,
+    LastModifyTime: homeStrictNullableStr, LastModifierCode: homeStrictNullableStr,
+    OrganizeId: homeReqStr,
+  })
+  .passthrough();
+const MedicalHomeOperationSchema = z
+  .object({
+    Id: homeReqStr, BAH: homeStrictNullableStr, ZYH: homeReqStr, SSOrder: homeReqInt,
+    SSJCZBM: homeStrictNullableStr, SSJCZRQ: homeStrictNullableStr, SSJB: homeStrictNullableStr,
+    SSJCZMC: homeStrictNullableStr, SZ: homeStrictNullableStr, YZ: homeStrictNullableStr,
+    EZ: homeStrictNullableStr, QKDJ: homeStrictNullableStr, QKYHLB: homeStrictNullableStr,
+    MZFS: homeStrictNullableStr, MZYS: homeStrictNullableStr, zt: homeReqStr,
+    CreateTime: homeReqStr, CreatorCode: homeStrictNullableStr,
+    LastModifyTime: homeStrictNullableStr, LastModifierCode: homeStrictNullableStr,
+    OrganizeId: homeReqStr, QKYHDJ: homeStrictNullableStr,
+  })
+  .passthrough();
+export const MedicalHomeSchema = z
+  .object({
+    Id: homeReqStr, OrganizeId: homeReqStr, YLFKFS: homeStrictNullableStr, ZYH: homeReqStr,
+    BAH: homeStrictNullableStr, PATID: homeStrictNullableStr, XM: homeStrictNullableStr,
+    SFZH: homeStrictNullableStr, XB: homeStrictNullableStr, XB_Rel: homeStrictNullableStr,
+    CSRQ: homeReqStr, NL: z.number().finite(), BZYZSNL: homeStrictNullableNum,
+    XSECSTZ: homeStrictNullableNum, XSERYTZ: homeStrictNullableNum, DH: homeStrictNullableStr,
+    RYTJ: homeStrictNullableStr, RYSJ: homeReqStr, RYKB: homeStrictNullableStr,
+    RYBF: homeStrictNullableStr, CYKB: homeStrictNullableStr, CYBF: homeStrictNullableStr,
+    SJZYTS: homeStrictNullableStr, MZZD: homeStrictNullableStr, MZZDDM: homeStrictNullableStr,
+    BWHBZ: homeStrictNullableStr, YWGM: homeStrictNullableStr, GMYW: homeStrictNullableStr,
+    KZR: homeStrictNullableStr, ZRYS: homeStrictNullableStr, ZZYS: homeStrictNullableStr,
+    ZZYS1: homeStrictNullableStr, ZYYS: homeStrictNullableStr, ZRHS: homeStrictNullableStr,
+    JXYS: homeStrictNullableStr, SXYS: homeStrictNullableStr, BMY: homeStrictNullableStr,
+    BAZL: homeStrictNullableStr, ZKYS: homeStrictNullableStr, ZKHS: homeStrictNullableStr,
+    ZKRQ: homeStrictNullableStr, LYFS: homeStrictNullableStr, ZFY: homeStrictNullableNum,
+    ZFJE: homeStrictNullableNum,
+    DiagList: z.array(MedicalHomeDiagSchema).nullable(),
+    OperationList: z.array(MedicalHomeOperationSchema).nullable(),
+  })
+  .passthrough();
+export type MedicalHome = z.infer<typeof MedicalHomeSchema>;
 
 export const DEFAULT_ZYH = '01000';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
