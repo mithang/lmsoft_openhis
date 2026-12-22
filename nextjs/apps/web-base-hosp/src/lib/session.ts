@@ -9,7 +9,13 @@ import type { OperatorModel } from '@his-next/shared-types';
  *   (Session nhận từ SSO qua /api/auth/sso-adopt thì CÓ OperatorModel đầy đủ
  *   từ Redis — xem src/lib/sso-adopt.ts, dot-95 theo mẫu dot-84.)
  * - Sliding 30 phút, giống SSO .NET (OperatorProvider._LoginStatusKeepMinute=30).
+ *   SSO gốc chỉ KeyExpire sliding mỗi lần GetCurrent, không có hết hạn tuyệt
+ *   đối, nên BFF cũng không tự đặt cap tuyệt đối (dot-2390).
  * - Cookie httpOnly `ohis_next_session_base_hosp`, SameSite=Lax, Path=/.
+ *   dot-2390 (D1 vòng review 1): Max-Age cookie phải refresh theo hoạt động
+ *   qua refreshSessionCookieHeader/withSessionRefresh ở response BFF sau
+ *   guard; trước đây Max-Age cố định lúc login nên browser xóa cookie sau
+ *   30 phút dù server session đã slide -> logout cứng khi đang dùng.
  * - Đây là session BFF-LOCAL, không phải token Redis của SSO. Nhận phiên SSO
  *   .NET qua /api/auth/sso-adopt (dot-95): đọc Redis `OHIS:<token>` theo đúng
  *   hợp đồng UA + mẫu HOSP NX2-002 — xem src/lib/sso-adopt.ts (vì sao không
@@ -17,19 +23,37 @@ import type { OperatorModel } from '@his-next/shared-types';
  *   Ghi chú cũ "cần GetUserInfo (JWT), BLOCKED-JWT" là sai — đã đính chính
  *   trong vòng này (như dot-87..94).
  * - Production: phải dùng store bền (Redis) + cookie Secure + HTTPS; in-memory
- *   chỉ đủ cho app mẫu Phase 0 trên 1 instance.
+ *   chỉ đủ cho app mẫu Phase 0 trên 1 instance. Residual X-06 (dot-2390):
+ *   restart/deploy vẫn mất session BFF in-memory; phiên SSO còn sống thì
+ *   middleware tự adopt lại khi điều hướng page, login trực tiếp thì phải
+ *   đăng nhập lại. Store bền cần đổi getSession sang async/toàn bộ caller
+ *   hoặc kiến trúc session mới — ngoài phạm vi dot-2390, không tự tạo auth mới.
  */
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
 
-interface SessionRecord { operator: OperatorModel; expiresAt: number; }
+/**
+ * dot-2390: khoảng tối thiểu giữa hai lần cấp lại Set-Cookie refresh.
+ * 60 giây đủ thưa để không gắn header vào mọi response, đủ dày để cookie
+ * browser không bao giờ tụt quá ~1 phút so với mốc slide server (idle thật
+ * vẫn hết hạn ở 30 phút phía server như SSO).
+ */
+export const SESSION_COOKIE_REFRESH_INTERVAL_MS = 60 * 1000;
+
+interface SessionRecord {
+  operator: OperatorModel;
+  expiresAt: number;
+  /** Mốc cấp cookie gần nhất (login/adopt/refresh) để throttle refresh. */
+  cookieIssuedAt: number;
+}
 const store = new Map<string, SessionRecord>();
 
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
   const id = randomUUID();
-  const expiresAt = Date.now() + SESSION_TTL_MS;
-  store.set(id, { operator, expiresAt });
+  const now = Date.now();
+  const expiresAt = now + SESSION_TTL_MS;
+  store.set(id, { operator, expiresAt, cookieIssuedAt: now });
   return { id, expiresAt };
 }
 
@@ -47,14 +71,66 @@ export function destroySession(id: string | undefined | null): void {
   if (id) store.delete(id);
 }
 
+function secureAttr(): string {
+  return process.env.NODE_ENV === 'production' ? '; Secure' : '';
+}
+
 export function sessionCookieHeader(id: string, expiresAt: number): string {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor((expiresAt - Date.now()) / 1000)}${secure}`;
+  // dot-2390: kẹp Max-Age [0, TTL] — expiresAt NaN/quá khứ không ra
+  // Max-Age=NaN/âm, mốc xa không kéo cookie dài hơn TTL sliding của SSO.
+  const remainingMs = expiresAt - Date.now();
+  const maxAge = Number.isFinite(remainingMs)
+    ? Math.min(SESSION_TTL_MS / 1000, Math.max(0, Math.floor(remainingMs / 1000)))
+    : 0;
+  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secureAttr()}`;
+}
+
+/**
+ * dot-2390 (D1, theo mẫu web-herp dot-533/1282): header refresh cookie theo
+ * sliding server. Chỉ cấp khi session còn sống VÀ đã qua khoảng throttle
+ * SESSION_COOKIE_REFRESH_INTERVAL_MS từ lần cấp cookie gần nhất; đồng thời
+ * slide expiresAt +30 phút như getSession. Id rỗng/lạ/hết hạn/đã destroy
+ * -> null (hết hạn thì xóa record), không hồi sinh, không mint session mới.
+ * Caller phải gắn header vào response (Set-Cookie) thì browser mới gia hạn
+ * Max-Age — wiring ở base-bff dispatch (response sau guard), GET
+ * /api/auth/session và nhánh đã-có-session của sso-adopt. KHÔNG refresh ở
+ * middleware (edge không đọc được store này; refresh mù gia hạn cả cookie
+ * chết/giả, chặn sso-adopt) và không ở RSC requireOperator (không
+ * Set-Cookie khi render được). Route BFF ngoài base dispatch chưa wiring
+ * là residual ghi trong report dot-2390.
+ */
+export function refreshSessionCookieHeader(id: string | undefined | null): string | null {
+  if (!id) return null;
+  const rec = store.get(id);
+  if (!rec) return null;
+  const now = Date.now();
+  if (rec.expiresAt < now) { store.delete(id); return null; }
+  rec.expiresAt = now + SESSION_TTL_MS;
+  if (now - rec.cookieIssuedAt < SESSION_COOKIE_REFRESH_INTERVAL_MS) return null;
+  rec.cookieIssuedAt = now;
+  return sessionCookieHeader(id, rec.expiresAt);
+}
+
+/**
+ * dot-2390: gắn Set-Cookie refresh Max-Age vào response SAU khi session đã
+ * qua guard của route. Guard (getSession/baseContextFromSession) đã slide
+ * expiry phía server; header này đồng bộ cookie browser theo mốc slide đó,
+ * không kéo dài phiên hơn server, không mint/hồi sinh — refresh trả null
+ * (chưa đến hạn throttle hoặc session không còn sống) thì response giữ
+ * nguyên. Response 401 của guard KHÔNG bọc helper này. Type cấu trúc để
+ * session.ts không phụ thuộc next/server; NextRequest/NextResponse khớp.
+ */
+export function withSessionRefresh<T extends { headers: Headers }>(
+  req: { cookies?: { get(name: string): { value: string } | undefined } },
+  res: T,
+): T {
+  const header = refreshSessionCookieHeader(req.cookies?.get(SESSION_COOKIE)?.value);
+  if (header) res.headers.set('Set-Cookie', header);
+  return res;
 }
 
 export function clearSessionCookieHeader(): string {
   // Secure ở production phải khớp sessionCookieHeader: cookie đã set với
   // Secure thì header xóa cũng cần Secure mới chắc chắn ghi đè được (dot-539).
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
+  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureAttr()}`;
 }
