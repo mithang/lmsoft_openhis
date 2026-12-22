@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS } from '@/lib/base-actions';
-import { BaseRowsSchema, BaseRowSchema } from '@/lib/base-api';
+import { BaseRowsSchema, baseRowSchemaForAction } from '@/lib/base-api';
 
 // dot-2125 (partial-fix79, mau herp dot-2124): action list con khai
 // 'any' (z.unknown passthrough) du spec BaseController .NET tra
@@ -60,8 +60,13 @@ describe('dot-2125 base-hosp any-list -> rows/row (partial-fix79)', () => {
     for (const bad of [null, {}, 'x', 5]) {
       expect(() => BaseRowsSchema.parse(bad), String(bad)).toThrow();
     }
-    expect(BaseRowSchema.nullable().parse({ valid: 1 })).toEqual({ valid: 1 });
-    expect(BaseRowSchema.nullable().parse(null)).toBeNull();
-    expect(() => BaseRowSchema.nullable().parse([{ valid: 1 }])).toThrow();
+    // dot-2379: export record lỏng đã gỡ; 'row' đi qua schema typed
+    // theo action (Staff_CheckEamil {valid:0|1}, dot-2362) + nullable
+    // như callBase, {} / mảng / valid sai kiểu fail-closed.
+    const row = baseRowSchemaForAction('Staff_CheckEamil').nullable();
+    expect(row.parse({ valid: 1 })).toEqual({ valid: 1 });
+    expect(row.parse(null)).toBeNull();
+    expect(() => row.parse([{ valid: 1 }])).toThrow();
+    expect(() => row.parse({})).toThrow();
   });
 });
