@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
@@ -9,12 +10,21 @@ export const dynamic = 'force-dynamic';
  * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
  * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
  * thì không hiện (xem note trên trang nếu có).
+ * dot-2388: "Danh sách khoa dược mở" (OpenMedicineIndex gốc, bảng
+ * xt_yfbm_yp) còn thiếu hẳn UI dù 3 action đã có allowlist/schema —
+ * nay ở trang con khoa-duoc/danh-sach-mo đúng trang Index riêng của
+ * gốc, liên kết từ trang này.
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Khoa dược</h1>
+      <p className="text-sm text-slate-600">
+        <Link href="/du-lieu-co-ban/khoa-duoc/danh-sach-mo" className="text-blue-700 underline">
+          Danh sách khoa dược mở →
+        </Link>
+      </p>
       <BaseCrudClient config={{ title: "Khoa dược", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Dược: danh mục khoa dược + thuốc được mở cho khoa. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'PharmacyDepartment_GetGridJson', idField: 'yfbmId', fields: [{ name: 'yfbmmc', label: 'Tên khoa dược' , required: true}, { name: 'yfbmCode', label: 'Mã khoa dược' , required: true}, { name: 'ksCode', label: 'Mã khoa' , required: true}, { name: 'ynwbz', label: 'Cờ trong/ngoài viện', type: 'checkbox', defaultValue: '1' }, { name: 'yjbmjb', label: 'Cấp khoa dược', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Khoa dược cấp 1' }, { value: '2', label: 'Khoa dược cấp 2' }] }, { name: 'fybz', label: 'Cờ phát thuốc', type: 'checkbox', defaultValue: '1' }, { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Không phát thuốc' }, { value: '1', label: 'Thuốc ngoại trú' }, { value: '2', label: 'Thuốc nội trú' }, { value: '3', label: 'Dùng chung ngoại trú/nội trú' }] }, { name: 'py', label: 'Mã đầu chữ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'PharmacyDepartment_GetFormJson', submitAction: 'PharmacyDepartment_SubmitForm' }} />
     </Shell>
   );

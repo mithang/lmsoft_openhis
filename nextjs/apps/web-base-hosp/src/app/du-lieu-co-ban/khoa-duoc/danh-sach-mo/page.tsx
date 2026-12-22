@@ -1,0 +1,33 @@
+import Link from 'next/link';
+import { Shell } from '@/components/Shell';
+import { BaseCrudClient } from '@/components/BaseCrudClient';
+import { requireOperator } from '@/lib/require-operator';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * Danh sách khoa dược mở (PharmacyDepartment OpenMedicineIndex gốc
+ * HOSP.Web, bảng xt_yfbm_yp) — dot-2388: tính năng Partial còn thiếu
+ * hẳn UI dù 3 action đã có allowlist BFF + schema typed (dot-2367).
+ * Lưới gốc: Id (khóa ẩn) / yfbmmc / dlmc / zt Hiệu lực / audit / px,
+ * tìm Tên/Mã/Mã đầu chữ, chỉ Tạo mới + Sửa (không xóa). Form gốc bắt
+ * buộc khoa dược (select PharmacyWindow_PharmacyDepartmentList
+ * yfbmCode/yfbmmc) + nhóm thu phí lớn (select
+ * ChargeCategory_GetTreeSelectJson), px, zt checkbox Hiệu lực mặc
+ * định tích; tổ chức theo phiên đăng nhập như các trang Base khác
+ * (BFF tự truyền OrganizeId, backend RequireMedicalOrg).
+ */
+export default async function Page() {
+  const operator = await requireOperator();
+  return (
+    <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
+      <h1 className="text-2xl font-bold text-slate-900">Danh sách khoa dược mở</h1>
+      <p className="text-sm text-slate-600">
+        <Link href="/du-lieu-co-ban/khoa-duoc" className="text-blue-700 underline">
+          ← Khoa dược
+        </Link>
+      </p>
+      <BaseCrudClient config={{ title: "Danh sách khoa dược mở", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Hạn chế thuốc theo khoa dược: khoa dược chỉ nhập kho/phát thuốc thuộc nhóm thu phí lớn được mở (ví dụ khoa Đông y chỉ mở nhóm thuốc Đông y). Dữ liệu thật qua API gốc — tạo mới/sửa đúng thao tác gốc, không xóa.", listAction: 'PharmacyDepartment_GetOpenMedicineGridJson', idField: 'Id', fields: [{ name: 'yfbmmc', label: 'Tên khoa dược', hideInForm: true }, { name: 'yfbmCode', label: 'Mã khoa dược', type: 'select', required: true, hideInTable: true, optionsAction: 'PharmacyWindow_PharmacyDepartmentList', optionsValueField: 'yfbmCode', optionsLabelField: 'yfbmmc' }, { name: 'dlmc', label: 'Tên nhóm lớn', hideInForm: true }, { name: 'dlCode', label: 'Mã nhóm thu phí lớn', type: 'select', required: true, hideInTable: true, optionsAction: 'ChargeCategory_GetTreeSelectJson' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }], formAction: 'PharmacyDepartment_GetOpenMedicineFormJson', submitAction: 'PharmacyDepartment_OpenMedicineSubmitForm' }} />
+    </Shell>
+  );
+}
