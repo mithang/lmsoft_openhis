@@ -1,21 +1,24 @@
 import { Shell } from '@/components/Shell';
-import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
+import { GzybCatalogueClient } from './GzybCatalogueClient';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Cơ sở dữ liệu BHYT (GzybBaseInfo) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
- * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
- * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
- * thì không hiện (xem note trên trang nếu có).
+ * Cơ sở dữ liệu BHYT (GzybBaseInfo) — dot-2393 (A071-A074): component
+ * riêng đọc thật qua BFF /api/base ← BaseController trên HOSP.API:
+ * chọn danh mục BHYT → GetVer + CatalogueData(tbname, key), nút lấy
+ * GetGzybItemCode_MaxLsh. Trước đây lưới CRUD chung gọi CatalogueData
+ * không tbname với cột Code/Name không có trong VO nên lưới không
+ * bao giờ có dữ liệu. Tải BHYT cục bộ + ghi đối chiếu mã giữ chặn,
+ * ghi rõ trên trang (không nút giả).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cơ sở dữ liệu BHYT</h1>
-      <BaseCrudClient config={{ title: "Cơ sở dữ liệu BHYT", description: "Cơ sở dữ liệu BHYT: danh mục BHYT + đối chiếu mã. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'GzybBaseInfo_CatalogueData', idField: 'Id', fields: [{ name: 'Code', label: 'Mã' }, { name: 'Name', label: 'Tên danh mục BHYT' }], note: "Chỉ đọc danh mục BHYT. Lưu đối chiếu mã là ghi đối chiếu BHYT — không mở ở cổng mới, giữ chặn." }} />
+      <GzybCatalogueClient />
     </Shell>
   );
 }

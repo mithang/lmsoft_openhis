@@ -1,0 +1,357 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import {
+  GZYB_CATALOGUES,
+  catalogueColumns,
+  isGzybCatalogueCode,
+  parseCataloguePage,
+  parseGzybMaxLsh,
+  parseGzybVer,
+} from './gzyb-catalogue';
+
+/**
+ * Cơ sở dữ liệu BHYT (GzybBaseInfo, dot-2393 A071-A074) — đọc thật
+ * qua BFF /api/base ← HOSP.API BaseController (bọc controller gốc):
+ * - A074 MedicalInsuranceCatalogue tab tải danh mục: chọn danh mục
+ *   (#XZNR) → A072 GetVer hiện Số phiên bản (#BBH, reset 0 + xóa
+ *   #mlmc như gốc) và lưới CatalogueData(tbname, key) 15 dòng/trang
+ *   (rowNum gốc), Tìm kiếm theo Thuốc/Tên hạng mục.
+ * - A073 Index: nút lấy A071 GetGzybItemCode_MaxLsh (số thứ tự lớn
+ *   nhất hạng mục BHYT, gốc lấy trước khi tải danh mục hạng mục).
+ * Không nút giả: tải danh mục/ICD10/đối chiếu mã gốc cần dịch vụ
+ * BHYT cục bộ + ghi đối chiếu mã — chưa mở ở cổng mới, ghi rõ dưới
+ * trang thay vì hiện nút bấm không chạy.
+ */
+
+const PAGE_SIZE = 15; // rowNum jqGrid gốc MedicalInsuranceCatalogue
+
+type Row = Record<string, unknown>;
+
+async function bffGet(action: string, params: Record<string, string>): Promise<unknown> {
+  const qs = new URLSearchParams({ action, ...params });
+  const res = await fetch(`/api/base?${qs.toString()}`, {
+    headers: { accept: 'application/json' },
+  });
+  const json = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    data?: unknown;
+    error?: string;
+  } | null;
+  if (!res.ok || json?.ok !== true)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim()
+        ? json.error.trim()
+        : `Lỗi ${res.status}`,
+    );
+  return json.data;
+}
+
+function cellText(v: unknown): string {
+  if (v == null) return '—';
+  if (typeof v === 'string') return v.trim() ? v : '—';
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  if (typeof v === 'boolean') return v ? 'Có' : 'Không';
+  return '—';
+}
+
+const inputCls =
+  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+const btnCls =
+  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+const btnGhostCls =
+  'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+
+export function GzybCatalogueClient() {
+  const [tbname, setTbname] = useState('0');
+  const [bbh, setBbh] = useState('0');
+  const [mlmc, setMlmc] = useState('');
+  const [rows, setRows] = useState<Row[]>([]);
+  const [records, setRecords] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [verError, setVerError] = useState('');
+  const [maxLsh, setMaxLsh] = useState<number | null>(null);
+  const [maxLshLoading, setMaxLshLoading] = useState(false);
+  const [maxLshError, setMaxLshError] = useState('');
+  // Chống race: đổi danh mục/tìm/chuyển trang nhanh, chỉ yêu cầu
+  // mới nhất được ghi state (gốc async GetVer + jqGrid reload).
+  const seqRef = useRef(0);
+
+  async function loadGrid(code: string, key: string, p: number, seq: number) {
+    const data = await bffGet('GzybBaseInfo_CatalogueData', {
+      tbname: code,
+      key,
+      page: String(p),
+      rows: String(PAGE_SIZE),
+    });
+    if (seq !== seqRef.current) return;
+    const parsed = parseCataloguePage(data);
+    setRows(parsed.rows);
+    setRecords(parsed.records);
+    setPage(p);
+  }
+
+  async function onCatalogueChange(code: string) {
+    setTbname(code);
+    const seq = ++seqRef.current;
+    setError('');
+    setVerError('');
+    setRows([]);
+    setRecords(0);
+    setPage(1);
+    if (!isGzybCatalogueCode(code)) {
+      setBbh('0');
+      return;
+    }
+    // Gốc: đổi danh mục → BBH=0, mlmc rỗng, GetVer() + gridList().
+    setBbh('0');
+    setMlmc('');
+    setLoading(true);
+    try {
+      const [verResult, gridResult] = await Promise.allSettled([
+        bffGet('GzybBaseInfo_GetVer', { tbname: code }),
+        loadGrid(code, '', 1, seq),
+      ]);
+      if (seq !== seqRef.current) return;
+      if (verResult.status === 'fulfilled') {
+        try {
+          setBbh(parseGzybVer(verResult.value));
+        } catch (e) {
+          setVerError(e instanceof Error ? e.message : 'Lấy số phiên bản danh mục sai');
+        }
+      } else {
+        setVerError(
+          verResult.reason instanceof Error
+            ? verResult.reason.message
+            : 'Lấy số phiên bản danh mục sai',
+        );
+      }
+      if (gridResult.status === 'rejected' && seq === seqRef.current) {
+        setError(
+          gridResult.reason instanceof Error
+            ? gridResult.reason.message
+            : 'Không tải được dữ liệu',
+        );
+        setRows([]);
+        setRecords(0);
+      }
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
+    }
+  }
+
+  async function onSearch() {
+    if (!isGzybCatalogueCode(tbname)) {
+      setError('Vui lòng chọn danh mục');
+      return;
+    }
+    const seq = ++seqRef.current;
+    setLoading(true);
+    setError('');
+    try {
+      await loadGrid(tbname, mlmc.trim(), 1, seq);
+    } catch (e) {
+      if (seq !== seqRef.current) return;
+      setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      setRows([]);
+      setRecords(0);
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
+    }
+  }
+
+  async function onPage(p: number) {
+    if (!isGzybCatalogueCode(tbname) || p < 1) return;
+    const seq = ++seqRef.current;
+    setLoading(true);
+    setError('');
+    try {
+      await loadGrid(tbname, mlmc.trim(), p, seq);
+    } catch (e) {
+      if (seq !== seqRef.current) return;
+      setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+    } finally {
+      if (seq === seqRef.current) setLoading(false);
+    }
+  }
+
+  async function onMaxLsh() {
+    setMaxLshLoading(true);
+    setMaxLshError('');
+    try {
+      const data = await bffGet('GzybBaseInfo_GetGzybItemCode_MaxLsh', {});
+      const v = parseGzybMaxLsh(data);
+      if (v === null) {
+        // Gốc: lsh rỗng → cảnh báo thất bại, không đi tiếp.
+        setMaxLsh(null);
+        setMaxLshError('Lấy số thứ tự lớn nhất của hạng mục dịch vụ thất bại');
+      } else {
+        setMaxLsh(v);
+      }
+    } catch (e) {
+      setMaxLsh(null);
+      setMaxLshError(
+        e instanceof Error ? e.message : 'Lấy số thứ tự lớn nhất của hạng mục dịch vụ thất bại',
+      );
+    } finally {
+      setMaxLshLoading(false);
+    }
+  }
+
+  const columns = isGzybCatalogueCode(tbname) ? catalogueColumns(tbname) : [];
+  const totalPages = Math.max(1, Math.ceil(records / PAGE_SIZE));
+
+  return (
+    <div className="space-y-4">
+      <section className="rounded-md border border-slate-200 bg-white p-4">
+        <h2 className="text-base font-semibold text-slate-900">Danh mục BHYT</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Chọn danh mục để xem số phiên bản hiện có và dữ liệu danh mục đã tải trong hệ thống.
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+          <label className="block text-sm text-slate-700">
+            Danh mục:
+            <select
+              className={inputCls}
+              value={tbname}
+              onChange={(e) => void onCatalogueChange(e.target.value)}
+            >
+              <option value="0">============Vui lòng chọn============</option>
+              {GZYB_CATALOGUES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm text-slate-700">
+            Số phiên bản:
+            <input className={inputCls} value={bbh} readOnly />
+          </label>
+          <label className="block text-sm text-slate-700">
+            Thuốc/Tên hạng mục:
+            <input
+              className={inputCls}
+              value={mlmc}
+              onChange={(e) => setMlmc(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void onSearch();
+              }}
+            />
+          </label>
+          <button type="button" className={btnCls} disabled={loading} onClick={() => void onSearch()}>
+            Tìm kiếm
+          </button>
+        </div>
+        {verError ? (
+          <p role="alert" className="mt-2 text-sm text-red-700">
+            Lấy số phiên bản danh mục sai: {verError}
+          </p>
+        ) : null}
+        {error ? (
+          <p role="alert" className="mt-2 text-sm text-red-700">
+            {error}
+          </p>
+        ) : null}
+        {loading ? <p className="mt-2 text-sm text-slate-600">Đang tải dữ liệu…</p> : null}
+        {!isGzybCatalogueCode(tbname) ? (
+          <p className="mt-3 text-sm text-slate-600">Vui lòng chọn danh mục để xem dữ liệu.</p>
+        ) : (
+          <>
+            <div className="mt-3 overflow-x-auto">
+              <table className="min-w-full border-collapse text-sm">
+                <thead>
+                  <tr>
+                    {columns.map((c) => (
+                      <th
+                        key={c.name}
+                        className="border-b border-slate-200 px-2 py-2 text-left font-medium text-slate-700"
+                      >
+                        {c.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={i} className="odd:bg-slate-50">
+                      {columns.map((c) => (
+                        <td key={c.name} className="border-b border-slate-100 px-2 py-1.5 text-slate-800">
+                          {cellText(r[c.name])}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                  {!loading && rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={columns.length} className="px-2 py-3 text-slate-600">
+                        Không có dữ liệu danh mục.
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+              <span>
+                Tổng {records} bản ghi — trang {page}/{totalPages}
+              </span>
+              <button
+                type="button"
+                className={btnGhostCls}
+                disabled={loading || page <= 1}
+                onClick={() => void onPage(page - 1)}
+              >
+                Trang trước
+              </button>
+              <button
+                type="button"
+                className={btnGhostCls}
+                disabled={loading || page >= totalPages}
+                onClick={() => void onPage(page + 1)}
+              >
+                Trang sau
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="rounded-md border border-slate-200 bg-white p-4">
+        <h2 className="text-base font-semibold text-slate-900">Thông tin cơ bản BHYT</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Số thứ tự lớn nhất của hạng mục BHYT trong hệ thống (lấy trước khi tải danh mục hạng mục
+          dịch vụ như thao tác gốc).
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className={btnCls}
+            disabled={maxLshLoading}
+            onClick={() => void onMaxLsh()}
+          >
+            Lấy số thứ tự lớn nhất
+          </button>
+          {maxLsh !== null ? (
+            <span className="text-sm text-slate-800">
+              Số thứ tự lớn nhất: <strong>{maxLsh}</strong>
+            </span>
+          ) : null}
+        </div>
+        {maxLshError ? (
+          <p role="alert" className="mt-2 text-sm text-red-700">
+            {maxLshError}
+          </p>
+        ) : null}
+      </section>
+
+      <p className="text-sm text-slate-600">
+        Chưa mở ở cổng mới: tải danh mục BHYT/ICD10 và tải đối chiếu mã (cần dịch vụ BHYT cục bộ
+        trên máy trạm; lưu đối chiếu mã là ghi đối chiếu BHYT, giữ chặn chờ quyết định riêng).
+        Trang này chỉ đọc danh mục và số phiên bản thật trong hệ thống.
+      </p>
+    </div>
+  );
+}
