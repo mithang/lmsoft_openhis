@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   BaseApiMenuRowsSchema,
-  BaseApiRowsSchema,
+  SysOrgVoRowsSchema,
   DrugFormulationUsageRowsSchema,
   DrugUsageRowsSchema,
 } from '../base-api';
 
 // dot-2286 (verify278 partial-fix238): đóng residual mobile
-// BaseApiRowsSchema/baseApiTypedRows lọc lặng cho menu/org/depart/
+// record lỏng cũ/baseApiTypedRows lọc lặng cho menu/org/depart/
 // drug. Spec .NET trực tiếp:
 // - GetMenuList SystemController.cs:45-52 SUCCESS Data=list!=null
 //   ?Adapt:null; SysConfigDmnService.cs:180,189,207,237 trả
@@ -22,6 +22,9 @@ import {
 // - GetMediUsageList/GetDrugFormulationUsageList
 //   SystemController.cs:162-165/174-177 SUCCESS vô điều kiện;
 //   SysMedicineService.cs:77-84/120-123 luôn List -> strict.
+// dot-2386: export record lỏng cũ đã gỡ hẳn (org typed
+// dot-2334) — phần org dưới khóa theo SysOrgVoRowsSchema,
+// khóa gỡ ở dot2386-partial-fix338.
 describe('dot-2286 mobile base-api rows fail-closed (partial-fix238)', () => {
   it('menu: null/[] là rỗng thật, dòng thật giữ nguyên, dòng rác fail', () => {
     expect(BaseApiMenuRowsSchema.parse(null)).toEqual([]);
@@ -39,13 +42,13 @@ describe('dot-2286 mobile base-api rows fail-closed (partial-fix238)', () => {
     }
   });
 
-  it('org/depart (BaseApiRowsSchema): null fail, [] rỗng thật, dòng rác fail', () => {
-    expect(BaseApiRowsSchema.parse([])).toEqual([]);
-    expect(BaseApiRowsSchema.parse([{ organizeId: 'o1' }, { id: 'd1' }]))
-      .toEqual([{ organizeId: 'o1' }, { id: 'd1' }]);
-    expect(BaseApiRowsSchema.safeParse(null).success).toBe(false);
-    for (const junk of [null, 5, 'x', [1], true]) {
-      expect(BaseApiRowsSchema.safeParse([{ id: '1' }, junk]).success).toBe(false);
+  it('org typed: null fail, [] rỗng thật, dòng rác/thiếu danh tính fail', () => {
+    const org = { topOrganizeId: 't1', organizeId: 'o1', name: 'BV', zt: '1' };
+    expect(SysOrgVoRowsSchema.parse([])).toEqual([]);
+    expect(SysOrgVoRowsSchema.parse([org])).toEqual([expect.objectContaining(org)]);
+    expect(SysOrgVoRowsSchema.safeParse(null).success).toBe(false);
+    for (const junk of [null, 5, 'x', [1], true, {}, { organizeId: 'o1' }]) {
+      expect(SysOrgVoRowsSchema.safeParse([org, junk]).success).toBe(false);
     }
   });
 
@@ -89,7 +92,7 @@ describe('dot-2286 mobile base-api rows fail-closed (partial-fix238)', () => {
     );
     expect(departFn).toContain('SysDepartmentRowsSchema');
     expect(departFn).not.toContain('Menu');
-    expect(src).toContain('export const BaseApiRowsSchema = z.array(z.record(z.string(), z.unknown()));');
+    expect(src).not.toContain('z.record(z.string(), z.unknown())'); // dot-2386 gỡ record lỏng
     expect(src).toContain('return z.array(rowSchema);');
     expect(src).not.toContain('rows.filter(');
     expect(src).not.toContain('flatMap');
