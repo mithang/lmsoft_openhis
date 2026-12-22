@@ -173,8 +173,8 @@ describe('dot-2380 base-web typed row Application/ItemsData/ItemsType', () => {
     ).toThrowError(
       expect.objectContaining({ code: 40004, message: 'Không tìm thấy dữ liệu' }),
     );
-    // Residual: 'row' ngoài nhóm (vd Duty) vẫn record lỏng.
-    expect(baseRowSchemaForAction('Duty_GetFormJson').parse({ Id: 'd1' })).toEqual({
+    // Residual: 'row' ngoài nhóm (vd Ward, dot-2381 Duty đã typed) vẫn record lỏng.
+    expect(baseRowSchemaForAction('Ward_GetFormJson').parse({ Id: 'd1' })).toEqual({
       Id: 'd1',
     });
   });
