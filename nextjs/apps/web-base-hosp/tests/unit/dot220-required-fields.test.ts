@@ -29,8 +29,12 @@ describe('dot-220 trường bắt buộc form Base', () => {
   it('Project/Consult gửi tham số phẳng đúng action gốc', () => {
     expect(read('src/app/to-chuc/du-an/page.tsx')).toContain('flatSubmit: true');
     expect(read('src/app/to-chuc/du-an/page.tsx')).toContain("name: 'kmmc'");
-    expect(read('src/app/he-thong/tu-van/page.tsx')).toContain('flatSubmit: true');
-    expect(read('src/app/he-thong/tu-van/page.tsx')).toContain("name: 'zssl'");
+    // dot-2399: tu-van ConsultClient rieng, payload phang {ksCode, zssl}
+    // trong consult.ts thay config flatSubmit generic.
+    expect(read('src/app/he-thong/tu-van/page.tsx')).toContain('ConsultClient');
+    expect(read('src/app/he-thong/tu-van/consult.ts')).toContain(
+      "action: 'Consult_CreateNormalConsult'",
+    );
     expect(read('src/components/BaseCrudClient.tsx')).toContain('config.flatSubmit ? entity : {}');
   });
 });

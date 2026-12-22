@@ -68,14 +68,6 @@ const PAGES: Array<[string, string, Col[]]> = [
   ['he-thong/cau-hinh-toan-cuc', 'Areas/Sys/Views/SysGlobalConfig', COLS_TIME],
   ['he-thong/dang-ky-truy-cap', 'Areas/AccessManage/Views/Registor', COLS4],
   [
-    'he-thong/tu-van',
-    'Views/Consult',
-    [
-      ['CreateTime', 'Thời gian tạo'],
-      ['CreatorCode', 'Người tạo'],
-    ],
-  ],
-  [
     'thanh-toan/danh-muc-phan-loai-phi',
     'Views/SysChargeClassification',
     [
@@ -128,7 +120,7 @@ describe('dot-1677 cot audit to-chuc/tu-dien/he-thong/thanh-toan BaseHosp', () =
     }
   });
 
-  it('FE: 17 trang them dung 1 lan audit hideInForm o cuoi fields, khong trung/thua', () => {
+  it('FE: 16 trang them dung 1 lan audit hideInForm o cuoi fields, khong trung/thua (dot-2399 tu-van ConsultClient rieng)', () => {
     for (const [rel, , cols] of PAGES) {
       const src = page(rel);
       for (const [name, label] of cols) {
@@ -146,6 +138,20 @@ describe('dot-1677 cot audit to-chuc/tu-dien/he-thong/thanh-toan BaseHosp', () =
         if (!cols.some(([n]) => n === name)) expect(fieldNames).not.toContain(name);
       }
     }
+  });
+
+  it('dot-2399 tu-van: luoi ConsultClient cot Thoi gian tao/Nguoi tao dung luoi goc', () => {
+    const grid = hosp('Newtouch.HIS.Base.HOSP.Web/Views/Consult/Index.cshtml');
+    const atTime = grid.indexOf("label: 'Thời gian tạo', name: 'CreateTime'");
+    const atCreator = grid.indexOf("label: 'Người tạo', name: 'CreatorCode'");
+    expect(atTime).toBeGreaterThan(-1);
+    expect(atCreator).toBeGreaterThan(atTime);
+    const client = read(join(appRoot, 'src/app/he-thong/tu-van/ConsultClient.tsx'));
+    expect(client.indexOf('Thời gian tạo')).toBeGreaterThan(-1);
+    expect(client.indexOf('Người tạo')).toBeGreaterThan(client.indexOf('Thời gian tạo'));
+    const logic = read(join(appRoot, 'src/app/he-thong/tu-van/consult.ts'));
+    expect(logic).toContain('r.CreateTime');
+    expect(logic).toContain('r.CreatorCode');
   });
 
   it('backend: list da tra audit (select */SQL tuong minh/IQueryable/entity/VO)', () => {

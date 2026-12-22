@@ -1,0 +1,477 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  createExpertConsult,
+  createNormalConsult,
+  fetchDepts,
+  fetchExperts,
+  fetchInitInfo,
+  fetchRooms,
+  type ConsultDept,
+  type ConsultExpert,
+  type ConsultFetch,
+  type ConsultInitInfo,
+  type ConsultRoom,
+} from './consult';
+
+/**
+ * dot-2399 (A045/A046/A047/A048/A049/A050/A051/A052/A053): phòng khám
+ * hệ thống — bản Next của Consult/Index + ExpertForm + NormalForm gốc:
+ * lưới khoa (tìm Tên khoa/Mã khoa) bên trái, chọn khoa nạp lưới phòng
+ * khám bên phải; thao tác theo dòng khoa mở form tạo phòng khám
+ * chuyên gia (checkbox chuyên gia thuộc khoa) / phòng khám thường
+ * (tổ chức + khoa disabled từ InitConsultInfo, nhập số phòng khám).
+ * Tạo xong reload lưới phòng khám như gốc. Chưa nạp thành công / nạp
+ * lỗi / danh sách chuyên gia rỗng thì khóa nút tạo, không ghi mù.
+ */
+
+const browserFetch: ConsultFetch = (input, init) => fetch(input, init);
+
+type Panel =
+  | { kind: 'none' }
+  | { kind: 'expert'; dept: ConsultDept }
+  | { kind: 'normal'; dept: ConsultDept };
+
+function errText(e: unknown): string {
+  return e instanceof Error && e.message ? e.message : 'Không gọi được API gốc';
+}
+
+const inputCls =
+  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+const btnCls =
+  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+const btnGhostCls =
+  'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+const thCls = 'px-3 py-2 text-left text-sm font-medium text-slate-700';
+const tdCls = 'px-3 py-2 text-sm text-slate-900';
+
+export function ConsultClient() {
+  const [keyword, setKeyword] = useState('');
+  const [depts, setDepts] = useState<ConsultDept[] | null>(null);
+  const [deptLoading, setDeptLoading] = useState(true);
+  const [deptError, setDeptError] = useState('');
+  const [selectedDept, setSelectedDept] = useState<ConsultDept | null>(null);
+  const [rooms, setRooms] = useState<ConsultRoom[] | null>(null);
+  const [roomLoading, setRoomLoading] = useState(false);
+  const [roomError, setRoomError] = useState('');
+  const [panel, setPanel] = useState<Panel>({ kind: 'none' });
+  const [experts, setExperts] = useState<ConsultExpert[] | null>(null);
+  const [expertError, setExpertError] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [initInfo, setInitInfo] = useState<ConsultInitInfo | null>(null);
+  const [initError, setInitError] = useState('');
+  const [zssl, setZssl] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const deptReqRef = useRef(0);
+  const roomReqRef = useRef(0);
+  const panelReqRef = useRef(0);
+
+  const loadDepts = useCallback(async (keyValue: string) => {
+    const req = ++deptReqRef.current;
+    setDeptLoading(true);
+    setDeptError('');
+    try {
+      const rows = await fetchDepts(browserFetch, keyValue);
+      if (deptReqRef.current !== req) return;
+      setDepts(rows);
+    } catch (e) {
+      if (deptReqRef.current !== req) return;
+      setDepts(null);
+      setDeptError(errText(e));
+    } finally {
+      if (deptReqRef.current === req) setDeptLoading(false);
+    }
+  }, []);
+
+  const loadRooms = useCallback(async (dept: ConsultDept) => {
+    const req = ++roomReqRef.current;
+    setRoomLoading(true);
+    setRoomError('');
+    try {
+      const rows = await fetchRooms(browserFetch, dept.code);
+      if (roomReqRef.current !== req) return;
+      setRooms(rows);
+    } catch (e) {
+      if (roomReqRef.current !== req) return;
+      setRooms(null);
+      setRoomError(errText(e));
+    } finally {
+      if (roomReqRef.current === req) setRoomLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDepts('');
+  }, [loadDepts]);
+
+  const selectDept = useCallback(
+    (dept: ConsultDept) => {
+      setSelectedDept(dept);
+      setRooms(null);
+      void loadRooms(dept);
+    },
+    [loadRooms],
+  );
+
+  const openExpert = useCallback(
+    async (dept: ConsultDept) => {
+      selectDept(dept);
+      setPanel({ kind: 'expert', dept });
+      setExperts(null);
+      setExpertError('');
+      setPicked([]);
+      setNotice('');
+      setSaveError('');
+      const req = ++panelReqRef.current;
+      try {
+        const rows = await fetchExperts(browserFetch, dept.code);
+        if (panelReqRef.current !== req) return;
+        setExperts(rows);
+      } catch (e) {
+        if (panelReqRef.current !== req) return;
+        setExpertError(errText(e));
+      }
+    },
+    [selectDept],
+  );
+
+  const openNormal = useCallback(
+    async (dept: ConsultDept) => {
+      selectDept(dept);
+      setPanel({ kind: 'normal', dept });
+      setInitInfo(null);
+      setInitError('');
+      setZssl('');
+      setNotice('');
+      setSaveError('');
+      const req = ++panelReqRef.current;
+      try {
+        const info = await fetchInitInfo(browserFetch, dept.code);
+        if (panelReqRef.current !== req) return;
+        setInitInfo(info);
+      } catch (e) {
+        if (panelReqRef.current !== req) return;
+        setInitError(errText(e));
+      }
+    },
+    [selectDept],
+  );
+
+  async function submitExpert() {
+    if (panel.kind !== 'expert' || !experts || experts.length === 0) return;
+    setSaving(true);
+    setNotice('');
+    setSaveError('');
+    try {
+      const message = await createExpertConsult(
+        browserFetch,
+        panel.dept.code,
+        experts,
+        picked,
+      );
+      setNotice(message);
+      setPanel({ kind: 'none' });
+      await loadRooms(panel.dept);
+    } catch (e) {
+      setSaveError(errText(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function submitNormal() {
+    if (panel.kind !== 'normal' || !initInfo) return;
+    setSaving(true);
+    setNotice('');
+    setSaveError('');
+    try {
+      const message = await createNormalConsult(browserFetch, panel.dept.code, zssl);
+      setNotice(message);
+      setPanel({ kind: 'none' });
+      await loadRooms(panel.dept);
+    } catch (e) {
+      setSaveError(errText(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      <p className="text-sm text-slate-600">
+        Chọn khoa để xem phòng khám của khoa; tạo phòng khám chuyên gia theo bác sĩ
+        chuyên gia thuộc khoa hoặc tạo phòng khám thường theo số lượng.
+      </p>
+      {notice ? (
+        <p role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-800">
+          {notice}
+        </p>
+      ) : null}
+      {saveError ? (
+        <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {saveError}
+        </p>
+      ) : null}
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section aria-labelledby="consult-dept-heading" className="rounded-md border border-slate-200 bg-white p-4">
+          <h2 id="consult-dept-heading" className="text-lg font-semibold text-slate-900">
+            Khoa
+          </h2>
+          <form
+            className="mt-3 flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void loadDepts(keyword);
+            }}
+          >
+            <label className="sr-only" htmlFor="consult-keyword">
+              Tên khoa/Mã khoa
+            </label>
+            <input
+              id="consult-keyword"
+              className={inputCls}
+              placeholder="Tên khoa/Mã khoa"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+            />
+            <button type="submit" className={btnCls} disabled={deptLoading}>
+              Tìm
+            </button>
+          </form>
+          {deptLoading ? (
+            <p className="mt-3 text-sm text-slate-600">Đang tải danh sách khoa…</p>
+          ) : deptError ? (
+            <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+              <p className="text-sm text-red-700">{deptError}</p>
+              <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void loadDepts(keyword)}>
+                Tải lại
+              </button>
+            </div>
+          ) : depts && depts.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-600">Không có khoa nào khớp từ khóa.</p>
+          ) : (
+            <div className="mt-3 max-h-[32rem] overflow-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200">
+                    <th className={thCls}>Mã khoa</th>
+                    <th className={thCls}>Tên khoa</th>
+                    <th className={thCls}>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(depts ?? []).map((dept) => (
+                    <tr
+                      key={dept.code}
+                      className={`border-b border-slate-100 ${selectedDept?.code === dept.code ? 'bg-teal-50' : ''}`}
+                    >
+                      <td className={tdCls}>
+                        <button
+                          type="button"
+                          className="font-medium text-teal-800 underline"
+                          onClick={() => selectDept(dept)}
+                          aria-pressed={selectedDept?.code === dept.code}
+                        >
+                          {dept.code}
+                        </button>
+                      </td>
+                      <td className={tdCls}>{dept.name || '—'}</td>
+                      <td className={tdCls}>
+                        <span className="flex flex-wrap gap-2">
+                          <button type="button" className={btnGhostCls} onClick={() => void openExpert(dept)}>
+                            Phòng khám chuyên gia
+                          </button>
+                          <button type="button" className={btnGhostCls} onClick={() => void openNormal(dept)}>
+                            Phòng khám thường
+                          </button>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby="consult-room-heading" className="rounded-md border border-slate-200 bg-white p-4">
+          <h2 id="consult-room-heading" className="text-lg font-semibold text-slate-900">
+            Phòng khám{selectedDept ? ` — ${selectedDept.name || selectedDept.code}` : ''}
+          </h2>
+          {!selectedDept ? (
+            <p className="mt-3 text-sm text-slate-600">Chọn một khoa để xem phòng khám của khoa.</p>
+          ) : roomLoading ? (
+            <p className="mt-3 text-sm text-slate-600">Đang tải phòng khám…</p>
+          ) : roomError ? (
+            <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+              <p className="text-sm text-red-700">{roomError}</p>
+              <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void loadRooms(selectedDept)}>
+                Tải lại
+              </button>
+            </div>
+          ) : rooms && rooms.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-600">Khoa này chưa có phòng khám.</p>
+          ) : (
+            <div className="mt-3 max-h-[32rem] overflow-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200">
+                    <th className={thCls}>Tên phòng khám</th>
+                    <th className={thCls}>Thời gian tạo</th>
+                    <th className={thCls}>Người tạo</th>
+                    <th className={thCls}>Hiệu lực</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(rooms ?? []).map((room) => (
+                    <tr key={room.zsId} className="border-b border-slate-100">
+                      <td className={tdCls}>{room.zsmc || room.zsCode || '—'}</td>
+                      <td className={tdCls}>{room.createTime || '—'}</td>
+                      <td className={tdCls}>{room.creatorCode || '—'}</td>
+                      <td className={tdCls}>{room.zt === '1' ? 'Hiệu lực' : 'Không hiệu lực'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {panel.kind === 'expert' ? (
+        <section aria-labelledby="consult-expert-heading" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
+          <h2 id="consult-expert-heading" className="text-lg font-semibold text-slate-900">
+            Tạo phòng khám chuyên gia — {panel.dept.name || panel.dept.code}
+          </h2>
+          {expertError ? (
+            <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+              <p className="text-sm text-red-700">{expertError}</p>
+              <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void openExpert(panel.dept)}>
+                Tải lại
+              </button>
+            </div>
+          ) : experts === null ? (
+            <p className="mt-3 text-sm text-slate-600">Đang tải danh sách chuyên gia…</p>
+          ) : experts.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-600">
+              Khoa này chưa có bác sĩ chuyên gia (chức vụ bác sĩ chính/phó) để tạo phòng khám chuyên gia.
+            </p>
+          ) : (
+            <fieldset className="mt-3">
+              <legend className="text-sm font-medium text-slate-700">
+                Chọn chuyên gia (mỗi chuyên gia một phòng khám chuyên gia; đã có thì bỏ qua như bản gốc)
+              </legend>
+              <div className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
+                <ul className="space-y-2">
+                  {experts.map((expert) => (
+                    <li key={expert.gh}>
+                      <label className="flex items-center gap-2 text-sm text-slate-900">
+                        <input
+                          type="checkbox"
+                          checked={picked.includes(expert.gh)}
+                          onChange={(e) =>
+                            setPicked((prev) =>
+                              e.target.checked
+                                ? [...prev, expert.gh]
+                                : prev.filter((gh) => gh !== expert.gh),
+                            )
+                          }
+                        />
+                        <span>
+                          {expert.name} <span className="text-slate-500">({expert.gh})</span>
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </fieldset>
+          )}
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              className={btnCls}
+              disabled={saving || !experts || experts.length === 0 || picked.length === 0}
+              onClick={() => void submitExpert()}
+            >
+              Tạo phòng khám chuyên gia
+            </button>
+            <button type="button" className={btnGhostCls} disabled={saving} onClick={() => setPanel({ kind: 'none' })}>
+              Đóng
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {panel.kind === 'normal' ? (
+        <section aria-labelledby="consult-normal-heading" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
+          <h2 id="consult-normal-heading" className="text-lg font-semibold text-slate-900">
+            Tạo phòng khám thường — {panel.dept.name || panel.dept.code}
+          </h2>
+          {initError ? (
+            <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+              <p className="text-sm text-red-700">{initError}</p>
+              <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void openNormal(panel.dept)}>
+                Tải lại
+              </button>
+            </div>
+          ) : initInfo === null ? (
+            <p className="mt-3 text-sm text-slate-600">Đang tải thông tin khoa…</p>
+          ) : (
+            <form
+              className="mt-3 grid max-w-xl gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitNormal();
+              }}
+            >
+              <div>
+                <label htmlFor="consult-org-name" className="text-sm font-medium text-slate-700">
+                  Tổ chức *
+                </label>
+                <input id="consult-org-name" className={`${inputCls} mt-1 bg-slate-100`} value={initInfo.orgName} disabled />
+              </div>
+              <div>
+                <label htmlFor="consult-dept-name" className="text-sm font-medium text-slate-700">
+                  Khoa *
+                </label>
+                <input id="consult-dept-name" className={`${inputCls} mt-1 bg-slate-100`} value={initInfo.ksmc} disabled />
+              </div>
+              <div>
+                <label htmlFor="consult-zssl" className="text-sm font-medium text-slate-700">
+                  Số phòng khám *
+                </label>
+                <input
+                  id="consult-zssl"
+                  className={`${inputCls} mt-1`}
+                  type="number"
+                  min={1}
+                  max={200}
+                  step={1}
+                  required
+                  value={zssl}
+                  onChange={(e) => setZssl(e.target.value)}
+                />
+                <p className="mt-1 text-sm text-slate-600">
+                  Tạo thêm số phòng khám thường này cho khoa, đánh số tiếp theo phòng khám hiện có (tối đa 200 mỗi lần).
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button type="submit" className={btnCls} disabled={saving}>
+                  Tạo phòng khám thường
+                </button>
+                <button type="button" className={btnGhostCls} disabled={saving} onClick={() => setPanel({ kind: 'none' })}>
+                  Đóng
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      ) : null}
+    </div>
+  );
+}
