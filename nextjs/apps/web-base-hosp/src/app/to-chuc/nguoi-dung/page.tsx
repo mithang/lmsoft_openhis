@@ -2,6 +2,7 @@ import { requireOperator } from '@/lib/require-operator';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { Shell } from '@/components/Shell';
 import { UsersClient } from './UsersClient';
+import { ChangePasswordClient } from './ChangePasswordClient';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,8 +12,9 @@ export const dynamic = 'force-dynamic';
  * Dữ liệu thật qua BFF GET /api/nguoi-dung (BaseAPI POST
  * api/sysuser/GetSysUserPage bằng JWT theo user thật; demo 6 user khi khóa
  * theo OrganizeId của phiên — BFF khóa org theo session).
- * Thay stub cũ (dot-114 #126). KHÔNG có form đổi mật khẩu/gán vai trò ở đây.
- * KHÔNG có nút tạo/sửa/xóa/reset mật khẩu/mở khóa — đó là thao tác ghi, chờ quyết #1.
+ * Thay stub cũ (dot-114 #126). Đổi mật khẩu cá nhân (PersonalInfo gốc,
+ * User/SubmitPersonalPassword) ở mục cuối trang từ dot-2396 (X-26/A350);
+ * đặt lại mật khẩu người khác vẫn không mở qua API dịch vụ.
  * Phần cây chọn user theo org/khoa CHƯA build: GetOrgUserTreeWithDept trả data=null
  * trên mọi biến thể (probe dot-56) — chờ xác minh Sys_Organize/config rồi probe lại.
  */
@@ -37,6 +39,7 @@ export default async function UsersPage() {
         <UsersClient />
       </div>
       <BaseCrudClient config={{ title: "Quản trị người dùng", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'User_GetGridJson', idField: 'Id', fields: [{ name: 'Account', label: 'Tài khoản' , required: true}, { name: 'gh', label: 'Mã nhân viên', hideInForm: true }, { name: 'Name', label: 'Họ tên', hideInForm: true }, { name: 'DepartmentName', label: 'Khoa', hideInForm: true }, { name: 'OrganizeName', label: 'Tên cơ sở', hideInForm: true }, { name: 'Locked', label: 'Cho phép đăng nhập', hideInForm: true }, { name: 'Description', label: 'Ghi chú nhân viên', hideInForm: true }, { name: 'UserPassword', label: 'Mật khẩu ban đầu', type: 'password', required: true, createOnly: true, submitAs: 'logOnEntity.UserPassword', placeholder: 'Vui lòng nhập mật khẩu' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'User_GetFormJson', submitAction: 'User_SubmitForm', note: "Đặt lại mật khẩu người khác không mở qua API dịch vụ vì không kiểm được quyền quản trị viên của người gọi; gán vai trò có trong danh sách cho phép của máy chủ. Phần này mở tạo/sửa + khóa/mở khóa; mật khẩu ban đầu chỉ nhập khi tạo mới như biểu mẫu gốc, sửa không đổi mật khẩu.", rowActions: [{ label: 'Khóa tài khoản', action: 'User_DisabledAccount', params: { keyValue: 'Id' }, confirm: 'Khóa tài khoản này?' }, { label: 'Mở khóa', action: 'User_EnabledAccount', params: { keyValue: 'Id' } }] }} />
+      <ChangePasswordClient account={operator.userCode ?? operator.userName ?? ''} />
     </Shell>
   );
 }
