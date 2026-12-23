@@ -13,6 +13,9 @@
  * allowlist BFF /api/base đã có từ trước; file này là logic thuần +
  * gọi BFF cho UI khoa-phong, test mock fetch/fixture, ghi chỉ khi
  * người dùng bấm lưu trên form.
+ * dot-2425 (review vòng 25): dropdown khoa nạp từ GetTreeGridJson
+ * như lưới gốc (gồm khoa zt='0', nhãn kèm mã) thay GetTreeSelectJson
+ * chỉ khoa hiệu lực — xem deptOptionsFromRows.
  */
 
 export interface WardOption {
@@ -103,25 +106,53 @@ export function wardSelectionFromRows(data: unknown): DeptWardSelection {
 }
 
 /**
- * Rows Department_GetTreeSelectJson {treeidFieldName=Id} -> option chọn
- * khoa (id=Id, text=Name như Node backend). Thiếu tên vẫn giữ dòng theo
- * Id (lưới gốc vẫn chọn được dòng tên trống); thiếu Id / data hỏng thì
- * ném. Trùng Id giữ dòng đầu.
+ * dot-2425 (review vòng 25): option chọn khoa từ đúng nguồn lưới gốc
+ * Department/Index — GetTreeGridJson (GetListByOrg, KHÔNG lọc zt) nên
+ * khoa ngừng hiệu lực vẫn chọn được như btn_wards gốc; nguồn cũ
+ * GetTreeSelectJson (GetValidListByOrg, chỉ zt='1', Node id/text)
+ * làm khoa zt='0' biến mất khỏi dropdown và khoa trùng tên không
+ * phân biệt được mã. BFF kind 'paged' trả {rows,total,page,records},
+ * dòng TreeRow mang entity Id/Name/Code/zt (+ id thường). Nhãn kèm
+ * mã như cột Mã lưới gốc, zt khác '1' ghi rõ ngừng hiệu lực. Thiếu
+ * tên vẫn giữ dòng theo Id (lưới gốc vẫn chọn được dòng tên trống);
+ * data hỏng / records lệch rows (thiếu lặng) / thiếu Id thì ném.
+ * Trùng Id giữ dòng đầu.
  */
 export function deptOptionsFromRows(data: unknown): DeptOption[] {
-  if (!Array.isArray(data)) throw new Error(MALFORMED);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error(MALFORMED);
+  }
+  const paged = data as Record<string, unknown>;
+  if (!Array.isArray(paged.rows)) throw new Error(MALFORMED);
+  const records = paged.records;
+  if (
+    typeof records !== 'number' ||
+    !Number.isSafeInteger(records) ||
+    records < 0 ||
+    records !== paged.rows.length
+  ) {
+    throw new Error(MALFORMED);
+  }
   const out: DeptOption[] = [];
   const seen = new Set<string>();
-  for (const row of data) {
+  for (const row of paged.rows) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) {
       throw new Error(MALFORMED);
     }
     const r = row as Record<string, unknown>;
-    const id = identityText(r.id);
+    const id = identityText(r.Id) || identityText(r.id);
     if (!id) throw new Error(MALFORMED);
     if (seen.has(id)) continue;
     seen.add(id);
-    out.push({ id, name: identityText(r.text) || id });
+    const label = identityText(r.Name) || id;
+    const code = identityText(r.Code);
+    const inactive = identityText(r.zt) !== '1';
+    out.push({
+      id,
+      name:
+        `${label}${code ? ` (${code})` : ''}` +
+        (inactive ? ' — ngừng hiệu lực' : ''),
+    });
   }
   return out;
 }
@@ -177,9 +208,10 @@ async function bffData(
 export async function fetchDepartments(
   fetchFn: DeptWardFetch,
 ): Promise<DeptOption[]> {
+  // dot-2425: nguồn lưới gốc GetTreeGridJson (mọi khoa của tổ chức,
+  // kể cả zt='0'), không phải GetTreeSelectJson chỉ khoa hiệu lực.
   const qs = new URLSearchParams({
-    action: 'Department_GetTreeSelectJson',
-    treeidFieldName: 'Id',
+    action: 'Department_GetTreeGridJson',
   });
   const data = await bffData(fetchFn, `/api/base?${qs.toString()}`, {
     headers: { accept: 'application/json' },
