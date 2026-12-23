@@ -1,0 +1,156 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import {
+  agriFill,
+  fetchAgriCategories,
+  filterAgriCategories,
+  mzzybzLabel,
+  type AgriCategoryRow,
+  type AgriFetch,
+} from './agri-select';
+
+/**
+ * dot-2410 (A225): panel tra cứu phân loại BH nông nghiệp hiệu lực
+ * của tổ chức phiên đúng bindSelect #nbdlCode dlCode/dlmc của form
+ * hạng mục phí gốc, sắp theo thứ tự px. Chọn một dòng để xem giá
+ * trị sẽ điền; chỉ đọc.
+ */
+
+const browserFetch: AgriFetch = (input, init) => fetch(input, init);
+const RENDER_CAP = 100;
+const inputCls =
+  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+const btnCls =
+  'inline-flex min-h-[36px] items-center rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+const thCls = 'px-2 py-1.5 text-left font-medium text-slate-600';
+const tdCls = 'px-2 py-1.5 align-top text-slate-800';
+
+export function AgriSelectClient() {
+  const [rows, setRows] = useState<AgriCategoryRow[] | null>(null);
+  const [keyword, setKeyword] = useState('');
+  const [selectedCode, setSelectedCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const requestRef = useRef(0);
+
+  const filtered = rows ? filterAgriCategories(rows, keyword) : [];
+  const selected = rows?.find((r) => r.dlCode === selectedCode) ?? null;
+
+  async function load() {
+    const token = ++requestRef.current;
+    setBusy(true);
+    setError('');
+    try {
+      const data = await fetchAgriCategories(browserFetch);
+      if (requestRef.current === token) {
+        setRows(data);
+        setSelectedCode('');
+      }
+    } catch (e) {
+      if (requestRef.current === token) {
+        setRows(null);
+        setError(e instanceof Error && e.message ? e.message : 'Không gọi được API gốc');
+      }
+    } finally {
+      if (requestRef.current === token) setBusy(false);
+    }
+  }
+
+  return (
+    <section className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+      <div>
+        <h2 className="text-base font-semibold text-slate-900">
+          Phân loại hiệu lực cho hạng mục phí
+        </h2>
+        <p className="text-sm text-slate-600">
+          Danh mục phân loại BH nông nghiệp đang hiệu lực của cơ sở hiện tại mà
+          form hạng mục phí gốc dùng cho ô phân loại BH nông nghiệp, theo thứ tự
+          đã khai. Panel chỉ đọc để đối chiếu trước khi nhập; không ghi dữ liệu.
+        </p>
+        {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={btnCls} disabled={busy} onClick={load}>
+          {busy ? 'Đang tải…' : 'Tải danh sách phân loại hiệu lực'}
+        </button>
+        <input
+          className={`${inputCls} max-w-md flex-1`}
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder="Tìm theo mã/tên/mã đầu chữ"
+          aria-label="Tìm phân loại BH nông nghiệp"
+        />
+      </div>
+      {rows !== null && rows.length === 0 ? (
+        <p className="text-sm text-slate-600">
+          Cơ sở hiện tại chưa có phân loại BH nông nghiệp nào đang hiệu lực.
+        </p>
+      ) : null}
+      {rows !== null && rows.length > 0 ? (
+        <>
+          <label className="block max-w-md text-sm text-slate-700">
+            Chọn phân loại
+            <select
+              className={`${inputCls} mt-1`}
+              value={selectedCode}
+              onChange={(e) => setSelectedCode(e.target.value)}
+            >
+              <option value="">==Vui lòng chọn==</option>
+              {filtered.slice(0, RENDER_CAP).map((r) => (
+                <option key={r.dlCode} value={r.dlCode}>
+                  {r.dlmc}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-sm text-slate-600">
+            {filtered.length} phân loại khớp
+            {filtered.length > RENDER_CAP
+              ? `, chỉ hiện ${RENDER_CAP} dòng đầu — hãy thu hẹp từ khóa`
+              : ''}
+            .
+          </p>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr>
+                  <th className={thCls}>Mã phân loại</th>
+                  <th className={thCls}>Tên phân loại</th>
+                  <th className={thCls}>Mã đầu chữ</th>
+                  <th className={thCls}>Ngoại trú/nội trú</th>
+                  <th className={thCls}>Thứ tự</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.slice(0, RENDER_CAP).map((r) => (
+                  <tr key={r.dlCode} className="border-t border-slate-100">
+                    <td className={tdCls}>{r.dlCode}</td>
+                    <td className={tdCls}>{r.dlmc}</td>
+                    <td className={tdCls}>{r.py}</td>
+                    <td className={tdCls}>{mzzybzLabel(r.mzzybz)}</td>
+                    <td className={tdCls}>{r.px === null ? '' : r.px}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
+      {selected ? (
+        <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
+          <p className="font-medium text-slate-900">
+            Giá trị form hạng mục phí gốc sẽ điền khi chọn phân loại này:
+          </p>
+          <ul className="mt-1 grid gap-1 sm:grid-cols-2">
+            {Object.entries(agriFill(selected)).map(([k, v]) => (
+              <li key={k}>
+                <span className="font-mono text-xs">{k}</span> = {v}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}
