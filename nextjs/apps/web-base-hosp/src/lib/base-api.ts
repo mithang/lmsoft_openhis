@@ -1477,6 +1477,12 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // select * xt_ypcrkfs, tìm crkfsmc/crkfsCode) — cùng spec
   // entity form 'row' đã typed.
   SysMedicineStorageIOMode_GetGridJson: SysMedicineStorageIOModeFormSchema,
+  // dot-2439 (review 38, A319/A322): lưới dân tộc/quốc tịch trả
+  // List<SysNationEntity>/List<SysNationalityEntity> mảng trần
+  // (repo GetList select * xt_mz/xt_gj, tìm Code/mc) — cùng spec
+  // entity form 'row' đã typed.
+  SysNation_GetGridJson: SysNationFormSchema,
+  SysNationality_GetGridJson: SysNationalityFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
