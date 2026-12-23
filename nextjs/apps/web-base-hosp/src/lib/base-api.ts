@@ -1472,6 +1472,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // QueryWithPage xt_ypfl, lọc zt='1') — cùng spec entity form
   // 'row' đã typed.
   SysMedicineClassification_GetGridJson: SysMedicineClassificationFormSchema,
+  // dot-2438 (review 37, A306): lưới phương thức nhập/xuất trả
+  // List<SysMedicineStorageIOModeEntity> mảng trần (repo GetList
+  // select * xt_ypcrkfs, tìm crkfsmc/crkfsCode) — cùng spec
+  // entity form 'row' đã typed.
+  SysMedicineStorageIOMode_GetGridJson: SysMedicineStorageIOModeFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<

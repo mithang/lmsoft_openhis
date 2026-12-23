@@ -12,6 +12,7 @@ import { validateRehabChargeClassificationSubmit } from './rehab-charge-classifi
 import { getSession, SESSION_COOKIE } from './session';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 import { validateSysMedicineClassificationSubmit } from './sys-medicine-classification';
+import { validateSysMedicineStorageIOModeSubmit } from './sys-medicine-storage-io-mode';
 import { validateSysMedicineFormulationSubmit } from './sys-medicine-formulation';
 import { validateSysMedicineUnitSubmit } from './sys-medicine-unit';
 import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
@@ -344,6 +345,21 @@ async function dispatch(
     // phía server.
     if (action === 'SysMedicineClassification_SubmitForm') {
       const invalid = validateSysMedicineClassificationSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2438 (review 37, SysMedicineStorageIOMode A307): form
+    // gốc bắt buộc Tên/Mã/Cờ xuất/nhập kho (crkbz 0/1) nhưng API
+    // chỉ Require Mã — gọi thẳng /api/base tạo xt_ypcrkfs
+    // crkfsmc/crkbz rỗng/lạ (lưới hiện sai Xuất kho)/xóa Tên cũ/
+    // zt lạ thành 0 lặng lẽ. Ép required + px/zt phía server.
+    if (action === 'SysMedicineStorageIOMode_SubmitForm') {
+      const invalid = validateSysMedicineStorageIOModeSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
