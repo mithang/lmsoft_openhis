@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isRootOnlyWriteAction, resolveRootAuthority } from './authority';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
+import {
+  validateModuleButtonSubmit,
+  validateModuleSubmit,
+} from './module-submit';
 import { validateOpenMedicineSubmit } from './open-medicine';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
@@ -402,6 +406,27 @@ async function dispatch(
     // thành 0. Ép permissionIds tường minh + required + px/zt.
     if (action === 'Role_SubmitForm') {
       const invalid = validateRoleSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2441 (review 40, Module A105/ModuleButton A113): form
+    // gốc bắt buộc Tên/Mục tiêu (menu) và Tên/Mã/ModuleId (nút)
+    // nhưng API không Require trường nào — gọi thẳng /api/base tạo
+    // menu không tên/Target lạ, nút mồ côi/xóa Name/Code cũ/zt lạ
+    // thành 0 lặng lẽ. Ép required + Target/px/zt phía server.
+    if (
+      action === 'Module_SubmitForm' ||
+      action === 'ModuleButton_SubmitForm'
+    ) {
+      const invalid =
+        action === 'Module_SubmitForm'
+          ? validateModuleSubmit(payload)
+          : validateModuleButtonSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
