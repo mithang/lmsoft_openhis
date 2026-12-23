@@ -224,6 +224,8 @@ export function roleFormFromData(data: unknown): RoleFormData {
 
 export interface RoleRow {
   Id: string;
+  /** Tổ chức của vai trò ('*' = vai trò hệ thống) — dot-2419 gate gán người dùng. */
+  OrganizeId: string;
   Name: string;
   Code: string;
   Description: string;
@@ -249,6 +251,7 @@ export function roleRowsFromData(data: unknown): { rows: RoleRow[]; total: numbe
     if (!Id) throw new Error('Dữ liệu danh sách vai trò không hợp lệ');
     return {
       Id,
+      OrganizeId: identityText(row.OrganizeId),
       Name: identityText(row.Name),
       Code: identityText(row.Code),
       Description: identityText(row.Description),
