@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { intParamOf } from '@/lib/int-param';
 import { getSuppliers, paginateSuppliers } from '@/lib/hosp-api';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
@@ -21,10 +21,14 @@ const QuerySchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
+  // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
+  // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const operator = resolution.operator;
   const sp = req.nextUrl.searchParams;
   // dot-2089: như chan-doan — hex/scientific/rỗng không thành trang giả.
   const parsed = QuerySchema.safeParse({
@@ -33,14 +37,14 @@ export async function GET(req: NextRequest) {
     pageSize: sp.has('pageSize') ? intParamOf(sp.get('pageSize'), NaN) : undefined,
   });
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Tham số phân trang không hợp lệ' }, { status: 400 });
+    return applySessionCookie(req, resolution, NextResponse.json({ ok: false, error: 'Tham số phân trang không hợp lệ' }, { status: 400 }));
   }
   try {
     const organizeId = sessionOrganizeId(operator);
-    if (!organizeId) return organizeIdMissingResponse();
+    if (!organizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
     const all = await getSuppliers(parsed.data.keyword, organizeId);
     const page = paginateSuppliers(all, parsed.data.page, parsed.data.pageSize);
-    return NextResponse.json({
+    return applySessionCookie(req, resolution, NextResponse.json({
       ok: true,
       found: page.total > 0,
       data: page.rows,
@@ -48,11 +52,11 @@ export async function GET(req: NextRequest) {
       page: page.page,
       pageSize: page.pageSize,
       totalPages: page.totalPages,
-    });
+    }));
   } catch (e) {
-    return NextResponse.json(
+    return applySessionCookie(req, resolution, NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không tải được danh sách nhà cung cấp') },
       { status: 502 },
-    );
+    ));
   }
 }

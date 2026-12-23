@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { intParamOf } from '@/lib/int-param';
 import {
   filterDiagnoseByKeyword,
@@ -25,10 +25,14 @@ const QuerySchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
+  // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
+  // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const operator = resolution.operator;
   const sp = req.nextUrl.searchParams;
   // dot-2089: z.coerce.number nhận page=0x10/limit=1e2 thành phân trang
   // giả (mẫu sett dot-1683) — chỉ nguyên thập phân thuần, hỏng -> NaN -> 400.
@@ -38,19 +42,19 @@ export async function GET(req: NextRequest) {
     pageSize: sp.has('pageSize') ? intParamOf(sp.get('pageSize'), NaN) : undefined,
   });
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 });
+    return applySessionCookie(req, resolution, NextResponse.json({ ok: false, error: 'Tham số truy vấn không hợp lệ' }, { status: 400 }));
   }
   try {
     const organizeId = sessionOrganizeId(operator);
-    if (!organizeId) return organizeIdMissingResponse();
+    if (!organizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
     const rows = await getCachedHisDiagnose(organizeId);
     const filtered = filterDiagnoseByKeyword(rows, parsed.data.keyword ?? '');
     const page = paginateDiagnose(filtered, parsed.data.page, parsed.data.pageSize);
-    return NextResponse.json({ ok: true, ...page });
+    return applySessionCookie(req, resolution, NextResponse.json({ ok: true, ...page }));
   } catch (e) {
-    return NextResponse.json(
+    return applySessionCookie(req, resolution, NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Không tải được danh mục chẩn đoán') },
       { status: 502 },
-    );
+    ));
   }
 }

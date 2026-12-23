@@ -1,9 +1,10 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { callBase } from '@/lib/base-api';
-import { baseContextFromSession } from '@/lib/base-bff';
+import { baseContextFromOperator } from '@/lib/base-bff';
+import { organizeIdMissingResponse } from '@/lib/org-scope';
 import { validatePersonalPassword } from '@/lib/personal-password';
-import { withSessionRefresh } from '@/lib/session';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /**
  * POST /api/doi-mat-khau { newpwd, renewpwd } — dot-2396 (X-26/A350),
@@ -16,17 +17,25 @@ import { withSessionRefresh } from '@/lib/session';
  * trung thực, không báo thành công giả.
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const ctx = baseContextFromSession(req);
-  if (!ctx) {
+  // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
+  // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
+  // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
+  // Đã login nhưng thiếu cơ sở -> 403 NO_ORGANIZE fail-closed (dot-2405 D3,
+  // trước đây baseContextFromSession gộp cả thiếu org thành 401).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) {
     return NextResponse.json(
       { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
       { status: 401 },
     );
   }
+  const ctx = baseContextFromOperator(resolution.operator);
+  if (!ctx) return applySessionCookie(req, resolution, organizeIdMissingResponse());
   const body: unknown = await req.json().catch(() => null);
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return withSessionRefresh(
+    return applySessionCookie(
       req,
+      resolution,
       NextResponse.json(
         { ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' },
         { status: 400 },
@@ -36,8 +45,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const { newpwd, renewpwd } = body as Record<string, unknown>;
   const invalid = validatePersonalPassword(newpwd, renewpwd);
   if (invalid) {
-    return withSessionRefresh(
+    return applySessionCookie(
       req,
+      resolution,
       NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
     );
   }
@@ -48,10 +58,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       ctx,
       'ack',
     );
-    return withSessionRefresh(req, NextResponse.json({ ok: true, data }));
+    return applySessionCookie(req, resolution, NextResponse.json({ ok: true, data }));
   } catch (e) {
-    return withSessionRefresh(
+    return applySessionCookie(
       req,
+      resolution,
       NextResponse.json(
         { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
         { status: 502 },

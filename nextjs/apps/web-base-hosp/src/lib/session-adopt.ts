@@ -36,11 +36,17 @@ import { validateSsoToken } from './sso-adopt';
  *   nguyên 401/login như cũ.
  *
  * Caller: GET /api/auth/session, base-bff dispatch (kèm nhánh parse lỗi
- * của baseBffPost) và requireOperator (RSC). Route BFF ngoài lib còn gọi
- * getSession trực tiếp và middleware chặn /api/* khi cookie BFF mất hẳn
- * là residual ngoài phạm vi dot-2416 (allowed paths chỉ lib + route
- * session) — các route đó vẫn 401 tới khi một response qua helper này
- * cấp cookie BFF mới.
+ * của baseBffPost), requireOperator (RSC) và từ dot-2418 thêm 19 BFF
+ * route ngoài base dispatch có guard ngay trong route (connection-status,
+ * danh-muc/chan-doan|khu-benh|khu-theo-khoa|nhom-thu-phi|thu-phi(+[sfxmCode])|
+ * thuoc(+[ypCode])|vat-tu, doi-mat-khau, drug-formulations, drug-usage,
+ * hosp/notice, hosp/suppliers, menu, noi-tru/benh-nhan, thong-bao,
+ * visit-num). Residual: 11 route guard qua helper dùng chung
+ * getCatalogOperator/getUsersOperator/getStaffOperator (applications,
+ * co-so, danh-muc/bac-si-theo-chuc-vu|chuc-vu|dan-toc|khoa|quoc-tich,
+ * tu-dien, nguoi-dung(+[account]), to-chuc/nhan-vien) và middleware chặn
+ * /api/* khi cookie BFF mất hẳn — các route đó vẫn 401 tới khi một
+ * response qua helper này cấp cookie BFF mới.
  */
 export interface SessionResolution {
   operator: OperatorModel;

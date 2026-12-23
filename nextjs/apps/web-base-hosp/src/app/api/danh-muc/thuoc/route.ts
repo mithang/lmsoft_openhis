@@ -1,6 +1,6 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { getMedicinePage, parsePageParams } from '@/lib/manage-api';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
@@ -11,28 +11,32 @@ import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
  * Chưa login → 401; tham số phân trang sai → 400; lỗi upstream → 502.
  */
 export async function GET(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
+  // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
+  // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const operator = resolution.operator;
   let params: { page: number; pageSize: number };
   try {
     params = parsePageParams(req.nextUrl.searchParams);
   } catch (e) {
-    return NextResponse.json(
+    return applySessionCookie(req, resolution, NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Tham số không hợp lệ') },
       { status: 400 },
-    );
+    ));
   }
   try {
     const organizeId = sessionOrganizeId(operator);
-    if (!organizeId) return organizeIdMissingResponse();
+    if (!organizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
     const page = await getMedicinePage(organizeId, {
       keyword: req.nextUrl.searchParams.get('keyword') ?? '',
       page: params.page,
       pageSize: params.pageSize,
     });
-    return NextResponse.json({
+    return applySessionCookie(req, resolution, NextResponse.json({
       ok: true,
       data: page.rows,
       total: page.total,
@@ -41,11 +45,11 @@ export async function GET(req: NextRequest) {
       totalPages: page.totalPages,
       found: page.rows.length > 0,
       source: { endpoint: 'GetMedicinePage' },
-    });
+    }));
   } catch (e) {
-    return NextResponse.json(
+    return applySessionCookie(req, resolution, NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') },
       { status: 502 },
-    );
+    ));
   }
 }

@@ -1,11 +1,11 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
-import { catalogUnauthorized, getCatalogOperator } from '@/lib/catalog';
+import { catalogUnauthorized } from '@/lib/catalog';
 import { hospApiUrl } from '@/lib/env';
 import { getNoticeGroups, getNoticeInbox, summarizeNotice } from '@/lib/notice';
 import { parseNegotiateResponse } from '@/lib/notice-realtime';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
-import { withSessionRefresh } from '@/lib/session';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /**
  * GET /api/thong-bao — nhóm thông báo + hộp tin THẬT qua WebAPI.Manage 8016
@@ -25,14 +25,18 @@ import { withSessionRefresh } from '@/lib/session';
  * như /api/hosp/notice gửi, để khóa hub orgid|user khớp đích FindUser.
  */
 export async function GET(req: NextRequest) {
-  const operator = getCatalogOperator(req);
-  if (!operator) return catalogUnauthorized();
+  // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
+  // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
+  // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) return catalogUnauthorized();
+  const operator = resolution.operator;
   try {
     const organizeId = sessionOrganizeId(operator, 'organize');
-    if (!organizeId) return organizeIdMissingResponse();
+    if (!organizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
     const [groups, inbox] = await Promise.all([getNoticeGroups(organizeId), getNoticeInbox(organizeId)]);
     const summary = summarizeNotice(groups, inbox);
-    return NextResponse.json({
+    return applySessionCookie(req, resolution, NextResponse.json({
       ok: true,
       groups,
       inbox,
@@ -40,9 +44,9 @@ export async function GET(req: NextRequest) {
       inboxCount: summary.inboxCount,
       groupAppIds: summary.groupAppIds,
       source: { endpoint: '+' },
-    });
+    }));
   } catch (e) {
-    return NextResponse.json(
+    return applySessionCookie(req, resolution, NextResponse.json(
       {
         ok: false,
         error: 'Không tải được thông báo hệ thống',
@@ -50,19 +54,24 @@ export async function GET(req: NextRequest) {
         detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
       { status: 502 },
-    );
+    ));
   }
 }
 
 export async function POST(req: NextRequest) {
-  const operator = getCatalogOperator(req);
-  if (!operator) return catalogUnauthorized();
+  // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
+  // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
+  // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) return catalogUnauthorized();
+  const operator = resolution.operator;
   const organizeId = sessionOrganizeId(operator);
-  if (!organizeId) return withSessionRefresh(req, organizeIdMissingResponse());
+  if (!organizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
   const user = operator.userCode?.trim() || operator.userId?.trim() || '';
   if (!user) {
-    return withSessionRefresh(
+    return applySessionCookie(
       req,
+      resolution,
       NextResponse.json(
         { ok: false, kind: 'NO_USER', error: 'Phiên đăng nhập thiếu mã người dùng' },
         { status: 403 },
@@ -84,13 +93,15 @@ export async function POST(req: NextRequest) {
     });
     if (!upstream.ok) throw new Error(`Hub SignalR trả HTTP ${upstream.status}`);
     const { connectionToken } = parseNegotiateResponse(await upstream.json());
-    return withSessionRefresh(
+    return applySessionCookie(
       req,
+      resolution,
       NextResponse.json({ ok: true, hubUrl, connectionToken, user, orgId: organizeId, appId }),
     );
   } catch (e) {
-    return withSessionRefresh(
+    return applySessionCookie(
       req,
+      resolution,
       NextResponse.json(
         {
           ok: false,
