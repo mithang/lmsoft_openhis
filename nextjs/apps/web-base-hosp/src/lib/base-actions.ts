@@ -8,7 +8,11 @@ import type { BaseResultKind } from './base-api';
  * KHÔNG khai (giữ chặn có lý do): YibaoUploadApi/SyncYbyp (gọi BHYT ngoài),
  * SaveYpYb/SaveYpcl/SaveYpxm + SaveCodeConstrast (ghi đối chiếu BHYT),
  * Registor_GetAccessKey (lộ khóa truy cập), Staff_FileUpLoad (upload file),
- * DataMedicalInsurance (controller gốc chỉ có view, không action dữ liệu).
+ * DataMedicalInsurance (controller gốc chỉ có view, không action dữ liệu),
+ * SysMedicineAuthorityRelation_SubmitForm (dot-2411: Index/Form gốc
+ * không gọi — Form lưu UpdateAuthority {gh, AuthorityList};
+ * SubmitForm ghi entity thô xt_qxkz_rel không kiểm gh/qxId/trùng,
+ * mở BFF là bypass cây gán quyền; giữ chặn 403, không fake form).
  * dot-160 mở thêm UI thật: SysChargeItem_SaveYbblValue (tỉ lệ BHYT, đảo
  * ngược được), Department_UpdateYbUpload (cờ UploadYB 1/0), và
  * Staff_OutpatientExport (xuất .xls, không ghi DB).
@@ -282,7 +286,6 @@ export const BASE_WRITE_ACTIONS: Record<string, BaseResultKind> = {
   'SysAgriInsuranceChargeCategory_SubmitForm': 'ack',
   'SysMedicalRecordChargeCategory_SubmitForm': 'ack',
   'SysMedicineAuthority_SubmitForm': 'ack',
-  'SysMedicineAuthorityRelation_SubmitForm': 'ack',
   'SysMedicineAuthorityRelation_UpdateAuthority': 'ack',
   'Ward_SubmitForm': 'ack',
   'SysWardRoom_SubmitForm': 'ack',

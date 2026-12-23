@@ -32,11 +32,13 @@ const page = (rel: string) =>
   readFileSync(join(appRoot, 'src/app', rel, 'page.tsx'), 'utf8');
 
 describe('dot-1449 rowAction params dung ten backend', () => {
-  it('dang-bao-che: jxCode tu dong jxCode, khong keyValue/jxId', () => {
+  it('dang-bao-che: dot-2411 panel cay GetDosageTree jxCode dong, bo prompt yfCode', () => {
     const src = page('du-lieu-co-ban/dang-bao-che');
-    expect(src).toContain(
-      "action: 'SysMedicineFormulation_SubmitUsage', params: { jxCode: 'jxCode' }, promptField: { name: 'yfCode'",
-    );
+    // dot-2411: prompt go tay 1 ma yfCode (ghi de toan bo lien he)
+    // thay bang panel checkbox CorrelationUsage goc; payload
+    // SubmitUsage {jxCode, yfCode csv} khoa o dot2411 test.
+    expect(src).toContain('medicineDosageTree: true');
+    expect(src).not.toContain('promptField');
     expect(src).not.toContain("params: { keyValue: 'jxId' }");
     // idField/form van jxId (GetFormJson/submitForm goc dung keyValue=jxId)
     expect(src).toContain("idField: 'jxId'");
