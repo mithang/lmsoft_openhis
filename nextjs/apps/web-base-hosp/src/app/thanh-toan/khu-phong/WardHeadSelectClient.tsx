@@ -1,0 +1,176 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import {
+  fetchWardHeads,
+  filterWardHeads,
+  wardHeadFill,
+  wardHeadRole,
+  WARD_HEAD_ROLES,
+  type WardHeadFetch,
+  type WardHeadRow,
+} from './ward-head-select';
+
+/**
+ * dot-2410 (A357): panel tra cứu nhân viên phụ trách khu bệnh đúng
+ * floating selector form khu bệnh gốc (trưởng khoa / y tá trưởng /
+ * trưởng kỹ thuật viên phục hồi chức năng), cột Họ tên / Mã nhân
+ * viên / Chức danh. Chọn một dòng để xem mã sẽ điền vào form khu
+ * bệnh; chỉ đọc, không tự ghi.
+ */
+
+const browserFetch: WardHeadFetch = (input, init) => fetch(input, init);
+const RENDER_CAP = 100;
+const inputCls =
+  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+const btnCls =
+  'inline-flex min-h-[36px] items-center rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+const thCls = 'px-2 py-1.5 text-left font-medium text-slate-600';
+const tdCls = 'px-2 py-1.5 align-top text-slate-800';
+
+export function WardHeadSelectClient() {
+  const [xz, setXz] = useState(1);
+  const [loadedXz, setLoadedXz] = useState<number | null>(null);
+  const [rows, setRows] = useState<WardHeadRow[] | null>(null);
+  const [keyword, setKeyword] = useState('');
+  const [selectedGh, setSelectedGh] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const requestRef = useRef(0);
+
+  const filtered = rows ? filterWardHeads(rows, keyword) : [];
+  const selected = rows?.find((r) => r.gh === selectedGh) ?? null;
+  const role = wardHeadRole(xz);
+
+  async function load() {
+    const token = ++requestRef.current;
+    const askedXz = xz;
+    setBusy(true);
+    setError('');
+    try {
+      const data = await fetchWardHeads(browserFetch, askedXz);
+      if (requestRef.current === token) {
+        setRows(data);
+        setLoadedXz(askedXz);
+        setSelectedGh('');
+      }
+    } catch (e) {
+      if (requestRef.current === token) {
+        setRows(null);
+        setLoadedXz(null);
+        setError(e instanceof Error && e.message ? e.message : 'Không gọi được API gốc');
+      }
+    } finally {
+      if (requestRef.current === token) setBusy(false);
+    }
+  }
+
+  return (
+    <section className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+      <div>
+        <h2 className="text-base font-semibold text-slate-900">
+          Nhân viên phụ trách khu bệnh
+        </h2>
+        <p className="text-sm text-slate-600">
+          Danh sách nhân viên đang hiệu lực theo vai mà form khu bệnh gốc dùng để
+          chọn trưởng khoa, y tá trưởng và trưởng kỹ thuật viên phục hồi chức
+          năng. Panel chỉ đọc để đối chiếu mã trước khi nhập vào form khu bệnh;
+          không tự ghi dữ liệu.
+        </p>
+        {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <label className="text-sm text-slate-700">
+          Vai phụ trách
+          <select
+            className={`${inputCls} mt-1`}
+            value={xz}
+            onChange={(e) => setXz(Number(e.target.value))}
+          >
+            {WARD_HEAD_ROLES.map((r) => (
+              <option key={r.xz} value={r.xz}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className={`${btnCls} self-end`}
+          disabled={busy}
+          onClick={load}
+        >
+          {busy ? 'Đang tải…' : `Tải danh sách ${role.label.toLowerCase()}`}
+        </button>
+        <input
+          className={`${inputCls} max-w-md flex-1 self-end`}
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder="Tìm theo họ tên/mã nhân viên"
+          aria-label="Tìm nhân viên phụ trách khu bệnh"
+        />
+      </div>
+      {rows !== null && loadedXz !== null && rows.length === 0 ? (
+        <p className="text-sm text-slate-600">
+          Cơ sở hiện tại chưa có nhân viên vai {wardHeadRole(loadedXz).label} đang
+          hiệu lực.
+        </p>
+      ) : null}
+      {rows !== null && loadedXz !== null && rows.length > 0 ? (
+        <>
+          <p className="text-sm text-slate-600">
+            {filtered.length} nhân viên vai {wardHeadRole(loadedXz).label} khớp
+            {filtered.length > RENDER_CAP
+              ? `, chỉ hiện ${RENDER_CAP} dòng đầu — hãy thu hẹp từ khóa`
+              : ''}
+            . Chọn một dòng để xem mã sẽ điền.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr>
+                  <th className={thCls}>Họ tên</th>
+                  <th className={thCls}>Mã nhân viên</th>
+                  <th className={thCls}>Chức danh</th>
+                  <th className={thCls}>Chọn</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.slice(0, RENDER_CAP).map((r) => (
+                  <tr key={r.gh} className="border-t border-slate-100">
+                    <td className={tdCls}>{r.Name}</td>
+                    <td className={tdCls}>{r.gh}</td>
+                    <td className={tdCls}>{r.zc}</td>
+                    <td className={tdCls}>
+                      <button
+                        type="button"
+                        className="text-teal-700 underline"
+                        onClick={() => setSelectedGh(r.gh)}
+                      >
+                        Chọn
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
+      {selected && loadedXz !== null ? (
+        <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
+          <p className="font-medium text-slate-900">
+            Giá trị form khu bệnh gốc sẽ điền khi chọn {selected.Name}:
+          </p>
+          <ul className="mt-1 grid gap-1 sm:grid-cols-2">
+            {Object.entries(wardHeadFill(selected, loadedXz)).map(([k, v]) => (
+              <li key={k}>
+                <span className="font-mono text-xs">{k}</span> = {v}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}

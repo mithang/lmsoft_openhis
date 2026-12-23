@@ -18,8 +18,9 @@ import { BASE_READ_ACTIONS } from '@/lib/base-actions';
  * cột parentId) — nhập GUID tay, sai nghiệp vụ chọn cấp trên.
  * A147 ProductUnit/GetProductUnitSelectJson: không caller nào trong
  * HOSP.Web (form đơn vị gốc chỉ name/remark/zt); caller gốc duy nhất là
- * Herp Product/Form (minUnit/unitId bindSelect Id/name) — thuộc cổng Herp,
- * không dựng UI giả ở base-hosp, giữ residual cross-portal.
+ * Herp Product/Form (minUnit/unitId bindSelect Id/name). dot-2410
+ * (review vòng 14) gắn panel tra cứu nguồn select thật ở
+ * don-vi-san-pham, vẫn không dựng field sản phẩm giả ở base-hosp.
  */
 const unitDir = dirname(fileURLToPath(import.meta.url));
 const appRoot = join(unitDir, '../..');
@@ -73,9 +74,11 @@ describe('dot2395 A142 parentId select cây loại sản phẩm', () => {
     expect(dictSelectOptions([], '')).toEqual([{ value: '', label: '==Vui lòng chọn==' }]);
   });
 
-  it('A147 không dựng caller giả ở don-vi-san-pham (caller gốc thuộc Herp)', () => {
+  it('A147 panel tra cứu thật ở don-vi-san-pham, không field sản phẩm giả', () => {
     const page = readApp('src/app/san-pham/don-vi-san-pham/page.tsx');
-    expect(page).not.toContain('ProductUnit_GetProductUnitSelectJson');
+    expect(page).toContain('ProductUnitSelectClient');
+    expect(page).not.toContain("name: 'minUnit'");
+    expect(page).not.toContain("name: 'unitId'");
     expect(BASE_READ_ACTIONS['ProductUnit_GetProductUnitSelectJson']).toBe('rows');
   });
 });
