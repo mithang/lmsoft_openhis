@@ -8,6 +8,7 @@ import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
 import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
 import { validatePharmacyWindowSubmit } from './pharmacy-window';
+import { validateRehabChargeClassificationSubmit } from './rehab-charge-classification';
 import { getSession, SESSION_COOKIE } from './session';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 
@@ -267,6 +268,20 @@ async function dispatch(
     // required + px/zt phía server.
     if (action === 'PharmacyWindow_SubmitForm') {
       const invalid = validatePharmacyWindowSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2433 (review 32, RehabChargeClassification A169/A172):
+    // form gốc bắt buộc Tên/Mã/Mã đầu chữ nhưng API không Require
+    // — gọi thẳng /api/base tạo kf_sffl mồ côi/xóa tên mã cũ/zt
+    // lạ thành 0 lặng lẽ. Ép required + px/zt phía server.
+    if (action === 'RehabChargeClassification_SubmitForm') {
+      const invalid = validateRehabChargeClassificationSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
