@@ -11,6 +11,7 @@ import { validatePharmacyWindowSubmit } from './pharmacy-window';
 import { validateRehabChargeClassificationSubmit } from './rehab-charge-classification';
 import { getSession, SESSION_COOKIE } from './session';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
+import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -282,6 +283,21 @@ async function dispatch(
     // lạ thành 0 lặng lẽ. Ép required + px/zt phía server.
     if (action === 'RehabChargeClassification_SubmitForm') {
       const invalid = validateRehabChargeClassificationSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2434 (review 33, SysMedicineUsage A313/A317): form gốc
+    // bắt buộc Tên/Mã/Mã đầu chữ/Loại thuốc 1-2 nhưng API không
+    // Require — gọi thẳng /api/base tạo xt_ypyf mồ côi/xóa tên mã
+    // cũ/yplx lạ/zt lạ thành 0 lặng lẽ. Ép required + enum + px/zt
+    // phía server.
+    if (action === 'SysMedicineUsage_SubmitForm') {
+      const invalid = validateSysMedicineUsageSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,

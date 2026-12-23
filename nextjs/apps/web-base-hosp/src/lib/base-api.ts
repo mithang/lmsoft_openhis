@@ -1455,6 +1455,10 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // OrganizeId==Org(r)) — cùng spec entity form 'row' dot-2364.
   RehabChargeClassification_GetRehabChargeClassificationList:
     RehabChargeClassificationFormSchema,
+  // dot-2434 (review 33, A315): lưới cách dùng thuốc trả
+  // Paged(List<SysMedicineUsageEntity>) (repo QueryWithPage
+  // xt_ypyf) — cùng spec entity form 'row' đã typed.
+  SysMedicineUsage_GetGridJson: SysMedicineUsageFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
