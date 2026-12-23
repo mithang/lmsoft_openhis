@@ -614,6 +614,28 @@ export const PharmacyDepartmentOpenMedicineGridRowSchema = z
   })
   .passthrough();
 
+// dot-2429 (review vòng 29, PharmacyWindow): lưới
+// PharmacyWindow_GetWindowsInformation kind 'paged' trả
+// IList<PharmacyWindowVO> (PharmacyDmnService.GetPagintionList
+// SQL xt_yfck WHERE OrganizeId=@OrganizeId + keyword Tên/Mã):
+// yfckId int PK, yfckCode/yfckmc string|null, px int?,
+// TopOrganizeId VO không có cột SELECT nên null, audit + zt như
+// form dot-2367 (CreateTime DateTime non-nullable chuỗi không
+// trắng, LastModifyTime DateTime?). Record lỏng cũ cho
+// [{}]/{yfckId:"1"}/{zt:1} qua như lưới thật; nay typed
+// fail-closed theo action, passthrough field lạ, [] thật giữ
+// nguyên.
+export const PharmacyWindowGridRowSchema = z
+  .object({
+    yfckId: entityInt,
+    yfckCode: nullableStr,
+    yfckmc: nullableStr,
+    TopOrganizeId: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
 // dot-2368 (partial-fix320, verify360): nhóm Charge/Frequency
 // trong 26 'row' entity còn lỏng (BaseController.Settlement.cs):
 // ChargeCategory/SysChargeItem ScopeOrg="*" đọc entity Base
@@ -1371,6 +1393,7 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
 > = {
   PharmacyDepartment_GetOpenMedicineGridJson:
     PharmacyDepartmentOpenMedicineGridRowSchema,
+  PharmacyWindow_GetWindowsInformation: PharmacyWindowGridRowSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<

@@ -7,6 +7,7 @@ import { validateOpenMedicineSubmit } from './open-medicine';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
 import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
+import { validatePharmacyWindowSubmit } from './pharmacy-window';
 import { getSession, SESSION_COOKIE } from './session';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 
@@ -252,6 +253,20 @@ async function dispatch(
     // cũ/enum-cờ lạ lặng lẽ. Ép required + enum + cờ phía server.
     if (action === 'PharmacyDepartment_SubmitForm') {
       const invalid = validatePharmacyDepartmentSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2429 (review 29, PharmacyWindow): form gốc bắt buộc
+    // Tên/Mã nhưng API không Require — gọi thẳng /api/base tạo
+    // xt_yfck mồ côi/xóa tên mã cũ/zt lạ thành 0 lặng lẽ. Ép
+    // required + px/zt phía server.
+    if (action === 'PharmacyWindow_SubmitForm') {
+      const invalid = validatePharmacyWindowSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
