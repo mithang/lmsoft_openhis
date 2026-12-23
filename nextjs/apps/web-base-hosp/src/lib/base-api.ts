@@ -128,31 +128,42 @@ const pagedRows = z.array(z.unknown()).transform((rows, ctx) => {
   return rows as Record<string, unknown>[];
 });
 
-export const BasePagedSchema = z
-  .union([
-    z
-      .object({
-        rows: pagedRows,
-        total: pageCount,
-        page: pageNumber,
-        records: pageCount,
-      })
-      .passthrough(),
-    pagedRows,
-  ])
-  .transform((v, ctx) => {
-    if (Array.isArray(v)) {
-      return { rows: v, total: v.length, page: 1, records: v.length };
-    }
-    if (v.records < v.rows.length || (v.records === 0) !== (v.total === 0)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'máy chủ trả tổng số bản ghi không hợp lệ',
-      });
-      return z.NEVER;
-    }
-    return { rows: v.rows, total: v.total, page: v.page, records: v.records };
-  });
+// dot-2424: builder dùng chung cho BasePagedSchema (dòng record
+// lỏng) và schema 'paged' typed theo action (bảng
+// BASE_TYPED_PAGED_ROW_SCHEMAS ở dưới) — cùng bất biến
+// {rows,total,page,records}/mảng trần của dot-2182, chỉ khác spec
+// từng dòng.
+function makeBasePagedSchema(
+  rowsSchema: z.ZodType<Record<string, unknown>[], z.ZodTypeDef, unknown>,
+) {
+  return z
+    .union([
+      z
+        .object({
+          rows: rowsSchema,
+          total: pageCount,
+          page: pageNumber,
+          records: pageCount,
+        })
+        .passthrough(),
+      rowsSchema,
+    ])
+    .transform((v, ctx) => {
+      if (Array.isArray(v)) {
+        return { rows: v, total: v.length, page: 1, records: v.length };
+      }
+      if (v.records < v.rows.length || (v.records === 0) !== (v.total === 0)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'máy chủ trả tổng số bản ghi không hợp lệ',
+        });
+        return z.NEVER;
+      }
+      return { rows: v.rows, total: v.total, page: v.page, records: v.records };
+    });
+}
+
+export const BasePagedSchema = makeBasePagedSchema(pagedRows);
 export type BasePaged = z.infer<typeof BasePagedSchema>;
 
 // dot-2114/dot-2182: kind 'rows' tái dùng pagedRows — dòng gốc là
@@ -570,6 +581,34 @@ export const PharmacyWindowFormSchema = z
     yfbmCode: nullableStr,
     pfyms: nullableStr,
     kqbz: nullableStr,
+    ...auditShape,
+    px: entityInt.nullable(),
+  })
+  .passthrough();
+
+// dot-2424 (review vòng 24, Tier A OpenMedicine A127/A134): 2 đường
+// đọc còn lỏng của cụm khoa dược mở — lưới
+// PharmacyDepartment_GetOpenMedicineGridJson kind 'paged' trả
+// IList<PharmacyDepartmentOpenMedicineRepoVO> mảng trần
+// (BaseController.Pharmacy.cs OpenMedicineIndex(Org(r),
+// Keyword(r)); Org throw khi trắng + WHERE OrganizeId=@organizeId
+// nên OrganizeId dòng không trắng, Id PK GUID không trắng,
+// TopOrganizeId VO không có cột SELECT nên null, yfbmCode/dlCode/
+// yfbmmc/dlmc string|null, audit + px int? như form dot-2367) và
+// options PharmacyWindow_PharmacyDepartmentList kind 'rows' trả
+// IList<SysPharmacyDepartmentEntity> cùng spec
+// PharmacyDepartmentFormSchema. Record lỏng cũ cho [{}]/{Id:null}/
+// {px:1.5} qua như lưới/options thật; nay typed fail-closed theo
+// action, passthrough field lạ, [] thật giữ nguyên.
+export const PharmacyDepartmentOpenMedicineGridRowSchema = z
+  .object({
+    Id: nonBlankStr,
+    yfbmCode: nullableStr,
+    dlCode: nullableStr,
+    OrganizeId: nonBlankStr,
+    TopOrganizeId: nullableStr,
+    yfbmmc: nullableStr,
+    dlmc: nullableStr,
     ...auditShape,
     px: entityInt.nullable(),
   })
@@ -1323,6 +1362,56 @@ export function baseRowSchemaForAction(
     : z.never();
 }
 
+// dot-2424: registry typed cho kind 'paged'/'rows' theo action đã
+// đối chiếu spec .NET (mẫu 'row' dot-2362..2373) — action ngoài
+// bảng giữ BasePagedSchema/BaseRowsSchema cũ, không suy rộng.
+const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
+  string,
+  z.ZodType<Record<string, unknown>, z.ZodTypeDef, unknown>
+> = {
+  PharmacyDepartment_GetOpenMedicineGridJson:
+    PharmacyDepartmentOpenMedicineGridRowSchema,
+};
+
+const BASE_TYPED_ROWS_SCHEMAS: Record<
+  string,
+  z.ZodType<Record<string, unknown>, z.ZodTypeDef, unknown>
+> = {
+  PharmacyWindow_PharmacyDepartmentList: PharmacyDepartmentFormSchema,
+};
+
+export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(
+  Object.keys(BASE_TYPED_PAGED_ROW_SCHEMAS),
+);
+
+export const BASE_TYPED_ROWS_ACTIONS: readonly string[] = Object.freeze(
+  Object.keys(BASE_TYPED_ROWS_SCHEMAS),
+);
+
+/** Schema kind 'paged' theo action: typed nếu đã đối chiếu spec, còn lại BasePagedSchema. */
+export function basePagedSchemaForAction(
+  action: string,
+): z.ZodType<unknown, z.ZodTypeDef, unknown> {
+  return Object.hasOwn(BASE_TYPED_PAGED_ROW_SCHEMAS, action)
+    ? makeBasePagedSchema(
+        z.array(BASE_TYPED_PAGED_ROW_SCHEMAS[action]) as z.ZodType<
+          Record<string, unknown>[],
+          z.ZodTypeDef,
+          unknown
+        >,
+      )
+    : BasePagedSchema;
+}
+
+/** Schema kind 'rows' theo action: typed nếu đã đối chiếu spec, còn lại BaseRowsSchema. */
+export function baseRowsSchemaForAction(
+  action: string,
+): z.ZodType<unknown, z.ZodTypeDef, unknown> {
+  return Object.hasOwn(BASE_TYPED_ROWS_SCHEMAS, action)
+    ? z.array(BASE_TYPED_ROWS_SCHEMAS[action])
+    : BaseRowsSchema;
+}
+
 const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
 
 export class BaseApiError extends Error {
@@ -1580,9 +1669,9 @@ export async function callBase(
   // dot-2084: schema chọn theo kind, T=unknown là OUTPUT, input unknown (mẫu post dot-2081) — không cast.
   const schema: z.ZodType<unknown, z.ZodTypeDef, unknown> =
     kind === 'paged'
-      ? BasePagedSchema
+      ? basePagedSchemaForAction(action)
       : kind === 'rows'
-        ? BaseRowsSchema
+        ? baseRowsSchemaForAction(action)
         : kind === 'row'
           ? baseRowSchemaForAction(action).nullable()
           : kind === 'ack'
