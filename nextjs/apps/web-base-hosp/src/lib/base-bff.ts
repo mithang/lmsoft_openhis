@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isRootOnlyWriteAction, resolveRootAuthority } from './authority';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
+import { validateOpenMedicineSubmit } from './open-medicine';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
 import { getSession, SESSION_COOKIE } from './session';
@@ -228,6 +229,20 @@ async function dispatch(
       payload.newpwd = (payload.newpwd as string).trim();
       for (const k of Object.keys(payload)) {
         if (k !== 'newpwd') delete payload[k];
+      }
+    }
+    // dot-2427 (review 27, Tier A OpenMedicine A130): form gốc bắt
+    // buộc yfbmCode/dlCode nhưng API không Require — gọi thẳng
+    // /api/base tạo dòng mồ côi/xóa mã cũ/zt lạ thành 0 lặng lẽ.
+    // Ép required + px/zt phía server, trim mã trước upstream.
+    if (action === 'PharmacyDepartment_OpenMedicineSubmitForm') {
+      const invalid = validateOpenMedicineSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
       }
     }
     // page/rows từ query là chuỗi — ép số cho backend Pagination.
