@@ -625,13 +625,26 @@ export const PharmacyDepartmentOpenMedicineGridRowSchema = z
 // [{}]/{yfckId:"1"}/{zt:1} qua như lưới thật; nay typed
 // fail-closed theo action, passthrough field lạ, [] thật giữ
 // nguyên.
+// dot-2431 fix regression 502 (verify403): auditShape bắt buộc
+// key LastModifyTime/LastModifierCode nhưng HOSP.API đang chạy
+// (openhis-core) là snapshot trước dot-1666 — VO ở đó không có
+// 2 property này và SQL không SELECT chúng, nên payload thật
+// vắng mặt hoàn toàn 2 key (repo chính đã bổ sung ở dot-1666
+// nhưng backend chưa redeploy) -> mọi dòng thật bị reject, BFF
+// 502. Nay riêng lưới này 2 field audit sửa cuối nullable +
+// optional: backend redeploy thì string|null có mặt vẫn qua,
+// có mặt sai kiểu vẫn fail-closed; field cốt lõi giữ nguyên.
 export const PharmacyWindowGridRowSchema = z
   .object({
     yfckId: entityInt,
     yfckCode: nullableStr,
     yfckmc: nullableStr,
     TopOrganizeId: nullableStr,
-    ...auditShape,
+    CreatorCode: nullableStr,
+    CreateTime: nonBlankStr,
+    LastModifyTime: nullableStr.optional(),
+    LastModifierCode: nullableStr.optional(),
+    zt: nullableStr,
     px: entityInt.nullable(),
   })
   .passthrough();
