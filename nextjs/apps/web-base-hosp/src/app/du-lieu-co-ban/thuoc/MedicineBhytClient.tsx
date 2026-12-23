@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import {
+  catalogEmptyWarning,
   fetchTradePricePlus,
   fetchXnhMedicines,
   fetchYbMedicines,
@@ -47,6 +48,17 @@ function NullNote() {
     <p className="text-sm text-amber-700">
       Hệ thống gốc không trả danh sách (bảng danh mục BHYT có thể chưa được nạp
       cho cơ sở này) — đây không phải kết quả rỗng đã xác nhận.
+    </p>
+  );
+}
+
+/** dot-2413: [] thật cũng phải cảnh báo danh mục có thể chưa nạp,
+ *  không hiện "0 dòng"/im lặng như rỗng đã xác nhận (verify389). */
+function EmptyNote({ warning }: { warning: string | null }) {
+  if (!warning) return null;
+  return (
+    <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      {warning}
     </p>
   );
 }
@@ -144,6 +156,7 @@ export function MedicineBhytClient() {
           </button>
         </div>
         {yb?.nullResult ? <NullNote /> : null}
+        <EmptyNote warning={catalogEmptyWarning(yb, 'danh mục thuốc BHYT')} />
         {yb && !yb.nullResult ? (
           <p className="text-sm text-slate-600">
             {yb.rows.length} dòng (hệ thống gốc trả tối đa 200 dòng đầu)
@@ -224,6 +237,12 @@ export function MedicineBhytClient() {
           </button>
         </div>
         {xnh?.nullResult ? <NullNote /> : null}
+        <EmptyNote
+          warning={catalogEmptyWarning(xnh, 'danh mục BHYT nông thôn mới')}
+        />
+        {xnh && !xnh.nullResult ? (
+          <p className="text-sm text-slate-600">{xnh.rows.length} dòng</p>
+        ) : null}
         {xnh && xnh.rows.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
@@ -302,6 +321,14 @@ export function MedicineBhytClient() {
           dòng đầu.
         </p>
         {names?.nullResult ? <NullNote /> : null}
+        <EmptyNote
+          warning={catalogEmptyWarning(names, 'danh mục tên hạng mục BHYT')}
+        />
+        {names && !names.nullResult ? (
+          <p className="text-sm text-slate-600">
+            {names.rows.length} dòng (hệ thống gốc trả tối đa 50 dòng đầu)
+          </p>
+        ) : null}
         {names && names.rows.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">

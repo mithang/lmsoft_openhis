@@ -72,6 +72,27 @@ export interface CatalogResult<T> {
   nullResult: boolean;
 }
 
+/**
+ * dot-2413 (verify389 webcheck): live BHYT/XNH trả [] (bảng
+ * Cqyb_ybItemCode/Gaxnh_S30 có nhưng chưa nạp dòng cho cơ sở, hoặc
+ * từ khóa không khớp) — NullNote chỉ kích hoạt khi nullResult nên
+ * UI hiện "0 dòng"/im lặng như rỗng đã xác nhận. Kết quả rỗng thật
+ * phải kèm cảnh báo này; chưa tra (null), nullResult (NullNote
+ * riêng) và có dòng thì không cảnh báo. Không fake dữ liệu mẫu.
+ */
+export function catalogEmptyWarning<T>(
+  result: CatalogResult<T> | null,
+  catalogLabel: string,
+): string | null {
+  if (!result || result.nullResult || result.rows.length > 0) return null;
+  return (
+    `Không có dòng nào khớp trong ${catalogLabel} — danh mục có thể ` +
+    'chưa được nạp cho cơ sở này, hoặc từ khóa không khớp với dòng ' +
+    'nào đã nạp. Đây không phải dữ liệu mẫu; cần nạp danh mục BHYT ' +
+    'rồi tra lại nếu cơ sở chưa có danh mục.'
+  );
+}
+
 /** Fetch tối thiểu để test mock; component truyền fetch thật. */
 export type MedicineBhytFetch = (
   input: string,
