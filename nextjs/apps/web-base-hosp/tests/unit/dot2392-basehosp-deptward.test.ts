@@ -97,25 +97,45 @@ describe('dot-2392 wardSelectionFromRows (A058 GetWardInfo)', () => {
 });
 
 describe('dot-2392 deptOptionsFromRows (chọn khoa như btn_wards gốc)', () => {
-  it('id/text của Department_GetTreeSelectJson treeidFieldName=Id, dedupe', () => {
+  // dot-2425 (review vòng 25) đổi nguồn sang lưới gốc
+  // Department_GetTreeGridJson (gồm khoa zt='0', nhãn kèm mã) thay
+  // GetTreeSelectJson chỉ khoa hiệu lực — chi tiết ở test dot2425.
+  it('rows TreeRow Id/Name/Code/zt của GetTreeGridJson, dedupe', () => {
     expect(
-      deptOptionsFromRows([
-        { id: 'dept-1', text: 'Khoa Nội', value: 'dept-1' },
-        { id: 'dept-2', text: 'Khoa Ngoại', value: 'dept-2' },
-        { id: 'dept-1', text: 'Khoa Nội trùng', value: 'dept-1' },
-      ]),
+      deptOptionsFromRows({
+        rows: [
+          { Id: 'dept-1', Name: 'Khoa Nội', Code: 'KN01', zt: '1', id: 'dept-1' },
+          { Id: 'dept-2', Name: 'Khoa Ngoại', Code: 'KNG01', zt: '1', id: 'dept-2' },
+          { Id: 'dept-1', Name: 'Khoa Nội trùng', Code: 'KN99', zt: '1', id: 'dept-1' },
+        ],
+        total: 3,
+        page: 1,
+        records: 3,
+      }),
     ).toEqual([
-      { id: 'dept-1', name: 'Khoa Nội' },
-      { id: 'dept-2', name: 'Khoa Ngoại' },
+      { id: 'dept-1', name: 'Khoa Nội (KN01)' },
+      { id: 'dept-2', name: 'Khoa Ngoại (KNG01)' },
     ]);
   });
 
   it('thiếu tên vẫn chọn được theo Id (dòng gốc tên trống vẫn có Id), data hỏng thì ném', () => {
-    expect(deptOptionsFromRows([{ id: 'dept-9', text: '' }])).toEqual([
-      { id: 'dept-9', name: 'dept-9' },
-    ]);
+    expect(
+      deptOptionsFromRows({
+        rows: [{ Id: 'dept-9', Name: '', Code: '', zt: '1', id: 'dept-9' }],
+        total: 1,
+        page: 1,
+        records: 1,
+      }),
+    ).toEqual([{ id: 'dept-9', name: 'dept-9' }]);
     expect(() => deptOptionsFromRows(null)).toThrow();
-    expect(() => deptOptionsFromRows([{ text: 'Khoa Nội' }])).toThrow();
+    expect(() =>
+      deptOptionsFromRows({
+        rows: [{ Name: 'Khoa Nội' }],
+        total: 1,
+        page: 1,
+        records: 1,
+      }),
+    ).toThrow();
   });
 });
 
@@ -139,17 +159,21 @@ describe('dot-2392 wardListCsv + needsClearConfirm (A060 UpdateDeptWard)', () =>
 });
 
 describe('dot-2392 fetch/save qua BFF /api/base (mock, không DB thật)', () => {
-  it('fetchDepartments gọi Department_GetTreeSelectJson treeidFieldName=Id', async () => {
+  it('fetchDepartments gọi Department_GetTreeGridJson như lưới gốc (dot-2425)', async () => {
     const fn = mockFetch({
       ok: true,
-      data: [{ id: 'dept-1', text: 'Khoa Nội', value: 'dept-1' }],
+      data: {
+        rows: [{ Id: 'dept-1', Name: 'Khoa Nội', Code: 'KN01', zt: '1', id: 'dept-1' }],
+        total: 1,
+        page: 1,
+        records: 1,
+      },
     });
     await expect(fetchDepartments(fn)).resolves.toEqual([
-      { id: 'dept-1', name: 'Khoa Nội' },
+      { id: 'dept-1', name: 'Khoa Nội (KN01)' },
     ]);
     const url = String(fn.mock.calls[0][0]);
-    expect(url).toContain('action=Department_GetTreeSelectJson');
-    expect(url).toContain('treeidFieldName=Id');
+    expect(url).toContain('action=Department_GetTreeGridJson');
   });
 
   it('fetchDeptWards gọi Department_GetWardInfo với departmentId của khoa đã chọn', async () => {

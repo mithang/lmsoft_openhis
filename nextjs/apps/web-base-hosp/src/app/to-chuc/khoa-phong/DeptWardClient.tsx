@@ -175,6 +175,11 @@ export function DeptWardClient() {
         {depts === null && !deptError ? (
           <span className="text-sm text-slate-600">Đang tải danh sách khoa…</span>
         ) : null}
+        {depts !== null && depts.length === 0 ? (
+          <span data-testid="dept-ward-no-dept" className="text-sm text-slate-600">
+            Tổ chức hiện tại chưa có khoa/phòng nào để liên kết khu bệnh.
+          </span>
+        ) : null}
       </div>
 
       {deptError ? (
