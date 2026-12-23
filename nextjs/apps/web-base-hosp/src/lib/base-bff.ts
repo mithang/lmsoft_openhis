@@ -9,6 +9,7 @@ import {
 } from './module-submit';
 import { validateDepartmentSubmit } from './department-submit';
 import { validateOpenMedicineSubmit } from './open-medicine';
+import { validateOrganizeSubmit } from './organize-submit';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
 import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
@@ -442,6 +443,20 @@ async function dispatch(
     // 0 "Chung" lặng lẽ — gọi thẳng /api/base tạo khoa không
     // tên/mã, sửa explicit rỗng xóa Name/Code/py cũ, enum/cờ lạ
     // lưu nguyên/thành 0. Ép required/enum/cờ/px/ParentId server.
+    // dot-2443 review42 Organize A405-A407: Form gốc bắt buộc
+    // ParentId/Name/Code/CategoryCode/TelePhone/Address nhưng API
+    // chỉ Require ParentId/Code — gọi thẳng tạo cơ sở null
+    // tên/phân loại/điện thoại/địa chỉ, cờ zt lạ thành 0.
+    if (action === 'Organize_SubmitForm') {
+      const invalid = validateOrganizeSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'Department_SubmitForm') {
       const invalid = validateDepartmentSubmit(payload);
       if (invalid) {
