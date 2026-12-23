@@ -43,7 +43,8 @@ const hospApi = join(repoRoot, 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Con
 
 // [file FE tuong doi src, placeholder, view goc, action luoi goc, listAction FE]
 const cases: [string, string, string, string, string][] = [
-  ['app/chon-co-so/page.tsx', 'Tên/Mã', 'Views/Organize/Index.cshtml', '/Organize/GetTreeGridJson', 'Organize_GetTreeGridJson'],
+  // dot-2417: chon-co-so bo CRUD Organize trung (khong con
+  // keywordPlaceholder/listAction generic); khoa o dot2417.
   ['app/du-lieu-co-ban/danh-muc-thu-phi/page.tsx', 'Tên/Mã/Mã đầu chữ', 'Views/SysChargeItem/Index.cshtml', '/SysChargeItem/GetGridJson', 'SysChargeItem_GetGridJson'],
   ['app/du-lieu-co-ban/vat-tu/page.tsx', 'Tên/Mã/Mã đầu chữ', 'Views/SysChargeItem/Index.cshtml', '/SysChargeItem/GetGridJson', 'SysChargeItem_GetGridJson'],
   ['app/du-lieu-co-ban/danh-muc-thuoc/page.tsx', 'Tên/Mã/Mã đầu chữ', 'Views/SysMedicine/Index.cshtml', '/SysMedicine/GetGridJson', 'SysMedicine_GetGridJson'],

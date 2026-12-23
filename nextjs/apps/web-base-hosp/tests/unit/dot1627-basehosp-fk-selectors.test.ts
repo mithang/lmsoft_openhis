@@ -143,7 +143,9 @@ describe('dot-1627 FK selectors + dict live + typelevel BaseHosp', () => {
   it('FE: exact optionsAction theo trang, khong con FK text tho trong nhom', () => {
     const CC = "optionsAction: 'ChargeCategory_GetTreeSelectJson'";
     const DEPT = "optionsAction: 'Department_GetTreeSelectJson'";
-    for (const rel of ['chon-co-so', 'to-chuc']) {
+    // dot-2417: chon-co-so bo CRUD trung, ParentId Organize chi o to-chuc.
+    expect(page('chon-co-so')).not.toContain('Organize_GetChildTreeSelectJson');
+    for (const rel of ['to-chuc']) {
       expect(page(rel)).toContain(
         "{ name: 'ParentId', label: 'Cơ sở cha', type: 'select', required: true, optionsAction: 'Organize_GetChildTreeSelectJson' }",
       );

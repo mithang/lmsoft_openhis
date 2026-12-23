@@ -41,6 +41,7 @@ describe('dot-455 email format validation', () => {
   it('các form có Email khai type email, không bắt buộc', () => {
     expect(read('src/app/to-chuc/page.tsx')).toContain("{ name: 'Email', label: 'Email', type: 'email' }");
     expect(read('src/app/to-chuc/nhan-vien/page.tsx')).toContain("{ name: 'Email', label: 'Email', type: 'email' }");
-    expect(read('src/app/chon-co-so/page.tsx')).toContain("{ name: 'Email', label: 'Email', type: 'email' }");
+    // dot-2417: chon-co-so bo CRUD Organize trung, Email chi o to-chuc.
+    expect(read('src/app/chon-co-so/page.tsx')).not.toContain('BaseCrudClient');
   });
 });

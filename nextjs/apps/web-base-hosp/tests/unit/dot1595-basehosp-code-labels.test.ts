@@ -153,7 +153,8 @@ describe('dot-1595 code labels cwdj/typelevel/CategoryCode/Ex1/Type BaseHosp', (
     const category =
       "{ name: 'CategoryCode', label: 'Phân loại cơ sở', type: 'select', required: true, dictCode: 'OrganizeType' }";
     expect(page('to-chuc')).toContain(category);
-    expect(page('chon-co-so')).toContain(category);
+    // dot-2417: chon-co-so bo CRUD trung, CategoryCode chi o to-chuc.
+    expect(page('chon-co-so')).not.toContain(category);
     expect(page('thanh-toan/quan-he-phan-loai-phi')).toContain(
       "{ name: 'Type', label: 'Loại', type: 'select', required: true, dictCode: 'ChargeCateType' }",
     );

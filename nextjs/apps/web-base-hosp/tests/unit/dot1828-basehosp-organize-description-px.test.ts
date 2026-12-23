@@ -91,14 +91,10 @@ describe('dot-1828 BaseHosp Description/px Organize', () => {
     );
   });
 
-  it('FE chon-co-so (cung CRUD Organize) Description textarea sau Address truoc px san co', () => {
+  it('FE chon-co-so: dot-2417 bo CRUD Organize trung, quan tri duy nhat o to-chuc', () => {
     const choose = page('chon-co-so');
-    expect(choose).toContain("listAction: 'Organize_GetTreeGridJson'");
-    expect(choose).toContain("{ name: 'Description', label: 'Giới thiệu', type: 'textarea' }");
-    expect(count(choose, "name: 'Description'")).toBe(1);
-    expect(count(choose, "name: 'px'")).toBe(1);
-    expect(choose.indexOf("name: 'Address'")).toBeLessThan(choose.indexOf("name: 'Description'"));
-    expect(choose.indexOf("name: 'Description'")).toBeLessThan(choose.indexOf("name: 'px'"));
+    expect(choose).not.toContain('BaseCrudClient');
+    expect(choose).toContain('href="/to-chuc"');
   });
 
   it('backend Organize SELECT * + VO ke thua entity + FindEntity/Ent merge, BFF paged/row/ack san', () => {

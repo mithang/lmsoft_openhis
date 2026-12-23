@@ -655,6 +655,15 @@ export function knownFlagCellLabel(
     const label = { '2': 'Chưa có mã BHYT', '1': 'Đã đồng bộ', '0': 'Chưa đồng bộ' }[code];
     return label ? `${code} — ${label}` : undefined;
   }
+  // dot-2417 review18: cot UploadYB/RevokeYB luoi Department/Index
+  // goc formatter 1 Da tai len/Da thu hoi, 0 Chua tai len/Chua thu
+  // hoi (else goc cung Chua, FE gia tri la/rong fallback — khong
+  // bia trang thai BHYT khi du lieu thieu). Chi cot doc hideInForm,
+  // khong doi luong ghi Department_UpdateYbUpload.
+  if (name === 'UploadYB')
+    return flag === undefined ? undefined : flag ? 'Đã tải lên' : 'Chưa tải lên';
+  if (name === 'RevokeYB')
+    return flag === undefined ? undefined : flag ? 'Đã thu hồi' : 'Chưa thu hồi';
   if (name === 'ynwbz') return flag === undefined ? undefined : flag ? 'Trong viện' : 'Ngoài viện';
   if (name === 'fybz')
     return flag === undefined ? undefined : flag ? 'Cho phép phát thuốc' : 'Không cho phép phát thuốc';

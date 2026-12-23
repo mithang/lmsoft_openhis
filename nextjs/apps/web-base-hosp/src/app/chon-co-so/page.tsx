@@ -1,5 +1,4 @@
 import { Shell } from '@/components/Shell';
-import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { OrgsClient } from '@/components/OrgsClient';
 import { requireOperator } from '@/lib/require-operator';
 
@@ -19,6 +18,11 @@ export const dynamic = 'force-dynamic';
  *   đích) vẫn BLOCKED-NO-API, giữ ở bản .NET. Không nút chọn giả.
  * - Chỉ đọc — thêm/sửa cơ sở là ghi, chờ quyết #1.
  * - Tên cơ sở nguyên văn từ API, không tự dịch; mã rỗng hiện —.
+ * - dot-2417 review18: bỏ CRUD Organize trùng từng gắn ở trang này
+ *   (thiếu Fax/WeChat/gjjgdm/ybxzqhCode/ybxzqhName so với form gốc
+ *   Organize/Form và có nút xóa cơ sở ở trang chọn — gốc
+ *   Home/UserOrgChoose chỉ chọn cơ sở). Quản trị cơ sở một nguồn
+ *   duy nhất ở /to-chuc (đủ field + gate AllowEdit).
  */
 export default async function ChooseOrgPage() {
   const operator = await requireOperator();
@@ -30,13 +34,19 @@ export default async function ChooseOrgPage() {
       </p>
       <p className="mt-1 text-sm text-slate-600">
         Lưu ý: hệ thống hiện chỉ trả 1 cơ sở và không trả mã cơ sở (mã cơ sở trống), nên chưa chọn/chuyển
-        cơ sở thật được tại đây — việc chuyển cơ sở vẫn thực hiện ở bản gốc. Thêm/sửa cơ sở
-        ở mục quản trị bên dưới. Tên cơ sở nguyên văn từ API.
+        cơ sở thật được tại đây — việc chuyển cơ sở vẫn thực hiện ở bản gốc. Tên cơ sở
+        nguyên văn từ API.
+      </p>
+      <p className="mt-1 text-sm text-slate-600">
+        Thêm/sửa/xóa cơ sở tại{' '}
+        <a href="/to-chuc" className="font-medium text-blue-700 underline">
+          Quản lý tổ chức
+        </a>
+        .
       </p>
       <div className="mt-4">
         <OrgsClient />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị cơ sở", keywordPlaceholder: 'Tên/Mã', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Organize_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên cơ sở' , required: true}, { name: 'ShortName', label: 'Tên ngắn' }, { name: 'Code', label: 'Mã cơ sở' , required: true}, { name: 'ParentId', label: 'Cơ sở cha', type: 'select', required: true, optionsAction: 'Organize_GetChildTreeSelectJson' }, { name: 'CategoryCode', label: 'Phân loại cơ sở', type: 'select', required: true, dictCode: 'OrganizeType' }, { name: 'TelePhone', label: 'Điện thoại' , required: true}, { name: 'Email', label: 'Email', type: 'email' }, { name: 'Address', label: 'Địa chỉ' , required: true}, { name: 'Description', label: 'Giới thiệu', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }], formAction: 'Organize_GetFormJson', submitAction: 'Organize_SubmitForm', deleteAction: 'Organize_DeleteForm' }} />
     </Shell>
   );
 }
