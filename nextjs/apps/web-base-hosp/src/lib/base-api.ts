@@ -1459,6 +1459,10 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // Paged(List<SysMedicineUsageEntity>) (repo QueryWithPage
   // xt_ypyf) — cùng spec entity form 'row' đã typed.
   SysMedicineUsage_GetGridJson: SysMedicineUsageFormSchema,
+  // dot-2435 (review 34, A300): lưới dạng bào chế trả
+  // Paged(List<SysMedicineFormulationEntity>) (repo QueryWithPage
+  // xt_ypjx) — cùng spec entity form 'row' đã typed.
+  SysMedicineFormulation_GetGridJson: SysMedicineFormulationFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
