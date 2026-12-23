@@ -1450,6 +1450,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   PharmacyDepartment_GetOpenMedicineGridJson:
     PharmacyDepartmentOpenMedicineGridRowSchema,
   PharmacyWindow_GetWindowsInformation: PharmacyWindowGridRowSchema,
+  // dot-2433 (review 32, A171): lưới phân loại phí phục hồi trả
+  // List<RehabChargeClassificationEntity> mảng trần (repo lọc
+  // OrganizeId==Org(r)) — cùng spec entity form 'row' dot-2364.
+  RehabChargeClassification_GetRehabChargeClassificationList:
+    RehabChargeClassificationFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
