@@ -54,7 +54,8 @@ const cases: [string, string, string, string, string][] = [
 // [trang FE, view goc khong o tim, controller goc, chu ky action goc,
 //  file HOSP.API, action API, listAction FE]
 const hideCases: [string, string, string, string, string, string, string][] = [
-  ['du-lieu-co-ban/loai-khang-sinh', 'Views/AntibioticType/AntibioticTypeQuerry.cshtml', 'Controllers/PharmacyDrugStorage/AntibioticTypeController.cs', 'SelectGridList(string typelevel, string parentId = null)', 'BaseController.Pharmacy.cs', 'AntibioticType_SelectGridList', 'AntibioticType_SelectGridList'],
+  // dot-2415: loai-khang-sinh client master-detail rieng, khong con
+  // hideKeyword/listAction generic; khoa o dot2415.
   // dot-2400: nut-chuc-nang client riêng gửi moduleId thật, không còn
   // hideKeyword/listAction generic; khóa ở dot2400.
   ['to-chuc/ung-dung', 'Areas/Sys/Views/Application/Index.cshtml', 'Areas/Sys/Controllers/ApplicationController.cs', 'GetGridJson()', 'BaseController.Sys.cs', 'Application_GetGridJson', 'Application_GetGridJson'],

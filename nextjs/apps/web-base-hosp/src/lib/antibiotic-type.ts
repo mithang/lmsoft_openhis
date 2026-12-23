@@ -1,0 +1,146 @@
+/**
+ * dot-2415 (review 17/100): logic thuần master-detail Loại kháng sinh
+ * (AntibioticType) đúng Web MVC gốc
+ * Views/AntibioticType/AntibioticTypeQuerry.cshtml +
+ * AntibioticTypeSettingForm.cshtml.
+ *
+ * Contract gốc: lưới trái SelectGridList?typelevel=1 (nhóm lớn,
+ * parentId IS NULL), chọn dòng -> lưới phải DetailList
+ * SelectGridList?typelevel=2 {parentId: Id nhóm lớn}; repo
+ * GetValidListByOrg lọc zt='1' + OrganizeId session + typelevel +
+ * parentId, order typeName. Form: typelevel là label theo lưới đang
+ * thao tác (không select tay), parentId hidden theo nhóm lớn đã
+ * chọn, typeName bắt buộc, qxjb select 0/1/2 và qxjbmc = text option
+ * đã chọn. HOSP.API AntibioticType_SubmitForm_AntibioticType giữ
+ * semantics: cấp 1 ép parentId=null, cấp 2 bắt buộc cha, suy qxjbmc
+ * từ qxjb, OrganizeId = tổ chức session, zt='1'; DeleteData zt='0'
+ * theo tổ chức session.
+ *
+ * Parser fail-closed (mẫu dot-2414): dòng lệch cấp đang xem, cấp 2
+ * lệch cha, cấp 1 có cha, qxjb ngoài '0'/'1'/'2', trùng Id, thiếu
+ * Id/typeName -> ném lỗi, không trả danh sách rỗng/thiếu giả (người
+ * dùng sửa/xóa trên dữ liệu thiếu là ghi thật). [] thật giữ nguyên.
+ */
+
+export type AntibioticLevel = '1' | '2';
+
+export const QXJB_OPTIONS = [
+  { value: '0', label: 'Thuốc dùng không hạn chế' },
+  { value: '1', label: 'Thuốc dùng hạn chế' },
+  { value: '2', label: 'Thuốc sử dụng đặc biệt' },
+] as const;
+
+export interface AntibioticTypeRow {
+  Id: string;
+  typeName: string;
+  typelevel: AntibioticLevel;
+  qxjb: string;
+  qxjbmc: string;
+  /** '' với cấp 1 (parentId IS NULL ở gốc), Id nhóm lớn với cấp 2. */
+  parentId: string;
+}
+
+const INVALID = 'Dữ liệu loại kháng sinh không hợp lệ';
+
+function parseRow(
+  raw: unknown,
+  level: AntibioticLevel,
+  parentId: string,
+): AntibioticTypeRow {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(INVALID);
+  const row = raw as Record<string, unknown>;
+  const Id = typeof row.Id === 'string' ? row.Id.trim() : '';
+  const typeName = typeof row.typeName === 'string' ? row.typeName.trim() : '';
+  if (!Id || !typeName) throw new Error(INVALID);
+  if (row.typelevel !== level) throw new Error(INVALID);
+  if (typeof row.qxjb !== 'string' || !QXJB_OPTIONS.some((o) => o.value === row.qxjb))
+    throw new Error(INVALID);
+  if (row.qxjbmc != null && typeof row.qxjbmc !== 'string') throw new Error(INVALID);
+  if (row.parentId != null && typeof row.parentId !== 'string') throw new Error(INVALID);
+  const rowParent = typeof row.parentId === 'string' ? row.parentId.trim() : '';
+  // Repo gốc: cấp 1 parentId IS NULL, cấp 2 parentId = nhóm lớn đã chọn.
+  if (level === '1' ? rowParent !== '' : rowParent !== parentId) throw new Error(INVALID);
+  const qxjbmc =
+    typeof row.qxjbmc === 'string' && row.qxjbmc.trim()
+      ? row.qxjbmc.trim()
+      : (QXJB_OPTIONS.find((o) => o.value === row.qxjb)?.label ?? '');
+  return { Id, typeName, typelevel: level, qxjb: row.qxjb, qxjbmc, parentId: rowParent };
+}
+
+/** data BFF 'paged': {rows,total,page,records} (mảng trần đã chuẩn hóa). */
+export function antibioticRowsFromData(
+  data: unknown,
+  level: AntibioticLevel,
+  parentId = '',
+): AntibioticTypeRow[] {
+  if (level === '2' && !parentId.trim()) throw new Error('Vui lòng chọn nhóm lớn trước');
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(INVALID);
+  const rows = (data as Record<string, unknown>).rows;
+  if (!Array.isArray(rows)) throw new Error(INVALID);
+  const parsed = rows.map((r) => parseRow(r, level, parentId.trim()));
+  if (new Set(parsed.map((r) => r.Id)).size !== parsed.length) throw new Error(INVALID);
+  return parsed;
+}
+
+export interface AntibioticFormValues {
+  Id: string;
+  typeName: string;
+  qxjb: string;
+}
+
+/** GetById khi sửa: bản ghi phải khớp cấp/cha của panel đang thao tác. */
+export function antibioticFormFromData(
+  data: unknown,
+  level: AntibioticLevel,
+  parentId = '',
+): AntibioticFormValues {
+  if (level === '2' && !parentId.trim()) throw new Error('Vui lòng chọn nhóm lớn trước');
+  const row = parseRow(data, level, parentId.trim());
+  return { Id: row.Id, typeName: row.typeName, qxjb: row.qxjb };
+}
+
+export interface AntibioticSubmitPayload {
+  keyValue?: string;
+  entity: {
+    Id?: string;
+    typeName: string;
+    typelevel: AntibioticLevel;
+    qxjb: string;
+    qxjbmc: string;
+    parentId: string | null;
+  };
+}
+
+/**
+ * Payload đúng AcceptClick gốc: typelevel theo lưới, parentId theo
+ * nhóm lớn đã chọn (cấp 1 null), qxjbmc = text option qxjb.
+ */
+export function buildAntibioticSubmitPayload(input: {
+  keyValue?: string;
+  level: AntibioticLevel;
+  parentId?: string;
+  typeName: string;
+  qxjb: string;
+}): AntibioticSubmitPayload {
+  const typeName = input.typeName.trim();
+  if (!typeName) throw new Error('Vui lòng nhập tên phân loại');
+  const option = QXJB_OPTIONS.find((o) => o.value === input.qxjb);
+  if (!option) throw new Error('Lấy cấp quyền thất bại!');
+  const parentId = input.parentId?.trim() ?? '';
+  if (input.level === '2' && !parentId) throw new Error('Vui lòng chọn nhóm lớn trước');
+  const payload: AntibioticSubmitPayload = {
+    entity: {
+      typeName,
+      typelevel: input.level,
+      qxjb: option.value,
+      qxjbmc: option.label,
+      parentId: input.level === '2' ? parentId : null,
+    },
+  };
+  const key = input.keyValue?.trim();
+  if (key) {
+    payload.keyValue = key;
+    payload.entity.Id = key;
+  }
+  return payload;
+}

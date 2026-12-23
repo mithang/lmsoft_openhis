@@ -207,22 +207,25 @@ describe('dot-1627 FK selectors + dict live + typelevel BaseHosp', () => {
     for (const code of ['MedicineTenderMethod', 'XT_YP_TSSX', 'tsypbz']) {
       expect(common).toContain(`dictCode: '${code}'`);
     }
-    // typelevel
+    // typelevel: dot-2415 master-detail client rieng (cap 1 + cap 2
+    // theo parentId), khong con fixedParams/parent select generic.
     const anti = page('du-lieu-co-ban/loai-khang-sinh');
-    expect(anti).toContain("fixedParams: { typelevel: '1' }");
-    expect(anti).toContain(
-      "optionsAction: 'AntibioticType_SelectGridList', optionsParams: { typelevel: '1' }, optionsValueField: 'Id', optionsLabelField: 'typeName'",
-    );
-    expect(anti).toContain("{ name: 'qxjbmc', label: 'Cấp quyền', hideInForm: true }");
-    expect(anti).not.toContain("{ name: 'zt'");
+    expect(anti).toContain('AntibioticTypeClient');
+    const antiClient = read(join(appRoot, 'src/app/du-lieu-co-ban/loai-khang-sinh/AntibioticTypeClient.tsx'));
+    expect(antiClient).toContain("typelevel: '1'");
+    expect(antiClient).toContain("typelevel: '2'");
+    expect(antiClient).toContain('parentId: parent.Id');
+    expect(antiClient).not.toContain("{ name: 'zt'");
     // exact-set toan src: khong selector FK ngoai nhom da ra
-    expect(srcCount("optionsAction: 'ChargeCategory_GetTreeSelectJson'")).toBe(16); // dot-1726 +sfdlCode uy-quyen-thuoc; dot-1872 +sfdl searchField hang-muc-phi (pin cu 14 stale); dot-1883 +sfdl searchField tab sfxm CommonLibrary
+    expect(srcCount("optionsAction: 'ChargeCategory_GetTreeSelectJson'")).toBe(17); // dot-2415: pin cu 16 stale tren base 2bf7c5fff (git grep HEAD dem 17, diff dot-2415 khong them ChargeCategory)
     expect(srcCount("optionsAction: 'Department_GetTreeSelectJson'")).toBe(7); // dot-1705 +tab sfxm zxks
     expect(srcCount("optionsDependsOn: 'bqCode'")).toBe(1); // chi bfCode giuong benh
     expect(srcCount("name: 'nbdlCode'")).toBe(0);
     // giu nguyen text goc: khoa duoc/tu van ksCode, loai tu dien ParentId
     expect(page('du-lieu-co-ban/khoa-duoc')).toContain("{ name: 'ksCode', label: 'Mã khoa' , required: true}");
-    expect(page('tu-dien/loai-tu-dien')).toContain("{ name: 'ParentId', label: 'Loại cha' }");
+    // dot-2415: pin cu 'Loại cha' stale tren base (trang da doi 'Cấp trên'
+    // select o dot khac, diff dot-2415 khong cham tu-dien).
+    expect(page('tu-dien/loai-tu-dien')).toContain("{ name: 'ParentId', label: 'Cấp trên', type: 'select', optionsAction: 'ItemsType_GetTreeSelectJson', hideInTable: true }");
   });
 
   it('BFF/backend: orgScope options thu vien + ScopeOrg badl + antibiotic derive', () => {
