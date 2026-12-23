@@ -44,12 +44,17 @@ describe('dot-1449 rowAction params dung ten backend', () => {
     expect(src).toContain("idField: 'jxId'");
   });
 
-  it('vai-tro: roleId tu Id, prompt userIds giu nguyen', () => {
+  it('vai-tro: roleId tu Id, userIds giu nguyen (dot-2414 RoleClient rieng)', () => {
     const src = page('to-chuc/vai-tro');
-    expect(src).toContain(
-      "action: 'Role_SubmitRoleUser', params: { roleId: 'Id' }, promptField: { name: 'userIds'",
+    expect(src).toContain('RoleClient');
+    const client = readFileSync(
+      join(appRoot, 'src/app/to-chuc/vai-tro/RoleClient.tsx'),
+      'utf8',
     );
-    expect(src).not.toContain("params: { keyValue: 'Id' }");
+    expect(client).toContain("action: 'Role_SubmitRoleUser'");
+    expect(client).toContain('roleId: assignRole.Id');
+    expect(client).toContain('userIds: assignUserIds.trim()');
+    expect(client).not.toContain('keyValue: assignRole.Id');
   });
 
   it('bao-cao: ReportId tu ismx + ReportStatus co dinh 1/0 (dot-1494 bo prompt, dot-2401 ReportClient)', () => {

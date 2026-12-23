@@ -15,7 +15,7 @@ const EXPECTED: Record<string, string> = {
   'thanh-toan/phan-loai-phi': 'dlId', // SysChargeCategoryBaseEntity.dlId
   'thanh-toan/danh-muc-phan-loai-phi': 'flId', // SysChargeClassificationEntity.flId
   'to-chuc/du-an': 'id', // Node.id (=kmdm)
-  'to-chuc/phan-quyen': 'id', // Node.id (=module Id)
+  // dot-2414: phan-quyen dung PermissionTreeClient (Node.id trong lib/role-permission), khong con config idField generic.
   // PK entity/VO thật thay 'Id'
   'du-lieu-co-ban/chung-hau-dong-y': 'zhId', // SysTCMSyndromeEntity
   'du-lieu-co-ban/cua-so-phat-thuoc': 'yfckId', // PharmacyWindowVO/SysPharmacyWindowEntity

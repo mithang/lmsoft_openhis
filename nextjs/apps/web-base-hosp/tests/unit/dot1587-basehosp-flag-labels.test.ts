@@ -98,9 +98,9 @@ describe('dot-1587 flag labels ynwbz/fybz/Locked/checkstate BaseHosp', () => {
     expect(page('to-chuc/nguoi-dung')).toContain(
       "{ name: 'Locked', label: 'Cho phép đăng nhập', hideInForm: true }",
     );
-    expect(page('to-chuc/phan-quyen')).toContain(
-      "{ name: 'checkstate', label: 'Trạng thái gán' }",
-    );
+    // dot-2414: phan-quyen cay quyen rieng, checkstate doc trong
+    // lib/role-permission (quyen da gan) thay cot bang generic.
+    expect(page('to-chuc/phan-quyen')).toContain('PermissionTreeClient');
     const client = read(join(appRoot, 'src/components/BaseCrudClient.tsx'));
     expect(client).toContain('knownFlagCellLabel(c.key, row[c.key], row)');
   });
