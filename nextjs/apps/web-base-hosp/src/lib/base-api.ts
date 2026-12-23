@@ -1467,6 +1467,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // List<SysMedicineUnitEntity> mảng trần (repo GetList select *
   // xt_ypdw, không lọc zt) — cùng spec entity form 'row' đã typed.
   SysMedicineUnit_GetGridJson: SysMedicineUnitFormSchema,
+  // dot-2437 (review 36, A292): lưới phân loại thuốc trả
+  // Paged(List<SysMedicineClassificationEntity>) (repo
+  // QueryWithPage xt_ypfl, lọc zt='1') — cùng spec entity form
+  // 'row' đã typed.
+  SysMedicineClassification_GetGridJson: SysMedicineClassificationFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
