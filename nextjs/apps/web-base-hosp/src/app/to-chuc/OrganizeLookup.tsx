@@ -1,0 +1,426 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { friendlyErrorMessage } from '@his-next/i18n';
+import { identityText } from '@/lib/identity-text';
+
+/**
+ * dot-2409 (verify389 review13): nối UI thật cho 2 action tổ chức
+ * trước đây BFF-only.
+ * - Organize_GetGridJson: lưới phân trang gốc Areas/Sys
+ *   Organize/Index.cshtml (keyword Tên/Mã, sort CreateTime desc,
+ *   cột Tên/Mã/Tên viết tắt/Phân loại/Điện thoại/WeChat/Fax/Email/
+ *   Địa chỉ/Ghi chú/Thứ tự/Hiệu lực/Thời gian tạo/sửa cuối) qua
+ *   HOSP.API GetPagintionListByTopOrg. Chỉ tra cứu: tạo/sửa/xóa đã
+ *   có ở quản trị cây cơ sở phía trên (GetTreeGridJson) nên không
+ *   nhân bản nút ghi tại đây. CategoryCode hiện mã gốc như formatter
+ *   gốc khi không có bảng OrganizeType trong khung.
+ * - Organize_GetTreeSelectJson: nguồn thả xuống cây cơ sở gốc
+ *   (GetValidListByTopOrg, Node id/text/value=id/parentId) — chọn
+ *   một cơ sở để xem vị trí trong cây; khác GetChildTreeSelectJson
+ *   (chỉ nhánh cơ sở đang đăng nhập) đang dùng cho ô Cơ sở cha.
+ * Parser fail-closed theo spec: lệch shape -> lỗi hiện rõ, không
+ * lọc lặng thành rỗng giả; rỗng thật giữ nguyên.
+ */
+
+export interface OrganizeGridRow {
+  id: string;
+  name: string;
+  code: string;
+  shortName: string;
+  categoryCode: string;
+  telePhone: string;
+  weChat: string;
+  fax: string;
+  email: string;
+  address: string;
+  description: string;
+  px: string;
+  active: boolean;
+  createTime: string;
+  lastModifyTime: string;
+}
+
+export interface OrganizeGridPage {
+  rows: OrganizeGridRow[];
+  total: number;
+  page: number;
+  records: number;
+}
+
+export interface OrganizeTreeNode {
+  id: string;
+  text: string;
+  parentId: string | null;
+}
+
+function badData(): Error {
+  return new Error('Máy chủ trả dữ liệu tổ chức không hợp lệ.');
+}
+
+function safeCount(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0) throw badData();
+  return v;
+}
+
+/** Chuỗi hiển thị: string|null|undefined thật; sai kiểu -> fail-closed. */
+function textField(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v !== 'string') throw badData();
+  return v.trim();
+}
+
+function dateField(v: unknown): string {
+  const s = textField(v);
+  // Formatter gốc "date" Y-m-d: cắt phần ngày của "yyyy-MM-dd HH:mm:ss".
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
+}
+
+export function organizeGridFromData(data: unknown): OrganizeGridPage {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw badData();
+  const d = data as Record<string, unknown>;
+  if (!Array.isArray(d.rows)) throw badData();
+  const total = safeCount(d.total);
+  const records = safeCount(d.records);
+  const page = safeCount(d.page);
+  if (page < 1 || records < d.rows.length || (records === 0) !== (total === 0)) throw badData();
+  const rows = d.rows.map((r) => {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) throw badData();
+    const row = r as Record<string, unknown>;
+    const id = identityText(row.Id);
+    if (!id) throw badData();
+    if (row.zt !== null && row.zt !== undefined && typeof row.zt !== 'string') throw badData();
+    const px =
+      row.px === null || row.px === undefined
+        ? ''
+        : typeof row.px === 'number' && Number.isSafeInteger(row.px)
+          ? String(row.px)
+          : typeof row.px === 'string'
+            ? row.px.trim()
+            : (() => { throw badData(); })();
+    return {
+      id,
+      name: textField(row.Name),
+      code: textField(row.Code),
+      shortName: textField(row.ShortName),
+      categoryCode: textField(row.CategoryCode),
+      telePhone: textField(row.TelePhone),
+      weChat: textField(row.WeChat),
+      fax: textField(row.Fax),
+      email: textField(row.Email),
+      address: textField(row.Address),
+      description: textField(row.Description),
+      px,
+      active: row.zt === '1',
+      createTime: dateField(row.CreateTime),
+      lastModifyTime: dateField(row.LastModifyTime),
+    };
+  });
+  return { rows, total, page, records };
+}
+
+export function buildOrganizeGridQuery(keyword: string, page: number, rows: number): string {
+  const qs = new URLSearchParams({ action: 'Organize_GetGridJson' });
+  const kw = keyword.trim();
+  if (kw) qs.set('keyword', kw);
+  qs.set('page', String(Number.isSafeInteger(page) && page >= 1 ? page : 1));
+  qs.set('rows', String(Number.isSafeInteger(rows) ? Math.min(500, Math.max(1, rows)) : 10));
+  return qs.toString();
+}
+
+export function organizeTreeFromData(data: unknown): OrganizeTreeNode[] {
+  if (!Array.isArray(data)) throw badData();
+  const seen = new Set<string>();
+  return data.map((r) => {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) throw badData();
+    const row = r as Record<string, unknown>;
+    const id = identityText(row.id);
+    if (!id || seen.has(id)) throw badData();
+    seen.add(id);
+    const parentId =
+      row.parentId === null || row.parentId === undefined ? null : identityText(row.parentId);
+    if (row.parentId !== null && row.parentId !== undefined && !parentId) throw badData();
+    return { id, text: textField(row.text), parentId: parentId || null };
+  });
+}
+
+/** DFS giữ thứ tự backend; mồ côi/vòng lặp vẫn hiện thành gốc, không mất nút. */
+export function flattenOrganizeTree(
+  nodes: OrganizeTreeNode[],
+): { node: OrganizeTreeNode; depth: number }[] {
+  const ids = new Set(nodes.map((n) => n.id));
+  const children = new Map<string, OrganizeTreeNode[]>();
+  const roots: OrganizeTreeNode[] = [];
+  for (const n of nodes) {
+    if (n.parentId && ids.has(n.parentId) && n.parentId !== n.id) {
+      const list = children.get(n.parentId) ?? [];
+      list.push(n);
+      children.set(n.parentId, list);
+    } else {
+      roots.push(n);
+    }
+  }
+  const out: { node: OrganizeTreeNode; depth: number }[] = [];
+  const visited = new Set<string>();
+  const walk = (node: OrganizeTreeNode, depth: number) => {
+    if (visited.has(node.id)) return;
+    visited.add(node.id);
+    out.push({ node, depth });
+    for (const child of children.get(node.id) ?? []) walk(child, depth + 1);
+  };
+  for (const root of roots) walk(root, 0);
+  // Nút trong vòng lặp parent không tới được từ gốc: hiện phẳng ở cấp 0.
+  for (const n of nodes) if (!visited.has(n.id)) walk(n, 0);
+  return out;
+}
+
+async function bffJson(res: Response): Promise<unknown> {
+  const json = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    data?: unknown;
+    error?: string;
+  } | null;
+  if (!res.ok || json?.ok !== true)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
+  return json.data;
+}
+
+const PAGE_ROWS = 10;
+
+export function OrganizeLookup() {
+  const [keyword, setKeyword] = useState('');
+  const [appliedKeyword, setAppliedKeyword] = useState('');
+  const [page, setPage] = useState(1);
+  const [grid, setGrid] = useState<OrganizeGridPage | null>(null);
+  const [gridLoading, setGridLoading] = useState(true);
+  const [gridError, setGridError] = useState('');
+  const [tree, setTree] = useState<OrganizeTreeNode[]>([]);
+  const [treeLoading, setTreeLoading] = useState(true);
+  const [treeError, setTreeError] = useState('');
+  const [selectedOrgId, setSelectedOrgId] = useState('');
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setGridLoading(true);
+    fetch(`/api/base?${buildOrganizeGridQuery(appliedKeyword, page, PAGE_ROWS)}`, {
+      headers: { accept: 'application/json' },
+    })
+      .then(bffJson)
+      .then((data) => {
+        if (cancelled) return;
+        setGrid(organizeGridFromData(data));
+        setGridError('');
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setGrid(null);
+          setGridError(friendlyErrorMessage(e, 'Không tải được danh sách cơ sở. Vui lòng thử lại.'));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setGridLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [appliedKeyword, page, reloadTick]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setTreeLoading(true);
+    fetch('/api/base?action=Organize_GetTreeSelectJson', {
+      headers: { accept: 'application/json' },
+    })
+      .then(bffJson)
+      .then((data) => {
+        if (cancelled) return;
+        setTree(organizeTreeFromData(data));
+        setTreeError('');
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setTree([]);
+          setTreeError(friendlyErrorMessage(e, 'Không tải được cây cơ sở. Vui lòng thử lại.'));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setTreeLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadTick]);
+
+  const search = useCallback(() => {
+    setPage(1);
+    setAppliedKeyword(keyword.trim());
+  }, [keyword]);
+
+  const flatTree = flattenOrganizeTree(tree);
+  const selected = tree.find((n) => n.id === selectedOrgId);
+  const selectedParent = selected?.parentId
+    ? tree.find((n) => n.id === selected.parentId)
+    : undefined;
+
+  return (
+    <section aria-label="Tra cứu cơ sở" className="mt-8">
+      <h2 className="text-lg font-semibold text-slate-900">Tra cứu cơ sở</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Lưới danh sách cơ sở phân trang và cây chọn cơ sở toàn hệ thống như chức năng gốc.
+        Tạo/sửa/xóa cơ sở ở mục quản trị phía trên.
+      </p>
+
+      <div className="mt-4 flex flex-wrap items-end gap-2">
+        <div>
+          <label className="block text-sm font-medium text-slate-800" htmlFor="org-grid-keyword">
+            Tên/Mã
+          </label>
+          <input
+            id="org-grid-keyword"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') search();
+            }}
+            placeholder="Tên/Mã"
+            className="mt-1 min-h-[40px] w-56 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={search}
+          className="min-h-[40px] rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+        >
+          Tìm kiếm
+        </button>
+        <button
+          type="button"
+          onClick={() => setReloadTick((t) => t + 1)}
+          className="min-h-[40px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800"
+        >
+          Tải lại
+        </button>
+      </div>
+
+      {gridError ? (
+        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          {gridError}
+        </div>
+      ) : null}
+
+      <div className="mt-3 overflow-x-auto">
+        <table className="min-w-full border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 text-left text-slate-700">
+              {['Tên', 'Mã', 'Tên viết tắt', 'Phân loại cơ sở', 'Điện thoại', 'WeChat', 'Fax',
+                'Email', 'Địa chỉ', 'Ghi chú', 'Thứ tự', 'Hiệu lực', 'Thời gian tạo',
+                'Thời gian sửa cuối'].map((h) => (
+                <th key={h} className="px-2 py-2 font-medium">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {(grid?.rows ?? []).map((r) => (
+              <tr key={r.id} className="border-b border-slate-100 text-slate-800">
+                <td className="px-2 py-2">{r.name}</td>
+                <td className="px-2 py-2 text-center">{r.code}</td>
+                <td className="px-2 py-2">{r.shortName}</td>
+                <td className="px-2 py-2 text-center">{r.categoryCode}</td>
+                <td className="px-2 py-2">{r.telePhone}</td>
+                <td className="px-2 py-2">{r.weChat}</td>
+                <td className="px-2 py-2">{r.fax}</td>
+                <td className="px-2 py-2">{r.email}</td>
+                <td className="px-2 py-2">{r.address}</td>
+                <td className="px-2 py-2">{r.description}</td>
+                <td className="px-2 py-2">{r.px}</td>
+                <td className="px-2 py-2 text-center">{r.active ? 'Hiệu lực' : 'Không hiệu lực'}</td>
+                <td className="px-2 py-2">{r.createTime}</td>
+                <td className="px-2 py-2">{r.lastModifyTime}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {gridLoading ? (
+          <p className="py-3 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>
+        ) : grid && grid.rows.length === 0 ? (
+          <p className="py-3 text-sm text-slate-600">Không có cơ sở nào khớp điều kiện tra cứu.</p>
+        ) : null}
+      </div>
+
+      {grid ? (
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-700">
+          <span>
+            Trang {grid.page}/{grid.total} — {grid.records} bản ghi
+          </span>
+          <button
+            type="button"
+            disabled={gridLoading || page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
+          >
+            Trang trước
+          </button>
+          <button
+            type="button"
+            disabled={gridLoading || page >= grid.total}
+            onClick={() => setPage((p) => p + 1)}
+            className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
+          >
+            Trang sau
+          </button>
+        </div>
+      ) : null}
+
+      <h3 className="mt-6 text-base font-semibold text-slate-900">Cây chọn cơ sở</h3>
+      <p className="mt-1 text-sm text-slate-600">
+        Toàn bộ cơ sở còn hiệu lực theo tổ chức cấp cao nhất, đúng nguồn thả xuống gốc.
+      </p>
+      {treeError ? (
+        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          {treeError}
+        </div>
+      ) : null}
+      <label className="mt-3 block text-sm font-medium text-slate-800" htmlFor="org-tree-select">
+        Cơ sở
+      </label>
+      <select
+        id="org-tree-select"
+        value={selectedOrgId}
+        onChange={(e) => setSelectedOrgId(e.target.value)}
+        disabled={treeLoading}
+        className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+      >
+        <option value="">==Vui lòng chọn==</option>
+        {flatTree.map(({ node, depth }) => (
+          <option key={node.id} value={node.id}>
+            {'— '.repeat(depth)}
+            {node.text || node.id}
+          </option>
+        ))}
+      </select>
+      {treeLoading ? (
+        <p className="mt-2 text-sm text-slate-600">Đang tải cây cơ sở…</p>
+      ) : tree.length === 0 && !treeError ? (
+        <p className="mt-2 text-sm text-slate-600">Không có cơ sở nào còn hiệu lực.</p>
+      ) : null}
+      {selected ? (
+        <p className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
+          Đã chọn: <strong>{selected.text || selected.id}</strong>
+          {selectedParent ? <> — cơ sở cấp trên: {selectedParent.text || selectedParent.id}</> : null}
+        </p>
+      ) : null}
+      {flatTree.length > 0 ? (
+        <ul className="mt-3 text-sm text-slate-800" aria-label="Cây cơ sở">
+          {flatTree.map(({ node, depth }) => (
+            <li key={node.id} style={{ paddingLeft: `${depth * 20}px` }} className="py-0.5">
+              {node.text || node.id}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
