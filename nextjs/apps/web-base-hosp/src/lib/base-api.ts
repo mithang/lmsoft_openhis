@@ -1477,6 +1477,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // select * xt_ypcrkfs, tìm crkfsmc/crkfsCode) — cùng spec
   // entity form 'row' đã typed.
   SysMedicineStorageIOMode_GetGridJson: SysMedicineStorageIOModeFormSchema,
+  // dot-2440 (review 39 lát 2, A200): lưới vai trò trả
+  // Paged(List<SysRoleEntity>) (RoleApp.GetPagintionList, lọc
+  // OrganizeId org session/'*') — cùng spec entity form 'row'
+  // đã typed dot-2371.
+  Role_GetGridJson: RoleFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
