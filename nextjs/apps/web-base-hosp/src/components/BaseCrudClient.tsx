@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { baseNumberFieldErrorKind, isDecimalText } from '@/lib/decimal-precision';
+import {
+  dosageTreeFromRows,
+  dosageTreeParams,
+  dosageUsageCsv,
+  type DosageOption,
+} from '@/lib/dosage-tree';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -1076,6 +1082,14 @@ export interface BaseCrudConfig {
    * (cot name/qxCode/qxmc), tai lai sau khi luu gan quyen nhu
    * reloadGrid Qx goc. */
   medicineAuthorityAssignment?: boolean;
+  /** dot-2411: cách dùng liên quan dạng bào chế (gốc
+   * SysMedicineFormulation Index btn_relatedYF ->
+   * CorrelationUsage treeview): nút dòng "Cách dùng liên quan" tải
+   * SysMedicineFormulation_GetDosageTree {jxCode} (checkstate>0 =
+   * đang liên hệ), lưu SysMedicineFormulation_SubmitUsage
+   * {jxCode, yfCode csv} thay toàn bộ liên hệ như gốc; parser
+   * fail-closed (lib/dosage-tree) nên cây hỏng không mở lưu. */
+  medicineDosageTree?: boolean;
   /** dot-1462: bước 2 form Staff gốc — checkbox vị trí (Duty_GetDutyList
    * {staffId}, checkstate>0 = đang gán), gửi dutyList csv cấp cao nhất
    * kèm Staff_SubmitForm. Chỉ gửi khi tải thành công: vắng mặt backend
@@ -1303,6 +1317,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [qxLoading, setQxLoading] = useState(false);
   const [qxError, setQxError] = useState('');
   const qxReqRef = useRef(0);
+  // dot-2411: panel cây cách dùng liên quan (medicineDosageTree).
+  const [dosageRow, setDosageRow] = useState<Row | null>(null);
+  const [dosageOptions, setDosageOptions] = useState<DosageOption[]>([]);
+  const [dosageSelected, setDosageSelected] = useState<string[]>([]);
+  const [dosageLoaded, setDosageLoaded] = useState(false);
+  const [dosageLoading, setDosageLoading] = useState(false);
+  const [dosageKeyword, setDosageKeyword] = useState('');
+  const dosageReqRef = useRef(0);
   // dot-1950: seq race toan cuc BaseCrudClient (load/openEdit/
   // empowerment chua co nhu duty/auth/qx): doi trang/tu khoa nhanh
   // phan hoi cham ghi de ket qua moi; bam Sua A roi B, A ve muon
@@ -2060,7 +2082,80 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
-  const hasRowButtons = Boolean((config.submitAction && !config.hideEdit) || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment || config.medicineAuthorityAssignment);
+  async function openDosageTree(row: Row) {
+    setNotice('');
+    let params: { jxCode: string };
+    try {
+      params = dosageTreeParams(identityText(row.jxCode));
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Vui lòng chọn dạng bào chế có mã dạng bào chế'));
+      return;
+    }
+    setError('');
+    const req = ++dosageReqRef.current;
+    setDosageLoading(true);
+    setDosageLoaded(false);
+    setDosageKeyword('');
+    try {
+      const data = await bffGet('SysMedicineFormulation_GetDosageTree', params);
+      if (dosageReqRef.current !== req) return;
+      const tree = dosageTreeFromRows(data);
+      setDosageOptions(tree.options);
+      setDosageSelected(tree.selected);
+      setDosageRow(row);
+      setDosageLoaded(true);
+    } catch (e) {
+      if (dosageReqRef.current !== req) return;
+      setDosageRow(null);
+      setError(friendlyErrorMessage(e, 'Không tải được cây cách dùng liên quan'));
+    } finally {
+      if (dosageReqRef.current === req) setDosageLoading(false);
+    }
+  }
+
+  async function saveDosageTree() {
+    if (!dosageRow || !dosageLoaded || writeBusyRef.current) return;
+    let params: { jxCode: string };
+    try {
+      params = dosageTreeParams(identityText(dosageRow.jxCode));
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Vui lòng chọn dạng bào chế có mã dạng bào chế'));
+      return;
+    }
+    if (
+      dosageSelected.length === 0 &&
+      !window.confirm('Chưa chọn cách dùng nào — lưu sẽ xóa hết cách dùng liên quan của dạng bào chế này. Tiếp tục?')
+    ) {
+      return;
+    }
+    setNotice('');
+    setError('');
+    const req = ++dosageReqRef.current;
+    setDosageLoading(true);
+    writeBusyRef.current = true;
+    try {
+      const data = await bffPost('SysMedicineFormulation_SubmitUsage', {
+        jxCode: params.jxCode,
+        yfCode: dosageUsageCsv(dosageOptions, dosageSelected),
+      });
+      if (dosageReqRef.current !== req) return;
+      setNotice(ackMessage(data));
+      const fresh = await bffGet('SysMedicineFormulation_GetDosageTree', params);
+      if (dosageReqRef.current !== req) return;
+      const tree = dosageTreeFromRows(fresh);
+      setDosageOptions(tree.options);
+      setDosageSelected(tree.selected);
+      setDosageLoaded(true);
+    } catch (e) {
+      if (dosageReqRef.current !== req) return;
+      setError(friendlyErrorMessage(e, 'Lưu cách dùng liên quan thất bại'));
+    } finally {
+      writeBusyRef.current = false;
+      if (dosageReqRef.current === req) setDosageLoading(false);
+    }
+  }
+
+  const hasRowButtons = Boolean((config.submitAction && !config.hideEdit) || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment || config.medicineAuthorityAssignment || config.medicineDosageTree);
   const hasMultiSelect = Boolean((config.toolbarActions ?? []).some((a) => a.selectedIdsParam));
   const pageIds = rows
     // dot-1950: id dem trang vao selectedIds dem, lech id da trim noi khac.
@@ -2250,6 +2345,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                         {config.pharmacyEmpowerment ? (
                           <button type="button" className={btnGhostCls} disabled={empLoading} onClick={() => void openEmpowerment(row)}>
                             Ủy quyền khoa dược
+                          </button>
+                        ) : null}
+                        {config.medicineDosageTree ? (
+                          <button type="button" className={btnGhostCls} disabled={dosageLoading} onClick={() => void openDosageTree(row)}>
+                            Cách dùng liên quan
                           </button>
                         ) : null}
                         {config.medicineAuthorityAssignment ? (
@@ -2462,6 +2562,76 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               onClick={() => void loadAuthorityGrid(qxRow, qxPage + 1, qxSearch)}
             >
               Trang sau
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {dosageRow && config.medicineDosageTree ? (
+        <div className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 className="text-base font-semibold text-slate-900">
+            Cách dùng liên quan — {fmt(dosageRow.jxmc ?? '')} ({fmt(dosageRow.jxCode ?? '')})
+          </h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Tích cách dùng liên quan với dạng bào chế, đúng cây cách dùng biểu mẫu gốc. Lưu sẽ thay tập cách dùng hiện tại bằng tập đã chọn; bỏ tích hết rồi lưu là xóa hết liên hệ.
+          </p>
+          <label className="mt-3 block min-w-0 text-sm text-slate-700">
+            Cách dùng
+            <input
+              className={inputCls}
+              value={dosageKeyword}
+              onChange={(e) => setDosageKeyword(e.target.value)}
+              placeholder="Lọc theo tên / mã cách dùng"
+            />
+          </label>
+          {(() => {
+            const kw = dosageKeyword.trim().toLowerCase();
+            const visible = kw
+              ? dosageOptions.filter((o) => o.text.toLowerCase().includes(kw) || o.value.toLowerCase().includes(kw))
+              : dosageOptions;
+            if (dosageOptions.length === 0) {
+              return <p className="mt-2 text-sm text-slate-600">Chưa có cách dùng hiệu lực.</p>;
+            }
+            if (visible.length === 0) {
+              return <p className="mt-2 text-sm text-slate-600">Không có cách dùng khớp từ khóa lọc.</p>;
+            }
+            return (
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {visible.map((o) => (
+                  <label key={o.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5"
+                      checked={dosageSelected.includes(o.value)}
+                      onChange={(e) =>
+                        setDosageSelected(
+                          e.target.checked
+                            ? [...dosageSelected, o.value]
+                            : dosageSelected.filter((c) => c !== o.value),
+                        )
+                      }
+                    />
+                    {o.text} ({o.value})
+                  </label>
+                ))}
+              </div>
+            );
+          })()}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={btnCls} disabled={dosageLoading || !dosageLoaded} onClick={() => void saveDosageTree()}>
+              Lưu cách dùng liên quan
+            </button>
+            <button
+              type="button"
+              className={btnGhostCls}
+              onClick={() => {
+                dosageReqRef.current += 1;
+                setDosageLoading(false);
+                setDosageRow(null);
+                setDosageLoaded(false);
+              }}
+            >
+              Đóng
             </button>
           </div>
         </div>

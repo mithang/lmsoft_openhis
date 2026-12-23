@@ -52,11 +52,13 @@ function postWithSession(body: unknown): Promise<Response> {
 }
 
 describe('dot516 allowlist Base: hình dạng tĩnh', () => {
-  it('READ 170 / WRITE 101, không trùng khóa, kind đúng nhóm', () => {
+  it('READ 170 / WRITE 100, không trùng khóa, kind đúng nhóm', () => {
     const readKeys = Object.keys(BASE_READ_ACTIONS);
     const writeKeys = Object.keys(BASE_WRITE_ACTIONS);
     expect(readKeys).toHaveLength(170);
-    expect(writeKeys).toHaveLength(101);
+    // dot-2411: bo SysMedicineAuthorityRelation_SubmitForm (ghi tho
+    // khong UI goc) khoi write allowlist 101 -> 100.
+    expect(writeKeys).toHaveLength(100);
     expect(new Set(readKeys).size).toBe(readKeys.length);
     expect(new Set(writeKeys).size).toBe(writeKeys.length);
     for (const kind of Object.values(BASE_READ_ACTIONS)) {
@@ -81,6 +83,7 @@ describe('dot516 allowlist Base: hình dạng tĩnh', () => {
       'Registor_GetAccessKey',
       'Staff_FileUpLoad',
       'GetNewFieldUniqueValue',
+      'SysMedicineAuthorityRelation_SubmitForm',
     ]) {
       expect(all.some((k) => k.includes(banned)), banned).toBe(false);
     }
