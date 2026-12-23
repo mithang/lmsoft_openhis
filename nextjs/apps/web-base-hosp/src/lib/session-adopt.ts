@@ -1,0 +1,87 @@
+import type { OperatorModel } from '@his-next/shared-types';
+import { SSO_COOKIE } from './cookies';
+import {
+  SESSION_COOKIE,
+  createSession,
+  getSession,
+  sessionCookieHeader,
+  withSessionRefresh,
+} from './session';
+import { validateSsoToken } from './sso-adopt';
+
+/**
+ * dot-2416: BFF tự adopt lại khi session BFF hết hạn nhưng phiên SSO .NET
+ * còn sống.
+ *
+ * Bối cảnh: session BFF và phiên SSO Redis đều sliding 30 phút, nhưng hai
+ * mốc không luôn trùng nhau — người dùng hoạt động ở cổng SSO/cổng khác
+ * thì Redis `OHIS:<token>` được gia hạn trong khi web-base-hosp idle quá
+ * 30 phút (hoặc BFF restart mất store in-memory, residual X-06). Trước
+ * dot-2416 chỉ điều hướng page khi cookie BFF đã mất hẳn mới qua
+ * middleware rewrite sso-adopt; cookie BFF còn nhưng record server đã hết
+ * hạn thì page bị đá về /login (requireOperator) và BFF trả 401 dù cookie
+ * SSO còn sống — không giống gốc .NET (OperatorProvider.GetCurrent đọc
+ * Redis mỗi request, UALogin mint lại phiên từ token Redis còn hiệu lực).
+ *
+ * Helper này giữ nguyên kiến trúc SSO (SSO 5208/BaseAPI/Redis là nguồn
+ * auth duy nhất, không tạo auth mới, không nới bảo mật):
+ * - Session BFF còn sống -> dùng luôn (sliding như getSession), không
+ *   chạm Redis.
+ * - Session BFF chết/thiếu + có cookie SSO -> validate đúng đường
+ *   sso-adopt hiện có (validateSsoToken: đọc `OHIS:<token>`, từ chối
+ *   SIDELINED/thiếu UserId+UserCode, refresh TTL Redis 30 phút). Hợp lệ
+ *   mới mint session BFF mới (id ngẫu nhiên mới, không hồi sinh id cũ)
+ *   và trả Set-Cookie để caller gắn vào response.
+ * - Không cookie SSO / SSO hết hạn/bị đá/Redis lỗi -> null, caller giữ
+ *   nguyên 401/login như cũ.
+ *
+ * Caller: GET /api/auth/session, base-bff dispatch (kèm nhánh parse lỗi
+ * của baseBffPost) và requireOperator (RSC). Route BFF ngoài lib còn gọi
+ * getSession trực tiếp và middleware chặn /api/* khi cookie BFF mất hẳn
+ * là residual ngoài phạm vi dot-2416 (allowed paths chỉ lib + route
+ * session) — các route đó vẫn 401 tới khi một response qua helper này
+ * cấp cookie BFF mới.
+ */
+export interface SessionResolution {
+  operator: OperatorModel;
+  /** Set-Cookie session BFF mới khi vừa adopt từ SSO; null khi dùng session cũ. */
+  adoptedCookieHeader: string | null;
+}
+
+type CookieReader = {
+  cookies?: { get(name: string): { value: string } | undefined };
+};
+
+export async function getOrAdoptSession(
+  req: CookieReader,
+): Promise<SessionResolution | null> {
+  const operator = getSession(req.cookies?.get(SESSION_COOKIE)?.value);
+  if (operator) return { operator, adoptedCookieHeader: null };
+  const ssoToken = req.cookies?.get(SSO_COOKIE)?.value;
+  if (!ssoToken) return null;
+  const ssoOperator = await validateSsoToken(ssoToken);
+  if (!ssoOperator) return null;
+  const session = createSession(ssoOperator);
+  return {
+    operator: ssoOperator,
+    adoptedCookieHeader: sessionCookieHeader(session.id, session.expiresAt),
+  };
+}
+
+/**
+ * Gắn cookie session vào response sau guard: vừa adopt thì Set-Cookie id
+ * mới (Max-Age=1800), dùng session cũ thì refresh Max-Age theo sliding
+ * như dot-2390 (withSessionRefresh, throttle 60 giây). Response 401 của
+ * guard KHÔNG bọc helper này.
+ */
+export function applySessionCookie<T extends { headers: Headers }>(
+  req: CookieReader,
+  resolution: SessionResolution,
+  res: T,
+): T {
+  if (resolution.adoptedCookieHeader) {
+    res.headers.set('Set-Cookie', resolution.adoptedCookieHeader);
+    return res;
+  }
+  return withSessionRefresh(req, res);
+}
