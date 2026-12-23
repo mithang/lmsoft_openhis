@@ -48,7 +48,7 @@ const cases: [string, string, string, string, string][] = [
   ['to-chuc', 'Tên/Mã', 'Views/Organize/Index.cshtml', '/Organize/GetTreeGridJson', 'Organize_GetTreeGridJson'],
   ['to-chuc/khoa-phong', 'Tên/Mã', 'Views/Department/Index.cshtml', '/Department/GetTreeGridJson', 'Department_GetTreeGridJson'],
   ['to-chuc/chuc-vu', 'Tên/Mã', 'Views/Duty/Index.cshtml', '/Duty/GetGridJson', 'Duty_GetGridJson'],
-  ['to-chuc/vai-tro', 'Tên/Mã', 'Views/Role/Index.cshtml', '/Role/GetGridJson', 'Role_GetGridJson'],
+  // dot-2414: vai-tro RoleClient rieng, placeholder Ten/Ma + Role_GetGridJson trong RoleClient.tsx.
   ['to-chuc/menu', 'Tên', 'Views/Module/Index.cshtml', '/Module/GetTreeGridJson', 'Module_GetTreeGridJson'],
   ['tu-dien/loai-tu-dien', 'Tên/Mã', 'Views/ItemsType/Index.cshtml', '/ItemsType/GetTreeGridJson', 'ItemsType_GetTreeGridJson'],
   ['san-pham/don-vi-san-pham', 'Tên', 'Areas/ProductManage/Views/ProductUnit/Index.cshtml', '/ProductManage/ProductUnit/GetUnitGridJson', 'ProductUnit_GetUnitGridJson'],

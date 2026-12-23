@@ -1,0 +1,269 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { friendlyErrorMessage } from '@his-next/i18n';
+import {
+  buildRoleSubmitPayload,
+  permissionTreeFromRows,
+  roleFormFromData,
+  roleRowsFromData,
+  type PermissionNode,
+  type RoleFormValues,
+  type RoleRow,
+} from '@/lib/role-permission';
+import { PermissionTree } from '../vai-tro/PermissionTree';
+
+/**
+ * dot-2414 (review16, P0): trang Phân quyền vai trò thật thay bảng
+ * generic gõ tay roleId. Gốc không có view riêng cho RoleAuthorize —
+ * cây quyền nằm ở bước 2 form vai trò (GetPermissionTree {roleId},
+ * checkstate = quyền đã gán) và lưu qua Role/SubmitForm kèm
+ * permissionIds; trang này cùng contract: chọn vai trò -> cây quyền
+ * hiện tại -> lưu gửi entity vai trò hiện tại (Role_GetFormJson, giữ
+ * nguyên Name/Code/px/zt/Description) + permissionIds đã tích.
+ * Backend xóa SysRoleAuthorize cũ rồi insert lại theo permissionIds
+ * nên cây/form chưa tải thành công thì chặn lưu (fail-closed).
+ */
+
+async function bffJson(res: Response): Promise<unknown> {
+  const json = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    data?: unknown;
+    error?: string;
+  } | null;
+  if (!res.ok || json?.ok !== true)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
+  return json.data;
+}
+
+type LoadState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'loaded'; nodes: PermissionNode[]; values: RoleFormValues };
+
+export function PermissionTreeClient() {
+  const [roles, setRoles] = useState<RoleRow[]>([]);
+  const [rolesTotal, setRolesTotal] = useState(0);
+  const [loadingRoles, setLoadingRoles] = useState(true);
+  const [roleId, setRoleId] = useState('');
+  const [loadState, setLoadState] = useState<LoadState>({ status: 'idle' });
+  const [checked, setChecked] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingRoles(true);
+    fetch('/api/base?action=Role_GetGridJson&page=1&rows=500', {
+      headers: { accept: 'application/json' },
+    })
+      .then(bffJson)
+      .then((data) => {
+        if (cancelled) return;
+        const parsed = roleRowsFromData(data);
+        setRoles(parsed.rows);
+        setRolesTotal(parsed.total);
+      })
+      .catch((e) => {
+        if (!cancelled)
+          setError(friendlyErrorMessage(e, 'Không tải được danh sách vai trò. Vui lòng thử lại.'));
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingRoles(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!roleId) {
+      setLoadState({ status: 'idle' });
+      setChecked([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadState({ status: 'loading' });
+    setChecked([]);
+    const treeQs = new URLSearchParams({
+      action: 'RoleAuthorize_GetPermissionTree',
+      roleId,
+    });
+    const formQs = new URLSearchParams({ action: 'Role_GetFormJson', keyValue: roleId });
+    Promise.all([
+      fetch(`/api/base?${treeQs.toString()}`, { headers: { accept: 'application/json' } }).then(
+        bffJson,
+      ),
+      fetch(`/api/base?${formQs.toString()}`, { headers: { accept: 'application/json' } }).then(
+        bffJson,
+      ),
+    ])
+      .then(([treeData, formData]) => {
+        if (cancelled) return;
+        const tree = permissionTreeFromRows(treeData);
+        const form = roleFormFromData(formData);
+        if (form.id !== roleId) throw new Error('Dữ liệu vai trò không khớp vai trò đã chọn');
+        setChecked(tree.checked);
+        setLoadState({
+          status: 'loaded',
+          nodes: tree.nodes,
+          values: {
+            Name: form.Name,
+            Code: form.Code,
+            px: form.px,
+            zt: form.zt,
+            Description: form.Description,
+          },
+        });
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setChecked([]);
+        setLoadState({
+          status: 'error',
+          message: friendlyErrorMessage(
+            e,
+            'Không tải được cây quyền của vai trò. Chưa lưu được để tránh xóa quyền hiện tại.',
+          ),
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [roleId, reloadTick]);
+
+  async function submit() {
+    if (!roleId || saving) return;
+    // Fail-closed như form vai trò: chưa tải xong cây + entity thì
+    // không gửi Role_SubmitForm (permissionIds rỗng giả = xóa quyền).
+    if (loadState.status !== 'loaded') {
+      setError('Chưa tải xong cây quyền, chưa lưu được để tránh xóa quyền hiện tại.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const payload = buildRoleSubmitPayload(loadState.values, loadState.nodes, checked, roleId);
+      const data = await bffJson(
+        await fetch('/api/base', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({ action: 'Role_SubmitForm', ...payload }),
+        }),
+      );
+      const message =
+        data && typeof data === 'object'
+          ? (data as Record<string, unknown>).message
+          : undefined;
+      setNotice(
+        typeof message === 'string' && message.trim() ? message.trim() : 'Thao tác thành công.',
+      );
+      setReloadTick((t) => t + 1);
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Lưu phân quyền thất bại. Vui lòng thử lại.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div>
+      <p className="mt-1 text-sm text-slate-600">
+        Cây quyền hệ thống (menu hiệu lực) theo vai trò: chọn vai trò, tích các quyền được gán rồi
+        lưu. Lưu sẽ thay toàn bộ quyền của vai trò bằng danh sách đã tích, như biểu mẫu vai trò
+        gốc.
+      </p>
+
+      <label
+        className="mt-4 block text-sm font-medium text-slate-800"
+        htmlFor="permission-role-select"
+      >
+        Vai trò
+      </label>
+      <select
+        id="permission-role-select"
+        value={roleId}
+        disabled={loadingRoles || saving}
+        onChange={(e) => {
+          setRoleId(e.target.value);
+          setNotice('');
+          setError('');
+        }}
+        className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+      >
+        <option value="">==Vui lòng chọn==</option>
+        {roles.map((role) => (
+          <option key={role.Id} value={role.Id}>
+            {role.Name}
+            {role.Code ? ` (${role.Code})` : ''}
+          </option>
+        ))}
+      </select>
+      {rolesTotal > roles.length ? (
+        <p className="mt-2 text-sm text-amber-800">
+          Danh sách vai trò đang hiện {roles.length}/{rolesTotal} mục đầu; vai trò ngoài danh sách
+          này phân quyền tại trang Vai trò.
+        </p>
+      ) : null}
+
+      {error ? (
+        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          {error}
+        </div>
+      ) : null}
+      {notice ? (
+        <div className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+          {notice}
+        </div>
+      ) : null}
+
+      <div className="mt-4">
+        {loadingRoles ? (
+          <p className="text-sm text-slate-600">Đang tải danh sách vai trò…</p>
+        ) : !roleId ? (
+          <p className="text-sm text-slate-600">Vui lòng chọn một bản ghi</p>
+        ) : loadState.status === 'loading' ? (
+          <p className="text-sm text-slate-600">Đang tải cây quyền…</p>
+        ) : loadState.status === 'error' ? (
+          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <p>{loadState.message}</p>
+            <button
+              type="button"
+              onClick={() => setReloadTick((t) => t + 1)}
+              className="mt-2 inline-flex min-h-[40px] items-center rounded-md border border-red-300 px-4 py-2 font-medium hover:bg-red-100"
+            >
+              Tải lại cây quyền
+            </button>
+          </div>
+        ) : loadState.status === 'loaded' ? (
+          <PermissionTree
+            nodes={loadState.nodes}
+            checked={checked}
+            disabled={saving}
+            onChange={setChecked}
+          />
+        ) : null}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => void submit()}
+        disabled={!roleId || saving || loadState.status !== 'loaded'}
+        className="mt-4 inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+      >
+        {saving ? 'Đang lưu…' : 'Lưu phân quyền'}
+      </button>
+      {roleId && loadState.status !== 'loaded' ? (
+        <p className="mt-2 text-sm text-amber-800">
+          Nút lưu chỉ mở khi cây quyền tải thành công, để không xóa quyền hiện tại của vai trò.
+        </p>
+      ) : null}
+    </div>
+  );
+}

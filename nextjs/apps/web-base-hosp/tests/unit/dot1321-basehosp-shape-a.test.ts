@@ -13,12 +13,17 @@ const fieldsOf = (src: string) =>
   [...src.matchAll(/\{ name: '([^']+)'/g)].map((m) => m[1]);
 
 describe('dot-1321 BaseHosp shape A', () => {
-  it('phan-quyen: Node text/value/checkstate/parentId, không Name/Code', () => {
+  it('phan-quyen: Node text/value/checkstate/parentId, không Name/Code (dot-2414 cay quyen rieng)', () => {
     const src = page('to-chuc/phan-quyen');
     // RoleAuthorize_GetPermissionTree trả Node(id, Name->text, Code->value,
     // ParentId->parentId, checkstate=số quyền đã gán); Code của Node = null.
-    expect(fieldsOf(src)).toEqual(['text', 'value', 'checkstate', 'parentId', 'roleId']);
-    expect(src).toContain("idField: 'id'");
+    // dot-2414: PermissionTreeClient + parser lib/role-permission doc dung
+    // shape Node nay, khong con bang generic fields/idField.
+    expect(src).toContain('PermissionTreeClient');
+    expect(src).not.toContain('components/BaseCrudClient');
+    const lib = readFileSync(join(appDir, '../../src/lib/role-permission.ts'), 'utf8');
+    for (const f of ['row.id', 'row.text', 'row.value', 'row.parentId', 'row.checkstate'])
+      expect(lib).toContain(f);
   });
 
   it('thu-vien-chung: cột SysMedicineVO, bỏ Name/Code (dot-1480 thêm field form hideInTable + formAction gốc)', () => {

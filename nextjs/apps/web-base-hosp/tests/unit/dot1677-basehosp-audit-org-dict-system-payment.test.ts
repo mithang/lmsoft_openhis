@@ -63,7 +63,7 @@ const PAGES: Array<[string, string, Col[]]> = [
   // dot-2400: nut-chuc-nang client riêng, cột audit khóa ở dot2400.
   ['to-chuc', 'Views/Organize', COLS4],
   ['to-chuc/ung-dung', 'Areas/Sys/Views/Application', COLS_TIME],
-  ['to-chuc/vai-tro', 'Views/Role', COLS4],
+  // dot-2414: vai-tro RoleClient rieng, cot audit khoa o test dot2414/RoleClient (khong con fields generic).
   ['tu-dien/loai-tu-dien', 'Views/ItemsType', COLS4],
   ['he-thong/cau-hinh-toan-cuc', 'Areas/Sys/Views/SysGlobalConfig', COLS_TIME],
   ['he-thong/dang-ky-truy-cap', 'Areas/AccessManage/Views/Registor', COLS4],
@@ -120,7 +120,7 @@ describe('dot-1677 cot audit to-chuc/tu-dien/he-thong/thanh-toan BaseHosp', () =
     }
   });
 
-  it('FE: 16 trang them dung 1 lan audit hideInForm o cuoi fields, khong trung/thua (dot-2399 tu-van ConsultClient rieng)', () => {
+  it('FE: 15 trang them dung 1 lan audit hideInForm o cuoi fields, khong trung/thua (dot-2399 tu-van ConsultClient rieng)', () => {
     for (const [rel, , cols] of PAGES) {
       const src = page(rel);
       for (const [name, label] of cols) {
