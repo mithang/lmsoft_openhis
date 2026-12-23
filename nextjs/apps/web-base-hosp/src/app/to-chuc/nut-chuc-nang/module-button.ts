@@ -388,8 +388,11 @@ export async function submitButton(
   const mid = requireId(moduleId);
   const invalid = validateButtonForm(values);
   if (invalid) throw new Error(invalid);
-  const payload: Record<string, unknown> = {
-    action: 'ModuleButton_SubmitForm',
+  // dot-2441 (review 40): Ent<T> phía HOSP.API chỉ đọc req.entity
+  // — field phẳng top-level rơi vào Extra và lưu nút luôn Fail
+  // "Dữ liệu gửi lên không được để trống". Bọc entity như
+  // BaseCrudClient; keyValue vẫn top-level (Key(r)).
+  const entity: Record<string, unknown> = {
     ModuleId: mid,
     Name: values.name.trim(),
     Code: values.code.trim(),
@@ -397,7 +400,11 @@ export async function submitButton(
     zt: values.zt ? 'true' : 'false',
     Description: values.description.trim(),
   };
-  if (values.px.trim()) payload.px = Number(values.px.trim());
+  if (values.px.trim()) entity.px = Number(values.px.trim());
+  const payload: Record<string, unknown> = {
+    action: 'ModuleButton_SubmitForm',
+    entity,
+  };
   if (keyValue) payload.keyValue = requireId(keyValue);
   return bffAck(fetchFn, payload);
 }

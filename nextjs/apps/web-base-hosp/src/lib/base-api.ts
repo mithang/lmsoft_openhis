@@ -1488,6 +1488,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // OrganizeId org session/'*') — cùng spec entity form 'row'
   // đã typed dot-2371.
   Role_GetGridJson: RoleFormSchema,
+  // dot-2441 (review 40, A112): lưới nút chức năng trả
+  // List<SysModuleButtonVO> mảng trần (entity + IsOpenToOrg bit,
+  // SysModuleDmnService.GetMenuButtonListByTopOrg) — cùng spec
+  // entity form 'row' đã typed dot-2371, passthrough IsOpenToOrg.
+  ModuleButton_GetGridJson: ModuleButtonFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<

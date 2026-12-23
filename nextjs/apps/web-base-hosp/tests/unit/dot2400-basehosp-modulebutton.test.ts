@@ -211,12 +211,17 @@ describe('dot2400 gọi BFF đúng contract gốc', () => {
     const f = mockFetch({ message: 'Thao tác thành công.' });
     const values = { name: 'Thêm', code: 'add', urlAddress: '/a', px: '2', zt: false, description: '' };
     await submitButton(f, 'mod-2', null, values);
+    // dot-2441 (review 40): Ent<T> HOSP.API chỉ đọc req.entity —
+    // payload phẳng cũ lưu nút luôn Fail upstream; nay bọc entity.
     expect(JSON.parse(String(f.mock.calls[0][1].body))).toEqual({
-      action: 'ModuleButton_SubmitForm', ModuleId: 'mod-2', Name: 'Thêm', Code: 'add',
-      UrlAddress: '/a', px: 2, zt: 'false', Description: '',
+      action: 'ModuleButton_SubmitForm',
+      entity: {
+        ModuleId: 'mod-2', Name: 'Thêm', Code: 'add',
+        UrlAddress: '/a', px: 2, zt: 'false', Description: '',
+      },
     });
     await submitButton(f, 'mod-2', 'btn-1', values);
-    expect(JSON.parse(String(f.mock.calls[1][1].body))).toMatchObject({ keyValue: 'btn-1', ModuleId: 'mod-2' });
+    expect(JSON.parse(String(f.mock.calls[1][1].body))).toMatchObject({ keyValue: 'btn-1', entity: { ModuleId: 'mod-2' } });
     await expect(submitButton(mockFetch({}), 'mod-2', null, values)).rejects.toThrow('chưa xác nhận');
     await expect(submitButton(mockFetch({ message: 'x' }), '', null, values)).rejects.toThrow('Vui lòng chọn một bản ghi');
   });
