@@ -23,11 +23,15 @@ import type { OperatorModel } from '@his-next/shared-types';
  *   Ghi chú cũ "cần GetUserInfo (JWT), BLOCKED-JWT" là sai — đã đính chính
  *   trong vòng này (như dot-87..94).
  * - Production: phải dùng store bền (Redis) + cookie Secure + HTTPS; in-memory
- *   chỉ đủ cho app mẫu Phase 0 trên 1 instance. Residual X-06 (dot-2390):
- *   restart/deploy vẫn mất session BFF in-memory; phiên SSO còn sống thì
- *   middleware tự adopt lại khi điều hướng page, login trực tiếp thì phải
- *   đăng nhập lại. Store bền cần đổi getSession sang async/toàn bộ caller
- *   hoặc kiến trúc session mới — ngoài phạm vi dot-2390, không tự tạo auth mới.
+ *   chỉ đủ cho app mẫu Phase 0 trên 1 instance. Residual X-06 (dot-2390,
+ *   thu hẹp ở dot-2416): restart/deploy vẫn mất session BFF in-memory,
+ *   nhưng phiên SSO còn sống thì BFF tự adopt lại qua getOrAdoptSession
+ *   (src/lib/session-adopt.ts) ở GET /api/auth/session, base-bff dispatch
+ *   và requireOperator, ngoài đường middleware rewrite sso-adopt khi
+ *   điều hướng page mà cookie BFF đã mất. Login trực tiếp (không phiên
+ *   SSO) thì vẫn phải đăng nhập lại. Store bền cần đổi getSession sang
+ *   async/toàn bộ caller hoặc kiến trúc session mới — ngoài phạm vi
+ *   dot-2416, không tự tạo auth mới.
  */
 import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
@@ -49,9 +53,23 @@ interface SessionRecord {
 }
 const store = new Map<string, SessionRecord>();
 
+/**
+ * dot-2416: adopt từ SSO có thể mint session mà cookie không tới được
+ * browser ngay (RSC requireOperator không Set-Cookie khi render; client
+ * API không lưu cookie) — các record mồ côi đó không ai chạm tới để
+ * getSession xóa. Khi store lớn, createSession quét xóa record đã hết
+ * hạn để Map in-memory không phình vô hạn; record còn sống giữ nguyên.
+ */
+const SESSION_STORE_PRUNE_THRESHOLD = 1000;
+
 export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
   const id = randomUUID();
   const now = Date.now();
+  if (store.size >= SESSION_STORE_PRUNE_THRESHOLD) {
+    for (const [key, rec] of store) {
+      if (rec.expiresAt < now) store.delete(key);
+    }
+  }
   const expiresAt = now + SESSION_TTL_MS;
   store.set(id, { operator, expiresAt, cookieIssuedAt: now });
   return { id, expiresAt };

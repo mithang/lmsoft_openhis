@@ -90,7 +90,9 @@ describe('dot516 quét tĩnh mọi BFF route', () => {
 
   it('mọi route không miễn trừ đều có session guard + đường 401', () => {
     const guardRe =
-      /(getSession|getCatalogOperator|getUsersOperator|getStaffOperator|baseContextFromSession)\(|baseBff(Get|Post)/;
+      // dot-2416: getOrAdoptSession là guard tương đương getSession
+      // (BFF sống hoặc adopt từ SSO còn sống, SSO chết vẫn 401).
+      /(getSession|getOrAdoptSession|getCatalogOperator|getUsersOperator|getStaffOperator|baseContextFromSession)\(|baseBff(Get|Post)/;
     for (const route of routes) {
       if (EXEMPT.has(route)) continue;
       const src = readFileSync(join(apiRoot, route), 'utf8');
@@ -105,7 +107,7 @@ describe('dot516 quét tĩnh mọi BFF route', () => {
 
   it('guard đứng trước mọi parse tham số/body/params trong từng route', () => {
     const guardRe =
-      /(getSession|getCatalogOperator|getUsersOperator|getStaffOperator|baseContextFromSession)\(|baseBff(Get|Post)/;
+      /(getSession|getOrAdoptSession|getCatalogOperator|getUsersOperator|getStaffOperator|baseContextFromSession)\(|baseBff(Get|Post)/;
     const parseRe =
       /req\.json\(|searchParams|await params|safeParse\(|parsePageParams\(|parseDictionaryQuery\(/;
     for (const route of routes) {

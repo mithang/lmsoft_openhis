@@ -5,7 +5,8 @@ import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './ba
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
-import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
+import { getSession, SESSION_COOKIE } from './session';
+import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -16,17 +17,26 @@ import { getSession, SESSION_COOKIE, withSessionRefresh } from './session';
  * fail-closed, bỏ fallback org demo cứng (xem lib/org-scope.ts).
  * dot-2405 (D2/X-07): 5 action ghi ModuleButton chỉ root như view gốc
  * (xem lib/authority.ts), user thường gọi thẳng BFF bị 403.
+ * dot-2416: guard qua getOrAdoptSession — session BFF hết hạn nhưng
+ * cookie SSO còn sống thì adopt lại từ Redis + Set-Cookie session mới
+ * trên response, SSO chết/thiếu vẫn 401 (xem lib/session-adopt.ts).
  */
 
-export function baseContextFromSession(req: NextRequest): BaseCallContext | null {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) return null;
+export function baseContextFromOperator(
+  operator: Parameters<typeof identityFromOperator>[0],
+): BaseCallContext | null {
   const organizeId = sessionOrganizeId(operator);
   if (!organizeId) return null;
   return {
     identity: identityFromOperator(operator),
     organizeId,
   };
+}
+
+export function baseContextFromSession(req: NextRequest): BaseCallContext | null {
+  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!operator) return null;
+  return baseContextFromOperator(operator);
 }
 
 export function baseResultCount(data: unknown): number {
@@ -133,14 +143,18 @@ async function dispatch(
   action: string,
   rawInput: Record<string, unknown>,
 ): Promise<NextResponse> {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  // dot-2416: BFF hết hạn + SSO còn sống -> adopt lại (Set-Cookie mới
+  // gắn qua applySessionCookie ở mọi response sau guard); SSO
+  // chết/thiếu -> 401 trần như cũ.
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
-  const ctx = baseContextFromSession(req);
+  const operator = resolution.operator;
+  const ctx = baseContextFromOperator(operator);
   if (!ctx) {
     // dot-2405 D3: đã login nhưng thiếu cơ sở -> 403, không org demo.
-    return withSessionRefresh(req, organizeIdMissingResponse());
+    return applySessionCookie(req, resolution, organizeIdMissingResponse());
   }
   // dot-522 (carry C1 dot-516): chỉ own-property mới là action hợp lệ —
   // `allowlist[action]` trần lấy thuộc tính kế thừa (constructor/toString/
@@ -148,10 +162,12 @@ async function dispatch(
   // upstream kèm token dịch vụ + identity session.
   const kind = Object.hasOwn(allowlist, action) ? allowlist[action] : undefined;
   if (!kind) {
-    // dot-2390 (D1): response sau guard refresh Max-Age cookie theo sliding
-    // server (throttle 60s trong session.ts); 401 ở trên trả trần.
-    return withSessionRefresh(
+    // dot-2390 (D1) + dot-2416: response sau guard gắn cookie session
+    // (refresh Max-Age theo sliding, throttle 60s, hoặc Set-Cookie id mới
+    // khi vừa adopt từ SSO); 401 ở trên trả trần.
+    return applySessionCookie(
       req,
+      resolution,
       NextResponse.json(
         { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
         { status: 403 },
@@ -166,8 +182,9 @@ async function dispatch(
     try {
       isRoot = await resolveRootAuthority(operator);
     } catch (e) {
-      return withSessionRefresh(
+      return applySessionCookie(
         req,
+        resolution,
         NextResponse.json(
           {
             ok: false,
@@ -179,8 +196,9 @@ async function dispatch(
       );
     }
     if (!isRoot) {
-      return withSessionRefresh(
+      return applySessionCookie(
         req,
+        resolution,
         NextResponse.json(
           {
             ok: false,
@@ -201,8 +219,9 @@ async function dispatch(
     if (action === 'User_SubmitPersonalPassword') {
       const invalid = validatePersonalPasswordValue(payload.newpwd);
       if (invalid) {
-        return withSessionRefresh(
+        return applySessionCookie(
           req,
+          resolution,
           NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
         );
       }
@@ -235,8 +254,9 @@ async function dispatch(
         );
         const childIds = childOrgIdsFromRows(childRows);
         if (!childIds || !childIds.has(scopeOrganizeId)) {
-          return withSessionRefresh(
+          return applySessionCookie(
             req,
+            resolution,
             NextResponse.json(
               {
                 ok: false,
@@ -252,13 +272,15 @@ async function dispatch(
       }
     }
     const data = await callBase(action, payload, callCtx, kind);
-    return withSessionRefresh(
+    return applySessionCookie(
       req,
+      resolution,
       NextResponse.json({ ok: true, data, count: baseResultCount(data) }),
     );
   } catch (e) {
-    return withSessionRefresh(
+    return applySessionCookie(
       req,
+      resolution,
       NextResponse.json(
         { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
         { status: 502 },
@@ -278,16 +300,20 @@ export async function baseBffPost(req: NextRequest): Promise<NextResponse> {
   try {
     body = await req.json();
   } catch {
-    if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
+    // dot-2416: guard adopt như dispatch — BFF hết hạn + SSO sống thì
+    // 400 kèm Set-Cookie session mới, không văng 401.
+    const resolution = await getOrAdoptSession(req);
+    if (!resolution) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 }));
+    return applySessionCookie(req, resolution, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên không đúng định dạng)' }, { status: 400 }));
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
+    const resolution = await getOrAdoptSession(req);
+    if (!resolution) {
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
-    return withSessionRefresh(req, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 }));
+    return applySessionCookie(req, resolution, NextResponse.json({ ok: false, error: 'Tham số không hợp lệ (dữ liệu gửi lên phải là đối tượng)' }, { status: 400 }));
   }
   const { action, ...rest } = body as Record<string, unknown>;
   return dispatch(req, BASE_WRITE_ACTIONS, typeof action === 'string' ? action : '', rest);
