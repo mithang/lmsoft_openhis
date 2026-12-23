@@ -352,7 +352,7 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
 });
 
 describe('dot-1329 cấm cấu hình toàn app', () => {
-  it('58 config: không hideInForm+required/createOnly/submitAs/password, hide-both không còn ngoại lệ, không bảng 0 cột', () => {
+  it('54 config: không hideInForm+required/createOnly/submitAs/password, hide-both không còn ngoại lệ, không bảng 0 cột', () => {
     const configs = allCrudConfigs();
     // dot-1456: khóa exact tổng config thật = 56 page inline + 1 config
     // tu-dien trong components/ItemsDataByType.tsx (dot-1441). Thiếu/thừa
@@ -361,8 +361,12 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
     // dot-1477: +4 config tab thu vien chung (sfdl/hc/sfxm/yzpc) trong
     // components/CommonLibraryTabs.tsx = 61 config / 58 file (config yp
     // van inline o page thu-vien-chung, quet qua <CommonLibraryTabs>).
-    expect(configs.length).toBe(58); // dot-2404: -1 nut-chuc-nang generic dot-2400 chua cap nhat count (dot-2401: 59)
-    expect(crudSourceFiles().length).toBe(54); // dot-2404: -1 file nut-chuc-nang dot-2400 (dot-2401: 55)
+    // dot-2417 review18: 58/54 cu stale tu dot-2414 (vai-tro +
+    // phan-quyen bo generic, -2) va dot-2415 (loai-khang-sinh
+    // master-detail rieng, -1) chua cap nhat count; dot-2417 bo
+    // CRUD trung chon-co-so (-1) => 54 config / 50 file.
+    expect(configs.length).toBe(54);
+    expect(crudSourceFiles().length).toBe(50);
     // Config tu-dien phải nằm trong tập quét và đủ 8 field (dot-1803
     // thêm AllowEdit cột-only "Cho phép sửa" như lưới ItemsData gốc
     // sau Code; Name/Code/ItemId required, ParentId/Description/px/zt).
