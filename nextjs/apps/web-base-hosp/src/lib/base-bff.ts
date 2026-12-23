@@ -6,6 +6,7 @@ import { callBase, identityFromOperator, type BaseCallContext } from './base-api
 import { validateOpenMedicineSubmit } from './open-medicine';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
+import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
 import { getSession, SESSION_COOKIE } from './session';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 
@@ -237,6 +238,20 @@ async function dispatch(
     // Ép required + px/zt phía server, trim mã trước upstream.
     if (action === 'PharmacyDepartment_OpenMedicineSubmitForm') {
       const invalid = validateOpenMedicineSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2428 (review 28, Tier A Khoa dược A131): form gốc bắt
+    // buộc tên/mã/mã khoa/cấp/mzzybz/mã đầu chữ nhưng API không
+    // Require — gọi thẳng /api/base tạo xt_yfbm mồ côi/xóa tên mã
+    // cũ/enum-cờ lạ lặng lẽ. Ép required + enum + cờ phía server.
+    if (action === 'PharmacyDepartment_SubmitForm') {
+      const invalid = validatePharmacyDepartmentSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
