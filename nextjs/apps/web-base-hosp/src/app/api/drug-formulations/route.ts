@@ -1,17 +1,21 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDrugFormulationUsageList } from '@/lib/baseapi';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /** GET /api/drug-formulations — dạng bào chế ↔ cách dùng, dữ liệu thật từ BaseAPI. */
 export async function GET(req: NextRequest) {
-  if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
+  // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
+  // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
+  // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   try {
     const all = await getDrugFormulationUsageList();
-    return NextResponse.json({ ok: true, data: all });
+    return applySessionCookie(req, resolution, NextResponse.json({ ok: true, data: all }));
   } catch (e) {
-    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });
+    return applySessionCookie(req, resolution, NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 }));
   }
 }

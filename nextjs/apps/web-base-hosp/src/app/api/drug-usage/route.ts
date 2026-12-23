@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMediUsageList } from '@/lib/baseapi';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { intParamOf, optionalIntParamOf } from '@/lib/int-param';
 
 /**
@@ -10,7 +10,11 @@ import { intParamOf, optionalIntParamOf } from '@/lib/int-param';
  * (ghi rõ trong response: `pagedByBff: true`).
  */
 export async function GET(req: NextRequest) {
-  if (!getSession(req.cookies.get(SESSION_COOKIE)?.value)) {
+  // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
+  // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
+  // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const sp = req.nextUrl.searchParams;
@@ -25,8 +29,8 @@ export async function GET(req: NextRequest) {
       : all;
     const total = filtered.length;
     const pageRows = filtered.slice((page - 1) * rows, page * rows);
-    return NextResponse.json({ ok: true, pagedByBff: true, data: { rows: pageRows, total, page, records: total } });
+    return applySessionCookie(req, resolution, NextResponse.json({ ok: true, pagedByBff: true, data: { rows: pageRows, total, page, records: total } }));
   } catch (e) {
-    return NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 });
+    return applySessionCookie(req, resolution, NextResponse.json({ ok: false, error: friendlyErrorMessage(e, 'Lỗi máy chủ') }, { status: 502 }));
   }
 }

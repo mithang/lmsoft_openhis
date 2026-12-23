@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { getDepartList, getMenuList, getOrgList, getRegAppList, getSysUserPage } from '@/lib/baseapi';
-import { getSession, SESSION_COOKIE } from '@/lib/session';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /**
  * GET /api/connection-status — probe LIVE từng endpoint cần JWT của BaseAPI.
@@ -12,10 +12,14 @@ import { getSession, SESSION_COOKIE } from '@/lib/session';
 // dot-2017: probe không còn nằm trong catalog chặn (lib/blocked đã prune)
 // nhưng contract response giữ nguyên: unlock inline theo từng probe ở defs.
 export async function GET(req: NextRequest) {
-  const operator = getSession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!operator) {
+  // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
+  // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
+  // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
+  const operator = resolution.operator;
   const probes = await Promise.allSettled([
     getOrgList(operator),
     getDepartList(operator),
@@ -40,5 +44,5 @@ export async function GET(req: NextRequest) {
     const reason = r?.status === 'rejected' ? friendlyErrorMessage(r.reason, 'Không rõ lỗi') : 'Không rõ lỗi';
     return { ...d, reachable: false, blocked: true, detail: reason, unlock: d.unlock };
   });
-  return NextResponse.json({ ok: true, data: results });
+  return applySessionCookie(req, resolution, NextResponse.json({ ok: true, data: results }));
 }
