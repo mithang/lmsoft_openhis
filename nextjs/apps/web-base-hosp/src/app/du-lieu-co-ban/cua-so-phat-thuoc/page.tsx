@@ -9,13 +9,15 @@ export const dynamic = 'force-dynamic';
  * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
  * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
  * thì không hiện (xem note trên trang nếu có).
+ * dot-2421 review21: nhãn Tên/Mã + zt Hiệu lực đúng
+ * PharmacyWindow Form/Index gốc (trước Tên cửa sổ/Mã cửa sổ/Trạng thái).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Cửa sổ phát thuốc</h1>
-      <BaseCrudClient config={{ title: "Cửa sổ phát thuốc", keywordPlaceholder: 'Tên/Mã', description: "Cửa sổ phát thuốc: danh mục cửa sổ phát thuốc theo khoa dược. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'PharmacyWindow_GetWindowsInformation', idField: 'yfckId', fields: [{ name: 'yfckmc', label: 'Tên cửa sổ' , required: true}, { name: 'yfckCode', label: 'Mã cửa sổ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'PharmacyWindow_GetFormJson', submitAction: 'PharmacyWindow_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Cửa sổ phát thuốc", keywordPlaceholder: 'Tên/Mã', description: "Cửa sổ phát thuốc: danh mục cửa sổ phát thuốc theo khoa dược. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'PharmacyWindow_GetWindowsInformation', idField: 'yfckId', fields: [{ name: 'yfckmc', label: 'Tên' , required: true}, { name: 'yfckCode', label: 'Mã' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'PharmacyWindow_GetFormJson', submitAction: 'PharmacyWindow_SubmitForm' }} />
     </Shell>
   );
 }

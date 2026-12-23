@@ -175,9 +175,9 @@ describe('dot-1579 select labels yjbmjb/zbz/rel_lxcode/qxjb/Target/Gender BaseHo
     expect(formatCellValue(true, 'Gender')).toBe('Có');
   });
 
-  it('trang bang: field options dung goc, khong hideInTable', () => {
+  it('trang bang: field options dung goc (dot-2421 supersede: yjbmjb hideInTable vi Index goc khong cot, chi Form)', () => {
     expect(page('du-lieu-co-ban/khoa-duoc')).toContain(
-      "{ name: 'yjbmjb', label: 'Cấp khoa dược', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Khoa dược cấp 1' }, { value: '2', label: 'Khoa dược cấp 2' }] }",
+      "{ name: 'yjbmjb', label: 'Cấp khoa dược', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Khoa dược cấp 1' }, { value: '2', label: 'Khoa dược cấp 2' }] }",
     );
     const zbzField =
       "{ name: 'zbz', label: 'Cờ tuần', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'Có' }, { value: '0', label: 'Không' }] }";
