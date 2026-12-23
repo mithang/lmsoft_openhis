@@ -7,6 +7,7 @@ import {
   validateModuleButtonSubmit,
   validateModuleSubmit,
 } from './module-submit';
+import { validateDepartmentSubmit } from './department-submit';
 import { validateOpenMedicineSubmit } from './open-medicine';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
@@ -427,6 +428,22 @@ async function dispatch(
         action === 'Module_SubmitForm'
           ? validateModuleSubmit(payload)
           : validateModuleButtonSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2442 (review 41, Department A059 + A380–A382 batch view
+    // thật): form gốc bắt buộc Tên/Mã/Mã đầu chữ/Cờ ngoại trú-nội
+    // trú nhưng API không Require trường nào, mzzybz byte thiếu =
+    // 0 "Chung" lặng lẽ — gọi thẳng /api/base tạo khoa không
+    // tên/mã, sửa explicit rỗng xóa Name/Code/py cũ, enum/cờ lạ
+    // lưu nguyên/thành 0. Ép required/enum/cờ/px/ParentId server.
+    if (action === 'Department_SubmitForm') {
+      const invalid = validateDepartmentSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
