@@ -20,6 +20,11 @@
  *   checkstate=Count Sys_StaffConsult), submit UpdateStaffConsult
  *   {zsCode: csv} — service gốc xóa dòng cũ zt=1 đầu tiên rồi chèn 1
  *   dòng zsCode=csv (giữ nguyên semantics, không tự chuẩn hóa).
+ * - Lưới gốc có DDL cơ sở (_OrganizeIdDDLToolbarSearchView ->
+ *   Organize/GetChildTreeSelectJson, cây con của org quyền; admin
+ *   = Top_OrganizeId) và GetGridJson lọc theo OrganizeId đã chọn
+ *   (dot-2412): panel chọn cơ sở tương tự, BFF chỉ cho
+ *   Staff_GetGridJson đọc org thuộc cây con của org phiên.
  * HOSP.API BaseController Duty_GetDutyList + Staff_GetWardInfo/
  * UpdateStaffWard/GetConsultInfo/UpdateStaffConsult/UpdateStaffDuty
  * và allowlist BFF /api/base đã có; file này là logic thuần + gọi BFF
@@ -284,9 +289,64 @@ async function bffData(
   return json.data;
 }
 
+export interface OrganizeOption {
+  id: string;
+  name: string;
+  /** '' = gốc cây (org quyền của phiên, mặc định DDL gốc). */
+  parentId: string;
+}
+
+/**
+ * Node Organize_GetChildTreeSelectJson {id,text,parentId} -> option
+ * chọn cơ sở như DDL gốc Staff/Index. Gốc cây parentId null (API
+ * đặt null cho node org quyền), node con parentId = Id cha.
+ * Fail-closed: không mảng, dòng thiếu id/text, parentId không
+ * chuỗi/null đều ném — hiện thiếu cơ sở giả sẽ giấu nhân viên của
+ * cơ sở bị thiếu. Trùng Id giữ dòng đầu. Mảng rỗng hợp lệ (org
+ * quyền không còn hiệu lực) — UI giữ phạm vi phiên.
+ */
+export function organizeOptionsFromRows(data: unknown): OrganizeOption[] {
+  if (!Array.isArray(data)) throw new Error(MALFORMED);
+  const options: OrganizeOption[] = [];
+  const seen = new Set<string>();
+  for (const row of data) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) {
+      throw new Error(MALFORMED);
+    }
+    const r = row as Record<string, unknown>;
+    const id = identityText(r.id);
+    const name = identityText(r.text);
+    if (!id || !name) throw new Error(MALFORMED);
+    if (r.parentId != null && typeof r.parentId !== 'string') {
+      throw new Error(MALFORMED);
+    }
+    if (seen.has(id)) continue;
+    seen.add(id);
+    options.push({ id, name, parentId: identityText(r.parentId) });
+  }
+  return options;
+}
+
+/** Mặc định DDL gốc: gốc cây (org quyền); không có gốc -> dòng đầu. */
+export function defaultOrganizeId(options: OrganizeOption[]): string {
+  return (options.find((o) => !o.parentId) ?? options[0])?.id ?? '';
+}
+
+export async function fetchOrganizeOptions(
+  fetchFn: StaffRelationsFetch,
+): Promise<OrganizeOption[]> {
+  const data = await bffData(
+    fetchFn,
+    '/api/base?action=Organize_GetChildTreeSelectJson',
+    { headers: { accept: 'application/json' } },
+  );
+  return organizeOptionsFromRows(data);
+}
+
 export async function fetchStaffOptions(
   fetchFn: StaffRelationsFetch,
   keyword = '',
+  organizeId = '',
 ): Promise<{ options: StaffOption[]; records: number }> {
   const qs = new URLSearchParams({
     action: 'Staff_GetGridJson',
@@ -295,6 +355,11 @@ export async function fetchStaffOptions(
   });
   const kw = keyword.trim();
   if (kw) qs.set('keyword', kw);
+  // Cơ sở đã chọn ở DDL như OrganizeId gốc; BFF validate thuộc cây
+  // con của org phiên rồi mới đổi envelope (marker scopeOrganizeId
+  // không lên upstream, client không khai thẳng OrganizeId).
+  const org = organizeId.trim();
+  if (org) qs.set('scopeOrganizeId', org);
   const data = await bffData(fetchFn, `/api/base?${qs.toString()}`, {
     headers: { accept: 'application/json' },
   });

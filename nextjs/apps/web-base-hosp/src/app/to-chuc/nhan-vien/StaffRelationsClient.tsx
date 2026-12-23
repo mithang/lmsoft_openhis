@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  defaultOrganizeId,
+  fetchOrganizeOptions,
   fetchRelation,
   fetchStaffOptions,
   needsClearConfirm,
   RELATION_SPECS,
   saveRelation,
+  type OrganizeOption,
   type RelationKind,
   type RelationOption,
   type StaffOption,
@@ -25,6 +28,13 @@ import {
  * xóa hết liên kết như gốc (có hỏi xác nhận). Chưa nạp thành công /
  * nạp lỗi / danh sách rỗng (gốc trả [] cả khi nhân viên sai lẫn khi
  * chưa có dữ liệu hiệu lực) thì khóa nút lưu, không lưu mù.
+ * dot-2412: thêm chọn Cơ sở như DDL gốc Staff/Index
+ * (_OrganizeIdDDLToolbarSearchView, cây con của org quyền) vì
+ * lưới gốc lọc nhân viên theo OrganizeId đã chọn — thiếu DDL thì
+ * select khóa ở org phiên (top) và thiếu nhân viên cơ sở con.
+ * Select/input w-full max-w-full min-w-0 trong khung flex
+ * min-w-0, không để bề rộng nội tại theo option dài nhất tràn
+ * ngang mobile (overflow 26px verify389).
  */
 
 const browserFetch: StaffRelationsFetch = (input, init) => fetch(input, init);
@@ -226,13 +236,16 @@ export function StaffRelationsClient() {
   const [listError, setListError] = useState('');
   const [keyword, setKeyword] = useState('');
   const [staffId, setStaffId] = useState('');
+  const [orgList, setOrgList] = useState<OrganizeOption[] | null>(null);
+  const [organizeId, setOrganizeId] = useState('');
+  const [orgError, setOrgError] = useState('');
   const requestRef = useRef(0);
 
-  const loadStaff = useCallback(async (kw: string) => {
+  const loadStaff = useCallback(async (kw: string, orgId: string) => {
     const token = ++requestRef.current;
     setListError('');
     try {
-      const data = await fetchStaffOptions(browserFetch, kw);
+      const data = await fetchStaffOptions(browserFetch, kw, orgId);
       if (requestRef.current !== token) return;
       setStaffList(data.options);
       setRecords(data.records);
@@ -247,7 +260,28 @@ export function StaffRelationsClient() {
   }, []);
 
   useEffect(() => {
-    void loadStaff('');
+    let cancelled = false;
+    void (async () => {
+      // DDL cơ sở gốc nạp trước, mặc định gốc cây (org quyền);
+      // nạp lỗi thì vẫn hiện nhân viên phạm vi phiên kèm lỗi
+      // tường minh, không giấu việc chưa chọn được cơ sở con.
+      let defaultOrg = '';
+      try {
+        const orgs = await fetchOrganizeOptions(browserFetch);
+        if (cancelled) return;
+        setOrgList(orgs);
+        defaultOrg = defaultOrganizeId(orgs);
+        setOrganizeId(defaultOrg);
+      } catch (e) {
+        if (cancelled) return;
+        setOrgList([]);
+        setOrgError(errText(e));
+      }
+      if (!cancelled) void loadStaff('', defaultOrg);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [loadStaff]);
 
   const staff = (staffList ?? []).find((s) => s.id === staffId) ?? null;
@@ -267,7 +301,39 @@ export function StaffRelationsClient() {
       </p>
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <div>
+        <div className="min-w-0 flex-1 basis-64 max-w-full">
+          <label
+            htmlFor="staff-relations-organize"
+            className="text-sm font-medium text-slate-700"
+          >
+            Cơ sở
+          </label>
+          <select
+            id="staff-relations-organize"
+            data-testid="staff-relations-organize"
+            value={organizeId}
+            disabled={orgList === null || orgList.length === 0}
+            onChange={(e) => {
+              setOrganizeId(e.target.value);
+              setStaffId('');
+              void loadStaff(keyword, e.target.value);
+            }}
+            className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+          >
+            {orgList === null ? (
+              <option value="">Đang tải danh sách cơ sở…</option>
+            ) : orgList.length === 0 ? (
+              <option value="">Cơ sở của phiên đăng nhập</option>
+            ) : (
+              orgList.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.parentId ? `— ${o.name}` : o.name}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+        <div className="min-w-0 flex-1 basis-48 max-w-full sm:max-w-64">
           <label
             htmlFor="staff-relations-keyword"
             className="text-sm font-medium text-slate-700"
@@ -279,20 +345,20 @@ export function StaffRelationsClient() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') void loadStaff(keyword);
+              if (e.key === 'Enter') void loadStaff(keyword, organizeId);
             }}
             placeholder="Mã / họ tên"
-            className="mt-1 block min-w-48 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+            className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
           />
         </div>
         <button
           type="button"
-          onClick={() => void loadStaff(keyword)}
+          onClick={() => void loadStaff(keyword, organizeId)}
           className="rounded-md bg-slate-700 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
         >
           Tìm kiếm
         </button>
-        <div>
+        <div className="min-w-0 flex-1 basis-64 max-w-full">
           <label
             htmlFor="staff-relations-staff"
             className="text-sm font-medium text-slate-700"
@@ -305,7 +371,7 @@ export function StaffRelationsClient() {
             value={staffId}
             disabled={staffList === null}
             onChange={(e) => setStaffId(e.target.value)}
-            className="mt-1 block min-w-64 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+            className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
           >
             <option value="">Vui lòng chọn một bản ghi</option>
             {(staffList ?? []).map((s) => (
@@ -329,6 +395,13 @@ export function StaffRelationsClient() {
         </p>
       ) : null}
 
+      {orgError ? (
+        <p className="mt-2 text-sm text-amber-800">
+          Không tải được danh sách cơ sở ({orgError}) — danh sách nhân viên
+          đang theo cơ sở của phiên đăng nhập.
+        </p>
+      ) : null}
+
       {listError ? (
         <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
           <p className="text-sm text-red-700">
@@ -336,7 +409,7 @@ export function StaffRelationsClient() {
           </p>
           <button
             type="button"
-            onClick={() => void loadStaff(keyword)}
+            onClick={() => void loadStaff(keyword, organizeId)}
             className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
           >
             Tải lại

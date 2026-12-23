@@ -81,6 +81,35 @@ export const COMMON_LIBRARY_OPTIONS_ACTIONS = new Set([
   'SysMedicalRecordChargeCategory_GetListSelectJson',
 ]);
 
+/**
+ * dot-2412 (residual verify389 staff select thiếu): lưới nhân viên
+ * gốc Staff/Index có DDL cơ sở (_OrganizeIdDDLToolbarSearchView ->
+ * Organize/GetChildTreeSelectJson, cây con của org quyền; admin =
+ * Top_OrganizeId theo GetAuthOrganizeId) và GetGridJson lọc theo
+ * OrganizeId đã chọn, trong khi HOSP.API Staff_GetGridJson lấy
+ * Org(r) từ envelope nên Next khóa cứng ở org phiên (top) — chỉ
+ * thấy nhân viên thuộc org top. Marker scopeOrganizeId chỉ mở
+ * quyền ĐỌC lưới nhân viên của org thuộc cây con của org phiên
+ * (validate bằng chính Organize_GetChildTreeSelectJson upstream
+ * như nguồn DDL gốc, chặt hơn gốc vốn tin param OrganizeId);
+ * marker luôn bị bỏ khỏi payload, action khác kèm marker vẫn org
+ * phiên, ghi quan hệ nhân viên không đổi phạm vi.
+ */
+export const ORG_SCOPE_READ_ACTIONS = new Set(['Staff_GetGridJson']);
+
+/** Id các node cây con hợp lệ; payload lệch dạng -> null (fail-closed). */
+export function childOrgIdsFromRows(data: unknown): Set<string> | null {
+  if (!Array.isArray(data)) return null;
+  const ids = new Set<string>();
+  for (const row of data) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+    const id = (row as Record<string, unknown>).id;
+    if (typeof id !== 'string' || !id.trim()) return null;
+    ids.add(id.trim());
+  }
+  return ids;
+}
+
 export function withBaseOrgScope(
   action: string,
   payload: Record<string, unknown>,
@@ -189,7 +218,40 @@ async function dispatch(
         payload[k] = Number.isFinite(n) && n > 0 ? Math.trunc(n) : k === 'page' ? 1 : 20;
       }
     }
-    const data = await callBase(action, payload, ctx, kind);
+    // dot-2412: marker chọn cơ sở của lưới nhân viên (xem
+    // ORG_SCOPE_READ_ACTIONS) — luôn bỏ khỏi payload upstream;
+    // chỉ đổi envelope khi org đích thuộc cây con của org phiên.
+    let callCtx = ctx;
+    const scopeRaw = payload.scopeOrganizeId;
+    delete payload.scopeOrganizeId;
+    if (typeof scopeRaw === 'string' && scopeRaw.trim()) {
+      const scopeOrganizeId = scopeRaw.trim();
+      if (ORG_SCOPE_READ_ACTIONS.has(action) && scopeOrganizeId !== ctx.organizeId) {
+        const childRows = await callBase(
+          'Organize_GetChildTreeSelectJson',
+          {},
+          ctx,
+          'rows',
+        );
+        const childIds = childOrgIdsFromRows(childRows);
+        if (!childIds || !childIds.has(scopeOrganizeId)) {
+          return withSessionRefresh(
+            req,
+            NextResponse.json(
+              {
+                ok: false,
+                kind: 'ORG_SCOPE_FORBIDDEN',
+                error:
+                  'Cơ sở đã chọn không thuộc phạm vi tổ chức của phiên đăng nhập.',
+              },
+              { status: 403 },
+            ),
+          );
+        }
+        callCtx = { ...ctx, organizeId: scopeOrganizeId };
+      }
+    }
+    const data = await callBase(action, payload, callCtx, kind);
     return withSessionRefresh(
       req,
       NextResponse.json({ ok: true, data, count: baseResultCount(data) }),
