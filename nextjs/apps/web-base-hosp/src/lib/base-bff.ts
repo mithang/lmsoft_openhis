@@ -11,6 +11,7 @@ import { validatePharmacyWindowSubmit } from './pharmacy-window';
 import { validateRehabChargeClassificationSubmit } from './rehab-charge-classification';
 import { getSession, SESSION_COOKIE } from './session';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
+import { validateSysMedicineFormulationSubmit } from './sys-medicine-formulation';
 import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
 
 /**
@@ -298,6 +299,20 @@ async function dispatch(
     // phía server.
     if (action === 'SysMedicineUsage_SubmitForm') {
       const invalid = validateSysMedicineUsageSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2435 (review 34, SysMedicineFormulation A302): form gốc
+    // bắt buộc Tên/Mã/Mã đầu chữ nhưng API chỉ Require Mã/Tên —
+    // gọi thẳng /api/base tạo xt_ypjx py rỗng/xóa py cũ/zt lạ
+    // thành 0 lặng lẽ. Ép required + px/zt phía server.
+    if (action === 'SysMedicineFormulation_SubmitForm') {
+      const invalid = validateSysMedicineFormulationSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
