@@ -12,6 +12,7 @@ import { validateRehabChargeClassificationSubmit } from './rehab-charge-classifi
 import { getSession, SESSION_COOKIE } from './session';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 import { validateSysMedicineFormulationSubmit } from './sys-medicine-formulation';
+import { validateSysMedicineUnitSubmit } from './sys-medicine-unit';
 import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
 
 /**
@@ -313,6 +314,20 @@ async function dispatch(
     // thành 0 lặng lẽ. Ép required + px/zt phía server.
     if (action === 'SysMedicineFormulation_SubmitForm') {
       const invalid = validateSysMedicineFormulationSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2436 (review 35, SysMedicineUnit A311): form gốc bắt
+    // buộc Tên/Mã nhưng API chỉ Require Mã — gọi thẳng /api/base
+    // tạo xt_ypdw ypdwmc rỗng/xóa Tên cũ/zt lạ thành 0 lặng lẽ.
+    // Ép required + px/zt phía server.
+    if (action === 'SysMedicineUnit_SubmitForm') {
+      const invalid = validateSysMedicineUnitSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
