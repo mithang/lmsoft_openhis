@@ -1,0 +1,553 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { friendlyErrorMessage } from '@his-next/i18n';
+import {
+  antibioticFormFromData,
+  antibioticRowsFromData,
+  buildAntibioticSubmitPayload,
+  QXJB_OPTIONS,
+  type AntibioticLevel,
+  type AntibioticTypeRow,
+} from '@/lib/antibiotic-type';
+
+/**
+ * dot-2415 (review 17/100): master-detail Loại kháng sinh đúng gốc
+ * AntibioticTypeQuerry.cshtml — trái nhóm lớn cấp 1
+ * (SelectGridList?typelevel=1, Thêm mới/Sửa/Xóa), chọn dòng nạp phải
+ * "Phân loại chi tiết kháng sinh" cấp 2
+ * (SelectGridList?typelevel=2 {parentId}); thêm cấp 2 bắt buộc chọn
+ * nhóm lớn trước, sửa/xóa cả 2 cấp, xóa cảnh báo thuốc đã gán phân
+ * loại phải đặt lại, sửa/xóa cấp 1 xong làm trống panel cấp 2 như
+ * gốc. Form AntibioticTypeSettingForm.cshtml: Cấp phân loại là label
+ * theo panel (không select cấp/cha tay), *Tên phân loại, Cấp quyền
+ * qxjb 0/1/2; sửa nạp AntibioticType_GetById và chặn lưu khi bản ghi
+ * lệch cấp/cha. Trước đây 1 BaseCrudClient chỉ hiện cấp 1 nên cấp 2
+ * tạo ra không xem/sửa/xóa được.
+ */
+
+async function bffJson(res: Response): Promise<unknown> {
+  const json = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    data?: unknown;
+    error?: string;
+  } | null;
+  if (!res.ok || json?.ok !== true)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
+  return json.data;
+}
+
+function ackMessage(data: unknown, fallback: string): string {
+  if (data && typeof data === 'object') {
+    const message = (data as Record<string, unknown>).message;
+    if (typeof message === 'string' && message.trim()) return message.trim();
+  }
+  return fallback;
+}
+
+interface FormState {
+  /** '' = thêm mới, khác rỗng = Id đang sửa. */
+  keyValue: string;
+  level: AntibioticLevel;
+  /** Nhóm lớn cha khi cấp 2 (ép theo dòng chọn, không sửa tay). */
+  parent: AntibioticTypeRow | null;
+  typeName: string;
+  qxjb: string;
+  loading: boolean;
+  loadError: string;
+}
+
+const btn =
+  'inline-flex min-h-[40px] items-center rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60';
+const btnPrimary = `${btn} bg-teal-700 text-white hover:bg-teal-800`;
+const btnGhost = `${btn} border border-slate-300 text-slate-800 hover:bg-slate-100`;
+
+export function AntibioticTypeClient() {
+  const [groups, setGroups] = useState<AntibioticTypeRow[]>([]);
+  const [details, setDetails] = useState<AntibioticTypeRow[]>([]);
+  const [selectedGroup, setSelectedGroup] = useState<AntibioticTypeRow | null>(null);
+  const [selectedDetail, setSelectedDetail] = useState<AntibioticTypeRow | null>(null);
+  const [loadingGroups, setLoadingGroups] = useState(true);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [form, setForm] = useState<FormState | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<AntibioticTypeRow | null>(null);
+  const [deletingId, setDeletingId] = useState('');
+  const detailSeq = useRef(0);
+
+  const loadDetails = useCallback(async (parent: AntibioticTypeRow) => {
+    const seq = ++detailSeq.current;
+    setLoadingDetails(true);
+    try {
+      const qs = new URLSearchParams({
+        action: 'AntibioticType_SelectGridList',
+        typelevel: '2',
+        parentId: parent.Id,
+      });
+      const data = await bffJson(
+        await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } }),
+      );
+      if (seq !== detailSeq.current) return;
+      setDetails(antibioticRowsFromData(data, '2', parent.Id));
+      setSelectedDetail(null);
+    } catch (e) {
+      if (seq !== detailSeq.current) return;
+      setDetails([]);
+      setSelectedDetail(null);
+      setError(
+        friendlyErrorMessage(e, 'Không tải được phân loại chi tiết kháng sinh. Vui lòng thử lại.'),
+      );
+    } finally {
+      if (seq === detailSeq.current) setLoadingDetails(false);
+    }
+  }, []);
+
+  const loadGroups = useCallback(
+    async (keepSelectedId?: string) => {
+      setLoadingGroups(true);
+      try {
+        const qs = new URLSearchParams({
+          action: 'AntibioticType_SelectGridList',
+          typelevel: '1',
+        });
+        const data = await bffJson(
+          await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } }),
+        );
+        const rows = antibioticRowsFromData(data, '1');
+        setGroups(rows);
+        const keep = keepSelectedId ? rows.find((r) => r.Id === keepSelectedId) : undefined;
+        if (keep) {
+          setSelectedGroup(keep);
+          void loadDetails(keep);
+        } else {
+          // Như gốc sau sửa/xóa cấp 1: DetailList bị clear, phải chọn lại.
+          detailSeq.current += 1;
+          setSelectedGroup(null);
+          setDetails([]);
+          setSelectedDetail(null);
+        }
+      } catch (e) {
+        setGroups([]);
+        setSelectedGroup(null);
+        setDetails([]);
+        setSelectedDetail(null);
+        setError(friendlyErrorMessage(e, 'Không tải được loại kháng sinh. Vui lòng thử lại.'));
+      } finally {
+        setLoadingGroups(false);
+      }
+    },
+    [loadDetails],
+  );
+
+  useEffect(() => {
+    void loadGroups();
+  }, [loadGroups]);
+
+  function selectGroup(row: AntibioticTypeRow) {
+    setError('');
+    setSelectedGroup(row);
+    void loadDetails(row);
+  }
+
+  function openCreate(level: AntibioticLevel) {
+    setError('');
+    setNotice('');
+    if (level === '2' && !selectedGroup) {
+      setError('Vui lòng chọn nhóm lớn trước');
+      return;
+    }
+    setForm({
+      keyValue: '',
+      level,
+      parent: level === '2' ? selectedGroup : null,
+      typeName: '',
+      qxjb: '0',
+      loading: false,
+      loadError: '',
+    });
+  }
+
+  async function openEdit(row: AntibioticTypeRow) {
+    setError('');
+    setNotice('');
+    const parent = row.typelevel === '2' ? selectedGroup : null;
+    if (row.typelevel === '2' && (!parent || parent.Id !== row.parentId)) {
+      setError('Vui lòng chọn nhóm lớn trước');
+      return;
+    }
+    setForm({
+      keyValue: row.Id,
+      level: row.typelevel,
+      parent,
+      typeName: '',
+      qxjb: '0',
+      loading: true,
+      loadError: '',
+    });
+    try {
+      const qs = new URLSearchParams({ action: 'AntibioticType_GetById', Id: row.Id });
+      const data = await bffJson(
+        await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } }),
+      );
+      const parsed = antibioticFormFromData(data, row.typelevel, parent?.Id ?? '');
+      if (parsed.Id !== row.Id) throw new Error('Dữ liệu loại kháng sinh không hợp lệ');
+      setForm((prev) =>
+        prev && prev.keyValue === row.Id
+          ? { ...prev, loading: false, typeName: parsed.typeName, qxjb: parsed.qxjb }
+          : prev,
+      );
+    } catch (e) {
+      setForm((prev) =>
+        prev && prev.keyValue === row.Id
+          ? {
+              ...prev,
+              loading: false,
+              loadError: friendlyErrorMessage(
+                e,
+                'Không tải được loại kháng sinh. Chưa lưu được để tránh ghi đè dữ liệu cũ.',
+              ),
+            }
+          : prev,
+      );
+    }
+  }
+
+  async function submit() {
+    if (!form || saving || form.loading || form.loadError) return;
+    let payload;
+    try {
+      payload = buildAntibioticSubmitPayload({
+        keyValue: form.keyValue || undefined,
+        level: form.level,
+        parentId: form.parent?.Id,
+        typeName: form.typeName,
+        qxjb: form.qxjb,
+      });
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Vui lòng nhập tên phân loại'));
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const data = await bffJson(
+        await fetch('/api/base', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({ action: 'AntibioticType_SubmitForm_AntibioticType', ...payload }),
+        }),
+      );
+      setNotice(ackMessage(data, 'Thao tác thành công.'));
+      const level = form.level;
+      const parent = form.parent;
+      setForm(null);
+      if (level === '2' && parent) await loadDetails(parent);
+      else await loadGroups();
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Lưu loại kháng sinh thất bại. Vui lòng thử lại.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteRow(row: AntibioticTypeRow) {
+    if (deletingId) return;
+    setDeletingId(row.Id);
+    setError('');
+    setNotice('');
+    try {
+      const data = await bffJson(
+        await fetch('/api/base', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({
+            action: 'AntibioticType_DeleteData',
+            Id: row.Id,
+            keyValue: row.Id,
+            entity: { Id: row.Id },
+          }),
+        }),
+      );
+      setNotice(ackMessage(data, 'Xóa thành công.'));
+      setConfirmDelete(null);
+      if (row.typelevel === '2' && selectedGroup) await loadDetails(selectedGroup);
+      else await loadGroups();
+    } catch (e) {
+      setError(friendlyErrorMessage(e, 'Xóa loại kháng sinh thất bại. Vui lòng thử lại.'));
+    } finally {
+      setDeletingId('');
+    }
+  }
+
+  function renderTable(
+    rows: AntibioticTypeRow[],
+    selected: AntibioticTypeRow | null,
+    onSelect: (row: AntibioticTypeRow) => void,
+    emptyText: string,
+    loading: boolean,
+  ) {
+    return (
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[320px] text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 text-slate-600">
+              <th className="px-3 py-2 font-medium">Tên phân loại</th>
+              <th className="px-3 py-2 font-medium">Cấp phân loại</th>
+              <th className="px-3 py-2 font-medium">Cấp quyền</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan={3} className="px-3 py-4 text-slate-600">
+                  Đang tải…
+                </td>
+              </tr>
+            ) : rows.length === 0 ? (
+              <tr>
+                <td colSpan={3} className="px-3 py-4 text-slate-600">
+                  {emptyText}
+                </td>
+              </tr>
+            ) : (
+              rows.map((row) => (
+                <tr
+                  key={row.Id}
+                  onClick={() => onSelect(row)}
+                  onDoubleClick={() => void openEdit(row)}
+                  aria-selected={selected?.Id === row.Id}
+                  className={`cursor-pointer border-b border-slate-100 hover:bg-slate-50 ${
+                    selected?.Id === row.Id ? 'bg-teal-50' : ''
+                  }`}
+                >
+                  <td className="px-3 py-2 text-slate-900">{row.typeName}</td>
+                  <td className="px-3 py-2 text-slate-700">
+                    {row.typelevel === '1' ? 'Phân loại cấp 1' : 'Phân loại cấp 2'}
+                  </td>
+                  <td className="px-3 py-2 text-slate-700">{row.qxjbmc}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p className="mt-1 text-sm text-slate-600">
+        Tra cứu loại kháng sinh: chọn nhóm lớn cấp 1 để xem phân loại chi tiết cấp 2. Dữ liệu thật
+        qua API gốc — đọc/ghi đúng thao tác gốc.
+      </p>
+      {error ? (
+        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          {error}
+        </div>
+      ) : null}
+      {notice ? (
+        <div className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+          {notice}
+        </div>
+      ) : null}
+
+      {form ? (
+        <section
+          aria-label="Nhập phân loại kháng sinh"
+          className="mt-4 rounded-md border border-slate-200 p-4"
+        >
+          <h2 className="text-lg font-semibold text-slate-900">Nhập phân loại kháng sinh</h2>
+          {form.loading ? (
+            <p className="mt-4 text-sm text-slate-600">Đang tải loại kháng sinh…</p>
+          ) : form.loadError ? (
+            <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              {form.loadError}
+            </div>
+          ) : (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <p className="text-sm text-slate-800">
+                Cấp phân loại:{' '}
+                <span className="font-medium">
+                  {form.level === '1' ? 'Phân loại cấp 1' : 'Phân loại cấp 2'}
+                </span>
+                {form.level === '2' && form.parent ? (
+                  <span className="text-slate-600"> — nhóm lớn: {form.parent.typeName}</span>
+                ) : null}
+              </p>
+              <span />
+              <label className="block text-sm font-medium text-slate-800">
+                <span className="text-red-700">*</span> Tên phân loại
+                <input
+                  value={form.typeName}
+                  onChange={(e) => setForm({ ...form, typeName: e.target.value })}
+                  className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="block text-sm font-medium text-slate-800">
+                Cấp quyền
+                <select
+                  value={form.qxjb}
+                  onChange={(e) => setForm({ ...form, qxjb: e.target.value })}
+                  className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                >
+                  {QXJB_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={saving || form.loading || !!form.loadError}
+              onClick={() => void submit()}
+              className={btnPrimary}
+            >
+              {saving ? 'Đang lưu…' : 'Lưu'}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setForm(null)}
+              className={btnGhost}
+            >
+              Hủy
+            </button>
+          </div>
+        </section>
+      ) : confirmDelete ? (
+        <section
+          aria-label="Xóa phân loại kháng sinh"
+          className="mt-4 rounded-md border border-red-200 bg-red-50 p-4"
+        >
+          <p className="text-sm text-red-900">
+            Sau khi xóa, thuốc kháng sinh đã đặt phân loại này cần đặt lại.
+            <br />
+            Có chắc muốn xóa phân loại kháng sinh “{confirmDelete.typeName}” không?
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={!!deletingId}
+              onClick={() => void deleteRow(confirmDelete)}
+              className={`${btn} bg-red-700 text-white hover:bg-red-800`}
+            >
+              {deletingId ? 'Đang xóa…' : 'Xóa'}
+            </button>
+            <button
+              type="button"
+              disabled={!!deletingId}
+              onClick={() => setConfirmDelete(null)}
+              className={btnGhost}
+            >
+              Hủy
+            </button>
+          </div>
+        </section>
+      ) : (
+        <div className="mt-4 grid gap-4 lg:grid-cols-[2fr_3fr]">
+          <section
+            aria-label="Nhóm lớn loại kháng sinh cấp 1"
+            className="rounded-md border border-slate-200"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
+              <h2 className="text-sm font-semibold text-slate-900">Nhóm lớn (cấp 1)</h2>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => openCreate('1')} className={btnPrimary}>
+                  Thêm mới
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    selectedGroup
+                      ? void openEdit(selectedGroup)
+                      : setError('Vui lòng chọn nhóm lớn cần sửa')
+                  }
+                  className={btnGhost}
+                >
+                  Sửa
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    selectedGroup
+                      ? setConfirmDelete(selectedGroup)
+                      : setError('Vui lòng chọn nhóm lớn cần xóa')
+                  }
+                  className={btnGhost}
+                >
+                  Xóa
+                </button>
+              </div>
+            </div>
+            {renderTable(
+              groups,
+              selectedGroup,
+              selectGroup,
+              'Chưa có phân loại cấp 1.',
+              loadingGroups,
+            )}
+          </section>
+
+          <section
+            aria-label="Phân loại chi tiết kháng sinh cấp 2"
+            className="rounded-md border border-slate-200"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Phân loại chi tiết kháng sinh
+                {selectedGroup ? (
+                  <span className="font-normal text-slate-600"> — {selectedGroup.typeName}</span>
+                ) : null}
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => openCreate('2')} className={btnPrimary}>
+                  Thêm mới
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    selectedDetail
+                      ? void openEdit(selectedDetail)
+                      : setError('Vui lòng chọn nhóm con cần sửa')
+                  }
+                  className={btnGhost}
+                >
+                  Sửa
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    selectedDetail
+                      ? setConfirmDelete(selectedDetail)
+                      : setError('Vui lòng chọn nhóm con cần xóa')
+                  }
+                  className={btnGhost}
+                >
+                  Xóa
+                </button>
+              </div>
+            </div>
+            {renderTable(
+              details,
+              selectedDetail,
+              setSelectedDetail,
+              selectedGroup
+                ? 'Nhóm lớn này chưa có phân loại cấp 2.'
+                : 'Vui lòng chọn nhóm lớn trước để xem phân loại chi tiết.',
+              loadingDetails,
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -157,9 +157,11 @@ describe('dot-1595 code labels cwdj/typelevel/CategoryCode/Ex1/Type BaseHosp', (
     expect(page('thanh-toan/quan-he-phan-loai-phi')).toContain(
       "{ name: 'Type', label: 'Loại', type: 'select', required: true, dictCode: 'ChargeCateType' }",
     );
-    expect(page('du-lieu-co-ban/loai-khang-sinh')).toContain(
-      "{ name: 'typelevel', label: 'Cấp phân loại', type: 'select', required: true, defaultValue: '1', options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Phân loại cấp 1' }, { value: '2', label: 'Phân loại cấp 2' }] }",
-    );
+    // dot-2415: typelevel la label theo panel master-detail nhu form goc,
+    // khong con select tay cap phan loai.
+    const antiClient = read(join(appRoot, 'src/app/du-lieu-co-ban/loai-khang-sinh/AntibioticTypeClient.tsx'));
+    expect(antiClient).toContain("form.level === '1' ? 'Phân loại cấp 1' : 'Phân loại cấp 2'");
+    expect(antiClient).toContain('Cấp phân loại:');
     expect(page('to-chuc/du-an')).toContain(
       "{ name: 'Ex1', label: 'Loại nút', type: 'select', hideInForm: true, options: [{ value: 'p', label: 'Nút cha' }, { value: 'c', label: 'Nút con' }] }",
     );

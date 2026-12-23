@@ -187,9 +187,11 @@ describe('dot-1579 select labels yjbmjb/zbz/rel_lxcode/qxjb/Target/Gender BaseHo
     expect(page('thanh-toan/uy-quyen-thuoc')).toContain(
       "{ name: 'rel_lxcode', label: 'Loại liên hệ', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'Thuốc đặc biệt' }, { value: '2', label: 'Nhóm thu phí lớn' }, { value: '3', label: 'Kháng sinh' }] }",
     );
-    expect(page('du-lieu-co-ban/loai-khang-sinh')).toContain(
-      "{ name: 'qxjb', label: 'Cấp quyền', type: 'select', defaultValue: '0', hideInTable: true, options: [{ value: '0', label: 'Thuốc dùng không hạn chế' }, { value: '1', label: 'Thuốc dùng hạn chế' }, { value: '2', label: 'Thuốc sử dụng đặc biệt' }] }",
-    );
+    // dot-2415: qxjb options o lib/antibiotic-type (client master-detail)
+    const antiLib = read(join(appRoot, 'src/lib/antibiotic-type.ts'));
+    for (const opt of ["{ value: '0', label: 'Thuốc dùng không hạn chế' }", "{ value: '1', label: 'Thuốc dùng hạn chế' }", "{ value: '2', label: 'Thuốc sử dụng đặc biệt' }"]) {
+      expect(antiLib).toContain(opt);
+    }
     expect(page('to-chuc/menu')).toContain(
       "{ name: 'Target', label: 'Đích mở', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: 'expand', label: 'Không có trang' }, { value: 'iframe', label: 'Trang khung' }, { value: 'open', label: 'Trang bật lên' }, { value: 'blank', label: 'Cửa sổ mới' }] }",
     );
