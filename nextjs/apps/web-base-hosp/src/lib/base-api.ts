@@ -636,6 +636,49 @@ export const PharmacyWindowGridRowSchema = z
   })
   .passthrough();
 
+// dot-2430 (review vòng 30, residual review24/dot-2424): options
+// cây ChargeCategory_GetTreeSelectJson kind 'rows' dùng chung
+// nhiều trang (sfdlCode hạng mục phí/thư viện chung, ParentId
+// treeidFieldName=dlId, lọc sfdl) còn record lỏng. Spec gốc:
+// HOSP.Web ChargeCategoryController.GetTreeSelectJson trả
+// TreeSelectModel {id,text,parentId}; HOSP.API
+// BaseController.Settlement.cs (ScopeOrg "*" ->
+// SysChargeCategoryBaseRepo xt_sfdl_base, còn lại
+// SysChargeCategoryRepo xt_sfdl; GetValidList OrganizeId=org &&
+// zt="1" ORDER BY px) trả Node(id, text=dlmc, value=id,
+// parentId) đủ {id,text,value,parentId,isexpand,complete,
+// showcheck,checkstate,hasChildren,img,Ex1,Code,Ex3}: nhánh
+// Code id=value=dlCode + parentId=dlCode cha/null, nhánh dlId
+// id=value=dlId.ToString() + parentId=ParentId.ToString()/null.
+// dlCode/dlmc string nullable nên id/text/value/parentId
+// string|null (trắng giữ nguyên, UI tự bỏ option trắng như cũ),
+// cờ cây bool, checkstate int>=0, img/Ex1/Code/Ex3 string|null
+// (API hiện luôn null, giữ nullable bảo thủ như TopOrganizeId
+// dot-2424). Record lỏng cũ cho [{}]/[{id:"DL01"}]/{id:1}/
+// {checkstate:"0"} qua như options thật rồi UI lặng lẽ bỏ dòng
+// thành select rỗng giả; nay typed fail-closed theo action,
+// passthrough field lạ, [] thật giữ nguyên.
+export const ChargeCategoryTreeNodeSchema = z
+  .object({
+    id: nullableStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.boolean(),
+    showcheck: z.boolean(),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.boolean(),
+    img: nullableStr,
+    Ex1: nullableStr,
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough()
+  .refine((row) => row.id === row.value, {
+    message: 'nút cây nhóm thu phí lệch id/value',
+  });
+
 // dot-2368 (partial-fix320, verify360): nhóm Charge/Frequency
 // trong 26 'row' entity còn lỏng (BaseController.Settlement.cs):
 // ChargeCategory/SysChargeItem ScopeOrg="*" đọc entity Base
@@ -1401,6 +1444,7 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   z.ZodType<Record<string, unknown>, z.ZodTypeDef, unknown>
 > = {
   PharmacyWindow_PharmacyDepartmentList: PharmacyDepartmentFormSchema,
+  ChargeCategory_GetTreeSelectJson: ChargeCategoryTreeNodeSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(

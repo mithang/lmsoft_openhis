@@ -179,8 +179,10 @@ describe('dot-2424 OpenMedicine lưới + options khoa dược typed fail-closed
       page: 1,
       records: 1,
     });
+    // dot-2430: ChargeCategory tree đã typed riêng; ví dụ ngoài
+    // registry chuyển sang Department tree còn lỏng.
     await expect(
-      call('ChargeCategory_GetTreeSelectJson', 'rows', [{ id: 'DL01' }]),
-    ).resolves.toEqual([{ id: 'DL01' }]);
+      call('Department_GetTreeSelectJson', 'rows', [{ id: 'KS01' }]),
+    ).resolves.toEqual([{ id: 'KS01' }]);
   });
 });
