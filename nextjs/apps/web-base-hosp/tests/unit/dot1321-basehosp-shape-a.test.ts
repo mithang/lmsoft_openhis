@@ -77,7 +77,8 @@ describe('dot-1321 BaseHosp shape A', () => {
     const src = page('du-lieu-co-ban/cach-dung-thuoc');
     expect(src).not.toContain("{ key: 'zt'");
     expect(src).not.toContain('trạng thái “1”');
-    expect(src).toContain("{ name: 'zt', label: 'Trạng thái' }");
+    // dot-2432 review31: nhãn zt đúng Index/Form gốc 'Hiệu lực'.
+    expect(src).toContain("{ name: 'zt', label: 'Hiệu lực' }");
   });
 
   it('doi-chieu-hang-muc: bỏ field zt (VO/SQL không select zt)', () => {
