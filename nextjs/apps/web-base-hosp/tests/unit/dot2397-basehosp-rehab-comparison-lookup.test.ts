@@ -38,7 +38,7 @@ describe('dot2397 rehab comparison lookup pairs', () => {
         'Name',
         'Code',
       ),
-    ).toEqual([{ name: 'Điện trị liệu', code: 'KF01', label: 'KF01' }]);
+    ).toEqual([{ name: 'Điện trị liệu', code: 'KF01', label: 'KF01', value: 'Điện trị liệu (KF01)' }]);
     expect(
       lookupPairsFromRows(
         { rows: [{ sfxmCode: 'XM01', sfxmmc: 'Khám phục hồi', dj: 50000, duration: 30 }] },
@@ -47,15 +47,15 @@ describe('dot2397 rehab comparison lookup pairs', () => {
         ['dj', 'duration'],
       ),
     ).toEqual([
-      { name: 'Khám phục hồi', code: 'XM01', label: 'XM01 · 50000 · 30' },
+      { name: 'Khám phục hồi', code: 'XM01', label: 'XM01 · 50000 · 30', value: 'Khám phục hồi (XM01 · 50000 · 30)' },
     ]);
   });
 
   it('chọn đúng tên duy nhất mới điền mã; trùng tên khác mã thì không đoán', () => {
     const pairs = [
-      { name: 'Điện trị liệu', code: 'KF01', label: 'KF01' },
-      { name: 'Siêu âm', code: 'KF02', label: 'KF02' },
-      { name: 'Siêu âm', code: 'KF03', label: 'KF03' },
+      { name: 'Điện trị liệu', code: 'KF01', label: 'KF01', value: 'Điện trị liệu (KF01)' },
+      { name: 'Siêu âm', code: 'KF02', label: 'KF02', value: 'Siêu âm (KF02)' },
+      { name: 'Siêu âm', code: 'KF03', label: 'KF03', value: 'Siêu âm (KF03)' },
     ];
     expect(
       applyLookupSelection({ kfsfxmName: '', kfsfxmCode: 'OLD' }, 'kfsfxmName', 'kfsfxmCode', pairs, 'Điện trị liệu'),

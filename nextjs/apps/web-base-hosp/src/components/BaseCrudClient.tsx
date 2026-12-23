@@ -401,8 +401,15 @@ export function liveOptionsFromRows(
 /** dot-2397: cặp tên/mã từ rows BindSelect gốc (Rehab Code/Name,
  * HIS sfxmCode/sfxmmc + dj/duration hiện ở nhãn gợi ý). Bỏ dòng
  * thiếu tên/mã hoặc mã object/bool; trùng cặp giữ dòng đầu, trùng
- * tên khác mã giữ cả hai để applyLookupSelection không đoán. */
-export interface LookupPair { name: string; code: string; label: string }
+ * tên khác mã giữ cả hai để applyLookupSelection không đoán.
+ * dot-2423 (A182/A183): value gợi ý "Tên (Mã · py · …)" như lưới
+ * floating selector gốc (Code/Name/py, HIS thêm dj/duration) —
+ * value=tên thuần cũ bị trình duyệt lọc datalist theo chữ đang gõ
+ * nên tìm theo mã/py (SQL gốc LIKE cả ba) trả dòng mà không hiện,
+ * và trùng tên khác mã không chọn được dòng cụ thể như
+ * double-click gốc. Chọn value tổng hợp rút về tên thuần + mã
+ * đúng dòng ở applyLookupSelection. */
+export interface LookupPair { name: string; code: string; label: string; value: string }
 export function lookupPairsFromRows(
   data: unknown,
   nameField: string,
@@ -427,14 +434,18 @@ export function lookupPairsFromRows(
     const extras = extraFields
       .map((f) => identityText((r as Row)[f]))
       .filter(Boolean);
-    out.push({ name, code, label: [code, ...extras].join(' · ') });
+    const label = [code, ...extras].join(' · ');
+    out.push({ name, code, label, value: `${name} (${label})` });
   }
   return out;
 }
 
 /** dot-2397: chọn tên trong datalist -> điền mã đích như
  * itemdbclickhandler gốc; tên trùng nhiều mã hoặc gõ tay chưa khớp
- * thì giữ nguyên mã hiện có (không đoán, người dùng sửa mã tay). */
+ * thì giữ nguyên mã hiện có (không đoán, người dùng sửa mã tay).
+ * dot-2423: khớp value tổng hợp "Tên (Mã · …)" là chọn đúng dòng
+ * (kể cả trùng tên) nên rút về tên thuần + mã dòng đó; value tổng
+ * hợp trùng nhiều dòng (tên chứa ngoặc gây va chạm) vẫn không đoán. */
 export function applyLookupSelection(
   form: Record<string, string>,
   nameField: string,
@@ -442,6 +453,9 @@ export function applyLookupSelection(
   pairs: LookupPair[],
   value: string,
 ): Record<string, string> {
+  const exact = pairs.filter((p) => p.value === value.trim());
+  if (exact.length === 1)
+    return { ...form, [nameField]: exact[0].name, [targetField]: exact[0].code };
   const matches = pairs.filter((p) => p.name === value.trim());
   return matches.length === 1
     ? { ...form, [nameField]: value, [targetField]: matches[0].code }
@@ -1565,8 +1579,19 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       });
   }
 
+  // dot-2423: mở form mới/sửa là selector gốc nạp lại từ đầu —
+  // hủy timer + vô hiệu request lookup của form trước và xóa gợi ý
+  // cũ, tránh datalist form mới hiện kết quả keyword của bản ghi cũ.
+  function clearLookupState() {
+    for (const t of Object.values(lookupTimerRef.current)) clearTimeout(t);
+    lookupTimerRef.current = {};
+    for (const k of Object.keys(lookupReqRef.current)) lookupReqRef.current[k] += 1;
+    setLookupPairs({});
+  }
+
   function openAdd() {
     ++formReqRef.current; // dot-1950: huy preload Sua dang cho
+    clearLookupState();
     const init: Record<string, string> = {};
     for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
     setEditingId('');
@@ -1579,6 +1604,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   async function openEdit(row: Row) {
     const req = ++formReqRef.current;
+    clearLookupState();
     if (config.editGateAllowEdit && allowEditBlocksEdit(row)) {
       // dot-1814: btn_edit gốc return sớm khi AllowEdit toggle-off
       // (im lặng); FE báo rõ lý do, không mở form/không preload.
@@ -1679,8 +1705,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   // dot-2397: floating selector gốc minlength 2 — gõ đủ 2 ký tự
   // mới gọi BindSelect với keyword đang gõ (org theo phiên BFF như
-  // OrganizeId form gốc); lỗi tải giữ gợi ý cũ/rỗng, không chặn
-  // gõ tay tên+mã như form gốc.
+  // OrganizeId form gốc); không chặn gõ tay tên+mã như form gốc.
+  // dot-2423: xóa dưới 2 ký tự phải hủy timer + vô hiệu request
+  // đang bay (trước chỉ xóa pairs, kết quả keyword đã xóa về muộn
+  // hồi sinh gợi ý cũ); lỗi tải xóa gợi ý của field thay vì trình
+  // gợi ý keyword trước như kết quả hiện tại (fail-closed).
   function onLookupChange(f: BaseField, value: string) {
     const targetField = f.lookupTargetField;
     if (!f.lookupAction || !targetField) return;
@@ -1690,6 +1719,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         : prev,
     );
     if (value.trim().length < 2) {
+      clearTimeout(lookupTimerRef.current[f.name]);
+      lookupReqRef.current[f.name] = (lookupReqRef.current[f.name] ?? 0) + 1;
       setLookupPairs((prev) => (prev[f.name]?.length ? { ...prev, [f.name]: [] } : prev));
       return;
     }
@@ -1709,7 +1740,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             ),
           }));
         })
-        .catch(() => {});
+        .catch(() => {
+          if (lookupReqRef.current[f.name] !== req) return;
+          setLookupPairs((prev) => ({ ...prev, [f.name]: [] }));
+        });
     }, 300);
   }
 
@@ -2834,7 +2868,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   ) : f.lookupAction ? (
                     <datalist id={`${datalistIdPrefix}-${f.name}`}>
                       {(lookupPairs[f.name] ?? []).map((o) => (
-                        <option key={`${o.name}-${o.code}`} value={o.name} label={o.label} />
+                        <option key={`${o.name}-${o.code}`} value={o.value} label={o.label} />
                       ))}
                     </datalist>
                   ) : null}
