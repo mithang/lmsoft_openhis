@@ -273,7 +273,7 @@ describe('dot2403 selectionFromTreeRows', () => {
 });
 
 describe('dot2403 userOptionsFromPaged', () => {
-  it('paged User_GetGridJson -> option + total, giữ OrganizeId cho gate vai trò', () => {
+  it('paged User_GetGridJson -> option + records, giữ OrganizeId cho gate vai trò', () => {
     const out = userOptionsFromPaged({
       rows: [
         {
@@ -287,9 +287,12 @@ describe('dot2403 userOptionsFromPaged', () => {
         },
         { Id: 'user-2', Account: 'bs01', Name: '', gh: null, OrganizeId: null },
       ],
-      total: 2,
+      // dot-2412: total = tổng trang, records = tổng bản ghi (Paged gốc).
+      total: 1,
+      page: 1,
+      records: 2,
     });
-    expect(out.total).toBe(2);
+    expect(out.records).toBe(2);
     expect(out.options[0]).toEqual({
       id: 'user-1',
       account: '000000',
@@ -305,10 +308,10 @@ describe('dot2403 userOptionsFromPaged', () => {
 
   it.each([
     ['không object', []],
-    ['rows không mảng', { rows: {}, total: 0 }],
-    ['total hỏng', { rows: [], total: 'x' }],
-    ['total < rows', { rows: [{ Id: 'u1' }], total: 0 }],
-    ['dòng thiếu Id', { rows: [{ Account: 'a' }], total: 1 }],
+    ['rows không mảng', { rows: {}, total: 0, page: 1, records: 0 }],
+    ['total hỏng', { rows: [], total: 'x', page: 1, records: 0 }],
+    ['records < rows', { rows: [{ Id: 'u1' }], total: 1, page: 1, records: 0 }],
+    ['dòng thiếu Id', { rows: [{ Account: 'a' }], total: 1, page: 1, records: 1 }],
   ])('fail-closed: %s', (_label, data) => {
     expect(() => userOptionsFromPaged(data)).toThrow();
   });
@@ -337,7 +340,12 @@ function mockFetch(data: unknown) {
 
 describe('dot2403 fetch/save đúng contract BFF', () => {
   it('fetchUserOptions: User_GetGridJson page1/rows500 + keyword', async () => {
-    const fetchFn = mockFetch({ rows: [{ Id: 'u1', Account: 'a' }], total: 1 });
+    const fetchFn = mockFetch({
+      rows: [{ Id: 'u1', Account: 'a' }],
+      total: 1,
+      page: 1,
+      records: 1,
+    });
     const out = await fetchUserOptions(fetchFn, ' bs ');
     expect(out.options).toHaveLength(1);
     const url = String(fetchFn.mock.calls[0][0]);

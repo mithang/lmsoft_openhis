@@ -25,6 +25,10 @@ import {
  * BFF /api/base; bỏ tích hết = xóa hết liên kết như gốc (có hỏi xác
  * nhận). Chưa nạp thành công / nạp lỗi / danh sách rỗng thì khóa
  * nút lưu, không lưu mù.
+ * dot-2412: select nạp theo records (tổng bản ghi) đúng spec
+ * Paged() thay total (tổng trang) — trước đây select rỗng
+ * fail-closed trên dữ liệu thật; select/input w-full max-w-full
+ * min-w-0 tránh tràn ngang mobile theo option dài nhất.
  */
 
 const browserFetch: UserRelationsFetch = (input, init) => fetch(input, init);
@@ -240,7 +244,7 @@ function RelationSection({
 
 export function UserRelationsClient() {
   const [userList, setUserList] = useState<UserOption[] | null>(null);
-  const [total, setTotal] = useState(0);
+  const [records, setRecords] = useState(0);
   const [listError, setListError] = useState('');
   const [keyword, setKeyword] = useState('');
   const [userId, setUserId] = useState('');
@@ -253,7 +257,7 @@ export function UserRelationsClient() {
       const data = await fetchUserOptions(browserFetch, kw);
       if (requestRef.current !== token) return;
       setUserList(data.options);
-      setTotal(data.total);
+      setRecords(data.records);
       setUserId((prev) => (data.options.some((u) => u.id === prev) ? prev : ''));
     } catch (e) {
       if (requestRef.current !== token) return;
@@ -282,7 +286,7 @@ export function UserRelationsClient() {
       </p>
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <div>
+        <div className="min-w-0 flex-1 basis-48 max-w-full sm:max-w-64">
           <label
             htmlFor="user-relations-keyword"
             className="text-sm font-medium text-slate-700"
@@ -297,7 +301,7 @@ export function UserRelationsClient() {
               if (e.key === 'Enter') void loadUsers(keyword);
             }}
             placeholder="Họ tên/Tài khoản/Mã nhân viên"
-            className="mt-1 block min-w-48 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+            className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
           />
         </div>
         <button
@@ -307,7 +311,7 @@ export function UserRelationsClient() {
         >
           Tìm kiếm
         </button>
-        <div>
+        <div className="min-w-0 flex-1 basis-64 max-w-full">
           <label
             htmlFor="user-relations-user"
             className="text-sm font-medium text-slate-700"
@@ -320,7 +324,7 @@ export function UserRelationsClient() {
             value={userId}
             disabled={userList === null}
             onChange={(e) => setUserId(e.target.value)}
-            className="mt-1 block min-w-64 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
+            className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
           >
             <option value="">Vui lòng chọn một bản ghi</option>
             {(userList ?? []).map((u) => (
@@ -337,9 +341,9 @@ export function UserRelationsClient() {
         ) : null}
       </div>
 
-      {userList !== null && total > userList.length ? (
+      {userList !== null && records > userList.length ? (
         <p className="mt-2 text-sm text-amber-800">
-          Danh sách hiện {userList.length}/{total} người dùng — dùng ô tìm kiếm để
+          Danh sách hiện {userList.length}/{records} người dùng — dùng ô tìm kiếm để
           thu hẹp.
         </p>
       ) : null}

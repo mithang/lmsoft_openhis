@@ -246,26 +246,42 @@ export function selectionFromTreeRows(
 }
 
 /**
- * Paged User_GetGridJson {rows,total} -> option chọn người dùng.
- * Dòng thiếu Id hoặc total hỏng thì ném (chọn nhầm người dùng sẽ ghi
- * quan hệ sai người); OrganizeId giữ nguyên cho gate vai trò gốc.
+ * Paged User_GetGridJson {rows,total,page,records} -> option chọn
+ * người dùng. Đúng spec gốc UserController.GetGridJson / HOSP.API
+ * Paged() / Pagination (dot-2412, residual verify389; cùng lỗi
+ * staff dot-2408): records = tổng số bản ghi, total = tổng số
+ * trang (ceil(records/rows)), records=0 <=> total=0 — demo 8
+ * người dùng rows=500 trả total=1, records=8, đọc total như tổng
+ * bản ghi sẽ ném MALFORMED và khóa select rỗng fail-closed.
+ * Cùng kiểm tra BasePagedSchema (lib/base-api): records/total
+ * nguyên an toàn >= 0, page nguyên >= 1, records >= rows.length;
+ * thiếu/chuỗi/lẻ/âm đều ném (chọn nhầm người dùng sẽ ghi quan hệ
+ * sai người). OrganizeId giữ nguyên cho gate vai trò gốc. Trả
+ * records (không phải total trang) để UI cảnh báo danh sách bị
+ * cắt ở 500 dòng đầu.
  */
 export function userOptionsFromPaged(data: unknown): {
   options: UserOption[];
-  total: number;
+  records: number;
 } {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error(MALFORMED);
   }
   const d = data as Record<string, unknown>;
   if (!Array.isArray(d.rows)) throw new Error(MALFORMED);
-  const total =
-    typeof d.total === 'number' && Number.isInteger(d.total) && d.total >= 0
-      ? d.total
-      : typeof d.total === 'string' && /^\d+$/.test(d.total.trim())
-        ? Number(d.total.trim())
-        : null;
-  if (total === null || total < d.rows.length) throw new Error(MALFORMED);
+  const isCount = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  if (
+    !isCount(d.records) ||
+    !isCount(d.total) ||
+    !isCount(d.page) ||
+    d.page < 1 ||
+    d.records < d.rows.length ||
+    (d.records === 0) !== (d.total === 0)
+  ) {
+    throw new Error(MALFORMED);
+  }
+  const records = d.records;
   const options: UserOption[] = [];
   const seen = new Set<string>();
   for (const row of d.rows) {
@@ -289,7 +305,7 @@ export function userOptionsFromPaged(data: unknown): {
       departmentName: identityText(r.DepartmentName),
     });
   }
-  return { options, total };
+  return { options, records };
 }
 
 /**
@@ -343,7 +359,7 @@ async function bffData(
 export async function fetchUserOptions(
   fetchFn: UserRelationsFetch,
   keyword = '',
-): Promise<{ options: UserOption[]; total: number }> {
+): Promise<{ options: UserOption[]; records: number }> {
   const qs = new URLSearchParams({
     action: 'User_GetGridJson',
     page: '1',
