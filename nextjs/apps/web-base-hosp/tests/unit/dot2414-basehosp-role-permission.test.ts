@@ -255,11 +255,14 @@ describe('dot2414 trang vai-tro/phan-quyen nối cây quyền thật', () => {
       'Role_GetFormJson',
       'Role_SubmitForm',
       'Role_DeleteForm',
-      'Role_SubmitRoleUser',
       'RoleAuthorize_GetPermissionTree',
     ]) {
       expect(role).toContain(action);
     }
+    // dot-2419: Role_SubmitRoleUser chuyển sang panel cây chọn
+    // người dùng + lib role-users (bỏ nhập tay csv trong RoleClient).
+    expect(role).toContain('RoleUsersPanel');
+    expect(read('src/lib/role-users.ts')).toContain('Role_SubmitRoleUser');
     expect(role).toContain('buildRoleSubmitPayload');
     const pq = read('src/app/to-chuc/phan-quyen/PermissionTreeClient.tsx');
     expect(pq).toContain('RoleAuthorize_GetPermissionTree');

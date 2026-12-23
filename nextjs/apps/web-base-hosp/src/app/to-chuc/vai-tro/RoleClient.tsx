@@ -12,6 +12,7 @@ import {
   type RoleRow,
 } from '@/lib/role-permission';
 import { PermissionTree } from './PermissionTree';
+import { RoleUsersPanel } from './RoleUsersPanel';
 
 /**
  * dot-2414 (review16, P0): trang Vai trò thật thay generic
@@ -29,6 +30,8 @@ import { PermissionTree } from './PermissionTree';
  * cây. Dropdown Tổ chức của form gốc không còn: HOSP.API
  * Role_SubmitForm ép OrganizeId = tổ chức session (contract dot-147,
  * BFF strip organizeid) — chọn tổ chức khác tại đây sẽ là nút giả.
+ * dot-2419 (review19): "Gán người dùng" mở RoleUsersPanel cây chọn
+ * người dùng gốc (btn_users) thay ô nhập tay mã csv.
  */
 
 const PAGE_SIZE = 10;
@@ -99,8 +102,6 @@ export function RoleClient() {
   const [deletingId, setDeletingId] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState('');
   const [assignRole, setAssignRole] = useState<RoleRow | null>(null);
-  const [assignUserIds, setAssignUserIds] = useState('');
-  const [assigning, setAssigning] = useState(false);
   const loadSeq = useRef(0);
 
   const load = useCallback(async (nextPage: number, kw: string) => {
@@ -304,37 +305,6 @@ export function RoleClient() {
       setError(friendlyErrorMessage(e, 'Xóa vai trò thất bại. Vui lòng thử lại.'));
     } finally {
       setDeletingId('');
-    }
-  }
-
-  async function submitAssignUsers() {
-    if (!assignRole || assigning) return;
-    if (!assignUserIds.trim()) {
-      setError('Vui lòng nhập mã người dùng cần gán');
-      return;
-    }
-    setAssigning(true);
-    setError('');
-    setNotice('');
-    try {
-      const data = await bffJson(
-        await fetch('/api/base', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', accept: 'application/json' },
-          body: JSON.stringify({
-            action: 'Role_SubmitRoleUser',
-            roleId: assignRole.Id,
-            userIds: assignUserIds.trim(),
-          }),
-        }),
-      );
-      setNotice(ackMessage(data, 'Thao tác thành công'));
-      setAssignRole(null);
-      setAssignUserIds('');
-    } catch (e) {
-      setError(friendlyErrorMessage(e, 'Gán người dùng thất bại. Vui lòng thử lại.'));
-    } finally {
-      setAssigning(false);
     }
   }
 
@@ -623,10 +593,7 @@ export function RoleClient() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              setAssignRole(row);
-                              setAssignUserIds('');
-                            }}
+                            onClick={() => setAssignRole(row)}
                             className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                           >
                             Gán người dùng
@@ -690,40 +657,17 @@ export function RoleClient() {
           </div>
 
           {assignRole ? (
-            <section
-              aria-label="Gán người dùng cho vai trò"
-              className="mt-4 rounded-md border border-slate-200 p-4"
-            >
-              <h2 className="text-base font-semibold text-slate-900">
-                Người dùng vai trò: {assignRole.Name}
-              </h2>
-              <label className="mt-3 block text-sm font-medium text-slate-800">
-                Mã người dùng (phân tách dấu phẩy)
-                <input
-                  value={assignUserIds}
-                  onChange={(e) => setAssignUserIds(e.target.value)}
-                  className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm"
-                />
-              </label>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={assigning}
-                  onClick={() => void submitAssignUsers()}
-                  className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
-                >
-                  {assigning ? 'Đang lưu…' : 'Lưu gán người dùng'}
-                </button>
-                <button
-                  type="button"
-                  disabled={assigning}
-                  onClick={() => setAssignRole(null)}
-                  className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
-                >
-                  Hủy
-                </button>
-              </div>
-            </section>
+            <RoleUsersPanel
+              key={assignRole.Id}
+              roleId={assignRole.Id}
+              roleName={assignRole.Name}
+              roleOrganizeId={assignRole.OrganizeId}
+              onClose={() => setAssignRole(null)}
+              onSaved={(message) => {
+                setError('');
+                setNotice(message);
+              }}
+            />
           ) : null}
         </>
       )}
