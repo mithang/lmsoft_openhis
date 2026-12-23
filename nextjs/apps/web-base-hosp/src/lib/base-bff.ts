@@ -16,6 +16,10 @@ import { validateSysMedicineStorageIOModeSubmit } from './sys-medicine-storage-i
 import { validateSysMedicineFormulationSubmit } from './sys-medicine-formulation';
 import { validateSysMedicineUnitSubmit } from './sys-medicine-unit';
 import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
+import {
+  validateSysNationSubmit,
+  validateSysNationalitySubmit,
+} from './sys-nation-nationality';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -360,6 +364,27 @@ async function dispatch(
     // zt lạ thành 0 lặng lẽ. Ép required + px/zt phía server.
     if (action === 'SysMedicineStorageIOMode_SubmitForm') {
       const invalid = validateSysMedicineStorageIOModeSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2439 (review 38, SysNation A320/SysNationality A323):
+    // form gốc bắt buộc Tên/Mã/Mã đầu chữ nhưng API không Require
+    // trường nào — gọi thẳng /api/base tạo xt_mz/xt_gj Tên/Mã/py
+    // rỗng/xóa Tên cũ/zt lạ thành 0 lặng lẽ. Ép required + px/zt
+    // phía server.
+    if (
+      action === 'SysNation_SubmitForm' ||
+      action === 'SysNationality_SubmitForm'
+    ) {
+      const invalid =
+        action === 'SysNation_SubmitForm'
+          ? validateSysNationSubmit(payload)
+          : validateSysNationalitySubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
