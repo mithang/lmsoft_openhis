@@ -483,6 +483,37 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             });
         }
 
+        // dot-2413 (verify389 webcheck): bảng phòng khám xt_zs
+        // (SysConsultEntity) / liên kết Sys_StaffConsult vắng trong
+        // demo DB -> SqlException 208 (Invalid object name) không
+        // được bắt, ApiControllerBase sanitize thành "Không kết nối
+        // được cơ sở dữ liệu" + BFF 502, panel Phòng khám hiện lỗi
+        // kết nối giả. Chỉ đúng 208 (duyệt cả InnerException vì
+        // SqlSugar có thể bọc) mới Fail tường minh nêu tên bảng;
+        // lỗi DB khác ném tiếp như cũ. KHÔNG trả [] rỗng giả: lưu
+        // từ trạng thái rỗng sẽ xóa liên kết phòng khám thật.
+        // Nhận diện qua tên type + property Number để không phụ
+        // thuộc assembly SqlClient cụ thể (Microsoft/System.Data).
+        private static bool IsMissingTableError(Exception ex)
+        {
+            for (var e = ex; e != null; e = e.InnerException)
+            {
+                if (e.GetType().Name != "SqlException") continue;
+                var number = e.GetType().GetProperty("Number")?.GetValue(e);
+                if (number is int n && n == 208) return true;
+            }
+            return false;
+        }
+
+        private static LibFailedException ConsultTableMissing()
+        {
+            return Fail("Bảng phòng khám (xt_zs) hoặc bảng liên kết " +
+                "nhân viên–phòng khám (Sys_StaffConsult) " +
+                "chưa có trong cơ sở dữ liệu của cơ sở này nên chưa thể hiển thị/gán " +
+                "phòng khám cho nhân viên. Cần cài đặt/nạp các bảng này " +
+                "rồi thử lại — đây không phải danh sách phòng khám rỗng.");
+        }
+
         [HttpPost("Staff_GetConsultInfo")]
         public ContentResult Staff_GetConsultInfo([FromBody] BaseRequest req)
         {
@@ -493,11 +524,19 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                     ? Svc<ISysStaffRepo>().FindEntity(staffId) : null;
                 if (staffInfo == null || string.IsNullOrEmpty(staffInfo.OrganizeId))
                     return new List<object>();
-                var consultList = Svc<ISysConsultRepo>()
-                    .GetValidConsultListByDept(staffInfo.OrganizeId, P(r, "ksCode"));
-                var staffconsult = Svc<ISysStaffConsultRepo>().GetStaffConsultList(staffId);
-                return consultList.Select(item => Node(item.zsCode, item.zsmc, item.zsCode, null,
-                    checkstate: staffconsult.Count(t => t.zsCode == item.zsCode))).ToList();
+                try
+                {
+                    var consultList = Svc<ISysConsultRepo>()
+                        .GetValidConsultListByDept(staffInfo.OrganizeId, P(r, "ksCode"));
+                    var staffconsult = Svc<ISysStaffConsultRepo>().GetStaffConsultList(staffId);
+                    return consultList.Select(item => Node(item.zsCode, item.zsmc, item.zsCode, null,
+                        checkstate: staffconsult.Count(t => t.zsCode == item.zsCode))).ToList();
+                }
+                catch (Exception ex)
+                {
+                    if (!IsMissingTableError(ex)) throw;
+                    throw ConsultTableMissing();
+                }
             });
         }
 
@@ -511,8 +550,16 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                     ? Svc<ISysStaffRepo>().FindEntity(keyValue) : null;
                 if (staffInfo == null || string.IsNullOrEmpty(staffInfo.OrganizeId))
                     throw Fail("Thao tác thất bại,Thông tin nhân viên không đúng");
-                Svc<ISysStaffDmnService>().UpdateStaffConsult(keyValue,
-                    string.Join(",", PList(r, "zsCode")), staffInfo.OrganizeId);
+                try
+                {
+                    Svc<ISysStaffDmnService>().UpdateStaffConsult(keyValue,
+                        string.Join(",", PList(r, "zsCode")), staffInfo.OrganizeId);
+                }
+                catch (Exception ex)
+                {
+                    if (!IsMissingTableError(ex)) throw;
+                    throw ConsultTableMissing();
+                }
                 return Ok("Thao tác thành công.");
             });
         }
