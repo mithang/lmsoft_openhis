@@ -9,6 +9,7 @@ import { validatePersonalPasswordValue } from './personal-password';
 import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
 import { validatePharmacyWindowSubmit } from './pharmacy-window';
 import { validateRehabChargeClassificationSubmit } from './rehab-charge-classification';
+import { validateRoleSubmit } from './role-submit';
 import { getSession, SESSION_COOKIE } from './session';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 import { validateSysMedicineClassificationSubmit } from './sys-medicine-classification';
@@ -385,6 +386,22 @@ async function dispatch(
         action === 'SysNation_SubmitForm'
           ? validateSysNationSubmit(payload)
           : validateSysNationalitySubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2440 (review 39 lát 2, Role A202): form gốc bắt buộc
+    // Tên + bước 2 luôn gửi permissionIds csv nhưng API không
+    // Require Name và PList thiếu permissionIds = mảng rỗng —
+    // gọi thẳng /api/base sửa vai trò thiếu permissionIds xóa
+    // sạch SysRoleAuthorize lặng lẽ, Name rỗng/xóa Name cũ/zt lạ
+    // thành 0. Ép permissionIds tường minh + required + px/zt.
+    if (action === 'Role_SubmitForm') {
+      const invalid = validateRoleSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
