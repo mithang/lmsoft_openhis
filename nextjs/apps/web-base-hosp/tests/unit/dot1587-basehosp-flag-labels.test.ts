@@ -90,10 +90,10 @@ describe('dot-1587 flag labels ynwbz/fybz/Locked/checkstate BaseHosp', () => {
 
   it('trang bang: field/nhan cot dung goc + wiring helper', () => {
     expect(page('du-lieu-co-ban/khoa-duoc')).toContain(
-      "{ name: 'ynwbz', label: 'Cờ trong/ngoài viện', type: 'checkbox', defaultValue: '1' }",
+      "{ name: 'ynwbz', label: 'Cờ trong/ngoài viện', type: 'checkbox', defaultValue: '1', hideInTable: true }" // dot-2421 supersede: Index goc khong cot ynwbz, chi Form,
     );
     expect(page('du-lieu-co-ban/khoa-duoc')).toContain(
-      "{ name: 'fybz', label: 'Cờ phát thuốc', type: 'checkbox', defaultValue: '1' }",
+      "{ name: 'fybz', label: 'Cờ phát thuốc', type: 'checkbox', defaultValue: '1', hideInTable: true }" // dot-2421 supersede: Index goc khong cot fybz, chi Form,
     );
     expect(page('to-chuc/nguoi-dung')).toContain(
       "{ name: 'Locked', label: 'Cho phép đăng nhập', hideInForm: true }",
