@@ -1905,6 +1905,37 @@ export const ItemsTypeTreeJsonNodeSchema = z
   })
   .passthrough();
 
+// dot-2470 (review 58, ItemsData A386): lưới mục từ điển trả
+// List<SysItemsDetailVO> mảng trần (GetListByOrgId SQL select *
+// zt="1", OrganizeId phiên hoặc "*", AllowEdit=OrganizeId!="*"
+// controller/API gán) hoặc List<SysItemsDetailEntity> khi
+// ScopeOrg="*" (GetCommonList, không AllowEdit) — cùng spec
+// entity form 'row' dot-2372 + AllowEdit bool tùy nhánh, có
+// mặt thì phải khớp dẫn xuất gốc; record lỏng cũ cho [{}]/
+// AllowEdit "true"/lệch OrganizeId qua như dòng thật rồi gate
+// Sửa (btn_edit gốc chặn toggle-off) quyết sai.
+export const ItemsDataGridRowSchema = ItemsDataFormSchema.extend({
+  AllowEdit: z.boolean().optional(),
+}).refine(
+  (row) =>
+    row.AllowEdit === undefined || row.AllowEdit === (row.OrganizeId !== '*'),
+  { message: 'dòng mục từ điển lệch AllowEdit/OrganizeId' },
+);
+
+// dot-2470 (review 58, ItemsData GetSelectJson liên quan):
+// select theo code trả {id:Code,text:Name} từ
+// GetValidListByItemCode (zt="1"), riêng code="tsypbz" trả
+// EnumYpsx {id:int 9/4/5/6,text:Description} — id chuỗi
+// nullable hoặc số nguyên, text chuỗi nullable; record lỏng
+// cũ cho {}/id bool-mảng/text số qua như options thật rồi UI
+// lặng lẽ bỏ dòng thành select rỗng giả.
+export const ItemsDataSelectRowSchema = z
+  .object({
+    id: z.union([nullableStr, entityInt]),
+    text: nullableStr,
+  })
+  .passthrough();
+
 export const RegistorFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -2158,6 +2189,9 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // mảng trần (SysItemsRepo.GetList, TreeFilter Name/Code) —
   // spec TreeRow typed ở trên.
   ItemsType_GetTreeGridJson: ItemsTypeGridRowSchema,
+  // dot-2470 (review 58, A386): lưới mục từ điển VO/entity
+  // mảng trần — spec typed ở trên.
+  ItemsData_GetGridJson: ItemsDataGridRowSchema,
   // dot-2451 (review 51, A490): lưới chứng hậu Đông y trả Paged
   // (List<SysTCMSyndromeEntity>, lọc OrganizeId='*' hoặc org
   // phiên, tìm zhCode/zhmc/py) — cùng spec entity form 'row'
@@ -2340,6 +2374,9 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // Node typed ở trên.
   ItemsType_GetTreeSelectJson: ItemsTypeTreeNodeSchema,
   ItemsType_GetTreeJson: ItemsTypeTreeJsonNodeSchema,
+  // dot-2470 (review 58, A386 liên quan): select mục từ điển
+  // {id:Code|EnumYpsx int,text:Name} — spec typed ở trên.
+  ItemsData_GetSelectJson: ItemsDataSelectRowSchema,
   // dot-2452 (review 52, A495): select Khu bệnh/Khoa của form
   // phòng bệnh trả Node mảng trần — spec Node typed ở trên.
   SysWardBed_GetWardBindSelect: WardBindSelectNodeSchema,

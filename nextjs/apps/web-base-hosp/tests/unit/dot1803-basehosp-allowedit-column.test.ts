@@ -98,8 +98,12 @@ describe('dot-1803 BaseHosp AllowEdit Cho phep sua 3 luoi', () => {
     expect(items).toContain(field);
     expect(count(items, "name: 'AllowEdit'")).toBe(1);
     const itemNames = names(items);
+    // dot-2470 (review 58, A386): thứ tự cột đúng Index gốc
+    // Tên/Mã/Cho phép sửa/Ghi chú/Hiệu lực/audit/Thứ tự,
+    // ItemId/ParentId ẩn cột đặt sau Mã trong form.
     expect(itemNames).toEqual([
-      'Name', 'Code', 'AllowEdit', 'ItemId', 'ParentId', 'Description', 'px', 'zt',
+      'Name', 'Code', 'ItemId', 'ParentId', 'AllowEdit', 'Description', 'zt',
+      'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px',
     ]);
     const tcm = page('du-lieu-co-ban/chung-hau-dong-y');
     expect(tcm).toContain(field);

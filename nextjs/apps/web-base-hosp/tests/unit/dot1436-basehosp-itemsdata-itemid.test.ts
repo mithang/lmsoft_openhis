@@ -33,9 +33,9 @@ describe('dot-1436 ItemsData ItemId bat buoc, khong fixedParams bia', () => {
     expect(src).toContain('khi thêm mới hoặc sửa, ItemId đều bắt buộc');
     // Field/action con lai giu nguyen
     expect(src).toContain("idField: 'Id'");
-    expect(src).toContain("{ name: 'Name', label: 'Tên mục', required: true }");
-    expect(src).toContain("{ name: 'Code', label: 'Mã mục', required: true }");
-    expect(src).toContain("{ name: 'ParentId', label: 'Mục cha' }");
+    expect(src).toContain("{ name: 'Name', label: 'Tên', required: true }");
+    expect(src).toContain("{ name: 'Code', label: 'Mã', required: true }");
+    expect(src).toContain("{ name: 'ParentId', label: 'Mục cha', hideInTable: true }");
     expect(src).toContain("formAction: 'ItemsData_GetFormJson'");
     expect(src).toContain("submitAction: 'ItemsData_SubmitForm'");
     expect(src).toContain("title: 'Quản trị mục từ điển'");
@@ -56,8 +56,8 @@ describe('dot-1436 ItemsData ItemId bat buoc, khong fixedParams bia', () => {
     // Mirror BaseCrudClient.submitForm: required + trim rong -> loi, dung
     // truoc POST; gia tri khac rong vao entity[f.name].
     const fields = [
-      { name: 'Name', label: 'Tên mục', required: true },
-      { name: 'Code', label: 'Mã mục', required: true },
+      { name: 'Name', label: 'Tên', required: true },
+      { name: 'Code', label: 'Mã', required: true },
       { name: 'ItemId', label: 'Loại từ điển (ItemId)', required: true },
     ];
     const build = (form: Record<string, string>) => {

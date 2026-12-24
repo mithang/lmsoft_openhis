@@ -98,21 +98,32 @@ export function itemsDataConfigForType(selected: ItemsTypeNode): BaseCrudConfig 
     listAction: 'ItemsData_GetGridJson',
     fixedParams: { itemId: selected.id },
     idField: 'Id',
+    // dot-2470 (review 58, A386/A387): nhãn/thứ tự cột đúng
+    // Index non-Areas gốc Tên/Mã/Cho phép sửa/Ghi chú/Hiệu
+    // lực/Người tạo/Thời gian tạo/Sửa cuối/Thời gian sửa
+    // cuối/Thứ tự; ItemId/ParentId không phải cột gốc nên
+    // ẩn cột (form giữ ItemId required điền sẵn node đã
+    // chọn + Mục cha tùy chọn như chính sách dot-1441).
     fields: [
-      { name: 'Name', label: 'Tên mục', required: true },
-      { name: 'Code', label: 'Mã mục', required: true },
-      { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true },
+      { name: 'Name', label: 'Tên', required: true },
+      { name: 'Code', label: 'Mã', required: true },
       {
         name: 'ItemId',
         label: 'Loại từ điển (ItemId)',
         required: true,
         placeholder: 'Mã loại từ điển (ItemId)',
         defaultValue: selected.id,
+        hideInTable: true,
       },
-      { name: 'ParentId', label: 'Mục cha' },
-      { name: 'Description', label: 'Mô tả', type: 'textarea' },
+      { name: 'ParentId', label: 'Mục cha', hideInTable: true },
+      { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true },
+      { name: 'Description', label: 'Ghi chú', type: 'textarea' },
+      { name: 'zt', label: 'Hiệu lực' },
+      { name: 'CreatorCode', label: 'Người tạo', hideInForm: true },
+      { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true },
+      { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },
+      { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
       { name: 'px', label: 'Thứ tự', type: 'number', step: '1' },
-      { name: 'zt', label: 'Trạng thái' },
     ],
     formAction: 'ItemsData_GetFormJson',
     submitAction: 'ItemsData_SubmitForm',
