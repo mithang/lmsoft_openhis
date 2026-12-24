@@ -198,7 +198,7 @@ describe('dot-1627 FK selectors + dict live + typelevel BaseHosp', () => {
     );
     // thu vien chung: sfdl ParentId + sfxm sfdl/badl/zxks/sqlx (zxks dot-1705), hc dlCode 18
     const t = tabs();
-    expect(t.split(CC).length - 1).toBe(3); // dot-1883 +sfdl searchField select tab sfxm CommonLibrary
+    expect(t.split(CC).length - 1).toBe(6); // dot-1883 +sfdl searchField select tab sfxm CommonLibrary; dot-2476 review60 +3 select bao cao tab sfdl
     expect(t).toContain("name: 'badlCode'");
     expect(t).toContain("dictCode: 'ExamTypeID'");
     expect(t.split("name: 'zxks'").length - 1).toBe(1); // dot-1705 tab sfxm
@@ -219,10 +219,10 @@ describe('dot-1627 FK selectors + dict live + typelevel BaseHosp', () => {
     expect(antiClient).toContain('parentId: parent.Id');
     expect(antiClient).not.toContain("{ name: 'zt'");
     // exact-set toan src: khong selector FK ngoai nhom da ra
-    expect(srcCount("optionsAction: 'ChargeCategory_GetTreeSelectJson'")).toBe(17); // dot-2415: pin cu 16 stale tren base 2bf7c5fff (git grep HEAD dem 17, diff dot-2415 khong them ChargeCategory)
+    expect(srcCount("optionsAction: 'ChargeCategory_GetTreeSelectJson'")).toBe(20); // dot-2415: pin cu 16 stale tren base 2bf7c5fff (git grep HEAD dem 17, diff dot-2415 khong them ChargeCategory); dot-2476 review60 +3 select bao cao tab sfdl
     expect(srcCount("optionsAction: 'Department_GetTreeSelectJson'")).toBe(7); // dot-1705 +tab sfxm zxks
     expect(srcCount("optionsDependsOn: 'bqCode'")).toBe(1); // chi bfCode giuong benh
-    expect(srcCount("name: 'nbdlCode'")).toBe(0);
+    expect(srcCount("name: 'nbdlCode'")).toBe(1); // dot-2476: chi validator common-library-submit, UI van an nhu goc display:none
     // giu nguyen text goc: khoa duoc/tu van ksCode, loai tu dien ParentId
     expect(page('du-lieu-co-ban/khoa-duoc')).toContain("{ name: 'ksCode', label: 'Mã khoa' , required: true}");
     // dot-2415: pin cu 'Loại cha' stale tren base (trang da doi 'Cấp trên'

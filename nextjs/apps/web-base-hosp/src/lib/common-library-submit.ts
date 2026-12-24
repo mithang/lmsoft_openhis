@@ -29,10 +29,25 @@
  * select 1/2/3 và 1/0: chỉ ép scalar không rỗng để không
  * chặn bản ghi cũ ngoài option khi sửa. Hàm sửa payload đã
  * sanitize và trả lỗi tiếng Việt hoặc null khi hợp lệ.
+ * dot-2476 review60 slice1: field tùy chọn chuỗi/mã của 4
+ * form (entity HOSP.API đều string) trước đây nhận
+ * object/mảng/bool qua BFF lọt Ent overlay — thêm kind
+ * clearableText (chuỗi trim/số hữu hạn thành chuỗi, rỗng
+ * explicit giữ '' để xóa giá trị cũ như form gốc
+ * serialize; UI BaseCrud strip rỗng nên không đổi UI) cho
+ * gg/sccj/pzwh/gjybdm/ybdm/gjybmc/wjdm/bz/badlCode/zxks/
+ * sqlx/nbdlCode/xnhybdm (A035), mzprintreportcode/
+ * mzprintbillcode/reportdlcode/fjmc (A041, 3 select gốc
+ * bổ sung ở tab sfdl), ycmc/spm/pzwh/gjybdm/gjybmc/ybdm/
+ * ybgg/bz/zxdw/ypflCode/mrpc/mryf/zbbz/yptssx/tsypbz/
+ * xnhybdm/djdw/ypbzdm/ypzsm/sfdlMc/ypflMc (A042/A043) +
+ * mzzybz thuốc enum 0/1/2 như select gốc. Nhãn zxzqdw đủ
+ * "Đơn vị thời gian chu kỳ thực hiện" (A044).
  */
 
 type FieldKind =
   | 'text'
+  | 'clearableText'
   | 'scalar'
   | 'decimal'
   | 'int'
@@ -77,6 +92,15 @@ function normalizeValue(kind: FieldKind, value: unknown): unknown {
     return typeof value === 'string' && value.trim() !== ''
       ? value.trim()
       : undefined;
+  }
+  if (kind === 'clearableText') {
+    // dot-2476: rỗng explicit xử lý ở validateEntitySubmit
+    // (giữ '' để xóa); ở đây chỉ giá trị có mặt không rỗng.
+    if (typeof value === 'string' && value.trim() !== '') return value.trim();
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return String(value);
+    }
+    return undefined;
   }
   if (kind === 'scalar') {
     if (typeof value === 'string' && value.trim() !== '') return value.trim();
@@ -172,7 +196,10 @@ function validateEntitySubmit(
       const value = entity[key];
       if (typeof value === 'string' && value.trim() === '') {
         if (field.required) return `Vui lòng nhập ${field.label}`;
-        delete entity[key];
+        // dot-2476: clearableText giữ '' để xóa giá trị cũ
+        // như form gốc serialize field tùy chọn rỗng.
+        if (field.kind === 'clearableText') entity[key] = '';
+        else delete entity[key];
         continue;
       }
       const normalized = normalizeValue(field.kind, value);
@@ -241,6 +268,20 @@ export function validateSysChargeItemSubmit(
     { name: 'zfbl', label: 'Tỷ lệ tự trả', kind: 'decimal' },
     { name: 'duration', label: 'Thời lượng (phút)', kind: 'int' },
     { name: 'dwjls', label: 'Số lượng đơn vị tính', kind: 'int' },
+    // dot-2476: field tùy chọn chuỗi/mã form gốc (entity string).
+    { name: 'gg', label: 'Quy cách', kind: 'clearableText' },
+    { name: 'sccj', label: 'Nhà sản xuất', kind: 'clearableText' },
+    { name: 'pzwh', label: 'Số đăng ký', kind: 'clearableText' },
+    { name: 'gjybdm', label: 'Mã BHYT quốc gia', kind: 'clearableText' },
+    { name: 'ybdm', label: 'Mã BHYT tỉnh', kind: 'clearableText' },
+    { name: 'gjybmc', label: 'Tên BHYT quốc gia', kind: 'clearableText' },
+    { name: 'wjdm', label: 'Mã giá', kind: 'clearableText' },
+    { name: 'bz', label: 'Ghi chú', kind: 'clearableText' },
+    { name: 'badlCode', label: 'Nhóm thu phí lớn của bệnh án', kind: 'clearableText' },
+    { name: 'zxks', label: 'Khoa thực hiện mặc định', kind: 'clearableText' },
+    { name: 'sqlx', label: 'Loại đăng ký', kind: 'clearableText' },
+    { name: 'nbdlCode', label: 'Nhóm thu phí lớn bảo hiểm nông nghiệp', kind: 'clearableText' },
+    { name: 'xnhybdm', label: 'Mã BHYT nông thôn mới', kind: 'clearableText' },
     ...ZT_PX,
   ]);
 }
@@ -272,6 +313,11 @@ export function validateChargeCategorySubmit(
       required: true,
     },
     { name: 'sn', label: 'Thuế suất', kind: 'decimal' },
+    // dot-2476: 3 select báo cáo/quyết toán form gốc + fjmc.
+    { name: 'mzprintreportcode', label: 'Nhóm lớn báo cáo ngoại trú', kind: 'clearableText' },
+    { name: 'mzprintbillcode', label: 'Nhóm lớn quyết toán ngoại trú', kind: 'clearableText' },
+    { name: 'reportdlcode', label: 'Nhóm lớn báo cáo chung', kind: 'clearableText' },
+    { name: 'fjmc', label: 'Phân loại sở thuộc', kind: 'clearableText' },
     ...ZT_PX,
   ]);
   if (invalid) return invalid;
@@ -308,7 +354,7 @@ export function validateSysMedicalOrderFrequencySubmit(
       { name: 'zxzq', label: 'Chu kỳ thực hiện', kind: 'nonNegInt', required: true },
       {
         name: 'zxzqdw',
-        label: 'Đơn vị thời gian chu kỳ',
+        label: 'Đơn vị thời gian chu kỳ thực hiện',
         kind: 'scalar',
         required: true,
       },
@@ -396,6 +442,34 @@ export function validateSysMedicineSubmit(
     { name: 'mbxl', label: 'Giới hạn bệnh mạn tính', kind: 'decimal' },
     { name: 'cxjje', label: 'Giá trần BHYT', kind: 'decimal' },
     { name: 'zfbl', label: 'Tỷ lệ tự trả', kind: 'decimal' },
+    // dot-2476: field tùy chọn chuỗi/mã form gốc (entity
+    // string) + mzzybz enum select gốc.
+    { name: 'ycmc', label: 'Tên nhà sản xuất', kind: 'clearableText' },
+    { name: 'spm', label: 'Tên thương mại', kind: 'clearableText' },
+    { name: 'pzwh', label: 'Số đăng ký', kind: 'clearableText' },
+    { name: 'gjybdm', label: 'Mã BHYT quốc gia', kind: 'clearableText' },
+    { name: 'gjybmc', label: 'Tên BHYT quốc gia', kind: 'clearableText' },
+    { name: 'ybdm', label: 'Mã BHYT', kind: 'clearableText' },
+    { name: 'ybgg', label: 'Quy cách BHYT', kind: 'clearableText' },
+    { name: 'bz', label: 'Ghi chú', kind: 'clearableText' },
+    { name: 'zxdw', label: 'Đơn vị nhỏ nhất', kind: 'clearableText' },
+    { name: 'ypflCode', label: 'Phân loại thuốc', kind: 'clearableText' },
+    { name: 'mrpc', label: 'Tần suất mặc định', kind: 'clearableText' },
+    { name: 'mryf', label: 'Cách dùng mặc định', kind: 'clearableText' },
+    { name: 'zbbz', label: 'Hình thức đấu thầu', kind: 'clearableText' },
+    { name: 'yptssx', label: 'Thuộc tính thuốc', kind: 'clearableText' },
+    { name: 'tsypbz', label: 'Cờ thuốc đặc biệt', kind: 'clearableText' },
+    { name: 'xnhybdm', label: 'Mã BHYT nông thôn mới', kind: 'clearableText' },
+    { name: 'djdw', label: 'Đơn vị định giá', kind: 'clearableText' },
+    { name: 'ypbzdm', label: 'Mã đóng gói thuốc', kind: 'clearableText' },
+    { name: 'ypzsm', label: 'Số chuẩn thuốc quốc gia', kind: 'clearableText' },
+    { name: 'sfdlMc', label: 'Nhóm lớn', kind: 'clearableText' },
+    { name: 'ypflMc', label: 'Phân loại', kind: 'clearableText' },
+    {
+      name: 'mzzybz',
+      label: 'Cờ ngoại trú/nội trú',
+      kind: { enum: ['0', '1', '2'] },
+    },
     ...ZT_PX,
   ]);
   if (invalid) return invalid;

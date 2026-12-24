@@ -135,11 +135,11 @@ describe('dot-1610 checkbox flags thieu ssbz/tsbz/sfbz/zxks/zlks/mxb BaseHosp', 
     expect(page('to-chuc/khoa-phong')).toContain(ZX);
     expect(page('to-chuc/khoa-phong')).toContain(ZL);
     expect(page('du-lieu-co-ban/chan-doan')).toContain(MX);
-    // exact-set trong src: ssbz/tsbz/sfbz x5 (3 trang + tab + validator common-library-submit dot-2457), zxks x6 (khoa-phong checkbox + 3 trang sfxm dot-1627 + tab sfxm dot-1705 + validator department-submit), zlks x2 (trang + validator department-submit), mxb x1
+    // exact-set trong src: ssbz/tsbz/sfbz x5 (3 trang + tab + validator common-library-submit dot-2457), zxks x7 (khoa-phong checkbox + 3 trang sfxm dot-1627 + tab sfxm dot-1705 + validator department-submit + validator common-library-submit dot-2476), zlks x2 (trang + validator department-submit), mxb x1
     expect(srcCount("name: 'ssbz'")).toBe(5);
     expect(srcCount("name: 'tsbz'")).toBe(5);
     expect(srcCount("name: 'sfbz'")).toBe(5);
-    expect(srcCount("name: 'zxks'")).toBe(6);
+    expect(srcCount("name: 'zxks'")).toBe(7);
     expect(srcCount("name: 'zlks'")).toBe(2);
     expect(srcCount("name: 'mxb'")).toBe(1);
     // tab sfxm: vao form/payload, khong vao cot

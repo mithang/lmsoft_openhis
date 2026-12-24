@@ -154,15 +154,11 @@ describe('dot-1566 grid formatter labels yplx/crkbz/cwlx/zxzqdw/zfxz BaseHosp', 
       "{ name: 'cwlx', label: 'Loại giường bệnh', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Nam' }, { value: '2', label: 'Nữ' }, { value: '3', label: 'Hỗn hợp' }] }",
     );
     const zxzqdwField =
-      "{ name: 'zxzqdw', label: 'Đơn vị thời gian chu kỳ', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'ngày' }, { value: '2', label: 'giờ' }, { value: '3', label: 'Phút' }] }";
+      "{ name: 'zxzqdw', label: 'Đơn vị thời gian chu kỳ thực hiện', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'ngày' }, { value: '2', label: 'giờ' }, { value: '3', label: 'Phút' }] }";
     // dot-2422 review22: trang tan-suat nhan dung Index/Form goc
-    // 'Đơn vị thời gian chu kỳ thực hiện'; tab CommonLibrary giu nhan cu.
-    expect(page('thanh-toan/tan-suat-y-lenh')).toContain(
-      zxzqdwField.replace(
-        "label: 'Đơn vị thời gian chu kỳ'",
-        "label: 'Đơn vị thời gian chu kỳ thực hiện'",
-      ),
-    );
+    // 'Đơn vị thời gian chu kỳ thực hiện'; dot-2476 review60 tab
+    // CommonLibrary cung sua nhan du nhu form/gridList5 goc.
+    expect(page('thanh-toan/tan-suat-y-lenh')).toContain(zxzqdwField);
     const tabs = read(join(appRoot, 'src/components/CommonLibraryTabs.tsx'));
     expect(tabs).toContain(zxzqdwField);
     const zfxzField =
