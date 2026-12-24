@@ -1,6 +1,6 @@
 import { AppAlert, AppTable } from '@his-next/ui-web';
 import { formatNumber } from '@his-next/i18n';
-import { isVisitNumEmpty, type VisitNumData } from '@/lib/visit-num';
+import { isVisitNumEmpty, validateVisitNumData, type VisitNumData } from '@/lib/visit-num';
 
 /**
  * Biểu đồ số lượng người khám 12 tháng (Home/GetVisitNum) — dot-161.
@@ -9,12 +9,21 @@ import { isVisitNumEmpty, type VisitNumData } from '@/lib/visit-num';
  * API lỗi -> alert lỗi thật, không vẽ số bịa. Backend trả data null
  * (root) -> ghi rõ không thống kê, bảng đệm 0 như gốc.
  */
-export function VisitNumChart({ data, error }: { data: VisitNumData | null; error?: string }) {
+export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | null; error?: string }) {
+  // dot-2510 (review71 A077): khong tin typed tran — du lieu lech
+  // bat bien (thieu/trung thang, tong lech sum, am/le) hien alert
+  // loi that thay vi ve duong/bang so gia.
+  const data = validateVisitNumData(rawData);
   if (!data) {
     return (
       <div className="mt-3" data-testid="visit-num-error">
         <AppAlert tone="danger" title="Chưa tải được số lượng người khám">
-          {typeof error === 'string' && error.trim() ? error.trim() : 'Không rõ lỗi'} — chưa kết nối được hệ thống gốc, vui lòng thử lại hoặc liên hệ quản trị.
+          {typeof error === 'string' && error.trim()
+            ? error.trim()
+            : rawData
+              ? 'Dữ liệu số lượng người khám không hợp lệ'
+              : 'Không rõ lỗi'}{' '}
+          — chưa kết nối được hệ thống gốc, vui lòng thử lại hoặc liên hệ quản trị.
         </AppAlert>
       </div>
     );
