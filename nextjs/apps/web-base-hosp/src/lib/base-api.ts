@@ -835,6 +835,34 @@ export const DepartmentTreeSelectNodeSchema = z
     message: 'nút chọn khoa lệch id/value',
   });
 
+// dot-2471 (review 58 slice 2, A397): select Tổ chức của form
+// nhà cung cấp thuốc (Organize_GetChildTreeSelectJson: Node(Id,
+// Name, Id, Id==orgId ? null : ParentId) từ
+// GetValidListByParentOrg) — id/value cùng Id nên ép khớp; id
+// giữ nullable bảo thủ như Node khu bệnh/khoa ở trên, record
+// lỏng cũ cho {}/{checkstate:"0"} qua như options thật rồi UI
+// lặng lẽ bỏ dòng thành select rỗng giả.
+export const OrganizeChildTreeSelectNodeSchema = z
+  .object({
+    id: nullableStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.boolean(),
+    showcheck: z.boolean(),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.boolean(),
+    img: nullableStr,
+    Ex1: nullableStr,
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough()
+  .refine((row) => row.id === row.value, {
+    message: 'nút chọn tổ chức lệch id/value',
+  });
+
 export const SysWardBedFormSchema = z
   .object({
     cwId: entityInt,
@@ -2239,6 +2267,12 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // đã typed dot-2365.
   SysDiagnosis_SurgeryGetGridJson: SurgeryFormSchema,
   SysDiagnosis_GetGridJson: SysDiagnosisFormSchema,
+  // dot-2471 (review 58 slice 2, A396): lưới nhà cung cấp thuốc
+  // trả Paged(List<SysMedicineSupplierEntity>, repo select *
+  // xt_ypgys lọc OrganizeId phiên, tìm gysmc/gysCode/py, sort
+  // CreateTime desc) — cùng spec entity form 'row' đã typed
+  // dot-2369.
+  MedicineSupplier_GetGridJson: MedicineSupplierFormSchema,
 };
 
 // dot-2457 (review 53): CommonLibrary_GetPcSelectJson trả
@@ -2394,6 +2428,9 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   SysMedicine_GetFloatingYPXXJson: SysMedicineYbFloatingRowSchema,
   SysMedicine_GetYbName: SysMedicineYbNameRowSchema,
   SysMedicine_GetFloatingYPXNHXXJson: SysMedicineXnhFloatingRowSchema,
+  // dot-2471 (review 58 slice 2, A397): select Tổ chức trả Node
+  // mảng trần — spec Node typed ở trên.
+  Organize_GetChildTreeSelectJson: OrganizeChildTreeSelectNodeSchema,
 };
 
 // dot-2469: repo floating BHYT trả null thật (bảng danh mục

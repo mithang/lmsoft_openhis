@@ -128,8 +128,9 @@ describe('dot-1774 BaseHosp ybksbm khoa/phong + Bz NCC thuoc', () => {
     );
     expect(count(src, "name: 'Bz'")).toBe(1);
     const names = [...src.matchAll(/\{ name: '([^']+)'/g)].map((m) => m[1]);
+    // dot-2471 review 58: thứ tự/nhãn đúng Form/Index gốc, bỏ Lxr.
     expect(names).toEqual([
-      'gysCode', 'gysmc', 'py', 'Lxr', 'Lxdh', 'Dz', 'px', 'zt', 'Bz',
+      'gysmc', 'gysCode', 'Dz', 'Lxdh', 'py', 'px', 'zt', 'Bz',
       'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime',
     ]);
   });
