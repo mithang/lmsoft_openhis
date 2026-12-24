@@ -85,6 +85,9 @@ describe('dot-1666 cot audit catalog du-lieu-co-ban BaseHosp', () => {
       );
       if (rel === 'du-lieu-co-ban/dang-bao-che') {
         expect(names).toEqual(['jxmc','jxCode','py','px','zt',...NAMES,'px']);
+      } else if (rel === 'du-lieu-co-ban/khoa-duoc') {
+        // dot-2503: py/ksCode/px cột-only + form-only khớp Index/Form gốc.
+        expect(names).toEqual(['yfbmmc','yfbmCode','py','ksCode','ksCode','ynwbz','yjbmjb','fybz','mzzybz','py','px','zt',...NAMES,'px']);
       } else {
         const tail = names[names.length - 1] === 'px' ? names.slice(0, -1) : names;
         expect(tail.slice(-4)).toEqual(NAMES);

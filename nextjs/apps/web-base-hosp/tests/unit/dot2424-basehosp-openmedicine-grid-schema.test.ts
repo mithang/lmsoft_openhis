@@ -171,8 +171,10 @@ describe('dot-2424 OpenMedicine lưới + options khoa dược typed fail-closed
   });
 
   it('action paged/rows ngoài registry giữ nguyên hành vi cũ', async () => {
+    // dot-2503: PharmacyDepartment_GetGridJson đã typed riêng; ví dụ
+    // ngoài registry chuyển sang Module tree còn lỏng.
     await expect(
-      call('PharmacyDepartment_GetGridJson', 'paged', [{ batKy: 1 }]),
+      call('Module_GetTreeGridJson', 'paged', [{ batKy: 1 }]),
     ).resolves.toEqual({
       rows: [{ batKy: 1 }],
       total: 1,
@@ -181,8 +183,10 @@ describe('dot-2424 OpenMedicine lưới + options khoa dược typed fail-closed
     });
     // dot-2430: ChargeCategory tree đã typed riêng; ví dụ ngoài
     // registry chuyển sang Department tree còn lỏng.
+    // dot-2503: Department tree cũng đã typed (test đỏ sẵn trên
+    // base ea1b8f88c) — ví dụ chuyển sang Organize tree còn lỏng.
     await expect(
-      call('Department_GetTreeSelectJson', 'rows', [{ id: 'KS01' }]),
+      call('Organize_GetTreeSelectJson', 'rows', [{ id: 'KS01' }]),
     ).resolves.toEqual([{ id: 'KS01' }]);
   });
 });

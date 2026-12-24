@@ -28,7 +28,10 @@ import {
 import { validateOrganizeSubmit } from './organize-submit';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
-import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
+import {
+  validatePharmacyDepartmentRead,
+  validatePharmacyDepartmentSubmit,
+} from './pharmacy-department';
 import {
   validatePharmacyWindowRead,
   validatePharmacyWindowSubmit,
@@ -409,6 +412,22 @@ async function dispatch(
     // buộc tên/mã/mã khoa/cấp/mzzybz/mã đầu chữ nhưng API không
     // Require — gọi thẳng /api/base tạo xt_yfbm mồ côi/xóa tên mã
     // cũ/enum-cờ lạ lặng lẽ. Ép required + enum + cờ phía server.
+    // dot-2503 (review 68 slice 3, A408/A409): đọc lưới/form
+    // keyword/khóa/page-rows fail-closed, submit khóa nguyên
+    // dương int32 mọi alias + cắt audit client khai.
+    if (
+      action === 'PharmacyDepartment_GetGridJson' ||
+      action === 'PharmacyDepartment_GetFormJson'
+    ) {
+      const invalid = validatePharmacyDepartmentRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'PharmacyDepartment_SubmitForm') {
       const invalid = validatePharmacyDepartmentSubmit(payload);
       if (invalid) {
