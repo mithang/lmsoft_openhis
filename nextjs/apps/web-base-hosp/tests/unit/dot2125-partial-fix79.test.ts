@@ -37,7 +37,7 @@ describe('dot-2125 base-hosp any-list -> rows/row (partial-fix79)', () => {
       'SysMedicine_GetFloatingYPXXJson',
       'SysMedicine_GetYbName',
       'SysMedicine_GetFloatingYPXNHXXJson',
-      'SysChargeItem_GetYbbxblData',
+      // SysChargeItem_GetYbbxblData typed 'rows' dot-2468 (review 57).
       // Gzyb* typed 'row' dot-2456 (review 53), khong con 'any'.
       'ReportManagement_GetReportMXTree',
       'ReportManagement_GetReportTree',

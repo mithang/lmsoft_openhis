@@ -47,7 +47,7 @@ const SSDJ = [
 const YBBZ_FIELD =
   "{ name: 'ybbz', label: 'Cờ BHYT', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Có' }, { value: '0', label: 'Không' }] }";
 const SSDJ_FIELD =
-  "{ name: 'ssdj', label: 'Cấp phẫu thuật', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Phẫu thuật cấp 1' }, { value: '2', label: 'Phẫu thuật cấp 2' }, { value: '3', label: 'Phẫu thuật cấp 3' }, { value: '4', label: 'Phẫu thuật cấp 4' }] }";
+  "{ name: 'ssdj', label: 'Cấp phẫu thuật', type: 'select', options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Phẫu thuật cấp 1' }, { value: '2', label: 'Phẫu thuật cấp 2' }, { value: '3', label: 'Phẫu thuật cấp 3' }, { value: '4', label: 'Phẫu thuật cấp 4' }] }";
 
 describe('dot-1557 ybbz/ssdj khong con raw + mzzybz i18n BaseHosp', () => {
   it('goc: select form ybbz/ssdj dung nhan, grid goc khong co cot nay', () => {
