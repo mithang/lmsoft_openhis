@@ -48,6 +48,15 @@
  * text, orgScope="*"); trang thường Form gốc select nên ép
  * enum 1/2/3 + 1/0, khóa yzpcId/keyValue mọi case/xung đột
  * fail-closed (id/entity.yzpcId đơn độc không phải khóa API).
+ * dot-2504 review69 slice1 (A035/A041): đọc SysChargeItem
+ * GetGridJson/GetFormJson chưa validator (keyword alias/zt/
+ * sfdl/page-rows/khóa form fail-closed, chỉ giữ tham số gốc);
+ * submit 2 form cắt audit-date/identity/computed (flCode/
+ * iswzsame/sfdlmc/fjmc)/field lạ khỏi entity + top-level,
+ * khóa keyValue/id/entity-id nhất quán (entity-id khai khi
+ * tạo bị chặn), trùng field khác hoa/thường lệch giá trị bị
+ * chặn, ParentId tự tham chiếu chặn tại BFF, tạo mới
+ * sfdlCode='13' bắt ssdj như JS gốc hiện trSSDJ.
  */
 
 type FieldKind =
@@ -219,6 +228,202 @@ function validateEntitySubmit(
   return null;
 }
 
+/**
+ * dot-2504 (A035/A041): khóa nguyên dương nhất quán qua alias
+ * (mọi hoa/thường); null = vắng/trắng (tạo mới như P bỏ trắng),
+ * undefined = lệch dạng/xung đột. Chuẩn hóa payload.keyValue.
+ */
+function strictSubmitKey(
+  payload: Record<string, unknown>,
+): number | null | undefined {
+  let found: number | null = null;
+  for (const alias of ['keyvalue', 'id'] as const) {
+    for (const key of matchingKeys(payload, alias)) {
+      const value = payload[key];
+      if (value === undefined || value === null) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      const parsed =
+        typeof value === 'number'
+          ? value
+          : typeof value === 'string' && /^\+?\d+$/.test(value.trim())
+            ? Number(value.trim())
+            : Number.NaN;
+      if (!Number.isInteger(parsed) || parsed <= 0 || parsed > 2147483647) {
+        return undefined;
+      }
+      if (found !== null && found !== parsed) return undefined;
+      found = parsed;
+    }
+  }
+  for (const key of Object.keys(payload)) {
+    if (['keyvalue', 'id'].includes(key.toLowerCase())) delete payload[key];
+  }
+  if (found !== null) payload.keyValue = found;
+  return found;
+}
+
+/**
+ * dot-2504 (A035/A041): chỉ giữ field form gốc trong entity
+ * (cắt audit CreateTime/LastModifyTime/LastYBUploadTime,
+ * identity CreatorCode/LastModifierCode/OrganizeId, computed
+ * flCode/iswzsame/sfdlmc/fjmc, field lạ) + top-level chỉ
+ * keyValue/entity/orgScope BFF cấp; entity-id phải khớp khóa
+ * sửa và cấm khai khi tạo; trùng field khác hoa/thường lệch
+ * giá trị bị chặn, trùng khớp gộp về tên chuẩn.
+ */
+function guardFormSubmit(
+  payload: Record<string, unknown>,
+  idField: string,
+  recordLabel: string,
+  fields: readonly FieldSpec[],
+  extraEntityNames: readonly string[] = [],
+): string | null {
+  const key = strictSubmitKey(payload);
+  if (key === undefined) return `Bản ghi ${recordLabel} không hợp lệ`;
+  const orgScope = payload.orgScope;
+  for (const k of Object.keys(payload)) {
+    if (!['keyvalue', 'entity', 'orgscope'].includes(k.toLowerCase())) {
+      delete payload[k];
+    }
+  }
+  if (orgScope !== undefined) payload.orgScope = orgScope;
+  if (!isPlainRecord(payload.entity)) return null;
+  const entity = payload.entity;
+  const canonical = new Map<string, string>();
+  for (const name of [idField, ...fields.map((f) => f.name), ...extraEntityNames]) {
+    canonical.set(name.toLowerCase(), name);
+  }
+  for (const k of Object.keys(entity)) {
+    const name = canonical.get(k.toLowerCase());
+    if (!name) {
+      // Scalar audit/computed/field lạ bị cắt; lệch dạng
+      // object/mảng/bool chặn fail-closed (dot-2476 fjmc).
+      const value = entity[k];
+      if (value !== null && typeof value === 'object') {
+        return `Trường ${k} không hợp lệ`;
+      }
+      if (typeof value === 'boolean') return `Trường ${k} không hợp lệ`;
+      delete entity[k];
+      continue;
+    }
+    if (k !== name) {
+      if (
+        name in entity &&
+        String(entity[name]).trim() !== String(entity[k]).trim()
+      ) {
+        return `Trường ${name} không hợp lệ`;
+      }
+      if (!(name in entity)) entity[name] = entity[k];
+      delete entity[k];
+    }
+  }
+  const rawId = entity[idField];
+  if (rawId !== undefined && rawId !== null && !(typeof rawId === 'string' && rawId.trim() === '')) {
+    const parsed = parseIntValue(rawId);
+    if (key === null || parsed !== key) {
+      return `Bản ghi ${recordLabel} không hợp lệ`;
+    }
+    entity[idField] = key;
+  } else {
+    delete entity[idField];
+  }
+  return null;
+}
+
+/**
+ * dot-2504 (A035): đọc lưới gridList4 {keyword, sfdl, zt=''}
+ * + form preload {keyValue} fail-closed như ChargeCategory
+ * dot-2496 — Keyword(r) alias xung đột, P(r,"sfdl"/"zt") ép
+ * object/mảng/bool thành chuỗi, zt lạ lưới rỗng giả, page/
+ * rows rác dispatch ép thầm, GetFormJson thiếu khóa null giả.
+ * Chỉ giữ tham số gốc (+ orgScope BFF cấp cho thư viện chung).
+ */
+export function validateSysChargeItemRead(
+  action: string,
+  payload: Record<string, unknown>,
+): string | null {
+  const orgScope = payload.orgScope;
+  const keepOnly = (kept: Record<string, unknown>) => {
+    for (const k of Object.keys(payload)) delete payload[k];
+    Object.assign(payload, kept);
+    if (orgScope !== undefined) payload.orgScope = orgScope;
+  };
+  if (action === 'SysChargeItem_GetFormJson') {
+    const key = strictSubmitKey(payload);
+    if (key === null || key === undefined) {
+      return 'Bản ghi hạng mục thu phí không hợp lệ';
+    }
+    keepOnly({ keyValue: key });
+    return null;
+  }
+  const kept: Record<string, unknown> = {};
+  const keywords = new Set<string>();
+  for (const alias of ['keyword', 'key'] as const) {
+    for (const k of matchingKeys(payload, alias)) {
+      const value = payload[k];
+      if (value === undefined || value === null) continue;
+      if (typeof value !== 'string' || value.trim().length > 200) {
+        return 'Từ khóa tìm kiếm không hợp lệ';
+      }
+      if (value.trim() !== '') keywords.add(value.trim());
+    }
+  }
+  if (keywords.size > 1) return 'Từ khóa tìm kiếm không hợp lệ';
+  if (keywords.size === 1) kept.keyword = [...keywords][0];
+  for (const [name, label] of [
+    ['sfdl', 'Nhóm thu phí lớn'],
+    ['zt', 'Trạng thái hiệu lực'],
+  ] as const) {
+    const values = new Set<string>();
+    for (const k of matchingKeys(payload, name)) {
+      const value = payload[k];
+      if (value === undefined || value === null) continue;
+      const normalized =
+        value === 0 || value === 1
+          ? String(value)
+          : typeof value === 'string'
+            ? value.trim()
+            : null;
+      if (normalized === null || normalized.length > 200) {
+        return `Trường ${label} không hợp lệ`;
+      }
+      if (name === 'zt' && !['', '0', '1'].includes(normalized)) {
+        return `Trường ${label} không hợp lệ`;
+      }
+      if (normalized !== '') values.add(normalized);
+    }
+    if (values.size > 1) return `Trường ${label} không hợp lệ`;
+    if (values.size === 1) kept[name] = [...values][0];
+  }
+  for (const [name, max] of [
+    ['page', 2147483647],
+    ['rows', 500],
+  ] as const) {
+    let found: number | null = null;
+    for (const k of matchingKeys(payload, name)) {
+      const value = payload[k];
+      if (value === undefined || value === null) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      const parsed =
+        typeof value === 'number'
+          ? value
+          : typeof value === 'string' && /^\+?\d+$/.test(value.trim())
+            ? Number(value.trim())
+            : Number.NaN;
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > max) {
+        return 'Tham số phân trang không hợp lệ';
+      }
+      if (found !== null && found !== parsed) {
+        return 'Tham số phân trang không hợp lệ';
+      }
+      found = parsed;
+    }
+    if (found !== null) kept[name] = found;
+  }
+  keepOnly(kept);
+  return null;
+}
+
 const ZT_PX: readonly FieldSpec[] = [
   { name: 'zt', label: 'Hiệu lực', kind: 'flag' },
   { name: 'px', label: 'Thứ tự', kind: 'int' },
@@ -228,7 +433,7 @@ const ZT_PX: readonly FieldSpec[] = [
 export function validateSysChargeItemSubmit(
   payload: Record<string, unknown>,
 ): string | null {
-  return validateEntitySubmit(payload, 'sfxmId', 'hạng mục thu phí', [
+  const fields: readonly FieldSpec[] = [
     { name: 'sfxmmc', label: 'Tên', kind: 'text', required: true },
     { name: 'sfxmCode', label: 'Mã', kind: 'text', required: true },
     { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true },
@@ -288,14 +493,34 @@ export function validateSysChargeItemSubmit(
     { name: 'nbdlCode', label: 'Nhóm thu phí lớn bảo hiểm nông nghiệp', kind: 'clearableText' },
     { name: 'xnhybdm', label: 'Mã BHYT nông thôn mới', kind: 'clearableText' },
     ...ZT_PX,
-  ]);
+  ];
+  const guard = guardFormSubmit(payload, 'sfxmId', 'hạng mục thu phí', fields);
+  if (guard) return guard;
+  const invalid = validateEntitySubmit(
+    payload,
+    'sfxmId',
+    'hạng mục thu phí',
+    fields,
+  );
+  if (invalid) return invalid;
+  // dot-2504: tạo mới sfdlCode='13' JS gốc hiện trSSDJ và
+  // thêm required cho ssdj; sửa vắng mặt giữ overlay cũ.
+  const entity = payload.entity as Record<string, unknown>;
+  if (
+    payload.keyValue === undefined &&
+    String(entity.sfdlCode ?? '') === '13' &&
+    entity.ssdj === undefined
+  ) {
+    return 'Vui lòng nhập Cấp phẫu thuật';
+  }
+  return null;
 }
 
 /** A041 SysCommonChargeCategoryForm -> ChargeCategory_SubmitForm. */
 export function validateChargeCategorySubmit(
   payload: Record<string, unknown>,
 ): string | null {
-  const invalid = validateEntitySubmit(payload, 'dlId', 'nhóm thu phí lớn', [
+  const fields: readonly FieldSpec[] = [
     { name: 'dlmc', label: 'Tên', kind: 'text', required: true },
     { name: 'dlCode', label: 'Mã', kind: 'text', required: true },
     { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true },
@@ -318,13 +543,24 @@ export function validateChargeCategorySubmit(
       required: true,
     },
     { name: 'sn', label: 'Thuế suất', kind: 'decimal' },
-    // dot-2476: 3 select báo cáo/quyết toán form gốc + fjmc.
+    // dot-2476: 3 select báo cáo/quyết toán form gốc.
+    // dot-2504: fjmc là computed API suy từ fjCode — guard cắt
+    // khỏi entity, không còn clearableText client khai.
     { name: 'mzprintreportcode', label: 'Nhóm lớn báo cáo ngoại trú', kind: 'clearableText' },
     { name: 'mzprintbillcode', label: 'Nhóm lớn quyết toán ngoại trú', kind: 'clearableText' },
     { name: 'reportdlcode', label: 'Nhóm lớn báo cáo chung', kind: 'clearableText' },
-    { name: 'fjmc', label: 'Phân loại sở thuộc', kind: 'clearableText' },
     ...ZT_PX,
+  ];
+  const guard = guardFormSubmit(payload, 'dlId', 'nhóm thu phí lớn', fields, [
+    'ParentId',
   ]);
+  if (guard) return guard;
+  const invalid = validateEntitySubmit(
+    payload,
+    'dlId',
+    'nhóm thu phí lớn',
+    fields,
+  );
   if (invalid) return invalid;
   // ParentId tùy chọn: 0 = gốc (TreeRow gốc coi 0 là không cha).
   const entity = payload.entity as Record<string, unknown>;
@@ -339,6 +575,11 @@ export function validateChargeCategorySubmit(
       return 'Trường Nhóm lớn cấp trên không hợp lệ';
     }
     entity[key] = parentId;
+    // dot-2504: ParentId tự tham chiếu chặn tại BFF như API
+    // Fail("Chọn nhóm lớn cấp trên sai").
+    if (payload.keyValue !== undefined && parentId === payload.keyValue) {
+      return 'Chọn nhóm lớn cấp trên sai';
+    }
   }
   return null;
 }
