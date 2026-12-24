@@ -62,6 +62,10 @@ import { validateWardSubmit } from './ward-submit';
 import { validateSysGlobalConfigSubmit } from './sys-global-config-submit';
 import { validateSysChargeClassificationSubmit } from './sys-charge-classification-submit';
 import {
+  validateSysAgriInsuranceChargeCategorySubmit,
+  validateSysMedicalRecordChargeCategorySubmit,
+} from './sys-dl-category-submit';
+import {
   validateSysChargeItemSaveYbbl,
   validateSysChargeItemUpdateZt,
   validateSysChargeItemYbbxblRead,
@@ -856,6 +860,30 @@ async function dispatch(
     // py/ParentId/px/zt/khóa phía server.
     if (action === 'SysChargeClassification_SubmitForm') {
       const invalid = validateSysChargeClassificationSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2480 (review 61 slice 1, A443/A444 + A462/A463): form
+    // gốc bắt buộc Tên + Mã + Mã đầu chữ (+ Cờ ngoại trú/nội trú
+    // 0/1/2 với BH nông nghiệp) nhưng API không Require (repo
+    // chỉ chặn trùng dlCode) — gọi thẳng /api/base tạo
+    // xt_nbsfdl/xt_basfdl tên/mã/mã đầu chữ null, mzzybz lạ
+    // thành Nội trú lặng lẽ, sửa explicit rỗng xóa cũ, px/zt lạ
+    // lọt Ent/ApplyFlag, keyValue<=0 lệch nhánh tạo/sửa. Ép
+    // required + mzzybz/px/zt/khóa phía server.
+    if (
+      action === 'SysAgriInsuranceChargeCategory_SubmitForm' ||
+      action === 'SysMedicalRecordChargeCategory_SubmitForm'
+    ) {
+      const invalid =
+        action === 'SysAgriInsuranceChargeCategory_SubmitForm'
+          ? validateSysAgriInsuranceChargeCategorySubmit(payload)
+          : validateSysMedicalRecordChargeCategorySubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
