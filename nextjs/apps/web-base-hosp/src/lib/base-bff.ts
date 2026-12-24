@@ -91,6 +91,7 @@ import {
   validateSysChargeItemYbbxblRead,
 } from './sys-charge-item';
 import {
+  validateSysMedicineAuthorityRelationRead,
   validateSysMedicineAuthorityRelationUpdateAuthority,
   validateSysMedicineAuthoritySubmit,
 } from './sys-medicine-authority-submit';
@@ -1115,6 +1116,31 @@ async function dispatch(
     // phía server; Relation_SubmitForm vẫn chặn 403 dot-2411.
     if (action === 'SysMedicineAuthority_SubmitForm') {
       const invalid = validateSysMedicineAuthoritySubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2493 (review 65 slice 2, A283/A285/A288): đọc quan hệ
+    // chưa validator — GetGridQx/GetAuthorityList gh vắng trả
+    // []/cây checkstate 0 giả (lưu tiếp xóa hết ủy quyền),
+    // GetFormJson thiếu khóa row null giả, keyword alias lệch
+    // ưu tiên lặng lẽ, page/rows rác ép thầm. Ép gh/khóa/
+    // keyword/page/rows fail-closed, chỉ giữ tham số gốc;
+    // Relation_SubmitForm vẫn chặn 403 dot-2411.
+    if (
+      action === 'SysMedicineAuthorityRelation_GetGridJson' ||
+      action === 'SysMedicineAuthorityRelation_GetGridQx' ||
+      action === 'SysMedicineAuthorityRelation_GetAuthorityList' ||
+      action === 'SysMedicineAuthorityRelation_GetFormJson'
+    ) {
+      const invalid = validateSysMedicineAuthorityRelationRead(
+        action,
+        payload,
+      );
       if (invalid) {
         return applySessionCookie(
           req,

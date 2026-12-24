@@ -241,3 +241,134 @@ export function validateSysMedicineAuthorityRelationUpdateAuthority(
 
   return null;
 }
+
+/**
+ * dot-2493 review vòng 65 slice 2 (A283 Form/A285 GetFormJson/
+ * A288 Index): đọc quan hệ chưa validator BFF — GetGridQx gh
+ * vắng API P(r,"gh") null -> SQL b.gh=@gh trả [] giả "chưa gán
+ * quyền", GetAuthorityList gh trắng -> cây checkstate 0 hết
+ * (lưu tiếp xóa hết ủy quyền thật, gốc btn_edit chặn khi chưa
+ * chọn dòng), GetFormJson thiếu khóa Key(r) null -> row null
+ * giả, keyword/alias lệch nhau Keyword(r) ưu tiên lặng lẽ,
+ * page/rows rác dispatch ép thầm 1/20, field lạ lên upstream.
+ * Ép fail-closed phía server (tiền lệ dot-2486/2488): gh bắt
+ * buộc cho GetGridQx/GetAuthorityList, khóa keyValue|id bắt
+ * buộc cho GetFormJson (chuẩn hoá keyValue), keyword alias
+ * keyword/keyWord/key như Keyword gốc, mọi text chuỗi <=200
+ * trim, alias/trùng hoa-thường lệch nhau chặn, page nguyên
+ * >=1 rows 1..500 (clamp Page gốc), chỉ giữ tham số gốc
+ * (GetAuthorityList không phân trang). Lỗi không echo giá trị
+ * client gửi; hàm sửa payload đã sanitize.
+ */
+const READ_MAX_TEXT_LENGTH = 200;
+const READ_MAX_PAGE = 1_000_000;
+const READ_MAX_ROWS = 500;
+
+const RELATION_READ_SPECS: Record<
+  string,
+  { gh?: boolean; key?: boolean; paged?: boolean; keywordLabel?: string }
+> = {
+  SysMedicineAuthorityRelation_GetGridJson: {
+    paged: true,
+    keywordLabel: 'Mã nhân viên/Họ tên/Khoa phòng',
+  },
+  SysMedicineAuthorityRelation_GetGridQx: {
+    gh: true,
+    paged: true,
+    keywordLabel: 'Mã quyền/Tên quyền',
+  },
+  SysMedicineAuthorityRelation_GetAuthorityList: {
+    gh: true,
+    keywordLabel: 'Tên quyền',
+  },
+  SysMedicineAuthorityRelation_GetFormJson: { key: true },
+};
+
+/** Text duy nhất theo các tên alias không phân biệt hoa/thường. */
+function uniqueReadText(
+  payload: Record<string, unknown>,
+  names: readonly string[],
+): { value: string | null; invalid: boolean } {
+  let value: string | null = null;
+  for (const name of names) {
+    for (const key of matchingKeys(payload, name)) {
+      const raw = payload[key];
+      if (typeof raw !== 'string') return { value: null, invalid: true };
+      const text = raw.trim();
+      if (!text) continue;
+      if (text.length > READ_MAX_TEXT_LENGTH) {
+        return { value: null, invalid: true };
+      }
+      if (value !== null && value !== text) {
+        return { value: null, invalid: true };
+      }
+      value = text;
+    }
+  }
+  return { value, invalid: false };
+}
+
+function positiveReadInt(value: unknown, max: number): number | null {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && /^\d+$/.test(value.trim())
+        ? Number(value.trim())
+        : Number.NaN;
+  return Number.isSafeInteger(n) && n >= 1 && n <= max ? n : null;
+}
+
+export function validateSysMedicineAuthorityRelationRead(
+  action: string,
+  payload: Record<string, unknown>,
+): string | null {
+  const spec = RELATION_READ_SPECS[action];
+  if (!spec) return 'Thao tác không hợp lệ';
+  const out: Record<string, unknown> = {};
+
+  if (spec.gh) {
+    const gh = uniqueReadText(payload, ['gh']);
+    if (gh.invalid) return 'Tham số Mã nhân viên không hợp lệ';
+    if (!gh.value) return 'Vui lòng chọn nhân viên';
+    out.gh = gh.value;
+  }
+
+  if (spec.key) {
+    const key = uniqueReadText(payload, ['keyvalue', 'id']);
+    if (key.invalid || !key.value) {
+      return 'Bản ghi quan hệ ủy quyền thuốc không hợp lệ';
+    }
+    out.keyValue = key.value;
+  }
+
+  if (spec.keywordLabel) {
+    const keyword = uniqueReadText(payload, ['keyword', 'key']);
+    if (keyword.invalid) {
+      return `Tham số ${spec.keywordLabel} không hợp lệ`;
+    }
+    if (keyword.value) out.keyword = keyword.value;
+  }
+
+  if (spec.paged) {
+    for (const [name, label, max] of [
+      ['page', 'Số trang', READ_MAX_PAGE],
+      ['rows', 'Số dòng mỗi trang', READ_MAX_ROWS],
+    ] as const) {
+      const keys = matchingKeys(payload, name);
+      if (keys.length === 0) continue;
+      let parsed: number | null = null;
+      for (const key of keys) {
+        const n = positiveReadInt(payload[key], max);
+        if (n === null || (parsed !== null && parsed !== n)) {
+          return `Tham số ${label} không hợp lệ`;
+        }
+        parsed = n;
+      }
+      out[name] = parsed;
+    }
+  }
+
+  for (const key of Object.keys(payload)) delete payload[key];
+  Object.assign(payload, out);
+  return null;
+}

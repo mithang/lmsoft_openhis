@@ -64,7 +64,7 @@ describe('dot-1321 BaseHosp shape A', () => {
 
   it('quan-he-uy-quyen-thuoc: phần cột nhân viên SysStaffVO, bỏ qxCode', () => {
     const src = page('thanh-toan/quan-he-uy-quyen-thuoc');
-    expect(fieldsOf(src)).toEqual(['Name', 'gh', 'DepartmentName', 'DepartmentCode', 'zt']);
+    expect(fieldsOf(src)).toEqual(['gh', 'Name', 'DepartmentName', 'DepartmentCode', 'zt']); // dot-2493: thứ tự cột đầu đúng lưới gốc Index gh/Name/DepartmentName
     expect(src).not.toContain("{ name: 'qxCode'");
     // Wiring gán quyền: dot-1501 assignment cây checkbox gốc, không
     // form/submit quan hệ trên dòng nhân viên, không prompt GUID raw.
