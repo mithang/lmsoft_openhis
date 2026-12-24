@@ -21,6 +21,10 @@ import {
   validateStaffSubmit,
 } from './staff-submit';
 import { getSession, SESSION_COOKIE } from './session';
+import {
+  validateUserRelationSubmit,
+  validateUserSubmit,
+} from './user-submit';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 import { validateSysMedicineClassificationSubmit } from './sys-medicine-classification';
 import { validateSysMedicineStorageIOModeSubmit } from './sys-medicine-storage-io-mode';
@@ -481,6 +485,34 @@ async function dispatch(
             : action === 'Staff_UpdateStaffWard'
               ? validateStaffRelationSubmit(payload, 'wardList', 'khu bệnh')
               : validateStaffRelationSubmit(payload, 'zsCode', 'phòng khám');
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2445 review44 User batch 81 (A497-A499/A338-A354): Form
+    // gốc bắt buộc Tài khoản + Mật khẩu ban đầu nhưng API không
+    // Require Account — gọi thẳng tạo user Account null/rỗng, sửa
+    // explicit rỗng xóa Account cũ, zt/LanguageType lạ lặng lẽ;
+    // quan hệ vai trò/nhân viên/nhà thuốc vắng list = xóa sạch
+    // lặng lẽ. Ép required/cờ/list tường minh phía server.
+    if (
+      action === 'User_SubmitForm' ||
+      action === 'User_UpdateUserRole' ||
+      action === 'User_SubmitUserStaff' ||
+      action === 'User_SubmitUserYfbm'
+    ) {
+      const invalid =
+        action === 'User_SubmitForm'
+          ? validateUserSubmit(payload)
+          : action === 'User_UpdateUserRole'
+            ? validateUserRelationSubmit(payload, 'roleList', 'vai trò')
+            : action === 'User_SubmitUserStaff'
+              ? validateUserRelationSubmit(payload, 'staffIds', 'nhân viên')
+              : validateUserRelationSubmit(payload, 'yfbmCode', 'nhà thuốc');
       if (invalid) {
         return applySessionCookie(
           req,
