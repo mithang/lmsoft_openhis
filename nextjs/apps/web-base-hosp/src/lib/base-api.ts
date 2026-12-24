@@ -2775,6 +2775,12 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // select * xt_ypdw zt='1', tìm ypdwmc) — cùng spec entity
   // form 'row' đã typed.
   SysMedicineUnit_GetListSelectJson: SysMedicineUnitFormSchema,
+  // dot-2499 (review 67 slice 2, A471/A472): selector phân loại
+  // thuốc trả List<SysMedicineClassificationEntity> mảng trần
+  // (repo GetValidList select * xt_ypfl zt='1', tìm
+  // ypflCode/ypflmc/py) — cùng spec entity form 'row' đã typed.
+  SysMedicineClassification_GetListSelectJson:
+    SysMedicineClassificationFormSchema,
   // dot-2489 (review 64 slice 1, A297): cây cách dùng liên quan
   // List<Node> mảng trần — spec Node typed ở trên.
   SysMedicineFormulation_GetDosageTree:
