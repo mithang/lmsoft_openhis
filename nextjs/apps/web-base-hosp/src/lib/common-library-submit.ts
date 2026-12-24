@@ -57,6 +57,17 @@
  * tạo bị chặn), trùng field khác hoa/thường lệch giá trị bị
  * chặn, ParentId tự tham chiếu chặn tại BFF, tạo mới
  * sfdlCode='13' bắt ssdj như JS gốc hiện trSSDJ.
+ * dot-2507 review70 slice1 (A042/A043/A044): đọc thuốc/thư
+ * viện chung GetGridJson/GetFormJson chưa validator (keyword
+ * alias/zt/zxyfl-dlCode xung đột/object ép chuỗi/page-rows/
+ * khóa form fail-closed, chỉ giữ tham số gốc); submit thuốc
+ * + tần suất cắt audit/identity/computed (sfdlMc/ypflMc/
+ * mryfmc/isSynch/ybdj)/field lạ + top-level rác (giữ p/
+ * yfbmList/ypCode gốc, ypCode phải khớp entity), khóa
+ * keyValue/id/entity.ypId nhất quán (entity-id đơn độc giả
+ * sửa bypass required bị chặn), trùng field khác hoa/thường
+ * lệch chặn, kcyjz typed int; A044 đọc chỉ giữ keyword/
+ * page/rows hoặc keyValue (entity khóa lệch chặn).
  */
 
 type FieldKind =
@@ -235,9 +246,10 @@ function validateEntitySubmit(
  */
 function strictSubmitKey(
   payload: Record<string, unknown>,
+  aliases: readonly string[] = ['keyvalue', 'id'],
 ): number | null | undefined {
   let found: number | null = null;
-  for (const alias of ['keyvalue', 'id'] as const) {
+  for (const alias of aliases) {
     for (const key of matchingKeys(payload, alias)) {
       const value = payload[key];
       if (value === undefined || value === null) continue;
@@ -256,7 +268,7 @@ function strictSubmitKey(
     }
   }
   for (const key of Object.keys(payload)) {
-    if (['keyvalue', 'id'].includes(key.toLowerCase())) delete payload[key];
+    if (aliases.includes(key.toLowerCase())) delete payload[key];
   }
   if (found !== null) payload.keyValue = found;
   return found;
@@ -277,12 +289,20 @@ function guardFormSubmit(
   recordLabel: string,
   fields: readonly FieldSpec[],
   extraEntityNames: readonly string[] = [],
+  extraTopNames: readonly string[] = [],
+  keyAliases: readonly string[] = ['keyvalue', 'id'],
 ): string | null {
-  const key = strictSubmitKey(payload);
+  const key = strictSubmitKey(payload, keyAliases);
   if (key === undefined) return `Bản ghi ${recordLabel} không hợp lệ`;
   const orgScope = payload.orgScope;
+  const keepTop = new Set([
+    'keyvalue',
+    'entity',
+    'orgscope',
+    ...extraTopNames.map((n) => n.toLowerCase()),
+  ]);
   for (const k of Object.keys(payload)) {
-    if (!['keyvalue', 'entity', 'orgscope'].includes(k.toLowerCase())) {
+    if (!keepTop.has(k.toLowerCase())) {
       delete payload[k];
     }
   }
@@ -394,6 +414,142 @@ export function validateSysChargeItemRead(
     }
     if (values.size > 1) return `Trường ${label} không hợp lệ`;
     if (values.size === 1) kept[name] = [...values][0];
+  }
+  for (const [name, max] of [
+    ['page', 2147483647],
+    ['rows', 500],
+  ] as const) {
+    let found: number | null = null;
+    for (const k of matchingKeys(payload, name)) {
+      const value = payload[k];
+      if (value === undefined || value === null) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      const parsed =
+        typeof value === 'number'
+          ? value
+          : typeof value === 'string' && /^\+?\d+$/.test(value.trim())
+            ? Number(value.trim())
+            : Number.NaN;
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > max) {
+        return 'Tham số phân trang không hợp lệ';
+      }
+      if (found !== null && found !== parsed) {
+        return 'Tham số phân trang không hợp lệ';
+      }
+      found = parsed;
+    }
+    if (found !== null) kept[name] = found;
+  }
+  keepOnly(kept);
+  return null;
+}
+
+/**
+ * dot-2507 (A042/A043): đọc lưới/form thuốc + thư viện chung
+ * fail-closed như SysChargeItem dot-2504 — HOSP.API
+ * CommonLibrary_GetGridJson P(r,"zt"/"ypflCode"/"ypgg"/"ycmc"/
+ * "dlCode"/"zxyfl") + Keyword(r) (zxyfl non-empty ghi đè
+ * dlCode lặng lẽ), SysMedicine_GetGridJson P zt/ypflCode +
+ * Keyword, GetFormJson KeyInt(r) thiếu khóa -> null giả.
+ * Chỉ giữ tham số gốc từng action (+ orgScope BFF cấp).
+ */
+export function validateSysMedicineRead(
+  action: string,
+  payload: Record<string, unknown>,
+): string | null {
+  const orgScope = payload.orgScope;
+  const keepOnly = (kept: Record<string, unknown>) => {
+    for (const k of Object.keys(payload)) delete payload[k];
+    Object.assign(payload, kept);
+    if (orgScope !== undefined) payload.orgScope = orgScope;
+  };
+  if (
+    action === 'SysMedicine_GetFormJson' ||
+    action === 'CommonLibrary_GetFormJson'
+  ) {
+    const key = strictSubmitKey(payload);
+    if (key === null || key === undefined) {
+      return 'Bản ghi thuốc/vật tư không hợp lệ';
+    }
+    keepOnly({ keyValue: key });
+    return null;
+  }
+  const isCommon = action === 'CommonLibrary_GetGridJson';
+  const kept: Record<string, unknown> = {};
+  const keywords = new Set<string>();
+  for (const alias of ['keyword', 'key'] as const) {
+    for (const k of matchingKeys(payload, alias)) {
+      const value = payload[k];
+      if (value === undefined || value === null) continue;
+      if (typeof value !== 'string' || value.trim().length > 200) {
+        return 'Từ khóa tìm kiếm không hợp lệ';
+      }
+      if (value.trim() !== '') keywords.add(value.trim());
+    }
+  }
+  if (keywords.size > 1) return 'Từ khóa tìm kiếm không hợp lệ';
+  if (keywords.size === 1) kept.keyword = [...keywords][0];
+  const textParams: readonly (readonly [string, string])[] = isCommon
+    ? [
+        ['ypflCode', 'Phân loại thuốc'],
+        ['ypgg', 'Quy cách'],
+        ['ycmc', 'Tên nhà sản xuất'],
+        ['dlCode', 'Nhóm lớn'],
+      ]
+    : [['ypflCode', 'Phân loại thuốc']];
+  for (const [name, label] of textParams) {
+    const values = new Set<string>();
+    for (const k of matchingKeys(payload, name.toLowerCase())) {
+      const value = payload[k];
+      if (value === undefined || value === null) continue;
+      const normalized =
+        typeof value === 'number' && Number.isFinite(value)
+          ? String(value)
+          : typeof value === 'string'
+            ? value.trim()
+            : null;
+      if (normalized === null || normalized.length > 200) {
+        return `Trường ${label} không hợp lệ`;
+      }
+      if (normalized !== '') values.add(normalized);
+    }
+    if (values.size > 1) return `Trường ${label} không hợp lệ`;
+    if (values.size === 1) kept[name] = [...values][0];
+  }
+  // zt select gốc '' Tất cả/0 Vô hiệu/1 Hiệu lực; zxyfl select
+  // tab yp '' Tất cả/01 Thuốc Tây/03 Thuốc Đông y (API ghi đè
+  // dlCode bằng zxyfl nên hai mã lệch nhau là xung đột).
+  const enumParams: readonly (readonly [string, string, readonly string[]])[] = [
+    ['zt', 'Trạng thái hiệu lực', ['', '0', '1']],
+    ...(isCommon
+      ? [['zxyfl', 'Thuốc Đông - Tây y', ['', '01', '03']] as const]
+      : []),
+  ];
+  for (const [name, label, allowed] of enumParams) {
+    const values = new Set<string>();
+    for (const k of matchingKeys(payload, name)) {
+      const value = payload[k];
+      if (value === undefined || value === null) continue;
+      const normalized =
+        value === 0 || value === 1
+          ? String(value)
+          : typeof value === 'string'
+            ? value.trim()
+            : null;
+      if (normalized === null || !allowed.includes(normalized)) {
+        return `Trường ${label} không hợp lệ`;
+      }
+      if (normalized !== '') values.add(normalized);
+    }
+    if (values.size > 1) return `Trường ${label} không hợp lệ`;
+    if (values.size === 1) kept[name] = [...values][0];
+  }
+  if (
+    kept.zxyfl !== undefined &&
+    kept.dlCode !== undefined &&
+    kept.zxyfl !== kept.dlCode
+  ) {
+    return 'Trường Thuốc Đông - Tây y không hợp lệ';
   }
   for (const [name, max] of [
     ['page', 2147483647],
@@ -637,25 +793,75 @@ export function validateSysMedicalOrderFrequencyRead(
   action: string,
   payload: Record<string, unknown>,
 ): string | null {
+  // dot-2507: chỉ giữ tham số gốc (+ orgScope BFF cấp) như
+  // SysChargeItem dot-2504 — field lạ/top rác không lên
+  // upstream, keyword quá dài/page-rows rác không ép thầm,
+  // entity.yzpcId kèm xóa (UI BaseCrud) phải khớp khóa.
+  const orgScope = payload.orgScope;
+  const keepOnly = (kept: Record<string, unknown>) => {
+    for (const k of Object.keys(payload)) delete payload[k];
+    Object.assign(payload, kept);
+    if (orgScope !== undefined) payload.orgScope = orgScope;
+  };
   if (action === 'SysMedicalOrderFrequency_GetGridJson') {
+    const kept: Record<string, unknown> = {};
     const keywords = new Set<string>();
     for (const lowerName of ['keyword', 'key'] as const) {
       for (const key of matchingKeys(payload, lowerName)) {
         const value = payload[key];
         if (value === undefined || value === null) continue;
-        if (typeof value !== 'string') {
+        if (typeof value !== 'string' || value.trim().length > 200) {
           return 'Từ khóa tìm kiếm không hợp lệ';
         }
-        payload[key] = value.trim();
         if (value.trim() !== '') keywords.add(value.trim());
       }
     }
-    return keywords.size > 1 ? 'Từ khóa tìm kiếm không hợp lệ' : null;
+    if (keywords.size > 1) return 'Từ khóa tìm kiếm không hợp lệ';
+    if (keywords.size === 1) kept.keyword = [...keywords][0];
+    for (const [name, max] of [
+      ['page', 2147483647],
+      ['rows', 500],
+    ] as const) {
+      let found: number | null = null;
+      for (const k of matchingKeys(payload, name)) {
+        const value = payload[k];
+        if (value === undefined || value === null) continue;
+        if (typeof value === 'string' && value.trim() === '') continue;
+        const parsed =
+          typeof value === 'number'
+            ? value
+            : typeof value === 'string' && /^\+?\d+$/.test(value.trim())
+              ? Number(value.trim())
+              : Number.NaN;
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > max) {
+          return 'Tham số phân trang không hợp lệ';
+        }
+        if (found !== null && found !== parsed) {
+          return 'Tham số phân trang không hợp lệ';
+        }
+        found = parsed;
+      }
+      if (found !== null) kept[name] = found;
+    }
+    keepOnly(kept);
+    return null;
   }
   const key = frequencyKey(payload);
-  return key === null || key === undefined
-    ? 'Bản ghi tần suất y lệnh không hợp lệ'
-    : null;
+  if (key === null || key === undefined) {
+    return 'Bản ghi tần suất y lệnh không hợp lệ';
+  }
+  if (isPlainRecord(payload.entity)) {
+    for (const k of matchingKeys(payload.entity, 'yzpcid')) {
+      const value = payload.entity[k];
+      if (value === undefined || value === null) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      if (parseIntValue(value) !== key) {
+        return 'Bản ghi tần suất y lệnh không hợp lệ';
+      }
+    }
+  }
+  keepOnly({ keyValue: key });
+  return null;
 }
 
 /** A044/A258 SysMedicalOrderFrequencyForm -> SubmitForm. */
@@ -681,11 +887,7 @@ export function validateSysMedicalOrderFrequencySubmit(
   // orgScope="*" theo marker libraryScope nên giữ scalar như
   // dot-2457 (không chặn bản ghi chung cũ ngoài option).
   const isCommonLibrary = payload.orgScope === '*';
-  return validateEntitySubmit(
-    payload,
-    'yzpcId',
-    'tần suất y lệnh',
-    [
+  const fields: readonly FieldSpec[] = [
       { name: 'yzpcmc', label: 'Tên tần suất', kind: 'text', required: true },
       { name: 'yzpcmcsm', label: 'Mô tả tên', kind: 'text', required: true },
       { name: 'yzpcCode', label: 'Mã', kind: 'text', required: true },
@@ -705,9 +907,23 @@ export function validateSysMedicalOrderFrequencySubmit(
       },
       { name: 'zxsj', label: 'Thời gian thực hiện', kind: 'text', required: true },
       ...ZT_PX,
-    ],
-    ['yzpcId'],
+  ];
+  // dot-2507: guard cắt audit/identity/field lạ + top rác,
+  // trùng field khác hoa/thường lệch chặn; khóa chỉ
+  // yzpcId/keyValue (id đơn độc đã chặn ở frequencyKey trên).
+  const guard = guardFormSubmit(
+    payload,
+    'yzpcId',
+    'tần suất y lệnh',
+    fields,
+    [],
+    [],
+    ['yzpcid', 'keyvalue'],
   );
+  if (guard) return guard;
+  return validateEntitySubmit(payload, 'yzpcId', 'tần suất y lệnh', fields, [
+    'yzpcId',
+  ]);
 }
 
 /** A042/A043 SysCommonMedicineAdd/SysCommonStuffAdd -> SubmitForm. */
@@ -738,7 +954,7 @@ export function validateSysMedicineSubmit(
       return 'Vui lòng nhập Dạng bào chế';
     }
   }
-  const invalid = validateEntitySubmit(payload, 'ypId', 'thuốc/vật tư', [
+  const fields: readonly FieldSpec[] = [
     { name: 'ypmc', label: 'Tên thuốc', kind: 'text', required: true },
     { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true },
     { name: 'dlCode', label: 'Nhóm lớn', kind: 'text', required: true },
@@ -807,18 +1023,52 @@ export function validateSysMedicineSubmit(
     { name: 'djdw', label: 'Đơn vị định giá', kind: 'clearableText' },
     { name: 'ypbzdm', label: 'Mã đóng gói thuốc', kind: 'clearableText' },
     { name: 'ypzsm', label: 'Số chuẩn thuốc quốc gia', kind: 'clearableText' },
-    { name: 'sfdlMc', label: 'Nhóm lớn', kind: 'clearableText' },
-    { name: 'ypflMc', label: 'Phân loại', kind: 'clearableText' },
+    // dot-2507: sfdlMc/ypflMc/mryfmc là computed JOIN của VO,
+    // ybdj là ô hiển thị cxjje gốc — guard cắt scalar, không
+    // còn clearableText client khai. kcyjz form thuốc thường
+    // (int? xt_ypsx) trước đây lọt không kiểm.
+    { name: 'kcyjz', label: 'Giá trị cảnh báo tồn kho', kind: 'int' },
     {
       name: 'mzzybz',
       label: 'Cờ ngoại trú/nội trú',
       kind: { enum: ['0', '1', '2'] },
     },
     ...ZT_PX,
-  ]);
+  ];
+  // dot-2507: guard cắt audit/identity/computed/field lạ +
+  // top rác (giữ p/yfbmList/ypCode kèm gốc), khóa
+  // keyValue/id/entity.ypId nhất quán, trùng field khác
+  // hoa/thường lệch chặn; kssId là extra entity gốc.
+  const guard = guardFormSubmit(
+    payload,
+    'ypId',
+    'thuốc/vật tư',
+    fields,
+    ['kssId'],
+    ['p', 'yfbmList', 'ypCode'],
+  );
+  if (guard) return guard;
+  const invalid = validateEntitySubmit(payload, 'ypId', 'thuốc/vật tư', fields);
   if (invalid) return invalid;
 
   const entity = payload.entity as Record<string, unknown>;
+  // dot-2507: ypCode cấp cao nhất gốc là $("#ypCode").val()
+  // kèm ủy quyền khoa dược — lệch dạng/lệch entity.ypCode
+  // không ủy quyền nhầm mã khác.
+  for (const key of matchingKeys(payload, 'ypcode')) {
+    const value = payload[key];
+    if (typeof value !== 'string' || value.trim() === '') {
+      return 'Vui lòng nhập Mã thuốc';
+    }
+    if (
+      typeof entity.ypCode === 'string' &&
+      entity.ypCode !== value.trim()
+    ) {
+      return 'Trường Mã thuốc không hợp lệ';
+    }
+    if (key !== 'ypCode') delete payload[key];
+    payload.ypCode = value.trim();
+  }
   // dot-2469: p ủy quyền khoa dược kèm SubmitForm (gốc
   // AssembleEmpowermentPharmacyDepartment trả mảng mã hoặc
   // false khi không chọn) — lệch dạng không lọt PList ép
