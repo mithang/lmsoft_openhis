@@ -367,6 +367,14 @@ async function dispatch(
     // thành 0 lặng lẽ. Ép required 2 mã + zt phía server.
     if (action === 'RehabChargeItemComparison_SubmitForm') {
       const invalid = validateRehabChargeItemComparisonSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     // dot-2466 (review 56 slice 3, SysDiagnosis Surgery
     // A246/A247 + Index/Form A455/A456): form gốc bắt buộc
     // ssm/ssmc/ssjb 1-3/sslx EnumSSLX 0-3/pym và zdmc/zdCode/py
