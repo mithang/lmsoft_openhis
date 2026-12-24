@@ -42,8 +42,11 @@ const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
 const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
 const count = (src: string, needle: string) => src.split(needle).length - 1;
 
+// dot-2509: ssmc/ssm_yb/ssmc_yb tách hideInForm (cột lưới gốc) +
+// hideInTable (form gốc) để nhãn/thứ tự cả hai đúng Surgery/
+// SurgeryFrom (form Mã BHYT trước Tên BHYT, nhãn không "bản").
 const FIELDS =
-  "fields: [{ name: 'ssm', label: 'Mã bản quốc gia lâm sàng', required: true }, { name: 'ssmc', label: 'Tên bản quốc gia lâm sàng', required: true }, { name: 'ssmc_yb', label: 'Tên phẫu thuật bản BHYT' }, { name: 'ssm_yb', label: 'Mã phẫu thuật bản BHYT' }, { name: 'ssjb', label: 'Cấp phẫu thuật', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }] }, { name: 'sslx', label: 'Loại phẫu thuật', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Loại chẩn đoán' }, { value: '1', label: 'Loại điều trị' }, { value: '2', label: 'Loại thủ thuật' }, { value: '3', label: 'Phẫu thuật' }] }, { name: 'pym', label: 'Mã Pinyin', required: true }, { name: 'zt', label: 'Hiệu lực' }]";
+  "fields: [{ name: 'ssm', label: 'Mã bản quốc gia lâm sàng', required: true }, { name: 'ssmc', label: 'Tên bản quốc gia lâm sàng', hideInForm: true }, { name: 'ssmc', label: 'Tên phẫu thuật bản quốc gia lâm sàng', required: true, hideInTable: true }, { name: 'ssmc_yb', label: 'Tên phẫu thuật bản BHYT', hideInForm: true }, { name: 'ssm_yb', label: 'Mã phẫu thuật bản BHYT', hideInForm: true }, { name: 'ssm_yb', label: 'Mã phẫu thuật BHYT', hideInTable: true }, { name: 'ssmc_yb', label: 'Tên phẫu thuật BHYT', hideInTable: true }, { name: 'ssjb', label: 'Cấp phẫu thuật', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }] }, { name: 'sslx', label: 'Loại phẫu thuật', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Loại chẩn đoán' }, { value: '1', label: 'Loại điều trị' }, { value: '2', label: 'Loại thủ thuật' }, { value: '3', label: 'Phẫu thuật' }] }, { name: 'pym', label: 'Mã Pinyin', required: true }, { name: 'zt', label: 'Hiệu lực' }]";
 const SSLX = [
   { value: '', label: '==Vui lòng chọn==' },
   { value: '0', label: 'Loại chẩn đoán' },

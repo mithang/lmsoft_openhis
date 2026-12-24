@@ -178,13 +178,14 @@ describe('dot2466 SysDiagnosis_SurSubmitForm BFF ép required gốc', () => {
     });
     expect(res.status).toBe(200);
     expect(upstream('SysDiagnosis_SurSubmitForm')).toEqual({
+      // dot-2509: alias khác hoa/thường gộp khóa chuẩn ssm/pym.
       entity: {
-        SSM: 'SS01',
+        ssm: 'SS01',
         ssmc: 'Phẫu thuật 1',
         ssm_yb: '',
         ssjb: '2',
         sslx: '3',
-        PYM: 'SS',
+        pym: 'SS',
       },
     });
   });

@@ -686,9 +686,16 @@ export const SysDiagnosisFormSchema = z
   })
   .passthrough();
 
+// dot-2509 (review 70 slice 3, A246/A247): SurgeryEntity đúng
+// 10 prop (EntityBase không prop audit) nên strict thay
+// passthrough — audit/AllowEdit/field lạ trong row là lệch
+// runtime thật, fail-closed; id PK identity dương (lưới
+// select * xt_ssm, form FindEntity khóa dương). Legacy ssjb 0
+// (cột null -> default SqlSugar)/zt false/sslx null vẫn qua,
+// không chặt hơn runtime.
 export const SurgeryFormSchema = z
   .object({
-    id: entityInt,
+    id: entityInt.positive(),
     ssm: nullableStr,
     ssmc: nullableStr,
     ssjb: entityInt,
@@ -699,7 +706,7 @@ export const SurgeryFormSchema = z
     ssm_yb: nullableStr,
     ssmc_yb: nullableStr,
   })
-  .passthrough();
+  .strict();
 
 // dot-2366 (partial-fix318, verify358): nhóm Ward/Room/Bed trong 32
 // 'row' entity còn lỏng (BaseController.Settlement.cs): Ward/

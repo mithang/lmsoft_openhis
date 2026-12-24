@@ -63,6 +63,7 @@ import {
   validateSysDiagnosisSubmit,
   validateSysSurgerySubmit,
 } from './sys-diagnosis-submit';
+import { validateSysSurgeryRead } from './sys-surgery-read';
 import { validateRoleSubmit } from './role-submit';
 import { validateStaffExport } from './staff-export';
 import {
@@ -673,6 +674,23 @@ async function dispatch(
     // nhưng API không Require — gọi thẳng /api/base tạo
     // xt_ssm/xt_zd mồ côi/xóa tên mã cũ/enum lạ/zt/mxb lạ thành
     // 0 lặng lẽ. Ép required + enum + px/zt/mxb phía server.
+    // dot-2509 (review 70 slice 3, A246/A247): đọc lưới/form
+    // Surgery keyword/khóa/page-rows fail-closed chỉ giữ tham số
+    // gốc; submit khóa nguyên dương mọi alias + entity.id khớp +
+    // cắt audit + chặn field lạ/sslxmc.
+    if (
+      action === 'SysDiagnosis_SurgeryGetGridJson' ||
+      action === 'SysDiagnosis_SurgeryUpGetGridJson'
+    ) {
+      const invalid = validateSysSurgeryRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'SysDiagnosis_SurSubmitForm') {
       const invalid = validateSysSurgerySubmit(payload);
       if (invalid) {
