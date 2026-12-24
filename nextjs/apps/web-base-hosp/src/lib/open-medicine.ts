@@ -34,6 +34,21 @@
  * khóa khác case phải khớp giá trị đã chuẩn hóa. Hàm sửa payload
  * đã sanitize (null đã bị sanitize bỏ = vắng mặt) và trả lỗi
  * tiếng Việt hoặc null khi hợp lệ.
+ * dot-2495 review vòng 66 slice 1 (A128/A129/A130, tiền lệ đọc
+ * dot-2486/2492/2493): 2 đường đọc hỗ trợ Index/Form chưa
+ * validate — lưới Keyword(r) = FirstNonEmpty(keyword, keyWord,
+ * P("key")) với P ép mảng->csv/bool->true-false/object->JSON
+ * thành chuỗi tìm kiếm rác (lưới rỗng giả), page/rows rác
+ * BaseRequest int? binding vỡ/ép thầm; form FindEntity(Key(r))
+ * thiếu/trắng/lệch dạng trả data null giả. Nay lưới keyword
+ * alias nếu có phải chuỗi ≤200 khớp nhau + page/rows nguyên
+ * hợp lệ, form khóa bắt buộc chuỗi không trắng khớp nhau, chỉ
+ * giữ tham số gốc lên upstream. Submit: Create() đóng
+ * CreateTime nhưng không đóng LastModifyTime nên client khai
+ * audit tương lai được Insert thẳng — cắt CreateTime/
+ * LastModifyTime khỏi entity (server đóng dấu, tiền lệ
+ * dot-2486); yfbmmc/dlmc là tên VO lưới không phải property
+ * entity, Ent bỏ qua lặng lẽ mà ack giả — chặn tường minh.
  */
 const CODE_FIELDS = [
   { name: 'yfbmcode', label: 'Mã khoa dược' },
@@ -41,6 +56,14 @@ const CODE_FIELDS = [
 ] as const;
 
 const ZT_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
+
+// Tên VO lưới (PharmacyDepartmentOpenMedicineRepoVO) không phải
+// property SysPharmacyDepartmentOpenMedicineEntity: Ent bỏ qua.
+const NON_ENTITY_FIELDS = new Set(['yfbmmc', 'dlmc']);
+
+const READ_MAX_TEXT_LENGTH = 200;
+const READ_MAX_PAGE = 1_000_000;
+const READ_MAX_ROWS = 500;
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
@@ -52,6 +75,84 @@ function matchingKeys(
   lowerName: string,
 ): string[] {
   return Object.keys(entity).filter((k) => k.toLowerCase() === lowerName);
+}
+
+/** Text duy nhất theo các tên alias không phân biệt hoa/thường. */
+function uniqueReadText(
+  payload: Record<string, unknown>,
+  names: readonly string[],
+): { value: string | null; invalid: boolean } {
+  let value: string | null = null;
+  for (const name of names) {
+    for (const key of matchingKeys(payload, name)) {
+      const raw = payload[key];
+      if (typeof raw !== 'string') return { value: null, invalid: true };
+      const text = raw.trim();
+      if (!text) continue;
+      if (text.length > READ_MAX_TEXT_LENGTH) {
+        return { value: null, invalid: true };
+      }
+      if (value !== null && value !== text) {
+        return { value: null, invalid: true };
+      }
+      value = text;
+    }
+  }
+  return { value, invalid: false };
+}
+
+function positiveReadInt(value: unknown, max: number): number | null {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && /^\d+$/.test(value.trim())
+        ? Number(value.trim())
+        : Number.NaN;
+  return Number.isSafeInteger(n) && n >= 1 && n <= max ? n : null;
+}
+
+/**
+ * Đọc hỗ trợ A129 Index (GetOpenMedicineGridJson) / A128 Form
+ * (GetOpenMedicineFormJson): chỉ giữ tham số gốc lên upstream,
+ * lỗi tiếng Việt không echo giá trị client.
+ */
+export function validateOpenMedicineRead(
+  action: string,
+  payload: Record<string, unknown>,
+): string | null {
+  const out: Record<string, unknown> = {};
+  if (action === 'PharmacyDepartment_GetOpenMedicineGridJson') {
+    const keyword = uniqueReadText(payload, ['keyword', 'key']);
+    if (keyword.invalid) return 'Tham số Tên/Mã/Mã đầu chữ không hợp lệ';
+    if (keyword.value) out.keyword = keyword.value;
+    for (const [name, label, max] of [
+      ['page', 'Số trang', READ_MAX_PAGE],
+      ['rows', 'Số dòng mỗi trang', READ_MAX_ROWS],
+    ] as const) {
+      const keys = matchingKeys(payload, name);
+      if (keys.length === 0) continue;
+      let parsed: number | null = null;
+      for (const key of keys) {
+        const n = positiveReadInt(payload[key], max);
+        if (n === null || (parsed !== null && parsed !== n)) {
+          return `Tham số ${label} không hợp lệ`;
+        }
+        parsed = n;
+      }
+      out[name] = parsed;
+    }
+  } else if (action === 'PharmacyDepartment_GetOpenMedicineFormJson') {
+    const key = uniqueReadText(payload, ['keyvalue', 'id']);
+    if (key.invalid || !key.value) {
+      return 'Bản ghi khoa dược mở không hợp lệ';
+    }
+    out.keyValue = key.value;
+  } else {
+    return 'Thao tác không hợp lệ';
+  }
+  for (const key of Object.keys(payload)) delete payload[key];
+  Object.assign(payload, out);
+  return null;
 }
 
 export function validateOpenMedicineSubmit(
@@ -77,6 +178,19 @@ export function validateOpenMedicineSubmit(
   const entity = payload.entity;
   if (!isPlainRecord(entity)) {
     return 'Vui lòng nhập Mã khoa dược và Mã nhóm thu phí lớn';
+  }
+
+  for (const name of Object.keys(entity)) {
+    if (NON_ENTITY_FIELDS.has(name.toLowerCase())) {
+      return `Trường ${name} không hợp lệ`;
+    }
+  }
+
+  // Audit date do server đóng dấu (Create/Modify), client không khai.
+  for (const field of ['createtime', 'lastmodifytime'] as const) {
+    for (const key of matchingKeys(entity, field)) {
+      delete entity[key];
+    }
   }
 
   for (const key of matchingKeys(entity, 'id')) {

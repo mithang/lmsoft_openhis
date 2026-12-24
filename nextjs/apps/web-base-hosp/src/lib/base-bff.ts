@@ -20,7 +20,10 @@ import {
 import { validateProductCrkfsSubmit } from './product-crkfs-submit';
 import { validateProductTypeSubmit } from './product-type-submit';
 import { validateProductUnitSubmit } from './product-unit-submit';
-import { validateOpenMedicineSubmit } from './open-medicine';
+import {
+  validateOpenMedicineRead,
+  validateOpenMedicineSubmit,
+} from './open-medicine';
 import { validateOrganizeSubmit } from './organize-submit';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
@@ -361,6 +364,22 @@ async function dispatch(
     // buộc yfbmCode/dlCode nhưng API không Require — gọi thẳng
     // /api/base tạo dòng mồ côi/xóa mã cũ/zt lạ thành 0 lặng lẽ.
     // Ép required + px/zt phía server, trim mã trước upstream.
+    // dot-2495 (review 66 slice 1, A128/A129/A130): đọc lưới/form
+    // keyword/khóa/page-rows fail-closed, submit cắt audit-date
+    // client khai + chặn tên VO yfbmmc/dlmc Ent bỏ qua lặng lẽ.
+    if (
+      action === 'PharmacyDepartment_GetOpenMedicineGridJson' ||
+      action === 'PharmacyDepartment_GetOpenMedicineFormJson'
+    ) {
+      const invalid = validateOpenMedicineRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'PharmacyDepartment_OpenMedicineSubmitForm') {
       const invalid = validateOpenMedicineSubmit(payload);
       if (invalid) {
