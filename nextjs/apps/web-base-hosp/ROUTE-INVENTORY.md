@@ -1,4 +1,68 @@
-# ROUTE INVENTORY — Base HOSP (Quản trị bệnh viện) — đợt 4
+# ROUTE INVENTORY — Base HOSP (Quản trị bệnh viện)
+
+> **⚠️ SUPERSEDED (dot-2524, review 75, 2026-12-25, base V2.2 `d71712b9c`):**
+> Toàn bộ §0–§7 bên dưới là **ảnh chụp lịch sử đợt 4 (2026-12-11)** và đã bị
+> thay thế (superseded) bởi ma trận review-100 verify386
+> (`verify386-basehosp-review100-matrix.md`, ngoài repo, trong
+> `~/workspace/goals/openhis-next-js-portals-and-expo-mobile-app/hidden_files/`).
+> **Không dùng số DONE/SHELL/BLOCKED-JWT/BLOCKED-NO-API/HARD-BAN, số route hay
+> bảng BFF ở §1–§7 để kết luận trạng thái hiện hành.** Giữ nguyên văn để đối
+> chiếu lịch sử; số hiện hành + định nghĩa đếm ở mục ngay dưới đây.
+> X-29/X-30 của ma trận là hai mục theo dõi việc này.
+
+## Hiện hành (đếm bằng script từ ma trận + code, 2026-12-25, base `d71712b9c`)
+
+### Định nghĩa đếm (chốt cho tài liệu này; parent xác nhận khi promote X-29/X-30)
+
+- **Ma trận 538 mục** = **502 dòng action (A001–A502)** + **36 mục
+  cross-cutting (X-01–X-36)**. Đây là đơn vị đếm hiện hành duy nhất cho
+  tiến độ review-100; không cộng/trộn với phân loại đợt 4
+  (DONE/SHELL/BLOCKED-*) ở §1.
+- **502 action** = **358 signature public khai báo** (unique theo
+  class+action, đếm lại bằng script trên 72 file `*Controller.cs` của
+  `Newtouch.HIS.Base.HOSP.Web`: 387 chữ ký thô gồm trùng mirror
+  Areas↔Controllers → 358 unique; gồm cả hook `Login/OprBeforeSave`
+  return `void`, A095 — không phải action UI routable nhưng vẫn là một
+  dòng ma trận để không mất dấu) + **144 action kế thừa**
+  (`Index`/`Form`/`Details` từ base + nhóm `LoginBaseController`) cho
+  class chưa tự khai báo.
+- **Lệch 356/500 của đợt 4 (§0–§1) đã superseded:** inventory cũ ghi
+  356 khai báo + 144 kế thừa = 500. Đếm lại theo định nghĩa trên cho
+  358 + 144 = 502; phương pháp grep ghi ở §0
+  (`IActionResult`/`JsonResult`/…) không tái tạo được 356 (script hiện
+  hành: chỉ `IActionResult`+`JsonResult` = 353 unique, mọi return type
+  = 358 unique) nên **không sửa ngược số lịch sử**, chỉ ghi rõ nó đã bị
+  thay thế bởi định nghĩa 358/502.
+- **Số nội bộ §1/§3 đợt 4 tự mâu thuẫn** (giữ nguyên, không dùng):
+  §1 cộng 14+195+1+284+4 = 498 ≠ 500; cộng từng dòng §3 cho
+  Tổng 500 nhưng D/S/J/N/H = 14/195/1/285/4 = 499 (dòng `SysWardBed`
+  Tổng 8, các cột cộng 7); dòng Tổng in ở cuối §3 là 11/197/2/285/4.
+  Đây là lý do nữa để coi §1/§3 là lịch sử, không phải nguồn số.
+- **Allowlist BFF** = khóa của `BASE_READ_ACTIONS` + `BASE_WRITE_ACTIONS`
+  trong `src/lib/base-actions.ts` (action `<Controller>_<ActionGốc>` gọi
+  qua `/api/base`). Không phải tổng số action gốc và không phải số PASS.
+- **Page** = file `src/app/**/page.tsx`; **BFF route** = file
+  `src/app/**/route.ts`. Hai số này đếm file, không đếm tính năng.
+
+### Số đếm script tại base `d71712b9c`
+
+| Hạng mục | Số | Nguồn đếm |
+|---|---:|---|
+| Dòng ma trận verify386 | **538** (502 A + 36 X, 538 ID unique) | parse bảng ma trận, cột trạng thái |
+| Trạng thái ma trận (ảnh chụp r74 trong file) | **387 PASS / 130 PARTIAL / 1 STUB / 4 MISSING / 16 BLOCKED** | recount độc lập từ file ma trận; stated−file = 0. Promote sau r74 do parent ghi, tài liệu này không tự nâng |
+| Signature public khai báo unique (class+action) | **358** (387 thô) | script trên 72 file `*Controller.cs` HOSP.Web (+ `ControllerBase.cs` = 73 file controller như §0) |
+| Class controller unique / file `.cshtml` | **60** (12 class 2 file mirror) / **184** (131 ngoài Areas + 53 Areas; Index 66, Form 51, `_*.cshtml` 16) | script trên cây HOSP.Web — khớp §0 đợt 4 |
+| Allowlist BFF | **270** = đọc 170 + ghi 100, giao nhau 0 | khóa `BASE_READ_ACTIONS`/`BASE_WRITE_ACTIONS` (ma trận X-29 từng ghi 271 — đã đổi theo code, số này mới là hiện hành tại base trên) |
+| Page Next.js | **68** `page.tsx` | script trên `src/app` (đợt 4: 59 route; X-29 từng ghi 66 page) |
+| BFF route | **38** `route.ts` | script trên `src/app` (bảng §6 đợt 4 đã superseded) |
+| File unit test | **342** | `tests/unit/*.test.ts` trước test dot-2524 của vòng này |
+
+Trạng thái từng action/mục X, bằng chứng live và blocker: **chỉ tra ma
+trận verify386**, không tra §3 dưới đây. Chưa đủ 538/538 PASS thì chưa
+xóa Web MVC HOSP (cổng review-100).
+
+---
+
 
 > **ĐỪNG NHẦM 2 PORTAL:** đây là **Base HOSP** — project riêng
 > `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web` (port .NET **5233**,

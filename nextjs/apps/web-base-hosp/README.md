@@ -21,24 +21,28 @@ không có tiến trình con) — khi đó dùng binary trực tiếp trong
 7001/7002/5208) rồi chạy `bash ~/workspace/recovery.sh` nếu cần; `pnpm` global
 có thể mất sau reboot → cài lại `pnpm@9.15.4`.
 
-## Phạm vi (đợt 4, hạn chế — xem `ROUTE-INVENTORY.md`)
+## Phạm vi hiện hành (dot-2524, review 75, 2026-12-25, base V2.2 `d71712b9c`)
 
-- **59 route**: `/login`, dashboard `/`, `/gioi-thieu` (tĩnh DONE), `/chon-co-so`,
-  `/thong-bao` + 54 trang shell theo luồng quản trị
-  (tổ chức → khoa/phòng → nhân viên → vai trò/quyền → danh mục dùng chung).
+> **SUPERSEDED:** mô tả đợt 4 cũ ("59 route", shell, BLOCKED-JWT/
+> BLOCKED-NO-API toàn bộ danh mục) đã lỗi thời và bị thay thế bởi ma trận
+> review-100 verify386 (538 mục = 502 action + 36 cross-cutting X;
+> ảnh chụp r74 trong file ma trận: 387 PASS / 130 PARTIAL / 1 STUB /
+> 4 MISSING / 16 BLOCKED — promote do parent ghi, README không tự nâng).
+> Định nghĩa đếm + số đếm script đầy đủ: đầu `ROUTE-INVENTORY.md`
+> (phần dưới đó là lịch sử đợt 4, không dùng để kết luận hiện hành).
+
+- **68 page** (`src/app/**/page.tsx`) + **38 BFF route**
+  (`src/app/**/route.ts`), đếm bằng script tại base trên.
+- **Allowlist BFF 270 action** (`src/lib/base-actions.ts`: đọc 170 +
+  ghi 100) gọi HOSP.API qua `/api/base`, kèm các BFF route riêng
+  (auth/session/SSO-adopt, danh mục, thông báo, menu… — tra code
+  `src/app/api/`, không tra bảng §6 cũ trong ROUTE-INVENTORY).
 - **Login thật** qua BFF `POST /api/auth/login` → BaseAPI `CheckPwd`
-  (AllowAnonymous, AppId `newtouch.base.web`). Session BFF httpOnly, sliding 30 phút.
-- **Dữ liệu thật**: cách dùng thuốc (43 mục) + dạng bào chế (36 mục) qua
-  `GetMediUsageList` / `GetDrugFormulationUsageList` (AllowAnonymous).
-- **Chặn thật, không số liệu giả**:
-  - BLOCKED-JWT — menu theo vai trò, tổ chức/khoa/người dùng (BaseAPI),
-    nhận phiên SSO (`Login/UALogin` — HOSP có action thật, mint từ Redis),
-    thông báo qua HOSP.API (`Notice/Get` `[DefaultAuthorize]`).
-    Cần JWT BaseAPI: user quyết credential app nội bộ + chạy lại AuthCenter.
-  - BLOCKED-NO-API — toàn bộ dữ liệu danh mục quản trị (60 class controller đọc
-    DB trực tiếp trong HOSP .NET 5233, không có endpoint API cho BFF).
-  - HARD-BAN — `GetAuthCode` (captcha tắt), `GetNewFieldUniqueValue` (ghi DB Sett),
-    `YibaoUploadApi` ×2 (gọi API BHYT ngoài).
+  (AppId `newtouch.base.web`); nhận phiên SSO qua
+  `GET /api/auth/sso-adopt`. Session BFF httpOnly, sliding 30 phút.
+- Vùng chưa PASS (PARTIAL/STUB/MISSING/BLOCKED, gồm nhóm chờ
+  user/vendor quyết) tra từng dòng trong ma trận verify386; không suy
+  từ README này. Chưa 538/538 PASS thì chưa xóa Web MVC HOSP.
 - **Deferred từ LOOP-1000** (ghi đúng trạng thái, không tự sửa logic .NET):
   K10-03 lưới tổ chức 0 dòng (chờ quyết BA/PM), K10-06 thiếu `xt_sffl` (vendor DDL).
 
@@ -54,6 +58,6 @@ pnpm --filter @his-next/web-base-hosp test:e2e    # Playwright Firefox
 
 ## Ảnh chụp (§10.5)
 
-`shots/dot-4/` — mọi trang đã code, desktop 1440x900 + mobile 390x844
+`shots/dot-4/` — ảnh lịch sử đợt 4, mọi trang đã code lúc đó, desktop 1440x900 + mobile 390x844
 (viewport thường, không `is_mobile`), login 1 lần tài khoản demo rồi chụp tiếp
 trong phiên. Xem danh sách + nhận xét render + số đo tràn ngang ở báo cáo vòng.
