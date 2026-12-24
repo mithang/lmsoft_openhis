@@ -56,13 +56,26 @@ function numOf(v: unknown, label: string): number {
 }
 
 function listOf(raw: Record<string, unknown>, pascal: string, camel: string): number[] {
+  // dot-2510 (review71 A079): producer Newtonsoft chi serialize mot
+  // casing cho moi property; ca Pascal+camel cung co la payload
+  // hong — truoc day Pascal thang lang, camel lech bi che. Dong
+  // bo VisitNumBoSchema o base-api (lop typed truoc normalize).
+  if (pascal in raw && camel in raw) {
+    throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${pascal} có cả hai khóa Pascal/camel`);
+  }
   const list = pascal in raw ? raw[pascal] : raw[camel];
   if (!Array.isArray(list) || list.length > 12) {
     throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${pascal} phải là mảng tối đa 12 tháng`);
   }
   return list.map((item, i) => {
-    if (!item || typeof item !== 'object' || Array.isArray(item) || !('num' in item)) {
-      throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${pascal}[${i}] phải là đối tượng có num`);
+    if (
+      !item ||
+      typeof item !== 'object' ||
+      Array.isArray(item) ||
+      !('num' in item) ||
+      'Num' in item
+    ) {
+      throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${pascal}[${i}] phải là đối tượng có đúng một khóa num`);
     }
     return numOf((item as Record<string, unknown>).num, `${pascal}[${i}].num`);
   });
@@ -108,6 +121,38 @@ export function isVisitNumEmpty(data: VisitNumData): boolean {
 }
 
 /**
+ * dot-2510 (review71 A077): validator runtime cho du lieu chart —
+ * VisitNumChart truoc day tin VisitNumData typed tran, nen months
+ * thieu/trung thang, tong lech sum thang, so am/le hoac
+ * hasData=false (root pad 0) ma co so deu ve duong/bang gia.
+ * Bat bien tu normalizeVisitNum: dung 12 thang 1..12 theo thu tu,
+ * count nguyen khong am, tong = sum tung loai, hasData=false thi
+ * moi so deu 0. Lech -> null de chart hien alert loi that.
+ */
+export function validateVisitNumData(raw: unknown): VisitNumData | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const d = raw as Record<string, unknown>;
+  if (typeof d.hasData !== 'boolean' || !Array.isArray(d.months) || d.months.length !== 12) {
+    return null;
+  }
+  const count = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  if (!count(d.outpatientTotal) || !count(d.inpatientTotal)) return null;
+  let outpatientSum = 0;
+  let inpatientSum = 0;
+  for (let i = 0; i < 12; i++) {
+    const m = d.months[i] as Record<string, unknown> | null;
+    if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+    if (m.month !== i + 1 || !count(m.outpatient) || !count(m.inpatient)) return null;
+    outpatientSum += m.outpatient;
+    inpatientSum += m.inpatient;
+  }
+  if (outpatientSum !== d.outpatientTotal || inpatientSum !== d.inpatientTotal) return null;
+  if (!d.hasData && (outpatientSum !== 0 || inpatientSum !== 0)) return null;
+  return raw as VisitNumData;
+}
+
+/**
  * OrganizeId gửi backend = cơ sở của operator (gốc: opr.OrganizeId), không
  * phải top org — nhánh admin backend tự dùng TopOrganizeId cấu hình.
  * Session chỉ có topOrganizeId thì dùng nó; thiếu cả hai -> null để
@@ -120,10 +165,25 @@ export function resolveVisitNumOrganizeId(operator: OperatorModel): string | nul
 export async function fetchVisitNum(operator: OperatorModel): Promise<VisitNumData> {
   const organizeId = resolveVisitNumOrganizeId(operator);
   if (!organizeId) throw new Error('Phiên đăng nhập thiếu thông tin cơ sở');
+  // dot-2510 (review71 A079): nhanh root/admin/org o backend quyet
+  // dinh boi userCode trong envelope; identity rong/trang lot
+  // UserCode(r)='' roi roi nhanh org thuong — thong ke theo org
+  // khong danh tinh (goc opr null -> loi phien). Chan truoc
+  // upstream; trim nhu backend UserCode(r).Trim().
+  const identity = identityFromOperator(operator);
+  if (!identity.userCode.trim()) {
+    throw new Error('Phiên đăng nhập thiếu mã người dùng');
+  }
   const data = await callBase(
     'Home_GetVisitNum',
     {},
-    { identity: identityFromOperator(operator), organizeId },
+    {
+      identity: {
+        userCode: identity.userCode.trim(),
+        userName: identity.userName.trim(),
+      },
+      organizeId,
+    },
     'any',
   );
   return normalizeVisitNum(data);

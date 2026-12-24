@@ -204,6 +204,76 @@ const nonBlankStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'chuỗi không được để trống');
 
+// dot-2510 (review71 A079 Home/GetVisitNum): fetchVisitNum goi
+// callBase kind 'any' nen truoc day schema z.unknown tran —
+// VisitNumBO lech spec chi bi normalizeVisitNum chan o lop sau,
+// base-api khong typed nhu cac action row/paged/rows. Spec goc:
+// VisitNumBO {List<OutpatientVisitNumVO> OutpatientList,
+// List<InpatientVisitNumVO> InpatientList}, VO chi int? num, SQL
+// f_split dung 12 thang isnull(num,0) (count >= 0), BO null duy
+// nhat la nhanh root (parseBaseEnvelope tra null truoc schema).
+// Producer Newtonsoft chi serialize mot casing: ca Pascal+camel
+// cung co (ke ca item {num,Num}) la payload hong, khong chon lang
+// mot ben che ben kia. List ngan hon 12 giu nguyen de normalize
+// dem 0 nhu Default.cshtml; field la passthrough convention.
+const visitNumItemSchema = z
+  .object({
+    num: z
+      .number()
+      .int()
+      .min(0)
+      .max(2147483647)
+      .nullable()
+      .optional(),
+    Num: z.unknown().optional(),
+  })
+  .passthrough()
+  .superRefine((v, ctx) => {
+    if (!('num' in v) || 'Num' in v) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'phan tu so luong nguoi kham phai co dung mot khoa num',
+      });
+    }
+  });
+const visitNumListSchema = z.array(visitNumItemSchema).max(12);
+export const VisitNumBoSchema = z
+  .object({
+    OutpatientList: visitNumListSchema.optional(),
+    outpatientList: visitNumListSchema.optional(),
+    InpatientList: visitNumListSchema.optional(),
+    inpatientList: visitNumListSchema.optional(),
+  })
+  .passthrough()
+  .superRefine((v, ctx) => {
+    const pairs: Array<[string, string]> = [
+      ['OutpatientList', 'outpatientList'],
+      ['InpatientList', 'inpatientList'],
+    ];
+    for (const [pascal, camel] of pairs) {
+      const hasPascal = pascal in v;
+      const hasCamel = camel in v;
+      if (hasPascal === hasCamel) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${pascal} phai co dung mot khoa Pascal/camel`,
+        });
+      }
+    }
+  });
+
+// dot-2510: action kind 'any' da doi chieu spec dang ky typed tai
+// day (Home_GetVisitNum khong nam base-actions allowlist, route
+// rieng /api/visit-num, nen khong vao BASE_TYPED_ROW_SCHEMAS khoa
+// 52 action row dot-2373). callBase chon schema nay thay
+// z.unknown; action 'any' chua dang ky giu nguyen hanh vi cu.
+const BASE_TYPED_ANY_SCHEMAS: Record<
+  string,
+  z.ZodType<unknown, z.ZodTypeDef, unknown>
+> = {
+  Home_GetVisitNum: VisitNumBoSchema,
+};
+
 // dot-2490 (review 64 slice 2, A211): producer gốc duy nhất là
 // FileUpLoad .jpg/.png <=10kb ghi ImagePrefix="data:"+ContentType
 // +";base64," + ImageData base64 (cả hai null -> ""), không chữ
@@ -3157,7 +3227,9 @@ export async function callBase(
           ? baseRowSchemaForAction(action).nullable()
           : kind === 'ack'
             ? BaseAckSchema
-            : z.unknown();
+            : Object.hasOwn(BASE_TYPED_ANY_SCHEMAS, action)
+              ? BASE_TYPED_ANY_SCHEMAS[action]
+              : z.unknown();
   const token = await getBaseToken();
   const run = async (t: string): Promise<unknown> => {
     const data = await postBase(

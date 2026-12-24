@@ -11,7 +11,9 @@ import { intParamOf } from '@/lib/int-param';
 export const dynamic = 'force-dynamic';
 
 interface PageProps {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  // dot-2510 (review71 A080): query lap (?q=a&q=b) runtime la
+  // string[] du type khai string — khai dung de guard ben duoi.
+  searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
 }
 
 /**
@@ -74,8 +76,11 @@ const MENU_GROUPS: { name: string; items: { href: string; label: string }[] }[] 
 export default async function DashboardPage({ searchParams }: PageProps) {
   const operator = await requireOperator();
   const sp = await searchParams;
-  const q = (sp.q ?? '').trim();
-  const page = Math.max(1, intParamOf(sp.page, 1) || 1);
+  // dot-2510: q lap la mang -> (sp.q).trim crash 500 truoc day;
+  // q khong phai chuoi don thi bo loc (khong doan phan tu nao),
+  // page mang/rac intParamOf da ve fallback.
+  const q = (typeof sp.q === 'string' ? sp.q : '').trim();
+  const page = Math.max(1, intParamOf(typeof sp.page === 'string' ? sp.page : undefined, 1) || 1);
   const rowsPerPage = 10;
 
   const [drugRes, formRes, orgRes, deptRes, userRes, menuRes, appsRes, visitRes] = await Promise.allSettled([
@@ -97,7 +102,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       : drugs
     : null;
   const totalPages = filtered ? Math.max(1, Math.ceil(filtered.length / rowsPerPage)) : 1;
-  const pageRows = filtered ? filtered.slice((page - 1) * rowsPerPage, page * rowsPerPage) : [];
+  // dot-2510: page vuot tong trang truoc day slice rong + hien
+  // "Trang 999/1" va emptyTitle gia du du lieu that co; kep ve
+  // trang cuoi that (link truoc/sau + nhan trang theo effectivePage).
+  const effectivePage = Math.min(page, totalPages);
+  const pageRows = filtered
+    ? filtered.slice((effectivePage - 1) * rowsPerPage, effectivePage * rowsPerPage)
+    : [];
 
   const gated: { name: string; endpoint: string; status: string; detail: string; unlock: string }[] = [
     { name: 'Tổ chức', endpoint: 'Dữ liệu thật qua API', status: orgRes.status, detail: orgRes.status === 'rejected' ? friendlyErrorMessage(orgRes.reason, 'Không rõ lỗi') : `${orgRes.value.length} tổ chức`, unlock: 'Đã kết nối bằng mã truy cập dịch vụ; nếu vẫn lỗi, kiểm tra hệ thống xác thực và cấu hình máy chủ.' },
@@ -277,19 +288,19 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               />
             </div>
             <p className="mt-2 text-sm text-slate-600">
-              Trang {formatNumber(page)}/{formatNumber(totalPages)} — tổng {formatNumber(filtered?.length ?? 0)} mục.
-              {page > 1 ? (
+              Trang {formatNumber(effectivePage)}/{formatNumber(totalPages)} — tổng {formatNumber(filtered?.length ?? 0)} mục.
+              {effectivePage > 1 ? (
                 <>
                   {' '}
-                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page - 1}`} className="text-teal-800 underline">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage - 1}`} className="text-teal-800 underline">
                     Trang trước
                   </Link>
                 </>
               ) : null}
-              {page < totalPages ? (
+              {effectivePage < totalPages ? (
                 <>
                   {' '}
-                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${page + 1}`} className="text-teal-800 underline">
+                  <Link prefetch={false} href={`/?q=${encodeURIComponent(q)}&page=${effectivePage + 1}`} className="text-teal-800 underline">
                     Trang sau
                   </Link>
                 </>
