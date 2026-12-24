@@ -24,6 +24,13 @@
  * logOnEntity (API/service tự sinh). Không ép độ phức tạp mật
  * khẩu ban đầu: Form gốc chỉ required (khác RevisePassword cá
  * nhân 6–16 chữ+số dot-2396).
+ * dot-2491 (review64 slice3, A346/A351): sửa kèm mật khẩu ở
+ * logOnEntity/entity/cấp cao nhất/alias trùng bị chặn 400
+ * (không echo) thay vì chuyển lên upstream cho API bỏ qua —
+ * không để SubmitForm thành đường vòng đặt lại mật khẩu hộ;
+ * tạo mới chỉ giữ đúng logOnEntity.UserPassword hiệu lực, bỏ
+ * Locked/zt/LogOnCount/... client khai trong logOnEntity và
+ * alias userLogOnEntity trùng (API chỉ đọc một container).
  * Quan hệ A347 Roles/A338 CorrelationPharmacy/A353
  * StaffCorrelation: modal gốc luôn gửi key + roleList/staffIds/
  * yfbmCode csv ('' = xóa hết liên kết) nhưng API PList vắng mặt =
@@ -35,7 +42,22 @@
  * live/backend, không tự chế đọc thêm ở BFF vòng này.
  */
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
-const LOGON_STRIP = new Set(['userid', 'usersecretkey', 'userpwdplaintext']);
+const PASSWORD_KEYS = new Set([
+  'userpassword',
+  'newpwd',
+  'renewpwd',
+  'userpwdplaintext',
+  'usersecretkey',
+]);
+const EDIT_PASSWORD_ERROR =
+  'Sửa người dùng không đổi mật khẩu; đặt lại mật khẩu người khác không mở qua API dịch vụ';
+const STRAY_PASSWORD_ERROR =
+  'Mật khẩu ban đầu chỉ gửi khi tạo mới qua logOnEntity; sửa người dùng không đổi mật khẩu';
+
+function hasSecretValue(value: unknown): boolean {
+  if (value === undefined || value === null) return false;
+  return typeof value !== 'string' || value.trim() !== '';
+}
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
@@ -113,6 +135,19 @@ export function validateUserSubmit(
     return 'Vui lòng nhập Tài khoản';
   }
 
+  // dot-2491: field mật khẩu lạc ở entity/cấp cao nhất (ngoài
+  // logOnEntity hiệu lực khi tạo mới) — rỗng thì bỏ, có giá trị
+  // thì chặn, không chuyển lên upstream/echo trong lỗi.
+  for (const record of [entity, payload]) {
+    for (const key of Object.keys(record)) {
+      if (!PASSWORD_KEYS.has(key.toLowerCase())) continue;
+      if (hasSecretValue(record[key])) {
+        return isEdit ? EDIT_PASSWORD_ERROR : STRAY_PASSWORD_ERROR;
+      }
+      delete record[key];
+    }
+  }
+
   for (const key of matchingKeys(entity, 'id')) {
     const value = entity[key];
     if (typeof value !== 'string' || value.trim() === '') {
@@ -183,22 +218,55 @@ export function validateUserSubmit(
   }
 
   // logOnEntity ưu tiên userLogOnEntity như API (ExtraToken ??).
+  // dot-2491: container không hiệu lực (alias trùng) có mật khẩu
+  // -> chặn, rỗng -> bỏ hẳn; container hiệu lực chỉ giữ
+  // UserPassword khi tạo mới (bỏ Locked/zt/LogOnCount/UserId/
+  // secret client khai), sửa kèm mật khẩu -> chặn, sửa không
+  // mật khẩu -> bỏ container (service sửa không đọc logOn).
   let effectiveLogOn: Record<string, unknown> | null = null;
+  let effectiveKey: string | null = null;
   for (const name of ['logonentity', 'userlogonentity'] as const) {
     for (const key of matchingKeys(payload, name)) {
       const value = payload[key];
       if (!isPlainRecord(value)) {
         return 'Vui lòng nhập mật khẩu ban đầu';
       }
-      for (const inner of Object.keys(value)) {
-        if (LOGON_STRIP.has(inner.toLowerCase())) delete value[inner];
-      }
       for (const pwdKey of matchingKeys(value, 'userpassword')) {
         if (typeof value[pwdKey] !== 'string') {
           return 'Vui lòng nhập mật khẩu ban đầu';
         }
       }
-      if (effectiveLogOn === null) effectiveLogOn = value;
+      if (effectiveLogOn !== null) {
+        const aliasHasPassword = Object.keys(value).some(
+          (inner) =>
+            PASSWORD_KEYS.has(inner.toLowerCase()) &&
+            hasSecretValue(value[inner]),
+        );
+        if (aliasHasPassword) {
+          return isEdit ? EDIT_PASSWORD_ERROR : STRAY_PASSWORD_ERROR;
+        }
+        delete payload[key];
+        continue;
+      }
+      effectiveLogOn = value;
+      effectiveKey = key;
+    }
+  }
+  if (effectiveLogOn !== null && effectiveKey !== null) {
+    const pwdKeys = matchingKeys(effectiveLogOn, 'userpassword');
+    const hasPassword = pwdKeys.some((k) =>
+      hasSecretValue(effectiveLogOn?.[k]),
+    );
+    if (isEdit && hasPassword) return EDIT_PASSWORD_ERROR;
+    if (isEdit) {
+      delete payload[effectiveKey];
+      effectiveLogOn = null;
+    } else {
+      for (const inner of Object.keys(effectiveLogOn)) {
+        if (inner.toLowerCase() !== 'userpassword') {
+          delete effectiveLogOn[inner];
+        }
+      }
     }
   }
   if (!isEdit) {

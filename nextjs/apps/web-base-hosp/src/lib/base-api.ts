@@ -1841,6 +1841,9 @@ export const RoleListNodeSchema = z
 // Code/Ex3=null, checkstate=0, value=Code khoa/cơ sở nullable.
 // Record lỏng cũ cho [{}]/checkstate:"0"/showcheck:"true" qua
 // BFF rồi UI parser mới vỡ; nay typed fail-closed, [] thật giữ.
+// dot-2491 (review64 slice3, A348): passthrough không được lọt
+// field bí mật (password/secretkey/accesskey mọi hoa-thường)
+// nếu upstream thoái lui — fail-closed như Safe() phía API.
 export const UserSelectorTreeNodeSchema = z
   .object({
     id: nonBlankStr,
@@ -1870,6 +1873,18 @@ export const UserSelectorTreeNodeSchema = z
           row.Ex3.trim() !== ''
         : row.checkstate === 0 && row.Code === null && row.Ex3 === null,
     { message: 'nút cây chọn người dùng lệch spec Node gốc' },
+  )
+  .refine(
+    (row) =>
+      !Object.keys(row).some((k) => {
+        const lower = k.toLowerCase();
+        return (
+          lower.includes('password') ||
+          lower.includes('secretkey') ||
+          lower === 'accesskey'
+        );
+      }),
+    { message: 'nút cây chọn người dùng chứa field bí mật' },
   );
 
 export const UserFormSchema = z
