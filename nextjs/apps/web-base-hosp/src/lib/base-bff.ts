@@ -29,7 +29,10 @@ import { validateOrganizeSubmit } from './organize-submit';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
 import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
-import { validatePharmacyWindowSubmit } from './pharmacy-window';
+import {
+  validatePharmacyWindowRead,
+  validatePharmacyWindowSubmit,
+} from './pharmacy-window';
 import { validateMedicineSupplierSubmit } from './medicine-supplier-submit';
 import {
   validateRehabChargeClassificationList,
@@ -414,6 +417,22 @@ async function dispatch(
     // Tên/Mã nhưng API không Require — gọi thẳng /api/base tạo
     // xt_yfck mồ côi/xóa tên mã cũ/zt lạ thành 0 lặng lẽ. Ép
     // required + px/zt phía server.
+    // dot-2498 (review 67 slice 1, A411/A412): đọc lưới/form
+    // keyword/khóa/page-rows fail-closed, submit khóa nguyên
+    // dương int32 mọi alias + cắt audit-date client khai.
+    if (
+      action === 'PharmacyWindow_GetWindowsInformation' ||
+      action === 'PharmacyWindow_GetFormJson'
+    ) {
+      const invalid = validatePharmacyWindowRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'PharmacyWindow_SubmitForm') {
       const invalid = validatePharmacyWindowSubmit(payload);
       if (invalid) {
