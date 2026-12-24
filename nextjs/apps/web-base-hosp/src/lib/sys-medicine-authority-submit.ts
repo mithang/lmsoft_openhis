@@ -1,0 +1,243 @@
+/**
+ * dot-2465 review vòng 56 slice 2 (SysMedicineAuthorityRelation
+ * A283 Form/A285 GetFormJson/A288 Index/A289 SubmitForm + họ
+ * SysMedicineAuthority A281 Index/A282 SubmitForm): Form ủy
+ * quyền gốc bắt buộc Tổ chức/Mã quyền (qxCode)/Tên quyền
+ * (qxmc)/Loại (rel_lxcode 1 Thuốc đặc biệt/2 Nhóm thu phí
+ * lớn/3 Kháng sinh) + select điều kiện required Thuốc đặc
+ * biệt (ypsxCode EnumYpsx 9/4/5/6)/Nhóm thu phí lớn
+ * (sfdlCode cây ChargeCategory)/Kháng sinh (kssCode EnumKss
+ * 0/1/2), submit suy rel_value từ select đang hiện +
+ * rel_lxywcode/rel_lxywdesc (tsypbz/Thuốc đặc biệt,
+ * sfdlCode/Nhóm thu phí lớn, kssCode/Kháng sinh), zt checkbox
+ * Hiệu lực; Index quan hệ Form cây gán quyền lưu
+ * UpdateAuthority {gh, AuthorityList csv getCheckedNodes gồm
+ * cả id nhóm 1/2/3}. Controller gốc Authority_SubmitForm ép
+ * zt "true"->"1" còn lại "0", chặn OrganizeId rỗng, không
+ * kiểm required/enum/derived; Relation_SubmitForm không có UI
+ * gốc gọi nên BFF giữ chặn 403 (dot-2411, không mở ở đây).
+ * HOSP.API Authority_SubmitForm Ent overlay entity cũ khi sửa
+ * + ApplyFlag zt + ForceIdentity (OrganizeId org phiên,
+ * sanitize BFF bỏ OrganizeId client khai nên select Tổ chức
+ * gốc thay bằng org phiên — residual), KHÔNG Require;
+ * SysMedicineAuthorityRepo chỉ chặn trùng qxCode/qxmc/
+ * loại+giá trị cùng OrganizeId (null/rỗng không khớp equality
+ * nên lọt), tạo mới Insert thẳng (mã/tên/loại/giá trị null,
+ * rel_lxyw* lệch loại lọt xt_qxkz, lưới GetGridJson suy
+ * rel_name int.Parse(rel_value) có thể vỡ cả lưới), sửa
+ * Update toàn entity (explicit rỗng xóa Mã/Tên cũ, đổi loại
+ * không đổi giá trị/derived giữ bộ cũ lệch). UpdateAuthority
+ * API Require gh nhưng AuthorityList vắng mặt PListOrClear
+ * trả [] giữ nguyên mà vẫn Success giả, lệch dạng
+ * (số/mảng/object) PList ép csv lặng lẽ. UI Next required +
+ * submitAsEntity/submitDerived đúng gốc nhưng gọi thẳng
+ * /api/base bỏ qua UI được. BFF ép đúng form gốc phía server
+ * (tiền lệ dot-2427..2462): tạo mới Mã quyền + Tên quyền +
+ * bộ rel_lxcode/rel_value/rel_lxywcode/rel_lxywdesc bắt buộc
+ * khớp loại/enum, sửa vắng mặt giữ overlay cũ, explicit
+ * rỗng/lệch dạng 400, sửa bộ rel_* phải gửi trọn bộ (tránh
+ * derived cũ lệch loại mới); zt flag set; memo/rel_qxId nếu
+ * có phải chuỗi; khóa sửa keyValue chuỗi không trắng,
+ * entity.qxId khớp khóa sửa và cấm khi tạo mới; field không
+ * phải property entity (ypsxCode/sfdlCode/kssCode thô,
+ * rel_lxname/rel_name VO) chặn thay vì Ent bỏ qua lặng lẽ.
+ * UpdateAuthority: gh chuỗi không trắng bắt buộc,
+ * AuthorityList bắt buộc có mặt dạng chuỗi csv (explicit
+ * rỗng = xóa hết như gốc, chuẩn hoá trim/bỏ rỗng/trùng giữ
+ * thứ tự gồm id nhóm). Khóa entity không phân biệt hoa/thường
+ * như Ent/Newtonsoft, chuỗi trim tại chỗ. Hàm sửa payload đã
+ * sanitize và trả lỗi tiếng Việt hoặc null khi hợp lệ.
+ */
+const REL_BY_LX: Record<
+  string,
+  { ywcode: string; ywdesc: string; values?: ReadonlySet<string>; label: string }
+> = {
+  '1': {
+    ywcode: 'tsypbz',
+    ywdesc: 'Thuốc đặc biệt',
+    values: new Set(['9', '4', '5', '6']),
+    label: 'Thuốc đặc biệt',
+  },
+  '2': { ywcode: 'sfdlCode', ywdesc: 'Nhóm thu phí lớn', label: 'Nhóm thu phí lớn' },
+  '3': {
+    ywcode: 'kssCode',
+    ywdesc: 'Kháng sinh',
+    values: new Set(['0', '1', '2']),
+    label: 'Kháng sinh',
+  },
+};
+
+const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
+
+// Field UI/VO không phải property SysMedicineAuthorityEntity:
+// Ent bỏ qua lặng lẽ nên gửi thẳng là ghi thiếu mà báo thành công.
+const NON_ENTITY_FIELDS = new Set([
+  'ypsxcode',
+  'sfdlcode',
+  'ksscode',
+  'rel_lxname',
+  'rel_name',
+]);
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function matchingKeys(
+  record: Record<string, unknown>,
+  lowerName: string,
+): string[] {
+  return Object.keys(record).filter((k) => k.toLowerCase() === lowerName);
+}
+
+/** Chuỗi không trắng đã trim từ mọi khóa trùng tên, else null. */
+function nonBlankField(
+  record: Record<string, unknown>,
+  lowerName: string,
+): { present: boolean; value: string | null } {
+  const keys = matchingKeys(record, lowerName);
+  if (keys.length === 0) return { present: false, value: null };
+  let value: string | null = null;
+  for (const key of keys) {
+    const raw = record[key];
+    if (typeof raw !== 'string' || raw.trim() === '') {
+      return { present: true, value: null };
+    }
+    if (value !== null && value !== raw.trim()) {
+      return { present: true, value: null };
+    }
+    value = raw.trim();
+    record[key] = value;
+  }
+  return { present: true, value };
+}
+
+export function validateSysMedicineAuthoritySubmit(
+  payload: Record<string, unknown>,
+): string | null {
+  const key = nonBlankField(payload, 'keyvalue');
+  if (key.present && key.value === null) {
+    return 'Bản ghi quyền thuốc không hợp lệ';
+  }
+  const editKey = key.value;
+  const isEdit = editKey !== null;
+
+  const entity = payload.entity;
+  if (!isPlainRecord(entity)) {
+    return 'Vui lòng nhập Mã quyền';
+  }
+
+  for (const name of Object.keys(entity)) {
+    if (NON_ENTITY_FIELDS.has(name.toLowerCase())) {
+      return `Trường ${name} không hợp lệ`;
+    }
+  }
+
+  const entityId = nonBlankField(entity, 'qxid');
+  if (
+    entityId.present &&
+    (entityId.value === null || !isEdit || entityId.value !== editKey)
+  ) {
+    return 'Bản ghi quyền thuốc không hợp lệ';
+  }
+
+  for (const field of [
+    { name: 'qxcode', label: 'Mã quyền' },
+    { name: 'qxmc', label: 'Tên quyền' },
+  ] as const) {
+    const f = nonBlankField(entity, field.name);
+    if (!f.present) {
+      if (!isEdit) return `Vui lòng nhập ${field.label}`;
+      continue;
+    }
+    if (f.value === null) return `Vui lòng nhập ${field.label}`;
+  }
+
+  // Bộ rel_*: tạo mới bắt buộc trọn bộ, sửa gửi một phần là
+  // giữ phần còn lại của bản ghi cũ lệch loại/giá trị mới.
+  const rel = {
+    lxcode: nonBlankField(entity, 'rel_lxcode'),
+    value: nonBlankField(entity, 'rel_value'),
+    ywcode: nonBlankField(entity, 'rel_lxywcode'),
+    ywdesc: nonBlankField(entity, 'rel_lxywdesc'),
+  };
+  const relPresent = Object.values(rel).filter((f) => f.present).length;
+  if (!isEdit && relPresent === 0) return 'Vui lòng chọn Loại';
+  if (relPresent > 0) {
+    if (relPresent < 4) return 'Vui lòng chọn Loại và nội dung quyền';
+    const spec =
+      rel.lxcode.value !== null ? REL_BY_LX[rel.lxcode.value] : undefined;
+    if (!spec) return 'Trường Loại không hợp lệ';
+    if (
+      rel.value.value === null ||
+      (spec.values && !spec.values.has(rel.value.value))
+    ) {
+      return `Vui lòng chọn ${spec.label}`;
+    }
+    if (rel.ywcode.value !== spec.ywcode || rel.ywdesc.value !== spec.ywdesc) {
+      return 'Nội dung quyền không khớp Loại đã chọn';
+    }
+  }
+
+  for (const name of ['memo', 'rel_qxid'] as const) {
+    for (const k of matchingKeys(entity, name)) {
+      const value = entity[k];
+      if (typeof value !== 'string') {
+        return `Trường ${name === 'memo' ? 'Ghi chú' : 'Quyền liên hệ'} không hợp lệ`;
+      }
+      entity[k] = value.trim();
+    }
+  }
+
+  for (const k of matchingKeys(entity, 'zt')) {
+    const value = entity[k];
+    if (typeof value === 'string' && value.trim() === '') {
+      delete entity[k];
+      continue;
+    }
+    const valid =
+      typeof value === 'boolean' ||
+      value === 1 ||
+      value === 0 ||
+      (typeof value === 'string' &&
+        FLAG_VALUES.has(value.trim().toLowerCase()));
+    if (!valid) return 'Trạng thái Hiệu lực không hợp lệ';
+    if (typeof value === 'string') entity[k] = value.trim();
+  }
+
+  return null;
+}
+
+export function validateSysMedicineAuthorityRelationUpdateAuthority(
+  payload: Record<string, unknown>,
+): string | null {
+  const gh = nonBlankField(payload, 'gh');
+  if (!gh.present || gh.value === null) {
+    return 'Vui lòng chọn nhân viên';
+  }
+
+  const keys = matchingKeys(payload, 'authoritylist');
+  if (keys.length === 0) {
+    return 'Vui lòng chọn quyền ủy quyền';
+  }
+  let csv: string | null = null;
+  for (const k of keys) {
+    const value = payload[k];
+    if (typeof value !== 'string') {
+      return 'Danh sách quyền ủy quyền không hợp lệ';
+    }
+    const ids: string[] = [];
+    for (const raw of value.split(',')) {
+      const id = raw.trim();
+      if (id && !ids.includes(id)) ids.push(id);
+    }
+    const normalized = ids.join(',');
+    if (csv !== null && csv !== normalized) {
+      return 'Danh sách quyền ủy quyền không hợp lệ';
+    }
+    csv = normalized;
+    payload[k] = normalized;
+  }
+
+  return null;
+}

@@ -310,7 +310,7 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
     // (tuples cu thieu 4 audit, fix-forward exact day du 14 field).
     expect(tuples('thanh-toan/uy-quyen-thuoc')).toEqual([
       ['qxCode', false, false, true],
-      ['qxmc', false, false, false],
+      ['qxmc', false, false, true], // dot-2465: Tên quyền bắt buộc như Form gốc
       ['rel_lxcode', false, false, true],
       ['rel_lxname', false, true, false],
       ['ypsxCode', true, false, true],
