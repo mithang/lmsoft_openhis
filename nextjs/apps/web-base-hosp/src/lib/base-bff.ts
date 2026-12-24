@@ -54,6 +54,11 @@ import { validateWardSubmit } from './ward-submit';
 import { validateSysGlobalConfigSubmit } from './sys-global-config-submit';
 import { validateSysChargeClassificationSubmit } from './sys-charge-classification-submit';
 import {
+  validateSysChargeItemSaveYbbl,
+  validateSysChargeItemUpdateZt,
+  validateSysChargeItemYbbxblRead,
+} from './sys-charge-item';
+import {
   validateSysMedicineAuthorityRelationUpdateAuthority,
   validateSysMedicineAuthoritySubmit,
 } from './sys-medicine-authority-submit';
@@ -898,6 +903,28 @@ async function dispatch(
                   : null;
     if (commonLibraryValidator) {
       const invalid = commonLibraryValidator(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2468 (review 57, SysChargeItem A240/A452): UpdateZt
+    // zt bất kỳ, SaveYbblValue entityList rỗng xóa cấu hình cũ,
+    // GetYbbxblData keyValue rỗng trả lưới mẫu — ép fail-closed
+    // đúng toggle 0/1 + lưới tỉ lệ 0-100 của view gốc.
+    const sysChargeItemValidator =
+      action === 'SysChargeItem_UpdateZt'
+        ? validateSysChargeItemUpdateZt
+        : action === 'SysChargeItem_SaveYbblValue'
+          ? validateSysChargeItemSaveYbbl
+          : action === 'SysChargeItem_GetYbbxblData'
+            ? validateSysChargeItemYbbxblRead
+            : null;
+    if (sysChargeItemValidator) {
+      const invalid = sysChargeItemValidator(payload);
       if (invalid) {
         return applySessionCookie(
           req,

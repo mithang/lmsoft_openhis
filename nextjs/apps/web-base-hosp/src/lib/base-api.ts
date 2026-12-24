@@ -1190,6 +1190,24 @@ export const SysChargeItemFormSchema = z
   })
   .passthrough();
 
+// dot-2468 (review 57, A240): GetYbbxblData trả
+// List<ShybBrxzblVo> (Code/xmcode/xmmc/xzId/xzmc string,
+// zfbl/fyxe/cxbl decimal non-nullable, SQL isnull 0.00) mảng
+// trần — trước kind 'any' record lỏng, nay typed fail-closed,
+// passthrough field lạ, [] thật giữ nguyên.
+export const SysChargeItemYbbxblRowSchema = z
+  .object({
+    Code: nullableStr,
+    xmcode: nullableStr,
+    xmmc: nullableStr,
+    xzId: nullableStr,
+    xzmc: nullableStr,
+    zfbl: entityDecimal,
+    fyxe: entityDecimal,
+    cxbl: entityDecimal,
+  })
+  .passthrough();
+
 export const SysChargeCategoryTypeRelationFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -2279,6 +2297,9 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   Project_GetProjectMx: ProjectMxRowSchema,
   Project_GetXmandYp: ProjectCandidateRowSchema,
   Project_GetSjdm: ProjectRootRowSchema,
+  // dot-2468 (review 57, A240): tỉ lệ BHYT List<ShybBrxzblVo>
+  // mảng trần — spec VO typed ở trên.
+  SysChargeItem_GetYbbxblData: SysChargeItemYbbxblRowSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(

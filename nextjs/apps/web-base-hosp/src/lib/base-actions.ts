@@ -154,7 +154,7 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'SysChargeClassification_GetFormJson': 'row',
   'SysChargeItem_GetGridJson': 'paged',
   'SysChargeItem_GetFormJson': 'row',
-  'SysChargeItem_GetYbbxblData': 'any',
+  'SysChargeItem_GetYbbxblData': 'rows',
   'SysChargeCategoryTypeRelation_GetGridJson': 'paged',
   'SysChargeCategoryTypeRelation_GetFormJson': 'row',
   'SysMedicalOrderFrequency_GetGridJson': 'paged',
