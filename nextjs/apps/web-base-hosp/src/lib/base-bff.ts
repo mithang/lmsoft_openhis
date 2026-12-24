@@ -127,6 +127,7 @@ import {
 } from './sys-charge-item';
 import {
   validateSysMedicineAuthorityRelationRead,
+  validateSysMedicineAuthorityRelationSubmit,
   validateSysMedicineAuthorityRelationUpdateAuthority,
   validateSysMedicineAuthoritySubmit,
 } from './sys-medicine-authority-submit';
@@ -314,6 +315,45 @@ async function dispatch(
           kind: 'BLOCKED_ADMIN_PASSWORD_RESET',
           error:
             'Đặt lại mật khẩu người khác không mở qua API dịch vụ vì không kiểm được quyền quản trị viên của người gọi; người dùng tự đổi mật khẩu của chính mình.',
+        },
+        { status: 403 },
+      ),
+    );
+  }
+  // dot-2518 (review73 slice3, A289 Relation_SubmitForm): action
+  // chết ở gốc — Form gốc lưu UpdateAuthority theo cây, không
+  // caller nào gọi SubmitForm ghi entity thô xt_qxkz_rel không
+  // kiểm gh/qxId/trùng (dot-2411 giữ chặn, chờ user ký mới mở).
+  // Chặn tường minh typed mọi hoa-thường + GET/POST trước
+  // allowlist (tiền lệ A351 dot-2491), không tới upstream, không
+  // echo giá trị client; POST chạy validator submit fail-closed
+  // trước (payload lệch 400, hợp lệ vẫn 403 blocked) làm cổng
+  // sẵn sàng nếu sau này được ký mở.
+  if (
+    action.toLowerCase() ===
+    'sysmedicineauthorityrelation_submitform'
+  ) {
+    if (allowlist === BASE_WRITE_ACTIONS) {
+      const invalid = validateSysMedicineAuthorityRelationSubmit({
+        ...rawInput,
+      });
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    return applySessionCookie(
+      req,
+      resolution,
+      NextResponse.json(
+        {
+          ok: false,
+          kind: 'BLOCKED_DEAD_AT_ORIGIN',
+          error:
+            'Ghi quan hệ ủy quyền thuốc trực tiếp không mở qua API dịch vụ vì trang gốc gán quyền theo cây nhân viên; dùng Gán quyền trên dòng nhân viên.',
         },
         { status: 403 },
       ),
@@ -1455,7 +1495,7 @@ async function dispatch(
     // rỗng xóa cũ/đổi loại giữ derived cũ; UpdateAuthority
     // vắng AuthorityList giữ nguyên mà Success giả, gh/csv
     // lệch dạng ép lặng lẽ. Ép required + enum/derived/gh/csv
-    // phía server; Relation_SubmitForm vẫn chặn 403 dot-2411.
+    // phía server; Relation_SubmitForm vẫn chặn typed dot-2518.
     if (action === 'SysMedicineAuthority_SubmitForm') {
       const invalid = validateSysMedicineAuthoritySubmit(payload);
       if (invalid) {
@@ -1472,7 +1512,7 @@ async function dispatch(
     // GetFormJson thiếu khóa row null giả, keyword alias lệch
     // ưu tiên lặng lẽ, page/rows rác ép thầm. Ép gh/khóa/
     // keyword/page/rows fail-closed, chỉ giữ tham số gốc;
-    // Relation_SubmitForm vẫn chặn 403 dot-2411.
+    // Relation_SubmitForm vẫn chặn typed dot-2518.
     if (
       action === 'SysMedicineAuthorityRelation_GetGridJson' ||
       action === 'SysMedicineAuthorityRelation_GetGridQx' ||

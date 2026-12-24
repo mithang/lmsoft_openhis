@@ -12,10 +12,13 @@ import type { BaseResultKind } from './base-api';
  * SaveYpYb/SaveYpcl/SaveYpxm + SaveCodeConstrast (ghi đối chiếu BHYT),
  * Registor_GetAccessKey (lộ khóa truy cập), Staff_FileUpLoad (upload file),
  * DataMedicalInsurance (controller gốc chỉ có view, không action dữ liệu),
- * SysMedicineAuthorityRelation_SubmitForm (dot-2411: Index/Form gốc
- * không gọi — Form lưu UpdateAuthority {gh, AuthorityList};
- * SubmitForm ghi entity thô xt_qxkz_rel không kiểm gh/qxId/trùng,
- * mở BFF là bypass cây gán quyền; giữ chặn 403, không fake form).
+ * SysMedicineAuthorityRelation_SubmitForm (dot-2411 + dot-2518
+ * review73 A289: Index/Form gốc không gọi — Form lưu
+ * UpdateAuthority {gh, AuthorityList}; SubmitForm ghi entity thô
+ * xt_qxkz_rel không kiểm gh/qxId/trùng, mở BFF là bypass cây gán
+ * quyền; KHÔNG khai allowlist, BFF chặn tường minh typed
+ * BLOCKED_DEAD_AT_ORIGIN + validator submit fail-closed trước
+ * chặn, không fake form/UI caller bịa flow).
  * dot-160 mở thêm UI thật: SysChargeItem_SaveYbblValue (tỉ lệ BHYT, đảo
  * ngược được), Department_UpdateYbUpload (cờ UploadYB 1/0), và
  * Staff_OutpatientExport (xuất .xls, không ghi DB).

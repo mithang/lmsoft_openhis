@@ -41,6 +41,9 @@
  * entity.qxId khớp khóa sửa và cấm khi tạo mới; field không
  * phải property entity (ypsxCode/sfdlCode/kssCode thô,
  * rel_lxname/rel_name VO) chặn thay vì Ent bỏ qua lặng lẽ.
+ * dot-2518 review vòng 73 slice 3 (A289 Relation_SubmitForm):
+ * vẫn KHÔNG mở BFF/UI (gốc không caller, chờ user ký — xem
+ * validateSysMedicineAuthorityRelationSubmit cuối file).
  * UpdateAuthority: gh chuỗi không trắng bắt buộc,
  * AuthorityList bắt buộc có mặt dạng chuỗi csv (explicit
  * rỗng = xóa hết như gốc, chuẩn hoá trim/bỏ rỗng/trùng giữ
@@ -370,5 +373,169 @@ export function validateSysMedicineAuthorityRelationRead(
 
   for (const key of Object.keys(payload)) delete payload[key];
   Object.assign(payload, out);
+  return null;
+}
+
+/**
+ * dot-2518 review vòng 73 slice 3 (A289
+ * SysMedicineAuthorityRelation/SubmitForm, BFF-only residual):
+ * đối chiếu gốc trực tiếp — Index.cshtml chỉ GetGridJson/
+ * GetGridQx + btn_edit mở Form; Form.cshtml submitForm() lưu
+ * UpdateAuthority {gh, AuthorityList csv getCheckedNodes}, KHÔNG
+ * gọi SubmitForm/GetFormJson. Controller SubmitForm(entity,
+ * keyValue) chỉ ép zt "true"->"1" còn lại "0" + chặn OrganizeId
+ * rỗng; repo Insert/Update entity thô xt_qxkz_rel (id/qxId/gh/
+ * OrganizeId/CreatorCode/CreateTime/LastModifyTime/
+ * LastModifierCode/zt/memo) không kiểm gh/qxId tồn tại, trùng
+ * gh+qxId, hay khóa sửa thuộc org phiên — mở BFF/UI form quan
+ * hệ là bịa flow không có ở gốc và bypass cây gán quyền
+ * UpdateAuthority (đã chốt dot-2411, r56 ghi chờ user ký nếu
+ * muốn mở). UI Next đã có caller đúng flow gốc (Gán quyền ->
+ * UpdateAuthority, Quyền đã gán -> GetGridQx) nên slice này
+ * không thêm UI, không khai allowlist: validator dưới đây chạy
+ * ở BFF trước chặn tường minh typed BLOCKED_DEAD_AT_ORIGIN để
+ * payload lệch fail-closed 400 (không echo giá trị) và là cổng
+ * sẵn sàng nếu user ký mở sau này. Chuẩn hoá tại chỗ về
+ * {keyValue?, entity:{id?, gh, qxId, zt?, memo?}}: đúng một
+ * khóa entity mọi hoa-thường, alias keyValue/id nhất quán
+ * không trắng <=200, entity.id khớp khóa sửa/cấm khi tạo mới,
+ * gh/qxId chuỗi không trắng <=200 bắt buộc (cả tạo lẫn sửa —
+ * vắng mặt ở sửa là Ent overlay giữ cũ nhưng form gốc không
+ * tồn tại nên không có nhánh sửa từng phần hợp lệ), zt flag
+ * set như Authority_SubmitForm (rỗng tường minh chặn thay vì
+ * gốc ép "0" lặng lẽ), memo chuỗi trim <=500; audit
+ * (CreatorCode/CreateTime/LastModifyTime/LastModifierCode) +
+ * OrganizeId client khai bị cắt, field lạ cấp cao nhất/entity
+ * (qxCode/name/rel_.../departmentCode VO, AuthorityList/keyword
+ * của flow cây) chặn thay vì Ent bỏ qua lặng lẽ.
+ */
+const RELATION_SUBMIT_AUDIT_FIELDS = new Set([
+  'creatorcode',
+  'createtime',
+  'lastmodifytime',
+  'lastmodifiercode',
+  'organizeid',
+]);
+const RELATION_SUBMIT_ENTITY_FIELDS = new Set([
+  'id',
+  'gh',
+  'qxid',
+  'zt',
+  'memo',
+  ...RELATION_SUBMIT_AUDIT_FIELDS,
+]);
+const RELATION_SUBMIT_MAX_ID_LENGTH = 200;
+const RELATION_SUBMIT_MAX_MEMO_LENGTH = 500;
+
+export function validateSysMedicineAuthorityRelationSubmit(
+  payload: Record<string, unknown>,
+): string | null {
+  for (const name of Object.keys(payload)) {
+    const lower = name.toLowerCase();
+    if (
+      lower !== 'entity' &&
+      lower !== 'keyvalue' &&
+      lower !== 'id' &&
+      !RELATION_SUBMIT_AUDIT_FIELDS.has(lower)
+    ) {
+      return 'Tham số quan hệ ủy quyền thuốc không hợp lệ';
+    }
+  }
+
+  const entityKeys = matchingKeys(payload, 'entity');
+  if (entityKeys.length !== 1) {
+    return 'Vui lòng chọn nhân viên và quyền ủy quyền';
+  }
+  const entity = payload[entityKeys[0]];
+  if (!isPlainRecord(entity)) {
+    return 'Vui lòng chọn nhân viên và quyền ủy quyền';
+  }
+  for (const name of Object.keys(entity)) {
+    if (!RELATION_SUBMIT_ENTITY_FIELDS.has(name.toLowerCase())) {
+      return 'Trường quan hệ ủy quyền thuốc không hợp lệ';
+    }
+  }
+
+  // Khóa sửa: mọi alias keyValue/id có mặt phải chuỗi không
+  // trắng <=200 và nhất quán (API Key(r) ưu tiên lặng lẽ theo
+  // thứ tự JSON là mơ hồ ghi nhầm bản ghi).
+  let editKey: string | null = null;
+  for (const name of ['keyvalue', 'id'] as const) {
+    for (const k of matchingKeys(payload, name)) {
+      const raw = payload[k];
+      if (
+        typeof raw !== 'string' ||
+        raw.trim() === '' ||
+        raw.trim().length > RELATION_SUBMIT_MAX_ID_LENGTH
+      ) {
+        return 'Bản ghi quan hệ ủy quyền thuốc không hợp lệ';
+      }
+      if (editKey !== null && editKey !== raw.trim()) {
+        return 'Bản ghi quan hệ ủy quyền thuốc không hợp lệ';
+      }
+      editKey = raw.trim();
+    }
+  }
+
+  const entityId = nonBlankField(entity, 'id');
+  if (
+    entityId.present &&
+    (entityId.value === null ||
+      entityId.value.length > RELATION_SUBMIT_MAX_ID_LENGTH ||
+      editKey === null ||
+      entityId.value !== editKey)
+  ) {
+    return 'Bản ghi quan hệ ủy quyền thuốc không hợp lệ';
+  }
+
+  const outEntity: Record<string, unknown> = {};
+  if (entityId.value !== null) outEntity.id = entityId.value;
+  for (const field of [
+    { name: 'gh', label: 'Vui lòng chọn nhân viên' },
+    { name: 'qxid', label: 'Vui lòng chọn quyền ủy quyền' },
+  ] as const) {
+    const f = nonBlankField(entity, field.name);
+    if (
+      !f.present ||
+      f.value === null ||
+      f.value.length > RELATION_SUBMIT_MAX_ID_LENGTH
+    ) {
+      return field.label;
+    }
+    outEntity[field.name === 'gh' ? 'gh' : 'qxId'] = f.value;
+  }
+
+  for (const k of matchingKeys(entity, 'zt')) {
+    const value = entity[k];
+    const valid =
+      typeof value === 'boolean' ||
+      value === 1 ||
+      value === 0 ||
+      (typeof value === 'string' &&
+        FLAG_VALUES.has(value.trim().toLowerCase()));
+    if (!valid) return 'Trạng thái Hiệu lực không hợp lệ';
+    const normalized = typeof value === 'string' ? value.trim() : value;
+    if ('zt' in outEntity && outEntity.zt !== normalized) {
+      return 'Trạng thái Hiệu lực không hợp lệ';
+    }
+    outEntity.zt = normalized;
+  }
+
+  for (const k of matchingKeys(entity, 'memo')) {
+    const value = entity[k];
+    if (typeof value !== 'string') return 'Trường Ghi chú không hợp lệ';
+    const memo = value.trim();
+    if (memo.length > RELATION_SUBMIT_MAX_MEMO_LENGTH) {
+      return 'Trường Ghi chú không hợp lệ';
+    }
+    if ('memo' in outEntity && outEntity.memo !== memo) {
+      return 'Trường Ghi chú không hợp lệ';
+    }
+    outEntity.memo = memo;
+  }
+
+  for (const key of Object.keys(payload)) delete payload[key];
+  if (editKey !== null) payload.keyValue = editKey;
+  payload.entity = outEntity;
   return null;
 }
