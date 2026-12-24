@@ -28,6 +28,24 @@
  * Ent/Newtonsoft, chuỗi trim tại chỗ, CollectionMethod số 1/2
  * ép chuỗi như select gốc. Hàm sửa payload đã sanitize và trả
  * lỗi tiếng Việt hoặc null khi hợp lệ.
+ *
+ * dot-2508 review vòng 70 slice 2 (A174 Form): khóa quét cả
+ * khóa khác hoa/thường như P() của Key gốc (SFXMID trước đây
+ * BFF tưởng tạo mới, API lại sửa overlay), hai alias
+ * sfxmId/keyValue lệch nhau = mơ hồ chặn (API ưu tiên sfxmId
+ * lặng lẽ đè bản ghi khác), khóa number/bool/mảng chặn (P biến
+ * thành chuỗi sửa bản ghi không tồn tại), entity.sfxmId nếu có
+ * phải khớp khóa sửa và cấm khi tạo mới (repo sửa ghi đè
+ * sfxmId = khóa, tạo mới Create(true, Guid) cấp PK mới).
+ * Submit chỉ giữ field form gốc: CreateTime/LastModifyTime là
+ * audit server-owned (Modify chỉ đóng dấu LastModifyTime,
+ * CreateTime tường minh khi sửa viết lại được thời gian tạo vì
+ * FIX-2B chỉ giữ cũ khi default), dw/duration/sfflName/field
+ * lạ ngoài form bị cắt (sửa overlay VO giữ dw/duration cũ).
+ * GetFormJson thiếu/lệch khóa chặn 400 thay vì null giả;
+ * GetList/GetsfflBindSelect keyword/keyWord/key (Keyword gốc)
+ * nếu có phải chuỗi và alias không lệch nhau, lệch dạng thành
+ * chuỗi tìm kiếm rác.
  */
 const TEXT_FIELDS = [
   { name: 'name', label: 'Tên' },
@@ -49,25 +67,100 @@ function matchingKeys(
   return Object.keys(entity).filter((k) => k.toLowerCase() === lowerName);
 }
 
+/** Field form gốc được giữ trong entity submit (còn lại cắt). */
+const ENTITY_FIELDS = new Set([
+  'sfxmid',
+  'name',
+  'code',
+  'py',
+  'collectionmethod',
+  'sfflcode',
+  'px',
+  'zt',
+]);
+
+/** Khóa sfxmId/keyValue mọi case: null = vắng (tạo mới), undefined = lệch. */
+function editKeyOf(
+  payload: Record<string, unknown>,
+): string | null | undefined {
+  let found: string | null = null;
+  for (const keyName of ['sfxmid', 'keyvalue'] as const) {
+    for (const key of matchingKeys(payload, keyName)) {
+      const value = payload[key];
+      if (value === undefined) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      if (typeof value !== 'string') return undefined;
+      const trimmed = value.trim();
+      payload[key] = trimmed;
+      if (found !== null && found !== trimmed) return undefined;
+      found = trimmed;
+    }
+  }
+  return found;
+}
+
+export function validateRehabChargeItemRead(
+  payload: Record<string, unknown>,
+): string | null {
+  const key = editKeyOf(payload);
+  if (key === null || key === undefined) {
+    return 'Bản ghi hạng mục phí phục hồi không hợp lệ';
+  }
+  return null;
+}
+
+export function validateRehabChargeItemList(
+  payload: Record<string, unknown>,
+): string | null {
+  let found: string | null = null;
+  for (const keyName of ['keyword', 'key'] as const) {
+    for (const key of matchingKeys(payload, keyName)) {
+      const value = payload[key];
+      if (value === undefined) continue;
+      if (typeof value !== 'string') {
+        return 'Từ khóa tìm kiếm không hợp lệ';
+      }
+      const trimmed = value.trim();
+      payload[key] = trimmed;
+      if (trimmed === '') continue;
+      if (found !== null && found !== trimmed) {
+        return 'Từ khóa tìm kiếm không hợp lệ';
+      }
+      found = trimmed;
+    }
+  }
+  return null;
+}
+
 export function validateRehabChargeItemSubmit(
   payload: Record<string, unknown>,
 ): string | null {
-  let isEdit = false;
-  for (const keyName of ['sfxmId', 'keyValue'] as const) {
-    const value = payload[keyName];
-    if (value === undefined) continue;
-    if (
-      typeof value !== 'string' &&
-      !(typeof value === 'number' && Number.isFinite(value))
-    ) {
-      return 'Bản ghi hạng mục phí phục hồi không hợp lệ';
-    }
-    if (typeof value === 'number' || value.trim() !== '') isEdit = true;
+  const editKey = editKeyOf(payload);
+  if (editKey === undefined) {
+    return 'Bản ghi hạng mục phí phục hồi không hợp lệ';
   }
+  const isEdit = editKey !== null;
 
   const entity = payload.entity;
   if (!isPlainRecord(entity)) {
     return 'Vui lòng nhập Tên';
+  }
+
+  for (const key of matchingKeys(entity, 'sfxmid')) {
+    const value = entity[key];
+    if (typeof value === 'string' && value.trim() === '') {
+      delete entity[key];
+      continue;
+    }
+    if (typeof value !== 'string' || !isEdit || value.trim() !== editKey) {
+      return 'Bản ghi hạng mục phí phục hồi không hợp lệ';
+    }
+    entity[key] = value.trim();
+  }
+
+  // Audit date + field ngoài form gốc do server/overlay giữ, client không khai.
+  for (const key of Object.keys(entity)) {
+    if (!ENTITY_FIELDS.has(key.toLowerCase())) delete entity[key];
   }
 
   for (const field of TEXT_FIELDS) {
