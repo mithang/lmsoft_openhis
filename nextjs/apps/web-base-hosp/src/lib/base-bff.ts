@@ -38,6 +38,7 @@ import { validateSysMedicineUnitSubmit } from './sys-medicine-unit';
 import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
 import { validateSysTCMSyndromeSubmit } from './sys-tcm-syndrome-submit';
 import { validateSysWardRoomSubmit } from './sys-ward-room-submit';
+import { validateWardSubmit } from './ward-submit';
 import {
   validateSysNationSubmit,
   validateSysNationalitySubmit,
@@ -628,6 +629,15 @@ async function dispatch(
     // nhánh tạo/sửa. Ép required + ksCode/bz/px/zt/khóa server.
     if (action === 'SysWardRoom_SubmitForm') {
       const invalid = validateSysWardRoomSubmit(payload);
+    // dot-2453 (review 52, Ward A500/A501): form gốc bắt buộc
+    // Tên + Mã + Mã đầu chữ nhưng API không Require (repo chỉ
+    // chặn trùng bqCode + dừng khu khi còn bệnh nhân) — gọi
+    // thẳng /api/base tạo xt_bq tên/mã/mã đầu chữ null, sửa
+    // explicit rỗng xóa cũ, *_gh/px/zt lạ lọt Ent/ApplyFlag,
+    // keyValue<=0 lệch nhánh tạo/sửa. Ép required + *_gh/px/
+    // zt/khóa phía server.
+    if (action === 'Ward_SubmitForm') {
+      const invalid = validateWardSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
