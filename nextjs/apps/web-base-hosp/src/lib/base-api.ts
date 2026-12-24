@@ -1821,6 +1821,47 @@ export const RoleListNodeSchema = z
   })
   .passthrough();
 
+// dot-2484 (review62 slice2, A348/A344): cây chọn người dùng
+// User_GetSysUserSelectorTree trả List<Node> mảng trần
+// (TreeNode.ToNode: complete=true, img/Ex1 luôn null). Nút
+// người dùng showcheck=true: parentId=khoa, value=UserId,
+// Ex3=orgId đều không trắng, hasChildren=false, checkstate
+// 0/1 (1 khi from=rolerelatioinuser khớp vai trò), Code=
+// UserCode nullable bảo thủ; nút khoa/cơ sở showcheck=false:
+// Code/Ex3=null, checkstate=0, value=Code khoa/cơ sở nullable.
+// Record lỏng cũ cho [{}]/checkstate:"0"/showcheck:"true" qua
+// BFF rồi UI parser mới vỡ; nay typed fail-closed, [] thật giữ.
+export const UserSelectorTreeNodeSchema = z
+  .object({
+    id: nonBlankStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.literal(true),
+    showcheck: z.boolean(),
+    checkstate: z.number().int().min(0).max(1),
+    hasChildren: z.boolean(),
+    img: z.null(),
+    Ex1: z.null(),
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough()
+  .refine(
+    (row) =>
+      row.showcheck
+        ? row.hasChildren === false &&
+          typeof row.parentId === 'string' &&
+          row.parentId.trim() !== '' &&
+          typeof row.value === 'string' &&
+          row.value.trim() !== '' &&
+          typeof row.Ex3 === 'string' &&
+          row.Ex3.trim() !== ''
+        : row.checkstate === 0 && row.Code === null && row.Ex3 === null,
+    { message: 'nút cây chọn người dùng lệch spec Node gốc' },
+  );
+
 export const UserFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -2563,6 +2604,9 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // select * xt_ypdw zt='1', tìm ypdwmc) — cùng spec entity
   // form 'row' đã typed.
   SysMedicineUnit_GetListSelectJson: SysMedicineUnitFormSchema,
+  // dot-2484 (review62 slice2, A348/A344): cây chọn người dùng
+  // trả List<Node> mảng trần — spec Node typed ở trên.
+  User_GetSysUserSelectorTree: UserSelectorTreeNodeSchema,
 };
 
 // dot-2469: repo floating BHYT trả null thật (bảng danh mục
