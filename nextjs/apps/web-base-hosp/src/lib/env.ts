@@ -32,8 +32,25 @@ export function manageApiUrl(): string {
   if (!v) throw new Error('Thiếu cấu hình MANAGE_API_URL (vd http://127.0.0.1:8016)');
   return v.replace(/\/+$/, '');
 }
+const DEV_SESSION_SECRET = 'dev-only-change-me';
+/**
+ * Secret phiên BFF (X-32 residual 2, dot-2529): production fail-closed —
+ * thiếu BFF_SESSION_SECRET hoặc còn mặc định dev (giá trị ai cũng biết
+ * trong repo) thì throw rõ ràng thay vì chạy với secret biết trước.
+ * Ngoài production giữ mặc định dev để chạy local. Không đổi kiến trúc
+ * SSO/session; caller hiện tại chưa có, guard khóa đường dùng sau này.
+ */
 export function sessionSecret(): string {
-  return process.env.BFF_SESSION_SECRET || 'dev-only-change-me';
+  const v = process.env.BFF_SESSION_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    if (!v || v === DEV_SESSION_SECRET) {
+      throw new Error(
+        'Thiếu cấu hình BFF_SESSION_SECRET riêng cho production (không dùng mặc định dev)',
+      );
+    }
+    return v;
+  }
+  return v || DEV_SESSION_SECRET;
 }
 export function hospApiUrl(): string {
   const v = process.env.HOSP_API_URL;
