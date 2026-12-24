@@ -86,6 +86,7 @@ import {
   validateSysMedicineAuthoritySubmit,
 } from './sys-medicine-authority-submit';
 import { validateGzybBaseInfoRead } from './gzyb-base-info';
+import { validateSysMedicineElectronicPrescriptionRead } from './sys-medicine-electronic-prescription';
 import {
   validateSysNationSubmit,
   validateSysNationalitySubmit,
@@ -1046,6 +1047,21 @@ async function dispatch(
       action === 'GzybBaseInfo_GetGzybItemCode_MaxLsh'
     ) {
       const invalid = validateGzybBaseInfoRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2488 (review 63 slice 3, A295/A296): select gốc
+    // listType ''/101/102 + zt ''/0/1 nhưng service LIKE
+    // %listType%/%zt% nên gọi thẳng /api/base '10'/'%' khớp mọi
+    // loại/cờ, page/rows rác ép thầm 1/20. Ép enum/text/page/
+    // rows fail-closed phía server, chỉ giữ tham số gốc.
+    if (action === 'SysMedicineElectronicPrescription_GetGridJson') {
+      const invalid = validateSysMedicineElectronicPrescriptionRead(payload);
       if (invalid) {
         return applySessionCookie(
           req,

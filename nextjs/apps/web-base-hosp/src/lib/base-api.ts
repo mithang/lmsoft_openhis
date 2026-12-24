@@ -2246,6 +2246,42 @@ export function baseRowSchemaForAction(
     : z.never();
 }
 
+// dot-2488 (review 63 slice 3, A295/A296): lưới đơn thuốc điện tử
+// trả Paged(List<SysMedicineElectronicPrescriptionVO>) — VO đúng
+// 21 property string (20 cột lưới Index gốc gồm oppoolFlag hidden
+// + zt lọc), service select * Dzcf_CFYP_output QueryWithPage.
+// Newtonsoft không bỏ null nên mọi property luôn có mặt, string
+// null/trắng thật giữ nguyên (listTypeName '' formatter gốc thành
+// Thuốc thang Đông y ở UI). Record lỏng cũ cho [{}]/
+// {medListCodg:1}/{minPacCnt:10} qua như dòng thật rồi UI hiện
+// cột rỗng giả; nay typed fail-closed tại BFF, passthrough field
+// lạ, [] thật/paged 0 giữ nguyên.
+export const SysMedicineElectronicPrescriptionGridRowSchema = z
+  .object({
+    medListCodg: nullableStr,
+    natDrugNo: nullableStr,
+    genname: nullableStr,
+    prodname: nullableStr,
+    regName: nullableStr,
+    listType: nullableStr,
+    listTypeName: nullableStr,
+    specName: nullableStr,
+    prdrName: nullableStr,
+    aprvno: nullableStr,
+    dosformName: nullableStr,
+    minPacunt: nullableStr,
+    minPacCnt: nullableStr,
+    minPrepunt: nullableStr,
+    poolareaNo: nullableStr,
+    poolareaName: nullableStr,
+    dualchnlFlag: nullableStr,
+    oppoolFlag: nullableStr,
+    begntime: nullableStr,
+    endtime: nullableStr,
+    zt: nullableStr,
+  })
+  .passthrough();
+
 // dot-2424: registry typed cho kind 'paged'/'rows' theo action đã
 // đối chiếu spec .NET (mẫu 'row' dot-2362..2373) — action ngoài
 // bảng giữ BasePagedSchema/BaseRowsSchema cũ, không suy rộng.
@@ -2441,6 +2477,10 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // CreateTime desc) — cùng spec entity form 'row' đã typed
   // dot-2369.
   MedicineSupplier_GetGridJson: MedicineSupplierFormSchema,
+  // dot-2488 (review 63 slice 3, A295): lưới đơn thuốc điện tử
+  // Paged(List<SysMedicineElectronicPrescriptionVO> 21 string).
+  SysMedicineElectronicPrescription_GetGridJson:
+    SysMedicineElectronicPrescriptionGridRowSchema,
 };
 
 // dot-2457 (review 53): CommonLibrary_GetPcSelectJson trả
