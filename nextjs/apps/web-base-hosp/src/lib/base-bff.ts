@@ -95,6 +95,7 @@ import {
   validateSysMedicineAuthoritySubmit,
 } from './sys-medicine-authority-submit';
 import { validateGzybBaseInfoRead } from './gzyb-base-info';
+import { validateCombinationRead } from './combination-read';
 import { validateSysMedicineElectronicPrescriptionRead } from './sys-medicine-electronic-prescription';
 import {
   validateSysNationSubmit,
@@ -1146,6 +1147,29 @@ async function dispatch(
       action === 'GzybBaseInfo_GetGzybItemCode_MaxLsh'
     ) {
       const invalid = validateGzybBaseInfoRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2492 (review 65 slice 1, Combination A021/A029/A033/
+    // A034): 7 action đọc đối mã BHYT type/dataSource lạ thành
+    // qb/SQL rỗng/lưới rỗng giả, lọc lệch dạng thành chuỗi tìm
+    // kiếm rác — ép enum/text/page/rows fail-closed phía server,
+    // chỉ giữ tham số gốc; ghi đối chiếu BHYT vẫn chặn như cũ.
+    if (
+      action === 'Combination_GetYpxxList' ||
+      action === 'Combination_GetMldzxxList' ||
+      action === 'Combination_GetYpypxxList' ||
+      action === 'Combination_GetClxxList' ||
+      action === 'Combination_GetYbclxxList' ||
+      action === 'Combination_GetXmxxList' ||
+      action === 'Combination_GetYbxmxxList'
+    ) {
+      const invalid = validateCombinationRead(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
