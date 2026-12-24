@@ -21,13 +21,20 @@ export const dynamic = 'force-dynamic';
  * zt checkbox Hiệu lực. Cột bảng theo Index gốc: mã/tên phục hồi, mã/tên HIS, đơn
  * giá, thời lượng, hiệu lực (dj/duration cột join chỉ đọc; list/
  * form SQL gốc không select zt nên checkbox mặc định 1 như gốc).
+ *
+ * dot-2513 review72 (A180/A185): Form gốc hàng Tên (kfsfxmName |
+ * xtsfxmName) trước hàng Mã (kfsfxmCode | xtsfxmCode), Index gốc
+ * cột mã→tên — một mảng fields dùng chung làm form mã→tên xen kẽ.
+ * Tách bản cột-only hideInForm giữ thứ tự Index + bản form-only
+ * hideInTable đúng thứ tự Form (lookup/required/submitExclude ở
+ * bản form), zt dùng chung cuối như gốc.
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Đối chiếu hạng mục</h1>
-      <BaseCrudClient config={{ title: "Đối chiếu hạng mục", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đối chiếu hạng mục phục hồi: liên hệ hạng mục phục hồi với hạng mục hệ thống. Gõ tên/mã/mã đầu chữ hạng mục (từ 2 ký tự) để chọn từ danh mục gốc và tự điền mã. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RehabChargeItemComparison_GetRehabChargeItemComparisonList', idField: 'sfxmdzId', fields: [{ name: 'kfsfxmCode', label: 'Mã hạng mục phục hồi chức năng', required: true }, { name: 'kfsfxmName', label: 'Tên hạng mục phục hồi chức năng', required: true, lookupAction: 'RehabChargeItemComparison_GetRehabBindSelect', lookupNameField: 'Name', lookupCodeField: 'Code', lookupTargetField: 'kfsfxmCode', lookupExtraFields: ['py'], submitExclude: true }, { name: 'xtsfxmCode', label: 'HIS Mã hạng mục', required: true }, { name: 'xtsfxmName', label: 'HIS Tên hạng mục', required: true, lookupAction: 'RehabChargeItemComparison_GetHisBindSelect', lookupNameField: 'sfxmmc', lookupCodeField: 'sfxmCode', lookupTargetField: 'xtsfxmCode', lookupExtraFields: ['py', 'dj', 'duration'], submitExclude: true }, { name: 'dj', label: 'HIS Đơn giá hạng mục', type: 'number', step: 'any', hideInForm: true }, { name: 'xtsfxm_duration', label: 'HIS Thời lượng hạng mục', type: 'number', hideInForm: true }, { name: 'zt', label: 'Hiệu lực' }], formAction: 'RehabChargeItemComparison_GetFormJson', submitAction: 'RehabChargeItemComparison_SubmitForm', deleteAction: 'RehabChargeItemComparison_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Đối chiếu hạng mục", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đối chiếu hạng mục phục hồi: liên hệ hạng mục phục hồi với hạng mục hệ thống. Gõ tên/mã/mã đầu chữ hạng mục (từ 2 ký tự) để chọn từ danh mục gốc và tự điền mã. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'RehabChargeItemComparison_GetRehabChargeItemComparisonList', idField: 'sfxmdzId', fields: [{ name: 'kfsfxmCode', label: 'Mã hạng mục phục hồi chức năng', hideInForm: true }, { name: 'kfsfxmName', label: 'Tên hạng mục phục hồi chức năng', hideInForm: true }, { name: 'xtsfxmCode', label: 'HIS Mã hạng mục', hideInForm: true }, { name: 'xtsfxmName', label: 'HIS Tên hạng mục', hideInForm: true }, { name: 'dj', label: 'HIS Đơn giá hạng mục', type: 'number', step: 'any', hideInForm: true }, { name: 'xtsfxm_duration', label: 'HIS Thời lượng hạng mục', type: 'number', hideInForm: true }, { name: 'kfsfxmName', label: 'Tên hạng mục phục hồi chức năng', required: true, hideInTable: true, lookupAction: 'RehabChargeItemComparison_GetRehabBindSelect', lookupNameField: 'Name', lookupCodeField: 'Code', lookupTargetField: 'kfsfxmCode', lookupExtraFields: ['py'], submitExclude: true }, { name: 'xtsfxmName', label: 'HIS Tên hạng mục', required: true, hideInTable: true, lookupAction: 'RehabChargeItemComparison_GetHisBindSelect', lookupNameField: 'sfxmmc', lookupCodeField: 'sfxmCode', lookupTargetField: 'xtsfxmCode', lookupExtraFields: ['py', 'dj', 'duration'], submitExclude: true }, { name: 'kfsfxmCode', label: 'Mã hạng mục phục hồi chức năng', required: true, hideInTable: true }, { name: 'xtsfxmCode', label: 'HIS Mã hạng mục', required: true, hideInTable: true }, { name: 'zt', label: 'Hiệu lực' }], formAction: 'RehabChargeItemComparison_GetFormJson', submitAction: 'RehabChargeItemComparison_SubmitForm', deleteAction: 'RehabChargeItemComparison_DeleteForm' }} />
     </Shell>
   );
 }

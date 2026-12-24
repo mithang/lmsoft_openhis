@@ -548,6 +548,9 @@ async function dispatch(
     // khóa chặn 400 thay vì null giả, list/select keyword lệch
     // dạng/alias lệch chặn; submit khóa mọi case + alias lệch
     // chặn + cắt audit/field ngoài form.
+    // dot-2513 (review 72 slice 1, A174): entity/Entity trùng và
+    // field entity trùng khác hoa/thường giá trị lệch chặn mơ hồ,
+    // alias nhất quán gộp khóa chuẩn.
     if (action === 'RehabChargeItem_GetFormJson') {
       const invalid = validateRehabChargeItemRead(payload);
       if (invalid) {
@@ -591,6 +594,9 @@ async function dispatch(
     // thiếu/lệch khóa chặn 400 thay vì null giả, list/lookup
     // keyword lệch dạng/alias lệch chặn; submit khóa mọi case +
     // alias lệch chặn + cắt audit/field ngoài form.
+    // dot-2513 (review 72 slice 1, A180/A185): form tên→mã như
+    // Form gốc (bảng mã→tên như Index), entity/Entity trùng và
+    // field entity trùng khác hoa/thường giá trị lệch chặn mơ hồ.
     if (action === 'RehabChargeItemComparison_GetFormJson') {
       const invalid = validateRehabChargeItemComparisonRead(payload);
       if (invalid) {

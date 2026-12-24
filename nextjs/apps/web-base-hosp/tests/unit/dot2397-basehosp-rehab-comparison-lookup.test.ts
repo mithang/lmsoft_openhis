@@ -79,8 +79,17 @@ describe('dot2397 rehab comparison lookup pairs', () => {
     expect(page).toContain("lookupNameField: 'sfxmmc'");
     expect(page).toContain("lookupCodeField: 'sfxmCode'");
     expect(page).toContain("lookupTargetField: 'xtsfxmCode'");
-    expect(page).not.toMatch(/kfsfxmName'[^}]*hideInForm/);
-    expect(page).not.toMatch(/xtsfxmName'[^}]*hideInForm/);
+    // dot-2513: bản cột-only hideInForm giữ thứ tự Index mã→tên,
+    // bản form-only hideInTable + lookup đúng thứ tự Form tên→mã.
+    expect(page).toMatch(
+      /kfsfxmName'[^}]*hideInForm: true[^}]*\}, \{ name: 'xtsfxmCode'/,
+    );
+    expect(page).toMatch(
+      /kfsfxmName', label: 'Tên hạng mục phục hồi chức năng', required: true, hideInTable: true, lookupAction/,
+    );
+    expect(page).toMatch(
+      /xtsfxmName', label: 'HIS Tên hạng mục', required: true, hideInTable: true, lookupAction/,
+    );
     expect(page).toMatch(/kfsfxmName'[^}]*required: true/);
     expect(page).toMatch(/xtsfxmName'[^}]*required: true/);
     expect(page).toContain("{ name: 'zt', label: 'Hiệu lực' }");

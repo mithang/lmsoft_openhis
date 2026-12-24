@@ -182,13 +182,14 @@ describe('dot2463 RehabChargeItem_SubmitForm BFF ép required gốc', () => {
       },
     });
     expect(res.status).toBe(200);
+    // dot-2513: alias khác hoa/thường gộp về khóa chuẩn duy nhất.
     expect(upstreamPayload()).toEqual({
       entity: {
-        NAME: 'Hạng mục 1',
-        code: 'HM01',
-        PY: 'HM',
-        collectionmethod: '2',
-        SFFLCODE: 'PL01',
+        Name: 'Hạng mục 1',
+        Code: 'HM01',
+        py: 'HM',
+        CollectionMethod: '2',
+        sfflCode: 'PL01',
         px: 3,
         zt: '1',
       },

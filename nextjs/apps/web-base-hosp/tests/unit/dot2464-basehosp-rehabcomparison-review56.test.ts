@@ -181,8 +181,9 @@ describe('dot2464 RehabChargeItemComparison_SubmitForm BFF ép required gốc', 
       entity: { KFSFXMCODE: ' KF01 ', xtsfxmcode: ' XT01 ' },
     });
     expect(res.status).toBe(200);
+    // dot-2513: alias khác hoa/thường gộp về khóa chuẩn duy nhất.
     expect(upstreamPayload()).toEqual({
-      entity: { KFSFXMCODE: 'KF01', xtsfxmcode: 'XT01' },
+      entity: { kfsfxmCode: 'KF01', xtsfxmCode: 'XT01' },
     });
   });
 
@@ -319,16 +320,18 @@ describe('dot2464 lưới + 2 lookup typed, nhãn trang gốc', () => {
     );
     expect(src).toContain("keywordPlaceholder: 'Tên/Mã/Mã đầu chữ'");
     expect(src).toContain(
-      "{ name: 'kfsfxmCode', label: 'Mã hạng mục phục hồi chức năng', required: true }",
+      // dot-2513: bản form mã hideInTable (bản cột-only hideInForm
+      // giữ thứ tự Index), form tên→mã như Form gốc.
+      "{ name: 'kfsfxmCode', label: 'Mã hạng mục phục hồi chức năng', required: true, hideInTable: true }",
     );
     expect(src).toContain(
-      "{ name: 'kfsfxmName', label: 'Tên hạng mục phục hồi chức năng', required: true, lookupAction: 'RehabChargeItemComparison_GetRehabBindSelect'",
+      "{ name: 'kfsfxmName', label: 'Tên hạng mục phục hồi chức năng', required: true, hideInTable: true, lookupAction: 'RehabChargeItemComparison_GetRehabBindSelect'",
     );
     expect(src).toContain(
-      "{ name: 'xtsfxmCode', label: 'HIS Mã hạng mục', required: true }",
+      "{ name: 'xtsfxmCode', label: 'HIS Mã hạng mục', required: true, hideInTable: true }",
     );
     expect(src).toContain(
-      "{ name: 'xtsfxmName', label: 'HIS Tên hạng mục', required: true, lookupAction: 'RehabChargeItemComparison_GetHisBindSelect'",
+      "{ name: 'xtsfxmName', label: 'HIS Tên hạng mục', required: true, hideInTable: true, lookupAction: 'RehabChargeItemComparison_GetHisBindSelect'",
     );
     expect(src).toContain("{ name: 'dj', label: 'HIS Đơn giá hạng mục'");
     expect(src).toContain(
