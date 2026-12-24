@@ -2541,6 +2541,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // Paged(List<SysMedicineElectronicPrescriptionVO> 21 string).
   SysMedicineElectronicPrescription_GetGridJson:
     SysMedicineElectronicPrescriptionGridRowSchema,
+  // dot-2494 (review 65 slice 3, A362): lưới ứng dụng trả
+  // IList<SysApplicationEntity> mảng trần (repo GetList
+  // IQueryable().ToList(), gồm cả vô hiệu) — cùng spec entity
+  // form 'row' đã typed dot-2372.
+  Application_GetGridJson: ApplicationFormSchema,
 };
 
 // dot-2457 (review 53): CommonLibrary_GetPcSelectJson trả
