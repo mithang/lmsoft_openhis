@@ -90,7 +90,10 @@ const emptyValues = (): RoleFormValues => ({
 
 export function RoleClient() {
   const [rows, setRows] = useState<RoleRow[]>([]);
+  // dot-2472: total = records (tổng vai trò), totalPages = total
+  // gốc (tổng trang) — trước đây lẫn hai số nên nhãn Tổng sai.
   const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
   const [keyword, setKeyword] = useState('');
   const [appliedKeyword, setAppliedKeyword] = useState('');
@@ -121,12 +124,14 @@ export function RoleClient() {
       const parsed = roleRowsFromData(data);
       setRows(parsed.rows);
       setTotal(parsed.total);
+      setTotalPages(Math.max(1, parsed.totalPages));
       setPage(nextPage);
       setError('');
     } catch (e) {
       if (seq !== loadSeq.current) return;
       setRows([]);
       setTotal(0);
+      setTotalPages(1);
       setError(friendlyErrorMessage(e, 'Không tải được danh sách vai trò. Vui lòng thử lại.'));
     } finally {
       if (seq === loadSeq.current) setLoading(false);
@@ -308,7 +313,6 @@ export function RoleClient() {
     }
   }
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isSystemRole = form?.organizeId === '*';
   const canSave =
     !!form && !form.formLoading && !form.formError && form.tree.status === 'loaded' && !saving;
