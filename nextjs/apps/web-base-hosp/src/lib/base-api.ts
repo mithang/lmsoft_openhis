@@ -2779,6 +2779,12 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // List<Node> mảng trần — spec Node typed ở trên.
   SysMedicineFormulation_GetDosageTree:
     SysMedicineFormulationDosageTreeNodeSchema,
+  // dot-2500 (review 67 slice 3, A474): select dạng bào chế trả
+  // IList<SysMedicineFormulationEntity> mảng trần (repo
+  // GetValidList select * xt_ypjx zt='1', tìm jxCode/jxmc/py,
+  // order py) — cùng spec entity form 'row' đã typed.
+  SysMedicineFormulation_GetListSelectJson:
+    SysMedicineFormulationFormSchema,
   // dot-2484 (review62 slice2, A348/A344): cây chọn người dùng
   // trả List<Node> mảng trần — spec Node typed ở trên.
   User_GetSysUserSelectorTree: UserSelectorTreeNodeSchema,

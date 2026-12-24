@@ -83,8 +83,23 @@ describe('dot-1666 cot audit catalog du-lieu-co-ban BaseHosp', () => {
       const names = [...src.slice(fieldsAt, fieldsEnd).matchAll(/\{ name: '([^']+)'/g)].map(
         (m) => m[1],
       );
-      expect(names.slice(-4)).toEqual(NAMES);
-      expect(new Set(names).size).toBe(names.length);
+      if (rel === 'du-lieu-co-ban/dang-bao-che') {
+        // dot-2500 (review 67): Index gốc px cuối lưới sau audit,
+        // Form gốc px trước zt — px khai 2 lần hideInTable/
+        // hideInForm nên audit không còn 4 cuối, tên không duy nhất.
+        expect(names).toEqual([
+          'jxmc',
+          'jxCode',
+          'py',
+          'px',
+          'zt',
+          ...NAMES,
+          'px',
+        ]);
+      } else {
+        expect(names.slice(-4)).toEqual(NAMES);
+        expect(new Set(names).size).toBe(names.length);
+      }
     }
   });
 

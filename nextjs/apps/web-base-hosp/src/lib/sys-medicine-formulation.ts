@@ -22,6 +22,25 @@
  * Khóa entity khác hoa/thường vẫn nhận như Ent/Newtonsoft, chuỗi
  * trim tại chỗ. Hàm sửa payload đã sanitize và trả lỗi tiếng Việt
  * hoặc null khi hợp lệ.
+ *
+ * dot-2500 review vòng 67 slice 3 (A474 Index/A475 Form): đọc
+ * GetGridJson/GetListSelectJson/GetFormJson chưa validate —
+ * Keyword(r) ưu tiên lặng lẽ keyword/keyWord/key + P ép
+ * mảng->csv/bool/số/object thành chuỗi tìm rác (lưới/select
+ * rỗng giả), Page(r) page/rows rác ép thầm 1/15/clamp 500,
+ * FindEntity(KeyInt) thiếu khóa trả null giả như không có bản
+ * ghi. Nay keyword alias nếu có phải chuỗi ≤200 khớp nhau +
+ * page nguyên ≥1/rows 1..500 + khóa form bắt buộc nguyên
+ * dương, chỉ giữ tham số gốc lên upstream (tiền lệ
+ * dot-2486/2495/2496). Submit: khóa quét mọi hoa/thường như
+ * ExtraToken của KeyInt (trước {KEYVALUE:5,entity:{}} bị coi
+ * tạo mới ở BFF nhưng API sửa overlay bản ghi 5), keyValue/id
+ * lệch nhau = mơ hồ chặn, entity.jxId phải khớp khóa sửa và
+ * không được có khi tạo mới (UI sửa gửi cả keyValue +
+ * entity.jxId; tiền lệ dot-2481/2489), cắt audit
+ * CreatorCode/CreateTime/LastModifierCode/LastModifyTime khỏi
+ * entity (Create/Modify/ForceIdentity server đóng dấu, riêng
+ * LastModifyTime client khai trước đây lọt Insert thẳng).
  */
 const TEXT_FIELDS = [
   { name: 'jxmc', label: 'Tên' },
@@ -42,29 +61,160 @@ function matchingKeys(
   return Object.keys(entity).filter((k) => k.toLowerCase() === lowerName);
 }
 
+function positiveInt(value: unknown): number | null {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && /^[+-]?\d+$/.test(value.trim())
+        ? Number(value.trim())
+        : Number.NaN;
+  return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : null;
+}
+
+/** Khóa keyValue/id mọi case: null = vắng (tạo mới), undefined = lệch. */
+function editKeyOf(
+  payload: Record<string, unknown>,
+): number | null | undefined {
+  let found: number | null = null;
+  for (const keyName of ['keyvalue', 'id'] as const) {
+    for (const key of matchingKeys(payload, keyName)) {
+      const value = payload[key];
+      if (value === undefined) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      const parsed = positiveInt(value);
+      if (parsed === null) return undefined;
+      if (typeof value === 'string') payload[key] = value.trim();
+      if (found !== null && found !== parsed) return undefined;
+      found = parsed;
+    }
+  }
+  return found;
+}
+
+const READ_MAX_TEXT_LENGTH = 200;
+const READ_MAX_PAGE = 1_000_000;
+const READ_MAX_ROWS = 500;
+
+/** Keyword duy nhất qua keyword/keyWord/key mọi case; undefined = lệch. */
+function readKeyword(
+  payload: Record<string, unknown>,
+): string | null | undefined {
+  let found: string | null = null;
+  for (const alias of ['keyword', 'key'] as const) {
+    for (const key of matchingKeys(payload, alias)) {
+      const value = payload[key];
+      if (value === undefined) continue;
+      if (typeof value !== 'string') return undefined;
+      const text = value.trim();
+      if (text === '') continue;
+      if (text.length > READ_MAX_TEXT_LENGTH) return undefined;
+      if (found !== null && found !== text) return undefined;
+      found = text;
+    }
+  }
+  return found;
+}
+
+function readPageRows(
+  payload: Record<string, unknown>,
+  out: Record<string, unknown>,
+): string | null {
+  for (const [name, label, max] of [
+    ['page', 'Số trang', READ_MAX_PAGE],
+    ['rows', 'Số dòng mỗi trang', READ_MAX_ROWS],
+  ] as const) {
+    let found: number | null = null;
+    for (const key of matchingKeys(payload, name)) {
+      const value = payload[key];
+      if (value === undefined) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      const parsed =
+        typeof value === 'number'
+          ? value
+          : typeof value === 'string' && /^\d+$/.test(value.trim())
+            ? Number(value.trim())
+            : Number.NaN;
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > max) {
+        return `Tham số ${label} không hợp lệ`;
+      }
+      if (found !== null && found !== parsed) {
+        return `Tham số ${label} không hợp lệ`;
+      }
+      found = parsed;
+    }
+    if (found !== null) out[name] = found;
+  }
+  return null;
+}
+
+/**
+ * Đọc hỗ trợ A474 Index (GetGridJson/GetListSelectJson) + A475
+ * Form (GetFormJson): chỉ giữ tham số gốc lên upstream, lỗi
+ * tiếng Việt không echo giá trị client.
+ */
+export function validateSysMedicineFormulationRead(
+  action: string,
+  payload: Record<string, unknown>,
+): string | null {
+  const out: Record<string, unknown> = {};
+  if (
+    action === 'SysMedicineFormulation_GetGridJson' ||
+    action === 'SysMedicineFormulation_GetListSelectJson'
+  ) {
+    const keyword = readKeyword(payload);
+    if (keyword === undefined) return 'Từ khóa tìm kiếm không hợp lệ';
+    if (keyword !== null) out.keyword = keyword;
+    if (action === 'SysMedicineFormulation_GetGridJson') {
+      const invalid = readPageRows(payload, out);
+      if (invalid) return invalid;
+    }
+  } else if (action === 'SysMedicineFormulation_GetFormJson') {
+    const key = editKeyOf(payload);
+    if (key === null || key === undefined) {
+      return 'Bản ghi dạng bào chế không hợp lệ';
+    }
+    out.keyValue = key;
+  } else {
+    return 'Thao tác không hợp lệ';
+  }
+  for (const key of Object.keys(payload)) delete payload[key];
+  Object.assign(payload, out);
+  return null;
+}
+
 export function validateSysMedicineFormulationSubmit(
   payload: Record<string, unknown>,
 ): string | null {
-  let isEdit = false;
-  for (const keyName of ['keyValue', 'id'] as const) {
-    const value = payload[keyName];
-    if (value === undefined) continue;
-    if (typeof value === 'string' && value.trim() === '') continue;
-    const key =
-      typeof value === 'number'
-        ? value
-        : typeof value === 'string' && /^-?\d+$/.test(value.trim())
-          ? Number(value.trim())
-          : Number.NaN;
-    if (!Number.isInteger(key) || key <= 0 || key > 2147483647) {
-      return 'Bản ghi dạng bào chế không hợp lệ';
-    }
-    isEdit = true;
+  const editKey = editKeyOf(payload);
+  if (editKey === undefined) {
+    return 'Bản ghi dạng bào chế không hợp lệ';
   }
+  const isEdit = editKey !== null;
 
   const entity = payload.entity;
   if (!isPlainRecord(entity)) {
     return 'Vui lòng nhập Tên';
+  }
+
+  for (const key of matchingKeys(entity, 'jxid')) {
+    const parsed = positiveInt(entity[key]);
+    if (parsed === null || !isEdit || parsed !== editKey) {
+      return 'Bản ghi dạng bào chế không hợp lệ';
+    }
+    entity[key] = parsed;
+  }
+
+  // Audit do server đóng dấu (Create/Modify/ForceIdentity),
+  // client không khai.
+  for (const field of [
+    'creatorcode',
+    'createtime',
+    'lastmodifiercode',
+    'lastmodifytime',
+  ] as const) {
+    for (const key of matchingKeys(entity, field)) {
+      delete entity[key];
+    }
   }
 
   for (const field of TEXT_FIELDS) {

@@ -18,6 +18,14 @@ export const dynamic = 'force-dynamic';
  * - 36 dòng gồm 35 mã dạng bào chế riêng biệt — mã 34 xuất hiện 2 lần với cùng nội dung
  *   trong dữ liệu gốc, hiển thị đúng như response.
  * - 36 dòng này là dữ liệu tham chiếu, không phải danh mục đầy đủ của SysMedicineFormulation.
+ *
+ * dot-2500 (review 67 slice 3, A474/A475): quản trị đúng Index
+ * gốc HOSP.Web (Tên/Mã/Mã đầu chữ/Hiệu lực/audit/Thứ tự cuối,
+ * placeholder Tên/Mã/Mã đầu chữ) + Form gốc Areas (Tên, Mã,
+ * Mã đầu chữ bắt buộc, Thứ tự trước checkbox Hiệu lực); px
+ * khai 2 lần —
+ * form (hideInTable) trước zt, cột (hideInForm) cuối lưới sau
+ * audit — formFields/tableFields mỗi phía chỉ thấy một px.
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -50,7 +58,7 @@ export default async function Page() {
           fetchUrl="/api/drug-formulations"
         />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị dạng bào chế", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineFormulation_GetGridJson', idField: 'jxId', fields: [{ name: 'jxCode', label: 'Mã dạng bào chế' , required: true}, { name: 'jxmc', label: 'Tên dạng bào chế' , required: true}, { name: 'py', label: 'Mã đầu chữ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineFormulation_GetFormJson', submitAction: 'SysMedicineFormulation_SubmitForm', medicineDosageTree: true, note: 'Bấm Cách dùng liên quan trên dòng dạng bào chế để xem/tích cây cách dùng đang liên hệ như biểu mẫu gốc; lưu thay toàn bộ tập cách dùng đã chọn.' }} />
+      <BaseCrudClient config={{ title: "Quản trị dạng bào chế", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysMedicineFormulation_GetGridJson', idField: 'jxId', fields: [{ name: 'jxmc', label: 'Tên', required: true }, { name: 'jxCode', label: 'Mã', required: true }, { name: 'py', label: 'Mã đầu chữ', required: true }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'SysMedicineFormulation_GetFormJson', submitAction: 'SysMedicineFormulation_SubmitForm', medicineDosageTree: true, note: 'Bấm Cách dùng liên quan trên dòng dạng bào chế để xem/tích cây cách dùng đang liên hệ như biểu mẫu gốc; lưu thay toàn bộ tập cách dùng đã chọn.' }} />
     </Shell>
   );
 }
