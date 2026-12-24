@@ -42,7 +42,7 @@ export default async function Page() {
           lưu UpdateAuthOrganizeList; Ủy quyền tất cả/Hủy tất cả kèm
           confirm gốc nằm trong khối này, không còn rowAction CRUD. */}
       <ApplicationOrganizeAuth />
-      <BaseCrudClient config={{ title: "Quản trị ứng dụng hệ thống", hideKeyword: true, description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên ứng dụng' , required: true}, { name: 'Host', label: 'Địa chỉ máy chủ' , required: true}, { name: 'zt', label: 'Trạng thái' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị ứng dụng hệ thống", hideKeyword: true, description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên', required: true }, { name: 'Host', label: 'Url', required: true, hideInTable: true }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm' }} />
     </Shell>
   );
 }

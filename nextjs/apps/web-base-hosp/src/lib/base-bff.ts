@@ -85,6 +85,7 @@ import {
   validateSysMedicalRecordChargeCategorySubmit,
 } from './sys-dl-category-submit';
 import { validateSysChargeCategoryTypeRelationSubmit } from './sys-charge-category-type-relation-submit';
+import { validateApplicationSubmit } from './application-submit';
 import {
   validateSysChargeItemSaveYbbl,
   validateSysChargeItemUpdateZt,
@@ -1096,6 +1097,22 @@ async function dispatch(
     // khác. Ép required + px/zt/khóa phía server.
     if (action === 'SysChargeCategoryTypeRelation_SubmitForm') {
       const invalid = validateSysChargeCategoryTypeRelationSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2494 (review 65 slice 3, A362/A363): form gốc bắt buộc
+    // Tên + Url nhưng API không Require (repo insert/update thẳng
+    // Sys_Application) — gọi thẳng /api/base tạo ứng dụng Tên/Url
+    // null, sửa explicit rỗng xóa cũ, zt lạ thành "0" lặng lẽ,
+    // keyValue lệch entity.Id đè bản ghi khác. Ép required +
+    // zt/khóa phía server.
+    if (action === 'Application_SubmitForm') {
+      const invalid = validateApplicationSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
