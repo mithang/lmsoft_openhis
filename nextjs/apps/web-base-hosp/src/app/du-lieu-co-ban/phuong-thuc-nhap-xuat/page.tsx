@@ -8,14 +8,16 @@ export const dynamic = 'force-dynamic';
  * Phương thức nhập/xuất thuốc (SysMedicineStorageIOMode) — dot-147 Base parity: trang thật đọc/ghi qua BFF /api/base
  * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
  * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
- * thì không hiện (xem note trên trang nếu có).
+ * thì không hiện (xem note trên trang nếu có). dot-2501 review 68:
+ * nhãn/thứ tự cột-form đúng Index/Form gốc Tên/Mã/Cờ xuất/nhập kho/
+ * Thứ tự/Hiệu lực/Thời gian tạo/Thời gian sửa cuối.
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Phương thức nhập/xuất thuốc</h1>
-      <BaseCrudClient config={{ title: "Phương thức nhập/xuất thuốc", keywordPlaceholder: 'Tên/Mã', description: "Phương thức nhập/xuất thuốc: danh mục phương thức nhập/xuất kho dược. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineStorageIOMode_GetGridJson', idField: 'crkfsId', fields: [{ name: 'crkfsmc', label: 'Tên phương thức' , required: true}, { name: 'crkfsCode', label: 'Mã phương thức' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'crkbz', label: 'Cờ xuất/nhập kho', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }] }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineStorageIOMode_GetFormJson', submitAction: 'SysMedicineStorageIOMode_SubmitForm', deleteAction: 'SysMedicineStorageIOMode_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Phương thức nhập/xuất thuốc", keywordPlaceholder: 'Tên/Mã', description: "Phương thức nhập/xuất thuốc: danh mục phương thức nhập/xuất kho dược. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineStorageIOMode_GetGridJson', idField: 'crkfsId', fields: [{ name: 'crkfsmc', label: 'Tên', required: true }, { name: 'crkfsCode', label: 'Mã', required: true }, { name: 'crkbz', label: 'Cờ xuất/nhập kho', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }] }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysMedicineStorageIOMode_GetFormJson', submitAction: 'SysMedicineStorageIOMode_SubmitForm', deleteAction: 'SysMedicineStorageIOMode_DeleteForm' }} />
     </Shell>
   );
 }

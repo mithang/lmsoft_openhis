@@ -68,6 +68,7 @@ import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 import { validateSysMedicineClassificationSubmit } from './sys-medicine-classification';
 import { validateSysMedicineClassificationRead } from './sys-medicine-classification-read';
 import { validateSysMedicineStorageIOModeSubmit } from './sys-medicine-storage-io-mode';
+import { validateSysMedicineStorageIOModeRead } from './sys-medicine-storage-io-mode-read';
 import {
   validateSysMedicineFormulationRead,
   validateSysMedicineFormulationSubmit,
@@ -733,6 +734,26 @@ async function dispatch(
     // phía server.
     if (action === 'SysMedicineClassification_SubmitForm') {
       const invalid = validateSysMedicineClassificationSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2501 (review 68 slice 1, SysMedicineStorageIOMode
+    // A477/A478): đọc chưa validator — keyword alias lệch ưu
+    // tiên lặng lẽ, page/rows rác lên upstream, GetFormJson
+    // thiếu/lệch khóa row null giả, field lạ lên upstream.
+    // Ép keyword/khóa/page/rows fail-closed, chỉ giữ tham số
+    // gốc; SubmitForm giữ validator dot-2438 + khóa alias/
+    // audit dot-2501.
+    if (
+      action === 'SysMedicineStorageIOMode_GetGridJson' ||
+      action === 'SysMedicineStorageIOMode_GetFormJson'
+    ) {
+      const invalid = validateSysMedicineStorageIOModeRead(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,

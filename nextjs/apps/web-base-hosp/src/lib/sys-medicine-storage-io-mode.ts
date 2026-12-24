@@ -30,6 +30,18 @@
  * khác hoa/thường vẫn nhận như Ent/Newtonsoft, chuỗi trim tại
  * chỗ. Hàm sửa payload đã sanitize và trả lỗi tiếng Việt hoặc
  * null khi hợp lệ.
+ *
+ * dot-2501 review vòng 68 slice 1 (A477 Index/A478 Form):
+ * khóa alias chưa khóa — keyValue/id (kể cả khác hoa/thường)
+ * lệch nhau PInt ưu tiên lặng lẽ, entity.crkfsId lệch khóa sửa
+ * hoặc khai khi tạo mới, trùng field khác hoa/thường giá trị
+ * lệch Ent overlay lấy sau lặng lẽ, audit client khai
+ * CreateTime/LastModifyTime lọt entity (CreatorCode/
+ * LastModifierCode sanitize toàn cục đã cắt, vẫn cắt lại tại
+ * đây). Nay alias khóa phải nhất quán (nhiều alias khớp gộp
+ * về keyValue), entity.crkfsId nếu khai phải khớp khóa sửa
+ * và cấm khi tạo mới, trùng field lệch giá trị bị chặn, audit
+ * 4 cột bị cắt trước upstream (ForceIdentity/repo tự cấp).
  */
 const TEXT_FIELDS = [
   { name: 'crkfsmc', label: 'Tên' },
@@ -52,26 +64,69 @@ function matchingKeys(
 export function validateSysMedicineStorageIOModeSubmit(
   payload: Record<string, unknown>,
 ): string | null {
-  let isEdit = false;
-  for (const keyName of ['keyValue', 'id'] as const) {
-    const value = payload[keyName];
-    if (value === undefined) continue;
-    if (typeof value === 'string' && value.trim() === '') continue;
-    const key =
-      typeof value === 'number'
-        ? value
-        : typeof value === 'string' && /^-?\d+$/.test(value.trim())
-          ? Number(value.trim())
-          : Number.NaN;
-    if (!Number.isInteger(key) || key <= 0 || key > 2147483647) {
-      return 'Bản ghi phương thức nhập/xuất thuốc không hợp lệ';
+  let editKey: number | null = null;
+  const aliasKeys: string[] = [];
+  for (const alias of ['keyvalue', 'id'] as const) {
+    for (const keyName of matchingKeys(payload, alias)) {
+      const value = payload[keyName];
+      if (value === undefined) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      const key =
+        typeof value === 'number'
+          ? value
+          : typeof value === 'string' && /^-?\d+$/.test(value.trim())
+            ? Number(value.trim())
+            : Number.NaN;
+      if (!Number.isInteger(key) || key <= 0 || key > 2147483647) {
+        return 'Bản ghi phương thức nhập/xuất thuốc không hợp lệ';
+      }
+      if (editKey !== null && editKey !== key) {
+        return 'Bản ghi phương thức nhập/xuất thuốc không hợp lệ';
+      }
+      editKey = key;
+      aliasKeys.push(keyName);
     }
-    isEdit = true;
+  }
+  const isEdit = editKey !== null;
+  if (aliasKeys.length > 1) {
+    for (const alias of ['keyvalue', 'id'] as const) {
+      for (const keyName of matchingKeys(payload, alias)) {
+        delete payload[keyName];
+      }
+    }
+    payload.keyValue = editKey;
   }
 
   const entity = payload.entity;
   if (!isPlainRecord(entity)) {
     return 'Vui lòng nhập Tên';
+  }
+
+  // Audit do ForceIdentity/repo cấp, không tin client khai.
+  for (const audit of [
+    'creatorcode',
+    'createtime',
+    'lastmodifiercode',
+    'lastmodifytime',
+  ] as const) {
+    for (const key of matchingKeys(entity, audit)) delete entity[key];
+  }
+
+  // entity.crkfsId không phải khóa API: khai thì phải khớp khóa
+  // sửa, tạo mới cấm khai (identity do DB cấp).
+  for (const key of matchingKeys(entity, 'crkfsid')) {
+    const value = entity[key];
+    if (value === undefined || value === null) continue;
+    if (typeof value === 'string' && value.trim() === '') continue;
+    const parsed =
+      typeof value === 'number'
+        ? value
+        : typeof value === 'string' && /^-?\d+$/.test(value.trim())
+          ? Number(value.trim())
+          : Number.NaN;
+    if (!Number.isInteger(parsed) || parsed !== editKey) {
+      return 'Bản ghi phương thức nhập/xuất thuốc không hợp lệ';
+    }
   }
 
   for (const field of TEXT_FIELDS) {
@@ -80,19 +135,23 @@ export function validateSysMedicineStorageIOModeSubmit(
       if (!isEdit) return `Vui lòng nhập ${field.label}`;
       continue;
     }
+    const seen = new Set<string>();
     for (const key of keys) {
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
       }
       entity[key] = value.trim();
+      seen.add(value.trim());
     }
+    if (seen.size > 1) return `Vui lòng nhập ${field.label}`;
   }
 
   const crkbzKeys = matchingKeys(entity, 'crkbz');
   if (crkbzKeys.length === 0) {
     if (!isEdit) return 'Vui lòng chọn Cờ xuất/nhập kho';
   }
+  const crkbzSeen = new Set<string>();
   for (const key of crkbzKeys) {
     const value = entity[key];
     const normalized =
@@ -105,8 +164,11 @@ export function validateSysMedicineStorageIOModeSubmit(
       return 'Vui lòng chọn Cờ xuất/nhập kho';
     }
     entity[key] = normalized;
+    crkbzSeen.add(normalized);
   }
+  if (crkbzSeen.size > 1) return 'Vui lòng chọn Cờ xuất/nhập kho';
 
+  const pxSeen = new Set<number>();
   for (const key of matchingKeys(entity, 'px')) {
     const value = entity[key];
     if (typeof value === 'string' && value.trim() === '') {
@@ -123,8 +185,11 @@ export function validateSysMedicineStorageIOModeSubmit(
       return 'Trường Thứ tự phải là số nguyên';
     }
     entity[key] = px;
+    pxSeen.add(px);
   }
+  if (pxSeen.size > 1) return 'Trường Thứ tự phải là số nguyên';
 
+  const ztSeen = new Set<string>();
   for (const key of matchingKeys(entity, 'zt')) {
     const value = entity[key];
     if (typeof value === 'string' && value.trim() === '') {
@@ -139,7 +204,14 @@ export function validateSysMedicineStorageIOModeSubmit(
         FLAG_VALUES.has(value.trim().toLowerCase()));
     if (!valid) return 'Trạng thái Hiệu lực không hợp lệ';
     if (typeof value === 'string') entity[key] = value.trim();
+    const on =
+      value === true ||
+      value === 1 ||
+      (typeof value === 'string' &&
+        ['1', 'true', 'on'].includes(value.trim().toLowerCase()));
+    ztSeen.add(on ? '1' : '0');
   }
+  if (ztSeen.size > 1) return 'Trạng thái Hiệu lực không hợp lệ';
 
   return null;
 }
