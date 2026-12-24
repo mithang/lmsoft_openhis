@@ -1733,6 +1733,12 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // bqCode/bqmc/py, JOIN Sys_Staff.Name vào kzr_gh/hsz_gh/
   // kfzlsz_gh) — cùng spec entity form 'row' đã typed dot-2366.
   Ward_GetGridJson: WardFormSchema,
+  // dot-2454 (review 52, A458): lưới cấu hình toàn cục trả
+  // IList<SysGlobalConfigEntity> mảng trần (repo GetList
+  // select * Sys_GlobalConfig, tìm Name/Code, sort CreateTime
+  // desc, không lọc zt) — cùng spec entity form 'row' đã typed
+  // dot-2365.
+  SysGlobalConfig_GetGridJson: SysGlobalConfigFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
