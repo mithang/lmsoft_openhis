@@ -14,14 +14,16 @@ export const dynamic = 'force-dynamic';
  * /api/base rồi tải lại lưới Qx đang mở. Bỏ prompt nhập mã quyền/GUID
  * raw của dot-1449 và bỏ Thêm/Sửa form quan hệ (gốc không có;
  * SubmitForm không có UI gốc gọi, sửa trên dòng nhân viên là ghi sai
- * đối tượng). Không nút giả.
+ * đối tượng). Không nút giả. dot-2493: placeholder tìm
+ * kiếm + thứ tự cột gh/Name/DepartmentName đúng lưới gốc
+ * Index (DepartmentCode/zt giữ cột thông tin phụ).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Quan hệ ủy quyền thuốc</h1>
-      <BaseCrudClient config={{ title: "Quan hệ ủy quyền thuốc", description: "Xem quyền ủy quyền thuốc đã gán và gán quyền cho nhân viên theo cây quyền gốc (thuốc đặc biệt, nhóm thu phí lớn, kháng sinh). Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineAuthorityRelation_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Họ tên' }, { name: 'gh', label: 'Mã nhân viên' }, { name: 'DepartmentName', label: 'Khoa' }, { name: 'DepartmentCode', label: 'Mã khoa' }, { name: 'zt', label: 'Hiệu lực' }], medicineAuthorityAssignment: true, note: 'Bấm Quyền đã gán trên dòng nhân viên để xem lưới quyền hiện tại, hoặc Gán quyền để thay đổi. Chọn tổ chức theo phiên đăng nhập như các trang Base khác.' }} />
+      <BaseCrudClient config={{ title: "Quan hệ ủy quyền thuốc", keywordPlaceholder: 'Mã nhân viên/Họ tên/Khoa phòng', description: "Xem quyền ủy quyền thuốc đã gán và gán quyền cho nhân viên theo cây quyền gốc (thuốc đặc biệt, nhóm thu phí lớn, kháng sinh). Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysMedicineAuthorityRelation_GetGridJson', idField: 'Id', fields: [{ name: 'gh', label: 'Mã nhân viên' }, { name: 'Name', label: 'Họ tên' }, { name: 'DepartmentName', label: 'Khoa' }, { name: 'DepartmentCode', label: 'Mã khoa' }, { name: 'zt', label: 'Hiệu lực' }], medicineAuthorityAssignment: true, note: 'Bấm Quyền đã gán trên dòng nhân viên để xem lưới quyền hiện tại, hoặc Gán quyền để thay đổi. Chọn tổ chức theo phiên đăng nhập như các trang Base khác.' }} />
     </Shell>
   );
 }
