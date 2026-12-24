@@ -89,7 +89,11 @@ export function wardSelectionFromRows(data: unknown): DeptWardSelection {
     const code = identityText(r.id);
     const name = identityText(r.text);
     const count = checkstateCount(r.checkstate);
-    if (!code || !name || count === null) throw new Error(MALFORMED);
+    // dot-2478: mã chứa dấu phẩy sẽ vỡ csv wardList gốc thành 2 mã
+    // lạ khi lưu (String(getCheckedNodes())) — fail-closed.
+    if (!code || code.includes(',') || !name || count === null) {
+      throw new Error(MALFORMED);
+    }
     if (r.value !== undefined && r.value !== null && identityText(r.value) !== code) {
       throw new Error(MALFORMED);
     }
@@ -146,7 +150,10 @@ export function deptOptionsFromRows(data: unknown): DeptOption[] {
     seen.add(id);
     const label = identityText(r.Name) || id;
     const code = identityText(r.Code);
-    const inactive = identityText(r.zt) !== '1';
+    // dot-2478: chỉ khẳng định ngừng hiệu lực khi zt có mặt và khác
+    // '1'; zt vắng/rỗng là chưa biết, không gán nhãn sai cho khoa.
+    const zt = identityText(r.zt);
+    const inactive = zt !== '' && zt !== '1';
     out.push({
       id,
       name:
@@ -170,18 +177,32 @@ export function wardListCsv(
     const code = raw.trim();
     if (code) picked.add(code);
   }
-  return options
-    .filter((o) => picked.has(o.code))
-    .map((o) => o.code)
-    .join(',');
+  const out: string[] = [];
+  for (const option of options) {
+    if (picked.has(option.code) && !out.includes(option.code)) {
+      out.push(option.code);
+    }
+  }
+  return out.join(',');
 }
 
-/** Bỏ hết liên kết đang có là ghi xóa toàn bộ — hỏi xác nhận trước khi lưu. */
+/**
+ * Bỏ hết liên kết đang có là ghi xóa toàn bộ — hỏi xác nhận trước
+ * khi lưu. dot-2478: xét csv hiệu lực sẽ gửi (wardListCsv lọc mã
+ * lạ/trắng theo option) chứ không đếm selected thô — mã lạ còn sót
+ * trong selected không che được việc lưu '' xóa toàn bộ. Không có
+ * options thì xét mã selected không trắng.
+ */
 export function needsClearConfirm(
   initial: string[],
   selected: string[],
+  options?: WardOption[],
 ): boolean {
-  return initial.length > 0 && selected.length === 0;
+  const hadRelation = initial.some((code) => code.trim() !== '');
+  if (!hadRelation) return false;
+  return options
+    ? wardListCsv(options, selected) === ''
+    : selected.every((code) => code.trim() === '');
 }
 
 async function bffData(

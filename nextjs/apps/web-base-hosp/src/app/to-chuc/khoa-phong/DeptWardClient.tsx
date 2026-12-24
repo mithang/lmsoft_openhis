@@ -103,7 +103,7 @@ export function DeptWardClient() {
   const onSave = async () => {
     if (ward.kind !== 'loaded' || !canSave) return;
     if (
-      needsClearConfirm(ward.initial, selected) &&
+      needsClearConfirm(ward.initial, selected, ward.options) &&
       !window.confirm(
         'Bỏ chọn hết sẽ xóa toàn bộ liên kết khu bệnh của khoa này. Tiếp tục lưu?',
       )

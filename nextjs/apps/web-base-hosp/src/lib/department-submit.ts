@@ -167,3 +167,77 @@ export function validateDepartmentSubmit(
 
   return null;
 }
+
+/**
+ * dot-2478 review vòng 60 (A060/A062 Department/WardInfo):
+ * WardInfo.cshtml gốc luôn submit UpdateDeptWard?keyValue=Id với
+ * wardList=String(getCheckedNodes()) (csv bqCode, '' = xóa hết liên
+ * kết) nhưng HOSP.API Department_UpdateDeptWard lấy
+ * PList(r,"wardList") — vắng mặt thành danh sách rỗng rồi
+ * UpdateDepartmentWard xóa TOÀN BỘ Sys_DepartmentWardRelation của
+ * khoa và trả Success; wardList object/bool/số/mảng rác bị
+ * P/PList ToString thành bqCode rác chèn quan hệ ma. UI Next luôn
+ * gửi đủ nhưng gọi thẳng /api/base bỏ qua UI được (Staff ward đã ép
+ * dot-2444, Department ward chưa). BFF ép tường minh: keyValue/id
+ * chuỗi không trắng (hai khóa lệch nhau = mơ hồ, chặn), wardList
+ * bắt buộc có mặt ('' tường minh vẫn là xóa hết chủ đích như gốc),
+ * csv/mảng chuỗi chuẩn hóa trim/bỏ rỗng/trùng như service gốc lọc
+ * Distinct; phần tử mảng chứa dấu phẩy chặn vì chuẩn hóa csv sẽ vỡ
+ * thành 2 mã lạ; khóa wardList trùng khác hoa/thường mà giá trị
+ * lệch nhau cũng chặn mơ hồ. Hàm sửa payload tại chỗ, trả lỗi
+ * tiếng Việt hoặc null khi hợp lệ.
+ */
+function normalizeWardList(value: unknown): string | null {
+  const parts: string[] = [];
+  if (typeof value === 'string') {
+    parts.push(...value.split(','));
+  } else if (Array.isArray(value)) {
+    for (const item of value) {
+      if (typeof item !== 'string' || item.includes(',')) return null;
+      parts.push(item);
+    }
+  } else {
+    return null;
+  }
+  const out: string[] = [];
+  for (const raw of parts) {
+    const code = raw.trim();
+    if (code && !out.includes(code)) out.push(code);
+  }
+  return out.join(',');
+}
+
+export function validateDepartmentWardSubmit(
+  payload: Record<string, unknown>,
+): string | null {
+  let editKey: string | null = null;
+  for (const keyName of ['keyValue', 'id'] as const) {
+    const value = payload[keyName];
+    if (value === undefined) continue;
+    if (typeof value === 'string' && value.trim() === '') continue;
+    if (typeof value !== 'string') {
+      return 'Vui lòng chọn một bản ghi';
+    }
+    const trimmed = value.trim();
+    if (editKey !== null && editKey !== trimmed) {
+      return 'Bản ghi khoa/phòng không hợp lệ';
+    }
+    payload[keyName] = trimmed;
+    editKey = trimmed;
+  }
+  if (editKey === null) return 'Vui lòng chọn một bản ghi';
+
+  const keys = matchingKeys(payload, 'wardlist');
+  if (keys.length === 0) return 'Vui lòng chọn khu bệnh';
+  let normalized: string | null = null;
+  for (const key of keys) {
+    const value = normalizeWardList(payload[key]);
+    if (value === null) return 'Danh sách khu bệnh không hợp lệ';
+    if (normalized !== null && normalized !== value) {
+      return 'Danh sách khu bệnh không hợp lệ';
+    }
+    normalized = value;
+    payload[key] = value;
+  }
+  return null;
+}
