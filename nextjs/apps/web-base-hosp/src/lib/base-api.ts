@@ -1263,6 +1263,16 @@ export const SysChargeCategoryTypeRelationFormSchema = z
   })
   .passthrough();
 
+// dot-2485 (review 62 slice 3, A446): lưới quan hệ loại phí trả
+// IList<GetSfDlMc> (entity xt_sfdl_lx + dlmc left join xt_sfdl
+// zt='1' cùng OrganizeId, lọc OrganizeId phiên, tìm dlCode/Type)
+// — form 'row' đã typed, lưới còn record lỏng; spec lưới =
+// entity + dlmc nullable (join không khớp cho null thật).
+export const SysChargeCategoryTypeRelationGridSchema =
+  SysChargeCategoryTypeRelationFormSchema.extend({
+    dlmc: nullableStr,
+  });
+
 export const SysMedicalOrderFrequencyFormSchema = z
   .object({
     yzpcId: entityInt,
@@ -2392,6 +2402,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // lọc OrganizeId phiên + tổ chức y tế, tìm cwCode/cwmc) —
   // cùng spec VO form 'row' đã typed dot-2366.
   SysWardBed_GetGridJson: SysWardBedFormSchema,
+  // dot-2485 (review 62 slice 3, A446): lưới quan hệ loại phí
+  // Paged(IList<GetSfDlMc>, repo GetList left join dlmc) — spec
+  // lưới typed ở trên.
+  SysChargeCategoryTypeRelation_GetGridJson:
+    SysChargeCategoryTypeRelationGridSchema,
   // dot-2480 (review 61 slice 1, A443/A462): lưới phân loại BH
   // nông nghiệp/phí bệnh án trả Paged(IList<entity xt_nbsfdl/
   // xt_basfdl>, repo GetList select * lọc OrganizeId phiên, tìm

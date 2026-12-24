@@ -71,6 +71,7 @@ import {
   validateSysAgriInsuranceChargeCategorySubmit,
   validateSysMedicalRecordChargeCategorySubmit,
 } from './sys-dl-category-submit';
+import { validateSysChargeCategoryTypeRelationSubmit } from './sys-charge-category-type-relation-submit';
 import {
   validateSysChargeItemSaveYbbl,
   validateSysChargeItemUpdateZt,
@@ -948,6 +949,22 @@ async function dispatch(
         action === 'SysAgriInsuranceChargeCategory_SubmitForm'
           ? validateSysAgriInsuranceChargeCategorySubmit(payload)
           : validateSysMedicalRecordChargeCategorySubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2485 (review 62 slice 3, A446/A447): form gốc bắt buộc
+    // Loại + Nhóm thu phí lớn nhưng API không Require (repo
+    // insert/update thẳng xt_sfdl_lx) — gọi thẳng /api/base tạo
+    // quan hệ Loại/Nhóm null, sửa explicit rỗng xóa cũ, px/zt
+    // lạ lọt Ent/ApplyFlag, keyValue lệch entity.Id đè bản ghi
+    // khác. Ép required + px/zt/khóa phía server.
+    if (action === 'SysChargeCategoryTypeRelation_SubmitForm') {
+      const invalid = validateSysChargeCategoryTypeRelationSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
