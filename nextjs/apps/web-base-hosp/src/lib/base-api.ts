@@ -1935,6 +1935,38 @@ export const DutyListNodeSchema = z
   })
   .passthrough();
 
+// dot-2511 (review71 slice2, A058/A062): Department_GetWardInfo
+// trả List<Node> mảng trần (BaseController.Node(bqCode, bqmc,
+// bqCode, null, checkstate: Count quan hệ khoa-khu)) nhưng kind
+// 'rows' chưa typed — record lỏng cho {}/{checkstate:"1"}/value
+// lệch id qua BFF như khu thật rồi client hiện thiếu giả (lưu
+// trên trạng thái thiếu = xóa liên kết thật). Node ẩn danh đúng
+// 12 field nên strict thay passthrough: id=value=bqCode không
+// trắng/không dấu phẩy (csv wardList gốc), text=bqmc không
+// trắng như client fail-closed, parentId/img/Ex1/Code/Ex3=null,
+// isexpand/complete/showcheck=true, hasChildren=false cố định,
+// checkstate int>=0; [] thật (khoa sai/tổ chức chưa có khu) giữ.
+export const DepartmentWardNodeSchema = z
+  .object({
+    id: nonBlankStr.refine((v) => !v.trim().includes(',')),
+    text: nonBlankStr,
+    value: nonBlankStr,
+    parentId: z.null(),
+    isexpand: z.literal(true),
+    complete: z.literal(true),
+    showcheck: z.literal(true),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.literal(false),
+    img: z.null(),
+    Ex1: z.null(),
+    Code: z.null(),
+    Ex3: z.null(),
+  })
+  .strict()
+  .refine((v) => v.value.trim() === v.id.trim(), {
+    message: 'mã khu bệnh không nhất quán',
+  });
+
 // dot-2371 (partial-fix323, verify363): nhóm Role/User/Module/
 // ModuleButton trong 9 'row' entity còn lỏng (BaseController.Sys.cs
 // / UserStaff.cs): Role/Module/ModuleButton GetForm(Key(r)) =
@@ -2807,6 +2839,9 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   ChargeCategory_GetTreeSelectJson: ChargeCategoryTreeNodeSchema,
   // dot-2446 (review 46): Node chức vụ typed ở trên.
   Duty_GetDutyList: DutyListNodeSchema,
+  // dot-2511 (review71 slice2, A058/A062): Node khu bệnh của khoa
+  // strict typed ở trên.
+  Department_GetWardInfo: DepartmentWardNodeSchema,
   // dot-2472 (review 58 slice 3, A437/A438/A201): cây quyền +
   // cây vai trò List<Node> mảng trần — spec Node typed ở trên.
   RoleAuthorize_GetPermissionTree: RoleAuthorizePermissionNodeSchema,
