@@ -52,10 +52,15 @@ export function NoticeCenter() {
     setError(null);
     try {
       const r = await fetch('/api/thong-bao');
+      // dot-2474 (A067): 403 NO_ORGANIZE terminal -> /forbidden.
+      const forbidden = forbiddenRedirectPath(r.status);
+      if (forbidden) {
+        window.location.assign(forbidden);
+        return;
+      }
       const json: unknown = await r.json().catch(() => null);
       if (seq !== seqRef.current) return;
-      // dot-2473: validator fail-closed thay cast tran — lech
-      // spec (mang/count/field) hien loi, khong so gia/vo render.
+      // dot-2473: validator fail-closed thay cast tran.
       const state = r.ok ? noticeCenterState(json) : null;
       if (!state) {
         const err =
@@ -63,22 +68,6 @@ export function NoticeCenter() {
             ? (json as Record<string, unknown>).error
             : undefined;
         setError(typeof err === 'string' && err.trim() ? err.trim() : 'Không tải được thông báo hệ thống');
-      // dot-2474 (A067): 403 NO_ORGANIZE là terminal — chuyển trang
-      // /forbidden (dot-2459) thay lỗi inline + nút thử lại vô vọng.
-      const forbidden = forbiddenRedirectPath(r.status);
-      if (forbidden) {
-        window.location.assign(forbidden);
-        return;
-      }
-      const json = (await r.json().catch(() => null)) as NoticeResponse | null;
-      if (seq !== seqRef.current) return;
-      if (!json) {
-        setError('Không tải được thông báo hệ thống');
-        setRes(null);
-        return;
-      }
-      if (json.ok !== true) {
-        setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được thông báo hệ thống');
         setRes(null);
       } else {
         setRes(state);
