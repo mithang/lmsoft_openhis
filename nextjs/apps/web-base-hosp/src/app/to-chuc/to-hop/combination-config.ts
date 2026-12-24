@@ -39,6 +39,13 @@ export interface CombinationTab {
   rowNameField: string;
   /** Index gốc coi gjybdm '0' là chưa đối mã; vật tư/hạng mục chỉ xét rỗng. */
   zeroIsEmpty: boolean;
+  /** rowNum gốc: Index 10, CatalogComparison 16; material/project
+   * không khai rowNum nên mặc định jqGrid 20 (dot-2477). */
+  pageSize: number;
+  /** btn_search gốc xóa lọc/lưới BHYT: Index/material xóa cả
+   * gjybdm/pzwh/scqy ('all'), project chỉ gjybdm; CatalogComparison
+   * phần xóa bị comment nên không khai (dot-2477). */
+  clearYbOnSystemSearch?: 'all' | 'gjybdm';
   ybTitle?: string;
   ybAction?: string;
   ybColumns?: CombinationColumn[];
@@ -100,6 +107,8 @@ export const COMBINATION_TABS: CombinationTab[] = [
     defaultType: 'qb',
     rowNameField: 'ypmc',
     zeroIsEmpty: true,
+    pageSize: 10,
+    clearYbOnSystemSearch: 'all',
     ybTitle: 'Thuốc BHYT',
     ybAction: 'Combination_GetYpypxxList',
     ybColumns: YP_YB_COLUMNS,
@@ -133,6 +142,8 @@ export const COMBINATION_TABS: CombinationTab[] = [
     defaultType: 'qb',
     rowNameField: 'ypmc',
     zeroIsEmpty: false,
+    pageSize: 20,
+    clearYbOnSystemSearch: 'all',
     ybTitle: 'Vật tư BHYT',
     ybAction: 'Combination_GetYbclxxList',
     ybColumns: [
@@ -176,6 +187,8 @@ export const COMBINATION_TABS: CombinationTab[] = [
     defaultType: 'qb',
     rowNameField: 'sfxmmc',
     zeroIsEmpty: false,
+    pageSize: 20,
+    clearYbOnSystemSearch: 'gjybdm',
     ybTitle: 'Hạng mục BHYT',
     ybAction: 'Combination_GetYbxmxxList',
     ybColumns: [
@@ -218,6 +231,7 @@ export const COMBINATION_TABS: CombinationTab[] = [
     defaultType: '101',
     rowNameField: 'name',
     zeroIsEmpty: true,
+    pageSize: 16,
     note: 'Chỉ đọc trạng thái đối chiếu. Tải lên/Thu hồi đối chiếu gọi dịch vụ BHYT ngoài hệ thống và lưu đối chiếu BHYT đều chưa mở ở cổng mới.',
   },
 ];
@@ -275,4 +289,23 @@ export function combinationYbKeywordFromRow(
   const gjybdm = scalarText(row.gjybdm);
   if (gjybdm && !(tab.zeroIsEmpty && gjybdm === '0')) return gjybdm;
   return scalarText(row[tab.rowNameField]);
+}
+
+/** Formatter zfxz gốc (Index/materialIndex/projectIndex): switch
+ * EnumZiFuXingZhi ZF=1/Jia=4/Yi=5/Bing=6, default "" — KB=0,
+ * FLZF=2, JueDuiZiLi=3 không có nhãn ở view gốc nên hiện '—'
+ * theo quy ước ô rỗng Next, không hiện số thô (dot-2477). */
+export function combinationZfxzLabel(v: unknown): string {
+  switch (scalarText(v)) {
+    case '1':
+      return 'Tự trả';
+    case '4':
+      return 'Loại A';
+    case '5':
+      return 'Loại B';
+    case '6':
+      return 'Loại C';
+    default:
+      return '—';
+  }
 }
