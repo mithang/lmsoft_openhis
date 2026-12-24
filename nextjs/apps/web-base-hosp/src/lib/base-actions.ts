@@ -25,7 +25,8 @@ import type { BaseResultKind } from './base-api';
 // (BaseRowsSchema dot-2114, dot-2182 fail-closed dòng object/non-array);
 // object đơn {image}/{valid}/{orgId,...} (Staff_GetFormPicture/
 // Staff_CheckEamil/Consult_InitConsultInfo) khai 'row'. Giữ 'any':
-// ReportManagement tree, Staff_OutpatientExport (xls). Gzyb* typed
+// ReportManagement tree. Staff_OutpatientExport typed 'row'
+// dot-2482 ({fileName,contentType,contentBase64}). Gzyb* typed
 // dot-2456 (review 53); floating BHYT SysMedicine + GetItemDetails
 // typed dot-2469 (review 57, null floating giữ nguyên).
 export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
@@ -215,7 +216,7 @@ export const BASE_WRITE_ACTIONS: Record<string, BaseResultKind> = {
   'Staff_UpdateStaffConsult': 'ack',
   'Staff_UpdateStaffDuty': 'ack',
   'Staff_UpdateStaffWard': 'ack',
-  'Staff_OutpatientExport': 'any',
+  'Staff_OutpatientExport': 'row',
   'Duty_SubmitForm': 'ack',
   'Role_DeleteForm': 'ack',
   'Role_SubmitForm': 'ack',

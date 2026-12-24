@@ -40,6 +40,7 @@ import {
   validateSysSurgerySubmit,
 } from './sys-diagnosis-submit';
 import { validateRoleSubmit } from './role-submit';
+import { validateStaffExport } from './staff-export';
 import {
   validateStaffRelationSubmit,
   validateStaffSubmit,
@@ -609,6 +610,21 @@ async function dispatch(
     // tên/phân loại/điện thoại/địa chỉ, cờ zt lạ thành 0.
     if (action === 'Organize_SubmitForm') {
       const invalid = validateOrganizeSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2482 (review 61 slice 3, A207 ExcelExportChooseColumns):
+    // colModel xuất gốc 16 cột nhưng API chỉ chặn cols rỗng — gọi
+    // thẳng cột lạ/trùng/sai Heading-Width thành cột trống .xls
+    // lặng lẽ, colStanWidth/cờ/keyword lệch dạng tự sửa/ToString.
+    // Ép đúng tập cột + colStanWidth=70 + cờ bool phía server.
+    if (action === 'Staff_OutpatientExport') {
+      const invalid = validateStaffExport(payload);
       if (invalid) {
         return applySessionCookie(
           req,

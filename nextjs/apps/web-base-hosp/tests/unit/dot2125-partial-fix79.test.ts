@@ -47,7 +47,7 @@ describe('dot-2125 base-hosp any-list -> rows/row (partial-fix79)', () => {
     ]) {
       expect(BASE_READ_ACTIONS[a], a).toBe('any');
     }
-    expect(BASE_WRITE_ACTIONS.Staff_OutpatientExport).toBe('any');
+    expect(BASE_WRITE_ACTIONS.Staff_OutpatientExport).toBe('row'); // dot-2482 typed file
   });
 
   it('rows dong rac fail-closed (dot-2182), dong that giu, non-array fail; row object/null', () => {

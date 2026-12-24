@@ -4,6 +4,9 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useState } from 'react';
 import { isDecimalText } from '@/lib/decimal-precision';
 import { identityText } from '@/lib/identity-text';
+import { STAFF_EXPORT_COLS } from '@/lib/staff-export';
+
+export { STAFF_EXPORT_COLS };
 
 /**
  * UI thật cho 3 backend Base dot-147 trước đây chưa có giao diện (dot-160),
@@ -238,23 +241,11 @@ export function ChargeItemYbblForm() {
   );
 }
 
-/** Cột xuất nhân viên đúng StaffExport backend (view gốc lấy từ colModel lưới Staff). */
-export const STAFF_EXPORT_COLS = [
-  { Heading: 'Mã nhân viên', Name: 'gh', Width: 90 },
-  { Heading: 'Họ tên', Name: 'Name', Width: 140 },
-  { Heading: 'Giới tính', Name: 'Gender', Width: 80 },
-  { Heading: 'Chức vụ', Name: 'zc', Width: 110 },
-  { Heading: 'Điện thoại', Name: 'MobilePhone', Width: 110 },
-  { Heading: 'Mã BHYT', Name: 'gjybdm', Width: 100 },
-  { Heading: 'Khoa', Name: 'DepartmentName', Width: 140 },
-  { Heading: 'Tổ chức', Name: 'OrganizeName', Width: 140 },
-  { Heading: 'Trạng thái', Name: 'zt', Width: 90 },
-] as const;
-
 export function StaffExportForm() {
   const [keyword, setKeyword] = useState('');
   const [isContainFilter, setIsContainFilter] = useState(false);
-  const [chosen, setChosen] = useState<string[]>(STAFF_EXPORT_COLS.map((c) => c.Name));
+  // dot-2482: ExcelExportChooseColumns gốc checkbox chưa tích sẵn.
+  const [chosen, setChosen] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -262,7 +253,7 @@ export function StaffExportForm() {
   async function exportExcel() {
     const cols = STAFF_EXPORT_COLS.filter((c) => chosen.includes(c.Name));
     if (!cols.length) {
-      setError('Vui lòng chọn cột xuất.');
+      setError('Vui lòng chọn cột xuất');
       return;
     }
     setBusy(true);
@@ -295,8 +286,18 @@ export function StaffExportForm() {
     <section aria-label="Xuất Excel nhân viên" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-slate-900">Xuất Excel nhân viên</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Chọn cột xuất như bản gốc rồi xuất tệp Excel thật qua API gốc.
+        Chọn xuất Excel các cột như bản gốc rồi xuất tệp Excel thật qua API gốc.
       </p>
+      <label className="mt-3 flex items-center gap-1.5 text-sm text-slate-700">
+        <input
+          type="checkbox"
+          checked={chosen.length === STAFF_EXPORT_COLS.length}
+          onChange={(e) =>
+            setChosen(e.target.checked ? STAFF_EXPORT_COLS.map((c) => c.Name) : [])
+          }
+        />
+        Chọn tất cả
+      </label>
       <div className="mt-3 flex flex-wrap gap-3">
         {STAFF_EXPORT_COLS.map((c) => (
           <label key={c.Name} className="flex items-center gap-1.5 text-sm text-slate-700">
@@ -314,11 +315,11 @@ export function StaffExportForm() {
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="text-sm text-slate-700">
           Từ khóa
-          <input className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Lọc theo mã / tên" />
+          <input className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Họ tên/Mã nhân viên/Điện thoại" />
         </label>
         <label className="flex items-end gap-2 pb-2 text-sm text-slate-700">
           <input type="checkbox" checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
-          Ghi từ khóa lọc vào tệp
+          Bao gồm điều kiện lọc
         </label>
         <div className="flex items-end">
           <button type="button" className={btnCls} disabled={busy || !chosen.length} onClick={() => void exportExcel()}>
