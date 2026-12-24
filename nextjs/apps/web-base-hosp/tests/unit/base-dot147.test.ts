@@ -81,7 +81,7 @@ describe('base-actions allowlist dot-147', () => {
   it('dot-160 mở UI thật SaveYbblValue / UpdateYbUpload / OutpatientExport', () => {
     expect(BASE_WRITE_ACTIONS['SysChargeItem_SaveYbblValue']).toBe('ack');
     expect(BASE_WRITE_ACTIONS['Department_UpdateYbUpload']).toBe('ack');
-    expect(BASE_WRITE_ACTIONS['Staff_OutpatientExport']).toBe('any');
+    expect(BASE_WRITE_ACTIONS['Staff_OutpatientExport']).toBe('row'); // dot-2482 typed file
   });
 
   it('sanitize bỏ trường identity/envelope kể cả trong entity, và ngày rỗng', () => {

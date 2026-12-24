@@ -219,6 +219,22 @@ export const ConsultInitInfoSchema = z
   })
   .passthrough();
 
+// dot-2482 (review 61 slice 3, A207): HOSP.API Staff_OutpatientExport
+// luôn trả {fileName: yyyyMMddHHmmssfff+"Nhân viên.xls", contentType:
+// "application/x-xls", contentBase64: Convert.ToBase64String(bytes)}.
+// Kind 'any' cũ cho {}/fileName số/base64 rác qua tới UI atob vỡ/
+// tải file giả; nay typed fail-closed, passthrough field lạ.
+export const StaffExportFileSchema = z
+  .object({
+    fileName: nonBlankStr,
+    contentType: z.literal('application/x-xls'),
+    contentBase64: nonBlankStr.refine(
+      (v) => /^[A-Za-z0-9+/]+={0,2}$/.test(v) && v.length % 4 === 0,
+      'nội dung tập tin Excel không hợp lệ',
+    ),
+  })
+  .passthrough();
+
 // dot-2363 (partial-fix315, verify355): nhóm đồng nhất tiếp theo
 // trong 49 'row' entity còn lỏng — 7 GetFormJson từ điển PK int
 // cùng khuôn (BaseController.Catalog.cs: SysNation/SysNationality
@@ -2090,6 +2106,7 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
 > = {
   Staff_GetFormPicture: StaffFormPictureSchema,
   Staff_CheckEamil: StaffCheckEmailSchema,
+  Staff_OutpatientExport: StaffExportFileSchema,
   Consult_InitConsultInfo: ConsultInitInfoSchema,
   SysNation_GetFormJson: SysNationFormSchema,
   SysNationality_GetFormJson: SysNationalityFormSchema,
