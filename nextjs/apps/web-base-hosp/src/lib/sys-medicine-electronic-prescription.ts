@@ -20,6 +20,15 @@
  * lạ (kể cả sidx client khai — API tự cố định sắp xếp) bỏ. Hàm
  * sửa payload đã sanitize, trả lỗi tiếng Việt hoặc null khi hợp
  * lệ; lỗi không echo giá trị client gửi.
+ * dot-2517 review vòng 73 slice 2 (A296): text genname/medListCodg
+ * cũng bị service bọc LIKE %...% không escape nên '%', '_' hay
+ * '[0-9]' khớp mọi dòng, lách tìm chuỗi con của View gốc (cùng
+ * lớp enum LIKE dot-2488). Escape wildcard T-SQL một lượt thành
+ * literal [%]/[_]/[[] trước khi lên upstream: tìm đúng chuỗi con,
+ * tên thuốc hợp lệ chứa '%' (vd 'Glucose 5%') vẫn tìm được, không
+ * chặn cứng. Lọc zt giữ qua đúng select gốc 0/1 — 502 vòng 64 do
+ * Dzcf_CFYP_output demo thiếu cột zt là residual schema vendor,
+ * trang ghi rõ, BFF không bịa chặn.
  */
 const MAX_TEXT_LENGTH = 200;
 const MAX_PAGE = 1_000_000;
@@ -61,6 +70,17 @@ function uniqueValue(
   return { present, value, conflict };
 }
 
+const LIKE_WILDCARD_LITERAL: Record<string, string> = {
+  '%': '[%]',
+  _: '[_]',
+  '[': '[[]',
+};
+
+/** Escape wildcard LIKE T-SQL thành literal, một lượt (không escape chồng). */
+function escapeLikeLiteral(text: string): string {
+  return text.replace(/[%_[]/g, (ch) => LIKE_WILDCARD_LITERAL[ch]);
+}
+
 function positiveInt(value: unknown, max: number): number | null {
   const n =
     typeof value === 'number'
@@ -84,7 +104,7 @@ export function validateSysMedicineElectronicPrescriptionRead(
     }
     const text = value.trim();
     if (text.length > MAX_TEXT_LENGTH) return `Tham số ${label} quá dài`;
-    if (text) out[name] = text;
+    if (text) out[name] = escapeLikeLiteral(text);
   }
 
   for (const { name, label, values } of ENUM_PARAMS) {
