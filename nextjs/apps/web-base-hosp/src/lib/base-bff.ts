@@ -22,6 +22,10 @@ import { validatePharmacyWindowSubmit } from './pharmacy-window';
 import { validateRehabChargeClassificationSubmit } from './rehab-charge-classification';
 import { validateRehabChargeItemSubmit } from './rehab-charge-item';
 import { validateRehabChargeItemComparisonSubmit } from './rehab-charge-item-comparison';
+import {
+  validateSysDiagnosisSubmit,
+  validateSysSurgerySubmit,
+} from './sys-diagnosis-submit';
 import { validateRoleSubmit } from './role-submit';
 import {
   validateStaffRelationSubmit,
@@ -363,6 +367,24 @@ async function dispatch(
     // thành 0 lặng lẽ. Ép required 2 mã + zt phía server.
     if (action === 'RehabChargeItemComparison_SubmitForm') {
       const invalid = validateRehabChargeItemComparisonSubmit(payload);
+    // dot-2466 (review 56 slice 3, SysDiagnosis Surgery
+    // A246/A247 + Index/Form A455/A456): form gốc bắt buộc
+    // ssm/ssmc/ssjb 1-3/sslx EnumSSLX 0-3/pym và zdmc/zdCode/py
+    // nhưng API không Require — gọi thẳng /api/base tạo
+    // xt_ssm/xt_zd mồ côi/xóa tên mã cũ/enum lạ/zt/mxb lạ thành
+    // 0 lặng lẽ. Ép required + enum + px/zt/mxb phía server.
+    if (action === 'SysDiagnosis_SurSubmitForm') {
+      const invalid = validateSysSurgerySubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    if (action === 'SysDiagnosis_SubmitForm') {
+      const invalid = validateSysDiagnosisSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,

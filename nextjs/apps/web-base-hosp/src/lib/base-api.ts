@@ -2114,6 +2114,14 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   SysMedicineAuthority_GetGridJson: SysMedicineAuthorityGridRowSchema,
   SysMedicineAuthorityRelation_GetGridJson:
     SysMedicineAuthorityRelationStaffRowSchema,
+  // dot-2466 (review 56 slice 3, A246/A455): lưới phẫu thuật
+  // trả Paged(List<SurgeryEntity>) (repo QueryWithPage xt_ssm,
+  // tìm ssm/ssmc/pym, sort id desc) và lưới chẩn đoán trả
+  // Paged(List<SysDiagnosisEntity>) (QueryWithPage xt_zd lọc
+  // OrganizeId '*'/org phiên) — cùng spec entity form 'row'
+  // đã typed dot-2365.
+  SysDiagnosis_SurgeryGetGridJson: SurgeryFormSchema,
+  SysDiagnosis_GetGridJson: SysDiagnosisFormSchema,
 };
 
 // dot-2457 (review 53): CommonLibrary_GetPcSelectJson trả
