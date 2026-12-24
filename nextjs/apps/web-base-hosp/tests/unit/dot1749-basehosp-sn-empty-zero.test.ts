@@ -105,8 +105,10 @@ describe('dot-1749 BaseHosp sn rong gui 0 ChargeCategory', () => {
     expect(sn?.required).toBeUndefined();
     expect(sn?.hideInForm).toBeUndefined();
     expect(sn?.hideInTable).toBeUndefined();
+    // dot-2476 review60: +3 select báo cáo gốc trước sn.
     expect(sfdl.map((f) => f.name)).toEqual([
-      'dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'fjCode', 'sn', 'zt',
+      'dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'fjCode',
+      'mzprintreportcode', 'mzprintbillcode', 'reportdlcode', 'sn', 'zt',
       'px', 'py', 'ParentId', 'CreatorCode', 'CreateTime',
       'LastModifierCode', 'LastModifyTime',
     ]);

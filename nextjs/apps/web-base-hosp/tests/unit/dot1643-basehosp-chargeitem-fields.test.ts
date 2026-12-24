@@ -155,7 +155,8 @@ describe('dot-1643 SysChargeItem form fields BaseHosp', () => {
   it('excluded giu nguyen: uploadYB/ReportUrl', () => {
     expect(page('to-chuc/khoa-phong')).toContain("promptField: { name: 'uploadYB'");
     expect(page('he-thong/bao-cao')).toContain('cấu hình ReportUrl');
-    // khong field xnhybdm o bat ky dau trong src
+    // khong field UI xnhybdm trong src; dot-2476 review60 chi
+    // validator common-library-submit x2 (A035 + A042/A043)
     let n = 0;
     const walk = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -165,6 +166,6 @@ describe('dot-1643 SysChargeItem form fields BaseHosp', () => {
       }
     };
     walk(join(appRoot, 'src'));
-    expect(n).toBe(0);
+    expect(n).toBe(2);
   });
 });

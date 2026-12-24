@@ -82,6 +82,15 @@ import { BaseCrudClient, type BaseCrudConfig, type BaseField } from './BaseCrudC
  * đọc txt_keyword_yp3 của tab yp (reload đọc txt_keyword_hc3
  * không tồn tại) — parity sao chép lỗi hay sửa theo ý nhãn
  * chưa rõ, để residual quyết riêng, không tự đoán.
+ * dot-2476 review60 slice1: tab sfdl thêm 3 select hiện của
+ * SysCommonChargeCategoryForm gốc còn thiếu
+ * (mzprintreportcode Nhóm lớn báo cáo ngoại trú/
+ * mzprintbillcode Nhóm lớn quyết toán ngoại trú/
+ * reportdlcode Nhóm lớn báo cáo chung, bindSelect
+ * ChargeCategory/GetTreeSelectJson organizeId="*" qua
+ * libraryScope options sẵn có, hideInTable giữ cột lưới);
+ * nhãn zxzqdw tab yzpc đủ "Đơn vị thời gian chu kỳ thực
+ * hiện" như form/gridList5 gốc.
  */
 
 export const commonLibraryYpSearchFields: BaseField[] = [
@@ -113,6 +122,9 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'dllb', label: 'Loại nhóm lớn', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Thuốc' }, { value: '2', label: 'Hạng mục điều trị' }, { value: '3', label: 'Hạng mục không điều trị' }] },
       { name: 'fjmc', label: 'Phân loại sở thuộc', hideInForm: true },
       { name: 'fjCode', label: 'Phân loại sở thuộc', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1001', label: 'Phí thuốc' }, { value: '1002', label: 'Phí khám' }, { value: '1003', label: 'Phí xét nghiệm' }, { value: '1004', label: 'Phí điều trị' }, { value: '1005', label: 'Phí giường bệnh' }, { value: '1006', label: 'Phí vật tư' }, { value: '1007', label: 'Phí gây mê' }] },
+      { name: 'mzprintreportcode', label: 'Nhóm lớn báo cáo ngoại trú', type: 'select', hideInTable: true, optionsAction: 'ChargeCategory_GetTreeSelectJson' },
+      { name: 'mzprintbillcode', label: 'Nhóm lớn quyết toán ngoại trú', type: 'select', hideInTable: true, optionsAction: 'ChargeCategory_GetTreeSelectJson' },
+      { name: 'reportdlcode', label: 'Nhóm lớn báo cáo chung', type: 'select', hideInTable: true, optionsAction: 'ChargeCategory_GetTreeSelectJson' },
       { name: 'sn', label: 'Thuế suất', type: 'number', step: 'any', submitEmptyAsZero: true, placeholder: 'Giữ tối đa 4 chữ số thập phân' },
       { name: 'zt', label: 'Hiệu lực' },
       { name: 'px', label: 'Thứ tự' },
@@ -299,7 +311,7 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'yzpcmcsm', label: 'Mô tả tên', required: true },
       { name: 'zxcs', label: 'Số lần thực hiện', type: 'number', step: '1', required: true },
       { name: 'zxzq', label: 'Chu kỳ thực hiện', type: 'number', step: '1', required: true },
-      { name: 'zxzqdw', label: 'Đơn vị thời gian chu kỳ', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'ngày' }, { value: '2', label: 'giờ' }, { value: '3', label: 'Phút' }] },
+      { name: 'zxzqdw', label: 'Đơn vị thời gian chu kỳ thực hiện', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'ngày' }, { value: '2', label: 'giờ' }, { value: '3', label: 'Phút' }] },
       { name: 'zbz', label: 'Cờ tuần', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'Có' }, { value: '0', label: 'Không' }] },
       { name: 'zxsj', label: 'Thời gian thực hiện', required: true },
       { name: 'zt', label: 'Hiệu lực' },

@@ -51,7 +51,9 @@ const EXPECTED = {
     idField: 'dlId',
     fixedParams: { libraryScope: 'common' },
     // dot-1601: +fjCode (enum bat buoc form goc, hideInTable).
-    fields: ['dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'fjCode', 'sn', 'zt', 'px', 'py', 'ParentId', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'], // dot-1660 audit cot-only
+    // dot-2476 review60: +mzprintreportcode/mzprintbillcode/
+    // reportdlcode (3 select SysCommonChargeCategoryForm goc).
+    fields: ['dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'fjCode', 'mzprintreportcode', 'mzprintbillcode', 'reportdlcode', 'sn', 'zt', 'px', 'py', 'ParentId', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'], // dot-1660 audit cot-only
   },
   hc: {
     listAction: 'CommonLibrary_GetGridJson',
