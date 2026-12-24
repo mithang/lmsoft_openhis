@@ -127,6 +127,7 @@ import {
 import {
   validateChargeCategorySubmit,
   validateCommonLibrarySync,
+  validateSysChargeItemRead,
   validateSysChargeItemSubmit,
   validateSysMedicalOrderFrequencyRead,
   validateSysMedicalOrderFrequencySubmit,
@@ -1471,6 +1472,24 @@ async function dispatch(
       action === 'ChargeCategory_UpdateZt'
     ) {
       const invalid = validateChargeCategoryRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2504 (review69 slice1, A035): đọc lưới/form hạng mục
+    // thu phí chưa validator — keyword alias xung đột, zt lạ
+    // lưới rỗng giả, sfdl object ép chuỗi, page/rows rác ép
+    // thầm, GetFormJson thiếu khóa row null giả. Ép fail-closed
+    // chỉ giữ tham số gốc (ChargeCategory đọc dot-2496).
+    if (
+      action === 'SysChargeItem_GetGridJson' ||
+      action === 'SysChargeItem_GetFormJson'
+    ) {
+      const invalid = validateSysChargeItemRead(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,

@@ -1319,6 +1319,17 @@ export const SysChargeItemFormSchema = z
   })
   .passthrough();
 
+// dot-2504 (review69 slice1, A035): lưới SysChargeItem trả
+// Paged(List<SysChargeItemVO : SysChargeItemEntity>) SQL a.* +
+// b.dlmc sfdlmc + case isSynch — 2 cột VO còn passthrough nên
+// sfdlmc số/isSynch bool/thiếu cột vẫn qua như dòng thật. Nay
+// typed fail-closed (string nullable: join không khớp sfdlmc
+// null thật, isSynch case luôn '0'/'1'/'2'), passthrough lạ.
+export const SysChargeItemGridRowSchema = SysChargeItemFormSchema.extend({
+  sfdlmc: nullableStr,
+  isSynch: nullableStr,
+}).passthrough();
+
 // dot-2468 (review 57, A240): GetYbbxblData trả
 // List<ShybBrxzblVo> (Code/xmcode/xmmc/xzId/xzmc string,
 // zfbl/fyxe/cxbl decimal non-nullable, SQL isnull 0.00) mảng
@@ -2539,7 +2550,7 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // trước đây record lỏng dù bản CommonLibrary đã typed.
   SysMedicine_GetGridJson: SysMedicineFormSchema,
   ChargeCategory_GetTreeGridJson: ChargeCategoryGridRowSchema,
-  SysChargeItem_GetGridJson: SysChargeItemFormSchema,
+  SysChargeItem_GetGridJson: SysChargeItemGridRowSchema,
   SysMedicalOrderFrequency_GetGridJson: SysMedicalOrderFrequencyFormSchema,
   // dot-2461 (review 55, A332): lưới giường bệnh trả
   // Paged(List<SysWardBedVO : SysWardBedEntity> + bqmc/bfNo,
