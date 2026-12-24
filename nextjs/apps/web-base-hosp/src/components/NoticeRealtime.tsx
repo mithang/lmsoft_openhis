@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   buildHubWebSocketUrl,
+  parseNoticeNegotiateState,
   parseSignalRFrames,
+  signalRCloseDecision,
+  signalRHandshakeError,
   signalRHandshakeFrame,
   signalRPingFrame,
   toNoticeRealtimeMessage,
@@ -30,16 +33,6 @@ interface RealtimeRow {
   receivedAt: string;
 }
 
-interface NegotiateResponse {
-  ok: boolean;
-  error?: string;
-  hubUrl?: string;
-  connectionToken?: string;
-  user?: string;
-  orgId?: string;
-  appId?: string;
-}
-
 const MAX_RECONNECT = 12;
 const RECONNECT_DELAY_MS = 5000;
 const PING_INTERVAL_MS = 15000;
@@ -60,6 +53,10 @@ export function NoticeRealtime() {
 
   const connect = useCallback(async () => {
     if (disposedRef.current) return;
+    // dot-2514: nối thủ công trong lúc hẹn nối lại tự động từng
+    // mở 2 WebSocket song song (tin trùng) — hủy hẹn cũ trước.
+    if (reconnectRef.current) clearTimeout(reconnectRef.current);
+    reconnectRef.current = null;
     setStatus('connecting');
     try {
       const r = await fetch('/api/thong-bao', { method: 'POST' });
@@ -71,20 +68,19 @@ export function NoticeRealtime() {
         window.location.assign(forbidden);
         return;
       }
-      const json = (await r.json().catch(() => null)) as NegotiateResponse | null;
-      if (
-        !json ||
-        json.ok !== true ||
-        !json.hubUrl ||
-        !json.connectionToken ||
-        !json.user ||
-        !json.orgId ||
-        !json.appId
-      ) {
+      const json: unknown = await r.json().catch(() => null);
+      // dot-2514: validator typed fail-closed thay cast truthy
+      // (non-string/trắng/hubUrl lạ từng qua hoặc ném trong retry).
+      const negotiate = r.ok ? parseNoticeNegotiateState(json) : null;
+      if (!negotiate) {
+        const err =
+          json && typeof json === 'object' && !Array.isArray(json)
+            ? (json as Record<string, unknown>).error
+            : undefined;
         throw Object.assign(
           new Error(
-            typeof json?.error === 'string' && json.error.trim()
-              ? json.error.trim()
+            typeof err === 'string' && err.trim()
+              ? err.trim()
               : 'Không kết nối được kênh thông báo thời gian thực',
           ),
           { status: r.status },
@@ -92,10 +88,10 @@ export function NoticeRealtime() {
       }
       if (disposedRef.current) return;
       const ws = new WebSocket(
-        buildHubWebSocketUrl(json.hubUrl, json.connectionToken, {
-          user: json.user,
-          orgId: json.orgId,
-          appId: json.appId,
+        buildHubWebSocketUrl(negotiate.hubUrl, negotiate.connectionToken, {
+          user: negotiate.user,
+          orgId: negotiate.orgId,
+          appId: negotiate.appId,
         }),
       );
       wsRef.current = ws;
@@ -106,15 +102,25 @@ export function NoticeRealtime() {
       };
       ws.onmessage = (event) => {
         buffer += typeof event.data === 'string' ? event.data : '';
-        const { messages, rest } = parseSignalRFrames(buffer);
+        const { messages, rest, overflow } = parseSignalRFrames(buffer);
         buffer = rest;
+        if (overflow) {
+          // dot-2514: khung/buffer vượt trần — đóng terminal,
+          // không phình bộ nhớ và không nối lại vào hub hỏng.
+          terminalRef.current = true;
+          setError('Kênh thông báo thời gian thực trả dữ liệu không hợp lệ.');
+          setStatus('error');
+          ws.close();
+          return;
+        }
         for (const msg of messages) {
           if (!handshaken) {
             // Khung đầu tiên là handshake response {} hoặc {error}.
             handshaken = true;
-            if (typeof msg.error === 'string' && msg.error) {
+            const handshakeError = signalRHandshakeError(msg);
+            if (handshakeError) {
               terminalRef.current = true;
-              setError(`Hub thông báo từ chối kết nối: ${msg.error}`);
+              setError(`Hub thông báo từ chối kết nối: ${handshakeError}`);
               setStatus('error');
               ws.close();
               return;
@@ -125,6 +131,15 @@ export function NoticeRealtime() {
             pingRef.current = setInterval(() => {
               if (ws.readyState === WebSocket.OPEN) ws.send(signalRPingFrame());
             }, PING_INTERVAL_MS);
+            continue;
+          }
+          const close = signalRCloseDecision(msg);
+          if (close) {
+            // dot-2514: hub đóng chủ động; allowReconnect=false
+            // là terminal, không tự nối lại đè quyết định hub.
+            if (!close.allowReconnect) terminalRef.current = true;
+            if (close.error) setError(close.error);
+            ws.close();
             continue;
           }
           const notice = toNoticeRealtimeMessage(msg);

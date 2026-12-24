@@ -42,7 +42,7 @@ describe('dot-2473 A081 noticeCenterState fail-closed', () => {
   const ok = {
     ok: true,
     groups: [{ GroupTag: 'ZKNotice01', GroupName: 'Nhom 1', GroupDesc: null, DefaultTitle: null, AppId: 'MRQC' }],
-    inbox: [{ Id: null, GroupName: 'Nhom 1', Title: null, Content: 'x', SendFromName: null, SendFrom: '000000', CreateTime: '2026-12-24 10:00:00' }],
+    inbox: [{ Id: null, GroupTag: 'ZKNotice01', GroupName: 'Nhom 1', Title: null, Content: 'x', SendFromName: null, SendFrom: '000000', CreateTime: '2026-12-24 10:00:00' }],
     groupCount: 1,
     inboxCount: 1,
     groupAppIds: ['MRQC'],

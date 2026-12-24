@@ -57,13 +57,30 @@ const optStr = z
 // định danh/trạng thái giả. Nay reqStr/reqInt fail-closed ở schema
 // (ApiClient ném -> route /api/thong-bao trả 502 tường minh);
 // rỗng thật vẫn là FAIL 40004 -> [] ở getNoticeGroups/Inbox,
-// không qua schema dòng. CreateTime chỉ kiểm chuỗi không trắng,
-// chưa kiểm format ngày (vendor serialize "yyyy-MM-dd HH:mm:ss.fff"
-// theo probe thật, không khóa format ở vòng này).
+// không qua schema dòng. CreateTime format đóng ở dot-2514
+// (reqDateTime dưới đây, residual ghi ở vòng này).
 const reqStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
 const reqInt = z.number().int().min(-2147483648).max(2147483647);
+// dot-2514 (review72 A081): CreateTime là DateTime [Required]
+// (IEntity/group + SQL b.CreateTime ở hộp tin); probe thật
+// vendor serialize "yyyy-MM-dd HH:mm:ss.fff". Trước đây chỉ
+// kiểm không trắng nên "hôm qua"/2023-02-30/25:00 hiện như
+// thời gian thật ở cột Thời gian. Nay nhận đúng họ format
+// DateTime JSON (dấu cách hoặc T, fractional tùy chọn, offset
+// tùy chọn) và ngày-giờ phải tồn tại thật; lệch -> 502 tường
+// minh ở BFF thay vì thời gian giả.
+const reqDateTime = z.string().refine((v) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(\.\d{1,7})?(Z|[+-]\d{2}:?\d{2})?$/.exec(
+    v.trim(),
+  );
+  if (!m) return false;
+  const [, y, mo, d, h, mi, s] = m.map(Number);
+  if (h > 23 || mi > 59 || s > 59) return false;
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
+}, 'CreateTime phải là ngày giờ hợp lệ');
 // dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
 // thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
 // hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
@@ -92,7 +109,7 @@ export const NoticeGroupSchema = z
     DefaultTitle: optStr,
     AppId: optStr,
     OrganizeId: reqStr,
-    CreateTime: reqStr,
+    CreateTime: reqDateTime,
     zt: reqStr,
   })
   .passthrough();
@@ -113,7 +130,7 @@ export const NoticeItemSchema = z
     NoticeStu: reqInt,
     AppId: optStr,
     AppName: optStr,
-    CreateTime: reqStr,
+    CreateTime: reqDateTime,
     zt: looseStr,
   })
   .passthrough();

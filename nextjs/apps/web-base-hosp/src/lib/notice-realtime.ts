@@ -45,6 +45,16 @@ export interface SignalRMessage {
 }
 
 /**
+ * dot-2514 (review72 A114/A115): trần 1 khung/buffer dở dang.
+ * Nội dung gửi qua BFF tối đa 8000 ký tự (notice-send); 256K là
+ * dư cho envelope/unicode escape. Trước đây hub hỏng/độc gửi
+ * chunk không có 0x1e làm buffer phía browser phình vô hạn.
+ * Vượt trần -> overflow để component đóng kết nối + báo lỗi,
+ * không giữ rest và không parse khung khổng lồ.
+ */
+export const MAX_SIGNALR_FRAME_LENGTH = 262_144;
+
+/**
  * Tách khung SignalR JSON khỏi chunk WebSocket: mỗi khung kết thúc 0x1e,
  * phần dở dang cuối chunk giữ lại làm `rest` cho chunk sau. Khung không
  * phải JSON object bị bỏ qua (không ném vỡ kết nối vì 1 khung lạ).
@@ -52,12 +62,22 @@ export interface SignalRMessage {
 export function parseSignalRFrames(chunk: string): {
   messages: SignalRMessage[];
   rest: string;
+  overflow: boolean;
 } {
   const parts = chunk.split(SIGNALR_RECORD_SEPARATOR);
-  const rest = parts.pop() ?? '';
+  let rest = parts.pop() ?? '';
+  let overflow = false;
+  if (rest.length > MAX_SIGNALR_FRAME_LENGTH) {
+    overflow = true;
+    rest = '';
+  }
   const messages: SignalRMessage[] = [];
   for (const part of parts) {
     if (!part.trim()) continue;
+    if (part.length > MAX_SIGNALR_FRAME_LENGTH) {
+      overflow = true;
+      continue;
+    }
     try {
       const parsed: unknown = JSON.parse(part);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
@@ -67,7 +87,36 @@ export function parseSignalRFrames(chunk: string): {
       // Khung hỏng: bỏ qua, giữ kết nối cho khung hợp lệ tiếp theo.
     }
   }
-  return { messages, rest };
+  return { messages, rest, overflow };
+}
+
+/**
+ * dot-2514: lỗi handshake SignalR Core là {error: string};
+ * khung đầu không có field error mới là thành công ({}).
+ * Trước đây error sai kiểu (object/null/rỗng) bị coi là thành
+ * công -> UI báo "Đã kết nối" giả trong khi hub đã từ chối.
+ */
+export function signalRHandshakeError(msg: SignalRMessage): string | null {
+  if (!('error' in msg)) return null;
+  return typeof msg.error === 'string' && msg.error.trim()
+    ? msg.error.trim()
+    : 'Hub thông báo từ chối kết nối';
+}
+
+/**
+ * dot-2514: close frame {type:7, allowReconnect?, error?} của
+ * SignalR Core. allowReconnect chỉ true khi đúng boolean true;
+ * trước đây component bỏ qua khung này rồi tự nối lại tối đa
+ * 12 lần kể cả khi hub cấm nối lại (hammer + trạng thái giả).
+ */
+export function signalRCloseDecision(
+  msg: SignalRMessage,
+): { allowReconnect: boolean; error: string | null } | null {
+  if (msg.type !== 7) return null;
+  return {
+    allowReconnect: msg.allowReconnect === true,
+    error: typeof msg.error === 'string' && msg.error.trim() ? msg.error.trim() : null,
+  };
 }
 
 export interface NoticeRealtimeMessage {
@@ -106,6 +155,10 @@ export function toNoticeRealtimeMessage(
       const nick = first.slice(0, firstComma).trim();
       const body = first.slice(firstComma + 1, lastComma).trim();
       const at = first.slice(lastComma + 1).trim();
+      // dot-2514: thân tin rỗng ("nick,,time"/",,") từng thành
+      // dòng trắng/"nick: (time)" giả — không có nội dung thì
+      // không phải thông báo.
+      if (!body) return null;
       return {
         target: msg.target,
         text: `${nick ? `${nick}: ` : ''}${body}${at ? ` (${at})` : ''}`,
@@ -114,9 +167,13 @@ export function toNoticeRealtimeMessage(
     case 'addNewMessageToPage':
     case 'addContosoChatMessageToPage':
     case 'broadcastMessage': {
+      // dot-2514: method hub gốc luôn SendAsync(target, name,
+      // message); thiếu/sai kiểu/trắng message từng lấy name
+      // làm nội dung giả. Name sai kiểu thì bỏ name, giữ tin.
       const second = typeof args[1] === 'string' ? args[1] : '';
-      const text = second ? `${first ? `${first}: ` : ''}${second}` : first;
-      return text.trim() ? { target: msg.target, text } : null;
+      if (!second.trim()) return null;
+      const name = first.trim();
+      return { target: msg.target, text: name ? `${name}: ${second}` : second };
     }
     case 'addChatMessage':
       return first.trim() ? { target: msg.target, text: first } : null;
@@ -140,18 +197,68 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
     throw new Error('Phản hồi negotiate SignalR thiếu connectionToken');
   }
   const transports = obj.availableTransports;
+  // dot-2514: JSON protocol cần transferFormat Text; WebSockets
+  // chỉ Binary từng qua kiểm tra rồi handshake hỏng phía browser.
   const hasWebSockets =
     Array.isArray(transports) &&
-    transports.some(
-      (t) =>
-        !!t &&
-        typeof t === 'object' &&
-        (t as Record<string, unknown>).transport === 'WebSockets',
-    );
+    transports.some((t) => {
+      if (!t || typeof t !== 'object') return false;
+      const transport = t as Record<string, unknown>;
+      return (
+        transport.transport === 'WebSockets' &&
+        Array.isArray(transport.transferFormats) &&
+        transport.transferFormats.includes('Text')
+      );
+    });
   if (!hasWebSockets) {
     throw new Error('Hub SignalR không hỗ trợ WebSockets');
   }
-  return { connectionToken: token };
+  return { connectionToken: token.trim() };
+}
+
+export interface NoticeNegotiateState {
+  hubUrl: string;
+  connectionToken: string;
+  user: string;
+  orgId: string;
+  appId: string;
+}
+
+/**
+ * dot-2514 (A081/A114): chốt response BFF POST /api/thong-bao
+ * phía client fail-closed. Trước đây NoticeRealtime cast rồi
+ * kiểm truthy: hubUrl/token/user/org/app non-string hoặc trắng
+ * vẫn qua — new URL ném trong vòng retry, hoặc khóa hub
+ * orgid|user trắng không khớp FindUser mà UI báo đã kết nối.
+ * hubUrl phải http(s) không chứa credential nhúng.
+ */
+export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState | null {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
+  const obj = json as Record<string, unknown>;
+  if (obj.ok !== true) return null;
+  const fields = ['hubUrl', 'connectionToken', 'user', 'orgId', 'appId'] as const;
+  const values: Record<(typeof fields)[number], string> = {
+    hubUrl: '',
+    connectionToken: '',
+    user: '',
+    orgId: '',
+    appId: '',
+  };
+  for (const field of fields) {
+    const value = obj[field];
+    if (typeof value !== 'string' || !value.trim()) return null;
+    values[field] = value.trim();
+  }
+  let url: URL;
+  try {
+    url = new URL(values.hubUrl);
+  } catch {
+    return null;
+  }
+  if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.username || url.password) {
+    return null;
+  }
+  return values;
 }
 
 /** URL WebSocket tới hub: http->ws, https->wss, kèm id + qs gốc. */
@@ -160,11 +267,23 @@ export function buildHubWebSocketUrl(
   connectionToken: string,
   identity: { user: string; orgId: string; appId: string },
 ): string {
+  // dot-2514: protocol lạ từng bị ép lặng thành ws:, token/
+  // identity trắng tạo khóa hub không khớp đích gửi.
   const url = new URL(hubHttpUrl);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('Địa chỉ hub thông báo không hợp lệ');
+  }
+  const token = connectionToken.trim();
+  const user = identity.user.trim();
+  const orgId = identity.orgId.trim();
+  const appId = identity.appId.trim();
+  if (!token || !user || !orgId || !appId) {
+    throw new Error('Thiếu thông tin kết nối hub thông báo');
+  }
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-  url.searchParams.set('id', connectionToken);
-  url.searchParams.set('user', identity.user);
-  url.searchParams.set('orgid', identity.orgId);
-  url.searchParams.set('appid', identity.appId);
+  url.searchParams.set('id', token);
+  url.searchParams.set('user', user);
+  url.searchParams.set('orgid', orgId);
+  url.searchParams.set('appid', appId);
   return url.toString();
 }

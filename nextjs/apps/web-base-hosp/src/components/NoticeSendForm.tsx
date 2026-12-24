@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { noticeSendSuccessText } from '@/lib/notice-send';
 import { parseNoticeSendAck } from '@/lib/notice-client';
 
@@ -16,9 +16,15 @@ export function NoticeSendForm() {
   const [user, setUser] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  // dot-2514: guard đồng bộ chống gửi trùng — state busy chưa
+  // render kịp khi double-click nên nút disabled chưa chặn được
+  // POST thứ hai (thông báo đẩy trùng tới người nhận).
+  const busyRef = useRef(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function submit() {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setResult(null);
     try {
@@ -57,6 +63,7 @@ export function NoticeSendForm() {
     } catch (e) {
       setResult({ ok: false, text: friendlyErrorMessage(e, 'Gửi thất bại') });
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -82,6 +89,7 @@ export function NoticeSendForm() {
           Nội dung thông báo
           <textarea
             rows={5}
+            maxLength={8000}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Nội dung thông báo"
