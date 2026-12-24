@@ -206,9 +206,10 @@ describe('dot2410 wiring trang + allowlist', () => {
 
   it('nhãn field khu bệnh đúng form gốc (kzr/kfzlsz)', () => {
     const page = readApp('src/app/thanh-toan/khu-phong/page.tsx');
-    expect(page).toContain("{ name: 'kzr_gh', label: 'Mã trưởng khoa' }");
+    // dot-2453: nhãn đúng nguyên văn Form gốc (không tiền tố Mã).
+    expect(page).toContain("{ name: 'kzr_gh', label: 'Trưởng khoa' }");
     expect(page).toContain(
-      "{ name: 'kfzlsz_gh', label: 'Mã trưởng kỹ thuật viên phục hồi chức năng' }",
+      "{ name: 'kfzlsz_gh', label: 'Trưởng kỹ thuật viên phục hồi chức năng' }",
     );
     expect(page).not.toContain('Mã khoa trưởng');
   });

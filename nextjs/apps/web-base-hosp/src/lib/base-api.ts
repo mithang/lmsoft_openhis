@@ -530,6 +530,22 @@ export const WardFormSchema = z
   })
   .passthrough();
 
+// dot-2453 (review 52, A501): Ward_Selectzccx trả List<Getcz>
+// (SysWardRepo.Selectzccx: Sys_Staff zt='1' theo zc zrys/hsz/
+// zlsz của xz=1/2/3, CASE nhãn chức danh) cho floating selector
+// Trưởng khoa/Y tá trưởng/Trưởng KTV PHCN — record lỏng cũ cho
+// {}/{gh:5} qua như options thật rồi client ward-head-select
+// strict mới chặn; nay typed fail-closed tại BFF, string giữ
+// nullable bảo thủ (Name/gh DB có thể null, CASE null khi zc
+// lệch), passthrough field lạ, [] thật giữ nguyên.
+export const WardHeadRowSchema = z
+  .object({
+    gh: nullableStr,
+    Name: nullableStr,
+    zc: nullableStr,
+  })
+  .passthrough();
+
 export const SysWardRoomFormSchema = z
   .object({
     bfId: entityInt,
@@ -1649,6 +1665,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // đã typed dot-2365, AllowEdit không phải property entity
   // (formatter gốc suy từ OrganizeId) nên passthrough.
   SysTCMSyndrome_GetGridJson: SysTCMSyndromeFormSchema,
+  // dot-2453 (review 52, A500): lưới khu bệnh trả Paged
+  // (List<SysWardEntity>, lọc OrganizeId org phiên, tìm
+  // bqCode/bqmc/py, JOIN Sys_Staff.Name vào kzr_gh/hsz_gh/
+  // kfzlsz_gh) — cùng spec entity form 'row' đã typed dot-2366.
+  Ward_GetGridJson: WardFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
@@ -1672,6 +1693,10 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // Node typed ở trên.
   ItemsType_GetTreeSelectJson: ItemsTypeTreeNodeSchema,
   ItemsType_GetTreeJson: ItemsTypeTreeJsonNodeSchema,
+  // dot-2453 (review 52, A501): select nhân viên phụ trách khu
+  // bệnh trả List<Getcz> mảng trần — spec WardHeadRow typed ở
+  // trên (gh/Name/zc).
+  Ward_Selectzccx: WardHeadRowSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(
