@@ -49,13 +49,16 @@ describe('normalizeVisitNum — VisitNumBO gốc', () => {
     expect(d.months.every((m) => m.outpatient === 0 && m.inpatient === 0)).toBe(true);
   });
 
-  it('nhận cả camelCase, list thừa hơn 12 bị cắt', () => {
-    const d = normalizeVisitNum({
-      outpatientList: Array.from({ length: 14 }, () => ({ num: 2 })),
-      inpatientList: [],
-    });
+  it('nhận cả camelCase; list thừa hơn 12 throw (dot-2458: SQL gốc đúng 12 dòng, cắt lặng làm sai tổng)', () => {
+    const d = normalizeVisitNum({ outpatientList: [{ num: 2 }], inpatientList: [] });
     expect(d.months).toHaveLength(12);
-    expect(d.outpatientTotal).toBe(24);
+    expect(d.outpatientTotal).toBe(2);
+    expect(() =>
+      normalizeVisitNum({
+        outpatientList: Array.from({ length: 14 }, () => ({ num: 2 })),
+        inpatientList: [],
+      }),
+    ).toThrow();
   });
 });
 

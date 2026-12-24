@@ -33,30 +33,55 @@ export interface VisitNumData {
   hasData: boolean;
 }
 
-function numOf(v: unknown): number {
-  // dot-2099: num gốc int|null — chuỗi '0x10'/'1e2' qua Number()
-  // trần thành số người khám giả trên biểu đồ/tổng; chỉ nguyên
-  // thập phân thuần (số JSON hữu hạn giữ trunc như cũ).
-  if (typeof v === 'number') return Number.isFinite(v) ? Math.trunc(v) : 0;
-  if (typeof v === 'string' && /^[+-]?\d+$/.test(v.trim())) {
-    const n = Number(v.trim());
-    return Number.isSafeInteger(n) ? n : 0;
-  }
-  return 0;
+// dot-2458 (review54 Home A079, mau typed fail-closed dot-2194/2221):
+// spec .NET chung minh payload lech dang bat kha thi hop le —
+// VisitNumBO {List<OutpatientVisitNumVO> OutpatientList,
+// List<InpatientVisitNumVO> InpatientList}, VO chi co int? num;
+// CommonDmnService.GetVisitNum SQL f_split dung 12 thang nam hien
+// tai, isnull(num1,0) (count >= 0), FindList().ToList() khong null;
+// BO null duy nhat la nhanh root o HomeController/Home_GetVisitNum.
+// Truoc day normalize nuot moi lech spec thanh so 0 gia: raw mang ->
+// hasData true 12 thang 0, raw chuoi/so -> hasData false gia root,
+// list thieu/null/chuoi -> dem 0, >12 cat lang (tong doughnut goc
+// cong ca list), item so tran/chuoi num/le/am/bool -> so gia tren
+// bieu do. Nay lech spec throw tuong minh (route 502 / trang alert
+// loi that); giu dung hanh vi goc: BO null -> hasData false dem 0,
+// list ngan hon 12 dem 0 (Default.cshtml while length<12), num
+// null (int?) -> 0. Alias camel chi dung khi Pascal vang mat han —
+// Pascal co mat ma hong khong lui camel tot de che loi upstream.
+function numOf(v: unknown, label: string): number {
+  if (v === null) return 0;
+  if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 2147483647) return v;
+  throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${label} phải là số nguyên không âm hoặc null`);
 }
 
 function listOf(raw: Record<string, unknown>, pascal: string, camel: string): number[] {
-  const list = raw[pascal] ?? raw[camel];
-  if (!Array.isArray(list)) return [];
-  return list.map((item) =>
-    item && typeof item === 'object' ? numOf((item as Record<string, unknown>).num) : numOf(item),
-  );
+  const list = pascal in raw ? raw[pascal] : raw[camel];
+  if (!Array.isArray(list) || list.length > 12) {
+    throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${pascal} phải là mảng tối đa 12 tháng`);
+  }
+  return list.map((item, i) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || !('num' in item)) {
+      throw new Error(`Dữ liệu số lượng người khám không hợp lệ: ${pascal}[${i}] phải là đối tượng có num`);
+    }
+    return numOf((item as Record<string, unknown>).num, `${pascal}[${i}].num`);
+  });
 }
 
-/** Chuẩn hóa VisitNumBO -> đúng 12 tháng, đệm 0 tháng thiếu (như gốc). */
+/** Chuẩn hóa VisitNumBO -> đúng 12 tháng, đệm 0 tháng thiếu (như gốc); lệch spec throw. */
 export function normalizeVisitNum(raw: unknown): VisitNumData {
-  const hasData = raw != null && typeof raw === 'object';
-  const obj = hasData ? (raw as Record<string, unknown>) : {};
+  if (raw === null) {
+    const months: VisitNumMonth[] = Array.from({ length: 12 }, (_, i) => ({
+      month: i + 1,
+      outpatient: 0,
+      inpatient: 0,
+    }));
+    return { months, outpatientTotal: 0, inpatientTotal: 0, hasData: false };
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Dữ liệu số lượng người khám không hợp lệ: VisitNumBO phải là đối tượng hoặc null');
+  }
+  const obj = raw as Record<string, unknown>;
   const outpatient = listOf(obj, 'OutpatientList', 'outpatientList');
   const inpatient = listOf(obj, 'InpatientList', 'inpatientList');
   const months: VisitNumMonth[] = Array.from({ length: 12 }, (_, i) => ({
@@ -68,7 +93,7 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
     months,
     outpatientTotal: months.reduce((s, m) => s + m.outpatient, 0),
     inpatientTotal: months.reduce((s, m) => s + m.inpatient, 0),
-    hasData,
+    hasData: true,
   };
 }
 

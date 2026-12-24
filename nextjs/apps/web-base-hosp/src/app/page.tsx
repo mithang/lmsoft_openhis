@@ -131,6 +131,38 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </div>
       ) : null}
 
+      {/* dot-2458 (review54 A077 Default): Menu nhanh 5 the goc
+          Default.cshtml (nhan + mau nen nguyen van) truoc day thieu
+          han o trang chu Next. Dich goc la trang ghi no/hoan phi
+          (OutpatientAccounting/OutpatientRefund/BookkeepInHos/
+          InpatientRefund) chua co trang tuong ung trong cong Base
+          HOSP Next — hien the + ghi ro chua mo, KHONG link/nut gia. */}
+      <section aria-label="Menu nhanh" className="mt-6" data-testid="home-quick-menu">
+        <h2 className="text-lg font-semibold text-slate-900">Menu nhanh</h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {[
+            { label: 'Ghi nợ ngoại trú', color: '#fc8675' },
+            { label: 'Hoàn phí ngoại trú', color: '#6bafbd' },
+            { label: 'Ghi nợ nội trú', color: '#f3ce85' },
+            { label: 'Thực hiện ghi nợ nội trú', color: '#949fb1' },
+            { label: 'Hoàn phí nội trú', color: '#65cea7' },
+          ].map((tile) => (
+            <div
+              key={tile.label}
+              className="min-h-[105px] rounded-md p-4 text-white"
+              style={{ backgroundColor: tile.color }}
+            >
+              <h3 className="text-base font-semibold leading-snug">{tile.label}</h3>
+              <p className="mt-2 text-xs">Chưa mở trong cổng này</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-slate-600">
+          Năm mục trên đúng menu nhanh của bản gốc; trang ghi nợ/hoàn phí tương ứng chưa có trong cổng
+          Base HOSP mới nên chưa gắn liên kết — thực hiện ở bản gốc/cổng thanh toán.
+        </p>
+      </section>
+
       <section aria-label="Biểu đồ số lượng người khám" className="mt-6">
         <h2 className="text-lg font-semibold text-slate-900">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
         <VisitNumChart

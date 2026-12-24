@@ -68,6 +68,17 @@ export function OrgsClient() {
         </label>
       </div>
 
+      {/* dot-2458 (review54 A083): ghi chu theo du lieu that thay
+          cau ghi cung "1 co so/khong ma" cua probe dot-124 tren
+          trang — upstream tra them co so/co ma thi cau cu noi sai.
+          Chuyen co so (Home/SwithOrg) van BLOCKED-NO-API o moi
+          truong hop: khong nut chon gia nhu UserOrgChoose goc. */}
+      <p className="mb-2 text-sm text-slate-600" data-testid="orgs-switch-note">
+        {orgs.some((o) => !o.organizeId)
+          ? 'Lưu ý: có cơ sở hệ thống không trả mã cơ sở (mã trống hiện —), nên chưa chọn/chuyển cơ sở thật được tại đây — việc chuyển cơ sở vẫn thực hiện ở bản gốc. Tên cơ sở nguyên văn từ API.'
+          : 'Lưu ý: chọn/chuyển cơ sở chưa mở tại đây (hệ thống gốc chưa có API chuyển cơ sở cho cổng này) — việc chuyển cơ sở vẫn thực hiện ở bản gốc. Tên cơ sở nguyên văn từ API.'}
+      </p>
+
       <p className="mb-2 text-sm text-slate-600" data-testid="orgs-count">
         Tổng số: {filtered.length} / {orgs.length} cơ sở
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
@@ -104,7 +115,7 @@ export function OrgsClient() {
             },
           ]}
           rows={filtered}
-          getRowKey={(r: Org) => r.organizeId || r.name}
+          getRowKey={(r: Org, i: number) => `${r.organizeId || r.name || 'org'}-${i}`}
           emptyTitle="Không tìm thấy cơ sở nào"
           emptyDescription="Thử từ khóa khác hoặc xóa bộ lọc tìm kiếm."
         />

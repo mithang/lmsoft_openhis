@@ -12,8 +12,8 @@ export const dynamic = 'force-dynamic';
  * His.NextJS → API.Manage (probe-gate dot-124: code 10000, 1 dòng).
  *
  * GIỚI HẠN TRUNG THỰC:
- * - Upstream hiện chỉ trả 1 cơ sở demo và OrganizeId=null (không trả
- *   mã) nên KHÔNG chọn/chuyển cơ sở thật được ở trang này — chuyển cơ
+ * - Probe dot-124 upstream trả 1 cơ sở demo, OrganizeId=null; ghi
+ *   chú hiển thị nay theo dữ liệu thật (OrgsClient). Chuyển cơ
  *   sở (Home/SwithOrg, cần session OperatorModel đầy đủ theo cơ sở
  *   đích) vẫn BLOCKED-NO-API, giữ ở bản .NET. Không nút chọn giả.
  * - Chỉ đọc — thêm/sửa cơ sở là ghi, chờ quyết #1.
@@ -32,11 +32,8 @@ export default async function ChooseOrgPage() {
       <p className="mt-1 text-sm text-slate-600">
         Danh sách cơ sở y tế trong hệ thống — dữ liệu thật từ hệ thống gốc, chỉ đọc.
       </p>
-      <p className="mt-1 text-sm text-slate-600">
-        Lưu ý: hệ thống hiện chỉ trả 1 cơ sở và không trả mã cơ sở (mã cơ sở trống), nên chưa chọn/chuyển
-        cơ sở thật được tại đây — việc chuyển cơ sở vẫn thực hiện ở bản gốc. Tên cơ sở
-        nguyên văn từ API.
-      </p>
+      {/* dot-2458: bo cau ghi cung so co so/ma cua probe dot-124;
+          ghi chu chon/chuyen co so nam o OrgsClient theo du lieu that. */}
       <p className="mt-1 text-sm text-slate-600">
         Thêm/sửa/xóa cơ sở tại{' '}
         <a href="/to-chuc" className="font-medium text-blue-700 underline">
