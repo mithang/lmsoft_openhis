@@ -247,8 +247,17 @@ export const COMMON_LIBRARY_OPTIONS_ACTIONS = new Set([
  * như nguồn DDL gốc, chặt hơn gốc vốn tin param OrganizeId);
  * marker luôn bị bỏ khỏi payload, action khác kèm marker vẫn org
  * phiên, ghi quan hệ nhân viên không đổi phạm vi.
+ * dot-2521 (review74 A211): Staff_GetFormPicture orgId gốc =
+ * data.OrganizeId của nhân viên (có thể cơ sở con) nên cùng cơ
+ * chế đọc scope này; validator validateStaffCheckRead chỉ giữ
+ * marker khi khớp orgId, dispatch kiểm cây con rồi đổi
+ * envelope cho API lọc đúng OrganizeId chữ ký. Chỉ đọc ảnh,
+ * upload A208 vẫn BLOCKED.
  */
-export const ORG_SCOPE_READ_ACTIONS = new Set(['Staff_GetGridJson']);
+export const ORG_SCOPE_READ_ACTIONS = new Set([
+  'Staff_GetGridJson',
+  'Staff_GetFormPicture',
+]);
 
 /** Id các node cây con hợp lệ; payload lệch dạng -> null (fail-closed). */
 export function childOrgIdsFromRows(data: unknown): Set<string> | null {

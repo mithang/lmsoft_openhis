@@ -15,6 +15,7 @@ import {
   type StaffOption,
   type StaffRelationsFetch,
 } from './staff-relations';
+import { StaffSignaturePreview } from './StaffSignaturePreview';
 
 /**
  * dot-2402 (A205/A206/A209/A214/A218/A219/A220/A221): 3 nút gốc
@@ -419,6 +420,13 @@ export function StaffRelationsClient() {
 
       {staff ? (
         <>
+          {/* dot-2521 A211: xem trước chữ ký hiện có chỉ-đọc như
+              dzqmImage form gốc, orgId = cơ sở DDL đã chọn. */}
+          <StaffSignaturePreview
+            key={`picture-${staff.id}-${organizeId}`}
+            staff={staff}
+            organizeId={organizeId}
+          />
           <RelationSection key={`duty-${staff.id}`} kind="duty" staff={staff} />
           <RelationSection key={`ward-${staff.id}`} kind="ward" staff={staff} />
           <RelationSection
