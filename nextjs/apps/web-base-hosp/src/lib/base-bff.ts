@@ -630,6 +630,14 @@ async function dispatch(
     // nhánh tạo/sửa. Ép required + ksCode/bz/px/zt/khóa server.
     if (action === 'SysWardRoom_SubmitForm') {
       const invalid = validateSysWardRoomSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     // dot-2453 (review 52, Ward A500/A501): form gốc bắt buộc
     // Tên + Mã + Mã đầu chữ nhưng API không Require (repo chỉ
     // chặn trùng bqCode + dừng khu khi còn bệnh nhân) — gọi
@@ -639,6 +647,14 @@ async function dispatch(
     // zt/khóa phía server.
     if (action === 'Ward_SubmitForm') {
       const invalid = validateWardSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     // dot-2454 (review 52, SysGlobalConfig A458/A459): form gốc
     // bắt buộc Tên + Mã + Giá trị nhưng API không Require (repo
     // chỉ chặn trùng Code) — gọi thẳng /api/base tạo
