@@ -27,6 +27,20 @@ import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
  * làm mất `?next=` ở `req.nextUrl` của route handler nên mang đích theo bằng
  * header request `x-adopt-next` (route adopt đọc làm dự phòng — xem
  * adoptTargetFromRequest).
+ *
+ * dot-2519 (X-05, đóng residual dot-2416/2418): /api/* thiếu cookie BFF
+ * nhưng CÓ cookie SSO -> cho qua tới route thay vì 401 ngay, để guard
+ * lớp 2 getOrAdoptSession validate phiên SSO thật và adopt/mint cookie
+ * BFF mới (cookie BFF bị browser xóa sau 30 phút idle hoặc BFF restart
+ * mất store in-memory mà SSO còn sống thì không còn 401 oan). Thiếu cả
+ * hai cookie -> 401 như cũ. Middleware chỉ kiểm HIỆN DIỆN cookie (edge
+ * không đọc được store/Redis) nên cho qua theo cookie SSO không yếu hơn
+ * cookie BFF giả hiện nay — lớp 2 mới là nơi validate, SSO chết/giả vẫn
+ * 401 trần ở route, không mint, không upstream. Audit dot-2519: mọi
+ * /api route ngoài /api/auth/* + /api/health đều có guard lớp 2
+ * (base dispatch, 19 route dot-2418, 11 route dot-2519, auth/session,
+ * return-sso-home). Vẫn KHÔNG refresh Set-Cookie ở middleware (refresh
+ * mù gia hạn cookie chết/giả, dot-2390).
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -41,6 +55,9 @@ export function middleware(req: NextRequest) {
   }
   if (!req.cookies.get(SESSION_COOKIE)?.value) {
     if (pathname.startsWith('/api/')) {
+      // dot-2519: có cookie SSO thì để guard lớp 2 của route adopt/401;
+      // thiếu cả hai mới 401 ngay tại middleware như cũ.
+      if (req.cookies.get(SSO_COOKIE)?.value) return NextResponse.next();
       return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
     }
     if (req.cookies.get(SSO_COOKIE)?.value) {

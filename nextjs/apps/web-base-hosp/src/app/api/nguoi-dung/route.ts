@@ -3,11 +3,11 @@ import { z } from 'zod';
 import { intParamOf } from '@/lib/int-param';
 import {
   fetchSysUserPage,
-  getUsersOperator,
   usersError,
   usersOk,
   usersUnauthorized,
 } from '@/lib/users';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /**
  * GET /api/nguoi-dung — bảng người dùng chỉ-đọc (BaseAPI GetSysUserPage).
@@ -37,8 +37,12 @@ const QuerySchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const operator = getUsersOperator(req);
-  if (!operator) return usersUnauthorized();
+  // dot-2519 (X-05): guard adopt/sliding như dot-2416/2418 — BFF hết
+  // hạn/mất cookie + SSO còn sống thì mint session mới, SSO chết/thiếu
+  // 401 trần; mọi response sau guard bọc applySessionCookie (refresh).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) return usersUnauthorized();
+  const operator = resolution.operator;
   // dot-2089: z.coerce.number nhận offset=0x10/limit=1e2/offset= (rỗng->0)
   // thành phân trang giả (mẫu sett dot-1683) — hỏng -> NaN -> 400.
   const rawQuery: Record<string, unknown> = Object.fromEntries(req.nextUrl.searchParams.entries());
@@ -47,10 +51,10 @@ export async function GET(req: NextRequest) {
   }
   const parsed = QuerySchema.safeParse(rawQuery);
   if (!parsed.success) {
-    return NextResponse.json(
+    return applySessionCookie(req, resolution, NextResponse.json(
       { ok: false, error: 'Tham số truy vấn không hợp lệ', kind: 'VALIDATION' },
       { status: 400 },
-    );
+    ));
   }
   const q = parsed.data;
   try {
@@ -62,8 +66,8 @@ export async function GET(req: NextRequest) {
       keyword: q.keyword || undefined,
       departmentCode: q.departmentCode || undefined,
     });
-    return usersOk(page.rows, page.total, { departmentFiltered: page.departmentFiltered });
+    return applySessionCookie(req, resolution, usersOk(page.rows, page.total, { departmentFiltered: page.departmentFiltered }));
   } catch (e) {
-    return usersError(e, 'danh sách người dùng');
+    return applySessionCookie(req, resolution, usersError(e, 'danh sách người dùng'));
   }
 }

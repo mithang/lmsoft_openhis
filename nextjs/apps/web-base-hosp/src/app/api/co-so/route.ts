@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
-import { catalogError, catalogOk, catalogUnauthorized, getCatalogOperator } from '@/lib/catalog';
+import { catalogError, catalogOk, catalogUnauthorized } from '@/lib/catalog';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { getOrgList } from '@/lib/manage-api';
 import { normalizeOrg } from '@/lib/orgs';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
@@ -14,14 +15,18 @@ import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
  * được qua endpoint này (SwithOrg vẫn BLOCKED-NO-API).
  */
 export async function GET(req: NextRequest) {
-  const operator = getCatalogOperator(req);
-  if (!operator) return catalogUnauthorized();
+  // dot-2519 (X-05): guard adopt/sliding như dot-2416/2418 — BFF hết
+  // hạn/mất cookie + SSO còn sống thì mint session mới, SSO chết/thiếu
+  // 401 trần; mọi response sau guard bọc applySessionCookie (refresh).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) return catalogUnauthorized();
+  const operator = resolution.operator;
   try {
     const organizeId = sessionOrganizeId(operator);
-    if (!organizeId) return organizeIdMissingResponse();
+    if (!organizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
     const rows = await getOrgList(organizeId);
-    return catalogOk(rows.map(normalizeOrg), 'SysOrg/GetOrgList');
+    return applySessionCookie(req, resolution, catalogOk(rows.map(normalizeOrg), 'SysOrg/GetOrgList'));
   } catch (e) {
-    return catalogError(e, 'danh sách cơ sở y tế');
+    return applySessionCookie(req, resolution, catalogError(e, 'danh sách cơ sở y tế'));
   }
 }

@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   catalogUnauthorized,
   fetchSysItems,
-  getCatalogOperator,
 } from '@/lib/catalog';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import {
   filterGroups,
   findGroup,
@@ -29,27 +29,31 @@ import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
  * từ session; thiếu org -> 403 NO_ORGANIZE fail-closed (dot-2405 D3).
  */
 export async function GET(req: NextRequest) {
-  const operator = getCatalogOperator(req);
-  if (!operator) return catalogUnauthorized();
+  // dot-2519 (X-05): guard adopt/sliding như dot-2416/2418 — BFF hết
+  // hạn/mất cookie + SSO còn sống thì mint session mới, SSO chết/thiếu
+  // 401 trần; mọi response sau guard bọc applySessionCookie (refresh).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) return catalogUnauthorized();
+  const operator = resolution.operator;
   let query;
   try {
     query = parseDictionaryQuery(req.nextUrl.searchParams);
   } catch (e) {
-    return NextResponse.json(
+    return applySessionCookie(req, resolution, NextResponse.json(
       { ok: false, error: friendlyErrorMessage(e, 'Tham số không hợp lệ'), kind: 'BAD_REQUEST' },
       { status: 400 },
-    );
+    ));
   }
   try {
     const organizeId = sessionOrganizeId(operator, 'organize');
-    if (!organizeId) return organizeIdMissingResponse();
+    if (!organizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
     const groups = normalizeGroups(await fetchSysItems(organizeId));
     const totals = summarizeGroups(groups);
     if (query.type) {
       const group = findGroup(groups, query.type);
       const items = group?.items ?? [];
       const page = paginateRows(items, query.page, query.pageSize);
-      return NextResponse.json({
+      return applySessionCookie(req, resolution, NextResponse.json({
         ok: true,
         found: Boolean(group),
         type: query.type,
@@ -62,11 +66,11 @@ export async function GET(req: NextRequest) {
         typeCount: totals.typeCount,
         itemCount: totals.itemCount,
         source: { endpoint: 'GetItemDetailsList' },
-      });
+      }));
     }
     const filtered = filterGroups(groups, query.keyword);
     const page = paginateRows(groupSummaries(filtered), query.page, query.pageSize);
-    return NextResponse.json({
+    return applySessionCookie(req, resolution, NextResponse.json({
       ok: true,
       data: page.data,
       total: page.total,
@@ -77,9 +81,9 @@ export async function GET(req: NextRequest) {
       typeCount: totals.typeCount,
       itemCount: totals.itemCount,
       source: { endpoint: 'GetItemDetailsList' },
-    });
+    }));
   } catch (e) {
-    return NextResponse.json(
+    return applySessionCookie(req, resolution, NextResponse.json(
       {
         ok: false,
         error: 'Không tải được từ điển dùng chung',
@@ -87,6 +91,6 @@ export async function GET(req: NextRequest) {
         detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
       { status: 502 },
-    );
+    ));
   }
 }

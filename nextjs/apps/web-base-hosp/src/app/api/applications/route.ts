@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { AuthAppRowSchema } from '@/lib/baseapi';
-import { catalogError, catalogOk, catalogUnauthorized, fetchCatalog, getCatalogOperator } from '@/lib/catalog';
+import { catalogError, catalogOk, catalogUnauthorized, fetchCatalog } from '@/lib/catalog';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { normalizeRegApp } from '@/lib/reg-apps';
 
 /**
@@ -13,8 +14,12 @@ import { normalizeRegApp } from '@/lib/reg-apps';
  * không trả token ra browser. Endpoint chỉ trả ứng dụng zt=1, không có zt.
  */
 export async function GET(req: NextRequest) {
-  const operator = getCatalogOperator(req);
-  if (!operator) return catalogUnauthorized();
+  // dot-2519 (X-05): guard adopt/sliding như dot-2416/2418 — BFF hết
+  // hạn/mất cookie + SSO còn sống thì mint session mới, SSO chết/thiếu
+  // 401 trần; mọi response sau guard bọc applySessionCookie (refresh).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) return catalogUnauthorized();
+  const operator = resolution.operator;
   try {
     // dot-2351: schema typed AuthAppVO 6/6 (baseapi.ts) thay
     // object-rỗng passthrough — dòng {}/thiếu danh tính fail
@@ -25,8 +30,8 @@ export async function GET(req: NextRequest) {
       { path: 'api/system/GetRegAppList', name: 'GetRegAppList', withOrganizeId: true },
       AuthAppRowSchema,
     );
-    return catalogOk(rows.map(normalizeRegApp), 'GetRegAppList');
+    return applySessionCookie(req, resolution, catalogOk(rows.map(normalizeRegApp), 'GetRegAppList'));
   } catch (e) {
-    return catalogError(e, 'danh sách ứng dụng hệ thống');
+    return applySessionCookie(req, resolution, catalogError(e, 'danh sách ứng dụng hệ thống'));
   }
 }
