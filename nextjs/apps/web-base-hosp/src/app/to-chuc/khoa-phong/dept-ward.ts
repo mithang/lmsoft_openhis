@@ -56,16 +56,36 @@ function identityText(v: unknown): string {
   return '';
 }
 
-/** checkstate gốc là int Count: chỉ số nguyên >=0 / chuỗi nguyên mới hợp lệ. */
+/** checkstate gốc là int Count: dot-2511 typed read chỉ số nguyên >=0. */
 function checkstateCount(v: unknown): number | null {
   if (typeof v === 'number') {
     return Number.isInteger(v) && v >= 0 ? v : null;
   }
-  if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
-    return Number(v.trim());
-  }
   return null;
 }
+
+/**
+ * dot-2511 review71 slice2: field Node gốc (BaseController.Node)
+ * — field lạ/audit trong row là lệch runtime thật, cờ cây nếu có
+ * phải đúng cố định gốc (parentId/img/Ex1/Code/Ex3=null,
+ * isexpand/complete/showcheck=true, hasChildren=false); fixture
+ * cũ thiếu img/Ex1/Code/Ex3 vẫn qua, BFF typed strict đủ 12.
+ */
+const WARD_NODE_KEYS = new Set([
+  'id',
+  'text',
+  'value',
+  'parentId',
+  'isexpand',
+  'complete',
+  'showcheck',
+  'checkstate',
+  'hasChildren',
+  'img',
+  'Ex1',
+  'Code',
+  'Ex3',
+]);
 
 /**
  * Rows GetWardInfo -> option checkbox + tập đang liên kết.
@@ -86,15 +106,33 @@ export function wardSelectionFromRows(data: unknown): DeptWardSelection {
       throw new Error(MALFORMED);
     }
     const r = row as Record<string, unknown>;
-    const code = identityText(r.id);
-    const name = identityText(r.text);
+    if (Object.keys(r).some((k) => !WARD_NODE_KEYS.has(k))) {
+      throw new Error(MALFORMED);
+    }
+    // dot-2511: id/text/value gốc đều chuỗi (bqCode/bqmc/bqCode),
+    // số/null ép chuỗi lặng lẽ trước đây che lệch runtime.
+    const code = typeof r.id === 'string' ? r.id.trim() : '';
+    const name = typeof r.text === 'string' ? r.text.trim() : '';
     const count = checkstateCount(r.checkstate);
     // dot-2478: mã chứa dấu phẩy sẽ vỡ csv wardList gốc thành 2 mã
     // lạ khi lưu (String(getCheckedNodes())) — fail-closed.
     if (!code || code.includes(',') || !name || count === null) {
       throw new Error(MALFORMED);
     }
-    if (r.value !== undefined && r.value !== null && identityText(r.value) !== code) {
+    if (
+      r.value !== undefined &&
+      r.value !== null &&
+      (typeof r.value !== 'string' || r.value.trim() !== code)
+    ) {
+      throw new Error(MALFORMED);
+    }
+    for (const key of ['parentId', 'img', 'Ex1', 'Code', 'Ex3'] as const) {
+      if (r[key] !== undefined && r[key] !== null) throw new Error(MALFORMED);
+    }
+    for (const key of ['isexpand', 'complete', 'showcheck'] as const) {
+      if (r[key] !== undefined && r[key] !== true) throw new Error(MALFORMED);
+    }
+    if (r.hasChildren !== undefined && r.hasChildren !== false) {
       throw new Error(MALFORMED);
     }
     if (count > 0) checked.add(code);

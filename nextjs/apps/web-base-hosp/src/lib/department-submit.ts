@@ -207,37 +207,71 @@ function normalizeWardList(value: unknown): string | null {
   return out.join(',');
 }
 
+/**
+ * dot-2511 review71 slice2 (A060/A062): khóa alias + cắt audit.
+ * API Key/P/ExtraToken không phân biệt hoa thường và lấy khóa đầu
+ * tiên khớp nên KeyValue/id trắng/null cạnh keyValue thật, hay
+ * WardList trùng khác hoa/thường, đều mơ hồ theo thứ tự JSON;
+ * field lạ/audit (OrganizeId/CreatorCode/entity/zt/keyword) trước
+ * đây lên thẳng upstream dù gốc chỉ gửi keyValue + wardList.
+ * Nay mọi alias khóa có mặt phải chuỗi không trắng và nhất quán,
+ * wardList đúng 1 khóa, payload chỉ còn {keyValue, wardList}
+ * chuẩn hóa. Đọc GetWardInfo (A058) cùng luật: gốc treeview gửi
+ * departmentId=keyValue, API Key(departmentId,keyValue) thiếu
+ * khoa trả [] giả như tổ chức chưa có khu — ép khoa tường minh,
+ * alias nhất quán, chỉ giữ {departmentId}.
+ */
+function wardAliasKey(
+  payload: Record<string, unknown>,
+  aliases: readonly string[],
+): string | null | undefined {
+  let found: string | null = null;
+  for (const alias of aliases) {
+    for (const key of matchingKeys(payload, alias)) {
+      const value = payload[key];
+      if (typeof value !== 'string' || value.trim() === '') return undefined;
+      const trimmed = value.trim();
+      if (found !== null && found !== trimmed) return undefined;
+      found = trimmed;
+    }
+  }
+  return found;
+}
+
+function keepWardOnly(
+  payload: Record<string, unknown>,
+  kept: Record<string, unknown>,
+): void {
+  for (const key of Object.keys(payload)) delete payload[key];
+  Object.assign(payload, kept);
+}
+
 export function validateDepartmentWardSubmit(
   payload: Record<string, unknown>,
 ): string | null {
-  let editKey: string | null = null;
-  for (const keyName of ['keyValue', 'id'] as const) {
-    const value = payload[keyName];
-    if (value === undefined) continue;
-    if (typeof value === 'string' && value.trim() === '') continue;
-    if (typeof value !== 'string') {
-      return 'Vui lòng chọn một bản ghi';
-    }
-    const trimmed = value.trim();
-    if (editKey !== null && editKey !== trimmed) {
-      return 'Bản ghi khoa/phòng không hợp lệ';
-    }
-    payload[keyName] = trimmed;
-    editKey = trimmed;
-  }
+  const editKey = wardAliasKey(payload, ['keyvalue', 'id']);
   if (editKey === null) return 'Vui lòng chọn một bản ghi';
+  if (editKey === undefined) return 'Bản ghi khoa/phòng không hợp lệ';
 
   const keys = matchingKeys(payload, 'wardlist');
   if (keys.length === 0) return 'Vui lòng chọn khu bệnh';
-  let normalized: string | null = null;
-  for (const key of keys) {
-    const value = normalizeWardList(payload[key]);
-    if (value === null) return 'Danh sách khu bệnh không hợp lệ';
-    if (normalized !== null && normalized !== value) {
-      return 'Danh sách khu bệnh không hợp lệ';
-    }
-    normalized = value;
-    payload[key] = value;
-  }
+  if (keys.length > 1) return 'Danh sách khu bệnh không hợp lệ';
+  const wardList = normalizeWardList(payload[keys[0]]);
+  if (wardList === null) return 'Danh sách khu bệnh không hợp lệ';
+  keepWardOnly(payload, { keyValue: editKey, wardList });
+  return null;
+}
+
+export function validateDepartmentWardRead(
+  payload: Record<string, unknown>,
+): string | null {
+  const departmentId = wardAliasKey(payload, [
+    'departmentid',
+    'keyvalue',
+    'id',
+  ]);
+  if (departmentId === null) return 'Vui lòng chọn một bản ghi';
+  if (departmentId === undefined) return 'Bản ghi khoa/phòng không hợp lệ';
+  keepWardOnly(payload, { departmentId });
   return null;
 }

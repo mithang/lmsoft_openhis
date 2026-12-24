@@ -9,6 +9,7 @@ import {
 } from './module-submit';
 import {
   validateDepartmentSubmit,
+  validateDepartmentWardRead,
   validateDepartmentWardSubmit,
 } from './department-submit';
 import { validateChargeCategoryRead } from './charge-category-read';
@@ -1541,6 +1542,20 @@ async function dispatch(
     // keyValue + wardList csv ('' = xóa hết) nhưng API vắng wardList
     // = xóa toàn bộ liên kết khoa-khu + Success, lệch dạng thành
     // bqCode rác — ép tường minh phía server như Staff ward.
+    // dot-2511 review71 slice2: khóa alias keyValue/id + cắt
+    // audit/field lạ ở submit; đọc GetWardInfo thiếu khoa trả []
+    // giả + alias departmentId/keyValue ưu tiên lặng lẽ nên ép
+    // khoa tường minh nhất quán, chỉ giữ departmentId.
+    if (action === 'Department_GetWardInfo') {
+      const invalid = validateDepartmentWardRead(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'Department_UpdateDeptWard') {
       const invalid = validateDepartmentWardSubmit(payload);
       if (invalid) {
