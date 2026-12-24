@@ -68,7 +68,10 @@ import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 import { validateSysMedicineClassificationSubmit } from './sys-medicine-classification';
 import { validateSysMedicineClassificationRead } from './sys-medicine-classification-read';
 import { validateSysMedicineStorageIOModeSubmit } from './sys-medicine-storage-io-mode';
-import { validateSysMedicineFormulationSubmit } from './sys-medicine-formulation';
+import {
+  validateSysMedicineFormulationRead,
+  validateSysMedicineFormulationSubmit,
+} from './sys-medicine-formulation';
 import {
   validateSysMedicineUnitRead,
   validateSysMedicineUnitSubmit,
@@ -650,6 +653,23 @@ async function dispatch(
     // bắt buộc Tên/Mã/Mã đầu chữ nhưng API chỉ Require Mã/Tên —
     // gọi thẳng /api/base tạo xt_ypjx py rỗng/xóa py cũ/zt lạ
     // thành 0 lặng lẽ. Ép required + px/zt phía server.
+    // dot-2500 (review 67 slice 3, A474/A475): đọc lưới/select/
+    // form keyword alias/page-rows/khóa fail-closed + chỉ giữ
+    // tham số gốc; submit khóa mọi hoa/thường/entity.jxId/audit.
+    if (
+      action === 'SysMedicineFormulation_GetGridJson' ||
+      action === 'SysMedicineFormulation_GetListSelectJson' ||
+      action === 'SysMedicineFormulation_GetFormJson'
+    ) {
+      const invalid = validateSysMedicineFormulationRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'SysMedicineFormulation_SubmitForm') {
       const invalid = validateSysMedicineFormulationSubmit(payload);
       if (invalid) {
