@@ -40,6 +40,7 @@ import { validateSysTCMSyndromeSubmit } from './sys-tcm-syndrome-submit';
 import { validateSysWardRoomSubmit } from './sys-ward-room-submit';
 import { validateWardSubmit } from './ward-submit';
 import { validateSysGlobalConfigSubmit } from './sys-global-config-submit';
+import { validateSysChargeClassificationSubmit } from './sys-charge-classification-submit';
 import { validateGzybBaseInfoRead } from './gzyb-base-info';
 import {
   validateSysNationSubmit,
@@ -672,6 +673,23 @@ async function dispatch(
     // Memo/px/zt/khóa phía server; lỗi không echo Giá trị.
     if (action === 'SysGlobalConfig_SubmitForm') {
       const invalid = validateSysGlobalConfigSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2462 (review 55, SysChargeClassification A449/A450):
+    // form gốc bắt buộc Mã phân loại + Tên phân loại nhưng API
+    // không Require (repo chỉ chặn trùng flCode) — gọi thẳng
+    // /api/base tạo xt_sffl mã/tên null, ParentId tự-làm-cha,
+    // sửa explicit rỗng xóa cũ, py/ParentId/px/zt lạ lọt Ent/
+    // ApplyFlag, keyValue<=0 lệch nhánh tạo/sửa. Ép required +
+    // py/ParentId/px/zt/khóa phía server.
+    if (action === 'SysChargeClassification_SubmitForm') {
+      const invalid = validateSysChargeClassificationSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
