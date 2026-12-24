@@ -70,8 +70,17 @@ export function permissionTreeFromRows(data: unknown): PermissionTree {
       row.checkstate < 0
     )
       throw new Error('Dữ liệu cây quyền không hợp lệ');
+    // dot-2472: value=SysModule.Code chuỗi/null gốc — số/bool/
+    // object ép chuỗi thành mã giả hiển thị cạnh menu.
+    if (row.value != null && typeof row.value !== 'string')
+      throw new Error('Dữ liệu cây quyền không hợp lệ');
     seen.add(id);
-    nodes.push({ id, text, value: identityText(row.value), parentId });
+    nodes.push({
+      id,
+      text,
+      value: typeof row.value === 'string' ? row.value.trim() : '',
+      parentId,
+    });
     if (isCheckedState(row.checkstate)) checked.push(id);
   }
   return { nodes, checked };
@@ -211,13 +220,23 @@ export function roleFormFromData(data: unknown): RoleFormData {
   const row = data as Record<string, unknown>;
   const id = identityText(row.Id);
   if (!id) throw new Error('Dữ liệu vai trò không hợp lệ');
+  // dot-2472: zt Sys_Role gốc '1'/'0' (null/trắng = chưa hiệu
+  // lực như checkbox gốc không tích); giá trị lạ/sai kiểu ném lỗi
+  // thay vì lặng lẽ thành ngừng hiệu lực rồi lưu ghi đè '0'.
+  if (
+    row.zt != null &&
+    row.zt !== '' &&
+    row.zt !== '1' &&
+    row.zt !== '0'
+  )
+    throw new Error('Dữ liệu vai trò không hợp lệ');
   return {
     id,
     organizeId: identityText(row.OrganizeId),
     Name: identityText(row.Name),
     Code: identityText(row.Code),
     px: identityText(row.px),
-    zt: identityText(row.zt) === '1',
+    zt: row.zt === '1',
     Description: identityText(row.Description),
   };
 }
@@ -237,18 +256,34 @@ export interface RoleRow {
   LastModifyTime: string;
 }
 
-/** Role_GetGridJson paged {rows,total}; dòng thiếu Id -> ném. */
-export function roleRowsFromData(data: unknown): { rows: RoleRow[]; total: number } {
+/**
+ * Role_GetGridJson paged {rows,total,page,records}: Pagination
+ * gốc total = tổng số TRANG, records = tổng bản ghi (Lib
+ * Pagination.cs) — dot-2472: trước đây lấy total làm tổng vai
+ * trò nên 8 vai trò hiện "Tổng 1" và cảnh báo cắt danh sách
+ * 500 ở phan-quyen không bao giờ bật. Nay total trả về =
+ * records, totalPages = total gốc; records/total/page lệch
+ * spec (thiếu/sai kiểu/records < rows.length/records=0 khác
+ * total=0) hoặc trùng Id (PK Sys_Role) -> ném thay fallback
+ * rows.length giả.
+ */
+export function roleRowsFromData(data: unknown): {
+  rows: RoleRow[];
+  total: number;
+  totalPages: number;
+} {
   if (!data || typeof data !== 'object' || Array.isArray(data))
     throw new Error('Dữ liệu danh sách vai trò không hợp lệ');
   const obj = data as Record<string, unknown>;
   if (!Array.isArray(obj.rows)) throw new Error('Dữ liệu danh sách vai trò không hợp lệ');
+  const seen = new Set<string>();
   const rows: RoleRow[] = obj.rows.map((r) => {
     if (!r || typeof r !== 'object' || Array.isArray(r))
       throw new Error('Dữ liệu danh sách vai trò không hợp lệ');
     const row = r as Record<string, unknown>;
     const Id = identityText(row.Id);
-    if (!Id) throw new Error('Dữ liệu danh sách vai trò không hợp lệ');
+    if (!Id || seen.has(Id)) throw new Error('Dữ liệu danh sách vai trò không hợp lệ');
+    seen.add(Id);
     return {
       Id,
       OrganizeId: identityText(row.OrganizeId),
@@ -263,10 +298,16 @@ export function roleRowsFromData(data: unknown): { rows: RoleRow[]; total: numbe
       LastModifyTime: identityText(row.LastModifyTime),
     };
   });
-  const rawTotal = obj.total;
-  const total =
-    typeof rawTotal === 'number' && Number.isSafeInteger(rawTotal) && rawTotal >= 0
-      ? rawTotal
-      : rows.length;
-  return { rows, total };
+  const isCount = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  if (
+    !isCount(obj.records) ||
+    !isCount(obj.total) ||
+    !isCount(obj.page) ||
+    obj.page < 1 ||
+    obj.records < rows.length ||
+    (obj.records === 0) !== (obj.total === 0)
+  )
+    throw new Error('Dữ liệu danh sách vai trò không hợp lệ');
+  return { rows, total: obj.records, totalPages: obj.total };
 }

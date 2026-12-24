@@ -1730,6 +1730,53 @@ export const RoleFormSchema = z
   })
   .passthrough();
 
+// dot-2472 (review 58 slice 3, A437/A438/A201): cây quyền
+// RoleAuthorize_GetPermissionTree + cây vai trò Role_GetRoleList
+// trả List<Node> mảng trần (BaseController.Node: id/text/value/
+// parentId/isexpand/complete/showcheck/checkstate/hasChildren/
+// img/Ex1/Code/Ex3) nhưng kind 'rows' chưa typed — record lỏng
+// cho {}/{checkstate:"1"} qua như cây thật rồi client bỏ dòng/
+// hiện thiếu giả (lưu trên cây thiếu = xóa quyền/liên kết thật).
+// Spec gốc: quyền id=SysModule.Id không trắng, text=Name,
+// value=Code, parentId=ParentId, checkstate=Count
+// SysRoleAuthorize >= 0, hasChildren/showcheck/isexpand/
+// complete=true cố định, img=Icon ("" khi Icon rỗng, null khi
+// Icon null); vai trò id=SysRole.Id không trắng, text=Name,
+// value=Code, parentId=null cố định (cây phẳng),
+// checkstate=Count Sys_UserRole >= 0, hasChildren=false,
+// img=null. Nay typed fail-closed, passthrough field lạ, []
+// thật giữ nguyên (tổ chức chưa có menu/vai trò hiệu lực).
+const roleTreeNodeShape = {
+  id: nonBlankStr,
+  text: nullableStr,
+  value: nullableStr,
+  isexpand: z.literal(true),
+  complete: z.literal(true),
+  showcheck: z.literal(true),
+  checkstate: z.number().int().min(0).max(2147483647),
+  Ex1: nullableStr,
+  Code: nullableStr,
+  Ex3: nullableStr,
+};
+
+export const RoleAuthorizePermissionNodeSchema = z
+  .object({
+    ...roleTreeNodeShape,
+    parentId: nullableStr,
+    hasChildren: z.literal(true),
+    img: nullableStr,
+  })
+  .passthrough();
+
+export const RoleListNodeSchema = z
+  .object({
+    ...roleTreeNodeShape,
+    parentId: z.null(),
+    hasChildren: z.literal(false),
+    img: z.null(),
+  })
+  .passthrough();
+
 export const UserFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -2327,6 +2374,10 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   ChargeCategory_GetTreeSelectJson: ChargeCategoryTreeNodeSchema,
   // dot-2446 (review 46): Node chức vụ typed ở trên.
   Duty_GetDutyList: DutyListNodeSchema,
+  // dot-2472 (review 58 slice 3, A437/A438/A201): cây quyền +
+  // cây vai trò List<Node> mảng trần — spec Node typed ở trên.
+  RoleAuthorize_GetPermissionTree: RoleAuthorizePermissionNodeSchema,
+  Role_GetRoleList: RoleListNodeSchema,
   // dot-2447 (review 47, A420): select đơn vị sản phẩm trả
   // List<WzUnitEntity> mảng trần (IQueryable zt="1") — cùng spec
   // entity form 'row' đã typed dot-2364.
