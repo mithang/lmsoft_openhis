@@ -133,6 +133,11 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     isRoot: asBool(o['IsRoot']),
     loginIPAddress: asStr(o['LoginIPAddress']),
     loginIPAddressName: asStr(o['LoginIPAddressName']),
+    // dot-2515: LoginTime (DateTime? trong OperatorModel.cs) là field
+    // 22/22 còn thiếu — trước đây có mặt sai kiểu (số/object) bị bỏ
+    // qua âm thầm, phiên vẫn mint; nay typed fail-closed như các
+    // field khác, chuỗi ISO giữ nguyên qua passthrough của schema.
+    loginTime: asStr(o['LoginTime']),
     topOrganizeId: asStr(o['TopOrganizeId']),
     organizeId: asStr(o['OrganizeId']),
     appId: asStr(o['AppId']),
@@ -174,7 +179,9 @@ export async function validateSsoToken(
   const operator = normalizeOperator(parsed);
   if (!operator || (!operator.userId && !operator.userCode)) return null;
   try {
-    await redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS);
+    // dot-2515: expire cũng phải có timeout như get — Redis treo ở
+    // lệnh expire trước đây treo adopt vô hạn dù danh tính đã validate.
+    await withTimeout(redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS), 5000);
   } catch {
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }

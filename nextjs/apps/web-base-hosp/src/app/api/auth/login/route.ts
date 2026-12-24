@@ -33,6 +33,10 @@ export async function POST(req: NextRequest) {
     if (!user?.id?.trim() || !user.account?.trim() || !user.topOrganizeId?.trim()) {
       return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 });
     }
+    // A095 OprBeforeSave: override HOSP + base LoginBaseController đều
+    // rỗng (hook enrich trước AddCurrent, HOSP không enrich gì) nên
+    // session tạo thẳng từ danh tính CheckPwd là đúng gốc, không hook
+    // giả. UALogin/sso-adopt gốc cũng không gọi OprBeforeSave.
     const session = createSession({
       userId: user.id,
       userCode: user.account,
