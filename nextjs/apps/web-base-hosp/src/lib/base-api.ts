@@ -450,6 +450,12 @@ export const RehabHisBindSelectRowSchema = z
 // (sfxmid int non-nullable = sfxmId/ypId, sfxmcode/sfxmmc
 // string nullable); GetSjdm [{Id=kmdm, Name=kmmc}] string
 // nullable. Passthrough field lạ, [] thật giữ nguyên.
+// dot-2505 (review 69 slice 2, A153/A154/A155): Node() gốc đóng
+// complete/showcheck=true, checkstate=0, img/Code/Ex3=null,
+// isexpand p=true/c=false, hasChildren c=false, text đúng
+// "kmdm_kmmc" — hằng số lệch là dòng hỏng; Zb kmmc/kmdm + Root
+// Id/Name không trắng (insertMl/getsjdm gốc, dòng null tên/mã
+// không chọn/sửa được), số Zb nullable giữ nguyên legacy.
 export const ProjectTreeNodeSchema = z
   .object({
     id: nonBlankStr,
@@ -457,14 +463,14 @@ export const ProjectTreeNodeSchema = z
     value: nonBlankStr,
     parentId: nullableStr,
     isexpand: z.boolean(),
-    complete: z.boolean(),
-    showcheck: z.boolean(),
-    checkstate: entityInt,
+    complete: z.literal(true),
+    showcheck: z.literal(true),
+    checkstate: z.literal(0),
     hasChildren: z.boolean(),
-    img: nullableStr,
+    img: z.null(),
     Ex1: z.enum(['p', 'c']),
-    Code: nullableStr,
-    Ex3: nullableStr,
+    Code: z.null(),
+    Ex3: z.null(),
   })
   .passthrough()
   .refine((row) => row.id === row.value, {
@@ -472,17 +478,26 @@ export const ProjectTreeNodeSchema = z
   })
   .refine(
     (row) =>
+      row.text.startsWith(`${row.id}_`) &&
+      row.text.slice(row.id.length + 1).trim() !== '',
+    { message: 'nút cây dự án lệch text kmdm_kmmc' },
+  )
+  .refine(
+    (row) =>
       row.Ex1 === 'p'
-        ? !row.parentId || row.parentId.trim() === ''
-        : !!row.parentId && row.parentId.trim() !== '',
+        ? (!row.parentId || row.parentId.trim() === '') && row.isexpand
+        : !!row.parentId &&
+          row.parentId.trim() !== '' &&
+          !row.isexpand &&
+          !row.hasChildren,
     { message: 'nút cây dự án lệch Ex1/parentId' },
   );
 
 export const ProjectZbRowSchema = z
   .object({
     id: entityInt.nullable(),
-    kmmc: nullableStr,
-    kmdm: nullableStr,
+    kmmc: nonBlankStr,
+    kmdm: nonBlankStr,
     sjkmdm: nullableStr,
     xmlx: entityInt.nullable(),
     gmlbz: entityInt.nullable(),
@@ -520,8 +535,8 @@ export const ProjectCandidateRowSchema = z
 
 export const ProjectRootRowSchema = z
   .object({
-    Id: nullableStr,
-    Name: nullableStr,
+    Id: nonBlankStr,
+    Name: nonBlankStr,
   })
   .passthrough();
 

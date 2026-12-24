@@ -26,6 +26,25 @@
  * keyValue nếu có phải khớp kmdm. Khóa khác hoa/thường vẫn nhận
  * như P/Newtonsoft, chuỗi trim tại chỗ. Hàm sửa payload đã
  * sanitize và trả lỗi tiếng Việt hoặc null khi hợp lệ.
+ *
+ * dot-2505 review vòng 69 slice 2 (A153 ProjectType + A154
+ * ProjectTypeChildForm + A155 ProjectTypeForm): 3 action đọc
+ * TreeViewdata/GetSjdm (không tham số gốc) + GetMlByKmdm(kmdm)
+ * chưa validate — P ép mảng->csv/bool->true-false/object->JSON
+ * thành mã tìm rác, thiếu kmdm trả [] giả, page/rows/keyword UI
+ * gửi kèm lên upstream lặng lẽ. Submit entity (bản sao phẳng UI,
+ * API không đọc) lệch phẳng/keyValue/entity.id khai khi tạo/
+ * audit CreateTime/LastModifyTime/Organizeld/field lạ vẫn lên
+ * upstream; sl "2,5" PDecimal gốc nhận (Replace ","->".") bị
+ * chặn oan, sl quá dài tràn decimal gốc lỗi 500, tự-cha khác
+ * hoa/thường lọt (DeleteMl SQL collation CI thấy con là chính
+ * nó). Nay đọc chỉ giữ kmdm bắt buộc cho GetMlByKmdm (Tree/
+ * GetSjdm upstream {}), submit entity nếu có phải khớp phẳng
+ * từng trường + id khớp kmdm khi sửa/cấm khi tạo, upstream đúng
+ * 7 tham số gốc (cắt entity/keyValue/id/audit/identity/field
+ * lạ), sl phẩy thập phân chuẩn hoá chấm + chặn tràn decimal,
+ * int dấu + như PInt gốc chuẩn hoá, text kmmc ≤500/kmdm/
+ * sjkmdm ≤200, tự-cha so không phân biệt hoa/thường.
  */
 
 function matchingKeys(
@@ -61,13 +80,46 @@ function flatText(
 }
 
 function isIntText(text: string): boolean {
-  if (!/^-?\d+$/.test(text)) return false;
+  // PInt gốc int.TryParse NumberStyles.Integer nhận dấu +/-
+  if (!/^[+-]?\d+$/.test(text)) return false;
   const value = Number(text);
   return value >= -2147483648 && value <= 2147483647;
 }
 
 function isDecimalText(text: string): boolean {
-  return /^-?(\d+(\.\d*)?|\.\d+)$/.test(text) && Number.isFinite(Number(text));
+  // PDecimal gốc Replace ","->"." rồi decimal.TryParse: phẩy thập
+  // phân hợp lệ; chặn tràn decimal .NET (tối đa 29 chữ số ý nghĩa)
+  // thay vì để upstream lỗi 500.
+  if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(text)) return false;
+  const digits = text.replace(/^[+-]/, '').replace(/[.,]/, '').replace(/^0+/, '');
+  return digits.length <= 29 && Number.isFinite(Number(text.replace(',', '.')));
+}
+
+const ML_MAX_CODE_LENGTH = 200;
+const ML_MAX_NAME_LENGTH = 500;
+
+/** Giá trị 1 trường trong entity UI: vắng mặt -> undefined, null
+ *  -> '' (khai rỗng), trùng khóa khác case lệch -> 'invalid'. */
+function entityText(
+  entity: Record<string, unknown>,
+  lowerName: string,
+): string | undefined | 'invalid' {
+  let found: string | undefined;
+  for (const key of matchingKeys(entity, lowerName)) {
+    const value = entity[key];
+    if (value === undefined) continue;
+    if (
+      value !== null &&
+      typeof value !== 'string' &&
+      !(typeof value === 'number' && Number.isFinite(value))
+    ) {
+      return 'invalid';
+    }
+    const text = value === null ? '' : String(value).trim();
+    if (found !== undefined && found !== text) return 'invalid';
+    found = text;
+  }
+  return found;
 }
 
 const ML_NUMBERS = [
@@ -77,26 +129,60 @@ const ML_NUMBERS = [
   { name: 'zt', label: 'Trạng thái', int: true },
 ] as const;
 
+/**
+ * Đọc hỗ trợ A153/A154/A155: TreeViewdata/GetSjdm gốc không tham
+ * số (upstream {}), GetMlByKmdm bắt buộc kmdm duy nhất nhất quán
+ * mọi hoa/thường; param lạ/page/rows bị bỏ, lỗi không echo giá trị.
+ */
+export function validateProjectRead(
+  action: string,
+  payload: Record<string, unknown>,
+): string | null {
+  const out: Record<string, unknown> = {};
+  if (action === 'Project_GetMlByKmdm') {
+    const kmdm = flatText(payload, 'kmdm');
+    if (kmdm === 'invalid' || !kmdm || kmdm.length > ML_MAX_CODE_LENGTH) {
+      return 'Vui lòng chọn một dự án/gói mẫu';
+    }
+    out.kmdm = kmdm;
+  } else if (action !== 'Project_TreeViewdata' && action !== 'Project_GetSjdm') {
+    return 'Thao tác không hợp lệ';
+  }
+  for (const key of Object.keys(payload)) delete payload[key];
+  Object.assign(payload, out);
+  return null;
+}
+
 export function validateProjectMlSubmit(
   payload: Record<string, unknown>,
   isUpdate: boolean,
 ): string | null {
   const kmmc = flatText(payload, 'kmmc');
   if (kmmc === 'invalid' || !kmmc) return 'Vui lòng nhập Tên mục/dự án';
+  if (kmmc.length > ML_MAX_NAME_LENGTH) return 'Tên mục/dự án không hợp lệ';
   const kmdm = flatText(payload, 'kmdm');
   if (kmdm === 'invalid' || !kmdm) return 'Vui lòng nhập Mã mục';
+  if (kmdm.length > ML_MAX_CODE_LENGTH) return 'Mã mục không hợp lệ';
 
-  const keyValue = flatText(payload, 'keyvalue');
-  if (keyValue === 'invalid' || (keyValue && keyValue !== kmdm)) {
-    return 'Bản ghi dự án/gói mẫu không hợp lệ';
+  // Khóa sửa UI gửi keyValue + entity.id = kmdm (idField 'id');
+  // tạo mới không gửi khóa nào. Khai khóa khi tạo / lệch kmdm là
+  // gọi thẳng mâu thuẫn (updateMl gốc khóa theo kmdm) -> chặn.
+  for (const keyName of ['keyvalue', 'id'] as const) {
+    const key = flatText(payload, keyName);
+    if (key === 'invalid' || (key && (!isUpdate || key !== kmdm))) {
+      return 'Bản ghi dự án/gói mẫu không hợp lệ';
+    }
   }
 
   const sjkmdm = flatText(payload, 'sjkmdm');
-  if (sjkmdm === 'invalid') return 'Mã mục cấp trên không hợp lệ';
-  if (sjkmdm && sjkmdm === kmdm) {
+  if (sjkmdm === 'invalid' || (sjkmdm && sjkmdm.length > ML_MAX_CODE_LENGTH)) {
+    return 'Mã mục cấp trên không hợp lệ';
+  }
+  if (sjkmdm && sjkmdm.toLowerCase() === kmdm.toLowerCase()) {
     return 'Mã mục cấp trên không được trùng Mã mục';
   }
 
+  const numbers = new Map<string, string>();
   for (const field of ML_NUMBERS) {
     const text = flatText(payload, field.name);
     if (text === 'invalid') return `${field.label} không hợp lệ`;
@@ -108,8 +194,68 @@ export function validateProjectMlSubmit(
     }
     const valid = field.int ? isIntText(text) : isDecimalText(text);
     if (!valid) return `${field.label} không hợp lệ`;
+    numbers.set(
+      field.name,
+      field.int ? String(Number(text)) : text.replace(',', '.'),
+    );
   }
 
+  // entity là bản sao phẳng UI (flatSubmit), API gốc không đọc:
+  // nếu có phải khớp phẳng từng trường, audit/identity/field lạ
+  // trong entity bị cắt cùng entity ở bước dựng lại payload.
+  const entityKeys = matchingKeys(payload, 'entity');
+  if (entityKeys.length > 1) return 'Bản ghi dự án/gói mẫu không hợp lệ';
+  if (entityKeys.length === 1) {
+    const entity = payload[entityKeys[0]];
+    if (!entity || typeof entity !== 'object' || Array.isArray(entity)) {
+      return 'Bản ghi dự án/gói mẫu không hợp lệ';
+    }
+    const record = entity as Record<string, unknown>;
+    const entityId = entityText(record, 'id');
+    if (
+      entityId === 'invalid' ||
+      (entityId && (!isUpdate || entityId !== kmdm))
+    ) {
+      return 'Bản ghi dự án/gói mẫu không hợp lệ';
+    }
+    const textFields: [string, string | undefined][] = [
+      ['kmmc', kmmc],
+      ['kmdm', kmdm],
+      ['sjkmdm', sjkmdm ?? ''],
+    ];
+    for (const [name, flat] of textFields) {
+      const value = entityText(record, name);
+      if (value === 'invalid') return 'Bản ghi dự án/gói mẫu không hợp lệ';
+      if (value !== undefined && value !== flat) {
+        return 'Bản ghi dự án/gói mẫu không hợp lệ';
+      }
+    }
+    for (const field of ML_NUMBERS) {
+      const value = entityText(record, field.name);
+      if (value === 'invalid') return 'Bản ghi dự án/gói mẫu không hợp lệ';
+      if (value === undefined) continue;
+      const flat = numbers.get(field.name);
+      const same =
+        flat !== undefined &&
+        value !== '' &&
+        (field.int
+          ? isIntText(value) && Number(value) === Number(flat)
+          : isDecimalText(value) &&
+            Number(value.replace(',', '.')) === Number(flat));
+      if (!same) return 'Bản ghi dự án/gói mẫu không hợp lệ';
+    }
+  }
+
+  // Upstream đúng 7 tham số insertMl/updateMl gốc: cắt entity/
+  // keyValue/id/audit/identity/field lạ client khai.
+  const out: Record<string, unknown> = { kmmc, kmdm };
+  if (sjkmdm !== undefined) out.sjkmdm = sjkmdm;
+  for (const field of ML_NUMBERS) {
+    const value = numbers.get(field.name);
+    if (value !== undefined) out[field.name] = value;
+  }
+  for (const key of Object.keys(payload)) delete payload[key];
+  Object.assign(payload, out);
   return null;
 }
 
