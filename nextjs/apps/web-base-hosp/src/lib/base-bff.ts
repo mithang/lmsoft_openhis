@@ -9,6 +9,7 @@ import {
 } from './module-submit';
 import { validateDepartmentSubmit } from './department-submit';
 import { validateDutySubmit } from './duty-submit';
+import { validateProductUnitSubmit } from './product-unit-submit';
 import { validateOpenMedicineSubmit } from './open-medicine';
 import { validateOrganizeSubmit } from './organize-submit';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
@@ -528,6 +529,21 @@ async function dispatch(
     // lạ thành 0 lặng lẽ. Ép required + px/zt/khóa phía server.
     if (action === 'Duty_SubmitForm') {
       const invalid = validateDutySubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2447 (review 47, ProductUnit A420/A421): form gốc bắt
+    // buộc Tên đơn vị nhưng API không Require — gọi thẳng
+    // /api/base tạo wz_unit name null, sửa explicit rỗng xóa tên
+    // cũ, zt lạ thành 0 lặng lẽ. Ép required + remark/zt/khóa
+    // phía server.
+    if (action === 'ProductUnit_SubmitForm') {
+      const invalid = validateProductUnitSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
