@@ -23,6 +23,11 @@ import { validateRehabChargeClassificationSubmit } from './rehab-charge-classifi
 import { validateRehabChargeItemSubmit } from './rehab-charge-item';
 import { validateRehabChargeItemComparisonSubmit } from './rehab-charge-item-comparison';
 import {
+  validateProjectDeleteMl,
+  validateProjectMlSubmit,
+  validateProjectMxSubmit,
+} from './project-submit';
+import {
   validateSysDiagnosisSubmit,
   validateSysSurgerySubmit,
 } from './sys-diagnosis-submit';
@@ -367,6 +372,33 @@ async function dispatch(
     // thành 0 lặng lẽ. Ép required 2 mã + zt phía server.
     if (action === 'RehabChargeItemComparison_SubmitForm') {
       const invalid = validateRehabChargeItemComparisonSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2467 (review 57 slice 1, Project A153/A154/A155/A157/
+    // A423/A424/A425): action ghi phẳng insertMl/updateMl/
+    // InsertProjectMx/UpdateProjectMx/deleteMl gốc không Require
+    // — gọi thẳng /api/base tạo sys_kmglzb/sys_kmglmx mồ côi,
+    // sửa vắng mặt số ghi đè 0/zt=1, nút tự cha không xóa được.
+    // Ép required + số + xmdm id nguyên dương phía server.
+    if (
+      action === 'Project_InsertMl' ||
+      action === 'Project_UpdateMl' ||
+      action === 'Project_InsertProjectMx' ||
+      action === 'Project_UpdateProjectMx' ||
+      action === 'Project_DeleteMl'
+    ) {
+      const invalid =
+        action === 'Project_InsertMl' || action === 'Project_UpdateMl'
+          ? validateProjectMlSubmit(payload, action === 'Project_UpdateMl')
+          : action === 'Project_DeleteMl'
+            ? validateProjectDeleteMl(payload)
+            : validateProjectMxSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,

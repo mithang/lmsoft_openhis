@@ -377,6 +377,93 @@ export const RehabHisBindSelectRowSchema = z
   })
   .passthrough();
 
+// dot-2467 (review 57 slice 1, Project A153/A154/A155/A157/
+// A423/A424/A425): 5 action đọc 'rows' chưa typed — record lỏng
+// cũ cho [{}] qua như cây/chi tiết/ứng viên thật. Spec theo
+// HOSP.API Project_* + VO gốc: TreeViewdata Node(id=value=kmdm,
+// text="kmdm_kmmc", parentId=sjkmdm, Ex1 "p" gốc parentId null /
+// "c" con); GetMlByKmdm List<ProjectZbVO> (id/xmlx/gmlbz/zt
+// int?, sl decimal?, còn lại string nullable — Organizeld/
+// LastModierCode lệch tên cột SQL nên null thật); GetProjectMx
+// List<ProjectMxVO> cùng khuôn; GetXmandYp List<XmandYp>
+// (sfxmid int non-nullable = sfxmId/ypId, sfxmcode/sfxmmc
+// string nullable); GetSjdm [{Id=kmdm, Name=kmmc}] string
+// nullable. Passthrough field lạ, [] thật giữ nguyên.
+export const ProjectTreeNodeSchema = z
+  .object({
+    id: nonBlankStr,
+    text: nonBlankStr,
+    value: nonBlankStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.boolean(),
+    showcheck: z.boolean(),
+    checkstate: entityInt,
+    hasChildren: z.boolean(),
+    img: nullableStr,
+    Ex1: z.enum(['p', 'c']),
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough()
+  .refine((row) => row.id === row.value, {
+    message: 'nút cây dự án lệch id/value',
+  })
+  .refine(
+    (row) =>
+      row.Ex1 === 'p'
+        ? !row.parentId || row.parentId.trim() === ''
+        : !!row.parentId && row.parentId.trim() !== '',
+    { message: 'nút cây dự án lệch Ex1/parentId' },
+  );
+
+export const ProjectZbRowSchema = z
+  .object({
+    id: entityInt.nullable(),
+    kmmc: nullableStr,
+    kmdm: nullableStr,
+    sjkmdm: nullableStr,
+    xmlx: entityInt.nullable(),
+    gmlbz: entityInt.nullable(),
+    sl: z.number().finite().nullable(),
+    CreateTime: nullableStr,
+    CreatorCode: nullableStr,
+    LastModifyTime: nullableStr,
+    LastModierCode: nullableStr,
+    Organizeld: nullableStr,
+    zt: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const ProjectMxRowSchema = z
+  .object({
+    id: entityInt.nullable(),
+    kmdm: nullableStr,
+    xmdm: nullableStr,
+    CreateTime: nullableStr,
+    CreatorCode: nullableStr,
+    LastModifyTime: nullableStr,
+    LastModierCode: nullableStr,
+    Organizeld: nullableStr,
+    zt: entityInt.nullable(),
+  })
+  .passthrough();
+
+export const ProjectCandidateRowSchema = z
+  .object({
+    sfxmid: entityInt,
+    sfxmcode: nullableStr,
+    sfxmmc: nullableStr,
+  })
+  .passthrough();
+
+export const ProjectRootRowSchema = z
+  .object({
+    Id: nullableStr,
+    Name: nullableStr,
+  })
+  .passthrough();
+
 export const ProductTypeFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -2184,6 +2271,14 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
     SysMedicineAuthorityRelationQxRowSchema,
   SysMedicineAuthorityRelation_GetAuthorityList:
     SysMedicineAuthorityRelationNodeSchema,
+  // dot-2467 (review 57 slice 1, Project): cây Node + chi tiết
+  // ProjectZbVO + Mx ProjectMxVO + ứng viên XmandYp + gốc
+  // {Id,Name} — spec typed ở trên.
+  Project_TreeViewdata: ProjectTreeNodeSchema,
+  Project_GetMlByKmdm: ProjectZbRowSchema,
+  Project_GetProjectMx: ProjectMxRowSchema,
+  Project_GetXmandYp: ProjectCandidateRowSchema,
+  Project_GetSjdm: ProjectRootRowSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(
