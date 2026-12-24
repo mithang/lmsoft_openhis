@@ -1,6 +1,9 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMenuList } from '@/lib/baseapi';
+import { fetchSysItems } from '@/lib/catalog';
+import { buildAuthorizeMenu, buildDataItems, normalizeMenuRows } from '@/lib/clients-data';
+import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /**
@@ -11,6 +14,16 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
  * còn 503 BLOCKED-JWT. Session bắt buộc (401 khi chưa đăng nhập); upstream
  * lỗi trả 502 kèm lỗi thật. Vendor có thể trả node trùng 2× (dot-63) nên
  * BFF dedupe theo `id` khi có.
+ * dot-2516 (A020 ClientsData/GetClientsDataJson + X-03): data phẳng nay
+ * sort px + dedupe fail-closed khi trùng id khác danh tính
+ * (lib/clients-data, thay first-wins lặng), kèm authorizeMenu cây
+ * ChildNodes như gốc (root -> null) + orphanCount. `?preload=1` trả thêm
+ * dataItems từ điển (GetItemDetailsList) để đủ payload preload gốc
+ * {dataItems, authorizeMenu} — không hồi sinh route clients-data đã
+ * prune dot-1998. Preload: OrganizeId chỉ từ session (thiếu -> 403
+ * NO_ORGANIZE, không fallback org demo), admin/root gốc chỉ mục chung
+ * "*" nên truyền "*"; không preload thì không chạm từ điển (menu điều
+ * hướng không phụ thuộc preload, mặc định giữ nguyên hợp đồng cũ).
  */
 export async function GET(req: NextRequest) {
   // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
@@ -21,17 +34,33 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const operator = resolution.operator;
+  const preload = req.nextUrl.searchParams.get('preload') === '1';
+  let dictionaryOrgId: string | null = null;
+  if (preload) {
+    const organizeId = sessionOrganizeId(operator, 'organize');
+    if (!organizeId) {
+      return applySessionCookie(req, resolution, organizeIdMissingResponse());
+    }
+    dictionaryOrgId = operator.isRoot || operator.isAdministrator ? '*' : organizeId;
+  }
   try {
-    const menu = await getMenuList(operator);
-    const seen = new Set<string>();
-    const data = menu.filter((node) => {
-      const id = (node as Record<string, unknown>)?.id;
-      if (typeof id !== 'string' || !id) return true;
-      if (seen.has(id)) return false;
-      seen.add(id);
-      return true;
-    });
-    return applySessionCookie(req, resolution, NextResponse.json({ ok: true, data }));
+    const [menu, groups] = await Promise.all([
+      getMenuList(operator),
+      dictionaryOrgId ? fetchSysItems(dictionaryOrgId) : Promise.resolve(null),
+    ]);
+    const data = normalizeMenuRows(menu);
+    const { tree, orphanCount } = buildAuthorizeMenu(data);
+    return applySessionCookie(
+      req,
+      resolution,
+      NextResponse.json({
+        ok: true,
+        data,
+        authorizeMenu: operator.isRoot ? null : tree,
+        orphanCount,
+        ...(groups ? { dataItems: buildDataItems(groups) } : {}),
+      }),
+    );
   } catch (e) {
     return applySessionCookie(req, resolution, NextResponse.json(
       {

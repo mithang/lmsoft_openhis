@@ -1,0 +1,148 @@
+import type { z } from 'zod';
+import type { SysModuleRowSchema } from './baseapi';
+import type { SysItemGroup } from './catalog';
+
+/**
+ * dot-2516 (review73 slice1, A020 ClientsData/GetClientsDataJson + X-03):
+ * dựng lại đúng hợp đồng payload gốc .NET
+ * (Newtouch.HIS.Base.HOSP.Web/Controllers/ClientsDataController.cs):
+ *   { dataItems: { SysItems.Code: { detail Code: Name } },
+ *     authorizeMenu: cây menu ChildNodes (root -> null) }
+ * từ hai nguồn BaseAPI hiện có: GetMenuList (menu theo vai trò) +
+ * GetItemDetailsList (từ điển, qua catalog.fetchSysItems).
+ *
+ * Đối chiếu gốc:
+ * - Menu gốc GetMenuListByTopOrg: zt="1", Target != "subpage",
+ *   OrderBy(px); ToMenuJson dựng cây từ ParentId == null, con lồng
+ *   "ChildNodes", node mà chuỗi cha không chạm gốc (orphan/parentId
+ *   rỗng/vòng) không xuất hiện trong cây. BaseAPI GetMenuList lọc
+ *   tương đương (ValidLimit + subpage) nhưng nhánh non-admin KHÔNG
+ *   sort px và AddRange hai đường quyền (session RoleIdList + re-resolve
+ *   DB, tương đương fallback BHOSP-001) nên trùng node 2× — BFF phải
+ *   sort px (null trước, như OrderBy .NET) + dedupe. Trùng id mà khác
+ *   danh tính là lệch dữ liệu thật: fail-closed thay vì first-wins lặng
+ *   như route menu cũ.
+ * - dataItems gốc: Dictionary.Add theo Code loại rồi Code mục — trùng
+ *   khóa ném lỗi; ở đây fail-closed tương đương, không ghi đè lặng.
+ *   Khác biệt nguồn còn lại (residual, không tự promote): gốc lấy loại
+ *   kể cả vô hiệu (SysItemsRepo.GetList không lọc zt) và root lấy mục
+ *   chung OrganizeId="*" kể cả vô hiệu (GetCommonList), còn
+ *   GetItemDetailsList chỉ zt="1" cho cả loại lẫn mục; non-root gốc
+ *   GetListByOrgId lọc zt="1" + OrganizeId thuộc {org, "*"} khớp
+ *   GetItemDetailsList. Admin/root gốc chỉ mục chung "*" — caller
+ *   truyền organizeId="*" để khớp phạm vi đó.
+ */
+export type ClientsMenuRow = z.infer<typeof SysModuleRowSchema>;
+
+export interface AuthorizeMenuNode extends ClientsMenuRow {
+  ChildNodes: AuthorizeMenuNode[];
+}
+
+export class ClientsDataConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ClientsDataConflictError';
+  }
+}
+
+const IDENTITY_FIELDS = [
+  'organizeId',
+  'parentId',
+  'name',
+  'enName',
+  'code',
+  'appId',
+  'icon',
+  'urlAddress',
+  'target',
+  'px',
+  'description',
+  'zt',
+] as const;
+
+function sameIdentity(a: ClientsMenuRow, b: ClientsMenuRow): boolean {
+  return IDENTITY_FIELDS.every((f) => (a[f] ?? null) === (b[f] ?? null));
+}
+
+/** Dedupe trùng id giống hệt + sort px (null trước, ổn định) như OrderBy gốc. */
+export function normalizeMenuRows(rows: ClientsMenuRow[]): ClientsMenuRow[] {
+  const byId = new Map<string, ClientsMenuRow>();
+  for (const row of rows) {
+    const prev = byId.get(row.id);
+    if (prev) {
+      if (!sameIdentity(prev, row)) {
+        throw new ClientsDataConflictError(
+          `Menu trùng id "${row.id}" nhưng khác danh tính (name/parentId/url/px…)`,
+        );
+      }
+      continue;
+    }
+    byId.set(row.id, row);
+  }
+  return [...byId.values()]
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => {
+      const pa = a.row.px ?? null;
+      const pb = b.row.px ?? null;
+      if (pa === null && pb === null) return a.index - b.index;
+      if (pa === null) return -1;
+      if (pb === null) return 1;
+      return pa - pb || a.index - b.index;
+    })
+    .map(({ row }) => row);
+}
+
+/**
+ * Cây authorizeMenu như ToMenuJson gốc: gốc là ParentId == null
+ * (null/thiếu), con khớp ParentId == Id cha, giữ thứ tự px từng cấp
+ * (input đã normalize). Node không chạm được gốc (orphan, parentId
+ * rỗng, tự cha, vòng cha) bị loại khỏi cây và đếm ở orphanCount —
+ * gốc loại lặng, BFF đếm tường minh; vòng cha ở gốc đệ quy vô hạn,
+ * ở đây loại an toàn thay vì treo.
+ */
+export function buildAuthorizeMenu(rows: ClientsMenuRow[]): {
+  tree: AuthorizeMenuNode[];
+  orphanCount: number;
+} {
+  const childrenByParent = new Map<string, ClientsMenuRow[]>();
+  const roots: ClientsMenuRow[] = [];
+  for (const row of rows) {
+    if (row.parentId == null) {
+      roots.push(row);
+    } else {
+      const siblings = childrenByParent.get(row.parentId) ?? [];
+      siblings.push(row);
+      childrenByParent.set(row.parentId, siblings);
+    }
+  }
+  let reached = 0;
+  const build = (row: ClientsMenuRow, seen: Set<string>): AuthorizeMenuNode => {
+    reached += 1;
+    const nextSeen = new Set(seen).add(row.id);
+    const children = (childrenByParent.get(row.id) ?? []).filter((c) => !nextSeen.has(c.id));
+    return { ...row, ChildNodes: children.map((c) => build(c, nextSeen)) };
+  };
+  const tree = roots.map((r) => build(r, new Set()));
+  return { tree, orphanCount: rows.length - reached };
+}
+
+/** dataItems gốc: { Code loại: { Code mục: Name } }, trùng khóa fail-closed. */
+export function buildDataItems(groups: SysItemGroup[]): Record<string, Record<string, string>> {
+  const dataItems: Record<string, Record<string, string>> = {};
+  for (const group of groups) {
+    if (Object.prototype.hasOwnProperty.call(dataItems, group.type)) {
+      throw new ClientsDataConflictError(`Từ điển trùng loại "${group.type}"`);
+    }
+    const items: Record<string, string> = {};
+    for (const item of group.items) {
+      if (Object.prototype.hasOwnProperty.call(items, item.code)) {
+        throw new ClientsDataConflictError(
+          `Từ điển loại "${group.type}" trùng mã mục "${item.code}"`,
+        );
+      }
+      items[item.code] = item.name;
+    }
+    dataItems[group.type] = items;
+  }
+  return dataItems;
+}
