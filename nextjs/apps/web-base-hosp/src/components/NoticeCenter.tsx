@@ -23,16 +23,6 @@ interface NoticeItemRow {
   CreateTime?: string | null;
 }
 
-interface NoticeResponse {
-  ok: boolean;
-  error?: string;
-  groups?: NoticeGroupRow[];
-  inbox?: NoticeItemRow[];
-  groupCount?: number;
-  inboxCount?: number;
-  groupAppIds?: string[];
-  source?: { endpoint: string };
-}
 
 /**
  * Thông báo hệ thống chỉ-đọc (dot-130 #143) — dữ liệu thật qua BFF
