@@ -63,6 +63,7 @@ import {
 import { validateUserSelectorRead } from './user-selector';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 import { validateSysMedicineClassificationSubmit } from './sys-medicine-classification';
+import { validateSysMedicineClassificationRead } from './sys-medicine-classification-read';
 import { validateSysMedicineStorageIOModeSubmit } from './sys-medicine-storage-io-mode';
 import { validateSysMedicineFormulationSubmit } from './sys-medicine-formulation';
 import {
@@ -658,6 +659,26 @@ async function dispatch(
     }
     if (action === 'SysMedicineUnit_SubmitForm') {
       const invalid = validateSysMedicineUnitSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2499 (review 67 slice 2, SysMedicineClassification
+    // A471/A472): đọc chưa validator — keyword alias lệch ưu
+    // tiên lặng lẽ, page/rows rác ép thầm, GetFormJson thiếu
+    // khóa row null giả, field lạ lên upstream. Ép keyword/
+    // khóa/page/rows fail-closed, chỉ giữ tham số gốc;
+    // SubmitForm giữ validator dot-2437.
+    if (
+      action === 'SysMedicineClassification_GetGridJson' ||
+      action === 'SysMedicineClassification_GetListSelectJson' ||
+      action === 'SysMedicineClassification_GetFormJson'
+    ) {
+      const invalid = validateSysMedicineClassificationRead(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,

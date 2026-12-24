@@ -83,7 +83,11 @@ describe('dot-1666 cot audit catalog du-lieu-co-ban BaseHosp', () => {
       const names = [...src.slice(fieldsAt, fieldsEnd).matchAll(/\{ name: '([^']+)'/g)].map(
         (m) => m[1],
       );
-      expect(names.slice(-4)).toEqual(NAMES);
+      // dot-2499 (review 67): Index gốc SysMedicineClassification
+      // cột px Thứ tự đứng sau audit (cuối lưới) nên trang này
+      // audit là 4 cột áp cuối, px cuối — đúng thứ tự gốc.
+      const tail = names[names.length - 1] === 'px' ? names.slice(0, -1) : names;
+      expect(tail.slice(-4)).toEqual(NAMES);
       expect(new Set(names).size).toBe(names.length);
     }
   });
