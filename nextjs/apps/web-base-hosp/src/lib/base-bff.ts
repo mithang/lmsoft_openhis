@@ -28,6 +28,7 @@ import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
 import { validatePharmacyWindowSubmit } from './pharmacy-window';
 import { validateMedicineSupplierSubmit } from './medicine-supplier-submit';
 import { validateRehabChargeClassificationSubmit } from './rehab-charge-classification';
+import { validateRegistorSubmit } from './registor-submit';
 import { validateRehabChargeItemSubmit } from './rehab-charge-item';
 import { validateRehabChargeItemComparisonSubmit } from './rehab-charge-item-comparison';
 import {
@@ -363,6 +364,22 @@ async function dispatch(
     // lạ thành 0 lặng lẽ. Ép required + px/zt phía server.
     if (action === 'RehabChargeClassification_SubmitForm') {
       const invalid = validateRehabChargeClassificationSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2483 (review 62 slice 1, Registor A163/A167): form gốc
+    // bắt buộc Tên đăng ký/Mã/Cấp quyền/Thời hạn ủy quyền/Mã đầu
+    // chữ nhưng API chỉ Require Mã/Tên — gọi thẳng /api/base tạo
+    // xt_accessregistor thiếu py/enum, enum/px/zt lạ lặng lẽ,
+    // accesskey/AuthToken client gửi ghi đè khóa cũ (A164 chặn).
+    // Ép required + enum + px/zt/khóa phía server.
+    if (action === 'Registor_SubmitForm') {
+      const invalid = validateRegistorSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
