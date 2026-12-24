@@ -970,6 +970,62 @@ export const SysChargeClassificationFormSchema = z
   })
   .passthrough();
 
+// dot-2462 (review 55, A449/A450): lưới GetTreeGridJson trả
+// TreeRow(entity xt_sffl + id=flId/parentId/isLeaf/expanded/
+// hasChildren, lọc OrganizeId phiên, repo GetList bỏ qua
+// keyword như gốc, sort px) mảng trần — entity form 'row' đã
+// typed dot-2368 + field cây typed, id/parentId phải khớp
+// flId/ParentId (ParentId null/0 -> parentId null như API).
+// Select cấp trên GetTreeSelectJson trả Node(flId/flmc khi
+// treeidFieldName=Id, flCode/flmc khi Code; GetValidList
+// zt="1") — spec Node như ChargeCategoryTreeNodeSchema,
+// id===value. Record lỏng cũ cho {}/{flId:"7"}/nút lệch
+// id/value qua như dữ liệu thật rồi UI lặng lẽ hiện lưới/
+// select rỗng giả; nay typed fail-closed, passthrough field
+// lạ, [] thật giữ nguyên. xt_sffl vắng trong demo DB nên live
+// vẫn lỗi envelope — giữ PARTIAL.
+export const SysChargeClassificationGridRowSchema =
+  SysChargeClassificationFormSchema.extend({
+    id: nonBlankStr,
+    parentId: nullableStr,
+    isLeaf: z.boolean(),
+    expanded: z.boolean(),
+    hasChildren: z.boolean(),
+  })
+    .passthrough()
+    .refine(
+      (row) =>
+        row.id === String(row.flId) &&
+        row.parentId ===
+          (row.ParentId !== null && row.ParentId !== 0
+            ? String(row.ParentId)
+            : null) &&
+        row.isLeaf === !row.hasChildren &&
+        row.expanded === row.hasChildren,
+      { message: 'dòng cây phân loại phí lệch id/parentId' },
+    );
+
+export const SysChargeClassificationTreeNodeSchema = z
+  .object({
+    id: nullableStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.boolean(),
+    showcheck: z.boolean(),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.boolean(),
+    img: nullableStr,
+    Ex1: nullableStr,
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough()
+  .refine((row) => row.id === row.value, {
+    message: 'nút cây phân loại phí lệch id/value',
+  });
+
 export const SysChargeItemFormSchema = z
   .object({
     sfxmId: entityInt,
@@ -1935,6 +1991,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // lọc OrganizeId phiên + tổ chức y tế, tìm cwCode/cwmc) —
   // cùng spec VO form 'row' đã typed dot-2366.
   SysWardBed_GetGridJson: SysWardBedFormSchema,
+  // dot-2462 (review 55, A449): lưới phân loại phí trả TreeRow
+  // (entity xt_sffl + id/parentId/isLeaf/expanded/hasChildren)
+  // mảng trần — spec TreeRow typed ở trên.
+  SysChargeClassification_GetTreeGridJson:
+    SysChargeClassificationGridRowSchema,
 };
 
 // dot-2457 (review 53): CommonLibrary_GetPcSelectJson trả
@@ -1979,6 +2040,11 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // dot-2457 (review 53): select tần suất mặc định mrpc của
   // form thuốc/vật tư thư viện chung — spec {id,text} ở trên.
   CommonLibrary_GetPcSelectJson: CommonLibraryPcSelectRowSchema,
+  // dot-2462 (review 55, A450): select Phân loại cấp trên trả
+  // Node mảng trần (GetValidList zt="1") — spec Node typed ở
+  // trên.
+  SysChargeClassification_GetTreeSelectJson:
+    SysChargeClassificationTreeNodeSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(
