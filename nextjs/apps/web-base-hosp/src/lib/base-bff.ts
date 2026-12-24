@@ -50,6 +50,7 @@ import {
   validateUserRelationSubmit,
   validateUserSubmit,
 } from './user-submit';
+import { validateUserSelectorRead } from './user-selector';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 import { validateSysMedicineClassificationSubmit } from './sys-medicine-classification';
 import { validateSysMedicineStorageIOModeSubmit } from './sys-medicine-storage-io-mode';
@@ -791,6 +792,21 @@ async function dispatch(
       action === 'ItemsData_GetFormJson'
     ) {
       const invalid = validateItemsDataRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2484 (review62 slice2, A348/A344): Selector gốc param
+    // from/keyValue/isShowEmpty/isExpand/isContansChildOrg —
+    // PBool upstream biến bool lạ thành false im lặng, from lạ/
+    // thiếu keyValue trả cây không checkstate như thật. Ép
+    // bool/from/keyValue fail-closed phía BFF.
+    if (action === 'User_GetSysUserSelectorTree') {
+      const invalid = validateUserSelectorRead(payload);
       if (invalid) {
         return applySessionCookie(
           req,

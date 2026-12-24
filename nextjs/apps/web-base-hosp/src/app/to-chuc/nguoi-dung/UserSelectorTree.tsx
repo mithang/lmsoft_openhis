@@ -237,7 +237,7 @@ export function UserSelectorTree() {
 
   return (
     <section aria-label="Cây chọn người dùng" className="mt-8">
-      <h2 className="text-lg font-semibold text-slate-900">Cây chọn người dùng</h2>
+      <h2 className="text-lg font-semibold text-slate-900">Chọn người dùng</h2>
       <p className="mt-1 text-sm text-slate-600">
         Cơ sở → khoa → người dùng của cơ sở đang đăng nhập, như màn hình chọn người dùng gốc.
         Tích người dùng để xem danh sách đã chọn.
