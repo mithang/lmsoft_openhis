@@ -44,6 +44,14 @@ import {
   validateSysNationSubmit,
   validateSysNationalitySubmit,
 } from './sys-nation-nationality';
+import {
+  validateChargeCategorySubmit,
+  validateCommonLibrarySync,
+  validateSysChargeItemSubmit,
+  validateSysMedicalOrderFrequencySubmit,
+  validateSysMedicineKssSubmit,
+  validateSysMedicineSubmit,
+} from './common-library-submit';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -673,6 +681,36 @@ async function dispatch(
     }
     if (action === 'Department_SubmitForm') {
       const invalid = validateDepartmentSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2457 (review 53, CommonLibrary A035/A041/A042/A043/
+    // A044): form thư viện chung submit sang entity controller
+    // + Sync; API chỉ Ent overlay không Require required gốc —
+    // gọi thẳng /api/base tạo bản ghi thiếu required/xóa cũ/
+    // enum-số lệch dạng/Sync idList-Type lệch dạng. Ép required
+    // từng form gốc phía server (ssdj/kssType1 điều kiện).
+    const commonLibraryValidator =
+      action === 'CommonLibrary_Sync'
+        ? validateCommonLibrarySync
+        : action === 'SysMedicine_SubmitForm'
+          ? validateSysMedicineSubmit
+          : action === 'SysMedicine_SubmitKssForm'
+            ? validateSysMedicineKssSubmit
+            : action === 'ChargeCategory_SubmitForm'
+              ? validateChargeCategorySubmit
+              : action === 'SysChargeItem_SubmitForm'
+                ? validateSysChargeItemSubmit
+                : action === 'SysMedicalOrderFrequency_SubmitForm'
+                  ? validateSysMedicalOrderFrequencySubmit
+                  : null;
+    if (commonLibraryValidator) {
+      const invalid = commonLibraryValidator(payload);
       if (invalid) {
         return applySessionCookie(
           req,
