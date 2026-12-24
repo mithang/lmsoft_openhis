@@ -65,6 +65,7 @@ import {
   validateSysDiagnosisSubmit,
   validateSysSurgerySubmit,
 } from './sys-diagnosis-submit';
+import { validateSysDiagnosisRead } from './sys-diagnosis-read';
 import { validateSysSurgeryRead } from './sys-surgery-read';
 import { validateRoleSubmit } from './role-submit';
 import { validateStaffExport } from './staff-export';
@@ -750,6 +751,23 @@ async function dispatch(
     }
     if (action === 'SysDiagnosis_SurSubmitForm') {
       const invalid = validateSysSurgerySubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2530 (review 77 slice 3, X-31 mirror): đọc lưới/form
+    // chẩn đoán keyword/khóa/page-rows fail-closed chỉ giữ tham
+    // số gốc; organizeId client gửi bị bỏ (API lọc theo tổ chức
+    // phiên/ScopeOrg như hai bản gốc đã gộp).
+    if (
+      action === 'SysDiagnosis_GetGridJson' ||
+      action === 'SysDiagnosis_GetFormJson'
+    ) {
+      const invalid = validateSysDiagnosisRead(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,

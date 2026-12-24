@@ -88,6 +88,18 @@ export function validateOrganizeSubmit(
         return `Vui lòng nhập ${field.label}`;
       }
       entity[key] = value.trim();
+      // dot-2530 (review 77 slice 3, X-31 mirror
+      // Organize_SubmitForm): bản Areas chuẩn hóa ParentId
+      // "&nbsp;" (placeholder cây chọn cấp trên) thành null =
+      // tổ chức cấp cao nhất; bản gộp theo Controllers bắt
+      // buộc cấp trên nên placeholder = chưa chọn, chặn thay
+      // vì ghi ParentId rác lên Sys_Organize.
+      if (
+        field.name === 'parentid' &&
+        (entity[key] as string).toLowerCase() === '&nbsp;'
+      ) {
+        return 'Vui lòng chọn cơ sở cấp trên';
+      }
       if (field.name === 'parentid' && editKey !== null && entity[key] === editKey) {
         return 'Chọn cơ sở cấp trên sai';
       }
