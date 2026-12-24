@@ -1163,6 +1163,35 @@ export const ChargeCategoryFormSchema = z
   })
   .passthrough();
 
+// dot-2496 (review 66 slice 2, A365): lưới GetTreeGridJson trả
+// TreeRow(entity xt_sfdl(_base) + id=dlId/parentId/isLeaf/
+// expanded/hasChildren, ScopeOrg, lọc zt + keyword dlmc giữ tổ
+// tiên) mảng trần — entity form 'row' đã typed dot-2368 nhưng
+// field cây còn passthrough nên id/parentId lệch dlId/ParentId
+// (ParentId null/0 -> parentId null như API) hay cờ cây sai
+// kiểu vẫn qua như cây thật. Nay typed fail-closed như tiền lệ
+// SysChargeClassificationGridRowSchema dot-2462, passthrough
+// field lạ, [] thật giữ nguyên.
+export const ChargeCategoryGridRowSchema = ChargeCategoryFormSchema.extend({
+  id: nonBlankStr,
+  parentId: nullableStr,
+  isLeaf: z.boolean(),
+  expanded: z.boolean(),
+  hasChildren: z.boolean(),
+})
+  .passthrough()
+  .refine(
+    (row) =>
+      row.id === String(row.dlId) &&
+      row.parentId ===
+        (row.ParentId !== null && row.ParentId !== 0
+          ? String(row.ParentId)
+          : null) &&
+      row.isLeaf === !row.hasChildren &&
+      row.expanded === row.hasChildren,
+    { message: 'dòng cây nhóm thu phí lớn lệch id/cha/cờ cây' },
+  );
+
 export const SysChargeClassificationFormSchema = z
   .object({
     flId: entityInt,
@@ -2490,7 +2519,7 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // sort CreateTime desc) — cùng spec VO form 'row' dot-2369,
   // trước đây record lỏng dù bản CommonLibrary đã typed.
   SysMedicine_GetGridJson: SysMedicineFormSchema,
-  ChargeCategory_GetTreeGridJson: ChargeCategoryFormSchema,
+  ChargeCategory_GetTreeGridJson: ChargeCategoryGridRowSchema,
   SysChargeItem_GetGridJson: SysChargeItemFormSchema,
   SysMedicalOrderFrequency_GetGridJson: SysMedicalOrderFrequencyFormSchema,
   // dot-2461 (review 55, A332): lưới giường bệnh trả

@@ -11,6 +11,7 @@ import {
   validateDepartmentSubmit,
   validateDepartmentWardSubmit,
 } from './department-submit';
+import { validateChargeCategoryRead } from './charge-category-read';
 import { validateDutySubmit } from './duty-submit';
 import { validateItemsTypeSubmit } from './items-type-submit';
 import {
@@ -1291,6 +1292,29 @@ async function dispatch(
       action === 'SysMedicalOrderFrequency_GetGridJson'
     ) {
       const invalid = validateSysMedicalOrderFrequencyRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2496 (review 66 slice 2, ChargeCategory A365/A366):
+    // đọc/toggle chưa validator — GetTreeGridJson zt lạ thành
+    // lưới rỗng giả, keyword alias lệch ưu tiên lặng lẽ,
+    // GetFormJson thiếu khóa row null giả, GetTreeSelectJson
+    // treeidFieldName lạ thành nhánh dlId (lưu dlId thay
+    // dlCode), UpdateZt zt bất kỳ ghi thẳng entity. Ép
+    // keyword/zt/khóa/treeidFieldName/page/rows fail-closed,
+    // chỉ giữ tham số gốc; SubmitForm giữ validator dot-2457.
+    if (
+      action === 'ChargeCategory_GetTreeGridJson' ||
+      action === 'ChargeCategory_GetFormJson' ||
+      action === 'ChargeCategory_GetTreeSelectJson' ||
+      action === 'ChargeCategory_UpdateZt'
+    ) {
+      const invalid = validateChargeCategoryRead(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
