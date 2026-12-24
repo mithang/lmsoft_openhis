@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendNoticeToUser } from '@/lib/hosp-api';
-import { parseNoticeRecipients } from '@/lib/notice';
 import { parseNoticeSendBody } from '@/lib/notice-send';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
@@ -51,20 +50,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const operator = resolution.operator;
-  const body = (await req.json().catch(() => null)) as { user?: unknown; message?: unknown; msgid?: unknown } | null;
-  // dot-2458: user chuan hoa theo Split(',') cua backend (segment
-  // rong/dinh khoang trang tung thanh gui-thanh-cong-gia cho 0
-  // nguoi); msgid co mat ma sai kieu khong bo lang thanh ''.
-  const user = parseNoticeRecipients(body?.user);
-  const message = typeof body?.message === 'string' ? body.message.trim() : '';
-  const msgid = typeof body?.msgid === 'string' ? body.msgid.trim() : '';
-  if (body && body.msgid !== undefined && typeof body.msgid !== 'string') {
-    return applySessionCookie(req, resolution, NextResponse.json(
-      { ok: false, error: 'Mã thông báo (msgid) phải là chuỗi' },
-      { status: 400 },
-    ));
-  }
-  if (!user || !message) {
   const body: unknown = await req.json().catch(() => null);
   const parsed = parseNoticeSendBody(body);
   if (!parsed.ok) {

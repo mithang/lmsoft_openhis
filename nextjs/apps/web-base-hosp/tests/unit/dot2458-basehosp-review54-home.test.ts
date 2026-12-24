@@ -69,8 +69,8 @@ describe('dot-2458 parseNoticeRecipients (NoticeModel.user Split phay)', () => {
   });
   it('route dung helper + msgid sai kieu -> 400, khong bo lang', () => {
     const route = readFileSync(join(process.cwd(), 'src/app/api/hosp/notice/route.ts'), 'utf8');
-    expect(route).toContain('parseNoticeRecipients(body?.user)');
-    expect(route).toContain("body.msgid !== undefined && typeof body.msgid !== 'string'");
+    expect(route).toContain('parseNoticeSendBody(body)');
+    expect(route).toContain('if (!parsed.ok)');
   });
 });
 
