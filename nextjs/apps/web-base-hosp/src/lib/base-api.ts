@@ -1401,6 +1401,68 @@ export const ItemsTypeFormSchema = z
   })
   .passthrough();
 
+// dot-2450 (review 50, A389): lưới loại từ điển trả TreeRow
+// (SysItemsEntity + id/parentId/isLeaf/expanded/hasChildren,
+// TreeFilter theo Name/Code) — id khớp Id, parentId khớp
+// ParentId; record lỏng cũ cho [{}] qua như dòng thật.
+export const ItemsTypeGridRowSchema = ItemsTypeFormSchema.extend({
+  id: nonBlankStr,
+  parentId: nullableStr,
+  isLeaf: z.boolean(),
+  expanded: z.boolean(),
+  hasChildren: z.boolean(),
+}).refine((row) => row.id === row.Id && row.parentId === row.ParentId, {
+  message: 'dòng cây loại từ điển lệch id/Id hoặc parentId/ParentId',
+});
+
+// dot-2450 (review 50, A390): select Cấp trên trả Node(Id, Name,
+// Id, ParentId) từ GetValidList (zt="1") — cùng spec Node cây
+// dot-2429/2446/2448, id/value đều là Id nên ép khớp; record lỏng
+// cũ cho {}/{checkstate:"0"} qua như options thật rồi UI lặng lẽ
+// bỏ dòng thành select rỗng giả.
+export const ItemsTypeTreeNodeSchema = z
+  .object({
+    id: nonBlankStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.boolean(),
+    showcheck: z.boolean(),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.boolean(),
+    img: nullableStr,
+    Ex1: nullableStr,
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough()
+  .refine((row) => row.id === row.value, {
+    message: 'nút cây loại từ điển lệch id/value',
+  });
+
+// dot-2450 (review 50, A090 kề): cây trái ItemsData/Index gốc
+// ItemsType_GetTreeJson trả Node(Id, Name, Code, ParentId,
+// hasChildren, showcheck=false) từ GetValidList (zt="1") — value
+// là Code (có thể null như entity) nên không ép khớp id.
+export const ItemsTypeTreeJsonNodeSchema = z
+  .object({
+    id: nonBlankStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.boolean(),
+    showcheck: z.boolean(),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.boolean(),
+    img: nullableStr,
+    Ex1: nullableStr,
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough();
+
 export const RegistorFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -1577,6 +1639,10 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // crkfsmc, sort crkfsmc asc, không lọc zt) — cùng spec entity
   // form 'row' đã typed dot-2364.
   ProductCrkfs_GetCrkfsGridJson: ProductCrkfsFormSchema,
+  // dot-2450 (review 50, A389): lưới loại từ điển trả TreeRow
+  // mảng trần (SysItemsRepo.GetList, TreeFilter Name/Code) —
+  // spec TreeRow typed ở trên.
+  ItemsType_GetTreeGridJson: ItemsTypeGridRowSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
@@ -1595,6 +1661,11 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // Id, parentId) mảng trần (IQueryable zt="1") — spec Node typed
   // ở trên.
   ProductType_GetPatientTreeSelectJson: ProductTypeTreeNodeSchema,
+  // dot-2450 (review 50, A390/A090): select Cấp trên + cây trái
+  // loại từ điển trả Node mảng trần (GetValidList zt="1") — spec
+  // Node typed ở trên.
+  ItemsType_GetTreeSelectJson: ItemsTypeTreeNodeSchema,
+  ItemsType_GetTreeJson: ItemsTypeTreeJsonNodeSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(

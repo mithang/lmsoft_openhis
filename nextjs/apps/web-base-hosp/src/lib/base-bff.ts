@@ -9,6 +9,7 @@ import {
 } from './module-submit';
 import { validateDepartmentSubmit } from './department-submit';
 import { validateDutySubmit } from './duty-submit';
+import { validateItemsTypeSubmit } from './items-type-submit';
 import { validateProductCrkfsSubmit } from './product-crkfs-submit';
 import { validateProductTypeSubmit } from './product-type-submit';
 import { validateProductUnitSubmit } from './product-unit-submit';
@@ -577,6 +578,22 @@ async function dispatch(
     // khóa phía server.
     if (action === 'ProductCrkfs_SubmitForm') {
       const invalid = validateProductCrkfsSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2450 (review 50, ItemsType A389/A390): form gốc bắt
+    // buộc Tên + Mã nhưng API không Require (repo chỉ chặn trùng
+    // Code) — gọi thẳng /api/base tạo Sys_Items tên/mã null,
+    // tự-làm-cha tạo vòng cây, sửa explicit rỗng xóa tên/mã cũ,
+    // px/zt lạ lọt Ent/ApplyFlag. Ép required + ParentId/
+    // Description/px/zt/khóa phía server.
+    if (action === 'ItemsType_SubmitForm') {
+      const invalid = validateItemsTypeSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,

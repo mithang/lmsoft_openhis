@@ -17,7 +17,10 @@ export const dynamic = 'force-dynamic';
  * gốc; cây cha–con của ItemsType gốc không có trong dữ liệu GetItemDetailsList
  * nên không vẽ cây giả. dot-2394 A091: ô Cấp trên trong form quản trị
  * là select ItemsType_GetTreeSelectJson như ItemsType/Form gốc
- * (bindSelect ParentId); A090 GetTreeJson là cây trái ItemsData/Index
+ * (bindSelect ParentId); dot-2450 review50: nhãn/thứ tự cột
+ * Tên/Mã/Thứ tự/Ghi chú/Hiệu lực đúng Areas/Sys ItemsType
+ * Index/Form gốc (trước Tên loại/Mã loại/Mô tả/Trạng thái,
+ * Description trước px). A090 GetTreeJson là cây trái ItemsData/Index
  * gốc, đã nối ở /tu-dien (ItemsDataByType) nên không nhân bản tại đây.
  */
 export default async function DictionaryTypesPage() {
@@ -32,7 +35,7 @@ export default async function DictionaryTypesPage() {
         loại test của hệ thống gốc, hiển thị đúng dữ liệu, không lọc bỏ.
       </p>
       <SysDictionary />
-      <BaseCrudClient config={{ title: "Quản trị loại từ điển", keywordPlaceholder: 'Tên/Mã', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsType_GetTreeGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên loại' , required: true}, { name: 'Code', label: 'Mã loại' , required: true}, { name: 'ParentId', label: 'Cấp trên', type: 'select', optionsAction: 'ItemsType_GetTreeSelectJson', hideInTable: true }, { name: 'Description', label: 'Mô tả', type: 'textarea' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ItemsType_GetFormJson', submitAction: 'ItemsType_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị loại từ điển", keywordPlaceholder: 'Tên/Mã', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'ItemsType_GetTreeGridJson', idField: 'Id', fields: [{ name: 'ParentId', label: 'Cấp trên', type: 'select', optionsAction: 'ItemsType_GetTreeSelectJson', hideInTable: true }, { name: 'Name', label: 'Tên' , required: true}, { name: 'Code', label: 'Mã' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'Description', label: 'Ghi chú', type: 'textarea' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ItemsType_GetFormJson', submitAction: 'ItemsType_SubmitForm' }} />
     </Shell>
   );
 }
