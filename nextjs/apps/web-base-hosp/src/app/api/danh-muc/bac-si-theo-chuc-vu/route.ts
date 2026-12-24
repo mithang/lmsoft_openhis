@@ -5,8 +5,8 @@ import {
   catalogUnauthorized,
   DutyStaffSchema,
   fetchCatalog,
-  getCatalogOperator,
 } from '@/lib/catalog';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /**
  * GET /api/danh-muc/bac-si-theo-chuc-vu?dutyCode=… — bác sĩ theo chức vụ
@@ -21,8 +21,12 @@ import {
  * KHÔNG bịa nhân viên.
  */
 export async function GET(req: NextRequest) {
-  const operator = getCatalogOperator(req);
-  if (!operator) return catalogUnauthorized();
+  // dot-2519 (X-05): guard adopt/sliding như dot-2416/2418 — BFF hết
+  // hạn/mất cookie + SSO còn sống thì mint session mới, SSO chết/thiếu
+  // 401 trần; mọi response sau guard bọc applySessionCookie (refresh).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) return catalogUnauthorized();
+  const operator = resolution.operator;
   const dutyCode = req.nextUrl.searchParams.get('dutyCode') ?? undefined;
   try {
     const rows = await fetchCatalog(
@@ -30,11 +34,11 @@ export async function GET(req: NextRequest) {
       { path: 'api/organize/GetStaffByDutyCode', name: 'GetStaffByDutyCode', withOrganizeId: true },
       DutyStaffSchema,
     );
-    return catalogOk(rows, 'GetStaffByDutyCode', {
+    return applySessionCookie(req, resolution, catalogOk(rows, 'GetStaffByDutyCode', {
       dutyCode: dutyCode ?? null,
       note: 'Nhà cung cấp bỏ qua bản gốc nên luôn trả rỗng (lỗi nhà cung cấp đã xác minh bằng kiểm tra: gửi ="gatjys" vẫn 0 dòng).',
-    });
+    }));
   } catch (e) {
-    return catalogError(e, 'danh sách bác sĩ theo chức vụ');
+    return applySessionCookie(req, resolution, catalogError(e, 'danh sách bác sĩ theo chức vụ'));
   }
 }

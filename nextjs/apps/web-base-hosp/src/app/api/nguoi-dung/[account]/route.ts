@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   fetchSysUserPage,
-  getUsersOperator,
   usersError,
   usersUnauthorized,
 } from '@/lib/users';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /**
  * GET /api/nguoi-dung/[account] — chi tiết 1 người dùng (chỉ-đọc).
@@ -19,14 +19,18 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ account: string }> },
 ) {
-  const operator = getUsersOperator(req);
-  if (!operator) return usersUnauthorized();
+  // dot-2519 (X-05): guard adopt/sliding như dot-2416/2418 — BFF hết
+  // hạn/mất cookie + SSO còn sống thì mint session mới, SSO chết/thiếu
+  // 401 trần; mọi response sau guard bọc applySessionCookie (refresh).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) return usersUnauthorized();
+  const operator = resolution.operator;
   const account = decodeURIComponent((await params).account ?? '').trim();
   if (!account) {
-    return NextResponse.json(
+    return applySessionCookie(req, resolution, NextResponse.json(
       { ok: false, error: 'Thiếu mã tài khoản', kind: 'VALIDATION' },
       { status: 400 },
-    );
+    ));
   }
   try {
     const page = await fetchSysUserPage(operator, {
@@ -40,18 +44,18 @@ export async function GET(
       (r) => typeof r.account === 'string' && r.account.trim().toLowerCase() === account.toLowerCase(),
     );
     if (!row) {
-      return NextResponse.json(
+      return applySessionCookie(req, resolution, NextResponse.json(
         { ok: false, error: 'Không tìm thấy người dùng', kind: 'NOT_FOUND' },
         { status: 404 },
-      );
+      ));
     }
-    return NextResponse.json({
+    return applySessionCookie(req, resolution, NextResponse.json({
       ok: true,
       data: row,
       source: { endpoint: 'api/sysuser/GetSysUserPage' },
       orgFiltered: true,
-    });
+    }));
   } catch (e) {
-    return usersError(e, 'thông tin người dùng');
+    return applySessionCookie(req, resolution, usersError(e, 'thông tin người dùng'));
   }
 }

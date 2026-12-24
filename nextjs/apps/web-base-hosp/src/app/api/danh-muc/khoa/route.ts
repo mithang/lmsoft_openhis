@@ -6,9 +6,9 @@ import {
   DepartSchema,
   fetchCatalog,
   filterByOrg,
-  getCatalogOperator,
   resolveOrganizeId,
 } from '@/lib/catalog';
+import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /**
  * GET /api/danh-muc/khoa — danh sách khoa (BaseAPI GetsysDepartList, dot-112 #124).
@@ -17,8 +17,12 @@ import {
  * trả kèm `orgFiltered:true`. App-token His.NextJS → HIS.BaseAPI.
  */
 export async function GET(req: NextRequest) {
-  const operator = getCatalogOperator(req);
-  if (!operator) return catalogUnauthorized();
+  // dot-2519 (X-05): guard adopt/sliding như dot-2416/2418 — BFF hết
+  // hạn/mất cookie + SSO còn sống thì mint session mới, SSO chết/thiếu
+  // 401 trần; mọi response sau guard bọc applySessionCookie (refresh).
+  const resolution = await getOrAdoptSession(req);
+  if (!resolution) return catalogUnauthorized();
+  const operator = resolution.operator;
   try {
     const rows = await fetchCatalog(
       operator,
@@ -26,8 +30,8 @@ export async function GET(req: NextRequest) {
       DepartSchema,
     );
     const filtered = filterByOrg(rows, resolveOrganizeId(operator));
-    return catalogOk(filtered, 'GetsysDepartList', { orgFiltered: true });
+    return applySessionCookie(req, resolution, catalogOk(filtered, 'GetsysDepartList', { orgFiltered: true }));
   } catch (e) {
-    return catalogError(e, 'danh sách khoa');
+    return applySessionCookie(req, resolution, catalogError(e, 'danh sách khoa'));
   }
 }

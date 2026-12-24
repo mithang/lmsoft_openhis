@@ -41,12 +41,17 @@ import { validateSsoToken } from './sso-adopt';
  * danh-muc/chan-doan|khu-benh|khu-theo-khoa|nhom-thu-phi|thu-phi(+[sfxmCode])|
  * thuoc(+[ypCode])|vat-tu, doi-mat-khau, drug-formulations, drug-usage,
  * hosp/notice, hosp/suppliers, menu, noi-tru/benh-nhan, thong-bao,
- * visit-num). Residual: 11 route guard qua helper dùng chung
- * getCatalogOperator/getUsersOperator/getStaffOperator (applications,
- * co-so, danh-muc/bac-si-theo-chuc-vu|chuc-vu|dan-toc|khoa|quoc-tich,
- * tu-dien, nguoi-dung(+[account]), to-chuc/nhan-vien) và middleware chặn
- * /api/* khi cookie BFF mất hẳn — các route đó vẫn 401 tới khi một
- * response qua helper này cấp cookie BFF mới.
+ * visit-num). dot-2519 (X-05) đóng residual còn lại: 11 route trước đây
+ * guard qua helper getCatalogOperator/getUsersOperator/getStaffOperator
+ * (applications, co-so, danh-muc/bac-si-theo-chuc-vu|chuc-vu|dan-toc|
+ * khoa|quoc-tich, tu-dien, nguoi-dung(+[account]), to-chuc/nhan-vien)
+ * nay guard thẳng qua helper này + applySessionCookie mọi response sau
+ * guard, và middleware cho /api/* thiếu cookie BFF nhưng có cookie SSO
+ * qua tới guard lớp 2 (thiếu cả hai vẫn 401; page giữ rewrite
+ * sso-adopt/login). Helper get*Operator cũ còn export trong
+ * catalog/users/staff nhưng không route nào dùng nữa. Residual session
+ * còn lại là store in-memory X-06 (restart mất session BFF; SSO còn
+ * sống thì adopt lại được, login trực tiếp không SSO vẫn phải login lại).
  */
 export interface SessionResolution {
   operator: OperatorModel;
