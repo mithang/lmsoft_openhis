@@ -347,6 +347,36 @@ export const RehabChargeItemComparisonFormSchema = z
   })
   .passthrough();
 
+// dot-2464 (review 56, A185/A182): lưới đối chiếu trả
+// List<RehabChargeItemComparisonVO> mảng trần nhưng SQL list
+// KHÔNG select OrganizeId/zt (chỉ 7 cột + join tên/đơn giá/
+// thời lượng) nên OrganizeId=null thật — spec lưới riêng
+// OrganizeId nullable, còn lại như form 'row' dot-2364; record
+// lỏng cũ cho [{}]/{sfxmdzId:1} qua như lưới thật. Lookup HIS
+// GetHisBindSelect trả List<SysChargeItemVO> (Rehabilitation):
+// 6 string nullable + dj decimal non-nullable hữu hạn +
+// duration int?; cột SQL thừa yzlx/px không thuộc VO nên không
+// serialize. Lookup phục hồi GetRehabBindSelect =
+// GetRehabChargeItemList List<RehabChargeItemVO> — đăng ký
+// thẳng RehabChargeItemFormSchema ở bảng 'rows' dưới.
+export const RehabChargeItemComparisonListRowSchema =
+  RehabChargeItemComparisonFormSchema.extend({
+    OrganizeId: nullableStr,
+  });
+
+export const RehabHisBindSelectRowSchema = z
+  .object({
+    sfxmCode: nullableStr,
+    sfxmmc: nullableStr,
+    py: nullableStr,
+    sfdlCode: nullableStr,
+    sfdlmc: nullableStr,
+    dw: nullableStr,
+    dj: z.number().finite(),
+    duration: entityInt.nullable(),
+  })
+  .passthrough();
+
 export const ProductTypeFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -1878,6 +1908,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // sfflName JOIN kf_sffl, lọc OrganizeId phiên) — cùng spec VO
   // form 'row' đã typed dot-2364.
   RehabChargeItem_GetRehabChargeItemList: RehabChargeItemFormSchema,
+  // dot-2464 (review 56, A185): lưới đối chiếu hạng mục trả
+  // List<RehabChargeItemComparisonVO> mảng trần, SQL list không
+  // select OrganizeId/zt — spec lưới riêng ở trên.
+  RehabChargeItemComparison_GetRehabChargeItemComparisonList:
+    RehabChargeItemComparisonListRowSchema,
   // dot-2434 (review 33, A315): lưới cách dùng thuốc trả
   // Paged(List<SysMedicineUsageEntity>) (repo QueryWithPage
   // xt_ypyf) — cùng spec entity form 'row' đã typed.
@@ -2050,6 +2085,12 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // trên.
   SysChargeClassification_GetTreeSelectJson:
     SysChargeClassificationTreeNodeSchema,
+  // dot-2464 (review 56, A183/A182): lookup phục hồi =
+  // GetRehabChargeItemList List<RehabChargeItemVO> (cùng spec
+  // form 'row' dot-2364), lookup HIS = List<SysChargeItemVO>
+  // Rehabilitation — spec typed ở trên.
+  RehabChargeItemComparison_GetRehabBindSelect: RehabChargeItemFormSchema,
+  RehabChargeItemComparison_GetHisBindSelect: RehabHisBindSelectRowSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(
