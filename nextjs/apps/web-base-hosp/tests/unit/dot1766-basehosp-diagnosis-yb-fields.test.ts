@@ -91,8 +91,10 @@ describe('dot-1766 BaseHosp 3 field chan doan icd10fjm/zdmc_yb/zdCode_yb', () =>
     const names = [...src.matchAll(/\{ name: '([^']+)'/g)].map((m) => m[1]);
     const diag = names.slice(0, names.indexOf('ssm'));
     expect(diag).toEqual([
-      'zdCode', 'zdmc', 'icd10', 'icd10fjm', 'zdlx', 'py', 'zdmc_yb',
-      'zdCode_yb', 'wb', 'px', 'mxb', 'zt', 'CreatorCode', 'CreateTime',
+      // dot-2466 review 56: thứ tự lưới/form gốc zdmc/zdCode/zdlx
+      // trước icd10, zt trước mxb.
+      'zdmc', 'zdCode', 'zdlx', 'icd10', 'icd10fjm', 'py', 'zdmc_yb',
+      'zdCode_yb', 'wb', 'px', 'zt', 'mxb', 'CreatorCode', 'CreateTime',
       'LastModifierCode', 'LastModifyTime',
     ]);
   });
