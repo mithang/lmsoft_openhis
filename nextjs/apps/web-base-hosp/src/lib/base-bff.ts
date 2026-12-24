@@ -43,8 +43,16 @@ import {
   validateRehabChargeClassificationSubmit,
 } from './rehab-charge-classification';
 import { validateRegistorSubmit } from './registor-submit';
-import { validateRehabChargeItemSubmit } from './rehab-charge-item';
-import { validateRehabChargeItemComparisonSubmit } from './rehab-charge-item-comparison';
+import {
+  validateRehabChargeItemList,
+  validateRehabChargeItemRead,
+  validateRehabChargeItemSubmit,
+} from './rehab-charge-item';
+import {
+  validateRehabChargeItemComparisonList,
+  validateRehabChargeItemComparisonRead,
+  validateRehabChargeItemComparisonSubmit,
+} from './rehab-charge-item-comparison';
 import {
   validateProjectDeleteMl,
   validateProjectMlSubmit,
@@ -533,6 +541,33 @@ async function dispatch(
     // 1-2/Phân loại nhưng API không Require — gọi thẳng /api/base
     // tạo kf_sfxm mồ côi/xóa tên mã phân loại cũ/enum lạ/zt lạ
     // thành 0 lặng lẽ. Ép required + enum + px/zt phía server.
+    // dot-2508 (review 70 slice 2, A174): GetFormJson thiếu/lệch
+    // khóa chặn 400 thay vì null giả, list/select keyword lệch
+    // dạng/alias lệch chặn; submit khóa mọi case + alias lệch
+    // chặn + cắt audit/field ngoài form.
+    if (action === 'RehabChargeItem_GetFormJson') {
+      const invalid = validateRehabChargeItemRead(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    if (
+      action === 'RehabChargeItem_GetRehabChargeItemList' ||
+      action === 'RehabChargeItem_GetsfflBindSelect'
+    ) {
+      const invalid = validateRehabChargeItemList(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'RehabChargeItem_SubmitForm') {
       const invalid = validateRehabChargeItemSubmit(payload);
       if (invalid) {
@@ -549,6 +584,35 @@ async function dispatch(
     // gọi thẳng /api/base tạo đối chiếu mồ côi/xóa mã cũ/sửa
     // vắng mặt zt ghi zt=null (overlay VO không có zt)/zt lạ
     // thành 0 lặng lẽ. Ép required 2 mã + zt phía server.
+    // dot-2508 (review 70 slice 2, A180/A185): GetFormJson
+    // thiếu/lệch khóa chặn 400 thay vì null giả, list/lookup
+    // keyword lệch dạng/alias lệch chặn; submit khóa mọi case +
+    // alias lệch chặn + cắt audit/field ngoài form.
+    if (action === 'RehabChargeItemComparison_GetFormJson') {
+      const invalid = validateRehabChargeItemComparisonRead(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    if (
+      action ===
+        'RehabChargeItemComparison_GetRehabChargeItemComparisonList' ||
+      action === 'RehabChargeItemComparison_GetRehabBindSelect' ||
+      action === 'RehabChargeItemComparison_GetHisBindSelect'
+    ) {
+      const invalid = validateRehabChargeItemComparisonList(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'RehabChargeItemComparison_SubmitForm') {
       const invalid = validateRehabChargeItemComparisonSubmit(payload);
       if (invalid) {

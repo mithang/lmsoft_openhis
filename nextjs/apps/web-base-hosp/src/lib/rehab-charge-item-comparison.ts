@@ -30,6 +30,20 @@
  * khác hoa/thường vẫn nhận như Ent/Newtonsoft, chuỗi trim tại
  * chỗ. Hàm sửa payload đã sanitize và trả lỗi tiếng Việt hoặc
  * null khi hợp lệ.
+ *
+ * dot-2508 review vòng 70 slice 2 (A180 Form/A185 Index): khóa
+ * quét cả khóa khác hoa/thường như P() của Key gốc (SFXMDZID
+ * trước đây BFF tưởng tạo mới, API lại sửa overlay), hai alias
+ * sfxmdzId/keyValue lệch nhau = mơ hồ chặn, khóa
+ * number/bool/mảng chặn (P biến thành chuỗi). Submit chỉ giữ
+ * field entity form gốc (2 mã + zt + PK): CreateTime/
+ * LastModifyTime audit server-owned bị cắt (CreateTime tường
+ * minh khi sửa viết lại được thời gian tạo, FIX-2B chỉ giữ cũ
+ * khi default), tên VO join/dj/xtsfxm_duration/px/field lạ
+ * ngoài form bị cắt thay vì lọt Ent. GetFormJson thiếu/lệch
+ * khóa chặn 400 thay vì null giả; GetList/GetRehabBindSelect/
+ * GetHisBindSelect keyword/keyWord/key (Keyword gốc) nếu có
+ * phải chuỗi và alias không lệch nhau.
  */
 const CODE_FIELDS = [
   { name: 'kfsfxmcode', label: 'Mã hạng mục phục hồi chức năng' },
@@ -49,32 +63,84 @@ function matchingKeys(
   return Object.keys(entity).filter((k) => k.toLowerCase() === lowerName);
 }
 
+/** Field entity form gốc được giữ trong submit (còn lại cắt). */
+const ENTITY_FIELDS = new Set([
+  'sfxmdzid',
+  'kfsfxmcode',
+  'xtsfxmcode',
+  'zt',
+]);
+
+/** Khóa sfxmdzId/keyValue mọi case: null = vắng (tạo mới), undefined = lệch. */
+function editKeyOf(
+  payload: Record<string, unknown>,
+): string | null | undefined {
+  let found: string | null = null;
+  for (const keyName of ['sfxmdzid', 'keyvalue'] as const) {
+    for (const key of matchingKeys(payload, keyName)) {
+      const value = payload[key];
+      if (value === undefined) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      if (typeof value !== 'string') return undefined;
+      const trimmed = value.trim();
+      payload[key] = trimmed;
+      if (found !== null && found !== trimmed) return undefined;
+      found = trimmed;
+    }
+  }
+  return found;
+}
+
+export function validateRehabChargeItemComparisonRead(
+  payload: Record<string, unknown>,
+): string | null {
+  const key = editKeyOf(payload);
+  if (key === null || key === undefined) {
+    return 'Bản ghi đối chiếu hạng mục phục hồi không hợp lệ';
+  }
+  return null;
+}
+
+export function validateRehabChargeItemComparisonList(
+  payload: Record<string, unknown>,
+): string | null {
+  let found: string | null = null;
+  for (const keyName of ['keyword', 'key'] as const) {
+    for (const key of matchingKeys(payload, keyName)) {
+      const value = payload[key];
+      if (value === undefined) continue;
+      if (typeof value !== 'string') {
+        return 'Từ khóa tìm kiếm không hợp lệ';
+      }
+      const trimmed = value.trim();
+      payload[key] = trimmed;
+      if (trimmed === '') continue;
+      if (found !== null && found !== trimmed) {
+        return 'Từ khóa tìm kiếm không hợp lệ';
+      }
+      found = trimmed;
+    }
+  }
+  return null;
+}
+
 export function validateRehabChargeItemComparisonSubmit(
   payload: Record<string, unknown>,
 ): string | null {
-  let editKey: string | null = null;
-  for (const keyName of ['sfxmdzId', 'keyValue'] as const) {
-    const value = payload[keyName];
-    if (value === undefined) continue;
-    if (
-      typeof value !== 'string' &&
-      !(typeof value === 'number' && Number.isFinite(value))
-    ) {
-      return 'Bản ghi đối chiếu hạng mục phục hồi không hợp lệ';
-    }
-    const text = String(value).trim();
-    if (text !== '') {
-      if (editKey !== null && editKey !== text) {
-        return 'Bản ghi đối chiếu hạng mục phục hồi không hợp lệ';
-      }
-      editKey = text;
-    }
+  const editKey = editKeyOf(payload);
+  if (editKey === undefined) {
+    return 'Bản ghi đối chiếu hạng mục phục hồi không hợp lệ';
   }
   const isEdit = editKey !== null;
 
   const entity = payload.entity;
   if (!isPlainRecord(entity)) {
     return 'Vui lòng nhập Mã hạng mục phục hồi chức năng';
+  }
+
+  // Audit date + field ngoài form gốc (tên VO join/giá/thời lượng/px) bị cắt.
+  for (const key of Object.keys(entity)) {
+    if (!ENTITY_FIELDS.has(key.toLowerCase())) delete entity[key];
   }
 
   for (const key of matchingKeys(entity, 'sfxmdzid')) {
