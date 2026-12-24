@@ -259,6 +259,27 @@ async function dispatch(
     // dot-2405 D3: đã login nhưng thiếu cơ sở -> 403, không org demo.
     return applySessionCookie(req, resolution, organizeIdMissingResponse());
   }
+  // dot-2491 (review64 slice3, A346 RevisePassword/A351 BLOCKED):
+  // đặt lại mật khẩu người khác không mở qua BFF/API dịch vụ vì
+  // không kiểm được quyền quản trị của người gọi (HOSP.API cũng
+  // Blocked) — chặn tường minh mọi hoa-thường trước allowlist,
+  // không tới upstream, không echo userPassword/keyValue client
+  // gửi. Tự đổi mật khẩu vẫn qua User_SubmitPersonalPassword.
+  if (action.toLowerCase() === 'user_submitrevisepassword') {
+    return applySessionCookie(
+      req,
+      resolution,
+      NextResponse.json(
+        {
+          ok: false,
+          kind: 'BLOCKED_ADMIN_PASSWORD_RESET',
+          error:
+            'Đặt lại mật khẩu người khác không mở qua API dịch vụ vì không kiểm được quyền quản trị viên của người gọi; người dùng tự đổi mật khẩu của chính mình.',
+        },
+        { status: 403 },
+      ),
+    );
+  }
   // dot-522 (carry C1 dot-516): chỉ own-property mới là action hợp lệ —
   // `allowlist[action]` trần lấy thuộc tính kế thừa (constructor/toString/
   // __proto__/hasOwnProperty/valueOf…) truthy nên lọt qua 403 tới callBase

@@ -17,6 +17,15 @@ import { identityText } from '@/lib/identity-text';
  * nhận danh sách người dùng; gán vai trò/tổ chức vẫn ở các mục quản
  * trị tương ứng, không ghi ngầm từ panel này.
  * Parser fail-closed theo spec Node() HOSP.API; rỗng thật giữ.
+ * dot-2491 (review64 slice3, A348 residual): parser khớp typed
+ * schema dot-2484 (checkstate chỉ 0/1, nút người dùng
+ * hasChildren=false + parentId/value/Ex3 không trắng, nút
+ * khoa/cơ sở checkstate=0 + Code/Ex3 rỗng, complete/img/Ex1
+ * đúng Node, field bí mật bị chặn), summary bỏ trùng cùng
+ * người dùng/cơ sở, và single/callbackType đúng submitForm
+ * gốc Selector.cshtml (single != 1 -> "Chọn tối đa một bản
+ * ghi", callbackType=json trả mảng object, còn lại csv UserId)
+ * qua nút Xác nhận lựa chọn — vẫn không ghi DB từ panel.
  */
 
 export interface SelectorNode {
@@ -61,14 +70,26 @@ export function userSelectorTreeFromData(data: unknown): SelectorNode[] {
   for (const r of data) {
     if (!r || typeof r !== 'object' || Array.isArray(r)) throw badData();
     const row = r as Record<string, unknown>;
-    const id = identityText(row.id);
-    if (!id) throw badData();
     if (
-      typeof row.checkstate !== 'number' ||
-      !Number.isSafeInteger(row.checkstate) ||
-      row.checkstate < 0
+      Object.keys(row).some((k) => {
+        const lower = k.toLowerCase();
+        return (
+          lower.includes('password') ||
+          lower.includes('secretkey') ||
+          lower === 'accesskey'
+        );
+      })
     )
       throw badData();
+    if (
+      (row.complete !== undefined && row.complete !== true) ||
+      (row.img !== undefined && row.img !== null) ||
+      (row.Ex1 !== undefined && row.Ex1 !== null)
+    )
+      throw badData();
+    const id = identityText(row.id);
+    if (!id) throw badData();
+    if (row.checkstate !== 0 && row.checkstate !== 1) throw badData();
     const parentId =
       row.parentId === null || row.parentId === undefined ? null : identityText(row.parentId);
     if (row.parentId !== null && row.parentId !== undefined && !parentId) throw badData();
@@ -84,6 +105,13 @@ export function userSelectorTreeFromData(data: unknown): SelectorNode[] {
       hasChildren: boolField(row.hasChildren),
       isexpand: boolField(row.isexpand),
     };
+    if (node.showcheck) {
+      if (node.hasChildren || !node.parentId || !node.value || !node.ex3) {
+        throw badData();
+      }
+    } else if (node.checkstate !== 0 || node.code || node.ex3) {
+      throw badData();
+    }
     // Cùng nhân viên có thể xuất hiện ở nhiều cơ sở (Ex3 khác nhau)
     // như cây gốc; chỉ bỏ bản trùng khít id+cha+value.
     const key = selectorNodeKey(node);
@@ -141,14 +169,38 @@ export function buildUserSelectorQuery(opts: {
   return qs.toString();
 }
 
-/** Danh sách người dùng đã tích (chỉ nút showcheck như submitForm gốc). */
+/** Danh sách người dùng đã tích (chỉ nút showcheck như submitForm
+ * gốc; cùng người dùng/cơ sở ở nhiều khoa chỉ tính một lần). */
 export function checkedUsersSummary(
   nodes: SelectorNode[],
   checkedKeys: ReadonlySet<string>,
 ): CheckedUser[] {
-  return nodes
-    .filter((n) => n.showcheck && checkedKeys.has(selectorNodeKey(n)))
-    .map((n) => ({ name: n.text || n.id, code: n.code, userId: n.value, orgId: n.ex3 }));
+  const seen = new Set<string>();
+  const out: CheckedUser[] = [];
+  for (const n of nodes) {
+    if (!n.showcheck || !checkedKeys.has(selectorNodeKey(n))) continue;
+    const key = `${n.ex3}\u0000${n.value}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name: n.text || n.id, code: n.code, userId: n.value, orgId: n.ex3 });
+  }
+  return out;
+}
+
+/** submitForm gốc Selector.cshtml: single=true mà số người dùng
+ * đã tích != 1 -> "Chọn tối đa một bản ghi"; callbackType=json
+ * trả mảng object, còn lại String(getCheckedValues()) csv UserId. */
+export function selectorSubmitPayload(
+  nodes: SelectorNode[],
+  checkedKeys: ReadonlySet<string>,
+  opts: { single?: boolean; callbackType?: string } = {},
+): { ok: true; value: string | CheckedUser[] } | { ok: false; error: string } {
+  const summary = checkedUsersSummary(nodes, checkedKeys);
+  if (opts.single && summary.length !== 1) {
+    return { ok: false, error: 'Chọn tối đa một bản ghi' };
+  }
+  if (opts.callbackType === 'json') return { ok: true, value: summary };
+  return { ok: true, value: summary.map((u) => u.userId).join(',') };
 }
 
 async function bffJson(res: Response): Promise<unknown> {
@@ -173,6 +225,9 @@ export function UserSelectorTree() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
+  const [single, setSingle] = useState(false);
+  const [confirmError, setConfirmError] = useState('');
+  const [confirmNotice, setConfirmNotice] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -211,6 +266,8 @@ export function UserSelectorTree() {
 
   function toggle(node: SelectorNode) {
     const key = selectorNodeKey(node);
+    setConfirmError('');
+    setConfirmNotice('');
     setChecked((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
@@ -246,6 +303,11 @@ export function UserSelectorTree() {
         {optionRow('Hiện khoa/cơ sở trống', isShowEmpty, setIsShowEmpty)}
         {optionRow('Mở sẵn các khoa', isExpand, setIsExpand)}
         {optionRow('Gồm cơ sở con', isContansChildOrg, setIsContansChildOrg)}
+        {optionRow('Chỉ chọn một người dùng', single, (v) => {
+          setSingle(v);
+          setConfirmError('');
+          setConfirmNotice('');
+        })}
         <button
           type="button"
           onClick={() => setReloadTick((t) => t + 1)}
@@ -308,15 +370,51 @@ export function UserSelectorTree() {
             ))}
           </ul>
         ) : null}
-        {summary.length > 0 ? (
+        {confirmError ? (
+          <p className="mt-2 text-sm text-red-700" role="alert">
+            {confirmError}
+          </p>
+        ) : null}
+        {confirmNotice ? (
+          <p className="mt-2 text-sm text-teal-800" role="status">
+            {confirmNotice}
+          </p>
+        ) : null}
+        <div className="mt-2 flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setChecked(new Set())}
-            className="mt-2 min-h-[36px] rounded-md border border-slate-300 px-3 py-1 text-sm font-medium text-slate-800"
+            onClick={() => {
+              const payload = selectorSubmitPayload(nodes, checked, { single });
+              if (!payload.ok) {
+                setConfirmError(payload.error);
+                setConfirmNotice('');
+                return;
+              }
+              setConfirmError('');
+              setConfirmNotice(
+                summary.length > 0
+                  ? `Đã xác nhận lựa chọn ${summary.length} người dùng.`
+                  : 'Đã xác nhận lựa chọn: không có người dùng nào.',
+              );
+            }}
+            className="min-h-[36px] rounded-md bg-teal-700 px-3 py-1 text-sm font-medium text-white hover:bg-teal-800"
           >
-            Bỏ chọn tất cả
+            Xác nhận lựa chọn
           </button>
-        ) : null}
+          {summary.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setChecked(new Set());
+                setConfirmError('');
+                setConfirmNotice('');
+              }}
+              className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 text-sm font-medium text-slate-800"
+            >
+              Bỏ chọn tất cả
+            </button>
+          ) : null}
+        </div>
       </div>
     </section>
   );
