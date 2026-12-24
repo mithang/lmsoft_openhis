@@ -98,6 +98,16 @@ export function normalizeVisitNum(raw: unknown): VisitNumData {
 }
 
 /**
+ * dot-2473 (review59 A077): doughnut goc Default.cshtml tong
+ * ngoai+noi = 0 thi thay bang trang thai rong "Chua co so lieu
+ * luot kham de ve bieu do." thay vi bieu do trang. BO null (root,
+ * hasData=false) da co alert rieng, khong phai rong nay.
+ */
+export function isVisitNumEmpty(data: VisitNumData): boolean {
+  return data.hasData && data.outpatientTotal + data.inpatientTotal === 0;
+}
+
+/**
  * OrganizeId gửi backend = cơ sở của operator (gốc: opr.OrganizeId), không
  * phải top org — nhánh admin backend tự dùng TopOrganizeId cấu hình.
  * Session chỉ có topOrganizeId thì dùng nó; thiếu cả hai -> null để

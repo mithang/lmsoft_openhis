@@ -93,3 +93,26 @@ export function assertNoticeSendAck(ack: unknown, message: string): void {
     throw new Error('Phản hồi xác nhận gửi thông báo không hợp lệ');
   }
 }
+
+/**
+ * dot-2473 (review59 A081): text thanh cong theo ack BFF
+ * {ok:true,data:{recipientCount}} (dot-2459, sau dedupe) thay
+ * input tho cua form. Backend SendNoticeToUser tra SUCCESS ke
+ * ca khi ma khong ton tai/khong co phien ket noi (FindUser
+ * khong khop thi bo qua) nen text khong khang dinh nguoi nhan
+ * da nhan duoc — chi noi da gui toi N ma, phien dang ket noi
+ * moi nhan. Ack lech spec -> null de form bao that bai, khong
+ * thanh cong gia.
+ */
+export function noticeSendSuccessText(json: unknown): string | null {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
+  const obj = json as Record<string, unknown>;
+  if (obj.ok !== true) return null;
+  const data = obj.data;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const count = (data as Record<string, unknown>).recipientCount;
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > NOTICE_MAX_RECIPIENTS) {
+    return null;
+  }
+  return `Đã gửi thông báo tới ${count} mã người nhận qua API gốc. Chỉ phiên đang kết nối của người nhận mới nhận được ngay; mã không tồn tại hoặc chưa đăng nhập sẽ không nhận được.`;
+}

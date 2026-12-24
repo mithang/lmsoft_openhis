@@ -2,6 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
+import { noticeSendSuccessText } from '@/lib/notice-send';
 
 /**
  * Form gửi thông báo đẩy thật (dot-160) — POST /api/hosp/notice →
@@ -26,8 +27,12 @@ export function NoticeSendForm() {
         body: JSON.stringify({ user: user.trim(), message: message.trim() }),
       });
       const json = (await r.json().catch(() => null)) as { ok?: boolean; error?: string; detail?: string } | null;
-      if (r.ok && json?.ok === true) {
-        setResult({ ok: true, text: `Đã gửi thông báo tới ${user.trim()} qua API gốc.` });
+      // dot-2473: thanh cong chi khi ack BFF dung spec
+      // recipientCount; text theo so ma da dedupe + caveat
+      // phien ket noi, khong echo input tho/qua muc da nhan.
+      const successText = r.ok ? noticeSendSuccessText(json) : null;
+      if (successText) {
+        setResult({ ok: true, text: successText });
         setMessage('');
       } else {
         // dot-2058: detail/error object/mảng render crash React/
@@ -78,7 +83,7 @@ export function NoticeSendForm() {
         onClick={submit}
         className="mt-3 rounded bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
       >
-        {busy ? 'Đang gửi…' : 'Gửi thông báo'}
+        {busy ? 'Đang gửi…' : 'Gửi tin nhắn'}
       </button>
       {result ? (
         <p className={`mt-3 rounded-md border px-3 py-2 text-sm ${result.ok ? 'border-teal-300 bg-teal-50 text-teal-900' : 'border-red-300 bg-red-50 text-red-900'}`}>

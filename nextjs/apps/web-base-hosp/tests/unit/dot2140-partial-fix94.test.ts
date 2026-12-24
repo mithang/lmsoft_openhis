@@ -21,7 +21,8 @@ describe('dot-2140 web-base-hosp envelope ok phai dung true (guard duong)', () =
     // load() dung json.ok !== true — ca hai deu chat, khong con === true.
     ['src/components/ChargeItemSearch.tsx', 'json', 0],
     ['src/components/ChargeItemSearch.tsx', 'j', 0],
-    ['src/components/NoticeSendForm.tsx', 'json?', 1],
+    // dot-2473: guard chuyen vao lib/notice-send.ts (obj.ok !== true),
+    ['src/components/NoticeSendForm.tsx', 'json?', 0],
   ];
 
   it('khong con guard duong truthy <bien>.ok, du so === true', () => {

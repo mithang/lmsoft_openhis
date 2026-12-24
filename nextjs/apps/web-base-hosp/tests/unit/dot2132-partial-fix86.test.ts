@@ -19,15 +19,17 @@ describe('dot-2132 web-base-hosp orgRowsState/regAppRowsState (partial-fix86)', 
     expect(orgRowsState([])).toEqual([]);
     expect(regAppRowsState([])).toEqual([]);
   });
-  it('org: loc dong rac, field rac -> chuoi rong, dong that giu (ke ca ten rong/null ma)', () => {
+  it('org: dot-2473 fail-closed — dong/field lech spec BFF -> null, dong that trim giu', () => {
+    // Spec BFF {organizeId:string,name:string}[]: loc/coerce cu
+    // thanh co so gia/mat dong; nay lech la loi toan bo.
+    for (const bad of [[null], ['x'], [[1]], [{ organizeId: null, name: 'A' }], [{ organizeId: {}, name: ['x'] }]]) {
+      expect(orgRowsState(bad)).toBeNull();
+    }
     expect(orgRowsState([
-      null, 'x', 5, [1],
-      { organizeId: null, name: ' Benh vien demo ' },
-      { organizeId: {}, name: ['x'] },
+      { organizeId: '', name: ' Benh vien demo ' },
       { organizeId: ' org-1 ', name: '' },
     ])).toEqual([
       { organizeId: '', name: 'Benh vien demo' },
-      { organizeId: '', name: '' },
       { organizeId: 'org-1', name: '' },
     ]);
   });

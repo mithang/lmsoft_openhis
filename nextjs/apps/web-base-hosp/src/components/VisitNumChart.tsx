@@ -1,6 +1,6 @@
 import { AppAlert, AppTable } from '@his-next/ui-web';
 import { formatNumber } from '@his-next/i18n';
-import type { VisitNumData } from '@/lib/visit-num';
+import { isVisitNumEmpty, type VisitNumData } from '@/lib/visit-num';
 
 /**
  * Biểu đồ số lượng người khám 12 tháng (Home/GetVisitNum) — dot-161.
@@ -35,6 +35,14 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
           như bản gốc, không phải số liệu thật của cơ sở.
         </AppAlert>
       ) : null}
+      {/* dot-2473: nhan panel goc Default.cshtml "Thong ke loai
+          kham" + trang thai rong doughnut tong 0 (cau goc). */}
+      <h3 className="mt-3 text-base font-semibold text-slate-900">Thống kê loại khám</h3>
+      {isVisitNumEmpty(data) ? (
+        <p className="mt-2 text-sm text-slate-600" data-testid="visit-num-empty">
+          Chưa có số liệu lượt khám để vẽ biểu đồ.
+        </p>
+      ) : null}
       <p className="mt-2 text-sm text-slate-600">
         Tổng 12 tháng năm hiện tại: ngoại trú <strong>{formatNumber(data.outpatientTotal)} người</strong>, nội trú{' '}
         <strong>{formatNumber(data.inpatientTotal)} người</strong> (phạm vi theo tài khoản đăng nhập).
@@ -54,7 +62,7 @@ export function VisitNumChart({ data, error }: { data: VisitNumData | null; erro
               <circle cx={x(i)} cy={y(m.outpatient)} r="3" fill="#0f766e" />
               <circle cx={x(i)} cy={y(m.inpatient)} r="3" fill="#d97706" />
               <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#475569">
-                Th{m.month}
+                {m.month} Tháng
               </text>
             </g>
           ))}
