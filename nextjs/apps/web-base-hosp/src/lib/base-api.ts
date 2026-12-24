@@ -2329,6 +2329,15 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // lọc OrganizeId phiên + tổ chức y tế, tìm cwCode/cwmc) —
   // cùng spec VO form 'row' đã typed dot-2366.
   SysWardBed_GetGridJson: SysWardBedFormSchema,
+  // dot-2480 (review 61 slice 1, A443/A462): lưới phân loại BH
+  // nông nghiệp/phí bệnh án trả Paged(IList<entity xt_nbsfdl/
+  // xt_basfdl>, repo GetList select * lọc OrganizeId phiên, tìm
+  // dlCode/dlmc/py, sort CreateTime desc) — cùng spec entity
+  // form 'row' đã typed.
+  SysAgriInsuranceChargeCategory_GetGridJson:
+    SysAgriInsuranceChargeCategoryFormSchema,
+  SysMedicalRecordChargeCategory_GetGridJson:
+    SysMedicalRecordChargeCategoryFormSchema,
   // dot-2462 (review 55, A449): lưới phân loại phí trả TreeRow
   // (entity xt_sffl + id/parentId/isLeaf/expanded/hasChildren)
   // mảng trần — spec TreeRow typed ở trên.
@@ -2519,6 +2528,14 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // dot-2471 (review 58 slice 2, A397): select Tổ chức trả Node
   // mảng trần — spec Node typed ở trên.
   Organize_GetChildTreeSelectJson: OrganizeChildTreeSelectNodeSchema,
+  // dot-2480 (review 61 slice 1, A444/A463 liên quan): select
+  // phân loại BH nông nghiệp/phí bệnh án trả IList<entity> mảng
+  // trần (GetValidList zt="1", lọc OrganizeId phiên/ScopeOrg) —
+  // cùng spec entity form 'row' đã typed.
+  SysAgriInsuranceChargeCategory_GetListSelectJson:
+    SysAgriInsuranceChargeCategoryFormSchema,
+  SysMedicalRecordChargeCategory_GetListSelectJson:
+    SysMedicalRecordChargeCategoryFormSchema,
 };
 
 // dot-2469: repo floating BHYT trả null thật (bảng danh mục
