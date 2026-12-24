@@ -42,32 +42,71 @@ export interface ApplicationOption {
   name: string;
 }
 
-/** checkstate backend là int Count — chỉ số nguyên dương/chuỗi nguyên
- * thập phân mới là đã ủy quyền (mẫu user-roles dot-2092). */
-function isCheckedState(v: unknown): boolean {
-  if (typeof v === 'number') return Number.isSafeInteger(v) && v > 0;
-  if (typeof v === 'string') {
-    const t = v.trim();
-    return /^\d+$/.test(t) && /[1-9]/.test(t);
+const MALFORMED_ORGS =
+  'Dữ liệu cơ sở ủy quyền trả về không đúng định dạng, chưa thể hiển thị/lưu';
+
+/** checkstate backend là int Count >= 0 — sai kiểu/dạng là dữ liệu
+ * hỏng (null), không lặng lẽ thành unchecked (dot-2512). */
+function checkstateCount(v: unknown): number | null {
+  if (typeof v === 'number') {
+    return Number.isSafeInteger(v) && v >= 0 ? v : null;
   }
-  return false;
+  if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
+    const n = Number(v.trim());
+    return Number.isSafeInteger(n) ? n : null;
+  }
+  return null;
 }
 
-/** Chuẩn hóa Node phẳng GetAuthOrganizeList; bỏ nút thiếu id/text, trùng id giữ nút đầu. */
+/**
+ * dot-2512 (review71 A117): Node phẳng GetAuthOrganizeList typed
+ * fail-closed như orgSelectionFromRows A111 — non-array, dòng
+ * non-object, thiếu id/text, value sai kiểu, parentId/showcheck/
+ * hasChildren lệch spec Node gốc (null/true/false) hay checkstate
+ * không phải int Count >= 0 đều ném lỗi; caller bắt lỗi, hiện
+ * thông báo + loadedAppId rỗng khóa lưu, không lưu danh sách
+ * thiếu/sai thu hồi ủy quyền thật. [] thật giữ nguyên; trùng id
+ * gộp một nút, checked OR để không mất ủy quyền ở dòng trùng.
+ */
 export function authOrganizeNodesFromData(data: unknown): AuthOrganizeNode[] {
-  if (!Array.isArray(data)) return [];
-  const seen = new Set<string>();
-  const out: AuthOrganizeNode[] = [];
+  if (!Array.isArray(data)) throw new Error(MALFORMED_ORGS);
+  const byId = new Map<string, AuthOrganizeNode>();
   for (const r of data) {
-    if (!r || typeof r !== 'object') continue;
+    if (!r || typeof r !== 'object' || Array.isArray(r)) {
+      throw new Error(MALFORMED_ORGS);
+    }
     const row = r as Record<string, unknown>;
     const id = identityText(row.id);
     const text = identityText(row.text);
-    if (!id || !text || seen.has(id)) continue;
-    seen.add(id);
-    out.push({ id, text, code: identityText(row.value), checked: isCheckedState(row.checkstate) });
+    const count = checkstateCount(row.checkstate);
+    if (
+      !id ||
+      !text ||
+      count === null ||
+      (row.value !== null &&
+        row.value !== undefined &&
+        typeof row.value !== 'string') ||
+      (row.parentId !== undefined && row.parentId !== null) ||
+      (row.showcheck !== undefined && row.showcheck !== true) ||
+      (row.hasChildren !== undefined && row.hasChildren !== false) ||
+      (row.isexpand !== undefined && row.isexpand !== true) ||
+      (row.complete !== undefined && row.complete !== true)
+    ) {
+      throw new Error(MALFORMED_ORGS);
+    }
+    const existing = byId.get(id);
+    if (existing) {
+      existing.checked = existing.checked || count > 0;
+    } else {
+      byId.set(id, {
+        id,
+        text,
+        code: typeof row.value === 'string' ? row.value.trim() : '',
+        checked: count > 0,
+      });
+    }
   }
-  return out;
+  return [...byId.values()];
 }
 
 /** Application_GetGridJson kind 'paged': {rows:[{Id,Name,...}], total}. */

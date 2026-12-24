@@ -43,11 +43,6 @@ describe('dot2394 A012 authOrganizeNodesFromData', () => {
         { id: ' org-2 ', text: ' Bệnh viện B ', value: 'BV02', parentId: null, checkstate: 0 },
         { id: 'org-3', text: 'Bệnh viện C', value: null, parentId: null, checkstate: '2' },
         { id: 'org-1', text: 'Trùng', value: 'X', checkstate: 1 },
-        { id: '', text: 'Thiếu id', checkstate: 1 },
-        { id: { x: 1 }, text: 'Id object', checkstate: 1 },
-        { id: 'org-4', text: '  ', checkstate: 1 },
-        null,
-        'junk',
       ]),
     ).toEqual([
       { id: 'org-1', text: 'Bệnh viện A', code: 'BV01', checked: true },
@@ -56,17 +51,18 @@ describe('dot2394 A012 authOrganizeNodesFromData', () => {
     ]);
   });
 
-  it('checkstate rác (true/0.5/"1e0"/"+1") không thành đã ủy quyền giả', () => {
-    const nodes = authOrganizeNodesFromData([
-      { id: 'a', text: 'A', checkstate: true },
-      { id: 'b', text: 'B', checkstate: 0.5 },
-      { id: 'c', text: 'C', checkstate: '1e0' },
-      { id: 'd', text: 'D', checkstate: '+1' },
-      { id: 'e', text: 'E', checkstate: -1 },
-    ]);
-    expect(nodes.map((n) => n.checked)).toEqual([false, false, false, false, false]);
-    expect(authOrganizeNodesFromData(null)).toEqual([]);
-    expect(authOrganizeNodesFromData({ rows: [] })).toEqual([]);
+  it('dot-2512: checkstate rác/non-array/dòng hỏng ném lỗi fail-closed, không unchecked/[] giả', () => {
+    for (const checkstate of [true, 0.5, '1e0', '+1', -1, null]) {
+      expect(() =>
+        authOrganizeNodesFromData([{ id: 'a', text: 'A', checkstate }]),
+      ).toThrow();
+    }
+    expect(() => authOrganizeNodesFromData(null)).toThrow();
+    expect(() => authOrganizeNodesFromData({ rows: [] })).toThrow();
+    expect(() =>
+      authOrganizeNodesFromData([{ id: '', text: 'Thiếu id', checkstate: 1 }]),
+    ).toThrow();
+    expect(authOrganizeNodesFromData([])).toEqual([]);
   });
 });
 
