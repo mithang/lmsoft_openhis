@@ -1,0 +1,311 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { friendlyErrorMessage } from '@his-next/i18n';
+import {
+  buildUserSelectorQuery,
+  checkedUsersSummary,
+  flattenSelectorTree,
+  selectorNodeKey,
+  selectorSubmitPayload,
+  userSelectorTreeFromData,
+  type CheckedUser,
+  type SelectorNode,
+} from './UserSelectorTree';
+
+/**
+ * dot-2522 (review75 slice1, A348 User/Selector): modal chọn
+ * người dùng dùng chung cho trang gọi, tương đương Selector.cshtml
+ * gốc mở bằng $.modalOpen (Role/Index btn_users:
+ * callbackType=json&from=rolerelatioinuser&keyValue=roleId&
+ * isShowEmpty=true&isContansChildOrg=false; Role/Users btn_add:
+ * /User/Selector trần). submitForm gốc: single=true mà số tích
+ * != 1 -> modalAlert "Chọn tối đa một bản ghi" và modal ở lại;
+ * callbackType=json trả mảng object nút cho userStaffTreeCallback
+ * của trang gọi, còn lại trả String(getCheckedValues()) csv
+ * UserId. Ở đây callback là onConfirm(value), đóng là onClose
+ * (Esc/nền/Hủy như modal chuẩn Ant Design/MUI); tích sẵn theo
+ * checkstate backend (keyValue vai trò), lọc nhanh theo tên/mã
+ * giữ nút cha cơ sở/khoa. Modal chỉ đọc cây + trả lựa chọn,
+ * không ghi DB — trang gọi tự quyết ghi (vd submitRoleUser).
+ */
+
+export interface UserSelectorDialogProps {
+  open: boolean;
+  /** single=true gốc: xác nhận chỉ khi tích đúng 1 người dùng. */
+  single?: boolean;
+  /** 'json' trả CheckedUser[]; còn lại (mặc định) trả csv UserId. */
+  callbackType?: string;
+  /** from/keyValue gốc (vd rolerelatioinuser + roleId) để backend
+   * đánh dấu checkstate người dùng đã thuộc vai trò. */
+  from?: string;
+  keyValue?: string;
+  isShowEmpty?: boolean;
+  isExpand?: boolean;
+  isContansChildOrg?: boolean;
+  title?: string;
+  onConfirm: (value: string | CheckedUser[]) => void;
+  onClose: () => void;
+}
+
+/** Lọc nút người dùng theo tên/mã (không phân biệt hoa thường);
+ * giữ nút cha cơ sở/khoa của nút khớp, bỏ nhánh còn lại. */
+export function filterSelectorNodes(nodes: SelectorNode[], keyword: string): SelectorNode[] {
+  const kw = keyword.trim().toLowerCase();
+  if (!kw) return nodes;
+  const keep = new Set<string>();
+  const byId = new Map<string, SelectorNode[]>();
+  for (const n of nodes) {
+    const list = byId.get(n.id) ?? [];
+    list.push(n);
+    byId.set(n.id, list);
+  }
+  for (const n of nodes) {
+    if (!n.showcheck) continue;
+    if (!n.text.toLowerCase().includes(kw) && !n.code.toLowerCase().includes(kw)) continue;
+    keep.add(selectorNodeKey(n));
+    let parentId = n.parentId;
+    const guard = new Set<string>();
+    while (parentId && !guard.has(parentId)) {
+      guard.add(parentId);
+      const parents = byId.get(parentId) ?? [];
+      for (const p of parents) keep.add(selectorNodeKey(p));
+      parentId = parents[0]?.parentId ?? null;
+    }
+  }
+  return nodes.filter((n) => keep.has(selectorNodeKey(n)));
+}
+
+async function bffJson(res: Response): Promise<unknown> {
+  const json = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    data?: unknown;
+    error?: string;
+  } | null;
+  if (!res.ok || json?.ok !== true)
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim() ? json.error.trim() : `Lỗi ${res.status}`,
+    );
+  return json.data;
+}
+
+export function UserSelectorDialog(props: UserSelectorDialogProps) {
+  const {
+    open,
+    single = false,
+    callbackType,
+    from,
+    keyValue,
+    isShowEmpty = false,
+    isExpand = true,
+    isContansChildOrg = true,
+    title = 'Chọn người dùng',
+    onConfirm,
+    onClose,
+  } = props;
+  const [nodes, setNodes] = useState<SelectorNode[]>([]);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [confirmError, setConfirmError] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    setConfirmError('');
+    setKeyword('');
+    fetch(
+      `/api/base?${buildUserSelectorQuery({ isShowEmpty, isExpand, isContansChildOrg, from, keyValue })}`,
+      { headers: { accept: 'application/json' } },
+    )
+      .then(bffJson)
+      .then((data) => {
+        if (cancelled) return;
+        const parsed = userSelectorTreeFromData(data);
+        setNodes(parsed);
+        // Tích sẵn đúng checkstate backend (vd người dùng của vai trò).
+        setChecked(
+          new Set(parsed.filter((n) => n.showcheck && n.checkstate > 0).map(selectorNodeKey)),
+        );
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setNodes([]);
+          setChecked(new Set());
+          setError(friendlyErrorMessage(e, 'Không tải được cây chọn người dùng. Vui lòng thử lại.'));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    searchRef.current?.focus();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, isShowEmpty, isExpand, isContansChildOrg, from, keyValue]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const visible = filterSelectorNodes(nodes, keyword);
+  const flat = flattenSelectorTree(visible);
+  const summary = checkedUsersSummary(nodes, checked);
+
+  function toggle(node: SelectorNode) {
+    const key = selectorNodeKey(node);
+    setConfirmError('');
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function confirm() {
+    const payload = selectorSubmitPayload(nodes, checked, { single, callbackType });
+    if (!payload.ok) {
+      // Đúng gốc: cảnh báo và modal ở lại để chọn lại.
+      setConfirmError(payload.error);
+      return;
+    }
+    onConfirm(payload.value);
+    onClose();
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="flex max-h-[92dvh] w-full max-w-[650px] flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+            <p className="mt-0.5 text-sm text-slate-600">
+              Cơ sở → khoa → người dùng.
+              {single ? ' Chỉ chọn một người dùng.' : ' Tích người dùng cần chọn.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng hộp chọn người dùng"
+            className="min-h-[40px] min-w-[40px] rounded-md border border-slate-300 px-2 text-sm font-medium text-slate-800"
+          >
+            ✕
+          </button>
+        </div>
+        <div className="border-b border-slate-100 px-5 py-3">
+          <label className="block text-sm font-medium text-slate-800" htmlFor="user-selector-search">
+            Tìm theo họ tên hoặc mã nhân viên
+          </label>
+          <input
+            id="user-selector-search"
+            ref={searchRef}
+            type="search"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="Nhập họ tên hoặc mã nhân viên…"
+            className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+          />
+        </div>
+        <div className="min-h-[240px] flex-1 overflow-y-auto px-5 py-3">
+          {error ? (
+            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              {error}
+            </div>
+          ) : loading ? (
+            <p className="text-sm text-slate-600">Đang tải cây người dùng…</p>
+          ) : flat.length === 0 ? (
+            <p className="text-sm text-slate-600">
+              {keyword.trim()
+                ? 'Không có người dùng nào khớp từ khóa.'
+                : 'Không có người dùng nào trong cây chọn với tùy chọn hiện tại.'}
+            </p>
+          ) : (
+            <ul className="text-sm text-slate-800" aria-label="Cây cơ sở khoa người dùng">
+              {flat.map(({ node, depth }) => {
+                const key = selectorNodeKey(node);
+                return (
+                  <li
+                    key={key}
+                    style={{ paddingLeft: `${depth * 20}px` }}
+                    className="flex min-h-[36px] items-center gap-2 py-0.5"
+                  >
+                    {node.showcheck ? (
+                      <label className="flex min-h-[36px] items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={checked.has(key)}
+                          onChange={() => toggle(node)}
+                          className="h-4 w-4"
+                        />
+                        <span>
+                          {node.text || node.id}
+                          {node.code ? (
+                            <span className="text-slate-500"> ({node.code})</span>
+                          ) : null}
+                        </span>
+                      </label>
+                    ) : (
+                      <span className="font-medium">{node.text || node.id}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        <div className="border-t border-slate-200 px-5 py-3">
+          {confirmError ? (
+            <p className="mb-2 text-sm text-red-700" role="alert">
+              {confirmError}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium text-slate-800" role="status">
+              Đã chọn {summary.length} người dùng
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[40px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={confirm}
+                disabled={loading || Boolean(error)}
+                className="min-h-[40px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
+              >
+                Xác nhận
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

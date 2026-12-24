@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { identityText } from '@/lib/identity-text';
+import { UserSelectorDialog } from './UserSelectorDialog';
 
 /**
  * dot-2409 (verify389 review13): cây chọn người dùng gốc
@@ -26,6 +27,10 @@ import { identityText } from '@/lib/identity-text';
  * gốc Selector.cshtml (single != 1 -> "Chọn tối đa một bản
  * ghi", callbackType=json trả mảng object, còn lại csv UserId)
  * qua nút Xác nhận lựa chọn — vẫn không ghi DB từ panel.
+ * dot-2522 (review75 slice1, A348): thêm modal dùng chung
+ * UserSelectorDialog cho trang gọi (single/callbackType/from/
+ * keyValue + onConfirm) và nút "Mở hộp chọn người dùng" trên
+ * panel để kiểm chứng live; query mang from/keyValue khi khai.
  */
 
 export interface SelectorNode {
@@ -161,11 +166,17 @@ export function buildUserSelectorQuery(opts: {
   isShowEmpty: boolean;
   isExpand: boolean;
   isContansChildOrg: boolean;
+  /** dot-2522: from/keyValue gốc Selector.cshtml (trang gọi khai,
+   * vd rolerelatioinuser + roleId); vắng mặt thì không gửi. */
+  from?: string;
+  keyValue?: string;
 }): string {
   const qs = new URLSearchParams({ action: 'User_GetSysUserSelectorTree' });
   qs.set('isShowEmpty', String(opts.isShowEmpty));
   qs.set('isExpand', String(opts.isExpand));
   qs.set('isContansChildOrg', String(opts.isContansChildOrg));
+  if (opts.from?.trim()) qs.set('from', opts.from.trim());
+  if (opts.keyValue?.trim()) qs.set('keyValue', opts.keyValue.trim());
   return qs.toString();
 }
 
@@ -226,6 +237,8 @@ export function UserSelectorTree() {
   const [error, setError] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
   const [single, setSingle] = useState(false);
+  const [callbackType, setCallbackType] = useState<'json' | 'csv'>('json');
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [confirmError, setConfirmError] = useState('');
   const [confirmNotice, setConfirmNotice] = useState('');
 
@@ -315,7 +328,48 @@ export function UserSelectorTree() {
         >
           Tải lại
         </button>
+        <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-800">
+          Kết quả trả về
+          <select
+            value={callbackType}
+            onChange={(e) => setCallbackType(e.target.value as 'json' | 'csv')}
+            className="min-h-[40px] rounded-md border border-slate-300 px-2 py-1 text-sm text-slate-900"
+          >
+            <option value="json">Danh sách người dùng</option>
+            <option value="csv">Mã người dùng (csv)</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={() => setDialogOpen(true)}
+          className="min-h-[40px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+        >
+          Mở hộp chọn người dùng
+        </button>
       </div>
+      <UserSelectorDialog
+        open={dialogOpen}
+        single={single}
+        callbackType={callbackType}
+        isShowEmpty={isShowEmpty}
+        isExpand={isExpand}
+        isContansChildOrg={isContansChildOrg}
+        onClose={() => setDialogOpen(false)}
+        onConfirm={(value) => {
+          setConfirmError('');
+          setConfirmNotice(
+            Array.isArray(value)
+              ? value.length > 0
+                ? `Hộp chọn trả về ${value.length} người dùng: ${value
+                    .map((u) => (u.code ? `${u.name} (${u.code})` : u.name))
+                    .join(', ')}.`
+                : 'Hộp chọn trả về: không có người dùng nào.'
+              : value
+                ? `Hộp chọn trả về ${value.split(',').filter(Boolean).length} mã người dùng.`
+                : 'Hộp chọn trả về: không có người dùng nào.',
+          );
+        }}
+      />
       {error ? (
         <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
