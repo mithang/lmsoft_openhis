@@ -90,6 +90,7 @@ import {
   validateChargeCategorySubmit,
   validateCommonLibrarySync,
   validateSysChargeItemSubmit,
+  validateSysMedicalOrderFrequencyRead,
   validateSysMedicalOrderFrequencySubmit,
   validateSysMedicineEmpowermentSubmit,
   validateSysMedicineKssSubmit,
@@ -1039,6 +1040,26 @@ async function dispatch(
     }
     if (action === 'Department_SubmitForm') {
       const invalid = validateDepartmentSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2487 (review 63 slice 2, SysMedicalOrderFrequency
+    // A253/A255/A256): GetFormJson thiếu/lệch khóa trả null giả,
+    // DeleteForm khóa lệch chỉ Fail upstream, GetGridJson
+    // keyword xung đột lặng lẽ ưu tiên — ép khóa yzpcId/keyValue
+    // nguyên dương + keyword nhất quán phía server (SubmitForm
+    // khóa/enum trong validateSysMedicalOrderFrequencySubmit).
+    if (
+      action === 'SysMedicalOrderFrequency_GetFormJson' ||
+      action === 'SysMedicalOrderFrequency_DeleteForm' ||
+      action === 'SysMedicalOrderFrequency_GetGridJson'
+    ) {
+      const invalid = validateSysMedicalOrderFrequencyRead(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,

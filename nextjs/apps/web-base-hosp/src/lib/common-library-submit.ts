@@ -43,6 +43,11 @@
  * xnhybdm/djdw/ypbzdm/ypzsm/sfdlMc/ypflMc (A042/A043) +
  * mzzybz thuốc enum 0/1/2 như select gốc. Nhãn zxzqdw đủ
  * "Đơn vị thời gian chu kỳ thực hiện" (A044).
+ * dot-2487 review63 slice2 (A254/A257+A253/A255/A256/A258):
+ * scalar zxzqdw/zbz chỉ còn cho thư viện chung A044 (input
+ * text, orgScope="*"); trang thường Form gốc select nên ép
+ * enum 1/2/3 + 1/0, khóa yzpcId/keyValue mọi case/xung đột
+ * fail-closed (id/entity.yzpcId đơn độc không phải khóa API).
  */
 
 type FieldKind =
@@ -338,10 +343,103 @@ export function validateChargeCategorySubmit(
   return null;
 }
 
-/** A044 SysMedicalOrderFrequencyForm -> SubmitForm (yzpcId/keyValue). */
+/**
+ * dot-2487 review63 (A254/A257 + A253/A255/A256/A258): khóa họ
+ * tần suất y lệnh chỉ là yzpcId/keyValue cấp cao nhất như
+ * KeyInt(r,"yzpcId","keyValue") HOSP.API (ExtraToken không
+ * phân biệt hoa/thường) — id/entity.yzpcId đơn độc không phải
+ * khóa sửa (API tạo mới), khóa xung đột mơ hồ (API ưu tiên
+ * yzpcId). Trả khóa nguyên dương, null = vắng (tạo mới),
+ * undefined = lệch/xung đột. Chuẩn hóa payload.keyValue để
+ * validateEntitySubmit nhận khóa case lệch.
+ */
+function frequencyKey(
+  payload: Record<string, unknown>,
+): number | null | undefined {
+  let found: number | null = null;
+  for (const lowerName of ['yzpcid', 'keyvalue'] as const) {
+    for (const key of matchingKeys(payload, lowerName)) {
+      const value = payload[key];
+      if (value === undefined || value === null) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      const parsed =
+        typeof value === 'number'
+          ? value
+          : typeof value === 'string' && /^\+?\d+$/.test(value.trim())
+            ? Number(value.trim())
+            : Number.NaN;
+      if (!Number.isInteger(parsed) || parsed <= 0 || parsed > 2147483647) {
+        return undefined;
+      }
+      if (found !== null && found !== parsed) return undefined;
+      found = parsed;
+    }
+  }
+  for (const key of matchingKeys(payload, 'id')) {
+    const value = payload[key];
+    if (value === undefined || value === null) continue;
+    if (typeof value === 'string' && value.trim() === '') continue;
+    const parsed =
+      typeof value === 'number'
+        ? value
+        : typeof value === 'string' && /^\+?\d+$/.test(value.trim())
+          ? Number(value.trim())
+          : Number.NaN;
+    if (found === null || parsed !== found) return undefined;
+  }
+  if (found !== null) payload.keyValue = found;
+  return found;
+}
+
+/** A255 GetFormJson/A253 DeleteForm/A256 GetGridJson fail-closed. */
+export function validateSysMedicalOrderFrequencyRead(
+  action: string,
+  payload: Record<string, unknown>,
+): string | null {
+  if (action === 'SysMedicalOrderFrequency_GetGridJson') {
+    const keywords = new Set<string>();
+    for (const lowerName of ['keyword', 'key'] as const) {
+      for (const key of matchingKeys(payload, lowerName)) {
+        const value = payload[key];
+        if (value === undefined || value === null) continue;
+        if (typeof value !== 'string') {
+          return 'Từ khóa tìm kiếm không hợp lệ';
+        }
+        payload[key] = value.trim();
+        if (value.trim() !== '') keywords.add(value.trim());
+      }
+    }
+    return keywords.size > 1 ? 'Từ khóa tìm kiếm không hợp lệ' : null;
+  }
+  const key = frequencyKey(payload);
+  return key === null || key === undefined
+    ? 'Bản ghi tần suất y lệnh không hợp lệ'
+    : null;
+}
+
+/** A044/A258 SysMedicalOrderFrequencyForm -> SubmitForm. */
 export function validateSysMedicalOrderFrequencySubmit(
   payload: Record<string, unknown>,
 ): string | null {
+  const editKey = frequencyKey(payload);
+  if (editKey === undefined) return 'Bản ghi tần suất y lệnh không hợp lệ';
+  if (isPlainRecord(payload.entity)) {
+    for (const key of matchingKeys(payload.entity, 'yzpcid')) {
+      const value = payload.entity[key];
+      if (value === undefined || value === null) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      const parsed = parseIntValue(value);
+      if (editKey === null || parsed !== editKey) {
+        return 'Bản ghi tần suất y lệnh không hợp lệ';
+      }
+    }
+  }
+  // dot-2487: trang thường Form gốc zxzqdw select 1 ngày/2 giờ/
+  // 3 Phút + zbz select 1 Có/0 Không nên ép enum; thư viện chung
+  // A044 hai trường là input text required và BFF đã cấp
+  // orgScope="*" theo marker libraryScope nên giữ scalar như
+  // dot-2457 (không chặn bản ghi chung cũ ngoài option).
+  const isCommonLibrary = payload.orgScope === '*';
   return validateEntitySubmit(
     payload,
     'yzpcId',
@@ -355,10 +453,15 @@ export function validateSysMedicalOrderFrequencySubmit(
       {
         name: 'zxzqdw',
         label: 'Đơn vị thời gian chu kỳ thực hiện',
-        kind: 'scalar',
+        kind: isCommonLibrary ? 'scalar' : { enum: ['1', '2', '3'] },
         required: true,
       },
-      { name: 'zbz', label: 'Cờ tuần', kind: 'scalar', required: true },
+      {
+        name: 'zbz',
+        label: 'Cờ tuần',
+        kind: isCommonLibrary ? 'scalar' : { enum: ['1', '0'] },
+        required: true,
+      },
       { name: 'zxsj', label: 'Thời gian thực hiện', kind: 'text', required: true },
       ...ZT_PX,
     ],
