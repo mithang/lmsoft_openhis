@@ -2546,6 +2546,12 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // IQueryable().ToList(), gồm cả vô hiệu) — cùng spec entity
   // form 'row' đã typed dot-2372.
   Application_GetGridJson: ApplicationFormSchema,
+  // dot-2497 (review 66 slice 3, A359): lưới loại kháng sinh
+  // trả IList<SysMedicineAntibioticTypeEntity> mảng trần
+  // (repo GetValidListByOrg select đủ 12 cột xt_kssType,
+  // zt='1' + OrganizeId phiên) — cùng spec entity form 'row'
+  // đã typed dot-2369.
+  AntibioticType_SelectGridList: AntibioticTypeFormSchema,
 };
 
 // dot-2457 (review 53): CommonLibrary_GetPcSelectJson trả
@@ -2625,6 +2631,22 @@ export const SysMedicineXnhFloatingRowSchema = z
   })
   .passthrough();
 
+
+// dot-2497 (review 66 slice 3, A359 liên quan): select loại
+// kháng sinh trả {id: Id + "|" + qxjb, text: typeName}
+// (GetListByParentId zt='1' + OrganizeId phiên; qxjb null
+// thành "Id|", typeName nullable) — record lỏng cũ cho {}/
+// id thiếu "|"/text số qua như options thật rồi UI lặng lẽ
+// bỏ dòng thành select rỗng giả / tách cha sai.
+export const AntibioticTypeSelectRowSchema = z
+  .object({
+    id: nonBlankStr.refine(
+      (v) => /^[^|]+\|/.test(v.trim()),
+      'mã loại kháng sinh không hợp lệ',
+    ),
+    text: nullableStr,
+  })
+  .passthrough();
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
   string,
@@ -2731,6 +2753,9 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // dot-2484 (review62 slice2, A348/A344): cây chọn người dùng
   // trả List<Node> mảng trần — spec Node typed ở trên.
   User_GetSysUserSelectorTree: UserSelectorTreeNodeSchema,
+  // dot-2497 (review 66 slice 3): select {id:Id|qxjb,text}
+  // — spec typed ở trên.
+  AntibioticType_GetSelectJson: AntibioticTypeSelectRowSchema,
 };
 
 // dot-2469: repo floating BHYT trả null thật (bảng danh mục
