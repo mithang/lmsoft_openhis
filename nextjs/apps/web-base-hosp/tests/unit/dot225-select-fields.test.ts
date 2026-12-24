@@ -19,7 +19,7 @@ describe('dot-225 select cố định Base HOSP', () => {
     // 0/1/2 mac dinh '0' o AntibioticTypeClient + QXJB_OPTIONS lib.
     expect(read('src/lib/antibiotic-type.ts')).toContain("{ value: '0', label: 'Thuốc dùng không hạn chế' }");
     expect(read('src/app/du-lieu-co-ban/loai-khang-sinh/AntibioticTypeClient.tsx')).toContain("qxjb: '0'");
-    expect(read('src/app/san-pham/phuong-thuc-nhap-xuat/page.tsx')).toContain("name: 'crkbz', label: 'Cờ nhập/xuất kho', type: 'select', defaultValue: '0'");
+    expect(read('src/app/san-pham/phuong-thuc-nhap-xuat/page.tsx')).toContain("name: 'crkbz', label: 'Cờ xuất/nhập kho', type: 'select', required: true, defaultValue: '0'");
     expect(read('src/app/thanh-toan/uy-quyen-thuoc/page.tsx')).toContain("name: 'rel_lxcode', label: 'Loại liên hệ', type: 'select', required: true, defaultValue: '1'");
     const freq = read('src/app/thanh-toan/tan-suat-y-lenh/page.tsx');
     expect(freq).toContain("name: 'zxzqdw'");

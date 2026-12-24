@@ -1572,6 +1572,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // mảng trần (IQueryable wz_type, TreeFilter theo name) — spec
   // TreeRow typed ở trên.
   ProductType_GetTypeGridJson: ProductTypeGridRowSchema,
+  // dot-2449 (review 49, A414): lưới phương thức nhập/xuất trả
+  // Paged(List<WzCrkfsEntity>) (repo FindList wz_crkfs, tìm
+  // crkfsmc, sort crkfsmc asc, không lọc zt) — cùng spec entity
+  // form 'row' đã typed dot-2364.
+  ProductCrkfs_GetCrkfsGridJson: ProductCrkfsFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
