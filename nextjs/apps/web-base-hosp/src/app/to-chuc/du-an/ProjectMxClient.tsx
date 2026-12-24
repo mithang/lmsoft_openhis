@@ -7,6 +7,7 @@ import {
   fetchProjectMx,
   filterProjects,
   insertProjectMx,
+  updateProjectMx,
   xmlxLabel,
   type ProjectCatalog,
   type ProjectMxData,
@@ -20,9 +21,12 @@ import {
  * thêm ứng viên hạng mục phí/thuốc chưa nằm trong gói nào
  * (GetXmandYp theo xmlx của dự án -> InsertProjectMx), xóa dự án
  * không còn mục con (DeleteMl, server chặn nếu còn con như gốc).
- * Xóa từng chi tiết Mx chưa mở: SQL gốc UpdateMx xóa theo xmdm trên
- * mọi dự án của tổ chức (thiếu điều kiện kmdm) — mở nút sẽ xóa
- * nhầm gói khác; chờ sửa backend (A157 residual).
+ * dot-2520 (review vòng 74, A157 UpdateProjectMx): nút "Xóa khỏi
+ * gói" từng dòng chi tiết đang hiệu lực + confirm nêu gói/kmdm/
+ * xmdm (trùng count>1 nêu tắt cả N dòng trùng như SQL gốc) +
+ * reload sau ghi, sau khi backend dot-2406 sửa UpdateMx lọc
+ * kmdm+xmdm+OrganizeId. Residual deploy runtime 5333 + DDL vendor
+ * vắng demo DB — A157 giữ PARTIAL tới live-check sau deploy.
  */
 
 const browserFetch: ProjectMxFetch = (input, init) => fetch(input, init);
@@ -141,6 +145,33 @@ export function ProjectMxClient() {
     setBusy(false);
   };
 
+  const onRemoveMx = async (xmdm: string, count: number) => {
+    if (!data || busy) return;
+    const dupNote =
+      count > 1
+        ? ` Mục này đang có ${count} dòng trùng trong gói; thao tác sẽ tắt cả ${count} dòng trùng đó.`
+        : '';
+    if (
+      !window.confirm(
+        `Xóa chi tiết ${xmdm} khỏi gói mẫu ${data.detail.kmmc} (${kmdm})?${dupNote}`,
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await updateProjectMx(browserFetch, kmdm, xmdm);
+    } catch (e) {
+      setError(errText(e));
+      setBusy(false);
+      return;
+    }
+    await reloadAfterWrite(kmdm, 'Xóa thành công!');
+    setBusy(false);
+  };
+
   const onDeleteProject = async () => {
     if (!data || busy || childCount > 0) return;
     const mxNote =
@@ -188,12 +219,8 @@ export function ProjectMxClient() {
       <h2 className="text-lg font-semibold text-slate-900">Chi tiết gói mẫu (Mx)</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn dự án để xem các hạng mục phí/thuốc đã gộp trong gói, thêm ứng viên chưa nằm trong
-        gói nào, hoặc xóa dự án không còn mục con. Dữ liệu thật qua API gốc.
-      </p>
-      <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-        Xóa từng chi tiết Mx chưa mở ở cổng mới: thao tác xóa chi tiết ở hệ thống gốc hiện xóa
-        theo mã hạng mục trên mọi gói của tổ chức (thiếu điều kiện mã dự án), mở nút sẽ xóa nhầm
-        gói khác. Cần sửa máy chủ trước khi mở.
+        gói nào, xóa chi tiết khỏi gói, hoặc xóa dự án không còn mục con. Dữ liệu thật qua API
+        gốc.
       </p>
 
       {catalogError ? (
@@ -275,7 +302,8 @@ export function ProjectMxClient() {
                       <tr className="border-b border-slate-200 text-slate-600">
                         <th className="py-2 pr-3 font-medium">Mã hạng mục/thuốc (xmdm)</th>
                         <th className="py-2 pr-3 font-medium">Người tạo</th>
-                        <th className="py-2 font-medium">Thời gian tạo</th>
+                        <th className="py-2 pr-3 font-medium">Thời gian tạo</th>
+                        <th className="py-2 font-medium">Hành động</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -286,7 +314,17 @@ export function ProjectMxClient() {
                             {m.count > 1 ? ` (trùng ${m.count} dòng)` : ''}
                           </td>
                           <td className="py-2 pr-3">{m.creatorCode || '—'}</td>
-                          <td className="py-2">{m.createTime || '—'}</td>
+                          <td className="py-2 pr-3">{m.createTime || '—'}</td>
+                          <td className="py-2">
+                            <button
+                              type="button"
+                              className={btnGhostCls}
+                              disabled={busy}
+                              onClick={() => void onRemoveMx(m.xmdm, m.count)}
+                            >
+                              Xóa khỏi gói
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>

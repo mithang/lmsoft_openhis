@@ -298,11 +298,14 @@ describe('dot-2404 wiring trang du-an (tĩnh)', () => {
     }
   });
 
-  it('A157 không mở: không caller UpdateProjectMx trong lib/client/page', () => {
-    expect(lib).not.toContain("'Project_UpdateProjectMx'");
-    expect(client).not.toContain('Project_UpdateProjectMx');
+  it('A157 đã mở ở dot-2520: caller UpdateProjectMx trong lib/client, hết banner chưa mở', () => {
+    // dot-2404 giữ A157 đóng vì SQL gốc xóa theo xmdm mọi gói;
+    // backend dot-2406 đã sửa lọc kmdm+xmdm+OrganizeId nên
+    // dot-2520 mở nút "Xóa khỏi gói" (chi tiết ở test dot2520).
+    expect(lib).toContain("'Project_UpdateProjectMx'");
+    expect(client).toContain('updateProjectMx');
+    expect(client).toContain('Xóa khỏi gói');
     expect(page).not.toContain('Project_UpdateProjectMx');
-    // UI phải nói rõ lý do chưa mở xóa chi tiết, không nút giả.
-    expect(client).toContain('chưa mở');
+    expect(client).not.toContain('chưa mở ở cổng mới');
   });
 });
