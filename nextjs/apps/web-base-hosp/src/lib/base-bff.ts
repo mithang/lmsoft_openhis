@@ -27,7 +27,11 @@ import { validatePersonalPasswordValue } from './personal-password';
 import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
 import { validatePharmacyWindowSubmit } from './pharmacy-window';
 import { validateMedicineSupplierSubmit } from './medicine-supplier-submit';
-import { validateRehabChargeClassificationSubmit } from './rehab-charge-classification';
+import {
+  validateRehabChargeClassificationList,
+  validateRehabChargeClassificationRead,
+  validateRehabChargeClassificationSubmit,
+} from './rehab-charge-classification';
 import { validateRegistorSubmit } from './registor-submit';
 import { validateRehabChargeItemSubmit } from './rehab-charge-item';
 import { validateRehabChargeItemComparisonSubmit } from './rehab-charge-item-comparison';
@@ -364,6 +368,32 @@ async function dispatch(
     // form gốc bắt buộc Tên/Mã/Mã đầu chữ nhưng API không Require
     // — gọi thẳng /api/base tạo kf_sffl mồ côi/xóa tên mã cũ/zt
     // lạ thành 0 lặng lẽ. Ép required + px/zt phía server.
+    // dot-2486 (review 63 slice 1, A170/A171): GetFormJson thiếu/
+    // lệch khóa chặn 400 thay vì null giả, GetList keyword lệch
+    // dạng chặn thay vì chuỗi tìm kiếm rác.
+    if (action === 'RehabChargeClassification_GetFormJson') {
+      const invalid = validateRehabChargeClassificationRead(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    if (
+      action ===
+      'RehabChargeClassification_GetRehabChargeClassificationList'
+    ) {
+      const invalid = validateRehabChargeClassificationList(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'RehabChargeClassification_SubmitForm') {
       const invalid = validateRehabChargeClassificationSubmit(payload);
       if (invalid) {
