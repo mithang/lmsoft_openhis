@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cellText } from '@/lib/sys-dictionary';
+import { forbiddenRedirectPath } from '@/lib/notice-client';
 
 interface NoticeGroupRow {
   GroupTag?: string | null;
@@ -50,8 +51,20 @@ export function NoticeCenter() {
     setError(null);
     try {
       const r = await fetch('/api/thong-bao');
-      const json = (await r.json()) as NoticeResponse;
+      // dot-2474 (A067): 403 NO_ORGANIZE là terminal — chuyển trang
+      // /forbidden (dot-2459) thay lỗi inline + nút thử lại vô vọng.
+      const forbidden = forbiddenRedirectPath(r.status);
+      if (forbidden) {
+        window.location.assign(forbidden);
+        return;
+      }
+      const json = (await r.json().catch(() => null)) as NoticeResponse | null;
       if (seq !== seqRef.current) return;
+      if (!json) {
+        setError('Không tải được thông báo hệ thống');
+        setRes(null);
+        return;
+      }
       if (json.ok !== true) {
         setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được thông báo hệ thống');
         setRes(null);

@@ -8,6 +8,7 @@ import {
   signalRPingFrame,
   toNoticeRealtimeMessage,
 } from '@/lib/notice-realtime';
+import { forbiddenRedirectPath, isRetryableNoticeStatus } from '@/lib/notice-client';
 
 /**
  * Thông báo thời gian thực qua NoticeHub SignalR Core — dot-2405 D5/X-16.
@@ -52,6 +53,9 @@ export function NoticeRealtime() {
   const reconnectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attemptsRef = useRef(0);
   const disposedRef = useRef(false);
+  // dot-2474: lỗi terminal (401/403 negotiate, hub handshake từ chối)
+  // không tự nối lại — onclose không được lên lịch đè trạng thái error.
+  const terminalRef = useRef(false);
   const seqRef = useRef(0);
 
   const connect = useCallback(async () => {
@@ -59,8 +63,17 @@ export function NoticeRealtime() {
     setStatus('connecting');
     try {
       const r = await fetch('/api/thong-bao', { method: 'POST' });
-      const json = (await r.json()) as NegotiateResponse;
+      // dot-2474 (A067): 403 NO_ORGANIZE/NO_USER -> trang /forbidden
+      // (dot-2459) thay nối lại vô vọng; 401 terminal ở catch dưới.
+      const forbidden = forbiddenRedirectPath(r.status);
+      if (forbidden) {
+        terminalRef.current = true;
+        window.location.assign(forbidden);
+        return;
+      }
+      const json = (await r.json().catch(() => null)) as NegotiateResponse | null;
       if (
+        !json ||
         json.ok !== true ||
         !json.hubUrl ||
         !json.connectionToken ||
@@ -68,10 +81,13 @@ export function NoticeRealtime() {
         !json.orgId ||
         !json.appId
       ) {
-        throw new Error(
-          typeof json.error === 'string' && json.error.trim()
-            ? json.error.trim()
-            : 'Không kết nối được kênh thông báo thời gian thực',
+        throw Object.assign(
+          new Error(
+            typeof json?.error === 'string' && json.error.trim()
+              ? json.error.trim()
+              : 'Không kết nối được kênh thông báo thời gian thực',
+          ),
+          { status: r.status },
         );
       }
       if (disposedRef.current) return;
@@ -97,6 +113,7 @@ export function NoticeRealtime() {
             // Khung đầu tiên là handshake response {} hoặc {error}.
             handshaken = true;
             if (typeof msg.error === 'string' && msg.error) {
+              terminalRef.current = true;
               setError(`Hub thông báo từ chối kết nối: ${msg.error}`);
               setStatus('error');
               ws.close();
@@ -124,7 +141,7 @@ export function NoticeRealtime() {
       ws.onclose = () => {
         if (pingRef.current) clearInterval(pingRef.current);
         pingRef.current = null;
-        if (disposedRef.current) return;
+        if (disposedRef.current || terminalRef.current) return;
         setStatus('disconnected');
         if (attemptsRef.current < MAX_RECONNECT) {
           attemptsRef.current += 1;
@@ -135,6 +152,11 @@ export function NoticeRealtime() {
       if (disposedRef.current) return;
       setStatus('error');
       setError(e instanceof Error ? e.message : 'Không kết nối được kênh thông báo thời gian thực');
+      const status = (e as { status?: unknown })?.status;
+      if (!isRetryableNoticeStatus(typeof status === 'number' ? status : null)) {
+        terminalRef.current = true;
+        return;
+      }
       if (attemptsRef.current < MAX_RECONNECT) {
         attemptsRef.current += 1;
         reconnectRef.current = setTimeout(() => void connect(), RECONNECT_DELAY_MS);
@@ -176,6 +198,7 @@ export function NoticeRealtime() {
             type="button"
             onClick={() => {
               attemptsRef.current = 0;
+              terminalRef.current = false;
               void connect();
             }}
             className="mt-2 min-h-[44px] rounded-md bg-white px-3 py-2 font-medium text-red-800 ring-1 ring-red-300 hover:bg-red-100"

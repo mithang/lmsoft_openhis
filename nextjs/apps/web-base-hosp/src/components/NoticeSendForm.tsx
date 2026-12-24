@@ -2,6 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
+import { noticeSendSuccessText, parseNoticeSendAck } from '@/lib/notice-client';
 
 /**
  * Form gửi thông báo đẩy thật (dot-160) — POST /api/hosp/notice →
@@ -26,9 +27,16 @@ export function NoticeSendForm() {
         body: JSON.stringify({ user: user.trim(), message: message.trim() }),
       });
       const json = (await r.json().catch(() => null)) as { ok?: boolean; error?: string; detail?: string } | null;
-      if (r.ok && json?.ok === true) {
-        setResult({ ok: true, text: `Đã gửi thông báo tới ${user.trim()} qua API gốc.` });
+      // dot-2474 (A115): ack phải đúng recipientCount (dot-2459) mới
+      // báo thành công; text trung thực chỉ phiên đang kết nối nhận,
+      // không echo mã người nhận như đã giao tận tay (gốc SUCCESS cả
+      // khi người nhận ngoại tuyến, không lưu hộp tin).
+      const recipientCount = r.ok ? parseNoticeSendAck(json) : null;
+      if (recipientCount !== null) {
+        setResult({ ok: true, text: noticeSendSuccessText(recipientCount) });
         setMessage('');
+      } else if (r.ok && json?.ok === true) {
+        setResult({ ok: false, text: 'Phản hồi xác nhận gửi thông báo không hợp lệ, vui lòng kiểm tra lại trước khi gửi lại.' });
       } else {
         // dot-2058: detail/error object/mảng render crash React/
         // '[object Object]'; chỉ chuỗi thật, trắng lùi fallback.
