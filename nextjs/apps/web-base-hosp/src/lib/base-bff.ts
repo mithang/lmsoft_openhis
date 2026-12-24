@@ -49,6 +49,7 @@ import {
   validateProjectDeleteMl,
   validateProjectMlSubmit,
   validateProjectMxSubmit,
+  validateProjectRead,
 } from './project-submit';
 import {
   validateSysDiagnosisSubmit,
@@ -562,6 +563,23 @@ async function dispatch(
     // — gọi thẳng /api/base tạo sys_kmglzb/sys_kmglmx mồ côi,
     // sửa vắng mặt số ghi đè 0/zt=1, nút tự cha không xóa được.
     // Ép required + số + xmdm id nguyên dương phía server.
+    // dot-2505 (review 69 slice 2, A153/A154/A155): đọc cây/gốc/
+    // form fail-closed chỉ giữ tham số gốc, submit cắt entity/
+    // audit/field lạ + entity lệch phẳng/khóa khi tạo bị chặn.
+    if (
+      action === 'Project_TreeViewdata' ||
+      action === 'Project_GetSjdm' ||
+      action === 'Project_GetMlByKmdm'
+    ) {
+      const invalid = validateProjectRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (
       action === 'Project_InsertMl' ||
       action === 'Project_UpdateMl' ||

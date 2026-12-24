@@ -13,13 +13,18 @@ export const dynamic = 'force-dynamic';
  * dot-2404 (review vòng 11): panel ProjectMxClient phía dưới nối
  * A150/A151/A152/A158/A160 (Mx/ứng viên/thêm/xóa dự án/gốc lọc);
  * A157 xóa chi tiết Mx giữ chặn vì SQL gốc thiếu điều kiện kmdm.
+ * dot-2505 (review 69 slice 2, A153/A154/A155): sjkmdm chọn gốc
+ * getsjdm live thay gõ tay (gõ sai mã cha -> nút mồ côi không
+ * hiện trên cây); rỗng = dự án gốc ProjectTypeForm, chọn gốc =
+ * mục con ProjectTypeChildForm, giá trị cũ ngoài danh sách vẫn
+ * hiện option mã gốc (dictSelectOptions).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Dự án / gói mẫu</h1>
-      <BaseCrudClient config={{ title: "Dự án / gói mẫu", description: "Dự án gói mẫu: cây dự án + chi tiết mẫu gộp thuốc/vật tư. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'Project_TreeViewdata', idField: 'id', fields: [{ name: 'text', label: 'Tên mục/dự án', hideInForm: true }, { name: 'value', label: 'Mã mục', hideInForm: true }, { name: 'parentId', label: 'Mã mục cấp trên', hideInForm: true }, { name: 'Ex1', label: 'Loại nút', type: 'select', hideInForm: true, options: [{ value: 'p', label: 'Nút cha' }, { value: 'c', label: 'Nút con' }] }, { name: 'kmmc', label: 'Tên mục/dự án', required: true, hideInTable: true }, { name: 'kmdm', label: 'Mã mục', required: true, hideInTable: true }, { name: 'sjkmdm', label: 'Mã mục cấp trên', hideInTable: true }, { name: 'xmlx', label: 'Loại dự án (1: hạng mục phí, 2: thuốc)', type: 'number', step: '1', required: true, hideInTable: true }, { name: 'gmlbz', label: 'Cờ gói mẫu (mã số)', type: 'number', step: '1', required: true, hideInTable: true }, { name: 'sl', label: 'Số lượng', type: 'number', required: true, hideInTable: true }, { name: 'zt', label: 'Trạng thái (1: hiệu lực, 0: ngừng)', type: 'number', step: '1', required: true, hideInTable: true }], formAction: 'Project_GetMlByKmdm', formActionParams: { kmdm: 'id' }, submitAction: 'Project_InsertMl', updateAction: 'Project_UpdateMl', flatSubmit: true, note: "Cây dự án đọc/ghi qua bản gốc; chi tiết gói mẫu (Mx) quản lý ở panel phía dưới.", hideKeyword: true }} />
+      <BaseCrudClient config={{ title: "Dự án / gói mẫu", description: "Dự án gói mẫu: cây dự án + chi tiết mẫu gộp thuốc/vật tư. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'Project_TreeViewdata', idField: 'id', fields: [{ name: 'text', label: 'Tên mục/dự án', hideInForm: true }, { name: 'value', label: 'Mã mục', hideInForm: true }, { name: 'parentId', label: 'Mã mục cấp trên', hideInForm: true }, { name: 'Ex1', label: 'Loại nút', type: 'select', hideInForm: true, options: [{ value: 'p', label: 'Nút cha' }, { value: 'c', label: 'Nút con' }] }, { name: 'kmmc', label: 'Tên mục/dự án', required: true, hideInTable: true }, { name: 'kmdm', label: 'Mã mục', required: true, hideInTable: true }, { name: 'sjkmdm', label: 'Mã mục cấp trên (để trống = dự án gốc)', type: 'select', optionsAction: 'Project_GetSjdm', optionsValueField: 'Id', optionsLabelField: 'Name', hideInTable: true }, { name: 'xmlx', label: 'Loại dự án (1: hạng mục phí, 2: thuốc)', type: 'number', step: '1', required: true, hideInTable: true }, { name: 'gmlbz', label: 'Cờ gói mẫu (mã số)', type: 'number', step: '1', required: true, hideInTable: true }, { name: 'sl', label: 'Số lượng', type: 'number', required: true, hideInTable: true }, { name: 'zt', label: 'Trạng thái (1: hiệu lực, 0: ngừng)', type: 'number', step: '1', required: true, hideInTable: true }], formAction: 'Project_GetMlByKmdm', formActionParams: { kmdm: 'id' }, submitAction: 'Project_InsertMl', updateAction: 'Project_UpdateMl', flatSubmit: true, note: "Cây dự án đọc/ghi qua bản gốc; chi tiết gói mẫu (Mx) quản lý ở panel phía dưới.", hideKeyword: true }} />
       <ProjectMxClient />
     </Shell>
   );
