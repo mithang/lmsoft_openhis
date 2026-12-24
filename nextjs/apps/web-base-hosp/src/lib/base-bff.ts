@@ -38,6 +38,7 @@ import { validateSysMedicineUnitSubmit } from './sys-medicine-unit';
 import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
 import { validateSysTCMSyndromeSubmit } from './sys-tcm-syndrome-submit';
 import { validateSysWardRoomSubmit } from './sys-ward-room-submit';
+import { validateSysWardBedSubmit } from './sys-ward-bed-submit';
 import { validateWardSubmit } from './ward-submit';
 import { validateSysGlobalConfigSubmit } from './sys-global-config-submit';
 import { validateGzybBaseInfoRead } from './gzyb-base-info';
@@ -639,6 +640,24 @@ async function dispatch(
     // nhánh tạo/sửa. Ép required + ksCode/bz/px/zt/khóa server.
     if (action === 'SysWardRoom_SubmitForm') {
       const invalid = validateSysWardRoomSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2461 (review 55, SysWardBed A328/A332): form gốc bắt
+    // buộc Mã khu bệnh + Phòng bệnh + Mã + Tên + Loại giường
+    // bệnh (1/2/3) + Cấp giường bệnh nhưng API không Require
+    // (repo chỉ chặn trùng cwCode) — gọi thẳng /api/base tạo
+    // xt_cw khu/phòng/mã/tên/loại/cấp null, sửa explicit rỗng
+    // xóa cũ, phí/jcbz/px/zt/sfzy lạ lọt Ent/ApplyFlag,
+    // cwId<=0 lệch nhánh tạo/sửa. Ép required + cwlx/phí/
+    // jcbz/px/zt/sfzy/khóa phía server.
+    if (action === 'SysWardBed_SubmitForm') {
+      const invalid = validateSysWardBedSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
