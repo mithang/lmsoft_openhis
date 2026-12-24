@@ -8,6 +8,7 @@ import {
   validateModuleSubmit,
 } from './module-submit';
 import { validateDepartmentSubmit } from './department-submit';
+import { validateDutySubmit } from './duty-submit';
 import { validateOpenMedicineSubmit } from './open-medicine';
 import { validateOrganizeSubmit } from './organize-submit';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
@@ -513,6 +514,20 @@ async function dispatch(
             : action === 'User_SubmitUserStaff'
               ? validateUserRelationSubmit(payload, 'staffIds', 'nhân viên')
               : validateUserRelationSubmit(payload, 'yfbmCode', 'nhà thuốc');
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2446 (review 46, Duty A383/A384): form gốc bắt buộc
+    // Tên/Mã nhưng API không Require — gọi thẳng /api/base tạo
+    // Sys_Duty Tên/Mã null, sửa explicit rỗng xóa Tên/Mã cũ, zt
+    // lạ thành 0 lặng lẽ. Ép required + px/zt/khóa phía server.
+    if (action === 'Duty_SubmitForm') {
+      const invalid = validateDutySubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,

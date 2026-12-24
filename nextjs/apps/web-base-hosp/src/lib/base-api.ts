@@ -1186,6 +1186,30 @@ export const DutyFormSchema = z
   })
   .passthrough();
 
+// dot-2446 (review 46, A383): Duty_GetDutyList trả List<Node>
+// (id=Id chức vụ không trắng, text=Name, value=Code,
+// parentId=null, checkstate = số gán của nhân viên >= 0) cho
+// checkbox vị trí form Staff — record lỏng cũ cho {}/{id:null}/
+// {checkstate:"1"} qua như options thật rồi UI lặng lẽ bỏ dòng;
+// nay typed fail-closed, passthrough field lạ, [] thật giữ nguyên.
+export const DutyListNodeSchema = z
+  .object({
+    id: nonBlankStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.boolean(),
+    showcheck: z.boolean(),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.boolean(),
+    img: nullableStr,
+    Ex1: nullableStr,
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough();
+
 // dot-2371 (partial-fix323, verify363): nhóm Role/User/Module/
 // ModuleButton trong 9 'row' entity còn lỏng (BaseController.Sys.cs
 // / UserStaff.cs): Role/Module/ModuleButton GetForm(Key(r)) =
@@ -1493,6 +1517,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // SysModuleDmnService.GetMenuButtonListByTopOrg) — cùng spec
   // entity form 'row' đã typed dot-2371, passthrough IsOpenToOrg.
   ModuleButton_GetGridJson: ModuleButtonFormSchema,
+  // dot-2446 (review 46, A383): lưới chức vụ trả
+  // IList<SysDutyEntity> mảng trần (repo GetList select *
+  // Sys_Duty, tìm Name/Code, không lọc zt) — cùng spec entity
+  // form 'row' đã typed dot-2370.
+  Duty_GetGridJson: DutyFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
@@ -1501,6 +1530,8 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
 > = {
   PharmacyWindow_PharmacyDepartmentList: PharmacyDepartmentFormSchema,
   ChargeCategory_GetTreeSelectJson: ChargeCategoryTreeNodeSchema,
+  // dot-2446 (review 46): Node chức vụ typed ở trên.
+  Duty_GetDutyList: DutyListNodeSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(
