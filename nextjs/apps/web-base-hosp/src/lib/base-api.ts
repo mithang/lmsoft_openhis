@@ -1378,6 +1378,61 @@ export const SysMedicineAuthorityRelationFormSchema = z
   })
   .passthrough();
 
+// dot-2465 (review 56 slice 2, A281/A283/A288): lưới/cây họ ủy
+// quyền thuốc còn record lỏng dù form 'row' đã typed dot-2369 —
+// Authority_GetGridJson List<SysMedicineAuthorityVO> mảng trần
+// (entity xt_qxkz + rel_lxname/rel_name suy theo rel_lxcode,
+// GetList zt=1 org phiên), Relation_GetGridQx
+// List<SysMedicineAuthorityRelationVO> phẳng (SQL qxCode/qxmc/
+// name/departmentCode/departmentName + b.* xt_qxkz_rel, ysxm
+// không select giữ null, name/khoa LEFT JOIN null thật, id PK
+// không trắng, CreateTime DateTime chuỗi không trắng),
+// Relation_GetAuthorityList List<Node> (nhóm 1/2/3 parentId
+// null + lá qxId/qxmc/qxCode/rel_lxcode, checkstate = số bản
+// ghi đang gán >= 0). Record lỏng cũ cho {}/{checkstate:"0"}
+// qua như dữ liệu thật rồi UI lặng lẽ bỏ dòng/thiếu quyền; nay
+// typed fail-closed, passthrough field lạ, [] thật giữ nguyên.
+export const SysMedicineAuthorityGridRowSchema =
+  SysMedicineAuthorityFormSchema.extend({
+    rel_lxname: nullableStr,
+    rel_name: nullableStr,
+  });
+
+export const SysMedicineAuthorityRelationQxRowSchema = z
+  .object({
+    qxCode: nullableStr,
+    qxmc: nullableStr,
+    name: nullableStr,
+    departmentCode: nullableStr,
+    departmentName: nullableStr,
+    id: nonBlankStr,
+    qxId: nullableStr,
+    gh: nullableStr,
+    ysxm: nullableStr,
+    OrganizeId: nullableStr,
+    ...auditShape,
+    memo: nullableStr,
+  })
+  .passthrough();
+
+export const SysMedicineAuthorityRelationNodeSchema = z
+  .object({
+    id: nonBlankStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.boolean(),
+    showcheck: z.boolean(),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.boolean(),
+    img: nullableStr,
+    Ex1: nullableStr,
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough();
+
 // dot-2370 (partial-fix322, verify362): nhóm Organize/Department/
 // Staff/Duty trong 13 'row' entity còn lỏng (BaseController.Sys.cs
 // / UserStaff.cs): Organize/Department/Staff FindEntity(Key(r)),
@@ -1475,6 +1530,23 @@ export const StaffFormSchema = z
     yszydm: nullableStr,
   })
   .passthrough();
+
+// dot-2465 (review 56 slice 2, A288): lưới nhân viên trái
+// Relation_GetGridJson trả Paged(List<SysStaffVO>) (SQL
+// dept.Name DepartmentName, org.Name OrganizeName, staff.*
+// lọc staff.organizeId = org phiên, staffName/staffNames
+// không select giữ null) — cùng spec entity form 'row' đã
+// typed dot-2370 + 4 field VO, OrganizeId siết không trắng
+// vì equality org phiên; record lỏng cũ cho {}/{gh:5} qua
+// như nhân viên thật rồi nút Gán quyền khóa theo gh rác.
+export const SysMedicineAuthorityRelationStaffRowSchema =
+  StaffFormSchema.extend({
+    OrganizeId: nonBlankStr,
+    DepartmentName: nullableStr,
+    OrganizeName: nullableStr,
+    staffName: nullableStr,
+    staffNames: nullableStr,
+  });
 
 export const DutyFormSchema = z
   .object({
@@ -2036,6 +2108,12 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // mảng trần — spec TreeRow typed ở trên.
   SysChargeClassification_GetTreeGridJson:
     SysChargeClassificationGridRowSchema,
+  // dot-2465 (review 56 slice 2, A281/A288): lưới ủy quyền
+  // thuốc List<SysMedicineAuthorityVO> mảng trần + lưới nhân
+  // viên quan hệ Paged(List<SysStaffVO>) — spec VO typed ở trên.
+  SysMedicineAuthority_GetGridJson: SysMedicineAuthorityGridRowSchema,
+  SysMedicineAuthorityRelation_GetGridJson:
+    SysMedicineAuthorityRelationStaffRowSchema,
 };
 
 // dot-2457 (review 53): CommonLibrary_GetPcSelectJson trả
@@ -2091,6 +2169,13 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // Rehabilitation — spec typed ở trên.
   RehabChargeItemComparison_GetRehabBindSelect: RehabChargeItemFormSchema,
   RehabChargeItemComparison_GetHisBindSelect: RehabHisBindSelectRowSchema,
+  // dot-2465 (review 56 slice 2, A283/A288): lưới phải
+  // GetGridQx List<RelationVO> phẳng + cây Form
+  // GetAuthorityList List<Node> — spec VO/Node typed ở trên.
+  SysMedicineAuthorityRelation_GetGridQx:
+    SysMedicineAuthorityRelationQxRowSchema,
+  SysMedicineAuthorityRelation_GetAuthorityList:
+    SysMedicineAuthorityRelationNodeSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(

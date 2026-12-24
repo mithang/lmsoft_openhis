@@ -44,6 +44,10 @@ import { validateSysWardBedSubmit } from './sys-ward-bed-submit';
 import { validateWardSubmit } from './ward-submit';
 import { validateSysGlobalConfigSubmit } from './sys-global-config-submit';
 import { validateSysChargeClassificationSubmit } from './sys-charge-classification-submit';
+import {
+  validateSysMedicineAuthorityRelationUpdateAuthority,
+  validateSysMedicineAuthoritySubmit,
+} from './sys-medicine-authority-submit';
 import { validateGzybBaseInfoRead } from './gzyb-base-info';
 import {
   validateSysNationSubmit,
@@ -742,6 +746,36 @@ async function dispatch(
     // py/ParentId/px/zt/khóa phía server.
     if (action === 'SysChargeClassification_SubmitForm') {
       const invalid = validateSysChargeClassificationSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2465 (review 56 slice 2, A281/A282 + A283/A288): form
+    // ủy quyền gốc bắt buộc Mã quyền/Tên quyền/Loại + select
+    // điều kiện theo loại nhưng API không Require (repo chỉ
+    // chặn trùng) — gọi thẳng /api/base tạo xt_qxkz mã/tên/
+    // loại/giá trị null, rel_lxyw* lệch loại, sửa explicit
+    // rỗng xóa cũ/đổi loại giữ derived cũ; UpdateAuthority
+    // vắng AuthorityList giữ nguyên mà Success giả, gh/csv
+    // lệch dạng ép lặng lẽ. Ép required + enum/derived/gh/csv
+    // phía server; Relation_SubmitForm vẫn chặn 403 dot-2411.
+    if (action === 'SysMedicineAuthority_SubmitForm') {
+      const invalid = validateSysMedicineAuthoritySubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    if (action === 'SysMedicineAuthorityRelation_UpdateAuthority') {
+      const invalid =
+        validateSysMedicineAuthorityRelationUpdateAuthority(payload);
       if (invalid) {
         return applySessionCookie(
           req,
