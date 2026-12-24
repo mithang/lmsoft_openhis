@@ -91,6 +91,11 @@ import {
 import { validateSysChargeCategoryTypeRelationSubmit } from './sys-charge-category-type-relation-submit';
 import { validateApplicationSubmit } from './application-submit';
 import {
+  validateAntibioticTypeDelete,
+  validateAntibioticTypeRead,
+  validateAntibioticTypeSubmit,
+} from './antibiotic-type-submit';
+import {
   validateSysChargeItemSaveYbbl,
   validateSysChargeItemUpdateZt,
   validateSysChargeItemYbbxblRead,
@@ -1135,6 +1140,35 @@ async function dispatch(
     // zt/khóa phía server.
     if (action === 'Application_SubmitForm') {
       const invalid = validateApplicationSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2497 (review 66 slice 3, A359/A360): form gốc bắt
+    // buộc Tên phân loại + cấp 1/2 theo lưới + qxjb 0/1/2 +
+    // cha theo nhóm lớn nhưng API không Require typeName/
+    // qxjb (repo insert/update thẳng xt_kssType) — gọi thẳng
+    // /api/base tạo tên null, qxjb lạ giữ qxjbmc tự khai,
+    // khóa lệch ghi đè bản ghi khác, xóa khóa lệch dạng ép
+    // chuỗi/csv, đọc cấp thiếu/lạ trả []/dòng mồ côi giả.
+    // Ép required/enum/cha/khóa + đọc fail-closed phía server.
+    if (
+      action === 'AntibioticType_SubmitForm_AntibioticType' ||
+      action === 'AntibioticType_DeleteData' ||
+      action === 'AntibioticType_SelectGridList' ||
+      action === 'AntibioticType_GetById' ||
+      action === 'AntibioticType_GetSelectJson'
+    ) {
+      const invalid =
+        action === 'AntibioticType_SubmitForm_AntibioticType'
+          ? validateAntibioticTypeSubmit(payload)
+          : action === 'AntibioticType_DeleteData'
+            ? validateAntibioticTypeDelete(payload)
+            : validateAntibioticTypeRead(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,

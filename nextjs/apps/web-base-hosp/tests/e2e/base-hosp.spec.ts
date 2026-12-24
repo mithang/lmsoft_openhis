@@ -67,7 +67,7 @@ const SHELLS: { href: string; heading: RegExp }[] = [
   { href: '/du-lieu-co-ban/nha-cung-cap-thuoc', heading: /Nhà cung cấp thuốc/ },
   { href: '/du-lieu-co-ban/khoa-duoc', heading: /Khoa dược/ },
   { href: '/du-lieu-co-ban/cua-so-phat-thuoc', heading: /Cửa sổ phát thuốc/ },
-  { href: '/du-lieu-co-ban/loai-khang-sinh', heading: /Loại kháng sinh/ },
+  { href: '/du-lieu-co-ban/loai-khang-sinh', heading: /Tra cứu loại kháng sinh/ },
   { href: '/du-lieu-co-ban/don-thuoc-dien-tu', heading: /Đơn thuốc điện tử/ },
   { href: '/thanh-toan/phan-loai-phi', heading: /Phân loại phí \(cây\)/ },
   { href: '/thanh-toan/danh-muc-phan-loai-phi', heading: /Danh mục phân loại phí/ },

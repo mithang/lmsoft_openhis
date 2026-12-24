@@ -16,7 +16,7 @@ export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
-      <h1 className="text-2xl font-bold text-slate-900">Loại kháng sinh</h1>
+      <h1 className="text-2xl font-bold text-slate-900">Tra cứu loại kháng sinh</h1>
       <AntibioticTypeClient />
     </Shell>
   );
