@@ -16,6 +16,10 @@ import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
 import { validatePharmacyWindowSubmit } from './pharmacy-window';
 import { validateRehabChargeClassificationSubmit } from './rehab-charge-classification';
 import { validateRoleSubmit } from './role-submit';
+import {
+  validateStaffRelationSubmit,
+  validateStaffSubmit,
+} from './staff-submit';
 import { getSession, SESSION_COOKIE } from './session';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 import { validateSysMedicineClassificationSubmit } from './sys-medicine-classification';
@@ -449,6 +453,34 @@ async function dispatch(
     // tên/phân loại/điện thoại/địa chỉ, cờ zt lạ thành 0.
     if (action === 'Organize_SubmitForm') {
       const invalid = validateOrganizeSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2444 review43 Staff batch 81 (A205-A222/A440-A442): Form
+    // gốc bắt buộc Họ tên/Mã nhân viên/Loại giấy tờ=1/Mã đầu chữ/
+    // Giới tính nhưng API chỉ kiểm Name + org phiên — gọi thẳng
+    // tạo nhân viên thiếu gh/py/zjlx/Gender, enum/cờ lạ lặng lẽ;
+    // quan hệ vị trí/khu bệnh/phòng khám vắng list = no-op giả
+    // hoặc xóa hết lặng lẽ. Ép required/enum/cờ/list tường minh.
+    if (
+      action === 'Staff_SubmitForm' ||
+      action === 'Staff_UpdateStaffDuty' ||
+      action === 'Staff_UpdateStaffWard' ||
+      action === 'Staff_UpdateStaffConsult'
+    ) {
+      const invalid =
+        action === 'Staff_SubmitForm'
+          ? validateStaffSubmit(payload)
+          : action === 'Staff_UpdateStaffDuty'
+            ? validateStaffRelationSubmit(payload, 'dutyList', 'vị trí nhân viên')
+            : action === 'Staff_UpdateStaffWard'
+              ? validateStaffRelationSubmit(payload, 'wardList', 'khu bệnh')
+              : validateStaffRelationSubmit(payload, 'zsCode', 'phòng khám');
       if (invalid) {
         return applySessionCookie(
           req,
