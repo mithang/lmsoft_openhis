@@ -1653,6 +1653,63 @@ export const RegistorFormSchema = z
   })
   .passthrough();
 
+// dot-2456 (review 53, GzybBaseInfo A073/A074): GetVer trả
+// {bbh: Header(tbname) ?? "0"} chuỗi không trắng, MaxLsh trả
+// {maxlsh: int>=0} hoặc null khi API bắt lỗi như gốc trả rỗng —
+// trước khai 'any' nên {bbh:0}/{maxlsh:"12"} lọt tới parser UI.
+// Lưới CatalogueData trả Paged(List<G_yb_mluCommon_Info>): VO
+// string mọi cột SELECT 13 danh mục trừ MIN_PAC_CNT int? và
+// VALI_FLAG SQL case '1'->'Có'/'0'->'Không'/else '' (Newtonsoft
+// không bỏ null nên mọi property VO luôn có mặt, cột không thuộc
+// danh mục đang xem = null); dòng record lỏng cũ cho
+// VALI_FLAG "1"/true, MIN_PAC_CNT chuỗi, thiếu cột qua như thật.
+export const GzybVerSchema = z
+  .object({ bbh: nonBlankStr })
+  .passthrough();
+
+export const GzybMaxLshSchema = z
+  .object({ maxlsh: entityInt.min(0).nullable() })
+  .passthrough();
+
+const GZYB_CATALOGUE_STRING_FIELDS = [
+  'MED_LIST_CODG', 'REG_NAME', 'DRUGSTDCODE', 'DRUG_DOSFORM',
+  'DRUG_DOSFORM_NAME', 'DRUG_TYPE', 'DRUG_SPEC', 'REG_DOSFORM',
+  'REG_SPEC', 'EACH_DOS', 'OTC_FLAG', 'PACMATL',
+  'EFCC_ATD', 'MIN_PACUNT', 'MIN_PREPUNT', 'DRUG_EXPY',
+  'MIN_PRCUNT', 'PRODENTP_CODE', 'PRODENTP_NAME', 'MKT_STAS',
+  'VER', 'VER_NAME', 'TCMHERB_NAME', 'MED_PART',
+  'CNVL_USED', 'NATFLA', 'CAT', 'BEGNDATE',
+  'ENDDATE', 'MLMS_NAME', 'PSDG_MTD', 'ECY_TYPE',
+  'MLMS_CAT_SOUC', 'DRUG_PRODNAME', 'DOSFORM', 'BEGNTIME',
+  'ENDTIME', 'PRCUNT', 'PRCUNT_NAME', 'TRT_ITEM_DSCR',
+  'TRT_EXCT_CONT', 'SERVITEM_TYPE', 'SERVITEM_NAME', 'HI_GENNAME',
+  'SPEC', 'MCS_MATL', 'DIAG_LIST_ID', 'CPR',
+  'CPR_CODE_SCP', 'CPR_NAME', 'SEC_CODE_SCP', 'SEC_NAME',
+  'CGY_CODE', 'CGY_NAME', 'SOR_CODE', 'SOR_NAME',
+  'DIAG_CODE', 'DIAG_NAME', 'USED_STD', 'NATSTD_DIAG_CODE',
+  'NATSTD_DIAG_NAME', 'CLNC_DIAG_CODE', 'CLNC_DIAG_NAME', 'OPRN_STD_LIST_ID',
+  'DTLS_CODE', 'DTLS_NAME', 'OPRN_OPRT_CODE', 'OPRN_OPRT_NAME',
+  'OPSP_DISE_CODE', 'OPSP_DISE_MAJCLS_NAME', 'OPSP_DISE_SUBD_CLSS_NAME', 'ADMDVS',
+  'OPSP_DISE_NAME', 'OPSP_DISE_MAJCLS_CODE', 'DISE_SETL_LIST_ID', 'BYDISE_SETL_LIST_CODE',
+  'BYDISE_SETL_DISE_NAME', 'QUA_OPRN_OPRT_CODE', 'QUA_OPRN_OPRT_NAME', 'DAYSRG_TRT_LIST_ID',
+  'DAYSRG_DISE_LIST_CODE', 'DAYSRG_DISE_NAME', 'TMOR_MPY_ID', 'TMOR_CELL_TYPE_CODE',
+  'TMOR_CELL_TYPE', 'MPY_TYPE_CODE', 'MPY_TYPE', 'TCM_DIAG_ID',
+  'CATY_CGY_CODE', 'CATY_CGY_NAME', 'SPCY_SYS_TAXA_CODE', 'SPCY_SYS_TAXA_NAME',
+  'DISE_TYPE_CODE', 'DISE_TYPE_NAME', 'TCMSYMP_ID', 'SDS_CGY_CODE',
+  'SDS_CGY_NAME', 'SDS_ATTR_CODE', 'SDS_ATTR', 'SDS_TYPE_CODE',
+  'SDS_TYPE_NAME',
+] as const;
+
+export const GzybCatalogueRowSchema = z
+  .object({
+    ...Object.fromEntries(
+      GZYB_CATALOGUE_STRING_FIELDS.map((f) => [f, nullableStr]),
+    ),
+    MIN_PAC_CNT: entityInt.nullable(),
+    VALI_FLAG: z.enum(['Có', 'Không', '']),
+  })
+  .passthrough();
+
 const BASE_TYPED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<unknown, z.ZodTypeDef, unknown>
@@ -1714,6 +1771,10 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
   ItemsType_GetFormJson: ItemsTypeFormSchema,
   Registor_GetRegistorForm: RegistorFormSchema,
   CommonLibrary_GetFormJson: SysMedicineFormSchema,
+  // dot-2456 (review 53, A073/A074): object đơn {bbh}/{maxlsh}
+  // typed ở trên, thôi 'any'.
+  GzybBaseInfo_GetVer: GzybVerSchema,
+  GzybBaseInfo_GetGzybItemCode_MaxLsh: GzybMaxLshSchema,
 };
 
 /**
@@ -1849,6 +1910,9 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   Combination_GetYpypxxList: CombinationYbYpxxRowSchema,
   Combination_GetYbclxxList: CombinationYbClxxRowSchema,
   Combination_GetYbxmxxList: CombinationYbXmxxRowSchema,
+  // dot-2456 (review 53, A074): lưới danh mục BHYT trả
+  // Paged(List<G_yb_mluCommon_Info>) — spec VO typed ở trên.
+  GzybBaseInfo_CatalogueData: GzybCatalogueRowSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<

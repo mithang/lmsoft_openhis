@@ -60,10 +60,11 @@ afterEach(() => {
 });
 
 describe('dot-2373 khóa danh sách row = typed map', () => {
-  it('52 action row của allowlist bằng đúng BASE_TYPED_ROW_ACTIONS, không trùng', () => {
+  it('54 action row của allowlist bằng đúng BASE_TYPED_ROW_ACTIONS, không trùng', () => {
+    // dot-2456 (review 53): +2 GzybBaseInfo_GetVer/MaxLsh typed row.
     const rows = rowActions();
-    expect(rows).toHaveLength(52);
-    expect(new Set(rows).size).toBe(52);
+    expect(rows).toHaveLength(54);
+    expect(new Set(rows).size).toBe(54);
     expect([...BASE_TYPED_ROW_ACTIONS].sort()).toEqual([...rows].sort());
     expect(new Set(BASE_TYPED_ROW_ACTIONS).size).toBe(BASE_TYPED_ROW_ACTIONS.length);
   });

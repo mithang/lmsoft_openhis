@@ -40,6 +40,7 @@ import { validateSysTCMSyndromeSubmit } from './sys-tcm-syndrome-submit';
 import { validateSysWardRoomSubmit } from './sys-ward-room-submit';
 import { validateWardSubmit } from './ward-submit';
 import { validateSysGlobalConfigSubmit } from './sys-global-config-submit';
+import { validateGzybBaseInfoRead } from './gzyb-base-info';
 import {
   validateSysNationSubmit,
   validateSysNationalitySubmit,
@@ -663,6 +664,26 @@ async function dispatch(
     // Memo/px/zt/khóa phía server; lỗi không echo Giá trị.
     if (action === 'SysGlobalConfig_SubmitForm') {
       const invalid = validateSysGlobalConfigSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2456 (review 53, GzybBaseInfo A073/A074): đọc danh mục
+    // BHYT gốc chỉ 13 mã #XZNR nhưng API mã lạ trả bbh "0"/lưới
+    // rỗng giả — gọi thẳng /api/base tbname thiếu/1304/bảng thô
+    // qua lặng lẽ, key/page/rows rác ép thầm. Ép tbname/key/
+    // page/rows fail-closed phía server, chỉ giữ tham số gốc;
+    // ghi đối chiếu mã/BHYT ngoài vẫn chặn như cũ.
+    if (
+      action === 'GzybBaseInfo_GetVer' ||
+      action === 'GzybBaseInfo_CatalogueData' ||
+      action === 'GzybBaseInfo_GetGzybItemCode_MaxLsh'
+    ) {
+      const invalid = validateGzybBaseInfoRead(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
