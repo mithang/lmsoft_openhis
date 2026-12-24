@@ -47,6 +47,7 @@ import {
 import { validateRoleSubmit } from './role-submit';
 import { validateStaffExport } from './staff-export';
 import {
+  validateStaffCheckRead,
   validateStaffRelationSubmit,
   validateStaffSubmit,
 } from './staff-submit';
@@ -759,6 +760,28 @@ async function dispatch(
             : action === 'Staff_UpdateStaffWard'
               ? validateStaffRelationSubmit(payload, 'wardList', 'khu bệnh')
               : validateStaffRelationSubmit(payload, 'zsCode', 'phòng khám');
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2490 (review 64 slice 2, A211/A222): GetFormPicture
+    // thiếu keyValue trả image:null giả, orgId cơ sở khác bị API
+    // bỏ qua lặng lẽ; checkEamil alias email/đệm trắng thành
+    // valid 1 lệch gốc. Ép tham số gốc fail-closed phía server;
+    // upload A208 vẫn BLOCKED.
+    if (
+      action === 'Staff_GetFormPicture' ||
+      action === 'Staff_CheckEamil'
+    ) {
+      const invalid = validateStaffCheckRead(
+        action,
+        payload,
+        ctx.organizeId,
+      );
       if (invalid) {
         return applySessionCookie(
           req,

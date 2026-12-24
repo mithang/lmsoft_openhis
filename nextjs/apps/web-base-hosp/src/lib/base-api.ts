@@ -204,8 +204,25 @@ const nonBlankStr = z
   .string()
   .refine((v) => v.trim().length > 0, 'chuỗi không được để trống');
 
+// dot-2490 (review 64 slice 2, A211): producer gốc duy nhất là
+// FileUpLoad .jpg/.png <=10kb ghi ImagePrefix="data:"+ContentType
+// +";base64," + ImageData base64 (cả hai null -> ""), không chữ
+// ký -> null. String lỏng cũ cho javascript:/URL ngoài/
+// data:text/html/svg/base64 rác qua như ảnh chữ ký thật tới
+// dzqmImage; nay chỉ null/""/data:image/(jpg|jpeg|png);base64,
+// <base64 không trắng> fail-closed, passthrough field lạ.
 export const StaffFormPictureSchema = z
-  .object({ image: nullableStr })
+  .object({
+    image: z
+      .string()
+      .refine(
+        (v) =>
+          v === '' ||
+          /^data:image\/(?:jpe?g|png);base64,[A-Za-z0-9+/]+={0,2}$/i.test(v),
+        'ảnh chữ ký không hợp lệ',
+      )
+      .nullable(),
+  })
   .passthrough();
 export const StaffCheckEmailSchema = z
   .object({ valid: z.union([z.literal(0), z.literal(1)]) })
