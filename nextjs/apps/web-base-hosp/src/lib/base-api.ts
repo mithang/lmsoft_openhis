@@ -1930,6 +1930,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   ChargeCategory_GetTreeGridJson: ChargeCategoryFormSchema,
   SysChargeItem_GetGridJson: SysChargeItemFormSchema,
   SysMedicalOrderFrequency_GetGridJson: SysMedicalOrderFrequencyFormSchema,
+  // dot-2461 (review 55, A332): lưới giường bệnh trả
+  // Paged(List<SysWardBedVO : SysWardBedEntity> + bqmc/bfNo,
+  // lọc OrganizeId phiên + tổ chức y tế, tìm cwCode/cwmc) —
+  // cùng spec VO form 'row' đã typed dot-2366.
+  SysWardBed_GetGridJson: SysWardBedFormSchema,
 };
 
 // dot-2457 (review 53): CommonLibrary_GetPcSelectJson trả
