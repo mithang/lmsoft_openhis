@@ -25,8 +25,8 @@ import type { BaseResultKind } from './base-api';
 // (BaseRowsSchema dot-2114, dot-2182 fail-closed dòng object/non-array);
 // object đơn {image}/{valid}/{orgId,...} (Staff_GetFormPicture/
 // Staff_CheckEamil/Consult_InitConsultInfo) khai 'row'. Giữ 'any':
-// BHYT Yb*/Gzyb*, ReportManagement tree, GetItemDetailsByCode (giá),
-// Staff_OutpatientExport (xls).
+// BHYT Yb*, ReportManagement tree, GetItemDetailsByCode (giá),
+// Staff_OutpatientExport (xls). Gzyb* typed dot-2456 (review 53).
 export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'Organize_GetGridJson': 'paged',
   'Organize_GetFormJson': 'row',
@@ -180,8 +180,10 @@ export const BASE_READ_ACTIONS: Record<string, BaseResultKind> = {
   'SysWardBed_GetWardBindSelect': 'rows',
   'SysWardBed_GetGridJson': 'paged',
   'SysWardBed_GetFormJson': 'row',
-  'GzybBaseInfo_GetGzybItemCode_MaxLsh': 'any',
-  'GzybBaseInfo_GetVer': 'any',
+  // dot-2456 (review 53): {maxlsh}/{bbh} object đơn typed 'row'
+  // (base-api GzybMaxLshSchema/GzybVerSchema), thôi 'any'.
+  'GzybBaseInfo_GetGzybItemCode_MaxLsh': 'row',
+  'GzybBaseInfo_GetVer': 'row',
   'GzybBaseInfo_CatalogueData': 'paged',
   'RehabChargeClassification_GetRehabChargeClassificationList': 'paged',
   'RehabChargeClassification_GetFormJson': 'row',

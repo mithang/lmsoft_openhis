@@ -38,8 +38,7 @@ describe('dot-2125 base-hosp any-list -> rows/row (partial-fix79)', () => {
       'SysMedicine_GetYbName',
       'SysMedicine_GetFloatingYPXNHXXJson',
       'SysChargeItem_GetYbbxblData',
-      'GzybBaseInfo_GetGzybItemCode_MaxLsh',
-      'GzybBaseInfo_GetVer',
+      // Gzyb* typed 'row' dot-2456 (review 53), khong con 'any'.
       'ReportManagement_GetReportMXTree',
       'ReportManagement_GetReportTree',
       'SysMedicine_GetItemDetailsByCode',
