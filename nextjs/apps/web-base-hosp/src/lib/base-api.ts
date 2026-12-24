@@ -1643,6 +1643,12 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // mảng trần (SysItemsRepo.GetList, TreeFilter Name/Code) —
   // spec TreeRow typed ở trên.
   ItemsType_GetTreeGridJson: ItemsTypeGridRowSchema,
+  // dot-2451 (review 51, A490): lưới chứng hậu Đông y trả Paged
+  // (List<SysTCMSyndromeEntity>, lọc OrganizeId='*' hoặc org
+  // phiên, tìm zhCode/zhmc/py) — cùng spec entity form 'row'
+  // đã typed dot-2365, AllowEdit không phải property entity
+  // (formatter gốc suy từ OrganizeId) nên passthrough.
+  SysTCMSyndrome_GetGridJson: SysTCMSyndromeFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<

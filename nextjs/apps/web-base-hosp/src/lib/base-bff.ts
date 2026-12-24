@@ -36,6 +36,7 @@ import { validateSysMedicineStorageIOModeSubmit } from './sys-medicine-storage-i
 import { validateSysMedicineFormulationSubmit } from './sys-medicine-formulation';
 import { validateSysMedicineUnitSubmit } from './sys-medicine-unit';
 import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
+import { validateSysTCMSyndromeSubmit } from './sys-tcm-syndrome-submit';
 import {
   validateSysNationSubmit,
   validateSysNationalitySubmit,
@@ -594,6 +595,22 @@ async function dispatch(
     // Description/px/zt/khóa phía server.
     if (action === 'ItemsType_SubmitForm') {
       const invalid = validateItemsTypeSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2451 (review 51, SysTCMSyndrome A490/A491): form gốc
+    // bắt buộc Tên + Mã + Mã đầu chữ nhưng API không Require
+    // (repo chỉ chặn trùng zhCode) — gọi thẳng /api/base tạo
+    // xt_zyzh tên/mã/mã đầu chữ null, sửa explicit rỗng xóa cũ,
+    // wb/px/zt lạ lọt Ent/ApplyFlag, keyValue<=0 lệch nhánh
+    // tạo/sửa. Ép required + wb/px/zt/khóa phía server.
+    if (action === 'SysTCMSyndrome_SubmitForm') {
+      const invalid = validateSysTCMSyndromeSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
