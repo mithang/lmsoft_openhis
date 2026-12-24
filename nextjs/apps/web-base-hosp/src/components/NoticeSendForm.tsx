@@ -3,7 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 import { noticeSendSuccessText } from '@/lib/notice-send';
-import { noticeSendSuccessText, parseNoticeSendAck } from '@/lib/notice-client';
+import { parseNoticeSendAck } from '@/lib/notice-client';
 
 /**
  * Form gửi thông báo đẩy thật (dot-160) — POST /api/hosp/notice →
@@ -28,19 +28,21 @@ export function NoticeSendForm() {
         body: JSON.stringify({ user: user.trim(), message: message.trim() }),
       });
       const json = (await r.json().catch(() => null)) as { ok?: boolean; error?: string; detail?: string } | null;
-      // dot-2473: thanh cong chi khi ack BFF dung spec
-      // recipientCount; text theo so ma da dedupe + caveat
-      // phien ket noi, khong echo input tho/qua muc da nhan.
-      const successText = r.ok ? noticeSendSuccessText(json) : null;
-      if (successText) {
-        setResult({ ok: true, text: successText });
-      // dot-2474 (A115): ack phải đúng recipientCount (dot-2459) mới
-      // báo thành công; text trung thực chỉ phiên đang kết nối nhận,
-      // không echo mã người nhận như đã giao tận tay (gốc SUCCESS cả
-      // khi người nhận ngoại tuyến, không lưu hộp tin).
+      // dot-2479 hợp nhất dot-2473 + dot-2474 (A081/A115) thành MỘT
+      // luật ack: chỉ báo thành công khi ack BFF đúng spec
+      // {ok:true,data:{recipientCount}} theo cả hai kiểm tra —
+      // parseNoticeSendAck (count nguyên >= 1) và
+      // noticeSendSuccessText(json) (thêm trần 500 mã đã dedupe của
+      // dot-2459, text theo đúng số mã đó + caveat chỉ phiên đang
+      // kết nối mới nhận, mã không tồn tại/chưa đăng nhập không
+      // nhận được; gốc SUCCESS cả khi người nhận ngoại tuyến,
+      // không lưu hộp tin nên không echo mã như đã giao tận tay).
+      // Ack lệch bất kỳ kiểm tra nào -> nhánh ack không hợp lệ bên
+      // dưới, không báo thành công giả.
       const recipientCount = r.ok ? parseNoticeSendAck(json) : null;
-      if (recipientCount !== null) {
-        setResult({ ok: true, text: noticeSendSuccessText(recipientCount) });
+      const successText = r.ok ? noticeSendSuccessText(json) : null;
+      if (recipientCount !== null && successText) {
+        setResult({ ok: true, text: successText });
         setMessage('');
       } else if (r.ok && json?.ok === true) {
         setResult({ ok: false, text: 'Phản hồi xác nhận gửi thông báo không hợp lệ, vui lòng kiểm tra lại trước khi gửi lại.' });
