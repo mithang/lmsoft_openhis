@@ -13,13 +13,17 @@ export const dynamic = 'force-dynamic';
  * (chỉ loại zt=1, Node id/text) như ProductType/Form gốc bindSelect parentId
  * + option rỗng "==Vui lòng chọn=="; trước đây là ô text nhập GUID tay và
  * hiện cột bảng mà grid gốc không có.
+ * dot-2448 review48 A417/A418: nhãn zt "Hiệu lực" đúng Index/Form
+ * gốc (trước "Trạng thái"); BFF ép Tên loại bắt buộc + chặn
+ * tự-làm-cha/px/zt lệch (product-type-submit.ts), lưới TreeRow +
+ * select Node typed fail-closed (base-api.ts).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Loại sản phẩm</h1>
-      <BaseCrudClient config={{ title: "Loại sản phẩm", keywordPlaceholder: 'Tên', description: "Loại sản phẩm: cây loại sản phẩm dùng chung. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'ProductType_GetTypeGridJson', idField: 'Id', fields: [{ name: 'parentId', label: 'Cấp trên', type: 'select', optionsAction: 'ProductType_GetPatientTreeSelectJson', hideInTable: true }, { name: 'name', label: 'Tên loại' , required: true}, { name: 'remark', label: 'Ghi chú' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ProductType_GetFormJson', submitAction: 'ProductType_SubmitForm', deleteAction: 'ProductType_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Loại sản phẩm", keywordPlaceholder: 'Tên', description: "Loại sản phẩm: cây loại sản phẩm dùng chung. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'ProductType_GetTypeGridJson', idField: 'Id', fields: [{ name: 'parentId', label: 'Cấp trên', type: 'select', optionsAction: 'ProductType_GetPatientTreeSelectJson', hideInTable: true }, { name: 'name', label: 'Tên loại' , required: true}, { name: 'remark', label: 'Ghi chú' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'ProductType_GetFormJson', submitAction: 'ProductType_SubmitForm', deleteAction: 'ProductType_DeleteForm' }} />
     </Shell>
   );
 }

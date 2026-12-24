@@ -358,6 +358,47 @@ export const ProductTypeFormSchema = z
   })
   .passthrough();
 
+// dot-2448 (review 48, A417): lưới loại sản phẩm trả TreeRow
+// (BaseController.cs: entity WzTypeEntity + id/parentId/isLeaf/
+// expanded/hasChildren, id = Id, isLeaf = !hasChildren) mảng trần
+// — record lỏng cũ cho [{}]/{isLeaf:"true"} qua như dòng cây thật
+// rồi UI dựng cây sai lặng lẽ; nay typed fail-closed, passthrough
+// field lạ, [] thật giữ nguyên.
+export const ProductTypeGridRowSchema = ProductTypeFormSchema.extend({
+  id: nonBlankStr,
+  isLeaf: z.boolean(),
+  expanded: z.boolean(),
+  hasChildren: z.boolean(),
+}).refine((row) => row.id === row.Id, {
+  message: 'dòng cây loại sản phẩm lệch id/Id',
+});
+
+// dot-2448 (review 48, A418): select Cấp trên trả Node(Id, name,
+// Id, parentId) từ IQueryable(zt="1") — cùng spec Node cây
+// dot-2429/2446, id/value đều là Id nên ép khớp; record lỏng cũ
+// cho {}/{checkstate:"0"} qua như options thật rồi UI lặng lẽ bỏ
+// dòng thành select rỗng giả.
+export const ProductTypeTreeNodeSchema = z
+  .object({
+    id: nonBlankStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.boolean(),
+    showcheck: z.boolean(),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.boolean(),
+    img: nullableStr,
+    Ex1: nullableStr,
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough()
+  .refine((row) => row.id === row.value, {
+    message: 'nút cây loại sản phẩm lệch id/value',
+  });
+
 export const ProductUnitFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -1527,6 +1568,10 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // sort name asc, không lọc zt) — cùng spec entity form 'row'
   // đã typed dot-2364.
   ProductUnit_GetUnitGridJson: ProductUnitFormSchema,
+  // dot-2448 (review 48, A417): lưới loại sản phẩm trả TreeRow
+  // mảng trần (IQueryable wz_type, TreeFilter theo name) — spec
+  // TreeRow typed ở trên.
+  ProductType_GetTypeGridJson: ProductTypeGridRowSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
@@ -1541,6 +1586,10 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // List<WzUnitEntity> mảng trần (IQueryable zt="1") — cùng spec
   // entity form 'row' đã typed dot-2364.
   ProductUnit_GetProductUnitSelectJson: ProductUnitFormSchema,
+  // dot-2448 (review 48, A418): select Cấp trên trả Node(Id, name,
+  // Id, parentId) mảng trần (IQueryable zt="1") — spec Node typed
+  // ở trên.
+  ProductType_GetPatientTreeSelectJson: ProductTypeTreeNodeSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(
