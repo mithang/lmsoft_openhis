@@ -1522,6 +1522,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // Sys_Duty, tìm Name/Code, không lọc zt) — cùng spec entity
   // form 'row' đã typed dot-2370.
   Duty_GetGridJson: DutyFormSchema,
+  // dot-2447 (review 47, A420): lưới đơn vị sản phẩm trả
+  // Paged(List<WzUnitEntity>) (repo FindList wz_unit, tìm name,
+  // sort name asc, không lọc zt) — cùng spec entity form 'row'
+  // đã typed dot-2364.
+  ProductUnit_GetUnitGridJson: ProductUnitFormSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
@@ -1532,6 +1537,10 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   ChargeCategory_GetTreeSelectJson: ChargeCategoryTreeNodeSchema,
   // dot-2446 (review 46): Node chức vụ typed ở trên.
   Duty_GetDutyList: DutyListNodeSchema,
+  // dot-2447 (review 47, A420): select đơn vị sản phẩm trả
+  // List<WzUnitEntity> mảng trần (IQueryable zt="1") — cùng spec
+  // entity form 'row' đã typed dot-2364.
+  ProductUnit_GetProductUnitSelectJson: ProductUnitFormSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(
