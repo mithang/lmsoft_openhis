@@ -546,6 +546,105 @@ export const WardHeadRowSchema = z
   })
   .passthrough();
 
+// dot-2455 (review 53, A021/A029/A033/A034): lưới đối mã BHYT
+// Combination — hệ thống thuốc/vật tư Paged(List<SysMedicineVO>)
+// và hạng mục Paged(List<SysChargeItemEntity>) dùng lại spec
+// entity form 'row' đã typed dot-2369/2368; đối chiếu danh mục
+// Paged(List<SysMedicineMldzxxVO>) đúng 5 string (SQL select
+// thêm mldz.id nhưng VO không có property Id, Dapper bỏ qua;
+// isdz CASE luôn nhãn Đã/Chưa đối chiếu, giữ nullable bảo thủ
+// mẫu dot-2453); lưới BHYT mảng trần top 200 List<G_yb_ypxxVO>
+// 31 string / List<G_yb_clxxVO> 13 string + ggxhs double
+// non-nullable hữu hạn / List<G_yb_xmxxVO> 11 string
+// (SysMedicineDmnService, dataSource 1/2). Newtonsoft không bỏ
+// null nên mọi property luôn có mặt, string null/trắng thật
+// giữ nguyên. Record lỏng cũ cho [{}]/{ypId:"1"}/{ggxhs:"1"}
+// qua như dòng đối mã thật rồi UI hiện cột rỗng giả; nay typed
+// fail-closed tại BFF, passthrough field lạ (bgbz SQL thuốc),
+// [] thật/paged 0 giữ nguyên. Submit SaveYpYb/SaveYpcl/
+// SaveYpxm ghi đối chiếu BHYT ngoài vẫn BLOCKED ở API +
+// không allowlist, không mở vòng này.
+export const CombinationMldzxxRowSchema = z
+  .object({
+    code: nullableStr,
+    name: nullableStr,
+    gg: nullableStr,
+    gjybdm: nullableStr,
+    isdz: nullableStr,
+  })
+  .passthrough();
+
+export const CombinationYbYpxxRowSchema = z
+  .object({
+    ypdm: nullableStr,
+    sjly: nullableStr,
+    zcmc: nullableStr,
+    spmc: nullableStr,
+    zcjx: nullableStr,
+    sjjx: nullableStr,
+    zcgg: nullableStr,
+    sjgg: nullableStr,
+    bzcz: nullableStr,
+    zxbzsl: nullableStr,
+    zxzjdw: nullableStr,
+    zxbzdw: nullableStr,
+    ypqy: nullableStr,
+    shypcyr: nullableStr,
+    pzwh: nullableStr,
+    ypzwh: nullableStr,
+    ypbwm: nullableStr,
+    fbzqymc: nullableStr,
+    scqy: nullableStr,
+    sczt: nullableStr,
+    ybypmc: nullableStr,
+    ybjyl: nullableStr,
+    ybjx: nullableStr,
+    bh: nullableStr,
+    bz: nullableStr,
+    jyl: nullableStr,
+    bz1: nullableStr,
+    bztssxbs: nullableStr,
+    ybzfbz: nullableStr,
+    pym: nullableStr,
+    ypid: nullableStr,
+  })
+  .passthrough();
+
+export const CombinationYbClxxRowSchema = z
+  .object({
+    hcdm: nullableStr,
+    yjfl: nullableStr,
+    ejfl: nullableStr,
+    sjfl: nullableStr,
+    ybtym: nullableStr,
+    cz: nullableStr,
+    tz: nullableStr,
+    zcbah: nullableStr,
+    djcpmc: nullableStr,
+    hcqy: nullableStr,
+    ggxhs: z.number().finite(),
+    zcbar: nullableStr,
+    pym: nullableStr,
+    ybxz: nullableStr,
+  })
+  .passthrough();
+
+export const CombinationYbXmxxRowSchema = z
+  .object({
+    jscsbm: nullableStr,
+    gjxmdm: nullableStr,
+    gjxmmc: nullableStr,
+    bm: nullableStr,
+    xmmc: nullableStr,
+    xmnh: nullableStr,
+    cwnr: nullableStr,
+    jjdw: nullableStr,
+    sm: nullableStr,
+    ybxz: nullableStr,
+    pym: nullableStr,
+  })
+  .passthrough();
+
 export const SysWardRoomFormSchema = z
   .object({
     bfId: entityInt,
@@ -1739,6 +1838,17 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // desc, không lọc zt) — cùng spec entity form 'row' đã typed
   // dot-2365.
   SysGlobalConfig_GetGridJson: SysGlobalConfigFormSchema,
+  // dot-2455 (review 53, A021/A029/A033/A034): 7 lưới đối mã
+  // Combination typed ở trên — hệ thống thuốc/vật tư
+  // SysMedicineVO, hạng mục SysChargeItemEntity, đối chiếu
+  // danh mục MldzxxVO, BHYT mảng trần G_yb_*VO.
+  Combination_GetYpxxList: SysMedicineFormSchema,
+  Combination_GetClxxList: SysMedicineFormSchema,
+  Combination_GetXmxxList: SysChargeItemFormSchema,
+  Combination_GetMldzxxList: CombinationMldzxxRowSchema,
+  Combination_GetYpypxxList: CombinationYbYpxxRowSchema,
+  Combination_GetYbclxxList: CombinationYbClxxRowSchema,
+  Combination_GetYbxmxxList: CombinationYbXmxxRowSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
