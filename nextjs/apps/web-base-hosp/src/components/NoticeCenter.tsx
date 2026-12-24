@@ -5,23 +5,7 @@ import { cellText } from '@/lib/sys-dictionary';
 import { noticeCenterState, type NoticeCenterState } from '@/lib/notice-center';
 import { forbiddenRedirectPath } from '@/lib/notice-client';
 
-interface NoticeGroupRow {
-  GroupTag?: string | null;
-  GroupName?: string | null;
-  GroupDesc?: string | null;
-  DefaultTitle?: string | null;
-  AppId?: string | null;
-}
 
-interface NoticeItemRow {
-  Id?: string | null;
-  GroupName?: string | null;
-  Title?: string | null;
-  Content?: string | null;
-  SendFromName?: string | null;
-  SendFrom?: string | null;
-  CreateTime?: string | null;
-}
 
 
 /**
