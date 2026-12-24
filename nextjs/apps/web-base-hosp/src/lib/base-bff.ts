@@ -9,6 +9,7 @@ import {
 } from './module-submit';
 import { validateDepartmentSubmit } from './department-submit';
 import { validateDutySubmit } from './duty-submit';
+import { validateProductCrkfsSubmit } from './product-crkfs-submit';
 import { validateProductTypeSubmit } from './product-type-submit';
 import { validateProductUnitSubmit } from './product-unit-submit';
 import { validateOpenMedicineSubmit } from './open-medicine';
@@ -560,6 +561,22 @@ async function dispatch(
     // parentId/remark/px/zt/khóa phía server.
     if (action === 'ProductType_SubmitForm') {
       const invalid = validateProductTypeSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2449 (review 49, ProductCrkfs A414/A415): form gốc bắt
+    // buộc Tên phương thức + Cờ xuất/nhập kho (crkbz 0/1) nhưng
+    // API không Require — gọi thẳng /api/base tạo wz_crkfs tên/cờ
+    // null, crkbz lạ hiển thị Nhập kho lặng lẽ, sửa explicit rỗng
+    // xóa tên cũ, zt lạ thành 0 lặng lẽ. Ép required + crkbz/zt/
+    // khóa phía server.
+    if (action === 'ProductCrkfs_SubmitForm') {
+      const invalid = validateProductCrkfsSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,

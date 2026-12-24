@@ -148,7 +148,7 @@ describe('dot-1566 grid formatter labels yplx/crkbz/cwlx/zxzqdw/zfxz BaseHosp', 
       "{ name: 'crkbz', label: 'Cờ xuất/nhập kho', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }] }",
     );
     expect(page('san-pham/phuong-thuc-nhap-xuat')).toContain(
-      "{ name: 'crkbz', label: 'Cờ nhập/xuất kho', type: 'select', defaultValue: '0', options: [{ value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }] }",
+      "{ name: 'crkbz', label: 'Cờ xuất/nhập kho', type: 'select', required: true, defaultValue: '0', options: [{ value: '0', label: 'Nhập kho' }, { value: '1', label: 'Xuất kho' }] }",
     );
     expect(page('thanh-toan/giuong-benh')).toContain(
       "{ name: 'cwlx', label: 'Loại giường bệnh', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Nam' }, { value: '2', label: 'Nữ' }, { value: '3', label: 'Hỗn hợp' }] }",
