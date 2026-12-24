@@ -1873,6 +1873,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // OrganizeId==Org(r)) — cùng spec entity form 'row' dot-2364.
   RehabChargeClassification_GetRehabChargeClassificationList:
     RehabChargeClassificationFormSchema,
+  // dot-2463 (review 55 slice 3, A176): lưới hạng mục phí phục
+  // hồi trả List<RehabChargeItemVO> mảng trần (SQL kf_sfxm.* +
+  // sfflName JOIN kf_sffl, lọc OrganizeId phiên) — cùng spec VO
+  // form 'row' đã typed dot-2364.
+  RehabChargeItem_GetRehabChargeItemList: RehabChargeItemFormSchema,
   // dot-2434 (review 33, A315): lưới cách dùng thuốc trả
   // Paged(List<SysMedicineUsageEntity>) (repo QueryWithPage
   // xt_ypyf) — cùng spec entity form 'row' đã typed.
