@@ -119,6 +119,24 @@ export const NoticeItemSchema = z
   .passthrough();
 export type NoticeItem = z.infer<typeof NoticeItemSchema>;
 
+/**
+ * dot-2458 (review54 Home A081): chuan hoa nguoi nhan thong bao day
+ * theo NoticeModel goc — backend NoticeController.SendNoticeToUser
+ * tach req.user bang Split(',') roi FindUser(orgid, u) khop nguyen
+ * van tung segment, khong tim thay ai van tra SUCCESS. Truoc day
+ * BFF chi trim ca chuoi: " , ,", "000000,,0376" (segment rong) va
+ * "000000, 0376" (segment dinh khoang trang) deu qua, backend gui
+ * cho 0 nguoi ma UI bao "da gui" gia. Nay: phai la chuoi, moi
+ * segment trim xong khong rong, bo trung giu thu tu, noi lai bang
+ * dau phay; sai -> null de route tra 400, khong goi upstream.
+ */
+export function parseNoticeRecipients(user: unknown): string | null {
+  if (typeof user !== 'string') return null;
+  const parts = user.split(',').map((part) => part.trim());
+  if (parts.length === 0 || parts.some((part) => part === '')) return null;
+  return [...new Set(parts)].join(',');
+}
+
 /** Code vendor "không có dữ liệu" — MsgQueueController trả FAIL khi Count==0. */
 export const NO_DATA_CODE = 40004;
 

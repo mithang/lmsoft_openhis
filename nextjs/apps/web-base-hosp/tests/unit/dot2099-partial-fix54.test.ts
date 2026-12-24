@@ -22,11 +22,13 @@ describe('dot-2099 base-hosp checkstate + visit-num guard', () => {
     ]);
     expect(sel.selected).toEqual(['c', 'd']);
   });
-  it('visit num chuỗi hex/khoa học -> 0, nguyên thập phân giữ', () => {
-    const d = normalizeVisitNum({
-      OutpatientList: [{ num: '0x10' }, { num: '12' }],
-      InpatientList: [{ num: '1e2' }, { num: 4 }],
-    });
+  it('visit num chuỗi (hex/khoa học/thập phân) -> throw, số nguyên giữ (dot-2458: num là int? JSON)', () => {
+    for (const num of ['0x10', '12', '1e2']) {
+      expect(() =>
+        normalizeVisitNum({ OutpatientList: [{ num }], InpatientList: [{ num: 4 }] }),
+      ).toThrow();
+    }
+    const d = normalizeVisitNum({ OutpatientList: [{ num: 12 }], InpatientList: [{ num: 4 }] });
     expect(d.outpatientTotal).toBe(12);
     expect(d.inpatientTotal).toBe(4);
   });
