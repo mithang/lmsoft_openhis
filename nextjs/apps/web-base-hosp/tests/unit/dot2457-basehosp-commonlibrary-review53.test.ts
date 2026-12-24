@@ -128,6 +128,11 @@ const MEDICINE = {
   bzdw: 'Hộp',
   jzlx: '1',
   jybz: '1',
+  // dot-2469: jx + hệ số nguyên dương bắt buộc gốc.
+  jx: 'Viên nén',
+  zycls: 10,
+  mzcls: 10,
+  bzs: 10,
   isKss: '0',
   kssId: '',
 };

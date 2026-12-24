@@ -46,7 +46,7 @@ const page = (rel: string) => read(join(appRoot, 'src/app', rel, 'page.tsx'));
 const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
 
 const JX =
-  "{ name: 'jx', label: 'Dạng bào chế', type: 'select', hideInTable: true, optionsAction: 'SysMedicineFormulation_GetListSelectJson', optionsValueField: 'jxCode', optionsLabelField: 'jxmc' }";
+  "{ name: 'jx', label: 'Dạng bào chế', type: 'select', hideInTable: true, required: true, optionsAction: 'SysMedicineFormulation_GetListSelectJson', optionsValueField: 'jxCode', optionsLabelField: 'jxmc' }";
 const YPFL =
   "{ name: 'ypflCode', label: 'Phân loại thuốc', type: 'select', hideInTable: true, optionsAction: 'SysMedicineClassification_GetListSelectJson', optionsValueField: 'ypflCode', optionsLabelField: 'ypflmc' }";
 const MRYF =
@@ -145,7 +145,8 @@ describe('dot-1684 FK/catalog thuốc BaseHosp', () => {
     }
     for (const name of ['jx', 'mrpc', 'mryf']) {
       expect(hc.filter((f) => f.name === name)).toHaveLength(1);
-      expect(byName.get(name)?.required).toBeUndefined();
+      // dot-2469: jxmc required gốc -> jx required; mrpc/mryf tùy chọn.
+      expect(byName.get(name)?.required).toBe(name === 'jx' ? true : undefined);
       expect(byName.get(name)?.hideInForm).toBeUndefined();
     }
   });

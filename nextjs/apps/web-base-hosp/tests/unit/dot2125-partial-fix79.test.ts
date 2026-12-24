@@ -38,10 +38,12 @@ describe('dot-2125 base-hosp any-list -> rows/row (partial-fix79)', () => {
       'SysMedicine_GetYbName',
       'SysMedicine_GetFloatingYPXNHXXJson',
       // SysChargeItem_GetYbbxblData typed 'rows' dot-2468 (review 57).
+      // dot-2469 (review 57): floating BHYT SysMedicine typed
+      // 'rows' nullable, GetItemDetailsByCode typed 'row'.
+      'SysChargeItem_GetYbbxblData',
       // Gzyb* typed 'row' dot-2456 (review 53), khong con 'any'.
       'ReportManagement_GetReportMXTree',
       'ReportManagement_GetReportTree',
-      'SysMedicine_GetItemDetailsByCode',
     ]) {
       expect(BASE_READ_ACTIONS[a], a).toBe('any');
     }
