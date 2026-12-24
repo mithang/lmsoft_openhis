@@ -23,6 +23,7 @@ import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
 import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
 import { validatePharmacyWindowSubmit } from './pharmacy-window';
+import { validateMedicineSupplierSubmit } from './medicine-supplier-submit';
 import { validateRehabChargeClassificationSubmit } from './rehab-charge-classification';
 import { validateRehabChargeItemSubmit } from './rehab-charge-item';
 import { validateRehabChargeItemComparisonSubmit } from './rehab-charge-item-comparison';
@@ -977,6 +978,21 @@ async function dispatch(
     // Success giả, keyValue/ypCode/p lệch dạng lọt PList/PDS.
     if (action === 'SysMedicine_SubmitEmpowermentPharmacyDepartment') {
       const invalid = validateSysMedicineEmpowermentSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2471 (review 58 slice 2, MedicineSupplier A396/A397):
+    // form gốc bắt buộc Tên/Mã/Địa chỉ/Số điện thoại liên hệ/Mã
+    // đầu chữ nhưng API không Require — gọi thẳng /api/base tạo
+    // xt_ypgys mồ côi/xóa tên mã cũ/zt lạ thành 0 lặng lẽ. Ép
+    // required + Bz/px/zt/khóa phía server.
+    if (action === 'MedicineSupplier_SubmitForm') {
+      const invalid = validateMedicineSupplierSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,

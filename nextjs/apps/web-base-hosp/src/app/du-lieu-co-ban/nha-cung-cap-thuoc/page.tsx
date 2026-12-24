@@ -10,6 +10,12 @@ export const dynamic = 'force-dynamic';
  * Danh mục NCC qua BFF /api/hosp/suppliers ← HOSP.API 5333 `MedicineSupplier/Query`
  * (token GUID tài khoản dịch vụ). Bảng NCC có tìm kiếm + phân trang; bấm 1 NCC →
  * trang chi tiết. Chỉ đọc; không nút thêm/sửa NCC, không đặt hàng (ghi, chờ quyết #1).
+ * dot-2471 review 58 A396/A397: khối quản trị nhãn/thứ tự đúng Form/Index gốc
+ * (Tên/Mã/Địa chỉ/Số điện thoại liên hệ/Mã đầu chữ/Thứ tự/Hiệu lực/Ghi chú/audit;
+ * cột Index Địa chỉ liên hệ dùng nhãn form Địa chỉ, px trước audit thay vì cuối
+ * cột Index vì một mảng fields dùng chung cột+form như nhóm catalog dot-1666,
+ * Tổ chức do org phiên ép, Mã nhập tay chưa tự
+ * sinh GetNewFieldUniqueValue blocked, bỏ Lxr không có ở gốc).
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -24,7 +30,7 @@ export default async function Page() {
       <div className="mt-4">
         <SupplierSearch />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị nhà cung cấp thuốc", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'MedicineSupplier_GetGridJson', idField: 'gysId', fields: [{ name: 'gysCode', label: 'Mã nhà cung cấp' , required: true}, { name: 'gysmc', label: 'Tên nhà cung cấp' , required: true}, { name: 'py', label: 'Mã đầu chữ' , required: true}, { name: 'Lxr', label: 'Người liên hệ' }, { name: 'Lxdh', label: 'Điện thoại' , required: true}, { name: 'Dz', label: 'Địa chỉ' , required: true}, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Trạng thái' }, { name: 'Bz', label: 'Ghi chú', type: 'textarea', hideInTable: true }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'MedicineSupplier_GetFormJson', submitAction: 'MedicineSupplier_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị nhà cung cấp thuốc", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'MedicineSupplier_GetGridJson', idField: 'gysId', fields: [{ name: 'gysmc', label: 'Tên', required: true }, { name: 'gysCode', label: 'Mã', required: true }, { name: 'Dz', label: 'Địa chỉ', required: true }, { name: 'Lxdh', label: 'Số điện thoại liên hệ', required: true }, { name: 'py', label: 'Mã đầu chữ', required: true }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'Bz', label: 'Ghi chú', type: 'textarea', hideInTable: true }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'MedicineSupplier_GetFormJson', submitAction: 'MedicineSupplier_SubmitForm' }} />
     </Shell>
   );
 }
