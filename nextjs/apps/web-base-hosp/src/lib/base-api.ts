@@ -2519,6 +2519,11 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // dot-2471 (review 58 slice 2, A397): select Tổ chức trả Node
   // mảng trần — spec Node typed ở trên.
   Organize_GetChildTreeSelectJson: OrganizeChildTreeSelectNodeSchema,
+  // dot-2481 (review 61, A310): select đơn vị thuốc trả
+  // List<SysMedicineUnitEntity> mảng trần (repo GetValidList
+  // select * xt_ypdw zt='1', tìm ypdwmc) — cùng spec entity
+  // form 'row' đã typed.
+  SysMedicineUnit_GetListSelectJson: SysMedicineUnitFormSchema,
 };
 
 // dot-2469: repo floating BHYT trả null thật (bảng danh mục

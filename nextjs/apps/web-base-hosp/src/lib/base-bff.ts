@@ -53,7 +53,10 @@ import { applySessionCookie, getOrAdoptSession } from './session-adopt';
 import { validateSysMedicineClassificationSubmit } from './sys-medicine-classification';
 import { validateSysMedicineStorageIOModeSubmit } from './sys-medicine-storage-io-mode';
 import { validateSysMedicineFormulationSubmit } from './sys-medicine-formulation';
-import { validateSysMedicineUnitSubmit } from './sys-medicine-unit';
+import {
+  validateSysMedicineUnitRead,
+  validateSysMedicineUnitSubmit,
+} from './sys-medicine-unit';
 import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
 import { validateSysTCMSyndromeSubmit } from './sys-tcm-syndrome-submit';
 import { validateSysWardRoomSubmit } from './sys-ward-room-submit';
@@ -480,6 +483,18 @@ async function dispatch(
     // buộc Tên/Mã nhưng API chỉ Require Mã — gọi thẳng /api/base
     // tạo xt_ypdw ypdwmc rỗng/xóa Tên cũ/zt lạ thành 0 lặng lẽ.
     // Ép required + px/zt phía server.
+    // dot-2481 (review 61, A308): GetFormJson thiếu/lệch khóa
+    // chặn 400 thay vì null giả như không có bản ghi.
+    if (action === 'SysMedicineUnit_GetFormJson') {
+      const invalid = validateSysMedicineUnitRead(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'SysMedicineUnit_SubmitForm') {
       const invalid = validateSysMedicineUnitSubmit(payload);
       if (invalid) {
