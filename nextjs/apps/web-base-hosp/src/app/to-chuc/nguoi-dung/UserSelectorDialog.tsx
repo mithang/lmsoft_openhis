@@ -44,6 +44,14 @@ export interface UserSelectorDialogProps {
   isExpand?: boolean;
   isContansChildOrg?: boolean;
   title?: string;
+  /** dot-2528: trang gọi ghi DB trong onConfirm (vd Role/Index
+   * gốc chỉ modalClose khi submitRoleUser thành công) thì đặt
+   * false và tự đóng qua open khi lưu xong; mặc định đóng ngay. */
+  closeOnConfirm?: boolean;
+  /** Đang ghi ở trang gọi: khóa Xác nhận/Hủy/Đóng/Esc/nền. */
+  confirming?: boolean;
+  /** Lỗi ghi của trang gọi, hiện trong dialog để chọn/lưu lại. */
+  externalError?: string;
   onConfirm: (value: string | CheckedUser[]) => void;
   onClose: () => void;
 }
@@ -100,6 +108,9 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
     isExpand = true,
     isContansChildOrg = true,
     title = 'Chọn người dùng',
+    closeOnConfirm = true,
+    confirming = false,
+    externalError = '',
     onConfirm,
     onClose,
   } = props;
@@ -151,11 +162,11 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !confirming) onClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, confirming]);
 
   if (!open) return null;
 
@@ -182,14 +193,14 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
       return;
     }
     onConfirm(payload.value);
-    onClose();
+    if (closeOnConfirm) onClose();
   }
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !confirming) onClose();
       }}
     >
       <div
@@ -209,6 +220,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
           <button
             type="button"
             onClick={onClose}
+            disabled={confirming}
             aria-label="Đóng hộp chọn người dùng"
             className="min-h-[40px] min-w-[40px] rounded-md border border-slate-300 px-2 text-sm font-medium text-slate-800"
           >
@@ -277,9 +289,9 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
           )}
         </div>
         <div className="border-t border-slate-200 px-5 py-3">
-          {confirmError ? (
+          {confirmError || externalError ? (
             <p className="mb-2 text-sm text-red-700" role="alert">
-              {confirmError}
+              {confirmError || externalError}
             </p>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -290,17 +302,18 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[40px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800"
+                disabled={confirming}
+                className="min-h-[40px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 disabled:opacity-50"
               >
                 Hủy
               </button>
               <button
                 type="button"
                 onClick={confirm}
-                disabled={loading || Boolean(error)}
+                disabled={loading || Boolean(error) || confirming}
                 className="min-h-[40px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
               >
-                Xác nhận
+                {confirming ? 'Đang lưu…' : 'Xác nhận'}
               </button>
             </div>
           </div>
