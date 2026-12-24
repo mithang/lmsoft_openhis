@@ -1,6 +1,6 @@
-import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { sendNoticeToUser } from '@/lib/hosp-api';
+import { parseNoticeSendBody } from '@/lib/notice-send';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
@@ -16,6 +16,12 @@ import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
  * - GET: 405 — không giả vờ có danh sách thông báo từ HOSP.API (nhóm/hộp tin
  *   đọc thật ở /api/thong-bao qua WebAPI.Manage MsgQueue).
  * Session bắt buộc cả hai (401 khi chưa đăng nhập); upstream lỗi 502.
+ * dot-2459 (A114/A115): validator typed fail-closed ở
+ * lib/notice-send (segment người nhận rỗng/trùng, msgid sai
+ * kiểu, field lạ orgid/appid, caps), GET 405 kèm Allow: POST,
+ * response thành công chỉ recipientCount và lỗi 502 generic —
+ * không echo nội dung thông báo/mã nhận/detail upstream như
+ * trước (gốc trả nguyên message; UI Next không dùng nó).
  */
 export async function GET(req: NextRequest) {
   // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
@@ -31,7 +37,7 @@ export async function GET(req: NextRequest) {
       kind: 'METHOD_NOT_ALLOWED',
       error: 'API gốc không có API đọc thông báo; dùng POST để gửi hoặc mục thông báo để đọc nhóm/hộp tin.',
     },
-    { status: 405 },
+    { status: 405, headers: { Allow: 'POST' } },
   ));
 }
 
@@ -44,28 +50,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const operator = resolution.operator;
-  const body = (await req.json().catch(() => null)) as { user?: unknown; message?: unknown; msgid?: unknown } | null;
-  const user = typeof body?.user === 'string' ? body.user.trim() : '';
-  const message = typeof body?.message === 'string' ? body.message.trim() : '';
-  const msgid = typeof body?.msgid === 'string' ? body.msgid.trim() : '';
-  if (!user || !message) {
+  const body: unknown = await req.json().catch(() => null);
+  const parsed = parseNoticeSendBody(body);
+  if (!parsed.ok) {
     return applySessionCookie(req, resolution, NextResponse.json(
-      { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' },
+      { ok: false, error: parsed.error },
       { status: 400 },
     ));
   }
   try {
     const orgId = sessionOrganizeId(operator);
     if (!orgId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
-    const sent = await sendNoticeToUser(orgId, user, message, msgid || undefined);
-    return applySessionCookie(req, resolution, NextResponse.json({ ok: true, data: { user, message: sent } }));
-  } catch (e) {
+    await sendNoticeToUser(orgId, parsed.user, parsed.message, parsed.msgid);
+    return applySessionCookie(req, resolution, NextResponse.json({
+      ok: true,
+      data: { recipientCount: parsed.recipients.length },
+    }));
+  } catch {
     return applySessionCookie(req, resolution, NextResponse.json(
       {
         ok: false,
         kind: 'UPSTREAM',
         error: 'Không gửi được thông báo qua API gốc',
-        detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
       { status: 502 },
     ));

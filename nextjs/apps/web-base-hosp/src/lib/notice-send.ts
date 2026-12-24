@@ -1,0 +1,95 @@
+import { z } from 'zod';
+
+/**
+ * dot-2459 review vòng 54 (Notice A114/A115): validator gửi
+ * thông báo đẩy phía BFF + kiểm ack upstream.
+ *
+ * Gốc HOSP.Web SendNoticeToUser chỉ chặn orgid/user trắng,
+ * Split(',') không trim/lọc segment rỗng/trùng, message rỗng
+ * vẫn gửi và trả nguyên notice.message. HOSP.API bản auth
+ * (NoticeModel [Required] orgid/user, message/msgid string?)
+ * đặt resp.data = req.message. BFF Next lấy orgid từ session
+ * nên client không được khai orgid/appid/field lạ (trước đây
+ * bị bỏ lặng — client tưởng đã gửi sang cơ sở khác); msgid
+ * sai kiểu trước đây bị nuốt thành rỗng rồi vẫn báo thành
+ * công. Nay fail-closed typed: body phải là object đúng 3
+ * field user/message/msgid?, user là csv mã không rỗng
+ * (trim + dedupe giữ thứ tự, gốc gửi trùng nếu lặp mã),
+ * message/msgid chuỗi không trắng. Caps chống lạm dụng BFF
+ * tự đặt (gốc không giới hạn): tối đa 500 người nhận như cap
+ * đồng bộ dot-2457, mỗi mã/msgid 128 ký tự, message 8000 ký
+ * tự — thông báo đẩy ngắn, vượt cap báo lỗi rõ thay vì đẩy
+ * payload khổng lồ qua SignalR. Mọi lỗi generic tiếng Việt,
+ * KHÔNG echo giá trị client gửi (nội dung thông báo có thể
+ * chứa thông tin nhạy cảm).
+ */
+export const NOTICE_MAX_RECIPIENTS = 500;
+export const NOTICE_MAX_RECIPIENT_LENGTH = 128;
+export const NOTICE_MAX_MESSAGE_LENGTH = 8000;
+export const NOTICE_MAX_MSGID_LENGTH = 128;
+
+const ALLOWED_KEYS = new Set(['user', 'message', 'msgid']);
+
+export type NoticeSendParse =
+  | { ok: true; user: string; recipients: string[]; message: string; msgid: string | undefined }
+  | { ok: false; error: string };
+
+export function parseNoticeSendBody(body: unknown): NoticeSendParse {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'Dữ liệu gửi thông báo không hợp lệ' };
+  }
+  const record = body as Record<string, unknown>;
+  if (Object.keys(record).some((k) => !ALLOWED_KEYS.has(k))) {
+    return { ok: false, error: 'Dữ liệu gửi thông báo chứa trường không được hỗ trợ' };
+  }
+  if (typeof record.user !== 'string' || typeof record.message !== 'string') {
+    return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
+  }
+  const segments = record.user.split(',').map((s) => s.trim());
+  if (segments.some((s) => s === '')) {
+    return { ok: false, error: 'Danh sách người nhận không hợp lệ' };
+  }
+  const recipients = [...new Set(segments)];
+  if (recipients.length > NOTICE_MAX_RECIPIENTS) {
+    return { ok: false, error: `Mỗi lần chỉ gửi tối đa ${NOTICE_MAX_RECIPIENTS} người nhận` };
+  }
+  if (recipients.some((r) => r.length > NOTICE_MAX_RECIPIENT_LENGTH)) {
+    return { ok: false, error: 'Mã người nhận quá dài' };
+  }
+  const message = record.message.trim();
+  if (!message) {
+    return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
+  }
+  if (message.length > NOTICE_MAX_MESSAGE_LENGTH) {
+    return { ok: false, error: `Nội dung thông báo tối đa ${NOTICE_MAX_MESSAGE_LENGTH} ký tự` };
+  }
+  let msgid: string | undefined;
+  if ('msgid' in record) {
+    if (typeof record.msgid !== 'string' || record.msgid.trim() === '') {
+      return { ok: false, error: 'Mã thông báo không hợp lệ' };
+    }
+    msgid = record.msgid.trim();
+    if (msgid.length > NOTICE_MAX_MSGID_LENGTH) {
+      return { ok: false, error: 'Mã thông báo quá dài' };
+    }
+  }
+  return { ok: true, user: recipients.join(','), recipients, message, msgid };
+}
+
+/**
+ * Ack HOSP.API: resp.data = req.message (string đúng nội dung
+ * đã gửi). Trước đây (dot-2076) ack sai kiểu thành null rồi
+ * fallback message báo thành công giả; nay typed fail-closed
+ * — ack không phải string đúng message là upstream lệch spec,
+ * ném lỗi generic (không echo ack/message) cho BFF trả 502.
+ * Lưu ý: backend đã đẩy SignalR trước khi ack hỏng nên gửi
+ * lại thủ công có thể trùng thông báo (residual, không tự
+ * retry ở BFF ngoài retry mạng sẵn có của ApiClient).
+ */
+export const NoticeSendAckSchema = z.string();
+
+export function assertNoticeSendAck(ack: unknown, message: string): void {
+  if (typeof ack !== 'string' || ack !== message) {
+    throw new Error('Phản hồi xác nhận gửi thông báo không hợp lệ');
+  }
+}

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
 import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
 import { typedRows } from './manage-api';
+import { NoticeSendAckSchema, assertNoticeSendAck } from './notice-send';
 
 /**
  * Client BFF gọi HOSP.API 5333 — dot-77 (#70, chỉ đọc).
@@ -41,26 +42,6 @@ import { typedRows } from './manage-api';
 export const HOSP_TOKEN_TYPE = 'base.api';
 /* dot-2405 D3: hằng org demo fallback đã gỡ — thiếu org fail-closed
  * 403 NO_ORGANIZE ở route (lib/org-scope.ts), không đọc/ghi cơ sở demo. */
-
-/**
- * Field hiển thị: string, nhưng dữ liệu thật có `gysId` là int
- * (đối chiếu probe B2: 3526/3527/3528). Coerce về string để UI hiển thị
- * thống nhất; null giữ null. `.passthrough()` giữ field chưa khai.
- * dot-2073 (verify68 residual): chỉ chuỗi thật (nguyên văn) + số hữu
- * hạn mới thành chuỗi — bool/Infinity/NaN từng String(v) thành mã/tên
- * NCC giả ('true'/'Infinity') khớp/hiện thô; object/mảng từng ném vỡ
- * cả danh sách. Sai kiểu thành null (thiếu) như CIS dot-1662/1775.
- */
-const nullableStr = z
-  .unknown()
-  .optional()
-  .transform((v): string | null | undefined =>
-    v === null || v === undefined
-      ? v
-      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-        ? String(v)
-        : null,
-  );
 
 /**
  * 1 nhà cung cấp thuốc — `MedicineSupplier/Query` (data là LIST).
@@ -210,16 +191,17 @@ export function paginateSuppliers(all: Supplier[], page: number, pageSize: numbe
  * (TokenType "base.api" như các endpoint HOSP.API khác); `orgid`/`user`/
  * `message` theo NoticeModel gốc (user phân tách bằng dấu phẩy). Backend chỉ
  * đẩy SignalR tới phiên đang kết nối, không ghi DB — gửi lại được, đảo ngược
- * được. Trả message backend xác nhận.
+ * được. dot-2459: ack typed fail-closed (resp.data gốc =
+ * req.message; sai kiểu/khác message ném lỗi generic thay
+ * fallback thành công giả dot-2076) và không trả message ra
+ * caller để BFF không echo nội dung thông báo.
  */
-export async function sendNoticeToUser(orgId: string, user: string, message: string, msgId?: string): Promise<string> {
+export async function sendNoticeToUser(orgId: string, user: string, message: string, msgId?: string): Promise<void> {
   const token = await getHospToken();
   const data = await hospClient().post(
     '/api/notice/sendNoticeToUser',
     hospEnvelope({ orgid: orgId, user, message, msgid: msgId ?? '' }, token),
-    // dot-2076: ack thông báo sai kiểu -> null rồi fallback message đã gửi,
-    // không ném vỡ sau khi backend đã nhận gửi.
-    nullableStr,
+    NoticeSendAckSchema,
   );
-  return data ?? message;
+  assertNoticeSendAck(data, message);
 }
