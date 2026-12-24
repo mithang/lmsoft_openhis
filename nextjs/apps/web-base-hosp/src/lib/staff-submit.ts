@@ -1,0 +1,304 @@
+/**
+ * dot-2444 review vòng 43 (Staff batch 81, A205–A222/A440–A442):
+ * Views/Staff/Form.cshtml gốc bắt buộc Tổ chức OrganizeId (HOSP.API
+ * ép org phiên qua ForceIdentity, UI Next không gửi field này) +
+ * Họ tên* Name + Mã nhân viên* gh + Loại giấy tờ* zjlx (wizard gốc
+ * chặn zjlx != 1, EnumZjlx chỉ Sfz=1 CMND/CCCD) + Mã đầu chữ* py;
+ * Gender select required true/false (Nam/Nữ); tùy chọn
+ * DepartmentCode/zc/kflb/zjh/HeadIcon/MobilePhone/Birthday/WeChat/
+ * Email/gjybdm/MsEmail/yszydm/Description, mbqx EnumTcfw 1–4
+ * (Cá nhân/Khoa/Khu bệnh/Toàn viện), px, checkbox zt Hiệu lực +
+ * asLoginUser (chỉ tạo mới, sửa ẩn), bước 2 dutyList csv vị trí.
+ * Details.cshtml cùng form + audit (không submit riêng).
+ * HOSP.API Staff_SubmitForm chỉ kiểm Name + OrganizeId (ép phiên),
+ * ApplyFlag zt, PBool asLoginUser, PListOrClear dutyList — gọi
+ * thẳng /api/base tạo nhân viên thiếu gh/py/zjlx/Gender (null vào
+ * Sys_Staff, gh rỗng còn chặn tạo login user lặng lẽ), zjlx/mbqx/
+ * Gender lạ lưu nguyên, sửa explicit rỗng xóa gh/py/zjlx cũ, cờ
+ * zt lạ thành "0" (tắt Hiệu lực), asLoginUser lệch dạng thành
+ * false, dutyList object/mảng rác thành mã vị trí rác. UI Next
+ * required đủ nhưng gọi thẳng bỏ qua UI được. BFF ép server (tiền
+ * lệ dot-2427..2443): tạo mới ép required, sửa vắng mặt giữ
+ * overlay (dutyList vắng mặt giữ gán cũ như UI chưa tải cây vị
+ * trí), explicit rỗng/lệch dạng 400; tùy chọn chuỗi (rỗng = xóa
+ * chủ đích), Birthday rỗng bỏ như vắng mặt, px int32, zt/asLoginUser
+ * 1/0/true/false/on/off/bool. Email/MsEmail gốc không validate
+ * (checkEamil bị comment trong Form) nên không ép định dạng ở BFF.
+ * Quan hệ A218–A220 (Duties/WardInfo/ConsultInfo): modal gốc luôn
+ * gửi keyValue + dutyList/wardList/zsCode csv ('' = xóa hết liên
+ * kết) nhưng API vắng mặt dutyList = no-op thành công giả,
+ * wardList/zsCode vắng mặt = xóa hết lặng lẽ — ép tường minh cả
+ * hai, csv chuẩn hóa trim/bỏ rỗng/trùng như service gốc lọc
+ * Distinct. Khóa sửa chuỗi không trắng (entity.Id phải khớp khóa
+ * sửa như UI gửi), khóa entity khác hoa/thường như Ent, trim tại
+ * chỗ. Upload ảnh/chữ ký FileUpLoad vẫn BLOCKED, không mở.
+ */
+const TEXT_REQUIRED = [
+  { name: 'gh', label: 'Mã nhân viên' },
+  { name: 'name', label: 'Họ tên' },
+  { name: 'py', label: 'Mã đầu chữ' },
+] as const;
+
+const TEXT_OPTIONAL = [
+  { name: 'departmentcode', label: 'Khoa' },
+  { name: 'zc', label: 'Chức danh' },
+  { name: 'kflb', label: 'Loại phục hồi chức năng' },
+  { name: 'zjh', label: 'Số giấy tờ' },
+  { name: 'headicon', label: 'Ảnh đại diện' },
+  { name: 'mobilephone', label: 'Điện thoại' },
+  { name: 'wechat', label: 'WeChat' },
+  { name: 'email', label: 'Email' },
+  { name: 'gjybdm', label: 'Mã bác sĩ quốc gia' },
+  { name: 'msemail', label: 'BIEmail' },
+  { name: 'yszydm', label: 'Mã chứng chỉ hành nghề bác sĩ' },
+  { name: 'description', label: 'Ghi chú' },
+] as const;
+
+const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
+const MBQX_VALUES = new Set(['1', '2', '3', '4']);
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function matchingKeys(
+  record: Record<string, unknown>,
+  lowerName: string,
+): string[] {
+  return Object.keys(record).filter((k) => k.toLowerCase() === lowerName);
+}
+
+function isFlagValue(value: unknown): boolean {
+  return (
+    typeof value === 'boolean' ||
+    value === 1 ||
+    value === 0 ||
+    (typeof value === 'string' &&
+      FLAG_VALUES.has(value.trim().toLowerCase()))
+  );
+}
+
+/** csv mã liên kết: chuỗi csv hoặc mảng chuỗi/số -> csv trim/bỏ
+ * rỗng/trùng giữ thứ tự; '' giữ '' (xóa hết chủ đích); lệch dạng
+ * -> null. */
+function normalizeCodeList(value: unknown): string | null {
+  const parts: string[] = [];
+  if (typeof value === 'string') {
+    parts.push(...value.split(','));
+  } else if (Array.isArray(value)) {
+    for (const item of value) {
+      if (typeof item === 'string') parts.push(item);
+      else if (typeof item === 'number' && Number.isFinite(item)) {
+        parts.push(String(item));
+      } else return null;
+    }
+  } else {
+    return null;
+  }
+  const out: string[] = [];
+  for (const raw of parts) {
+    const code = raw.trim();
+    if (code && !out.includes(code)) out.push(code);
+  }
+  return out.join(',');
+}
+
+function editKeyOf(
+  payload: Record<string, unknown>,
+): { key: string | null } | { error: string } {
+  let editKey: string | null = null;
+  for (const keyName of ['keyValue', 'id'] as const) {
+    const value = payload[keyName];
+    if (value === undefined) continue;
+    if (typeof value === 'string' && value.trim() === '') continue;
+    if (typeof value !== 'string') {
+      return { error: 'Bản ghi nhân viên không hợp lệ' };
+    }
+    payload[keyName] = value.trim();
+    editKey = value.trim();
+  }
+  return { key: editKey };
+}
+
+export function validateStaffSubmit(
+  payload: Record<string, unknown>,
+): string | null {
+  const keyResult = editKeyOf(payload);
+  if ('error' in keyResult) return keyResult.error;
+  const editKey = keyResult.key;
+  const isEdit = editKey !== null;
+
+  const entity = payload.entity;
+  if (!isPlainRecord(entity)) {
+    return 'Vui lòng nhập Họ tên';
+  }
+
+  for (const key of matchingKeys(entity, 'id')) {
+    const value = entity[key];
+    if (typeof value !== 'string' || value.trim() === '') {
+      return 'Bản ghi nhân viên không hợp lệ';
+    }
+    entity[key] = value.trim();
+    if (editKey !== null && entity[key] !== editKey) {
+      return 'Bản ghi nhân viên không hợp lệ';
+    }
+  }
+
+  for (const field of TEXT_REQUIRED) {
+    const keys = matchingKeys(entity, field.name);
+    if (keys.length === 0) {
+      if (!isEdit) return `Vui lòng nhập ${field.label}`;
+      continue;
+    }
+    for (const key of keys) {
+      const value = entity[key];
+      if (typeof value !== 'string' || value.trim() === '') {
+        return `Vui lòng nhập ${field.label}`;
+      }
+      entity[key] = value.trim();
+    }
+  }
+
+  const zjlxKeys = matchingKeys(entity, 'zjlx');
+  if (zjlxKeys.length === 0 && !isEdit) {
+    return 'Vui lòng chọn loại giấy tờ';
+  }
+  for (const key of zjlxKeys) {
+    const value = entity[key];
+    const valid =
+      value === 1 || (typeof value === 'string' && value.trim() === '1');
+    if (!valid) return 'Vui lòng chọn loại giấy tờ';
+    if (typeof value === 'string') entity[key] = '1';
+  }
+
+  const genderKeys = matchingKeys(entity, 'gender');
+  if (genderKeys.length === 0 && !isEdit) {
+    return 'Vui lòng chọn Giới tính';
+  }
+  for (const key of genderKeys) {
+    const value = entity[key];
+    const valid =
+      typeof value === 'boolean' ||
+      (typeof value === 'string' &&
+        ['true', 'false'].includes(value.trim().toLowerCase()));
+    if (!valid) return 'Vui lòng chọn Giới tính';
+    if (typeof value === 'string') entity[key] = value.trim().toLowerCase();
+  }
+
+  for (const field of TEXT_OPTIONAL) {
+    for (const key of matchingKeys(entity, field.name)) {
+      const value = entity[key];
+      if (typeof value !== 'string') {
+        return `Trường ${field.label} không hợp lệ`;
+      }
+      entity[key] = value.trim();
+    }
+  }
+
+  for (const key of matchingKeys(entity, 'mbqx')) {
+    const value = entity[key];
+    if (typeof value === 'string' && value.trim() === '') {
+      entity[key] = '';
+      continue;
+    }
+    const normalized =
+      typeof value === 'number' && Number.isInteger(value)
+        ? String(value)
+        : typeof value === 'string'
+          ? value.trim()
+          : '';
+    if (!MBQX_VALUES.has(normalized)) return 'Quyền mẫu không hợp lệ';
+    entity[key] = normalized;
+  }
+
+  for (const key of matchingKeys(entity, 'birthday')) {
+    const value = entity[key];
+    if (typeof value === 'string' && value.trim() === '') {
+      delete entity[key];
+      continue;
+    }
+    const match =
+      typeof value === 'string'
+        ? /^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(
+            value.trim(),
+          )
+        : null;
+    if (!match) return 'Trường Ngày sinh không hợp lệ';
+    const [, y, m, d] = match;
+    const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+    if (
+      date.getUTCFullYear() !== Number(y) ||
+      date.getUTCMonth() !== Number(m) - 1 ||
+      date.getUTCDate() !== Number(d)
+    ) {
+      return 'Trường Ngày sinh không hợp lệ';
+    }
+    entity[key] = (value as string).trim();
+  }
+
+  for (const key of matchingKeys(entity, 'px')) {
+    const value = entity[key];
+    if (typeof value === 'string' && value.trim() === '') {
+      delete entity[key];
+      continue;
+    }
+    const px =
+      typeof value === 'number'
+        ? value
+        : typeof value === 'string' && /^-?\d+$/.test(value.trim())
+          ? Number(value.trim())
+          : Number.NaN;
+    if (!Number.isInteger(px) || px < -2147483648 || px > 2147483647) {
+      return 'Trường Thứ tự phải là số nguyên';
+    }
+    entity[key] = px;
+  }
+
+  for (const key of matchingKeys(entity, 'zt')) {
+    const value = entity[key];
+    if (typeof value === 'string' && value.trim() === '') {
+      delete entity[key];
+      continue;
+    }
+    if (!isFlagValue(value)) return 'Trạng thái Hiệu lực không hợp lệ';
+    if (typeof value === 'string') entity[key] = value.trim();
+  }
+
+  for (const key of matchingKeys(payload, 'asloginuser')) {
+    const value = payload[key];
+    if (!isFlagValue(value)) {
+      return 'Tùy chọn Làm người dùng đăng nhập không hợp lệ';
+    }
+    if (typeof value === 'string') payload[key] = value.trim();
+  }
+
+  for (const key of matchingKeys(payload, 'dutylist')) {
+    const normalized = normalizeCodeList(payload[key]);
+    if (normalized === null) return 'Danh sách vị trí nhân viên không hợp lệ';
+    payload[key] = normalized;
+  }
+
+  return null;
+}
+
+/** A218–A220: keyValue + list csv tường minh ('' = xóa hết). */
+export function validateStaffRelationSubmit(
+  payload: Record<string, unknown>,
+  listField: 'dutyList' | 'wardList' | 'zsCode',
+  label: string,
+): string | null {
+  const keyResult = editKeyOf(payload);
+  if ('error' in keyResult || keyResult.key === null) {
+    return 'Vui lòng chọn nhân viên';
+  }
+  const keys = matchingKeys(payload, listField.toLowerCase());
+  if (keys.length === 0) {
+    return `Vui lòng chọn ${label}`;
+  }
+  for (const key of keys) {
+    const normalized = normalizeCodeList(payload[key]);
+    if (normalized === null) return `Danh sách ${label} không hợp lệ`;
+    payload[key] = normalized;
+  }
+  return null;
+}
