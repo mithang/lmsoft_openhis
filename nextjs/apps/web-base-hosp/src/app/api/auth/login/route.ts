@@ -11,7 +11,13 @@ import { createSession, sessionCookieHeader } from '@/lib/session';
  * BLOCKED ở Phase 0 — session BFF chỉ chứa danh tính đã verify từ CheckPwd
  * (Id/Account/TopOrganizeId), không bịa thêm vai trò/khoa. Xem baseapi.ts.
  */
-const BodySchema = z.object({ username: z.string().min(1), password: z.string().min(1) });
+// dot-2475: username toàn khoảng trắng là trống (LoginForm đã chặn
+// trim phía client, BFF không được lỏng hơn); password giữ nguyên
+// min(1) — khoảng trắng có thể là mật khẩu thật, CheckPwd quyết.
+const BodySchema = z.object({
+  username: z.string().refine((v) => v.trim().length > 0),
+  password: z.string().min(1),
+});
 
 export async function POST(req: NextRequest) {
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
@@ -20,7 +26,11 @@ export async function POST(req: NextRequest) {
   }
   try {
     const user = await checkPwd(parsed.data.username, parsed.data.password);
-    if (!user?.id) {
+    // dot-2475: danh tính CheckPwd whitespace = bất thường như gốc
+    // (CheckLogin: logResult.Id / userOpr.UserCode IsNullOrWhiteSpace
+    // -> error) — không mint session userId/account/topOrganizeId
+    // toàn khoảng trắng (topOrganizeId trắng lọt envelope OrganizeId).
+    if (!user?.id?.trim() || !user.account?.trim() || !user.topOrganizeId?.trim()) {
       return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 });
     }
     const session = createSession({

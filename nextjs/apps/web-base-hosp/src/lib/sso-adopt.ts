@@ -1,6 +1,10 @@
 import Redis from 'ioredis';
 import { OperatorModelSchema, type OperatorModel } from '@his-next/shared-types';
 import { redisPassword, redisUrl } from './env';
+// Đích adopt dùng chung với LoginForm (client) — helper thuần ở
+// login-target.ts (file này server-only vì ioredis); re-export giữ
+// nguyên đường import cũ của route/test.
+export { adoptTargetFromRequest, resolveAdoptTarget } from './login-target';
 
 /**
  * Nhận phiên SSO .NET (dot-95, UALogin — CHỈ THÊM route nhận phiên,
@@ -80,17 +84,40 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 
 /**
  * Map OperatorModel JSON PascalCase (Newtonsoft serialize từ C#) sang
- * camelCase theo OperatorModelSchema. Field nào không có thì null/undefined
- * (schema cho phép) — không bịa giá trị.
+ * camelCase theo OperatorModelSchema. Field thiếu/null thì null/undefined
+ * (schema cho phép) — không bịa giá trị; field có mặt sai kiểu thì
+ * reject cả operator (dot-2475, xem trong hàm).
  */
 export function normalizeOperator(raw: unknown): OperatorModel | null {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
-  const asStr = (v: unknown): string | null => (typeof v === 'string' ? v : null);
-  const asStrArr = (v: unknown): string[] | null =>
-    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : null;
-  const asBool = (v: unknown): boolean | undefined =>
-    typeof v === 'boolean' ? v : undefined;
+  // dot-2475 typed fail-closed: field CÓ MẶT (khác null/undefined) mà
+  // sai kiểu Newtonsoft (string/bool/List<string>) là payload hỏng ->
+  // reject cả operator, không drop âm thầm từng field (trước đây
+  // UserId:number bị thành null, IsRoot:"true"/1 thành undefined,
+  // RoleIdList trộn số bị lọc mất phần tử — phiên vẫn được mint từ
+  // danh tính đã bị sửa). Chuỗi toàn khoảng trắng coi như trống -> null
+  // (đúng IsNullOrWhiteSpace của UALogin/GetCurrent gốc; field trắng
+  // như TopOrganizeId không được lọt xuống envelope OrganizeId).
+  let malformed = false;
+  const asStr = (v: unknown): string | null => {
+    if (v === null || v === undefined) return null;
+    if (typeof v !== 'string') { malformed = true; return null; }
+    return v.trim() ? v : null;
+  };
+  const asStrArr = (v: unknown): string[] | null => {
+    if (v === null || v === undefined) return null;
+    if (!Array.isArray(v) || v.some((x) => typeof x !== 'string' || !x.trim())) {
+      malformed = true;
+      return null;
+    }
+    return v as string[];
+  };
+  const asBool = (v: unknown): boolean | undefined => {
+    if (v === null || v === undefined) return undefined;
+    if (typeof v !== 'boolean') { malformed = true; return undefined; }
+    return v;
+  };
   const candidate = {
     userId: asStr(o['UserId']),
     staffId: asStr(o['StaffId']),
@@ -114,6 +141,7 @@ export function normalizeOperator(raw: unknown): OperatorModel | null {
     access_token: asStr(o['access_token']),
     needChooseOrgFlag: asBool(o['NeedChooseOrgFlag']),
   };
+  if (malformed) return null;
   const parsed = OperatorModelSchema.safeParse(candidate);
   return parsed.success ? parsed.data : null;
 }
@@ -128,7 +156,7 @@ export async function validateSsoToken(
   token: string | undefined | null,
   client?: RedisReader,
 ): Promise<OperatorModel | null> {
-  if (!token) return null;
+  if (!token || !token.trim()) return null;
   const redis = client ?? redisClient();
   let raw: string | null;
   try {
@@ -151,44 +179,4 @@ export async function validateSsoToken(
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }
   return operator;
-}
-
-/**
- * Đích redirect sau adopt — CHỈ cho path tương đối cùng origin.
- * `/`, `/to-chuc`, `/du-lieu-co-ban/danh-muc-thuoc?x=1` được; `https://...`, `//evil`,
- * backslash, chuỗi rỗng → `/`. (LoginForm dùng `?next=` sẵn có nên giữ
- * đúng luật này để không mở open-redirect qua route adopt.)
- */
-export function resolveAdoptTarget(next: string | null | undefined): string {
-  if (!next) return '/';
-  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/';
-  return next;
-}
-
-/**
- * Dích adopt lấy từ request — theo thứ tự: query `next`, rồi `next` trong
- * URL thô, rồi header `x-adopt-next` do middleware đặt. Cả ba đều qua
- * resolveAdoptTarget (chống open-redirect).
- *
- * Bối cảnh (fix deep link dot-91, đã verify live ở web-or; đã áp cùng
- * fix cho web-pds/web-sett/web-mrqc/web-mrms/web-herp/web-emr): middleware rewrite sang
- * `/api/auth/sso-adopt?next=<đường gốc>` làm mất `next` ở
- * `req.nextUrl.searchParams` — deep link rơi về `/` (route handler đọc
- * `req.nextUrl` là URL gốc pre-rewrite). URL thô + header là hai kênh dự
- * phòng độc lập với cơ chế rewrite của Next.js.
- */
-export function adoptTargetFromRequest(req: {
-  nextUrl: { searchParams: URLSearchParams };
-  url: string;
-  headers: { get(name: string): string | null };
-}): string {
-  const fromNextUrl = req.nextUrl.searchParams.get('next');
-  if (fromNextUrl) return resolveAdoptTarget(fromNextUrl);
-  try {
-    const fromRawUrl = new URL(req.url).searchParams.get('next');
-    if (fromRawUrl) return resolveAdoptTarget(fromRawUrl);
-  } catch {
-    // URL thô không parse được — rơi xuống header.
-  }
-  return resolveAdoptTarget(req.headers.get('x-adopt-next'));
 }
