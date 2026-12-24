@@ -164,7 +164,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       </section>
 
       <section aria-label="Biểu đồ số lượng người khám" className="mt-6">
-        <h2 className="text-lg font-semibold text-slate-900">Số lượng người khám (ngoại trú / nội trú, 12 tháng)</h2>
+        <h2 className="text-lg font-semibold text-slate-900">Số lượt khám</h2>
+        <p className="mt-1 text-sm text-slate-600">Số lượng người khám ngoại trú / nội trú theo 12 tháng của năm hiện tại.</p>
         <VisitNumChart
           data={visitRes.status === 'fulfilled' ? visitRes.value : null}
           error={visitRes.status === 'rejected' ? friendlyErrorMessage(visitRes.reason, 'Không rõ lỗi') : undefined}

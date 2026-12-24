@@ -49,21 +49,26 @@ export function filterOrgs(orgs: Org[], keyword: string): Org[] {
 }
 
 /**
- * dot-2132 (partial-fix86): chốt danh sách cơ sở phía client — BFF
- * GET /api/co-so trả catalogOk {ok:true,data:normalizeOrg[]} nên
- * mỗi dòng spec là {organizeId:string,name:string} ('' khi upstream
- * null/thiếu, giữ dòng '(chưa đặt tên)'). Component trước đây
- * setOrgs trần (base-hosp) hoặc chỉ lọc non-object (base-web
- * dot-2054): dòng null vỡ filterOrgs, name/organizeId object vỡ
- * render React. Sai shape (data không phải mảng) -> null để hiện
- * lỗi, không rỗng giả; dòng rác bỏ, dòng thật chuẩn hóa lại.
+ * dot-2132 (partial-fix86): chot danh sach co so phia client — BFF
+ * GET /api/co-so tra catalogOk {ok:true,data:normalizeOrg[]}.
+ * dot-2473 (review59 A083) siet fail-closed: spec BFF moi dong
+ * dung {organizeId:string,name:string} ('' khi upstream
+ * null/thieu, giu dong '(chua dat ten)'); SysOrgIndexVo goc
+ * {string? OrganizeId, string? Name} da qua SysOrgSchema +
+ * normalizeOrg o BFF. Truoc day dong rac bi loc lang va field
+ * rac (null/object/so) bi coerce thanh '' -> co so gia "(chua
+ * dat ten)" / mat dong that ma UI bao tong so nhu that. Nay
+ * bat ky dong/field lech spec -> null de hien loi; mang rong
+ * that giu [].
  */
 export function orgRowsState(data: unknown): Org[] | null {
   if (!Array.isArray(data)) return null;
-  return data
-    .filter(
-      (r): r is Record<string, unknown> =>
-        !!r && typeof r === 'object' && !Array.isArray(r),
-    )
-    .map(normalizeOrg);
+  const rows: Org[] = [];
+  for (const r of data) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+    const row = r as Record<string, unknown>;
+    if (typeof row.organizeId !== 'string' || typeof row.name !== 'string') return null;
+    rows.push({ organizeId: pickId(row.organizeId), name: row.name.trim() });
+  }
+  return rows;
 }

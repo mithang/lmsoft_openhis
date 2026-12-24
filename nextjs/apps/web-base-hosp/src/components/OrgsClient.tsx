@@ -74,7 +74,9 @@ export function OrgsClient() {
           Chuyen co so (Home/SwithOrg) van BLOCKED-NO-API o moi
           truong hop: khong nut chon gia nhu UserOrgChoose goc. */}
       <p className="mb-2 text-sm text-slate-600" data-testid="orgs-switch-note">
-        {orgs.some((o) => !o.organizeId)
+        {orgs.length === 0
+          ? 'Lưu ý: hệ thống gốc chưa trả cơ sở y tế nào nên chưa chọn/chuyển cơ sở được tại đây — việc chuyển cơ sở vẫn thực hiện ở bản gốc.'
+          : orgs.some((o) => !o.organizeId)
           ? 'Lưu ý: có cơ sở hệ thống không trả mã cơ sở (mã trống hiện —), nên chưa chọn/chuyển cơ sở thật được tại đây — việc chuyển cơ sở vẫn thực hiện ở bản gốc. Tên cơ sở nguyên văn từ API.'
           : 'Lưu ý: chọn/chuyển cơ sở chưa mở tại đây (hệ thống gốc chưa có API chuyển cơ sở cho cổng này) — việc chuyển cơ sở vẫn thực hiện ở bản gốc. Tên cơ sở nguyên văn từ API.'}
       </p>
@@ -116,8 +118,12 @@ export function OrgsClient() {
           ]}
           rows={filtered}
           getRowKey={(r: Org, i: number) => `${r.organizeId || r.name || 'org'}-${i}`}
-          emptyTitle="Không tìm thấy cơ sở nào"
-          emptyDescription="Thử từ khóa khác hoặc xóa bộ lọc tìm kiếm."
+          emptyTitle={orgs.length === 0 ? 'Chưa có cơ sở nào' : 'Không tìm thấy cơ sở nào'}
+          emptyDescription={
+            orgs.length === 0
+              ? 'Hệ thống gốc chưa trả cơ sở y tế nào cho tài khoản này.'
+              : 'Thử từ khóa khác hoặc xóa bộ lọc tìm kiếm.'
+          }
         />
       </div>
 

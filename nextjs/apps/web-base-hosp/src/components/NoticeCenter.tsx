@@ -2,35 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cellText } from '@/lib/sys-dictionary';
-
-interface NoticeGroupRow {
-  GroupTag?: string | null;
-  GroupName?: string | null;
-  GroupDesc?: string | null;
-  DefaultTitle?: string | null;
-  AppId?: string | null;
-}
-
-interface NoticeItemRow {
-  Id?: string | null;
-  GroupName?: string | null;
-  Title?: string | null;
-  Content?: string | null;
-  SendFromName?: string | null;
-  SendFrom?: string | null;
-  CreateTime?: string | null;
-}
-
-interface NoticeResponse {
-  ok: boolean;
-  error?: string;
-  groups?: NoticeGroupRow[];
-  inbox?: NoticeItemRow[];
-  groupCount?: number;
-  inboxCount?: number;
-  groupAppIds?: string[];
-  source?: { endpoint: string };
-}
+import { noticeCenterState, type NoticeCenterState } from '@/lib/notice-center';
 
 /**
  * Thông báo hệ thống chỉ-đọc (dot-130 #143) — dữ liệu thật qua BFF
@@ -39,7 +11,7 @@ interface NoticeResponse {
  * Bảng cuộn ngang trong khung để không tràn trang ở mobile. Không nút ghi.
  */
 export function NoticeCenter() {
-  const [res, setRes] = useState<NoticeResponse | null>(null);
+  const [res, setRes] = useState<NoticeCenterState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
@@ -50,13 +22,20 @@ export function NoticeCenter() {
     setError(null);
     try {
       const r = await fetch('/api/thong-bao');
-      const json = (await r.json()) as NoticeResponse;
+      const json: unknown = await r.json().catch(() => null);
       if (seq !== seqRef.current) return;
-      if (json.ok !== true) {
-        setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được thông báo hệ thống');
+      // dot-2473: validator fail-closed thay cast tran — lech
+      // spec (mang/count/field) hien loi, khong so gia/vo render.
+      const state = r.ok ? noticeCenterState(json) : null;
+      if (!state) {
+        const err =
+          json && typeof json === 'object' && !Array.isArray(json)
+            ? (json as Record<string, unknown>).error
+            : undefined;
+        setError(typeof err === 'string' && err.trim() ? err.trim() : 'Không tải được thông báo hệ thống');
         setRes(null);
       } else {
-        setRes(json);
+        setRes(state);
       }
     } catch {
       if (seq !== seqRef.current) return;
@@ -78,7 +57,7 @@ export function NoticeCenter() {
     <div className="mt-4">
       <p className="text-xs text-slate-500">
         Nguồn: thông báo từ hệ thống gốc · chỉ đọc
-        {res ? ` · ${res.groupCount ?? groups.length} nhóm · hộp tin ${res.inboxCount ?? inbox.length}` : ''}
+        {res ? ` · ${groups.length} nhóm · hộp tin ${inbox.length}` : ''}
       </p>
 
       {loading ? (
@@ -117,7 +96,7 @@ export function NoticeCenter() {
                 </thead>
                 <tbody>
                   {groups.map((g, i) => (
-                    <tr key={g.GroupTag ?? i} className="border-t border-slate-100">
+                    <tr key={`${g.GroupTag}-${i}`} className="border-t border-slate-100">
                       <td className="px-3 py-2 font-mono text-slate-900">{cellText(g.GroupTag)}</td>
                       <td className="px-3 py-2 text-slate-900">{cellText(g.GroupName)}</td>
                       <td className="px-3 py-2 text-slate-600">{cellText(g.GroupDesc)}</td>
@@ -153,7 +132,7 @@ export function NoticeCenter() {
                 </thead>
                 <tbody>
                   {inbox.map((n, i) => (
-                    <tr key={n.Id ?? i} className="border-t border-slate-100">
+                    <tr key={i} className="border-t border-slate-100">
                       <td className="px-3 py-2 text-slate-900">{cellText(n.Title)}</td>
                       <td className="px-3 py-2 text-slate-600">{cellText(n.Content)}</td>
                       <td className="px-3 py-2 text-slate-600">{cellText(n.GroupName)}</td>
