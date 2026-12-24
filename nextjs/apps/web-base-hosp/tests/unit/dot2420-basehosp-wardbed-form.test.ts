@@ -9,40 +9,28 @@ import { describe, expect, it } from 'vitest';
  * + HOSP.API BaseController.Settlement SysWardBed_SubmitForm
  * (ApplyFlag jcbz mặc định "0" khi vắng, Ent merge old).
  * Form gốc: OrganizeId*, bqCode*, bfCode*, cwCode*, cwmc*,
- * cwlx*, cwdj* (dict BedGrade), jcbz checkbox checked,
- * cwf* + djyyjsf* + bszlf* + yymjkqjhf* (4 phí bắt buộc),
- * zt checkbox checked. Next cũ thiếu hẳn jcbz + 3 phí
- * djyyjsf/bszlf/yymjkqjhf (tạo mới ghi null, jcbz rơi mặc
- * định API "0" ngược checkbox gốc checked="1"), cwf không
- * required/không number, cwdj hiện cột lưới nhưng SQL lưới
- * GetPagintionList không select cwdj (cột luôn rỗng; lưới gốc
- * không có cwdj/cwf/px), px thừa (form/lưới gốc không có).
+ * cwlx*, cwdj* (dict BedGrade), zt checkbox checked; khối
+ * jcbz + 4 phí cwf/djyyjsf/bszlf/yymjkqjhf nằm trong comment
+ * Razor @*...*@ (không render/không required — dot-2420 từng
+ * đọc nhầm thành field bắt buộc, dot-2506 review69 sửa lại:
+ * bỏ khỏi UI, tạo mới jcbz vắng rơi ApplyFlag API mặc định
+ * "0" đúng controller gốc ép "0"). cwdj chỉ ở form (SQL lưới
+ * GetPagintionList không select cwdj), px thừa bỏ.
  */
 const page = readFileSync(
   new URL('../../src/app/thanh-toan/giuong-benh/page.tsx', import.meta.url),
   'utf8',
 );
 
-describe('dot2420 SysWardBed form parity (A328/A332)', () => {
-  it('đủ 4 phí bắt buộc gốc dạng number, ẩn cột lưới như Index gốc (cột phí comment-out)', () => {
-    expect(page).toContain(
-      "{ name: 'cwf', label: 'Phí giường bệnh', type: 'number', step: 'any', required: true, hideInTable: true }",
+describe('dot2420 SysWardBed form parity (A328/A332, dot-2506 sửa)', () => {
+  it('không jcbz/4 phí trong fields (comment Razor gốc, dot-2506)', () => {
+    const fieldsSeg = page.slice(
+      page.indexOf('fields: ['),
+      page.indexOf('], formAction'),
     );
-    expect(page).toContain(
-      "{ name: 'djyyjsf', label: 'Phụ thu bệnh viện theo hạng', type: 'number', step: 'any', required: true, hideInTable: true }",
-    );
-    expect(page).toContain(
-      "{ name: 'bszlf', label: 'Phí điều trị phòng bệnh', type: 'number', step: 'any', required: true, hideInTable: true }",
-    );
-    expect(page).toContain(
-      "{ name: 'yymjkqjhf', label: 'Phí lọc không khí tiệt khuẩn y tế', type: 'number', step: 'any', required: true, hideInTable: true }",
-    );
-  });
-
-  it('jcbz checkbox mặc định tích như gốc, không hiện cột lưới', () => {
-    expect(page).toContain(
-      "{ name: 'jcbz', label: 'Cờ thêm giường', type: 'checkbox', defaultValue: '1', hideInTable: true }",
-    );
+    for (const n of ['jcbz', 'cwf', 'djyyjsf', 'bszlf', 'yymjkqjhf']) {
+      expect(fieldsSeg).not.toContain(`name: '${n}'`);
+    }
   });
 
   it('cwdj chỉ ở form (dict BedGrade), lưới gốc/SQL lưới không có cwdj', () => {
@@ -56,20 +44,16 @@ describe('dot2420 SysWardBed form parity (A328/A332)', () => {
     expect(page).toContain("{ name: 'zt', label: 'Hiệu lực' }");
   });
 
-  it('thứ tự fields: cột lưới Index gốc trước, rồi field form còn lại đúng Form gốc', () => {
-    // fields dùng chung form+lưới: ưu tiên thứ tự cột lưới gốc
-    // cwCode/cwmc/bqmc/bfNo/cwlx/zt nên mã/tên đứng trước
-    // khu/phòng trong form (gốc bqCode/bfCode trước cwCode).
-    const order = [
-      'cwCode', 'cwmc', 'bqCode', 'bfCode', 'cwlx', 'cwdj',
-      'jcbz', 'cwf', 'djyyjsf', 'bszlf', 'yymjkqjhf', 'zt',
-    ];
+  it('thứ tự form gốc khu/phòng/mã/tên/loại/cấp/hiệu lực, nhãn Mã/Tên', () => {
+    const order = ['bqCode', 'bfCode', 'cwCode', 'cwmc', 'cwlx', 'cwdj', 'zt'];
     const idx = order.map((n) => page.indexOf(`name: '${n}'`));
     expect(idx.every((i) => i >= 0)).toBe(true);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+    expect(page).toContain("{ name: 'cwCode', label: 'Mã', required: true }");
+    expect(page).toContain("{ name: 'cwmc', label: 'Tên', required: true }");
   });
 
-  it('giữ action gốc: list/form/submit + select khu/phòng phụ thuộc', () => {
+  it('giữ action gốc list/form/submit + select khu/phòng, không Xóa', () => {
     for (const a of [
       'SysWardBed_GetGridJson',
       'SysWardBed_GetFormJson',
@@ -80,5 +64,6 @@ describe('dot2420 SysWardBed form parity (A328/A332)', () => {
       expect(page).toContain(a);
     }
     expect(page).toContain("optionsDependsOn: 'bqCode'");
+    expect(page).not.toContain('deleteAction:');
   });
 });

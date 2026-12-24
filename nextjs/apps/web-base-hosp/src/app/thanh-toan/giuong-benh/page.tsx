@@ -21,18 +21,27 @@ export const dynamic = 'force-dynamic';
  * hiện giường đang có BN, không bịa tổng số, không tính % chiếm. Ghi giường
  * (chuyển/đặt/khóa) chờ quyết #1 — xem ROUTE-INVENTORY.md §2.
  *
- * dot-2420 (review vòng 20, A328/A332): form quản trị đúng
- * Views/SysWardBed/Form.cshtml gốc — bổ sung jcbz checkbox
- * Cờ thêm giường mặc định tích (trước thiếu nên tạo mới rơi
- * ApplyFlag API mặc định "0" ngược gốc checked) + 3 phí bắt
- * buộc djyyjsf/bszlf/yymjkqjhf (trước thiếu hẳn, tạo mới ghi
- * null) và cwf thành required number; 4 phí + jcbz + cwdj
- * hideInTable như lưới Index gốc (cột phí comment-out, không
- * cwdj; SQL lưới GetPagintionList cũng không select cwdj nên
- * cột cũ luôn rỗng), bỏ px thừa (form/lưới gốc không có, sửa
- * vẫn giữ px cũ qua Ent merge old ở API), zt nhãn Hiệu lực.
- * Thứ tự fields ưu tiên cột lưới gốc (cwCode/cwmc/bqmc/bfNo/
- * cwlx/zt/audit) nên form mã/tên đứng trước khu/phòng.
+ * dot-2420 (review vòng 20, A328/A332) + dot-2506 (review vòng
+ * 69 slice 3, A328 Form/Index liên quan): form/lưới đúng
+ * Views/SysWardBed/Form.cshtml + Index.cshtml gốc — Form Mã khu
+ * bệnh* (select GetWardBindSelect) / Phòng bệnh* (select
+ * GetWardRoomValidSelect theo khu) / Mã* / Tên* / Loại giường
+ * bệnh* (1 Nam/2 Nữ/3 Hỗn hợp) / Cấp giường bệnh* (dict
+ * BedGrade) / Hiệu lực zt checkbox mặc định tích; khối jcbz Cờ
+ * thêm giường + 4 phí cwf/djyyjsf/bszlf/yymjkqjhf nằm trong
+ * comment Razor @*...*@ của form gốc (không render, không
+ * required) nên dot-2506 bỏ khỏi UI (dot-2420 từng hiện +
+ * required chặn tạo giường hợp lệ gốc; tạo mới jcbz vắng rơi
+ * ApplyFlag API mặc định "0" đúng controller gốc ép "0", sửa
+ * vắng giữ jcbz/phí cũ qua Ent overlay). Lưới Mã/Tên/Khu bệnh
+ * (bqmc)/Phòng bệnh (bfNo)/Loại giường bệnh/Hiệu lực/audit,
+ * tìm Mã/Tên, chỉ Tạo mới/Sửa (Index gốc không Xóa — bỏ
+ * deleteAction dot-2506, action SysWardBed_DeleteForm vẫn
+ * allowlist/API). Fields dùng chung form+lưới xếp bqCode/
+ * bfCode (hideInTable) trước cwCode/cwmc, bqmc/bfNo hideInForm
+ * sau cwmc, cwdj hideInTable trước zt để cả hai thứ tự đúng
+ * gốc. Tổ chức* gốc thay bằng org phiên + cwCode tự sinh
+ * GetNewFieldUniqueValue blocked: residual đã ghi.
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -44,7 +53,7 @@ export default async function Page() {
         giường / giường trống chưa có dữ liệu vì không có điểm cuối đọc trạng thái giường.
       </p>
       <WardBedClient />
-      <BaseCrudClient config={{ title: "Quản trị giường bệnh", keywordPlaceholder: 'Mã/Tên', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysWardBed_GetGridJson', idField: 'cwId', fields: [{ name: 'cwCode', label: 'Mã giường' , required: true}, { name: 'cwmc', label: 'Tên giường' , required: true}, { name: 'bqCode', label: 'Mã khu bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardBed_GetWardBindSelect' }, { name: 'bqmc', label: 'Khu bệnh', hideInForm: true }, { name: 'bfCode', label: 'Phòng bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardRoom_GetWardRoomValidSelect', optionsDependsOn: 'bqCode' }, { name: 'bfNo', label: 'Phòng bệnh', hideInForm: true }, { name: 'cwlx', label: 'Loại giường bệnh', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Nam' }, { value: '2', label: 'Nữ' }, { value: '3', label: 'Hỗn hợp' }] }, { name: 'cwdj', label: 'Cấp giường bệnh', type: 'select', required: true, hideInTable: true, dictCode: 'BedGrade' }, { name: 'jcbz', label: 'Cờ thêm giường', type: 'checkbox', defaultValue: '1', hideInTable: true }, { name: 'cwf', label: 'Phí giường bệnh', type: 'number', step: 'any', required: true, hideInTable: true }, { name: 'djyyjsf', label: 'Phụ thu bệnh viện theo hạng', type: 'number', step: 'any', required: true, hideInTable: true }, { name: 'bszlf', label: 'Phí điều trị phòng bệnh', type: 'number', step: 'any', required: true, hideInTable: true }, { name: 'yymjkqjhf', label: 'Phí lọc không khí tiệt khuẩn y tế', type: 'number', step: 'any', required: true, hideInTable: true }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysWardBed_GetFormJson', submitAction: 'SysWardBed_SubmitForm', deleteAction: 'SysWardBed_DeleteForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị giường bệnh", keywordPlaceholder: 'Mã/Tên', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysWardBed_GetGridJson', idField: 'cwId', fields: [{ name: 'bqCode', label: 'Mã khu bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardBed_GetWardBindSelect' }, { name: 'bfCode', label: 'Phòng bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardRoom_GetWardRoomValidSelect', optionsDependsOn: 'bqCode' }, { name: 'cwCode', label: 'Mã', required: true }, { name: 'cwmc', label: 'Tên', required: true }, { name: 'bqmc', label: 'Khu bệnh', hideInForm: true }, { name: 'bfNo', label: 'Phòng bệnh', hideInForm: true }, { name: 'cwlx', label: 'Loại giường bệnh', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Nam' }, { value: '2', label: 'Nữ' }, { value: '3', label: 'Hỗn hợp' }] }, { name: 'cwdj', label: 'Cấp giường bệnh', type: 'select', required: true, hideInTable: true, dictCode: 'BedGrade' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysWardBed_GetFormJson', submitAction: 'SysWardBed_SubmitForm' }} />
     </Shell>
   );
 }

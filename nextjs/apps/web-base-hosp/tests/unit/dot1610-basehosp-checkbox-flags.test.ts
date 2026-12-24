@@ -160,9 +160,10 @@ describe('dot-1610 checkbox flags thieu ssbz/tsbz/sfbz/zxks/zlks/mxb BaseHosp', 
     expect(client).toContain("[f.name]: e.target.checked ? '1' : '0'");
   });
 
-  it('yjbz lam o dot-1617 (x2: trang + validator department-submit), jcbz x1 trang giuong-benh, LanguageType khong lam + khong dung uploadYB/ReportUrl/role gate', () => {
+  it('yjbz lam o dot-1617 (x2: trang + validator department-submit), jcbz x1 validator sys-ward-bed-submit (trang giuong-benh bo o dot-2506 vi comment Razor goc), LanguageType khong lam + khong dung uploadYB/ReportUrl/role gate', () => {
     expect(srcCount("name: 'yjbz'")).toBe(2);
     expect(srcCount("name: 'jcbz'")).toBe(1);
+    expect(page('thanh-toan/giuong-benh')).not.toContain("name: 'jcbz'");
     expect(srcCount("name: 'LanguageType'")).toBe(0);
     // jcbz/LanguageType o goc nam trong khoi comment @* ... *@
     expect(hospWeb('Views/SysWardBed/Form.cshtml')).toContain('@*<tr>');
