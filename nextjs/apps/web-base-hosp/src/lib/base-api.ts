@@ -325,6 +325,33 @@ export const SysMedicineFormulationDosageTreeNodeSchema = z
     Ex3: z.null(),
   })
   .passthrough();
+// dot-2512 (review71 A111/A117): checkbox tổ chức ủy quyền trả
+// List<Node> mảng trần (HOSP.API Organize_GetAuthOrganizeList:
+// Node(item.Id, item.Name, item.Code, null, checkstate = Count
+// đã ủy quyền) cả hai nhánh appid/authType+keyValue — id chuỗi
+// không trắng, text/value string|null (cột Name/Code), parentId
+// null, isexpand/complete/showcheck true, hasChildren false,
+// img/Ex1/Code/Ex3 null (Node mặc định). Record lỏng cũ cho
+// [{}]/{checkstate:"1"} qua BFF như danh sách unchecked thật
+// rồi lưu thu hồi ủy quyền; nay typed fail-closed theo action,
+// passthrough field lạ, [] thật giữ nguyên.
+export const OrganizeAuthNodeSchema = z
+  .object({
+    id: nonBlankStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: z.null(),
+    isexpand: z.literal(true),
+    complete: z.literal(true),
+    showcheck: z.literal(true),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.literal(false),
+    img: z.null(),
+    Ex1: z.null(),
+    Code: z.null(),
+    Ex3: z.null(),
+  })
+  .passthrough();
 export const SysMedicineUnitFormSchema = intPkDictSchema('ypdwId', 'ypdwCode', 'ypdwmc', []);
 export const SysMedicineClassificationFormSchema = intPkDictSchema(
   'ypflId',
@@ -2849,6 +2876,9 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // dot-2497 (review 66 slice 3): select {id:Id|qxjb,text}
   // — spec typed ở trên.
   AntibioticType_GetSelectJson: AntibioticTypeSelectRowSchema,
+  // dot-2512 (review71 A111/A117): Node checkbox tổ chức ủy
+  // quyền — spec typed ở trên.
+  Organize_GetAuthOrganizeList: OrganizeAuthNodeSchema,
 };
 
 // dot-2469: repo floating BHYT trả null thật (bảng danh mục

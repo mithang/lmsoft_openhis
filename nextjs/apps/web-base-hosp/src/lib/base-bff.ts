@@ -26,6 +26,7 @@ import {
   validateOpenMedicineSubmit,
 } from './open-medicine';
 import { validateOrganizeSubmit } from './organize-submit';
+import { validateOrganizeAuthRead } from './organize-auth-read';
 import { organizeIdMissingResponse, sessionOrganizeId } from './org-scope';
 import { validatePersonalPasswordValue } from './personal-password';
 import {
@@ -1188,6 +1189,21 @@ async function dispatch(
     // bool/from/keyValue fail-closed phía BFF.
     if (action === 'User_GetSysUserSelectorTree') {
       const invalid = validateUserSelectorRead(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2512 (review71 A111/A117): GetAuthOrganizeList hai
+    // nhánh gốc appid (Areas) / authType+keyValue (non-Areas)
+    // — thiếu khóa trả unchecked giả, authType rác thành
+    // module lặng lẽ, hai nhánh xung đột ưu tiên appid. Ép
+    // đúng một nhánh fail-closed phía BFF.
+    if (action === 'Organize_GetAuthOrganizeList') {
+      const invalid = validateOrganizeAuthRead(payload);
       if (invalid) {
         return applySessionCookie(
           req,
