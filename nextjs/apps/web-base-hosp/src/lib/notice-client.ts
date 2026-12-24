@@ -43,7 +43,12 @@ export function parseNoticeSendAck(json: unknown): number | null {
   const data = record.data;
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const count = (data as Record<string, unknown>).recipientCount;
-  return typeof count === 'number' && Number.isInteger(count) && count >= 1 ? count : null;
+  // dot-2514: trần 500 người nhận của BFF (NOTICE_MAX_RECIPIENTS
+  // ở lib/notice-send; không import để tránh kéo zod vào bundle
+  // NoticeCenter/Realtime) — count vượt trần là ack lệch spec.
+  return typeof count === 'number' && Number.isInteger(count) && count >= 1 && count <= 500
+    ? count
+    : null;
 }
 
 export function noticeSendSuccessText(recipientCount: number): string {

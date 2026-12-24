@@ -17,7 +17,9 @@
  */
 export interface NoticeCenterState {
   groups: Array<{ GroupTag: string; GroupName: string; GroupDesc?: string | null; DefaultTitle?: string | null; AppId?: string | null }>;
-  inbox: Array<{ Id?: string | null; GroupName: string; Title?: string | null; Content?: string | null; SendFromName?: string | null; SendFrom?: string | null; CreateTime?: string | null }>;
+  // dot-2514: GroupTag/SendFrom/CreateTime la reqStr o schema BFF
+  // (dot-2221) nen kieu client khong con nullable cho 3 field nay.
+  inbox: Array<{ Id?: string | null; GroupTag: string; GroupName: string; Title?: string | null; Content?: string | null; SendFromName?: string | null; SendFrom: string; CreateTime: string }>;
   groupAppIds: string[];
 }
 
@@ -41,8 +43,32 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   for (const n of obj.inbox) {
     if (!n || typeof n !== 'object' || Array.isArray(n)) return null;
     const row = n as Record<string, unknown>;
-    if (!reqDisplayStr(row.GroupName)) return null;
-    if (![row.Id, row.Title, row.Content, row.SendFromName, row.SendFrom, row.CreateTime].every(optDisplayStr)) return null;
+    // dot-2514: GroupTag/SendFrom/CreateTime bat buoc o BFF
+    // (reqStr dot-2221) — thieu/trang tung qua thanh dong hop
+    // tin khong nguoi gui/thoi gian gia.
+    if (
+      !reqDisplayStr(row.GroupTag) ||
+      !reqDisplayStr(row.GroupName) ||
+      !reqDisplayStr(row.SendFrom) ||
+      !reqDisplayStr(row.CreateTime)
+    ) {
+      return null;
+    }
+    if (![row.Id, row.Title, row.Content, row.SendFromName].every(optDisplayStr)) return null;
+  }
+  // dot-2514: groupAppIds phai dung summarizeNotice o BFF
+  // (AppId trim, bo trang, dedupe giu thu tu xuat hien cua
+  // groups) — lech tung hien ung dung gia o text hop tin rong.
+  const expectedAppIds: string[] = [];
+  for (const g of obj.groups as Array<Record<string, unknown>>) {
+    const app = typeof g.AppId === 'string' ? g.AppId.trim() : '';
+    if (app && !expectedAppIds.includes(app)) expectedAppIds.push(app);
+  }
+  if (
+    obj.groupAppIds.length !== expectedAppIds.length ||
+    obj.groupAppIds.some((a, i) => a !== expectedAppIds[i])
+  ) {
+    return null;
   }
   return {
     groups: obj.groups as NoticeCenterState['groups'],
