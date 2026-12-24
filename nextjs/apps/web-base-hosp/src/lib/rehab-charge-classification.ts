@@ -23,6 +23,22 @@
  * khác hoa/thường vẫn nhận như Ent/Newtonsoft, chuỗi trim tại
  * chỗ. Hàm sửa payload đã sanitize và trả lỗi tiếng Việt hoặc
  * null khi hợp lệ.
+ *
+ * dot-2486 review vòng 63 slice 1 (A169/A170/A171/A172): khóa
+ * quét cả khóa khác hoa/thường như ExtraToken của Key/P gốc
+ * (SFFLID trước đây BFF tưởng tạo mới, API lại sửa overlay),
+ * hai khóa sfflId/keyValue lệch nhau = mơ hồ chặn (API ưu tiên
+ * sfflId lặng lẽ đè bản ghi khác), khóa number/bool/mảng chặn
+ * (P biến thành chuỗi sửa bản ghi không tồn tại), entity.sfflId
+ * nếu có phải khớp khóa sửa và cấm khi tạo mới (tiền lệ
+ * dot-2481/2485; repo sửa ghi đè sfflId = khóa, tạo mới
+ * Create(true, Guid) cấp PK mới). CreateTime/LastModifyTime là
+ * audit server-owned bị cắt khỏi entity: Modify() chỉ đóng dấu
+ * LastModifyTime, CreateTime tường minh khi sửa viết lại được
+ * thời gian tạo (FIX-2B chỉ giữ cũ khi default), lệch dạng còn
+ * làm Ent binding fail. GetFormJson thiếu/lệch khóa chặn 400
+ * thay vì null giả; GetList keyword/keyWord/key (Keyword gốc)
+ * nếu có phải chuỗi, lệch dạng thành chuỗi tìm kiếm rác.
  */
 const TEXT_FIELDS = [
   { name: 'name', label: 'Tên' },
@@ -43,25 +59,84 @@ function matchingKeys(
   return Object.keys(entity).filter((k) => k.toLowerCase() === lowerName);
 }
 
+/** Khóa sfflId/keyValue mọi case: null = vắng (tạo mới), undefined = lệch. */
+function editKeyOf(
+  payload: Record<string, unknown>,
+): string | null | undefined {
+  let found: string | null = null;
+  for (const keyName of ['sfflid', 'keyvalue'] as const) {
+    for (const key of matchingKeys(payload, keyName)) {
+      const value = payload[key];
+      if (value === undefined) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      if (typeof value !== 'string') return undefined;
+      const trimmed = value.trim();
+      payload[key] = trimmed;
+      if (found !== null && found !== trimmed) return undefined;
+      found = trimmed;
+    }
+  }
+  return found;
+}
+
+export function validateRehabChargeClassificationRead(
+  payload: Record<string, unknown>,
+): string | null {
+  const key = editKeyOf(payload);
+  if (key === null || key === undefined) {
+    return 'Bản ghi phân loại phí phục hồi không hợp lệ';
+  }
+  return null;
+}
+
+export function validateRehabChargeClassificationList(
+  payload: Record<string, unknown>,
+): string | null {
+  for (const keyName of ['keyword', 'key'] as const) {
+    for (const key of matchingKeys(payload, keyName)) {
+      const value = payload[key];
+      if (value === undefined) continue;
+      if (typeof value !== 'string') {
+        return 'Từ khóa tìm kiếm không hợp lệ';
+      }
+      payload[key] = value.trim();
+    }
+  }
+  return null;
+}
+
 export function validateRehabChargeClassificationSubmit(
   payload: Record<string, unknown>,
 ): string | null {
-  let isEdit = false;
-  for (const keyName of ['sfflId', 'keyValue'] as const) {
-    const value = payload[keyName];
-    if (value === undefined) continue;
-    if (
-      typeof value !== 'string' &&
-      !(typeof value === 'number' && Number.isFinite(value))
-    ) {
-      return 'Bản ghi phân loại phí phục hồi không hợp lệ';
-    }
-    if (typeof value === 'number' || value.trim() !== '') isEdit = true;
+  const editKey = editKeyOf(payload);
+  if (editKey === undefined) {
+    return 'Bản ghi phân loại phí phục hồi không hợp lệ';
   }
+  const isEdit = editKey !== null;
 
   const entity = payload.entity;
   if (!isPlainRecord(entity)) {
     return 'Vui lòng nhập Tên';
+  }
+
+  for (const key of matchingKeys(entity, 'sfflid')) {
+    const value = entity[key];
+    if (
+      typeof value !== 'string' ||
+      value.trim() === '' ||
+      !isEdit ||
+      value.trim() !== editKey
+    ) {
+      return 'Bản ghi phân loại phí phục hồi không hợp lệ';
+    }
+    entity[key] = value.trim();
+  }
+
+  // Audit date do server đóng dấu (Create/Modify), client không khai.
+  for (const field of ['createtime', 'lastmodifytime'] as const) {
+    for (const key of matchingKeys(entity, field)) {
+      delete entity[key];
+    }
   }
 
   for (const field of TEXT_FIELDS) {
