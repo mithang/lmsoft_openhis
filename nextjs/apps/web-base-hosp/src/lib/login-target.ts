@@ -61,18 +61,33 @@ export const DEFAULT_SSO_LOGIN_URL = 'http://127.0.0.1:5208/Login/Index';
  * mặc định 127.0.0.1:5208. Path prefix (nếu có) được giữ, slash
  * thừa ở cuối bị cắt để không ra `//Login/Index`.
  */
-export function resolveSsoLoginUrl(raw: string | null | undefined): string {
-  if (!raw || !raw.trim()) return DEFAULT_SSO_LOGIN_URL;
+function parseSsoBaseUrl(raw: string | null | undefined): string | null {
+  if (!raw || !raw.trim()) return null;
   let url: URL;
   try {
     url = new URL(raw.trim());
   } catch {
-    return DEFAULT_SSO_LOGIN_URL;
+    return null;
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    return DEFAULT_SSO_LOGIN_URL;
-  }
-  if (url.username || url.password) return DEFAULT_SSO_LOGIN_URL;
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  if (url.username || url.password) return null;
   const prefix = url.pathname.replace(/\/+$/, '');
-  return `${url.origin}${prefix}/Login/Index`;
+  return `${url.origin}${prefix}`;
+}
+
+export function resolveSsoLoginUrl(raw: string | null | undefined): string {
+  const base = parseSsoBaseUrl(raw);
+  return base ? `${base}/Login/Index` : DEFAULT_SSO_LOGIN_URL;
+}
+
+/**
+ * Trang chủ SSO cho A096 ReturnSSOHome (route return-sso-home):
+ * gốc Redirect(SSOHomeHost), thiếu cấu hình -> Login/Index của cổng.
+ * Khác resolveSsoLoginUrl (hiển thị, có mặc định local), ở đây
+ * sai/thiếu trả null để route về /login đúng gốc, không tự đoán host
+ * khi vận hành chưa cấu hình SSO_URL.
+ */
+export function resolveSsoHomeUrl(raw: string | null | undefined): string | null {
+  const base = parseSsoBaseUrl(raw);
+  return base ? `${base}/` : null;
 }
