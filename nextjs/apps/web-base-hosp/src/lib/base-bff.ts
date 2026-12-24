@@ -7,7 +7,10 @@ import {
   validateModuleButtonSubmit,
   validateModuleSubmit,
 } from './module-submit';
-import { validateDepartmentSubmit } from './department-submit';
+import {
+  validateDepartmentSubmit,
+  validateDepartmentWardSubmit,
+} from './department-submit';
 import { validateDutySubmit } from './duty-submit';
 import { validateItemsTypeSubmit } from './items-type-submit';
 import {
@@ -903,6 +906,20 @@ async function dispatch(
       action === 'GzybBaseInfo_GetGzybItemCode_MaxLsh'
     ) {
       const invalid = validateGzybBaseInfoRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2478 review60 (A060/A062 WardInfo): modal gốc luôn gửi
+    // keyValue + wardList csv ('' = xóa hết) nhưng API vắng wardList
+    // = xóa toàn bộ liên kết khoa-khu + Success, lệch dạng thành
+    // bqCode rác — ép tường minh phía server như Staff ward.
+    if (action === 'Department_UpdateDeptWard') {
+      const invalid = validateDepartmentWardSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
