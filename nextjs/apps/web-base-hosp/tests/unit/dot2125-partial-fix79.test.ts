@@ -34,14 +34,12 @@ describe('dot-2125 base-hosp any-list -> rows/row (partial-fix79)', () => {
 
   it('BHYT/Report/gia/xls giu any, khong doi mu', () => {
     for (const a of [
-      'SysMedicine_GetFloatingYPXXJson',
-      'SysMedicine_GetYbName',
-      'SysMedicine_GetFloatingYPXNHXXJson',
+      // dot-2469 (review 57): floating BHYT SysMedicine typed
+      // 'rows' nullable, GetItemDetailsByCode typed 'row'.
       'SysChargeItem_GetYbbxblData',
       // Gzyb* typed 'row' dot-2456 (review 53), khong con 'any'.
       'ReportManagement_GetReportMXTree',
       'ReportManagement_GetReportTree',
-      'SysMedicine_GetItemDetailsByCode',
     ]) {
       expect(BASE_READ_ACTIONS[a], a).toBe('any');
     }

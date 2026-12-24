@@ -62,6 +62,7 @@ import {
   validateCommonLibrarySync,
   validateSysChargeItemSubmit,
   validateSysMedicalOrderFrequencySubmit,
+  validateSysMedicineEmpowermentSubmit,
   validateSysMedicineKssSubmit,
   validateSysMedicineSubmit,
 } from './common-library-submit';
@@ -866,6 +867,19 @@ async function dispatch(
                   : null;
     if (commonLibraryValidator) {
       const invalid = commonLibraryValidator(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2469 (review 57, A276/A465): ủy quyền khoa dược
+    // riêng không validator — p vắng/rỗng backend trả "" =
+    // Success giả, keyValue/ypCode/p lệch dạng lọt PList/PDS.
+    if (action === 'SysMedicine_SubmitEmpowermentPharmacyDepartment') {
+      const invalid = validateSysMedicineEmpowermentSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,

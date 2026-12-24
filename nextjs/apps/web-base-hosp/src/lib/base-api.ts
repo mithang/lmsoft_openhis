@@ -1295,6 +1295,11 @@ export const SysMedicineFormSchema = z
   })
   .passthrough();
 
+// dot-2469: GetItemDetailsByCode {result: string|null}.
+export const SysMedicineItemDetailsSchema = z
+  .object({ result: nullableStr })
+  .passthrough();
+
 export const SysMedicineKssFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -1910,6 +1915,8 @@ const BASE_TYPED_ROW_SCHEMAS: Record<
   SysMedicalRecordChargeCategory_GetFormJson:
     SysMedicalRecordChargeCategoryFormSchema,
   SysMedicine_GetFormJson: SysMedicineFormSchema,
+  // dot-2469: {result: string|null} typed, thôi 'any'.
+  SysMedicine_GetItemDetailsByCode: SysMedicineItemDetailsSchema,
   SysMedicine_GetKssById: SysMedicineKssFormSchema,
   MedicineSupplier_GetFormJson: MedicineSupplierFormSchema,
   AntibioticType_GetById: AntibioticTypeFormSchema,
@@ -2095,6 +2102,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // spec entity/VO form 'row' đã typed, passthrough field
   // cây/VO phụ (level/sfdlMc/isSynch...).
   CommonLibrary_GetGridJson: SysMedicineFormSchema,
+  // dot-2469 (review 57, A465): lưới danh mục thuốc
+  // Paged(List<SysMedicineVO>) (GetPaginationList xt_yp,
+  // sort CreateTime desc) — cùng spec VO form 'row' dot-2369,
+  // trước đây record lỏng dù bản CommonLibrary đã typed.
+  SysMedicine_GetGridJson: SysMedicineFormSchema,
   ChargeCategory_GetTreeGridJson: ChargeCategoryFormSchema,
   SysChargeItem_GetGridJson: SysChargeItemFormSchema,
   SysMedicalOrderFrequency_GetGridJson: SysMedicalOrderFrequencyFormSchema,
@@ -2133,6 +2145,74 @@ export const CommonLibraryPcSelectRowSchema = z
     text: nullableStr,
   })
   .passthrough();
+
+// dot-2469 (review 57, A276/A465): spec list họ SysMedicine
+// còn lỏng/'any' — GetEmpowermentPharmacyDepartment
+// List<SysPharmacyDepartmentVEntity> (V_S_xt_yfbm, yjbmjb
+// byte), 3 floating BHYT IList<GzybybItemCodeVO>/
+// IList<GzybNameCodeVO> (id int, ybxj decimal non-nullable)/
+// IList<GzxnhybItemCodeVO> (repo catch/thiếu keyword trả
+// null — schema rows nullable giữ null, xem
+// BASE_NULLABLE_ROWS_ACTIONS), GetItemDetailsByCode
+// {result: string|null} (FirstOrDefault<string> code
+// Sys_ItemsDetail). Record lỏng/'any' cũ cho {}/sai kiểu qua
+// như dữ liệu thật; nay typed fail-closed, passthrough.
+export const SysPharmacyDepartmentVRowSchema = z
+  .object({
+    yfbmId: entityInt,
+    yfbmmc: nullableStr,
+    yfbmCode: nullableStr,
+    OrganizeId: nullableStr,
+    mzzybz: nullableStr,
+    yjbmjb: z.number().int().min(0).max(255),
+    ksCode: nullableStr,
+    zt: nullableStr,
+  })
+  .passthrough();
+
+export const SysMedicineYbFloatingRowSchema = z
+  .object({
+    ypmc: nullableStr,
+    ybdm: nullableStr,
+    gg: nullableStr,
+    ycmc: nullableStr,
+    ypxz: nullableStr,
+    ybxz: nullableStr,
+    py: nullableStr,
+    ybdj: entityDecimal.nullable(),
+    gjybdm: nullableStr,
+    jxmc: nullableStr,
+    pzwh: nullableStr,
+  })
+  .passthrough();
+
+export const SysMedicineYbNameRowSchema = z
+  .object({
+    id: entityInt,
+    xmmc: nullableStr,
+    pym: nullableStr,
+    ybxj: entityDecimal,
+    dfybdm: nullableStr,
+    gjybdm: nullableStr,
+    lx: nullableStr,
+    gg: nullableStr,
+    dw: nullableStr,
+    dj: nullableStr,
+    pzwh: nullableStr,
+    sccj: nullableStr,
+    dfxmmc: nullableStr,
+  })
+  .passthrough();
+
+export const SysMedicineXnhFloatingRowSchema = z
+  .object({
+    name: nullableStr,
+    code: nullableStr,
+    dosageForm: nullableStr,
+    isBase: nullableStr,
+  })
+  .passthrough();
+
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
   string,
@@ -2184,7 +2264,31 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
     SysMedicineAuthorityRelationQxRowSchema,
   SysMedicineAuthorityRelation_GetAuthorityList:
     SysMedicineAuthorityRelationNodeSchema,
+  // dot-2469 (review 57, A276/A465): select/list họ
+  // SysMedicine typed — mrpc {id,text} như CommonLibrary,
+  // mryf IList<SysMedicineUsageEntity>, GetAllYfbm
+  // IList<SysPharmacyDepartmentEntity> (GetEffectiveList),
+  // GetEmpowerment List<VEntity>, 3 floating BHYT IList<VO>
+  // nullable (repo trả null khi bảng vắng/thiếu keyword).
+  SysMedicine_GetPcSelectJson: CommonLibraryPcSelectRowSchema,
+  SysMedicine_GetUsageFloat: SysMedicineUsageFormSchema,
+  SysMedicine_GetAllYfbm: PharmacyDepartmentFormSchema,
+  SysMedicine_GetEmpowermentPharmacyDepartment:
+    SysPharmacyDepartmentVRowSchema,
+  SysMedicine_GetFloatingYPXXJson: SysMedicineYbFloatingRowSchema,
+  SysMedicine_GetYbName: SysMedicineYbNameRowSchema,
+  SysMedicine_GetFloatingYPXNHXXJson: SysMedicineXnhFloatingRowSchema,
 };
+
+// dot-2469: repo floating BHYT trả null thật (bảng danh mục
+// vắng/tổ chức rỗng/keyword rỗng) khác [] không khớp — giữ
+// null qua BFF để UI cảnh báo đúng (medicine-bhyt nullResult),
+// không biến thành rỗng giả; dòng trong mảng vẫn typed.
+const BASE_NULLABLE_ROWS_ACTIONS = new Set([
+  'SysMedicine_GetFloatingYPXXJson',
+  'SysMedicine_GetYbName',
+  'SysMedicine_GetFloatingYPXNHXXJson',
+]);
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(
   Object.keys(BASE_TYPED_PAGED_ROW_SCHEMAS),
@@ -2213,9 +2317,9 @@ export function basePagedSchemaForAction(
 export function baseRowsSchemaForAction(
   action: string,
 ): z.ZodType<unknown, z.ZodTypeDef, unknown> {
-  return Object.hasOwn(BASE_TYPED_ROWS_SCHEMAS, action)
-    ? z.array(BASE_TYPED_ROWS_SCHEMAS[action])
-    : BaseRowsSchema;
+  if (!Object.hasOwn(BASE_TYPED_ROWS_SCHEMAS, action)) return BaseRowsSchema;
+  const rows = z.array(BASE_TYPED_ROWS_SCHEMAS[action]);
+  return BASE_NULLABLE_ROWS_ACTIONS.has(action) ? rows.nullable() : rows;
 }
 
 const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();

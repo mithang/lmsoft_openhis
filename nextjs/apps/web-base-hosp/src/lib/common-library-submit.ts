@@ -23,10 +23,9 @@
  * hiện (JS gốc toggle required) nên tùy chọn nhưng có mặt
  * phải ∈{1,2,3,4}; kssType1 chỉ khi isKss=1 (SubmitKssForm
  * chỉ gọi khi đó nên kssLevel1TypeId bắt buộc ở action đó,
- * SysMedicine isKss=1 phải kèm kssId). jxmc required gốc
- * nhưng UI Next gửi jx tùy chọn (chưa required) nên chưa ép
- * cứng tại BFF — residual slice UI riêng, explicit lệch dạng
- * vẫn chặn. zxzqdw/zbz gốc input text required, UI Next
+ * SysMedicine isKss=1 phải kèm kssId). dot-2469: jxmc
+ * required gốc đã ép tại BFF (tạo mới phải có jx hoặc jxmc)
+ * + UI required, đóng residual dot-2457. zxzqdw/zbz gốc input text required, UI Next
  * select 1/2/3 và 1/0: chỉ ép scalar không rỗng để không
  * chặn bản ghi cũ ngoài option khi sửa. Hàm sửa payload đã
  * sanitize và trả lỗi tiếng Việt hoặc null khi hợp lệ.
@@ -325,6 +324,30 @@ export function validateSysMedicalOrderFrequencySubmit(
 export function validateSysMedicineSubmit(
   payload: Record<string, unknown>,
 ): string | null {
+  // dot-2469: jxmc required gốc (floating chọn dạng bào chế
+  // ghi jx+jxmc); UI Next gửi jx select. Kiểm trước
+  // validateEntitySubmit (nó xóa explicit rỗng của field tùy
+  // chọn): tạo mới thiếu cả hai hoặc sửa explicit rỗng cả
+  // hai bị chặn, sửa vắng mặt giữ overlay cũ.
+  if (isPlainRecord(payload.entity)) {
+    const raw = payload.entity;
+    const hasJx = ['jx', 'jxmc'].some((name) =>
+      matchingKeys(raw, name).some(
+        (key) => typeof raw[key] === 'string' && raw[key].trim() !== '',
+      ),
+    );
+    const jxPresent =
+      matchingKeys(raw, 'jx').length + matchingKeys(raw, 'jxmc').length > 0;
+    const isEdit =
+      (payload.keyValue !== undefined &&
+        !(typeof payload.keyValue === 'string' && payload.keyValue.trim() === '')) ||
+      matchingKeys(raw, 'ypid').some(
+        (key) => !(typeof raw[key] === 'string' && raw[key].trim() === ''),
+      );
+    if (!hasJx && (jxPresent || !isEdit)) {
+      return 'Vui lòng nhập Dạng bào chế';
+    }
+  }
   const invalid = validateEntitySubmit(payload, 'ypId', 'thuốc/vật tư', [
     { name: 'ypmc', label: 'Tên thuốc', kind: 'text', required: true },
     { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true },
@@ -362,9 +385,13 @@ export function validateSysMedicineSubmit(
     { name: 'isKss', label: 'Kháng sinh', kind: { enum: ['0', '1'] } },
     { name: 'pfj', label: 'Giá bán buôn', kind: 'decimal' },
     { name: 'mrjl', label: 'Liều dùng mặc định', kind: 'decimal' },
-    { name: 'zycls', label: 'Số lượng lẻ nội trú', kind: 'decimal' },
-    { name: 'mzcls', label: 'Số lượng lẻ ngoại trú', kind: 'decimal' },
-    { name: 'bzs', label: 'Hệ số chuyển đổi kho thuốc', kind: 'decimal' },
+    // dot-2469 (review 57, A276): JS gốc submitForm cả 3 form
+    // thuốc/vật tư bắt zycls/mzcls/bzs nguyên dương
+    // (/^[1-9]\d*$/) trước formValid — decimal tùy chọn cũ cho
+    // tạo hệ số 0/lẻ/thiếu qua BFF.
+    { name: 'zycls', label: 'Hệ số chuyển đổi nội trú', kind: 'posInt', required: true },
+    { name: 'mzcls', label: 'Hệ số chuyển đổi ngoại trú', kind: 'posInt', required: true },
+    { name: 'bzs', label: 'Hệ số chuyển đổi kho thuốc', kind: 'posInt', required: true },
     { name: 'dcxl', label: 'Giới hạn một lần', kind: 'decimal' },
     { name: 'mbxl', label: 'Giới hạn bệnh mạn tính', kind: 'decimal' },
     { name: 'cxjje', label: 'Giá trần BHYT', kind: 'decimal' },
@@ -374,6 +401,12 @@ export function validateSysMedicineSubmit(
   if (invalid) return invalid;
 
   const entity = payload.entity as Record<string, unknown>;
+  // dot-2469: p ủy quyền khoa dược kèm SubmitForm (gốc
+  // AssembleEmpowermentPharmacyDepartment trả mảng mã hoặc
+  // false khi không chọn) — lệch dạng không lọt PList ép
+  // lặng lẽ; false = không ủy quyền như gốc, bỏ khỏi payload.
+  const empowermentError = validateEmpowermentList(payload, false);
+  if (empowermentError) return empowermentError;
   const isKssKey = matchingKeys(entity, 'iskss')[0];
   const isKss = isKssKey ? String(entity[isKssKey]) : '';
   const kssIdKeys = matchingKeys(entity, 'kssid');
@@ -447,6 +480,86 @@ export function validateSysMedicineKssSubmit(
     if (a !== undefined && b !== undefined && a > b) return message;
   }
   return null;
+}
+
+/** dot-2469: danh sách mã khoa dược p/yfbmList — mảng chuỗi
+ * không trắng, không trùng, tối đa 500; chuẩn hóa về payload.p
+ * và bỏ alias. required=false (kèm SubmitForm): vắng mặt/false
+ * gốc = không ủy quyền; required=true (SubmitEmpowerment):
+ * vắng/rỗng bị chặn thay Success giả backend (epds rỗng trả
+ * "" -> Ok). Hai alias cùng có mặt phải giống nhau. */
+function validateEmpowermentList(
+  payload: Record<string, unknown>,
+  required: boolean,
+): string | null {
+  const lists: string[][] = [];
+  for (const name of ['p', 'yfbmlist']) {
+    for (const key of matchingKeys(payload, name)) {
+      const value = payload[key];
+      if (value === false && !required) {
+        delete payload[key];
+        continue;
+      }
+      if (!Array.isArray(value)) {
+        return 'Vui lòng chọn khoa dược được ủy quyền';
+      }
+      if (value.length > 500) {
+        return 'Mỗi lần chỉ ủy quyền tối đa 500 khoa dược.';
+      }
+      const seen = new Set<string>();
+      const normalized: string[] = [];
+      for (const raw of value) {
+        if (typeof raw !== 'string' || raw.trim() === '') {
+          return 'Danh sách khoa dược được ủy quyền không hợp lệ';
+        }
+        const code = raw.trim();
+        if (seen.has(code)) {
+          return 'Danh sách khoa dược được ủy quyền bị trùng lặp';
+        }
+        seen.add(code);
+        normalized.push(code);
+      }
+      lists.push(normalized);
+      delete payload[key];
+    }
+  }
+  if (lists.length === 0) {
+    return required ? 'Vui lòng chọn khoa dược được ủy quyền' : null;
+  }
+  const [first, ...rest] = lists;
+  if (rest.some((l) => l.length !== first.length || l.some((v, i) => v !== first[i]))) {
+    return 'Danh sách khoa dược được ủy quyền không hợp lệ';
+  }
+  if (required && first.length === 0) {
+    return 'Vui lòng chọn khoa dược được ủy quyền';
+  }
+  payload.p = first;
+  return null;
+}
+
+/** dot-2469 (review 57, A276/A465): ủy quyền khoa dược riêng
+ * — gốc chỉ gọi từ form thuốc với keyValue/ypCode của dòng đã
+ * chọn + checkbox khoa dược; API không kiểm nên gọi thẳng
+ * /api/base keyValue/ypCode rác, p vắng/rỗng/trùng vẫn
+ * Success giả hoặc lọt PDS. Ép keyValue nguyên dương, ypCode
+ * không trắng, p 1..500 mã duy nhất phía server. */
+export function validateSysMedicineEmpowermentSubmit(
+  payload: Record<string, unknown>,
+): string | null {
+  const keyKeys = matchingKeys(payload, 'keyvalue');
+  const keyValue = keyKeys.length === 1 ? parseIntValue(payload[keyKeys[0]]) : Number.NaN;
+  if (!Number.isInteger(keyValue) || keyValue <= 0 || keyValue > 2147483647) {
+    return 'Bản ghi thuốc không hợp lệ';
+  }
+  payload.keyValue = keyValue;
+  const codeKeys = matchingKeys(payload, 'ypcode');
+  const ypCode =
+    codeKeys.length === 1 && typeof payload[codeKeys[0]] === 'string'
+      ? (payload[codeKeys[0]] as string).trim()
+      : '';
+  if (!ypCode) return 'Vui lòng nhập Mã thuốc';
+  payload.ypCode = ypCode;
+  return validateEmpowermentList(payload, true);
 }
 
 const SYNC_TYPES = new Set(['yp', 'sfdl', 'hc', 'sfxm', 'yzpc']);
