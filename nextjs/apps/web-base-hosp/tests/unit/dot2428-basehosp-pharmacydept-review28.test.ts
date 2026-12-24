@@ -104,9 +104,9 @@ describe('dot2428 PharmacyDepartment_SubmitForm BFF ép required gốc (A131)', 
 
   it('lỗi nêu đúng nhãn form gốc của trường thiếu', async () => {
     const cases: [Record<string, unknown>, string][] = [
-      [{ ...VALID, yfbmmc: '' }, 'Tên khoa dược'],
-      [{ ...VALID, yfbmCode: '' }, 'Mã khoa dược'],
-      [{ ...VALID, ksCode: '' }, 'Mã khoa'],
+      [{ ...VALID, yfbmmc: '' }, 'Vui lòng nhập Tên'], // dot-2503 nhãn Form gốc
+      [{ ...VALID, yfbmCode: '' }, 'Vui lòng nhập Mã'], // dot-2503 nhãn Form gốc
+      [{ ...VALID, ksCode: '' }, 'Mã khoa tương ứng'], // dot-2503 nhãn Form gốc
       [{ ...VALID, py: '' }, 'Mã đầu chữ'],
       [{ ...VALID, yjbmjb: '' }, 'Cấp khoa dược'],
       [{ ...VALID, mzzybz: '' }, 'Cờ ngoại trú/nội trú'],

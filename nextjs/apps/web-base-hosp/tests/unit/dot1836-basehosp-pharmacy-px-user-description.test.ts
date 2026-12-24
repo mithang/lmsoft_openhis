@@ -70,11 +70,14 @@ describe('dot-1836 BaseHosp px Khoa duoc + Description Nguoi dung', () => {
 
   it('FE khoa-duoc px number sau py truoc zt/audit, dung 1 lan, khong required', () => {
     const fe = page('du-lieu-co-ban/khoa-duoc');
-    expect(fe).toContain("{ name: 'px', label: 'Thứ tự', type: 'number', step: '1' }");
-    expect(count(fe, "name: 'px'")).toBe(1);
-    expect(fe.indexOf("name: 'py'")).toBeLessThan(fe.indexOf("name: 'px'"));
+    // dot-2503 supersede: px form hideInTable trước zt + cột px
+    // hideInForm cuối lưới sau audit đúng Index/Form gốc.
+    expect(fe).toContain("{ name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true }");
+    expect(fe).toContain("{ name: 'px', label: 'Thứ tự', hideInForm: true }");
+    expect(count(fe, "name: 'px'")).toBe(2);
+    expect(fe.lastIndexOf("name: 'py'")).toBeLessThan(fe.indexOf("name: 'px'"));
     expect(fe.indexOf("name: 'px'")).toBeLessThan(fe.indexOf("name: 'zt'"));
-    expect(fe.indexOf("name: 'px'")).toBeLessThan(fe.indexOf("name: 'CreatorCode'"));
+    expect(fe.lastIndexOf("name: 'px'")).toBeGreaterThan(fe.indexOf("name: 'LastModifyTime'"));
     // Description/px Organize dot-1828 khong revert
     const org = page('to-chuc');
     expect(org).toContain("{ name: 'Description', label: 'Giới thiệu', type: 'textarea' }");

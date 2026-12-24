@@ -2378,6 +2378,13 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   string,
   z.ZodType<Record<string, unknown>, z.ZodTypeDef, unknown>
 > = {
+  // dot-2503 (review 68 slice 3, A408): lưới khoa dược trả
+  // Paged(List<SysPharmacyDepartmentEntity>) (repo GetPagintionList
+  // select * xt_yfbm lọc OrganizeId phiên, tìm yfbmCode/yfbmmc/py)
+  // — cùng spec entity form 'row' dot-2367, không chặt hơn runtime
+  // (OrganizeId/string nullable, yjbmjb byte 0..255 không siết
+  // enum form, jsfs/px/LastModifyTime null thật).
+  PharmacyDepartment_GetGridJson: PharmacyDepartmentFormSchema,
   PharmacyDepartment_GetOpenMedicineGridJson:
     PharmacyDepartmentOpenMedicineGridRowSchema,
   PharmacyWindow_GetWindowsInformation: PharmacyWindowGridRowSchema,
