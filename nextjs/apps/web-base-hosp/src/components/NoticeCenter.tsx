@@ -3,6 +3,36 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cellText } from '@/lib/sys-dictionary';
 import { noticeCenterState, type NoticeCenterState } from '@/lib/notice-center';
+import { forbiddenRedirectPath } from '@/lib/notice-client';
+
+interface NoticeGroupRow {
+  GroupTag?: string | null;
+  GroupName?: string | null;
+  GroupDesc?: string | null;
+  DefaultTitle?: string | null;
+  AppId?: string | null;
+}
+
+interface NoticeItemRow {
+  Id?: string | null;
+  GroupName?: string | null;
+  Title?: string | null;
+  Content?: string | null;
+  SendFromName?: string | null;
+  SendFrom?: string | null;
+  CreateTime?: string | null;
+}
+
+interface NoticeResponse {
+  ok: boolean;
+  error?: string;
+  groups?: NoticeGroupRow[];
+  inbox?: NoticeItemRow[];
+  groupCount?: number;
+  inboxCount?: number;
+  groupAppIds?: string[];
+  source?: { endpoint: string };
+}
 
 /**
  * Thông báo hệ thống chỉ-đọc (dot-130 #143) — dữ liệu thật qua BFF
@@ -33,6 +63,22 @@ export function NoticeCenter() {
             ? (json as Record<string, unknown>).error
             : undefined;
         setError(typeof err === 'string' && err.trim() ? err.trim() : 'Không tải được thông báo hệ thống');
+      // dot-2474 (A067): 403 NO_ORGANIZE là terminal — chuyển trang
+      // /forbidden (dot-2459) thay lỗi inline + nút thử lại vô vọng.
+      const forbidden = forbiddenRedirectPath(r.status);
+      if (forbidden) {
+        window.location.assign(forbidden);
+        return;
+      }
+      const json = (await r.json().catch(() => null)) as NoticeResponse | null;
+      if (seq !== seqRef.current) return;
+      if (!json) {
+        setError('Không tải được thông báo hệ thống');
+        setRes(null);
+        return;
+      }
+      if (json.ok !== true) {
+        setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Không tải được thông báo hệ thống');
         setRes(null);
       } else {
         setRes(state);
