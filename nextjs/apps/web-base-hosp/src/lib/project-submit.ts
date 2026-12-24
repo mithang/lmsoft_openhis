@@ -45,6 +45,15 @@
  * lạ), sl phẩy thập phân chuẩn hoá chấm + chặn tràn decimal,
  * int dấu + như PInt gốc chuẩn hoá, text kmmc ≤500/kmdm/
  * sjkmdm ≤200, tự-cha so không phân biệt hoa/thường.
+ *
+ * dot-2520 review vòng 74 slice 2 (A157 UpdateProjectMx): mở UI
+ * xóa chi tiết Mx sau khi backend dot-2406 sửa UpdateMx lọc
+ * kmdm+xmdm+OrganizeId; validator Mx dùng chung Insert/Update
+ * nay dựng lại upstream đúng {kmdm, xmdm} (cắt audit/identity/
+ * entity/keyValue/id/zt/field lạ), kmdm ≤200, xmdm chuẩn hoá.
+ * Residual: bản sửa A157 chưa deploy runtime 5333 (parent-only)
+ * + bảng vendor sys_kmglzb/sys_kmglmx vắng demo DB — A157 giữ
+ * PARTIAL tới live-check sau deploy, targeted PASS không promote.
  */
 
 function matchingKeys(
@@ -263,7 +272,9 @@ export function validateProjectMxSubmit(
   payload: Record<string, unknown>,
 ): string | null {
   const kmdm = flatText(payload, 'kmdm');
-  if (kmdm === 'invalid' || !kmdm) return 'Vui lòng chọn một dự án/gói mẫu';
+  if (kmdm === 'invalid' || !kmdm || kmdm.length > ML_MAX_CODE_LENGTH) {
+    return 'Vui lòng chọn một dự án/gói mẫu';
+  }
   const xmdm = flatText(payload, 'xmdm');
   if (
     xmdm === 'invalid' ||
@@ -273,6 +284,16 @@ export function validateProjectMxSubmit(
   ) {
     return 'Vui lòng chọn một hạng mục/thuốc hợp lệ';
   }
+  // dot-2520 (A157): upstream đúng 2 tham số gốc Insert/UpdateMx
+  // {kmdm, xmdm} như validateProjectMlSubmit — cắt audit/identity/
+  // entity/keyValue/id/zt/field lạ client khai, xmdm chuẩn hoá
+  // "+12"/"0012" -> "12". Insert dùng chung nên cùng fail-closed.
+  const out: Record<string, unknown> = {
+    kmdm,
+    xmdm: String(Number(xmdm)),
+  };
+  for (const key of Object.keys(payload)) delete payload[key];
+  Object.assign(payload, out);
   return null;
 }
 

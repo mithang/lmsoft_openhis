@@ -17,12 +17,17 @@
  * - InsertProjectMx (A152): insert sys_kmglmx {kmdm, xmdm, zt=1}.
  * - deleteMl (A158): còn mục con sjkmdm=kmdm -> lỗi gốc; không còn
  *   -> xóa sys_kmglzb theo kmdm + tổ chức session.
- * - UpdateProjectMx (A157, xóa Mx zt=0) KHÔNG mở ở đây: SQL repo
- *   gốc UpdateMx lặp "where xmdm=@xmdm and xmdm=@xmdm" (@kmdm
- *   không dùng) nên xóa theo xmdm trên mọi dự án của tổ chức.
- *   Cần sửa backend trước khi mở UI — residual BLOCKED-backend-bug.
- * Allowlist BFF /api/base đã có đủ 5 action trên; file này là logic
- * thuần + gọi BFF, ghi chỉ khi người dùng bấm thêm/xóa trên panel.
+ * - UpdateProjectMx (A157, xóa Mx zt=0): dot-2404 chưa mở vì SQL
+ *   repo gốc UpdateMx lặp "where xmdm=@xmdm and xmdm=@xmdm"
+ *   (@kmdm không dùng) xóa theo xmdm trên mọi dự án của tổ chức.
+ *   dot-2520 (review vòng 74) mở nút "Xóa khỏi gói" từng dòng sau
+ *   khi backend dot-2406 sửa UpdateMx lọc kmdm+xmdm+OrganizeId,
+ *   set zt=0 + audit server. Residual: bản sửa chưa deploy
+ *   runtime 5333 (parent-only) + bảng vendor sys_kmglzb/
+ *   sys_kmglmx vắng demo DB — A157 giữ PARTIAL tới live-check.
+ * Allowlist BFF /api/base đã có đủ các action trên; file này là
+ * logic thuần + gọi BFF, ghi chỉ khi người dùng bấm thêm/xóa
+ * trên panel.
  */
 
 export interface ProjectNode {
@@ -381,6 +386,27 @@ export async function insertProjectMx(
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ action: 'Project_InsertProjectMx', kmdm: code, xmdm: item }),
+  });
+}
+
+/**
+ * Xóa 1 chi tiết khỏi gói (UpdateProjectMx gốc, A157): server set
+ * zt=0 cho mọi dòng trùng kmdm+xmdm của tổ chức session, đúng
+ * payload gốc {kmdm, xmdm}, không gửi audit/identity.
+ */
+export async function updateProjectMx(
+  fetchFn: ProjectMxFetch,
+  kmdm: string,
+  xmdm: string,
+): Promise<void> {
+  const code = kmdm.trim();
+  const item = xmdm.trim();
+  if (!code) throw new Error(NO_PROJECT);
+  if (!item) throw new Error('Vui lòng chọn một hạng mục/thuốc để xóa khỏi gói');
+  await bffData(fetchFn, '/api/base', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ action: 'Project_UpdateProjectMx', kmdm: code, xmdm: item }),
   });
 }
 
