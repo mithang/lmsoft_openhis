@@ -302,3 +302,81 @@ export function validateStaffRelationSubmit(
   }
   return null;
 }
+
+/**
+ * dot-2490 (review 64 slice 2, A211 GetFormPicture + A222
+ * checkEamil): Form.cshtml gốc sửa nhân viên gọi
+ * GetFormPicture(keyValue, orgId=data.OrganizeId) hiện ảnh
+ * "Xem trước chữ ký:"; checkEamil(MsEmail) đoạn gọi client đã
+ * comment, regex chạy trên giá trị nguyên văn, rỗng/null -> 0.
+ * HOSP.API Staff_GetFormPicture dùng Key(r) (keyValue hoặc id) +
+ * Org(r) envelope phiên, bỏ qua orgId client khai: thiếu
+ * keyValue -> {image:null} như không có chữ ký giả, orgId cơ sở
+ * khác lặng lẽ đọc cơ sở phiên. Staff_CheckEamil
+ * P(r,"MsEmail","email") trim + fallback email: MsEmail rỗng kèm
+ * email hợp lệ, hay MsEmail đệm trắng, đều thành valid 1 lệch
+ * gốc 0. Ép fail-closed phía BFF, chỉ giữ tham số gốc, lỗi
+ * không echo khóa/email: A211 bắt keyValue không trắng (id/
+ * trùng case mâu thuẫn chặn), orgId nếu khai phải khớp cơ sở
+ * phiên rồi bỏ khỏi payload (envelope là nguồn org duy nhất);
+ * A222 chỉ MsEmail nguyên văn (alias email/đệm trắng/trùng case
+ * mâu thuẫn chặn), vắng mặt/rỗng giữ hợp đồng valid 0. Upload
+ * ảnh/chữ ký A208 vẫn BLOCKED, không mở tại đây.
+ */
+function agreeingStringParam(
+  payload: Record<string, unknown>,
+  lowerName: string,
+): { value: string | null } | { error: true } {
+  let value: string | null = null;
+  for (const key of matchingKeys(payload, lowerName)) {
+    const raw = payload[key];
+    if (typeof raw !== 'string') return { error: true };
+    if (value !== null && value !== raw) return { error: true };
+    value = raw;
+  }
+  return { value };
+}
+
+export function validateStaffCheckRead(
+  action: 'Staff_GetFormPicture' | 'Staff_CheckEamil',
+  payload: Record<string, unknown>,
+  sessionOrganizeId: string,
+): string | null {
+  if (action === 'Staff_GetFormPicture') {
+    if (matchingKeys(payload, 'id').length > 0) {
+      return 'Vui lòng chọn nhân viên';
+    }
+    const keyValue = agreeingStringParam(payload, 'keyvalue');
+    if ('error' in keyValue || !keyValue.value?.trim()) {
+      return 'Vui lòng chọn nhân viên';
+    }
+    const orgId = agreeingStringParam(payload, 'orgid');
+    if ('error' in orgId) {
+      return 'Ảnh chữ ký chỉ đọc được trong cơ sở của phiên đăng nhập';
+    }
+    if (orgId.value !== null && orgId.value.trim() !== sessionOrganizeId) {
+      return 'Ảnh chữ ký chỉ đọc được trong cơ sở của phiên đăng nhập';
+    }
+    for (const key of Object.keys(payload)) delete payload[key];
+    payload.keyValue = keyValue.value.trim();
+    return null;
+  }
+
+  if (matchingKeys(payload, 'email').length > 0) {
+    return 'BIEmail không hợp lệ';
+  }
+  const msEmail = agreeingStringParam(payload, 'msemail');
+  if ('error' in msEmail) return 'BIEmail không hợp lệ';
+  if (
+    msEmail.value !== null &&
+    msEmail.value.trim() !== '' &&
+    msEmail.value !== msEmail.value.trim()
+  ) {
+    return 'BIEmail không hợp lệ';
+  }
+  for (const key of Object.keys(payload)) delete payload[key];
+  if (msEmail.value !== null && msEmail.value.trim() !== '') {
+    payload.MsEmail = msEmail.value;
+  }
+  return null;
+}
