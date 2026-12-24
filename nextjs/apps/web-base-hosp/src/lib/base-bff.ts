@@ -64,7 +64,15 @@ import {
   validateSysMedicineUnitRead,
   validateSysMedicineUnitSubmit,
 } from './sys-medicine-unit';
-import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
+import {
+  validateSysMedicineUsageGrid,
+  validateSysMedicineUsageRead,
+  validateSysMedicineUsageSubmit,
+} from './sys-medicine-usage';
+import {
+  validateDosageTreeRead,
+  validateDosageUsageSubmit,
+} from './dosage-tree';
 import { validateSysTCMSyndromeSubmit } from './sys-tcm-syndrome-submit';
 import { validateSysWardRoomSubmit } from './sys-ward-room-submit';
 import { validateSysWardBedSubmit } from './sys-ward-bed-submit';
@@ -511,6 +519,53 @@ async function dispatch(
     // Require — gọi thẳng /api/base tạo xt_ypyf mồ côi/xóa tên mã
     // cũ/yplx lạ/zt lạ thành 0 lặng lẽ. Ép required + enum + px/zt
     // phía server.
+    // dot-2489 (review 64 slice 1, A313/A316 + A297): khóa khác
+    // hoa/thường/lệch nhau/entity.yfId lệch, GetFormJson/
+    // DeleteForm thiếu khóa, keyword lệch dạng, CorrelationUsage
+    // thiếu jxCode/yfCode tường minh đều chặn 400 phía server.
+    if (
+      action === 'SysMedicineUsage_GetFormJson' ||
+      action === 'SysMedicineUsage_DeleteForm'
+    ) {
+      const invalid = validateSysMedicineUsageRead(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    if (action === 'SysMedicineUsage_GetGridJson') {
+      const invalid = validateSysMedicineUsageGrid(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    if (action === 'SysMedicineFormulation_GetDosageTree') {
+      const invalid = validateDosageTreeRead(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    if (action === 'SysMedicineFormulation_SubmitUsage') {
+      const invalid = validateDosageUsageSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'SysMedicineUsage_SubmitForm') {
       const invalid = validateSysMedicineUsageSubmit(payload);
       if (invalid) {

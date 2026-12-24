@@ -24,6 +24,15 @@
  * khác hoa/thường vẫn nhận như Ent/Newtonsoft, chuỗi trim tại
  * chỗ, yplx số 1/2 ép chuỗi như select gốc. Hàm sửa payload đã
  * sanitize và trả lỗi tiếng Việt hoặc null khi hợp lệ.
+ *
+ * dot-2489 review vòng 64 slice 1 (A313/A316): khóa sửa quét cả
+ * khóa khác hoa/thường như ExtraToken của KeyInt gốc (trước chỉ
+ * đúng hoa/thường nên {YFID:5,entity:{}} bị coi tạo mới ở BFF
+ * nhưng API sửa overlay bản ghi 5 thay vì tạo mới), yfId/keyValue
+ * lệch nhau = mơ hồ chặn, entity.yfId phải khớp khóa sửa và
+ * không được có khi tạo mới (tiền lệ dot-2481); GetFormJson/
+ * DeleteForm thiếu/lệch khóa chặn 400 thay vì null giả/xóa 0
+ * dòng, GetGridJson keyword lệch dạng chặn thay vì chuỗi tìm rác.
  */
 const TEXT_FIELDS = [
   { name: 'yfmc', label: 'Tên' },
@@ -44,29 +53,82 @@ function matchingKeys(
   return Object.keys(entity).filter((k) => k.toLowerCase() === lowerName);
 }
 
+function positiveInt(value: unknown): number | null {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && /^[+-]?\d+$/.test(value.trim())
+        ? Number(value.trim())
+        : Number.NaN;
+  return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : null;
+}
+
+/** Khóa yfId/keyValue mọi case: null = vắng (tạo mới), undefined = lệch. */
+function editKeyOf(
+  payload: Record<string, unknown>,
+): number | null | undefined {
+  let found: number | null = null;
+  for (const keyName of ['yfid', 'keyvalue'] as const) {
+    for (const key of matchingKeys(payload, keyName)) {
+      const value = payload[key];
+      if (value === undefined) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      const parsed = positiveInt(value);
+      if (parsed === null) return undefined;
+      if (typeof value === 'string') payload[key] = value.trim();
+      if (found !== null && found !== parsed) return undefined;
+      found = parsed;
+    }
+  }
+  return found;
+}
+
+export function validateSysMedicineUsageRead(
+  payload: Record<string, unknown>,
+): string | null {
+  const key = editKeyOf(payload);
+  if (key === null || key === undefined) {
+    return 'Bản ghi cách dùng thuốc không hợp lệ';
+  }
+  return null;
+}
+
+export function validateSysMedicineUsageGrid(
+  payload: Record<string, unknown>,
+): string | null {
+  for (const keyName of ['keyword', 'key'] as const) {
+    for (const key of matchingKeys(payload, keyName)) {
+      const value = payload[key];
+      if (value === undefined) continue;
+      if (typeof value !== 'string') {
+        return 'Từ khóa tìm kiếm không hợp lệ';
+      }
+      payload[key] = value.trim();
+    }
+  }
+  return null;
+}
+
 export function validateSysMedicineUsageSubmit(
   payload: Record<string, unknown>,
 ): string | null {
-  let isEdit = false;
-  for (const keyName of ['yfId', 'keyValue'] as const) {
-    const value = payload[keyName];
-    if (value === undefined) continue;
-    if (typeof value === 'string' && value.trim() === '') continue;
-    const key =
-      typeof value === 'number'
-        ? value
-        : typeof value === 'string' && /^-?\d+$/.test(value.trim())
-          ? Number(value.trim())
-          : Number.NaN;
-    if (!Number.isInteger(key) || key <= 0 || key > 2147483647) {
-      return 'Bản ghi cách dùng thuốc không hợp lệ';
-    }
-    isEdit = true;
+  const editKey = editKeyOf(payload);
+  if (editKey === undefined) {
+    return 'Bản ghi cách dùng thuốc không hợp lệ';
   }
+  const isEdit = editKey !== null;
 
   const entity = payload.entity;
   if (!isPlainRecord(entity)) {
     return 'Vui lòng nhập Tên';
+  }
+
+  for (const key of matchingKeys(entity, 'yfid')) {
+    const parsed = positiveInt(entity[key]);
+    if (parsed === null || !isEdit || parsed !== editKey) {
+      return 'Bản ghi cách dùng thuốc không hợp lệ';
+    }
+    entity[key] = parsed;
   }
 
   for (const field of TEXT_FIELDS) {
