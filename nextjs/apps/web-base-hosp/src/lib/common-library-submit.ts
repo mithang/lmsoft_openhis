@@ -1,0 +1,484 @@
+/**
+ * dot-2457 review vòng 53 slice 3/3 (CommonLibrary forms
+ * A035/A041/A042/A043/A044): form gốc thư viện chung submit
+ * sang controller entity — ChargeItemForm ->
+ * SysChargeItem_SubmitForm, SysCommonChargeCategoryForm ->
+ * ChargeCategory_SubmitForm, SysCommonMedicineAdd/
+ * SysCommonStuffAdd -> SysMedicine_SubmitForm (+
+ * SysMedicine_SubmitKssForm khi isKss=1),
+ * SysMedicalOrderFrequencyForm ->
+ * SysMedicalOrderFrequency_SubmitForm, nút Đồng bộ ->
+ * CommonLibrary_Sync Type∈{yp,sfdl,hc,sfxm,yzpc}. HOSP.API
+ * handler tương ứng chỉ Ent overlay entity cũ + ApplyFlag,
+ * không Require field required của form gốc (ChargeCategory
+ * chỉ check ParentId tự tham chiếu) nên gọi thẳng /api/base
+ * bỏ qua UI tạo được bản ghi thiếu Tên/Mã/required, sửa
+ * explicit rỗng xóa giá trị cũ qua overlay, enum/cờ/số lệch
+ * dạng lọt Ent, Sync idList/Type lệch dạng lọt upstream.
+ * BFF ép đúng form gốc phía server (tiền lệ dot-2436): tạo
+ * mới bắt buộc đủ required gốc, sửa vắng mặt giữ overlay cũ,
+ * explicit rỗng/lệch dạng bị chặn, khóa keyValue/id/idField
+ * nguyên dương, enum/flag/số đúng dạng, chuỗi trim tại chỗ.
+ * Required có điều kiện không ép cứng: ssdj chỉ khi trSSDJ
+ * hiện (JS gốc toggle required) nên tùy chọn nhưng có mặt
+ * phải ∈{1,2,3,4}; kssType1 chỉ khi isKss=1 (SubmitKssForm
+ * chỉ gọi khi đó nên kssLevel1TypeId bắt buộc ở action đó,
+ * SysMedicine isKss=1 phải kèm kssId). jxmc required gốc
+ * nhưng UI Next gửi jx tùy chọn (chưa required) nên chưa ép
+ * cứng tại BFF — residual slice UI riêng, explicit lệch dạng
+ * vẫn chặn. zxzqdw/zbz gốc input text required, UI Next
+ * select 1/2/3 và 1/0: chỉ ép scalar không rỗng để không
+ * chặn bản ghi cũ ngoài option khi sửa. Hàm sửa payload đã
+ * sanitize và trả lỗi tiếng Việt hoặc null khi hợp lệ.
+ */
+
+type FieldKind =
+  | 'text'
+  | 'scalar'
+  | 'decimal'
+  | 'int'
+  | 'nonNegInt'
+  | 'posInt'
+  | 'flag'
+  | { enum: readonly string[] };
+
+interface FieldSpec {
+  name: string;
+  label: string;
+  kind: FieldKind;
+  required?: boolean;
+}
+
+const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
+const DECIMAL_RE = /^\d+(\.\d+)?$/;
+const INT_RE = /^-?\d+$/;
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function matchingKeys(
+  entity: Record<string, unknown>,
+  lowerName: string,
+): string[] {
+  return Object.keys(entity).filter((k) => k.toLowerCase() === lowerName);
+}
+
+function parseIntValue(value: unknown): number {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string' && INT_RE.test(value.trim())) {
+    return Number(value.trim());
+  }
+  return Number.NaN;
+}
+
+/** Chuẩn hóa 1 giá trị theo kind; undefined = lệch dạng. */
+function normalizeValue(kind: FieldKind, value: unknown): unknown {
+  if (kind === 'text') {
+    return typeof value === 'string' && value.trim() !== ''
+      ? value.trim()
+      : undefined;
+  }
+  if (kind === 'scalar') {
+    if (typeof value === 'string' && value.trim() !== '') return value.trim();
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return String(value);
+    }
+    return undefined;
+  }
+  if (kind === 'decimal') {
+    const n =
+      typeof value === 'number'
+        ? value
+        : typeof value === 'string' && DECIMAL_RE.test(value.trim())
+          ? Number(value.trim())
+          : Number.NaN;
+    return Number.isFinite(n) && n >= 0 ? n : undefined;
+  }
+  if (kind === 'int' || kind === 'nonNegInt' || kind === 'posInt') {
+    const n = parseIntValue(value);
+    if (!Number.isInteger(n) || n < -2147483648 || n > 2147483647) {
+      return undefined;
+    }
+    if (kind === 'posInt' && n <= 0) return undefined;
+    if (kind === 'nonNegInt' && n < 0) return undefined;
+    return n;
+  }
+  if (kind === 'flag') {
+    if (typeof value === 'boolean' || value === 1 || value === 0) return value;
+    if (
+      typeof value === 'string' &&
+      FLAG_VALUES.has(value.trim().toLowerCase())
+    ) {
+      return value.trim();
+    }
+    return undefined;
+  }
+  const s =
+    typeof value === 'string'
+      ? value.trim()
+      : typeof value === 'number' && Number.isInteger(value)
+        ? String(value)
+        : '';
+  return kind.enum.includes(s) ? s : undefined;
+}
+
+function validateEntitySubmit(
+  payload: Record<string, unknown>,
+  idField: string,
+  recordLabel: string,
+  fields: readonly FieldSpec[],
+  extraKeyNames: readonly string[] = [],
+): string | null {
+  let isEdit = false;
+  for (const keyName of ['keyValue', 'id', ...extraKeyNames]) {
+    const value = payload[keyName];
+    if (value === undefined) continue;
+    if (typeof value === 'string' && value.trim() === '') continue;
+    const key = parseIntValue(value);
+    if (!Number.isInteger(key) || key <= 0 || key > 2147483647) {
+      return `Bản ghi ${recordLabel} không hợp lệ`;
+    }
+    isEdit = true;
+  }
+
+  const entity = payload.entity;
+  const firstRequired = fields.find((f) => f.required);
+  if (!isPlainRecord(entity)) {
+    return firstRequired
+      ? `Vui lòng nhập ${firstRequired.label}`
+      : `Bản ghi ${recordLabel} không hợp lệ`;
+  }
+
+  for (const key of matchingKeys(entity, idField.toLowerCase())) {
+    const value = entity[key];
+    if (typeof value === 'string' && value.trim() === '') {
+      delete entity[key];
+      continue;
+    }
+    const id = parseIntValue(value);
+    if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+      return `Bản ghi ${recordLabel} không hợp lệ`;
+    }
+    isEdit = true;
+  }
+
+  for (const field of fields) {
+    const keys = matchingKeys(entity, field.name.toLowerCase());
+    if (keys.length === 0) {
+      if (field.required && !isEdit) return `Vui lòng nhập ${field.label}`;
+      continue;
+    }
+    for (const key of keys) {
+      const value = entity[key];
+      if (typeof value === 'string' && value.trim() === '') {
+        if (field.required) return `Vui lòng nhập ${field.label}`;
+        delete entity[key];
+        continue;
+      }
+      const normalized = normalizeValue(field.kind, value);
+      if (normalized === undefined) {
+        return field.required
+          ? `Vui lòng nhập ${field.label}`
+          : `Trường ${field.label} không hợp lệ`;
+      }
+      entity[key] = normalized;
+    }
+  }
+  return null;
+}
+
+const ZT_PX: readonly FieldSpec[] = [
+  { name: 'zt', label: 'Hiệu lực', kind: 'flag' },
+  { name: 'px', label: 'Thứ tự', kind: 'int' },
+];
+
+/** A035 ChargeItemForm -> SysChargeItem_SubmitForm. */
+export function validateSysChargeItemSubmit(
+  payload: Record<string, unknown>,
+): string | null {
+  return validateEntitySubmit(payload, 'sfxmId', 'hạng mục thu phí', [
+    { name: 'sfxmmc', label: 'Tên', kind: 'text', required: true },
+    { name: 'sfxmCode', label: 'Mã', kind: 'text', required: true },
+    { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true },
+    {
+      name: 'zfxz',
+      label: 'Tính chất tự trả',
+      kind: { enum: ['1', '4', '5', '6'] },
+      required: true,
+    },
+    {
+      name: 'jjcl',
+      label: 'Chiến lược tính giá',
+      kind: { enum: ['1', '2', '3'] },
+      required: true,
+    },
+    { name: 'dj', label: 'Đơn giá', kind: 'decimal', required: true },
+    { name: 'dw', label: 'Đơn vị', kind: 'text', required: true },
+    {
+      name: 'sfdlCode',
+      label: 'Nhóm thu phí lớn',
+      kind: 'text',
+      required: true,
+    },
+    {
+      name: 'ybbz',
+      label: 'Cờ BHYT',
+      kind: { enum: ['0', '1'] },
+      required: true,
+    },
+    {
+      name: 'mzzybz',
+      label: 'Cờ ngoại trú/nội trú',
+      kind: { enum: ['0', '1', '2'] },
+      required: true,
+    },
+    // ssdj required có điều kiện (trSSDJ hiện) — không ép cứng.
+    { name: 'ssdj', label: 'Cấp phẫu thuật', kind: { enum: ['1', '2', '3', '4'] } },
+    { name: 'ssbz', label: 'Cờ thực hiện', kind: 'flag' },
+    { name: 'tsbz', label: 'Cờ đặc biệt', kind: 'flag' },
+    { name: 'sfbz', label: 'Cờ thu phí', kind: 'flag' },
+    { name: 'cxjje', label: 'Số tiền vượt giá trần', kind: 'decimal' },
+    { name: 'zfbl', label: 'Tỷ lệ tự trả', kind: 'decimal' },
+    { name: 'duration', label: 'Thời lượng (phút)', kind: 'int' },
+    { name: 'dwjls', label: 'Số lượng đơn vị tính', kind: 'int' },
+    ...ZT_PX,
+  ]);
+}
+
+/** A041 SysCommonChargeCategoryForm -> ChargeCategory_SubmitForm. */
+export function validateChargeCategorySubmit(
+  payload: Record<string, unknown>,
+): string | null {
+  const invalid = validateEntitySubmit(payload, 'dlId', 'nhóm thu phí lớn', [
+    { name: 'dlmc', label: 'Tên', kind: 'text', required: true },
+    { name: 'dlCode', label: 'Mã', kind: 'text', required: true },
+    { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true },
+    {
+      name: 'dllb',
+      label: 'Loại nhóm lớn',
+      kind: { enum: ['1', '2', '3'] },
+      required: true,
+    },
+    {
+      name: 'fjCode',
+      label: 'Phân loại sở thuộc',
+      kind: { enum: ['1001', '1002', '1003', '1004', '1005', '1006', '1007'] },
+      required: true,
+    },
+    {
+      name: 'mzzybz',
+      label: 'Cờ ngoại trú/nội trú',
+      kind: { enum: ['0', '1', '2'] },
+      required: true,
+    },
+    { name: 'sn', label: 'Thuế suất', kind: 'decimal' },
+    ...ZT_PX,
+  ]);
+  if (invalid) return invalid;
+  // ParentId tùy chọn: 0 = gốc (TreeRow gốc coi 0 là không cha).
+  const entity = payload.entity as Record<string, unknown>;
+  for (const key of matchingKeys(entity, 'parentid')) {
+    const value = entity[key];
+    if (typeof value === 'string' && value.trim() === '') {
+      delete entity[key];
+      continue;
+    }
+    const parentId = parseIntValue(value);
+    if (!Number.isInteger(parentId) || parentId < 0 || parentId > 2147483647) {
+      return 'Trường Nhóm lớn cấp trên không hợp lệ';
+    }
+    entity[key] = parentId;
+  }
+  return null;
+}
+
+/** A044 SysMedicalOrderFrequencyForm -> SubmitForm (yzpcId/keyValue). */
+export function validateSysMedicalOrderFrequencySubmit(
+  payload: Record<string, unknown>,
+): string | null {
+  return validateEntitySubmit(
+    payload,
+    'yzpcId',
+    'tần suất y lệnh',
+    [
+      { name: 'yzpcmc', label: 'Tên tần suất', kind: 'text', required: true },
+      { name: 'yzpcmcsm', label: 'Mô tả tên', kind: 'text', required: true },
+      { name: 'yzpcCode', label: 'Mã', kind: 'text', required: true },
+      { name: 'zxcs', label: 'Số lần thực hiện', kind: 'nonNegInt', required: true },
+      { name: 'zxzq', label: 'Chu kỳ thực hiện', kind: 'nonNegInt', required: true },
+      {
+        name: 'zxzqdw',
+        label: 'Đơn vị thời gian chu kỳ',
+        kind: 'scalar',
+        required: true,
+      },
+      { name: 'zbz', label: 'Cờ tuần', kind: 'scalar', required: true },
+      { name: 'zxsj', label: 'Thời gian thực hiện', kind: 'text', required: true },
+      ...ZT_PX,
+    ],
+    ['yzpcId'],
+  );
+}
+
+/** A042/A043 SysCommonMedicineAdd/SysCommonStuffAdd -> SubmitForm. */
+export function validateSysMedicineSubmit(
+  payload: Record<string, unknown>,
+): string | null {
+  const invalid = validateEntitySubmit(payload, 'ypId', 'thuốc/vật tư', [
+    { name: 'ypmc', label: 'Tên thuốc', kind: 'text', required: true },
+    { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true },
+    { name: 'dlCode', label: 'Nhóm lớn', kind: 'text', required: true },
+    { name: 'ypCode', label: 'Mã thuốc', kind: 'text', required: true },
+    { name: 'ypgg', label: 'Quy cách', kind: 'text', required: true },
+    { name: 'jldw', label: 'Đơn vị liều', kind: 'text', required: true },
+    { name: 'jl', label: 'Hệ số chuyển đổi liều', kind: 'decimal', required: true },
+    { name: 'ybbz', label: 'Cờ BHYT', kind: { enum: ['0', '1'] }, required: true },
+    {
+      name: 'zfxz',
+      label: 'Tính chất tự trả',
+      kind: { enum: ['1', '4', '5', '6'] },
+      required: true,
+    },
+    { name: 'lsj', label: 'Giá bán', kind: 'decimal', required: true },
+    { name: 'zycldw', label: 'Đơn vị nội trú', kind: 'text', required: true },
+    { name: 'mzcldw', label: 'Đơn vị ngoại trú', kind: 'text', required: true },
+    { name: 'bzdw', label: 'Đơn vị đóng gói', kind: 'text', required: true },
+    {
+      name: 'jzlx',
+      label: 'Loại ghi sổ khu bệnh',
+      kind: { enum: ['1', '2'] },
+      required: true,
+    },
+    {
+      name: 'jybz',
+      label: 'Cờ thuốc cơ bản',
+      kind: { enum: ['1', '2', '3', '4'] },
+      required: true,
+    },
+    // jx/jxmc: xem residual ở đầu file — có mặt phải đúng dạng.
+    { name: 'jx', label: 'Dạng bào chế', kind: 'text' },
+    { name: 'jxmc', label: 'Dạng bào chế', kind: 'text' },
+    { name: 'isKss', label: 'Kháng sinh', kind: { enum: ['0', '1'] } },
+    { name: 'pfj', label: 'Giá bán buôn', kind: 'decimal' },
+    { name: 'mrjl', label: 'Liều dùng mặc định', kind: 'decimal' },
+    { name: 'zycls', label: 'Số lượng lẻ nội trú', kind: 'decimal' },
+    { name: 'mzcls', label: 'Số lượng lẻ ngoại trú', kind: 'decimal' },
+    { name: 'bzs', label: 'Hệ số chuyển đổi kho thuốc', kind: 'decimal' },
+    { name: 'dcxl', label: 'Giới hạn một lần', kind: 'decimal' },
+    { name: 'mbxl', label: 'Giới hạn bệnh mạn tính', kind: 'decimal' },
+    { name: 'cxjje', label: 'Giá trần BHYT', kind: 'decimal' },
+    { name: 'zfbl', label: 'Tỷ lệ tự trả', kind: 'decimal' },
+    ...ZT_PX,
+  ]);
+  if (invalid) return invalid;
+
+  const entity = payload.entity as Record<string, unknown>;
+  const isKssKey = matchingKeys(entity, 'iskss')[0];
+  const isKss = isKssKey ? String(entity[isKssKey]) : '';
+  const kssIdKeys = matchingKeys(entity, 'kssid');
+  // kssId='' là giá trị UI gửi khi isKss=0 (xóa liên kết kháng
+  // sinh như postData gốc) nên giữ nguyên; có giá trị phải là
+  // Id nguyên dương từ SubmitKssForm.
+  let hasKssId = false;
+  for (const key of kssIdKeys) {
+    const value = entity[key];
+    if (typeof value === 'string' && value.trim() === '') continue;
+    const id = parseIntValue(value);
+    if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+      return 'Trường Kháng sinh không hợp lệ';
+    }
+    entity[key] = String(id);
+    hasKssId = true;
+  }
+  if (isKss === '1' && !hasKssId) {
+    // Sửa vắng mặt kssId giữ overlay cũ; tạo mới/explicit rỗng
+    // mà isKss=1 là thiếu phân loại kháng sinh cấp 1 gốc.
+    const isEdit =
+      payload.keyValue !== undefined || matchingKeys(entity, 'ypid').length > 0;
+    if (kssIdKeys.length > 0 || !isEdit) {
+      return 'Vui lòng nhập Phân loại kháng sinh cấp 1';
+    }
+  }
+  return null;
+}
+
+/**
+ * SysMedicine_SubmitKssForm: chỉ gọi khi isKss=1 (SaveKss gốc)
+ * nên kssLevel1TypeId (kssType1) bắt buộc khi tạo mới.
+ */
+export function validateSysMedicineKssSubmit(
+  payload: Record<string, unknown>,
+): string | null {
+  const invalid = validateEntitySubmit(payload, 'Id', 'kháng sinh', [
+    {
+      name: 'kssLevel1TypeId',
+      label: 'Phân loại kháng sinh cấp 1',
+      kind: 'posInt',
+      required: true,
+    },
+    { name: 'kssLevel2TypeId', label: 'Phân loại kháng sinh cấp 2', kind: 'posInt' },
+    { name: 'qxjb', label: 'Cấp quyền kháng sinh', kind: { enum: ['0', '1', '2'] } },
+    { name: 'kp', label: 'Bình rỗng', kind: { enum: ['0', '1'] } },
+    { name: 'jlfwBegin', label: 'Liều một lần từ', kind: 'decimal' },
+    { name: 'jlfwEnd', label: 'Liều một lần đến', kind: 'decimal' },
+    { name: 'pcfwBegin', label: 'Phạm vi tần suất từ', kind: 'decimal' },
+    { name: 'pcfwEnd', label: 'Phạm vi tần suất đến', kind: 'decimal' },
+    { name: 'DDDnum', label: 'Giá trị DDD', kind: 'decimal' },
+    { name: 'xj', label: 'Hiệu giá (mg)', kind: 'decimal' },
+    { name: 'DDDdw', label: 'Đơn vị DDD', kind: 'text' },
+    { name: 'kssjldw', label: 'Đơn vị liều kháng sinh (g)', kind: 'text' },
+  ]);
+  if (invalid) return invalid;
+  const entity = payload.entity as Record<string, unknown>;
+  const num = (name: string): number | undefined => {
+    const key = matchingKeys(entity, name)[0];
+    return key && typeof entity[key] === 'number'
+      ? (entity[key] as number)
+      : undefined;
+  };
+  const pairs: [string, string, string][] = [
+    ['jlfwbegin', 'jlfwend', 'Liều kháng sinh một lần, liều tối thiểu không được lớn hơn liều tối đa!'],
+    ['pcfwbegin', 'pcfwend', 'Phạm vi tần suất kháng sinh, giá trị tối thiểu không được lớn hơn giá trị tối đa!'],
+  ];
+  for (const [begin, end, message] of pairs) {
+    const a = num(begin);
+    const b = num(end);
+    if (a !== undefined && b !== undefined && a > b) return message;
+  }
+  return null;
+}
+
+const SYNC_TYPES = new Set(['yp', 'sfdl', 'hc', 'sfxm', 'yzpc']);
+
+/** CommonLibrary_Sync: Type + idList 1..500 nguyên dương, không trùng. */
+export function validateCommonLibrarySync(
+  payload: Record<string, unknown>,
+): string | null {
+  const typeKey = matchingKeys(payload, 'type')[0];
+  const type =
+    typeKey && typeof payload[typeKey] === 'string'
+      ? (payload[typeKey] as string).trim()
+      : '';
+  if (!SYNC_TYPES.has(type)) return 'Loại đồng bộ thư viện chung không hợp lệ';
+  payload[typeKey] = type;
+
+  const idList = payload.idList;
+  if (!Array.isArray(idList) || idList.length === 0) {
+    return 'Vui lòng chọn mục cần đồng bộ';
+  }
+  if (idList.length > 500) return 'Mỗi lần chỉ đồng bộ tối đa 500 mục.';
+  const seen = new Set<number>();
+  const normalized: number[] = [];
+  for (const raw of idList) {
+    const id = parseIntValue(raw);
+    if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+      return 'Danh sách mục đồng bộ không hợp lệ';
+    }
+    if (seen.has(id)) return 'Danh sách mục đồng bộ bị trùng lặp';
+    seen.add(id);
+    normalized.push(id);
+  }
+  payload.idList = normalized;
+  return null;
+}

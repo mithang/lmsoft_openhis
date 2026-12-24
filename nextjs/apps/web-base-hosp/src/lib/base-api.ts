@@ -1913,7 +1913,34 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // dot-2456 (review 53, A074): lưới danh mục BHYT trả
   // Paged(List<G_yb_mluCommon_Info>) — spec VO typed ở trên.
   GzybBaseInfo_CatalogueData: GzybCatalogueRowSchema,
+  // dot-2457 (review 53, CommonLibrary A035/A041/A042/A043/
+  // A044): lưới thư viện chung + trang danh mục cùng entity
+  // còn record lỏng — spec gốc: CommonLibrary_GetGridJson
+  // Paged(List<SysMedicineVO>) (CommonLibraryDmnService SQL
+  // xt_yp_base/xt_ypsx_base, cột không select giữ default
+  // null/0, Newtonsoft phát đủ property như form 'row'
+  // dot-2369), ChargeCategory_GetTreeGridJson TreeRow(entity
+  // xt_sfdl(_base)) mảng trần, SysChargeItem_GetGridJson
+  // Paged(List<SysChargeItemVO : SysChargeItemEntity>),
+  // SysMedicalOrderFrequency_GetGridJson
+  // List<SysMedicalOrderFrequencyEntity> mảng trần — cùng
+  // spec entity/VO form 'row' đã typed, passthrough field
+  // cây/VO phụ (level/sfdlMc/isSynch...).
+  CommonLibrary_GetGridJson: SysMedicineFormSchema,
+  ChargeCategory_GetTreeGridJson: ChargeCategoryFormSchema,
+  SysChargeItem_GetGridJson: SysChargeItemFormSchema,
+  SysMedicalOrderFrequency_GetGridJson: SysMedicalOrderFrequencyFormSchema,
 };
+
+// dot-2457 (review 53): CommonLibrary_GetPcSelectJson trả
+// List<{id=yzpcCode, text=yzpcmc}> (GetOrderFrequencyList org
+// session) — hai cột string nullable, passthrough field lạ.
+export const CommonLibraryPcSelectRowSchema = z
+  .object({
+    id: nullableStr,
+    text: nullableStr,
+  })
+  .passthrough();
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
   string,
@@ -1944,6 +1971,9 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // bệnh trả List<Getcz> mảng trần — spec WardHeadRow typed ở
   // trên (gh/Name/zc).
   Ward_Selectzccx: WardHeadRowSchema,
+  // dot-2457 (review 53): select tần suất mặc định mrpc của
+  // form thuốc/vật tư thư viện chung — spec {id,text} ở trên.
+  CommonLibrary_GetPcSelectJson: CommonLibraryPcSelectRowSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(
