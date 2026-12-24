@@ -20,6 +20,7 @@ import { validatePersonalPasswordValue } from './personal-password';
 import { validatePharmacyDepartmentSubmit } from './pharmacy-department';
 import { validatePharmacyWindowSubmit } from './pharmacy-window';
 import { validateRehabChargeClassificationSubmit } from './rehab-charge-classification';
+import { validateRehabChargeItemSubmit } from './rehab-charge-item';
 import { validateRoleSubmit } from './role-submit';
 import {
   validateStaffRelationSubmit,
@@ -324,6 +325,21 @@ async function dispatch(
     // lạ thành 0 lặng lẽ. Ép required + px/zt phía server.
     if (action === 'RehabChargeClassification_SubmitForm') {
       const invalid = validateRehabChargeClassificationSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2463 (review 55 slice 3, RehabChargeItem A174/A178):
+    // form gốc bắt buộc Tên/Mã/Mã đầu chữ/Phương thức tính phí
+    // 1-2/Phân loại nhưng API không Require — gọi thẳng /api/base
+    // tạo kf_sfxm mồ côi/xóa tên mã phân loại cũ/enum lạ/zt lạ
+    // thành 0 lặng lẽ. Ép required + enum + px/zt phía server.
+    if (action === 'RehabChargeItem_SubmitForm') {
+      const invalid = validateRehabChargeItemSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
