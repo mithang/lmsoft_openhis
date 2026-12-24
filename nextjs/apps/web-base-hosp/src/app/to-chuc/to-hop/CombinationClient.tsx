@@ -8,6 +8,7 @@ import {
   combinationSystemParams,
   combinationYbKeywordFromRow,
   combinationYbParams,
+  combinationZfxzLabel,
   type CombinationColumn,
   type CombinationTab,
 } from './combination-config';
@@ -18,11 +19,17 @@ import {
  * lưới hệ thống phân trang + lưới BHYT (tối đa 200 dòng như service gốc
  * top 200), chọn dòng hệ thống tự tra BHYT như btn_selectrow gốc.
  * Không nút đối mã/lưu: ghi đối chiếu BHYT giữ chặn, cần quyết định riêng.
+ * dot-2477 (review 60): nhãn zfxz đúng formatter gốc thay số thô;
+ * pageSize đúng rowNum từng view (10/20/20/16); lưới BHYT không tự
+ * tải top-200 không lọc khi mở tab (gốc gridJSMXList rỗng tới khi
+ * chọn dòng/tìm BHYT — tránh hiện BHYT không liên quan + lỗi 502
+ * trước thao tác); tìm hệ thống xóa lọc/lưới BHYT như btn_search
+ * gốc; chọn dòng xóa cả ô doanh nghiệp (gốc xóa txt_scqy, Next cũ
+ * chỉ xóa pzwh nên lọc cũ quay lại ở lần tìm BHYT kế tiếp).
  */
 
 type Row = Record<string, unknown>;
 
-const PAGE_SIZE = 20;
 const inputCls =
   'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
 const btnCls =
@@ -95,7 +102,9 @@ function Grid({
             >
               {columns.map((c) => (
                 <td key={c.name} className="whitespace-nowrap px-3 py-2 text-slate-800">
-                  {formatCellValue(row[c.name], c.name)}
+                  {c.name === 'zfxz'
+                    ? combinationZfxzLabel(row[c.name])
+                    : formatCellValue(row[c.name], c.name)}
                 </td>
               ))}
             </tr>
@@ -133,7 +142,8 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
   const [ypmc, setYpmc] = useState('');
   const [dataSource, setDataSource] = useState('1');
   const [ybRows, setYbRows] = useState<Row[]>([]);
-  const [ybLoading, setYbLoading] = useState(Boolean(tab.ybAction));
+  const [ybLoading, setYbLoading] = useState(false);
+  const [ybSearched, setYbSearched] = useState(false);
   const [ybError, setYbError] = useState('');
   const sysSeq = useRef(0);
   const ybSeq = useRef(0);
@@ -146,7 +156,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
       try {
         const data = await bffGet(
           tab.systemAction,
-          combinationSystemParams(tab, { keyword: kw, type: tp, page, rows: PAGE_SIZE }),
+          combinationSystemParams(tab, { keyword: kw, type: tp, page, rows: tab.pageSize }),
         );
         if (seq !== sysSeq.current) return;
         const norm = normalizeRows(data);
@@ -169,6 +179,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
     async (filters: { gjybdm: string; pzwh: string; ypmc: string; dataSource: string }) => {
       if (!tab.ybAction) return;
       const seq = ++ybSeq.current;
+      setYbSearched(true);
       setYbLoading(true);
       setYbError('');
       try {
@@ -188,10 +199,30 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
 
   useEffect(() => {
     void loadSystem(1, '', tab.defaultType);
-    void loadYb({ gjybdm: '', pzwh: '', ypmc: '', dataSource: '1' });
-  }, [loadSystem, loadYb, tab.defaultType]);
+  }, [loadSystem, tab.defaultType]);
 
-  const totalPages = Math.max(1, Math.ceil(sysTotal / PAGE_SIZE));
+  // btn_search gốc: xóa lọc BHYT + lưới BHYT trước khi tải hệ thống
+  // (phân trang prev/next không xóa, đúng pager gốc).
+  const searchSystem = useCallback(
+    (kw: string, tp: string) => {
+      if (tab.clearYbOnSystemSearch) {
+        setGjybdm('');
+        if (tab.clearYbOnSystemSearch === 'all') {
+          setPzwh('');
+          setYpmc('');
+        }
+        ybSeq.current += 1;
+        setYbRows([]);
+        setYbError('');
+        setYbLoading(false);
+        setYbSearched(false);
+      }
+      void loadSystem(1, kw, tp);
+    },
+    [loadSystem, tab.clearYbOnSystemSearch],
+  );
+
+  const totalPages = Math.max(1, Math.ceil(sysTotal / tab.pageSize));
   const ybFilters = tab.ybFilters ?? [];
 
   return (
@@ -210,7 +241,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                   checked={type === o.value}
                   onChange={() => {
                     setType(o.value);
-                    void loadSystem(1, keyword, o.value);
+                    searchSystem(keyword, o.value);
                   }}
                 />
                 {o.label}
@@ -228,11 +259,11 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
               placeholder={tab.keywordHint}
               onChange={(e) => setKeyword(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') void loadSystem(1, keyword, type);
+                if (e.key === 'Enter') searchSystem(keyword, type);
               }}
             />
           </div>
-          <button type="button" className={btnCls} onClick={() => void loadSystem(1, keyword, type)}>
+          <button type="button" className={btnCls} onClick={() => searchSystem(keyword, type)}>
             Tìm kiếm
           </button>
         </div>
@@ -248,6 +279,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                   const kw = combinationYbKeywordFromRow(tab, row);
                   setGjybdm(kw);
                   setPzwh('');
+                  setYpmc('');
                   void loadYb({ gjybdm: kw, pzwh: '', ypmc: '', dataSource });
                 }
               : undefined
@@ -357,11 +389,17 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
             rows={ybRows}
             loading={ybLoading}
             error={ybError}
-            emptyText="Không có dữ liệu BHYT"
+            emptyText={
+              ybSearched
+                ? 'Không có dữ liệu BHYT'
+                : 'Chọn một dòng hệ thống hoặc bấm Tìm kiếm để tra cứu BHYT'
+            }
           />
           <p className="text-sm text-slate-600">
-            {ybRows.length} dòng BHYT (tối đa 200 dòng như hệ thống gốc). Chỉ đọc để đối
-            chiếu — lưu đối mã BHYT chưa mở ở cổng mới.
+            {ybSearched
+              ? `${ybRows.length} dòng BHYT (tối đa 200 dòng như hệ thống gốc). `
+              : ''}
+            Chỉ đọc để đối chiếu — lưu đối mã BHYT chưa mở ở cổng mới.
           </p>
         </section>
       )}
