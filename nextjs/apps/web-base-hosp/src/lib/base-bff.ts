@@ -135,6 +135,7 @@ import {
   validateSysMedicalOrderFrequencySubmit,
   validateSysMedicineEmpowermentSubmit,
   validateSysMedicineKssSubmit,
+  validateSysMedicineRead,
   validateSysMedicineSubmit,
 } from './common-library-submit';
 
@@ -1531,6 +1532,27 @@ async function dispatch(
       action === 'SysChargeItem_GetFormJson'
     ) {
       const invalid = validateSysChargeItemRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2507 (review70 slice1, A042/A043): đọc lưới/form
+    // thuốc + thư viện chung chưa validator — keyword alias
+    // xung đột, zt/zxyfl lạ lưới rỗng giả, dlCode/zxyfl ghi
+    // đè lặng lẽ, object ép chuỗi, page/rows rác ép thầm,
+    // GetFormJson thiếu khóa null giả. Ép fail-closed chỉ giữ
+    // tham số gốc từng action.
+    if (
+      action === 'SysMedicine_GetGridJson' ||
+      action === 'SysMedicine_GetFormJson' ||
+      action === 'CommonLibrary_GetGridJson' ||
+      action === 'CommonLibrary_GetFormJson'
+    ) {
+      const invalid = validateSysMedicineRead(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
