@@ -4,8 +4,11 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppAlert } from '@his-next/ui-web';
 import { AppButton } from '@his-next/ui-web';
+import { resolveAdoptTarget, resolveSsoLoginUrl } from '@/lib/login-target';
 
-const SSO_URL = process.env.NEXT_PUBLIC_SSO_URL ?? 'http://127.0.0.1:5208';
+// dot-2475 (A096): URL SSO fail-closed (chỉ http/https, không userinfo;
+// sai/thiếu -> 127.0.0.1:5208) thay vì ghép chuỗi thô từ env.
+const SSO_LOGIN_URL = resolveSsoLoginUrl(process.env.NEXT_PUBLIC_SSO_URL);
 
 /**
  * Form đăng nhập Base HOSP — pattern trang login SaaS admin chuẩn (Okta/Azure AD):
@@ -45,7 +48,9 @@ export function LoginForm() {
         setError(typeof json.error === 'string' && json.error.trim() ? json.error.trim() : 'Đăng nhập thất bại');
         return;
       }
-      router.push(searchParams.get('next') ?? '/');
+      // dot-2475: đích next qua cùng luật IsLocalUrl như sso-adopt
+      // (trước đây push thẳng -> open-redirect qua ?next=//evil).
+      router.push(resolveAdoptTarget(searchParams.get('next')));
       router.refresh();
     } catch {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
@@ -102,7 +107,7 @@ export function LoginForm() {
           <p className="text-sm text-slate-600">Hoặc đăng nhập ở cổng đăng nhập chung:</p>
           <div className="mt-3 flex flex-col gap-2">
             <a
-              href={`${SSO_URL}/Login/Index`}
+              href={SSO_LOGIN_URL}
               target="_blank"
               rel="noreferrer"
               className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
