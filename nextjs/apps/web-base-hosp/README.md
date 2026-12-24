@@ -46,6 +46,11 @@ có thể mất sau reboot → cài lại `pnpm@9.15.4`.
 - **Deferred từ LOOP-1000** (ghi đúng trạng thái, không tự sửa logic .NET):
   K10-03 lưới tổ chức 0 dòng (chờ quyết BA/PM), K10-06 thiếu `xt_sffl` (vendor DDL).
 
+## Cấu hình
+
+Ma trận đối chiếu tên key `appsettings.json` của HOSP.Web với env Next
+(X-32, chỉ tên key, secret chỉ env): [`docs/config-matrix.md`](docs/config-matrix.md).
+
 ## Test
 
 ```bash
