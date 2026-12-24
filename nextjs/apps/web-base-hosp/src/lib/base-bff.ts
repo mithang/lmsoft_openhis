@@ -93,6 +93,7 @@ import {
 import { validateSysTCMSyndromeRead } from './sys-tcm-syndrome-read';
 import { validateSysTCMSyndromeSubmit } from './sys-tcm-syndrome-submit';
 import { validateSysWardRoomSubmit } from './sys-ward-room-submit';
+import { validateSysWardBedRead } from './sys-ward-bed-read';
 import { validateSysWardBedSubmit } from './sys-ward-bed-submit';
 import { validateWardSubmit } from './ward-submit';
 import { validateSysGlobalConfigSubmit } from './sys-global-config-submit';
@@ -1165,6 +1166,26 @@ async function dispatch(
         );
       }
     }
+    // dot-2506 (review 69 slice 3, SysWardBed A328/A332): đọc
+    // lưới/form/select khu chưa validator — keyword alias lệch
+    // ưu tiên lặng lẽ, page/rows rác ép thầm, GetFormJson thiếu
+    // khóa trả giường đầu tiên của org như bản ghi thật, orgId/
+    // field lạ lên upstream. Ép keyword/khóa/page/rows
+    // fail-closed, chỉ giữ tham số gốc (org phiên).
+    if (
+      action === 'SysWardBed_GetGridJson' ||
+      action === 'SysWardBed_GetFormJson' ||
+      action === 'SysWardBed_GetWardBindSelect'
+    ) {
+      const invalid = validateSysWardBedRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     // dot-2461 (review 55, SysWardBed A328/A332): form gốc bắt
     // buộc Mã khu bệnh + Phòng bệnh + Mã + Tên + Loại giường
     // bệnh (1/2/3) + Cấp giường bệnh nhưng API không Require
@@ -1173,6 +1194,8 @@ async function dispatch(
     // xóa cũ, phí/jcbz/px/zt/sfzy lạ lọt Ent/ApplyFlag,
     // cwId<=0 lệch nhánh tạo/sửa. Ép required + cwlx/phí/
     // jcbz/px/zt/sfzy/khóa phía server.
+    // dot-2506: thêm cắt audit/identity client khai + alias
+    // nhất quán + chặn field lạ Ent bỏ lặng + nhãn Mã/Tên gốc.
     if (action === 'SysWardBed_SubmitForm') {
       const invalid = validateSysWardBedSubmit(payload);
       if (invalid) {

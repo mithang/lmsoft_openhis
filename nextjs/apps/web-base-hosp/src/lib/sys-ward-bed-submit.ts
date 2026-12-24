@@ -11,13 +11,12 @@
  * (cwdj dict BedGrade), Hiệu lực zt checkbox mặc định tích;
  * khối jcbz Cờ thêm giường + 4 phí cwf/djyyjsf/bszlf/yymjkqjhf
  * nằm trong comment Razor @*...*@ của form gốc (không render,
- * không bắt buộc gốc; UI Next dot-2420 đang hiện + required —
- * residual riêng, validator chỉ kiểm dạng khi có mặt, rỗng =
- * vắng mặt để không chặn đường gốc). Index tìm Mã/Tên, Tạo
- * mới/Sửa (không Xóa), cột Mã/Tên/Khu bệnh (bqmc)/Phòng bệnh
- * (bfNo)/Loại giường bệnh/Hiệu lực/audit. Controller gốc chỉ
- * ép jcbz/zt "true"->"1" còn lại "0" lặng lẽ, không kiểm
- * required. HOSP.API SysWardBed_SubmitForm
+ * không bắt buộc gốc; dot-2506 đã bỏ khỏi UI Next, validator chỉ
+ * kiểm dạng khi có mặt, rỗng = vắng mặt để không chặn đường
+ * gốc). Index tìm Mã/Tên, Tạo mới/Sửa (không Xóa), cột Mã/Tên/
+ * Khu bệnh (bqmc)/Phòng bệnh (bfNo)/Loại giường bệnh/Hiệu lực/
+ * audit. Controller gốc chỉ ép jcbz/zt "true"->"1" còn lại "0"
+ * lặng lẽ, không kiểm required. HOSP.API SysWardBed_SubmitForm
  * (BaseController.Settlement.cs) KeyInt(cwId,keyValue) + Ent
  * overlay entity cũ khi sửa + ApplyFlag jcbz (mặc định "0")/zt
  * + ForceIdentity (OrganizeId từ envelope phiên; sanitize BFF
@@ -46,15 +45,30 @@
  * PInt gốc), entity.cwId nếu có phải khớp khóa sửa và không
  * được có khi tạo mới (UI sửa gửi cwId = editingId qua entity
  * form). Khóa entity khác hoa/thường vẫn nhận như Ent/
- * Newtonsoft, chuỗi trim tại chỗ. Hàm sửa payload đã sanitize
- * và trả lỗi tiếng Việt hoặc null khi hợp lệ.
+ * Newtonsoft, chuỗi trim tại chỗ.
+ * dot-2506 review vòng 69 slice 3 (A328): audit/identity client
+ * khai còn lọt — sanitize chỉ cắt OrganizeId/CreatorCode/
+ * LastModifierCode, CreateTime/LastModifyTime trong entity vẫn
+ * lên upstream (tạo mới LastModifyTime giả lọt Insert vì
+ * EntityBase.Create() chỉ đóng CreatorCode/CreateTime/zt="1",
+ * sửa repo khôi phục CreatorCode/CreateTime + Modify() đóng
+ * LastModifierCode/LastModifyTime nhưng không nên tin client);
+ * field lạ (VO bqmc/bfNo, AllowEdit...) Ent bỏ qua lặng lẽ;
+ * alias entity trùng khác hoa/thường lệch giá trị Ent overlay/
+ * Newtonsoft last-wins mơ hồ, entity/Entity trùng cấp cao nhất
+ * backend bind case-insensitive cũng mơ hồ; nhãn lỗi Mã/Tên
+ * giường bệnh lệch Form gốc Mã/Tên. Nay cắt audit + OrganizeId
+ * mọi hoa/thường, alias nhất quán gộp khóa chuẩn (lệch = 400),
+ * field ngoài whitelist entity gốc = 400, nhãn lỗi đúng gốc.
+ * Hàm sửa payload đã sanitize và trả lỗi tiếng Việt hoặc null
+ * khi hợp lệ.
  */
 const REQUIRED_FIELDS = [
-  { name: 'bqcode', label: 'Mã khu bệnh' },
-  { name: 'bfcode', label: 'Phòng bệnh' },
-  { name: 'cwcode', label: 'Mã giường bệnh' },
-  { name: 'cwmc', label: 'Tên giường bệnh' },
-  { name: 'cwdj', label: 'Cấp giường bệnh' },
+  { name: 'bqcode', canonical: 'bqCode', label: 'Mã khu bệnh' },
+  { name: 'bfcode', canonical: 'bfCode', label: 'Phòng bệnh' },
+  { name: 'cwcode', canonical: 'cwCode', label: 'Mã' },
+  { name: 'cwmc', canonical: 'cwmc', label: 'Tên' },
+  { name: 'cwdj', canonical: 'cwdj', label: 'Cấp giường bệnh' },
 ] as const;
 
 const FEE_FIELDS = [
@@ -71,6 +85,33 @@ const FLAG_FIELDS = [
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
 const BED_TYPES = new Set(['1', '2', '3']);
+
+const CUT_FIELDS = new Set([
+  'organizeid',
+  'toporganizeid',
+  'creatorcode',
+  'createtime',
+  'lastmodifiercode',
+  'lastmodifytime',
+]);
+
+const ALLOWED_FIELDS = new Set([
+  'cwid',
+  'cwcode',
+  'cwmc',
+  'bqcode',
+  'bfcode',
+  'cwlx',
+  'cwdj',
+  'jcbz',
+  'cwf',
+  'djyyjsf',
+  'bszlf',
+  'yymjkqjhf',
+  'zt',
+  'sfzy',
+  'px',
+]);
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
@@ -94,6 +135,37 @@ function positiveInt(value: unknown): number | null {
   return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : null;
 }
 
+/**
+ * Gộp alias trùng khác hoa/thường của một field về khóa chuẩn:
+ * giá trị đã chuẩn hóa phải nhất quán, lệch = mơ hồ (Ent/
+ * Newtonsoft last-wins) trả false. absent = mọi alias vắng/
+ * rỗng-chuỗi (phí/cờ/px) nên không đặt khóa chuẩn.
+ */
+function mergeAliases(
+  entity: Record<string, unknown>,
+  lowerName: string,
+  canonical: string,
+  normalize: (
+    value: unknown,
+  ) => { comparable: string; output: unknown } | 'absent' | null,
+): boolean {
+  const keys = matchingKeys(entity, lowerName);
+  if (keys.length === 0) return true;
+  let merged: { comparable: string; output: unknown } | null = null;
+  for (const key of keys) {
+    const normalized = normalize(entity[key]);
+    if (normalized === null) return false;
+    if (normalized === 'absent') continue;
+    if (merged !== null && merged.comparable !== normalized.comparable) {
+      return false;
+    }
+    if (merged === null) merged = normalized;
+  }
+  for (const key of keys) delete entity[key];
+  if (merged !== null) entity[canonical] = merged.output;
+  return true;
+}
+
 export function validateSysWardBedSubmit(
   payload: Record<string, unknown>,
 ): string | null {
@@ -115,117 +187,171 @@ export function validateSysWardBedSubmit(
   }
   const isEdit = editKey !== null;
 
-  const entity = payload.entity;
+  // entity/Entity trùng cấp cao nhất: backend bind property
+  // case-insensitive last-wins mơ hồ — chỉ nhận đúng một khóa,
+  // chuẩn hóa về 'entity'.
+  const entityKeys = matchingKeys(payload, 'entity');
+  if (entityKeys.length > 1) {
+    return 'Bản ghi giường bệnh không hợp lệ';
+  }
+  const entity =
+    entityKeys.length === 1 ? payload[entityKeys[0]] : undefined;
   if (!isPlainRecord(entity)) {
     return 'Vui lòng nhập Mã khu bệnh';
   }
+  if (entityKeys[0] !== 'entity') {
+    delete payload[entityKeys[0]];
+    payload.entity = entity;
+  }
 
-  for (const key of matchingKeys(entity, 'cwid')) {
-    const parsed = positiveInt(entity[key]);
-    if (parsed === null || !isEdit || parsed !== editKey) {
-      return 'Bản ghi giường bệnh không hợp lệ';
+  for (const key of Object.keys(entity)) {
+    const lower = key.toLowerCase();
+    if (CUT_FIELDS.has(lower)) {
+      delete entity[key];
+    } else if (!ALLOWED_FIELDS.has(lower)) {
+      return 'Trường dữ liệu giường bệnh không hợp lệ';
     }
-    entity[key] = parsed;
+  }
+
+  const cwIdKeys = matchingKeys(entity, 'cwid');
+  if (
+    !mergeAliases(entity, 'cwid', 'cwId', (value) => {
+      const parsed = positiveInt(value);
+      return parsed === null
+        ? null
+        : { comparable: String(parsed), output: parsed };
+    })
+  ) {
+    return 'Bản ghi giường bệnh không hợp lệ';
+  }
+  if (cwIdKeys.length > 0 && (!isEdit || entity.cwId !== editKey)) {
+    return 'Bản ghi giường bệnh không hợp lệ';
   }
 
   for (const field of REQUIRED_FIELDS) {
-    const keys = matchingKeys(entity, field.name);
-    if (keys.length === 0) {
+    const present = matchingKeys(entity, field.name).length > 0;
+    if (!present) {
       if (!isEdit) return `Vui lòng nhập ${field.label}`;
       continue;
     }
-    for (const key of keys) {
-      const value = entity[key];
-      if (typeof value !== 'string' || value.trim() === '') {
-        return `Vui lòng nhập ${field.label}`;
-      }
-      entity[key] = value.trim();
+    if (
+      !mergeAliases(entity, field.name, field.canonical, (value) =>
+        typeof value === 'string' && value.trim() !== ''
+          ? { comparable: value.trim(), output: value.trim() }
+          : null,
+      )
+    ) {
+      return `Vui lòng nhập ${field.label}`;
     }
   }
 
-  const bedTypeKeys = matchingKeys(entity, 'cwlx');
-  if (bedTypeKeys.length === 0) {
-    if (!isEdit) return 'Vui lòng chọn Loại giường bệnh';
+  const bedTypePresent = matchingKeys(entity, 'cwlx').length > 0;
+  if (!bedTypePresent && !isEdit) {
+    return 'Vui lòng chọn Loại giường bệnh';
   }
-  for (const key of bedTypeKeys) {
-    const value = entity[key];
-    if (typeof value !== 'string' || !BED_TYPES.has(value.trim())) {
-      return 'Vui lòng chọn Loại giường bệnh';
-    }
-    entity[key] = value.trim();
+  if (
+    !mergeAliases(entity, 'cwlx', 'cwlx', (value) =>
+      typeof value === 'string' && BED_TYPES.has(value.trim())
+        ? { comparable: value.trim(), output: value.trim() }
+        : null,
+    )
+  ) {
+    return 'Vui lòng chọn Loại giường bệnh';
   }
 
   for (const field of FEE_FIELDS) {
-    for (const key of matchingKeys(entity, field.name)) {
-      const value = entity[key];
-      if (typeof value === 'string' && value.trim() === '') {
-        delete entity[key];
-        continue;
-      }
-      const fee =
-        typeof value === 'number'
-          ? value
-          : typeof value === 'string' &&
-              /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.trim())
-            ? Number(value.trim())
-            : Number.NaN;
-      if (!Number.isFinite(fee)) {
-        return `Trường ${field.label} phải là số`;
-      }
-      entity[key] = String(fee);
+    if (
+      !mergeAliases(entity, field.name, field.name, (value) => {
+        if (typeof value === 'string' && value.trim() === '') {
+          return 'absent';
+        }
+        const fee =
+          typeof value === 'number'
+            ? value
+            : typeof value === 'string' &&
+                /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.trim())
+              ? Number(value.trim())
+              : Number.NaN;
+        return Number.isFinite(fee)
+          ? { comparable: String(fee), output: String(fee) }
+          : null;
+      })
+    ) {
+      return `Trường ${field.label} phải là số`;
     }
   }
 
   for (const field of FLAG_FIELDS) {
-    for (const key of matchingKeys(entity, field.name)) {
-      const value = entity[key];
+    if (
+      !mergeAliases(entity, field.name, field.name, (value) => {
+        if (typeof value === 'string' && value.trim() === '') {
+          return 'absent';
+        }
+        const valid =
+          typeof value === 'boolean' ||
+          value === 1 ||
+          value === 0 ||
+          (typeof value === 'string' &&
+            FLAG_VALUES.has(value.trim().toLowerCase()));
+        if (!valid) return null;
+        const on =
+          value === true ||
+          value === 1 ||
+          (typeof value === 'string' &&
+            ['1', 'true', 'on'].includes(value.trim().toLowerCase()));
+        return {
+          comparable: on ? '1' : '0',
+          output: typeof value === 'string' ? value.trim() : value,
+        };
+      })
+    ) {
+      return `Trạng thái ${field.label} không hợp lệ`;
+    }
+  }
+
+  if (
+    !mergeAliases(entity, 'sfzy', 'sfzy', (value) => {
       if (typeof value === 'string' && value.trim() === '') {
-        delete entity[key];
-        continue;
+        return 'absent';
       }
       const valid =
         typeof value === 'boolean' ||
         value === 1 ||
         value === 0 ||
         (typeof value === 'string' &&
-          FLAG_VALUES.has(value.trim().toLowerCase()));
-      if (!valid) return `Trạng thái ${field.label} không hợp lệ`;
-      if (typeof value === 'string') entity[key] = value.trim();
-    }
+          ['true', 'false', '1', '0'].includes(value.trim().toLowerCase()));
+      if (!valid) return null;
+      const on =
+        value === true ||
+        value === 1 ||
+        (typeof value === 'string' &&
+          ['true', '1'].includes(value.trim().toLowerCase()));
+      return {
+        comparable: on ? '1' : '0',
+        output: typeof value === 'string' ? value.trim() : value,
+      };
+    })
+  ) {
+    return 'Trạng thái chiếm giường không hợp lệ';
   }
 
-  for (const key of matchingKeys(entity, 'sfzy')) {
-    const value = entity[key];
-    if (typeof value === 'string' && value.trim() === '') {
-      delete entity[key];
-      continue;
-    }
-    const valid =
-      typeof value === 'boolean' ||
-      value === 1 ||
-      value === 0 ||
-      (typeof value === 'string' &&
-        ['true', 'false', '1', '0'].includes(value.trim().toLowerCase()));
-    if (!valid) return 'Trạng thái chiếm giường không hợp lệ';
-    if (typeof value === 'string') entity[key] = value.trim();
-  }
-
-  for (const key of matchingKeys(entity, 'px')) {
-    const value = entity[key];
-    if (typeof value === 'string' && value.trim() === '') {
-      delete entity[key];
-      continue;
-    }
-    const px =
-      typeof value === 'number'
-        ? value
-        : typeof value === 'string' && /^-?\d+$/.test(value.trim())
-          ? Number(value.trim())
-          : Number.NaN;
-    if (!Number.isInteger(px) || px < -2147483648 || px > 2147483647) {
-      return 'Trường Thứ tự phải là số nguyên';
-    }
-    entity[key] = px;
+  if (
+    !mergeAliases(entity, 'px', 'px', (value) => {
+      if (typeof value === 'string' && value.trim() === '') {
+        return 'absent';
+      }
+      const px =
+        typeof value === 'number'
+          ? value
+          : typeof value === 'string' && /^-?\d+$/.test(value.trim())
+            ? Number(value.trim())
+            : Number.NaN;
+      return Number.isInteger(px) && px >= -2147483648 && px <= 2147483647
+        ? { comparable: String(px), output: px }
+        : null;
+    })
+  ) {
+    return 'Trường Thứ tự phải là số nguyên';
   }
 
   return null;
