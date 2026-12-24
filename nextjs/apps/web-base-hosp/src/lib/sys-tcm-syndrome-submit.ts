@@ -35,6 +35,18 @@
  * editingId). Khóa entity khác hoa/thường vẫn nhận như Ent/
  * Newtonsoft, chuỗi trim tại chỗ. Hàm sửa payload đã sanitize
  * và trả lỗi tiếng Việt hoặc null khi hợp lệ.
+ * dot-2502 (review 68 slice 2): audit client khai còn lọt —
+ * sanitize chỉ cắt CreatorCode/LastModifierCode/OrganizeId,
+ * CreateTime/LastModifyTime trong entity vẫn lên upstream
+ * (tạo mới LastModifyTime giả lọt Insert vì EntityBase.
+ * Create() chỉ đóng CreateTime/zt, sửa Modify() đóng
+ * LastModifyTime nhưng không nên tin client); alias entity
+ * trùng khác hoa/thường lệch giá trị Ent overlay/Newtonsoft
+ * last-wins mơ hồ, entity/Entity trùng cấp cao nhất backend
+ * bind case-insensitive cũng mơ hồ; field lạ (AllowEdit...)
+ * Ent bỏ qua lặng lẽ như đã ghi. Nay cắt audit + OrganizeId
+ * mọi hoa/thường, alias nhất quán gộp khóa chuẩn (lệch =
+ * 400), field ngoài whitelist entity gốc = 400.
  */
 const REQUIRED_FIELDS = [
   { name: 'zhmc', label: 'Tên' },
@@ -66,6 +78,55 @@ function positiveInt(value: unknown): number | null {
   return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : null;
 }
 
+const CUT_FIELDS = new Set([
+  'organizeid',
+  'creatorcode',
+  'createtime',
+  'lastmodifiercode',
+  'lastmodifytime',
+]);
+
+const ALLOWED_FIELDS = new Set([
+  'zhid',
+  'zhmc',
+  'zhcode',
+  'py',
+  'wb',
+  'px',
+  'zt',
+]);
+
+/**
+ * Gộp alias trùng khác hoa/thường của một field về khóa chuẩn:
+ * giá trị đã chuẩn hóa phải nhất quán, lệch = mơ hồ (Ent/
+ * Newtonsoft last-wins) trả false. absent = mọi alias vắng/
+ * rỗng-chuỗi (px/zt) nên không đặt khóa chuẩn.
+ */
+function mergeAliases(
+  entity: Record<string, unknown>,
+  lowerName: string,
+  canonical: string,
+  normalize: (
+    value: unknown,
+  ) => { comparable: string; output: unknown } | 'absent' | null,
+): boolean {
+  const keys = matchingKeys(entity, lowerName);
+  if (keys.length === 0) return true;
+  let merged: { comparable: string; output: unknown } | null = null;
+  for (const key of keys) {
+    const normalized = normalize(entity[key]);
+    if (normalized === null) return false;
+    if (normalized === 'absent') continue;
+    if (merged !== null && merged.comparable !== normalized.comparable) {
+      return false;
+    }
+    if (merged === null) merged = normalized;
+  }
+  for (const key of keys) delete entity[key];
+  if (merged !== null) entity[canonical] = merged.output;
+  return true;
+}
+
 export function validateSysTCMSyndromeSubmit(
   payload: Record<string, unknown>,
 ): string | null {
@@ -87,74 +148,114 @@ export function validateSysTCMSyndromeSubmit(
   }
   const isEdit = editKey !== null;
 
-  const entity = payload.entity;
+  // entity/Entity trùng cấp cao nhất: backend bind property
+  // case-insensitive last-wins mơ hồ — chỉ nhận đúng một khóa,
+  // chuẩn hóa về 'entity'.
+  const entityKeys = matchingKeys(payload, 'entity');
+  if (entityKeys.length > 1) {
+    return 'Bản ghi chứng hậu Đông y không hợp lệ';
+  }
+  const entity =
+    entityKeys.length === 1 ? payload[entityKeys[0]] : undefined;
   if (!isPlainRecord(entity)) {
     return 'Vui lòng nhập Tên';
   }
+  if (entityKeys[0] !== 'entity') {
+    delete payload[entityKeys[0]];
+    payload.entity = entity;
+  }
 
-  for (const key of matchingKeys(entity, 'zhid')) {
-    const parsed = positiveInt(entity[key]);
-    if (parsed === null || !isEdit || parsed !== editKey) {
-      return 'Bản ghi chứng hậu Đông y không hợp lệ';
+  for (const key of Object.keys(entity)) {
+    const lower = key.toLowerCase();
+    if (CUT_FIELDS.has(lower)) {
+      delete entity[key];
+    } else if (!ALLOWED_FIELDS.has(lower)) {
+      return 'Trường dữ liệu chứng hậu Đông y không hợp lệ';
     }
-    entity[key] = parsed;
+  }
+
+  const zhIdKeys = matchingKeys(entity, 'zhid');
+  if (
+    !mergeAliases(entity, 'zhid', 'zhId', (value) => {
+      const parsed = positiveInt(value);
+      return parsed === null
+        ? null
+        : { comparable: String(parsed), output: parsed };
+    })
+  ) {
+    return 'Bản ghi chứng hậu Đông y không hợp lệ';
+  }
+  if (zhIdKeys.length > 0 && (!isEdit || entity.zhId !== editKey)) {
+    return 'Bản ghi chứng hậu Đông y không hợp lệ';
   }
 
   for (const field of REQUIRED_FIELDS) {
-    const keys = matchingKeys(entity, field.name);
-    if (keys.length === 0) {
+    const present = matchingKeys(entity, field.name).length > 0;
+    if (!present) {
       if (!isEdit) return `Vui lòng nhập ${field.label}`;
       continue;
     }
-    for (const key of keys) {
-      const value = entity[key];
-      if (typeof value !== 'string' || value.trim() === '') {
-        return `Vui lòng nhập ${field.label}`;
-      }
-      entity[key] = value.trim();
+    const canonical = field.name === 'zhcode' ? 'zhCode' : field.name;
+    if (
+      !mergeAliases(entity, field.name, canonical, (value) =>
+        typeof value === 'string' && value.trim() !== ''
+          ? { comparable: value.trim(), output: value.trim() }
+          : null,
+      )
+    ) {
+      return `Vui lòng nhập ${field.label}`;
     }
   }
 
-  for (const key of matchingKeys(entity, 'wb')) {
-    const value = entity[key];
-    if (typeof value !== 'string') {
-      return 'Trường Mã Wubi không hợp lệ';
-    }
-    entity[key] = value.trim();
+  if (
+    !mergeAliases(entity, 'wb', 'wb', (value) =>
+      typeof value === 'string'
+        ? { comparable: value.trim(), output: value.trim() }
+        : null,
+    )
+  ) {
+    return 'Trường Mã Wubi không hợp lệ';
   }
 
-  for (const key of matchingKeys(entity, 'px')) {
-    const value = entity[key];
-    if (typeof value === 'string' && value.trim() === '') {
-      delete entity[key];
-      continue;
-    }
-    const px =
-      typeof value === 'number'
-        ? value
-        : typeof value === 'string' && /^-?\d+$/.test(value.trim())
-          ? Number(value.trim())
-          : Number.NaN;
-    if (!Number.isInteger(px) || px < -2147483648 || px > 2147483647) {
-      return 'Trường Thứ tự phải là số nguyên';
-    }
-    entity[key] = px;
+  if (
+    !mergeAliases(entity, 'px', 'px', (value) => {
+      if (typeof value === 'string' && value.trim() === '') return 'absent';
+      const px =
+        typeof value === 'number'
+          ? value
+          : typeof value === 'string' && /^-?\d+$/.test(value.trim())
+            ? Number(value.trim())
+            : Number.NaN;
+      return Number.isInteger(px) && px >= -2147483648 && px <= 2147483647
+        ? { comparable: String(px), output: px }
+        : null;
+    })
+  ) {
+    return 'Trường Thứ tự phải là số nguyên';
   }
 
-  for (const key of matchingKeys(entity, 'zt')) {
-    const value = entity[key];
-    if (typeof value === 'string' && value.trim() === '') {
-      delete entity[key];
-      continue;
-    }
-    const valid =
-      typeof value === 'boolean' ||
-      value === 1 ||
-      value === 0 ||
-      (typeof value === 'string' &&
-        FLAG_VALUES.has(value.trim().toLowerCase()));
-    if (!valid) return 'Trạng thái Hiệu lực không hợp lệ';
-    if (typeof value === 'string') entity[key] = value.trim();
+  if (
+    !mergeAliases(entity, 'zt', 'zt', (value) => {
+      if (typeof value === 'string' && value.trim() === '') return 'absent';
+      const valid =
+        typeof value === 'boolean' ||
+        value === 1 ||
+        value === 0 ||
+        (typeof value === 'string' &&
+          FLAG_VALUES.has(value.trim().toLowerCase()));
+      if (!valid) return null;
+      const on =
+        value === true ||
+        value === 1 ||
+        (typeof value === 'string' &&
+          ['1', 'true', 'on'].includes(value.trim().toLowerCase()));
+      return {
+        comparable: on ? '1' : '0',
+        output: typeof value === 'string' ? value.trim() : value,
+      };
+    })
+  ) {
+    return 'Trạng thái Hiệu lực không hợp lệ';
   }
 
   return null;

@@ -86,6 +86,7 @@ import {
   validateDosageTreeRead,
   validateDosageUsageSubmit,
 } from './dosage-tree';
+import { validateSysTCMSyndromeRead } from './sys-tcm-syndrome-read';
 import { validateSysTCMSyndromeSubmit } from './sys-tcm-syndrome-submit';
 import { validateSysWardRoomSubmit } from './sys-ward-room-submit';
 import { validateSysWardBedSubmit } from './sys-ward-bed-submit';
@@ -1073,12 +1074,33 @@ async function dispatch(
         );
       }
     }
+    // dot-2502 (review 68 slice 2, SysTCMSyndrome A490/A491):
+    // đọc chưa validator — keyword alias lệch ưu tiên lặng lẽ,
+    // page/rows rác ép thầm, GetFormJson thiếu/lệch khóa row
+    // null giả, field lạ lên upstream; lưới rỗng 0 dòng thật
+    // qua nguyên trạng. Ép keyword/khóa/page/rows fail-closed,
+    // chỉ giữ tham số gốc.
+    if (
+      action === 'SysTCMSyndrome_GetGridJson' ||
+      action === 'SysTCMSyndrome_GetFormJson'
+    ) {
+      const invalid = validateSysTCMSyndromeRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     // dot-2451 (review 51, SysTCMSyndrome A490/A491): form gốc
     // bắt buộc Tên + Mã + Mã đầu chữ nhưng API không Require
     // (repo chỉ chặn trùng zhCode) — gọi thẳng /api/base tạo
     // xt_zyzh tên/mã/mã đầu chữ null, sửa explicit rỗng xóa cũ,
     // wb/px/zt lạ lọt Ent/ApplyFlag, keyValue<=0 lệch nhánh
     // tạo/sửa. Ép required + wb/px/zt/khóa phía server.
+    // dot-2502: thêm cắt audit-date/OrganizeId client khai +
+    // khóa alias entity nhất quán + chặn field lạ Ent bỏ lặng.
     if (action === 'SysTCMSyndrome_SubmitForm') {
       const invalid = validateSysTCMSyndromeSubmit(payload);
       if (invalid) {
