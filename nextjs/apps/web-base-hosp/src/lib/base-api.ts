@@ -627,6 +627,17 @@ export const SysTCMSyndromeFormSchema = z
   })
   .passthrough();
 
+// dot-2502 (review 68 slice 2, A490): lưới GetGridJson lọc SQL
+// OrganizeId='*' hoặc org phiên nên OrganizeId dòng lưới không
+// null/rỗng, zhId identity dương — chặt đúng runtime; form
+// FindEntity không lọc org giữ OrganizeId nullable ở trên.
+// Legacy zhmc/zhCode/py/wb/zt/px/audit-code null vẫn qua
+// (không chặt hơn runtime thật), passthrough field lạ.
+export const SysTCMSyndromeGridRowSchema = SysTCMSyndromeFormSchema.extend({
+  zhId: entityInt.positive(),
+  OrganizeId: nonBlankStr,
+});
+
 export const SysGlobalConfigFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -2467,10 +2478,11 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   ItemsData_GetGridJson: ItemsDataGridRowSchema,
   // dot-2451 (review 51, A490): lưới chứng hậu Đông y trả Paged
   // (List<SysTCMSyndromeEntity>, lọc OrganizeId='*' hoặc org
-  // phiên, tìm zhCode/zhmc/py) — cùng spec entity form 'row'
-  // đã typed dot-2365, AllowEdit không phải property entity
-  // (formatter gốc suy từ OrganizeId) nên passthrough.
-  SysTCMSyndrome_GetGridJson: SysTCMSyndromeFormSchema,
+  // phiên, tìm zhCode/zhmc/py), AllowEdit không phải property
+  // entity (formatter gốc suy từ OrganizeId) nên passthrough.
+  // dot-2502: spec lưới riêng OrganizeId không trắng + zhId
+  // identity dương đúng lọc SQL/runtime, form row giữ nullable.
+  SysTCMSyndrome_GetGridJson: SysTCMSyndromeGridRowSchema,
   // dot-2452 (review 52, A494): lưới phòng bệnh trả
   // Paged(List<SysWardRoomVO>, lọc OrganizeId phiên, tìm
   // bfCode/bfNo/bqCode) — spec VO typed ở trên.

@@ -108,9 +108,11 @@ describe('dot-1803 BaseHosp AllowEdit Cho phep sua 3 luoi', () => {
     const tcm = page('du-lieu-co-ban/chung-hau-dong-y');
     expect(tcm).toContain(field);
     expect(count(tcm, "name: 'AllowEdit'")).toBe(1);
+    // dot-2502 (review 68): px form hideInTable trước zt + px
+    // cột hideInForm cuối lưới đúng Index/Form gốc (dot-2495).
     expect(names(tcm)).toEqual([
       'zhmc', 'zhCode', 'py', 'wb', 'AllowEdit', 'px', 'zt',
-      'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime',
+      'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px',
     ]);
   });
 

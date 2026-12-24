@@ -9,13 +9,20 @@ export const dynamic = 'force-dynamic';
  * ← BaseController trên HOSP.API (bọc controller gốc .NET Base), thay stub
  * MasterDataPage/BlockedPanel cũ. Không nút giả: action backend không phủ
  * thì không hiện (xem note trên trang nếu có).
+ * dot-2502 (review 68 slice 2, A490/A491): cột lưới đúng Index gốc
+ * Tên/Mã/Mã đầu chữ/Mã Wubi/Cho phép sửa/Hiệu lực/audit/Thứ tự px
+ * cuối; px khai 2 lần — form (hideInTable) trước zt đúng Form gốc,
+ * cột (hideInForm) cuối lưới (tiền lệ dot-2495). DB demo xt_zyzh
+ * 0 dòng là thật: description giải thích lưới trống, không fake
+ * dữ liệu mẫu; bản ghi dùng chung OrganizeId='*' Cho phép sửa tắt
+ * và Sửa bị chặn như btn_edit gốc (editGateAllowEdit).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chứng hậu Đông y</h1>
-      <BaseCrudClient config={{ title: "Chứng hậu Đông y", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Chứng hậu Đông y: danh mục chứng hậu dùng trong khám Đông y. Dữ liệu thật qua API gốc — đọc/ghi đúng thao tác gốc.", listAction: 'SysTCMSyndrome_GetGridJson', idField: 'zhId', fields: [{ name: 'zhmc', label: 'Tên' , required: true}, { name: 'zhCode', label: 'Mã' , required: true}, { name: 'py', label: 'Mã đầu chữ' , required: true}, { name: 'wb', label: 'Mã Wubi' }, { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysTCMSyndrome_GetFormJson', submitAction: 'SysTCMSyndrome_SubmitForm', editGateAllowEdit: true }} />
+      <BaseCrudClient config={{ title: "Chứng hậu Đông y", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Chứng hậu Đông y: danh mục chứng hậu dùng trong khám Đông y, dữ liệu thật qua API gốc. Lưới trống nghĩa là chưa có chứng hậu nào cho tổ chức của phiên đăng nhập hoặc từ khóa không khớp — bấm Thêm mới để tạo chứng hậu đầu tiên, không có dữ liệu mẫu. Bản ghi dùng chung (Cho phép sửa tắt) chỉ xem, không sửa được như bản gốc.", listAction: 'SysTCMSyndrome_GetGridJson', idField: 'zhId', fields: [{ name: 'zhmc', label: 'Tên' , required: true}, { name: 'zhCode', label: 'Mã' , required: true}, { name: 'py', label: 'Mã đầu chữ' , required: true}, { name: 'wb', label: 'Mã Wubi' }, { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'SysTCMSyndrome_GetFormJson', submitAction: 'SysTCMSyndrome_SubmitForm', editGateAllowEdit: true }} />
     </Shell>
   );
 }

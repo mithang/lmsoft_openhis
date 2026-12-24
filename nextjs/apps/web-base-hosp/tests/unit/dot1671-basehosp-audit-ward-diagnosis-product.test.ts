@@ -90,8 +90,19 @@ describe('dot-1671 cot audit Ward/chan-doan/san-pham BaseHosp', () => {
       const fieldNames = [...src.slice(fieldsAt, fieldsEnd).matchAll(/\{ name: '([^']+)'/g)].map(
         (m) => m[1],
       );
-      expect(fieldNames.slice(-names.length)).toEqual(names);
-      expect(new Set(fieldNames).size).toBe(fieldNames.length);
+      // dot-2502 (review 68): px cột cuối lưới sau audit đúng
+      // Index gốc (SysTCMSyndrome/SysWardRoom) + px form
+      // hideInTable trước zt (dot-2495) nên px có thể đứng sau
+      // audit và trùng 2 lần có chủ đích; audit vẫn đúng 1 lần
+      // và là các cột cuối trước px (nếu có).
+      const tail = fieldNames[fieldNames.length - 1] === 'px'
+        ? fieldNames.slice(-(names.length + 1), -1)
+        : fieldNames.slice(-names.length);
+      expect(tail).toEqual(names);
+      const dupes = fieldNames.filter(
+        (n, i) => fieldNames.indexOf(n) !== i,
+      );
+      expect(dupes.every((n) => n === 'px')).toBe(true);
     }
     const crkfsPage = page('du-lieu-co-ban/phuong-thuc-nhap-xuat');
     expect(crkfsPage).not.toContain('CreatorCode');
