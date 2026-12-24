@@ -322,6 +322,17 @@ export function validateStaffRelationSubmit(
  * A222 chỉ MsEmail nguyên văn (alias email/đệm trắng/trùng case
  * mâu thuẫn chặn), vắng mặt/rỗng giữ hợp đồng valid 0. Upload
  * ảnh/chữ ký A208 vẫn BLOCKED, không mở tại đây.
+ * dot-2521 (review74 A211 wiring UI): orgId gốc là
+ * data.OrganizeId của nhân viên, có thể là cơ sở con của cơ sở
+ * phiên (lưới gốc lọc đúng OrganizeId DDL đã chọn) — chặn cứng
+ * orgId khác phiên khiến ảnh nhân viên cơ sở con không đọc
+ * được. Nay orgId cơ sở khác chỉ qua khi kèm marker
+ * scopeOrganizeId khớp đúng orgId: marker giữ lại cho dispatch
+ * validate thuộc cây con của cơ sở phiên rồi mới đổi envelope
+ * (ORG_SCOPE_READ_ACTIONS, tiền lệ Staff_GetGridJson dot-2412),
+ * orgId vẫn bỏ khỏi upstream. Scope thiếu/lệch orgId, orgId
+ * rỗng, trùng case mâu thuẫn đều chặn — không scope lặng,
+ * không đọc lặng cơ sở phiên.
  */
 function agreeingStringParam(
   payload: Record<string, unknown>,
@@ -351,14 +362,29 @@ export function validateStaffCheckRead(
       return 'Vui lòng chọn nhân viên';
     }
     const orgId = agreeingStringParam(payload, 'orgid');
-    if ('error' in orgId) {
+    const scope = agreeingStringParam(payload, 'scopeorganizeid');
+    if ('error' in orgId || 'error' in scope) {
       return 'Ảnh chữ ký chỉ đọc được trong cơ sở của phiên đăng nhập';
     }
-    if (orgId.value !== null && orgId.value.trim() !== sessionOrganizeId) {
+    const org = orgId.value?.trim() ?? null;
+    const scopeOrg = scope.value?.trim() ?? null;
+    if (
+      (orgId.value !== null && !org) ||
+      (scope.value !== null && !scopeOrg) ||
+      // Marker scope phải khớp orgId gốc: scope thiếu orgId hay
+      // lệch orgId là đổi cơ sở lặng, chặn.
+      (scopeOrg !== null && scopeOrg !== org) ||
+      // orgId cơ sở khác phiên chỉ qua kèm scope khớp để
+      // dispatch kiểm cây con; thiếu scope chặn như dot-2490.
+      (org !== null && org !== sessionOrganizeId && scopeOrg !== org)
+    ) {
       return 'Ảnh chữ ký chỉ đọc được trong cơ sở của phiên đăng nhập';
     }
     for (const key of Object.keys(payload)) delete payload[key];
     payload.keyValue = keyValue.value.trim();
+    if (scopeOrg !== null && scopeOrg !== sessionOrganizeId) {
+      payload.scopeOrganizeId = scopeOrg;
+    }
     return null;
   }
 
