@@ -37,6 +37,7 @@ import { validateSysMedicineFormulationSubmit } from './sys-medicine-formulation
 import { validateSysMedicineUnitSubmit } from './sys-medicine-unit';
 import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
 import { validateSysTCMSyndromeSubmit } from './sys-tcm-syndrome-submit';
+import { validateSysWardRoomSubmit } from './sys-ward-room-submit';
 import {
   validateSysNationSubmit,
   validateSysNationalitySubmit,
@@ -611,6 +612,22 @@ async function dispatch(
     // tạo/sửa. Ép required + wb/px/zt/khóa phía server.
     if (action === 'SysTCMSyndrome_SubmitForm') {
       const invalid = validateSysTCMSyndromeSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2452 (review 52, SysWardRoom A494/A495): form gốc
+    // bắt buộc Khu bệnh + Số phòng + Mã phòng nhưng API không
+    // Require (repo chỉ chặn trùng bfCode) — gọi thẳng /api/base
+    // tạo xt_bf khu/số/mã null, sửa explicit rỗng xóa cũ,
+    // ksCode/bz/px/zt lạ lọt Ent/ApplyFlag, keyValue<=0 lệch
+    // nhánh tạo/sửa. Ép required + ksCode/bz/px/zt/khóa server.
+    if (action === 'SysWardRoom_SubmitForm') {
+      const invalid = validateSysWardRoomSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,

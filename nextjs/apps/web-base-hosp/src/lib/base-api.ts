@@ -544,6 +544,65 @@ export const SysWardRoomFormSchema = z
   })
   .passthrough();
 
+// dot-2452 (review 52, A494/A495): lưới phòng bệnh trả
+// Paged(List<SysWardRoomVO>) — entity form 'row' dot-2366 +
+// bqmc/ksmc LEFT JOIN xt_bq/Sys_Department (null thật khi mã
+// khu/khoa không khớp) nên typed cả hai, passthrough field lạ.
+// Select Khu bệnh (SysWardBed_GetWardBindSelect: Node(bqCode,
+// bqmc, bqCode, "0") từ SelectWardList zt="1") + Khoa
+// (Department_GetTreeSelectJson: Node(Code, Name, Code,
+// parentCode) hoặc Node(Id, Name, Id, ParentId)) — id/value
+// cùng mã nên ép khớp; id giữ nullable bảo thủ (bqCode/Code
+// entity string có thể null trong DB cũ, không suy non-blank),
+// record lỏng cũ cho {}/{checkstate:"0"} qua như options thật
+// rồi UI lặng lẽ bỏ dòng thành select rỗng giả.
+export const SysWardRoomGridRowSchema = SysWardRoomFormSchema.extend({
+  bqmc: nullableStr,
+  ksmc: nullableStr,
+});
+
+export const WardBindSelectNodeSchema = z
+  .object({
+    id: nullableStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.boolean(),
+    showcheck: z.boolean(),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.boolean(),
+    img: nullableStr,
+    Ex1: nullableStr,
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough()
+  .refine((row) => row.id === row.value, {
+    message: 'nút chọn khu bệnh lệch id/value',
+  });
+
+export const DepartmentTreeSelectNodeSchema = z
+  .object({
+    id: nullableStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: nullableStr,
+    isexpand: z.boolean(),
+    complete: z.boolean(),
+    showcheck: z.boolean(),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.boolean(),
+    img: nullableStr,
+    Ex1: nullableStr,
+    Code: nullableStr,
+    Ex3: nullableStr,
+  })
+  .passthrough()
+  .refine((row) => row.id === row.value, {
+    message: 'nút chọn khoa lệch id/value',
+  });
+
 export const SysWardBedFormSchema = z
   .object({
     cwId: entityInt,
@@ -1649,6 +1708,10 @@ const BASE_TYPED_PAGED_ROW_SCHEMAS: Record<
   // đã typed dot-2365, AllowEdit không phải property entity
   // (formatter gốc suy từ OrganizeId) nên passthrough.
   SysTCMSyndrome_GetGridJson: SysTCMSyndromeFormSchema,
+  // dot-2452 (review 52, A494): lưới phòng bệnh trả
+  // Paged(List<SysWardRoomVO>, lọc OrganizeId phiên, tìm
+  // bfCode/bfNo/bqCode) — spec VO typed ở trên.
+  SysWardRoom_GetGridJson: SysWardRoomGridRowSchema,
 };
 
 const BASE_TYPED_ROWS_SCHEMAS: Record<
@@ -1672,6 +1735,10 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // Node typed ở trên.
   ItemsType_GetTreeSelectJson: ItemsTypeTreeNodeSchema,
   ItemsType_GetTreeJson: ItemsTypeTreeJsonNodeSchema,
+  // dot-2452 (review 52, A495): select Khu bệnh/Khoa của form
+  // phòng bệnh trả Node mảng trần — spec Node typed ở trên.
+  SysWardBed_GetWardBindSelect: WardBindSelectNodeSchema,
+  Department_GetTreeSelectJson: DepartmentTreeSelectNodeSchema,
 };
 
 export const BASE_TYPED_PAGED_ROW_ACTIONS: readonly string[] = Object.freeze(
