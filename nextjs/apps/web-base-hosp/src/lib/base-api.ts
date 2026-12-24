@@ -280,6 +280,34 @@ export const SysMedicineUsageFormSchema = intPkDictSchema('yfId', 'yfCode', 'yfm
 export const SysMedicineFormulationFormSchema = intPkDictSchema('jxId', 'jxCode', 'jxmc', [
   'py',
 ]);
+
+// dot-2489 (review 64 slice 1, A297 CorrelationUsage): cây cách
+// dùng liên quan trả List<Node> mảng trần (HOSP.API
+// SysMedicineFormulation_GetDosageTree: Node(yfId.ToString(),
+// yfmc, yfCode, null, checkstate = số lần yfCode trong csv liên
+// hệ, chỉ cách dùng zt="1") — id chuỗi số không trắng, text/value
+// string|null (cột yfmc/yfCode), parentId null, isexpand/complete/
+// showcheck true, hasChildren false, img/Ex1/Code/Ex3 null (Node
+// mặc định). Record lỏng cũ cho [{}]/{checkstate:"0"} qua BFF như
+// cây thật, chỉ parser client chặn; nay typed fail-closed theo
+// action, passthrough field lạ, [] thật giữ nguyên.
+export const SysMedicineFormulationDosageTreeNodeSchema = z
+  .object({
+    id: nonBlankStr,
+    text: nullableStr,
+    value: nullableStr,
+    parentId: z.null(),
+    isexpand: z.literal(true),
+    complete: z.literal(true),
+    showcheck: z.literal(true),
+    checkstate: z.number().int().min(0).max(2147483647),
+    hasChildren: z.literal(false),
+    img: z.null(),
+    Ex1: z.null(),
+    Code: z.null(),
+    Ex3: z.null(),
+  })
+  .passthrough();
 export const SysMedicineUnitFormSchema = intPkDictSchema('ypdwId', 'ypdwCode', 'ypdwmc', []);
 export const SysMedicineClassificationFormSchema = intPkDictSchema(
   'ypflId',
@@ -2659,6 +2687,10 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // select * xt_ypdw zt='1', tìm ypdwmc) — cùng spec entity
   // form 'row' đã typed.
   SysMedicineUnit_GetListSelectJson: SysMedicineUnitFormSchema,
+  // dot-2489 (review 64 slice 1, A297): cây cách dùng liên quan
+  // List<Node> mảng trần — spec Node typed ở trên.
+  SysMedicineFormulation_GetDosageTree:
+    SysMedicineFormulationDosageTreeNodeSchema,
   // dot-2484 (review62 slice2, A348/A344): cây chọn người dùng
   // trả List<Node> mảng trần — spec Node typed ở trên.
   User_GetSysUserSelectorTree: UserSelectorTreeNodeSchema,

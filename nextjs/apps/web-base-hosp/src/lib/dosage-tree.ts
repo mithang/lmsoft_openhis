@@ -9,6 +9,16 @@
  * theo jxCode rồi insert 1 dòng csv; csv rỗng = xóa hết).
  * Parser fail-closed: dòng hỏng/trùng id/trùng mã -> ném để panel
  * không mở lưu trên cây thiếu (lưu cây thiếu = xóa liên hệ thật).
+ *
+ * dot-2489 review vòng 64 slice 1 (A297 CorrelationUsage): BFF
+ * fail-closed phía server — GetDosageTree thiếu/lệch jxCode chặn
+ * 400 thay vì cây không tích giả (API P(jxCode) rỗng -> không
+ * khớp liên hệ nào); SubmitUsage thiếu yfCode tường minh chặn
+ * thay vì PList rỗng xóa hết liên hệ lặng lẽ (UI luôn gửi yfCode,
+ * '' tường minh = xóa hết có confirm), mã trùng/phần tử rác/
+ * yfCode-yfCodeList lệch nhau chặn, chuẩn hóa payload về đúng
+ * {jxCode, yfCode: csv} trước upstream. Khóa quét mọi hoa/thường
+ * như ExtraToken/P gốc.
  */
 
 export interface DosageOption {
@@ -73,4 +83,86 @@ export function dosageUsageCsv(options: DosageOption[], selected: string[]): str
     .map((o) => o.value)
     .filter((v) => chosen.has(v))
     .join(',');
+}
+
+function matchingKeys(
+  payload: Record<string, unknown>,
+  lowerName: string,
+): string[] {
+  return Object.keys(payload).filter((k) => k.toLowerCase() === lowerName);
+}
+
+/** jxCode mọi case: chuỗi không trắng duy nhất, chuẩn hóa tại chỗ. */
+function jxCodeOf(payload: Record<string, unknown>): string | null {
+  let found: string | null = null;
+  for (const key of matchingKeys(payload, 'jxcode')) {
+    const value = payload[key];
+    if (typeof value !== 'string' || value.trim() === '') return null;
+    const code = value.trim();
+    if (found !== null && found !== code) return null;
+    found = code;
+    if (key !== 'jxCode') delete payload[key];
+  }
+  if (found !== null) payload.jxCode = found;
+  return found;
+}
+
+export function validateDosageTreeRead(
+  payload: Record<string, unknown>,
+): string | null {
+  if (jxCodeOf(payload) === null) {
+    return 'Vui lòng chọn dạng bào chế có mã dạng bào chế';
+  }
+  return null;
+}
+
+/** Một nguồn yfCode/yfCodeList -> danh sách mã; null = lệch dạng. */
+function usageCodesOf(value: unknown): string[] | null {
+  const parts =
+    typeof value === 'string'
+      ? value.trim() === ''
+        ? []
+        : value.split(',')
+      : Array.isArray(value)
+        ? value
+        : null;
+  if (parts === null) return null;
+  const codes: string[] = [];
+  for (const part of parts) {
+    if (typeof part !== 'string') return null;
+    const code = part.trim();
+    if (!code || code.includes(',')) return null;
+    if (codes.includes(code)) return null;
+    codes.push(code);
+  }
+  return codes;
+}
+
+export function validateDosageUsageSubmit(
+  payload: Record<string, unknown>,
+): string | null {
+  if (jxCodeOf(payload) === null) {
+    return 'Vui lòng chọn dạng bào chế có mã dạng bào chế';
+  }
+  let found: string[] | null = null;
+  for (const keyName of ['yfcode', 'yfcodelist'] as const) {
+    for (const key of matchingKeys(payload, keyName)) {
+      const codes = usageCodesOf(payload[key]);
+      if (codes === null) return 'Danh sách cách dùng liên quan không hợp lệ';
+      if (
+        found !== null &&
+        (found.length !== codes.length ||
+          found.some((code, i) => code !== codes[i]))
+      ) {
+        return 'Danh sách cách dùng liên quan không hợp lệ';
+      }
+      found = codes;
+      if (key !== 'yfCode') delete payload[key];
+    }
+  }
+  if (found === null) {
+    return 'Danh sách cách dùng liên quan không hợp lệ';
+  }
+  payload.yfCode = found.join(',');
+  return null;
 }
