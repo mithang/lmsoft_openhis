@@ -10,6 +10,10 @@ import {
 import { validateDepartmentSubmit } from './department-submit';
 import { validateDutySubmit } from './duty-submit';
 import { validateItemsTypeSubmit } from './items-type-submit';
+import {
+  validateItemsDataRead,
+  validateItemsDataSubmit,
+} from './items-data-submit';
 import { validateProductCrkfsSubmit } from './product-crkfs-submit';
 import { validateProductTypeSubmit } from './product-type-submit';
 import { validateProductUnitSubmit } from './product-unit-submit';
@@ -714,6 +718,40 @@ async function dispatch(
     // Description/px/zt/khóa phía server.
     if (action === 'ItemsType_SubmitForm') {
       const invalid = validateItemsTypeSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2470 (review 58, ItemsData A386/A387): form gốc bắt
+    // buộc Tên + Mã, ItemId ép từ nút cây loại đã chọn nhưng
+    // API không Require (repo chỉ chặn trùng Code trong
+    // ItemId) — gọi thẳng /api/base tạo Sys_ItemsDetail
+    // tên/mã/loại null, sửa explicit rỗng xóa cũ, ParentId
+    // tự-làm-cha, px/zt lạ lọt Ent/ApplyFlag. Ép required +
+    // ParentId/Description/px/zt/khóa phía server; đọc
+    // GetGridJson/GetSelectJson/GetFormJson thiếu
+    // itemId/code/khóa trả toàn bộ/rỗng/null giả nên chặn
+    // đúng guard chọn nhóm từ điển của Index gốc.
+    if (action === 'ItemsData_SubmitForm') {
+      const invalid = validateItemsDataSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    if (
+      action === 'ItemsData_GetGridJson' ||
+      action === 'ItemsData_GetSelectJson' ||
+      action === 'ItemsData_GetFormJson'
+    ) {
+      const invalid = validateItemsDataRead(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
