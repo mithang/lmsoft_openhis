@@ -37,6 +37,7 @@ import { validateSysMedicineFormulationSubmit } from './sys-medicine-formulation
 import { validateSysMedicineUnitSubmit } from './sys-medicine-unit';
 import { validateSysMedicineUsageSubmit } from './sys-medicine-usage';
 import { validateSysTCMSyndromeSubmit } from './sys-tcm-syndrome-submit';
+import { validateSysGlobalConfigSubmit } from './sys-global-config-submit';
 import {
   validateSysNationSubmit,
   validateSysNationalitySubmit,
@@ -611,6 +612,22 @@ async function dispatch(
     // tạo/sửa. Ép required + wb/px/zt/khóa phía server.
     if (action === 'SysTCMSyndrome_SubmitForm') {
       const invalid = validateSysTCMSyndromeSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2454 (review 52, SysGlobalConfig A458/A459): form gốc
+    // bắt buộc Tên + Mã + Giá trị nhưng API không Require (repo
+    // chỉ chặn trùng Code) — gọi thẳng /api/base tạo
+    // Sys_GlobalConfig tên/mã/giá trị null, sửa explicit rỗng
+    // xóa cũ, Memo/px/zt lạ lọt Ent/ApplyFlag. Ép required +
+    // Memo/px/zt/khóa phía server; lỗi không echo Giá trị.
+    if (action === 'SysGlobalConfig_SubmitForm') {
+      const invalid = validateSysGlobalConfigSubmit(payload);
       if (invalid) {
         return applySessionCookie(
           req,
