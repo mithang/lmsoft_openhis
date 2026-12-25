@@ -162,7 +162,16 @@ export async function validateSsoToken(
   client?: RedisReader,
 ): Promise<OperatorModel | null> {
   if (!token || !token.trim()) return null;
-  const redis = client ?? redisClient();
+  // dot-2691: khởi tạo client cũng trong try — thiếu/sai REDIS_URL
+  // (redisUrl throw) phải trả null đúng hợp đồng "null khi lỗi",
+  // không throw làm caller không bọc try (return-sso-home) 500 thay
+  // vì hủy session BFF + redirect như A096.
+  let redis: RedisReader;
+  try {
+    redis = client ?? redisClient();
+  } catch {
+    return null;
+  }
   let raw: string | null;
   try {
     raw = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
