@@ -166,15 +166,48 @@ function matchingKeys(
   return Object.keys(entity).filter((k) => k.toLowerCase() === lowerName);
 }
 
+// dot-2593 review98 (A437/A438): allowlist param gốc
+// RoleController.SubmitForm (entity SysRole + permissionIds +
+// keyValue) — field lạ trước đây lọt lên Ent bỏ qua lặng lẽ,
+// audit/identity chỉ trông cậy sanitize, độ dài/số lượng không
+// giới hạn. Nay field lạ chặn, audit/identity cắt tại
+// validator, cap khóa/tên/mã 200, mô tả 500, id quyền 200 và
+// tối đa 5000 quyền, gộp khóa trùng khác case về một khóa.
+const ROLE_SUBMIT_AUDIT_FIELDS = new Set([
+  'organizeid', 'toporganizeid', 'creatorcode', 'createtime',
+  'lastmodifiercode', 'lastmodifytime', 'usercode', 'username',
+  'rygh', 'userid', 'staffid', 'deptcode', 'deptname',
+  'isroot', 'isadministrator', 'ishospadministrator',
+]);
+const ROLE_SUBMIT_TOP_FIELDS = new Set([
+  'keyvalue', 'id', 'permissionids', 'entity',
+  ...ROLE_SUBMIT_AUDIT_FIELDS,
+]);
+const ROLE_SUBMIT_ENTITY_FIELDS = new Set([
+  'id', 'name', 'code', 'description', 'px', 'zt',
+  ...ROLE_SUBMIT_AUDIT_FIELDS,
+]);
+const ROLE_SUBMIT_MAX_TEXT = 200;
+const ROLE_SUBMIT_MAX_DESCRIPTION = 500;
+const ROLE_SUBMIT_MAX_PERMISSIONS = 5000;
+
 export function validateRoleSubmit(
   payload: Record<string, unknown>,
 ): string | null {
+  for (const key of Object.keys(payload)) {
+    if (!ROLE_SUBMIT_TOP_FIELDS.has(key.toLowerCase())) {
+      return 'Tham số vai trò không hợp lệ';
+    }
+  }
   let editKey: string | null = null;
   for (const keyName of ['keyvalue', 'id'] as const) {
     for (const key of matchingKeys(payload, keyName)) {
       const value = payload[key];
       if (typeof value === 'string' && value.trim() === '') continue;
       if (typeof value !== 'string') {
+        return 'Bản ghi vai trò không hợp lệ';
+      }
+      if (value.trim().length > ROLE_SUBMIT_MAX_TEXT) {
         return 'Bản ghi vai trò không hợp lệ';
       }
       payload[key] = value.trim();
@@ -213,6 +246,12 @@ export function validateRoleSubmit(
     for (const item of permissionIds) {
       const id = item.trim();
       if (!id || seen.has(id)) continue;
+      if (
+        id.length > ROLE_SUBMIT_MAX_TEXT ||
+        normalized.length >= ROLE_SUBMIT_MAX_PERMISSIONS
+      ) {
+        return 'Danh sách quyền không hợp lệ';
+      }
       seen.add(id);
       normalized.push(id);
     }
@@ -233,6 +272,11 @@ export function validateRoleSubmit(
   const entity = payload.entity;
   if (!isPlainRecord(entity)) {
     return 'Vui lòng nhập Tên';
+  }
+  for (const key of Object.keys(entity)) {
+    if (!ROLE_SUBMIT_ENTITY_FIELDS.has(key.toLowerCase())) {
+      return 'Trường vai trò không hợp lệ';
+    }
   }
 
   for (const key of matchingKeys(entity, 'id')) {
@@ -258,6 +302,9 @@ export function validateRoleSubmit(
     if (typeof value !== 'string' || value.trim() === '') {
       return 'Vui lòng nhập Tên';
     }
+    if (value.trim().length > ROLE_SUBMIT_MAX_TEXT) {
+      return 'Trường Tên không hợp lệ';
+    }
     if (seenName !== null && seenName !== value.trim()) {
       return 'Trường Tên không hợp lệ';
     }
@@ -273,6 +320,13 @@ export function validateRoleSubmit(
     for (const key of matchingKeys(entity, field.name)) {
       const value = entity[key];
       if (typeof value !== 'string') {
+        return `Trường ${field.label} không hợp lệ`;
+      }
+      const max =
+        field.name === 'description'
+          ? ROLE_SUBMIT_MAX_DESCRIPTION
+          : ROLE_SUBMIT_MAX_TEXT;
+      if (value.trim().length > max) {
         return `Trường ${field.label} không hợp lệ`;
       }
       if (seenText !== null && seenText !== value.trim()) {
@@ -332,5 +386,29 @@ export function validateRoleSubmit(
     if (typeof value === 'string') entity[key] = value.trim();
   }
 
+  // Chỉ giữ khóa gốc (giữ spelling client gửi như Ent bind
+  // không phân biệt case), audit/identity bị cắt, khóa trùng
+  // khác case gộp về khóa đầu (giá trị đã kiểm nhất quán).
+  const outEntity: Record<string, unknown> = {};
+  const seenEntity = new Set<string>();
+  for (const [key, value] of Object.entries(entity)) {
+    const lower = key.toLowerCase();
+    if (ROLE_SUBMIT_AUDIT_FIELDS.has(lower) || seenEntity.has(lower)) {
+      continue;
+    }
+    seenEntity.add(lower);
+    outEntity[key] = value;
+  }
+  const editKeyName = Object.keys(payload).find(
+    (k) => k.toLowerCase() === 'keyvalue' || k.toLowerCase() === 'id',
+  );
+  const editKeyRaw = editKeyName ? payload[editKeyName] : undefined;
+  for (const key of Object.keys(payload)) delete payload[key];
+  if (editKeyName) {
+    payload[editKeyName] =
+      editKey ?? (typeof editKeyRaw === 'string' ? editKeyRaw.trim() : '');
+  }
+  payload.entity = outEntity;
+  payload.permissionIds = normalizedCsv ?? '';
   return null;
 }

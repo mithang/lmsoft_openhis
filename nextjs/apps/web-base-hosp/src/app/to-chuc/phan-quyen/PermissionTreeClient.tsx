@@ -145,6 +145,18 @@ export function PermissionTreeClient() {
       setError('Chưa tải xong cây quyền, chưa lưu được để tránh xóa quyền hiện tại.');
       return;
     }
+    // dot-2593 review98: bỏ tích hết rồi lưu = xóa hết quyền
+    // của vai trò (backend thay toàn bộ SysRoleAuthorize) —
+    // hỏi xác nhận như trang quan hệ ủy quyền thuốc, tránh
+    // xóa lặng do thao tác nhầm trên cây.
+    if (
+      checked.length === 0 &&
+      !window.confirm(
+        'Chưa tích quyền nào — lưu sẽ xóa hết quyền của vai trò này. Tiếp tục?',
+      )
+    ) {
+      return;
+    }
     setSaving(true);
     setError('');
     setNotice('');
