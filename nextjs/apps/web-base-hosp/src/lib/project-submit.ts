@@ -54,6 +54,14 @@
  * Residual: bản sửa A157 chưa deploy runtime 5333 (parent-only)
  * + bảng vendor sys_kmglzb/sys_kmglmx vắng demo DB — A157 giữ
  * PARTIAL tới live-check sau deploy, targeted PASS không promote.
+ *
+ * dot-2584 review95 slice3 (A153/A154/A155 + A157): miền giá trị
+ * form — GetXmandYp switch xmlx 1 hạng mục phí/2 thuốc/khác HỢP
+ * cả hai nguồn nên xmlx ngoài {1,2} trộn phí+thuốc vào gói, zt
+ * ngoài {0,1} trạng thái không nghĩa, sl số lượng âm; cả ba qua
+ * BFF khi gọi thẳng. Nay giá trị có mặt phải đúng miền (tạo mới
+ * vắng mặt giữ mặc định API gốc dot-2467, gmlbz không rõ miền
+ * gốc nên giữ int32 không bịa enum).
  */
 
 function matchingKeys(
@@ -203,6 +211,16 @@ export function validateProjectMlSubmit(
     }
     const valid = field.int ? isIntText(text) : isDecimalText(text);
     if (!valid) return `${field.label} không hợp lệ`;
+    // dot-2584: miền giá trị gốc (xem đầu file).
+    if (field.name === 'xmlx' && ![1, 2].includes(Number(text))) {
+      return 'Loại dự án không hợp lệ (1: hạng mục phí, 2: thuốc)';
+    }
+    if (field.name === 'zt' && ![0, 1].includes(Number(text))) {
+      return 'Trạng thái không hợp lệ (1: hiệu lực, 0: ngừng)';
+    }
+    if (field.name === 'sl' && Number(text.replace(',', '.')) < 0) {
+      return 'Số lượng không được âm';
+    }
     numbers.set(
       field.name,
       field.int ? String(Number(text)) : text.replace(',', '.'),
