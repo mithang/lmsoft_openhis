@@ -112,7 +112,10 @@ export const NoticeGroupSchema = z
     CreateTime: reqDateTime,
     zt: reqStr,
   })
-  .passthrough();
+  // dot-2582: strip (mac dinh zod) thay passthrough — field
+  // ngoai spec (DefaultContentData/OpenPathPara/ContentData/
+  // audit CreatorCode...) khong duoc ra khoi BFF.
+  .strip();
 export type NoticeGroup = z.infer<typeof NoticeGroupSchema>;
 
 export const NoticeItemSchema = z
@@ -133,7 +136,10 @@ export const NoticeItemSchema = z
     CreateTime: reqDateTime,
     zt: looseStr,
   })
-  .passthrough();
+  // dot-2582: strip (mac dinh zod) thay passthrough — field
+  // ngoai spec (DefaultContentData/OpenPathPara/ContentData/
+  // audit CreatorCode...) khong duoc ra khoi BFF.
+  .strip();
 export type NoticeItem = z.infer<typeof NoticeItemSchema>;
 
 /**
@@ -232,6 +238,62 @@ export function summarizeNotice(
     if (app && !appIds.includes(app)) appIds.push(app);
   }
   return { groupCount: groups.length, inboxCount: inbox.length, groupAppIds: appIds };
+}
+
+
+/**
+ * dot-2582 (review95 A081): projection display-only cho browser.
+ * Schema van validate day du field [Required] o server, nhung
+ * response BFF truoc day tra nguyen dong: OrganizeId/Id/zt/
+ * GroupYwlx/NoticeRange (nhom) va Recipient/RecipientName/
+ * NoticeStu/AppId/AppName/NoticeId (hop tin) deu ra client du
+ * UI chi hien GroupTag/GroupName/GroupDesc/DefaultTitle/AppId
+ * va Title/Content/GroupName/SendFrom(Name)/CreateTime. Nay chi
+ * field hien thi moi qua bien BFF; summarizeNotice van tinh tren
+ * dong day du o server truoc khi project.
+ */
+export interface NoticeGroupForClient {
+  GroupTag: string;
+  GroupName: string;
+  GroupDesc?: string | null;
+  DefaultTitle?: string | null;
+  AppId?: string | null;
+}
+
+export interface NoticeItemForClient {
+  GroupTag: string;
+  GroupName: string;
+  Title?: string | null;
+  Content?: string | null;
+  SendFrom: string;
+  SendFromName?: string | null;
+  CreateTime: string;
+}
+
+export function projectNoticeGroupsForClient(
+  groups: NoticeGroup[],
+): NoticeGroupForClient[] {
+  return groups.map((g) => ({
+    GroupTag: g.GroupTag,
+    GroupName: g.GroupName,
+    GroupDesc: g.GroupDesc,
+    DefaultTitle: g.DefaultTitle,
+    AppId: g.AppId,
+  }));
+}
+
+export function projectNoticeItemsForClient(
+  inbox: NoticeItem[],
+): NoticeItemForClient[] {
+  return inbox.map((n) => ({
+    GroupTag: n.GroupTag,
+    GroupName: n.GroupName,
+    Title: n.Title,
+    Content: n.Content,
+    SendFrom: n.SendFrom,
+    SendFromName: n.SendFromName,
+    CreateTime: n.CreateTime,
+  }));
 }
 
 let _client: ApiClient | null = null;

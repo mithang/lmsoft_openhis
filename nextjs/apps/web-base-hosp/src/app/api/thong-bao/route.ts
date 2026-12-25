@@ -2,7 +2,13 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { catalogUnauthorized } from '@/lib/catalog';
 import { hospApiUrl } from '@/lib/env';
-import { getNoticeGroups, getNoticeInbox, summarizeNotice } from '@/lib/notice';
+import {
+  getNoticeGroups,
+  getNoticeInbox,
+  projectNoticeGroupsForClient,
+  projectNoticeItemsForClient,
+  summarizeNotice,
+} from '@/lib/notice';
 import { parseNegotiateResponse } from '@/lib/notice-realtime';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
@@ -38,8 +44,11 @@ export async function GET(req: NextRequest) {
     const summary = summarizeNotice(groups, inbox);
     return applySessionCookie(req, resolution, NextResponse.json({
       ok: true,
-      groups,
-      inbox,
+      // dot-2582: chi field hien thi qua bien BFF (projection
+      // display-only o lib/notice), khong tra nguyen dong
+      // upstream chua identity/audit/noi bo.
+      groups: projectNoticeGroupsForClient(groups),
+      inbox: projectNoticeItemsForClient(inbox),
       groupCount: summary.groupCount,
       inboxCount: summary.inboxCount,
       groupAppIds: summary.groupAppIds,
