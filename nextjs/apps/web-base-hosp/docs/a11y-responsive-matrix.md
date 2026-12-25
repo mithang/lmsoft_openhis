@@ -226,6 +226,21 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 1/5; 4 guard PASS). Residual còn: Shell.tsx aside
   region (parent), live tab/title + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2617 (review106 slice3, residual form riêng ngoài
+  BaseCrudClient ghi ở dot-2614): LoginForm/ChangePasswordClient/
+  ModuleButtonClient/RoleClient validate dừng ở lỗi đầu tiên nay qua
+  failField — banner `role="alert"` giữ nguyên + lỗi inline cạnh ô,
+  ô sai `aria-invalid`/`aria-describedby`, focus ô sai đầu tiên, xóa
+  lỗi khi sửa ô/mở/hủy/gửi lại (mẫu GOV.UK/NHS, WCAG 3.3.1/3.3.2);
+  ChangePassword 2 ô `*` thêm `required`/`aria-required`;
+  ConsultClient Số phòng khám thêm `aria-required` +
+  `aria-describedby` tới hint; NoticeSendForm 2 ô bắt buộc thêm
+  `required`/`aria-required`. Khóa
+  `tests/unit/dot2617-basehosp-review106-a11y-custom-form-error-lock.test.ts`
+  (FAIL-on-base 6/6). Residual còn: form riêng khác
+  (CommonLibraryTabs/ItemsDataByType/BaseDot160Tools…), Shell aside
+  region (parent), live desktop/mobile + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

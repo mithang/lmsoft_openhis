@@ -101,6 +101,19 @@ export function RoleClient() {
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // dot-2617 (review106 X-21): lỗi validate gắn ô sai + focus.
+  const [fieldError, setFieldError] = useState<{ name: string; message: string } | null>(null);
+  function failField(name: string, message: string) {
+    setError(message);
+    setFieldError({ name, message });
+    requestAnimationFrame(() => document.getElementById(`role-${name}`)?.focus());
+  }
+  function clearFieldError(name: string) {
+    setFieldError((prev) => (prev?.name === name ? null : prev));
+  }
+  function failStep1(values: RoleFormValues, message: string) {
+    failField(!values.Name.trim() ? 'name' : 'px', message);
+  }
   const [notice, setNotice] = useState('');
   const [form, setForm] = useState<RoleFormState | null>(null);
   const [saving, setSaving] = useState(false);
@@ -177,6 +190,7 @@ export function RoleClient() {
 
   function openCreate() {
     setError('');
+    setFieldError(null);
     setNotice('');
     setForm({
       keyValue: '',
@@ -193,6 +207,7 @@ export function RoleClient() {
 
   async function openEdit(row: RoleRow) {
     setError('');
+    setFieldError(null);
     setNotice('');
     setForm({
       keyValue: row.Id,
@@ -255,7 +270,7 @@ export function RoleClient() {
     const invalid = validateStep1(form.values);
     if (invalid) {
       setForm({ ...form, step: 1 });
-      setError(invalid);
+      failStep1(form.values, invalid);
       return;
     }
     // Fail-closed: cây quyền chưa tải xong/lỗi thì không gửi
@@ -376,16 +391,23 @@ export function RoleClient() {
               <label className="block text-sm font-medium text-slate-800">
                 <span className="text-red-700">*</span> Tên
                 <input
+                  id="role-name"
                   required
                   aria-required="true"
+                  aria-invalid={fieldError?.name === 'name' ? true : undefined}
+                  aria-describedby={fieldError?.name === 'name' ? 'role-name-error' : undefined}
                   value={form.values.Name}
                   disabled={isSystemRole}
-                  onChange={(e) =>
-                    setForm({ ...form, values: { ...form.values, Name: e.target.value } })
-                  }
+                  onChange={(e) => {
+                    setForm({ ...form, values: { ...form.values, Name: e.target.value } });
+                    clearFieldError('name');
+                  }}
                   placeholder="Vui lòng nhập tên"
                   className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
                 />
+                {fieldError?.name === 'name' ? (
+                  <span id="role-name-error" className="mt-1 block text-sm font-normal text-red-800">{fieldError.message}</span>
+                ) : null}
               </label>
               <label className="block text-sm font-medium text-slate-800">
                 Mã
@@ -401,13 +423,20 @@ export function RoleClient() {
               <label className="block text-sm font-medium text-slate-800">
                 Thứ tự hiển thị
                 <input
+                  id="role-px"
+                  aria-invalid={fieldError?.name === 'px' ? true : undefined}
+                  aria-describedby={fieldError?.name === 'px' ? 'role-px-error' : undefined}
                   value={form.values.px}
                   inputMode="numeric"
-                  onChange={(e) =>
-                    setForm({ ...form, values: { ...form.values, px: e.target.value } })
-                  }
+                  onChange={(e) => {
+                    setForm({ ...form, values: { ...form.values, px: e.target.value } });
+                    clearFieldError('px');
+                  }}
                   className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
                 />
+                {fieldError?.name === 'px' ? (
+                  <span id="role-px-error" className="mt-1 block text-sm font-normal text-red-800">{fieldError.message}</span>
+                ) : null}
               </label>
               <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-800">
                 <input
@@ -484,10 +513,11 @@ export function RoleClient() {
                 onClick={() => {
                   const invalid = validateStep1(form.values);
                   if (invalid) {
-                    setError(invalid);
+                    failStep1(form.values, invalid);
                     return;
                   }
                   setError('');
+                  setFieldError(null);
                   setForm({ ...form, step: 2 });
                 }}
                 className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
@@ -507,7 +537,7 @@ export function RoleClient() {
             <button
               type="button"
               disabled={saving}
-              onClick={() => setForm(null)}
+              onClick={() => { setForm(null); setFieldError(null); }}
               className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
             >
               Hủy

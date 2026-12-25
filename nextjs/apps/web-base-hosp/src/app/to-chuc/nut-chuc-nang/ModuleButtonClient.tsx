@@ -96,6 +96,18 @@ export function ModuleButtonClient({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  // dot-2617 (review106 X-21): lỗi validate gắn ô sai + focus.
+  const [fieldError, setFieldError] = useState<{ name: string; message: string } | null>(null);
+  function failField(name: string, message: string) {
+    setError(message);
+    setFieldError({ name, message });
+    requestAnimationFrame(() =>
+      document.getElementById(`module-button-${name}`)?.focus(),
+    );
+  }
+  function clearFieldError(name: string) {
+    setFieldError((prev) => (prev?.name === name ? null : prev));
+  }
   const buttonsRef = useRef(0);
   const orgsRef = useRef(0);
 
@@ -168,12 +180,14 @@ export function ModuleButtonClient({
     }
     setError('');
     setMessage('');
+    setFieldError(null);
     setForm({ keyValue: null, values: EMPTY_FORM });
   };
 
   const openEdit = async (row: ButtonRow) => {
     setBusy(true);
     setError('');
+    setFieldError(null);
     setMessage('');
     try {
       const values = await fetchButtonForm(browserFetch, moduleId, row.id);
@@ -189,11 +203,17 @@ export function ModuleButtonClient({
     if (!form) return;
     const invalid = validateButtonForm(form.values);
     if (invalid) {
-      setError(invalid);
+      const field = !form.values.name.trim()
+        ? 'name'
+        : !form.values.code.trim()
+          ? 'code'
+          : 'px';
+      failField(field, invalid);
       return;
     }
     setBusy(true);
     setError('');
+    setFieldError(null);
     try {
       const msg = await submitButton(browserFetch, moduleId, form.keyValue, form.values);
       setForm(null);
@@ -428,22 +448,36 @@ export function ModuleButtonClient({
             <label className="text-sm text-slate-700">
               Tên *
               <input
+                id="module-button-name"
                 required
+                aria-required="true"
+                aria-invalid={fieldError?.name === 'name' ? true : undefined}
+                aria-describedby={fieldError?.name === 'name' ? 'module-button-name-error' : undefined}
                 className={inputClass}
                 value={form.values.name}
                 placeholder="Vui lòng nhập tên"
-                onChange={(e) => setForm({ ...form, values: { ...form.values, name: e.target.value } })}
+                onChange={(e) => { setForm({ ...form, values: { ...form.values, name: e.target.value } }); clearFieldError('name'); }}
               />
+              {fieldError?.name === 'name' ? (
+                <span id="module-button-name-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+              ) : null}
             </label>
             <label className="text-sm text-slate-700">
               Mã *
               <input
+                id="module-button-code"
                 required
+                aria-required="true"
+                aria-invalid={fieldError?.name === 'code' ? true : undefined}
+                aria-describedby={fieldError?.name === 'code' ? 'module-button-code-error' : undefined}
                 className={inputClass}
                 value={form.values.code}
                 placeholder="Vui lòng nhập mã"
-                onChange={(e) => setForm({ ...form, values: { ...form.values, code: e.target.value } })}
+                onChange={(e) => { setForm({ ...form, values: { ...form.values, code: e.target.value } }); clearFieldError('code'); }}
               />
+              {fieldError?.name === 'code' ? (
+                <span id="module-button-code-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+              ) : null}
             </label>
             <label className="text-sm text-slate-700">
               Kết nối
@@ -456,11 +490,17 @@ export function ModuleButtonClient({
             <label className="text-sm text-slate-700">
               Thứ tự
               <input
+                id="module-button-px"
+                aria-invalid={fieldError?.name === 'px' ? true : undefined}
+                aria-describedby={fieldError?.name === 'px' ? 'module-button-px-error' : undefined}
                 className={inputClass}
                 inputMode="numeric"
                 value={form.values.px}
-                onChange={(e) => setForm({ ...form, values: { ...form.values, px: e.target.value } })}
+                onChange={(e) => { setForm({ ...form, values: { ...form.values, px: e.target.value } }); clearFieldError('px'); }}
               />
+              {fieldError?.name === 'px' ? (
+                <span id="module-button-px-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+              ) : null}
             </label>
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input
@@ -485,7 +525,7 @@ export function ModuleButtonClient({
             <button type="button" className={btnClass} disabled={busy} onClick={() => void submitForm()}>
               Lưu
             </button>
-            <button type="button" className={btnGhost} disabled={busy} onClick={() => setForm(null)}>
+            <button type="button" className={btnGhost} disabled={busy} onClick={() => { setForm(null); setFieldError(null); }}>
               Hủy
             </button>
           </div>

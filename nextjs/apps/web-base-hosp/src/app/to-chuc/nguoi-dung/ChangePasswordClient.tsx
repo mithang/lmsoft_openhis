@@ -19,14 +19,35 @@ export function ChangePasswordClient({ account }: { account: string }) {
   const busyRef = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // dot-2617 (review106 X-21): lỗi validate gắn ô sai + focus,
+  // mẫu BaseCrudClient dot-2614; lỗi máy chủ vẫn banner trần.
+  const [fieldError, setFieldError] = useState<{ name: string; message: string } | null>(null);
+  function failField(name: string, message: string) {
+    setError(message);
+    setFieldError({ name, message });
+    requestAnimationFrame(() =>
+      document.getElementById(`change-password-${name}`)?.focus(),
+    );
+  }
+  function clearFieldError(name: string) {
+    setFieldError((prev) => (prev?.name === name ? null : prev));
+  }
 
   async function submit() {
     if (busyRef.current) return;
     setError('');
     setNotice('');
+    setFieldError(null);
     const invalid = validatePersonalPassword(newpwd, renewpwd);
     if (invalid) {
-      setError(invalid);
+      // Ô sai đầu tiên theo đúng thứ tự validate gốc: thiếu ô mới ->
+      // newpwd; thiếu/lệch xác nhận -> renewpwd; độ phức tạp -> newpwd.
+      const field = !newpwd.trim()
+        ? 'newpwd'
+        : !renewpwd.trim() || newpwd.trim() !== renewpwd.trim()
+          ? 'renewpwd'
+          : 'newpwd';
+      failField(field, invalid);
       return;
     }
     if (!window.confirm('Đổi mật khẩu của tài khoản đang đăng nhập?')) return;
@@ -92,27 +113,43 @@ export function ChangePasswordClient({ account }: { account: string }) {
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-slate-700">Mật khẩu mới *</span>
           <input
+            id="change-password-newpwd"
             className={inputCls}
             type="password"
             autoComplete="new-password"
+            required
+            aria-required="true"
+            aria-invalid={fieldError?.name === 'newpwd' ? true : undefined}
+            aria-describedby={fieldError?.name === 'newpwd' ? 'change-password-newpwd-error' : undefined}
             value={newpwd}
             disabled={busy}
-            onChange={(e) => setNewpwd(e.target.value)}
+            onChange={(e) => { setNewpwd(e.target.value); clearFieldError('newpwd'); }}
           />
+          {fieldError?.name === 'newpwd' ? (
+            <span id="change-password-newpwd-error" className="text-sm text-red-800">{fieldError.message}</span>
+          ) : null}
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-slate-700">Xác nhận mật khẩu mới *</span>
           <input
+            id="change-password-renewpwd"
             className={inputCls}
             type="password"
             autoComplete="new-password"
+            required
+            aria-required="true"
+            aria-invalid={fieldError?.name === 'renewpwd' ? true : undefined}
+            aria-describedby={fieldError?.name === 'renewpwd' ? 'change-password-renewpwd-error' : undefined}
             value={renewpwd}
             disabled={busy}
-            onChange={(e) => setRenewpwd(e.target.value)}
+            onChange={(e) => { setRenewpwd(e.target.value); clearFieldError('renewpwd'); }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') void submit();
             }}
           />
+          {fieldError?.name === 'renewpwd' ? (
+            <span id="change-password-renewpwd-error" className="text-sm text-red-800">{fieldError.message}</span>
+          ) : null}
         </label>
         {error ? (
           <p className="text-sm text-red-700" role="alert">
