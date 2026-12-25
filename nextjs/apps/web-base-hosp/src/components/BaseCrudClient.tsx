@@ -512,6 +512,23 @@ export function nextLookupHighlight(
   return current;
 }
 
+/** dot-2642 (review115 A183 ready-select): aria-activedescendant
+ * chỉ trỏ option đang hiện — listbox đóng (blur/Escape/field
+ * khác) hay highlight ngoài phạm vi pairs mới thì bỏ thuộc
+ * tính, không trỏ id đã gỡ khỏi DOM (APG: activedescendant
+ * không bao giờ trỏ phần tử ẩn). */
+export function lookupActiveDescendantId(
+  prefix: string,
+  field: string,
+  openField: string,
+  highlight: number,
+  count: number,
+): string | undefined {
+  if (openField !== field || highlight < 0 || highlight >= count)
+    return undefined;
+  return `${prefix}-${field}-option-${highlight}`;
+}
+
 /** dot-1383: options cho select dictCode — option rỗng gốc + mục từ điển;
  * giá trị hiện tại không có trong từ điển (mục đã ngừng/không tải được)
  * vẫn hiện thành option mã gốc để preload không bị che mất. */
@@ -1381,6 +1398,23 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [lookupOpenField, setLookupOpenField] = useState('');
   const lookupTimerRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const lookupReqRef = useRef<Record<string, number>>({});
+  // dot-2642 (A183 ready-select): trình duyệt không tự cuộn
+  // aria-activedescendant vào tầm nhìn như phần tử focus thật
+  // (APG) — listbox max-h-56, ArrowDown qua ~6 dòng là
+  // highlight khuất (phía HIS hàng nghìn dòng). Tự cuộn option
+  // highlighted, block nearest để chuột hover dòng đã hiện
+  // không nhảy trang.
+  useEffect(() => {
+    if (!lookupOpenField) return;
+    const id = lookupActiveDescendantId(
+      datalistIdPrefix,
+      lookupOpenField,
+      lookupOpenField,
+      lookupHighlight[lookupOpenField] ?? -1,
+      lookupPairs[lookupOpenField]?.length ?? 0,
+    );
+    if (id) document.getElementById(id)?.scrollIntoView({ block: 'nearest' });
+  }, [datalistIdPrefix, lookupOpenField, lookupHighlight, lookupPairs]);
   // dot-1462: vị trí nhân viên (staffDutyList) trong form Staff.
   const [dutyOptions, setDutyOptions] = useState<{ id: string; text: string }[]>([]);
   const [dutySelected, setDutySelected] = useState<string[]>([]);
@@ -2993,7 +3027,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     aria-expanded={f.lookupAction ? lookupOpenField === f.name && (lookupPairs[f.name]?.length ?? 0) > 0 : undefined}
                     aria-controls={f.lookupAction ? `${datalistIdPrefix}-${f.name}-listbox` : undefined}
                     aria-autocomplete={f.lookupAction ? 'list' : undefined}
-                    aria-activedescendant={f.lookupAction && (lookupHighlight[f.name] ?? -1) >= 0 ? `${datalistIdPrefix}-${f.name}-option-${lookupHighlight[f.name]}` : undefined}
+                    aria-activedescendant={f.lookupAction ? lookupActiveDescendantId(datalistIdPrefix, f.name, lookupOpenField, lookupHighlight[f.name] ?? -1, lookupPairs[f.name]?.length ?? 0) : undefined}
                     // dot-2544: ô số là text+inputMode — type=number
                     // trình duyệt nuốt dấu phẩy thập phân vi-VN (value
                     // rỗng) và hiện chấm; guard fail-closed dot-2539
@@ -3020,7 +3054,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                                 ...prev,
                                 [f.name]: nextLookupHighlight(prev[f.name] ?? -1, pairs.length, e.key),
                               }));
-                            } else if (e.key === 'Enter' && (lookupHighlight[f.name] ?? -1) >= 0 && pairs[lookupHighlight[f.name]]) {
+                            } else if (e.key === 'Enter' && lookupOpenField === f.name && (lookupHighlight[f.name] ?? -1) >= 0 && pairs[lookupHighlight[f.name]]) {
                               e.preventDefault();
                               selectLookupPair(f, pairs[lookupHighlight[f.name]]);
                             } else if (e.key === 'Escape') {
@@ -3037,7 +3071,19 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                             if (derived) setForm((prev) => (prev ? { ...prev, ...derived } : prev));
                           }
                         : f.lookupAction
-                          ? () => setLookupOpenField((prev) => (prev === f.name ? '' : prev))
+                          ? () => {
+                              // dot-2642: Tab/blur đóng listbox thì
+                              // bỏ highlight — không để
+                              // activedescendant/Enter stale chọn
+                              // dòng cũ khi focus lại.
+                              setLookupOpenField((prev) =>
+                                prev === f.name ? '' : prev,
+                              );
+                              setLookupHighlight((prev) => ({
+                                ...prev,
+                                [f.name]: -1,
+                              }));
+                            }
                           : undefined
                     }
                     placeholder={f.placeholder ?? f.label}
