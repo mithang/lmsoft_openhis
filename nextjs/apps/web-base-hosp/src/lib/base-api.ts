@@ -866,8 +866,8 @@ export const WardHeadRowSchema = z
 // entity form 'row' đã typed dot-2369/2368; đối chiếu danh mục
 // Paged(List<SysMedicineMldzxxVO>) đúng 5 string (SQL select
 // thêm mldz.id nhưng VO không có property Id, Dapper bỏ qua;
-// isdz CASE luôn nhãn Đã/Chưa đối chiếu, giữ nullable bảo thủ
-// mẫu dot-2453); lưới BHYT mảng trần top 200 List<G_yb_ypxxVO>
+// isdz CASE luôn nhãn Đã/Chưa đối chiếu — enum fail-closed
+// dot-2591); lưới BHYT mảng trần top 200 List<G_yb_ypxxVO>
 // 31 string / List<G_yb_clxxVO> 13 string + ggxhs double
 // non-nullable hữu hạn / List<G_yb_xmxxVO> 11 string
 // (SysMedicineDmnService, dataSource 1/2). Newtonsoft không bỏ
@@ -884,7 +884,10 @@ export const CombinationMldzxxRowSchema = z
     name: nullableStr,
     gg: nullableStr,
     gjybdm: nullableStr,
-    isdz: nullableStr,
+    // dot-2591 review98 A021: CASE isdz trong GetPaginationListMldzxx
+    // luôn đúng 2 nhãn, không null/'1'/'0' — enum fail-closed thay
+    // nullableStr cho mọi chuỗi qua thành trạng thái thô trên UI.
+    isdz: z.enum(['Đã đối chiếu', 'Chưa đối chiếu']),
   })
   .passthrough();
 

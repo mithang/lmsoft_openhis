@@ -254,7 +254,11 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
         <h2 className="text-lg font-semibold text-slate-900">{tab.systemTitle}</h2>
         <div className="flex flex-wrap items-end gap-3">
           <fieldset className="flex flex-wrap items-center gap-3">
-            <legend className="sr-only">Lọc theo trạng thái đối mã</legend>
+            <legend className="sr-only">
+              {tab.id === 'danh-muc'
+                ? 'Loại danh mục đối chiếu'
+                : 'Lọc theo trạng thái đối mã'}
+            </legend>
             {tab.typeOptions.map((o) => (
               <label key={o.value} className="flex min-h-[40px] items-center gap-1.5 text-sm">
                 <input
@@ -383,6 +387,10 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                   value={pzwh}
                   placeholder={tab.pzwhLabel}
                   onChange={(e) => setPzwh(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter')
+                      void loadYb({ gjybdm, pzwh, ypmc, dataSource });
+                  }}
                 />
               </div>
             )}
@@ -397,6 +405,10 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                   value={ypmc}
                   placeholder={tab.ypmcLabel}
                   onChange={(e) => setYpmc(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter')
+                      void loadYb({ gjybdm, pzwh, ypmc, dataSource });
+                  }}
                 />
               </div>
             )}

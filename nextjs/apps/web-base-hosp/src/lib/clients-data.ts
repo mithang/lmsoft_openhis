@@ -126,14 +126,19 @@ export function buildAuthorizeMenu(rows: ClientsMenuRow[]): {
   return { tree, orphanCount: rows.length - reached };
 }
 
-/** dataItems gốc: { Code loại: { Code mục: Name } }, trùng khóa fail-closed. */
+/**
+ * dataItems gốc: { Code loại: { Code mục: Name } }, trùng khóa
+ * fail-closed. Object null-prototype (dot-2591 review98 A020):
+ * Dictionary gốc giữ khóa "__proto__" như khóa thường, object JS
+ * thường gán "__proto__" bị nuốt/đổi prototype và mất khỏi JSON.
+ */
 export function buildDataItems(groups: SysItemGroup[]): Record<string, Record<string, string>> {
-  const dataItems: Record<string, Record<string, string>> = {};
+  const dataItems: Record<string, Record<string, string>> = Object.create(null);
   for (const group of groups) {
     if (Object.prototype.hasOwnProperty.call(dataItems, group.type)) {
       throw new ClientsDataConflictError(`Từ điển trùng loại "${group.type}"`);
     }
-    const items: Record<string, string> = {};
+    const items: Record<string, string> = Object.create(null);
     for (const item of group.items) {
       if (Object.prototype.hasOwnProperty.call(items, item.code)) {
         throw new ClientsDataConflictError(
