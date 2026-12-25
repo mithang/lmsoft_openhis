@@ -4,6 +4,7 @@ import {
   SESSION_COOKIE,
   createSession,
   destroySession,
+  destroySessionIfAlive,
   getSession,
   markSessionSsoChecked,
   sessionCookieHeader,
@@ -67,6 +68,10 @@ import { validateSsoToken } from './sso-adopt';
  * đường lách còn lại: thiếu/trắng cookie SSO cũng tính grace như SSO
  * chết, record bị destroy trong lúc await revalidate thì null (không
  * hồi sinh), và route sso-adopt dùng cùng grace/refresh mốc OK.
+ * dot-2720 đóng nhánh khác-người còn sót của race đó (destroy trong
+ * lúc await + SSO người khác hợp lệ vẫn mint hồi sinh sau logout)
+ * và ép no-store khi applySessionCookie/withSessionRefresh gắn
+ * Set-Cookie adopt/refresh vào response BFF thường.
  */
 export interface SessionResolution {
   operator: OperatorModel;
@@ -188,7 +193,14 @@ export async function getOrAdoptSession(
         if (!updateSessionOperator(sessionId, ssoOperator)) return null;
         return { operator: ssoOperator, adoptedCookieHeader: null };
       }
-      destroySession(sessionId);
+      // dot-2720: nhánh khác-người là đường sót của race dot-2676 —
+      // record bị destroy trong lúc await (logout song song) mà vẫn
+      // mint mới thì Set-Cookie ghi đè cookie xóa của logout, phiên
+      // hồi sinh với danh tính mới. Chỉ mint khi consume được
+      // record cũ còn sống; đã mất -> null như nhánh cùng-người/
+      // SSO-chết. (Route sso-adopt tường minh vẫn mint từ token đã
+      // trình theo dot-2676, không đổi.)
+      if (!destroySessionIfAlive(sessionId)) return null;
       const session = createSession(ssoOperator, 'sso');
       return {
         operator: ssoOperator,
@@ -221,6 +233,10 @@ export function applySessionCookie<T extends { headers: Headers }>(
   if (resolution.adoptedCookieHeader) {
     // dot-2670: append, không ghi đè Set-Cookie route đã đặt trước.
     res.headers.append('Set-Cookie', resolution.adoptedCookieHeader);
+    // dot-2720: cookie adopt gắn vào response BFF thường cũng phải
+    // no-store như sso-adopt/auth route (dot-2684/2691) — không để
+    // cache trung gian giữ id phiên mới kèm dữ liệu đã xác thực.
+    res.headers.set('Cache-Control', 'no-store');
     return res;
   }
   return withSessionRefresh(req, res);
