@@ -36,6 +36,8 @@
  * lạ lọt tới API; nay px nút >=0, trùng lệch chặn, entity nút
  * chỉ giữ trường Form.cshtml gốc (Module giữ nguyên phạm vi).
  */
+import { isBadKeyText } from './alias-guard';
+
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
 const TARGET_VALUES = new Set(['expand', 'iframe', 'open', 'blank']);
 
@@ -88,7 +90,8 @@ function validateModuleFamilySubmit(
       options.strictKey &&
       (payload[keyName] === '*' ||
         (payload[keyName] as string).length > 200 ||
-        /[\s,]/.test(payload[keyName] as string))
+        // dot-2706 review129: khóa ẩn/fullwidth như core strict.
+        isBadKeyText(payload[keyName] as string))
     ) {
       return `Bản ghi ${recordLabel} không hợp lệ`;
     }
@@ -132,7 +135,10 @@ function validateModuleFamilySubmit(
       }
       if (
         field.strictId &&
-        (trimmed === '*' || trimmed.length > 200 || /[\s,]/.test(trimmed))
+        (trimmed === '*' ||
+          trimmed.length > 200 ||
+          // dot-2706 review129: ModuleId ẩn/fullwidth mồ côi.
+          isBadKeyText(trimmed))
       ) {
         return `Trường ${field.label} không hợp lệ`;
       }

@@ -54,7 +54,7 @@
  * dot-2468 phía sau vẫn kiểm lại khóa/zt/tỉ lệ (phòng thủ 2 lớp).
  */
 
-import { hasFoldedAliasKey } from './alias-guard';
+import { hasFoldedAliasKey, isBadKeyText } from './alias-guard';
 
 const DECIMAL_RE = /^\d+(\.\d+)?$/;
 
@@ -71,11 +71,15 @@ function matchingKeys(
   );
 }
 
-/** Mã không trắng, không khoảng trắng/phẩy bên trong, trim. */
+/**
+ * Mã không trắng, không khoảng trắng/phẩy bên trong, trim.
+ * dot-2706 review129: xzId/xmbm qua isBadKeyText như mọi FK
+ * (trước chỉ /[\s,]/ nên zero-width/fullwidth/ẩn lọt).
+ */
 function codeText(v: unknown): string | null {
   if (typeof v !== 'string') return null;
   const trimmed = v.trim();
-  if (trimmed === '' || /[\s,]/.test(trimmed)) return null;
+  if (trimmed === '' || isBadKeyText(trimmed)) return null;
   return trimmed;
 }
 

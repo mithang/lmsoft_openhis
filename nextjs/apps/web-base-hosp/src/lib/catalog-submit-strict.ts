@@ -390,13 +390,15 @@ function hasAliasKey(
  * Khóa/FK chuỗi chứa whitespace nội bộ/phẩy/control/
  * zero-width hoặc placeholder cây '&nbsp;' là identity/FK
  * không thể tồn tại (tiền lệ relation/delete-form dot-2601).
+ * dot-2706 review129: + ký tự ẩn/bidi/fullwidth như
+ * alias-guard (audit-display dot-2702).
  */
 function isBadKeyText(value: string): boolean {
   return (
     value.length > 256 ||
     value.toLowerCase() === '&nbsp;' ||
-    // eslint-disable-next-line no-control-regex
-    /[\s,\u0000-\u001f\u007f\u200b-\u200d\ufeff]/.test(value)
+    // eslint-disable-next-line no-control-regex, no-misleading-character-class
+    /[\s,\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uff01-\uff65\uffa0\uffe0-\uffef\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/u.test(value)
   );
 }
 
