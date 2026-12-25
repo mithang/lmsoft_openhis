@@ -110,6 +110,30 @@ export function ModuleButtonClient({
   }
   const buttonsRef = useRef(0);
   const orgsRef = useRef(0);
+  // dot-2664 (review122 X-21): đóng/hủy/lưu panel form + ủy
+  // quyền trả focus về nút đã mở (APG disclosure, tiền lệ Orgs
+  // dot-2655) thay vì rơi về BODY; dòng mở đã biến mất sau
+  // reload thì fallback nút Tạo mới.
+  const formOpenerRef = useRef<string | null>(null);
+  const authOpenerRef = useRef<string | null>(null);
+  function returnFocus(openerId: string | null) {
+    requestAnimationFrame(() => {
+      const target =
+        (openerId ? document.getElementById(openerId) : null) ??
+        document.getElementById('module-button-create-btn');
+      target?.focus();
+    });
+  }
+  function closeForm() {
+    setForm(null);
+    setFieldError(null);
+    returnFocus(formOpenerRef.current);
+  }
+  function closeAuth() {
+    setAuthButton(null);
+    setOrgs({ kind: 'idle' });
+    returnFocus(authOpenerRef.current);
+  }
 
   const loadModules = useCallback(async () => {
     setModuleError('');
@@ -181,10 +205,12 @@ export function ModuleButtonClient({
     setError('');
     setMessage('');
     setFieldError(null);
+    formOpenerRef.current = 'module-button-create-btn';
     setForm({ keyValue: null, values: EMPTY_FORM });
   };
 
-  const openEdit = async (row: ButtonRow) => {
+  const openEdit = async (row: ButtonRow, openerId?: string) => {
+    if (openerId) formOpenerRef.current = openerId;
     setBusy(true);
     setError('');
     setFieldError(null);
@@ -217,6 +243,7 @@ export function ModuleButtonClient({
     try {
       const msg = await submitButton(browserFetch, moduleId, form.keyValue, form.values);
       setForm(null);
+      returnFocus(formOpenerRef.current);
       setMessage(msg || 'Thao tác thành công.');
       await loadButtons(moduleId);
     } catch (e) {
@@ -246,7 +273,8 @@ export function ModuleButtonClient({
     }
   };
 
-  const openAuth = (row: ButtonRow) => {
+  const openAuth = (row: ButtonRow, openerId?: string) => {
+    if (openerId) authOpenerRef.current = openerId;
     setError('');
     setMessage('');
     setAuthButton(row);
@@ -336,7 +364,15 @@ export function ModuleButtonClient({
           </select>
         </label>
         {isRoot && (
-          <button type="button" className={btnClass} disabled={busy || !moduleId} onClick={openCreate}>
+          <button
+            type="button"
+            id="module-button-create-btn"
+            className={btnClass}
+            disabled={busy || !moduleId}
+            aria-expanded={form !== null && form.keyValue === null}
+            aria-controls={form !== null && form.keyValue === null ? 'module-button-form-panel' : undefined}
+            onClick={openCreate}
+          >
             Tạo mới
           </button>
         )}
@@ -372,6 +408,15 @@ export function ModuleButtonClient({
         )}
       </div>
 
+      {/* dot-2664 (X-21): announcer thường trực mở panel form/
+          ủy quyền dưới bảng — focus vẫn ở nút mở (WCAG 4.1.3). */}
+      <p role="status" className="sr-only">
+        {form
+          ? `Đã mở biểu mẫu ${form.keyValue ? 'sửa nút' : 'thêm nút mới'} bên dưới bảng nút chức năng.`
+          : authButton
+            ? `Đã mở panel ủy quyền cơ sở cho nút ${authButton.name} (${authButton.code}) bên dưới bảng nút chức năng.`
+            : ''}
+      </p>
       {buttons.kind === 'loading' && <p role="status" className="text-sm text-slate-600">Đang tải nút chức năng…</p>}
       {buttons.kind === 'error' && (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -394,7 +439,7 @@ export function ModuleButtonClient({
               </tr>
             </thead>
             <tbody>
-              {buttons.rows.map((row) => (
+              {buttons.rows.map((row, rowIdx) => (
                 <tr key={row.id} className="border-t border-slate-100">
                   <td className="px-3 py-2">{row.name}</td>
                   <td className="px-3 py-2">{row.urlAddress}</td>
@@ -410,13 +455,13 @@ export function ModuleButtonClient({
                   <td className="whitespace-nowrap px-3 py-2">
                     {isRoot ? (
                       <span className="flex gap-2">
-                        <button type="button" aria-label={`Sửa nút ${row.name} (${row.code})`} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openEdit(row)}>
+                        <button type="button" id={`module-button-edit-btn-${rowIdx}`} aria-label={`Sửa nút ${row.name} (${row.code})`} aria-expanded={form?.keyValue === row.id} aria-controls={form?.keyValue === row.id ? 'module-button-form-panel' : undefined} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openEdit(row, `module-button-edit-btn-${rowIdx}`)}>
                           Sửa
                         </button>
                         <button type="button" aria-label={`Xóa nút ${row.name} (${row.code})`} className="inline-flex min-h-[36px] items-center text-red-700 underline disabled:opacity-50" disabled={busy} onClick={() => void removeButton(row)}>
                           Xóa
                         </button>
-                        <button type="button" aria-label={`Ủy quyền cơ sở cho nút ${row.name} (${row.code})`} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => openAuth(row)}>
+                        <button type="button" id={`module-button-auth-btn-${rowIdx}`} aria-label={`Ủy quyền cơ sở cho nút ${row.name} (${row.code})`} aria-expanded={authButton?.id === row.id} aria-controls={authButton?.id === row.id ? 'module-button-auth-panel' : undefined} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => openAuth(row, `module-button-auth-btn-${rowIdx}`)}>
                           Ủy quyền cơ sở
                         </button>
                       </span>
@@ -439,7 +484,7 @@ export function ModuleButtonClient({
       )}
 
       {form && (
-        <section aria-labelledby="module-button-form-heading" className="rounded-md border border-slate-200 p-4">
+        <section id="module-button-form-panel" aria-labelledby="module-button-form-heading" className="rounded-md border border-slate-200 p-4">
           <h2 id="module-button-form-heading" className="text-base font-semibold text-slate-900">
             {form.keyValue ? 'Sửa nút' : 'Thêm nút mới'}
             {moduleName ? ` — ${moduleName}` : ''}
@@ -525,7 +570,7 @@ export function ModuleButtonClient({
             <button type="button" className={btnClass} disabled={busy} onClick={() => void submitForm()}>
               Lưu
             </button>
-            <button type="button" className={btnGhost} disabled={busy} onClick={() => { setForm(null); setFieldError(null); }}>
+            <button type="button" className={btnGhost} disabled={busy} onClick={closeForm}>
               Hủy
             </button>
           </div>
@@ -533,7 +578,7 @@ export function ModuleButtonClient({
       )}
 
       {authButton && (
-        <section aria-labelledby="module-button-auth-heading" className="rounded-md border border-slate-200 p-4">
+        <section id="module-button-auth-panel" aria-labelledby="module-button-auth-heading" className="rounded-md border border-slate-200 p-4">
           <h2 id="module-button-auth-heading" className="text-base font-semibold text-slate-900">
             Ủy quyền cơ sở — {authButton.name} ({authButton.code})
           </h2>
@@ -608,10 +653,7 @@ export function ModuleButtonClient({
                   type="button"
                   className={btnGhost}
                   disabled={busy}
-                  onClick={() => {
-                    setAuthButton(null);
-                    setOrgs({ kind: 'idle' });
-                  }}
+                  onClick={closeAuth}
                 >
                   Đóng
                 </button>

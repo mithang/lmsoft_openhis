@@ -79,6 +79,18 @@ export function ConsultClient() {
   const deptReqRef = useRef(0);
   const roomReqRef = useRef(0);
   const panelReqRef = useRef(0);
+  // dot-2664 (review122 X-21): đóng panel trả focus về nút dòng
+  // đã mở (APG disclosure, tiền lệ Orgs dot-2655) thay vì rơi
+  // về BODY khi nút Đóng/Lưu unmount cùng panel. Chỉ ghi opener
+  // khi mở từ dòng; nút Tải lại trong panel không ghi đè.
+  const panelOpenerRef = useRef<string | null>(null);
+  function closePanel() {
+    const openerId = panelOpenerRef.current;
+    setPanel({ kind: 'none' });
+    if (openerId) {
+      requestAnimationFrame(() => document.getElementById(openerId)?.focus());
+    }
+  }
 
   const loadDepts = useCallback(async (keyValue: string) => {
     const req = ++deptReqRef.current;
@@ -128,7 +140,8 @@ export function ConsultClient() {
   );
 
   const openExpert = useCallback(
-    async (dept: ConsultDept) => {
+    async (dept: ConsultDept, openerId?: string) => {
+      if (openerId) panelOpenerRef.current = openerId;
       selectDept(dept);
       setPanel({ kind: 'expert', dept });
       setExperts(null);
@@ -150,7 +163,8 @@ export function ConsultClient() {
   );
 
   const openNormal = useCallback(
-    async (dept: ConsultDept) => {
+    async (dept: ConsultDept, openerId?: string) => {
+      if (openerId) panelOpenerRef.current = openerId;
       selectDept(dept);
       setPanel({ kind: 'normal', dept });
       setInitInfo(null);
@@ -184,7 +198,7 @@ export function ConsultClient() {
         picked,
       );
       setNotice(message);
-      setPanel({ kind: 'none' });
+      closePanel();
       await loadRooms(panel.dept);
     } catch (e) {
       setSaveError(errText(e));
@@ -209,7 +223,7 @@ export function ConsultClient() {
     try {
       const message = await createNormalConsult(browserFetch, panel.dept.code, zssl);
       setNotice(message);
-      setPanel({ kind: 'none' });
+      closePanel();
       await loadRooms(panel.dept);
     } catch (e) {
       setSaveError(errText(e));
@@ -297,7 +311,7 @@ export function ConsultClient() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(depts ?? []).map((dept) => (
+                  {(depts ?? []).map((dept, deptIdx) => (
                     <tr
                       key={dept.code}
                       className={`border-b border-slate-100 ${selectedDept?.code === dept.code ? 'bg-teal-50' : ''}`}
@@ -307,6 +321,7 @@ export function ConsultClient() {
                           type="button"
                           className="font-medium text-teal-800 underline"
                           onClick={() => selectDept(dept)}
+                          aria-label={`Chọn khoa ${dept.name || dept.code} (${dept.code})`}
                           aria-pressed={selectedDept?.code === dept.code}
                           aria-controls="consult-room-panel"
                         >
@@ -318,19 +333,23 @@ export function ConsultClient() {
                         <span className="flex flex-wrap gap-2">
                           <button
                             type="button"
+                            id={`consult-expert-btn-${deptIdx}`}
                             className={btnGhostCls}
+                            aria-label={`Tạo phòng khám chuyên gia cho khoa ${dept.name || dept.code}`}
                             aria-expanded={panel.kind === 'expert' && panel.dept.code === dept.code}
                             aria-controls={panel.kind === 'expert' && panel.dept.code === dept.code ? 'consult-expert-panel' : undefined}
-                            onClick={() => void openExpert(dept)}
+                            onClick={() => void openExpert(dept, `consult-expert-btn-${deptIdx}`)}
                           >
                             Phòng khám chuyên gia
                           </button>
                           <button
                             type="button"
+                            id={`consult-normal-btn-${deptIdx}`}
                             className={btnGhostCls}
+                            aria-label={`Tạo phòng khám thường cho khoa ${dept.name || dept.code}`}
                             aria-expanded={panel.kind === 'normal' && panel.dept.code === dept.code}
                             aria-controls={panel.kind === 'normal' && panel.dept.code === dept.code ? 'consult-normal-panel' : undefined}
-                            onClick={() => void openNormal(dept)}
+                            onClick={() => void openNormal(dept, `consult-normal-btn-${deptIdx}`)}
                           >
                             Phòng khám thường
                           </button>
@@ -454,7 +473,7 @@ export function ConsultClient() {
             >
               Tạo phòng khám chuyên gia
             </button>
-            <button type="button" className={btnGhostCls} disabled={saving} onClick={() => setPanel({ kind: 'none' })}>
+            <button type="button" className={btnGhostCls} disabled={saving} onClick={closePanel}>
               Đóng
             </button>
           </div>
@@ -529,7 +548,7 @@ export function ConsultClient() {
                 <button type="submit" className={btnCls} disabled={saving}>
                   Tạo phòng khám thường
                 </button>
-                <button type="button" className={btnGhostCls} disabled={saving} onClick={() => setPanel({ kind: 'none' })}>
+                <button type="button" className={btnGhostCls} disabled={saving} onClick={closePanel}>
                   Đóng
                 </button>
               </div>
