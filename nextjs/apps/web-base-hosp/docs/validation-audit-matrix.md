@@ -1,0 +1,115 @@
+# Ma trận validation + audit web-base-hosp (dot-2547 review83 X-22/X-23)
+
+Audit tĩnh toàn portal tại base `090dc0349` (286 file ts/tsx trong
+`src/`: 107 lib, 152 app, 26 components + middleware), khóa bằng
+`tests/unit/dot2547-basehosp-review83-validation-audit-lock.test.ts`
+(đếm thật trong test, không copy số tay). Đây là audit tĩnh + khóa
+test; X-22/X-23 vẫn **PARTIAL** trong ma trận review-100 vì chưa
+đối chiếu rule gốc từng field và chưa verify live ghi đảo ngược
+từng entity (web-checker/parent, không login/ghi trong slice này).
+
+Chuẩn đối chiếu (Planning, app HIS/EMR SaaS tương tự): validation
+hai lớp — UI chặn sớm tại form (required đánh dấu `*`, lỗi tiếng
+Việt tại chỗ) và BFF ép lại phía server fail-closed vì gọi thẳng
+API bỏ qua UI được; audit do server đóng từ identity phiên, client
+không khai được, cột audit chỉ hiển thị không vào form/payload.
+Senior tự approve hướng này: giữ nguyên nhãn/thứ tự cột/flow gốc,
+chỉ vá lỗ hổng sanitize, không đổi nghiệp vụ.
+
+## X-22 — Validation nghiệp vụ từng form
+
+| Hạng mục | Đếm thật tại base |
+| --- | ---: |
+| Export `validate*` trong `src/` | 103 (59 file; 101 ở `src/lib/`, 2 ở `src/app/`) |
+| File `src/lib/*submit*` | 28 |
+| Validator không có caller | 0 (mọi validator được gọi từ `base-bff`/route/client hoặc chính file) |
+| `required: true` ở `src/app` + `src/components` | 283 (236 + 47) |
+| File có `FLAG_VALUES` (zt 1/0/true/false/on/off/bool) | 37 |
+| `safeParse` zod (route riêng + base-api + sys-dictionary + sso-adopt) | 8 file |
+| Allowlist BFF đọc / ghi (`base-actions.ts`) | 171 / 100 action |
+| Action ghi được nêu tên trong dispatch `base-bff.ts` | 71/100 (29 còn lại: DeleteForm/Auth/Report/Consult… đi đường generic/route riêng — residual đối chiếu từng action) |
+
+Họ validator theo file (số export): common-library-submit 10;
+project-submit 4; sys-medicine-authority-submit 4;
+antibiotic-type-submit/department-submit/rehab-charge-classification/
+rehab-charge-item/rehab-charge-item-comparison/staff-submit/
+sys-charge-item/sys-medicine-usage 3 mỗi file; dosage-tree/
+items-data-submit/module-submit/open-medicine/personal-password/
+pharmacy-department/pharmacy-window/sys-diagnosis-submit/
+sys-dl-category-submit/sys-medicine-formulation/sys-medicine-unit/
+sys-nation-nationality/user-submit 2 mỗi file; còn lại 1 mỗi file
+(application/charge-category-read/combination-read/duty/gzyb/
+items-type/medicine-supplier/organize/organize-auth-read/
+product-crkfs/product-type/product-unit/registor/role/
+staff-export/sys-charge-category-type-relation/
+sys-charge-classification/sys-diagnosis-read/sys-global-config/
+sys-medicine-classification(+read)/sys-medicine-electronic-
+prescription/sys-medicine-storage-io-mode(+read)/sys-surgery-read/
+sys-tcm-syndrome-submit(+read)/sys-ward-bed-submit(+read)/
+sys-ward-room-submit/user-selector/visit-num/ward-submit +
+consult.validateZssl + module-button).
+
+Mẫu fail-closed đã khóa bằng test (Duty): tạo mới thiếu Tên/Mã bị
+chặn lỗi tiếng Việt, `zt` lạ bị chặn thay vì lặng thành `"0"`, sửa
+vắng mặt giữ overlay entity cũ, explicit rỗng bị chặn. Họ validator
+chung quy ước: tạo mới ép required của form gốc, sửa vắng mặt giữ
+giá trị cũ, explicit rỗng/lệch kiểu 400, khóa sửa `keyValue`/`id`
+không phân biệt hoa/thường phải khớp nhau, `entity.Id` phải khớp
+khóa sửa, chuỗi trim tại chỗ, `px` số nguyên int32. UI lớp một:
+`BaseCrudClient` chặn `f.required && v.trim() === ''` trước khi
+gửi, FK qua `optionsAction`/`dictCode` trong config trang.
+
+Residual X-22 (giữ PARTIAL): rule gốc từng field chưa đối chiếu
+100% (required/độ dài/định dạng theo từng form `.cshtml`), 29 action
+ghi không nêu tên trong dispatch cần đối chiếu đường generic/route
+riêng từng action, FK options chưa verify live từng selector.
+
+## X-23 — Audit CreatorCode/LastModifierCode/CreateTime/LastModifyTime
+
+| Hạng mục | Đếm thật tại base |
+| --- | ---: |
+| `auditShape` spread trong `src/lib/base-api.ts` | 39 schema typed |
+| Định nghĩa `auditShape` | CreatorCode/LastModifierCode/LastModifyTime `nullableStr`, CreateTime `nonBlankStr`, kèm `zt` |
+| Cấu hình cột audit (`name: 'CreatorCode'`…) | 180 (CreateTime 48, LastModifyTime 47, CreatorCode 43, LastModifierCode 42) |
+| Cột audit `hideInForm: true` / có `required` | 180/180 / 0 |
+| Page đủ 4 cột audit / một phần / không cột trực tiếp | 37 / 6 / 25 (tổng 68 page) |
+| File chứa CreatorCode / LastModifierCode / CreateTime / LastModifyTime | 60 / 54 / 75 / 66 |
+
+6 page một phần (đúng cột lưới gốc, không tự thêm cột): phương thức
+nhập xuất thuốc, cấu hình toàn cục, hạng mục phí phục hồi, phân loại
+phí phục hồi, ứng dụng (chỉ CreateTime+LastModifyTime); danh mục
+phân loại phí (CreatorCode nhãn gốc "Sửa người dùng" + CreateTime).
+25 page không cột audit trực tiếp gồm trang tĩnh/login/forbidden/
+chi tiết và các client chuyên biệt (vai trò, nhân viên, dự án, nút
+chức năng…) hiển thị audit trong client con hoặc không có lưới gốc
+tương ứng — residual đối chiếu live từng trang.
+
+Biên tin cậy audit: identity + OrganizeId lấy từ phiên đã kiểm
+chứng, envelope ghi đè payload client (`buildBaseEnvelope`),
+`sanitizeBasePayload` cắt đệ quy trường cấm không phân biệt
+hoa/thường kể cả lồng entity/mảng. Backend `ForceIdentity`
+(BaseController.cs:574) ép OrganizeId/CreatorCode (tạo mới)/
+LastModifierCode từ identity envelope; hai mốc thời gian do
+EntityBase.Create/Modify đóng.
+
+### Lỗ hổng đã vá trong slice này
+
+`BASE_FORBIDDEN_FIELDS` trước dot-2547 cắt `creatorcode`/
+`lastmodifiercode` nhưng **không** cắt `createtime`/
+`lastmodifytime`: client gọi thẳng `/api/base` khai
+`entity.LastModifyTime` giả khi tạo mới lọt qua sanitize, và
+EntityBase.Create() chỉ đóng CreateTime nên mốc sửa giả có thể
+lọt Insert ở entity mà validator riêng chưa tự cắt (một số
+validator như sys-tcm-syndrome/sys-ward-bed đã phải cắt tay, ghi
+trong comment của chúng). Vá tối thiểu tại `src/lib/base-actions.ts`
+(ngoài base-bff/base-api/Shell): thêm `createtime`/`lastmodifytime`
+vào tập cấm sanitize. Không caller UI nào gửi hai trường này làm
+tham số nghiệp vụ (chỉ cột `hideInForm` hiển thị, không vào
+form/payload qua `formFields`), nên cắt toàn cục không đổi flow
+hợp lệ. Test khóa chứng minh FAIL trên base (sanitize giữ
+CreateTime + docs chưa có: 2/7 fail) và PASS sau vá.
+
+Residual X-23 (giữ PARTIAL): chưa verify live ghi đảo ngược từng
+entity (tạo/sửa rồi đọc lại audit đúng người/thời gian), cột audit
+trên lưới thật còn phụ thuộc HOSP.API deploy, 25 page không cột
+trực tiếp chưa đối chiếu live từng trang.

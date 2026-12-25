@@ -142,12 +142,16 @@ describe('dot516 allowlist exact-match -> 403 (đã login, không gọi upstream
 });
 
 describe('dot516 sanitizeBasePayload', () => {
-  it('đúng 12 trường cấm, khóa thường hóa chữ thường', () => {
+  it('đúng 14 trường cấm, khóa thường hóa chữ thường', () => {
+    // dot-2547 (review83 X-23): + createtime/lastmodifytime audit
+    // thời gian client không khai được như creatorcode.
     expect([...BASE_FORBIDDEN_FIELDS].sort()).toEqual(
       [
         'appid',
         'creatorcode',
+        'createtime',
         'lastmodifiercode',
+        'lastmodifytime',
         'orgscope',
         'organizeid',
         'rygh',
