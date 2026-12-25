@@ -197,13 +197,13 @@ describe('dot-2536 CommonLibrary form UI sfdl/sfxm/yzpc khop goc', () => {
     ]);
   });
 
-  it('pham vi giu nguyen: hc/yp khong doi, khong field payload moi o 3 tab', () => {
-    expect(commonLibraryTabConfigs.hc.fields).toHaveLength(63);
+  it('pham vi: hc/yp cot dot-2581, khong field payload moi o 3 tab', () => {
+    expect(commonLibraryTabConfigs.hc.fields).toHaveLength(80); // dot-2581 A370: 63+22 cot-only gridList3-5 cot-only duoi cu
     const page = readFileSync(
       join(appRoot, 'src/app/he-thong/thu-vien-chung/page.tsx'),
       'utf8',
     );
-    expect([...page.matchAll(/\{ name: '([^']+)'/g)]).toHaveLength(65);
+    expect([...page.matchAll(/\{ name: '([^']+)'/g)]).toHaveLength(60); // dot-2581: 65-5, cot gridList1 o spread lib
     // Tap ten form (payload) tung tab = tap ten duy nhat truoc dot nay.
     expect(new Set(formFields(commonLibraryTabConfigs.sfdl.fields).map((f) => f.name))).toEqual(
       new Set([

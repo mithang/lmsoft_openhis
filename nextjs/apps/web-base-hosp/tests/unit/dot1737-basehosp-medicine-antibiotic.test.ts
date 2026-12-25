@@ -77,7 +77,7 @@ const FIELDS = [
 ];
 
 describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
-  it('exact dot1321=65 (dot-1759 yp khang sinh) khop page + dot1477 sfxm=43 dot-2536 khong vo (parse bo comment //)', () => {
+  it('exact dot1321=60 (dot-2581 A370 cot-only spread, 65-5) khop page + dot1477 sfxm=43 dot-2536 khong vo (parse bo comment //)', () => {
     const strip = (src: string) =>
       src
         .split('\n')
@@ -89,7 +89,7 @@ describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
     const pageNames = [...page('he-thong/thu-vien-chung').matchAll(/\{ name: '([^']+)'/g)].map(
       (m) => m[1],
     );
-    expect(exact1321).toHaveLength(65);
+    expect(exact1321).toHaveLength(60);
     expect(exact1321).toEqual(pageNames);
     const t1477 = strip(read(join(unitDir, 'dot1477-basehosp-commonlibrary-tabs.test.ts')));
     const exact1477 = quoted(t1477.match(/sfxm: \{[\s\S]*?fields: \[([\s\S]*?)\],\s*\},/)![1]);

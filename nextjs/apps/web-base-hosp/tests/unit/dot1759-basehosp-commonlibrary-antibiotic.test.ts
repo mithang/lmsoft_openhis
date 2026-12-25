@@ -51,7 +51,7 @@ const NAMES = [
 ];
 
 describe('dot-1759 BaseHosp tab khang sinh yp/hc thu vien chung', () => {
-  it('exact dot1321=65 khop page + dot1477 sfxm=43 dot-2536 giu nguyen (parse bo comment //)', () => {
+  it('exact dot1321=60 khop page (dot-2581 A370: 65-5 cot-only duoi cu vao spread cot gridList1) + dot1477 sfxm=43 dot-2536 giu nguyen (parse bo comment //)', () => {
     const strip = (src: string) =>
       src
         .split('\n')
@@ -63,7 +63,7 @@ describe('dot-1759 BaseHosp tab khang sinh yp/hc thu vien chung', () => {
     const pageNames = [...page('he-thong/thu-vien-chung').matchAll(/\{ name: '([^']+)'/g)].map(
       (m) => m[1],
     );
-    expect(exact1321).toHaveLength(65);
+    expect(exact1321).toHaveLength(60);
     expect(exact1321).toEqual(pageNames);
     const at = pageNames.indexOf('isKss');
     expect(pageNames.slice(at, at + 13)).toEqual(NAMES);
