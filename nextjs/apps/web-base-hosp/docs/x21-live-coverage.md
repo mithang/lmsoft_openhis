@@ -268,6 +268,15 @@ web-checker phủ 136/136 + Shell aside (parent) + screen-reader.
 | /tu-dien | Quản lý từ điển | Base HOSP | Từ điển | chưa ghi nhận | chưa ghi nhận | sau login |
 | /tu-dien/loai-tu-dien | Loại từ điển | Base HOSP | Từ điển | chưa ghi nhận | chưa ghi nhận | sau login |
 
+## Cập nhật dot-2731 (review133 slice5, tĩnh — không tính lượt live)
+
+PermissionTree aria-controls nhánh, StaffClient board
+landmark/controls/focus-return, 3 Detail announcer thường trực
++ board region aria-busy (chi tiết a11y-responsive-matrix.md).
+Đây là sửa tĩnh, **không** phải lượt kiểm live: registry dưới
+vẫn 0/136 đã ghi nhận theo route, X-21 giữ PARTIAL tới khi
+web-checker phủ 136/136 + Shell aside (parent) + screen-reader.
+
 Tổng: 68 route, 136 lượt (68 desktop + 68 mobile), đã ghi nhận
 theo route trong repo: 0/136 tại dot-2643. X-21 giữ PARTIAL tới
 khi web-checker phủ 136/136 + Shell aside (parent) + screen-reader.

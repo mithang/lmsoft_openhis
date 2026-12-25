@@ -122,8 +122,29 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
       });
   }, [gysCode]);
 
+  const announcerText =
+    loading || error
+      ? ''
+      : row
+        ? `Đã tải nhà cung cấp ${cell(row.gysmc)}.`
+        : searched
+          ? `Không tìm thấy nhà cung cấp nào với mã ${gysCode}.`
+          : '';
   return (
-    <div className="space-y-4" data-testid="supplier-detail-board">
+    <div
+      className="space-y-4"
+      data-testid="supplier-detail-board"
+      role="region"
+      aria-label="Chi tiết nhà cung cấp"
+      aria-busy={loading}
+    >
+      {/* dot-2731 (review133 X-21): announcer sr-only thường trực
+          báo đã tải xong/rỗng — role="status" Đang tải unmount cùng
+          lúc nội dung hiện nên không tự báo được; lỗi giữ
+          role="alert" sẵn có, không báo trùng. */}
+      <p role="status" className="sr-only" data-testid="supplier-detail-announcer">
+        {announcerText}
+      </p>
       {loading && <p role="status" data-testid="supplier-detail-loading">Đang tải dữ liệu…</p>}
       {!loading && error && (
         <p data-testid="supplier-detail-error" role="alert" className="text-sm text-red-700">

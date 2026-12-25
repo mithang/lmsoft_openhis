@@ -165,8 +165,29 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
       });
   }, [ypCode]);
 
+  const announcerText =
+    loading || error
+      ? ''
+      : row
+        ? `Đã tải thuốc ${cell(row.ypmc)}.`
+        : searched
+          ? `Không tìm thấy thuốc nào với mã ${ypCode}.`
+          : '';
   return (
-    <div className="space-y-4" data-testid="medicine-detail-board">
+    <div
+      className="space-y-4"
+      data-testid="medicine-detail-board"
+      role="region"
+      aria-label="Chi tiết thuốc"
+      aria-busy={loading}
+    >
+      {/* dot-2731 (review133 X-21): announcer sr-only thường trực
+          báo đã tải xong/rỗng — role="status" Đang tải unmount cùng
+          lúc nội dung hiện nên không tự báo được; lỗi giữ
+          role="alert" sẵn có, không báo trùng. */}
+      <p role="status" className="sr-only" data-testid="medicine-detail-announcer">
+        {announcerText}
+      </p>
       {loading && <p role="status" data-testid="medicine-detail-loading">Đang tải dữ liệu…</p>}
       {!loading && error && (
         <p data-testid="medicine-detail-error" role="alert" className="text-sm text-red-700">
