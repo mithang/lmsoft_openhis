@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { errorText } from '@/lib/identity-text';
 import { diagnosePageState, type DiagnosePage, type DiagnoseRow } from '@/lib/diagnose-page';
-import { clampedPagedPage } from '@/lib/pagination';
+import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2694 X-36
 
 function cell(v: unknown): string {
   // dot-2107: field object/mảng/bool từng qua cell() thành React child
@@ -126,12 +126,21 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
       </form>
 
       <section aria-label="Kết quả tra cứu chẩn đoán">
+        {/* dot-2694 X-36: nhãn đếm 3 trạng thái dùng chung — lỗi
+            không còn mơ hồ "Chưa tải được", hậu tố từ khóa chỉ khi
+            đã tải thành công. */}
         <p className="text-sm text-slate-600" data-testid="chan-doan-total" aria-live="polite">
-          {loading
-            ? 'Đang tải dữ liệu…'
-            : result
-              ? `Tổng ${result.total} dòng${appliedQ ? ` — khớp từ khóa “${appliedQ}”` : ''} — trang ${page} / ${totalPages}`
-              : 'Chưa tải được dữ liệu'}
+          {pagedCountStateLabel({
+            loading,
+            error: error ?? '',
+            total: result?.total ?? null,
+            unit:
+              appliedQ && result && !loading && !error
+                ? `dòng — khớp từ khóa “${appliedQ}”`
+                : 'dòng',
+            page,
+            totalPages: result ? totalPages : null,
+          })}
         </p>
 
         <div data-testid="chan-doan-board" className="mt-3">

@@ -7,7 +7,7 @@ import { dedupeDropdownOptions } from '@/lib/dropdown-options';
 import { formatCellValue } from '@his-next/i18n';
 import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 import { identityText } from '@/lib/identity-text';
-import { clampedPagedPage } from '@/lib/pagination'; // dot-2654 X-36
+import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2654/2694 X-36
 
 /** 1 hạng mục thu phí — đúng field WebAPI.Manage `GetChargeItemPage` trả (SysChargeItemVO). */
 export interface ChargeItemRow {
@@ -177,6 +177,7 @@ export function ChargeItemSearch() {
     const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
+    setPage(p); // dot-2694 X-36: nhãn loading nói đúng trang đang xin
     try {
       let wanted = p;
       for (;;) {
@@ -307,6 +308,18 @@ export function ChargeItemSearch() {
       )}
 
       <div data-testid="charge-item-search-board">
+        {/* dot-2694 X-36: nhãn đếm aria-live bền vững 3 trạng thái
+            (loading/lỗi/rỗng-thật), không unmount theo section rows>0. */}
+        <p className="mb-2 text-sm text-slate-600" data-testid="charge-item-search-count" aria-live="polite">
+          {pagedCountStateLabel({
+            loading: loading || !searched,
+            error: error ?? '',
+            total: searched && !error ? total : null,
+            unit: 'hạng mục',
+            page,
+            totalPages: searched && !error ? totalPages : null,
+          })}
+        </p>
         {loading && <p role="status" data-testid="charge-item-search-loading">Đang tải dữ liệu…</p>}
         {!loading && error && (
           <p data-testid="charge-item-search-error" role="alert" className="text-sm text-red-700">
@@ -373,10 +386,7 @@ export function ChargeItemSearch() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
-              <p className="text-sm text-slate-600" data-testid="charge-item-search-count" aria-live="polite">
-                Tổng {total} hạng mục — trang {page}/{totalPages}
-              </p>
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 px-4 py-3">
               <nav aria-label="Phân trang hạng mục thu phí" className="flex items-center gap-2">
                 <AppButton type="button" disabled={loading || page <= 1} onClick={() => gotoPage(page - 1)}>
                   Trang trước

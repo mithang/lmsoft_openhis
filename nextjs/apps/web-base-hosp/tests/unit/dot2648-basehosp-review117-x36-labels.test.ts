@@ -101,7 +101,9 @@ describe('dot-2648 review117 X-36 nhãn đếm/trang client riêng', () => {
     const users = read('src/app/to-chuc/nguoi-dung/UsersClient.tsx');
     expect(users).toContain('useState<UserRow[] | null>(null)');
     const dict = read('src/components/SysDictionary.tsx');
-    expect(dict.indexOf('tu-dien-loading')).toBeLessThan(dict.indexOf('tu-dien-total'));
-    expect(dict.indexOf('tu-dien-error')).toBeLessThan(dict.indexOf('tu-dien-total'));
+    // dot-2694: nhãn đếm bền vững trước branch loading/lỗi (3 trạng
+    // thái pagedCountStateLabel), thay khóa cũ nhãn bị branch che.
+    expect(dict.indexOf('tu-dien-total')).toBeLessThan(dict.indexOf('tu-dien-loading'));
+    expect(dict.indexOf('tu-dien-total')).toBeLessThan(dict.indexOf('tu-dien-error'));
   });
 });
