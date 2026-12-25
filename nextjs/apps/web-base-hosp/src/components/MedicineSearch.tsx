@@ -368,6 +368,7 @@ export function MedicineSearch() {
                           href={`/du-lieu-co-ban/danh-muc-thuoc/${encodeURIComponent(identityText(row.ypCode))}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="medicine-search-detail-link"
+                          aria-label={`Xem chi tiết thuốc ${cell(row.ypmc)} (${identityText(row.ypCode)})`}
                         >
                           Xem chi tiết
                         </Link>

@@ -2559,38 +2559,39 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                                 ? 'Bản ghi này không cho phép sửa (Cho phép sửa: Không)'
                                 : undefined
                             }
+                            aria-label={`Sửa bản ghi ${identityText(row[idField]) || config.title}`}
                             onClick={() => void openEdit(row)}
                           >
                             Sửa
                           </button>
                         ) : null}
                         {config.pharmacyEmpowerment ? (
-                          <button type="button" className={btnGhostCls} disabled={empLoading} onClick={() => void openEmpowerment(row)}>
+                          <button type="button" className={btnGhostCls} disabled={empLoading} aria-label={`Ủy quyền khoa dược cho bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void openEmpowerment(row)}>
                             Ủy quyền khoa dược
                           </button>
                         ) : null}
                         {config.medicineDosageTree ? (
-                          <button type="button" className={btnGhostCls} disabled={dosageLoading} onClick={() => void openDosageTree(row)}>
+                          <button type="button" className={btnGhostCls} disabled={dosageLoading} aria-label={`Cách dùng liên quan của bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void openDosageTree(row)}>
                             Cách dùng liên quan
                           </button>
                         ) : null}
                         {config.medicineAuthorityAssignment ? (
                           <>
-                            <button type="button" className={btnGhostCls} disabled={qxLoading} onClick={() => openAuthorityGrid(row)}>
+                            <button type="button" className={btnGhostCls} disabled={qxLoading} aria-label={`Quyền đã gán của bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => openAuthorityGrid(row)}>
                               Quyền đã gán
                             </button>
-                            <button type="button" className={btnGhostCls} disabled={authLoading} onClick={() => void openAuthorityAssignment(row)}>
+                            <button type="button" className={btnGhostCls} disabled={authLoading} aria-label={`Gán quyền cho bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void openAuthorityAssignment(row)}>
                               Gán quyền
                             </button>
                           </>
                         ) : null}
                         {(config.rowActions ?? []).filter((a) => rowActionVisible(a, row)).map((a) => (
-                          <button key={a.action + a.label} type="button" className={btnGhostCls} onClick={() => void runAction(a, row)}>
+                          <button key={a.action + a.label} type="button" className={btnGhostCls} aria-label={`${a.label} bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void runAction(a, row)}>
                             {a.label}
                           </button>
                         ))}
                         {config.deleteAction ? (
-                          <button type="button" className={btnGhostCls} onClick={() => void deleteRow(row)}>Xóa</button>
+                          <button type="button" className={btnGhostCls} aria-label={`Xóa bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void deleteRow(row)}>Xóa</button>
                         ) : null}
                       </div>
                     </td>

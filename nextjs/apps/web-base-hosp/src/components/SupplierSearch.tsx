@@ -219,6 +219,7 @@ export function SupplierSearch() {
                           href={`/du-lieu-co-ban/nha-cung-cap-thuoc/${encodeURIComponent(identityText(row.gysCode))}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="supplier-search-detail-link"
+                          aria-label={`Xem chi tiết nhà cung cấp ${cell(row.gysmc)} (${identityText(row.gysCode)})`}
                         >
                           Xem chi tiết
                         </Link>

@@ -146,6 +146,7 @@ export function WardHeadSelectClient() {
                       <button
                         type="button"
                         className="text-teal-700 underline"
+                        aria-label={`Chọn nhân viên ${r.Name} (${r.gh})`}
                         onClick={() => setSelectedGh(r.gh)}
                       >
                         Chọn

@@ -51,7 +51,7 @@ dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 | Mục | Mẫu số con | Đã phủ (khóa tĩnh) | Còn lại đo được |
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 184/184 (22/22 SHARED/DEAD/BLOCKED dot-2631) | 0 view chưa nêu; promote chờ parent xác nhận phạm vi + live-check |
-| X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn) | live 68 page × 2 viewport = 136 lượt chưa đo trong repo; Shell aside (parent) |
+| X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn); registry live `docs/x21-live-coverage.md` 68 route × 2 = 136 lượt khóa dot-2643; hành động dòng lặp lại có aria-label ngữ cảnh dot-2643 | live 136 lượt đã có registry đo được, ghi nhận theo route 0/136 trong repo (web-checker điền dần); Shell aside (parent) |
 | X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 100/100, trong đó SubmitForm 48/48 | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
 | X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 100/100; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
 
@@ -216,12 +216,32 @@ lưu được cả rỗng, form CRUD thật nằm ở BaseCrudClient đã có
 `aria-invalid`) — phân loại giữ nguyên, mẫu số con giữ 17/40,
 khóa ở lock test dot-2632.
 
-Chưa đo được trong repo: live desktop+mobile toàn trang là
-68 page × 2 viewport = **136 lượt** kiểm (overflow/console/
-title/screenshot sau login) — thư mục `shots/` cũ không dùng
-làm tử số vì không đối chiếu được từng page/viewport tại
-base; screen-reader thật và Shell aside region (parent, worker
-không đụng `Shell.tsx`) cũng chưa có tử số trong repo.
+Live desktop+mobile toàn trang là 68 page × 2 viewport =
+**136 lượt** kiểm (overflow/console/title/screenshot sau
+login). Từ dot-2643 (review115) mẫu số này có registry đo
+được `docs/x21-live-coverage.md`: đúng 68 route page.tsx,
+mỗi route 2 ô desktop/mobile + ghi chú route động/login/
+forbidden + giao thức kiểm (1 login, invalid-only, 0 POST
+ghi DB), khóa bằng lock test dot-2643. Trạng thái ghi nhận
+theo route trong repo tại dot-2643 là **0/136** — web-check
+theo họ các vòng trước không đối chiếu được từng
+page/viewport tại base nên không suy diễn PASS từng lượt;
+web-checker điền dần từng ô. Screen-reader thật và Shell
+aside region (parent, worker không đụng `Shell.tsx`) vẫn
+chưa có tử số trong repo.
+
+Aria còn sót ngoài Shell đã đóng dot-2643: nút/link hành
+động dòng lặp lại (BaseCrudClient Sửa/Xóa/rowActions/ủy
+quyền/cách dùng/quyền, MedicineBhyt/WardHead Chọn, Report
+Thêm/Sửa/Xóa/Bật/Vô hiệu, Role Sửa/Gán/Xóa, Orgs/SystemApps
+Xem, Users/ChargeItem/Medicine/Supplier Xem chi tiết) nay
+có `aria-label` kèm tên/mã bản ghi (WCAG 2.4.4/4.1.2/2.5.3);
+WardBedClient 2 tab có panel id riêng từng tab. Guard khóa:
+127/127 ô nhập có nhãn liên kết, tham chiếu aria tĩnh đều
+trỏ id tồn tại, role region/dialog/tree/listbox/tabpanel
+đều có tên, tab/option có aria-selected, img alt, không
+tabIndex dương, h1 66/68 page trực tiếp + login/forbidden
+ủy quyền component có h1.
 
 Tiêu chí promote X-21: triage 28/28 đã đóng dot-2628 +
 lock test; Shell aside region do parent đóng; web-checker

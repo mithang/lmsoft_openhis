@@ -92,6 +92,7 @@ export function SystemAppsClient() {
                 <button
                   type="button"
                   data-testid={`app-detail-btn-${r.appId}`}
+                  aria-label={`Xem chi tiết ứng dụng ${r.appName || r.appId}`}
                   onClick={() => setSelectedId(r.appId)}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                 >

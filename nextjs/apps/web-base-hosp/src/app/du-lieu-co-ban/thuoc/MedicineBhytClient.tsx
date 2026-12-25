@@ -214,6 +214,7 @@ export function MedicineBhytClient() {
                       <button
                         type="button"
                         className="text-teal-700 underline"
+                        aria-label={`Chọn thuốc BHYT ${r.ypmc} (${r.ybdm})`}
                         onClick={() => setYbSelected(r)}
                       >
                         Chọn
@@ -308,6 +309,7 @@ export function MedicineBhytClient() {
                       <button
                         type="button"
                         className="text-teal-700 underline"
+                        aria-label={`Chọn thuốc ${r.name} (${r.code})`}
                         onClick={() => setXnhSelected(r)}
                       >
                         Chọn
@@ -407,6 +409,7 @@ export function MedicineBhytClient() {
                       <button
                         type="button"
                         className="text-teal-700 underline"
+                        aria-label={`Chọn hạng mục ${r.xmmc} (${r.gjybdm})`}
                         onClick={() => setNameSelected(r)}
                       >
                         Chọn

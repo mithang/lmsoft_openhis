@@ -1,0 +1,109 @@
+# X-21 live-coverage registry — web-base-hosp (dot-2643 review115)
+
+Mẫu số live đo được của X-21: **68 route × 2 viewport (desktop +
+mobile) = 136 lượt** kiểm sau đăng nhập. Registry này khóa bằng
+`tests/unit/dot2643-basehosp-review115-x21-live-aria-lock.test.ts`
+(route trong bảng phải khớp đúng `src/app/**/page.tsx` tại base;
+thêm/xóa page mà không cập nhật registry thì test đỏ).
+
+Trạng thái từng lượt ghi trung thực **"chưa ghi nhận theo route
+trong repo"**: các vòng web-check trước kiểm theo họ trang và ghi
+trong report vòng (hidden_files), không đối chiếu được từng
+route/viewport tại base nên không suy diễn thành PASS từng lượt.
+Web-checker điền dần từng ô khi kiểm thật: ngày + BUILD_ID + kết
+quả (PASS/defect) + tên screenshot; chỉ khi 136/136 lượt PASS
+mới đủ một điều kiện promote X-21 (còn Shell aside region do
+parent đóng + kiểm bàn phím/screen-reader theo họ form).
+
+## Giao thức kiểm từng lượt (senior tự approve dot-2643)
+
+- 1 login duy nhất cho cả đợt (tài khoản demo, kiểm Locked=0
+  trước/sau); session sliding, idle kiểm riêng cuối đợt.
+- Mỗi lượt: overflow ngang 0px, console error 0, ảnh vỡ 0,
+  title tiếng Việt khớp metadata, h1 đúng trang, screenshot
+  desktop + mobile lưu theo tên route.
+- Form: chỉ probe invalid-only (thiếu/sai định dạng) kỳ vọng lỗi
+  inline + aria-invalid + focus ô sai đầu tiên; **0 POST ghi DB**,
+  counts bảng không đổi trước/sau. Không bấm lưu hợp lệ.
+- Bàn phím: Tab tới được mọi nút/ô, focus-visible rõ, khung cuộn
+  ngang/dọc tới được, Escape đóng dialog trả focus về nút mở.
+- Route động: lấy mã thật từ trang danh sách cha trong cùng đợt.
+- Shell aside region thuộc parent (worker không đụng Shell.tsx),
+  không tính vào 136 lượt này.
+
+## Registry 68 route
+
+| Route | Title | Họ | Desktop | Mobile | Ghi chú |
+| --- | --- | --- | --- | --- | --- |
+| / | Trang tổng quan | Base HOSP | Trang chủ | chưa ghi nhận | chưa ghi nhận | sau login, biểu đồ + bảng 12 tháng |
+| /chon-co-so | Chọn cơ sở y tế | Base HOSP | Khác | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/cach-dung-thuoc | Cách dùng thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/chan-doan | Danh mục chẩn đoán | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/chung-hau-dong-y | Chứng hậu Đông y | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/cua-so-phat-thuoc | Cửa sổ phát thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/dan-toc | Dân tộc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/dang-bao-che | Dạng bào chế thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/danh-muc-thu-phi | Danh mục hạng mục thu phí | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/danh-muc-thu-phi/[sfxmCode] | Chi tiết hạng mục thu phí | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
+| /du-lieu-co-ban/danh-muc-thuoc | Danh mục thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/danh-muc-thuoc/[ypCode] | Chi tiết thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
+| /du-lieu-co-ban/don-thuoc-dien-tu | Quản lý thuốc đơn điện tử | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/don-vi-thuoc | Đơn vị thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/khoa-duoc | Khoa dược | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/khoa-duoc/danh-sach-mo | Danh sách khoa dược mở | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/loai-khang-sinh | Tra cứu loại kháng sinh | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/nha-cung-cap-thuoc | Nhà cung cấp thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/nha-cung-cap-thuoc/[gysCode] | Chi tiết nhà cung cấp | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
+| /du-lieu-co-ban/phan-loai-thuoc | Phân loại thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/phuong-thuc-nhap-xuat | Phương thức nhập/xuất thuốc | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/quoc-tich | Quốc tịch | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/thuoc | Thuốc (danh mục) | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /du-lieu-co-ban/vat-tu | Danh mục vật tư | Base HOSP | Dữ liệu cơ bản | chưa ghi nhận | chưa ghi nhận | sau login |
+| /forbidden | 403 — Không có quyền truy cập | Base HOSP | Khác | chưa ghi nhận | chưa ghi nhận | bề mặt 403 — kiểm trạng thái 403 + h1 |
+| /gioi-thieu | Giới thiệu nền tảng | Base HOSP | Khác | chưa ghi nhận | chưa ghi nhận | sau login |
+| /he-thong/bao-cao | Quản lý báo cáo | Base HOSP | Hệ thống | chưa ghi nhận | chưa ghi nhận | sau login |
+| /he-thong/cau-hinh-toan-cuc | Cấu hình toàn cục | Base HOSP | Hệ thống | chưa ghi nhận | chưa ghi nhận | sau login |
+| /he-thong/dang-ky-truy-cap | Đăng ký truy cập | Base HOSP | Hệ thống | chưa ghi nhận | chưa ghi nhận | sau login |
+| /he-thong/thu-vien-chung | Thư viện dùng chung | Base HOSP | Hệ thống | chưa ghi nhận | chưa ghi nhận | sau login |
+| /he-thong/tu-van | Hội chẩn / Tư vấn | Base HOSP | Hệ thống | chưa ghi nhận | chưa ghi nhận | sau login |
+| /login | Đăng nhập | Base HOSP | Khác | chưa ghi nhận | chưa ghi nhận | không cần đăng nhập — kiểm trước khi login |
+| /phuc-hoi/doi-chieu-hang-muc | Đối chiếu hạng mục | Base HOSP | Phục hồi | chưa ghi nhận | chưa ghi nhận | sau login |
+| /phuc-hoi/hang-muc-phi | Hạng mục phí phục hồi | Base HOSP | Phục hồi | chưa ghi nhận | chưa ghi nhận | sau login |
+| /phuc-hoi/phan-loai-phi | Phân loại phí phục hồi | Base HOSP | Phục hồi | chưa ghi nhận | chưa ghi nhận | sau login |
+| /san-pham/don-vi-san-pham | Đơn vị sản phẩm | Base HOSP | Sản phẩm | chưa ghi nhận | chưa ghi nhận | sau login |
+| /san-pham/loai-san-pham | Loại sản phẩm | Base HOSP | Sản phẩm | chưa ghi nhận | chưa ghi nhận | sau login |
+| /san-pham/phuong-thuc-nhap-xuat | Phương thức nhập/xuất | Base HOSP | Sản phẩm | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/co-so-bao-hiem-y-te | Cơ sở dữ liệu BHYT | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/danh-muc-phan-loai-phi | Danh mục phân loại phí | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/du-lieu-bao-hiem-y-te | Dữ liệu BHYT | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/giuong-benh | Giường bệnh | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/hang-muc-phi | Hạng mục phí | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/khu-phong | Khu / Buồng bệnh | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/phan-loai-bao-hiem-nong-nghiep | Phân loại BH nông nghiệp | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/phan-loai-phi | Phân loại phí (cây) | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/phan-loai-phi-benh-an | Phân loại phí bệnh án | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/phong-benh | Phòng bệnh | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/quan-he-phan-loai-phi | Quan hệ loại phí | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/quan-he-uy-quyen-thuoc | Quan hệ ủy quyền thuốc | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/tan-suat-y-lenh | Tần suất y lệnh | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thanh-toan/uy-quyen-thuoc | Ủy quyền thuốc | Base HOSP | Thanh toán | chưa ghi nhận | chưa ghi nhận | sau login |
+| /thong-bao | Thông báo hệ thống | Base HOSP | Khác | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc | Quản lý tổ chức | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc/chuc-vu | Chức vụ | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc/du-an | Dự án / gói mẫu | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc/khoa-phong | Khoa / Phòng | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc/menu | Menu chức năng | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc/nguoi-dung | Người dùng hệ thống | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc/nguoi-dung/[account] | Chi tiết người dùng | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | route động — lấy mã thật từ trang danh sách cha, không bịa mã |
+| /to-chuc/nhan-vien | Nhân viên | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc/nut-chuc-nang | Nút chức năng | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc/phan-quyen | Phân quyền vai trò | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc/to-hop | Tổ hợp (mẫu gộp) | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc/ung-dung | Ứng dụng hệ thống | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /to-chuc/vai-tro | Vai trò | Base HOSP | Tổ chức | chưa ghi nhận | chưa ghi nhận | sau login |
+| /tu-dien | Quản lý từ điển | Base HOSP | Từ điển | chưa ghi nhận | chưa ghi nhận | sau login |
+| /tu-dien/loai-tu-dien | Loại từ điển | Base HOSP | Từ điển | chưa ghi nhận | chưa ghi nhận | sau login |
+
+Tổng: 68 route, 136 lượt (68 desktop + 68 mobile), đã ghi nhận
+theo route trong repo: 0/136 tại dot-2643. X-21 giữ PARTIAL tới
+khi web-checker phủ 136/136 + Shell aside (parent) + screen-reader.

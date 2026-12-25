@@ -293,6 +293,21 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   Residual còn: Shell aside region (parent), live
   desktop/mobile + screen-reader thật thuộc web-checker — X-21
   giữ PARTIAL, không tự promote.
+- Cập nhật dot-2643 (review115 slice2, live-coverage mẫu số +
+  aria còn sót ngoài Shell): registry `docs/x21-live-coverage.md`
+  liệt kê đúng 68 route × desktop/mobile = 136 lượt kèm giao thức
+  kiểm (1 login, invalid-only, 0 POST ghi DB, overflow/console/
+  ảnh vỡ/title/h1/screenshot), trạng thái ghi nhận theo route
+  0/136 trong repo (không suy diễn PASS từ web-check theo họ),
+  khóa lock test dot-2643. Nút/link hành động dòng lặp lại
+  (Chọn/Sửa/Xóa/Xem/Xem chi tiết/Gán người dùng/Thêm chi tiết/
+  Bật/Vô hiệu…) ở BaseCrudClient/MedicineBhyt/WardHead/Report/
+  Role/Orgs/SystemApps/Users/ChargeItem/Medicine/Supplier nay có
+  aria-label kèm tên/mã bản ghi; WardBedClient mỗi tab
+  aria-controls panel riêng. Guard: 127/127 ô nhập có nhãn, aria
+  tĩnh trỏ id tồn tại, role có tên, h1 đủ 68 page. Residual còn:
+  Shell aside region (parent), live 136 lượt + screen-reader thật
+  thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

@@ -625,6 +625,7 @@ export function RoleClient() {
                         <div className="flex flex-wrap gap-1">
                           <button
                             type="button"
+                            aria-label={`Sửa vai trò ${row.Name} (${row.Code})`}
                             onClick={() => void openEdit(row)}
                             className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                           >
@@ -632,6 +633,7 @@ export function RoleClient() {
                           </button>
                           <button
                             type="button"
+                            aria-label={`Gán người dùng cho vai trò ${row.Name} (${row.Code})`}
                             onClick={() => setAssignRole(row)}
                             className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                           >
@@ -642,6 +644,7 @@ export function RoleClient() {
                               <button
                                 type="button"
                                 disabled={deletingId === row.Id}
+                                aria-label={`Xác nhận xóa vai trò ${row.Name} (${row.Code})`}
                                 onClick={() => void deleteRole(row)}
                                 className="inline-flex min-h-[36px] items-center rounded-md bg-red-700 px-3 py-1.5 font-medium text-white hover:bg-red-800 disabled:opacity-60"
                               >
@@ -649,6 +652,7 @@ export function RoleClient() {
                               </button>
                               <button
                                 type="button"
+                                aria-label={`Hủy xóa vai trò ${row.Name} (${row.Code})`}
                                 onClick={() => setConfirmDeleteId('')}
                                 className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                               >
@@ -658,6 +662,7 @@ export function RoleClient() {
                           ) : (
                             <button
                               type="button"
+                              aria-label={`Xóa vai trò ${row.Name} (${row.Code})`}
                               onClick={() => setConfirmDeleteId(row.Id)}
                               className="inline-flex min-h-[36px] items-center rounded-md border border-red-300 px-3 py-1.5 font-medium text-red-800 hover:bg-red-50"
                             >
