@@ -181,8 +181,11 @@ describe('dot-2643 X-21 aria-label ngữ cảnh cho hành động dòng lặp l�
 
   it('WardBedClient: mỗi tab aria-controls panel riêng, id không trùng', () => {
     const src = read('src/components/WardBedClient.tsx');
-    expect(src).toContain('aria-controls="ward-bed-panel-giuong"');
-    expect(src).toContain('aria-controls="ward-bed-panel-cho-xep"');
+    // dot-2685 (review126 X-21): panel tab không active unmount
+    // nên controls có điều kiện theo tab đang hiện, không khai
+    // thẳng IDREF treo.
+    expect(src).toContain("aria-controls={tab === 'giuong' ? 'ward-bed-panel-giuong' : undefined}");
+    expect(src).toContain("aria-controls={tab === 'cho-xep' ? 'ward-bed-panel-cho-xep' : undefined}");
     expect(src).toContain('id="ward-bed-panel-giuong"');
     expect(src).toContain('id="ward-bed-panel-cho-xep"');
     expect(src).not.toContain('id="ward-bed-panel"');

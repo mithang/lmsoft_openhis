@@ -251,7 +251,10 @@ export function WardBedClient() {
           type="button"
           role="tab"
           id="ward-bed-tab-giuong"
-          aria-controls="ward-bed-panel-giuong"
+          // dot-2685 (review126 X-21): panel tab không active bị
+          // unmount nên aria-controls khai thẳng là IDREF treo;
+          // chỉ khai khi panel đang hiện (mẫu dot-2655/2658).
+          aria-controls={tab === 'giuong' ? 'ward-bed-panel-giuong' : undefined}
           aria-selected={tab === 'giuong'}
           tabIndex={tab === 'giuong' ? 0 : -1}
           data-testid="tab-giuong"
@@ -266,7 +269,7 @@ export function WardBedClient() {
           type="button"
           role="tab"
           id="ward-bed-tab-cho-xep"
-          aria-controls="ward-bed-panel-cho-xep"
+          aria-controls={tab === 'cho-xep' ? 'ward-bed-panel-cho-xep' : undefined}
           aria-selected={tab === 'cho-xep'}
           tabIndex={tab === 'cho-xep' ? 0 : -1}
           data-testid="tab-cho-xep"

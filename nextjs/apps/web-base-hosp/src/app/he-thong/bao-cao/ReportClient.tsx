@@ -541,6 +541,8 @@ export function ReportClient() {
                     <select
                       id="report-form-type"
                       className={inputCls}
+                      required
+                      aria-required="true"
                       value={formReportType}
                       onChange={(e) => setFormReportType(e.target.value)}
                     >
@@ -550,7 +552,7 @@ export function ReportClient() {
                   </div>
                   <div>
                     <label className={labelCls} htmlFor="report-name">
-                      Tên báo cáo
+                      * Tên báo cáo
                     </label>
                     <input
                       id="report-name"
@@ -568,7 +570,7 @@ export function ReportClient() {
                   </div>
                   <div>
                     <label className={labelCls} htmlFor="report-px">
-                      Thứ tự
+                      * Thứ tự
                     </label>
                     <input
                       id="report-px"

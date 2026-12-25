@@ -175,6 +175,8 @@ export function ModuleButtonClient({
   }, []);
 
   const onModuleChange = (mid: string) => {
+    // dot-2685 (review126 X-21): đổi menu xóa lỗi chọn-menu cũ.
+    clearFieldError('module');
     setModuleId(mid);
     setForm(null);
     setAuthButton(null);
@@ -196,7 +198,14 @@ export function ModuleButtonClient({
 
   const openCreate = () => {
     if (!moduleId) {
-      setError('Vui lòng chọn một bản ghi');
+      // dot-2685 (review126 X-21): trước đây nút Tạo mới bị
+      // disabled khi chưa chọn menu nên lỗi này không tới được
+      // người dùng bàn phím/screen reader và select không có
+      // required/aria-invalid. Mẫu GOV.UK/NHS + DeptWard
+      // dot-2623: không khóa nút vì thiếu lựa chọn, bấm thì lỗi
+      // inline cạnh select + aria-invalid/describedby + focus
+      // select; submitButton vẫn chặn lớp hai như cũ.
+      failField('module', 'Vui lòng chọn một bản ghi');
       return;
     }
     setError('');
@@ -344,11 +353,16 @@ export function ModuleButtonClient({
       </p>
 
       <div className="flex flex-wrap items-end gap-3">
-        <label className="min-w-64 flex-1 text-sm text-slate-700">
+        <label htmlFor="module-button-module" className="min-w-64 flex-1 text-sm text-slate-700">
           Menu
           <select
+            id="module-button-module"
             className={inputClass}
             value={moduleId}
+            required
+            aria-required="true"
+            aria-invalid={fieldError?.name === 'module' ? true : undefined}
+            aria-describedby={fieldError?.name === 'module' ? 'module-button-module-error' : undefined}
             disabled={busy || modules === null}
             onChange={(e) => onModuleChange(e.target.value)}
           >
@@ -367,13 +381,18 @@ export function ModuleButtonClient({
               </option>
             ))}
           </select>
+          {fieldError?.name === 'module' ? (
+            <span id="module-button-module-error" className="mt-1 block text-sm text-red-800">
+              {fieldError.message}
+            </span>
+          ) : null}
         </label>
         {isRoot && (
           <button
             type="button"
             id="module-button-create-btn"
             className={btnClass}
-            disabled={busy || !moduleId}
+            disabled={busy || modules === null}
             aria-expanded={form !== null && form.keyValue === null}
             aria-controls={form !== null && form.keyValue === null ? 'module-button-form-panel' : undefined}
             onClick={openCreate}
