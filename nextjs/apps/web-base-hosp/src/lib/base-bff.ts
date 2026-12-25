@@ -118,6 +118,7 @@ import { validateSysWardBedRead } from './sys-ward-bed-read';
 import { validateSysWardBedSubmit } from './sys-ward-bed-submit';
 import { validateWardSubmit } from './ward-submit';
 import { validateSysGlobalConfigSubmit } from './sys-global-config-submit';
+import { validateSysChargeClassificationRead } from './sys-charge-classification-read';
 import { validateSysChargeClassificationSubmit } from './sys-charge-classification-submit';
 import {
   validateSysAgriInsuranceChargeCategorySubmit,
@@ -1562,6 +1563,26 @@ async function dispatch(
     // sửa explicit rỗng xóa cũ, py/ParentId/px/zt lạ lọt Ent/
     // ApplyFlag, keyValue<=0 lệch nhánh tạo/sửa. Ép required +
     // py/ParentId/px/zt/khóa phía server.
+    // dot-2589 (review97 slice2, A449): đọc lưới/form/select
+    // chưa validator — keyword alias lệch ưu tiên lặng lẽ,
+    // GetFormJson thiếu khóa row null giả, treeidFieldName lạ
+    // thành nhánh Id (lưu flId thay flCode), page/rows rác ép
+    // thầm. Ép fail-closed chỉ giữ tham số gốc (ChargeCategory
+    // đọc dot-2496); 502 lưới live là xt_sffl vắng vendor DDL.
+    if (
+      action === 'SysChargeClassification_GetTreeGridJson' ||
+      action === 'SysChargeClassification_GetFormJson' ||
+      action === 'SysChargeClassification_GetTreeSelectJson'
+    ) {
+      const invalid = validateSysChargeClassificationRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'SysChargeClassification_SubmitForm') {
       const invalid = validateSysChargeClassificationSubmit(payload);
       if (invalid) {
