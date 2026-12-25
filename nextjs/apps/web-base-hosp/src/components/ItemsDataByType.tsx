@@ -104,9 +104,14 @@ export function itemsDataConfigForType(selected: ItemsTypeNode): BaseCrudConfig 
     // cuối/Thứ tự; ItemId/ParentId không phải cột gốc nên
     // ẩn cột (form giữ ItemId required điền sẵn node đã
     // chọn + Mục cha tùy chọn như chính sách dot-1441).
+    // dot-2609 (review104 X-02): placeholder Name/Code nguyên văn
+    // ItemsData/Form gốc "Vui lòng nhập tên/mã"; px/Description gốc
+    // không thuộc tính placeholder + ParentId superset nên rỗng
+    // (trước thiếu placeholder -> trùng nhãn Tên/Mã/Mục cha/Ghi
+    // chú/Thứ tự do BaseCrudClient placeholder ?? label).
     fields: [
-      { name: 'Name', label: 'Tên', required: true },
-      { name: 'Code', label: 'Mã', required: true },
+      { name: 'Name', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' },
+      { name: 'Code', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' },
       {
         name: 'ItemId',
         label: 'Loại từ điển (ItemId)',
@@ -115,15 +120,15 @@ export function itemsDataConfigForType(selected: ItemsTypeNode): BaseCrudConfig 
         defaultValue: selected.id,
         hideInTable: true,
       },
-      { name: 'ParentId', label: 'Mục cha', hideInTable: true },
+      { name: 'ParentId', label: 'Mục cha', placeholder: '', hideInTable: true },
       { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true },
-      { name: 'Description', label: 'Ghi chú', type: 'textarea' },
+      { name: 'Description', label: 'Ghi chú', type: 'textarea', placeholder: '' },
       { name: 'zt', label: 'Hiệu lực' },
       { name: 'CreatorCode', label: 'Người tạo', hideInForm: true },
       { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true },
       { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },
       { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
-      { name: 'px', label: 'Thứ tự', type: 'number', step: '1' },
+      { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' },
     ],
     formAction: 'ItemsData_GetFormJson',
     submitAction: 'ItemsData_SubmitForm',

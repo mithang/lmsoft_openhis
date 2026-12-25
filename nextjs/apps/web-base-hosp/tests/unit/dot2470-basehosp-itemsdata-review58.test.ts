@@ -325,9 +325,9 @@ describe('dot2470 lưới/select ItemsData typed fail-closed', () => {
       join(process.cwd(), 'src/components/ItemsDataByType.tsx'),
       'utf8',
     );
-    expect(src).toContain("{ name: 'Name', label: 'Tên', required: true }");
-    expect(src).toContain("{ name: 'Code', label: 'Mã', required: true }");
-    expect(src).toContain("{ name: 'Description', label: 'Ghi chú', type: 'textarea' }");
+    expect(src).toContain("{ name: 'Name', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }"); // dot-2609
+    expect(src).toContain("{ name: 'Code', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }");
+    expect(src).toContain("{ name: 'Description', label: 'Ghi chú', type: 'textarea', placeholder: '' }");
     expect(src).toContain("{ name: 'zt', label: 'Hiệu lực' }");
     expect(src).not.toContain("label: 'Tên mục'");
     expect(src).not.toContain("label: 'Mã mục'");

@@ -700,3 +700,74 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   không tự bịa. Counts inventory test-deploy-matrix parent chốt
   khi merge (slice này chỉ 3 page họ Ward + test + matrix + cập
   nhật exact-string khóa cũ dot2420/dot2452/dot2453/dot2506).
+
+## X-02 họ ItemsData/ItemsType/MedicineSupplier/ProductCrkfs/ProductType/ProductUnit (review104, dot-2609)
+
+Đối chiếu field/label/placeholder/keyword/required/cột lưới
+12 view thật + 4 view Areas/Sys song song (Views/ItemsData,
+Views/ItemsType, Views/MedicineSupplier Index+Form;
+Areas/ProductManage ProductCrkfs/ProductType/ProductUnit
+Index+Form; Areas/Sys ItemsData/ItemsType Index+Form) với đích
+Next `/tu-dien` (ItemsDataByType), `/tu-dien/loai-tu-dien`,
+`/du-lieu-co-ban/nha-cung-cap-thuoc`, `/san-pham/*`, tiếp các họ
+Staff/Department-Organize/Role-User/Duty-Module/
+PharmacyDrugStorage/Charge/Medicine/ProductManage/Ward.
+Nghiên cứu app tương tự: OpenMRS/Bahmni concept dictionary +
+supplier/inventory catalog và Odoo Inventory/Contacts (từ điển
+khái niệm, nhà cung cấp, vật tư/đơn vị tính: nhãn rõ, placeholder
+là gợi ý hành động phân biệt nhãn, required nhất quán, cột lưới
+chỉ hiện field lưới gốc) — senior tự approve: placeholder/keyword
+nguyên văn gốc, không trùng nhãn (BaseCrudClient mặc định
+`placeholder ?? label`); nhãn rõ nghĩa đã khóa cũ giữ nguyên;
+required fail-closed giữ nguyên; field chỉ-Form gốc ẩn cột
+hideInTable (vẫn form/payload), field chỉ-lưới hideInForm;
+không thêm flow ghi mới, không sửa BaseCrudClient/base-bff
+dùng chung.
+
+| View gốc | Gốc (field/label/placeholder/required) | Next | Kết luận |
+|---|---|---|---|
+| `Views/ItemsData/Index.cshtml` | Keyword "Tên/Mã", cây loại trái; cột Tên/Mã/Cho phép sửa/Ghi chú/Hiệu lực/audit/Thứ tự | keywordPlaceholder "Tên/Mã", cột đúng gốc, AllowEdit hideInForm, ItemId/ParentId hideInTable | PASS field, residual thứ tự form |
+| `Views/ItemsData/Form.cshtml` | Tổ chức*/Tên*/Mã* required placeholder "Vui lòng nhập tên/mã", Thứ tự + Ghi chú textarea không placeholder, Tùy chọn/Hiệu lực zt checked | Placeholder nguyên văn + px/Description/ParentId rỗng (dot-2609) | PASS field, residual OrganizeId/ItemId-ParentId superset |
+| `Areas/Sys/Views/ItemsData/Index.cshtml` + `Form.cshtml` | Keyword "Tên/Mã"; cột Tên/Mã/Thứ tự/Ghi chú/Hiệu lực/thời gian tạo-sửa (không AllowEdit/audit người); Form như trên không Tổ chức | Đích `/tu-dien` theo bản non-Areas đầy đủ hơn | PASS field, residual song song Areas |
+| `Views/ItemsType/Index.cshtml` | Keyword "Tên/Mã"; cột Tên/Mã/Ghi chú/Thứ tự/Hiệu lực/audit | keywordPlaceholder "Tên/Mã", cột Tên/Mã/Thứ tự/Ghi chú/Hiệu lực/audit theo Areas/Form | PASS field, residual thứ tự Description-px song song |
+| `Views/ItemsType/Form.cshtml` | Stub rỗng (Layout null, body trống, không field) | Form thật ở Areas/Sys, Next không sao chép stub | PASS field (stub ghi nhận) |
+| `Areas/Sys/Views/ItemsType/Index.cshtml` + `Form.cshtml` | Keyword "Tên/Mã"; cột Tên/Mã/Thứ tự/Ghi chú/Hiệu lực/thời gian; Form Cấp trên option "==Vui lòng chọn==", Tên*/Mã* placeholder "Vui lòng nhập tên/mã", Thứ tự/Ghi chú không placeholder, zt checked | Placeholder nguyên văn + px/Description rỗng (dot-2609), ParentId select hideInTable option rỗng BaseCrudClient | PASS field |
+| `Views/MedicineSupplier/Index.cshtml` | Keyword "Tên/Mã/Mã đầu chữ"; cột Tên/Mã/Mã đầu chữ/Địa chỉ liên hệ/Số điện thoại liên hệ/Hiệu lực/audit/Thứ tự | keywordPlaceholder đúng gốc; khối quản trị cột theo Form, Bz hideInTable | PASS field, residual nhãn Dz/thứ tự px |
+| `Views/MedicineSupplier/Form.cshtml` | Tổ chức*/Tên*/Mã*/Địa chỉ*/Số điện thoại liên hệ*/Mã đầu chữ* required placeholder "Vui lòng nhập tên/mã/địa chỉ/số điện thoại liên hệ" + py/px rỗng, Tùy chọn/Hiệu lực zt checked, Ghi chú textarea | Placeholder đã nguyên văn từ dot-2471, khóa lại dot-2609 | PASS field, residual OrganizeId/mã tự sinh |
+| `Areas/ProductManage/Views/ProductCrkfs/Index.cshtml` + `Form.cshtml` | Keyword "Tên"; cột Tên phương thức nhập/xuất/Cờ xuất/nhập kho/Hiệu lực/audit; Form Cờ* select Nhập kho 0/Xuất kho 1, Tên phương thức* placeholder "Vui lòng nhập tên", zt checked | Đã nguyên văn dot-2600, khóa lại dot-2609 | PASS field, residual nhãn/thứ tự crkbz-crkfsmc |
+| `Areas/ProductManage/Views/ProductType/Index.cshtml` + `Form.cshtml` | Keyword "Tên"; treeGrid cột Đơn vị/Ghi chú/Hiệu lực/audit (không px/parentId); Form Cấp trên option rỗng, Tên loại* placeholder "Vui lòng nhập tên", Ghi chú không placeholder, Thứ tự placeholder "Vui lòng nhập thứ tự", zt checked | Placeholder dot-2600 + px hideInTable (dot-2609, gỡ residual review101: px chỉ Form) | PASS field, residual nhãn Đơn vị |
+| `Areas/ProductManage/Views/ProductUnit/Index.cshtml` + `Form.cshtml` | Keyword "Tên"; cột Đơn vị/Ghi chú/Hiệu lực/audit; Form Tên đơn vị* placeholder "Vui lòng nhập tên", Ghi chú không placeholder, zt checked | Đã nguyên văn dot-2600, khóa lại dot-2609 | PASS field, residual nhãn Đơn vị |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- `OrganizeId` (Tổ chức) Form ItemsData/MedicineSupplier gốc
+  không field Next riêng: BFF/API ép org phiên. ItemId/ParentId
+  ItemsData là superset đã khóa dot-1436/1441 (gốc ép ItemId từ
+  nút cây, không ô form) — giữ sửa tay required, placeholder
+  ItemId riêng, ParentId rỗng dot-2609.
+- Thứ tự một fields[] form+lưới: ItemsData Next theo lưới gốc
+  (Description/zt/audit/px cuối) lệch Form gốc (px trước
+  zt/Description); ItemsType Next theo Areas Index/Form
+  (px trước Description/zt) lệch root Index (Description trước
+  px) + Form gốc (zt trước Description); MedicineSupplier Next
+  theo Form (px trước zt/Bz/audit) lệch Index (px cuối, Dz
+  "Địa chỉ liên hệ" vs Form/Next "Địa chỉ"); ProductCrkfs Next
+  theo Form (crkbz trước crkfsmc, nhãn lưới "Cờ xuất/nhập kho")
+  lệch Index (crkfsmc "Tên phương thức nhập/xuất" trước).
+  ProductType/ProductUnit cột name lưới "Đơn vị" vs Form/Next
+  "Tên loại"/"Tên đơn vị"; title Index gốc cùng "Bảo trì đơn vị
+  vật tư" (lệch copy gốc) Next giữ title rõ nghĩa. Tách thứ tự/
+  nhãn form-lưới toàn cục cần đổi BaseCrudClient dùng chung,
+  ngoài scope.
+- Khối đọc chỉ-đọc phía trên (SysDictionary, SupplierSearch/
+  SupplierDetail) là superset tra cứu API gốc, nhãn rõ nghĩa
+  riêng ("Tên nhà cung cấp"/"Mã NCC"/"Trạng thái"), không thay
+  khối quản trị đúng gốc bên dưới; không sửa ở slice này.
+- Mã tự sinh GetNewFieldUniqueValue (gysCode MedicineSupplier)
+  + tự sinh py theo tên (keyup toShouPin gốc) chưa có ở Next —
+  thuộc nhóm chờ quyết định đã trình, không tự bịa. px number
+  thay text gốc; zt mặc định '1' chung khớp checked gốc.
+  Counts inventory test-deploy-matrix parent chốt khi merge
+  (slice này chỉ ItemsDataByType + loai-tu-dien + loai-san-pham
+  + test + matrix + cập nhật exact-string khóa cũ
+  dot1436/dot2470).

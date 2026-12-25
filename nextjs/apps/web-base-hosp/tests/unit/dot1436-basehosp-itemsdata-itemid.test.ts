@@ -33,9 +33,9 @@ describe('dot-1436 ItemsData ItemId bat buoc, khong fixedParams bia', () => {
     expect(src).toContain('khi thêm mới hoặc sửa, ItemId đều bắt buộc');
     // Field/action con lai giu nguyen
     expect(src).toContain("idField: 'Id'");
-    expect(src).toContain("{ name: 'Name', label: 'Tên', required: true }");
-    expect(src).toContain("{ name: 'Code', label: 'Mã', required: true }");
-    expect(src).toContain("{ name: 'ParentId', label: 'Mục cha', hideInTable: true }");
+    expect(src).toContain("{ name: 'Name', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }"); // dot-2609 placeholder gốc
+    expect(src).toContain("{ name: 'Code', label: 'Mã', required: true, placeholder: 'Vui lòng nhập mã' }");
+    expect(src).toContain("{ name: 'ParentId', label: 'Mục cha', placeholder: '', hideInTable: true }");
     expect(src).toContain("formAction: 'ItemsData_GetFormJson'");
     expect(src).toContain("submitAction: 'ItemsData_SubmitForm'");
     expect(src).toContain("title: 'Quản trị mục từ điển'");
