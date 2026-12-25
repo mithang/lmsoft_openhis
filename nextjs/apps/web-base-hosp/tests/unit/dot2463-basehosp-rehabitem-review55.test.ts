@@ -274,7 +274,8 @@ describe('dot2463 lưới RehabChargeItem typed + nhãn trang gốc', () => {
     expect(src).toContain("{ name: 'Name', label: 'Tên'");
     expect(src).toContain("{ name: 'Code', label: 'Mã'");
     expect(src).toContain("{ name: 'sfflName', label: 'Phân loại'");
-    expect(src).toContain("{ name: 'zt', label: 'Hiệu lực' }");
+    // dot-2583: zt tách cột-only hideInForm + form-only hideInTable.
+    expect(src).toContain("{ name: 'zt', label: 'Hiệu lực', hideInTable: true }");
     expect(src).not.toContain('Bảng dữ liệu thiếu');
     expect(src.indexOf("name: 'CollectionMethod'")).toBeLessThan(
       src.indexOf("name: 'sfflCode'"),

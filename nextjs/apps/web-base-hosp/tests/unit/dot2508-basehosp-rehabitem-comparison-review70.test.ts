@@ -317,22 +317,23 @@ describe('dot2508 nhãn/thứ tự gốc + typed form', () => {
       join(process.cwd(), 'src/app/phuc-hoi/hang-muc-phi/page.tsx'),
       'utf8',
     );
+    // dot-2583: tách cột-only (Index gốc, sfflName sớm) + form-only
+    // (Form gốc) nên thứ tự form đo bằng lần xuất hiện cuối.
     const order = [
       'Name',
       'Code',
       'py',
       'CollectionMethod',
       'sfflCode',
-      'sfflName',
       'px',
       'zt',
     ];
-    const positions = order.map((name) => src.indexOf(`name: '${name}'`));
+    const positions = order.map((name) => src.lastIndexOf(`name: '${name}'`));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
     expect(src).toContain("label: 'Phương thức tính phí'");
     expect(src).toContain("label: 'Phân loại'");
-    expect(src).toContain("{ name: 'zt', label: 'Hiệu lực' }");
+    expect(src).toContain("{ name: 'zt', label: 'Hiệu lực', hideInTable: true }");
   });
 
   it('trang đối chiếu: thứ tự Index gốc mã/tên phục hồi, mã/tên HIS, giá, thời lượng, hiệu lực', () => {
