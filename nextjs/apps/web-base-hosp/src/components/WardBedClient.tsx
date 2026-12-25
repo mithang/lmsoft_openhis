@@ -13,6 +13,7 @@ import {
   type PatiArea,
   type WardDeptRelation,
 } from '@/lib/ward-bed-shared';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
 
 /**
  * Sơ đồ giường — client tương tác (dot-78, CHỈ ĐỌC, vòng 1).
@@ -140,32 +141,47 @@ export function WardBedClient() {
     })();
   }
 
-  if (loading) {
-    return (
-      <p data-testid="ward-bed-loading" role="status" className="mt-4 text-sm text-slate-600">
-        Đang tải sơ đồ giường…
-      </p>
-    );
-  }
-
-  if (loadError) {
-    return (
-      <div data-testid="ward-bed-error" role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-4">
-        <p className="text-sm font-semibold text-red-800">Không tải được sơ đồ giường</p>
-        <p className="mt-1 text-sm text-red-700">{loadError}</p>
-        <button
-          type="button"
-          onClick={retry}
-          className="mt-3 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
-        >
-          Thử lại
-        </button>
-      </div>
-    );
-  }
+  // dot-2730 (review133 X-36): nhãn đếm 3 trạng thái bền vững —
+  // bỏ early-return loading/lỗi toàn màn, một dòng đếm phía trên
+  // mọi branch; loading/lỗi chưa xác định (pagedCountStateLabel
+  // showPage:false, thắng số cũ khi tải lại), thành công giữ
+  // nguyên văn "N khu bệnh · M bệnh nhân nội trú có giường".
+  const countLabel =
+    !loading && !loadError
+      ? `${areaCounts.length} khu bệnh · ${patients.length} bệnh nhân nội trú có giường`
+      : pagedCountStateLabel({
+          loading,
+          error: loadError ?? '',
+          total: null,
+          unit: 'bệnh nhân nội trú có giường',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        });
 
   return (
     <div>
+      <p data-testid="ward-bed-count" aria-live="polite" className="mt-4 text-sm text-slate-600">
+        {countLabel}
+      </p>
+      {loading ? (
+        <p data-testid="ward-bed-loading" role="status" className="mt-4 text-sm text-slate-600">
+          Đang tải sơ đồ giường…
+        </p>
+      ) : loadError ? (
+        <div data-testid="ward-bed-error" role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-4">
+          <p className="text-sm font-semibold text-red-800">Không tải được sơ đồ giường</p>
+          <p className="mt-1 text-sm text-red-700">{loadError}</p>
+          <button
+            type="button"
+            onClick={retry}
+            className="mt-3 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
+          >
+            Thử lại
+          </button>
+        </div>
+      ) : (
+        <>
       {/* Chọn khu */}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <label htmlFor="ward-bed-area" className="text-sm font-medium text-slate-700">
@@ -193,10 +209,8 @@ export function WardBedClient() {
             </option>
           ))}
         </select>
-        <span className="text-sm text-slate-600" aria-live="polite">
-          {/* dot-1932: dem khu da dedupe/bo ma trang nhu widget. */}
-          {areaCounts.length} khu bệnh · {patients.length} bệnh nhân nội trú có giường
-        </span>
+        {/* dot-2730: nhãn đếm chuyển lên dòng bền vững đầu trang
+            (dot-1932 đếm khu dedupe/bỏ mã trắng như widget). */}
       </div>
 
       {/* Widget mỗi khu */}
@@ -471,6 +485,8 @@ export function WardBedClient() {
           đọc, không có nút thực hiện các thao tác trên.
         </p>
       </div>
+        </>
+      )}
     </div>
   );
 }

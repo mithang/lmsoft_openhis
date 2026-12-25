@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { cellText } from '@/lib/sys-dictionary';
 import { noticeCenterState, type NoticeCenterState } from '@/lib/notice-center';
 import { forbiddenRedirectPath } from '@/lib/notice-client';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
 
 
 
@@ -62,11 +63,29 @@ export function NoticeCenter() {
   const groups = res?.groups ?? [];
   const inbox = res?.inbox ?? [];
 
+  // dot-2730 (review133 X-36): nhãn đếm 3 trạng thái bền vững —
+  // trước đây loading/lỗi nhãn trống trơn, tải lại sau thành công
+  // giữ tổng cũ suốt lúc tải. Nay loading/lỗi chưa xác định
+  // (pagedCountStateLabel showPage:false, thắng res cũ), thành
+  // công giữ nguyên văn "N nhóm · hộp tin X".
+  const countLabel =
+    !loading && !error && res
+      ? ` · ${groups.length} nhóm · hộp tin ${res.inboxCount}`
+      : ` · ${pagedCountStateLabel({
+          loading,
+          error: error ?? '',
+          total: null,
+          unit: 'thông báo',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        })}`;
+
   return (
     <div className="mt-4">
       <p className="text-xs text-slate-500">
         Nguồn: thông báo từ hệ thống gốc · chỉ đọc
-        <span aria-live="polite">{res ? ` · ${groups.length} nhóm · hộp tin ${res.inboxCount}` : ''}</span>
+        <span data-testid="thong-bao-count" aria-live="polite">{countLabel}</span>
       </p>
 
       {loading ? (
