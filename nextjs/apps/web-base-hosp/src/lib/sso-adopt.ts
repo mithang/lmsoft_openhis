@@ -202,5 +202,20 @@ export async function validateSsoToken(
   } catch {
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }
+  // dot-2707: expire=1 chưa đủ — key bị GHI ĐÈ giữa get và expire
+  // (SSO đá phiên ghi SIDELINED, hoặc operator khác ghi lại cùng key)
+  // thì expire vẫn 1 và danh tính vừa đọc đã chết/bị thay, mint/giữ
+  // grace từ nó lệch GetCurrent gốc. GET lại sau expire: raw phải
+  // nguyên vẹn mới tin; đổi/mất/lỗi đọc lại đều fail-closed null
+  // (request sau validate lại từ đầu, phiên gốc-SSO còn grace
+  // dot-2670 nên Redis chớp tắt không đá oan ngay). Expire throw vẫn
+  // best-effort như cũ NẾU raw còn nguyên ở lần đọc lại này.
+  let confirm: string | null;
+  try {
+    confirm = await withTimeout(redis.get(ssoRedisKey(token)), 5000);
+  } catch {
+    return null;
+  }
+  if (confirm !== raw) return null;
   return operator;
 }

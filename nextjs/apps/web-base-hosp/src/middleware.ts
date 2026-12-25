@@ -113,7 +113,9 @@ export function middleware(req: NextRequest) {
           kind: 'CSRF_ORIGIN_FORBIDDEN',
           error: 'Yêu cầu bị chặn vì nguồn gửi không cùng cổng. Tải lại trang và thử lại.',
         },
-        { status: 403 },
+        // dot-2707: response chặn auth/CSRF no-store như auth route
+        // (dot-2684/2691) — cache trung gian không giữ lại.
+        { status: 403, headers: { 'Cache-Control': 'no-store' } },
       );
     }
   }
@@ -127,14 +129,24 @@ export function middleware(req: NextRequest) {
   ) {
     return NextResponse.next();
   }
-  if (!req.cookies.get(SESSION_COOKIE)?.value) {
+  // dot-2707: cookie toàn khoảng trắng là không có cookie
+  // (IsNullOrWhiteSpace gốc; session-adopt/sso-adopt đã trim như vậy)
+  // — trước đây giá trị trắng truthy nên page qua thẳng middleware
+  // (RSC adopt mồ côi không Set-Cookie mỗi render thay vì rewrite
+  // sso-adopt cấp cookie thật) và /api trắng cả hai vẫn qua lớp 2.
+  const hasSessionCookie = Boolean(req.cookies.get(SESSION_COOKIE)?.value?.trim());
+  const hasSsoCookie = Boolean(req.cookies.get(SSO_COOKIE)?.value?.trim());
+  if (!hasSessionCookie) {
     if (pathname.startsWith('/api/')) {
       // dot-2519: có cookie SSO thì để guard lớp 2 của route adopt/401;
       // thiếu cả hai mới 401 ngay tại middleware như cũ.
-      if (req.cookies.get(SSO_COOKIE)?.value) return NextResponse.next();
-      return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+      if (hasSsoCookie) return NextResponse.next();
+      return NextResponse.json(
+        { ok: false, error: 'Phiên đăng nhập không hợp lệ' },
+        { status: 401, headers: { 'Cache-Control': 'no-store' } },
+      );
     }
-    if (req.cookies.get(SSO_COOKIE)?.value) {
+    if (hasSsoCookie) {
       const adopt = new URL('/api/auth/sso-adopt', req.url);
       adopt.searchParams.set('next', pathname + req.nextUrl.search);
       // Rewrite làm mất searchParams đặt trên URL (chứng minh live
