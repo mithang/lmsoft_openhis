@@ -214,3 +214,56 @@ rỗng/sai kiểu từ BFF); chưa verify live ghi đảo ngược họ này
 (web-checker/parent, slice không login/ghi DB); các họ generic
 còn lại (DeleteForm/Auth/User khóa-mở/Department_UpdateYbUpload)
 chưa phủ trong slice này.
+
+## dot-2571 review91 slice2 — họ Application/ModuleButton auth-organize (X-22/X-23)
+
+Họ ghi nhạy cảm tiếp theo sau ReportManagement dot-2566 +
+Consult dot-2568: 6 action ủy quyền tổ chức
+(`Application_UpdateAuthOrganizeList`,
+`Application_AuthAllOrganize`,
+`Application_AuthCancelAllOrganize`,
+`ModuleButton_UpdateAuthOrganizeList`,
+`ModuleButton_AuthAllOrganize`,
+`ModuleButton_AuthCancelAllOrganize`). Tại base `6021d5f87`,
+cả 6 không được nêu tên trong dispatch `base-bff.ts` và không
+có validator — đi đường generic chỉ qua sanitize (ModuleButton
+đã có gate root dot-2405, Application chưa gate riêng; slice
+này không tự bịa ma trận quyền). Đối chiếu gốc:
+Organizes.cshtml submit `{keyValue, orgList=String(checkedNodes)}`,
+AuthAll/CancelAll `{keyValue}`; UI Next Application chặn
+orgList rỗng, ModuleButton `[]` = xóa hết như domain. API
+`Key(r)=P(keyValue,id)` khóa đầu không phân biệt hoa/thường,
+`PList(orgList)` bỏ phần tử rỗng lặng: ModuleButton_Update
+vắng orgList/null/`["",null]` thành xóa sạch
+Sys_OrganizeAuthorize (vắng mặt = xóa hết), Application_Update
+phần tử rỗng/sai kiểu ghi tập con lặng, alias keyValue/id +
+orgList/OrgList lệch mơ hồ theo thứ tự khóa, keyValue
+số/bool/mảng bị ép chuỗi, orgList `*`/Id chứa phẩy-khoảng
+trắng lọt xuống join/Split domain.
+
+Audit/identity: CreatorCode/CreateTime/zt/ItemType/
+TopOrganizeId của Sys_OrganizeApplication/
+Sys_OrganizeAuthorize do domain đóng từ operator phiên +
+GETDATE() + hằng ItemType=2/`*`; nhưng entity/audit/identity/
+itemType/scopeOrganizeId client khai trước đây lọt nguyên qua
+BFF. Vá: `src/lib/auth-organize-submit.ts`
+(`validateAuthOrganizeWrite`) ép keyValue chuỗi Id, alias phải
+khớp rồi gộp canonical, orgList mảng/csv phần tử hợp lệ +
+dedupe không phân biệt hoa/thường, Application orgList bắt
+buộc không rỗng, ModuleButton orgList bắt buộc khai tường
+minh (`[]`/`""` = xóa hết như gốc), allowlist đúng param gốc
+từng action và cắt phần còn lại; nối dispatch trong
+`base-bff.ts` (union khi merge: 1 import sau consult-submit +
+1 khối if 6 action ngay sau khối Consult). Khóa bằng
+`tests/unit/dot2571-basehosp-review91-auth-organize-validation-audit.test.ts`
+(FAIL trên base: chưa có module/dispatch/docs; PASS sau vá).
+
+Residual giữ PARTIAL: Application auth-organize chưa có gate
+quyền riêng như ModuleButton root (gốc không gate tường minh
+ở view/controller — cần ma trận quyền/quyết định nghiệp vụ,
+không tự bịa); keyValue/org Id có tồn tại hay không vẫn do
+backend kiểm dot-491 (BFF không tra DB); AuthCancelAll keyValue
+không tồn tại vẫn Success xóa 0 dòng phía domain; chưa verify
+live ghi đảo ngược họ này (web-checker/parent, slice không
+login/ghi DB); các họ generic còn lại (DeleteForm/User
+khóa-mở/Department_UpdateYbUpload) chưa phủ trong slice này.

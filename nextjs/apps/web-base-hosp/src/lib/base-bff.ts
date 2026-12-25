@@ -161,6 +161,7 @@ import {
 } from './common-library-submit';
 import { validateReportManagementWrite } from './report-management-submit';
 import { validateConsultWrite } from './consult-submit';
+import { validateAuthOrganizeWrite } from './auth-organize-submit';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -1970,6 +1971,31 @@ async function dispatch(
       action === 'Consult_CreateNormalConsult'
     ) {
       const invalid = validateConsultWrite(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2571 (review91 slice2 X-22/X-23): 6 action ghi
+    // Application/ModuleButton auth-organize chưa validator, đi
+    // generic — ModuleButton_Update vắng orgList thành xóa sạch
+    // ủy quyền, PList bỏ phần tử rỗng lặng, alias keyValue/id +
+    // orgList lệch mơ hồ theo thứ tự khóa, payload kèm audit/
+    // identity/itemType client khai lọt tới API. Ép param gốc
+    // fail-closed (lib auth-organize-submit; nối dispatch là
+    // thật cần, không nối thì validator không caller).
+    if (
+      action === 'Application_UpdateAuthOrganizeList' ||
+      action === 'Application_AuthAllOrganize' ||
+      action === 'Application_AuthCancelAllOrganize' ||
+      action === 'ModuleButton_UpdateAuthOrganizeList' ||
+      action === 'ModuleButton_AuthAllOrganize' ||
+      action === 'ModuleButton_AuthCancelAllOrganize'
+    ) {
+      const invalid = validateAuthOrganizeWrite(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
