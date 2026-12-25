@@ -13,7 +13,12 @@ const nextConfig: NextConfig = {
     '@his-next/shared-types',
     '@his-next/ui-web',
   ],
-  experimental: { optimizePackageImports: ['@his-next/ui-web'] },
+  experimental: {
+    optimizePackageImports: ['@his-next/ui-web'],
+    // dot-2535 review79 X-19: forbidden()/unauthorized() + boundary
+    // forbidden.tsx để /forbidden trả HTTP 403 thật thay vì 200.
+    authInterrupts: true,
+  },
 };
 
 export default nextConfig;

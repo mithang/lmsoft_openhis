@@ -162,7 +162,8 @@ describe('dot2459 validator + ack typed (lib/notice-send)', () => {
 
 describe('dot2459 A067 trang 403 riêng', () => {
   it('/forbidden tồn tại, nói rõ 403/không có quyền, không lộ chi tiết lỗi', () => {
-    const page = join(process.cwd(), 'src/app/forbidden/page.tsx');
+    // dot-2535: UI 403 chuyển sang boundary src/app/forbidden.tsx (page chỉ gọi forbidden()).
+    const page = join(process.cwd(), 'src/app/forbidden.tsx');
     expect(existsSync(page)).toBe(true);
     const src = readFileSync(page, 'utf8');
     expect(src).toContain('403');
