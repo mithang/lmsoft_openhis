@@ -643,3 +643,27 @@ live đảo ngược từng entity + đối chiếu live số dòng/mẫu từng
 danh mục trong 66 dòng grid chính với count DB cùng phạm vi vẫn
 chưa đo (web-checker/parent, write-free); worker không
 login/DB ghi/build và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2722 (review132, X-36 nhãn đếm Orgs/SystemApps/DutyDoctors)
+
+Respawn kế hoạch dot-2717 (r131 slice3 BLOCKED execution-risk).
+OrgsClient/SystemAppsClient bỏ early-return loading/lỗi toàn
+màn: form tìm kiếm + một dòng đếm bền vững phía trên branch
+loading/lỗi/bảng, `pagedCountStateLabel({showPage:false})` cho
+loading ("Đang tải — chưa xác định tổng số cơ sở|ứng dụng") và
+lỗi ("Không tải được dữ liệu — chưa xác định …"), thành công
+giữ nguyên văn "Tổng số: filtered/total cơ sở|ứng dụng" + hậu
+tố từ khóa, rỗng thật "Tổng số: 0 / 0 …"; announcer sr-only
+dot-2712 giữ trong branch thành công, dòng đếm không aria-live.
+DutyDoctors: dòng đếm aria-live polite bền vững dưới tiêu đề,
+trước branch lỗi/loading/rỗng/bảng; thành công/rỗng thật giữ
+nguyên văn "Tổng số: N bác sĩ." (rỗng thật nay hiện Tổng số:
+0), loading/lỗi chưa xác định, đổi chức vụ không giữ tổng cũ.
+Khóa bởi `tests/unit/dot2722-basehosp-review132-x36-labels.test.ts`
+(FAIL-on-base 3/4 trước sửa; ca helper đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn mới
+cần web-checker xác nhận live sau merge + rebuild (write-free,
+desktop + mobile); đối chiếu live số dòng từng danh mục với
+count DB cùng phạm vi vẫn chưa đo; worker không
+login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.
