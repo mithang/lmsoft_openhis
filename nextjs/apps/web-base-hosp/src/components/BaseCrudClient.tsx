@@ -1288,6 +1288,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // dot-2614 (review105 X-21): loi validate gan voi o sai cu the
+  // (aria-invalid/aria-describedby + dong loi inline + focus) thay
+  // vi chi banner role="alert" dau section; mau GOV.UK/NHS +
+  // tien le AntibioticTypeClient dot-2594.
+  const [fieldError, setFieldError] = useState<{ name: string; message: string } | null>(null);
   const [keyword, setKeyword] = useState('');
   // dot-1866: searchField co defaultValue (vd select zt mac dinh
   // '1' Hieu luc goc ChargeCategory) ap ngay tu lan load dau.
@@ -1617,6 +1622,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setInitialForm(init);
     setNotice('');
     setError('');
+    setFieldError(null);
     loadDuties('');
   }
 
@@ -1633,6 +1639,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setEditingId(id === '—' ? '' : id);
     setNotice('');
     setError('');
+    setFieldError(null);
     let src: Row = row;
     if (config.formAction && config.updateAction && (!id || id === '—')) {
       // dot-1329 chốt an toàn: không preload được thì không mở form sửa
@@ -1769,10 +1776,29 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }, 300);
   }
 
+  // dot-2614: bao loi validate ca banner lan canh o, focus thang
+  // vao o sai dau tien (validate dung o loi dau tien) de nguoi dung
+  // ban phim/screen reader khong phai tu tim o loi.
+  function failField(name: string, message: string) {
+    setError(message);
+    setFieldError({ name, message });
+    requestAnimationFrame(() => {
+      document.getElementById(`${datalistIdPrefix}-field-${name}`)?.focus();
+    });
+  }
+
+  function clearFieldError(name: string) {
+    if (fieldError?.name === name) {
+      setFieldError(null);
+      setError('');
+    }
+  }
+
   async function submitForm() {
     if (!config.submitAction || !form || writeBusyRef.current) return;
     setNotice('');
     setError('');
+    setFieldError(null);
     const entity: Record<string, unknown> = {};
     const nested: Record<string, Record<string, unknown>> = {};
     const topLevel: Record<string, unknown> = {};
@@ -1785,7 +1811,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // Mật khẩu không trim (khoảng trắng có thể là một phần mật khẩu).
       const v = f.type === 'password' ? (form[f.name] ?? '') : (form[f.name] ?? '').trim();
       if (f.required && v.trim() === '') {
-        setError(`Vui lòng nhập ${f.label}`);
+        failField(f.name, `Vui lòng nhập ${f.label}`);
         return;
       }
       // dot-2095: guard theo spec backend (int32/decimal/precision,
@@ -1793,7 +1819,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       if (f.type === 'number' && v !== '') {
         const kind = baseNumberFieldErrorKind(f.step, v);
         if (kind) {
-          setError(
+          failField(f.name,
             kind === 'integer' ? `Trường ${f.label} phải là số nguyên`
             : kind === 'int32' ? `Trường ${f.label} vượt giới hạn số nguyên (tối đa 2147483647)`
             : kind === 'decimal-max' ? `Trường ${f.label} vượt giới hạn số thập phân (tối đa 79228162514264337593543950335)`
@@ -1806,13 +1832,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // dot-2539: state date hỏng (preload lạ/sửa tay) không gửi
       // backend đoán; input date hợp lệ luôn yyyy-MM-dd thật.
       if (f.type === 'date' && v !== '' && dateInputValue(v) !== v) {
-        setError(`Trường ${f.label} chưa đúng định dạng ngày (dd/MM/yyyy)`);
+        failField(f.name, `Trường ${f.label} chưa đúng định dạng ngày (dd/MM/yyyy)`);
         return;
       }
       // dot-455: email rỗng vẫn được (gốc không bắt buộc); email cũ chưa
       // sửa giữ nguyên payload như trước, chỉ chặn giá trị mới sai định dạng.
       if (f.type === 'email' && v !== '' && v !== (initialForm[f.name] ?? '').trim() && !EMAIL_RE.test(v)) {
-        setError(`Trường ${f.label} chưa đúng định dạng email`);
+        failField(f.name, `Trường ${f.label} chưa đúng định dạng email`);
         return;
       }
       // dot-1737: subfield tab khang sinh khong vao entity thuoc,
@@ -2832,16 +2858,20 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 {f.createOnly && editingId ? (
                   <input className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
-                  <textarea rows={3} className={inputCls} value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
+                  <textarea rows={3} className={inputCls} id={`${datalistIdPrefix}-field-${f.name}`} required={f.required ? true : undefined} aria-required={f.required ? true : undefined} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
+                    value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
+                    onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.value }); }} />
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
-                  <input type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' })} className="h-6 w-6" />
+                  <input type="checkbox" id={`${datalistIdPrefix}-field-${f.name}`} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
+                    checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
+                    onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' }); }} className="h-6 w-6" />
                 ) : f.type === 'select' ? (
                   <select
                     className={inputCls}
+                    id={`${datalistIdPrefix}-field-${f.name}`} required={f.required ? true : undefined} aria-required={f.required ? true : undefined} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
                     onChange={(e) => {
+                      clearFieldError(f.name);
                       // dot-1627: đổi field cha thì xóa lựa chọn field
                       // con phụ thuộc (bfCode khi đổi bqCode) như gốc
                       // bindSelect nạp lại danh sách phòng.
@@ -2872,6 +2902,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <>
                   <input
                     className={inputCls}
+                    id={`${datalistIdPrefix}-field-${f.name}`} required={f.required ? true : undefined} aria-required={f.required ? true : undefined} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
                     list={f.suggestionsAction || f.lookupAction ? `${datalistIdPrefix}-${f.name}` : undefined}
                     // dot-2544: ô số là text+inputMode — type=number
                     // trình duyệt nuốt dấu phẩy thập phân vi-VN (value
@@ -2881,11 +2912,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     inputMode={f.type === 'number' ? (f.step === '1' ? 'numeric' : 'decimal') : undefined}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
                     value={form[f.name] ?? ''}
-                    onChange={(e) =>
-                      f.lookupAction
-                        ? onLookupChange(f, e.target.value)
-                        : setForm({ ...form, [f.name]: e.target.value })
-                    }
+                    onChange={(e) => {
+                      clearFieldError(f.name);
+                      if (f.lookupAction) onLookupChange(f, e.target.value);
+                      else setForm({ ...form, [f.name]: e.target.value });
+                    }}
                     onBlur={
                       f.identityBlur
                         ? (e) => {
@@ -2911,6 +2942,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   ) : null}
                   </>
                 )}
+                {fieldError?.name === f.name ? (
+                  <span
+                    id={`${datalistIdPrefix}-field-${f.name}-error`}
+                    className="mt-1 block text-sm font-normal text-red-800"
+                  >
+                    {fieldError.message}
+                  </span>
+                ) : null}
               </label>
             ))}
           </div>
@@ -2956,6 +2995,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               onClick={() => {
                 ++formReqRef.current; // dot-1950: preload muon khong mo lai form
                 dutyReqRef.current += 1;
+                setFieldError(null);
                 setForm(null);
                 setEditingId('');
               }}
