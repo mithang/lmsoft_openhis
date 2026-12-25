@@ -390,3 +390,50 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
 - Role/Users DEAD-AT-ORIGIN giữ nguyên; Details Role/User Details-superset/56 giữ nguyên
   chờ parent/user ký, không tự promote; RevisePassword A346
   PARTIAL giữ nguyên.
+
+## X-02 họ Duty/Module (review90, dot-2567)
+
+Tiếp họ Staff (dot-2560) + Department/Organize (dot-2563) +
+Role/User (dot-2565). Đối chiếu field/label/placeholder/validation/
+thứ tự 7 view gốc Duty + Module với đích Next `/to-chuc/chuc-vu` +
+`/to-chuc/menu`; lock
+`tests/unit/dot2567-basehosp-review90-duty-module-views-fields.test.ts`
+quét .cshtml thật. Quy trình 6 bước; senior tự approve:
+placeholder/keyword là gợi ý nguyên văn gốc, không trùng nhãn
+(pattern form admin HIS hiện đại), nhãn rõ nghĩa đã khóa cũ giữ
+nguyên, required fail-closed giữ nguyên.
+
+| View | Field/label/validation gốc | Next | Kết luận |
+|---|---|---|---|
+| `Duty/Index.cshtml` | Keyword "Tên/Mã"; cột Tên/Mã/Mô tả/Hiệu lực/audit/Thứ tự | keywordPlaceholder đúng gốc; đủ field cột | PASS field, residual thứ tự px/zt |
+| `Areas/Sys/Duty/Index.cshtml` | Mirror rút gọn: Tên/Mã/Mô tả/Thứ tự/Hiệu lực/CreateTime/LastModifyTime | Cùng đích `/to-chuc/chuc-vu`, lưới đầy đủ hơn mirror | PASS field |
+| `Areas/Sys/Duty/Form.cshtml` | Required Tên/Mã, placeholder "Vui lòng nhập tên/mã", Mô tả/Thứ tự placeholder rỗng, zt checked Hiệu lực | Placeholder đúng gốc (dot-2567) | PASS field |
+| `Module/Index.cshtml` | Keyword "Tên"; cột Hiệu lực/EnName/Tên/Icon/Kết nối/Mục tiêu/OrganizeId/Giới thiệu/Thứ tự/audit; Target formatter thêm subpage/toplocation | keywordPlaceholder đúng gốc; zt/Description nhãn đúng gốc (dot-2567) | PASS field, residual thứ tự/nhãn |
+| `Module/Form.cshtml` | Required Tên/Mục tiêu, placeholder "Vui lòng nhập tên", EnName rỗng, px "Vui lòng nhập thứ tự", zt checked, Giới thiệu textarea, OrganizeId hidden | Placeholder đúng gốc (dot-2567), Target 4 option đúng Form | PASS field, residual OrganizeId |
+| `Module/Details.cshtml` | Form rút gọn (không EnName) + audit Người tạo/Thời gian tạo/Người sửa/Thời gian sửa | Gộp form Sửa + cột audit lưới | DETAILS giữ nguyên, không promote |
+| `Module/Organizes.cshtml` | Cây cơ sở showcheck, submit orgList UpdateAuthOrganizeList | Không action Organizes ở gốc; không đích riêng | DEAD giữ nguyên, không bịa đích |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- Thứ tự cột: Next dùng một fields[] cho cả form và lưới nên Duty
+  px trước zt/audit (gốc Index zt trước audit, px cuối; mirror Sys
+  px trước zt) và Module ParentId/Name/EnName/UrlAddress/Target/
+  OrganizeId/Icon/px/zt/Description lệch Index gốc (zt đầu, EnName
+  trước Name, Icon trước Kết nối, Giới thiệu trước Thứ tự); tách
+  thứ tự form/lưới cần đổi BaseCrudClient dùng chung, ngoài scope
+  slice — thứ tự hiện tại khóa bằng test dot2567.
+- Nhãn lệch gốc do rõ nghĩa/khóa test cũ: Module ParentId "Menu
+  cha" (gốc "Cấp trên"), Name "Tên menu" (gốc "Tên"), EnName "Tên
+  tiếng Anh" theo lưới (gốc Form "Menu tiếng Anh"), UrlAddress
+  "Địa chỉ URL" (gốc "Kết nối"), Target "Đích mở" (gốc "Mục
+  tiêu", khóa dot-1579).
+- Target formatter lưới gốc có thêm subpage/toplocation
+  ("Trang con"/"Cửa sổ hiện tại") nhưng Form gốc chỉ 4 option
+  expand/iframe/open/blank như Next — giá trị cũ subpage/
+  toplocation nếu có sẽ hiện thô ở lưới Next, giữ residual.
+- OrganizeId Module Form hidden ép org phiên (Next cột
+  hideInForm "Chỉ cơ sở hiện tại không"); px number nguyên thay
+  text gốc (BFF int32); zt mặc định '1' chung BaseCrudClient khớp
+  checked gốc cả Duty/Module Form.
+- Module/Organizes DEAD-AT-ORIGIN giữ nguyên; Details Module Details-superset/56 giữ nguyên
+  chờ parent/user ký, không tự promote.
