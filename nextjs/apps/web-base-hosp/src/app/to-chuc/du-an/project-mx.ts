@@ -34,6 +34,12 @@
  * hỏng giả "—"; nay hỏng ném MALFORMED, null/thiếu giữ rỗng.
  * updateProjectMx ép xmdm id nguyên dương + chuẩn hoá trước khi
  * gọi BFF như validator server, không gửi POST chắc chắn 400.
+ * dot-2586 review96 slice2 (A423 Project/Index + A424
+ * Project/Form kế thừa — gốc không .cshtml nào): Ex1 p/c lệch
+ * parentId từng qua làm isRoot/lọc gốc sai, roots trùng kmdm
+ * khác tên giữ dòng đầu, insertProjectMx chưa ép xmdm như
+ * update, candidates sfxmcode/sfxmCode lệch chọn lặng dạng
+ * đầu; nay cả bốn fail-closed/chuẩn hoá trước BFF.
  */
 
 export interface ProjectNode {
@@ -161,6 +167,11 @@ export function projectsFromTree(data: unknown): ProjectNode[] {
     const ex1 = nullableText(r.Ex1);
     if (ex1 && ex1 !== 'p' && ex1 !== 'c') throw new Error(MALFORMED);
     const parentId = nullableText(r.parentId);
+    // dot-2586: producer gốc p=sjkmdm rỗng (parentId null),
+    // c=con có cha; lệch nhau là node hỏng, isRoot/lọc gốc sẽ sai.
+    if ((ex1 === 'p' && parentId) || (ex1 === 'c' && !parentId)) {
+      throw new Error(MALFORMED);
+    }
     const name = text.startsWith(`${kmdm}_`) ? text.slice(kmdm.length + 1) : text;
     if (!name) throw new Error(MALFORMED);
     const node: ProjectNode = {
@@ -185,13 +196,17 @@ export function projectsFromTree(data: unknown): ProjectNode[] {
 /** getsjdm gốc: [{Id=kmdm, Name=kmmc}] dự án gốc. */
 export function rootsFromSjdm(data: unknown): ProjectRoot[] {
   const out: ProjectRoot[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, string>();
   for (const r of rowsArray(data)) {
     const kmdm = identityText(r.Id);
     const name = identityText(r.Name);
     if (!kmdm || !name) throw new Error(MALFORMED);
-    if (seen.has(kmdm)) continue;
-    seen.add(kmdm);
+    const prevName = seen.get(kmdm);
+    if (prevName !== undefined) {
+      if (prevName !== name) throw new Error(MALFORMED);
+      continue;
+    }
+    seen.set(kmdm, name);
     out.push({ kmdm, name });
   }
   return out;
@@ -291,7 +306,10 @@ export function candidatesFromRows(
     if (idA !== null && idB !== null && idA !== idB) throw new Error(MALFORMED);
     const id = idA ?? idB;
     if (id === null || id <= 0) throw new Error(MALFORMED);
-    const code = identityText(r.sfxmcode) || identityText(r.sfxmCode);
+    const codeA = identityText(r.sfxmcode);
+    const codeB = identityText(r.sfxmCode);
+    if (codeA && codeB && codeA !== codeB) throw new Error(MALFORMED);
+    const code = codeA || codeB;
     const name = identityText(r.sfxmmc);
     if (!code || !name) throw new Error(MALFORMED);
     const xmdm = String(id);
@@ -396,11 +414,19 @@ export async function insertProjectMx(
   const code = kmdm.trim();
   const item = xmdm.trim();
   if (!code) throw new Error(NO_PROJECT);
-  if (!item) throw new Error('Vui lòng chọn một hạng mục/thuốc để thêm');
+  // dot-2586: ép như updateProjectMx (dot-2584) + validator BFF,
+  // không gửi POST xmdm lạ chắc chắn 400.
+  if (!/^[+-]?\d+$/.test(item) || Number(item) <= 0 || Number(item) > 2147483647) {
+    throw new Error('Vui lòng chọn một hạng mục/thuốc hợp lệ để thêm');
+  }
   await bffData(fetchFn, '/api/base', {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({ action: 'Project_InsertProjectMx', kmdm: code, xmdm: item }),
+    body: JSON.stringify({
+      action: 'Project_InsertProjectMx',
+      kmdm: code,
+      xmdm: String(Number(item)),
+    }),
   });
 }
 
