@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
+import { resolveLegacyRedirect } from '@/lib/legacy-route-redirects';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
@@ -41,9 +42,26 @@ import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
  * (base dispatch, 19 route dot-2418, 11 route dot-2519, auth/session,
  * return-sso-home). Vẫn KHÔNG refresh Set-Cookie ở middleware (refresh
  * mù gia hạn cookie chết/giả, dot-2390).
+ *
+ * dot-2537 (X-01): URL MVC gốc {area}/{controller}/{action} đã chứng
+ * minh (bảng lib/legacy-route-redirects, fail-closed) -> 307 Location
+ * TƯƠNG ĐỐI sang route Next trước lớp session, để deep-link cũ đáp
+ * đích Next rồi mới qua login/adopt với next là đích mới. 307+no-store
+ * (chưa 308 cache vĩnh viễn khi chưa live-check vòng này), chỉ
+ * GET/HEAD, query gốc bị bỏ. Ngoài bảng giữ nguyên hành vi cũ.
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const legacyDestination = resolveLegacyRedirect(pathname, req.method);
+  if (legacyDestination) {
+    return new NextResponse(null, {
+      status: 307,
+      headers: {
+        Location: legacyDestination,
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
   if (
     pathname === '/login' ||
     pathname === '/api/health' ||
