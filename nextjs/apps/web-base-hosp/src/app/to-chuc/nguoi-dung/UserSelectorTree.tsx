@@ -417,8 +417,17 @@ export function UserSelectorTree() {
         </ul>
       )}
       <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
-        <p className="font-medium" aria-live="polite">Đã chọn {summary.length} người dùng</p>
-        {summary.length > 0 ? (
+        <p className="font-medium" aria-live="polite">
+          {/* dot-2673 (review124 X-36): đếm chọn 3 trạng thái —
+              tải lại không hiện số/danh sách cũ, lỗi tải không
+              trình như đã xác nhận chọn 0. */}
+          {loading
+            ? 'Đang tải cây người dùng — chưa xác định số đã chọn.'
+            : error
+              ? 'Chưa xác định được số người dùng đã chọn.'
+              : `Đã chọn ${summary.length} người dùng`}
+        </p>
+        {!loading && !error && summary.length > 0 ? (
           <ul className="mt-1 list-disc pl-5">
             {summary.map((u) => (
               <li key={`${u.orgId}\u0000${u.userId}`}>
@@ -463,11 +472,12 @@ export function UserSelectorTree() {
                   : 'Đã xác nhận lựa chọn: không có người dùng nào.',
               );
             }}
-            className="min-h-[36px] rounded-md bg-teal-700 px-3 py-1 text-sm font-medium text-white hover:bg-teal-800"
+            disabled={loading || Boolean(error)}
+            className="min-h-[36px] rounded-md bg-teal-700 px-3 py-1 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
           >
             Xác nhận lựa chọn
           </button>
-          {summary.length > 0 ? (
+          {!loading && !error && summary.length > 0 ? (
             <button
               type="button"
               onClick={() => {

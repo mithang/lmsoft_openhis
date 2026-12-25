@@ -39,6 +39,11 @@ export function ProductUnitSelectClient() {
     const token = ++requestRef.current;
     setBusy(true);
     setError('');
+    // dot-2673 (review124 X-36): xóa rows/selection cũ khi tải
+    // lại để bảng + nhãn đếm + preview lần trước không hiện
+    // suốt lúc tải (lỗi tải đã xóa rows như cũ).
+    setRows(null);
+    setSelectedId('');
     try {
       const data = await fetchProductUnits(browserFetch);
       if (requestRef.current === token) {
@@ -80,6 +85,11 @@ export function ProductUnitSelectClient() {
           aria-label="Tìm đơn vị sản phẩm"
         />
       </div>
+      {busy ? (
+        <p role="status" className="text-sm text-slate-600">
+          Đang tải danh sách đơn vị hiệu lực…
+        </p>
+      ) : null}
       {rows !== null && rows.length === 0 ? (
         <p className="text-sm text-slate-600">
           Chưa có đơn vị sản phẩm nào đang hiệu lực.
@@ -95,8 +105,15 @@ export function ProductUnitSelectClient() {
               // dot-2658 (X-21): select controls preview bên dưới.
               aria-controls={selected ? 'product-unit-fill-preview' : undefined}
               onChange={(e) => setSelectedId(e.target.value)}
+              disabled={filtered.length === 0}
             >
-              <option value="">==Vui lòng chọn==</option>
+              {/* dot-2673 (review124 X-36): lọc rỗng không prompt
+                  chọn giả với select trống. */}
+              <option value="">
+                {filtered.length === 0
+                  ? 'Không có đơn vị nào khớp từ khóa.'
+                  : '==Vui lòng chọn=='}
+              </option>
               {filtered.slice(0, RENDER_CAP).map((r) => (
                 <option key={r.Id} value={r.Id}>
                   {r.name}
