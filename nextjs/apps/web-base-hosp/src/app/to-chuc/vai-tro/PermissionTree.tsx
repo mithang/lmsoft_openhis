@@ -88,7 +88,7 @@ export function PermissionTree({
         Đã chọn {checked.length}/{nodes.length} quyền. Tích menu cha sẽ tích cả menu con; tích
         menu con tự tích menu cha.
       </p>
-      <div className="max-h-[480px] overflow-y-auto rounded-md border border-slate-200 p-2">
+      <div tabIndex={0} role="region" aria-label="Cây quyền chức năng (cuộn dọc)" className="max-h-[480px] overflow-y-auto rounded-md border border-slate-200 p-2">
         {visible.map((node) => {
           const isChecked = checkedSet.has(node.id);
           const isPartial = partial.has(node.id);
@@ -130,7 +130,7 @@ export function PermissionTree({
                   onChange={(e) =>
                     onChange(togglePermission(nodes, checked, node.id, e.target.checked))
                   }
-                  className="h-4 w-4 shrink-0"
+                  className="h-6 w-6 shrink-0"
                 />
                 <span className="min-w-0 break-words">
                   {node.text}

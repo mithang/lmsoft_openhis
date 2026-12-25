@@ -1,4 +1,4 @@
-# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 + dot-2552 review85 + dot-2569 review90 + dot-2572 review91 X-21)
+# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 + dot-2552 review85 + dot-2569 review90 + dot-2572 review91 + dot-2575 review92 X-21)
 
 Audit tĩnh toàn portal tại V2.2 `970361f86` (68 page, 126 file tsx trong
 `src/`), chuẩn đối chiếu WCAG 2.2 AA cho HIS/EMR SaaS: focus nhìn thấy
@@ -154,6 +154,26 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   checkbox 16px, CombinationClient 1 "Đang tải" trong td,
   ModuleButtonClient 1 thành công emerald-50 chưa status; live
   desktop/mobile + screen-reader toàn trang — X-21 giữ PARTIAL.
+- Cập nhật dot-2575 (review92 slice3, đóng residual họ loại trừ
+  dot-2572): WardBedClient loading `role="status"` + error
+  `role="alert"`; PermissionTreeClient 2 lỗi alert + notice teal
+  status + 2 "Đang tải" status; UserSelectorTree lỗi alert + tải
+  status + 2 checkbox 16px → 24px `h-6 w-6`; PermissionTree khung
+  `overflow-y-auto` thành region focusable "Cây quyền chức năng
+  (cuộn dọc)" + checkbox 24px; CombinationClient "Đang tải…" trong
+  `<td>` bọc `<span role="status">`; UserSelectorDialog khung cuộn
+  thành region "Cây cơ sở khoa người dùng (cuộn dọc)" (checkbox
+  dialog đã 24px từ trước). Sửa cách đếm dot-2572: panel teal
+  WardBedClient là panel tóm tắt bệnh nhân có heading
+  (`data-testid="patient-summary"`), không phải thông báo thành
+  công — không gắn live region. Khóa quét 6 file
+  `tests/unit/dot2575-basehosp-review92-a11y-data-lock.test.ts`
+  (FAIL-on-base 5/6: 4 alert + 1 notice + 5 tải + 3 checkbox + 2
+  khung; 1 guard đếm thật PASS: 6 hộp lỗi/6 tải/4 checkbox/2 khung
+  cuộn dọc). Residual còn: Shell.tsx aside `lg:overflow-y-auto`
+  chưa region (parent), ModuleButtonClient 1 thành công
+  emerald-50 chưa status, live desktop/mobile + screen-reader
+  toàn trang — X-21 giữ PARTIAL.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

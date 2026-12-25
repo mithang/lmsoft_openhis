@@ -299,7 +299,7 @@ export function UserSelectorTree() {
         type="checkbox"
         checked={value}
         onChange={(e) => set(e.target.checked)}
-        className="h-4 w-4"
+        className="h-6 w-6 shrink-0"
       />
       {label}
     </label>
@@ -371,12 +371,12 @@ export function UserSelectorTree() {
         }}
       />
       {error ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
         </div>
       ) : null}
       {loading ? (
-        <p className="mt-3 text-sm text-slate-600">Đang tải cây người dùng…</p>
+        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải cây người dùng…</p>
       ) : flat.length === 0 && !error ? (
         <p className="mt-3 text-sm text-slate-600">
           Không có người dùng nào trong cây chọn với tùy chọn hiện tại.
@@ -397,7 +397,7 @@ export function UserSelectorTree() {
                       type="checkbox"
                       checked={checked.has(key)}
                       onChange={() => toggle(node)}
-                      className="h-4 w-4"
+                      className="h-6 w-6 shrink-0"
                     />
                     <span>
                       {node.text || node.id}

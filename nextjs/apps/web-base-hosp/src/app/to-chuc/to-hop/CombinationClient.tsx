@@ -142,7 +142,7 @@ function Grid({
           {loading && (
             <tr>
               <td colSpan={columns.length} className="px-3 py-4 text-center text-slate-500">
-                Đang tải…
+                <span role="status">Đang tải…</span>
               </td>
             </tr>
           )}
