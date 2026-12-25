@@ -163,6 +163,10 @@ export function MedicineBhytClient() {
             onClick={() =>
               run('yb', async () => {
                 setYbSelected(null);
+                // dot-2651 X-36: xóa kết quả cũ trước khi tra từ
+                // khóa mới — nhãn dòng/bảng lọc cũ không trình như
+                // kết quả hiện tại lúc tra và khi tra lỗi.
+                setYb(null);
                 setYb(await fetchYbMedicines(browserFetch, ybKeyword));
               })
             }
@@ -269,6 +273,7 @@ export function MedicineBhytClient() {
               setFieldError(null);
               void run('xnh', async () => {
                 setXnhSelected(null);
+                setXnh(null); // dot-2651 X-36: như panel thuốc BHYT
                 setXnh(await fetchXnhMedicines(browserFetch, xnhKeyword));
               });
             }}
@@ -281,7 +286,10 @@ export function MedicineBhytClient() {
           warning={catalogEmptyWarning(xnh, 'danh mục BHYT nông thôn mới')}
         />
         {xnh && !xnh.nullResult ? (
-          <p className="text-sm text-slate-600" aria-live="polite">{xnh.rows.length} dòng</p>
+          <p className="text-sm text-slate-600" aria-live="polite">
+            {xnh.rows.length} dòng
+            {xnh.rows.length > RENDER_CAP ? `, hiển thị ${RENDER_CAP} dòng đầu` : ''}
+          </p>
         ) : null}
         {xnh && xnh.rows.length > 0 ? (
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Thuốc BHYT nông thôn mới (cuộn ngang)">
@@ -352,6 +360,7 @@ export function MedicineBhytClient() {
             onClick={() =>
               run('name', async () => {
                 setNameSelected(null);
+                setNames(null); // dot-2651 X-36: như panel thuốc BHYT
                 setNames(await fetchYbNames(browserFetch, nameKeyword, sfdlCode));
               })
             }

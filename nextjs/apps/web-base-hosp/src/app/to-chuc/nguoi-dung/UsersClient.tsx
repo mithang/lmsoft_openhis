@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { clampedPagedPage } from '@/lib/pagination';
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -210,6 +211,14 @@ export function UsersClient() {
       // không lọc dòng/fallback tổng thành rỗng/thiếu/tổng giả.
       const pageState = usersPageState(body.data, body.total);
       if (!pageState) throw new Error('Dữ liệu người dùng trả về không đúng định dạng');
+      // dot-2651 X-36: dữ liệu thu hẹp khi ở trang cuối -> kẹp về
+      // trang cuối thật + effect tải lại (rows vẫn null = màn
+      // loading), không hiện "Trang 2 / 1" + rỗng giả.
+      const clamped = clampedPagedPage(page, Math.ceil(pageState.total / pageSize));
+      if (clamped < page) {
+        setPage(clamped);
+        return;
+      }
       setRows(pageState.rows);
       setTotal(pageState.total);
     } catch (e: unknown) {

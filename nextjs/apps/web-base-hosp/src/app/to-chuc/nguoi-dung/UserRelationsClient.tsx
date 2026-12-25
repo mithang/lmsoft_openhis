@@ -258,12 +258,16 @@ export function UserRelationsClient() {
   const [userList, setUserList] = useState<UserOption[] | null>(null);
   const [records, setRecords] = useState(0);
   const [listError, setListError] = useState('');
+  // dot-2651 X-36: đang tìm lọc mới thì ẩn nhãn đếm của lọc cũ
+  // (giữ list cũ để không mất lựa chọn/panel quan hệ).
+  const [listLoading, setListLoading] = useState(false);
   const [keyword, setKeyword] = useState('');
   const [userId, setUserId] = useState('');
   const requestRef = useRef(0);
 
   const loadUsers = useCallback(async (kw: string) => {
     const token = ++requestRef.current;
+    setListLoading(true);
     setListError('');
     try {
       const data = await fetchUserOptions(browserFetch, kw);
@@ -275,6 +279,8 @@ export function UserRelationsClient() {
       if (requestRef.current !== token) return;
       setUserList(null);
       setListError(errText(e));
+    } finally {
+      if (requestRef.current === token) setListLoading(false);
     }
   }, []);
 
@@ -348,12 +354,12 @@ export function UserRelationsClient() {
             ))}
           </select>
         </div>
-        {userList === null && !listError ? (
+        {listLoading && !listError ? (
           <span role="status" className="text-sm text-slate-600">Đang tải danh sách người dùng…</span>
         ) : null}
       </div>
 
-      {userList !== null && records > userList.length ? (
+      {!listLoading && userList !== null && records > userList.length ? (
         <p className="mt-2 text-sm text-amber-800" aria-live="polite">
           Danh sách hiện {userList.length}/{records} người dùng — dùng ô tìm kiếm để
           thu hẹp.

@@ -398,3 +398,39 @@ count DB cùng phạm vi tổ chức/bộ lọc, nhãn Gzyb + full-list/tree
 mục Gzyb thật, menu/ProductType 1/1, tìm ZZ rỗng thật Tổng 0,
 502 chưa xác định), vendor DDL vẫn chặn; worker không login/DB
 ghi và không tự promote.
+
+## Cập nhật dot-2651 (review118, X-36 nhãn đếm/trang còn lại)
+
+Audit tại base V2.2 `c42a4d28b` (Planning → Review → Development →
+Testing → Review; nghiên cứu DataTables/jqGrid server-side + mẫu
+clampedPagedPage dot-2648; senior tự approve, ghi tại đây và trong
+lock test):
+
+- **MedicineBhytClient 3 panel tra cứu BHYT:** tra từ khóa mới
+  không xóa kết quả cũ nên nhãn "{n} dòng" + bảng của từ khóa
+  trước hiện suốt lúc tra và còn nguyên cạnh lỗi khi tra mới thất
+  bại. Nay xóa result trước khi tra (như Gzyb/OrganizeLookup
+  dot-2648); panel nông thôn mới thêm ghi chú cắt hiển thị
+  RENDER_CAP=100 như panel thuốc BHYT.
+- **UserRelations/StaffRelations:** tìm từ khóa/cơ sở mới giữ nhãn
+  "Danh sách hiện X/records" của lọc cũ suốt lúc tải. Nay ẩn nhãn
+  đếm + hiện trạng thái đang tải trong lúc tìm (giữ list cũ để
+  không mất lựa chọn/panel quan hệ; lỗi vẫn xóa list).
+- **DiagnoseLookup/SysDictionary/UsersClient:** dữ liệu thu hẹp
+  khi ở trang cuối hiện nhãn "trang 2/1" + rỗng giả. Nay kẹp về
+  trang cuối thật bằng `clampedPagedPage` + tải lại; pager
+  Diagnose disabled trong lúc tải.
+- **Họ đã đúng, không sửa:** ProductUnit/WardHead/Agri select
+  reload cùng danh sách (nhãn khớp dòng hiện, WardHead ghi vai đã
+  nạp, lỗi xóa list), PermissionTree/ApplicationOrganizeAuth nhãn
+  X/total sau nạp 1 lần, NoticeCenter count sau guard res, search
+  Medicine/Charge/Material/Supplier fail-closed trang vượt cuối,
+  Catalog/home safePage, BaseCrud qx nhãn trang hiện tại.
+- Khóa bởi `tests/unit/dot2651-basehosp-review118-x36-labels.test.ts`
+  (FAIL-on-base 3/4 trước sửa; test audit họ đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — chưa đối
+chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
+count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
+mới cần web-checker xác nhận live sau merge + rebuild (write-free);
+worker không login/DB ghi và không tự promote, nhóm 3/4 chờ user ký.

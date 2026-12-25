@@ -8,6 +8,7 @@ import {
   type SysDictionaryItem,
   type SysDictionaryPage,
 } from '@/lib/sys-dictionary-page';
+import { clampedPagedPage } from '@/lib/pagination';
 
 const PAGE_SIZE = 15;
 
@@ -66,6 +67,11 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
           setRes(null);
         } else {
           setRes(pageState);
+          // dot-2651 X-36: trang vượt cuối khi dữ liệu thu hẹp ->
+          // kẹp về trang cuối thật, effect tải lại (nhãn trang
+          // đang tải bị branch loading che, không hiện 2/1).
+          const clamped = clampedPagedPage(p, pageState.totalPages);
+          if (clamped < p) setPage(clamped);
         }
       }
     } catch {

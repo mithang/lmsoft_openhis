@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppButton, AppTable } from '@his-next/ui-web';
 import { errorText } from '@/lib/identity-text';
 import { diagnosePageState, type DiagnosePage, type DiagnoseRow } from '@/lib/diagnose-page';
+import { clampedPagedPage } from '@/lib/pagination';
 
 function cell(v: unknown): string {
   // dot-2107: field object/mảng/bool từng qua cell() thành React child
@@ -64,6 +65,14 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
           );
           setResult(null);
         } else {
+          // dot-2651 X-36: dữ liệu thu hẹp khi ở trang cuối ->
+          // kẹp về trang cuối thật + effect tải lại, không hiện
+          // nhãn "trang 2/1" + rỗng giả (mẫu dot-2648).
+          const clamped = clampedPagedPage(p, Math.ceil(parsed.total / pageSize));
+          if (clamped < p) {
+            setPage(clamped);
+            return;
+          }
           setResult(parsed);
         }
       } catch {
@@ -161,7 +170,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                 <AppButton
                   type="button"
                   variant="secondary"
-                  disabled={page <= 1}
+                  disabled={loading || page <= 1}
                   onClick={() => setPage(page - 1)}
                   data-testid="chan-doan-prev"
                 >
@@ -173,7 +182,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                 <AppButton
                   type="button"
                   variant="secondary"
-                  disabled={page >= totalPages}
+                  disabled={loading || page >= totalPages}
                   onClick={() => setPage(page + 1)}
                   data-testid="chan-doan-next"
                 >

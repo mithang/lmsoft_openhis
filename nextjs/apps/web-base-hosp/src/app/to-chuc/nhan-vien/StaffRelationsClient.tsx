@@ -235,6 +235,9 @@ export function StaffRelationsClient() {
   const [staffList, setStaffList] = useState<StaffOption[] | null>(null);
   const [records, setRecords] = useState(0);
   const [listError, setListError] = useState('');
+  // dot-2651 X-36: đang tìm lọc mới thì ẩn nhãn đếm của lọc cũ
+  // (giữ list cũ để không mất lựa chọn/panel quan hệ).
+  const [listLoading, setListLoading] = useState(false);
   const [keyword, setKeyword] = useState('');
   const [staffId, setStaffId] = useState('');
   const [orgList, setOrgList] = useState<OrganizeOption[] | null>(null);
@@ -244,6 +247,7 @@ export function StaffRelationsClient() {
 
   const loadStaff = useCallback(async (kw: string, orgId: string) => {
     const token = ++requestRef.current;
+    setListLoading(true);
     setListError('');
     try {
       const data = await fetchStaffOptions(browserFetch, kw, orgId);
@@ -257,6 +261,8 @@ export function StaffRelationsClient() {
       if (requestRef.current !== token) return;
       setStaffList(null);
       setListError(errText(e));
+    } finally {
+      if (requestRef.current === token) setListLoading(false);
     }
   }, []);
 
@@ -384,12 +390,12 @@ export function StaffRelationsClient() {
             ))}
           </select>
         </div>
-        {staffList === null && !listError ? (
+        {listLoading && !listError ? (
           <span role="status" className="text-sm text-slate-600">Đang tải danh sách nhân viên…</span>
         ) : null}
       </div>
 
-      {staffList !== null && records > staffList.length ? (
+      {!listLoading && staffList !== null && records > staffList.length ? (
         <p className="mt-2 text-sm text-amber-800" aria-live="polite">
           Danh sách hiện {staffList.length}/{records} nhân viên — dùng ô tìm kiếm để
           thu hẹp.
