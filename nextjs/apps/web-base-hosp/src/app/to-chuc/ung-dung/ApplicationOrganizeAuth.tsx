@@ -232,7 +232,10 @@ async function bffJson(res: Response): Promise<unknown> {
 
 export function ApplicationOrganizeAuth() {
   const [apps, setApps] = useState<ApplicationOption[]>([]);
-  const [appsTotal, setAppsTotal] = useState(0);
+  // dot-2660 X-36: null = chưa xác định tổng (đầu/lỗi chưa từng
+  // tải được), khác tổng 0 thật; lỗi tải lại sau khi đã có dữ
+  // liệu giữ total cũ khớp danh sách đang hiện.
+  const [appsTotal, setAppsTotal] = useState<number | null>(null);
   const [appId, setAppId] = useState('');
   const [orgs, setOrgs] = useState<AuthOrganizeNode[]>([]);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -429,7 +432,7 @@ export function ApplicationOrganizeAuth() {
           Vui lòng chọn một bản ghi
         </p>
       ) : null}
-      {appsTotal > apps.length ? (
+      {appsTotal !== null && appsTotal > apps.length ? (
         <p className="mt-2 text-sm text-amber-800" aria-live="polite">
           Danh sách ứng dụng đang hiện {apps.length}/{appsTotal} mục đầu; ứng dụng ngoài danh sách
           này chưa chọn được tại đây.
@@ -448,11 +451,26 @@ export function ApplicationOrganizeAuth() {
       {loadingApps ? (
         <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách ứng dụng…</p>
       ) : !appId ? (
-        <p className="mt-3 text-sm text-slate-600">Vui lòng chọn một bản ghi</p>
+        // dot-2660 X-36: prompt chọn chỉ khi thật có ứng dụng để
+        // chọn; chưa tải được/rỗng thật ghi đúng trạng thái.
+        <p className="mt-3 text-sm text-slate-600">
+          {appsTotal === null
+            ? 'Chưa xác định được danh sách ứng dụng có rỗng hay không.'
+            : apps.length === 0
+              ? 'Chưa có ứng dụng nào.'
+              : 'Vui lòng chọn một bản ghi'}
+        </p>
       ) : loadingOrgs ? (
         <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>
       ) : orgs.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-600">Chưa có cơ sở nào đang hoạt động.</p>
+        // dot-2660 X-36: rỗng chỉ khẳng định khi đã tải thành
+        // công cho ứng dụng đang chọn; lỗi tải orgs=[] không
+        // phải "chưa có cơ sở" đã xác nhận.
+        <p className="mt-3 text-sm text-slate-600">
+          {loadedAppId === appId
+            ? 'Chưa có cơ sở nào đang hoạt động.'
+            : 'Chưa xác định được danh sách cơ sở có rỗng hay không.'}
+        </p>
       ) : (
         <>
         {orgError ? (
