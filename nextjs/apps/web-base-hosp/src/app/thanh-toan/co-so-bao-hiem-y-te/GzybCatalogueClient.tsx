@@ -71,6 +71,9 @@ export function GzybCatalogueClient() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // dot-2620 (review107 X-21): lỗi chưa chọn danh mục gắn vào select
+  // (aria-invalid/describedby + inline + focus), banner giữ nguyên.
+  const [catalogueError, setCatalogueError] = useState(false);
   const [verError, setVerError] = useState('');
   const [maxLsh, setMaxLsh] = useState<number | null>(null);
   const [maxLshLoading, setMaxLshLoading] = useState(false);
@@ -93,10 +96,17 @@ export function GzybCatalogueClient() {
     setPage(p);
   }
 
+  function failCatalogue(message: string) {
+    setError(message);
+    setCatalogueError(true);
+    requestAnimationFrame(() => document.getElementById('gzyb-catalogue')?.focus());
+  }
+
   async function onCatalogueChange(code: string) {
     setTbname(code);
     const seq = ++seqRef.current;
     setError('');
+    setCatalogueError(false);
     setVerError('');
     setRows([]);
     setRecords(0);
@@ -144,12 +154,13 @@ export function GzybCatalogueClient() {
 
   async function onSearch() {
     if (!isGzybCatalogueCode(tbname)) {
-      setError('Vui lòng chọn danh mục');
+      failCatalogue('Vui lòng chọn danh mục');
       return;
     }
     const seq = ++seqRef.current;
     setLoading(true);
     setError('');
+    setCatalogueError(false);
     try {
       await loadGrid(tbname, mlmc.trim(), 1, seq);
     } catch (e) {
@@ -211,11 +222,16 @@ export function GzybCatalogueClient() {
           Chọn danh mục để xem số phiên bản hiện có và dữ liệu danh mục đã tải trong hệ thống.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-          <label className="block text-sm text-slate-700">
+          <label className="block text-sm text-slate-700" htmlFor="gzyb-catalogue">
             Danh mục:
             <select
+              id="gzyb-catalogue"
               className={inputCls}
               value={tbname}
+              required
+              aria-required="true"
+              aria-invalid={catalogueError}
+              aria-describedby={catalogueError ? 'gzyb-catalogue-error' : undefined}
               onChange={(e) => void onCatalogueChange(e.target.value)}
             >
               <option value="0">============Vui lòng chọn============</option>
@@ -225,6 +241,11 @@ export function GzybCatalogueClient() {
                 </option>
               ))}
             </select>
+            {catalogueError ? (
+              <span id="gzyb-catalogue-error" className="mt-1 block text-sm text-red-700">
+                Vui lòng chọn danh mục
+              </span>
+            ) : null}
           </label>
           <label className="block text-sm text-slate-700">
             Số phiên bản:

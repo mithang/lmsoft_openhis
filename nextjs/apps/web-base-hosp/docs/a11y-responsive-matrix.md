@@ -241,6 +241,23 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (CommonLibraryTabs/ItemsDataByType/BaseDot160Tools…), Shell aside
   region (parent), live desktop/mobile + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2620 (review107 slice3, residual form riêng tiếp
+  theo sau dot-2617): CommonLibraryTabs/ItemsDataByType đi qua
+  BaseCrudClient nên đã hưởng dot-2614. BaseDot160Tools tỉ lệ BHYT
+  validate từng ô dòng 0–100 + mã hạng mục nay qua failField (banner
+  giữ nguyên + lỗi inline, `aria-invalid`/`aria-describedby`, focus
+  ô sai đầu tiên, xóa lỗi khi sửa, `required`/`aria-required`);
+  xuất Excel nhóm cột thành fieldset/legend sr-only + hint/lỗi
+  `aria-describedby` + focus Chọn tất cả; GzybCatalogueClient chưa
+  chọn danh mục gắn lỗi select + focus + required;
+  ApplicationOrganizeAuth chưa chọn ứng dụng gắn lỗi select,
+  chưa chọn tổ chức gắn lỗi nhóm cơ sở + focus vùng danh sách
+  (mẫu GOV.UK/NHS, WCAG 3.3.1/3.3.2). Khóa
+  `tests/unit/dot2620-basehosp-review107-a11y-custom-form-error-lock.test.ts`
+  (FAIL-on-base 6/6). Residual còn: form riêng khác
+  (ReportClient/ProjectMxClient/DeptWardClient…), Shell aside
+  region (parent), live desktop/mobile + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).
