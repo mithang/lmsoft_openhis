@@ -63,7 +63,12 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
                     {
                         foreach (var connectionId in userNoticeData.connectionId)
                         {
-                            _hub.Clients.Client(connectionId).SendAsync("sendToUser", req.message, req).GetAwaiter().GetResult();
+                            // dot-2558 (review87 A115): chỉ gửi message như bản Web gốc.
+                            // Trước đây gửi thêm cả req (NoticeModel : RequestBase) làm
+                            // arg2 — req.Token là token dịch vụ của caller, đẩy thẳng
+                            // tới browser người nhận là lộ token. Client Next chỉ đọc
+                            // arguments[0] nên bỏ arg2 không đổi contract hiển thị.
+                            _hub.Clients.Client(connectionId).SendAsync("sendToUser", req.message).GetAwaiter().GetResult();
                         }
                     }
                 }

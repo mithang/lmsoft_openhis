@@ -9,7 +9,10 @@
  * Core SignalR — client SignalR 2 không nói được protocol Core (comment
  * trong NoticeHub.cs), và Next chưa có client nào nên thông báo đẩy
  * SendNoticeToUser (HOSP.API NoticeController: Clients.Client(...).
- * SendAsync("sendToUser", message, notice)) không tới được browser.
+ * SendAsync("sendToUser", message)) không tới được browser.
+ * dot-2558: bản API từng gửi thêm arg2 là cả req (NoticeModel :
+ * RequestBase, chứa Token dịch vụ) — đã bỏ ở backend, client
+ * cũng chỉ đọc arguments[0], không render arg2.
  *
  * File này là phần thuần protocol JSON của SignalR Core (không thêm
  * dependency @microsoft/signalr vì lockfile nằm ngoài phạm vi app):
@@ -101,6 +104,50 @@ export function signalRHandshakeError(msg: SignalRMessage): string | null {
   return typeof msg.error === 'string' && msg.error.trim()
     ? msg.error.trim()
     : 'Hub thông báo từ chối kết nối';
+}
+
+/**
+ * dot-2558 (review87 X-16): quyết định khung trước handshake.
+ * Handshake response SignalR Core là {} hoặc {error} (không có
+ * type); trước đây mọi khung đầu không có error — kể cả ping
+ * {type:6} hay invocation {type:1} tới sớm — đều bị coi là
+ * handshake thành công, UI báo "Đã kết nối" giả và khung {}
+ * thật sau đó bị nuốt như invocation lạ. Nay: ping thì chờ
+ * tiếp (wait), type khác/sai kiểu trước handshake là error
+ * terminal fail-closed, chỉ {} mới ok.
+ */
+export type SignalRHandshakeDecision =
+  | { kind: 'ok' }
+  | { kind: 'wait' }
+  | { kind: 'error'; error: string };
+
+export function signalRHandshakeDecision(msg: SignalRMessage): SignalRHandshakeDecision {
+  if ('error' in msg) {
+    return { kind: 'error', error: signalRHandshakeError(msg) ?? 'Hub thông báo từ chối kết nối' };
+  }
+  if (!('type' in msg) || msg.type === undefined) return { kind: 'ok' };
+  if (msg.type === 6) return { kind: 'wait' };
+  return { kind: 'error', error: 'Hub thông báo trả dữ liệu không hợp lệ trước khi bắt tay' };
+}
+
+/**
+ * dot-2558 (review87 X-16): trần nối lại tự động + quyết định
+ * thuần để component không báo "đang thử nối lại" giả khi đã
+ * hết lượt (trước đây hết 12 lần vẫn hiện text đó và không có
+ * nút thủ công vì nút chỉ nằm trong khối error). attempts sai
+ * kiểu (âm/lẻ) là exhausted fail-closed, không retry vô hạn.
+ */
+export const NOTICE_MAX_RECONNECT = 12;
+
+export type NoticeReconnectDecision =
+  | { kind: 'retry'; attempt: number }
+  | { kind: 'exhausted' };
+
+export function noticeReconnectDecision(attempts: number): NoticeReconnectDecision {
+  if (!Number.isInteger(attempts) || attempts < 0 || attempts >= NOTICE_MAX_RECONNECT) {
+    return { kind: 'exhausted' };
+  }
+  return { kind: 'retry', attempt: attempts + 1 };
 }
 
 /**

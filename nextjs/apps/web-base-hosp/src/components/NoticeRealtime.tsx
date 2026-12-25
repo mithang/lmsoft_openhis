@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   buildHubWebSocketUrl,
+  noticeReconnectDecision,
   parseNoticeNegotiateState,
   parseSignalRFrames,
   signalRCloseDecision,
-  signalRHandshakeError,
+  signalRHandshakeDecision,
   signalRHandshakeFrame,
   signalRPingFrame,
   toNoticeRealtimeMessage,
@@ -25,7 +26,7 @@ import { forbiddenRedirectPath, isRetryableNoticeStatus } from '@/lib/notice-cli
  * trong phiên trang (hub không lưu lịch sử, hộp tin đọc ở NoticeCenter).
  */
 
-type Status = 'connecting' | 'connected' | 'disconnected' | 'error';
+type Status = 'connecting' | 'connected' | 'disconnected' | 'exhausted' | 'error';
 
 interface RealtimeRow {
   id: number;
@@ -33,7 +34,6 @@ interface RealtimeRow {
   receivedAt: string;
 }
 
-const MAX_RECONNECT = 12;
 const RECONNECT_DELAY_MS = 5000;
 const PING_INTERVAL_MS = 15000;
 
@@ -50,9 +50,26 @@ export function NoticeRealtime() {
   // không tự nối lại — onclose không được lên lịch đè trạng thái error.
   const terminalRef = useRef(false);
   const seqRef = useRef(0);
+  // dot-2558: generation guard chống connect() chồng nhau
+  // (bấm Kết nối lại / remount lúc negotiate đang bay từng mở
+  // 2 WebSocket song song -> tin trùng + ping leak). Mỗi lần
+  // connect tăng gen; handler của gen cũ bị bỏ, socket cũ đóng.
+  const connectGenRef = useRef(0);
 
   const connect = useCallback(async () => {
     if (disposedRef.current) return;
+    const gen = ++connectGenRef.current;
+    const stale = () => disposedRef.current || gen !== connectGenRef.current;
+    if (wsRef.current) {
+      const old = wsRef.current;
+      wsRef.current = null;
+      old.onmessage = null;
+      old.onclose = null;
+      old.onerror = null;
+      old.close();
+    }
+    if (pingRef.current) clearInterval(pingRef.current);
+    pingRef.current = null;
     // dot-2514: nối thủ công trong lúc hẹn nối lại tự động từng
     // mở 2 WebSocket song song (tin trùng) — hủy hẹn cũ trước.
     if (reconnectRef.current) clearTimeout(reconnectRef.current);
@@ -60,6 +77,7 @@ export function NoticeRealtime() {
     setStatus('connecting');
     try {
       const r = await fetch('/api/thong-bao', { method: 'POST' });
+      if (stale()) return;
       // dot-2474 (A067): 403 NO_ORGANIZE/NO_USER -> trang /forbidden
       // (dot-2459) thay nối lại vô vọng; 401 terminal ở catch dưới.
       const forbidden = forbiddenRedirectPath(r.status);
@@ -86,7 +104,7 @@ export function NoticeRealtime() {
           { status: r.status },
         );
       }
-      if (disposedRef.current) return;
+      if (stale()) return;
       const ws = new WebSocket(
         buildHubWebSocketUrl(negotiate.hubUrl, negotiate.connectionToken, {
           user: negotiate.user,
@@ -101,6 +119,7 @@ export function NoticeRealtime() {
         ws.send(signalRHandshakeFrame());
       };
       ws.onmessage = (event) => {
+        if (stale()) return;
         buffer += typeof event.data === 'string' ? event.data : '';
         const { messages, rest, overflow } = parseSignalRFrames(buffer);
         buffer = rest;
@@ -115,12 +134,15 @@ export function NoticeRealtime() {
         }
         for (const msg of messages) {
           if (!handshaken) {
-            // Khung đầu tiên là handshake response {} hoặc {error}.
+            // dot-2558: chỉ {} mới là handshake ok; ping chờ tiếp,
+            // invocation/close tới sớm là error terminal (trước
+            // đây bị coi là đã kết nối giả).
+            const decision = signalRHandshakeDecision(msg);
+            if (decision.kind === 'wait') continue;
             handshaken = true;
-            const handshakeError = signalRHandshakeError(msg);
-            if (handshakeError) {
+            if (decision.kind === 'error') {
               terminalRef.current = true;
-              setError(`Hub thông báo từ chối kết nối: ${handshakeError}`);
+              setError(`Hub thông báo từ chối kết nối: ${decision.error}`);
               setStatus('error');
               ws.close();
               return;
@@ -154,17 +176,23 @@ export function NoticeRealtime() {
         // onclose xử lý nối lại; không set error ở đây để tránh nhấp nháy.
       };
       ws.onclose = () => {
+        if (stale()) return;
         if (pingRef.current) clearInterval(pingRef.current);
         pingRef.current = null;
-        if (disposedRef.current || terminalRef.current) return;
-        setStatus('disconnected');
-        if (attemptsRef.current < MAX_RECONNECT) {
-          attemptsRef.current += 1;
-          reconnectRef.current = setTimeout(() => void connect(), RECONNECT_DELAY_MS);
+        if (terminalRef.current) return;
+        const decision = noticeReconnectDecision(attemptsRef.current);
+        if (decision.kind === 'exhausted') {
+          // dot-2558: hết lượt thì nói thật + nút thủ công,
+          // không hiện "đang thử nối lại" giả nữa.
+          setStatus('exhausted');
+          return;
         }
+        setStatus('disconnected');
+        attemptsRef.current = decision.attempt;
+        reconnectRef.current = setTimeout(() => void connect(), RECONNECT_DELAY_MS);
       };
     } catch (e) {
-      if (disposedRef.current) return;
+      if (stale()) return;
       setStatus('error');
       setError(e instanceof Error ? e.message : 'Không kết nối được kênh thông báo thời gian thực');
       const status = (e as { status?: unknown })?.status;
@@ -172,9 +200,12 @@ export function NoticeRealtime() {
         terminalRef.current = true;
         return;
       }
-      if (attemptsRef.current < MAX_RECONNECT) {
-        attemptsRef.current += 1;
+      const decision = noticeReconnectDecision(attemptsRef.current);
+      if (decision.kind === 'retry') {
+        attemptsRef.current = decision.attempt;
         reconnectRef.current = setTimeout(() => void connect(), RECONNECT_DELAY_MS);
+      } else {
+        setStatus('exhausted');
       }
     }
   }, []);
@@ -184,6 +215,7 @@ export function NoticeRealtime() {
     void connect();
     return () => {
       disposedRef.current = true;
+      connectGenRef.current += 1;
       if (pingRef.current) clearInterval(pingRef.current);
       if (reconnectRef.current) clearTimeout(reconnectRef.current);
       wsRef.current?.close();
@@ -198,14 +230,35 @@ export function NoticeRealtime() {
         ? 'Đang kết nối kênh thông báo thời gian thực…'
         : status === 'disconnected'
           ? 'Mất kết nối kênh thông báo, đang thử nối lại…'
-          : 'Chưa kết nối được kênh thông báo thời gian thực.';
+          : status === 'exhausted'
+            ? 'Đã thử nối lại nhiều lần chưa được. Kiểm tra kết nối rồi bấm Kết nối lại.'
+            : 'Chưa kết nối được kênh thông báo thời gian thực.';
 
   return (
     <section className="mt-6" aria-label="Thông báo thời gian thực">
       <h2 className="text-lg font-semibold text-slate-900">Thông báo thời gian thực</h2>
-      <p className="mt-1 text-sm text-slate-600" data-testid="thong-bao-realtime-status">
+      <p
+        className="mt-1 text-sm text-slate-600"
+        data-testid="thong-bao-realtime-status"
+        role="status"
+        aria-live="polite"
+      >
         {statusText}
       </p>
+      {status === 'exhausted' && !error ? (
+        <button
+          type="button"
+          onClick={() => {
+            attemptsRef.current = 0;
+            terminalRef.current = false;
+            setError(null);
+            void connect();
+          }}
+          className="mt-2 min-h-[44px] rounded-md bg-white px-3 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50"
+        >
+          Kết nối lại
+        </button>
+      ) : null}
       {error ? (
         <div className="mt-2 rounded-md bg-red-50 p-3 text-sm text-red-800" data-testid="thong-bao-realtime-error">
           <p>{error}</p>
@@ -227,7 +280,12 @@ export function NoticeRealtime() {
           Chưa nhận thông báo đẩy nào trong phiên trang này.
         </p>
       ) : (
-        <ul className="mt-2 divide-y divide-slate-100 rounded-md ring-1 ring-slate-200" data-testid="thong-bao-realtime-list">
+        <ul
+          className="mt-2 divide-y divide-slate-100 rounded-md ring-1 ring-slate-200"
+          data-testid="thong-bao-realtime-list"
+          aria-live="polite"
+          aria-label="Thông báo đẩy vừa nhận"
+        >
           {rows.map((row) => (
             <li key={row.id} className="flex flex-wrap items-baseline gap-x-3 px-3 py-2 text-sm">
               <span className="text-slate-900">{row.text}</span>

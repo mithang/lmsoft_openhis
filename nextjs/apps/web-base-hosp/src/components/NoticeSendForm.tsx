@@ -82,8 +82,12 @@ export function NoticeSendForm() {
             value={user}
             onChange={(e) => setUser(e.target.value)}
             placeholder="Mã người dùng nhận"
+            aria-describedby="notice-recipients-hint"
             className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5"
           />
+          <span id="notice-recipients-hint" className="mt-1 block text-xs text-slate-500">
+            Nhiều mã phân tách bằng dấu phẩy, tối đa 500 mã.
+          </span>
         </label>
         <label className="text-sm text-slate-700">
           Nội dung thông báo
@@ -93,20 +97,28 @@ export function NoticeSendForm() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Nội dung thông báo"
+            aria-describedby="notice-message-count"
             className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5"
           />
+          <span id="notice-message-count" className="mt-1 block text-xs text-slate-500">
+            {message.length}/8000 ký tự
+          </span>
         </label>
       </div>
       <button
         type="button"
         disabled={busy || !user.trim() || !message.trim()}
         onClick={submit}
-        className="mt-3 rounded bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="mt-3 min-h-[44px] rounded bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
       >
         {busy ? 'Đang gửi…' : 'Gửi tin nhắn'}
       </button>
       {result ? (
-        <p className={`mt-3 rounded-md border px-3 py-2 text-sm ${result.ok ? 'border-teal-300 bg-teal-50 text-teal-900' : 'border-red-300 bg-red-50 text-red-900'}`}>
+        <p
+          role={result.ok ? 'status' : 'alert'}
+          aria-live="polite"
+          className={`mt-3 rounded-md border px-3 py-2 text-sm ${result.ok ? 'border-teal-300 bg-teal-50 text-teal-900' : 'border-red-300 bg-red-50 text-red-900'}`}
+        >
           {result.text}
         </p>
       ) : null}
