@@ -20,6 +20,11 @@
  * gh khác tên từng giữ tên đầu lặng lẽ (tick tạo phòng cho người
  * hiển thị sai tên), InitConsultInfo ksCode rỗng từng tự điền
  * khoa đang mở che dữ liệu lẫn; nay cả hai ném MALFORMED.
+ * dot-2588 review97 slice1 (A373): roomsFromRows chưa đối chiếu
+ * ksCode khoa đang chọn/trùng zsId/xh âm quá int32/zt lạ, gh
+ * chứa phẩy-khoảng trắng tách csv thành người khác khi tạo,
+ * Code khoa khoảng trắng chắc chắn bị BFF chặn; nay ném
+ * MALFORMED fail-closed như tiền lệ dot-2586.
  * HOSP.API BaseController Consult_* + allowlist BFF /api/base đã có từ
  * trước (CreateExpert rỗng -> Fail "Vui lòng chọn chuyên gia.",
  * CreateNormal zssl ngoài 0..200 -> Fail); file này là logic thuần +
@@ -111,7 +116,7 @@ export function deptsFromRows(data: unknown): ConsultDept[] {
     const r = rowRecord(row);
     const code = identityText(r.Code);
     const name = displayText(r.Name);
-    if (!code || name === null) throw new Error(MALFORMED);
+    if (!code || /\s/.test(code) || name === null) throw new Error(MALFORMED);
     if (seen.has(code)) continue;
     seen.add(code);
     out.push({ code, name });
@@ -126,8 +131,13 @@ export function deptsFromRows(data: unknown): ConsultDept[] {
  * xh không phải số nguyên/null đều ném lỗi. Mảng rỗng hợp lệ (khoa
  * chưa có phòng khám).
  */
-export function roomsFromRows(data: unknown): ConsultRoom[] {
+export function roomsFromRows(
+  data: unknown,
+  expectedKsCode?: string,
+): ConsultRoom[] {
   if (!Array.isArray(data)) throw new Error(MALFORMED);
+  const expected = expectedKsCode?.trim();
+  const seen = new Set<string>();
   return data.map((row) => {
     const r = rowRecord(row);
     const zsId = identityText(r.zsId);
@@ -153,10 +163,17 @@ export function roomsFromRows(data: unknown): ConsultRoom[] {
       zt === null ||
       createTime === null ||
       creatorCode === null ||
-      xh === undefined
+      xh === undefined ||
+      (xh !== null && (xh < 0 || xh > 2147483647)) ||
+      (zt !== '' && zt !== '0' && zt !== '1') ||
+      // dot-2588: phòng phải thuộc đúng khoa đang chọn, trùng
+      // zsId là dữ liệu lẫn (key dòng/trạng thái hiển thị sai).
+      (expected !== undefined && ksCode !== expected) ||
+      seen.has(zsId)
     ) {
       throw new Error(MALFORMED);
     }
+    seen.add(zsId);
     return { zsId, zsCode, zsmc, ksCode, ys, xh, zt, createTime, creatorCode };
   });
 }
@@ -190,7 +207,7 @@ export function expertsFromRows(data: unknown): ConsultExpert[] {
     const r = rowRecord(row);
     const gh = identityText(r.id);
     const name = identityText(r.text);
-    if (!gh || !name || checkstateCount(r.checkstate) === null) {
+    if (!gh || /[\s,]/.test(gh) || !name || checkstateCount(r.checkstate) === null) {
       throw new Error(MALFORMED);
     }
     if (r.value !== undefined && r.value !== null && identityText(r.value) !== gh) {
@@ -347,7 +364,10 @@ export async function fetchRooms(
 ): Promise<ConsultRoom[]> {
   const code = ksCode.trim();
   if (!code) throw new Error('Vui lòng chọn khoa.');
-  return roomsFromRows(await bffGet(fetchFn, 'Consult_GetConsultListByDept', { ksCode: code }));
+  return roomsFromRows(
+    await bffGet(fetchFn, 'Consult_GetConsultListByDept', { ksCode: code }),
+    code,
+  );
 }
 
 /** A050: chuyên gia (zrys/fzrys) thuộc khoa cho form chuyên gia. */
