@@ -255,12 +255,12 @@ export function ConsultClient() {
             <p className="mt-3 text-sm text-slate-600">Không có khoa nào khớp từ khóa.</p>
           ) : (
             <div className="mt-3 max-h-[32rem] overflow-auto">
-              <table className="w-full border-collapse">
+              <table className="w-full border-collapse" aria-labelledby="consult-dept-heading">
                 <thead>
                   <tr className="border-b border-slate-200">
-                    <th className={thCls}>Mã khoa</th>
-                    <th className={thCls}>Tên khoa</th>
-                    <th className={thCls}>Thao tác</th>
+                    <th scope="col" className={thCls}>Mã khoa</th>
+                    <th scope="col" className={thCls}>Tên khoa</th>
+                    <th scope="col" className={thCls}>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -317,13 +317,13 @@ export function ConsultClient() {
             <p className="mt-3 text-sm text-slate-600">Khoa này chưa có phòng khám.</p>
           ) : (
             <div className="mt-3 max-h-[32rem] overflow-auto">
-              <table className="w-full border-collapse">
+              <table className="w-full border-collapse" aria-labelledby="consult-room-heading">
                 <thead>
                   <tr className="border-b border-slate-200">
-                    <th className={thCls}>Tên phòng khám</th>
-                    <th className={thCls}>Thời gian tạo</th>
-                    <th className={thCls}>Người tạo</th>
-                    <th className={thCls}>Hiệu lực</th>
+                    <th scope="col" className={thCls}>Tên phòng khám</th>
+                    <th scope="col" className={thCls}>Thời gian tạo</th>
+                    <th scope="col" className={thCls}>Người tạo</th>
+                    <th scope="col" className={thCls}>Hiệu lực</th>
                   </tr>
                 </thead>
                 <tbody>

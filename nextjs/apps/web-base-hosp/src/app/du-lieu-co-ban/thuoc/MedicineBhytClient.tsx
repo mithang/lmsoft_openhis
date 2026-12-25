@@ -171,18 +171,21 @@ export function MedicineBhytClient() {
         {yb && yb.rows.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
+              <caption className="sr-only">Thuốc BHYT</caption>
               <thead>
                 <tr className="border-b border-slate-200">
-                  <th className={thCls}>Tên</th>
-                  <th className={thCls}>Mã BHYT</th>
-                  <th className={thCls}>Quy cách</th>
-                  <th className={thCls}>Nhà sản xuất</th>
-                  <th className={thCls}>Số đăng ký</th>
-                  <th className={thCls}>Tính chất</th>
-                  <th className={thCls}>Giá trần BHYT</th>
-                  <th className={thCls}>Mã BHYT quốc gia</th>
-                  <th className={thCls}>Dạng bào chế</th>
-                  <th className={thCls} />
+                  <th scope="col" className={thCls}>Tên</th>
+                  <th scope="col" className={thCls}>Mã BHYT</th>
+                  <th scope="col" className={thCls}>Quy cách</th>
+                  <th scope="col" className={thCls}>Nhà sản xuất</th>
+                  <th scope="col" className={thCls}>Số đăng ký</th>
+                  <th scope="col" className={thCls}>Tính chất</th>
+                  <th scope="col" className={thCls}>Giá trần BHYT</th>
+                  <th scope="col" className={thCls}>Mã BHYT quốc gia</th>
+                  <th scope="col" className={thCls}>Dạng bào chế</th>
+                  <th scope="col" className={thCls}>
+                    <span className="sr-only">Thao tác</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -251,13 +254,16 @@ export function MedicineBhytClient() {
         {xnh && xnh.rows.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
+              <caption className="sr-only">Thuốc BHYT nông thôn mới</caption>
               <thead>
                 <tr className="border-b border-slate-200">
-                  <th className={thCls}>Tên</th>
-                  <th className={thCls}>Mã BHYT nông thôn mới</th>
-                  <th className={thCls}>Dạng bào chế</th>
-                  <th className={thCls}>Thuốc cơ bản</th>
-                  <th className={thCls} />
+                  <th scope="col" className={thCls}>Tên</th>
+                  <th scope="col" className={thCls}>Mã BHYT nông thôn mới</th>
+                  <th scope="col" className={thCls}>Dạng bào chế</th>
+                  <th scope="col" className={thCls}>Thuốc cơ bản</th>
+                  <th scope="col" className={thCls}>
+                    <span className="sr-only">Thao tác</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -337,18 +343,21 @@ export function MedicineBhytClient() {
         {names && names.rows.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
+              <caption className="sr-only">Tên hạng mục BHYT (cho hạng mục phí)</caption>
               <thead>
                 <tr className="border-b border-slate-200">
-                  <th className={thCls}>Loại</th>
-                  <th className={thCls}>Tên hạng mục quốc gia</th>
-                  <th className={thCls}>Mã BHYT quốc gia</th>
-                  <th className={thCls}>Quy cách</th>
-                  <th className={thCls}>Đơn vị</th>
-                  <th className={thCls}>Giá trần BHYT</th>
-                  <th className={thCls}>Số đăng ký</th>
-                  <th className={thCls}>Nhà sản xuất</th>
-                  <th className={thCls}>Mã BHYT</th>
-                  <th className={thCls} />
+                  <th scope="col" className={thCls}>Loại</th>
+                  <th scope="col" className={thCls}>Tên hạng mục quốc gia</th>
+                  <th scope="col" className={thCls}>Mã BHYT quốc gia</th>
+                  <th scope="col" className={thCls}>Quy cách</th>
+                  <th scope="col" className={thCls}>Đơn vị</th>
+                  <th scope="col" className={thCls}>Giá trần BHYT</th>
+                  <th scope="col" className={thCls}>Số đăng ký</th>
+                  <th scope="col" className={thCls}>Nhà sản xuất</th>
+                  <th scope="col" className={thCls}>Mã BHYT</th>
+                  <th scope="col" className={thCls}>
+                    <span className="sr-only">Thao tác</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>

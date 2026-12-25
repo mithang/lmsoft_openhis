@@ -1,4 +1,4 @@
-# Ma trận a11y/responsive web-base-hosp (dot-2542, review81 X-21)
+# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 X-21)
 
 Audit tĩnh toàn portal tại V2.2 `970361f86` (68 page, 126 file tsx trong
 `src/`), chuẩn đối chiếu WCAG 2.2 AA cho HIS/EMR SaaS: focus nhìn thấy
@@ -38,10 +38,29 @@ trang vẫn thuộc web-checker (không login trong slice này).
   checkbox BaseCrud 20px → 24px (2.5.8); phân trang thành `nav`
   aria-label + tổng/trang `aria-live="polite"`.
 
-## Residual (ngoài phạm vi component dùng chung, ghi trung thực)
+## Cập nhật dot-2545 (review82, residual th cục bộ)
 
-- 65 `th` cục bộ theo trang chưa `scope` (xem cột ghi chú từng route,
-  nặng nhất /du-lieu-co-ban/thuoc 25 th, /to-chuc/vai-tro 10 th).
+- Đếm lại tại base `403579658`: 122 `th`, 58 đã `scope`, **64** `th`
+  cục bộ chưa `scope` (số 65 ở audit dot-2542 tính cả `th` của
+  CombinationClient vốn đã `scope="col"` từ trước). Mọi `th` đều ở
+  `thead` làm tiêu đề cột, không `th` nào ở `tbody` làm tiêu đề dòng,
+  nên cả 64 đều `scope="col"`, không dùng `scope="row"`.
+- 15 bảng cục bộ trong `src/app/` thiếu tên bảng: đã thêm `caption`
+  sr-only lấy nguyên văn heading/nhãn section đang hiển thị (bảng
+  dùng lại AntibioticTypeClient/CombinationClient nhận caption theo
+  section/tab; GzybCatalogueClient caption theo nhãn danh mục đang
+  chọn), riêng 2 bảng ConsultClient dùng `aria-labelledby` trỏ
+  heading sẵn có. Cột thao tác trống của MedicineBhytClient (3 th)
+  nhận nhãn sr-only "Thao tác". Không đổi nhãn nhìn thấy, thứ tự cột
+  hay nghiệp vụ.
+- Sau dot-2545: `th` thiếu `scope` còn **0/122**, bảng thiếu
+  caption/aria-label/aria-labelledby còn **0/26**, khóa bởi
+  `tests/unit/dot2545-basehosp-review82-a11y-th-lock.test.ts`
+  (FAIL-on-base: 64 th + 15 bảng; targeted PASS sau sửa).
+
+## Residual còn lại (ghi trung thực)
+
+- ~~65 `th` cục bộ chưa `scope`~~ đã đóng ở dot-2545 (64 th thật, xem trên).
 - ConsultClient (/he-thong/tu-van) 2 bảng cục bộ chưa khung cuộn ngang.
 - 2 `tr onClick` cục bộ (AntibioticTypeClient, CombinationClient) chưa
   có đường bàn phím tương đương trong chính dòng (nút thao tác trong
@@ -72,13 +91,13 @@ cùng thư mục (bảng của component dùng chung tính ở phần trên).
 | /du-lieu-co-ban/don-vi-thuoc | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /du-lieu-co-ban/khoa-duoc/danh-sach-mo | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /du-lieu-co-ban/khoa-duoc | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
-| /du-lieu-co-ban/loai-khang-sinh | client cục bộ: AntibioticTypeClient | có | 1/1 | 3 th cục bộ chưa scope (residual) |
+| /du-lieu-co-ban/loai-khang-sinh | client cục bộ: AntibioticTypeClient | có | 1/1 | 3 th cục bộ đã scope="col" + caption dot-2545 |
 | /du-lieu-co-ban/nha-cung-cap-thuoc/[gysCode] | SupplierDetail | có | 0/0 | — |
 | /du-lieu-co-ban/nha-cung-cap-thuoc | BaseCrudClient, SupplierSearch | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /du-lieu-co-ban/phan-loai-thuoc | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /du-lieu-co-ban/phuong-thuc-nhap-xuat | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /du-lieu-co-ban/quoc-tich | BaseCrudClient, CatalogClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
-| /du-lieu-co-ban/thuoc | BaseCrudClient | có | 3/3 | 25 th cục bộ chưa scope (residual); hưởng sửa BaseCrud dot-2542 |
+| /du-lieu-co-ban/thuoc | BaseCrudClient | có | 3/3 | 25 th cục bộ đã scope="col" + caption dot-2545; hưởng sửa BaseCrud dot-2542 |
 | /du-lieu-co-ban/vat-tu | BaseCrudClient, MaterialSearch | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /forbidden | tĩnh/Shell | — | 0/0 | — |
 | /gioi-thieu | tĩnh/Shell | có | 0/0 | — |
@@ -86,22 +105,22 @@ cùng thư mục (bảng của component dùng chung tính ở phần trên).
 | /he-thong/cau-hinh-toan-cuc | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /he-thong/dang-ky-truy-cap | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /he-thong/thu-vien-chung | CommonLibraryTabs | có | 0/0 | — |
-| /he-thong/tu-van | client cục bộ: ConsultClient | có | 2/0 | bảng cục bộ chưa khung cuộn (residual ngoài component dùng chung); 7 th cục bộ chưa scope (residual) |
+| /he-thong/tu-van | client cục bộ: ConsultClient | có | 2/0 | bảng cục bộ chưa khung cuộn (residual ngoài component dùng chung); 7 th cục bộ đã scope="col" + aria-labelledby dot-2545 |
 | /login | LoginForm | LoginForm | 0/0 | — |
 | / | VisitNumChart | có | 0/2 | — |
 | /phuc-hoi/doi-chieu-hang-muc | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /phuc-hoi/hang-muc-phi | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /phuc-hoi/phan-loai-phi | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
-| /san-pham/don-vi-san-pham | BaseCrudClient | có | 1/1 | 3 th cục bộ chưa scope (residual); hưởng sửa BaseCrud dot-2542 |
+| /san-pham/don-vi-san-pham | BaseCrudClient | có | 1/1 | 3 th cục bộ đã scope="col" + caption dot-2545; hưởng sửa BaseCrud dot-2542 |
 | /san-pham/loai-san-pham | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /san-pham/phuong-thuc-nhap-xuat | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
-| /thanh-toan/co-so-bao-hiem-y-te | client cục bộ: GzybCatalogueClient | có | 1/1 | 1 th cục bộ chưa scope (residual) |
+| /thanh-toan/co-so-bao-hiem-y-te | client cục bộ: GzybCatalogueClient | có | 1/1 | 1 th cục bộ đã scope="col" + caption dot-2545 |
 | /thanh-toan/danh-muc-phan-loai-phi | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /thanh-toan/du-lieu-bao-hiem-y-te | tĩnh/Shell | có | 0/0 | — |
 | /thanh-toan/giuong-benh | BaseCrudClient, WardBedClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /thanh-toan/hang-muc-phi | BaseCrudClient, BaseDot160Tools | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
-| /thanh-toan/khu-phong | BaseCrudClient | có | 1/1 | 4 th cục bộ chưa scope (residual); hưởng sửa BaseCrud dot-2542 |
-| /thanh-toan/phan-loai-bao-hiem-nong-nghiep | BaseCrudClient | có | 1/1 | 5 th cục bộ chưa scope (residual); hưởng sửa BaseCrud dot-2542 |
+| /thanh-toan/khu-phong | BaseCrudClient | có | 1/1 | 4 th cục bộ đã scope="col" + caption dot-2545; hưởng sửa BaseCrud dot-2542 |
+| /thanh-toan/phan-loai-bao-hiem-nong-nghiep | BaseCrudClient | có | 1/1 | 5 th cục bộ đã scope="col" + caption dot-2545; hưởng sửa BaseCrud dot-2542 |
 | /thanh-toan/phan-loai-phi-benh-an | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /thanh-toan/phan-loai-phi | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /thanh-toan/phong-benh | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
@@ -111,17 +130,17 @@ cùng thư mục (bảng của component dùng chung tính ở phần trên).
 | /thanh-toan/uy-quyen-thuoc | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /thong-bao | NoticeSendForm, NoticeCenter, NoticeRealtime | có | 0/0 | — |
 | /to-chuc/chuc-vu | BaseCrudClient, ChucVuClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
-| /to-chuc/du-an | BaseCrudClient | có | 1/1 | 4 th cục bộ chưa scope (residual); hưởng sửa BaseCrud dot-2542 |
+| /to-chuc/du-an | BaseCrudClient | có | 1/1 | 4 th cục bộ đã scope="col" + caption dot-2545; hưởng sửa BaseCrud dot-2542 |
 | /to-chuc/khoa-phong | BaseCrudClient, CatalogClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /to-chuc/menu | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /to-chuc/nguoi-dung/[account] | client cục bộ: UserDetailClient | có | 0/0 | — |
 | /to-chuc/nguoi-dung | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /to-chuc/nhan-vien | BaseCrudClient, BaseDot160Tools | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
-| /to-chuc/nut-chuc-nang | client cục bộ: ModuleButtonClient | có | 1/1 | 1 th cục bộ chưa scope (residual) |
-| /to-chuc | BaseCrudClient | có | 1/1 | 1 th cục bộ chưa scope (residual); hưởng sửa BaseCrud dot-2542 |
+| /to-chuc/nut-chuc-nang | client cục bộ: ModuleButtonClient | có | 1/1 | 1 th cục bộ đã scope="col" + caption dot-2545 |
+| /to-chuc | BaseCrudClient | có | 1/1 | 1 th cục bộ đã scope="col" + caption dot-2545; hưởng sửa BaseCrud dot-2542 |
 | /to-chuc/phan-quyen | client cục bộ: PermissionTreeClient | có | 0/0 | — |
-| /to-chuc/to-hop | client cục bộ: CombinationClient | có | 1/1 | 1 th cục bộ chưa scope (residual) |
+| /to-chuc/to-hop | client cục bộ: CombinationClient | có | 1/1 | th đã scope="col" từ trước; caption theo tab dot-2545 |
 | /to-chuc/ung-dung | BaseCrudClient, SystemAppsClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
-| /to-chuc/vai-tro | client cục bộ: PermissionTree, RoleClient, RoleUsersPanel | có | 1/1 | 10 th cục bộ chưa scope (residual) |
+| /to-chuc/vai-tro | client cục bộ: PermissionTree, RoleClient, RoleUsersPanel | có | 1/1 | 10 th cục bộ đã scope="col" + caption dot-2545 |
 | /tu-dien/loai-tu-dien | BaseCrudClient, SysDictionary | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /tu-dien | ItemsDataByType, SysDictionary | có | 0/0 | — |

@@ -127,12 +127,13 @@ export function WardHeadSelectClient() {
           </p>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
+              <caption className="sr-only">Nhân viên phụ trách khu bệnh</caption>
               <thead>
                 <tr>
-                  <th className={thCls}>Họ tên</th>
-                  <th className={thCls}>Mã nhân viên</th>
-                  <th className={thCls}>Chức danh</th>
-                  <th className={thCls}>Chọn</th>
+                  <th scope="col" className={thCls}>Họ tên</th>
+                  <th scope="col" className={thCls}>Mã nhân viên</th>
+                  <th scope="col" className={thCls}>Chức danh</th>
+                  <th scope="col" className={thCls}>Chọn</th>
                 </tr>
               </thead>
               <tbody>

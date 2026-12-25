@@ -351,11 +351,12 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
       {buttons.kind === 'loaded' && (
         <div className="overflow-x-auto rounded-md border border-slate-200">
           <table className="min-w-full text-left text-sm">
+            <caption className="sr-only">Nút chức năng</caption>
             <thead className="bg-slate-50 text-slate-700">
               <tr>
                 {['Tên', 'Kết nối', 'Mã', 'Mở cho cơ sở', 'Giới thiệu', 'Thứ tự', 'Hiệu lực', 'Người tạo', 'Thời gian tạo', 'Sửa cuối', 'Thời gian sửa cuối', 'Thao tác'].map(
                   (h) => (
-                    <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">
+                    <th scope="col" key={h} className="whitespace-nowrap px-3 py-2 font-medium">
                       {h}
                     </th>
                   ),

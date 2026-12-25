@@ -290,15 +290,17 @@ export function AntibioticTypeClient() {
     onSelect: (row: AntibioticTypeRow) => void,
     emptyText: string,
     loading: boolean,
+    caption: string,
   ) {
     return (
       <div className="overflow-x-auto">
         <table className="w-full min-w-[320px] text-left text-sm">
+          <caption className="sr-only">{caption}</caption>
           <thead>
             <tr className="border-b border-slate-200 text-slate-600">
-              <th className="px-3 py-2 font-medium">Tên phân loại</th>
-              <th className="px-3 py-2 font-medium">Cấp phân loại</th>
-              <th className="px-3 py-2 font-medium">Cấp quyền</th>
+              <th scope="col" className="px-3 py-2 font-medium">Tên phân loại</th>
+              <th scope="col" className="px-3 py-2 font-medium">Cấp phân loại</th>
+              <th scope="col" className="px-3 py-2 font-medium">Cấp quyền</th>
             </tr>
           </thead>
           <tbody>
@@ -494,6 +496,7 @@ export function AntibioticTypeClient() {
               selectGroup,
               'Chưa có phân loại cấp 1.',
               loadingGroups,
+              'Nhóm lớn loại kháng sinh cấp 1',
             )}
           </section>
 
@@ -544,6 +547,7 @@ export function AntibioticTypeClient() {
                 ? 'Nhóm lớn này chưa có phân loại cấp 2.'
                 : 'Vui lòng chọn nhóm lớn trước để xem phân loại chi tiết.',
               loadingDetails,
+              'Phân loại chi tiết kháng sinh cấp 2',
             )}
           </section>
         </div>

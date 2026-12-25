@@ -111,11 +111,12 @@ export function ProductUnitSelectClient() {
           </p>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
+              <caption className="sr-only">Đơn vị hiệu lực cho chọn sản phẩm</caption>
               <thead>
                 <tr>
-                  <th className={thCls}>Tên đơn vị</th>
-                  <th className={thCls}>Mã đơn vị</th>
-                  <th className={thCls}>Ghi chú</th>
+                  <th scope="col" className={thCls}>Tên đơn vị</th>
+                  <th scope="col" className={thCls}>Mã đơn vị</th>
+                  <th scope="col" className={thCls}>Ghi chú</th>
                 </tr>
               </thead>
               <tbody>
