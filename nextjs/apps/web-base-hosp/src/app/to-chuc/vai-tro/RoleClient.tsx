@@ -12,6 +12,7 @@ import {
   type RoleRow,
 } from '@/lib/role-permission';
 import { formatViDateDisplay } from '@/lib/culture';
+import { pagedCountLabel } from '@/lib/pagination'; // dot-2644 X-36
 import { PermissionTree } from './PermissionTree';
 import { RoleUsersPanel } from './RoleUsersPanel';
 
@@ -94,7 +95,8 @@ export function RoleClient() {
   const [rows, setRows] = useState<RoleRow[]>([]);
   // dot-2472: total = records (tổng vai trò), totalPages = total
   // gốc (tổng trang) — trước đây lẫn hai số nên nhãn Tổng sai.
-  const [total, setTotal] = useState(0);
+  // dot-2644 (X-36): null = chưa biết tổng (đầu/đang tải/lỗi), khác rỗng thật 0.
+  const [total, setTotal] = useState<number | null>(null);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
   const [keyword, setKeyword] = useState('');
@@ -125,6 +127,7 @@ export function RoleClient() {
   const load = useCallback(async (nextPage: number, kw: string) => {
     const seq = ++loadSeq.current;
     setLoading(true);
+    setTotal(null); // dot-2644: không giữ tổng của lọc/trang trước
     try {
       const qs = new URLSearchParams({
         action: 'Role_GetGridJson',
@@ -145,7 +148,7 @@ export function RoleClient() {
     } catch (e) {
       if (seq !== loadSeq.current) return;
       setRows([]);
-      setTotal(0);
+      setTotal(null); // dot-2644: lỗi tải không phải Tổng 0
       setTotalPages(1);
       setError(friendlyErrorMessage(e, 'Không tải được danh sách vai trò. Vui lòng thử lại.'));
     } finally {
@@ -590,7 +593,7 @@ export function RoleClient() {
           {loading ? (
             <p role="status" className="mt-4 text-sm text-slate-600">Đang tải danh sách vai trò…</p>
           ) : rows.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-600">Chưa có vai trò nào.</p>
+            <p className="mt-4 text-sm text-slate-600">{error ? 'Không tải được danh sách vai trò — chưa xác định được danh sách có rỗng hay không.' : 'Chưa có vai trò nào.'}</p>
           ) : (
             <div className="mt-4 overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label="Bảng Danh sách vai trò (cuộn ngang)">
               <table className="min-w-full text-left text-sm">
@@ -680,7 +683,7 @@ export function RoleClient() {
 
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
             <span aria-live="polite">
-              Tổng {total} vai trò, trang {page}/{totalPages}
+              {pagedCountLabel(total, 'vai trò', page, total === null ? null : totalPages, ', ')}
             </span>
             <button
               type="button"

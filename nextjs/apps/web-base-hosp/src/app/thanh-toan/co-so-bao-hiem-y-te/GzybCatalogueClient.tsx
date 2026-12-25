@@ -9,6 +9,7 @@ import {
   parseGzybMaxLsh,
   parseGzybVer,
 } from './gzyb-catalogue';
+import { pagedCountLabel } from '@/lib/pagination'; // dot-2644 X-36
 
 /**
  * Cơ sở dữ liệu BHYT (GzybBaseInfo, dot-2393 A071-A074) — đọc thật
@@ -67,7 +68,8 @@ export function GzybCatalogueClient() {
   const [bbh, setBbh] = useState('0');
   const [mlmc, setMlmc] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
-  const [records, setRecords] = useState(0);
+  // dot-2644 (X-36): null = chưa chọn/chưa biết tổng/lỗi, khác rỗng thật 0.
+  const [records, setRecords] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -109,7 +111,7 @@ export function GzybCatalogueClient() {
     setCatalogueError(false);
     setVerError('');
     setRows([]);
-    setRecords(0);
+    setRecords(null); // dot-2644: chưa biết/lỗi không phải Tổng 0
     setPage(1);
     if (!isGzybCatalogueCode(code)) {
       setBbh('0');
@@ -145,7 +147,7 @@ export function GzybCatalogueClient() {
             : 'Không tải được dữ liệu',
         );
         setRows([]);
-        setRecords(0);
+        setRecords(null); // dot-2644: chưa biết/lỗi không phải Tổng 0
       }
     } finally {
       if (seq === seqRef.current) setLoading(false);
@@ -167,7 +169,7 @@ export function GzybCatalogueClient() {
       if (seq !== seqRef.current) return;
       setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
       setRows([]);
-      setRecords(0);
+      setRecords(null); // dot-2644: chưa biết/lỗi không phải Tổng 0
     } finally {
       if (seq === seqRef.current) setLoading(false);
     }
@@ -183,6 +185,8 @@ export function GzybCatalogueClient() {
     } catch (e) {
       if (seq !== seqRef.current) return;
       setError(e instanceof Error ? e.message : 'Không tải được dữ liệu');
+      setRows([]);
+      setRecords(null); // dot-2644: lỗi chuyển trang không giữ tổng cũ
     } finally {
       if (seq === seqRef.current) setLoading(false);
     }
@@ -212,7 +216,7 @@ export function GzybCatalogueClient() {
   }
 
   const columns = isGzybCatalogueCode(tbname) ? catalogueColumns(tbname) : [];
-  const totalPages = Math.max(1, Math.ceil(records / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil((records ?? 0) / PAGE_SIZE));
 
   return (
     <div className="space-y-4">
@@ -312,7 +316,7 @@ export function GzybCatalogueClient() {
                   {!loading && rows.length === 0 ? (
                     <tr>
                       <td colSpan={columns.length} className="px-2 py-3 text-slate-600">
-                        Không có dữ liệu danh mục.
+                        {error ? 'Không tải được dữ liệu danh mục — chưa xác định được danh mục có rỗng hay không.' : 'Không có dữ liệu danh mục.'}
                       </td>
                     </tr>
                   ) : null}
@@ -321,7 +325,7 @@ export function GzybCatalogueClient() {
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
               <span aria-live="polite">
-                Tổng {records} bản ghi — trang {page}/{totalPages}
+                {pagedCountLabel(records, 'bản ghi', page, records === null ? null : totalPages)}
               </span>
               <button
                 type="button"

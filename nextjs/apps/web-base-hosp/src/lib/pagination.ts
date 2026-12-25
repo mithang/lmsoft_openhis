@@ -59,6 +59,28 @@ export function isConsistentPagedCounts(
 }
 
 /**
+ * dot-2644 (review115 X-36): nhãn đếm phân trang trung thực —
+ * total null/hỏng (chưa tải, đang tải, lỗi tải vd 502 vendor) là
+ * "chưa xác định", không bịa Tổng 0 như danh mục rỗng đã xác nhận
+ * (records=0 thật giữ "Tổng 0"). Mẫu NHS/GOV.UK + DataTables
+ * server-side: lỗi/chưa tải khác rỗng. totalPages null khi chưa
+ * biết tổng để không hiện trang 1/1 giả.
+ */
+export function pagedCountLabel(
+  total: number | null,
+  unit: string,
+  page: number,
+  totalPages: number | null,
+  separator = ' — ',
+  pageWord = 'trang',
+): string {
+  if (!isCount(total)) {
+    return `Chưa xác định tổng số ${unit} — ${pageWord} ${page}/—`;
+  }
+  return `Tổng ${total} ${unit}${separator}${pageWord} ${page}/${totalPages ?? '—'}`;
+}
+
+/**
  * Chuẩn hóa page/rows trong payload BFF mirror Page() gốc: chỉ
  * đụng key đang có kiểu chuỗi/số (thiếu key giữ nguyên để backend
  * tự mặc định; kiểu khác như mảng dữ liệu ghi không bị ép). Hỏng/
