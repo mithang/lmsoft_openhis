@@ -55,11 +55,15 @@ interface FieldSpec {
   label: string;
   requiredOnCreate?: boolean;
   allowed?: ReadonlySet<string>;
+  /** dot-2597: trường Id bản ghi — không '*'/phẩy/khoảng trắng/>200. */
+  strictId?: boolean;
 }
 
 interface FamilyOptions {
   /** px tối thiểu (nút chức năng 0 như UI/parser lưới dot-2586). */
   pxMin?: number;
+  /** dot-2597: keyValue sửa chuẩn Id (chỉ họ nút, phạm vi A403). */
+  strictKey?: boolean;
   /** Khóa entity form gốc (chữ thường); ngoài tập bị cắt. */
   allowedEntityKeys?: ReadonlySet<string>;
 }
@@ -80,6 +84,14 @@ function validateModuleFamilySubmit(
       return `Bản ghi ${recordLabel} không hợp lệ`;
     }
     payload[keyName] = value.trim();
+    if (
+      options.strictKey &&
+      (payload[keyName] === '*' ||
+        (payload[keyName] as string).length > 200 ||
+        /[\s,]/.test(payload[keyName] as string))
+    ) {
+      return `Bản ghi ${recordLabel} không hợp lệ`;
+    }
     // dot-2588: keyValue/id lệch nhau là mơ hồ bản ghi sửa
     // (Key(r) phía API lấy một bên theo thứ tự) — chặn.
     if (editKey !== null && editKey !== payload[keyName]) {
@@ -116,6 +128,12 @@ function validateModuleFamilySubmit(
         return `Vui lòng nhập ${field.label}`;
       }
       if (field.allowed && !field.allowed.has(trimmed)) {
+        return `Trường ${field.label} không hợp lệ`;
+      }
+      if (
+        field.strictId &&
+        (trimmed === '*' || trimmed.length > 200 || /[\s,]/.test(trimmed))
+      ) {
         return `Trường ${field.label} không hợp lệ`;
       }
       // dot-2588: Name/name lệch giá trị mơ hồ theo thứ tự khóa
@@ -222,7 +240,9 @@ export function validateModuleButtonSubmit(
     payload,
     'nút chức năng',
     [
-      { name: 'moduleid', label: 'Menu', requiredOnCreate: true },
+      // dot-2597 (A403): ModuleId='*'/phẩy tạo nút mồ côi wildcard
+      // không thuộc menu nào, lưới theo moduleId thật không thấy.
+      { name: 'moduleid', label: 'Menu', requiredOnCreate: true, strictId: true },
       { name: 'name', label: 'Tên', requiredOnCreate: true },
       { name: 'code', label: 'Mã', requiredOnCreate: true },
       { name: 'urladdress', label: 'Kết nối' },
@@ -230,6 +250,7 @@ export function validateModuleButtonSubmit(
     ],
     {
       pxMin: 0,
+      strictKey: true,
       allowedEntityKeys: new Set([
         'moduleid',
         'name',

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
-import { identityText } from '@/lib/identity-text';
 
 /**
  * dot-2394 (A012/A014 verify386): "Ủy quyền cơ sở" cho ứng dụng.
@@ -62,7 +61,9 @@ function checkstateCount(v: unknown): number | null {
 function authIdText(v: unknown): string {
   if (typeof v !== 'string') return '';
   const id = v.trim();
-  return id && id !== '*' && !/[\s,]/.test(id) ? id : '';
+  // dot-2597: cap 200 đồng bộ validator BFF dot-2590 — id dài hơn
+  // chọn được ở UI rồi lưu mới bị BFF chặn là trạng thái giả.
+  return id && id !== '*' && id.length <= 200 && !/[\s,]/.test(id) ? id : '';
 }
 
 /**
@@ -138,8 +139,12 @@ export function applicationOptionsFromData(data: unknown): {
   for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
     const row = r as Record<string, unknown>;
-    const id = identityText(row.Id);
-    const name = identityText(row.Name);
+    // dot-2597 (A014): options chào đúng Id gửi được keyValue —
+    // '*'/phẩy/số ép chuỗi trước đây chọn được rồi AuthAll/Update
+    // mới vỡ (hoặc wildcard lọt builder cũ); tên số không thành
+    // tên giả, lùi về id như tên trống.
+    const id = authIdText(row.Id);
+    const name = typeof row.Name === 'string' ? row.Name.trim() : '';
     if (!id || seen.has(id)) continue;
     seen.add(id);
     options.push({ id, name: name || id });
@@ -183,7 +188,10 @@ export function buildAuthAllPayload(
   appId: string,
   all: boolean,
 ): { action: string; keyValue: string } | null {
-  const keyValue = appId.trim();
+  // dot-2597: cùng chuẩn Id với buildUpdateAuthOrganizePayload —
+  // trước đây chỉ trim nên '*'/phẩy/khoảng trắng gửi thẳng POST
+  // AuthAll/AuthCancelAll (xóa sạch ủy quyền) chờ BFF/domain chặn.
+  const keyValue = authIdText(appId);
   if (!keyValue) return null;
   return {
     action: all ? 'Application_AuthAllOrganize' : 'Application_AuthCancelAllOrganize',
