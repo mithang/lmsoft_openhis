@@ -28,14 +28,26 @@ export function LoginForm() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // dot-2617 (review106 X-21): lỗi validate gắn từng ô như
+  // BaseCrudClient dot-2614 — banner + inline + focus ô sai.
+  const [fieldError, setFieldError] = useState<{ name: string; message: string } | null>(null);
+  function failField(name: string, message: string) {
+    setError(message);
+    setFieldError({ name, message });
+    requestAnimationFrame(() => document.getElementById(`login-${name}`)?.focus());
+  }
+  function clearFieldError(name: string) {
+    setFieldError((prev) => (prev?.name === name ? null : prev));
+  }
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     // dot-321: trống chặn tiếng Việt trong trang, không gửi đăng nhập.
-    if (!username.trim()) { setError('Vui lòng nhập tên đăng nhập'); return; }
-    if (!password) { setError('Vui lòng nhập mật khẩu'); return; }
+    if (!username.trim()) { failField('username', 'Vui lòng nhập tên đăng nhập'); return; }
+    if (!password) { failField('password', 'Vui lòng nhập mật khẩu'); return; }
     setError(null);
+    setFieldError(null);
     setLoading(true);
     try {
       const res = await fetch('/api/auth/login', {
@@ -76,23 +88,37 @@ export function LoginForm() {
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Tên đăng nhập
             <input
+              id="login-username"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={(e) => { setUsername(e.target.value); clearFieldError('username'); }}
               required
+              aria-required="true"
+              aria-invalid={fieldError?.name === 'username' ? true : undefined}
+              aria-describedby={fieldError?.name === 'username' ? 'login-username-error' : undefined}
               autoComplete="username"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
+            {fieldError?.name === 'username' ? (
+              <span id="login-username-error" className="text-sm font-normal text-red-800">{fieldError.message}</span>
+            ) : null}
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
             Mật khẩu
             <input
+              id="login-password"
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); clearFieldError('password'); }}
               required
+              aria-required="true"
+              aria-invalid={fieldError?.name === 'password' ? true : undefined}
+              aria-describedby={fieldError?.name === 'password' ? 'login-password-error' : undefined}
               autoComplete="current-password"
               className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
             />
+            {fieldError?.name === 'password' ? (
+              <span id="login-password-error" className="text-sm font-normal text-red-800">{fieldError.message}</span>
+            ) : null}
           </label>
           <AppButton type="submit" loading={loading}>
             Đăng nhập

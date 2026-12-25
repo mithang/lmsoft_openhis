@@ -454,10 +454,12 @@ export function ConsultClient() {
                   max={200}
                   step={1}
                   required
+                  aria-required="true"
+                  aria-describedby="consult-zssl-hint"
                   value={zssl}
                   onChange={(e) => setZssl(e.target.value)}
                 />
-                <p className="mt-1 text-sm text-slate-600">
+                <p id="consult-zssl-hint" className="mt-1 text-sm text-slate-600">
                   Tạo thêm số phòng khám thường này cho khoa, đánh số tiếp theo phòng khám hiện có (tối đa 200 mỗi lần).
                 </p>
               </div>

@@ -79,6 +79,8 @@ export function NoticeSendForm() {
         <label className="text-sm text-slate-700">
           Người nhận (mã)
           <input
+            required
+            aria-required="true"
             value={user}
             onChange={(e) => setUser(e.target.value)}
             placeholder="Mã người dùng nhận"
@@ -93,6 +95,8 @@ export function NoticeSendForm() {
         <label className="text-sm text-slate-700">
           Nội dung thông báo
           <textarea
+            required
+            aria-required="true"
             rows={5}
             maxLength={8000}
             value={message}
