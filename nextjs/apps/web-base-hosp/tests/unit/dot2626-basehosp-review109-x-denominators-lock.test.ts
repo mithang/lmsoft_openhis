@@ -299,7 +299,7 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     }
   });
 
-  it('X-23: cột audit đủ 37/một phần 6/không 25 trên 68 page, 180 cấu hình cột, auditShape 39', () => {
+  it('X-23: cột audit page.tsx 38/một phần 6/không 24, hiển thị thật 41/8/19 triage 31/31 (dot-2632), 184 cấu hình cột, auditShape 39', () => {
     const pages = walk(join(appRoot, 'src/app'), /^page\.tsx$/);
     const auditCols = [
       'CreatorCode',
@@ -317,21 +317,23 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
       else if (cols.length > 0) partial += 1;
       else none += 1;
     }
-    expect([full, partial, none]).toEqual([37, 6, 25]);
+    // dot-2632: Staff thêm 4 cột (37->38 đủ); hiển thị thật cộng
+    // client component 3 đủ + 2 một phần = 41/8/19, khóa dot2632.
+    expect([full, partial, none]).toEqual([38, 6, 24]);
 
     const colCount = (c: string) =>
       [...srcText.values()].reduce(
         (n, t) => n + (t.match(new RegExp(`name:\\s*'${c}'`, 'g'))?.length ?? 0),
         0,
       );
-    expect(colCount('CreateTime')).toBe(48);
-    expect(colCount('LastModifyTime')).toBe(47);
-    expect(colCount('CreatorCode')).toBe(43);
-    expect(colCount('LastModifierCode')).toBe(42);
+    expect(colCount('CreateTime')).toBe(49);
+    expect(colCount('LastModifyTime')).toBe(48);
+    expect(colCount('CreatorCode')).toBe(44);
+    expect(colCount('LastModifierCode')).toBe(43);
     expect(
       read('src/lib/base-api.ts').match(/\.\.\.auditShape/g),
     ).toHaveLength(39);
-    for (const needle of ['37/68', '6/68', '25/68', '31 page']) {
+    for (const needle of ['41/68', '8/68', '19/68', 'triage 31/31']) {
       expect(doc).toContain(needle);
     }
   });

@@ -140,11 +140,13 @@ describe('dot-1405 nhan-vien field form gốc còn thiếu', () => {
       'MsEmail', 'yszydm', 'Description', 'mbqx', 'px', 'asLoginUser',
       'Gender', 'zt',
     ]);
-    // Bảng giữ nguyên như dot-1383 (7 field mới đều hideInTable).
+    // Bảng như dot-1383 (7 field mới đều hideInTable) + dot-2632
+    // thêm 4 cột audit hideInForm cuối bảng (khóa ở dot2632 test).
     expect(tableNames).toEqual([
       'gh', 'Name', 'py', 'DepartmentCode', 'DepartmentName', 'OrganizeName',
       'staffNames', 'zc', 'kflb', 'MobilePhone', 'Email', 'Description',
-      'px', 'Gender', 'zt',
+      'px', 'Gender', 'zt', 'CreatorCode', 'CreateTime',
+      'LastModifierCode', 'LastModifyTime',
     ]);
     expect(src).toContain("formAction: 'Staff_GetFormJson'");
     expect(src).toContain("submitAction: 'Staff_SubmitForm'");

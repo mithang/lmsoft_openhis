@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109, dot-2626; X-02 cập nhật review110, dot-2627)
+# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109, dot-2626; X-02 cập nhật review110, dot-2627; X-21/X-23 triage cập nhật review111, dot-2632)
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -54,7 +54,7 @@ cả lock test, không chỉ docs.
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 162/184 | 22 view chưa nêu: 0 actionable + 22 chỉ phân loại |
 | X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn) | live 68 page × 2 viewport = 136 lượt chưa đo trong repo; Shell aside (parent) |
 | X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 54/100, trong đó SubmitForm 27/48 | 46 action chưa bằng chứng strict (21 SubmitForm + 3 DeleteForm + 22 khác); rule từng field/FK live chưa đo hết |
-| X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 54/100; cột audit đủ 4: 37/68 page, một phần 6/68, không cột trực tiếp 25/68; `auditShape` 39 schema | 46 action như X-22; 31 page chưa đủ 4 cột cần đối chiếu lưới gốc; ghi live đảo ngược từng entity chưa đo trong repo |
+| X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 54/100; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 page chưa đủ 4 cột theo đếm cũ (dot-2632); `auditShape` 39 schema | 46 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
 
 ## X-02 — 184 view .cshtml
 
@@ -198,6 +198,13 @@ vẫn banner role="alert"; khóa phân loại ở lock test dot-2628):
 - `src/components/SystemAppsClient.tsx` — lọc ứng dụng phía client.
 - `src/components/WardBedClient.tsx` — select khu lọc sơ đồ giường.
 
+Verify lại dot-2632 (review111): quét 23/23 file phân loại
+không file nào có `failField`/`fieldError`/`validate*` gắn ô
+còn sót (select chỉ điều hướng chọn bản ghi, checkbox quan hệ
+lưu được cả rỗng, form CRUD thật nằm ở BaseCrudClient đã có
+`aria-invalid`) — phân loại giữ nguyên, mẫu số con giữ 17/40,
+khóa ở lock test dot-2632.
+
 Chưa đo được trong repo: live desktop+mobile toàn trang là
 68 page × 2 viewport = **136 lượt** kiểm (overflow/console/
 title/screenshot sau login) — thư mục `shots/` cũ không dùng
@@ -265,15 +272,63 @@ giữ PARTIAL.
 Cùng mẫu số action ghi với X-22: strict cắt audit/identity
 client khai **54/100**, SubmitForm **27/48**, còn **46 action**
 (21 SubmitForm + 3 DeleteForm + 22 khác, danh sách ở mục
-X-22) chưa bằng chứng strict. Hiển thị audit: 180 cấu hình
-cột audit trong page config (CreateTime 48, LastModifyTime
-47, CreatorCode 43, LastModifierCode 42; quét lại tại base
-này, khóa ở lock test dot-2626), page đủ 4
-cột audit **37/68**, một phần **6/68**, không cột audit trực
-tiếp **25/68** — 31 page chưa đủ 4 cột cần đối chiếu cột lưới
-gốc từng page (một phần đúng gốc không có đủ cột, không tự
-thêm cột). Schema đọc: `...auditShape` spread 39 chỗ trong
+X-22) chưa bằng chứng strict. Hiển thị audit: 184 cấu hình
+cột audit trong page config (CreateTime 49, LastModifyTime
+48, CreatorCode 44, LastModifierCode 43; khóa ở lock test
+dot-2626 + dot-2632). Đếm cũ chỉ quét `name: '<audit>'`
+trong `page.tsx` cho 37 đủ/6 một phần/25 không — sót cột
+audit ở client component của page. Triage dot-2632
+(review111) đối chiếu lưới gốc từng page trong 31 page chưa
+đủ 4 cột theo đếm cũ, triage 31/31, mẫu số con hiển thị
+thật: page đủ 4 cột audit **41/68**, một phần **8/68**,
+không cột audit trực tiếp **19/68**, 0 chưa phân loại.
+Schema đọc: `...auditShape` spread 39 chỗ trong
 `src/lib/base-api.ts`.
+
+- Actionable đã sửa 1 page: `src/app/to-chuc/nhan-vien/page.tsx`
+  — lưới `Views/Staff/Index.cshtml` gốc đủ 4 cột audit nhưng
+  config Next thiếu cả 4; thêm Người tạo/Thời gian tạo/Sửa
+  cuối/Thời gian sửa cuối `hideInForm` cuối bảng (SysStaffVO
+  kế thừa SysStaffEntity nên row đã có sẵn 4 trường,
+  form/payload không đổi).
+- Đủ 4 cột ở client component, đếm cũ sót 3 page:
+  `src/app/to-chuc/vai-tro/page.tsx` (RoleClient),
+  `src/app/to-chuc/nut-chuc-nang/page.tsx`
+  (ModuleButtonClient, camelCase), `src/app/tu-dien/page.tsx`
+  (ItemsDataByType).
+- Một phần 8 page khớp đúng lưới gốc 2 cột, không thêm cột
+  giả: `src/app/du-lieu-co-ban/phuong-thuc-nhap-xuat/page.tsx`
+  (CreateTime/LastModifyTime), `src/app/he-thong/cau-hinh-toan-cuc/page.tsx`
+  (CreateTime/LastModifyTime), `src/app/phuc-hoi/hang-muc-phi/page.tsx`
+  (CreateTime/LastModifyTime), `src/app/phuc-hoi/phan-loai-phi/page.tsx`
+  (CreateTime/LastModifyTime), `src/app/thanh-toan/danh-muc-phan-loai-phi/page.tsx`
+  (CreatorCode/CreateTime), `src/app/to-chuc/ung-dung/page.tsx`
+  (CreateTime/LastModifyTime), `src/app/he-thong/tu-van/page.tsx`
+  (ConsultClient CreateTime/CreatorCode như Consult/Index
+  gốc), `src/app/to-chuc/du-an/page.tsx` (ProjectMxClient
+  CreatorCode/CreateTime; view Project chết ở gốc, schema
+  còn `LastModierCode` lệch tên nên không bịa cột sửa cuối).
+- Không cột audit trực tiếp 19 page, phân loại đúng gốc/không
+  lưới entity, không thêm cột giả:
+  - `src/app/chon-co-so/page.tsx` — chọn cơ sở, không lưới entity.
+  - `src/app/du-lieu-co-ban/danh-muc-thu-phi/[sfxmCode]/page.tsx` — trang chi tiết, lưới danh sách đã đủ 4 cột.
+  - `src/app/du-lieu-co-ban/danh-muc-thuoc/[ypCode]/page.tsx` — trang chi tiết, lưới danh sách đã đủ 4 cột.
+  - `src/app/du-lieu-co-ban/don-thuoc-dien-tu/page.tsx` — lưới gốc SysMedicineElectronicPrescription 0 cột audit.
+  - `src/app/du-lieu-co-ban/loai-khang-sinh/page.tsx` — lưới gốc AntibioticTypeQuerry 0 cột audit.
+  - `src/app/du-lieu-co-ban/nha-cung-cap-thuoc/[gysCode]/page.tsx` — trang chi tiết, lưới danh sách đã đủ 4 cột.
+  - `src/app/forbidden/page.tsx` — trang 403, không lưới.
+  - `src/app/gioi-thieu/page.tsx` — trang tĩnh, không lưới.
+  - `src/app/he-thong/bao-cao/page.tsx` — cây báo cáo gốc ReportManagement/Index 0 cột audit.
+  - `src/app/login/page.tsx` — đăng nhập, không lưới.
+  - `src/app/page.tsx` — tổng quan, không lưới entity.
+  - `src/app/phuc-hoi/doi-chieu-hang-muc/page.tsx` — lưới gốc RehabChargeItemComparison 0 cột audit.
+  - `src/app/thanh-toan/co-so-bao-hiem-y-te/page.tsx` — danh mục BHYT gốc 0 cột audit.
+  - `src/app/thanh-toan/du-lieu-bao-hiem-y-te/page.tsx` — trang nút BHYT, không lưới.
+  - `src/app/thanh-toan/quan-he-uy-quyen-thuoc/page.tsx` — lưới gốc SysMedicineAuthorityRelation 0 cột audit.
+  - `src/app/thong-bao/page.tsx` — hộp thông báo, CreateTime là thời gian tin không phải cột audit entity.
+  - `src/app/to-chuc/nguoi-dung/[account]/page.tsx` — trang chi tiết, lưới danh sách đã đủ 4 cột.
+  - `src/app/to-chuc/phan-quyen/page.tsx` — cây quyền, không lưới entity.
+  - `src/app/to-chuc/to-hop/page.tsx` — đối mã BHYT chỉ đọc, lưới gốc Combination 0 cột audit.
 
 Chưa đo được trong repo: ghi live đảo ngược từng entity
 (48 SubmitForm) chứng minh server đóng
@@ -282,8 +337,10 @@ identity phiên và bỏ qua audit client khai — web-check hiện
 cấm ghi nên tử số này không khai từ quét code.
 
 Tiêu chí promote X-23: strict 100/100 action ghi như X-22;
-31/31 page chưa đủ 4 cột được phân loại đối chiếu lưới gốc
-(thêm cột thiếu thật hoặc ghi lý do đúng gốc); probe ghi đảo
+triage 31/31 page chưa đủ 4 cột đã đóng dot-2632 (1 sửa
+Staff + 3 đủ ở client + 8 một phần đúng gốc + 19 không cột
+phân loại) và web-checker kiểm live cột audit Staff sau
+rebuild; probe ghi đảo
 ngược được parent duyệt cho từng họ entity SubmitForm (tạo →
 audit đúng người/thời gian, sửa → LastModifier đổi, client
 khai audit bị bỏ qua, xóa bản ghi test và verify sạch) hoặc
@@ -297,8 +354,12 @@ X-23 giữ PARTIAL.
   GzybBaseInfo (2), CommonLibrary (6), Consult (3), Home/Login
   (6), ModuleButton Details (1), Rehab* (6).
 - X-21 slice a11y: triage 28 file đã đóng dot-2628 (5 sửa
-  failField + 23 phân loại chỉ tìm kiếm/lọc/chọn, 17/40);
+  failField + 23 phân loại chỉ tìm kiếm/lọc/chọn, 17/40),
+  verify lại 23/23 dot-2632 không form validate gắn ô sót;
   Shell aside thuộc parent; live 136 lượt thuộc web-checker.
+- X-23 slice audit-display: triage 31/31 đã đóng dot-2632
+  (41 đủ/8 một phần/19 không); còn strict + ghi live đảo
+  ngược ở hàng đợi validation-audit dưới đây.
 - X-22/X-23 slice validation-audit: 21 SubmitForm chưa strict
   theo từng họ (như các vòng trước), kèm 3 DeleteForm và 22
   action ghi khác; mỗi họ đóng xong tử số strict tăng đúng số

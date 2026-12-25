@@ -20,8 +20,10 @@ import { describe, expect, it, vi } from 'vitest';
 //     -> hideInForm: true, không required, form/payload không đổi.
 // KHÔNG thêm: staffName (VO nhưng grid/export không hiện, 0 consumer);
 // gjybdm/zc/kflb/Description (entity + form gốc, submit đọc — thêm field
-// form đổi payload, zc cần từ điển DoctorTitle); CreatorCode/CreateTime/
-// LastModifierCode/LastModifyTime (audit kỹ thuật, không tiền lệ FE BaseHosp).
+// form đổi payload, zc cần từ điển DoctorTitle).
+// dot-2632 (review111 X-23): CreatorCode/CreateTime/LastModifierCode/
+// LastModifyTime nay ĐÃ thêm hideInForm — lưới Staff/Index gốc đủ 4 cột
+// audit và tiền lệ FE BaseHosp đã có ở 40 page khác; khóa ở dot2632 test.
 vi.mock('@his-next/i18n', () => ({
   fieldLabel: (k: string) => k,
   formatCellValue: (v: unknown) => String(v ?? ''),
@@ -139,6 +141,11 @@ describe('dot-1373 nhan-vien cột stored-proc VO hideInForm', () => {
       'asLoginUser',
       'Gender',
       'zt',
+      // dot-2632 thêm 4 cột audit hideInForm (khóa ở dot2632 test)
+      'CreatorCode',
+      'CreateTime',
+      'LastModifierCode',
+      'LastModifyTime',
     ]);
     expect(formFields(asBaseFields).map((f) => f.name)).toEqual([
       'gh',
@@ -175,10 +182,8 @@ describe('dot-1373 nhan-vien cột stored-proc VO hideInForm', () => {
     // dot1383 test, gjybdm hideInTable) nên không còn trong danh sách vắng.
     for (const excluded of [
       'staffName',
-      'CreatorCode',
-      'CreateTime',
-      'LastModifierCode',
-      'LastModifyTime',
+      // CreatorCode/CreateTime/LastModifierCode/LastModifyTime:
+      // dot-2632 đã thêm hideInForm (khóa ở dot2632 test)
       // zjh/Birthday: dot-1405 đã thêm form-only hideInTable (khóa ở dot1405 test)
     ]) {
       expect(names, `${excluded} không được khai`).not.toContain(excluded);
