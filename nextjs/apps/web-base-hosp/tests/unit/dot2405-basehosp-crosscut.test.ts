@@ -274,7 +274,7 @@ describe('dot2405 D5 SignalR Core protocol', () => {
   });
 
   it('buildHubWebSocketUrl: ws/wss + id token + qs user/orgid/appid', () => {
-    const url = buildHubWebSocketUrl('http://127.0.0.1:5333/signalr', 'tok 1', {
+    const url = buildHubWebSocketUrl('http://127.0.0.1:5333/signalr', 'tok-1', {
       user: '000000',
       orgId: 'org-top',
       appId: 'newtouch.base.web',
@@ -282,7 +282,7 @@ describe('dot2405 D5 SignalR Core protocol', () => {
     const parsed = new URL(url);
     expect(parsed.protocol).toBe('ws:');
     expect(parsed.pathname).toBe('/signalr');
-    expect(parsed.searchParams.get('id')).toBe('tok 1');
+    expect(parsed.searchParams.get('id')).toBe('tok-1');
     expect(parsed.searchParams.get('user')).toBe('000000');
     expect(parsed.searchParams.get('orgid')).toBe('org-top');
     expect(parsed.searchParams.get('appid')).toBe('newtouch.base.web');

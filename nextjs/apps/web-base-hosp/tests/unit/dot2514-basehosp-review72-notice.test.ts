@@ -51,7 +51,7 @@ const negotiateOk = {
 };
 
 describe('dot2514 A081/A114 negotiate typed fail-closed', () => {
-  it('hop le giu nguyen + trim; lech spec -> null', () => {
+  it('hop le giu nguyen; lech spec -> null (dot-2703: khong trim lang identity)', () => {
     expect(parseNoticeNegotiateState(negotiateOk)).toEqual({
       hubUrl: negotiateOk.hubUrl,
       connectionToken: 'tok-1',
@@ -59,7 +59,7 @@ describe('dot2514 A081/A114 negotiate typed fail-closed', () => {
       orgId: 'org-top',
       appId: 'newtouch.base.web',
     });
-    expect(parseNoticeNegotiateState({ ...negotiateOk, user: ' 000000 ' })?.user).toBe('000000');
+    expect(parseNoticeNegotiateState({ ...negotiateOk, user: ' 000000 ' })).toBeNull();
     for (const bad of [
       null,
       [],
@@ -80,13 +80,19 @@ describe('dot2514 A081/A114 negotiate typed fail-closed', () => {
     }
   });
 
-  it('parseNegotiateResponse: trim token, WebSockets phai co Text', () => {
+  it('parseNegotiateResponse: token nguyen van (dot-2703 khong trim lang), WebSockets phai co Text', () => {
     expect(
+      parseNegotiateResponse({
+        connectionToken: 'tok-1',
+        availableTransports: [{ transport: 'WebSockets', transferFormats: ['Text', 'Binary'] }],
+      }),
+    ).toEqual({ connectionToken: 'tok-1' });
+    expect(() =>
       parseNegotiateResponse({
         connectionToken: ' tok-1 ',
         availableTransports: [{ transport: 'WebSockets', transferFormats: ['Text', 'Binary'] }],
       }),
-    ).toEqual({ connectionToken: 'tok-1' });
+    ).toThrow();
     expect(() =>
       parseNegotiateResponse({
         connectionToken: 'tok',
@@ -215,9 +221,10 @@ describe('dot2514 A081 center-state + CreateTime typed', () => {
     expect(
       noticeCenterState({ ...state, groups: [{ ...group, AppId: null }], groupAppIds: [] }),
     ).not.toBeNull();
+    // dot-2703: AppId dinh danh khong trim lang nua.
     expect(
       noticeCenterState({ ...state, groups: [{ ...group, AppId: ' MRQC ' }], groupAppIds: ['MRQC'] }),
-    ).not.toBeNull();
+    ).toBeNull();
   });
 
   it('inbox thieu SendFrom/CreateTime/GroupTag (BFF reqStr) -> null', () => {

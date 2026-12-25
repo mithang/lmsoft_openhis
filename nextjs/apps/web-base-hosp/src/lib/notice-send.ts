@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  hasDeceptiveInvisibleNoticeChars,
   hasInvisibleNoticeChars,
   hasLoneSurrogate,
   stripInvisibleNoticeChars,
@@ -103,6 +104,17 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // ack so nguyen van lech va phia nhan render hong. Ma nhan/
   // msgid da chan qua hasInvisibleNoticeChars o tren/duoi.
   if (hasLoneSurrogate(message)) {
+    return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
+  }
+  // dot-2703 (review129): ky tu an gia mao TRONG text that
+  // (ZWSP/soft-hyphen/hangul filler/word joiner/BOM...) tung
+  // qua vi chi chan message-chi-an + bidi/dieu khien; phia
+  // nhan sanitize go chung nen noi dung hien thi lech ack
+  // nguyen van, va probe "invalid" sanitize thanh hop le
+  // (bai hoc r96/r119/r122: invalid phai invalid-that sau
+  // dedupe/sanitize). ZWJ/ZWNJ/variation selector trong
+  // emoji/script that van hop le (dot-2681).
+  if (hasDeceptiveInvisibleNoticeChars(message)) {
     return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
   }
   // dot-2599 (review100 A115): ký tự điều khiển trong message

@@ -92,8 +92,15 @@ describe('dot-2669 notice realtime hardening', () => {
     expect(parseNoticeNegotiateState({ ...base, user: 'u'.repeat(1024) })).toBeNull();
   });
 
-  it('buildHubWebSocketUrl bo fragment, khong nem o WebSocket', () => {
-    const url = buildHubWebSocketUrl('http://127.0.0.1:5333/signalr#frag', 'tok', {
+  it('buildHubWebSocketUrl fragment fail-closed (dot-2703, truoc day bo lang)', () => {
+    expect(() =>
+      buildHubWebSocketUrl('http://127.0.0.1:5333/signalr#frag', 'tok', {
+        user: '000000',
+        orgId: 'org1',
+        appId: 'His.NextJS',
+      }),
+    ).toThrow();
+    const url = buildHubWebSocketUrl('http://127.0.0.1:5333/signalr', 'tok', {
       user: '000000',
       orgId: 'org1',
       appId: 'His.NextJS',
