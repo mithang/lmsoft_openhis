@@ -1516,6 +1516,62 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // dot-1950: chong double-submit/runAction/delete (nut khong
   // disabled, bam doi tao trung/ghi doi); emp/auth da co loading.
   const writeBusyRef = useRef(false);
+  // dot-2667 (review123 X-21): residual dot-2664 — 4 panel phụ
+  // emp/qx/dosage/auth + form Thêm/Sửa đóng mất focus về BODY,
+  // nút mở thiếu expanded/controls, panel div trần không
+  // landmark/announcer. Mẫu APG disclosure (tiền lệ
+  // dot-2655/2664): ghi id nút mở (tiền tố useId theo instance)
+  // khi mở từ dòng/nút Thêm, Đóng/Hủy trả focus về nút mở sau
+  // render, fallback nút Tìm kiếm luôn hiện khi dòng biến mất
+  // do đổi trang/lọc (trang gán quyền không có nút Thêm mới).
+  // Thao tác trong panel (Tìm/phân trang qx) không ghi đè opener;
+  // lưu panel phụ giữ panel mở nên không trả focus.
+  const panelOpenerRef = useRef<Record<string, string | null>>({});
+  function returnPanelFocus(kind: string) {
+    const openerId = panelOpenerRef.current[kind];
+    requestAnimationFrame(() => {
+      const target =
+        (openerId ? document.getElementById(openerId) : null) ??
+        document.getElementById(`${datalistIdPrefix}-search-btn`);
+      target?.focus();
+    });
+  }
+  function closeFormPanel() {
+    ++formReqRef.current; // dot-1950: preload muon khong mo lai form
+    dutyReqRef.current += 1;
+    setFieldError(null);
+    setForm(null);
+    setEditingId('');
+    returnPanelFocus('form');
+  }
+  function closeEmpPanel() {
+    ++empReqRef.current;
+    setEmpLoading(false);
+    setEmpRow(null);
+    returnPanelFocus('emp');
+  }
+  function closeQxPanel() {
+    qxReqRef.current += 1;
+    setQxRow(null);
+    setQxRows([]);
+    setQxError('');
+    setQxLoading(false);
+    returnPanelFocus('qx');
+  }
+  function closeDosagePanel() {
+    dosageReqRef.current += 1;
+    setDosageLoading(false);
+    setDosageRow(null);
+    setDosageLoaded(false);
+    returnPanelFocus('dosage');
+  }
+  function closeAuthPanel() {
+    authReqRef.current += 1;
+    setAuthLoading(false); // dot-1950: dong luc dang tai khong ket loading
+    setAuthRow(null);
+    setAuthLoaded(false);
+    returnPanelFocus('auth');
+  }
   const pageSize = 20;
   const idField = config.idField ?? 'Id';
 
@@ -1773,6 +1829,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   function openAdd() {
+    panelOpenerRef.current.form = `${datalistIdPrefix}-add-btn`;
     ++formReqRef.current; // dot-1950: huy preload Sua dang cho
     clearLookupState();
     const init: Record<string, string> = {};
@@ -1787,7 +1844,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     loadDuties('');
   }
 
-  async function openEdit(row: Row) {
+  async function openEdit(row: Row, openerId?: string) {
+    if (openerId) panelOpenerRef.current.form = openerId;
     const req = ++formReqRef.current;
     clearLookupState();
     if (config.editGateAllowEdit && allowEditBlocksEdit(row)) {
@@ -2095,9 +2153,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         entity,
       });
       setNotice(ackMessage(data));
+      // dot-2667: lưu đóng form — chỉ trả focus về nút mở khi
+      // focus đang trong panel sắp unmount, không cướp focus
+      // của thao tác khác (tiền lệ Report dot-2664).
+      const focusInForm = document
+        .getElementById(`${datalistIdPrefix}-form-panel`)
+        ?.contains(document.activeElement);
       setForm(null);
       setEditingId('');
       await load(page, appliedKeyword, appliedSearch);
+      if (focusInForm) returnPanelFocus('form');
     } catch (e) {
       // Không giữ mật khẩu trong state sau khi lưu lỗi.
       setForm((prev) => {
@@ -2189,7 +2254,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
-  async function openEmpowerment(row: Row) {
+  async function openEmpowerment(row: Row, openerId?: string) {
+    if (openerId) panelOpenerRef.current.emp = openerId;
     // dot-2053: ypId thiếu/rác không fetch ủy quyền của thuốc '—'.
     if (!identityText(row[idField])) {
       setError('Không xác định được thuốc để ủy quyền khoa dược. Vui lòng tải lại danh sách rồi thử lại.');
@@ -2283,14 +2349,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
-  function openAuthorityGrid(row: Row) {
+  function openAuthorityGrid(row: Row, openerId?: string) {
+    if (openerId) panelOpenerRef.current.qx = openerId;
     setNotice('');
     setError('');
     setQxKeyword('');
     void loadAuthorityGrid(row, 1, '');
   }
 
-  async function openAuthorityAssignment(row: Row) {
+  async function openAuthorityAssignment(row: Row, openerId?: string) {
+    if (openerId) panelOpenerRef.current.auth = openerId;
     const gh = identityText(row.gh); // dot-2053
     setNotice('');
     if (!gh) {
@@ -2373,7 +2441,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
-  async function openDosageTree(row: Row) {
+  async function openDosageTree(row: Row, openerId?: string) {
+    if (openerId) panelOpenerRef.current.dosage = openerId;
     setNotice('');
     let params: { jxCode: string };
     try {
@@ -2473,6 +2542,30 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           {notice}
         </p>
       ) : null}
+      {/* dot-2667: announcer thường trực báo panel hiện bên dưới
+          bảng (WCAG 4.1.3); panel nạp async nên nút bấm xong
+          không tự biết panel đã mở ở đâu. */}
+      <p role="status" className="sr-only">
+        {[
+          form
+            ? `Đang mở biểu mẫu ${editingId ? `sửa bản ghi ${editingId}` : 'thêm mới'} bên dưới.`
+            : '',
+          empRow
+            ? `Đang mở panel ủy quyền khoa dược cho ${fmt(empRow.ypCode ?? '')} ${fmt(empRow.ypmc ?? '')} bên dưới.`
+            : '',
+          qxRow
+            ? `Đang mở panel quyền đã gán của ${fmt(qxRow.Name ?? '')} (${fmt(qxRow.gh ?? '')}) bên dưới.`
+            : '',
+          dosageRow
+            ? `Đang mở panel cách dùng liên quan của ${fmt(dosageRow.jxmc ?? '')} (${fmt(dosageRow.jxCode ?? '')}) bên dưới.`
+            : '',
+          authRow
+            ? `Đang mở panel gán quyền cho ${fmt(authRow.Name ?? '')} (${fmt(authRow.gh ?? '')}) bên dưới.`
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      </p>
 
       <div className="mt-3 flex flex-wrap items-end gap-2">
         {!config.hideKeyword ? (
@@ -2530,13 +2623,21 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ))}
         <button
           type="button"
+          id={`${datalistIdPrefix}-search-btn`}
           className={btnCls}
           onClick={applySearch}
         >
           Tìm kiếm
         </button>
         {config.submitAction ? (
-          <button type="button" className={btnGhostCls} onClick={openAdd}>
+          <button
+            type="button"
+            id={`${datalistIdPrefix}-add-btn`}
+            className={btnGhostCls}
+            aria-expanded={form !== null && !editingId}
+            aria-controls={form !== null && !editingId ? `${datalistIdPrefix}-form-panel` : undefined}
+            onClick={openAdd}
+          >
             Thêm mới
           </button>
         ) : null}
@@ -2627,7 +2728,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                         {config.submitAction && !config.hideEdit ? (
                           <button
                             type="button"
+                            id={`${datalistIdPrefix}-edit-btn-${i}`}
                             className={btnGhostCls}
+                            aria-expanded={form !== null && editingId !== '' && editingId === identityText(row[idField])}
+                            aria-controls={
+                              form !== null && editingId !== '' && editingId === identityText(row[idField])
+                                ? `${datalistIdPrefix}-form-panel`
+                                : undefined
+                            }
                             disabled={Boolean(config.editGateAllowEdit && allowEditBlocksEdit(row))}
                             title={
                               config.editGateAllowEdit && allowEditBlocksEdit(row)
@@ -2635,27 +2743,27 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                                 : undefined
                             }
                             aria-label={`Sửa bản ghi ${identityText(row[idField]) || config.title}`}
-                            onClick={() => void openEdit(row)}
+                            onClick={() => void openEdit(row, `${datalistIdPrefix}-edit-btn-${i}`)}
                           >
                             Sửa
                           </button>
                         ) : null}
                         {config.pharmacyEmpowerment ? (
-                          <button type="button" className={btnGhostCls} disabled={empLoading} aria-label={`Ủy quyền khoa dược cho bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void openEmpowerment(row)}>
+                          <button type="button" id={`${datalistIdPrefix}-emp-btn-${i}`} className={btnGhostCls} disabled={empLoading} aria-expanded={empRow !== null && identityText(empRow[idField]) !== '' && identityText(empRow[idField]) === identityText(row[idField])} aria-controls={empRow !== null && identityText(empRow[idField]) !== '' && identityText(empRow[idField]) === identityText(row[idField]) ? `${datalistIdPrefix}-emp-panel` : undefined} aria-label={`Ủy quyền khoa dược cho bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void openEmpowerment(row, `${datalistIdPrefix}-emp-btn-${i}`)}>
                             Ủy quyền khoa dược
                           </button>
                         ) : null}
                         {config.medicineDosageTree ? (
-                          <button type="button" className={btnGhostCls} disabled={dosageLoading} aria-label={`Cách dùng liên quan của bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void openDosageTree(row)}>
+                          <button type="button" id={`${datalistIdPrefix}-dosage-btn-${i}`} className={btnGhostCls} disabled={dosageLoading} aria-expanded={dosageRow !== null && identityText(dosageRow.jxCode) !== '' && identityText(dosageRow.jxCode) === identityText(row.jxCode)} aria-controls={dosageRow !== null && identityText(dosageRow.jxCode) !== '' && identityText(dosageRow.jxCode) === identityText(row.jxCode) ? `${datalistIdPrefix}-dosage-panel` : undefined} aria-label={`Cách dùng liên quan của bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void openDosageTree(row, `${datalistIdPrefix}-dosage-btn-${i}`)}>
                             Cách dùng liên quan
                           </button>
                         ) : null}
                         {config.medicineAuthorityAssignment ? (
                           <>
-                            <button type="button" className={btnGhostCls} disabled={qxLoading} aria-label={`Quyền đã gán của bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => openAuthorityGrid(row)}>
+                            <button type="button" id={`${datalistIdPrefix}-qx-btn-${i}`} className={btnGhostCls} disabled={qxLoading} aria-expanded={qxRow !== null && identityText(qxRow.gh) !== '' && identityText(qxRow.gh) === identityText(row.gh)} aria-controls={qxRow !== null && identityText(qxRow.gh) !== '' && identityText(qxRow.gh) === identityText(row.gh) ? `${datalistIdPrefix}-qx-panel` : undefined} aria-label={`Quyền đã gán của bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => openAuthorityGrid(row, `${datalistIdPrefix}-qx-btn-${i}`)}>
                               Quyền đã gán
                             </button>
-                            <button type="button" className={btnGhostCls} disabled={authLoading} aria-label={`Gán quyền cho bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void openAuthorityAssignment(row)}>
+                            <button type="button" id={`${datalistIdPrefix}-auth-btn-${i}`} className={btnGhostCls} disabled={authLoading} aria-expanded={authRow !== null && identityText(authRow.gh) !== '' && identityText(authRow.gh) === identityText(row.gh)} aria-controls={authRow !== null && identityText(authRow.gh) !== '' && identityText(authRow.gh) === identityText(row.gh) ? `${datalistIdPrefix}-auth-panel` : undefined} aria-label={`Gán quyền cho bản ghi ${identityText(row[idField]) || config.title}`} onClick={() => void openAuthorityAssignment(row, `${datalistIdPrefix}-auth-btn-${i}`)}>
                               Gán quyền
                             </button>
                           </>
@@ -2715,8 +2823,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       </nav>
 
       {empRow && config.pharmacyEmpowerment ? (
-        <div className="mt-4 rounded-md border border-slate-200 p-4">
-          <h3 className="text-base font-semibold text-slate-900">
+        <section id={`${datalistIdPrefix}-emp-panel`} aria-labelledby={`${datalistIdPrefix}-emp-panel-title`} className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 id={`${datalistIdPrefix}-emp-panel-title`} className="text-base font-semibold text-slate-900">
             Ủy quyền khoa dược — {fmt(empRow.ypCode ?? '')} {fmt(empRow.ypmc ?? '')}
           </h3>
           <p className="mt-1 text-sm text-slate-600">
@@ -2738,7 +2846,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               );
             })}
           </div>
-          {empDepts.length === 0 ? <p className="mt-2 text-sm text-slate-600">Chưa có khoa dược hiệu lực.</p> : null}
+          {empDepts.length === 0 ? <p role="status" className="mt-2 text-sm text-slate-600">Chưa có khoa dược hiệu lực.</p> : null}
+          <p className="mt-2 text-sm text-slate-600" aria-live="polite">
+            Đã chọn {empSelected.length} khoa dược.
+          </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={btnCls} disabled={empLoading} onClick={() => void saveEmpowerment()}>
               Lưu ủy quyền
@@ -2746,21 +2857,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button
               type="button"
               className={btnGhostCls}
-              onClick={() => {
-                ++empReqRef.current;
-                setEmpLoading(false);
-                setEmpRow(null);
-              }}
+              aria-label={`Đóng panel ủy quyền khoa dược cho ${fmt(empRow.ypCode ?? '')} ${fmt(empRow.ypmc ?? '')}`}
+              onClick={closeEmpPanel}
             >
               Đóng
             </button>
           </div>
-        </div>
+        </section>
       ) : null}
 
       {qxRow && config.medicineAuthorityAssignment ? (
-        <div className="mt-4 rounded-md border border-slate-200 p-4">
-          <h3 className="text-base font-semibold text-slate-900">
+        <section id={`${datalistIdPrefix}-qx-panel`} aria-labelledby={`${datalistIdPrefix}-qx-panel-title`} className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 id={`${datalistIdPrefix}-qx-panel-title`} className="text-base font-semibold text-slate-900">
             Quyền đã gán — {fmt(qxRow.Name ?? '')} ({fmt(qxRow.gh ?? '')})
           </h3>
           <p className="mt-1 text-sm text-slate-600">
@@ -2790,13 +2898,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button
               type="button"
               className={btnGhostCls}
-              onClick={() => {
-                qxReqRef.current += 1;
-                setQxRow(null);
-                setQxRows([]);
-                setQxError('');
-                setQxLoading(false);
-              }}
+              aria-label={`Đóng panel quyền đã gán của ${fmt(qxRow.Name ?? '')} (${fmt(qxRow.gh ?? '')})`}
+              onClick={closeQxPanel}
             >
               Đóng
             </button>
@@ -2862,12 +2965,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               Trang sau
             </button>
           </nav>
-        </div>
+        </section>
       ) : null}
 
       {dosageRow && config.medicineDosageTree ? (
-        <div className="mt-4 rounded-md border border-slate-200 p-4">
-          <h3 className="text-base font-semibold text-slate-900">
+        <section id={`${datalistIdPrefix}-dosage-panel`} aria-labelledby={`${datalistIdPrefix}-dosage-panel-title`} className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 id={`${datalistIdPrefix}-dosage-panel-title`} className="text-base font-semibold text-slate-900">
             Cách dùng liên quan — {fmt(dosageRow.jxmc ?? '')} ({fmt(dosageRow.jxCode ?? '')})
           </h3>
           <p className="mt-1 text-sm text-slate-600">
@@ -2888,10 +2991,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               ? dosageOptions.filter((o) => o.text.toLowerCase().includes(kw) || o.value.toLowerCase().includes(kw))
               : dosageOptions;
             if (dosageOptions.length === 0) {
-              return <p className="mt-2 text-sm text-slate-600">Chưa có cách dùng hiệu lực.</p>;
+              return <p role="status" className="mt-2 text-sm text-slate-600">Chưa có cách dùng hiệu lực.</p>;
             }
             if (visible.length === 0) {
-              return <p className="mt-2 text-sm text-slate-600">Không có cách dùng khớp từ khóa lọc.</p>;
+              return <p role="status" className="mt-2 text-sm text-slate-600">Không có cách dùng khớp từ khóa lọc.</p>;
             }
             return (
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -2915,6 +3018,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </div>
             );
           })()}
+          <p className="mt-2 text-sm text-slate-600" aria-live="polite">
+            Đã chọn {dosageSelected.length} cách dùng.
+          </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={btnCls} disabled={dosageLoading || !dosageLoaded} onClick={() => void saveDosageTree()}>
               Lưu cách dùng liên quan
@@ -2922,22 +3028,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button
               type="button"
               className={btnGhostCls}
-              onClick={() => {
-                dosageReqRef.current += 1;
-                setDosageLoading(false);
-                setDosageRow(null);
-                setDosageLoaded(false);
-              }}
+              aria-label={`Đóng panel cách dùng liên quan của ${fmt(dosageRow.jxmc ?? '')} (${fmt(dosageRow.jxCode ?? '')})`}
+              onClick={closeDosagePanel}
             >
               Đóng
             </button>
           </div>
-        </div>
+        </section>
       ) : null}
 
       {authRow && config.medicineAuthorityAssignment ? (
-        <div className="mt-4 rounded-md border border-slate-200 p-4">
-          <h3 className="text-base font-semibold text-slate-900">
+        <section id={`${datalistIdPrefix}-auth-panel`} aria-labelledby={`${datalistIdPrefix}-auth-panel-title`} className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 id={`${datalistIdPrefix}-auth-panel-title`} className="text-base font-semibold text-slate-900">
             Gán quyền — {fmt(authRow.Name ?? '')} ({fmt(authRow.gh ?? '')})
           </h3>
           <p className="mt-1 text-sm text-slate-600">
@@ -3011,8 +3113,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             );
           })}
           {authGroups.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-600">Chưa có quyền ủy quyền hiệu lực.</p>
+            <p role="status" className="mt-2 text-sm text-slate-600">Chưa có quyền ủy quyền hiệu lực.</p>
           ) : null}
+          <p className="mt-2 text-sm text-slate-600" aria-live="polite">
+            Đã chọn {authSelected.length} quyền.
+          </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={btnCls} disabled={authLoading || !authLoaded} onClick={() => void saveAuthorityAssignment()}>
               Lưu gán quyền
@@ -3020,22 +3125,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button
               type="button"
               className={btnGhostCls}
-              onClick={() => {
-                authReqRef.current += 1;
-                setAuthLoading(false); // dot-1950: dong luc dang tai khong ket loading
-                setAuthRow(null);
-                setAuthLoaded(false);
-              }}
+              aria-label={`Đóng panel gán quyền cho ${fmt(authRow.Name ?? '')} (${fmt(authRow.gh ?? '')})`}
+              onClick={closeAuthPanel}
             >
               Đóng
             </button>
           </div>
-        </div>
+        </section>
       ) : null}
 
       {form && config.submitAction ? (
-        <div className="mt-4 rounded-md border border-slate-200 p-4">
-          <h3 className="text-base font-semibold text-slate-900">
+        <section id={`${datalistIdPrefix}-form-panel`} aria-labelledby={`${datalistIdPrefix}-form-panel-title`} className="mt-4 rounded-md border border-slate-200 p-4">
+          <h3 id={`${datalistIdPrefix}-form-panel-title`} className="text-base font-semibold text-slate-900">
             {editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -3275,18 +3376,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button
               type="button"
               className={btnGhostCls}
-              onClick={() => {
-                ++formReqRef.current; // dot-1950: preload muon khong mo lai form
-                dutyReqRef.current += 1;
-                setFieldError(null);
-                setForm(null);
-                setEditingId('');
-              }}
+              aria-label={`Hủy biểu mẫu ${editingId ? `sửa bản ghi ${editingId}` : 'thêm mới'}`}
+              onClick={closeFormPanel}
             >
               Hủy
             </button>
           </div>
-        </div>
+        </section>
       ) : null}
     </section>
   );

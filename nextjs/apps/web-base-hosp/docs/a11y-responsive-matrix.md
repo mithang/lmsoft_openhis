@@ -446,6 +446,24 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   phụ emp/qx/dosage/auth đóng mất focus (vòng riêng), Shell
   aside region (parent), live 136 lượt + screen-reader thật
   thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2667 (review123 slice2, BaseCrudClient panel
+  disclosure): residual dot-2664 — component dùng chung nhiều
+  route danh mục, 4 panel phụ emp/qx/dosage/auth + form
+  Thêm/Sửa đóng mất focus, nút mở thiếu expanded/controls,
+  panel div trần không landmark/announcer, nút Đóng lặp không
+  định danh, đếm đã chọn không aria-live. Nay id tiền tố useId
+  theo instance, expanded/controls có điều kiện đúng dòng
+  (emp theo idField, dosage theo jxCode, qx/auth theo gh),
+  panel section aria-labelledby tiêu đề, announcer sr-only
+  role=status thường trực, Đóng/Hủy trả focus về nút mở
+  (fallback Tìm kiếm — trang gán quyền không có Thêm mới;
+  Tìm/phân trang trong panel qx không ghi đè opener; lưu form
+  chỉ trả focus khi focus trong panel), đếm đã chọn
+  emp/dosage/auth hiện + aria-live, rỗng role=status. Khóa
+  `tests/unit/dot2667-basehosp-review123-x21-basecrud-panel-lock.test.ts`
+  (FAIL-on-base 5/5). Residual: Shell aside region (parent),
+  live 136 lượt + screen-reader thật thuộc web-checker — X-21
+  giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

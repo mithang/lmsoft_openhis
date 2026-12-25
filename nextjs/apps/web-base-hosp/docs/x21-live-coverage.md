@@ -143,6 +143,24 @@ kiểm live: registry dưới vẫn 0/136 đã ghi nhận theo route,
 X-21 giữ PARTIAL tới khi web-checker phủ 136/136 + Shell
 aside (parent) + screen-reader.
 
+## Cập nhật dot-2667 (review123 slice2, tĩnh — không tính lượt live)
+
+Residual dot-2664 đã sửa tĩnh: BaseCrudClient (dùng chung nhiều
+route danh mục) 4 panel phụ emp/qx/dosage/auth + form Thêm/Sửa
+thành disclosure đúng nghĩa — nút mở id tiền tố useId theo
+instance + `aria-expanded`/`aria-controls` có điều kiện đúng
+dòng, panel `<section aria-labelledby>` tiêu đề, announcer
+sr-only `role="status"` thường trực báo panel đang mở bên dưới,
+Đóng/Hủy trả focus về nút mở (fallback nút Tìm kiếm; lưu form
+chỉ trả focus khi focus đang trong panel, lưu panel phụ giữ
+panel mở), nút Đóng/Hủy aria-label định danh, đếm đã chọn
+emp/dosage/auth aria-live + trạng thái rỗng `role="status"`
+(chi tiết `docs/a11y-responsive-matrix.md`, khóa test
+dot-2667). Đây là sửa tĩnh, **không** phải lượt kiểm live:
+registry dưới vẫn 0/136 đã ghi nhận theo route, X-21 giữ
+PARTIAL tới khi web-checker phủ 136/136 + Shell aside (parent)
++ screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
