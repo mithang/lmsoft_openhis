@@ -448,7 +448,10 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         {
             return Run(req, r =>
             {
-                var pagination = Page(r, "CreateTime desc");
+                // dot-2592 review98 A296: sortname Index gốc
+                // 'medListCodg'; "CreateTime desc" ngoài VO bị
+                // PagedOrder bỏ -> ORDER BY (SELECT NULL) nhảy trang.
+                var pagination = Page(r, "medListCodg");
                 var rows = Svc<ISysMedicineElectronicPrescriptionDmnService>().GetPaginationList(
                     pagination, P(r, "genname"), P(r, "medListCodg"), P(r, "listType"), P(r, "zt"));
                 return Paged(rows, pagination);

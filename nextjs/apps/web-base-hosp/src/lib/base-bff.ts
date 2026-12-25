@@ -50,7 +50,10 @@ import {
   validateRehabChargeClassificationRead,
   validateRehabChargeClassificationSubmit,
 } from './rehab-charge-classification';
-import { validateRegistorSubmit } from './registor-submit';
+import {
+  validateRegistorRead,
+  validateRegistorSubmit,
+} from './registor-submit';
 import {
   validateRehabChargeItemList,
   validateRehabChargeItemRead,
@@ -638,6 +641,22 @@ async function dispatch(
     // xt_accessregistor thiếu py/enum, enum/px/zt lạ lặng lẽ,
     // accesskey/AuthToken client gửi ghi đè khóa cũ (A164 chặn).
     // Ép required + enum + px/zt/khóa phía server.
+    // dot-2592 review98 slice2 (A163/A165/A166): đọc form/lưới
+    // đăng ký truy cập ép khóa nhất quán + keyword escape LIKE +
+    // page/rows + org phiên phía server; A164 vẫn BLOCKED.
+    if (
+      action === 'Registor_GetRegistorList' ||
+      action === 'Registor_GetRegistorForm'
+    ) {
+      const invalid = validateRegistorRead(action, payload, ctx.organizeId);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'Registor_SubmitForm') {
       const invalid = validateRegistorSubmit(payload);
       if (invalid) {
