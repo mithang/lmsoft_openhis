@@ -190,7 +190,15 @@ export async function validateSsoToken(
   try {
     // dot-2515: expire cũng phải có timeout như get — Redis treo ở
     // lệnh expire trước đây treo adopt vô hạn dù danh tính đã validate.
-    await withTimeout(redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS), 5000);
+    const refreshed = await withTimeout(
+      redis.expire(ssoRedisKey(token), SSO_SESSION_TTL_SECONDS),
+      5000,
+    );
+    // dot-2701: expire trả 0 = key đã bị xóa giữa get và expire
+    // (SSO logout/đá phiên song song) — token đã chết chắc chắn,
+    // không mint/giữ phiên BFF từ danh tính vừa đọc. Khác throw/
+    // timeout (không biết key còn hay mất) vẫn best-effort ở dưới.
+    if (refreshed === 0) return null;
   } catch {
     // Refresh TTL là best-effort (đúng GetCurrent nhưng không chặn adopt).
   }
