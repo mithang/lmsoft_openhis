@@ -7,6 +7,7 @@ import {
   fetchProjectMx,
   filterProjects,
   insertProjectMx,
+  mxWriteReflected,
   updateProjectMx,
   xmlxLabel,
   type ProjectCatalog,
@@ -32,6 +33,10 @@ import { formatViDecimalDisplay } from '@/lib/culture'; // dot-2544
  * reloadAfterWrite giữ token requestRef — đổi dự án giữa lúc
  * ghi/reload từng làm data dự án cũ đè lựa chọn mới, nút xóa
  * gửi kmdm mới kèm xmdm của dự án cũ.
+ * dot-2625 review109 slice2 (A157): ghi dùng data.detail.kmdm
+ * (dữ liệu đang hiển thị) + verify-after-write mxWriteReflected,
+ * reload còn dòng thì báo lỗi trung thực; aria-label nút xóa,
+ * role alert/status cho lỗi/thành công.
  */
 
 const browserFetch: ProjectMxFetch = (input, init) => fetch(input, init);
@@ -120,12 +125,24 @@ export function ProjectMxClient() {
     }
   };
 
-  const reloadAfterWrite = async (code: string, okMessage: string) => {
+  const reloadAfterWrite = async (
+    code: string,
+    okMessage: string,
+    verify?: { xmdm: string; mode: 'added' | 'removed' },
+  ) => {
     const token = ++requestRef.current;
     try {
       const fresh = await fetchProjectMx(browserFetch, code);
       if (requestRef.current !== token) return;
       setData(fresh);
+      if (verify && !mxWriteReflected(fresh.mx, verify.xmdm, verify.mode)) {
+        setError(
+          verify.mode === 'removed'
+            ? `Đã gửi xóa nhưng chi tiết ${verify.xmdm} vẫn còn hiệu lực sau khi tải lại, vui lòng kiểm tra lại.`
+            : `Đã gửi thêm nhưng chi tiết ${verify.xmdm} chưa xuất hiện sau khi tải lại, vui lòng kiểm tra lại.`,
+        );
+        return;
+      }
       setMessage(okMessage);
     } catch (e) {
       if (requestRef.current !== token) return;
@@ -136,20 +153,20 @@ export function ProjectMxClient() {
 
   const onAdd = async (xmdm: string, label: string) => {
     if (!data || busy) return;
-    if (!window.confirm(`Thêm "${label}" vào gói mẫu ${data.detail.kmmc} (${kmdm})?`)) {
+    if (!window.confirm(`Thêm "${label}" vào gói mẫu ${data.detail.kmmc} (${data.detail.kmdm})?`)) {
       return;
     }
     setBusy(true);
     setError('');
     setMessage('');
     try {
-      await insertProjectMx(browserFetch, kmdm, xmdm);
+      await insertProjectMx(browserFetch, data.detail.kmdm, xmdm);
     } catch (e) {
       setError(errText(e));
       setBusy(false);
       return;
     }
-    await reloadAfterWrite(kmdm, 'Thêm thành công!');
+    await reloadAfterWrite(data.detail.kmdm, 'Thêm thành công!', { xmdm, mode: 'added' });
     setBusy(false);
   };
 
@@ -161,7 +178,7 @@ export function ProjectMxClient() {
         : '';
     if (
       !window.confirm(
-        `Xóa chi tiết ${xmdm} khỏi gói mẫu ${data.detail.kmmc} (${kmdm})?${dupNote}`,
+        `Xóa chi tiết ${xmdm} khỏi gói mẫu ${data.detail.kmmc} (${data.detail.kmdm})?${dupNote}`,
       )
     ) {
       return;
@@ -170,13 +187,13 @@ export function ProjectMxClient() {
     setError('');
     setMessage('');
     try {
-      await updateProjectMx(browserFetch, kmdm, xmdm);
+      await updateProjectMx(browserFetch, data.detail.kmdm, xmdm);
     } catch (e) {
       setError(errText(e));
       setBusy(false);
       return;
     }
-    await reloadAfterWrite(kmdm, 'Xóa thành công!');
+    await reloadAfterWrite(data.detail.kmdm, 'Xóa thành công!', { xmdm, mode: 'removed' });
     setBusy(false);
   };
 
@@ -285,8 +302,8 @@ export function ProjectMxClient() {
             </label>
           </div>
 
-          {message ? <p className="mt-3 text-sm text-teal-800">{message}</p> : null}
-          {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
+          {message ? <p role="status" className="mt-3 text-sm text-teal-800">{message}</p> : null}
+          {error ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : null}
           {loading ? <p role="status" className="mt-3 text-sm text-slate-600">Đang tải chi tiết gói…</p> : null}
 
           {data && !loading ? (
@@ -333,6 +350,7 @@ export function ProjectMxClient() {
                               type="button"
                               className={btnGhostCls}
                               disabled={busy}
+                              aria-label={`Xóa chi tiết ${m.xmdm} khỏi gói`}
                               onClick={() => void onRemoveMx(m.xmdm, m.count)}
                             >
                               Xóa khỏi gói
