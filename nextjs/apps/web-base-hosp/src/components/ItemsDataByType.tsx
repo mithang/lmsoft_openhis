@@ -192,6 +192,12 @@ export function ItemsDataByType() {
     );
   }, [flat, filter]);
   const selected = nodes.find((n) => n.id === selectedId) ?? null;
+  // dot-2655 (X-21): roving tabindex theo APG tree pattern — chỉ
+  // một treeitem là điểm dừng Tab (mục đang chọn nếu còn hiện sau
+  // lọc, không thì mục hiện đầu tiên), còn lại đi bằng mũi tên.
+  const tabbableId = visible.some(({ node }) => node.id === selectedId)
+    ? selectedId
+    : visible[0]?.node.id;
 
   return (
     <section aria-label="Chọn loại từ điển" className="mt-6">
@@ -261,6 +267,7 @@ export function ItemsDataByType() {
                   role="treeitem"
                   aria-level={depth + 1}
                   aria-selected={node.id === selectedId}
+                  tabIndex={node.id === tabbableId ? 0 : -1}
                   onClick={() => setSelectedId(node.id)}
                   style={{ paddingLeft: `${12 + depth * 20}px` }}
                   className={`block min-h-[36px] w-full rounded px-3 py-1.5 text-left text-sm ${

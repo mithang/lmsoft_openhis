@@ -42,6 +42,7 @@ export function SystemAppsClient() {
 
   const filtered = useMemo(() => filterRegApps(apps ?? [], query), [apps, query]);
   const selected = selectedId ? (apps ?? []).find((a) => a.appId === selectedId) ?? null : null;
+  const selectedIdx = selected ? (apps ?? []).indexOf(selected) : -1;
 
   if (error) {
     return (
@@ -91,8 +92,11 @@ export function SystemAppsClient() {
               render: (r: RegApp) => (
                 <button
                   type="button"
+                  id={`app-detail-btn-${(apps ?? []).indexOf(r)}`}
                   data-testid={`app-detail-btn-${r.appId}`}
                   aria-label={`Xem chi tiết ứng dụng ${r.appName || r.appId}`}
+                  aria-expanded={selectedId === r.appId}
+                  aria-controls={selectedId === r.appId ? 'app-detail-panel' : undefined}
                   onClick={() => setSelectedId(r.appId)}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                 >
@@ -110,15 +114,23 @@ export function SystemAppsClient() {
 
       {selected ? (
         <section
-          aria-label="Chi tiết ứng dụng"
+          id="app-detail-panel"
+          aria-labelledby="app-detail-heading"
           className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4"
           data-testid="app-detail"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 className="text-lg font-semibold text-slate-900">{selected.appName || '(chưa đặt tên)'}</h2>
+            <h2 id="app-detail-heading" className="text-lg font-semibold text-slate-900">{selected.appName || '(chưa đặt tên)'}</h2>
             <button
               type="button"
-              onClick={() => setSelectedId(null)}
+              onClick={() => {
+                // dot-2655 (X-21): nút đóng unmount cùng panel —
+                // trả focus về nút dòng đã mở, không rơi về BODY.
+                setSelectedId(null);
+                requestAnimationFrame(() =>
+                  document.getElementById(`app-detail-btn-${selectedIdx}`)?.focus(),
+                );
+              }}
               className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
             >
               Đóng chi tiết

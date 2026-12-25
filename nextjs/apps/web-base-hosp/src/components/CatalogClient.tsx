@@ -142,6 +142,15 @@ export function CatalogClient({
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const pageRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  // dot-2655 (X-21): nút dòng onSelectRow trước đây trùng tên mọi
+  // dòng (vd "Xem bác sĩ"); aria-label gắn định danh 2 cột đầu
+  // đang hiện (mã + tên) như nút dòng Orgs/SystemApps.
+  const rowIdentity = (r: Row): string =>
+    columns
+      .slice(0, 2)
+      .map((c) => cellText(r[c.field ?? c.key], c.format, c.field ?? c.key))
+      .filter((v) => v !== '—')
+      .join(' — ') || caption;
 
   if (loadError) {
     return (
@@ -205,6 +214,7 @@ export function CatalogClient({
                       <button
                         type="button"
                         data-testid={`${testId}-select-${identityText(r[searchKeys[0] ?? ''])}`}
+                        aria-label={`${selectLabel} ${rowIdentity(r)}`}
                         onClick={() => onSelectRow(r)}
                         className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                       >
