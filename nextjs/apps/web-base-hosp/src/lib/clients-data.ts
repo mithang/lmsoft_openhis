@@ -64,10 +64,40 @@ function sameIdentity(a: ClientsMenuRow, b: ClientsMenuRow): boolean {
   return IDENTITY_FIELDS.every((f) => (a[f] ?? null) === (b[f] ?? null));
 }
 
+/**
+ * dot-2595 review99 A020: ?preload của /api/menu chỉ nhận vắng/0/1;
+ * giá trị rác/rỗng hoặc trùng lệch nhau trả null để route 400 tường
+ * minh thay vì nuốt thành không-preload 200 thiếu dataItems lặng
+ * (client tưởng đã preload đủ payload gốc {dataItems, authorizeMenu}).
+ */
+export function parseMenuPreloadParam(params: URLSearchParams): boolean | null {
+  const values = params.getAll('preload');
+  if (values.length === 0) return false;
+  if (values.some((v) => v !== values[0])) return null;
+  if (values[0] === '1') return true;
+  if (values[0] === '0') return false;
+  return null;
+}
+
 /** Dedupe trùng id giống hệt + sort px (null trước, ổn định) như OrderBy gốc. */
 export function normalizeMenuRows(rows: ClientsMenuRow[]): ClientsMenuRow[] {
   const byId = new Map<string, ClientsMenuRow>();
   for (const row of rows) {
+    // dot-2595 review99 A020: gốc GetMenuListByTopOrg lọc zt="1" &&
+    // Target != subpage (SysModuleDmnService.cs:47); schema menu vẫn
+    // cho zt='0'/target='subpage' qua vì hợp lệ theo cột, nên upstream
+    // lệch spec sẽ hiện node vô hiệu/subpage như menu thật. Fail-closed
+    // tại BFF (route map 502 tường minh) thay vì lọc lặng che lệch.
+    if (row.zt.trim() !== '1') {
+      throw new ClientsDataConflictError(
+        `Menu "${row.id}" có cờ hiệu lực khác 1 (gốc chỉ lấy zt=1)`,
+      );
+    }
+    if ((row.target ?? '').trim().toLowerCase() === 'subpage') {
+      throw new ClientsDataConflictError(
+        `Menu "${row.id}" là subpage (gốc loại khỏi authorizeMenu)`,
+      );
+    }
     const prev = byId.get(row.id);
     if (prev) {
       if (!sameIdentity(prev, row)) {

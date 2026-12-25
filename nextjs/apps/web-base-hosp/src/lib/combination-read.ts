@@ -108,6 +108,25 @@ function optionalText(
   return raw.value.trim();
 }
 
+const LIKE_WILDCARD_LITERAL: Record<string, string> = {
+  '%': '[%]',
+  _: '[_]',
+  '[': '[[]',
+};
+
+/**
+ * dot-2595 review99 A021: keyword + gjybdm/pzwh/ypmc vào LIKE
+ * '%'+@x+'%' không escape ở SysMedicineDmnService (lưới hệ thống/
+ * danh mục + BHYT thuốc/vật tư/hạng mục) nên '%', '_' hay '[0-9]'
+ * khớp mọi dòng, lách ô tìm chuỗi con. Escape wildcard T-SQL một
+ * lượt thành literal [%]/[_]/[[] (mẫu A296 dot-2517): tên hợp lệ
+ * chứa '%' (vd 'Glucose 5%') vẫn tìm được. py service gốc bỏ qua
+ * (code comment) nên không escape, giữ nguyên payload.
+ */
+function escapeLikeLiteral(text: string): string {
+  return text.replace(/[%_[]/g, (ch) => LIKE_WILDCARD_LITERAL[ch]);
+}
+
 function parsePositiveInt(value: unknown, max: number): number | null {
   if (typeof value === 'number') {
     return Number.isSafeInteger(value) && value >= 1 && value <= max
@@ -159,7 +178,7 @@ export function validateCombinationRead(
 
     for (const k of Object.keys(payload)) delete payload[k];
     payload.type = type;
-    if (keyword !== undefined) payload.keyword = keyword;
+    if (keyword !== undefined) payload.keyword = escapeLikeLiteral(keyword);
     if (page !== undefined) payload.page = page;
     if (rows !== undefined) payload.rows = rows;
     return null;
@@ -173,7 +192,10 @@ export function validateCombinationRead(
     for (const field of ['gjybdm', 'pzwh', 'ypmc', 'py'] as const) {
       const text = optionalText(payload, [field]);
       if (text === null) return 'Điều kiện tra cứu BHYT không hợp lệ';
-      if (text !== undefined) filters[field] = text;
+      // gjybdm/pzwh/ypmc vào LIKE gốc -> escape; py bị bỏ qua, giữ nguyên.
+      if (text !== undefined) {
+        filters[field] = field === 'py' ? text : escapeLikeLiteral(text);
+      }
     }
 
     for (const k of Object.keys(payload)) delete payload[k];

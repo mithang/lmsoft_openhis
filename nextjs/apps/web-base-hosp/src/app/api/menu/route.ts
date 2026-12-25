@@ -2,7 +2,12 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { getMenuList } from '@/lib/baseapi';
 import { fetchSysItems } from '@/lib/catalog';
-import { buildAuthorizeMenu, buildDataItems, normalizeMenuRows } from '@/lib/clients-data';
+import {
+  buildAuthorizeMenu,
+  buildDataItems,
+  normalizeMenuRows,
+  parseMenuPreloadParam,
+} from '@/lib/clients-data';
 import { isNoOrganizeError, organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
@@ -37,7 +42,19 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const operator = resolution.operator;
-  const preload = req.nextUrl.searchParams.get('preload') === '1';
+  // dot-2595 review99 A020: preload rác/trùng lệch = 400 tường minh,
+  // không nuốt thành không-preload 200 thiếu dataItems lặng.
+  const preload = parseMenuPreloadParam(req.nextUrl.searchParams);
+  if (preload === null) {
+    return applySessionCookie(
+      req,
+      resolution,
+      NextResponse.json(
+        { ok: false, error: 'Tham số preload không hợp lệ (chỉ nhận 0 hoặc 1)' },
+        { status: 400 },
+      ),
+    );
+  }
   let dictionaryOrgId: string | null = null;
   if (preload) {
     const organizeId = sessionOrganizeId(operator, 'organize');
