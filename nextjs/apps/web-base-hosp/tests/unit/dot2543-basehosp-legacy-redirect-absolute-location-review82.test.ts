@@ -1,18 +1,21 @@
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { middleware } from '@/middleware';
 
 /**
  * dot-2543 review82 slice1 (X-01 fix): defect live r81 — legacy URL hợp
  * lệ trả 500 vì middleware đặt Location TƯƠNG ĐỐI, Next standalone
  * parse `new URL(location)` không có base -> ERR_INVALID_URL.
- *
- * Fix: Location TUYỆT ĐỐI dựng từ Host header của chính request (giữ
- * 127.0.0.1, cookie SSO host-bound không vỡ — N-01), KHÔNG tin
- * x-forwarded-host, Host hỏng/thiếu -> fail-closed không redirect
- * (rơi về luồng session/404 cũ, không 500, không open-redirect).
+ * Fix gốc: Location TUYỆT ĐỐI. Bản dot-2543 dựng origin từ Host
+ * header, nhưng live r83 (dot-2549) chứng minh standalone suy diễn
+ * Host middleware thấy thành localhost bất kể browser (N-01), nên
+ * origin nay chỉ từ cấu hình NEXT_PUBLIC_APP_URL đã validate chặt;
+ * test này cập nhật theo hợp đồng dot-2549, regression host-suy-diễn
+ * khóa riêng ở dot2549-...-review84.test.ts.
  * Giữ nguyên 307 + no-store, chỉ GET/HEAD, bảng mapping dot-2537.
  */
+
+const CONFIG_ORIGIN = 'http://127.0.0.1:3533';
 
 /** Mô phỏng đúng chỗ standalone vỡ: parse Location không base. */
 function standaloneParseLocation(res: Response): URL {
@@ -34,8 +37,13 @@ function legacyRequest(
   );
 }
 
-describe('dot-2543 X-01: Location tuyệt đối từ Host đã validate', () => {
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('dot-2543 X-01: Location tuyệt đối từ public origin cấu hình (dot-2549)', () => {
   it('GET: 307 + no-store, Location tuyệt đối giữ 127.0.0.1, standalone parse được', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', CONFIG_ORIGIN);
     const res = legacyRequest('/Sys/Duty/Index?keyValue=abc', {
       host: '127.0.0.1:3533',
     });
@@ -50,6 +58,7 @@ describe('dot-2543 X-01: Location tuyệt đối từ Host đã validate', () =>
   });
 
   it('HEAD cũng redirect tuyệt đối; đích / và /login không vòng lặp', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', CONFIG_ORIGIN);
     const head = legacyRequest(
       '/User/Index',
       { host: '127.0.0.1:3533' },
@@ -67,11 +76,12 @@ describe('dot-2543 X-01: Location tuyệt đối từ Host đã validate', () =>
     expect(login.headers.get('location')).toBe('http://127.0.0.1:3533/login');
   });
 
-  it('Host hostname/cổng hợp lệ + scheme https của request được giữ nguyên', () => {
+  it('config hostname/cổng/scheme https được giữ nguyên, Host request không quyết định', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://his.benhvien.example.vn:8443');
     const res = legacyRequest(
       '/Department/Index',
-      { host: 'his.benhvien.example.vn:8443' },
-      { url: 'https://localhost/Department/Index' },
+      { host: 'localhost:3533' },
+      { url: 'http://localhost/Department/Index' },
     );
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
@@ -79,35 +89,40 @@ describe('dot-2543 X-01: Location tuyệt đối từ Host đã validate', () =>
     );
   });
 
-  it('cổng mặc định tường minh (http:80/https:443) chuẩn hóa bỏ cổng, vẫn redirect', () => {
-    const http = legacyRequest('/Duty/Index', { host: 'his.example.vn:80' });
+  it('cổng mặc định tường minh trong config (http:80/https:443) chuẩn hóa bỏ cổng, vẫn redirect', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://his.example.vn:80');
+    const http = legacyRequest('/Duty/Index', { host: 'localhost:3533' });
     expect(http.headers.get('location')).toBe(
       'http://his.example.vn/to-chuc/chuc-vu',
     );
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://his.example.vn:443');
     const https = legacyRequest(
       '/Duty/Index',
-      { host: 'his.example.vn:443' },
-      { url: 'https://localhost/Duty/Index' },
+      { host: 'localhost:3533' },
+      { url: 'http://localhost/Duty/Index' },
     );
     expect(https.headers.get('location')).toBe(
       'https://his.example.vn/to-chuc/chuc-vu',
     );
   });
 
-  it('IPv6 canonical + hostname một nhãn intranet hợp lệ', () => {
-    const v6 = legacyRequest('/Duty/Index', { host: '[::1]:3533' });
+  it('config IPv6 canonical + hostname một nhãn intranet hợp lệ', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://[::1]:3533');
+    const v6 = legacyRequest('/Duty/Index', { host: 'localhost:3533' });
     expect(v6.headers.get('location')).toBe(
       'http://[::1]:3533/to-chuc/chuc-vu',
     );
-    const intranet = legacyRequest('/Duty/Index', { host: 'hisserver:3533' });
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://hisserver:3533');
+    const intranet = legacyRequest('/Duty/Index', { host: 'localhost:3533' });
     expect(intranet.headers.get('location')).toBe(
       'http://hisserver:3533/to-chuc/chuc-vu',
     );
   });
 
-  it('không tin x-forwarded-host lạ: chỉ Host của request quyết định đích', () => {
+  it('không tin x-forwarded-host/-proto lạ: chỉ config quyết định đích', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', CONFIG_ORIGIN);
     const res = legacyRequest('/Sys/Duty/Index', {
-      host: '127.0.0.1:3533',
+      host: 'localhost:3533',
       'x-forwarded-host': 'evil.example',
       'x-forwarded-proto': 'https',
     });
@@ -117,40 +132,45 @@ describe('dot-2543 X-01: Location tuyệt đối từ Host đã validate', () =>
     );
   });
 
-  it('Host thiếu/hỏng/giả -> fail-closed: không redirect, không Location lạ', () => {
-    const badHosts: Array<Record<string, string>> = [
-      {}, // thiếu Host (NextRequest không tự sinh host header)
-      { host: '' },
-      { host: 'evil.example/path' },
-      { host: 'user@evil.example' },
-      { host: 'evil.example@127.0.0.1:3533' },
-      { host: '//evil.example' },
-      { host: 'evil.example\\@127.0.0.1' },
-      { host: '127.0.0.1:3533, evil.example' },
-      { host: '127.0.0.1:0' },
-      { host: '127.0.0.1:65536' },
-      { host: '127.0.0.1:03533' }, // cổng leading-zero: URL parser chuẩn hóa khác
-      { host: '127.0.0.1:abc' },
-      { host: '2130706433' }, // số nguyên -> URL parser đổi thành 127.0.0.1
-      { host: '127.000.0.1' }, // octet leading-zero mơ hồ
-      { host: '999.0.0.1' },
-      { host: 'evil%2eexample' },
-      { host: 'a_b.example' },
-      { host: 'example..vn' },
-      { host: '-bad-.example.vn' },
-      { host: '[0:0:0:0:0:0:0:1]:3533' }, // IPv6 không canonical
-      { host: '[::1' },
-      { host: '::1' },
-      { 'x-forwarded-host': 'evil.example' }, // chỉ forwarded, không Host
+  it('config thiếu/hỏng/giả -> fail-closed: không redirect, không Location lạ', () => {
+    const badConfigs = [
+      '',
+      'evil.example/path',
+      'http://user@evil.example',
+      'http://evil.example@127.0.0.1:3533',
+      '//evil.example',
+      'http://evil.example\\@127.0.0.1',
+      'http://127.0.0.1:3533, evil.example',
+      'http://127.0.0.1:0',
+      'http://127.0.0.1:65536',
+      'http://127.0.0.1:03533', // cổng leading-zero: URL parser chuẩn hóa khác
+      'http://127.0.0.1:abc',
+      'http://2130706433', // số nguyên -> URL parser đổi thành 127.0.0.1
+      'http://127.000.0.1', // octet leading-zero mơ hồ
+      'http://999.0.0.1',
+      'http://evil%2eexample',
+      'http://a_b.example',
+      'http://example..vn',
+      'http://-bad-.example.vn',
+      'http://[0:0:0:0:0:0:0:1]:3533', // IPv6 không canonical
+      'http://[::1',
+      'http://::1',
+      'http://127.0.0.1:3533/path', // không phải origin trần
     ];
-    for (const headers of badHosts) {
-      const res = legacyRequest('/Sys/Duty/Index', headers);
-      expect(res.status, JSON.stringify(headers)).not.toBe(307);
-      expect(res.headers.get('location'), JSON.stringify(headers)).toBeNull();
+    for (const config of badConfigs) {
+      vi.stubEnv('NEXT_PUBLIC_APP_URL', config);
+      const res = legacyRequest('/Sys/Duty/Index', {
+        host: '127.0.0.1:3533',
+        'x-forwarded-host': 'evil.example',
+      });
+      expect(res.status, config).not.toBe(307);
+      expect(res.headers.get('location'), config).toBeNull();
+      vi.unstubAllEnvs();
     }
   });
 
-  it('chỉ GET/HEAD: POST legacy vẫn không redirect dù Host hợp lệ', () => {
+  it('chỉ GET/HEAD: POST legacy vẫn không redirect dù config hợp lệ', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', CONFIG_ORIGIN);
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
       const res = legacyRequest(
         '/User/Index',
@@ -162,7 +182,8 @@ describe('dot-2543 X-01: Location tuyệt đối từ Host đã validate', () =>
     }
   });
 
-  it('ngoài bảng mapping vẫn fail-closed như dot-2537 (Host hợp lệ cũng không redirect)', () => {
+  it('ngoài bảng mapping vẫn fail-closed như dot-2537 (config hợp lệ cũng không redirect)', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', CONFIG_ORIGIN);
     for (const path of ['/SysMedicine/Form', '/Demo/Index', '/User/SubmitForm']) {
       const res = legacyRequest(path, { host: '127.0.0.1:3533' });
       expect(res.status, path).not.toBe(307);
