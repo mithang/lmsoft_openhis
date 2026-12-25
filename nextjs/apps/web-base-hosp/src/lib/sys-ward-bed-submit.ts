@@ -166,6 +166,21 @@ function mergeAliases(
   return true;
 }
 
+/**
+ * dot-2683 review125 X-22: decimal .NET tối đa 29 chữ số ý
+ * nghĩa (tiền lệ project-submit isDecimalText); chuỗi dài hơn
+ * qua Number() mất chính xác/String() ra '1e+30', số JSON dạng
+ * mũ (1e21/1e-7) cũng vậy — fail-closed như tier1.
+ */
+function isDecimalText29(text: string): boolean {
+  if (/[eE]/.test(text)) return false;
+  const digits = text
+    .replace(/^[+-]/, '')
+    .replace('.', '')
+    .replace(/^0+/, '');
+  return digits.length <= 29;
+}
+
 export function validateSysWardBedSubmit(
   payload: Record<string, unknown>,
 ): string | null {
@@ -265,14 +280,21 @@ export function validateSysWardBedSubmit(
         if (typeof value === 'string' && value.trim() === '') {
           return 'absent';
         }
+        const text =
+          typeof value === 'number'
+            ? String(value)
+            : typeof value === 'string'
+              ? value.trim()
+              : '';
         const fee =
           typeof value === 'number'
             ? value
-            : typeof value === 'string' &&
-                /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.trim())
-              ? Number(value.trim())
+            : /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(text)
+              ? Number(text)
               : Number.NaN;
-        return Number.isFinite(fee)
+        // dot-2683 review125 X-22: tràn 29 chữ số decimal .NET /
+        // số dạng mũ thành '1e+30' — fail-closed như strict.
+        return Number.isFinite(fee) && isDecimalText29(text)
           ? { comparable: String(fee), output: String(fee) }
           : null;
       })

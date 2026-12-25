@@ -658,6 +658,21 @@ type Normalized =
   | 'absent'
   | null;
 
+/**
+ * dot-2683 review125 X-22: decimal .NET tối đa 29 chữ số ý
+ * nghĩa (tiền lệ project-submit isDecimalText); chuỗi dài hơn
+ * qua Number() mất chính xác/String() ra '1e+30', số JSON dạng
+ * mũ (1e21/1e-7) cũng vậy — fail-closed như tier1.
+ */
+function isDecimalText29(text: string): boolean {
+  if (/[eE]/.test(text)) return false;
+  const digits = text
+    .replace(/^[+-]/, '')
+    .replace('.', '')
+    .replace(/^0+/, '');
+  return digits.length <= 29;
+}
+
 function normalizeField(kind: FieldKind, value: unknown): Normalized {
   if (kind === 'text' || kind === 'code' || kind === 'idText' || kind === 'fk') {
     // Chuỗi rỗng giữ nguyên: required/xóa-chủ-đích do tier1
@@ -762,14 +777,19 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
     return { comparable: String(parsed), output: parsed };
   }
   if (kind === 'decimal' || kind === 'decimalRequired') {
+    const text =
+      typeof value === 'number'
+        ? String(value)
+        : typeof value === 'string'
+          ? value.trim()
+          : '';
     const parsed =
       typeof value === 'number'
         ? value
-        : typeof value === 'string' &&
-            /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.trim())
-          ? Number(value.trim())
+        : /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(text)
+          ? Number(text)
           : Number.NaN;
-    if (!Number.isFinite(parsed)) return null;
+    if (!Number.isFinite(parsed) || !isDecimalText29(text)) return null;
     return { comparable: String(parsed), output: String(parsed) };
   }
   // flag: một alias giữ nguyên dạng UI, so nghĩa bật/tắt.
