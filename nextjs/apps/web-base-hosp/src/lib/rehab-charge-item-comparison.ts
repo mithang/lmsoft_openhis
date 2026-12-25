@@ -182,12 +182,24 @@ export function validateRehabChargeItemComparisonList(
     : null;
 }
 
-/** Lookup Form gốc minlength 2: keyword trim phải >=2 ký tự. */
+/**
+ * Lookup Form gốc minlength 2: keyword trim phải >=2 ký tự.
+ * dot-2596 (review99 A183): thêm trần 128 ký tự + chặn ký tự
+ * điều khiển — trước đây keyword dài tùy ý/nhúng NUL-xuống
+ * dòng lọt thẳng vào LIKE upstream (SQL gốc
+ * GetRehabChargeItemList), trái cap chống lạm dụng BFF của
+ * các họ lookup/notice khác.
+ */
 export function validateRehabChargeItemComparisonLookup(
   payload: Record<string, unknown>,
 ): string | null {
   const keyword = keywordOf(payload);
-  return keyword === undefined || keyword === null || keyword.length < 2
+  return keyword === undefined ||
+    keyword === null ||
+    keyword.length < 2 ||
+    keyword.length > 128 ||
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u001f\u007f]/.test(keyword)
     ? 'Từ khóa tìm kiếm không hợp lệ'
     : null;
 }

@@ -83,10 +83,11 @@ export function NoticeSendForm() {
             onChange={(e) => setUser(e.target.value)}
             placeholder="Mã người dùng nhận"
             aria-describedby="notice-recipients-hint"
-            className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5"
+            className="mt-1 min-h-[44px] w-full rounded border border-slate-300 px-2 py-1.5"
           />
+          {/* dot-2596: hint ghi rõ dedupe (disclosure r96) + input 44px touch target. */}
           <span id="notice-recipients-hint" className="mt-1 block text-xs text-slate-500">
-            Nhiều mã phân tách bằng dấu phẩy, tối đa 500 mã.
+            Nhiều mã phân tách bằng dấu phẩy, tối đa 500 mã; mã trùng được gộp thành một.
           </span>
         </label>
         <label className="text-sm text-slate-700">
