@@ -249,7 +249,14 @@ export function validateSysMedicineAuthorityRelationUpdateAuthority(
     const ids: string[] = [];
     for (const raw of value.split(',')) {
       const id = raw.trim();
-      if (!id || ids.includes(id)) continue;
+      // dot-2695 review127: dedupe CI giữ đầu như pharmacy
+      // strict phía trước/relation dot-2675 (SQL CI một FK).
+      if (
+        !id ||
+        ids.some((existing) => existing.toLowerCase() === id.toLowerCase())
+      ) {
+        continue;
+      }
       if (id.length > 200 || ids.length >= 5000) {
         return 'Danh sách quyền ủy quyền không hợp lệ';
       }
