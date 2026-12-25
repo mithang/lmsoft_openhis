@@ -392,6 +392,22 @@ export function hasInvisibleNoticeChars(text: string): boolean {
   return stripInvisibleNoticeChars(text) !== text;
 }
 
+// dot-2703 (review129): ky tu an gia mao trong text that —
+// phia nhan sanitize (stripInvisibleNoticeChars) go chung nen
+// noi dung hien thi lech ack/message da gui (ZWSP, soft
+// hyphen, CGJ, hangul/Khmer filler, word joiner + invisible
+// operators, deprecated format, BOM, Mongolian vowel
+// separator). ZWJ/ZWNJ/variation selector giu hop le: emoji
+// sequence + script that can chung (dot-2681/2686), residual
+// ghi report.
+const DECEPTIVE_INVISIBLE_NOTICE_CHARS =
+  // eslint-disable-next-line no-misleading-character-class -- co y kiem format an
+  /[\u00ad\u034f\u115f\u1160\u17b4\u17b5\u180e\u200b\u2060-\u2064\u206a-\u206f\u3164\ufeff\uffa0]/u;
+
+export function hasDeceptiveInvisibleNoticeChars(text: string): boolean {
+  return DECEPTIVE_INVISIBLE_NOTICE_CHARS.test(text);
+}
+
 function sanitizeNoticeText(text: string): string | null {
   const cleaned = stripInvisibleNoticeChars(text);
   if (!cleaned.trim()) return null;
@@ -480,11 +496,14 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
   // dot-2681: dong bo tran token 4096 phia client (dot-2669)
   // ngay o BFF + token chua trang/ky tu an khong bao gio khop
   // phien hub; transports flood cung fail-closed.
+  // dot-2703: token bao quanh khoang trang khong trim lang —
+  // hub cap token nguyen van, ban da trim khong khop phien
+  // negotiate ma UI van bao connected gia khi WS mo duoc.
   if (
     typeof token !== 'string' ||
-    !token.trim() ||
-    token.trim().length > 4096 ||
-    /\s/.test(token.trim()) ||
+    !token ||
+    token.length > 4096 ||
+    /\s/.test(token) ||
     hasInvisibleNoticeChars(token)
   ) {
     throw new Error('Phản hồi negotiate SignalR thiếu connectionToken');
@@ -509,7 +528,7 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
   if (!hasWebSockets) {
     throw new Error('Hub SignalR không hỗ trợ WebSockets');
   }
-  return { connectionToken: token.trim() };
+  return { connectionToken: token };
 }
 
 export interface NoticeNegotiateState {
@@ -552,18 +571,19 @@ export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState |
   };
   for (const field of fields) {
     const value = obj[field];
-    if (typeof value !== 'string' || !value.trim()) return null;
-    if (value.trim().length > maxLengths[field]) return null;
+    if (typeof value !== 'string' || !value) return null;
+    if (value.length > maxLengths[field]) return null;
     // dot-2681: token/identity chua trang ben trong/ky tu an
     // tao khoa hub orgid|user khong khop dich FindUser ma UI
-    // bao connected gia (hubUrl tru qua URL parser o duoi).
-    if (
-      field !== 'hubUrl' &&
-      (/\s/.test(value.trim()) || hasInvisibleNoticeChars(value))
-    ) {
+    // bao connected gia. dot-2703: khong trim lang bat ky
+    // field nao (ke hubUrl — URL parser tu go tab/newline
+    // trong chuoi, che giau dia chi hub that); BFF cap gia
+    // tri nguyen van tu session/config nen bao quanh khoang
+    // trang la lech spec.
+    if (/\s/.test(value) || hasInvisibleNoticeChars(value)) {
       return null;
     }
-    values[field] = value.trim();
+    values[field] = value;
   }
   let url: URL;
   try {
@@ -573,11 +593,16 @@ export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState |
   }
   // dot-2669: fragment trong hubUrl làm new WebSocket ném
   // SyntaxError deterministic — fail-closed ngay tại validator.
+  // dot-2703: query la cung fail-closed — BFF cap hubUrl
+  // {HOSP_API_URL}/signalr khong query; query san (id/admin/
+  // access_token...) la lech spec, buildHubWebSocketUrl se
+  // giu lai keo theo WS neu khong chan o day.
   if (
     (url.protocol !== 'http:' && url.protocol !== 'https:') ||
     url.username ||
     url.password ||
-    url.hash
+    url.hash ||
+    url.search
   ) {
     return null;
   }
@@ -592,18 +617,47 @@ export function buildHubWebSocketUrl(
 ): string {
   // dot-2514: protocol lạ từng bị ép lặng thành ws:, token/
   // identity trắng tạo khóa hub không khớp đích gửi.
-  const url = new URL(hubHttpUrl);
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+  // dot-2703: fail-closed nhu parseNoticeNegotiateState —
+  // truoc day ham nay trim lang token/identity, xoa fragment
+  // lang, giu query la/credential san trong hubUrl va khong
+  // tran/whitespace/ky tu an, nen duong goi thang (khong qua
+  // validator) van tao WS lech spec/connected gia. Tran dong
+  // bo parseNoticeNegotiateState: token 4096, identity 256.
+  if (
+    typeof hubHttpUrl !== 'string' ||
+    !hubHttpUrl ||
+    hubHttpUrl.length > 2048 ||
+    /\s/.test(hubHttpUrl) ||
+    hasInvisibleNoticeChars(hubHttpUrl)
+  ) {
     throw new Error('Địa chỉ hub thông báo không hợp lệ');
   }
-  const token = connectionToken.trim();
-  const user = identity.user.trim();
-  const orgId = identity.orgId.trim();
-  const appId = identity.appId.trim();
-  if (!token || !user || !orgId || !appId) {
-    throw new Error('Thiếu thông tin kết nối hub thông báo');
+  const url = new URL(hubHttpUrl);
+  if (
+    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+    url.username ||
+    url.password ||
+    url.hash ||
+    url.search
+  ) {
+    throw new Error('Địa chỉ hub thông báo không hợp lệ');
   }
-  url.hash = '';
+  const check = (value: string, maxLength: number): string => {
+    if (
+      typeof value !== 'string' ||
+      !value ||
+      value.length > maxLength ||
+      /\s/.test(value) ||
+      hasInvisibleNoticeChars(value)
+    ) {
+      throw new Error('Thiếu thông tin kết nối hub thông báo');
+    }
+    return value;
+  };
+  const token = check(connectionToken, 4096);
+  const user = check(identity.user, 256);
+  const orgId = check(identity.orgId, 256);
+  const appId = check(identity.appId, 256);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   url.searchParams.set('id', token);
   url.searchParams.set('user', user);

@@ -51,12 +51,53 @@ const INVISIBLE_ONLY_CHARS =
   // eslint-disable-next-line no-misleading-character-class -- co y kiem combining/format an
   /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
 
+// dot-2703: lone surrogate la ky tu hong (server reqStr chan
+// qua hasInvisibleNoticeChars dot-2686, client con sot) —
+// render thay the, dinh danh hong trong nhu ma that.
+const hasLoneSurrogate = (v: string): boolean => {
+  for (let i = 0; i < v.length; i += 1) {
+    const code = v.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = v.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      i += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
+};
+
 const optDisplayStr = (v: unknown, maxLength: number): boolean =>
   v === undefined ||
   v === null ||
   (typeof v === 'string' &&
     v.length <= maxLength &&
-    !DANGEROUS_DISPLAY_CHARS.test(v));
+    !DANGEROUS_DISPLAY_CHARS.test(v) &&
+    !hasLoneSurrogate(v) &&
+    // dot-2703: field tuy chon chi gom ky tu an (ZWSP/hangul
+    // filler/BOM...) tung qua thanh dong trong gia; trang
+    // that/rong (DB nullable) van hop le, text that kem ZWJ
+    // emoji van hop le. Trang hop le chi whitespace ASCII —
+    // trim()/\s cua JS nuot ca BOM U+FEFF.
+    (/^[ \t\r\n]*$/.test(v) ||
+      v.replace(INVISIBLE_ONLY_CHARS, '').trim().length > 0));
+
+// dot-2703: AppId la dinh danh tuy chon — truoc day di duong
+// optDisplayStr nen "MR QC"/"MR\u200bQC"/" MRQC" qua, trong
+// khi summarizeNotice BFF trim+dedupe nen groupAppIds lech
+// gia tri render. Rong/trang (nullable DB) hop le; co gia
+// tri thi strict nhu GroupTag/SendFrom.
+const optIdentityStr = (v: unknown, maxLength: number): boolean =>
+  v === undefined ||
+  v === null ||
+  (typeof v === 'string' &&
+    (/^[ \t\r\n]*$/.test(v) ||
+      (v.length <= maxLength &&
+        !/\s/.test(v) &&
+        !DANGEROUS_DISPLAY_CHARS.test(v) &&
+        !hasLoneSurrogate(v) &&
+        v.replace(INVISIBLE_ONLY_CHARS, '') === v)));
 const reqDisplayStr = (
   v: unknown,
   maxLength: number,
@@ -66,6 +107,12 @@ const reqDisplayStr = (
   v.trim().length > 0 &&
   v.length <= maxLength &&
   !DANGEROUS_DISPLAY_CHARS.test(v) &&
+  !hasLoneSurrogate(v) &&
+  // dot-2703: dinh danh strict chua khoang trang bat ky vi
+  // tri ("000 000", " ZKNotice01 ") la ma gia — duong gui da
+  // chan trang trong ma nhan/msgid (dot-2596), client center
+  // con nhan. Ten hien thi (khong strict) giu khoang trang.
+  (!strictIdentity || !/\s/.test(v)) &&
   // Dinh danh/ten chi gom ky tu an (ZWSP...) la gia — phai
   // con phan hien thi that sau khi go ky tu an. Ma dinh danh
   // (GroupTag/SendFrom) chua bat ky ky tu an nao cung la gia
@@ -113,10 +160,22 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   // đúng true, ngược lại cờ true là lệch spec. Payload cũ
   // count == số dòng, không cờ, vẫn hợp lệ.
   const inboxCount = obj.inboxCount;
+  // dot-2703: tran tren int32 (dong bo reqInt server) — truoc
+  // day so nguyen khong lo + co truncated van qua, UI hien
+  // tong hop tin gia. Hop tin that khong the vuot int32 dong.
   if (
     typeof inboxCount !== 'number' ||
     !Number.isInteger(inboxCount) ||
-    inboxCount < obj.inbox.length
+    inboxCount < obj.inbox.length ||
+    inboxCount > 2_147_483_647
+  ) {
+    return null;
+  }
+  // dot-2703: co truncated co mat thi phai boolean (route
+  // luon cap boolean); "yes"/1/null tung qua khi khong cat.
+  if (
+    obj.inboxTruncated !== undefined &&
+    typeof obj.inboxTruncated !== 'boolean'
   ) {
     return null;
   }
@@ -141,7 +200,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
     if (
       !optDisplayStr(row.GroupDesc, NOTICE_CENTER_MAX_CONTENT_LENGTH) ||
       !optDisplayStr(row.DefaultTitle, NOTICE_CENTER_MAX_NAME_LENGTH) ||
-      !optDisplayStr(row.AppId, NOTICE_CENTER_MAX_ID_LENGTH)
+      !optIdentityStr(row.AppId, NOTICE_CENTER_MAX_ID_LENGTH)
     ) {
       return null;
     }
