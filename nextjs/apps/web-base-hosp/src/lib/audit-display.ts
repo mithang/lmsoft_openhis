@@ -22,6 +22,16 @@ import { formatViDateDisplay, parseViDateToIso } from './culture';
  * Nay nhận dạng đó và quy về giờ Việt Nam như BaseCrud; ngày/giờ/
  * offset hỏng vẫn fail-closed '—' (không đoán, không cắt thô).
  * Chuỗi naive giữ nguyên quy ước giờ tường bệnh viện dot-2678.
+ *
+ * dot-2696 (review127 slice6, X-23 bề mặt còn lại): lưới
+ * BaseCrudClient dùng chung (184 cấu hình cột audit) trước đây
+ * qua formatCellValue packages/i18n nên ngày không tồn tại
+ * 2026-02-30 hiện 30/02/2026, giờ 25:00/offset +15:00 hiện
+ * nguyên hoặc bị quy lặng lẽ, mã audit sai kiểu hiện như thật.
+ * auditCellDisplay chặn đúng 4 khóa audit tại app (không sửa
+ * package dùng chung 11 portal), khóa khác trả null để caller
+ * fallback nguyên hành vi cũ. Nửa đêm kèm lẻ giây khác 0 giữ
+ * phần giờ thay vì rút thành chỉ ngày làm mất dữ liệu.
  */
 
 export function auditCodeDisplay(raw: unknown): string {
@@ -33,6 +43,8 @@ export function auditCodeDisplay(raw: unknown): string {
 interface ZonedParts {
   date: string;
   time: string;
+  /** Lẻ giây khác 0: nửa đêm vẫn là thời điểm, không rút chỉ ngày. */
+  fracNonZero: boolean;
 }
 
 /** ISO kèm múi giờ -> ngày/giờ Asia/Ho_Chi_Minh; hỏng -> null. */
@@ -84,6 +96,7 @@ function zonedParts(raw: unknown): ZonedParts | null {
   return {
     date: `${parts.day}/${parts.month}/${parts.year.padStart(4, '0')}`,
     time: `${String(Number(parts.hour) % 24).padStart(2, '0')}:${parts.minute}:${parts.second}`,
+    fracNonZero: /[1-9]/.test(frac),
   };
 }
 
@@ -94,7 +107,7 @@ export function auditDateDisplay(raw: unknown): string {
 export function auditDateTimeDisplay(raw: unknown): string {
   const zoned = zonedParts(raw);
   if (zoned) {
-    return zoned.time === '00:00:00'
+    return zoned.time === '00:00:00' && !zoned.fracNonZero
       ? zoned.date
       : `${zoned.date} ${zoned.time}`;
   }
@@ -106,12 +119,39 @@ export function auditDateTimeDisplay(raw: unknown): string {
   // chỉ trích giờ để hiển thị (ISO [T ]HH:mm[:ss] hoặc vi-VN kèm giờ).
   const s = typeof raw === 'string' ? raw.trim() : '';
   const time =
-    /(?:[T ])(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/.exec(s) ??
+    /(?:[T ])(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/.exec(s) ??
     / (\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s);
   if (!time) return date;
   const hh = time[1].padStart(2, '0');
   const mm = time[2];
   const ss = time[3] ?? '00';
-  if (hh === '00' && mm === '00' && ss === '00') return date;
+  const fracNonZero = /[1-9]/.test(time[4] ?? '');
+  if (hh === '00' && mm === '00' && ss === '00' && !fracNonZero) return date;
   return `${date} ${hh}:${mm}:${ss}`;
+}
+
+const AUDIT_CODE_KEYS = new Set([
+  'CreatorCode',
+  'creatorCode',
+  'LastModifierCode',
+  'lastModifierCode',
+]);
+const AUDIT_TIME_KEYS = new Set([
+  'CreateTime',
+  'createTime',
+  'LastModifyTime',
+  'lastModifyTime',
+]);
+
+/**
+ * Ô audit trong lưới dùng chung (BaseCrudClient): khóa audit ->
+ * hiển thị fail-closed như 5 bề mặt chuyên biệt; khóa khác ->
+ * null để caller giữ nguyên nhánh format cũ. LastModierCode
+ * (lệch tên schema ProjectMx, không phải cột hiển thị) cố ý
+ * không nhận để không bịa cột sửa cuối.
+ */
+export function auditCellDisplay(key: string, raw: unknown): string | null {
+  if (AUDIT_CODE_KEYS.has(key)) return auditCodeDisplay(raw);
+  if (AUDIT_TIME_KEYS.has(key)) return auditDateTimeDisplay(raw);
+  return null;
 }

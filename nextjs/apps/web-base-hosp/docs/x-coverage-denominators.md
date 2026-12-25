@@ -378,6 +378,18 @@ khóa bằng test dot-2690, mẫu số giữ 41/68 đủ 4 + 8 một phần +
 múi giờ quy về Asia/Ho_Chi_Minh thay vì '—', OrganizeLookup
 không cắt tiền tố ngày làm mất giờ hỏng/múi giờ.
 
+Bề mặt còn lại dot-2696 (review127): lưới BaseCrudClient dùng
+chung (184 cấu hình cột audit trên) nay qua `auditCellDisplay`
+của `src/lib/audit-display.ts` — ngày không tồn tại/giờ hỏng/
+offset ngoài miền/mã audit sai kiểu hiện '—' fail-closed thay
+vì qua `formatCellValue` dùng chung hiện ngày giả; khóa không
+phải audit giữ nguyên nhánh format cũ, không sửa
+`packages/i18n`. Counts khóa lại: 184 cấu hình (49/48/44/43),
+`auditShape` 39, 68 page, mẫu số 41/68 + 8 + 19 giữ nguyên.
+Inventory `docs/test-deploy-matrix.md` không tự sửa tại slice
+này (parent chốt khi merge; số `.each` 33 trong doc đã stale
+so thực tế 36 trước dot-2696).
+
 Chưa đo được trong repo: ghi live đảo ngược từng entity
 (48 SubmitForm) chứng minh server đóng
 CreatorCode/LastModifierCode/CreateTime/LastModifyTime từ

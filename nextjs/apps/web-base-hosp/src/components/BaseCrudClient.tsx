@@ -15,6 +15,7 @@ import {
   dosageUsageCsv,
   type DosageOption,
 } from '@/lib/dosage-tree';
+import { auditCellDisplay } from '@/lib/audit-display'; // dot-2696 X-23
 import { StaffSignaturePreview } from '@/app/to-chuc/nhan-vien/StaffSignaturePreview';
 import { pagedCountLabel as basePagedCountLabel } from '@/lib/pagination'; // dot-2644 X-36; dot-2682 wrapper cấp loading/error
 
@@ -2765,7 +2766,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   ) : null}
                   {columns.map((c) => (
                     <td key={c.key} className="max-w-[240px] break-words px-3 py-2 text-slate-800">
-                      {c.key === 'zt'
+                      {auditCellDisplay(c.key, row[c.key]) ??
+                        (c.key === 'zt'
                         ? identityText(row[c.key]) === '1' // dot-2053: zt mảng ['1'] không thành Đang dùng
                           ? 'Đang dùng (1)'
                           : identityText(row[c.key]) === '0'
@@ -2784,7 +2786,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                               c.numeric
                               ? formatViDecimalDisplay(row[c.key])
                               : (formatViDecimalCell(row[c.key], c.key) ??
-                                formatCellValue(row[c.key], c.key))))}
+                                formatCellValue(row[c.key], c.key)))))}
                     </td>
                   ))}
                   {hasRowButtons ? (
