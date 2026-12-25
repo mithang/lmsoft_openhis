@@ -1,11 +1,32 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+
+/**
+ * dot-2532 review78 X-19: tương đương ExceptionHandleMiddleware prod —
+ * client chỉ nhận thông điệp chung, chi tiết/stack chỉ ở nhật ký
+ * server đã scrub token/password/JWT (LogTrackingAttribute). Ở đây
+ * chỉ ghi digest vào console để đối chiếu nhật ký, tuyệt đối không
+ * ghi/hiển thị thông điệp gốc hay stack (có thể chứa dữ liệu nhạy cảm).
+ */
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    console.error('[base-hosp] error-boundary', { digest: error?.digest ?? null });
+    headingRef.current?.focus();
+  }, [error]);
+
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 py-8 text-center" role="alert">
-      <h1 className="text-2xl font-bold text-slate-900">Đã xảy ra lỗi</h1>
+      <p className="text-sm font-semibold tracking-wide text-teal-700">500</p>
+      <h1 ref={headingRef} tabIndex={-1} className="mt-1 text-2xl font-bold text-slate-900 outline-none">
+        Đã xảy ra lỗi
+      </h1>
       <p className="mt-2 text-sm text-slate-600">
-        Cổng Base HOSP gặp lỗi khi tải trang. Vui lòng thử lại; nếu lỗi lặp lại, báo cho bộ phận kỹ thuật kèm mã lỗi bên dưới.
+        Xin lỗi, hệ thống xử lý ngoại lệ khi tải trang trong cổng Base HOSP. Dữ liệu đã lưu trước đó không bị
+        ảnh hưởng. Vui lòng thử lại; nếu lỗi lặp lại, báo bộ phận kỹ thuật kèm mã lỗi bên dưới để đối chiếu nhật
+        ký hệ thống.
       </p>
       {error?.digest ? <p className="mt-2 text-xs text-slate-500">Mã lỗi: {error.digest}</p> : null}
       <button
