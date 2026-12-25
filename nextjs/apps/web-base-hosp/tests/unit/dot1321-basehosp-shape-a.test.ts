@@ -58,7 +58,7 @@ describe('dot-1321 BaseHosp shape A', () => {
     }
     // dot-1726: sfdlCode/ypsxCode/kssCode la field dieu kien that cua
     // form goc (showWhen rel_lxcode), rel_value cot-only hideInForm.
-    expect(src).toContain("{ name: 'rel_value', label: 'Giá trị liên hệ', hideInForm: true }");
+    expect(src).toContain("{ name: 'rel_value', label: 'Giá trị liên hệ', hideInForm: true, hideInTable: true }");
     expect(fieldsOf(src)).toEqual(['qxCode', 'qxmc', 'rel_lxcode', 'rel_lxname', 'ypsxCode', 'sfdlCode', 'kssCode', 'rel_value', 'rel_name', 'zt', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime']); // +rel_*name hideInForm dot-1329, +audit hideInForm dot-1677, +ypsx/sfdl/kss dieu kien dot-1726
   });
 

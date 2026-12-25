@@ -264,7 +264,7 @@ describe('dot-2462 SysChargeClassification typed grid/select', () => {
       join(process.cwd(), 'src/app/thanh-toan/danh-muc-phan-loai-phi/page.tsx'),
       'utf8',
     );
-    expect(page).toContain("{ name: 'py', label: 'Pinyin' }");
+    expect(page).toContain("{ name: 'py', label: 'Pinyin', placeholder: '', hideInTable: true }"); // dot-2580 py chỉ-form
     expect(page).toContain("{ name: 'zt', label: 'Hiệu lực' }");
     const order = ['flCode', 'flmc', 'ParentId', 'py', 'px', 'zt', 'CreatorCode', 'CreateTime'];
     const idx = order.map((n) => page.indexOf(`name: '${n}'`));

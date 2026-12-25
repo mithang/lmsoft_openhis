@@ -246,7 +246,7 @@ describe('dot2454 lưới SysGlobalConfig typed fail-closed', () => {
     expect(page).toContain("{ name: 'Name', label: 'Tên'");
     expect(page).toContain("{ name: 'Code', label: 'Mã'");
     expect(page).toContain("{ name: 'Value', label: 'Giá trị'");
-    expect(page).toContain("{ name: 'Memo', label: 'Mô tả' }");
+    expect(page).toContain("{ name: 'Memo', label: 'Mô tả', placeholder: '' }"); // dot-2580 placeholder gốc
     expect(page).toContain("{ name: 'zt', label: 'Hiệu lực' }");
     expect(page).not.toContain("label: 'Tên cấu hình'");
     expect(page).not.toContain("label: 'Mã cấu hình'");
