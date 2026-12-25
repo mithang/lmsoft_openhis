@@ -21,6 +21,9 @@ import type { StaffRelationsFetch } from './staff-relations';
  * FileUpLoad A208) không mở — API Staff_FileUpLoad chặn
  * multipart, cần endpoint file riêng; không input/nút upload
  * giả tại đây.
+ * dot-2641 review114 slice3 (A211): base64 canonical nhưng byte
+ * không phải jpg/png thật qua được regex — img onError rơi
+ * trạng thái lỗi + tải lại tường minh thay ảnh vỡ lặng như gốc.
  */
 
 const browserFetch: StaffRelationsFetch = (input, init) => fetch(input, init);
@@ -97,6 +100,17 @@ export function StaffSignaturePreview({
           data-testid="staff-picture-image"
           src={state.image}
           alt="Ảnh chữ ký điện tử"
+          onError={() =>
+            setState((prev) =>
+              prev.kind === 'loaded' && prev.image === state.image
+                ? {
+                    kind: 'error',
+                    message:
+                      'Ảnh chữ ký trả về không hiển thị được (dữ liệu ảnh hỏng), vui lòng kiểm tra lại',
+                  }
+                : prev,
+            )
+          }
           className="h-10 w-auto max-w-full rounded border border-slate-200 bg-white object-contain"
         />
       ) : (
