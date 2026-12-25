@@ -293,6 +293,8 @@ export function UsersClient() {
   return (
     <div>
       <form
+        role="search"
+        aria-label="Tìm người dùng"
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();

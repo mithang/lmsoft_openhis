@@ -225,31 +225,36 @@ export function ItemsDataByType() {
             aria-label="Tìm loại từ điển theo tên hoặc mã"
             className="mt-3 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
           />
-          <div
-            role="tree"
-            aria-label="Cây loại từ điển"
-            onKeyDown={(e) => {
-              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-              const items = Array.from(
-                e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="treeitem"]'),
-              );
-              const idx = items.indexOf(document.activeElement as HTMLButtonElement);
-              if (idx < 0 || items.length === 0) return;
-              e.preventDefault();
-              const next =
-                e.key === 'Home'
-                  ? 0
-                  : e.key === 'End'
-                    ? items.length - 1
-                    : Math.min(items.length - 1, Math.max(0, idx + (e.key === 'ArrowDown' ? 1 : -1)));
-              items[next]?.focus();
-            }}
-            className="mt-2 max-h-72 overflow-y-auto rounded-md border border-slate-200 p-1"
-          >
-            {visible.length === 0 ? (
-              <p className="p-2 text-sm text-slate-600">Không có loại từ điển khớp từ khóa.</p>
-            ) : (
-              visible.map(({ node, depth }) => (
+          <p aria-live="polite" className="sr-only">
+            {visible.length} loại từ điển khớp từ khóa
+          </p>
+          {visible.length === 0 ? (
+            <p role="status" className="mt-2 rounded-md border border-slate-200 p-2 text-sm text-slate-600">
+              Không có loại từ điển khớp từ khóa.
+            </p>
+          ) : (
+            <div
+              role="tree"
+              aria-label="Cây loại từ điển"
+              onKeyDown={(e) => {
+                if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+                const items = Array.from(
+                  e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="treeitem"]'),
+                );
+                const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+                if (idx < 0 || items.length === 0) return;
+                e.preventDefault();
+                const next =
+                  e.key === 'Home'
+                    ? 0
+                    : e.key === 'End'
+                      ? items.length - 1
+                      : Math.min(items.length - 1, Math.max(0, idx + (e.key === 'ArrowDown' ? 1 : -1)));
+                items[next]?.focus();
+              }}
+              className="mt-2 max-h-72 overflow-y-auto rounded-md border border-slate-200 p-1"
+            >
+              {visible.map(({ node, depth }) => (
                 <button
                   key={node.id}
                   type="button"
@@ -272,9 +277,9 @@ export function ItemsDataByType() {
                     </span>
                   ) : null}
                 </button>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </>
       )}
       {selected ? (

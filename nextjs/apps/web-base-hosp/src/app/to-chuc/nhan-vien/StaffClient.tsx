@@ -161,6 +161,8 @@ export function StaffClient() {
   return (
     <div>
       <form
+        role="search"
+        aria-label="Tìm nhân viên"
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();

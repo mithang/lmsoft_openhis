@@ -242,6 +242,8 @@ export function ReportClient() {
   return (
     <div className="mt-4 space-y-4">
       <form
+        role="search"
+        aria-label="Tìm báo cáo"
         className="flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();

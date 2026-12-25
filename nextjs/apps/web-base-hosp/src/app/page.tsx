@@ -284,7 +284,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           </div>
         ) : (
           <>
-            <form method="get" className="mt-3 flex flex-wrap gap-2" role="search">
+            <form method="get" className="mt-3 flex flex-wrap gap-2" role="search" aria-label="Tìm cách dùng thuốc">
               <label className="sr-only" htmlFor="q">
                 Tìm cách dùng thuốc
               </label>

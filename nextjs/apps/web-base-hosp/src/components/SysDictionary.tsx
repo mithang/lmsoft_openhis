@@ -88,6 +88,8 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
     <div className="mt-4">
       {selectedType === null ? (
         <form
+          role="search"
+          aria-label="Tìm từ điển"
           className="flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();

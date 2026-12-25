@@ -240,6 +240,8 @@ export function ChargeItemSearch() {
   return (
     <div className="space-y-4">
       <form
+        role="search"
+        aria-label="Tìm hạng mục thu phí"
         onSubmit={onSearch}
         className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
       >

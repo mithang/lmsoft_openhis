@@ -329,6 +329,24 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base). Residual còn: Shell aside region (parent),
   live 136 lượt desktop/mobile + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2649 (review117 slice2, form landmark + live còn
+  sót ngoài Shell): 13 `<form>` trong `src/**`, chỉ DiagnoseLookup
+  có `role="search"`+aria-label, trang chủ có role search nhưng
+  không tên, 11 form còn lại không tên landmark — nay 11 form tìm
+  kiếm `role="search"` + aria-label phân biệt đối tượng (báo cáo/
+  khoa tư vấn/cách dùng thuốc/người dùng/nhân viên/hạng mục thu
+  phí/vật tư/thuốc/nhà cung cấp/từ điển/chẩn đoán), form đăng
+  nhập + tạo phòng khám thường chỉ aria-label landmark form
+  (không gán search sai nghĩa; WCAG 1.3.1/2.4.6, tiền lệ
+  DiagnoseLookup). ItemsDataByType: `<p>` rỗng trong `role="tree"`
+  (con không hợp lệ) nay `role="status"` ngoài tree + đếm khớp lọc
+  sr-only `aria-live="polite"`. Dòng đếm tải async NoticeCenter
+  (nhóm/hộp tin) + WardBedClient (khu/bệnh nhân, quan hệ khoa–khu)
+  nay aria-live polite chỉ bọc phần đếm. Khóa
+  `tests/unit/dot2649-basehosp-review117-x21-form-landmark-lock.test.ts`
+  (FAIL-on-base 5/5). Residual còn: Shell aside region (parent),
+  live 136 lượt desktop/mobile + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

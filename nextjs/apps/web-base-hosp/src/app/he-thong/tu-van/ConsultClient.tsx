@@ -241,6 +241,8 @@ export function ConsultClient() {
             Khoa
           </h2>
           <form
+            role="search"
+            aria-label="Tìm khoa tư vấn"
             className="mt-3 flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
@@ -446,6 +448,7 @@ export function ConsultClient() {
           ) : (
             <form
               noValidate
+              aria-label="Tạo phòng khám thường"
               className="mt-3 grid max-w-xl gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
