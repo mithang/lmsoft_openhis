@@ -216,7 +216,7 @@ export function CatalogClient({
         </label>
       </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`} aria-live="polite">{countLabel}</p>
+      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`}>{countLabel}</p>
 
       {loadError ? (
         <div data-testid={`${testId}-error`}>

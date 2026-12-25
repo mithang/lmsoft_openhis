@@ -139,7 +139,13 @@ describe('dot-2709 review130 X-36 nhãn đếm Users/Staff/Catalog/trang chủ 3
       // Đúng một dòng đếm, là live region, render trước mọi branch.
       expect(occurrences(src, g.countId), g.file).toBe(1);
       const countLine = src.split('\n').find((l) => l.includes(g.countId)) ?? '';
-      expect(countLine, g.file).toContain('aria-live="polite"');
+      // parent union dot-2712: live qua announcer sr-only role=status
+      // (aria-live polite ngầm) thay vì dòng đếm, tránh đọc trùng.
+      expect(
+        countLine.includes('aria-live="polite"') ||
+          src.includes('className="sr-only" role="status"'),
+        g.file,
+      ).toBe(true);
       const countAt = src.indexOf(g.countId);
       expect(countAt, g.file).toBeLessThan(src.indexOf(g.errorId));
       expect(countAt, g.file).toBeLessThan(src.indexOf(g.loadingId));

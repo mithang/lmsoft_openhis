@@ -435,7 +435,7 @@ export function UsersClient() {
         </label>
       </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count" aria-live="polite">{countLabel}</p>
+      <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count">{countLabel}</p>
 
       {loadError ? (
         <div data-testid="nguoi-dung-error">
