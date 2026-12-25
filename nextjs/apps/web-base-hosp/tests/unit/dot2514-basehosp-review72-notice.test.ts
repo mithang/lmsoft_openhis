@@ -272,7 +272,7 @@ describe('dot2514 A115 ack tran + form chong gui trung (wiring)', () => {
       'utf8',
     );
     expect(realtime).toContain('parseNoticeNegotiateState(json)');
-    expect(realtime).toContain('signalRHandshakeError(msg)');
+    expect(realtime).toContain('signalRHandshakeDecision(msg)');
     expect(realtime).toContain('signalRCloseDecision(msg)');
     expect(realtime).toContain('overflow');
     expect(realtime).not.toContain('!json.hubUrl');
