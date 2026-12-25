@@ -700,10 +700,8 @@ export function RoleClient() {
             <button
               type="button"
               id="role-create-btn"
-              aria-expanded={form !== null && !form.keyValue}
-              aria-controls={
-                form !== null && !form.keyValue ? 'role-form-panel' : undefined
-              }
+              aria-expanded={false}
+              aria-controls={undefined}
               onClick={openCreate}
               className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
             >
@@ -751,12 +749,8 @@ export function RoleClient() {
                             type="button"
                             id={`role-edit-btn-${rowIdx}`}
                             aria-label={`Sửa vai trò ${row.Name} (${row.Code})`}
-                            aria-expanded={form?.keyValue === row.Id}
-                            aria-controls={
-                              form?.keyValue === row.Id
-                                ? 'role-form-panel'
-                                : undefined
-                            }
+                            aria-expanded={false}
+                            aria-controls={undefined}
                             onClick={() =>
                               void openEdit(row, `role-edit-btn-${rowIdx}`)
                             }

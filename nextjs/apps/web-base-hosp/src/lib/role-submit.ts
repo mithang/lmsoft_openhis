@@ -139,21 +139,23 @@ export function validateRoleUserSubmit(
       if (first === null || second === null) {
         return 'Danh sách người dùng không hợp lệ';
       }
+      const firstStr: string = first;
+      const secondStr: string = second;
       // dot-2700 review128: First mã rác (phẩy/whitespace nội
       // bộ/zero-width) là FK người dùng không thể tồn tại.
-      if (isBadKeyText(first)) {
+      if (isBadKeyText(firstStr)) {
         return 'Danh sách người dùng không hợp lệ';
       }
-      if (second !== sessionOrganizeId) {
+      if (secondStr !== sessionOrganizeId) {
         return 'Gửi sai, người dùng và vai trò không tương ứng cơ sở';
       }
       // dot-2695 review127: trùng cặp khác hoa/thường là cùng
       // một FK dưới SQL collation CI, chặn như trùng đúng tên
       // (relation-project-strict phía trước chỉ cắt field).
-      const pair = `${second.toLowerCase()}\u0000${first.toLowerCase()}`;
+      const pair = `${secondStr.toLowerCase()}\u0000${firstStr.toLowerCase()}`;
       if (seen.has(pair)) return 'Danh sách người dùng không hợp lệ';
       seen.add(pair);
-      entries.push({ First: first, Second: second });
+      entries.push({ First: firstStr, Second: secondStr });
     }
     if (
       normalized !== null &&
