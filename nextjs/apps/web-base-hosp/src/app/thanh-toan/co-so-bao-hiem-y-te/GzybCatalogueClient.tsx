@@ -262,10 +262,14 @@ export function GzybCatalogueClient() {
           <>
             <div className="mt-3 overflow-x-auto">
               <table className="min-w-full border-collapse text-sm">
+                <caption className="sr-only">
+                  {GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ??
+                    'Danh mục BHYT'}
+                </caption>
                 <thead>
                   <tr>
                     {columns.map((c) => (
-                      <th
+                      <th scope="col"
                         key={c.name}
                         className="border-b border-slate-200 px-2 py-2 text-left font-medium text-slate-700"
                       >

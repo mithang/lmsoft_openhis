@@ -313,12 +313,13 @@ export function OrganizeLookup() {
 
       <div className="mt-3 overflow-x-auto">
         <table className="min-w-full border-collapse text-sm">
+          <caption className="sr-only">Tra cứu cơ sở</caption>
           <thead>
             <tr className="border-b border-slate-200 text-left text-slate-700">
               {['Tên', 'Mã', 'Tên viết tắt', 'Phân loại cơ sở', 'Điện thoại', 'WeChat', 'Fax',
                 'Email', 'Địa chỉ', 'Ghi chú', 'Thứ tự', 'Hiệu lực', 'Thời gian tạo',
                 'Thời gian sửa cuối'].map((h) => (
-                <th key={h} className="px-2 py-2 font-medium">{h}</th>
+                <th scope="col" key={h} className="px-2 py-2 font-medium">{h}</th>
               ))}
             </tr>
           </thead>

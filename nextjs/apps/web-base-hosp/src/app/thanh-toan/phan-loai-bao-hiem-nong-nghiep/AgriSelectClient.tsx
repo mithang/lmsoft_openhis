@@ -113,13 +113,14 @@ export function AgriSelectClient() {
           </p>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
+              <caption className="sr-only">Phân loại hiệu lực cho hạng mục phí</caption>
               <thead>
                 <tr>
-                  <th className={thCls}>Mã phân loại</th>
-                  <th className={thCls}>Tên phân loại</th>
-                  <th className={thCls}>Mã đầu chữ</th>
-                  <th className={thCls}>Ngoại trú/nội trú</th>
-                  <th className={thCls}>Thứ tự</th>
+                  <th scope="col" className={thCls}>Mã phân loại</th>
+                  <th scope="col" className={thCls}>Tên phân loại</th>
+                  <th scope="col" className={thCls}>Mã đầu chữ</th>
+                  <th scope="col" className={thCls}>Ngoại trú/nội trú</th>
+                  <th scope="col" className={thCls}>Thứ tự</th>
                 </tr>
               </thead>
               <tbody>

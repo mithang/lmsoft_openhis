@@ -63,6 +63,7 @@ function Grid({
   error,
   emptyText,
   onRowClick,
+  caption,
 }: {
   columns: CombinationColumn[];
   rows: Row[];
@@ -70,6 +71,7 @@ function Grid({
   error: string;
   emptyText: string;
   onRowClick?: (row: Row) => void;
+  caption: string;
 }) {
   if (error)
     return (
@@ -80,6 +82,7 @@ function Grid({
   return (
     <div className="overflow-x-auto rounded-md border border-slate-200">
       <table className="min-w-full text-left text-sm">
+        <caption className="sr-only">{caption}</caption>
         <thead className="bg-slate-50 text-slate-600">
           <tr>
             {columns.map((c) => (
@@ -273,6 +276,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
           loading={sysLoading}
           error={sysError}
           emptyText="Không có dữ liệu"
+          caption={tab.systemTitle}
           onRowClick={
             tab.ybAction
               ? (row) => {
@@ -394,6 +398,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                 ? 'Không có dữ liệu BHYT'
                 : 'Chọn một dòng hệ thống hoặc bấm Tìm kiếm để tra cứu BHYT'
             }
+            caption={tab.ybTitle ?? tab.systemTitle}
           />
           <p className="text-sm text-slate-600">
             {ybSearched

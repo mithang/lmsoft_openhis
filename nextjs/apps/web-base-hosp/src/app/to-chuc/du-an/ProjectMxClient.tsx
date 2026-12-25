@@ -298,12 +298,13 @@ export function ProjectMxClient() {
               ) : (
                 <div className="mt-2 overflow-x-auto">
                   <table className="w-full text-left text-sm">
+                    <caption className="sr-only">Chi tiết đang hiệu lực</caption>
                     <thead>
                       <tr className="border-b border-slate-200 text-slate-600">
-                        <th className="py-2 pr-3 font-medium">Mã hạng mục/thuốc (xmdm)</th>
-                        <th className="py-2 pr-3 font-medium">Người tạo</th>
-                        <th className="py-2 pr-3 font-medium">Thời gian tạo</th>
-                        <th className="py-2 font-medium">Hành động</th>
+                        <th scope="col" className="py-2 pr-3 font-medium">Mã hạng mục/thuốc (xmdm)</th>
+                        <th scope="col" className="py-2 pr-3 font-medium">Người tạo</th>
+                        <th scope="col" className="py-2 pr-3 font-medium">Thời gian tạo</th>
+                        <th scope="col" className="py-2 font-medium">Hành động</th>
                       </tr>
                     </thead>
                     <tbody>

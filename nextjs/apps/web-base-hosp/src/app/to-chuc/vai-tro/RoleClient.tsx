@@ -562,18 +562,19 @@ export function RoleClient() {
           ) : (
             <div className="mt-4 overflow-x-auto rounded-md border border-slate-200">
               <table className="min-w-full text-left text-sm">
+                <caption className="sr-only">Danh sách vai trò</caption>
                 <thead className="bg-slate-50 text-slate-700">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Tên</th>
-                    <th className="px-3 py-2 font-medium">Mã</th>
-                    <th className="px-3 py-2 font-medium">Ghi chú</th>
-                    <th className="px-3 py-2 font-medium">Hiệu lực</th>
-                    <th className="px-3 py-2 font-medium">Người tạo</th>
-                    <th className="px-3 py-2 font-medium">Thời gian tạo</th>
-                    <th className="px-3 py-2 font-medium">Sửa cuối</th>
-                    <th className="px-3 py-2 font-medium">Thời gian sửa cuối</th>
-                    <th className="px-3 py-2 font-medium">Thứ tự</th>
-                    <th className="px-3 py-2 font-medium">Thao tác</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Tên</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Mã</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Ghi chú</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Hiệu lực</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Người tạo</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Thời gian tạo</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Sửa cuối</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Thời gian sửa cuối</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Thứ tự</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
