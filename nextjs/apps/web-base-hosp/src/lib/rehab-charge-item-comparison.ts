@@ -53,6 +53,15 @@
  * thắng last-wins. Nay entity chỉ nhận đúng một khóa (chuẩn hóa
  * 'entity'), alias trùng gộp về khóa chuẩn, giá trị chuẩn hóa
  * lệch = chặn.
+ *
+ * dot-2550 review vòng 84 slice 2 (A180 Form/A183 lookup/A185
+ * Index): Index gốc chỉ Tạo mới + Sửa, không nút Xóa — trang
+ * Next bỏ deleteAction; DeleteForm vẫn là action gốc nên BFF
+ * validate khóa fail-closed (thiếu/lệch dạng/alias lệch/entity
+ * PK lệch chặn 400 thay vì lọt upstream Key/P ép kiểu). Cả hai
+ * floating selector Form gốc minlength 2 nên lookup BFF bắt
+ * keyword trim >=2 ký tự như UI; lưới Index keyword tự do giữ
+ * nguyên.
  */
 const CODE_FIELDS = [
   {
@@ -145,24 +154,70 @@ export function validateRehabChargeItemComparisonRead(
   return null;
 }
 
-export function validateRehabChargeItemComparisonList(
+/** Keyword alias nhất quán đã trim: null = vắng/rỗng, undefined = lệch. */
+function keywordOf(
   payload: Record<string, unknown>,
-): string | null {
+): string | null | undefined {
   let found: string | null = null;
   for (const keyName of ['keyword', 'key'] as const) {
     for (const key of matchingKeys(payload, keyName)) {
       const value = payload[key];
       if (value === undefined) continue;
-      if (typeof value !== 'string') {
-        return 'Từ khóa tìm kiếm không hợp lệ';
-      }
+      if (typeof value !== 'string') return undefined;
       const trimmed = value.trim();
       payload[key] = trimmed;
       if (trimmed === '') continue;
-      if (found !== null && found !== trimmed) {
-        return 'Từ khóa tìm kiếm không hợp lệ';
-      }
+      if (found !== null && found !== trimmed) return undefined;
       found = trimmed;
+    }
+  }
+  return found;
+}
+
+export function validateRehabChargeItemComparisonList(
+  payload: Record<string, unknown>,
+): string | null {
+  return keywordOf(payload) === undefined
+    ? 'Từ khóa tìm kiếm không hợp lệ'
+    : null;
+}
+
+/** Lookup Form gốc minlength 2: keyword trim phải >=2 ký tự. */
+export function validateRehabChargeItemComparisonLookup(
+  payload: Record<string, unknown>,
+): string | null {
+  const keyword = keywordOf(payload);
+  return keyword === undefined || keyword === null || keyword.length < 2
+    ? 'Từ khóa tìm kiếm không hợp lệ'
+    : null;
+}
+
+/**
+ * DeleteForm gốc (không nút Xóa ở Index): khóa bắt buộc đúng
+ * dạng, alias sfxmdzId/keyValue nhất quán; entity nếu có phải
+ * là record và PK entity (mọi case) khớp khóa xóa.
+ */
+export function validateRehabChargeItemComparisonDelete(
+  payload: Record<string, unknown>,
+): string | null {
+  const key = editKeyOf(payload);
+  if (key === null || key === undefined) {
+    return 'Bản ghi đối chiếu hạng mục phục hồi không hợp lệ';
+  }
+  const entityKeys = matchingKeys(payload, 'entity');
+  if (entityKeys.length > 1) {
+    return 'Bản ghi đối chiếu hạng mục phục hồi không hợp lệ';
+  }
+  if (entityKeys.length === 1) {
+    const entity = payload[entityKeys[0]];
+    if (!isPlainRecord(entity)) {
+      return 'Bản ghi đối chiếu hạng mục phục hồi không hợp lệ';
+    }
+    for (const pkKey of matchingKeys(entity, 'sfxmdzid')) {
+      const value = entity[pkKey];
+      if (typeof value !== 'string' || value.trim() !== key) {
+        return 'Bản ghi đối chiếu hạng mục phục hồi không hợp lệ';
+      }
     }
   }
   return null;
