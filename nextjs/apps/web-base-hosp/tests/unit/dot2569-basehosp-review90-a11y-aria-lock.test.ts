@@ -79,7 +79,7 @@ describe('dot2569 X-21 tabs pattern đủ id/controls/panel/roving/phím', () =>
   it.each([
     [COMMON_LIBRARY, 'common-library-tab-', 'common-library-panel'],
     [COMBINATION, 'combination-tab-', 'combination-panel'],
-    [WARD_BED, 'ward-bed-tab-', 'ward-bed-panel'],
+    [WARD_BED, 'ward-bed-tab-', 'ward-bed-panel-giuong'], // dot-2643: panel riêng từng tab
   ])('%s', (rel, tabPrefix, panelId) => {
     const src = read(rel);
     expect(src.includes(`id={\`${tabPrefix}`) || src.includes(`id="${tabPrefix}`)).toBe(true);

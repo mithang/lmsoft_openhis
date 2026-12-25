@@ -251,7 +251,7 @@ export function WardBedClient() {
           type="button"
           role="tab"
           id="ward-bed-tab-giuong"
-          aria-controls="ward-bed-panel"
+          aria-controls="ward-bed-panel-giuong"
           aria-selected={tab === 'giuong'}
           tabIndex={tab === 'giuong' ? 0 : -1}
           data-testid="tab-giuong"
@@ -266,7 +266,7 @@ export function WardBedClient() {
           type="button"
           role="tab"
           id="ward-bed-tab-cho-xep"
-          aria-controls="ward-bed-panel"
+          aria-controls="ward-bed-panel-cho-xep"
           aria-selected={tab === 'cho-xep'}
           tabIndex={tab === 'cho-xep' ? 0 : -1}
           data-testid="tab-cho-xep"
@@ -280,7 +280,7 @@ export function WardBedClient() {
       </div>
 
       {tab === 'giuong' ? (
-        <div id="ward-bed-panel" role="tabpanel" aria-labelledby="ward-bed-tab-giuong" className="mt-4">
+        <div id="ward-bed-panel-giuong" role="tabpanel" aria-labelledby="ward-bed-tab-giuong" className="mt-4">
           <h2 className="text-lg font-semibold text-slate-900">Giường đang có bệnh nhân — {selectedAreaName}</h2>
           <p className="mt-1 text-sm text-slate-600">
             Chỉ hiện giường đang có bệnh nhân (đếm từ Sett.API API gốc). Các trạng thái
@@ -401,7 +401,7 @@ export function WardBedClient() {
           </div>
         </div>
       ) : (
-        <div id="ward-bed-panel" role="tabpanel" aria-labelledby="ward-bed-tab-cho-xep" className="mt-4">
+        <div id="ward-bed-panel-cho-xep" role="tabpanel" aria-labelledby="ward-bed-tab-cho-xep" className="mt-4">
           <h2 className="text-lg font-semibold text-slate-900">Chờ xếp giường</h2>
           <p data-testid="waiting-empty" className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
             Chưa có dữ liệu — không có điểm cuối yêu cầu giường. Danh sách chờ xếp giường sẽ hiện ở đây

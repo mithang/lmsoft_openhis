@@ -108,6 +108,7 @@ export function OrgsClient() {
                 <button
                   type="button"
                   data-testid="org-detail-btn"
+                  aria-label={`Xem chi tiết cơ sở ${r.name}`}
                   onClick={() => setSelectedIdx((orgs ?? []).indexOf(r))}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                 >

@@ -348,6 +348,7 @@ export function ChargeItemSearch() {
                           href={`/du-lieu-co-ban/danh-muc-thu-phi/${encodeURIComponent(identityText(row.sfxmCode))}`}
                           className="font-medium text-teal-700 hover:underline"
                           data-testid="charge-item-search-detail-link"
+                          aria-label={`Xem chi tiết hạng mục ${identityText(row.sfxmCode)}`}
                         >
                           Xem chi tiết
                         </Link>

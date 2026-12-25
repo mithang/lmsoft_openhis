@@ -169,6 +169,11 @@ describe('dot2572 X-21 target ≥24px + khung cuộn dọc bàn phím', () => {
       for (const { tag, index } of openingTags(f.src)) {
         if (
           tag.includes('overflow-y-auto') &&
+          // dot-2643: listbox popup của combobox APG (A183 dot-2638,
+          // BaseCrudClient lookup) cuộn theo aria-activedescendant từ
+          // ô nhập, không phải khung cuộn độc lập — gắn tabIndex/region
+          // sẽ phá mẫu combobox; loại trừ đúng role=listbox có tên.
+          !(tag.includes('role="listbox"') && tag.includes('aria-label')) &&
           !(tag.includes('tabIndex={0}') && tag.includes('role="region"') && tag.includes('aria-label'))
         ) {
           bad.push(`${f.rel}:${countNewlines(f.src, index)} ${tag.replace(/\s+/g, ' ').slice(0, 140)}`);

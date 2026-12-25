@@ -440,6 +440,7 @@ export function UsersClient() {
               render: (r: UserRow) => (
                 <Link prefetch={false}
                   href={`/to-chuc/nguoi-dung/${encodeURIComponent(r.account ?? '')}`}
+                  aria-label={`Xem chi tiết người dùng ${r.account ?? ''}`}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                 >
                   Xem chi tiết

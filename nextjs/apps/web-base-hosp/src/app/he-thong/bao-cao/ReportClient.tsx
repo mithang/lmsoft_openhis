@@ -326,6 +326,7 @@ export function ReportClient() {
                   type="button"
                   className={btnGhostCls}
                   disabled={saving}
+                  aria-label={`Thêm báo cáo chính dưới ${row.reportName || row.reportCode || row.id}`}
                   onClick={() => void openPanel({ kind: 'main', row })}
                 >
                   Thêm báo cáo chính
@@ -337,6 +338,7 @@ export function ReportClient() {
                     type="button"
                     className={btnGhostCls}
                     disabled={saving}
+                    aria-label={`Thêm chi tiết cho báo cáo ${row.reportName || row.reportCode || row.id}`}
                     onClick={() => void openPanel({ kind: 'detail-add', row })}
                   >
                     Thêm chi tiết
@@ -345,6 +347,7 @@ export function ReportClient() {
                     type="button"
                     className={btnDangerCls}
                     disabled={saving}
+                    aria-label={`Xóa báo cáo chính ${row.reportName || row.reportCode || row.id}`}
                     onClick={() => confirmDelete(row)}
                   >
                     Xóa báo cáo chính
@@ -358,6 +361,7 @@ export function ReportClient() {
                       type="button"
                       className={btnGhostCls}
                       disabled={saving}
+                      aria-label={`Bật báo cáo ${row.reportName || row.reportCode || row.id}`}
                       onClick={() =>
                         void runAction(
                           () => setDetailStatus(browserFetch, row.ismx, '1'),
@@ -372,6 +376,7 @@ export function ReportClient() {
                       type="button"
                       className={btnGhostCls}
                       disabled={saving}
+                      aria-label={`Vô hiệu báo cáo ${row.reportName || row.reportCode || row.id}`}
                       onClick={() =>
                         void runAction(
                           () => setDetailStatus(browserFetch, row.ismx, '0'),
@@ -386,6 +391,7 @@ export function ReportClient() {
                     type="button"
                     className={btnGhostCls}
                     disabled={saving}
+                    aria-label={`Sửa báo cáo ${row.reportName || row.reportCode || row.id}`}
                     onClick={() => void openPanel({ kind: 'detail-update', row })}
                   >
                     Sửa
@@ -394,6 +400,7 @@ export function ReportClient() {
                     type="button"
                     className={btnDangerCls}
                     disabled={saving}
+                    aria-label={`Xóa chi tiết ${row.reportName || row.reportCode || row.id}`}
                     onClick={() => confirmDelete(row)}
                   >
                     Xóa chi tiết
