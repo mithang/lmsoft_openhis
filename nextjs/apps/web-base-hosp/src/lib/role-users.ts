@@ -289,3 +289,73 @@ export async function saveRoleUsers(
   });
   return userList;
 }
+
+const BAD_CALLBACK =
+  'Kết quả chọn người dùng không đúng định dạng, chưa lưu để tránh xóa gán hiện tại. Vui lòng chọn lại.';
+
+/**
+ * dot-2528 (review77 slice1): callbackType=json của
+ * UserSelectorDialog (CheckedUser[]) -> userList gốc
+ * [{First:UserId, Second:OrganizeId}] như userStaffTreeCallback.
+ * Validate fail-closed trước khi ghi (domain xóa hết rồi chèn
+ * lại): không phải mảng (vd csv), phần tử hỏng, UserId/
+ * OrganizeId trắng, OrganizeId khác tổ chức vai trò (domain gốc
+ * kiểm Second == role.OrganizeId), người dùng ngoài cây panel
+ * đã nạp thành công, trùng UserId+cơ sở, vai trò hệ thống '*'
+ * /thiếu tổ chức đều ném lỗi và không tạo userList. Thứ tự theo
+ * cây đã nạp; mảng rỗng hợp lệ = xóa hết (UI hỏi xác nhận).
+ */
+export function roleUserListFromCheckedUsers(
+  checked: unknown,
+  options: RoleUserOption[],
+  roleOrganizeId: string,
+): RoleUserEntry[] {
+  const block = roleUsersBlockReason(roleOrganizeId);
+  if (block) throw new Error(block);
+  const org = roleOrganizeId.trim();
+  if (!Array.isArray(checked)) throw new Error(BAD_CALLBACK);
+  const known = new Map(options.map((o) => [`${o.orgId}\u0000${o.userId}`, o]));
+  const picked = new Set<string>();
+  for (const item of checked) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new Error(BAD_CALLBACK);
+    }
+    const r = item as Record<string, unknown>;
+    const userId = identityText(r.userId);
+    const orgId = identityText(r.orgId);
+    if (!userId || !orgId) throw new Error(BAD_CALLBACK);
+    if (orgId !== org) {
+      throw new Error(
+        'Người dùng và vai trò không tương ứng cơ sở, chưa lưu. Vui lòng chọn lại người dùng của cơ sở hiện tại.',
+      );
+    }
+    const key = `${orgId}\u0000${userId}`;
+    if (!known.has(key) || picked.has(key)) throw new Error(BAD_CALLBACK);
+    picked.add(key);
+  }
+  return options
+    .filter((o) => picked.has(`${o.orgId}\u0000${o.userId}`))
+    .map((o) => ({ First: o.userId, Second: o.orgId }));
+}
+
+/**
+ * Lưu từ callback dialog: validate xong mới POST đúng payload
+ * gốc {roleId, userList}; lỗi validate = 0 POST. Trả userList
+ * đã gửi để UI đối chiếu.
+ */
+export async function saveRoleUsersFromCheckedUsers(
+  fetchFn: RoleUsersFetch,
+  roleId: string,
+  roleOrganizeId: string,
+  options: RoleUserOption[],
+  checked: unknown,
+): Promise<RoleUserEntry[]> {
+  const id = requireRoleId(roleId);
+  const userList = roleUserListFromCheckedUsers(checked, options, roleOrganizeId);
+  await bffData(fetchFn, '/api/base', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ action: 'Role_SubmitRoleUser', roleId: id, userList }),
+  });
+  return userList;
+}
