@@ -162,6 +162,7 @@ import {
 import { validateReportManagementWrite } from './report-management-submit';
 import { validateConsultWrite } from './consult-submit';
 import { validateAuthOrganizeWrite } from './auth-organize-submit';
+import { validateSysChargeItemAuditWrite } from './sys-charge-item-audit-submit';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -1875,6 +1876,29 @@ async function dispatch(
                   : null;
     if (commonLibraryValidator) {
       const invalid = commonLibraryValidator(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2574 (review92 slice2 X-22/X-23): UpdateZt/SaveYbblValue
+    // mới có validator dot-2468 đọc đúng case — alias EntityList=[]
+    // đặt trước entityList hợp lệ qua BFF rồi API ExtraToken lấy
+    // token rỗng đầu tiên xóa sạch Sh_Ybfyxzbl, XMBM/xmbm +
+    // sfxmId/keyValue lệch mơ hồ đích ghi, dòng kèm Id/audit/
+    // identity client khai lọt (service không ghi đè Id/
+    // LastModifierCode/LastModifyTime). Ép allowlist param gốc +
+    // alias khớp fail-closed TRƯỚC validator dot-2468 phía dưới
+    // (lib sys-charge-item-audit-submit; nối dispatch là thật
+    // cần, không nối thì validator không caller).
+    if (
+      action === 'SysChargeItem_UpdateZt' ||
+      action === 'SysChargeItem_SaveYbblValue'
+    ) {
+      const invalid = validateSysChargeItemAuditWrite(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
