@@ -173,6 +173,7 @@ import { validateSysChargeItemAuditWrite } from './sys-charge-item-audit-submit'
 import { validateSysGlobalConfigAuditWrite } from './sys-global-config-audit-submit';
 import { validateWardAuditWrite } from './ward-audit-submit';
 import { validatePharmacyWindowAuditWrite } from './pharmacy-window-audit-submit';
+import { validateDutyAuditWrite } from './duty-audit-submit';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -1325,6 +1326,25 @@ async function dispatch(
     // Tên/Mã nhưng API không Require — gọi thẳng /api/base tạo
     // Sys_Duty Tên/Mã null, sửa explicit rỗng xóa Tên/Mã cũ, zt
     // lạ thành 0 lặng lẽ. Ép required + px/zt/khóa phía server.
+    // dot-2613 (review105 slice2, X-22/X-23): validator dot-2446
+    // chưa cắt audit/identity/entity/top-level thừa, chưa gộp
+    // alias lệch, entity.Id khi tạo lọt, sửa chỉ audit ghi chạm
+    // audit giả — allowlist form gốc + alias khớp fail-closed
+    // TRƯỚC validator dot-2446 phía dưới (lib duty-audit-submit;
+    // nối dispatch là thật cần, không nối thì validator không
+    // caller; union khi merge: 1 import sau
+    // pharmacy-window-audit-submit + khối if này ngay trước khối
+    // Duty_SubmitForm validator cũ).
+    if (action === 'Duty_SubmitForm') {
+      const invalid = validateDutyAuditWrite(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'Duty_SubmitForm') {
       const invalid = validateDutySubmit(payload);
       if (invalid) {
