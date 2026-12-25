@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
-import { clampedPagedPage } from '@/lib/pagination';
+import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2709 X-36
 
 /**
  * Dòng user thật qua BFF GET /api/nguoi-dung (BaseAPI POST api/sysuser/GetSysUserPage,
@@ -281,23 +281,23 @@ export function UsersClient() {
     return found ? `${found.name} (${found.code})` : dept;
   }, [dept, deptOptions]);
 
-  if (loadError) {
-    return (
-      <div data-testid="nguoi-dung-error">
-        <ErrorState title="Không tải được danh sách người dùng" description={loadError} onRetry={() => void load()} />
-        <p className="mt-2 text-sm text-slate-600">
-          Nguồn: danh sách người dùng từ hệ thống gốc.
-        </p>
-      </div>
-    );
-  }
-  if (rows === null) {
-    return (
-      <div data-testid="nguoi-dung-loading">
-        <LoadingState label="Đang tải danh sách người dùng…" />
-      </div>
-    );
-  }
+  // dot-2709 (review130 X-36): nhãn đếm aria-live bền vững 3
+  // trạng thái phía trên branch loading/lỗi/bảng (trước đây chỉ
+  // ở branch thành công, early-return làm aria-live unmount);
+  // thành công giữ nguyên văn nhãn chi tiết + hậu tố lọc, lỗi/
+  // loading không dùng total cũ còn sót. Form giữ hiện để không
+  // mất ngữ cảnh lọc (seq-guard chống phản hồi cũ).
+  const countLabel =
+    rows !== null && !loadError
+      ? `Tổng số: ${rows.length} / ${total} người dùng${appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}${deptLabel ? ` — khoa ${deptLabel}` : ''}`
+      : pagedCountStateLabel({
+          loading: rows === null && !loadError,
+          error: loadError ?? '',
+          total: null,
+          unit: 'người dùng',
+          page,
+          totalPages: null,
+        });
 
   return (
     <div>
@@ -391,12 +391,21 @@ export function UsersClient() {
         </label>
       </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count" aria-live="polite">
-        Tổng số: {rows.length} / {total} người dùng
-        {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
-        {deptLabel ? ` — khoa ${deptLabel}` : ''}
-      </p>
+      <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count" aria-live="polite">{countLabel}</p>
 
+      {loadError ? (
+        <div data-testid="nguoi-dung-error">
+          <ErrorState title="Không tải được danh sách người dùng" description={loadError} onRetry={() => void load()} />
+          <p className="mt-2 text-sm text-slate-600">
+            Nguồn: danh sách người dùng từ hệ thống gốc.
+          </p>
+        </div>
+      ) : rows === null ? (
+        <div data-testid="nguoi-dung-loading">
+          <LoadingState label="Đang tải danh sách người dùng…" />
+        </div>
+      ) : (
+        <>
       <div data-testid="nguoi-dung-table">
         <AppTable
           caption="Danh sách người dùng"
@@ -495,6 +504,8 @@ export function UsersClient() {
       <p className="mt-4 text-sm text-slate-600">
         Nguồn: danh sách người dùng từ hệ thống gốc. Tổ chức hiển thị mã rút gọn khi tên tổ chức trống trong dữ liệu gốc.
       </p>
+        </>
+      )}
     </div>
   );
 }

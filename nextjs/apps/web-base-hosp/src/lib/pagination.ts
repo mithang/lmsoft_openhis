@@ -97,6 +97,8 @@ export function pagedCountLabel(
  * trang cuối thật (totalPages=0 của EmptyPaged gốc hiện 1/1,
  * không "trang 2/1"/"trang 1/0"), page hỏng/lẻ fail-closed.
  * Mẫu DataTables processing/zeroRecords + status text GOV.UK/NHS.
+ * dot-2709 (review130 X-36): showPage:false cho lưới không phân
+ * trang (StaffClient) — cùng 3 trạng thái, không bịa đoạn trang.
  */
 export function pagedCountStateLabel(state: {
   loading: boolean;
@@ -107,15 +109,24 @@ export function pagedCountStateLabel(state: {
   totalPages: number | null;
   separator?: string;
   pageWord?: string;
+  /** dot-2709: lưới không phân trang (Staff) bỏ đoạn trang. */
+  showPage?: boolean;
 }): string {
   const { loading, error, total, unit, page, totalPages } = state;
+  const showPage = state.showPage ?? true;
   const separator = state.separator ?? ' — ';
   const pageWord = state.pageWord ?? 'trang';
   const safePage = Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1;
   if (loading)
-    return `Đang tải — chưa xác định tổng số ${unit} — ${pageWord} ${safePage}/—`;
+    return showPage
+      ? `Đang tải — chưa xác định tổng số ${unit} — ${pageWord} ${safePage}/—`
+      : `Đang tải — chưa xác định tổng số ${unit}`;
   if (error.trim())
-    return `Không tải được dữ liệu — chưa xác định tổng số ${unit} — ${pageWord} ${safePage}/—`;
+    return showPage
+      ? `Không tải được dữ liệu — chưa xác định tổng số ${unit} — ${pageWord} ${safePage}/—`
+      : `Không tải được dữ liệu — chưa xác định tổng số ${unit}`;
+  if (!showPage)
+    return isCount(total) ? `Tổng ${total} ${unit}` : `Chưa xác định tổng số ${unit}`;
   if (!isCount(total) || totalPages === null || !isCount(totalPages))
     return pagedCountLabel(total, unit, safePage, null, separator, pageWord);
   const safeTotalPages = Math.max(1, totalPages);

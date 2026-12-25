@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2709 X-36
 
 /**
  * Bảng nhân viên chỉ-đọc qua BFF (API.Manage HisDoctorQuery,
@@ -140,23 +141,22 @@ export function StaffClient() {
     void load();
   }, [load]);
 
-  if (loadError) {
-    return (
-      <div data-testid="nhan-vien-error">
-        <ErrorState title="Không tải được danh sách nhân viên" description={loadError} onRetry={() => void load()} />
-        <p className="mt-2 text-sm text-slate-600">
-          Nguồn: danh sách nhân viên từ hệ thống gốc.
-        </p>
-      </div>
-    );
-  }
-  if (rows === null) {
-    return (
-      <div data-testid="nhan-vien-loading">
-        <LoadingState label="Đang tải danh sách nhân viên…" />
-      </div>
-    );
-  }
+  // dot-2709 (review130 X-36): nhãn đếm aria-live bền vững 3
+  // trạng thái phía trên branch loading/lỗi/bảng; thành công giữ
+  // nguyên văn nhãn dòng chức vụ/người + hậu tố từ khóa. Lưới
+  // không phân trang nên showPage:false, không bịa đoạn trang.
+  const countLabel =
+    rows !== null && !loadError
+      ? `Tổng số: ${total} / ${upstreamTotal} dòng chức vụ · ${distinctPeople} người${appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}`
+      : pagedCountStateLabel({
+          loading: rows === null && !loadError,
+          error: loadError ?? '',
+          total: null,
+          unit: 'dòng chức vụ',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        });
 
   return (
     <div>
@@ -188,11 +188,20 @@ export function StaffClient() {
         </button>
       </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="nhan-vien-count" aria-live="polite">
-        Tổng số: {total} / {upstreamTotal} dòng chức vụ · {distinctPeople} người
-        {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
-      </p>
+      <p className="mb-2 text-sm text-slate-600" data-testid="nhan-vien-count" aria-live="polite">{countLabel}</p>
 
+      {loadError ? (
+        <div data-testid="nhan-vien-error">
+          <ErrorState title="Không tải được danh sách nhân viên" description={loadError} onRetry={() => void load()} />
+          <p className="mt-2 text-sm text-slate-600">
+            Nguồn: danh sách nhân viên từ hệ thống gốc.
+          </p>
+        </div>
+      ) : rows === null ? (
+        <div data-testid="nhan-vien-loading">
+          <LoadingState label="Đang tải danh sách nhân viên…" />
+        </div>
+      ) : (
       <div data-testid="nhan-vien-table">
         <AppTable
           caption="Danh sách nhân viên theo chức vụ"
@@ -215,6 +224,7 @@ export function StaffClient() {
           }
         />
       </div>
+      )}
     </div>
   );
 }
