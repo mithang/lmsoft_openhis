@@ -166,7 +166,7 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     }
   });
 
-  it('X-21: 68 page/ma trận/title, th scope 122/122, bảng có tên 26/26, form aria-invalid 12/40 còn 28 triage', () => {
+  it('X-21: 68 page/ma trận/title, th scope 122/122, bảng có tên 26/26, form aria-invalid 17/40 triage 28/28 còn 23 phân loại', () => {
     const pages = walk(join(appRoot, 'src/app'), /^page\.tsx$/);
     expect(pages).toHaveLength(68);
     expect(
@@ -211,14 +211,14 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     const withAriaInvalid = formFiles.filter(([, t]) =>
       t.includes('aria-invalid'),
     );
-    expect(withAriaInvalid).toHaveLength(12);
+    expect(withAriaInvalid).toHaveLength(17);
     const remaining = formFiles
       .filter(([, t]) => !t.includes('aria-invalid'))
       .map(([p]) => p);
-    expect(remaining).toHaveLength(28);
+    expect(remaining).toHaveLength(23);
     for (const p of remaining) expect(doc).toContain(p);
     // Live toàn trang ghi chưa đo, không khai tử số từ shots cũ.
-    for (const needle of ['12/40', '136 lượt', 'chưa đo trong repo']) {
+    for (const needle of ['17/40', 'triage 28/28', '136 lượt', 'chưa đo trong repo']) {
       expect(doc).toContain(needle);
     }
   });

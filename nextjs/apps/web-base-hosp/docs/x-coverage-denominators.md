@@ -52,7 +52,7 @@ cả lock test, không chỉ docs.
 | Mục | Mẫu số con | Đã phủ (khóa tĩnh) | Còn lại đo được |
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 138/184 | 46 view chưa nêu: 24 actionable + 22 chỉ phân loại |
-| X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 122/122; bảng có tên 26/26; file form có `aria-invalid` 12/40 | 28 file form chưa `aria-invalid` (cần triage); live 68 page × 2 viewport = 136 lượt chưa đo trong repo; Shell aside (parent) |
+| X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 122/122; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn) | live 68 page × 2 viewport = 136 lượt chưa đo trong repo; Shell aside (parent) |
 | X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 36/100, trong đó SubmitForm 9/48 | 64 action chưa bằng chứng strict (39 SubmitForm + 3 DeleteForm + 22 khác); rule từng field/FK live chưa đo hết |
 | X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 36/100; cột audit đủ 4: 37/68 page, một phần 6/68, không cột trực tiếp 25/68; `auditShape` 39 schema | 64 action như X-22; 31 page chưa đủ 4 cột cần đối chiếu lưới gốc; ghi live đảo ngược từng entity chưa đo trong repo |
 
@@ -156,43 +156,45 @@ page; `th` có `scope` 122/122; bảng có tên (caption hoặc
 aria-label/aria-labelledby) 26/26; 13 lock test `*a11y*.test.ts`.
 
 Mẫu số form riêng: 40 file tsx chứa `<input`/`<select`/
-`<textarea`; trong đó 12/40 file có `aria-invalid` (lỗi inline
+`<textarea`; trong đó 17/40 file có `aria-invalid` (lỗi inline
 kiểu GOV.UK/NHS đã khóa ở BaseCrudClient/BaseDot160Tools/
-LoginForm/NoticeSendForm và các form riêng dot-2617/2620/2623).
-Còn **28 file** chưa có `aria-invalid` — đây là hàng đợi
-triage, không phải 28 defect: file chỉ tìm kiếm/lọc/chọn
-(lookup/search) có thể không cần lỗi inline, file có form
-lưu/gửi bắt buộc thì cần mẫu failField + focus ô sai đầu tiên
-như dot-2623 (residual đã ghi: ReportClient/ProjectMxClient…):
+LoginForm/NoticeSendForm, các form riêng dot-2617/2620/2623 và
+dot-2628 review110). Triage 28/28 file còn lại của review109
+đã đóng ở dot-2628: 5 file form lưu/gửi/xác nhận thật có
+validate gắn ô được sửa mẫu failField + focus ô sai đầu tiên —
+`src/app/he-thong/bao-cao/ReportClient.tsx` (Tổ chức/Tên báo
+cáo/Thứ tự/Tên chi tiết), `src/app/he-thong/tu-van/ConsultClient.tsx`
+(Số phòng khám zssl 1..200), `src/app/du-lieu-co-ban/thuoc/MedicineBhytClient.tsx`
+(từ khóa BHYT nông thôn mới bắt buộc), `src/app/to-chuc/nguoi-dung/UserSelectorDialog.tsx`
+và `src/app/to-chuc/nguoi-dung/UserSelectorTree.tsx` (xác nhận
+chọn quá một người dùng ở chế độ single gắn checkbox đã tick).
+23 file còn lại phân loại chỉ tìm kiếm/lọc/chọn, không có
+validate gắn ô nên không gắn `aria-invalid` giả (lỗi tải/ghi
+vẫn banner role="alert"; khóa phân loại ở lock test dot-2628):
 
-- `src/app/du-lieu-co-ban/thuoc/MedicineBhytClient.tsx`
-- `src/app/he-thong/bao-cao/ReportClient.tsx`
-- `src/app/he-thong/tu-van/ConsultClient.tsx`
-- `src/app/page.tsx`
-- `src/app/san-pham/don-vi-san-pham/ProductUnitSelectClient.tsx`
-- `src/app/thanh-toan/khu-phong/WardHeadSelectClient.tsx`
-- `src/app/thanh-toan/phan-loai-bao-hiem-nong-nghiep/AgriSelectClient.tsx`
-- `src/app/to-chuc/OrganizeLookup.tsx`
-- `src/app/to-chuc/du-an/ProjectMxClient.tsx`
-- `src/app/to-chuc/nguoi-dung/UserRelationsClient.tsx`
-- `src/app/to-chuc/nguoi-dung/UserSelectorDialog.tsx`
-- `src/app/to-chuc/nguoi-dung/UserSelectorTree.tsx`
-- `src/app/to-chuc/nguoi-dung/UsersClient.tsx`
-- `src/app/to-chuc/nhan-vien/StaffClient.tsx`
-- `src/app/to-chuc/nhan-vien/StaffRelationsClient.tsx`
-- `src/app/to-chuc/to-hop/CombinationClient.tsx`
-- `src/app/to-chuc/vai-tro/PermissionTree.tsx`
-- `src/components/CatalogClient.tsx`
-- `src/components/ChargeItemSearch.tsx`
-- `src/components/DiagnoseLookup.tsx`
-- `src/components/ItemsDataByType.tsx`
-- `src/components/MaterialSearch.tsx`
-- `src/components/MedicineSearch.tsx`
-- `src/components/OrgsClient.tsx`
-- `src/components/SupplierSearch.tsx`
-- `src/components/SysDictionary.tsx`
-- `src/components/SystemAppsClient.tsx`
-- `src/components/WardBedClient.tsx`
+- `src/app/page.tsx` — ô tìm kiếm q (GET) trang chủ.
+- `src/app/san-pham/don-vi-san-pham/ProductUnitSelectClient.tsx` — tìm + danh sách chọn chỉ đọc.
+- `src/app/thanh-toan/khu-phong/WardHeadSelectClient.tsx` — tìm + danh sách chọn chỉ đọc.
+- `src/app/thanh-toan/phan-loai-bao-hiem-nong-nghiep/AgriSelectClient.tsx` — tìm + danh sách chọn chỉ đọc.
+- `src/app/to-chuc/OrganizeLookup.tsx` — tra cứu lưới + chọn cây cơ sở.
+- `src/app/to-chuc/du-an/ProjectMxClient.tsx` — select dự án + lọc ứng viên; ghi bằng nút dòng + confirm, không ô nhập validate.
+- `src/app/to-chuc/nguoi-dung/UserRelationsClient.tsx` — checkbox quan hệ lưu được cả rỗng; từ khóa/select chỉ điều hướng chọn người dùng.
+- `src/app/to-chuc/nguoi-dung/UsersClient.tsx` — tìm + lọc khoa/cỡ trang.
+- `src/app/to-chuc/nhan-vien/StaffClient.tsx` — tìm nhân viên.
+- `src/app/to-chuc/nhan-vien/StaffRelationsClient.tsx` — checkbox quan hệ lưu được cả rỗng; select/từ khóa chỉ điều hướng.
+- `src/app/to-chuc/to-hop/CombinationClient.tsx` — tra cứu đối mã (radio/select/từ khóa), không ghi.
+- `src/app/to-chuc/vai-tro/PermissionTree.tsx` — checkbox cây quyền; form cha RoleClient đã failField Tên/Thứ tự, quyền rỗng hợp lệ.
+- `src/components/CatalogClient.tsx` — lọc tìm kiếm phía client.
+- `src/components/ChargeItemSearch.tsx` — tìm + lọc nhóm thu phí.
+- `src/components/DiagnoseLookup.tsx` — tìm chẩn đoán.
+- `src/components/ItemsDataByType.tsx` — lọc loại từ điển; form CRUD ở BaseCrudClient đã có aria-invalid.
+- `src/components/MaterialSearch.tsx` — tìm vật tư.
+- `src/components/MedicineSearch.tsx` — tìm + lọc dạng bào chế.
+- `src/components/OrgsClient.tsx` — lọc cơ sở phía client.
+- `src/components/SupplierSearch.tsx` — tìm nhà cung cấp.
+- `src/components/SysDictionary.tsx` — tìm mục từ điển.
+- `src/components/SystemAppsClient.tsx` — lọc ứng dụng phía client.
+- `src/components/WardBedClient.tsx` — select khu lọc sơ đồ giường.
 
 Chưa đo được trong repo: live desktop+mobile toàn trang là
 68 page × 2 viewport = **136 lượt** kiểm (overflow/console/
@@ -201,8 +203,7 @@ làm tử số vì không đối chiếu được từng page/viewport tại
 base; screen-reader thật và Shell aside region (parent, worker
 không đụng `Shell.tsx`) cũng chưa có tử số trong repo.
 
-Tiêu chí promote X-21: 28/28 file trên được triage có ghi
-chép (sửa form-error hoặc phân loại chỉ-tìm-kiếm kèm lý do) +
+Tiêu chí promote X-21: triage 28/28 đã đóng dot-2628 +
 lock test; Shell aside region do parent đóng; web-checker
 phủ live 136/136 lượt desktop+mobile sau login với 0 defect
 mở (overflow/console/ảnh vỡ/title) + kiểm bàn phím/screen-
@@ -288,9 +289,8 @@ X-23 giữ PARTIAL.
 - X-02 slice views-fields: 24 view actionable theo họ
   GzybBaseInfo (2), CommonLibrary (6), Consult (3), Home/Login
   (6), ModuleButton Details (1), Rehab* (6).
-- X-21 slice a11y: triage 28 file form chưa `aria-invalid`,
-  ưu tiên form lưu/gửi thật (ReportClient, ProjectMxClient,
-  ConsultClient, MedicineBhytClient, quan hệ User/Staff…);
+- X-21 slice a11y: triage 28 file đã đóng dot-2628 (5 sửa
+  failField + 23 phân loại chỉ tìm kiếm/lọc/chọn, 17/40);
   Shell aside thuộc parent; live 136 lượt thuộc web-checker.
 - X-22/X-23 slice validation-audit: 39 SubmitForm chưa strict
   theo từng họ (như các vòng trước), kèm 3 DeleteForm và 22

@@ -235,7 +235,15 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
     const payload = selectorSubmitPayload(nodes, checked, { single, callbackType });
     if (!payload.ok) {
       // Đúng gốc: cảnh báo và modal ở lại để chọn lại.
+      // dot-2628 (review110 X-21): lỗi chọn quá số lượng gắn vào
+      // các checkbox đã tick (aria-invalid/aria-describedby) +
+      // focus checkbox đã tick đầu tiên, mẫu dot-2614.
       setConfirmError(payload.error);
+      requestAnimationFrame(() =>
+        dialogRef.current
+          ?.querySelector<HTMLInputElement>('input[data-user-selector-check]:checked')
+          ?.focus(),
+      );
       return;
     }
     onConfirm(payload.value);
@@ -315,8 +323,11 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                       <label className="flex min-h-[36px] items-center gap-2">
                         <input
                           type="checkbox"
+                          data-user-selector-check=""
                           checked={checked.has(key)}
                           onChange={() => toggle(node)}
+                          aria-invalid={confirmError && checked.has(key) ? true : undefined}
+                          aria-describedby={confirmError && checked.has(key) ? 'user-selector-confirm-error' : undefined}
                           className="h-6 w-6 shrink-0"
                         />
                         <span>
@@ -337,7 +348,11 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
         </div>
         <div className="border-t border-slate-200 px-5 py-3">
           {confirmError || externalError ? (
-            <p className="mb-2 text-sm text-red-700" role="alert">
+            <p
+              id={confirmError ? 'user-selector-confirm-error' : undefined}
+              className="mb-2 text-sm text-red-700"
+              role="alert"
+            >
               {confirmError || externalError}
             </p>
           ) : null}

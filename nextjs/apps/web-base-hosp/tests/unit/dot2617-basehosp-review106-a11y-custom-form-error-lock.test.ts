@@ -88,7 +88,8 @@ describe('dot-2617 X-21 form riêng: lỗi từng ô + focus', () => {
 
   it('Consult Số phòng khám + NoticeSendForm: required/aria-required/describedby hint', () => {
     expect(consult).toContain('aria-required="true"');
-    expect(consult).toContain('aria-describedby="consult-zssl-hint"');
+    // dot-2628: describedby gồm hint + lỗi inline khi zssl sai.
+    expect(consult).toContain("'consult-zssl-hint consult-zssl-error' : 'consult-zssl-hint'");
     expect(consult).toContain('id="consult-zssl-hint"');
     expect(count(notice, 'aria-required="true"')).toBe(2);
     expect(count(notice, 'required')).toBeGreaterThanOrEqual(2);
