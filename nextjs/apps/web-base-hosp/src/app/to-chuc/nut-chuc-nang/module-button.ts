@@ -16,6 +16,11 @@
  *   ModuleButton/UpdateAuthOrganizeList {keyValue, orgList=Id tổ chức
  *   đã tích} — rỗng = xóa hết ủy quyền như domain gốc; Ủy quyền tất
  *   cả/Hủy tất cả có xác nhận như modalConfirm gốc.
+ * dot-2586 review96 slice2 (A403 ModuleButton/Form): px entity
+ * int? + validator form nguyên không âm nhưng row px thập phân/
+ * âm/quá int32 từng qua lưới/form rồi lưu nguyên trạng chắc
+ * chắn bị chặn, validate nhận px quá int32 gửi entity hỏng
+ * deserialize; nay parser + validator cùng ép 0..int32.
  * HOSP.API BaseController.Sys ModuleButton_* + Organize_GetAuthOrganizeList
  * (authType=modulebutton -> ItemType 2) và allowlist BFF đã có sẵn,
  * không sửa backend. Ghi chỉ khi người dùng bấm trên form.
@@ -151,7 +156,16 @@ function buttonRowFromRecord(r: Record<string, unknown>, moduleId: string): Butt
   if (zt !== '' && zt !== '0' && zt !== '1') throw new Error(MALFORMED);
   let px: number | null = null;
   if (r.px !== null && r.px !== undefined) {
-    if (typeof r.px !== 'number' || !Number.isFinite(r.px)) throw new Error(MALFORMED);
+    // dot-2586: px gốc int? và form chỉ nhận nguyên không âm;
+    // thập phân/âm/quá int32 là dòng hỏng, không hiện rồi kẹt lưu.
+    if (
+      typeof r.px !== 'number' ||
+      !Number.isInteger(r.px) ||
+      r.px < 0 ||
+      r.px > 2147483647
+    ) {
+      throw new Error(MALFORMED);
+    }
     px = r.px;
   }
   return {
@@ -253,7 +267,9 @@ export function validateButtonForm(values: ButtonFormValues): string | null {
   if (!values.name.trim()) return 'Vui lòng nhập tên nút chức năng';
   if (!values.code.trim()) return 'Vui lòng nhập mã nút chức năng';
   const px = values.px.trim();
-  if (px && !/^\d+$/.test(px)) return 'Thứ tự phải là số nguyên không âm';
+  if (px && (!/^\d+$/.test(px) || Number(px) > 2147483647)) {
+    return 'Thứ tự phải là số nguyên không âm';
+  }
   return null;
 }
 

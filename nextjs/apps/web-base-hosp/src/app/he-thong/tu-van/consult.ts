@@ -15,6 +15,11 @@
  * - NormalForm (ksCode): InitConsultInfo {ksCode} nạp orgName/ksmc
  *   (disabled, orgId/ksCode ẩn), nhập zssl bắt buộc; submit
  *   CreateNormalConsult {ksCode, zssl}, xong reload lưới phòng khám.
+ * dot-2586 review96 slice2 (A373 Consult/Form kế thừa — gốc
+ * không có Form.cshtml, form thật ExpertForm/NormalForm): trùng
+ * gh khác tên từng giữ tên đầu lặng lẽ (tick tạo phòng cho người
+ * hiển thị sai tên), InitConsultInfo ksCode rỗng từng tự điền
+ * khoa đang mở che dữ liệu lẫn; nay cả hai ném MALFORMED.
  * HOSP.API BaseController Consult_* + allowlist BFF /api/base đã có từ
  * trước (CreateExpert rỗng -> Fail "Vui lòng chọn chuyên gia.",
  * CreateNormal zssl ngoài 0..200 -> Fail); file này là logic thuần +
@@ -180,7 +185,7 @@ function checkstateCount(v: unknown): number | null {
 export function expertsFromRows(data: unknown): ConsultExpert[] {
   if (!Array.isArray(data)) throw new Error(MALFORMED);
   const out: ConsultExpert[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, string>();
   for (const row of data) {
     const r = rowRecord(row);
     const gh = identityText(r.id);
@@ -191,8 +196,14 @@ export function expertsFromRows(data: unknown): ConsultExpert[] {
     if (r.value !== undefined && r.value !== null && identityText(r.value) !== gh) {
       throw new Error(MALFORMED);
     }
-    if (seen.has(gh)) continue;
-    seen.add(gh);
+    const prevName = seen.get(gh);
+    if (prevName !== undefined) {
+      // dot-2586: trùng gh (checkstate>1) chỉ hợp lệ khi cùng tên;
+      // khác tên là lẫn người, giữ tên đầu sẽ tạo phòng sai người.
+      if (prevName !== name) throw new Error(MALFORMED);
+      continue;
+    }
+    seen.set(gh, name);
     out.push({ gh, name });
   }
   return out;
@@ -214,8 +225,10 @@ export function initInfoFromRow(data: unknown, expectedKsCode: string): ConsultI
   if (!orgId || orgName === null || ksCode === null || ksmc === null) {
     throw new Error(MALFORMED);
   }
-  if (ksCode && ksCode !== expectedKsCode.trim()) throw new Error(MALFORMED);
-  return { orgId, orgName, ksCode: ksCode || expectedKsCode.trim(), ksmc };
+  // dot-2586: gốc InitConsultInfo luôn echo ksCode đã hỏi; rỗng/
+  // lệch là dữ liệu lẫn, không tự điền khoa đang mở để che.
+  if (!ksCode || ksCode !== expectedKsCode.trim()) throw new Error(MALFORMED);
+  return { orgId, orgName, ksCode, ksmc };
 }
 
 /**
