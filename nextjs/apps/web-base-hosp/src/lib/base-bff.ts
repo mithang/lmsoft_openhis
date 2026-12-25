@@ -175,6 +175,7 @@ import { validateWardAuditWrite } from './ward-audit-submit';
 import { validatePharmacyWindowAuditWrite } from './pharmacy-window-audit-submit';
 import { validateDutyAuditWrite } from './duty-audit-submit';
 import { validateProductUnitAuditWrite } from './product-unit-audit-submit';
+import { validateProductTypeAuditWrite } from './product-type-audit-submit';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -1382,6 +1383,25 @@ async function dispatch(
     }
     if (action === 'ProductUnit_SubmitForm') {
       const invalid = validateProductUnitSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2619 (review107 slice2, X-22/X-23): validator dot-2448
+    // chưa cắt audit/identity/entity/top-level thừa, chưa gộp
+    // alias lệch, entity.Id khi tạo lọt, sửa chỉ audit ghi chạm
+    // audit giả — allowlist form gốc + alias khớp fail-closed
+    // TRƯỚC validator dot-2448 phía dưới (lib
+    // product-type-audit-submit; nối dispatch là thật cần, không
+    // nối thì validator không caller; union khi merge: 1 import
+    // sau product-unit-audit-submit + khối if này ngay trước khối
+    // ProductType_SubmitForm validator cũ).
+    if (action === 'ProductType_SubmitForm') {
+      const invalid = validateProductTypeAuditWrite(payload);
       if (invalid) {
         return applySessionCookie(
           req,
