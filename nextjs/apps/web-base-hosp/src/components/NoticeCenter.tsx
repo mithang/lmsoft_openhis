@@ -121,7 +121,7 @@ export function NoticeCenter() {
 
           <h2 className="mt-6 text-lg font-semibold text-slate-900">Hộp tin</h2>
           {res?.inboxTruncated ? (
-            <p className="mt-2 text-sm text-amber-800" data-testid="thong-bao-inbox-truncated">
+            <p className="mt-2 text-sm text-amber-800" data-testid="thong-bao-inbox-truncated" aria-live="polite">
               Hộp tin có {res.inboxCount} thông báo, chỉ hiển thị {inbox.length} dòng đầu theo
               thứ tự hệ thống trả về.
             </p>

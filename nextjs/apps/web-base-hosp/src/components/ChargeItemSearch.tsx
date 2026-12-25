@@ -364,7 +364,7 @@ export function ChargeItemSearch() {
               <p className="text-sm text-slate-600" data-testid="charge-item-search-count" aria-live="polite">
                 Tổng {total} hạng mục — trang {page}/{totalPages}
               </p>
-              <div className="flex items-center gap-2">
+              <nav aria-label="Phân trang hạng mục thu phí" className="flex items-center gap-2">
                 <AppButton type="button" disabled={loading || page <= 1} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
@@ -375,7 +375,7 @@ export function ChargeItemSearch() {
                 >
                   Trang sau
                 </AppButton>
-              </div>
+              </nav>
             </div>
           </section>
         )}

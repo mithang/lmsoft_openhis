@@ -430,7 +430,7 @@ export function ApplicationOrganizeAuth() {
         </p>
       ) : null}
       {appsTotal > apps.length ? (
-        <p className="mt-2 text-sm text-amber-800">
+        <p className="mt-2 text-sm text-amber-800" aria-live="polite">
           Danh sách ứng dụng đang hiện {apps.length}/{appsTotal} mục đầu; ứng dụng ngoài danh sách
           này chưa chọn được tại đây.
         </p>

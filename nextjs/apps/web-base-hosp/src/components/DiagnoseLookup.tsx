@@ -166,7 +166,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   ]}
                 />
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
+              <nav aria-label="Phân trang kết quả tra cứu chẩn đoán" className="mt-3 flex flex-wrap items-center gap-3">
                 <AppButton
                   type="button"
                   variant="secondary"
@@ -188,7 +188,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                 >
                   Trang sau
                 </AppButton>
-              </div>
+              </nav>
             </>
           )}
         </div>

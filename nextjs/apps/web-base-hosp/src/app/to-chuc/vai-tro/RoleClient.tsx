@@ -693,7 +693,7 @@ export function RoleClient() {
             </div>
           )}
 
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+          <nav aria-label="Phân trang danh sách vai trò" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
             <span aria-live="polite">
               {pagedCountLabel(total, 'vai trò', page, total === null ? null : totalPages, ', ')}
             </span>
@@ -713,7 +713,7 @@ export function RoleClient() {
             >
               Trang sau
             </button>
-          </div>
+          </nav>
 
           {assignRole ? (
             <RoleUsersPanel

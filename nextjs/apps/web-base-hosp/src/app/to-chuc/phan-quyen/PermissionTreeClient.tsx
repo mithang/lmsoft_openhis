@@ -244,7 +244,7 @@ export function PermissionTreeClient() {
         </span>
       ) : null}
       {rolesTotal > roles.length ? (
-        <p className="mt-2 text-sm text-amber-800">
+        <p className="mt-2 text-sm text-amber-800" aria-live="polite">
           Danh sách vai trò đang hiện {roles.length}/{rolesTotal} mục đầu; vai trò ngoài danh sách
           này phân quyền tại trang Vai trò.
         </p>

@@ -221,7 +221,7 @@ export function MaterialSearch() {
               <p className="text-sm text-slate-600" data-testid="material-search-count" aria-live="polite">
                 Tổng {total} vật tư — trang {page}/{totalPages}
               </p>
-              <div className="flex items-center gap-2">
+              <nav aria-label="Phân trang vật tư" className="flex items-center gap-2">
                 <AppButton type="button" disabled={loading || page <= 1} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
@@ -232,7 +232,7 @@ export function MaterialSearch() {
                 >
                   Trang sau
                 </AppButton>
-              </div>
+              </nav>
             </div>
           </section>
         )}

@@ -387,6 +387,9 @@ export function ProjectMxClient() {
                 {keyword.trim() ? ` / ${data.candidates.length}` : ''} ứng viên chưa nằm trong
                 gói nào)
               </h3>
+              <p className="sr-only" aria-live="polite">
+                {filteredCandidates.length} ứng viên chưa nằm trong gói nào
+              </p>
               <input
                 className={`${inputCls} mt-2`}
                 value={keyword}

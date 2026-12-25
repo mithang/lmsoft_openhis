@@ -336,7 +336,7 @@ export function GzybCatalogueClient() {
                 </tbody>
               </table>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+            <nav aria-label="Phân trang danh mục BHYT" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
               <span aria-live="polite">
                 {pagedCountLabel(records, 'bản ghi', page, records === null ? null : totalPages)}
               </span>
@@ -356,7 +356,7 @@ export function GzybCatalogueClient() {
               >
                 Trang sau
               </button>
-            </div>
+            </nav>
           </>
         )}
       </section>

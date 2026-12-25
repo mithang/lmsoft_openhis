@@ -470,7 +470,7 @@ export function UsersClient() {
         />
       </div>
 
-      <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="nguoi-dung-pagination">
+      <nav aria-label="Phân trang danh sách người dùng" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="nguoi-dung-pagination">
         <span aria-live="polite">Trang {page} / {totalPages} — tổng {total} người dùng.</span>
         <button
           type="button"
@@ -490,7 +490,7 @@ export function UsersClient() {
         >
           Trang sau
         </button>
-      </p>
+      </nav>
 
       <p className="mt-4 text-sm text-slate-600">
         Nguồn: danh sách người dùng từ hệ thống gốc. Tổ chức hiển thị mã rút gọn khi tên tổ chức trống trong dữ liệu gốc.
