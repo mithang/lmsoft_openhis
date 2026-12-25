@@ -27,7 +27,11 @@ import {
  * Shell.tsx — không next/link để prefetch không GET hủy phiên.
  */
 function clearCookieHeader(name: string): string {
-  return `${name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
+  // dot-2684: Secure ở production khớp sessionCookieHeader/
+  // clearSessionCookieHeader (dot-539) — cookie flag đã set kèm
+  // Secure thì header xóa cũng cần Secure mới chắc ghi đè được.
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  return `${name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
 }
 
 export async function GET(req: NextRequest) {
@@ -48,11 +52,19 @@ export async function GET(req: NextRequest) {
   });
   headers.append('Set-Cookie', clearSessionCookieHeader());
   const appId = baseApiAppId();
-  headers.append('Set-Cookie', clearCookieHeader(`${appId}_LoginFromFlag`));
+  // dot-2684: appId từ env BASE_API_APP_ID cũng vào tên cookie như
+  // userCode — chỉ khi token an toàn mới phát header flag; appId
+  // chứa ';'/CRLF/khoảng trắng trước đây chèn thẳng vào Set-Cookie
+  // (header injection, Headers.append ném TypeError -> 500). AppId
+  // lạ thì bỏ qua xóa flag, vẫn xóa session + redirect như thường.
+  const appIdSafe = /^[A-Za-z0-9._-]+$/.test(appId);
+  if (appIdSafe) {
+    headers.append('Set-Cookie', clearCookieHeader(`${appId}_LoginFromFlag`));
+  }
   // UserCode vào tên cookie: chỉ khi là token an toàn cho header,
   // mã lạ/control thì bỏ qua xóa flag thay vì phát header hỏng.
   const userCode = operator?.userCode;
-  if (userCode && /^[A-Za-z0-9._-]+$/.test(userCode)) {
+  if (appIdSafe && userCode && /^[A-Za-z0-9._-]+$/.test(userCode)) {
     headers.append('Set-Cookie', clearCookieHeader(`${appId}_${userCode}_LoginFlag`));
   }
   return new NextResponse(null, { status: 302, headers });
