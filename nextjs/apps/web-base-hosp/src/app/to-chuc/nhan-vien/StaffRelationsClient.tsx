@@ -424,7 +424,7 @@ export function StaffRelationsClient() {
               dzqmImage form gốc, orgId = cơ sở DDL đã chọn. */}
           <StaffSignaturePreview
             key={`picture-${staff.id}-${organizeId}`}
-            staff={staff}
+            staffId={staff.id}
             organizeId={organizeId}
           />
           <RelationSection key={`duty-${staff.id}`} kind="duty" staff={staff} />
@@ -432,7 +432,7 @@ export function StaffRelationsClient() {
           <RelationSection
             key={`consult-${staff.id}-${staff.departmentCode}`}
             kind="consult"
-            staff={staff}
+            staffId={staff.id}
           />
         </>
       ) : (
