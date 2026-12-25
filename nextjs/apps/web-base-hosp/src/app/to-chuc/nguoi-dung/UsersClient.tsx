@@ -180,6 +180,21 @@ export function UsersClient() {
   // hoi cham cua yeu cau cu ghi de ket qua moi (mau seqRef cac
   // component tim kiem khac). Chi yeu cau moi nhat duoc ghi state.
   const seqRef = useRef(0);
+  // dot-2712 (X-21): mỗi lần tìm/lọc/sắp xếp/đổi trang load() đều
+  // setRows(null) tháo toàn bộ form+lưới nên focus rơi BODY —
+  // ghi điều khiển gốc + fallback, effect trả focus khi lưới
+  // mounted lại chỉ khi focus đã rơi (không cướp focus).
+  const focusReturnRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  useEffect(() => {
+    if (rows === null || !focusReturnRef.current) return;
+    const { id, fallbackId } = focusReturnRef.current;
+    focusReturnRef.current = null;
+    if (document.activeElement === document.body) {
+      const target = document.getElementById(id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(fallbackId) as HTMLButtonElement | null;
+      (target && !target.disabled ? target : fallback && !fallback.disabled ? fallback : null)?.focus();
+    }
+  }, [rows]);
   const load = useCallback(async () => {
     const seq = ++seqRef.current;
     setRows(null);
@@ -307,6 +322,13 @@ export function UsersClient() {
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
+          // dot-2712: Enter từ ô tìm trả focus về ô tìm, bấm nút
+          // trả về nút — lấy điều khiển đang focus lúc submit.
+          const activeId = document.activeElement?.id;
+          focusReturnRef.current = {
+            id: activeId === 'nguoi-dung-search-input' ? activeId : 'nguoi-dung-search-button',
+            fallbackId: 'nguoi-dung-search-input',
+          };
           setAppliedKeyword(keyword);
           setPage(1);
         }}
@@ -314,6 +336,9 @@ export function UsersClient() {
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
           Tìm kiếm theo tên nhân viên / mã tài khoản
           <input
+            type="search"
+            id="nguoi-dung-search-input"
+            aria-controls="nguoi-dung-grid-panel"
             data-testid="nguoi-dung-search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -324,9 +349,12 @@ export function UsersClient() {
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Khoa
           <select
+            id="nguoi-dung-dept-select"
+            aria-controls="nguoi-dung-grid-panel"
             data-testid="nguoi-dung-dept"
             value={dept}
             onChange={(e) => {
+              focusReturnRef.current = { id: 'nguoi-dung-dept-select', fallbackId: 'nguoi-dung-search-input' };
               setDept(e.target.value);
               setPage(1);
             }}
@@ -346,7 +374,15 @@ export function UsersClient() {
             <button
               type="button"
               data-testid="nguoi-dung-dept-retry"
-              onClick={() => { setDeptOptionsError(false); setDeptReloadNonce((n) => n + 1); }}
+              onClick={() => {
+                setDeptOptionsError(false);
+                setDeptReloadNonce((n) => n + 1);
+                // dot-2712: nút thử lại unmount cùng cảnh báo —
+                // trả focus về select khoa, không rơi BODY.
+                requestAnimationFrame(() =>
+                  document.getElementById('nguoi-dung-dept-select')?.focus(),
+                );
+              }}
               className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-red-300 px-3 text-sm font-medium text-red-800 hover:bg-red-50"
             >
               Thử lại khoa
@@ -355,6 +391,8 @@ export function UsersClient() {
         ) : null}
         <button
           type="submit"
+          id="nguoi-dung-search-button"
+          aria-controls="nguoi-dung-grid-panel"
           data-testid="nguoi-dung-search-btn"
           className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800"
         >
@@ -362,8 +400,11 @@ export function UsersClient() {
         </button>
         <button
           type="button"
+          id="nguoi-dung-sort-button"
+          aria-controls="nguoi-dung-grid-panel"
           data-testid="nguoi-dung-sort"
           onClick={() => {
+            focusReturnRef.current = { id: 'nguoi-dung-sort-button', fallbackId: 'nguoi-dung-search-input' };
             setOrder(order === 'asc' ? 'desc' : 'asc');
             setPage(1);
           }}
@@ -374,9 +415,12 @@ export function UsersClient() {
         <label className="flex flex-col gap-1 text-sm font-medium text-slate-800">
           Số dòng / trang
           <select
+            id="nguoi-dung-pagesize-select"
+            aria-controls="nguoi-dung-grid-panel"
             data-testid="nguoi-dung-pagesize"
             value={pageSize}
             onChange={(e) => {
+              focusReturnRef.current = { id: 'nguoi-dung-pagesize-select', fallbackId: 'nguoi-dung-search-input' };
               setPageSize(Number(e.target.value));
               setPage(1);
             }}
@@ -406,7 +450,17 @@ export function UsersClient() {
         </div>
       ) : (
         <>
-      <div data-testid="nguoi-dung-table">
+      <p className="sr-only" role="status">
+        {`${countLabel}. Trang ${page} / ${totalPages}.`}
+      </p>
+      <div
+        id="nguoi-dung-grid-panel"
+        data-testid="nguoi-dung-table"
+        className="overflow-x-auto"
+        tabIndex={0}
+        role="region"
+        aria-label="Bảng Danh sách người dùng (cuộn ngang)"
+      >
         <AppTable
           caption="Danh sách người dùng"
           columns={[
@@ -480,21 +534,31 @@ export function UsersClient() {
       </div>
 
       <nav aria-label="Phân trang danh sách người dùng" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="nguoi-dung-pagination">
-        <span aria-live="polite">Trang {page} / {totalPages} — tổng {total} người dùng.</span>
+        <span>Trang {page} / {totalPages} — tổng {total} người dùng.</span>
         <button
           type="button"
+          id="nguoi-dung-prev"
+          aria-controls="nguoi-dung-grid-panel"
           data-testid="nguoi-dung-prev"
           disabled={page <= 1}
-          onClick={() => setPage(page - 1)}
+          onClick={() => {
+            focusReturnRef.current = { id: 'nguoi-dung-prev', fallbackId: 'nguoi-dung-next' };
+            setPage(page - 1);
+          }}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
         >
           Trang trước
         </button>
         <button
           type="button"
+          id="nguoi-dung-next"
+          aria-controls="nguoi-dung-grid-panel"
           data-testid="nguoi-dung-next"
           disabled={page >= totalPages}
-          onClick={() => setPage(page + 1)}
+          onClick={() => {
+            focusReturnRef.current = { id: 'nguoi-dung-next', fallbackId: 'nguoi-dung-prev' };
+            setPage(page + 1);
+          }}
           className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
         >
           Trang sau

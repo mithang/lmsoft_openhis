@@ -47,7 +47,8 @@ describe('dot-2655 X-21 disclosure + tree roving + row label + live status', () 
     expect(src).toContain('aria-labelledby="org-detail-heading"');
     expect(src).toContain('id="org-detail-heading"');
     expect(src).toContain('id={`org-detail-btn-${(orgs ?? []).indexOf(r)}`}');
-    expect(src).toContain("document.getElementById(`org-detail-btn-${selectedIdx}`)?.focus()");
+    // dot-2712: fallback ô tìm khi dòng đã bị lọc khỏi lưới.
+    expect(src).toContain("document.getElementById(`org-detail-btn-${selectedIdx}`)");
   });
 
   it('SystemAppsClient: nút dòng expanded/controls, panel gắn heading, đóng trả focus', () => {
@@ -58,7 +59,8 @@ describe('dot-2655 X-21 disclosure + tree roving + row label + live status', () 
     expect(src).toContain('aria-labelledby="app-detail-heading"');
     expect(src).toContain('id="app-detail-heading"');
     expect(src).toContain('id={`app-detail-btn-${(apps ?? []).indexOf(r)}`}');
-    expect(src).toContain('document.getElementById(`app-detail-btn-${selectedIdx}`)?.focus()');
+    // dot-2712: fallback ô tìm khi dòng đã bị lọc khỏi lưới.
+    expect(src).toContain('document.getElementById(`app-detail-btn-${selectedIdx}`)');
   });
 
   it('cây loại từ điển roving tabindex: một treeitem tabbable', () => {

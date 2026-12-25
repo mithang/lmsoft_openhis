@@ -55,10 +55,20 @@ export function SystemAppsClient() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-end gap-2">
+      {/* dot-2712 (X-21): search landmark + submit native, ô tìm
+          controls lưới đích. */}
+      <form
+        role="search"
+        aria-label="Tìm kiếm ứng dụng hệ thống"
+        className="mb-4 flex flex-wrap items-end gap-2"
+        onSubmit={(e) => e.preventDefault()}
+      >
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
           Tìm kiếm ứng dụng (tên / mã ứng dụng / tên miền)
           <input
+            type="search"
+            id="apps-search-input"
+            aria-controls="apps-grid-panel"
             data-testid="apps-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -66,14 +76,21 @@ export function SystemAppsClient() {
             className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           />
         </label>
-      </div>
+      </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="apps-count" aria-live="polite">
+      {/* dot-2712 (X-21): announcer thường trực báo đếm/chi tiết;
+          dòng đếm hiện hữu bỏ aria-live chứa từ khóa (đọc từng
+          ký tự gõ). */}
+      <p className="sr-only" role="status">
+        {`Tổng số: ${filtered.length} / ${apps.length} ứng dụng.`}
+        {selected ? ` Đang xem chi tiết ứng dụng ${selected.appName || selected.appId}.` : ''}
+      </p>
+      <p className="mb-2 text-sm text-slate-600" data-testid="apps-count">
         Tổng số: {filtered.length} / {apps.length} ứng dụng
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>
 
-      <div data-testid="apps-table" className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Danh sách ứng dụng hệ thống đã đăng ký (cuộn ngang)">
+      <div id="apps-grid-panel" data-testid="apps-table" className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Danh sách ứng dụng hệ thống đã đăng ký (cuộn ngang)">
         <AppTable
           caption="Danh sách ứng dụng hệ thống đã đăng ký"
           columns={[
@@ -126,9 +143,12 @@ export function SystemAppsClient() {
               onClick={() => {
                 // dot-2655 (X-21): nút đóng unmount cùng panel —
                 // trả focus về nút dòng đã mở, không rơi về BODY.
+                // dot-2712: dòng đã bị lọc khỏi lưới thì nút đích
+                // không còn mounted — fallback ô tìm.
                 setSelectedId(null);
                 requestAnimationFrame(() =>
-                  document.getElementById(`app-detail-btn-${selectedIdx}`)?.focus(),
+                  (document.getElementById(`app-detail-btn-${selectedIdx}`)
+                    ?? document.getElementById('apps-search-input'))?.focus(),
                 );
               }}
               className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
