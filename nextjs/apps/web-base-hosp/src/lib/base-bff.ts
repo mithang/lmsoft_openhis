@@ -176,6 +176,7 @@ import { validatePharmacyWindowAuditWrite } from './pharmacy-window-audit-submit
 import { validateDutyAuditWrite } from './duty-audit-submit';
 import { validateProductUnitAuditWrite } from './product-unit-audit-submit';
 import { validateProductTypeAuditWrite } from './product-type-audit-submit';
+import { validateProductCrkfsAuditWrite } from './product-crkfs-audit-submit';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -1417,6 +1418,26 @@ async function dispatch(
     // parentId/remark/px/zt/khóa phía server.
     if (action === 'ProductType_SubmitForm') {
       const invalid = validateProductTypeSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2622 (review108 slice2, X-22/X-23 ProductCrkfs):
+    // validator dot-2449 chưa cắt audit/identity/entity/
+    // top-level thừa, chưa gộp alias lệch, entity.Id khi tạo
+    // lọt, sửa chỉ audit ghi chạm audit giả — allowlist form
+    // gốc + alias khớp fail-closed TRƯỚC validator dot-2449
+    // phía dưới (lib product-crkfs-audit-submit; nối dispatch
+    // là thật cần, không nối thì validator không caller; union
+    // khi merge: 1 import sau product-type-audit-submit + khối
+    // if này ngay trước khối ProductCrkfs_SubmitForm validator
+    // cũ).
+    if (action === 'ProductCrkfs_SubmitForm') {
+      const invalid = validateProductCrkfsAuditWrite(payload);
       if (invalid) {
         return applySessionCookie(
           req,
