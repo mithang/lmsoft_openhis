@@ -97,6 +97,16 @@ export function MedicineBhytClient() {
   const [pfj, setPfj] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  // dot-2628 (review110 X-21): từ khóa BHYT nông thôn mới bắt
+  // buộc (fetchXnhMedicines ném lỗi khi rỗng) — gắn lỗi vào ô
+  // (aria-invalid/aria-describedby + lỗi inline + focus, mẫu
+  // BaseCrudClient dot-2614); các ô tra cứu còn lại tùy chọn.
+  const [fieldError, setFieldError] = useState<{ id: string; message: string } | null>(null);
+  function failField(id: string, message: string) {
+    setError(message);
+    setFieldError({ id, message });
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
   const requestRef = useRef(0);
 
   async function run(key: string, fn: () => Promise<void>) {
@@ -223,23 +233,44 @@ export function MedicineBhytClient() {
           Thuốc BHYT nông thôn mới
         </h3>
         <div className="flex flex-wrap gap-2">
-          <input
-            className={`${inputCls} max-w-md flex-1`}
-            value={xnhKeyword}
-            onChange={(e) => setXnhKeyword(e.target.value)}
-            placeholder="Tên/mã BHYT nông thôn mới (bắt buộc nhập từ khóa)"
-            aria-label="Từ khóa BHYT nông thôn mới"
-          />
+          <div className="max-w-md flex-1">
+            <input
+              id="medicine-bhyt-xnh-keyword"
+              className={`${inputCls} w-full`}
+              value={xnhKeyword}
+              onChange={(e) => {
+                setXnhKeyword(e.target.value);
+                setFieldError((prev) => (prev?.id === 'medicine-bhyt-xnh-keyword' ? null : prev));
+              }}
+              placeholder="Tên/mã BHYT nông thôn mới (bắt buộc nhập từ khóa)"
+              aria-label="Từ khóa BHYT nông thôn mới"
+              required
+              aria-required="true"
+              aria-invalid={fieldError?.id === 'medicine-bhyt-xnh-keyword' ? true : undefined}
+              aria-describedby={fieldError?.id === 'medicine-bhyt-xnh-keyword' ? 'medicine-bhyt-xnh-keyword-error' : undefined}
+            />
+            {fieldError?.id === 'medicine-bhyt-xnh-keyword' ? (
+              <span id="medicine-bhyt-xnh-keyword-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+            ) : null}
+          </div>
           <button
             type="button"
             className={btnCls}
             disabled={busy !== ''}
-            onClick={() =>
-              run('xnh', async () => {
+            onClick={() => {
+              if (!xnhKeyword.trim()) {
+                failField(
+                  'medicine-bhyt-xnh-keyword',
+                  'Vui lòng nhập từ khóa tra cứu BHYT nông thôn mới',
+                );
+                return;
+              }
+              setFieldError(null);
+              void run('xnh', async () => {
                 setXnhSelected(null);
                 setXnh(await fetchXnhMedicines(browserFetch, xnhKeyword));
-              })
-            }
+              });
+            }}
           >
             {busy === 'xnh' ? 'Đang tra…' : 'Tra cứu'}
           </button>

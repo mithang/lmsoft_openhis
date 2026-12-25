@@ -71,6 +71,19 @@ export function ReportClient() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
+  // dot-2628 (review110 X-21): lỗi validate gắn ô sai
+  // (aria-invalid/aria-describedby + lỗi inline + focus ô sai đầu
+  // tiên, mẫu BaseCrudClient dot-2614) thay vì chỉ banner;
+  // validate ở report.ts giữ nguyên làm lớp hai.
+  const [fieldError, setFieldError] = useState<{ id: string; message: string } | null>(null);
+  function failField(id: string, message: string) {
+    setActionError(message);
+    setFieldError({ id, message });
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
+  function clearFieldError(id: string) {
+    setFieldError((prev) => (prev?.id === id ? null : prev));
+  }
   const treeReqRef = useRef(0);
   const panelReqRef = useRef(0);
 
@@ -107,6 +120,7 @@ export function ReportClient() {
     setHospitals(null);
     setPanelError('');
     setActionError('');
+    setFieldError(null);
     setHospitalCode('');
     setFormReportType('1');
     setReportName('');
@@ -160,6 +174,22 @@ export function ReportClient() {
   );
 
   const save = useCallback(() => {
+    // dot-2628: tiền-validate đúng thứ tự/message của
+    // buildMainPayload/buildDetailPayload (report.ts) để gắn lỗi
+    // vào ô sai đầu tiên; không đổi payload hay luật ghi.
+    if (panel.kind !== 'none') {
+      if (!hospitalCode.trim()) return failField('report-hospital', 'Vui lòng chọn bệnh viện');
+      if (panel.kind === 'main') {
+        if (!reportName.trim()) return failField('report-name', 'Vui lòng nhập tên báo cáo.');
+        const pxText = px.trim();
+        if (!/^\d+$/.test(pxText) || !Number.isSafeInteger(Number(pxText))) {
+          return failField('report-px', 'Thứ tự phải là số nguyên không âm.');
+        }
+      } else if (!name.trim()) {
+        return failField('report-detail-name', 'Vui lòng nhập tên');
+      }
+    }
+    setFieldError(null);
     if (panel.kind === 'main' && parent) {
       void runAction(
         () =>
@@ -400,7 +430,11 @@ export function ReportClient() {
                   id="report-hospital"
                   className={inputCls}
                   value={hospitalCode}
-                  onChange={(e) => setHospitalCode(e.target.value)}
+                  required
+                  aria-required="true"
+                  aria-invalid={fieldError?.id === 'report-hospital' ? true : undefined}
+                  aria-describedby={fieldError?.id === 'report-hospital' ? 'report-hospital-error' : undefined}
+                  onChange={(e) => { setHospitalCode(e.target.value); clearFieldError('report-hospital'); }}
                 >
                   <option value="">==Vui lòng chọn==</option>
                   {hospitals?.map((o) => (
@@ -414,6 +448,9 @@ export function ReportClient() {
                     <option value={hospitalCode}>{hospitalCode}</option>
                   ) : null}
                 </select>
+                {fieldError?.id === 'report-hospital' ? (
+                  <span id="report-hospital-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+                ) : null}
               </div>
               {panel.kind === 'main' && parent ? (
                 <>
@@ -450,8 +487,15 @@ export function ReportClient() {
                       id="report-name"
                       className={inputCls}
                       value={reportName}
-                      onChange={(e) => setReportName(e.target.value)}
+                      required
+                      aria-required="true"
+                      aria-invalid={fieldError?.id === 'report-name' ? true : undefined}
+                      aria-describedby={fieldError?.id === 'report-name' ? 'report-name-error' : undefined}
+                      onChange={(e) => { setReportName(e.target.value); clearFieldError('report-name'); }}
                     />
+                    {fieldError?.id === 'report-name' ? (
+                      <span id="report-name-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+                    ) : null}
                   </div>
                   <div>
                     <label className={labelCls} htmlFor="report-px">
@@ -462,8 +506,15 @@ export function ReportClient() {
                       className={inputCls}
                       inputMode="numeric"
                       value={px}
-                      onChange={(e) => setPx(e.target.value)}
+                      required
+                      aria-required="true"
+                      aria-invalid={fieldError?.id === 'report-px' ? true : undefined}
+                      aria-describedby={fieldError?.id === 'report-px' ? 'report-px-error' : undefined}
+                      onChange={(e) => { setPx(e.target.value); clearFieldError('report-px'); }}
                     />
+                    {fieldError?.id === 'report-px' ? (
+                      <span id="report-px-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+                    ) : null}
                   </div>
                 </>
               ) : null}
@@ -489,8 +540,15 @@ export function ReportClient() {
                       className={inputCls}
                       value={name}
                       placeholder="Vui lòng nhập tên"
-                      onChange={(e) => setName(e.target.value)}
+                      required
+                      aria-required="true"
+                      aria-invalid={fieldError?.id === 'report-detail-name' ? true : undefined}
+                      aria-describedby={fieldError?.id === 'report-detail-name' ? 'report-detail-name-error' : undefined}
+                      onChange={(e) => { setName(e.target.value); clearFieldError('report-detail-name'); }}
                     />
+                    {fieldError?.id === 'report-detail-name' ? (
+                      <span id="report-detail-name-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+                    ) : null}
                   </div>
                   <div>
                     <label className={labelCls} htmlFor="report-code">
@@ -527,8 +585,15 @@ export function ReportClient() {
                       className={inputCls}
                       value={name}
                       placeholder="Vui lòng nhập tên"
-                      onChange={(e) => setName(e.target.value)}
+                      required
+                      aria-required="true"
+                      aria-invalid={fieldError?.id === 'report-detail-name' ? true : undefined}
+                      aria-describedby={fieldError?.id === 'report-detail-name' ? 'report-detail-name-error' : undefined}
+                      onChange={(e) => { setName(e.target.value); clearFieldError('report-detail-name'); }}
                     />
+                    {fieldError?.id === 'report-detail-name' ? (
+                      <span id="report-detail-name-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+                    ) : null}
                   </div>
                   <div>
                     <label className={labelCls} htmlFor="report-code">

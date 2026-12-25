@@ -8,6 +8,7 @@ import {
   fetchExperts,
   fetchInitInfo,
   fetchRooms,
+  validateZssl,
   type ConsultDept,
   type ConsultExpert,
   type ConsultFetch,
@@ -65,6 +66,16 @@ export function ConsultClient() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [saveError, setSaveError] = useState('');
+  // dot-2628 (review110 X-21): lỗi zssl gắn ô sai
+  // (aria-invalid/aria-describedby + lỗi inline + focus, mẫu
+  // BaseCrudClient dot-2614); validateZssl/buildNormalPayload ở
+  // consult.ts giữ nguyên làm lớp hai.
+  const [fieldError, setFieldError] = useState<{ id: string; message: string } | null>(null);
+  function failField(id: string, message: string) {
+    setSaveError(message);
+    setFieldError({ id, message });
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
   const deptReqRef = useRef(0);
   const roomReqRef = useRef(0);
   const panelReqRef = useRef(0);
@@ -184,6 +195,14 @@ export function ConsultClient() {
 
   async function submitNormal() {
     if (panel.kind !== 'normal' || !initInfo) return;
+    // dot-2628: tiền-validate zssl đúng validateZssl để gắn lỗi
+    // vào ô; form noValidate để lỗi inline thay bong bóng native.
+    const zsslCheck = validateZssl(zssl);
+    if (!zsslCheck.ok) {
+      failField('consult-zssl', zsslCheck.error);
+      return;
+    }
+    setFieldError(null);
     setSaving(true);
     setNotice('');
     setSaveError('');
@@ -426,6 +445,7 @@ export function ConsultClient() {
             <p role="status" className="mt-3 text-sm text-slate-600">Đang tải thông tin khoa…</p>
           ) : (
             <form
+              noValidate
               className="mt-3 grid max-w-xl gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -457,10 +477,17 @@ export function ConsultClient() {
                   step={1}
                   required
                   aria-required="true"
-                  aria-describedby="consult-zssl-hint"
+                  aria-invalid={fieldError?.id === 'consult-zssl' ? true : undefined}
+                  aria-describedby={fieldError?.id === 'consult-zssl' ? 'consult-zssl-hint consult-zssl-error' : 'consult-zssl-hint'}
                   value={zssl}
-                  onChange={(e) => setZssl(e.target.value)}
+                  onChange={(e) => {
+                    setZssl(e.target.value);
+                    setFieldError((prev) => (prev?.id === 'consult-zssl' ? null : prev));
+                  }}
                 />
+                {fieldError?.id === 'consult-zssl' ? (
+                  <span id="consult-zssl-error" className="mt-1 block text-sm text-red-800">{fieldError.message}</span>
+                ) : null}
                 <p id="consult-zssl-hint" className="mt-1 text-sm text-slate-600">
                   Tạo thêm số phòng khám thường này cho khoa, đánh số tiếp theo phòng khám hiện có (tối đa 200 mỗi lần).
                 </p>

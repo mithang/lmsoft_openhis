@@ -274,6 +274,25 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (ReportClient/ProjectMxClient…), Shell aside region (parent), live
   desktop/mobile + screen-reader thật thuộc web-checker — X-21 giữ
   PARTIAL, không tự promote.
+- Cập nhật dot-2628 (review110 slice2, triage bulk 28 file form
+  chưa `aria-invalid` của dot-2626): 5 file form lưu/gửi/xác nhận
+  thật có validate gắn ô nay mẫu failField dot-2614 (banner giữ
+  nguyên + lỗi inline, `aria-invalid`/`aria-describedby`, focus ô
+  sai đầu tiên, xóa lỗi khi sửa): ReportClient (Tổ chức/Tên báo
+  cáo/Thứ tự/Tên chi tiết, tiền-validate đúng message report.ts),
+  ConsultClient (zssl 1..200 qua validateZssl, form noValidate,
+  describedby hint + lỗi), MedicineBhytClient (từ khóa BHYT nông
+  thôn mới bắt buộc), UserSelectorDialog/UserSelectorTree (xác
+  nhận chọn quá một ở chế độ single gắn checkbox đã tick + focus
+  checkbox đã tick đầu tiên). 23 file còn lại phân loại chỉ tìm
+  kiếm/lọc/chọn không validate gắn ô (danh sách + lý do trong
+  `docs/x-coverage-denominators.md`), không gắn aria-invalid giả.
+  Mẫu số con mới: 17/40 file có `aria-invalid`, triage 28/28,
+  23 phân loại, 0 chưa triage. Khóa
+  `tests/unit/dot2628-basehosp-review110-x21-aria-lock.test.ts`.
+  Residual còn: Shell aside region (parent), live
+  desktop/mobile + screen-reader thật thuộc web-checker — X-21
+  giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

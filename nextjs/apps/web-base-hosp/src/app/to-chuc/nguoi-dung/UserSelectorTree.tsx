@@ -395,8 +395,11 @@ export function UserSelectorTree() {
                   <label className="flex items-center gap-2">
                     <input
                       type="checkbox"
+                      data-user-tree-check=""
                       checked={checked.has(key)}
                       onChange={() => toggle(node)}
+                      aria-invalid={confirmError && checked.has(key) ? true : undefined}
+                      aria-describedby={confirmError && checked.has(key) ? 'user-tree-confirm-error' : undefined}
                       className="h-6 w-6 shrink-0"
                     />
                     <span>
@@ -425,7 +428,7 @@ export function UserSelectorTree() {
           </ul>
         ) : null}
         {confirmError ? (
-          <p className="mt-2 text-sm text-red-700" role="alert">
+          <p id="user-tree-confirm-error" className="mt-2 text-sm text-red-700" role="alert">
             {confirmError}
           </p>
         ) : null}
@@ -440,8 +443,16 @@ export function UserSelectorTree() {
             onClick={() => {
               const payload = selectorSubmitPayload(nodes, checked, { single });
               if (!payload.ok) {
+                // dot-2628 (review110 X-21): lỗi chọn quá số lượng
+                // gắn checkbox đã tick (aria-invalid/describedby)
+                // + focus checkbox đã tick đầu tiên, mẫu dot-2614.
                 setConfirmError(payload.error);
                 setConfirmNotice('');
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLInputElement>('input[data-user-tree-check]:checked')
+                    ?.focus(),
+                );
                 return;
               }
               setConfirmError('');
