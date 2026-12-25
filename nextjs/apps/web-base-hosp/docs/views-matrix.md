@@ -544,3 +544,65 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   text gốc (BFF số); counts inventory test-deploy-matrix parent
   chốt khi merge cùng các slice r92 khác (slice này chỉ page họ
   Charge + test + matrix theo phạm vi giao).
+
+## X-02 họ Medicine (review93, dot-2576)
+
+Tiếp họ Staff (dot-2560) + Department/Organize (dot-2563) +
+Role/User (dot-2565) + Duty/Module (dot-2567) + PharmacyDrugStorage
+(dot-2570) + Charge (dot-2573). Đối chiếu
+field/label/placeholder/keyword/required/thứ tự 9 view gốc họ
+Medicine chưa phủ với đích Next `/du-lieu-co-ban/thuoc` +
+`danh-muc-thuoc` (trang quản trị SysMedicine trùng lặp cùng
+list/form/submit, cùng 37 placeholder),
+`nha-cung-cap-thuoc`, `don-thuoc-dien-tu`,
+`/thanh-toan/uy-quyen-thuoc`, `quan-he-uy-quyen-thuoc`; lock
+`tests/unit/dot2576-basehosp-review93-medicine-views-fields.test.ts`
+quét .cshtml thật. Quy trình 6 bước; nghiên cứu app tương tự
+(Bahmni/OpenMRS drug formulary admin: thuốc = concept + dosage
+form/strength/dose riêng, nhãn rõ + gợi ý nhập phân biệt nhãn,
+required nhất quán); senior tự approve: placeholder/keyword là
+gợi ý nguyên văn gốc, không trùng nhãn, nhãn rõ nghĩa đã khóa cũ
+giữ nguyên, required fail-closed giữ nguyên, không thêm flow ghi
+mới, không sửa BaseCrudClient dùng chung.
+
+| View | Field/label/validation gốc | Next | Kết luận |
+|---|---|---|---|
+| `SysMedicine/Index.cshtml` | Keyword "Tên/Mã/Mã đầu chữ"; cột Mã/Tên thuốc, Mã/Tên BHYT (quốc gia), Quy cách, Tính chất tự trả, Giá bán lẻ, Đơn vị đóng gói, lẻ ngoại/nội trú, Đơn vị định giá, Tỷ lệ tự trả, Nhóm lớn, Nhà sản xuất, Mã đóng gói, Cờ ngoại/nội trú, Giá trần BHYT, Hiệu lực/audit/Thứ tự | keywordPlaceholder + cột đúng gốc | PASS field, residual nhãn lẻ/đóng gói |
+| `SysMedicine/SysMedicineAdd.cshtml` | Chỉ 7 placeholder: kcyjz "Đặt giá trị theo đơn vị nhỏ nhất", zycldw/zycls "Đơn vị/Hệ số chuyển đổi nội trú", mzcldw/mzcls ngoại trú, bzdw/bzs "Đơn vị/Hệ số chuyển đổi kho thuốc"; còn lại không thuộc tính placeholder; required class ypmc/py/ypCode/ypgg/jxmc/jldw/jl/ybbz/zfxz/lsj/zycldw/mzcldw/bzdw | Placeholder đúng gốc cho 37 ô chữ/số/textarea cả hai trang thuốc (dot-2576) | PASS field, residual px/required |
+| `MedicineSupplier/Index.cshtml` | Keyword "Tên/Mã/Mã đầu chữ"; cột Tên/Mã/Mã đầu chữ/Địa chỉ liên hệ/Số điện thoại liên hệ/Hiệu lực/audit/Thứ tự | Đúng gốc (nhãn Địa chỉ theo Form) | PASS field, residual nhãn Địa chỉ |
+| `MedicineSupplier/Form.cshtml` | Required Tên/Mã/Địa chỉ/Số điện thoại liên hệ/Mã đầu chữ, placeholder "Vui lòng nhập tên/mã/địa chỉ/số điện thoại liên hệ", py/px rỗng, Bz textarea không placeholder, zt checked | Placeholder đúng gốc (dot-2576) | PASS field |
+| `SysMedicineAuthority/Index.cshtml` | Keyword "Mã quyền/Tên quyền"; cột Mã/Tên/Loại/Nội dung quyền/Hiệu lực/audit | Đúng gốc (nhãn Mã/Tên quyền theo Form) | PASS field, residual nhãn Mã/Tên |
+| `SysMedicineAuthority/Form.cshtml` | qxCode required placeholder "Vui lòng nhập mã", qxmc dấu * nhưng class không required placeholder rỗng, rel_lxcode Thuốc đặc biệt/Nhóm thu phí lớn/Kháng sinh, zt checked | Placeholder đúng gốc (dot-2576), qxmc required fail-closed giữ | PASS field, residual required gốc |
+| `SysMedicineAuthorityRelation/Index.cshtml` | Keyword nhân viên "Mã nhân viên/Họ tên/Khoa phòng", keyword quyền "Mã quyền/Tên quyền"; cột Mã nhân viên/Họ tên/Khoa/Hiệu lực + Họ tên/Mã quyền/Quyền/Hiệu lực | keywordPlaceholder + lưới quyền đúng gốc | PASS field |
+| `SysMedicineAuthorityRelation/Form.cshtml` | Cây quyền showcheck GetAuthorityList, keyword "Tên quyền" | Cây gán quyền medicineAuthorityAssignment, placeholder lọc "Lọc theo tên / mã quyền" trong BaseCrudClient dùng chung | PASS field, residual placeholder cây |
+| `SysMedicineElectronicPrescription/Index.cshtml` | Tìm Tên thuốc/Mã BHYT quốc gia không thuộc tính placeholder, Loại thuốc 101/102, Cờ hiệu lực Tất cả/Vô hiệu/Hiệu lực; 20 cột danh mục y tế quốc gia, chỉ đọc + Đồng bộ YiBao cục bộ | searchFields placeholder rỗng đúng gốc (dot-2576), hideKeyword, note YiBao/zt | PASS field, residual oppoolFlag ẩn |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- Nhãn lưới lệch nhãn Form ở gốc: SysMedicine cột "Đơn vị lẻ
+  ngoại/nội trú" so với Form/Next "Đơn vị ngoại/nội trú", bzdw
+  nhãn Form nhóm "Kho thuốc" + placeholder "Đơn vị kho thuốc" so
+  với lưới/Next "Đơn vị đóng gói"; MedicineSupplier cột "Địa chỉ
+  liên hệ" so với Form/Next "Địa chỉ"; SysMedicineAuthority cột
+  "Mã/Tên" so với Form/Next "Mã/Tên quyền" — Next giữ nhãn đã
+  khóa cũ, placeholder nguyên văn gốc.
+- Required dấu * lệch class required ở gốc: SysMedicineAdd ycmc/
+  zxdw và SysMedicineAuthority qxmc có * nhưng class không
+  required; ngược lại zycls/mzcls/bzs Next required (nhóm * Nội
+  trú/Ngoại trú/Kho thuốc ở gốc, class không required) — giữ
+  fail-closed hiện tại, không nới/siết thêm trong slice placeholder.
+- px SysMedicine chỉ là cột lưới gốc (Form Add không có ô px)
+  nhưng Next một fields[] hiện ô Thứ tự trong form (placeholder
+  rỗng dot-2576); tách thứ tự/field form-lưới toàn cục cần đổi
+  BaseCrudClient dùng chung, ngoài scope. Tương tự placeholder
+  lọc cây gán quyền "Lọc theo tên / mã quyền" (BaseCrudClient)
+  lệch keyword gốc "Tên quyền" của AuthorityRelation/Form —
+  sửa cần chạm component dùng chung, ghi residual cho slice
+  component/parent quyết.
+- xnhybdm Mã BHYT nông thôn mới ở SysMedicineAdd/Index gốc
+  comment-out/hidden và ybdj Giá trần BHYT (ô form) so với cxjje
+  cột lưới — Next không hiện xnhybdm là đúng gốc; cột
+  oppoolFlag ElectronicPrescription hidden ở gốc, Next không
+  hiện là đúng gốc. Tổ chức do org phiên ép như các trang Base
+  khác; counts inventory test-deploy-matrix parent chốt khi
+  merge (slice này chỉ page họ Medicine + test + matrix).

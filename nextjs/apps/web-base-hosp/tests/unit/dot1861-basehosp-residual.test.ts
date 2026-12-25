@@ -82,7 +82,7 @@ describe('dot-1861 BaseHosp loc select + formatter Don thuoc dien tu', () => {
   it('FE: 2 select loc dung thu tu/options sau 2 text, nhan 4 cot goc, khong sync/submit', () => {
     const fe = page('du-lieu-co-ban/don-thuoc-dien-tu');
     expect(fe).toContain(
-      "searchFields: [{ name: 'genname', label: 'Tên thuốc' }, { name: 'medListCodg', label: 'Mã BHYT quốc gia' }, { name: 'listType', label: 'Loại thuốc', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '101', label: 'Thuốc Tây y và thuốc thành phẩm Đông y' }, { value: '102', label: 'Thuốc thang Đông y' }] }, { name: 'zt', label: 'Cờ hiệu lực', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '0', label: 'Vô hiệu' }, { value: '1', label: 'Hiệu lực' }] }]",
+      "searchFields: [{ name: 'genname', label: 'Tên thuốc', placeholder: '' }, { name: 'medListCodg', label: 'Mã BHYT quốc gia', placeholder: '' }, { name: 'listType', label: 'Loại thuốc', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '101', label: 'Thuốc Tây y và thuốc thành phẩm Đông y' }, { value: '102', label: 'Thuốc thang Đông y' }] }, { name: 'zt', label: 'Cờ hiệu lực', type: 'select', options: [{ value: '', label: 'Tất cả' }, { value: '0', label: 'Vô hiệu' }, { value: '1', label: 'Hiệu lực' }] }]",
     );
     for (const [name, label] of [
       ['medListCodg', 'Mã danh mục y tế'],

@@ -115,7 +115,7 @@ describe('dot-1854 BaseHosp 15 cot luoi Don thuoc dien tu', () => {
     // loc genname/medListCodg dot-1844 khong revert, khong submit/sync
     expect(fe).toContain('hideKeyword: true');
     expect(fe).toContain(
-      "searchFields: [{ name: 'genname', label: 'Tên thuốc' }, { name: 'medListCodg', label: 'Mã BHYT quốc gia' }, { name: 'listType', label: 'Loại thuốc', type: 'select'",
+      "searchFields: [{ name: 'genname', label: 'Tên thuốc', placeholder: '' }, { name: 'medListCodg', label: 'Mã BHYT quốc gia', placeholder: '' }, { name: 'listType', label: 'Loại thuốc', type: 'select'",
     );
     expect(fe).not.toContain('submitAction');
     expect(fe).not.toContain('btn_sync');
