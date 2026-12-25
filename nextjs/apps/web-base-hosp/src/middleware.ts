@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
 import {
-  buildLegacyRedirectLocation,
+  LEGACY_REDIRECT_HEADER,
+  LEGACY_REDIRECT_PATH,
   resolveLegacyRedirect,
 } from '@/lib/legacy-route-redirects';
 import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
@@ -48,37 +49,32 @@ import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
  * mù gia hạn cookie chết/giả, dot-2390).
  *
  * dot-2537 (X-01): URL MVC gốc đã chứng minh -> 307 sang route Next
- * trước session, chỉ GET/HEAD, fail-closed. dot-2543 (fix defect
- * live r81): Location phải TUYỆT ĐỐI (Location tương đối làm Next
- * standalone new URL(location) không base -> ERR_INVALID_URL ->
- * 500). dot-2549 (fix defect live r83): origin Location chỉ từ cấu
- * hình NEXT_PUBLIC_APP_URL đã validate chặt — standalone suy diễn
- * Host middleware thấy thành localhost bất kể browser (N-01) nên
- * dựng từ Host/forwarded/protocol của request đều vỡ cookie
- * host-bound 127.0.0.1; config thiếu/hỏng -> không redirect, rơi
- * về luồng session/404 cũ.
+ * trước session, chỉ GET/HEAD, fail-closed. dot-2543 (r81): Location
+ * tương đối từ middleware làm standalone 500 ERR_INVALID_URL.
+ * dot-2549 (r83): Location tuyệt đối từ NEXT_PUBLIC_APP_URL vẫn bị
+ * standalone viết lại host thành localhost trên wire (r85) — mất
+ * cookie host-bound 127.0.0.1. dot-2555 (fix r85): middleware không
+ * sinh Location nữa, REWRITE nội bộ tới /api/legacy-redirect mang
+ * pathname gốc qua header x-legacy-path (ghi đè header client, mẫu
+ * x-adopt-next); handler re-resolve từ bảng legacy rồi trả 307
+ * Location TƯƠNG ĐỐI + no-store (mẫu sso-adopt PASS live). Route
+ * handler exempt session exact-match như /api/health; CSRF method
+ * ghi vẫn kiểm trước exempt, handler chỉ GET/HEAD.
  * dot-2538 (X-10): CSRF Origin/Referer fail-closed cho method ghi
  * tới /api/*, kiểm trước exempt/session; GET không đổi.
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const legacyDestination = resolveLegacyRedirect(pathname, req.method);
-  if (legacyDestination) {
-    // dot-2549: Location tuyệt đối từ public origin cấu hình
-    // (NEXT_PUBLIC_APP_URL — truy cập tĩnh để Next inline lúc build;
-    // đổi origin vận hành là rebuild). Không đọc Host/x-forwarded-*/
-    // protocol của request; null = config thiếu/hỏng -> fail-closed,
-    // không redirect, đi tiếp luồng session/404 cũ bên dưới.
-    const location = buildLegacyRedirectLocation(
-      legacyDestination,
-      process.env.NEXT_PUBLIC_APP_URL,
-    );
-    if (location) {
-      return new NextResponse(null, {
-        status: 307,
-        headers: { Location: location, 'Cache-Control': 'no-store' },
-      });
-    }
+  if (resolveLegacyRedirect(pathname, req.method)) {
+    // dot-2555: rewrite nội bộ tới handler, KHÔNG sinh Location ở
+    // middleware (standalone viết lại host trên wire, r85). Mang
+    // pathname gốc (không query) qua header request, ghi đè header
+    // client gửi; handler re-resolve từ bảng legacy đã validate.
+    const requestHeaders = new Headers(req.headers);
+    requestHeaders.set(LEGACY_REDIRECT_HEADER, pathname);
+    return NextResponse.rewrite(new URL(LEGACY_REDIRECT_PATH, req.url), {
+      request: { headers: requestHeaders },
+    });
   }
   if (pathname.startsWith('/api/') && isMutatingMethod(req.method)) {
     if (!checkSameOrigin(req.headers).ok) {
@@ -95,6 +91,7 @@ export function middleware(req: NextRequest) {
   if (
     pathname === '/login' ||
     pathname === '/api/health' ||
+    pathname === LEGACY_REDIRECT_PATH ||
     pathname.startsWith('/api/auth/') ||
     pathname.startsWith('/_next/') ||
     pathname === '/favicon.ico'
