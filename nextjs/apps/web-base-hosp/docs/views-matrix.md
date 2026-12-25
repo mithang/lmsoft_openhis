@@ -1,0 +1,237 @@
+# X-02 — Matrix views .cshtml HOSP.Web (web-base-hosp, review83, dot-2546)
+
+Base kiểm kê: V2.2 `090dc0349`. Nguồn gốc:
+`Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web` — đúng **184** file `.cshtml`
+(131 Views + 53 Areas; 66 Index / 51 Form / 16 partial / 8 Details;
+51 file còn lại gồm 8 Details + 43 view tên riêng). Mỗi view đúng
+một dòng trong bảng dưới, đường dẫn tương đối repo đầy đủ.
+
+Quy trình 6 bước (Planning → Review → Development → Testing →
+Review → Publishing): nghiên cứu gốc trước khi map — legacy path suy
+từ vị trí view theo route `Program.cs`
+(`{controller}/{action}`, `{area}/{controller}/{action}`),
+đối chiếu bảng redirect đã chứng minh
+`src/lib/legacy-route-redirects.ts` (dot-2537), ma trận verify386
+(trạng thái từng action), và page thật trong `src/app`. Senior
+self-approve: không suy diễn route cho view không action; view mồ
+côi/chết ở gốc ghi DEAD-AT-ORIGIN thay vì bịa đích, BHYT ActiveX
+ghi BLOCKED. Chỉ docs + lock test, không sửa `src`, không xóa
+Web MVC (cổng 100 vòng review 100% + parent verify).
+
+Phân loại (tổng 184): PASS-REDIRECT 126 + PARTIAL-ROUTE 25 +
+DETAILS 7 + SHARED 16 + DEAD-AT-ORIGIN 9 + BLOCKED 1 = 184.
+
+- **PASS-REDIRECT**: view có action PASS trong verify386 và dòng
+  redirect legacy tương ứng; đích là page Next thật. Gồm
+  `Views/Department/Details.cshtml` (Details duy nhất đã PASS).
+- **PARTIAL-ROUTE**: đã có page Next tương đương nhưng action còn
+  PARTIAL (nhiều dòng thuộc nhóm 56 route kế thừa chờ user ký dù
+  view thật tồn tại — matrix này làm rõ điểm đó, không tự nâng).
+- **DETAILS**: 7 view Details còn lại, chi tiết gộp form Sửa/modal
+  ở Next, thuộc Details-superset/nhóm 56 chờ parent/user ký.
+- **SHARED**: layout/partial/imports/error dùng chung, tương đương
+  Shell/layout/BaseCrudClient/component hoặc trang lỗi Next,
+  không có route riêng.
+- **DEAD-AT-ORIGIN**: Demo/DataMedicalInsurance (STUB/MISSING chờ
+  user xác nhận bỏ) + 6 view mồ côi không action tương ứng ở gốc
+  (grep controller tại base trên).
+- **BLOCKED**: `_YibaoCommonView` ActiveX BHYT Windows-only.
+
+Residual X-02: matrix này chốt kiểm kê + đích route, chưa đối
+chiếu từng field/label/validation của từng view (việc của các
+slice họ chức năng); PARTIAL/DETAILS/DEAD/BLOCKED giữ nguyên chờ
+quyết định đã trình, không tự promote.
+
+| View gốc (tương đối repo) | Loại | Đích Next | Ghi chú / matrixId |
+|---|---|---|---|
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/AccessManage/Views/Registor/Form.cshtml` | PARTIAL-ROUTE | `/he-thong/dang-ky-truy-cap` | A163 PARTIAL, lưới 502 vendor DDL xt_accessregistor |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/AccessManage/Views/Registor/Index.cshtml` | PARTIAL-ROUTE | `/he-thong/dang-ky-truy-cap` | A426 PARTIAL nhóm 56 kế thừa, view thật |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/AccessManage/Views/_ViewImports.cshtml` | SHARED | — | imports Razor, Next dùng tsconfig/import React |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineClassification/Form.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/phan-loai-thuoc` | A472 PASS, redirect legacy /PharmacyDrugStorage/SysMedicineClassification/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineClassification/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/phan-loai-thuoc` | A471 PASS, redirect legacy /PharmacyDrugStorage/SysMedicineClassification/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/CorrelationUsage.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/dang-bao-che` | A297 PASS, redirect legacy /PharmacyDrugStorage/SysMedicineFormulation/CorrelationUsage |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/Form.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/dang-bao-che` | A475 PASS, redirect legacy /PharmacyDrugStorage/SysMedicineFormulation/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineFormulation/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/dang-bao-che` | A474 PASS, redirect legacy /PharmacyDrugStorage/SysMedicineFormulation/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineStorageIOMode/Form.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/phuong-thuc-nhap-xuat` | A478 PASS, redirect legacy /PharmacyDrugStorage/SysMedicineStorageIOMode/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineStorageIOMode/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/phuong-thuc-nhap-xuat` | A477 PASS, redirect legacy /PharmacyDrugStorage/SysMedicineStorageIOMode/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineUnit/Form.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/don-vi-thuoc` | A481 PASS, redirect legacy /PharmacyDrugStorage/SysMedicineUnit/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineUnit/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/don-vi-thuoc` | A480 PASS, redirect legacy /PharmacyDrugStorage/SysMedicineUnit/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineUsage/Form.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/cach-dung-thuoc` | A313 PASS, redirect legacy /PharmacyDrugStorage/SysMedicineUsage/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/SysMedicineUsage/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/cach-dung-thuoc` | A316 PASS, redirect legacy /PharmacyDrugStorage/SysMedicineUsage/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/PharmacyDrugStorage/Views/_ViewImports.cshtml` | SHARED | — | imports Razor, Next dùng tsconfig/import React |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/ProductManage/Views/ProductCrkfs/Form.cshtml` | PASS-REDIRECT | `/san-pham/phuong-thuc-nhap-xuat` | A415 PASS, redirect legacy /ProductManage/ProductCrkfs/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/ProductManage/Views/ProductCrkfs/Index.cshtml` | PASS-REDIRECT | `/san-pham/phuong-thuc-nhap-xuat` | A414 PASS, redirect legacy /ProductManage/ProductCrkfs/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/ProductManage/Views/ProductType/Form.cshtml` | PASS-REDIRECT | `/san-pham/loai-san-pham` | A418 PASS, redirect legacy /ProductManage/ProductType/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/ProductManage/Views/ProductType/Index.cshtml` | PASS-REDIRECT | `/san-pham/loai-san-pham` | A417 PASS, redirect legacy /ProductManage/ProductType/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/ProductManage/Views/ProductUnit/Form.cshtml` | PASS-REDIRECT | `/san-pham/don-vi-san-pham` | A421 PASS, redirect legacy /ProductManage/ProductUnit/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/ProductManage/Views/ProductUnit/Index.cshtml` | PASS-REDIRECT | `/san-pham/don-vi-san-pham` | A420 PASS, redirect legacy /ProductManage/ProductUnit/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/ProductManage/Views/_ViewImports.cshtml` | SHARED | — | imports Razor, Next dùng tsconfig/import React |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Settlement/Views/GzybBaseInfo/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/co-so-bao-hiem-y-te` | A073 PASS, redirect legacy /Settlement/GzybBaseInfo/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Settlement/Views/GzybBaseInfo/MedicalInsuranceCatalogue.cshtml` | PASS-REDIRECT | `/thanh-toan/co-so-bao-hiem-y-te` | A074 PASS, redirect legacy /Settlement/GzybBaseInfo/MedicalInsuranceCatalogue |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Settlement/Views/SysDiagnosis/Form.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/chan-doan` | A456 PASS, redirect legacy /Settlement/SysDiagnosis/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Settlement/Views/SysDiagnosis/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/chan-doan` | A455 PASS, redirect legacy /Settlement/SysDiagnosis/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Settlement/Views/SysTCMSyndrome/Form.cshtml` | PARTIAL-ROUTE | `/du-lieu-co-ban/chung-hau-dong-y` | A490/A491 PARTIAL mirror Areas/Views, Sửa chưa chứng minh 0 dòng |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Settlement/Views/SysTCMSyndrome/Index.cshtml` | PARTIAL-ROUTE | `/du-lieu-co-ban/chung-hau-dong-y` | A490/A491 PARTIAL mirror Areas/Views, Sửa chưa chứng minh 0 dòng |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Settlement/Views/_ViewImports.cshtml` | SHARED | — | imports Razor, Next dùng tsconfig/import React |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Application/Form.cshtml` | PASS-REDIRECT | `/to-chuc/ung-dung` | A363 PASS, redirect legacy /Sys/Application/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Application/Index.cshtml` | PASS-REDIRECT | `/to-chuc/ung-dung` | A362 PASS, redirect legacy /Sys/Application/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Application/Organizes.cshtml` | PASS-REDIRECT | `/to-chuc/ung-dung` | A012 PASS, redirect legacy /Sys/Application/Organizes |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Combination/CatalogComparison.cshtml` | PARTIAL-ROUTE | `/to-chuc/to-hop` | A021 PARTIAL, đối chiếu BHYT YiBao ngoài chưa tích hợp |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Combination/Index.cshtml` | PASS-REDIRECT | `/to-chuc/to-hop` | A029 PASS, redirect legacy /Sys/Combination/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Combination/materialIndex.cshtml` | PASS-REDIRECT | `/to-chuc/to-hop` | A033 PASS, redirect legacy /Sys/Combination/materialIndex |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Combination/projectIndex.cshtml` | PASS-REDIRECT | `/to-chuc/to-hop` | A034 PASS, redirect legacy /Sys/Combination/projectIndex |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Duty/Form.cshtml` | PASS-REDIRECT | `/to-chuc/chuc-vu` | A384 PASS, redirect legacy /Sys/Duty/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Duty/Index.cshtml` | PASS-REDIRECT | `/to-chuc/chuc-vu` | A383 PASS, redirect legacy /Sys/Duty/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/ItemsData/Form.cshtml` | PASS-REDIRECT | `/tu-dien` | A387 PASS, redirect legacy /Sys/ItemsData/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/ItemsData/Index.cshtml` | PASS-REDIRECT | `/tu-dien` | A386 PASS, redirect legacy /Sys/ItemsData/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/ItemsType/Form.cshtml` | PASS-REDIRECT | `/tu-dien/loai-tu-dien` | A390 PASS, redirect legacy /Sys/ItemsType/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/ItemsType/Index.cshtml` | PASS-REDIRECT | `/tu-dien/loai-tu-dien` | A389 PASS, redirect legacy /Sys/ItemsType/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Organize/Applications.cshtml` | DEAD-AT-ORIGIN | — | không action Applications trong OrganizeController, view mồ côi ở gốc |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Organize/Details.cshtml` | DETAILS | `/to-chuc` | A407 PARTIAL Details-superset/56, mirror Areas |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Organize/Form.cshtml` | PASS-REDIRECT | `/to-chuc` | A406 PASS, redirect legacy /Sys/Organize/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/Organize/Index.cshtml` | PASS-REDIRECT | `/to-chuc` | A405 PASS, redirect legacy /Sys/Organize/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/SysGlobalConfig/Form.cshtml` | PARTIAL-ROUTE | `/he-thong/cau-hinh-toan-cuc` | A459 PARTIAL nhóm 56 kế thừa, view thật |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/SysGlobalConfig/Index.cshtml` | PARTIAL-ROUTE | `/he-thong/cau-hinh-toan-cuc` | A458 PARTIAL nhóm 56 kế thừa, view thật |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/SysNation/Form.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/dan-toc` | A485 PASS, redirect legacy /Sys/SysNation/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/SysNation/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/dan-toc` | A484 PASS, redirect legacy /Sys/SysNation/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/SysNationality/Form.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/quoc-tich` | A488 PASS, redirect legacy /Sys/SysNationality/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/SysNationality/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/quoc-tich` | A487 PASS, redirect legacy /Sys/SysNationality/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Areas/Sys/Views/_ViewImports.cshtml` | SHARED | — | imports Razor, Next dùng tsconfig/import React |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/AntibioticType/AntibioticTypeQuerry.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/loai-khang-sinh` | A001 PASS, redirect legacy /AntibioticType/AntibioticTypeQuerry |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/AntibioticType/AntibioticTypeSettingForm.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/loai-khang-sinh` | A002 PASS, redirect legacy /AntibioticType/AntibioticTypeSettingForm |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Form.cshtml` | PASS-REDIRECT | `/thanh-toan/phan-loai-phi` | A366 PASS, redirect legacy /ChargeCategory/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ChargeCategory/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/phan-loai-phi` | A365 PASS, redirect legacy /ChargeCategory/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/ChargeCategoryBase/Form.cshtml` | DEAD-AT-ORIGIN | — | view lồng không controller/action tương ứng, mồ côi ở gốc |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/ChargeItemForm.cshtml` | PASS-REDIRECT | `/he-thong/thu-vien-chung` | A035 PASS, redirect legacy /CommonLibrary/ChargeItemForm |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/Index.cshtml` | PARTIAL-ROUTE | `/he-thong/thu-vien-chung` | A370 PARTIAL nhóm 56 kế thừa, view thật |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonChargeCategoryForm.cshtml` | PASS-REDIRECT | `/he-thong/thu-vien-chung` | A041 PASS, redirect legacy /CommonLibrary/SysCommonChargeCategoryForm |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonMedicineAdd.cshtml` | PASS-REDIRECT | `/he-thong/thu-vien-chung` | A042 PASS, redirect legacy /CommonLibrary/SysCommonMedicineAdd |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysCommonStuffAdd.cshtml` | PASS-REDIRECT | `/he-thong/thu-vien-chung` | A043 PASS, redirect legacy /CommonLibrary/SysCommonStuffAdd |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/CommonLibrary/SysMedicalOrderFrequencyForm.cshtml` | PASS-REDIRECT | `/he-thong/thu-vien-chung` | A044 PASS, redirect legacy /CommonLibrary/SysMedicalOrderFrequencyForm |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Consult/ExpertForm.cshtml` | PASS-REDIRECT | `/he-thong/tu-van` | A047 PASS, redirect legacy /Consult/ExpertForm |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Consult/Index.cshtml` | PASS-REDIRECT | `/he-thong/tu-van` | A051 PASS, redirect legacy /Consult/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Consult/NormalForm.cshtml` | PASS-REDIRECT | `/he-thong/tu-van` | A053 PASS, redirect legacy /Consult/NormalForm |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/DataMedicalInsurance/Index.cshtml` | DEAD-AT-ORIGIN | — | A054 STUB, trang chết ở gốc nút không handler, chờ user xác nhận bỏ |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Demo/Form.cshtml` | DEAD-AT-ORIGIN | — | A378 MISSING, controller rỗng view mồ côi, chờ user xác nhận bỏ |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Demo/Index.cshtml` | DEAD-AT-ORIGIN | — | A377 MISSING, controller rỗng view mồ côi, chờ user xác nhận bỏ |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Department/Details.cshtml` | PASS-REDIRECT | `/to-chuc/khoa-phong` | A382 PASS, redirect legacy /Department/Details |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Department/Form.cshtml` | PASS-REDIRECT | `/to-chuc/khoa-phong` | A381 PASS, redirect legacy /Department/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Department/Index.cshtml` | PASS-REDIRECT | `/to-chuc/khoa-phong` | A380 PASS, redirect legacy /Department/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Department/WardInfo.cshtml` | PASS-REDIRECT | `/to-chuc/khoa-phong` | A062 PASS, redirect legacy /Department/WardInfo |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Duty/Index.cshtml` | PASS-REDIRECT | `/to-chuc/chuc-vu` | A383 PASS, redirect legacy /Duty/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Home/About.cshtml` | PASS-REDIRECT | `/gioi-thieu` | A076 PASS, redirect legacy /Home/About |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Home/Default.cshtml` | PASS-REDIRECT | `/` | A077 PASS, redirect legacy /Home/Default |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Home/Index.cshtml` | PASS-REDIRECT | `/` | A080 PASS, redirect legacy /Home/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Home/Notice.cshtml` | PARTIAL-ROUTE | `/thong-bao` | A081 PARTIAL, nguồn MsgQueue khác Notice gốc |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Home/UserOrgChoose.cshtml` | PASS-REDIRECT | `/chon-co-so` | A083 PASS, redirect legacy /Home/UserOrgChoose |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ItemsData/Form.cshtml` | PASS-REDIRECT | `/tu-dien` | A387 PASS, redirect legacy /ItemsData/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ItemsData/Index.cshtml` | PASS-REDIRECT | `/tu-dien` | A386 PASS, redirect legacy /ItemsData/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ItemsType/Form.cshtml` | PASS-REDIRECT | `/tu-dien/loai-tu-dien` | A390 PASS, redirect legacy /ItemsType/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ItemsType/Index.cshtml` | PASS-REDIRECT | `/tu-dien/loai-tu-dien` | A389 PASS, redirect legacy /ItemsType/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Login/Index.cshtml` | PASS-REDIRECT | `/login` | A094 PASS, redirect legacy /Login/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/MedicineSupplier/Form.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/nha-cung-cap-thuoc` | A397 PASS, redirect legacy /MedicineSupplier/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/MedicineSupplier/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/nha-cung-cap-thuoc` | A396 PASS, redirect legacy /MedicineSupplier/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Module/Details.cshtml` | DETAILS | `/to-chuc/menu` | A401 PARTIAL Details view thật chỉ-đọc, chờ ký |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Module/Form.cshtml` | PASS-REDIRECT | `/to-chuc/menu` | A400 PASS, redirect legacy /Module/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Module/Index.cshtml` | PASS-REDIRECT | `/to-chuc/menu` | A399 PASS, redirect legacy /Module/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Module/Organizes.cshtml` | DEAD-AT-ORIGIN | — | không action Organizes trong ModuleController, view mồ côi ở gốc |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ModuleButton/CloneButton.cshtml` | DEAD-AT-ORIGIN | — | không action CloneButton, view mồ côi ở gốc |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ModuleButton/Details.cshtml` | DETAILS | `/to-chuc/nut-chuc-nang` | A404 PARTIAL Details-superset/56 |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ModuleButton/Form.cshtml` | PARTIAL-ROUTE | `/to-chuc/nut-chuc-nang` | A403 PARTIAL nhóm 56 kế thừa, view thật |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ModuleButton/Index.cshtml` | PASS-REDIRECT | `/to-chuc/nut-chuc-nang` | A402 PASS, redirect legacy /ModuleButton/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ModuleButton/Organizes.cshtml` | PARTIAL-ROUTE | `/to-chuc/nut-chuc-nang` | A111 PARTIAL, residual zt=1 |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Organize/Details.cshtml` | DETAILS | `/to-chuc` | A407 PARTIAL Details-superset/56 |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Organize/Form.cshtml` | PASS-REDIRECT | `/to-chuc` | A406 PASS, redirect legacy /Organize/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Organize/Index.cshtml` | PASS-REDIRECT | `/to-chuc` | A405 PASS, redirect legacy /Organize/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/PharmacyDepartment/Form.cshtml` | PARTIAL-ROUTE | `/du-lieu-co-ban/khoa-duoc` | A409 PARTIAL nhóm 56, view thật, live PASS chờ ký |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/PharmacyDepartment/Index.cshtml` | PARTIAL-ROUTE | `/du-lieu-co-ban/khoa-duoc` | A408 PARTIAL nhóm 56, view thật, live PASS chờ ký |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/PharmacyDepartment/OpenMadicineForm.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/khoa-duoc` | A128 PASS, redirect legacy /PharmacyDepartment/OpenMadicineForm |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/PharmacyDepartment/OpenMedicineIndex.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/khoa-duoc` | A129 PASS, redirect legacy /PharmacyDepartment/OpenMedicineIndex |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/PharmacyWindow/Form.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/cua-so-phat-thuoc` | A412 PASS, redirect legacy /PharmacyWindow/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/PharmacyWindow/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/cua-so-phat-thuoc` | A411 PASS, redirect legacy /PharmacyWindow/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/RehabChargeClassification/Form.cshtml` | PASS-REDIRECT | `/phuc-hoi/phan-loai-phi` | A169 PASS, redirect legacy /RehabChargeClassification/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/RehabChargeClassification/Index.cshtml` | PARTIAL-ROUTE | `/phuc-hoi/phan-loai-phi` | A428 PARTIAL nhóm 56 kế thừa, view thật |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/RehabChargeItem/Form.cshtml` | PARTIAL-ROUTE | `/phuc-hoi/hang-muc-phi` | A174 PARTIAL |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/RehabChargeItem/Index.cshtml` | PARTIAL-ROUTE | `/phuc-hoi/hang-muc-phi` | A430 PARTIAL nhóm 56 kế thừa, view thật |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/RehabChargeItemComparison/Form.cshtml` | PARTIAL-ROUTE | `/phuc-hoi/doi-chieu-hang-muc` | A180 PARTIAL |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/RehabChargeItemComparison/Index.cshtml` | PARTIAL-ROUTE | `/phuc-hoi/doi-chieu-hang-muc` | A185 PARTIAL nhóm 56, view thật |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ReportManagement/Form.cshtml` | PASS-REDIRECT | `/he-thong/bao-cao` | A187 PASS, redirect legacy /ReportManagement/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ReportManagement/Index.cshtml` | PASS-REDIRECT | `/he-thong/bao-cao` | A191 PASS, redirect legacy /ReportManagement/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/ReportManagement/MianForm.cshtml` | PASS-REDIRECT | `/he-thong/bao-cao` | A192 PASS, redirect legacy /ReportManagement/MianForm |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Role/Details.cshtml` | DETAILS | `/to-chuc/vai-tro` | A436 PARTIAL Details-superset/56 |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Role/Form.cshtml` | PASS-REDIRECT | `/to-chuc/vai-tro` | A435 PASS, redirect legacy /Role/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Role/Index.cshtml` | PASS-REDIRECT | `/to-chuc/vai-tro` | A434 PASS, redirect legacy /Role/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Role/Users.cshtml` | DEAD-AT-ORIGIN | — | không action Users, gốc dùng User/Selector, Next selector ở vai-tro |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Shared/Error.cshtml` | SHARED | src/app/error.tsx + not-found.tsx + forbidden | trang lỗi Next dot-2532, không route riêng |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Shared/_BottomButtonsView.cshtml` | SHARED | — | nút cuối form, Next button component |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Shared/_Form.cshtml` | SHARED | — | khung form modal, Next form/modal component |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Shared/_Index.cshtml` | SHARED | — | khung danh sách jqGrid, Next BaseCrudClient |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Shared/_Layout.cshtml` | SHARED | — | layout gốc, Next Shell + layout.tsx |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Shared/_LayoutIndex.cshtml` | SHARED | — | layout danh sách, Next Shell + BaseCrudClient |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Shared/_MiddleButtonsView.cshtml` | SHARED | — | nút giữa form, Next button component |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Shared/_OrganizeIdDDLToolbarSearchView.cshtml` | SHARED | — | lọc tổ chức, Next org-scope/selector component |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Shared/_YibaoCommonView.cshtml` | BLOCKED | — | ActiveX BHYT Windows-only, nhóm BHYT ngoài chờ user/vendor |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Shared/_crossDomain.cshtml` | SHARED | — | iframe cross-domain gốc, Next không dùng, SSO cookie adopt |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Staff/ConsultInfo.cshtml` | PASS-REDIRECT | `/to-chuc/nhan-vien` | A205 PASS, redirect legacy /Staff/ConsultInfo |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Staff/Details.cshtml` | DETAILS | `/to-chuc/nhan-vien` | A442 PARTIAL Details-superset/56 |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Staff/Duties.cshtml` | PASS-REDIRECT | `/to-chuc/nhan-vien` | A206 PASS, redirect legacy /Staff/Duties |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Staff/ExcelExportChooseColumns.cshtml` | PASS-REDIRECT | `/to-chuc/nhan-vien` | A207 PASS, redirect legacy /Staff/ExcelExportChooseColumns |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Staff/Form.cshtml` | PASS-REDIRECT | `/to-chuc/nhan-vien` | A441 PASS, redirect legacy /Staff/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Staff/Index.cshtml` | PASS-REDIRECT | `/to-chuc/nhan-vien` | A440 PASS, redirect legacy /Staff/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Staff/Selector.cshtml` | PASS-REDIRECT | `/to-chuc/nhan-vien` | A216 PASS, redirect legacy /Staff/Selector |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Staff/WardInfo.cshtml` | PASS-REDIRECT | `/to-chuc/nhan-vien` | A221 PASS, redirect legacy /Staff/WardInfo |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysAgriInsuranceChargeCategory/Form.cshtml` | PASS-REDIRECT | `/thanh-toan/phan-loai-bao-hiem-nong-nghiep` | A444 PASS, redirect legacy /SysAgriInsuranceChargeCategory/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysAgriInsuranceChargeCategory/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/phan-loai-bao-hiem-nong-nghiep` | A443 PASS, redirect legacy /SysAgriInsuranceChargeCategory/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeCategoryTypeRelation/Form.cshtml` | PASS-REDIRECT | `/thanh-toan/quan-he-phan-loai-phi` | A447 PASS, redirect legacy /SysChargeCategoryTypeRelation/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeCategoryTypeRelation/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/quan-he-phan-loai-phi` | A446 PASS, redirect legacy /SysChargeCategoryTypeRelation/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeClassification/Form.cshtml` | PARTIAL-ROUTE | `/thanh-toan/danh-muc-phan-loai-phi` | A450 PARTIAL nhóm 56 kế thừa, view thật |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeClassification/Index.cshtml` | PARTIAL-ROUTE | `/thanh-toan/danh-muc-phan-loai-phi` | A449 PARTIAL nhóm 56 kế thừa, view thật |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/Form.cshtml` | PASS-REDIRECT | `/thanh-toan/hang-muc-phi` | A453 PASS, redirect legacy /SysChargeItem/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/hang-muc-phi` | A452 PASS, redirect legacy /SysChargeItem/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysChargeItem/ybbxblForm.cshtml` | DEAD-AT-ORIGIN | — | không action ybbxblForm, chỉ Getybbxbldata JSON A236 |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/Form.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/chan-doan` | A456 PASS, redirect legacy /SysDiagnosis/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/chan-doan` | A455 PASS, redirect legacy /SysDiagnosis/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/Surgery.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/chan-doan` | A246 PASS, redirect legacy /SysDiagnosis/Surgery |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysDiagnosis/SurgeryFrom.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/chan-doan` | A247 PASS, redirect legacy /SysDiagnosis/SurgeryFrom |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicalOrderFrequency/Form.cshtml` | PASS-REDIRECT | `/thanh-toan/tan-suat-y-lenh` | A254 PASS, redirect legacy /SysMedicalOrderFrequency/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicalOrderFrequency/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/tan-suat-y-lenh` | A257 PASS, redirect legacy /SysMedicalOrderFrequency/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicalRecordChargeCategory/Form.cshtml` | PASS-REDIRECT | `/thanh-toan/phan-loai-phi-benh-an` | A463 PASS, redirect legacy /SysMedicalRecordChargeCategory/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicalRecordChargeCategory/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/phan-loai-phi-benh-an` | A462 PASS, redirect legacy /SysMedicalRecordChargeCategory/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/thuoc` | A465 PASS, redirect legacy /SysMedicine/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicine/SysMedicineAdd.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/thuoc` | A276 PASS, redirect legacy /SysMedicine/SysMedicineAdd |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineAuthority/Form.cshtml` | PARTIAL-ROUTE | `/thanh-toan/uy-quyen-thuoc` | A468 PARTIAL nhóm 56 kế thừa, view thật |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineAuthority/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/uy-quyen-thuoc` | A281 PASS, redirect legacy /SysMedicineAuthority/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineAuthorityRelation/Form.cshtml` | PASS-REDIRECT | `/thanh-toan/quan-he-uy-quyen-thuoc` | A283 PASS, redirect legacy /SysMedicineAuthorityRelation/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineAuthorityRelation/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/quan-he-uy-quyen-thuoc` | A288 PASS, redirect legacy /SysMedicineAuthorityRelation/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineClassification/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/phan-loai-thuoc` | A471 PASS, redirect legacy /SysMedicineClassification/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineElectronicPrescription/Index.cshtml` | PARTIAL-ROUTE | `/du-lieu-co-ban/don-thuoc-dien-tu` | A296 PARTIAL, đồng bộ YiBao cục bộ chưa tích hợp |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineFormulation/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/dang-bao-che` | A474 PASS, redirect legacy /SysMedicineFormulation/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineUnit/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/don-vi-thuoc` | A480 PASS, redirect legacy /SysMedicineUnit/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysMedicineUsage/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/cach-dung-thuoc` | A316 PASS, redirect legacy /SysMedicineUsage/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysNation/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/dan-toc` | A484 PASS, redirect legacy /SysNation/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysNationality/Index.cshtml` | PASS-REDIRECT | `/du-lieu-co-ban/quoc-tich` | A487 PASS, redirect legacy /SysNationality/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysTCMSyndrome/Form.cshtml` | PARTIAL-ROUTE | `/du-lieu-co-ban/chung-hau-dong-y` | A490/A491 PARTIAL mirror Areas/Views, Sửa chưa chứng minh 0 dòng |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysTCMSyndrome/Index.cshtml` | PARTIAL-ROUTE | `/du-lieu-co-ban/chung-hau-dong-y` | A490/A491 PARTIAL mirror Areas/Views, Sửa chưa chứng minh 0 dòng |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysWardBed/Form.cshtml` | PASS-REDIRECT | `/thanh-toan/giuong-benh` | A328 PASS, redirect legacy /SysWardBed/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysWardBed/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/giuong-benh` | A332 PASS, redirect legacy /SysWardBed/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysWardRoom/Form.cshtml` | PASS-REDIRECT | `/thanh-toan/phong-benh` | A495 PASS, redirect legacy /SysWardRoom/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/SysWardRoom/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/phong-benh` | A494 PASS, redirect legacy /SysWardRoom/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/User/CorrelationPharmacy.cshtml` | PASS-REDIRECT | `/to-chuc/nguoi-dung` | A338 PASS, redirect legacy /User/CorrelationPharmacy |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/User/Details.cshtml` | DETAILS | `/to-chuc/nguoi-dung` | A499 PARTIAL Details view thật, chờ ký |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/User/Form.cshtml` | PASS-REDIRECT | `/to-chuc/nguoi-dung` | A498 PASS, redirect legacy /User/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/User/Index.cshtml` | PASS-REDIRECT | `/to-chuc/nguoi-dung` | A497 PASS, redirect legacy /User/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/User/PersonalInfo.cshtml` | PASS-REDIRECT | `/to-chuc/nguoi-dung` | A345 PASS, redirect legacy /User/PersonalInfo |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/User/RevisePassword.cshtml` | PARTIAL-ROUTE | `/to-chuc/nguoi-dung` | A346 PARTIAL |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/User/Roles.cshtml` | PASS-REDIRECT | `/to-chuc/nguoi-dung` | A347 PASS, redirect legacy /User/Roles |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/User/Selector.cshtml` | PASS-REDIRECT | `/to-chuc/nguoi-dung` | A348 PASS, redirect legacy /User/Selector |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Ward/Form.cshtml` | PASS-REDIRECT | `/thanh-toan/khu-phong` | A501 PASS, redirect legacy /Ward/Form |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/Ward/Index.cshtml` | PASS-REDIRECT | `/thanh-toan/khu-phong` | A500 PASS, redirect legacy /Ward/Index |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/_ViewImports.cshtml` | SHARED | — | imports Razor, Next dùng tsconfig/import React |
+| `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/Views/_ViewStart.cshtml` | SHARED | — | layout mặc định Razor, Next src/app/layout.tsx |
+
+Lock: `tests/unit/dot2546-basehosp-review83-views-inventory.test.ts`
+(recount .cshtml thật từ filesystem gốc 184/131/53/66/51/16/8;
+tập view trong bảng bằng đúng tập trên đĩa; PASS-REDIRECT khớp 1-1
+LEGACY_ROUTE_REDIRECTS; đích route là page.tsx thật; bucket cộng
+đủ 184). Thêm/xóa view gốc hoặc đổi bảng redirect/page mà không
+cập nhật matrix này thì test FAIL có chủ đích.
