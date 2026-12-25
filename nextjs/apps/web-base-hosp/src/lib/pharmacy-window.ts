@@ -45,9 +45,13 @@
  * payload đã sanitize (null đã bị sanitize bỏ = vắng mặt) và trả
  * lỗi tiếng Việt hoặc null khi hợp lệ.
  */
+import { isBadKeyText } from './alias-guard';
+
+// dot-2728 review133 X-22: yfckcode mã rác fail-closed
+// isBadKeyText; yfckmc tên có khoảng trắng giữ nguyên.
 const TEXT_FIELDS = [
-  { name: 'yfckmc', label: 'Tên' },
-  { name: 'yfckcode', label: 'Mã' },
+  { name: 'yfckmc', label: 'Tên', key: false },
+  { name: 'yfckcode', label: 'Mã', key: true },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -205,6 +209,9 @@ export function validatePharmacyWindowSubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       if (seen !== null && seen !== value.trim()) {
         return `Trường ${field.label} không hợp lệ`;
