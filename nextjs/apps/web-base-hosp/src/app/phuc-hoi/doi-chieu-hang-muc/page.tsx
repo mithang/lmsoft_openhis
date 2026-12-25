@@ -47,6 +47,12 @@ export const dynamic = 'force-dynamic';
  * Code-Name-py/minlength 2/keyword Tên-Mã-Mã đầu chữ đã khớp gốc,
  * giữ nguyên. Lưới zt — (SQL list không select zt) thay Có của
  * formatter gốc khi cell undefined: residual component chung.
+ *
+ * dot-2638 review113 (A183): lookup tên phục hồi/HIS bỏ
+ * datalist (mobile không chọn đáng tin, lỗi/0 dòng nuốt lặng)
+ * sang combobox/listbox APG chạm chọn >=40px + aria-live
+ * loading/empty/error/ready; seed kf_sfxm rỗng vẫn hiện rõ
+ * "Không có gợi ý" thay inconclusive, gõ tay tên+mã giữ nguyên.
  */
 export default async function Page() {
   const operator = await requireOperator();

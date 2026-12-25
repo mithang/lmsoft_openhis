@@ -479,6 +479,39 @@ export function applyLookupSelection(
     : { ...form, [nameField]: value };
 }
 
+/** dot-2638 (review113 A183): trạng thái lookup combobox —
+ * datalist thuần không hiện/chọn đáng tin trên mobile và lỗi/
+ * 0 kết quả bị nuốt lặng; nay listbox APG + aria-live phân
+ * biệt đang tải/0 dòng/lỗi/có gợi ý, vẫn gõ tay tên+mã. */
+export type LookupStatus = 'idle' | 'loading' | 'empty' | 'error' | 'ready';
+export function lookupStatusText(status: LookupStatus, count: number): string {
+  switch (status) {
+    case 'loading':
+      return 'Đang tìm gợi ý…';
+    case 'empty':
+      return 'Không có gợi ý phù hợp; có thể nhập tên và mã thủ công.';
+    case 'error':
+      return 'Không tải được gợi ý; có thể nhập tên và mã thủ công hoặc thử lại.';
+    case 'ready':
+      return `Có ${count} gợi ý; chọn một dòng để điền mã.`;
+    default:
+      return '';
+  }
+}
+
+/** dot-2638: ArrowDown/Up vòng qua listbox, không gợi ý = -1. */
+export function nextLookupHighlight(
+  current: number,
+  count: number,
+  key: string,
+): number {
+  if (count <= 0) return -1;
+  if (key === 'ArrowDown') return current < 0 ? 0 : (current + 1) % count;
+  if (key === 'ArrowUp')
+    return current < 0 ? count - 1 : (current - 1 + count) % count;
+  return current;
+}
+
 /** dot-1383: options cho select dictCode — option rỗng gốc + mục từ điển;
  * giá trị hiện tại không có trong từ điển (mục đã ngừng/không tải được)
  * vẫn hiện thành option mã gốc để preload không bị che mất. */
@@ -1342,6 +1375,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // dot-2397: gợi ý lookup tên->mã theo field + timer debounce/req
   // counter chống kết quả keyword cũ về muộn ghi đè gợi ý mới.
   const [lookupPairs, setLookupPairs] = useState<Record<string, LookupPair[]>>({});
+  // dot-2638 (A183): trạng thái + highlight + field đang mở listbox.
+  const [lookupStatus, setLookupStatus] = useState<Record<string, LookupStatus>>({});
+  const [lookupHighlight, setLookupHighlight] = useState<Record<string, number>>({});
+  const [lookupOpenField, setLookupOpenField] = useState('');
   const lookupTimerRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const lookupReqRef = useRef<Record<string, number>>({});
   // dot-1462: vị trí nhân viên (staffDutyList) trong form Staff.
@@ -1621,6 +1658,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     lookupTimerRef.current = {};
     for (const k of Object.keys(lookupReqRef.current)) lookupReqRef.current[k] += 1;
     setLookupPairs({});
+    setLookupStatus({});
+    setLookupHighlight({});
+    setLookupOpenField('');
   }
 
   function openAdd() {
@@ -1766,33 +1806,59 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ? applyLookupSelection(prev, f.name, targetField, lookupPairs[f.name] ?? [], value)
         : prev,
     );
+    setLookupOpenField(f.name);
+    setLookupHighlight((prev) => ({ ...prev, [f.name]: -1 }));
     if (value.trim().length < 2) {
       clearTimeout(lookupTimerRef.current[f.name]);
       lookupReqRef.current[f.name] = (lookupReqRef.current[f.name] ?? 0) + 1;
       setLookupPairs((prev) => (prev[f.name]?.length ? { ...prev, [f.name]: [] } : prev));
+      setLookupStatus((prev) => ({ ...prev, [f.name]: 'idle' }));
       return;
     }
+    // dot-2638 (A183): hiện đang tải ngay, lỗi/0 dòng tường minh
+    // qua aria-live thay vì nuốt lặng như datalist cũ.
+    setLookupStatus((prev) => ({ ...prev, [f.name]: 'loading' }));
     clearTimeout(lookupTimerRef.current[f.name]);
     const req = (lookupReqRef.current[f.name] = (lookupReqRef.current[f.name] ?? 0) + 1);
     lookupTimerRef.current[f.name] = setTimeout(() => {
       bffGet(f.lookupAction as string, { keyword: value.trim() })
         .then((data) => {
           if (lookupReqRef.current[f.name] !== req) return;
-          setLookupPairs((prev) => ({
+          const pairs = lookupPairsFromRows(
+            data,
+            f.lookupNameField ?? 'Name',
+            f.lookupCodeField ?? 'Code',
+            f.lookupExtraFields ?? [],
+          );
+          setLookupPairs((prev) => ({ ...prev, [f.name]: pairs }));
+          setLookupStatus((prev) => ({
             ...prev,
-            [f.name]: lookupPairsFromRows(
-              data,
-              f.lookupNameField ?? 'Name',
-              f.lookupCodeField ?? 'Code',
-              f.lookupExtraFields ?? [],
-            ),
+            [f.name]: pairs.length ? 'ready' : 'empty',
           }));
         })
         .catch(() => {
           if (lookupReqRef.current[f.name] !== req) return;
           setLookupPairs((prev) => ({ ...prev, [f.name]: [] }));
+          setLookupStatus((prev) => ({ ...prev, [f.name]: 'error' }));
         });
     }, 300);
+  }
+
+  // dot-2638 (A183): chọn 1 dòng listbox (chạm/chuột/Enter) điền
+  // tên thuần + mã đúng dòng rồi đóng list; hủy request đang bay
+  // để gợi ý keyword cũ không mở lại sau khi đã chọn.
+  function selectLookupPair(f: BaseField, pair: LookupPair) {
+    const targetField = f.lookupTargetField;
+    if (!targetField) return;
+    clearTimeout(lookupTimerRef.current[f.name]);
+    lookupReqRef.current[f.name] = (lookupReqRef.current[f.name] ?? 0) + 1;
+    setForm((prev) =>
+      prev ? applyLookupSelection(prev, f.name, targetField, [pair], pair.value) : prev,
+    );
+    setLookupPairs((prev) => ({ ...prev, [f.name]: [] }));
+    setLookupStatus((prev) => ({ ...prev, [f.name]: 'idle' }));
+    setLookupHighlight((prev) => ({ ...prev, [f.name]: -1 }));
+    setLookupOpenField('');
   }
 
   // dot-2614: bao loi validate ca banner lan canh o, focus thang
@@ -2921,28 +2987,58 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <>
                   <input
                     className={inputCls}
-                    id={`${datalistIdPrefix}-field-${f.name}`} required={f.required ? true : undefined} aria-required={f.required ? true : undefined} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
-                    list={f.suggestionsAction || f.lookupAction ? `${datalistIdPrefix}-${f.name}` : undefined}
+                    id={`${datalistIdPrefix}-field-${f.name}`} required={f.required ? true : undefined} aria-required={f.required ? true : undefined} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : f.lookupAction ? `${datalistIdPrefix}-${f.name}-status` : undefined}
+                    list={f.suggestionsAction ? `${datalistIdPrefix}-${f.name}` : undefined}
+                    role={f.lookupAction ? 'combobox' : undefined}
+                    aria-expanded={f.lookupAction ? lookupOpenField === f.name && (lookupPairs[f.name]?.length ?? 0) > 0 : undefined}
+                    aria-controls={f.lookupAction ? `${datalistIdPrefix}-${f.name}-listbox` : undefined}
+                    aria-autocomplete={f.lookupAction ? 'list' : undefined}
+                    aria-activedescendant={f.lookupAction && (lookupHighlight[f.name] ?? -1) >= 0 ? `${datalistIdPrefix}-${f.name}-option-${lookupHighlight[f.name]}` : undefined}
                     // dot-2544: ô số là text+inputMode — type=number
                     // trình duyệt nuốt dấu phẩy thập phân vi-VN (value
                     // rỗng) và hiện chấm; guard fail-closed dot-2539
                     // + submit Number JSON giữ nguyên giá trị upstream.
                     type={f.type === 'date' ? 'date' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
                     inputMode={f.type === 'number' ? (f.step === '1' ? 'numeric' : 'decimal') : undefined}
-                    autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
+                    autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : f.lookupAction ? 'off' : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) => {
                       clearFieldError(f.name);
                       if (f.lookupAction) onLookupChange(f, e.target.value);
                       else setForm({ ...form, [f.name]: e.target.value });
                     }}
+                    onFocus={f.lookupAction ? () => setLookupOpenField(f.name) : undefined}
+                    onKeyDown={
+                      f.lookupAction
+                        ? (e) => {
+                            const pairs = lookupPairs[f.name] ?? [];
+                            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                              if (!pairs.length) return;
+                              e.preventDefault();
+                              setLookupOpenField(f.name);
+                              setLookupHighlight((prev) => ({
+                                ...prev,
+                                [f.name]: nextLookupHighlight(prev[f.name] ?? -1, pairs.length, e.key),
+                              }));
+                            } else if (e.key === 'Enter' && (lookupHighlight[f.name] ?? -1) >= 0 && pairs[lookupHighlight[f.name]]) {
+                              e.preventDefault();
+                              selectLookupPair(f, pairs[lookupHighlight[f.name]]);
+                            } else if (e.key === 'Escape') {
+                              setLookupOpenField('');
+                              setLookupHighlight((prev) => ({ ...prev, [f.name]: -1 }));
+                            }
+                          }
+                        : undefined
+                    }
                     onBlur={
                       f.identityBlur
                         ? (e) => {
                             const derived = staffIdentityDerive(form.zjlx ?? '', e.target.value);
                             if (derived) setForm((prev) => (prev ? { ...prev, ...derived } : prev));
                           }
-                        : undefined
+                        : f.lookupAction
+                          ? () => setLookupOpenField((prev) => (prev === f.name ? '' : prev))
+                          : undefined
                     }
                     placeholder={f.placeholder ?? f.label}
                   />
@@ -2953,11 +3049,50 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                       ))}
                     </datalist>
                   ) : f.lookupAction ? (
-                    <datalist id={`${datalistIdPrefix}-${f.name}`}>
-                      {(lookupPairs[f.name] ?? []).map((o) => (
-                        <option key={`${o.name}-${o.code}`} value={o.value} label={o.label} />
-                      ))}
-                    </datalist>
+                    <>
+                      {lookupOpenField === f.name && (lookupPairs[f.name]?.length ?? 0) > 0 ? (
+                        <ul
+                          id={`${datalistIdPrefix}-${f.name}-listbox`}
+                          role="listbox"
+                          aria-label={`Gợi ý ${f.label}`}
+                          className="mt-1 max-h-56 overflow-y-auto rounded-md border border-slate-300 bg-white shadow-sm"
+                        >
+                          {(lookupPairs[f.name] ?? []).map((o, i) => (
+                            <li
+                              key={`${o.name}-${o.code}`}
+                              id={`${datalistIdPrefix}-${f.name}-option-${i}`}
+                              role="option"
+                              aria-selected={(lookupHighlight[f.name] ?? -1) === i}
+                              data-testid={`lookup-option-${f.name}-${o.code}`}
+                              className={`flex min-h-[40px] cursor-pointer items-center px-3 py-2 text-sm text-slate-800 ${(lookupHighlight[f.name] ?? -1) === i ? 'bg-teal-50' : 'hover:bg-slate-50'}`}
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                selectLookupPair(f, o);
+                              }}
+                              onMouseEnter={() =>
+                                setLookupHighlight((prev) => ({ ...prev, [f.name]: i }))
+                              }
+                            >
+                              <span>
+                                {o.name}{' '}
+                                <span className="text-slate-500">({o.label})</span>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      <span
+                        id={`${datalistIdPrefix}-${f.name}-status`}
+                        data-testid={`lookup-status-${f.name}`}
+                        aria-live="polite"
+                        className="mt-1 block text-sm font-normal text-slate-600"
+                      >
+                        {lookupStatusText(
+                          lookupStatus[f.name] ?? 'idle',
+                          lookupPairs[f.name]?.length ?? 0,
+                        )}
+                      </span>
+                    </>
                   ) : null}
                   </>
                 )}

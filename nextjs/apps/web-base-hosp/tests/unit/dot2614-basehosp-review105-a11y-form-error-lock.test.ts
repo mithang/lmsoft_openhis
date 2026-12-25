@@ -68,9 +68,11 @@ describe('dot-2614 X-21 BaseCrudClient form error a11y', () => {
     // textarea + checkbox/zt + select + input = 4 nhánh.
     expect(count('id={`${datalistIdPrefix}-field-${f.name}`}')).toBeGreaterThanOrEqual(4);
     expect(count("aria-invalid={fieldError?.name === f.name ? true : undefined}")).toBeGreaterThanOrEqual(4);
+    // dot-2638 (A183): nhánh input lookup describedby thêm
+    // fallback status combobox nên đếm tiền tố chung 4 nhánh.
     expect(
       count(
-        'aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}',
+        'aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error`',
       ),
     ).toBeGreaterThanOrEqual(4);
   });
