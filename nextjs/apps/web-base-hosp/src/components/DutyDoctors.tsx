@@ -4,6 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useEffect, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import type { Row } from './CatalogClient';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2722 X-36
 
 /**
  * Bảng bác sĩ ngoại trú theo chức vụ — tải qua BFF
@@ -59,11 +60,32 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
     };
   }, [dutyCode]);
 
+  // dot-2722 (review132 X-36, respawn dot-2717): nhãn đếm bền
+  // vững 3 trạng thái phía trên branch loading/lỗi/rỗng/bảng;
+  // thành công/rỗng thật giữ nguyên văn "Tổng số: N bác sĩ."
+  // (rỗng thật nay hiện Tổng số: 0), loading/lỗi chưa xác định
+  // thay vì không nhãn/tổng giả. Đổi chức vụ reset rows=null
+  // nên không giữ tổng của chức vụ cũ. Không phân trang:
+  // showPage:false.
+  const countLabel =
+    rows !== null && !loadError
+      ? `Tổng số: ${rows.length} bác sĩ.`
+      : pagedCountStateLabel({
+          loading: rows === null && !loadError,
+          error: loadError ?? '',
+          total: null,
+          unit: 'bác sĩ',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        });
+
   return (
     <section id="duty-doctors-panel" aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6" data-testid="duty-doctors">
       <h2 className="text-lg font-semibold text-slate-900">
         Bác sĩ ngoại trú — chức vụ “{dutyName.trim() || '—'}” ({dutyCode.trim() || '—'})
       </h2>
+      <p className="mt-2 text-sm text-slate-600" data-testid="duty-doctors-count" aria-live="polite">{countLabel}</p>
       {loadError ? (
         <div data-testid="duty-doctors-error">
           <ErrorState title="Không tải được danh sách bác sĩ" description={loadError} />
@@ -96,9 +118,6 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
             getRowKey={(r, i) => (typeof r.staffId === 'string' || (typeof r.staffId === 'number' && Number.isFinite(r.staffId)) ? String(r.staffId).trim() : '') || String(i)}
             emptyTitle="Chưa có bác sĩ ngoại trú nào"
           />
-          <p className="mt-2 text-sm text-slate-600" data-testid="duty-doctors-count" aria-live="polite">
-            Tổng số: {rows.length} bác sĩ.
-          </p>
         </div>
       )}
     </section>

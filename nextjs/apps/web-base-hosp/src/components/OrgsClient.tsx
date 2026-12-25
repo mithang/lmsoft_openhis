@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppTable } from '@his-next/ui-web';
 import { filterOrgs, orgRowsState, type Org } from '@/lib/orgs';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2722 X-36
 
 /**
  * Bảng cơ sở y tế chỉ-đọc — dot-124 #136 (mẫu SystemAppsClient dot-123).
@@ -44,14 +45,25 @@ export function OrgsClient() {
   const filtered = useMemo(() => filterOrgs(orgs ?? [], query), [orgs, query]);
   const selected = selectedIdx !== null ? (orgs ?? [])[selectedIdx] ?? null : null;
 
-  if (error) {
-    return (
-      <p data-testid="orgs-error" role="alert" className="text-sm text-red-700">
-        {error}
-      </p>
-    );
-  }
-  if (!orgs) return <p role="status" data-testid="orgs-loading">Đang tải dữ liệu…</p>;
+  // dot-2722 (review132 X-36, respawn dot-2717): nhãn đếm bền
+  // vững 3 trạng thái phía trên branch loading/lỗi/bảng (gương
+  // CatalogClient dot-2709); thành công giữ nguyên văn nhãn
+  // lọc/tổng + hậu tố từ khóa, rỗng thật hiện Tổng số: 0 / 0.
+  // Lưới không phân trang nên showPage:false, không bịa đoạn
+  // trang; form tìm kiếm hiện cả khi tải/lỗi, không mất ngữ
+  // cảnh lọc. Announcer dot-2712 giữ trong branch thành công.
+  const countLabel =
+    orgs !== null && !error
+      ? `Tổng số: ${filtered.length} / ${orgs.length} cơ sở${query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}`
+      : pagedCountStateLabel({
+          loading: orgs === null && !error,
+          error: error ?? '',
+          total: null,
+          unit: 'cơ sở',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        });
 
   return (
     <div>
@@ -78,6 +90,16 @@ export function OrgsClient() {
         </label>
       </form>
 
+      <p className="mb-2 text-sm text-slate-600" data-testid="orgs-count">{countLabel}</p>
+
+      {error ? (
+        <p data-testid="orgs-error" role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      ) : !orgs ? (
+        <p role="status" data-testid="orgs-loading">Đang tải dữ liệu…</p>
+      ) : (
+        <>
       {/* dot-2458 (review54 A083): ghi chu theo du lieu that thay
           cau ghi cung "1 co so/khong ma" cua probe dot-124 tren
           trang — upstream tra them co so/co ma thi cau cu noi sai.
@@ -98,11 +120,6 @@ export function OrgsClient() {
         {`Tổng số: ${filtered.length} / ${orgs.length} cơ sở.`}
         {selected ? ` Đang xem chi tiết cơ sở ${selected.name || '(chưa đặt tên)'}.` : ''}
       </p>
-      <p className="mb-2 text-sm text-slate-600" data-testid="orgs-count">
-        Tổng số: {filtered.length} / {orgs.length} cơ sở
-        {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
-      </p>
-
       <div id="orgs-grid-panel" data-testid="orgs-table" className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Danh sách cơ sở y tế (cuộn ngang)">
         <AppTable
           caption="Danh sách cơ sở y tế"
@@ -193,6 +210,8 @@ export function OrgsClient() {
           </p>
         </section>
       ) : null}
+        </>
+      )}
     </div>
   );
 }
