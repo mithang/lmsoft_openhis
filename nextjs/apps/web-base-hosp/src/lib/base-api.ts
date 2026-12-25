@@ -294,7 +294,12 @@ export const StaffFormPictureSchema = z
       .refine(
         (v) =>
           v === '' ||
-          /^data:image\/(?:jpe?g|png);base64,[A-Za-z0-9+/]+={0,2}$/i.test(v),
+          // dot-2592 review98 A211: base64 hợp lệ như
+          // Convert.ToBase64String gốc (bội 4, đệm đúng vị trí);
+          // 'A'/'AB=' không còn qua như ảnh thật.
+          /^data:image\/(?:jpe?g|png);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2,4})$/i.test(
+            v,
+          ),
         'ảnh chữ ký không hợp lệ',
       )
       .nullable(),

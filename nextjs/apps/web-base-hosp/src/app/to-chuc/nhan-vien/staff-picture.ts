@@ -27,7 +27,11 @@ import type { StaffRelationsFetch } from './staff-relations';
 
 const MALFORMED = 'Ảnh chữ ký trả về không đúng định dạng, chưa thể hiển thị';
 const NO_STAFF = 'Vui lòng chọn một bản ghi';
-const IMAGE_RE = /^data:image\/(?:jpe?g|png);base64,[A-Za-z0-9+/]+={0,2}$/i;
+// dot-2592 review98 A211: base64 hợp lệ (không %4=1, đệm đúng vị
+// trí) gương StaffFormPictureSchema — 'A'/'AB=' ném tường minh
+// thay vì gán src ảnh vỡ vào dzqmImage.
+const IMAGE_RE =
+  /^data:image\/(?:jpe?g|png);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2,4})$/i;
 
 /**
  * {image} của Staff_GetFormPicture -> src dzqmImage hoặc null

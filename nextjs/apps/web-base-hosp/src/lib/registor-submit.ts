@@ -29,6 +29,127 @@
  * cấp cao nhất bị chặn. Hàm sửa payload đã sanitize và trả lỗi
  * tiếng Việt hoặc null khi hợp lệ.
  */
+/**
+ * dot-2592 review98 slice2 (A163 Form/A165 list/A166 form-read):
+ * hai action đọc chưa có validator BFF — GetRegistorForm
+ * thiếu/trắng/lệch keyValue-id tới repo FindEntity deref
+ * ety.accesskey không null-check (500 mờ) hoặc Key(r) chọn thầm
+ * khóa ưu tiên cao hơn sửa nhầm bản ghi; GetRegistorList keyword
+ * bị repo bọc LIKE %keyword% không escape nên '%', '_' khớp mọi
+ * dòng lách tìm Tên/Mã/py của Index gốc, page/rows rác bị Page()
+ * ép thầm 1/15, org cơ sở khác (DDL Index gốc) bị API bỏ qua
+ * lặng lẽ ép org phiên trình dữ liệu sai phạm vi như đúng. Ép
+ * fail-closed phía server (tiền lệ A296 dot-2517): form đúng một
+ * khóa nhất quán mọi hoa/thường, list keyword chuỗi <=200 escape
+ * wildcard LIKE thành literal, page nguyên >=1, rows 1..500,
+ * org/organizeId/scopeOrganizeId khác phiên chặn tường minh
+ * (không mở scope đọc mới; A164 GetAccessKey vẫn BLOCKED), chỉ
+ * giữ đúng tham số gốc lên upstream. Hàm sửa payload đã sanitize,
+ * trả lỗi tiếng Việt hoặc null; lỗi không echo giá trị client.
+ */
+const LIKE_WILDCARD_LITERAL: Record<string, string> = {
+  '%': '[%]',
+  _: '[_]',
+  '[': '[[]',
+};
+
+function agreeingText(
+  payload: Record<string, unknown>,
+  lowerNames: readonly string[],
+): { present: boolean; value: string | null; invalid: boolean } {
+  let present = false;
+  let value: string | null = null;
+  for (const lowerName of lowerNames) {
+    for (const key of matchingKeys(payload, lowerName)) {
+      const raw = payload[key];
+      if (raw === undefined) continue;
+      if (
+        typeof raw !== 'string' &&
+        !(typeof raw === 'number' && Number.isFinite(raw))
+      ) {
+        return { present: true, value: null, invalid: true };
+      }
+      const text = String(raw).trim();
+      present = true;
+      if (value !== null && value !== text) {
+        return { present: true, value: null, invalid: true };
+      }
+      value = text;
+    }
+  }
+  return { present, value, invalid: false };
+}
+
+function positiveInt(value: unknown, max: number): number | null {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && /^\d+$/.test(value.trim())
+        ? Number(value.trim())
+        : Number.NaN;
+  return Number.isSafeInteger(n) && n >= 1 && n <= max ? n : null;
+}
+
+export function validateRegistorRead(
+  action: 'Registor_GetRegistorList' | 'Registor_GetRegistorForm',
+  payload: Record<string, unknown>,
+  sessionOrganizeId: string,
+): string | null {
+  if (action === 'Registor_GetRegistorForm') {
+    const key = agreeingText(payload, ['keyvalue', 'id']);
+    if (key.invalid || !key.value) {
+      return 'Vui lòng chọn bản ghi đăng ký truy cập';
+    }
+    for (const k of Object.keys(payload)) delete payload[k];
+    payload.keyValue = key.value;
+    return null;
+  }
+
+  const org = agreeingText(payload, ['org', 'organizeid', 'scopeorganizeid']);
+  if (org.invalid || (org.value && org.value !== sessionOrganizeId)) {
+    return 'Danh sách đăng ký truy cập chỉ đọc trong cơ sở của phiên đăng nhập';
+  }
+
+  const out: Record<string, unknown> = {};
+  const keyword = agreeingText(payload, ['keyword', 'key']);
+  if (keyword.invalid || (keyword.value !== null && typeof keyword.value !== 'string')) {
+    return 'Tham số Tên/Mã không hợp lệ';
+  }
+  // Keyword gốc là chuỗi: số bị agreeingText ép chuỗi cho khóa,
+  // riêng keyword số phải chặn (Keyword(r) ToString lặng lẽ).
+  for (const lowerName of ['keyword', 'key'] as const) {
+    for (const k of matchingKeys(payload, lowerName)) {
+      if (payload[k] !== undefined && typeof payload[k] !== 'string') {
+        return 'Tham số Tên/Mã không hợp lệ';
+      }
+    }
+  }
+  if (keyword.value) {
+    if (keyword.value.length > 200) return 'Tham số Tên/Mã quá dài';
+    out.keyword = keyword.value.replace(
+      /[%_[]/g,
+      (ch) => LIKE_WILDCARD_LITERAL[ch],
+    );
+  }
+
+  for (const [name, label, max] of [
+    ['page', 'Số trang', 1_000_000],
+    ['rows', 'Số dòng mỗi trang', 500],
+  ] as const) {
+    const keys = matchingKeys(payload, name);
+    if (keys.length === 0) continue;
+    const values = keys.map((k) => positiveInt(payload[k], max));
+    if (values.some((v) => v === null) || new Set(values).size > 1) {
+      return `Tham số ${label} không hợp lệ`;
+    }
+    out[name] = values[0];
+  }
+
+  for (const k of Object.keys(payload)) delete payload[k];
+  Object.assign(payload, out);
+  return null;
+}
+
 const TEXT_FIELDS = [
   { name: 'regname', canonical: 'RegName', label: 'Tên đăng ký' },
   { name: 'regcode', canonical: 'RegCode', label: 'Mã' },
