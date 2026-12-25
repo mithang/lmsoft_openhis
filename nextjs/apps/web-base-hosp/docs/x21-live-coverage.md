@@ -105,6 +105,26 @@ live: registry dưới vẫn 0/136 đã ghi nhận theo route, X-21 giữ
 PARTIAL tới khi web-checker phủ 136/136 + Shell aside (parent)
 + screen-reader.
 
+## Cập nhật dot-2661 (review121 slice2, tĩnh — không tính lượt live)
+
+Họ master-detail/panel-open còn sót sau dot-2658 đã sửa tĩnh:
+AntibioticTypeClient nút nhóm lớn `aria-controls` panel chi
+tiết cấp 2 + announcer thường trực; ConsultClient nút khoa
+`aria-controls` panel phòng khám, nút chuyên gia/thường
+`aria-expanded`/`aria-controls` có điều kiện tới panel,
+announcer chọn khoa/mở panel, đếm chuyên gia đã chọn nhìn
+thấy + aria-live; ReportClient 3 nút mở panel
+`aria-expanded`/`aria-controls` có điều kiện, announcer mở
+biểu mẫu, trạng thái nạp panel `role="status"`;
+MedicineBhytClient giá trị dẫn xuất "Loại hiện tại" +
+hệ số TradePricePlus/giá xem trước qua announcer sr-only
+debounce 600ms (bỏ mount đầu, không đọc mỗi ký tự; chi
+tiết `docs/a11y-responsive-matrix.md`, khóa test dot-2661).
+Đây là sửa tĩnh, **không** phải lượt kiểm live: registry
+dưới vẫn 0/136 đã ghi nhận theo route, X-21 giữ PARTIAL tới
+khi web-checker phủ 136/136 + Shell aside (parent) +
+screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
