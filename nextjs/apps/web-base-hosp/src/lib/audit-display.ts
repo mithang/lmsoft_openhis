@@ -1,3 +1,4 @@
+import { isBadKeyText } from './alias-guard';
 import { formatViDateDisplay, parseViDateToIso } from './culture';
 
 /**
@@ -32,12 +33,28 @@ import { formatViDateDisplay, parseViDateToIso } from './culture';
  * package dùng chung 11 portal), khóa khác trả null để caller
  * fallback nguyên hành vi cũ. Nửa đêm kèm lẻ giây khác 0 giữ
  * phần giờ thay vì rút thành chỉ ngày làm mất dữ liệu.
+ *
+ * dot-2702 (review128 slice6, X-23 residual trong lib): mã audit
+ * chứa bidi/zero-width/fullwidth/control/whitespace nội bộ hiện
+ * nguyên như mã thật khác identity (giả mạo người tạo/sửa cuối)
+ * -> '—' theo tiền lệ identity/FK alias-guard dot-2659; ISO múi
+ * giờ quy ICT vượt miền năm .NET 0001-9999 hiện '01/01/10000'
+ * hoặc năm BC như năm 1 -> '—'; offset ISO giờ tròn '+07' hợp
+ * lệ trước bị từ chối oan, nay nhận như '+07:00'.
  */
 
 export function auditCodeDisplay(raw: unknown): string {
   if (typeof raw !== 'string') return '—';
   const s = raw.trim();
-  return s ? s : '—';
+  if (!s) return '—';
+  // Mã người dùng là identity: dạng gấp/giả mạo (bidi, zero-width,
+  // fullwidth, control, whitespace/phẩy nội bộ, '&nbsp;') không
+  // thể là mã thật — hiện nguyên là bịa người tạo/sửa cuối.
+  if (isBadKeyText(s)) return '—';
+  if (/[\u202a-\u202e\u2066-\u2069\uff01-\uff65\uffe0-\uffef]/.test(s)) {
+    return '—';
+  }
+  return s;
 }
 
 interface ZonedParts {
@@ -52,7 +69,7 @@ function zonedParts(raw: unknown): ZonedParts | null {
   if (typeof raw !== 'string') return null;
   const s = raw.trim();
   const m =
-    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})$/.exec(
+    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}(?::?\d{2})?)$/.exec(
       s,
     );
   if (!m) return null;
@@ -64,7 +81,8 @@ function zonedParts(raw: unknown): ZonedParts | null {
     const sign = zone[0] === '-' ? -1 : 1;
     const digits = zone.slice(1).replace(':', '');
     const oh = Number(digits.slice(0, 2));
-    const om = Number(digits.slice(2, 4));
+    // Offset giờ tròn '+07' (dot-2702): phút vắng = 00.
+    const om = digits.length > 2 ? Number(digits.slice(2, 4)) : 0;
     // Offset ISO thật: -12:00..+14:00, phút <= 59.
     if (om > 59 || oh > 14 || (oh === 14 && om !== 0)) return null;
     if (sign < 0 && (oh > 12 || (oh === 12 && om !== 0))) return null;
@@ -85,6 +103,7 @@ function zonedParts(raw: unknown): ZonedParts | null {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
+      era: 'short',
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
@@ -93,6 +112,9 @@ function zonedParts(raw: unknown): ZonedParts | null {
       .formatToParts(instant)
       .map((p) => [p.type, p.value]),
   );
+  // Quy đổi vượt miền năm .NET 0001-9999 (10000 hoặc BC hiện như
+  // năm 1) là instant không thể là audit thật -> fail-closed.
+  if (parts.era !== 'AD' || Number(parts.year) > 9999) return null;
   return {
     date: `${parts.day}/${parts.month}/${parts.year.padStart(4, '0')}`,
     time: `${String(Number(parts.hour) % 24).padStart(2, '0')}:${parts.minute}:${parts.second}`,

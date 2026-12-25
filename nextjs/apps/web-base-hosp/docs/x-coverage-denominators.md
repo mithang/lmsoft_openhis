@@ -390,6 +390,17 @@ Inventory `docs/test-deploy-matrix.md` không tự sửa tại slice
 này (parent chốt khi merge; số `.each` 33 trong doc đã stale
 so thực tế 36 trước dot-2696).
 
+Residual trong lib dot-2702 (review128): mã audit chứa
+bidi/zero-width/fullwidth/control/whitespace nội bộ (giả mạo
+người tạo/sửa cuối) hiện '—' fail-closed theo tiền lệ
+identity/FK alias-guard; ISO múi giờ quy Asia/Ho_Chi_Minh vượt
+miền năm 0001-9999 hiện '—' thay vì '01/01/10000'/năm BC như
+năm 1; offset ISO giờ tròn '+07' nhận như '+07:00'. Counts
+khóa lại bằng test dot-2702: 184 cấu hình (49/48/44/43),
+`auditShape` 39, 68 page, mẫu số 41/68 + 8 + 19 giữ nguyên.
+Inventory `docs/test-deploy-matrix.md` vẫn không tự sửa tại
+slice (parent chốt khi merge).
+
 Chưa đo được trong repo: ghi live đảo ngược từng entity
 (48 SubmitForm) chứng minh server đóng
 CreatorCode/LastModifierCode/CreateTime/LastModifyTime từ
