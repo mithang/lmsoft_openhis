@@ -239,7 +239,7 @@ describe('dot2451 lưới SysTCMSyndrome typed fail-closed', () => {
     expect(page).toContain("{ name: 'zhmc', label: 'Tên'");
     expect(page).toContain("{ name: 'zhCode', label: 'Mã'");
     expect(page).toContain("{ name: 'py', label: 'Mã đầu chữ'");
-    expect(page).toContain("{ name: 'wb', label: 'Mã Wubi' }");
+    expect(page).toContain("{ name: 'wb', label: 'Mã Wubi', placeholder: '' }"); // dot-2579 placeholder rỗng gốc
     expect(page).toContain("{ name: 'AllowEdit', label: 'Cho phép sửa'");
     expect(page).toContain("{ name: 'zt', label: 'Hiệu lực' }");
     expect(page).not.toContain("label: 'Tên chứng hậu'");

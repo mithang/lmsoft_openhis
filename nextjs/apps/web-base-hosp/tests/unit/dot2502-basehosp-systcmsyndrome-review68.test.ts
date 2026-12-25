@@ -343,7 +343,7 @@ describe('dot-2502 lưới SysTCMSyndrome typed đúng runtime + trang gốc', (
     // lực/audit/Thứ tự cuối; px form hideInTable trước zt, px
     // cột hideInForm cuối (tiền lệ dot-2495).
     expect(page).toContain(
-      "{ name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true }",
+      "{ name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }", // dot-2579
     );
     expect(page).toContain("{ name: 'px', label: 'Thứ tự', hideInForm: true }");
     const colOrder = [

@@ -16,13 +16,15 @@ export const dynamic = 'force-dynamic';
  * 0 dòng là thật: description giải thích lưới trống, không fake
  * dữ liệu mẫu; bản ghi dùng chung OrganizeId='*' Cho phép sửa tắt
  * và Sửa bị chặn như btn_edit gốc (editGateAllowEdit).
+ * dot-2579 review94 slice1 (A490/A491): placeholder form nguyên
+ * văn Form gốc (Vui lòng nhập tên/mã, py/wb/px rỗng).
  */
 export default async function Page() {
   const operator = await requireOperator();
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Chứng hậu Đông y</h1>
-      <BaseCrudClient config={{ title: "Chứng hậu Đông y", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Chứng hậu Đông y: danh mục chứng hậu dùng trong khám Đông y, dữ liệu thật qua API gốc. Lưới trống nghĩa là chưa có chứng hậu nào cho tổ chức của phiên đăng nhập hoặc từ khóa không khớp — bấm Thêm mới để tạo chứng hậu đầu tiên, không có dữ liệu mẫu. Bản ghi dùng chung (Cho phép sửa tắt) chỉ xem, không sửa được như bản gốc.", listAction: 'SysTCMSyndrome_GetGridJson', idField: 'zhId', fields: [{ name: 'zhmc', label: 'Tên' , required: true}, { name: 'zhCode', label: 'Mã' , required: true}, { name: 'py', label: 'Mã đầu chữ' , required: true}, { name: 'wb', label: 'Mã Wubi' }, { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'SysTCMSyndrome_GetFormJson', submitAction: 'SysTCMSyndrome_SubmitForm', editGateAllowEdit: true }} />
+      <BaseCrudClient config={{ title: "Chứng hậu Đông y", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Chứng hậu Đông y: danh mục chứng hậu dùng trong khám Đông y, dữ liệu thật qua API gốc. Lưới trống nghĩa là chưa có chứng hậu nào cho tổ chức của phiên đăng nhập hoặc từ khóa không khớp — bấm Thêm mới để tạo chứng hậu đầu tiên, không có dữ liệu mẫu. Bản ghi dùng chung (Cho phép sửa tắt) chỉ xem, không sửa được như bản gốc.", listAction: 'SysTCMSyndrome_GetGridJson', idField: 'zhId', fields: [{ name: 'zhmc', label: 'Tên' , required: true, placeholder: 'Vui lòng nhập tên'}, { name: 'zhCode', label: 'Mã' , required: true, placeholder: 'Vui lòng nhập mã'}, { name: 'py', label: 'Mã đầu chữ' , required: true, placeholder: ''}, { name: 'wb', label: 'Mã Wubi', placeholder: '' }, { name: 'AllowEdit', label: 'Cho phép sửa', hideInForm: true }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'SysTCMSyndrome_GetFormJson', submitAction: 'SysTCMSyndrome_SubmitForm', editGateAllowEdit: true }} />
     </Shell>
   );
 }

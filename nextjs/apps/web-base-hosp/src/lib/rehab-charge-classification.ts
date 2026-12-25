@@ -39,6 +39,18 @@
  * làm Ent binding fail. GetFormJson thiếu/lệch khóa chặn 400
  * thay vì null giả; GetList keyword/keyWord/key (Keyword gốc)
  * nếu có phải chuỗi, lệch dạng thành chuỗi tìm kiếm rác.
+ *
+ * dot-2579 review94 slice1 (A428 Index): list validator cũ chỉ
+ * kiểm keyword là chuỗi — alias keyword/key lệch nhau Keyword(r)
+ * backend ưu tiên lặng lẽ, keyword >200, page/rows rác (UI gửi
+ * page/rows, normalizePageParams ép thầm), pagination lồng và
+ * field lạ lên upstream; GetFormJson giữ nguyên field lạ. Nay
+ * fail-closed như Pharmacy dot-2503/TCM dot-2502: keyword alias
+ * nhất quán chuỗi <=200, page nguyên 1..1.000.000/rows 1..500,
+ * pagination lồng chặn, chỉ giữ tham số gốc (+ orgScope BFF cấp),
+ * khóa form chuẩn hóa sfflId+keyValue. Submit: alias trùng khác
+ * hoa/thường lệch giá trị (Name/name, px/PX, zt/ZT) Ent overlay
+ * last-wins mơ hồ — chặn như TCM dot-2502.
  */
 const TEXT_FIELDS = [
   { name: 'name', label: 'Tên' },
@@ -79,6 +91,17 @@ function editKeyOf(
   return found;
 }
 
+/** Chỉ giữ tham số gốc (+ orgScope do BFF cấp), bỏ field lạ. */
+function keepOnly(
+  payload: Record<string, unknown>,
+  kept: Record<string, unknown>,
+): void {
+  for (const key of Object.keys(payload)) {
+    if (key !== 'orgScope') delete payload[key];
+  }
+  Object.assign(payload, kept);
+}
+
 export function validateRehabChargeClassificationRead(
   payload: Record<string, unknown>,
 ): string | null {
@@ -86,22 +109,62 @@ export function validateRehabChargeClassificationRead(
   if (key === null || key === undefined) {
     return 'Bản ghi phân loại phí phục hồi không hợp lệ';
   }
+  keepOnly(payload, { sfflId: key, keyValue: key });
   return null;
 }
 
 export function validateRehabChargeClassificationList(
   payload: Record<string, unknown>,
 ): string | null {
+  if (matchingKeys(payload, 'pagination').length > 0) {
+    return 'Tham số phân trang không hợp lệ';
+  }
+  const kept: Record<string, unknown> = {};
+  let keyword: string | null = null;
   for (const keyName of ['keyword', 'key'] as const) {
     for (const key of matchingKeys(payload, keyName)) {
       const value = payload[key];
-      if (value === undefined) continue;
-      if (typeof value !== 'string') {
+      if (value === undefined || value === null) continue;
+      if (typeof value !== 'string' || value.trim().length > 200) {
         return 'Từ khóa tìm kiếm không hợp lệ';
       }
-      payload[key] = value.trim();
+      const text = value.trim();
+      if (!text) continue;
+      if (keyword !== null && keyword !== text) {
+        return 'Từ khóa tìm kiếm không hợp lệ';
+      }
+      keyword = text;
     }
   }
+  if (keyword) kept.keyword = keyword;
+  for (const [name, max] of [
+    ['page', 1_000_000],
+    ['rows', 500],
+  ] as const) {
+    let parsed: number | null = null;
+    for (const key of matchingKeys(payload, name)) {
+      const value = payload[key];
+      if (value === undefined || value === null) continue;
+      if (typeof value === 'string' && value.trim() === '') continue;
+      const n =
+        typeof value === 'number'
+          ? value
+          : typeof value === 'string' && /^\d+$/.test(value.trim())
+            ? Number(value.trim())
+            : Number.NaN;
+      if (
+        !Number.isInteger(n) ||
+        n < 1 ||
+        n > max ||
+        (parsed !== null && parsed !== n)
+      ) {
+        return 'Tham số phân trang không hợp lệ';
+      }
+      parsed = n;
+    }
+    if (parsed !== null) kept[name] = parsed;
+  }
+  keepOnly(payload, kept);
   return null;
 }
 
@@ -145,15 +208,21 @@ export function validateRehabChargeClassificationSubmit(
       if (!isEdit) return `Vui lòng nhập ${field.label}`;
       continue;
     }
+    let seen: string | null = null;
     for (const key of keys) {
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
       }
+      if (seen !== null && seen !== value.trim()) {
+        return `Trường ${field.label} không hợp lệ`;
+      }
+      seen = value.trim();
       entity[key] = value.trim();
     }
   }
 
+  let seenPx: number | null = null;
   for (const key of matchingKeys(entity, 'px')) {
     const value = entity[key];
     if (typeof value === 'string' && value.trim() === '') {
@@ -169,9 +238,14 @@ export function validateRehabChargeClassificationSubmit(
     if (!Number.isInteger(px) || px < -2147483648 || px > 2147483647) {
       return 'Trường Thứ tự phải là số nguyên';
     }
+    if (seenPx !== null && seenPx !== px) {
+      return 'Trường Thứ tự phải là số nguyên';
+    }
+    seenPx = px;
     entity[key] = px;
   }
 
+  let seenZt: string | null = null;
   for (const key of matchingKeys(entity, 'zt')) {
     const value = entity[key];
     if (typeof value === 'string' && value.trim() === '') {
@@ -185,6 +259,17 @@ export function validateRehabChargeClassificationSubmit(
       (typeof value === 'string' &&
         FLAG_VALUES.has(value.trim().toLowerCase()));
     if (!valid) return 'Trạng thái Hiệu lực không hợp lệ';
+    const normalized =
+      value === true ||
+      value === 1 ||
+      (typeof value === 'string' &&
+        ['1', 'true', 'on'].includes(value.trim().toLowerCase()))
+        ? '1'
+        : '0';
+    if (seenZt !== null && seenZt !== normalized) {
+      return 'Trạng thái Hiệu lực không hợp lệ';
+    }
+    seenZt = normalized;
     if (typeof value === 'string') entity[key] = value.trim();
   }
 

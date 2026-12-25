@@ -1,4 +1,8 @@
 /**
+ * dot-2579 review94 slice1 (A490/A491): pagination lồng là param
+ * Page() backend đọc thật (page/rows dự phòng) — trước đây keepOnly
+ * bỏ lặng lẽ đổi trang/cỡ trang, nay chặn tường minh như Pharmacy
+ * dot-2503.
  * dot-2502 review vòng 68 slice 2 (SysTCMSyndrome A490 Index/
  * A491 Form): Index gốc keyword "Tên/Mã/Mã đầu chữ" + phân
  * trang jqGrid, Form sửa nạp GetFormJson?keyValue. HOSP.API
@@ -122,6 +126,9 @@ export function validateSysTCMSyndromeRead(
   payload: Record<string, unknown>,
 ): string | null {
   if (action === 'SysTCMSyndrome_GetGridJson') {
+    if (matchingKeys(payload, 'pagination').length > 0) {
+      return 'Tham số phân trang không hợp lệ';
+    }
     const kept: Record<string, unknown> = {};
     const invalid = keyword(payload, kept) ?? pageRows(payload, kept);
     if (invalid) return invalid;
