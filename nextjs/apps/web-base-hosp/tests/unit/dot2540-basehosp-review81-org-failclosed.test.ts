@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NextRequest } from 'next/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+// Parent fix r81: test không phụ thuộc .env.local của worktree.
+beforeAll(() => { vi.stubEnv('BASE_API_URL', 'http://127.0.0.1:7001'); });
 
 /**
  * dot-2540 (review81 X-08, residual dot-2405): hai đường BFF còn fallback
