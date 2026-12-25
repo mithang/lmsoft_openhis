@@ -318,6 +318,7 @@ export function ReportClient() {
                     : 'min-w-0 flex-1 text-sm font-medium text-slate-900'
                 }
               >
+                <span className="sr-only">Cấp {row.depth + 1}: </span>
                 {row.stopped ? <span className="mr-1 text-red-600">[Dừng]</span> : null}
                 {row.reportName || row.reportCode || row.id}
               </span>
@@ -413,8 +414,8 @@ export function ReportClient() {
       ) : null}
 
       {panel.kind !== 'none' ? (
-        <section className="rounded-md border border-slate-200 bg-white p-4">
-          <h2 className="text-base font-semibold text-slate-900">
+        <section aria-labelledby="report-panel-heading" className="rounded-md border border-slate-200 bg-white p-4">
+          <h2 id="report-panel-heading" className="text-base font-semibold text-slate-900">
             {panel.kind === 'main'
               ? 'Thêm báo cáo mới'
               : panel.kind === 'detail-add'

@@ -58,9 +58,9 @@ export function AgriSelectClient() {
   }
 
   return (
-    <section className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <section aria-labelledby="agri-select-heading" className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
       <div>
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 id="agri-select-heading" className="text-base font-semibold text-slate-900">
           Phân loại hiệu lực cho hạng mục phí
         </h2>
         <p className="text-sm text-slate-600">
@@ -68,7 +68,7 @@ export function AgriSelectClient() {
           form hạng mục phí gốc dùng cho ô phân loại BH nông nghiệp, theo thứ tự
           đã khai. Panel chỉ đọc để đối chiếu trước khi nhập; không ghi dữ liệu.
         </p>
-        {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
+        {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={btnCls} disabled={busy} onClick={load}>
@@ -104,7 +104,7 @@ export function AgriSelectClient() {
               ))}
             </select>
           </label>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600" aria-live="polite">
             {filtered.length} phân loại khớp
             {filtered.length > RENDER_CAP
               ? `, chỉ hiện ${RENDER_CAP} dòng đầu — hãy thu hẹp từ khóa`

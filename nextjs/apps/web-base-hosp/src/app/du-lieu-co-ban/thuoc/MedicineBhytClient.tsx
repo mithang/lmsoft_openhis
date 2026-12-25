@@ -132,9 +132,9 @@ export function MedicineBhytClient() {
       : null;
 
   return (
-    <section className="mt-6 space-y-6 rounded-lg border border-slate-200 bg-white p-4">
+    <section aria-labelledby="medicine-bhyt-heading" className="mt-6 space-y-6 rounded-lg border border-slate-200 bg-white p-4">
       <div>
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 id="medicine-bhyt-heading" className="text-base font-semibold text-slate-900">
           Tra cứu danh mục BHYT
         </h2>
         <p className="text-sm text-slate-600">
@@ -143,7 +143,7 @@ export function MedicineBhytClient() {
           dòng để xem giá trị sẽ điền; panel chỉ đọc, không ghi dữ liệu và không
           đồng bộ BHYT bên ngoài.
         </p>
-        {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
+        {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
       </div>
 
       <div className="space-y-2">

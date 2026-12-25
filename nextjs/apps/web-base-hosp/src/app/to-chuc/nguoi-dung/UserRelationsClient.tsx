@@ -193,7 +193,7 @@ function RelationSection({
         ) : (
           <fieldset className="mt-3">
             <legend className="text-sm font-medium text-slate-700">
-              {spec.title} ({selected.length}/{state.options.length} đã chọn)
+              {spec.title} <span aria-live="polite">({selected.length}/{state.options.length} đã chọn)</span>
             </legend>
             <div tabIndex={0} role="region" aria-label={`${spec.title} (cuộn dọc)`} className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
               {groups.map((g, gi) => (

@@ -403,12 +403,13 @@ export function UserSelectorTree() {
                       className="h-6 w-6 shrink-0"
                     />
                     <span>
+                      <span className="sr-only">Cấp {depth + 1}: </span>
                       {node.text || node.id}
                       {node.code ? <span className="text-slate-500"> ({node.code})</span> : null}
                     </span>
                   </label>
                 ) : (
-                  <span className="font-medium">{node.text || node.id}</span>
+                  <span className="font-medium"><span className="sr-only">Cấp {depth + 1}: </span>{node.text || node.id}</span>
                 )}
               </li>
             );

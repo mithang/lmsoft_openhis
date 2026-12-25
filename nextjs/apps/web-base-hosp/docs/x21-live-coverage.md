@@ -31,6 +31,20 @@ parent đóng + kiểm bàn phím/screen-reader theo họ form).
 - Shell aside region thuộc parent (worker không đụng Shell.tsx),
   không tính vào 136 lượt này.
 
+## Cập nhật dot-2646 (review116 slice2, tĩnh — không tính lượt live)
+
+Audit tĩnh client `src/app/**` ngoài Shell/BaseCrudClient đóng
+phần tự làm: 10/31 section panel chưa tên landmark nay
+`aria-labelledby` h2; cấp cây 5 họ (Report/OrganizeLookup/
+UserSelectorDialog/UserSelectorTree/PermissionTree) có chữ
+sr-only "Cấp N:" thay cho chỉ thụt lề; 4 lỗi trần
+(MedicineBhyt/ProductUnit/WardHead/Agri) thêm `role="alert"`;
+8 dòng đếm lọc/tích thêm `aria-live="polite"` (chi tiết
+`docs/a11y-responsive-matrix.md`, khóa test dot-2646). Đây là
+sửa tĩnh, **không** phải lượt kiểm live: registry dưới vẫn
+0/136 đã ghi nhận theo route, X-21 giữ PARTIAL tới khi
+web-checker phủ 136/136 + Shell aside (parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
