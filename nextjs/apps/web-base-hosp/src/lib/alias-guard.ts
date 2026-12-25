@@ -53,12 +53,19 @@ export function hasFoldedAliasKey(
  * zero-width hoặc placeholder cây '&nbsp;' là identity/FK
  * không thể tồn tại (tiền lệ core/catalog dot-2656,
  * relation/delete-form dot-2601). Đầu vào đã trim.
+ * dot-2706 review129: thêm ký tự ẩn còn lại (soft hyphen,
+ * ALM/LRM/RLM, bidi 202A-202E/2066-2069, word joiner
+ * 2060-206F, variation selector, filler, tag astral, C1)
+ * + fullwidth FF01-FF65/FFE0-FFEF — audit-display dot-2702
+ * đã coi dạng này là identity giả mạo không thể tồn tại,
+ * mã nhìn như thật nhưng SQL CI không khớp FK thật nào.
+ * Dấu tiếng Việt/CJK/'*'/'-_.' legacy vẫn qua.
  */
 export function isBadKeyText(value: string): boolean {
   return (
     value.length > 256 ||
     value.toLowerCase() === '&nbsp;' ||
-    // eslint-disable-next-line no-control-regex
-    /[\s,\u0000-\u001f\u007f\u200b-\u200d\ufeff]/.test(value)
+    // eslint-disable-next-line no-control-regex, no-misleading-character-class
+    /[\s,\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uff01-\uff65\uffa0\uffe0-\uffef\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/u.test(value)
   );
 }
