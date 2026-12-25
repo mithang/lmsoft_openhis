@@ -411,3 +411,52 @@ backend kiểm (BFF không tra DB); chưa verify live ghi đảo
 ngược họ này (web-checker/parent, slice không login/ghi DB);
 X-22/X-23 toàn portal vẫn PARTIAL vì các họ SubmitForm còn lại
 chưa phủ hết và audit live từng entity chưa verify.
+
+## dot-2619 review107 slice2 — ProductType_SubmitForm (X-22/X-23)
+
+Họ SubmitForm tiếp theo chưa có validator fail-closed cắt
+audit/identity sau ProductUnit dot-2616: ProductType_SubmitForm
+đã có validator dot-2448 (Tên loại bắt buộc khi tạo, parentId
+không tự-làm-cha, remark/px/zt đúng dạng, entity.Id khớp khóa
+sửa) nhưng chưa cắt audit/identity/entity/top-level thừa. Đối
+chiếu gốc: Form.cshtml chỉ parentId/name/remark/px/zt, sửa kèm
+khóa; HOSP.API `BaseController.RehabProduct.cs`
+Key(keyWord,keyValue,id) khóa đầu không phân biệt hoa/thường +
+Ent<WzTypeEntity> overlay entity cũ + ApplyFlag zt +
+ForceIdentity từ envelope phiên; `WzTypeEntity` đúng 10 prop
+(Id/parentId/name/remark/px/zt/CreateTime/CreatorCode/
+LastModifyTime/LastModifierCode, không OrganizeId). UI Next
+BaseCrudClient gửi `{entity:{parentId,name,remark,px,zt}}`, sửa
+thêm keyValue + entity.Id; audit chỉ cột hideInForm.
+
+Lệch tại base `b61857723`: entity kèm audit/identity/field lạ
+và top-level scopeOrganizeId/orgScope/page/rows/entityList/
+trường phẳng lọt qua BFF (sanitize toàn cục chỉ cắt một phần);
+alias parentId/name/remark/px/zt, Entity/entity,
+keyWord/keyValue/id lệch giá trị mơ hồ theo thứ tự khóa JSON ở
+Key/Ent/ApplyFlag; khóa rỗng cạnh khóa thật bị bỏ lặng;
+entity.Id khi tạo mới (client tự chọn khóa chính wz_type) lọt;
+sửa chỉ kèm audit/field lạ (hoặc px/zt rỗng) thành chạm audit
+thành công giả. Vá: `src/lib/product-type-audit-submit.ts`
+(`validateProductTypeAuditWrite`) allowlist đúng
+`{keyValue?,entity:{parentId,name,remark,px,zt,Id?}}`, cắt phần
+còn lại, alias mọi hoa/thường phải khớp giá trị đã chuẩn hóa
+rồi gộp canonical (parentId/remark rỗng là giá trị thật nên
+alias lệch chặn; px/zt rỗng = vắng mặt nhưng rỗng cạnh thật
+chặn), entity vắng/list/phẳng không thay entity được (không
+tạo/xóa lặng qua entityList/list/data), sửa sau prune không còn
+trường form thật bị chặn, payload hợp lệ UI qua nguyên dạng,
+lỗi không echo giá trị; nối dispatch trong `base-bff.ts` trước
+validator dot-2448 (union khi merge: 1 import sau
+product-unit-audit-submit + 1 khối if ProductType_SubmitForm
+ngay trước khối dot-2448). Khóa bằng
+`tests/unit/dot2619-basehosp-review107-producttype-validation-audit.test.ts`
+(FAIL trên base: chưa có module validator/dispatch/docs; PASS
+sau vá).
+
+Residual giữ PARTIAL: khóa sửa/parentId tồn tại, vòng cây sâu
+hơn tự-làm-cha (cha là cấp dưới của chính nó) và trùng tên vẫn
+do repo/backend kiểm (BFF không tra DB); chưa verify live ghi
+đảo ngược họ này (web-checker/parent, slice không login/ghi
+DB); X-22/X-23 toàn portal vẫn PARTIAL vì các họ SubmitForm còn
+lại chưa phủ hết và audit live từng entity chưa verify.
