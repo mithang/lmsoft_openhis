@@ -189,15 +189,16 @@ export function SupplierSearch() {
         )}
         {!loading && !error && rows && rows.length > 0 && (
           <section aria-label="Danh sách nhà cung cấp" className="rounded-lg border border-slate-200 bg-white">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng kết quả tra cứu nhà cung cấp (cuộn ngang)">
               <table className="w-full min-w-[560px] text-left text-sm">
+                <caption className="sr-only">Kết quả tra cứu nhà cung cấp</caption>
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="px-4 py-3 font-medium">Tên nhà cung cấp</th>
-                    <th className="px-4 py-3 font-medium">Mã NCC</th>
-                    <th className="px-4 py-3 font-medium">Mã đầu chữ</th>
-                    <th className="px-4 py-3 font-medium">Trạng thái</th>
-                    <th className="px-4 py-3 font-medium">
+                    <th scope="col" className="px-4 py-3 font-medium">Tên nhà cung cấp</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Mã NCC</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Mã đầu chữ</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Trạng thái</th>
+                    <th scope="col" className="px-4 py-3 font-medium">
                       <span className="sr-only">Chi tiết</span>
                     </th>
                   </tr>

@@ -1259,11 +1259,11 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } {
 }
 
 const inputCls =
-  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-teal-700 focus-visible:ring-2 focus-visible:ring-teal-600';
 const btnCls =
-  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
 const btnGhostCls =
-  'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+  'inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
 
 /** dot-1480: marker thư viện chung gửi kèm preload/submit (BFF strip
  * marker, chỉ cấp orgScope="*" cho action form/submit allowlist). */
@@ -2314,16 +2314,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ))}
       </div>
 
-      <div className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200">
+      <div className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label={`Bảng ${config.title} (cuộn ngang)`}>
         <table className="min-w-[560px] w-full text-left text-sm">
           <caption className="sr-only">{config.title}</caption>
           <thead className="bg-slate-50 text-slate-700">
             <tr>
               {hasMultiSelect ? (
-                <th className="whitespace-nowrap px-3 py-2 font-semibold">
+                <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">
                   <input
                     type="checkbox"
-                    className="h-5 w-5"
+                    className="h-6 w-6"
                     aria-label="Chọn tất cả bản ghi trên trang"
                     checked={allPageSelected}
                     disabled={pageIds.length === 0}
@@ -2332,9 +2332,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 </th>
               ) : null}
               {columns.map((c) => (
-                <th key={c.key} className="whitespace-nowrap px-3 py-2 font-semibold">{c.label}</th>
+                <th scope="col" key={c.key} className="whitespace-nowrap px-3 py-2 font-semibold">{c.label}</th>
               ))}
-              {hasRowButtons ? <th className="whitespace-nowrap px-3 py-2 font-semibold">Thao tác</th> : null}
+              {hasRowButtons ? <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">Thao tác</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -2349,7 +2349,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <td className="whitespace-nowrap px-3 py-2">
                       <input
                         type="checkbox"
-                        className="h-5 w-5"
+                        className="h-6 w-6"
                         aria-label={`Chọn bản ghi ${identityText(row[idField])}`}
                         checked={selectedIds.includes(identityText(row[idField]))}
                         disabled={selectedIdList([identityText(row[idField])]).length !== 1}
@@ -2444,8 +2444,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </p>
       ) : null}
 
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-        <span>
+      <nav aria-label="Phân trang danh sách" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        <span aria-live="polite">
           Tổng {total} bản ghi — trang {page}/{totalPages}
         </span>
         <button
@@ -2472,7 +2472,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         >
           Trang sau
         </button>
-      </div>
+      </nav>
 
       {empRow && config.pharmacyEmpowerment ? (
         <div className="mt-4 rounded-md border border-slate-200 p-4">
@@ -2489,7 +2489,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 <label key={code} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
                   <input
                     type="checkbox"
-                    className="h-5 w-5"
+                    className="h-6 w-6"
                     checked={empSelected.includes(code)}
                     onChange={(e) => setEmpSelected(e.target.checked ? [...empSelected, code] : empSelected.filter((c) => c !== code))}
                   />
@@ -2566,14 +2566,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               {qxError}
             </p>
           ) : null}
-          <div className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200">
+          <div className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label="Bảng quyền ủy quyền thuốc đã gán (cuộn ngang)">
             <table className="min-w-[480px] w-full text-left text-sm">
               <caption className="sr-only">Quyền ủy quyền thuốc đã gán</caption>
               <thead className="bg-slate-50 text-slate-700">
                 <tr>
-                  <th className="whitespace-nowrap px-3 py-2 font-semibold">Họ tên</th>
-                  <th className="whitespace-nowrap px-3 py-2 font-semibold">Mã quyền</th>
-                  <th className="whitespace-nowrap px-3 py-2 font-semibold">Quyền</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">Họ tên</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">Mã quyền</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">Quyền</th>
                 </tr>
               </thead>
               <tbody>
@@ -2659,7 +2659,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <label key={o.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
                     <input
                       type="checkbox"
-                      className="h-5 w-5"
+                      className="h-6 w-6"
                       checked={dosageSelected.includes(o.value)}
                       onChange={(e) =>
                         setDosageSelected(
@@ -2725,7 +2725,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <label className="flex min-h-[40px] items-center gap-2">
                     <input
                       type="checkbox"
-                      className="h-5 w-5"
+                      className="h-6 w-6"
                       aria-label={`Chọn tất cả quyền nhóm ${g.text}`}
                       checked={g.leaves.length > 0 && pickedCount === g.leaves.length}
                       ref={(el) => {
@@ -2752,7 +2752,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                       <label key={l.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
                         <input
                           type="checkbox"
-                          className="h-5 w-5"
+                          className="h-6 w-6"
                           checked={authSelected.includes(l.id)}
                           onChange={(e) =>
                             setAuthSelected(
@@ -2817,7 +2817,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
                   <input type="checkbox" checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
-                    onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' })} className="h-5 w-5" />
+                    onChange={(e) => setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' })} className="h-6 w-6" />
                 ) : f.type === 'select' ? (
                   <select
                     className={inputCls}
@@ -2907,7 +2907,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <label key={d.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
                       <input
                         type="checkbox"
-                        className="h-5 w-5"
+                        className="h-6 w-6"
                         checked={dutySelected.includes(d.id)}
                         onChange={(e) =>
                           setDutySelected(

@@ -6,6 +6,38 @@ body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
 
+/* dot-2542 (X-21 a11y/responsive, WCAG 2.2 AA): guard dùng chung toàn
+   portal — focus bàn phím luôn nhìn thấy (2.4.7), trang không tràn
+   ngang do bảng/ảnh rộng (1.4.10 reflow; bảng tự cuộn trong khung
+   overflow-x-auto), tôn trọng giảm chuyển động. overflow-x: clip
+   (không phải hidden) để không phá position: sticky của Shell. */
+html,
+body {
+  overflow-x: clip;
+}
+
+:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* dot-320: in trang chỉ in nội dung chính — ẩn menu Shell, nút bấm, form;
    bảng hiện đủ cột, không cắt khung cuộn (cùng mẫu CIS/EMR/MRMS). */
 @media print {

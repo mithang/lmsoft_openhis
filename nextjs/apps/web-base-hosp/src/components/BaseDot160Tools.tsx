@@ -51,11 +51,12 @@ async function bffPost(action: string, payload: Record<string, unknown>): Promis
   return json.data;
 }
 
-const inputCls = 'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+const inputCls =
+  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-teal-700 focus-visible:ring-2 focus-visible:ring-teal-600';
 const btnCls =
-  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+  'inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
 const btnGhostCls =
-  'inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+  'inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:opacity-50';
 
 function Status({ error, notice }: { error: string; notice: string }) {
   return (
@@ -205,13 +206,13 @@ export function ChargeItemYbblForm() {
       </div>
       <Status error={error} notice={notice} />
       {rows.length ? (
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng tỉ lệ BHYT theo tính chất (cuộn ngang)">
           <table className="min-w-full text-sm" aria-label="Tỉ lệ BHYT theo tính chất">
             <thead>
               <tr className="border-b border-slate-200 text-left text-slate-600">
-                <th className="px-2 py-2">Tên tính chất</th>
+                <th scope="col" className="px-2 py-2">Tên tính chất</th>
                 {YBBL_FIELDS.map((f) => (
-                  <th key={f.name} className="px-2 py-2">{f.label}</th>
+                  <th scope="col" key={f.name} className="px-2 py-2">{f.label}</th>
                 ))}
               </tr>
             </thead>

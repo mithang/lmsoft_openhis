@@ -152,23 +152,24 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
               ? `Tổng ${total} loại${applied ? ` khớp “${applied}”` : ''} · trang ${page}/${totalPages}`
               : `Tổng ${total} mục · trang ${page}/${totalPages}`}
           </p>
-          <div className="mt-2 overflow-x-auto rounded-md ring-1 ring-slate-200">
+          <div className="mt-2 overflow-x-auto rounded-md ring-1 ring-slate-200" tabIndex={0} role="region" aria-label="Bảng danh sách mục từ điển (cuộn ngang)">
             <table className="min-w-full bg-white text-left text-sm" data-testid="tu-dien-table">
+              <caption className="sr-only">Danh sách mục từ điển</caption>
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50">
                   {selectedType === null ? (
                     <>
-                      <th className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">
+                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">
                         Loại (mã hệ thống)
                       </th>
-                      <th className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Số mục</th>
-                      <th className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Mục</th>
+                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Số mục</th>
+                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Mục</th>
                     </>
                   ) : (
                     <>
-                      <th className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Tên mục</th>
-                      <th className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Mã mục</th>
-                      <th className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">
+                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Tên mục</th>
+                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">Mã mục</th>
+                      <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800">
                         Trạng thái
                       </th>
                     </>
