@@ -209,7 +209,10 @@ describe('dot2520 wiring UI panel Mx (tĩnh)', () => {
     expect(client).toContain('xóa chi tiết khỏi gói');
     // Confirm nêu count>1 tắt cả N dòng trùng (SQL gốc theo kmdm+xmdm).
     expect(client).toContain('dòng trùng');
-    expect(client).toContain("reloadAfterWrite(kmdm, 'Xóa thành công!')");
+    // dot-2625: kmdm từ dữ liệu hiển thị + verify-after-write
+    expect(client).toContain(
+      "reloadAfterWrite(data.detail.kmdm, 'Xóa thành công!', { xmdm, mode: 'removed' })",
+    );
     expect(client).not.toContain('chưa mở ở cổng mới');
     expect(client).not.toContain('Cần sửa máy chủ trước khi mở');
     expect(client).not.toContain('border-amber-300');

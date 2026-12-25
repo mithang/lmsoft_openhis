@@ -40,6 +40,14 @@
  * khác tên giữ dòng đầu, insertProjectMx chưa ép xmdm như
  * update, candidates sfxmcode/sfxmCode lệch chọn lặng dạng
  * đầu; nay cả bốn fail-closed/chuẩn hoá trước BFF.
+ * dot-2625 review109 slice2 (A157 đóng trọn phía Next): mxFromRows
+ * chuẩn hoá xmdm id nguyên dương int32 fail-closed ("005"/"+5"
+ * gộp một dòng, "abc" hỏng) để loại ứng viên trùng + nút xóa
+ * không chắc chắn lỗi; mxWriteReflected verify-after-write —
+ * reload còn dòng thì UI báo lỗi trung thực thay "Xóa thành
+ * công!" vô điều kiện. Residual ngoài Next: bảng vendor
+ * sys_kmglzb/sys_kmglmx vắng demo DB + backend chưa deploy
+ * runtime 5333 (parent-only) nên live ghi chưa chứng minh.
  */
 
 export interface ProjectNode {
@@ -267,8 +275,18 @@ export function mxFromRows(data: unknown, kmdm: string): ProjectMxRow[] {
   for (const r of rowsArray(data)) {
     if (identityText(r.kmdm) !== code) throw new Error(MALFORMED);
     if (nullableInt(r.zt) !== 1) throw new Error(MALFORMED);
-    const xmdm = identityText(r.xmdm);
-    if (!xmdm) throw new Error(MALFORMED);
+    // dot-2625: xmdm gốc là id nguyên dương sfxmId/ypId; dạng
+    // "005"/"+5" phải chuẩn hoá để gộp trùng + loại ứng viên,
+    // dạng lạ là dòng hỏng (nút xóa sẽ chắc chắn 400).
+    const rawXmdm = identityText(r.xmdm);
+    if (
+      !/^[+-]?\d+$/.test(rawXmdm) ||
+      Number(rawXmdm) <= 0 ||
+      Number(rawXmdm) > 2147483647
+    ) {
+      throw new Error(MALFORMED);
+    }
+    const xmdm = String(Number(rawXmdm));
     const prev = byXmdm.get(xmdm);
     if (prev) {
       prev.count += 1;
@@ -456,6 +474,28 @@ export async function updateProjectMx(
       xmdm: String(Number(item)),
     }),
   });
+}
+
+/**
+ * Verify-after-write (dot-2625, A157): sau reload, ghi chỉ được
+ * báo thành công khi trạng thái Mx phản ánh đúng thao tác —
+ * removed: xmdm không còn dòng hiệu lực; added: đã có dòng.
+ * So theo dạng chuẩn hoá; xmdm lạ -> false (không khẳng định).
+ */
+export function mxWriteReflected(
+  mx: readonly { xmdm: string }[],
+  xmdm: string,
+  mode: 'added' | 'removed',
+): boolean {
+  const item = xmdm.trim();
+  if (!/^[+-]?\d+$/.test(item) || Number(item) <= 0 || Number(item) > 2147483647) {
+    return false;
+  }
+  const canonical = String(Number(item));
+  const present = mx.some(
+    (m) => /^[+-]?\d+$/.test(m.xmdm.trim()) && String(Number(m.xmdm)) === canonical,
+  );
+  return mode === 'added' ? present : !present;
 }
 
 /** Xóa dự án/mục (deleteMl gốc): còn mục con thì server trả lỗi gốc. */
