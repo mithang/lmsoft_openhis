@@ -103,12 +103,30 @@ describe('dot-1647 SysMedicine fields BaseHosp', () => {
   });
 
   it('FE 2 trang thuoc: COMMON + ycmc/kcyjz, khong ypzsm/xnhybdm/ybdj', () => {
+    // dot-2576: 2 trang thuoc placeholder nguyen van SysMedicineAdd
+    // (zycls/mzcls/bzs co placeholder, con lai rong); COMMON goc giu
+    // cho tab thu-vien-chung (ho CommonLibrary, ngoai slice).
+    const PH: Record<string, string> = {
+      zycls: 'Hệ số chuyển đổi nội trú',
+      mzcls: 'Hệ số chuyển đổi ngoại trú',
+      bzs: 'Hệ số chuyển đổi kho thuốc',
+    };
+    const withPh = (f: string) =>
+      f.includes('hideInForm')
+        ? f
+        : f.replace(
+        /^(\{ name: '([^']+)', label: '[^']+')/,
+        (_m, head: string, name: string) =>
+          `${head}, placeholder: '${PH[name] ?? ''}'`,
+      );
     for (const rel of ['du-lieu-co-ban/thuoc', 'du-lieu-co-ban/danh-muc-thuoc']) {
       const src = page(rel);
-      for (const f of COMMON) expect(src).toContain(f);
-      expect(src).toContain("{ name: 'ycmc', label: 'Tên nhà sản xuất' }");
+      for (const f of COMMON) expect(src).toContain(withPh(f));
       expect(src).toContain(
-        "{ name: 'kcyjz', label: 'Giá trị cảnh báo tồn kho', type: 'number', step: '1', hideInTable: true }",
+        "{ name: 'ycmc', label: 'Tên nhà sản xuất', placeholder: '' }",
+      );
+      expect(src).toContain(
+        "{ name: 'kcyjz', label: 'Giá trị cảnh báo tồn kho', placeholder: 'Đặt giá trị theo đơn vị nhỏ nhất', type: 'number', step: '1', hideInTable: true }",
       );
       for (const name of ['ypzsm', 'xnhybdm', 'ybdj']) {
         expect(src).not.toContain(`name: '${name}'`);

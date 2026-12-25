@@ -424,8 +424,8 @@ describe('dot-2465 nhãn gốc 2 trang ủy quyền thuốc', () => {
     expect(relation).toContain("{ name: 'zt', label: 'Hiệu lực' }");
     expect(relation).not.toContain('Mã bác sĩ');
     const authority = readFileSync(join(root, 'uy-quyen-thuoc/page.tsx'), 'utf8');
-    expect(authority).toContain("{ name: 'qxCode', label: 'Mã quyền' , required: true}");
-    expect(authority).toContain("{ name: 'qxmc', label: 'Tên quyền', required: true }");
+    expect(authority).toContain("{ name: 'qxCode', label: 'Mã quyền', placeholder: 'Vui lòng nhập mã' , required: true}");
+    expect(authority).toContain("{ name: 'qxmc', label: 'Tên quyền', placeholder: '', required: true }");
     expect(authority).toContain("{ name: 'rel_lxname', label: 'Loại', hideInForm: true }");
     expect(authority).toContain("{ name: 'rel_name', label: 'Nội dung quyền', hideInForm: true }");
     expect(authority).toContain("{ name: 'zt', label: 'Hiệu lực' }");

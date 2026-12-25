@@ -72,7 +72,7 @@ describe('dot-1844 BaseHosp loc Don thuoc dien tu genname/medListCodg', () => {
     expect(fe).toContain('hideKeyword: true');
     expect(count(fe, 'hideKeyword')).toBe(1);
     expect(fe).toContain(
-      "searchFields: [{ name: 'genname', label: 'Tên thuốc' }, { name: 'medListCodg', label: 'Mã BHYT quốc gia' }, { name: 'listType', label: 'Loại thuốc', type: 'select'",
+      "searchFields: [{ name: 'genname', label: 'Tên thuốc', placeholder: '' }, { name: 'medListCodg', label: 'Mã BHYT quốc gia', placeholder: '' }, { name: 'listType', label: 'Loại thuốc', type: 'select'",
     );
     expect(count(fe, 'searchFields')).toBe(1);
     // genname/medListCodg: 1 cot luoi + 1 o loc moi field

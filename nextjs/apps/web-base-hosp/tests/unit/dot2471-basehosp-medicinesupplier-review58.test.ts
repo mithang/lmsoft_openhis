@@ -313,18 +313,18 @@ describe('dot2471 lưới/select MedicineSupplier typed fail-closed', () => {
       'utf8',
     );
     expect(page).toContain("keywordPlaceholder: 'Tên/Mã/Mã đầu chữ'");
-    expect(page).toContain("{ name: 'gysmc', label: 'Tên', required: true }");
-    expect(page).toContain("{ name: 'gysCode', label: 'Mã', required: true }");
-    expect(page).toContain("{ name: 'Dz', label: 'Địa chỉ', required: true }");
+    expect(page).toContain("{ name: 'gysmc', label: 'Tên', placeholder: 'Vui lòng nhập tên', required: true }");
+    expect(page).toContain("{ name: 'gysCode', label: 'Mã', placeholder: 'Vui lòng nhập mã', required: true }");
+    expect(page).toContain("{ name: 'Dz', label: 'Địa chỉ', placeholder: 'Vui lòng nhập địa chỉ', required: true }");
     expect(page).toContain(
-      "{ name: 'Lxdh', label: 'Số điện thoại liên hệ', required: true }",
+      "{ name: 'Lxdh', label: 'Số điện thoại liên hệ', placeholder: 'Vui lòng nhập số điện thoại liên hệ', required: true }",
     );
-    expect(page).toContain("{ name: 'py', label: 'Mã đầu chữ', required: true }");
+    expect(page).toContain("{ name: 'py', label: 'Mã đầu chữ', placeholder: '', required: true }");
     expect(page).toContain("{ name: 'zt', label: 'Hiệu lực' }");
     expect(page).toContain(
-      "{ name: 'Bz', label: 'Ghi chú', type: 'textarea', hideInTable: true }",
+      "{ name: 'Bz', label: 'Ghi chú', placeholder: '', type: 'textarea', hideInTable: true }",
     );
-    expect(page).toContain("{ name: 'px', label: 'Thứ tự', type: 'number', step: '1' }");
+    expect(page).toContain("{ name: 'px', label: 'Thứ tự', placeholder: '', type: 'number', step: '1' }");
     expect(page).not.toContain("name: 'Lxr'");
     expect(page).not.toContain("label: 'Trạng thái'");
     expect(page).not.toContain("label: 'Mã nhà cung cấp'");
