@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   LEGACY_ROUTE_REDIRECTS,
   resolveLegacyRedirect,
@@ -212,17 +212,24 @@ describe('dot-2537 bảng redirect MVC gốc → Next (X-01)', () => {
     }
   });
 
-  it('middleware: 307 Location tuyệt đối từ Host (giữ host), query gốc bị bỏ, POST đi đường cũ', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('middleware: 307 Location tuyệt đối từ public origin cấu hình, query gốc bị bỏ, POST đi đường cũ', () => {
+    // dot-2549: origin từ NEXT_PUBLIC_APP_URL (standalone suy diễn
+    // Host thành localhost, N-01/r83) — Host localhost dưới đây mô
+    // phỏng đúng điều kiện live, Location vẫn giữ 127.0.0.1 config.
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://127.0.0.1:3533');
     const res = middleware(
-      new NextRequest('http://127.0.0.1:3533/Sys/Duty/Index?keyValue=abc', {
-        headers: { host: '127.0.0.1:3533' },
+      new NextRequest('http://localhost:3533/Sys/Duty/Index?keyValue=abc', {
+        headers: { host: 'localhost:3533' },
       }),
     );
     expect(res.status).toBe(307);
-    // dot-2543: tuyệt đối từ Host đã validate — Location tương đối
-    // làm Next standalone 500 (ERR_INVALID_URL), còn tuyệt đối giữ
-    // đúng 127.0.0.1 nên cookie SSO host-bound không vỡ (N-01);
-    // query keyValue không mang sang.
+    // Location tương đối làm Next standalone 500 (ERR_INVALID_URL,
+    // dot-2543); tuyệt đối từ config giữ đúng 127.0.0.1 nên cookie
+    // SSO host-bound không vỡ; query keyValue không mang sang.
     expect(res.headers.get('location')).toBe(
       'http://127.0.0.1:3533/to-chuc/chuc-vu',
     );

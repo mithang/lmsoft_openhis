@@ -25,16 +25,23 @@
  *   ở browser, chỉ nâng khi parent chốt cutover.
  * - dot-2543 (X-01 fix, defect live r81): Location tương đối làm Next
  *   standalone parse `new URL(location)` không base ->
- *   ERR_INVALID_URL -> 500 trên legacy URL hợp lệ. Location phải
- *   TUYỆT ĐỐI, dựng từ Host header của chính request đã validate
- *   chặt (buildLegacyRedirectLocation): giữ đúng host browser đang
- *   dùng (127.0.0.1, cookie SSO host-bound — N-01) thay vì host suy
- *   diễn localhost của req.url. KHÔNG tin x-forwarded-host/-proto
- *   (header lạ client tự khai được khi không có proxy tin cậy đứng
- *   trước; proxy production phải đặt Host = host công khai như
- *   chuẩn). Host thiếu/hỏng/không canonical -> null, middleware
- *   không redirect (fail-closed, rơi về luồng cũ, không 500, không
- *   open-redirect).
+ *   ERR_INVALID_URL -> 500 trên legacy URL hợp lệ, nên Location phải
+ *   TUYỆT ĐỐI. Bản dot-2543 dựng từ Host header đã validate, nhưng
+ *   live r83 chứng minh standalone suy diễn cả Host middleware nhìn
+ *   thấy thành `localhost:3533` bất kể Host browser thật (N-01) và
+ *   `x-forwarded-proto` cũng đổi được scheme — Location đẩy browser
+ *   rời 127.0.0.1, mất cookie SSO/BFF host-bound.
+ * - dot-2549 (X-01 fix, defect live r83): origin Location CHỈ từ cấu
+ *   hình public origin hiện có của portal (`NEXT_PUBLIC_APP_URL`,
+ *   mặc định http://127.0.0.1:3533) đã validate chặt là origin trần
+ *   canonical (buildLegacyRedirectLocation). Bỏ hẳn Host/
+ *   x-forwarded-host/x-forwarded-proto/protocol suy diễn của
+ *   request — không header nào của client đổi được đích, nên không
+ *   open-redirect. Config thiếu/hỏng/không canonical -> null,
+ *   middleware không redirect (fail-closed, rơi về luồng cũ, không
+ *   500). Vận hành phải đặt NEXT_PUBLIC_APP_URL = origin công khai
+ *   thật trước khi build (biến NEXT_PUBLIC_ được Next inline lúc
+ *   build; đổi origin là rebuild), xem .env.local.example.
  * - Query gốc bị bỏ (không mang keyValue/... sang): trang Next gộp
  *   Index/Form/modal chưa đọc keyValue từ URL, mang sang chỉ rò tham
  *   số lạ vào URL/log. Form deep-link đáp trang danh sách, bản ghi
@@ -225,39 +232,43 @@ export function resolveLegacyRedirect(
 }
 
 /**
- * dot-2543 (X-01 fix): dựng Location TUYỆT ĐỐI cho đích legacy từ
- * Host header của request, hoặc null nếu không validate được
- * (fail-closed — middleware khi đó không redirect).
+ * dot-2549 (X-01 fix, defect live r83): dựng Location TUYỆT ĐỐI cho
+ * đích legacy từ cấu hình public origin của portal
+ * (`NEXT_PUBLIC_APP_URL` do middleware truyền vào), hoặc null nếu
+ * không validate được (fail-closed — middleware khi đó không
+ * redirect, rơi về luồng session/404 cũ, không 500).
  *
- * Vì sao validate chặt thay vì `new URL(destination, req.url)`:
- * req.url bị Next suy diễn host localhost (N-01) nên Location sẽ
- * đẩy browser rời 127.0.0.1, vỡ cookie SSO host-bound. Host header
- * là host browser thật đang dùng, nhưng cũng là header client khai
- * nên chỉ echo lại sau khi qua kiểm tra canonical:
- * - Chỉ đọc `host`, bỏ qua hoàn toàn x-forwarded-host/-proto.
- * - Dạng hợp lệ duy nhất: hostname ASCII (nhãn chữ/số/gạch, chấm
- *   ngăn, một nhãn intranet được phép, chấm cuối FQDN được phép),
- *   IPv4 4 octet không leading-zero, hoặc [IPv6] canonical, kèm
- *   cổng tùy chọn 1-65535 không leading-zero. Mọi ký tự lạ
- *   (khoảng trắng, /, \, @, %, _, phẩy, điều khiển, non-ASCII)
- *   đều bị loại bởi regex neo hai đầu.
+ * Vì sao không dựng từ request nữa: live r83 chứng minh Next
+ * standalone suy diễn host middleware nhìn thấy thành `localhost`
+ * bất kể Host browser thật (N-01) và `x-forwarded-proto` đổi được
+ * scheme của req.nextUrl — mọi nguồn từ request (Host, forwarded,
+ * protocol) đều không đáng tin để giữ cookie host-bound 127.0.0.1.
+ * Origin cấu hình là nguồn duy nhất vận hành kiểm soát được, đúng
+ * mẫu canonical-URL của các framework (NEXTAUTH_URL, Django
+ * ALLOWED_HOSTS...): client không khai được nên không
+ * open-redirect.
+ *
+ * Validate chặt, config sai là fail-closed thay vì đoán:
+ * - Chỉ origin trần `http(s)://host[:cổng]` kèm tối đa một slash
+ *   cuối: không userinfo, không path/query/fragment, không khoảng
+ *   trắng/điều khiển/backslash/%/ký tự lạ ở bất kỳ đâu.
+ * - Host canonical: hostname ASCII (nhãn chữ/số/gạch, chấm ngăn,
+ *   một nhãn intranet được phép, chấm cuối FQDN được phép), IPv4 4
+ *   octet không leading-zero, hoặc [IPv6] canonical, cổng tùy chọn
+ *   1-65535 không leading-zero.
  * - URL parser rất dễ dãi (2130706433 -> 127.0.0.1, %2e -> .,
- *   a_b/example..vn vẫn qua) nên sau khi dựng URL còn so
- *   url.host với host đã validate: parser chuẩn hóa khác đi là
- *   từ chối, trừ cổng mặc định của scheme (http:80/https:443 bị
- *   URL bỏ khi serialize — đó là chuẩn hóa đúng, vẫn cùng origin).
+ *   a_b/example..vn vẫn qua) nên sau khi dựng URL còn so url.host
+ *   với host đã validate: parser chuẩn hóa khác đi là từ chối, trừ
+ *   cổng mặc định của scheme (http:80/https:443 bị URL bỏ khi
+ *   serialize — đó là chuẩn hóa đúng, vẫn cùng origin).
  * - Đích cũng kiểm lại phòng thủ chiều sâu: path nội bộ một slash,
  *   không query/fragment/backslash/%/khoảng trắng, để helper không
  *   bao giờ thành open-redirect kể cả khi bảng mapping đổi sau này.
- * - Scheme lấy từ protocol của request (http:/https:), không từ
- *   x-forwarded-proto tự khai.
  */
 export function buildLegacyRedirectLocation(
   destination: string,
-  headers: Headers,
-  protocol: string,
+  configuredOrigin: string | null | undefined,
 ): string | null {
-  if (protocol !== 'http:' && protocol !== 'https:') return null;
   if (
     !destination.startsWith('/') ||
     destination.startsWith('//') ||
@@ -265,9 +276,15 @@ export function buildLegacyRedirectLocation(
   ) {
     return null;
   }
-  const rawHost = headers.get('host');
-  if (!rawHost) return null;
-  const host = rawHost.toLowerCase();
+  if (!configuredOrigin || configuredOrigin.length > 300) return null;
+  // Không trim đoán: khoảng trắng/điều khiển/backslash trong config
+  // là cấu hình hỏng, fail-closed để vận hành thấy và sửa.
+  // eslint-disable-next-line no-control-regex
+  if (/[\s\\\u0000-\u001f\u007f]/.test(configuredOrigin)) return null;
+  const originMatch = /^(https?):\/\/([^/?#]+)\/?$/i.exec(configuredOrigin);
+  if (!originMatch) return null;
+  const protocol = `${originMatch[1].toLowerCase()}:`;
+  const host = originMatch[2].toLowerCase();
   if (host.length > 259) return null;
 
   let hostname: string;
@@ -314,7 +331,7 @@ export function buildLegacyRedirectLocation(
   }
   if (port !== null) {
     // Cổng leading-zero (03533) bị URL parser chuẩn hóa thành cổng
-    // khác với chữ client khai — từ chối thay vì đoán.
+    // khác với chữ đã cấu hình — từ chối thay vì đoán.
     if (!/^[1-9][0-9]{0,4}$/.test(port) || Number(port) > 65535) return null;
   }
 
