@@ -84,6 +84,40 @@ export function AntibioticTypeClient() {
   const [confirmDelete, setConfirmDelete] = useState<AntibioticTypeRow | null>(null);
   const [deletingId, setDeletingId] = useState('');
   const detailSeq = useRef(0);
+  // dot-2692 (review127 X-21): disclosure APG cho panel form/
+  // xác nhận xóa thay lưới — ghi id nút mở, đóng/hủy/lưu/xóa
+  // trả focus về nút mở (fallback Thêm mới cấp 1 khi dòng biến
+  // mất sau reload), thay vì rơi về BODY (tiền lệ ModuleButton
+  // dot-2664/BaseCrud dot-2667).
+  const panelOpenerRef = useRef<string | null>(null);
+  function returnFocusToOpener() {
+    const openerId = panelOpenerRef.current;
+    requestAnimationFrame(() => {
+      const target =
+        (openerId ? document.getElementById(openerId) : null) ??
+        document.getElementById('antibiotic-create-1-btn');
+      target?.focus();
+    });
+  }
+  function closeForm() {
+    setForm(null);
+    returnFocusToOpener();
+  }
+  function closeDelete() {
+    setConfirmDelete(null);
+    returnFocusToOpener();
+  }
+  function openDelete(row: AntibioticTypeRow, openerId: string) {
+    panelOpenerRef.current = openerId;
+    setError('');
+    setNotice('');
+    setConfirmDelete(row);
+    // Focus panel (aria-label + describedby cảnh báo) để screen
+    // reader đọc đúng ngữ cảnh xóa, không focus nút phá hủy.
+    requestAnimationFrame(() =>
+      document.getElementById('antibiotic-delete-panel')?.focus(),
+    );
+  }
 
   const loadDetails = useCallback(async (parent: AntibioticTypeRow) => {
     const seq = ++detailSeq.current;
@@ -159,7 +193,7 @@ export function AntibioticTypeClient() {
     void loadDetails(row);
   }
 
-  function openCreate(level: AntibioticLevel) {
+  function openCreate(level: AntibioticLevel, openerId: string) {
     setFormError('');
     setError('');
     setNotice('');
@@ -167,6 +201,7 @@ export function AntibioticTypeClient() {
       setError('Vui lòng chọn nhóm lớn trước');
       return;
     }
+    panelOpenerRef.current = openerId;
     setForm({
       keyValue: '',
       level,
@@ -178,7 +213,7 @@ export function AntibioticTypeClient() {
     });
   }
 
-  async function openEdit(row: AntibioticTypeRow) {
+  async function openEdit(row: AntibioticTypeRow, openerId?: string) {
     setFormError('');
     setError('');
     setNotice('');
@@ -187,6 +222,13 @@ export function AntibioticTypeClient() {
       setError('Vui lòng chọn nhóm lớn trước');
       return;
     }
+    panelOpenerRef.current =
+      openerId ?? `antibiotic-edit-${row.typelevel}-btn`;
+    // Nút Sửa unmount cùng lưới; focus tiêu đề form (đang tải
+    // bản ghi) thay vì rơi BODY — thêm mới đã autoFocus ô Tên.
+    requestAnimationFrame(() =>
+      document.getElementById('antibiotic-form-heading')?.focus(),
+    );
     setForm({
       keyValue: row.Id,
       level: row.typelevel,
@@ -255,7 +297,12 @@ export function AntibioticTypeClient() {
       setNotice(ackMessage(data, 'Thao tác thành công.'));
       const level = form.level;
       const parent = form.parent;
+      // dot-2692: chỉ trả focus khi focus đang trong panel sắp
+      // unmount, không cướp focus thao tác khác (mẫu dot-2667).
+      const focusInPanel =
+        !!document.activeElement?.closest('#antibiotic-form-panel');
       setForm(null);
+      if (focusInPanel) returnFocusToOpener();
       if (level === '2' && parent) await loadDetails(parent);
       else await loadGroups();
     } catch (e) {
@@ -284,7 +331,10 @@ export function AntibioticTypeClient() {
         }),
       );
       setNotice(ackMessage(data, 'Xóa thành công.'));
+      const focusInPanel =
+        !!document.activeElement?.closest('#antibiotic-delete-panel');
       setConfirmDelete(null);
+      if (focusInPanel) returnFocusToOpener();
       if (row.typelevel === '2' && selectedGroup) await loadDetails(selectedGroup);
       else await loadGroups();
     } catch (e) {
@@ -396,12 +446,29 @@ export function AntibioticTypeClient() {
           : ''}
       </p>
 
+      {/* dot-2692 (X-21): announcer thường trực mở panel form/
+          xác nhận xóa thay lưới (WCAG 4.1.3). */}
+      <p role="status" className="sr-only">
+        {form
+          ? `Đã mở biểu mẫu ${form.keyValue ? 'sửa' : 'thêm mới'} phân loại kháng sinh ${form.level === '1' ? 'nhóm lớn cấp 1' : 'chi tiết cấp 2'}.`
+          : confirmDelete
+            ? `Đã mở xác nhận xóa phân loại kháng sinh ${confirmDelete.typeName}.`
+            : ''}
+      </p>
+
       {form ? (
         <section
-          aria-label="Nhập phân loại kháng sinh"
+          id="antibiotic-form-panel"
+          aria-labelledby="antibiotic-form-heading"
           className="mt-4 rounded-md border border-slate-200 p-4"
         >
-          <h2 className="text-lg font-semibold text-slate-900">Nhập phân loại kháng sinh</h2>
+          <h2
+            id="antibiotic-form-heading"
+            tabIndex={-1}
+            className="text-lg font-semibold text-slate-900"
+          >
+            Nhập phân loại kháng sinh
+          </h2>
           {form.loading ? (
             <p role="status" className="mt-4 text-sm text-slate-600">Đang tải loại kháng sinh…</p>
           ) : form.loadError ? (
@@ -475,7 +542,7 @@ export function AntibioticTypeClient() {
             <button
               type="button"
               disabled={saving}
-              onClick={() => setForm(null)}
+              onClick={closeForm}
               className={btnGhost}
             >
               Hủy
@@ -484,10 +551,13 @@ export function AntibioticTypeClient() {
         </section>
       ) : confirmDelete ? (
         <section
+          id="antibiotic-delete-panel"
+          tabIndex={-1}
           aria-label="Xóa phân loại kháng sinh"
+          aria-describedby="antibiotic-delete-warning"
           className="mt-4 rounded-md border border-red-200 bg-red-50 p-4"
         >
-          <p className="text-sm text-red-900">
+          <p id="antibiotic-delete-warning" className="text-sm text-red-900">
             Sau khi xóa, thuốc kháng sinh đã đặt phân loại này cần đặt lại.
             <br />
             Có chắc muốn xóa phân loại kháng sinh “{confirmDelete.typeName}” không?
@@ -504,7 +574,7 @@ export function AntibioticTypeClient() {
             <button
               type="button"
               disabled={!!deletingId}
-              onClick={() => setConfirmDelete(null)}
+              onClick={closeDelete}
               className={btnGhost}
             >
               Hủy
@@ -520,15 +590,34 @@ export function AntibioticTypeClient() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
               <h2 className="text-sm font-semibold text-slate-900">Nhóm lớn (cấp 1)</h2>
               <div className="flex flex-wrap gap-2">
-                <button type="button" aria-label="Thêm mới nhóm lớn cấp 1" onClick={() => openCreate('1')} className={btnPrimary}>
+                <button
+                  type="button"
+                  id="antibiotic-create-1-btn"
+                  aria-label="Thêm mới nhóm lớn cấp 1"
+                  aria-expanded={form !== null && !form.keyValue && form.level === '1'}
+                  aria-controls={
+                    form !== null && !form.keyValue && form.level === '1'
+                      ? 'antibiotic-form-panel'
+                      : undefined
+                  }
+                  onClick={() => openCreate('1', 'antibiotic-create-1-btn')}
+                  className={btnPrimary}
+                >
                   Thêm mới
                 </button>
                 <button
                   type="button"
+                  id="antibiotic-edit-1-btn"
                   aria-label="Sửa nhóm lớn cấp 1"
+                  aria-expanded={form !== null && !!form.keyValue && form.level === '1'}
+                  aria-controls={
+                    form !== null && !!form.keyValue && form.level === '1'
+                      ? 'antibiotic-form-panel'
+                      : undefined
+                  }
                   onClick={() =>
                     selectedGroup
-                      ? void openEdit(selectedGroup)
+                      ? void openEdit(selectedGroup, 'antibiotic-edit-1-btn')
                       : setError('Vui lòng chọn nhóm lớn cần sửa')
                   }
                   className={btnGhost}
@@ -537,10 +626,17 @@ export function AntibioticTypeClient() {
                 </button>
                 <button
                   type="button"
+                  id="antibiotic-delete-1-btn"
                   aria-label="Xóa nhóm lớn cấp 1"
+                  aria-expanded={confirmDelete?.typelevel === '1'}
+                  aria-controls={
+                    confirmDelete?.typelevel === '1'
+                      ? 'antibiotic-delete-panel'
+                      : undefined
+                  }
                   onClick={() =>
                     selectedGroup
-                      ? setConfirmDelete(selectedGroup)
+                      ? openDelete(selectedGroup, 'antibiotic-delete-1-btn')
                       : setError('Vui lòng chọn nhóm lớn cần xóa')
                   }
                   className={btnGhost}
@@ -573,15 +669,34 @@ export function AntibioticTypeClient() {
                 ) : null}
               </h2>
               <div className="flex flex-wrap gap-2">
-                <button type="button" aria-label="Thêm mới phân loại cấp 2" onClick={() => openCreate('2')} className={btnPrimary}>
+                <button
+                  type="button"
+                  id="antibiotic-create-2-btn"
+                  aria-label="Thêm mới phân loại cấp 2"
+                  aria-expanded={form !== null && !form.keyValue && form.level === '2'}
+                  aria-controls={
+                    form !== null && !form.keyValue && form.level === '2'
+                      ? 'antibiotic-form-panel'
+                      : undefined
+                  }
+                  onClick={() => openCreate('2', 'antibiotic-create-2-btn')}
+                  className={btnPrimary}
+                >
                   Thêm mới
                 </button>
                 <button
                   type="button"
+                  id="antibiotic-edit-2-btn"
                   aria-label="Sửa phân loại cấp 2"
+                  aria-expanded={form !== null && !!form.keyValue && form.level === '2'}
+                  aria-controls={
+                    form !== null && !!form.keyValue && form.level === '2'
+                      ? 'antibiotic-form-panel'
+                      : undefined
+                  }
                   onClick={() =>
                     selectedDetail
-                      ? void openEdit(selectedDetail)
+                      ? void openEdit(selectedDetail, 'antibiotic-edit-2-btn')
                       : setError('Vui lòng chọn nhóm con cần sửa')
                   }
                   className={btnGhost}
@@ -590,10 +705,17 @@ export function AntibioticTypeClient() {
                 </button>
                 <button
                   type="button"
+                  id="antibiotic-delete-2-btn"
                   aria-label="Xóa phân loại cấp 2"
+                  aria-expanded={confirmDelete?.typelevel === '2'}
+                  aria-controls={
+                    confirmDelete?.typelevel === '2'
+                      ? 'antibiotic-delete-panel'
+                      : undefined
+                  }
                   onClick={() =>
                     selectedDetail
-                      ? setConfirmDelete(selectedDetail)
+                      ? openDelete(selectedDetail, 'antibiotic-delete-2-btn')
                       : setError('Vui lòng chọn nhóm con cần xóa')
                   }
                   className={btnGhost}

@@ -119,6 +119,48 @@ export function RoleClient() {
   const [confirmDeleteId, setConfirmDeleteId] = useState('');
   const [assignRole, setAssignRole] = useState<RoleRow | null>(null);
   const loadSeq = useRef(0);
+  // dot-2692 (review127 X-21): disclosure APG — ghi id nút mở
+  // form/panel gán, đóng/hủy/lưu trả focus về nút mở (fallback
+  // Tạo mới khi dòng biến mất sau reload/trang), thay vì rơi
+  // BODY khi panel thay lưới unmount (tiền lệ ModuleButton
+  // dot-2664/BaseCrud dot-2667).
+  const formOpenerRef = useRef<string | null>(null);
+  const assignOpenerRef = useRef<string | null>(null);
+  function returnFocus(openerId: string | null) {
+    requestAnimationFrame(() => {
+      const target =
+        (openerId ? document.getElementById(openerId) : null) ??
+        document.getElementById('role-create-btn');
+      target?.focus();
+    });
+  }
+  function closeForm() {
+    setForm(null);
+    setFieldError(null);
+    returnFocus(formOpenerRef.current);
+  }
+  function closeAssign() {
+    setAssignRole(null);
+    returnFocus(assignOpenerRef.current);
+  }
+  function openAssign(row: RoleRow, openerId: string) {
+    assignOpenerRef.current = openerId;
+    setAssignRole(row);
+  }
+  function openConfirmDelete(row: RoleRow, rowIdx: number) {
+    setConfirmDeleteId(row.Id);
+    // Focus Hủy xóa (mặc định an toàn) — nút Xóa unmount khi
+    // cặp Xác nhận/Hủy hiện, không focus nút phá hủy.
+    requestAnimationFrame(() =>
+      document.getElementById(`role-cancel-delete-btn-${rowIdx}`)?.focus(),
+    );
+  }
+  function cancelConfirmDelete(rowIdx: number) {
+    setConfirmDeleteId('');
+    requestAnimationFrame(() =>
+      document.getElementById(`role-delete-btn-${rowIdx}`)?.focus(),
+    );
+  }
 
   const load = useCallback(async (nextPage: number, kw: string) => {
     const seq = ++loadSeq.current;
@@ -200,9 +242,13 @@ export function RoleClient() {
   }, []);
 
   function openCreate() {
+    formOpenerRef.current = 'role-create-btn';
     setError('');
     setFieldError(null);
     setNotice('');
+    requestAnimationFrame(() =>
+      document.getElementById('role-name')?.focus(),
+    );
     setForm({
       keyValue: '',
       step: 1,
@@ -216,10 +262,16 @@ export function RoleClient() {
     void loadTree('');
   }
 
-  async function openEdit(row: RoleRow) {
+  async function openEdit(row: RoleRow, openerId?: string) {
+    formOpenerRef.current = openerId ?? 'role-create-btn';
     setError('');
     setFieldError(null);
     setNotice('');
+    // Nút Sửa dòng unmount cùng lưới; focus tiêu đề form (đang
+    // tải bản ghi) thay vì rơi BODY.
+    requestAnimationFrame(() =>
+      document.getElementById('role-form-heading')?.focus(),
+    );
     setForm({
       keyValue: row.Id,
       step: 1,
@@ -309,7 +361,12 @@ export function RoleClient() {
         }),
       );
       setNotice(ackMessage(data, 'Thao tác thành công.'));
+      // dot-2692: chỉ trả focus khi focus đang trong panel sắp
+      // unmount, không cướp focus thao tác khác (mẫu dot-2667).
+      const focusInPanel =
+        !!document.activeElement?.closest('#role-form-panel');
       setForm(null);
+      if (focusInPanel) returnFocus(formOpenerRef.current);
       await load(form.keyValue ? page : 1, appliedKeyword);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Lưu vai trò thất bại. Vui lòng thử lại.'));
@@ -333,6 +390,8 @@ export function RoleClient() {
       );
       setNotice(ackMessage(data, 'Xóa thành công.'));
       setConfirmDeleteId('');
+      // Dòng đã xóa biến mất sau reload: trả focus Tạo mới.
+      returnFocus(null);
       await load(page, appliedKeyword);
     } catch (e) {
       setError(friendlyErrorMessage(e, 'Xóa vai trò thất bại. Vui lòng thử lại.'));
@@ -387,12 +446,29 @@ export function RoleClient() {
         </div>
       ) : null}
 
+      {/* dot-2692 (X-21): announcer thường trực mở form/bước
+          wizard/panel gán/xác nhận xóa (WCAG 4.1.3). */}
+      <p role="status" className="sr-only">
+        {form
+          ? `Đã mở biểu mẫu ${form.keyValue ? 'sửa' : 'tạo mới'} vai trò — bước ${form.step} trong 2: ${form.step === 1 ? 'Thông tin vai trò' : 'Quyền chức năng'}.`
+          : assignRole
+            ? `Đã mở panel gán người dùng cho vai trò ${assignRole.Name} (${assignRole.Code}) bên dưới bảng vai trò.`
+            : confirmDeleteId
+              ? `Đã mở xác nhận xóa vai trò ${rows.find((r) => r.Id === confirmDeleteId)?.Name ?? ''}.`
+              : ''}
+      </p>
+
       {form ? (
         <section
-          aria-label={form.keyValue ? 'Sửa vai trò' : 'Tạo mới vai trò'}
+          id="role-form-panel"
+          aria-labelledby="role-form-heading"
           className="mt-4 rounded-md border border-slate-200 p-4"
         >
-          <h2 className="text-lg font-semibold text-slate-900">
+          <h2
+            id="role-form-heading"
+            tabIndex={-1}
+            className="text-lg font-semibold text-slate-900"
+          >
             {form.keyValue ? 'Sửa vai trò' : 'Tạo mới vai trò'}
           </h2>
           <ol className="mt-3 flex flex-wrap gap-2 text-sm">
@@ -532,8 +608,14 @@ export function RoleClient() {
             {form.step === 2 ? (
               <button
                 type="button"
+                id="role-step-prev-btn"
                 disabled={saving}
-                onClick={() => setForm({ ...form, step: 1 })}
+                onClick={() => {
+                  setForm({ ...form, step: 1 });
+                  requestAnimationFrame(() =>
+                    document.getElementById('role-step-next-btn')?.focus(),
+                  );
+                }}
                 className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
               >
                 Bước trước
@@ -542,6 +624,7 @@ export function RoleClient() {
             {form.step === 1 ? (
               <button
                 type="button"
+                id="role-step-next-btn"
                 disabled={form.formLoading || !!form.formError}
                 onClick={() => {
                   const invalid = validateStep1(form.values);
@@ -552,6 +635,9 @@ export function RoleClient() {
                   setError('');
                   setFieldError(null);
                   setForm({ ...form, step: 2 });
+                  requestAnimationFrame(() =>
+                    document.getElementById('role-step-prev-btn')?.focus(),
+                  );
                 }}
                 className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
               >
@@ -570,7 +656,7 @@ export function RoleClient() {
             <button
               type="button"
               disabled={saving}
-              onClick={() => { setForm(null); setFieldError(null); }}
+              onClick={closeForm}
               className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
             >
               Hủy
@@ -613,6 +699,11 @@ export function RoleClient() {
             </button>
             <button
               type="button"
+              id="role-create-btn"
+              aria-expanded={form !== null && !form.keyValue}
+              aria-controls={
+                form !== null && !form.keyValue ? 'role-form-panel' : undefined
+              }
               onClick={openCreate}
               className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
             >
@@ -643,7 +734,7 @@ export function RoleClient() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => (
+                  {rows.map((row, rowIdx) => (
                     <tr key={row.Id} className="border-t border-slate-100">
                       <td className="px-3 py-2 font-medium text-slate-900">{row.Name}</td>
                       <td className="px-3 py-2">{row.Code}</td>
@@ -658,22 +749,41 @@ export function RoleClient() {
                         <div className="flex flex-wrap gap-1">
                           <button
                             type="button"
+                            id={`role-edit-btn-${rowIdx}`}
                             aria-label={`Sửa vai trò ${row.Name} (${row.Code})`}
-                            onClick={() => void openEdit(row)}
+                            aria-expanded={form?.keyValue === row.Id}
+                            aria-controls={
+                              form?.keyValue === row.Id
+                                ? 'role-form-panel'
+                                : undefined
+                            }
+                            onClick={() =>
+                              void openEdit(row, `role-edit-btn-${rowIdx}`)
+                            }
                             className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                           >
                             Sửa
                           </button>
                           <button
                             type="button"
+                            id={`role-assign-btn-${rowIdx}`}
                             aria-label={`Gán người dùng cho vai trò ${row.Name} (${row.Code})`}
-                            onClick={() => setAssignRole(row)}
+                            aria-expanded={assignRole?.Id === row.Id}
+                            aria-controls={
+                              assignRole?.Id === row.Id ? 'role-users-panel' : undefined
+                            }
+                            onClick={() =>
+                              openAssign(row, `role-assign-btn-${rowIdx}`)
+                            }
                             className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                           >
                             Gán người dùng
                           </button>
                           {confirmDeleteId === row.Id ? (
-                            <>
+                            <span
+                              id={`role-delete-confirm-${rowIdx}`}
+                              className="flex flex-wrap gap-1"
+                            >
                               <button
                                 type="button"
                                 disabled={deletingId === row.Id}
@@ -685,18 +795,26 @@ export function RoleClient() {
                               </button>
                               <button
                                 type="button"
+                                id={`role-cancel-delete-btn-${rowIdx}`}
                                 aria-label={`Hủy xóa vai trò ${row.Name} (${row.Code})`}
-                                onClick={() => setConfirmDeleteId('')}
+                                onClick={() => cancelConfirmDelete(rowIdx)}
                                 className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                               >
                                 Hủy xóa
                               </button>
-                            </>
+                            </span>
                           ) : (
                             <button
                               type="button"
+                              id={`role-delete-btn-${rowIdx}`}
                               aria-label={`Xóa vai trò ${row.Name} (${row.Code})`}
-                              onClick={() => setConfirmDeleteId(row.Id)}
+                              aria-expanded={confirmDeleteId === row.Id}
+                              aria-controls={
+                                confirmDeleteId === row.Id
+                                  ? `role-delete-confirm-${rowIdx}`
+                                  : undefined
+                              }
+                              onClick={() => openConfirmDelete(row, rowIdx)}
                               className="inline-flex min-h-[36px] items-center rounded-md border border-red-300 px-3 py-1.5 font-medium text-red-800 hover:bg-red-50"
                             >
                               Xóa
@@ -739,7 +857,7 @@ export function RoleClient() {
               roleId={assignRole.Id}
               roleName={assignRole.Name}
               roleOrganizeId={assignRole.OrganizeId}
-              onClose={() => setAssignRole(null)}
+              onClose={closeAssign}
               onSaved={(message) => {
                 setError('');
                 setNotice(message);

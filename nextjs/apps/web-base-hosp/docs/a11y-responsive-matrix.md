@@ -489,6 +489,19 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   PermissionTree nút mở nhánh không aria-controls, Shell
   aside region (parent), live 136 lượt + screen-reader thật
   thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2692 (review127 slice2, X-21 disclosure
+  AntibioticType + Role, kế hoạch dot-2674 blocked): 2 client
+  form thay lưới duy nhất còn lại nay nút mở có id +
+  aria-expanded/controls có điều kiện tới panel form/xóa/gán
+  (IDREF không treo), mở sửa/xác nhận xóa focus tiêu đề/panel
+  (aria-labelledby/describedby cảnh báo), Hủy/lưu/xóa trả
+  focus nút mở (fallback Thêm/Tạo mới, lưu chỉ khi focus
+  trong panel), wizard Role đổi bước focus nút đối diện, xóa
+  inline focus Hủy xóa, announcer sr-only thường trực. Khóa
+  `tests/unit/dot2692-basehosp-review127-x21-disclosure.test.ts`
+  (FAIL-on-base 8/8). Residual: Antibiotic lỗi chọn-nhóm chỉ
+  banner role="alert", Shell aside (parent), registry live
+  vẫn 0/136 — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).
