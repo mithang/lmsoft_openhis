@@ -29,6 +29,11 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
+  // dot-2724 (review132 X-21): board kết quả là landmark đích
+  // aria-controls của submit/phân trang + đích trả focus khi
+  // nút phân trang đang focus unmount lúc tải làm focus rơi BODY.
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const pendingFocusRef = useRef(false);
 
   const load = useCallback(
     async (q: string, p: number) => {
@@ -90,13 +95,32 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
     void load(appliedQ, page);
   }, [appliedQ, page, load]);
 
+  // dot-2724 (review132 X-21): chỉ trả focus về board khi đã
+  // rơi về BODY sau tìm/đổi trang — không cướp focus nếu người
+  // dùng đã tab đi nơi khác (submit còn mounted giữ focus),
+  // không chạy ở tải đầu.
+  useEffect(() => {
+    if (loading || !pendingFocusRef.current) return;
+    pendingFocusRef.current = false;
+    if (document.activeElement === document.body) {
+      resultsRef.current?.focus();
+    }
+  }, [loading, page, result]);
+
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
+    pendingFocusRef.current = true;
     setAppliedQ(keyword.trim());
     setPage(1);
   }
 
   const totalPages = result ? Math.max(1, Math.ceil(result.total / pageSize)) : 1;
+
+  function gotoPage(p: number) {
+    if (p < 1 || p > totalPages || p === page) return;
+    pendingFocusRef.current = true;
+    setPage(p);
+  }
 
   return (
     <div className="space-y-6">
@@ -119,13 +143,15 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
             className="min-w-0 flex-1 rounded-md border border-slate-300 px-4 py-3 text-lg"
             aria-label="Từ khóa tìm kiếm (mã hoặc tên chẩn đoán)"
           />
-          <AppButton type="submit" data-testid="chan-doan-search-button">
+          <AppButton type="submit" data-testid="chan-doan-search-button" aria-controls="chan-doan-results">
             Tìm kiếm
           </AppButton>
         </div>
       </form>
 
-      <section aria-label="Kết quả tra cứu chẩn đoán">
+      {/* dot-2724 X-21: nhãn landmark chuyển xuống board để
+          không có 2 region cùng tên lồng nhau. */}
+      <section>
         {/* dot-2694 X-36: nhãn đếm 3 trạng thái dùng chung — lỗi
             không còn mơ hồ "Chưa tải được", hậu tố từ khóa chỉ khi
             đã tải thành công. */}
@@ -143,7 +169,15 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
           })}
         </p>
 
-        <div data-testid="chan-doan-board" className="mt-3">
+        <div
+          id="chan-doan-results"
+          ref={resultsRef}
+          role="region"
+          aria-label="Kết quả tra cứu chẩn đoán"
+          tabIndex={-1}
+          data-testid="chan-doan-board"
+          className="mt-3"
+        >
           {loading && <p role="status" data-testid="chan-doan-loading">Đang tải dữ liệu…</p>}
           {!loading && error && (
             <p data-testid="chan-doan-error" role="alert" className="text-sm text-red-700">
@@ -180,7 +214,8 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   type="button"
                   variant="secondary"
                   disabled={loading || page <= 1}
-                  onClick={() => setPage(page - 1)}
+                  aria-controls="chan-doan-results"
+                  onClick={() => gotoPage(page - 1)}
                   data-testid="chan-doan-prev"
                 >
                   Trang trước
@@ -192,7 +227,8 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                   type="button"
                   variant="secondary"
                   disabled={loading || page >= totalPages}
-                  onClick={() => setPage(page + 1)}
+                  aria-controls="chan-doan-results"
+                  onClick={() => gotoPage(page + 1)}
                   data-testid="chan-doan-next"
                 >
                   Trang sau
