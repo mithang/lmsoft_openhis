@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   hasInvisibleNoticeChars,
+  hasLoneSurrogate,
   stripInvisibleNoticeChars,
 } from './notice-realtime';
 
@@ -96,6 +97,13 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // van hop le vi con phan hien thi.
   if (!stripInvisibleNoticeChars(message).trim()) {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
+  }
+  // dot-2686: lone surrogate trong message (JSON "\ud800")
+  // la ky tu hong — .NET/JSON upstream co the thay U+FFFD,
+  // ack so nguyen van lech va phia nhan render hong. Ma nhan/
+  // msgid da chan qua hasInvisibleNoticeChars o tren/duoi.
+  if (hasLoneSurrogate(message)) {
+    return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
   }
   // dot-2599 (review100 A115): ký tự điều khiển trong message
   // (NUL, 0x1e khung SignalR, BEL...) trước đây đẩy nguyên qua
