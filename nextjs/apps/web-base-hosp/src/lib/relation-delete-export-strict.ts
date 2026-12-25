@@ -66,6 +66,8 @@
  * thông điệp tier1 từng họ, không echo khóa/giá trị client.
  */
 
+import { hasFoldedAliasKey, isBadKeyText } from './alias-guard';
+
 interface DeleteSpec {
   kind: 'delete';
   /** Alias khóa API đọc + id (mọi alias phải khớp nhau). */
@@ -189,13 +191,8 @@ function normalizeKey(value: unknown, intKey: boolean): string | null | undefine
   }
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
-  if (
-    trimmed.length > 256 ||
-    // eslint-disable-next-line no-control-regex
-    /[\s,\u0000-\u001f\u007f]/.test(trimmed)
-  ) {
-    return undefined;
-  }
+  // dot-2659: thêm zero-width/'&nbsp;' như core/catalog.
+  if (isBadKeyText(trimmed)) return undefined;
   return trimmed;
 }
 
@@ -229,6 +226,13 @@ function prune(payload: Record<string, unknown>, kept: Record<string, unknown>):
 }
 
 function validateDeleteStrict(spec: DeleteSpec, payload: Record<string, unknown>): string | null {
+  // dot-2659 review120: alias gấp padded/fullwidth cạnh khóa
+  // thật là mơ hồ đích xóa, chặn thay vì cắt lặng.
+  if (
+    hasFoldedAliasKey(payload, new Set([...spec.aliases, 'entity']))
+  ) {
+    return spec.error;
+  }
   const key = collectKey(payload, spec.aliases, spec.intKey);
   if (key === null || key === undefined) return spec.error;
 
@@ -241,6 +245,11 @@ function validateDeleteStrict(spec: DeleteSpec, payload: Record<string, unknown>
   if (entityKeys.length === 1) {
     const raw = payload[entityKeys[0]];
     if (!isPlainRecord(raw)) return spec.error;
+    if (
+      hasFoldedAliasKey(raw, new Set([spec.entityPk.toLowerCase()]))
+    ) {
+      return spec.error;
+    }
     let pkSeen = false;
     for (const name of matchingKeys(raw, spec.entityPk.toLowerCase())) {
       if (normalizeKey(raw[name], spec.intKey) !== key) return spec.error;
@@ -270,7 +279,17 @@ function normalizeCodeList(value: unknown, numericItems: boolean): string | null
         // (tiền lệ DeptWard dot-2478), mã thật không chứa phẩy.
         if (item.includes(',')) return null;
         parts.push(item);
-      } else if (numericItems && typeof item === 'number' && Number.isFinite(item)) {
+      } else if (numericItems && typeof item === 'number') {
+        // dot-2659: mã số thập phân/mũ/âm/không hữu hạn ép
+        // chuỗi thành FK không thể tồn tại; chỉ nguyên dương
+        // int32 như khóa số họ khác.
+        if (
+          !Number.isInteger(item) ||
+          item <= 0 ||
+          item > 2147483647
+        ) {
+          return null;
+        }
         parts.push(String(item));
       } else {
         return null;
@@ -282,6 +301,10 @@ function normalizeCodeList(value: unknown, numericItems: boolean): string | null
   const out: string[] = [];
   for (const raw of parts) {
     const code = raw.trim();
+    // dot-2659: mã whitespace nội bộ/zero-width/control là
+    // FK không thể tồn tại (csv gốc tách phẩy nên phẩy trong
+    // phần tử mảng đã chặn ở trên).
+    if (code && isBadKeyText(code)) return null;
     if (code && !out.includes(code)) out.push(code);
   }
   return out.join(',');
@@ -291,6 +314,19 @@ function validateRelationStrict(
   spec: RelationSpec,
   payload: Record<string, unknown>,
 ): string | null {
+  if (
+    hasFoldedAliasKey(
+      payload,
+      new Set([
+        'keyvalue',
+        'id',
+        ...(spec.extraKeyAliases ?? []),
+        spec.listField.toLowerCase(),
+      ]),
+    )
+  ) {
+    return spec.invalidKeyError;
+  }
   const key = collectKey(payload, ['keyvalue', 'id', ...(spec.extraKeyAliases ?? [])], false);
   if (key === null) return spec.missingKeyError;
   if (key === undefined) return spec.invalidKeyError;
@@ -328,6 +364,14 @@ function collectExportField(
 }
 
 function validateExportStrict(payload: Record<string, unknown>): string | null {
+  if (
+    hasFoldedAliasKey(
+      payload,
+      new Set(['cols', 'keyword', 'key', 'colstanwidth', 'iscontainfilter']),
+    )
+  ) {
+    return 'Cột xuất nhân viên không hợp lệ';
+  }
   const cols = collectExportField(payload, 'cols');
   const colStanWidth = collectExportField(payload, 'colstanwidth');
   const isContainFilter = collectExportField(payload, 'iscontainfilter');

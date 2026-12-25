@@ -38,6 +38,8 @@
  * giữ nguyên flow/nhãn gốc, chỉ vá sanitize.
  */
 
+import { hasFoldedAliasKey } from './alias-guard';
+
 const ML_FIELDS = [
   'kmmc',
   'kmdm',
@@ -98,6 +100,13 @@ export function validateRelationProjectStrict(
   }
 
   const allowed = new Set(spec);
+  // dot-2659 review120: alias gấp padded/fullwidth của param
+  // gốc/audit chặn fail-closed thay vì cắt lặng thành vắng
+  // mặt (sửa/gán thành tạo/xóa lặng). PersonalPassword ở
+  // trên không đổi (ngoài phạm vi, A346/X-26 chờ user).
+  if (hasFoldedAliasKey(payload, allowed)) {
+    return 'Bản ghi không hợp lệ';
+  }
   for (const key of Object.keys(payload)) {
     if (!allowed.has(key.toLowerCase())) delete payload[key];
   }
@@ -109,6 +118,15 @@ export function validateRelationProjectStrict(
       if (key.toLowerCase() !== 'userlist') continue;
       const raw = payload[key];
       if (!Array.isArray(raw)) continue;
+      if (
+        raw.some(
+          (item) =>
+            isPlainRecord(item) &&
+            hasFoldedAliasKey(item, new Set(['first', 'second'])),
+        )
+      ) {
+        return 'Bản ghi không hợp lệ';
+      }
       payload[key] = raw.map((item) =>
         isPlainRecord(item)
           ? pruneRecord(item, new Set(['first', 'second']))
@@ -124,6 +142,12 @@ export function validateRelationProjectStrict(
     for (const key of Object.keys(payload)) {
       if (key.toLowerCase() !== 'entity') continue;
       const raw = payload[key];
+      if (
+        isPlainRecord(raw) &&
+        hasFoldedAliasKey(raw, new Set([...ML_FIELDS, 'id']))
+      ) {
+        return 'Bản ghi không hợp lệ';
+      }
       if (isPlainRecord(raw)) {
         payload[key] = pruneRecord(
           raw,

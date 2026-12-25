@@ -77,9 +77,31 @@ const OPTIONAL_TEXT_FIELDS = [
   },
 ] as const;
 
+import { hasFoldedAliasKey } from './alias-guard';
+
 const FLAG_ON = new Set(['1', 'true', 'on']);
 const FLAG_OFF = new Set(['0', 'false', 'off']);
 const RECORD_ERROR = 'Bản ghi khu bệnh không hợp lệ';
+
+// dot-2659 review120: alias gấp padded/fullwidth/zero-width
+// của khóa/field/audit chặn fail-closed (alias-guard).
+const TOP_KNOWN_LOWERS: ReadonlySet<string> = new Set([
+  'keyword',
+  'keyvalue',
+  'id',
+  'entity',
+]);
+const ENTITY_KNOWN_LOWERS: ReadonlySet<string> = new Set([
+  'bqmc',
+  'bqcode',
+  'py',
+  'kzr_gh',
+  'hsz_gh',
+  'kfzlsz_gh',
+  'px',
+  'zt',
+  'bqid',
+]);
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
@@ -108,6 +130,9 @@ function normalizeEntity(
   entity: Record<string, unknown>,
   editKey: number | null,
 ): Record<string, unknown> | string {
+  if (hasFoldedAliasKey(entity, ENTITY_KNOWN_LOWERS)) {
+    return RECORD_ERROR;
+  }
   const out: Record<string, unknown> = {};
   const isEdit = editKey !== null;
 
@@ -250,6 +275,9 @@ function normalizeEntity(
 export function validateWardAuditWrite(
   payload: Record<string, unknown>,
 ): string | null {
+  if (hasFoldedAliasKey(payload, TOP_KNOWN_LOWERS)) {
+    return RECORD_ERROR;
+  }
   // Khóa sửa keyValue/id mọi hoa/thường phải cùng một số
   // nguyên dương; khóa rỗng cạnh khóa thật là mơ hồ PInt
   // chọn lặng nên chặn, rỗng toàn bộ = tạo mới như dot-2453.
