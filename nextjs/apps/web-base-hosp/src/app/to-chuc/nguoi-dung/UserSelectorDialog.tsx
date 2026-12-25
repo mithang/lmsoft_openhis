@@ -123,6 +123,27 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
+  // dot-2578 (X-21, web-check r92: focus sau Escape về BODY): chụp
+  // nút mở hộp trong effect khai báo TRƯỚC effect nạp dữ liệu bên
+  // dưới — effect chạy theo thứ tự khai báo, effect dưới focus ô tìm
+  // kiếm ngay khi mở; chụp sau sẽ chụp chính ô tìm kiếm trong hộp,
+  // khi đóng phần tử đó đã unmount nên focus() rơi về BODY. Đóng hộp
+  // (Escape/nền/Hủy/Xác nhận) trả focus về nút mở còn trong DOM
+  // (APG dialog pattern, WCAG 2.4.3); nút mở đã bị gỡ thì để nguyên.
+  useEffect(() => {
+    if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    return () => {
+      if (
+        previouslyFocused &&
+        previouslyFocused !== document.body &&
+        previouslyFocused.isConnected
+      ) {
+        previouslyFocused.focus();
+      }
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -175,7 +196,12 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
         if (focusable.length === 0) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        if (!dialogRef.current.contains(document.activeElement)) {
+          // dot-2578: focus đã lọt ra ngoài hộp (vd BODY sau click
+          // nền) — Tab phải kéo về trong aria-modal, không thoát.
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
           last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
@@ -187,12 +213,6 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open, onClose, confirming]);
-
-  useEffect(() => {
-    if (!open) return;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    return () => previouslyFocused?.focus?.();
-  }, [open]);
 
   if (!open) return null;
 
