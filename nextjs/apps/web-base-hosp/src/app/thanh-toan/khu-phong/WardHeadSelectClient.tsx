@@ -66,9 +66,9 @@ export function WardHeadSelectClient() {
   }
 
   return (
-    <section className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <section aria-labelledby="ward-head-select-heading" className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
       <div>
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 id="ward-head-select-heading" className="text-base font-semibold text-slate-900">
           Nhân viên phụ trách khu bệnh
         </h2>
         <p className="text-sm text-slate-600">
@@ -77,7 +77,7 @@ export function WardHeadSelectClient() {
           năng. Panel chỉ đọc để đối chiếu mã trước khi nhập vào form khu bệnh;
           không tự ghi dữ liệu.
         </p>
-        {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
+        {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
       </div>
       <div className="flex flex-wrap gap-2">
         <label className="text-sm text-slate-700">
@@ -118,7 +118,7 @@ export function WardHeadSelectClient() {
       ) : null}
       {rows !== null && loadedXz !== null && rows.length > 0 ? (
         <>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600" aria-live="polite">
             {filtered.length} nhân viên vai {wardHeadRole(loadedXz).label} khớp
             {filtered.length > RENDER_CAP
               ? `, chỉ hiện ${RENDER_CAP} dòng đầu — hãy thu hẹp từ khóa`

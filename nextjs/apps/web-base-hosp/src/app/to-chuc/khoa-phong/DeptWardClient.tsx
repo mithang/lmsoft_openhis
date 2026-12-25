@@ -260,7 +260,7 @@ export function DeptWardClient() {
         ) : (
           <fieldset className="mt-4">
             <legend className="text-sm font-medium text-slate-700">
-              Khu bệnh liên kết ({selected.length}/{ward.options.length} đã chọn)
+              Khu bệnh liên kết <span aria-live="polite">({selected.length}/{ward.options.length} đã chọn)</span>
             </legend>
             <div tabIndex={0} role="region" aria-label="Danh sách khu bệnh liên kết (cuộn dọc)" className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
               <ul className="space-y-2">

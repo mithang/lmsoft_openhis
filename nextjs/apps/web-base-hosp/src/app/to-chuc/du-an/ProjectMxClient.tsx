@@ -245,8 +245,8 @@ export function ProjectMxClient() {
   }, [data, keyword]);
 
   return (
-    <section className="mt-8 rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="text-lg font-semibold text-slate-900">Chi tiết gói mẫu (Mx)</h2>
+    <section aria-labelledby="project-mx-heading" className="mt-8 rounded-lg border border-slate-200 bg-white p-4">
+      <h2 id="project-mx-heading" className="text-lg font-semibold text-slate-900">Chi tiết gói mẫu (Mx)</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn dự án để xem các hạng mục phí/thuốc đã gộp trong gói, thêm ứng viên chưa nằm trong
         gói nào, xóa chi tiết khỏi gói, hoặc xóa dự án không còn mục con. Dữ liệu thật qua API

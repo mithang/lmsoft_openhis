@@ -85,8 +85,10 @@ export function PermissionTree({
   return (
     <div>
       <p className="mb-2 text-sm text-slate-600">
-        Đã chọn {checked.length}/{nodes.length} quyền. Tích menu cha sẽ tích cả menu con; tích
-        menu con tự tích menu cha.
+        <span aria-live="polite">
+          Đã chọn {checked.length}/{nodes.length} quyền.
+        </span>{' '}
+        Tích menu cha sẽ tích cả menu con; tích menu con tự tích menu cha.
       </p>
       <div tabIndex={0} role="region" aria-label="Cây quyền chức năng (cuộn dọc)" className="max-h-[480px] overflow-y-auto rounded-md border border-slate-200 p-2">
         {visible.map((node) => {
@@ -133,6 +135,7 @@ export function PermissionTree({
                   className="h-6 w-6 shrink-0"
                 />
                 <span className="min-w-0 break-words">
+                  <span className="sr-only">Cấp {node.depth + 1}: </span>
                   {node.text}
                   {node.value ? <span className="text-slate-500"> ({node.value})</span> : null}
                 </span>

@@ -420,6 +420,7 @@ export function OrganizeLookup() {
         <ul className="mt-3 text-sm text-slate-800" aria-label="Cây cơ sở">
           {flatTree.map(({ node, depth }) => (
             <li key={node.id} style={{ paddingLeft: `${depth * 20}px` }} className="py-0.5">
+              <span className="sr-only">Cấp {depth + 1}: </span>
               {node.text || node.id}
             </li>
           ))}

@@ -220,8 +220,8 @@ export function GzybCatalogueClient() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-md border border-slate-200 bg-white p-4">
-        <h2 className="text-base font-semibold text-slate-900">Danh mục BHYT</h2>
+      <section aria-labelledby="gzyb-catalogue-heading" className="rounded-md border border-slate-200 bg-white p-4">
+        <h2 id="gzyb-catalogue-heading" className="text-base font-semibold text-slate-900">Danh mục BHYT</h2>
         <p className="mt-1 text-sm text-slate-600">
           Chọn danh mục để xem số phiên bản hiện có và dữ liệu danh mục đã tải trong hệ thống.
         </p>
@@ -348,8 +348,8 @@ export function GzybCatalogueClient() {
         )}
       </section>
 
-      <section className="rounded-md border border-slate-200 bg-white p-4">
-        <h2 className="text-base font-semibold text-slate-900">Thông tin cơ bản BHYT</h2>
+      <section aria-labelledby="gzyb-basic-heading" className="rounded-md border border-slate-200 bg-white p-4">
+        <h2 id="gzyb-basic-heading" className="text-base font-semibold text-slate-900">Thông tin cơ bản BHYT</h2>
         <p className="mt-1 text-sm text-slate-600">
           Số thứ tự lớn nhất của hạng mục BHYT trong hệ thống (lấy trước khi tải danh mục hạng mục
           dịch vụ như thao tác gốc).

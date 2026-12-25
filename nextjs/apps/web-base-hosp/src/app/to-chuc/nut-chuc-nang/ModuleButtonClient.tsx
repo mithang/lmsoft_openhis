@@ -439,8 +439,8 @@ export function ModuleButtonClient({
       )}
 
       {form && (
-        <section className="rounded-md border border-slate-200 p-4">
-          <h2 className="text-base font-semibold text-slate-900">
+        <section aria-labelledby="module-button-form-heading" className="rounded-md border border-slate-200 p-4">
+          <h2 id="module-button-form-heading" className="text-base font-semibold text-slate-900">
             {form.keyValue ? 'Sửa nút' : 'Thêm nút mới'}
             {moduleName ? ` — ${moduleName}` : ''}
           </h2>
@@ -533,8 +533,8 @@ export function ModuleButtonClient({
       )}
 
       {authButton && (
-        <section className="rounded-md border border-slate-200 p-4">
-          <h2 className="text-base font-semibold text-slate-900">
+        <section aria-labelledby="module-button-auth-heading" className="rounded-md border border-slate-200 p-4">
+          <h2 id="module-button-auth-heading" className="text-base font-semibold text-slate-900">
             Ủy quyền cơ sở — {authButton.name} ({authButton.code})
           </h2>
           {orgs.kind === 'loading' && <p role="status" className="mt-2 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>}
@@ -549,7 +549,10 @@ export function ModuleButtonClient({
           {orgs.kind === 'loaded' && (
             <>
               <p className="mt-2 text-sm text-slate-600">
-                Đã chọn {selectedOrgs.length}/{orgs.options.length} cơ sở. Bỏ chọn hết rồi lưu sẽ xóa toàn bộ ủy quyền của nút này.
+                <span aria-live="polite">
+                  Đã chọn {selectedOrgs.length}/{orgs.options.length} cơ sở.
+                </span>{' '}
+                Bỏ chọn hết rồi lưu sẽ xóa toàn bộ ủy quyền của nút này.
               </p>
               {orgs.options.length === 0 ? (
                 <p className="mt-2 text-sm text-slate-500">

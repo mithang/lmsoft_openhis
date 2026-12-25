@@ -308,6 +308,27 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   tĩnh trỏ id tồn tại, role có tên, h1 đủ 68 page. Residual còn:
   Shell aside region (parent), live 136 lượt + screen-reader thật
   thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2646 (review116 slice2, audit aria/focus/landmark
+  họ còn thiếu ngoài Shell/BaseCrudClient): 31 `<section>` trong
+  client `src/app/**`, 10 section panel có h2 nhưng chưa tên
+  landmark (MedicineBhyt/Report/ProductUnit/Gzyb×2/WardHead/Agri/
+  ProjectMx/ModuleButton×2) nay `aria-labelledby` trỏ id h2 sẵn
+  có (tiền lệ Consult/DeptWard, WCAG 1.3.1/2.4.6; không đổi nhãn
+  nhìn thấy). Cấp cây chỉ thể hiện bằng thụt lề `paddingLeft` ở
+  5 họ (Report/OrganizeLookup/UserSelectorDialog/UserSelectorTree/
+  PermissionTree) nay thêm chữ sr-only "Cấp N:" trước tên nút/
+  nhãn checkbox (1.3.1, thông tin không chỉ bằng vị trí). 4 lỗi
+  trần `text-red-700` chưa live region (MedicineBhyt/ProductUnit/
+  WardHead/Agri — quét dot-2572 chỉ bắt hộp bg-red-50) nay
+  `role="alert"` (4.1.3). 8 dòng đếm đổi sau lọc/tích chưa live
+  (ProductUnit/WardHead/Agri khớp lọc, PermissionTree đã chọn
+  quyền, ModuleButton đã chọn cơ sở, legend DeptWard/User/Staff
+  Relations) nay `aria-live="polite"` chỉ bọc phần đếm, không đọc
+  lại hướng dẫn tĩnh. Khóa
+  `tests/unit/dot2646-basehosp-review116-x21-landmark-lock.test.ts`
+  (FAIL-on-base). Residual còn: Shell aside region (parent),
+  live 136 lượt desktop/mobile + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

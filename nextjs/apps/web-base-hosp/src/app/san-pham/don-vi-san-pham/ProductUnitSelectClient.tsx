@@ -56,9 +56,9 @@ export function ProductUnitSelectClient() {
   }
 
   return (
-    <section className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <section aria-labelledby="product-unit-select-heading" className="mt-6 space-y-3 rounded-lg border border-slate-200 bg-white p-4">
       <div>
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 id="product-unit-select-heading" className="text-base font-semibold text-slate-900">
           Đơn vị hiệu lực cho chọn sản phẩm
         </h2>
         <p className="text-sm text-slate-600">
@@ -66,7 +66,7 @@ export function ProductUnitSelectClient() {
           nhỏ nhất và đơn vị sản phẩm. Panel chỉ đọc để đối chiếu trước khi nhập;
           không ghi dữ liệu.
         </p>
-        {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
+        {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={btnCls} disabled={busy} onClick={load}>
@@ -102,7 +102,7 @@ export function ProductUnitSelectClient() {
               ))}
             </select>
           </label>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600" aria-live="polite">
             {filtered.length} đơn vị khớp
             {filtered.length > RENDER_CAP
               ? `, chỉ hiện ${RENDER_CAP} dòng đầu — hãy thu hẹp từ khóa`
