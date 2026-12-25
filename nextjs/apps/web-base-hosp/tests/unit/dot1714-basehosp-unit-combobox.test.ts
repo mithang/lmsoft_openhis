@@ -129,8 +129,10 @@ describe('dot-1714 BaseHosp combobox don vi + fix-forward dot-1705-verify', () =
     );
     expect(client).toContain('f.optionsAction ?? f.suggestionsAction ??');
     expect(client).toContain('const reqCache = new Map<string, ReturnType<typeof bffGet>>();');
+    // dot-2638 (A183): lookup chuyển datalist -> combobox/listbox
+    // APG, datalist chỉ còn suggestionsAction (đơn vị).
     expect(client).toContain(
-      'list={f.suggestionsAction || f.lookupAction ? `${datalistIdPrefix}-${f.name}` : undefined}',
+      'list={f.suggestionsAction ? `${datalistIdPrefix}-${f.name}` : undefined}',
     );
     expect(client).toContain('<datalist id={`${datalistIdPrefix}-${f.name}`}>');
     expect(client).toContain('const datalistIdPrefix = useId()');
