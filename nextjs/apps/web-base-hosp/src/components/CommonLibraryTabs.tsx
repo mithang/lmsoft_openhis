@@ -91,6 +91,13 @@ import { BaseCrudClient, type BaseCrudConfig, type BaseField } from './BaseCrudC
  * libraryScope options sẵn có, hideInTable giữ cột lưới);
  * nhãn zxzqdw tab yzpc đủ "Đơn vị thời gian chu kỳ thực
  * hiện" như form/gridList5 gốc.
+ * dot-2536 review79 slice3 (residual dot-2504): thứ tự/nhãn form
+ * tab sfdl/sfxm/yzpc khớp form gốc từng tab, cột lưới khớp
+ * gridList2/4/5 gốc, bằng field cột-only/form-only (tiền lệ
+ * dot-2503/2506) — trước đây fields dùng chung lưới+form nên
+ * py/ParentId sfdl ở cuối, cxjje sfxm hiện nhãn lưới trong form,
+ * yzpcCode đứng đầu form. Không đổi validator/required/payload;
+ * yp/hc giữ nguyên (form thuốc/vật tư 2 tab, residual riêng).
  */
 
 export const commonLibraryYpSearchFields: BaseField[] = [
@@ -115,25 +122,31 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     formAction: 'ChargeCategory_GetFormJson',
     submitAction: 'ChargeCategory_SubmitForm',
     idField: 'dlId',
+    // dot-2536 review79: form dung SysCommonChargeCategoryForm goc
+    // (Ten/Ma/py/dllb/ParentId/fjCode/3 bao cao/mzzybz/px/sn/zt),
+    // cot dung gridList2 (mzzybz truoc dllb, px sau audit) bang
+    // mzzybz/px cot-only + form-only; validator/required giu nguyen.
     fields: [
       { name: 'dlmc', label: 'Tên', required: true },
       { name: 'dlCode', label: 'Mã', required: true },
-      { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] },
+      { name: 'py', label: 'Mã đầu chữ', required: true, hideInTable: true },
+      { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', hideInForm: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] },
       { name: 'dllb', label: 'Loại nhóm lớn', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Thuốc' }, { value: '2', label: 'Hạng mục điều trị' }, { value: '3', label: 'Hạng mục không điều trị' }] },
+      { name: 'ParentId', label: 'Nhóm lớn cấp trên', type: 'select', optionsAction: 'ChargeCategory_GetTreeSelectJson', optionsParams: { treeidFieldName: 'dlId' }, hideInTable: true },
       { name: 'fjmc', label: 'Phân loại sở thuộc', hideInForm: true },
       { name: 'fjCode', label: 'Phân loại sở thuộc', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1001', label: 'Phí thuốc' }, { value: '1002', label: 'Phí khám' }, { value: '1003', label: 'Phí xét nghiệm' }, { value: '1004', label: 'Phí điều trị' }, { value: '1005', label: 'Phí giường bệnh' }, { value: '1006', label: 'Phí vật tư' }, { value: '1007', label: 'Phí gây mê' }] },
       { name: 'mzprintreportcode', label: 'Nhóm lớn báo cáo ngoại trú', type: 'select', hideInTable: true, optionsAction: 'ChargeCategory_GetTreeSelectJson' },
       { name: 'mzprintbillcode', label: 'Nhóm lớn quyết toán ngoại trú', type: 'select', hideInTable: true, optionsAction: 'ChargeCategory_GetTreeSelectJson' },
       { name: 'reportdlcode', label: 'Nhóm lớn báo cáo chung', type: 'select', hideInTable: true, optionsAction: 'ChargeCategory_GetTreeSelectJson' },
+      { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] },
+      { name: 'px', label: 'Thứ tự', hideInTable: true },
       { name: 'sn', label: 'Thuế suất', type: 'number', step: 'any', submitEmptyAsZero: true, placeholder: 'Giữ tối đa 4 chữ số thập phân' },
       { name: 'zt', label: 'Hiệu lực' },
-      { name: 'px', label: 'Thứ tự' },
-      { name: 'py', label: 'Mã đầu chữ', required: true, hideInTable: true },
-      { name: 'ParentId', label: 'Nhóm lớn cấp trên', type: 'select', optionsAction: 'ChargeCategory_GetTreeSelectJson', optionsParams: { treeidFieldName: 'dlId' }, hideInTable: true },
       { name: 'CreatorCode', label: 'Người tạo', hideInForm: true },
       { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true },
       { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },
       { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
+      { name: 'px', label: 'Thứ tự', hideInForm: true },
     ],
     note: 'Tích chọn nhiều nhóm rồi bấm Đồng bộ: hệ thống gửi kèm danh sách mã nhóm đã chọn vào cơ sở hiện tại, đúng nút Đồng bộ của mục Nhóm thu phí lớn cơ bản gốc; nhóm đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như biểu mẫu gốc.',
     toolbarActions: [
@@ -245,43 +258,58 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     submitAction: 'SysChargeItem_SubmitForm',
     searchFields: [{ name: 'sfdl', label: 'Nhóm thu phí lớn', type: 'select', optionsAction: 'ChargeCategory_GetTreeSelectJson', options: [{ value: '', label: '==Vui lòng chọn==' }] }],
     idField: 'sfxmId',
+    // dot-2536 review79: form dung ChargeItemForm goc (Ten/Ma/py/
+    // ssdj/zfxz/zfbl/jjcl/dj/dw/dwjls/sfdlCode/badlCode/zxks/pzwh/
+    // gg/sccj/ybbz/gjybdm/ybdm-Ma BHYT tinh/mzzybz/cxjje-Gia tran
+    // BHYT/gjybmc/co x3/sqlx/wjdm/duration/px/zt/bz; nbdlCode an
+    // display:none goc khong render), cot dung gridList4 (gg/ybdm-
+    // Ma BHYT/gjybdm/gjybmc/sccj truoc zfxz/dj/sfdlmc/cxjje-So tien
+    // vuot gia tran/zt/audit/px) bang cot-only + form-only cho
+    // gg/ybdm/gjybdm/gjybmc/sccj/cxjje/px; validator giu nguyen.
     fields: [
       { name: 'sfxmmc', label: 'Tên', required: true },
-      { name: 'gg', label: 'Quy cách' },
+      { name: 'gg', label: 'Quy cách', hideInForm: true },
       { name: 'sfxmCode', label: 'Mã', required: true },
-      { name: 'ybdm', label: 'Mã BHYT' },
-      { name: 'gjybdm', label: 'Mã BHYT quốc gia' },
-      { name: 'gjybmc', label: 'Tên BHYT quốc gia' },
-      { name: 'sccj', label: 'Nhà sản xuất' },
-      { name: 'dj', label: 'Đơn giá', type: 'number', step: 'any', required: true },
-      { name: 'sfdlmc', label: 'Nhóm thu phí lớn', hideInForm: true },
-      { name: 'cxjje', label: 'Số tiền vượt giá trần' },
-      { name: 'zt', label: 'Hiệu lực' },
-      { name: 'px', label: 'Thứ tự' },
       { name: 'py', label: 'Mã đầu chữ', required: true, hideInTable: true },
+      { name: 'ssdj', label: 'Cấp phẫu thuật', type: 'select', hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Phẫu thuật cấp 1' }, { value: '2', label: 'Phẫu thuật cấp 2' }, { value: '3', label: 'Phẫu thuật cấp 3' }, { value: '4', label: 'Phẫu thuật cấp 4' }] },
+      { name: 'ybdm', label: 'Mã BHYT', hideInForm: true },
+      { name: 'gjybdm', label: 'Mã BHYT quốc gia', hideInForm: true },
+      { name: 'gjybmc', label: 'Tên BHYT quốc gia', hideInForm: true },
+      { name: 'sccj', label: 'Nhà sản xuất', hideInForm: true },
+      { name: 'zfxz', label: 'Tính chất tự trả', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Tự trả' }, { value: '4', label: 'Loại A' }, { value: '5', label: 'Loại B' }, { value: '6', label: 'Loại C' }] },
+      { name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any', hideInTable: true },
+      { name: 'jjcl', label: 'Chiến lược tính giá', type: 'select', required: true, defaultValue: '2', hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Theo thời lượng' }, { value: '2', label: 'Theo số lượng' }, { value: '3', label: 'Theo diện tích' }] },
+      { name: 'dj', label: 'Đơn giá', type: 'number', step: 'any', required: true },
+      { name: 'dw', label: 'Đơn vị', required: true, hideInTable: true },
+      { name: 'dwjls', label: 'Số lượng đơn vị tính', type: 'number', step: '1', defaultValue: '1', hideInTable: true },
       { name: 'sfdlCode', label: 'Nhóm thu phí lớn', type: 'select', optionsAction: 'ChargeCategory_GetTreeSelectJson', required: true, hideInTable: true },
       { name: 'badlCode', label: 'Nhóm thu phí lớn của bệnh án', type: 'select', hideInTable: true, optionsAction: 'SysMedicalRecordChargeCategory_GetListSelectJson', optionsValueField: 'dlCode', optionsLabelField: 'dlmc' },
       { name: 'zxks', label: 'Khoa thực hiện mặc định', type: 'select', optionsAction: 'Department_GetTreeSelectJson', hideInTable: true },
-      { name: 'sqlx', label: 'Loại đăng ký', type: 'select', hideInTable: true, dictCode: 'ExamTypeID' },
-      { name: 'dw', label: 'Đơn vị', required: true, hideInTable: true },
-      { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] },
+      { name: 'pzwh', label: 'Số đăng ký', hideInTable: true },
+      { name: 'gg', label: 'Quy cách', hideInTable: true },
+      { name: 'sccj', label: 'Nhà sản xuất', hideInTable: true },
       { name: 'ybbz', label: 'Cờ BHYT', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Có' }, { value: '0', label: 'Không' }] },
-      { name: 'ssdj', label: 'Cấp phẫu thuật', type: 'select', hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Phẫu thuật cấp 1' }, { value: '2', label: 'Phẫu thuật cấp 2' }, { value: '3', label: 'Phẫu thuật cấp 3' }, { value: '4', label: 'Phẫu thuật cấp 4' }] },
-      { name: 'jjcl', label: 'Chiến lược tính giá', type: 'select', required: true, defaultValue: '2', hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Theo thời lượng' }, { value: '2', label: 'Theo số lượng' }, { value: '3', label: 'Theo diện tích' }] },
+      { name: 'gjybdm', label: 'Mã BHYT quốc gia', hideInTable: true },
+      { name: 'ybdm', label: 'Mã BHYT tỉnh', hideInTable: true },
+      { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] },
+      { name: 'sfdlmc', label: 'Nhóm thu phí lớn', hideInForm: true },
+      { name: 'cxjje', label: 'Giá trần BHYT', hideInTable: true },
+      { name: 'cxjje', label: 'Số tiền vượt giá trần', hideInForm: true },
+      { name: 'gjybmc', label: 'Tên BHYT quốc gia', hideInTable: true },
       { name: 'ssbz', label: 'Cờ thực hiện', type: 'checkbox', defaultValue: '1', hideInTable: true },
       { name: 'tsbz', label: 'Cờ đặc biệt', type: 'checkbox', defaultValue: '0', hideInTable: true },
       { name: 'sfbz', label: 'Cờ thu phí', type: 'checkbox', defaultValue: '1', hideInTable: true },
-      { name: 'zfxz', label: 'Tính chất tự trả', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Tự trả' }, { value: '4', label: 'Loại A' }, { value: '5', label: 'Loại B' }, { value: '6', label: 'Loại C' }] },
-      { name: 'pzwh', label: 'Số đăng ký', hideInTable: true },
+      { name: 'sqlx', label: 'Loại đăng ký', type: 'select', hideInTable: true, dictCode: 'ExamTypeID' },
       { name: 'wjdm', label: 'Mã giá', hideInTable: true },
       { name: 'duration', label: 'Thời lượng (phút)', type: 'number', step: '1', hideInTable: true },
+      { name: 'px', label: 'Thứ tự', hideInTable: true },
+      { name: 'zt', label: 'Hiệu lực' },
       { name: 'bz', label: 'Ghi chú', type: 'textarea', hideInTable: true },
-      { name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any', hideInTable: true },
-      { name: 'dwjls', label: 'Số lượng đơn vị tính', type: 'number', step: '1', defaultValue: '1', hideInTable: true },
       { name: 'CreatorCode', label: 'Người tạo', hideInForm: true },
       { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true },
       { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true },
       { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true },
+      { name: 'px', label: 'Thứ tự', hideInForm: true },
     ],
     note: 'Tích chọn nhiều hạng mục rồi bấm Đồng bộ: hệ thống gửi kèm danh sách mã hạng mục đã chọn vào cơ sở hiện tại, đúng nút Đồng bộ của mục Hạng mục thu phí cơ bản gốc; hạng mục đã đồng bộ sẽ bị từ chối. Thêm mới/Sửa ghi thẳng vào thư viện chung như biểu mẫu gốc.',
     toolbarActions: [
@@ -305,10 +333,16 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     formAction: 'SysMedicalOrderFrequency_GetFormJson',
     submitAction: 'SysMedicalOrderFrequency_SubmitForm',
     idField: 'yzpcId',
+    // dot-2536 review79: form dung SysMedicalOrderFrequencyForm goc
+    // (yzpcmc-Ten/yzpcmcsm/yzpcCode/zxcs/zxzq/zxzqdw/zbz/zxsj/zt),
+    // cot dung gridList5 (yzpcCode/yzpcmc-Ten tan suat/...) bang
+    // yzpcCode/yzpcmc cot-only + form-only; validator giu nguyen.
     fields: [
-      { name: 'yzpcCode', label: 'Mã', required: true },
-      { name: 'yzpcmc', label: 'Tên tần suất', required: true },
+      { name: 'yzpcCode', label: 'Mã', hideInForm: true },
+      { name: 'yzpcmc', label: 'Tên', required: true, hideInTable: true },
+      { name: 'yzpcmc', label: 'Tên tần suất', hideInForm: true },
       { name: 'yzpcmcsm', label: 'Mô tả tên', required: true },
+      { name: 'yzpcCode', label: 'Mã', required: true, hideInTable: true },
       { name: 'zxcs', label: 'Số lần thực hiện', type: 'number', step: '1', required: true },
       { name: 'zxzq', label: 'Chu kỳ thực hiện', type: 'number', step: '1', required: true },
       { name: 'zxzqdw', label: 'Đơn vị thời gian chu kỳ thực hiện', type: 'select', required: true, defaultValue: '1', options: [{ value: '1', label: 'ngày' }, { value: '2', label: 'giờ' }, { value: '3', label: 'Phút' }] },

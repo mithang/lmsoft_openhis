@@ -49,11 +49,11 @@ const crud = read(join(appRoot, 'src/components/BaseCrudClient.tsx'));
 const page = read(join(appRoot, 'src/app/he-thong/thu-vien-chung/page.tsx'));
 
 describe('dot-1893 BaseHosp CommonLibrary ypgg/ycmc yp + placeholder keyword tung tab', () => {
-  it('exact yp65/sfxm36 giu nguyen (searchFields ngoai fields trang)', () => {
+  it('exact yp65/sfxm43 dot-2536 giu nguyen (searchFields ngoai fields trang)', () => {
     expect(names(page)).toHaveLength(65);
     expect(page).not.toContain('searchFields');
     expect(page).not.toContain('keywordPlaceholder');
-    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(36);
+    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(43); // dot-2536 sfxm cot/form-only theo goc (36+7)
   });
 
   it('goc yp: 3 o keyword placeholder + postData ypgg/ycmc gridList1 va reload', () => {

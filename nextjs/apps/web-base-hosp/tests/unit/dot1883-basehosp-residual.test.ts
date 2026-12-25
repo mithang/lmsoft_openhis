@@ -56,7 +56,7 @@ const tabs = read(join(appRoot, 'src/components/CommonLibraryTabs.tsx'));
 const page = read(join(appRoot, 'src/app/he-thong/thu-vien-chung/page.tsx'));
 
 describe('dot-1883 BaseHosp CommonLibrary loc zxyfl/zt/ypflCode/sfdl + sweep Ma dau chu', () => {
-  it('exact yp65/sfxm36 giu nguyen (searchFields ngoai fields)', () => {
+  it('exact yp65/sfxm43 dot-2536 giu nguyen (searchFields ngoai fields)', () => {
     const strip = (src: string) =>
       src.split('\n').map((line) => line.split('//')[0]).join('\n');
     const quoted = (block: string) => [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]);
@@ -64,7 +64,7 @@ describe('dot-1883 BaseHosp CommonLibrary loc zxyfl/zt/ypflCode/sfdl + sweep Ma 
     const exact1321 = quoted(t1321.match(/thu-vien-chung[\s\S]*?toEqual\(\[([\s\S]*?)\]\);/)![1]);
     expect(exact1321).toHaveLength(65);
     expect(exact1321).toEqual(names(page));
-    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(36);
+    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(43); // dot-2536 sfxm cot/form-only theo goc (36+7)
     expect(commonLibraryTabConfigs.hc.fields.map((f) => f.name)).not.toContain('zxyfl');
   });
 

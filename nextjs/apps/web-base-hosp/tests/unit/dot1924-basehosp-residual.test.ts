@@ -22,7 +22,7 @@
 // Medicine jx da trim+dedupe jxCounts, ItemsDataByType trim+dedupe,
 // BlockedActionForm chan co chu dich hien BlockedPanel); khong them
 // hide moi. 7 trang loai tru parent + ReportUrl/role gate1480/hc
-// parity/zxks/AuthToken nguyen; exact yp65/sfxm36, Ma van src=0,
+// parity/zxks/AuthToken nguyen; exact yp65/sfxm43 dot-2536, Ma van src=0,
 // placeholder/hide dot-1918 giu.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -161,10 +161,10 @@ describe('dot-1924 khop ma trim hai phia', () => {
 });
 
 describe('dot-1924 giu khoa cu', () => {
-  it('exact yp65/sfxm36 + hc searchFields zt + placeholder/hide 1918 + Ma van src=0', () => {
+  it('exact yp65/sfxm43 dot-2536 + hc searchFields zt + placeholder/hide 1918 + Ma van src=0', () => {
     const yp = read('src/app/he-thong/thu-vien-chung/page.tsx');
     expect(names(yp)).toHaveLength(65);
-    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(36);
+    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(43); // dot-2536 sfxm cot/form-only theo goc (36+7)
     expect(commonLibraryTabConfigs.hc.searchFields?.map((f) => f.name)).toEqual(['zt']);
     const srcFiles = walk(join(appRoot, 'src')).filter((p) => /\.(ts|tsx)$/.test(p));
     const all = srcFiles.map((p) => readFileSync(p, 'utf8')).join('\n');

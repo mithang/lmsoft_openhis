@@ -77,7 +77,7 @@ const FIELDS = [
 ];
 
 describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
-  it('exact dot1321=65 (dot-1759 yp khang sinh) khop page + dot1477 sfxm=36 khong vo (parse bo comment //)', () => {
+  it('exact dot1321=65 (dot-1759 yp khang sinh) khop page + dot1477 sfxm=43 dot-2536 khong vo (parse bo comment //)', () => {
     const strip = (src: string) =>
       src
         .split('\n')
@@ -93,7 +93,7 @@ describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
     expect(exact1321).toEqual(pageNames);
     const t1477 = strip(read(join(unitDir, 'dot1477-basehosp-commonlibrary-tabs.test.ts')));
     const exact1477 = quoted(t1477.match(/sfxm: \{[\s\S]*?fields: \[([\s\S]*?)\],\s*\},/)![1]);
-    expect(exact1477).toHaveLength(36);
+    expect(exact1477).toHaveLength(43); // dot-2536 sfxm cot/form-only theo ChargeItemForm/gridList4 goc (36+7 trung ten)
     expect(exact1477).toContain('sfbz');
   });
 

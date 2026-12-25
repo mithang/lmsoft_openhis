@@ -17,7 +17,7 @@
 // seq (phan hoi cham ghi de ket qua moi) -> seqRef nhu noi khac.
 // Payload khong doi (chi nhan hien thi + selected dung goc).
 // 7 trang loai tru parent + ReportUrl/role gate1480/hc parity/
-// zxks/AuthToken nguyen; exact yp65/sfxm36, hc ['zt'], Ma van
+// zxks/AuthToken nguyen; exact yp65/sfxm43 dot-2536, hc ['zt'], Ma van
 // src=0, placeholder49/hide6 giu. Khong noi khoa cu.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -201,10 +201,10 @@ describe('dot-1941 residual verify dot-1934 (khong chan, don kem)', () => {
 });
 
 describe('dot-1941 giu khoa cu', () => {
-  it('exact yp65/sfxm36 + hc searchFields zt + placeholder49/hide6 + Ma van src=0', () => {
+  it('exact yp65/sfxm43 dot-2536 + hc searchFields zt + placeholder49/hide6 + Ma van src=0', () => {
     const yp = read('src/app/he-thong/thu-vien-chung/page.tsx');
     expect(names(yp)).toHaveLength(65);
-    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(36);
+    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(43); // dot-2536 sfxm cot/form-only theo goc (36+7)
     expect(commonLibraryTabConfigs.hc.searchFields?.map((f) => f.name)).toEqual(['zt']);
     const srcFiles = walk(join(appRoot, 'src')).filter((p) => /\.(ts|tsx)$/.test(p));
     const all = srcFiles.map((p) => readFileSync(p, 'utf8')).join('\n');

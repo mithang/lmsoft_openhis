@@ -53,7 +53,9 @@ const EXPECTED = {
     // dot-1601: +fjCode (enum bat buoc form goc, hideInTable).
     // dot-2476 review60: +mzprintreportcode/mzprintbillcode/
     // reportdlcode (3 select SysCommonChargeCategoryForm goc).
-    fields: ['dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'fjCode', 'mzprintreportcode', 'mzprintbillcode', 'reportdlcode', 'sn', 'zt', 'px', 'py', 'ParentId', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'], // dot-1660 audit cot-only
+    // dot-2536 review79: thu tu form SysCommonChargeCategoryForm +
+    // cot gridList2 goc, mzzybz/px cot-only + form-only (18+2).
+    fields: ['dlmc', 'dlCode', 'py', 'mzzybz', 'dllb', 'ParentId', 'fjmc', 'fjCode', 'mzprintreportcode', 'mzprintbillcode', 'reportdlcode', 'mzzybz', 'px', 'sn', 'zt', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px'], // dot-1660 audit cot-only
   },
   hc: {
     listAction: 'CommonLibrary_GetGridJson',
@@ -65,19 +67,28 @@ const EXPECTED = {
     listAction: 'SysChargeItem_GetGridJson',
     idField: 'sfxmId',
     fixedParams: { libraryScope: 'common' },
+    // dot-2536 review79: thu tu form ChargeItemForm + cot gridList4
+    // goc, gg/ybdm/gjybdm/gjybmc/sccj/cxjje/px cot-only + form-only
+    // (36+7=43; dot-1601 jjcl, dot-1610 ssbz/tsbz/sfbz, dot-1627
+    // badlCode/sqlx, dot-1643 zfxz/pzwh/wjdm/duration/bz/zfbl/dwjls,
+    // dot-1660 audit cot-only, dot-1705 zxks sau badlCode).
     fields: [
-      'sfxmmc', 'gg', 'sfxmCode', 'ybdm', 'gjybdm', 'gjybmc',
-      'sccj', 'dj', 'sfdlmc', 'cxjje', 'zt', 'px',
-      'py', 'sfdlCode', 'badlCode', 'zxks', 'sqlx', 'dw', 'mzzybz', 'ybbz', 'ssdj', 'jjcl', 'ssbz', 'tsbz', 'sfbz', // dot-1601 +jjcl, dot-1610 +ssbz/tsbz/sfbz, dot-1627 +badlCode/sqlx; dot-1705 +zxks sau badlCode, dot-1714 fix-forward comment cuoi dong exact 36
-      'zfxz', 'pzwh', 'wjdm', 'duration', 'bz', 'zfbl', 'dwjls', // dot-1643 form goc con thieu
-      'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', // dot-1660 audit cot-only
+      'sfxmmc', 'gg', 'sfxmCode', 'py', 'ssdj', 'ybdm', 'gjybdm',
+      'gjybmc', 'sccj', 'zfxz', 'zfbl', 'jjcl', 'dj', 'dw', 'dwjls',
+      'sfdlCode', 'badlCode', 'zxks', 'pzwh', 'gg', 'sccj', 'ybbz',
+      'gjybdm', 'ybdm', 'mzzybz', 'sfdlmc', 'cxjje', 'cxjje',
+      'gjybmc', 'ssbz', 'tsbz', 'sfbz', 'sqlx', 'wjdm', 'duration',
+      'px', 'zt', 'bz',
+      'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px',
     ],
   },
   yzpc: {
     listAction: 'SysMedicalOrderFrequency_GetGridJson',
     idField: 'yzpcId',
     fixedParams: { libraryScope: 'common' },
-    fields: ['yzpcCode', 'yzpcmc', 'yzpcmcsm', 'zxcs', 'zxzq', 'zxzqdw', 'zbz', 'zxsj', 'zt', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'], // dot-1660 audit cot-only
+    // dot-2536 review79: form SysMedicalOrderFrequencyForm + cot
+    // gridList5 goc, yzpcCode/yzpcmc cot-only + form-only (13+2).
+    fields: ['yzpcCode', 'yzpcmc', 'yzpcmc', 'yzpcmcsm', 'yzpcCode', 'zxcs', 'zxzq', 'zxzqdw', 'zbz', 'zxsj', 'zt', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime'], // dot-1660 audit cot-only
   },
 } as const;
 
