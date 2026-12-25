@@ -123,10 +123,10 @@ describe('dot-2422 tần suất y lệnh đúng Index/Form gốc (A254/A257)', (
       'LastModifyTime',
     ]);
     for (const field of [
-      "{ name: 'yzpcCode', label: 'Mã', required: true }",
-      "{ name: 'yzpcmc', label: 'Tên tần suất', required: true }",
-      "{ name: 'yzpcmcsm', label: 'Mô tả tên', required: true }",
-      "{ name: 'zxzq', label: 'Chu kỳ thực hiện', type: 'number', step: '1', required: true }",
+      "{ name: 'yzpcCode', label: 'Mã', required: true, placeholder: '' }",
+      "{ name: 'yzpcmc', label: 'Tên tần suất', required: true, placeholder: '' }",
+      "{ name: 'yzpcmcsm', label: 'Mô tả tên', required: true, placeholder: 'VD:mỗi ngày 3 lần' }",
+      "{ name: 'zxzq', label: 'Chu kỳ thực hiện', type: 'number', step: '1', required: true, placeholder: '' }",
       "label: 'Đơn vị thời gian chu kỳ thực hiện'",
       "{ name: 'zt', label: 'Hiệu lực' }",
     ]) {

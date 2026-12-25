@@ -771,3 +771,56 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   (slice này chỉ ItemsDataByType + loai-tu-dien + loai-san-pham
   + test + matrix + cập nhật exact-string khóa cũ
   dot1436/dot2470).
+
+## X-02 họ SysDiagnosis/SysMedicalOrderFrequency/SysNation/SysNationality/AntibioticType/SysTCMSyndrome (review105, dot-2612)
+
+Đối chiếu field/label/placeholder/keyword/required/cột lưới
+12 view Views (SysDiagnosis Index/Form/Surgery/SurgeryFrom,
+SysMedicalOrderFrequency, SysNation, SysNationality,
+AntibioticType Querry/SettingForm, SysTCMSyndrome Index+Form)
++ 8 view Areas song song (Settlement SysDiagnosis/
+SysTCMSyndrome, Sys SysNation/SysNationality Index+Form) với
+đích Next `/du-lieu-co-ban/chan-doan|chung-hau-dong-y|dan-toc|
+quoc-tich|loai-khang-sinh`, `/thanh-toan/tan-suat-y-lenh`,
+tiếp các họ Staff/Department-Organize/Role-User/Duty-Module/
+PharmacyDrugStorage/Charge/Medicine/ProductManage/Ward/
+Items-Product. Nghiên cứu app tương tự: OpenMRS/Bahmni concept
+dictionary (chẩn đoán ICD, dân tộc/quốc tịch), OpenEMR/GNU
+Health danh mục lâm sàng + tần suất y lệnh — nhãn rõ,
+placeholder là gợi ý hành động phân biệt nhãn, cột lưới chỉ
+hiện field lưới gốc. Senior UI/UX tự approve: placeholder/
+keyword nguyên văn gốc, không trùng nhãn (BaseCrudClient mặc
+định `placeholder ?? label`); nhãn rõ nghĩa đã khóa cũ giữ
+nguyên; required fail-closed giữ nguyên; field lưới gốc
+hidden ẩn cột hideInTable (vẫn form/payload); không flow ghi
+mới, không sửa BaseCrudClient/base-bff dùng chung.
+
+| View gốc | Gốc (field/label/placeholder/required) | Next | Kết luận |
+|---|---|---|---|
+| `Views/SysDiagnosis/Index.cshtml` | Keyword "Tên/Mã/Mã đầu chữ", cột Tên/Mã chẩn đoán bản quốc gia lâm sàng/Loại/ICD10/ICD10 bổ sung/BHYT/Mã đầu chữ/Hiệu lực/audit; wb/AllowEdit/px hidden, gjybdm comment | keyword đúng gốc, wb/px hideInTable (dot-2612), không AllowEdit/gjybdm | PASS field, residual py trước BHYT |
+| `Views/SysDiagnosis/Form.cshtml` | Tổ chức, Tên*/Mã* placeholder "Vui lòng nhập tên/mã", Loại select, ICD10/bổ sung/Mã đầu chữ*/BHYT placeholder "", gjybdm + wb/px comment @* *@, zt/mxb checked | Placeholder nguyên văn + rỗng còn lại (dot-2612), wb/px form giữ theo Settlement | PASS field, residual OrganizeId/wb-px comment |
+| `Views/SysDiagnosis/Surgery.cshtml` + `SurgeryFrom.cshtml` | Keyword "Tên/Mã/Mã đầu chữ", cột Mã/Tên bản quốc gia lâm sàng/BHYT/Cấp/Loại/Pinyin/Hiệu lực; Form Mã*/Tên* placeholder mã/tên, BHYT/Pinyin* rỗng, Cấp*/Loại* select "==Vui lòng chọn==" | Placeholder nguyên văn (dot-2612), nhãn form/lưới tách hideInTable/hideInForm sẵn | PASS field |
+| `Areas/Settlement/Views/SysDiagnosis/*` | Bản rút gọn: cột Tên/Mã/Loại/ICD10/bổ sung/Mã đầu chữ/Wubi/Thứ tự/Hiệu lực/thời gian, Form không BHYT | Đích Next theo bản Views đầy đủ hơn | PASS field, residual song song Areas |
+| `Views/SysMedicalOrderFrequency/Index.cshtml` + `Form.cshtml` | Keyword "Mã/Tên", cột Mã/Tên tần suất/Mô tả/Số lần/Chu kỳ/Đơn vị/Cờ tuần/Thời gian/Hiệu lực/audit; Form Tổ chức*/Tên*/Mô tả* placeholder "VD:mỗi ngày 3 lần"/Mã*/Số lần*/Chu kỳ*/Đơn vị*/Cờ tuần*/Thời gian* không placeholder còn lại, zt checked | keyword đúng gốc, placeholder VD nguyên văn + rỗng còn lại (dot-2612) | PASS field, residual nhãn/thứ tự Tên form |
+| `Views/SysNation/Index.cshtml` + `Areas/Sys/Views/SysNation/Form.cshtml` | Keyword "Tên/Mã/Mã đầu chữ", cột Tên/Mã/Mã đầu chữ/Hiệu lực/audit/Thứ tự cuối; Form Tên*/Mã* placeholder tên/mã, py*/px rỗng, zt checked | Placeholder nguyên văn, px hideInTable + bản sao hideInForm cuối lưới (dot-2612), nhãn Tên/Mã dân tộc rõ nghĩa giữ | PASS field, residual nhãn/thứ tự form |
+| `Views/SysNationality/Index.cshtml` + `Areas/Sys/Views/SysNationality/Form.cshtml` | Như SysNation (gjmc/gjCode) | Như dân tộc, nhãn Tên/Mã quốc tịch giữ (dot-2612) | PASS field, residual nhãn/thứ tự form |
+| `Views/AntibioticType/AntibioticTypeQuerry.cshtml` + `AntibioticTypeSettingForm.cshtml` | Master-detail cấp 1/2 cột Tên phân loại/Cấp phân loại/Cấp quyền; Form Cấp phân loại label panel, *Tên phân loại không placeholder, Cấp quyền select 0/1/2 | AntibioticTypeClient đúng gốc, không placeholder, khóa lại dot-2612 | PASS field |
+| `Views/SysTCMSyndrome/Index.cshtml` + `Form.cshtml` (+ Settlement) | Keyword "Tên/Mã/Mã đầu chữ", cột Tên/Mã/Mã đầu chữ/Wubi/Cho phép sửa/Hiệu lực/audit/Thứ tự; Form Tổ chức/Tên*/Mã* placeholder tên/mã, py*/wb/px rỗng, zt checked | Đã nguyên văn dot-2579, khóa lại dot-2612 | PASS field, residual OrganizeId |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- `OrganizeId` (Tổ chức) Form chẩn đoán/tần suất/chứng hậu gốc
+  không field Next riêng: BFF/API ép org phiên.
+- Thứ tự một fields[] form+lưới: chẩn đoán Next py trước khối
+  BHYT (Form gốc) lệch lưới gốc (py sau BHYT); tần suất Next
+  theo lưới (Mã trước Tên tần suất) lệch Form (Tên/Mô tả/Mã,
+  nhãn "Tên:" vs lưới/Next "Tên tần suất"); dân tộc/quốc tịch
+  Next Mã trước Tên + nhãn rõ nghĩa lệch Form/lưới gốc Tên/Mã.
+  Tách form/lưới cần đổi BaseCrudClient dùng chung, ngoài scope.
+- wb/px chẩn đoán: Form root comment @* *@, Settlement còn ô;
+  Next giữ ô form + ẩn cột theo lưới root hidden — payload vẫn
+  gửi wb/px như trước, không đổi hành vi ghi slice này.
+- px number thay text gốc; zt/mxb mặc định khớp checked gốc;
+  py tự sinh theo tên (toShouPin gốc) chờ quyết định đã trình,
+  không tự bịa. Counts inventory test-deploy-matrix parent
+  chốt khi merge.
