@@ -502,14 +502,32 @@ function normalizeEntity(
     if (
       merged !== null &&
       spec.selfParentField?.toLowerCase() === name.toLowerCase() &&
-      editKey !== null &&
-      merged.comparable !== '' &&
-      (merged.comparable === editKey ||
-        (/^\+?\d+$/.test(merged.comparable) &&
-          /^\+?\d+$/.test(editKey) &&
-          Number(merged.comparable) === Number(editKey)))
+      merged.comparable !== ''
     ) {
-      return `Trường ${label} không hợp lệ`;
+      // dot-2650 review117: tự-làm-cha khác hoa/thường vẫn là
+      // chính bản ghi dưới SQL collation CI (tiền lệ Project
+      // sjkmdm dot-2505) nên so không phân biệt hoa/thường
+      // (giữ tương đương số '07' = khóa 7); họ intKey
+      // (SysChargeClassification flId nguyên dương) ParentId
+      // âm/chữ/thập phân/vượt int32 là FK không thể tồn tại,
+      // fail-closed ngay strict thay vì chờ tier1. ''/'0'
+      // về gốc giữ nguyên.
+      const impossibleIntFk =
+        spec.intKey &&
+        !(
+          /^\+?\d+$/.test(merged.comparable) &&
+          Number(merged.comparable) <= 2147483647
+        );
+      if (
+        impossibleIntFk ||
+        (editKey !== null &&
+          (merged.comparable.toLowerCase() === editKey.toLowerCase() ||
+            (/^\+?\d+$/.test(merged.comparable) &&
+              /^\+?\d+$/.test(editKey) &&
+              Number(merged.comparable) === Number(editKey))))
+      ) {
+        return `Trường ${label} không hợp lệ`;
+      }
     }
     if (merged !== null) {
       out[keys.length === 1 ? keys[0] : name] =

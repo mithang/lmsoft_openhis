@@ -97,7 +97,10 @@ function normalizeEntity(
   const isEdit = editKey !== null;
 
   // parentId rỗng = về gốc như option rỗng gốc; không được
-  // tự-làm-cha (bằng khóa sửa) như dot-2448.
+  // tự-làm-cha (bằng khóa sửa) như dot-2448. dot-2650
+  // review117: khác hoa/thường vẫn là chính bản ghi dưới
+  // SQL collation CI (tiền lệ Project sjkmdm dot-2505) nên
+  // so không phân biệt hoa/thường như strict core/catalog.
   const parentId = normalizeStringField(
     entity,
     'parentid',
@@ -105,7 +108,11 @@ function normalizeEntity(
   );
   if (typeof parentId === 'string') return parentId;
   if (parentId !== null) {
-    if (parentId.value !== '' && parentId.value === editKey) {
+    if (
+      parentId.value !== '' &&
+      editKey !== null &&
+      parentId.value.toLowerCase() === editKey.toLowerCase()
+    ) {
       return 'Cấp trên không được là chính loại sản phẩm này';
     }
     out[parentId.count === 1 ? parentId.key : 'parentId'] = parentId.value;
