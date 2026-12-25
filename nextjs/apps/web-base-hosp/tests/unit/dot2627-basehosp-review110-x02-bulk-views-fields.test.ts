@@ -283,9 +283,10 @@ describe('dot-2627 review110 X-02 bulk 24 view actionable', () => {
     );
   });
 
-  it('mẫu số con X-02: 162/184, còn 22 chỉ phân loại chờ parent', () => {
+  it('mẫu số con X-02: bulk này 162/184, dot-2631 đóng 22 còn lại thành 184/184', () => {
     const doc = src('docs/x-coverage-denominators.md');
-    expect(doc).toContain('162/184');
-    expect(doc).toContain('0 actionable + 22 chỉ phân loại');
+    expect(doc).toContain('184/184');
+    expect(doc).toContain('22/22');
+    expect(doc).toContain('0 view chưa nêu');
   });
 });

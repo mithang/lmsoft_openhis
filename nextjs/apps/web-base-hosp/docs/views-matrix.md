@@ -910,3 +910,62 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   scope; nhãn Tùy chọn:/Người sửa: Details gộp Sửa cuối/Hiệu
   lực như các họ trước.
 - Counts inventory test-deploy-matrix parent chốt khi merge.
+
+## X-02 họ Shared/Dead/Blocked (review111, dot-2631)
+
+22 view cuối của mẫu số con X-02 (dot-2626/dot-2627:
+162/184 đã nêu đích danh, còn 22 = 16 SHARED +
+5 DEAD-AT-ORIGIN + 1 BLOCKED chỉ phân loại). Đối chiếu
+từng `.cshtml` gốc (field/label/placeholder/required, nơi
+dùng thật, endpoint thật) với tương đương Next; nêu đích
+danh 22/22 dưới đây, mẫu số con thành 184/184 đã nêu,
+0 view chưa nêu. Không defect field/placeholder thật nên
+không sửa `src`; residual ghi rõ, không tự promote X-02
+(parent xác nhận phạm vi SIGNED-OFF cho DEAD/BLOCKED +
+tương đương Shell/layout cho SHARED, live-check sau
+rebuild). Nghiên cứu app tương tự OpenMRS/Bahmni +
+OpenEMR admin: layout/error dùng chung một bề mặt, trang
+chết/demo không dựng lại, tích hợp bảo hiểm ngoài tách
+adapter riêng — senior tự approve phân loại này.
+
+| View gốc | Gốc (field/label/placeholder/required/nơi dùng) | Next | Kết luận |
+|---|---|---|---|
+| `Areas/AccessManage/Views/_ViewImports.cshtml` | 6 dòng @using/@addTagHelper, không field/placeholder | import React/tsconfig, không route | SHARED, không field để đối chiếu |
+| `Areas/PharmacyDrugStorage/Views/_ViewImports.cshtml` | giống hệt bản Views (khóa byte-equal trong test) | import React/tsconfig | SHARED |
+| `Areas/ProductManage/Views/_ViewImports.cshtml` | giống hệt bản Views | import React/tsconfig | SHARED |
+| `Areas/Settlement/Views/_ViewImports.cshtml` | giống hệt bản Views | import React/tsconfig | SHARED |
+| `Areas/Sys/Views/_ViewImports.cshtml` | giống hệt bản Views | import React/tsconfig | SHARED |
+| `Views/_ViewImports.cshtml` | giống hệt 5 bản Areas | import React/tsconfig | SHARED |
+| `Views/_ViewStart.cshtml` | Layout = null (mỗi view tự khai layout) | `src/app/layout.tsx` lang="vi", title Viet HIS, viewport | SHARED |
+| `Views/Shared/_Layout.cshtml` | template mặc định navbar/footer Viet HIS, 0 view dùng | layout.tsx + Shell (parent giữ Shell) | SHARED chết trong SHARED, không dựng lại |
+| `Views/Shared/_Form.cshtml` | khung form RenderBody + AntiForgeryToken, lang vi, viewport, 87 view dùng, không placeholder | layout + modal/form component, BFF session thay antiforgery | SHARED |
+| `Views/Shared/_Index.cshtml` | khung danh sách RenderBody + AntiForgeryToken, 72 view dùng | layout + BaseCrudClient | SHARED |
+| `Views/Shared/_LayoutIndex.cshtml` | khung danh sách RenderBody + AntiForgeryToken, 2 view ItemsData dùng | layout + BaseCrudClient | SHARED |
+| `Views/Shared/_crossDomain.cshtml` | rỗng có chủ đích (comment shim), _Form/_Index include | SSO cookie adopt, không iframe shim | SHARED |
+| `Views/Shared/_BottomButtonsView.cshtml` | nút F{key}:{text} theo BottomButtonViewModel, 1 nơi dùng AntibioticTypeQuerry F3 Thêm mới/F4 Sửa/F6 Xóa | AntibioticTypeClient đủ nút Thêm mới/Sửa/Xóa hai cấp | SHARED, residual tiền tố/phím F |
+| `Views/Shared/_MiddleButtonsView.cshtml` | cùng model nút F, 0 view dùng | nút component trong từng client | SHARED chết trong SHARED |
+| `Views/Shared/_OrganizeIdDDLToolbarSearchView.cshtml` | select OrganizeId không nhãn/placeholder + nút refresh, đổi là tìm lại lưới, 30 view dùng, nguồn /Organize/GetChildTreeSelectJson | org ép theo phiên BFF, OrganizeLookup tra cứu cây riêng | SHARED, residual select tổ chức từng trang |
+| `Views/Shared/Error.cshtml` | "Đã xảy ra sự cố, vui lòng liên hệ quản trị viên" + Chi tiết ngoại lệ (alert chung), title rỗng | error.tsx/global-error "Đã xảy ra lỗi" + Thử lại + digest, not-found 404, forbidden 403, không lộ stack | SHARED, Next tốt hơn gốc |
+| `Views/CommonLibrary/ChargeCategoryBase/Form.cshtml` | form lồng mồ côi, bản sao SysCommonChargeCategoryForm khác OrganizeId đang bật (bản sống comment + org='*'); required Tổ chức/Tên/Mã/Mã đầu chữ/Loại nhóm lớn/Cờ ngoại trú-nội trú, placeholder chỉ dlmc/dlCode/sn | CommonLibraryTabs + /thanh-toan/phan-loai-phi placeholder nguyên văn, org ép phiên/'*' | DEAD-AT-ORIGIN, field đã phủ ở bản sống |
+| `Views/DataMedicalInsurance/Index.cshtml` | 1 nút "BHYT nông thôn mới" không handler, controller chỉ Index trả view | không route/redirect, tra cứu BHYT nông thôn mới thật ở thuốc (MedicineBhytClient) | DEAD-AT-ORIGIN, không nút giả |
+| `Views/Demo/Index.cshtml` | nút Tạo mới/Sửa, btn_edit không định nghĩa, DemoController rỗng không action | không route/redirect | DEAD-AT-ORIGIN |
+| `Views/Demo/Form.cshtml` | tab Thông tin cơ bản, Tên* placeholder "Vui lòng nhập tên", không submit | không route/redirect | DEAD-AT-ORIGIN |
+| `Views/ModuleButton/CloneButton.cshtml` | cây checkbox Sao chép nút, gọi GetCloneButtonTreeJson/SubmitCloneButton không tồn tại trong controller gốc | /to-chuc/nut-chuc-nang không nút sao chép giả | DEAD-AT-ORIGIN |
+| `Views/Shared/_YibaoCommonView.cshtml` | 2 ActiveX BHYT Guian/GuianBase .cab ẩn, chỉ GzybBaseInfo/Index include | không ActiveX, trang cơ sở BHYT ghi rõ phần ngoài chưa mở | BLOCKED BHYT ngoài chờ user/vendor |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- Phạm vi SIGNED-OFF cho 5 DEAD + 1 BLOCKED và tương
+  đương Shell/layout cho 16 SHARED chờ parent xác nhận
+  khi promote X-02; worker chỉ phân loại + khóa tĩnh
+  184/184, live desktop+mobile thuộc web-checker sau
+  rebuild (0 POST ghi, idle PASS).
+- _BottomButtonsView: Next không tiền tố F3/F4/F6 và
+  không phím tắt F (tránh đụng phím trình duyệt); nút
+  Thêm mới/Sửa/Xóa đã đủ hai cấp ở AntibioticTypeClient.
+- _OrganizeIdDDLToolbarSearchView: Next không select tổ
+  chức từng trang, org ép theo phiên; đổi cơ sở thuộc
+  quyết định SwithOrg đã ghi ở họ Home/Login.
+- _YibaoCommonView ActiveX BHYT Windows-only chờ
+  user/vendor, không dựng adapter giả.
+- Counts inventory test-deploy-matrix parent chốt khi merge.
