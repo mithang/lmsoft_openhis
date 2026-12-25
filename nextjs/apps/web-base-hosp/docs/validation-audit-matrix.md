@@ -113,3 +113,51 @@ Residual X-23 (giữ PARTIAL): chưa verify live ghi đảo ngược từng
 entity (tạo/sửa rồi đọc lại audit đúng người/thời gian), cột audit
 trên lưới thật còn phụ thuộc HOSP.API deploy, 25 page không cột
 trực tiếp chưa đối chiếu live từng trang.
+
+## dot-2566 review89 slice3 — họ ReportManagement (X-22/X-23)
+
+Họ PARTIAL chưa phủ được chọn (tránh dot-2547 sanitize toàn cục,
+dot-2562 Role/User): ReportManagement A187-A196. Tại base
+`89ed06982`, 5/100 action ghi allowlist của họ này
+(`ReportManagement_SubmitForm`, `ReportManagement_SubmitFormMain`,
+`ReportManagement_ReportStopOrON`, `ReportManagement_ReportDel`,
+`ReportManagement_ReportDelMain`) không được nêu tên trong dispatch
+`base-bff.ts` và không có validator — đi đường generic chỉ qua
+sanitize. Đối chiếu gốc: MianForm.cshtml bắt buộc Tổ chức*
+(HospitalCode, alert "Vui lòng chọn bệnh viện") + Loại báo cáo*
+(ReportType 1/2), SystemName disabled/SystemCode ẩn/ReportID nạp từ
+nút gốc; Form.cshtml bắt buộc Tổ chức* + Tên* (Name -> ReportName),
+ReportCode/SystemCode nạp từ dòng chính, sửa `Type="update"`.
+Backend HOSP.API `BaseController.Sys2.cs` `Ent<ReortMXListVO>` không
+Require trường nào; `SysReportDmnService` SubmitFormMain
+`int.Parse(ReportType/px)` + Insert Sys_Report thẳng (thiếu required
+= null, ParentId = ReportID bất kỳ kể cả 0/âm), SubmitForm Type khác
+"update" rơi nhánh Insert tạo trùng, thêm mới thiếu
+ReportCode/SystemCode tạo Sys_ReportTemplate mồ côi không join được
+cây, sửa thiếu ReportID/HospitalCode/ReportName ghi đè null/NRE,
+ReportStop ghi thẳng ReportStatus bất kỳ qua `int.Parse`,
+ReportDel/ReportDelMain thiếu/lạ ReportId `int.Parse`/NRE. UI Next
+`report.ts` chặn phía client nhưng gọi thẳng `/api/base` bỏ qua được.
+
+Audit/identity: `ReortMXListVO` không có
+CreatorCode/LastModifierCode/CreateTime/LastModifyTime, service tự
+đóng từ `OperatorProvider` + `DateTime.Now`; nhưng entity client
+khai kèm audit/identity/entity-only (zt/ReportStatus/Content/
+ParentId/TemplateID/mc/ly) trước đây lọt nguyên qua BFF tới Ent.
+Vá: `src/lib/report-management-submit.ts`
+(`validateReportManagementWrite`) ép required/enum/khóa nguyên dương
+đúng form gốc, Type chỉ vắng/"update", ReportStatus chỉ 0/1, px
+nguyên không âm (rỗng/vắng bỏ như service gốc), allowlist đúng
+trường VO từng form và cắt phần còn lại; nối dispatch trong
+`base-bff.ts` (thật cần — không nối validator không caller, đúng
+khóa dot-2547). Khóa bằng
+`tests/unit/dot2566-basehosp-review89-report-validation-audit.test.ts`
+(FAIL trên base: chưa có module validator/dispatch/docs; PASS sau vá).
+
+Residual giữ PARTIAL: HospitalCode `"*"` (wildcard join mọi cơ sở ở
+GetReportTree) vẫn qua như dữ liệu gốc nạp lại khi sửa — chặn hay
+không là quyết định nghiệp vụ/quản trị, không tự quyết trong slice;
+chưa verify live ghi đảo ngược họ này (web-checker/parent, slice
+không login/ghi DB); các họ generic còn lại (DeleteForm/Auth/
+Consult/User khóa-mở/Department_UpdateYbUpload) chưa phủ trong slice
+này.
