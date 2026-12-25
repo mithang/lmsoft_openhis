@@ -158,7 +158,7 @@ describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
         DDDnum: 2, DDDdw: 'g', kssjldw: 'g', xj: 500, kp: '1',
       }),
     ).toEqual({
-      kssType1: 'a|1', kssType2: 'b|1', qxjb: '1', jlfwks: '0.5',
+      kssType1: 'a|1', kssType2: 'b|1', qxjb: '1', jlfwks: '0,5',
       jlfwjs: '1', pcfwks: '6', pcfwjs: '8', DDDnum: '2', DDDdw: 'g',
       kssjldw: 'g', xj: '500', kp: '1',
     });
@@ -166,7 +166,7 @@ describe('dot-1737 BaseHosp tab khang sinh isKss/kssId 2 trang thuoc', () => {
     expect(
       antibioticKssEntity({
         kssId: 'k1', kssType1: 'a|1', kssType2: '', qxjb: '1',
-        jlfwks: '0.5', jlfwjs: '', pcfwks: '6', pcfwjs: '8',
+        jlfwks: '0,5', jlfwjs: '', pcfwks: '6', pcfwjs: '8',
         DDDnum: '', DDDdw: ' g ', kssjldw: '', xj: '500', kp: '0',
       }),
     ).toEqual({
