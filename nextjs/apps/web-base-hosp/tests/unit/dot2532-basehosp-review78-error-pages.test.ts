@@ -19,7 +19,9 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 const ERR = 'src/app/error.tsx';
 const GERR = 'src/app/global-error.tsx';
 const NF = 'src/app/not-found.tsx';
-const FB = 'src/app/forbidden/page.tsx';
+// dot-2535: UI 403 ở boundary forbidden.tsx; metadata vẫn ở forbidden/page.tsx.
+const FB = 'src/app/forbidden.tsx';
+const FB_PAGE = 'src/app/forbidden/page.tsx';
 
 describe('dot2532 error/global-error', () => {
   it('global-error tồn tại, tự chứa html/body lang=vi, digest + reset, không message/stack', () => {
@@ -63,7 +65,7 @@ describe('dot2532 not-found/forbidden', () => {
 
   it('403: metadata + mã 403 + liên hệ quản trị (không gửi mật khẩu) + đổi tài khoản /login + trang chủ', () => {
     const s = read(FB);
-    expect(s).toContain('export const metadata');
+    expect(read(FB_PAGE)).toContain('export const metadata');
     expect(s).toContain('403');
     expect(s).toContain('Không có quyền truy cập');
     expect(s).toContain('quản trị hệ thống');
