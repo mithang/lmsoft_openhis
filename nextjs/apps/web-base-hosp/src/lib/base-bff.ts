@@ -75,7 +75,7 @@ import {
 } from './sys-diagnosis-submit';
 import { validateSysDiagnosisRead } from './sys-diagnosis-read';
 import { validateSysSurgeryRead } from './sys-surgery-read';
-import { validateRoleSubmit } from './role-submit';
+import { validateRoleSubmit, validateRoleUserSubmit } from './role-submit';
 import { clearStaffExportCookie, validateStaffExport } from './staff-export';
 import {
   validateStaffCheckRead,
@@ -1081,6 +1081,21 @@ async function dispatch(
     // thành 0. Ép permissionIds tường minh + required + px/zt.
     if (action === 'Role_SubmitForm') {
       const invalid = validateRoleSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2562 (review88 X-27): Role_SubmitRoleUser vắng userList
+    // rơi nhánh csv rỗng của API rồi domain xóa hết người dùng của
+    // vai trò lặng lẽ; csv/alias/phần tử hỏng/Second lệch cơ sở
+    // phiên cũng lọt. Ép userList FirstSecond tường minh phía
+    // server ([] tường minh = xóa hết chủ đích, UI đã confirm).
+    if (action === 'Role_SubmitRoleUser') {
+      const invalid = validateRoleUserSubmit(payload, ctx.organizeId);
       if (invalid) {
         return applySessionCookie(
           req,

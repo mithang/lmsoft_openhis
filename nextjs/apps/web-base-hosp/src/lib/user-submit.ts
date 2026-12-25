@@ -286,32 +286,61 @@ export function validateUserSubmit(
 
 /** A347/A338/A353: khóa + list csv tường minh ('' = xóa hết).
  * Vai trò khóa keyValue/id như API Key(); nhân viên/nhà thuốc
- * khóa userId như API P(r,"userId"). */
+ * khóa userId như API P(r,"userId").
+ * dot-2562 review88 X-27 (tiền lệ alias dot-2472): API đọc khóa/
+ * list không phân biệt hoa-thường và ExtraToken lấy khóa đầu,
+ * trong khi validator cũ lấy khóa cuối (keyValue+id lệch -> ghi
+ * quan hệ cho người API đọc chứ không phải người đã kiểm), bỏ qua
+ * UserId khác case và alias yfbmCodes của User_SubmitUserYfbm
+ * (PList yfbmCode,yfbmCodes: yfbmCode='' + yfbmCodes có giá trị
+ * lọt chuẩn hóa), list trùng khác case lệch tập vẫn chuyển cả hai
+ * lên upstream. Nay mọi khóa/alias API đọc được phải khớp giá trị
+ * đã chuẩn hóa, rồi gộp về đúng một khóa canonical như UI gửi
+ * (keyValue/userId + roleList/staffIds/yfbmCode). */
 export function validateUserRelationSubmit(
   payload: Record<string, unknown>,
   listField: 'roleList' | 'staffIds' | 'yfbmCode',
   label: string,
 ): string | null {
-  if (listField === 'roleList') {
-    const keyResult = editKeyOf(payload);
-    if ('error' in keyResult || keyResult.key === null) {
-      return 'Vui lòng chọn người dùng';
+  const keyNames =
+    listField === 'roleList' ? ['keyvalue', 'id'] : ['userid'];
+  const canonicalKey = listField === 'roleList' ? 'keyValue' : 'userId';
+  let userKey: string | null = null;
+  for (const keyName of keyNames) {
+    for (const key of matchingKeys(payload, keyName)) {
+      const value = payload[key];
+      if (typeof value !== 'string' || value.trim() === '') {
+        return 'Vui lòng chọn người dùng';
+      }
+      if (userKey !== null && userKey !== value.trim()) {
+        return 'Bản ghi người dùng không hợp lệ';
+      }
+      userKey = value.trim();
+      if (key !== canonicalKey) delete payload[key];
     }
-  } else {
-    const userId = payload.userId;
-    if (typeof userId !== 'string' || userId.trim() === '') {
-      return 'Vui lòng chọn người dùng';
-    }
-    payload.userId = userId.trim();
   }
-  const keys = matchingKeys(payload, listField.toLowerCase());
-  if (keys.length === 0) {
+  if (userKey === null) return 'Vui lòng chọn người dùng';
+  payload[canonicalKey] = userKey;
+
+  const listNames =
+    listField === 'yfbmCode'
+      ? ['yfbmcode', 'yfbmcodes']
+      : [listField.toLowerCase()];
+  let normalizedCsv: string | null = null;
+  for (const listName of listNames) {
+    for (const key of matchingKeys(payload, listName)) {
+      const normalized = normalizeCodeList(payload[key]);
+      if (normalized === null) return `Danh sách ${label} không hợp lệ`;
+      if (normalizedCsv !== null && normalizedCsv !== normalized) {
+        return `Danh sách ${label} không hợp lệ`;
+      }
+      normalizedCsv = normalized;
+      if (key !== listField) delete payload[key];
+    }
+  }
+  if (normalizedCsv === null) {
     return `Vui lòng chọn ${label}`;
   }
-  for (const key of keys) {
-    const normalized = normalizeCodeList(payload[key]);
-    if (normalized === null) return `Danh sách ${label} không hợp lệ`;
-    payload[key] = normalized;
-  }
+  payload[listField] = normalizedCsv;
   return null;
 }
