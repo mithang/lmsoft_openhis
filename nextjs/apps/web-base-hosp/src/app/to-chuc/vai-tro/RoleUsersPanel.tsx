@@ -153,6 +153,7 @@ export function RoleUsersPanel({
 
   return (
     <section
+      id="role-users-panel"
       aria-label="Gán người dùng cho vai trò"
       className="mt-4 rounded-md border border-slate-200 p-4"
     >

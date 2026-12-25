@@ -161,6 +161,24 @@ registry dưới vẫn 0/136 đã ghi nhận theo route, X-21 giữ
 PARTIAL tới khi web-checker phủ 136/136 + Shell aside (parent)
 + screen-reader.
 
+## Cập nhật dot-2692 (review127 slice2, tĩnh — không tính lượt live)
+
+AntibioticType + Role (2 client form thay lưới còn lại, kế
+hoạch từ dot-2674 blocked) thành disclosure APG: nút mở
+Thêm/Sửa/Xóa 2 cấp + Tạo mới/Sửa/Gán/Xóa dòng có id +
+`aria-expanded`/`aria-controls` có điều kiện (chỉ khai khi
+panel mounted, IDREF không treo), panel form/xóa/gán có id +
+`aria-labelledby`/`aria-describedby`, mở thêm focus ô đầu, mở
+sửa/xác nhận xóa focus tiêu đề/panel, Hủy/lưu/xóa trả focus
+nút mở (fallback Thêm/Tạo mới; lưu chỉ khi focus trong
+panel), wizard Role đổi bước focus nút đối diện, xóa inline
+focus Hủy xóa rồi trả focus nút Xóa, announcer sr-only
+thường trực báo mở form/bước/panel gán/xác nhận xóa (khóa
+test dot-2692, FAIL-on-base 8/8). Đây là sửa tĩnh, **không**
+phải lượt kiểm live: registry dưới vẫn 0/136 đã ghi nhận
+theo route, X-21 giữ PARTIAL tới khi web-checker phủ
+136/136 + Shell aside (parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
