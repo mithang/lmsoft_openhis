@@ -21,7 +21,16 @@ export interface NoticeCenterState {
   // (dot-2221) nen kieu client khong con nullable cho 3 field nay.
   inbox: Array<{ GroupTag: string; GroupName: string; Title?: string | null; Content?: string | null; SendFromName?: string | null; SendFrom: string; CreateTime: string }>;
   groupAppIds: string[];
+  // dot-2611: tổng hộp tin thật + cờ cắt hiển thị 500 dòng
+  // (BFF route thong-bao) — UI công bố rõ, không cắt lặng.
+  inboxCount: number;
+  inboxTruncated: boolean;
 }
+
+// dot-2611: đồng bộ NOTICE_GROUP_MAX_ROWS/NOTICE_INBOX_DISPLAY_
+// LIMIT ở lib/notice (không import để tránh kéo ApiClient/env
+// server vào bundle client, như trần 500 ở notice-client).
+const NOTICE_CENTER_MAX_ROWS = 500;
 
 const optDisplayStr = (v: unknown): boolean =>
   v === undefined || v === null || typeof v === 'string';
@@ -32,7 +41,30 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
   const obj = json as Record<string, unknown>;
   if (obj.ok !== true || !Array.isArray(obj.groups) || !Array.isArray(obj.inbox)) return null;
-  if (obj.groupCount !== obj.groups.length || obj.inboxCount !== obj.inbox.length) return null;
+  if (obj.groupCount !== obj.groups.length) return null;
+  if (obj.groups.length > NOTICE_CENTER_MAX_ROWS || obj.inbox.length > NOTICE_CENTER_MAX_ROWS) {
+    return null;
+  }
+  // dot-2611: inboxCount là tổng thật >= số dòng hiển thị; cắt
+  // hiển thị chỉ hợp lệ khi chạm trần 500 + cờ inboxTruncated
+  // đúng true, ngược lại cờ true là lệch spec. Payload cũ
+  // count == số dòng, không cờ, vẫn hợp lệ.
+  const inboxCount = obj.inboxCount;
+  if (
+    typeof inboxCount !== 'number' ||
+    !Number.isInteger(inboxCount) ||
+    inboxCount < obj.inbox.length
+  ) {
+    return null;
+  }
+  const inboxTruncated = inboxCount > obj.inbox.length;
+  if (
+    inboxTruncated
+      ? obj.inboxTruncated !== true || obj.inbox.length !== NOTICE_CENTER_MAX_ROWS
+      : obj.inboxTruncated === true
+  ) {
+    return null;
+  }
   if (!Array.isArray(obj.groupAppIds) || obj.groupAppIds.some((a) => typeof a !== 'string')) return null;
   for (const g of obj.groups) {
     if (!g || typeof g !== 'object' || Array.isArray(g)) return null;
@@ -94,5 +126,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
       CreateTime: n.CreateTime as string,
     })),
     groupAppIds: obj.groupAppIds as string[],
+    inboxCount,
+    inboxTruncated,
   };
 }

@@ -223,9 +223,21 @@ function requireNoticeRows<T>(rows: T[] | null | undefined, kind: string): T[] {
   return rows;
 }
 
+// dot-2611 (review104 A081): trần dòng hiển thị — MsgQueue
+// không phân trang, trước đây upstream trả bao nhiêu BFF/client
+// render bấy nhiêu. Nhóm là cấu hình (thật: 3 nhóm) nên vượt
+// 500 là lệch spec -> 502 tường minh. Hộp tin lớn dần theo thời
+// gian thật nên không 502 vĩnh viễn: BFF cắt hiển thị 500 dòng
+// đầu + cờ inboxTruncated công bố ở UI (route thong-bao).
+export const NOTICE_GROUP_MAX_ROWS = 500;
+export const NOTICE_INBOX_DISPLAY_LIMIT = 500;
+
 /** Nhóm thông báo: mọi dòng phải có GroupTag+GroupName theo spec, giữ nguyên văn. */
 export function normalizeNoticeGroups(rows: NoticeGroup[] | null | undefined): NoticeGroup[] {
   const list = requireNoticeRows(rows, 'nhóm thông báo');
+  if (list.length > NOTICE_GROUP_MAX_ROWS) {
+    throw new Error(`Dữ liệu nhóm thông báo không hợp lệ: vượt ${NOTICE_GROUP_MAX_ROWS} dòng`);
+  }
   for (const r of list) requireNoticeGroupIdentity(r, 'nhóm thông báo');
   return [...list];
 }
@@ -303,7 +315,9 @@ export function projectNoticeGroupsForClient(
 export function projectNoticeItemsForClient(
   inbox: NoticeItem[],
 ): NoticeItemForClient[] {
-  return inbox.map((n) => ({
+  // dot-2611: projection hiển thị tự trần 500 dòng đầu (route
+  // công bố inboxTruncated + inboxCount tổng thật).
+  return inbox.slice(0, NOTICE_INBOX_DISPLAY_LIMIT).map((n) => ({
     GroupTag: n.GroupTag,
     GroupName: n.GroupName,
     Title: n.Title,

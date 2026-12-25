@@ -123,7 +123,27 @@ namespace Newtouch.HIS.Base.HOSP.Web.Hubs
 
         public override async Task OnDisconnectedAsync(Exception exception)
         {
-            RemoveUser();
+            // dot-2611 (review104 A081/A115): chi go connection nay;
+            // truoc day RemoveUser() xoa ca user khoi map du con tab
+            // khac dang noi -> SendNoticeToUser khong tim thay dich.
+            // Chi xoa user khi connection cuoi cung dong.
+            var user = GetUser();
+            if (user != null)
+            {
+                lock (user)
+                {
+                    user.connectionId.Remove(Context.ConnectionId);
+                    if (user.connectionId.Count > 0)
+                    {
+                        user.connStu = (int)EnumNoticeUserConnStu.conn;
+                    }
+                    else
+                    {
+                        user.connStu = (int)EnumNoticeUserConnStu.disconn;
+                        _users.TryRemove(UserKey(), out _);
+                    }
+                }
+            }
             await base.OnDisconnectedAsync(exception);
         }
 
@@ -154,11 +174,6 @@ namespace Newtouch.HIS.Base.HOSP.Web.Hubs
         {
             _users.TryGetValue(UserKey(), out var user);
             return user;
-        }
-
-        private bool RemoveUser()
-        {
-            return _users.TryRemove(UserKey(), out _);
         }
 
         private bool SetUser(NoticeHubUser user)

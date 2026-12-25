@@ -66,7 +66,7 @@ export function NoticeCenter() {
     <div className="mt-4">
       <p className="text-xs text-slate-500">
         Nguồn: thông báo từ hệ thống gốc · chỉ đọc
-        {res ? ` · ${groups.length} nhóm · hộp tin ${inbox.length}` : ''}
+        {res ? ` · ${groups.length} nhóm · hộp tin ${res.inboxCount}` : ''}
       </p>
 
       {loading ? (
@@ -120,6 +120,12 @@ export function NoticeCenter() {
           )}
 
           <h2 className="mt-6 text-lg font-semibold text-slate-900">Hộp tin</h2>
+          {res?.inboxTruncated ? (
+            <p className="mt-2 text-sm text-amber-800" data-testid="thong-bao-inbox-truncated">
+              Hộp tin có {res.inboxCount} thông báo, chỉ hiển thị {inbox.length} dòng đầu theo
+              thứ tự hệ thống trả về.
+            </p>
+          ) : null}
           {inbox.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600" data-testid="thong-bao-inbox-empty">
               Hộp tin đang trống — hệ thống chưa có thông báo nào cho ứng dụng này
