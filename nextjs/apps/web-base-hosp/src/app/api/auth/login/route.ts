@@ -43,7 +43,9 @@ export async function POST(req: NextRequest) {
     // browser đã bị ghi đè id mới. Chỉ hủy SAU khi CheckPwd thành
     // công: login thất bại không đá người đang dùng. Cùng danh tính
     // login lại cũng rotation id mới như sso-adopt đổi người.
-    destroySession(req.cookies?.get(SESSION_COOKIE)?.value);
+    // dot-2732: tombstone id cũ để adopt đang bay trình id đó
+    // không mint phiên SSO ghi đè cookie direct vừa cấp.
+    destroySession(req.cookies?.get(SESSION_COOKIE)?.value, { tombstone: true });
     const session = createSession({
       userId: user.id,
       userCode: user.account,

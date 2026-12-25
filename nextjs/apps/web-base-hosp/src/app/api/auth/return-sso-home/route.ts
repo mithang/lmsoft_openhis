@@ -41,10 +41,14 @@ export async function GET(req: NextRequest) {
   // KHÔNG mint session mới vì route này hủy phiên) để vẫn xóa đúng
   // cookie `<AppId>_<UserCode>_LoginFlag` như gốc RemoveCurrent; SSO
   // chết/thiếu thì operator null, chỉ xóa cookie không cần userCode.
+  const current = getSession(sessionId);
+  // dot-2732: destroy + tombstone TRƯỚC await validate lấy userCode
+  // — adopt song song trình đúng id này trong lúc await không mint
+  // hồi sinh phiên route này đang hủy (session.ts tombstone).
+  destroySession(sessionId, { tombstone: true });
   const operator =
-    getSession(sessionId) ??
+    current ??
     (await validateSsoToken(req.cookies.get(SSO_COOKIE)?.value ?? ''));
-  destroySession(sessionId);
 
   const headers = new Headers({
     Location: resolveSsoHomeUrl(process.env.SSO_URL) ?? '/login',
