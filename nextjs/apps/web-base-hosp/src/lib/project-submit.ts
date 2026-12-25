@@ -97,7 +97,12 @@ function flatText(
     if (value === undefined || value === null) continue;
     if (
       typeof value !== 'string' &&
-      !(typeof value === 'number' && Number.isFinite(value))
+      !(
+        typeof value === 'number' &&
+        Number.isFinite(value) &&
+        // dot-2688: số dạng mũ thành mã '1e+21' không hợp lệ.
+        !/[eE]/.test(String(value))
+      )
     ) {
       return 'invalid';
     }
@@ -141,7 +146,11 @@ function entityText(
     if (
       value !== null &&
       typeof value !== 'string' &&
-      !(typeof value === 'number' && Number.isFinite(value))
+      !(
+        typeof value === 'number' &&
+        Number.isFinite(value) &&
+        !/[eE]/.test(String(value))
+      )
     ) {
       return 'invalid';
     }

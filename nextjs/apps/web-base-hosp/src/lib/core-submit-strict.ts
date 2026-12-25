@@ -673,6 +673,20 @@ function isDecimalText29(text: string): boolean {
   return digits.length <= 29;
 }
 
+/** dot-2688 review126: dạng decimal chuẩn giữ nguyên chữ số
+ * (bỏ +/0 đầu/0 cuối phần lẻ, -0 -> 0) — comparable/output
+ * không qua Number() nên không làm tròn double/không dạng mũ. */
+function canonicalDecimalText(text: string): string {
+  const neg = text.startsWith('-');
+  const body = text.replace(/^[+-]/, '');
+  const dot = body.indexOf('.');
+  const intPart = (dot === -1 ? body : body.slice(0, dot)).replace(/^0+/, '');
+  const fracPart = (dot === -1 ? '' : body.slice(dot + 1)).replace(/0+$/, '');
+  const int = intPart === '' ? '0' : intPart;
+  if (int === '0' && fracPart === '') return '0';
+  return `${neg ? '-' : ''}${int}${fracPart ? `.${fracPart}` : ''}`;
+}
+
 function normalizeField(kind: FieldKind, value: unknown): Normalized {
   if (kind === 'text' || kind === 'code' || kind === 'idText' || kind === 'fk') {
     // Chuỗi rỗng giữ nguyên: required/xóa-chủ-đích do tier1
@@ -790,7 +804,8 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
           ? Number(text)
           : Number.NaN;
     if (!Number.isFinite(parsed) || !isDecimalText29(text)) return null;
-    return { comparable: String(parsed), output: String(parsed) };
+    const canonical = canonicalDecimalText(text);
+    return { comparable: canonical, output: canonical };
   }
   // flag: một alias giữ nguyên dạng UI, so nghĩa bật/tắt.
   const on =

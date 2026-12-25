@@ -90,7 +90,9 @@ function normalizeCodeList(value: unknown): string | null {
   } else if (Array.isArray(value)) {
     for (const item of value) {
       if (typeof item === 'string') parts.push(item);
-      else if (typeof item === 'number' && Number.isFinite(item)) {
+      // dot-2688: mã số thập phân/mũ (1.5/1e21) là FK rác
+      // như relation strict dot-2659; chỉ nguyên an toàn.
+      else if (typeof item === 'number' && Number.isSafeInteger(item)) {
         parts.push(String(item));
       } else return null;
     }
@@ -98,9 +100,14 @@ function normalizeCodeList(value: unknown): string | null {
     return null;
   }
   const out: string[] = [];
+  const seenLower = new Set<string>();
   for (const raw of parts) {
     const code = raw.trim();
-    if (code && !out.includes(code)) out.push(code);
+    // dot-2688: dedupe CI giữ đầu như core/relation dot-2675.
+    if (code && !seenLower.has(code.toLowerCase())) {
+      seenLower.add(code.toLowerCase());
+      out.push(code);
+    }
   }
   return out.join(',');
 }

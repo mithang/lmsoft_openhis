@@ -119,6 +119,20 @@ function isDecimalText29(text: string): boolean {
   return digits.length <= 29;
 }
 
+/** dot-2688 review126: dạng decimal chuẩn giữ nguyên chữ số
+ * (bỏ +/0 đầu/0 cuối phần lẻ, -0 -> 0) — comparable/output
+ * không qua Number() nên không làm tròn double/không dạng mũ. */
+function canonicalDecimalText(text: string): string {
+  const neg = text.startsWith('-');
+  const body = text.replace(/^[+-]/, '');
+  const dot = body.indexOf('.');
+  const intPart = (dot === -1 ? body : body.slice(0, dot)).replace(/^0+/, '');
+  const fracPart = (dot === -1 ? '' : body.slice(dot + 1)).replace(/0+$/, '');
+  const int = intPart === '' ? '0' : intPart;
+  if (int === '0' && fracPart === '') return '0';
+  return `${neg ? '-' : ''}${int}${fracPart ? `.${fracPart}` : ''}`;
+}
+
 function parseIntValue(value: unknown): number {
   if (typeof value === 'number') return value;
   if (typeof value === 'string' && INT_RE.test(value.trim())) {
@@ -173,8 +187,10 @@ function normalizeValue(kind: FieldKind, value: unknown): unknown {
         : DECIMAL_RE.test(text)
           ? Number(text)
           : Number.NaN;
+    // dot-2688: trả chuỗi decimal chính xác như form gốc post,
+    // không trả Number đã làm tròn double/dạng mũ.
     return Number.isFinite(n) && n >= 0 && isDecimalText29(text)
-      ? n
+      ? canonicalDecimalText(text)
       : undefined;
   }
   if (kind === 'int' || kind === 'nonNegInt' || kind === 'posInt') {
@@ -1166,11 +1182,22 @@ export function validateSysMedicineKssSubmit(
   ]);
   if (invalid) return invalid;
   const entity = payload.entity as Record<string, unknown>;
-  const num = (name: string): number | undefined => {
+  // dot-2688: decimal nay là chuỗi canonical chính xác —
+  // so khoảng liều trên chữ số, không qua Number làm tròn
+  // (1.000...01 > 1 phải chặn như khoảng đảo thường).
+  const num = (name: string): string | undefined => {
     const key = matchingKeys(entity, name)[0];
-    return key && typeof entity[key] === 'number'
-      ? (entity[key] as number)
+    return key && typeof entity[key] === 'string'
+      ? (entity[key] as string)
       : undefined;
+  };
+  const greater = (a: string, b: string): boolean => {
+    const [ai, af = ''] = a.split('.');
+    const [bi, bf = ''] = b.split('.');
+    if (ai.length !== bi.length) return ai.length > bi.length;
+    if (ai !== bi) return ai > bi;
+    const len = Math.max(af.length, bf.length);
+    return af.padEnd(len, '0') > bf.padEnd(len, '0');
   };
   const pairs: [string, string, string][] = [
     ['jlfwbegin', 'jlfwend', 'Liều kháng sinh một lần, liều tối thiểu không được lớn hơn liều tối đa!'],
@@ -1179,7 +1206,7 @@ export function validateSysMedicineKssSubmit(
   for (const [begin, end, message] of pairs) {
     const a = num(begin);
     const b = num(end);
-    if (a !== undefined && b !== undefined && a > b) return message;
+    if (a !== undefined && b !== undefined && greater(a, b)) return message;
   }
   return null;
 }
@@ -1215,10 +1242,12 @@ function validateEmpowermentList(
           return 'Danh sách khoa dược được ủy quyền không hợp lệ';
         }
         const code = raw.trim();
-        if (seen.has(code)) {
+        // dot-2688: trùng khác hoa/thường chặn như trùng đúng
+        // tên (core strict dot-2675), tier1 action riêng cũng vậy.
+        if (seen.has(code.toLowerCase())) {
           return 'Danh sách khoa dược được ủy quyền bị trùng lặp';
         }
-        seen.add(code);
+        seen.add(code.toLowerCase());
         normalized.push(code);
       }
       lists.push(normalized);

@@ -105,8 +105,10 @@ function expertCsv(v: unknown): string | null {
     // Phần tử rỗng/sai kiểu: PList gốc bỏ lặng, API ghi dở các
     // gh trước rồi mới throw ở gh lạ — chặn từ BFF fail-closed.
     if (gh === null) return null;
-    if (!seen.has(gh)) {
-      seen.add(gh);
+    // dot-2688: trùng gh khác hoa/thường là cùng nhân viên
+    // (SQL CI) — dedupe giữ đầu như auth-organize/core.
+    if (!seen.has(gh.toLowerCase())) {
+      seen.add(gh.toLowerCase());
       out.push(gh);
     }
   }
