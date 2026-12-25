@@ -68,7 +68,11 @@ export async function GET(req: NextRequest) {
       getMenuList(operator),
       dictionaryOrgId ? fetchSysItems(dictionaryOrgId) : Promise.resolve(null),
     ]);
-    const data = normalizeMenuRows(menu);
+    // dot-2610 review104 A020: khóa phạm vi tổ chức menu theo cùng
+    // org envelope svc (top-prefer như svcOrganizeId/getMenuList) —
+    // dòng cơ sở khác/'*'/trắng là upstream lệch spec -> 502, không
+    // hiện menu cơ sở khác; field ngoài VO bị chiếu bỏ ở lib.
+    const data = normalizeMenuRows(menu, sessionOrganizeId(operator));
     const { tree, orphanCount } = buildAuthorizeMenu(data);
     return applySessionCookie(
       req,
