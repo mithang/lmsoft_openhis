@@ -235,3 +235,47 @@ tập view trong bảng bằng đúng tập trên đĩa; PASS-REDIRECT khớp 1-
 LEGACY_ROUTE_REDIRECTS; đích route là page.tsx thật; bucket cộng
 đủ 184). Thêm/xóa view gốc hoặc đổi bảng redirect/page mà không
 cập nhật matrix này thì test FAIL có chủ đích.
+
+## X-02 họ Staff (review87, dot-2560)
+
+Họ nhiều view nhất (8 view, ngang họ User), đích chung
+`/to-chuc/nhan-vien`. Đối chiếu field/label/validation từng view
+gốc với trang Next; lock
+`tests/unit/dot2560-basehosp-review87-staff-views-fields.test.ts`
+quét .cshtml thật. Quy trình 6 bước; senior tự approve: placeholder
+là gợi ý nhập nguyên văn gốc, không trùng nhãn (pattern form admin
+HIS hiện đại), required fail-closed giữ nguyên, không replicate
+mặc định fail-open của gốc.
+
+| View | Field/label/validation gốc | Next | Kết luận |
+|---|---|---|---|
+| `Staff/Index.cshtml` | DDL tổ chức + keyword placeholder "Họ tên/Mã nhân viên/Điện thoại"; cột gh/Name/Gender/gjybdm/zc/kflb/MobilePhone/staffNames/OrganizeName/DepartmentName/Description/zt/audit/px, DepartmentCode hidden | keywordPlaceholder đúng gốc (dot-2560); cột khớp trừ residual dưới; DDL cơ sở ở panel quan hệ | PASS field, residual cột |
+| `Staff/Form.cshtml` | 2 bước; required Tổ chức/Họ tên/Mã nhân viên/Loại giấy tờ/Mã đầu chữ + Gender class required; placeholder họ tên/mã nhân viên/số giấy tờ, py/px rỗng; zjlx wizard chặn !=1; dzqm jpg/png ≤10kb | required Name/gh/py/zjlx/Gender + BFF dot-2444; placeholder đúng gốc (dot-2560); dutyList cuối form; upload chặn giữ nguyên | PASS field, residual OrganizeId/Gender |
+| `Staff/Details.cshtml` | Như Form rút gọn + audit Người tạo/Thời gian tạo/Người sửa/Thời gian sửa; DepartmentCode class required (Form không) | Gộp form Sửa; DepartmentCode tùy chọn như Form/BFF | DETAILS giữ nguyên, không promote |
+| `Staff/Selector.cshtml` | Cây chọn, single=true chặn !=1 "Chọn tối đa một bản ghi" | Select nhân viên đơn ở panel quan hệ | PASS validation |
+| `Staff/Duties.cshtml` | Cây vị trí, submit dutyList csv | Panel Vị trí nhân viên, dutyList, xác nhận xóa hết | PASS |
+| `Staff/WardInfo.cshtml` | Cây khu bệnh, submit wardList csv | Panel Thông tin khu bệnh, wardList | PASS |
+| `Staff/ConsultInfo.cshtml` | Cây phòng khám theo ksCode, submit zsCode csv | Panel Thông tin phòng khám, zsCode theo khoa nhân viên | PASS |
+| `Staff/ExcelExportChooseColumns.cshtml` | Checkbox cột chưa tích + Chọn tất cả + Bao gồm điều kiện lọc, 16 cột gridop | StaffExportForm + STAFF_EXPORT_COLS 16 cột đúng Heading/Name gốc | PASS |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- `OrganizeId` (Tổ chức/Cơ sở) không có field form Next: BFF/API ép
+  org phiên (dot-2444), chọn cơ sở con ở DDL panel quan hệ
+  (dot-2412); gốc sửa thì disable OrganizeId.
+- Gender gốc select mặc định Nam (không option rỗng) — Next giữ
+  option rỗng + required fail-closed, tránh tạo sai giới tính lặng.
+- Cột audit `CreatorCode/CreateTime/LastModifierCode/LastModifyTime`
+  của Index/Details chưa hiện ở lưới Next (loại trừ kỹ thuật
+  dot-1373, khóa test cũ); thêm cột cần parent cập nhật khóa cũ.
+- `gjybdm` grid gốc hiện "Mã BHYT quốc gia" nhưng Next ẩn cột
+  (mã nhạy cảm, dot-1383), chỉ hiện form "Mã bác sĩ quốc gia".
+- `py` hiện cột và `DepartmentCode` hiện cột dù grid gốc
+  không có/hidden (khóa thứ tự cột dot-1405).
+- Placeholder Số giấy tờ gốc "Vui lòng nhập số giấy tờ" chưa áp:
+  khai field zjh bị khóa chuỗi nguyên văn dot-1462, cập nhật khóa
+  đó thuộc parent khi merge (ngoài scope test mới của slice).
+- Email/MsEmail gốc text không validate (checkEamil comment) —
+  Next type email chặn giá trị mới sai định dạng (dot-455),
+  fail-closed hơn gốc; Birthday date input thay WdatePicker text;
+  px number nguyên thay text (BFF int32 dot-2444).
