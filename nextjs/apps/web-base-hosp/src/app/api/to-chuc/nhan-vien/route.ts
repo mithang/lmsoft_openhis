@@ -7,7 +7,8 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
  * GET /api/to-chuc/nhan-vien?keyword? — nhân viên chỉ-đọc (dot-131 #144).
  * Nguồn API.Manage 8016 `POST /api/lis/HisDoctorQuery` app-token
  * His.NextJS→API.Manage; OrganizeId từ session server-side, KHÔNG nhận từ
- * client. 401 chưa login, 400 keyword sai, 502 upstream lỗi.
+ * client. 401 chưa login, 400 keyword sai, 403 NO_ORGANIZE khi session
+ * thiếu cơ sở (dot-2540 X-08 fail-closed, không org demo), 502 upstream lỗi.
  */
 const QuerySchema = z.object({ keyword: z.string().trim().max(100).default('') });
 

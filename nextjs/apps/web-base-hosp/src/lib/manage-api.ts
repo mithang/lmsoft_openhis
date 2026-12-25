@@ -59,8 +59,8 @@ import { intParamOf } from './int-param';
 export const MANAGE_APP_ID = 'His.NextJS';
 /** Target token cho WebAPI.Manage. */
 export const MANAGE_TOKEN_TARGET = 'API.Manage';
-/** Tổ chức demo — fallback khi session thiếu TopOrganizeId. */
-export const DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+/* dot-2540 (X-08): hằng org demo fallback đã gỡ — session thiếu org
+ * fail-closed 403 NO_ORGANIZE qua lib/org-scope, không đọc cơ sở demo. */
 
 const AppTokenSchema = z.object({ Token: z.string().min(1) }).passthrough();
 
