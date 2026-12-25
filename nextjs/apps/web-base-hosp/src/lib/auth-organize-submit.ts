@@ -61,6 +61,10 @@
  * action ngoài họ trả null, không sửa payload.
  */
 
+import { hasFoldedAliasKey, isBadKeyText } from './alias-guard';
+
+const KNOWN_LOWERS = new Set(['keyvalue', 'id', 'orglist']);
+
 const UPDATE_ACTIONS = new Set([
   'Application_UpdateAuthOrganizeList',
   'ModuleButton_UpdateAuthOrganizeList',
@@ -96,7 +100,9 @@ function idText(v: unknown): string | null {
     trimmed === '' ||
     trimmed === '*' ||
     trimmed.length > 200 ||
-    /[\s,]/.test(trimmed)
+    // dot-2662: control/zero-width/'&nbsp;' cũng là Id không
+    // thể tồn tại như whitespace/phẩy.
+    isBadKeyText(trimmed)
   ) {
     return null;
   }
@@ -196,6 +202,15 @@ export function validateAuthOrganizeWrite(
   action: string,
   payload: Record<string, unknown>,
 ): string | null {
+  // dot-2662 review121: alias gấp bị prune cắt lặng — ' orgList'
+  // cạnh orgList=[] thành xóa sạch ủy quyền ModuleButton, alias
+  // keyValue padded cạnh khóa thật mơ hồ đích ủy quyền.
+  if (
+    (UPDATE_ACTIONS.has(action) || AUTH_ALL_ACTIONS.has(action)) &&
+    hasFoldedAliasKey(payload, KNOWN_LOWERS)
+  ) {
+    return 'Bản ghi không hợp lệ';
+  }
   const isApplication = action.startsWith('Application_');
   const chooseMessage = isApplication
     ? 'Vui lòng chọn ứng dụng'

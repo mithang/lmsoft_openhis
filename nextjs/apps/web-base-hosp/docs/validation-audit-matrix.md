@@ -224,6 +224,40 @@ ngược từng entity vẫn do tier1/backend/DB +
 web-checker/parent; worker không tự promote X-22/X-23,
 ma trận giữ 423/461, nhóm 3/4 chờ user ký.
 
+## dot-2662 review121 — alias gấp họ validator riêng ngoài strict (X-22/X-23)
+
+Audit tiếp nối dot-2656/2659 (base V2.2 `5be2f48c8`, ma trận
+423/461, strict 100/100): residual dot-2659 nêu họ tier1 riêng
+ngoài strict chưa rà alias gấp từng file. Họ ghi có validator
+riêng, không strict tier phía trước và chưa guard: Report-
+Management 5 + Consult 2 + AuthOrganize 6 + DeleteForm 11 +
+DeptUser 3 = 27 action. `matchingKeys` chỉ lower-case nên
+alias padded/fullwidth/zero-width bị prune/rebuild cắt lặng
+(ReportManagement top-level lọt nguyên, backend P bỏ qua):
+` orgList` cạnh `orgList=[]` thành xóa sạch ủy quyền
+ModuleButton, ` Type`=update mất thành Insert trùng báo cáo,
+alias khóa/đích/`uploadYB`/`ReportStatus` padded cạnh giá trị
+thật lệch mơ hồ đích xóa/khóa tài khoản/cờ BHYT/dừng báo cáo,
+` CreatorCode` biến mất. Mã FK (ksCode/gh/org Id/khóa xóa/
+Hospital-System-ReportCode) nhận phẩy/control/zero-width/
+`&nbsp;` thành FK không thể tồn tại. Vá nối `alias-guard.ts`
+(dot-2659) vào 5 file trên, không `base-bff.ts`, không đổi
+flow/nhãn/nghiệp vụ; hợp lệ giữ nguyên (alias hoa/thường thật,
+audit đúng tên cắt như cũ, `orgList=[]` tường minh,
+HospitalCode `*`). Khóa bằng
+`tests/unit/dot2662-basehosp-review121-x22x23-alias-own-validators.test.ts`
+(FAIL trên base 4/4, PASS sau vá; targeted invalid-only, không
+login/DB ghi).
+
+Residual giữ PARTIAL: FK tồn tại thật từng selector, vòng cây
+sâu hơn tự-làm-cha, required/độ dài từng field, alias khóa lạ
+không trùng tên đã biết vẫn cắt như cũ, họ tier1 sau strict
+tier (core/catalog/audit/relation/pharmacy đã guard phía
+trước) chưa rà alias gấp độc lập từng file, ghi live đảo ngược
+từng entity vẫn do tier1/backend/DB + web-checker/parent;
+worker không tự promote X-22/X-23, ma trận giữ 423/461, nhóm
+3/4 chờ user ký.
+
 ## X-22 — Validation nghiệp vụ từng form
 
 | Hạng mục | Đếm thật tại base |

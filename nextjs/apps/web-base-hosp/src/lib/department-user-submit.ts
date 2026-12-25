@@ -49,6 +49,8 @@
  * thêm dữ liệu.
  */
 
+import { hasFoldedAliasKey, isBadKeyText } from './alias-guard';
+
 interface DeptUserSpec {
   /** Tên khóa backend đọc (mọi alias phải khớp nhau). */
   aliases: readonly string[];
@@ -93,9 +95,8 @@ function normalizeKey(value: unknown): string | null {
   const trimmed = value.trim();
   if (
     trimmed === '' ||
-    trimmed.length > 256 ||
-    // eslint-disable-next-line no-control-regex
-    /[\s,\u0000-\u001f\u007f]/.test(trimmed)
+    // dot-2662: thêm zero-width/'&nbsp;' vào khóa không thể có.
+    isBadKeyText(trimmed)
   ) {
     return null;
   }
@@ -124,6 +125,17 @@ export function validateDeptUserWrite(
 ): string | null {
   const spec = SPECS[action];
   if (!spec) return 'Bản ghi không hợp lệ';
+  // dot-2662 review121: alias gấp đích khóa/mở tài khoản +
+  // cờ uploadYB bị rebuild cắt lặng cạnh giá trị thật lệch —
+  // mơ hồ đích/cờ, chặn tường minh.
+  if (
+    hasFoldedAliasKey(
+      payload,
+      new Set([...spec.aliases, 'entity', 'uploadyb']),
+    )
+  ) {
+    return spec.error;
+  }
 
   // Mọi alias cấp cao nhất (mọi hoa/thường) phải cùng một khóa;
   // alias rỗng/sai kiểu cạnh giá trị thật là mơ hồ P() chọn lặng
@@ -164,6 +176,7 @@ export function validateDeptUserWrite(
   if (entityKeys.length === 1) {
     const raw = payload[entityKeys[0]];
     if (!isPlainRecord(raw)) return spec.error;
+    if (hasFoldedAliasKey(raw, new Set(['id']))) return spec.error;
     let pkSeen = false;
     for (const name of Object.keys(raw)) {
       if (name.toLowerCase() !== 'id') continue;

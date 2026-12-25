@@ -53,6 +53,8 @@
  * Việt hoặc null khi hợp lệ; action ngoài họ trả null.
  */
 
+import { hasFoldedAliasKey, isBadKeyText } from './alias-guard';
+
 const MAIN_FIELDS = new Set([
   'reportid',
   'hospitalcode',
@@ -103,6 +105,7 @@ function requireText(
   entity: Record<string, unknown>,
   lowerName: string,
   label: string,
+  isCode = false,
 ): string | null {
   const keys = matchingKeys(entity, lowerName);
   if (keys.length === 0) return `Vui lòng nhập ${label}`;
@@ -113,6 +116,12 @@ function requireText(
       return `Vui lòng nhập ${label}`;
     }
     const trimmed = value.trim();
+    // dot-2662: mã join cây (Hospital/System/ReportCode)
+    // whitespace nội bộ/phẩy/control/zero-width là FK không
+    // thể tồn tại; '*' HospitalCode gốc vẫn qua isBadKeyText.
+    if (isCode && isBadKeyText(trimmed)) {
+      return `Trường ${label} không hợp lệ`;
+    }
     if (seen !== null && seen !== trimmed) return `Trường ${label} không hợp lệ`;
     seen = trimmed;
     entity[key] = trimmed;
@@ -125,12 +134,16 @@ function optionalText(
   entity: Record<string, unknown>,
   lowerName: string,
   label: string,
+  isCode = false,
 ): string | null {
   let seen: string | null = null;
   for (const key of matchingKeys(entity, lowerName)) {
     const value = entity[key];
     if (typeof value !== 'string') return `Trường ${label} không hợp lệ`;
     const trimmed = value.trim();
+    if (isCode && trimmed !== '' && isBadKeyText(trimmed)) {
+      return `Trường ${label} không hợp lệ`;
+    }
     if (seen !== null && seen !== trimmed) return `Trường ${label} không hợp lệ`;
     seen = trimmed;
     entity[key] = trimmed;
@@ -157,16 +170,20 @@ function requireReportId(entity: Record<string, unknown>): string | null {
 function pruneEntity(
   entity: Record<string, unknown>,
   allowed: Set<string>,
-): void {
+): boolean {
+  // dot-2662 review121: alias gấp field entity bị prune cắt
+  // lặng (mơ hồ mã/tên/loại báo cáo, audit alias biến mất).
+  if (hasFoldedAliasKey(entity, allowed)) return false;
   for (const key of Object.keys(entity)) {
     if (!allowed.has(key.toLowerCase())) delete entity[key];
   }
+  return true;
 }
 
 function validateSubmitMain(payload: Record<string, unknown>): string | null {
   const entity = payload.entity;
   if (!isPlainRecord(entity)) return 'Vui lòng nhập tên báo cáo';
-  pruneEntity(entity, MAIN_FIELDS);
+  if (!pruneEntity(entity, MAIN_FIELDS)) return 'Bản ghi báo cáo không hợp lệ';
   const idError = requireReportId(entity);
   if (idError) return idError;
   for (const [name, label] of [
@@ -177,8 +194,11 @@ function validateSubmitMain(payload: Record<string, unknown>): string | null {
   ] as const) {
     const err =
       name === 'hospitalcode'
-        ? requireText(entity, name, label)?.replace('Vui lòng nhập', 'Vui lòng chọn')
-        : requireText(entity, name, label);
+        ? requireText(entity, name, label, true)?.replace(
+            'Vui lòng nhập',
+            'Vui lòng chọn',
+          )
+        : requireText(entity, name, label, name === 'systemcode');
     if (err) return err;
   }
   // ReportType select gốc chỉ 1/2; số 1/2 chuẩn hóa chuỗi như UI gửi.
@@ -246,26 +266,28 @@ function validateSubmitDetail(payload: Record<string, unknown>): string | null {
   }
   const entity = payload.entity;
   if (!isPlainRecord(entity)) return 'Vui lòng nhập tên';
-  pruneEntity(entity, DETAIL_FIELDS);
+  if (!pruneEntity(entity, DETAIL_FIELDS)) {
+    return 'Bản ghi báo cáo không hợp lệ';
+  }
   const idError = requireReportId(entity);
   if (idError) return idError;
-  const hospitalError = requireText(entity, 'hospitalcode', 'bệnh viện');
+  const hospitalError = requireText(entity, 'hospitalcode', 'bệnh viện', true);
   if (hospitalError) return hospitalError.replace('Vui lòng nhập', 'Vui lòng chọn');
   const nameError = requireText(entity, 'reportname', 'tên');
   if (nameError) return nameError;
   if (!isUpdate) {
     // Thêm mới Insert thẳng ReportCode/SystemCode — thiếu là
     // template mồ côi không join được cây theo ReportCode.
-    const codeError = requireText(entity, 'reportcode', 'mã báo cáo');
+    const codeError = requireText(entity, 'reportcode', 'mã báo cáo', true);
     if (codeError) return codeError;
-    const systemError = requireText(entity, 'systemcode', 'mã hệ thống');
+    const systemError = requireText(entity, 'systemcode', 'mã hệ thống', true);
     if (systemError) return systemError;
   } else {
     // Sửa service chỉ chép HospitalCode/ReportNameDes; hai mã
     // nạp lại rỗng từ dữ liệu cũ vẫn qua, lệch dạng thì chặn.
-    const codeError = optionalText(entity, 'reportcode', 'Mã báo cáo');
+    const codeError = optionalText(entity, 'reportcode', 'Mã báo cáo', true);
     if (codeError) return codeError;
-    const systemError = optionalText(entity, 'systemcode', 'Mã hệ thống');
+    const systemError = optionalText(entity, 'systemcode', 'Mã hệ thống', true);
     if (systemError) return systemError;
   }
   return null;
@@ -316,6 +338,19 @@ export function validateReportManagementWrite(
   action: string,
   payload: Record<string, unknown>,
 ): string | null {
+  // dot-2662 review121: top-level không prune nên alias gấp
+  // (' Type'=update, ' ReportId'/' ReportStatus' lệch cạnh
+  // giá trị thật) lọt nguyên, backend P bỏ qua — sửa thành
+  // Insert trùng / mơ hồ đích dừng-xóa báo cáo.
+  if (
+    action.startsWith('ReportManagement_') &&
+    hasFoldedAliasKey(
+      payload,
+      new Set(['entity', 'type', 'reportid', 'reportstatus']),
+    )
+  ) {
+    return 'Bản ghi báo cáo không hợp lệ';
+  }
   switch (action) {
     case 'ReportManagement_SubmitFormMain':
       return validateSubmitMain(payload);

@@ -48,6 +48,8 @@
  * thông điệp Require gốc từng họ, không echo khóa.
  */
 
+import { hasFoldedAliasKey, isBadKeyText } from './alias-guard';
+
 interface DeleteFormSpec {
   /** Tên khóa backend đọc (mọi alias phải khớp nhau). */
   aliases: readonly string[];
@@ -143,9 +145,8 @@ function normalizeKey(value: unknown, intKey: boolean): string | null {
   const trimmed = value.trim();
   if (
     trimmed === '' ||
-    trimmed.length > 256 ||
-    // eslint-disable-next-line no-control-regex
-    /[\s,\u0000-\u001f\u007f]/.test(trimmed)
+    // dot-2662: thêm zero-width/'&nbsp;' vào khóa không thể có.
+    isBadKeyText(trimmed)
   ) {
     return null;
   }
@@ -164,6 +165,17 @@ export function validateDeleteFormWrite(
 ): string | null {
   const spec = SPECS[action];
   if (!spec) return 'Bản ghi cần xóa không hợp lệ';
+  // dot-2662 review121: alias gấp đích xóa/entity bị rebuild
+  // cắt lặng cạnh khóa thật lệch giá trị — mơ hồ đích xóa
+  // không đảo ngược, chặn tường minh.
+  if (
+    hasFoldedAliasKey(
+      payload,
+      new Set([...spec.aliases, 'entity']),
+    )
+  ) {
+    return spec.error;
+  }
   const intKey = spec.intKey === true;
 
   // Mọi alias cấp cao nhất (mọi hoa/thường) phải cùng một khóa;
@@ -189,6 +201,11 @@ export function validateDeleteFormWrite(
   if (entityKeys.length === 1) {
     const raw = payload[entityKeys[0]];
     if (!isPlainRecord(raw)) return spec.error;
+    if (
+      hasFoldedAliasKey(raw, new Set([spec.entityPk.toLowerCase()]))
+    ) {
+      return spec.error;
+    }
     let pkSeen = false;
     for (const name of Object.keys(raw)) {
       if (name.toLowerCase() !== spec.entityPk.toLowerCase()) continue;
