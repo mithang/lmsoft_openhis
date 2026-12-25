@@ -55,6 +55,10 @@ Ma trận đối chiếu tên key `appsettings.json` của HOSP.Web với env Ne
 
 ## Test
 
+Inventory test thật (unit/e2e theo họ) + ma trận port/deploy staging
+3533/standalone/health/gate RAM (X-35/X-34):
+[`docs/test-deploy-matrix.md`](docs/test-deploy-matrix.md).
+
 ```bash
 pnpm --filter @his-next/web-base-hosp test        # unit (vitest)
 pnpm --filter @his-next/web-base-hosp test:e2e    # Playwright Firefox
