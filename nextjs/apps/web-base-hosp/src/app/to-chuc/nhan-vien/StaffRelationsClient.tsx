@@ -432,7 +432,7 @@ export function StaffRelationsClient() {
           <RelationSection
             key={`consult-${staff.id}-${staff.departmentCode}`}
             kind="consult"
-            staffId={staff.id}
+            staff={staff}
           />
         </>
       ) : (
