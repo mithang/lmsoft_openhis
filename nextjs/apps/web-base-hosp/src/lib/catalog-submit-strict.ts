@@ -74,7 +74,7 @@ const SPECS: Record<string, ActionSpec> = {
     intKey: true,
     idField: 'yfId',
     fields: [
-      ['yfCode', 'text', 'Mã cách dùng'],
+      ['yfCode', 'fk', 'Mã cách dùng'],
       ['yfmc', 'text', 'Tên cách dùng'],
       ['py', 'text', 'Mã đầu chữ'],
       ['yplx', 'code', 'Loại thuốc'],
@@ -89,7 +89,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'jxId',
     fields: [
       ['jxmc', 'text', 'Tên'],
-      ['jxCode', 'text', 'Mã'],
+      ['jxCode', 'fk', 'Mã'],
       ['py', 'text', 'Mã đầu chữ'],
       px,
       zt,
@@ -102,7 +102,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'ypdwId',
     fields: [
       ['ypdwmc', 'text', 'Tên'],
-      ['ypdwCode', 'text', 'Mã'],
+      ['ypdwCode', 'fk', 'Mã'],
       px,
       zt,
     ],
@@ -114,7 +114,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'ypflId',
     fields: [
       ['ypflmc', 'text', 'Tên'],
-      ['ypflCode', 'text', 'Mã'],
+      ['ypflCode', 'fk', 'Mã'],
       ['py', 'text', 'Mã đầu chữ'],
       ['bz', 'text', 'Ghi chú'],
       px,
@@ -128,7 +128,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'crkfsId',
     fields: [
       ['crkfsmc', 'text', 'Tên'],
-      ['crkfsCode', 'text', 'Mã'],
+      ['crkfsCode', 'fk', 'Mã'],
       ['crkbz', 'code', 'Cờ xuất/nhập kho'],
       px,
       zt,
@@ -140,7 +140,7 @@ const SPECS: Record<string, ActionSpec> = {
     intKey: true,
     idField: 'mzId',
     fields: [
-      ['mzCode', 'text', 'Mã dân tộc'],
+      ['mzCode', 'fk', 'Mã dân tộc'],
       ['mzmc', 'text', 'Tên dân tộc'],
       ['py', 'text', 'Mã đầu chữ'],
       px,
@@ -153,7 +153,7 @@ const SPECS: Record<string, ActionSpec> = {
     intKey: true,
     idField: 'gjId',
     fields: [
-      ['gjCode', 'text', 'Mã quốc tịch'],
+      ['gjCode', 'fk', 'Mã quốc tịch'],
       ['gjmc', 'text', 'Tên quốc tịch'],
       ['py', 'text', 'Mã đầu chữ'],
       px,
@@ -168,7 +168,7 @@ const SPECS: Record<string, ActionSpec> = {
     strictUnknown: true,
     fields: [
       ['zhmc', 'text', 'Tên'],
-      ['zhCode', 'text', 'Mã'],
+      ['zhCode', 'fk', 'Mã'],
       ['py', 'text', 'Mã đầu chữ'],
       ['wb', 'text', 'Mã Wubi'],
       px,
@@ -182,13 +182,13 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'zdId',
     fields: [
       ['zdmc', 'text', 'Tên chẩn đoán bản quốc gia lâm sàng'],
-      ['zdCode', 'text', 'Mã chẩn đoán bản quốc gia lâm sàng'],
+      ['zdCode', 'fk', 'Mã chẩn đoán bản quốc gia lâm sàng'],
       ['zdlx', 'text', 'Loại chẩn đoán'],
-      ['icd10', 'text', 'ICD10'],
-      ['icd10fjm', 'text', 'ICD10 Mã bổ sung'],
+      ['icd10', 'fk', 'ICD10'],
+      ['icd10fjm', 'fk', 'ICD10 Mã bổ sung'],
       ['py', 'text', 'Mã đầu chữ'],
       ['zdmc_yb', 'text', 'Chẩn đoán bản BHYT'],
-      ['zdCode_yb', 'text', 'Mã bản BHYT'],
+      ['zdCode_yb', 'fk', 'Mã bản BHYT'],
       ['wb', 'text', 'Mã Wubi'],
       px,
       zt,
@@ -202,9 +202,9 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'id',
     strictUnknown: true,
     fields: [
-      ['ssm', 'text', 'Mã phẫu thuật'],
+      ['ssm', 'fk', 'Mã phẫu thuật'],
       ['ssmc', 'text', 'Tên phẫu thuật'],
-      ['ssm_yb', 'text', 'Mã phẫu thuật BHYT'],
+      ['ssm_yb', 'fk', 'Mã phẫu thuật BHYT'],
       ['ssmc_yb', 'text', 'Tên phẫu thuật BHYT'],
       ['ssjb', 'code', 'Cấp phẫu thuật'],
       ['sslx', 'code', 'Loại phẫu thuật'],
@@ -220,7 +220,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['bqCode', 'fk', 'Khu bệnh'],
       ['bfNo', 'text', 'Số phòng'],
-      ['bfCode', 'text', 'Mã phòng'],
+      ['bfCode', 'fk', 'Mã phòng'],
       ['ksCode', 'fk', 'Khoa'],
       ['bz', 'text', 'Ghi chú'],
       px,
@@ -236,7 +236,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['bqCode', 'fk', 'Mã khu bệnh'],
       ['bfCode', 'fk', 'Phòng bệnh'],
-      ['cwCode', 'text', 'Mã'],
+      ['cwCode', 'fk', 'Mã'],
       ['cwmc', 'text', 'Tên'],
       ['cwlx', 'text', 'Loại giường bệnh'],
       ['cwdj', 'text', 'Cấp giường bệnh'],
@@ -259,7 +259,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['ParentId', 'text', 'Cấp trên'],
       ['Name', 'text', 'Tên'],
-      ['Code', 'text', 'Mã'],
+      ['Code', 'fk', 'Mã'],
       px,
       ['Description', 'text', 'Ghi chú'],
       zt,
@@ -272,7 +272,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'flId',
     selfParentField: 'ParentId',
     fields: [
-      ['flCode', 'text', 'Mã phân loại'],
+      ['flCode', 'fk', 'Mã phân loại'],
       ['flmc', 'text', 'Tên phân loại'],
       ['ParentId', 'text', 'Phân loại cấp trên'],
       ['py', 'text', 'Pinyin'],
@@ -287,7 +287,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'dlId',
     fields: [
       ['dlmc', 'text', 'Tên phân loại'],
-      ['dlCode', 'text', 'Mã phân loại'],
+      ['dlCode', 'fk', 'Mã phân loại'],
       ['py', 'text', 'Mã đầu chữ'],
       ['mzzybz', 'text', 'Ngoại trú/nội trú'],
       px,
@@ -301,7 +301,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'dlId',
     fields: [
       ['dlmc', 'text', 'Tên phân loại'],
-      ['dlCode', 'text', 'Mã phân loại'],
+      ['dlCode', 'fk', 'Mã phân loại'],
       ['py', 'text', 'Mã đầu chữ'],
       px,
       zt,
@@ -325,7 +325,7 @@ const SPECS: Record<string, ActionSpec> = {
     intKey: true,
     idField: 'yzpcId',
     fields: [
-      ['yzpcCode', 'text', 'Mã'],
+      ['yzpcCode', 'fk', 'Mã'],
       ['yzpcmc', 'text', 'Tên tần suất'],
       ['yzpcmcsm', 'text', 'Mô tả tên'],
       // dot-2653 review118: tier1 nonNegInt required, số âm
@@ -445,7 +445,11 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
       // quan hệ phân loại mã whitespace/phẩy/control/
       // zero-width/'&nbsp;' là FK không thể tồn tại như
       // khóa/parent dot-2656 (đồng bộ core); rỗng explicit
-      // giữ cho tier1 quyết required.
+      // giữ cho tier1 quyết required. dot-2675 review124:
+      // mã gốc của chính bản ghi (own-code yfCode/jxCode/
+      // zdCode/icd10/cwCode/yzpcCode/...) cũng kind fk —
+      // mã rác tạo bản ghi không selector nào tham chiếu
+      // nổi vì phía FK đã chặn mã dạng đó.
       if (kind === 'fk' && trimmed !== '' && isBadKeyText(trimmed)) {
         return null;
       }

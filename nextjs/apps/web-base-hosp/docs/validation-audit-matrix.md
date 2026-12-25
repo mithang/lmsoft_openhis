@@ -328,6 +328,43 @@ khóa lạ không trùng tên đã biết vẫn cắt như cũ ở họ không
 tier1/backend/DB + web-checker/parent; worker không tự
 promote X-22/X-23, ma trận giữ 423/461, nhóm 3/4 chờ user ký.
 
+## dot-2675 review124 — own-code FK + trùng CI danh sách (X-22/X-23)
+
+Audit tiếp nối dot-2665/2668 (base V2.2 `4aac32556`, ma trận
+423/461, strict 100/100): mã gốc của chính bản ghi (own-code)
+ở core/catalog strict còn kind text nên nhận whitespace nội
+bộ/phẩy/zero-width/`&nbsp;` — core Code (tổ chức/khoa/vai
+trò/nút/mục từ điển/phục hồi)/gh/Account/RegCode/ypCode
+entity/gysCode/yfbmCode/dlCode/sfxmCode/qxCode + mã quốc
+gia/vùng, catalog yfCode/jxCode/ypdwCode/ypflCode/crkfsCode/
+mzCode/gjCode/zhCode/zdCode/icd10/ssm/bfCode/cwCode/Code/
+flCode/dlCode/yzpcCode — trong khi FK selector trỏ tới chính
+các mã đó đã bị `isBadKeyText` chặn dot-2665/2668, tạo được
+bản ghi không selector nào tham chiếu nổi; tier1 không kiểm
+dạng mã. Danh sách FK còn trùng khác hoa/thường:
+permissionIds/dutyList (core csv) + wardList/dutyList/zsCode
+(relation) dedupe đúng tên nên `ABC,abc` qua hai phần tử dù
+SQL collation CI coi là một FK; p/yfbmList (core codeList)
+trùng đúng tên chặn nhưng trùng CI qua, lệch pharmacy p
+dot-2668. Vá: own-code chuyển kind `fk` sẵn có trong
+`core-submit-strict` + `catalog-submit-strict` (chuỗi sạch,
+rỗng explicit giữ tier1 quyết required, không ép số), csv/
+relation dedupe CI giữ phần tử đầu, codeList trùng CI chặn
+như trùng đúng tên, không `base-bff.ts`, không đổi
+flow/nhãn/nghiệp vụ; hợp lệ giữ nguyên (tên có khoảng
+trắng, mã sạch, permissionIds rỗng xóa quyền chủ đích).
+Khóa bằng
+`tests/unit/dot2675-basehosp-review124-x22x23-owncode-fk-dup.test.ts`
+(FAIL trên base 4/4, PASS sau vá; targeted invalid-only,
+không login/DB ghi).
+
+Residual giữ PARTIAL: FK tồn tại thật từng selector, mã
+enum/own-code họ audit-submit/tier1 riêng (cwlx/cwdj/zdlx/
+Type/py...) và alias khóa lạ không trùng tên đã biết vẫn
+cắt như cũ, ghi live đảo ngược từng entity vẫn do
+tier1/backend/DB + web-checker/parent; worker không tự
+promote X-22/X-23, ma trận giữ 423/461, nhóm 3/4 chờ user ký.
+
 ## X-22 — Validation nghiệp vụ từng form
 
 | Hạng mục | Đếm thật tại base |

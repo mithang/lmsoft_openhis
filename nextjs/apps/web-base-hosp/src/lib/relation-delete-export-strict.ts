@@ -299,13 +299,20 @@ function normalizeCodeList(value: unknown, numericItems: boolean): string | null
     return null;
   }
   const out: string[] = [];
+  const seenLower = new Set<string>();
   for (const raw of parts) {
     const code = raw.trim();
     // dot-2659: mã whitespace nội bộ/zero-width/control là
     // FK không thể tồn tại (csv gốc tách phẩy nên phẩy trong
     // phần tử mảng đã chặn ở trên).
     if (code && isBadKeyText(code)) return null;
-    if (code && !out.includes(code)) out.push(code);
+    // dot-2675 review124: trùng khác hoa/thường là cùng
+    // một FK dưới SQL collation CI, dedupe giữ đầu như
+    // trùng đúng tên cũ (đồng bộ core csv).
+    if (code && !seenLower.has(code.toLowerCase())) {
+      seenLower.add(code.toLowerCase());
+      out.push(code);
+    }
   }
   return out.join(',');
 }
