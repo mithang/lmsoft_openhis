@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isRootOnlyWriteAction, resolveRootAuthority } from './authority';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
+import { normalizePageParams } from './pagination';
 import {
   validateModuleButtonSubmit,
   validateModuleSubmit,
@@ -1827,13 +1828,10 @@ async function dispatch(
         );
       }
     }
-    // page/rows từ query là chuỗi — ép số cho backend Pagination.
-    for (const k of ['page', 'rows']) {
-      if (typeof payload[k] === 'string') {
-        const n = Number(payload[k]);
-        payload[k] = Number.isFinite(n) && n > 0 ? Math.trunc(n) : k === 'page' ? 1 : 20;
-      }
-    }
+    // dot-2533 (review78 X-12): page/rows chuẩn hóa mirror Page()
+    // gốc (lib/pagination) — cả chuỗi query lẫn số POST, mặc định
+    // rows=15 như backend (bỏ lệch 20), cap rows=500/page int32.
+    normalizePageParams(payload);
     // dot-2412: marker chọn cơ sở của lưới nhân viên (xem
     // ORG_SCOPE_READ_ACTIONS) — luôn bỏ khỏi payload upstream;
     // chỉ đổi envelope khi org đích thuộc cây con của org phiên.

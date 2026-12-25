@@ -32,6 +32,8 @@
  * mock fetch/fixture, ghi chỉ khi người dùng bấm lưu trên form.
  */
 
+import { isConsistentPagedCounts } from '@/lib/pagination';
+
 export type UserRelationKind = 'staff' | 'pharmacy' | 'role';
 
 /** Separator id composite nhà thuốc gốc (UserController.GetPharmacyTree). */
@@ -269,19 +271,12 @@ export function userOptionsFromPaged(data: unknown): {
   }
   const d = data as Record<string, unknown>;
   if (!Array.isArray(d.rows)) throw new Error(MALFORMED);
-  const isCount = (v: unknown): v is number =>
-    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
-  if (
-    !isCount(d.records) ||
-    !isCount(d.total) ||
-    !isCount(d.page) ||
-    d.page < 1 ||
-    d.records < d.rows.length ||
-    (d.records === 0) !== (d.total === 0)
-  ) {
+  // dot-2533 (review78 X-12): cùng bất biến total/records/page
+  // với BasePagedSchema qua lib/pagination — total giả bị chặn.
+  if (!isConsistentPagedCounts(d.rows.length, d.total, d.page, d.records)) {
     throw new Error(MALFORMED);
   }
-  const records = d.records;
+  const records = d.records as number; // đã qua isConsistentPagedCounts
   const options: UserOption[] = [];
   const seen = new Set<string>();
   for (const row of d.rows) {
