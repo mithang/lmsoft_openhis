@@ -135,7 +135,10 @@ export function validateRoleUserSubmit(
       if (second !== sessionOrganizeId) {
         return 'Gửi sai, người dùng và vai trò không tương ứng cơ sở';
       }
-      const pair = `${second}\u0000${first}`;
+      // dot-2695 review127: trùng cặp khác hoa/thường là cùng
+      // một FK dưới SQL collation CI, chặn như trùng đúng tên
+      // (relation-project-strict phía trước chỉ cắt field).
+      const pair = `${second.toLowerCase()}\u0000${first.toLowerCase()}`;
       if (seen.has(pair)) return 'Danh sách người dùng không hợp lệ';
       seen.add(pair);
       entries.push({ First: first, Second: second });
@@ -245,14 +248,16 @@ export function validateRoleSubmit(
     const normalized: string[] = [];
     for (const item of permissionIds) {
       const id = item.trim();
-      if (!id || seen.has(id)) continue;
+      // dot-2695 review127: dedupe CI giữ đầu như core strict
+      // phía trước/relation dot-2675 (SQL CI một FK).
+      if (!id || seen.has(id.toLowerCase())) continue;
       if (
         id.length > ROLE_SUBMIT_MAX_TEXT ||
         normalized.length >= ROLE_SUBMIT_MAX_PERMISSIONS
       ) {
         return 'Danh sách quyền không hợp lệ';
       }
-      seen.add(id);
+      seen.add(id.toLowerCase());
       normalized.push(id);
     }
     const csv = normalized.join(',');
