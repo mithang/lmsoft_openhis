@@ -95,6 +95,10 @@ interface ActionSpec {
   blockMessage?: string;
   /** Mật khẩu lạc ngoài logOnEntity: rỗng cắt, có giá trị chặn. */
   blockSecretFields?: readonly string[];
+  /** Trường cha cây không được tự trỏ chính bản ghi đang sửa
+   * (dot-2637: Module ParentId — họ tree duy nhất tier1/backend
+   * chưa chặn, tạo vòng cây menu). */
+  selfParentField?: string;
 }
 
 const zt: FieldSpec = ['zt', 'flag', 'Hiệu lực'];
@@ -220,6 +224,7 @@ const SPECS: Record<string, ActionSpec> = {
     keyNames: ['keyValue', 'id'],
     intKey: false,
     idField: 'Id',
+    selfParentField: 'ParentId',
     fields: [
       ['Name', 'text', 'Tên'],
       ['Target', 'text', 'Mục tiêu'],
@@ -809,6 +814,15 @@ function normalizeEntity(
       if (merged === null) merged = normalized;
     }
     if (absent && merged !== null) return `Trường ${label} không hợp lệ`;
+    if (
+      merged !== null &&
+      spec.selfParentField?.toLowerCase() === name.toLowerCase() &&
+      editKey !== null &&
+      merged.comparable !== '' &&
+      merged.comparable === editKey
+    ) {
+      return `Trường ${label} không hợp lệ`;
+    }
     if (merged !== null) {
       // Nhiều alias gộp về tên chuẩn, giữ dạng giá trị đầu
       // như mergeAliases tier1 đã khóa (zt true + ZT '1' -> true).
