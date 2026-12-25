@@ -131,6 +131,9 @@ export const COMBINATION_TABS: CombinationTab[] = [
       { name: 'gjybmc', label: 'Tên BHYT quốc gia' },
       { name: 'ypgg', label: 'Quy cách' },
       { name: 'ypzsm', label: 'Số đăng ký' },
+      // dot-2585 review96 A368: jxmc co trong SysMedicineVO, vi tri
+      // colModel materialIndex goc (sau ypzsm, truoc ycmc).
+      { name: 'jxmc', label: 'Dạng bào chế' },
       { name: 'ycmc', label: 'Nhà sản xuất' },
       { name: 'zfxz', label: 'Tính chất tự trả' },
       { name: 'ybdm', label: 'Mã BHYT' },
@@ -177,6 +180,11 @@ export const COMBINATION_TABS: CombinationTab[] = [
       { name: 'gjybdm', label: 'Mã BHYT quốc gia' },
       { name: 'gjybmc', label: 'Tên BHYT quốc gia' },
       { name: 'gg', label: 'Quy cách' },
+      // dot-2585 review96 A368: pzwh+sccj co trong
+      // SysChargeItemEntity, vi tri colModel projectIndex goc
+      // (sau gg, truoc zfxz; jxmc VO khong co nen khong them).
+      { name: 'pzwh', label: 'Số đăng ký' },
+      { name: 'sccj', label: 'Nhà sản xuất' },
       { name: 'zfxz', label: 'Tính chất tự trả' },
       { name: 'ybdm', label: 'Mã BHYT' },
       { name: 'py', label: 'Mã Pinyin' },
