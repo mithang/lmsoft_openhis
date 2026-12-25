@@ -114,7 +114,7 @@ describe('dot-1726 BaseHosp uy-quyen-thuoc field dieu kien theo rel_lxcode', () 
     expect(src).toContain(YPSX);
     expect(src).toContain(SFDL);
     expect(src).toContain(KSS);
-    expect(src).toContain("{ name: 'rel_value', label: 'Giá trị liên hệ', hideInForm: true }");
+    expect(src).toContain("{ name: 'rel_value', label: 'Giá trị liên hệ', hideInForm: true, hideInTable: true }");
     expect(src).not.toContain("{ name: 'rel_value', label: 'Giá trị liên hệ', required: true }");
     const names = [...src.matchAll(/\{ name: '([^']+)'/g)].map((m) => m[1]);
     expect(names).toEqual([
