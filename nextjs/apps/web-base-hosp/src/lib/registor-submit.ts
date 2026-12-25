@@ -97,7 +97,9 @@ export function validateRegistorRead(
 ): string | null {
   if (action === 'Registor_GetRegistorForm') {
     const key = agreeingText(payload, ['keyvalue', 'id']);
-    if (key.invalid || !key.value) {
+    // dot-2598 review100 A163/A426: Id chuỗi PK (GUID) — khóa
+    // >200 không thể tồn tại, chặn trước FindEntity upstream.
+    if (key.invalid || !key.value || key.value.length > 200) {
       return 'Vui lòng chọn bản ghi đăng ký truy cập';
     }
     for (const k of Object.keys(payload)) delete payload[k];

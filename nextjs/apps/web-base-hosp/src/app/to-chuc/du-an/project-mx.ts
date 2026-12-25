@@ -379,7 +379,8 @@ export async function fetchProjectCatalog(
  * xmlx thật rồi mới gọi GetXmandYp kèm xmlx tường minh (không để
  * repo tự tra lại theo kmdm — dự án vừa bị xóa sẽ làm repo gốc
  * NullReference khi xm null). xmlx null thì bỏ tham số, repo rơi
- * nhánh hợp cả hai nguồn như gốc.
+ * nhánh hợp cả hai nguồn như gốc; xmlx ngoài {1,2} (dữ liệu cũ
+ * hỏng) BFF chặn 400 tường minh dot-2598 thay vì trộn phí+thuốc.
  */
 export async function fetchProjectMx(
   fetchFn: ProjectMxFetch,
