@@ -55,6 +55,17 @@ export function PermissionTreeClient() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
+  // dot-2623 (review108 X-21): nút lưu không khóa vì chưa chọn vai
+  // trò/chưa tải cây nữa (GOV.UK/NHS) — bấm lưu thì lỗi inline cạnh
+  // select + aria-invalid/describedby + focus select, banner giữ
+  // nguyên; fail-closed cây chưa loaded vẫn chặn POST như cũ.
+  const [roleError, setRoleError] = useState(false);
+
+  function failRole(message: string) {
+    setError(message);
+    setRoleError(true);
+    requestAnimationFrame(() => document.getElementById('permission-role-select')?.focus());
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -138,7 +149,12 @@ export function PermissionTreeClient() {
   }, [roleId, reloadTick]);
 
   async function submit() {
-    if (!roleId || saving) return;
+    if (saving || loadingRoles) return;
+    if (!roleId) {
+      failRole('Vui lòng chọn vai trò trước khi lưu phân quyền.');
+      return;
+    }
+    setRoleError(false);
     // Fail-closed như form vai trò: chưa tải xong cây + entity thì
     // không gửi Role_SubmitForm (permissionIds rỗng giả = xóa quyền).
     if (loadState.status !== 'loaded') {
@@ -200,12 +216,17 @@ export function PermissionTreeClient() {
       </label>
       <select
         id="permission-role-select"
+        required
+        aria-required="true"
+        aria-invalid={roleError}
+        aria-describedby={roleError ? 'permission-role-error' : undefined}
         value={roleId}
         disabled={loadingRoles || saving}
         onChange={(e) => {
           setRoleId(e.target.value);
           setNotice('');
           setError('');
+          setRoleError(false);
         }}
         className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
       >
@@ -217,6 +238,11 @@ export function PermissionTreeClient() {
           </option>
         ))}
       </select>
+      {roleError ? (
+        <span id="permission-role-error" className="mt-1 block text-sm text-red-700">
+          Vui lòng chọn vai trò trước khi lưu phân quyền.
+        </span>
+      ) : null}
       {rolesTotal > roles.length ? (
         <p className="mt-2 text-sm text-amber-800">
           Danh sách vai trò đang hiện {roles.length}/{rolesTotal} mục đầu; vai trò ngoài danh sách
@@ -266,7 +292,7 @@ export function PermissionTreeClient() {
       <button
         type="button"
         onClick={() => void submit()}
-        disabled={!roleId || saving || loadState.status !== 'loaded'}
+        disabled={saving || loadingRoles}
         className="mt-4 inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
       >
         {saving ? 'Đang lưu…' : 'Lưu phân quyền'}
