@@ -323,8 +323,8 @@ describe('dot2466 lưới Surgery/Chẩn đoán typed + nhãn trang gốc', () =
     expect(src).toContain(
       "{ name: 'zdCode', label: 'Mã chẩn đoán bản quốc gia lâm sàng'",
     );
-    expect(src).toContain("{ name: 'icd10', label: 'ICD10' }");
-    expect(src).toContain("{ name: 'wb', label: 'Mã Wubi' }");
+    expect(src).toContain("{ name: 'icd10', label: 'ICD10', placeholder: '' }");
+    expect(src).toContain("{ name: 'wb', label: 'Mã Wubi', hideInTable: true, placeholder: '' }");
     expect(src).toContain("{ name: 'zt', label: 'Hiệu lực' }");
     expect(src).not.toContain('Mã ngũ bút');
     expect(src.indexOf("name: 'zdmc'")).toBeLessThan(

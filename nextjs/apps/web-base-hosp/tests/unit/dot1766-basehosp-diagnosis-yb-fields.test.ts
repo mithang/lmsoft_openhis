@@ -81,9 +81,9 @@ describe('dot-1766 BaseHosp 3 field chan doan icd10fjm/zdmc_yb/zdCode_yb', () =>
 
   it('FE chan-doan: 3 field dung nhan/thu tu, khong required/hide, khong gjybdm', () => {
     const src = page('du-lieu-co-ban/chan-doan');
-    expect(src).toContain("{ name: 'icd10fjm', label: 'ICD10 Mã bổ sung' }");
-    expect(src).toContain("{ name: 'zdmc_yb', label: 'Chẩn đoán bản BHYT' }");
-    expect(src).toContain("{ name: 'zdCode_yb', label: 'Mã bản BHYT' }");
+    expect(src).toContain("{ name: 'icd10fjm', label: 'ICD10 Mã bổ sung', placeholder: '' }");
+    expect(src).toContain("{ name: 'zdmc_yb', label: 'Chẩn đoán bản BHYT', placeholder: '' }");
+    expect(src).toContain("{ name: 'zdCode_yb', label: 'Mã bản BHYT', placeholder: '' }");
     expect(count(src, "name: 'icd10fjm'")).toBe(1);
     expect(count(src, "name: 'zdmc_yb'")).toBe(1);
     expect(count(src, "name: 'zdCode_yb'")).toBe(1);
