@@ -299,8 +299,8 @@ describe('dot-2506 trang giường bệnh nhãn/thứ tự gốc', () => {
     const idx = formOrder.map((n) => fieldsSeg.indexOf(`name: '${n}'`));
     expect(idx.every((i) => i >= 0)).toBe(true);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
-    expect(fieldsSeg).toContain("{ name: 'cwCode', label: 'Mã', required: true }");
-    expect(fieldsSeg).toContain("{ name: 'cwmc', label: 'Tên', required: true }");
+    expect(fieldsSeg).toContain("{ name: 'cwCode', label: 'Mã', required: true, placeholder: '' }");
+    expect(fieldsSeg).toContain("{ name: 'cwmc', label: 'Tên', required: true, placeholder: '' }");
     expect(fieldsSeg).not.toContain('Mã giường');
     expect(fieldsSeg).not.toContain('Tên giường');
   });
@@ -315,9 +315,11 @@ describe('dot-2506 trang giường bệnh nhãn/thứ tự gốc', () => {
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
   });
 
-  it('không jcbz/4 phí (comment Razor gốc), không nút Xóa (Index gốc)', () => {
-    for (const n of ['jcbz', 'cwf', 'djyyjsf', 'bszlf', 'yymjkqjhf']) {
-      expect(fieldsSeg).not.toContain(`name: '${n}'`);
+  it('không jcbz form, 4 phí chỉ cột lưới hideInForm (dot-2606), không nút Xóa', () => {
+    expect(fieldsSeg).not.toContain("name: 'jcbz'");
+    for (const n of ['cwf', 'djyyjsf', 'bszlf', 'yymjkqjhf']) {
+      expect(fieldsSeg).toContain(`name: '${n}'`);
+      expect(fieldsSeg).toMatch(new RegExp(`name: '${n}'[^}]*hideInForm: true`));
     }
     expect(page).not.toContain('deleteAction:');
     expect(page).toContain("keywordPlaceholder: 'Mã/Tên'");

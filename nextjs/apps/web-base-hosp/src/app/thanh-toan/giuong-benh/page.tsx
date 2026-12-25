@@ -37,11 +37,14 @@ export const dynamic = 'force-dynamic';
  * BedGrade) / Hiệu lực zt checkbox mặc định tích; khối jcbz Cờ
  * thêm giường + 4 phí cwf/djyyjsf/bszlf/yymjkqjhf nằm trong
  * comment Razor @*...*@ của form gốc (không render, không
- * required) nên dot-2506 bỏ khỏi UI (dot-2420 từng hiện +
+ * required) nên dot-2506 bỏ khỏi form (dot-2420 từng hiện +
  * required chặn tạo giường hợp lệ gốc; tạo mới jcbz vắng rơi
  * ApplyFlag API mặc định "0" đúng controller gốc ép "0", sửa
- * vắng giữ jcbz/phí cũ qua Ent overlay). Lưới Mã/Tên/Khu bệnh
- * (bqmc)/Phòng bệnh (bfNo)/Loại giường bệnh/Hiệu lực/audit,
+ * vắng giữ jcbz/phí cũ qua Ent overlay). dot-2606 (review103
+ * X-02): 4 phí là cột lưới Index gốc nên hiện hideInForm (chỉ
+ * đọc, không vào form/payload), placeholder cwCode/cwmc rỗng
+ * đúng gốc (không thuộc tính). Lưới Mã/Tên/Khu bệnh
+ * (bqmc)/Phòng bệnh (bfNo)/Loại giường bệnh/4 phí/Hiệu lực/audit,
  * tìm Mã/Tên, chỉ Tạo mới/Sửa (Index gốc không Xóa — bỏ
  * deleteAction dot-2506, action SysWardBed_DeleteForm vẫn
  * allowlist/API). Fields dùng chung form+lưới xếp bqCode/
@@ -60,7 +63,7 @@ export default async function Page() {
         giường / giường trống chưa có dữ liệu vì không có điểm cuối đọc trạng thái giường.
       </p>
       <WardBedClient />
-      <BaseCrudClient config={{ title: "Quản trị giường bệnh", keywordPlaceholder: 'Mã/Tên', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysWardBed_GetGridJson', idField: 'cwId', fields: [{ name: 'bqCode', label: 'Mã khu bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardBed_GetWardBindSelect' }, { name: 'bfCode', label: 'Phòng bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardRoom_GetWardRoomValidSelect', optionsDependsOn: 'bqCode' }, { name: 'cwCode', label: 'Mã', required: true }, { name: 'cwmc', label: 'Tên', required: true }, { name: 'bqmc', label: 'Khu bệnh', hideInForm: true }, { name: 'bfNo', label: 'Phòng bệnh', hideInForm: true }, { name: 'cwlx', label: 'Loại giường bệnh', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Nam' }, { value: '2', label: 'Nữ' }, { value: '3', label: 'Hỗn hợp' }] }, { name: 'cwdj', label: 'Cấp giường bệnh', type: 'select', required: true, hideInTable: true, dictCode: 'BedGrade' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysWardBed_GetFormJson', submitAction: 'SysWardBed_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị giường bệnh", keywordPlaceholder: 'Mã/Tên', description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'SysWardBed_GetGridJson', idField: 'cwId', fields: [{ name: 'bqCode', label: 'Mã khu bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardBed_GetWardBindSelect' }, { name: 'bfCode', label: 'Phòng bệnh', type: 'select', required: true, hideInTable: true, optionsAction: 'SysWardRoom_GetWardRoomValidSelect', optionsDependsOn: 'bqCode' }, { name: 'cwCode', label: 'Mã', required: true, placeholder: '' }, { name: 'cwmc', label: 'Tên', required: true, placeholder: '' }, { name: 'bqmc', label: 'Khu bệnh', hideInForm: true }, { name: 'bfNo', label: 'Phòng bệnh', hideInForm: true }, { name: 'cwlx', label: 'Loại giường bệnh', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '1', label: 'Nam' }, { value: '2', label: 'Nữ' }, { value: '3', label: 'Hỗn hợp' }] }, { name: 'cwdj', label: 'Cấp giường bệnh', type: 'select', required: true, hideInTable: true, dictCode: 'BedGrade' }, { name: 'cwf', label: 'Phí giường bệnh', hideInForm: true }, { name: 'djyyjsf', label: 'Phụ thu bệnh viện theo hạng', hideInForm: true }, { name: 'bszlf', label: 'Phí điều trị phòng bệnh', hideInForm: true }, { name: 'yymjkqjhf', label: 'Phí lọc không khí tiệt khuẩn y tế', hideInForm: true }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'SysWardBed_GetFormJson', submitAction: 'SysWardBed_SubmitForm' }} />
     </Shell>
   );
 }

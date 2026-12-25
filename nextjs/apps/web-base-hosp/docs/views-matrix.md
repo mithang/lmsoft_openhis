@@ -649,3 +649,54 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   Tên loại/Tên đơn vị là bắt buộc") do tầng BFF/submit quyết định;
   slice này không chạm base-bff/submit lib (slice khác), required
   fail-closed hiện tại giữ nguyên.
+
+## X-02 họ Ward/SysWardRoom/SysWardBed (review103, dot-2606)
+
+Đối chiếu field/label/placeholder/keyword/required 6 view thật
+Views/Ward + Views/SysWardRoom + Views/SysWardBed Index+Form
+(A328/A332, A494/A495, A500/A501 PASS) với đích Next
+`/thanh-toan/khu-phong`, `phong-benh`, `giuong-benh`, tiếp các họ
+Staff/Department-Organize/Role-User/Duty-Module/
+PharmacyDrugStorage/Charge/Medicine/ProductManage. Nghiên cứu app
+tương tự: OpenMRS/Bahmni bed management + HIS admin catalog
+(khu/phòng/giường là cây vị trí: nhãn rõ, placeholder là gợi ý
+hành động phân biệt nhãn, required nhất quán) — senior tự approve:
+placeholder/keyword là gợi ý nguyên văn gốc, không trùng nhãn
+(BaseCrudClient mặc định `placeholder ?? label`); nhãn rõ nghĩa đã
+khóa cũ giữ nguyên; required fail-closed giữ nguyên; không thêm
+flow ghi mới, không sửa BaseCrudClient/base-bff dùng chung.
+
+| View gốc | Gốc (field/label/placeholder/required) | Next | Kết luận |
+|---|---|---|---|
+| `Views/Ward/Index.cshtml` | Keyword "Tên/Mã/Mã đầu chữ"; cột Tên/Mã/Trưởng khoa/Y tá trưởng/Kỹ thuật viên phục hồi chức năng/Mã đầu chữ/Hiệu lực/audit/Thứ tự | keywordPlaceholder đúng gốc, đủ cột | PASS field, residual thứ tự/nhãn kfzlsz_gh |
+| `Views/Ward/Form.cshtml` | Tổ chức*/Tên*/Mã*/Mã đầu chữ* required, placeholder "Vui lòng nhập tên/mã", py/px/kzr_gh/hsz_gh/kfzlsz_gh placeholder rỗng, Trạng thái/Hiệu lực zt checked | Placeholder nguyên văn + rỗng (dot-2606) | PASS field, residual OrganizeId |
+| `Views/SysWardRoom/Index.cshtml` | Keyword "Số phòng/Mã phòng/Mã khu bệnh"; cột Số phòng/Mã phòng/Khu bệnh/Khoa/Ghi chú/Hiệu lực/audit/Thứ tự | keywordPlaceholder + cột đúng gốc | PASS field |
+| `Views/SysWardRoom/Form.cshtml` | Tổ chức*/Khu bệnh*/Số phòng*/Mã phòng* required, placeholder "Vui lòng nhập số phòng/mã", Khoa select, Ghi chú textarea không placeholder, px rỗng, zt checked, option "==Vui lòng chọn==" | Placeholder nguyên văn + bz/px rỗng (dot-2606) | PASS field, residual OrganizeId/thứ tự px-zt |
+| `Views/SysWardBed/Index.cshtml` | Keyword "Mã/Tên"; cột Mã/Tên/Khu bệnh/Phòng bệnh/Loại giường bệnh/Phí giường bệnh/Phụ thu bệnh viện theo hạng/Phí điều trị phòng bệnh/Phí lọc không khí tiệt khuẩn y tế/Hiệu lực/audit | keywordPlaceholder đúng gốc; 4 cột phí hideInForm bổ sung (dot-2606) | PASS field |
+| `Views/SysWardBed/Form.cshtml` | Tổ chức*/Mã khu bệnh*/Phòng bệnh*/Mã*/Tên*/Loại giường bệnh*/Cấp giường bệnh* required, cwCode/cwmc không thuộc tính placeholder, option "==Vui lòng chọn==", Hiệu lực zt checked; jcbz + 4 phí trong comment Razor không render | Placeholder rỗng cwCode/cwmc (dot-2606), phí chỉ cột lưới hideInForm không vào form/payload, không jcbz | PASS field, residual OrganizeId |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- `OrganizeId` (Tổ chức) cả 3 Form gốc không có field Next:
+  BFF/API ép org phiên như các trang Base khác.
+- Thứ tự một fields[] cho cả form và lưới: Ward Next theo Form
+  (py/px trước kzr_gh/hsz_gh/kfzlsz_gh, audit cuối) lệch lưới gốc
+  (kzr_gh/hsz_gh/kfzlsz_gh/py trước zt/audit, px cuối); SysWardRoom
+  px cuối theo lưới nhưng Form gốc px trước zt; SysWardBed cwdj
+  hideInTable chen giữa cwlx và 4 phí để cả form/lưới đúng thứ tự
+  gốc. Tách thứ tự form/lưới toàn cục cần đổi BaseCrudClient dùng
+  chung, ngoài scope slice.
+- Nhãn lệch gốc: Ward kfzlsz_gh lưới "Kỹ thuật viên phục hồi chức
+  năng" so với Form/Next "Trưởng kỹ thuật viên phục hồi chức
+  năng"; zt Form Ward/SysWardRoom "Trạng thái:" + checkbox "Hiệu
+  lực" (SysWardBed "Hiệu lực:" + checkbox trống), Next một nhãn
+  "Hiệu lực" khớp cột lưới gốc. px number nguyên thay text gốc
+  (BFF int32); zt mặc định '1' chung BaseCrudClient khớp checked
+  gốc cả 3 Form.
+- Mã tự sinh khi Tạo mới ở Form gốc qua
+  `/HOME/GetNewFieldUniqueValue` (cwCode xt_cw.cwCode đã ghi ở
+  trang giường bệnh; bqCode/bfCode tương tự) chưa có ở Next —
+  thuộc nhóm GetNewFieldUniqueValue chờ quyết định đã trình,
+  không tự bịa. Counts inventory test-deploy-matrix parent chốt
+  khi merge (slice này chỉ 3 page họ Ward + test + matrix + cập
+  nhật exact-string khóa cũ dot2420/dot2452/dot2453/dot2506).
