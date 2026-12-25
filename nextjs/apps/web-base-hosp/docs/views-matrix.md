@@ -606,3 +606,46 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   hiện là đúng gốc. Tổ chức do org phiên ép như các trang Base
   khác; counts inventory test-deploy-matrix parent chốt khi
   merge (slice này chỉ page họ Medicine + test + matrix).
+
+## X-02 họ ProductManage (review101, dot-2600)
+
+Đối chiếu field/label/placeholder/keyword/required 6 view thật
+Areas/ProductManage (ProductCrkfs/ProductType/ProductUnit
+Index+Form, A414-A421 PASS) với đích Next `/san-pham/*`, tiếp các
+họ Staff/Department-Organize/Role-User/Duty-Module/
+PharmacyDrugStorage/Charge/Medicine. Nghiên cứu app tương tự:
+OpenMRS/Bahmni inventory & Odoo Inventory (danh mục vật tư/đơn vị
+tính: nhãn rõ, placeholder là gợi ý hành động phân biệt nhãn,
+required nhất quán) — senior tự approve: placeholder/keyword là
+gợi ý nguyên văn gốc, không trùng nhãn (BaseCrudClient mặc định
+`placeholder ?? label`); nhãn rõ nghĩa đã khóa cũ giữ nguyên;
+required fail-closed giữ nguyên; không thêm flow ghi mới, không
+sửa BaseCrudClient/base-bff dùng chung.
+
+| View gốc | Gốc (field/label/placeholder/required) | Next | Kết luận |
+|---|---|---|---|
+| `ProductManage/Views/ProductCrkfs/Index.cshtml` | Keyword "Tên"; cột Tên phương thức nhập/xuất/Cờ xuất/nhập kho (Nhập kho/Xuất kho)/Hiệu lực/audit | keywordPlaceholder "Tên", cột đúng gốc | PASS field |
+| `ProductManage/Views/ProductCrkfs/Form.cshtml` | Cờ* (select Nhập kho 0/Xuất kho 1), Tên phương thức* required placeholder "Vui lòng nhập tên", Tùy chọn/Hiệu lực zt checked; validate "Tên phương thức nhập/xuất là bắt buộc" | Placeholder nguyên văn (dot-2600), crkbz required default 0 | PASS field, residual nhãn Cờ |
+| `ProductManage/Views/ProductType/Index.cshtml` | Keyword "Tên"; treeGrid cột Đơn vị/Ghi chú/Hiệu lực/audit (không cột px/parentId) | keywordPlaceholder "Tên", parentId hideInTable | PASS field, residual cột px/nhãn Đơn vị |
+| `ProductManage/Views/ProductType/Form.cshtml` | Cấp trên (select option rỗng "==Vui lòng chọn=="), Tên loại* required placeholder "Vui lòng nhập tên", Ghi chú không placeholder, Thứ tự placeholder "Vui lòng nhập thứ tự", zt checked; validate "Tên loại là bắt buộc" | Placeholder nguyên văn + remark rỗng (dot-2600), option rỗng do BaseCrudClient | PASS field |
+| `ProductManage/Views/ProductUnit/Index.cshtml` | Keyword "Tên"; cột Đơn vị/Ghi chú/Hiệu lực/audit | keywordPlaceholder "Tên" | PASS field, residual nhãn Đơn vị |
+| `ProductManage/Views/ProductUnit/Form.cshtml` | Tên đơn vị* required placeholder "Vui lòng nhập tên", Ghi chú không placeholder, zt checked; validate "Tên đơn vị là bắt buộc" | Placeholder nguyên văn + remark rỗng (dot-2600) | PASS field |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- Nhãn lưới lệch nhãn Form ở gốc: ProductCrkfs cột "Cờ xuất/nhập
+  kho" + "Tên phương thức nhập/xuất" so với Form "Cờ"/"Tên phương
+  thức" (Next crkbz theo lưới, crkfsmc theo Form — đã khóa
+  dot-2449); ProductType/ProductUnit cột name "Đơn vị" so với Form
+  "Tên loại"/"Tên đơn vị" (Next theo Form). Title Index
+  ProductType/ProductUnit gốc cùng "Bảo trì đơn vị vật tư" (lệch
+  copy ở gốc) — Next giữ title rõ nghĩa đã khóa, không sao chép
+  lỗi gốc.
+- px ProductType chỉ là ô Form gốc (Index treeGrid không cột px)
+  nhưng Next một fields[] hiện cột Thứ tự trong bảng; tách
+  field form/lưới toàn cục cần đổi BaseCrudClient dùng chung,
+  ngoài scope slice này.
+- Thông điệp validate gốc từng form ("Tên phương thức nhập/xuất/
+  Tên loại/Tên đơn vị là bắt buộc") do tầng BFF/submit quyết định;
+  slice này không chạm base-bff/submit lib (slice khác), required
+  fail-closed hiện tại giữ nguyên.
