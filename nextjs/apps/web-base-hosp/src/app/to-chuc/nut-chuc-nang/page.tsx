@@ -1,7 +1,14 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { resolveRootAuthority } from '@/lib/authority';
 import { requireOperator } from '@/lib/require-operator';
 import { ModuleButtonClient } from './ModuleButtonClient';
+
+// dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
+// tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
+export const metadata: Metadata = {
+  title: 'Nút chức năng | Base HOSP',
+};
 
 export const dynamic = 'force-dynamic';
 
