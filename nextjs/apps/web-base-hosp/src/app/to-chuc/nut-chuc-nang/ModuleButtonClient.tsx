@@ -19,6 +19,7 @@ import {
   type OrgOption,
 } from './module-button';
 import { auditCodeDisplay, auditDateDisplay } from '@/lib/audit-display'; // dot-2678 X-23
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
 
 /**
  * dot-2400 (A106-A113): bản Next của ModuleButton Index/Form/Organizes
@@ -440,6 +441,25 @@ export function ModuleButtonClient({
           : authButton
             ? `Đã mở panel ủy quyền cơ sở cho nút ${authButton.name} (${authButton.code}) bên dưới bảng nút chức năng.`
             : ''}
+      </p>
+      {/* dot-2730 (review133 X-36): nhãn đếm 3 trạng thái bền vững
+          phía trên branch lưới — idle chưa chọn menu ghi rõ chưa
+          xác định, loading/lỗi chưa xác định (pagedCountStateLabel
+          showPage:false), loaded "Tổng N nút chức năng" (rỗng thật
+          Tổng 0). Không aria-live: loading role=status + lỗi
+          role=alert dưới đây đã announce, tránh đọc trùng. */}
+      <p data-testid="module-button-count" className="text-sm text-slate-600">
+        {buttons.kind === 'idle'
+          ? 'Chưa chọn menu — chưa xác định tổng số nút chức năng'
+          : pagedCountStateLabel({
+              loading: buttons.kind === 'loading',
+              error: buttons.kind === 'error' ? buttons.message : '',
+              total: buttons.kind === 'loaded' ? buttons.rows.length : null,
+              unit: 'nút chức năng',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
       </p>
       {buttons.kind === 'loading' && <p role="status" className="text-sm text-slate-600">Đang tải nút chức năng…</p>}
       {buttons.kind === 'error' && (

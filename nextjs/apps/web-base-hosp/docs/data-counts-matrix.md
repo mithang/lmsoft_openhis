@@ -667,3 +667,28 @@ cần web-checker xác nhận live sau merge + rebuild (write-free,
 desktop + mobile); đối chiếu live số dòng từng danh mục với
 count DB cùng phạm vi vẫn chưa đo; worker không
 login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2730 (review133, X-36 nhãn đếm Notice/WardBed/ModuleButton)
+
+Audit tại base V2.2 `e6cffb3b4` (Planning → Review → Development →
+Testing → Review; nghiên cứu DataTables/jqGrid + mẫu
+pagedCountStateLabel dot-2687/2709/2722; senior tự approve, ghi
+tại đây và trong lock test): họ lưới/panel riêng chưa có
+pagedCountStateLabel gồm NoticeCenter (nhãn "N nhóm · hộp tin X"
+chỉ khi tải xong, loading/lỗi trống, tải lại giữ tổng cũ),
+WardBedClient (early-return loading/lỗi toàn màn, nhãn khu/bệnh
+nhân chỉ ở branch thành công), ModuleButtonClient (lưới nút theo
+menu không nhãn đếm, idle chưa chọn menu im lặng). Nay một dòng
+đếm bền vững phía trên branch loading/lỗi/bảng,
+`pagedCountStateLabel({showPage:false})` cho loading/lỗi chưa
+xác định (thắng số cũ), thành công giữ nguyên văn Notice/WardBed,
+ModuleButton "Tổng N nút chức năng" (rỗng thật Tổng 0), idle ghi
+rõ chưa chọn menu — chưa xác định. Khóa bởi
+`tests/unit/dot2730-basehosp-review133-x36-labels.test.ts`
+(FAIL-on-base 4/5 trước sửa; ca helper đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn mới
+cần web-checker xác nhận live sau merge + rebuild (write-free,
+desktop + mobile); đối chiếu live số dòng từng danh mục với
+count DB cùng phạm vi vẫn chưa đo; worker không
+login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.
