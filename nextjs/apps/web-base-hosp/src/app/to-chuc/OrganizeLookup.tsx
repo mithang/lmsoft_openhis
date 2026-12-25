@@ -422,7 +422,7 @@ export function OrganizeLookup() {
         <p className="mt-2 text-sm text-slate-600">Không có cơ sở nào còn hiệu lực.</p>
       ) : null}
       {selected ? (
-        <p className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
+        <p role="status" className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
           Đã chọn: <strong>{selected.text || selected.id}</strong>
           {selectedParent ? <> — cơ sở cấp trên: {selectedParent.text || selectedParent.id}</> : null}
         </p>

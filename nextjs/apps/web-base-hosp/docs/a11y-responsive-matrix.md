@@ -371,6 +371,26 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 5/5). Residual còn: Shell aside region (parent),
   live 136 lượt desktop/mobile + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2655 (review119 slice2, disclosure/tree/nút dòng/
+  live còn sót ngoài Shell): audit lại tại base `fe914b8a5` —
+  section (59/59 có tên)/form (13/13)/nav phân trang đã sạch.
+  Còn sót thật: nút dòng CatalogClient `onSelectRow` (vd "Xem
+  bác sĩ" ChucVuClient) trùng tên mọi dòng — nay aria-label
+  `${selectLabel} ${định danh 2 cột đầu}` (WCAG 2.4.6); panel
+  chi tiết inline OrgsClient/SystemAppsClient mở từ nút dòng
+  nhưng thiếu `aria-expanded`/`aria-controls`, landmark tên
+  chung không gắn heading, đóng panel focus rơi về BODY — nay
+  disclosure đủ ba phần, đóng trả focus về nút dòng (mẫu
+  dot-2578); cây loại từ điển ItemsDataByType `role="tree"`
+  mọi treeitem đều điểm dừng Tab — nay roving tabindex theo
+  APG (mục chọn còn hiện sau lọc, không thì mục đầu); dòng
+  "Đã chọn" OrganizeLookup `role="status"`, đếm ký tự
+  NoticeSendForm aria-live polite (mẫu GOV.UK character count,
+  vẫn `aria-describedby` của textarea). Khóa
+  `tests/unit/dot2655-basehosp-review119-x21-disclosure-tree-lock.test.ts`
+  (FAIL-on-base 6/6). Residual còn: Shell aside region (parent),
+  live 136 lượt desktop/mobile + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

@@ -72,6 +72,23 @@ tĩnh, **không** phải lượt kiểm live: registry dưới vẫn 0/136 đã 
 nhận theo route, X-21 giữ PARTIAL tới khi web-checker phủ 136/136 +
 Shell aside (parent) + screen-reader.
 
+## Cập nhật dot-2655 (review119 slice2, tĩnh — không tính lượt live)
+
+Audit lại tại base `fe914b8a5`: section/form/nav đã đủ tên, đếm
+chính đã aria-live. Họ còn sót thật đã sửa tĩnh: nút dòng
+CatalogClient (`onSelectRow`) thêm aria-label định danh dòng;
+panel chi tiết inline OrgsClient/SystemAppsClient thành
+disclosure đúng nghĩa (nút dòng `aria-expanded`/`aria-controls`,
+section landmark gắn heading qua `aria-labelledby`, đóng panel
+trả focus về nút dòng thay vì rơi về BODY); cây loại từ điển
+ItemsDataByType roving tabindex (một treeitem điểm dừng Tab,
+mũi tên/Home/End giữ nguyên); dòng "Đã chọn" OrganizeLookup
+`role="status"` + đếm ký tự NoticeSendForm aria-live polite
+(chi tiết `docs/a11y-responsive-matrix.md`, khóa test dot-2655).
+Đây là sửa tĩnh, **không** phải lượt kiểm live: registry dưới
+vẫn 0/136 đã ghi nhận theo route, X-21 giữ PARTIAL tới khi
+web-checker phủ 136/136 + Shell aside (parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |

@@ -144,7 +144,7 @@ export function NoticeSendForm() {
             aria-describedby={`notice-message-count${fieldError?.id === 'notice-message' ? ' notice-message-error' : ''}`}
             className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5"
           />
-          <span id="notice-message-count" className="mt-1 block text-xs text-slate-500">
+          <span id="notice-message-count" aria-live="polite" className="mt-1 block text-xs text-slate-500">
             {message.length}/8000 ký tự
           </span>
           {fieldError?.id === 'notice-message' ? (

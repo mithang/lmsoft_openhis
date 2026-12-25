@@ -107,8 +107,11 @@ export function OrgsClient() {
               render: (r: Org) => (
                 <button
                   type="button"
+                  id={`org-detail-btn-${(orgs ?? []).indexOf(r)}`}
                   data-testid="org-detail-btn"
                   aria-label={`Xem chi tiết cơ sở ${r.name}`}
+                  aria-expanded={selectedIdx === (orgs ?? []).indexOf(r)}
+                  aria-controls={selectedIdx === (orgs ?? []).indexOf(r) ? 'org-detail-panel' : undefined}
                   onClick={() => setSelectedIdx((orgs ?? []).indexOf(r))}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
                 >
@@ -130,15 +133,23 @@ export function OrgsClient() {
 
       {selected ? (
         <section
-          aria-label="Chi tiết cơ sở"
+          id="org-detail-panel"
+          aria-labelledby="org-detail-heading"
           className="mt-6 rounded-md border border-slate-200 bg-slate-50 p-4"
           data-testid="org-detail"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 className="text-lg font-semibold text-slate-900">{selected.name || '(chưa đặt tên)'}</h2>
+            <h2 id="org-detail-heading" className="text-lg font-semibold text-slate-900">{selected.name || '(chưa đặt tên)'}</h2>
             <button
               type="button"
-              onClick={() => setSelectedIdx(null)}
+              onClick={() => {
+                // dot-2655 (X-21): nút đóng unmount cùng panel —
+                // trả focus về nút dòng đã mở, không rơi về BODY.
+                setSelectedIdx(null);
+                requestAnimationFrame(() =>
+                  document.getElementById(`org-detail-btn-${selectedIdx}`)?.focus(),
+                );
+              }}
               className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
             >
               Đóng chi tiết
