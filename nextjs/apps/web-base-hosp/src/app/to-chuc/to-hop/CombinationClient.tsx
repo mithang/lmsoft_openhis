@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 import { normalizeRows } from '@/components/BaseCrudClient';
-import { clampedPagedPage, pagedCountLabel } from '@/lib/pagination'; // dot-2644/2648 X-36
+import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2644/2648/2687 X-36
 import {
   COMBINATION_TABS,
   combinationSystemParams,
@@ -262,6 +262,29 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
 
   const totalPages = Math.max(1, Math.ceil((sysTotal ?? 0) / tab.pageSize));
   const ybFilters = tab.ybFilters ?? [];
+
+  // dot-2687 (review126 X-36): nhãn đếm trong aria-live cấp thêm
+  // sysLoading/sysError thật của lưới hệ thống
+  // (pagedCountStateLabel 3 trạng thái); giữ nguyên lời gọi
+  // JSX/khóa aria-live dot-2644.
+  const pagedCountLabel = (
+    labelTotal: number | null,
+    unit: string,
+    labelPage: number,
+    labelTotalPages: number | null,
+    separator?: string,
+    pageWord?: string,
+  ): string =>
+    pagedCountStateLabel({
+      loading: sysLoading,
+      error: sysError,
+      total: labelTotal,
+      unit,
+      page: labelPage,
+      totalPages: labelTotalPages,
+      separator,
+      pageWord,
+    });
 
   return (
     <div className="space-y-6">

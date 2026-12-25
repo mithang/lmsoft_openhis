@@ -81,6 +81,55 @@ export function pagedCountLabel(
 }
 
 /**
+ * dot-2687 (review126 X-36): nhãn đếm/trang 3 trạng thái cho client
+ * riêng (Gzyb/Role/Combination/OrganizeLookup) — cùng nguyên tắc
+ * crudCountLabel dot-2682 của BaseCrudClient nhưng dùng chung ở lib
+ * để không chép tay trôi lệch. Đối chiếu gốc jqGrid
+ * grid.locale-vi.js: loadtext "Đang tải...", emptyrecords "Không
+ * có dữ liệu hiển thị", recordtext/pgtext chỉ khi đã có
+ * records/total thật; lỗi tải gốc không có nhãn đếm riêng nên FE
+ * nói rõ chưa xác định. Trước đây total null khi đang tải và khi
+ * lỗi cùng hiện "Chưa xác định tổng số … — trang p/—" trong
+ * aria-live, không phân biệt đang chờ với đã hỏng. Nay: loading ->
+ * "Đang tải — chưa xác định…", lỗi -> "Không tải được dữ liệu —
+ * chưa xác định…" (lỗi thắng total cũ còn sót, loading thắng error
+ * cũ), rỗng thật total=0 mới "Tổng 0"; trang hiển thị kẹp về
+ * trang cuối thật (totalPages=0 của EmptyPaged gốc hiện 1/1,
+ * không "trang 2/1"/"trang 1/0"), page hỏng/lẻ fail-closed.
+ * Mẫu DataTables processing/zeroRecords + status text GOV.UK/NHS.
+ */
+export function pagedCountStateLabel(state: {
+  loading: boolean;
+  error: string;
+  total: number | null;
+  unit: string;
+  page: number;
+  totalPages: number | null;
+  separator?: string;
+  pageWord?: string;
+}): string {
+  const { loading, error, total, unit, page, totalPages } = state;
+  const separator = state.separator ?? ' — ';
+  const pageWord = state.pageWord ?? 'trang';
+  const safePage = Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1;
+  if (loading)
+    return `Đang tải — chưa xác định tổng số ${unit} — ${pageWord} ${safePage}/—`;
+  if (error.trim())
+    return `Không tải được dữ liệu — chưa xác định tổng số ${unit} — ${pageWord} ${safePage}/—`;
+  if (!isCount(total) || totalPages === null || !isCount(totalPages))
+    return pagedCountLabel(total, unit, safePage, null, separator, pageWord);
+  const safeTotalPages = Math.max(1, totalPages);
+  return pagedCountLabel(
+    total,
+    unit,
+    Math.min(safePage, safeTotalPages),
+    safeTotalPages,
+    separator,
+    pageWord,
+  );
+}
+
+/**
  * dot-2648 (review117 X-36): kẹp trang yêu cầu về trang cuối thật
  * cho lưới client riêng (Role/Gzyb/Combination/OrganizeLookup) —
  * tải lại trang hiện tại sau xóa/thu hẹp mà trang vượt cuối trước

@@ -4,7 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { identityText } from '@/lib/identity-text';
 import { auditDateDisplay } from '@/lib/audit-display'; // dot-2678 X-23
-import { clampedPagedPage, isConsistentPagedCounts } from '@/lib/pagination'; // dot-2648 X-36
+import {
+  clampedPagedPage,
+  isConsistentPagedCounts,
+  pagedCountStateLabel,
+} from '@/lib/pagination'; // dot-2648/2687 X-36
 
 /**
  * dot-2409 (verify389 review13): nối UI thật cho 2 action tổ chức
@@ -121,6 +125,38 @@ export function organizeGridFromData(data: unknown): OrganizeGridPage {
     };
   });
   return { rows, total, page, records };
+}
+
+/**
+ * dot-2687 (review126 X-36): nhãn đếm/trang lưới cơ sở 3 trạng
+ * thái — trước đây rỗng thật (records=0, total trang=0 theo
+ * EmptyPaged gốc) hiện "Trang 1/0 — 0 bản ghi" không thể có, và
+ * khi đang tải/lỗi nav+nhãn aria-live biến mất hẳn (grid null)
+ * nên live region không nói được trạng thái đếm. Nay loading/lỗi
+ * -> chưa xác định (pagedCountStateLabel dùng chung), rỗng thật
+ * "Trang 1/1 — 0 bản ghi", trang hiển thị kẹp về trang cuối thật.
+ */
+export function organizeGridCountLabel(state: {
+  loading: boolean;
+  error: string;
+  page: number;
+  grid: OrganizeGridPage | null;
+}): string {
+  const { loading, error, page, grid } = state;
+  if (loading || error.trim() || !grid) {
+    return pagedCountStateLabel({
+      loading,
+      error,
+      total: null,
+      unit: 'bản ghi',
+      page,
+      totalPages: null,
+      pageWord: 'Trang',
+    });
+  }
+  const safeTotalPages = Math.max(1, grid.total);
+  const safePage = Math.min(Math.max(1, Math.trunc(grid.page) || 1), safeTotalPages);
+  return `Trang ${safePage}/${safeTotalPages} — ${grid.records} bản ghi`;
 }
 
 export function buildOrganizeGridQuery(keyword: string, page: number, rows: number): string {
@@ -366,29 +402,35 @@ export function OrganizeLookup() {
         ) : null}
       </div>
 
-      {grid ? (
-        <nav aria-label="Phân trang danh sách cơ sở" className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-700">
-          <span aria-live="polite">
-            Trang {grid.page}/{grid.total} — {grid.records} bản ghi
-          </span>
-          <button
-            type="button"
-            disabled={gridLoading || page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
-          >
-            Trang trước
-          </button>
-          <button
-            type="button"
-            disabled={gridLoading || page >= grid.total}
-            onClick={() => setPage((p) => p + 1)}
-            className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
-          >
-            Trang sau
-          </button>
-        </nav>
-      ) : null}
+      {/* dot-2687 (X-36): nav/nhãn đếm luôn hiện (live region bền,
+          không nhảy layout) — đang tải/lỗi nhãn nói chưa xác định,
+          nút chuyển trang khóa khi chưa có grid thật. */}
+      <nav aria-label="Phân trang danh sách cơ sở" className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-700">
+        <span aria-live="polite">
+          {organizeGridCountLabel({
+            loading: gridLoading,
+            error: gridError,
+            page,
+            grid,
+          })}
+        </span>
+        <button
+          type="button"
+          disabled={gridLoading || !grid || page <= 1}
+          onClick={() => setPage((p) => Math.max(1, p - 1))}
+          className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
+        >
+          Trang trước
+        </button>
+        <button
+          type="button"
+          disabled={gridLoading || !grid || page >= Math.max(1, grid.total)}
+          onClick={() => setPage((p) => p + 1)}
+          className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
+        >
+          Trang sau
+        </button>
+      </nav>
 
       <h3 className="mt-6 text-base font-semibold text-slate-900">Cây chọn cơ sở</h3>
       <p className="mt-1 text-sm text-slate-600">

@@ -9,7 +9,7 @@ import {
   parseGzybMaxLsh,
   parseGzybVer,
 } from './gzyb-catalogue';
-import { clampedPagedPage, pagedCountLabel } from '@/lib/pagination'; // dot-2644/2648 X-36
+import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2644/2648/2687 X-36
 
 /**
  * Cơ sở dữ liệu BHYT (GzybBaseInfo, dot-2393 A071-A074) — đọc thật
@@ -230,6 +230,24 @@ export function GzybCatalogueClient() {
 
   const columns = isGzybCatalogueCode(tbname) ? catalogueColumns(tbname) : [];
   const totalPages = Math.max(1, Math.ceil((records ?? 0) / PAGE_SIZE));
+
+  // dot-2687 (review126 X-36): nhãn đếm trong aria-live cấp thêm
+  // loading/error thật của lưới (pagedCountStateLabel 3 trạng
+  // thái); giữ nguyên lời gọi JSX/khóa aria-live dot-2644.
+  const pagedCountLabel = (
+    labelTotal: number | null,
+    unit: string,
+    labelPage: number,
+    labelTotalPages: number | null,
+  ): string =>
+    pagedCountStateLabel({
+      loading,
+      error,
+      total: labelTotal,
+      unit,
+      page: labelPage,
+      totalPages: labelTotalPages,
+    });
 
   return (
     <div className="space-y-4">

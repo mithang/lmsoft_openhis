@@ -12,7 +12,7 @@ import {
   type RoleRow,
 } from '@/lib/role-permission';
 import { auditCodeDisplay, auditDateDisplay } from '@/lib/audit-display'; // dot-2678 X-23
-import { clampedPagedPage, pagedCountLabel } from '@/lib/pagination'; // dot-2644/2648 X-36
+import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2644/2648/2687 X-36
 import { PermissionTree } from './PermissionTree';
 import { RoleUsersPanel } from './RoleUsersPanel';
 
@@ -344,6 +344,28 @@ export function RoleClient() {
   const isSystemRole = form?.organizeId === '*';
   const canSave =
     !!form && !form.formLoading && !form.formError && form.tree.status === 'loaded' && !saving;
+
+  // dot-2687 (review126 X-36): nhãn đếm trong aria-live cấp thêm
+  // loading/error tải thật của lưới (pagedCountStateLabel 3 trạng
+  // thái); giữ nguyên lời gọi JSX/khóa aria-live dot-2644. Error
+  // dùng chung cho lỗi ghi (lưu/xóa/validate) nên chỉ cấp cho nhãn
+  // khi total chưa biết — lỗi ghi không xóa tổng lưới đã tải thật.
+  const pagedCountLabel = (
+    labelTotal: number | null,
+    unit: string,
+    labelPage: number,
+    labelTotalPages: number | null,
+    separator?: string,
+  ): string =>
+    pagedCountStateLabel({
+      loading,
+      error: labelTotal === null ? error : '',
+      total: labelTotal,
+      unit,
+      page: labelPage,
+      totalPages: labelTotalPages,
+      separator,
+    });
 
   return (
     <div>

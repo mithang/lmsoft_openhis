@@ -78,7 +78,9 @@ const COUNT_LINES: Array<[string, string]> = [
   ['src/app/du-lieu-co-ban/thuoc/MedicineBhytClient.tsx', '{yb.rows.length} dòng'],
   ['src/app/du-lieu-co-ban/thuoc/MedicineBhytClient.tsx', '{xnh.rows.length} dòng'],
   ['src/app/du-lieu-co-ban/thuoc/MedicineBhytClient.tsx', '{names.rows.length} dòng'],
-  ['src/app/to-chuc/OrganizeLookup.tsx', 'Trang {grid.page}/{grid.total}'],
+  // dot-2687 (review126 X-36): nhãn OrganizeLookup qua
+  // organizeGridCountLabel 3 trạng thái (rỗng thật 1/1, không 1/0).
+  ['src/app/to-chuc/OrganizeLookup.tsx', 'organizeGridCountLabel({'],
   ['src/app/to-chuc/nguoi-dung/UserSelectorTree.tsx', 'Đã chọn {summary.length} người dùng'],
   ['src/app/to-chuc/nguoi-dung/UserRelationsClient.tsx', 'Danh sách hiện {userList.length}/{records}'],
   ['src/app/to-chuc/nhan-vien/StaffRelationsClient.tsx', 'Danh sách hiện {staffList.length}/{records}'],
