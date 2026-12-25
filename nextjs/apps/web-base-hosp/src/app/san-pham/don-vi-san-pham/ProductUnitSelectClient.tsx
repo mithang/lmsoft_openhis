@@ -92,6 +92,8 @@ export function ProductUnitSelectClient() {
             <select
               className={`${inputCls} mt-1`}
               value={selectedId}
+              // dot-2658 (X-21): select controls preview bên dưới.
+              aria-controls={selected ? 'product-unit-fill-preview' : undefined}
               onChange={(e) => setSelectedId(e.target.value)}
             >
               <option value="">==Vui lòng chọn==</option>
@@ -132,9 +134,17 @@ export function ProductUnitSelectClient() {
           </div>
         </>
       ) : null}
+      {/* dot-2658 (X-21): announcer thường trực + preview landmark. */}
+      <p role="status" className="sr-only">
+        {selected ? `Đã chọn đơn vị ${selected.name} — giá trị form sản phẩm gốc sẽ điền hiện bên dưới bảng.` : ''}
+      </p>
       {selected ? (
-        <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
-          <p className="font-medium text-slate-900">
+        <section
+          id="product-unit-fill-preview"
+          aria-labelledby="product-unit-fill-preview-title"
+          className="rounded-md bg-slate-50 p-3 text-sm text-slate-700"
+        >
+          <p id="product-unit-fill-preview-title" className="font-medium text-slate-900">
             Giá trị form sản phẩm gốc sẽ điền khi chọn đơn vị này:
           </p>
           <ul className="mt-1 grid gap-1 sm:grid-cols-2">
@@ -144,7 +154,7 @@ export function ProductUnitSelectClient() {
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       ) : null}
     </section>
   );

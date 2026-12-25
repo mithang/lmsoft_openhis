@@ -299,6 +299,9 @@ export function WardBedClient() {
                   data-testid={`bed-cell-${cell.cw}`}
                   onClick={() => setSelectedZyh(cell.zyh)}
                   aria-pressed={selectedZyh === cell.zyh}
+                  // dot-2658 (X-21): controls chỉ khai khi panel tóm
+                  // tắt đang hiện (IDREF luôn tồn tại, mẫu dot-2655).
+                  aria-controls={selectedZyh === cell.zyh && selectedPatient ? 'ward-bed-patient-summary' : undefined}
                   className={`rounded-md border p-4 text-left ${
                     selectedZyh === cell.zyh
                       ? 'border-teal-600 bg-teal-50 ring-1 ring-teal-600'
@@ -320,13 +323,23 @@ export function WardBedClient() {
             </div>
           )}
 
+          {/* dot-2658 (X-21): announcer thường trực — panel hiện/
+              đổi bên dưới lưới (có thể ngoài viewport) phải báo
+              ngắn qua status, không đọc atomic cả tóm tắt dài. */}
+          <p role="status" className="sr-only">
+            {selectedPatient
+              ? `Đã chọn giường ${displayText(selectedPatient.cw)} — tóm tắt đợt nằm viện của ${displayText(selectedPatient.xm)} hiện bên dưới lưới giường.`
+              : ''}
+          </p>
           {/* Panel tóm tắt inline khi bấm 1 ô giường */}
           {selectedPatient ? (
-            <div
+            <section
+              id="ward-bed-patient-summary"
+              aria-labelledby="ward-bed-patient-summary-heading"
               data-testid="patient-summary"
               className="mt-4 rounded-md border border-teal-200 bg-teal-50 p-4"
             >
-              <h3 className="text-base font-semibold text-slate-900">
+              <h3 id="ward-bed-patient-summary-heading" className="text-base font-semibold text-slate-900">
                 Tóm tắt đợt nằm viện — {displayText(selectedPatient.xm)}
               </h3>
               <dl className="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -375,7 +388,7 @@ export function WardBedClient() {
                 Nguồn: Sett.API API gốc. Tên bệnh nhân giữ nguyên giá trị gốc chưa dịch.
                 Trang tóm tắt đầy đủ nằm ở cổng Sett — cổng này chỉ hiện tóm tắt tại chỗ từ dữ liệu đã có.
               </p>
-            </div>
+            </section>
           ) : null}
 
           {/* Chú thích trạng thái giường */}

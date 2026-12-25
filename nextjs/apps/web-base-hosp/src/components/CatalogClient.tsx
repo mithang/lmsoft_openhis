@@ -74,6 +74,7 @@ export function CatalogClient({
   source,
   onSelectRow,
   selectLabel = 'Xem',
+  selectControlsId,
   /** URL BFF khác mặc định /api/danh-muc/<slug> (dot-113: /api/drug-usage, /api/drug-formulations). */
   fetchUrl,
 }: {
@@ -91,12 +92,17 @@ export function CatalogClient({
   source: string;
   onSelectRow?: (row: Row) => void;
   selectLabel?: string;
+  /** dot-2658 (X-21): id panel hiện khi chọn dòng (aria-controls). */
+  selectControlsId?: string;
   fetchUrl?: string;
 }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
+  // dot-2658 (X-21): dòng đang chọn (toggle pressed + nền nhấn)
+  // — trước đây bấm "Xem…" không dấu hiệu dòng nào đang mở panel.
+  const [selectedRow, setSelectedRow] = useState<Row | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -215,8 +221,15 @@ export function CatalogClient({
                         type="button"
                         data-testid={`${testId}-select-${identityText(r[searchKeys[0] ?? ''])}`}
                         aria-label={`${selectLabel} ${rowIdentity(r)}`}
-                        onClick={() => onSelectRow(r)}
-                        className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                        aria-pressed={selectedRow === r}
+                        aria-controls={selectedRow === r ? selectControlsId : undefined}
+                        onClick={() => {
+                          setSelectedRow(r);
+                          onSelectRow(r);
+                        }}
+                        className={`inline-flex min-h-[44px] items-center justify-center rounded-md border px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 ${
+                          selectedRow === r ? 'border-teal-600 bg-teal-50' : 'border-slate-300'
+                        }`}
                       >
                         {selectLabel}
                       </button>

@@ -73,7 +73,9 @@ describe('dot-2646 X-21 landmark/aria client src/app', () => {
         if (ref && !src.includes(`id="${ref}"`)) dangling.push(`${f}: ${ref}`);
       }
     }
-    expect(total).toBe(31);
+    // dot-2658: +4 section preview chọn-dòng (WardHead/
+    // MedicineBhyt FillPreview/ProductUnit/Agri), đều có tên.
+    expect(total).toBe(35);
     expect(unnamed).toEqual([]);
     expect(dangling).toEqual([]);
   });

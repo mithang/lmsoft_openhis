@@ -147,6 +147,10 @@ export function WardHeadSelectClient() {
                         type="button"
                         className="text-teal-700 underline"
                         aria-label={`Chọn nhân viên ${r.Name} (${r.gh})`}
+                        // dot-2658 (X-21): dòng đang chọn là toggle
+                        // pressed + controls tới preview giá trị điền.
+                        aria-pressed={selectedGh === r.gh}
+                        aria-controls={selectedGh === r.gh ? 'ward-head-fill-preview' : undefined}
                         onClick={() => setSelectedGh(r.gh)}
                       >
                         Chọn
@@ -159,9 +163,20 @@ export function WardHeadSelectClient() {
           </div>
         </>
       ) : null}
+      {/* dot-2658 (X-21): announcer thường trực báo preview hiện
+          bên dưới bảng khi chọn dòng (focus vẫn ở nút Chọn). */}
+      <p role="status" className="sr-only">
+        {selected && loadedXz !== null
+          ? `Đã chọn nhân viên ${selected.Name} (${selected.gh}) — giá trị form khu bệnh sẽ điền hiện bên dưới bảng.`
+          : ''}
+      </p>
       {selected && loadedXz !== null ? (
-        <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
-          <p className="font-medium text-slate-900">
+        <section
+          id="ward-head-fill-preview"
+          aria-labelledby="ward-head-fill-preview-title"
+          className="rounded-md bg-slate-50 p-3 text-sm text-slate-700"
+        >
+          <p id="ward-head-fill-preview-title" className="font-medium text-slate-900">
             Giá trị form khu bệnh gốc sẽ điền khi chọn {selected.Name}:
           </p>
           <ul className="mt-1 grid gap-1 sm:grid-cols-2">
@@ -171,7 +186,7 @@ export function WardHeadSelectClient() {
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       ) : null}
     </section>
   );

@@ -60,7 +60,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
   }, [dutyCode]);
 
   return (
-    <section aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6" data-testid="duty-doctors">
+    <section id="duty-doctors-panel" aria-label="Bác sĩ ngoại trú theo chức vụ" className="mt-6" data-testid="duty-doctors">
       <h2 className="text-lg font-semibold text-slate-900">
         Bác sĩ ngoại trú — chức vụ “{dutyName.trim() || '—'}” ({dutyCode.trim() || '—'})
       </h2>

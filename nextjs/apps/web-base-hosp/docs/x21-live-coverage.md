@@ -89,6 +89,22 @@ mũi tên/Home/End giữ nguyên); dòng "Đã chọn" OrganizeLookup
 vẫn 0/136 đã ghi nhận theo route, X-21 giữ PARTIAL tới khi
 web-checker phủ 136/136 + Shell aside (parent) + screen-reader.
 
+## Cập nhật dot-2658 (review120 slice2, tĩnh — không tính lượt live)
+
+Họ panel chọn-dòng/xem-trước còn sót sau dot-2655 đã sửa tĩnh:
+nút Chọn/ô giường/"Xem bác sĩ" (WardHead, MedicineBhyt 3 panel,
+Catalog/ChucVu; WardBed đã có pressed) nay `aria-pressed` +
+`aria-controls` có điều kiện tới panel, select native
+ProductUnit/Agri thêm `aria-controls`; panel tóm tắt/giá trị sẽ
+điền thành section landmark `aria-labelledby` tiêu đề panel;
+announcer sr-only `role="status"` thường trực báo ngắn dòng đã
+chọn + panel hiện bên dưới (WCAG 4.1.3, mẫu APG toggle +
+GOV.UK/NHS status; chi tiết `docs/a11y-responsive-matrix.md`,
+khóa test dot-2658). Đây là sửa tĩnh, **không** phải lượt kiểm
+live: registry dưới vẫn 0/136 đã ghi nhận theo route, X-21 giữ
+PARTIAL tới khi web-checker phủ 136/136 + Shell aside (parent)
++ screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
