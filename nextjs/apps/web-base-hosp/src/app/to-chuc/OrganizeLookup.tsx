@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { identityText } from '@/lib/identity-text';
+import { isConsistentPagedCounts } from '@/lib/pagination';
 
 /**
  * dot-2409 (verify389 review13): nối UI thật cho 2 action tổ chức
@@ -83,7 +84,9 @@ export function organizeGridFromData(data: unknown): OrganizeGridPage {
   const total = safeCount(d.total);
   const records = safeCount(d.records);
   const page = safeCount(d.page);
-  if (page < 1 || records < d.rows.length || (records === 0) !== (total === 0)) throw badData();
+  // dot-2554 (review85 X-36): bất biến producer chung dot-2533 —
+  // total giả >records/trang trong total mà rỗng đều fail-closed.
+  if (!isConsistentPagedCounts(d.rows.length, total, page, records)) throw badData();
   const rows = d.rows.map((r) => {
     if (!r || typeof r !== 'object' || Array.isArray(r)) throw badData();
     const row = r as Record<string, unknown>;

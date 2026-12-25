@@ -12,6 +12,7 @@
  * - GetVer: {bbh} (Header ?? "0"); MaxLsh: {maxlsh} int, null khi
  *   API bắt lỗi như gốc trả rỗng; CatalogueData: paged {rows,records}.
  */
+import { isConsistentPagedCounts } from '@/lib/pagination';
 
 export interface GzybCatalogue {
   code: string;
@@ -159,12 +160,9 @@ export function parseCataloguePage(data: unknown): {
   const rows = data.rows as unknown[];
   if (!rows.every((r) => isRecord(r)))
     throw new Error('máy chủ trả dòng dữ liệu không hợp lệ.');
-  const records = data.records;
-  if (
-    typeof records !== 'number' ||
-    !Number.isSafeInteger(records) ||
-    records < rows.length
-  )
+  // dot-2554 (review85 X-36): bất biến producer chung dot-2533 —
+  // thiếu total/page hay total giả đều fail-closed, không hiện tổng bịa.
+  if (!isConsistentPagedCounts(rows.length, data.total, data.page, data.records))
     throw new Error('máy chủ trả tổng số bản ghi không hợp lệ.');
-  return { rows: rows as Record<string, unknown>[], records };
+  return { rows: rows as Record<string, unknown>[], records: data.records as number };
 }
