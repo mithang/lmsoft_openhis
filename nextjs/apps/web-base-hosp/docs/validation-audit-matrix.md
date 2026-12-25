@@ -258,6 +258,43 @@ từng entity vẫn do tier1/backend/DB + web-checker/parent;
 worker không tự promote X-22/X-23, ma trận giữ 423/461, nhóm
 3/4 chờ user ký.
 
+## dot-2665 review122 — FK selector strict còn sót (X-22/X-23)
+
+Audit tiếp nối dot-2656/2659/2662 (base V2.2 `7c556ba37`,
+ma trận 423/461, strict 100/100): dot-2656 chỉ chặn khóa
+sửa + ParentId whitespace/phẩy/control/zero-width/
+`&nbsp;` ở core/catalog strict, dot-2662 đóng alias họ
+validator riêng. FK selector còn lại vẫn kind text/code:
+khoa của nhân viên, menu của nút, loại của mục từ điển,
+nhóm/phân loại/tần suất/cách dùng thuốc, khoa dược +
+nhóm mở thuốc, khoa tương ứng, nhóm báo cáo thu phí,
+nhóm/khoa thực hiện hạng mục, quyền liên hệ, phân loại/
+hạng mục phục hồi (core) và khu/phòng/khoa giường bệnh +
+quan hệ phân loại phí (catalog) nhận `KS 01`/`KS,01`/
+zero-width/`&nbsp;` qua strict và tier1 (không kiểm dạng
+mã) thành FK không thể tồn tại. Top-level danh sách FK
+cũng vậy: permissionIds/dutyList phần tử trắng nội bộ/
+zero-width và số thập phân/mũ (1.5/1e21, csv chỉ kiểm
+Number.isFinite) ép chuỗi, p/yfbmList phần tử chứa
+phẩy/trắng/zero-width, ypCode top trắng nội bộ. Vá kind
+`fk` mới trong `core-submit-strict` + `catalog-submit-
+strict` (mã sạch/rỗng explicit giữ nguyên, chỉ chuỗi như
+text gốc, không ép số) + guard phần tử csv/codeList, không
+`base-bff.ts`, không đổi flow/nhãn/nghiệp vụ; hợp lệ giữ
+nguyên (permissionIds='' xóa quyền chủ đích, csv số
+nguyên, codeList mã sạch). Khóa bằng
+`tests/unit/dot2665-basehosp-review122-x22x23-fk-selector.test.ts`
+(FAIL trên base 4/4, PASS sau vá; targeted invalid-only,
+không login/DB ghi).
+
+Residual giữ PARTIAL: FK tồn tại thật từng selector, vòng
+cây sâu hơn tự-làm-cha, required/độ dài từng field, mã
+own-code/enum text còn lại (cwlx/cwdj/zdlx/fjCode...) và
+alias khóa lạ không trùng tên đã biết vẫn cắt như cũ, ghi
+live đảo ngược từng entity vẫn do tier1/backend/DB +
+web-checker/parent; worker không tự promote X-22/X-23,
+ma trận giữ 423/461, nhóm 3/4 chờ user ký.
+
 ## X-22 — Validation nghiệp vụ từng form
 
 | Hạng mục | Đếm thật tại base |

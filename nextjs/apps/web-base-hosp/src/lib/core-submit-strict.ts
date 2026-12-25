@@ -66,10 +66,11 @@ type FieldKind =
   | 'boolcode'
   | 'langcode'
   | 'idText'
+  | 'fk'
   | 'posInt'
   | 'decimalRequired';
 type FieldSpec = readonly [name: string, kind: FieldKind, label: string];
-type TopKind = 'csv' | 'csvText' | 'flagStrict' | 'text' | 'codeList';
+type TopKind = 'csv' | 'csvText' | 'flagStrict' | 'text' | 'fk' | 'codeList';
 type TopSpec = readonly [name: string, kind: TopKind, label: string];
 
 interface ActionSpec {
@@ -163,7 +164,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['Name', 'text', 'Họ tên'],
       ['gh', 'text', 'Mã nhân viên'],
       ['py', 'text', 'Mã đầu chữ'],
-      ['DepartmentCode', 'text', 'Khoa'],
+      ['DepartmentCode', 'fk', 'Khoa'],
       ['zc', 'text', 'Chức danh'],
       ['kflb', 'text', 'Loại phục hồi chức năng'],
       ['zjlx', 'code', 'Loại giấy tờ'],
@@ -249,7 +250,7 @@ const SPECS: Record<string, ActionSpec> = {
     intKey: false,
     idField: 'Id',
     fields: [
-      ['ModuleId', 'text', 'Menu'],
+      ['ModuleId', 'fk', 'Menu'],
       ['Name', 'text', 'Tên'],
       ['Code', 'text', 'Mã'],
       ['UrlAddress', 'text', 'Kết nối'],
@@ -278,7 +279,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['Name', 'text', 'Tên'],
       ['Code', 'text', 'Mã'],
-      ['ItemId', 'text', 'Loại từ điển (ItemId)'],
+      ['ItemId', 'fk', 'Loại từ điển (ItemId)'],
       ['ParentId', 'text', 'Mục cha'],
       ['Description', 'text', 'Ghi chú'],
       px,
@@ -311,7 +312,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['ypmc', 'text', 'Tên thuốc'],
       ['py', 'text', 'Mã đầu chữ'],
-      ['dlCode', 'text', 'Nhóm lớn'],
+      ['dlCode', 'fk', 'Nhóm lớn'],
       ['ypCode', 'text', 'Mã thuốc'],
       ['ypgg', 'text', 'Quy cách'],
       ['jldw', 'text', 'Đơn vị liều'],
@@ -345,9 +346,9 @@ const SPECS: Record<string, ActionSpec> = {
       ['ybgg', 'code', 'Quy cách BHYT'],
       ['bz', 'code', 'Ghi chú'],
       ['zxdw', 'code', 'Đơn vị nhỏ nhất'],
-      ['ypflCode', 'code', 'Phân loại thuốc'],
-      ['mrpc', 'code', 'Tần suất mặc định'],
-      ['mryf', 'code', 'Cách dùng mặc định'],
+      ['ypflCode', 'fk', 'Phân loại thuốc'],
+      ['mrpc', 'fk', 'Tần suất mặc định'],
+      ['mryf', 'fk', 'Cách dùng mặc định'],
       ['zbbz', 'code', 'Hình thức đấu thầu'],
       ['yptssx', 'code', 'Thuộc tính thuốc'],
       ['tsypbz', 'code', 'Cờ thuốc đặc biệt'],
@@ -364,7 +365,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['kssId', 'idText', 'Kháng sinh'],
     ],
     topFields: [
-      ['ypCode', 'text', 'Mã thuốc'],
+      ['ypCode', 'fk', 'Mã thuốc'],
       ['p', 'codeList', 'Danh sách khoa dược được ủy quyền'],
       ['yfbmList', 'codeList', 'Danh sách khoa dược được ủy quyền'],
     ],
@@ -399,8 +400,8 @@ const SPECS: Record<string, ActionSpec> = {
     intKey: false,
     idField: 'Id',
     fields: [
-      ['yfbmCode', 'text', 'Mã khoa dược'],
-      ['dlCode', 'text', 'Mã nhóm thu phí lớn'],
+      ['yfbmCode', 'fk', 'Mã khoa dược'],
+      ['dlCode', 'fk', 'Mã nhóm thu phí lớn'],
       px,
       zt,
     ],
@@ -414,7 +415,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['yfbmmc', 'text', 'Tên'],
       ['yfbmCode', 'text', 'Mã'],
-      ['ksCode', 'text', 'Mã khoa tương ứng'],
+      ['ksCode', 'fk', 'Mã khoa tương ứng'],
       ['py', 'text', 'Mã đầu chữ'],
       ['yjbmjb', 'code', 'Cấp khoa dược'],
       ['mzzybz', 'code', 'Cờ ngoại trú/nội trú'],
@@ -454,9 +455,9 @@ const SPECS: Record<string, ActionSpec> = {
       ['fjCode', 'code', 'Phân loại sở thuộc'],
       ['mzzybz', 'code', 'Cờ ngoại trú/nội trú'],
       ['sn', 'decimal', 'Thuế suất'],
-      ['mzprintreportcode', 'code', 'Nhóm lớn báo cáo ngoại trú'],
-      ['mzprintbillcode', 'code', 'Nhóm lớn quyết toán ngoại trú'],
-      ['reportdlcode', 'code', 'Nhóm lớn báo cáo chung'],
+      ['mzprintreportcode', 'fk', 'Nhóm lớn báo cáo ngoại trú'],
+      ['mzprintbillcode', 'fk', 'Nhóm lớn quyết toán ngoại trú'],
+      ['reportdlcode', 'fk', 'Nhóm lớn báo cáo chung'],
       ['ParentId', 'int', 'Nhóm lớn cấp trên'],
       zt,
       px,
@@ -475,7 +476,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['jjcl', 'code', 'Chiến lược tính giá'],
       ['dj', 'decimalRequired', 'Đơn giá'],
       ['dw', 'text', 'Đơn vị'],
-      ['sfdlCode', 'text', 'Nhóm thu phí lớn'],
+      ['sfdlCode', 'fk', 'Nhóm thu phí lớn'],
       ['ybbz', 'code', 'Cờ BHYT'],
       ['mzzybz', 'code', 'Cờ ngoại trú/nội trú'],
       ['ssdj', 'code', 'Cấp phẫu thuật'],
@@ -494,10 +495,10 @@ const SPECS: Record<string, ActionSpec> = {
       ['gjybmc', 'code', 'Tên BHYT quốc gia'],
       ['wjdm', 'code', 'Mã giá'],
       ['bz', 'code', 'Ghi chú'],
-      ['badlCode', 'code', 'Nhóm thu phí lớn của bệnh án'],
-      ['zxks', 'code', 'Khoa thực hiện mặc định'],
+      ['badlCode', 'fk', 'Nhóm thu phí lớn của bệnh án'],
+      ['zxks', 'fk', 'Khoa thực hiện mặc định'],
       ['sqlx', 'code', 'Loại đăng ký'],
-      ['nbdlCode', 'code', 'Nhóm thu phí lớn bảo hiểm nông nghiệp'],
+      ['nbdlCode', 'fk', 'Nhóm thu phí lớn bảo hiểm nông nghiệp'],
       ['xnhybdm', 'code', 'Mã BHYT nông thôn mới'],
       zt,
       px,
@@ -516,7 +517,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['rel_lxywcode', 'text', 'Mã nghiệp vụ liên hệ'],
       ['rel_lxywdesc', 'text', 'Nội dung quyền'],
       ['memo', 'text', 'Ghi chú'],
-      ['rel_qxId', 'text', 'Quyền liên hệ'],
+      ['rel_qxId', 'fk', 'Quyền liên hệ'],
       zt,
     ],
     blockFields: ['ypsxcode', 'sfdlcode', 'ksscode', 'rel_lxname', 'rel_name'],
@@ -543,7 +544,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['Name', 'text', 'Tên'],
       ['Code', 'text', 'Mã'],
       ['py', 'text', 'Mã đầu chữ'],
-      ['sfflCode', 'text', 'Phân loại'],
+      ['sfflCode', 'fk', 'Phân loại'],
       ['CollectionMethod', 'code', 'Phương thức tính phí'],
       px,
       zt,
@@ -555,8 +556,8 @@ const SPECS: Record<string, ActionSpec> = {
     intKey: false,
     idField: 'sfxmdzId',
     fields: [
-      ['kfsfxmCode', 'text', 'Mã hạng mục phục hồi chức năng'],
-      ['xtsfxmCode', 'text', 'HIS Mã hạng mục'],
+      ['kfsfxmCode', 'fk', 'Mã hạng mục phục hồi chức năng'],
+      ['xtsfxmCode', 'fk', 'HIS Mã hạng mục'],
       zt,
     ],
   },
@@ -658,7 +659,7 @@ type Normalized =
   | null;
 
 function normalizeField(kind: FieldKind, value: unknown): Normalized {
-  if (kind === 'text' || kind === 'code' || kind === 'idText') {
+  if (kind === 'text' || kind === 'code' || kind === 'idText' || kind === 'fk') {
     // Chuỗi rỗng giữ nguyên: required/xóa-chủ-đích do tier1
     // từng họ quyết. Text chỉ nhận chuỗi như tier1 (số/bool
     // là lệch dạng, không ép chuỗi lặng lẽ); code là select
@@ -676,6 +677,14 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
         const parsed = Number(trimmed);
         if (parsed <= 0 || parsed > 2147483647) return null;
         return { comparable: String(parsed), output: String(parsed) };
+      }
+      // dot-2665 review122: FK selector (khoa/menu/loại/
+      // nhóm/khoa dược/khoa thực hiện/phân loại...) mã
+      // whitespace/phẩy/control/zero-width/'&nbsp;' là FK
+      // không thể tồn tại như khóa/parent dot-2656; rỗng
+      // explicit giữ cho tier1 quyết required/xóa liên kết.
+      if (kind === 'fk' && trimmed !== '' && isBadKeyText(trimmed)) {
+        return null;
       }
       return { comparable: trimmed, output: trimmed };
     }
@@ -782,7 +791,7 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
 }
 
 function normalizeTop(kind: TopKind, value: unknown): Normalized {
-  if (kind === 'text') return normalizeField('text', value);
+  if (kind === 'text' || kind === 'fk') return normalizeField(kind, value);
   if (kind === 'flagStrict') {
     // asLoginUser rỗng tier1 chặn (không phải vắng mặt).
     if (typeof value === 'string' && value.trim() === '') return null;
@@ -801,7 +810,9 @@ function normalizeTop(kind: TopKind, value: unknown): Normalized {
         else if (
           kind === 'csv' &&
           typeof item === 'number' &&
-          Number.isFinite(item)
+          // dot-2665 review122: id số thập phân/mũ (1.5/1e21)
+          // ép chuỗi là FK không thể tồn tại như code dot-2656.
+          Number.isSafeInteger(item)
         ) {
           parts.push(String(item));
         } else return null;
@@ -812,6 +823,10 @@ function normalizeTop(kind: TopKind, value: unknown): Normalized {
     const out: string[] = [];
     for (const raw of parts) {
       const code = raw.trim();
+      // dot-2665 review122: phần tử permissionIds/dutyList
+      // trắng nội bộ/zero-width/'&nbsp;' là FK rác (tier1
+      // role/staff chỉ trim/dedupe, không kiểm dạng mã).
+      if (code && isBadKeyText(code)) return null;
       if (code && !out.includes(code)) out.push(code);
     }
     const csv = out.join(',');
@@ -826,6 +841,9 @@ function normalizeTop(kind: TopKind, value: unknown): Normalized {
   for (const raw of value) {
     if (typeof raw !== 'string' || raw.trim() === '') return null;
     const code = raw.trim();
+    // dot-2665 review122: mã khoa dược chứa phẩy/trắng/
+    // zero-width/'&nbsp;' là FK không thể tồn tại.
+    if (isBadKeyText(code)) return null;
     if (seen.has(code)) return null;
     seen.add(code);
     out.push(code);
