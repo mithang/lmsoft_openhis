@@ -273,10 +273,10 @@ describe('dot2453 lưới/select Ward typed fail-closed', () => {
     expect(page).toContain("{ name: 'bqCode', label: 'Mã'");
     expect(page).toContain("{ name: 'py', label: 'Mã đầu chữ'");
     expect(page).toContain("{ name: 'px', label: 'Thứ tự'");
-    expect(page).toContain("{ name: 'kzr_gh', label: 'Trưởng khoa' }");
-    expect(page).toContain("{ name: 'hsz_gh', label: 'Y tá trưởng' }");
+    expect(page).toContain("{ name: 'kzr_gh', label: 'Trưởng khoa', placeholder: '' }");
+    expect(page).toContain("{ name: 'hsz_gh', label: 'Y tá trưởng', placeholder: '' }");
     expect(page).toContain(
-      "{ name: 'kfzlsz_gh', label: 'Trưởng kỹ thuật viên phục hồi chức năng' }",
+      "{ name: 'kfzlsz_gh', label: 'Trưởng kỹ thuật viên phục hồi chức năng', placeholder: '' }",
     );
     expect(page).toContain("{ name: 'zt', label: 'Hiệu lực' }");
     expect(page).not.toContain("label: 'Tên khu'");

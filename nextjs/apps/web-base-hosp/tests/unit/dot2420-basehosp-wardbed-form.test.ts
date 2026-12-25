@@ -23,13 +23,14 @@ const page = readFileSync(
 );
 
 describe('dot2420 SysWardBed form parity (A328/A332, dot-2506 sửa)', () => {
-  it('không jcbz/4 phí trong fields (comment Razor gốc, dot-2506)', () => {
+  it('không jcbz, 4 phí chỉ cột lưới hideInForm (dot-2606 review103)', () => {
     const fieldsSeg = page.slice(
       page.indexOf('fields: ['),
       page.indexOf('], formAction'),
     );
-    for (const n of ['jcbz', 'cwf', 'djyyjsf', 'bszlf', 'yymjkqjhf']) {
-      expect(fieldsSeg).not.toContain(`name: '${n}'`);
+    expect(fieldsSeg).not.toContain("name: 'jcbz'");
+    for (const n of ['cwf', 'djyyjsf', 'bszlf', 'yymjkqjhf']) {
+      expect(fieldsSeg).toMatch(new RegExp(`name: '${n}'[^}]*hideInForm: true`));
     }
   });
 
@@ -49,8 +50,8 @@ describe('dot2420 SysWardBed form parity (A328/A332, dot-2506 sửa)', () => {
     const idx = order.map((n) => page.indexOf(`name: '${n}'`));
     expect(idx.every((i) => i >= 0)).toBe(true);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
-    expect(page).toContain("{ name: 'cwCode', label: 'Mã', required: true }");
-    expect(page).toContain("{ name: 'cwmc', label: 'Tên', required: true }");
+    expect(page).toContain("{ name: 'cwCode', label: 'Mã', required: true, placeholder: '' }");
+    expect(page).toContain("{ name: 'cwmc', label: 'Tên', required: true, placeholder: '' }");
   });
 
   it('giữ action gốc list/form/submit + select khu/phòng, không Xóa', () => {

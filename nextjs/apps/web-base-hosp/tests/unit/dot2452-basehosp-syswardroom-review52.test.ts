@@ -303,9 +303,9 @@ describe('dot2452 lưới/select SysWardRoom typed fail-closed', () => {
     expect(page).toContain("{ name: 'bfCode', label: 'Mã phòng'");
     expect(page).toContain("{ name: 'bqmc', label: 'Khu bệnh', hideInForm: true }");
     expect(page).toContain("{ name: 'ksmc', label: 'Khoa', hideInForm: true }");
-    expect(page).toContain("{ name: 'bz', label: 'Ghi chú', type: 'textarea' }");
+    expect(page).toContain("{ name: 'bz', label: 'Ghi chú', type: 'textarea', placeholder: '' }");
     expect(page).toContain("{ name: 'zt', label: 'Hiệu lực' }");
-    expect(page).toContain("{ name: 'px', label: 'Thứ tự', type: 'number', step: '1' }");
+    expect(page).toContain("{ name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }");
     expect(page).not.toContain("label: 'Trạng thái'");
     // Thứ tự cột Index gốc: Số phòng/Mã phòng/Khu bệnh/Khoa/
     // Ghi chú/Hiệu lực/audit/Thứ tự (bqCode/ksCode chỉ form).
