@@ -380,7 +380,7 @@ export function UsersClient() {
         </label>
       </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count">
+      <p className="mb-2 text-sm text-slate-600" data-testid="nguoi-dung-count" aria-live="polite">
         Tổng số: {rows.length} / {total} người dùng
         {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
         {deptLabel ? ` — khoa ${deptLabel}` : ''}
@@ -459,7 +459,7 @@ export function UsersClient() {
       </div>
 
       <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid="nguoi-dung-pagination">
-        Trang {page} / {totalPages} — tổng {total} người dùng.
+        <span aria-live="polite">Trang {page} / {totalPages} — tổng {total} người dùng.</span>
         <button
           type="button"
           data-testid="nguoi-dung-prev"

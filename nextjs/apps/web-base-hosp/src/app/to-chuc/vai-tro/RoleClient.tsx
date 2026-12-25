@@ -376,6 +376,8 @@ export function RoleClient() {
               <label className="block text-sm font-medium text-slate-800">
                 <span className="text-red-700">*</span> Tên
                 <input
+                  required
+                  aria-required="true"
                   value={form.values.Name}
                   disabled={isSystemRole}
                   onChange={(e) =>
@@ -642,7 +644,7 @@ export function RoleClient() {
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
-            <span>
+            <span aria-live="polite">
               Tổng {total} vai trò, trang {page}/{totalPages}
             </span>
             <button

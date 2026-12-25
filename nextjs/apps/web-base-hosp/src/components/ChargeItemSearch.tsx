@@ -358,7 +358,7 @@ export function ChargeItemSearch() {
               </table>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
-              <p className="text-sm text-slate-600" data-testid="charge-item-search-count">
+              <p className="text-sm text-slate-600" data-testid="charge-item-search-count" aria-live="polite">
                 Tổng {total} hạng mục — trang {page}/{totalPages}
               </p>
               <div className="flex items-center gap-2">

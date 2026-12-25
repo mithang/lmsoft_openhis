@@ -390,7 +390,7 @@ export function StaffRelationsClient() {
       </div>
 
       {staffList !== null && records > staffList.length ? (
-        <p className="mt-2 text-sm text-amber-800">
+        <p className="mt-2 text-sm text-amber-800" aria-live="polite">
           Danh sách hiện {staffList.length}/{records} nhân viên — dùng ô tìm kiếm để
           thu hẹp.
         </p>

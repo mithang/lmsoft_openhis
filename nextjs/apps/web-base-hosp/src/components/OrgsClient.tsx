@@ -81,7 +81,7 @@ export function OrgsClient() {
           : 'Lưu ý: chọn/chuyển cơ sở chưa mở tại đây (hệ thống gốc chưa có API chuyển cơ sở cho cổng này) — việc chuyển cơ sở vẫn thực hiện ở bản gốc. Tên cơ sở nguyên văn từ API.'}
       </p>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="orgs-count">
+      <p className="mb-2 text-sm text-slate-600" data-testid="orgs-count" aria-live="polite">
         Tổng số: {filtered.length} / {orgs.length} cơ sở
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>

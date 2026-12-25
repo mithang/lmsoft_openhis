@@ -354,7 +354,7 @@ export function UserRelationsClient() {
       </div>
 
       {userList !== null && records > userList.length ? (
-        <p className="mt-2 text-sm text-amber-800">
+        <p className="mt-2 text-sm text-amber-800" aria-live="polite">
           Danh sách hiện {userList.length}/{records} người dùng — dùng ô tìm kiếm để
           thu hẹp.
         </p>

@@ -263,6 +263,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
               <label key={o.value} className="flex min-h-[40px] items-center gap-1.5 text-sm">
                 <input
                   type="radio"
+                  className="h-6 w-6 shrink-0"
                   name={`combination-type-${tab.id}`}
                   value={o.value}
                   checked={type === o.value}
@@ -314,7 +315,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
           }
         />
         <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
-          <span>
+          <span aria-live="polite">
             Tổng {sysTotal} bản ghi · Trang {sysPage}/{totalPages}
           </span>
           <button
@@ -432,7 +433,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
             }
             caption={tab.ybTitle ?? tab.systemTitle}
           />
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600" aria-live="polite">
             {ybSearched
               ? `${ybRows.length} dòng BHYT (tối đa 200 dòng như hệ thống gốc). `
               : ''}
