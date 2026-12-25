@@ -40,7 +40,7 @@
  * trường, không echo giá trị client.
  */
 
-type FieldKind = 'text' | 'code' | 'int' | 'nonNegInt' | 'flag' | 'decimal';
+type FieldKind = 'text' | 'code' | 'fk' | 'int' | 'nonNegInt' | 'flag' | 'decimal';
 type FieldSpec = readonly [name: string, kind: FieldKind, label: string];
 
 interface ActionSpec {
@@ -218,10 +218,10 @@ const SPECS: Record<string, ActionSpec> = {
     intKey: true,
     idField: 'bfId',
     fields: [
-      ['bqCode', 'text', 'Khu bệnh'],
+      ['bqCode', 'fk', 'Khu bệnh'],
       ['bfNo', 'text', 'Số phòng'],
       ['bfCode', 'text', 'Mã phòng'],
-      ['ksCode', 'text', 'Khoa'],
+      ['ksCode', 'fk', 'Khoa'],
       ['bz', 'text', 'Ghi chú'],
       px,
       zt,
@@ -234,8 +234,8 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'cwId',
     strictUnknown: true,
     fields: [
-      ['bqCode', 'text', 'Mã khu bệnh'],
-      ['bfCode', 'text', 'Phòng bệnh'],
+      ['bqCode', 'fk', 'Mã khu bệnh'],
+      ['bfCode', 'fk', 'Phòng bệnh'],
       ['cwCode', 'text', 'Mã'],
       ['cwmc', 'text', 'Tên'],
       ['cwlx', 'text', 'Loại giường bệnh'],
@@ -314,7 +314,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'Id',
     fields: [
       ['Type', 'text', 'Loại'],
-      ['dlCode', 'text', 'Phân loại phí'],
+      ['dlCode', 'fk', 'Phân loại phí'],
       px,
       zt,
     ],
@@ -433,7 +433,7 @@ type Normalized =
   | null;
 
 function normalizeField(kind: FieldKind, value: unknown): Normalized {
-  if (kind === 'text' || kind === 'code') {
+  if (kind === 'text' || kind === 'code' || kind === 'fk') {
     // Chuỗi rỗng giữ nguyên: required/xóa-chủ-đích do tier1
     // từng họ quyết. Text chỉ nhận chuỗi như tier1 (số/bool
     // là lệch dạng, không ép chuỗi lặng lẽ); code là select
@@ -441,6 +441,14 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
     // ssjb/sslx/zxzqdw/zbz).
     if (typeof value === 'string') {
       const trimmed = value.trim();
+      // dot-2665 review122: FK selector khu/phòng/khoa +
+      // quan hệ phân loại mã whitespace/phẩy/control/
+      // zero-width/'&nbsp;' là FK không thể tồn tại như
+      // khóa/parent dot-2656 (đồng bộ core); rỗng explicit
+      // giữ cho tier1 quyết required.
+      if (kind === 'fk' && trimmed !== '' && isBadKeyText(trimmed)) {
+        return null;
+      }
       return { comparable: trimmed, output: trimmed };
     }
     if (
