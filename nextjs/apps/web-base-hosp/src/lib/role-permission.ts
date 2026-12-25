@@ -304,3 +304,38 @@ export function roleRowsFromData(data: unknown): {
     throw new Error('Dữ liệu danh sách vai trò không hợp lệ');
   return { rows, total: obj.records as number, totalPages: obj.total as number };
 }
+
+/**
+ * dot-2587 review96 (A437/A438 RoleAuthorize Index/Form kế thừa,
+ * không view gốc): GetPermissionTree gốc nhận roleId chuỗi,
+ * rỗng/vắng = cây chưa gán (tạo mới vai trò). API P(r,"roleId")
+ * đọc Extra không phân biệt hoa/thường và ép mảng->csv, bool->
+ * true/false, object->chuỗi JSON — roleId lệch dạng hoặc
+ * RoleId/roleId lệch nhau thành roleId rác, GetValidList trả
+ * rỗng nên cây checkstate 0 giả; lưu trên cây giả qua
+ * Role_SubmitForm xóa sạch quyền thật. BFF ép fail-closed:
+ * roleId mọi case phải chuỗi, lệch nhau chặn, nhất quán chuẩn
+ * hóa một khóa roleId (rỗng giữ vắng như gốc).
+ */
+export function validateRoleAuthorizeTreeRead(
+  payload: Record<string, unknown>,
+): string | null {
+  let roleId = '';
+  for (const key of Object.keys(payload)) {
+    if (key.toLowerCase() !== 'roleid') continue;
+    const value = payload[key];
+    if (value === undefined) {
+      delete payload[key];
+      continue;
+    }
+    if (typeof value !== 'string') return 'Vai trò không hợp lệ';
+    const text = value.trim();
+    if (text !== '') {
+      if (roleId !== '' && roleId !== text) return 'Vai trò không hợp lệ';
+      roleId = text;
+    }
+    delete payload[key];
+  }
+  if (roleId !== '') payload.roleId = roleId;
+  return null;
+}

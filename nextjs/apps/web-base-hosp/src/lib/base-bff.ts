@@ -76,6 +76,7 @@ import {
 import { validateSysDiagnosisRead } from './sys-diagnosis-read';
 import { validateSysSurgeryRead } from './sys-surgery-read';
 import { validateRoleSubmit, validateRoleUserSubmit } from './role-submit';
+import { validateRoleAuthorizeTreeRead } from './role-permission';
 import { clearStaffExportCookie, validateStaffExport } from './staff-export';
 import {
   validateStaffCheckRead,
@@ -1084,6 +1085,20 @@ async function dispatch(
     // gọi thẳng /api/base sửa vai trò thiếu permissionIds xóa
     // sạch SysRoleAuthorize lặng lẽ, Name rỗng/xóa Name cũ/zt lạ
     // thành 0. Ép permissionIds tường minh + required + px/zt.
+    // dot-2587 review96 (A437/A438 RoleAuthorize): cây quyền
+    // roleId lệch dạng/alias lệch bị P() API ép thành roleId rác
+    // -> checkstate 0 giả, lưu trên cây giả xóa quyền thật.
+    // Ép roleId chuỗi một khóa phía server (rỗng = cây chưa gán).
+    if (action === 'RoleAuthorize_GetPermissionTree') {
+      const invalid = validateRoleAuthorizeTreeRead(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     if (action === 'Role_SubmitForm') {
       const invalid = validateRoleSubmit(payload);
       if (invalid) {

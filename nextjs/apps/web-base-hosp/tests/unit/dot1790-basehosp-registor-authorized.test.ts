@@ -117,20 +117,24 @@ describe('dot-1790 BaseHosp Registor AuthorizedLev/AuthorizedPeriod', () => {
     expect(index).toContain("label: 'Thời hạn ủy quyền', name: 'AuthorizedPeriod'");
   });
 
-  it('FE dang-ky-truy-cap: 2 select required options enum, thu tu 12 field, khoa van chan', () => {
+  it('FE dang-ky-truy-cap: 2 select required options enum, cot Index + form Form tach (dot-2587), khoa van chan', () => {
     const src = page('he-thong/dang-ky-truy-cap');
     expect(src).toContain(
-      "{ name: 'AuthorizedLev', label: 'Cấp quyền', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Đăng nhập mô phỏng' }, { value: '1', label: 'Truy cập bằng salt' }, { value: '2', label: 'Truy cập bằng token' }] }",
+      "{ name: 'AuthorizedLev', label: 'Cấp quyền', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Đăng nhập mô phỏng' }, { value: '1', label: 'Truy cập bằng salt' }, { value: '2', label: 'Truy cập bằng token' }] }",
     );
     expect(src).toContain(
-      "{ name: 'AuthorizedPeriod', label: 'Thời hạn ủy quyền', type: 'select', required: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Dài hạn' }, { value: '1', label: 'Tháng' }, { value: '2', label: 'Nửa năm' }, { value: '3', label: 'Năm' }] }",
+      "{ name: 'AuthorizedPeriod', label: 'Thời hạn ủy quyền', type: 'select', required: true, hideInTable: true, options: [{ value: '', label: '==Vui lòng chọn==' }, { value: '0', label: 'Dài hạn' }, { value: '1', label: 'Tháng' }, { value: '2', label: 'Nửa năm' }, { value: '3', label: 'Năm' }] }",
     );
-    expect(count(src, "name: 'AuthorizedLev'")).toBe(1);
-    expect(count(src, "name: 'AuthorizedPeriod'")).toBe(1);
+    // dot-2587: ban cot-only (formatter luoi goc) + ban form-only
+    // (Description enum) nen moi field enum xuat hien 2 lan.
+    expect(count(src, "name: 'AuthorizedLev'")).toBe(2);
+    expect(count(src, "name: 'AuthorizedPeriod'")).toBe(2);
     const names = [...src.matchAll(/\{ name: '([^']+)'/g)].map((m) => m[1]);
     expect(names).toEqual([
+      'RegName', 'RegCode', 'AuthorizedLev', 'AuthorizedPeriod', 'Memo', 'zt',
+      'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px',
       'RegName', 'RegCode', 'AuthorizedLev', 'AuthorizedPeriod', 'py', 'Memo',
-      'px', 'zt', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime',
+      'px', 'zt',
     ]);
     // tao/lo khoa truy cap van chan nhu cu, khong mo AuthToken/GetAccessKey
     expect(src).not.toContain('AuthToken');

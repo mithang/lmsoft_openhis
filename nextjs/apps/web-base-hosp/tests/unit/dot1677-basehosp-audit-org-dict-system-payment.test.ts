@@ -132,6 +132,13 @@ describe('dot-1677 cot audit to-chuc/tu-dien/he-thong/thanh-toan BaseHosp', () =
       const fieldNames = [...src.slice(fieldsAt, Math.min(...ends)).matchAll(/\{ name: '([^']+)'/g)].map(
         (m) => m[1],
       );
+      // dot-2587: dang-ky-truy-cap tach cot Index/form Form nen
+      // audit nam trong khoi cot (truoc px cuoi luoi goc), field
+      // form trung ten ban cot la chu dich.
+      if (rel === 'he-thong/dang-ky-truy-cap') {
+        expect(fieldNames.slice(6, 10)).toEqual(cols.map(([n]) => n));
+        continue;
+      }
       expect(fieldNames.slice(-cols.length)).toEqual(cols.map(([n]) => n));
       expect(new Set(fieldNames).size).toBe(fieldNames.length);
       for (const name of NAMES4) {
