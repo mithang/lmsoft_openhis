@@ -13,6 +13,7 @@ import {
   type ProjectMxData,
   type ProjectMxFetch,
 } from './project-mx';
+import { formatViDecimalDisplay } from '@/lib/culture'; // dot-2544
 
 /**
  * dot-2404 (review vòng 11, A150/A151/A152/A158/A160): panel chi
@@ -287,7 +288,9 @@ export function ProjectMxClient() {
                 </strong>{' '}
                 · Nguồn ứng viên: {xmlxLabel(data.detail.xmlx)}
                 {data.detail.sjkmdm ? ` · Mục cấp trên: ${data.detail.sjkmdm}` : ' · Dự án gốc'}
-                {data.detail.sl !== null ? ` · Số lượng: ${data.detail.sl}` : ''}
+                {data.detail.sl !== null
+                  ? ` · Số lượng: ${formatViDecimalDisplay(data.detail.sl)}`
+                  : ''}
               </p>
 
               <h3 className="mt-4 text-sm font-semibold text-slate-900">

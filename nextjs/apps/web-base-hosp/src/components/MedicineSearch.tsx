@@ -1,5 +1,6 @@
 'use client';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { formatViDecimalCell, formatViDecimalDisplay } from '@/lib/culture'; // dot-2544
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -25,13 +26,14 @@ export interface MedicineRow {
 
 function cell(v: unknown, key?: string): string {
   // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
-  const s = formatCellValue(v, key).trim();
+  const s = (formatViDecimalCell(v, key) ?? formatCellValue(v, key)).trim();
   return s || '—';
 }
 
 function dose(row: MedicineRow): string {
   if (row.jl === null || row.jl === undefined) return '—';
-  return `${row.jl}${row.jldw ? ` ${row.jldw}` : ''}`;
+  // dot-2544: hàm lượng hiện comma vi-VN, không nội suy số thô.
+  return `${formatViDecimalDisplay(row.jl)}${row.jldw ? ` ${row.jldw}` : ''}`;
 }
 
 /**

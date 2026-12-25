@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { MedicineRow } from './MedicineSearch';
 import { formatCellValue } from '@his-next/i18n';
+import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 import { identityText, isNonFiniteText } from '@/lib/identity-text';
 
 function cell(v: unknown, key?: string): string {
   // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
-  const s = formatCellValue(v, key).trim();
+  const s = (formatViDecimalCell(v, key) ?? formatCellValue(v, key)).trim();
   return s || '—';
 }
 
@@ -197,9 +198,9 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
             <>
               {field('Dạng bào chế — mã jx', row.jx, 'medicine-detail-jx')}
               {field('Quy cách', row.ypgg, 'medicine-detail-ypgg')}
-              {field('Hàm lượng', row.jl, 'medicine-detail-jl')}
+              {field('Hàm lượng', row.jl, 'medicine-detail-jl', 'jl')}
               {field('Đơn vị hàm lượng', row.jldw, 'medicine-detail-jldw')}
-              {field('Số lượng đóng gói', row.bzs, 'medicine-detail-bzs')}
+              {field('Số lượng đóng gói', row.bzs, 'medicine-detail-bzs', 'bzs')}
               {field('Đơn vị đóng gói', row.bzdw, 'medicine-detail-bzdw')}
               {field('Đơn vị nhỏ', row.zxdw, 'medicine-detail-zxdw')}
               {field('Đơn vị định giá', row.djdw, 'medicine-detail-djdw')}
@@ -214,7 +215,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
               {field('Giá bán buôn', row.pfj, 'medicine-detail-pfj', 'pfj')}
               {field('Mã BHYT', row.ybdm, 'medicine-detail-ybdm')}
               {field('Tính chất tự trả (mã)', row.zfxz, 'medicine-detail-zfxz')}
-              {field('Tỷ lệ tự trả', row.zfbl, 'medicine-detail-zfbl')}
+              {field('Tỷ lệ tự trả', row.zfbl, 'medicine-detail-zfbl', 'zfbl')}
             </>,
           )}
           {section(

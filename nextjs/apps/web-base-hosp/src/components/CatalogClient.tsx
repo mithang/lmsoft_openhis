@@ -5,6 +5,7 @@ import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { extractCatalogRows } from '@/lib/drug-dictionary';
 import { identityText } from '@/lib/identity-text';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 
 export type Row = Record<string, unknown>;
 
@@ -23,6 +24,12 @@ export function cellText(value: unknown, format: CatalogColumn['format'], key?: 
   // hien o trong thay vi —; ten dem trang hien nguyen van. Trim
   // hien thi/tim kiem, du lieu goc/payload khong doi.
   if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '—';
+  // dot-2544: khóa số base-hosp format vi-VN chính xác trước nhánh
+  // bool (bool tại khóa số -> '—', không Có/Không giả).
+  if (!format || format === 'text') {
+    const vi = formatViDecimalCell(value, key);
+    if (vi !== null) return vi;
+  }
   // dot-2056: bool/số không hữu hạn ở cột count/keys trước đây lọt
   // String(value) thành 'true'/'Infinity' (CIS đã sửa dot-1652/1607).
   if (typeof value === 'boolean') return value ? 'Có' : 'Không';

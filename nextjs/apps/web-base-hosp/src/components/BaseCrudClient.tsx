@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { baseNumberFieldErrorKind, parseViDecimalText } from '@/lib/decimal-precision';
-import { parseViDateToIso } from '@/lib/culture';
+import {
+  formatViDecimalCell,
+  formatViDecimalDisplay,
+  formatViDecimalInput,
+  parseViDateToIso,
+} from '@/lib/culture';
 import {
   dosageTreeFromRows,
   dosageTreeParams,
@@ -271,14 +276,16 @@ export function antibioticFormFromKss(
     kssType1: type(data.kssLevel1TypeId),
     kssType2: type(data.kssLevel2TypeId),
     qxjb,
-    jlfwks: str(data.jlfwBegin),
-    jlfwjs: str(data.jlfwEnd),
-    pcfwks: str(data.pcfwBegin),
-    pcfwjs: str(data.pcfwEnd),
-    DDDnum: str(data.DDDnum),
+    // dot-2544: liều/tần suất/DDD preload hiện comma vi-VN như
+    // field number thường; submit parse canonical như dot-2539.
+    jlfwks: formatViDecimalInput(str(data.jlfwBegin)),
+    jlfwjs: formatViDecimalInput(str(data.jlfwEnd)),
+    pcfwks: formatViDecimalInput(str(data.pcfwBegin)),
+    pcfwjs: formatViDecimalInput(str(data.pcfwEnd)),
+    DDDnum: formatViDecimalInput(str(data.DDDnum)),
     DDDdw: str(data.DDDdw),
     kssjldw: str(data.kssjldw),
-    xj: str(data.xj),
+    xj: formatViDecimalInput(str(data.xj)),
     kp: str(data.kp) || '0',
   };
 }
@@ -1550,6 +1557,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       return tableFields(config.fields).map((f) => ({
         key: f.name,
         label: f.label,
+        numeric: f.type === 'number',
         dictCode: f.dictCode,
         liveOptions: !!(f.dictCode || f.optionsAction),
         options: f.options,
@@ -1557,6 +1565,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     return inferredKeys.slice(0, 8).map((k) => ({
       key: k,
       label: fieldLabel(k),
+      numeric: false,
       dictCode: undefined as string | undefined,
       liveOptions: false,
       options: undefined as { value: string; label: string }[] | undefined,
@@ -1686,9 +1695,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           ? (f.defaultValue ?? (f.name === 'zt' ? '1' : ''))
           : f.type === 'date'
             ? dateInputValue(v)
-            : f.type === 'select'
-              ? String(v).trim()
-              : String(v);
+            : f.type === 'number'
+              ? // dot-2544: preload giá/số lượng hiện 1234,56 vi-VN;
+                // rác giữ nguyên để guard chặn, submit Number như cũ.
+                formatViDecimalInput(v)
+              : f.type === 'select'
+                ? String(v).trim()
+                : String(v);
     }
     // dot-1737: preload tab khang sinh theo kssId nhu goc
     // GetKssById; loi nap thi de trong (kssType1 required chan luu
@@ -2379,7 +2392,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                                 // dot-1932: ma dong dem trang khop option da trim.
                                 (o) => o.value === identityText(row[c.key]), // dot-2053
                               )?.label ?? formatCellValue(row[c.key], c.key))
-                            : formatCellValue(row[c.key], c.key)))}
+                            : // dot-2544: cột số khai type number + khóa số
+                              // suy diễn format vi-VN chính xác (không làm
+                              // tròn 3 chữ số thập phân của formatCellValue).
+                              c.numeric
+                              ? formatViDecimalDisplay(row[c.key])
+                              : (formatViDecimalCell(row[c.key], c.key) ??
+                                formatCellValue(row[c.key], c.key))))}
                     </td>
                   ))}
                   {hasRowButtons ? (
@@ -2854,10 +2873,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   <input
                     className={inputCls}
                     list={f.suggestionsAction || f.lookupAction ? `${datalistIdPrefix}-${f.name}` : undefined}
-                    type={f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
+                    // dot-2544: ô số là text+inputMode — type=number
+                    // trình duyệt nuốt dấu phẩy thập phân vi-VN (value
+                    // rỗng) và hiện chấm; guard fail-closed dot-2539
+                    // + submit Number JSON giữ nguyên giá trị upstream.
+                    type={f.type === 'date' ? 'date' : f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'}
+                    inputMode={f.type === 'number' ? (f.step === '1' ? 'numeric' : 'decimal') : undefined}
                     autoComplete={f.type === 'password' ? 'new-password' : f.type === 'email' ? 'email' : undefined}
-                    min={f.type === 'number' ? 0 : undefined}
-                    step={f.type === 'number' ? (f.step ?? 'any') : undefined}
                     value={form[f.name] ?? ''}
                     onChange={(e) =>
                       f.lookupAction
