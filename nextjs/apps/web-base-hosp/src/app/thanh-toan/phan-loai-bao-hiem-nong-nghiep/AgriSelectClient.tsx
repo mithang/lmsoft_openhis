@@ -111,7 +111,7 @@ export function AgriSelectClient() {
               : ''}
             .
           </p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Phân loại hiệu lực cho hạng mục phí (cuộn ngang)">
             <table className="min-w-full text-sm">
               <caption className="sr-only">Phân loại hiệu lực cho hạng mục phí</caption>
               <thead>

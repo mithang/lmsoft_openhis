@@ -299,7 +299,7 @@ export function ProjectMxClient() {
               {data.mx.length === 0 ? (
                 <p className="mt-1 text-sm text-slate-600">Gói chưa có chi tiết nào.</p>
               ) : (
-                <div className="mt-2 overflow-x-auto">
+                <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Chi tiết đang hiệu lực (cuộn ngang)">
                   <table className="w-full text-left text-sm">
                     <caption className="sr-only">Chi tiết đang hiệu lực</caption>
                     <thead>

@@ -86,7 +86,7 @@ export function OrgsClient() {
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>
 
-      <div data-testid="orgs-table" className="overflow-x-auto">
+      <div data-testid="orgs-table" className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Danh sách cơ sở y tế (cuộn ngang)">
         <AppTable
           caption="Danh sách cơ sở y tế"
           columns={[

@@ -291,7 +291,7 @@ export function MedicineSearch() {
             disabled={jxLoading || jxError !== null || allRows === null}
             aria-label="Lọc theo mã dạng bào chế"
             data-testid="medicine-search-jx-filter"
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-400"
+            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-600"
           >
             <option value="">
               Tất cả dạng bào chế{allRows ? ` (${allRows.length} thuốc)` : ''}
