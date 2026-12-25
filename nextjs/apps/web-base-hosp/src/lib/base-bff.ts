@@ -172,6 +172,7 @@ import { validateDeptUserWrite } from './department-user-submit';
 import { validateSysChargeItemAuditWrite } from './sys-charge-item-audit-submit';
 import { validateSysGlobalConfigAuditWrite } from './sys-global-config-audit-submit';
 import { validateWardAuditWrite } from './ward-audit-submit';
+import { validatePharmacyWindowAuditWrite } from './pharmacy-window-audit-submit';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -583,6 +584,26 @@ async function dispatch(
       action === 'PharmacyWindow_GetFormJson'
     ) {
       const invalid = validatePharmacyWindowRead(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2607 (review103 slice2, X-22/X-23): validator
+    // dot-2429/2498 chưa cắt audit/identity/yfbmCode/pfyms/
+    // kqbz/entity/top-level thừa, chưa gộp alias lệch, sửa
+    // chỉ audit ghi chạm audit giả — allowlist form gốc +
+    // alias khớp fail-closed TRƯỚC validator dot-2429/2498
+    // phía dưới (lib pharmacy-window-audit-submit; nối
+    // dispatch là thật cần, không nối thì validator không
+    // caller; union khi merge: 1 import sau ward-audit-submit
+    // + khối if này ngay trước khối PharmacyWindow_SubmitForm
+    // validator cũ).
+    if (action === 'PharmacyWindow_SubmitForm') {
+      const invalid = validatePharmacyWindowAuditWrite(payload);
       if (invalid) {
         return applySessionCookie(
           req,
