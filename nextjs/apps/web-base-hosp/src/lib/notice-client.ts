@@ -24,7 +24,11 @@ export function forbiddenRedirectPath(status: number): string | null {
 }
 
 export function isRetryableNoticeStatus(status: number | null): boolean {
-  return status !== 401 && status !== 403;
+  // dot-2582: truoc day moi status tru 401/403 deu retry — 400/
+  // 404/405/429 (terminal, thu lai khong doi ket qua) cung hammer
+  // negotiate toi 12 lan, trai spec o tren. Chi loi upstream/
+  // mang (500/502/503/504/khong co status) moi tu noi lai.
+  return status === null || status === 500 || status === 502 || status === 503 || status === 504;
 }
 
 /**

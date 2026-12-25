@@ -19,7 +19,7 @@ export interface NoticeCenterState {
   groups: Array<{ GroupTag: string; GroupName: string; GroupDesc?: string | null; DefaultTitle?: string | null; AppId?: string | null }>;
   // dot-2514: GroupTag/SendFrom/CreateTime la reqStr o schema BFF
   // (dot-2221) nen kieu client khong con nullable cho 3 field nay.
-  inbox: Array<{ Id?: string | null; GroupTag: string; GroupName: string; Title?: string | null; Content?: string | null; SendFromName?: string | null; SendFrom: string; CreateTime: string }>;
+  inbox: Array<{ GroupTag: string; GroupName: string; Title?: string | null; Content?: string | null; SendFromName?: string | null; SendFrom: string; CreateTime: string }>;
   groupAppIds: string[];
 }
 
@@ -54,7 +54,7 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
     ) {
       return null;
     }
-    if (![row.Id, row.Title, row.Content, row.SendFromName].every(optDisplayStr)) return null;
+    if (![row.Title, row.Content, row.SendFromName].every(optDisplayStr)) return null;
   }
   // dot-2514: groupAppIds phai dung summarizeNotice o BFF
   // (AppId trim, bo trang, dedupe giu thu tu xuat hien cua
@@ -70,9 +70,29 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   ) {
     return null;
   }
+  // dot-2582: project display-only o client (phong thu sau BFF
+  // dot-2582 da project o server) — truoc day cast nguyen dong
+  // nen field thua (Recipient/ContentData/audit...) vao state
+  // du UI khong hien. Chi field hien thi moi giu lai.
+  const str = (v: unknown): string | null | undefined =>
+    typeof v === 'string' || v === null ? v : undefined;
   return {
-    groups: obj.groups as NoticeCenterState['groups'],
-    inbox: obj.inbox as NoticeCenterState['inbox'],
+    groups: (obj.groups as Array<Record<string, unknown>>).map((g) => ({
+      GroupTag: g.GroupTag as string,
+      GroupName: g.GroupName as string,
+      GroupDesc: str(g.GroupDesc),
+      DefaultTitle: str(g.DefaultTitle),
+      AppId: str(g.AppId),
+    })),
+    inbox: (obj.inbox as Array<Record<string, unknown>>).map((n) => ({
+      GroupTag: n.GroupTag as string,
+      GroupName: n.GroupName as string,
+      Title: str(n.Title),
+      Content: str(n.Content),
+      SendFromName: str(n.SendFromName),
+      SendFrom: n.SendFrom as string,
+      CreateTime: n.CreateTime as string,
+    })),
     groupAppIds: obj.groupAppIds as string[],
   };
 }
