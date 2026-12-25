@@ -969,3 +969,51 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
 - _YibaoCommonView ActiveX BHYT Windows-only chờ
   user/vendor, không dựng adapter giả.
 - Counts inventory test-deploy-matrix parent chốt khi merge.
+
+## X-02 promote audit (review113, dot-2636)
+
+Audit checklist promote theo `docs/x-coverage-denominators.md`
+(base V2.2 `ddad06821`, ma trận hiệu lực 421/461): kiểm kê
+184 `.cshtml` = 184 dòng bảng chính (PASS-REDIRECT 126 +
+PARTIAL-ROUTE 25 + DETAILS 7 + SHARED 16 + DEAD-AT-ORIGIN 9 +
+BLOCKED 1); field-audit nêu đích danh 184/184 (24 actionable
+dot-2627 + 22 SHARED/DEAD/BLOCKED dot-2631); lock test họ
+views-fields + denominators. Nghiên cứu app tương tự ngắn:
+charge master Epic/Oracle Health + Bahmni/OpenMRS concept
+admin — nhãn rõ, placeholder là gợi ý phân biệt nhãn, không
+trùng nhãn; senior tự approve nguyên tắc placeholder nguyên
+văn gốc, required/flow ghi giữ nguyên.
+
+Defect thật còn lại trong scope views/fields đã sửa dot này:
+dot-2573 khóa placeholder `SysChargeItem/Form.cshtml` cho
+`/thanh-toan/hang-muc-phi` nhưng hai config trùng cùng
+form/action `SysChargeItem_SubmitForm` ở
+`/du-lieu-co-ban/danh-muc-thu-phi` + `/du-lieu-co-ban/vat-tu`
+vẫn thiếu placeholder 18 field text/number/textarea nên
+BaseCrudClient mặc định placeholder trùng nhãn. Gốc: chỉ
+`sfxmCode` placeholder "Vui lòng nhập mã", 16 ô
+placeholder="", `sfxmmc`/`bz` không thuộc tính placeholder.
+Đã thêm placeholder nguyên văn cho 18 field × 2 trang
+(`zt` render checkbox, không placeholder), khóa
+`tests/unit/dot2636-basehosp-review113-x02-promote-audit.test.ts`
+(FAIL-on-base 2 test placeholder trước khi sửa).
+
+Residual — chưa đủ promote, controller quyết (worker không
+tự promote X-02, ma trận giữ 421/461):
+
+- Live form chưa exercised r112: placeholder trong form Thêm
+  mới CommonLibrary (dot-2627) và cột `Mã phòng khám` Consult
+  sau khi chọn khoa chưa thấy live desktop/mobile (driver chưa
+  mở form/chọn khoa, không phải defect sản phẩm đã xác nhận);
+  chờ web-checker vòng sau, 0 POST ghi + idle PASS.
+- Phạm vi SIGNED-OFF 5 DEAD + 1 BLOCKED và tương đương
+  Shell/layout 16 SHARED chờ parent xác nhận khi promote.
+- Quét tĩnh còn field form text/number/textarea thiếu
+  placeholder ở họ khác (Staff/Organize/Project…; `zt` loại
+  trừ vì checkbox) — chưa đối chiếu từng ô với gốc trong slice
+  này nên không khẳng định defect; hàng đợi audit họ tiếp theo
+  trước khi promote toàn mục.
+- `docs/x-coverage-denominators.md` đầu file còn 3 dòng tiêu
+  đề trùng + đoạn "24 actionable đã đóng" lặp (union r112) —
+  defect docs, parent/controller dọn khi union để tránh chồng
+  slice; không ảnh hưởng số đếm 184/184.
