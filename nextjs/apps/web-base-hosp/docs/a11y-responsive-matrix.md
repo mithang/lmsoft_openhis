@@ -409,6 +409,27 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 6/6). Residual còn: Shell aside region
   (parent), live 136 lượt desktop/mobile + screen-reader thật
   thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2661 (review121 slice2, master-detail/panel-
+  open + derived announcer ngoài Shell): audit lại tại base
+  `5be2f48c8` — họ còn sót sau dot-2658: Antibiotic chọn
+  nhóm lớn/Consult chọn khoa (pressed sẵn) nạp panel đích
+  nhưng thiếu `aria-controls` + announcer; nút mở panel
+  Consult (chuyên gia/thường) + Report (thêm chính/thêm chi
+  tiết/sửa) thiếu `aria-expanded`/`aria-controls`, panel
+  hiện dưới lưới/cây không live region báo (WCAG 4.1.3);
+  residual dot-2658 MedicineBhyt "Loại hiện tại"/hệ số
+  TradePricePlus/giá xem trước đổi theo phím chưa live.
+  Nay controls (chỉ khi panel hiện, panel luôn hiện khai
+  thẳng)/expanded đúng dòng-kind/announcer sr-only thường
+  trực báo ngắn; derived qua announcer debounce 600ms bỏ
+  mount đầu (không đọc mỗi ký tự, mẫu GOV.UK status);
+  đếm chuyên gia Consult nhìn thấy + aria-live; nạp panel
+  Report `role="status"`. Khóa
+  `tests/unit/dot2661-basehosp-review121-x21-master-detail-lock.test.ts`
+  (FAIL-on-base 5/5). Residual còn: Shell aside region
+  (parent), đóng panel Consult/Report trả focus về nút mở,
+  live 136 lượt desktop/mobile + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

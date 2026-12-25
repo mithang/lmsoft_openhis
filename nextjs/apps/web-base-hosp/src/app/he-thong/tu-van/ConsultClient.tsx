@@ -234,6 +234,18 @@ export function ConsultClient() {
           {saveError}
         </p>
       ) : null}
+      {/* dot-2661 (X-21): announcer thường trực chọn khoa/mở
+          panel — panel chuyên gia/thường hiện dưới lưới, focus
+          vẫn ở nút dòng (WCAG 4.1.3). */}
+      <p role="status" className="sr-only">
+        {panel.kind === 'expert'
+          ? `Đã mở biểu mẫu tạo phòng khám chuyên gia cho khoa ${panel.dept.name || panel.dept.code} bên dưới lưới khoa.`
+          : panel.kind === 'normal'
+            ? `Đã mở biểu mẫu tạo phòng khám thường cho khoa ${panel.dept.name || panel.dept.code} bên dưới lưới khoa.`
+            : selectedDept
+              ? `Đã chọn khoa ${selectedDept.name || selectedDept.code} — phòng khám của khoa hiện ở panel bên cạnh hoặc bên dưới.`
+              : ''}
+      </p>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section aria-labelledby="consult-dept-heading" className="rounded-md border border-slate-200 bg-white p-4">
@@ -296,6 +308,7 @@ export function ConsultClient() {
                           className="font-medium text-teal-800 underline"
                           onClick={() => selectDept(dept)}
                           aria-pressed={selectedDept?.code === dept.code}
+                          aria-controls="consult-room-panel"
                         >
                           {dept.code}
                         </button>
@@ -303,10 +316,22 @@ export function ConsultClient() {
                       <td className={tdCls}>{dept.name || '—'}</td>
                       <td className={tdCls}>
                         <span className="flex flex-wrap gap-2">
-                          <button type="button" className={btnGhostCls} onClick={() => void openExpert(dept)}>
+                          <button
+                            type="button"
+                            className={btnGhostCls}
+                            aria-expanded={panel.kind === 'expert' && panel.dept.code === dept.code}
+                            aria-controls={panel.kind === 'expert' && panel.dept.code === dept.code ? 'consult-expert-panel' : undefined}
+                            onClick={() => void openExpert(dept)}
+                          >
                             Phòng khám chuyên gia
                           </button>
-                          <button type="button" className={btnGhostCls} onClick={() => void openNormal(dept)}>
+                          <button
+                            type="button"
+                            className={btnGhostCls}
+                            aria-expanded={panel.kind === 'normal' && panel.dept.code === dept.code}
+                            aria-controls={panel.kind === 'normal' && panel.dept.code === dept.code ? 'consult-normal-panel' : undefined}
+                            onClick={() => void openNormal(dept)}
+                          >
                             Phòng khám thường
                           </button>
                         </span>
@@ -319,7 +344,7 @@ export function ConsultClient() {
           )}
         </section>
 
-        <section aria-labelledby="consult-room-heading" className="rounded-md border border-slate-200 bg-white p-4">
+        <section id="consult-room-panel" aria-labelledby="consult-room-heading" className="rounded-md border border-slate-200 bg-white p-4">
           <h2 id="consult-room-heading" className="text-lg font-semibold text-slate-900">
             Phòng khám{selectedDept ? ` — ${selectedDept.name || selectedDept.code}` : ''}
           </h2>
@@ -366,7 +391,7 @@ export function ConsultClient() {
       </div>
 
       {panel.kind === 'expert' ? (
-        <section aria-labelledby="consult-expert-heading" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
+        <section id="consult-expert-panel" aria-labelledby="consult-expert-heading" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
           <h2 id="consult-expert-heading" className="text-lg font-semibold text-slate-900">
             Tạo phòng khám chuyên gia — {panel.dept.name || panel.dept.code}
           </h2>
@@ -388,6 +413,11 @@ export function ConsultClient() {
               <legend className="text-sm font-medium text-slate-700">
                 Chọn chuyên gia (mỗi chuyên gia một phòng khám chuyên gia; đã có thì bỏ qua như bản gốc)
               </legend>
+              {/* dot-2661 (X-21): đếm đã chọn nhìn thấy + live —
+                  lý do nút tạo khóa khi chưa chọn phải thấy được. */}
+              <p aria-live="polite" className="mt-1 text-sm text-slate-600">
+                Đã chọn {picked.length} chuyên gia.
+              </p>
               <div tabIndex={0} role="region" aria-label="Danh sách chuyên gia (cuộn dọc)" className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
                 <ul className="space-y-2">
                   {experts.map((expert) => (
@@ -432,7 +462,7 @@ export function ConsultClient() {
       ) : null}
 
       {panel.kind === 'normal' ? (
-        <section aria-labelledby="consult-normal-heading" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
+        <section id="consult-normal-panel" aria-labelledby="consult-normal-heading" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
           <h2 id="consult-normal-heading" className="text-lg font-semibold text-slate-900">
             Tạo phòng khám thường — {panel.dept.name || panel.dept.code}
           </h2>

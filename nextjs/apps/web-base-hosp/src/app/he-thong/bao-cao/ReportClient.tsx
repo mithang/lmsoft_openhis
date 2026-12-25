@@ -301,6 +301,20 @@ export function ReportClient() {
         </p>
       ) : null}
 
+      {/* dot-2661 (X-21): announcer thường trực mở panel form
+          dưới cây — focus vẫn ở nút dòng (WCAG 4.1.3). */}
+      <p role="status" className="sr-only">
+        {panel.kind !== 'none'
+          ? `Đã mở biểu mẫu ${
+              panel.kind === 'main'
+                ? 'thêm báo cáo chính'
+                : panel.kind === 'detail-add'
+                  ? 'thêm chi tiết báo cáo'
+                  : 'sửa báo cáo'
+            } cho ${panel.row.reportName || panel.row.reportCode || panel.row.id} bên dưới danh sách báo cáo.`
+          : ''}
+      </p>
+
       {loading ? (
         <p role="status" className="text-sm text-slate-600">Đang tải cây báo cáo…</p>
       ) : rows !== null && rows.length === 0 ? (
@@ -330,6 +344,8 @@ export function ReportClient() {
                   className={btnGhostCls}
                   disabled={saving}
                   aria-label={`Thêm báo cáo chính dưới ${row.reportName || row.reportCode || row.id}`}
+                  aria-expanded={panel.kind === 'main' && panel.row.id === row.id}
+                  aria-controls={panel.kind !== 'none' && panel.row.id === row.id ? 'report-panel' : undefined}
                   onClick={() => void openPanel({ kind: 'main', row })}
                 >
                   Thêm báo cáo chính
@@ -342,6 +358,8 @@ export function ReportClient() {
                     className={btnGhostCls}
                     disabled={saving}
                     aria-label={`Thêm chi tiết cho báo cáo ${row.reportName || row.reportCode || row.id}`}
+                    aria-expanded={panel.kind === 'detail-add' && panel.row.id === row.id}
+                    aria-controls={panel.kind !== 'none' && panel.row.id === row.id ? 'report-panel' : undefined}
                     onClick={() => void openPanel({ kind: 'detail-add', row })}
                   >
                     Thêm chi tiết
@@ -395,6 +413,8 @@ export function ReportClient() {
                     className={btnGhostCls}
                     disabled={saving}
                     aria-label={`Sửa báo cáo ${row.reportName || row.reportCode || row.id}`}
+                    aria-expanded={panel.kind === 'detail-update' && panel.row.id === row.id}
+                    aria-controls={panel.kind !== 'none' && panel.row.id === row.id ? 'report-panel' : undefined}
                     onClick={() => void openPanel({ kind: 'detail-update', row })}
                   >
                     Sửa
@@ -416,7 +436,7 @@ export function ReportClient() {
       ) : null}
 
       {panel.kind !== 'none' ? (
-        <section aria-labelledby="report-panel-heading" className="rounded-md border border-slate-200 bg-white p-4">
+        <section id="report-panel" aria-labelledby="report-panel-heading" className="rounded-md border border-slate-200 bg-white p-4">
           <h2 id="report-panel-heading" className="text-base font-semibold text-slate-900">
             {panel.kind === 'main'
               ? 'Thêm báo cáo mới'
@@ -429,7 +449,7 @@ export function ReportClient() {
               {panelError}
             </p>
           ) : !panelReady ? (
-            <p className="mt-2 text-sm text-slate-600">Đang nạp thông tin biểu mẫu…</p>
+            <p role="status" className="mt-2 text-sm text-slate-600">Đang nạp thông tin biểu mẫu…</p>
           ) : (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>

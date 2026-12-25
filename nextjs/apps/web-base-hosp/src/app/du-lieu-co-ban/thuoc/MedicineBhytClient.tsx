@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   catalogEmptyWarning,
   fetchTradePricePlus,
@@ -132,6 +132,46 @@ export function MedicineBhytClient() {
     coefficient != null && pfjNumber !== null && Number.isFinite(pfjNumber) && pfjNumber >= 0
       ? retailPricePreview(pfjNumber, coefficient)
       : null;
+
+  // dot-2661 (X-21, residual dot-2658): giá trị dẫn xuất đổi
+  // theo phím ("Loại hiện tại" theo sfdlCode, giá xem trước
+  // theo pfj) không gắn aria-live trực tiếp (đọc mỗi ký tự)
+  // mà qua announcer sr-only debounce 600ms; bỏ lượt mount
+  // đầu để không báo lúc mở trang.
+  const [sfdlAnnouncement, setSfdlAnnouncement] = useState('');
+  const sfdlFirstRef = useRef(true);
+  useEffect(() => {
+    if (sfdlFirstRef.current) {
+      sfdlFirstRef.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      setSfdlAnnouncement(`Loại hiện tại: ${lxLabelForSfdl(sfdlCode)}.`);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [sfdlCode]);
+  const [coefAnnouncement, setCoefAnnouncement] = useState('');
+  const coefFirstRef = useRef(true);
+  useEffect(() => {
+    if (coefFirstRef.current) {
+      coefFirstRef.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      setCoefAnnouncement(
+        coefficient === null
+          ? 'Chưa cấu hình hệ số TradePricePlus trong từ điển hệ thống.'
+          : coefficient != null
+            ? `Hệ số hiện tại: ${formatViDecimalDisplay(coefficient)}${
+                preview !== null
+                  ? ` — giá bán lẻ xem trước: ${formatViDecimalDisplay(preview)}`
+                  : ''
+              }.`
+            : '',
+      );
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [coefficient, preview]);
 
   return (
     <section aria-labelledby="medicine-bhyt-heading" className="mt-6 space-y-6 rounded-lg border border-slate-200 bg-white p-4">
@@ -390,6 +430,9 @@ export function MedicineBhytClient() {
           Vật tư, còn lại Hạng mục như hệ thống gốc). Hệ thống gốc trả tối đa 50
           dòng đầu.
         </p>
+        <p role="status" className="sr-only">
+          {sfdlAnnouncement}
+        </p>
         {names?.nullResult ? <NullNote /> : null}
         <EmptyNote
           warning={catalogEmptyWarning(names, 'danh mục tên hạng mục BHYT')}
@@ -503,6 +546,9 @@ export function MedicineBhytClient() {
               : ''}
           </p>
         ) : null}
+        <p role="status" className="sr-only">
+          {coefAnnouncement}
+        </p>
       </div>
     </section>
   );

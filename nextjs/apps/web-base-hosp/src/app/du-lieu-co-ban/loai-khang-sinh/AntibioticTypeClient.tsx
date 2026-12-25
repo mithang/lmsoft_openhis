@@ -301,6 +301,9 @@ export function AntibioticTypeClient() {
     emptyText: string,
     loading: boolean,
     caption: string,
+    // dot-2661 (X-21): nút nhóm lớn controls panel chi tiết
+    // cấp 2 (panel luôn hiện cùng lưới nên khai thẳng).
+    controlsId?: string,
   ) {
     return (
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Bảng ${caption} (cuộn ngang)`}>
@@ -346,6 +349,7 @@ export function AntibioticTypeClient() {
                     <button
                       type="button"
                       aria-pressed={selected?.Id === row.Id}
+                      aria-controls={controlsId}
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelect(row);
@@ -384,6 +388,13 @@ export function AntibioticTypeClient() {
           {notice}
         </div>
       ) : null}
+
+      {/* dot-2661 (X-21): announcer thường trực chọn nhóm lớn. */}
+      <p role="status" className="sr-only">
+        {selectedGroup
+          ? `Đã chọn nhóm lớn ${selectedGroup.typeName} — phân loại chi tiết cấp 2 hiện ở panel bên cạnh hoặc bên dưới.`
+          : ''}
+      </p>
 
       {form ? (
         <section
@@ -545,10 +556,12 @@ export function AntibioticTypeClient() {
               'Chưa có phân loại cấp 1.',
               loadingGroups,
               'Nhóm lớn loại kháng sinh cấp 1',
+              'antibiotic-detail-panel',
             )}
           </section>
 
           <section
+            id="antibiotic-detail-panel"
             aria-label="Phân loại chi tiết kháng sinh cấp 2"
             className="rounded-md border border-slate-200"
           >

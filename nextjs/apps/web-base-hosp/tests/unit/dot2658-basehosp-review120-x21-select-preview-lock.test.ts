@@ -80,7 +80,8 @@ describe('dot-2658 X-21 panel chọn-dòng/xem-trước: pressed + controls + la
       "aria-controls={nameSelected === r ? 'medicine-bhyt-name-fill-preview' : undefined}",
     );
     expect(src).toContain('<FillPreview id="medicine-bhyt-name-fill-preview" fill={ybNameFill(nameSelected)} />');
-    expect(src.match(/<p role="status" className="sr-only">/g)).toHaveLength(3);
+    // dot-2661: +2 announcer derived debounce (sfdl + hệ số/giá).
+    expect(src.match(/<p role="status" className="sr-only">/g)).toHaveLength(5);
     expect(src).toContain('Đã chọn thuốc BHYT ${ybSelected.ypmc}');
     expect(src).toContain('Đã chọn thuốc BHYT nông thôn mới ${xnhSelected.name}');
     expect(src).toContain('Đã chọn hạng mục BHYT ${nameSelected.xmmc}');
