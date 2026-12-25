@@ -77,6 +77,39 @@ backend/DB kiểm, BFF không tra DB; rule từng field đối chiếu
 targeted+invalid) chưa đo trong slice này; worker không tự
 promote X-22/X-23.
 
+## dot-2650 review117 — FK tự-làm-cha khác hoa/thường + FK số không thể tồn tại (X-22/X-23)
+
+Audit FK/rule residual sau strict 100/100 + dot-2647
+(base V2.2 `d6356525c`): strict core/catalog +
+ProductType `*-audit-submit` (họ tree ngoài core/catalog)
+so ParentId tự-làm-cha đúng hoa/thường, tier1/backend C#
+cũng vậy — ParentId `ORG1` với khóa sửa `org1` qua mọi
+lớp, trong khi SQL collation CI coi là cùng bản ghi
+(tiền lệ Project `sjkmdm` dot-2505, DeleteMl SQL thấy
+con là chính nó). Vá so không phân biệt hoa/thường ở
+`core-submit-strict`/`catalog-submit-strict`/
+`product-type-audit-submit` (dispatch chạy trước tier1,
+không `base-bff.ts`). Đồng thời FK số không thể tồn tại
+fail-closed ngay strict (invalid-only, không tra DB):
+ChargeCategory ParentId âm (dlId nguyên dương, kind int
+trước đây nhận số âm) và SysChargeClassification
+ParentId `-5`/`abc`/`5.5`/vượt int32 (flId nguyên
+dương, kind text) — trước đây chỉ tier1 phía sau chặn.
+Cha hợp lệ kể cả khác hoa/thường với bản ghi khác,
+rỗng/`0` về gốc, tạo mới giữ nguyên. Khóa bằng
+`tests/unit/dot2650-basehosp-review117-x22x23-fk-alias.test.ts`
+(FAIL trên base 5/6, PASS sau vá; targeted invalid-only,
+không login/DB ghi).
+
+Residual giữ PARTIAL: FK tồn tại thật từng selector
+`optionsAction`/`dictCode` (cha/khoa/loại có tồn tại,
+vòng cây sâu hơn tự-làm-cha) vẫn do backend/DB kiểm,
+BFF không tra DB; rule từng field đối chiếu `.cshtml`
++ probe invalid-only live desktop/mobile + ghi live đảo
+ngược từng entity (hoặc parent chấp nhận bằng chứng
+targeted+invalid) chưa đo trong slice này; worker không
+tự promote X-22/X-23.
+
 ## X-22 — Validation nghiệp vụ từng form
 
 | Hạng mục | Đếm thật tại base |
