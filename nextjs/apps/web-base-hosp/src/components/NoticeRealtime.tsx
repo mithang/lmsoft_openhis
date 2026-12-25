@@ -7,6 +7,8 @@ import {
   noticeFrameRateDecision,
   noticeReconnectDecision,
   noticeReconnectDelayMs,
+  NOTICE_HANDSHAKE_TIMEOUT_MS,
+  NOTICE_NEGOTIATE_TIMEOUT_MS,
   parseNoticeNegotiateState,
   parseSignalRFrames,
   sanitizeHubErrorText,
@@ -65,11 +67,20 @@ export function NoticeRealtime() {
   // rate-cap khung xuyen chunk, reset moi lan connect.
   const lastFrameRef = useRef(0);
   const frameRateRef = useRef<NoticeFrameRateState | null>(null);
+  // dot-2686: huy negotiate fetch dang bay + timer handshake
+  // khi connect chong/dispose — BFF/hub treo khong giu
+  // "connecting" vo han (watchdog ping chi chay sau handshake).
+  const abortRef = useRef<AbortController | null>(null);
+  const handshakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const connect = useCallback(async () => {
     if (disposedRef.current) return;
     const gen = ++connectGenRef.current;
     const stale = () => disposedRef.current || gen !== connectGenRef.current;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    if (handshakeTimerRef.current) clearTimeout(handshakeTimerRef.current);
+    handshakeTimerRef.current = null;
     if (wsRef.current) {
       const old = wsRef.current;
       wsRef.current = null;
@@ -85,18 +96,30 @@ export function NoticeRealtime() {
     if (reconnectRef.current) clearTimeout(reconnectRef.current);
     reconnectRef.current = null;
     setStatus('connecting');
+    let negotiateTimer: ReturnType<typeof setTimeout> | null = null;
     try {
-      const r = await fetch('/api/thong-bao', { method: 'POST' });
-      if (stale()) return;
+      // dot-2686: negotiate treo -> abort sau tran, catch duoi
+      // coi nhu loi mang (status null) va hen noi lai backoff.
+      const abort = new AbortController();
+      abortRef.current = abort;
+      negotiateTimer = setTimeout(() => abort.abort(), NOTICE_NEGOTIATE_TIMEOUT_MS);
+      const r = await fetch('/api/thong-bao', { method: 'POST', signal: abort.signal });
+      if (stale()) {
+        if (negotiateTimer) clearTimeout(negotiateTimer);
+        return;
+      }
       // dot-2474 (A067): 403 NO_ORGANIZE/NO_USER -> trang /forbidden
       // (dot-2459) thay nối lại vô vọng; 401 terminal ở catch dưới.
       const forbidden = forbiddenRedirectPath(r.status);
       if (forbidden) {
+        if (negotiateTimer) clearTimeout(negotiateTimer);
         terminalRef.current = true;
         window.location.assign(forbidden);
         return;
       }
       const json: unknown = await r.json().catch(() => null);
+      if (negotiateTimer) clearTimeout(negotiateTimer);
+      negotiateTimer = null;
       // dot-2514: validator typed fail-closed thay cast truthy
       // (non-string/trắng/hubUrl lạ từng qua hoặc ném trong retry).
       const negotiate = r.ok ? parseNoticeNegotiateState(json) : null;
@@ -124,6 +147,13 @@ export function NoticeRealtime() {
         }),
       );
       wsRef.current = ws;
+      // dot-2686: socket mo nhung hub khong gui khung
+      // handshake -> dong sau tran de onclose hen noi lai,
+      // khong treo "connecting" (ping/watchdog chua chay).
+      handshakeTimerRef.current = setTimeout(() => {
+        if (stale() || wsRef.current !== ws) return;
+        ws.close();
+      }, NOTICE_HANDSHAKE_TIMEOUT_MS);
       lastFrameRef.current = Date.now();
       frameRateRef.current = null;
       let buffer = '';
@@ -171,6 +201,8 @@ export function NoticeRealtime() {
             const decision = signalRHandshakeDecision(msg);
             if (decision.kind === 'wait') continue;
             handshaken = true;
+            if (handshakeTimerRef.current) clearTimeout(handshakeTimerRef.current);
+            handshakeTimerRef.current = null;
             if (decision.kind === 'error') {
               terminalRef.current = true;
               setError(`Hub thông báo từ chối kết nối: ${decision.error}`);
@@ -230,6 +262,8 @@ export function NoticeRealtime() {
       };
       ws.onclose = () => {
         if (stale()) return;
+        if (handshakeTimerRef.current) clearTimeout(handshakeTimerRef.current);
+        handshakeTimerRef.current = null;
         if (pingRef.current) clearInterval(pingRef.current);
         pingRef.current = null;
         if (terminalRef.current) return;
@@ -245,9 +279,16 @@ export function NoticeRealtime() {
         reconnectRef.current = setTimeout(() => void connect(), noticeReconnectDelayMs(decision.attempt));
       };
     } catch (e) {
+      if (negotiateTimer) clearTimeout(negotiateTimer);
       if (stale()) return;
       setStatus('error');
-      setError(e instanceof Error ? e.message : 'Không kết nối được kênh thông báo thời gian thực');
+      // dot-2686: abort do timeout negotiate khong hien text
+      // AbortError tieng Anh cua trinh duyet.
+      setError(
+        e instanceof Error && e.name !== 'AbortError'
+          ? e.message
+          : 'Không kết nối được kênh thông báo thời gian thực',
+      );
       const status = (e as { status?: unknown })?.status;
       if (!isRetryableNoticeStatus(typeof status === 'number' ? status : null)) {
         terminalRef.current = true;
@@ -269,6 +310,10 @@ export function NoticeRealtime() {
     return () => {
       disposedRef.current = true;
       connectGenRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      if (handshakeTimerRef.current) clearTimeout(handshakeTimerRef.current);
+      handshakeTimerRef.current = null;
       if (pingRef.current) clearInterval(pingRef.current);
       if (reconnectRef.current) clearTimeout(reconnectRef.current);
       wsRef.current?.close();

@@ -169,11 +169,16 @@ export type SignalRHandshakeDecision =
   | { kind: 'error'; error: string };
 
 export function signalRHandshakeDecision(msg: SignalRMessage): SignalRHandshakeDecision {
-  if ('error' in msg) {
+  // dot-2686: khung handshake SignalR Core chi co dang {} /
+  // {error} (ping {type:6} co the den truoc). Truoc day moi
+  // khung khong type — ke ca invocation {target,arguments}
+  // thieu type hay {foo:1} — deu la "ok" -> connected gia.
+  const keys = Object.keys(msg);
+  if (keys.length === 1 && keys[0] === 'error') {
     return { kind: 'error', error: signalRHandshakeError(msg) ?? 'Hub thông báo từ chối kết nối' };
   }
-  if (!('type' in msg) || msg.type === undefined) return { kind: 'ok' };
-  if (msg.type === 6) return { kind: 'wait' };
+  if (keys.length === 0) return { kind: 'ok' };
+  if (keys.length === 1 && keys[0] === 'type' && msg.type === 6) return { kind: 'wait' };
   return { kind: 'error', error: 'Hub thông báo trả dữ liệu không hợp lệ trước khi bắt tay' };
 }
 
@@ -236,6 +241,13 @@ export function noticeReconnectDelayMs(
  * thi stale (dong/noi lai), dong ho lui khong dong oan.
  */
 export const NOTICE_REALTIME_STALE_MS = 45000;
+
+// dot-2686: tran cho negotiate fetch + handshake WebSocket.
+// Truoc day BFF/hub treo (socket mo nhung khong gui khung
+// handshake) giu status "connecting" vo han — watchdog ping
+// chi chay sau handshake. 15s = 1 chu ky ping keep-alive.
+export const NOTICE_NEGOTIATE_TIMEOUT_MS = 15000;
+export const NOTICE_HANDSHAKE_TIMEOUT_MS = 15000;
 
 export function isNoticeRealtimeStale(lastFrameAtMs: number, nowMs: number): boolean {
   if (!Number.isFinite(lastFrameAtMs) || !Number.isFinite(nowMs)) return true;
@@ -329,8 +341,44 @@ export const MAX_NOTICE_REALTIME_TEXT_LENGTH = 8000;
 // U+FE00-FE0F/U+E0100-E01EF — cùng lớp ký tự ẩn/giả mạo.
 // Export để đường gửi (notice-send/notice) dùng chung một
 // định nghĩa "ẩn": invalid phải invalid-thật sau dedupe.
+// dot-2686: lone surrogate (JSON "\ud800" khong cap) la ky
+// tu hong — phia nhan render thay the, .NET co the thay bang
+// U+FFFD lam ack lech message. Go o duong nhan, chan o duong
+// gui qua hasInvisibleNoticeChars/hasLoneSurrogate.
+export function hasLoneSurrogate(text: string): boolean {
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return true;
+      i += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function stripLoneSurrogates(text: string): string {
+  if (!hasLoneSurrogate(text)) return text;
+  let out = '';
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = text.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        out += text[i] + text[i + 1];
+        i += 1;
+      }
+    } else if (!(code >= 0xdc00 && code <= 0xdfff)) {
+      out += text[i];
+    }
+  }
+  return out;
+}
+
 export function stripInvisibleNoticeChars(text: string): string {
-  return text
+  return stripLoneSurrogates(text)
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, '')
     .replace(
@@ -381,9 +429,14 @@ function toNoticeRealtimeMessageRaw(
       if (firstComma < 0 || lastComma <= firstComma) {
         return { target: msg.target, text: first };
       }
-      const nick = first.slice(0, firstComma).trim();
-      const body = first.slice(firstComma + 1, lastComma).trim();
-      const at = first.slice(lastComma + 1).trim();
+      // dot-2686: nick/body/at chi ky tu an tung qua trim roi
+      // sanitize thanh dong gia "nick:  (time)" — chot phan
+      // hien thi that truoc khi ghep, body an = khong phai tin.
+      const nick = stripInvisibleNoticeChars(first.slice(0, firstComma)).trim();
+      const body = stripInvisibleNoticeChars(
+        first.slice(firstComma + 1, lastComma),
+      ).trim();
+      const at = stripInvisibleNoticeChars(first.slice(lastComma + 1)).trim();
       // dot-2514: thân tin rỗng ("nick,,time"/",,") từng thành
       // dòng trắng/"nick: (time)" giả — không có nội dung thì
       // không phải thông báo.
@@ -400,8 +453,10 @@ function toNoticeRealtimeMessageRaw(
       // message); thiếu/sai kiểu/trắng message từng lấy name
       // làm nội dung giả. Name sai kiểu thì bỏ name, giữ tin.
       const second = typeof args[1] === 'string' ? args[1] : '';
-      if (!second.trim()) return null;
-      const name = first.trim();
+      // dot-2686: message/name chi ky tu an -> dong gia
+      // "name: " / ": message" sau sanitize.
+      if (!stripInvisibleNoticeChars(second).trim()) return null;
+      const name = stripInvisibleNoticeChars(first).trim();
       return { target: msg.target, text: name ? `${name}: ${second}` : second };
     }
     case 'addChatMessage':

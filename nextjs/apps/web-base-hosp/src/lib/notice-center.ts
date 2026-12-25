@@ -32,10 +32,73 @@ export interface NoticeCenterState {
 // server vào bundle client, như trần 500 ở notice-client).
 const NOTICE_CENTER_MAX_ROWS = 500;
 
-const optDisplayStr = (v: unknown): boolean =>
-  v === undefined || v === null || typeof v === 'string';
-const reqDisplayStr = (v: unknown): boolean =>
-  typeof v === 'string' && v.trim().length > 0;
+// dot-2686: field hien thi phia client phai doi chieu spec
+// BFF (schema dot-2221/2514 o lib/notice) — truoc day chi
+// kiem kieu/khong trang nen CreateTime rac, text chua bidi/
+// dieu khien gia mao, dinh danh chi ky tu an va chuoi dai
+// khong tran (500 dong x MB render) deu qua. Tran rong rai:
+// ma/ung dung 256, ten/tieu de 2000, mo ta/noi dung 20000.
+const NOTICE_CENTER_MAX_ID_LENGTH = 256;
+const NOTICE_CENTER_MAX_NAME_LENGTH = 2000;
+const NOTICE_CENTER_MAX_CONTENT_LENGTH = 20000;
+// Dieu khien C0/C1 + bidi/format gia mao + tag-char; noi dung
+// dai duoc giu tab/xuong dong. ZWJ/ZWNJ/variation selector
+// trong text that (emoji) khong bi chan o day.
+const DANGEROUS_DISPLAY_CHARS =
+  // eslint-disable-next-line no-control-regex
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{e0000}-\u{e007f}]/u;
+const INVISIBLE_ONLY_CHARS =
+  // eslint-disable-next-line no-misleading-character-class -- co y kiem combining/format an
+  /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
+
+const optDisplayStr = (v: unknown, maxLength: number): boolean =>
+  v === undefined ||
+  v === null ||
+  (typeof v === 'string' &&
+    v.length <= maxLength &&
+    !DANGEROUS_DISPLAY_CHARS.test(v));
+const reqDisplayStr = (
+  v: unknown,
+  maxLength: number,
+  strictIdentity = false,
+): boolean =>
+  typeof v === 'string' &&
+  v.trim().length > 0 &&
+  v.length <= maxLength &&
+  !DANGEROUS_DISPLAY_CHARS.test(v) &&
+  // Dinh danh/ten chi gom ky tu an (ZWSP...) la gia — phai
+  // con phan hien thi that sau khi go ky tu an. Ma dinh danh
+  // (GroupTag/SendFrom) chua bat ky ky tu an nao cung la gia
+  // mao ("000\u200b000" trong nhu ma that).
+  (strictIdentity
+    ? v.replace(INVISIBLE_ONLY_CHARS, '') === v
+    : v.replace(INVISIBLE_ONLY_CHARS, '').trim().length > 0);
+
+// dot-2686: CreateTime client doi chieu reqDateTime server
+// (dot-2514): format DateTime JSON, ngay-gio ton tai that,
+// offset mui gio hop le (toi da +-14:00).
+const isNoticeDateTime = (v: unknown): boolean => {
+  if (typeof v !== 'string') return false;
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(\.\d{1,7})?(Z|[+-](\d{2}):?(\d{2}))?$/.exec(
+      v.trim(),
+    );
+  if (!m) return false;
+  const [, y, mo, d, h, mi, sec] = m.map(Number);
+  if (y < 1 || h > 23 || mi > 59 || sec > 59) return false;
+  if (m[8] && m[8] !== 'Z') {
+    const offH = Number(m[9]);
+    const offM = Number(m[10]);
+    if (offM > 59 || offH > 14 || (offH === 14 && offM > 0)) return false;
+  }
+  const date = new Date(Date.UTC(2000, mo - 1, d));
+  date.setUTCFullYear(y);
+  return (
+    date.getUTCFullYear() === y &&
+    date.getUTCMonth() === mo - 1 &&
+    date.getUTCDate() === d
+  );
+};
 
 export function noticeCenterState(json: unknown): NoticeCenterState | null {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
@@ -69,8 +132,19 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   for (const g of obj.groups) {
     if (!g || typeof g !== 'object' || Array.isArray(g)) return null;
     const row = g as Record<string, unknown>;
-    if (!reqDisplayStr(row.GroupTag) || !reqDisplayStr(row.GroupName)) return null;
-    if (![row.GroupDesc, row.DefaultTitle, row.AppId].every(optDisplayStr)) return null;
+    if (
+      !reqDisplayStr(row.GroupTag, NOTICE_CENTER_MAX_ID_LENGTH, true) ||
+      !reqDisplayStr(row.GroupName, NOTICE_CENTER_MAX_NAME_LENGTH)
+    ) {
+      return null;
+    }
+    if (
+      !optDisplayStr(row.GroupDesc, NOTICE_CENTER_MAX_CONTENT_LENGTH) ||
+      !optDisplayStr(row.DefaultTitle, NOTICE_CENTER_MAX_NAME_LENGTH) ||
+      !optDisplayStr(row.AppId, NOTICE_CENTER_MAX_ID_LENGTH)
+    ) {
+      return null;
+    }
   }
   for (const n of obj.inbox) {
     if (!n || typeof n !== 'object' || Array.isArray(n)) return null;
@@ -79,14 +153,20 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
     // (reqStr dot-2221) — thieu/trang tung qua thanh dong hop
     // tin khong nguoi gui/thoi gian gia.
     if (
-      !reqDisplayStr(row.GroupTag) ||
-      !reqDisplayStr(row.GroupName) ||
-      !reqDisplayStr(row.SendFrom) ||
-      !reqDisplayStr(row.CreateTime)
+      !reqDisplayStr(row.GroupTag, NOTICE_CENTER_MAX_ID_LENGTH, true) ||
+      !reqDisplayStr(row.GroupName, NOTICE_CENTER_MAX_NAME_LENGTH) ||
+      !reqDisplayStr(row.SendFrom, NOTICE_CENTER_MAX_ID_LENGTH, true) ||
+      !isNoticeDateTime(row.CreateTime)
     ) {
       return null;
     }
-    if (![row.Title, row.Content, row.SendFromName].every(optDisplayStr)) return null;
+    if (
+      !optDisplayStr(row.Title, NOTICE_CENTER_MAX_NAME_LENGTH) ||
+      !optDisplayStr(row.Content, NOTICE_CENTER_MAX_CONTENT_LENGTH) ||
+      !optDisplayStr(row.SendFromName, NOTICE_CENTER_MAX_NAME_LENGTH)
+    ) {
+      return null;
+    }
   }
   // dot-2514: groupAppIds phai dung summarizeNotice o BFF
   // (AppId trim, bo trang, dedupe giu thu tu xuat hien cua

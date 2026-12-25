@@ -62,7 +62,12 @@ const optStr = z
 // (reqDateTime dưới đây, residual ghi ở vòng này).
 const reqStr = z
   .string()
-  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng');
+  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng')
+  // dot-2686: dinh danh/ten bat buoc chua ky tu an/bidi/dieu
+  // khien ("ZK\u200bNotice01", ten chi ZWSP, orgid chua
+  // U+202E) tung qua schema render gia mao o NoticeCenter —
+  // cung dinh nghia "an" voi duong gui/nhan realtime.
+  .refine((v) => !hasInvisibleNoticeChars(v), 'chuỗi bắt buộc chứa ký tự ẩn');
 const reqInt = z.number().int().min(-2147483648).max(2147483647);
 // dot-2514 (review72 A081): CreateTime là DateTime [Required]
 // (IEntity/group + SQL b.CreateTime ở hộp tin); probe thật
@@ -73,13 +78,25 @@ const reqInt = z.number().int().min(-2147483648).max(2147483647);
 // tùy chọn) và ngày-giờ phải tồn tại thật; lệch -> 502 tường
 // minh ở BFF thay vì thời gian giả.
 const reqDateTime = z.string().refine((v) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(\.\d{1,7})?(Z|[+-]\d{2}:?\d{2})?$/.exec(
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(\.\d{1,7})?(Z|[+-](\d{2}):?(\d{2}))?$/.exec(
     v.trim(),
   );
   if (!m) return false;
   const [, y, mo, d, h, mi, s] = m.map(Number);
   if (h > 23 || mi > 59 || s > 59) return false;
-  const date = new Date(Date.UTC(y, mo - 1, d));
+  // dot-2686: offset phai la mui gio that (toi da +-14:00 nhu
+  // DateTimeOffset .NET) — +99:99 tung qua thanh thoi gian gia.
+  if (m[8] && m[8] !== 'Z') {
+    const offH = Number(m[9]);
+    const offM = Number(m[10]);
+    if (offM > 59 || offH > 14 || (offH === 14 && offM > 0)) return false;
+  }
+  // dot-2686: Date.UTC map nam 0-99 thanh 1900-1999 nen
+  // 0001-01-01 (DateTime min .NET) bi loai oan; nam 0000
+  // khong ton tai trong DateTime .NET.
+  if (y < 1) return false;
+  const date = new Date(Date.UTC(2000, mo - 1, d));
+  date.setUTCFullYear(y);
   return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
 }, 'CreateTime phải là ngày giờ hợp lệ');
 // dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET

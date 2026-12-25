@@ -54,6 +54,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const operator = resolution.operator;
+  // dot-2686: chi nhan application/json (form luon gui) —
+  // body JSON kem content-type text/plain la simple request
+  // cross-site khong preflight, khong phai duong chinh thuc.
+  const contentType = (req.headers.get('content-type') ?? '')
+    .split(';', 1)[0]
+    .trim()
+    .toLowerCase();
+  if (contentType !== 'application/json') {
+    return applySessionCookie(req, resolution, NextResponse.json(
+      { ok: false, error: 'Dữ liệu gửi thông báo phải là JSON' },
+      { status: 415 },
+    ));
+  }
   // dot-2681: tran body truoc khi doc/parse (content-length
   // vuot tran -> 413 khong doc; con lai parseNoticeSendJsonText
   // chan theo do dai text + JSON hong -> 400 nhu cu).
