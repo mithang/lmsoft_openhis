@@ -168,6 +168,7 @@ import { validateReportManagementWrite } from './report-management-submit';
 import { validateConsultWrite } from './consult-submit';
 import { validateAuthOrganizeWrite } from './auth-organize-submit';
 import { validateDeleteFormWrite } from './delete-form-submit';
+import { validateDeptUserWrite } from './department-user-submit';
 import { validateSysChargeItemAuditWrite } from './sys-charge-item-audit-submit';
 import { validateSysGlobalConfigAuditWrite } from './sys-global-config-audit-submit';
 
@@ -2136,6 +2137,30 @@ async function dispatch(
       action === 'ProductCrkfs_DeleteForm'
     ) {
       const invalid = validateDeleteFormWrite(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2604 (review102 slice2): 3 action ghi cuối chưa
+    // validator — Department_UpdateYbUpload (vắng uploadYB API
+    // ?? 0 hạ cờ BHYT lặng, cờ ngoài 0/1 lưu nguyên) + User
+    // khóa/mở (P chọn lặng alias lệch, entity/audit/identity
+    // thừa lọt tới API). Ép đích ghi duy nhất + uploadYB 0/1
+    // tường minh + allowlist fail-closed (lib
+    // department-user-submit; nối dispatch là thật cần, không
+    // nối thì validator không caller; union khi merge: 1 import
+    // sau delete-form-submit + khối if này ngay sau khối
+    // DeleteForm, trước normalizePageParams).
+    if (
+      action === 'Department_UpdateYbUpload' ||
+      action === 'User_DisabledAccount' ||
+      action === 'User_EnabledAccount'
+    ) {
+      const invalid = validateDeptUserWrite(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
