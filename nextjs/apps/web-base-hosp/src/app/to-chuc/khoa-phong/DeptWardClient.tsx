@@ -19,7 +19,7 @@ import {
  * UpdateDeptWard {keyValue, wardList csv} qua BFF /api/base; bỏ chọn hết
  * = xóa hết liên kết như gốc (có hỏi xác nhận). Chưa nạp thành công /
  * nạp lỗi / danh sách khu rỗng (gốc trả [] cả khi khoa sai lẫn khi tổ
- * chức chưa có khu) thì khóa nút lưu, không lưu mù từ trạng thái thiếu.
+ * chức chưa có khu) thì chặn lưu (dot-2623: bấm lưu hiện lỗi), không lưu mù từ trạng thái thiếu.
  */
 
 const browserFetch: DeptWardFetch = (input, init) => fetch(input, init);
@@ -44,6 +44,17 @@ export function DeptWardClient() {
   const [message, setMessage] = useState('');
   const [saveError, setSaveError] = useState('');
   const requestRef = useRef(0);
+  // dot-2623 (review108 X-21): nút lưu không khóa vì chưa chọn khoa
+  // nữa (GOV.UK/NHS) — bấm lưu thì lỗi inline cạnh select +
+  // aria-invalid/describedby + focus select; fail-closed khu bệnh
+  // chưa tải thành công/danh sách rỗng vẫn chặn POST như cũ.
+  const [deptFieldError, setDeptFieldError] = useState(false);
+
+  function failDept(message: string) {
+    setSaveError(message);
+    setDeptFieldError(true);
+    requestAnimationFrame(() => document.getElementById('dept-ward-dept')?.focus());
+  }
 
   const loadDepts = useCallback(async () => {
     setDeptError('');
@@ -78,6 +89,7 @@ export function DeptWardClient() {
 
   const onDeptChange = (id: string) => {
     setDeptId(id);
+    setDeptFieldError(false);
     if (!id) {
       requestRef.current += 1;
       setWard({ kind: 'idle' });
@@ -101,7 +113,18 @@ export function DeptWardClient() {
     ward.kind === 'loaded' && ward.options.length > 0 && deptId !== '' && !saving;
 
   const onSave = async () => {
-    if (ward.kind !== 'loaded' || !canSave) return;
+    if (saving || depts === null) return;
+    if (!deptId) {
+      failDept('Vui lòng chọn khoa / phòng trước khi lưu liên kết khu bệnh.');
+      return;
+    }
+    setDeptFieldError(false);
+    if (ward.kind !== 'loaded' || !canSave) {
+      setSaveError(
+        'Chưa thể lưu: khu bệnh của khoa chưa tải thành công hoặc danh sách khu bệnh rỗng.',
+      );
+      return;
+    }
     if (
       needsClearConfirm(ward.initial, selected, ward.options) &&
       !window.confirm(
@@ -160,6 +183,10 @@ export function DeptWardClient() {
         <select
           id="dept-ward-dept"
           data-testid="dept-ward-dept"
+          required
+          aria-required="true"
+          aria-invalid={deptFieldError}
+          aria-describedby={deptFieldError ? 'dept-ward-dept-error' : undefined}
           value={deptId}
           disabled={depts === null || saving}
           onChange={(e) => onDeptChange(e.target.value)}
@@ -172,6 +199,11 @@ export function DeptWardClient() {
             </option>
           ))}
         </select>
+        {deptFieldError ? (
+          <span id="dept-ward-dept-error" className="text-sm text-red-700">
+            Vui lòng chọn khoa / phòng trước khi lưu liên kết khu bệnh.
+          </span>
+        ) : null}
         {depts === null && !deptError ? (
           <span role="status" className="text-sm text-slate-600">Đang tải danh sách khoa…</span>
         ) : null}
@@ -257,15 +289,15 @@ export function DeptWardClient() {
         <button
           type="button"
           data-testid="dept-ward-save"
-          disabled={!canSave}
+          disabled={saving || depts === null}
           onClick={() => void onSave()}
           className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
         >
           {saving ? 'Đang lưu…' : 'Lưu liên kết khu bệnh'}
         </button>
-        <span aria-live="polite" className="text-sm">
-          {message ? <span className="text-green-700">{message}</span> : null}
-          {saveError ? <span className="text-red-700">{saveError}</span> : null}
+        <span className="text-sm">
+          {message ? <span role="status" className="text-green-700">{message}</span> : null}
+          {saveError ? <span role="alert" className="text-red-700">{saveError}</span> : null}
         </span>
       </div>
     </section>

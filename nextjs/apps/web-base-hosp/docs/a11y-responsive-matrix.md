@@ -258,6 +258,22 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (ReportClient/ProjectMxClient/DeptWardClient…), Shell aside
   region (parent), live desktop/mobile + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2623 (review108 slice3, residual form riêng tiếp
+  theo sau dot-2620, phạm vi disjoint slice1/slice2): NoticeSendForm
+  (component dùng chung), PermissionTreeClient, DeptWardClient trước
+  khóa nút gửi/lưu khi ô bắt buộc trống/chưa chọn nên không bấm được
+  để biết thiếu gì — nay nút chỉ khóa khi đang gửi/đang tải danh sách
+  chọn, bấm khi thiếu thì lỗi inline cạnh ô/select +
+  `aria-invalid`/`aria-describedby` (hint/đếm ký tự + lỗi) + focus ô
+  sai đầu tiên + xóa lỗi khi sửa, select vai trò/khoa thêm
+  `required`/`aria-required`; validate chặn trước POST, fail-closed
+  cây quyền/khu bệnh chưa tải thành công vẫn không lưu (mẫu
+  GOV.UK/NHS, WCAG 3.3.1/3.3.2). Khóa
+  `tests/unit/dot2623-basehosp-review108-a11y-custom-form-error-lock.test.ts`
+  (FAIL-on-base 5/5). Residual còn: form riêng khác
+  (ReportClient/ProjectMxClient…), Shell aside region (parent), live
+  desktop/mobile + screen-reader thật thuộc web-checker — X-21 giữ
+  PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

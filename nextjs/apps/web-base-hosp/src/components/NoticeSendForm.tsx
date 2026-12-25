@@ -21,9 +21,33 @@ export function NoticeSendForm() {
   // POST thứ hai (thông báo đẩy trùng tới người nhận).
   const busyRef = useRef(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  // dot-2623 (review108 X-21): nút gửi không khóa vì ô trống nữa
+  // (GOV.UK/NHS) — bấm gửi khi thiếu thì lỗi inline cạnh ô +
+  // aria-invalid/describedby + focus ô sai đầu tiên, banner giữ
+  // nguyên, validate chặn trước POST nên không gửi thiếu dữ liệu.
+  const [fieldError, setFieldError] = useState<{ id: string; message: string } | null>(null);
+
+  function failField(id: string, message: string) {
+    setResult({ ok: false, text: message });
+    setFieldError({ id, message });
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
+
+  function clearFieldError(id: string) {
+    setFieldError((prev) => (prev?.id === id ? null : prev));
+  }
 
   async function submit() {
     if (busyRef.current) return;
+    if (!user.trim()) {
+      failField('notice-recipients', 'Vui lòng nhập mã người nhận.');
+      return;
+    }
+    if (!message.trim()) {
+      failField('notice-message', 'Vui lòng nhập nội dung thông báo.');
+      return;
+    }
+    setFieldError(null);
     busyRef.current = true;
     setBusy(true);
     setResult(null);
@@ -76,43 +100,63 @@ export function NoticeSendForm() {
         Thông báo đẩy tới phiên đang kết nối của người nhận, không lưu hộp tin.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="text-sm text-slate-700">
+        <label htmlFor="notice-recipients" className="text-sm text-slate-700">
           Người nhận (mã)
           <input
+            id="notice-recipients"
             required
             aria-required="true"
+            aria-invalid={fieldError?.id === 'notice-recipients'}
             value={user}
-            onChange={(e) => setUser(e.target.value)}
+            onChange={(e) => {
+              setUser(e.target.value);
+              clearFieldError('notice-recipients');
+            }}
             placeholder="Mã người dùng nhận"
-            aria-describedby="notice-recipients-hint"
+            aria-describedby={`notice-recipients-hint${fieldError?.id === 'notice-recipients' ? ' notice-recipients-error' : ''}`}
             className="mt-1 min-h-[44px] w-full rounded border border-slate-300 px-2 py-1.5"
           />
           {/* dot-2596: hint ghi rõ dedupe (disclosure r96) + input 44px touch target. */}
           <span id="notice-recipients-hint" className="mt-1 block text-xs text-slate-500">
             Nhiều mã phân tách bằng dấu phẩy, tối đa 500 mã; mã trùng được gộp thành một.
           </span>
+          {fieldError?.id === 'notice-recipients' ? (
+            <span id="notice-recipients-error" className="mt-1 block text-sm text-red-700">
+              {fieldError.message}
+            </span>
+          ) : null}
         </label>
-        <label className="text-sm text-slate-700">
+        <label htmlFor="notice-message" className="text-sm text-slate-700">
           Nội dung thông báo
           <textarea
+            id="notice-message"
             required
             aria-required="true"
+            aria-invalid={fieldError?.id === 'notice-message'}
             rows={5}
             maxLength={8000}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              clearFieldError('notice-message');
+            }}
             placeholder="Nội dung thông báo"
-            aria-describedby="notice-message-count"
+            aria-describedby={`notice-message-count${fieldError?.id === 'notice-message' ? ' notice-message-error' : ''}`}
             className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5"
           />
           <span id="notice-message-count" className="mt-1 block text-xs text-slate-500">
             {message.length}/8000 ký tự
           </span>
+          {fieldError?.id === 'notice-message' ? (
+            <span id="notice-message-error" className="mt-1 block text-sm text-red-700">
+              {fieldError.message}
+            </span>
+          ) : null}
         </label>
       </div>
       <button
         type="button"
-        disabled={busy || !user.trim() || !message.trim()}
+        disabled={busy}
         onClick={submit}
         className="mt-3 min-h-[44px] rounded bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
       >
