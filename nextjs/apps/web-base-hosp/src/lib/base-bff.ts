@@ -180,6 +180,7 @@ import { validateProductCrkfsAuditWrite } from './product-crkfs-audit-submit';
 import { validateCatalogSubmitStrict } from './catalog-submit-strict';
 import { validateCoreSubmitStrict } from './core-submit-strict';
 import { validateRelationDeleteExportStrict } from './relation-delete-export-strict';
+import { validateRelationProjectStrict } from './relation-project-strict';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -632,6 +633,35 @@ async function dispatch(
             NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
           ),
           colsMissing,
+        );
+      }
+    }
+    // dot-2634 review112 slice2 (X-22/X-23): strict allowlist
+    // 10 action quan hệ/dự án/mật khẩu cá nhân (lib
+    // relation-project-strict) chạy TRƯỚC validator tầng một
+    // từng họ phía dưới, cắt audit/identity/top-level/entity
+    // lạ; PersonalPassword chỉ giữ {newpwd} của chính mình,
+    // không mở đặt lại mật khẩu người khác (A346/X-26 chờ
+    // user chốt); union khi merge: 1 import sau import core
+    // dot-2630 + khối if này ngay sau khối core.
+    if (
+      action === 'Role_SubmitRoleUser' ||
+      action === 'User_SubmitPersonalPassword' ||
+      action === 'User_UpdateUserRole' ||
+      action === 'User_SubmitUserStaff' ||
+      action === 'User_SubmitUserYfbm' ||
+      action === 'Project_InsertProjectMx' ||
+      action === 'Project_UpdateProjectMx' ||
+      action === 'Project_DeleteMl' ||
+      action === 'Project_InsertMl' ||
+      action === 'Project_UpdateMl'
+    ) {
+      const invalid = validateRelationProjectStrict(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
         );
       }
     }
