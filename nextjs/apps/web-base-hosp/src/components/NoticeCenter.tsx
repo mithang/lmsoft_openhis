@@ -66,7 +66,7 @@ export function NoticeCenter() {
     <div className="mt-4">
       <p className="text-xs text-slate-500">
         Nguồn: thông báo từ hệ thống gốc · chỉ đọc
-        {res ? ` · ${groups.length} nhóm · hộp tin ${res.inboxCount}` : ''}
+        <span aria-live="polite">{res ? ` · ${groups.length} nhóm · hộp tin ${res.inboxCount}` : ''}</span>
       </p>
 
       {loading ? (

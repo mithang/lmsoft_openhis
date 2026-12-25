@@ -193,7 +193,7 @@ export function WardBedClient() {
             </option>
           ))}
         </select>
-        <span className="text-sm text-slate-600">
+        <span className="text-sm text-slate-600" aria-live="polite">
           {/* dot-1932: dem khu da dedupe/bo ma trang nhu widget. */}
           {areaCounts.length} khu bệnh · {patients.length} bệnh nhân nội trú có giường
         </span>
@@ -413,7 +413,7 @@ export function WardBedClient() {
       {/* Quan hệ khoa–khu */}
       <h2 className="mt-8 text-lg font-semibold text-slate-900">Khu theo khoa</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Quan hệ khoa — khu bệnh ({relationRows.length} dòng, BaseAPI{' '}
+        Quan hệ khoa — khu bệnh <span aria-live="polite">({relationRows.length} dòng)</span>, BaseAPI{' '}
         API gốc). API gốc chỉ nhận mã tổ chức nên bảng liệt kê toàn bộ quan hệ của
         tổ chức hiện tại — không lọc được theo khoa (lệch của nhà cung cấp gốc đã xác nhận từ mã nguồn).
       </p>

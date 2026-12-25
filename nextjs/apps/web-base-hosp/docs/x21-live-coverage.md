@@ -45,6 +45,19 @@ sửa tĩnh, **không** phải lượt kiểm live: registry dưới vẫn
 0/136 đã ghi nhận theo route, X-21 giữ PARTIAL tới khi
 web-checker phủ 136/136 + Shell aside (parent) + screen-reader.
 
+## Cập nhật dot-2649 (review117 slice2, tĩnh — không tính lượt live)
+
+13 `<form>` ngoài Shell nay đều có tên landmark (11 form tìm kiếm
+`role="search"` + aria-label phân biệt đối tượng; đăng nhập + tạo
+phòng khám thường chỉ aria-label); ItemsDataByType trạng thái rỗng
+ra khỏi `role="tree"` thành `role="status"` + đếm khớp lọc
+aria-live; dòng đếm async NoticeCenter/WardBedClient aria-live
+polite (chi tiết `docs/a11y-responsive-matrix.md`, khóa test
+dot-2649). Đây là sửa tĩnh, **không** phải lượt kiểm live:
+registry dưới vẫn 0/136 đã ghi nhận theo route, X-21 giữ PARTIAL
+tới khi web-checker phủ 136/136 + Shell aside (parent) +
+screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |

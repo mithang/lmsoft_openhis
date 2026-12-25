@@ -79,7 +79,7 @@ export function LoginForm() {
           Đăng nhập để vào quản trị bệnh viện — xác thực qua hệ thống gốc thật.
           Không dùng mã xác minh: mã xác minh đang tắt ở hệ thống (xem ghi chú dưới).
         </p>
-        <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+        <form noValidate aria-label="Đăng nhập" onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
           {error ? (
             <AppAlert tone="danger" title="Đăng nhập thất bại">
               {error}
