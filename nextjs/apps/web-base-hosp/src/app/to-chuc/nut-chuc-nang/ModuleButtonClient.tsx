@@ -327,7 +327,15 @@ export function ModuleButtonClient({
             disabled={busy || modules === null}
             onChange={(e) => onModuleChange(e.target.value)}
           >
-            <option value="">Vui lòng chọn một bản ghi</option>
+            {/* dot-2663 X-36: prompt chọn chỉ khi có menu để chọn;
+                null = chưa xác định (đầu/lỗi), rỗng thật khác prompt. */}
+            <option value="">
+              {modules === null
+                ? 'Chưa xác định được danh sách menu có rỗng hay không.'
+                : modules.length === 0
+                  ? 'Chưa có menu nào.'
+                  : 'Vui lòng chọn một bản ghi'}
+            </option>
             {(modules ?? []).map((m) => (
               <option key={m.id} value={m.id}>
                 {`${'  '.repeat(moduleDepth(modules ?? [], m))}${m.name}`}

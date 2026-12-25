@@ -535,3 +535,29 @@ chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
 count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
 mới cần web-checker xác nhận live sau merge + rebuild (write-free);
 worker không login/DB ghi và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2663 (review122, X-36 prompt chọn giả họ select còn lại)
+
+Audit tại base V2.2 `7c556ba37` (Planning → Review → Development →
+Testing → Review; nghiên cứu DataTables/jqGrid + mẫu null=chưa
+biết dot-2644/2657/2660; senior tự approve, ghi tại đây và trong
+lock test): grep toàn portal, họ select "Vui lòng chọn một bản
+ghi" còn lại ngoài dot-2660 gồm DeptWardClient,
+UserRelationsClient, StaffRelationsClient, ModuleButtonClient —
+danh sách null (chưa tải/lỗi tải) và rỗng thật đều hiện prompt
+chọn với select trống; User/StaffRelations còn `records` khởi tạo
+0 và prompt đáy hiện cả khi lỗi/rỗng, StaffRelations lỗi tải cơ
+sở đặt `orgList=[]` lẫn nhãn rỗng thật. Nay prompt/nhãn đáy phân
+biệt 3 trạng thái chưa xác định/rỗng thật/có dữ liệu (prompt gốc
+giữ nguyên văn), `records` là `number | null` xóa về null khi lỗi
+tải, nhãn cơ sở lỗi phân biệt rỗng thật. Họ đã đúng khóa giữ:
+dot-2660, UserSelectorDialog/Tree, NoticeCenter, select-preview
+rows=null. Khóa bởi
+`tests/unit/dot2663-basehosp-review122-x36-labels.test.ts`
+(FAIL-on-base 2/3 trước sửa; test audit họ đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — chưa đối
+chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
+count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
+mới cần web-checker xác nhận live sau merge + rebuild (write-free);
+worker không login/DB ghi và không tự promote, nhóm 3/4 chờ user ký.

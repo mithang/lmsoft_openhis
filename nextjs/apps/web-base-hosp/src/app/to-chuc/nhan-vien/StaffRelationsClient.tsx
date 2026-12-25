@@ -233,7 +233,8 @@ function RelationSection({
 
 export function StaffRelationsClient() {
   const [staffList, setStaffList] = useState<StaffOption[] | null>(null);
-  const [records, setRecords] = useState(0);
+  // dot-2663 X-36: null = chưa xác định tổng (đầu/lỗi), khác 0 thật.
+  const [records, setRecords] = useState<number | null>(null);
   const [listError, setListError] = useState('');
   // dot-2651 X-36: đang tìm lọc mới thì ẩn nhãn đếm của lọc cũ
   // (giữ list cũ để không mất lựa chọn/panel quan hệ).
@@ -260,6 +261,7 @@ export function StaffRelationsClient() {
     } catch (e) {
       if (requestRef.current !== token) return;
       setStaffList(null);
+      setRecords(null); // dot-2663: lỗi tải không giữ tổng của lọc trước
       setListError(errText(e));
     } finally {
       if (requestRef.current === token) setListLoading(false);
@@ -329,6 +331,9 @@ export function StaffRelationsClient() {
           >
             {orgList === null ? (
               <option value="">Đang tải danh sách cơ sở…</option>
+            ) : orgList.length === 0 && orgError ? (
+              // dot-2663 X-36: lỗi tải cơ sở khác rỗng thật đã xác nhận.
+              <option value="">Chưa xác định được danh sách cơ sở — đang theo cơ sở của phiên đăng nhập</option>
             ) : orgList.length === 0 ? (
               <option value="">Cơ sở của phiên đăng nhập</option>
             ) : (
@@ -380,7 +385,15 @@ export function StaffRelationsClient() {
             onChange={(e) => setStaffId(e.target.value)}
             className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
           >
-            <option value="">Vui lòng chọn một bản ghi</option>
+            {/* dot-2663 X-36: prompt chọn chỉ khi có nhân viên để
+                chọn; null = chưa xác định, rỗng thật khác prompt. */}
+            <option value="">
+              {staffList === null
+                ? 'Chưa xác định được danh sách nhân viên có rỗng hay không.'
+                : staffList.length === 0
+                  ? 'Chưa có nhân viên nào.'
+                  : 'Vui lòng chọn một bản ghi'}
+            </option>
             {(staffList ?? []).map((s) => (
               <option key={s.id} value={s.id}>
                 {s.gh ? `${s.gh} — ` : ''}
@@ -395,7 +408,7 @@ export function StaffRelationsClient() {
         ) : null}
       </div>
 
-      {!listLoading && staffList !== null && records > staffList.length ? (
+      {!listLoading && staffList !== null && records !== null && records > staffList.length ? (
         <p className="mt-2 text-sm text-amber-800" aria-live="polite">
           Danh sách hiện {staffList.length}/{records} nhân viên — dùng ô tìm kiếm để
           thu hẹp.
@@ -443,8 +456,11 @@ export function StaffRelationsClient() {
         </>
       ) : (
         <p className="mt-4 text-sm text-slate-600">
-          Vui lòng chọn một bản ghi nhân viên để xem vị trí, khu bệnh và phòng khám
-          liên kết.
+          {staffList === null
+            ? 'Chưa xác định được danh sách nhân viên có rỗng hay không.'
+            : staffList.length === 0
+              ? 'Chưa có nhân viên nào.'
+              : 'Vui lòng chọn một bản ghi nhân viên để xem vị trí, khu bệnh và phòng khám liên kết.'}
         </p>
       )}
     </section>

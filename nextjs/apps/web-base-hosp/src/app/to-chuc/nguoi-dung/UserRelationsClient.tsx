@@ -256,7 +256,8 @@ function RelationSection({
 
 export function UserRelationsClient() {
   const [userList, setUserList] = useState<UserOption[] | null>(null);
-  const [records, setRecords] = useState(0);
+  // dot-2663 X-36: null = chưa xác định tổng (đầu/lỗi), khác 0 thật.
+  const [records, setRecords] = useState<number | null>(null);
   const [listError, setListError] = useState('');
   // dot-2651 X-36: đang tìm lọc mới thì ẩn nhãn đếm của lọc cũ
   // (giữ list cũ để không mất lựa chọn/panel quan hệ).
@@ -278,6 +279,7 @@ export function UserRelationsClient() {
     } catch (e) {
       if (requestRef.current !== token) return;
       setUserList(null);
+      setRecords(null); // dot-2663: lỗi tải không giữ tổng của lọc trước
       setListError(errText(e));
     } finally {
       if (requestRef.current === token) setListLoading(false);
@@ -344,7 +346,15 @@ export function UserRelationsClient() {
             onChange={(e) => setUserId(e.target.value)}
             className="mt-1 block w-full max-w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
           >
-            <option value="">Vui lòng chọn một bản ghi</option>
+            {/* dot-2663 X-36: prompt chọn chỉ khi có người dùng để
+                chọn; null = chưa xác định, rỗng thật khác prompt. */}
+            <option value="">
+              {userList === null
+                ? 'Chưa xác định được danh sách người dùng có rỗng hay không.'
+                : userList.length === 0
+                  ? 'Chưa có người dùng nào.'
+                  : 'Vui lòng chọn một bản ghi'}
+            </option>
             {(userList ?? []).map((u) => (
               <option key={u.id} value={u.id}>
                 {u.account ? `${u.account} — ` : ''}
@@ -359,7 +369,7 @@ export function UserRelationsClient() {
         ) : null}
       </div>
 
-      {!listLoading && userList !== null && records > userList.length ? (
+      {!listLoading && userList !== null && records !== null && records > userList.length ? (
         <p className="mt-2 text-sm text-amber-800" aria-live="polite">
           Danh sách hiện {userList.length}/{records} người dùng — dùng ô tìm kiếm để
           thu hẹp.
@@ -393,8 +403,11 @@ export function UserRelationsClient() {
         </>
       ) : (
         <p className="mt-4 text-sm text-slate-600">
-          Vui lòng chọn một bản ghi người dùng để xem nhân viên, nhà thuốc và vai
-          trò liên kết.
+          {userList === null
+            ? 'Chưa xác định được danh sách người dùng có rỗng hay không.'
+            : userList.length === 0
+              ? 'Chưa có người dùng nào.'
+              : 'Vui lòng chọn một bản ghi người dùng để xem nhân viên, nhà thuốc và vai trò liên kết.'}
         </p>
       )}
     </section>
