@@ -594,12 +594,8 @@ export function AntibioticTypeClient() {
                   type="button"
                   id="antibiotic-create-1-btn"
                   aria-label="Thêm mới nhóm lớn cấp 1"
-                  aria-expanded={form !== null && !form.keyValue && form.level === '1'}
-                  aria-controls={
-                    form !== null && !form.keyValue && form.level === '1'
-                      ? 'antibiotic-form-panel'
-                      : undefined
-                  }
+                  aria-expanded={false}
+                  aria-controls={undefined}
                   onClick={() => openCreate('1', 'antibiotic-create-1-btn')}
                   className={btnPrimary}
                 >
@@ -609,12 +605,8 @@ export function AntibioticTypeClient() {
                   type="button"
                   id="antibiotic-edit-1-btn"
                   aria-label="Sửa nhóm lớn cấp 1"
-                  aria-expanded={form !== null && !!form.keyValue && form.level === '1'}
-                  aria-controls={
-                    form !== null && !!form.keyValue && form.level === '1'
-                      ? 'antibiotic-form-panel'
-                      : undefined
-                  }
+                  aria-expanded={false}
+                  aria-controls={undefined}
                   onClick={() =>
                     selectedGroup
                       ? void openEdit(selectedGroup, 'antibiotic-edit-1-btn')
@@ -673,12 +665,8 @@ export function AntibioticTypeClient() {
                   type="button"
                   id="antibiotic-create-2-btn"
                   aria-label="Thêm mới phân loại cấp 2"
-                  aria-expanded={form !== null && !form.keyValue && form.level === '2'}
-                  aria-controls={
-                    form !== null && !form.keyValue && form.level === '2'
-                      ? 'antibiotic-form-panel'
-                      : undefined
-                  }
+                  aria-expanded={false}
+                  aria-controls={undefined}
                   onClick={() => openCreate('2', 'antibiotic-create-2-btn')}
                   className={btnPrimary}
                 >
@@ -688,12 +676,8 @@ export function AntibioticTypeClient() {
                   type="button"
                   id="antibiotic-edit-2-btn"
                   aria-label="Sửa phân loại cấp 2"
-                  aria-expanded={form !== null && !!form.keyValue && form.level === '2'}
-                  aria-controls={
-                    form !== null && !!form.keyValue && form.level === '2'
-                      ? 'antibiotic-form-panel'
-                      : undefined
-                  }
+                  aria-expanded={false}
+                  aria-controls={undefined}
                   onClick={() =>
                     selectedDetail
                       ? void openEdit(selectedDetail, 'antibiotic-edit-2-btn')
