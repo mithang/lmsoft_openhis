@@ -27,6 +27,9 @@ export const dynamic = 'force-dynamic';
  * - Chỉ liệt kê ứng dụng đang hoạt động (zt=1); endpoint không trả zt.
  * - Domain/Host nguyên văn từ API (nhiều dòng rỗng, hiện —), tên ứng dụng
  *   giữ nguyên văn dữ liệu gốc, không tự dịch.
+ * dot-2618 review107 (X-02): Form gốc Name/Host placeholder="" —
+ * thêm placeholder rỗng nguyên văn thay trùng nhãn mặc định
+ * BaseCrudClient; Index gốc không ô keyword nên hideKeyword giữ.
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -49,7 +52,7 @@ export default async function Page() {
           lưu UpdateAuthOrganizeList; Ủy quyền tất cả/Hủy tất cả kèm
           confirm gốc nằm trong khối này, không còn rowAction CRUD. */}
       <ApplicationOrganizeAuth />
-      <BaseCrudClient config={{ title: "Quản trị ứng dụng hệ thống", hideKeyword: true, description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên', required: true }, { name: 'Host', label: 'Url', required: true, hideInTable: true }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm' }} />
+      <BaseCrudClient config={{ title: "Quản trị ứng dụng hệ thống", hideKeyword: true, description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'Application_GetGridJson', idField: 'Id', fields: [{ name: 'Name', label: 'Tên', required: true, placeholder: '' }, { name: 'Host', label: 'Url', required: true, hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'Application_GetFormJson', submitAction: 'Application_SubmitForm' }} />
     </Shell>
   );
 }

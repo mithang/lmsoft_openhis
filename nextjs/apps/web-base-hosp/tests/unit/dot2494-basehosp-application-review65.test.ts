@@ -224,7 +224,7 @@ describe('dot-2494 nhãn gốc Application Index/Form', () => {
     );
     expect(page).toContain("{ name: 'Name', label: 'Tên'");
     expect(page).toContain(
-      "{ name: 'Host', label: 'Url', required: true, hideInTable: true }",
+      "{ name: 'Host', label: 'Url', required: true, hideInTable: true, placeholder: '' }",
     );
     expect(page).toContain("{ name: 'zt', label: 'Hiệu lực' }");
     expect(page).not.toContain("label: 'Tên ứng dụng'");
