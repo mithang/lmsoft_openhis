@@ -220,3 +220,140 @@ export async function resolveAdminAuthority(operator: OperatorModel): Promise<bo
   if (hasAdminFlag(operator)) return true;
   return (await resolveAuthorityCached(operator)).isAdmin;
 }
+
+/**
+ * dot-2640 (review114 X-07): registry phân loại phân quyền của
+ * đúng 100 action ghi allowlist (BASE_WRITE_ACTIONS), đối chiếu
+ * gốc Web MVC trong docs/authz-matrix.md. Mẫu app tương tự
+ * (OpenMRS/Bahmni): privilege khai tường minh từng endpoint và
+ * backend kiểm server-side, ẩn nút UI không phải bảo mật — ở
+ * đây registry là khai báo tường minh đó; lock test dot2640
+ * bắt registry khớp đúng allowlist nên action ghi mới chưa
+ * phân loại phân quyền sẽ đỏ test thay vì lặng lẽ login-only.
+ * Chỉ root-only + admin-create-branch có gate BFF vì gốc gate
+ * tường minh (ModuleButton IsRoot; User gỡ #btnAdd khi không
+ * root/administrator). Các lớp login-only-* là hành vi gốc
+ * thật (filter chỉ kiểm đăng nhập, [HandlerAuthorize] bị
+ * comment, authorizeButton chết) — nâng chúng lên admin/role
+ * là quyết định tiêu chí nhóm 4 chờ user, không tự bịa ở đây.
+ */
+export type WriteActionAuthzClass =
+  | 'root-only'
+  | 'admin-create-branch'
+  | 'self'
+  | 'export-login'
+  | 'login-only-sensitive-identity'
+  | 'login-only-org-structure'
+  | 'login-only-master-data';
+
+export const WRITE_ACTION_AUTHZ_CLASS: Record<string, WriteActionAuthzClass> = {
+  'Organize_DeleteForm': 'login-only-sensitive-identity',
+  'Organize_SubmitForm': 'login-only-sensitive-identity',
+  'Department_SubmitForm': 'login-only-org-structure',
+  'Department_UpdateDeptWard': 'login-only-org-structure',
+  'Department_UpdateYbUpload': 'login-only-org-structure',
+  'Staff_SubmitForm': 'login-only-org-structure',
+  'Staff_UpdateStaffConsult': 'login-only-org-structure',
+  'Staff_UpdateStaffDuty': 'login-only-org-structure',
+  'Staff_UpdateStaffWard': 'login-only-org-structure',
+  'Staff_OutpatientExport': 'export-login',
+  'Duty_SubmitForm': 'login-only-org-structure',
+  'Role_DeleteForm': 'login-only-sensitive-identity',
+  'Role_SubmitForm': 'login-only-sensitive-identity',
+  'Role_SubmitRoleUser': 'login-only-sensitive-identity',
+  'User_DisabledAccount': 'login-only-sensitive-identity',
+  'User_EnabledAccount': 'login-only-sensitive-identity',
+  'User_SubmitForm': 'admin-create-branch',
+  'User_SubmitPersonalPassword': 'self',
+  'User_UpdateUserRole': 'login-only-sensitive-identity',
+  'User_SubmitUserStaff': 'login-only-sensitive-identity',
+  'User_SubmitUserYfbm': 'login-only-sensitive-identity',
+  'Module_DeleteForm': 'login-only-sensitive-identity',
+  'Module_SubmitForm': 'login-only-sensitive-identity',
+  'ModuleButton_AuthAllOrganize': 'root-only',
+  'ModuleButton_AuthCancelAllOrganize': 'root-only',
+  'ModuleButton_DeleteForm': 'root-only',
+  'ModuleButton_SubmitForm': 'root-only',
+  'ModuleButton_UpdateAuthOrganizeList': 'root-only',
+  'Application_AuthAllOrganize': 'login-only-sensitive-identity',
+  'Application_AuthCancelAllOrganize': 'login-only-sensitive-identity',
+  'Application_SubmitForm': 'login-only-sensitive-identity',
+  'Application_UpdateAuthOrganizeList': 'login-only-sensitive-identity',
+  'Project_InsertProjectMx': 'login-only-master-data',
+  'Project_UpdateProjectMx': 'login-only-master-data',
+  'Project_DeleteMl': 'login-only-master-data',
+  'Project_InsertMl': 'login-only-master-data',
+  'Project_UpdateMl': 'login-only-master-data',
+  'ItemsData_SubmitForm': 'login-only-master-data',
+  'ItemsType_SubmitForm': 'login-only-master-data',
+  'SysGlobalConfig_SubmitForm': 'login-only-sensitive-identity',
+  'Registor_SubmitForm': 'login-only-sensitive-identity',
+  'ReportManagement_ReportDel': 'login-only-master-data',
+  'ReportManagement_ReportDelMain': 'login-only-master-data',
+  'ReportManagement_ReportStopOrON': 'login-only-master-data',
+  'ReportManagement_SubmitForm': 'login-only-master-data',
+  'ReportManagement_SubmitFormMain': 'login-only-master-data',
+  'CommonLibrary_Sync': 'login-only-master-data',
+  'Consult_CreateExpertConsult': 'login-only-master-data',
+  'Consult_CreateNormalConsult': 'login-only-master-data',
+  'SysNation_SubmitForm': 'login-only-master-data',
+  'SysNationality_SubmitForm': 'login-only-master-data',
+  'SysDiagnosis_SubmitForm': 'login-only-master-data',
+  'SysDiagnosis_SurSubmitForm': 'login-only-master-data',
+  'SysTCMSyndrome_SubmitForm': 'login-only-master-data',
+  'SysMedicineUsage_DeleteForm': 'login-only-master-data',
+  'SysMedicineUsage_SubmitForm': 'login-only-master-data',
+  'SysMedicineFormulation_SubmitForm': 'login-only-master-data',
+  'SysMedicineFormulation_SubmitUsage': 'login-only-master-data',
+  'SysMedicineUnit_SubmitForm': 'login-only-master-data',
+  'SysMedicineClassification_SubmitForm': 'login-only-master-data',
+  'SysMedicineStorageIOMode_DeleteForm': 'login-only-master-data',
+  'SysMedicineStorageIOMode_SubmitForm': 'login-only-master-data',
+  'SysMedicine_SubmitEmpowermentPharmacyDepartment': 'login-only-master-data',
+  'SysMedicine_SubmitKssForm': 'login-only-master-data',
+  'SysMedicine_SubmitForm': 'login-only-master-data',
+  'MedicineSupplier_SubmitForm': 'login-only-master-data',
+  'PharmacyDepartment_OpenMedicineSubmitForm': 'login-only-master-data',
+  'PharmacyDepartment_SubmitForm': 'login-only-master-data',
+  'PharmacyWindow_SubmitForm': 'login-only-master-data',
+  'AntibioticType_DeleteData': 'login-only-master-data',
+  'AntibioticType_SubmitForm_AntibioticType': 'login-only-master-data',
+  'ChargeCategory_SubmitForm': 'login-only-master-data',
+  'ChargeCategory_UpdateZt': 'login-only-master-data',
+  'SysChargeClassification_SubmitForm': 'login-only-master-data',
+  'SysChargeItem_SubmitForm': 'login-only-master-data',
+  'SysChargeItem_UpdateZt': 'login-only-master-data',
+  'SysChargeItem_SaveYbblValue': 'login-only-master-data',
+  'SysChargeCategoryTypeRelation_SubmitForm': 'login-only-master-data',
+  'SysMedicalOrderFrequency_DeleteForm': 'login-only-master-data',
+  'SysMedicalOrderFrequency_SubmitForm': 'login-only-master-data',
+  'SysAgriInsuranceChargeCategory_SubmitForm': 'login-only-master-data',
+  'SysMedicalRecordChargeCategory_SubmitForm': 'login-only-master-data',
+  'SysMedicineAuthority_SubmitForm': 'login-only-sensitive-identity',
+  'SysMedicineAuthorityRelation_UpdateAuthority': 'login-only-sensitive-identity',
+  'Ward_SubmitForm': 'login-only-org-structure',
+  'SysWardRoom_SubmitForm': 'login-only-org-structure',
+  'SysWardBed_DeleteForm': 'login-only-org-structure',
+  'SysWardBed_SubmitForm': 'login-only-org-structure',
+  'RehabChargeClassification_DeleteForm': 'login-only-master-data',
+  'RehabChargeClassification_SubmitForm': 'login-only-master-data',
+  'RehabChargeItem_DeleteForm': 'login-only-master-data',
+  'RehabChargeItem_SubmitForm': 'login-only-master-data',
+  'RehabChargeItemComparison_DeleteForm': 'login-only-master-data',
+  'RehabChargeItemComparison_SubmitForm': 'login-only-master-data',
+  'ProductType_DeleteForm': 'login-only-master-data',
+  'ProductType_SubmitForm': 'login-only-master-data',
+  'ProductUnit_DeleteForm': 'login-only-master-data',
+  'ProductUnit_SubmitForm': 'login-only-master-data',
+  'ProductCrkfs_DeleteForm': 'login-only-master-data',
+  'ProductCrkfs_SubmitForm': 'login-only-master-data',
+};
+
+/** Lớp phân quyền đã khai của action ghi; chưa khai -> undefined (fail-closed ở lock test). */
+export function writeActionAuthzClass(
+  action: string,
+): WriteActionAuthzClass | undefined {
+  return Object.hasOwn(WRITE_ACTION_AUTHZ_CLASS, action)
+    ? WRITE_ACTION_AUTHZ_CLASS[action]
+    : undefined;
+}
