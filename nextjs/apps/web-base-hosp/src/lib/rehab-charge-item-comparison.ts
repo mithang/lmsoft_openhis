@@ -194,14 +194,24 @@ export function validateRehabChargeItemComparisonLookup(
   payload: Record<string, unknown>,
 ): string | null {
   const keyword = keywordOf(payload);
-  return keyword === undefined ||
+  if (
+    keyword === undefined ||
     keyword === null ||
     keyword.length < 2 ||
     keyword.length > 128 ||
     // eslint-disable-next-line no-control-regex
     /[\u0000-\u001f\u007f]/.test(keyword)
-    ? 'Từ khóa tìm kiếm không hợp lệ'
-    : null;
+  ) {
+    return 'Từ khóa tìm kiếm không hợp lệ';
+  }
+  // dot-2599 (review100 A183): gốc GetRehabBindSelect chỉ
+  // keyword + OrganizeId (API lấy Org(r) envelope phiên);
+  // trước đây param lạ (orgId/scopeOrganizeId/page rác/entity)
+  // và alias keyword+key trùng cùng lọt upstream. Chỉ giữ
+  // keyword chuẩn hóa duy nhất như các validator đọc khác.
+  for (const key of Object.keys(payload)) delete payload[key];
+  payload.keyword = keyword;
+  return null;
 }
 
 /**

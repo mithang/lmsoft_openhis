@@ -358,7 +358,18 @@ export function validateStaffCheckRead(
       return 'Vui lòng chọn nhân viên';
     }
     const keyValue = agreeingStringParam(payload, 'keyvalue');
-    if ('error' in keyValue || !keyValue.value?.trim()) {
+    // dot-2599 (review100 A211): khóa/cơ sở là định danh khớp
+    // nguyên văn ở API (StaffId/OrganizeId equality) — khoảng
+    // trắng/điều khiển bên trong không bao giờ khớp mà trước
+    // đây qua thành image:null giả như chưa có chữ ký; trần
+    // 200 như khóa quan hệ ủy quyền dot-2518.
+    // eslint-disable-next-line no-control-regex
+    const badId = (v: string) => v.length > 200 || /[\s\u0000-\u001f\u007f]/.test(v);
+    if (
+      'error' in keyValue ||
+      !keyValue.value?.trim() ||
+      badId(keyValue.value.trim())
+    ) {
       return 'Vui lòng chọn nhân viên';
     }
     const orgId = agreeingStringParam(payload, 'orgid');
@@ -371,6 +382,8 @@ export function validateStaffCheckRead(
     if (
       (orgId.value !== null && !org) ||
       (scope.value !== null && !scopeOrg) ||
+      (org !== null && badId(org)) ||
+      (scopeOrg !== null && badId(scopeOrg)) ||
       // Marker scope phải khớp orgId gốc: scope thiếu orgId hay
       // lệch orgId là đổi cơ sở lặng, chặn.
       (scopeOrg !== null && scopeOrg !== org) ||

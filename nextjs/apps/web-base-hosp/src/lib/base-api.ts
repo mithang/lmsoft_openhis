@@ -297,14 +297,19 @@ export const StaffFormPictureSchema = z
           // dot-2592 review98 A211: base64 hợp lệ như
           // Convert.ToBase64String gốc (bội 4, đệm đúng vị trí);
           // 'A'/'AB=' không còn qua như ảnh thật.
-          /^data:image\/(?:jpe?g|png);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2,4})$/i.test(
+          // dot-2599 (review100 A211): tail {2,4} cũ cho base64
+          // không bội 4/không đệm qua như ảnh thật; tail phải
+          // nhóm 4 đầy đủ hoặc đệm canonical.
+          /^data:image\/(?:jpe?g|png);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/i.test(
             v,
           ),
         'ảnh chữ ký không hợp lệ',
       )
       .nullable(),
   })
-  .passthrough();
+  // dot-2599 (review100 A211): strip thay passthrough — API
+  // chỉ trả {image}, field lạ (audit/raw) không ra browser.
+  .strip();
 export const StaffCheckEmailSchema = z
   .object({ valid: z.union([z.literal(0), z.literal(1)]) })
   .passthrough();

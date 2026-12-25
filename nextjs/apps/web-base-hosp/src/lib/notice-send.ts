@@ -46,6 +46,14 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
   const segments = record.user.split(',').map((s) => s.trim());
+  // dot-2599 (review100 A115): trần segment THÔ trước dedupe —
+  // trước đây 501+ segment trùng vẫn qua (dedupe còn 1 mã) nên
+  // body flood segment tùy ý chỉ tốn CPU split/Set ở BFF; hint
+  // UI đã ghi tối đa 500 mã nên segment thô vượt trần là lệch
+  // spec, chặn trước khi dedupe.
+  if (segments.length > NOTICE_MAX_RECIPIENTS) {
+    return { ok: false, error: `Mỗi lần chỉ gửi tối đa ${NOTICE_MAX_RECIPIENTS} người nhận` };
+  }
   // dot-2596 (review99 A115): segment chứa khoảng trắng/ký tự
   // điều khiển bên trong ("000 000") trước đây qua validator;
   // FindUser gốc khớp nguyên văn nên không bao giờ trúng mà
@@ -64,6 +72,14 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   const message = record.message.trim();
   if (!message) {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
+  }
+  // dot-2599 (review100 A115): ký tự điều khiển trong message
+  // (NUL, 0x1e khung SignalR, BEL...) trước đây đẩy nguyên qua
+  // hub tới browser người nhận; chỉ tab/xuống dòng là nội dung
+  // thông báo hợp lệ.
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(message)) {
+    return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
   }
   if (message.length > NOTICE_MAX_MESSAGE_LENGTH) {
     return { ok: false, error: `Nội dung thông báo tối đa ${NOTICE_MAX_MESSAGE_LENGTH} ký tự` };

@@ -30,8 +30,12 @@ const NO_STAFF = 'Vui lòng chọn một bản ghi';
 // dot-2592 review98 A211: base64 hợp lệ (không %4=1, đệm đúng vị
 // trí) gương StaffFormPictureSchema — 'A'/'AB=' ném tường minh
 // thay vì gán src ảnh vỡ vào dzqmImage.
+// dot-2599 (review100 A211): tail {2,4} cũ cho base64 2/3/6/7
+// ký tự không đệm (không bội 4) qua — không phải output
+// Convert.ToBase64String gốc, gán src thành ảnh vỡ. Tail phải
+// là nhóm 4 đầy đủ hoặc đệm canonical ==/=.
 const IMAGE_RE =
-  /^data:image\/(?:jpe?g|png);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2,4})$/i;
+  /^data:image\/(?:jpe?g|png);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/i;
 
 /**
  * {image} của Staff_GetFormPicture -> src dzqmImage hoặc null

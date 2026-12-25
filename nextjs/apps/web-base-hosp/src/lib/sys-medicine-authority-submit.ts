@@ -490,7 +490,12 @@ export function validateSysMedicineAuthorityRelationSubmit(
       if (
         typeof raw !== 'string' ||
         raw.trim() === '' ||
-        raw.trim().length > RELATION_SUBMIT_MAX_ID_LENGTH
+        raw.trim().length > RELATION_SUBMIT_MAX_ID_LENGTH ||
+        // dot-2599 (review100 A289): định danh khớp nguyên văn
+        // ở repo — khoảng trắng/điều khiển bên trong không bao
+        // giờ khớp bản ghi thật.
+        // eslint-disable-next-line no-control-regex
+        /[\s\u0000-\u001f\u007f]/.test(raw.trim())
       ) {
         return 'Bản ghi quan hệ ủy quyền thuốc không hợp lệ';
       }
@@ -506,6 +511,8 @@ export function validateSysMedicineAuthorityRelationSubmit(
     entityId.present &&
     (entityId.value === null ||
       entityId.value.length > RELATION_SUBMIT_MAX_ID_LENGTH ||
+      // eslint-disable-next-line no-control-regex
+      /[\s\u0000-\u001f\u007f]/.test(entityId.value) ||
       editKey === null ||
       entityId.value !== editKey)
   ) {
@@ -522,7 +529,10 @@ export function validateSysMedicineAuthorityRelationSubmit(
     if (
       !f.present ||
       f.value === null ||
-      f.value.length > RELATION_SUBMIT_MAX_ID_LENGTH
+      f.value.length > RELATION_SUBMIT_MAX_ID_LENGTH ||
+      // dot-2599 (review100 A289): gh/qxId định danh như trên.
+      // eslint-disable-next-line no-control-regex
+      /[\s\u0000-\u001f\u007f]/.test(f.value)
     ) {
       return field.label;
     }
@@ -549,6 +559,12 @@ export function validateSysMedicineAuthorityRelationSubmit(
     const value = entity[k];
     if (typeof value !== 'string') return 'Trường Ghi chú không hợp lệ';
     const memo = value.trim();
+    // dot-2599 (review100 A289): memo chỉ tab/xuống dòng là
+    // ghi chú hợp lệ, ký tự điều khiển khác chặn.
+    // eslint-disable-next-line no-control-regex
+    if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(memo)) {
+      return 'Trường Ghi chú không hợp lệ';
+    }
     if (memo.length > RELATION_SUBMIT_MAX_MEMO_LENGTH) {
       return 'Trường Ghi chú không hợp lệ';
     }
