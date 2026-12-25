@@ -852,3 +852,26 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   "Tên quyền" — sửa BaseCrudClient dùng chung ngoài scope slice.
 - px number thay text gốc. Counts inventory test-deploy-matrix
   parent chốt khi merge.
+
+## X-02 họ Application/Combination/ModuleButton/ReportManagement (review107, dot-2618)
+
+| View gốc | Gốc (field/label/placeholder/required) | Next | Kết luận |
+|---|---|---|---|
+| `Areas/Sys/Views/Application/Index.cshtml` + `Form.cshtml` + `Organizes.cshtml` | Index không ô keyword (btn_search tham chiếu #txt_keyword không tồn tại), cột Tên/Hiệu lực/audit; Form Tên*/Url* placeholder="", Tùy chọn/zt Hiệu lực checked; Organizes cây cơ sở + Ủy quyền tất cả/Hủy tất cả | hideKeyword + cột đúng gốc; placeholder rỗng nguyên văn Name/Host (dot-2618), zt Hiệu lực | PASS field, residual nhãn Tùy chọn |
+| `Areas/Sys/Views/Combination/Index.cshtml` + `materialIndex.cshtml` + `projectIndex.cshtml` + `CatalogComparison.cshtml` | Keyword Tên thuốc/vật tư/hạng mục/Tên; lọc BHYT Tên thuốc/vật tư/hạng mục BHYT, Số phê duyệt/đăng ký BHYT, Doanh nghiệp sản xuất/vật tư BHYT; ô Mã thuốc/vật tư tiêu hao/hạng mục trong @* *@ comment | combination-config keywordHint/gjybdmHint/pzwhLabel/ypmcLabel nguyên văn dot-2391, khóa lại dot-2618; ô comment không dựng lại | PASS field, residual BHYT ngoài |
+| `Views/ModuleButton/Index.cshtml` + `Form.cshtml` + `Organizes.cshtml` | Cột Tên/Kết nối/Mã/Có mở không/Giới thiệu/Thứ tự/Hiệu lực/audit; Form Tên*/Mã* placeholder "Vui lòng nhập tên/mã", Kết nối/Thứ tự/Mô tả không placeholder, Tùy chọn/zt checked | ModuleButtonClient placeholder nguyên văn dot-2400, khóa lại dot-2618 | PASS field, residual nhãn Tùy chọn/Mô tả |
+| `Views/ReportManagement/Index.cshtml` + `Form.cshtml` + `MianForm.cshtml` | Keyword "Tên báo cáo"; Form Tên* placeholder "Vui lòng nhập tên", Báo cáo/Mã không placeholder; MianForm không placeholder, Loại báo cáo select | ReportClient keyword + placeholder nguyên văn dot-2401, khóa lại dot-2618 | PASS field, residual máy chủ báo cáo ngoài |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- Nhãn formTitle "Tùy chọn:" + checkbox "Hiệu lực" gốc
+  (Application/ModuleButton) gộp một nhãn Next "Hiệu lực" như các
+  họ trước; tách nhãn cần đổi component dùng chung, ngoài scope.
+- Combination: lưu đối mã BHYT + CatalogComparison tải lên/thu hồi
+  gọi dịch vụ BHYT ngoài chưa mở (A021 PARTIAL, chờ user/vendor);
+  ô Mã thuốc/vật tư/hạng mục gốc nằm trong comment @* *@ nên
+  không dựng lại.
+- ReportManagement: chạy/thiết kế báo cáo nhúng máy chủ báo cáo
+  ngoài (ReportUrl) chưa mở, không nút giả; OrganizeId/HospitalCode
+  Form gốc không field Next riêng (BFF/API ép org phiên).
+- Counts inventory test-deploy-matrix parent chốt khi merge.
