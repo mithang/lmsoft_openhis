@@ -170,6 +170,7 @@ import { validateAuthOrganizeWrite } from './auth-organize-submit';
 import { validateDeleteFormWrite } from './delete-form-submit';
 import { validateSysChargeItemAuditWrite } from './sys-charge-item-audit-submit';
 import { validateSysGlobalConfigAuditWrite } from './sys-global-config-audit-submit';
+import { validateWardAuditWrite } from './ward-audit-submit';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -1523,6 +1524,26 @@ async function dispatch(
     // nhất quán + chặn field lạ Ent bỏ lặng + nhãn Mã/Tên gốc.
     if (action === 'SysWardBed_SubmitForm') {
       const invalid = validateSysWardBedSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2605 (review102 slice3, X-22/X-23 PARTIAL, A358):
+    // validator dot-2453 chưa cắt audit/identity/entity/
+    // top-level thừa + alias khác hoa/thường lệch mơ hồ ở
+    // KeyInt/Ent/ApplyFlag. Ép allowlist {keyValue,entity
+    // form gốc} + alias khớp fail-closed TRƯỚC validator
+    // dot-2453 phía dưới (lib ward-audit-submit; nối dispatch
+    // là thật cần, không nối thì validator không caller).
+    // Union khi merge: 1 import sau
+    // sys-global-config-audit-submit + khối if này ngay trước
+    // khối dot-2453 Ward_SubmitForm.
+    if (action === 'Ward_SubmitForm') {
+      const invalid = validateWardAuditWrite(payload);
       if (invalid) {
         return applySessionCookie(
           req,
