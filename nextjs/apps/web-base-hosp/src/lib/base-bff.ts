@@ -178,6 +178,7 @@ import { validateProductUnitAuditWrite } from './product-unit-audit-submit';
 import { validateProductTypeAuditWrite } from './product-type-audit-submit';
 import { validateProductCrkfsAuditWrite } from './product-crkfs-audit-submit';
 import { validateCatalogSubmitStrict } from './catalog-submit-strict';
+import { validateCoreSubmitStrict } from './core-submit-strict';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -545,6 +546,44 @@ async function dispatch(
       action === 'SysMedicalOrderFrequency_SubmitForm'
     ) {
       const invalid = validateCatalogSubmitStrict(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2630 review111 slice1 (X-22/X-23): strict allowlist
+    // bulk 21 SubmitForm còn lại (lib core-submit-strict) chạy
+    // TRƯỚC validator tầng một từng họ phía dưới, cắt
+    // audit/identity/top-level/entity field lạ + alias lệch
+    // fail-closed; union khi merge: 1 import sau import
+    // catalog dot-2629 + khối if này ngay sau khối catalog.
+    if (
+      action === 'Organize_SubmitForm' ||
+      action === 'Department_SubmitForm' ||
+      action === 'Staff_SubmitForm' ||
+      action === 'Role_SubmitForm' ||
+      action === 'User_SubmitForm' ||
+      action === 'Module_SubmitForm' ||
+      action === 'ModuleButton_SubmitForm' ||
+      action === 'Application_SubmitForm' ||
+      action === 'ItemsData_SubmitForm' ||
+      action === 'Registor_SubmitForm' ||
+      action === 'SysMedicine_SubmitForm' ||
+      action === 'MedicineSupplier_SubmitForm' ||
+      action === 'PharmacyDepartment_OpenMedicineSubmitForm' ||
+      action === 'PharmacyDepartment_SubmitForm' ||
+      action === 'AntibioticType_SubmitForm_AntibioticType' ||
+      action === 'ChargeCategory_SubmitForm' ||
+      action === 'SysChargeItem_SubmitForm' ||
+      action === 'SysMedicineAuthority_SubmitForm' ||
+      action === 'RehabChargeClassification_SubmitForm' ||
+      action === 'RehabChargeItem_SubmitForm' ||
+      action === 'RehabChargeItemComparison_SubmitForm'
+    ) {
+      const invalid = validateCoreSubmitStrict(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,

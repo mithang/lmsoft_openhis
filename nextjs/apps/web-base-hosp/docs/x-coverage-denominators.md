@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109, dot-2626; X-02 cập nhật review110, dot-2627)
+# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109, dot-2626; X-02 cập nhật review110, dot-2627; X-22/X-23 cập nhật review111, dot-2630)
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -53,8 +53,8 @@ cả lock test, không chỉ docs.
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 162/184 | 22 view chưa nêu: 0 actionable + 22 chỉ phân loại |
 | X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn) | live 68 page × 2 viewport = 136 lượt chưa đo trong repo; Shell aside (parent) |
-| X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 54/100, trong đó SubmitForm 27/48 | 46 action chưa bằng chứng strict (21 SubmitForm + 3 DeleteForm + 22 khác); rule từng field/FK live chưa đo hết |
-| X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 54/100; cột audit đủ 4: 37/68 page, một phần 6/68, không cột trực tiếp 25/68; `auditShape` 39 schema | 46 action như X-22; 31 page chưa đủ 4 cột cần đối chiếu lưới gốc; ghi live đảo ngược từng entity chưa đo trong repo |
+| X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 75/100, trong đó SubmitForm 48/48 | 25 action chưa bằng chứng strict (0 SubmitForm + 3 DeleteForm + 22 khác); rule từng field/FK live chưa đo hết |
+| X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 75/100; cột audit đủ 4: 37/68 page, một phần 6/68, không cột trực tiếp 25/68; `auditShape` 39 schema | 25 action như X-22; 31 page chưa đủ 4 cột cần đối chiếu lưới gốc; ghi live đảo ngược từng entity chưa đo trong repo |
 
 ## X-02 — 184 view .cshtml
 
@@ -220,8 +220,8 @@ xuất Excel), trong đó 48 action `*SubmitForm*`; mọi action
 ghi đều được nêu tên trong `src/lib/base-bff.ts` và nằm trong
 khối điều kiện gọi một `validate*` (quét khối `if` trước mỗi
 lời gọi validator): **100/100** có validator nối dispatch
-tầng một. Hỗ trợ đếm: 124 export `validate*` trong 76 file
-`src/`, 42 file `src/lib/*submit*.ts`, 15 lock test
+tầng một. Hỗ trợ đếm: 125 export `validate*` trong 77 file
+`src/`, 43 file `src/lib/*submit*.ts`, 16 lock test
 `*validation-audit*.test.ts`, `required: true` 283 chỗ trong
 `src/app` + `src/components` (236 + 47), `optionsAction` 79
 chỗ và `dictCode` 33 chỗ trong `src/app` + `src/components`
@@ -241,16 +241,21 @@ SubmitForm (cách dùng/dạng bào chế/đơn vị/phân loại/phương
 thức nhập xuất thuốc, dân tộc/quốc tịch, chứng hậu Đông y,
 chẩn đoán/phẫu thuật, phòng/giường bệnh, loại từ điển, phân
 loại phí thường/nông nghiệp/bệnh án/quan hệ loại, tần suất y
-lệnh) = **54/100** action ghi; riêng SubmitForm **27/48**.
-Còn **46 action** chưa có bằng chứng strict (validator tầng
-một vẫn có; một phần có thể đã cắt một phần trường — cần audit
-từng họ mới kết luận, không khẳng định cả 46 đều rò audit):
+lệnh) = 54/100, cộng dot-2630 review111 bulk 21 SubmitForm
+còn lại `core-submit-strict` (tổ chức/khoa/nhân viên/vai trò/
+người dùng/menu/nút/ứng dụng/mục từ điển/đăng ký truy cập/
+thuốc/nhà cung cấp/khoa dược + danh sách mở/loại kháng sinh/
+nhóm thu phí lớn/hạng mục thu phí/ủy quyền thuốc/phục hồi
+chức năng) = **75/100** action ghi; riêng SubmitForm
+**48/48**. Còn **25 action** chưa có bằng chứng strict
+(validator tầng một vẫn có; một phần có thể đã cắt một phần
+trường — cần audit từng họ mới kết luận, không khẳng định cả
+25 đều rò audit):
 
-- 21 SubmitForm: `Organize_SubmitForm`, `Department_SubmitForm`, `Staff_SubmitForm`, `Role_SubmitForm`, `User_SubmitForm`, `Module_SubmitForm`, `ModuleButton_SubmitForm`, `Application_SubmitForm`, `ItemsData_SubmitForm`, `Registor_SubmitForm`, `SysMedicine_SubmitForm`, `MedicineSupplier_SubmitForm`, `PharmacyDepartment_OpenMedicineSubmitForm`, `PharmacyDepartment_SubmitForm`, `AntibioticType_SubmitForm_AntibioticType`, `ChargeCategory_SubmitForm`, `SysChargeItem_SubmitForm`, `SysMedicineAuthority_SubmitForm`, `RehabChargeClassification_SubmitForm`, `RehabChargeItem_SubmitForm`, `RehabChargeItemComparison_SubmitForm`.
 - 3 DeleteForm: `SysMedicineUsage_DeleteForm`, `SysMedicalOrderFrequency_DeleteForm`, `RehabChargeItemComparison_DeleteForm` (DeleteForm strict hiện 11/14).
 - 22 action ghi khác: `Department_UpdateDeptWard`, `Staff_UpdateStaffConsult`, `Staff_UpdateStaffDuty`, `Staff_UpdateStaffWard`, `Staff_OutpatientExport`, `Role_SubmitRoleUser`, `User_SubmitPersonalPassword`, `User_UpdateUserRole`, `User_SubmitUserStaff`, `User_SubmitUserYfbm`, `Project_InsertProjectMx`, `Project_UpdateProjectMx`, `Project_DeleteMl`, `Project_InsertMl`, `Project_UpdateMl`, `CommonLibrary_Sync`, `SysMedicineFormulation_SubmitUsage`, `SysMedicine_SubmitEmpowermentPharmacyDepartment`, `SysMedicine_SubmitKssForm`, `AntibioticType_DeleteData`, `ChargeCategory_UpdateZt`, `SysMedicineAuthorityRelation_UpdateAuthority`.
 
-Tiêu chí promote X-22: 46/46 action còn lại đạt strict
+Tiêu chí promote X-22: 25/25 action còn lại đạt strict
 allowlist + lock test FAIL-on-base/PASS, hoặc parent chấp
 nhận bằng chứng tương đương ghi từng action; rule required/độ
 dài/định dạng của 48/48 form SubmitForm đối chiếu `.cshtml`
@@ -263,8 +268,8 @@ giữ PARTIAL.
 ## X-23 — Audit CreatorCode/LastModifierCode/CreateTime/LastModifyTime
 
 Cùng mẫu số action ghi với X-22: strict cắt audit/identity
-client khai **54/100**, SubmitForm **27/48**, còn **46 action**
-(21 SubmitForm + 3 DeleteForm + 22 khác, danh sách ở mục
+client khai **75/100**, SubmitForm **48/48**, còn **25 action**
+(0 SubmitForm + 3 DeleteForm + 22 khác, danh sách ở mục
 X-22) chưa bằng chứng strict. Hiển thị audit: 180 cấu hình
 cột audit trong page config (CreateTime 48, LastModifyTime
 47, CreatorCode 43, LastModifierCode 42; quét lại tại base
@@ -299,7 +304,7 @@ X-23 giữ PARTIAL.
 - X-21 slice a11y: triage 28 file đã đóng dot-2628 (5 sửa
   failField + 23 phân loại chỉ tìm kiếm/lọc/chọn, 17/40);
   Shell aside thuộc parent; live 136 lượt thuộc web-checker.
-- X-22/X-23 slice validation-audit: 21 SubmitForm chưa strict
-  theo từng họ (như các vòng trước), kèm 3 DeleteForm và 22
-  action ghi khác; mỗi họ đóng xong tử số strict tăng đúng số
+- X-22/X-23 slice validation-audit: SubmitForm strict đã
+  48/48 (dot-2630); còn 3 DeleteForm và 22 action ghi khác
+  theo từng họ; mỗi họ đóng xong tử số strict tăng đúng số
   action của họ và lock test dot-2626 phải cập nhật số đếm.
