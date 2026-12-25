@@ -20,8 +20,9 @@ import {
  * resolveSsoHomeUrl (sai/thiếu -> /login như gốc thiếu cấu hình).
  * Location SSO là tuyệt đối theo cấu hình vận hành (đúng gốc
  * Redirect(url)); Location /login tương đối để giữ host 127.0.0.1.
- * Residual: link UI "Về trang chủ" nằm ở Shell (ngoài phạm vi slice
- * này) — route sẵn sàng, wiring UI chờ vòng Shell.
+ * Link UI "Về trang chủ SSO" wiring ở header trang chủ
+ * (src/app/page.tsx, dot-2557 review86) bằng thẻ <a> thường ngoài
+ * Shell.tsx — không next/link để prefetch không GET hủy phiên.
  */
 function clearCookieHeader(name: string): string {
   return `${name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;

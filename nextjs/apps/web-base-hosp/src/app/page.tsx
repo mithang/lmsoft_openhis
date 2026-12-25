@@ -129,6 +129,23 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           Luồng quản trị: tổ chức → khoa/phòng → nhân viên → vai trò/quyền → danh mục dùng chung.
           Menu theo vai trò lấy từ hệ thống gốc; thanh điều hướng là nhóm tĩnh theo danh mục chức năng — không giả vờ lọc theo vai trò.
         </p>
+        {/* dot-2557 review86 A096 ReturnSSOHome: gốc link "Về trang
+            chủ" ở header Home/Index cạnh Đăng xuất (khi đăng nhập từ
+            SSO). Shell.tsx ngoài phạm vi nên wiring tại header trang
+            chủ này; thẻ <a> thường, KHÔNG next/link — prefetch sẽ GET
+            route hủy phiên cổng này. Route fail-closed: thiếu cấu
+            hình SSO thì về /login như gốc thiếu SSOHomeHost. */}
+        <p className="mt-3">
+          <a
+            href="/api/auth/return-sso-home"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600"
+          >
+            Về trang chủ SSO
+          </a>{' '}
+          <span className="text-sm text-slate-600">
+            Kết thúc phiên cổng này và quay về trang chủ đăng nhập chung để chọn cổng khác.
+          </span>
+        </p>
       </header>
 
       {blockedCount > 0 ? (
