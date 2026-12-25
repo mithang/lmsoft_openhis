@@ -145,11 +145,21 @@ export function sessionSsoGraceExpired(
   return Date.now() - rec.ssoLastOkAt > graceMs;
 }
 
-/** dot-2639: ghi mốc revalidate SSO (kể cả khi SSO chết/lỗi — throttle). */
-export function markSessionSsoChecked(id: string | undefined | null): void {
-  if (!id) return;
+/**
+ * dot-2639: ghi mốc revalidate SSO (kể cả khi SSO chết/lỗi — throttle).
+ * dot-2676: trả false khi record đã mất/hết hạn (destroy song song
+ * trong lúc guard await validate: logout/đổi người/grace) để caller
+ * fail-closed thay vì trả operator cũ của session đã chết.
+ */
+export function markSessionSsoChecked(
+  id: string | undefined | null,
+): boolean {
+  if (!id) return false;
   const rec = store.get(id);
-  if (rec) rec.ssoCheckedAt = Date.now();
+  if (!rec) return false;
+  if (rec.expiresAt < Date.now()) { store.delete(id); return false; }
+  rec.ssoCheckedAt = Date.now();
+  return true;
 }
 
 /**

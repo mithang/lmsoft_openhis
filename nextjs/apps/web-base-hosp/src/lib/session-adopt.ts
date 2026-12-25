@@ -63,7 +63,10 @@ import { validateSsoToken } from './sso-adopt';
  * biệt được với SSO hết hạn/lỗi Redis trong validateSsoToken (null),
  * nhưng từ dot-2670 phiên gốc-SSO chỉ sống tiếp trong grace hữu hạn
  * SSO_REVALIDATE_GRACE_MS kể từ lần validate OK gần nhất rồi
- * fail-closed, không sliding vô hạn khi SSO đã bị đá.
+ * fail-closed, không sliding vô hạn khi SSO đã bị đá. dot-2676 đóng
+ * đường lách còn lại: thiếu/trắng cookie SSO cũng tính grace như SSO
+ * chết, record bị destroy trong lúc await revalidate thì null (không
+ * hồi sinh), và route sso-adopt dùng cùng grace/refresh mốc OK.
  */
 export interface SessionResolution {
   operator: OperatorModel;
@@ -130,8 +133,25 @@ export async function getOrAdoptSession(
 ): Promise<SessionResolution | null> {
   const sessionId = req.cookies?.get(SESSION_COOKIE)?.value;
   const operator = getSession(sessionId);
-  const ssoToken = req.cookies?.get(SSO_COOKIE)?.value;
+  const rawSsoToken = req.cookies?.get(SSO_COOKIE)?.value;
+  // dot-2676: token toàn khoảng trắng là không có token (validate gốc
+  // IsNullOrWhiteSpace) — tính như thiếu cookie ở mọi nhánh dưới.
+  const ssoToken = rawSsoToken?.trim() ? rawSsoToken : undefined;
   if (operator) {
+    // dot-2676: session gốc-SSO mà cookie SSO đã mất (bị xóa/hết hạn
+    // phía browser/SSO logout xóa cookie) trước đây không revalidate
+    // nên sliding vô hạn, lách grace dot-2670. Thiếu token cũng là
+    // "không validate OK được" như SSO chết: trong grace kể từ lần OK
+    // gần nhất thì giữ (không chạm Redis), quá grace hủy + null như
+    // GetCurrent gốc không token -> null. Session direct: grace luôn
+    // false nên giữ nguyên danh tính tường minh.
+    if (
+      !ssoToken &&
+      sessionSsoGraceExpired(sessionId, SSO_REVALIDATE_GRACE_MS)
+    ) {
+      destroySession(sessionId);
+      return null;
+    }
     // dot-2639 (X-04/X-09 residual): session gốc-SSO còn sống + có
     // cookie SSO + quá throttle -> revalidate danh tính như UALogin
     // dot-2515 nhưng ở MỌI guard, không chỉ route sso-adopt (middleware
@@ -156,11 +176,16 @@ export async function getOrAdoptSession(
           destroySession(sessionId);
           return null;
         }
-        markSessionSsoChecked(sessionId);
+        // dot-2676: record bị destroy song song trong lúc await
+        // (logout/đổi người/grace request khác) -> mark false ->
+        // null, không trả operator cũ của session đã chết.
+        if (!markSessionSsoChecked(sessionId)) return null;
         return { operator, adoptedCookieHeader: null };
       }
       if (sameIdentity(operator, ssoOperator)) {
-        updateSessionOperator(sessionId, ssoOperator);
+        // dot-2676: update false = record đã mất trong lúc await ->
+        // null như trên, không hồi sinh phiên đã logout.
+        if (!updateSessionOperator(sessionId, ssoOperator)) return null;
         return { operator: ssoOperator, adoptedCookieHeader: null };
       }
       destroySession(sessionId);

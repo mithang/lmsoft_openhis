@@ -1,7 +1,8 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
-import { createSession, destroySession, getSession, refreshSessionCookieHeader, sessionCookieHeader } from '@/lib/session';
+import { clearSessionCookieHeader, createSession, destroySession, getSession, refreshSessionCookieHeader, sessionCookieHeader, sessionSsoGraceExpired, updateSessionOperator } from '@/lib/session';
+import { SSO_REVALIDATE_GRACE_MS } from '@/lib/session-adopt';
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 
 /**
@@ -13,8 +14,12 @@ import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
  *   ra danh tính KHÁC (dot-2515, UALogin gốc: phiên hiện tại trùng
  *   token thì giữ, token khác hợp lệ thì AddCurrent thay danh tính) —
  *   đổi người ở SSO không còn bị portal giữ danh tính cũ theo sliding.
- *   Cookie SSO hết hạn/bị đá thì giữ session BFF (login trực tiếp
- *   không bị đá vì cookie SSO cũ).
+ *   Cookie SSO hết hạn/bị đá/thiếu thì giữ session BFF trong grace
+ *   dot-2670/2676 (login trực tiếp không bị đá vì cookie SSO cũ);
+ *   session gốc-SSO quá grace kể từ lần validate OK gần nhất thì hủy
+ *   + về login như guard getOrAdoptSession — gọi thẳng route này lặp
+ *   lại không còn là đường sliding vô hạn lách grace. Cùng danh tính
+ *   thì refresh operator + mốc validate OK tại chỗ (giữ id).
  * - Không có cookie SSO → 302 về /login?next=... (đăng nhập bằng form).
  * - Cookie SSO hợp lệ (Redis `OHIS:<token>` còn sống, không SIDELINED) →
  *   mint session BFF từ OperatorModel đầy đủ, Set-Cookie, 302 về đích.
@@ -47,31 +52,42 @@ export async function GET(req: NextRequest) {
   const loginLocation = `/login?next=${encodeURIComponent(target)}`;
   const sessionId = req.cookies.get(SESSION_COOKIE)?.value;
   const current = getSession(sessionId);
-  const ssoToken = req.cookies.get(SSO_COOKIE)?.value;
+  const rawSsoToken = req.cookies.get(SSO_COOKIE)?.value;
+  // dot-2676: token toàn khoảng trắng tính như thiếu cookie SSO.
+  const ssoToken = rawSsoToken?.trim() ? rawSsoToken : undefined;
 
-  if (current && !ssoToken) {
-    // dot-2390 (D1): đã có session BFF sống thì refresh Max-Age cookie theo
-    // sliding (throttle 60s; chưa đến hạn thì header undefined như cũ).
+  // dot-2676: nhánh không validate OK được (thiếu cookie/SSO chết/
+  // lỗi) dùng cùng grace với guard: session direct hoặc gốc-SSO trong
+  // grace thì giữ + refresh Max-Age dot-2390; gốc-SSO quá grace thì
+  // hủy + xóa cookie + về login; không session thì về login.
+  const keepCurrentOrLogin = (): NextResponse => {
+    if (!current) return redirectTo(loginLocation);
+    if (sessionSsoGraceExpired(sessionId, SSO_REVALIDATE_GRACE_MS)) {
+      destroySession(sessionId);
+      return redirectTo(loginLocation, clearSessionCookieHeader());
+    }
     return redirectTo(
       target,
       refreshSessionCookieHeader(sessionId) ?? undefined,
     );
-  }
-  if (!ssoToken) return redirectTo(loginLocation);
+  };
+
+  if (!ssoToken) return keepCurrentOrLogin();
   try {
     const operator = await validateSsoToken(ssoToken);
-    if (!operator) {
-      // SSO chết/bị đá: session BFF trực tiếp còn sống thì giữ nguyên
-      // (không đá người dùng), không có session mới về form login.
-      return current
-        ? redirectTo(target, refreshSessionCookieHeader(sessionId) ?? undefined)
-        : redirectTo(loginLocation);
-    }
+    if (!operator) return keepCurrentOrLogin();
     if (current && sameIdentity(current, operator)) {
-      return redirectTo(
-        target,
-        refreshSessionCookieHeader(sessionId) ?? undefined,
-      );
+      // dot-2676: refresh operator (vai trò/org mới) + mốc validate
+      // OK tại chỗ, giữ id — trước đây giữ operator cũ và grace vẫn
+      // tính từ mốc mint/revalidate cũ nên đá oan sau validate OK ở
+      // route này. Record mất trong lúc await (logout song song) thì
+      // rơi xuống mint mới từ token SSO hợp lệ đã trình.
+      if (updateSessionOperator(sessionId, operator)) {
+        return redirectTo(
+          target,
+          refreshSessionCookieHeader(sessionId) ?? undefined,
+        );
+      }
     }
     // Chưa có session, hoặc SSO là người khác (UALogin AddCurrent thay
     // danh tính): hủy session cũ trước khi mint session mới.
@@ -85,6 +101,6 @@ export async function GET(req: NextRequest) {
     // Lỗi bất ngờ (Redis sập...) — về form login, không crash luồng;
     // session BFF còn sống thì giữ nguyên như nhánh SSO chết ở trên.
     console.error('[sso-adopt] failed:', friendlyErrorMessage(e, 'unknown'));
-    return current ? redirectTo(target) : redirectTo(loginLocation);
+    return keepCurrentOrLogin();
   }
 }

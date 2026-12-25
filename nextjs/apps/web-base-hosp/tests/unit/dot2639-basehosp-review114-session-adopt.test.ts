@@ -163,9 +163,11 @@ describe('dot2639 getOrAdoptSession — BFF còn sống + SSO đổi người', 
     destroySession(id);
   });
 
-  it('không cookie SSO -> không chạm Redis, giữ nguyên như cũ', async () => {
+  it('không cookie SSO -> không chạm Redis, trong grace giữ như cũ (dot-2676: quá grace fail-closed)', async () => {
     const { id } = createSession(USER_A, 'sso');
-    vi.setSystemTime(T0 + 10 * 60 * 1000);
+    // dot-2676: mốc +10 phút cũ nay quá grace 5 phút dot-2670 nên
+    // phải hủy + null (test dot2676); trong grace vẫn giữ, không Redis.
+    vi.setSystemTime(T0 + 4 * 60 * 1000);
 
     const res = await getOrAdoptSession(
       reqWithCookies({ [SESSION_COOKIE]: id }),
