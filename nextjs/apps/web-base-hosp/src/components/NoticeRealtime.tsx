@@ -288,8 +288,9 @@ export function NoticeRealtime() {
         >
           {rows.map((row) => (
             <li key={row.id} className="flex flex-wrap items-baseline gap-x-3 px-3 py-2 text-sm">
-              <span className="text-slate-900">{row.text}</span>
-              <span className="text-xs text-slate-500">{row.receivedAt}</span>
+              {/* dot-2596: tin dài không khoảng trắng không tràn ngang mobile. */}
+              <span className="min-w-0 break-words text-slate-900">{row.text}</span>
+              <span className="shrink-0 text-xs text-slate-500">{row.receivedAt}</span>
             </li>
           ))}
         </ul>

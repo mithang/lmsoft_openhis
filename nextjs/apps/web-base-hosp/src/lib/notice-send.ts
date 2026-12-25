@@ -46,7 +46,12 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
   const segments = record.user.split(',').map((s) => s.trim());
-  if (segments.some((s) => s === '')) {
+  // dot-2596 (review99 A115): segment chứa khoảng trắng/ký tự
+  // điều khiển bên trong ("000 000") trước đây qua validator;
+  // FindUser gốc khớp nguyên văn nên không bao giờ trúng mà
+  // ack vẫn SUCCESS và recipientCount tính cả mã phantom.
+  // eslint-disable-next-line no-control-regex
+  if (segments.some((s) => s === '' || /[\s\u0000-\u001f\u007f]/.test(s))) {
     return { ok: false, error: 'Danh sách người nhận không hợp lệ' };
   }
   const recipients = [...new Set(segments)];
@@ -69,6 +74,12 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
       return { ok: false, error: 'Mã thông báo không hợp lệ' };
     }
     msgid = record.msgid.trim();
+    // dot-2596: msgid là mã định danh, khoảng trắng/điều khiển
+    // bên trong là lệch spec như segment người nhận ở trên.
+    // eslint-disable-next-line no-control-regex
+    if (/[\s\u0000-\u001f\u007f]/.test(msgid)) {
+      return { ok: false, error: 'Mã thông báo không hợp lệ' };
+    }
     if (msgid.length > NOTICE_MAX_MSGID_LENGTH) {
       return { ok: false, error: 'Mã thông báo quá dài' };
     }

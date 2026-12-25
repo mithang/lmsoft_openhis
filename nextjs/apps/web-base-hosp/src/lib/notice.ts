@@ -156,7 +156,16 @@ export type NoticeItem = z.infer<typeof NoticeItemSchema>;
 export function parseNoticeRecipients(user: unknown): string | null {
   if (typeof user !== 'string') return null;
   const parts = user.split(',').map((part) => part.trim());
-  if (parts.length === 0 || parts.some((part) => part === '')) return null;
+  // dot-2596 (review99 A115): đồng bộ parseNoticeSendBody —
+  // segment chứa khoảng trắng/điều khiển bên trong không bao
+  // giờ khớp FindUser nguyên văn của gốc.
+  if (
+    parts.length === 0 ||
+    // eslint-disable-next-line no-control-regex
+    parts.some((part) => part === '' || /[\s\u0000-\u001f\u007f]/.test(part))
+  ) {
+    return null;
+  }
   return [...new Set(parts)].join(',');
 }
 

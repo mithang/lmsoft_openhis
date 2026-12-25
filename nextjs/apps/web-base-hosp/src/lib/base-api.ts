@@ -526,12 +526,28 @@ export const RehabChargeItemComparisonFormSchema = z
 // 6 string nullable + dj decimal non-nullable hữu hạn +
 // duration int?; cột SQL thừa yzlx/px không thuộc VO nên không
 // serialize. Lookup phục hồi GetRehabBindSelect =
-// GetRehabChargeItemList List<RehabChargeItemVO> — đăng ký
-// thẳng RehabChargeItemFormSchema ở bảng 'rows' dưới.
+// GetRehabChargeItemList List<RehabChargeItemVO>.
+// dot-2596 (review99 A183): floating selector gốc
+// (RehabChargeItemComparison/Form.cshtml) chỉ hiện/chọn
+// Code/Name/py, nhưng đăng ký thẳng RehabChargeItemFormSchema
+// passthrough đưa cả OrganizeId/audit CreatorCode/zt/sfxmId
+// ra browser và Code/Name nullable cho dòng chọn không điền
+// được 2 field required của form đối chiếu. Nay validate đủ
+// entity ở server (dòng hỏng vẫn 502) rồi project đúng 3 cột
+// selector, Code/Name không trắng; [] seed rỗng giữ nguyên.
 export const RehabChargeItemComparisonListRowSchema =
   RehabChargeItemComparisonFormSchema.extend({
     OrganizeId: nullableStr,
   });
+
+export const RehabBindSelectRowSchema: z.ZodType<
+  Record<string, unknown>,
+  z.ZodTypeDef,
+  unknown
+> = RehabChargeItemFormSchema.extend({
+  Code: nonBlankStr,
+  Name: nonBlankStr,
+}).transform((row) => ({ Code: row.Code, Name: row.Name, py: row.py }));
 
 export const RehabHisBindSelectRowSchema = z
   .object({
@@ -2929,7 +2945,7 @@ const BASE_TYPED_ROWS_SCHEMAS: Record<
   // GetRehabChargeItemList List<RehabChargeItemVO> (cùng spec
   // form 'row' dot-2364), lookup HIS = List<SysChargeItemVO>
   // Rehabilitation — spec typed ở trên.
-  RehabChargeItemComparison_GetRehabBindSelect: RehabChargeItemFormSchema,
+  RehabChargeItemComparison_GetRehabBindSelect: RehabBindSelectRowSchema,
   RehabChargeItemComparison_GetHisBindSelect: RehabHisBindSelectRowSchema,
   // dot-2465 (review 56 slice 2, A283/A288): lưới phải
   // GetGridQx List<RelationVO> phẳng + cây Form
