@@ -270,7 +270,7 @@ export function ReportClient() {
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-slate-600">Đang tải cây báo cáo…</p>
+        <p role="status" className="text-sm text-slate-600">Đang tải cây báo cáo…</p>
       ) : rows !== null && rows.length === 0 ? (
         <p className="text-sm text-slate-600">Không có báo cáo nào khớp điều kiện lọc.</p>
       ) : rows !== null ? (

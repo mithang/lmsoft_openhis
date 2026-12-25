@@ -307,7 +307,7 @@ export function AntibioticTypeClient() {
             {loading ? (
               <tr>
                 <td colSpan={3} className="px-3 py-4 text-slate-600">
-                  Đang tải…
+                  <span role="status">Đang tải…</span>
                 </td>
               </tr>
             ) : rows.length === 0 ? (
@@ -359,12 +359,12 @@ export function AntibioticTypeClient() {
         qua API gốc — đọc/ghi đúng thao tác gốc.
       </p>
       {error ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
           {notice}
         </div>
       ) : null}
@@ -376,9 +376,9 @@ export function AntibioticTypeClient() {
         >
           <h2 className="text-lg font-semibold text-slate-900">Nhập phân loại kháng sinh</h2>
           {form.loading ? (
-            <p className="mt-4 text-sm text-slate-600">Đang tải loại kháng sinh…</p>
+            <p role="status" className="mt-4 text-sm text-slate-600">Đang tải loại kháng sinh…</p>
           ) : form.loadError ? (
-            <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
               {form.loadError}
             </div>
           ) : (

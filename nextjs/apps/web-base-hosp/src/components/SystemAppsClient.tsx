@@ -50,7 +50,7 @@ export function SystemAppsClient() {
       </p>
     );
   }
-  if (!apps) return <p data-testid="apps-loading">Đang tải dữ liệu…</p>;
+  if (!apps) return <p role="status" data-testid="apps-loading">Đang tải dữ liệu…</p>;
 
   return (
     <div>

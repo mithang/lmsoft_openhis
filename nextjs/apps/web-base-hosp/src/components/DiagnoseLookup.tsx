@@ -126,7 +126,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
         </p>
 
         <div data-testid="chan-doan-board" className="mt-3">
-          {loading && <p data-testid="chan-doan-loading">Đang tải dữ liệu…</p>}
+          {loading && <p role="status" data-testid="chan-doan-loading">Đang tải dữ liệu…</p>}
           {!loading && error && (
             <p data-testid="chan-doan-error" role="alert" className="text-sm text-red-700">
               {error}

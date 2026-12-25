@@ -176,7 +176,7 @@ export function SupplierSearch() {
       </form>
 
       <div data-testid="supplier-search-board">
-        {loading && <p data-testid="supplier-search-loading">Đang tải dữ liệu…</p>}
+        {loading && <p role="status" data-testid="supplier-search-loading">Đang tải dữ liệu…</p>}
         {!loading && error && (
           <p data-testid="supplier-search-error" role="alert" className="text-sm text-red-700">
             {error}
@@ -248,7 +248,7 @@ export function SupplierSearch() {
           </section>
         )}
         {!loading && !error && !searched && (
-          <p className="text-sm text-slate-600">Đang tải danh sách nhà cung cấp…</p>
+          <p role="status" className="text-sm text-slate-600">Đang tải danh sách nhà cung cấp…</p>
         )}
       </div>
 

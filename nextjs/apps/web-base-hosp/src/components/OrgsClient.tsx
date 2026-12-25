@@ -51,7 +51,7 @@ export function OrgsClient() {
       </p>
     );
   }
-  if (!orgs) return <p data-testid="orgs-loading">Đang tải dữ liệu…</p>;
+  if (!orgs) return <p role="status" data-testid="orgs-loading">Đang tải dữ liệu…</p>;
 
   return (
     <div>

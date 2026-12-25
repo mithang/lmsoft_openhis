@@ -1,4 +1,4 @@
-# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 + dot-2552 review85 + dot-2569 review90 X-21)
+# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 + dot-2552 review85 + dot-2569 review90 + dot-2572 review91 X-21)
 
 Audit tĩnh toàn portal tại V2.2 `970361f86` (68 page, 126 file tsx trong
 `src/`), chuẩn đối chiếu WCAG 2.2 AA cho HIS/EMR SaaS: focus nhìn thấy
@@ -124,6 +124,36 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   ở DeptWard/UserRelations/UserSelectorTree/StaffRelations/
   ApplicationOrganizeAuth/PermissionTree/RoleClient, Shell.tsx
   (parent), live/screen-reader toàn trang — X-21 giữ PARTIAL.
+- Cập nhật dot-2572 (review91, đóng residual status/target/khung
+  cuộn dọc ngoài Shell + ngoài họ dot-2569/cây): quét toàn
+  `src/**/*.tsx` trừ Shell.tsx, họ ModuleButton/tablist/dialog/tree
+  đã khóa dot-2569 và file cây (PermissionTree/UserSelectorTree/
+  PermissionTreeClient). Senior tự approve mẫu WCAG 2.2 AA 4.1.3
+  (live region không đổi focus, như NHS/GOV.UK design system),
+  2.5.8, 2.1.1; nhãn region lấy nguyên văn legend/heading sẵn có,
+  không đổi nhãn nhìn thấy/nghiệp vụ. Đã sửa 28 file: 21 hộp lỗi
+  `bg-red-50` (p/div/span) thêm `role="alert"`, 3 hộp thành công
+  `border-teal-200 bg-teal-50` thêm `role="status"`, 40 "Đang tải"
+  hiển thị thêm `role="status"` (trong `<td>` bọc span để không ghi
+  đè vai trò ô; loại trừ nhãn nút bận/`<option>`/prop LoadingState
+  vốn đã status ở ui-web), 8 checkbox 16px/mặc định → 24px
+  `h-6 w-6` (DeptWard/UserRelations/StaffRelations/
+  ApplicationOrganizeAuth/RoleClient/BaseDot160Tools×3, hết
+  `h-4 w-4` trong phạm vi quét), 5 khung `overflow-y-auto` thành
+  region focusable có tên (Consult chuyên gia, DeptWard khu bệnh,
+  User/StaffRelations theo `spec.title`, ApplicationOrganizeAuth cơ
+  sở ủy quyền). `<section>` xác nhận xóa bg-red-50 có aria-label
+  riêng và `hover:bg-*` không phải status message, không gắn role.
+  Khóa quét `tests/unit/dot2572-basehosp-review91-a11y-status-lock.test.ts`
+  (FAIL-on-base 5/6: 21 alert + 3 status-thành-công + 40 tải +
+  13 checkbox + 5 khung; 1 guard phạm vi PASS). Residual ghi rõ:
+  Shell.tsx aside `lg:overflow-y-auto` chưa region (parent);
+  họ loại trừ còn WardBedClient 1 lỗi/1 thành công/1 tải,
+  PermissionTreeClient 2 lỗi/1 thành công/2 tải, UserSelectorTree
+  1 lỗi/1 tải/2 checkbox 16px, PermissionTree 1 khung cuộn/1
+  checkbox 16px, CombinationClient 1 "Đang tải" trong td,
+  ModuleButtonClient 1 thành công emerald-50 chưa status; live
+  desktop/mobile + screen-reader toàn trang — X-21 giữ PARTIAL.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

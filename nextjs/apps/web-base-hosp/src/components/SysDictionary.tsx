@@ -138,11 +138,11 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
       </p>
 
       {loading ? (
-        <p className="mt-4 text-sm text-slate-600" data-testid="tu-dien-loading">
+        <p role="status" className="mt-4 text-sm text-slate-600" data-testid="tu-dien-loading">
           Đang tải từ điển…
         </p>
       ) : error ? (
-        <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" data-testid="tu-dien-error">
+        <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" data-testid="tu-dien-error">
           {error}
         </p>
       ) : (

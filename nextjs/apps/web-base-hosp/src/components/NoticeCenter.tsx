@@ -70,11 +70,11 @@ export function NoticeCenter() {
       </p>
 
       {loading ? (
-        <p className="mt-4 text-sm text-slate-600" data-testid="thong-bao-loading">
+        <p role="status" className="mt-4 text-sm text-slate-600" data-testid="thong-bao-loading">
           Đang tải thông báo…
         </p>
       ) : error ? (
-        <div className="mt-4 rounded-md bg-red-50 p-4 text-sm text-red-800" data-testid="thong-bao-error">
+        <div role="alert" className="mt-4 rounded-md bg-red-50 p-4 text-sm text-red-800" data-testid="thong-bao-error">
           <p>{error}</p>
           <button
             type="button"

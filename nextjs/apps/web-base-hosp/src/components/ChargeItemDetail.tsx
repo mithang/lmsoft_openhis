@@ -143,7 +143,7 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
 
   return (
     <div className="space-y-4" data-testid="charge-item-detail-board">
-      {loading && <p data-testid="charge-item-detail-loading">Đang tải dữ liệu…</p>}
+      {loading && <p role="status" data-testid="charge-item-detail-loading">Đang tải dữ liệu…</p>}
       {!loading && error && (
         <p data-testid="charge-item-detail-error" role="alert" className="text-sm text-red-700">
           {error}
