@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
+import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
@@ -41,9 +42,31 @@ import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
  * (base dispatch, 19 route dot-2418, 11 route dot-2519, auth/session,
  * return-sso-home). Vẫn KHÔNG refresh Set-Cookie ở middleware (refresh
  * mù gia hạn cookie chết/giả, dot-2390).
+ *
+ * dot-2538 (X-10): CSRF Origin/Referer fail-closed cho method ghi tới
+ * /api/* (kể cả /api/auth/login|logout — login CSRF), kiểm TRƯỚC mọi
+ * exempt/session để route ghi tương lai tự được phủ như antiforgery
+ * filter gốc; chi tiết + lý do không dùng token ở lib/csrf.ts. GET
+ * không đổi nên sso-adopt/return-sso-home (điều hướng top-level) và
+ * đọc /api/base giữ nguyên; fetch ghi của UI cùng cổng luôn mang
+ * Origin khớp nên không đổi hành vi người dùng thật.
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // dot-2538 X-10: chặn CSRF trước exempt — POST /api/auth/* cũng phải
+  // cùng Origin; response không echo header client khai.
+  if (pathname.startsWith('/api/') && isMutatingMethod(req.method)) {
+    if (!checkSameOrigin(req.headers).ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          kind: 'CSRF_ORIGIN_FORBIDDEN',
+          error: 'Yêu cầu bị chặn vì nguồn gửi không cùng cổng. Tải lại trang và thử lại.',
+        },
+        { status: 403 },
+      );
+    }
+  }
   if (
     pathname === '/login' ||
     pathname === '/api/health' ||

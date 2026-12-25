@@ -32,7 +32,8 @@ export default async function globalSetup() {
   if (!password) throw new Error('Thiếu env BASEHOSP_E2E_PASSWORD — không login được (KHÔNG đoán mật khẩu)');
   const res = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    // dot-2538 X-10: khai Origin như browser thật (CSRF fail-closed).
+    headers: { 'Content-Type': 'application/json', Origin: new URL(BASE_URL).origin },
     body: JSON.stringify({ username: '000000', password }),
   });
   if (res.status !== 200) throw new Error(`Login BFF thất bại: HTTP ${res.status} — DỪNG, không retry`);
