@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import {
   flattenPermissionTree,
   togglePermission,
@@ -26,6 +26,15 @@ export function PermissionTree({
   disabled?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  // dot-2731 (review133 X-21): id dòng duy nhất theo instance để
+  // nút nhánh aria-controls tới dòng con cháu (cây phẳng, con cháu
+  // là sibling); chỉ số phẳng thay node.id thô (có thể chứa ký tự
+  // không hợp lệ trong IDREF).
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const rowId = useCallback(
+    (index: number) => `permission-tree-${uid}-row-${index}`,
+    [uid],
+  );
   const flat = useMemo(() => flattenPermissionTree(nodes), [nodes]);
   const checkedSet = useMemo(() => new Set(checked), [checked]);
 
@@ -58,6 +67,41 @@ export function PermissionTree({
     }
     return result;
   }, [nodes, checkedSet]);
+
+  const flatIndex = useMemo(
+    () => new Map(flat.map((n, i) => [n.id, i])),
+    [flat],
+  );
+  // dot-2731: đích aria-controls của nút nhánh = id mọi dòng con
+  // cháu; thu nhánh thì con cháu unmount nên caller chỉ khai
+  // controls khi đang mở, IDREF không treo.
+  const descendantRowIds = useMemo(() => {
+    const children = new Map<string, string[]>();
+    for (const n of nodes) {
+      if (!n.parentId) continue;
+      const list = children.get(n.parentId) ?? [];
+      list.push(n.id);
+      children.set(n.parentId, list);
+    }
+    const result = new Map<string, string>();
+    for (const n of nodes) {
+      const kids = children.get(n.id) ?? [];
+      if (kids.length === 0) continue;
+      const ids: string[] = [];
+      const stack = [...kids];
+      const seen = new Set<string>();
+      while (stack.length > 0) {
+        const cur = stack.pop() as string;
+        if (seen.has(cur)) continue;
+        seen.add(cur);
+        const idx = flatIndex.get(cur);
+        if (idx !== undefined) ids.push(rowId(idx));
+        for (const kid of children.get(cur) ?? []) stack.push(kid);
+      }
+      if (ids.length > 0) result.set(n.id, ids.join(' '));
+    }
+    return result;
+  }, [nodes, flatIndex, rowId]);
 
   const visible = useMemo(() => {
     if (collapsed.size === 0) return flat;
@@ -98,6 +142,7 @@ export function PermissionTree({
           return (
             <div
               key={node.id}
+              id={rowId(flatIndex.get(node.id) ?? 0)}
               className="flex min-h-[36px] items-center gap-1 rounded px-1 py-1 text-sm text-slate-800 hover:bg-slate-100"
               style={{ paddingLeft: `${node.depth * 24 + 4}px` }}
             >
@@ -106,6 +151,9 @@ export function PermissionTree({
                   type="button"
                   aria-label={isCollapsed ? `Mở nhánh ${node.text}` : `Thu nhánh ${node.text}`}
                   aria-expanded={!isCollapsed}
+                  aria-controls={
+                    !isCollapsed ? descendantRowIds.get(node.id) : undefined
+                  }
                   onClick={() =>
                     setCollapsed((prev) => {
                       const next = new Set(prev);

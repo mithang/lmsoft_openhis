@@ -141,6 +141,20 @@ export function StaffClient() {
     void load();
   }, [load]);
 
+  // dot-2731 (review133 X-21): board kết quả là landmark đích
+  // aria-controls của submit + đích trả focus khi nút Thử lại
+  // đang focus unmount lúc load() xóa lỗi (focus rơi BODY).
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const pendingFocusRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (rows === null && !loadError) return;
+    pendingFocusRef.current = false;
+    if (document.activeElement === document.body) {
+      resultsRef.current?.focus();
+    }
+  }, [rows, loadError]);
+
   // dot-2709 (review130 X-36): nhãn đếm aria-live bền vững 3
   // trạng thái phía trên branch loading/lỗi/bảng; thành công giữ
   // nguyên văn nhãn dòng chức vụ/người + hậu tố từ khóa. Lưới
@@ -166,6 +180,7 @@ export function StaffClient() {
         className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
+          pendingFocusRef.current = true;
           setAppliedKeyword(keyword);
         }}
       >
@@ -182,6 +197,7 @@ export function StaffClient() {
         <button
           type="submit"
           data-testid="nhan-vien-search-btn"
+          aria-controls="nhan-vien-results"
           className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800"
         >
           Tìm kiếm
@@ -190,9 +206,17 @@ export function StaffClient() {
 
       <p className="mb-2 text-sm text-slate-600" data-testid="nhan-vien-count" aria-live="polite">{countLabel}</p>
 
+      <div
+        id="nhan-vien-results"
+        ref={resultsRef}
+        role="region"
+        aria-label="Kết quả danh sách nhân viên"
+        tabIndex={-1}
+        aria-busy={rows === null && !loadError}
+      >
       {loadError ? (
         <div data-testid="nhan-vien-error">
-          <ErrorState title="Không tải được danh sách nhân viên" description={loadError} onRetry={() => void load()} />
+          <ErrorState title="Không tải được danh sách nhân viên" description={loadError} onRetry={() => { pendingFocusRef.current = true; void load(); }} />
           <p className="mt-2 text-sm text-slate-600">
             Nguồn: danh sách nhân viên từ hệ thống gốc.
           </p>
@@ -225,6 +249,7 @@ export function StaffClient() {
         />
       </div>
       )}
+      </div>
     </div>
   );
 }

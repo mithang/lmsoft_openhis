@@ -519,6 +519,23 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   thiếu aria-controls (họ Role), Antibiotic lỗi chọn-nhóm chỉ
   banner, Shell aside (parent), live 136 lượt + screen-reader
   thật thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2731 (review133 slice5, X-21 panel đích còn
+  thiếu, ngoài Diagnose/Dictionary/search boards dot-2718/2724):
+  PermissionTree nút nhánh thiếu aria-controls (residual
+  dot-2685/2698) — nay controls danh sách id dòng con cháu
+  (useId + chỉ số phẳng), chỉ khi đang mở để IDREF không treo;
+  StaffClient board kết quả không landmark/id, submit không
+  controls, nút Thử lại unmount làm focus rơi BODY — nay board
+  region tabIndex={-1} aria-busy + controls + focus-return chỉ
+  khi focus BODY (mẫu dot-2724); ChargeItem/Medicine/
+  SupplierDetail board div trần, status Đang tải unmount cùng
+  lúc nội dung/rỗng hiện — nay board region aria-busy +
+  announcer sr-only thường trực báo tên đã tải/rỗng, lỗi giữ
+  role="alert". Khóa
+  `tests/unit/dot2731-basehosp-review133-x21-a11y.test.ts`
+  (FAIL-on-base 11/11). Residual: Antibiotic lỗi chọn-nhóm chỉ
+  banner, Shell aside (parent), registry live vẫn 0/136 —
+  X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

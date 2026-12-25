@@ -141,8 +141,29 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
       });
   }, [sfxmCode]);
 
+  const announcerText =
+    loading || error
+      ? ''
+      : row
+        ? `Đã tải hạng mục thu phí ${cell(row.sfxmmc)}.`
+        : searched
+          ? `Không tìm thấy hạng mục thu phí nào với mã ${sfxmCode}.`
+          : '';
   return (
-    <div className="space-y-4" data-testid="charge-item-detail-board">
+    <div
+      className="space-y-4"
+      data-testid="charge-item-detail-board"
+      role="region"
+      aria-label="Chi tiết hạng mục thu phí"
+      aria-busy={loading}
+    >
+      {/* dot-2731 (review133 X-21): announcer sr-only thường trực
+          báo đã tải xong/rỗng — role="status" Đang tải unmount cùng
+          lúc nội dung hiện nên không tự báo được; lỗi giữ
+          role="alert" sẵn có, không báo trùng. */}
+      <p role="status" className="sr-only" data-testid="charge-item-detail-announcer">
+        {announcerText}
+      </p>
       {loading && <p role="status" data-testid="charge-item-detail-loading">Đang tải dữ liệu…</p>}
       {!loading && error && (
         <p data-testid="charge-item-detail-error" role="alert" className="text-sm text-red-700">
