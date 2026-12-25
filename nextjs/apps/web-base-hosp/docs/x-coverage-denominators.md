@@ -1,6 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633)
-# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2634)
-# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2635)
+# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113)
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -40,14 +38,13 @@ diễn. "Còn lại" là hàng đợi việc đo được, không khẳng địn
 mọi mục còn lại đều là defect (một phần là phân loại chờ
 parent/user xác nhận phạm vi, hoặc file chỉ tìm kiếm).
 
-Lưu ý độ tươi: `docs/validation-audit-matrix.md` còn câu
-residual cũ "29 action ghi không nêu tên trong dispatch"
-(dot-2547) — tại base này quét thật là 100/100 action ghi
-được nêu tên và có validator (mục X-22 dưới đây);
-`docs/views-matrix.md` chưa có mục họ dot-2621 và
-`docs/validation-audit-matrix.md` chưa có mục dot-2622 (scope
-slice trước chỉ code+test) nên tử số X-02/X-22/X-23 ở đây tính
-cả lock test, không chỉ docs.
+Lưu ý độ tươi (dot-2637 review113): union review112
+(dot-2633 +8, dot-2634 +10, dot-2635 +7 trên nền strict
+75/100) đã đóng strict **100/100**; các số trung gian từng
+slice (83/85/82) chỉ là lịch sử từng branch, không còn là
+hiện hành và đã gỡ khỏi thân doc này để tránh hiểu nhầm.
+`docs/validation-audit-matrix.md` đã thêm mục union
+dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 
 ## Tóm tắt mẫu số con
 
@@ -97,9 +94,6 @@ bản sống, DataMedicalInsurance nút không handler, Demo
 controller rỗng + btn_edit không định nghĩa, CloneButton
 endpoint không tồn tại; BLOCKED _YibaoCommonView ActiveX
 BHYT. Không defect field/placeholder thật, không sửa src.
-24 actionable đã đóng dot-2627 (giữ danh sách dưới
-làm hàng đợi đã xử lý):
-
 24 actionable đã đóng dot-2627 (GzybBaseInfo,
 CommonLibrary, Consult, Home/Login, ModuleButton Details,
 Rehab*):
@@ -244,9 +238,8 @@ xuất Excel), trong đó 48 action `*SubmitForm*`; mọi action
 ghi đều được nêu tên trong `src/lib/base-bff.ts` và nằm trong
 khối điều kiện gọi một `validate*` (quét khối `if` trước mỗi
 lời gọi validator): **100/100** có validator nối dispatch
-tầng một. Hỗ trợ đếm: 126 export `validate*` trong 78 file
-`src/`, 43 file `src/lib/*submit*.ts`, 16 lock test
-`src/`, 43 file `src/lib/*submit*.ts`, 17 lock test
+tầng một. Hỗ trợ đếm: 128 export `validate*` trong `src/`,
+43 file `src/lib/*submit*.ts`, 18 lock test
 `*validation-audit*.test.ts`, `required: true` 283 chỗ trong
 `src/app` + `src/components` (236 + 47), `optionsAction` 79
 chỗ và `dictCode` 33 chỗ trong `src/app` + `src/components`
@@ -255,89 +248,60 @@ không phải số selector duy nhất đã verify).
 
 Tầng strict (validator allowlist trường, cắt
 audit/identity/top-level thừa, alias lệch fail-closed — bằng
-chứng slice đã khóa): 8 file `src/lib/*-audit-submit.ts` phủ
-9 action (7 SubmitForm: Duty/PharmacyWindow/ProductCrkfs/
-ProductType/ProductUnit/SysGlobalConfig/Ward + 2 action
-SysChargeItem_UpdateZt/SaveYbblValue) cộng 5 validator generic
-đã khóa ReportManagement (5) + Consult (2) + AuthOrganize (6)
-+ DeleteForm (11) + DeptUser (3) = 36/100, cộng dot-2629
-review110 bulk họ danh mục `catalog-submit-strict` 18
-SubmitForm (cách dùng/dạng bào chế/đơn vị/phân loại/phương
-thức nhập xuất thuốc, dân tộc/quốc tịch, chứng hậu Đông y,
-chẩn đoán/phẫu thuật, phòng/giường bệnh, loại từ điển, phân
-loại phí thường/nông nghiệp/bệnh án/quan hệ loại, tần suất y
-lệnh) = 54/100, cộng dot-2630 review111 bulk 21 SubmitForm
-còn lại `core-submit-strict` (tổ chức/khoa/nhân viên/vai trò/
-người dùng/menu/nút/ứng dụng/mục từ điển/đăng ký truy cập/
-thuốc/nhà cung cấp/khoa dược + danh sách mở/loại kháng sinh/
-nhóm thu phí lớn/hạng mục thu phí/ủy quyền thuốc/phục hồi
-chức năng) = 75/100, cộng dot-2633 review112 slice1
-`relation-delete-export-strict` 8 action (3 DeleteForm
-`SysMedicineUsage_DeleteForm`/`SysMedicalOrderFrequency_DeleteForm`/
-`RehabChargeItemComparison_DeleteForm` — DeleteForm strict
-14/14, trong đó Frequency_Delete + `Department_UpdateDeptWard`
-tier1 đã prune keepOnly từ trước, slice này chứng minh lại +
-thống nhất alias; `Staff_UpdateStaffConsult`/
-`Staff_UpdateStaffDuty`/`Staff_UpdateStaffWard`/
-`Staff_OutpatientExport` vá rò prune/alias) = **83/100**
-action ghi; riêng SubmitForm **48/48**. Còn **17 action**
-chưa có bằng chứng strict (validator tầng một vẫn có; một
-phần có thể đã cắt một phần trường — cần audit từng họ mới
-kết luận, không khẳng định cả 17 đều rò audit; 17 này thuộc
-2 slice còn lại review112, parent union khi merge):
+chứng slice đã khóa): nền 36/100 (8 file
+`src/lib/*-audit-submit.ts` phủ 9 action + 5 validator
+generic ReportManagement 5 + Consult 2 + AuthOrganize 6 +
+DeleteForm 11 + DeptUser 3), cộng dot-2629
+`catalog-submit-strict` 18 SubmitForm = 54/100, cộng
+dot-2630 `core-submit-strict` 21 SubmitForm còn lại =
+75/100 (SubmitForm 48/48), cộng union review112:
+dot-2633 `relation-delete-export-strict` 8 action
+(DeleteForm strict 14/14 + Department_UpdateDeptWard +
+Staff relation 3 + Staff_OutpatientExport), dot-2634
+`relation-project-strict` 10 action (Role/User relation +
+User_SubmitPersonalPassword chỉ `{newpwd}` của chính mình +
+Project 5), dot-2635 `pharmacy-write-strict` 7 action họ
+thuốc/ủy quyền = **strict 100/100** action ghi, riêng
+SubmitForm **48/48**, DeleteForm **14/14**. **0 action**
+chưa có bằng chứng strict.
 
-- 17 action ghi khác: `Role_SubmitRoleUser`, `User_SubmitPersonalPassword`, `User_UpdateUserRole`, `User_SubmitUserStaff`, `User_SubmitUserYfbm`, `Project_InsertProjectMx`, `Project_UpdateProjectMx`, `Project_DeleteMl`, `Project_InsertMl`, `Project_UpdateMl`, `CommonLibrary_Sync`, `SysMedicineFormulation_SubmitUsage`, `SysMedicine_SubmitEmpowermentPharmacyDepartment`, `SysMedicine_SubmitKssForm`, `AntibioticType_DeleteData`, `ChargeCategory_UpdateZt`, `SysMedicineAuthorityRelation_UpdateAuthority`.
+Audit promote dot-2637 review113 (targeted invalid-only,
+không DB ghi/login): họ tree SubmitForm duy nhất còn thiếu
+rule FK là `Module_SubmitForm` — ParentId tự trỏ chính nó
+qua cả strict/tier1/backend (`SysModuleDmnService.SubmitForm`
+không kiểm) tạo vòng cây menu, trong khi
+Organize/Department/ItemsData/ItemsType/ProductType/
+AntibioticType/ChargeCategory/SysChargeClassification đã
+chặn self-parent ở tier1. Đã vá trong `core-submit-strict`
+(`selfParentField` cho Module, alias/trim/entity.Id đều
+chặn, cha hợp lệ/rỗng/tạo mới qua strict+tier1), khóa
+`tests/unit/dot2637-basehosp-review113-x22x23-promote-audit.test.ts`
+FAIL-on-base 3/4 → PASS. FK tồn tại thật (ParentId/
+DepartmentCode/sfdlCode/zxks/bqCode… có trong DB/tổ chức
+phiên hay không) BFF không tra DB nên vẫn thuộc backend +
+web-checker live từng selector, không khai đã verify.
 
-Tiêu chí promote X-22: 17/17 action còn lại đạt strict
-chức năng) = 75/100, cộng dot-2634 review112 slice2
-`relation-project-strict` 10 action quan hệ/dự án/mật khẩu cá
-nhân (Role_SubmitRoleUser, User_SubmitPersonalPassword chỉ
-{newpwd} của chính mình, User_UpdateUserRole,
-User_SubmitUserStaff, User_SubmitUserYfbm,
-Project_InsertProjectMx, Project_UpdateProjectMx,
-Project_DeleteMl, Project_InsertMl, Project_UpdateMl) =
-**85/100** action ghi; riêng SubmitForm **48/48**. Còn
-**15 action** chưa có bằng chứng strict (validator tầng một
-vẫn có; một phần có thể đã cắt một phần trường — cần audit
-từng họ mới kết luận, không khẳng định cả 15 đều rò audit):
-
-- 3 DeleteForm: `SysMedicineUsage_DeleteForm`, `SysMedicalOrderFrequency_DeleteForm`, `RehabChargeItemComparison_DeleteForm` (DeleteForm strict hiện 11/14).
-- 12 action ghi khác: `Department_UpdateDeptWard`, `Staff_UpdateStaffConsult`, `Staff_UpdateStaffDuty`, `Staff_UpdateStaffWard`, `Staff_OutpatientExport`, `CommonLibrary_Sync`, `SysMedicineFormulation_SubmitUsage`, `SysMedicine_SubmitEmpowermentPharmacyDepartment`, `SysMedicine_SubmitKssForm`, `AntibioticType_DeleteData`, `ChargeCategory_UpdateZt`, `SysMedicineAuthorityRelation_UpdateAuthority`.
-
-Tiêu chí promote X-22: 15/15 action còn lại đạt strict
-chức năng) = 75/100, cộng dot-2635 review112 slice3
-`pharmacy-write-strict` 7 action họ thuốc/ủy quyền
-(CommonLibrary_Sync/SysMedicineFormulation_SubmitUsage/
-SysMedicine_SubmitEmpowermentPharmacyDepartment/
-SysMedicine_SubmitKssForm/AntibioticType_DeleteData/
-ChargeCategory_UpdateZt/
-SysMedicineAuthorityRelation_UpdateAuthority; 4 action đã
-strict ở tier1 khóa lại + đóng alias khóa rỗng, 3 action rò
-field lạ/alias lệch sửa fail-closed) = **82/100** action ghi;
-riêng SubmitForm **48/48**. Còn **18 action** chưa có bằng
-chứng strict (validator tầng một vẫn có; một phần có thể đã
-cắt một phần trường — cần audit từng họ mới kết luận, không
-khẳng định cả 18 đều rò audit):
-
-- 3 DeleteForm: `SysMedicineUsage_DeleteForm`, `SysMedicalOrderFrequency_DeleteForm`, `RehabChargeItemComparison_DeleteForm` (DeleteForm strict hiện 11/14).
-- 15 action ghi khác: `Department_UpdateDeptWard`, `Staff_UpdateStaffConsult`, `Staff_UpdateStaffDuty`, `Staff_UpdateStaffWard`, `Staff_OutpatientExport`, `Role_SubmitRoleUser`, `User_SubmitPersonalPassword`, `User_UpdateUserRole`, `User_SubmitUserStaff`, `User_SubmitUserYfbm`, `Project_InsertProjectMx`, `Project_UpdateProjectMx`, `Project_DeleteMl`, `Project_InsertMl`, `Project_UpdateMl`.
-
-Tiêu chí promote X-22: 18/18 action còn lại đạt strict
-allowlist + lock test FAIL-on-base/PASS, hoặc parent chấp
-nhận bằng chứng tương đương ghi từng action; rule required/độ
-dài/định dạng của 48/48 form SubmitForm đối chiếu `.cshtml`
-gốc (gắn với hàng đợi X-02); FK `optionsAction`/`dictCode`
+Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
+required/độ dài/định dạng của 48/48 form SubmitForm đối
+chiếu `.cshtml` gốc (gắn hàng đợi X-02); FK
+`optionsAction` (79 chỗ gọi) / `dictCode` (33 chỗ gọi)
 được web-checker kiểm live từng selector họ form; probe
 invalid-only từng họ trên web thật desktop+mobile trả 400
-trước upstream, 0 POST ghi DB. Thiếu một điều trên thì X-22
-giữ PARTIAL.
+trước upstream, 0 POST ghi DB. Thiếu một điều trên thì
+X-22 giữ PARTIAL, worker không tự promote.
 
 ## X-23 — Audit CreatorCode/LastModifierCode/CreateTime/LastModifyTime
 
 Cùng mẫu số action ghi với X-22: strict cắt audit/identity
-client khai **83/100**, SubmitForm **48/48**, còn **17 action** (0 SubmitForm + 0 DeleteForm + 17 khác, phần slice1 review112 dot-2633; parent union 2 slice kia). Hiển thị audit: 184 cấu hình cột audit (CreateTime 49, LastModifyTime 48, CreatorCode 44, LastModifierCode 43; khóa dot-2626 + dot-2632). Triage dot-2632 đối chiếu lưới gốc 31/31 page chưa đủ 4 cột theo đếm cũ: page đủ 4 cột **41/68**, một phần **8/68**, không cột trực tiếp **19/68**, 0 chưa phân loại. Schema đọc: `...auditShape` spread 39 chỗ trong
-client khai **85/100**, SubmitForm **48/48**, còn **15 action** (0 SubmitForm + 3 DeleteForm + 12 khác). Hiển thị audit: 184 cấu hình cột audit (CreateTime 49, LastModifyTime 48, CreatorCode 44, LastModifierCode 43; khóa dot-2626 + dot-2632). Triage dot-2632 đối chiếu lưới gốc 31/31 page chưa đủ 4 cột theo đếm cũ: page đủ 4 cột **41/68**, một phần **8/68**, không cột trực tiếp **19/68**, 0 chưa phân loại. Schema đọc: `...auditShape` spread 39 chỗ trong
-client khai **82/100**, SubmitForm **48/48**, còn **18 action** (0 SubmitForm + 3 DeleteForm + 15 khác). Hiển thị audit: 184 cấu hình cột audit (CreateTime 49, LastModifyTime 48, CreatorCode 44, LastModifierCode 43; khóa dot-2626 + dot-2632). Triage dot-2632 đối chiếu lưới gốc 31/31 page chưa đủ 4 cột theo đếm cũ: page đủ 4 cột **41/68**, một phần **8/68**, không cột trực tiếp **19/68**, 0 chưa phân loại. Schema đọc: `...auditShape` spread 39 chỗ trong
+client khai **100/100**, SubmitForm **48/48**, DeleteForm
+**14/14**, **0 action** còn lại (union review112
+dot-2633/2634/2635, audit dot-2637). Hiển thị audit: 184
+cấu hình cột audit (CreateTime 49, LastModifyTime 48,
+CreatorCode 44, LastModifierCode 43; khóa dot-2626 +
+dot-2632). Triage dot-2632 đối chiếu lưới gốc 31/31 page
+chưa đủ 4 cột theo đếm cũ: page đủ 4 cột **41/68**, một
+phần **8/68**, không cột trực tiếp **19/68**, 0 chưa phân
+loại. Schema đọc: `...auditShape` spread 39 chỗ trong
 `src/lib/base-api.ts`.
 
 - Actionable đã sửa 1 page: `src/app/to-chuc/nhan-vien/page.tsx`
@@ -414,17 +378,14 @@ X-23 giữ PARTIAL.
   verify lại 23/23 dot-2632 không form validate gắn ô sót;
   Shell aside thuộc parent; live 136 lượt thuộc web-checker.
 - X-23 slice audit-display: triage 31/31 đã đóng dot-2632
-  (41 đủ/8 một phần/19 không); còn strict + ghi live đảo
+  (41 đủ/8 một phần/19 không); strict đã 100/100, còn ghi live đảo
   ngược ở hàng đợi validation-audit dưới đây.
-- X-22/X-23 slice validation-audit: SubmitForm strict đã
-  48/48 (dot-2630); dot-2633 review112 slice1 đóng 8 action
-  DeleteForm/DeptWard/Staff relation/Export (strict 83/100),
-  còn 17 action ghi khác thuộc 2 slice còn lại review112;
-  mỗi họ đóng xong tử số strict tăng đúng số action của họ
-  và lock test dot-2626 phải cập nhật số đếm.
-  48/48 (dot-2630), quan hệ/dự án/mật khẩu strict 10
-  action (dot-2634, 85/100); còn 3 DeleteForm và 12 action ghi khác
-  48/48 (dot-2630), họ thuốc/ủy quyền 7 action dot-2635
-  (82/100 riêng slice3); còn 3 DeleteForm và 15 action ghi khác
-  theo từng họ; mỗi họ đóng xong tử số strict tăng đúng số
-  action của họ và lock test dot-2626 phải cập nhật số đếm.
+- X-22/X-23 slice validation-audit: strict đã **100/100**
+  (SubmitForm 48/48 dot-2630, union review112
+  dot-2633/2634/2635, audit FK/rule dot-2637 vá Module
+  self-parent); còn lại là FK live từng selector
+  optionsAction/dictCode, rule từng field đối chiếu
+  `.cshtml`, probe invalid-only desktop/mobile và ghi live
+  đảo ngược/parent chấp nhận bằng chứng tương đương —
+  thuộc web-checker/parent, X-22/X-23 giữ PARTIAL tới khi
+  parent cập nhật ma trận.

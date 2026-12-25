@@ -156,7 +156,9 @@ describe('dot-2630 review111 core SubmitForm strict bulk 21', () => {
       [...CORE_STRICT_ACTIONS].sort(),
     );
     const bff = read('src/lib/base-bff.ts');
-    expect(bff.match(/core-submit-strict/g)).toHaveLength(2);
+    // dot-2637: union review112 thêm 1 comment nhắc lib (3 lần
+    // nhắc), vẫn đúng 1 import + 1 lời gọi dispatch dưới đây.
+    expect(bff.match(/core-submit-strict/g)).toHaveLength(3);
     expect(bff.match(/validateCoreSubmitStrict\(/g)).toHaveLength(1);
     const strictAt = bff.indexOf('validateCoreSubmitStrict(action, payload)');
     expect(strictAt).toBeGreaterThan(0);

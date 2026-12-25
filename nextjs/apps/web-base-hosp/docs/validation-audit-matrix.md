@@ -1,6 +1,6 @@
 # Ma trận validation + audit web-base-hosp (dot-2547 review83 X-22/X-23)
 
-Audit tĩnh toàn portal tại base `090dc0349` (286 file ts/tsx trong
+Audit tĩnh toàn portal lịch sử tại base `090dc0349` (286 file ts/tsx trong
 `src/`: 107 lib, 152 app, 26 components + middleware), khóa bằng
 `tests/unit/dot2547-basehosp-review83-validation-audit-lock.test.ts`
 (đếm thật trong test, không copy số tay). Đây là audit tĩnh + khóa
@@ -15,6 +15,35 @@ API bỏ qua UI được; audit do server đóng từ identity phiên, client
 không khai được, cột audit chỉ hiển thị không vào form/payload.
 Senior tự approve hướng này: giữ nguyên nhãn/thứ tự cột/flow gốc,
 chỉ vá lỗ hổng sanitize, không đổi nghiệp vụ.
+
+## dot-2637 review113 — union strict 100/100 + audit promote X-22/X-23
+
+Hiện hành (union review112 dot-2633 +8 / dot-2634 +10 /
+dot-2635 +7 trên nền 75/100, base V2.2 `ddad06821`):
+validator nối dispatch **100/100** action ghi, strict
+allowlist cắt audit/identity/top-level thừa **strict
+100/100**, SubmitForm 48/48, DeleteForm 14/14, 0 action
+chưa có bằng chứng strict; 128 export `validate*`, 43 file
+`src/lib/*submit*.ts`, 18 lock test `*validation-audit*`
+(khóa `dot2626` denominators + `dot2637` promote-audit).
+Cột audit hiển thị 41/68 đủ 4 cột, 8/68 một phần đúng gốc,
+19/68 không cột trực tiếp (triage 31/31 dot-2632),
+`auditShape` 39 schema. Các số 71/100, 29 action, 180 cột,
+37/6/25 ở mục dot-2547 dưới đây là lịch sử tại base cũ,
+không phải hiện hành.
+
+Audit FK/rule dot-2637 (targeted invalid-only, không DB
+ghi/login): `Module_SubmitForm` ParentId tự trỏ chính nó
+là họ tree duy nhất chưa chặn self-parent (tier1/backend
+`SysModuleDmnService.SubmitForm` đều không kiểm) — đã vá
+`selfParentField` trong `core-submit-strict`, cha hợp
+lệ/rỗng/tạo mới qua strict+tier1, khóa FAIL-on-base.
+Residual giữ PARTIAL: FK tồn tại thật từng selector
+`optionsAction`/`dictCode` + rule từng field đối chiếu
+`.cshtml` + probe invalid-only live desktop/mobile + ghi
+live đảo ngược từng entity (hoặc parent chấp nhận bằng
+chứng targeted+invalid) chưa đo trong slice này; worker
+không tự promote X-22/X-23.
 
 ## X-22 — Validation nghiệp vụ từng form
 
@@ -59,10 +88,10 @@ khóa sửa, chuỗi trim tại chỗ, `px` số nguyên int32. UI lớp một:
 `BaseCrudClient` chặn `f.required && v.trim() === ''` trước khi
 gửi, FK qua `optionsAction`/`dictCode` trong config trang.
 
-Residual X-22 (giữ PARTIAL): rule gốc từng field chưa đối chiếu
+Residual X-22 lịch sử dot-2547: rule gốc từng field chưa đối chiếu
 100% (required/độ dài/định dạng theo từng form `.cshtml`), 29 action
-ghi không nêu tên trong dispatch cần đối chiếu đường generic/route
-riêng từng action, FK options chưa verify live từng selector.
+ghi không nêu tên trong dispatch (đã đóng dần tới 100/100 ở mục
+dot-2637 trên), FK options chưa verify live từng selector.
 
 ## X-23 — Audit CreatorCode/LastModifierCode/CreateTime/LastModifyTime
 
@@ -109,10 +138,10 @@ form/payload qua `formFields`), nên cắt toàn cục không đổi flow
 hợp lệ. Test khóa chứng minh FAIL trên base (sanitize giữ
 CreateTime + docs chưa có: 2/7 fail) và PASS sau vá.
 
-Residual X-23 (giữ PARTIAL): chưa verify live ghi đảo ngược từng
+Residual X-23 lịch sử dot-2547: chưa verify live ghi đảo ngược từng
 entity (tạo/sửa rồi đọc lại audit đúng người/thời gian), cột audit
 trên lưới thật còn phụ thuộc HOSP.API deploy, 25 page không cột
-trực tiếp chưa đối chiếu live từng trang.
+trực tiếp (triage hiện hành 41/8/19 ở mục dot-2637 trên).
 
 ## dot-2566 review89 slice3 — họ ReportManagement (X-22/X-23)
 
