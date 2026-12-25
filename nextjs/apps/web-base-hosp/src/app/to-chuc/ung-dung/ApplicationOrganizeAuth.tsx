@@ -241,6 +241,10 @@ export function ApplicationOrganizeAuth() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // dot-2620 (review107 X-21): lỗi chưa chọn ứng dụng/tổ chức gắn
+  // select/nhóm cơ sở (aria-invalid/describedby + inline + focus).
+  const [appError, setAppError] = useState(false);
+  const [orgError, setOrgError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [loadedAppId, setLoadedAppId] = useState('');
 
@@ -309,9 +313,21 @@ export function ApplicationOrganizeAuth() {
     };
   }, [appId, reloadTick]);
 
+  function failApp(message: string) {
+    setError(message);
+    setAppError(true);
+    requestAnimationFrame(() => document.getElementById('auth-app-select')?.focus());
+  }
+
+  function failOrgs(message: string) {
+    setError(message);
+    setOrgError(true);
+    requestAnimationFrame(() => document.getElementById('auth-org-list')?.focus());
+  }
+
   async function submit() {
     if (!appId) {
-      setError('Vui lòng chọn một bản ghi');
+      failApp('Vui lòng chọn một bản ghi');
       return;
     }
     if (loadedAppId !== appId || loadingOrgs) {
@@ -320,12 +336,14 @@ export function ApplicationOrganizeAuth() {
     }
     const payload = buildUpdateAuthOrganizePayload(appId, [...checked]);
     if (!payload) {
-      setError('Vui lòng chọn tổ chức được ủy quyền.');
+      failOrgs('Vui lòng chọn tổ chức được ủy quyền.');
       return;
     }
     setSaving(true);
     setError('');
     setNotice('');
+    setAppError(false);
+    setOrgError(false);
     try {
       const res = await fetch('/api/base', {
         method: 'POST',
@@ -344,7 +362,7 @@ export function ApplicationOrganizeAuth() {
 
   async function authAll(all: boolean) {
     if (!appId) {
-      setError('Vui lòng chọn một bản ghi');
+      failApp('Vui lòng chọn một bản ghi');
       return;
     }
     if (all && !window.confirm(AUTH_ALL_CONFIRM)) return;
@@ -391,7 +409,11 @@ export function ApplicationOrganizeAuth() {
       <select
         id="auth-app-select"
         value={appId}
-        onChange={(e) => { setAppId(e.target.value); setNotice(''); }}
+        required
+        aria-required="true"
+        aria-invalid={appError}
+        aria-describedby={appError ? 'auth-app-error' : undefined}
+        onChange={(e) => { setAppId(e.target.value); setNotice(''); setAppError(false); setOrgError(false); }}
         disabled={loadingApps || saving}
         className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
       >
@@ -402,6 +424,11 @@ export function ApplicationOrganizeAuth() {
           </option>
         ))}
       </select>
+      {appError ? (
+        <p id="auth-app-error" className="mt-1 text-sm text-red-700">
+          Vui lòng chọn một bản ghi
+        </p>
+      ) : null}
       {appsTotal > apps.length ? (
         <p className="mt-2 text-sm text-amber-800">
           Danh sách ứng dụng đang hiện {apps.length}/{appsTotal} mục đầu; ứng dụng ngoài danh sách
@@ -427,7 +454,13 @@ export function ApplicationOrganizeAuth() {
       ) : orgs.length === 0 ? (
         <p className="mt-3 text-sm text-slate-600">Chưa có cơ sở nào đang hoạt động.</p>
       ) : (
-        <div tabIndex={0} role="region" aria-label="Danh sách cơ sở được ủy quyền (cuộn dọc)" className="mt-3 max-h-80 overflow-y-auto rounded-md border border-slate-200 p-2">
+        <>
+        {orgError ? (
+          <p id="auth-org-error" className="mt-3 text-sm text-red-700">
+            Vui lòng chọn tổ chức được ủy quyền.
+          </p>
+        ) : null}
+        <div id="auth-org-list" tabIndex={0} role="region" aria-label="Danh sách cơ sở được ủy quyền (cuộn dọc)" aria-describedby={orgError ? 'auth-org-error' : undefined} className="mt-3 max-h-80 overflow-y-auto rounded-md border border-slate-200 p-2">
           {orgs.map((org) => (
             <label
               key={org.id}
@@ -437,14 +470,15 @@ export function ApplicationOrganizeAuth() {
                 type="checkbox"
                 disabled={saving}
                 checked={checked.has(org.id)}
-                onChange={(e) =>
+                onChange={(e) => {
                   setChecked((prev) => {
                     const next = new Set(prev);
                     if (e.target.checked) next.add(org.id);
                     else next.delete(org.id);
                     return next;
-                  })
-                }
+                  });
+                  if (e.target.checked) setOrgError(false);
+                }}
                 className="h-6 w-6 shrink-0"
               />
               <span>
@@ -454,6 +488,7 @@ export function ApplicationOrganizeAuth() {
             </label>
           ))}
         </div>
+        </>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <button

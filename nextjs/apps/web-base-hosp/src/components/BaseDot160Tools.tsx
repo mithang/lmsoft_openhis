@@ -97,11 +97,25 @@ export function ChargeItemYbblForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // dot-2620 (review107 X-21): lỗi validate gắn ô sai (aria-invalid/
+  // describedby + inline + focus), banner giữ nguyên như dot-2617.
+  const [fieldError, setFieldError] = useState<{ id: string; message: string } | null>(null);
+
+  function failField(id: string, message: string) {
+    setError(message);
+    setFieldError({ id, message });
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
+
+  function clearFieldError(id: string) {
+    if (fieldError?.id === id) setFieldError(null);
+  }
 
   async function load() {
     setBusy(true);
     setError('');
     setNotice('');
+    setFieldError(null);
     try {
       const data = await bffGet('SysChargeItem_GetYbbxblData', { keyValue: xmbm.trim() });
       // dot-2058: dòng không phải object bỏ (render/save crash).
@@ -135,16 +149,17 @@ export function ChargeItemYbblForm() {
 
   async function save() {
     if (!loadedCode) {
-      setError('Vui lòng nhập Mã hạng mục phí trước khi lưu.');
+      failField('ybbl-xmbm', 'Vui lòng nhập Mã hạng mục phí trước khi lưu.');
       return;
     }
-    for (const r of rows) {
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
       for (const f of YBBL_FIELDS) {
         // dot-2058: tỉ lệ mảng ['5']/bool true/object không qua
         // String/Number thành số rồi gửi nguyên trong entityList
         // (bool hiện trống ở ô number nhưng Number(true)=1 qua).
         if (identityText(r[f.name]) === '') {
-          setError(`${f.label} không được để trống.`);
+          failField(`ybbl-${i}-${f.name}`, `${f.label} không được để trống.`);
           return;
         }
         // dot-2058: Number() ép cả '0x10' thành 16 rồi gửi chuỗi
@@ -152,12 +167,18 @@ export function ChargeItemYbblForm() {
         // dot-2539: tỉ lệ comma vi-VN ('37,5') nhận như binder gốc,
         // canonical dot khi gửi (JSON decimal chuỗi không culture).
         if (parseViDecimalText(identityText(r[f.name])) === null) {
-          setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
+          failField(
+            `ybbl-${i}-${f.name}`,
+            `${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`,
+          );
           return;
         }
         const v = Number(parseViDecimalText(identityText(r[f.name])));
         if (!Number.isFinite(v) || v < 0 || v > 100) {
-          setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
+          failField(
+            `ybbl-${i}-${f.name}`,
+            `${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`,
+          );
           return;
         }
       }
@@ -165,6 +186,7 @@ export function ChargeItemYbblForm() {
     setBusy(true);
     setError('');
     setNotice('');
+    setFieldError(null);
     try {
       await bffPost('SysChargeItem_SaveYbblValue', {
         xmbm: loadedCode,
@@ -199,9 +221,27 @@ export function ChargeItemYbblForm() {
         tỷ lệ tự trả / hạn mức / tỷ lệ vượt hạn (0–100) rồi lưu bằng API gốc.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label className="text-sm text-slate-700">
+        <label className="text-sm text-slate-700" htmlFor="ybbl-xmbm">
           Mã hạng mục
-          <input className={inputCls} value={xmbm} onChange={(e) => setXmbm(e.target.value)} placeholder="Mã hạng mục phí" />
+          <input
+            id="ybbl-xmbm"
+            className={inputCls}
+            value={xmbm}
+            required
+            aria-required="true"
+            aria-invalid={fieldError?.id === 'ybbl-xmbm'}
+            aria-describedby={fieldError?.id === 'ybbl-xmbm' ? 'ybbl-xmbm-error' : undefined}
+            onChange={(e) => {
+              setXmbm(e.target.value);
+              clearFieldError('ybbl-xmbm');
+            }}
+            placeholder="Mã hạng mục phí"
+          />
+          {fieldError?.id === 'ybbl-xmbm' ? (
+            <span id="ybbl-xmbm-error" className="mt-1 block text-sm text-red-700">
+              {fieldError.message}
+            </span>
+          ) : null}
         </label>
         <label className="text-sm text-slate-700">
           Tên hạng mục
@@ -236,17 +276,32 @@ export function ChargeItemYbblForm() {
                   {YBBL_FIELDS.map((f) => (
                     <td key={f.name} className="px-2 py-2">
                       <input
+                        id={`ybbl-${i}-${f.name}`}
                         className="w-28 rounded border border-slate-300 px-2 py-1"
                         // dot-2544: text+decimal để gõ comma vi-VN được;
                         // guard 0-100 fail-closed khi lưu như cũ.
                         type="text"
                         inputMode="decimal"
+                        required
+                        aria-required="true"
+                        aria-invalid={fieldError?.id === `ybbl-${i}-${f.name}`}
+                        aria-describedby={
+                          fieldError?.id === `ybbl-${i}-${f.name}`
+                            ? `ybbl-${i}-${f.name}-error`
+                            : undefined
+                        }
                         aria-label={`${f.label} — ${identityText(r.xzmc) || identityText(r.xzId) || '—'}`}
                         value={identityText(r[f.name])}
-                        onChange={(e) =>
-                          setRows(rows.map((row, j) => (j === i ? { ...row, [f.name]: e.target.value } : row)))
-                        }
+                        onChange={(e) => {
+                          setRows(rows.map((row, j) => (j === i ? { ...row, [f.name]: e.target.value } : row)));
+                          clearFieldError(`ybbl-${i}-${f.name}`);
+                        }}
                       />
+                      {fieldError?.id === `ybbl-${i}-${f.name}` ? (
+                        <span id={`ybbl-${i}-${f.name}-error`} className="mt-1 block text-sm text-red-700">
+                          {fieldError.message}
+                        </span>
+                      ) : null}
                     </td>
                   ))}
                 </tr>
@@ -267,16 +322,26 @@ export function StaffExportForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // dot-2620 (review107 X-21): nhóm cột bắt buộc có hint/lỗi gắn
+  // fieldset qua aria-describedby + focus ô Chọn tất cả khi chưa chọn.
+  const [colsError, setColsError] = useState(false);
+
+  function failCols(message: string) {
+    setError(message);
+    setColsError(true);
+    requestAnimationFrame(() => document.getElementById('staff-export-select-all')?.focus());
+  }
 
   async function exportExcel() {
     const cols = STAFF_EXPORT_COLS.filter((c) => chosen.includes(c.Name));
     if (!cols.length) {
-      setError('Vui lòng chọn cột xuất');
+      failCols('Vui lòng chọn cột xuất');
       return;
     }
     setBusy(true);
     setError('');
     setNotice('');
+    setColsError(false);
     try {
       // dot-2541 (X-13): Export() gốc ghi cookie ExportExcelCols
       // (JSON cột đã chọn, path "/") rồi gọi OutpatientExport chỉ với
@@ -315,9 +380,25 @@ export function StaffExportForm() {
         Cột đã chọn được gửi qua cookie {STAFF_EXPORT_COOKIE_NAME} như bản gốc
         và tự xóa sau khi xuất; xuất file không ghi dữ liệu.
       </p>
+      <fieldset
+        className="mt-3"
+        aria-describedby={
+          colsError ? 'staff-export-cols-hint staff-export-cols-error' : 'staff-export-cols-hint'
+        }
+      >
+        <legend className="sr-only">Cột xuất Excel</legend>
+        <p id="staff-export-cols-hint" className="text-sm text-slate-600">
+          Chọn ít nhất một cột để xuất.
+        </p>
+        {colsError ? (
+          <p id="staff-export-cols-error" className="mt-1 text-sm text-red-700">
+            Vui lòng chọn cột xuất
+          </p>
+        ) : null}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-1.5 text-sm text-slate-700">
           <input
+            id="staff-export-select-all"
             type="checkbox"
             className="h-6 w-6 shrink-0"
             disabled={busy}
@@ -328,9 +409,10 @@ export function StaffExportForm() {
                   chosen.length > 0 && chosen.length < STAFF_EXPORT_COLS.length;
               }
             }}
-            onChange={(e) =>
-              setChosen(e.target.checked ? STAFF_EXPORT_COLS.map((c) => c.Name) : [])
-            }
+            onChange={(e) => {
+              setChosen(e.target.checked ? STAFF_EXPORT_COLS.map((c) => c.Name) : []);
+              if (e.target.checked) setColsError(false);
+            }}
           />
           Chọn tất cả
         </label>
@@ -346,14 +428,16 @@ export function StaffExportForm() {
               className="h-6 w-6 shrink-0"
               disabled={busy}
               checked={chosen.includes(c.Name)}
-              onChange={(e) =>
-                setChosen(e.target.checked ? [...chosen, c.Name] : chosen.filter((n) => n !== c.Name))
-              }
+              onChange={(e) => {
+                setChosen(e.target.checked ? [...chosen, c.Name] : chosen.filter((n) => n !== c.Name));
+                if (e.target.checked) setColsError(false);
+              }}
             />
             {c.Heading}
           </label>
         ))}
       </div>
+      </fieldset>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="text-sm text-slate-700">
           Từ khóa
