@@ -197,6 +197,25 @@ export function destroySession(id: string | undefined | null): void {
   if (id) store.delete(id);
 }
 
+/**
+ * dot-2720: hủy session CHỈ khi record còn sống, trả có consume
+ * được hay không. Caller đổi danh tính sau await validate SSO
+ * (session-adopt) dùng làm cổng fail-closed: record đã bị destroy
+ * song song (logout/đổi người/grace) hoặc hết hạn trong lúc await
+ * -> false, không mint phiên mới hồi sinh sau logout. Kiểm tra +
+ * xóa đồng bộ trong một lượt JS (không await chen giữa) nên không
+ * còn cửa sổ TOCTOU trước createSession ngay sau đó ở caller.
+ */
+export function destroySessionIfAlive(
+  id: string | undefined | null,
+): boolean {
+  if (!id) return false;
+  const rec = store.get(id);
+  if (!rec) return false;
+  store.delete(id);
+  return rec.expiresAt >= Date.now();
+}
+
 function secureAttr(): string {
   return process.env.NODE_ENV === 'production' ? '; Secure' : '';
 }
@@ -264,7 +283,14 @@ export function withSessionRefresh<T extends { headers: Headers }>(
   const header = refreshSessionCookieHeader(req.cookies?.get(SESSION_COOKIE)?.value);
   // dot-2670: append thay vì set — không ghi đè Set-Cookie route đã
   // đặt trước đó (set() xóa mọi Set-Cookie hiện có của response).
-  if (header) res.headers.append('Set-Cookie', header);
+  if (header) {
+    res.headers.append('Set-Cookie', header);
+    // dot-2720: response BFF thường mang Set-Cookie phiên refresh
+    // cũng phải no-store như response auth (dot-2684/2691/2707) —
+    // cache trung gian không giữ/phát lại id phiên kèm dữ liệu đã
+    // xác thực. Chỉ ép khi thật sự gắn cookie; throttle giữ nguyên.
+    res.headers.set('Cache-Control', 'no-store');
+  }
   return res;
 }
 
