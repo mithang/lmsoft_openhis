@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import {
   buildUserSelectorQuery,
@@ -122,6 +122,12 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   const [keyword, setKeyword] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  // dot-2680 (review125 X-21): tên/mô tả hộp trỏ vào heading + dòng
+  // hướng dẫn nhìn thấy (aria-labelledby/describedby, APG dialog)
+  // thay aria-label trùng lặp; useId để hai hộp cùng mount không
+  // trùng id.
+  const titleId = useId();
+  const descriptionId = useId();
 
   // dot-2578 (X-21, web-check r92: focus sau Escape về BODY): chụp
   // nút mở hộp trong effect khai báo TRƯỚC effect nạp dữ liệu bên
@@ -133,7 +139,13 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   useEffect(() => {
     if (!open) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
+    // dot-2680 (review125 X-21): modal mở thì khóa cuộn nền như
+    // modal chuẩn Ant Design/MUI, đóng khôi phục đúng overflow
+    // trước đó (hộp lồng nhau khôi phục theo thứ tự đóng).
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     return () => {
+      document.body.style.overflow = previousOverflow;
       if (
         previouslyFocused &&
         previouslyFocused !== document.body &&
@@ -186,13 +198,19 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
     // dot-2569 (X-21): aria-modal phải giữ Tab trong hộp và trả focus
     // về phần tử mở hộp khi đóng (APG dialog pattern).
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !confirming) onClose();
+      if (e.key === 'Escape' && !confirming) {
+        e.preventDefault();
+        onClose();
+      }
       if (e.key === 'Tab' && dialogRef.current) {
         const focusable = Array.from(
           dialogRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabIndex]:not([tabIndex="-1"])',
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
           ),
-        ).filter((el) => el.offsetParent !== null);
+          // dot-2680: offsetParent=null với phần tử fixed/transform
+          // dù đang hiện — lọc theo rect thật để không loại nhầm
+          // khỏi vòng Tab.
+        ).filter((el) => el.getClientRects().length > 0);
         if (focusable.length === 0) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
@@ -261,13 +279,14 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
         className="flex max-h-[92dvh] w-full max-w-[650px] flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-            <p className="mt-0.5 text-sm text-slate-600">
+            <h2 id={titleId} className="text-base font-semibold text-slate-900">{title}</h2>
+            <p id={descriptionId} className="mt-0.5 text-sm text-slate-600">
               Cơ sở → khoa → người dùng.
               {single ? ' Chỉ chọn một người dùng.' : ' Tích người dùng cần chọn.'}
             </p>
