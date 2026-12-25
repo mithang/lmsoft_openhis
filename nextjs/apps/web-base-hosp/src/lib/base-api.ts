@@ -1400,21 +1400,26 @@ export const SysChargeClassificationGridRowSchema =
       { message: 'dòng cây phân loại phí lệch id/parentId' },
     );
 
+// dot-2598 review100 A449: GetTreeSelectJson gọi Node() không
+// tham số phụ nên isexpand/complete/showcheck=true, checkstate=0,
+// hasChildren=false, img/Ex1/Code/Ex3=null là hằng số gốc — lệch
+// là dòng hỏng, fail-closed như ProjectTreeNodeSchema dot-2505.
+// id/text/value/parentId giữ nullable (flCode/flmc legacy null).
 export const SysChargeClassificationTreeNodeSchema = z
   .object({
     id: nullableStr,
     text: nullableStr,
     value: nullableStr,
     parentId: nullableStr,
-    isexpand: z.boolean(),
-    complete: z.boolean(),
-    showcheck: z.boolean(),
-    checkstate: z.number().int().min(0).max(2147483647),
-    hasChildren: z.boolean(),
-    img: nullableStr,
-    Ex1: nullableStr,
-    Code: nullableStr,
-    Ex3: nullableStr,
+    isexpand: z.literal(true),
+    complete: z.literal(true),
+    showcheck: z.literal(true),
+    checkstate: z.literal(0),
+    hasChildren: z.literal(false),
+    img: z.null(),
+    Ex1: z.null(),
+    Code: z.null(),
+    Ex3: z.null(),
   })
   .passthrough()
   .refine((row) => row.id === row.value, {

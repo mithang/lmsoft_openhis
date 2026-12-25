@@ -62,6 +62,19 @@
  * BFF khi gọi thẳng. Nay giá trị có mặt phải đúng miền (tạo mới
  * vắng mặt giữ mặc định API gốc dot-2467, gmlbz không rõ miền
  * gốc nên giữ int32 không bịa enum).
+ *
+ * dot-2598 review vòng 100 slice2 (A153/A154/A155/A157):
+ * GetProjectMx/GetXmandYp đọc Mx/ứng viên của trang dự án chưa
+ * wire validator — thiếu kmdm GetProjectMx trả [] giả (SQL
+ * kmdm=null), GetXmandYp xmlx vắng + kmdm thiếu/lệch repo deref
+ * xm.xmlx NullReference 500 mờ, xmlx lạ/rác PInt ép 0 rơi
+ * switch default hợp cả phí+thuốc (đúng rủi ro dot-2584 ở
+ * submit nhưng đường đọc gọi thẳng vẫn lọt). Nay kmdm bắt buộc
+ * cả hai, xmlx có mặt phải đúng {1,2} chuẩn hoá, vắng mặt giữ
+ * vắng (repo tự tra theo kmdm như gốc/UI xmlx null); DeleteMl
+ * dựng lại đúng {kmdm} + chặn quá dài như Mx submit dot-2520.
+ * Bảng sys_kmglzb/sys_kmglmx vắng demo DB (vendor DDL) giữ
+ * PARTIAL, BFF không bịa dữ liệu.
  */
 
 function matchingKeys(
@@ -148,20 +161,39 @@ const ML_NUMBERS = [
 
 /**
  * Đọc hỗ trợ A153/A154/A155: TreeViewdata/GetSjdm gốc không tham
- * số (upstream {}), GetMlByKmdm bắt buộc kmdm duy nhất nhất quán
- * mọi hoa/thường; param lạ/page/rows bị bỏ, lỗi không echo giá trị.
+ * số (upstream {}), GetMlByKmdm/GetProjectMx/GetXmandYp bắt buộc
+ * kmdm duy nhất nhất quán mọi hoa/thường; GetXmandYp xmlx có mặt
+ * phải đúng {1,2} (dot-2598, vắng mặt giữ vắng cho repo tra gốc);
+ * param lạ/page/rows bị bỏ, lỗi không echo giá trị.
  */
 export function validateProjectRead(
   action: string,
   payload: Record<string, unknown>,
 ): string | null {
   const out: Record<string, unknown> = {};
-  if (action === 'Project_GetMlByKmdm') {
+  if (
+    action === 'Project_GetMlByKmdm' ||
+    action === 'Project_GetProjectMx' ||
+    action === 'Project_GetXmandYp'
+  ) {
     const kmdm = flatText(payload, 'kmdm');
     if (kmdm === 'invalid' || !kmdm || kmdm.length > ML_MAX_CODE_LENGTH) {
       return 'Vui lòng chọn một dự án/gói mẫu';
     }
     out.kmdm = kmdm;
+    if (action === 'Project_GetXmandYp') {
+      const xmlx = flatText(payload, 'xmlx');
+      if (xmlx !== undefined) {
+        if (
+          xmlx === 'invalid' ||
+          !isIntText(xmlx) ||
+          ![1, 2].includes(Number(xmlx))
+        ) {
+          return 'Loại dự án không hợp lệ (1: hạng mục phí, 2: thuốc)';
+        }
+        out.xmlx = String(Number(xmlx));
+      }
+    }
   } else if (action !== 'Project_TreeViewdata' && action !== 'Project_GetSjdm') {
     return 'Thao tác không hợp lệ';
   }
@@ -319,6 +351,12 @@ export function validateProjectDeleteMl(
   payload: Record<string, unknown>,
 ): string | null {
   const kmdm = flatText(payload, 'kmdm');
-  if (kmdm === 'invalid' || !kmdm) return 'Vui lòng chọn một dự án/gói mẫu';
+  if (kmdm === 'invalid' || !kmdm || kmdm.length > ML_MAX_CODE_LENGTH) {
+    return 'Vui lòng chọn một dự án/gói mẫu';
+  }
+  // dot-2598: upstream đúng {kmdm} deleteMl gốc, cắt audit/
+  // identity/field lạ như Mx submit dot-2520.
+  for (const key of Object.keys(payload)) delete payload[key];
+  payload.kmdm = kmdm;
   return null;
 }

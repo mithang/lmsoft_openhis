@@ -794,10 +794,15 @@ async function dispatch(
     // dot-2505 (review 69 slice 2, A153/A154/A155): đọc cây/gốc/
     // form fail-closed chỉ giữ tham số gốc, submit cắt entity/
     // audit/field lạ + entity lệch phẳng/khóa khi tạo bị chặn.
+    // dot-2598 (review 100 slice2, A153/A154/A155/A157):
+    // GetProjectMx/GetXmandYp cùng validator đọc — thiếu kmdm
+    // [] giả/NullReference repo, xmlx lạ hợp cả phí+thuốc.
     if (
       action === 'Project_TreeViewdata' ||
       action === 'Project_GetSjdm' ||
-      action === 'Project_GetMlByKmdm'
+      action === 'Project_GetMlByKmdm' ||
+      action === 'Project_GetProjectMx' ||
+      action === 'Project_GetXmandYp'
     ) {
       const invalid = validateProjectRead(action, payload);
       if (invalid) {
