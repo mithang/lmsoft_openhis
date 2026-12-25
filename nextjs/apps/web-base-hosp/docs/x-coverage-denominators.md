@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109, dot-2626; X-02 cập nhật review110, dot-2627)
+# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109, dot-2626; X-02 cập nhật review110 dot-2627 + review111 dot-2631)
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -51,7 +51,7 @@ cả lock test, không chỉ docs.
 
 | Mục | Mẫu số con | Đã phủ (khóa tĩnh) | Còn lại đo được |
 | --- | --- | ---: | ---: |
-| X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 162/184 | 22 view chưa nêu: 0 actionable + 22 chỉ phân loại |
+| X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 184/184 (22/22 SHARED/DEAD/BLOCKED dot-2631) | 0 view chưa nêu; promote chờ parent xác nhận phạm vi + live-check |
 | X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn) | live 68 page × 2 viewport = 136 lượt chưa đo trong repo; Shell aside (parent) |
 | X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 54/100, trong đó SubmitForm 27/48 | 46 action chưa bằng chứng strict (21 SubmitForm + 3 DeleteForm + 22 khác); rule từng field/FK live chưa đo hết |
 | X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 54/100; cột audit đủ 4: 37/68 page, một phần 6/68, không cột trực tiếp 25/68; `auditShape` 39 schema | 46 action như X-22; 31 page chưa đủ 4 cột cần đối chiếu lưới gốc; ghi live đảo ngược từng entity chưa đo trong repo |
@@ -66,23 +66,36 @@ Quét: `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/**/*.cshtml`
 PARTIAL-ROUTE 25 + DETAILS 7 + SHARED 16 + DEAD-AT-ORIGIN 9 +
 BLOCKED 1 = 184.
 
-Tử số field-audit: view được nêu đích danh trong 14 mục
-`## X-02 họ ...` của `docs/views-matrix.md` hợp với 15 lock
+Tử số field-audit: view được nêu đích danh trong 15 mục
+`## X-02 họ ...` của `docs/views-matrix.md` hợp với 16 lock
 test `*views-fields*.test.ts` (đường dẫn rút gọn được giải
 quyết về file thật duy nhất; viết tắt `Areas/<Area>/<Ctrl>/`
 hiểu là `Areas/<Area>/Views/<Ctrl>/`, `${AREAS}` là
 `Areas/PharmacyDrugStorage/Views`; tham chiếu mơ hồ không
-giải quyết được thì không tính). Kết quả: **162/184** view đã
-nêu đích danh (Index 64/66, Form 49/51, Details 8/8, view tên
-riêng 41/43, partial 0/16; dot-2627 đóng bulk 24 actionable
+giải quyết được thì không tính). Kết quả: **184/184** view đã
+nêu đích danh (Index 66/66, Form 51/51, Details 8/8, view tên
+riêng 43/43, partial 16/16; dot-2627 đóng bulk 24 actionable
 cuối GzybBaseInfo/CommonLibrary/Consult/Home/Login/
-ModuleButton Details/Rehab*). Theo bucket: PASS-REDIRECT
-126/126, PARTIAL-ROUTE 25/25, DETAILS 7/7, DEAD-AT-ORIGIN 4/9,
-SHARED 0/16, BLOCKED 0/1.
+ModuleButton Details/Rehab*, dot-2631 đóng 22/22
+SHARED/DEAD/BLOCKED còn lại). Theo bucket: PASS-REDIRECT
+126/126, PARTIAL-ROUTE 25/25, DETAILS 7/7, DEAD-AT-ORIGIN 9/9,
+SHARED 16/16, BLOCKED 1/1. **0 view chưa nêu**.
 
-Còn lại **22 view** = 0 actionable + 22 chỉ phân loại
-(SHARED/DEAD/BLOCKED, không có field để đối chiếu như view
-thường). 24 actionable đã đóng dot-2627 (giữ danh sách dưới
+22 view SHARED/DEAD/BLOCKED đã phân loại + nêu đích danh
+dot-2631 (mục họ Shared/Dead/Blocked trong
+`docs/views-matrix.md`, khóa
+`tests/unit/dot2631-basehosp-review111-shared-dead-blocked-views-fields.test.ts`):
+6 _ViewImports giống hệt không field, _ViewStart Layout=null,
+_Layout/_MiddleButtonsView 0 nơi dùng, _Form 87/_Index 72/
+_LayoutIndex 2 view dùng, _BottomButtonsView 1 nơi dùng
+F3/F4/F6, _OrganizeIdDDLToolbarSearchView 30 view dùng,
+_crossDomain rỗng, Error tương đương error/404/403 Next;
+DEAD ChargeCategoryBase/Form bản sao mồ côi field đã phủ ở
+bản sống, DataMedicalInsurance nút không handler, Demo
+controller rỗng + btn_edit không định nghĩa, CloneButton
+endpoint không tồn tại; BLOCKED _YibaoCommonView ActiveX
+BHYT. Không defect field/placeholder thật, không sửa src.
+24 actionable đã đóng dot-2627 (giữ danh sách dưới
 làm hàng đợi đã xử lý):
 
 24 actionable đã đóng dot-2627 (GzybBaseInfo,
@@ -114,9 +127,9 @@ Rehab*):
 - `PARTIAL-ROUTE` `Views/RehabChargeItemComparison/Form.cshtml`
 - `PARTIAL-ROUTE` `Views/RehabChargeItemComparison/Index.cshtml`
 
-22 chỉ phân loại (parent xác nhận phạm vi SIGNED-OFF áp cho
-DEAD/BLOCKED và tương đương Shell/layout cho SHARED khi
-promote, worker không tự kết luận):
+22 đã phân loại dot-2631 (parent xác nhận phạm vi SIGNED-OFF
+áp cho DEAD/BLOCKED và tương đương Shell/layout cho SHARED
+khi promote, worker không tự kết luận):
 
 - `SHARED` `Areas/AccessManage/Views/_ViewImports.cshtml`
 - `SHARED` `Areas/PharmacyDrugStorage/Views/_ViewImports.cshtml`
@@ -142,9 +155,11 @@ promote, worker không tự kết luận):
 - `SHARED` `Views/_ViewStart.cshtml`
 
 Tiêu chí promote X-02 lên PASS (100% mẫu số con): 24/24 view
-actionable đã field-audit dot-2627 + lock test + residual ghi
-rõ (một phần residual chờ parent ký); 22/22 view chỉ phân loại được
-parent xác nhận phạm vi; từng họ mới audit được web-checker
+actionable đã field-audit dot-2627 + 22/22 view
+SHARED/DEAD/BLOCKED đã phân loại dot-2631 + lock test +
+residual ghi rõ (một phần residual chờ parent ký); 22/22 view
+phân loại được parent xác nhận phạm vi; từng họ mới audit
+được web-checker
 kiểm live desktop+mobile (0 POST ghi, idle PASS) sau rebuild;
 parent cập nhật ma trận verify386. Thiếu một trong các điều
 trên thì X-02 giữ PARTIAL.
@@ -293,9 +308,10 @@ X-23 giữ PARTIAL.
 
 ## Hàng đợi đo được cho các vòng sau
 
-- X-02 slice views-fields: 24 view actionable theo họ
-  GzybBaseInfo (2), CommonLibrary (6), Consult (3), Home/Login
-  (6), ModuleButton Details (1), Rehab* (6).
+- X-02 slice views-fields: đã đóng 184/184 nêu đích danh
+  (24 actionable dot-2627 + 22 SHARED/DEAD/BLOCKED
+  dot-2631); còn lại là parent xác nhận phạm vi + live-check
+  web-checker, không còn hàng đợi view chưa nêu.
 - X-21 slice a11y: triage 28 file đã đóng dot-2628 (5 sửa
   failField + 23 phân loại chỉ tìm kiếm/lọc/chọn, 17/40);
   Shell aside thuộc parent; live 136 lượt thuộc web-checker.
