@@ -57,6 +57,16 @@ export interface SignalRMessage {
  */
 export const MAX_SIGNALR_FRAME_LENGTH = 262_144;
 
+// dot-2611 (review104 A114): trần số khung trong 1 chunk + tổng
+// độ dài chunk. Trước đây chỉ trần từng khung/rest nên 1 chunk
+// chứa hàng chục nghìn khung nhỏ (hub không auth, ai cũng
+// broadcast được qua SendToAll/getmsg) làm component xử lý +
+// setState không trần. Vượt trần -> overflow terminal như khung
+// khổng lồ; tin hợp lệ qua BFF tối đa 8000 ký tự nên 256 khung/
+// 1MB mỗi chunk là dư cho burst thật.
+export const MAX_SIGNALR_MESSAGES_PER_CHUNK = 256;
+export const MAX_SIGNALR_CHUNK_LENGTH = 1_048_576;
+
 /**
  * Tách khung SignalR JSON khỏi chunk WebSocket: mỗi khung kết thúc 0x1e,
  * phần dở dang cuối chunk giữ lại làm `rest` cho chunk sau. Khung không
@@ -67,6 +77,9 @@ export function parseSignalRFrames(chunk: string): {
   rest: string;
   overflow: boolean;
 } {
+  if (chunk.length > MAX_SIGNALR_CHUNK_LENGTH) {
+    return { messages: [], rest: '', overflow: true };
+  }
   const parts = chunk.split(SIGNALR_RECORD_SEPARATOR);
   let rest = parts.pop() ?? '';
   let overflow = false;
@@ -77,6 +90,12 @@ export function parseSignalRFrames(chunk: string): {
   const messages: SignalRMessage[] = [];
   for (const part of parts) {
     if (!part.trim()) continue;
+    // dot-2611: flood khung nhỏ trong 1 chunk -> overflow, dừng
+    // parse phần còn lại thay vì trả mảng message không trần.
+    if (messages.length >= MAX_SIGNALR_MESSAGES_PER_CHUNK) {
+      overflow = true;
+      break;
+    }
     if (part.length > MAX_SIGNALR_FRAME_LENGTH) {
       overflow = true;
       continue;
@@ -183,7 +202,36 @@ export interface NoticeRealtimeMessage {
  *   arguments (name, message) hoặc 1 chuỗi.
  * Target lạ / ping / handshake -> null.
  */
+// dot-2611 (review104 A114/A115): vệ sinh tin NHẬN — đường gửi
+// qua BFF đã chặn ký tự điều khiển (dot-2599) và trần 8000 ký
+// tự, nhưng hub không auth nên broadcast/getmsg/SendToAll từ
+// nguồn khác vẫn đẩy được khung 256K chứa NUL/BEL/bidi U+202E
+// (đảo chiều text giả mạo) render nguyên văn. Gỡ ký tự điều
+// khiển (giữ tab/xuống dòng) + định dạng ẩn/bidi, cắt 8000 ký
+// tự kèm dấu … để biết đã cắt; còn lại trắng -> không phải tin.
+export const MAX_NOTICE_REALTIME_TEXT_LENGTH = 8000;
+
+function sanitizeNoticeText(text: string): string | null {
+  const cleaned = text
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, '');
+  if (!cleaned.trim()) return null;
+  return cleaned.length > MAX_NOTICE_REALTIME_TEXT_LENGTH
+    ? `${cleaned.slice(0, MAX_NOTICE_REALTIME_TEXT_LENGTH)}…`
+    : cleaned;
+}
+
 export function toNoticeRealtimeMessage(
+  msg: SignalRMessage | null | undefined,
+): NoticeRealtimeMessage | null {
+  const raw = toNoticeRealtimeMessageRaw(msg);
+  if (!raw) return null;
+  const text = sanitizeNoticeText(raw.text);
+  return text ? { target: raw.target, text } : null;
+}
+
+function toNoticeRealtimeMessageRaw(
   msg: SignalRMessage | null | undefined,
 ): NoticeRealtimeMessage | null {
   if (!msg || msg.type !== 1 || typeof msg.target !== 'string') return null;

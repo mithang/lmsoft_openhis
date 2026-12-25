@@ -5,6 +5,7 @@ import { hospApiUrl } from '@/lib/env';
 import {
   getNoticeGroups,
   getNoticeInbox,
+  NOTICE_INBOX_DISPLAY_LIMIT,
   projectNoticeGroupsForClient,
   projectNoticeItemsForClient,
   summarizeNotice,
@@ -48,7 +49,10 @@ export async function GET(req: NextRequest) {
       // display-only o lib/notice), khong tra nguyen dong
       // upstream chua identity/audit/noi bo.
       groups: projectNoticeGroupsForClient(groups),
+      // dot-2611: cắt hiển thị 500 dòng đầu + công bố truncated
+      // (inboxCount vẫn là tổng thật) thay vì trả/render không trần.
       inbox: projectNoticeItemsForClient(inbox),
+      inboxTruncated: inbox.length > NOTICE_INBOX_DISPLAY_LIMIT,
       groupCount: summary.groupCount,
       inboxCount: summary.inboxCount,
       groupAppIds: summary.groupAppIds,

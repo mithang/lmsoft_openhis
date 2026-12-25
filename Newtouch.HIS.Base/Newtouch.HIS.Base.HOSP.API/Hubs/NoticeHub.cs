@@ -127,7 +127,13 @@ namespace Newtouch.HIS.Base.HOSP.API.Hubs
                 lock (user)
                 {
                     user.connectionId.Remove(Context.ConnectionId);
-                    user.connStu = (int)EnumNoticeUserConnStu.disconn;
+                    // dot-2611 (review104 A115): chi danh dau disconn khi
+                    // khong con connection nao — truoc day dong 1 tab
+                    // dat disconn du tab khac con noi, SendNoticeToUser
+                    // kiem connStu nen bo qua nguoi nhan dang online.
+                    user.connStu = user.connectionId.Count > 0
+                        ? (int)EnumNoticeUserConnStu.conn
+                        : (int)EnumNoticeUserConnStu.disconn;
                 }
             }
             await base.OnDisconnectedAsync(exception);
