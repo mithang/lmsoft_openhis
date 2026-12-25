@@ -54,6 +54,10 @@
  * null, không sửa payload.
  */
 
+import { hasFoldedAliasKey, isBadKeyText } from './alias-guard';
+
+const KNOWN_LOWERS = new Set(['expert', 'kscode', 'zssl']);
+
 function matchingKeys(
   record: Record<string, unknown>,
   lowerName: string,
@@ -65,7 +69,9 @@ function matchingKeys(
 function codeText(v: unknown): string | null {
   if (typeof v !== 'string') return null;
   const trimmed = v.trim();
-  if (trimmed === '' || /\s/.test(trimmed)) return null;
+  // dot-2662: phẩy/control/zero-width/'&nbsp;' cũng là mã
+  // khoa/gh không thể tồn tại (gh mảng 'gh1,gh2' lọt trước).
+  if (trimmed === '' || isBadKeyText(trimmed)) return null;
   return trimmed;
 }
 
@@ -165,6 +171,16 @@ export function validateConsultWrite(
   action: string,
   payload: Record<string, unknown>,
 ): string | null {
+  // dot-2662 review121: alias gấp padded/fullwidth/zero-width
+  // bị prune cắt lặng (mơ hồ expert/ksCode/zssl, audit alias
+  // biến mất) — chặn tường minh như core/catalog dot-2656.
+  if (
+    (action === 'Consult_CreateExpertConsult' ||
+      action === 'Consult_CreateNormalConsult') &&
+    hasFoldedAliasKey(payload, KNOWN_LOWERS)
+  ) {
+    return 'Bản ghi không hợp lệ';
+  }
   if (action === 'Consult_CreateExpertConsult') {
     const ksError = requireKsCode(payload);
     if (ksError) return ksError;
