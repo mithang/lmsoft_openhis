@@ -499,3 +499,39 @@ chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
 count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
 mới cần web-checker xác nhận live sau merge + rebuild (write-free);
 worker không login/DB ghi và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2660 (review121, X-36 total null/rỗng còn lại)
+
+Audit tại base V2.2 `5be2f48c8` (Planning → Review → Development →
+Testing → Review; nghiên cứu DataTables/jqGrid + mẫu null=chưa
+biết dot-2644/2657; senior tự approve, ghi tại đây và trong lock
+test):
+
+- **ApplicationOrganizeAuth:** `appsTotal` khởi tạo 0 nên chưa
+  tải/lỗi tải danh sách ứng dụng bị trình như tổng 0 đã xác
+  định — select rỗng + prompt "Vui lòng chọn một bản ghi"; lỗi
+  tải cơ sở đặt `orgs=[]` nên hiện "Chưa có cơ sở nào đang hoạt
+  động." cạnh banner lỗi. Nay `appsTotal` là `number | null`
+  (null = chưa xác định), prompt phân biệt chưa xác định/rỗng
+  thật ("Chưa có ứng dụng nào.")/có dữ liệu, nhãn cắt chỉ khi
+  total đã xác định, nhánh cơ sở rỗng chỉ khẳng định khi
+  `loadedAppId` khớp ứng dụng đang chọn, còn lại ghi chưa xác
+  định được có rỗng hay không; rỗng thật giữ nguyên văn.
+- **PermissionTreeClient:** `rolesTotal` khởi tạo 0, lỗi tải vai
+  trò/rỗng thật đều hiện prompt chọn với select trống. Nay
+  `rolesTotal` `number | null` cùng mẫu, prompt 3 trạng thái,
+  nhãn cắt chỉ khi total đã xác định.
+- **Họ đã đúng, không sửa:** Users/Staff `rows=null` + guard
+  trước nhãn Tổng, ModuleButton/RoleUsersPanel state
+  loading/error/loaded trước rỗng, ItemsDataByType nhánh error
+  trước rỗng, ProjectMx catalog null/error trước rỗng, trang
+  chủ `effectivePage` kẹp + nhãn tổng trong nhánh drugs tải
+  được, 4 lưới tra cứu `clampedPagedPage` (dot-2654).
+- Khóa bởi `tests/unit/dot2660-basehosp-review121-x36-labels.test.ts`
+  (FAIL-on-base 2/3 trước sửa; test audit họ đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — chưa đối
+chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
+count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
+mới cần web-checker xác nhận live sau merge + rebuild (write-free);
+worker không login/DB ghi và không tự promote, nhóm 3/4 chờ user ký.

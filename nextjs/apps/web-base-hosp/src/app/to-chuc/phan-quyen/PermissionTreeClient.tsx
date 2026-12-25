@@ -46,7 +46,9 @@ type LoadState =
 
 export function PermissionTreeClient() {
   const [roles, setRoles] = useState<RoleRow[]>([]);
-  const [rolesTotal, setRolesTotal] = useState(0);
+  // dot-2660 X-36: null = chưa xác định tổng (đầu/lỗi chưa từng
+  // tải được), khác tổng 0 thật.
+  const [rolesTotal, setRolesTotal] = useState<number | null>(null);
   const [loadingRoles, setLoadingRoles] = useState(true);
   const [roleId, setRoleId] = useState('');
   const [loadState, setLoadState] = useState<LoadState>({ status: 'idle' });
@@ -243,7 +245,7 @@ export function PermissionTreeClient() {
           Vui lòng chọn vai trò trước khi lưu phân quyền.
         </span>
       ) : null}
-      {rolesTotal > roles.length ? (
+      {rolesTotal !== null && rolesTotal > roles.length ? (
         <p className="mt-2 text-sm text-amber-800" aria-live="polite">
           Danh sách vai trò đang hiện {roles.length}/{rolesTotal} mục đầu; vai trò ngoài danh sách
           này phân quyền tại trang Vai trò.
@@ -265,7 +267,15 @@ export function PermissionTreeClient() {
         {loadingRoles ? (
           <p role="status" className="text-sm text-slate-600">Đang tải danh sách vai trò…</p>
         ) : !roleId ? (
-          <p className="text-sm text-slate-600">Vui lòng chọn một bản ghi</p>
+          // dot-2660 X-36: prompt chọn chỉ khi thật có vai trò để
+          // chọn; chưa tải được/rỗng thật ghi đúng trạng thái.
+          <p className="text-sm text-slate-600">
+            {rolesTotal === null
+              ? 'Chưa xác định được danh sách vai trò có rỗng hay không.'
+              : roles.length === 0
+                ? 'Chưa có vai trò nào.'
+                : 'Vui lòng chọn một bản ghi'}
+          </p>
         ) : loadState.status === 'loading' ? (
           <p role="status" className="text-sm text-slate-600">Đang tải cây quyền…</p>
         ) : loadState.status === 'error' ? (
