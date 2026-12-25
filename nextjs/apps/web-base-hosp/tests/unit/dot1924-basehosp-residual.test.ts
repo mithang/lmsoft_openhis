@@ -169,7 +169,9 @@ describe('dot-1924 giu khoa cu', () => {
     const srcFiles = walk(join(appRoot, 'src')).filter((p) => /\.(ts|tsx)$/.test(p));
     const all = srcFiles.map((p) => readFileSync(p, 'utf8')).join('\n');
     expect(all).not.toContain('Mã vần');
-    expect([...all.matchAll(/keywordPlaceholder:/g)]).toHaveLength(49);
+    // dot-2564 review89 X-35: 49->50, dot-2560 Staff gan keywordPlaceholder
+    // dung txt_keyword goc Staff/Index:34 (Ho ten/Ma nhan vien/Dien thoai).
+    expect([...all.matchAll(/keywordPlaceholder:/g)]).toHaveLength(50);
     // dot-2559 heavy gate: hideKeyword con 3 trang (don-thuoc-dien-tu/du-an/ung-dung).
     expect([...all.matchAll(/hideKeyword: true/g)]).toHaveLength(3);
     for (const excluded of [
@@ -177,12 +179,15 @@ describe('dot-1924 giu khoa cu', () => {
       'src/app/he-thong/tu-van/page.tsx',
       'src/app/thanh-toan/co-so-bao-hiem-y-te/page.tsx',
       'src/app/to-chuc/nguoi-dung/page.tsx',
-      'src/app/to-chuc/nhan-vien/page.tsx',
       'src/app/to-chuc/to-hop/page.tsx',
     ]) {
       const page = read(excluded);
       expect(page, excluded).not.toContain('keywordPlaceholder');
       expect(page, excluded).not.toContain('hideKeyword');
     }
+    // dot-2564: nhan-vien khong con loai tru, khoa placeholder goc Staff.
+    expect(read('src/app/to-chuc/nhan-vien/page.tsx')).toContain(
+      "keywordPlaceholder: 'Họ tên/Mã nhân viên/Điện thoại'",
+    );
   });
 });

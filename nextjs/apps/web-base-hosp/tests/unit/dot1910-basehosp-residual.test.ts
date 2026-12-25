@@ -79,11 +79,16 @@ describe('dot-1910 BaseHosp keywordPlaceholder phuc-hoi/to-chuc/tu-dien/san-pham
     }
   });
 
-  it('loai tru nguoi-dung/nhan-vien/to-hop/bao-cao/tu-van khong gan placeholder', () => {
-    for (const page of ['to-chuc/nguoi-dung', 'to-chuc/nhan-vien', 'to-chuc/to-hop', 'he-thong/bao-cao', 'he-thong/tu-van']) {
+  it('loai tru nguoi-dung/to-hop/bao-cao/tu-van khong gan placeholder; nhan-vien khoa goc Staff dot-2560', () => {
+    for (const page of ['to-chuc/nguoi-dung', 'to-chuc/to-hop', 'he-thong/bao-cao', 'he-thong/tu-van']) {
       const src = read(join(appRoot, `src/app/${page}/page.tsx`));
       expect(src).not.toContain('keywordPlaceholder');
     }
+    // dot-2564 review89 X-35: dot-2560 Staff gan placeholder dung
+    // txt_keyword goc Staff/Index:34, khong con trong loai tru.
+    expect(read(join(appRoot, 'src/app/to-chuc/nhan-vien/page.tsx'))).toContain(
+      "keywordPlaceholder: 'Họ tên/Mã nhân viên/Điện thoại'",
+    );
     // tu-van: goc gui txt_keyword thanh keyValue vao GetDeptList,
     // khong phai listAction GetConsultListByDept (theo ksCode)
     const consult = read(join(hospWeb, 'Views/Consult/Index.cshtml'));
