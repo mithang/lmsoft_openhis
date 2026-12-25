@@ -120,10 +120,10 @@ const SPECS: Record<string, ActionSpec> = {
       ['ParentId', 'text', 'Cơ sở cấp trên'],
       ['Name', 'text', 'Tên cơ sở'],
       ['ShortName', 'text', 'Tên viết tắt'],
-      ['Code', 'text', 'Mã cơ sở'],
-      ['gjjgdm', 'text', 'Mã quốc gia'],
-      ['CategoryCode', 'text', 'Phân loại cơ sở'],
-      ['ybxzqhCode', 'text', 'Mã vùng BHYT'],
+      ['Code', 'fk', 'Mã cơ sở'],
+      ['gjjgdm', 'fk', 'Mã quốc gia'],
+      ['CategoryCode', 'fk', 'Phân loại cơ sở'],
+      ['ybxzqhCode', 'fk', 'Mã vùng BHYT'],
       ['ybxzqhName', 'text', 'Tên vùng BHYT'],
       ['Email', 'text', 'Email'],
       ['TelePhone', 'text', 'Điện thoại'],
@@ -143,10 +143,10 @@ const SPECS: Record<string, ActionSpec> = {
     selfParentField: 'ParentId',
     fields: [
       ['Name', 'text', 'Tên khoa/phòng'],
-      ['Code', 'text', 'Mã khoa'],
+      ['Code', 'fk', 'Mã khoa'],
       ['py', 'text', 'Mã đầu chữ'],
       ['ParentId', 'text', 'Khoa cha'],
-      ['ybksbm', 'text', 'Mã khoa quốc gia'],
+      ['ybksbm', 'fk', 'Mã khoa quốc gia'],
       ['mzzybz', 'code', 'Cờ ngoại trú/nội trú'],
       px,
       ['yjbz', 'flag', 'Cờ kỹ thuật y tế'],
@@ -162,7 +162,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'Id',
     fields: [
       ['Name', 'text', 'Họ tên'],
-      ['gh', 'text', 'Mã nhân viên'],
+      ['gh', 'fk', 'Mã nhân viên'],
       ['py', 'text', 'Mã đầu chữ'],
       ['DepartmentCode', 'fk', 'Khoa'],
       ['zc', 'text', 'Chức danh'],
@@ -174,7 +174,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['Birthday', 'text', 'Ngày sinh'],
       ['WeChat', 'text', 'WeChat'],
       ['Email', 'text', 'Email'],
-      ['gjybdm', 'text', 'Mã bác sĩ quốc gia'],
+      ['gjybdm', 'fk', 'Mã bác sĩ quốc gia'],
       ['MsEmail', 'text', 'BIEmail'],
       ['yszydm', 'text', 'Mã chứng chỉ hành nghề bác sĩ'],
       ['Description', 'text', 'Ghi chú'],
@@ -197,7 +197,7 @@ const SPECS: Record<string, ActionSpec> = {
     exactEntityKey: true,
     fields: [
       ['Name', 'text', 'Tên'],
-      ['Code', 'text', 'Mã'],
+      ['Code', 'fk', 'Mã'],
       ['Description', 'text', 'Mô tả'],
       px,
       zt,
@@ -210,7 +210,7 @@ const SPECS: Record<string, ActionSpec> = {
     intKey: false,
     idField: 'Id',
     fields: [
-      ['Account', 'text', 'Tài khoản'],
+      ['Account', 'fk', 'Tài khoản'],
       ['LanguageType', 'langcode', 'Ngôn ngữ'],
       px,
       zt,
@@ -252,7 +252,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['ModuleId', 'fk', 'Menu'],
       ['Name', 'text', 'Tên'],
-      ['Code', 'text', 'Mã'],
+      ['Code', 'fk', 'Mã'],
       ['UrlAddress', 'text', 'Kết nối'],
       ['Description', 'text', 'Mô tả'],
       px,
@@ -278,7 +278,7 @@ const SPECS: Record<string, ActionSpec> = {
     selfParentField: 'ParentId',
     fields: [
       ['Name', 'text', 'Tên'],
-      ['Code', 'text', 'Mã'],
+      ['Code', 'fk', 'Mã'],
       ['ItemId', 'fk', 'Loại từ điển (ItemId)'],
       ['ParentId', 'text', 'Mục cha'],
       ['Description', 'text', 'Ghi chú'],
@@ -293,7 +293,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'Id',
     fields: [
       ['RegName', 'text', 'Tên đăng ký'],
-      ['RegCode', 'text', 'Mã'],
+      ['RegCode', 'fk', 'Mã'],
       ['AuthorizedLev', 'code', 'Cấp quyền'],
       ['AuthorizedPeriod', 'code', 'Thời hạn ủy quyền'],
       ['py', 'text', 'Mã đầu chữ'],
@@ -313,7 +313,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['ypmc', 'text', 'Tên thuốc'],
       ['py', 'text', 'Mã đầu chữ'],
       ['dlCode', 'fk', 'Nhóm lớn'],
-      ['ypCode', 'text', 'Mã thuốc'],
+      ['ypCode', 'fk', 'Mã thuốc'],
       ['ypgg', 'text', 'Quy cách'],
       ['jldw', 'text', 'Đơn vị liều'],
       ['jl', 'decimalRequired', 'Hệ số chuyển đổi liều'],
@@ -377,7 +377,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'gysId',
     fields: [
       ['gysmc', 'text', 'Tên'],
-      ['gysCode', 'text', 'Mã'],
+      ['gysCode', 'fk', 'Mã'],
       ['Dz', 'text', 'Địa chỉ'],
       ['Lxdh', 'text', 'Số điện thoại liên hệ'],
       ['py', 'text', 'Mã đầu chữ'],
@@ -414,7 +414,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'yfbmId',
     fields: [
       ['yfbmmc', 'text', 'Tên'],
-      ['yfbmCode', 'text', 'Mã'],
+      ['yfbmCode', 'fk', 'Mã'],
       ['ksCode', 'fk', 'Mã khoa tương ứng'],
       ['py', 'text', 'Mã đầu chữ'],
       ['yjbmjb', 'code', 'Cấp khoa dược'],
@@ -449,7 +449,7 @@ const SPECS: Record<string, ActionSpec> = {
     selfParentField: 'ParentId',
     fields: [
       ['dlmc', 'text', 'Tên'],
-      ['dlCode', 'text', 'Mã'],
+      ['dlCode', 'fk', 'Mã'],
       ['py', 'text', 'Mã đầu chữ'],
       ['dllb', 'code', 'Loại nhóm lớn'],
       ['fjCode', 'code', 'Phân loại sở thuộc'],
@@ -470,7 +470,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'sfxmId',
     fields: [
       ['sfxmmc', 'text', 'Tên'],
-      ['sfxmCode', 'text', 'Mã'],
+      ['sfxmCode', 'fk', 'Mã'],
       ['py', 'text', 'Mã đầu chữ'],
       ['zfxz', 'code', 'Tính chất tự trả'],
       ['jjcl', 'code', 'Chiến lược tính giá'],
@@ -510,7 +510,7 @@ const SPECS: Record<string, ActionSpec> = {
     intKey: false,
     idField: 'qxId',
     fields: [
-      ['qxCode', 'text', 'Mã quyền'],
+      ['qxCode', 'fk', 'Mã quyền'],
       ['qxmc', 'text', 'Tên quyền'],
       ['rel_lxcode', 'code', 'Loại'],
       ['rel_value', 'text', 'Giá trị liên hệ'],
@@ -529,7 +529,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'sfflId',
     fields: [
       ['Name', 'text', 'Tên'],
-      ['Code', 'text', 'Mã'],
+      ['Code', 'fk', 'Mã'],
       ['py', 'text', 'Mã đầu chữ'],
       px,
       zt,
@@ -542,7 +542,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'sfxmId',
     fields: [
       ['Name', 'text', 'Tên'],
-      ['Code', 'text', 'Mã'],
+      ['Code', 'fk', 'Mã'],
       ['py', 'text', 'Mã đầu chữ'],
       ['sfflCode', 'fk', 'Phân loại'],
       ['CollectionMethod', 'code', 'Phương thức tính phí'],
@@ -683,6 +683,10 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
       // whitespace/phẩy/control/zero-width/'&nbsp;' là FK
       // không thể tồn tại như khóa/parent dot-2656; rỗng
       // explicit giữ cho tier1 quyết required/xóa liên kết.
+      // dot-2675 review124: mã gốc của chính bản ghi
+      // (own-code Code/gh/Account/ypCode/dlCode/...) cũng
+      // kind fk — mã rác tạo bản ghi không selector nào
+      // tham chiếu nổi vì phía FK đã chặn mã dạng đó.
       if (kind === 'fk' && trimmed !== '' && isBadKeyText(trimmed)) {
         return null;
       }
@@ -821,13 +825,20 @@ function normalizeTop(kind: TopKind, value: unknown): Normalized {
       return null;
     }
     const out: string[] = [];
+    const seenLower = new Set<string>();
     for (const raw of parts) {
       const code = raw.trim();
       // dot-2665 review122: phần tử permissionIds/dutyList
       // trắng nội bộ/zero-width/'&nbsp;' là FK rác (tier1
       // role/staff chỉ trim/dedupe, không kiểm dạng mã).
       if (code && isBadKeyText(code)) return null;
-      if (code && !out.includes(code)) out.push(code);
+      // dot-2675 review124: trùng khác hoa/thường là cùng
+      // một FK dưới SQL collation CI, dedupe giữ đầu như
+      // trùng đúng tên cũ thay vì gửi hai phần tử.
+      if (code && !seenLower.has(code.toLowerCase())) {
+        seenLower.add(code.toLowerCase());
+        out.push(code);
+      }
     }
     const csv = out.join(',');
     return { comparable: csv, output: csv };
@@ -844,8 +855,11 @@ function normalizeTop(kind: TopKind, value: unknown): Normalized {
     // dot-2665 review122: mã khoa dược chứa phẩy/trắng/
     // zero-width/'&nbsp;' là FK không thể tồn tại.
     if (isBadKeyText(code)) return null;
-    if (seen.has(code)) return null;
-    seen.add(code);
+    // dot-2675 review124: trùng khác hoa/thường chặn như
+    // trùng đúng tên (đồng bộ pharmacy p dot-2668, SQL CI
+    // coi là một khoa dược).
+    if (seen.has(code.toLowerCase())) return null;
+    seen.add(code.toLowerCase());
     out.push(code);
   }
   return { comparable: out.join(','), output: out };
