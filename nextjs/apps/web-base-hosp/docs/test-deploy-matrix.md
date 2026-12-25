@@ -25,8 +25,8 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
-| `unit-files` | 379 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 2481 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-files` | 381 | `tests/unit/*.test.ts` (vitest include duy nhất) |
+| `unit-test-decls` | 2490 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
@@ -41,7 +41,7 @@ thật; slice này chưa chạy full (xem residual).
 
 | Khóa họ | Số | Phạm vi |
 |---|---:|---|
-| `family-review-parity` | 128 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
+| `family-review-parity` | 130 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
 | `family-domain-early` | 107 | nghiệp vụ/danh mục/form/label/audit đợt đầu (thuốc, khoa, nhân viên, phí…) |
 | `family-partial-fix` | 71 | `partial-fixNN`: sửa PARTIAL từng mục ma trận |
 | `family-cross-cutting` | 39 | session/SSO/CSRF/culture/a11y/health/config/static/inventory/BFF-guard… |
@@ -49,7 +49,7 @@ thật; slice này chưa chạy full (xem residual).
 | `family-typed-schema` | 15 | typed-row/schema/shape/ack fail-closed |
 | `family-inventory-lock` | 1 | chính lock test dot-2548 này |
 
-Tổng 7 họ = 379 = `unit-files` (lock test assert).
+Tổng 7 họ = 381 = `unit-files` (lock test assert).
 
 ### E2E (Playwright Firefox, staging 127.0.0.1:3533, workers=1)
 
@@ -108,11 +108,20 @@ mặc định.
 
 ## Residual / blocker (không tự nhận PASS)
 
-- X-35: chưa chạy full unit suite + `tsc --noEmit` + `next build`
-  trong một lần tại HEAD hiện hành (heavy gate do parent/controller
-  xếp lịch theo gate RAM ở trên); targeted từng slice + rebuild nhiều
-  vòng không thay thế bằng chứng đó. E2E chưa chạy trong slice này
-  (cần server staging + env login, ngoài phạm vi worker).
+- X-35 dot-2559 (review87, base V2.2 `24ca55f22`): heavy gate thật
+  dưới `flock ~/workspace/heavy-gate.lock`, heap1024. Tại base:
+  full unit **37 file / 49 test FAIL** (2623 test), `tsc` **9 lỗi**
+  (4 test cũ), `eslint src tests` **1 lỗi** — toàn bộ kỳ vọng test
+  stale so với src đã đổi có chủ đích các vòng trước (nhãn/field/
+  required/typed fail-closed/component tách riêng), không sửa `src/`.
+  Sau khi đồng bộ 42 file test + lock dot-2559: full unit, `tsc`
+  0 lỗi, lint 0 lỗi, `count:inventory` ok (538 = 502 + 36, 68 page,
+  39 BFF, allowlist 170 + 100 = 270). `next build` trong worktree
+  slice chỉ chạy khi RAM available ≥ 1400MB và không tranh rebuild
+  web-checker; nếu dưới gate thì ghi BUILD chờ, không ép build —
+  parent rebuild sau merge là bằng chứng build tại V2.2 mới.
+  E2E chưa chạy (cần server staging + env login, ngoài phạm vi
+  worker). Slice này **không tự promote** X-35.
 - X-34: Web MVC net6.0 chỉ xóa khi ma trận review-100 đạt 100% và
   parent verify; deploy thường trực/public/TLS/systemd chờ user quyết.
 - Cập nhật ma trận này mỗi khi thêm/xóa test file hoặc đổi
