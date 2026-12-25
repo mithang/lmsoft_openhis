@@ -14,7 +14,8 @@
  * `/`, `/to-chuc`, `/du-lieu-co-ban/danh-muc-thuoc?x=1` được; URL tuyệt
  * đối, `//evil`, backslash, khoảng trắng/control (kể cả `/\t/evil`,
  * CRLF chèn header Location), dot-segment/encoded tạo `//` sau chuẩn
- * hoá (`/..//evil`, `/%2f%2fevil`, dot-2684) → `/`.
+ * hoá (`/..//evil`, `/%2f%2fevil`, dot-2684), đích endpoint auth
+ * `/api/auth/*` (loop sso-adopt/hủy phiên, dot-2714) → `/`.
  */
 export function resolveAdoptTarget(next: string | null | undefined): string {
   if (!next) return '/';
@@ -50,6 +51,23 @@ export function resolveAdoptTarget(next: string | null | undefined): string {
     // ngoài. Đích nội bộ (`/a/b/../c`, `/a/%2e%2e/c`) chuẩn hoá
     // không bắt đầu `//` nên giữ nguyên.
     if (new URL(decodedPath, 'http://local.invalid').pathname.startsWith('//')) return '/';
+    // dot-2714: đích trỏ thẳng endpoint auth không phải deep link
+    // trang — sso-adopt tự redirect về chính nó là vòng lặp vô hạn
+    // (mỗi vòng validate Redis + slide session), return-sso-home
+    // hủy phiên vừa mint (logout CSRF qua return-url), còn lại là
+    // API 405/JSON. Middleware chỉ đặt next=<page path> nên chặn
+    // /api/auth/* không mất luồng hợp lệ nào. So trên path đã
+    // decode + chuẩn hoá dot-segment, gộp slash thừa và không
+    // phân biệt hoa/thường (proxy/router có thể chuẩn hoá tiếp).
+    const normalizedPath = new URL(decodedPath, 'http://local.invalid')
+      .pathname.replace(/\/{2,}/g, '/')
+      .toLowerCase();
+    if (
+      normalizedPath === '/api/auth' ||
+      normalizedPath.startsWith('/api/auth/')
+    ) {
+      return '/';
+    }
   } catch {
     return '/';
   }
