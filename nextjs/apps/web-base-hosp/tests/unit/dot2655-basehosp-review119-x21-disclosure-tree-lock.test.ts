@@ -72,8 +72,9 @@ describe('dot-2655 X-21 disclosure + tree roving + row label + live status', () 
 
   it('dòng trạng thái còn sót live: Đã chọn OrganizeLookup + đếm ký tự NoticeSendForm', () => {
     const org = read('src/app/to-chuc/OrganizeLookup.tsx');
+    // dot-2698: thêm id org-selected-status để select aria-controls tới.
     expect(org).toMatch(
-      /<p role="status" className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">\s*Đã chọn:/,
+      /<p id="org-selected-status" role="status" className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">\s*Đã chọn:/,
     );
     const notice = read('src/components/NoticeSendForm.tsx');
     expect(notice).toMatch(

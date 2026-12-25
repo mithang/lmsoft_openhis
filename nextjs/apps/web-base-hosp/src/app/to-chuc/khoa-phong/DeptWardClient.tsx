@@ -162,6 +162,18 @@ export function DeptWardClient() {
     }
   };
 
+  // dot-2698 (review128 X-21): select khoa điều khiển panel khu
+  // bệnh bên dưới — aria-controls chỉ khi đã nạp (IDREF không
+  // treo, cả nhánh rỗng) + announcer thường trực, focus giữ tại
+  // select (APG/GOV.UK status).
+  const deptName = (depts ?? []).find((d) => d.id === deptId)?.name ?? deptId;
+  const wardAnnouncer =
+    ward.kind === 'loaded'
+      ? ward.options.length > 0
+        ? `Đã nạp ${ward.options.length} khu bệnh cho khoa ${deptName} bên dưới.`
+        : `Khoa ${deptName} không có khu bệnh hiệu lực nào để liên kết.`
+      : '';
+
   return (
     <section
       aria-labelledby="dept-ward-heading"
@@ -187,6 +199,7 @@ export function DeptWardClient() {
           aria-required="true"
           aria-invalid={deptFieldError}
           aria-describedby={deptFieldError ? 'dept-ward-dept-error' : undefined}
+          aria-controls={ward.kind === 'loaded' ? 'dept-ward-panel' : undefined}
           value={deptId}
           disabled={depts === null || saving}
           onChange={(e) => onDeptChange(e.target.value)}
@@ -221,6 +234,10 @@ export function DeptWardClient() {
           </span>
         ) : null}
       </div>
+
+      <p className="sr-only" role="status">
+        {wardAnnouncer}
+      </p>
 
       {deptError ? (
         <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
@@ -261,12 +278,12 @@ export function DeptWardClient() {
 
       {ward.kind === 'loaded' ? (
         ward.options.length === 0 ? (
-          <p data-testid="dept-ward-empty" className="mt-4 text-sm text-slate-600">
+          <p id="dept-ward-panel" data-testid="dept-ward-empty" className="mt-4 text-sm text-slate-600">
             Không có khu bệnh hiệu lực nào để liên kết với khoa này (hệ thống gốc
             trả danh sách rỗng). Chưa thể lưu từ trạng thái này.
           </p>
         ) : (
-          <fieldset className="mt-4">
+          <fieldset id="dept-ward-panel" className="mt-4">
             <legend className="text-sm font-medium text-slate-700">
               Khu bệnh liên kết <span aria-live="polite">({selected.length}/{ward.options.length} đã chọn)</span>
             </legend>

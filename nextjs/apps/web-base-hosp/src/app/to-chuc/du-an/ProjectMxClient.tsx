@@ -273,6 +273,8 @@ export function ProjectMxClient() {
             <label className="block text-sm text-slate-700">
               Dự án gốc (lọc)
               <select
+                id="project-mx-root-select"
+                aria-controls="project-mx-select"
                 className={inputCls}
                 disabled={busy}
                 value={rootKmdm}
@@ -292,6 +294,8 @@ export function ProjectMxClient() {
             <label className="block text-sm text-slate-700">
               Dự án/gói mẫu
               <select
+                id="project-mx-select"
+                aria-controls={data && !loading ? 'project-mx-panel' : undefined}
                 className={inputCls}
                 disabled={busy}
                 value={kmdm}
@@ -325,9 +329,22 @@ export function ProjectMxClient() {
             </div>
           ) : null}
           {loading ? <p role="status" className="mt-3 text-sm text-slate-600">Đang tải chi tiết gói…</p> : null}
+          {/* dot-2698 (review128 X-21): announcer thường trực báo
+              chi tiết gói đã nạp bên dưới, focus giữ tại select
+              (APG/GOV.UK status); không kèm số đếm để lưu xong
+              không đọc lại. */}
+          <p className="sr-only" role="status">
+            {data && !loading
+              ? `Đã nạp chi tiết gói mẫu ${data.detail.kmdm} — ${data.detail.kmmc} bên dưới.`
+              : ''}
+          </p>
 
           {data && !loading ? (
-            <div className="mt-4">
+            <section
+              id="project-mx-panel"
+              aria-label={`Chi tiết gói mẫu ${data.detail.kmdm} — ${data.detail.kmmc}`}
+              className="mt-4"
+            >
               <p className="text-sm text-slate-700">
                 <strong>
                   {data.detail.kmdm} — {data.detail.kmmc}
@@ -467,7 +484,7 @@ export function ProjectMxClient() {
                   </p>
                 ) : null}
               </div>
-            </div>
+            </section>
           ) : null}
         </>
       )}

@@ -152,7 +152,10 @@ function RelationSection({
     }
   }
   return (
-    <div className="mt-4 rounded-md border border-slate-200 p-4">
+    <section
+      aria-labelledby={headingId}
+      className="mt-4 rounded-md border border-slate-200 p-4"
+    >
       <h3 id={headingId} className="text-base font-semibold text-slate-900">
         {spec.title}
       </h3>
@@ -250,7 +253,7 @@ function RelationSection({
           </span>
         ) : null}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -341,6 +344,7 @@ export function UserRelationsClient() {
           <select
             id="user-relations-user"
             data-testid="user-relations-user"
+            aria-controls={user ? 'user-relations-panels' : undefined}
             value={userId}
             disabled={userList === null}
             onChange={(e) => setUserId(e.target.value)}
@@ -391,8 +395,17 @@ export function UserRelationsClient() {
         </div>
       ) : null}
 
+      {/* dot-2698 (review128 X-21): announcer thường trực báo
+          panel liên kết của người dùng đã chọn hiện bên dưới,
+          focus giữ tại select (APG/GOV.UK status). */}
+      <p className="sr-only" role="status">
+        {user
+          ? `Đã chọn người dùng ${user.account ? `${user.account} — ` : ''}${user.name}; nhân viên, nhà thuốc và vai trò liên kết hiện bên dưới.`
+          : ''}
+      </p>
+
       {user ? (
-        <>
+        <div id="user-relations-panels">
           <RelationSection key={`staff-${user.id}`} kind="staff" user={user} />
           <RelationSection key={`pharmacy-${user.id}`} kind="pharmacy" user={user} />
           <RelationSection
@@ -400,7 +413,7 @@ export function UserRelationsClient() {
             kind="role"
             user={user}
           />
-        </>
+        </div>
       ) : (
         <p className="mt-4 text-sm text-slate-600">
           {userList === null

@@ -502,6 +502,23 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 8/8). Residual: Antibiotic lỗi chọn-nhóm chỉ
   banner role="alert", Shell aside (parent), registry live
   vẫn 0/136 — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2698 (review128 slice2, X-21 select/tree →
+  panel đích, ngoài Antibiotic/Role/BaseCrud/UserSelector/Shell):
+  8 component chọn đối tượng bằng select native/treeitem rồi
+  panel nạp bên dưới (ApplicationOrganizeAuth ứng dụng→cơ sở,
+  PermissionTreeClient vai trò→cây quyền, DeptWard khoa→khu
+  bệnh, User/StaffRelations người/nhân viên→panel liên kết,
+  ProjectMx dự án→chi tiết gói, ItemsDataByType loại→danh mục,
+  OrganizeLookup cơ sở→trạng thái+cây) thiếu aria-controls/
+  panel landmark/announcer (WCAG 4.1.2/4.1.3, focus giữ tại
+  control). Nay controls chỉ khi panel mounted, panel section
+  labelledby/label định danh đối tượng, announcer sr-only
+  role=status thường trực không kèm đếm thay đổi theo tích.
+  Khóa `tests/unit/dot2698-basehosp-review128-x21-select-panel.test.ts`
+  (FAIL-on-base 8/8). Residual: PermissionTree nút mở nhánh
+  thiếu aria-controls (họ Role), Antibiotic lỗi chọn-nhóm chỉ
+  banner, Shell aside (parent), live 136 lượt + screen-reader
+  thật thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

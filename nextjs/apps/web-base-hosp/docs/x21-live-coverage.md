@@ -179,6 +179,22 @@ phải lượt kiểm live: registry dưới vẫn 0/136 đã ghi nhận
 theo route, X-21 giữ PARTIAL tới khi web-checker phủ
 136/136 + Shell aside (parent) + screen-reader.
 
+## Cập nhật dot-2698 (review128 slice2, tĩnh — không tính lượt live)
+
+Họ select/tree chọn đối tượng → panel đích nạp bên dưới còn sót
+sau dot-2692 (tránh Antibiotic/Role/BaseCrud/UserSelector) đã
+sửa tĩnh: ApplicationOrganizeAuth/PermissionTreeClient/
+DeptWardClient/UserRelationsClient/StaffRelationsClient/
+ProjectMxClient/ItemsDataByType/OrganizeLookup nay control có
+`aria-controls` có điều kiện tới panel đích (IDREF không treo),
+panel section landmark `aria-labelledby`/`aria-label` định danh
+đối tượng, announcer sr-only `role="status"` thường trực báo
+panel đã nạp cho đối tượng nào (focus giữ tại control, APG/
+GOV.UK status; khóa test dot-2698, FAIL-on-base 8/8). Đây là
+sửa tĩnh, **không** phải lượt kiểm live: registry dưới vẫn
+0/136 đã ghi nhận theo route, X-21 giữ PARTIAL tới khi
+web-checker phủ 136/136 + Shell aside (parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |

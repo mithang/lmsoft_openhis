@@ -202,6 +202,16 @@ export function PermissionTreeClient() {
     }
   }
 
+  // dot-2698 (review128 X-21): select vai trò điều khiển panel
+  // cây quyền bên dưới — aria-controls chỉ khi cây đã nạp
+  // (IDREF không treo) + announcer thường trực, focus giữ tại
+  // select (APG/GOV.UK status).
+  const selectedRole = roles.find((r) => r.Id === roleId);
+  const treeAnnouncer =
+    loadState.status === 'loaded'
+      ? `Đã nạp cây quyền cho vai trò ${selectedRole?.Name ?? roleId} bên dưới.`
+      : '';
+
   return (
     <div>
       <p className="mt-1 text-sm text-slate-600">
@@ -222,6 +232,7 @@ export function PermissionTreeClient() {
         aria-required="true"
         aria-invalid={roleError}
         aria-describedby={roleError ? 'permission-role-error' : undefined}
+        aria-controls={loadState.status === 'loaded' ? 'permission-tree-panel' : undefined}
         value={roleId}
         disabled={loadingRoles || saving}
         onChange={(e) => {
@@ -240,6 +251,9 @@ export function PermissionTreeClient() {
           </option>
         ))}
       </select>
+      <p className="sr-only" role="status">
+        {treeAnnouncer}
+      </p>
       {roleError ? (
         <span id="permission-role-error" className="mt-1 block text-sm text-red-700">
           Vui lòng chọn vai trò trước khi lưu phân quyền.
@@ -290,12 +304,17 @@ export function PermissionTreeClient() {
             </button>
           </div>
         ) : loadState.status === 'loaded' ? (
-          <PermissionTree
-            nodes={loadState.nodes}
-            checked={checked}
-            disabled={saving}
-            onChange={setChecked}
-          />
+          <section
+            id="permission-tree-panel"
+            aria-label={`Cây quyền của vai trò ${selectedRole?.Name ?? roleId}`}
+          >
+            <PermissionTree
+              nodes={loadState.nodes}
+              checked={checked}
+              disabled={saving}
+              onChange={setChecked}
+            />
+          </section>
         ) : null}
       </div>
 
