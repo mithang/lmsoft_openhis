@@ -30,6 +30,8 @@
  * hóa chuỗi như UI select gửi. Hàm sửa payload đã sanitize và trả
  * lỗi tiếng Việt hoặc null khi hợp lệ.
  */
+import { isBadKeyText } from './alias-guard';
+
 const TEXT_REQUIRED = [
   { name: 'name', label: 'Tên khoa/phòng' },
   { name: 'code', label: 'Mã khoa' },
@@ -203,6 +205,9 @@ function normalizeWardList(value: unknown): string | null {
   const seenLower = new Set<string>();
   for (const raw of parts) {
     const code = raw.trim();
+    // dot-2700 review128: mã rác chặn ở tier1 như relation
+    // strict phía trước (isBadKeyText dot-2659).
+    if (code && isBadKeyText(code)) return null;
     // dot-2688: dedupe CI giữ đầu như relation dot-2675.
     if (code && !seenLower.has(code.toLowerCase())) {
       seenLower.add(code.toLowerCase());

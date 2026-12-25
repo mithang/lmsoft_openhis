@@ -33,6 +33,8 @@
  * sửa như UI gửi), khóa entity khác hoa/thường như Ent, trim tại
  * chỗ. Upload ảnh/chữ ký FileUpLoad vẫn BLOCKED, không mở.
  */
+import { isBadKeyText } from './alias-guard';
+
 const TEXT_REQUIRED = [
   { name: 'gh', label: 'Mã nhân viên' },
   { name: 'name', label: 'Họ tên' },
@@ -87,10 +89,20 @@ function normalizeCodeList(value: unknown): string | null {
     parts.push(...value.split(','));
   } else if (Array.isArray(value)) {
     for (const item of value) {
-      if (typeof item === 'string') parts.push(item);
+      // dot-2700 review128: phần tử chứa phẩy vỡ thành 2 FK
+      // khi join csv (tiền lệ relation strict dot-2659).
+      if (typeof item === 'string') {
+        if (item.includes(',')) return null;
+        parts.push(item);
+      }
       // dot-2688: mã số thập phân/mũ (1.5/1e21) là FK rác
       // như relation strict dot-2659; chỉ nguyên an toàn.
-      else if (typeof item === 'number' && Number.isSafeInteger(item)) {
+      // dot-2700: 0/âm cũng là FK không thể tồn tại.
+      else if (
+        typeof item === 'number' &&
+        Number.isSafeInteger(item) &&
+        item > 0
+      ) {
         parts.push(String(item));
       } else return null;
     }
@@ -101,6 +113,9 @@ function normalizeCodeList(value: unknown): string | null {
   const seenLower = new Set<string>();
   for (const raw of parts) {
     const code = raw.trim();
+    // dot-2700 review128: mã whitespace nội bộ/zero-width/
+    // control là FK không thể tồn tại (isBadKeyText dot-2659).
+    if (code && isBadKeyText(code)) return null;
     // dot-2688: dedupe CI giữ đầu như core/relation dot-2675.
     if (code && !seenLower.has(code.toLowerCase())) {
       seenLower.add(code.toLowerCase());

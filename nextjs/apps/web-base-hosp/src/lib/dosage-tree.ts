@@ -20,6 +20,7 @@
  * {jxCode, yfCode: csv} trước upstream. Khóa quét mọi hoa/thường
  * như ExtraToken/P gốc.
  */
+import { isBadKeyText } from './alias-guard';
 
 export interface DosageOption {
   id: string;
@@ -99,6 +100,9 @@ function jxCodeOf(payload: Record<string, unknown>): string | null {
     const value = payload[key];
     if (typeof value !== 'string' || value.trim() === '') return null;
     const code = value.trim();
+    // dot-2700 review128: jxCode mã rác chặn ở tier1 như
+    // pharmacy strict phía trước (isBadKeyText dot-2668).
+    if (isBadKeyText(code)) return null;
     if (found !== null && found !== code) return null;
     found = code;
     if (key !== 'jxCode') delete payload[key];
@@ -131,8 +135,13 @@ function usageCodesOf(value: unknown): string[] | null {
   for (const part of parts) {
     if (typeof part !== 'string') return null;
     const code = part.trim();
-    if (!code || code.includes(',')) return null;
-    if (codes.includes(code)) return null;
+    if (!code || code.includes(',') || isBadKeyText(code)) return null;
+    // dot-2700 review128: trùng khác hoa/thường là cùng một
+    // FK dưới SQL CI, chặn như trùng đúng tên (pharmacy
+    // strict dot-2668 đã chặn, tier1 lệch lớp).
+    if (codes.some((c) => c.toLowerCase() === code.toLowerCase())) {
+      return null;
+    }
     codes.push(code);
   }
   return codes;
