@@ -74,6 +74,10 @@ export function AntibioticTypeClient() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [form, setForm] = useState<FormState | null>(null);
+  // dot-2594 review99: lỗi invalid-save gắn với ô Tên phân loại
+  // (aria-describedby + focus) thay vì chỉ banner đầu trang.
+  const [formError, setFormError] = useState('');
+  const typeNameRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<AntibioticTypeRow | null>(null);
   const [deletingId, setDeletingId] = useState('');
@@ -154,6 +158,7 @@ export function AntibioticTypeClient() {
   }
 
   function openCreate(level: AntibioticLevel) {
+    setFormError('');
     setError('');
     setNotice('');
     if (level === '2' && !selectedGroup) {
@@ -172,6 +177,7 @@ export function AntibioticTypeClient() {
   }
 
   async function openEdit(row: AntibioticTypeRow) {
+    setFormError('');
     setError('');
     setNotice('');
     const parent = row.typelevel === '2' ? selectedGroup : null;
@@ -228,10 +234,12 @@ export function AntibioticTypeClient() {
         qxjb: form.qxjb,
       });
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Vui lòng nhập tên phân loại'));
+      setFormError(friendlyErrorMessage(e, 'Vui lòng nhập tên phân loại'));
+      typeNameRef.current?.focus();
       return;
     }
     setSaving(true);
+    setFormError('');
     setError('');
     setNotice('');
     try {
@@ -396,10 +404,29 @@ export function AntibioticTypeClient() {
               <label className="block text-sm font-medium text-slate-800">
                 <span className="text-red-700">*</span> Tên phân loại
                 <input
+                  ref={typeNameRef}
                   value={form.typeName}
-                  onChange={(e) => setForm({ ...form, typeName: e.target.value })}
+                  required
+                  aria-required="true"
+                  aria-invalid={formError ? true : undefined}
+                  aria-describedby={formError ? 'antibiotic-type-name-error' : undefined}
+                  maxLength={200}
+                  autoFocus={!form.keyValue}
+                  onChange={(e) => {
+                    setForm({ ...form, typeName: e.target.value });
+                    if (formError) setFormError('');
+                  }}
                   className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
                 />
+                {formError ? (
+                  <span
+                    id="antibiotic-type-name-error"
+                    role="alert"
+                    className="mt-1 block text-sm font-normal text-red-800"
+                  >
+                    {formError}
+                  </span>
+                ) : null}
               </label>
               <label className="block text-sm font-medium text-slate-800">
                 Cấp quyền
@@ -474,11 +501,12 @@ export function AntibioticTypeClient() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
               <h2 className="text-sm font-semibold text-slate-900">Nhóm lớn (cấp 1)</h2>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => openCreate('1')} className={btnPrimary}>
+                <button type="button" aria-label="Thêm mới nhóm lớn cấp 1" onClick={() => openCreate('1')} className={btnPrimary}>
                   Thêm mới
                 </button>
                 <button
                   type="button"
+                  aria-label="Sửa nhóm lớn cấp 1"
                   onClick={() =>
                     selectedGroup
                       ? void openEdit(selectedGroup)
@@ -490,6 +518,7 @@ export function AntibioticTypeClient() {
                 </button>
                 <button
                   type="button"
+                  aria-label="Xóa nhóm lớn cấp 1"
                   onClick={() =>
                     selectedGroup
                       ? setConfirmDelete(selectedGroup)
@@ -523,11 +552,12 @@ export function AntibioticTypeClient() {
                 ) : null}
               </h2>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => openCreate('2')} className={btnPrimary}>
+                <button type="button" aria-label="Thêm mới phân loại cấp 2" onClick={() => openCreate('2')} className={btnPrimary}>
                   Thêm mới
                 </button>
                 <button
                   type="button"
+                  aria-label="Sửa phân loại cấp 2"
                   onClick={() =>
                     selectedDetail
                       ? void openEdit(selectedDetail)
@@ -539,6 +569,7 @@ export function AntibioticTypeClient() {
                 </button>
                 <button
                   type="button"
+                  aria-label="Xóa phân loại cấp 2"
                   onClick={() =>
                     selectedDetail
                       ? setConfirmDelete(selectedDetail)

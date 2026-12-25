@@ -1231,35 +1231,73 @@ export function validateSysMedicineEmpowermentSubmit(
 }
 
 const SYNC_TYPES = new Set(['yp', 'sfdl', 'hc', 'sfxm', 'yzpc']);
+const SYNC_AUDIT_FIELDS = new Set([
+  'organizeid', 'toporganizeid', 'creatorcode', 'createtime',
+  'lastmodifiercode', 'lastmodifytime', 'usercode', 'username',
+  'rygh', 'userid', 'staffid', 'deptcode', 'deptname',
+  'isroot', 'isadministrator', 'ishospadministrator',
+]);
 
-/** CommonLibrary_Sync: Type + idList 1..500 nguyên dương, không trùng. */
+/**
+ * CommonLibrary_Sync: Type + idList 1..500 nguyên dương, không trùng.
+ * dot-2594 review99 A371: Type/idList trùng khác case trước đây
+ * chỉ đọc một khóa, khóa còn lại + field lạ lọt upstream (API
+ * bind không phân biệt case lấy khóa cuối); nay field lạ chặn,
+ * audit/identity cắt, trùng khác case phải khớp giá trị đã
+ * chuẩn hoá rồi gộp về một khóa canonical Type/idList.
+ */
 export function validateCommonLibrarySync(
   payload: Record<string, unknown>,
 ): string | null {
-  const typeKey = matchingKeys(payload, 'type')[0];
-  const type =
-    typeKey && typeof payload[typeKey] === 'string'
-      ? (payload[typeKey] as string).trim()
-      : '';
-  if (!SYNC_TYPES.has(type)) return 'Loại đồng bộ thư viện chung không hợp lệ';
-  payload[typeKey] = type;
-
-  const idList = payload.idList;
-  if (!Array.isArray(idList) || idList.length === 0) {
-    return 'Vui lòng chọn mục cần đồng bộ';
+  for (const key of Object.keys(payload)) {
+    const lower = key.toLowerCase();
+    if (lower !== 'type' && lower !== 'idlist' && !SYNC_AUDIT_FIELDS.has(lower)) {
+      return 'Tham số đồng bộ thư viện chung không hợp lệ';
+    }
+    if (SYNC_AUDIT_FIELDS.has(lower)) delete payload[key];
   }
-  if (idList.length > 500) return 'Mỗi lần chỉ đồng bộ tối đa 500 mục.';
-  const seen = new Set<number>();
-  const normalized: number[] = [];
-  for (const raw of idList) {
-    const id = parseIntValue(raw);
-    if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+  let type: string | null = null;
+  for (const key of matchingKeys(payload, 'type')) {
+    const value =
+      typeof payload[key] === 'string' ? (payload[key] as string).trim() : '';
+    if (!SYNC_TYPES.has(value)) return 'Loại đồng bộ thư viện chung không hợp lệ';
+    if (type !== null && type !== value) {
+      return 'Loại đồng bộ thư viện chung không hợp lệ';
+    }
+    type = value;
+  }
+  if (type === null) return 'Loại đồng bộ thư viện chung không hợp lệ';
+
+  let normalized: number[] | null = null;
+  for (const key of matchingKeys(payload, 'idlist')) {
+    const idList = payload[key];
+    if (!Array.isArray(idList) || idList.length === 0) {
+      return 'Vui lòng chọn mục cần đồng bộ';
+    }
+    if (idList.length > 500) return 'Mỗi lần chỉ đồng bộ tối đa 500 mục.';
+    const seen = new Set<number>();
+    const current: number[] = [];
+    for (const raw of idList) {
+      const id = parseIntValue(raw);
+      if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        return 'Danh sách mục đồng bộ không hợp lệ';
+      }
+      if (seen.has(id)) return 'Danh sách mục đồng bộ bị trùng lặp';
+      seen.add(id);
+      current.push(id);
+    }
+    if (
+      normalized !== null &&
+      (normalized.length !== current.length ||
+        normalized.some((id, i) => id !== current[i]))
+    ) {
       return 'Danh sách mục đồng bộ không hợp lệ';
     }
-    if (seen.has(id)) return 'Danh sách mục đồng bộ bị trùng lặp';
-    seen.add(id);
-    normalized.push(id);
+    normalized = current;
   }
+  if (normalized === null) return 'Vui lòng chọn mục cần đồng bộ';
+  for (const key of Object.keys(payload)) delete payload[key];
+  payload.Type = type;
   payload.idList = normalized;
   return null;
 }
