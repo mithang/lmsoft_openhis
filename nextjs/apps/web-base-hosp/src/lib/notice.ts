@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiClient, ApiError } from '@his-next/api-client';
 import { manageApiUrl } from './env';
 import { getAppToken, manageEnvelope, typedRows } from './manage-api';
+import { hasInvisibleNoticeChars } from './notice-realtime';
 
 /**
  * Thông báo hệ thống chỉ-đọc — dot-130 #143 (research-17 mục 2).
@@ -170,7 +171,10 @@ export function parseNoticeRecipients(user: unknown): string | null {
         part === '' ||
         part.length > 128 ||
         // eslint-disable-next-line no-control-regex
-        /[\s\u0000-\u001f\u007f]/.test(part),
+        /[\s\u0000-\u001f\u007f]/.test(part) ||
+        // dot-2681: dong bo parseNoticeSendBody — ma chua ky
+        // tu an khong dedupe thanh ma that duoc.
+        hasInvisibleNoticeChars(part),
     )
   ) {
     return null;

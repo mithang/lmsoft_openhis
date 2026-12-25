@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendNoticeToUser } from '@/lib/hosp-api';
-import { parseNoticeSendBody } from '@/lib/notice-send';
+import {
+  NOTICE_SEND_MAX_BODY_LENGTH,
+  parseNoticeSendBody,
+  parseNoticeSendJsonText,
+} from '@/lib/notice-send';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
@@ -50,7 +54,25 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const operator = resolution.operator;
-  const body: unknown = await req.json().catch(() => null);
+  // dot-2681: tran body truoc khi doc/parse (content-length
+  // vuot tran -> 413 khong doc; con lai parseNoticeSendJsonText
+  // chan theo do dai text + JSON hong -> 400 nhu cu).
+  const contentLength = Number(req.headers.get('content-length'));
+  if (Number.isFinite(contentLength) && contentLength > NOTICE_SEND_MAX_BODY_LENGTH) {
+    return applySessionCookie(req, resolution, NextResponse.json(
+      { ok: false, error: 'Dữ liệu gửi thông báo quá lớn' },
+      { status: 413 },
+    ));
+  }
+  const text = await req.text().catch(() => '');
+  const json = parseNoticeSendJsonText(text);
+  if (!json.ok) {
+    return applySessionCookie(req, resolution, NextResponse.json(
+      { ok: false, error: json.error },
+      { status: 400 },
+    ));
+  }
+  const body: unknown = json.body;
   const parsed = parseNoticeSendBody(body);
   if (!parsed.ok) {
     return applySessionCookie(req, resolution, NextResponse.json(
