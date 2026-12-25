@@ -59,6 +59,25 @@ interface SessionRecord {
   origin: 'sso' | 'direct';
   /** Mốc validate SSO gần nhất (mint adopt/revalidate) để throttle 60s. */
   ssoCheckedAt: number;
+  /**
+   * dot-2670: mốc validate SSO THÀNH CÔNG gần nhất (mint adopt hoặc
+   * revalidate cùng/khác người hợp lệ). Khác ssoCheckedAt (ghi cả khi
+   * SSO chết/lỗi để throttle): grace fail-closed ở session-adopt tính
+   * từ mốc này, nên SSO chết/SIDELINED kéo dài không sliding vô hạn.
+   */
+  ssoLastOkAt: number;
+}
+
+/**
+ * dot-2670: operator lưu trong store và trả ra đều là bản clone sâu.
+ * Trước đây getSession trả thẳng reference trong Map: caller mutate
+ * (isRoot/roleIdList/userCode) là leo thang danh tính cho mọi request
+ * sau của session đó; mutate object đã truyền vào create/update cũng
+ * đổi record. OperatorModel là dữ liệu phẳng (string/bool/string[])
+ * nên structuredClone an toàn và rẻ ở nhịp guard.
+ */
+function cloneOperator(operator: OperatorModel): OperatorModel {
+  return structuredClone(operator);
 }
 const store = new Map<string, SessionRecord>();
 
@@ -84,11 +103,12 @@ export function createSession(
   }
   const expiresAt = now + SESSION_TTL_MS;
   store.set(id, {
-    operator,
+    operator: cloneOperator(operator),
     expiresAt,
     cookieIssuedAt: now,
     origin,
     ssoCheckedAt: origin === 'sso' ? now : 0,
+    ssoLastOkAt: origin === 'sso' ? now : 0,
   });
   return { id, expiresAt };
 }
@@ -108,6 +128,21 @@ export function sessionSsoRevalidationDue(
   if (!rec || rec.origin !== 'sso') return false;
   if (rec.expiresAt < Date.now()) { store.delete(id); return false; }
   return Date.now() - rec.ssoCheckedAt >= intervalMs;
+}
+
+/**
+ * dot-2670: session gốc-SSO đã quá grace kể từ lần validate SSO thành
+ * công gần nhất chưa. Chỉ session 'sso' mới có grace; 'direct' danh
+ * tính tường minh không phụ thuộc SSO nên luôn false.
+ */
+export function sessionSsoGraceExpired(
+  id: string | undefined | null,
+  graceMs: number,
+): boolean {
+  if (!id) return false;
+  const rec = store.get(id);
+  if (!rec || rec.origin !== 'sso') return false;
+  return Date.now() - rec.ssoLastOkAt > graceMs;
 }
 
 /** dot-2639: ghi mốc revalidate SSO (kể cả khi SSO chết/lỗi — throttle). */
@@ -131,9 +166,10 @@ export function updateSessionOperator(
   const rec = store.get(id);
   if (!rec) return false;
   if (rec.expiresAt < Date.now()) { store.delete(id); return false; }
-  rec.operator = operator;
+  rec.operator = cloneOperator(operator);
   rec.expiresAt = Date.now() + SESSION_TTL_MS;
   rec.ssoCheckedAt = Date.now();
+  rec.ssoLastOkAt = Date.now();
   return true;
 }
 
@@ -144,7 +180,7 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   if (!rec) return null;
   if (rec.expiresAt < Date.now()) { store.delete(id); return null; }
   rec.expiresAt = Date.now() + SESSION_TTL_MS;
-  return rec.operator;
+  return cloneOperator(rec.operator);
 }
 
 export function destroySession(id: string | undefined | null): void {
@@ -155,7 +191,18 @@ function secureAttr(): string {
   return process.env.NODE_ENV === 'production' ? '; Secure' : '';
 }
 
+/**
+ * Id session do createSession mint là UUID (randomUUID); header chỉ
+ * nhận token cookie-safe (chữ/số/._~- , tối đa 128) — đủ chứa UUID,
+ * chặn ';'/CRLF/khoảng trắng/'=' của injection.
+ */
+const SESSION_ID_RE = /^[A-Za-z0-9._~-]{1,128}$/;
+
 export function sessionCookieHeader(id: string, expiresAt: number): string {
+  // dot-2670 fail-closed: id không phải token cookie-safe (chứa ';',
+  // CRLF, Domain=...) không được echo vào Set-Cookie — trả header xóa
+  // cookie thay vì header có thể bị injection/chia tách.
+  if (!SESSION_ID_RE.test(id)) return clearSessionCookieHeader();
   // dot-2390: kẹp Max-Age [0, TTL] — expiresAt NaN/quá khứ không ra
   // Max-Age=NaN/âm, mốc xa không kéo cookie dài hơn TTL sliding của SSO.
   const remainingMs = expiresAt - Date.now();
@@ -205,7 +252,9 @@ export function withSessionRefresh<T extends { headers: Headers }>(
   res: T,
 ): T {
   const header = refreshSessionCookieHeader(req.cookies?.get(SESSION_COOKIE)?.value);
-  if (header) res.headers.set('Set-Cookie', header);
+  // dot-2670: append thay vì set — không ghi đè Set-Cookie route đã
+  // đặt trước đó (set() xóa mọi Set-Cookie hiện có của response).
+  if (header) res.headers.append('Set-Cookie', header);
   return res;
 }
 

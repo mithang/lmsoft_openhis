@@ -7,6 +7,7 @@ import {
   getSession,
   markSessionSsoChecked,
   sessionCookieHeader,
+  sessionSsoGraceExpired,
   sessionSsoRevalidationDue,
   updateSessionOperator,
   withSessionRefresh,
@@ -58,9 +59,11 @@ import { validateSsoToken } from './sso-adopt';
  * thay danh tính như dot-2515, không chờ cookie BFF mất mới qua
  * sso-adopt). Residual session còn lại là store in-memory X-06
  * (restart mất session BFF; SSO còn sống thì adopt lại được, login
- * trực tiếp không SSO vẫn phải login lại) và SIDELINED không phân
- * biệt được với SSO hết hạn/lỗi Redis trong validateSsoToken (null)
- * nên phiên BFF không bị đá khi SSO bị đá — giữ như dot-2515.
+ * trực tiếp không SSO vẫn phải login lại). SIDELINED vẫn không phân
+ * biệt được với SSO hết hạn/lỗi Redis trong validateSsoToken (null),
+ * nhưng từ dot-2670 phiên gốc-SSO chỉ sống tiếp trong grace hữu hạn
+ * SSO_REVALIDATE_GRACE_MS kể từ lần validate OK gần nhất rồi
+ * fail-closed, không sliding vô hạn khi SSO đã bị đá.
  */
 export interface SessionResolution {
   operator: OperatorModel;
@@ -81,6 +84,37 @@ type CookieReader = {
  * request/phút/session thay vì mọi request.
  */
 export const SSO_REVALIDATE_INTERVAL_MS = 60 * 1000;
+
+/**
+ * dot-2670: grace tối đa session gốc-SSO được sống tiếp khi validate
+ * SSO liên tục thất bại (SSO hết hạn/bị đá SIDELINED/Redis lỗi — vẫn
+ * không phân biệt được, validateSsoToken gộp thành null). Trước đây
+ * nhánh null giữ session BFF + sliding vô hạn: phiên đã bị đá ở SSO
+ * vẫn dùng portal mãi miễn còn hoạt động, lệch gốc GetCurrent (đọc
+ * Redis mỗi request, SIDELINED là mất phiên ngay). Grace 5 phút
+ * (= 5 nhịp throttle) đủ qua chớp tắt Redis/restart ngắn mà không đá
+ * người đang dùng, nhưng chặn sliding vô hạn: quá grace kể từ lần
+ * validate OK gần nhất thì hủy session BFF, caller về 401/login như
+ * phiên SSO đã chết thật. Redis sập dài hơn grace thì SSO 5208 cũng
+ * không login/adopt được nên fail-closed là nhất quán, không mất thêm.
+ */
+export const SSO_REVALIDATE_GRACE_MS = 5 * 60 * 1000;
+
+/**
+ * dot-2670: validateSsoToken có thể throw trước khối try của nó (vd
+ * redisClient() thiếu REDIS_URL) — guard không được nổ 500 vì cấu
+ * hình/hạ tầng Redis; throw coi như validate thất bại (null) và đi
+ * đúng đường fail-closed/grace như SSO chết.
+ */
+async function safeValidateSsoToken(
+  token: string,
+): Promise<OperatorModel | null> {
+  try {
+    return await validateSsoToken(token);
+  } catch {
+    return null;
+  }
+}
 
 /** Cùng một người? Ưu tiên UserId khi cả hai có, else UserCode (dot-2515). */
 function sameIdentity(
@@ -114,8 +148,14 @@ export async function getOrAdoptSession(
       ssoToken &&
       sessionSsoRevalidationDue(sessionId, SSO_REVALIDATE_INTERVAL_MS)
     ) {
-      const ssoOperator = await validateSsoToken(ssoToken);
+      const ssoOperator = await safeValidateSsoToken(ssoToken);
       if (!ssoOperator) {
+        // dot-2670: trong grace thì giữ + throttle như dot-2639; quá
+        // grace kể từ lần validate OK gần nhất thì fail-closed.
+        if (sessionSsoGraceExpired(sessionId, SSO_REVALIDATE_GRACE_MS)) {
+          destroySession(sessionId);
+          return null;
+        }
         markSessionSsoChecked(sessionId);
         return { operator, adoptedCookieHeader: null };
       }
@@ -133,7 +173,7 @@ export async function getOrAdoptSession(
     return { operator, adoptedCookieHeader: null };
   }
   if (!ssoToken) return null;
-  const ssoOperator = await validateSsoToken(ssoToken);
+  const ssoOperator = await safeValidateSsoToken(ssoToken);
   if (!ssoOperator) return null;
   const session = createSession(ssoOperator, 'sso');
   return {
@@ -154,7 +194,8 @@ export function applySessionCookie<T extends { headers: Headers }>(
   res: T,
 ): T {
   if (resolution.adoptedCookieHeader) {
-    res.headers.set('Set-Cookie', resolution.adoptedCookieHeader);
+    // dot-2670: append, không ghi đè Set-Cookie route đã đặt trước.
+    res.headers.append('Set-Cookie', resolution.adoptedCookieHeader);
     return res;
   }
   return withSessionRefresh(req, res);
