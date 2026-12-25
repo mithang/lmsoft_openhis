@@ -620,12 +620,8 @@ export function AntibioticTypeClient() {
                   type="button"
                   id="antibiotic-delete-1-btn"
                   aria-label="Xóa nhóm lớn cấp 1"
-                  aria-expanded={confirmDelete?.typelevel === '1'}
-                  aria-controls={
-                    confirmDelete?.typelevel === '1'
-                      ? 'antibiotic-delete-panel'
-                      : undefined
-                  }
+                  aria-expanded={false}
+                  aria-controls={undefined}
                   onClick={() =>
                     selectedGroup
                       ? openDelete(selectedGroup, 'antibiotic-delete-1-btn')
@@ -691,12 +687,8 @@ export function AntibioticTypeClient() {
                   type="button"
                   id="antibiotic-delete-2-btn"
                   aria-label="Xóa phân loại cấp 2"
-                  aria-expanded={confirmDelete?.typelevel === '2'}
-                  aria-controls={
-                    confirmDelete?.typelevel === '2'
-                      ? 'antibiotic-delete-panel'
-                      : undefined
-                  }
+                  aria-expanded={false}
+                  aria-controls={undefined}
                   onClick={() =>
                     selectedDetail
                       ? openDelete(selectedDetail, 'antibiotic-delete-2-btn')
