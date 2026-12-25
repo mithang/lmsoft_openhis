@@ -38,7 +38,55 @@ import { QXJB_OPTIONS } from './antibiotic-type';
  * rỗng = cấp 1 như form thuốc gốc, chỉ kiểm dạng chuỗi.
  * Hàm sửa payload đã sanitize (null đã bị sanitize bỏ) và
  * trả lỗi tiếng Việt hoặc null khi hợp lệ.
+ * dot-2594 review99 slice1 (A359/A360): validator cũ chỉ kiểm
+ * field đã biết — field lạ top/entity lọt Ent bỏ qua lặng lẽ
+ * (báo thành công mà không ghi), typeName trùng khác case
+ * lệch giá trị cùng lên upstream (.NET bind lấy khóa cuối),
+ * audit/identity chỉ trông cậy sanitize, khóa/cha/tên không
+ * cap (tên dài tới giới hạn sanitize 200k -> lỗi cột DB).
+ * Nay allowlist đúng form gốc + cắt audit/identity tại
+ * validator + gộp khóa trùng khác case về một khóa canonical
+ * + cap khóa/cha/tên 200 (tiền lệ dot-2593); đọc param lạ
+ * cắt thay vì chuyển upstream.
  */
+
+const AUDIT_FIELDS = new Set([
+  'organizeid', 'toporganizeid', 'creatorcode', 'createtime',
+  'lastmodifiercode', 'lastmodifytime', 'usercode', 'username',
+  'rygh', 'userid', 'staffid', 'deptcode', 'deptname',
+  'isroot', 'isadministrator', 'ishospadministrator',
+]);
+const SUBMIT_TOP_FIELDS = new Set(['keyvalue', 'id', 'entity', ...AUDIT_FIELDS]);
+const SUBMIT_ENTITY_FIELDS = new Set([
+  'id', 'typename', 'typelevel', 'qxjb', 'qxjbmc', 'parentid', 'zt',
+  ...AUDIT_FIELDS,
+]);
+const DELETE_TOP_FIELDS = new Set(['keyvalue', 'id', 'entity', ...AUDIT_FIELDS]);
+const DELETE_ENTITY_FIELDS = new Set(['id', ...AUDIT_FIELDS]);
+const MAX_TEXT = 200;
+const INVALID_RECORD = 'Bản ghi loại kháng sinh không hợp lệ';
+
+/** Field lạ ngoài allowlist gốc -> true; audit/identity cắt tại chỗ. */
+function hasUnknownField(
+  record: Record<string, unknown>,
+  allowed: Set<string>,
+): boolean {
+  for (const key of Object.keys(record)) {
+    const lower = key.toLowerCase();
+    if (!allowed.has(lower)) return true;
+    if (AUDIT_FIELDS.has(lower)) delete record[key];
+  }
+  return false;
+}
+
+/** Ghi lại record chỉ với khóa canonical đã chuẩn hoá. */
+function rewriteRecord(
+  record: Record<string, unknown>,
+  canonical: Record<string, unknown>,
+): void {
+  for (const key of Object.keys(record)) delete record[key];
+  Object.assign(record, canonical);
+}
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
@@ -72,6 +120,7 @@ function collectKey(
         if (typeof value === 'string' && value.trim() === '') continue;
         if (typeof value !== 'string') return undefined;
         const trimmed = value.trim();
+        if (trimmed.length > MAX_TEXT) return undefined;
         record[k] = trimmed;
         if (key !== null && key !== trimmed) return undefined;
         key = trimmed;
@@ -109,8 +158,12 @@ function enumValue(
 export function validateAntibioticTypeSubmit(
   payload: Record<string, unknown>,
 ): string | null {
-  const entity = payload.entity;
+  if (hasUnknownField(payload, SUBMIT_TOP_FIELDS)) return INVALID_RECORD;
+  const entityKeys = matchingKeys(payload, 'entity');
+  if (entityKeys.length !== 1) return 'Vui lòng nhập tên phân loại';
+  const entity = payload[entityKeys[0]];
   if (!isPlainRecord(entity)) return 'Vui lòng nhập tên phân loại';
+  if (hasUnknownField(entity, SUBMIT_ENTITY_FIELDS)) return INVALID_RECORD;
 
   const editKey = collectKey(payload);
   if (editKey === undefined) return 'Bản ghi loại kháng sinh không hợp lệ';
@@ -124,11 +177,16 @@ export function validateAntibioticTypeSubmit(
 
   const typeNameKeys = matchingKeys(entity, 'typename');
   if (typeNameKeys.length === 0) return 'Vui lòng nhập tên phân loại';
+  let typeName: string | null = null;
   for (const k of typeNameKeys) {
     const value = entity[k];
     if (typeof value !== 'string' || value.trim() === '')
       return 'Vui lòng nhập tên phân loại';
-    entity[k] = value.trim();
+    const trimmed = value.trim();
+    if (trimmed.length > MAX_TEXT) return INVALID_RECORD;
+    if (typeName !== null && typeName !== trimmed) return INVALID_RECORD;
+    typeName = trimmed;
+    entity[k] = trimmed;
   }
 
   const typelevel = enumValue(entity, 'typelevel', ['1', '2']);
@@ -163,6 +221,7 @@ export function validateAntibioticTypeSubmit(
     }
     if (typeof value !== 'string') return 'Vui lòng chọn nhóm lớn trước';
     const trimmed = value.trim();
+    if (trimmed.length > MAX_TEXT) return INVALID_RECORD;
     entity[k] = trimmed;
     if (parentId !== null && parentId !== trimmed)
       return 'Bản ghi loại kháng sinh không hợp lệ';
@@ -176,19 +235,49 @@ export function validateAntibioticTypeSubmit(
       return 'Bản ghi loại kháng sinh không hợp lệ';
   }
 
+  const canonicalEntity: Record<string, unknown> = {
+    ...(editKey !== null ? { Id: editKey } : {}),
+    typeName,
+    typelevel,
+    qxjb,
+    ...(matchingKeys(entity, 'qxjbmc').length > 0 ? { qxjbmc } : {}),
+    ...(parentId !== null ? { parentId } : {}),
+    ...(matchingKeys(entity, 'zt').length > 0 ? { zt: '1' } : {}),
+  };
+  rewriteRecord(entity, canonicalEntity);
+  rewriteRecord(payload, {
+    ...(editKey !== null ? { keyValue: editKey } : {}),
+    entity,
+  });
   return null;
 }
 
 export function validateAntibioticTypeDelete(
   payload: Record<string, unknown>,
 ): string | null {
+  if (hasUnknownField(payload, DELETE_TOP_FIELDS))
+    return 'Vui lòng chọn loại kháng sinh cần xóa';
   const key = collectKey(payload);
   if (!key) return 'Vui lòng chọn loại kháng sinh cần xóa';
-  if (isPlainRecord(payload.entity)) {
-    const entityKey = collectKey({}, payload.entity);
+  const entityKeys = matchingKeys(payload, 'entity');
+  if (entityKeys.length > 1) return 'Vui lòng chọn loại kháng sinh cần xóa';
+  let entity: Record<string, unknown> | null = null;
+  if (entityKeys.length === 1) {
+    const rawEntity = payload[entityKeys[0]];
+    if (!isPlainRecord(rawEntity))
+      return 'Vui lòng chọn loại kháng sinh cần xóa';
+    if (hasUnknownField(rawEntity, DELETE_ENTITY_FIELDS))
+      return 'Vui lòng chọn loại kháng sinh cần xóa';
+    const entityKey = collectKey({}, rawEntity);
     if (entityKey === undefined || (entityKey !== null && entityKey !== key))
       return 'Vui lòng chọn loại kháng sinh cần xóa';
+    entity = { Id: key };
   }
+  rewriteRecord(payload, {
+    Id: key,
+    keyValue: key,
+    ...(entity ? { entity } : {}),
+  });
   return null;
 }
 
@@ -198,29 +287,39 @@ export function validateAntibioticTypeRead(
 ): string | null {
   if (action === 'AntibioticType_GetById') {
     const key = collectKey(payload);
-    return key ? null : 'Bản ghi loại kháng sinh không hợp lệ';
+    if (!key) return INVALID_RECORD;
+    rewriteRecord(payload, { Id: key });
+    return null;
   }
 
   // SelectGridList + GetSelectJson: parentId nếu gửi phải chuỗi.
   let parentId: string | null = null;
+  let parentSent = false;
   for (const k of matchingKeys(payload, 'parentid')) {
+    parentSent = true;
     const value = payload[k];
     if (typeof value === 'string' && value.trim() === '') continue;
     if (typeof value !== 'string') return 'Vui lòng chọn nhóm lớn trước';
     const trimmed = value.trim();
+    if (trimmed.length > MAX_TEXT) return INVALID_RECORD;
     payload[k] = trimmed;
-    if (parentId !== null && parentId !== trimmed)
-      return 'Bản ghi loại kháng sinh không hợp lệ';
+    if (parentId !== null && parentId !== trimmed) return INVALID_RECORD;
     parentId = trimmed;
   }
-  if (action === 'AntibioticType_GetSelectJson') return null;
+  if (action === 'AntibioticType_GetSelectJson') {
+    rewriteRecord(payload, parentSent ? { parentId: parentId ?? '' } : {});
+    return null;
+  }
 
   const typelevel = enumValue(payload, 'typelevel', ['1', '2']);
   if (!typelevel)
     return 'Lấy cấp phân loại thất bại, vui lòng quay lại giao diện tra cứu và thao tác lại!';
-  if (typelevel === '1' && parentId !== null)
-    return 'Bản ghi loại kháng sinh không hợp lệ';
+  if (typelevel === '1' && parentId !== null) return INVALID_RECORD;
   if (typelevel === '2' && parentId === null)
     return 'Vui lòng chọn nhóm lớn trước';
+  rewriteRecord(payload, {
+    typelevel,
+    ...(parentId !== null ? { parentId } : {}),
+  });
   return null;
 }
