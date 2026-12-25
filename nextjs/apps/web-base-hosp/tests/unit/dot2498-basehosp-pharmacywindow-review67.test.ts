@@ -326,11 +326,9 @@ describe('dot2498 PharmacyWindow submit khóa/audit fail-closed', () => {
       entity: { ...VALID, YFCKMC: ' Cửa sổ 1 ', ZT: true },
     });
     expect(ok.status).toBe(200);
-    expect(upstream()).toEqual([
-      SUBMIT,
-      { entity: { ...VALID, YFCKMC: 'Cửa sổ 1', ZT: true } },
-      'ack',
-    ]);
+    // dot-2607: alias trùng khớp giá trị được gộp canonical
+    // (yfckmc/zt '1') trước upstream thay vì giữ cả hai khóa.
+    expect(upstream()).toEqual([SUBMIT, { entity: { ...VALID } }, 'ack']);
   });
 
   it('hồi quy dot-2429: tạo hợp lệ + sửa vắng mặt Tên/Mã vẫn qua', async () => {
