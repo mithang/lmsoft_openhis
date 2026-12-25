@@ -25,8 +25,8 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
-| `unit-files` | 482 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 3173 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-files` | 485 | `tests/unit/*.test.ts` (vitest include duy nhất) |
+| `unit-test-decls` | 3184 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
@@ -41,7 +41,7 @@ thật; slice này chưa chạy full (xem residual).
 
 | Khóa họ | Số | Phạm vi |
 |---|---:|---|
-| `family-review-parity` | 231 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
+| `family-review-parity` | 234 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
 | `family-domain-early` | 107 | nghiệp vụ/danh mục/form/label/audit đợt đầu (thuốc, khoa, nhân viên, phí…) |
 | `family-partial-fix` | 71 | `partial-fixNN`: sửa PARTIAL từng mục ma trận |
 | `family-cross-cutting` | 39 | session/SSO/CSRF/culture/a11y/health/config/static/inventory/BFF-guard… |
@@ -49,7 +49,7 @@ thật; slice này chưa chạy full (xem residual).
 | `family-typed-schema` | 15 | typed-row/schema/shape/ack fail-closed |
 | `family-inventory-lock` | 1 | chính lock test dot-2548 này |
 
-Tổng 7 họ = 482 = `unit-files` (lock test assert).
+Tổng 7 họ = 485 = `unit-files` (lock test assert).
 
 ### E2E (Playwright Firefox, staging 127.0.0.1:3533, workers=1)
 
@@ -98,7 +98,7 @@ mặc định.
    `.env.local` chmod 600, không commit). Probe `GET /api/health`
    trên 127.0.0.1:3533 + trang login, rồi live-check desktop/mobile
    0 POST ghi trước khi coi là staging tốt.
-4. RAM chạy: standalone không giảm RSS (đo dot-231 ~138–149MB idle/app;
+4. RAM chạy: standalone không giảm RSS (đo dot-234 ~138–149MB idle/app;
    11 app warm ≈2,1GB — không an toàn thường trực trên VM 8GB hiện
    tại). Chạy thường trực cổng nào/máy riêng là quyết định của user.
 5. Rollback: kill đúng PID (verify cmdline/cwd), cổng đóng; bản build
