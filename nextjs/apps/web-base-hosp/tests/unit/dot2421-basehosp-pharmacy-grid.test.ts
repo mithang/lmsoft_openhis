@@ -111,8 +111,8 @@ describe('dot-2421 review21 lưới khoa dược/cửa sổ đúng Index gốc',
   });
 
   it('cua-so-phat-thuoc: nhãn Tên/Mã + zt Hiệu lực đúng gốc, action không đổi, không xóa', () => {
-    expect(windowPage).toContain("{ name: 'yfckmc', label: 'Tên' , required: true}");
-    expect(windowPage).toContain("{ name: 'yfckCode', label: 'Mã' , required: true}");
+    expect(windowPage).toContain("{ name: 'yfckmc', label: 'Tên', required: true, placeholder: 'Vui lòng nhập tên' }"); // dot-2615
+    expect(windowPage).toContain("{ name: 'yfckCode', label: 'Mã', required: true, placeholder: 'Vui lòng nhập tên' }"); // dot-2615
     expect(windowPage).not.toContain("label: 'Tên cửa sổ'");
     expect(windowPage).not.toContain("label: 'Mã cửa sổ'");
     expect(windowPage).toContain("{ name: 'zt', label: 'Hiệu lực' }");

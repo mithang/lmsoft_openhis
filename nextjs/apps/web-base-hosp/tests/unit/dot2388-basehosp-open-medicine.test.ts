@@ -53,7 +53,7 @@ describe('dot-2388 khoa dược mở (OpenMedicine) có UI thật đúng gốc',
     expect(openCfg).toContain('hideInTable: true');
     expect(openCfg).toContain("{ name: 'zt', label: 'Hiệu lực' }");
     // dot-2495: px form hideInTable trước zt + px cột hideInForm cuối lưới.
-    expect(openCfg).toContain("{ name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true }");
+    expect(openCfg).toContain("{ name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }"); // dot-2615
     expect(openCfg).toContain("{ name: 'px', label: 'Thứ tự', hideInForm: true }");
     for (const audit of ['CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime']) {
       expect(openCfg, audit).toContain(`name: '${audit}'`);
