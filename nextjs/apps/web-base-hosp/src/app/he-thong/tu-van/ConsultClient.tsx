@@ -243,7 +243,7 @@ export function ConsultClient() {
             </button>
           </form>
           {deptLoading ? (
-            <p className="mt-3 text-sm text-slate-600">Đang tải danh sách khoa…</p>
+            <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách khoa…</p>
           ) : deptError ? (
             <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
               <p className="text-sm text-red-700">{deptError}</p>
@@ -254,8 +254,8 @@ export function ConsultClient() {
           ) : depts && depts.length === 0 ? (
             <p className="mt-3 text-sm text-slate-600">Không có khoa nào khớp từ khóa.</p>
           ) : (
-            <div className="mt-3 max-h-[32rem] overflow-auto">
-              <table className="w-full border-collapse" aria-labelledby="consult-dept-heading">
+            <div className="mt-3 max-h-[32rem] overflow-auto" tabIndex={0} role="region" aria-labelledby="consult-dept-heading">
+              <table className="w-full min-w-[560px] border-collapse" aria-labelledby="consult-dept-heading">
                 <thead>
                   <tr className="border-b border-slate-200">
                     <th scope="col" className={thCls}>Mã khoa</th>
@@ -305,7 +305,7 @@ export function ConsultClient() {
           {!selectedDept ? (
             <p className="mt-3 text-sm text-slate-600">Chọn một khoa để xem phòng khám của khoa.</p>
           ) : roomLoading ? (
-            <p className="mt-3 text-sm text-slate-600">Đang tải phòng khám…</p>
+            <p role="status" className="mt-3 text-sm text-slate-600">Đang tải phòng khám…</p>
           ) : roomError ? (
             <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
               <p className="text-sm text-red-700">{roomError}</p>
@@ -316,8 +316,8 @@ export function ConsultClient() {
           ) : rooms && rooms.length === 0 ? (
             <p className="mt-3 text-sm text-slate-600">Khoa này chưa có phòng khám.</p>
           ) : (
-            <div className="mt-3 max-h-[32rem] overflow-auto">
-              <table className="w-full border-collapse" aria-labelledby="consult-room-heading">
+            <div className="mt-3 max-h-[32rem] overflow-auto" tabIndex={0} role="region" aria-labelledby="consult-room-heading">
+              <table className="w-full min-w-[560px] border-collapse" aria-labelledby="consult-room-heading">
                 <thead>
                   <tr className="border-b border-slate-200">
                     <th scope="col" className={thCls}>Tên phòng khám</th>
@@ -355,7 +355,7 @@ export function ConsultClient() {
               </button>
             </div>
           ) : experts === null ? (
-            <p className="mt-3 text-sm text-slate-600">Đang tải danh sách chuyên gia…</p>
+            <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách chuyên gia…</p>
           ) : experts.length === 0 ? (
             <p className="mt-3 text-sm text-slate-600">
               Khoa này chưa có bác sĩ chuyên gia (chức vụ bác sĩ chính/phó) để tạo phòng khám chuyên gia.
@@ -372,6 +372,7 @@ export function ConsultClient() {
                       <label className="flex items-center gap-2 text-sm text-slate-900">
                         <input
                           type="checkbox"
+                          className="h-6 w-6 shrink-0"
                           checked={picked.includes(expert.gh)}
                           onChange={(e) =>
                             setPicked((prev) =>
@@ -420,7 +421,7 @@ export function ConsultClient() {
               </button>
             </div>
           ) : initInfo === null ? (
-            <p className="mt-3 text-sm text-slate-600">Đang tải thông tin khoa…</p>
+            <p role="status" className="mt-3 text-sm text-slate-600">Đang tải thông tin khoa…</p>
           ) : (
             <form
               className="mt-3 grid max-w-xl gap-3"

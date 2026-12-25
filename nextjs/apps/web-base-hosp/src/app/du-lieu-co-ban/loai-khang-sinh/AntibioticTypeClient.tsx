@@ -293,7 +293,7 @@ export function AntibioticTypeClient() {
     caption: string,
   ) {
     return (
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Bảng ${caption} (cuộn ngang)`}>
         <table className="w-full min-w-[320px] text-left text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -322,12 +322,23 @@ export function AntibioticTypeClient() {
                   key={row.Id}
                   onClick={() => onSelect(row)}
                   onDoubleClick={() => void openEdit(row)}
-                  aria-selected={selected?.Id === row.Id}
                   className={`cursor-pointer border-b border-slate-100 hover:bg-slate-50 ${
                     selected?.Id === row.Id ? 'bg-teal-50' : ''
                   }`}
                 >
-                  <td className="px-3 py-2 text-slate-900">{row.typeName}</td>
+                  <td className="px-3 py-2 text-slate-900">
+                    <button
+                      type="button"
+                      aria-pressed={selected?.Id === row.Id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelect(row);
+                      }}
+                      className="inline-flex min-h-[24px] items-center text-left font-medium text-teal-800 underline"
+                    >
+                      {row.typeName}
+                    </button>
+                  </td>
                   <td className="px-3 py-2 text-slate-700">
                     {row.typelevel === '1' ? 'Phân loại cấp 1' : 'Phân loại cấp 2'}
                   </td>

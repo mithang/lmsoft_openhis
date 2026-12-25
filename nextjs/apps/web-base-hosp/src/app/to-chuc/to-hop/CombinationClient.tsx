@@ -81,7 +81,7 @@ function Grid({
       </p>
     );
   return (
-    <div className="overflow-x-auto rounded-md border border-slate-200">
+    <div className="overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label={`Bảng ${caption} (cuộn ngang)`}>
       <table className="min-w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-slate-50 text-slate-600">
@@ -104,14 +104,32 @@ function Grid({
                   : 'border-t border-slate-100'
               }
             >
-              {columns.map((c) => (
-                <td key={c.name} className="whitespace-nowrap px-3 py-2 text-slate-800">
-                  {c.name === 'zfxz'
+              {columns.map((c, ci) => {
+                const cellText =
+                  c.name === 'zfxz'
                     ? combinationZfxzLabel(row[c.name])
                     : (formatViDecimalCell(row[c.name], c.name) ??
-                      formatCellValue(row[c.name], c.name))}
-                </td>
-              ))}
+                      formatCellValue(row[c.name], c.name));
+                return (
+                  <td key={c.name} className="whitespace-nowrap px-3 py-2 text-slate-800">
+                    {ci === 0 && onRowClick ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRowClick(row);
+                        }}
+                        aria-label={`Chọn dòng ${cellText} để tra cứu BHYT tương ứng`}
+                        className="inline-flex min-h-[24px] items-center font-medium text-teal-800 underline"
+                      >
+                        {cellText}
+                      </button>
+                    ) : (
+                      cellText
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           ))}
           {!loading && rows.length === 0 && (

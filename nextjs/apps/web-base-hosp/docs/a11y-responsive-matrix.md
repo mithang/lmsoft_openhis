@@ -1,4 +1,4 @@
-# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 X-21)
+# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 + dot-2552 review85 X-21)
 
 Audit tĩnh toàn portal tại V2.2 `970361f86` (68 page, 126 file tsx trong
 `src/`), chuẩn đối chiếu WCAG 2.2 AA cho HIS/EMR SaaS: focus nhìn thấy
@@ -58,16 +58,46 @@ trang vẫn thuộc web-checker (không login trong slice này).
   `tests/unit/dot2545-basehosp-review82-a11y-th-lock.test.ts`
   (FAIL-on-base: 64 th + 15 bảng; targeted PASS sau sửa).
 
+## Cập nhật dot-2552 (review85, residual consult/keyboard/contrast)
+
+Audit lại tại base `cef7a4d77` (68 page, 126 tsx): 24 khung
+`overflow-x-auto` cục bộ chưa `tabIndex`/`role="region"` (dot-2542 chỉ
+sửa 9 component dùng chung; ConsultClient thật ra có `overflow-auto`
+max-h nhưng không tới được bằng bàn phím, bảng phòng khám không có
+phần tử focusable nào trong bảng). Đã sửa 14 khung trong 11 file
+disjoint (ConsultClient 2 + min-w 560px mobile + loading
+`role="status"` + checkbox chuyên gia 24px, AntibioticTypeClient,
+CombinationClient, MedicineBhytClient 3, ProductUnitSelectClient,
+GzybCatalogueClient, WardHeadSelectClient, AgriSelectClient,
+ProjectMxClient, DiagnoseLookup, OrgsClient): region có tên theo
+caption/heading sẵn có. 2 `tr onClick` nay có nút thật ở ô đầu
+(AntibioticTypeClient nút tên phân loại `aria-pressed`, bỏ
+`aria-selected` trên `tr` không role; CombinationClient nút ô đầu tra
+BHYT), giữ click dòng cho chuột. Contrast tính thật (WCAG 1.4.3):
+mọi màu chữ thường dùng ≥4,5:1 trên trắng/nền nhạt (slate-500
+4,76:1, slate-600 7,58:1, teal-700 5,47:1, red-700 6,47:1, trắng trên
+teal-700 5,47:1) trừ slate-400 2,56:1 — đã sửa
+`disabled:text-slate-400` MedicineSearch → slate-600; còn 1
+`text-slate-400` ở ModuleButtonClient (authz, slice khác) là residual.
+Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
+(FAIL-on-base 5/5, targeted PASS sau sửa).
+
 ## Residual còn lại (ghi trung thực)
 
 - ~~65 `th` cục bộ chưa `scope`~~ đã đóng ở dot-2545 (64 th thật, xem trên).
-- ConsultClient (/he-thong/tu-van) 2 bảng cục bộ chưa khung cuộn ngang.
-- 2 `tr onClick` cục bộ (AntibioticTypeClient, CombinationClient) chưa
-  có đường bàn phím tương đương trong chính dòng (nút thao tác trong
-  dòng vẫn tới được — cần web-checker xác nhận từng trang).
-- Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa kiểm
-  contrast từng màu chữ, chưa screen-reader thật: X-21 giữ PARTIAL
-  tới khi web-checker phủ live.
+- ~~ConsultClient 2 bảng chưa khung cuộn/keyboard~~ đã đóng dot-2552.
+- ~~2 `tr onClick` chưa đường bàn phím~~ đã đóng dot-2552 (nút ô đầu).
+- 8 khung `overflow-x-auto` chưa region ở file slice khác giữ
+  (disjoint): page.tsx 2 + VisitNumChart 2 (data-count),
+  ModuleButtonClient/RoleClient/SystemAppsClient/OrganizeLookup
+  (authz) + Shell.tsx 2 (parent) — cộng 1 `text-slate-400`
+  ModuleButtonClient contrast 2,56:1.
+- Khung `overflow-y-auto` danh sách checkbox/nút (ConsultClient
+  chuyên gia, DeptWard/UserRelations/StaffRelations/PermissionTree…)
+  tới được qua phần tử focusable bên trong, chưa gắn region riêng.
+- Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
+  screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
+  (contrast tĩnh đã kiểm dot-2552).
 
 ## Ma trận trang (68 route)
 
@@ -105,7 +135,7 @@ cùng thư mục (bảng của component dùng chung tính ở phần trên).
 | /he-thong/cau-hinh-toan-cuc | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /he-thong/dang-ky-truy-cap | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |
 | /he-thong/thu-vien-chung | CommonLibraryTabs | có | 0/0 | — |
-| /he-thong/tu-van | client cục bộ: ConsultClient | có | 2/0 | bảng cục bộ chưa khung cuộn (residual ngoài component dùng chung); 7 th cục bộ đã scope="col" + aria-labelledby dot-2545 |
+| /he-thong/tu-van | client cục bộ: ConsultClient | có | 2/2 | 2 bảng region keyboard + min-w mobile dot-2552; 7 th cục bộ đã scope="col" + aria-labelledby dot-2545 |
 | /login | LoginForm | LoginForm | 0/0 | — |
 | / | VisitNumChart | có | 0/2 | — |
 | /phuc-hoi/doi-chieu-hang-muc | BaseCrudClient | có | 0/0 | hưởng sửa BaseCrud dot-2542 |

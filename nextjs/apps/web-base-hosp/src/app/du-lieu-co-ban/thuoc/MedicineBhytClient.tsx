@@ -169,7 +169,7 @@ export function MedicineBhytClient() {
           </p>
         ) : null}
         {yb && yb.rows.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Thuốc BHYT (cuộn ngang)">
             <table className="w-full min-w-[720px] text-sm">
               <caption className="sr-only">Thuốc BHYT</caption>
               <thead>
@@ -252,7 +252,7 @@ export function MedicineBhytClient() {
           <p className="text-sm text-slate-600">{xnh.rows.length} dòng</p>
         ) : null}
         {xnh && xnh.rows.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Thuốc BHYT nông thôn mới (cuộn ngang)">
             <table className="w-full min-w-[560px] text-sm">
               <caption className="sr-only">Thuốc BHYT nông thôn mới</caption>
               <thead>
@@ -341,7 +341,7 @@ export function MedicineBhytClient() {
           </p>
         ) : null}
         {names && names.rows.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Tên hạng mục BHYT (cho hạng mục phí) (cuộn ngang)">
             <table className="w-full min-w-[720px] text-sm">
               <caption className="sr-only">Tên hạng mục BHYT (cho hạng mục phí)</caption>
               <thead>

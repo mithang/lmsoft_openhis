@@ -109,7 +109,7 @@ export function ProductUnitSelectClient() {
               : ''}
             .
           </p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Đơn vị hiệu lực cho chọn sản phẩm (cuộn ngang)">
             <table className="min-w-full text-sm">
               <caption className="sr-only">Đơn vị hiệu lực cho chọn sản phẩm</caption>
               <thead>

@@ -125,7 +125,7 @@ export function WardHeadSelectClient() {
               : ''}
             . Chọn một dòng để xem mã sẽ điền.
           </p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Nhân viên phụ trách khu bệnh (cuộn ngang)">
             <table className="min-w-full text-sm">
               <caption className="sr-only">Nhân viên phụ trách khu bệnh</caption>
               <thead>

@@ -137,7 +137,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
           )}
           {!loading && !error && result && result.data.length > 0 && (
             <>
-              <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <div className="overflow-x-auto rounded-lg border border-slate-200" tabIndex={0} role="region" aria-label="Bảng Danh mục chẩn đoán (cuộn ngang)">
                 <AppTable
                   caption="Danh mục chẩn đoán"
                   rows={result.data}

@@ -260,7 +260,7 @@ export function GzybCatalogueClient() {
           <p className="mt-3 text-sm text-slate-600">Vui lòng chọn danh mục để xem dữ liệu.</p>
         ) : (
           <>
-            <div className="mt-3 overflow-x-auto">
+            <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label={`Bảng ${GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? 'danh mục cơ sở BHYT'} (cuộn ngang)`}>
               <table className="min-w-full border-collapse text-sm">
                 <caption className="sr-only">
                   {GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ??
