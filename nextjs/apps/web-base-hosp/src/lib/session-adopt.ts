@@ -10,6 +10,7 @@ import {
   sessionCookieHeader,
   sessionSsoGraceExpired,
   sessionSsoRevalidationDue,
+  sessionTombstoned,
   updateSessionOperator,
   withSessionRefresh,
 } from './session';
@@ -74,7 +75,10 @@ import { validateSsoToken } from './sso-adopt';
  * Set-Cookie adopt/refresh vào response BFF thường. dot-2726:
  * grace đã hết thì ép revalidate ngay bất kể throttle 60s (trước
  * đây validate chết sát cuối grace làm grace bị kéo dài tới ~60s
- * quá hạn mà không kiểm lại).
+ * quá hạn mà không kiểm lại). dot-2732: nhánh adopt mint-sau-await
+ * chặn id đã destroy tường minh (tombstone logout/return-sso-home/
+ * login rotation ở session.ts) — request đang bay không hồi sinh
+ * phiên sau đăng xuất; không trình id/hết hạn idle vẫn adopt.
  */
 export interface SessionResolution {
   operator: OperatorModel;
@@ -222,8 +226,19 @@ export async function getOrAdoptSession(
     return { operator, adoptedCookieHeader: null };
   }
   if (!ssoToken) return null;
+  // dot-2732: id trình kèm đã bị destroy tường minh (logout/
+  // return-sso-home/login rotation) thì fail-closed, không adopt
+  // hồi sinh phiên và không chạm Redis (validate còn refresh TTL
+  // phiên SSO cho request đã đăng xuất). Kiểm lại sau await: logout
+  // song song trong lúc validate cũng chặn mint + Set-Cookie ghi đè
+  // cookie xóa. Không trình id (điều hướng tươi, cookie đã xóa)
+  // hoặc record hết hạn idle/restart không tombstone thì adopt như
+  // dot-2416; route sso-adopt tường minh vẫn mint từ token đã trình
+  // theo dot-2676, không qua nhánh này.
+  if (sessionTombstoned(sessionId)) return null;
   const ssoOperator = await safeValidateSsoToken(ssoToken);
   if (!ssoOperator) return null;
+  if (sessionTombstoned(sessionId)) return null;
   const session = createSession(ssoOperator, 'sso');
   return {
     operator: ssoOperator,

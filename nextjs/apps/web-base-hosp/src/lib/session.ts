@@ -82,6 +82,13 @@ function cloneOperator(operator: OperatorModel): OperatorModel {
 const store = new Map<string, SessionRecord>();
 
 /**
+ * Id session do createSession mint là UUID (randomUUID); header chỉ
+ * nhận token cookie-safe (chữ/số/._~- , tối đa 128) — đủ chứa UUID,
+ * chặn ';'/CRLF/khoảng trắng/'=' của injection.
+ */
+const SESSION_ID_RE = /^[A-Za-z0-9._~-]{1,128}$/;
+
+/**
  * dot-2416: adopt từ SSO có thể mint session mà cookie không tới được
  * browser ngay (RSC requireOperator không Set-Cookie khi render; client
  * API không lưu cookie) — các record mồ côi đó không ai chạm tới để
@@ -193,8 +200,56 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   return cloneOperator(rec.operator);
 }
 
-export function destroySession(id: string | undefined | null): void {
-  if (id) store.delete(id);
+/**
+ * dot-2732: tombstone ngắn hạn cho id bị destroy TƯỜNG MINH (logout,
+ * return-sso-home, login rotation sau CheckPwd thành công). Nhánh
+ * adopt của getOrAdoptSession (record chết + cookie SSO hợp lệ ->
+ * await validate -> mint) trước đây không có cổng consume như
+ * dot-2676/2720: API request đang bay trình id cũ mà logout song
+ * song thì adopt vẫn mint + Set-Cookie ghi đè cookie xóa, phiên hồi
+ * sinh sau đăng xuất. Tombstone chặn adopt trình đúng id đó trong
+ * cửa sổ race (validate tối đa ~15s nên 60s là đủ); điều hướng
+ * tươi không trình id (cookie đã xóa) và record hết hạn idle/
+ * restart không tombstone vẫn adopt như dot-2416. Hủy vì grace
+ * dot-2670 / replace sso-adopt KHÔNG tombstone (SSO hồi phục còn
+ * adopt lại, replace cùng danh tính SSO vô hại).
+ */
+export const SESSION_TOMBSTONE_TTL_MS = 60 * 1000;
+const SESSION_TOMBSTONE_MAX = 10000;
+const tombstones = new Map<string, number>();
+
+export function destroySession(
+  id: string | undefined | null,
+  options?: { tombstone?: boolean },
+): void {
+  if (!id) return;
+  store.delete(id);
+  // Chỉ id cookie-safe (dạng id thật đã mint) mới tombstone: logout
+  // anonymous trình id rác/dài không phình Map; trần cứng + quét hết
+  // hạn chặn spam logout làm phình bộ nhớ trong cửa sổ TTL.
+  if (!options?.tombstone || !SESSION_ID_RE.test(id)) return;
+  const now = Date.now();
+  if (tombstones.size >= SESSION_STORE_PRUNE_THRESHOLD) {
+    for (const [key, expiresAt] of tombstones) {
+      if (expiresAt < now) tombstones.delete(key);
+    }
+  }
+  tombstones.delete(id);
+  while (tombstones.size >= SESSION_TOMBSTONE_MAX) {
+    const oldest = tombstones.keys().next().value;
+    if (oldest === undefined) break;
+    tombstones.delete(oldest);
+  }
+  tombstones.set(id, now + SESSION_TOMBSTONE_TTL_MS);
+}
+
+/** dot-2732: id đã bị destroy tường minh trong cửa sổ tombstone chưa. */
+export function sessionTombstoned(id: string | undefined | null): boolean {
+  if (!id) return false;
+  const expiresAt = tombstones.get(id);
+  if (expiresAt === undefined) return false;
+  if (expiresAt < Date.now()) { tombstones.delete(id); return false; }
+  return true;
 }
 
 /**
@@ -235,13 +290,6 @@ export function sessionAlive(id: string | undefined | null): boolean {
 function secureAttr(): string {
   return process.env.NODE_ENV === 'production' ? '; Secure' : '';
 }
-
-/**
- * Id session do createSession mint là UUID (randomUUID); header chỉ
- * nhận token cookie-safe (chữ/số/._~- , tối đa 128) — đủ chứa UUID,
- * chặn ';'/CRLF/khoảng trắng/'=' của injection.
- */
-const SESSION_ID_RE = /^[A-Za-z0-9._~-]{1,128}$/;
 
 export function sessionCookieHeader(id: string, expiresAt: number): string {
   // dot-2670 fail-closed: id không phải token cookie-safe (chứa ';',
