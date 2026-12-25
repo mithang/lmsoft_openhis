@@ -219,6 +219,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
       setYbSearched(true);
       setYbLoading(true);
       setYbError('');
+      setYbRows([]); // dot-2657 X-36: xóa kết quả BHYT của lọc cũ
       try {
         const data = await bffGet(tab.ybAction, combinationYbParams(tab, filters));
         if (seq !== ybSeq.current) return;
@@ -448,7 +449,9 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
             caption={tab.ybTitle ?? tab.systemTitle}
           />
           <p className="text-sm text-slate-600" aria-live="polite">
-            {ybSearched
+            {/* dot-2657 X-36: nhãn đếm chỉ khi tra xong không lỗi —
+                lúc tải không stale lọc cũ, lỗi không "0 dòng" giả. */}
+            {ybSearched && !ybLoading && !ybError
               ? `${ybRows.length} dòng BHYT (tối đa 200 dòng như hệ thống gốc). `
               : ''}
             Chỉ đọc để đối chiếu — lưu đối mã BHYT chưa mở ở cổng mới.
