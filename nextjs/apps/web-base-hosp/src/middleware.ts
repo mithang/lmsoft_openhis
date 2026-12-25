@@ -62,6 +62,15 @@ import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
  * ghi vẫn kiểm trước exempt, handler chỉ GET/HEAD.
  * dot-2538 (X-10): CSRF Origin/Referer fail-closed cho method ghi
  * tới /api/*, kiểm trước exempt/session; GET không đổi.
+ * dot-2561 (X-01, defect live r87): X-Forwarded-Proto https làm
+ * req.url thành https://localhost:... (Next suy initProtocol từ
+ * forwarded-proto, host localhost), rewrite thừa hưởng https lệch
+ * origin initUrl https://127.0.0.1:... nên router coi là external
+ * và proxy TLS vào chính standalone plain-HTTP -> 500 EPROTO. Sau
+ * reverse-proxy TLS forwarded-proto=https là bình thường. Fix:
+ * rewrite nội bộ ép protocol http (standalone plain-HTTP sau proxy;
+ * Location handler tương đối nên browser/proxy giữ https + host
+ * cookie bên ngoài) và gỡ forwarded-* khỏi hop nội bộ.
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -72,7 +81,27 @@ export function middleware(req: NextRequest) {
     // client gửi; handler re-resolve từ bảng legacy đã validate.
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set(LEGACY_REDIRECT_HEADER, pathname);
-    return NextResponse.rewrite(new URL(LEGACY_REDIRECT_PATH, req.url), {
+    // dot-2561: hop nội bộ là plain-HTTP của chính standalone, không
+    // phải origin TLS bên ngoài — gỡ forwarded-* để hop hai không tự
+    // nhận https/host lạ (handler không đọc các header này).
+    for (const name of [
+      'x-forwarded-proto',
+      'x-forwarded-host',
+      'x-forwarded-port',
+      'forwarded',
+    ]) {
+      requestHeaders.delete(name);
+    }
+    // dot-2561: ép http cho rewrite nội bộ. req.url thừa hưởng
+    // https từ X-Forwarded-Proto (reverse-proxy TLS) trong khi
+    // standalone nghe plain-HTTP; giữ https thì router proxy TLS
+    // vào chính nó -> 500 EPROTO (live r87). Host/port vẫn từ
+    // req.url do Next dựng (localhost, không tin Host/forwarded
+    // client) nên không open-redirect; 307 tương đối của handler
+    // giữ nguyên scheme/host cookie phía browser.
+    const rewriteUrl = new URL(LEGACY_REDIRECT_PATH, req.url);
+    rewriteUrl.protocol = 'http:';
+    return NextResponse.rewrite(rewriteUrl, {
       request: { headers: requestHeaders },
     });
   }

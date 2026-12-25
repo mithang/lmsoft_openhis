@@ -38,6 +38,16 @@
  *   vỡ). Không query dest tự do, không Host/forwarded/config:
  *   client gọi thẳng handler kèm header giả cũng chỉ tới được đích
  *   trong bảng, không open-redirect.
+ * - dot-2561 (X-01 fix, defect live r87): X-Forwarded-Proto https
+ *   (reverse-proxy TLS) làm req.url middleware thành
+ *   https://localhost:...; rewrite thừa hưởng https lệch origin
+ *   initUrl nên Next standalone proxy TLS vào chính server
+ *   plain-HTTP -> 500 EPROTO. Middleware ép rewrite nội bộ về
+ *   http + gỡ forwarded-* khỏi hop nội bộ; Location tương đối của
+ *   handler giữ https/host cookie phía browser. Residual: nếu sau
+ *   này Next tự terminate TLS (custom server https, không phải
+ *   standalone plain-HTTP hiện hành) thì hop nội bộ http phải xem
+ *   lại theo cấu hình triển khai đó.
  * - Query gốc bị bỏ (không mang keyValue/... sang): trang Next gộp
  *   Index/Form/modal chưa đọc keyValue từ URL, mang sang chỉ rò tham
  *   số lạ vào URL/log. Form deep-link đáp trang danh sách, bản ghi
