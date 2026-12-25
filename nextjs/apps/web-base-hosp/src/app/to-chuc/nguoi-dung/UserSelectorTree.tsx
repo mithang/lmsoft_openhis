@@ -413,7 +413,7 @@ export function UserSelectorTree() {
         </ul>
       )}
       <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
-        <p className="font-medium">Đã chọn {summary.length} người dùng</p>
+        <p className="font-medium" aria-live="polite">Đã chọn {summary.length} người dùng</p>
         {summary.length > 0 ? (
           <ul className="mt-1 list-disc pl-5">
             {summary.map((u) => (

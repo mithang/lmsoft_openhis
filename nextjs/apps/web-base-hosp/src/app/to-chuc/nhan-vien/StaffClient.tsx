@@ -186,7 +186,7 @@ export function StaffClient() {
         </button>
       </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="nhan-vien-count">
+      <p className="mb-2 text-sm text-slate-600" data-testid="nhan-vien-count" aria-live="polite">
         Tổng số: {total} / {upstreamTotal} dòng chức vụ · {distinctPeople} người
         {appliedKeyword.trim() ? ` — khớp từ khóa “${appliedKeyword.trim()}”` : ''}
       </p>

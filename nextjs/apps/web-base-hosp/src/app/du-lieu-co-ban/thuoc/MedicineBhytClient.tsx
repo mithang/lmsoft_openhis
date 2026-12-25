@@ -163,7 +163,7 @@ export function MedicineBhytClient() {
         {yb?.nullResult ? <NullNote /> : null}
         <EmptyNote warning={catalogEmptyWarning(yb, 'danh mục thuốc BHYT')} />
         {yb && !yb.nullResult ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600" aria-live="polite">
             {yb.rows.length} dòng (hệ thống gốc trả tối đa 200 dòng đầu)
             {yb.rows.length > RENDER_CAP ? `, hiển thị ${RENDER_CAP} dòng đầu` : ''}
           </p>
@@ -249,7 +249,7 @@ export function MedicineBhytClient() {
           warning={catalogEmptyWarning(xnh, 'danh mục BHYT nông thôn mới')}
         />
         {xnh && !xnh.nullResult ? (
-          <p className="text-sm text-slate-600">{xnh.rows.length} dòng</p>
+          <p className="text-sm text-slate-600" aria-live="polite">{xnh.rows.length} dòng</p>
         ) : null}
         {xnh && xnh.rows.length > 0 ? (
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Thuốc BHYT nông thôn mới (cuộn ngang)">
@@ -336,7 +336,7 @@ export function MedicineBhytClient() {
           warning={catalogEmptyWarning(names, 'danh mục tên hạng mục BHYT')}
         />
         {names && !names.nullResult ? (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600" aria-live="polite">
             {names.rows.length} dòng (hệ thống gốc trả tối đa 50 dòng đầu)
           </p>
         ) : null}

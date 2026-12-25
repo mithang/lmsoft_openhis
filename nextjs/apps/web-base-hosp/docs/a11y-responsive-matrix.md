@@ -1,4 +1,4 @@
-# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 + dot-2552 review85 + dot-2569 review90 + dot-2572 review91 + dot-2575 review92 + dot-2578 review93 X-21)
+# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 + dot-2552 review85 + dot-2569 review90 + dot-2572 review91 + dot-2575 review92 + dot-2578 review93 + dot-2602 review101 X-21)
 
 Audit tĩnh toàn portal tại V2.2 `970361f86` (68 page, 126 file tsx trong
 `src/`), chuẩn đối chiếu WCAG 2.2 AA cho HIS/EMR SaaS: focus nhìn thấy
@@ -192,6 +192,27 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   desktop/mobile + screen-reader toàn trang, chứng minh live
   focus-trả-về-nút-mở sau Escape thuộc web-checker — X-21 giữ
   PARTIAL, không tự promote.
+- Cập nhật dot-2602 (review101 slice3, residual đếm/live-region
+  ngoài Shell): audit lại tại base `6037e2c72` — th scope 0 thiếu,
+  alert/status/region/checkbox 24px/contrast chữ nhạt đã sạch
+  (guard trong test). Còn 24 dòng đếm/tổng/trang/đã chọn đổi sau
+  tìm kiếm/phân trang/lọc/chọn chưa live region (Gzyb, Users ×2,
+  Staff, Combination ×2, Role, Catalog ×2, ChargeItem/Duty/
+  Material/Medicine/Orgs/Supplier/SystemApps count, Diagnose
+  total, MedicineBhyt ×3, OrganizeLookup, UserSelectorTree đã
+  chọn, User/StaffRelations danh sách hiện) — thêm
+  `aria-live="polite"` đúng tiền lệ BaseCrudClient (dòng phân
+  trang có nút bọc riêng phần chữ). Radio duy nhất
+  CombinationClient → 24px `h-6 w-6 shrink-0` như checkbox;
+  RoleClient "* Tên" thêm `required` + `aria-required="true"`
+  khớp validateStep1. Khóa
+  `tests/unit/dot2602-basehosp-review101-a11y-counts-lock.test.ts`
+  (FAIL-on-base 3/5: 24 dòng + radio + required; 2 guard PASS).
+  Residual còn: Shell.tsx aside region (parent), tiêu đề riêng
+  từng trang (67/68 page chưa metadata title — page.tsx ngoài
+  phạm vi slice này, tránh chồng slice1 placeholder), live
+  desktop/mobile + screen-reader thật thuộc web-checker — X-21
+  giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

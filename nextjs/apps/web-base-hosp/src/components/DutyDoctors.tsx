@@ -96,7 +96,7 @@ export function DutyDoctors({ dutyCode, dutyName }: { dutyCode: string; dutyName
             getRowKey={(r, i) => (typeof r.staffId === 'string' || (typeof r.staffId === 'number' && Number.isFinite(r.staffId)) ? String(r.staffId).trim() : '') || String(i)}
             emptyTitle="Chưa có bác sĩ ngoại trú nào"
           />
-          <p className="mt-2 text-sm text-slate-600" data-testid="duty-doctors-count">
+          <p className="mt-2 text-sm text-slate-600" data-testid="duty-doctors-count" aria-live="polite">
             Tổng số: {rows.length} bác sĩ.
           </p>
         </div>

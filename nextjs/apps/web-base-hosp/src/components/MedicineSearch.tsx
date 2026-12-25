@@ -378,7 +378,7 @@ export function MedicineSearch() {
               </table>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
-              <p className="text-sm text-slate-600" data-testid="medicine-search-count">
+              <p className="text-sm text-slate-600" data-testid="medicine-search-count" aria-live="polite">
                 {selectedJx !== ''
                   ? `Mã dạng bào chế ${selectedJx}: Tổng ${total} thuốc — trang ${page}/${totalPages}`
                   : `Tổng ${total} thuốc — trang ${page}/${totalPages}`}

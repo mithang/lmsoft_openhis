@@ -67,7 +67,7 @@ export function SystemAppsClient() {
         </label>
       </div>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid="apps-count">
+      <p className="mb-2 text-sm text-slate-600" data-testid="apps-count" aria-live="polite">
         Tổng số: {filtered.length} / {apps.length} ứng dụng
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>

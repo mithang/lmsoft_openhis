@@ -177,7 +177,7 @@ export function CatalogClient({
         </label>
       </div>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`}>
+      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`} aria-live="polite">
         Tổng số: {filtered.length} / {rows.length} dòng
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>
@@ -234,7 +234,7 @@ export function CatalogClient({
 
       {totalPages > 1 ? (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid={`${testId}-pagination`}>
-          Trang {safePage} / {totalPages} — {filtered.length} dòng.
+          <span aria-live="polite">Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
           <button
             type="button"
             data-testid={`${testId}-prev`}

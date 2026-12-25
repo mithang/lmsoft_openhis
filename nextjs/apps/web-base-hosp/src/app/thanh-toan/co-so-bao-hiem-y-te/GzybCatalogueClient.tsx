@@ -299,7 +299,7 @@ export function GzybCatalogueClient() {
               </table>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
-              <span>
+              <span aria-live="polite">
                 Tổng {records} bản ghi — trang {page}/{totalPages}
               </span>
               <button

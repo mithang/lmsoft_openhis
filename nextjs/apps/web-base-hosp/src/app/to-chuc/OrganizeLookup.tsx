@@ -356,7 +356,7 @@ export function OrganizeLookup() {
 
       {grid ? (
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-700">
-          <span>
+          <span aria-live="polite">
             Trang {grid.page}/{grid.total} — {grid.records} bản ghi
           </span>
           <button

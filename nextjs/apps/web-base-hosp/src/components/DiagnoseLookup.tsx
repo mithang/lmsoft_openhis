@@ -117,7 +117,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
       </form>
 
       <section aria-label="Kết quả tra cứu chẩn đoán">
-        <p className="text-sm text-slate-600" data-testid="chan-doan-total">
+        <p className="text-sm text-slate-600" data-testid="chan-doan-total" aria-live="polite">
           {loading
             ? 'Đang tải dữ liệu…'
             : result
