@@ -126,9 +126,11 @@ const reqDisplayStr = (
 // offset mui gio hop le (toi da +-14:00).
 const isNoticeDateTime = (v: unknown): boolean => {
   if (typeof v !== 'string') return false;
+  // dot-2716: bo trim lang dong bo reqDateTime server —
+  // CreateTime bao quanh khoang trang la lech spec.
   const m =
     /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(\.\d{1,7})?(Z|[+-](\d{2}):?(\d{2}))?$/.exec(
-      v.trim(),
+      v,
     );
   if (!m) return false;
   const [, y, mo, d, h, mi, sec] = m.map(Number);
@@ -227,13 +229,17 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
       return null;
     }
   }
-  // dot-2514: groupAppIds phai dung summarizeNotice o BFF
-  // (AppId trim, bo trang, dedupe giu thu tu xuat hien cua
-  // groups) — lech tung hien ung dung gia o text hop tin rong.
+  // dot-2514: groupAppIds phai dung summarizeNotice o BFF —
+  // lech tung hien ung dung gia o text hop tin rong.
+  // dot-2716: bo trim lang dong bo summarizeNotice strict
+  // nguyen van (AppId da qua optIdentityStr o tren: strict
+  // hoac trang ASCII/rong; trang khong vao groupAppIds).
   const expectedAppIds: string[] = [];
   for (const g of obj.groups as Array<Record<string, unknown>>) {
-    const app = typeof g.AppId === 'string' ? g.AppId.trim() : '';
-    if (app && !expectedAppIds.includes(app)) expectedAppIds.push(app);
+    const app = typeof g.AppId === 'string' ? g.AppId : '';
+    if (app && !/\s/.test(app) && !expectedAppIds.includes(app)) {
+      expectedAppIds.push(app);
+    }
   }
   if (
     obj.groupAppIds.length !== expectedAppIds.length ||

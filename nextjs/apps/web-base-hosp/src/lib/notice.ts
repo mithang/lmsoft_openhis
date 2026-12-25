@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ApiClient, ApiError } from '@his-next/api-client';
 import { manageApiUrl } from './env';
 import { getAppToken, manageEnvelope, typedRows } from './manage-api';
-import { hasInvisibleNoticeChars } from './notice-realtime';
+import { hasInvisibleNoticeChars, hasLoneSurrogate } from './notice-realtime';
 
 /**
  * Thông báo hệ thống chỉ-đọc — dot-130 #143 (research-17 mục 2).
@@ -19,18 +19,66 @@ import { hasInvisibleNoticeChars } from './notice-realtime';
  * Không hiện DefaultContent (template placeholder {0}…) như nội dung thật.
  */
 
-// dot-2075 (mẫu dot-2073/2074): chỉ chuỗi thật (nguyên văn) + số hữu
-// hạn mới thành chuỗi — bool/Infinity/NaN từng thành mã/tên giả
-// ('true'/'Infinity'), object/mảng từng ném vỡ cả danh sách vì 1 dòng.
-// Sai kiểu thành null (thiếu), null/thiếu giữ nguyên.
-const optStr = z
+// dot-2716 (review131, respawn ke hoach dot-2711): schema
+// server dong bo strict voi client notice-center dot-2703.
+// Truoc day optStr ep so huu han thanh chuoi gia (AppId:123
+// -> '123', Title:0 -> '0') trai spec string? nullable, va
+// chuoi tuy chon chua bidi/dieu khien/chi-ky-tu-an/lone-
+// surrogate/dai khong tran qua BFF roi client tu choi ca
+// payload. Nay tach optDisplayStr/optIdentityStr: chi chuoi
+// that trong tran (ma 256, ten/tieu de 2000, mo ta/noi dung
+// 20000 — dong bo NOTICE_CENTER_MAX_* phia client), trang
+// ASCII/rong/null hop le, lech spec -> null nhu sai kieu
+// khac (dot-2075); so/bool/object -> null.
+const NOTICE_MAX_ID_LENGTH = 256;
+const NOTICE_MAX_NAME_LENGTH = 2000;
+const NOTICE_MAX_CONTENT_LENGTH = 20000;
+// Dong bo DANGEROUS_DISPLAY_CHARS/INVISIBLE_ONLY_CHARS o
+// notice-center (khong import de giu hai phia doc lap nhu
+// tran 500 dong dot-2611): dieu khien C0/C1 + bidi/format
+// gia mao + tag-char; text dai giu tab/xuong dong, ZWJ/ZWNJ/
+// variation selector trong text that (emoji) khong bi chan.
+const DANGEROUS_DISPLAY_CHARS =
+  // eslint-disable-next-line no-control-regex
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{e0000}-\u{e007f}]/u;
+const INVISIBLE_ONLY_CHARS =
+  // eslint-disable-next-line no-misleading-character-class -- co y kiem combining/format an
+  /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
+const isAsciiBlank = (v: string): boolean => /^[ \t\r\n]*$/.test(v);
+// Dinh danh strict nguyen van: khong khoang trang bat ky vi
+// tri, khong ky tu an/bidi/dieu khien/lone-surrogate
+// (hasInvisibleNoticeChars dot-2686), tran 256.
+const isStrictIdentity = (v: string): boolean =>
+  v.length > 0 &&
+  v.length <= NOTICE_MAX_ID_LENGTH &&
+  !/\s/.test(v) &&
+  !hasInvisibleNoticeChars(v);
+const optDisplayStr = (maxLength: number) =>
+  z
+    .unknown()
+    .optional()
+    .transform((v): string | null | undefined =>
+      v === null || v === undefined
+        ? v
+        : typeof v === 'string' &&
+            v.length <= maxLength &&
+            !DANGEROUS_DISPLAY_CHARS.test(v) &&
+            !hasLoneSurrogate(v) &&
+            (isAsciiBlank(v) ||
+              v.replace(INVISIBLE_ONLY_CHARS, '').trim().length > 0)
+          ? v
+          : null,
+    );
+const optIdentityStr = z
   .unknown()
   .optional()
   .transform((v): string | null | undefined =>
     v === null || v === undefined
       ? v
-      : typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))
-        ? String(v)
+      : typeof v === 'string' &&
+          ((isAsciiBlank(v) && v.length <= NOTICE_MAX_ID_LENGTH) ||
+            isStrictIdentity(v))
+        ? v
         : null,
   );
 // dot-2221 (verify213 partial-fix173, đóng residual field-level
@@ -60,14 +108,28 @@ const optStr = z
 // rỗng thật vẫn là FAIL 40004 -> [] ở getNoticeGroups/Inbox,
 // không qua schema dòng. CreateTime format đóng ở dot-2514
 // (reqDateTime dưới đây, residual ghi ở vòng này).
-const reqStr = z
+// dot-2716: reqStr cu chi kiem trim().length>0 + ky tu an
+// nen dinh danh chua khoang trang (" ZKNotice01 ",
+// "000 000") qua BFF — client center dot-2703 chan strict
+// GroupTag/SendFrom nen ca NoticeCenter loi vi 1 dong le ra
+// BFF 502 tuong minh, con Id/OrganizeId/Recipient/zt trang
+// khong ai chan. Nay reqIdentityStr strict nhu client
+// (tran 256), reqDisplayStr tran 2000 cho GroupName (ten
+// hien thi giu khoang trang trong, dot-2686 van chan ky tu
+// an/bidi/dieu khien).
+const reqIdentityStr = z
   .string()
-  .refine((v) => v.trim().length > 0, 'chuỗi bắt buộc không được trắng')
-  // dot-2686: dinh danh/ten bat buoc chua ky tu an/bidi/dieu
-  // khien ("ZK\u200bNotice01", ten chi ZWSP, orgid chua
-  // U+202E) tung qua schema render gia mao o NoticeCenter —
-  // cung dinh nghia "an" voi duong gui/nhan realtime.
-  .refine((v) => !hasInvisibleNoticeChars(v), 'chuỗi bắt buộc chứa ký tự ẩn');
+  .refine(isStrictIdentity, 'định danh bắt buộc phải strict nguyên văn');
+const reqDisplayStr = (maxLength: number) =>
+  z
+    .string()
+    .refine(
+      (v) =>
+        v.trim().length > 0 &&
+        v.length <= maxLength &&
+        !hasInvisibleNoticeChars(v),
+      'chuỗi bắt buộc không được trắng/ẩn/vượt trần',
+    );
 const reqInt = z.number().int().min(-2147483648).max(2147483647);
 // dot-2514 (review72 A081): CreateTime là DateTime [Required]
 // (IEntity/group + SQL b.CreateTime ở hộp tin); probe thật
@@ -78,8 +140,10 @@ const reqInt = z.number().int().min(-2147483648).max(2147483647);
 // tùy chọn) và ngày-giờ phải tồn tại thật; lệch -> 502 tường
 // minh ở BFF thay vì thời gian giả.
 const reqDateTime = z.string().refine((v) => {
+  // dot-2716: bo trim lang — CreateTime bao quanh khoang
+  // trang la lech spec DateTime JSON, fail-closed.
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(\.\d{1,7})?(Z|[+-](\d{2}):?(\d{2}))?$/.exec(
-    v.trim(),
+    v,
   );
   if (!m) return false;
   const [, y, mo, d, h, mi, s] = m.map(Number);
@@ -102,6 +166,10 @@ const reqDateTime = z.string().refine((v) => {
 // dot-2075: zt/yjbz vô hướng giữ nguyên (chuỗi/số hữu hạn/bool .NET
 // thật — fixture yjbz bool, zt '1'/1/bool), nhưng Infinity/NaN từng
 // hiện thô và object/mảng ném vỡ cả danh sách; sai kiểu thành null.
+// dot-2716: zt chuoi phai identity-strict — truoc day chuoi
+// bat ky (trang/ky tu an/khong tran) thanh trang thai gia
+// trong dong server; lech -> null, so huu han/bool giu
+// nguyen theo fixture .NET dot-2075.
 const looseStr = z
   .unknown()
   .optional()
@@ -109,26 +177,26 @@ const looseStr = z
     (v): string | number | boolean | null | undefined =>
       v === undefined ||
       v === null ||
-      typeof v === 'string' ||
       typeof v === 'boolean' ||
-      (typeof v === 'number' && Number.isFinite(v))
+      (typeof v === 'number' && Number.isFinite(v)) ||
+      (typeof v === 'string' && isStrictIdentity(v))
         ? (v as string | number | boolean | null | undefined)
         : null,
   );
 
 export const NoticeGroupSchema = z
   .object({
-    Id: reqStr,
-    GroupTag: reqStr,
-    GroupName: reqStr,
-    GroupDesc: optStr,
+    Id: reqIdentityStr,
+    GroupTag: reqIdentityStr,
+    GroupName: reqDisplayStr(NOTICE_MAX_NAME_LENGTH),
+    GroupDesc: optDisplayStr(NOTICE_MAX_CONTENT_LENGTH),
     GroupYwlx: reqInt,
     NoticeRange: reqInt,
-    DefaultTitle: optStr,
-    AppId: optStr,
-    OrganizeId: reqStr,
+    DefaultTitle: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
+    AppId: optIdentityStr,
+    OrganizeId: reqIdentityStr,
     CreateTime: reqDateTime,
-    zt: reqStr,
+    zt: reqIdentityStr,
   })
   // dot-2582: strip (mac dinh zod) thay passthrough — field
   // ngoai spec (DefaultContentData/OpenPathPara/ContentData/
@@ -138,19 +206,19 @@ export type NoticeGroup = z.infer<typeof NoticeGroupSchema>;
 
 export const NoticeItemSchema = z
   .object({
-    Id: optStr,
-    NoticeId: optStr,
-    GroupTag: reqStr,
-    GroupName: reqStr,
-    Title: optStr,
-    Content: optStr,
-    SendFrom: reqStr,
-    SendFromName: optStr,
-    Recipient: reqStr,
-    RecipientName: optStr,
+    Id: optIdentityStr,
+    NoticeId: optIdentityStr,
+    GroupTag: reqIdentityStr,
+    GroupName: reqDisplayStr(NOTICE_MAX_NAME_LENGTH),
+    Title: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
+    Content: optDisplayStr(NOTICE_MAX_CONTENT_LENGTH),
+    SendFrom: reqIdentityStr,
+    SendFromName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
+    Recipient: reqIdentityStr,
+    RecipientName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
     NoticeStu: reqInt,
-    AppId: optStr,
-    AppName: optStr,
+    AppId: optIdentityStr,
+    AppName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
     CreateTime: reqDateTime,
     zt: looseStr,
   })
@@ -285,8 +353,13 @@ export function summarizeNotice(
 ): NoticeSummary {
   const appIds: string[] = [];
   for (const g of groups) {
-    const app = g.AppId?.trim();
-    if (app && !appIds.includes(app)) appIds.push(app);
+    // dot-2716: chi AppId strict nguyen van, dedupe exact —
+    // truoc day trim+dedupe lang gop ' MRQC'/'MRQC' trong khi
+    // dong groups render AppId nguyen van.
+    const app = g.AppId;
+    if (app && isStrictIdentity(app) && !appIds.includes(app)) {
+      appIds.push(app);
+    }
   }
   return { groupCount: groups.length, inboxCount: inbox.length, groupAppIds: appIds };
 }
