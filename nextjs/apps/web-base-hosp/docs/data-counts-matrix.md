@@ -274,3 +274,25 @@ DB counts vector trước/sau + Locked trước/sau như r100–r102.
 Chỉ khi đủ 66 dòng (trừ vendor/blocked ghi rõ) mới xét promote
 X-36 — quyết định thuộc parent/controller, worker không tự
 promote.
+
+## Cập nhật dot-2644 (review115, X-36 phần code tự làm được)
+
+Defect code đã sửa: trước đây lỗi tải (vd 502 vendor), trạng thái
+đầu và đang tải đều hiện "Tổng 0 bản ghi — trang 1/1" như danh mục
+rỗng đã xác nhận ở BaseCrudClient (54 chỗ gọi listAction),
+RoleClient, GzybCatalogueClient và CombinationClient; dòng rỗng
+"Chưa có dữ liệu." cũng hiện khi lỗi. Nay total/records/sysTotal
+là `number | null` (null = chưa biết), nhãn dùng chung
+`pagedCountLabel` (`src/lib/pagination.ts`) hiện
+"Chưa xác định tổng số bản ghi — trang 1/—", dòng rỗng khi lỗi ghi rõ chưa xác
+định được danh mục có rỗng hay không; rỗng thật records=0 giữ
+nguyên "Tổng 0". Khóa bởi
+`tests/unit/dot2644-basehosp-review115-x36-data-counts.test.ts`.
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — chưa đối
+chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
+count DB cùng phạm vi tổ chức/bộ lọc, danh mục 0 dòng demo không
+chứng minh được dữ liệu thật, vendor DDL (Registor/
+SysChargeClassification/Project) vẫn chặn đối chiếu thật; phần
+live thuộc web-checker/parent sau merge + rebuild, worker không
+login/DB ghi và không tự promote.

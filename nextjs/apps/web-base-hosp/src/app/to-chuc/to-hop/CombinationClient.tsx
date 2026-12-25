@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 import { normalizeRows } from '@/components/BaseCrudClient';
+import { pagedCountLabel } from '@/lib/pagination'; // dot-2644 X-36
 import {
   COMBINATION_TABS,
   combinationSystemParams,
@@ -156,7 +157,8 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
   const [keyword, setKeyword] = useState('');
   const [type, setType] = useState(tab.defaultType);
   const [sysRows, setSysRows] = useState<Row[]>([]);
-  const [sysTotal, setSysTotal] = useState(0);
+  // dot-2644 (X-36): null = chưa biết tổng (đầu/đang tải/lỗi), khác rỗng thật 0.
+  const [sysTotal, setSysTotal] = useState<number | null>(null);
   const [sysPage, setSysPage] = useState(1);
   const [sysLoading, setSysLoading] = useState(true);
   const [sysError, setSysError] = useState('');
@@ -176,6 +178,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
       const seq = ++sysSeq.current;
       setSysLoading(true);
       setSysError('');
+      setSysTotal(null); // dot-2644: không giữ tổng của lọc/trang trước
       try {
         const data = await bffGet(
           tab.systemAction,
@@ -190,7 +193,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
         if (seq !== sysSeq.current) return;
         setSysError(friendlyErrorMessage(e, 'Không tải được dữ liệu hệ thống'));
         setSysRows([]);
-        setSysTotal(0);
+        setSysTotal(null); // dot-2644: lỗi tải không phải Tổng 0
       } finally {
         if (seq === sysSeq.current) setSysLoading(false);
       }
@@ -245,7 +248,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
     [loadSystem, tab.clearYbOnSystemSearch],
   );
 
-  const totalPages = Math.max(1, Math.ceil(sysTotal / tab.pageSize));
+  const totalPages = Math.max(1, Math.ceil((sysTotal ?? 0) / tab.pageSize));
   const ybFilters = tab.ybFilters ?? [];
 
   return (
@@ -316,7 +319,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
         />
         <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
           <span aria-live="polite">
-            Tổng {sysTotal} bản ghi · Trang {sysPage}/{totalPages}
+            {pagedCountLabel(sysTotal, 'bản ghi', sysPage, sysTotal === null ? null : totalPages, ' · ', 'Trang')}
           </span>
           <button
             type="button"

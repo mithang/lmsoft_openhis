@@ -16,6 +16,7 @@ import {
   type DosageOption,
 } from '@/lib/dosage-tree';
 import { StaffSignaturePreview } from '@/app/to-chuc/nhan-vien/StaffSignaturePreview';
+import { pagedCountLabel } from '@/lib/pagination'; // dot-2644 X-36
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -1324,7 +1325,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // trang có thể trùng tên field đơn vị).
   const datalistIdPrefix = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [rows, setRows] = useState<Row[]>([]);
-  const [total, setTotal] = useState(0);
+  // dot-2644 (X-36): null = chưa biết tổng (đầu/đang tải/lỗi), khác rỗng thật 0.
+  const [total, setTotal] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -1438,6 +1440,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       const seq = ++loadSeqRef.current;
       setLoading(true);
       setError('');
+      setTotal(null); // dot-2644: không giữ tổng của lọc/trang trước khi đang tải
       try {
         const params: Record<string, string> = { ...(config.fixedParams ?? {}) };
         if (!config.hideKeyword && kw.trim()) params.keyword = kw.trim();
@@ -1454,7 +1457,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         if (seq !== loadSeqRef.current) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
         setRows([]);
-        setTotal(0);
+        setTotal(null); // dot-2644: lỗi tải không phải Tổng 0 (502 vendor != rỗng)
       } finally {
         if (seq === loadSeqRef.current) setLoading(false);
       }
@@ -1625,7 +1628,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }));
   }, [inferredKeys, config.fields]);
 
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const totalPages = Math.max(1, Math.ceil((total ?? 0) / pageSize));
 
   function loadDuties(staffId: string) {
     if (!config.staffDutyList) return;
@@ -2465,7 +2468,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {loading ? (
               <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}><span role="status">Đang tải dữ liệu thật…</span></td></tr>
             ) : rows.length === 0 ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>Chưa có dữ liệu.</td></tr>
+              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>{error ? 'Không tải được dữ liệu — chưa xác định được danh mục có rỗng hay không.' : 'Chưa có dữ liệu.'}</td></tr>
             ) : (
               rows.map((row, i) => (
                 <tr key={`${identityText(row[idField]) || 'row'}-${i}`} className="border-t border-slate-100">
@@ -2576,7 +2579,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
       <nav aria-label="Phân trang danh sách" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
         <span aria-live="polite">
-          Tổng {total} bản ghi — trang {page}/{totalPages}
+          {pagedCountLabel(total, 'bản ghi', page, total === null ? null : totalPages)}
         </span>
         <button
           type="button"

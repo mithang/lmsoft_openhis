@@ -58,13 +58,13 @@ function openingTagBefore(src: string, idx: number): string {
 
 /** [file, needle duy nhất trong dòng đếm] — dòng phải là live region. */
 const COUNT_LINES: Array<[string, string]> = [
-  ['src/app/thanh-toan/co-so-bao-hiem-y-te/GzybCatalogueClient.tsx', 'Tổng {records} bản ghi'],
+  ['src/app/thanh-toan/co-so-bao-hiem-y-te/GzybCatalogueClient.tsx', 'pagedCountLabel(records'],
   ['src/app/to-chuc/nguoi-dung/UsersClient.tsx', 'data-testid="nguoi-dung-count"'],
   ['src/app/to-chuc/nguoi-dung/UsersClient.tsx', 'Trang {page} / {totalPages} — tổng {total} người dùng.'],
   ['src/app/to-chuc/nhan-vien/StaffClient.tsx', 'data-testid="nhan-vien-count"'],
-  ['src/app/to-chuc/to-hop/CombinationClient.tsx', 'Tổng {sysTotal} bản ghi'],
+  ['src/app/to-chuc/to-hop/CombinationClient.tsx', 'pagedCountLabel(sysTotal'],
   ['src/app/to-chuc/to-hop/CombinationClient.tsx', 'dòng BHYT (tối đa 200 dòng như hệ thống gốc)'],
-  ['src/app/to-chuc/vai-tro/RoleClient.tsx', 'Tổng {total} vai trò'],
+  ['src/app/to-chuc/vai-tro/RoleClient.tsx', 'pagedCountLabel(total'],
   ['src/components/CatalogClient.tsx', 'data-testid={`${testId}-count`}'],
   ['src/components/CatalogClient.tsx', 'Trang {safePage} / {totalPages} — {filtered.length} dòng.'],
   ['src/components/ChargeItemSearch.tsx', 'data-testid="charge-item-search-count"'],
@@ -96,7 +96,7 @@ describe('dot-2602 review101 a11y counts live region + radio 24px + required (X-
   it('guard đếm thật: 24 dòng đếm đích + tiền lệ BaseCrud/dialog đã live', () => {
     expect(COUNT_LINES).toHaveLength(24);
     expect(read('src/components/BaseCrudClient.tsx')).toContain(
-      '<span aria-live="polite">\n          Tổng {total} bản ghi',
+      '<span aria-live="polite">\n          {pagedCountLabel(total',
     );
     expect(read('src/app/to-chuc/nguoi-dung/UserSelectorDialog.tsx')).toContain(
       'role="status">\n              Đã chọn {summary.length} người dùng',
