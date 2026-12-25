@@ -50,6 +50,109 @@
  * về một khóa permissionIds duy nhất, Entity khác case bị chặn,
  * trường trùng khác case phải khớp giá trị đã chuẩn hóa.
  */
+/**
+ * dot-2562 review vòng 88 slice 2 (X-27 gán vai trò): Role/Index
+ * btn_users gốc mở User/Selector?from=rolerelatioinuser&
+ * callbackType=json, userStaffTreeCallback POST
+ * /Role/submitRoleUser?roleId {userList:[{First:UserId,
+ * Second:OrganizeId}]}; domain submitRoleUser kiểm Second ==
+ * role.OrganizeId rồi xóa hết Sys_UserRole của vai trò, chèn lại
+ * (rỗng = xóa hết chủ đích, UI hỏi xác nhận). HOSP.API
+ * Role_SubmitRoleUser vắng userList/null (sanitize BFF cắt null)
+ * rơi nhánh csv PList(userList,userIds) rỗng -> xóa hết lặng lẽ +
+ * success; csv userList/userIds tự đặt Second=tổ chức phiên bỏ qua
+ * cây chọn; phần tử First rỗng/trùng chèn Sys_UserRole rác/trùng,
+ * Second cơ sở khác phiên gán chéo cơ sở nếu khớp tổ chức vai trò.
+ * UI Next (RoleUsersPanel + UserSelectorDialog, validate callback
+ * dot-2528) luôn gửi đúng dạng nhưng gọi thẳng /api/base bỏ qua
+ * được. BFF ép server như tiền lệ dot-2440/dot-2445/dot-2472:
+ * roleId mọi khóa khác case phải khớp, chuẩn hóa một khóa;
+ * userList bắt buộc mảng tường minh ([] = xóa hết), cấm alias csv
+ * userIds; phần tử First/Second chuỗi không trắng, trùng
+ * First+Second chặn, Second phải là tổ chức phiên (cây chọn gốc
+ * isContansChildOrg=false chỉ người dùng cơ sở hiện tại; vai trò
+ * hệ thống '*' UI đã khóa), cắt mọi field lạ/identity-audit trong
+ * phần tử về đúng {First,Second} gốc. Hàm sửa payload đã sanitize,
+ * trả lỗi tiếng Việt hoặc null.
+ */
+export function validateRoleUserSubmit(
+  payload: Record<string, unknown>,
+  sessionOrganizeId: string,
+): string | null {
+  let roleId: string | null = null;
+  for (const key of matchingKeys(payload, 'roleid')) {
+    const value = payload[key];
+    if (typeof value !== 'string' || value.trim() === '') {
+      return 'Vui lòng chọn vai trò';
+    }
+    if (roleId !== null && roleId !== value.trim()) {
+      return 'Bản ghi vai trò không hợp lệ';
+    }
+    roleId = value.trim();
+    if (key !== 'roleId') delete payload[key];
+  }
+  if (roleId === null) return 'Vui lòng chọn vai trò';
+  payload.roleId = roleId;
+
+  // Nhánh csv userIds của API không phải payload gốc — mơ hồ với
+  // userList tường minh nên chặn thay vì để API tự chọn nhánh.
+  if (matchingKeys(payload, 'userids').length > 0) {
+    return 'Danh sách người dùng không hợp lệ';
+  }
+  const listKeys = matchingKeys(payload, 'userlist');
+  if (listKeys.length === 0) {
+    return 'Vui lòng gửi danh sách người dùng (userList) của vai trò';
+  }
+  let normalized: { First: string; Second: string }[] | null = null;
+  for (const key of listKeys) {
+    const raw = payload[key];
+    if (!Array.isArray(raw)) return 'Danh sách người dùng không hợp lệ';
+    const entries: { First: string; Second: string }[] = [];
+    const seen = new Set<string>();
+    for (const item of raw) {
+      if (!isPlainRecord(item)) return 'Danh sách người dùng không hợp lệ';
+      let first: string | null = null;
+      let second: string | null = null;
+      for (const [field, set] of [
+        ['first', (v: string) => (first = v)],
+        ['second', (v: string) => (second = v)],
+      ] as const) {
+        for (const inner of matchingKeys(item, field)) {
+          const value = item[inner];
+          if (typeof value !== 'string' || value.trim() === '') {
+            return 'Danh sách người dùng không hợp lệ';
+          }
+          const current = field === 'first' ? first : second;
+          if (current !== null && current !== value.trim()) {
+            return 'Danh sách người dùng không hợp lệ';
+          }
+          set(value.trim());
+        }
+      }
+      if (first === null || second === null) {
+        return 'Danh sách người dùng không hợp lệ';
+      }
+      if (second !== sessionOrganizeId) {
+        return 'Gửi sai, người dùng và vai trò không tương ứng cơ sở';
+      }
+      const pair = `${second}\u0000${first}`;
+      if (seen.has(pair)) return 'Danh sách người dùng không hợp lệ';
+      seen.add(pair);
+      entries.push({ First: first, Second: second });
+    }
+    if (
+      normalized !== null &&
+      JSON.stringify(normalized) !== JSON.stringify(entries)
+    ) {
+      return 'Danh sách người dùng không hợp lệ';
+    }
+    normalized = entries;
+    if (key !== 'userList') delete payload[key];
+  }
+  payload.userList = normalized ?? [];
+  return null;
+}
+
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {

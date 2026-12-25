@@ -35,6 +35,11 @@ const browserFetch: UserRelationsFetch = (input, init) => fetch(input, init);
 
 type RelationState =
   | { kind: 'loading' }
+  // dot-2562 review88 X-27: vai trò của người dùng chưa gán nhân
+  // viên (OrganizeId rỗng) khóa hẳn như btn_roles gốc không mở
+  // modal — trước đây vẫn gọi nạp, requireUser ném lỗi và hiện hộp
+  // lỗi + nút Tải lại như sự cố mạng.
+  | { kind: 'blocked' }
   | { kind: 'error'; message: string }
   | { kind: 'loaded'; options: UserRelationOption[]; initial: string[] };
 
@@ -67,6 +72,13 @@ function RelationSection({
 
   const load = useCallback(async () => {
     const token = ++requestRef.current;
+    if (kind === 'role' && !user.organizeId) {
+      setState({ kind: 'blocked' });
+      setSelected([]);
+      setMessage('');
+      setSaveError('');
+      return;
+    }
     setState({ kind: 'loading' });
     setSelected([]);
     setMessage('');
