@@ -88,14 +88,17 @@ export function parseSignalRFrames(chunk: string): {
     rest = '';
   }
   const messages: SignalRMessage[] = [];
+  let examined = 0;
   for (const part of parts) {
-    if (!part.trim()) continue;
-    // dot-2611: flood khung nhỏ trong 1 chunk -> overflow, dừng
-    // parse phần còn lại thay vì trả mảng message không trần.
-    if (messages.length >= MAX_SIGNALR_MESSAGES_PER_CHUNK) {
+    // dot-2669: trần đếm mọi khung đã quét, không chỉ khung
+    // parse thành công — flood khung hỏng/rỗng (hub không
+    // auth) từng vượt trần 256 và bắt browser quét không trần.
+    examined += 1;
+    if (examined > MAX_SIGNALR_MESSAGES_PER_CHUNK) {
       overflow = true;
       break;
     }
+    if (!part.trim()) continue;
     if (part.length > MAX_SIGNALR_FRAME_LENGTH) {
       overflow = true;
       continue;
@@ -118,11 +121,24 @@ export function parseSignalRFrames(chunk: string): {
  * Trước đây error sai kiểu (object/null/rỗng) bị coi là thành
  * công -> UI báo "Đã kết nối" giả trong khi hub đã từ chối.
  */
+// dot-2669: text lỗi hub render thẳng vào UI — khung trần
+// 256K chứa được lỗi 250K ký tự kèm bidi/điều khiển giả mạo.
+// Sanitize như tin nhận + cắt 500 ký tự; còn lại trắng thì
+// coi như không có text lỗi (caller thay thông báo chung).
+export const MAX_HUB_ERROR_LENGTH = 500;
+
+function sanitizeHubErrorText(text: unknown): string | null {
+  if (typeof text !== 'string') return null;
+  const cleaned = stripInvisibleNoticeChars(text).trim();
+  if (!cleaned) return null;
+  return cleaned.length > MAX_HUB_ERROR_LENGTH
+    ? `${cleaned.slice(0, MAX_HUB_ERROR_LENGTH)}…`
+    : cleaned;
+}
+
 export function signalRHandshakeError(msg: SignalRMessage): string | null {
   if (!('error' in msg)) return null;
-  return typeof msg.error === 'string' && msg.error.trim()
-    ? msg.error.trim()
-    : 'Hub thông báo từ chối kết nối';
+  return sanitizeHubErrorText(msg.error) ?? 'Hub thông báo từ chối kết nối';
 }
 
 /**
@@ -181,7 +197,7 @@ export function signalRCloseDecision(
   if (msg.type !== 7) return null;
   return {
     allowReconnect: msg.allowReconnect === true,
-    error: typeof msg.error === 'string' && msg.error.trim() ? msg.error.trim() : null,
+    error: sanitizeHubErrorText(msg.error),
   };
 }
 
@@ -211,15 +227,29 @@ export interface NoticeRealtimeMessage {
 // tự kèm dấu … để biết đã cắt; còn lại trắng -> không phải tin.
 export const MAX_NOTICE_REALTIME_TEXT_LENGTH = 8000;
 
-function sanitizeNoticeText(text: string): string | null {
-  const cleaned = text
+// dot-2669: thêm U+061C (arabic letter mark), U+180E,
+// interlinear annotation U+FFF9-FFFB và tag-char ẩn
+// U+E0000-E007F (giấu text không nhìn thấy) vào danh sách gỡ.
+function stripInvisibleNoticeChars(text: string): string {
+  return text
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
-    .replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, '');
+    .replace(
+      /[\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/gu,
+      '',
+    );
+}
+
+function sanitizeNoticeText(text: string): string | null {
+  const cleaned = stripInvisibleNoticeChars(text);
   if (!cleaned.trim()) return null;
-  return cleaned.length > MAX_NOTICE_REALTIME_TEXT_LENGTH
-    ? `${cleaned.slice(0, MAX_NOTICE_REALTIME_TEXT_LENGTH)}…`
-    : cleaned;
+  if (cleaned.length <= MAX_NOTICE_REALTIME_TEXT_LENGTH) return cleaned;
+  // dot-2669: cắt không chẻ đôi cặp surrogate (emoji ở đúng
+  // biên 8000 từng để lại lone surrogate render hỏng).
+  let end = MAX_NOTICE_REALTIME_TEXT_LENGTH;
+  const lastCode = cleaned.charCodeAt(end - 1);
+  if (lastCode >= 0xd800 && lastCode <= 0xdbff) end -= 1;
+  return `${cleaned.slice(0, end)}…`;
 }
 
 export function toNoticeRealtimeMessage(
@@ -339,9 +369,20 @@ export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState |
     orgId: '',
     appId: '',
   };
+  // dot-2669: trần độ dài từng field — token/identity khổng
+  // lồ từ BFF lệch spec từng tạo URL WebSocket không mở nổi
+  // rồi retry 12 lần cho lỗi deterministic.
+  const maxLengths: Record<(typeof fields)[number], number> = {
+    hubUrl: 2048,
+    connectionToken: 4096,
+    user: 256,
+    orgId: 256,
+    appId: 256,
+  };
   for (const field of fields) {
     const value = obj[field];
     if (typeof value !== 'string' || !value.trim()) return null;
+    if (value.trim().length > maxLengths[field]) return null;
     values[field] = value.trim();
   }
   let url: URL;
@@ -350,7 +391,14 @@ export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState |
   } catch {
     return null;
   }
-  if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.username || url.password) {
+  // dot-2669: fragment trong hubUrl làm new WebSocket ném
+  // SyntaxError deterministic — fail-closed ngay tại validator.
+  if (
+    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+    url.username ||
+    url.password ||
+    url.hash
+  ) {
     return null;
   }
   return values;
@@ -375,6 +423,7 @@ export function buildHubWebSocketUrl(
   if (!token || !user || !orgId || !appId) {
     throw new Error('Thiếu thông tin kết nối hub thông báo');
   }
+  url.hash = '';
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   url.searchParams.set('id', token);
   url.searchParams.set('user', user);
