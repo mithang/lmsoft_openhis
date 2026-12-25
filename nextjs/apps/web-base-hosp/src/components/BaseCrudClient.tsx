@@ -2270,6 +2270,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setQxSearch(params.keyword);
     setQxLoading(true);
     setQxError('');
+    // dot-2666 (review123 X-36): xóa rows cũ khi tải lại để nhãn
+    // pager không hiện số quyền của nhân viên/trang trước suốt
+    // lúc tải (bảng đã có nhánh loading riêng).
+    setQxRows([]);
     try {
       const data = await bffGet('SysMedicineAuthorityRelation_GetGridQx', params);
       if (qxReqRef.current !== req) return;
@@ -2843,7 +2847,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </div>
           <nav aria-label="Phân trang quyền ủy quyền thuốc" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <span aria-live="polite">
-              Trang {qxPage} — {qxRows.length} quyền trên trang này
+              {qxLoading
+                ? 'Đang tải quyền đã gán…'
+                : qxError
+                  ? 'Chưa xác định được số quyền trên trang này.'
+                  : `Trang ${qxPage} — ${qxRows.length} quyền trên trang này`}
             </span>
             <button
               type="button"
