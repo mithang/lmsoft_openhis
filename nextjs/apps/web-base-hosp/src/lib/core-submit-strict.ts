@@ -597,6 +597,9 @@ function matchingKeys(
  * đích, fail-closed. Khóa lạ không trùng tên đã biết giữ
  * hành vi cắt cũ.
  */
+// dot-2713 review130: gấp tên khóa gỡ đủ tập ẩn/control/
+// lone-surrogate/noncharacter như alias-guard (trước chỉ
+// 200B-200D/FEFF nên 'key\u2060Value' bị cắt lặng lẽ).
 function hasAliasKey(
   record: Record<string, unknown>,
   knownLowers: ReadonlySet<string>,
@@ -604,7 +607,11 @@ function hasAliasKey(
   return Object.keys(record).some((key) => {
     const folded = key
       .normalize('NFKC')
-      .replace(/[\u200b-\u200d\ufeff]/g, '')
+      .replace(
+        // eslint-disable-next-line no-control-regex, no-misleading-character-class
+        /[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\ud800-\udfff\ufdd0-\ufdef\ufffe\uffff\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu,
+        '',
+      )
       .trim()
       .toLowerCase();
     return knownLowers.has(folded) && key.toLowerCase() !== folded;
@@ -618,13 +625,16 @@ function hasAliasKey(
  * Organize tier1 chặn nbsp dot-2530).
  * dot-2706 review129: + ký tự ẩn/bidi/fullwidth như
  * alias-guard (audit-display dot-2702).
+ * dot-2713 review130: + FFFD/noncharacter/lone surrogate.
  */
 function isBadKeyText(value: string): boolean {
   return (
     value.length > 256 ||
     value.toLowerCase() === '&nbsp;' ||
     // eslint-disable-next-line no-control-regex, no-misleading-character-class
-    /[\s,\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uff01-\uff65\uffa0\uffe0-\uffef\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/u.test(value)
+    /[\s,\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uff01-\uff65\uffa0\uffe0-\uffef\ufff9-\ufffb\ufffd\ufdd0-\ufdef\ufffe\uffff\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}\u{1fffe}\u{1ffff}\u{2fffe}\u{2ffff}\u{3fffe}\u{3ffff}\u{4fffe}\u{4ffff}\u{5fffe}\u{5ffff}\u{6fffe}\u{6ffff}\u{7fffe}\u{7ffff}\u{8fffe}\u{8ffff}\u{9fffe}\u{9ffff}\u{afffe}\u{affff}\u{bfffe}\u{bffff}\u{cfffe}\u{cffff}\u{dfffe}\u{dffff}\u{efffe}\u{effff}\u{ffffe}\u{fffff}\u{10fffe}\u{10ffff}]/u.test(value) ||
+    // dot-2713 review130: lone surrogate la ky tu hong (notice dot-2686).
+    /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(value)
   );
 }
 
