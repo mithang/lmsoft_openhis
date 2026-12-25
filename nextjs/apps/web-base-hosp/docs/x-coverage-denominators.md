@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109, dot-2626)
+# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109, dot-2626; X-02 cập nhật review110, dot-2627)
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -51,8 +51,8 @@ cả lock test, không chỉ docs.
 
 | Mục | Mẫu số con | Đã phủ (khóa tĩnh) | Còn lại đo được |
 | --- | --- | ---: | ---: |
-| X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 138/184 | 46 view chưa nêu: 24 actionable + 22 chỉ phân loại |
-| X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 122/122; bảng có tên 26/26; file form có `aria-invalid` 12/40 | 28 file form chưa `aria-invalid` (cần triage); live 68 page × 2 viewport = 136 lượt chưa đo trong repo; Shell aside (parent) |
+| X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 162/184 | 22 view chưa nêu: 0 actionable + 22 chỉ phân loại |
+| X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 12/40 | 28 file form chưa `aria-invalid` (cần triage); live 68 page × 2 viewport = 136 lượt chưa đo trong repo; Shell aside (parent) |
 | X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 36/100, trong đó SubmitForm 9/48 | 64 action chưa bằng chứng strict (39 SubmitForm + 3 DeleteForm + 22 khác); rule từng field/FK live chưa đo hết |
 | X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 36/100; cột audit đủ 4: 37/68 page, một phần 6/68, không cột trực tiếp 25/68; `auditShape` 39 schema | 64 action như X-22; 31 page chưa đủ 4 cột cần đối chiếu lưới gốc; ghi live đảo ngược từng entity chưa đo trong repo |
 
@@ -66,23 +66,26 @@ Quét: `Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web/**/*.cshtml`
 PARTIAL-ROUTE 25 + DETAILS 7 + SHARED 16 + DEAD-AT-ORIGIN 9 +
 BLOCKED 1 = 184.
 
-Tử số field-audit: view được nêu đích danh trong 13 mục
-`## X-02 họ ...` của `docs/views-matrix.md` hợp với 14 lock
+Tử số field-audit: view được nêu đích danh trong 14 mục
+`## X-02 họ ...` của `docs/views-matrix.md` hợp với 15 lock
 test `*views-fields*.test.ts` (đường dẫn rút gọn được giải
 quyết về file thật duy nhất; viết tắt `Areas/<Area>/<Ctrl>/`
 hiểu là `Areas/<Area>/Views/<Ctrl>/`, `${AREAS}` là
 `Areas/PharmacyDrugStorage/Views`; tham chiếu mơ hồ không
-giải quyết được thì không tính). Kết quả: **138/184** view đã
-nêu đích danh (Index 56/66, Form 46/51, Details 7/8, view tên
-riêng 29/43, partial 0/16). Theo bucket: PASS-REDIRECT
-110/126, PARTIAL-ROUTE 18/25, DETAILS 6/7, DEAD-AT-ORIGIN 4/9,
+giải quyết được thì không tính). Kết quả: **162/184** view đã
+nêu đích danh (Index 64/66, Form 49/51, Details 8/8, view tên
+riêng 41/43, partial 0/16; dot-2627 đóng bulk 24 actionable
+cuối GzybBaseInfo/CommonLibrary/Consult/Home/Login/
+ModuleButton Details/Rehab*). Theo bucket: PASS-REDIRECT
+126/126, PARTIAL-ROUTE 25/25, DETAILS 7/7, DEAD-AT-ORIGIN 4/9,
 SHARED 0/16, BLOCKED 0/1.
 
-Còn lại **46 view** = 24 actionable (có đích Next, chưa
-field-audit nêu đích danh) + 22 chỉ phân loại (SHARED/DEAD/
-BLOCKED, không có field để đối chiếu như view thường):
+Còn lại **22 view** = 0 actionable + 22 chỉ phân loại
+(SHARED/DEAD/BLOCKED, không có field để đối chiếu như view
+thường). 24 actionable đã đóng dot-2627 (giữ danh sách dưới
+làm hàng đợi đã xử lý):
 
-24 actionable, theo họ để xếp slice tiếp (GzybBaseInfo,
+24 actionable đã đóng dot-2627 (GzybBaseInfo,
 CommonLibrary, Consult, Home/Login, ModuleButton Details,
 Rehab*):
 
@@ -139,9 +142,8 @@ promote, worker không tự kết luận):
 - `SHARED` `Views/_ViewStart.cshtml`
 
 Tiêu chí promote X-02 lên PASS (100% mẫu số con): 24/24 view
-actionable được field-audit đối chiếu field/label/placeholder/
-required/cột lưới với `.cshtml` gốc + lock test + residual ghi
-rõ đã đóng hoặc được parent ký; 22/22 view chỉ phân loại được
+actionable đã field-audit dot-2627 + lock test + residual ghi
+rõ (một phần residual chờ parent ký); 22/22 view chỉ phân loại được
 parent xác nhận phạm vi; từng họ mới audit được web-checker
 kiểm live desktop+mobile (0 POST ghi, idle PASS) sau rebuild;
 parent cập nhật ma trận verify386. Thiếu một trong các điều
@@ -152,7 +154,7 @@ trên thì X-02 giữ PARTIAL.
 Quét tĩnh tại base: 68 page (`src/app/**/page.tsx`), 126 file
 tsx; ma trận trang trong `docs/a11y-responsive-matrix.md` có
 68/68 dòng route; `export const metadata` title riêng 68/68
-page; `th` có `scope` 122/122; bảng có tên (caption hoặc
+page; `th` có `scope` 123/123 (dot-2627 thêm cột Mã phòng khám Consult); bảng có tên (caption hoặc
 aria-label/aria-labelledby) 26/26; 13 lock test `*a11y*.test.ts`.
 
 Mẫu số form riêng: 40 file tsx chứa `<input`/`<select`/

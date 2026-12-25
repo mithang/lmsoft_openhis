@@ -320,6 +320,7 @@ export function ConsultClient() {
               <table className="w-full min-w-[560px] border-collapse" aria-labelledby="consult-room-heading">
                 <thead>
                   <tr className="border-b border-slate-200">
+                    <th scope="col" className={thCls}>Mã phòng khám</th>
                     <th scope="col" className={thCls}>Tên phòng khám</th>
                     <th scope="col" className={thCls}>Thời gian tạo</th>
                     <th scope="col" className={thCls}>Người tạo</th>
@@ -329,7 +330,8 @@ export function ConsultClient() {
                 <tbody>
                   {(rooms ?? []).map((room) => (
                     <tr key={room.zsId} className="border-b border-slate-100">
-                      <td className={tdCls}>{room.zsmc || room.zsCode || '—'}</td>
+                      <td className={tdCls}>{room.zsCode || '—'}</td>
+                      <td className={tdCls}>{room.zsmc || '—'}</td>
                       <td className={tdCls}>{room.createTime || '—'}</td>
                       <td className={tdCls}>{room.creatorCode || '—'}</td>
                       <td className={tdCls}>{room.zt === '1' ? 'Hiệu lực' : 'Không hiệu lực'}</td>

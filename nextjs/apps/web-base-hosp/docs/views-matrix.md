@@ -875,3 +875,38 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   ngoài (ReportUrl) chưa mở, không nút giả; OrganizeId/HospitalCode
   Form gốc không field Next riêng (BFF/API ép org phiên).
 - Counts inventory test-deploy-matrix parent chốt khi merge.
+
+## X-02 họ GzybBaseInfo/CommonLibrary/Consult/Home/Login/ModuleButton-Details/Rehab (review110, dot-2627)
+
+Bulk cuối 24 view actionable của mẫu số con X-02 (dot-2626:
+138/184, còn 24 actionable + 22 chỉ phân loại). Đối chiếu
+field/label/placeholder/required/cột lưới từng view gốc với
+đích Next; lệch thật sửa ở dot này, residual ghi rõ, không tự
+promote X-02 (22 SHARED/DEAD/BLOCKED chờ parent xác nhận).
+
+| View gốc | Gốc (field/label/placeholder/required/cột) | Next | Kết luận |
+|---|---|---|---|
+| `Areas/Settlement/Views/GzybBaseInfo/Index.cshtml` + `Areas/Settlement/Views/GzybBaseInfo/MedicalInsuranceCatalogue.cshtml` | Index nút ICD10/hạng mục/đối chiếu mã + lưới; Catalogue Danh mục:/Số phiên bản:/Thuốc/Tên hạng mục: + 4 tab tra cứu BHYT ngoài (danh mục/từ điển/chẩn đoán/người hành nghề, cột prac_psn_*) | /thanh-toan/co-so-bao-hiem-y-te nhãn Danh mục:/Số phiên bản:/Thuốc/Tên hạng mục: nguyên văn, 13 danh mục tải + cột VO, nút MaxLsh; tab tra cứu dịch vụ BHYT cục bộ không mở, ghi rõ trên trang | PASS field phần mở, residual BHYT ngoài |
+| `Views/CommonLibrary/Index.cshtml` + `Views/CommonLibrary/ChargeItemForm.cshtml` + `Views/CommonLibrary/SysCommonChargeCategoryForm.cshtml` + `Views/CommonLibrary/SysCommonMedicineAdd.cshtml` + `Views/CommonLibrary/SysCommonStuffAdd.cshtml` + `Views/CommonLibrary/SysMedicalOrderFrequencyForm.cshtml` | 5 tab, keyword Tên/Mã/Mã đầu chữ/Số chuẩn thuốc quốc gia, Quy cách, Tên nhà sản xuất, Tên, Tên/Mã/Mã đầu chữ, Mã/Tên; form placeholder chỉ dlmc/dlCode/sn, sfxmCode, yzpcmcsm, 6 ô đơn vị/hệ số thuốc-vật tư, còn lại placeholder=""/không có; required OrganizeId + field * từng form | /he-thong/thu-vien-chung 5 tab keyword/cột dot-2536/2581, placeholder nguyên văn sẵn có; dot-2627 thêm placeholder:'' cho 70 field text/number/textarea còn thiếu (47 CommonLibraryTabs + 23 tab thuốc) thay trùng nhãn mặc định | PASS field, residual tab hc ô phụ + OrganizeId ép org |
+| `Views/Consult/Index.cshtml` + `Views/Consult/ExpertForm.cshtml` + `Views/Consult/NormalForm.cshtml` | Keyword Tên khoa/Mã khoa; lưới khoa Code/Name/operate, lưới phòng zsCode Mã phòng khám/zsmc/CreateTime/CreatorCode/zt; ExpertForm chọn chuyên gia; NormalForm Mã cơ sở*/Tổ chức*/Mã khoa*/Khoa*/Số phòng khám* | /he-thong/tu-van keyword + cột khoa nguyên văn, form thường Tổ chức*/Khoa*/Số phòng khám* (mã ẩn disabled theo khoa chọn); dot-2627 thêm cột Mã phòng khám còn thiếu vào lưới phòng | PASS field |
+| `Views/Home/About.cshtml` + `Views/Home/Default.cshtml` + `Views/Home/Index.cshtml` + `Views/Home/Notice.cshtml` + `Views/Home/UserOrgChoose.cshtml` | About tĩnh + ủng hộ vendor; Default biểu đồ/thống kê/thông báo 2016; Index khung Shell/menu/tab; Notice phòng trò chuyện ẩn danh; UserOrgChoose danh sách tên cơ sở | /gioi-thieu tĩnh không số liệu bịa (không nút ủng hộ vendor), / trang chủ menu nhanh/biểu đồ thật/trạng thái kết nối, Shell thay khung Index, /thong-bao MsgQueue thật (khác Notice gốc, PARTIAL-ROUTE giữ), /chon-co-so danh sách cơ sở chỉ đọc | PASS field phần mở, residual Notice/ủng hộ/chuyển cơ sở |
+| `Views/Login/Index.cshtml` | txt_account placeholder Tài khoản đăng nhập, txt_password Mật khẩu đăng nhập, txt_code Mã xác minh, nút Đăng nhập | LoginForm nhãn Tên đăng nhập/Mật khẩu + required; dot-2627 thêm placeholder Tài khoản đăng nhập/Mật khẩu đăng nhập nguyên văn; mã xác minh tắt ở hệ thống, ghi rõ, không ô giả | PASS field, residual captcha chờ quyết |
+| `Views/ModuleButton/Details.cshtml` | Tên:/Mã:/Kết nối:/Thứ tự:/Tùy chọn:(Hiệu lực)/Mô tả:/Người tạo:/Thời gian tạo:/Người sửa:/Thời gian sửa: chỉ đọc | /to-chuc/nut-chuc-nang form Tên*/Mã*/Kết nối/Thứ tự/Hiệu lực/Mô tả + lưới audit Người tạo/Thời gian tạo/Sửa cuối/Thời gian sửa cuối (Details-superset) | PASS field, residual nhãn Tùy chọn/Sửa cuối |
+| `Views/RehabChargeClassification/Index.cshtml` + `Views/RehabChargeClassification/Form.cshtml` + `Views/RehabChargeItem/Index.cshtml` + `Views/RehabChargeItem/Form.cshtml` + `Views/RehabChargeItemComparison/Index.cshtml` + `Views/RehabChargeItemComparison/Form.cshtml` | Keyword Tên/Mã/Mã đầu chữ cả 3; cột Code/Name/py/zt/audit/px, sfflName/CollectionMethod, kfsfxm/xtsfxm/dj/duration; Form Tổ chức*/Tên*/Mã*/py*/Phương thức*/Phân loại*, đối chiếu 4 field lookup*, không placeholder | /phuc-hoi/phan-loai-phi + /phuc-hoi/hang-muc-phi + /phuc-hoi/doi-chieu-hang-muc keyword/cột/required/placeholder:'' đã nguyên văn (dot-2603 ghi chú), khóa lại dot-2627 | PASS field, residual OrganizeId ép org |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- 22 view SHARED/DEAD-AT-ORIGIN/BLOCKED còn lại của mẫu số
+  con X-02 chỉ phân loại trong docs/x-coverage-denominators.md,
+  chờ parent xác nhận phạm vi khi promote; worker không tự
+  quyết (gồm _YibaoCommonView BLOCKED BHYT ngoài).
+- Gzyb tab tra cứu 1304/1312/1316-1319 + tải BHYT cục bộ/đối
+  chiếu mã, Home/Notice phòng trò chuyện ẩn danh (Next dùng
+  MsgQueue), About ủng hộ vendor, Login mã xác minh,
+  UserOrgChoose chuyển cơ sở (SwithOrg) — chờ quyết định
+  user/vendor riêng, không nút giả.
+- CommonLibrary tab hc ô txt_keyword_hc2 gửi nhầm ypgg ở gốc
+  (residual dot-1893) và OrganizeId form ép org phiên/library
+  scope; nhãn Tùy chọn:/Người sửa: Details gộp Sửa cuối/Hiệu
+  lực như các họ trước.
+- Counts inventory test-deploy-matrix parent chốt khi merge.
