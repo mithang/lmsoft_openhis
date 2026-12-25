@@ -9,14 +9,25 @@ export async function GET(req: NextRequest) {
   // server (throttle 60s) để đang hoạt động không bị logout cứng sau 30
   // phút; 401 ở dưới không Set-Cookie.
   const resolution = await getOrAdoptSession(req);
-  if (!resolution) return NextResponse.json({ ok: false, user: null }, { status: 401 });
+  // dot-2691: response mang danh tính và có thể mang Set-Cookie
+  // adopt/refresh (401 cũng vậy) — no-store như login/sso-adopt/
+  // return-sso-home (dot-2684), không để cache trung gian giữ lại.
+  if (!resolution) {
+    return NextResponse.json(
+      { ok: false, user: null },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
   const { operator } = resolution;
   return applySessionCookie(
     req,
     resolution,
-    NextResponse.json({
-      ok: true,
-      user: { userCode: operator.userCode, userName: operator.userName, userId: operator.userId },
-    }),
+    NextResponse.json(
+      {
+        ok: true,
+        user: { userCode: operator.userCode, userName: operator.userName, userId: operator.userId },
+      },
+      { headers: { 'Cache-Control': 'no-store' } },
+    ),
   );
 }

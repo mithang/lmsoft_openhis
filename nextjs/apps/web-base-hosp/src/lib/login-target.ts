@@ -42,6 +42,14 @@ export function resolveAdoptTarget(next: string | null | undefined): string {
   if (/[\\\s\u0000-\u001f\u007f]/.test(decodedPath)) return '/';
   try {
     if (new URL(next, 'http://local.invalid').pathname.startsWith('//')) return '/';
+    // dot-2691: tổ hợp encoded dot-segment + encoded slash
+    // (`/%2e%2e/%2fevil`, `/..%2f%2fevil`, `/a/%2e%2e/%2fevil`)
+    // decode một lớp thành `/..//evil` — chuẩn hoá chuỗi gốc không
+    // thấy `//` (pathname `/%2fevil`), phải chuẩn hoá cả decodedPath
+    // mới lộ path `//evil` mà lớp decode phía sau giải thành host
+    // ngoài. Đích nội bộ (`/a/b/../c`, `/a/%2e%2e/c`) chuẩn hoá
+    // không bắt đầu `//` nên giữ nguyên.
+    if (new URL(decodedPath, 'http://local.invalid').pathname.startsWith('//')) return '/';
   } catch {
     return '/';
   }
