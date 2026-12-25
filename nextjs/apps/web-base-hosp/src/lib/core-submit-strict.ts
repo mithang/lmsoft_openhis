@@ -619,9 +619,19 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
     // là lệch dạng, không ép chuỗi lặng lẽ); code là select
     // enum/clearableText tier1 vẫn nhận số JSON rồi ép chuỗi;
     // idText (kssId) nhận số nguyên dương rồi ép chuỗi như
-    // tier1, rỗng explicit giữ để xóa liên kết.
+    // tier1, rỗng explicit giữ để xóa liên kết. dot-2653
+    // review118: chuỗi FK không thể tồn tại ('-5'/'abc'/
+    // '5.5'/'0'/vượt int32, tier1 parseIntValue chặn) phải
+    // fail-closed ngay strict như FK cha dot-2650, và chuẩn
+    // hóa '07' -> '7' để alias cùng FK gộp được như tier1.
     if (typeof value === 'string') {
       const trimmed = value.trim();
+      if (kind === 'idText' && trimmed !== '') {
+        if (!/^-?\d+$/.test(trimmed)) return null;
+        const parsed = Number(trimmed);
+        if (parsed <= 0 || parsed > 2147483647) return null;
+        return { comparable: String(parsed), output: String(parsed) };
+      }
       return { comparable: trimmed, output: trimmed };
     }
     if (kind === 'code' && typeof value === 'number' && Number.isFinite(value)) {
@@ -667,7 +677,11 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
     if (
       !Number.isInteger(parsed) ||
       parsed < -2147483648 ||
-      parsed > 2147483647
+      parsed > 2147483647 ||
+      // dot-2653 review118: posInt (hệ số chuyển đổi thuốc,
+      // tier1 posInt required) 0/âm là rule không thể hợp lệ,
+      // fail-closed ngay strict thay vì chờ tier1.
+      (kind === 'posInt' && parsed <= 0)
     ) {
       return null;
     }

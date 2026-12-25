@@ -40,7 +40,7 @@
  * trường, không echo giá trị client.
  */
 
-type FieldKind = 'text' | 'code' | 'int' | 'flag' | 'decimal';
+type FieldKind = 'text' | 'code' | 'int' | 'nonNegInt' | 'flag' | 'decimal';
 type FieldSpec = readonly [name: string, kind: FieldKind, label: string];
 
 interface ActionSpec {
@@ -328,8 +328,10 @@ const SPECS: Record<string, ActionSpec> = {
       ['yzpcCode', 'text', 'Mã'],
       ['yzpcmc', 'text', 'Tên tần suất'],
       ['yzpcmcsm', 'text', 'Mô tả tên'],
-      ['zxcs', 'int', 'Số lần thực hiện'],
-      ['zxzq', 'int', 'Chu kỳ thực hiện'],
+      // dot-2653 review118: tier1 nonNegInt required, số âm
+      // fail-closed ngay strict (trước đây kind int cho qua).
+      ['zxcs', 'nonNegInt', 'Số lần thực hiện'],
+      ['zxzq', 'nonNegInt', 'Chu kỳ thực hiện'],
       ['zxzqdw', 'code', 'Đơn vị thời gian chu kỳ thực hiện'],
       ['zbz', 'code', 'Cờ tuần'],
       ['zxsj', 'text', 'Thời gian thực hiện'],
@@ -399,7 +401,7 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
     return null;
   }
   if (typeof value === 'string' && value.trim() === '') return 'absent';
-  if (kind === 'int') {
+  if (kind === 'int' || kind === 'nonNegInt') {
     const parsed =
       typeof value === 'number'
         ? value
@@ -409,7 +411,8 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
     if (
       !Number.isInteger(parsed) ||
       parsed < -2147483648 ||
-      parsed > 2147483647
+      parsed > 2147483647 ||
+      (kind === 'nonNegInt' && parsed < 0)
     ) {
       return null;
     }

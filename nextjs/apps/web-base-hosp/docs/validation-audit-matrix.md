@@ -110,6 +110,35 @@ ngược từng entity (hoặc parent chấp nhận bằng chứng
 targeted+invalid) chưa đo trong slice này; worker không
 tự promote X-22/X-23.
 
+## dot-2653 review118 — FK/rule không thể hợp lệ họ strict còn lại (X-22/X-23)
+
+Audit tiếp nối dot-2647/2650 (base V2.2 `c42a4d28b`):
+ba lỗ fail-closed ở tầng strict, trước đây chỉ tier1 phía
+sau chặn. Core kind `posInt` (hệ số chuyển đổi thuốc
+`zycls`/`mzcls`/`bzs`, tier1 posInt required) dùng chung
+nhánh int không kiểm `> 0` nên 0/âm qua strict. Core kind
+`idText` (`kssId` FK kháng sinh, tier1 Id nguyên dương
+int32) nhận mọi chuỗi nên `-5`/`abc`/`5.5`/`0`/vượt int32
+qua strict, trong khi alias `07` cạnh `7` lại bị chặn mơ
+hồ dù cùng một FK. Catalog `zxcs`/`zxzq` tần suất y lệnh
+(tier1 nonNegInt required) khai kind int nên số âm qua
+strict. Vá tối thiểu trong `core-submit-strict` (posInt
+`> 0`, idText chuỗi phải nguyên dương int32 và chuẩn hóa
+`07` -> `7`) + `catalog-submit-strict` (kind `nonNegInt`
+cho `zxcs`/`zxzq`), không đổi flow/nhãn/nghiệp vụ, không
+`base-bff.ts`. Giá trị hợp lệ giữ nguyên: posInt dương,
+`kssId` rỗng explicit xóa liên kết/nguyên dương,
+`zxcs`/`zxzq` 0/dương. Khóa bằng
+`tests/unit/dot2653-basehosp-review118-x22x23-fk-rule.test.ts`
+(FAIL trên base 4/4, PASS sau vá; targeted invalid-only,
+không login/DB ghi).
+
+Residual giữ PARTIAL: FK tồn tại thật từng selector, vòng
+cây sâu hơn tự-làm-cha, required/độ dài từng field và ghi
+live đảo ngược từng entity vẫn do tier1/backend/DB +
+web-checker/parent; worker không tự promote X-22/X-23,
+ma trận giữ 423/461, nhóm 3/4 chờ user ký.
+
 ## X-22 — Validation nghiệp vụ từng form
 
 | Hạng mục | Đếm thật tại base |
