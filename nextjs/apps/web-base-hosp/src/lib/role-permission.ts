@@ -1,4 +1,5 @@
 import { identityText } from './identity-text';
+import { isConsistentPagedCounts } from './pagination';
 
 /**
  * dot-2414 (review16, P0): cây quyền vai trò — logic thuần cho trang
@@ -298,16 +299,8 @@ export function roleRowsFromData(data: unknown): {
       LastModifyTime: identityText(row.LastModifyTime),
     };
   });
-  const isCount = (v: unknown): v is number =>
-    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
-  if (
-    !isCount(obj.records) ||
-    !isCount(obj.total) ||
-    !isCount(obj.page) ||
-    obj.page < 1 ||
-    obj.records < rows.length ||
-    (obj.records === 0) !== (obj.total === 0)
-  )
+  // dot-2554 (review85 X-36): bất biến producer chung dot-2533.
+  if (!isConsistentPagedCounts(rows.length, obj.total, obj.page, obj.records))
     throw new Error('Dữ liệu danh sách vai trò không hợp lệ');
-  return { rows, total: obj.records, totalPages: obj.total };
+  return { rows, total: obj.records as number, totalPages: obj.total as number };
 }

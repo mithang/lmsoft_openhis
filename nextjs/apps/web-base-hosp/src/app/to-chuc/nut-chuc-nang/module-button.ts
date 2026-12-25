@@ -20,6 +20,7 @@
  * (authType=modulebutton -> ItemType 2) và allowlist BFF đã có sẵn,
  * không sửa backend. Ghi chỉ khi người dùng bấm trên form.
  */
+import { isConsistentPagedCounts } from '@/lib/pagination';
 
 export interface ModuleOption {
   id: string;
@@ -180,12 +181,8 @@ export function buttonRowsFromPaged(data: unknown, moduleId: string): ButtonRow[
   const mid = moduleId.trim();
   if (!mid) throw new Error(CHOOSE_RECORD);
   if (!isRecord(data) || !Array.isArray(data.rows)) throw new Error(MALFORMED);
-  const records = data.records;
-  if (
-    typeof records !== 'number' ||
-    !Number.isSafeInteger(records) ||
-    records < data.rows.length
-  ) {
+  // dot-2554 (review85 X-36): bất biến producer chung dot-2533.
+  if (!isConsistentPagedCounts(data.rows.length, data.total, data.page, data.records)) {
     throw new Error(MALFORMED);
   }
   const out: ButtonRow[] = [];

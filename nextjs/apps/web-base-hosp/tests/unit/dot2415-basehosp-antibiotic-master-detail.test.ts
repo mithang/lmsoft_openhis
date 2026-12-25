@@ -111,12 +111,12 @@ describe('dot-2415 antibiotic master-detail: spec goc', () => {
 
 describe('dot-2415 antibiotic parser fail-closed', () => {
   it('cap 1/cap 2 hop le, rong that giu nguyen', () => {
-    expect(antibioticRowsFromData({ rows: [row1], total: 1, records: 1 }, '1')).toEqual([
+    expect(antibioticRowsFromData({ rows: [row1], total: 1, page: 1, records: 1 }, '1')).toEqual([
       { ...row1, parentId: '' },
     ]);
-    expect(antibioticRowsFromData({ rows: [row2] }, '2', 'g1')).toEqual([row2]);
-    expect(antibioticRowsFromData({ rows: [] }, '1')).toEqual([]);
-    expect(antibioticRowsFromData({ rows: [] }, '2', 'g1')).toEqual([]);
+    expect(antibioticRowsFromData({ rows: [row2], total: 1, page: 1, records: 1 }, '2', 'g1')).toEqual([row2]);
+    expect(antibioticRowsFromData({ rows: [], total: 0, page: 1, records: 0 }, '1')).toEqual([]);
+    expect(antibioticRowsFromData({ rows: [], total: 0, page: 1, records: 0 }, '2', 'g1')).toEqual([]);
   });
 
   it('dong lech cap/cha, qxjb ngoai 0-2, trung Id, thieu ten -> nem loi', () => {

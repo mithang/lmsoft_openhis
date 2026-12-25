@@ -78,7 +78,7 @@ describe('dot2393 parse fail-closed (GetVer/MaxLsh/CatalogueData)', () => {
   it('CatalogueData paged: rows object + records nguyen >= rows, rac nem', () => {
     expect(parseCataloguePage({ rows: [{ MED_LIST_CODG: 'A' }], records: 1, total: 1, page: 1 }))
       .toEqual({ rows: [{ MED_LIST_CODG: 'A' }], records: 1 });
-    expect(parseCataloguePage({ rows: [], records: 0 })).toEqual({ rows: [], records: 0 });
+    expect(parseCataloguePage({ rows: [], total: 0, page: 1, records: 0 })).toEqual({ rows: [], records: 0 });
     for (const bad of [
       null, [], { rows: null, records: 0 }, { rows: [null], records: 1 },
       { rows: [], records: -1 }, { rows: [{ a: 1 }], records: 0 },

@@ -21,6 +21,7 @@
  * Id/typeName -> ném lỗi, không trả danh sách rỗng/thiếu giả (người
  * dùng sửa/xóa trên dữ liệu thiếu là ghi thật). [] thật giữ nguyên.
  */
+import { isConsistentPagedCounts } from './pagination';
 
 export type AntibioticLevel = '1' | '2';
 
@@ -75,8 +76,15 @@ export function antibioticRowsFromData(
 ): AntibioticTypeRow[] {
   if (level === '2' && !parentId.trim()) throw new Error('Vui lòng chọn nhóm lớn trước');
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(INVALID);
-  const rows = (data as Record<string, unknown>).rows;
+  const obj = data as Record<string, unknown>;
+  const rows = obj.rows;
   if (!Array.isArray(rows)) throw new Error(INVALID);
+  // dot-2554 (review85 X-36): BFF 'paged' mảng trần chuẩn hóa
+  // total=records=rows.length,page=1; counts lệch producer (danh
+  // sách bị cắt/thiếu total-page) fail-closed thay vì hiện thiếu lặng.
+  if (!isConsistentPagedCounts(rows.length, obj.total, obj.page, obj.records)) {
+    throw new Error(INVALID);
+  }
   const parsed = rows.map((r) => parseRow(r, level, parentId.trim()));
   if (new Set(parsed.map((r) => r.Id)).size !== parsed.length) throw new Error(INVALID);
   return parsed;
