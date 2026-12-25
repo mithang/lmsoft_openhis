@@ -66,23 +66,31 @@ function Grid({
   emptyText,
   onRowClick,
   caption,
+  gridId,
+  selectedIndex,
+  controlsId,
 }: {
   columns: CombinationColumn[];
   rows: Row[];
   loading: boolean;
   error: string;
   emptyText: string;
-  onRowClick?: (row: Row) => void;
+  onRowClick?: (row: Row, index: number, label: string) => void;
   caption: string;
+  // dot-2705 (review129 X-21): id đích cho aria-controls của ô/nút
+  // tìm kiếm — giữ cả nhánh lỗi để IDREF không treo.
+  gridId: string;
+  selectedIndex?: number | null;
+  controlsId?: string;
 }) {
   if (error)
     return (
-      <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+      <p id={gridId} role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
         {error}
       </p>
     );
   return (
-    <div className="overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label={`Bảng ${caption} (cuộn ngang)`}>
+    <div id={gridId} className="overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label={`Bảng ${caption} (cuộn ngang)`}>
       <table className="min-w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-slate-50 text-slate-600">
@@ -98,11 +106,26 @@ function Grid({
           {rows.map((row, i) => (
             <tr
               key={i}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={
+              onClick={
                 onRowClick
-                  ? 'cursor-pointer border-t border-slate-100 hover:bg-teal-50'
-                  : 'border-t border-slate-100'
+                  ? () => {
+                      const first = columns[0];
+                      const label = first
+                        ? first.name === 'zfxz'
+                          ? combinationZfxzLabel(row[first.name])
+                          : (formatViDecimalCell(row[first.name], first.name) ??
+                            formatCellValue(row[first.name], first.name))
+                        : '';
+                      onRowClick(row, i, label);
+                    }
+                  : undefined
+              }
+              className={
+                selectedIndex === i
+                  ? 'border-t border-slate-100 bg-teal-50'
+                  : onRowClick
+                    ? 'cursor-pointer border-t border-slate-100 hover:bg-teal-50'
+                    : 'border-t border-slate-100'
               }
             >
               {columns.map((c, ci) => {
@@ -118,8 +141,10 @@ function Grid({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onRowClick(row);
+                          onRowClick(row, i, cellText);
                         }}
+                        aria-pressed={selectedIndex === i}
+                        aria-controls={controlsId}
                         aria-label={`Chọn dòng ${cellText} để tra cứu BHYT tương ứng`}
                         className="inline-flex min-h-[24px] items-center font-medium text-teal-800 underline"
                       >
@@ -172,10 +197,29 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
   const [ybError, setYbError] = useState('');
   const sysSeq = useRef(0);
   const ybSeq = useRef(0);
+  // dot-2705 (X-21): dòng hệ thống đã chọn (pressed + announcer tới
+  // panel BHYT luôn hiện — không aria-expanded giả disclosure) và
+  // trả focus phân trang khi disabled-lúc-tải làm focus rơi BODY.
+  const [selectedSysIndex, setSelectedSysIndex] = useState<number | null>(null);
+  const [selectedSysLabel, setSelectedSysLabel] = useState('');
+  const focusReturnRef = useRef<{ id: string; fallbackId: string } | null>(null);
+
+  useEffect(() => {
+    if (sysLoading || !focusReturnRef.current) return;
+    const { id, fallbackId } = focusReturnRef.current;
+    focusReturnRef.current = null;
+    if (document.activeElement === document.body) {
+      const target = document.getElementById(id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(fallbackId) as HTMLButtonElement | null;
+      (target && !target.disabled ? target : fallback && !fallback.disabled ? fallback : null)?.focus();
+    }
+  }, [sysLoading]);
 
   const loadSystem = useCallback(
     async (page: number, kw: string, tp: string) => {
       const seq = ++sysSeq.current;
+      setSelectedSysIndex(null);
+      setSelectedSysLabel('');
       setSysLoading(true);
       setSysError('');
       setSysTotal(null); // dot-2644: không giữ tổng của lọc/trang trước
@@ -288,9 +332,29 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
 
   return (
     <div className="space-y-6">
-      <section aria-label={tab.systemTitle} className="space-y-3">
-        <h2 className="text-lg font-semibold text-slate-900">{tab.systemTitle}</h2>
-        <div className="flex flex-wrap items-end gap-3">
+      <section aria-labelledby={`combination-system-heading-${tab.id}`} className="space-y-3">
+        <h2 id={`combination-system-heading-${tab.id}`} className="text-lg font-semibold text-slate-900">{tab.systemTitle}</h2>
+        {/* dot-2705 (X-21): form search landmark + announcer chọn dòng. */}
+        <p className="sr-only" role="status">
+          {selectedSysLabel
+            ? ybLoading
+              ? `Đã chọn dòng ${selectedSysLabel}. Đang tra cứu BHYT tương ứng bên dưới.`
+              : ybError
+                ? `Đã chọn dòng ${selectedSysLabel}. Không tải được dữ liệu BHYT tương ứng.`
+                : ybSearched
+                  ? `Đã chọn dòng ${selectedSysLabel}, kết quả BHYT tương ứng hiện bên dưới.`
+                  : ''
+            : ''}
+        </p>
+        <form
+          role="search"
+          aria-label={`Tìm kiếm ${tab.systemTitle}`}
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            searchSystem(keyword, type);
+          }}
+        >
           <fieldset className="flex flex-wrap items-center gap-3">
             <legend className="sr-only">
               {tab.id === 'danh-muc'
@@ -301,6 +365,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
               <label key={o.value} className="flex min-h-[40px] items-center gap-1.5 text-sm">
                 <input
                   type="radio"
+                  aria-controls={`combination-system-grid-${tab.id}`}
                   className="h-6 w-6 shrink-0"
                   name={`combination-type-${tab.id}`}
                   value={o.value}
@@ -320,20 +385,21 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
             </label>
             <input
               id={`combination-keyword-${tab.id}`}
+              aria-controls={`combination-system-grid-${tab.id}`}
               className={inputCls}
               value={keyword}
               placeholder={tab.keywordHint}
               onChange={(e) => setKeyword(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') searchSystem(keyword, type);
-              }}
             />
           </div>
-          <button type="button" className={btnCls} onClick={() => searchSystem(keyword, type)}>
+          <button type="submit" aria-controls={`combination-system-grid-${tab.id}`} className={btnCls}>
             Tìm kiếm
           </button>
-        </div>
+        </form>
         <Grid
+          gridId={`combination-system-grid-${tab.id}`}
+          selectedIndex={selectedSysIndex}
+          controlsId={tab.ybAction ? `combination-yb-panel-${tab.id}` : undefined}
           columns={tab.systemColumns}
           rows={sysRows}
           loading={sysLoading}
@@ -342,7 +408,9 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
           caption={tab.systemTitle}
           onRowClick={
             tab.ybAction
-              ? (row) => {
+              ? (row, index, label) => {
+                  setSelectedSysIndex(index);
+                  setSelectedSysLabel(label);
                   const kw = combinationYbKeywordFromRow(tab, row);
                   setGjybdm(kw);
                   setPzwh('');
@@ -358,17 +426,33 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
           </span>
           <button
             type="button"
+            id={`combination-prev-${tab.id}`}
+            aria-controls={`combination-system-grid-${tab.id}`}
             className={btnGhostCls}
             disabled={sysLoading || sysPage <= 1}
-            onClick={() => void loadSystem(sysPage - 1, keyword, type)}
+            onClick={() => {
+              focusReturnRef.current = {
+                id: `combination-prev-${tab.id}`,
+                fallbackId: `combination-next-${tab.id}`,
+              };
+              void loadSystem(sysPage - 1, keyword, type);
+            }}
           >
             Trang trước
           </button>
           <button
             type="button"
+            id={`combination-next-${tab.id}`}
+            aria-controls={`combination-system-grid-${tab.id}`}
             className={btnGhostCls}
             disabled={sysLoading || sysPage >= totalPages}
-            onClick={() => void loadSystem(sysPage + 1, keyword, type)}
+            onClick={() => {
+              focusReturnRef.current = {
+                id: `combination-next-${tab.id}`,
+                fallbackId: `combination-prev-${tab.id}`,
+              };
+              void loadSystem(sysPage + 1, keyword, type);
+            }}
           >
             Trang sau
           </button>
@@ -377,9 +461,25 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
       </section>
 
       {tab.ybAction && tab.ybColumns && (
-        <section aria-label={tab.ybTitle} className="space-y-3">
-          <h2 className="text-lg font-semibold text-slate-900">{tab.ybTitle}</h2>
-          <div className="flex flex-wrap items-end gap-3">
+        <section
+          id={`combination-yb-panel-${tab.id}`}
+          aria-labelledby={`combination-yb-heading-${tab.id}`}
+          className="space-y-3"
+        >
+          <h2 id={`combination-yb-heading-${tab.id}`} className="text-lg font-semibold text-slate-900">{tab.ybTitle}</h2>
+          <form
+            role="search"
+            aria-label={`Tìm kiếm ${tab.ybTitle}`}
+            className="flex flex-wrap items-end gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              // dot-2705: tìm BHYT thủ công không còn là kết quả
+              // của dòng đã chọn — bỏ pressed/announcer cũ.
+              setSelectedSysIndex(null);
+              setSelectedSysLabel('');
+              void loadYb({ gjybdm, pzwh, ypmc, dataSource });
+            }}
+          >
             <div>
               <label
                 htmlFor={`combination-datasource-${tab.id}`}
@@ -389,6 +489,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
               </label>
               <select
                 id={`combination-datasource-${tab.id}`}
+                aria-controls={`combination-yb-grid-${tab.id}`}
                 className={inputCls}
                 value={dataSource}
                 onChange={(e) => setDataSource(e.target.value)}
@@ -404,14 +505,11 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                 </label>
                 <input
                   id={`combination-gjybdm-${tab.id}`}
+                  aria-controls={`combination-yb-grid-${tab.id}`}
                   className={inputCls}
                   value={gjybdm}
                   placeholder={tab.gjybdmHint}
                   onChange={(e) => setGjybdm(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter')
-                      void loadYb({ gjybdm, pzwh, ypmc, dataSource });
-                  }}
                 />
               </div>
             )}
@@ -422,14 +520,11 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                 </label>
                 <input
                   id={`combination-pzwh-${tab.id}`}
+                  aria-controls={`combination-yb-grid-${tab.id}`}
                   className={inputCls}
                   value={pzwh}
                   placeholder={tab.pzwhLabel}
                   onChange={(e) => setPzwh(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter')
-                      void loadYb({ gjybdm, pzwh, ypmc, dataSource });
-                  }}
                 />
               </div>
             )}
@@ -440,26 +535,24 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
                 </label>
                 <input
                   id={`combination-ypmc-${tab.id}`}
+                  aria-controls={`combination-yb-grid-${tab.id}`}
                   className={inputCls}
                   value={ypmc}
                   placeholder={tab.ypmcLabel}
                   onChange={(e) => setYpmc(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter')
-                      void loadYb({ gjybdm, pzwh, ypmc, dataSource });
-                  }}
                 />
               </div>
             )}
             <button
-              type="button"
+              type="submit"
+              aria-controls={`combination-yb-grid-${tab.id}`}
               className={btnCls}
-              onClick={() => void loadYb({ gjybdm, pzwh, ypmc, dataSource })}
             >
               Tìm kiếm
             </button>
-          </div>
+          </form>
           <Grid
+            gridId={`combination-yb-grid-${tab.id}`}
             columns={tab.ybColumns}
             rows={ybRows}
             loading={ybLoading}
