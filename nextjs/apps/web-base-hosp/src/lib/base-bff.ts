@@ -179,6 +179,7 @@ import { validateProductTypeAuditWrite } from './product-type-audit-submit';
 import { validateProductCrkfsAuditWrite } from './product-crkfs-audit-submit';
 import { validateCatalogSubmitStrict } from './catalog-submit-strict';
 import { validateCoreSubmitStrict } from './core-submit-strict';
+import { validateRelationDeleteExportStrict } from './relation-delete-export-strict';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -589,6 +590,48 @@ async function dispatch(
           req,
           resolution,
           NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2633 review112 slice1 (X-22/X-23): strict allowlist
+    // 8 action DeleteForm/DeptWard/Staff relation/Export (lib
+    // relation-delete-export-strict) chạy TRƯỚC validator tầng
+    // một từng họ phía dưới, cắt audit/identity/top-level/
+    // entity lạ + alias lệch fail-closed; union khi merge: 1
+    // import sau import core dot-2630 + khối if này ngay sau
+    // khối core-submit-strict.
+    if (
+      action === 'SysMedicineUsage_DeleteForm' ||
+      action === 'SysMedicalOrderFrequency_DeleteForm' ||
+      action === 'RehabChargeItemComparison_DeleteForm' ||
+      action === 'Department_UpdateDeptWard' ||
+      action === 'Staff_UpdateStaffConsult' ||
+      action === 'Staff_UpdateStaffDuty' ||
+      action === 'Staff_UpdateStaffWard' ||
+      action === 'Staff_OutpatientExport'
+    ) {
+      const invalid = validateRelationDeleteExportStrict(action, payload);
+      if (invalid) {
+        // Export cols body thiếu/rỗng + cookie ExportExcelCols
+        // có giá trị là đã tiêu thụ cookie như StaffController
+        // gốc (RemoveCookie chạy cả khi xuất lỗi): strict 400
+        // trước tier1 vẫn phải xóa cookie đúng một lần.
+        const colsMissing =
+          action === 'Staff_OutpatientExport' &&
+          !Object.entries(payload).some(
+            ([k, v]) =>
+              k.toLowerCase() === 'cols' &&
+              v !== null &&
+              !(typeof v === 'string' && v.trim() === ''),
+          ) &&
+          (req.headers.get('cookie') ?? '').includes('ExportExcelCols=');
+        return clearStaffExportCookie(
+          applySessionCookie(
+            req,
+            resolution,
+            NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+          ),
+          colsMissing,
         );
       }
     }
