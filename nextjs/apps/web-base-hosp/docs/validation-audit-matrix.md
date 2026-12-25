@@ -161,3 +161,56 @@ chưa verify live ghi đảo ngược họ này (web-checker/parent, slice
 không login/ghi DB); các họ generic còn lại (DeleteForm/Auth/
 Consult/User khóa-mở/Department_UpdateYbUpload) chưa phủ trong slice
 này.
+
+## dot-2568 review90 slice2 — họ Consult ghi (X-22/X-23)
+
+Họ PARTIAL tiếp theo sau ReportManagement dot-2566 (tránh
+Combination đọc-đã-phủ dot-2492, Project đã có project-submit):
+Consult A045/A046. Tại base `d15015e77`, 2 action ghi allowlist
+của họ này (`Consult_CreateExpertConsult`,
+`Consult_CreateNormalConsult`) không được nêu tên trong dispatch
+`base-bff.ts` và không có validator — đi đường generic chỉ qua
+sanitize. Đối chiếu gốc: ExpertForm.cshtml tick tree chuyên gia
+thuộc khoa, submit expert=csv gh + ksCode=keyValue khoa đã chọn;
+NormalForm.cshtml ksCode ẩn required + zssl required number,
+submit {ksCode, zssl}. Backend HOSP.API `BaseController.Sys2.cs`
+CreateExpert chỉ chặn expert rỗng (PList bỏ phần tử rỗng) và gh
+không thấy nhân viên — ksCode vắng/rỗng/khoa không tồn tại không
+kiểm, Insert xt_zs ksCode null/khoa ma mồ côi; gh trùng continue
+lặng theo zsCode, gh lạ giữa csv throw sau khi đã Insert các gh
+trước (ghi dở). CreateNormal zssl=PInt??0 chỉ chặn ngoài 0..200
+nên thiếu/rỗng/0 = Success giả 0 phòng khám; ksCode thiếu rơi
+"Không tìm thấy khoa" chung chung. P/PList đọc khóa không phân
+biệt hoa/thường, ExtraToken lấy khóa đầu nên alias lệch giá trị
+mơ hồ theo thứ tự khóa. UI Next `consult.ts` chặn phía client
+(validateZssl 1..200, buildExpertPayload) nhưng gọi thẳng
+`/api/base` bỏ qua được.
+
+Audit/identity: SysConsultEntity (xt_zs) audit CreatorCode/
+CreateTime/LastModifierCode/LastModifyTime + OrganizeId/zt/
+zsCode/zsmc/ys/xh/py/px do API dựng từ staff/dept + Org(r) +
+entity.Create() đóng; nhưng payload phẳng client khai kèm
+entity{...}/zt/zsCode/xh/orgId/orgName/ksmc/scopeOrganizeId/
+page/rows trước đây lọt nguyên qua BFF tới API. Vá:
+`src/lib/consult-submit.ts` (`validateConsultWrite`) ép ksCode
+chuỗi mã không trắng, expert csv/mảng từng gh hợp lệ không phần
+tử rỗng + dedupe giữ thứ tự, zssl nguyên 1..200, khóa alias
+khác hoa/thường phải khớp nhau rồi gộp canonical, allowlist
+đúng param gốc từng action và cắt phần còn lại (scopeOrganizeId
+bị cắt nên ghi luôn theo tổ chức phiên); nối dispatch trong
+`base-bff.ts` (thật cần — không nối validator không caller, đúng
+khóa dot-2547/2566; union khi merge: import + 1 khối if sau khối
+ReportManagement). Khóa bằng
+`tests/unit/dot2568-basehosp-review90-consult-validation-audit.test.ts`
+(FAIL trên base: chưa có module validator/dispatch/docs; PASS
+sau vá).
+
+Residual giữ PARTIAL: ksCode khoa có tồn tại hay không và gh có
+thuộc khoa/chức vụ chuyên gia hay không vẫn do backend kiểm
+(CreateExpert không kiểm khoa tồn tại/chuyên gia thuộc khoa như
+gốc — sửa backend ngoài scope slice, BFF không tự tra DB); gh lạ
+giữa danh sách vẫn ghi dở phía API (validator chỉ chặn dạng
+rỗng/sai kiểu từ BFF); chưa verify live ghi đảo ngược họ này
+(web-checker/parent, slice không login/ghi DB); các họ generic
+còn lại (DeleteForm/Auth/User khóa-mở/Department_UpdateYbUpload)
+chưa phủ trong slice này.

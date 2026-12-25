@@ -160,6 +160,7 @@ import {
   validateSysMedicineSubmit,
 } from './common-library-submit';
 import { validateReportManagementWrite } from './report-management-submit';
+import { validateConsultWrite } from './consult-submit';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -1948,6 +1949,27 @@ async function dispatch(
       action === 'ReportManagement_ReportDelMain'
     ) {
       const invalid = validateReportManagementWrite(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2568 (review90 slice2 X-22/X-23): 2 action ghi Consult
+    // chưa validator, đi generic — API CreateExpert không kiểm
+    // ksCode/khoa tồn tại (Insert xt_zs ksCode null/khoa ma mồ
+    // côi, gh lạ giữa csv ghi dở), CreateNormal zssl thiếu/0 =
+    // Success giả 0 phòng, payload phẳng kèm audit/identity/
+    // entity-only client khai lọt tới API. Ép required form gốc
+    // + allowlist param fail-closed (lib consult-submit; nối
+    // dispatch là thật cần, không nối thì validator không caller).
+    if (
+      action === 'Consult_CreateExpertConsult' ||
+      action === 'Consult_CreateNormalConsult'
+    ) {
+      const invalid = validateConsultWrite(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
