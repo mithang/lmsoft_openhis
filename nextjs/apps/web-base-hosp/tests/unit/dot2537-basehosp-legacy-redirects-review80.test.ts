@@ -212,14 +212,20 @@ describe('dot-2537 bảng redirect MVC gốc → Next (X-01)', () => {
     }
   });
 
-  it('middleware: 307 Location tương đối (giữ host), query gốc bị bỏ, POST đi đường cũ', () => {
+  it('middleware: 307 Location tuyệt đối từ Host (giữ host), query gốc bị bỏ, POST đi đường cũ', () => {
     const res = middleware(
-      new NextRequest('http://127.0.0.1:3533/Sys/Duty/Index?keyValue=abc'),
+      new NextRequest('http://127.0.0.1:3533/Sys/Duty/Index?keyValue=abc', {
+        headers: { host: '127.0.0.1:3533' },
+      }),
     );
     expect(res.status).toBe(307);
-    // Tương đối: browser giải theo host hiện tại 127.0.0.1, không vỡ
-    // cookie SSO host-bound (N-01); query keyValue không mang sang.
-    expect(res.headers.get('location')).toBe('/to-chuc/chuc-vu');
+    // dot-2543: tuyệt đối từ Host đã validate — Location tương đối
+    // làm Next standalone 500 (ERR_INVALID_URL), còn tuyệt đối giữ
+    // đúng 127.0.0.1 nên cookie SSO host-bound không vỡ (N-01);
+    // query keyValue không mang sang.
+    expect(res.headers.get('location')).toBe(
+      'http://127.0.0.1:3533/to-chuc/chuc-vu',
+    );
     expect(res.headers.get('cache-control')).toContain('no-store');
 
     const post = middleware(

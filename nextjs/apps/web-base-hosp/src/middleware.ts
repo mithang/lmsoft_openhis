@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
-import { resolveLegacyRedirect } from '@/lib/legacy-route-redirects';
+import {
+  buildLegacyRedirectLocation,
+  resolveLegacyRedirect,
+} from '@/lib/legacy-route-redirects';
 import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
 
 /**
@@ -44,8 +47,12 @@ import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
  * return-sso-home). Vẫn KHÔNG refresh Set-Cookie ở middleware (refresh
  * mù gia hạn cookie chết/giả, dot-2390).
  *
- * dot-2537 (X-01): URL MVC gốc đã chứng minh -> 307 tương đối sang
- * dot-2537 (X-01): URL MVC gốc -> 307 sang route Next trước session, chỉ GET/HEAD, fail-closed.
+ * dot-2537 (X-01): URL MVC gốc đã chứng minh -> 307 sang route Next
+ * trước session, chỉ GET/HEAD, fail-closed. dot-2543 (fix defect
+ * live r81): Location phải TUYỆT ĐỐI dựng từ Host header đã validate
+ * (Location tương đối làm Next standalone new URL(location) không
+ * base -> ERR_INVALID_URL -> 500); Host hỏng/thiếu -> không
+ * redirect, rơi về luồng session/404 cũ.
  * dot-2538 (X-10): CSRF Origin/Referer fail-closed cho method ghi
  * tới /api/*, kiểm trước exempt/session; GET không đổi.
  */
@@ -53,10 +60,20 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const legacyDestination = resolveLegacyRedirect(pathname, req.method);
   if (legacyDestination) {
-    return new NextResponse(null, {
-      status: 307,
-      headers: { Location: legacyDestination, 'Cache-Control': 'no-store' },
-    });
+    // dot-2543: Location tuyệt đối từ Host đã validate (không tin
+    // x-forwarded-host); null = Host hỏng/thiếu -> fail-closed,
+    // không redirect, đi tiếp luồng session/404 cũ bên dưới.
+    const location = buildLegacyRedirectLocation(
+      legacyDestination,
+      req.headers,
+      req.nextUrl.protocol,
+    );
+    if (location) {
+      return new NextResponse(null, {
+        status: 307,
+        headers: { Location: location, 'Cache-Control': 'no-store' },
+      });
+    }
   }
   if (pathname.startsWith('/api/') && isMutatingMethod(req.method)) {
     if (!checkSameOrigin(req.headers).ok) {
