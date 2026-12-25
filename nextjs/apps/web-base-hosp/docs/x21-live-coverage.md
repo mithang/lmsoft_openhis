@@ -125,6 +125,24 @@ dưới vẫn 0/136 đã ghi nhận theo route, X-21 giữ PARTIAL tới
 khi web-checker phủ 136/136 + Shell aside (parent) +
 screen-reader.
 
+## Cập nhật dot-2664 (review122 slice2, tĩnh — không tính lượt live)
+
+Họ đóng panel trả focus còn sót sau dot-2661 đã sửa tĩnh:
+ConsultClient/ReportClient nút Đóng + lưu thành công trả
+focus về nút dòng đã mở (ref id nút mở, nút Tải lại trong
+panel không ghi đè; Report lưu chỉ trả focus khi focus đang
+trong panel, không cướp focus thao tác dòng khác), nút dòng
+Consult thêm aria-label định danh khoa; ModuleButtonClient
+panel form (Tạo mới/Sửa) + ủy quyền cơ sở thêm
+`aria-expanded`/`aria-controls` có điều kiện + announcer
+sr-only thường trực, Hủy/Đóng/lưu trả focus về nút mở
+(fallback Tạo mới nếu dòng biến mất). Residual: BaseCrudClient
+4 panel phụ (emp/qx/dosage/auth) đóng mất focus — vòng riêng
+(component dùng chung). Đây là sửa tĩnh, **không** phải lượt
+kiểm live: registry dưới vẫn 0/136 đã ghi nhận theo route,
+X-21 giữ PARTIAL tới khi web-checker phủ 136/136 + Shell
+aside (parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |

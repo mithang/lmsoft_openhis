@@ -86,6 +86,16 @@ export function ReportClient() {
   }
   const treeReqRef = useRef(0);
   const panelReqRef = useRef(0);
+  // dot-2664 (review122 X-21): đóng panel trả focus về nút dòng
+  // đã mở (APG disclosure, tiền lệ Orgs dot-2655) thay vì rơi
+  // về BODY khi nút Đóng/Lưu unmount cùng panel.
+  const panelOpenerRef = useRef<string | null>(null);
+  function returnFocusToOpener() {
+    const openerId = panelOpenerRef.current;
+    if (openerId) {
+      requestAnimationFrame(() => document.getElementById(openerId)?.focus());
+    }
+  }
 
   const loadTree = useCallback(async (kw: string, type: string) => {
     const req = ++treeReqRef.current;
@@ -112,7 +122,8 @@ export function ReportClient() {
     void loadTree(keyword, reportType);
   }, [keyword, loadTree, reportType]);
 
-  const openPanel = useCallback(async (next: Panel) => {
+  const openPanel = useCallback(async (next: Panel, openerId?: string) => {
+    if (openerId) panelOpenerRef.current = openerId;
     const req = ++panelReqRef.current;
     setPanel(next);
     setParent(null);
@@ -148,6 +159,11 @@ export function ReportClient() {
     }
   }, []);
 
+  function closePanel() {
+    void openPanel({ kind: 'none' });
+    returnFocusToOpener();
+  }
+
   const panelReady =
     hospitals !== null &&
     hospitals.length > 0 &&
@@ -162,7 +178,14 @@ export function ReportClient() {
       try {
         const message = await fn();
         setNotice(doneNotice ?? message);
+        // dot-2664: lưu từ trong panel thì nút Lưu unmount —
+        // trả focus về nút mở; thao tác dòng khác (Bật/Xóa…)
+        // không cướp focus.
+        const focusInPanel = document
+          .getElementById('report-panel')
+          ?.contains(document.activeElement);
         setPanel({ kind: 'none' });
+        if (focusInPanel) returnFocusToOpener();
         reload();
       } catch (e) {
         setActionError(errText(e));
@@ -321,7 +344,7 @@ export function ReportClient() {
         <p className="text-sm text-slate-600">Không có báo cáo nào khớp điều kiện lọc.</p>
       ) : rows !== null ? (
         <ul className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
-          {rows.map((row) => (
+          {rows.map((row, rowIdx) => (
             <li
               key={row.id}
               className="flex flex-wrap items-center gap-2 px-3 py-2"
@@ -341,12 +364,13 @@ export function ReportClient() {
               {row.kind === 'root' ? (
                 <button
                   type="button"
+                  id={`report-main-btn-${rowIdx}`}
                   className={btnGhostCls}
                   disabled={saving}
                   aria-label={`Thêm báo cáo chính dưới ${row.reportName || row.reportCode || row.id}`}
                   aria-expanded={panel.kind === 'main' && panel.row.id === row.id}
                   aria-controls={panel.kind !== 'none' && panel.row.id === row.id ? 'report-panel' : undefined}
-                  onClick={() => void openPanel({ kind: 'main', row })}
+                  onClick={() => void openPanel({ kind: 'main', row }, `report-main-btn-${rowIdx}`)}
                 >
                   Thêm báo cáo chính
                 </button>
@@ -355,12 +379,13 @@ export function ReportClient() {
                 <>
                   <button
                     type="button"
+                    id={`report-detail-add-btn-${rowIdx}`}
                     className={btnGhostCls}
                     disabled={saving}
                     aria-label={`Thêm chi tiết cho báo cáo ${row.reportName || row.reportCode || row.id}`}
                     aria-expanded={panel.kind === 'detail-add' && panel.row.id === row.id}
                     aria-controls={panel.kind !== 'none' && panel.row.id === row.id ? 'report-panel' : undefined}
-                    onClick={() => void openPanel({ kind: 'detail-add', row })}
+                    onClick={() => void openPanel({ kind: 'detail-add', row }, `report-detail-add-btn-${rowIdx}`)}
                   >
                     Thêm chi tiết
                   </button>
@@ -410,12 +435,13 @@ export function ReportClient() {
                   )}
                   <button
                     type="button"
+                    id={`report-detail-update-btn-${rowIdx}`}
                     className={btnGhostCls}
                     disabled={saving}
                     aria-label={`Sửa báo cáo ${row.reportName || row.reportCode || row.id}`}
                     aria-expanded={panel.kind === 'detail-update' && panel.row.id === row.id}
                     aria-controls={panel.kind !== 'none' && panel.row.id === row.id ? 'report-panel' : undefined}
-                    onClick={() => void openPanel({ kind: 'detail-update', row })}
+                    onClick={() => void openPanel({ kind: 'detail-update', row }, `report-detail-update-btn-${rowIdx}`)}
                   >
                     Sửa
                   </button>
@@ -653,7 +679,7 @@ export function ReportClient() {
               type="button"
               className={btnGhostCls}
               disabled={saving}
-              onClick={() => void openPanel({ kind: 'none' })}
+              onClick={closePanel}
             >
               Đóng
             </button>

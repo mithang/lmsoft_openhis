@@ -430,6 +430,22 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (parent), đóng panel Consult/Report trả focus về nút mở,
   live 136 lượt desktop/mobile + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2664 (review122 slice2, panel-close focus
+  return ngoài Shell/BaseCrud): residual dot-2661 — đóng
+  panel Consult/Report focus rơi về BODY; audit cùng họ thấy
+  ModuleButton form/ủy quyền cũng mất focus khi Hủy/Đóng/lưu
+  và nút mở thiếu expanded/controls/announcer, nút dòng
+  Consult lặp không aria-label khoa. Nay ghi id nút mở vào
+  ref (Tải lại trong panel không ghi đè), đóng/hủy/lưu trả
+  focus về nút mở sau render (Report chỉ khi focus đang trong
+  panel; ModuleButton fallback Tạo mới), controls chỉ khi
+  panel hiện, announcer sr-only thường trực ModuleButton.
+  Khóa
+  `tests/unit/dot2664-basehosp-review122-x21-panel-close-focus-lock.test.ts`
+  (FAIL-on-base 4/4). Residual còn: BaseCrudClient 4 panel
+  phụ emp/qx/dosage/auth đóng mất focus (vòng riêng), Shell
+  aside region (parent), live 136 lượt + screen-reader thật
+  thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).
