@@ -230,11 +230,30 @@ export function WardBedClient() {
       </div>
 
       {/* Tab: sơ đồ giường / chờ xếp giường */}
-      <div className="mt-6 flex gap-2" role="tablist" aria-label="Sơ đồ giường">
+      <div className="mt-6 flex gap-2" role="tablist" aria-label="Sơ đồ giường" onKeyDown={(e) => {
+          if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+          const tabs = Array.from(
+            e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+          );
+          const idx = tabs.indexOf(document.activeElement as HTMLButtonElement);
+          if (idx < 0 || tabs.length === 0) return;
+          e.preventDefault();
+          const next =
+            e.key === 'Home'
+              ? 0
+              : e.key === 'End'
+                ? tabs.length - 1
+                : (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+          tabs[next]?.focus();
+          tabs[next]?.click();
+        }}>
         <button
           type="button"
           role="tab"
+          id="ward-bed-tab-giuong"
+          aria-controls="ward-bed-panel"
           aria-selected={tab === 'giuong'}
+          tabIndex={tab === 'giuong' ? 0 : -1}
           data-testid="tab-giuong"
           onClick={() => setTab('giuong')}
           className={`rounded-md px-3 py-2 text-sm font-medium ${
@@ -246,7 +265,10 @@ export function WardBedClient() {
         <button
           type="button"
           role="tab"
+          id="ward-bed-tab-cho-xep"
+          aria-controls="ward-bed-panel"
           aria-selected={tab === 'cho-xep'}
+          tabIndex={tab === 'cho-xep' ? 0 : -1}
           data-testid="tab-cho-xep"
           onClick={() => setTab('cho-xep')}
           className={`rounded-md px-3 py-2 text-sm font-medium ${
@@ -258,7 +280,7 @@ export function WardBedClient() {
       </div>
 
       {tab === 'giuong' ? (
-        <div className="mt-4">
+        <div id="ward-bed-panel" role="tabpanel" aria-labelledby="ward-bed-tab-giuong" className="mt-4">
           <h2 className="text-lg font-semibold text-slate-900">Giường đang có bệnh nhân — {selectedAreaName}</h2>
           <p className="mt-1 text-sm text-slate-600">
             Chỉ hiện giường đang có bệnh nhân (đếm từ Sett.API API gốc). Các trạng thái
@@ -379,7 +401,7 @@ export function WardBedClient() {
           </div>
         </div>
       ) : (
-        <div className="mt-4">
+        <div id="ward-bed-panel" role="tabpanel" aria-labelledby="ward-bed-tab-cho-xep" className="mt-4">
           <h2 className="text-lg font-semibold text-slate-900">Chờ xếp giường</h2>
           <p data-testid="waiting-empty" className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
             Chưa có dữ liệu — không có điểm cuối yêu cầu giường. Danh sách chờ xếp giường sẽ hiện ở đây

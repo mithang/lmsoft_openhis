@@ -385,13 +385,32 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
       : commonLibraryTabConfigs[active];
   return (
     <div className="mt-4 min-w-0 max-w-full">
-      <div role="tablist" aria-label="Thư viện dùng chung" className="flex flex-wrap gap-1 border-b border-slate-200">
+      <div role="tablist" aria-label="Thư viện dùng chung" className="flex flex-wrap gap-1 border-b border-slate-200" onKeyDown={(e) => {
+          if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+          const tabs = Array.from(
+            e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+          );
+          const idx = tabs.indexOf(document.activeElement as HTMLButtonElement);
+          if (idx < 0 || tabs.length === 0) return;
+          e.preventDefault();
+          const next =
+            e.key === 'Home'
+              ? 0
+              : e.key === 'End'
+                ? tabs.length - 1
+                : (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+          tabs[next]?.focus();
+          tabs[next]?.click();
+        }}>
         {TAB_ORDER.map((t) => (
           <button
             key={t.key}
             type="button"
             role="tab"
+            id={`common-library-tab-${t.key}`}
+            aria-controls="common-library-panel"
             aria-selected={active === t.key}
+            tabIndex={active === t.key ? 0 : -1}
             onClick={() => setActive(t.key)}
             className={
               active === t.key
@@ -403,7 +422,9 @@ export function CommonLibraryTabs({ medicineConfig }: { medicineConfig: BaseCrud
           </button>
         ))}
       </div>
-      <BaseCrudClient key={active} config={config} />
+      <div id="common-library-panel" role="tabpanel" aria-labelledby={`common-library-tab-${active}`}>
+        <BaseCrudClient key={active} config={config} />
+      </div>
     </div>
   );
 }

@@ -195,9 +195,9 @@ export function ItemsDataByType() {
         Chọn một loại trong cây để xem và quản trị các mục thuộc loại đó, như trang gốc.
       </p>
       {loading ? (
-        <p className="mt-3 text-sm text-slate-600">Đang tải cây loại từ điển…</p>
+        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải cây loại từ điển…</p>
       ) : error ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           <p>{error}</p>
           <button
             type="button"
@@ -223,6 +223,22 @@ export function ItemsDataByType() {
           <div
             role="tree"
             aria-label="Cây loại từ điển"
+            onKeyDown={(e) => {
+              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+              const items = Array.from(
+                e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="treeitem"]'),
+              );
+              const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+              if (idx < 0 || items.length === 0) return;
+              e.preventDefault();
+              const next =
+                e.key === 'Home'
+                  ? 0
+                  : e.key === 'End'
+                    ? items.length - 1
+                    : Math.min(items.length - 1, Math.max(0, idx + (e.key === 'ArrowDown' ? 1 : -1)));
+              items[next]?.focus();
+            }}
             className="mt-2 max-h-72 overflow-y-auto rounded-md border border-slate-200 p-1"
           >
             {visible.length === 0 ? (
@@ -233,6 +249,7 @@ export function ItemsDataByType() {
                   key={node.id}
                   type="button"
                   role="treeitem"
+                  aria-level={depth + 1}
                   aria-selected={node.id === selectedId}
                   onClick={() => setSelectedId(node.id)}
                   style={{ paddingLeft: `${12 + depth * 20}px` }}

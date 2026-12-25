@@ -322,7 +322,7 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
         )}
       </div>
       {moduleError && (
-        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
           {moduleError}{' '}
           <button type="button" className="underline" onClick={() => void loadModules()}>
             Thử lại
@@ -336,15 +336,15 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
           </p>
         )}
         {error && (
-          <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
             {error}
           </p>
         )}
       </div>
 
-      {buttons.kind === 'loading' && <p className="text-sm text-slate-600">Đang tải nút chức năng…</p>}
+      {buttons.kind === 'loading' && <p role="status" className="text-sm text-slate-600">Đang tải nút chức năng…</p>}
       {buttons.kind === 'error' && (
-        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
           {buttons.message}
         </p>
       )}
@@ -380,13 +380,13 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
                   <td className="whitespace-nowrap px-3 py-2">
                     {isRoot ? (
                       <span className="flex gap-2">
-                        <button type="button" className="text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openEdit(row)}>
+                        <button type="button" aria-label={`Sửa nút ${row.name} (${row.code})`} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => void openEdit(row)}>
                           Sửa
                         </button>
-                        <button type="button" className="text-red-700 underline disabled:opacity-50" disabled={busy} onClick={() => void removeButton(row)}>
+                        <button type="button" aria-label={`Xóa nút ${row.name} (${row.code})`} className="inline-flex min-h-[36px] items-center text-red-700 underline disabled:opacity-50" disabled={busy} onClick={() => void removeButton(row)}>
                           Xóa
                         </button>
-                        <button type="button" className="text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => openAuth(row)}>
+                        <button type="button" aria-label={`Ủy quyền cơ sở cho nút ${row.name} (${row.code})`} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => openAuth(row)}>
                           Ủy quyền cơ sở
                         </button>
                       </span>
@@ -418,6 +418,7 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
             <label className="text-sm text-slate-700">
               Tên *
               <input
+                required
                 className={inputClass}
                 value={form.values.name}
                 placeholder="Vui lòng nhập tên"
@@ -427,6 +428,7 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
             <label className="text-sm text-slate-700">
               Mã *
               <input
+                required
                 className={inputClass}
                 value={form.values.code}
                 placeholder="Vui lòng nhập mã"
@@ -453,6 +455,7 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input
                 type="checkbox"
+                className="h-6 w-6 shrink-0"
                 checked={form.values.zt}
                 onChange={(e) => setForm({ ...form, values: { ...form.values, zt: e.target.checked } })}
               />
@@ -484,9 +487,9 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
           <h2 className="text-base font-semibold text-slate-900">
             Ủy quyền cơ sở — {authButton.name} ({authButton.code})
           </h2>
-          {orgs.kind === 'loading' && <p className="mt-2 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>}
+          {orgs.kind === 'loading' && <p role="status" className="mt-2 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>}
           {orgs.kind === 'error' && (
-            <p className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
               {orgs.message}{' '}
               <button type="button" className="underline" onClick={() => void loadOrgs(authButton.id)}>
                 Thử lại
@@ -503,11 +506,14 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
                   Chưa có cơ sở cấp trên hiệu lực nào để ủy quyền; nút lưu bị khóa để không xóa ủy quyền hiện có một cách mù.
                 </p>
               ) : (
-                <div className="mt-2 max-h-96 space-y-1 overflow-y-auto">
+                <fieldset className="mt-2">
+                  <legend className="sr-only">Cơ sở được ủy quyền</legend>
+                  <div tabIndex={0} role="region" aria-label="Danh sách cơ sở được ủy quyền (cuộn dọc)" className="max-h-96 space-y-1 overflow-y-auto">
                   {orgs.options.map((o) => (
-                    <label key={o.id} className="flex items-center gap-2 text-sm text-slate-700">
+                    <label key={o.id} className="flex min-h-[36px] items-center gap-2 text-sm text-slate-700">
                       <input
                         type="checkbox"
+                        className="h-6 w-6 shrink-0"
                         checked={selectedOrgs.includes(o.id)}
                         disabled={busy}
                         onChange={(e) =>
@@ -522,7 +528,8 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
                       {o.code ? <span className="text-slate-600">({o.code})</span> : null}
                     </label>
                   ))}
-                </div>
+                  </div>
+                </fieldset>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
                 <button

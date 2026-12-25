@@ -1,4 +1,4 @@
-# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 + dot-2552 review85 X-21)
+# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 + dot-2552 review85 + dot-2569 review90 X-21)
 
 Audit tĩnh toàn portal tại V2.2 `970361f86` (68 page, 126 file tsx trong
 `src/`), chuẩn đối chiếu WCAG 2.2 AA cho HIS/EMR SaaS: focus nhìn thấy
@@ -104,6 +104,26 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
 - Khung `overflow-y-auto` danh sách checkbox/nút (ConsultClient
   chuyên gia, DeptWard/UserRelations/StaffRelations/PermissionTree…)
   tới được qua phần tử focusable bên trong, chưa gắn region riêng.
+- Cập nhật dot-2569 (review90, residual aria/focus/status ngoài
+  Shell): khung ModuleButton inconclusive live r87 (chưa chọn menu)
+  chứng minh tĩnh region/caption/th scope + sửa nút dòng
+  Sửa/Xóa/Ủy quyền có aria-label theo tên/mã, 4 lỗi `role="alert"`,
+  2 tải `role="status"`, Tên/Mã `required`, checkbox cơ sở
+  fieldset/legend + region cuộn dọc + nhãn 36px/checkbox 24px;
+  3 tablist (CommonLibrary/Combination/WardBed) đủ
+  id/aria-controls/tabpanel/roving tabIndex/Arrow-Home-End;
+  RoleUsersPanel ul chỉ-chữ thành region cuộn dọc focusable;
+  UserSelectorDialog focus trap Tab + trả focus khi đóng +
+  checkbox 24px; ItemsDataByType treeitem `aria-level` + phím
+  ArrowUp/Down/Home/End. Contrast quét lại: 0 text-*-300/400,
+  slate-500 4,76:1 trên trắng (4,55:1 trên slate-50) đạt AA chữ
+  thường. Khóa `tests/unit/dot2569-basehosp-review90-a11y-aria-lock.test.ts`
+  (FAIL-on-base 9/10, 1 guard khung sẵn có PASS). Residual còn:
+  32 lỗi bg-red-50 + 41 "Đang tải" toàn portal chưa role ở các họ
+  khác (đếm tĩnh dot-2569, ngoài phạm vi slice này), checkbox 16px
+  ở DeptWard/UserRelations/UserSelectorTree/StaffRelations/
+  ApplicationOrganizeAuth/PermissionTree/RoleClient, Shell.tsx
+  (parent), live/screen-reader toàn trang — X-21 giữ PARTIAL.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

@@ -172,11 +172,11 @@ export function RoleUsersPanel({
       ) : null}
 
       {!blockReason && state.kind === 'loading' ? (
-        <p className="mt-3 text-sm text-slate-600">Đang tải cây người dùng…</p>
+        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải cây người dùng…</p>
       ) : null}
 
       {!blockReason && state.kind === 'error' ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
           <p className="text-sm text-red-700">Không tải được cây người dùng: {state.message}</p>
           <button
             type="button"
@@ -201,7 +201,7 @@ export function RoleUsersPanel({
               Đang gán {assigned.length}/{state.options.length} người dùng
             </p>
             {assigned.length > 0 ? (
-              <ul className="mt-1 max-h-64 space-y-1 overflow-y-auto text-sm text-slate-800">
+              <ul tabIndex={0} role="region" aria-label="Danh sách người dùng đang gán vai trò (cuộn dọc)" className="mt-1 max-h-64 space-y-1 overflow-y-auto text-sm text-slate-800">
                 {assigned.map((o) => (
                   <li key={o.key}>
                     {o.name}

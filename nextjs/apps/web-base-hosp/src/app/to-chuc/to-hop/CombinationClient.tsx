@@ -443,13 +443,32 @@ export function CombinationClient() {
         Đối chiếu mã thuốc, vật tư và hạng mục với danh mục BHYT quốc gia. Dữ liệu thật qua
         API gốc, chỉ đọc.
       </p>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Loại đối mã">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Loại đối mã" onKeyDown={(e) => {
+          if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+          const tabs = Array.from(
+            e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+          );
+          const idx = tabs.indexOf(document.activeElement as HTMLButtonElement);
+          if (idx < 0 || tabs.length === 0) return;
+          e.preventDefault();
+          const next =
+            e.key === 'Home'
+              ? 0
+              : e.key === 'End'
+                ? tabs.length - 1
+                : (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+          tabs[next]?.focus();
+          tabs[next]?.click();
+        }}>
         {COMBINATION_TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             role="tab"
+            id={`combination-tab-${t.id}`}
+            aria-controls="combination-panel"
             aria-selected={t.id === active.id}
+            tabIndex={t.id === active.id ? 0 : -1}
             className={
               t.id === active.id
                 ? btnCls
@@ -461,7 +480,9 @@ export function CombinationClient() {
           </button>
         ))}
       </div>
-      <CombinationTabPanel key={active.id} tab={active} />
+      <div id="combination-panel" role="tabpanel" aria-labelledby={`combination-tab-${active.id}`}>
+        <CombinationTabPanel key={active.id} tab={active} />
+      </div>
     </div>
   );
 }
