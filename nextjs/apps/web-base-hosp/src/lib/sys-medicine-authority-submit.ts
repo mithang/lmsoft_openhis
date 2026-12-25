@@ -214,8 +214,25 @@ export function validateSysMedicineAuthoritySubmit(
 export function validateSysMedicineAuthorityRelationUpdateAuthority(
   payload: Record<string, unknown>,
 ): string | null {
+  // dot-2593 review98 (A289 flow thật): allowlist gốc
+  // UpdateAuthority(gh, organizeId, keyword, AuthorityList) —
+  // keyword/organizeId/audit cắt, field lạ chặn thay vì API
+  // bỏ qua lặng lẽ, cap gh/id 200 + tối đa 5000 quyền, chuẩn
+  // hoá {gh, AuthorityList} duy nhất. Vắng AuthorityList vẫn
+  // chặn; rỗng tường minh = xóa hết chủ đích như gốc.
+  for (const key of Object.keys(payload)) {
+    const lower = key.toLowerCase();
+    if (
+      lower !== 'gh' &&
+      lower !== 'authoritylist' &&
+      lower !== 'keyword' &&
+      !RELATION_SUBMIT_AUDIT_FIELDS.has(lower)
+    ) {
+      return 'Tham số quan hệ ủy quyền thuốc không hợp lệ';
+    }
+  }
   const gh = nonBlankField(payload, 'gh');
-  if (!gh.present || gh.value === null) {
+  if (!gh.present || gh.value === null || gh.value.length > 200) {
     return 'Vui lòng chọn nhân viên';
   }
 
@@ -232,7 +249,11 @@ export function validateSysMedicineAuthorityRelationUpdateAuthority(
     const ids: string[] = [];
     for (const raw of value.split(',')) {
       const id = raw.trim();
-      if (id && !ids.includes(id)) ids.push(id);
+      if (!id || ids.includes(id)) continue;
+      if (id.length > 200 || ids.length >= 5000) {
+        return 'Danh sách quyền ủy quyền không hợp lệ';
+      }
+      ids.push(id);
     }
     const normalized = ids.join(',');
     if (csv !== null && csv !== normalized) {
@@ -242,6 +263,9 @@ export function validateSysMedicineAuthorityRelationUpdateAuthority(
     payload[k] = normalized;
   }
 
+  for (const key of Object.keys(payload)) delete payload[key];
+  payload.gh = gh.value;
+  payload.AuthorityList = csv ?? '';
   return null;
 }
 

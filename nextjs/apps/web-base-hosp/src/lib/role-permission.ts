@@ -320,9 +320,15 @@ export function roleRowsFromData(data: unknown): {
 export function validateRoleAuthorizeTreeRead(
   payload: Record<string, unknown>,
 ): string | null {
+  // dot-2593 review98: gốc chỉ nhận roleId — param lạ
+  // (keyword/OrganizeId client khai) cắt thay vì chuyển
+  // upstream, roleId cap 200 như khóa sửa vai trò.
   let roleId = '';
   for (const key of Object.keys(payload)) {
-    if (key.toLowerCase() !== 'roleid') continue;
+    if (key.toLowerCase() !== 'roleid') {
+      delete payload[key];
+      continue;
+    }
     const value = payload[key];
     if (value === undefined) {
       delete payload[key];
@@ -330,6 +336,7 @@ export function validateRoleAuthorizeTreeRead(
     }
     if (typeof value !== 'string') return 'Vai trò không hợp lệ';
     const text = value.trim();
+    if (text.length > 200) return 'Vai trò không hợp lệ';
     if (text !== '') {
       if (roleId !== '' && roleId !== text) return 'Vai trò không hợp lệ';
       roleId = text;
