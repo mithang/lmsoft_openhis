@@ -76,6 +76,7 @@
  * Bảng sys_kmglzb/sys_kmglmx vắng demo DB (vendor DDL) giữ
  * PARTIAL, BFF không bịa dữ liệu.
  */
+import { isBadKeyText } from './alias-guard';
 
 function matchingKeys(
   payload: Record<string, unknown>,
@@ -128,6 +129,20 @@ function isDecimalText(text: string): boolean {
   if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(text)) return false;
   const digits = text.replace(/^[+-]/, '').replace(/[.,]/, '').replace(/^0+/, '');
   return digits.length <= 29 && Number.isFinite(Number(text.replace(',', '.')));
+}
+
+/** dot-2700 review128: dạng canonical decimal giữ nguyên chữ
+ *  số (bỏ +/0 đầu/0 cuối lẻ, -0->0, phẩy->chấm) để so alias
+ *  entity/phẳng chính xác, không qua double (dot-2688). */
+function canonicalDecimalText(text: string): string {
+  const normalized = text.replace(',', '.');
+  const sign = normalized.startsWith('-') ? '-' : '';
+  const unsigned = normalized.replace(/^[+-]/, '');
+  const [intRaw, fracRaw = ''] = unsigned.split('.');
+  const intPart = intRaw.replace(/^0+(?=\d)/, '') || '0';
+  const fracPart = fracRaw.replace(/0+$/, '');
+  if (intPart === '0' && fracPart === '') return '0';
+  return sign + intPart + (fracPart ? `.${fracPart}` : '');
 }
 
 const ML_MAX_CODE_LENGTH = 200;
@@ -220,7 +235,11 @@ export function validateProjectMlSubmit(
   if (kmmc.length > ML_MAX_NAME_LENGTH) return 'Tên mục/dự án không hợp lệ';
   const kmdm = flatText(payload, 'kmdm');
   if (kmdm === 'invalid' || !kmdm) return 'Vui lòng nhập Mã mục';
-  if (kmdm.length > ML_MAX_CODE_LENGTH) return 'Mã mục không hợp lệ';
+  // dot-2700 review128: own-code/FK cha mã rác không selector
+  // nào tham chiếu nổi (tiền lệ own-code dot-2675).
+  if (kmdm.length > ML_MAX_CODE_LENGTH || isBadKeyText(kmdm)) {
+    return 'Mã mục không hợp lệ';
+  }
 
   // Khóa sửa UI gửi keyValue + entity.id = kmdm (idField 'id');
   // tạo mới không gửi khóa nào. Khai khóa khi tạo / lệch kmdm là
@@ -233,7 +252,10 @@ export function validateProjectMlSubmit(
   }
 
   const sjkmdm = flatText(payload, 'sjkmdm');
-  if (sjkmdm === 'invalid' || (sjkmdm && sjkmdm.length > ML_MAX_CODE_LENGTH)) {
+  if (
+    sjkmdm === 'invalid' ||
+    (sjkmdm && (sjkmdm.length > ML_MAX_CODE_LENGTH || isBadKeyText(sjkmdm)))
+  ) {
     return 'Mã mục cấp trên không hợp lệ';
   }
   if (sjkmdm && sjkmdm.toLowerCase() === kmdm.toLowerCase()) {
@@ -309,7 +331,7 @@ export function validateProjectMlSubmit(
         (field.int
           ? isIntText(value) && Number(value) === Number(flat)
           : isDecimalText(value) &&
-            Number(value.replace(',', '.')) === Number(flat));
+            canonicalDecimalText(value) === canonicalDecimalText(flat));
       if (!same) return 'Bản ghi dự án/gói mẫu không hợp lệ';
     }
   }
@@ -331,7 +353,13 @@ export function validateProjectMxSubmit(
   payload: Record<string, unknown>,
 ): string | null {
   const kmdm = flatText(payload, 'kmdm');
-  if (kmdm === 'invalid' || !kmdm || kmdm.length > ML_MAX_CODE_LENGTH) {
+  if (
+    kmdm === 'invalid' ||
+    !kmdm ||
+    kmdm.length > ML_MAX_CODE_LENGTH ||
+    // dot-2700 review128: kmdm FK mã rác như MlSubmit.
+    isBadKeyText(kmdm)
+  ) {
     return 'Vui lòng chọn một dự án/gói mẫu';
   }
   const xmdm = flatText(payload, 'xmdm');
@@ -360,7 +388,13 @@ export function validateProjectDeleteMl(
   payload: Record<string, unknown>,
 ): string | null {
   const kmdm = flatText(payload, 'kmdm');
-  if (kmdm === 'invalid' || !kmdm || kmdm.length > ML_MAX_CODE_LENGTH) {
+  if (
+    kmdm === 'invalid' ||
+    !kmdm ||
+    kmdm.length > ML_MAX_CODE_LENGTH ||
+    // dot-2700 review128: kmdm FK mã rác như MlSubmit.
+    isBadKeyText(kmdm)
+  ) {
     return 'Vui lòng chọn một dự án/gói mẫu';
   }
   // dot-2598: upstream đúng {kmdm} deleteMl gốc, cắt audit/

@@ -75,6 +75,8 @@
  * phần tử về đúng {First,Second} gốc. Hàm sửa payload đã sanitize,
  * trả lỗi tiếng Việt hoặc null.
  */
+import { isBadKeyText } from './alias-guard';
+
 export function validateRoleUserSubmit(
   payload: Record<string, unknown>,
   sessionOrganizeId: string,
@@ -84,6 +86,11 @@ export function validateRoleUserSubmit(
     const value = payload[key];
     if (typeof value !== 'string' || value.trim() === '') {
       return 'Vui lòng chọn vai trò';
+    }
+    // dot-2700 review128: roleId mã rác là FK không thể
+    // tồn tại (relation-project-strict chỉ cắt field).
+    if (isBadKeyText(value.trim())) {
+      return 'Bản ghi vai trò không hợp lệ';
     }
     if (roleId !== null && roleId !== value.trim()) {
       return 'Bản ghi vai trò không hợp lệ';
@@ -130,6 +137,11 @@ export function validateRoleUserSubmit(
         }
       }
       if (first === null || second === null) {
+        return 'Danh sách người dùng không hợp lệ';
+      }
+      // dot-2700 review128: First mã rác (phẩy/whitespace nội
+      // bộ/zero-width) là FK người dùng không thể tồn tại.
+      if (isBadKeyText(first)) {
         return 'Danh sách người dùng không hợp lệ';
       }
       if (second !== sessionOrganizeId) {
