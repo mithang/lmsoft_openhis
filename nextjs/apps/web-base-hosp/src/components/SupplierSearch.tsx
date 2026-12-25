@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { identityText } from '@/lib/identity-text';
-import { clampedPagedPage } from '@/lib/pagination'; // dot-2654 X-36
+import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2654/2694 X-36
 
 /** 1 nhà cung cấp thuốc — đúng 4 field HOSP.API `MedicineSupplier/Query` trả. */
 export interface SupplierRow {
@@ -91,6 +91,7 @@ export function SupplierSearch() {
     const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
+    setPage(p); // dot-2694 X-36: nhãn loading nói đúng trang đang xin
     try {
       let wanted = p;
       for (;;) {
@@ -191,6 +192,18 @@ export function SupplierSearch() {
       </form>
 
       <div data-testid="supplier-search-board">
+        {/* dot-2694 X-36: nhãn đếm aria-live bền vững 3 trạng thái
+            (loading/lỗi/rỗng-thật), không unmount theo section rows>0. */}
+        <p className="mb-2 text-sm text-slate-600" data-testid="supplier-search-count" aria-live="polite">
+          {pagedCountStateLabel({
+            loading: loading || !searched,
+            error: error ?? '',
+            total: searched && !error ? total : null,
+            unit: 'nhà cung cấp',
+            page,
+            totalPages: searched && !error ? totalPages : null,
+          })}
+        </p>
         {loading && <p role="status" data-testid="supplier-search-loading">Đang tải dữ liệu…</p>}
         {!loading && error && (
           <p data-testid="supplier-search-error" role="alert" className="text-sm text-red-700">
@@ -244,10 +257,7 @@ export function SupplierSearch() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
-              <p className="text-sm text-slate-600" data-testid="supplier-search-count" aria-live="polite">
-                Tổng {total} nhà cung cấp — trang {page}/{totalPages}
-              </p>
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 px-4 py-3">
               <nav aria-label="Phân trang nhà cung cấp thuốc" className="flex items-center gap-2">
                 <AppButton type="button" disabled={loading || page <= 1} onClick={() => gotoPage(page - 1)}>
                   Trang trước

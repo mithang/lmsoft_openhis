@@ -8,7 +8,7 @@ import {
   type SysDictionaryItem,
   type SysDictionaryPage,
 } from '@/lib/sys-dictionary-page';
-import { clampedPagedPage } from '@/lib/pagination';
+import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2694 X-36
 
 const PAGE_SIZE = 15;
 
@@ -87,7 +87,6 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
     void load(applied, selectedType, page);
   }, [applied, selectedType, page, load]);
 
-  const total = res?.total ?? 0;
   const totalPages = res?.totalPages ?? 1;
 
   return (
@@ -145,6 +144,26 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
         {res ? ` · toàn bộ từ điển ${res.typeCount} loại / ${res.itemCount} mục` : ''}
       </p>
 
+      {/* dot-2694 X-36: nhãn đếm aria-live bền vững 3 trạng thái,
+          không bị branch loading/lỗi che (aria-live unmount);
+          hậu tố từ khóa chỉ khi đã tải thành công. */}
+      <p className="mt-3 text-sm text-slate-700" data-testid="tu-dien-total" aria-live="polite">
+        {pagedCountStateLabel({
+          loading,
+          error: error ?? '',
+          total: res?.total ?? null,
+          unit:
+            selectedType === null
+              ? applied && res && !loading && !error
+                ? `loại khớp “${applied}”`
+                : 'loại'
+              : 'mục',
+          page,
+          totalPages: res ? totalPages : null,
+          separator: ' · ',
+        })}
+      </p>
+
       {loading ? (
         <p role="status" className="mt-4 text-sm text-slate-600" data-testid="tu-dien-loading">
           Đang tải từ điển…
@@ -155,11 +174,6 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
         </p>
       ) : (
         <>
-          <p className="mt-3 text-sm text-slate-700" data-testid="tu-dien-total" aria-live="polite">
-            {selectedType === null
-              ? `Tổng ${total} loại${applied ? ` khớp “${applied}”` : ''} · trang ${page}/${totalPages}`
-              : `Tổng ${total} mục · trang ${page}/${totalPages}`}
-          </p>
           <div className="mt-2 overflow-x-auto rounded-md ring-1 ring-slate-200" tabIndex={0} role="region" aria-label="Bảng danh sách mục từ điển (cuộn ngang)">
             <table className="min-w-full bg-white text-left text-sm" data-testid="tu-dien-table">
               <caption className="sr-only">Danh sách mục từ điển</caption>

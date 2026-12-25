@@ -58,7 +58,10 @@ describe('dot-2654 review119 X-36 nhãn đếm/trang còn lại', () => {
     expect(clampedPagedPage(1, 1)).toBe(1);
     for (const rel of SEARCHES) {
       const src = read(rel);
-      expect(src).toContain("import { clampedPagedPage } from '@/lib/pagination';");
+      // dot-2694: import thêm pagedCountStateLabel (nhãn 3 trạng thái).
+      expect(src).toContain(
+        "import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination';",
+      );
       // Kẹp theo totalPages server đã validate, tải lại trong vòng
       // lặp với trang giảm nghiêm ngặt (không đệ quy, không kẹt).
       expect(src).toContain('const clamped = clampedPagedPage(wanted, pageState.totalPages);');
