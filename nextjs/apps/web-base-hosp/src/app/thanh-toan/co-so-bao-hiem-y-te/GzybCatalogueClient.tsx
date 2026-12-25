@@ -9,7 +9,7 @@ import {
   parseGzybMaxLsh,
   parseGzybVer,
 } from './gzyb-catalogue';
-import { pagedCountLabel } from '@/lib/pagination'; // dot-2644 X-36
+import { clampedPagedPage, pagedCountLabel } from '@/lib/pagination'; // dot-2644/2648 X-36
 
 /**
  * Cơ sở dữ liệu BHYT (GzybBaseInfo, dot-2393 A071-A074) — đọc thật
@@ -85,17 +85,28 @@ export function GzybCatalogueClient() {
   const seqRef = useRef(0);
 
   async function loadGrid(code: string, key: string, p: number, seq: number) {
-    const data = await bffGet('GzybBaseInfo_CatalogueData', {
-      tbname: code,
-      key,
-      page: String(p),
-      rows: String(PAGE_SIZE),
-    });
-    if (seq !== seqRef.current) return;
-    const parsed = parseCataloguePage(data);
-    setRows(parsed.rows);
-    setRecords(parsed.records);
-    setPage(p);
+    // dot-2648 (X-36): trang vượt cuối (dữ liệu thu hẹp) kẹp về
+    // trang cuối thật + tải lại, không hiện "trang 2/1" rỗng giả.
+    let wanted = p;
+    for (;;) {
+      const data = await bffGet('GzybBaseInfo_CatalogueData', {
+        tbname: code,
+        key,
+        page: String(wanted),
+        rows: String(PAGE_SIZE),
+      });
+      if (seq !== seqRef.current) return;
+      const parsed = parseCataloguePage(data);
+      const clamped = clampedPagedPage(wanted, Math.ceil(parsed.records / PAGE_SIZE));
+      if (clamped < wanted) {
+        wanted = clamped;
+        continue;
+      }
+      setRows(parsed.rows);
+      setRecords(parsed.records);
+      setPage(wanted);
+      return;
+    }
   }
 
   function failCatalogue(message: string) {
@@ -163,6 +174,7 @@ export function GzybCatalogueClient() {
     setLoading(true);
     setError('');
     setCatalogueError(false);
+    setRecords(null); // dot-2648: không giữ tổng của lọc trước khi đang tải
     try {
       await loadGrid(tbname, mlmc.trim(), 1, seq);
     } catch (e) {
@@ -180,6 +192,7 @@ export function GzybCatalogueClient() {
     const seq = ++seqRef.current;
     setLoading(true);
     setError('');
+    setRecords(null); // dot-2648: không giữ tổng của trang trước khi đang tải
     try {
       await loadGrid(tbname, mlmc.trim(), p, seq);
     } catch (e) {

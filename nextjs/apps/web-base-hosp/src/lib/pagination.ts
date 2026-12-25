@@ -81,6 +81,23 @@ export function pagedCountLabel(
 }
 
 /**
+ * dot-2648 (review117 X-36): kẹp trang yêu cầu về trang cuối thật
+ * cho lưới client riêng (Role/Gzyb/Combination/OrganizeLookup) —
+ * tải lại trang hiện tại sau xóa/thu hẹp mà trang vượt cuối trước
+ * đây hiện nhãn không thể có "trang 2/1" + lưới rỗng giả (cùng
+ * defect BaseCrud clampedGridPage dot-2645, mẫu CatalogClient
+ * safePage). totalPages 0 (records=0, EmptyPaged gốc) kẹp về 1
+ * để rỗng thật giữ "Tổng 0 — trang 1/1"; page hỏng về 1. Caller
+ * tải lại trang đã kẹp khi nó nhỏ hơn trang đã xin (giảm nghiêm
+ * ngặt nên vòng lặp kết thúc).
+ */
+export function clampedPagedPage(page: number, totalPages: number): number {
+  const safePage = isCount(page) && page >= 1 ? page : 1;
+  const safeTotal = isCount(totalPages) && totalPages >= 1 ? totalPages : 1;
+  return Math.min(safePage, safeTotal);
+}
+
+/**
  * Chuẩn hóa page/rows trong payload BFF mirror Page() gốc: chỉ
  * đụng key đang có kiểu chuỗi/số (thiếu key giữ nguyên để backend
  * tự mặc định; kiểu khác như mảng dữ liệu ghi không bị ép). Hỏng/

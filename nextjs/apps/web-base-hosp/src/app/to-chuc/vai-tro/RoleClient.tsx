@@ -12,7 +12,7 @@ import {
   type RoleRow,
 } from '@/lib/role-permission';
 import { formatViDateDisplay } from '@/lib/culture';
-import { pagedCountLabel } from '@/lib/pagination'; // dot-2644 X-36
+import { clampedPagedPage, pagedCountLabel } from '@/lib/pagination'; // dot-2644/2648 X-36
 import { PermissionTree } from './PermissionTree';
 import { RoleUsersPanel } from './RoleUsersPanel';
 
@@ -129,22 +129,34 @@ export function RoleClient() {
     setLoading(true);
     setTotal(null); // dot-2644: không giữ tổng của lọc/trang trước
     try {
-      const qs = new URLSearchParams({
-        action: 'Role_GetGridJson',
-        page: String(nextPage),
-        rows: String(PAGE_SIZE),
-      });
-      if (kw.trim()) qs.set('keyword', kw.trim());
-      const data = await bffJson(
-        await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } }),
-      );
-      if (seq !== loadSeq.current) return;
-      const parsed = roleRowsFromData(data);
-      setRows(parsed.rows);
-      setTotal(parsed.total);
-      setTotalPages(Math.max(1, parsed.totalPages));
-      setPage(nextPage);
-      setError('');
+      // dot-2648 (X-36): xóa dòng cuối trang cuối rồi load(page)
+      // trang vượt cuối -> kẹp về trang cuối thật + tải lại, không
+      // hiện "trang 2/1" + lưới rỗng giả.
+      let wanted = nextPage;
+      for (;;) {
+        const qs = new URLSearchParams({
+          action: 'Role_GetGridJson',
+          page: String(wanted),
+          rows: String(PAGE_SIZE),
+        });
+        if (kw.trim()) qs.set('keyword', kw.trim());
+        const data = await bffJson(
+          await fetch(`/api/base?${qs.toString()}`, { headers: { accept: 'application/json' } }),
+        );
+        if (seq !== loadSeq.current) return;
+        const parsed = roleRowsFromData(data);
+        const clamped = clampedPagedPage(wanted, parsed.totalPages);
+        if (clamped < wanted) {
+          wanted = clamped;
+          continue;
+        }
+        setRows(parsed.rows);
+        setTotal(parsed.total);
+        setTotalPages(Math.max(1, parsed.totalPages));
+        setPage(wanted);
+        setError('');
+        break;
+      }
     } catch (e) {
       if (seq !== loadSeq.current) return;
       setRows([]);
