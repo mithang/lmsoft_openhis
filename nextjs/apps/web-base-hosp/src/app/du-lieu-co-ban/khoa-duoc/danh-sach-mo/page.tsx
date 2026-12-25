@@ -27,6 +27,8 @@ export const dynamic = 'force-dynamic';
  * zt đúng OpenMadicineForm gốc, cột (hideInForm) cuối lưới sau
  * audit đúng OpenMedicineIndex gốc; formFields/tableFields mỗi
  * phía chỉ thấy một px nên payload/cột không trùng.
+ * dot-2615 review106 slice1 (X-02): px form placeholder rỗng
+ * nguyên văn OpenMadicineForm gốc, thay trùng nhãn mặc định.
  */
 export default async function Page() {
   const operator = await requireOperator();
@@ -38,7 +40,7 @@ export default async function Page() {
           ← Khoa dược
         </Link>
       </p>
-      <BaseCrudClient config={{ title: "Danh sách khoa dược mở", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Hạn chế thuốc theo khoa dược: khoa dược chỉ nhập kho/phát thuốc thuộc nhóm thu phí lớn được mở (ví dụ khoa Đông y chỉ mở nhóm thuốc Đông y). Dữ liệu thật qua API gốc — tạo mới/sửa đúng thao tác gốc, không xóa.", listAction: 'PharmacyDepartment_GetOpenMedicineGridJson', idField: 'Id', fields: [{ name: 'yfbmmc', label: 'Tên khoa dược', hideInForm: true }, { name: 'yfbmCode', label: 'Mã khoa dược', type: 'select', required: true, hideInTable: true, optionsAction: 'PharmacyWindow_PharmacyDepartmentList', optionsValueField: 'yfbmCode', optionsLabelField: 'yfbmmc' }, { name: 'dlmc', label: 'Tên nhóm lớn', hideInForm: true }, { name: 'dlCode', label: 'Mã nhóm thu phí lớn', type: 'select', required: true, hideInTable: true, optionsAction: 'ChargeCategory_GetTreeSelectJson' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'PharmacyDepartment_GetOpenMedicineFormJson', submitAction: 'PharmacyDepartment_OpenMedicineSubmitForm' }} />
+      <BaseCrudClient config={{ title: "Danh sách khoa dược mở", keywordPlaceholder: 'Tên/Mã/Mã đầu chữ', description: "Hạn chế thuốc theo khoa dược: khoa dược chỉ nhập kho/phát thuốc thuộc nhóm thu phí lớn được mở (ví dụ khoa Đông y chỉ mở nhóm thuốc Đông y). Dữ liệu thật qua API gốc — tạo mới/sửa đúng thao tác gốc, không xóa.", listAction: 'PharmacyDepartment_GetOpenMedicineGridJson', idField: 'Id', fields: [{ name: 'yfbmmc', label: 'Tên khoa dược', hideInForm: true }, { name: 'yfbmCode', label: 'Mã khoa dược', type: 'select', required: true, hideInTable: true, optionsAction: 'PharmacyWindow_PharmacyDepartmentList', optionsValueField: 'yfbmCode', optionsLabelField: 'yfbmmc' }, { name: 'dlmc', label: 'Tên nhóm lớn', hideInForm: true }, { name: 'dlCode', label: 'Mã nhóm thu phí lớn', type: 'select', required: true, hideInTable: true, optionsAction: 'ChargeCategory_GetTreeSelectJson' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true, placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }, { name: 'px', label: 'Thứ tự', hideInForm: true }], formAction: 'PharmacyDepartment_GetOpenMedicineFormJson', submitAction: 'PharmacyDepartment_OpenMedicineSubmitForm' }} />
     </Shell>
   );
 }

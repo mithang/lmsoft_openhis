@@ -824,3 +824,31 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   py tự sinh theo tên (toShouPin gốc) chờ quyết định đã trình,
   không tự bịa. Counts inventory test-deploy-matrix parent
   chốt khi merge.
+
+## X-02 họ PharmacyWindow/PharmacyDepartment/SysMedicineAuthorityRelation (review106, dot-2615)
+
+| View gốc | Gốc (field/label/placeholder/required) | Next | Kết luận |
+|---|---|---|---|
+| `Views/PharmacyWindow/Index.cshtml` | Keyword "Tên/Mã", cột Tên/Mã/Thứ tự/Hiệu lực/audit | keyword + cột đúng gốc, khóa dot-2615 | PASS field |
+| `Views/PharmacyWindow/Form.cshtml` | Tổ chức*, Tên*/Mã* placeholder đều "Vui lòng nhập tên", Thứ tự placeholder "", Trạng thái/zt Hiệu lực checked | Placeholder nguyên văn + px rỗng (dot-2615), zt Hiệu lực | PASS field, residual OrganizeId/chữ mã |
+| `Views/PharmacyDepartment/Index.cshtml` + `Form.cshtml` | Keyword "Tên/Mã/Mã đầu chữ", cột Tên/Mã/Mã đầu chữ/Mã khoa/Hiệu lực/audit/Thứ tự; Form Tên*/Mã*/Mã khoa tương ứng* placeholder tên/mã/mã khoa, ynwbz/yjbmjb/fybz/mzzybz, py*/px rỗng, zt checked | Đã nguyên văn dot-2579/2503, khóa lại dot-2615 | PASS field, residual OrganizeId/nhãn checkbox |
+| `Views/PharmacyDepartment/OpenMedicineIndex.cshtml` + `OpenMadicineForm.cshtml` | Keyword "Tên/Mã/Mã đầu chữ", cột Tên khoa dược/Tên nhóm lớn/Hiệu lực/audit/Thứ tự; Form Tổ chức*/Mã khoa dược*/Mã nhóm thu phí lớn* select "==Vui lòng chọn==", px placeholder "", zt checked | px placeholder rỗng nguyên văn (dot-2615), select đúng nguồn gốc | PASS field, residual OrganizeId |
+| `Views/SysMedicineAuthorityRelation/Index.cshtml` + `Form.cshtml` | Keyword nhân viên "Mã nhân viên/Họ tên/Khoa phòng", keyword quyền "Mã quyền/Tên quyền", cột gh/Name/DepartmentName + name/qxCode/qxmc (zt comment), Form cây keyword "Tên quyền" | keyword/cột đúng gốc dot-2493/1501, khóa lại dot-2615 | PASS field, residual cột phụ/lọc cây |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- `OrganizeId` (Tổ chức) Form cửa sổ/khoa dược/danh sách mở gốc
+  không field Next riêng: BFF/API ép org phiên.
+- Placeholder yfckCode gốc ghi "Vui lòng nhập tên" (lệch nghĩa
+  Mã) — giữ nguyên văn gốc dot-2615 như các họ trước; sửa chữ
+  cần quyết định riêng, không tự bịa.
+- Nhãn checkbox khoa dược: Next theo formTitle gốc "Cờ trong/
+  ngoài viện"/"Cờ phát thuốc", checkbox gốc ghi "Trong viện"/
+  "Cho phép phát thuốc"; zt formTitle "Trạng thái" + nhãn
+  "Hiệu lực" gộp một nhãn Next.
+- Quan hệ ủy quyền: Next thêm cột phụ DepartmentCode/zt (zt gốc
+  comment ở cả 2 lưới, dot-2493 đã ghi); placeholder lọc cây
+  quyền BaseCrudClient "Lọc theo tên / mã quyền" lệch gốc
+  "Tên quyền" — sửa BaseCrudClient dùng chung ngoài scope slice.
+- px number thay text gốc. Counts inventory test-deploy-matrix
+  parent chốt khi merge.
