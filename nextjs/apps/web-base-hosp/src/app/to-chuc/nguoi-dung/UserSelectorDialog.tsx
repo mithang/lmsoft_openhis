@@ -121,6 +121,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   const [confirmError, setConfirmError] = useState('');
   const [keyword, setKeyword] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -161,12 +162,37 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
 
   useEffect(() => {
     if (!open) return;
+    // dot-2569 (X-21): aria-modal phải giữ Tab trong hộp và trả focus
+    // về phần tử mở hộp khi đóng (APG dialog pattern).
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !confirming) onClose();
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabIndex]:not([tabIndex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null);
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open, onClose, confirming]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    return () => previouslyFocused?.focus?.();
+  }, [open]);
 
   if (!open) return null;
 
@@ -204,6 +230,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -243,11 +270,11 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
         </div>
         <div className="min-h-[240px] flex-1 overflow-y-auto px-5 py-3">
           {error ? (
-            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
               {error}
             </div>
           ) : loading ? (
-            <p className="text-sm text-slate-600">Đang tải cây người dùng…</p>
+            <p role="status" className="text-sm text-slate-600">Đang tải cây người dùng…</p>
           ) : flat.length === 0 ? (
             <p className="text-sm text-slate-600">
               {keyword.trim()
@@ -270,7 +297,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
                           type="checkbox"
                           checked={checked.has(key)}
                           onChange={() => toggle(node)}
-                          className="h-4 w-4"
+                          className="h-6 w-6 shrink-0"
                         />
                         <span>
                           {node.text || node.id}
