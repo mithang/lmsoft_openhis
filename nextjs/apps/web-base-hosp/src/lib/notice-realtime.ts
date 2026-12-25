@@ -412,6 +412,42 @@ export function hasBadNoticeIdentityChars(text: string): boolean {
   return text.toLowerCase() === '&nbsp;' || BAD_NOTICE_IDENTITY_CHARS.test(text);
 }
 
+// dot-2737 (review134): dinh danh ENDPOINT hub. Hub that duy
+// nhat la MapHub<NoticeHub>("/signalr") (HOSP.API Program.cs)
+// va BFF chi cap hubUrl = {HOSP_API_URL}/signalr (prefix path
+// cua HOSP_API_URL neu co). Truoc day validator chi kiem
+// http(s)/credential/query/fragment/fullwidth nen path khac
+// (/admin, /signalr/, /SignalR, //signalr, /%73ignalr,
+// \signalr, /foo/../signalr — URL parser rut gon/giai ma
+// lang) van qua: browser mo WebSocket kem connectionToken +
+// user/orgid/appid toi endpoint khong phai NoticeHub, ro
+// identity/token sang dich la hoac "connected" gia vao hub
+// khac. Nay path phai dung segment cuoi "/signalr" nguyen
+// van canonical: khong %/backslash/dot-segment/double-slash
+// trong chuoi tho (BFF khong bao gio cap dang ma hoa).
+function isCanonicalNoticeHubUrl(raw: string): boolean {
+  if (raw.includes('%') || raw.includes('\\')) return false;
+  if (/\/\.\.?(?:\/|$)/.test(raw)) return false;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return false;
+  }
+  if (
+    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+    !url.hostname ||
+    url.username ||
+    url.password ||
+    url.hash ||
+    url.search ||
+    url.pathname.includes('//')
+  ) {
+    return false;
+  }
+  return url.pathname === '/signalr' || url.pathname.endsWith('/signalr');
+}
+
 // dot-2703 (review129): ky tu an gia mao trong text that —
 // phia nhan sanitize (stripInvisibleNoticeChars) go chung nen
 // noi dung hien thi lech ack/message da gui (ZWSP, soft
@@ -512,6 +548,20 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
     throw new Error('Phản hồi negotiate SignalR không hợp lệ');
   }
   const obj = raw as Record<string, unknown>;
+  // dot-2737: BFF xin negotiateVersion=1 truc tiep toi hub
+  // local, client khong ho tro dang redirect {url,
+  // accessToken} (Azure SignalR). Truoc day hai field nay bi
+  // bo qua lang: token cap cho dich redirect bi dung noi
+  // thang hub local kem identity session. Version co mat ma
+  // khac 1 cung lech phien da xin — fail-closed ca hai;
+  // version vang mat (fixture cu) giu hop le.
+  if (
+    'url' in obj ||
+    'accessToken' in obj ||
+    ('negotiateVersion' in obj && obj.negotiateVersion !== 1)
+  ) {
+    throw new Error('Phản hồi negotiate SignalR không hợp lệ');
+  }
   const token = obj.connectionToken;
   // dot-2681: dong bo tran token 4096 phia client (dot-2669)
   // ngay o BFF + token chua trang/ky tu an khong bao gio khop
@@ -615,25 +665,16 @@ export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState |
     }
     values[field] = value;
   }
-  let url: URL;
-  try {
-    url = new URL(values.hubUrl);
-  } catch {
-    return null;
-  }
   // dot-2669: fragment trong hubUrl làm new WebSocket ném
   // SyntaxError deterministic — fail-closed ngay tại validator.
   // dot-2703: query la cung fail-closed — BFF cap hubUrl
   // {HOSP_API_URL}/signalr khong query; query san (id/admin/
   // access_token...) la lech spec, buildHubWebSocketUrl se
   // giu lai keo theo WS neu khong chan o day.
-  if (
-    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
-    url.username ||
-    url.password ||
-    url.hash ||
-    url.search
-  ) {
+  // dot-2737: + path dung segment cuoi /signalr canonical
+  // (isCanonicalNoticeHubUrl) — endpoint khac khong phai
+  // NoticeHub ma van nhan token + identity session.
+  if (!isCanonicalNoticeHubUrl(values.hubUrl)) {
     return null;
   }
   return values;
@@ -663,16 +704,14 @@ export function buildHubWebSocketUrl(
   ) {
     throw new Error('Địa chỉ hub thông báo không hợp lệ');
   }
-  const url = new URL(hubHttpUrl);
-  if (
-    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
-    url.username ||
-    url.password ||
-    url.hash ||
-    url.search
-  ) {
+  // dot-2737: duong goi thang cung chot endpoint canonical
+  // nhu parseNoticeNegotiateState (path /signalr nguyen van,
+  // khong %/backslash/dot-segment/double-slash/query/
+  // fragment/credential) truoc khi gan token + identity.
+  if (!isCanonicalNoticeHubUrl(hubHttpUrl)) {
     throw new Error('Địa chỉ hub thông báo không hợp lệ');
   }
+  const url = new URL(hubHttpUrl);
   const check = (value: string, maxLength: number): string => {
     if (
       typeof value !== 'string' ||
