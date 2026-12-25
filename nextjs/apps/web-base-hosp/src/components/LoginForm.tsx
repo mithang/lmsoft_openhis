@@ -89,6 +89,7 @@ export function LoginForm() {
             Tên đăng nhập
             <input
               id="login-username"
+              placeholder="Tài khoản đăng nhập"
               value={username}
               onChange={(e) => { setUsername(e.target.value); clearFieldError('username'); }}
               required
@@ -106,6 +107,7 @@ export function LoginForm() {
             Mật khẩu
             <input
               id="login-password"
+              placeholder="Mật khẩu đăng nhập"
               type="password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); clearFieldError('password'); }}

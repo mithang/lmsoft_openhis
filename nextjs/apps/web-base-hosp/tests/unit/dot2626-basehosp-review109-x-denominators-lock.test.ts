@@ -79,7 +79,7 @@ function dispatchBlockActions(fn: string, writes: Set<string>): string[] {
 }
 
 describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
-  it('X-02: 184 cshtml kiểm kê đủ bucket, field-audit nêu đích danh 138, còn 24 actionable + 22 chỉ phân loại', () => {
+  it('X-02: 184 cshtml kiểm kê đủ bucket, field-audit nêu đích danh 162, còn 0 actionable + 22 chỉ phân loại (dot-2627)', () => {
     const cshtml = walk(hospWeb, /\.cshtml$/).map((p) =>
       relative(hospWeb, p),
     );
@@ -133,40 +133,40 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     const fieldSections = viewsMatrix.slice(
       viewsMatrix.indexOf('## X-02 họ'),
     );
-    expect(fieldSections.match(/^## X-02 họ/gm)).toHaveLength(13);
+    expect(fieldSections.match(/^## X-02 họ/gm)).toHaveLength(14);
     for (const m of fieldSections.matchAll(/`([^`]+\.cshtml)`/g)) {
       for (const p of resolve(m[1])) covered.add(p);
     }
     const viewTests = walk(join(appRoot, 'tests/unit'), /views-fields\.test\.ts$/);
-    expect(viewTests).toHaveLength(14);
+    expect(viewTests).toHaveLength(15);
     for (const t of viewTests) {
       const text = readFileSync(t, 'utf8');
       for (const m of text.matchAll(/['"`]([^'"`]+\.cshtml)['"`]/g)) {
         for (const p of resolve(m[1])) covered.add(p);
       }
     }
-    expect(covered.size).toBe(138);
+    expect(covered.size).toBe(162);
     const coveredByName = (name: string) =>
       [...covered].filter((p) => basename(p) === name).length;
-    expect(coveredByName('Index.cshtml')).toBe(56);
-    expect(coveredByName('Form.cshtml')).toBe(46);
-    expect(coveredByName('Details.cshtml')).toBe(7);
+    expect(coveredByName('Index.cshtml')).toBe(64);
+    expect(coveredByName('Form.cshtml')).toBe(49);
+    expect(coveredByName('Details.cshtml')).toBe(8);
 
     const remaining = cshtml.filter((p) => !covered.has(p));
-    expect(remaining).toHaveLength(46);
+    expect(remaining).toHaveLength(22);
     const actionable = remaining.filter((p) =>
       ['PASS-REDIRECT', 'PARTIAL-ROUTE', 'DETAILS'].includes(cls.get(p)!),
     );
-    expect(actionable).toHaveLength(24);
+    expect(actionable).toHaveLength(0);
     expect(remaining.length - actionable.length).toBe(22);
     // Mọi view còn lại đều có tên trong doc (hàng đợi đo được).
     for (const p of remaining) expect(doc).toContain(p);
-    for (const needle of ['138/184', '24 actionable', '184/184']) {
+    for (const needle of ['162/184', '0 actionable', '184/184']) {
       expect(doc).toContain(needle);
     }
   });
 
-  it('X-21: 68 page/ma trận/title, th scope 122/122, bảng có tên 26/26, form aria-invalid 12/40 còn 28 triage', () => {
+  it('X-21: 68 page/ma trận/title, th scope 123/123, bảng có tên 26/26, form aria-invalid 12/40 còn 28 triage', () => {
     const pages = walk(join(appRoot, 'src/app'), /^page\.tsx$/);
     expect(pages).toHaveLength(68);
     expect(
@@ -185,8 +185,8 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
 
     const tsx = [...srcText.entries()].filter(([p]) => p.endsWith('.tsx'));
     const allTsx = tsx.map(([, t]) => t).join('\n');
-    expect(allTsx.match(/<th[\s>]/g)).toHaveLength(122);
-    expect(allTsx.match(/<th[^>]*scope=/g)).toHaveLength(122);
+    expect(allTsx.match(/<th[\s>]/g)).toHaveLength(123);
+    expect(allTsx.match(/<th[^>]*scope=/g)).toHaveLength(123);
     let tables = 0;
     let namedTables = 0;
     for (const [, text] of tsx) {
