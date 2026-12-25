@@ -216,6 +216,22 @@ export function destroySessionIfAlive(
   return rec.expiresAt >= Date.now();
 }
 
+/**
+ * dot-2726: record còn sống không (không sliding, không trả
+ * operator). Caller đã chụp operator trước await (route sso-adopt
+ * nhánh giữ phiên) kiểm lại trước khi trả response: record bị
+ * destroy song song/hết hạn trong lúc await -> false, caller
+ * fail-closed thay vì redirect đích như phiên còn sống. Hết hạn
+ * thì xóa record như getSession.
+ */
+export function sessionAlive(id: string | undefined | null): boolean {
+  if (!id) return false;
+  const rec = store.get(id);
+  if (!rec) return false;
+  if (rec.expiresAt < Date.now()) { store.delete(id); return false; }
+  return true;
+}
+
 function secureAttr(): string {
   return process.env.NODE_ENV === 'production' ? '; Secure' : '';
 }

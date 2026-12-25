@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
-import { clearSessionCookieHeader, createSession, destroySession, getSession, refreshSessionCookieHeader, sessionCookieHeader, sessionSsoGraceExpired, updateSessionOperator } from '@/lib/session';
+import { clearSessionCookieHeader, createSession, destroySession, getSession, refreshSessionCookieHeader, sessionAlive, sessionCookieHeader, sessionSsoGraceExpired, updateSessionOperator } from '@/lib/session';
 import { SSO_REVALIDATE_GRACE_MS } from '@/lib/session-adopt';
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 
@@ -67,6 +67,16 @@ export async function GET(req: NextRequest) {
   // hủy + xóa cookie + về login; không session thì về login.
   const keepCurrentOrLogin = (): NextResponse => {
     if (!current) return redirectTo(loginLocation);
+    // dot-2726: current chụp trước await validate — record bị
+    // destroy song song trong lúc await (logout/đổi người) thì
+    // grace-check trên record đã mất trả false và route vẫn 302
+    // về đích như phiên còn sống. Chỉ giữ khi record còn sống
+    // tại thời điểm trả response; đã mất -> login + xóa cookie
+    // chết như nhánh quá grace. (Validate OK vẫn mint từ token
+    // đã trình theo dot-2676, không qua nhánh này.)
+    if (!sessionAlive(sessionId)) {
+      return redirectTo(loginLocation, clearSessionCookieHeader());
+    }
     if (sessionSsoGraceExpired(sessionId, SSO_REVALIDATE_GRACE_MS)) {
       destroySession(sessionId);
       return redirectTo(loginLocation, clearSessionCookieHeader());

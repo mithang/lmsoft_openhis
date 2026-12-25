@@ -71,7 +71,10 @@ import { validateSsoToken } from './sso-adopt';
  * dot-2720 đóng nhánh khác-người còn sót của race đó (destroy trong
  * lúc await + SSO người khác hợp lệ vẫn mint hồi sinh sau logout)
  * và ép no-store khi applySessionCookie/withSessionRefresh gắn
- * Set-Cookie adopt/refresh vào response BFF thường.
+ * Set-Cookie adopt/refresh vào response BFF thường. dot-2726:
+ * grace đã hết thì ép revalidate ngay bất kể throttle 60s (trước
+ * đây validate chết sát cuối grace làm grace bị kéo dài tới ~60s
+ * quá hạn mà không kiểm lại).
  */
 export interface SessionResolution {
   operator: OperatorModel;
@@ -169,9 +172,18 @@ export async function getOrAdoptSession(
     // phiên — residual trung thực, không tự nới/chặt hơn bằng đoán).
     // Session login trực tiếp (origin direct) không revalidate: danh
     // tính tường minh không bị cookie SSO cũ giành phiên.
+    // dot-2726: grace đã hết thì ép revalidate ngay, không chờ
+    // throttle — validate chết ở mốc sát cuối grace (checkedAt
+    // mới) trước đây làm các request quá grace nhưng chưa due
+    // vẫn trả operator + sliding tới ~60s quá hạn grace dot-2670.
+    // Ép validate thay vì hủy thẳng: SSO đã hồi phục thì nhánh
+    // cùng/khác người ở dưới cứu phiên + gia hạn mốc OK, vẫn chết
+    // thì nhánh null hủy + fail-closed như cũ. Session direct
+    // grace luôn false nên không đổi.
     if (
       ssoToken &&
-      sessionSsoRevalidationDue(sessionId, SSO_REVALIDATE_INTERVAL_MS)
+      (sessionSsoRevalidationDue(sessionId, SSO_REVALIDATE_INTERVAL_MS) ||
+        sessionSsoGraceExpired(sessionId, SSO_REVALIDATE_GRACE_MS))
     ) {
       const ssoOperator = await safeValidateSsoToken(ssoToken);
       if (!ssoOperator) {
