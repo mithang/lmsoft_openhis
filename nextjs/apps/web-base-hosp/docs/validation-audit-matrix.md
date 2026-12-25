@@ -295,6 +295,39 @@ live đảo ngược từng entity vẫn do tier1/backend/DB +
 web-checker/parent; worker không tự promote X-22/X-23,
 ma trận giữ 423/461, nhóm 3/4 chờ user ký.
 
+## dot-2668 review123 — FK/alias họ pharmacy-write (X-22/X-23)
+
+Audit tiếp nối dot-2659/2662/2665 (base V2.2 `f15d16d27`,
+ma trận 423/461, strict 100/100): họ `pharmacy-write-strict`
+(7 action ghi thuốc/ủy quyền dot-2635) chưa áp guard alias
+gấp/FK mã sạch. `matchingKeys` chỉ lower-case nên alias
+padded/fullwidth/zero-width bị cắt lặng lẽ khi rewrite ở 4
+action không `hasUnknown` (SubmitUsage/Empowerment/
+SubmitKssForm/ChargeCategory_UpdateZt): ` yfCode` cạnh
+`yfCode=''` thành xóa sạch liên kết cách dùng, ` p` lệch
+khoa dược ủy quyền, entity ` Id` lệch thành tạo mới kháng
+sinh, ` zt` lệch trạng thái nhóm thu phí, ` CreatorCode`
+biến mất; tier1 phía sau chỉ thấy payload đã cắt. FK/chuỗi
+khóa jxCode/yfCode/ypCode/p/gh/AuthorityList/Id xóa loại
+kháng sinh nhận whitespace nội bộ/phẩy/zero-width/`&nbsp;`
+thành FK không thể tồn tại, trùng mã khác hoa/thường trong
+p/yfCode qua dù SQL collation CI coi là một. Vá trong
+`pharmacy-write-strict` bằng `alias-guard` (cả 7 action +
+entity KssForm) + `isBadKeyText` cho FK + chặn trùng CI
+(AuthorityList gộp trùng CI như trùng đúng tên cũ), không
+`base-bff.ts`, không đổi flow/nhãn/nghiệp vụ; hợp lệ giữ
+nguyên (yfCode=''/AuthorityList='' xóa hết chủ đích, alias
+hoa/thường thật, mã sạch). Khóa bằng
+`tests/unit/dot2668-basehosp-review123-x22x23-pharmacy-fk-alias.test.ts`
+(FAIL trên base 4/5, PASS sau vá; targeted invalid-only,
+không login/DB ghi).
+
+Residual giữ PARTIAL: FK tồn tại thật từng selector, alias
+khóa lạ không trùng tên đã biết vẫn cắt như cũ ở họ không
+`hasUnknown`, ghi live đảo ngược từng entity vẫn do
+tier1/backend/DB + web-checker/parent; worker không tự
+promote X-22/X-23, ma trận giữ 423/461, nhóm 3/4 chờ user ký.
+
 ## X-22 — Validation nghiệp vụ từng form
 
 | Hạng mục | Đếm thật tại base |

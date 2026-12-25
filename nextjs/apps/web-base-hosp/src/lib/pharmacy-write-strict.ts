@@ -44,10 +44,21 @@
  * cap chi tiết vẫn do tier1 từng họ kiểm phía sau (phòng thủ
  * 2 lớp, không đổi thông điệp gốc). Payload hợp lệ UI qua
  * nguyên dạng nghiệp vụ đã chuẩn hóa như tier1; lỗi tiếng
- * Việt chỉ nêu tên trường, không echo giá trị client. Chuẩn
- * app HIS tương tự (OpenMRS/Bahmni: creator/dateCreated hệ
+ * Việt chỉ nêu tên trường, không echo giá trị client.
+ *
+ * dot-2668 review123: alias gấp padded/fullwidth/zero-width
+ * của tên đã biết/audit (alias-guard dot-2659) chặn ở cả 7
+ * action + entity KssForm thay vì cắt lặng lẽ khi rewrite;
+ * FK/chuỗi khóa jxCode/yfCode/ypCode/p/gh/AuthorityList/Id
+ * xóa nhận dạng mã sạch (isBadKeyText), trùng mã khác hoa/
+ * thường trong p/yfCode chặn (SQL CI), AuthorityList gộp
+ * trùng CI như trùng đúng tên cũ. Xóa hết chủ đích
+ * yfCode=''/AuthorityList='' và alias hoa/thường thật giữ.
+ * Chuẩn app HIS tương tự (OpenMRS/Bahmni: creator/dateCreated hệ
  * thống đóng, validate phía server) — giữ flow/nhãn gốc.
  */
+
+import { hasFoldedAliasKey, isBadKeyText } from './alias-guard';
 
 export const PHARMACY_WRITE_STRICT_ACTIONS = [
   'CommonLibrary_Sync',
@@ -97,6 +108,7 @@ function uniqueText(
   payload: Record<string, unknown>,
   names: readonly string[],
   maxLength = 200,
+  code = false,
 ): string | null | undefined {
   let found: string | null = null;
   let empty = false;
@@ -110,6 +122,9 @@ function uniqueText(
       if (typeof value !== 'string') return undefined;
       const trimmed = value.trim();
       if (trimmed.length > maxLength) return undefined;
+      // Mã FK/khóa chứa trắng nội bộ/phẩy/zero-width/'&nbsp;'
+      // là FK không thể tồn tại (dot-2668, tiền lệ dot-2665).
+      if (code && isBadKeyText(trimmed)) return undefined;
       if (found !== null && found !== trimmed) return undefined;
       found = trimmed;
     }
@@ -164,10 +179,26 @@ function hasUnknown(
   });
 }
 
+/** Alias gấp (padded/fullwidth/zero-width) của tên đã biết/
+ *  audit/identity: mơ hồ đích, chặn thay vì cắt lặng lẽ khi
+ *  rewrite (dot-2668, tiền lệ dot-2659/2662). */
+function hasFolded(
+  record: Record<string, unknown>,
+  known: readonly string[],
+): boolean {
+  return hasFoldedAliasKey(
+    record,
+    new Set([...known, ...CUT_FIELDS]),
+  );
+}
+
 const SYNC_TYPES = new Set(['yp', 'sfdl', 'hc', 'sfxm', 'yzpc']);
 
 function validateSync(payload: Record<string, unknown>): string | null {
-  if (hasUnknown(payload, new Set(['type', 'idlist']))) {
+  if (
+    hasFolded(payload, ['type', 'idlist']) ||
+    hasUnknown(payload, new Set(['type', 'idlist']))
+  ) {
     return 'Tham số đồng bộ thư viện chung không hợp lệ';
   }
   const type = uniqueText(payload, ['type']);
@@ -226,7 +257,13 @@ function codeListOf(value: unknown): string[] | null {
   for (const part of parts) {
     if (typeof part !== 'string') return null;
     const code = part.trim();
-    if (!code || code.includes(',') || codes.includes(code)) return null;
+    if (
+      !code ||
+      isBadKeyText(code) ||
+      codes.some((c) => c.toLowerCase() === code.toLowerCase())
+    ) {
+      return null;
+    }
     codes.push(code);
   }
   return codes;
@@ -235,7 +272,10 @@ function codeListOf(value: unknown): string[] | null {
 function validateSubmitUsage(
   payload: Record<string, unknown>,
 ): string | null {
-  const jxCode = uniqueText(payload, ['jxcode']);
+  if (hasFolded(payload, ['jxcode', 'yfcode', 'yfcodelist'])) {
+    return 'Danh sách cách dùng liên quan không hợp lệ';
+  }
+  const jxCode = uniqueText(payload, ['jxcode'], 200, true);
   if (!jxCode) return 'Vui lòng chọn dạng bào chế có mã dạng bào chế';
   let found: string[] | null = null;
   for (const name of ['yfcode', 'yfcodelist'] as const) {
@@ -260,6 +300,11 @@ function validateSubmitUsage(
 function validateEmpowerment(
   payload: Record<string, unknown>,
 ): string | null {
+  if (
+    hasFolded(payload, ['keyvalue', 'id', 'ypcode', 'p', 'yfbmlist'])
+  ) {
+    return 'Bản ghi thuốc không hợp lệ';
+  }
   const keyValue = uniquePosInt(payload, ['keyvalue']);
   if (keyValue === null || keyValue === undefined) {
     return 'Bản ghi thuốc không hợp lệ';
@@ -269,7 +314,7 @@ function validateEmpowerment(
   if (idAlias === undefined || (idAlias !== null && idAlias !== keyValue)) {
     return 'Bản ghi thuốc không hợp lệ';
   }
-  const ypCode = uniqueText(payload, ['ypcode']);
+  const ypCode = uniqueText(payload, ['ypcode'], 200, true);
   if (!ypCode) return 'Vui lòng nhập Mã thuốc';
   let found: string[] | null = null;
   for (const name of ['p', 'yfbmlist'] as const) {
@@ -287,7 +332,10 @@ function validateEmpowerment(
           return 'Danh sách khoa dược được ủy quyền không hợp lệ';
         }
         const code = item.trim();
-        if (codes.includes(code)) {
+        if (isBadKeyText(code)) {
+          return 'Danh sách khoa dược được ủy quyền không hợp lệ';
+        }
+        if (codes.some((c) => c.toLowerCase() === code.toLowerCase())) {
           return 'Danh sách khoa dược được ủy quyền bị trùng lặp';
         }
         codes.push(code);
@@ -372,6 +420,9 @@ function normalizeKssField(
 function validateSubmitKssForm(
   payload: Record<string, unknown>,
 ): string | null {
+  if (hasFolded(payload, ['keyvalue', 'id', 'entity'])) {
+    return 'Bản ghi kháng sinh không hợp lệ';
+  }
   const topKey = uniquePosInt(payload, ['keyvalue', 'id']);
   if (topKey === undefined) return 'Bản ghi kháng sinh không hợp lệ';
   const entityKeys = matchingKeys(payload, 'entity');
@@ -382,6 +433,16 @@ function validateSubmitKssForm(
   for (const entityKey of entityKeys) {
     const raw = payload[entityKey];
     if (!isPlainRecord(raw)) return 'Bản ghi kháng sinh không hợp lệ';
+    if (
+      hasFolded(raw, [
+        'id',
+        'keyvalue',
+        'zt',
+        ...KSS_FIELDS.map(([name]) => name.toLowerCase()),
+      ])
+    ) {
+      return 'Bản ghi kháng sinh không hợp lệ';
+    }
     const out: Record<string, unknown> = {};
     const entityId = uniquePosInt(raw, ['id']);
     if (entityId === undefined) return 'Bản ghi kháng sinh không hợp lệ';
@@ -440,10 +501,13 @@ function validateAntibioticDelete(
   payload: Record<string, unknown>,
 ): string | null {
   const error = 'Vui lòng chọn loại kháng sinh cần xóa';
-  if (hasUnknown(payload, new Set(['keyvalue', 'id', 'entity']))) {
+  if (
+    hasFolded(payload, ['keyvalue', 'id', 'entity']) ||
+    hasUnknown(payload, new Set(['keyvalue', 'id', 'entity']))
+  ) {
     return error;
   }
-  const key = uniqueText(payload, ['id', 'keyvalue']);
+  const key = uniqueText(payload, ['id', 'keyvalue'], 200, true);
   if (!key) return error;
   const entityKeys = matchingKeys(payload, 'entity');
   if (entityKeys.length > 1) return error;
@@ -451,8 +515,10 @@ function validateAntibioticDelete(
   if (entityKeys.length === 1) {
     const raw = payload[entityKeys[0]];
     if (!isPlainRecord(raw)) return error;
-    if (hasUnknown(raw, new Set(['id']))) return error;
-    const entityKey = uniqueText(raw, ['id']);
+    if (hasFolded(raw, ['id']) || hasUnknown(raw, new Set(['id']))) {
+      return error;
+    }
+    const entityKey = uniqueText(raw, ['id'], 200, true);
     if (entityKey === undefined || (entityKey !== null && entityKey !== key)) {
       return error;
     }
@@ -469,6 +535,9 @@ function validateAntibioticDelete(
 function validateChargeCategoryUpdateZt(
   payload: Record<string, unknown>,
 ): string | null {
+  if (hasFolded(payload, ['dlid', 'keyvalue', 'id', 'zt', 'orgscope'])) {
+    return 'Bản ghi nhóm thu phí lớn không hợp lệ';
+  }
   const dlId = uniquePosInt(payload, ['dlid', 'keyvalue']);
   if (dlId === null || dlId === undefined) {
     return 'Bản ghi nhóm thu phí lớn không hợp lệ';
@@ -507,11 +576,12 @@ function validateUpdateAuthority(
   payload: Record<string, unknown>,
 ): string | null {
   if (
+    hasFolded(payload, ['gh', 'authoritylist', 'keyword']) ||
     hasUnknown(payload, new Set(['gh', 'authoritylist', 'keyword']))
   ) {
     return 'Tham số quan hệ ủy quyền thuốc không hợp lệ';
   }
-  const gh = uniqueText(payload, ['gh']);
+  const gh = uniqueText(payload, ['gh'], 200, true);
   if (!gh) return 'Vui lòng chọn nhân viên';
   const keys = matchingKeys(payload, 'authoritylist');
   if (keys.length === 0) return 'Vui lòng chọn quyền ủy quyền';
@@ -524,8 +594,13 @@ function validateUpdateAuthority(
     const ids: string[] = [];
     for (const part of value.split(',')) {
       const id = part.trim();
-      if (!id || ids.includes(id)) continue;
-      if (id.length > 200 || ids.length >= 5000) {
+      if (
+        !id ||
+        ids.some((existing) => existing.toLowerCase() === id.toLowerCase())
+      ) {
+        continue;
+      }
+      if (id.length > 200 || ids.length >= 5000 || isBadKeyText(id)) {
         return 'Danh sách quyền ủy quyền không hợp lệ';
       }
       ids.push(id);
