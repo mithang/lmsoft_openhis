@@ -50,6 +50,15 @@ interface SessionRecord {
   expiresAt: number;
   /** Mốc cấp cookie gần nhất (login/adopt/refresh) để throttle refresh. */
   cookieIssuedAt: number;
+  /**
+   * dot-2639: nguồn mint session. 'sso' = adopt từ phiên SSO (cookie SSO
+   * là nguồn danh tính, revalidate định kỳ ở session-adopt); 'direct' =
+   * login form trực tiếp (danh tính tường minh, cookie SSO cũ/khác người
+   * không được giành phiên). Mặc định 'direct' để caller cũ an toàn.
+   */
+  origin: 'sso' | 'direct';
+  /** Mốc validate SSO gần nhất (mint adopt/revalidate) để throttle 60s. */
+  ssoCheckedAt: number;
 }
 const store = new Map<string, SessionRecord>();
 
@@ -62,7 +71,10 @@ const store = new Map<string, SessionRecord>();
  */
 const SESSION_STORE_PRUNE_THRESHOLD = 1000;
 
-export function createSession(operator: OperatorModel): { id: string; expiresAt: number } {
+export function createSession(
+  operator: OperatorModel,
+  origin: 'sso' | 'direct' = 'direct',
+): { id: string; expiresAt: number } {
   const id = randomUUID();
   const now = Date.now();
   if (store.size >= SESSION_STORE_PRUNE_THRESHOLD) {
@@ -71,8 +83,58 @@ export function createSession(operator: OperatorModel): { id: string; expiresAt:
     }
   }
   const expiresAt = now + SESSION_TTL_MS;
-  store.set(id, { operator, expiresAt, cookieIssuedAt: now });
+  store.set(id, {
+    operator,
+    expiresAt,
+    cookieIssuedAt: now,
+    origin,
+    ssoCheckedAt: origin === 'sso' ? now : 0,
+  });
   return { id, expiresAt };
+}
+
+/**
+ * dot-2639: session gốc-SSO còn sống có đến hạn revalidate danh tính
+ * với Redis SSO chưa (throttle intervalMs từ lần validate gần nhất).
+ * Session direct/hết hạn/không tồn tại -> false (không chạm Redis;
+ * hết hạn thì getSession đã xóa record trước khi hỏi ở session-adopt).
+ */
+export function sessionSsoRevalidationDue(
+  id: string | undefined | null,
+  intervalMs: number,
+): boolean {
+  if (!id) return false;
+  const rec = store.get(id);
+  if (!rec || rec.origin !== 'sso') return false;
+  if (rec.expiresAt < Date.now()) { store.delete(id); return false; }
+  return Date.now() - rec.ssoCheckedAt >= intervalMs;
+}
+
+/** dot-2639: ghi mốc revalidate SSO (kể cả khi SSO chết/lỗi — throttle). */
+export function markSessionSsoChecked(id: string | undefined | null): void {
+  if (!id) return;
+  const rec = store.get(id);
+  if (rec) rec.ssoCheckedAt = Date.now();
+}
+
+/**
+ * dot-2639: refresh operator tại chỗ khi revalidate SSO cùng danh tính
+ * (vai trò/org/tên mới từ Redis như GetCurrent gốc đọc mỗi request) —
+ * giữ nguyên id/cookie, slide expiry như getSession. Session đã chết
+ * -> false, không hồi sinh.
+ */
+export function updateSessionOperator(
+  id: string | undefined | null,
+  operator: OperatorModel,
+): boolean {
+  if (!id) return false;
+  const rec = store.get(id);
+  if (!rec) return false;
+  if (rec.expiresAt < Date.now()) { store.delete(id); return false; }
+  rec.operator = operator;
+  rec.expiresAt = Date.now() + SESSION_TTL_MS;
+  rec.ssoCheckedAt = Date.now();
+  return true;
 }
 
 /** Lấy session + sliding expiry. Trả null nếu không có/hết hạn. */

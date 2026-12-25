@@ -98,7 +98,7 @@ describe('dot2557 A096 ReturnSSOHome — link UI ngoài Shell, fail-closed', () 
     expect(dashboard).not.toMatch(/<Link[^>]*href="\/api\/auth\/return-sso-home"/);
   });
 
-  it('fail-closed: thiếu/sai SSO_URL -> 302 /login như gốc thiếu SSOHomeHost', () => {
+  it('fail-closed: thiếu/sai SSO_URL -> 302 /login như gốc thiếu SSOHomeHost', async () => {
     expect(resolveSsoHomeUrl(undefined)).toBeNull();
     expect(resolveSsoHomeUrl('javascript:alert(1)')).toBeNull();
     const req = {
@@ -107,7 +107,7 @@ describe('dot2557 A096 ReturnSSOHome — link UI ngoài Shell, fail-closed', () 
       nextUrl: new URL('http://127.0.0.1:3533/api/auth/return-sso-home'),
       url: 'http://127.0.0.1:3533/api/auth/return-sso-home',
     } as never;
-    const res = returnSsoHomeGET(req);
+    const res = await returnSsoHomeGET(req);
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe('/login');
   });

@@ -1,11 +1,10 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ApiError } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi, baseApiTypedRows } from './baseapi';
-import { getSession, SESSION_COOKIE } from './session';
 import { getAppToken } from './ward-bed';
 
 /**
@@ -360,11 +359,6 @@ export async function fetchCatalog<T>(
 }
 
 /* ---- Response chuẩn (hợp đồng với dot-55 — không đổi shape) ---- */
-
-/** Lấy operator từ session BFF; null khi chưa login/hết hạn. */
-export function getCatalogOperator(req: NextRequest): OperatorModel | null {
-  return getSession(req.cookies.get(SESSION_COOKIE)?.value);
-}
 
 /** Response 401 chuẩn khi chưa login (dùng chung cho mọi route danh mục). */
 export function catalogUnauthorized(): NextResponse {

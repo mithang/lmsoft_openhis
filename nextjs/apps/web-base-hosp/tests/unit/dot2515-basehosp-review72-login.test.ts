@@ -76,7 +76,7 @@ describe('dot2515 A096 resolveSsoHomeUrl + return-sso-home', () => {
   it('có session: hủy session BFF, xóa LoginFlag/LoginFromFlag, 302 SSO home', async () => {
     process.env.SSO_URL = 'http://127.0.0.1:5208';
     const s = createSession({ userId: 'u1', userCode: '000000' });
-    const res = returnSsoHomeGET(reqWith({ [SESSION_COOKIE]: s.id }));
+    const res = await returnSsoHomeGET(reqWith({ [SESSION_COOKIE]: s.id }));
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe('http://127.0.0.1:5208/');
     const setCookie = res.headers.get('set-cookie') ?? '';
@@ -86,11 +86,11 @@ describe('dot2515 A096 resolveSsoHomeUrl + return-sso-home', () => {
     expect(getSession(s.id)).toBeNull();
   });
   it('thiếu/sai SSO_URL -> 302 /login như gốc thiếu SSOHomeHost; không session vẫn xóa flag', async () => {
-    const res = returnSsoHomeGET(reqWith({}));
+    const res = await returnSsoHomeGET(reqWith({}));
     expect(res.headers.get('location')).toBe('/login');
     expect(res.headers.get('set-cookie') ?? '').toContain('newtouch.base.web_LoginFromFlag=;');
     process.env.SSO_URL = 'javascript:alert(1)';
-    const res2 = returnSsoHomeGET(reqWith({}));
+    const res2 = await returnSsoHomeGET(reqWith({}));
     expect(res2.headers.get('location')).toBe('/login');
   });
 });

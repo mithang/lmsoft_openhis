@@ -76,7 +76,7 @@ export async function GET(req: NextRequest) {
     // Chưa có session, hoặc SSO là người khác (UALogin AddCurrent thay
     // danh tính): hủy session cũ trước khi mint session mới.
     if (current) destroySession(sessionId);
-    const session = createSession(operator);
+    const session = createSession(operator, 'sso');
     return redirectTo(
       target,
       sessionCookieHeader(session.id, session.expiresAt),
