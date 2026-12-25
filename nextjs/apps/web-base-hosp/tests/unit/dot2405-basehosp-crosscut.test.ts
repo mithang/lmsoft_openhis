@@ -194,7 +194,13 @@ describe('dot2405 D2 ModuleButton write chỉ root', () => {
     const res = await baseBffPost(
       reqWithOperator('/api/base', { ...withOrg, isRoot: true }, {
         method: 'POST',
-        body: JSON.stringify({ action: 'ModuleButton_SubmitForm', Name: 'Nut' }),
+        body: JSON.stringify({
+          action: 'ModuleButton_SubmitForm',
+          // dot-2553: payload hợp lệ theo validator ModuleButton
+          // hiện hành (ModuleId/Name/Code khi tạo) — payload phẳng
+          // {Name} cũ bị 400 validator trước upstream từ trước base.
+          entity: { ModuleId: 'm-1', Name: 'Nut', Code: 'NUT' },
+        }),
       }),
     );
     expect(res.status).toBe(200);

@@ -65,7 +65,8 @@ describe('dot516 allowlist Base: hình dạng tĩnh', () => {
       expect(['paged', 'rows', 'row', 'any']).toContain(kind);
     }
     for (const kind of Object.values(BASE_WRITE_ACTIONS)) {
-      expect(['ack', 'any']).toContain(kind);
+      // dot-2553: Staff_OutpatientExport ghi/đọc file kind 'row' typed dot-2482.
+      expect(['ack', 'any', 'row']).toContain(kind);
     }
     // Đọc và ghi không giao nhau: một action chỉ thuộc một phía.
     for (const key of readKeys) expect(writeKeys).not.toContain(key);
@@ -142,9 +143,12 @@ describe('dot516 allowlist exact-match -> 403 (đã login, không gọi upstream
 });
 
 describe('dot516 sanitizeBasePayload', () => {
-  it('đúng 14 trường cấm, khóa thường hóa chữ thường', () => {
+  it('đúng 24 trường cấm, khóa thường hóa chữ thường', () => {
     // dot-2547 (review83 X-23): + createtime/lastmodifytime audit
     // thời gian client không khai được như creatorcode.
+    // dot-2553 (review85 X-09): + dept/department + cờ quyền/vai
+    // trò operator client không khai được (userId/staffId cắt
+    // theo action, không nằm trong set cấm toàn cục này).
     expect([...BASE_FORBIDDEN_FIELDS].sort()).toEqual(
       [
         'appid',
@@ -161,6 +165,16 @@ describe('dot516 sanitizeBasePayload', () => {
         'toporganizeid',
         'usercode',
         'username',
+        'departmentcode',
+        'departmentname',
+        'deptcode',
+        'deptname',
+        'isadministrator',
+        'ishospadministrator',
+        'isroot',
+        'rolecodelist',
+        'roleidlist',
+        'yfbmcodelist',
       ].sort(),
     );
   });

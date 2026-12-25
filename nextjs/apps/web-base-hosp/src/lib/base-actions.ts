@@ -330,6 +330,38 @@ export const BASE_FORBIDDEN_FIELDS = new Set([
   // tự cắt tay. Không caller UI nào gửi hai trường này làm tham số
   // nghiệp vụ (chỉ cột hideInForm hiển thị).
   'createtime', 'lastmodifytime',
+  // dot-2553 (review85 X-09): identity operator còn lại mà
+  // HOSP.API SeedOperatorContext từng đọc từ body (deptCode/
+  // deptName) + cờ quyền/vai trò OperatorModel — client khai
+  // không được thành danh tính/quyền operator phía domain.
+  // Không caller UI nào gửi các trường này làm param nghiệp vụ
+  // qua /api/base (menu/authority đi đường BFF riêng từ session).
+  // userId/staffId xử lý riêng theo action ở sanitizeBasePayload
+  // vì 6 action gốc dùng chúng làm param nghiệp vụ cấp cao nhất.
+  'deptcode', 'deptname', 'departmentcode', 'departmentname',
+  'isroot', 'isadministrator', 'ishospadministrator',
+  'roleidlist', 'rolecodelist', 'yfbmcodelist',
+]);
+
+/**
+ * dot-2553 (review85 X-09): action gốc dùng userId/staffId cấp
+ * cao nhất làm param nghiệp vụ (đối chiếu HOSP.API P(r,...)):
+ * Role_GetRoleList/User_SubmitUserStaff/User_SubmitUserYfbm đọc
+ * userId đích; Duty_GetDutyList/Staff_GetWardInfo/
+ * Staff_GetConsultInfo đọc staffId đích. Ngoài các action này,
+ * userId/staffId client khai chỉ còn tác dụng giả danh tính
+ * operator ở SeedOperatorContext (UserId/StaffId) nên phải cắt;
+ * lồng entity/mảng cắt ở mọi action như identity khác.
+ */
+export const BASE_USER_ID_PARAM_ACTIONS = new Set([
+  'Role_GetRoleList',
+  'User_SubmitUserStaff',
+  'User_SubmitUserYfbm',
+]);
+export const BASE_STAFF_ID_PARAM_ACTIONS = new Set([
+  'Duty_GetDutyList',
+  'Staff_GetWardInfo',
+  'Staff_GetConsultInfo',
 ]);
 
 /** dot-522 (carry C2 dot-516): đệ quy cả mảng lồng trong mảng
@@ -347,21 +379,33 @@ function sanitizeArray(arr: unknown[], key: string): unknown[] {
   });
 }
 
+interface SanitizeTopAllow {
+  appId?: boolean;
+  userId?: boolean;
+  staffId?: boolean;
+}
+
 function sanitizeRecord(
   input: Record<string, unknown>,
-  allowTopAppId = false,
+  allowTop: SanitizeTopAllow = {},
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
-    // dot-2398: ngoại lệ duy nhất — appid cấp cao nhất của
+    const lower = k.toLowerCase();
+    // dot-2398: ngoại lệ — appid cấp cao nhất của
     // Organize_GetAuthOrganizeList (xem sanitizeBasePayload); mọi
     // field cấm khác và appid lồng sâu vẫn bỏ như cũ.
-    if (allowTopAppId && k.toLowerCase() === 'appid') {
+    if (allowTop.appId && lower === 'appid') {
       if (typeof v === 'string' && v.length <= 200_000) out[k] = v;
       else if (typeof v === 'number' || typeof v === 'boolean') out[k] = v;
       continue;
     }
-    if (BASE_FORBIDDEN_FIELDS.has(k.toLowerCase())) continue;
+    // dot-2553 X-09: userId/staffId chỉ giữ ở cấp cao nhất của
+    // đúng action param nghiệp vụ; còn lại (kể cả lồng sâu, vì
+    // đệ quy không truyền allowTop) cắt như identity cấm.
+    if (lower === 'userid' && !allowTop.userId) continue;
+    if (lower === 'staffid' && !allowTop.staffId) continue;
+    if (BASE_FORBIDDEN_FIELDS.has(lower)) continue;
     if (v === undefined || v === null) continue;
     if (typeof v === 'string') {
       if (v.length > 200_000) throw new Error(`Tham số ${k} quá dài`);
@@ -389,10 +433,19 @@ function sanitizeRecord(
  * HOSP.API P(r,"appid","appId") chọn nhánh Areas mọi tổ chức zt=1 +
  * checkstate; thiếu appid rơi nhánh non-Areas trả [] giả trên demo).
  * Chỉ action này được giữ appid/appId ở cấp cao nhất; action khác và
- * appid lồng entity/mảng vẫn strip, field cấm còn lại giữ nguyên. */
+ * appid lồng entity/mảng vẫn strip, field cấm còn lại giữ nguyên.
+ * dot-2553 (review85 X-09): cùng cơ chế ngoại lệ cấp cao nhất cho
+ * userId/staffId ở đúng 6 action param nghiệp vụ gốc (xem
+ * BASE_USER_ID_PARAM_ACTIONS/BASE_STAFF_ID_PARAM_ACTIONS); action
+ * khác/thiếu action và lồng entity/mảng đều cắt, không cho client
+ * giả UserId/StaffId operator qua SeedOperatorContext. */
 export function sanitizeBasePayload(
   input: Record<string, unknown>,
   action?: string,
 ): Record<string, unknown> {
-  return sanitizeRecord(input, action === 'Organize_GetAuthOrganizeList');
+  return sanitizeRecord(input, {
+    appId: action === 'Organize_GetAuthOrganizeList',
+    userId: action !== undefined && BASE_USER_ID_PARAM_ACTIONS.has(action),
+    staffId: action !== undefined && BASE_STAFF_ID_PARAM_ACTIONS.has(action),
+  });
 }
