@@ -109,6 +109,11 @@ export function MedicineSearch() {
   const [jxLoading, setJxLoading] = useState(true);
   const [jxError, setJxError] = useState<string | null>(null);
   const seqRef = useRef(0);
+  // dot-2718 (review131 X-21): board kết quả là landmark đích
+  // aria-controls của submit/phân trang + đích trả focus khi
+  // nút đang focus bị disabled lúc tải làm focus rơi BODY.
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const pendingFocusRef = useRef(false);
   const allRowsRef = useRef<MedicineRow[] | null>(null);
 
   /** Lọc client-side (chế độ đã chọn mã jx): jx + từ khóa đã tìm, 20 dòng/trang. */
@@ -247,8 +252,20 @@ export function MedicineSearch() {
     };
   }, []);
 
+  // dot-2718 (review131 X-21): chỉ trả focus về board khi đã
+  // rơi về BODY sau tìm/đổi trang — không cướp focus nếu người
+  // dùng đã tab đi nơi khác, không chạy ở tải đầu.
+  useEffect(() => {
+    if (loading || !pendingFocusRef.current) return;
+    pendingFocusRef.current = false;
+    if (document.activeElement === document.body) {
+      resultsRef.current?.focus();
+    }
+  }, [loading, page, rows]);
+
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
+    pendingFocusRef.current = true;
     const kw = keyword.trim();
     setSearchedKeyword(kw);
     if (selectedJx !== '' && allRowsRef.current) {
@@ -269,6 +286,7 @@ export function MedicineSearch() {
 
   function gotoPage(p: number) {
     if (p < 1 || p > totalPages || p === page) return;
+    pendingFocusRef.current = true;
     if (selectedJx !== '' && allRowsRef.current) {
       applyClientFilter(selectedJx, searchedKeyword, p);
     } else {
@@ -319,7 +337,7 @@ export function MedicineSearch() {
             ))}
           </select>
         </label>
-        <AppButton type="submit" disabled={loading}>
+        <AppButton type="submit" disabled={loading} aria-controls="medicine-search-results">
           Tìm kiếm
         </AppButton>
       </form>
@@ -330,7 +348,14 @@ export function MedicineSearch() {
         </p>
       )}
 
-      <div data-testid="medicine-search-board">
+      <div
+        id="medicine-search-results"
+        ref={resultsRef}
+        role="region"
+        aria-label="Kết quả tra cứu thuốc"
+        tabIndex={-1}
+        data-testid="medicine-search-board"
+      >
         {/* dot-2694 X-36: nhãn đếm aria-live bền vững 3 trạng thái
             (loading/lỗi/rỗng-thật), không unmount theo section rows>0;
             tiền tố mã dạng bào chế giữ nguyên. */}
@@ -410,12 +435,13 @@ export function MedicineSearch() {
             </div>
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 px-4 py-3">
               <nav aria-label="Phân trang thuốc" className="flex items-center gap-2">
-                <AppButton type="button" disabled={loading || page <= 1} onClick={() => gotoPage(page - 1)}>
+                <AppButton type="button" disabled={loading || page <= 1} aria-controls="medicine-search-results" onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
                 <AppButton
                   type="button"
                   disabled={loading || page >= totalPages}
+                  aria-controls="medicine-search-results"
                   onClick={() => gotoPage(page + 1)}
                 >
                   Trang sau

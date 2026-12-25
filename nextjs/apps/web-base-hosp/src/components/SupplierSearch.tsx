@@ -86,6 +86,11 @@ export function SupplierSearch() {
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
   const seqRef = useRef(0);
+  // dot-2718 (review131 X-21): board kết quả là landmark đích
+  // aria-controls của submit/phân trang + đích trả focus khi
+  // nút đang focus bị disabled lúc tải làm focus rơi BODY.
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const pendingFocusRef = useRef(false);
 
   const load = useCallback(async (kw: string, p: number) => {
     const seq = ++seqRef.current;
@@ -154,14 +159,27 @@ export function SupplierSearch() {
     void load('', 1);
   }, [load]);
 
+  // dot-2718 (review131 X-21): chỉ trả focus về board khi đã
+  // rơi về BODY sau tìm/đổi trang — không cướp focus nếu người
+  // dùng đã tab đi nơi khác, không chạy ở tải đầu.
+  useEffect(() => {
+    if (loading || !pendingFocusRef.current) return;
+    pendingFocusRef.current = false;
+    if (document.activeElement === document.body) {
+      resultsRef.current?.focus();
+    }
+  }, [loading, page, rows]);
+
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
+    pendingFocusRef.current = true;
     setAppliedKeyword(keyword.trim());
     void load(keyword.trim(), 1);
   }
 
   function gotoPage(p: number) {
     if (p < 1 || p > totalPages || p === page) return;
+    pendingFocusRef.current = true;
     void load(appliedKeyword, p);
   }
 
@@ -186,12 +204,19 @@ export function SupplierSearch() {
             data-testid="supplier-search-keyword"
           />
         </label>
-        <AppButton type="submit" disabled={loading}>
+        <AppButton type="submit" disabled={loading} aria-controls="supplier-search-results">
           Tìm kiếm
         </AppButton>
       </form>
 
-      <div data-testid="supplier-search-board">
+      <div
+        id="supplier-search-results"
+        ref={resultsRef}
+        role="region"
+        aria-label="Kết quả tra cứu nhà cung cấp"
+        tabIndex={-1}
+        data-testid="supplier-search-board"
+      >
         {/* dot-2694 X-36: nhãn đếm aria-live bền vững 3 trạng thái
             (loading/lỗi/rỗng-thật), không unmount theo section rows>0. */}
         <p className="mb-2 text-sm text-slate-600" data-testid="supplier-search-count" aria-live="polite">
@@ -259,12 +284,13 @@ export function SupplierSearch() {
             </div>
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 px-4 py-3">
               <nav aria-label="Phân trang nhà cung cấp thuốc" className="flex items-center gap-2">
-                <AppButton type="button" disabled={loading || page <= 1} onClick={() => gotoPage(page - 1)}>
+                <AppButton type="button" disabled={loading || page <= 1} aria-controls="supplier-search-results" onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
                 <AppButton
                   type="button"
                   disabled={loading || page >= totalPages}
+                  aria-controls="supplier-search-results"
                   onClick={() => gotoPage(page + 1)}
                 >
                   Trang sau
