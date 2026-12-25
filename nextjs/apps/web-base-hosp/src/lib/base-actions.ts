@@ -323,6 +323,13 @@ export const BASE_FORBIDDEN_FIELDS = new Set([
   'appid', 'token', 'tokentype', 'timestamp',
   'organizeid', 'toporganizeid',
   'usercode', 'rygh', 'username', 'creatorcode', 'lastmodifiercode', 'orgscope',
+  // dot-2547 (review83 X-23): audit thời gian cũng do backend đóng
+  // (EntityBase.Create/Modify), ForceIdentity chỉ ép mã người/org —
+  // client khai createtime/lastmodifytime (kể cả lồng entity/mảng,
+  // khác hoa/thường) bị cắt như creatorcode, thay vì từng validator
+  // tự cắt tay. Không caller UI nào gửi hai trường này làm tham số
+  // nghiệp vụ (chỉ cột hideInForm hiển thị).
+  'createtime', 'lastmodifytime',
 ]);
 
 /** dot-522 (carry C2 dot-516): đệ quy cả mảng lồng trong mảng
