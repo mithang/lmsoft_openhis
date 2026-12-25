@@ -322,16 +322,16 @@ describe('dot2464 lưới + 2 lookup typed, nhãn trang gốc', () => {
     expect(src).toContain(
       // dot-2513: bản form mã hideInTable (bản cột-only hideInForm
       // giữ thứ tự Index), form tên→mã như Form gốc.
-      "{ name: 'kfsfxmCode', label: 'Mã hạng mục phục hồi chức năng', required: true, hideInTable: true }",
+      "{ name: 'kfsfxmCode', placeholder: '', label: 'Mã hạng mục phục hồi chức năng', required: true, hideInTable: true }",
     );
     expect(src).toContain(
-      "{ name: 'kfsfxmName', label: 'Tên hạng mục phục hồi chức năng', required: true, hideInTable: true, lookupAction: 'RehabChargeItemComparison_GetRehabBindSelect'",
+      "{ name: 'kfsfxmName', placeholder: '', label: 'Tên hạng mục phục hồi chức năng', required: true, hideInTable: true, lookupAction: 'RehabChargeItemComparison_GetRehabBindSelect'",
     );
     expect(src).toContain(
-      "{ name: 'xtsfxmCode', label: 'HIS Mã hạng mục', required: true, hideInTable: true }",
+      "{ name: 'xtsfxmCode', placeholder: '', label: 'HIS Mã hạng mục', required: true, hideInTable: true }",
     );
     expect(src).toContain(
-      "{ name: 'xtsfxmName', label: 'HIS Tên hạng mục', required: true, hideInTable: true, lookupAction: 'RehabChargeItemComparison_GetHisBindSelect'",
+      "{ name: 'xtsfxmName', placeholder: '', label: 'HIS Tên hạng mục', required: true, hideInTable: true, lookupAction: 'RehabChargeItemComparison_GetHisBindSelect'",
     );
     expect(src).toContain("{ name: 'dj', label: 'HIS Đơn giá hạng mục'");
     expect(src).toContain(

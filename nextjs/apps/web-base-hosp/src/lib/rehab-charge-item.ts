@@ -55,6 +55,10 @@
  * thắng last-wins. Nay entity chỉ nhận đúng một khóa (chuẩn hóa
  * 'entity'), alias trùng gộp về khóa chuẩn, giá trị chuẩn hóa
  * lệch = chặn.
+ *
+ * dot-2583 review95 (A174 Form): px gốc là input text bind int
+ * .NET nên "+12" hợp lệ; regex cũ ^-?\d+$ chặn oan dấu +.
+ * Nay nhận [+-]?\d+ vẫn trong int32, dạng khác fail-closed.
  */
 const TEXT_FIELDS = [
   { name: 'name', canonical: 'Name', label: 'Tên' },
@@ -263,7 +267,7 @@ export function validateRehabChargeItemSubmit(
       const px =
         typeof value === 'number'
           ? value
-          : typeof value === 'string' && /^-?\d+$/.test(value.trim())
+          : typeof value === 'string' && /^[+-]?\d+$/.test(value.trim())
             ? Number(value.trim())
             : Number.NaN;
       return Number.isInteger(px) && px >= -2147483648 && px <= 2147483647

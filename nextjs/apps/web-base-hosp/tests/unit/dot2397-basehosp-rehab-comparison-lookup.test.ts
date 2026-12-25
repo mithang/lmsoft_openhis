@@ -85,10 +85,10 @@ describe('dot2397 rehab comparison lookup pairs', () => {
       /kfsfxmName'[^}]*hideInForm: true[^}]*\}, \{ name: 'xtsfxmCode'/,
     );
     expect(page).toMatch(
-      /kfsfxmName', label: 'Tên hạng mục phục hồi chức năng', required: true, hideInTable: true, lookupAction/,
+      /kfsfxmName', placeholder: '', label: 'Tên hạng mục phục hồi chức năng', required: true, hideInTable: true, lookupAction/,
     );
     expect(page).toMatch(
-      /xtsfxmName', label: 'HIS Tên hạng mục', required: true, hideInTable: true, lookupAction/,
+      /xtsfxmName', placeholder: '', label: 'HIS Tên hạng mục', required: true, hideInTable: true, lookupAction/,
     );
     expect(page).toMatch(/kfsfxmName'[^}]*required: true/);
     expect(page).toMatch(/xtsfxmName'[^}]*required: true/);
