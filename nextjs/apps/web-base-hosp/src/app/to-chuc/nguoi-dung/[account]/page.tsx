@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import { requireOperator } from '@/lib/require-operator';
 import { Shell } from '@/components/Shell';
 import { UserDetailClient } from './UserDetailClient';
+
+// dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
+// tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
+export const metadata: Metadata = {
+  title: 'Chi tiết người dùng | Base HOSP',
+};
 
 export const dynamic = 'force-dynamic';
 

@@ -213,6 +213,19 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   phạm vi slice này, tránh chồng slice1 placeholder), live
   desktop/mobile + screen-reader thật thuộc web-checker — X-21
   giữ PARTIAL, không tự promote.
+- Cập nhật dot-2603 (review102 slice1, residual metadata title):
+  67/68 page thiếu title riêng đã thêm `export const metadata`
+  mẫu `<Tên trang> | Base HOSP` (tên khớp h1/menu gốc, tiền lệ
+  forbidden/page.tsx; trang chủ nhãn menu "Trang tổng quan",
+  login "Đăng nhập", chi tiết người dùng title tĩnh) — cả 68/68
+  page nay có title tiếng Việt riêng, không trùng, 0 CJK. Cả 68
+  page đều Server Component nên không cần layout.tsx con; root
+  layout giữ title mặc định + robots noindex, không chuyển
+  title.template (tránh nhân đôi hậu tố forbidden). Khóa
+  `tests/unit/dot2603-basehosp-review102-metadata-title-lock.test.ts`
+  (FAIL-on-base 1/5; 4 guard PASS). Residual còn: Shell.tsx aside
+  region (parent), live tab/title + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

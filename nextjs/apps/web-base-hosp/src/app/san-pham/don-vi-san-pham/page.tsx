@@ -1,7 +1,14 @@
+import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { requireOperator } from '@/lib/require-operator';
 import { ProductUnitSelectClient } from './ProductUnitSelectClient';
+
+// dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
+// tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
+export const metadata: Metadata = {
+  title: 'Đơn vị sản phẩm | Base HOSP',
+};
 
 export const dynamic = 'force-dynamic';
 
