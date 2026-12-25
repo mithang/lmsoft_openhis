@@ -82,6 +82,44 @@ function sameIdentity(a: ClientsMenuRow, b: ClientsMenuRow): boolean {
 }
 
 /**
+ * dot-2610 review104 A020: trần rộng chống payload/đệ quy không giới
+ * hạn khi upstream lệch spec (menu thật 58 dòng probe dot-2336, từ
+ * điển 72 loại/388 mục probe dot-127 — trần gấp ~10-100×, không
+ * chặn bệnh viện thật, chỉ chặn lệch spec/DoS nội bộ).
+ */
+export const MAX_MENU_ROWS = 5000;
+export const MAX_MENU_DEPTH = 64;
+export const MAX_DATA_ITEM_GROUPS = 2000;
+export const MAX_DATA_ITEMS = 50000;
+
+/**
+ * dot-2610: chiếu allowlist đúng SysModuleVO 13 field. Schema menu
+ * passthrough (dot-2336) nên field ngoài VO (audit creatorCode/
+ * lastModifierCode/createTime, isOpenToOrg, ChildNodes tiêm…) trước
+ * đây đi thẳng ra data + authorizeMenu và trùng id khác mỗi field
+ * ngoài bị dedupe first-wins lặng. Chiếu trước dedupe: field ngoài
+ * hợp đồng bị loại (không vỡ menu khi upstream thêm field), danh
+ * tính thật vẫn so đủ 12 field + id.
+ */
+function projectMenuRow(row: ClientsMenuRow): ClientsMenuRow {
+  return {
+    id: row.id,
+    organizeId: row.organizeId ?? null,
+    parentId: row.parentId ?? null,
+    name: row.name,
+    enName: row.enName ?? null,
+    code: row.code ?? null,
+    appId: row.appId ?? null,
+    icon: row.icon ?? null,
+    urlAddress: row.urlAddress ?? null,
+    target: row.target ?? null,
+    px: row.px ?? null,
+    description: row.description ?? null,
+    zt: row.zt,
+  };
+}
+
+/**
  * dot-2595 review99 A020: ?preload của /api/menu chỉ nhận vắng/0/1;
  * giá trị rác/rỗng hoặc trùng lệch nhau trả null để route 400 tường
  * minh thay vì nuốt thành không-preload 200 thiếu dataItems lặng
@@ -96,10 +134,30 @@ export function parseMenuPreloadParam(params: URLSearchParams): boolean | null {
   return null;
 }
 
-/** Dedupe trùng id giống hệt + sort px (null trước, ổn định) như OrderBy gốc. */
-export function normalizeMenuRows(rows: ClientsMenuRow[]): ClientsMenuRow[] {
+/**
+ * Dedupe trùng id giống hệt + sort px (null trước, ổn định) như
+ * OrderBy gốc. dot-2610: sessionOrganizeId (route truyền cùng org
+ * envelope svc, top-prefer) khóa phạm vi tổ chức — gốc non-admin
+ * (SysModuleDmnService.cs:76-82) và BaseAPI GetMenuList
+ * (SysConfigDmnService.cs:182) đều chỉ OrganizeId == null (dùng
+ * chung) hoặc == org phiên, nên dòng cơ sở khác là upstream lệch
+ * spec, fail-closed thay vì hiện menu cơ sở khác. Admin gốc HOSP
+ * không lọc org nhưng nguồn BaseAPI hiện hành đã lọc — residual
+ * nguồn, không nới ở BFF. '*'/trắng không bao giờ là dùng chung
+ * (dùng chung là null) nên chặn kể cả khi caller không truyền org.
+ */
+export function normalizeMenuRows(
+  rows: ClientsMenuRow[],
+  sessionOrganizeId?: string | null,
+): ClientsMenuRow[] {
+  if (rows.length > MAX_MENU_ROWS) {
+    throw new ClientsDataConflictError(
+      `Menu vượt trần ${MAX_MENU_ROWS} dòng (${rows.length})`,
+    );
+  }
   const byId = new Map<string, ClientsMenuRow>();
-  for (const row of rows) {
+  for (const rawRow of rows) {
+    const row = projectMenuRow(rawRow);
     // dot-2595 review99 A020: gốc GetMenuListByTopOrg lọc zt="1" &&
     // Target != subpage (SysModuleDmnService.cs:47); schema menu vẫn
     // cho zt='0'/target='subpage' qua vì hợp lệ theo cột, nên upstream
@@ -124,6 +182,16 @@ export function normalizeMenuRows(rows: ClientsMenuRow[]): ClientsMenuRow[] {
     ) {
       throw new ClientsDataConflictError(
         `Menu "${row.id}" có parentId không hợp lệ "${row.parentId}"`,
+      );
+    }
+    if (
+      row.organizeId != null &&
+      (row.organizeId.trim() === '' ||
+        row.organizeId === '*' ||
+        (sessionOrganizeId != null && row.organizeId !== sessionOrganizeId))
+    ) {
+      throw new ClientsDataConflictError(
+        `Menu "${row.id}" thuộc tổ chức khác phạm vi phiên (organizeId="${row.organizeId}")`,
       );
     }
     if ((row.target ?? '').trim().toLowerCase() === 'subpage') {
@@ -179,13 +247,27 @@ export function buildAuthorizeMenu(rows: ClientsMenuRow[]): {
     }
   }
   let reached = 0;
-  const build = (row: ClientsMenuRow, seen: Set<string>): AuthorizeMenuNode => {
+  const build = (
+    row: ClientsMenuRow,
+    seen: Set<string>,
+    depth: number,
+  ): AuthorizeMenuNode => {
+    // dot-2610: chuỗi cha sâu bất thường (lệch spec) ném conflict
+    // tường minh thay vì đệ quy tràn stack; menu thật sâu ~3-4 cấp.
+    if (depth > MAX_MENU_DEPTH) {
+      throw new ClientsDataConflictError(
+        `Cây menu vượt trần chiều sâu ${MAX_MENU_DEPTH} cấp tại "${row.id}"`,
+      );
+    }
     reached += 1;
     const nextSeen = new Set(seen).add(row.id);
     const children = (childrenByParent.get(row.id) ?? []).filter((c) => !nextSeen.has(c.id));
-    return { ...row, ChildNodes: children.map((c) => build(c, nextSeen)) };
+    return {
+      ...projectMenuRow(row),
+      ChildNodes: children.map((c) => build(c, nextSeen, depth + 1)),
+    };
   };
-  const tree = roots.map((r) => build(r, new Set()));
+  const tree = roots.map((r) => build(r, new Set(), 1));
   return { tree, orphanCount: rows.length - reached };
 }
 
@@ -196,8 +278,23 @@ export function buildAuthorizeMenu(rows: ClientsMenuRow[]): {
  * thường gán "__proto__" bị nuốt/đổi prototype và mất khỏi JSON.
  */
 export function buildDataItems(groups: SysItemGroup[]): Record<string, Record<string, string>> {
+  // dot-2610: trần loại/tổng mục (xem MAX_* trên) — preload gốc
+  // nạp toàn bộ từ điển vào client nên payload không trần là rủi
+  // ro thật khi upstream lệch spec.
+  if (groups.length > MAX_DATA_ITEM_GROUPS) {
+    throw new ClientsDataConflictError(
+      `Từ điển vượt trần ${MAX_DATA_ITEM_GROUPS} loại (${groups.length})`,
+    );
+  }
+  let totalItems = 0;
   const dataItems: Record<string, Record<string, string>> = Object.create(null);
   for (const group of groups) {
+    totalItems += group.items.length;
+    if (totalItems > MAX_DATA_ITEMS) {
+      throw new ClientsDataConflictError(
+        `Từ điển vượt trần ${MAX_DATA_ITEMS} mục`,
+      );
+    }
     // dot-2597: type trắng thành khóa '' lặng (schema catalog cho
     // type rỗng, chỉ code/name reqStr); type trailing-space thật
     // ('YB_DLBM ') giữ nguyên không trim như dot-2229.
