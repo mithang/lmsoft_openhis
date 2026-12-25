@@ -64,6 +64,7 @@ type FieldKind =
   | 'flag'
   | 'decimal'
   | 'boolcode'
+  | 'langcode'
   | 'idText'
   | 'posInt'
   | 'decimalRequired';
@@ -209,7 +210,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'Id',
     fields: [
       ['Account', 'text', 'Tài khoản'],
-      ['LanguageType', 'boolcode', 'Ngôn ngữ'],
+      ['LanguageType', 'langcode', 'Ngôn ngữ'],
       px,
       zt,
     ],
@@ -584,6 +585,46 @@ function matchingKeys(
   return Object.keys(record).filter((k) => k.toLowerCase() === lowerName);
 }
 
+/**
+ * dot-2656 review119: alias khóa padded/fullwidth/zero-width
+ * (' keyValue', 'ｋeyValue', 'key\u200bValue', ' zt',
+ * ' CreatorCode') không khớp matchingKeys nên bị cắt lặng lẽ
+ * khi rebuild allowlist — sửa thành tạo mới, zt/parent/FK ý
+ * định mất, audit/identity alias biến mất. Khóa mà dạng gấp
+ * (NFKC + bỏ zero-width + trim + lower) trùng tên đã biết
+ * nhưng bản thân không phải alias hoa/thường thật là mơ hồ
+ * đích, fail-closed. Khóa lạ không trùng tên đã biết giữ
+ * hành vi cắt cũ.
+ */
+function hasAliasKey(
+  record: Record<string, unknown>,
+  knownLowers: ReadonlySet<string>,
+): boolean {
+  return Object.keys(record).some((key) => {
+    const folded = key
+      .normalize('NFKC')
+      .replace(/[\u200b-\u200d\ufeff]/g, '')
+      .trim()
+      .toLowerCase();
+    return knownLowers.has(folded) && key.toLowerCase() !== folded;
+  });
+}
+
+/**
+ * Khóa/FK chuỗi chứa whitespace nội bộ/phẩy/control/
+ * zero-width hoặc placeholder cây '&nbsp;' là identity/FK
+ * không thể tồn tại (tiền lệ relation/delete-form dot-2601,
+ * Organize tier1 chặn nbsp dot-2530).
+ */
+function isBadKeyText(value: string): boolean {
+  return (
+    value.length > 256 ||
+    value.toLowerCase() === '&nbsp;' ||
+    // eslint-disable-next-line no-control-regex
+    /[\s,\u0000-\u001f\u007f\u200b-\u200d\ufeff]/.test(value)
+  );
+}
+
 /** Khóa sửa chuẩn hóa thành chuỗi so sánh; null = rỗng/vắng. */
 function normalizeKey(
   value: unknown,
@@ -604,7 +645,11 @@ function normalizeKey(
     return String(parsed);
   }
   if (typeof value !== 'string') return undefined;
-  return value.trim();
+  const trimmed = value.trim();
+  // dot-2656 review119: khóa chuỗi whitespace/phẩy/control
+  // nội bộ là identity không thể tồn tại, chặn như relation.
+  if (isBadKeyText(trimmed)) return undefined;
+  return trimmed;
 }
 
 type Normalized =
@@ -634,7 +679,13 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
       }
       return { comparable: trimmed, output: trimmed };
     }
-    if (kind === 'code' && typeof value === 'number' && Number.isFinite(value)) {
+    if (
+      kind === 'code' &&
+      typeof value === 'number' &&
+      // dot-2656 review119: enum/mã số thập phân/mũ (0.5,
+      // 1e21 -> '1e+21') ép chuỗi là mã không thể hợp lệ.
+      Number.isSafeInteger(value)
+    ) {
       return { comparable: String(value), output: String(value) };
     }
     if (
@@ -648,15 +699,25 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
     }
     return null;
   }
-  if (kind === 'boolcode') {
-    // Gender/LanguageType: bool hoặc chuỗi true/false(/en),
-    // rỗng giữ nguyên cho tier1 (Gender chặn, LanguageType bỏ).
+  if (kind === 'boolcode' || kind === 'langcode') {
+    // Gender: bool hoặc chuỗi true/false; LanguageType thêm
+    // 'en' (tier1 staff/user-submit). Rỗng giữ nguyên cho
+    // tier1 (Gender chặn, LanguageType bỏ). dot-2656
+    // review119: chuỗi lạ ('yes'/'2', Gender cả 'en') trước
+    // đây qua strict, chỉ tier1 chặn — fail-closed tại đây.
     if (typeof value === 'boolean') {
       return { comparable: String(value), output: value };
     }
     if (typeof value === 'string') {
       const trimmed = value.trim();
-      return { comparable: trimmed.toLowerCase(), output: trimmed };
+      const lower = trimmed.toLowerCase();
+      const allowed =
+        lower === '' ||
+        lower === 'true' ||
+        lower === 'false' ||
+        (kind === 'langcode' && lower === 'en');
+      if (!allowed) return null;
+      return { comparable: lower, output: trimmed };
     }
     return null;
   }
@@ -788,6 +849,24 @@ function normalizeEntity(
   const out: Record<string, unknown> = {};
   let realFields = 0;
 
+  // dot-2656 review119: alias padded/fullwidth của field/
+  // id/audit/identity trong entity chặn thay vì cắt lặng.
+  if (
+    hasAliasKey(
+      entity,
+      new Set([
+        ...spec.fields.map(([name]) => name.toLowerCase()),
+        spec.idField.toLowerCase(),
+        'id',
+        ...CUT_FIELDS,
+        ...(spec.blockFields ?? []),
+        ...(spec.blockSecretFields ?? []),
+      ]),
+    )
+  ) {
+    return recordError;
+  }
+
   for (const key of Object.keys(entity)) {
     const lower = key.toLowerCase();
     if (spec.blockFields?.includes(lower)) {
@@ -855,6 +934,9 @@ function normalizeEntity(
         );
       if (
         impossibleIntFk ||
+        // dot-2656 review119: ParentId whitespace/phẩy/
+        // control/zero-width/'&nbsp;' là FK rác mọi họ cây.
+        isBadKeyText(merged.comparable) ||
         (editKey !== null &&
           merged.comparable.toLowerCase() === editKey.toLowerCase())
       ) {
@@ -923,6 +1005,28 @@ export function validateCoreSubmitStrict(
   const spec = SPECS[action];
   if (!spec) return null;
   const recordError = `Bản ghi ${spec.record} không hợp lệ`;
+
+  // dot-2656 review119: alias padded/fullwidth của khóa sửa/
+  // entity/top-field/audit/identity chặn thay vì cắt lặng
+  // (sửa thành tạo mới).
+  if (
+    hasAliasKey(
+      payload,
+      new Set([
+        ...spec.keyNames.map((k) => k.toLowerCase()),
+        'id',
+        'entity',
+        ...(spec.topFields ?? []).map(([name]) => name.toLowerCase()),
+        ...CUT_FIELDS,
+        ...(spec.blockFields ?? []),
+        ...(spec.blockSecretFields ?? []),
+        'logonentity',
+        'userlogonentity',
+      ]),
+    )
+  ) {
+    return recordError;
+  }
 
   for (const key of Object.keys(payload)) {
     const lower = key.toLowerCase();
@@ -1015,6 +1119,16 @@ export function validateCoreSubmitStrict(
     for (const [index, containerKey] of containers.entries()) {
       const raw = payload[containerKey];
       if (!isPlainRecord(raw)) return 'Vui lòng nhập mật khẩu ban đầu';
+      // dot-2656 review119: ' UserPassword' padded bị cắt
+      // lặng thành không mật khẩu — chặn như alias khóa.
+      if (
+        hasAliasKey(
+          raw,
+          new Set(['userpassword', ...(spec.blockSecretFields ?? [])]),
+        )
+      ) {
+        return recordError;
+      }
       if (index > 0) {
         const aliasHasPassword = Object.keys(raw).some(
           (inner) =>
@@ -1070,7 +1184,7 @@ export function validateCoreSubmitStrict(
   );
   const boolcodeLowers = new Set(
     spec.fields
-      .filter(([, kind]) => kind === 'boolcode')
+      .filter(([, kind]) => kind === 'boolcode' || kind === 'langcode')
       .map(([name]) => name.toLowerCase()),
   );
   let entity: Record<string, unknown> | null = null;

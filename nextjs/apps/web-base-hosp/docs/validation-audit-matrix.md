@@ -139,6 +139,47 @@ live đảo ngược từng entity vẫn do tier1/backend/DB +
 web-checker/parent; worker không tự promote X-22/X-23,
 ma trận giữ 423/461, nhóm 3/4 chờ user ký.
 
+## dot-2656 review119 — alias/whitespace/coercion strict (X-22/X-23)
+
+Audit tiếp nối dot-2647/2650/2653 (base V2.2 `fe914b8a5`):
+alias khóa padded/fullwidth/zero-width (` keyValue`,
+`ｋeyValue`, `key\u200bValue`, ` zt`, `ParentId `,
+` CreatorCode`) không khớp `matchingKeys` (chỉ lower-case)
+nên bị cắt lặng lẽ khi core/catalog strict rebuild payload
+allowlist — sửa thành tạo mới, zt/px/parent/FK ý định mất,
+audit/identity alias biến mất; tier1 phía sau chỉ thấy
+payload đã cắt. Khóa sửa chuỗi + ParentId text nhận
+whitespace nội bộ/phẩy/control/zero-width và placeholder
+`&nbsp;` (chỉ Organize tier1 chặn nbsp) thành FK/identity
+rác. `boolcode` Gender/LanguageType nhận mọi chuỗi
+(`yes`/`2`, Gender cả `en`) và code enum nhận số thập
+phân/mũ (`0.5`, `1e21` -> `1e+21`) ép chuỗi lặng lẽ.
+Vá tối thiểu trong `core-submit-strict` +
+`catalog-submit-strict`: khóa mà dạng gấp (NFKC + bỏ
+zero-width + trim + lower) trùng tên đã biết (khóa sửa/
+entity/field/id/top-field/audit/identity/logOn) nhưng
+không phải alias hoa/thường thật thì chặn; khóa/parent
+chuỗi whitespace/phẩy/control/zero-width/`&nbsp;`/>256
+chặn (tiền lệ relation dot-2601); Gender chỉ
+true/false, LanguageType thêm `en` (kind `langcode`
+riêng), code số phải safe-integer. Không đổi
+flow/nhãn/nghiệp vụ, không `base-bff.ts`. Giá trị hợp lệ
+giữ nguyên: alias hoa/thường thật, audit đúng tên cắt như
+cũ, khóa/parent mã sạch, parent rỗng = gốc, code
+số nguyên/chuỗi. Khóa bằng
+`tests/unit/dot2656-basehosp-review119-x22x23-alias-coercion.test.ts`
+(FAIL trên base 5/5, PASS sau vá; targeted invalid-only,
+không login/DB ghi).
+
+Residual giữ PARTIAL: FK tồn tại thật từng selector, vòng
+cây sâu hơn tự-làm-cha, required/độ dài từng field, alias
+khóa lạ không trùng tên đã biết vẫn cắt như cũ, họ
+pharmacy/relation/audit-submit riêng chưa áp guard alias
+padded (pharmacy đã chặn field lạ; relation khóa padded
+đơn độc fail-closed thiếu khóa), ghi live đảo ngược từng
+entity vẫn do tier1/backend/DB + web-checker/parent;
+worker không tự promote X-22/X-23, nhóm 3/4 chờ user ký.
+
 ## X-22 — Validation nghiệp vụ từng form
 
 | Hạng mục | Đếm thật tại base |

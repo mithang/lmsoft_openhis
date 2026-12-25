@@ -356,6 +356,50 @@ function matchingKeys(
   return Object.keys(record).filter((k) => k.toLowerCase() === lowerName);
 }
 
+const CUT_FIELDS = new Set([
+  'creatorcode', 'createtime', 'lastmodifiercode',
+  'lastmodifytime', 'organizeid', 'toporganizeid',
+  'userid', 'staffid', 'usercode', 'rygh', 'username',
+  'appid', 'token', 'isroot', 'isadministrator',
+]);
+
+/**
+ * dot-2656 review119: alias khóa padded/fullwidth/zero-width
+ * (' keyValue', ' px', ' CreatorCode') không khớp
+ * matchingKeys nên bị cắt lặng lẽ khi rebuild allowlist —
+ * sửa thành tạo mới, px/zt/parent ý định mất. Khóa mà dạng
+ * gấp (NFKC + bỏ zero-width + trim + lower) trùng tên đã
+ * biết nhưng không phải alias hoa/thường thật là mơ hồ
+ * đích, fail-closed (đồng bộ core-submit-strict).
+ */
+function hasAliasKey(
+  record: Record<string, unknown>,
+  knownLowers: ReadonlySet<string>,
+): boolean {
+  return Object.keys(record).some((key) => {
+    const folded = key
+      .normalize('NFKC')
+      .replace(/[\u200b-\u200d\ufeff]/g, '')
+      .trim()
+      .toLowerCase();
+    return knownLowers.has(folded) && key.toLowerCase() !== folded;
+  });
+}
+
+/**
+ * Khóa/FK chuỗi chứa whitespace nội bộ/phẩy/control/
+ * zero-width hoặc placeholder cây '&nbsp;' là identity/FK
+ * không thể tồn tại (tiền lệ relation/delete-form dot-2601).
+ */
+function isBadKeyText(value: string): boolean {
+  return (
+    value.length > 256 ||
+    value.toLowerCase() === '&nbsp;' ||
+    // eslint-disable-next-line no-control-regex
+    /[\s,\u0000-\u001f\u007f\u200b-\u200d\ufeff]/.test(value)
+  );
+}
+
 /** Khóa sửa chuẩn hóa thành chuỗi so sánh; null = rỗng/vắng. */
 function normalizeKey(
   value: unknown,
@@ -376,7 +420,11 @@ function normalizeKey(
     return String(parsed);
   }
   if (typeof value !== 'string') return undefined;
-  return value.trim();
+  const trimmed = value.trim();
+  // dot-2656 review119: khóa chuỗi whitespace/phẩy/control
+  // nội bộ là identity không thể tồn tại, chặn như relation.
+  if (isBadKeyText(trimmed)) return undefined;
+  return trimmed;
 }
 
 type Normalized =
@@ -395,7 +443,13 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
       const trimmed = value.trim();
       return { comparable: trimmed, output: trimmed };
     }
-    if (kind === 'code' && typeof value === 'number' && Number.isFinite(value)) {
+    if (
+      kind === 'code' &&
+      typeof value === 'number' &&
+      // dot-2656 review119: enum/mã số thập phân/mũ (0.5,
+      // 1e21 -> '1e+21') ép chuỗi là mã không thể hợp lệ.
+      Number.isSafeInteger(value)
+    ) {
       return { comparable: String(value), output: String(value) };
     }
     return null;
@@ -461,21 +515,31 @@ function normalizeEntity(
   const out: Record<string, unknown> = {};
   let realFields = 0;
 
+  // dot-2656 review119: alias padded/fullwidth của field/
+  // id/audit/identity trong entity chặn thay vì cắt lặng.
+  if (
+    hasAliasKey(
+      entity,
+      new Set([
+        ...spec.fields.map(([name]) => name.toLowerCase()),
+        spec.idField.toLowerCase(),
+        'id',
+        ...CUT_FIELDS,
+      ]),
+    )
+  ) {
+    return recordError;
+  }
+
   if (spec.strictUnknown) {
     const allowed = new Set([
       ...spec.fields.map(([name]) => name.toLowerCase()),
       spec.idField.toLowerCase(),
       'id',
     ]);
-    const cut = new Set([
-      'creatorcode', 'createtime', 'lastmodifiercode',
-      'lastmodifytime', 'organizeid', 'toporganizeid',
-      'userid', 'staffid', 'usercode', 'rygh', 'username',
-      'appid', 'token', 'isroot', 'isadministrator',
-    ]);
     for (const key of Object.keys(entity)) {
       const lower = key.toLowerCase();
-      if (!allowed.has(lower) && !cut.has(lower)) {
+      if (!allowed.has(lower) && !CUT_FIELDS.has(lower)) {
         return `Trường dữ liệu ${spec.record} không hợp lệ`;
       }
     }
@@ -523,6 +587,9 @@ function normalizeEntity(
         );
       if (
         impossibleIntFk ||
+        // dot-2656 review119: ParentId whitespace/phẩy/
+        // control/zero-width/'&nbsp;' là FK rác mọi họ cây.
+        isBadKeyText(merged.comparable) ||
         (editKey !== null &&
           (merged.comparable.toLowerCase() === editKey.toLowerCase() ||
             (/^\+?\d+$/.test(merged.comparable) &&
@@ -593,6 +660,23 @@ export function validateCatalogSubmitStrict(
   const spec = SPECS[action];
   if (!spec) return null;
   const recordError = `Bản ghi ${spec.record} không hợp lệ`;
+
+  // dot-2656 review119: alias padded/fullwidth của khóa sửa/
+  // entity/audit/identity chặn thay vì cắt lặng (sửa thành
+  // tạo mới).
+  if (
+    hasAliasKey(
+      payload,
+      new Set([
+        ...spec.keyNames.map((k) => k.toLowerCase()),
+        'id',
+        'entity',
+        ...CUT_FIELDS,
+      ]),
+    )
+  ) {
+    return recordError;
+  }
 
   // Khóa sửa mọi hoa/thường phải cùng một giá trị; khóa rỗng
   // cạnh khóa thật là mơ hồ ưu tiên lặng lẽ nên chặn, rỗng toàn
