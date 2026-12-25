@@ -76,8 +76,11 @@ describe('dot-2651 review118 X-36 nhãn đếm/trang còn lại', () => {
       const src = read(rel);
       expect(src).toContain('const [listLoading, setListLoading] = useState(false);');
       expect(src).toContain('setListLoading(true);');
-      // Nhãn hiện X/records chỉ khi không đang tải lọc mới.
-      expect(src).toContain(`!listLoading && ${list} !== null && records > ${list}.length`);
+      // Nhãn hiện X/records chỉ khi không đang tải lọc mới
+      // (dot-2663: records null = chưa xác định cũng ẩn nhãn).
+      expect(src).toContain(
+        `!listLoading && ${list} !== null && records !== null && records > ${list}.length`,
+      );
     }
   });
 

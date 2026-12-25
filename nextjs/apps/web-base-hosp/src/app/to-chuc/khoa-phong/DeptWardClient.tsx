@@ -192,7 +192,15 @@ export function DeptWardClient() {
           onChange={(e) => onDeptChange(e.target.value)}
           className="min-w-64 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100"
         >
-          <option value="">Vui lòng chọn một bản ghi</option>
+          {/* dot-2663 X-36: prompt chọn chỉ khi có khoa để chọn;
+              null = chưa xác định (đầu/lỗi), rỗng thật khác prompt. */}
+          <option value="">
+            {depts === null
+              ? 'Chưa xác định được danh sách khoa/phòng có rỗng hay không.'
+              : depts.length === 0
+                ? 'Chưa có khoa/phòng nào.'
+                : 'Vui lòng chọn một bản ghi'}
+          </option>
           {(depts ?? []).map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
