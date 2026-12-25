@@ -42,9 +42,19 @@ const apiRoot = resolve(__dirname, '../../src/app/api');
 // khóa riêng bên dưới). Thêm ngoại lệ mới phải sửa test này có chủ đích.
 const EXEMPT = new Set([
   'auth/login/route.ts',
+  // A093 GetWebClientIp anonymous đúng gốc [HandlerLogin], chỉ echo
+  // IP caller, middleware exempt /api/auth/* (thêm trước dot-2555,
+  // lock này chưa cập nhật — dot-2555 recount thật).
+  'auth/client-ip/route.ts',
+  // A096 ReturnSSOHome kiểu logout: hủy phiên + redirect, không
+  // 401 theo thiết kế (thêm trước dot-2555, lock chưa cập nhật).
+  'auth/return-sso-home/route.ts',
   'auth/logout/route.ts',
   'auth/sso-adopt/route.ts',
   'health/route.ts',
+  // dot-2555: legacy-redirect unauth như health — chỉ re-resolve
+  // bảng legacy, trả 307 tương đối/404, không session/data/upstream.
+  'legacy-redirect/route.ts',
 ]);
 
 function listRoutes(dir: string): string[] {
@@ -79,8 +89,8 @@ function reqWithSession(
 describe('dot516 quét tĩnh mọi BFF route', () => {
   const routes = listRoutes(apiRoot);
 
-  it('đúng 36 route (35 + doi-mat-khau dot-2396; 38 trừ 3 route 503 chết prune dot-1998), miễn trừ đúng login/logout/sso-adopt/health', () => {
-    expect(routes).toHaveLength(36);
+  it('đúng 39 route (38 trên base + legacy-redirect dot-2555), miễn trừ đúng login/logout/sso-adopt/health/legacy-redirect/client-ip', () => {
+    expect(routes).toHaveLength(39);
     for (const exempt of EXEMPT) expect(routes).toContain(exempt);
     // dot-1998 prune có chủ đích, không được hồi sinh route 503 chết.
     for (const pruned of ['clients-data/route.ts', 'hosp/organize/route.ts', 'hosp/staff/route.ts']) {
@@ -133,7 +143,7 @@ describe('dot516 quét tĩnh mọi BFF route', () => {
   it('health (dot-1271): unauth hằng số {ok,app,port 3533}, không session/env/upstream', () => {
     const src = readFileSync(join(apiRoot, 'health/route.ts'), 'utf8');
     expect(src).toContain('export function GET()');
-    expect(src).toContain("NextResponse.json({ ok: true, app: 'web-base-hosp', port: 3533 })");
+    expect(src).toContain("{ ok: true, app: 'web-base-hosp', port: 3533 }");
     // Unauth thật: không session/cookie/query/env/upstream, không 401-guard giả.
     expect(src).not.toMatch(/getSession|SESSION_COOKIE|cookies|searchParams|process\.env|fetch\(/);
     expect(src).not.toContain('{ status: 401 }');

@@ -1,194 +1,180 @@
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { middleware } from '@/middleware';
-import { buildLegacyRedirectLocation } from '@/lib/legacy-route-redirects';
+import { GET, HEAD } from '@/app/api/legacy-redirect/route';
+import {
+  LEGACY_REDIRECT_HEADER,
+  LEGACY_REDIRECT_PATH,
+} from '@/lib/legacy-route-redirects';
 
 /**
- * dot-2549 review84 slice1 (X-01 fix, defect live r83): hết 500, 307
- * đúng đích nhưng Location `http://localhost:3533/...` — Next
- * standalone suy diễn host `localhost` bất kể Host header thật của
- * browser (N-01), nên dot-2543 dựng Location từ `headers.get('host')`
- * vẫn nhận `localhost:3533`, đẩy browser rời 127.0.0.1 và mất cookie
- * SSO/BFF host-bound (trang đích hiện form đăng nhập). Đồng thời
- * `x-forwarded-proto: https` làm scheme Location thành https — trái
- * ý định không tin forwarded header.
- *
- * Fix: origin CHỈ từ cấu hình public origin hiện có của portal
- * (`NEXT_PUBLIC_APP_URL`, mặc định .env.local.example
- * http://127.0.0.1:3533) đã validate chặt là origin trần
- * http/https canonical; bỏ hẳn Host/x-forwarded-host/x-forwarded-
- * proto/protocol suy diễn của request. Config thiếu/hỏng ->
- * fail-closed không redirect (rơi về luồng session/404 cũ, không
- * 500, không open-redirect). Giữ 307 + no-store, chỉ GET/HEAD.
+ * dot-2549 review84 slice1 (X-01 fix, defect live r83): Location
+ * `http://localhost:3533/...` đẩy browser rời 127.0.0.1, mất cookie
+ * host-bound. dot-2549 dựng origin từ NEXT_PUBLIC_APP_URL, nhưng live
+ * r85 chứng minh standalone vẫn viết lại host thành localhost trên
+ * wire. dot-2555 chốt: middleware rewrite nội bộ tới
+ * /api/legacy-redirect (header x-legacy-path), handler re-resolve từ
+ * bảng legacy rồi trả 307 Location TƯƠNG ĐỐI + no-store — không
+ * Host/forwarded/config nào quyết định đích. Test này cập nhật theo
+ * hợp đồng dot-2555, giữ assert an toàn: header lạ/config hỏng không
+ * đổi đích, chỉ GET/HEAD, ngoài bảng fail-closed, không
+ * open-redirect.
  */
 
-const CONFIG_ORIGIN = 'http://127.0.0.1:3533';
-
-function legacyRequest(
+async function legacyFlow(
   path: string,
   headers: Record<string, string>,
   init: { method?: string; url?: string } = {},
 ) {
-  return middleware(
+  const method = init.method ?? 'GET';
+  const res = middleware(
     new NextRequest(init.url ?? `http://127.0.0.1:3533${path}`, {
-      method: init.method ?? 'GET',
+      method,
       headers,
     }),
   );
+  const legacyPath = res.headers.get(
+    `x-middleware-request-${LEGACY_REDIRECT_HEADER}`,
+  );
+  const handlerRes =
+    res.headers.get('x-middleware-rewrite')?.includes(LEGACY_REDIRECT_PATH) &&
+    legacyPath
+      ? await (method === 'HEAD' ? HEAD : GET)(
+          new NextRequest(`http://localhost:3533${LEGACY_REDIRECT_PATH}`, {
+            method,
+            headers: { [LEGACY_REDIRECT_HEADER]: legacyPath },
+          }),
+        )
+      : null;
+  return { res, handlerRes };
 }
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('dot-2549 X-01: Location từ NEXT_PUBLIC_APP_URL, không từ Host suy diễn', () => {
-  it('regression r83: Host localhost (standalone suy diễn) + forwarded lạ vẫn về 127.0.0.1 config', () => {
-    vi.stubEnv('NEXT_PUBLIC_APP_URL', CONFIG_ORIGIN);
-    const res = legacyRequest(
+describe('dot-2549 X-01: đích tương đối từ bảng, không từ Host/config (dot-2555)', () => {
+  it('regression r83/r85: Host localhost + forwarded lạ vẫn đích tương đối đúng bảng', async () => {
+    const { res, handlerRes } = await legacyFlow(
       '/Sys/Duty/Index?keyValue=abc',
       {
-        // Đúng điều kiện live r83: middleware nhìn thấy host localhost
-        // dù browser đang ở 127.0.0.1, kèm forwarded header lạ.
         host: 'localhost:3533',
         'x-forwarded-host': 'evil.example',
         'x-forwarded-proto': 'https',
       },
       { url: 'http://localhost:3533/Sys/Duty/Index?keyValue=abc' },
     );
-    expect(res.status).toBe(307);
-    expect(res.headers.get('cache-control')).toContain('no-store');
-    expect(res.headers.get('location')).toBe(
-      'http://127.0.0.1:3533/to-chuc/chuc-vu',
-    );
-    // Standalone parse Location không base không throw (defect r81).
-    expect(new URL(res.headers.get('location') as string).pathname).toBe(
-      '/to-chuc/chuc-vu',
-    );
+    expect(res.headers.get('location')).toBeNull();
+    expect(handlerRes?.status).toBe(307);
+    expect(handlerRes?.headers.get('cache-control')).toContain('no-store');
+    expect(handlerRes?.headers.get('location')).toBe('/to-chuc/chuc-vu');
   });
 
-  it('HEAD + đích / và /login dùng đúng origin config, không vòng lặp', () => {
-    vi.stubEnv('NEXT_PUBLIC_APP_URL', CONFIG_ORIGIN);
-    const head = legacyRequest(
+  it('HEAD + đích / và /login tương đối, không vòng lặp', async () => {
+    const head = await legacyFlow(
       '/User/Index',
       { host: 'localhost:3533' },
       { method: 'HEAD', url: 'http://localhost:3533/User/Index' },
     );
-    expect(head.status).toBe(307);
-    expect(head.headers.get('location')).toBe(
-      'http://127.0.0.1:3533/to-chuc/nguoi-dung',
-    );
+    expect(head.handlerRes?.status).toBe(307);
+    expect(head.handlerRes?.headers.get('location')).toBe('/to-chuc/nguoi-dung');
 
-    const home = legacyRequest('/Home/Index', { host: 'localhost:3533' });
-    expect(home.headers.get('location')).toBe('http://127.0.0.1:3533/');
+    const home = await legacyFlow('/Home/Index', { host: 'localhost:3533' });
+    expect(home.handlerRes?.headers.get('location')).toBe('/');
 
-    const login = legacyRequest('/Login/Index', { host: 'localhost:3533' });
-    expect(login.headers.get('location')).toBe('http://127.0.0.1:3533/login');
+    const login = await legacyFlow('/Login/Index', { host: 'localhost:3533' });
+    expect(login.handlerRes?.headers.get('location')).toBe('/login');
   });
 
-  it('config https domain bệnh viện: scheme/host/cổng config quyết định, Host request bị bỏ qua', () => {
+  it('config https domain bệnh viện không còn quyết định scheme/host đích', async () => {
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://his.benhvien.example.vn:8443');
-    const res = legacyRequest(
+    const { handlerRes } = await legacyFlow(
       '/Department/Index',
       { host: 'localhost:3533', 'x-forwarded-proto': 'http' },
       { url: 'http://localhost:3533/Department/Index' },
     );
-    expect(res.status).toBe(307);
-    expect(res.headers.get('location')).toBe(
-      'https://his.benhvien.example.vn:8443/to-chuc/khoa-phong',
-    );
+    expect(handlerRes?.status).toBe(307);
+    expect(handlerRes?.headers.get('location')).toBe('/to-chuc/khoa-phong');
   });
 
-  it('config hợp lệ: slash cuối, cổng mặc định, IPv6 canonical, intranet một nhãn', () => {
-    const cases: Array<[string, string]> = [
-      ['http://127.0.0.1:3533/', 'http://127.0.0.1:3533/to-chuc/chuc-vu'],
-      ['http://his.example.vn:80', 'http://his.example.vn/to-chuc/chuc-vu'],
-      ['https://his.example.vn:443', 'https://his.example.vn/to-chuc/chuc-vu'],
-      ['http://[::1]:3533', 'http://[::1]:3533/to-chuc/chuc-vu'],
-      ['http://hisserver:3533', 'http://hisserver:3533/to-chuc/chuc-vu'],
-    ];
-    for (const [config, expected] of cases) {
-      expect(buildLegacyRedirectLocation('/to-chuc/chuc-vu', config), config).toBe(
-        expected,
-      );
-    }
-  });
-
-  it('config thiếu/hỏng -> fail-closed: không redirect, không Location lạ, không 500', () => {
-    const badConfigs: Array<string | undefined> = [
-      undefined,
-      '',
-      '   ',
-      '127.0.0.1:3533', // thiếu scheme
-      '//evil.example',
-      'ftp://127.0.0.1:3533',
-      'javascript:alert(1)',
-      'http://user@127.0.0.1:3533',
-      'http://127.0.0.1:3533@evil.example',
-      'http://127.0.0.1:3533/path', // không phải origin trần
-      'http://127.0.0.1:3533/?next=/x',
-      'http://127.0.0.1:3533/#frag',
-      'http://127.0.0.1:0',
-      'http://127.0.0.1:65536',
-      'http://127.0.0.1:03533', // cổng leading-zero
-      'http://2130706433', // số nguyên -> parser đổi thành 127.0.0.1
-      'http://127.000.0.1', // octet leading-zero
-      'http://999.0.0.1',
-      'http://evil%2eexample',
-      'http://a_b.example',
-      'http://example..vn',
-      'http://-bad-.example.vn',
-      'http://[0:0:0:0:0:0:0:1]:3533', // IPv6 không canonical
-      'http://127.0.0.1:3533,evil.example',
-      'http://127.0.0.1:3533\\@evil.example',
-      ' http://127.0.0.1:3533/path ',
-    ];
-    for (const config of badConfigs) {
-      expect(
-        buildLegacyRedirectLocation('/to-chuc/chuc-vu', config),
-        JSON.stringify(config),
-      ).toBeNull();
-      vi.stubEnv('NEXT_PUBLIC_APP_URL', config ?? '');
-      const res = legacyRequest('/Sys/Duty/Index', {
-        host: '127.0.0.1:3533',
+  it('config hợp lệ mọi dạng đều cho cùng đích tương đối', async () => {
+    for (const config of [
+      'http://127.0.0.1:3533/',
+      'http://his.example.vn:80',
+      'https://his.example.vn:443',
+      'http://[::1]:3533',
+      'http://hisserver:3533',
+    ]) {
+      vi.stubEnv('NEXT_PUBLIC_APP_URL', config);
+      const { handlerRes } = await legacyFlow('/Sys/Duty/Index', {
+        host: 'localhost:3533',
       });
-      expect(res.status, JSON.stringify(config)).not.toBe(307);
-      expect(res.status, JSON.stringify(config)).not.toBe(500);
-      expect(res.headers.get('location'), JSON.stringify(config)).toBeNull();
+      expect(handlerRes?.headers.get('location'), config).toBe('/to-chuc/chuc-vu');
       vi.unstubAllEnvs();
     }
   });
 
-  it('đích không phải path nội bộ -> null kể cả config hợp lệ (không open-redirect)', () => {
-    for (const destination of [
+  it('config thiếu/hỏng không chặn redirect, không Location lạ, không 500', async () => {
+    const badConfigs: Array<string | undefined> = [
+      undefined,
+      '',
+      '   ',
+      '127.0.0.1:3533',
+      '//evil.example',
+      'ftp://127.0.0.1:3533',
+      'javascript:alert(1)',
+      'http://user@127.0.0.1:3533',
+      'http://127.0.0.1:3533/path',
+      'http://127.0.0.1:0',
+      'http://2130706433',
+      'http://evil%2eexample',
+      'http://[0:0:0:0:0:0:0:1]:3533',
+    ];
+    for (const config of badConfigs) {
+      vi.stubEnv('NEXT_PUBLIC_APP_URL', config ?? '');
+      const { handlerRes } = await legacyFlow('/Sys/Duty/Index', {
+        host: '127.0.0.1:3533',
+      });
+      expect(handlerRes?.status, JSON.stringify(config)).toBe(307);
+      expect(handlerRes?.headers.get('location'), JSON.stringify(config)).toBe(
+        '/to-chuc/chuc-vu',
+      );
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('đích không phải path nội bộ trong bảng -> handler 404, không open-redirect', async () => {
+    for (const legacyPath of [
       '//evil.example/x',
       'https://evil.example/x',
       '/\\evil.example',
       '/to-chuc?next=//evil.example',
-      '/to-chuc#frag',
       'to-chuc',
       '',
     ]) {
-      expect(
-        buildLegacyRedirectLocation(destination, CONFIG_ORIGIN),
-        destination,
-      ).toBeNull();
+      const res = await GET(
+        new NextRequest(`http://localhost:3533${LEGACY_REDIRECT_PATH}`, {
+          headers: { [LEGACY_REDIRECT_HEADER]: legacyPath },
+        }),
+      );
+      expect(res.status, legacyPath).toBe(404);
+      expect(res.headers.get('location'), legacyPath).toBeNull();
     }
   });
 
-  it('chỉ GET/HEAD + ngoài bảng mapping vẫn fail-closed dù config hợp lệ', () => {
-    vi.stubEnv('NEXT_PUBLIC_APP_URL', CONFIG_ORIGIN);
+  it('chỉ GET/HEAD + ngoài bảng mapping vẫn fail-closed', async () => {
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
-      const res = legacyRequest(
+      const { res, handlerRes } = await legacyFlow(
         '/User/Index',
         { host: 'localhost:3533' },
         { method },
       );
-      expect(res.status, method).not.toBe(307);
+      expect(handlerRes, method).toBeNull();
       expect(res.headers.get('location'), method).toBeNull();
     }
     for (const path of ['/SysMedicine/Form', '/Demo/Index', '/User/SubmitForm']) {
-      const res = legacyRequest(path, { host: 'localhost:3533' });
-      expect(res.status, path).not.toBe(307);
+      const { res, handlerRes } = await legacyFlow(path, { host: 'localhost:3533' });
+      expect(handlerRes, path).toBeNull();
       expect(res.headers.get('location'), path).toBeNull();
     }
   });
