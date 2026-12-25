@@ -223,7 +223,7 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     }
   });
 
-  it('X-22: 100 action ghi có validator dispatch 100/100, strict 36/100, SubmitForm strict 9/48 còn 39', () => {
+  it('X-22: 100 action ghi có validator dispatch 100/100, strict 54/100, SubmitForm strict 27/48 còn 21', () => {
     const writes = writeActions();
     expect(writes).toHaveLength(100);
     const submitForms = writes.filter((a) => a.includes('SubmitForm'));
@@ -243,7 +243,8 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     expect(writes.filter((a) => !tier1.has(a))).toEqual([]);
 
     // Tầng strict: 8 validator *-audit-submit + 5 validator
-    // generic đã khóa allowlist/cắt audit-identity.
+    // generic đã khóa allowlist/cắt audit-identity + dot-2629
+    // bulk catalog-submit-strict 18 SubmitForm họ danh mục.
     expect(
       walk(join(appRoot, 'src/lib'), /-audit-submit\.ts$/),
     ).toHaveLength(8);
@@ -263,14 +264,15 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
       'validateAuthOrganizeWrite',
       'validateDeleteFormWrite',
       'validateDeptUserWrite',
+      'validateCatalogSubmitStrict',
     ]) {
       for (const a of dispatchBlockActions(fn, writeSet)) strict.add(a);
     }
-    expect(strict.size).toBe(36);
-    expect(submitForms.filter((a) => strict.has(a))).toHaveLength(9);
+    expect(strict.size).toBe(54);
+    expect(submitForms.filter((a) => strict.has(a))).toHaveLength(27);
     const remaining = writes.filter((a) => !strict.has(a));
-    expect(remaining).toHaveLength(64);
-    expect(remaining.filter((a) => a.includes('SubmitForm'))).toHaveLength(39);
+    expect(remaining).toHaveLength(46);
+    expect(remaining.filter((a) => a.includes('SubmitForm'))).toHaveLength(21);
     expect(remaining.filter((a) => a.endsWith('_DeleteForm'))).toHaveLength(3);
     for (const a of remaining) expect(doc).toContain(a);
 
@@ -279,11 +281,11 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
       (n, t) => n + (t.match(/export (?:async )?function validate\w+/g)?.length ?? 0),
       0,
     );
-    expect(validateExports).toBe(123);
-    expect(walk(join(appRoot, 'src/lib'), /submit.*\.ts$/)).toHaveLength(41);
+    expect(validateExports).toBe(124);
+    expect(walk(join(appRoot, 'src/lib'), /submit.*\.ts$/)).toHaveLength(42);
     expect(
       walk(join(appRoot, 'tests/unit'), /validation-audit.*\.test\.ts$/),
-    ).toHaveLength(14);
+    ).toHaveLength(15);
     const appComp = [...srcText.entries()].filter(
       ([p]) => p.startsWith('src/app/') || p.startsWith('src/components/'),
     );
@@ -292,7 +294,7 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     expect(countIn(/required:\s*true/g)).toBe(283);
     expect(countIn(/optionsAction/g)).toBe(79);
     expect(countIn(/dictCode/g)).toBe(33);
-    for (const needle of ['100/100', '36/100', '9/48', '64 action']) {
+    for (const needle of ['100/100', '54/100', '27/48', '46 action']) {
       expect(doc).toContain(needle);
     }
   });

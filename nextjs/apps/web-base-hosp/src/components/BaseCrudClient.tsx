@@ -15,6 +15,7 @@ import {
   dosageUsageCsv,
   type DosageOption,
 } from '@/lib/dosage-tree';
+import { StaffSignaturePreview } from '@/app/to-chuc/nhan-vien/StaffSignaturePreview';
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -1134,6 +1135,13 @@ export interface BaseCrudConfig {
    * kèm Staff_SubmitForm. Chỉ gửi khi tải thành công: vắng mặt backend
    * giữ nguyên gán cũ (PListOrClear), gửi rỗng là xóa hết vị trí. */
   staffDutyList?: boolean;
+  /** dot-2629 review110 A211: form Staff gốc hiện dzqmUpload +
+   * Xem trước chữ ký (dzqmImage) ngay trong form, nạp
+   * Staff/GetFormPicture {keyValue, orgId=data.OrganizeId} khi
+   * sửa. Khai cờ này thì form hiện StaffSignaturePreview chỉ-
+   * đọc (0 dòng/upload blocked trung thực, không input giả);
+   * tạo mới chưa có keyValue không gọi action. */
+  staffSignaturePreview?: boolean;
   /** dot-1737: tab khang sinh form thuoc goc: field isKss + subfield
    * showWhen isKss=1 (submitExclude) khai trong fields; preload sua
    * co kssId thi nap SysMedicine_GetKssById, submit isKss=1 thi
@@ -1326,6 +1334,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [empSelected, setEmpSelected] = useState<string[]>([]);
   const [empLoading, setEmpLoading] = useState(false);
   const [editingId, setEditingId] = useState('');
+  // dot-2629 A211: OrganizeId của bản ghi đang sửa (GetFormJson
+  // data.OrganizeId như gốc) cho GetFormPicture; rỗng = cơ sở phiên.
+  const [editingOrganizeId, setEditingOrganizeId] = useState('');
   // dot-1383: options từ điển theo tên field (chỉ field khai dictCode).
   const [dictOptions, setDictOptions] = useState<Record<string, { value: string; label: string }[]>>({});
   // dot-2397: gợi ý lookup tên->mã theo field + timer debounce/req
@@ -1618,6 +1629,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     const init: Record<string, string> = {};
     for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
     setEditingId('');
+    setEditingOrganizeId('');
     setForm(init);
     setInitialForm(init);
     setNotice('');
@@ -1684,6 +1696,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         setError(friendlyErrorMessage(e, 'Không tải được bản ghi để sửa'));
       }
     }
+    // dot-2629 A211: orgId gốc = data.OrganizeId của GetFormJson
+    // (fallback dòng lưới), chỉ scalar chuỗi/số thật.
+    setEditingOrganizeId(
+      config.staffSignaturePreview
+        ? identityText(src.OrganizeId ?? row.OrganizeId)
+        : '',
+    );
     const init: Record<string, string> = {};
     for (const f of formFields(config.fields)) {
       // dot-1726: field dieu kien preload tu rel_value dung loai.
@@ -2953,6 +2972,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </label>
             ))}
           </div>
+          {config.staffSignaturePreview ? (
+            <StaffSignaturePreview
+              key={`picture-${editingId}-${editingOrganizeId}`}
+              staffId={editingId}
+              organizeId={editingOrganizeId}
+            />
+          ) : null}
           {config.staffDutyList ? (
             <fieldset className="mt-4">
               <legend className="text-sm font-medium text-slate-700">Vị trí liên quan</legend>

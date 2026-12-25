@@ -177,6 +177,7 @@ import { validateDutyAuditWrite } from './duty-audit-submit';
 import { validateProductUnitAuditWrite } from './product-unit-audit-submit';
 import { validateProductTypeAuditWrite } from './product-type-audit-submit';
 import { validateProductCrkfsAuditWrite } from './product-crkfs-audit-submit';
+import { validateCatalogSubmitStrict } from './catalog-submit-strict';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -514,6 +515,42 @@ async function dispatch(
       payload.newpwd = (payload.newpwd as string).trim();
       for (const k of Object.keys(payload)) {
         if (k !== 'newpwd') delete payload[k];
+      }
+    }
+    // dot-2629 review110 slice3 (X-22/X-23): strict allowlist
+    // bulk 18 SubmitForm họ danh mục (lib catalog-submit-strict)
+    // chạy TRƯỚC validator tầng một từng họ phía dưới, cắt
+    // audit/identity/top-level/entity field lạ + alias lệch
+    // fail-closed; union khi merge: 1 import sau
+    // product-crkfs-audit-submit + khối if này ngay sau khối
+    // User_SubmitPersonalPassword.
+    if (
+      action === 'SysMedicineUsage_SubmitForm' ||
+      action === 'SysMedicineFormulation_SubmitForm' ||
+      action === 'SysMedicineUnit_SubmitForm' ||
+      action === 'SysMedicineClassification_SubmitForm' ||
+      action === 'SysMedicineStorageIOMode_SubmitForm' ||
+      action === 'SysNation_SubmitForm' ||
+      action === 'SysNationality_SubmitForm' ||
+      action === 'SysTCMSyndrome_SubmitForm' ||
+      action === 'SysDiagnosis_SubmitForm' ||
+      action === 'SysDiagnosis_SurSubmitForm' ||
+      action === 'SysWardRoom_SubmitForm' ||
+      action === 'SysWardBed_SubmitForm' ||
+      action === 'ItemsType_SubmitForm' ||
+      action === 'SysChargeClassification_SubmitForm' ||
+      action === 'SysAgriInsuranceChargeCategory_SubmitForm' ||
+      action === 'SysMedicalRecordChargeCategory_SubmitForm' ||
+      action === 'SysChargeCategoryTypeRelation_SubmitForm' ||
+      action === 'SysMedicalOrderFrequency_SubmitForm'
+    ) {
+      const invalid = validateCatalogSubmitStrict(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
       }
     }
     // dot-2427 (review 27, Tier A OpenMedicine A130): form gốc bắt

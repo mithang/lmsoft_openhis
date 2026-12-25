@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchStaffPicture } from './staff-picture';
-import type { StaffOption, StaffRelationsFetch } from './staff-relations';
+import type { StaffRelationsFetch } from './staff-relations';
 
 /**
  * dot-2521 (review74 A211 Staff/GetFormPicture): xem trước chữ
  * ký hiện có của nhân viên đã chọn, chỉ-đọc, đúng gốc
+ * dot-2629 review110 A211: dùng cả trong form sửa nhân viên
+ * (BaseCrudClient staffSignaturePreview, orgId = OrganizeId
+ * của GetFormJson như data.OrganizeId gốc) lẫn panel quan hệ.
  * Views/Staff/Form.cshtml — nhãn "Xem trước chữ ký:", img
  * dzqmImage alt "Ảnh chữ ký điện tử" cao 40px (h-10) rộng tự
  * nhiên, nạp tự động khi mở bản ghi sửa (ở đây: khi chọn nhân
@@ -28,10 +31,10 @@ type PictureState =
   | { kind: 'loaded'; image: string | null };
 
 export function StaffSignaturePreview({
-  staff,
+  staffId,
   organizeId,
 }: {
-  staff: StaffOption;
+  staffId: string;
   organizeId: string;
 }) {
   const [state, setState] = useState<PictureState>({ kind: 'loading' });
@@ -41,7 +44,7 @@ export function StaffSignaturePreview({
     const token = ++requestRef.current;
     setState({ kind: 'loading' });
     try {
-      const image = await fetchStaffPicture(browserFetch, staff.id, organizeId);
+      const image = await fetchStaffPicture(browserFetch, staffId, organizeId);
       if (requestRef.current !== token) return;
       setState({ kind: 'loaded', image });
     } catch (e) {
@@ -51,11 +54,15 @@ export function StaffSignaturePreview({
         message: e instanceof Error && e.message ? e.message : 'Không gọi được API gốc',
       });
     }
-  }, [staff.id, organizeId]);
+  }, [staffId, organizeId]);
 
   useEffect(() => {
+    // dot-2629 A211: tạo mới chưa có keyValue như form gốc
+    // không gọi GetFormPicture; hiện trạng thái 0 dòng trung
+    // thực thay vì lỗi/tải lại giả.
+    if (!staffId.trim()) return;
     void load();
-  }, [load]);
+  }, [load, staffId]);
 
   return (
     <div
@@ -63,7 +70,11 @@ export function StaffSignaturePreview({
       className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2"
     >
       <span className="text-sm font-medium text-slate-700">Xem trước chữ ký:</span>
-      {state.kind === 'loading' ? (
+      {!staffId.trim() ? (
+        <span data-testid="staff-picture-empty" className="text-sm text-slate-600">
+          Chưa có bản ghi nhân viên nên chưa có ảnh chữ ký điện tử.
+        </span>
+      ) : state.kind === 'loading' ? (
         <span role="status" className="text-sm text-slate-600">Đang tải ảnh chữ ký…</span>
       ) : state.kind === 'error' ? (
         <>
@@ -94,8 +105,8 @@ export function StaffSignaturePreview({
         </span>
       )}
       <span className="w-full text-xs text-slate-500">
-        Ảnh hiện có chỉ để xem; tải ảnh/chữ ký lên (dzqmUpload) không mở — máy chủ
-        chặn upload, cần endpoint file riêng.
+        Chữ ký điện tử (jpg/png): ảnh hiện có chỉ để xem; tải ảnh/chữ ký lên
+        (dzqmUpload) không mở — máy chủ chặn upload, cần endpoint file riêng.
       </span>
     </div>
   );

@@ -1,0 +1,662 @@
+/**
+ * dot-2629 review110 slice3 (X-22/X-23 PARTIAL): đóng bulk tầng
+ * strict cho 18 SubmitForm họ danh mục còn lại trong mẫu số con
+ * dot-2626 (36/100 strict, SubmitForm 9/48): cách dùng/dạng bào
+ * chế/đơn vị/phân loại/phương thức nhập xuất thuốc, dân tộc/
+ * quốc tịch, chứng hậu Đông y, chẩn đoán/phẫu thuật, phòng/
+ * giường bệnh, loại từ điển, phân loại phí (thường/nông nghiệp/
+ * bệnh án/quan hệ loại), tần suất y lệnh. Trước đây mỗi họ chỉ
+ * có validator tầng một (required/px/zt/enum riêng từng họ);
+ * gọi thẳng /api/base vẫn gửi được audit/identity/top-level
+ * thừa, entity field ngoài form (Ent overlay bind mọi prop
+ * entity không phân biệt hoa/thường, alias trùng lấy khóa cuối
+ * lặng lẽ), khóa sửa alias lệch nhau, entity-id tự chọn khi tạo
+ * mới hoặc lệch khóa sửa, sửa chỉ kèm audit/field lạ thành ghi
+ * chạm audit thành công giả.
+ *
+ * Đối chiếu gốc/UI/tier1: allowlist trường = field form thật
+ * của BaseCrudClient từng trang (hideInForm audit không gửi)
+ * cộng trường tier1 đã khóa là field entity thật (px cách dùng,
+ * phí/cờ giường bệnh, ssmc/ssm_yb/ssmc_yb phẫu thuật); khóa sửa
+ * + entity-id đúng từng họ (KeyInt yfId/cwId/yzpcId/keyValue,
+ * keyValue/id, keyWord/keyValue/id loại từ điển, Key chuỗi quan
+ * hệ loại phí). Chuẩn app HIS/EMR tương tự (OpenMRS/Bahmni:
+ * creator/dateCreated/changedBy hệ thống đóng, validate phía
+ * server) — giữ nguyên flow/nhãn gốc, chỉ vá sanitize.
+ *
+ * Validator chạy TRƯỚC validator tầng một từng họ trong
+ * dispatch (1 import + 1 khối if ở base-bff): chỉ giữ
+ * {khóa sửa?, entity:{allowlist}, orgScope="*" BFF cấp cho thư
+ * viện chung}; cắt audit/identity/organize/top-level/entity
+ * field lạ. Alias mọi hoa/thường vẫn nhận như API gốc nhưng
+ * mọi khóa cùng trường phải khớp giá trị đã chuẩn hóa, lệch/
+ * rỗng-cạnh-giá-trị-thật = mơ hồ chặn; entity vắng/list/phẳng
+ * không thay entity được; entity-id chỉ đi kèm sửa và phải
+ * khớp khóa sửa; sửa sau prune không còn trường form thật bị
+ * chặn. Required/enum/độ dài vẫn do tier1 từng họ kiểm phía
+ * sau (phòng thủ 2 lớp, không đổi thông điệp required gốc).
+ * Payload hợp lệ UI qua nguyên dạng (một alias giữ spelling,
+ * nhiều alias gộp canonical); lỗi tiếng Việt chỉ nêu tên
+ * trường, không echo giá trị client.
+ */
+
+type FieldKind = 'text' | 'code' | 'int' | 'flag' | 'decimal';
+type FieldSpec = readonly [name: string, kind: FieldKind, label: string];
+
+interface ActionSpec {
+  /** Tên bản ghi cho thông điệp khóa không hợp lệ. */
+  record: string;
+  /** Khóa sửa cấp cao nhất gốc (đủ để xác định sửa). */
+  keyNames: readonly string[];
+  /** Khóa sửa là số nguyên dương int32 (KeyInt) hay chuỗi (Key). */
+  intKey: boolean;
+  /** Field khóa chính trong entity UI gửi khi sửa (idField). */
+  idField: string;
+  fields: readonly FieldSpec[];
+  /** Tier1 họ này chặn field entity lạ (không chỉ cắt) và
+   * entity/Entity trùng cấp cao nhất: giữ nguyên ngữ nghĩa
+   * chặt hơn đó thay vì cắt/gộp lặng lẽ. */
+  strictUnknown?: boolean;
+}
+
+const zt: FieldSpec = ['zt', 'flag', 'Hiệu lực'];
+const px: FieldSpec = ['px', 'int', 'Thứ tự'];
+
+const SPECS: Record<string, ActionSpec> = {
+  SysMedicineUsage_SubmitForm: {
+    record: 'cách dùng thuốc',
+    keyNames: ['yfId', 'keyValue'],
+    intKey: true,
+    idField: 'yfId',
+    fields: [
+      ['yfCode', 'text', 'Mã cách dùng'],
+      ['yfmc', 'text', 'Tên cách dùng'],
+      ['py', 'text', 'Mã đầu chữ'],
+      ['yplx', 'code', 'Loại thuốc'],
+      px,
+      zt,
+    ],
+  },
+  SysMedicineFormulation_SubmitForm: {
+    record: 'dạng bào chế',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'jxId',
+    fields: [
+      ['jxmc', 'text', 'Tên'],
+      ['jxCode', 'text', 'Mã'],
+      ['py', 'text', 'Mã đầu chữ'],
+      px,
+      zt,
+    ],
+  },
+  SysMedicineUnit_SubmitForm: {
+    record: 'đơn vị thuốc',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'ypdwId',
+    fields: [
+      ['ypdwmc', 'text', 'Tên'],
+      ['ypdwCode', 'text', 'Mã'],
+      px,
+      zt,
+    ],
+  },
+  SysMedicineClassification_SubmitForm: {
+    record: 'phân loại thuốc',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'ypflId',
+    fields: [
+      ['ypflmc', 'text', 'Tên'],
+      ['ypflCode', 'text', 'Mã'],
+      ['py', 'text', 'Mã đầu chữ'],
+      ['bz', 'text', 'Ghi chú'],
+      px,
+      zt,
+    ],
+  },
+  SysMedicineStorageIOMode_SubmitForm: {
+    record: 'phương thức nhập xuất',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'crkfsId',
+    fields: [
+      ['crkfsmc', 'text', 'Tên'],
+      ['crkfsCode', 'text', 'Mã'],
+      ['crkbz', 'code', 'Cờ xuất/nhập kho'],
+      px,
+      zt,
+    ],
+  },
+  SysNation_SubmitForm: {
+    record: 'dân tộc',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'mzId',
+    fields: [
+      ['mzCode', 'text', 'Mã dân tộc'],
+      ['mzmc', 'text', 'Tên dân tộc'],
+      ['py', 'text', 'Mã đầu chữ'],
+      px,
+      zt,
+    ],
+  },
+  SysNationality_SubmitForm: {
+    record: 'quốc tịch',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'gjId',
+    fields: [
+      ['gjCode', 'text', 'Mã quốc tịch'],
+      ['gjmc', 'text', 'Tên quốc tịch'],
+      ['py', 'text', 'Mã đầu chữ'],
+      px,
+      zt,
+    ],
+  },
+  SysTCMSyndrome_SubmitForm: {
+    record: 'chứng hậu Đông y',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'zhId',
+    strictUnknown: true,
+    fields: [
+      ['zhmc', 'text', 'Tên'],
+      ['zhCode', 'text', 'Mã'],
+      ['py', 'text', 'Mã đầu chữ'],
+      ['wb', 'text', 'Mã Wubi'],
+      px,
+      zt,
+    ],
+  },
+  SysDiagnosis_SubmitForm: {
+    record: 'chẩn đoán',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'zdId',
+    fields: [
+      ['zdmc', 'text', 'Tên chẩn đoán bản quốc gia lâm sàng'],
+      ['zdCode', 'text', 'Mã chẩn đoán bản quốc gia lâm sàng'],
+      ['zdlx', 'text', 'Loại chẩn đoán'],
+      ['icd10', 'text', 'ICD10'],
+      ['icd10fjm', 'text', 'ICD10 Mã bổ sung'],
+      ['py', 'text', 'Mã đầu chữ'],
+      ['zdmc_yb', 'text', 'Chẩn đoán bản BHYT'],
+      ['zdCode_yb', 'text', 'Mã bản BHYT'],
+      ['wb', 'text', 'Mã Wubi'],
+      px,
+      zt,
+      ['mxb', 'flag', 'Bệnh mạn tính'],
+    ],
+  },
+  SysDiagnosis_SurSubmitForm: {
+    record: 'phẫu thuật',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'id',
+    strictUnknown: true,
+    fields: [
+      ['ssm', 'text', 'Mã phẫu thuật'],
+      ['ssmc', 'text', 'Tên phẫu thuật'],
+      ['ssm_yb', 'text', 'Mã phẫu thuật BHYT'],
+      ['ssmc_yb', 'text', 'Tên phẫu thuật BHYT'],
+      ['ssjb', 'code', 'Cấp phẫu thuật'],
+      ['sslx', 'code', 'Loại phẫu thuật'],
+      ['pym', 'text', 'Mã Pinyin'],
+      zt,
+    ],
+  },
+  SysWardRoom_SubmitForm: {
+    record: 'phòng bệnh',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'bfId',
+    fields: [
+      ['bqCode', 'text', 'Khu bệnh'],
+      ['bfNo', 'text', 'Số phòng'],
+      ['bfCode', 'text', 'Mã phòng'],
+      ['ksCode', 'text', 'Khoa'],
+      ['bz', 'text', 'Ghi chú'],
+      px,
+      zt,
+    ],
+  },
+  SysWardBed_SubmitForm: {
+    record: 'giường bệnh',
+    keyNames: ['cwId', 'keyValue'],
+    intKey: true,
+    idField: 'cwId',
+    strictUnknown: true,
+    fields: [
+      ['bqCode', 'text', 'Mã khu bệnh'],
+      ['bfCode', 'text', 'Phòng bệnh'],
+      ['cwCode', 'text', 'Mã'],
+      ['cwmc', 'text', 'Tên'],
+      ['cwlx', 'text', 'Loại giường bệnh'],
+      ['cwdj', 'text', 'Cấp giường bệnh'],
+      ['jcbz', 'flag', 'Cờ thêm giường'],
+      ['cwf', 'decimal', 'Phí giường bệnh'],
+      ['djyyjsf', 'decimal', 'Phụ thu bệnh viện theo hạng'],
+      ['bszlf', 'decimal', 'Phí điều trị phòng bệnh'],
+      ['yymjkqjhf', 'decimal', 'Phí lọc không khí tiệt khuẩn y tế'],
+      ['sfzy', 'flag', 'Chiếm giường'],
+      px,
+      zt,
+    ],
+  },
+  ItemsType_SubmitForm: {
+    record: 'loại từ điển',
+    keyNames: ['keyWord', 'keyValue', 'id'],
+    intKey: false,
+    idField: 'Id',
+    fields: [
+      ['ParentId', 'text', 'Cấp trên'],
+      ['Name', 'text', 'Tên'],
+      ['Code', 'text', 'Mã'],
+      px,
+      ['Description', 'text', 'Ghi chú'],
+      zt,
+    ],
+  },
+  SysChargeClassification_SubmitForm: {
+    record: 'phân loại phí',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'flId',
+    fields: [
+      ['flCode', 'text', 'Mã phân loại'],
+      ['flmc', 'text', 'Tên phân loại'],
+      ['ParentId', 'text', 'Phân loại cấp trên'],
+      ['py', 'text', 'Pinyin'],
+      px,
+      zt,
+    ],
+  },
+  SysAgriInsuranceChargeCategory_SubmitForm: {
+    record: 'phân loại bảo hiểm nông nghiệp',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'dlId',
+    fields: [
+      ['dlmc', 'text', 'Tên phân loại'],
+      ['dlCode', 'text', 'Mã phân loại'],
+      ['py', 'text', 'Mã đầu chữ'],
+      ['mzzybz', 'text', 'Ngoại trú/nội trú'],
+      px,
+      zt,
+    ],
+  },
+  SysMedicalRecordChargeCategory_SubmitForm: {
+    record: 'phân loại phí bệnh án',
+    keyNames: ['keyValue', 'id'],
+    intKey: true,
+    idField: 'dlId',
+    fields: [
+      ['dlmc', 'text', 'Tên phân loại'],
+      ['dlCode', 'text', 'Mã phân loại'],
+      ['py', 'text', 'Mã đầu chữ'],
+      px,
+      zt,
+    ],
+  },
+  SysChargeCategoryTypeRelation_SubmitForm: {
+    record: 'quan hệ phân loại phí',
+    keyNames: ['keyValue', 'id'],
+    intKey: false,
+    idField: 'Id',
+    fields: [
+      ['Type', 'text', 'Loại'],
+      ['dlCode', 'text', 'Phân loại phí'],
+      px,
+      zt,
+    ],
+  },
+  SysMedicalOrderFrequency_SubmitForm: {
+    record: 'tần suất y lệnh',
+    keyNames: ['yzpcId', 'keyValue'],
+    intKey: true,
+    idField: 'yzpcId',
+    fields: [
+      ['yzpcCode', 'text', 'Mã'],
+      ['yzpcmc', 'text', 'Tên tần suất'],
+      ['yzpcmcsm', 'text', 'Mô tả tên'],
+      ['zxcs', 'int', 'Số lần thực hiện'],
+      ['zxzq', 'int', 'Chu kỳ thực hiện'],
+      ['zxzqdw', 'code', 'Đơn vị thời gian chu kỳ thực hiện'],
+      ['zbz', 'code', 'Cờ tuần'],
+      ['zxsj', 'text', 'Thời gian thực hiện'],
+      zt,
+    ],
+  },
+};
+
+export const CATALOG_STRICT_ACTIONS = Object.keys(SPECS);
+
+const FLAG_ON = new Set(['1', 'true', 'on']);
+const FLAG_OFF = new Set(['0', 'false', 'off']);
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function matchingKeys(
+  record: Record<string, unknown>,
+  lowerName: string,
+): string[] {
+  return Object.keys(record).filter((k) => k.toLowerCase() === lowerName);
+}
+
+/** Khóa sửa chuẩn hóa thành chuỗi so sánh; null = rỗng/vắng. */
+function normalizeKey(
+  value: unknown,
+  intKey: boolean,
+): string | null | undefined {
+  if (value === undefined || value === null) return null;
+  if (typeof value === 'string' && value.trim() === '') return null;
+  if (intKey) {
+    const parsed =
+      typeof value === 'number'
+        ? value
+        : typeof value === 'string' && /^\+?\d+$/.test(value.trim())
+          ? Number(value.trim())
+          : Number.NaN;
+    if (!Number.isInteger(parsed) || parsed <= 0 || parsed > 2147483647) {
+      return undefined;
+    }
+    return String(parsed);
+  }
+  if (typeof value !== 'string') return undefined;
+  return value.trim();
+}
+
+type Normalized =
+  | { comparable: string; output: unknown }
+  | 'absent'
+  | null;
+
+function normalizeField(kind: FieldKind, value: unknown): Normalized {
+  if (kind === 'text' || kind === 'code') {
+    // Chuỗi rỗng giữ nguyên: required/xóa-chủ-đích do tier1
+    // từng họ quyết. Text chỉ nhận chuỗi như tier1 (số/bool
+    // là lệch dạng, không ép chuỗi lặng lẽ); code là select
+    // enum tier1 vẫn nhận số JSON rồi ép chuỗi (yplx/crkbz/
+    // ssjb/sslx/zxzqdw/zbz).
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      return { comparable: trimmed, output: trimmed };
+    }
+    if (kind === 'code' && typeof value === 'number' && Number.isFinite(value)) {
+      return { comparable: String(value), output: String(value) };
+    }
+    return null;
+  }
+  if (typeof value === 'string' && value.trim() === '') return 'absent';
+  if (kind === 'int') {
+    const parsed =
+      typeof value === 'number'
+        ? value
+        : typeof value === 'string' && /^-?\d+$/.test(value.trim())
+          ? Number(value.trim())
+          : Number.NaN;
+    if (
+      !Number.isInteger(parsed) ||
+      parsed < -2147483648 ||
+      parsed > 2147483647
+    ) {
+      return null;
+    }
+    return { comparable: String(parsed), output: parsed };
+  }
+  if (kind === 'decimal') {
+    const parsed =
+      typeof value === 'number'
+        ? value
+        : typeof value === 'string' &&
+            /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(value.trim())
+          ? Number(value.trim())
+          : Number.NaN;
+    if (!Number.isFinite(parsed)) return null;
+    return { comparable: String(parsed), output: String(parsed) };
+  }
+  // flag: một alias giữ nguyên dạng UI, so nghĩa bật/tắt.
+  const on =
+    typeof value === 'boolean'
+      ? value
+      : value === 1
+        ? true
+        : value === 0
+          ? false
+          : typeof value === 'string' &&
+              FLAG_ON.has(value.trim().toLowerCase())
+            ? true
+            : typeof value === 'string' &&
+                FLAG_OFF.has(value.trim().toLowerCase())
+              ? false
+              : null;
+  if (on === null) return null;
+  return {
+    comparable: on ? '1' : '0',
+    output: typeof value === 'string' ? value.trim() : value,
+  };
+}
+
+/** Chuẩn hóa entity về allowlist; lỗi tiếng Việt khi lệch. */
+function normalizeEntity(
+  spec: ActionSpec,
+  entity: Record<string, unknown>,
+  editKey: string | null,
+): Record<string, unknown> | string {
+  const recordError = `Bản ghi ${spec.record} không hợp lệ`;
+  const out: Record<string, unknown> = {};
+  let realFields = 0;
+
+  if (spec.strictUnknown) {
+    const allowed = new Set([
+      ...spec.fields.map(([name]) => name.toLowerCase()),
+      spec.idField.toLowerCase(),
+      'id',
+    ]);
+    const cut = new Set([
+      'creatorcode', 'createtime', 'lastmodifiercode',
+      'lastmodifytime', 'organizeid', 'toporganizeid',
+      'userid', 'staffid', 'usercode', 'rygh', 'username',
+      'appid', 'token', 'isroot', 'isadministrator',
+    ]);
+    for (const key of Object.keys(entity)) {
+      const lower = key.toLowerCase();
+      if (!allowed.has(lower) && !cut.has(lower)) {
+        return `Trường dữ liệu ${spec.record} không hợp lệ`;
+      }
+    }
+  }
+
+  for (const [name, kind, label] of spec.fields) {
+    const keys = matchingKeys(entity, name.toLowerCase());
+    if (keys.length === 0) continue;
+    let merged: { comparable: string; output: unknown } | null = null;
+    let absent = false;
+    for (const key of keys) {
+      const normalized = normalizeField(kind, entity[key]);
+      if (normalized === null) return `Trường ${label} không hợp lệ`;
+      if (normalized === 'absent') {
+        absent = true;
+        continue;
+      }
+      // Text rỗng cạnh giá trị thật cũng là mơ hồ thứ tự khóa
+      // ở Ent (comparable '' lệch giá trị thật) nên chặn ở
+      // nhánh lệch dưới; rỗng toàn bộ giữ '' cho tier1.
+      if (merged !== null && merged.comparable !== normalized.comparable) {
+        return `Trường ${label} không hợp lệ`;
+      }
+      if (merged === null) merged = normalized;
+    }
+    if (absent && merged !== null) return `Trường ${label} không hợp lệ`;
+    if (merged !== null) {
+      out[keys.length === 1 ? keys[0] : name] =
+        keys.length > 1 && kind === 'flag'
+          ? merged.comparable
+          : merged.output;
+      realFields += 1;
+    }
+  }
+
+  // entity-id (idField + Id/id generic) chỉ đi kèm sửa và phải
+  // khớp khóa sửa; tạo mới kèm id là client tự chọn khóa chính.
+  const idLowers = new Set([spec.idField.toLowerCase(), 'id']);
+  let entityId: string | null = null;
+  let entityIdKey = spec.idField;
+  let entityIdCount = 0;
+  for (const lower of idLowers) {
+    for (const key of matchingKeys(entity, lower)) {
+      const normalized = normalizeKey(entity[key], spec.intKey);
+      if (
+        normalized === null ||
+        normalized === undefined ||
+        editKey === null ||
+        normalized !== editKey
+      ) {
+        return recordError;
+      }
+      entityId = normalized;
+      entityIdKey = key;
+      entityIdCount += 1;
+    }
+  }
+  if (entityId !== null) {
+    out[entityIdCount === 1 ? entityIdKey : spec.idField] = spec.intKey
+      ? Number(entityId)
+      : entityId;
+  }
+
+  // Sửa chỉ kèm audit/identity/field lạ (bị cắt hết) là ghi
+  // chạm audit thành công giả nên chặn; sửa chỉ entity-id/
+  // rỗng giữ overlay cũ là hành vi tier1 đã khóa từng họ.
+  const allowedLowers = new Set([
+    ...spec.fields.map(([name]) => name.toLowerCase()),
+    spec.idField.toLowerCase(),
+    'id',
+  ]);
+  const hadCutField = Object.keys(entity).some(
+    (k) => !allowedLowers.has(k.toLowerCase()),
+  );
+  if (editKey !== null && realFields === 0 && hadCutField) {
+    return 'Vui lòng nhập ít nhất một trường trước khi lưu';
+  }
+  return out;
+}
+
+export function validateCatalogSubmitStrict(
+  action: string,
+  payload: Record<string, unknown>,
+): string | null {
+  const spec = SPECS[action];
+  if (!spec) return null;
+  const recordError = `Bản ghi ${spec.record} không hợp lệ`;
+
+  // Khóa sửa mọi hoa/thường phải cùng một giá trị; khóa rỗng
+  // cạnh khóa thật là mơ hồ ưu tiên lặng lẽ nên chặn, rỗng toàn
+  // bộ = tạo mới như tier1. 'id' ngoài keyNames gốc chỉ được
+  // khớp khóa sửa, không tự nó thành khóa sửa (tần suất/cách
+  // dùng/giường bệnh API không nhận id đơn độc).
+  let editKey: string | null = null;
+  let editKeyName = 'keyValue';
+  let editKeyCount = 0;
+  let editKeyEmpty = false;
+  let editKeyOutput: unknown = null;
+  let emptyKeyName: string | null = null;
+  for (const keyName of spec.keyNames) {
+    for (const key of matchingKeys(payload, keyName.toLowerCase())) {
+      const normalized = normalizeKey(payload[key], spec.intKey);
+      if (normalized === undefined) return recordError;
+      if (normalized === null) {
+        editKeyEmpty = true;
+        emptyKeyName = key;
+        continue;
+      }
+      if (editKey !== null && editKey !== normalized) return recordError;
+      editKey = normalized;
+      editKeyName = key;
+      // Một alias giữ nguyên dạng đã gửi (chuỗi trim/số) như
+      // tier1/upstream cũ; nhiều alias gộp keyValue chuỗi.
+      editKeyOutput =
+        typeof payload[key] === 'string'
+          ? (payload[key] as string).trim()
+          : payload[key];
+      editKeyCount += 1;
+    }
+  }
+  if (editKeyEmpty && editKey !== null) return recordError;
+  if (!spec.keyNames.some((k) => k.toLowerCase() === 'id')) {
+    for (const key of matchingKeys(payload, 'id')) {
+      const normalized = normalizeKey(payload[key], spec.intKey);
+      if (
+        normalized === undefined ||
+        (normalized !== null && normalized !== editKey)
+      ) {
+        return recordError;
+      }
+    }
+  }
+  if (editKeyCount > 1) editKeyName = 'keyValue';
+
+  // entity mọi hoa/thường phải là object và khớp nhau sau
+  // chuẩn hóa; vắng/list/phẳng không thay entity được.
+  const entityKeys = matchingKeys(payload, 'entity');
+  if (spec.strictUnknown && entityKeys.length > 1) return recordError;
+  if (entityKeys.length === 0) {
+    return `Vui lòng nhập ${spec.fields[0][2]}`;
+  }
+  let entity: Record<string, unknown> | null = null;
+  for (const key of entityKeys) {
+    const raw = payload[key];
+    if (!isPlainRecord(raw)) return recordError;
+    const normalized = normalizeEntity(spec, raw, editKey);
+    if (typeof normalized === 'string') return normalized;
+    if (entity !== null) {
+      const semantic = (e: Record<string, unknown>) => {
+        const copy: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(e)) {
+          const lower = k.toLowerCase();
+          copy[lower] =
+            lower === 'zt' || lower === 'mxb' || lower === 'jcbz' || lower === 'sfzy'
+              ? v === true ||
+                v === 1 ||
+                (typeof v === 'string' &&
+                  FLAG_ON.has(v.trim().toLowerCase()))
+                ? '1'
+                : '0'
+              : String(v);
+        }
+        return copy;
+      };
+      if (
+        JSON.stringify(semantic(entity)) !==
+        JSON.stringify(semantic(normalized))
+      ) {
+        return recordError;
+      }
+    } else {
+      entity = normalized;
+    }
+  }
+  if (entity === null) return `Vui lòng nhập ${spec.fields[0][2]}`;
+
+  const orgScope = payload.orgScope === '*' ? '*' : undefined;
+  for (const key of Object.keys(payload)) delete payload[key];
+  if (editKey !== null) {
+    payload[editKeyName] =
+      editKeyCount > 1
+        ? spec.intKey
+          ? Number(editKey)
+          : editKey
+        : editKeyOutput;
+  } else if (emptyKeyName !== null) {
+    // Khóa rỗng = tạo mới như tier1, giữ nguyên khóa rỗng đã
+    // gửi thay vì đổi payload upstream.
+    payload[emptyKeyName] = '';
+  }
+  payload.entity = entity;
+  if (orgScope) payload.orgScope = orgScope;
+  return null;
+}
