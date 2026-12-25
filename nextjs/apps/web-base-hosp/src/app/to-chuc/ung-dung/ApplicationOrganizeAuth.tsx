@@ -391,6 +391,19 @@ export function ApplicationOrganizeAuth() {
     }
   }
 
+  // dot-2698 (review128 X-21): select ứng dụng điều khiển panel
+  // danh sách cơ sở bên dưới — aria-controls chỉ khi panel mounted
+  // (IDREF không treo) + announcer thường trực báo đã nạp cho ứng
+  // dụng nào, focus giữ tại select (APG/GOV.UK status).
+  const selectedApp = apps.find((a) => a.id === appId);
+  const orgPanelReady =
+    !!appId && loadedAppId === appId && !loadingOrgs && orgs.length > 0;
+  const orgAnnouncer =
+    !!appId && loadedAppId === appId && !loadingOrgs
+      ? orgs.length > 0
+        ? `Đã nạp danh sách ${orgs.length} cơ sở cho ứng dụng ${selectedApp?.name ?? appId} bên dưới.`
+        : `Ứng dụng ${selectedApp?.name ?? appId} chưa có cơ sở nào đang hoạt động.`
+      : '';
   const canSave = canSaveAuthOrganize({
     appId,
     loadedAppId,
@@ -400,8 +413,8 @@ export function ApplicationOrganizeAuth() {
   });
 
   return (
-    <section aria-label="Ủy quyền cơ sở" className="mt-6">
-      <h2 className="text-lg font-semibold text-slate-900">Ủy quyền cơ sở</h2>
+    <section aria-labelledby="auth-org-heading" className="mt-6">
+      <h2 id="auth-org-heading" className="text-lg font-semibold text-slate-900">Ủy quyền cơ sở</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn ứng dụng rồi tích các cơ sở được ủy quyền, như chức năng gốc. Lưu sẽ ghi danh sách đã
         tích cho ứng dụng đó.
@@ -416,6 +429,7 @@ export function ApplicationOrganizeAuth() {
         aria-required="true"
         aria-invalid={appError}
         aria-describedby={appError ? 'auth-app-error' : undefined}
+        aria-controls={orgPanelReady ? 'auth-org-list' : undefined}
         onChange={(e) => { setAppId(e.target.value); setNotice(''); setAppError(false); setOrgError(false); }}
         disabled={loadingApps || saving}
         className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
@@ -427,6 +441,9 @@ export function ApplicationOrganizeAuth() {
           </option>
         ))}
       </select>
+      <p className="sr-only" role="status">
+        {orgAnnouncer}
+      </p>
       {appError ? (
         <p id="auth-app-error" className="mt-1 text-sm text-red-700">
           Vui lòng chọn một bản ghi

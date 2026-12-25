@@ -139,7 +139,10 @@ function RelationSection({
 
   const headingId = `staff-relation-${kind}-heading`;
   return (
-    <div className="mt-4 rounded-md border border-slate-200 p-4">
+    <section
+      aria-labelledby={headingId}
+      className="mt-4 rounded-md border border-slate-200 p-4"
+    >
       <h3 id={headingId} className="text-base font-semibold text-slate-900">
         {spec.title}
       </h3>
@@ -227,7 +230,7 @@ function RelationSection({
           </span>
         ) : null}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -380,6 +383,7 @@ export function StaffRelationsClient() {
           <select
             id="staff-relations-staff"
             data-testid="staff-relations-staff"
+            aria-controls={staff ? 'staff-relations-panels' : undefined}
             value={staffId}
             disabled={staffList === null}
             onChange={(e) => setStaffId(e.target.value)}
@@ -437,8 +441,17 @@ export function StaffRelationsClient() {
         </div>
       ) : null}
 
+      {/* dot-2698 (review128 X-21): announcer thường trực báo
+          panel liên kết của nhân viên đã chọn hiện bên dưới,
+          focus giữ tại select (APG/GOV.UK status). */}
+      <p className="sr-only" role="status">
+        {staff
+          ? `Đã chọn nhân viên ${staff.gh ? `${staff.gh} — ` : ''}${staff.name}; chữ ký, vị trí, khu bệnh và phòng khám liên kết hiện bên dưới.`
+          : ''}
+      </p>
+
       {staff ? (
-        <>
+        <div id="staff-relations-panels">
           {/* dot-2521 A211: xem trước chữ ký hiện có chỉ-đọc như
               dzqmImage form gốc, orgId = cơ sở DDL đã chọn. */}
           <StaffSignaturePreview
@@ -453,7 +466,7 @@ export function StaffRelationsClient() {
             kind="consult"
             staff={staff}
           />
-        </>
+        </div>
       ) : (
         <p className="mt-4 text-sm text-slate-600">
           {staffList === null

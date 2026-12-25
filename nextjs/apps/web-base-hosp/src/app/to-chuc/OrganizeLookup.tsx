@@ -323,8 +323,8 @@ export function OrganizeLookup() {
     : undefined;
 
   return (
-    <section aria-label="Tra cứu cơ sở" className="mt-8">
-      <h2 className="text-lg font-semibold text-slate-900">Tra cứu cơ sở</h2>
+    <section aria-labelledby="org-lookup-heading" className="mt-8">
+      <h2 id="org-lookup-heading" className="text-lg font-semibold text-slate-900">Tra cứu cơ sở</h2>
       <p className="mt-1 text-sm text-slate-600">
         Lưới danh sách cơ sở phân trang và cây chọn cơ sở toàn hệ thống như chức năng gốc.
         Tạo/sửa/xóa cơ sở ở mục quản trị phía trên.
@@ -452,6 +452,13 @@ export function OrganizeLookup() {
       </label>
       <select
         id="org-tree-select"
+        aria-controls={
+          selected
+            ? 'org-selected-status org-tree-list'
+            : flatTree.length > 0
+              ? 'org-tree-list'
+              : undefined
+        }
         value={selectedOrgId}
         onChange={(e) => setSelectedOrgId(e.target.value)}
         disabled={treeLoading || !!treeError || tree.length === 0}
@@ -479,13 +486,13 @@ export function OrganizeLookup() {
         <p className="mt-2 text-sm text-slate-600">Không có cơ sở nào còn hiệu lực.</p>
       ) : null}
       {selected ? (
-        <p role="status" className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
+        <p id="org-selected-status" role="status" className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
           Đã chọn: <strong>{selected.text || selected.id}</strong>
           {selectedParent ? <> — cơ sở cấp trên: {selectedParent.text || selectedParent.id}</> : null}
         </p>
       ) : null}
       {flatTree.length > 0 ? (
-        <ul className="mt-3 text-sm text-slate-800" aria-label="Cây cơ sở">
+        <ul id="org-tree-list" className="mt-3 text-sm text-slate-800" aria-label="Cây cơ sở">
           {flatTree.map(({ node, depth }) => (
             <li key={node.id} style={{ paddingLeft: `${depth * 20}px` }} className="py-0.5">
               <span className="sr-only">Cấp {depth + 1}: </span>

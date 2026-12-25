@@ -200,8 +200,8 @@ export function ItemsDataByType() {
     : visible[0]?.node.id;
 
   return (
-    <section aria-label="Chọn loại từ điển" className="mt-6">
-      <h2 className="text-lg font-semibold text-slate-900">Loại từ điển</h2>
+    <section aria-labelledby="items-type-heading" className="mt-6">
+      <h2 id="items-type-heading" className="text-lg font-semibold text-slate-900">Loại từ điển</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn một loại trong cây để xem và quản trị các mục thuộc loại đó, như trang gốc.
       </p>
@@ -267,6 +267,7 @@ export function ItemsDataByType() {
                   role="treeitem"
                   aria-level={depth + 1}
                   aria-selected={node.id === selectedId}
+                  aria-controls={node.id === selectedId ? 'items-data-panel' : undefined}
                   tabIndex={node.id === tabbableId ? 0 : -1}
                   onClick={() => setSelectedId(node.id)}
                   style={{ paddingLeft: `${12 + depth * 20}px` }}
@@ -289,8 +290,21 @@ export function ItemsDataByType() {
           )}
         </>
       )}
+      {/* dot-2698 (review128 X-21): announcer thường trực báo
+          danh mục của loại đã chọn hiện bên dưới, focus giữ tại
+          treeitem (APG/GOV.UK status). */}
+      <p className="sr-only" role="status">
+        {selected
+          ? `Đã chọn loại từ điển ${selected.text}; danh mục thuộc loại này hiện bên dưới.`
+          : ''}
+      </p>
       {selected ? (
-        <BaseCrudClient key={selected.id} config={itemsDataConfigForType(selected)} />
+        <section
+          id="items-data-panel"
+          aria-label={`Danh mục thuộc loại ${selected.text}`}
+        >
+          <BaseCrudClient key={selected.id} config={itemsDataConfigForType(selected)} />
+        </section>
       ) : !loading && !error && nodes.length > 0 ? (
         <p className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           Vui lòng chọn nhóm từ điển lớn bên trái trước.

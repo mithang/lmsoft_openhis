@@ -106,7 +106,7 @@ describe('dot-2685 X-21 WardBed tab aria-controls không treo', () => {
     expect(src).not.toContain('aria-controls="ward-bed-panel-');
   });
 
-  it('toàn portal: aria-controls tĩnh chỉ còn 3 panel luôn hiện', () => {
+  it('toàn portal: aria-controls tĩnh chỉ còn 4 đích luôn hiện', () => {
     const statik: string[] = [];
     for (const f of files) {
       const s = readFileSync(f, 'utf8');
@@ -116,6 +116,9 @@ describe('dot-2685 X-21 WardBed tab aria-controls không treo', () => {
     }
     expect(statik.sort()).toEqual([
       'src/app/he-thong/tu-van/ConsultClient.tsx:consult-room-panel',
+      // dot-2698: select dự án gốc → select dự án, cả hai luôn
+      // mounted cùng nhánh catalog đã nạp.
+      'src/app/to-chuc/du-an/ProjectMxClient.tsx:project-mx-select',
       'src/app/to-chuc/to-hop/CombinationClient.tsx:combination-panel',
       'src/components/CommonLibraryTabs.tsx:common-library-panel',
     ]);
