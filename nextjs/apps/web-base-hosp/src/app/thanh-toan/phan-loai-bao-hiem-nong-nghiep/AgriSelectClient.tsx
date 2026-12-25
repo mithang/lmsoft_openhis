@@ -94,6 +94,8 @@ export function AgriSelectClient() {
             <select
               className={`${inputCls} mt-1`}
               value={selectedCode}
+              // dot-2658 (X-21): select controls preview bên dưới.
+              aria-controls={selected ? 'agri-fill-preview' : undefined}
               onChange={(e) => setSelectedCode(e.target.value)}
             >
               <option value="">==Vui lòng chọn==</option>
@@ -138,9 +140,17 @@ export function AgriSelectClient() {
           </div>
         </>
       ) : null}
+      {/* dot-2658 (X-21): announcer thường trực + preview landmark. */}
+      <p role="status" className="sr-only">
+        {selected ? `Đã chọn phân loại ${selected.dlmc} (${selected.dlCode}) — giá trị form hạng mục phí gốc sẽ điền hiện bên dưới bảng.` : ''}
+      </p>
       {selected ? (
-        <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
-          <p className="font-medium text-slate-900">
+        <section
+          id="agri-fill-preview"
+          aria-labelledby="agri-fill-preview-title"
+          className="rounded-md bg-slate-50 p-3 text-sm text-slate-700"
+        >
+          <p id="agri-fill-preview-title" className="font-medium text-slate-900">
             Giá trị form hạng mục phí gốc sẽ điền khi chọn phân loại này:
           </p>
           <ul className="mt-1 grid gap-1 sm:grid-cols-2">
@@ -150,7 +160,7 @@ export function AgriSelectClient() {
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       ) : null}
     </section>
   );

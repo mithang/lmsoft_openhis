@@ -391,6 +391,24 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 6/6). Residual còn: Shell aside region (parent),
   live 136 lượt desktop/mobile + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2658 (review120 slice2, panel chọn-dòng/xem-
+  trước ngoài Shell): audit lại tại base `c63060b3e` — residual
+  dot-2655 (WardBed/WardHead/FillPreview) đúng là họ còn sót:
+  chọn dòng hiện panel tóm tắt/giá trị sẽ điền bên dưới nhưng
+  nút thiếu `aria-pressed` (trừ WardBed)/`aria-controls`, panel
+  div trần không landmark, không live region báo panel hiện/đổi
+  (WCAG 4.1.3; focus ở nút/select, panel có thể ngoài
+  viewport). Nay WardBed/WardHead/MedicineBhyt (3 preview)/
+  ProductUnit/Agri (select native)/Catalog-ChucVu-DutyDoctors:
+  toggle pressed (Catalog thêm nền nhấn nhìn thấy),
+  `aria-controls` chỉ khi panel hiện (IDREF luôn tồn tại),
+  panel section `aria-labelledby` tiêu đề, announcer sr-only
+  `role="status"` thường trực báo ngắn "Đã chọn … hiện bên
+  dưới" thay vì đọc atomic cả panel. Khóa
+  `tests/unit/dot2658-basehosp-review120-x21-select-preview-lock.test.ts`
+  (FAIL-on-base 6/6). Residual còn: Shell aside region
+  (parent), live 136 lượt desktop/mobile + screen-reader thật
+  thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

@@ -65,10 +65,12 @@ function EmptyNote({ warning }: { warning: string | null }) {
   );
 }
 
-function FillPreview({ fill }: { fill: Record<string, string> }) {
+// dot-2658 (X-21): preview là section landmark gắn tiêu đề,
+// id riêng từng panel để nút Chọn aria-controls tới đúng panel.
+function FillPreview({ fill, id }: { fill: Record<string, string>; id: string }) {
   return (
-    <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
-      <p className="font-medium text-slate-900">
+    <section id={id} aria-labelledby={`${id}-title`} className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
+      <p id={`${id}-title`} className="font-medium text-slate-900">
         Giá trị form gốc sẽ điền khi chọn dòng này:
       </p>
       <ul className="mt-1 grid gap-1 sm:grid-cols-2">
@@ -78,7 +80,7 @@ function FillPreview({ fill }: { fill: Record<string, string> }) {
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
 
@@ -219,6 +221,8 @@ export function MedicineBhytClient() {
                         type="button"
                         className="text-teal-700 underline"
                         aria-label={`Chọn thuốc BHYT ${r.ypmc} (${r.ybdm})`}
+                        aria-pressed={ybSelected === r}
+                        aria-controls={ybSelected === r ? 'medicine-bhyt-yb-fill-preview' : undefined}
                         onClick={() => setYbSelected(r)}
                       >
                         Chọn
@@ -230,7 +234,13 @@ export function MedicineBhytClient() {
             </table>
           </div>
         ) : null}
-        {ybSelected ? <FillPreview fill={ybMedicineFill(ybSelected)} /> : null}
+        {/* dot-2658 (X-21): announcer thường trực từng panel. */}
+        <p role="status" className="sr-only">
+          {ybSelected
+            ? `Đã chọn thuốc BHYT ${ybSelected.ypmc} (${ybSelected.ybdm}) — giá trị form gốc sẽ điền hiện bên dưới bảng.`
+            : ''}
+        </p>
+        {ybSelected ? <FillPreview id="medicine-bhyt-yb-fill-preview" fill={ybMedicineFill(ybSelected)} /> : null}
       </div>
 
       <div className="space-y-2">
@@ -318,6 +328,8 @@ export function MedicineBhytClient() {
                         type="button"
                         className="text-teal-700 underline"
                         aria-label={`Chọn thuốc ${r.name} (${r.code})`}
+                        aria-pressed={xnhSelected === r}
+                        aria-controls={xnhSelected === r ? 'medicine-bhyt-xnh-fill-preview' : undefined}
                         onClick={() => setXnhSelected(r)}
                       >
                         Chọn
@@ -329,8 +341,13 @@ export function MedicineBhytClient() {
             </table>
           </div>
         ) : null}
+        <p role="status" className="sr-only">
+          {xnhSelected
+            ? `Đã chọn thuốc BHYT nông thôn mới ${xnhSelected.name} (${xnhSelected.code}) — giá trị form gốc sẽ điền hiện bên dưới bảng.`
+            : ''}
+        </p>
         {xnhSelected ? (
-          <FillPreview fill={{ xnhybdm: xnhSelected.code }} />
+          <FillPreview id="medicine-bhyt-xnh-fill-preview" fill={{ xnhybdm: xnhSelected.code }} />
         ) : null}
       </div>
 
@@ -419,6 +436,8 @@ export function MedicineBhytClient() {
                         type="button"
                         className="text-teal-700 underline"
                         aria-label={`Chọn hạng mục ${r.xmmc} (${r.gjybdm})`}
+                        aria-pressed={nameSelected === r}
+                        aria-controls={nameSelected === r ? 'medicine-bhyt-name-fill-preview' : undefined}
                         onClick={() => setNameSelected(r)}
                       >
                         Chọn
@@ -430,7 +449,12 @@ export function MedicineBhytClient() {
             </table>
           </div>
         ) : null}
-        {nameSelected ? <FillPreview fill={ybNameFill(nameSelected)} /> : null}
+        <p role="status" className="sr-only">
+          {nameSelected
+            ? `Đã chọn hạng mục BHYT ${nameSelected.xmmc} (${nameSelected.gjybdm}) — giá trị form gốc sẽ điền hiện bên dưới bảng.`
+            : ''}
+        </p>
+        {nameSelected ? <FillPreview id="medicine-bhyt-name-fill-preview" fill={ybNameFill(nameSelected)} /> : null}
       </div>
 
       <div className="space-y-2">
