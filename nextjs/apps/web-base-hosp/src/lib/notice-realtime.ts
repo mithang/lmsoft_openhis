@@ -76,9 +76,17 @@ export function parseSignalRFrames(chunk: string): {
   messages: SignalRMessage[];
   rest: string;
   overflow: boolean;
+  // dot-2681: so khung da quet (ca hong/rong) de component dem
+  // rate-cap xuyen chunk, khong chi tran tung chunk.
+  examined: number;
 } {
   if (chunk.length > MAX_SIGNALR_CHUNK_LENGTH) {
-    return { messages: [], rest: '', overflow: true };
+    return {
+      messages: [],
+      rest: '',
+      overflow: true,
+      examined: MAX_SIGNALR_MESSAGES_PER_CHUNK + 1,
+    };
   }
   const parts = chunk.split(SIGNALR_RECORD_SEPARATOR);
   let rest = parts.pop() ?? '';
@@ -112,7 +120,7 @@ export function parseSignalRFrames(chunk: string): {
       // Khung hỏng: bỏ qua, giữ kết nối cho khung hợp lệ tiếp theo.
     }
   }
-  return { messages, rest, overflow };
+  return { messages, rest, overflow, examined };
 }
 
 /**
@@ -127,13 +135,17 @@ export function parseSignalRFrames(chunk: string): {
 // coi như không có text lỗi (caller thay thông báo chung).
 export const MAX_HUB_ERROR_LENGTH = 500;
 
-function sanitizeHubErrorText(text: unknown): string | null {
+export function sanitizeHubErrorText(text: unknown): string | null {
   if (typeof text !== 'string') return null;
   const cleaned = stripInvisibleNoticeChars(text).trim();
   if (!cleaned) return null;
-  return cleaned.length > MAX_HUB_ERROR_LENGTH
-    ? `${cleaned.slice(0, MAX_HUB_ERROR_LENGTH)}…`
-    : cleaned;
+  if (cleaned.length <= MAX_HUB_ERROR_LENGTH) return cleaned;
+  // dot-2681: cat khong che doi cap surrogate nhu tin nhan
+  // (dot-2669 moi sua duong tin, duong loi con sot).
+  let end = MAX_HUB_ERROR_LENGTH;
+  const lastCode = cleaned.charCodeAt(end - 1);
+  if (lastCode >= 0xd800 && lastCode <= 0xdbff) end -= 1;
+  return `${cleaned.slice(0, end)}…`;
 }
 
 export function signalRHandshakeError(msg: SignalRMessage): string | null {
@@ -186,6 +198,86 @@ export function noticeReconnectDecision(attempts: number): NoticeReconnectDecisi
 }
 
 /**
+ * dot-2681 (review125, residual dot-2669): reconnect delay co
+ * dinh 5s lam moi terminal cung hen mot luc khi hub restart
+ * (thundering herd vao negotiate). Exponential backoff 2s ->
+ * tran 30s + equal jitter (nua duoi co dinh, nua tren ngau
+ * nhien) theo pattern SignalR Core client; attempt sai kieu
+ * ve bac tran, random sai kieu kep ve [0,1] — khong bao gio
+ * retry tuc thi. randomValue tiem duoc de test xac dinh.
+ */
+export const NOTICE_RECONNECT_BASE_MS = 2000;
+export const NOTICE_RECONNECT_MAX_MS = 30000;
+
+export function noticeReconnectDelayMs(
+  attempt: number,
+  randomValue: number = Math.random(),
+): number {
+  const step =
+    Number.isInteger(attempt) && attempt >= 1
+      ? Math.min(attempt, NOTICE_MAX_RECONNECT)
+      : NOTICE_MAX_RECONNECT;
+  const base = Math.min(
+    NOTICE_RECONNECT_MAX_MS,
+    NOTICE_RECONNECT_BASE_MS * 2 ** (step - 1),
+  );
+  const random = Number.isFinite(randomValue)
+    ? Math.min(1, Math.max(0, randomValue))
+    : 0.5;
+  return Math.round(base / 2 + random * (base / 2));
+}
+
+/**
+ * dot-2681: giam sat half-open. Hub AddSignalR() mac dinh
+ * (HOSP.API Program.cs khong cau hinh rieng) gui ping
+ * keep-alive moi 15s; qua 45s (3 ping) khong khung nao thi
+ * socket coi nhu chet nua — component dong de noi lai thay
+ * vi bao "connected" gia toi khi TCP tu dong. Timestamp hong
+ * thi stale (dong/noi lai), dong ho lui khong dong oan.
+ */
+export const NOTICE_REALTIME_STALE_MS = 45000;
+
+export function isNoticeRealtimeStale(lastFrameAtMs: number, nowMs: number): boolean {
+  if (!Number.isFinite(lastFrameAtMs) || !Number.isFinite(nowMs)) return true;
+  if (nowMs < lastFrameAtMs) return false;
+  return nowMs - lastFrameAtMs > NOTICE_REALTIME_STALE_MS;
+}
+
+/**
+ * dot-2681: rate-cap khung xuyen chunk. Tran 256 khung/chunk
+ * (dot-2611/2669) khong chan flood nhieu chunk nho lien tuc
+ * (hub khong auth broadcast duoc) bat browser parse/setState
+ * khong tran theo thoi gian. 1024 khung/10s la du cho burst
+ * thong bao that + ping 15s; vuot -> component dong terminal
+ * nhu overflow. Count sai kieu/am kep ve 0, khong am bo dem.
+ */
+export const NOTICE_FRAME_RATE_MAX = 1024;
+export const NOTICE_FRAME_RATE_WINDOW_MS = 10000;
+
+export interface NoticeFrameRateState {
+  windowStartMs: number;
+  count: number;
+}
+
+export function noticeFrameRateDecision(
+  state: NoticeFrameRateState | null,
+  examined: number,
+  nowMs: number,
+): { exceeded: boolean; state: NoticeFrameRateState } {
+  const add =
+    Number.isFinite(examined) && examined > 0 ? Math.floor(examined) : 0;
+  if (!Number.isFinite(nowMs)) {
+    return { exceeded: true, state: state ?? { windowStartMs: 0, count: add } };
+  }
+  if (!state || nowMs - state.windowStartMs >= NOTICE_FRAME_RATE_WINDOW_MS) {
+    const fresh = { windowStartMs: nowMs, count: add };
+    return { exceeded: add > NOTICE_FRAME_RATE_MAX, state: fresh };
+  }
+  const next = { windowStartMs: state.windowStartMs, count: state.count + add };
+  return { exceeded: next.count > NOTICE_FRAME_RATE_MAX, state: next };
+}
+
+/**
  * dot-2514: close frame {type:7, allowReconnect?, error?} của
  * SignalR Core. allowReconnect chỉ true khi đúng boolean true;
  * trước đây component bỏ qua khung này rồi tự nối lại tối đa
@@ -230,14 +322,26 @@ export const MAX_NOTICE_REALTIME_TEXT_LENGTH = 8000;
 // dot-2669: thêm U+061C (arabic letter mark), U+180E,
 // interlinear annotation U+FFF9-FFFB và tag-char ẩn
 // U+E0000-E007F (giấu text không nhìn thấy) vào danh sách gỡ.
-function stripInvisibleNoticeChars(text: string): string {
+// dot-2681: thêm C1 U+0080-009F (điều khiển, U+0085 là ngắt
+// dòng ẩn), soft hyphen/combining grapheme joiner, hangul
+// filler U+115F/1160/3164/FFA0, Khmer inherent U+17B4/17B5,
+// deprecated format U+206A-206F và variation selector
+// U+FE00-FE0F/U+E0100-E01EF — cùng lớp ký tự ẩn/giả mạo.
+// Export để đường gửi (notice-send/notice) dùng chung một
+// định nghĩa "ẩn": invalid phải invalid-thật sau dedupe.
+export function stripInvisibleNoticeChars(text: string): string {
   return text
     // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, '')
     .replace(
-      /[\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/gu,
+      // eslint-disable-next-line no-misleading-character-class -- co y go combining/format an
+      /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu,
       '',
     );
+}
+
+export function hasInvisibleNoticeChars(text: string): boolean {
+  return stripInvisibleNoticeChars(text) !== text;
 }
 
 function sanitizeNoticeText(text: string): string | null {
@@ -318,10 +422,22 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
   }
   const obj = raw as Record<string, unknown>;
   const token = obj.connectionToken;
-  if (typeof token !== 'string' || !token.trim()) {
+  // dot-2681: dong bo tran token 4096 phia client (dot-2669)
+  // ngay o BFF + token chua trang/ky tu an khong bao gio khop
+  // phien hub; transports flood cung fail-closed.
+  if (
+    typeof token !== 'string' ||
+    !token.trim() ||
+    token.trim().length > 4096 ||
+    /\s/.test(token.trim()) ||
+    hasInvisibleNoticeChars(token)
+  ) {
     throw new Error('Phản hồi negotiate SignalR thiếu connectionToken');
   }
   const transports = obj.availableTransports;
+  if (Array.isArray(transports) && transports.length > 16) {
+    throw new Error('Hub SignalR không hỗ trợ WebSockets');
+  }
   // dot-2514: JSON protocol cần transferFormat Text; WebSockets
   // chỉ Binary từng qua kiểm tra rồi handshake hỏng phía browser.
   const hasWebSockets =
@@ -383,6 +499,15 @@ export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState |
     const value = obj[field];
     if (typeof value !== 'string' || !value.trim()) return null;
     if (value.trim().length > maxLengths[field]) return null;
+    // dot-2681: token/identity chua trang ben trong/ky tu an
+    // tao khoa hub orgid|user khong khop dich FindUser ma UI
+    // bao connected gia (hubUrl tru qua URL parser o duoi).
+    if (
+      field !== 'hubUrl' &&
+      (/\s/.test(value.trim()) || hasInvisibleNoticeChars(value))
+    ) {
+      return null;
+    }
     values[field] = value.trim();
   }
   let url: URL;

@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import {
+  hasInvisibleNoticeChars,
+  stripInvisibleNoticeChars,
+} from './notice-realtime';
+
 /**
  * dot-2459 review vòng 54 (Notice A114/A115): validator gửi
  * thông báo đẩy phía BFF + kiểm ack upstream.
@@ -58,8 +63,19 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   // điều khiển bên trong ("000 000") trước đây qua validator;
   // FindUser gốc khớp nguyên văn nên không bao giờ trúng mà
   // ack vẫn SUCCESS và recipientCount tính cả mã phantom.
-  // eslint-disable-next-line no-control-regex
-  if (segments.some((s) => s === '' || /[\s\u0000-\u001f\u007f]/.test(s))) {
+  if (
+    segments.some(
+      (s) =>
+        s === '' ||
+        // eslint-disable-next-line no-control-regex
+        /[\s\u0000-\u001f\u007f]/.test(s) ||
+        // dot-2681: ma chua ky tu an ("000000\u200b") khong
+        // dedupe thanh ma that duoc — FindUser khop nguyen van
+        // nen khong trung ai ma ack SUCCESS + dem phantom
+        // (invalid phai invalid-that sau dedupe, bai hoc r96).
+        hasInvisibleNoticeChars(s),
+    )
+  ) {
     return { ok: false, error: 'Danh sách người nhận không hợp lệ' };
   }
   const recipients = [...new Set(segments)];
@@ -73,12 +89,25 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   if (!message) {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
+  // dot-2681: message chi gom ky tu an (ZWSP/ZWJ/hangul
+  // filler...) qua trim roi day qua hub, phia nhan sanitize
+  // thanh rong ma ack van bao da gui — invalid phai
+  // invalid-that. ZWJ/ZWNJ trong text that (emoji/script)
+  // van hop le vi con phan hien thi.
+  if (!stripInvisibleNoticeChars(message).trim()) {
+    return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
+  }
   // dot-2599 (review100 A115): ký tự điều khiển trong message
   // (NUL, 0x1e khung SignalR, BEL...) trước đây đẩy nguyên qua
   // hub tới browser người nhận; chỉ tab/xuống dòng là nội dung
-  // thông báo hợp lệ.
-  // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(message)) {
+  // thông báo hợp lệ. dot-2681 them C1 + bidi/format gia mao
+  // (U+202E dao chieu text, tag-char giau noi dung).
+  if (
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{e0000}-\u{e007f}]/u.test(
+      message,
+    )
+  ) {
     return { ok: false, error: 'Nội dung thông báo chứa ký tự không hợp lệ' };
   }
   if (message.length > NOTICE_MAX_MESSAGE_LENGTH) {
@@ -92,8 +121,12 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     msgid = record.msgid.trim();
     // dot-2596: msgid là mã định danh, khoảng trắng/điều khiển
     // bên trong là lệch spec như segment người nhận ở trên.
-    // eslint-disable-next-line no-control-regex
-    if (/[\s\u0000-\u001f\u007f]/.test(msgid)) {
+    // dot-2681: them ky tu an nhu ma nguoi nhan.
+    if (
+      // eslint-disable-next-line no-control-regex
+      /[\s\u0000-\u001f\u007f]/.test(msgid) ||
+      hasInvisibleNoticeChars(msgid)
+    ) {
       return { ok: false, error: 'Mã thông báo không hợp lệ' };
     }
     if (msgid.length > NOTICE_MAX_MSGID_LENGTH) {
@@ -101,6 +134,32 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     }
   }
   return { ok: true, user: recipients.join(','), recipients, message, msgid };
+}
+
+/**
+ * dot-2681: tran body BFF truoc JSON.parse. Body hop le toi da
+ * ~500 ma x 128 + message 8000 + msgid (ke ca escape unicode)
+ * nen 256K ky tu la du; truoc day req.json() parse body khong
+ * tran roi validator moi chan theo field. Route con kiem
+ * content-length truoc khi doc; chunked khong content-length
+ * thi tran nay van chan parse/validator (residual: da doc vao
+ * RAM, can gioi han o tang proxy neu phoi public).
+ */
+export const NOTICE_SEND_MAX_BODY_LENGTH = 262_144;
+
+export type NoticeSendJsonParse =
+  | { ok: true; body: unknown }
+  | { ok: false; error: string };
+
+export function parseNoticeSendJsonText(text: string): NoticeSendJsonParse {
+  if (typeof text !== 'string' || text.length > NOTICE_SEND_MAX_BODY_LENGTH) {
+    return { ok: false, error: 'Dữ liệu gửi thông báo quá lớn' };
+  }
+  try {
+    return { ok: true, body: JSON.parse(text) as unknown };
+  } catch {
+    return { ok: false, error: 'Dữ liệu gửi thông báo không hợp lệ' };
+  }
 }
 
 /**

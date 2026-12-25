@@ -3,14 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   buildHubWebSocketUrl,
+  isNoticeRealtimeStale,
+  noticeFrameRateDecision,
   noticeReconnectDecision,
+  noticeReconnectDelayMs,
   parseNoticeNegotiateState,
   parseSignalRFrames,
+  sanitizeHubErrorText,
   signalRCloseDecision,
   signalRHandshakeDecision,
   signalRHandshakeFrame,
   signalRPingFrame,
   toNoticeRealtimeMessage,
+  type NoticeFrameRateState,
 } from '@/lib/notice-realtime';
 import { forbiddenRedirectPath, isRetryableNoticeStatus } from '@/lib/notice-client';
 
@@ -20,8 +25,10 @@ import { forbiddenRedirectPath, isRetryableNoticeStatus } from '@/lib/notice-cli
  * WebSocket thẳng tới HOSP.API /signalr với qs user/orgid/appid như
  * Notice.cshtml gốc; handshake JSON protocol, ping 15 giây giữ kết nối
  * (ClientTimeoutInterval mặc định của hub 30 giây), nhận sendToUser/
- * showMessage. Mất kết nối tự nối lại tối đa 12 lần cách 5 giây rồi
- * dừng + nút kết nối lại thủ công — trạng thái hiện trung thực, không
+ * showMessage. Mất kết nối tự nối lại tối đa 12 lần, backoff
+ * 2 giây tăng dần trần 30 giây + jitter (dot-2681, tránh mọi
+ * terminal cùng hẹn khi hub restart) rồi dừng + nút kết nối
+ * lại thủ công — trạng thái hiện trung thực, không
  * giả vờ đã kết nối khi hub lỗi. Tin nhận giữ tối đa 50 dòng gần nhất
  * trong phiên trang (hub không lưu lịch sử, hộp tin đọc ở NoticeCenter).
  */
@@ -34,7 +41,6 @@ interface RealtimeRow {
   receivedAt: string;
 }
 
-const RECONNECT_DELAY_MS = 5000;
 const PING_INTERVAL_MS = 15000;
 
 export function NoticeRealtime() {
@@ -55,6 +61,10 @@ export function NoticeRealtime() {
   // 2 WebSocket song song -> tin trùng + ping leak). Mỗi lần
   // connect tăng gen; handler của gen cũ bị bỏ, socket cũ đóng.
   const connectGenRef = useRef(0);
+  // dot-2681: moc khung cuoi (watchdog half-open) + bo dem
+  // rate-cap khung xuyen chunk, reset moi lan connect.
+  const lastFrameRef = useRef(0);
+  const frameRateRef = useRef<NoticeFrameRateState | null>(null);
 
   const connect = useCallback(async () => {
     if (disposedRef.current) return;
@@ -97,9 +107,10 @@ export function NoticeRealtime() {
             : undefined;
         throw Object.assign(
           new Error(
-            typeof err === 'string' && err.trim()
-              ? err.trim()
-              : 'Không kết nối được kênh thông báo thời gian thực',
+            // dot-2681: text loi BFF cung sanitize + cat tran
+            // nhu loi hub, khong render nguyen van khong tran.
+            sanitizeHubErrorText(err) ??
+              'Không kết nối được kênh thông báo thời gian thực',
           ),
           { status: r.status },
         );
@@ -113,17 +124,37 @@ export function NoticeRealtime() {
         }),
       );
       wsRef.current = ws;
+      lastFrameRef.current = Date.now();
+      frameRateRef.current = null;
       let buffer = '';
       let handshaken = false;
       ws.onopen = () => {
+        lastFrameRef.current = Date.now();
         ws.send(signalRHandshakeFrame());
       };
       ws.onmessage = (event) => {
         if (stale()) return;
-        buffer += typeof event.data === 'string' ? event.data : '';
-        const { messages, rest, overflow } = parseSignalRFrames(buffer);
+        // dot-2681: protocol JSON chi khung text; khung binary
+        // la hub lech spec — truoc day bi nuot lang (co the la
+        // close/error bi mat), nay terminal nhu overflow.
+        if (typeof event.data !== 'string') {
+          terminalRef.current = true;
+          setError('Kênh thông báo thời gian thực trả dữ liệu không hợp lệ.');
+          setStatus('error');
+          ws.close();
+          return;
+        }
+        lastFrameRef.current = Date.now();
+        buffer += event.data;
+        const { messages, rest, overflow, examined } = parseSignalRFrames(buffer);
         buffer = rest;
-        if (overflow) {
+        const rate = noticeFrameRateDecision(
+          frameRateRef.current,
+          examined,
+          lastFrameRef.current,
+        );
+        frameRateRef.current = rate.state;
+        if (overflow || rate.exceeded) {
           // dot-2514: khung/buffer vượt trần — đóng terminal,
           // không phình bộ nhớ và không nối lại vào hub hỏng.
           terminalRef.current = true;
@@ -151,6 +182,14 @@ export function NoticeRealtime() {
             setError(null);
             setStatus('connected');
             pingRef.current = setInterval(() => {
+              if (stale() || wsRef.current !== ws) return;
+              // dot-2681: watchdog half-open — qua 45s khong
+              // khung nao (ping keep-alive server 15s) thi dong
+              // de onclose hen noi lai, khong bao connected gia.
+              if (isNoticeRealtimeStale(lastFrameRef.current, Date.now())) {
+                ws.close();
+                return;
+              }
               if (ws.readyState === WebSocket.OPEN) ws.send(signalRPingFrame());
             }, PING_INTERVAL_MS);
             continue;
@@ -159,8 +198,22 @@ export function NoticeRealtime() {
           if (close) {
             // dot-2514: hub đóng chủ động; allowReconnect=false
             // là terminal, không tự nối lại đè quyết định hub.
-            if (!close.allowReconnect) terminalRef.current = true;
-            if (close.error) setError(close.error);
+            // dot-2681: terminal phai set status error + loi
+            // chung neu hub khong kem error — truoc day status
+            // giu "connected" gia va khong co nut noi lai.
+            // allowReconnect=true thi disconnected ngay, onclose
+            // hen noi lai theo backoff.
+            if (!close.allowReconnect) {
+              terminalRef.current = true;
+              setError(
+                close.error ??
+                  'Hub thông báo đã đóng kết nối và không cho nối lại tự động.',
+              );
+              setStatus('error');
+            } else {
+              if (close.error) setError(close.error);
+              setStatus('disconnected');
+            }
             ws.close();
             continue;
           }
@@ -189,7 +242,7 @@ export function NoticeRealtime() {
         }
         setStatus('disconnected');
         attemptsRef.current = decision.attempt;
-        reconnectRef.current = setTimeout(() => void connect(), RECONNECT_DELAY_MS);
+        reconnectRef.current = setTimeout(() => void connect(), noticeReconnectDelayMs(decision.attempt));
       };
     } catch (e) {
       if (stale()) return;
@@ -203,7 +256,7 @@ export function NoticeRealtime() {
       const decision = noticeReconnectDecision(attemptsRef.current);
       if (decision.kind === 'retry') {
         attemptsRef.current = decision.attempt;
-        reconnectRef.current = setTimeout(() => void connect(), RECONNECT_DELAY_MS);
+        reconnectRef.current = setTimeout(() => void connect(), noticeReconnectDelayMs(decision.attempt));
       } else {
         setStatus('exhausted');
       }
