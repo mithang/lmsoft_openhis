@@ -328,7 +328,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
               : undefined
           }
         />
-        <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+        <nav aria-label={`Phân trang ${tab.systemTitle}`} className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
           <span aria-live="polite">
             {pagedCountLabel(sysTotal, 'bản ghi', sysPage, sysTotal === null ? null : totalPages, ' · ', 'Trang')}
           </span>
@@ -349,7 +349,7 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
             Trang sau
           </button>
           {tab.ybAction && <span>Chọn một dòng để tra cứu BHYT tương ứng.</span>}
-        </div>
+        </nav>
       </section>
 
       {tab.ybAction && tab.ybColumns && (

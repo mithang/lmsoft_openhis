@@ -149,7 +149,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
         </p>
       ) : (
         <>
-          <p className="mt-3 text-sm text-slate-700" data-testid="tu-dien-total">
+          <p className="mt-3 text-sm text-slate-700" data-testid="tu-dien-total" aria-live="polite">
             {selectedType === null
               ? `Tổng ${total} loại${applied ? ` khớp “${applied}”` : ''} · trang ${page}/${totalPages}`
               : `Tổng ${total} mục · trang ${page}/${totalPages}`}
@@ -220,7 +220,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
               </tbody>
             </table>
           </div>
-          <div className="mt-3 flex items-center gap-2">
+          <nav aria-label="Phân trang từ điển" className="mt-3 flex items-center gap-2">
             <button
               type="button"
               data-testid="tu-dien-prev"
@@ -239,7 +239,7 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
             >
               Trang sau
             </button>
-          </div>
+          </nav>
         </>
       )}
     </div>

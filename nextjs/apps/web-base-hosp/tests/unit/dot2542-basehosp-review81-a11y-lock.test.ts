@@ -99,7 +99,11 @@ describe('dot2542 X-21 component dùng chung', () => {
     expect(src).not.toContain('className="h-5 w-5"');
     expect(src).toContain('className="h-6 w-6"');
     expect(src).toContain('aria-label="Phân trang danh sách"');
-    expect(src).toMatch(/aria-live="polite"[^>]*>\s*Tổng \{total\}/s);
+    // dot-2652: nhãn tổng nay qua pagedCountLabel (dot-2644/45),
+    // vẫn trong span aria-live của nav phân trang.
+    expect(src).toMatch(
+      /aria-live="polite"[^>]*>\s*\{pagedCountLabel\(total, 'bản ghi', page,/s,
+    );
   });
 
   it('BaseDot160Tools: focus ring input/nút dùng chung', () => {

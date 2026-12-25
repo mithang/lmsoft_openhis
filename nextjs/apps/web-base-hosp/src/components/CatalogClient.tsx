@@ -233,7 +233,7 @@ export function CatalogClient({
       </div>
 
       {totalPages > 1 ? (
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid={`${testId}-pagination`}>
+        <nav aria-label={`Phân trang ${caption}`} className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid={`${testId}-pagination`}>
           <span aria-live="polite">Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
           <button
             type="button"
@@ -253,7 +253,7 @@ export function CatalogClient({
           >
             Trang sau
           </button>
-        </p>
+        </nav>
       ) : null}
 
       <p className="mt-4 text-sm text-slate-600">Nguồn: {source}</p>

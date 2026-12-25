@@ -366,7 +366,7 @@ export function OrganizeLookup() {
       </div>
 
       {grid ? (
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-700">
+        <nav aria-label="Phân trang danh sách cơ sở" className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-700">
           <span aria-live="polite">
             Trang {grid.page}/{grid.total} — {grid.records} bản ghi
           </span>
@@ -386,7 +386,7 @@ export function OrganizeLookup() {
           >
             Trang sau
           </button>
-        </div>
+        </nav>
       ) : null}
 
       <h3 className="mt-6 text-base font-semibold text-slate-900">Cây chọn cơ sở</h3>

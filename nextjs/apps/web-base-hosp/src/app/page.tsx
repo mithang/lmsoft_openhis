@@ -311,7 +311,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 emptyTitle={q ? 'Không tìm thấy cách dùng thuốc nào' : 'Chưa có cách dùng thuốc'}
               />
             </div>
-            <p className="mt-2 text-sm text-slate-600">
+            <nav aria-label="Phân trang cách dùng thuốc" className="mt-2 text-sm text-slate-600">
               Trang {formatNumber(effectivePage)}/{formatNumber(totalPages)} — tổng {formatNumber(filtered?.length ?? 0)} mục.
               {effectivePage > 1 ? (
                 <>
@@ -329,7 +329,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                   </Link>
                 </>
               ) : null}
-            </p>
+            </nav>
           </>
         )}
       </section>

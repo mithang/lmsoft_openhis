@@ -347,6 +347,30 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 5/5). Residual còn: Shell aside region (parent),
   live 136 lượt desktop/mobile + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2652 (review118 slice2, landmark phân trang + live
+  còn sót ngoài Shell): audit lại tại base `c42a4d28b` — section/
+  form/nav/fieldset/heading/aria-ref/nhãn trùng đã sạch (guard quét
+  trong test). Còn 15 cụm phân trang "Trang trước/Trang sau" trong
+  14 file, chỉ lưới chính BaseCrudClient là `<nav>` có tên
+  (dot-2542), 14 cụm div/p trần (trang chủ cách dùng thuốc, Gzyb,
+  OrganizeLookup, Users, Combination theo tiêu đề tab, Role,
+  Catalog theo caption, ChargeItem/Material/Medicine/Supplier
+  Search, DiagnoseLookup, SysDictionary, BaseCrud quyền ủy quyền)
+  — nhiều trang render 2 cụm cùng lúc nên landmark list không tới
+  được và nút trùng tên không phân biệt đối tượng (WCAG 1.3.1/
+  2.4.6, mẫu GOV.UK/NHS pagination `<nav aria-label>`). Nay mọi cụm
+  là nav "Phân trang …" phân biệt đối tượng, giữ nguyên class/
+  layout/testid/hành vi; tên lưới chính BaseCrud giữ nguyên khóa
+  dot-2542. Đếm/cảnh báo đổi sau tải async/lọc chưa live:
+  SysDictionary tổng/trang, BaseCrud trang/số quyền ủy quyền +
+  ghi chú cắt cột, cảnh báo hiện một phần PermissionTreeClient/
+  ApplicationOrganizeAuth/NoticeCenter hộp tin, đếm ứng viên lọc
+  ProjectMxClient (sr-only live cạnh h3, không gắn live lên
+  heading) nay aria-live polite. Khóa
+  `tests/unit/dot2652-basehosp-review118-x21-pagination-landmark-lock.test.ts`
+  (FAIL-on-base 5/5). Residual còn: Shell aside region (parent),
+  live 136 lượt desktop/mobile + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

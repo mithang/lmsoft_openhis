@@ -2679,7 +2679,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       </div>
       {/* dot-2043: cột suy cắt 8 cột đầu không còn im lặng (mẫu dot-2042). */}
       {!config.fields.length && inferredKeys.length > columns.length ? (
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-500" aria-live="polite">
           Hiển thị {columns.length} cột đầu trên tổng {inferredKeys.length} cột dữ liệu gốc.
         </p>
       ) : null}
@@ -2841,8 +2841,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </tbody>
             </table>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-            <span>
+          <nav aria-label="Phân trang quyền ủy quyền thuốc" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            <span aria-live="polite">
               Trang {qxPage} — {qxRows.length} quyền trên trang này
             </span>
             <button
@@ -2861,7 +2861,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             >
               Trang sau
             </button>
-          </div>
+          </nav>
         </div>
       ) : null}
 

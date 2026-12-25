@@ -386,7 +386,7 @@ export function MedicineSearch() {
                   ? `Mã dạng bào chế ${selectedJx}: Tổng ${total} thuốc — trang ${page}/${totalPages}`
                   : `Tổng ${total} thuốc — trang ${page}/${totalPages}`}
               </p>
-              <div className="flex items-center gap-2">
+              <nav aria-label="Phân trang thuốc" className="flex items-center gap-2">
                 <AppButton type="button" disabled={loading || page <= 1} onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
@@ -397,7 +397,7 @@ export function MedicineSearch() {
                 >
                   Trang sau
                 </AppButton>
-              </div>
+              </nav>
             </div>
           </section>
         )}
