@@ -213,25 +213,25 @@ export function PermissionTreeClient() {
       ) : null}
 
       {error ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
           {notice}
         </div>
       ) : null}
 
       <div className="mt-4">
         {loadingRoles ? (
-          <p className="text-sm text-slate-600">Đang tải danh sách vai trò…</p>
+          <p role="status" className="text-sm text-slate-600">Đang tải danh sách vai trò…</p>
         ) : !roleId ? (
           <p className="text-sm text-slate-600">Vui lòng chọn một bản ghi</p>
         ) : loadState.status === 'loading' ? (
-          <p className="text-sm text-slate-600">Đang tải cây quyền…</p>
+          <p role="status" className="text-sm text-slate-600">Đang tải cây quyền…</p>
         ) : loadState.status === 'error' ? (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
             <p>{loadState.message}</p>
             <button
               type="button"

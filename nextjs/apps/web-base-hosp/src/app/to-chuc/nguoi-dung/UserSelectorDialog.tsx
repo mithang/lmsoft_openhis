@@ -268,7 +268,7 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
             className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
           />
         </div>
-        <div className="min-h-[240px] flex-1 overflow-y-auto px-5 py-3">
+        <div tabIndex={0} role="region" aria-label="Cây cơ sở khoa người dùng (cuộn dọc)" className="min-h-[240px] flex-1 overflow-y-auto px-5 py-3">
           {error ? (
             <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
               {error}

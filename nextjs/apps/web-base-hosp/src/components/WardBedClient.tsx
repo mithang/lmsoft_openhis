@@ -142,7 +142,7 @@ export function WardBedClient() {
 
   if (loading) {
     return (
-      <p data-testid="ward-bed-loading" className="mt-4 text-sm text-slate-600">
+      <p data-testid="ward-bed-loading" role="status" className="mt-4 text-sm text-slate-600">
         Đang tải sơ đồ giường…
       </p>
     );
@@ -150,7 +150,7 @@ export function WardBedClient() {
 
   if (loadError) {
     return (
-      <div data-testid="ward-bed-error" className="mt-4 rounded-md border border-red-200 bg-red-50 p-4">
+      <div data-testid="ward-bed-error" role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-4">
         <p className="text-sm font-semibold text-red-800">Không tải được sơ đồ giường</p>
         <p className="mt-1 text-sm text-red-700">{loadError}</p>
         <button
