@@ -33,10 +33,14 @@
  * trị. Hàm sửa payload đã sanitize và trả lỗi tiếng Việt hoặc
  * null khi hợp lệ.
  */
+import { isBadKeyText } from './alias-guard';
+
+// dot-2728 review133 X-22: code mã rác fail-closed isBadKeyText;
+// value giá trị cấu hình có khoảng trắng/JSON giữ nguyên.
 const REQUIRED_FIELDS = [
-  { name: 'name', label: 'Tên' },
-  { name: 'code', label: 'Mã' },
-  { name: 'value', label: 'Giá trị' },
+  { name: 'name', label: 'Tên', key: false },
+  { name: 'code', label: 'Mã', key: true },
+  { name: 'value', label: 'Giá trị', key: false },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -100,6 +104,9 @@ export function validateSysGlobalConfigSubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
     }

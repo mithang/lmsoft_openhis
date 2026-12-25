@@ -38,10 +38,14 @@
  * Newtonsoft, chuỗi trim tại chỗ. Hàm sửa payload đã sanitize
  * và trả lỗi tiếng Việt hoặc null khi hợp lệ.
  */
+import { isBadKeyText } from './alias-guard';
+
+// dot-2728 review133 X-22: bqcode/py own-code + *_gh FK non-empty
+// mã rác fail-closed isBadKeyText; gh rỗng = xóa chủ đích giữ.
 const REQUIRED_FIELDS = [
-  { name: 'bqmc', label: 'Tên' },
-  { name: 'bqcode', label: 'Mã' },
-  { name: 'py', label: 'Mã đầu chữ' },
+  { name: 'bqmc', label: 'Tên', key: false },
+  { name: 'bqcode', label: 'Mã', key: true },
+  { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
 const OPTIONAL_TEXT_FIELDS = [
@@ -122,6 +126,9 @@ export function validateWardSubmit(
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
       }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
+      }
       entity[key] = value.trim();
     }
   }
@@ -130,6 +137,9 @@ export function validateWardSubmit(
     for (const key of matchingKeys(entity, field.name)) {
       const value = entity[key];
       if (typeof value !== 'string') {
+        return `Trường ${field.label} không hợp lệ`;
+      }
+      if (value.trim() !== '' && isBadKeyText(value.trim())) {
         return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();

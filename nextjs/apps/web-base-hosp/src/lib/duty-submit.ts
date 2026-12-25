@@ -25,10 +25,15 @@
  * Khóa entity khác hoa/thường vẫn nhận như Ent/Newtonsoft,
  * chuỗi trim tại chỗ. Hàm sửa payload đã sanitize và trả lỗi
  * tiếng Việt hoặc null khi hợp lệ.
+ * dot-2728 review133 X-22: mã/FK rác (whitespace nội bộ/phẩy/
+ * ẩn/bidi/fullwidth/hỏng) fail-closed isBadKeyText; tên/giá trị
+ * có khoảng trắng và xóa-chủ-đích rỗng giữ nguyên.
  */
+import { isBadKeyText } from './alias-guard';
+
 const TEXT_FIELDS = [
-  { name: 'name', label: 'Tên' },
-  { name: 'code', label: 'Mã' },
+  { name: 'name', label: 'Tên', key: false },
+  { name: 'code', label: 'Mã', key: true },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -90,6 +95,9 @@ export function validateDutySubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
     }
