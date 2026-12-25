@@ -28,6 +28,12 @@
  * Allowlist BFF /api/base đã có đủ các action trên; file này là
  * logic thuần + gọi BFF, ghi chỉ khi người dùng bấm thêm/xóa
  * trên panel.
+ * dot-2584 review95 slice3 (A153/A154/A155/A157): text nullable
+ * gốc (sjkmdm/parentId/CreatorCode/CreateTime) bool/object/array
+ * từng bị nuốt thành '' — sjkmdm hỏng giả "dự án gốc", audit
+ * hỏng giả "—"; nay hỏng ném MALFORMED, null/thiếu giữ rỗng.
+ * updateProjectMx ép xmdm id nguyên dương + chuẩn hoá trước khi
+ * gọi BFF như validator server, không gửi POST chắc chắn 400.
  */
 
 export interface ProjectNode {
@@ -101,6 +107,15 @@ function identityText(v: unknown): string {
   return '';
 }
 
+/** Text nullable VO gốc: null/thiếu -> '', string/số hữu hạn ->
+ *  text, bool/object/array là dòng hỏng -> ném (dot-2584). */
+function nullableText(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
+  throw new Error(MALFORMED);
+}
+
 function rowRecord(v: unknown): Record<string, unknown> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(MALFORMED);
   return v as Record<string, unknown>;
@@ -143,9 +158,9 @@ export function projectsFromTree(data: unknown): ProjectNode[] {
     const value = identityText(r.value);
     const text = identityText(r.text);
     if (!kmdm || !text || (value && value !== kmdm)) throw new Error(MALFORMED);
-    const ex1 = identityText(r.Ex1);
+    const ex1 = nullableText(r.Ex1);
     if (ex1 && ex1 !== 'p' && ex1 !== 'c') throw new Error(MALFORMED);
-    const parentId = identityText(r.parentId);
+    const parentId = nullableText(r.parentId);
     const name = text.startsWith(`${kmdm}_`) ? text.slice(kmdm.length + 1) : text;
     if (!name) throw new Error(MALFORMED);
     const node: ProjectNode = {
@@ -216,7 +231,7 @@ export function detailFromMlRows(data: unknown, kmdm: string): ProjectDetail {
   return {
     kmdm: code,
     kmmc,
-    sjkmdm: identityText(r.sjkmdm),
+    sjkmdm: nullableText(r.sjkmdm),
     xmlx: nullableInt(r.xmlx),
     gmlbz: nullableInt(r.gmlbz),
     sl: nullableNumber(r.sl),
@@ -246,8 +261,8 @@ export function mxFromRows(data: unknown, kmdm: string): ProjectMxRow[] {
     }
     const row: ProjectMxRow = {
       xmdm,
-      creatorCode: identityText(r.CreatorCode),
-      createTime: identityText(r.CreateTime),
+      creatorCode: nullableText(r.CreatorCode),
+      createTime: nullableText(r.CreateTime),
       count: 1,
     };
     byXmdm.set(xmdm, row);
@@ -402,11 +417,17 @@ export async function updateProjectMx(
   const code = kmdm.trim();
   const item = xmdm.trim();
   if (!code) throw new Error(NO_PROJECT);
-  if (!item) throw new Error('Vui lòng chọn một hạng mục/thuốc để xóa khỏi gói');
+  if (!/^[+-]?\d+$/.test(item) || Number(item) <= 0 || Number(item) > 2147483647) {
+    throw new Error('Vui lòng chọn một hạng mục/thuốc hợp lệ để xóa khỏi gói');
+  }
   await bffData(fetchFn, '/api/base', {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({ action: 'Project_UpdateProjectMx', kmdm: code, xmdm: item }),
+    body: JSON.stringify({
+      action: 'Project_UpdateProjectMx',
+      kmdm: code,
+      xmdm: String(Number(item)),
+    }),
   });
 }
 

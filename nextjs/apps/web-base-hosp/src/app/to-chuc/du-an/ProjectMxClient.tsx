@@ -28,6 +28,10 @@ import { formatViDecimalDisplay } from '@/lib/culture'; // dot-2544
  * reload sau ghi, sau khi backend dot-2406 sửa UpdateMx lọc
  * kmdm+xmdm+OrganizeId. Residual deploy runtime 5333 + DDL vendor
  * vắng demo DB — A157 giữ PARTIAL tới live-check sau deploy.
+ * dot-2584 review95 slice3 (A157): khóa 2 select khi đang ghi +
+ * reloadAfterWrite giữ token requestRef — đổi dự án giữa lúc
+ * ghi/reload từng làm data dự án cũ đè lựa chọn mới, nút xóa
+ * gửi kmdm mới kèm xmdm của dự án cũ.
  */
 
 const browserFetch: ProjectMxFetch = (input, init) => fetch(input, init);
@@ -117,11 +121,14 @@ export function ProjectMxClient() {
   };
 
   const reloadAfterWrite = async (code: string, okMessage: string) => {
+    const token = ++requestRef.current;
     try {
       const fresh = await fetchProjectMx(browserFetch, code);
+      if (requestRef.current !== token) return;
       setData(fresh);
       setMessage(okMessage);
     } catch (e) {
+      if (requestRef.current !== token) return;
       setData(null);
       setError(`Đã ghi nhưng tải lại thất bại: ${errText(e)}`);
     }
@@ -244,6 +251,7 @@ export function ProjectMxClient() {
               Dự án gốc (lọc)
               <select
                 className={inputCls}
+                disabled={busy}
                 value={rootKmdm}
                 onChange={(e) => {
                   setRootKmdm(e.target.value);
@@ -262,6 +270,7 @@ export function ProjectMxClient() {
               Dự án/gói mẫu
               <select
                 className={inputCls}
+                disabled={busy}
                 value={kmdm}
                 onChange={(e) => onSelectProject(e.target.value)}
               >
