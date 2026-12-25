@@ -238,8 +238,18 @@ describe('dot2486 nhãn trang phân loại phí phục hồi theo gốc', () => 
     expect(src).not.toContain('Tên phân loại');
     expect(src).not.toContain('Mã phân loại');
     expect(src).not.toContain("label: 'Trạng thái'");
-    const order = ['Name', 'Code', 'py', 'px', 'zt', 'CreateTime', 'LastModifyTime'];
-    const positions = order.map((name) => src.indexOf(`name: '${name}'`));
+    // dot-2579 (A428): Code cột-only đứng đầu lưới Mã/Tên; thứ tự
+    // form gốc Name/Code/py/px/zt khóa bằng fragment form-only.
+    const order = [
+      "{ name: 'Name', label: 'Tên', required: true",
+      "{ name: 'Code', label: 'Mã', required: true, hideInTable: true",
+      "{ name: 'py', label: 'Mã đầu chữ'",
+      "{ name: 'px', label: 'Thứ tự', type: 'number'",
+      "{ name: 'zt', label: 'Hiệu lực' }",
+      "{ name: 'CreateTime'",
+      "{ name: 'LastModifyTime'",
+    ];
+    const positions = order.map((frag) => src.indexOf(frag));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
