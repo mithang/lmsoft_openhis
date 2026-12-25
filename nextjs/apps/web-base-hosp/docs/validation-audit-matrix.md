@@ -310,3 +310,57 @@ backend kiểm (BFF không tra DB); chưa verify live ghi đảo
 ngược họ này (web-checker/parent, slice không login/ghi DB);
 X-22/X-23 toàn portal vẫn PARTIAL vì các họ generic còn lại
 chưa phủ hết và audit live từng entity chưa verify.
+
+## dot-2601 review101 slice2 — họ DeleteForm (X-22/X-23)
+
+Họ ghi thật tiếp theo chưa có validator fail-closed sau
+ReportManagement/Consult/Application-ModuleButton auth-organize/
+ChargeItem/SysGlobalConfig/RoleAuthorize-Authority/Project Mx/
+Registor: họ DeleteForm. Tại base `6037e2c72`, 14/100 action ghi
+allowlist chưa nêu tên trong dispatch `base-bff.ts`, trong đó 11
+là DeleteForm (`Organize/Role/Module/ModuleButton/
+SysMedicineStorageIOMode/SysWardBed/RehabChargeClassification/
+RehabChargeItem/ProductType/ProductUnit/ProductCrkfs_DeleteForm`;
+còn lại `Department_UpdateYbUpload` + `User_Disabled/EnabledAccount`
+ngoài họ này). DeleteForm đã có validator riêng không đụng:
+SysMedicineUsage/SysMedicalOrderFrequency/RehabChargeItemComparison/
+AntibioticType_DeleteData. Đối chiếu backend HOSP.API:
+Organize/Role/Module/ModuleButton `Key(r)=P(keyValue,id)`,
+Rehab `Key(sfflId|sfxmId,keyValue)`, Product
+`Key(keyValue,keyWord,id)`, SysMedicineStorageIOMode
+`KeyInt(keyValue,id)`, SysWardBed `KeyInt(cwId,keyValue)` (không
+đọc id); `P` lấy tên đầu có giá trị không trắng, mảng join csv,
+bool thành `"true"/"false"`, object thành JSON, khóa trùng khác
+hoa/thường lấy khóa đầu theo thứ tự JSON — alias lệch bị chọn
+lặng một đích xóa, khóa sai kiểu bị ép chuỗi. Backend Require
+khóa + xóa 0 dòng fail rõ, Organize chặn org phiên/top/còn cấp
+dưới, Module chặn còn cấp dưới, ModuleButton gate root BFF
+dot-2405; UI Next BaseCrudClient gửi `{keyValue,entity:{[idField]:id}}`,
+Role/ModuleButton `{keyValue}`, SysWardBed/RehabChargeItem không
+nút Xóa UI nhưng action vẫn allowlist.
+
+Audit/identity: xóa không đóng audit mới, OrganizeId đích xóa
+lấy từ `Org(r)` envelope phiên ở họ có scope; nhưng entity kèm
+CreatorCode/CreateTime/zt/OrganizeId và top-level
+scopeOrganizeId/entityList/list/page trước đây lọt nguyên qua
+BFF. Vá: `src/lib/delete-form-submit.ts`
+(`validateDeleteFormWrite`) allowlist đúng
+`{keyValue,entity?:{[PK]:keyValue}}`, cắt phần còn lại, alias
+mọi hoa/thường + alias gốc từng họ + entity PK phải khớp nhau
+rồi gộp canonical (id lệch ở họ backend không đọc id vẫn chặn
+vì mơ hồ đích), khóa chuỗi không trắng/phẩy/control, khóa
+nguyên crkfsId/cwId nguyên dương int32, vắng khóa/chỉ list
+không xóa lặng, lỗi đúng thông điệp Require gốc không echo
+khóa; nối dispatch trong `base-bff.ts` (union khi merge: 1
+import sau auth-organize-submit + 1 khối if 11 action ngay sau
+khối AuthOrganize, trước normalizePageParams). Khóa bằng
+`tests/unit/dot2601-basehosp-review101-deleteform-validation-audit.test.ts`
+(FAIL trên base: chưa có module validator/dispatch/docs; PASS
+sau vá).
+
+Residual giữ PARTIAL: khóa có tồn tại/còn cấp dưới/thuộc tổ
+chức phiên vẫn do backend kiểm (BFF không tra DB); chưa verify
+live ghi đảo ngược họ này (web-checker/parent, slice không
+login/ghi DB); `Department_UpdateYbUpload` + User khóa/mở là
+3 action ghi generic còn lại chưa phủ; X-22/X-23 toàn portal
+vẫn PARTIAL, không tự promote.

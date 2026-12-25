@@ -167,6 +167,7 @@ import {
 import { validateReportManagementWrite } from './report-management-submit';
 import { validateConsultWrite } from './consult-submit';
 import { validateAuthOrganizeWrite } from './auth-organize-submit';
+import { validateDeleteFormWrite } from './delete-form-submit';
 import { validateSysChargeItemAuditWrite } from './sys-charge-item-audit-submit';
 import { validateSysGlobalConfigAuditWrite } from './sys-global-config-audit-submit';
 
@@ -2104,6 +2105,37 @@ async function dispatch(
       action === 'ModuleButton_AuthCancelAllOrganize'
     ) {
       const invalid = validateAuthOrganizeWrite(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2601 (review101 slice2 X-22/X-23): 11 DeleteForm chưa
+    // validator, đi generic — P/Key/KeyInt backend chọn lặng
+    // alias đầu, mảng/bool/object ép chuỗi thành đích xóa, entity
+    // kèm audit/identity + scope/list thừa lọt tới API. Ép đích
+    // xóa duy nhất + allowlist {keyValue,entity?} fail-closed
+    // (lib delete-form-submit; nối dispatch là thật cần, không
+    // nối thì validator không caller; union khi merge: 1 import
+    // sau auth-organize-submit + khối if này ngay sau khối
+    // AuthOrganize, trước normalizePageParams).
+    if (
+      action === 'Organize_DeleteForm' ||
+      action === 'Role_DeleteForm' ||
+      action === 'Module_DeleteForm' ||
+      action === 'ModuleButton_DeleteForm' ||
+      action === 'SysMedicineStorageIOMode_DeleteForm' ||
+      action === 'SysWardBed_DeleteForm' ||
+      action === 'RehabChargeClassification_DeleteForm' ||
+      action === 'RehabChargeItem_DeleteForm' ||
+      action === 'ProductType_DeleteForm' ||
+      action === 'ProductUnit_DeleteForm' ||
+      action === 'ProductCrkfs_DeleteForm'
+    ) {
+      const invalid = validateDeleteFormWrite(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
