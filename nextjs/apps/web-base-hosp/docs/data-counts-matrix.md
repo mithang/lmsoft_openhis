@@ -561,3 +561,31 @@ chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
 count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
 mới cần web-checker xác nhận live sau merge + rebuild (write-free);
 worker không login/DB ghi và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2666 (review123, X-36 labels/counts họ phụ còn lại)
+
+Audit tại base V2.2 `f15d16d27` (Planning → Review → Development →
+Testing → Review; nghiên cứu DataTables/jqGrid + mẫu master-data
+HIS/EMR, null/chưa biết không trình như 0/rỗng/prompt; senior tự
+approve, ghi tại đây và trong lock test): họ chưa chạm vòng
+114-122 gồm panel phụ/select phụ/lưới phụ — ReportClient
+`hospitals=[]` rỗng thật kẹt nhãn "Đang nạp thông tin biểu mẫu…"
+vĩnh viễn (panelReady đòi length>0), nay nhãn rỗng thật riêng,
+panelReady giữ fail-closed; BaseCrud lưới quyền qx không xóa
+rows cũ nên nhãn pager hiện số quyền nhân viên/trang trước suốt
+lúc tải và "0 quyền" cạnh banner lỗi, nay xóa rows khi tải lại +
+nhãn pager 3 trạng thái; OrganizeLookup prompt cây cơ sở vô điều
+kiện khi tải/lỗi/rỗng thật, nay prompt 3 trạng thái + disabled;
+ChargeItemYbblForm giữ bảng tỉ lệ mã trước suốt lúc tải mã mới,
+nay xóa rows/loaded khi bắt đầu tải. Họ đã đúng khóa giữ:
+ItemsDataByType, MedicineSearch jx, ProjectMx catalog, BaseCrud
+duty. Khóa bởi
+`tests/unit/dot2666-basehosp-review123-x36-labels.test.ts`
+(FAIL-on-base 4/5 trước sửa; test audit họ đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — chưa đối
+chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
+count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
+mới cần web-checker xác nhận live sau merge + rebuild
+(write-free); worker không login/DB ghi và không tự promote,
+nhóm 3/4 chờ user ký.

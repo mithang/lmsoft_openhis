@@ -116,6 +116,11 @@ export function ChargeItemYbblForm() {
     setError('');
     setNotice('');
     setFieldError(null);
+    // dot-2666 (review123 X-36): xóa rows/loaded cũ khi tải mã
+    // mới để bảng tỉ lệ của mã trước không hiện suốt lúc tải
+    // (mẫu MedicineBhyt dot-2651); lỗi/rỗng thật xử lý như cũ.
+    setRows([]);
+    setLoaded(false);
     try {
       const data = await bffGet('SysChargeItem_GetYbbxblData', { keyValue: xmbm.trim() });
       // dot-2058: dòng không phải object bỏ (render/save crash).

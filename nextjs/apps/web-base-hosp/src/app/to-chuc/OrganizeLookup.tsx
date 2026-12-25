@@ -405,10 +405,18 @@ export function OrganizeLookup() {
         id="org-tree-select"
         value={selectedOrgId}
         onChange={(e) => setSelectedOrgId(e.target.value)}
-        disabled={treeLoading}
+        disabled={treeLoading || !!treeError || tree.length === 0}
         className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
       >
-        <option value="">==Vui lòng chọn==</option>
+        {/* dot-2666 (review123 X-36): prompt 3 trạng thái — chưa
+            xác định (tải/lỗi) và rỗng thật không prompt chọn giả. */}
+        <option value="">
+          {treeLoading || treeError
+            ? 'Chưa xác định được danh sách cơ sở có rỗng hay không.'
+            : tree.length === 0
+              ? 'Không có cơ sở nào còn hiệu lực.'
+              : '==Vui lòng chọn=='}
+        </option>
         {flatTree.map(({ node, depth }) => (
           <option key={node.id} value={node.id}>
             {'— '.repeat(depth)}

@@ -169,6 +169,15 @@ export function ReportClient() {
     hospitals.length > 0 &&
     !panelError &&
     (panel.kind === 'detail-update' ? detail !== null : parent !== null);
+  // dot-2666 (review123 X-36): hospitals=[] rỗng thật (đã nạp xong
+  // cả tổ chức lẫn thông tin panel) trước đây kẹt nhãn "Đang nạp"
+  // vĩnh viễn vì panelReady đòi length > 0; tách nhãn rỗng thật,
+  // panelReady giữ fail-closed (không tổ chức thì không lưu).
+  const panelHospitalsEmpty =
+    hospitals !== null &&
+    hospitals.length === 0 &&
+    !panelError &&
+    (panel.kind === 'detail-update' ? detail !== null : parent !== null);
 
   const runAction = useCallback(
     async (fn: () => Promise<string>, doneNotice?: string) => {
@@ -473,6 +482,10 @@ export function ReportClient() {
           {panelError ? (
             <p role="alert" className="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
               {panelError}
+            </p>
+          ) : panelHospitalsEmpty ? (
+            <p className="mt-2 text-sm text-slate-600">
+              Chưa có tổ chức nào để gán báo cáo.
             </p>
           ) : !panelReady ? (
             <p role="status" className="mt-2 text-sm text-slate-600">Đang nạp thông tin biểu mẫu…</p>
