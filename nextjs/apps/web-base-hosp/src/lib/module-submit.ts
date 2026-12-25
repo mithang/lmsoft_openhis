@@ -28,6 +28,13 @@
  * hoa/thường vẫn nhận như Ent/Newtonsoft, chuỗi trim tại chỗ. Hàm
  * sửa payload đã sanitize và trả lỗi tiếng Việt hoặc null khi
  * hợp lệ.
+ * dot-2588 review97 A403 ModuleButton/Form: validator từng nhận
+ * px âm (UI/parser lưới dot-2586 chặn px<0 nên ghi thẳng BFF
+ * tạo dòng làm lưới/form ném MALFORMED), khóa trùng khác hoa/
+ * thường lệch giá trị + keyValue/id lệch nhau mơ hồ theo thứ tự
+ * khóa (Ent/Key lấy một bên), entity kèm Id/IsOpenToOrg/trường
+ * lạ lọt tới API; nay px nút >=0, trùng lệch chặn, entity nút
+ * chỉ giữ trường Form.cshtml gốc (Module giữ nguyên phạm vi).
  */
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
 const TARGET_VALUES = new Set(['expand', 'iframe', 'open', 'blank']);
@@ -50,12 +57,21 @@ interface FieldSpec {
   allowed?: ReadonlySet<string>;
 }
 
+interface FamilyOptions {
+  /** px tối thiểu (nút chức năng 0 như UI/parser lưới dot-2586). */
+  pxMin?: number;
+  /** Khóa entity form gốc (chữ thường); ngoài tập bị cắt. */
+  allowedEntityKeys?: ReadonlySet<string>;
+}
+
 function validateModuleFamilySubmit(
   payload: Record<string, unknown>,
   recordLabel: string,
   fields: readonly FieldSpec[],
+  options: FamilyOptions = {},
 ): string | null {
   let isEdit = false;
+  let editKey: string | null = null;
   for (const keyName of ['keyValue', 'id'] as const) {
     const value = payload[keyName];
     if (value === undefined) continue;
@@ -64,6 +80,12 @@ function validateModuleFamilySubmit(
       return `Bản ghi ${recordLabel} không hợp lệ`;
     }
     payload[keyName] = value.trim();
+    // dot-2588: keyValue/id lệch nhau là mơ hồ bản ghi sửa
+    // (Key(r) phía API lấy một bên theo thứ tự) — chặn.
+    if (editKey !== null && editKey !== payload[keyName]) {
+      return `Bản ghi ${recordLabel} không hợp lệ`;
+    }
+    editKey = payload[keyName] as string;
     isEdit = true;
   }
 
@@ -81,6 +103,7 @@ function validateModuleFamilySubmit(
       }
       continue;
     }
+    let seenValue: string | null = null;
     for (const key of keys) {
       const value = entity[key];
       if (typeof value !== 'string') {
@@ -95,10 +118,17 @@ function validateModuleFamilySubmit(
       if (field.allowed && !field.allowed.has(trimmed)) {
         return `Trường ${field.label} không hợp lệ`;
       }
+      // dot-2588: Name/name lệch giá trị mơ hồ theo thứ tự khóa
+      // khi Ent bind không phân biệt hoa/thường — chặn.
+      if (seenValue !== null && seenValue !== trimmed) {
+        return `Trường ${field.label} không hợp lệ`;
+      }
+      seenValue = trimmed;
       entity[key] = trimmed;
     }
   }
 
+  let seenPx: number | null = null;
   for (const key of matchingKeys(entity, 'px')) {
     const value = entity[key];
     if (typeof value === 'string' && value.trim() === '') {
@@ -111,12 +141,23 @@ function validateModuleFamilySubmit(
         : typeof value === 'string' && /^-?\d+$/.test(value.trim())
           ? Number(value.trim())
           : Number.NaN;
-    if (!Number.isInteger(px) || px < -2147483648 || px > 2147483647) {
+    if (
+      !Number.isInteger(px) ||
+      px < (options.pxMin ?? -2147483648) ||
+      px > 2147483647
+    ) {
+      return options.pxMin !== undefined
+        ? 'Trường Thứ tự phải là số nguyên không âm'
+        : 'Trường Thứ tự phải là số nguyên';
+    }
+    if (seenPx !== null && seenPx !== px) {
       return 'Trường Thứ tự phải là số nguyên';
     }
+    seenPx = px;
     entity[key] = px;
   }
 
+  let seenZt: boolean | null = null;
   for (const key of matchingKeys(entity, 'zt')) {
     const value = entity[key];
     if (typeof value === 'string' && value.trim() === '') {
@@ -130,7 +171,26 @@ function validateModuleFamilySubmit(
       (typeof value === 'string' &&
         FLAG_VALUES.has(value.trim().toLowerCase()));
     if (!valid) return 'Trạng thái Hiệu lực không hợp lệ';
+    const on =
+      value === true ||
+      value === 1 ||
+      (typeof value === 'string' &&
+        ['1', 'true', 'on'].includes(value.trim().toLowerCase()));
+    if (seenZt !== null && seenZt !== on) {
+      return 'Trạng thái Hiệu lực không hợp lệ';
+    }
+    seenZt = on;
     if (typeof value === 'string') entity[key] = value.trim();
+  }
+
+  // dot-2588: cắt Id/IsOpenToOrg/audit/trường lạ khỏi entity nút
+  // (audit toàn cục đã cắt, đây là allowlist form gốc tường minh).
+  if (options.allowedEntityKeys) {
+    for (const key of Object.keys(entity)) {
+      if (!options.allowedEntityKeys.has(key.toLowerCase())) {
+        delete entity[key];
+      }
+    }
   }
 
   return null;
@@ -158,11 +218,27 @@ export function validateModuleSubmit(
 export function validateModuleButtonSubmit(
   payload: Record<string, unknown>,
 ): string | null {
-  return validateModuleFamilySubmit(payload, 'nút chức năng', [
-    { name: 'moduleid', label: 'Menu', requiredOnCreate: true },
-    { name: 'name', label: 'Tên', requiredOnCreate: true },
-    { name: 'code', label: 'Mã', requiredOnCreate: true },
-    { name: 'urladdress', label: 'Kết nối' },
-    { name: 'description', label: 'Mô tả' },
-  ]);
+  return validateModuleFamilySubmit(
+    payload,
+    'nút chức năng',
+    [
+      { name: 'moduleid', label: 'Menu', requiredOnCreate: true },
+      { name: 'name', label: 'Tên', requiredOnCreate: true },
+      { name: 'code', label: 'Mã', requiredOnCreate: true },
+      { name: 'urladdress', label: 'Kết nối' },
+      { name: 'description', label: 'Mô tả' },
+    ],
+    {
+      pxMin: 0,
+      allowedEntityKeys: new Set([
+        'moduleid',
+        'name',
+        'code',
+        'urladdress',
+        'px',
+        'zt',
+        'description',
+      ]),
+    },
+  );
 }

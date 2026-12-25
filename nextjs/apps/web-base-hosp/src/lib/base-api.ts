@@ -2176,6 +2176,10 @@ export const ModuleFormSchema = z
   })
   .passthrough();
 
+// dot-2588 review97 A403: px form/lưới chỉ nguyên không âm
+// (dot-2586), zt chỉ ''/0/1, IsOpenToOrg là bool của
+// SysModuleButtonVO (cast bit) — schema cũ cho px âm/zt lạ/
+// IsOpenToOrg sai kiểu qua BFF rồi UI ném MALFORMED.
 export const ModuleButtonFormSchema = z
   .object({
     Id: nonBlankStr,
@@ -2185,7 +2189,9 @@ export const ModuleButtonFormSchema = z
     UrlAddress: nullableStr,
     Description: nullableStr,
     ...auditShape,
-    px: entityInt.nullable(),
+    zt: z.enum(['', '0', '1']).nullable(),
+    px: z.number().int().min(0).max(2147483647).nullable(),
+    IsOpenToOrg: z.boolean().optional(),
   })
   .passthrough();
 
