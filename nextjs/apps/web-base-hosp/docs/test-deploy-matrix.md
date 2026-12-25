@@ -25,15 +25,15 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
-| `unit-files` | 490 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 3214 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-files` | 491 | `tests/unit/*.test.ts` (vitest include duy nhất) |
+| `unit-test-decls` | 3221 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
 | `fixture-files` | 4 | `tests/fixtures/dot-{77,78,112,113}/*.ts` |
 
 Lưu ý trung thực: `unit-test-decls` là số khai báo tĩnh, không phải số
-case chạy thật — 24 khai báo `.each` nhân thêm case lúc chạy, và một
+case chạy thật — 33 khai báo `.each` nhân thêm case lúc chạy, và một
 số test sinh case theo vòng lặp dữ liệu. Chỉ full run mới cho số case
 thật; slice này chưa chạy full (xem residual).
 
@@ -41,7 +41,7 @@ thật; slice này chưa chạy full (xem residual).
 
 | Khóa họ | Số | Phạm vi |
 |---|---:|---|
-| `family-review-parity` | 239 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
+| `family-review-parity` | 240 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
 | `family-domain-early` | 107 | nghiệp vụ/danh mục/form/label/audit đợt đầu (thuốc, khoa, nhân viên, phí…) |
 | `family-partial-fix` | 71 | `partial-fixNN`: sửa PARTIAL từng mục ma trận |
 | `family-cross-cutting` | 39 | session/SSO/CSRF/culture/a11y/health/config/static/inventory/BFF-guard… |
@@ -49,7 +49,7 @@ thật; slice này chưa chạy full (xem residual).
 | `family-typed-schema` | 15 | typed-row/schema/shape/ack fail-closed |
 | `family-inventory-lock` | 1 | chính lock test dot-2548 này |
 
-Tổng 7 họ = 490 = `unit-files` (lock test assert).
+Tổng 7 họ = 491 = `unit-files` (lock test assert).
 
 ### E2E (Playwright Firefox, staging 127.0.0.1:3533, workers=1)
 

@@ -133,7 +133,7 @@ describe('dot-2539 ngày dd/MM/yyyy <-> yyyy-MM-dd fail-closed', () => {
     expect(formatViDateDisplay('02/01/2026')).toBe('02/01/2026');
     expect(formatViDateDisplay('2026-02-30')).toBe('—');
     expect(formatViDateDisplay('')).toBe('—');
-    expect(roleSrc).toContain('formatViDateDisplay');
+    expect(roleSrc).toContain('auditDateDisplay'); // dot-2678: Role qua lib/audit-display (vẫn culture fail-closed)
     expect(crudSrc).toContain("f.type === 'date' && v !== '' && dateInputValue(v) !== v");
   });
 });

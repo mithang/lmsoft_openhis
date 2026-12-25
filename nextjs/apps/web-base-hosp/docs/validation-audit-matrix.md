@@ -809,3 +809,25 @@ do repo/backend kiểm (BFF không tra DB); chưa verify live ghi
 đảo ngược họ này (web-checker/parent, slice không login/ghi
 DB); X-22/X-23 toàn portal vẫn PARTIAL vì các họ SubmitForm còn
 lại chưa phủ hết và audit live từng entity chưa verify.
+
+## dot-2678 review124 — cột audit hiển thị họ chuyên biệt (X-23)
+
+Hiện hành tại base V2.2 `4aac32556`: cột audit config 184
+(CreateTime 49, LastModifyTime 48, CreatorCode 44,
+LastModifierCode 43; 184/184 `hideInForm`, 0 `required`),
+`auditShape` 39 schema, page đủ 4 cột 41/68 + một phần 8/68 +
+không cột trực tiếp 19/68 (triage dot-2632 giữ nguyên). Defect
+hiển thị còn sót ở 5 bề mặt chuyên biệt ngoài BaseCrud: mã audit
+rỗng hiện trắng (Role/ModuleButton), ngày cắt tiền tố thô hiện
+cả ngày không tồn tại (ModuleButton `dateOnly` slice,
+OrganizeLookup render Y-m-d thô), thời gian tạo ISO thô
+(Consult/ProjectMx). Vá bằng lib thuần `src/lib/audit-display.ts`
+dùng chung 5 bề mặt, fail-closed '—', dd/MM/yyyy (giữ giờ
+HH:mm:ss cho Consult/ProjectMx như BaseCrud); không đổi
+nhãn/thứ tự cột/payload, OrganizeLookup không thêm cột ngoài gốc
+Areas/Sys. Khóa + đối chiếu counts tĩnh (read 170/write 100/
+listAction 54-47/page 68, sửa số `.each` stale 24 -> 33) bởi
+`tests/unit/dot2678-basehosp-review124-audit-counts.test.ts`.
+Residual: ghi live đảo ngược từng entity + live-check cột audit
+sau merge/rebuild thuộc web-checker/parent; X-23 giữ PARTIAL,
+không tự promote, nhóm 3/4 chờ user ký.

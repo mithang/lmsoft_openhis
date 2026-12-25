@@ -15,6 +15,7 @@ import {
   type ConsultInitInfo,
   type ConsultRoom,
 } from './consult';
+import { auditCodeDisplay, auditDateTimeDisplay } from '@/lib/audit-display'; // dot-2678 X-23
 
 /**
  * dot-2399 (A045/A046/A047/A048/A049/A050/A051/A052/A053): phòng khám
@@ -397,8 +398,8 @@ export function ConsultClient() {
                     <tr key={room.zsId} className="border-b border-slate-100">
                       <td className={tdCls}>{room.zsCode || '—'}</td>
                       <td className={tdCls}>{room.zsmc || '—'}</td>
-                      <td className={tdCls}>{room.createTime || '—'}</td>
-                      <td className={tdCls}>{room.creatorCode || '—'}</td>
+                      <td className={tdCls}>{auditDateTimeDisplay(room.createTime)}</td>
+                      <td className={tdCls}>{auditCodeDisplay(room.creatorCode)}</td>
                       <td className={tdCls}>{room.zt === '1' ? 'Hiệu lực' : 'Không hiệu lực'}</td>
                     </tr>
                   ))}
