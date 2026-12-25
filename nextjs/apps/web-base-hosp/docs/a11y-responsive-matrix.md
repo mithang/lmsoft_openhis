@@ -87,11 +87,20 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
 - ~~65 `th` cục bộ chưa `scope`~~ đã đóng ở dot-2545 (64 th thật, xem trên).
 - ~~ConsultClient 2 bảng chưa khung cuộn/keyboard~~ đã đóng dot-2552.
 - ~~2 `tr onClick` chưa đường bàn phím~~ đã đóng dot-2552 (nút ô đầu).
-- 8 khung `overflow-x-auto` chưa region ở file slice khác giữ
-  (disjoint): page.tsx 2 + VisitNumChart 2 (data-count),
-  ModuleButtonClient/RoleClient/SystemAppsClient/OrganizeLookup
-  (authz) + Shell.tsx 2 (parent) — cộng 1 `text-slate-400`
-  ModuleButtonClient contrast 2,56:1.
+- ~~8 khung `overflow-x-auto` chưa region + 1 `text-slate-400`
+  ModuleButtonClient~~ đã đóng dot-2556 (review86): page.tsx 2,
+  VisitNumChart 2, ModuleButtonClient, RoleClient, SystemAppsClient,
+  OrganizeLookup nay là region có tên caption/heading + `tabIndex=0`;
+  mã cơ sở slate-400 (2,56:1) -> slate-600 (7,58:1). Quét toàn src
+  trừ Shell.tsx: 33/33 khung cuộn ngang/overflow-auto có region,
+  0 text slate/gray/zinc/neutral/stone 300/400 — khóa
+  `tests/unit/dot2556-basehosp-review86-a11y-frames-lock.test.ts`
+  (FAIL-on-base 3/4, 1 guard focus-visible sẵn có PASS).
+- Residual Shell.tsx (parent, worker không đụng): aside
+  `lg:overflow-y-auto` điều hướng chính chưa region riêng (link bên
+  trong focusable; Shell không có `overflow-x-auto` thật, chỉ nhắc
+  trong comment — số "Shell 2 khung" ở r85 không tái tạo được khi
+  audit lại dot-2556, parent xác nhận).
 - Khung `overflow-y-auto` danh sách checkbox/nút (ConsultClient
   chuyên gia, DeptWard/UserRelations/StaffRelations/PermissionTree…)
   tới được qua phần tử focusable bên trong, chưa gắn region riêng.
