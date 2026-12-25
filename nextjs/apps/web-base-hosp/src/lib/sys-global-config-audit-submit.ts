@@ -56,9 +56,29 @@ const REQUIRED_FIELDS = [
   { lower: 'value', canonical: 'Value', label: 'Giá trị' },
 ] as const;
 
+import { hasFoldedAliasKey, isBadKeyText } from './alias-guard';
+
 const FLAG_ON = new Set(['1', 'true', 'on']);
 const FLAG_OFF = new Set(['0', 'false', 'off']);
 const RECORD_ERROR = 'Bản ghi cấu hình toàn cục không hợp lệ';
+
+// dot-2659 review120: alias gấp padded/fullwidth/zero-width
+// của khóa/field/audit chặn fail-closed (alias-guard).
+const TOP_KNOWN_LOWERS: ReadonlySet<string> = new Set([
+  'keyword',
+  'keyvalue',
+  'id',
+  'entity',
+]);
+const ENTITY_KNOWN_LOWERS: ReadonlySet<string> = new Set([
+  'name',
+  'code',
+  'value',
+  'memo',
+  'px',
+  'zt',
+  'id',
+]);
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
@@ -76,6 +96,9 @@ function normalizeEntity(
   entity: Record<string, unknown>,
   editKey: string | null,
 ): Record<string, unknown> | string {
+  if (hasFoldedAliasKey(entity, ENTITY_KNOWN_LOWERS)) {
+    return RECORD_ERROR;
+  }
   const out: Record<string, unknown> = {};
   const isEdit = editKey !== null;
 
@@ -219,6 +242,9 @@ function normalizeEntity(
 export function validateSysGlobalConfigAuditWrite(
   payload: Record<string, unknown>,
 ): string | null {
+  if (hasFoldedAliasKey(payload, TOP_KNOWN_LOWERS)) {
+    return RECORD_ERROR;
+  }
   // Khóa sửa keyValue/id mọi hoa/thường: chuỗi trắng = vắng
   // mặt như P gốc (rơi xuống alias kế), lệch giá trị = mơ hồ.
   let editKey: string | null = null;
@@ -230,6 +256,9 @@ export function validateSysGlobalConfigAuditWrite(
       if (typeof value === 'string' && value.trim() === '') continue;
       if (typeof value !== 'string') return RECORD_ERROR;
       const trimmed = value.trim();
+      // dot-2659: khóa chuỗi whitespace/phẩy/control nội bộ
+      // là identity không thể tồn tại (core/catalog dot-2656).
+      if (isBadKeyText(trimmed)) return RECORD_ERROR;
       if (editKey !== null && editKey !== trimmed) return RECORD_ERROR;
       editKey = trimmed;
       editKeyName = key;

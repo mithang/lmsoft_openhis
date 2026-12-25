@@ -180,6 +180,50 @@ padded (pharmacy đã chặn field lạ; relation khóa padded
 entity vẫn do tier1/backend/DB + web-checker/parent;
 worker không tự promote X-22/X-23, nhóm 3/4 chờ user ký.
 
+## dot-2659 review120 — alias gấp họ audit/relation còn lại (X-22/X-23)
+
+Audit tiếp nối dot-2647/2650/2653/2656 (base V2.2
+`c63060b3e`, ma trận 423/461): residual dot-2656 nêu họ
+pharmacy/relation/audit-submit riêng chưa áp guard alias
+padded. Pharmacy đã chặn field lạ (alias padded cũng lạ)
+nên fail-closed sẵn; còn lại 8 họ `*-audit-submit`
+(Duty/Ward/SysGlobalConfig/PharmacyWindow/ProductCrkfs/
+ProductType/ProductUnit/SysChargeItem) +
+`relation-delete-export-strict` +
+`relation-project-strict`: `matchingKeys` chỉ lower-case
+nên alias khóa/field/zt/parent/audit padded/fullwidth/
+zero-width (` keyValue`, `ｋeyValue`, ` zt`,
+` CreatorCode`) bị cắt lặng lẽ khi rebuild allowlist —
+sửa thành tạo mới, zt/parent/FK ý định mất, audit alias
+biến mất, alias padded cạnh khóa thật lệch giá trị mơ hồ
+đích xóa/gán; tier1 phía sau chỉ thấy payload đã cắt.
+Khóa sửa chuỗi họ audit + parent ProductType nhận
+whitespace nội bộ/phẩy/control/zero-width/`&nbsp;`;
+mã liên kết relation số thập phân/mũ/âm/không hữu hạn
+ép chuỗi và mã chuỗi whitespace/zero-width thành FK
+không thể tồn tại. Vá: helper dùng chung mới
+`src/lib/alias-guard.ts` (`hasFoldedAliasKey` NFKC + bỏ
+zero-width + trim + lower trùng tên đã biết/audit-identity
+mà không phải alias hoa/thường thật thì chặn;
+`isBadKeyText` như core/catalog dot-2656) nối vào 10 họ
+trên, không `base-bff.ts`, không chạm
+User_SubmitPersonalPassword (A346/X-26 chờ user), không
+đổi flow/nhãn/nghiệp vụ. Giá trị hợp lệ giữ nguyên:
+alias hoa/thường thật, audit đúng tên cắt như cũ, khóa/
+parent/mã sạch, list số nguyên dương. Khóa bằng
+`tests/unit/dot2659-basehosp-review120-x22x23-alias-families.test.ts`
+(FAIL trên base 6/6, PASS sau vá; targeted invalid-only,
+không login/DB ghi).
+
+Residual giữ PARTIAL: FK tồn tại thật từng selector, vòng
+cây sâu hơn tự-làm-cha, required/độ dài từng field, alias
+khóa lạ không trùng tên đã biết vẫn cắt như cũ ở họ
+audit/relation (pharmacy chặn field lạ), họ tier1 riêng
+ngoài strict chưa rà alias gấp từng file, ghi live đảo
+ngược từng entity vẫn do tier1/backend/DB +
+web-checker/parent; worker không tự promote X-22/X-23,
+ma trận giữ 423/461, nhóm 3/4 chờ user ký.
+
 ## X-22 — Validation nghiệp vụ từng form
 
 | Hạng mục | Đếm thật tại base |

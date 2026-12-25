@@ -54,6 +54,8 @@
  * dot-2468 phía sau vẫn kiểm lại khóa/zt/tỉ lệ (phòng thủ 2 lớp).
  */
 
+import { hasFoldedAliasKey } from './alias-guard';
+
 const DECIMAL_RE = /^\d+(\.\d+)?$/;
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
@@ -107,6 +109,16 @@ function keepOnly(
 }
 
 function validateUpdateZt(payload: Record<string, unknown>): string | null {
+  // dot-2659 review120: alias gấp padded/fullwidth của khóa/
+  // zt/audit chặn fail-closed thay vì cắt lặng (alias-guard).
+  if (
+    hasFoldedAliasKey(
+      payload,
+      new Set(['sfxmid', 'keyvalue', 'zt']),
+    )
+  ) {
+    return 'Bản ghi hạng mục thu phí không hợp lệ';
+  }
   let key: number | null = null;
   for (const k of matchingKeys(payload, ['sfxmid', 'keyvalue'])) {
     const parsed = posInt(payload[k]);
@@ -148,6 +160,14 @@ function normalizeRow(
   row: unknown,
 ): { row: Record<string, unknown>; xzId: string } | { error: string } {
   if (!isPlainRecord(row)) return { error: 'Dòng tỉ lệ BHYT không hợp lệ' };
+  if (
+    hasFoldedAliasKey(
+      row,
+      new Set(['xzid', 'xzmc', 'zfbl', 'fyxe', 'cxbl']),
+    )
+  ) {
+    return { error: 'Dòng tỉ lệ BHYT không hợp lệ' };
+  }
   const out: Record<string, unknown> = {};
 
   let xzId: string | null = null;
@@ -205,6 +225,14 @@ function normalizeRow(
 }
 
 function validateSaveYbbl(payload: Record<string, unknown>): string | null {
+  if (
+    hasFoldedAliasKey(
+      payload,
+      new Set(['xmbm', 'xmmc', 'entitylist', 'list', 'data']),
+    )
+  ) {
+    return 'Bản ghi hạng mục thu phí không hợp lệ';
+  }
   let xmbm: string | null = null;
   for (const k of matchingKeys(payload, ['xmbm'])) {
     const parsed = codeText(payload[k]);
