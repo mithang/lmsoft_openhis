@@ -164,6 +164,20 @@ function isDecimalText29(text: string): boolean {
   return digits.length <= 29;
 }
 
+/** dot-2688 review126: dạng decimal chuẩn giữ nguyên chữ số
+ * (bỏ +/0 đầu/0 cuối phần lẻ, -0 -> 0) — comparable/output
+ * không qua Number() nên không làm tròn double/không dạng mũ. */
+function canonicalDecimalText(text: string): string {
+  const neg = text.startsWith('-');
+  const body = text.replace(/^[+-]/, '');
+  const dot = body.indexOf('.');
+  const intPart = (dot === -1 ? body : body.slice(0, dot)).replace(/^0+/, '');
+  const fracPart = (dot === -1 ? '' : body.slice(dot + 1)).replace(/0+$/, '');
+  const int = intPart === '' ? '0' : intPart;
+  if (int === '0' && fracPart === '') return '0';
+  return `${neg ? '-' : ''}${int}${fracPart ? `.${fracPart}` : ''}`;
+}
+
 const RATE_FIELDS = [
   { name: 'zfbl', label: 'Tỷ lệ tự trả (%)' },
   { name: 'fyxe', label: 'Hạn mức phí' },
@@ -228,15 +242,22 @@ function normalizeRow(
             : Number.NaN;
       // dot-2683 review125 X-22: tỉ lệ >29 chữ số ý nghĩa bị
       // decimal .NET làm tròn lặng — fail-closed.
+      // dot-2688: trần 100 so chính xác trên chữ số —
+      // 100.000...01 không bị Number làm tròn về 100.
+      const canonical = canonicalDecimalText(text);
+      const intPart = canonical.split('.')[0];
+      const over100 =
+        intPart.length > 3 ||
+        (intPart.length === 3 && intPart !== '100') ||
+        (canonical.startsWith('100.') && /[1-9]/.test(canonical.slice(4)));
       if (
         !Number.isFinite(n) ||
         n < 0 ||
-        n > 100 ||
+        over100 ||
         !isDecimalText29(text)
       ) {
         return { error: `${field.label} phải là số từ 0 đến 100` };
       }
-      const canonical = String(n);
       if (seen !== null && seen !== canonical) {
         return { error: `${field.label} phải là số từ 0 đến 100` };
       }

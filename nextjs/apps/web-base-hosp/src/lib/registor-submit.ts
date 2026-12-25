@@ -65,7 +65,7 @@ function agreeingText(
       if (raw === undefined) continue;
       if (
         typeof raw !== 'string' &&
-        !(typeof raw === 'number' && Number.isFinite(raw))
+        !(typeof raw === 'number' && Number.isFinite(raw) && !/[eE]/.test(String(raw)))
       ) {
         return { present: true, value: null, invalid: true };
       }
@@ -230,7 +230,7 @@ export function validateRegistorSubmit(
       if (value === undefined) continue;
       if (
         typeof value !== 'string' &&
-        !(typeof value === 'number' && Number.isFinite(value))
+        !(typeof value === 'number' && Number.isFinite(value) && !/[eE]/.test(String(value)))
       ) {
         return 'Bản ghi đăng ký truy cập không hợp lệ';
       }
@@ -272,7 +272,7 @@ export function validateRegistorSubmit(
     !mergeAliases(entity, 'id', 'Id', (value) => {
       if (
         typeof value !== 'string' &&
-        !(typeof value === 'number' && Number.isFinite(value))
+        !(typeof value === 'number' && Number.isFinite(value) && !/[eE]/.test(String(value)))
       ) {
         return null;
       }

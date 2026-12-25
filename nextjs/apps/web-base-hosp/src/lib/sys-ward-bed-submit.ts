@@ -181,6 +181,20 @@ function isDecimalText29(text: string): boolean {
   return digits.length <= 29;
 }
 
+/** dot-2688 review126: dạng decimal chuẩn giữ nguyên chữ số
+ * (bỏ +/0 đầu/0 cuối phần lẻ, -0 -> 0) — comparable/output
+ * không qua Number() nên không làm tròn double/không dạng mũ. */
+function canonicalDecimalText(text: string): string {
+  const neg = text.startsWith('-');
+  const body = text.replace(/^[+-]/, '');
+  const dot = body.indexOf('.');
+  const intPart = (dot === -1 ? body : body.slice(0, dot)).replace(/^0+/, '');
+  const fracPart = (dot === -1 ? '' : body.slice(dot + 1)).replace(/0+$/, '');
+  const int = intPart === '' ? '0' : intPart;
+  if (int === '0' && fracPart === '') return '0';
+  return `${neg ? '-' : ''}${int}${fracPart ? `.${fracPart}` : ''}`;
+}
+
 export function validateSysWardBedSubmit(
   payload: Record<string, unknown>,
 ): string | null {
@@ -294,8 +308,9 @@ export function validateSysWardBedSubmit(
               : Number.NaN;
         // dot-2683 review125 X-22: tràn 29 chữ số decimal .NET /
         // số dạng mũ thành '1e+30' — fail-closed như strict.
+        const canonical = canonicalDecimalText(text);
         return Number.isFinite(fee) && isDecimalText29(text)
-          ? { comparable: String(fee), output: String(fee) }
+          ? { comparable: canonical, output: canonical }
           : null;
       })
     ) {

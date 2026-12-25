@@ -200,9 +200,14 @@ function normalizeWardList(value: unknown): string | null {
     return null;
   }
   const out: string[] = [];
+  const seenLower = new Set<string>();
   for (const raw of parts) {
     const code = raw.trim();
-    if (code && !out.includes(code)) out.push(code);
+    // dot-2688: dedupe CI giữ đầu như relation dot-2675.
+    if (code && !seenLower.has(code.toLowerCase())) {
+      seenLower.add(code.toLowerCase());
+      out.push(code);
+    }
   }
   return out.join(',');
 }
