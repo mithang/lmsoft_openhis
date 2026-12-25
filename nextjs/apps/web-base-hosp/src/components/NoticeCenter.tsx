@@ -92,15 +92,16 @@ export function NoticeCenter() {
               Chưa có nhóm thông báo nào được cấu hình cho cơ sở này.
             </p>
           ) : (
-            <div className="mt-2 overflow-x-auto rounded-md ring-1 ring-slate-200">
+            <div className="mt-2 overflow-x-auto rounded-md ring-1 ring-slate-200" tabIndex={0} role="region" aria-label="Bảng nhóm thông báo (cuộn ngang)">
               <table className="min-w-full text-left text-sm" data-testid="thong-bao-groups">
+                <caption className="sr-only">Nhóm thông báo</caption>
                 <thead className="bg-slate-50 text-slate-600">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Mã nhóm</th>
-                    <th className="px-3 py-2 font-medium">Tên nhóm (nguyên văn hệ thống)</th>
-                    <th className="px-3 py-2 font-medium">Mô tả</th>
-                    <th className="px-3 py-2 font-medium">Tiêu đề mặc định</th>
-                    <th className="px-3 py-2 font-medium">Ứng dụng</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Mã nhóm</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Tên nhóm (nguyên văn hệ thống)</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Mô tả</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Tiêu đề mặc định</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Ứng dụng</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -128,15 +129,16 @@ export function NoticeCenter() {
               .
             </p>
           ) : (
-            <div className="mt-2 overflow-x-auto rounded-md ring-1 ring-slate-200">
+            <div className="mt-2 overflow-x-auto rounded-md ring-1 ring-slate-200" tabIndex={0} role="region" aria-label="Bảng hộp tin thông báo (cuộn ngang)">
               <table className="min-w-full text-left text-sm" data-testid="thong-bao-inbox">
+                <caption className="sr-only">Hộp tin thông báo</caption>
                 <thead className="bg-slate-50 text-slate-600">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Tiêu đề</th>
-                    <th className="px-3 py-2 font-medium">Nội dung</th>
-                    <th className="px-3 py-2 font-medium">Nhóm</th>
-                    <th className="px-3 py-2 font-medium">Người gửi</th>
-                    <th className="px-3 py-2 font-medium">Thời gian</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Tiêu đề</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Nội dung</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Nhóm</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Người gửi</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Thời gian</th>
                   </tr>
                 </thead>
                 <tbody>

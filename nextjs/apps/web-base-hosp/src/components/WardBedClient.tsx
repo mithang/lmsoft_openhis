@@ -400,14 +400,14 @@ export function WardBedClient() {
           Chưa có quan hệ khoa–khu nào.
         </p>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng danh sách quan hệ khu theo khoa (cuộn ngang)">
           <table data-testid="relations-table" aria-label="Danh sách quan hệ khu theo khoa" className="w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-left">
-                <th className="px-4 py-3 font-semibold">Mã khoa</th>
-                <th className="px-4 py-3 font-semibold">Tên khoa</th>
-                <th className="px-4 py-3 font-semibold">Mã khu</th>
-                <th className="px-4 py-3 font-semibold">Tên khu bệnh</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Mã khoa</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Tên khoa</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Mã khu</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Tên khu bệnh</th>
               </tr>
             </thead>
             <tbody>

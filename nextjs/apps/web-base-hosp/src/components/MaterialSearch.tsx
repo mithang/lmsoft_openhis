@@ -174,17 +174,18 @@ export function MaterialSearch() {
         )}
         {!loading && !error && rows && rows.length > 0 && (
           <section aria-label="Danh sách vật tư" className="rounded-lg border border-slate-200 bg-white">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng kết quả tra cứu vật tư (cuộn ngang)">
               <table className="w-full min-w-[900px] text-left text-sm">
+                <caption className="sr-only">Kết quả tra cứu vật tư</caption>
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="px-4 py-3 font-medium">Mã vật tư</th>
-                    <th className="px-4 py-3 font-medium">Tên vật tư</th>
-                    <th className="px-4 py-3 font-medium">Nhóm thu phí</th>
-                    <th className="px-4 py-3 font-medium">Đơn vị</th>
-                    <th className="px-4 py-3 font-medium">Đơn giá</th>
-                    <th className="px-4 py-3 font-medium">Tự trả</th>
-                    <th className="px-4 py-3 font-medium">Ngoại / nội trú</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Mã vật tư</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Tên vật tư</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Nhóm thu phí</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Đơn vị</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Đơn giá</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Tự trả</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Ngoại / nội trú</th>
                   </tr>
                 </thead>
                 <tbody>
