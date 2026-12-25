@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd } from '@/lib/baseapi';
-import { createSession, sessionCookieHeader } from '@/lib/session';
+import { SESSION_COOKIE, createSession, destroySession, sessionCookieHeader } from '@/lib/session';
 
 /**
  * POST /api/auth/login — BFF login.
@@ -37,6 +37,13 @@ export async function POST(req: NextRequest) {
     // rỗng (hook enrich trước AddCurrent, HOSP không enrich gì) nên
     // session tạo thẳng từ danh tính CheckPwd là đúng gốc, không hook
     // giả. UALogin/sso-adopt gốc cũng không gọi OprBeforeSave.
+    // dot-2701: rotation khi xác thực — login thành công hủy session
+    // BFF cũ đang trình (người khác trên cùng browser, hoặc session
+    // gốc-SSO) thay vì để nó sống song song tới hết sliding dù cookie
+    // browser đã bị ghi đè id mới. Chỉ hủy SAU khi CheckPwd thành
+    // công: login thất bại không đá người đang dùng. Cùng danh tính
+    // login lại cũng rotation id mới như sso-adopt đổi người.
+    destroySession(req.cookies?.get(SESSION_COOKIE)?.value);
     const session = createSession({
       userId: user.id,
       userCode: user.account,

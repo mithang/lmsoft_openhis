@@ -57,30 +57,40 @@ export function resolveAdoptTarget(next: string | null | undefined): string {
 }
 
 /**
- * Đích adopt lấy từ request — theo thứ tự: query `next`, rồi `next` trong
- * URL thô, rồi header `x-adopt-next` do middleware đặt. Cả ba đều qua
- * resolveAdoptTarget (chống open-redirect).
+ * Đích adopt lấy từ request — theo thứ tự: header `x-adopt-next` do
+ * middleware ghi đè, rồi query `next`, rồi `next` trong URL thô. Cả ba
+ * đều qua resolveAdoptTarget (chống open-redirect).
  *
  * Bối cảnh (fix deep link dot-91): middleware rewrite sang
  * `/api/auth/sso-adopt?next=<đường gốc>` làm mất `next` ở
  * `req.nextUrl.searchParams` — deep link rơi về `/` (route handler đọc
- * `req.nextUrl` là URL gốc pre-rewrite). URL thô + header là hai kênh dự
- * phòng độc lập với cơ chế rewrite của Next.js.
+ * `req.nextUrl` là URL gốc pre-rewrite).
+ * dot-2701: header phải thắng hai kênh query. Khi rewrite, cả
+ * `req.nextUrl` lẫn URL thô đều là URL page gốc, nên deep link có
+ * query `next` riêng của page (`/to-chuc?next=/vai-tro`) trước đây bị
+ * query đó chiếm đích adopt (mất deep link, hoặc rơi `/` khi query
+ * độc) — header là kênh sạch duy nhất vì middleware set ghi đè header
+ * client khi rewrite page. Gọi thẳng route adopt thì client tự đặt
+ * được header, nhưng đích vẫn qua resolveAdoptTarget (chỉ path nội bộ)
+ * nên không mở thêm bề mặt so với tự đặt query `next`. Header có mặt
+ * mà độc -> `/` fail-closed, không rơi xuống query.
  */
 export function adoptTargetFromRequest(req: {
   nextUrl: { searchParams: URLSearchParams };
   url: string;
   headers: { get(name: string): string | null };
 }): string {
+  const fromHeader = req.headers.get('x-adopt-next');
+  if (fromHeader) return resolveAdoptTarget(fromHeader);
   const fromNextUrl = req.nextUrl.searchParams.get('next');
   if (fromNextUrl) return resolveAdoptTarget(fromNextUrl);
   try {
     const fromRawUrl = new URL(req.url).searchParams.get('next');
     if (fromRawUrl) return resolveAdoptTarget(fromRawUrl);
   } catch {
-    // URL thô không parse được — rơi xuống header.
+    // URL thô không parse được — không còn kênh nào, về `/`.
   }
-  return resolveAdoptTarget(req.headers.get('x-adopt-next'));
+  return '/';
 }
 
 /** SSO mặc định local — đúng host-bound 127.0.0.1, không localhost. */
