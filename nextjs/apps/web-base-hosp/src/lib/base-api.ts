@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
 import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import { isConsistentPagedCounts } from './pagination';
 
 /**
  * Client BFF gọi BaseController trên HOSP.API 5333 — dot-147 (Base parity).
@@ -152,7 +153,12 @@ function makeBasePagedSchema(
       if (Array.isArray(v)) {
         return { rows: v, total: v.length, page: 1, records: v.length };
       }
-      if (v.records < v.rows.length || (v.records === 0) !== (v.total === 0)) {
+      // dot-2533 (review78 X-12): thêm bound total/page/slice của
+      // Pagination.total + Page() cap 500 (lib/pagination dùng
+      // chung client) — total giả >records/<ceil(records/500),
+      // slice >500, dòng ở trang vượt cuối, trang trong total mà
+      // rỗng đều fail-closed thay vì hiển thị tổng trang bịa.
+      if (!isConsistentPagedCounts(v.rows.length, v.total, v.page, v.records)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'máy chủ trả tổng số bản ghi không hợp lệ',
