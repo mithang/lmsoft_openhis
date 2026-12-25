@@ -437,3 +437,56 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   checked gốc cả Duty/Module Form.
 - Module/Organizes DEAD-AT-ORIGIN giữ nguyên; Details Module Details-superset/56 giữ nguyên
   chờ parent/user ký, không tự promote.
+
+## X-02 họ PharmacyDrugStorage (review91, dot-2570)
+
+Tiếp họ Staff (dot-2560) + Department/Organize (dot-2563) +
+Role/User (dot-2565) + Duty/Module (dot-2567). Đối chiếu
+field/label/placeholder/validation/thứ tự 15 view gốc catalog dược
+(Areas/PharmacyDrugStorage/Views + mirror Views) với đích Next
+`/du-lieu-co-ban/phan-loai-thuoc`, `dang-bao-che`,
+`phuong-thuc-nhap-xuat`, `don-vi-thuoc`, `cach-dung-thuoc`; lock
+`tests/unit/dot2570-basehosp-review91-pharmacy-catalog-views-fields.test.ts`
+quét .cshtml thật. Quy trình 6 bước; senior tự approve:
+placeholder/keyword là gợi ý nguyên văn gốc, không trùng nhãn
+(pattern form admin HIS hiện đại), nhãn rõ nghĩa đã khóa cũ giữ
+nguyên, required fail-closed giữ nguyên.
+
+| View | Field/label/validation gốc | Next | Kết luận |
+|---|---|---|---|
+| `Areas/PharmacyDrugStorage/SysMedicineClassification/Index.cshtml` + `SysMedicineClassification/Index.cshtml` | Keyword "Tên/Mã/Mã đầu chữ"; cột Tên/Mã/Mã đầu chữ/Ghi chú/Hiệu lực/audit/Thứ tự | keywordPlaceholder + cột đúng gốc | PASS field |
+| `Areas/PharmacyDrugStorage/SysMedicineClassification/Form.cshtml` | Required Tên/Mã/Mã đầu chữ, placeholder "Vui lòng nhập tên/mã", Mã đầu chữ/Ghi chú/Thứ tự placeholder rỗng, Ghi chú class required không dấu *, zt checked Hiệu lực | Placeholder đúng gốc (dot-2570), bz required giữ | PASS field, residual thứ tự px/zt |
+| `Areas/PharmacyDrugStorage/SysMedicineFormulation/Index.cshtml` + `SysMedicineFormulation/Index.cshtml` | Keyword Areas "Tên/Mã", Views "Tên/Mã/Mã đầu chữ"; cột Tên/Mã/Mã đầu chữ/(Thứ tự/Hiệu lực Areas, Hiệu lực/audit/Thứ tự Views) | Keyword theo Views, đủ cột hai bản | PASS field, residual keyword/audit mirror |
+| `Areas/PharmacyDrugStorage/SysMedicineFormulation/Form.cshtml` | Required Tên/Mã/Mã đầu chữ, placeholder "Vui lòng nhập tên/mã", còn lại rỗng, zt checked | Placeholder đúng gốc (dot-2570) | PASS field |
+| `Areas/PharmacyDrugStorage/SysMedicineFormulation/CorrelationUsage.cshtml` | Cây cách dùng showcheck GetDosageTree, submitUsage jxCode | medicineDosageTree + note Cách dùng liên quan | PASS field |
+| `Areas/PharmacyDrugStorage/SysMedicineStorageIOMode/Index.cshtml` | Keyword "Tên/Mã"; cột Tên/Mã/Cờ xuất/nhập kho (0 Nhập kho, khác Xuất kho)/Thứ tự/Hiệu lực/audit thời gian; nút Xóa | Đúng gốc gồm deleteAction | PASS field |
+| `Areas/PharmacyDrugStorage/SysMedicineStorageIOMode/Form.cshtml` | Required Tên/Mã/Cờ xuất/nhập kho, placeholder "Vui lòng nhập tên/mã", dropdown "==Vui lòng chọn==", Thứ tự rỗng, zt checked | Placeholder + option đúng gốc (dot-2570) | PASS field |
+| `Areas/PharmacyDrugStorage/SysMedicineUnit/Index.cshtml` + `SysMedicineUnit/Index.cshtml` | Keyword "Tên/Mã"; cột Tên/Mã/(Thứ tự/Hiệu lực Areas, Hiệu lực/audit/Thứ tự Views) | Đủ cột hai bản | PASS field, residual thứ tự/audit mirror |
+| `Areas/PharmacyDrugStorage/SysMedicineUnit/Form.cshtml` | Required Tên/Mã, placeholder "Vui lòng nhập tên/mã", Thứ tự rỗng, zt checked | Placeholder đúng gốc (dot-2570) | PASS field |
+| `Areas/PharmacyDrugStorage/SysMedicineUsage/Index.cshtml` + `SysMedicineUsage/Index.cshtml` | Keyword Areas "Tên/Mã", Views "Mã/Tên"; cột Areas Tên/Mã/Pinyin/Loại thuốc/Hiệu lực/thời gian, Views Mã cách dùng/Tên cách dùng/Loại thuốc/Hiệu lực/audit | Keyword/nhãn theo Views, py cột thêm nhãn Form "Mã đầu chữ" | PASS field, residual mirror/Pinyin |
+| `Areas/PharmacyDrugStorage/SysMedicineUsage/Form.cshtml` | Required Tên/Mã/Mã đầu chữ/Loại thuốc, không thuộc tính placeholder, option "==Vui lòng chọn=="/Thuốc Tây/Thuốc Đông y, zt checked | Placeholder rỗng + option đúng gốc (dot-2570) | PASS field, residual nhãn Mã/Tên cách dùng |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- Thứ tự một fields[] cho cả form và lưới: Classification/Unit px
+  trước zt ở Form/Areas Index nhưng px cuối ở Views Index;
+  Formulation đã tách px form/lưới (dot-2500) nên khớp cả hai;
+  Usage Form Tên trước Mã nhưng lưới Views Mã trước Tên — Next theo
+  lưới Views. Tách thứ tự form/lưới toàn cục cần đổi BaseCrudClient
+  dùng chung, ngoài scope slice.
+- Mirror lệch nhau ở gốc: keyword Areas Formulation/Usage "Tên/Mã"
+  so với Views "Tên/Mã/Mã đầu chữ"/"Mã/Tên" (Next theo Views);
+  audit CreatorCode/LastModifierCode chỉ có ở Views
+  Formulation/Unit (Usage Areas cũng thiếu) nhưng Next hiện đủ;
+  cột py Usage nhãn "Pinyin" ở Areas Index, không có ở Views Index,
+  Next nhãn "Mã đầu chữ" theo Form.
+- Nhãn zt: Form gốc "Trạng thái:" + checkbox "Hiệu lực"
+  (Classification/Formulation/StorageIOMode/Unit), Usage Form
+  "Hiệu lực:"; Next một nhãn "Hiệu lực" khớp cột lưới gốc.
+- Mã tự sinh khi Tạo mới ở Form gốc qua
+  `/HOME/GetNewFieldUniqueValue` (Classification/Unit/
+  StorageIOMode/Usage, fieldName xt_ypfl.ypflCode/xt_ypdw.ypdwCode/
+  xt_ypcrkfs.crkfsCode/xt_ypyf.yfCode) chưa có ở Next — thuộc nhóm
+  GetNewFieldUniqueValue chờ quyết định đã trình, không tự bịa;
+  px number nguyên thay text gốc (BFF int32); zt mặc định '1'
+  chung BaseCrudClient khớp checked gốc cả 5 Form.
