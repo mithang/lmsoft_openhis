@@ -589,3 +589,29 @@ count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
 mới cần web-checker xác nhận live sau merge + rebuild
 (write-free); worker không login/DB ghi và không tự promote,
 nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2678 (review124, X-36 counts tĩnh + X-23 audit hiển thị)
+
+Đối chiếu counts tĩnh tại base V2.2 `4aac32556` (Planning →
+Review → Development → Testing → Review; senior tự approve ghi
+trong lock test): read allowlist 170 (paged 58/rows 54/row 55/
+any 3), write 100, `listAction` 54 chỗ gọi/47 action duy nhất,
+68 page, cột audit config 184 (CreateTime 49/LastModifyTime 48/
+CreatorCode 44/LastModifierCode 43, đều `hideInForm`, 0
+`required`), `auditShape` 39 — khớp docs hiện hành. Số stale
+duy nhất: `docs/test-deploy-matrix.md` ghi 24 khai báo `.each`,
+đếm thật 33 — đã sửa + khóa, kèm unit-files/decls/family theo
+lock test mới dot-2678. X-23 hiển thị: 5 bề mặt chuyên biệt
+(Role/ModuleButton/OrganizeLookup/Consult/ProjectMx) dùng chung
+`src/lib/audit-display.ts` fail-closed (mã rỗng -> '—', ngày thật
+dd/MM/yyyy, Consult/ProjectMx dd/MM/yyyy HH:mm:ss, ngày hỏng ->
+'—') thay render trắng/cắt tiền tố/ISO thô; OrganizeLookup giữ 2
+cột thời gian đúng gốc Areas/Sys, không bịa cột người tạo/sửa.
+Khóa bởi `tests/unit/dot2678-basehosp-review124-audit-counts.test.ts`
+(FAIL-on-base: thiếu lib + render thô + số `.each` stale).
+
+Residual trung thực không đổi: **X-23/X-36 giữ PARTIAL** — ghi
+live đảo ngược từng entity + đối chiếu live số dòng/mẫu từng
+danh mục trong 66 dòng grid chính với count DB cùng phạm vi vẫn
+chưa đo (web-checker/parent, write-free); worker không
+login/DB ghi/build và không tự promote, nhóm 3/4 chờ user ký.

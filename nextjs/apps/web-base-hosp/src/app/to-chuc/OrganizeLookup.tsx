@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { identityText } from '@/lib/identity-text';
+import { auditDateDisplay } from '@/lib/audit-display'; // dot-2678 X-23
 import { clampedPagedPage, isConsistentPagedCounts } from '@/lib/pagination'; // dot-2648 X-36
 
 /**
@@ -352,8 +353,8 @@ export function OrganizeLookup() {
                 <td className="px-2 py-2">{r.description}</td>
                 <td className="px-2 py-2">{r.px}</td>
                 <td className="px-2 py-2 text-center">{r.active ? 'Hiệu lực' : 'Không hiệu lực'}</td>
-                <td className="px-2 py-2">{r.createTime}</td>
-                <td className="px-2 py-2">{r.lastModifyTime}</td>
+                <td className="px-2 py-2">{auditDateDisplay(r.createTime)}</td>
+                <td className="px-2 py-2">{auditDateDisplay(r.lastModifyTime)}</td>
               </tr>
             ))}
           </tbody>

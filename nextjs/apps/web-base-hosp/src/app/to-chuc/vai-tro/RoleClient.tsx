@@ -11,7 +11,7 @@ import {
   type RoleFormValues,
   type RoleRow,
 } from '@/lib/role-permission';
-import { formatViDateDisplay } from '@/lib/culture';
+import { auditCodeDisplay, auditDateDisplay } from '@/lib/audit-display'; // dot-2678 X-23
 import { clampedPagedPage, pagedCountLabel } from '@/lib/pagination'; // dot-2644/2648 X-36
 import { PermissionTree } from './PermissionTree';
 import { RoleUsersPanel } from './RoleUsersPanel';
@@ -59,11 +59,7 @@ function ackMessage(data: unknown, fallback: string): string {
   return fallback;
 }
 
-// dot-2539: dd/MM/yyyy chỉ từ ngày thật (lib/culture fail-closed);
-  // trước đây regex cắt tiền tố hiện cả '30/02/2026' không tồn tại.
-function formatDate(v: string): string {
-  return formatViDateDisplay(v);
-}
+// dot-2678: audit qua lib/audit-display (dd/MM/yyyy ngày thật, mã rỗng -> —).
 
 type TreeState =
   | { status: 'loading' }
@@ -631,10 +627,10 @@ export function RoleClient() {
                       <td className="px-3 py-2">{row.Code}</td>
                       <td className="px-3 py-2">{row.Description}</td>
                       <td className="px-3 py-2">{row.zt === '1' ? 'Hiệu lực' : 'Ngừng'}</td>
-                      <td className="px-3 py-2">{row.CreatorCode}</td>
-                      <td className="px-3 py-2">{formatDate(row.CreateTime)}</td>
-                      <td className="px-3 py-2">{row.LastModifierCode}</td>
-                      <td className="px-3 py-2">{formatDate(row.LastModifyTime)}</td>
+                      <td className="px-3 py-2">{auditCodeDisplay(row.CreatorCode)}</td>
+                      <td className="px-3 py-2">{auditDateDisplay(row.CreateTime)}</td>
+                      <td className="px-3 py-2">{auditCodeDisplay(row.LastModifierCode)}</td>
+                      <td className="px-3 py-2">{auditDateDisplay(row.LastModifyTime)}</td>
                       <td className="px-3 py-2">{row.px}</td>
                       <td className="px-3 py-2">
                         <div className="flex flex-wrap gap-1">

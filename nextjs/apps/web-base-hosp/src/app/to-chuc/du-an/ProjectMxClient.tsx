@@ -15,6 +15,7 @@ import {
   type ProjectMxFetch,
 } from './project-mx';
 import { formatViDecimalDisplay } from '@/lib/culture'; // dot-2544
+import { auditCodeDisplay, auditDateTimeDisplay } from '@/lib/audit-display'; // dot-2678 X-23
 
 /**
  * dot-2404 (review vòng 11, A150/A151/A152/A158/A160): panel chi
@@ -362,8 +363,8 @@ export function ProjectMxClient() {
                             {m.xmdm}
                             {m.count > 1 ? ` (trùng ${m.count} dòng)` : ''}
                           </td>
-                          <td className="py-2 pr-3">{m.creatorCode || '—'}</td>
-                          <td className="py-2 pr-3">{m.createTime || '—'}</td>
+                          <td className="py-2 pr-3">{auditCodeDisplay(m.creatorCode)}</td>
+                          <td className="py-2 pr-3">{auditDateTimeDisplay(m.createTime)}</td>
                           <td className="py-2">
                             <button
                               type="button"

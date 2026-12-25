@@ -18,6 +18,7 @@ import {
   type ModuleOption,
   type OrgOption,
 } from './module-button';
+import { auditCodeDisplay, auditDateDisplay } from '@/lib/audit-display'; // dot-2678 X-23
 
 /**
  * dot-2400 (A106-A113): bản Next của ModuleButton Index/Form/Organizes
@@ -54,10 +55,6 @@ const EMPTY_FORM: ButtonFormValues = {
 
 function errText(e: unknown): string {
   return e instanceof Error && e.message ? e.message : 'Không gọi được API gốc';
-}
-
-function dateOnly(v: string): string {
-  return v ? v.slice(0, 10) : '';
 }
 
 /** Thụt cấp option menu theo parentId (chặn chu trình), như cây gốc. */
@@ -456,10 +453,10 @@ export function ModuleButtonClient({
                   <td className="px-3 py-2">{row.description}</td>
                   <td className="px-3 py-2">{row.px ?? ''}</td>
                   <td className="px-3 py-2">{row.zt === '1' ? 'Hiệu lực' : 'Ngừng'}</td>
-                  <td className="px-3 py-2">{row.creatorCode}</td>
-                  <td className="px-3 py-2">{dateOnly(row.createTime)}</td>
-                  <td className="px-3 py-2">{row.lastModifierCode}</td>
-                  <td className="px-3 py-2">{dateOnly(row.lastModifyTime)}</td>
+                  <td className="px-3 py-2">{auditCodeDisplay(row.creatorCode)}</td>
+                  <td className="px-3 py-2">{auditDateDisplay(row.createTime)}</td>
+                  <td className="px-3 py-2">{auditCodeDisplay(row.lastModifierCode)}</td>
+                  <td className="px-3 py-2">{auditDateDisplay(row.lastModifyTime)}</td>
                   <td className="whitespace-nowrap px-3 py-2">
                     {isRoot ? (
                       <span className="flex gap-2">

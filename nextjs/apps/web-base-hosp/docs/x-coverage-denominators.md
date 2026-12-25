@@ -315,8 +315,7 @@ X-22 giữ PARTIAL, worker không tự promote.
 Cùng mẫu số action ghi với X-22: strict cắt audit/identity
 client khai **100/100**, SubmitForm **48/48**, DeleteForm
 **14/14**, **0 action** còn lại (union review112
-dot-2633/2634/2635, audit dot-2637). Hiển thị audit: 184
-cấu hình cột audit (CreateTime 49, LastModifyTime 48,
+dot-2633/2634/2635, audit dot-2637). Hiển thị audit: 184 cấu hình cột audit (CreateTime 49, LastModifyTime 48,
 CreatorCode 44, LastModifierCode 43; khóa dot-2626 +
 dot-2632). Triage dot-2632 đối chiếu lưới gốc 31/31 page
 chưa đủ 4 cột theo đếm cũ: page đủ 4 cột **41/68**, một
