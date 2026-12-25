@@ -333,7 +333,10 @@ async function dispatch(
   // Blocked) — chặn tường minh mọi hoa-thường trước allowlist,
   // không tới upstream, không echo userPassword/keyValue client
   // gửi. Tự đổi mật khẩu vẫn qua User_SubmitPersonalPassword.
-  if (action.toLowerCase() === 'user_submitrevisepassword') {
+  // dot-2599 (review100 A346): action đệm khoảng trắng quanh
+  // tên vẫn phải chặn typed BLOCKED_* như mọi hoa-thường
+  // (trước đây rơi allowlist generic mất kind, vẫn 403).
+  if (action.trim().toLowerCase() === 'user_submitrevisepassword') {
     return applySessionCookie(
       req,
       resolution,
@@ -358,7 +361,7 @@ async function dispatch(
   // trước (payload lệch 400, hợp lệ vẫn 403 blocked) làm cổng
   // sẵn sàng nếu sau này được ký mở.
   if (
-    action.toLowerCase() ===
+    action.trim().toLowerCase() ===
     'sysmedicineauthorityrelation_submitform'
   ) {
     if (allowlist === BASE_WRITE_ACTIONS) {

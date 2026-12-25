@@ -159,10 +159,19 @@ export function parseNoticeRecipients(user: unknown): string | null {
   // dot-2596 (review99 A115): đồng bộ parseNoticeSendBody —
   // segment chứa khoảng trắng/điều khiển bên trong không bao
   // giờ khớp FindUser nguyên văn của gốc.
+  // dot-2599 (review100 A115): đồng bộ cap đường chính
+  // parseNoticeSendBody (500 segment thô/mã sau dedupe, mỗi mã
+  // 128 ký tự) — bản này trước đây không trần nào.
   if (
     parts.length === 0 ||
-    // eslint-disable-next-line no-control-regex
-    parts.some((part) => part === '' || /[\s\u0000-\u001f\u007f]/.test(part))
+    parts.length > 500 ||
+    parts.some(
+      (part) =>
+        part === '' ||
+        part.length > 128 ||
+        // eslint-disable-next-line no-control-regex
+        /[\s\u0000-\u001f\u007f]/.test(part),
+    )
   ) {
     return null;
   }
