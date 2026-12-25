@@ -464,6 +464,31 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 5/5). Residual: Shell aside region (parent),
   live 136 lượt + screen-reader thật thuộc web-checker — X-21
   giữ PARTIAL, không tự promote.
+- Cập nhật dot-2685 (review126 slice1, X-21 form-error/
+  aria-invalid/landmark residual, ngoài Shell/BaseCrud/dialog
+  dot-2680): quét 123 file trừ 3 file trên — IDREF tĩnh treo/
+  label treo/nav-form chưa tên/tabIndex dương/div-onClick 0.
+  Residual thật: ModuleButton select Menu không id/required/
+  aria-invalid và nút Tạo mới disabled khi chưa chọn menu nên
+  lỗi chọn-bản-ghi không tới được bàn phím/screen reader;
+  WardBed 2 tab aria-controls khai thẳng panel unmount khi
+  không active (IDREF treo); Report "* Loại báo cáo" thiếu
+  required/aria-required còn Tên báo cáo/Thứ tự required
+  thiếu "*". Nay Tạo mới chỉ disabled khi busy/chưa xác định
+  danh sách menu, chưa chọn menu thì failField('module')
+  banner + lỗi inline + aria-invalid/describedby + focus
+  select (mẫu GOV.UK/NHS, DeptWard dot-2623), đổi menu xóa
+  lỗi; tab WardBed controls có điều kiện theo tab active
+  (mẫu dot-2655/2658, khóa dot-2643 cập nhật theo); Report
+  dấu "*" khớp required hai chiều. Khóa
+  `tests/unit/dot2685-basehosp-review126-x21-a11y.test.ts`
+  (FAIL-on-base 8/8; quét toàn portal: aria-controls tĩnh
+  chỉ còn 3 panel luôn hiện, nhãn "*" không required chỉ
+  còn 2 ô disabled Consult). Residual: Consult 2 ô disabled
+  còn "*", Antibiotic lỗi chọn-nhóm chỉ banner role="alert",
+  PermissionTree nút mở nhánh không aria-controls, Shell
+  aside region (parent), live 136 lượt + screen-reader thật
+  thuộc web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).
