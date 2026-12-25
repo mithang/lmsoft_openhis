@@ -55,12 +55,8 @@ cả lock test, không chỉ docs.
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 184/184 (22/22 SHARED/DEAD/BLOCKED dot-2631) | 0 view chưa nêu; promote chờ parent xác nhận phạm vi + live-check |
 | X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn) | live 68 page × 2 viewport = 136 lượt chưa đo trong repo; Shell aside (parent) |
-| X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 83/100, trong đó SubmitForm 48/48 | 17 action chưa bằng chứng strict (0 SubmitForm + 0 DeleteForm + 17 khác, phần slice1 review112; parent union 2 slice kia); rule từng field/FK live chưa đo hết |
-| X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 83/100; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 17 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
-| X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 85/100, trong đó SubmitForm 48/48 | 15 action chưa bằng chứng strict (0 SubmitForm + 3 DeleteForm + 12 khác); rule từng field/FK live chưa đo hết |
-| X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 85/100; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 15 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
-| X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 82/100, trong đó SubmitForm 48/48 | 18 action chưa bằng chứng strict (0 SubmitForm + 3 DeleteForm + 15 khác); rule từng field/FK live chưa đo hết |
-| X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 82/100; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 18 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
+| X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 100/100, trong đó SubmitForm 48/48 | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
+| X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 100/100; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
 
 ## X-02 — 184 view .cshtml
 
