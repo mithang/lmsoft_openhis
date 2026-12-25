@@ -101,7 +101,14 @@ describe('dot522 C1 allowlist không bị bypass qua thuộc tính kế thừa',
 
     mockCallBase.mockClear();
     const postRes = await baseBffPost(
-      authedPost({ action: 'Organize_SubmitForm', entity: { Name: 'Khoa A' } }),
+      authedPost({ action: 'Organize_SubmitForm', entity: {
+          ParentId: 'org-top',
+          Name: 'Khoa A',
+          Code: 'KA',
+          CategoryCode: 'BV',
+          TelePhone: '0900000000',
+          Address: 'Dia chi',
+        } }),
     );
     expect(postRes.status).toBe(200);
     expect(mockCallBase).toHaveBeenCalledTimes(1);
@@ -150,12 +157,25 @@ describe('dot522 C2 sanitize đệ quy mảng lồng mảng', () => {
     const res = await baseBffPost(
       authedPost({
         action: 'Organize_SubmitForm',
+        entity: {
+          ParentId: 'org-top',
+          Name: 'Khoa A',
+          Code: 'KA',
+          CategoryCode: 'BV',
+          TelePhone: '0900000000',
+          Address: 'Dia chi',
+        },
         items: [[{ organizeId: 'org-khac', px: 1 }]],
       }),
     );
     expect(res.status).toBe(200);
     expect(mockCallBase).toHaveBeenCalledTimes(1);
-    expect(mockCallBase.mock.calls[0][1]).toEqual({ items: [[{ px: 1 }]] });
+    expect(mockCallBase.mock.calls[0][1]).toMatchObject({
+      items: [[{ px: 1 }]],
+    });
+    expect(JSON.stringify(mockCallBase.mock.calls[0][1])).not.toContain(
+      'org-khac',
+    );
     // Identity/org vẫn từ session, không từ payload client.
     expect(mockCallBase.mock.calls[0][2]).toEqual({
       identity: { userCode: '000000', userName: 'Quan tri vien' },

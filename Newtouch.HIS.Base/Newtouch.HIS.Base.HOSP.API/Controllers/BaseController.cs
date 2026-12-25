@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -150,19 +150,25 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
 
         /// <summary>Seed OperatorProvider từ envelope (xem ghi chú đầu class,
         /// mẫu HerpController dot-146). Trả token seed để xóa khỏi Redis sau
-        /// request; null nếu không seed được.</summary>
+        /// request; null nếu không seed được.
+        /// dot-2553 (review85 X-09): KHÔNG seed UserId/StaffId/
+        /// DepartmentCode/DepartmentName từ body — BFF không bao giờ
+        /// gửi các trường này trong envelope identity (chỉ userCode/
+        /// userName/OrganizeId từ session), userId/staffId trong body
+        /// là param nghiệp vụ đích của vài action quan hệ/đọc
+        /// (Role_GetRoleList, User_SubmitUserStaff/Yfbm,
+        /// Duty_GetDutyList, Staff_GetWardInfo/ConsultInfo) nên lấy
+        /// chúng làm operator là giả danh tính người đích. UserId
+        /// seed = userCode đã kiểm chứng phía BFF như fallback cũ.</summary>
         private string SeedOperatorContext(BaseRequest req)
         {
             var orgId = Org(req);
             var opr = new OperatorModel
             {
-                UserId = FirstNonEmpty(req.userId, req.userCode, req.rygh),
-                StaffId = req.staffId,
+                UserId = FirstNonEmpty(req.userCode, req.rygh),
                 UserCode = UserCode(req),
                 rygh = Rygh(req),
                 UserName = req.userName,
-                DepartmentCode = req.deptCode,
-                DepartmentName = req.deptName,
                 OrganizeId = orgId == "*" ? null : orgId,
                 AppId = "base.api",
             };

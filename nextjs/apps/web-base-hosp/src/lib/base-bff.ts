@@ -1,6 +1,11 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
-import { isRootOnlyWriteAction, resolveRootAuthority } from './authority';
+import {
+  isRootOnlyWriteAction,
+  isUserCreateSubmit,
+  resolveAdminAuthority,
+  resolveRootAuthority,
+} from './authority';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
 import { normalizePageParams } from './pagination';
@@ -420,6 +425,46 @@ async function dispatch(
             ok: false,
             kind: 'FORBIDDEN_ROOT_ONLY',
             error: 'Thao tác này chỉ dành cho quản trị gốc (IsRoot) như trang gốc.',
+          },
+          { status: 403 },
+        ),
+      );
+    }
+  }
+  // dot-2553 (review85 X-07): tạo người dùng mới chỉ admin như
+  // Views/User/Index.cshtml gốc gỡ #btnAdd khi không
+  // root/administrator — user thường gọi thẳng BFF không tạo
+  // được tài khoản kèm mật khẩu ban đầu bypass UI/gốc. Sửa có
+  // keyValue không gate (nút Sửa gốc vẫn hiện); enrich quyền
+  // lỗi -> 502 fail-closed như gate root ModuleButton.
+  if (isUserCreateSubmit(action, rawInput)) {
+    let isAdmin: boolean;
+    try {
+      isAdmin = await resolveAdminAuthority(operator);
+    } catch (e) {
+      return applySessionCookie(
+        req,
+        resolution,
+        NextResponse.json(
+          {
+            ok: false,
+            kind: 'AUTHORITY_UNAVAILABLE',
+            error: friendlyErrorMessage(e, 'Không xác minh được quyền quản trị'),
+          },
+          { status: 502 },
+        ),
+      );
+    }
+    if (!isAdmin) {
+      return applySessionCookie(
+        req,
+        resolution,
+        NextResponse.json(
+          {
+            ok: false,
+            kind: 'FORBIDDEN_ADMIN_ONLY',
+            error:
+              'Tạo người dùng mới chỉ dành cho quản trị viên như trang gốc.',
           },
           { status: 403 },
         ),
