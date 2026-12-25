@@ -392,6 +392,26 @@ export function hasInvisibleNoticeChars(text: string): boolean {
   return stripInvisibleNoticeChars(text) !== text;
 }
 
+// dot-2729 (review133, respawn ke hoach dot-2725): dinh danh
+// notice chua ky tu gia mao/hong dong bo tap isBadKeyText
+// (alias-guard dot-2706/2713, khong import de notice lib tu
+// chua nhu tran 500 dot-2611): fullwidth FF01-FF65/FFE0-FFEF
+// (ke ca phay fullwidth FF0C khong bi split csv), U+FFFD,
+// noncharacter FDD0-FDEF/FFFE/FFFF/cuoi mat phang, phay
+// trong ma don, placeholder '&nbsp;' nguyen van. Ma nhu vay
+// nhin nhu that nhung FindUser/SQL CI khop nguyen van khong
+// trung dich nao: ack SUCCESS dem phantom, khoa hub
+// orgid|user khong khop ma UI bao connected gia (invalid
+// phai invalid-that sau dedupe). Chi ap dinh danh/token/
+// hubUrl — text hien thi/message fullwidth/FFFD la noi dung
+// that; dau tieng Viet/CJK/'*'/'-_.' legacy giu hop le.
+const BAD_NOTICE_IDENTITY_CHARS =
+  /[,\uff01-\uff65\uffe0-\uffef\ufffd\ufdd0-\ufdef\ufffe\uffff\u{1fffe}\u{1ffff}\u{2fffe}\u{2ffff}\u{3fffe}\u{3ffff}\u{4fffe}\u{4ffff}\u{5fffe}\u{5ffff}\u{6fffe}\u{6ffff}\u{7fffe}\u{7ffff}\u{8fffe}\u{8ffff}\u{9fffe}\u{9ffff}\u{afffe}\u{affff}\u{bfffe}\u{bffff}\u{cfffe}\u{cffff}\u{dfffe}\u{dffff}\u{efffe}\u{effff}\u{ffffe}\u{fffff}\u{10fffe}\u{10ffff}]/u;
+
+export function hasBadNoticeIdentityChars(text: string): boolean {
+  return text.toLowerCase() === '&nbsp;' || BAD_NOTICE_IDENTITY_CHARS.test(text);
+}
+
 // dot-2703 (review129): ky tu an gia mao trong text that —
 // phia nhan sanitize (stripInvisibleNoticeChars) go chung nen
 // noi dung hien thi lech ack/message da gui (ZWSP, soft
@@ -504,7 +524,10 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
     !token ||
     token.length > 4096 ||
     /\s/.test(token) ||
-    hasInvisibleNoticeChars(token)
+    hasInvisibleNoticeChars(token) ||
+    // dot-2729: token fullwidth/hong/phay khong khop phien
+    // negotiate hub cap nguyen van.
+    hasBadNoticeIdentityChars(token)
   ) {
     throw new Error('Phản hồi negotiate SignalR thiếu connectionToken');
   }
@@ -580,7 +603,14 @@ export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState |
     // trong chuoi, che giau dia chi hub that); BFF cap gia
     // tri nguyen van tu session/config nen bao quanh khoang
     // trang la lech spec.
-    if (/\s/.test(value) || hasInvisibleNoticeChars(value)) {
+    if (
+      /\s/.test(value) ||
+      hasInvisibleNoticeChars(value) ||
+      // dot-2729: identity/token/hubUrl gia mao (hubUrl
+      // fullwidth con bi URL parser chuan hoa lang thanh
+      // host that) -> khoa hub khong khop dich/connected gia.
+      hasBadNoticeIdentityChars(value)
+    ) {
       return null;
     }
     values[field] = value;
@@ -628,7 +658,8 @@ export function buildHubWebSocketUrl(
     !hubHttpUrl ||
     hubHttpUrl.length > 2048 ||
     /\s/.test(hubHttpUrl) ||
-    hasInvisibleNoticeChars(hubHttpUrl)
+    hasInvisibleNoticeChars(hubHttpUrl) ||
+    hasBadNoticeIdentityChars(hubHttpUrl)
   ) {
     throw new Error('Địa chỉ hub thông báo không hợp lệ');
   }
@@ -648,7 +679,8 @@ export function buildHubWebSocketUrl(
       !value ||
       value.length > maxLength ||
       /\s/.test(value) ||
-      hasInvisibleNoticeChars(value)
+      hasInvisibleNoticeChars(value) ||
+      hasBadNoticeIdentityChars(value)
     ) {
       throw new Error('Thiếu thông tin kết nối hub thông báo');
     }

@@ -2,7 +2,11 @@ import { z } from 'zod';
 import { ApiClient, ApiError } from '@his-next/api-client';
 import { manageApiUrl } from './env';
 import { getAppToken, manageEnvelope, typedRows } from './manage-api';
-import { hasInvisibleNoticeChars, hasLoneSurrogate } from './notice-realtime';
+import {
+  hasBadNoticeIdentityChars,
+  hasInvisibleNoticeChars,
+  hasLoneSurrogate,
+} from './notice-realtime';
 
 /**
  * Thông báo hệ thống chỉ-đọc — dot-130 #143 (research-17 mục 2).
@@ -48,11 +52,15 @@ const isAsciiBlank = (v: string): boolean => /^[ \t\r\n]*$/.test(v);
 // Dinh danh strict nguyen van: khong khoang trang bat ky vi
 // tri, khong ky tu an/bidi/dieu khien/lone-surrogate
 // (hasInvisibleNoticeChars dot-2686), tran 256.
+// dot-2729: + tap gia mao/hong isBadKeyText (fullwidth/FFFD/
+// noncharacter/phay/'&nbsp;') — GroupTag/SendFrom/AppId/zt
+// gia tung qua BFF thanh dinh danh khong khop ma that nao.
 const isStrictIdentity = (v: string): boolean =>
   v.length > 0 &&
   v.length <= NOTICE_MAX_ID_LENGTH &&
   !/\s/.test(v) &&
-  !hasInvisibleNoticeChars(v);
+  !hasInvisibleNoticeChars(v) &&
+  !hasBadNoticeIdentityChars(v);
 const optDisplayStr = (maxLength: number) =>
   z
     .unknown()
@@ -120,6 +128,18 @@ const optIdentityStr = z
 const reqIdentityStr = z
   .string()
   .refine(isStrictIdentity, 'định danh bắt buộc phải strict nguyên văn');
+// dot-2729: Recipient o MsgNoticeQueue la DANH SACH ma nhan
+// csv (fixture dot-2582 '000001,000002') nen phay ASCII la
+// dau tach that, khong chan nhu ma don; tung segment phai
+// strict (segment rong/fullwidth/hong/'&nbsp;' fail-closed),
+// tong van tran 256 nhu reqIdentityStr truoc day.
+const reqRecipientStr = z.string().refine(
+  (v) =>
+    v.length > 0 &&
+    v.length <= NOTICE_MAX_ID_LENGTH &&
+    v.split(',').every((part) => isStrictIdentity(part)),
+  'danh sách người nhận phải strict nguyên văn từng mã',
+);
 const reqDisplayStr = (maxLength: number) =>
   z
     .string()
@@ -214,7 +234,7 @@ export const NoticeItemSchema = z
     Content: optDisplayStr(NOTICE_MAX_CONTENT_LENGTH),
     SendFrom: reqIdentityStr,
     SendFromName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
-    Recipient: reqIdentityStr,
+    Recipient: reqRecipientStr,
     RecipientName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
     NoticeStu: reqInt,
     AppId: optIdentityStr,
@@ -259,7 +279,10 @@ export function parseNoticeRecipients(user: unknown): string | null {
         /[\s\u0000-\u001f\u007f]/.test(part) ||
         // dot-2681: dong bo parseNoticeSendBody — ma chua ky
         // tu an khong dedupe thanh ma that duoc.
-        hasInvisibleNoticeChars(part),
+        hasInvisibleNoticeChars(part) ||
+        // dot-2729: segment fullwidth/FFFD/noncharacter/
+        // '&nbsp;' cung khong khop FindUser nguyen van.
+        hasBadNoticeIdentityChars(part),
     )
   ) {
     return null;

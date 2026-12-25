@@ -50,6 +50,14 @@ const DANGEROUS_DISPLAY_CHARS =
 const INVISIBLE_ONLY_CHARS =
   // eslint-disable-next-line no-misleading-character-class -- co y kiem combining/format an
   /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu;
+// dot-2729: ban sao tap gia mao/hong hasBadNoticeIdentityChars
+// o notice-realtime (khong import de giu client center doc lap
+// nhu INVISIBLE_ONLY_CHARS): fullwidth/FFFD/noncharacter/phay
+// + '&nbsp;' nguyen van trong dinh danh strict la ma gia.
+const BAD_IDENTITY_CHARS =
+  /[,\uff01-\uff65\uffe0-\uffef\ufffd\ufdd0-\ufdef\ufffe\uffff\u{1fffe}\u{1ffff}\u{2fffe}\u{2ffff}\u{3fffe}\u{3ffff}\u{4fffe}\u{4ffff}\u{5fffe}\u{5ffff}\u{6fffe}\u{6ffff}\u{7fffe}\u{7ffff}\u{8fffe}\u{8ffff}\u{9fffe}\u{9ffff}\u{afffe}\u{affff}\u{bfffe}\u{bffff}\u{cfffe}\u{cffff}\u{dfffe}\u{dffff}\u{efffe}\u{effff}\u{ffffe}\u{fffff}\u{10fffe}\u{10ffff}]/u;
+const hasBadIdentityChars = (v: string): boolean =>
+  v.toLowerCase() === '&nbsp;' || BAD_IDENTITY_CHARS.test(v);
 
 // dot-2703: lone surrogate la ky tu hong (server reqStr chan
 // qua hasInvisibleNoticeChars dot-2686, client con sot) —
@@ -97,6 +105,7 @@ const optIdentityStr = (v: unknown, maxLength: number): boolean =>
         !/\s/.test(v) &&
         !DANGEROUS_DISPLAY_CHARS.test(v) &&
         !hasLoneSurrogate(v) &&
+        !hasBadIdentityChars(v) &&
         v.replace(INVISIBLE_ONLY_CHARS, '') === v)));
 const reqDisplayStr = (
   v: unknown,
@@ -113,6 +122,9 @@ const reqDisplayStr = (
   // chan trang trong ma nhan/msgid (dot-2596), client center
   // con nhan. Ten hien thi (khong strict) giu khoang trang.
   (!strictIdentity || !/\s/.test(v)) &&
+  // dot-2729: dinh danh strict gia mao/hong fail-closed;
+  // ten hien thi (khong strict) fullwidth/FFFD giu nguyen.
+  (!strictIdentity || !hasBadIdentityChars(v)) &&
   // Dinh danh/ten chi gom ky tu an (ZWSP...) la gia — phai
   // con phan hien thi that sau khi go ky tu an. Ma dinh danh
   // (GroupTag/SendFrom) chua bat ky ky tu an nao cung la gia

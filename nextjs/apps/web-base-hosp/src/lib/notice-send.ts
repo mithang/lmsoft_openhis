@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  hasBadNoticeIdentityChars,
   hasDeceptiveInvisibleNoticeChars,
   hasInvisibleNoticeChars,
   hasLoneSurrogate,
@@ -75,7 +76,11 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         // dedupe thanh ma that duoc — FindUser khop nguyen van
         // nen khong trung ai ma ack SUCCESS + dem phantom
         // (invalid phai invalid-that sau dedupe, bai hoc r96).
-        hasInvisibleNoticeChars(s),
+        hasInvisibleNoticeChars(s) ||
+        // dot-2729: segment fullwidth (ke ca phay fullwidth
+        // khong bi split)/FFFD/noncharacter/'&nbsp;' khong
+        // khop FindUser ma ack SUCCESS dem phantom.
+        hasBadNoticeIdentityChars(s),
     )
   ) {
     return { ok: false, error: 'Danh sách người nhận không hợp lệ' };
@@ -145,7 +150,10 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
     if (
       // eslint-disable-next-line no-control-regex
       /[\s\u0000-\u001f\u007f]/.test(msgid) ||
-      hasInvisibleNoticeChars(msgid)
+      hasInvisibleNoticeChars(msgid) ||
+      // dot-2729: msgid phay/fullwidth/'&nbsp;' la ma khong
+      // tra cuu noi, dong bo segment nguoi nhan o tren.
+      hasBadNoticeIdentityChars(msgid)
     ) {
       return { ok: false, error: 'Mã thông báo không hợp lệ' };
     }
