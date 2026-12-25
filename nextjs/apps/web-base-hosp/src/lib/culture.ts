@@ -1,3 +1,5 @@
+import { parseViDecimalText } from './decimal-precision';
+
 /**
  * dot-2539 (review80 slice3, X-11 culture vi-VN): ngày dd/MM/yyyy
  * parity gốc — Program.cs HOSP.Web đặt culture vi-VN (binding ngày
@@ -63,4 +65,105 @@ export function formatViDateDisplay(raw: unknown): string {
   if (!iso) return '—';
   const [y, mo, d] = iso.split('-');
   return `${d}/${mo}/${y}`;
+}
+
+/**
+ * dot-2544 (review82 slice2, X-11 residual formatCellValue): hiển
+ * thị tiền/giá/số lượng vi-VN tại app, KHÔNG sửa packages/i18n
+ * dùng chung (11 portal). Residual của formatCellValue/formatNumber
+ * dùng chung: Intl.NumberFormat('vi-VN') mặc định tối đa 3 chữ số
+ * thập phân nên giá/liều 4+ chữ số bị làm tròn lặng lẽ
+ * ('1234.5678' -> '1.234,568'), chuỗi thập phân ở khóa ngoài regex
+ * tiền/số lượng dùng chung (zfbl/jl/kcyjz/mzcls của base-hosp)
+ * hiện dấu chấm thô, chuỗi dài qua Number() mất chữ số. Ở đây
+ * canonical hóa bằng parseViDecimalText (parity DecimalModelBinder
+ * dot-2539, fail-closed) rồi nhóm nghìn '.' + thập phân ',' trên
+ * chuỗi, giữ nguyên mọi chữ số, không qua Number/Intl. Chỉ hiển
+ * thị/preload ô nhập — submit vẫn canonical -> Number JSON như cũ
+ * (fieldSubmitValue), giá trị upstream không đổi.
+ */
+/** Canonical dot (có thể exponent) -> chuỗi thập phân phẳng. */
+function expandExponent(canonical: string): string {
+  const m = /^([+-]?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(canonical);
+  if (!m) return canonical;
+  const [, sign, intPart, fracPart = '', expPart] = m;
+  if (expPart === undefined) return canonical;
+  const exp = Number(expPart);
+  // Exponent cực đoan từ dữ liệu hỏng không được nở thành chuỗi
+  // khổng lồ treo render; ngoài miền decimal gốc (~1e28) giữ nguyên.
+  if (!Number.isSafeInteger(exp) || Math.abs(exp) > 100) return canonical;
+  const digits = intPart + fracPart;
+  const point = intPart.length + exp;
+  const flat =
+    point <= 0
+      ? `0.${'0'.repeat(-point)}${digits}`
+      : point >= digits.length
+        ? `${digits}${'0'.repeat(point - digits.length)}`
+        : `${digits.slice(0, point)}.${digits.slice(point)}`;
+  return `${sign}${flat}`;
+}
+
+function groupViDecimal(canonical: string, groupThousands = true): string {
+  const flat = expandExponent(canonical);
+  const neg = flat.startsWith('-');
+  const [intRaw, fracPart] = (neg ? flat.slice(1) : flat).split('.');
+  const intPart = intRaw.replace(/^0+(?=\d)/, '');
+  const grouped = groupThousands
+    ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+    : intPart;
+  const isZero = /^0+$/.test(intPart) && (!fracPart || /^0+$/.test(fracPart));
+  return `${neg && !isZero ? '-' : ''}${grouped}${fracPart ? `,${fracPart}` : ''}`;
+}
+
+/** Số tiền/giá/số lượng -> '1.234.567,89'; hỏng/thiếu/sai kiểu -> '—'. */
+export function formatViDecimalDisplay(raw: unknown): string {
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) ? groupViDecimal(String(raw)) : '—';
+  }
+  if (typeof raw !== 'string') return '—';
+  const canonical = parseViDecimalText(raw);
+  return canonical === null ? '—' : groupViDecimal(canonical);
+}
+
+/**
+ * Preload ô nhập số: hợp lệ hiện thập phân phẩy vi-VN nhưng KHÔNG
+ * nhóm nghìn — '10.000' nạp lại qua binder dot-first (dot-2539)
+ * thành 10 chứ không phải 10000, nhóm nghìn ở ô nhập sẽ ghi sai
+ * giá/số lượng nguyên khi lưu không sửa. Nhóm nghìn chỉ ở hiển
+ * thị đọc (formatViDecimalDisplay, không parse lại); người dùng
+ * gõ tay '1.234,56' vẫn được parse đúng. Chuỗi rác giữ nguyên văn
+ * để guard chặn kèm nhãn thay vì lặng lẽ thành rỗng rồi omit
+ * field khi lưu; sai kiểu/thiếu -> ''.
+ */
+export function formatViDecimalInput(raw: unknown): string {
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) ? groupViDecimal(String(raw), false) : '';
+  }
+  if (typeof raw !== 'string') return '';
+  const canonical = parseViDecimalText(raw);
+  return canonical === null ? raw.trim() : groupViDecimal(canonical, false);
+}
+
+/**
+ * Khóa số thật của web-base-hosp (field type 'number' trong các
+ * config + tỉ lệ YBBL fyxe/cxbl + giá cbj): cột suy diễn/detail/
+ * search không biết type field nên tra tập này; mã/cờ/loại
+ * (gmlbz/xmlx/zt/ypCode...) cố ý không có để không nhóm nghìn mã.
+ */
+const BASE_HOSP_DECIMAL_KEYS = new Set([
+  'bzs', 'cbj', 'cxbl', 'cxjje', 'dcxl', 'dj', 'duration', 'dwjls',
+  'fyxe', 'jl', 'jlfwjs', 'jlfwks', 'kcyjz', 'lsj', 'mbxl', 'mrjl',
+  'mzcls', 'pcfwjs', 'pcfwks', 'pfj', 'px', 'sl', 'sn', 'xj',
+  'xtsfxm_duration', 'zfbl', 'zxcs', 'zxzq', 'zycls', 'DDDnum',
+]);
+
+/**
+ * Ô số theo khóa -> vi-VN (hỏng/thiếu/bool tại khóa số -> '—'
+ * fail-closed, không Có/Không giả); khóa không phải số của app ->
+ * null để caller fallback formatCellValue (nhãn trạng thái/mã giữ
+ * nguyên hành vi cũ).
+ */
+export function formatViDecimalCell(raw: unknown, key?: string): string | null {
+  if (!key || !BASE_HOSP_DECIMAL_KEYS.has(key)) return null;
+  return formatViDecimalDisplay(raw);
 }

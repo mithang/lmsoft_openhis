@@ -18,6 +18,7 @@ import {
   type YbNameRow,
 } from './medicine-bhyt';
 import { parseViDecimalText } from '@/lib/decimal-precision';
+import { formatViDecimalDisplay } from '@/lib/culture'; // dot-2544
 
 /**
  * dot-2407 (review vòng 12, A265/A266/A269/A273): panel tra cứu
@@ -409,7 +410,7 @@ export function MedicineBhytClient() {
               value={pfj}
               onChange={(e) => setPfj(e.target.value)}
               inputMode="decimal"
-              placeholder="Ví dụ 10000"
+              placeholder="Ví dụ 10.000"
             />
           </label>
         </div>
@@ -420,8 +421,10 @@ export function MedicineBhytClient() {
         ) : null}
         {coefficient != null ? (
           <p className="text-sm text-slate-700">
-            Hệ số hiện tại: {coefficient}
-            {preview !== null ? ` — giá bán lẻ xem trước: ${preview}` : ''}
+            Hệ số hiện tại: {formatViDecimalDisplay(coefficient)}
+            {preview !== null
+              ? ` — giá bán lẻ xem trước: ${formatViDecimalDisplay(preview)}`
+              : ''}
           </p>
         ) : null}
       </div>

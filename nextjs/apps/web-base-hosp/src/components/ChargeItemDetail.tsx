@@ -5,10 +5,11 @@ import Link from 'next/link';
 import type { ChargeItemRow } from './ChargeItemSearch';
 import { mzzybzLabelClient } from './ChargeItemSearch';
 import { formatCellValue } from '@his-next/i18n';
+import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 
 function cell(v: unknown, key?: string): string {
   // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
-  const s = formatCellValue(v, key).trim();
+  const s = (formatViDecimalCell(v, key) ?? formatCellValue(v, key)).trim();
   return s || '—';
 }
 
@@ -179,7 +180,7 @@ export function ChargeItemDetail({ sfxmCode }: { sfxmCode: string }) {
               {field('Đơn vị', row.dw, 'charge-item-detail-dw')}
               {field('Đơn giá', row.dj, 'charge-item-detail-dj', 'dj')}
               {field('Tính chất tự trả (mã)', row.zfxz, 'charge-item-detail-zfxz')}
-              {field('Tỷ lệ tự trả', row.zfbl, 'charge-item-detail-zfbl')}
+              {field('Tỷ lệ tự trả', row.zfbl, 'charge-item-detail-zfbl', 'zfbl')}
               {field('Ngoại / nội trú', mzzybzLabelClient(row.mzzybz), 'charge-item-detail-mzzybz')}
               {field('Trạng thái thu phí', row.sfbz, 'charge-item-detail-sfbz')}
               {field('Quy cách', row.gg, 'charge-item-detail-gg')}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
+import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 import { normalizeRows } from '@/components/BaseCrudClient';
 import {
   COMBINATION_TABS,
@@ -104,7 +105,8 @@ function Grid({
                 <td key={c.name} className="whitespace-nowrap px-3 py-2 text-slate-800">
                   {c.name === 'zfxz'
                     ? combinationZfxzLabel(row[c.name])
-                    : formatCellValue(row[c.name], c.name)}
+                    : (formatViDecimalCell(row[c.name], c.name) ??
+                      formatCellValue(row[c.name], c.name))}
                 </td>
               ))}
             </tr>

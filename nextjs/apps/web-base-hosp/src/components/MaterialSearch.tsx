@@ -5,9 +5,10 @@ import { AppButton } from '@his-next/ui-web';
 import type { ChargeItemRow } from './ChargeItemSearch';
 import { mzzybzLabelClient } from './ChargeItemSearch';
 import { formatCellValue } from '@his-next/i18n';
+import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 
 function cell(v: unknown, key?: string): string {
-  return formatCellValue(v, key);
+  return formatViDecimalCell(v, key) ?? formatCellValue(v, key);
 }
 
 /**
@@ -204,7 +205,7 @@ export function MaterialSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.dw)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.dj, 'dj')}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                        Tính chất tự trả {cell(row.zfxz)} · Tỷ lệ tự trả {cell(row.zfbl)}
+                        Tính chất tự trả {cell(row.zfxz)} · Tỷ lệ tự trả {cell(row.zfbl, 'zfbl')}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                         {mzzybzLabelClient(row.mzzybz)}

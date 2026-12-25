@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
 import { formatCellValue } from '@his-next/i18n';
+import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 import { identityText } from '@/lib/identity-text';
 
 /** 1 hạng mục thu phí — đúng field WebAPI.Manage `GetChargeItemPage` trả (SysChargeItemVO). */
@@ -33,7 +34,7 @@ export interface ChargeCategoryRow {
 
 function cell(v: unknown, key?: string): string {
   // dot-1962: gia tri dem/trang dem hien nguyen van/o trong.
-  const s = formatCellValue(v, key).trim();
+  const s = (formatViDecimalCell(v, key) ?? formatCellValue(v, key)).trim();
   return s || '—';
 }
 
@@ -337,7 +338,7 @@ export function ChargeItemSearch() {
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.dw)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">{cell(row.dj, 'dj')}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                        Tính chất tự trả {cell(row.zfxz)} · Tỷ lệ tự trả {cell(row.zfbl)}
+                        Tính chất tự trả {cell(row.zfxz)} · Tỷ lệ tự trả {cell(row.zfbl, 'zfbl')}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                         {mzzybzLabelClient(row.mzzybz)}

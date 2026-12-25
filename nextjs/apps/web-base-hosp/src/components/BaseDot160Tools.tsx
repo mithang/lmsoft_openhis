@@ -3,6 +3,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
 import { parseViDecimalText } from '@/lib/decimal-precision';
+import { formatViDecimalInput } from '@/lib/culture';
 import { identityText } from '@/lib/identity-text';
 import { STAFF_EXPORT_COLS, STAFF_EXPORT_COOKIE_NAME } from '@/lib/staff-export';
 
@@ -109,7 +110,16 @@ export function ChargeItemYbblForm() {
             (r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r),
           )
         : [];
-      setRows(list);
+      // dot-2544: tỉ lệ nạp hiện comma vi-VN (37,5); lưu canonical
+      // dot như dot-2539, giá trị gửi không đổi. Rác giữ nguyên để
+      // guard chặn kèm nhãn.
+      setRows(
+        list.map((r) => {
+          const out: Row = { ...r };
+          for (const f of YBBL_FIELDS) out[f.name] = formatViDecimalInput(r[f.name]);
+          return out;
+        }),
+      );
       setLoaded(true);
       setLoadedCode(xmbm.trim());
       setLoadedName(xmmc.trim());
@@ -227,10 +237,9 @@ export function ChargeItemYbblForm() {
                     <td key={f.name} className="px-2 py-2">
                       <input
                         className="w-28 rounded border border-slate-300 px-2 py-1"
-                        type="number"
-                        min={0}
-                        max={100}
-                        step="any"
+                        // dot-2544: text+decimal để gõ comma vi-VN được;
+                        // guard 0-100 fail-closed khi lưu như cũ.
+                        type="text"
                         inputMode="decimal"
                         aria-label={`${f.label} — ${identityText(r.xzmc) || identityText(r.xzId) || '—'}`}
                         value={identityText(r[f.name])}
