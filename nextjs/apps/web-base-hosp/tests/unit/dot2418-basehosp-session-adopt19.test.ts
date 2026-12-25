@@ -280,6 +280,9 @@ afterEach(() => {
 });
 
 describe('dot2418 quét tĩnh 19 route adopt/refresh', () => {
+  // dot-2564 review89 X-35: loadCases import 19 route, targeted đo
+  // ~4,3s sát timeout mặc định 5s, full run tải cao timeout giả.
+  // Nâng timeout riêng test quét này, assertion giữ nguyên.
   it('đúng 19 route file, guard adopt + bọc cookie sau guard, không guard cũ', async () => {
     const cases = await loadCases();
     const files = [...new Set(cases.map((c) => c.file))].sort();
@@ -293,7 +296,7 @@ describe('dot2418 quét tĩnh 19 route adopt/refresh', () => {
         /\b(getSession|getCatalogOperator|getUsersOperator|getStaffOperator|baseContextFromSession|withSessionRefresh)\(/,
       );
     }
-  });
+  }, 30_000);
 });
 
 describe('dot2418 19 route — session BFF hết hạn, SSO còn sống thì adopt', () => {

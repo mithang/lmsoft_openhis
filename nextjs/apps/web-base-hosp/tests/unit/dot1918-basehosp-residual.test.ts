@@ -108,7 +108,6 @@ describe('dot-1918 BaseHosp residual keywordPlaceholder con lai + hideKeyword o 
   it('loai tru parent khong tu quyet placeholder/hideKeyword', () => {
     for (const page of [
       'to-chuc/nguoi-dung',
-      'to-chuc/nhan-vien',
       'to-chuc/to-hop',
       'he-thong/tu-van',
       'thanh-toan/co-so-bao-hiem-y-te',
@@ -118,6 +117,11 @@ describe('dot-1918 BaseHosp residual keywordPlaceholder con lai + hideKeyword o 
       expect(src).not.toContain('keywordPlaceholder');
       expect(src).not.toContain('hideKeyword');
     }
+    // dot-2564 review89 X-35: dot-2560 Staff gan placeholder dung
+    // txt_keyword goc Staff/Index:34, khong con trong loai tru.
+    expect(read(join(appRoot, 'src/app/to-chuc/nhan-vien/page.tsx'))).toContain(
+      "keywordPlaceholder: 'Họ tên/Mã nhân viên/Điện thoại'",
+    );
   });
 
   it('exact yp65/sfxm43 dot-2536 giu nguyen, hc khong them o phu, placeholder 1899/1904/1910 mau nguyen', () => {

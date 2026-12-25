@@ -337,6 +337,9 @@ describe('dot2523 X-20 lock tiếng Việt web-base-hosp', () => {
     expect(jsonResult.violations[0]).toMatchObject({ kind: 'json-value' });
   });
 
+  // dot-2564 review89 X-35: scanTree quét toàn src, targeted đo
+  // ~3,1s, full run tải cao vượt timeout mặc định 5s (timeout giả).
+  // Nâng timeout riêng test quét này, assertion giữ nguyên.
   it('toàn bộ src web-base-hosp không còn CJK trong display-string', () => {
     const result = scanTree();
     // Chống quét rỗng lặng lẽ: cây thật có hàng trăm file và hàng
@@ -345,7 +348,7 @@ describe('dot2523 X-20 lock tiếng Việt web-base-hosp', () => {
     expect(result.literalCount).toBeGreaterThan(1000);
     expect(result.texts).toContain('Đăng nhập thất bại');
     expect(result.violations).toEqual([]);
-  });
+  }, 30_000);
 
   it('CJK trong comment manage-api.ts không bị tính là hiển thị', () => {
     const file = 'src/lib/manage-api.ts';

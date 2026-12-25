@@ -108,6 +108,19 @@ mặc định.
 
 ## Residual / blocker (không tự nhận PASS)
 
+- X-35 dot-2564 (review89, base V2.2 `89ed06982`): đồng bộ khóa
+  đếm stale sau dot-2560 Staff gắn `keywordPlaceholder` đúng
+  `txt_keyword` gốc `Staff/Index:34` — tổng placeholder 49→50,
+  `to-chuc/nhan-vien` ra khỏi danh sách loại trừ ở 8 test residual
+  (dot1910/1918/1924/1932/1934/1941/1950/1962) và khóa dương tính
+  placeholder gốc thay thế, không sửa `src/`. Tại base full unit
+  **8 file/8 test FAIL** stale này (lần chạy worker còn 2 test quét
+  dot2418/dot2523 timeout giả 5s dưới tải — targeted đo ~4,3s/~3,1s
+  nên nâng timeout riêng 30s, assertion giữ nguyên). Sau sửa: full
+  unit **384 file / 2662 test PASS**, `tsc` 0 lỗi, eslint targeted
+  10 file đã sửa 0 lỗi. Counts ma trận không đổi sau slice này
+  (`unit-files` 384, `unit-test-decls` 2514 — không thêm/xóa test
+  file hay khai báo). Slice này **không tự promote** X-35.
 - X-35 dot-2559 (review87, base V2.2 `24ca55f22`): heavy gate thật
   dưới `flock ~/workspace/heavy-gate.lock`, heap1024. Tại base:
   full unit **37 file / 49 test FAIL** (2623 test), `tsc` **9 lỗi**
