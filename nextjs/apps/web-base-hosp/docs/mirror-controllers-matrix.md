@@ -123,3 +123,33 @@ phải xóa cùng lúc — xóa một phía trước sẽ làm mất các action
 `tests/unit/dot2527-basehosp-mirror-controllers-review76.test.ts` parse
 code C# + allowlist + route API thật và so với bảng trên; code đổi mà
 không cập nhật docs+test cùng lúc thì FAIL có chủ đích.
+
+## Đã xử lý residual (dot-2530 vòng 77 slice 3)
+
+Hai lệch thân tự sửa được đã sửa phía Next/BFF khớp bản gộp, không
+đụng nhóm 56 dead-route/Details-superset/blocked:
+
+- `SysDiagnosis_GetGridJson` (+ `GetFormJson` cùng controller): API
+  đã gộp hai nhánh Areas dùng chung/Controllers theo tổ chức thành
+  ScopeOrg/Org phiên, nhưng BFF chưa có validator đọc — nay
+  `src/lib/sys-diagnosis-read.ts` ép fail-closed keyword alias
+  nhất quán, page/rows đúng khoảng, khóa form nguyên dương, chỉ
+  giữ tham số gốc (+ `orgScope` BFF cấp); `organizeId` client gửi
+  bị bỏ, không chọn được tổ chức khác phiên.
+- `Organize_SubmitForm`: Areas chuẩn hóa `ParentId = "&nbsp;"`
+  (placeholder cây chọn cấp trên) thành null (tổ chức cấp cao
+  nhất), bản gộp theo Controllers bắt buộc cấp trên — BFF nay
+  chặn placeholder `&nbsp;` như chưa chọn cấp trên thay vì ghi
+  `ParentId` rác lên `Sys_Organize`.
+
+Test khóa:
+`tests/unit/dot2530-basehosp-mirror-fix-review77.test.ts`
+(FAIL-on-base → PASS targeted). Residual còn lại: 11 action lệch
+thân còn lại trong danh sách 13 (ItemsData ×3, ItemsType
+GetTreeJson, Organize GetAuthOrganizeList, SysDiagnosis
+SubmitForm/SurgeryGetGridJson, SysMedicineFormulation/Unit
+GetGridJson, SysTCMSyndrome ×2) — phần lớn đã có validator/API
+gộp từ các vòng trước (vd Organize_GetAuthOrganizeList dot-2512,
+ItemsData tsypbz/AllowEdit ở API + dot-2470, SysTCMSyndrome đọc
+dot-2502) nhưng chưa re-prove live trong dot này; việc xóa cả hai
+phía mirror cùng lúc khi xóa Web MVC vẫn giữ nguyên.
