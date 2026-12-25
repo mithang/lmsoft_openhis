@@ -17,6 +17,7 @@ import {
   type YbMedicineRow,
   type YbNameRow,
 } from './medicine-bhyt';
+import { parseViDecimalText } from '@/lib/decimal-precision';
 
 /**
  * dot-2407 (review vòng 12, A265/A266/A269/A273): panel tra cứu
@@ -110,7 +111,10 @@ export function MedicineBhytClient() {
     }
   }
 
-  const pfjNumber = pfj.trim() === '' ? null : Number(pfj);
+  // dot-2539: giá xem trước gõ comma vi-VN ('1.234,56') parse như
+  // binder gốc thay Number() NaN mất preview; rác -> null.
+  const pfjCanonical = pfj.trim() === '' ? null : parseViDecimalText(pfj);
+  const pfjNumber = pfjCanonical === null ? null : Number(pfjCanonical);
   const preview =
     coefficient != null && pfjNumber !== null && Number.isFinite(pfjNumber) && pfjNumber >= 0
       ? retailPricePreview(pfjNumber, coefficient)

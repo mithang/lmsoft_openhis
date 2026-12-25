@@ -168,7 +168,9 @@ describe('dot-1405 nhan-vien field form gốc còn thiếu', () => {
   it('dateInputValue: cắt ISO preload cho input date, không đoán định dạng khác', () => {
     expect(dateInputValue('1990-01-02T00:00:00')).toBe('1990-01-02');
     expect(dateInputValue('1990-01-02')).toBe('1990-01-02');
-    expect(dateInputValue('02/01/1990')).toBe('02/01/1990');
+    // dot-2539: dd/MM/yyyy gốc chuẩn hóa yyyy-MM-dd (trước giữ nguyên
+    // vào input date hiện trống nhưng submit gửi chuỗi mơ hồ).
+    expect(dateInputValue('02/01/1990')).toBe('1990-01-02');
     expect(dateInputValue(null)).toBe('');
     expect(dateInputValue(undefined)).toBe('');
     // Preload sửa áp helper cho field date; payload rỗng vẫn bị bỏ.

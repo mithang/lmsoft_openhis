@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fieldLabel, formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
-import { baseNumberFieldErrorKind, isDecimalText } from '@/lib/decimal-precision';
+import { baseNumberFieldErrorKind, parseViDecimalText } from '@/lib/decimal-precision';
+import { parseViDateToIso } from '@/lib/culture';
 import {
   dosageTreeFromRows,
   dosageTreeParams,
@@ -168,7 +169,12 @@ export function fieldSubmitValue(
       ? { include: true, value: 0 }
       : { include: false };
   }
-  return { include: true, value: field.type === 'number' ? Number(v) : v };
+  // dot-2539: số comma vi-VN canonical trước Number() (guard đã
+  // chặn chuỗi hỏng); không parse được giữ NaN như cũ, không đoán.
+  return {
+    include: true,
+    value: field.type === 'number' ? Number(parseViDecimalText(v) ?? v) : v,
+  };
 }
 
 /** dot-1726: gia tri preload field preloadFrom khi sua: chi nap
@@ -285,7 +291,9 @@ export function antibioticKssEntity(
     // dot-2095: liều/DDD kháng sinh decimal gốc — Number() trần
     // nhận '0x10'->16 thành liều giả; không thập phân thuần thì
     // bỏ field (submitForm đã chặn kèm nhãn trước khi tới đây).
-    return t === '' || !isDecimalText(t) ? undefined : Number(t);
+    // dot-2539: liều comma vi-VN ('0,5') canonical như binder gốc.
+    const canonical = t === '' ? null : parseViDecimalText(t);
+    return canonical === null ? undefined : Number(canonical);
   };
   const str = (v: string | undefined) => {
     const t = (v ?? '').trim();
@@ -334,7 +342,8 @@ export function antibioticRangeError(
   const pair = (a: string, b: string, msg: string) => {
     const va = (form[a] ?? '').trim();
     const vb = (form[b] ?? '').trim();
-    return va !== '' && vb !== '' && Number(va) > Number(vb) ? msg : null;
+    const na = parseViDecimalText(va); const nb = parseViDecimalText(vb);
+    return na !== null && nb !== null && Number(na) > Number(nb) ? msg : null;
   };
   return (
     pair('jlfwks', 'jlfwjs', 'Liều kháng sinh một lần, liều tối thiểu không được lớn hơn liều tối đa!') ??
@@ -741,18 +750,18 @@ export function allowEditBlocksEdit(row?: Record<string, unknown>): boolean {
   return knownFlagCellLabel('AllowEdit', row.AllowEdit, row) === 'Không';
 }
 
-/** dot-1405: preload field type 'date' — GetFormJson trả DateTime ISO đầy
- * đủ (vd Birthday '1990-01-02T00:00:00'), input date chỉ nhận yyyy-MM-dd
- * nên cắt 10 ký tự đầu khi đúng tiền tố ISO; giá trị khác giữ nguyên chuỗi
- * (không tự đoán định dạng dd/MM). Submit gửi yyyy-MM-dd, backend
- * ViDateTimeJsonConverter parse đúng format này. */
+/** dot-1405 + dot-2539: preload field type 'date' — GetFormJson trả
+ * DateTime ISO đầy đủ (vd Birthday '1990-01-02T00:00:00') hoặc chuỗi
+ * dd/MM/yyyy gốc; input date chỉ nhận yyyy-MM-dd nên chuẩn hóa qua
+ * lib/culture (ngày thật, fail-closed). Submit gửi yyyy-MM-dd,
+ * backend ViDateTimeJsonConverter parse đúng format này. */
 export function dateInputValue(raw: unknown): string {
-  // dot-1950: ISO dem trang khong khop tien to -> input date trong.
-  // dot-2052: ngày object/bool/không hữu hạn -> '' thay chuỗi rác
-  // nạp input date rồi lưu đè; chuỗi/số hữu hạn giữ như cũ.
-  const s =
-    typeof raw === 'string' ? raw.trim() : typeof raw === 'number' && Number.isFinite(raw) ? String(raw) : '';
-  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
+  // dot-2539 (X-11): ủy quyền lib/culture fail-closed — ISO và
+  // dd/MM/yyyy thật -> yyyy-MM-dd; ngày không tồn tại/mơ hồ US/
+  // object/bool/số -> '' (trước đây giữ nguyên '02/01/1990' vào
+  // input date hiện trống nhưng submit gửi chuỗi mơ hồ, và
+  // '2026-02-30' cắt 10 ký tự qua required).
+  return parseViDateToIso(raw);
 }
 
 /** dot-1462: blur zjh như Staff/Form.cshtml gốc — chỉ khi zjlx='1'
@@ -1780,6 +1789,12 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           );
           return;
         }
+      }
+      // dot-2539: state date hỏng (preload lạ/sửa tay) không gửi
+      // backend đoán; input date hợp lệ luôn yyyy-MM-dd thật.
+      if (f.type === 'date' && v !== '' && dateInputValue(v) !== v) {
+        setError(`Trường ${f.label} chưa đúng định dạng ngày (dd/MM/yyyy)`);
+        return;
       }
       // dot-455: email rỗng vẫn được (gốc không bắt buộc); email cũ chưa
       // sửa giữ nguyên payload như trước, chỉ chặn giá trị mới sai định dạng.

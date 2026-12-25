@@ -38,7 +38,9 @@ describe('dot-2058 base-hosp BHYT/error guard (port dot-2054/1966 base-web)', ()
     const ybbl = read('src/components/BaseDot160Tools.tsx');
     expect(ybbl).not.toContain('Number(r[f.name])');
     expect(ybbl).not.toContain("String(r[f.name] ?? '')");
-    expect(ybbl).toContain('isDecimalText(identityText(r[f.name]))');
+    // dot-2539: guard YBBL nâng lên parseViDecimalText (comma vi-VN
+    // canonical, hex/rác vẫn null) thay isDecimalText dot-only.
+    expect(ybbl).toContain('parseViDecimalText(identityText(r[f.name]))');
     for (const f of ['src/components/BaseDot160Tools.tsx', 'src/components/ItemsDataByType.tsx']) {
       expect(read(f)).not.toContain('json?.error ||');
     }
