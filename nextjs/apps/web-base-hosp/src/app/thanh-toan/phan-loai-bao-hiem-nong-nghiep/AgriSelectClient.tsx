@@ -41,6 +41,11 @@ export function AgriSelectClient() {
     const token = ++requestRef.current;
     setBusy(true);
     setError('');
+    // dot-2673 (review124 X-36): xóa rows/selection cũ khi tải
+    // lại để bảng + nhãn đếm + preview lần trước không hiện
+    // suốt lúc tải (lỗi tải đã xóa rows như cũ).
+    setRows(null);
+    setSelectedCode('');
     try {
       const data = await fetchAgriCategories(browserFetch);
       if (requestRef.current === token) {
@@ -82,6 +87,11 @@ export function AgriSelectClient() {
           aria-label="Tìm phân loại BH nông nghiệp"
         />
       </div>
+      {busy ? (
+        <p role="status" className="text-sm text-slate-600">
+          Đang tải danh sách phân loại hiệu lực…
+        </p>
+      ) : null}
       {rows !== null && rows.length === 0 ? (
         <p className="text-sm text-slate-600">
           Cơ sở hiện tại chưa có phân loại BH nông nghiệp nào đang hiệu lực.
@@ -97,8 +107,15 @@ export function AgriSelectClient() {
               // dot-2658 (X-21): select controls preview bên dưới.
               aria-controls={selected ? 'agri-fill-preview' : undefined}
               onChange={(e) => setSelectedCode(e.target.value)}
+              disabled={filtered.length === 0}
             >
-              <option value="">==Vui lòng chọn==</option>
+              {/* dot-2673 (review124 X-36): lọc rỗng không prompt
+                  chọn giả với select trống. */}
+              <option value="">
+                {filtered.length === 0
+                  ? 'Không có phân loại nào khớp từ khóa.'
+                  : '==Vui lòng chọn=='}
+              </option>
               {filtered.slice(0, RENDER_CAP).map((r) => (
                 <option key={r.dlCode} value={r.dlCode}>
                   {r.dlmc}

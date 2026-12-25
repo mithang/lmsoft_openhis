@@ -47,6 +47,12 @@ export function WardHeadSelectClient() {
     const askedXz = xz;
     setBusy(true);
     setError('');
+    // dot-2673 (review124 X-36): xóa rows/loadedXz/selection cũ
+    // khi tải lại để bảng + nhãn đếm + preview vai trước không
+    // hiện suốt lúc tải (lỗi tải đã xóa như cũ).
+    setRows(null);
+    setLoadedXz(null);
+    setSelectedGh('');
     try {
       const data = await fetchWardHeads(browserFetch, askedXz);
       if (requestRef.current === token) {
@@ -110,6 +116,11 @@ export function WardHeadSelectClient() {
           aria-label="Tìm nhân viên phụ trách khu bệnh"
         />
       </div>
+      {busy ? (
+        <p role="status" className="text-sm text-slate-600">
+          Đang tải danh sách nhân viên phụ trách khu bệnh…
+        </p>
+      ) : null}
       {rows !== null && loadedXz !== null && rows.length === 0 ? (
         <p className="text-sm text-slate-600">
           Cơ sở hiện tại chưa có nhân viên vai {wardHeadRole(loadedXz).label} đang
@@ -125,6 +136,11 @@ export function WardHeadSelectClient() {
               : ''}
             . Chọn một dòng để xem mã sẽ điền.
           </p>
+          {filtered.length === 0 ? (
+            <p className="text-sm text-slate-600">
+              Không có nhân viên nào khớp từ khóa.
+            </p>
+          ) : null}
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Nhân viên phụ trách khu bệnh (cuộn ngang)">
             <table className="min-w-full text-sm">
               <caption className="sr-only">Nhân viên phụ trách khu bệnh</caption>

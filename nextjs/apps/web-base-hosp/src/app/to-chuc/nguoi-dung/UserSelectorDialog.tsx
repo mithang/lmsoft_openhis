@@ -359,7 +359,14 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium text-slate-800" role="status">
-              Đã chọn {summary.length} người dùng
+              {/* dot-2673 (review124 X-36): đếm chọn 3 trạng thái —
+                  tải lại không hiện số lần mở trước, lỗi tải
+                  không trình như đã xác nhận chọn 0. */}
+              {loading
+                ? 'Đang tải cây người dùng — chưa xác định số đã chọn.'
+                : error
+                  ? 'Chưa xác định được số người dùng đã chọn.'
+                  : `Đã chọn ${summary.length} người dùng`}
             </p>
             <div className="flex gap-2">
               <button

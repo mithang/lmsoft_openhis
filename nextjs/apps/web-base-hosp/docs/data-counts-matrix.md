@@ -589,3 +589,32 @@ count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
 mới cần web-checker xác nhận live sau merge + rebuild
 (write-free); worker không login/DB ghi và không tự promote,
 nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2673 (review124, X-36 labels/counts đếm chọn + select-preview)
+
+Audit tại base V2.2 `4aac32556` (Planning → Review → Development →
+Testing → Review; nghiên cứu DataTables/jqGrid + mẫu master-data
+HIS/EMR, chưa biết không trình như 0/rỗng/prompt, dữ liệu cũ
+không hiện dưới nhãn mới; senior tự approve, ghi tại đây và
+trong lock test): họ còn sót gồm đếm chọn + select-preview —
+UserSelectorDialog footer "Đã chọn N" hiện số lần mở trước suốt
+lúc tải lại và "Đã chọn 0" cạnh banner lỗi, nay nhãn đếm 3
+trạng thái; UserSelectorTree tóm tắt tương tự + danh sách chọn
+cũ hiện suốt lúc tải + nút Xác nhận bấm được khi tải/lỗi báo
+rỗng giả, nay 3 trạng thái + ẩn danh sách cũ + khóa xác nhận;
+ProductUnit/WardHead/Agri select-preview giữ bảng + nhãn "N
+khớp" + preview lần tải trước suốt lúc tải lại, lọc từ khóa
+rỗng prompt chọn giả/bảng trống không nhãn, nay xóa
+rows/selection (WardHead thêm loadedXz) khi bắt đầu tải + nhãn
+đang tải riêng + prompt/bảng lọc rỗng có nhãn rỗng thật. Họ đã
+đúng khóa giữ: RoleUsersPanel state machine, ModuleButton orgs
+loaded mới đếm, WardBed early-return, ItemsDataByType. Khóa bởi
+`tests/unit/dot2673-basehosp-review124-x36-labels.test.ts`
+(FAIL-on-base 5/6 trước sửa; test audit họ đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — chưa đối
+chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
+count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
+mới cần web-checker xác nhận live sau merge + rebuild
+(write-free); worker không login/DB ghi và không tự promote,
+nhóm 3/4 chờ user ký.
