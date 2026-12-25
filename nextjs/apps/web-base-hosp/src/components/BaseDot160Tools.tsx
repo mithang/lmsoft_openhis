@@ -4,7 +4,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { useState } from 'react';
 import { parseViDecimalText } from '@/lib/decimal-precision';
 import { identityText } from '@/lib/identity-text';
-import { STAFF_EXPORT_COLS } from '@/lib/staff-export';
+import { STAFF_EXPORT_COLS, STAFF_EXPORT_COOKIE_NAME } from '@/lib/staff-export';
 
 export { STAFF_EXPORT_COLS };
 
@@ -15,8 +15,10 @@ export { STAFF_EXPORT_COLS };
  *   (form gốc ybbxblForm: xzmc + zfbl/fyxe/cxbl sửa trong dòng 0–100; đọc
  *   bằng SysChargeItem_GetYbbxblData keyValue=xmdm, lưu entityList+xmbm+xmmc).
  * - Staff_OutpatientExport: xuất Excel nhân viên (view gốc chọn cột từ
- *   colModel rồi OutpatientExport keyword/cols/colStanWidth/isContainFilter;
- *   backend trả {fileName, contentType, contentBase64}).
+ *   colModel, Export() ghi cookie ExportExcelCols rồi OutpatientExport
+ *   keyword/isContainFilter/colStanWidth=70 không kèm cols — dot-2541
+ *   X-13 tương đương tường minh; backend trả {fileName, contentType,
+ *   contentBase64}, BFF xóa cookie sau khi tiêu thụ như gốc).
  * Department_UpdateYbUpload nối bằng rowAction ở trang khoa/phòng.
  * Không tự ghi dữ liệu: chỉ ghi khi người dùng bấm Lưu/Xuất; giá trị đảo
  * ngược được (sửa lại tỉ lệ / cờ UploadYB, xuất file không ghi DB).
@@ -266,9 +268,16 @@ export function StaffExportForm() {
     setError('');
     setNotice('');
     try {
+      // dot-2541 (X-13): Export() gốc ghi cookie ExportExcelCols
+      // (JSON cột đã chọn, path "/") rồi gọi OutpatientExport chỉ với
+      // keyword/isContainFilter/colStanWidth=70; BFF đọc + xóa cookie
+      // như StaffController (RemoveCookie), không gửi cols trong body.
+      // Thứ tự cols = colModel canonical (filter trên STAFF_EXPORT_COLS).
+      document.cookie =
+        `${STAFF_EXPORT_COOKIE_NAME}=${encodeURIComponent(JSON.stringify(cols))}` +
+        '; path=/; SameSite=Lax';
       const data = (await bffPost('Staff_OutpatientExport', {
         keyword: keyword.trim(),
-        cols,
         colStanWidth: 70,
         isContainFilter,
       })) as { fileName?: string; contentType?: string; contentBase64?: string } | null;
@@ -293,22 +302,37 @@ export function StaffExportForm() {
       <h2 className="text-lg font-semibold text-slate-900">Xuất Excel nhân viên</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn xuất Excel các cột như bản gốc rồi xuất tệp Excel thật qua API gốc.
+        Cột đã chọn được gửi qua cookie {STAFF_EXPORT_COOKIE_NAME} như bản gốc
+        và tự xóa sau khi xuất; xuất file không ghi dữ liệu.
       </p>
-      <label className="mt-3 flex items-center gap-1.5 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          checked={chosen.length === STAFF_EXPORT_COLS.length}
-          onChange={(e) =>
-            setChosen(e.target.checked ? STAFF_EXPORT_COLS.map((c) => c.Name) : [])
-          }
-        />
-        Chọn tất cả
-      </label>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-1.5 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            disabled={busy}
+            checked={chosen.length === STAFF_EXPORT_COLS.length}
+            ref={(el) => {
+              if (el) {
+                el.indeterminate =
+                  chosen.length > 0 && chosen.length < STAFF_EXPORT_COLS.length;
+              }
+            }}
+            onChange={(e) =>
+              setChosen(e.target.checked ? STAFF_EXPORT_COLS.map((c) => c.Name) : [])
+            }
+          />
+          Chọn tất cả
+        </label>
+        <span role="status" className="text-sm text-slate-500">
+          Đã chọn {chosen.length}/{STAFF_EXPORT_COLS.length} cột
+        </span>
+      </div>
       <div className="mt-3 flex flex-wrap gap-3">
         {STAFF_EXPORT_COLS.map((c) => (
           <label key={c.Name} className="flex items-center gap-1.5 text-sm text-slate-700">
             <input
               type="checkbox"
+              disabled={busy}
               checked={chosen.includes(c.Name)}
               onChange={(e) =>
                 setChosen(e.target.checked ? [...chosen, c.Name] : chosen.filter((n) => n !== c.Name))
@@ -321,10 +345,10 @@ export function StaffExportForm() {
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label className="text-sm text-slate-700">
           Từ khóa
-          <input className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Họ tên/Mã nhân viên/Điện thoại" />
+          <input className={inputCls} disabled={busy} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Họ tên/Mã nhân viên/Điện thoại" />
         </label>
         <label className="flex items-end gap-2 pb-2 text-sm text-slate-700">
-          <input type="checkbox" checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
+          <input type="checkbox" disabled={busy} checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
           Bao gồm điều kiện lọc
         </label>
         <div className="flex items-end">

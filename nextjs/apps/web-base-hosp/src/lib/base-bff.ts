@@ -69,7 +69,7 @@ import {
 import { validateSysDiagnosisRead } from './sys-diagnosis-read';
 import { validateSysSurgeryRead } from './sys-surgery-read';
 import { validateRoleSubmit } from './role-submit';
-import { validateStaffExport } from './staff-export';
+import { clearStaffExportCookie, validateStaffExport } from './staff-export';
 import {
   validateStaffCheckRead,
   validateStaffRelationSubmit,
@@ -424,6 +424,10 @@ async function dispatch(
       );
     }
   }
+  // dot-2541 (review81 X-13): cookie ExportExcelCols đã tiêu thụ thì
+  // mọi response sau đó (400 validator/502 upstream/200) đều gắn
+  // header xóa cookie như RemoveCookie gốc chạy trước khi xuất.
+  let staffExportCookieConsumed = false;
   try {
     const payload = withBaseOrgScope(action, sanitizeBasePayload(rawInput, action));
     // dot-2396 (X-26/A350): backend User_SubmitPersonalPassword không
@@ -1059,13 +1063,24 @@ async function dispatch(
     // thẳng cột lạ/trùng/sai Heading-Width thành cột trống .xls
     // lặng lẽ, colStanWidth/cờ/keyword lệch dạng tự sửa/ToString.
     // Ép đúng tập cột + colStanWidth=70 + cờ bool phía server.
+    // dot-2541 (review81 X-13): transport cookie ExportExcelCols gốc
+    // tường minh — cols body rỗng/thiếu mới tiêu thụ cookie (decode/
+    // parse/canonical fail-closed, xóa cookie đúng một lần), cols có
+    // giá trị thì cookie bỏ qua nguyên trạng như StaffController.
     if (action === 'Staff_OutpatientExport') {
-      const invalid = validateStaffExport(payload);
+      const { error: invalid, consumedCookie } = validateStaffExport(
+        payload,
+        req.headers.get('cookie'),
+      );
+      staffExportCookieConsumed = consumedCookie;
       if (invalid) {
-        return applySessionCookie(
-          req,
-          resolution,
-          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        return clearStaffExportCookie(
+          applySessionCookie(
+            req,
+            resolution,
+            NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+          ),
+          consumedCookie,
         );
       }
     }
@@ -1867,19 +1882,25 @@ async function dispatch(
       }
     }
     const data = await callBase(action, payload, callCtx, kind);
-    return applySessionCookie(
-      req,
-      resolution,
-      NextResponse.json({ ok: true, data, count: baseResultCount(data) }),
+    return clearStaffExportCookie(
+      applySessionCookie(
+        req,
+        resolution,
+        NextResponse.json({ ok: true, data, count: baseResultCount(data) }),
+      ),
+      staffExportCookieConsumed,
     );
   } catch (e) {
-    return applySessionCookie(
-      req,
-      resolution,
-      NextResponse.json(
-        { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
-        { status: 502 },
+    return clearStaffExportCookie(
+      applySessionCookie(
+        req,
+        resolution,
+        NextResponse.json(
+          { ok: false, error: friendlyErrorMessage(e, 'Không gọi được API gốc') },
+          { status: 502 },
+        ),
       ),
+      staffExportCookieConsumed,
     );
   }
 }
