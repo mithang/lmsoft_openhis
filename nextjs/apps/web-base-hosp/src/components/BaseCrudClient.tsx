@@ -1324,6 +1324,53 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } {
   throw new Error('máy chủ trả dữ liệu không phải danh sách.');
 }
 
+/** dot-2645 (review116 X-36): tổng trang thật của lưới chính.
+ * Nhiều action 'paged' gốc trả mảng trần nguyên danh sách/cây,
+ * không phân trang server (GetTreeGridJson ToList nguyên cây,
+ * GetList trần vd Application/Duty/ProductType bỏ qua page/rows;
+ * Project_TreeViewdata kind rows cũng mảng trần) — BFF biến mảng
+ * trần thành {rows,total:len,page:1,records:len}. Trước đây
+ * totalPages luôn ceil(total/pageSize) nên lưới hiện hết len dòng
+ * vẫn bịa trang 1/ceil(len/20) (menu 52 node -> 1/3, ProductType
+ * 27 dòng -> 1/2) và Trang sau tải lại nguyên danh sách/cây đó.
+ * Nay: mảng trần hoặc total=records=rows.length (nguyên danh
+ * sách đã hiện hết) là 1 trang; paged thật dùng total trang
+ * server khi nhất quán ceil(records/pageSize đã xin); shape cũ
+ * thiếu/lệch total trang suy lại từ records, không tin số bịa. */
+export function gridTotalPages(
+  data: unknown,
+  rowsLength: number,
+  total: number,
+  pageSize: number,
+): number {
+  if (Array.isArray(data)) return 1;
+  if (rowsLength === total && total > pageSize) return 1;
+  if (data && typeof data === 'object') {
+    const rawPages = (data as Row).total;
+    const rawRecords = (data as Row).records;
+    if (
+      typeof rawPages === 'number' &&
+      Number.isSafeInteger(rawPages) &&
+      rawPages >= 0 &&
+      typeof rawRecords === 'number' &&
+      Number.isSafeInteger(rawRecords) &&
+      rawRecords === total
+    ) {
+      if (rawPages === rawRecords && rowsLength === rawRecords) return 1;
+      if (rawPages === Math.ceil(rawRecords / pageSize)) return Math.max(1, rawPages);
+    }
+  }
+  return Math.max(1, Math.ceil(total / pageSize));
+}
+
+/** dot-2645 (X-36): kẹp trang xin tải về trang cuối thật — tải
+ * lại trang hiện tại sau xóa/thu hẹp mà trang vượt cuối trước đây
+ * hiện "Tổng N — trang 2/1" + "Chưa có dữ liệu." giả; mẫu
+ * CatalogClient safePage cùng portal + DataTables/jqGrid reload. */
+export function clampedGridPage(page: number, totalPages: number): number {
+  return Math.min(Math.max(1, page), Math.max(1, totalPages));
+}
+
 const inputCls =
   'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-teal-700 focus-visible:ring-2 focus-visible:ring-teal-600';
 const btnCls =
@@ -1344,6 +1391,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [rows, setRows] = useState<Row[]>([]);
   // dot-2644 (X-36): null = chưa biết tổng (đầu/đang tải/lỗi), khác rỗng thật 0.
   const [total, setTotal] = useState<number | null>(null);
+  // dot-2645 (X-36): tổng trang từ response thật (full-list/tree
+  // = 1, paged = total trang server); null khi chưa biết/lỗi.
+  const [serverTotalPages, setServerTotalPages] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -1475,23 +1525,42 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       setLoading(true);
       setError('');
       setTotal(null); // dot-2644: không giữ tổng của lọc/trang trước khi đang tải
+      setServerTotalPages(null); // dot-2645: tổng trang cũ không dùng cho lọc/trang mới
       try {
-        const params: Record<string, string> = { ...(config.fixedParams ?? {}) };
-        if (!config.hideKeyword && kw.trim()) params.keyword = kw.trim();
-        for (const [k, v] of Object.entries(s)) if (v.trim()) params[k] = v.trim();
-        params.page = String(p);
-        params.rows = String(pageSize);
-        const data = await bffGet(config.listAction, params);
-        if (seq !== loadSeqRef.current) return;
-        const norm = normalizeRows(data);
-        setSelectedIds([]);
-        setRows(norm.rows);
-        setTotal(norm.total);
+        // dot-2645 (X-36): trang xin tải vượt trang cuối thật (xóa
+        // dòng cuối trang cuối, dữ liệu thu hẹp, full-list/tree chỉ
+        // 1 trang) thì tải lại trang cuối thay vì hiện trang rỗng
+        // giả "trang 2/1"; mỗi vòng currentPage giảm nghiêm ngặt
+        // nên vòng lặp luôn kết thúc.
+        let currentPage = p;
+        for (;;) {
+          const params: Record<string, string> = { ...(config.fixedParams ?? {}) };
+          if (!config.hideKeyword && kw.trim()) params.keyword = kw.trim();
+          for (const [k, v] of Object.entries(s)) if (v.trim()) params[k] = v.trim();
+          params.page = String(currentPage);
+          params.rows = String(pageSize);
+          const data = await bffGet(config.listAction, params);
+          if (seq !== loadSeqRef.current) return;
+          const norm = normalizeRows(data);
+          const pages = gridTotalPages(data, norm.rows.length, norm.total, pageSize);
+          const clamped = clampedGridPage(currentPage, pages);
+          if (clamped !== currentPage) {
+            currentPage = clamped;
+            setPage(clamped);
+            continue;
+          }
+          setSelectedIds([]);
+          setRows(norm.rows);
+          setTotal(norm.total);
+          setServerTotalPages(pages);
+          break;
+        }
       } catch (e) {
         if (seq !== loadSeqRef.current) return;
         setError(friendlyErrorMessage(e, 'Không tải được dữ liệu'));
         setRows([]);
         setTotal(null); // dot-2644: lỗi tải không phải Tổng 0 (502 vendor != rỗng)
+        setServerTotalPages(null); // dot-2645: lỗi tải không giữ tổng trang cũ
       } finally {
         if (seq === loadSeqRef.current) setLoading(false);
       }
@@ -1662,7 +1731,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }));
   }, [inferredKeys, config.fields]);
 
-  const totalPages = Math.max(1, Math.ceil((total ?? 0) / pageSize));
+  // dot-2645 (X-36): ưu tiên tổng trang response thật; fallback
+  // ceil chỉ khi chưa có response (nhãn vẫn "chưa xác định" vì
+  // total null, nút Trang sau khóa bởi loading/trang hiện tại).
+  const totalPages = serverTotalPages ?? Math.max(1, Math.ceil((total ?? 0) / pageSize));
 
   function loadDuties(staffId: string) {
     if (!config.staffDutyList) return;
@@ -2502,7 +2574,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             {loading ? (
               <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}><span role="status">Đang tải dữ liệu thật…</span></td></tr>
             ) : rows.length === 0 ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>{error ? 'Không tải được dữ liệu — chưa xác định được danh mục có rỗng hay không.' : 'Chưa có dữ liệu.'}</td></tr>
+              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>{error ? 'Không tải được dữ liệu — chưa xác định được danh mục có rỗng hay không.' : total !== null && total > 0 ? 'Trang này không còn dữ liệu — danh mục vẫn còn bản ghi ở trang trước.' : 'Chưa có dữ liệu.'}</td></tr>
             ) : (
               rows.map((row, i) => (
                 <tr key={`${identityText(row[idField]) || 'row'}-${i}`} className="border-t border-slate-100">
