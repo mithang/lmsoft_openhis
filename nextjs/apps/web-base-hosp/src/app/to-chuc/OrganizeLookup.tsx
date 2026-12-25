@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { identityText } from '@/lib/identity-text';
 import { auditDateDisplay } from '@/lib/audit-display'; // dot-2678 X-23
@@ -247,6 +247,22 @@ export function OrganizeLookup() {
   const [treeError, setTreeError] = useState('');
   const [selectedOrgId, setSelectedOrgId] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
+  // dot-2705 (review129 X-21): nút phân trang disabled lúc tải làm
+  // focus rơi về BODY — ghi nút đã bấm để trả focus khi tải xong
+  // (chỉ khi focus vẫn ở BODY, không cướp focus đã chuyển đi;
+  // nút đích disabled ở trang biên thì fallback nút kề).
+  const focusReturnRef = useRef<{ id: string; fallbackId: string } | null>(null);
+
+  useEffect(() => {
+    if (gridLoading || !focusReturnRef.current) return;
+    const { id, fallbackId } = focusReturnRef.current;
+    focusReturnRef.current = null;
+    if (document.activeElement === document.body) {
+      const target = document.getElementById(id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(fallbackId) as HTMLButtonElement | null;
+      (target && !target.disabled ? target : fallback && !fallback.disabled ? fallback : null)?.focus();
+    }
+  }, [gridLoading]);
 
   useEffect(() => {
     let cancelled = false;
@@ -330,37 +346,46 @@ export function OrganizeLookup() {
         Tạo/sửa/xóa cơ sở ở mục quản trị phía trên.
       </p>
 
-      <div className="mt-4 flex flex-wrap items-end gap-2">
+      {/* dot-2705 (X-21): form search landmark, Enter submit native;
+          ô/nút khai aria-controls tới lưới đích luôn mounted. */}
+      <form
+        role="search"
+        aria-label="Tìm kiếm cơ sở"
+        className="mt-4 flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          search();
+        }}
+      >
         <div>
           <label className="block text-sm font-medium text-slate-800" htmlFor="org-grid-keyword">
             Tên/Mã
           </label>
           <input
             id="org-grid-keyword"
+            aria-controls="org-grid-panel"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') search();
-            }}
             placeholder="Tên/Mã"
             className="mt-1 min-h-[40px] w-56 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
           />
         </div>
         <button
-          type="button"
-          onClick={search}
+          type="submit"
+          aria-controls="org-grid-panel"
           className="min-h-[40px] rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white"
         >
           Tìm kiếm
         </button>
         <button
           type="button"
+          aria-controls="org-grid-panel"
           onClick={() => setReloadTick((t) => t + 1)}
           className="min-h-[40px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800"
         >
           Tải lại
         </button>
-      </div>
+      </form>
 
       {gridError ? (
         <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
@@ -368,7 +393,7 @@ export function OrganizeLookup() {
         </div>
       ) : null}
 
-      <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Tra cứu cơ sở (cuộn ngang)">
+      <div id="org-grid-panel" className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Tra cứu cơ sở (cuộn ngang)">
         <table className="min-w-full border-collapse text-sm">
           <caption className="sr-only">Tra cứu cơ sở</caption>
           <thead>
@@ -422,23 +447,44 @@ export function OrganizeLookup() {
         </span>
         <button
           type="button"
+          id="org-grid-prev"
+          aria-controls="org-grid-panel"
           disabled={gridLoading || !grid || page <= 1}
-          onClick={() => setPage((p) => Math.max(1, p - 1))}
+          onClick={() => {
+            focusReturnRef.current = { id: 'org-grid-prev', fallbackId: 'org-grid-next' };
+            setPage((p) => Math.max(1, p - 1));
+          }}
           className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
         >
           Trang trước
         </button>
         <button
           type="button"
+          id="org-grid-next"
+          aria-controls="org-grid-panel"
           disabled={gridLoading || !grid || page >= Math.max(1, grid.total)}
-          onClick={() => setPage((p) => p + 1)}
+          onClick={() => {
+            focusReturnRef.current = { id: 'org-grid-next', fallbackId: 'org-grid-prev' };
+            setPage((p) => p + 1);
+          }}
           className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
         >
           Trang sau
         </button>
       </nav>
 
-      <h3 className="mt-6 text-base font-semibold text-slate-900">Cây chọn cơ sở</h3>
+      {/* dot-2705 (X-21): mục cây là landmark gắn tiêu đề; announcer
+          thường trực báo cơ sở đã chọn/rỗng thật (hộp hiện hữu bên
+          dưới không còn là live region mount-cùng-nội-dung). */}
+      <section aria-labelledby="org-tree-heading" className="mt-6">
+      <h3 id="org-tree-heading" className="text-base font-semibold text-slate-900">Cây chọn cơ sở</h3>
+      <p className="sr-only" role="status">
+        {selected
+          ? `Đã chọn cơ sở ${selected.text || selected.id}${selectedParent ? `, cơ sở cấp trên ${selectedParent.text || selectedParent.id}` : ''}.`
+          : !treeLoading && !treeError && tree.length === 0
+            ? 'Không có cơ sở nào còn hiệu lực.'
+            : ''}
+      </p>
       <p className="mt-1 text-sm text-slate-600">
         Toàn bộ cơ sở còn hiệu lực theo tổ chức cấp cao nhất, đúng nguồn thả xuống gốc.
       </p>
@@ -486,7 +532,7 @@ export function OrganizeLookup() {
         <p className="mt-2 text-sm text-slate-600">Không có cơ sở nào còn hiệu lực.</p>
       ) : null}
       {selected ? (
-        <p id="org-selected-status" role="status" className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
+        <p id="org-selected-status" className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
           Đã chọn: <strong>{selected.text || selected.id}</strong>
           {selectedParent ? <> — cơ sở cấp trên: {selectedParent.text || selectedParent.id}</> : null}
         </p>
@@ -501,6 +547,7 @@ export function OrganizeLookup() {
           ))}
         </ul>
       ) : null}
+      </section>
     </section>
   );
 }

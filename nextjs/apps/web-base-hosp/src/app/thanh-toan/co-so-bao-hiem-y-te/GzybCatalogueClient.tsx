@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   GZYB_CATALOGUES,
   catalogueColumns,
@@ -83,6 +83,22 @@ export function GzybCatalogueClient() {
   // Chống race: đổi danh mục/tìm/chuyển trang nhanh, chỉ yêu cầu
   // mới nhất được ghi state (gốc async GetVer + jqGrid reload).
   const seqRef = useRef(0);
+  // dot-2705 (review129 X-21): nút tìm/phân trang/số thứ tự
+  // disabled lúc tải làm focus rơi về BODY — trả focus về nút đã
+  // bấm khi tải xong, chỉ khi focus vẫn ở BODY (không cướp focus
+  // đã chuyển đi), fallback nút kề khi đích disabled trang biên.
+  const focusReturnRef = useRef<{ id: string; fallbackId: string } | null>(null);
+
+  useEffect(() => {
+    if (loading || maxLshLoading || !focusReturnRef.current) return;
+    const { id, fallbackId } = focusReturnRef.current;
+    focusReturnRef.current = null;
+    if (document.activeElement === document.body) {
+      const target = document.getElementById(id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(fallbackId) as HTMLButtonElement | null;
+      (target && !target.disabled ? target : fallback && !fallback.disabled ? fallback : null)?.focus();
+    }
+  }, [loading, maxLshLoading]);
 
   async function loadGrid(code: string, key: string, p: number, seq: number) {
     // dot-2648 (X-36): trang vượt cuối (dữ liệu thu hẹp) kẹp về
@@ -167,6 +183,7 @@ export function GzybCatalogueClient() {
 
   async function onSearch() {
     if (!isGzybCatalogueCode(tbname)) {
+      focusReturnRef.current = null; // dot-2705: lỗi validation tự focus select
       failCatalogue('Vui lòng chọn danh mục');
       return;
     }
@@ -261,6 +278,7 @@ export function GzybCatalogueClient() {
             Danh mục:
             <select
               id="gzyb-catalogue"
+              aria-controls={isGzybCatalogueCode(tbname) ? 'gzyb-catalogue-panel' : undefined}
               className={inputCls}
               value={tbname}
               required
@@ -289,6 +307,7 @@ export function GzybCatalogueClient() {
           <label className="block text-sm text-slate-700">
             Thuốc/Tên hạng mục:
             <input
+              aria-controls={isGzybCatalogueCode(tbname) ? 'gzyb-catalogue-panel' : undefined}
               className={inputCls}
               value={mlmc}
               onChange={(e) => setMlmc(e.target.value)}
@@ -297,7 +316,17 @@ export function GzybCatalogueClient() {
               }}
             />
           </label>
-          <button type="button" className={btnCls} disabled={loading} onClick={() => void onSearch()}>
+          <button
+            type="button"
+            id="gzyb-search-button"
+            aria-controls={isGzybCatalogueCode(tbname) ? 'gzyb-catalogue-panel' : undefined}
+            className={btnCls}
+            disabled={loading}
+            onClick={() => {
+              focusReturnRef.current = { id: 'gzyb-search-button', fallbackId: 'gzyb-catalogue' };
+              void onSearch();
+            }}
+          >
             Tìm kiếm
           </button>
         </div>
@@ -311,11 +340,24 @@ export function GzybCatalogueClient() {
             {error}
           </p>
         ) : null}
-        {loading ? <p role="status" className="mt-2 text-sm text-slate-600">Đang tải dữ liệu…</p> : null}
+        {/* dot-2705 (X-21): announcer thường trực — nav đếm bên
+            dưới mount theo danh mục nên live region của nó có thể
+            bị bỏ lỡ; dòng Đang tải hiện hữu không live trùng. */}
+        <p className="sr-only" role="status">
+          {loading
+            ? 'Đang tải dữ liệu danh mục BHYT…'
+            : records !== null && !error && isGzybCatalogueCode(tbname)
+              ? `Đã nạp ${records} bản ghi danh mục ${GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? 'BHYT'}.`
+              : ''}
+        </p>
+        {loading ? <p className="mt-2 text-sm text-slate-600">Đang tải dữ liệu…</p> : null}
         {!isGzybCatalogueCode(tbname) ? (
           <p className="mt-3 text-sm text-slate-600">Vui lòng chọn danh mục để xem dữ liệu.</p>
         ) : (
-          <>
+          <section
+            id="gzyb-catalogue-panel"
+            aria-label={`Dữ liệu ${GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? 'danh mục BHYT'}`}
+          >
             <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label={`Bảng ${GZYB_CATALOGUES.find((c) => c.code === tbname)?.label ?? 'danh mục cơ sở BHYT'} (cuộn ngang)`}>
               <table className="min-w-full border-collapse text-sm">
                 <caption className="sr-only">
@@ -360,22 +402,32 @@ export function GzybCatalogueClient() {
               </span>
               <button
                 type="button"
+                id="gzyb-prev"
+                aria-controls="gzyb-catalogue-panel"
                 className={btnGhostCls}
                 disabled={loading || page <= 1}
-                onClick={() => void onPage(page - 1)}
+                onClick={() => {
+                  focusReturnRef.current = { id: 'gzyb-prev', fallbackId: 'gzyb-next' };
+                  void onPage(page - 1);
+                }}
               >
                 Trang trước
               </button>
               <button
                 type="button"
+                id="gzyb-next"
+                aria-controls="gzyb-catalogue-panel"
                 className={btnGhostCls}
                 disabled={loading || page >= totalPages}
-                onClick={() => void onPage(page + 1)}
+                onClick={() => {
+                  focusReturnRef.current = { id: 'gzyb-next', fallbackId: 'gzyb-prev' };
+                  void onPage(page + 1);
+                }}
               >
                 Trang sau
               </button>
             </nav>
-          </>
+          </section>
         )}
       </section>
 
@@ -385,17 +437,34 @@ export function GzybCatalogueClient() {
           Số thứ tự lớn nhất của hạng mục BHYT trong hệ thống (lấy trước khi tải danh mục hạng mục
           dịch vụ như thao tác gốc).
         </p>
+        {/* dot-2705 (X-21): nút mở panel kết quả theo APG
+            disclosure — aria-expanded boolean thật (bài học
+            dot-2692), aria-controls chỉ khi kết quả đang mounted;
+            announcer thường trực báo kết quả. */}
+        <p className="sr-only" role="status">
+          {maxLshLoading
+            ? 'Đang lấy số thứ tự lớn nhất của hạng mục BHYT…'
+            : maxLsh !== null
+              ? `Số thứ tự lớn nhất là ${maxLsh}.`
+              : ''}
+        </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
+            id="gzyb-maxlsh-button"
+            aria-expanded={maxLsh !== null}
+            aria-controls={maxLsh !== null ? 'gzyb-maxlsh-result' : undefined}
             className={btnCls}
             disabled={maxLshLoading}
-            onClick={() => void onMaxLsh()}
+            onClick={() => {
+              focusReturnRef.current = { id: 'gzyb-maxlsh-button', fallbackId: 'gzyb-search-button' };
+              void onMaxLsh();
+            }}
           >
             Lấy số thứ tự lớn nhất
           </button>
           {maxLsh !== null ? (
-            <span className="text-sm text-slate-800">
+            <span id="gzyb-maxlsh-result" className="text-sm text-slate-800">
               Số thứ tự lớn nhất: <strong>{maxLsh}</strong>
             </span>
           ) : null}
