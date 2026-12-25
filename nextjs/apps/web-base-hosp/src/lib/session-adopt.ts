@@ -3,8 +3,12 @@ import { SSO_COOKIE } from './cookies';
 import {
   SESSION_COOKIE,
   createSession,
+  destroySession,
   getSession,
+  markSessionSsoChecked,
   sessionCookieHeader,
+  sessionSsoRevalidationDue,
+  updateSessionOperator,
   withSessionRefresh,
 } from './session';
 import { validateSsoToken } from './sso-adopt';
@@ -48,10 +52,15 @@ import { validateSsoToken } from './sso-adopt';
  * nay guard thẳng qua helper này + applySessionCookie mọi response sau
  * guard, và middleware cho /api/* thiếu cookie BFF nhưng có cookie SSO
  * qua tới guard lớp 2 (thiếu cả hai vẫn 401; page giữ rewrite
- * sso-adopt/login). Helper get*Operator cũ còn export trong
- * catalog/users/staff nhưng không route nào dùng nữa. Residual session
- * còn lại là store in-memory X-06 (restart mất session BFF; SSO còn
- * sống thì adopt lại được, login trực tiếp không SSO vẫn phải login lại).
+ * sso-adopt/login). dot-2639 (review114): helper get*Operator chết đã
+ * xóa khỏi catalog/users/staff; session gốc-SSO còn sống được
+ * revalidate danh tính throttle 60s ở mọi guard (SSO đổi người thì
+ * thay danh tính như dot-2515, không chờ cookie BFF mất mới qua
+ * sso-adopt). Residual session còn lại là store in-memory X-06
+ * (restart mất session BFF; SSO còn sống thì adopt lại được, login
+ * trực tiếp không SSO vẫn phải login lại) và SIDELINED không phân
+ * biệt được với SSO hết hạn/lỗi Redis trong validateSsoToken (null)
+ * nên phiên BFF không bị đá khi SSO bị đá — giữ như dot-2515.
  */
 export interface SessionResolution {
   operator: OperatorModel;
@@ -63,16 +72,70 @@ type CookieReader = {
   cookies?: { get(name: string): { value: string } | undefined };
 };
 
+/**
+ * dot-2639: khoảng throttle revalidate danh tính SSO cho session
+ * gốc-SSO còn sống. 60 giây khớp nhịp refresh cookie dot-2390: đổi
+ * người ở SSO được nhận trong ≤60s (gốc GetCurrent đọc Redis mỗi
+ * request; throttle tránh cộng độ trễ/timeout Redis vào mọi BFF call
+ * và tránh expire Redis liên tục), Redis sập cũng chỉ chậm 1
+ * request/phút/session thay vì mọi request.
+ */
+export const SSO_REVALIDATE_INTERVAL_MS = 60 * 1000;
+
+/** Cùng một người? Ưu tiên UserId khi cả hai có, else UserCode (dot-2515). */
+function sameIdentity(
+  a: { userId?: string | null; userCode?: string | null },
+  b: { userId?: string | null; userCode?: string | null },
+): boolean {
+  if (a.userId && b.userId) return a.userId === b.userId;
+  return Boolean(a.userCode && b.userCode && a.userCode === b.userCode);
+}
+
 export async function getOrAdoptSession(
   req: CookieReader,
 ): Promise<SessionResolution | null> {
-  const operator = getSession(req.cookies?.get(SESSION_COOKIE)?.value);
-  if (operator) return { operator, adoptedCookieHeader: null };
+  const sessionId = req.cookies?.get(SESSION_COOKIE)?.value;
+  const operator = getSession(sessionId);
   const ssoToken = req.cookies?.get(SSO_COOKIE)?.value;
+  if (operator) {
+    // dot-2639 (X-04/X-09 residual): session gốc-SSO còn sống + có
+    // cookie SSO + quá throttle -> revalidate danh tính như UALogin
+    // dot-2515 nhưng ở MỌI guard, không chỉ route sso-adopt (middleware
+    // chỉ rewrite sang đó khi cookie BFF thiếu, nên trước đây SSO đổi
+    // người mà cookie BFF còn thì portal giữ danh tính cũ theo sliding
+    // vô hạn). Khác người hợp lệ -> hủy cũ mint mới; cùng người ->
+    // refresh operator tại chỗ (vai trò/org mới); SSO chết/bị đá/lỗi
+    // Redis -> giữ session BFF như dot-2515 (validateSsoToken gộp
+    // SIDELINED/hết hạn/lỗi thành null nên không phân biệt được để đá
+    // phiên — residual trung thực, không tự nới/chặt hơn bằng đoán).
+    // Session login trực tiếp (origin direct) không revalidate: danh
+    // tính tường minh không bị cookie SSO cũ giành phiên.
+    if (
+      ssoToken &&
+      sessionSsoRevalidationDue(sessionId, SSO_REVALIDATE_INTERVAL_MS)
+    ) {
+      const ssoOperator = await validateSsoToken(ssoToken);
+      if (!ssoOperator) {
+        markSessionSsoChecked(sessionId);
+        return { operator, adoptedCookieHeader: null };
+      }
+      if (sameIdentity(operator, ssoOperator)) {
+        updateSessionOperator(sessionId, ssoOperator);
+        return { operator: ssoOperator, adoptedCookieHeader: null };
+      }
+      destroySession(sessionId);
+      const session = createSession(ssoOperator, 'sso');
+      return {
+        operator: ssoOperator,
+        adoptedCookieHeader: sessionCookieHeader(session.id, session.expiresAt),
+      };
+    }
+    return { operator, adoptedCookieHeader: null };
+  }
   if (!ssoToken) return null;
   const ssoOperator = await validateSsoToken(ssoToken);
   if (!ssoOperator) return null;
-  const session = createSession(ssoOperator);
+  const session = createSession(ssoOperator, 'sso');
   return {
     operator: ssoOperator,
     adoptedCookieHeader: sessionCookieHeader(session.id, session.expiresAt),

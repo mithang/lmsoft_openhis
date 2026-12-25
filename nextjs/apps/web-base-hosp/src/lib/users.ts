@@ -1,11 +1,10 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ApiError } from '@his-next/api-client';
 import { formatDotNetTimestamp } from '@his-next/shared-types';
 import type { OperatorModel } from '@his-next/shared-types';
 import { baseApi } from './baseapi';
-import { getSession, SESSION_COOKIE } from './session';
 import { BFF_APP_ID, getUserToken } from './user-token';
 
 /**
@@ -343,11 +342,6 @@ export async function fetchSysUserPage(
 }
 
 /* ---- Response chuẩn (hợp đồng với builder B — không đổi shape) ---- */
-
-/** Lấy operator từ session BFF; null khi chưa login/hết hạn. */
-export function getUsersOperator(req: NextRequest): OperatorModel | null {
-  return getSession(req.cookies.get(SESSION_COOKIE)?.value);
-}
 
 /** Response 401 chuẩn khi chưa login. */
 export function usersUnauthorized(): NextResponse {

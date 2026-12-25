@@ -1,10 +1,9 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { ApiError } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
 import { getHisDoctor, type HisDoctor } from './manage-api';
 import { isNoOrganizeError, NO_ORGANIZE_MESSAGE, requireSessionOrganizeId } from './org-scope';
-import { getSession, SESSION_COOKIE } from './session';
 
 /**
  * Nhân viên chỉ-đọc — dot-131 (#144, research-17). Nguồn: API.Manage 8016
@@ -109,10 +108,6 @@ export async function fetchStaffList(operator: OperatorModel, keyword: string): 
   const all = raw.map(normalizeStaff);
   const rows = filterStaff(all, keyword);
   return { rows, total: rows.length, distinctPeople: countDistinctPeople(rows), upstreamTotal: all.length, people: groupStaffByPerson(rows) };
-}
-
-export function getStaffOperator(req: NextRequest): OperatorModel | null {
-  return getSession(req.cookies.get(SESSION_COOKIE)?.value);
 }
 
 export function staffUnauthorized(): NextResponse {

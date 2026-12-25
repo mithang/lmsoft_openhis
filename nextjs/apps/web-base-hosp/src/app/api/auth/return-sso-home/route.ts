@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { SSO_COOKIE } from '@/lib/cookies';
 import { baseApiAppId } from '@/lib/env';
 import { resolveSsoHomeUrl } from '@/lib/login-target';
+import { validateSsoToken } from '@/lib/sso-adopt';
 import {
   SESSION_COOKIE,
   clearSessionCookieHeader,
@@ -28,9 +30,16 @@ function clearCookieHeader(name: string): string {
   return `${name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
 }
 
-export function GET(req: NextRequest) {
+export async function GET(req: NextRequest) {
   const sessionId = req.cookies.get(SESSION_COOKIE)?.value;
-  const operator = getSession(sessionId);
+  // dot-2639: cookie BFF mất/record hết hạn (idle/restart) nhưng phiên
+  // SSO còn sống thì lấy userCode từ SSO (validate như sso-adopt,
+  // KHÔNG mint session mới vì route này hủy phiên) để vẫn xóa đúng
+  // cookie `<AppId>_<UserCode>_LoginFlag` như gốc RemoveCurrent; SSO
+  // chết/thiếu thì operator null, chỉ xóa cookie không cần userCode.
+  const operator =
+    getSession(sessionId) ??
+    (await validateSsoToken(req.cookies.get(SSO_COOKIE)?.value ?? ''));
   destroySession(sessionId);
 
   const headers = new Headers({
