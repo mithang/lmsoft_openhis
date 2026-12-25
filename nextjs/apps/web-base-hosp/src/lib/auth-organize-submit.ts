@@ -88,7 +88,16 @@ function idText(v: unknown): string | null {
   const trimmed = v.trim();
   // dot-2590: cap độ dài khóa như organize-auth-read (200) —
   // chuỗi 200k sanitize cho qua vẫn xuống SQL param/domain.
-  if (trimmed === '' || trimmed.length > 200 || /[\s,]/.test(trimmed)) {
+  // dot-2597 review100: '*' là wildcard OrganizeId AuthAll ghi,
+  // không phải Id ứng dụng/nút — keyValue='*' trước đây qua BFF
+  // (chỉ orgList chặn '*'), domain xóa theo ItemId không kiểm tra
+  // tồn tại ở nhánh rỗng/cancel-all.
+  if (
+    trimmed === '' ||
+    trimmed === '*' ||
+    trimmed.length > 200 ||
+    /[\s,]/.test(trimmed)
+  ) {
     return null;
   }
   return trimmed;

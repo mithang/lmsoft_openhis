@@ -60,6 +60,23 @@ const IDENTITY_FIELDS = [
   'zt',
 ] as const;
 
+/**
+ * dot-2597 review100 (A020): Id menu là khóa cây ChildNodes +
+ * moduleId phía A403 — '*'/phẩy/khoảng trắng/quá 200 là upstream
+ * lệch spec, fail-closed như zt/subpage dot-2595 thay vì dựng cây
+ * với khóa wildcard/khóa không khớp parentId thật.
+ */
+function isMenuId(v: unknown): v is string {
+  return (
+    typeof v === 'string' &&
+    v !== '*' &&
+    v.length <= 200 &&
+    v.trim() === v &&
+    v !== '' &&
+    !/[\s,]/.test(v)
+  );
+}
+
 function sameIdentity(a: ClientsMenuRow, b: ClientsMenuRow): boolean {
   return IDENTITY_FIELDS.every((f) => (a[f] ?? null) === (b[f] ?? null));
 }
@@ -91,6 +108,22 @@ export function normalizeMenuRows(rows: ClientsMenuRow[]): ClientsMenuRow[] {
     if (row.zt.trim() !== '1') {
       throw new ClientsDataConflictError(
         `Menu "${row.id}" có cờ hiệu lực khác 1 (gốc chỉ lấy zt=1)`,
+      );
+    }
+    if (!isMenuId(row.id)) {
+      throw new ClientsDataConflictError(
+        `Menu có id không hợp lệ "${row.id}" (wildcard/phẩy/khoảng trắng)`,
+      );
+    }
+    // parentId rỗng giữ orphan như ToMenuJson gốc; có giá trị mà
+    // hỏng thì cây sẽ loại lặng node thật — báo lệch tường minh.
+    if (
+      row.parentId != null &&
+      row.parentId.trim() !== '' &&
+      !isMenuId(row.parentId)
+    ) {
+      throw new ClientsDataConflictError(
+        `Menu "${row.id}" có parentId không hợp lệ "${row.parentId}"`,
       );
     }
     if ((row.target ?? '').trim().toLowerCase() === 'subpage') {
@@ -165,11 +198,22 @@ export function buildAuthorizeMenu(rows: ClientsMenuRow[]): {
 export function buildDataItems(groups: SysItemGroup[]): Record<string, Record<string, string>> {
   const dataItems: Record<string, Record<string, string>> = Object.create(null);
   for (const group of groups) {
+    // dot-2597: type trắng thành khóa '' lặng (schema catalog cho
+    // type rỗng, chỉ code/name reqStr); type trailing-space thật
+    // ('YB_DLBM ') giữ nguyên không trim như dot-2229.
+    if (group.type.trim() === '') {
+      throw new ClientsDataConflictError('Từ điển có loại mã trắng');
+    }
     if (Object.prototype.hasOwnProperty.call(dataItems, group.type)) {
       throw new ClientsDataConflictError(`Từ điển trùng loại "${group.type}"`);
     }
     const items: Record<string, string> = Object.create(null);
     for (const item of group.items) {
+      if (item.code.trim() === '') {
+        throw new ClientsDataConflictError(
+          `Từ điển loại "${group.type}" có mã mục trắng`,
+        );
+      }
       if (Object.prototype.hasOwnProperty.call(items, item.code)) {
         throw new ClientsDataConflictError(
           `Từ điển loại "${group.type}" trùng mã mục "${item.code}"`,

@@ -121,7 +121,17 @@ function checkstateCount(v: unknown): number | null {
 function orgIdText(v: unknown): string {
   if (typeof v !== 'string') return '';
   const id = v.trim();
-  return id && id !== '*' && !/[\s,]/.test(id) ? id : '';
+  // dot-2597: cap 200 đồng bộ validator BFF dot-2590.
+  return id && id !== '*' && id.length <= 200 && !/[\s,]/.test(id) ? id : '';
+}
+
+/**
+ * dot-2597 review100 (A111/A403): Id menu/nút gửi moduleId/
+ * keyValue cùng chuẩn orgIdText — identityText trước đây ép id
+ * số/'*'/phẩy thành bản ghi chọn/sửa/xóa/ủy quyền được.
+ */
+function recordIdText(v: unknown): string {
+  return orgIdText(v);
 }
 
 /**
@@ -135,15 +145,19 @@ export function moduleOptionsFromRows(data: unknown): ModuleOption[] {
   const seen = new Set<string>();
   for (const row of data) {
     if (!isRecord(row)) throw new Error(MALFORMED);
-    const id = identityText(row.id);
+    const id = recordIdText(row.id);
     if (!id) throw new Error(MALFORMED);
-    if (row.value !== undefined && row.value !== null && identityText(row.value) !== id) {
+    if (row.value !== undefined && row.value !== null && recordIdText(row.value) !== id) {
       throw new Error(MALFORMED);
     }
     let parentId: string | null = null;
     if (row.parentId !== undefined && row.parentId !== null) {
       if (typeof row.parentId !== 'string') throw new Error(MALFORMED);
-      parentId = row.parentId.trim() || null;
+      const rawParent = row.parentId.trim();
+      // parentId rỗng = gốc như Node producer; có giá trị mà hỏng
+      // ('*'/phẩy/khoảng trắng) là dữ liệu lệch, không thụt cấp giả.
+      parentId = rawParent ? recordIdText(rawParent) : null;
+      if (rawParent && !parentId) throw new Error(MALFORMED);
     }
     if (seen.has(id)) continue;
     seen.add(id);
@@ -159,8 +173,8 @@ function flagValue(v: unknown): boolean {
 }
 
 function buttonRowFromRecord(r: Record<string, unknown>, moduleId: string): ButtonRow {
-  const id = identityText(r.Id);
-  const rowModuleId = identityText(r.ModuleId);
+  const id = recordIdText(r.Id);
+  const rowModuleId = recordIdText(r.ModuleId);
   if (!id || rowModuleId !== moduleId) throw new Error(MALFORMED);
   const zt = textField(r.zt).trim();
   if (zt !== '' && zt !== '0' && zt !== '1') throw new Error(MALFORMED);
@@ -202,7 +216,7 @@ function buttonRowFromRecord(r: Record<string, unknown>, moduleId: string): Butt
  * vì hiện thiếu/lẫn menu giả.
  */
 export function buttonRowsFromPaged(data: unknown, moduleId: string): ButtonRow[] {
-  const mid = moduleId.trim();
+  const mid = recordIdText(moduleId);
   if (!mid) throw new Error(CHOOSE_RECORD);
   if (!isRecord(data) || !Array.isArray(data.rows)) throw new Error(MALFORMED);
   // dot-2554 (review85 X-36): bất biến producer chung dot-2533.
@@ -364,7 +378,9 @@ async function bffAck(
 }
 
 function requireId(id: string): string {
-  const v = id.trim();
+  // dot-2597: caller ghi/đọc chặn '*'/phẩy/khoảng trắng/quá dài
+  // trước fetch — không POST AuthCancelAll/Update keyValue hỏng.
+  const v = recordIdText(id);
   if (!v) throw new Error(CHOOSE_RECORD);
   return v;
 }
@@ -497,6 +513,9 @@ export async function saveButtonOrgs(
     throw new Error(
       'Danh sách cơ sở chưa nạp được, chưa thể lưu ủy quyền. Vui lòng tải lại rồi thử lại.',
     );
+  }
+  if (options.some((o) => !orgIdText(o.id) || orgIdText(o.id) !== o.id)) {
+    throw new Error(MALFORMED);
   }
   const known = new Set(options.map((o) => o.id));
   const picked = [...selected];
