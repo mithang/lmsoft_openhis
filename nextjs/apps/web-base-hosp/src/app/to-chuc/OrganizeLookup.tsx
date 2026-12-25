@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { identityText } from '@/lib/identity-text';
-import { isConsistentPagedCounts } from '@/lib/pagination';
+import { clampedPagedPage, isConsistentPagedCounts } from '@/lib/pagination'; // dot-2648 X-36
 
 /**
  * dot-2409 (verify389 review13): nối UI thật cho 2 action tổ chức
@@ -208,13 +208,24 @@ export function OrganizeLookup() {
   useEffect(() => {
     let cancelled = false;
     setGridLoading(true);
+    // dot-2648 (X-36): không giữ nhãn đếm/trang của lọc cũ khi
+    // đang tải lọc/trang mới (count chưa biết khác count cũ).
+    setGrid(null);
     fetch(`/api/base?${buildOrganizeGridQuery(appliedKeyword, page, PAGE_ROWS)}`, {
       headers: { accept: 'application/json' },
     })
       .then(bffJson)
       .then((data) => {
         if (cancelled) return;
-        setGrid(organizeGridFromData(data));
+        const parsed = organizeGridFromData(data);
+        // dot-2648 (X-36): trang vượt cuối -> kẹp + effect tải lại
+        // trang cuối thật, không hiện "Trang 2/1" rỗng giả.
+        const clamped = clampedPagedPage(page, parsed.total);
+        if (clamped < page) {
+          setPage(clamped);
+          return;
+        }
+        setGrid(parsed);
         setGridError('');
       })
       .catch((e) => {

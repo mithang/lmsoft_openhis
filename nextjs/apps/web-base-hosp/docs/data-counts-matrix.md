@@ -356,3 +356,45 @@ SysChargeClassification/Project) vẫn chặn đối chiếu thật; nhãn
 trang 1/1 full-list/tree cần web-checker xác nhận live sau merge
 + rebuild (menu/ProductType), worker không login/DB ghi và không
 tự promote.
+
+## Cập nhật dot-2648 (review117, X-36 nhãn đếm/trang còn lại)
+
+Audit tại base V2.2 `d6356525c` (Planning → Review → Development →
+Testing → Review; nghiên cứu DataTables/jqGrid server-side + mẫu
+CatalogClient safePage/BaseCrud clampedGridPage dot-2645; senior tự
+approve, ghi tại đây và trong lock test):
+
+- **Gzyb (nhãn chưa exercised live r116):** `onSearch`/`onPage`
+  không xóa `records` cũ khi bắt đầu tải như Role/Combination
+  (dot-2644) nên nhãn giữ tổng lọc/trang trước suốt lúc tải. Nay
+  `setRecords(null)` khi tìm/chuyển trang (nhãn "Chưa xác định"
+  tới khi có kết quả; lỗi giữ null, rỗng thật giữ Tổng 0).
+- **Kẹp trang vượt cuối họ client riêng** (residual dot-2645):
+  Role (xóa dòng cuối trang cuối rồi `load(page)`), Gzyb,
+  Combination, OrganizeLookup trước đây hiện nhãn không thể có
+  "trang 2/1" + lưới rỗng giả khi dữ liệu thu hẹp. Nay helper dùng
+  chung `clampedPagedPage` (`src/lib/pagination.ts`) kẹp về trang
+  cuối thật và tải lại trang đó (trang giảm nghiêm ngặt, vòng lặp
+  kết thúc); records=0 kẹp về 1/1 giữ rỗng thật.
+- **OrganizeLookup:** giữ grid cũ khi tìm/chuyển trang/tải lại nên
+  nhãn "Trang p/tổng — N bản ghi" của lọc cũ hiện suốt lúc tải lọc
+  mới. Nay xóa grid khi bắt đầu tải (không nhãn đếm tới khi có
+  kết quả; lỗi vẫn không nhãn giả).
+- **Họ đã đúng, không sửa:** full-list CatalogClient `safePage` +
+  pager chỉ hiện khi >1 trang (nhãn 1 trang không bịa), Orgs/
+  SystemApps/DutyDoctors count `filtered/rows` sau guard
+  loading/error state null, Users/Staff `rows=null` → màn
+  loading/error trước nhãn tổng, SysDictionary branch
+  loading/error trước nhãn, họ search Medicine/Charge/Material/
+  Supplier nhãn chỉ khi rows đã tải >0, AntibioticType không nhãn
+  tổng pager, BaseCrud full-list/tree nhãn 1/1 (dot-2645).
+- Khóa bởi `tests/unit/dot2648-basehosp-review117-x36-labels.test.ts`
+  (FAIL-on-base 4/5 trước sửa; test audit họ đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — chưa đối
+chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
+count DB cùng phạm vi tổ chức/bộ lọc, nhãn Gzyb + full-list/tree
+1/1 cần web-checker xác nhận live sau merge + rebuild (chọn danh
+mục Gzyb thật, menu/ProductType 1/1, tìm ZZ rỗng thật Tổng 0,
+502 chưa xác định), vendor DDL vẫn chặn; worker không login/DB
+ghi và không tự promote.

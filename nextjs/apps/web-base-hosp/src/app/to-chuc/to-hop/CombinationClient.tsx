@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 import { normalizeRows } from '@/components/BaseCrudClient';
-import { pagedCountLabel } from '@/lib/pagination'; // dot-2644 X-36
+import { clampedPagedPage, pagedCountLabel } from '@/lib/pagination'; // dot-2644/2648 X-36
 import {
   COMBINATION_TABS,
   combinationSystemParams,
@@ -180,15 +180,26 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
       setSysError('');
       setSysTotal(null); // dot-2644: không giữ tổng của lọc/trang trước
       try {
-        const data = await bffGet(
-          tab.systemAction,
-          combinationSystemParams(tab, { keyword: kw, type: tp, page, rows: tab.pageSize }),
-        );
-        if (seq !== sysSeq.current) return;
-        const norm = normalizeRows(data);
-        setSysRows(norm.rows);
-        setSysTotal(norm.total);
-        setSysPage(page);
+        // dot-2648 (X-36): trang vượt cuối khi dữ liệu thu hẹp ->
+        // kẹp về trang cuối thật + tải lại, không "Trang 2/1" giả.
+        let wanted = page;
+        for (;;) {
+          const data = await bffGet(
+            tab.systemAction,
+            combinationSystemParams(tab, { keyword: kw, type: tp, page: wanted, rows: tab.pageSize }),
+          );
+          if (seq !== sysSeq.current) return;
+          const norm = normalizeRows(data);
+          const clamped = clampedPagedPage(wanted, Math.ceil(norm.total / tab.pageSize));
+          if (clamped < wanted) {
+            wanted = clamped;
+            continue;
+          }
+          setSysRows(norm.rows);
+          setSysTotal(norm.total);
+          setSysPage(wanted);
+          break;
+        }
       } catch (e) {
         if (seq !== sysSeq.current) return;
         setSysError(friendlyErrorMessage(e, 'Không tải được dữ liệu hệ thống'));
