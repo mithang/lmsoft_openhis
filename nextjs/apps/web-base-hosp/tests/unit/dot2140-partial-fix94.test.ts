@@ -22,7 +22,7 @@ describe('dot-2140 web-base-hosp envelope ok phai dung true (guard duong)', () =
     ['src/components/ChargeItemSearch.tsx', 'json', 0],
     ['src/components/ChargeItemSearch.tsx', 'j', 0],
     // dot-2473: guard chuyen vao lib/notice-send.ts (obj.ok !== true),
-    ['src/components/NoticeSendForm.tsx', 'json?', 0],
+    ['src/components/NoticeSendForm.tsx', 'json?', 1], // dot-2559: guard chat json?.ok === true con o form
   ];
 
   it('khong con guard duong truthy <bien>.ok, du so === true', () => {
@@ -41,7 +41,7 @@ describe('dot-2140 web-base-hosp envelope ok phai dung true (guard duong)', () =
         e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.ts') ? [join(dir, e.name)] : [],
       );
     for (const rel of [...walk('src/app/api'), ...walk('src/lib')]) {
-      for (const m of read(rel).matchAll(/\bok:\s*([A-Za-z_$][\w$]*)/g)) {
+      for (const m of read(rel).matchAll(/\bok:\s*(?!boolean\s*[;,])([A-Za-z_$][\w$]*)/g)) {
         expect(['true', 'false'], `${rel}: ok: ${m[1]}`).toContain(m[1]);
       }
     }

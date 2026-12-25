@@ -115,7 +115,10 @@ describe('dot2542 X-21 khóa toàn portal (không hồi quy)', () => {
   it('68 page, mọi img có alt, không tabIndex dương, không a thiếu href', () => {
     const pages = files.filter((f) => f.endsWith('/page.tsx'));
     expect(pages).toHaveLength(68);
-    for (const src of all) {
+    for (const raw of all) {
+      // dot-2559: bo comment truoc khi quet the (chu '<a>' trong
+      // comment giai thich khong phai the that).
+      const src = raw.replace(/\/\*[\s\S]*?\*\//g, '');
       for (const img of src.match(/<(?:img|Image)\b[^>]*\/?>/g) ?? []) {
         expect(img).toContain('alt=');
       }

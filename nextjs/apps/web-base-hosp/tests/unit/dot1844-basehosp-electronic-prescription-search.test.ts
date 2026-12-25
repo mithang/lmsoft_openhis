@@ -84,7 +84,7 @@ describe('dot-1844 BaseHosp loc Don thuoc dien tu genname/medListCodg', () => {
     expect(fe).not.toContain('ElectronicPrescription_D008');
     // px Khoa duoc + Description Nguoi dung dot-1836 khong revert
     expect(page('du-lieu-co-ban/khoa-duoc')).toContain(
-      "{ name: 'px', label: 'Thứ tự', type: 'number', step: '1' }",
+      "{ name: 'px', label: 'Thứ tự', type: 'number', step: '1', hideInTable: true }",
     );
     expect(page('to-chuc/nguoi-dung')).toContain(
       "{ name: 'Description', label: 'Ghi chú nhân viên', hideInForm: true }",

@@ -12,6 +12,8 @@ import { parseDictionaryQuery } from '@/lib/sys-dictionary';
 vi.mock('@/lib/session', () => ({
   SESSION_COOKIE: 'his_session',
   getSession: () => ({ topOrganizeId: 'org-1' }),
+  // dot-2559: session-adopt goi withSessionRefresh khi khong adopt.
+  withSessionRefresh: (_req: unknown, res: unknown) => res,
 }));
 vi.mock('@/lib/manage-api', () => ({
   DEMO_ORGANIZE_ID: 'org-demo',

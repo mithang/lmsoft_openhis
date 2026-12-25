@@ -51,9 +51,11 @@ describe('dot-1449 rowAction params dung ten backend', () => {
       join(appRoot, 'src/app/to-chuc/vai-tro/RoleClient.tsx'),
       'utf8',
     );
-    expect(client).toContain("action: 'Role_SubmitRoleUser'");
-    expect(client).toContain('roleId: assignRole.Id');
-    expect(client).toContain('userIds: assignUserIds.trim()');
+    // dot-2559: payload qua buildRoleSubmitPayload + lib/role-users
+    // gui action Role_SubmitRoleUser {roleId, userList}.
+    expect(client).toContain('buildRoleSubmitPayload(');
+    const lib = readFileSync(join(appRoot, 'src/lib/role-users.ts'), 'utf8');
+    expect(lib).toContain("action: 'Role_SubmitRoleUser', roleId: id, userList");
     expect(client).not.toContain('keyValue: assignRole.Id');
   });
 
@@ -89,8 +91,14 @@ describe('dot-1449 rowAction params dung ten backend', () => {
     expect(page('to-chuc/nguoi-dung')).toContain(
       "action: 'User_DisabledAccount', params: { keyValue: 'Id' }",
     );
-    expect(page('to-chuc/ung-dung')).toContain(
-      "action: 'Application_AuthAllOrganize', params: { keyValue: 'Id' }",
+    // dot-2559: AuthAll o ApplicationOrganizeAuth rieng, action theo
+    // trang thai all/cancel, khong rowAction params keyValue cu.
+    const appAuth = readFileSync(
+      join(appRoot, 'src/app/to-chuc/ung-dung/ApplicationOrganizeAuth.tsx'),
+      'utf8',
+    );
+    expect(appAuth).toContain(
+      "action: all ? 'Application_AuthAllOrganize' : 'Application_AuthCancelAllOrganize'",
     );
     // dot-2400: nut-chuc-nang bỏ prompt nhập tay keyValue, AuthAll đi
     // từ dòng nút đã chọn trong ModuleButtonClient (keyValue=Id nút).

@@ -60,12 +60,13 @@ afterEach(() => {
 });
 
 describe('dot-2373 khóa danh sách row = typed map', () => {
-  it('55 action row của allowlist bằng đúng BASE_TYPED_ROW_ACTIONS, không trùng', () => {
+  it('56 action row của allowlist bằng đúng BASE_TYPED_ROW_ACTIONS, không trùng', () => {
     // dot-2456 (review 53): +2 GzybBaseInfo_GetVer/MaxLsh typed row.
     // dot-2469 (review 57): +1 SysMedicine_GetItemDetailsByCode.
+    // dot-2482: +1 Staff_OutpatientExport (write row typed file).
     const rows = rowActions();
-    expect(rows).toHaveLength(55);
-    expect(new Set(rows).size).toBe(55);
+    expect(rows).toHaveLength(56);
+    expect(new Set(rows).size).toBe(56);
     expect([...BASE_TYPED_ROW_ACTIONS].sort()).toEqual([...rows].sort());
     expect(new Set(BASE_TYPED_ROW_ACTIONS).size).toBe(BASE_TYPED_ROW_ACTIONS.length);
   });

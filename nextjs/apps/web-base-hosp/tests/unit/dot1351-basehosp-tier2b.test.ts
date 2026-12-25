@@ -116,12 +116,12 @@ const TIER2B: Array<[string, Array<[string, string]>]> = [
       ['isSynch', 'Trạng thái đồng bộ BHYT'],
     ],
   ],
-  ['phuc-hoi/hang-muc-phi', [['sfflName', 'Tên phân loại phí']]],
+  ['phuc-hoi/hang-muc-phi', [['sfflName', 'Phân loại']]],
   [
     'phuc-hoi/doi-chieu-hang-muc',
     [
-      ['xtsfxm_duration', 'Thời lượng'],
-      ['dj', 'Đơn giá'],
+      ['xtsfxm_duration', 'HIS Thời lượng hạng mục'],
+      ['dj', 'HIS Đơn giá hạng mục'],
     ],
   ],
   [
@@ -138,7 +138,7 @@ const TIER2B: Array<[string, Array<[string, string]>]> = [
       ['ksmc', 'Khoa'],
     ],
   ],
-  ['thanh-toan/quan-he-phan-loai-phi', [['dlmc', 'Tên phân loại']]],
+  ['thanh-toan/quan-he-phan-loai-phi', [['dlmc', 'Tên nhóm lớn']]],
   [
     'to-chuc/khoa-phong',
     [
@@ -151,7 +151,7 @@ const TIER2B: Array<[string, Array<[string, string]>]> = [
     [
       ['gh', 'Mã nhân viên'],
       ['Name', 'Họ tên'],
-      ['DepartmentName', 'Khoa'],
+      ['DepartmentName', 'Tên khoa'],
       ['Locked', 'Cho phép đăng nhập'], // dot-1587: nhan cot goc User/Index
     ],
   ],

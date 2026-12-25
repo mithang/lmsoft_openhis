@@ -170,12 +170,12 @@ describe('dot-1924 giu khoa cu', () => {
     const all = srcFiles.map((p) => readFileSync(p, 'utf8')).join('\n');
     expect(all).not.toContain('Mã vần');
     expect([...all.matchAll(/keywordPlaceholder:/g)]).toHaveLength(49);
-    expect([...all.matchAll(/hideKeyword: true/g)]).toHaveLength(6);
+    // dot-2559 heavy gate: hideKeyword con 3 trang (don-thuoc-dien-tu/du-an/ung-dung).
+    expect([...all.matchAll(/hideKeyword: true/g)]).toHaveLength(3);
     for (const excluded of [
       'src/app/he-thong/bao-cao/page.tsx',
       'src/app/he-thong/tu-van/page.tsx',
       'src/app/thanh-toan/co-so-bao-hiem-y-te/page.tsx',
-      'src/app/thanh-toan/quan-he-uy-quyen-thuoc/page.tsx',
       'src/app/to-chuc/nguoi-dung/page.tsx',
       'src/app/to-chuc/nhan-vien/page.tsx',
       'src/app/to-chuc/to-hop/page.tsx',

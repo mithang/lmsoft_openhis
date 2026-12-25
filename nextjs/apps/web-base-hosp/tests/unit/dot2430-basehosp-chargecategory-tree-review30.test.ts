@@ -135,10 +135,17 @@ describe('dot-2430 ChargeCategory tree options typed fail-closed', () => {
     }
   });
 
-  it('action rows ngoài registry giữ nguyên hành vi cũ', async () => {
+  it('Department tree cung typed Node: dong du qua, {id} tran bi chan', async () => {
+    // dot-2559: Department_GetTreeSelectJson da vao registry typed
+    // (dot-2452) nen {id} thieu field khong con qua nhu record long.
+    const dept = { ...NODE_ROW, id: 'KS01', value: 'KS01', text: 'Khoa' };
+    nextData = [dept];
+    await expect(
+      callBase('Department_GetTreeSelectJson', {}, CTX, 'rows'),
+    ).resolves.toEqual([dept]);
     nextData = [{ id: 'KS01' }];
     await expect(
       callBase('Department_GetTreeSelectJson', {}, CTX, 'rows'),
-    ).resolves.toEqual([{ id: 'KS01' }]);
+    ).rejects.toMatchObject({ code: 'BAD_SCHEMA' });
   });
 });

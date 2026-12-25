@@ -81,14 +81,17 @@ describe('dot-1321 BaseHosp shape A', () => {
     expect(src).toContain("{ name: 'zt', label: 'Hiệu lực' }");
   });
 
-  it('doi-chieu-hang-muc: bỏ field zt (VO/SQL không select zt)', () => {
+  it('doi-chieu-hang-muc: cột Index + form Form tách bản, zt checkbox chung (dot-2513)', () => {
     const src = page('phuc-hoi/doi-chieu-hang-muc');
-    // +xtsfxm_duration/dj hideInForm dot-1351 (cột VO hiện bảng, vắng form).
+    // dot-2513: bản cột-only hideInForm thứ tự Index + bản form-only
+    // hideInTable thứ tự Form (tên trước mã) + zt dùng chung cuối.
     expect(fieldsOf(src)).toEqual([
-      'kfsfxmName', 'xtsfxmName', 'kfsfxmCode', 'xtsfxmCode', 'xtsfxm_duration', 'dj',
+      'kfsfxmCode', 'kfsfxmName', 'xtsfxmCode', 'xtsfxmName', 'dj',
+      'xtsfxm_duration', 'kfsfxmName', 'xtsfxmName', 'kfsfxmCode',
+      'xtsfxmCode', 'zt',
     ]);
-    expect(src).toContain("{ name: 'xtsfxm_duration', label: 'Thời lượng', type: 'number', hideInForm: true }");
-    expect(src).toContain("{ name: 'dj', label: 'Đơn giá', type: 'number', step: 'any', hideInForm: true }");
-    expect(src).not.toContain("{ name: 'zt'");
+    expect(src).toContain("{ name: 'xtsfxm_duration', label: 'HIS Thời lượng hạng mục', type: 'number', hideInForm: true }");
+    expect(src).toContain("{ name: 'dj', label: 'HIS Đơn giá hạng mục', type: 'number', step: 'any', hideInForm: true }");
+    expect(src).toContain("{ name: 'zt', label: 'Hiệu lực' }");
   });
 });

@@ -264,6 +264,7 @@ describe('sysDictionaryPageState — lệch spec fail-closed (null), không lọ
     expect(sysDictionaryPageState({ ...base, found: false }, 1, 15, 'XT_YP_TSSX')).toBeNull();
     expect(sysDictionaryPageState({ ...base, type: 'LoaiKhac' }, 1, 15, 'XT_YP_TSSX')).toBeNull();
     const { found: _found, ...noFound } = base;
+    void _found; // dot-2559: omit found co chu dich
     expect(sysDictionaryPageState(noFound, 1, 15, 'XT_YP_TSSX')).toBeNull();
   });
 

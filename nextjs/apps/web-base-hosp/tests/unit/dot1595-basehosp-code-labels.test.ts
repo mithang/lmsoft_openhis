@@ -148,7 +148,7 @@ describe('dot-1595 code labels cwdj/typelevel/CategoryCode/Ex1/Type BaseHosp', (
 
   it('trang bang: field dict/select dung goc, khong hideInTable', () => {
     expect(page('thanh-toan/giuong-benh')).toContain(
-      "{ name: 'cwdj', label: 'Cấp giường bệnh', type: 'select', required: true, dictCode: 'BedGrade' }",
+      "{ name: 'cwdj', label: 'Cấp giường bệnh', type: 'select', required: true, hideInTable: true, dictCode: 'BedGrade' }",
     );
     const category =
       "{ name: 'CategoryCode', label: 'Phân loại cơ sở', type: 'select', required: true, dictCode: 'OrganizeType' }";
