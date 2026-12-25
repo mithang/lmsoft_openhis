@@ -692,3 +692,28 @@ cần web-checker xác nhận live sau merge + rebuild (write-free,
 desktop + mobile); đối chiếu live số dòng từng danh mục với
 count DB cùng phạm vi vẫn chưa đo; worker không
 login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2735 (review134, X-36 nhãn đếm ProductUnit/Agri/WardHead)
+
+Audit tại base V2.2 `0b8652313` (Planning → Review → Development →
+Testing → Review; nghiên cứu DataTables/jqGrid + mẫu
+pagedCountStateLabel dot-2687/2709/2722/2730; senior tự approve,
+ghi tại đây và trong lock test): họ panel select tra cứu chưa có
+pagedCountStateLabel gồm ProductUnitSelectClient,
+AgriSelectClient, WardHeadSelectClient — idle chưa tải im lặng
+(dễ đọc như rỗng), loading chỉ dòng role=status, lỗi chỉ
+role=alert, rỗng thật chỉ câu "chưa có…" không "Tổng 0", nhãn
+filtered khớp chỉ trong branch rows.length>0. Nay một dòng đếm
+bền vững phía trên branch loading/rỗng/bảng,
+`pagedCountStateLabel({showPage:false})` cho loading/lỗi chưa
+xác định, thành công "Tổng N …" (rỗng thật Tổng 0 cạnh câu rỗng
+nguyên văn), idle ghi rõ chưa tải — chưa xác định, nhãn filtered
+khớp nguyên văn giữ trong branch bảng. Khóa bởi
+`tests/unit/dot2735-basehosp-review134-x36-labels.test.ts`
+(FAIL-on-base 4/5 trước sửa; ca helper đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn mới
+cần web-checker xác nhận live sau merge + rebuild (write-free,
+desktop + mobile); đối chiếu live số dòng từng danh mục với
+count DB cùng phạm vi vẫn chưa đo; worker không
+login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.

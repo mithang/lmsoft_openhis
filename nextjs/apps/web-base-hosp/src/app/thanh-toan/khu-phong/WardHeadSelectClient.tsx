@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2735 X-36
 import {
   fetchWardHeads,
   filterWardHeads,
@@ -116,6 +117,26 @@ export function WardHeadSelectClient() {
           aria-label="Tìm nhân viên phụ trách khu bệnh"
         />
       </div>
+      {/* dot-2735 (review134 X-36): nhãn đếm 3 trạng thái bền vững
+          phía trên branch loading/rỗng/bảng — idle chưa tải ghi rõ
+          chưa xác định, loading/lỗi chưa xác định
+          (pagedCountStateLabel showPage:false), loaded "Tổng N
+          nhân viên phụ trách khu bệnh hiệu lực" (rỗng thật Tổng 0). Không aria-live: loading
+          role=status + lỗi role=alert + nhãn khớp hiện hữu đã
+          announce, tránh đọc trùng. */}
+      <p data-testid="ward-head-count" className="text-sm text-slate-600">
+        {rows === null && !busy && !error
+          ? 'Chưa tải danh sách — chưa xác định tổng số nhân viên phụ trách khu bệnh hiệu lực'
+          : pagedCountStateLabel({
+              loading: busy,
+              error,
+              total: rows !== null && loadedXz !== null ? rows.length : null,
+              unit: 'nhân viên phụ trách khu bệnh hiệu lực',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+      </p>
       {busy ? (
         <p role="status" className="text-sm text-slate-600">
           Đang tải danh sách nhân viên phụ trách khu bệnh…
