@@ -159,6 +159,7 @@ import {
   validateSysMedicineRead,
   validateSysMedicineSubmit,
 } from './common-library-submit';
+import { validateReportManagementWrite } from './report-management-submit';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -1922,6 +1923,31 @@ async function dispatch(
     // required + Bz/px/zt/khóa phía server.
     if (action === 'MedicineSupplier_SubmitForm') {
       const invalid = validateMedicineSupplierSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2566 (review89 slice3 X-22/X-23): 5 action ghi
+    // ReportManagement chưa validator, đi generic — API Ent VO
+    // không Require, service int.Parse/Insert thẳng nên gọi
+    // thẳng /api/base tạo báo cáo thiếu required/mồ côi, Type
+    // lạ tạo trùng, ReportStatus bất kỳ ghi thẳng, entity kèm
+    // audit/identity client khai lọt tới Ent. Ép required form
+    // gốc + allowlist trường VO fail-closed (lib
+    // report-management-submit; nối dispatch là thật cần, không
+    // nối thì validator không caller).
+    if (
+      action === 'ReportManagement_SubmitForm' ||
+      action === 'ReportManagement_SubmitFormMain' ||
+      action === 'ReportManagement_ReportStopOrON' ||
+      action === 'ReportManagement_ReportDel' ||
+      action === 'ReportManagement_ReportDelMain'
+    ) {
+      const invalid = validateReportManagementWrite(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
