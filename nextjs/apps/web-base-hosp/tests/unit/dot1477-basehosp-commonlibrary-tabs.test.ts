@@ -61,7 +61,9 @@ const EXPECTED = {
     listAction: 'CommonLibrary_GetGridJson',
     idField: 'ypId',
     fixedParams: { dlCode: '18' },
-    fields: ['ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jzlx', 'jybz', 'jx', 'yptssx', 'tsypbz', 'spm', 'pzwh', 'mrjl', 'mrpc', 'mryf', 'gjybdm', 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', 'djdw', 'ypbzdm', 'mzzybz', 'cxjje', 'ypzsm', 'isKss', 'kssType1', 'kssType2', 'qxjb', 'jlfwks', 'jlfwjs', 'pcfwks', 'pcfwjs', 'DDDnum', 'DDDdw', 'kssjldw', 'xj', 'kp', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px'], // dot-1601 +jzlx/jybz, dot-1627 dict (zbbz comment-out gốc), dot-1647 field thuốc/vật tư, dot-1656 audit/px, dot-1684 +mrpc/mryf (khong ypflCode: form Stuff goc khong input phan loai)
+    // dot-2581 review94 A370: 22 cot-only gridList3 goc dung chung
+    // tab yp o dau + form cu an cot (bo 5 cot-only duoi cu trung cot).
+    fields: ['ypCode', 'ypmc', 'ybdm', 'gjybmc', 'gjybdm', 'ypgg', 'ypzsm', 'zfxz', 'lsj', 'bzdw', 'mzcls', 'mzcldw', 'zycls', 'zycldw', 'djdw', 'zfbl', 'sfdlMc', 'ycmc', 'ypbzdm', 'mzzybz', 'cxjje', 'zt', 'ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'lsj', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz', 'zycldw', 'mzcldw', 'jzlx', 'jybz', 'jx', 'yptssx', 'tsypbz', 'spm', 'pzwh', 'mrjl', 'mrpc', 'mryf', 'gjybdm', 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', 'isKss', 'kssType1', 'kssType2', 'qxjb', 'jlfwks', 'jlfwjs', 'pcfwks', 'pcfwjs', 'DDDnum', 'DDDdw', 'kssjldw', 'xj', 'kp', 'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px'],
   },
   sfxm: {
     listAction: 'SysChargeItem_GetGridJson',

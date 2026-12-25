@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { BaseCrudClient, type BaseCrudConfig, type BaseField } from './BaseCrudClient';
+import { commonLibraryMedicineGridColumns } from '@/lib/common-library-grid-columns';
 
 /**
  * dot-1477: 5 tab thư viện dùng chung đúng gốc HOSP.Web
@@ -172,16 +173,20 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
     submitAction: 'SysMedicine_SubmitForm',
     medicineAntibiotic: true, // dot-1759 tab khang sinh SysCommonStuffAdd goc
     idField: 'ypId',
+    // dot-2581 review94 A370: cot gridList3 goc (cot-only dung
+    // chung tab yp, lib/common-library-grid-columns) + form cu
+    // an cot; audit/px cuoi fields nhu goc.
     fields: [
-      { name: 'ypmc', label: 'Tên vật tư', required: true },
-      { name: 'ypCode', label: 'Mã vật tư', required: true },
-      { name: 'py', label: 'Mã đầu chữ', required: true },
-      { name: 'ypgg', label: 'Quy cách', required: true },
-      { name: 'ycmc', label: 'Nhà sản xuất' },
-      { name: 'sfdlMc', label: 'Nhóm lớn' },
-      { name: 'ypflMc', label: 'Phân loại' },
-      { name: 'lsj', label: 'Giá bán', type: 'number', step: 'any', required: true },
-      { name: 'zt', label: 'Trạng thái' },
+      ...commonLibraryMedicineGridColumns,
+      { name: 'ypmc', label: 'Tên vật tư', required: true, hideInTable: true },
+      { name: 'ypCode', label: 'Mã vật tư', required: true, hideInTable: true },
+      { name: 'py', label: 'Mã đầu chữ', required: true, hideInTable: true },
+      { name: 'ypgg', label: 'Quy cách', required: true, hideInTable: true },
+      { name: 'ycmc', label: 'Nhà sản xuất', hideInTable: true },
+      { name: 'sfdlMc', label: 'Nhóm lớn', hideInTable: true },
+      { name: 'ypflMc', label: 'Phân loại', hideInTable: true },
+      { name: 'lsj', label: 'Giá bán', type: 'number', step: 'any', required: true, hideInTable: true },
+      { name: 'zt', label: 'Trạng thái', hideInTable: true },
       { name: 'dlCode', label: 'Nhóm lớn', type: 'select', required: true, hideInTable: true, defaultValue: '18', options: [{ value: '18', label: 'Phí vật tư' }] },
       { name: 'bzdw', label: 'Đơn vị đóng gói', required: true, hideInTable: true, suggestionsAction: 'SysMedicineUnit_GetListSelectJson', optionsValueField: 'ypdwmc', optionsLabelField: 'ypdwmc' },
       { name: 'jldw', label: 'Đơn vị liều', required: true, hideInTable: true, suggestionsAction: 'SysMedicineUnit_GetListSelectJson', optionsValueField: 'ypdwmc', optionsLabelField: 'ypdwmc' },
@@ -198,24 +203,19 @@ export const commonLibraryTabConfigs: Record<'sfdl' | 'hc' | 'sfxm' | 'yzpc', Ba
       { name: 'spm', label: 'Tên thương mại', hideInTable: true },
       { name: 'pzwh', label: 'Số đăng ký', hideInTable: true },
       { name: 'mrjl', label: 'Liều dùng mặc định', type: 'number', step: 'any', hideInTable: true }, { name: 'mrpc', label: 'Tần suất mặc định', type: 'select', hideInTable: true, optionsAction: 'CommonLibrary_GetPcSelectJson' }, { name: 'mryf', label: 'Cách dùng mặc định', type: 'select', hideInTable: true, optionsAction: 'SysMedicine_GetUsageFloat', optionsValueField: 'yfCode', optionsLabelField: 'yfmc' },
-      { name: 'gjybdm', label: 'Mã BHYT quốc gia' },
-      { name: 'gjybmc', label: 'Tên BHYT quốc gia' },
-      { name: 'ybdm', label: 'Mã BHYT' },
+      { name: 'gjybdm', label: 'Mã BHYT quốc gia', hideInTable: true },
+      { name: 'gjybmc', label: 'Tên BHYT quốc gia', hideInTable: true },
+      { name: 'ybdm', label: 'Mã BHYT', hideInTable: true },
       { name: 'ybgg', label: 'Quy cách BHYT', hideInTable: true },
-      { name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any' },
+      { name: 'zfbl', label: 'Tỷ lệ tự trả', type: 'number', step: 'any', hideInTable: true },
       { name: 'bz', label: 'Ghi chú', type: 'textarea', hideInTable: true },
       { name: 'pfj', label: 'Giá bán buôn', type: 'number', step: 'any', hideInTable: true },
       { name: 'zxdw', label: 'Đơn vị nhỏ nhất', hideInTable: true, suggestionsAction: 'SysMedicineUnit_GetListSelectJson', optionsValueField: 'ypdwmc', optionsLabelField: 'ypdwmc' },
-      { name: 'zycls', label: 'Số lượng lẻ nội trú', type: 'number', step: '1', required: true },
-      { name: 'mzcls', label: 'Số lượng lẻ ngoại trú', type: 'number', step: '1', required: true },
+      { name: 'zycls', label: 'Số lượng lẻ nội trú', type: 'number', step: '1', required: true, hideInTable: true },
+      { name: 'mzcls', label: 'Số lượng lẻ ngoại trú', type: 'number', step: '1', required: true, hideInTable: true },
       { name: 'bzs', label: 'Hệ số chuyển đổi kho thuốc', type: 'number', step: '1', hideInTable: true, required: true },
       { name: 'dcxl', label: 'Giới hạn một lần', type: 'number', step: 'any', hideInTable: true },
       { name: 'mbxl', label: 'Giới hạn bệnh mạn tính', type: 'number', step: 'any', hideInTable: true },
-      { name: 'djdw', label: 'Đơn vị định giá', hideInForm: true },
-      { name: 'ypbzdm', label: 'Mã đóng gói thuốc', hideInForm: true },
-      { name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', hideInForm: true, options: [{ value: '0', label: 'Chung' }, { value: '1', label: 'Ngoại trú' }, { value: '2', label: 'Nội trú' }] },
-      { name: 'cxjje', label: 'Giá trần BHYT', type: 'number', step: 'any', hideInForm: true },
-      { name: 'ypzsm', label: 'Số chuẩn thuốc quốc gia', hideInForm: true },
       { name: 'isKss', label: 'Kháng sinh', type: 'select', hideInTable: true, defaultValue: '0', options: [{ value: '1', label: 'Có' }, { value: '0', label: 'Không' }] },
       { name: 'kssType1', label: 'Phân loại kháng sinh cấp 1', type: 'select', required: true, hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true, optionsAction: 'AntibioticType_GetSelectJson', optionsParams: { parentId: '' } },
       { name: 'kssType2', label: 'Phân loại kháng sinh cấp 2', type: 'select', hideInTable: true, showWhen: { field: 'isKss', equals: '1' }, submitExclude: true, optionsAction: 'AntibioticType_GetSelectJson', optionsDependsOn: 'kssType1', optionsDependsOnParam: 'parentId', optionsDependsOnSplit: '|' },

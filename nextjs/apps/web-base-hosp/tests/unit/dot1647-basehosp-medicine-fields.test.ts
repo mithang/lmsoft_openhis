@@ -139,8 +139,20 @@ describe('dot-1647 SysMedicine fields BaseHosp', () => {
 
   it('FE tab yp inline + hc: COMMON + ypzsm, khong kcyjz/xnhybdm/ybdj', () => {
     const src = page('he-thong/thu-vien-chung');
-    for (const f of COMMON) expect(src).toContain(f);
-    expect(src).toContain("{ name: 'ypzsm', label: 'Số chuẩn thuốc quốc gia', hideInForm: true }");
+    // dot-2581 A370: cot gridList1 cot-only dung chung lib, field
+    // form gjybdm/gjybmc/ybdm/zfbl/zycls/mzcls an cot; COMMON con
+    // lai giu nguyen, 4 cot-only cu + ypzsm nam trong lib.
+    const moved = ['gjybdm', 'gjybmc', 'ybdm', 'zfbl', 'zycls', 'mzcls', 'djdw', 'ypbzdm', 'mzzybz', 'cxjje'];
+    for (const f of COMMON.filter((x) => !moved.some((n) => x.includes(`name: '${n}'`)))) {
+      expect(src).toContain(f);
+    }
+    for (const n of ['gjybdm', 'gjybmc', 'ybdm', 'zfbl', 'zycls', 'mzcls']) {
+      expect(src).toMatch(new RegExp(`\\{ name: '${n}', label: '[^']+'[^}]*hideInTable: true`));
+    }
+    expect(src).toContain('...commonLibraryMedicineGridColumns');
+    const lib = read(join(appRoot, 'src/lib/common-library-grid-columns.ts'));
+    expect(lib).toContain("{ name: 'ypzsm', label: 'Số chuẩn thuốc quốc gia', hideInForm: true }");
+    expect(lib).toContain("{ name: 'djdw', label: 'Đơn vị định giá', hideInForm: true }");
     for (const name of ['kcyjz', 'xnhybdm', 'ybdj']) {
       expect(src).not.toContain(`name: '${name}'`);
     }
@@ -150,8 +162,10 @@ describe('dot-1647 SysMedicine fields BaseHosp', () => {
       expect(byName.get(name)?.hideInTable).toBe(true);
       expect(byName.get(name)?.hideInForm).toBeUndefined();
     }
+    // dot-2581: byName last-wins = field form an cot; cot hien la
+    // cot-only cung ten o dau fields (khoa o test dot2581).
     for (const name of ['gjybdm', 'gjybmc', 'ybdm', 'zfbl', 'zycls', 'mzcls']) {
-      expect(byName.get(name)?.hideInTable).toBeUndefined();
+      expect(byName.get(name)?.hideInTable).toBe(true);
       expect(byName.get(name)?.hideInForm).toBeUndefined();
     }
     for (const name of ['djdw', 'ypbzdm', 'mzzybz', 'cxjje', 'ypzsm']) {
@@ -162,8 +176,9 @@ describe('dot-1647 SysMedicine fields BaseHosp', () => {
     expect(byName.get('mzzybz')?.options?.map((o) => o.value)).toEqual(['0', '1', '2']);
     expect(byName.get('bz')?.type).toBe('textarea');
     for (const name of ['kcyjz', 'xnhybdm', 'ybdj']) expect(byName.has(name)).toBe(false);
-    // ycmc cot cu tab giu nguyen, dung 1 lan
-    expect(hc.filter((f) => f.name === 'ycmc')).toHaveLength(1);
+    // dot-2581: ycmc 2 lan co chu dich (cot-only Ten nha san xuat
+    // gridList3 + form Nha san xuat an cot).
+    expect(hc.filter((f) => f.name === 'ycmc')).toHaveLength(2);
   });
 
   it('backend san: VO + list/form select + Update ghi, ybdj vang VO', () => {

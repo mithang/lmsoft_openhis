@@ -32,7 +32,7 @@ describe('dot-1321 BaseHosp shape A', () => {
       'ypmc', 'ypCode', 'py', 'ypgg', 'ycmc', 'sfdlMc', 'ypflMc', 'ypflCode', 'lsj', // dot-1705 fix-forward dot-1684: ypflCode sau ypflMc
       'jzlx', 'jybz', 'zt', 'dlCode', 'bzdw', 'jldw', 'jl', 'ybbz', 'zfxz',
       'zycldw', 'mzcldw', 'jx', 'zbbz', 'yptssx', 'tsypbz', // dot-1601 jzlx/jybz, dot-1627 dict
-      'spm', 'pzwh', 'mrjl', 'mrpc', 'mryf', 'gjybdm', 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', 'djdw', 'ypbzdm', 'mzzybz', 'cxjje', 'ypzsm',
+      'spm', 'pzwh', 'mrjl', 'mrpc', 'mryf', 'gjybdm', 'gjybmc', 'ybdm', 'ybgg', 'zfbl', 'bz', 'pfj', 'zxdw', 'zycls', 'mzcls', 'bzs', 'dcxl', 'mbxl', // dot-2581 A370: 5 cot-only duoi cu chuyen vao commonLibraryMedicineGridColumns (spread, khong name: inline)
       'isKss', 'kssType1', 'kssType2', 'qxjb', 'jlfwks', 'jlfwjs', 'pcfwks', 'pcfwjs', 'DDDnum', 'DDDdw', 'kssjldw', 'xj', 'kp', // dot-1759 tab khang sinh yp, exact 52->65 co chu dich
       'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px', // dot-1647 field thuốc, dot-1656 audit/px
     ]);
