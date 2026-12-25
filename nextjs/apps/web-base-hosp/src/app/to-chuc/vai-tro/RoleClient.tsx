@@ -560,7 +560,7 @@ export function RoleClient() {
           ) : rows.length === 0 ? (
             <p className="mt-4 text-sm text-slate-600">Chưa có vai trò nào.</p>
           ) : (
-            <div className="mt-4 overflow-x-auto rounded-md border border-slate-200">
+            <div className="mt-4 overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label="Bảng Danh sách vai trò (cuộn ngang)">
               <table className="min-w-full text-left text-sm">
                 <caption className="sr-only">Danh sách vai trò</caption>
                 <thead className="bg-slate-50 text-slate-700">

@@ -314,7 +314,7 @@ export function OrganizeLookup() {
         </div>
       ) : null}
 
-      <div className="mt-3 overflow-x-auto">
+      <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Tra cứu cơ sở (cuộn ngang)">
         <table className="min-w-full border-collapse text-sm">
           <caption className="sr-only">Tra cứu cơ sở</caption>
           <thead>

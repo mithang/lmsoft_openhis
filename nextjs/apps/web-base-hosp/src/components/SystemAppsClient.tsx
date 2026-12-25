@@ -72,7 +72,7 @@ export function SystemAppsClient() {
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>
 
-      <div data-testid="apps-table" className="overflow-x-auto">
+      <div data-testid="apps-table" className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Danh sách ứng dụng hệ thống đã đăng ký (cuộn ngang)">
         <AppTable
           caption="Danh sách ứng dụng hệ thống đã đăng ký"
           columns={[

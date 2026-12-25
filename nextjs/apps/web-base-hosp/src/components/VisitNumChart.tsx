@@ -56,7 +56,7 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
         Tổng 12 tháng năm hiện tại: ngoại trú <strong>{formatNumber(data.outpatientTotal)} người</strong>, nội trú{' '}
         <strong>{formatNumber(data.inpatientTotal)} người</strong> (phạm vi theo tài khoản đăng nhập).
       </p>
-      <div className="mt-2 overflow-x-auto">
+      <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Biểu đồ đường số lượng người khám 12 tháng (cuộn ngang)">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="min-w-[560px] w-full"
@@ -87,7 +87,7 @@ export function VisitNumChart({ data: rawData, error }: { data: VisitNumData | n
           Nội trú
         </span>
       </p>
-      <div className="mt-3 overflow-x-auto">
+      <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Số lượng người khám theo tháng (ngoại trú / nội trú) (cuộn ngang)">
         <AppTable
           caption="Số lượng người khám theo tháng (ngoại trú / nội trú)"
           columns={[

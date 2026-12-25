@@ -225,7 +225,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             ? 'Tất cả 5 nguồn dữ liệu đã kết nối được.'
             : `${blockedCount}/5 nguồn dữ liệu chưa kết nối được — xem lỗi chi tiết từng nguồn bên dưới.`}
         </p>
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Kết quả kiểm tra kết nối hệ thống (cuộn ngang)">
           <AppTable
             caption="Kết quả kiểm tra kết nối hệ thống"
             columns={[
@@ -275,7 +275,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                 Tìm kiếm
               </button>
             </form>
-            <div className="mt-3 overflow-x-auto">
+            <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Danh sách cách dùng thuốc (cuộn ngang)">
               <AppTable
                 caption="Danh sách cách dùng thuốc"
                 columns={[

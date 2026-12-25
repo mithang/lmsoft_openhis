@@ -349,7 +349,7 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
         </p>
       )}
       {buttons.kind === 'loaded' && (
-        <div className="overflow-x-auto rounded-md border border-slate-200">
+        <div className="overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label="Bảng Nút chức năng (cuộn ngang)">
           <table className="min-w-full text-left text-sm">
             <caption className="sr-only">Nút chức năng</caption>
             <thead className="bg-slate-50 text-slate-700">
@@ -519,7 +519,7 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
                         }
                       />
                       {o.name}
-                      {o.code ? <span className="text-slate-400">({o.code})</span> : null}
+                      {o.code ? <span className="text-slate-600">({o.code})</span> : null}
                     </label>
                   ))}
                 </div>
