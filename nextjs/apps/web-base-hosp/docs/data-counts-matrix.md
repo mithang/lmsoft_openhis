@@ -434,3 +434,35 @@ chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
 count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
 mới cần web-checker xác nhận live sau merge + rebuild (write-free);
 worker không login/DB ghi và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2654 (review119, X-36 nhãn đếm/trang còn lại)
+
+Audit tại base V2.2 `fe914b8a5` (Planning → Review → Development →
+Testing → Review; nghiên cứu DataTables/jqGrid server-side + mẫu
+clampedPagedPage dot-2648/2651; senior tự approve, ghi tại đây và
+trong lock test):
+
+- **4 lưới tra cứu ChargeItem/Material/Supplier/MedicineSearch:**
+  họ paged server-side duy nhất chưa kẹp trang vượt cuối.
+  pageState (dot-2217/2219) fail-closed payload lệch invariant
+  nhưng chấp nhận hợp lệ rows=[] + total>0 + page>totalPages
+  (dữ liệu thu hẹp giữa hai lần chuyển trang): nhãn Tổng/trang
+  ẩn cùng bảng, thông điệp "Không tìm thấy … khớp điều kiện lọc"
+  hiện như lọc rỗng thật và pager bị ẩn nên kẹt không về được
+  trang trước. Nay `load()` kẹp về trang cuối thật bằng
+  `clampedPagedPage` + tải lại trong vòng lặp (trang giảm nghiêm
+  ngặt); rỗng thật total=0 giữ totalPages=1/trang 1 không kẹp.
+- **Họ đã đúng, không sửa:** nhãn Tổng/trang 4 lưới chỉ hiện khi
+  !loading && !error && rows>0 (không stale lúc tải/lỗi, lỗi xóa
+  rows), MedicineSearch lọc client mã dạng bào chế đã safePage,
+  CatalogClient safePage + pager chỉ khi >1 trang, Staff/WardBed/
+  Report/Consult/Antibiotic/ProjectMx/NoticeCenter nhãn đếm sau
+  guard loading/error hoặc xóa dữ liệu cũ khi đổi lọc.
+- Khóa bởi `tests/unit/dot2654-basehosp-review119-x36-labels.test.ts`
+  (FAIL-on-base 1/3 trước sửa; 2 test audit họ đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — chưa đối
+chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
+count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
+mới cần web-checker xác nhận live sau merge + rebuild (write-free);
+worker không login/DB ghi và không tự promote, nhóm 3/4 chờ user ký.

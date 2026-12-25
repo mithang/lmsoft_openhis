@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { AppButton } from '@his-next/ui-web';
 import { filterMedicines, jxCounts, type JxCount } from '@/lib/medicine-jx-filter';
 import { identityText } from '@/lib/identity-text';
+import { clampedPagedPage } from '@/lib/pagination'; // dot-2654 X-36
 
 /** 1 thuốc — đúng field WebAPI.Manage `GetMedicinePage` trả (SysMedicineVVO). */
 export interface MedicineRow {
@@ -135,38 +136,50 @@ export function MedicineSearch() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(
-        `/api/danh-muc/thuoc?keyword=${encodeURIComponent(kw)}&page=${p}&pageSize=20`,
-      );
-      const json = (await res.json()) as {
-        ok: boolean;
-        error?: string;
-        data?: MedicineRow[];
-        total?: number;
-        page?: number;
-        totalPages?: number;
-      };
-      if (seq !== seqRef.current) return;
-      if (!res.ok || json.ok !== true || !Array.isArray(json.data)) {
-        // dot-2106: error object/mảng qua ?? thành '[object Object]'.
-        setError(
-          typeof json.error === 'string' && json.error.trim()
-            ? json.error.trim()
-            : `Không tải được danh sách thuốc (HTTP ${res.status})`,
+      let wanted = p;
+      for (;;) {
+        const res = await fetch(
+          `/api/danh-muc/thuoc?keyword=${encodeURIComponent(kw)}&page=${wanted}&pageSize=20`,
         );
-        setRows(null);
-      } else {
-        const pageState = medicinePageState(json.data, json.total, json.page, json.totalPages, p);
-        if (pageState === null) {
-          // dot-2219: payload lệch invariant BFF/.NET -> lỗi tường minh.
-          setError('Dữ liệu thuốc không đúng định dạng, vui lòng thử lại');
+        const json = (await res.json()) as {
+          ok: boolean;
+          error?: string;
+          data?: MedicineRow[];
+          total?: number;
+          page?: number;
+          totalPages?: number;
+        };
+        if (seq !== seqRef.current) return;
+        if (!res.ok || json.ok !== true || !Array.isArray(json.data)) {
+          // dot-2106: error object/mảng qua ?? thành '[object Object]'.
+          setError(
+            typeof json.error === 'string' && json.error.trim()
+              ? json.error.trim()
+              : `Không tải được danh sách thuốc (HTTP ${res.status})`,
+          );
           setRows(null);
         } else {
-          setRows(pageState.rows);
-          setTotal(pageState.total);
-          setPage(pageState.page);
-          setTotalPages(pageState.totalPages);
+          const pageState = medicinePageState(json.data, json.total, json.page, json.totalPages, wanted);
+          if (pageState === null) {
+            // dot-2219: payload lệch invariant BFF/.NET -> lỗi tường minh.
+            setError('Dữ liệu thuốc không đúng định dạng, vui lòng thử lại');
+            setRows(null);
+          } else {
+            // dot-2654 X-36: trang vượt cuối khi dữ liệu thu hẹp
+            // -> kẹp về trang cuối thật + tải lại, không hiện rỗng
+            // giả "không tìm thấy" + mất pager (mẫu dot-2648).
+            const clamped = clampedPagedPage(wanted, pageState.totalPages);
+            if (clamped < wanted) {
+              wanted = clamped;
+              continue;
+            }
+            setRows(pageState.rows);
+            setTotal(pageState.total);
+            setPage(pageState.page);
+            setTotalPages(pageState.totalPages);
+          }
         }
+        break;
       }
       setSearched(true);
     } catch {
