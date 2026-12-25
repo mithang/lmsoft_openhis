@@ -225,6 +225,7 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
 
   it('X-22: 100 action ghi có validator dispatch 100/100, strict 83/100, SubmitForm strict 48/48 còn 17 (dot-2630 + dot-2633 slice1 review112)', () => {
   it('X-22: 100 action ghi có validator dispatch 100/100, strict 85/100, SubmitForm strict 48/48 còn 15 (dot-2630/2634)', () => {
+  it('X-22: 100 action ghi có validator dispatch 100/100, strict 82/100, SubmitForm strict 48/48 còn 18 (dot-2630 + dot-2635 slice3)', () => {
     const writes = writeActions();
     expect(writes).toHaveLength(100);
     const submitForms = writes.filter((a) => a.includes('SubmitForm'));
@@ -252,6 +253,9 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     // Export); 17 còn lại thuộc 2 slice kia, parent union.
     // dot-2634 relation-project-strict 10 action quan hệ/dự
     // án/mật khẩu cá nhân (75 -> 85, còn 15).
+    // dot-2635 review112 slice3 pharmacy-write-strict 7 action
+    // họ thuốc/ủy quyền (riêng slice3 75 -> 82, parent union
+    // 3 slice hướng 100/100).
     expect(
       walk(join(appRoot, 'src/lib'), /-audit-submit\.ts$/),
     ).toHaveLength(8);
@@ -289,6 +293,14 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     expect(submitForms.filter((a) => strict.has(a))).toHaveLength(48);
     const remaining = writes.filter((a) => !strict.has(a));
     expect(remaining).toHaveLength(15);
+      'validatePharmacyWriteStrict',
+    ]) {
+      for (const a of dispatchBlockActions(fn, writeSet)) strict.add(a);
+    }
+    expect(strict.size).toBe(82);
+    expect(submitForms.filter((a) => strict.has(a))).toHaveLength(48);
+    const remaining = writes.filter((a) => !strict.has(a));
+    expect(remaining).toHaveLength(18);
     expect(remaining.filter((a) => a.includes('SubmitForm'))).toHaveLength(0);
     expect(remaining.filter((a) => a.endsWith('_DeleteForm'))).toHaveLength(0);
     for (const a of remaining) expect(doc).toContain(a);
@@ -313,6 +325,7 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     expect(countIn(/dictCode/g)).toBe(33);
     for (const needle of ['100/100', '83/100', '48/48', '17 action']) {
     for (const needle of ['100/100', '85/100', '48/48', '15 action']) {
+    for (const needle of ['100/100', '82/100', '48/48', '18 action']) {
       expect(doc).toContain(needle);
     }
   });
