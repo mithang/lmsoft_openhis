@@ -52,7 +52,9 @@ import {
   validateRehabChargeItemSubmit,
 } from './rehab-charge-item';
 import {
+  validateRehabChargeItemComparisonDelete,
   validateRehabChargeItemComparisonList,
+  validateRehabChargeItemComparisonLookup,
   validateRehabChargeItemComparisonRead,
   validateRehabChargeItemComparisonSubmit,
 } from './rehab-charge-item-comparison';
@@ -662,13 +664,38 @@ async function dispatch(
         );
       }
     }
+    // dot-2550 (review 84 slice 2, A180/A183/A185): lookup Form
+    // gốc minlength 2 nên keyword trim >=2 ký tự phía BFF (lưới
+    // Index keyword tự do giữ nguyên); DeleteForm không nút Xóa
+    // ở Index gốc nhưng action gốc vẫn mở nên khóa fail-closed.
     if (
       action ===
-        'RehabChargeItemComparison_GetRehabChargeItemComparisonList' ||
+      'RehabChargeItemComparison_GetRehabChargeItemComparisonList'
+    ) {
+      const invalid = validateRehabChargeItemComparisonList(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    if (
       action === 'RehabChargeItemComparison_GetRehabBindSelect' ||
       action === 'RehabChargeItemComparison_GetHisBindSelect'
     ) {
-      const invalid = validateRehabChargeItemComparisonList(payload);
+      const invalid = validateRehabChargeItemComparisonLookup(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    if (action === 'RehabChargeItemComparison_DeleteForm') {
+      const invalid = validateRehabChargeItemComparisonDelete(payload);
       if (invalid) {
         return applySessionCookie(
           req,
