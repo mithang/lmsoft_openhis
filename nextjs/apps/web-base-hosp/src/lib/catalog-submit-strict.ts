@@ -57,6 +57,11 @@ interface ActionSpec {
    * entity/Entity trùng cấp cao nhất: giữ nguyên ngữ nghĩa
    * chặt hơn đó thay vì cắt/gộp lặng lẽ. */
   strictUnknown?: boolean;
+  /** Trường cha cây không được tự trỏ chính bản ghi đang sửa
+   * (dot-2647 review116: ItemsType/SysChargeClassification —
+   * đồng nhất rule FK tự-trỏ ở strict như core dot-2637/2647,
+   * ParentId chuỗi số '07' vẫn là chính khóa 7). */
+  selfParentField?: string;
 }
 
 const zt: FieldSpec = ['zt', 'flag', 'Hiệu lực'];
@@ -250,6 +255,7 @@ const SPECS: Record<string, ActionSpec> = {
     keyNames: ['keyWord', 'keyValue', 'id'],
     intKey: false,
     idField: 'Id',
+    selfParentField: 'ParentId',
     fields: [
       ['ParentId', 'text', 'Cấp trên'],
       ['Name', 'text', 'Tên'],
@@ -264,6 +270,7 @@ const SPECS: Record<string, ActionSpec> = {
     keyNames: ['keyValue', 'id'],
     intKey: true,
     idField: 'flId',
+    selfParentField: 'ParentId',
     fields: [
       ['flCode', 'text', 'Mã phân loại'],
       ['flmc', 'text', 'Tên phân loại'],
@@ -492,6 +499,18 @@ function normalizeEntity(
       if (merged === null) merged = normalized;
     }
     if (absent && merged !== null) return `Trường ${label} không hợp lệ`;
+    if (
+      merged !== null &&
+      spec.selfParentField?.toLowerCase() === name.toLowerCase() &&
+      editKey !== null &&
+      merged.comparable !== '' &&
+      (merged.comparable === editKey ||
+        (/^\+?\d+$/.test(merged.comparable) &&
+          /^\+?\d+$/.test(editKey) &&
+          Number(merged.comparable) === Number(editKey)))
+    ) {
+      return `Trường ${label} không hợp lệ`;
+    }
     if (merged !== null) {
       out[keys.length === 1 ? keys[0] : name] =
         keys.length > 1 && kind === 'flag'

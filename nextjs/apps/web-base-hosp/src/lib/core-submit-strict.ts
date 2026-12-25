@@ -96,8 +96,11 @@ interface ActionSpec {
   /** Mật khẩu lạc ngoài logOnEntity: rỗng cắt, có giá trị chặn. */
   blockSecretFields?: readonly string[];
   /** Trường cha cây không được tự trỏ chính bản ghi đang sửa
-   * (dot-2637: Module ParentId — họ tree duy nhất tier1/backend
-   * chưa chặn, tạo vòng cây menu). */
+   * (dot-2637 Module; dot-2647 review116 mở rộng mọi họ tree
+   * core: Organize/Department tier1 chỉ đọc khóa đúng
+   * hoa/thường nên KEYVALUE/ID tự-làm-cha qua BFF, còn
+   * ItemsData/AntibioticType/ChargeCategory khóa lại ở strict
+   * cho đồng nhất bất kể alias/kiểu khóa). */
   selfParentField?: string;
 }
 
@@ -110,6 +113,7 @@ const SPECS: Record<string, ActionSpec> = {
     keyNames: ['keyValue', 'id'],
     intKey: false,
     idField: 'Id',
+    selfParentField: 'ParentId',
     fields: [
       ['ParentId', 'text', 'Cơ sở cấp trên'],
       ['Name', 'text', 'Tên cơ sở'],
@@ -134,6 +138,7 @@ const SPECS: Record<string, ActionSpec> = {
     keyNames: ['keyValue', 'id'],
     intKey: false,
     idField: 'Id',
+    selfParentField: 'ParentId',
     fields: [
       ['Name', 'text', 'Tên khoa/phòng'],
       ['Code', 'text', 'Mã khoa'],
@@ -268,6 +273,7 @@ const SPECS: Record<string, ActionSpec> = {
     keyNames: ['keyValue', 'id'],
     intKey: false,
     idField: 'Id',
+    selfParentField: 'ParentId',
     fields: [
       ['Name', 'text', 'Tên'],
       ['Code', 'text', 'Mã'],
@@ -422,6 +428,7 @@ const SPECS: Record<string, ActionSpec> = {
     keyNames: ['keyValue', 'id'],
     intKey: false,
     idField: 'Id',
+    selfParentField: 'parentId',
     strictUnknown: true,
     fields: [
       ['typeName', 'text', 'Tên phân loại'],
@@ -437,6 +444,7 @@ const SPECS: Record<string, ActionSpec> = {
     keyNames: ['keyValue', 'id'],
     intKey: true,
     idField: 'dlId',
+    selfParentField: 'ParentId',
     fields: [
       ['dlmc', 'text', 'Tên'],
       ['dlCode', 'text', 'Mã'],
