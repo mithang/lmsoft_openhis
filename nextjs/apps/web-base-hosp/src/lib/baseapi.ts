@@ -17,6 +17,7 @@ import {
 } from '@his-next/shared-types';
 import { z } from 'zod';
 import { baseApiAppId, baseApiUrl } from './env';
+import { requireSessionOrganizeId } from './org-scope';
 import { getServiceToken } from './user-token';
 
 /**
@@ -316,9 +317,6 @@ export async function getUserInfoByToken(accessToken: string): Promise<boolean> 
 
 /* ---- dot-160: token dịch vụ cho 5 endpoint trang chủ ---- */
 
-/** Tổ chức demo — fallback envelope khi session thiếu TopOrganizeId (mẫu các BFF parity). */
-const SVC_DEMO_ORGANIZE_ID = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
-
 export interface SvcOperatorContext {
   userId?: string | null;
   roleIdList?: string[] | null;
@@ -328,8 +326,12 @@ export interface SvcOperatorContext {
   topOrganizeId?: string | null;
 }
 
+/** OrganizeId envelope/token dịch vụ: chỉ từ session; thiếu/trắng/null
+ * operator -> throw 403 NO_ORGANIZE fail-closed trước khi xin token/gọi
+ * upstream (dot-2540 X-08, bỏ fallback org demo cứng dot-160 — gốc MVC
+ * OrganizeId chỉ từ operator session, FrameworkAuthorizationFilter:107). */
 function svcOrganizeId(operator?: SvcOperatorContext | null): string {
-  return operator?.topOrganizeId || operator?.organizeId || SVC_DEMO_ORGANIZE_ID;
+  return requireSessionOrganizeId(operator ?? {});
 }
 
 /** Envelope BaseAPI khi gọi bằng JWT dịch vụ: AppId caller His.NextJS + OrganizeId của phiên. */

@@ -2,7 +2,8 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { ApiError } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
-import { DEMO_ORGANIZE_ID, getHisDoctor, type HisDoctor } from './manage-api';
+import { getHisDoctor, type HisDoctor } from './manage-api';
+import { isNoOrganizeError, NO_ORGANIZE_MESSAGE, requireSessionOrganizeId } from './org-scope';
 import { getSession, SESSION_COOKIE } from './session';
 
 /**
@@ -87,9 +88,11 @@ export function groupStaffByPerson(rows: StaffRow[]): StaffPerson[] {
   return [...map.values()];
 }
 
-/** OrganizeId gửi upstream: org của user trong session; thiếu → demo org. */
+/** OrganizeId gửi upstream: org của user trong session; thiếu/trắng ->
+ * throw 403 NO_ORGANIZE fail-closed (dot-2540 X-08, bỏ fallback org demo
+ * cứng — gốc MVC OrganizeId chỉ từ operator session). */
 export function resolveStaffOrganizeId(operator: OperatorModel): string {
-  return operator.topOrganizeId ?? operator.organizeId ?? DEMO_ORGANIZE_ID;
+  return requireSessionOrganizeId(operator);
 }
 
 export interface StaffListResult {
@@ -125,6 +128,9 @@ export function staffOk(result: StaffListResult): NextResponse {
 }
 
 export function staffError(e: unknown): NextResponse {
+  if (isNoOrganizeError(e)) {
+    return NextResponse.json({ ok: false, error: NO_ORGANIZE_MESSAGE, kind: 'NO_ORGANIZE' }, { status: 403 });
+  }
   if (e instanceof ApiError && (e.status === 401 || e.code === 40000 || e.code === 40001)) {
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ, vui lòng đăng nhập lại', kind: 'AUTH' }, { status: 401 });
   }

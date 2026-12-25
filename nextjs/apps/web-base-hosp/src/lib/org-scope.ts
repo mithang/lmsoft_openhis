@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
+import { ApiError } from '@his-next/api-client';
 import type { OperatorModel } from '@his-next/shared-types';
 
 /**
  * Phạm vi tổ chức của phiên — dot-2405 (D3/X-08 ma trận verify386).
  *
- * Trước đây nhiều BFF route fallback `DEMO_ORGANIZE_ID` cứng khi session
+ * Trước đây nhiều BFF route fallback org demo cứng khi session
  * thiếu OrganizeId: user thật thiếu org (SSO adopt lỗi, tài khoản chưa
  * gán cơ sở) đọc/ghi âm thầm vào cơ sở demo thay vì bị chặn — sai dữ
  * liệu đa cơ sở, nguy hiểm khi vận hành thật. Gốc MVC lấy OrganizeId từ
@@ -13,9 +14,10 @@ import type { OperatorModel } from '@his-next/shared-types';
  * phòng. Nay: thiếu org = fail-closed 403 NO_ORGANIZE (đã login nhưng
  * phiên thiếu cơ sở; khác 401 chưa login), không gọi upstream.
  *
- * Residual ngoài phạm vi dot-2405 (worker khác đang giữ file):
- * lib/staff.ts (Staff) và lib/baseapi.ts svcOrganizeId (menu/người dùng)
- * còn fallback demo — ghi trong report verify392, không tự sửa chéo.
+ * Residual dot-2405 (lib/staff.ts + lib/baseapi.ts svcOrganizeId còn
+ * fallback demo) đã đóng ở dot-2540 (review81 X-08): cả hai đi qua
+ * requireSessionOrganizeId dưới đây, hằng org demo đã gỡ khỏi
+ * lib/manage-api.ts.
  */
 
 /** Chọn OrganizeId đầu tiên không trắng; thiếu hẳn -> null (không bịa). */
@@ -42,15 +44,36 @@ export function sessionOrganizeId(
     : pickOrganizeId(operator.topOrganizeId, operator.organizeId);
 }
 
+export const NO_ORGANIZE_MESSAGE =
+  'Phiên đăng nhập thiếu thông tin cơ sở y tế. Vui lòng đăng nhập lại hoặc liên hệ quản trị để gán cơ sở cho tài khoản.';
+
+/**
+ * OrganizeId bắt buộc của phiên (dot-2540 X-08): thiếu/trắng -> throw
+ * ApiError 403 NO_ORGANIZE TRƯỚC mọi upstream/token, thay fallback org
+ * demo cứng âm thầm (sai dữ liệu đa cơ sở). Caller route map qua
+ * organizeIdMissingResponse()/staffError; caller allSettled (trang chủ,
+ * connection-status) hiện lỗi tường minh, không dữ liệu cơ sở khác.
+ */
+export function requireSessionOrganizeId(
+  operator: Pick<OperatorModel, 'topOrganizeId' | 'organizeId'>,
+  prefer: 'top' | 'organize' = 'top',
+): string {
+  const organizeId = sessionOrganizeId(operator as OperatorModel, prefer);
+  if (!organizeId) {
+    throw new ApiError(NO_ORGANIZE_MESSAGE, { code: 'NO_ORGANIZE', status: 403 });
+  }
+  return organizeId;
+}
+
+/** Lỗi thiếu cơ sở của requireSessionOrganizeId — route map 403, không 502. */
+export function isNoOrganizeError(e: unknown): boolean {
+  return e instanceof ApiError && e.code === 'NO_ORGANIZE';
+}
+
 /** Response 403 chuẩn khi phiên thiếu cơ sở — dùng chung mọi BFF route. */
 export function organizeIdMissingResponse(): NextResponse {
   return NextResponse.json(
-    {
-      ok: false,
-      kind: 'NO_ORGANIZE',
-      error:
-        'Phiên đăng nhập thiếu thông tin cơ sở y tế. Vui lòng đăng nhập lại hoặc liên hệ quản trị để gán cơ sở cho tài khoản.',
-    },
+    { ok: false, kind: 'NO_ORGANIZE', error: NO_ORGANIZE_MESSAGE },
     { status: 403 },
   );
 }

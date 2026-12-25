@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getMenuList } from '@/lib/baseapi';
 import { fetchSysItems } from '@/lib/catalog';
 import { buildAuthorizeMenu, buildDataItems, normalizeMenuRows } from '@/lib/clients-data';
-import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
+import { isNoOrganizeError, organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 /**
@@ -24,6 +24,9 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
  * NO_ORGANIZE, không fallback org demo), admin/root gốc chỉ mục chung
  * "*" nên truyền "*"; không preload thì không chạm từ điển (menu điều
  * hướng không phụ thuộc preload, mặc định giữ nguyên hợp đồng cũ).
+ * dot-2540 (X-08): menu thường cũng fail-closed khi session thiếu org
+ * (getMenuList/svcOrganizeId throw NO_ORGANIZE) -> 403, không 502 và
+ * không menu của cơ sở demo.
  */
 export async function GET(req: NextRequest) {
   // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
@@ -62,6 +65,9 @@ export async function GET(req: NextRequest) {
       }),
     );
   } catch (e) {
+    if (isNoOrganizeError(e)) {
+      return applySessionCookie(req, resolution, organizeIdMissingResponse());
+    }
     return applySessionCookie(req, resolution, NextResponse.json(
       {
         ok: false,
