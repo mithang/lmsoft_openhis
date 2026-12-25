@@ -21,14 +21,16 @@ không có tiến trình con) — khi đó dùng binary trực tiếp trong
 7001/7002/5208) rồi chạy `bash ~/workspace/recovery.sh` nếu cần; `pnpm` global
 có thể mất sau reboot → cài lại `pnpm@9.15.4`.
 
-## Phạm vi hiện hành (dot-2524, review 75, 2026-12-25, base V2.2 `d71712b9c`)
+## Phạm vi hiện hành (dot-2534, review 79, 2026-12-25, base V2.2 `74aa2d228`)
 
 > **SUPERSEDED:** mô tả đợt 4 cũ ("59 route", shell, BLOCKED-JWT/
 > BLOCKED-NO-API toàn bộ danh mục) đã lỗi thời và bị thay thế bởi ma trận
 > review-100 verify386 (538 mục = 502 action + 36 cross-cutting X;
-> ảnh chụp r74 trong file ma trận: 387 PASS / 130 PARTIAL / 1 STUB /
+> ảnh chụp r78 trong file ma trận: 393 PASS / 124 PARTIAL / 1 STUB /
 > 4 MISSING / 16 BLOCKED — promote do parent ghi, README không tự nâng).
-> Định nghĩa đếm + số đếm script đầy đủ: đầu `ROUTE-INVENTORY.md`
+> Định nghĩa đếm chốt (538 = 502 + 36) khóa bằng `src/lib/inventory-count.ts`
+> + test dot-2534 + `pnpm count:inventory` (`scripts/count-inventory.mjs`);
+> chi tiết đầy đủ: đầu `ROUTE-INVENTORY.md`
 > (phần dưới đó là lịch sử đợt 4, không dùng để kết luận hiện hành).
 
 - **68 page** (`src/app/**/page.tsx`) + **38 BFF route**
