@@ -1,0 +1,276 @@
+# Ma trận đối chiếu số dòng dữ liệu (data-counts) web-base-hosp — X-36
+
+dot-2608 (review103, slice3), base V2.2 `5deb70b8d`. Residual X-36 trong
+ma trận verify386: **chưa đối chiếu số dòng/mẫu từng danh mục live**;
+org fallback thuộc X-08. File này là inventory + phân loại khả năng
+đọc count + bằng chứng mẫu đã có + residual trung thực. **X-36 giữ
+PARTIAL, không tự promote**; ma trận này không khai PASS toàn mục và
+không thay live-check từng danh mục. Khóa bởi
+`tests/unit/dot2608-basehosp-review103-data-counts-lock.test.ts`
+(quét src thật: mọi listAction có dòng, mọi read action có mặt, số
+đếm khớp, không khai PASS toàn mục).
+
+## Quy trình + senior tự approve
+
+Planning → Review → Development → Testing → Review (Publishing do
+parent). Nghiên cứu app tương tự: đối chiếu dữ liệu danh mục
+HIS/master-data và migration validation dùng 3 lớp — (1) tổng
+`records` phía lưới, (2) count DB **cùng phạm vi tổ chức/bộ lọc**
+(org-session, keyword rỗng, fixedParams, trạng thái hiệu lực),
+(3) mẫu khóa bản ghi đầu/cuối trang. So `records` với count thô
+toàn bảng là sai phương pháp: mẫu thật portal này User grid Tổng 9
+vs `Sys_User`=10 và Role grid Tổng 8 vs `Sys_Role`=159 (r102) đều
+lệch vì phạm vi org-session. Senior tự approve: inventory toàn bộ
+read allowlist + từng chỗ gọi listAction, phân loại theo kind của
+`src/lib/base-actions.ts`, chỉ ghi bằng chứng counts mẫu có thật
+trong report web-check r86/r98–r102, residual ghi thẳng. Không
+login, không DB, không sửa src trong slice này.
+
+## Số đếm inventory (quét thật tại base)
+
+| Hạng mục | Đếm |
+| --- | ---: |
+| Read allowlist `BASE_READ_ACTIONS` | 170 |
+| — paged 58 / rows 54 / row 55 / any 3 | 58/54/55/3 |
+| Chỗ gọi `listAction` trong src | 54 chỗ gọi |
+| — action duy nhất | 47 action duy nhất (46 paged + `Project_TreeViewdata` rows) |
+| Paged không qua listAction (client riêng) | 12 |
+| Dòng grid chính trong ma trận (54 + 12) | 66 |
+
+## Phân loại read-count được/không
+
+| Lớp | Kind | Đọc count thế nào | Giới hạn |
+| --- | --- | --- | --- |
+| A1 | paged thường | `records` = tổng bản ghi do query phân trang gán (`{rows,total,page,records}`, base-api dot-2182/dot-2533 khóa bất biến); `rows.length` chỉ là dòng của trang (pageSize BaseCrud 20) | theo org-session + keyword + fixedParams + bộ lọc trang; lỗi tải (vd 502 vendor) BaseCrud đặt total=0 nên nhãn Tổng 0 không phân biệt rỗng thật với lỗi — phải đọc kèm banner lỗi/BFF status |
+| A2 | paged tree-grid (`*GetTreeGridJson`) | backend trả mảng trần nguyên cây, `records` suy ra = số node trả về (base-api) | count node gồm cấp cha/con, không bằng count entity phẳng trong DB; đối chiếu phải đếm node cùng cây/phạm vi |
+| B | rows | chỉ độ dài mảng trả về, không có `records` phân trang | nhiều action cần param cha/khóa/từ khóa (select/tree/lookup theo bản ghi đang chọn) nên không read-count độc lập toàn danh mục; tree rows đếm node lồng, không đếm entity |
+| C | row | 1 object đơn (form/chi tiết/kiểm tra) | không có count danh mục — N/A |
+| D | any | cây báo cáo/parser riêng (`ReportManagement_*`) | không total chuẩn — N/A cho data-counts |
+
+## Bằng chứng counts mẫu đã có (web-check r86, r98–r102)
+
+- **DB counts không đổi (bằng chứng không ghi, không phải đối
+  chiếu lưới=DB):** r86 `Sys_User/Sys_Staff/Sys_Role` = `10,6,159`
+  trước = sau, 0 POST ghi. r98 vector 11 bảng trước
+  `10,6,159,8,214,219,93,5854,1925,11,4`
+  (Sys_User,Sys_Staff,Sys_Role,Sys_UserRole,Sys_Report,
+  Sys_ReportTemplate,Sys_OrganizeAuthorize,xt_sfxm,Sh_Ybfyxzbl,
+  kf_sfxm,xt_kf_sfxmdz), counts sau **chưa đo** do VM reboot cắt
+  idle. r99 không rebuild được (gate RAM) nên 0 login, không đo
+  counts. r100/r101/r102 cùng vector
+  `10,6,159,8,214,219,93,5854,1925,11,4` trước = sau,
+  unchanged=True, 0 POST ghi DB, idle 12,01p PASS. Vector chỉ phủ
+  11 bảng mẫu, không phủ từng danh mục của 66 dòng grid.
+- **Lưới mẫu nhất quán:** r86 ung-dung Tổng 4, nguoi-dung Tổng 9
+  (probe `User_GetGridJson` records=9, clean = spoof identity),
+  rehab Tổng 0; r100 menu rows=52, to-hop rows=11, don-thuoc-dien-tu
+  Tổng 0, thu-vien-chung tab Tần suất rows=25 + tab còn lại
+  rows=1/Tổng rỗng; r101 ung-dung Tổng 4, menu rows=52,
+  nut-chuc-nang rows=1 theo menu đầu; r102 ProductCrkfs rows=7,
+  ProductType rows=27/Tổng 27, ProductUnit rows=20/Tổng 48,
+  vai-tro Tổng 8, nguoi-dung Tổng 9, nhan-vien rows=16/'6 người'.
+- **Tổng 0 do vendor DDL (không phải count):** Registor
+  `xt_accessregistor` (r98/r100/r101), SysChargeClassification
+  `xt_sffl` (r98/r101), Project `sys_kmglzb/sys_kmglmx` (r101) —
+  BFF 502, lưới hiện Tổng 0 trung thực kèm lỗi, chưa đối chiếu
+  được số dòng thật cho tới khi có DDL vendor.
+- **Chưa quan sát được nhãn tổng:** AntibioticType master-detail
+  lưới cấp 1 rỗng, không pager text (r86) — counts họ này chưa có
+  bằng chứng nhãn tổng.
+
+## Ma trận grid chính — 54 chỗ gọi listAction
+
+Mỗi dòng = 1 chỗ gọi thật (cùng action ở nhiều trang/tab là nhiều
+dòng vì bộ lọc/fixedParams khác nhau). Cột bằng chứng chỉ ghi mẫu
+live đã có trong r86/r98–r102; 'chưa có mẫu' nghĩa là chưa đối
+chiếu live danh mục đó, không suy diễn từ danh mục khác.
+
+| # | Action | Chỗ gọi (file) | Lớp read-count | Bằng chứng mẫu / ghi chú |
+| ---: | --- | --- | --- | --- |
+| 1 | `Application_GetGridJson` | `src/app/to-chuc/ung-dung/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: Tổng 4, trang 1/1 (r86, r101) |
+| 2 | `ChargeCategory_GetTreeGridJson` | `src/app/thanh-toan/phan-loai-phi/page.tsx` | A2 paged tree-grid — records = node trả về | mẫu live: tab thư viện chung thuộc nhóm rows=1/Tổng rỗng (r100, không tách từng tab); tab thư viện libraryScope='common' orgScope='*' khác trang phan-loai-phi org-session; tree-grid: mảng trần, records suy ra = số node trả về (base-api), gồm cấp cha/con |
+| 3 | `ChargeCategory_GetTreeGridJson` | `src/components/CommonLibraryTabs.tsx` | A2 paged tree-grid — records = node trả về | mẫu live: tab thư viện chung thuộc nhóm rows=1/Tổng rỗng (r100, không tách từng tab); tab thư viện libraryScope='common' orgScope='*' khác trang phan-loai-phi org-session; tree-grid: mảng trần, records suy ra = số node trả về (base-api), gồm cấp cha/con |
+| 4 | `CommonLibrary_GetGridJson` | `src/app/he-thong/thu-vien-chung/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: tab Thuốc cơ bản Tổng 0 (r98); các tab còn lại rows=1/Tổng rỗng demo (r100, không tách từng tab); tab thư viện chung đọc OrganizeId='*' (yp không fixedParams, hc dlCode='18') — count phạm vi thư viện chung, khác org-session trang riêng |
+| 5 | `CommonLibrary_GetGridJson` | `src/components/CommonLibraryTabs.tsx` | A1 paged — records đọc trực tiếp | mẫu live: tab Thuốc cơ bản Tổng 0 (r98); các tab còn lại rows=1/Tổng rỗng demo (r100, không tách từng tab); tab thư viện chung đọc OrganizeId='*' (yp không fixedParams, hc dlCode='18') — count phạm vi thư viện chung, khác org-session trang riêng |
+| 6 | `Department_GetTreeGridJson` | `src/app/to-chuc/khoa-phong/page.tsx` | A2 paged tree-grid — records = node trả về | chưa có mẫu counts live trong r86/r98–r102; tree-grid: mảng trần, records suy ra = số node trả về, gồm cấp cha/con |
+| 7 | `Duty_GetGridJson` | `src/app/to-chuc/chuc-vu/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 8 | `ItemsData_GetGridJson` | `src/components/ItemsDataByType.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102; fixedParams itemId=loại đang chọn — count theo loại cha, không phải tổng toàn ItemsData |
+| 9 | `ItemsType_GetTreeGridJson` | `src/app/tu-dien/loai-tu-dien/page.tsx` | A2 paged tree-grid — records = node trả về | chưa có mẫu counts live trong r86/r98–r102; tree-grid: mảng trần, records suy ra = số node trả về, gồm cấp cha/con |
+| 10 | `MedicineSupplier_GetGridJson` | `src/app/du-lieu-co-ban/nha-cung-cap-thuoc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 11 | `Module_GetTreeGridJson` | `src/app/to-chuc/menu/page.tsx` | A2 paged tree-grid — records = node trả về | mẫu live: menu rows=52, 15 cột (r100, r101) — số node cây hiển thị, chưa đối chiếu count entity; tree-grid: mảng trần, records suy ra = số node trả về, gồm cấp cha/con |
+| 12 | `Organize_GetTreeGridJson` | `src/app/to-chuc/page.tsx` | A2 paged tree-grid — records = node trả về | chưa có mẫu counts live trong r86/r98–r102; tree-grid: mảng trần, records suy ra = số node trả về, gồm cấp cha/con |
+| 13 | `PharmacyDepartment_GetGridJson` | `src/app/du-lieu-co-ban/khoa-duoc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 14 | `PharmacyDepartment_GetOpenMedicineGridJson` | `src/app/du-lieu-co-ban/khoa-duoc/danh-sach-mo/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 15 | `PharmacyWindow_GetWindowsInformation` | `src/app/du-lieu-co-ban/cua-so-phat-thuoc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 16 | `ProductCrkfs_GetCrkfsGridJson` | `src/app/san-pham/phuong-thuc-nhap-xuat/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: rows=7 (r102) |
+| 17 | `ProductType_GetTypeGridJson` | `src/app/san-pham/loai-san-pham/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: rows=27/Tổng 27 (r102) |
+| 18 | `ProductUnit_GetUnitGridJson` | `src/app/san-pham/don-vi-san-pham/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: rows=20/Tổng 48 (r102) — rows trang (pageSize 20) khác records, đúng paged |
+| 19 | `Project_TreeViewdata` | `src/app/to-chuc/du-an/page.tsx` | B rows — chỉ độ dài mảng | mẫu live: lưới Tổng 0 + 502 vendor sys_kmglzb/sys_kmglmx (r101) — Tổng 0 là trạng thái lỗi, không phải count DB; kind rows (cây dự án), không có records phân trang; count = số node trả về |
+| 20 | `Registor_GetRegistorList` | `src/app/he-thong/dang-ky-truy-cap/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: lưới Tổng 0 nhưng BFF 502 vendor xt_accessregistor vắng demo DB (r98, r100, r101) — Tổng 0 là trạng thái lỗi, không phải count DB |
+| 21 | `RehabChargeClassification_GetRehabChargeClassificationList` | `src/app/phuc-hoi/phan-loai-phi/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 22 | `RehabChargeItemComparison_GetRehabChargeItemComparisonList` | `src/app/phuc-hoi/doi-chieu-hang-muc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 23 | `RehabChargeItem_GetRehabChargeItemList` | `src/app/phuc-hoi/hang-muc-phi/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: Tổng 0, trang 1/1 (r86, r98; lọc tổ chức, Sửa preload chưa chứng) |
+| 24 | `Staff_GetGridJson` | `src/app/to-chuc/nhan-vien/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: nhan-vien rows=16, '6 người' khớp Sys_Staff=6 trong vector DB (r102); trang đa lưới, chưa tách records từng action |
+| 25 | `SysAgriInsuranceChargeCategory_GetGridJson` | `src/app/thanh-toan/phan-loai-bao-hiem-nong-nghiep/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 26 | `SysChargeCategoryTypeRelation_GetGridJson` | `src/app/thanh-toan/quan-he-phan-loai-phi/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 27 | `SysChargeClassification_GetTreeGridJson` | `src/app/thanh-toan/danh-muc-phan-loai-phi/page.tsx` | A2 paged tree-grid — records = node trả về | mẫu live: lưới Tổng 0 + 502 vendor xt_sffl (r98 BFF 502, r101) — Tổng 0 là trạng thái lỗi, không phải count DB; tree-grid: mảng trần, records suy ra = số node trả về, gồm cấp cha/con |
+| 28 | `SysChargeItem_GetGridJson` | `src/app/du-lieu-co-ban/danh-muc-thu-phi/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: tab thư viện chung thuộc nhóm rows=1/Tổng rỗng (r100, không tách từng tab); trang riêng chưa mẫu counts; 4 chỗ gọi (thu phí/vật tư/hạng mục org-session + tab thư viện libraryScope='common' orgScope='*') — count từng chỗ theo phạm vi riêng, không gộp một số |
+| 29 | `SysChargeItem_GetGridJson` | `src/app/du-lieu-co-ban/vat-tu/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: tab thư viện chung thuộc nhóm rows=1/Tổng rỗng (r100, không tách từng tab); trang riêng chưa mẫu counts; 4 chỗ gọi (thu phí/vật tư/hạng mục org-session + tab thư viện libraryScope='common' orgScope='*') — count từng chỗ theo phạm vi riêng, không gộp một số |
+| 30 | `SysChargeItem_GetGridJson` | `src/app/thanh-toan/hang-muc-phi/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: tab thư viện chung thuộc nhóm rows=1/Tổng rỗng (r100, không tách từng tab); trang riêng chưa mẫu counts; 4 chỗ gọi (thu phí/vật tư/hạng mục org-session + tab thư viện libraryScope='common' orgScope='*') — count từng chỗ theo phạm vi riêng, không gộp một số |
+| 31 | `SysChargeItem_GetGridJson` | `src/components/CommonLibraryTabs.tsx` | A1 paged — records đọc trực tiếp | mẫu live: tab thư viện chung thuộc nhóm rows=1/Tổng rỗng (r100, không tách từng tab); trang riêng chưa mẫu counts; 4 chỗ gọi (thu phí/vật tư/hạng mục org-session + tab thư viện libraryScope='common' orgScope='*') — count từng chỗ theo phạm vi riêng, không gộp một số |
+| 32 | `SysDiagnosis_GetGridJson` | `src/app/du-lieu-co-ban/chan-doan/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 33 | `SysDiagnosis_SurgeryGetGridJson` | `src/app/du-lieu-co-ban/chan-doan/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 34 | `SysGlobalConfig_GetGridJson` | `src/app/he-thong/cau-hinh-toan-cuc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 35 | `SysMedicalOrderFrequency_GetGridJson` | `src/app/thanh-toan/tan-suat-y-lenh/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: tab Tần suất y lệnh rows=25 (r100); tab thư viện chung fixedParams libraryScope='common' (orgScope='*'); trang riêng org-session — hai count không so trực tiếp |
+| 36 | `SysMedicalOrderFrequency_GetGridJson` | `src/components/CommonLibraryTabs.tsx` | A1 paged — records đọc trực tiếp | mẫu live: tab Tần suất y lệnh rows=25 (r100); tab thư viện chung fixedParams libraryScope='common' (orgScope='*'); trang riêng org-session — hai count không so trực tiếp |
+| 37 | `SysMedicalRecordChargeCategory_GetGridJson` | `src/app/thanh-toan/phan-loai-phi-benh-an/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 38 | `SysMedicineAuthorityRelation_GetGridJson` | `src/app/thanh-toan/quan-he-uy-quyen-thuoc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 39 | `SysMedicineAuthority_GetGridJson` | `src/app/thanh-toan/uy-quyen-thuoc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 40 | `SysMedicineClassification_GetGridJson` | `src/app/du-lieu-co-ban/phan-loai-thuoc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 41 | `SysMedicineElectronicPrescription_GetGridJson` | `src/app/du-lieu-co-ban/don-thuoc-dien-tu/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: Tổng 0, 19 cột (r100) |
+| 42 | `SysMedicineFormulation_GetGridJson` | `src/app/du-lieu-co-ban/dang-bao-che/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 43 | `SysMedicineStorageIOMode_GetGridJson` | `src/app/du-lieu-co-ban/phuong-thuc-nhap-xuat/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 44 | `SysMedicineUnit_GetGridJson` | `src/app/du-lieu-co-ban/don-vi-thuoc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 45 | `SysMedicineUsage_GetGridJson` | `src/app/du-lieu-co-ban/cach-dung-thuoc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 46 | `SysMedicine_GetGridJson` | `src/app/du-lieu-co-ban/danh-muc-thuoc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102; 2 chỗ gọi (danh-muc-thuoc/thuoc) — đối chiếu từng trang riêng |
+| 47 | `SysMedicine_GetGridJson` | `src/app/du-lieu-co-ban/thuoc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102; 2 chỗ gọi (danh-muc-thuoc/thuoc) — đối chiếu từng trang riêng |
+| 48 | `SysNation_GetGridJson` | `src/app/du-lieu-co-ban/dan-toc/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 49 | `SysNationality_GetGridJson` | `src/app/du-lieu-co-ban/quoc-tich/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 50 | `SysTCMSyndrome_GetGridJson` | `src/app/du-lieu-co-ban/chung-hau-dong-y/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 51 | `SysWardBed_GetGridJson` | `src/app/thanh-toan/giuong-benh/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 52 | `SysWardRoom_GetGridJson` | `src/app/thanh-toan/phong-benh/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+| 53 | `User_GetGridJson` | `src/app/to-chuc/nguoi-dung/page.tsx` | A1 paged — records đọc trực tiếp | mẫu live: Tổng 9, trang 1/1, probe records=9 clean=spoof (r86); Tổng 9 (r102); DB Sys_User=10 — lệch phạm vi org-session, chưa đối chiếu DB cùng lọc |
+| 54 | `Ward_GetGridJson` | `src/app/thanh-toan/khu-phong/page.tsx` | A1 paged — records đọc trực tiếp | chưa có mẫu counts live trong r86/r98–r102 |
+
+## Ma trận grid chính — 12 paged không qua listAction (client riêng)
+
+| # | Action | Caller chính | Lớp read-count | Bằng chứng mẫu / ghi chú |
+| ---: | --- | --- | --- | --- |
+| 1 | `AntibioticType_SelectGridList` | `src/app/du-lieu-co-ban/loai-khang-sinh/AntibioticTypeClient.tsx` | A1 paged — records đọc trực tiếp | mẫu live: lưới cấp 1 rỗng 'Chưa có phân loại cấp 1', không nhãn tổng pager (r86, r98, r100) — counts chưa quan sát được nhãn tổng; master-detail cấp 1/cấp 2 |
+| 2 | `Combination_GetClxxList` | `src/app/to-chuc/to-hop/combination-config.ts` | A1 paged — records đọc trực tiếp | tab đối chiếu; lưới BHYT trần top-200 như gốc (CombinationClient) nên count bị trần, không phải tổng danh mục BHYT; mẫu to-hop rows=11 (r100), tab danh mục Tổng 0 (r102) — chưa tách từng action |
+| 3 | `Combination_GetMldzxxList` | `src/app/to-chuc/to-hop/combination-config.ts` | A1 paged — records đọc trực tiếp | tab đối chiếu; lưới BHYT trần top-200 như gốc (CombinationClient) nên count bị trần, không phải tổng danh mục BHYT; mẫu to-hop rows=11 (r100), tab danh mục Tổng 0 (r102) — chưa tách từng action |
+| 4 | `Combination_GetXmxxList` | `src/app/to-chuc/to-hop/combination-config.ts` | A1 paged — records đọc trực tiếp | tab đối chiếu; lưới BHYT trần top-200 như gốc (CombinationClient) nên count bị trần, không phải tổng danh mục BHYT; mẫu to-hop rows=11 (r100), tab danh mục Tổng 0 (r102) — chưa tách từng action |
+| 5 | `Combination_GetYbclxxList` | `src/app/to-chuc/to-hop/combination-config.ts` | A1 paged — records đọc trực tiếp | tab đối chiếu; lưới BHYT trần top-200 như gốc (CombinationClient) nên count bị trần, không phải tổng danh mục BHYT; mẫu to-hop rows=11 (r100), tab danh mục Tổng 0 (r102) — chưa tách từng action |
+| 6 | `Combination_GetYbxmxxList` | `src/app/to-chuc/to-hop/combination-config.ts` | A1 paged — records đọc trực tiếp | tab đối chiếu; lưới BHYT trần top-200 như gốc (CombinationClient) nên count bị trần, không phải tổng danh mục BHYT; mẫu to-hop rows=11 (r100), tab danh mục Tổng 0 (r102) — chưa tách từng action |
+| 7 | `Combination_GetYpxxList` | `src/app/to-chuc/to-hop/combination-config.ts` | A1 paged — records đọc trực tiếp | tab đối chiếu; lưới BHYT trần top-200 như gốc (CombinationClient) nên count bị trần, không phải tổng danh mục BHYT; mẫu to-hop rows=11 (r100), tab danh mục Tổng 0 (r102) — chưa tách từng action |
+| 8 | `Combination_GetYpypxxList` | `src/app/to-chuc/to-hop/combination-config.ts` | A1 paged — records đọc trực tiếp | tab đối chiếu; lưới BHYT trần top-200 như gốc (CombinationClient) nên count bị trần, không phải tổng danh mục BHYT; mẫu to-hop rows=11 (r100), tab danh mục Tổng 0 (r102) — chưa tách từng action |
+| 9 | `GzybBaseInfo_CatalogueData` | `src/app/thanh-toan/co-so-bao-hiem-y-te/GzybCatalogueClient.tsx` | A1 paged — records đọc trực tiếp | catalogue BHYT theo loại đang chọn; chưa mẫu counts r86/r98–r102 |
+| 10 | `ModuleButton_GetGridJson` | `src/app/to-chuc/nut-chuc-nang/module-button.ts` | A1 paged — records đọc trực tiếp | mẫu live: chọn menu đầu rows=1, opts=47 (r101) — count theo menu cha đã chọn, không phải tổng toàn danh mục; theo menu cha đã chọn |
+| 11 | `Organize_GetGridJson` | `src/app/to-chuc/OrganizeLookup.tsx` | A1 paged — records đọc trực tiếp | lookup tổ chức, phân trang trong hộp chọn |
+| 12 | `Role_GetGridJson` | `src/app/to-chuc/vai-tro/RoleClient.tsx` | A1 paged — records đọc trực tiếp | mẫu live: Tổng 8 vai trò, trang 1/1 (r102); DB Sys_Role=159 — lệch phạm vi org-session, chưa đối chiếu DB cùng lọc; client riêng vai trò (+ PermissionTreeClient) |
+
+## Phụ lục B — rows 54: chỉ độ dài mảng, không records phân trang
+
+Select/tree/lookup/chi tiết theo param cha — count độc lập toàn
+danh mục không đọc được từ các action này; đối chiếu mẫu chỉ làm
+được theo đúng param đã chọn (vd cây quyền theo vai trò, options
+theo loại cha) và phải ghi param kèm số.
+
+| Action | Action | Lớp |
+| --- | --- | --- |
+| `AntibioticType_GetSelectJson` | `ChargeCategory_GetTreeSelectJson` | B |
+| `CommonLibrary_GetPcSelectJson` | `Consult_GetConsultListByDept` | B |
+| `Consult_GetDeptList` | `Consult_GetExpertListByDept` | B |
+| `Department_GetTreeSelectJson` | `Department_GetWardInfo` | B |
+| `Duty_GetDutyList` | `ItemsData_GetSelectJson` | B |
+| `ItemsType_GetTreeJson` | `ItemsType_GetTreeSelectJson` | B |
+| `Module_GetTreeSelectJson` | `Organize_GetAuthOrganizeList` | B |
+| `Organize_GetChildTreeSelectJson` | `Organize_GetTreeSelectJson` | B |
+| `PharmacyWindow_PharmacyDepartmentList` | `ProductType_GetPatientTreeSelectJson` | B |
+| `ProductUnit_GetProductUnitSelectJson` | `Project_GetMlByKmdm` | B |
+| `Project_GetProjectMx` | `Project_GetSjdm` | B |
+| `Project_GetXmandYp` | `Project_TreeViewdata` | B |
+| `RehabChargeItemComparison_GetHisBindSelect` | `RehabChargeItemComparison_GetRehabBindSelect` | B |
+| `RehabChargeItem_GetsfflBindSelect` | `RoleAuthorize_GetPermissionTree` | B |
+| `Role_GetRoleList` | `Staff_GetConsultInfo` | B |
+| `Staff_GetStaffSelecotrTree` | `Staff_GetWardInfo` | B |
+| `SysAgriInsuranceChargeCategory_GetListSelectJson` | `SysChargeClassification_GetTreeSelectJson` | B |
+| `SysChargeItem_GetYbbxblData` | `SysMedicalRecordChargeCategory_GetListSelectJson` | B |
+| `SysMedicineAuthorityRelation_GetAuthorityList` | `SysMedicineAuthorityRelation_GetGridQx` | B |
+| `SysMedicineClassification_GetListSelectJson` | `SysMedicineFormulation_GetDosageTree` | B |
+| `SysMedicineFormulation_GetListSelectJson` | `SysMedicineUnit_GetListSelectJson` | B |
+| `SysMedicine_GetAllYfbm` | `SysMedicine_GetEmpowermentPharmacyDepartment` | B |
+| `SysMedicine_GetFloatingYPXNHXXJson` | `SysMedicine_GetFloatingYPXXJson` | B |
+| `SysMedicine_GetPcSelectJson` | `SysMedicine_GetUsageFloat` | B |
+| `SysMedicine_GetYbName` | `SysWardBed_GetWardBindSelect` | B |
+| `SysWardRoom_GetWardRoomValidSelect` | `User_GetPharmacyTree` | B |
+| `User_GetSysUserSelectorTree` | `Ward_Selectzccx` | B |
+
+## Phụ lục C — row 55: object đơn, N/A count danh mục
+
+| Action | Action | Lớp |
+| --- | --- | --- |
+| `AntibioticType_GetById` | `Application_GetFormJson` | C |
+| `ChargeCategory_GetFormJson` | `CommonLibrary_GetFormJson` | C |
+| `Consult_InitConsultInfo` | `Department_GetFormJson` | C |
+| `Duty_GetFormJson` | `GzybBaseInfo_GetGzybItemCode_MaxLsh` | C |
+| `GzybBaseInfo_GetVer` | `ItemsData_GetFormJson` | C |
+| `ItemsType_GetFormJson` | `MedicineSupplier_GetFormJson` | C |
+| `ModuleButton_GetFormJson` | `Module_GetFormJson` | C |
+| `Organize_GetFormJson` | `PharmacyDepartment_GetFormJson` | C |
+| `PharmacyDepartment_GetOpenMedicineFormJson` | `PharmacyWindow_GetFormJson` | C |
+| `ProductCrkfs_GetFormJson` | `ProductType_GetFormJson` | C |
+| `ProductUnit_GetFormJson` | `Registor_GetRegistorForm` | C |
+| `RehabChargeClassification_GetFormJson` | `RehabChargeItemComparison_GetFormJson` | C |
+| `RehabChargeItem_GetFormJson` | `Role_GetFormJson` | C |
+| `Staff_CheckEamil` | `Staff_GetFormJson` | C |
+| `Staff_GetFormPicture` | `SysAgriInsuranceChargeCategory_GetFormJson` | C |
+| `SysChargeCategoryTypeRelation_GetFormJson` | `SysChargeClassification_GetFormJson` | C |
+| `SysChargeItem_GetFormJson` | `SysDiagnosis_GetFormJson` | C |
+| `SysDiagnosis_SurgeryUpGetGridJson` | `SysGlobalConfig_GetFormJson` | C |
+| `SysMedicalOrderFrequency_GetFormJson` | `SysMedicalRecordChargeCategory_GetFormJson` | C |
+| `SysMedicineAuthorityRelation_GetFormJson` | `SysMedicineAuthority_GetFormJson` | C |
+| `SysMedicineClassification_GetFormJson` | `SysMedicineFormulation_GetFormJson` | C |
+| `SysMedicineStorageIOMode_GetFormJson` | `SysMedicineUnit_GetFormJson` | C |
+| `SysMedicineUsage_GetFormJson` | `SysMedicine_GetFormJson` | C |
+| `SysMedicine_GetItemDetailsByCode` | `SysMedicine_GetKssById` | C |
+| `SysNation_GetFormJson` | `SysNationality_GetFormJson` | C |
+| `SysTCMSyndrome_GetFormJson` | `SysWardBed_GetFormJson` | C |
+| `SysWardRoom_GetFormJson` | `User_GetFormJson` | C |
+| `Ward_GetFormJson` | — | C |
+
+## Phụ lục D — any 3: cây báo cáo/parser riêng, N/A total chuẩn
+
+| Action | Action | Lớp |
+| --- | --- | --- |
+| `ReportManagement_GetReportMXData` | `ReportManagement_GetReportMXTree` | D |
+| `ReportManagement_GetReportTree` | — | D |
+
+## Residual trung thực (X-36 giữ PARTIAL)
+
+1. **Chưa đối chiếu số dòng/mẫu từng danh mục live:** 66 dòng grid
+   chính mới có bằng chứng mẫu một phần (bảng trên); phần lớn danh
+   mục chưa có mẫu counts live trong r86/r98–r102 và chưa từng so
+   `records` với count DB cùng phạm vi. Đây là residual gốc của
+   X-36, slice này chỉ lập inventory/phân loại/khóa test.
+2. **Phạm vi org-session:** mọi grid đọc theo tổ chức của phiên
+   đăng nhập (BFF ép identity, client không khai OrganizeId);
+   count DB đối chiếu phải lọc đúng tổ chức + trạng thái như
+   backend, không dùng count thô toàn bảng (User 9 vs 10, Role 8
+   vs 159). Org fallback/đổi tổ chức thuộc X-08, chưa chứng minh
+   counts ở tổ chức khác.
+3. **Bộ lọc từng chỗ gọi:** keyword, searchFields, fixedParams
+   (libraryScope orgScope='*'/dlCode='18'/itemId) và param cha (ModuleButton theo
+   menu, ItemsData theo loại) làm count từng dòng khác nhau; mẫu
+   live phải ghi keyword rỗng + fixedParams + param cha kèm số.
+4. **Vendor DDL:** Registor/SysChargeClassification/Project hiện
+   Tổng 0 do 502 — chưa đối chiếu được cho tới khi có bảng vendor;
+   không tính Tổng 0 này là bằng chứng danh mục rỗng.
+5. **Trần/top-N và cây:** lưới BHYT Combination trần top-200 như
+   gốc, tree-grid đếm node gồm cha/con — hai loại số này không so
+   trực tiếp với count entity phẳng.
+6. **DB counts mẫu hẹp:** vector 11 bảng không đổi r100–r102 chỉ
+   chứng minh không ghi trong web-check, không chứng minh
+   lưới = DB cho từng danh mục.
+
+## Quy trình đối chiếu live đề xuất cho web-checker (vòng sau)
+
+Một login, 0 POST ghi: duyệt từng dòng grid chính với keyword
+rỗng, ghi `records` + rows trang 1 + khóa mẫu đầu/cuối + BFF
+status; SQL read-only count cùng tổ chức phiên/bộ lọc/fixedParams
+cho bảng gốc tương ứng; lệch số phải giải thích bằng phạm vi
+(org/zt/bộ lọc/trần top-200/node cây/vendor 502) hoặc ghi defect.
+DB counts vector trước/sau + Locked trước/sau như r100–r102.
+Chỉ khi đủ 66 dòng (trừ vendor/blocked ghi rõ) mới xét promote
+X-36 — quyết định thuộc parent/controller, worker không tự
+promote.
