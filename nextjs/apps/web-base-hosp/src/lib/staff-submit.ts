@@ -219,12 +219,27 @@ export function validateStaffSubmit(
     }
     const match =
       typeof value === 'string'
-        ? /^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(
+        ? /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|([+-])(\d{2}):?(\d{2}))?)?$/.exec(
             value.trim(),
           )
         : null;
     if (!match) return 'Trường Ngày sinh không hợp lệ';
-    const [, y, m, d] = match;
+    const [, y, m, d, hh, mm, ss, , oh, om] = match;
+    // dot-2683 review125 X-22: giờ/phút/giây/offset không thật
+    // (99:99, +99:99) trước đây qua regex, Ent DateTime bind
+    // lỗi 500/ép lặng — fail-closed như ngày không thật.
+    // Offset .NET tối đa ±14:00.
+    if (
+      (hh !== undefined && Number(hh) > 23) ||
+      (mm !== undefined && Number(mm) > 59) ||
+      (ss !== undefined && Number(ss) > 59) ||
+      (oh !== undefined &&
+        (Number(oh) > 14 ||
+          Number(om) > 59 ||
+          (Number(oh) === 14 && Number(om) !== 0)))
+    ) {
+      return 'Trường Ngày sinh không hợp lệ';
+    }
     const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
     if (
       date.getUTCFullYear() !== Number(y) ||

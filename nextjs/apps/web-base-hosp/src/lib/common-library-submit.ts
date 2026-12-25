@@ -103,6 +103,22 @@ function matchingKeys(
   return Object.keys(entity).filter((k) => k.toLowerCase() === lowerName);
 }
 
+/**
+ * dot-2683 review125 X-22: decimal .NET tối đa 29 chữ số ý
+ * nghĩa (tiền lệ project-submit isDecimalText); chuỗi dài hơn
+ * qua Number() mất chính xác/String() ra dạng mũ '1e+30' gửi
+ * upstream. Số JSON dạng mũ (1e21/1e-7) cũng không phải dạng
+ * thập phân thường Ent nhận — fail-closed cả hai.
+ */
+function isDecimalText29(text: string): boolean {
+  if (/[eE]/.test(text)) return false;
+  const digits = text
+    .replace(/^[+-]/, '')
+    .replace('.', '')
+    .replace(/^0+/, '');
+  return digits.length <= 29;
+}
+
 function parseIntValue(value: unknown): number {
   if (typeof value === 'number') return value;
   if (typeof value === 'string' && INT_RE.test(value.trim())) {
@@ -122,26 +138,44 @@ function normalizeValue(kind: FieldKind, value: unknown): unknown {
     // dot-2476: rỗng explicit xử lý ở validateEntitySubmit
     // (giữ '' để xóa); ở đây chỉ giá trị có mặt không rỗng.
     if (typeof value === 'string' && value.trim() !== '') return value.trim();
-    if (typeof value === 'number' && Number.isFinite(value)) {
+    if (
+      typeof value === 'number' &&
+      Number.isFinite(value) &&
+      // dot-2683: số dạng mũ thành mã '1e+21' không thể hợp lệ.
+      !/[eE]/.test(String(value))
+    ) {
       return String(value);
     }
     return undefined;
   }
   if (kind === 'scalar') {
     if (typeof value === 'string' && value.trim() !== '') return value.trim();
-    if (typeof value === 'number' && Number.isFinite(value)) {
+    if (
+      typeof value === 'number' &&
+      Number.isFinite(value) &&
+      // dot-2683: số dạng mũ thành mã '1e+21' không thể hợp lệ.
+      !/[eE]/.test(String(value))
+    ) {
       return String(value);
     }
     return undefined;
   }
   if (kind === 'decimal') {
+    const text =
+      typeof value === 'number'
+        ? String(value)
+        : typeof value === 'string'
+          ? value.trim()
+          : '';
     const n =
       typeof value === 'number'
         ? value
-        : typeof value === 'string' && DECIMAL_RE.test(value.trim())
-          ? Number(value.trim())
+        : DECIMAL_RE.test(text)
+          ? Number(text)
           : Number.NaN;
-    return Number.isFinite(n) && n >= 0 ? n : undefined;
+    return Number.isFinite(n) && n >= 0 && isDecimalText29(text)
+      ? n
+      : undefined;
   }
   if (kind === 'int' || kind === 'nonNegInt' || kind === 'posInt') {
     const n = parseIntValue(value);

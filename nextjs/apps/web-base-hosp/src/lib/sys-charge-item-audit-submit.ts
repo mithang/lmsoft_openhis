@@ -149,6 +149,21 @@ function validateUpdateZt(payload: Record<string, unknown>): string | null {
   return null;
 }
 
+/**
+ * dot-2683 review125 X-22: decimal .NET tối đa 29 chữ số ý
+ * nghĩa (tiền lệ project-submit isDecimalText); chuỗi dài hơn
+ * qua Number() mất chính xác/String() ra '1e+30', số JSON dạng
+ * mũ (1e21/1e-7) cũng vậy — fail-closed như tier1.
+ */
+function isDecimalText29(text: string): boolean {
+  if (/[eE]/.test(text)) return false;
+  const digits = text
+    .replace(/^[+-]/, '')
+    .replace('.', '')
+    .replace(/^0+/, '');
+  return digits.length <= 29;
+}
+
 const RATE_FIELDS = [
   { name: 'zfbl', label: 'Tỷ lệ tự trả (%)' },
   { name: 'fyxe', label: 'Hạn mức phí' },
@@ -199,13 +214,26 @@ function normalizeRow(
     let kept: unknown;
     for (const k of matchingKeys(row, [field.name])) {
       const v = row[k];
+      const text =
+        typeof v === 'number'
+          ? String(v)
+          : typeof v === 'string'
+            ? v.trim()
+            : '';
       const n =
         typeof v === 'number'
           ? v
-          : typeof v === 'string' && DECIMAL_RE.test(v.trim())
-            ? Number(v.trim())
+          : DECIMAL_RE.test(text)
+            ? Number(text)
             : Number.NaN;
-      if (!Number.isFinite(n) || n < 0 || n > 100) {
+      // dot-2683 review125 X-22: tỉ lệ >29 chữ số ý nghĩa bị
+      // decimal .NET làm tròn lặng — fail-closed.
+      if (
+        !Number.isFinite(n) ||
+        n < 0 ||
+        n > 100 ||
+        !isDecimalText29(text)
+      ) {
         return { error: `${field.label} phải là số từ 0 đến 100` };
       }
       const canonical = String(n);

@@ -374,6 +374,20 @@ const KSS_FIELDS: readonly (readonly [string, KssKind, string])[] = [
 ];
 
 /** Chuẩn hóa 1 field Kss như tier1; 'absent' = rỗng optional. */
+/**
+ * dot-2683 review125 X-22: decimal .NET tối đa 29 chữ số ý
+ * nghĩa; chuỗi dài hơn/số dạng mũ qua Number() mất chính xác
+ * — fail-closed như tier1 common-library.
+ */
+function isDecimalText29(text: string): boolean {
+  if (/[eE]/.test(text)) return false;
+  const digits = text
+    .replace(/^[+-]/, '')
+    .replace('.', '')
+    .replace(/^0+/, '');
+  return digits.length <= 29;
+}
+
 function normalizeKssField(
   kind: KssKind,
   value: unknown,
@@ -392,13 +406,21 @@ function normalizeKssField(
     return { comparable: String(parsed), output: parsed };
   }
   if (kind === 'decimal') {
+    const text =
+      typeof value === 'number'
+        ? String(value)
+        : typeof value === 'string'
+          ? value.trim()
+          : '';
     const parsed =
       typeof value === 'number'
         ? value
-        : typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim())
-          ? Number(value.trim())
+        : /^\d+(\.\d+)?$/.test(text)
+          ? Number(text)
           : Number.NaN;
-    if (!Number.isFinite(parsed) || parsed < 0) return null;
+    if (!Number.isFinite(parsed) || parsed < 0 || !isDecimalText29(text)) {
+      return null;
+    }
     return { comparable: String(parsed), output: parsed };
   }
   if (kind === 'text') {
