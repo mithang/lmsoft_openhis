@@ -45,6 +45,38 @@ live đảo ngược từng entity (hoặc parent chấp nhận bằng
 chứng targeted+invalid) chưa đo trong slice này; worker
 không tự promote X-22/X-23.
 
+## dot-2647 review116 — FK tự-làm-cha họ tree SubmitForm (X-22/X-23)
+
+Audit FK/rule từng field họ SubmitForm trên nền strict 100/100
+(base V2.2 `2218824a6`): dot-2637 đã vá `Module_SubmitForm`
+ParentId tự-trỏ ở strict; audit lại toàn bộ họ tree thấy
+`Organize_SubmitForm`/`Department_SubmitForm` tier1
+(`organize-submit`/`department-submit`) chỉ đọc khóa sửa đúng
+hoa/thường `keyValue`/`id`, trong khi strict giữ spelling một
+alias và API `Key(r)` không phân biệt hoa/thường — payload
+`KEYVALUE`/`ID` + `ParentId` = chính bản ghi qua cả strict lẫn
+tier1 (tier1 coi là tạo mới, đủ required là qua), chỉ backend
+HOSP.API chặn ("Chọn cơ sở/khoa cấp trên sai"). Vá trong
+`src/lib/core-submit-strict.ts` + `catalog-submit-strict.ts`
+(không `base-bff.ts`): `selfParentField` cho mọi họ tree
+core/catalog — Organize/Department/ItemsData/AntibioticType
+(`parentId`)/ChargeCategory + ItemsType/
+SysChargeClassification (ParentId chuỗi số `07` vẫn là chính
+khóa 7) — cùng ProductType `*-audit-submit` đã có từ trước.
+Cha hợp lệ/rỗng (về gốc)/tạo mới qua nguyên dạng. Khóa bằng
+`tests/unit/dot2647-basehosp-review116-x22x23-fk-selfparent.test.ts`
+(FAIL trên base 5/6, PASS sau vá; targeted invalid-only, không
+login/DB ghi).
+
+Residual giữ PARTIAL: FK tồn tại thật từng selector
+`optionsAction`/`dictCode` (cha/khoa/loại có tồn tại, vòng cây
+sâu hơn tự-làm-cha — cha là cấp dưới của chính nó) vẫn do
+backend/DB kiểm, BFF không tra DB; rule từng field đối chiếu
+`.cshtml` + probe invalid-only live desktop/mobile + ghi live
+đảo ngược từng entity (hoặc parent chấp nhận bằng chứng
+targeted+invalid) chưa đo trong slice này; worker không tự
+promote X-22/X-23.
+
 ## X-22 — Validation nghiệp vụ từng form
 
 | Hạng mục | Đếm thật tại base |
