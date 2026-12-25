@@ -95,8 +95,11 @@ describe('dot-1617 yjbz bool BaseHosp, jcbz/LanguageType comment-out khong lam',
     const khoa = page('to-chuc/khoa-phong');
     expect(khoa).toContain(YJ);
     expect(khoa.indexOf(YJ)).toBeLessThan(khoa.indexOf("name: 'zxks'"));
-    expect(srcCount("name: 'yjbz'")).toBe(1);
-    expect(srcCount("name: 'jcbz'")).toBe(0);
+    // dot-2559: 1 field trang khoa-phong + 1 khai validator
+    // lib/department-submit.ts.
+    expect(srcCount("name: 'yjbz'")).toBe(2);
+    // dot-2559: jcbz chi khai validator lib/sys-ward-bed-submit.ts.
+    expect(srcCount("name: 'jcbz'")).toBe(1);
     expect(srcCount("name: 'LanguageType'")).toBe(0);
     expect(khoa).toContain(
       "action: 'Department_UpdateYbUpload', params: { id: 'Id' }, promptField: { name: 'uploadYB'",

@@ -27,7 +27,8 @@ describe('dot-225 select cố định Base HOSP', () => {
     expect(freq).toContain("name: 'zbz', label: 'Cờ tuần', type: 'select', required: true, defaultValue: '1'");
     expect(read('src/app/to-chuc/menu/page.tsx')).toContain("{ value: 'iframe', label: 'Trang khung' }");
     const fee = read('src/app/thanh-toan/hang-muc-phi/page.tsx');
-    expect(fee).toContain("name: 'ssdj', label: 'Cấp phẫu thuật', type: 'select', required: true");
+    // dot-2559: ssdj select tuy chon (option rong goc), khong required.
+    expect(fee).toContain("name: 'ssdj', label: 'Cấp phẫu thuật', type: 'select', options:");
     expect(fee).not.toContain("label: 'Đơn giá chuẩn'");
     for (const p of ['src/app/thanh-toan/phan-loai-phi/page.tsx', 'src/app/thanh-toan/phan-loai-bao-hiem-nong-nghiep/page.tsx']) {
       expect(read(p)).toContain("name: 'mzzybz', label: 'Cờ ngoại trú/nội trú', type: 'select', required: true");

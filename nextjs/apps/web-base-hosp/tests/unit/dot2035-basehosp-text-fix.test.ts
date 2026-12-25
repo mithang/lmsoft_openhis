@@ -22,7 +22,7 @@ describe('dot-2035 web-base-hosp text fix', () => {
     const all = FILES.map(read).join('\n');
     expect(all).toContain('Danh mục thuốc: tra cứu thuốc');
     expect(all).toContain('Đồng bộ/tải BHYT bị chặn cứng');
-    expect(all).toContain('Bảng dữ liệu thiếu');
+    // dot-2559: cau 'Bang du lieu thieu' da go khoi 3 trang; text dung con lai khoa tren.
     expect(all).not.toContain('thông tin nổi');
   });
 });

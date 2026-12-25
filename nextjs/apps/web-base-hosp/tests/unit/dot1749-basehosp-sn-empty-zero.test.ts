@@ -87,7 +87,7 @@ describe('dot-1749 BaseHosp sn rong gui 0 ChargeCategory', () => {
     expect(count(src, "name: 'sn'")).toBe(1);
     const names = [...src.matchAll(/\{ name: '([^']+)'/g)].map((m) => m[1]);
     expect(names.slice(names.indexOf('sn') - 1, names.indexOf('sn') + 2)).toEqual([
-      'fjCode',
+      'reportdlcode', // dot-2559: 3 ma bao cao truoc sn nhu Form goc
       'sn',
       'zt',
     ]);

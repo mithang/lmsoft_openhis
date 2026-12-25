@@ -224,7 +224,7 @@ describe('dot-1627 FK selectors + dict live + typelevel BaseHosp', () => {
     expect(srcCount("optionsDependsOn: 'bqCode'")).toBe(1); // chi bfCode giuong benh
     expect(srcCount("name: 'nbdlCode'")).toBe(1); // dot-2476: chi validator common-library-submit, UI van an nhu goc display:none
     // giu nguyen text goc: khoa duoc/tu van ksCode, loai tu dien ParentId
-    expect(page('du-lieu-co-ban/khoa-duoc')).toContain("{ name: 'ksCode', label: 'Mã khoa' , required: true}");
+    expect(page('du-lieu-co-ban/khoa-duoc')).toContain("{ name: 'ksCode', label: 'Mã khoa tương ứng', required: true, hideInTable: true }");
     // dot-2415: pin cu 'Loại cha' stale tren base (trang da doi 'Cấp trên'
     // select o dot khac, diff dot-2415 khong cham tu-dien).
     expect(page('tu-dien/loai-tu-dien')).toContain("{ name: 'ParentId', label: 'Cấp trên', type: 'select', optionsAction: 'ItemsType_GetTreeSelectJson', hideInTable: true }");

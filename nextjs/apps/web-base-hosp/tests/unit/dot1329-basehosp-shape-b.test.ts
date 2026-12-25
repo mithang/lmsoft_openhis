@@ -268,10 +268,10 @@ describe('dot-1329 bốn trang đích đúng bảng spec §4', () => {
       ['kmmc', true, false, true],
       ['kmdm', true, false, true],
       ['sjkmdm', true, false, false],
-      ['xmlx', true, false, false],
-      ['gmlbz', true, false, false],
-      ['sl', true, false, false],
-      ['zt', true, false, false],
+      ['xmlx', true, false, true], // dot-2559: xmlx required nhu Form goc
+      ['gmlbz', true, false, true],
+      ['sl', true, false, true],
+      ['zt', true, false, true], // dot-2559: gmlbz/sl/zt required nhu Form goc
     ]);
     const src = page('to-chuc/du-an');
     expect(src).toContain("listAction: 'Project_TreeViewdata'");
@@ -372,17 +372,23 @@ describe('dot-1329 cấm cấu hình toàn app', () => {
     // sau Code; Name/Code/ItemId required, ParentId/Description/px/zt).
     const tuDien = configs.filter((c) => c.rel === 'components/ItemsDataByType.tsx');
     expect(tuDien).toHaveLength(1);
+    // dot-2470: 12 field dung Index goc + audit; ItemId/ParentId
+    // form-only hideInTable, AllowEdit/audit cot-only hideInForm.
     expect(
       tuDien[0].fields.map((f) => [f.name, f.hideInTable, f.hideInForm, f.required]),
     ).toEqual([
       ['Name', false, false, true],
       ['Code', false, false, true],
+      ['ItemId', true, false, true],
+      ['ParentId', true, false, false],
       ['AllowEdit', false, true, false],
-      ['ItemId', false, false, true],
-      ['ParentId', false, false, false],
       ['Description', false, false, false],
-      ['px', false, false, false],
       ['zt', false, false, false],
+      ['CreatorCode', false, true, false],
+      ['CreateTime', false, true, false],
+      ['LastModifierCode', false, true, false],
+      ['LastModifyTime', false, true, false],
+      ['px', false, false, false],
     ]);
     // dot-1534: exact-set hide-both toàn app = đúng 3 ngoại lệ bao-cao.
     // Field khác ẩn cả hai (dù ở trang nào) -> thừa key -> đỏ; ngoại lệ

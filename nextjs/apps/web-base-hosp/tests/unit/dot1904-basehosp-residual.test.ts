@@ -71,11 +71,12 @@ describe('dot-1904 BaseHosp keywordPlaceholder nhom thanh-toan', () => {
     }
   });
 
-  it('loai tru co-so-bhyt + quan-he-uy-quyen khong gan placeholder', () => {
-    for (const page of ['co-so-bao-hiem-y-te', 'quan-he-uy-quyen-thuoc']) {
-      const src = read(join(appRoot, `src/app/thanh-toan/${page}/page.tsx`));
-      expect(src).not.toContain('keywordPlaceholder');
-    }
+  it('loai tru co-so-bhyt khong placeholder; quan-he-uy-quyen placeholder nhan vien', () => {
+    const coSo = read(join(appRoot, 'src/app/thanh-toan/co-so-bao-hiem-y-te/page.tsx'));
+    expect(coSo).not.toContain('keywordPlaceholder');
+    // dot-2559: quan-he loc nhan vien co placeholder dung o loc goc.
+    const quanHe = read(join(appRoot, 'src/app/thanh-toan/quan-he-uy-quyen-thuoc/page.tsx'));
+    expect(quanHe).toContain("keywordPlaceholder: 'Mã nhân viên/Họ tên/Khoa phòng'");
     const relation = read(join(views, 'SysMedicineAuthorityRelation/Index.cshtml'));
     expect(relation).toContain('id="txt_keyword_User"');
     expect(relation).toContain('id="txt_keyword_Qx"');

@@ -42,9 +42,10 @@ const operator = {
 
 const ACTION = 'SysMedicineElectronicPrescription_GetGridJson';
 
-function get(params: Record<string, string>): Promise<Response> {
+function get(params: Record<string, string | undefined>): Promise<Response> {
   const { id } = createSession(operator);
-  const qs = new URLSearchParams({ action: ACTION, ...params });
+  const qs = new URLSearchParams({ action: ACTION });
+  for (const [k, v] of Object.entries(params)) if (v !== undefined) qs.set(k, v);
   return baseBffGet(
     new NextRequest(`http://127.0.0.1:3533/api/base?${qs}`, {
       headers: { cookie: `${SESSION_COOKIE}=${id}` },

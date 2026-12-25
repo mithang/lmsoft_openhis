@@ -32,15 +32,17 @@ describe('dot-2125 base-hosp any-list -> rows/row (partial-fix79)', () => {
     }
   });
 
-  it('BHYT/Report/gia/xls giu any, khong doi mu', () => {
+  it('BHYT floating/Ybbxbl typed rows; Report giu any, khong doi mu', () => {
+    // dot-2468/2469: floating BHYT + Ybbxbl typed 'rows'.
     for (const a of [
       'SysMedicine_GetFloatingYPXXJson',
       'SysMedicine_GetYbName',
       'SysMedicine_GetFloatingYPXNHXXJson',
-      // SysChargeItem_GetYbbxblData typed 'rows' dot-2468 (review 57).
-      // dot-2469 (review 57): floating BHYT SysMedicine typed
-      // 'rows' nullable, GetItemDetailsByCode typed 'row'.
       'SysChargeItem_GetYbbxblData',
+    ]) {
+      expect(BASE_READ_ACTIONS[a], a).toBe('rows');
+    }
+    for (const a of [
       // Gzyb* typed 'row' dot-2456 (review 53), khong con 'any'.
       'ReportManagement_GetReportMXTree',
       'ReportManagement_GetReportTree',

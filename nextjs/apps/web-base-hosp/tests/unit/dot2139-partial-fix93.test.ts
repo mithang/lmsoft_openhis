@@ -48,7 +48,7 @@ describe('dot-2139 web-base-hosp envelope ok phải đúng true', () => {
         e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith('.ts') ? [join(dir, e.name)] : [],
       );
     for (const rel of [...walk('src/app/api'), ...walk('src/lib')]) {
-      for (const m of read(rel).matchAll(/\bok:\s*([A-Za-z_$][\w$]*)/g)) {
+      for (const m of read(rel).matchAll(/\bok:\s*(?!boolean\s*[;,])([A-Za-z_$][\w$]*)/g)) {
         expect(['true', 'false'], `${rel}: ok: ${m[1]}`).toContain(m[1]);
       }
     }

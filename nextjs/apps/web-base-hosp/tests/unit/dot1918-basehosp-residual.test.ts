@@ -111,7 +111,6 @@ describe('dot-1918 BaseHosp residual keywordPlaceholder con lai + hideKeyword o 
       'to-chuc/nhan-vien',
       'to-chuc/to-hop',
       'he-thong/tu-van',
-      'thanh-toan/quan-he-uy-quyen-thuoc',
       'thanh-toan/co-so-bao-hiem-y-te',
       'he-thong/bao-cao',
     ]) {

@@ -131,7 +131,7 @@ describe('dot-1462 dutyList bước 2, không xóa gán khi lỗi tải', () => 
 describe('dot-1462 dzqmUpload giữ chặn trung thực', () => {
   it('không field upload giả; note nêu chặn; BFF không allowlist Staff_FileUpLoad', () => {
     expect(src).not.toContain("name: 'dzqmUpload'");
-    expect(src).toContain('Tải ảnh/chữ ký (dzqmUpload) không mở');
+    expect(src).toContain('tải ảnh/chữ ký (dzqmUpload) không mở'); // dot-2559: note thuong hoa dau cau doi
     expect(actionsSrc).not.toContain("'Staff_FileUpLoad':");
   });
 });

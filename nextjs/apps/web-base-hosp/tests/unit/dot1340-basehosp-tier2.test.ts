@@ -83,7 +83,7 @@ const MEDICINE_TUPLES = [
   ['ypCode', 'Mã thuốc', false, false, true],
   ['ypmc', 'Tên thuốc', false, false, true],
   ['py', 'Mã đầu chữ', false, false, true],
-  ['jx', 'Dạng bào chế', true, false, false],
+  ['jx', 'Dạng bào chế', true, false, true], // dot-2559: jx required nhu Form goc
   ['bzdw', 'Đơn vị đóng gói', false, false, true],
   ['lsj', 'Giá bán lẻ', false, false, true],
   ['px', 'Thứ tự', false, false, false],
@@ -119,9 +119,9 @@ const MEDICINE_TUPLES = [
   ['bz', 'Ghi chú', true, false, false],
   ['pfj', 'Giá bán buôn', true, false, false],
   ['zxdw', 'Đơn vị nhỏ nhất', true, false, false],
-  ['zycls', 'Số lượng lẻ nội trú', false, false, false],
-  ['mzcls', 'Số lượng lẻ ngoại trú', false, false, false],
-  ['bzs', 'Hệ số chuyển đổi kho thuốc', true, false, false],
+  ['zycls', 'Số lượng lẻ nội trú', false, false, true],
+  ['mzcls', 'Số lượng lẻ ngoại trú', false, false, true],
+  ['bzs', 'Hệ số chuyển đổi kho thuốc', true, false, true], // dot-2559: zycls/mzcls/bzs required
   ['dcxl', 'Giới hạn một lần', true, false, false],
   ['mbxl', 'Giới hạn bệnh mạn tính', true, false, false],
   ['djdw', 'Đơn vị định giá', false, true, false],
@@ -150,40 +150,48 @@ const MEDICINE_TUPLES = [
 ]; // dot-1737: +13 field tab khang sinh truoc audit; dot-1684: exact day du (dot-1647/1656/1684 them field sau zt, jx select catalog hideInTable, +ypflCode/mrpc/mryf)
 
 describe('dot-1340 tier-2 hideInForm BaseHosp', () => {
-  it('doi-chieu-hang-muc: 2 tên cột-only không required, 2 mã required giữ nguyên', () => {
+  it('doi-chieu-hang-muc: cột Index hideInForm + form Form hideInTable (dot-2513)', () => {
     expect(tuples('phuc-hoi/doi-chieu-hang-muc')).toEqual([
-      ['kfsfxmName', 'Tên hạng mục phục hồi', false, true, false],
-      ['xtsfxmName', 'Tên hạng mục hệ thống', false, true, false],
-      ['kfsfxmCode', 'Mã phục hồi', false, false, true],
-      ['xtsfxmCode', 'Mã hệ thống', false, false, true],
-      ['xtsfxm_duration', 'Thời lượng', false, true, false], // dot-1351 tier-2b
-      ['dj', 'Đơn giá', false, true, false], // dot-1351 tier-2b
+      ['kfsfxmCode', 'Mã hạng mục phục hồi chức năng', false, true, false],
+      ['kfsfxmName', 'Tên hạng mục phục hồi chức năng', false, true, false],
+      ['xtsfxmCode', 'HIS Mã hạng mục', false, true, false],
+      ['xtsfxmName', 'HIS Tên hạng mục', false, true, false],
+      ['dj', 'HIS Đơn giá hạng mục', false, true, false],
+      ['xtsfxm_duration', 'HIS Thời lượng hạng mục', false, true, false],
+      ['kfsfxmName', 'Tên hạng mục phục hồi chức năng', true, false, true],
+      ['xtsfxmName', 'HIS Tên hạng mục', true, false, true],
+      ['kfsfxmCode', 'Mã hạng mục phục hồi chức năng', true, false, true],
+      ['xtsfxmCode', 'HIS Mã hạng mục', true, false, true],
+      ['zt', 'Hiệu lực', false, false, false],
     ]);
     const src = page('phuc-hoi/doi-chieu-hang-muc');
     expect(src).toContain("listAction: 'RehabChargeItemComparison_GetRehabChargeItemComparisonList'");
     expect(src).toContain("idField: 'sfxmdzId'");
     expect(src).toContain("formAction: 'RehabChargeItemComparison_GetFormJson'");
     expect(src).toContain("submitAction: 'RehabChargeItemComparison_SubmitForm'");
-    expect(src).toContain("deleteAction: 'RehabChargeItemComparison_DeleteForm'");
+    // dot-2550: Index goc khong nut Xoa -> khong deleteAction.
+    expect(src).not.toContain('deleteAction:');
     // Cột giữ cả 4 (tên join hiện ở bảng), form/payload chỉ còn 2 mã.
     expect(tableFields(asBaseFields('phuc-hoi/doi-chieu-hang-muc')).map((f) => f.name)).toEqual([
-      'kfsfxmName',
-      'xtsfxmName',
-      'kfsfxmCode',
-      'xtsfxmCode',
-      'xtsfxm_duration', // dot-1351 tier-2b
-      'dj', // dot-1351 tier-2b
+      'kfsfxmCode', 'kfsfxmName', 'xtsfxmCode', 'xtsfxmName', 'dj',
+      'xtsfxm_duration', 'zt',
     ]);
     expect(formFields(asBaseFields('phuc-hoi/doi-chieu-hang-muc')).map((f) => f.name)).toEqual([
-      'kfsfxmCode',
-      'xtsfxmCode',
+      'kfsfxmName', 'xtsfxmName', 'kfsfxmCode', 'xtsfxmCode', 'zt',
     ]);
   });
 
   it.each(['du-lieu-co-ban/danh-muc-thuoc', 'du-lieu-co-ban/thuoc'])(
     '%s: jxmc cột-only không required, jx select catalog Dạng bào chế dot-1684',
     (rel) => {
-      expect(tuples(rel)).toEqual(MEDICINE_TUPLES);
+      // dot-2559: nhan zt thuoc 'Trang thai' vs danh-muc 'Hieu luc'.
+      expect(tuples(rel)).toEqual(
+        MEDICINE_TUPLES.map((t) =>
+          t[0] === 'zt'
+            ? [t[0], rel.endsWith('danh-muc-thuoc') ? 'Hiệu lực' : 'Trạng thái', t[2], t[3], t[4]]
+            : t,
+        ),
+      );
       const src = page(rel);
       expect(src).toContain("listAction: 'SysMedicine_GetGridJson'");
       expect(src).toContain("idField: 'ypId'");
@@ -193,7 +201,7 @@ describe('dot-1340 tier-2 hideInForm BaseHosp', () => {
       // dot-1684: jx select catalog formulation (jxCode/jxmc) hideInTable
       // như tab thư viện chung; bảng giữ cột tên jxmc, form gửi mã jx.
       expect(src).toContain(
-        "{ name: 'jx', label: 'Dạng bào chế', type: 'select', hideInTable: true, optionsAction: 'SysMedicineFormulation_GetListSelectJson', optionsValueField: 'jxCode', optionsLabelField: 'jxmc' }",
+        "{ name: 'jx', label: 'Dạng bào chế', type: 'select', hideInTable: true, required: true, optionsAction: 'SysMedicineFormulation_GetListSelectJson', optionsValueField: 'jxCode', optionsLabelField: 'jxmc' }",
       );
       const tableNames = tableFields(asBaseFields(rel)).map((f) => f.name);
       expect(tableNames).not.toContain('jx');

@@ -104,7 +104,8 @@ describe('dot-2415 antibiotic master-detail: spec goc', () => {
     // BLOCKED (A082), khong nut chon gia. Residual P2 review16 (CRUD
     // trung thieu 5 field + nut xoa) khong nam trong cum dot-2415.
     expect(page).toContain('<OrgsClient />');
-    expect(page).toContain('chưa chọn/chuyển');
+    // dot-2559: ghi chu trung thuc nam o OrgsClient theo du lieu that.
+    expect(app('src/components/OrgsClient.tsx')).toContain('chưa chọn/chuyển');
     expect(page).not.toContain("action: 'Home_SwithOrg'");
   });
 });

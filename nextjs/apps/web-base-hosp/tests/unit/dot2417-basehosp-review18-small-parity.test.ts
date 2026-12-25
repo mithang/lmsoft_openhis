@@ -45,7 +45,7 @@ describe('dot-2417 review18 chon-co-so bo CRUD trung', () => {
     const choose = page('chon-co-so');
     expect(choose).toContain('<OrgsClient />');
     expect(choose).toContain('href="/to-chuc"');
-    expect(choose).toContain('chưa chọn/chuyển');
+    expect(read(join(appRoot, 'src/components/OrgsClient.tsx'))).toContain('chưa chọn/chuyển');
     expect(choose).not.toContain('BaseCrudClient');
     expect(choose).not.toContain('Organize_SubmitForm');
     expect(choose).not.toContain('Organize_DeleteForm');

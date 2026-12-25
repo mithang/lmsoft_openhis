@@ -102,7 +102,8 @@ describe('dot-1774 BaseHosp ybksbm khoa/phong + Bz NCC thuoc', () => {
     const names = allNames.slice(0, allNames.indexOf('uploadYB'));
     expect(names).toEqual([
       'Name', 'Code', 'ybksbm', 'py', 'ParentId', 'px', 'mzzybz',
-      'OrganizeName', 'gjksmc', 'yjbz', 'zxks', 'zlks', 'zt',
+      'OrganizeName', 'gjksmc', 'yjbz', 'zxks', 'zlks',
+      'UploadYB', 'RevokeYB', 'zt', // dot-2559: cot trang thai BHYT cot-only
       'CreatorCode', 'CreateTime', 'LastModifierCode', 'LastModifyTime',
     ]);
     // client datalist: value=id label=text mac dinh nhu floating goc

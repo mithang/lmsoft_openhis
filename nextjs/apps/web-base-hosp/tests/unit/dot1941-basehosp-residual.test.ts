@@ -18,7 +18,7 @@
 // Payload khong doi (chi nhan hien thi + selected dung goc).
 // 7 trang loai tru parent + ReportUrl/role gate1480/hc parity/
 // zxks/AuthToken nguyen; exact yp65/sfxm43 dot-2536, hc ['zt'], Ma van
-// src=0, placeholder49/hide6 giu. Khong noi khoa cu.
+// src=0, placeholder49/hide3 giu. Khong noi khoa cu.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -201,7 +201,7 @@ describe('dot-1941 residual verify dot-1934 (khong chan, don kem)', () => {
 });
 
 describe('dot-1941 giu khoa cu', () => {
-  it('exact yp65/sfxm43 dot-2536 + hc searchFields zt + placeholder49/hide6 + Ma van src=0', () => {
+  it('exact yp65/sfxm43 dot-2536 + hc searchFields zt + placeholder49/hide3 + Ma van src=0', () => {
     const yp = read('src/app/he-thong/thu-vien-chung/page.tsx');
     expect(names(yp)).toHaveLength(65);
     expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(43); // dot-2536 sfxm cot/form-only theo goc (36+7)
@@ -210,12 +210,12 @@ describe('dot-1941 giu khoa cu', () => {
     const all = srcFiles.map((p) => readFileSync(p, 'utf8')).join('\n');
     expect(all).not.toContain('Mã vần');
     expect([...all.matchAll(/keywordPlaceholder:/g)]).toHaveLength(49);
-    expect([...all.matchAll(/hideKeyword: true/g)]).toHaveLength(6);
+    // dot-2559 heavy gate: hideKeyword con 3 trang (don-thuoc-dien-tu/du-an/ung-dung).
+    expect([...all.matchAll(/hideKeyword: true/g)]).toHaveLength(3);
     for (const excluded of [
       'src/app/he-thong/bao-cao/page.tsx',
       'src/app/he-thong/tu-van/page.tsx',
       'src/app/thanh-toan/co-so-bao-hiem-y-te/page.tsx',
-      'src/app/thanh-toan/quan-he-uy-quyen-thuoc/page.tsx',
       'src/app/to-chuc/nguoi-dung/page.tsx',
       'src/app/to-chuc/nhan-vien/page.tsx',
       'src/app/to-chuc/to-hop/page.tsx',

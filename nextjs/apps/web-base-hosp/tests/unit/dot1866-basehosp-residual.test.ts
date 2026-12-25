@@ -65,7 +65,7 @@ describe('dot-1866 BaseHosp loc zt + nhan Phan loai phi', () => {
     );
     expect(src).toContain("{ name: 'dlmc', label: 'Tên' , required: true}");
     expect(src).toContain("{ name: 'dlCode', label: 'Mã' , required: true}");
-    expect(src).toContain("{ name: 'py', label: 'Mã đầu chữ' , required: true}");
+    expect(src).toContain("{ name: 'py', label: 'Mã đầu chữ' , required: true, hideInTable: true}");
     expect(src).not.toContain('Tên phân loại');
     expect(src).not.toContain('Mã phân loại');
     // zt loc + zt cot/form = 2 lan khai name; rowActions giu nguyen.

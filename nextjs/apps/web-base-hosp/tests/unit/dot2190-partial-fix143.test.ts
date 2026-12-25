@@ -89,8 +89,16 @@ describe('dot-2190 typedRows strict + PageData invariant (web-base-hosp)', () =>
     const lists = [
       typedRows(HisDiagnoseSchema),
       typedRows(SysOrgSchema), typedRows(HisDoctorSchema),
-      typedRows(SupplierSchema),
     ];
+    // dot-2559: Supplier typed fail-closed (gysId PK + 3 key
+    // nullable) — {} khong con la dong NCC hop le.
+    expect(typedRows(SupplierSchema).parse([])).toEqual([]);
+    expect(
+      typedRows(SupplierSchema).parse([
+        { gysId: 7, gysCode: 'NCC7', gysmc: 'Nha cung cap', py: 'n' },
+      ]),
+    ).toEqual([{ gysId: '7', gysCode: 'NCC7', gysmc: 'Nha cung cap', py: 'n' }]);
+    expect(typedRows(SupplierSchema).safeParse([{}]).success).toBe(false);
     // dot-2227: ChargeCategory field [Required]/PK fail-closed —
     // [{}] không còn là dòng hợp lệ, [] rỗng thật vẫn giữ.
     expect(typedRows(ChargeCategorySchema).parse([])).toEqual([]);
