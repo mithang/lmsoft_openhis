@@ -22,7 +22,7 @@ const BodySchema = z.object({
 export async function POST(req: NextRequest) {
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: 'Tên đăng nhập và mật khẩu là bắt buộc' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Tên đăng nhập và mật khẩu là bắt buộc' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   }
   try {
     const user = await checkPwd(parsed.data.username, parsed.data.password);
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     // -> error) — không mint session userId/account/topOrganizeId
     // toàn khoảng trắng (topOrganizeId trắng lọt envelope OrganizeId).
     if (!user?.id?.trim() || !user.account?.trim() || !user.topOrganizeId?.trim()) {
-      return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401 });
+      return NextResponse.json({ ok: false, error: 'Tên đăng nhập hoặc mật khẩu không đúng' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
     }
     // A095 OprBeforeSave: override HOSP + base LoginBaseController đều
     // rỗng (hook enrich trước AddCurrent, HOSP không enrich gì) nên
@@ -43,12 +43,17 @@ export async function POST(req: NextRequest) {
       userName: user.account,
       topOrganizeId: user.topOrganizeId,
     });
-    const res = NextResponse.json({ ok: true, user: { userCode: user.account, userId: user.id } });
+    // dot-2684: response login mang Set-Cookie phiên + danh tính —
+    // no-store, cache trung gian không được giữ lại.
+    const res = NextResponse.json(
+      { ok: true, user: { userCode: user.account, userId: user.id } },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
     res.headers.set('Set-Cookie', sessionCookieHeader(session.id, session.expiresAt));
     return res;
   } catch (e) {
     const message = friendlyErrorMessage(e, 'Đăng nhập thất bại');
     const status = message.includes('không đúng') ? 401 : 502;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    return NextResponse.json({ ok: false, error: message }, { status, headers: { 'Cache-Control': 'no-store' } });
   }
 }

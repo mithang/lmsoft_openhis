@@ -33,7 +33,12 @@ import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
  * cookie SSO + session BFF còn nguyên.
  */
 function redirectTo(location: string, setCookie?: string): NextResponse {
-  const headers: Record<string, string> = { Location: location };
+  // dot-2684: 302 mang Set-Cookie phiên (mint/xóa/refresh) không
+  // được cache trung gian giữ lại — no-store như return-sso-home.
+  const headers: Record<string, string> = {
+    Location: location,
+    'Cache-Control': 'no-store',
+  };
   if (setCookie) headers['Set-Cookie'] = setCookie;
   return new NextResponse(null, { status: 302, headers });
 }

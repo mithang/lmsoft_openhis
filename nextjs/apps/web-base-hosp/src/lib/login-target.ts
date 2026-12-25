@@ -13,13 +13,38 @@
  * Đích redirect sau adopt/login — CHỈ path tương đối cùng origin.
  * `/`, `/to-chuc`, `/du-lieu-co-ban/danh-muc-thuoc?x=1` được; URL tuyệt
  * đối, `//evil`, backslash, khoảng trắng/control (kể cả `/\t/evil`,
- * CRLF chèn header Location) → `/`.
+ * CRLF chèn header Location), dot-segment/encoded tạo `//` sau chuẩn
+ * hoá (`/..//evil`, `/%2f%2fevil`, dot-2684) → `/`.
  */
 export function resolveAdoptTarget(next: string | null | undefined): string {
   if (!next) return '/';
   if (!next.startsWith('/') || next.startsWith('//')) return '/';
   // eslint-disable-next-line no-control-regex
   if (/[\\\s\u0000-\u001f\u007f]/.test(next)) return '/';
+  // dot-2684: lớp decode/chuẩn hoá phía sau (router.push, Location,
+  // proxy) có thể biến đích trông-nội-bộ thành host ngoài:
+  // - dot-segment `/..//evil`, `/.//evil`, `/%2e%2e//evil` chuẩn hoá
+  //   thành path `//evil` (WHATWG URL) — một số client giải tiếp
+  //   thành host evil.
+  // - slash/backslash/control mã hoá trong PATH (`/%2f%2fevil`,
+  //   `/%5cevil`, `/%09/evil`) decode thành `//`/`/\`/tab.
+  // Chỉ kiểm path (trước ?/#): encoded trong query là dữ liệu tìm
+  // kiếm hợp lệ, giữ nguyên. Mã hoá hỏng (%zz) fail-closed về `/`.
+  const path = next.split(/[?#]/)[0];
+  let decodedPath: string;
+  try {
+    decodedPath = decodeURIComponent(path);
+  } catch {
+    return '/';
+  }
+  if (decodedPath.startsWith('//') || decodedPath.startsWith('/\\')) return '/';
+  // eslint-disable-next-line no-control-regex
+  if (/[\\\s\u0000-\u001f\u007f]/.test(decodedPath)) return '/';
+  try {
+    if (new URL(next, 'http://local.invalid').pathname.startsWith('//')) return '/';
+  } catch {
+    return '/';
+  }
   return next;
 }
 
@@ -63,6 +88,10 @@ export const DEFAULT_SSO_LOGIN_URL = 'http://127.0.0.1:5208/Login/Index';
  */
 function parseSsoBaseUrl(raw: string | null | undefined): string | null {
   if (!raw || !raw.trim()) return null;
+  // dot-2684: backslash thô bị URL parser của scheme đặc biệt lặng lẽ
+  // đổi thành '/' (`http://host\@evil` -> path `/@evil`) — cấu hình
+  // chứa backslash là sai/độc, fail-closed thay vì đoán ý vận hành.
+  if (raw.includes('\\')) return null;
   let url: URL;
   try {
     url = new URL(raw.trim());
@@ -71,6 +100,11 @@ function parseSsoBaseUrl(raw: string | null | undefined): string | null {
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
   if (url.username || url.password) return null;
+  // dot-2684: prefix `//...` fail-closed (một số client giải
+  // `http://host//evil/Login` lệch host). Query/hash vẫn bỏ như
+  // dot-2475 (chủ đích: host lấy từ config, query bị cắt nên không
+  // giấu được đích chuyển hướng).
+  if (url.pathname.startsWith('//')) return null;
   const prefix = url.pathname.replace(/\/+$/, '');
   return `${url.origin}${prefix}`;
 }
