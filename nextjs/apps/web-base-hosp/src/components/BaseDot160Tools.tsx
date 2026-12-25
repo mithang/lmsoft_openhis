@@ -2,7 +2,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useState } from 'react';
-import { isDecimalText } from '@/lib/decimal-precision';
+import { parseViDecimalText } from '@/lib/decimal-precision';
 import { identityText } from '@/lib/identity-text';
 import { STAFF_EXPORT_COLS } from '@/lib/staff-export';
 
@@ -136,11 +136,13 @@ export function ChargeItemYbblForm() {
         }
         // dot-2058: Number() ép cả '0x10' thành 16 rồi gửi chuỗi
         // gốc cho backend decimal; chỉ nhận text thập phân thật.
-        if (!isDecimalText(identityText(r[f.name]))) {
+        // dot-2539: tỉ lệ comma vi-VN ('37,5') nhận như binder gốc,
+        // canonical dot khi gửi (JSON decimal chuỗi không culture).
+        if (parseViDecimalText(identityText(r[f.name])) === null) {
           setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
           return;
         }
-        const v = Number(identityText(r[f.name]));
+        const v = Number(parseViDecimalText(identityText(r[f.name])));
         if (!Number.isFinite(v) || v < 0 || v > 100) {
           setError(`${f.label} phải là số từ 0 đến 100 (đúng kiểm tra biểu mẫu gốc).`);
           return;
@@ -155,11 +157,15 @@ export function ChargeItemYbblForm() {
         xmbm: loadedCode,
         xmmc: loadedName,
         // dot-2058: trim đệm trắng quanh số, không qua Number()
-        // nên không mất chữ số thập phân đã gõ/nạp.
+        // nên không mất chữ số thập phân đã gõ/nạp. dot-2539:
+        // chuỗi comma canonical dot, giữ nguyên mọi chữ số.
         entityList: rows.map((r) => {
           const out: Row = { ...r };
           for (const f of YBBL_FIELDS) {
-            if (typeof out[f.name] === 'string') out[f.name] = (out[f.name] as string).trim();
+            if (typeof out[f.name] === 'string') {
+              const t = (out[f.name] as string).trim();
+              out[f.name] = parseViDecimalText(t) ?? t;
+            }
           }
           return out;
         }),

@@ -11,6 +11,7 @@ import {
   type RoleFormValues,
   type RoleRow,
 } from '@/lib/role-permission';
+import { formatViDateDisplay } from '@/lib/culture';
 import { PermissionTree } from './PermissionTree';
 import { RoleUsersPanel } from './RoleUsersPanel';
 
@@ -57,9 +58,10 @@ function ackMessage(data: unknown, fallback: string): string {
   return fallback;
 }
 
+// dot-2539: dd/MM/yyyy chỉ từ ngày thật (lib/culture fail-closed);
+  // trước đây regex cắt tiền tố hiện cả '30/02/2026' không tồn tại.
 function formatDate(v: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : v;
+  return formatViDateDisplay(v);
 }
 
 type TreeState =

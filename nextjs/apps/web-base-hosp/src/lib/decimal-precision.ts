@@ -53,6 +53,49 @@ export function isDecimalText(value: string): boolean {
   return DECIMAL_RE.test(value.trim());
 }
 
+/**
+ * dot-2539 (X-11): parse số thập phân parity DecimalParseHelper gốc
+ * (DecimalModelBinder HOSP.Web) — hai giai đoạn đúng thứ tự gốc:
+ * 1. Dot-decimal invariant, không phân cách nghìn: '1234.56' ->
+ *    '1234.56', '1.234' -> '1.234' (KHÔNG thành 1234; khác
+ *    parseViNumber dùng chung coi '15.000' là 15000 — helper đó
+ *    không có caller trong web-base-hosp, không dùng cho tiền/giá
+ *    ở đây để khỏi lệch binder gốc).
+ * 2. vi-VN comma-decimal, '.' phân cách nghìn đúng nhóm 3:
+ *    '1234,56'/'1.234,56'/'1.234.567,89'/'1.234.567' -> canonical
+ *    dot '1234.56'/'1234567.89'/'1234567'.
+ * Trả chuỗi canonical dot (giữ nguyên chữ số, chỉ bỏ dấu +/nhóm
+ * nghìn, '.5'/,5' -> '0.5') để guard precision + Number() phía
+ * sau không mất chữ số; exponent dot ('1e3') giữ hành vi cũ của
+ * ô number Next. Fail-closed null với US grouped '1,234.56',
+ * nhóm nghìn sai '12.34,56' (chặt hơn NumberStyles.Number gốc —
+ * chặn thay vì đoán), khoảng trắng phân cách, hex/Infinity/rác.
+ * Trước đây số comma người Việt gõ/nạp bị Number() thành NaN:
+ * guard báo 'không âm' sai nghĩa, fieldSubmitValue gửi NaN.
+ */
+const DOT_DECIMAL_RE = /^([+-]?)(\d+(?:\.\d*)?|\.\d+)(?:[eE]([+-]?\d+))?$/;
+const VI_DECIMAL_RE = /^([+-]?)(?:(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d*))?|,(\d+))$/;
+
+export function parseViDecimalText(value: string): string | null {
+  const s = value.trim();
+  const dot = DOT_DECIMAL_RE.exec(s);
+  if (dot) {
+    const [, sign, mantissa, exp] = dot;
+    const neg = sign === '-' ? '-' : '';
+    if (exp !== undefined) return `${neg}${mantissa}e${exp}`;
+    const [intPart, fracPart] = mantissa.split('.');
+    const int = intPart === '' ? '0' : intPart;
+    return fracPart ? `${neg}${int}.${fracPart}` : `${neg}${int}`;
+  }
+  const vi = VI_DECIMAL_RE.exec(s);
+  if (!vi) return null;
+  const [, sign, intGrouped, fracPart, fracOnly] = vi;
+  const neg = sign === '-' ? '-' : '';
+  if (fracOnly !== undefined) return `${neg}0.${fracOnly}`;
+  const int = intGrouped.replace(/\./g, '');
+  return fracPart ? `${neg}${int}.${fracPart}` : `${neg}${int}`;
+}
+
 /** true khi Number(value) serialize khác giá trị thập phân đã gõ. */
 export function isDecimalPrecisionLost(value: string): boolean {
   const typed = normalizeDecimal(value);
@@ -85,7 +128,11 @@ export function baseNumberFieldErrorKind(
 ): BaseNumberFieldErrorKind | null {
   const v = value.trim();
   if (v === '') return null;
-  const n = Number(v);
+  // dot-2539: canonical hóa comma vi-VN trước mọi kiểm tra; chuỗi
+  // không parse được giữ nguyên để Number() NaN -> 'nonnegative'
+  // như cũ (fail-closed, không đoán).
+  const canonical = parseViDecimalText(v) ?? v;
+  const n = Number(canonical);
   if (!Number.isFinite(n) || n < 0) return 'nonnegative';
   if (step === '1') {
     if (!Number.isInteger(n)) return 'integer';
@@ -93,6 +140,6 @@ export function baseNumberFieldErrorKind(
     return null;
   }
   if (Math.abs(n) >= DECIMAL_MAX_NUMBER) return 'decimal-max';
-  if (isDecimalPrecisionLost(v)) return 'precision';
+  if (isDecimalPrecisionLost(canonical)) return 'precision';
   return null;
 }
