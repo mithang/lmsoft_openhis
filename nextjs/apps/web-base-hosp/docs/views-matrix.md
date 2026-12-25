@@ -490,3 +490,57 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   GetNewFieldUniqueValue chờ quyết định đã trình, không tự bịa;
   px number nguyên thay text gốc (BFF int32); zt mặc định '1'
   chung BaseCrudClient khớp checked gốc cả 5 Form.
+
+## X-02 họ Charge (review92, dot-2573)
+
+Tiếp họ Staff (dot-2560) + Department/Organize (dot-2563) +
+Role/User (dot-2565) + Duty/Module (dot-2567) + PharmacyDrugStorage
+(dot-2570). Đối chiếu field/label/placeholder/validation/thứ tự 11
+view gốc họ Charge với đích Next `/thanh-toan/phan-loai-phi`,
+`hang-muc-phi`, `danh-muc-phan-loai-phi`, `quan-he-phan-loai-phi`,
+`phan-loai-phi-benh-an`; lock
+`tests/unit/dot2573-basehosp-review92-charge-views-fields.test.ts`
+quét .cshtml thật. Quy trình 6 bước; nghiên cứu app tương tự
+(charge master Epic/Oracle Health, Bahmni/OpenMRS concept admin:
+nhãn rõ + gợi ý nhập phân biệt nhãn, required nhất quán); senior tự
+approve: placeholder/keyword là gợi ý nguyên văn gốc, không trùng
+nhãn, nhãn rõ nghĩa đã khóa cũ giữ nguyên, required fail-closed
+giữ nguyên, không thêm flow ghi mới.
+
+| View | Field/label/validation gốc | Next | Kết luận |
+|---|---|---|---|
+| `ChargeCategory/Index.cshtml` | Keyword "Tên"; cột Tên/Mã/Cờ ngoại trú-nội trú/Loại nhóm lớn/Phân loại sở thuộc/Thuế suất/Hiệu lực/audit/Thứ tự | keywordPlaceholder + cột đúng gốc | PASS field |
+| `ChargeCategory/Form.cshtml` | Required Tên/Mã/Mã đầu chữ/Loại nhóm lớn/Cờ ngoại trú-nội trú, placeholder "Vui lòng nhập tên/mã", Mã đầu chữ/Thứ tự rỗng, Thuế suất "Giữ tối đa 4 chữ số thập phân" | Placeholder đúng gốc (dot-2573) | PASS field |
+| `SysChargeItem/Index.cshtml` | Keyword "Tên/Mã/Mã đầu chữ"; cột Đồng bộ/Tên/Quy cách/Mã/Mã BHYT/Mã BHYT quốc gia/Mã BHYT nông thôn mới/Mã đầu chữ/Tên BHYT quốc gia/Nhà sản xuất/Tính chất tự trả/Đơn giá/Nhóm thu phí lớn/Số tiền vượt giá trần/Hiệu lực/audit/Thứ tự/Có phải dữ liệu đồng bộ vật tư không | Keyword đúng gốc; cột thiếu/lệch nhãn ghi residual | PASS field, residual cột |
+| `SysChargeItem/Form.cshtml` | 34 nhãn gồm Mã BHYT tỉnh/nông thôn mới, Nhóm thu phí lớn bảo hiểm nông nghiệp, Giá trần BHYT; Tên không thuộc tính placeholder, Mã "Vui lòng nhập mã", 16 ô chữ/số placeholder rỗng, Ghi chú textarea không placeholder | Placeholder đúng gốc cho field Next hiện có (dot-2573) | PASS field, residual field thiếu |
+| `SysChargeItem/ybbxblForm.cshtml` | Form tỉ lệ BHYT riêng | ChargeItemYbblForm ở hang-muc-phi (đã khóa cũ) | PASS field |
+| `SysChargeClassification/Index.cshtml` | Keyword "Tên phân loại/Mã phân loại"; cột Mã/Tên phân loại/Thứ tự/Hiệu lực/Sửa người dùng/Thời gian tạo | Đúng gốc | PASS field |
+| `SysChargeClassification/Form.cshtml` | Mã/Tên phân loại required placeholder "Vui lòng nhập mã/tên", Pinyin/Thứ tự rỗng | Placeholder đúng gốc (dot-2573) | PASS field |
+| `SysChargeCategoryTypeRelation/Index.cshtml` | Keyword "Mã loại/Mã nhóm lớn"; cột Loại/Tên loại/Mã nhóm lớn/Tên nhóm lớn/Hiệu lực/audit/Thứ tự | Keyword đúng; Tên loại/Mã nhóm lớn residual nhãn | PASS field, residual nhãn |
+| `SysChargeCategoryTypeRelation/Form.cshtml` | Required Loại/Nhóm thu phí lớn, Thứ tự placeholder rỗng | Placeholder đúng gốc (dot-2573) | PASS field |
+| `SysMedicalRecordChargeCategory/Index.cshtml` | Keyword "Tên/Mã/Mã đầu chữ"; cột Tên/Mã/Mã đầu chữ/Hiệu lực/audit/Thứ tự | Đúng gốc | PASS field |
+| `SysMedicalRecordChargeCategory/Form.cshtml` | Required Tên/Mã/Mã đầu chữ, placeholder "Vui lòng nhập tên/mã", Mã đầu chữ/Thứ tự rỗng | Placeholder đúng gốc (dot-2573 bổ sung py/px) | PASS field |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- `xnhybdm` Mã BHYT nông thôn mới ở Form gốc comment-out (@* *@,
+  cột lưới hidden) và Nhóm thu phí lớn bảo hiểm nông nghiệp
+  display:none — Next không hiện là đúng gốc (khóa dot-1643), không
+  phải field thiếu; cột lưới "Có phải dữ liệu đồng bộ vật tư
+  không" chưa có ở Next, thêm cột cần đối chiếu DTO, ngoài scope.
+- Nhãn lưới lệch nhãn Form ở gốc: SysChargeItem cột "Đồng bộ" so
+  với Next "Trạng thái đồng bộ BHYT", ybdm Form "Mã BHYT tỉnh" so
+  với lưới/Next "Mã BHYT", cxjje Form "Giá trần BHYT" so với
+  lưới/Next "Số tiền vượt giá trần"; TypeRelation cột "Tên loại"/
+  "Mã nhóm lớn" so với Form/Next "Loại"/"Nhóm thu phí lớn" +
+  "Tên nhóm lớn" — Next giữ nhãn đã khóa cũ.
+- Thứ tự một fields[] cho cả form và lưới: Form gốc Tổ chức đứng
+  đầu (Next không hiện Tổ chức, theo operator), SysChargeItem Form
+  Tên/Mã/Mã đầu chữ/Cấp phẫu thuật… so với lưới Đồng bộ/Tên/Quy
+  cách/Mã…; ChargeCategory px/zt và py cuối lưới — tách thứ tự
+  form/lưới toàn cục cần đổi BaseCrudClient dùng chung, ngoài scope.
+- Nhãn zt Form gốc "Trạng thái:" + checkbox Hiệu lực; Next một
+  nhãn "Hiệu lực" khớp cột lưới gốc. px/đơn giá/tỷ lệ number thay
+  text gốc (BFF số); counts inventory test-deploy-matrix parent
+  chốt khi merge cùng các slice r92 khác (slice này chỉ page họ
+  Charge + test + matrix theo phạm vi giao).
