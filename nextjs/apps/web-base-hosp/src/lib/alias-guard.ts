@@ -31,6 +31,12 @@ export const AUDIT_IDENTITY_LOWERS: ReadonlySet<string> = new Set([
   'orgscope',
 ]);
 
+/**
+ * dot-2713 review130: gấp tên khóa gỡ đủ tập ẩn/control/
+ * lone-surrogate/noncharacter như phía giá trị dot-2706 —
+ * trước chỉ gỡ 200B-200D/FEFF nên 'key\u2060Value'/
+ * 'key\u202eValue'/'Creator\u2066Code' bị cắt lặng lẽ.
+ */
 export function hasFoldedAliasKey(
   record: Record<string, unknown>,
   knownLowers: ReadonlySet<string>,
@@ -38,7 +44,11 @@ export function hasFoldedAliasKey(
   return Object.keys(record).some((key) => {
     const folded = key
       .normalize('NFKC')
-      .replace(/[\u200b-\u200d\ufeff]/g, '')
+      .replace(
+        // eslint-disable-next-line no-control-regex, no-misleading-character-class
+        /[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\ud800-\udfff\ufdd0-\ufdef\ufffe\uffff\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu,
+        '',
+      )
       .trim()
       .toLowerCase();
     return (
@@ -60,12 +70,17 @@ export function hasFoldedAliasKey(
  * đã coi dạng này là identity giả mạo không thể tồn tại,
  * mã nhìn như thật nhưng SQL CI không khớp FK thật nào.
  * Dấu tiếng Việt/CJK/'*'/'-_.' legacy vẫn qua.
+ * dot-2713 review130: + FFFD/noncharacter FDD0-FDEF/
+ * FFFE/FFFF/cuối mặt phẳng + lone surrogate (ký tự hỏng,
+ * tiền lệ notice dot-2686) — không khớp FK thật nào.
  */
 export function isBadKeyText(value: string): boolean {
   return (
     value.length > 256 ||
     value.toLowerCase() === '&nbsp;' ||
     // eslint-disable-next-line no-control-regex, no-misleading-character-class
-    /[\s,\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uff01-\uff65\uffa0\uffe0-\uffef\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/u.test(value)
+    /[\s,\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uff01-\uff65\uffa0\uffe0-\uffef\ufff9-\ufffb\ufffd\ufdd0-\ufdef\ufffe\uffff\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}\u{1fffe}\u{1ffff}\u{2fffe}\u{2ffff}\u{3fffe}\u{3ffff}\u{4fffe}\u{4ffff}\u{5fffe}\u{5ffff}\u{6fffe}\u{6ffff}\u{7fffe}\u{7ffff}\u{8fffe}\u{8ffff}\u{9fffe}\u{9ffff}\u{afffe}\u{affff}\u{bfffe}\u{bffff}\u{cfffe}\u{cffff}\u{dfffe}\u{dffff}\u{efffe}\u{effff}\u{ffffe}\u{fffff}\u{10fffe}\u{10ffff}]/u.test(value) ||
+    // dot-2713 review130: lone surrogate la ky tu hong (notice dot-2686).
+    /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(value)
   );
 }
