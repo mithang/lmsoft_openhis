@@ -1,0 +1,93 @@
+/**
+ * CSRF parity X-10 (dot-2538, review80 slice2) — kiểm Origin/Referer
+ * fail-closed cho request ghi /api/*, lớp tập trung ở middleware như
+ * antiforgery filter của MVC gốc (Program.cs HOSP.Web AddAntiforgery +
+ * [ValidateAntiForgeryToken] trên action ghi).
+ *
+ * Vì sao không token double-submit: mọi fetch ghi của UI (hàng chục
+ * component + Shell) sẽ phải gắn header token và cookie token phải
+ * mint/rotate theo session/adopt — xâm lấn rộng, dễ phá login/SSO.
+ * Origin check là cơ chế chuẩn của framework BFF hiện đại (SvelteKit
+ * csrf.checkOrigin, Astro checkOrigin, Django Origin/Referer check):
+ * browser luôn gửi Origin trên POST và trang tấn công không giả/sửa
+ * được header này, nên chặn lệch Origin đóng đúng đường CSRF ambient-
+ * cookie. Cookie session SameSite=Lax (lib/session.ts) vẫn giữ làm
+ * lớp 1; lớp này bịt lỗ same-site (cổng/subdomain khác cùng site vẫn
+ * gửi cookie Lax kèm POST — vd cổng portal/SSO khác trên 127.0.0.1)
+ * và làm phòng thủ chiều sâu nếu SameSite đổi sau này.
+ *
+ * Hợp đồng fail-closed:
+ * - Sec-Fetch-Site có mặt mà không phải same-origin/none -> chặn
+ *   (cross-site/same-site/giá trị lạ), kể cả Origin khớp.
+ * - Origin ưu tiên; thiếu Origin mới xét Referer; thiếu cả hai,
+ *   Origin "null"/hỏng/có path/userinfo, scheme không http(s), host
+ *   đích thiếu/hỏng -> chặn. Client không phải browser (node/curl)
+ *   muốn ghi phải khai Origin cùng cổng như browser thật — e2e
+ *   global-setup đã khai; không có đường ghi server-to-server hợp lệ
+ *   nào tới BFF này (BFF chỉ phục vụ browser của chính cổng).
+ * - Host đích: X-Forwarded-Host đầu tiên nếu có (sau reverse proxy
+ *   production Host là nội bộ, Origin là host công khai), không thì
+ *   Host. Trang tấn công cross-site không đặt được hai header này
+ *   (form không đặt header tùy ý; fetch đặt header lạ thì preflight
+ *   CORS chặn trước). Chỉ so host:cổng, không so scheme: scheme công
+ *   khai sau proxy không suy chắc được từ request nội bộ, và http->https
+ *   cùng host không mở thêm đường tấn công khi cookie production đã
+ *   Secure + SameSite=Lax.
+ * - Không echo giá trị Origin/Referer/Host vào response (tránh phản
+ *   chiếu header client khai vào body/log).
+ *
+ * Edge-safe: chỉ dùng Headers/URL chuẩn, không node:* — middleware
+ * import trực tiếp được như lib/cookies.ts.
+ */
+
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+export function isMutatingMethod(method: string): boolean {
+  return MUTATING_METHODS.has(method.toUpperCase());
+}
+
+export type CsrfVerdict = { ok: true } | { ok: false; reason: string };
+
+const FORBIDDEN = (reason: string): CsrfVerdict => ({ ok: false, reason });
+
+/** Host đích chuẩn hóa (thường, bỏ khoảng trắng); hỏng -> null. */
+function targetHost(headers: Headers): string | null {
+  const forwarded = headers.get('x-forwarded-host');
+  const raw = (forwarded ? forwarded.split(',')[0] : headers.get('host')) ?? '';
+  const host = raw.trim().toLowerCase();
+  // Host hợp lệ: hostname/IP[:cổng] hoặc [IPv6][:cổng]; ký tự lạ
+  // (khoảng trắng, /, @, điều khiển) là header hỏng/giả -> fail-closed.
+  if (!host || /[\s/@\\]/.test(host)) return null;
+  return host;
+}
+
+export function checkSameOrigin(headers: Headers): CsrfVerdict {
+  const secFetchSite = headers.get('sec-fetch-site')?.trim().toLowerCase();
+  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
+    return FORBIDDEN('sec-fetch-site');
+  }
+  const host = targetHost(headers);
+  if (!host) return FORBIDDEN('missing-host');
+
+  const origin = headers.get('origin');
+  const candidate = origin ?? headers.get('referer');
+  if (!candidate || candidate.trim() === 'null') return FORBIDDEN('missing-origin');
+
+  let url: URL;
+  try {
+    url = new URL(candidate.trim());
+  } catch {
+    return FORBIDDEN('invalid-origin');
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return FORBIDDEN('invalid-origin');
+  }
+  if (url.username || url.password) return FORBIDDEN('invalid-origin');
+  // Origin header đúng chuẩn là serialized origin (không path/query/
+  // fragment); có path là header tự chế -> chặn. Referer được phép path.
+  if (origin !== null && (url.pathname !== '/' || url.search || url.hash)) {
+    return FORBIDDEN('invalid-origin');
+  }
+  if (url.host.toLowerCase() !== host) return FORBIDDEN('origin-mismatch');
+  return { ok: true };
+}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SSO_COOKIE } from '@/lib/cookies';
 import { resolveLegacyRedirect } from '@/lib/legacy-route-redirects';
+import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
 
 /**
  * Route protection (lớp 1 — nhanh): mọi route trừ /login, /api/auth/*,
@@ -43,12 +44,10 @@ import { resolveLegacyRedirect } from '@/lib/legacy-route-redirects';
  * return-sso-home). Vẫn KHÔNG refresh Set-Cookie ở middleware (refresh
  * mù gia hạn cookie chết/giả, dot-2390).
  *
- * dot-2537 (X-01): URL MVC gốc {area}/{controller}/{action} đã chứng
- * minh (bảng lib/legacy-route-redirects, fail-closed) -> 307 Location
- * TƯƠNG ĐỐI sang route Next trước lớp session, để deep-link cũ đáp
- * đích Next rồi mới qua login/adopt với next là đích mới. 307+no-store
- * (chưa 308 cache vĩnh viễn khi chưa live-check vòng này), chỉ
- * GET/HEAD, query gốc bị bỏ. Ngoài bảng giữ nguyên hành vi cũ.
+ * dot-2537 (X-01): URL MVC gốc đã chứng minh -> 307 tương đối sang
+ * dot-2537 (X-01): URL MVC gốc -> 307 sang route Next trước session, chỉ GET/HEAD, fail-closed.
+ * dot-2538 (X-10): CSRF Origin/Referer fail-closed cho method ghi
+ * tới /api/*, kiểm trước exempt/session; GET không đổi.
  */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -56,11 +55,20 @@ export function middleware(req: NextRequest) {
   if (legacyDestination) {
     return new NextResponse(null, {
       status: 307,
-      headers: {
-        Location: legacyDestination,
-        'Cache-Control': 'no-store',
-      },
+      headers: { Location: legacyDestination, 'Cache-Control': 'no-store' },
     });
+  }
+  if (pathname.startsWith('/api/') && isMutatingMethod(req.method)) {
+    if (!checkSameOrigin(req.headers).ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          kind: 'CSRF_ORIGIN_FORBIDDEN',
+          error: 'Yêu cầu bị chặn vì nguồn gửi không cùng cổng. Tải lại trang và thử lại.',
+        },
+        { status: 403 },
+      );
+    }
   }
   if (
     pathname === '/login' ||
