@@ -1,6 +1,6 @@
 # ROUTE INVENTORY — Base HOSP (Quản trị bệnh viện)
 
-> **⚠️ SUPERSEDED (dot-2524, review 75, 2026-12-25, base V2.2 `d71712b9c`):**
+> **⚠️ SUPERSEDED (dot-2524, review 75; cập nhật dot-2534, review 79, 2026-12-25, base V2.2 `74aa2d228`):**
 > Toàn bộ §0–§7 bên dưới là **ảnh chụp lịch sử đợt 4 (2026-12-11)** và đã bị
 > thay thế (superseded) bởi ma trận review-100 verify386
 > (`verify386-basehosp-review100-matrix.md`, ngoài repo, trong
@@ -10,9 +10,9 @@
 > chiếu lịch sử; số hiện hành + định nghĩa đếm ở mục ngay dưới đây.
 > X-29/X-30 của ma trận là hai mục theo dõi việc này.
 
-## Hiện hành (đếm bằng script từ ma trận + code, 2026-12-25, base `d71712b9c`)
+## Hiện hành (đếm bằng script từ ma trận + code, 2026-12-25, base `74aa2d228`)
 
-### Định nghĩa đếm (chốt cho tài liệu này; parent xác nhận khi promote X-29/X-30)
+### Định nghĩa đếm (CHỐT dot-2534 review79; hằng số `src/lib/inventory-count.ts`, khóa test dot-2534 + script `scripts/count-inventory.mjs` chạy qua `pnpm count:inventory`, lệch số exit 1)
 
 - **Ma trận 538 mục** = **502 dòng action (A001–A502)** + **36 mục
   cross-cutting (X-01–X-36)**. Đây là đơn vị đếm hiện hành duy nhất cho
@@ -44,18 +44,18 @@
 - **Page** = file `src/app/**/page.tsx`; **BFF route** = file
   `src/app/**/route.ts`. Hai số này đếm file, không đếm tính năng.
 
-### Số đếm script tại base `d71712b9c`
+### Số đếm script tại base `74aa2d228`
 
 | Hạng mục | Số | Nguồn đếm |
 |---|---:|---|
 | Dòng ma trận verify386 | **538** (502 A + 36 X, 538 ID unique) | parse bảng ma trận, cột trạng thái |
-| Trạng thái ma trận (ảnh chụp r74 trong file) | **387 PASS / 130 PARTIAL / 1 STUB / 4 MISSING / 16 BLOCKED** | recount độc lập từ file ma trận; stated−file = 0. Promote sau r74 do parent ghi, tài liệu này không tự nâng |
+| Trạng thái ma trận (ảnh chụp r78 trong file) | **393 PASS / 124 PARTIAL / 1 STUB / 4 MISSING / 16 BLOCKED** | recount độc lập từ file ma trận (538 ID unique); stated−file = 0. Promote sau r78 do parent ghi, tài liệu này không tự nâng |
 | Signature public khai báo unique (class+action) | **358** (387 thô) | script trên 72 file `*Controller.cs` HOSP.Web (+ `ControllerBase.cs` = 73 file controller như §0) |
 | Class controller unique / file `.cshtml` | **60** (12 class 2 file mirror) / **184** (131 ngoài Areas + 53 Areas; Index 66, Form 51, `_*.cshtml` 16) | script trên cây HOSP.Web — khớp §0 đợt 4 |
 | Allowlist BFF | **270** = đọc 170 + ghi 100, giao nhau 0 | khóa `BASE_READ_ACTIONS`/`BASE_WRITE_ACTIONS` (ma trận X-29 từng ghi 271 — đã đổi theo code, số này mới là hiện hành tại base trên) |
 | Page Next.js | **68** `page.tsx` | script trên `src/app` (đợt 4: 59 route; X-29 từng ghi 66 page) |
 | BFF route | **38** `route.ts` | script trên `src/app` (bảng §6 đợt 4 đã superseded) |
-| File unit test | **342** | `tests/unit/*.test.ts` trước test dot-2524 của vòng này |
+| File unit test | **355** | `tests/unit/*.test.ts` gồm test dot-2534 của vòng này |
 
 Trạng thái từng action/mục X, bằng chứng live và blocker: **chỉ tra ma
 trận verify386**, không tra §3 dưới đây. Chưa đủ 538/538 PASS thì chưa

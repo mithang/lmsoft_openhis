@@ -11,8 +11,8 @@ import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS } from '@/lib/base-actions';
  * OprBeforeSave + 144 kế thừa) + 36 X, kèm số đếm script tại base
  * d71712b9c. Test này khóa docs khớp code hiện hành: page/route đếm
  * file thật, allowlist đếm khóa thật — code đổi số mà không cập nhật
- * docs+test cùng lúc thì FAIL có chủ đích. Số ma trận (387/130/1/4/16,
- * ảnh chụp r74) nằm ngoài repo nên chỉ khóa chuỗi trong docs, không
+ * docs+test cùng lúc thì FAIL có chủ đích. Số ma trận (393/124/1/4/16,
+ * ảnh chụp r78, cập nhật dot-2534) nằm ngoài repo nên chỉ khóa chuỗi trong docs, không
  * tự promote.
  */
 
@@ -53,10 +53,10 @@ describe('dot-2524 inventory docs superseded + định nghĩa đếm', () => {
     expect(inventory).toContain('14/195/1/285/4 = 499');
   });
 
-  it('số ma trận r74 trong docs khớp recount file ma trận', () => {
+  it('số ma trận r78 trong docs khớp recount file ma trận', () => {
     for (const doc of [inventory, readme]) {
       expect(doc.replace(/[\s>]+/g, ' ')).toContain(
-        '387 PASS / 130 PARTIAL / 1 STUB / 4 MISSING / 16 BLOCKED',
+        '393 PASS / 124 PARTIAL / 1 STUB / 4 MISSING / 16 BLOCKED',
       );
     }
   });
