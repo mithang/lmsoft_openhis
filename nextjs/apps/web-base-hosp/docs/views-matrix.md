@@ -279,3 +279,64 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
   Next type email chặn giá trị mới sai định dạng (dot-455),
   fail-closed hơn gốc; Birthday date input thay WdatePicker text;
   px number nguyên thay text (BFF int32 dot-2444).
+
+## X-02 họ Department/Organize (review88, dot-2563)
+
+Tiếp họ Staff (dot-2560): đối chiếu field/label/validation/thứ tự
+11 view gốc Department + Organize (gồm mirror Areas/Sys) với đích
+Next `/to-chuc/khoa-phong` + `/to-chuc`; lock
+`tests/unit/dot2563-basehosp-review88-dept-organize-views-fields.test.ts`
+quét .cshtml thật. Quy trình 6 bước; senior tự approve: placeholder
+là gợi ý nhập nguyên văn gốc, không trùng nhãn (pattern form admin
+HIS hiện đại), nhãn rõ nghĩa đã khóa test cũ giữ nguyên, required
+fail-closed giữ nguyên.
+
+| View | Field/label/validation gốc | Next | Kết luận |
+|---|---|---|---|
+| `Department/Index.cshtml` | DDL tổ chức + keyword "Tên/Mã"; cột Name/Code/OrganizeName/mzzybz/gjksmc/ybksbm/UploadYB/RevokeYB/zt/audit/px; nút WardInfo + BHYT YiBao 3401-3403 | keywordPlaceholder đúng gốc; đủ field cột; DeptWardClient; BHYT ngoài giữ residual | PASS field, residual thứ tự/nhãn |
+| `Department/Form.cshtml` | Required Tổ chức/Tên/Mã/mzzybz/Mã đầu chữ; placeholder tên/mã, py/px rỗng; checkbox yjbz/zxks/zlks/zt; ybksbm floating Occupation | required Name/Code/py/mzzybz + BFF dot-2442; placeholder đúng gốc (dot-2563) | PASS field, residual OrganizeId |
+| `Department/Details.cshtml` | Form rút gọn (không py/px/ybksbm/zxks/zlks) + audit Người tạo/Thời gian tạo, validate OrganizeId/Name/Code/mzzybz | Gộp form Sửa + cột audit lưới (A382 PASS) | PASS, không đổi trạng thái |
+| `Department/WardInfo.cshtml` | Cây khu bệnh showcheck, submit wardList csv UpdateDeptWard | DeptWardClient checkbox + wardList | PASS |
+| `Organize/Index.cshtml` | Keyword "Tên/Mã"; cột zt đầu, Name/Code/gjjgdm/ShortName/CategoryCode/AllowEdit/TelePhone/ybxzqhName/ybxzqhCode/WeChat/Fax/Email/Address/Description/px/audit; Sửa chặn AllowEdit off | keywordPlaceholder đúng gốc; đủ field cột; editGateAllowEdit | PASS field, residual thứ tự |
+| `Organize/Form.cshtml` | Required class Cấp trên/Tên/Mã/Phân loại/Điện thoại/Địa chỉ; placeholder WeChat/Địa chỉ nguyên văn, còn lại rỗng; zt checked; Description textarea | required đúng 6 field + BFF dot-2443; placeholder WeChat/Địa chỉ + Name/Code mirror Sys (dot-2563) | PASS field |
+| `Organize/Details.cshtml` | Như Form rút gọn (không gjjgdm/ybxzqh) + audit Người tạo/Thời gian tạo/Người sửa/Thời gian sửa | Gộp form Sửa + cột audit | DETAILS giữ nguyên, không promote |
+| `Areas/Sys/Organize/Index.cshtml` | Mirror lưới rút gọn (không gjjgdm/AllowEdit/ybxzqh/audit code), pager, sort CreateTime desc, keyword "Tên/Mã" | Cùng đích `/to-chuc`, lưới đầy đủ hơn mirror | PASS field, residual sort |
+| `Areas/Sys/Organize/Form.cshtml` | ParentId/TopOrganizeId hidden, không gjjgdm/ybxzqh; placeholder Name/Code "Vui lòng nhập tên/mã" | Placeholder Name/Code lấy từ mirror này (dot-2563) | PASS field |
+| `Areas/Sys/Organize/Details.cshtml` | Mirror Details rút gọn + audit 4 nhãn | Gộp form Sửa + cột audit | DETAILS giữ nguyên, không promote |
+| `Areas/Sys/Organize/Applications.cshtml` | Cây ứng dụng GetApplicationList, không submit/action riêng | Không đích riêng, DEAD-AT-ORIGIN | DEAD giữ nguyên, không bịa đích |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- `OrganizeId` (Tổ chức) của Department Form không có field Next:
+  BFF/API ép org phiên (dot-2442); gốc sửa thì disable OrganizeId.
+- Thứ tự: Next dùng một fields[] cho cả form và lưới nên thứ tự
+  cột lệch Index gốc (Department px cuối + OrganizeName/mzzybz sớm;
+  Organize zt đầu + ybxzqhName trước ybxzqhCode + WeChat trước
+  Fax/Email) và thứ tự form Department lệch gốc (ParentId/mzzybz
+  sau py/px); tách thứ tự form/lưới cần đổi BaseCrudClient dùng
+  chung, ngoài scope slice — thứ tự hiện tại khóa bằng test dot2563.
+- Nhãn lệch gốc do khóa test cũ/rõ nghĩa hơn: Department
+  Name "Tên khoa/phòng" (gốc "Tên"), Code "Mã khoa" (gốc "Mã"),
+  ParentId "Khoa cha" (gốc "Khoa cấp trên"), OrganizeName "Cơ sở"
+  (gốc "Tên cơ sở"), `gjksmc` "Khoa BHYT" (gốc "Tên khoa quốc
+  gia", khóa dot-1351/1774); Organize ParentId "Cơ sở cha" (gốc
+  "Cấp trên"), Name/Code "Tên/Mã cơ sở", CategoryCode "Phân loại
+  cơ sở" (gốc Form "Phân loại"), `ybxzqhCode/ybxzqhName` "Mã/Tên
+  vùng BHYT" (gốc "Mã/Tên phân vùng hành chính BHYT", khóa
+  dot-2443), Description "Giới thiệu" (gốc lưới "Ghi chú", form
+  "Giới thiệu").
+- Placeholder field bị khóa chuỗi nguyên văn cũ chưa áp rỗng như
+  gốc: Department `ybksbm` (dot-1774); Organize
+  gjjgdm/ybxzqhCode/ybxzqhName (dot-2443), Email (dot-455),
+  Description/px (dot-1828/1836) — còn placeholder trùng nhãn,
+  cập nhật khóa cũ thuộc parent khi merge.
+- Email gốc text không validate — Next type email fail-closed hơn
+  gốc (dot-455); px number nguyên thay text (BFF int32).
+- Department zt gốc checkbox không checked sẵn, Organize zt
+  checked; Next zt mặc định '1' chung BaseCrudClient cho cả hai.
+- Nút BHYT YiBao Department (3401-3403) + Organize GetfixmedinsInfo
+  (1201) gọi agent cục bộ 127.0.0.1:33333 — ngoài tích hợp, giữ
+  residual BHYT; Next chỉ có cập nhật trạng thái tải BHYT nội bộ.
+- Details Organize (cả hai bản) thuộc Details-superset/56 và
+  Applications DEAD-AT-ORIGIN: giữ nguyên chờ parent/user ký,
+  không tự promote.
