@@ -74,7 +74,14 @@ function moduleDepth(modules: ModuleOption[], m: ModuleOption): number {
   return Math.min(depth, 6);
 }
 
-export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
+export function ModuleButtonClient({
+  isRoot,
+  authorityUnknown = false,
+}: {
+  isRoot: boolean;
+  /** dot-2590: enrich quyền lỗi — ẩn ghi fail-closed, không khẳng định chỉ xem. */
+  authorityUnknown?: boolean;
+}) {
   const [modules, setModules] = useState<ModuleOption[] | null>(null);
   const [moduleError, setModuleError] = useState('');
   const [moduleId, setModuleId] = useState('');
@@ -285,7 +292,10 @@ export function ModuleButtonClient({ isRoot }: { isRoot: boolean }) {
       <p className="text-sm text-slate-600">
         Nút chức năng gắn với từng menu: chọn menu để xem nút của menu đó, đúng
         trang gốc nhận moduleId. Dữ liệu thật qua API gốc.
-        {!isRoot && ' Tài khoản hiện tại chỉ xem, tạo/sửa/xóa/ủy quyền dành cho quản trị gốc như trang gốc.'}
+        {!isRoot &&
+          (authorityUnknown
+            ? ' Chưa xác minh được quyền quản trị gốc nên tạm ẩn tạo/sửa/xóa/ủy quyền; vui lòng tải lại trang.'
+            : ' Tài khoản hiện tại chỉ xem, tạo/sửa/xóa/ủy quyền dành cho quản trị gốc như trang gốc.')}
       </p>
 
       <div className="flex flex-wrap items-end gap-3">

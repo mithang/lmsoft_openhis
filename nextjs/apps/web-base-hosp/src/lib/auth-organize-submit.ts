@@ -86,7 +86,11 @@ function matchingKeys(
 function idText(v: unknown): string | null {
   if (typeof v !== 'string') return null;
   const trimmed = v.trim();
-  if (trimmed === '' || /[\s,]/.test(trimmed)) return null;
+  // dot-2590: cap độ dài khóa như organize-auth-read (200) —
+  // chuỗi 200k sanitize cho qua vẫn xuống SQL param/domain.
+  if (trimmed === '' || trimmed.length > 200 || /[\s,]/.test(trimmed)) {
+    return null;
+  }
   return trimmed;
 }
 
@@ -121,6 +125,9 @@ function orgListValue(v: unknown): string[] | null {
   const parts: unknown[] =
     typeof v === 'string' ? v.split(',') : Array.isArray(v) ? v : [];
   if (!Array.isArray(v) && typeof v !== 'string') return null;
+  // dot-2590: mảng >1000 sanitize đã chặn, csv gốc lách cap đó —
+  // chặn cùng ngưỡng trước khi join/Split domain quét hàng nghìn Id.
+  if (parts.length > 1000) return null;
   const out: string[] = [];
   const seen = new Set<string>();
   for (const part of parts) {
