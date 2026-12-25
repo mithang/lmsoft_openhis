@@ -8,6 +8,7 @@ import { Shell } from '@/components/Shell';
 import { VisitNumChart } from '@/components/VisitNumChart';
 import { fetchVisitNum } from '@/lib/visit-num';
 import { intParamOf } from '@/lib/int-param';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2709 X-36
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
 // tên trang khớp h1/menu gốc + hậu tố portal như forbidden/page.tsx.
@@ -275,6 +276,21 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           Dữ liệu thật từ hệ thống gốc. Đây là dữ liệu tham chiếu chứng minh
           Kết nối tới hệ thống gốc còn hoạt động — <strong>không phải</strong> số liệu quản trị của Base HOSP.
           {formulations ? ` Có ${formatNumber(formulations.length)} dạng bào chế liên hệ cách dùng.` : ' Dạng bào chế chưa tải được.'}
+        </p>
+        {/* dot-2709 (review130 X-36): nhãn đếm aria-live bền vững
+            phía trên branch lỗi/bảng cách dùng thuốc (SSR nên
+            không có branch loading client); lỗi -> chưa xác định
+            tổng, rỗng thật -> Tổng 0, hậu tố từ khóa chỉ khi đã
+            tải thành công; nav phân trang dưới bảng nguyên văn. */}
+        <p className="mt-3 text-sm text-slate-600" data-testid="home-drug-usage-count" aria-live="polite">
+          {pagedCountStateLabel({
+            loading: false,
+            error: drugs === null ? 'Không tải được cách dùng thuốc' : '',
+            total: filtered ? filtered.length : null,
+            unit: filtered && q ? `mục cách dùng thuốc khớp “${q}”` : 'mục cách dùng thuốc',
+            page: effectivePage,
+            totalPages: filtered ? totalPages : null,
+          })}
         </p>
         {drugs === null ? (
           <div className="mt-3">

@@ -6,6 +6,7 @@ import { extractCatalogRows } from '@/lib/drug-dictionary';
 import { identityText } from '@/lib/identity-text';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2709 X-36
 
 export type Row = Record<string, unknown>;
 
@@ -158,21 +159,21 @@ export function CatalogClient({
       .filter((v) => v !== '—')
       .join(' — ') || caption;
 
-  if (loadError) {
-    return (
-      <div data-testid={`${testId}-error`}>
-        <ErrorState title="Không tải được danh sách" description={loadError} />
-        <p className="mt-2 text-sm text-slate-600">Nguồn: {source}</p>
-      </div>
-    );
-  }
-  if (rows === null) {
-    return (
-      <div data-testid={`${testId}-loading`}>
-        <LoadingState label="Đang tải danh sách…" />
-      </div>
-    );
-  }
+  // dot-2709 (review130 X-36): nhãn đếm aria-live bền vững 3
+  // trạng thái phía trên branch loading/lỗi/bảng (CatalogClient
+  // dùng chung nhiều danh mục); thành công giữ nguyên văn nhãn
+  // lọc/tổng + hậu tố từ khóa, rỗng thật hiện Tổng số: 0 / N.
+  const countLabel =
+    rows !== null && !loadError
+      ? `Tổng số: ${filtered.length} / ${rows.length} dòng${query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}`
+      : pagedCountStateLabel({
+          loading: rows === null && !loadError,
+          error: loadError ?? '',
+          total: null,
+          unit: 'dòng',
+          page: safePage,
+          totalPages: null,
+        });
 
   return (
     <div>
@@ -192,11 +193,19 @@ export function CatalogClient({
         </label>
       </div>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`} aria-live="polite">
-        Tổng số: {filtered.length} / {rows.length} dòng
-        {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
-      </p>
+      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`} aria-live="polite">{countLabel}</p>
 
+      {loadError ? (
+        <div data-testid={`${testId}-error`}>
+          <ErrorState title="Không tải được danh sách" description={loadError} />
+          <p className="mt-2 text-sm text-slate-600">Nguồn: {source}</p>
+        </div>
+      ) : rows === null ? (
+        <div data-testid={`${testId}-loading`}>
+          <LoadingState label="Đang tải danh sách…" />
+        </div>
+      ) : (
+        <>
       <div data-testid={`${testId}-table`}>
         <AppTable
           caption={caption}
@@ -280,6 +289,8 @@ export function CatalogClient({
       ) : null}
 
       <p className="mt-4 text-sm text-slate-600">Nguồn: {source}</p>
+        </>
+      )}
     </div>
   );
 }
