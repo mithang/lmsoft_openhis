@@ -16,7 +16,7 @@ import {
   type DosageOption,
 } from '@/lib/dosage-tree';
 import { StaffSignaturePreview } from '@/app/to-chuc/nhan-vien/StaffSignaturePreview';
-import { pagedCountLabel } from '@/lib/pagination'; // dot-2644 X-36
+import { pagedCountLabel as basePagedCountLabel } from '@/lib/pagination'; // dot-2644 X-36; dot-2682 wrapper cấp loading/error
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -1368,7 +1368,50 @@ export function gridTotalPages(
  * hiện "Tổng N — trang 2/1" + "Chưa có dữ liệu." giả; mẫu
  * CatalogClient safePage cùng portal + DataTables/jqGrid reload. */
 export function clampedGridPage(page: number, totalPages: number): number {
-  return Math.min(Math.max(1, page), Math.max(1, totalPages));
+  // dot-2682 (review125 X-36): page hỏng/lẻ fail-closed — NaN trần
+  // trước đây qua Math.max thành NaN, vòng kẹp-trang trong load so
+  // clamped !== currentPage luôn đúng với NaN (nguy cơ lặp tải),
+  // page 2.5 gửi nguyên backend; tổng trang chưa biết (NaN/
+  // Infinity) giữ trang đã xin thay vì bịa kẹp về 1.
+  const safePage = Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1;
+  if (!Number.isFinite(totalPages)) return safePage;
+  return Math.min(safePage, Math.max(1, Math.trunc(totalPages)));
+}
+
+/** dot-2682 (review125 X-36): nhãn đếm/trang 3 trạng thái —
+ * đối chiếu gốc jqGrid grid.locale-vi.js: loadtext "Đang tải...",
+ * emptyrecords "Không có dữ liệu hiển thị", recordtext/pgtext chỉ
+ * khi đã có records/total thật; lỗi tải gốc không có nhãn đếm
+ * riêng nên FE nói rõ chưa xác định. Trước đây loading và lỗi
+ * cùng hiện "Chưa xác định tổng số bản ghi — trang p/—" trong
+ * aria-live, không phân biệt đang chờ với đã hỏng. Nay: loading
+ * -> "Đang tải — chưa xác định…", lỗi -> "Không tải được dữ
+ * liệu — chưa xác định…", rỗng thật records=0 mới "Tổng 0";
+ * trang hiển thị kẹp về trang cuối thật (không "trang 2/1"),
+ * mẫu DataTables processing/zeroRecords + status text GOV.UK. */
+export function crudCountLabel(state: {
+  loading: boolean;
+  error: string;
+  total: number | null;
+  page: number;
+  totalPages: number | null;
+  unit?: string;
+}): string {
+  const { loading, error, total, page, totalPages } = state;
+  const unit = state.unit ?? 'bản ghi';
+  if (loading)
+    return `Đang tải — chưa xác định tổng số ${unit} — trang ${clampedGridPage(page, Number.NaN)}/—`;
+  if (error.trim())
+    return `Không tải được dữ liệu — chưa xác định tổng số ${unit} — trang ${clampedGridPage(page, Number.NaN)}/—`;
+  if (total === null || totalPages === null)
+    return basePagedCountLabel(total, unit, clampedGridPage(page, Number.NaN), null);
+  const safeTotalPages = Math.max(1, Math.trunc(totalPages) || 1);
+  return basePagedCountLabel(
+    total,
+    unit,
+    clampedGridPage(page, safeTotalPages),
+    safeTotalPages,
+  );
 }
 
 const inputCls =
@@ -1791,6 +1834,24 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // ceil chỉ khi chưa có response (nhãn vẫn "chưa xác định" vì
   // total null, nút Trang sau khóa bởi loading/trang hiện tại).
   const totalPages = serverTotalPages ?? Math.max(1, Math.ceil((total ?? 0) / pageSize));
+
+  // dot-2682 (review125 X-36): nhãn đếm trong aria-live cấp thêm
+  // loading/error thật của lưới (crudCountLabel 3 trạng thái);
+  // giữ nguyên lời gọi JSX/khóa aria-live dot-2542/2602/2644.
+  const pagedCountLabel = (
+    labelTotal: number | null,
+    unit: string,
+    labelPage: number,
+    labelTotalPages: number | null,
+  ): string =>
+    crudCountLabel({
+      loading,
+      error,
+      total: labelTotal,
+      page: labelPage,
+      totalPages: labelTotalPages,
+      unit,
+    });
 
   function loadDuties(staffId: string) {
     if (!config.staffDutyList) return;
