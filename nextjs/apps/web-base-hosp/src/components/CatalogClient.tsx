@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppTable, ErrorState, LoadingState } from '@his-next/ui-web';
 import { extractCatalogRows } from '@/lib/drug-dictionary';
 import { identityText } from '@/lib/identity-text';
@@ -103,6 +103,10 @@ export function CatalogClient({
   // dot-2658 (X-21): dòng đang chọn (toggle pressed + nền nhấn)
   // — trước đây bấm "Xem…" không dấu hiệu dòng nào đang mở panel.
   const [selectedRow, setSelectedRow] = useState<Row | null>(null);
+  // dot-2712 (X-21): nút phân trang disabled ở trang biên làm
+  // focus rơi BODY — ghi nút gốc + nút kề, effect trả focus sau
+  // khi trang đổi chỉ khi focus đã rơi (không cướp focus).
+  const focusReturnRef = useRef<{ id: string; fallbackId: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -147,6 +151,16 @@ export function CatalogClient({
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
+  useEffect(() => {
+    if (!focusReturnRef.current) return;
+    const { id, fallbackId } = focusReturnRef.current;
+    focusReturnRef.current = null;
+    if (document.activeElement === document.body) {
+      const target = document.getElementById(id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(fallbackId) as HTMLButtonElement | null;
+      (target && !target.disabled ? target : fallback && !fallback.disabled ? fallback : null)?.focus();
+    }
+  }, [safePage]);
   const pageRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
   // dot-2655 (X-21): nút dòng onSelectRow trước đây trùng tên mọi
   // dòng (vd "Xem bác sĩ"); aria-label gắn định danh 2 cột đầu
@@ -176,10 +190,19 @@ export function CatalogClient({
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-end gap-2">
+      {/* dot-2712 (X-21): search landmark + submit native (Enter
+          không còn no-op trong div trần), ô tìm controls lưới. */}
+      <form
+        role="search"
+        aria-label={`Tìm kiếm ${caption}`}
+        className="mb-4 flex flex-wrap items-end gap-2"
+        onSubmit={(e) => e.preventDefault()}
+      >
         <label className="flex grow flex-col gap-1 text-sm font-medium text-slate-800">
           {searchPlaceholder}
           <input
+            type="search"
+            aria-controls={`${testId}-grid-panel`}
             data-testid={`${testId}-search`}
             value={query}
             onChange={(e) => {
@@ -190,14 +213,28 @@ export function CatalogClient({
             className="min-h-[44px] rounded-md border border-slate-300 px-3 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600"
           />
         </label>
-      </div>
+      </form>
 
-      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`} aria-live="polite">
+      {/* dot-2712 (X-21): một announcer thường trực báo đếm/trang/
+          chọn; dòng đếm hiện hữu bỏ aria-live chứa từ khóa (đọc
+          lại từng ký tự gõ) và dòng trang bỏ live trùng. */}
+      <p className="sr-only" role="status">
+        {`Tổng số: ${filtered.length} / ${rows.length} dòng. Trang ${safePage} / ${totalPages}.`}
+        {selectedRow ? ` Đã chọn ${rowIdentity(selectedRow)}.` : ''}
+      </p>
+      <p className="mb-2 text-sm text-slate-600" data-testid={`${testId}-count`}>
         Tổng số: {filtered.length} / {rows.length} dòng
         {query.trim() ? ` — khớp từ khóa “${query.trim()}”` : ''}
       </p>
 
-      <div data-testid={`${testId}-table`}>
+      <div
+        id={`${testId}-grid-panel`}
+        data-testid={`${testId}-table`}
+        className="overflow-x-auto"
+        tabIndex={0}
+        role="region"
+        aria-label={`Bảng ${caption} (cuộn ngang)`}
+      >
         <AppTable
           caption={caption}
           columns={[
@@ -257,21 +294,31 @@ export function CatalogClient({
 
       {totalPages > 1 ? (
         <nav aria-label={`Phân trang ${caption}`} className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600" data-testid={`${testId}-pagination`}>
-          <span aria-live="polite">Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
+          <span>Trang {safePage} / {totalPages} — {filtered.length} dòng.</span>
           <button
             type="button"
+            id={`${testId}-prev`}
+            aria-controls={`${testId}-grid-panel`}
             data-testid={`${testId}-prev`}
             disabled={safePage <= 1}
-            onClick={() => setPage(safePage - 1)}
+            onClick={() => {
+              focusReturnRef.current = { id: `${testId}-prev`, fallbackId: `${testId}-next` };
+              setPage(safePage - 1);
+            }}
             className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
           >
             Trang trước
           </button>
           <button
             type="button"
+            id={`${testId}-next`}
+            aria-controls={`${testId}-grid-panel`}
             data-testid={`${testId}-next`}
             disabled={safePage >= totalPages}
-            onClick={() => setPage(safePage + 1)}
+            onClick={() => {
+              focusReturnRef.current = { id: `${testId}-next`, fallbackId: `${testId}-prev` };
+              setPage(safePage + 1);
+            }}
             className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-40"
           >
             Trang sau
