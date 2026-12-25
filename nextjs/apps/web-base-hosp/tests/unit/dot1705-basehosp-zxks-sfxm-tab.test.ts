@@ -50,12 +50,12 @@ describe('dot-1705 BaseHosp zxks tab sfxm + fix-forward dot1321', () => {
     expect(form).toContain('style="display:none">Nhóm thu phí lớn bảo hiểm nông nghiệp:');
   });
 
-  it('FE tab sfxm: zxks select x1 sau badlCode truoc sqlx, hideInTable, khong required/nbdlCode', () => {
+  it('FE tab sfxm: zxks select x1 sau badlCode truoc pzwh (dot-2536 thu tu ChargeItemForm goc), hideInTable, khong required/nbdlCode', () => {
     const fields = commonLibraryTabConfigs.sfxm.fields;
     const names = fields.map((f) => f.name);
     expect(names.filter((n) => n === 'zxks')).toHaveLength(1);
     expect(names.indexOf('zxks')).toBe(names.indexOf('badlCode') + 1);
-    expect(names.indexOf('sqlx')).toBe(names.indexOf('zxks') + 1);
+    expect(names.indexOf('pzwh')).toBe(names.indexOf('zxks') + 1); // dot-2536: sqlx sau co ssbz/tsbz/sfbz nhu form goc
     const zxks = fields.find((f) => f.name === 'zxks');
     expect(zxks).toMatchObject({
       label: 'Khoa thực hiện mặc định',

@@ -51,7 +51,7 @@ const NAMES = [
 ];
 
 describe('dot-1759 BaseHosp tab khang sinh yp/hc thu vien chung', () => {
-  it('exact dot1321=65 khop page + dot1477 sfxm=36 giu nguyen (parse bo comment //)', () => {
+  it('exact dot1321=65 khop page + dot1477 sfxm=43 dot-2536 giu nguyen (parse bo comment //)', () => {
     const strip = (src: string) =>
       src
         .split('\n')
@@ -70,7 +70,7 @@ describe('dot-1759 BaseHosp tab khang sinh yp/hc thu vien chung', () => {
     expect(pageNames[at + 13]).toBe('CreatorCode');
     const t1477 = strip(read(join(unitDir, 'dot1477-basehosp-commonlibrary-tabs.test.ts')));
     const exact1477 = quoted(t1477.match(/sfxm: \{[\s\S]*?fields: \[([\s\S]*?)\],\s*\},/)![1]);
-    expect(exact1477).toHaveLength(36);
+    expect(exact1477).toHaveLength(43); // dot-2536 sfxm cot/form-only theo ChargeItemForm/gridList4 goc (36+7 trung ten)
     expect(exact1477).toContain('sfbz');
   });
 
@@ -162,7 +162,7 @@ describe('dot-1759 BaseHosp tab khang sinh yp/hc thu vien chung', () => {
       expect(commonLibraryTabConfigs[key].medicineAntibiotic).toBeUndefined();
       expect(commonLibraryTabConfigs[key].fields.map((f) => f.name)).not.toContain('isKss');
     }
-    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(36);
+    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(43); // dot-2536 sfxm cot/form-only theo goc (36+7)
   });
 
   it('client/BFF: Kss khong libraryScope, orgScope chi form/submit thu vien', () => {

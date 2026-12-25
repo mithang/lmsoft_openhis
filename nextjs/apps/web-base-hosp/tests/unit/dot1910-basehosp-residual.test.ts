@@ -23,7 +23,7 @@
 // parent ReportUrl/role gate1480), tu-van (goc gui txt_keyword
 // thanh keyValue vao /Consult/GetDeptList, khong phai
 // listAction GetConsultListByDept theo ksCode). Tab hc
-// CommonLibrary khong them o phu, exact yp65/sfxm36 + Ma van=0
+// CommonLibrary khong them o phu, exact yp65/sfxm43 dot-2536 + Ma van=0
 // giu, keywordPlaceholder dot-1899/1904 nguyen. Backend san
 // khong sua .cs. Khong Shell/HO71/merge/push/deploy/DB/login/
 // probe; gate org ScopeOrg + AuthToken/GetAccessKey nguyen.
@@ -98,12 +98,12 @@ describe('dot-1910 BaseHosp keywordPlaceholder phuc-hoi/to-chuc/tu-dien/san-pham
     expect(combination[3]).toContain('placeholder="Tên"');
   });
 
-  it('exact yp65/sfxm36 giu nguyen, hc khong them o phu', () => {
+  it('exact yp65/sfxm43 dot-2536 giu nguyen, hc khong them o phu', () => {
     const page = read(join(appRoot, 'src/app/he-thong/thu-vien-chung/page.tsx'));
     expect(names(page)).toHaveLength(65);
     expect(page).not.toContain('searchFields');
     expect(page).not.toContain('keywordPlaceholder');
-    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(36);
+    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(43); // dot-2536 sfxm cot/form-only theo goc (36+7)
     expect(commonLibraryTabConfigs.hc.searchFields?.map((f) => f.name)).toEqual(['zt']);
   });
 });

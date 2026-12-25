@@ -47,7 +47,7 @@ const SN =
   "{ name: 'sn', label: 'Thuế suất', type: 'number', step: 'any', submitEmptyAsZero: true, placeholder: 'Giữ tối đa 4 chữ số thập phân' }";
 
 describe('dot-1749 BaseHosp sn rong gui 0 ChargeCategory', () => {
-  it('exact dot1321=65 (dot-1759 yp khang sinh) khop page + dot1477 sfxm=36 khong vo (parse bo comment //)', () => {
+  it('exact dot1321=65 (dot-1759 yp khang sinh) khop page + dot1477 sfxm=43 dot-2536 khong vo (parse bo comment //)', () => {
     const strip = (src: string) =>
       src
         .split('\n')
@@ -63,7 +63,7 @@ describe('dot-1749 BaseHosp sn rong gui 0 ChargeCategory', () => {
     expect(exact1321).toEqual(pageNames);
     const t1477 = strip(read(join(unitDir, 'dot1477-basehosp-commonlibrary-tabs.test.ts')));
     const exact1477 = quoted(t1477.match(/sfxm: \{[\s\S]*?fields: \[([\s\S]*?)\],\s*\},/)![1]);
-    expect(exact1477).toHaveLength(36);
+    expect(exact1477).toHaveLength(43); // dot-2536 sfxm cot/form-only theo ChargeItemForm/gridList4 goc (36+7 trung ten)
     expect(exact1477).toContain('sfbz');
   });
 
@@ -106,11 +106,12 @@ describe('dot-1749 BaseHosp sn rong gui 0 ChargeCategory', () => {
     expect(sn?.hideInForm).toBeUndefined();
     expect(sn?.hideInTable).toBeUndefined();
     // dot-2476 review60: +3 select báo cáo gốc trước sn.
+    // dot-2536 review79: thu tu form/cot goc, mzzybz/px cot+form-only.
     expect(sfdl.map((f) => f.name)).toEqual([
-      'dlmc', 'dlCode', 'mzzybz', 'dllb', 'fjmc', 'fjCode',
-      'mzprintreportcode', 'mzprintbillcode', 'reportdlcode', 'sn', 'zt',
-      'px', 'py', 'ParentId', 'CreatorCode', 'CreateTime',
-      'LastModifierCode', 'LastModifyTime',
+      'dlmc', 'dlCode', 'py', 'mzzybz', 'dllb', 'ParentId', 'fjmc',
+      'fjCode', 'mzprintreportcode', 'mzprintbillcode',
+      'reportdlcode', 'mzzybz', 'px', 'sn', 'zt', 'CreatorCode',
+      'CreateTime', 'LastModifierCode', 'LastModifyTime', 'px',
     ]);
     // chi 2 config ChargeCategory khai submitEmptyAsZero
     const client = read(join(appRoot, 'src/components/BaseCrudClient.tsx'));

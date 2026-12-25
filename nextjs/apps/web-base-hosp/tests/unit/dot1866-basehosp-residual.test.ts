@@ -28,7 +28,7 @@ const hosp = (rel: string) => read(join(repoRoot, 'Newtouch.HIS.Base', rel));
 const names = (src: string) => [...src.matchAll(/\{\s*name: '([^']+)'/g)].map((m) => m[1]);
 
 describe('dot-1866 BaseHosp loc zt + nhan Phan loai phi', () => {
-  it('exact dot1321=65 khop page + dot1477 sfxm=36 giu nguyen (parse bo comment //)', () => {
+  it('exact dot1321=65 khop page + dot1477 sfxm=43 dot-2536 giu nguyen (parse bo comment //)', () => {
     const strip = (src: string) =>
       src
         .split('\n')
@@ -41,7 +41,7 @@ describe('dot-1866 BaseHosp loc zt + nhan Phan loai phi', () => {
     expect(exact1321).toEqual(names(page('he-thong/thu-vien-chung')));
     const t1477 = strip(read(join(unitDir, 'dot1477-basehosp-commonlibrary-tabs.test.ts')));
     const exact1477 = quoted(t1477.match(/sfxm: \{[\s\S]*?fields: \[([\s\S]*?)\],\s*\},/)![1]);
-    expect(exact1477).toHaveLength(36);
+    expect(exact1477).toHaveLength(43); // dot-2536 sfxm cot/form-only theo ChargeItemForm/gridList4 goc (36+7 trung ten)
     expect(exact1477).toContain('sfbz');
   });
 

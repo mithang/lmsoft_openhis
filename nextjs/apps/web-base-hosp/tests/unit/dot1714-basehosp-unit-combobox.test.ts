@@ -2,7 +2,7 @@
 // + fix-forward bat buoc dot-1705-verify (FAIL tinh: comment //
 // chen giua dong exact nuot field dot1321 con 30/52 va dot1477
 // sfxm con 28/36; chuyen comment cuoi dong sau 'px',/'sfbz',
-// exact giu nguyen 52/36, khong doi FE zxks).
+// exact giu nguyen 52/36 (sfxm nay 43 dot-2536), khong doi FE zxks).
 // Goc HOSP.Web 3 form thuoc (SysMedicine/SysMedicineAdd,
 // CommonLibrary/SysCommonMedicineAdd + SysCommonStuffAdd):
 // bzdw/jldw/zycldw/mzcldw required + zxdw khong required deu la
@@ -45,7 +45,7 @@ const SUGGEST =
   "suggestionsAction: 'SysMedicineUnit_GetListSelectJson', optionsValueField: 'ypdwmc', optionsLabelField: 'ypdwmc'";
 
 describe('dot-1714 BaseHosp combobox don vi + fix-forward dot-1705-verify', () => {
-  it('fix-forward: exact dot1321=65 (dot-1759 yp khang sinh) khop page, dot1477 sfxm=36 (parse bo comment //)', () => {
+  it('fix-forward: exact dot1321=65 (dot-1759 yp khang sinh) khop page, dot1477 sfxm=43 dot-2536 (parse bo comment //)', () => {
     const strip = (src: string) =>
       src
         .split('\n')
@@ -66,7 +66,7 @@ describe('dot-1714 BaseHosp combobox don vi + fix-forward dot-1705-verify', () =
 
     const t1477 = strip(read(join(unitDir, 'dot1477-basehosp-commonlibrary-tabs.test.ts')));
     const exact1477 = quoted(t1477.match(/sfxm: \{[\s\S]*?fields: \[([\s\S]*?)\],\s*\},/)![1]);
-    expect(exact1477).toHaveLength(36);
+    expect(exact1477).toHaveLength(43); // dot-2536 sfxm cot/form-only theo ChargeItemForm/gridList4 goc (36+7 trung ten)
     expect(exact1477.indexOf('zxks')).toBe(exact1477.indexOf('badlCode') + 1);
     expect(exact1477).toContain('sfbz');
   });

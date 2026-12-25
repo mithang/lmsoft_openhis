@@ -18,7 +18,7 @@
 // theo bqCode da trim giu khu dau, bo ma trang; so khu + empty
 // theo areaCounts, khong gop hoa/thuong.
 // 7 trang loai tru parent + ReportUrl/role gate1480/hc parity/zxks/
-// AuthToken nguyen; exact yp65/sfxm36, Ma van src=0,
+// AuthToken nguyen; exact yp65/sfxm43 dot-2536, Ma van src=0,
 // placeholder49/hide6 giu. Residual: knownSelectCellLabel/
 // knownFlagCellLabel con khop exact gia tri dem (nhan cot tinh),
 // relations khu-theo-khoa con nguyen van.
@@ -157,10 +157,10 @@ describe('dot-1932 WardBed widget khu', () => {
 });
 
 describe('dot-1932 giu khoa cu', () => {
-  it('exact yp65/sfxm36 + hc searchFields zt + placeholder49/hide6 + Ma van src=0', () => {
+  it('exact yp65/sfxm43 dot-2536 + hc searchFields zt + placeholder49/hide6 + Ma van src=0', () => {
     const yp = read('src/app/he-thong/thu-vien-chung/page.tsx');
     expect(names(yp)).toHaveLength(65);
-    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(36);
+    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(43); // dot-2536 sfxm cot/form-only theo goc (36+7)
     expect(commonLibraryTabConfigs.hc.searchFields?.map((f) => f.name)).toEqual(['zt']);
     const srcFiles = walk(join(appRoot, 'src')).filter((p) => /\.(ts|tsx)$/.test(p));
     const all = srcFiles.map((p) => readFileSync(p, 'utf8')).join('\n');

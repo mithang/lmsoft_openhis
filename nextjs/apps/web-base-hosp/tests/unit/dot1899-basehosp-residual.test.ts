@@ -16,7 +16,7 @@
 // optional dot-1893 chua gan). Nay gan dung tung trang, chi
 // placeholder, khong doi name/thu tu/endpoint/searchFields.
 // Tab hc CommonLibrary khong them o phu (parity hc2 chua quyet),
-// exact yp65/sfxm36 + Ma van=0 giu. Backend san khong sua .cs.
+// exact yp65/sfxm43 dot-2536 + Ma van=0 giu. Backend san khong sua .cs.
 // Khong Shell/HO71/merge/push/deploy/DB/login/probe; gate org
 // ScopeOrg + AuthToken/uploadYB/ReportUrl/role gate1480/
 // SyncYbyp nguyen.
@@ -71,12 +71,12 @@ describe('dot-1899 BaseHosp keywordPlaceholder danh muc du-lieu-co-ban', () => {
     }
   });
 
-  it('exact yp65/sfxm36 giu nguyen, hc khong them o phu', () => {
+  it('exact yp65/sfxm43 dot-2536 giu nguyen, hc khong them o phu', () => {
     const page = read(join(appRoot, 'src/app/he-thong/thu-vien-chung/page.tsx'));
     expect(names(page)).toHaveLength(65);
     expect(page).not.toContain('searchFields');
     expect(page).not.toContain('keywordPlaceholder');
-    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(36);
+    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(43); // dot-2536 sfxm cot/form-only theo goc (36+7)
     expect(commonLibraryTabConfigs.hc.searchFields?.map((f) => f.name)).toEqual(['zt']);
   });
 });

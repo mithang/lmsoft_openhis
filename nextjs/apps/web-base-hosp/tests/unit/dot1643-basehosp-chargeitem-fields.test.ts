@@ -23,6 +23,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { formFields, tableFields } from '../../src/components/BaseCrudClient';
 import { commonLibraryTabConfigs } from '../../src/components/CommonLibraryTabs';
 
 const unitDir = dirname(fileURLToPath(import.meta.url));
@@ -126,10 +127,19 @@ describe('dot-1643 SysChargeItem form fields BaseHosp', () => {
     }
     expect(byName.get('dwjls')?.defaultValue).toBe('1');
     expect(byName.get('bz')?.type).toBe('textarea');
-    // cot luoi tab da co tu dot-1477 khong doi
+    // dot-2536 review79: cot luoi gridList4 giu nguyen qua ban
+    // cot-only, form ChargeItemForm qua ban form-only (nhan
+    // cxjje/ybdm khac nhau giua cot va form goc).
+    const tableByName = new Map(tableFields(fields).map((f) => [f.name, f]));
+    const formByName = new Map(formFields(fields).map((f) => [f.name, f]));
     for (const name of ['gg', 'ybdm', 'gjybdm', 'gjybmc', 'sccj', 'cxjje', 'px']) {
-      expect(byName.get(name)?.hideInTable).toBeUndefined();
+      expect(tableByName.get(name)?.hideInTable).toBeUndefined();
+      expect(formByName.get(name)?.hideInForm).toBeUndefined();
     }
+    expect(tableByName.get('cxjje')?.label).toBe('Số tiền vượt giá trần');
+    expect(formByName.get('cxjje')?.label).toBe('Giá trần BHYT');
+    expect(tableByName.get('ybdm')?.label).toBe('Mã BHYT');
+    expect(formByName.get('ybdm')?.label).toBe('Mã BHYT tỉnh');
     expect(byName.has('xnhybdm')).toBe(false);
     expect(byName.has('nbdlCode')).toBe(false);
     expect(byName.get('zxks')).toMatchObject({ label: 'Khoa thực hiện mặc định', type: 'select', hideInTable: true }); // dot-1705 residual dot-1627 da lam

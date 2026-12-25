@@ -22,7 +22,7 @@
 // gan hideKeyword: true dung comment BaseCrudClient "action
 // goc khong nhan keyword". Chi placeholder/hideKeyword, khong
 // doi name/thu tu/endpoint/searchFields/fixedParams. Tab hc
-// CommonLibrary khong them o phu, exact yp65/sfxm36 + Ma van
+// CommonLibrary khong them o phu, exact yp65/sfxm43 dot-2536 + Ma van
 // src=0 giu, keywordPlaceholder dot-1899/1904/1910 nguyen
 // (tong 48). Backend san khong sua .cs. Khong Shell/HO71/
 // merge/push/deploy/DB/login/probe; ReportUrl/role gate1480/
@@ -121,12 +121,12 @@ describe('dot-1918 BaseHosp residual keywordPlaceholder con lai + hideKeyword o 
     }
   });
 
-  it('exact yp65/sfxm36 giu nguyen, hc khong them o phu, placeholder 1899/1904/1910 mau nguyen', () => {
+  it('exact yp65/sfxm43 dot-2536 giu nguyen, hc khong them o phu, placeholder 1899/1904/1910 mau nguyen', () => {
     const page = read(join(appRoot, 'src/app/he-thong/thu-vien-chung/page.tsx'));
     expect(names(page)).toHaveLength(65);
     expect(page).not.toContain('searchFields');
     expect(page).not.toContain('keywordPlaceholder');
-    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(36);
+    expect(commonLibraryTabConfigs.sfxm.fields).toHaveLength(43); // dot-2536 sfxm cot/form-only theo goc (36+7)
     expect(commonLibraryTabConfigs.hc.searchFields?.map((f) => f.name)).toEqual(['zt']);
     // mau khoa cu: dot-1899 thuoc, dot-1904 hang-muc-phi, dot-1910 to-chuc
     expect(read(join(appRoot, 'src/app/du-lieu-co-ban/thuoc/page.tsx'))).toContain(
