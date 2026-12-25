@@ -107,14 +107,14 @@ describe('dot-2391 Combination A022-A027 co UI caller that, chi doc', () => {
     // materialIndex colModel ghi sfxmId/sfxmcode/gg nhung VO that la
     // SysMedicineVO (ypId/ypCode/ypgg/ypzsm) — cot phai theo VO.
     expect(cols(byId['vat-tu'])).toEqual([
-      'ypmc', 'gjybdm', 'gjybmc', 'ypgg', 'ypzsm', 'ycmc', 'zfxz', 'ybdm', 'py', 'ypCode',
+      'ypmc', 'gjybdm', 'gjybmc', 'ypgg', 'ypzsm', 'jxmc', 'ycmc', 'zfxz', 'ybdm', 'py', 'ypCode',
     ]);
     expect(ybCols(byId['vat-tu'])).toEqual([
       'hcdm', 'djcpmc', 'ggxhs', 'hcqy', 'zcbah', 'zcbar', 'ybxz', 'ybtym', 'cz', 'tz',
       'pym', 'yjfl', 'ejfl', 'sjfl',
     ]);
     expect(cols(byId['hang-muc'])).toEqual([
-      'sfxmmc', 'gjybdm', 'gjybmc', 'gg', 'zfxz', 'ybdm', 'py', 'sfxmCode',
+      'sfxmmc', 'gjybdm', 'gjybmc', 'gg', 'pzwh', 'sccj', 'zfxz', 'ybdm', 'py', 'sfxmCode',
     ]);
     expect(ybCols(byId['hang-muc'])).toEqual([
       'jscsbm', 'gjxmdm', 'gjxmmc', 'bm', 'xmmc', 'ybxz', 'xmnh', 'cwnr', 'jjdw', 'sm', 'pym',

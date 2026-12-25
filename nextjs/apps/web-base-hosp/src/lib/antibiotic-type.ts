@@ -61,10 +61,15 @@ function parseRow(
   const rowParent = typeof row.parentId === 'string' ? row.parentId.trim() : '';
   // Repo gốc: cấp 1 parentId IS NULL, cấp 2 parentId = nhóm lớn đã chọn.
   if (level === '1' ? rowParent !== '' : rowParent !== parentId) throw new Error(INVALID);
-  const qxjbmc =
-    typeof row.qxjbmc === 'string' && row.qxjbmc.trim()
-      ? row.qxjbmc.trim()
-      : (QXJB_OPTIONS.find((o) => o.value === row.qxjb)?.label ?? '');
+  // dot-2585 review96 A359/A360: qxjbmc non-empty lech nhan option
+  // cua qxjb -> fail-closed (form goc luon ghi text option, API suy
+  // lai tu qxjb; hien nhan sai cap quyen la defect). Rong/thieu
+  // van suy nhan tu qxjb nhu cu.
+  const optionLabel =
+    QXJB_OPTIONS.find((o) => o.value === row.qxjb)?.label ?? '';
+  const rawQxjbmc = typeof row.qxjbmc === 'string' ? row.qxjbmc.trim() : '';
+  if (rawQxjbmc && rawQxjbmc !== optionLabel) throw new Error(INVALID);
+  const qxjbmc = optionLabel;
   return { Id, typeName, typelevel: level, qxjb: row.qxjb, qxjbmc, parentId: rowParent };
 }
 
