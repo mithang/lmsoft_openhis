@@ -179,6 +179,7 @@ import { validateProductTypeAuditWrite } from './product-type-audit-submit';
 import { validateProductCrkfsAuditWrite } from './product-crkfs-audit-submit';
 import { validateCatalogSubmitStrict } from './catalog-submit-strict';
 import { validateCoreSubmitStrict } from './core-submit-strict';
+import { validatePharmacyWriteStrict } from './pharmacy-write-strict';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -584,6 +585,30 @@ async function dispatch(
       action === 'RehabChargeItemComparison_SubmitForm'
     ) {
       const invalid = validateCoreSubmitStrict(action, payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2635 review112 slice3 (X-22/X-23): strict allowlist
+    // 7 action ghi họ thuốc/ủy quyền (lib pharmacy-write-strict)
+    // chạy TRƯỚC validator tầng một từng họ phía dưới, cắt
+    // audit/identity/top-level/entity field lạ + alias lệch
+    // fail-closed; union khi merge: 1 import sau import core
+    // dot-2630 + khối if này ngay sau khối core.
+    if (
+      action === 'CommonLibrary_Sync' ||
+      action === 'SysMedicineFormulation_SubmitUsage' ||
+      action === 'SysMedicine_SubmitEmpowermentPharmacyDepartment' ||
+      action === 'SysMedicine_SubmitKssForm' ||
+      action === 'AntibioticType_DeleteData' ||
+      action === 'ChargeCategory_UpdateZt' ||
+      action === 'SysMedicineAuthorityRelation_UpdateAuthority'
+    ) {
+      const invalid = validatePharmacyWriteStrict(action, payload);
       if (invalid) {
         return applySessionCookie(
           req,
