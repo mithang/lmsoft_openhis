@@ -340,3 +340,53 @@ Residual có chủ đích (không tự promote, không sửa ngoài slice):
 - Details Organize (cả hai bản) thuộc Details-superset/56 và
   Applications DEAD-AT-ORIGIN: giữ nguyên chờ parent/user ký,
   không tự promote.
+
+## X-02 họ Role/User (review89, dot-2565)
+
+Tiếp họ Staff (dot-2560) + Department/Organize (dot-2563); disjoint
+dot-2562 (role-assignment submit/relations). Đối chiếu
+field/label/placeholder/validation/thứ tự 12 view gốc Role + User
+với đích Next `/to-chuc/vai-tro` + `/to-chuc/nguoi-dung`; lock
+`tests/unit/dot2565-basehosp-review89-role-user-views-fields.test.ts`
+quét .cshtml thật. Quy trình 6 bước; senior tự approve:
+placeholder/keyword là gợi ý nguyên văn gốc, không trùng nhãn
+(pattern form admin HIS hiện đại), nhãn rõ nghĩa đã khóa cũ giữ
+nguyên, required fail-closed giữ nguyên.
+
+| View | Field/label/validation gốc | Next | Kết luận |
+|---|---|---|---|
+| `Role/Index.cshtml` | Keyword "Tên/Mã"; cột Tên/Mã/Ghi chú/Hiệu lực/audit/Thứ tự | RoleClient keyword + đủ cột đúng thứ tự | PASS field |
+| `Role/Form.cshtml` | Wizard 2 bước; required Tổ chức/Tên, placeholder "Vui lòng nhập tên", Mã/Thứ tự hiển thị rỗng, zt checked Hiệu lực, Ghi chú; org `*` khóa Tên/Mã | RoleClient wizard + cây quyền, placeholder đúng gốc, vai trò hệ thống khóa Tên/Mã | PASS field, residual OrganizeId |
+| `Role/Details.cshtml` | Form readonly Tên/Mã/Thứ tự/Tùy chọn/Ghi chú + audit Người tạo/Thời gian tạo/Người sửa/Thời gian sửa | Gộp form Sửa + cột audit lưới | DETAILS giữ nguyên, không promote |
+| `Role/Users.cshtml` | Lưới user theo vai trò, keyword Mã nhân viên/Họ tên, cột Mã nhân viên/Họ tên/Giới tính/Tên khoa/Tên cơ sở | Không action Users ở gốc; Next selector ở vai-tro | DEAD giữ nguyên, không bịa đích |
+| `User/Index.cshtml` | Keyword "Họ tên/Tài khoản/Mã nhân viên/Điện thoại"; cột Tài khoản/Mã nhân viên/Họ tên/Tên cơ sở/Tên khoa/Cho phép đăng nhập/Ghi chú nhân viên/Hiệu lực/audit/Thứ tự | keywordPlaceholder đúng gốc (dot-2565); đủ field cột trong fields[] | PASS field, residual thứ tự |
+| `User/Form.cshtml` | Required Tài khoản/Mật khẩu, placeholder "Vui lòng nhập tài khoản/mật khẩu", zt checked Hiệu lực, Thứ tự placeholder rỗng; sửa thì mật khẩu `******` disabled | Account/UserPassword/px placeholder đúng gốc (dot-2565), mật khẩu createOnly | PASS field, residual nhãn mật khẩu |
+| `User/Details.cshtml` | Tài khoản placeholder "Vui lòng nhập tài khoản", Cho phép đăng nhập select zt, Thứ tự placeholder rỗng | Gộp form Sửa + cột Locked/px lưới | DETAILS giữ nguyên, không promote |
+| `User/PersonalInfo.cshtml` | Tài khoản readonly, Mật khẩu mới/Xác nhận mật khẩu mới, 6-16 ký tự gồm chữ+số, khớp hai lần | ChangePasswordClient đúng nhãn + validatePersonalPassword | PASS field |
+| `User/RevisePassword.cshtml` | Tài khoản/Họ tên readonly, placeholder "Vui lòng nhập mật khẩu mới", complexity check bị comment ở gốc | Đặt lại mật khẩu người khác không mở qua API dịch vụ | A346 PARTIAL giữ nguyên |
+| `User/Roles.cshtml` | Cây vai trò showcheck GetRoleList, submit roleList UpdateUserRole | UserRelationsClient gán vai trò (dot-2562) | PASS, không đổi trạng thái |
+| `User/Selector.cshtml` | Cây user theo cơ sở/khoa GetSysUserSelectorTree, single bắt đúng 1 | UserSelectorTree/UserSelectorDialog | PASS, không đổi trạng thái |
+| `User/CorrelationPharmacy.cshtml` | Cây quyền dược permissionTree | Quan hệ dược trong UserRelationsClient | PASS, không đổi trạng thái |
+
+Residual có chủ đích (không tự promote, không sửa ngoài slice):
+
+- OrganizeId Role Form ép org phiên (Next không có field Tổ chức;
+  gốc sửa thì disable OrganizeId, org `*` khóa thêm Tên/Mã — Next
+  giữ khóa Tên/Mã vai trò hệ thống).
+- Thứ tự cột User: Next dùng một fields[] cho cả form và lưới nên
+  DepartmentName trước OrganizeName và px/zt trước audit, lệch
+  User/Index gốc (Tên cơ sở trước Tên khoa, Hiệu lực trước audit,
+  Thứ tự cuối); tách thứ tự cần đổi BaseCrudClient dùng chung,
+  ngoài scope slice — thứ tự hiện tại khóa bằng test dot2565.
+- Nhãn UserPassword "Mật khẩu ban đầu" (gốc Form "Mật khẩu") giữ
+  nguyên do createOnly/rõ nghĩa + khóa test cũ; placeholder đã
+  đúng gốc từ trước.
+- UsersClient (danh sách đọc phía trên) placeholder "Nhập tên nhân
+  viên hoặc tài khoản" khác keyword gốc User/Index; phần quản trị
+  BaseCrudClient đã đúng nguyên văn gốc từ dot-2565 — đồng bộ
+  UsersClient thuộc slice riêng, không sửa ngoài allowed-path.
+- px number nguyên thay text gốc (BFF int32); zt mặc định '1'
+  chung BaseCrudClient khớp checked gốc cả Role/User Form.
+- Role/Users DEAD-AT-ORIGIN giữ nguyên; Details Role/User Details-superset/56 giữ nguyên
+  chờ parent/user ký, không tự promote; RevisePassword A346
+  PARTIAL giữ nguyên.
