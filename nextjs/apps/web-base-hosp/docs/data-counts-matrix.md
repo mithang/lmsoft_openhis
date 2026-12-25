@@ -296,3 +296,63 @@ chứng minh được dữ liệu thật, vendor DDL (Registor/
 SysChargeClassification/Project) vẫn chặn đối chiếu thật; phần
 live thuộc web-checker/parent sau merge + rebuild, worker không
 login/DB ghi và không tự promote.
+
+## Cập nhật dot-2645 (review116, X-36 audit count/total mọi họ lưới)
+
+Audit tại base V2.2 `2218824a6` (Planning → Review → Development
+→ Testing → Review; nghiên cứu app tương tự jqGrid treeGrid/
+DataTables + mẫu CatalogClient safePage cùng portal; senior tự
+approve thiết kế dưới đây, ghi tại đây và trong lock test):
+
+- **Họ A1 paged thật** (API `Paged()`/`Page()`, vd ProductUnit
+  rows=20/records=48 r102, Combination hệ thống, Gzyb): `records`
+  là tổng bản ghi, `total` là tổng trang — ceil(records/pageSize)
+  đúng, giữ nguyên.
+- **Họ A1 full-list + A2 tree-grid** (API trả mảng trần nguyên
+  danh sách/cây, bỏ qua page/rows: `GetTreeGridJson` Module/
+  Department/Organize/ChargeCategory/ItemsType/
+  SysChargeClassification — view gốc treeGrid không pager server;
+  `GetList` trần vd Application/Duty/SysMedicineUnit/ProductType;
+  `Project_TreeViewdata` kind rows): BFF biến mảng trần thành
+  `{rows,total:len,page:1,records:len}`. **Defect đã sửa:** trước
+  đây BaseCrudClient (54 chỗ gọi listAction) luôn suy
+  `totalPages=ceil(total/20)` nên lưới hiện hết len dòng vẫn bịa
+  nhãn trang 1/ceil(len/20) — menu 52 node (r100/r101) hiện
+  trang 1/3, ProductType 27 dòng (r102) hiện trang 1/2 — và nút
+  Trang sau tải lại đúng nguyên danh sách/cây đó ở "trang 2" giả.
+  Nay `gridTotalPages` nhận diện nguyên danh sách
+  (mảng trần hoặc total=records=rows.length) là **trang 1/1**,
+  paged thật dùng total trang server khi nhất quán
+  ceil(records/pageSize đã xin), total trang hỏng/lệch suy lại
+  từ records không tin số bịa.
+- **Trang vượt cuối:** tải lại trang hiện tại sau xóa dòng cuối
+  trang cuối/dữ liệu thu hẹp trước đây hiện nhãn không thể có
+  "Tổng N — trang 2/1" + "Chưa có dữ liệu." như danh mục rỗng.
+  Nay `clampedGridPage` kẹp về trang cuối thật và tải lại trang
+  đó; dòng rỗng khi tổng > 0 ghi rõ trang này không còn dữ liệu,
+  danh mục vẫn còn bản ghi ở trang trước. Rỗng thật records=0
+  giữ "Tổng 0 — trang 1/1".
+- **Họ client riêng (12 paged không qua listAction):** Role đã
+  dùng total trang server (dot-2472), Combination/Gzyb là Paged
+  thật nên ceil đúng, OrganizeLookup hiện `grid.total` server,
+  AntibioticType không nhãn tổng pager — không thấy count giả
+  cùng họ; kẹp trang vượt cuối ở các client này ngoài path slice
+  này, ghi residual cho vòng sau nếu web-check thấy.
+- **Org-scope:** BaseCrudClient không tự khai `OrganizeId` trong
+  params lưới (fixedParams chỉ itemId/libraryScope/dlCode='18');
+  count theo tổ chức phiên do BFF ép, thư viện chung
+  libraryScope='common' là phạm vi '*' có chủ đích — không lệch
+  org-scope phía client. Fallback `records ?? total` trong
+  normalizeRows không tới được qua BFF (BasePagedSchema luôn có
+  records) và đang được lock test cũ khóa, giữ nguyên.
+- Khóa bởi `tests/unit/dot2645-basehosp-review116-x36-counts.test.ts`
+  (FAIL-on-base 5/5 trước sửa).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — chưa đối
+chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
+count DB cùng phạm vi tổ chức/bộ lọc, danh mục 0 dòng demo không
+chứng minh được dữ liệu thật, vendor DDL (Registor/
+SysChargeClassification/Project) vẫn chặn đối chiếu thật; nhãn
+trang 1/1 full-list/tree cần web-checker xác nhận live sau merge
++ rebuild (menu/ProductType), worker không login/DB ghi và không
+tự promote.
