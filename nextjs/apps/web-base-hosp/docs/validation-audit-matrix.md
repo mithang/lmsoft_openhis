@@ -267,3 +267,46 @@ không tồn tại vẫn Success xóa 0 dòng phía domain; chưa verify
 live ghi đảo ngược họ này (web-checker/parent, slice không
 login/ghi DB); các họ generic còn lại (DeleteForm/User
 khóa-mở/Department_UpdateYbUpload) chưa phủ trong slice này.
+
+## dot-2577 review93 slice2 — SysGlobalConfig_SubmitForm (X-22/X-23)
+
+Residual nêu ở r92: `SysGlobalConfig_SubmitForm` đã có validator
+dot-2454 (Tên/Mã/Giá trị bắt buộc khi tạo, Memo/px/zt đúng dạng,
+khóa sửa khớp `entity.Id`) nhưng chưa cắt audit/identity/entity/
+top-level thừa. Đối chiếu gốc: Form.cshtml chỉ post
+Name/Code/Value/Memo/px/zt + keyValue khi sửa; HOSP.API
+`BaseController.Catalog` Key(keyValue,id) khóa đầu không phân
+biệt hoa/thường + Ent overlay entity cũ + ApplyFlag zt +
+ForceIdentity từ envelope phiên; `SysGlobalConfigEntity` đúng
+11 prop (Id/Name/Code/Value/Memo/CreateTime/CreatorCode/
+LastModifyTime/LastModifierCode/px/zt, không OrganizeId); repo
+Create(true)/Modify(keyValue) đóng PK/audit/zt. UI Next
+BaseCrudClient gửi `{entity:{Name,Code,Value,Memo?,px?,zt}}`,
+sửa thêm keyValue + entity.Id; audit chỉ cột hideInForm.
+
+Lệch tại base `a4497c21d`: entity kèm audit/identity/field lạ
+và top-level scopeOrganizeId/orgScope/page/rows/entityList/
+trường phẳng lọt qua BFF (sanitize toàn cục chỉ cắt một phần);
+alias Name/name, Value/value, px/PX, zt/ZT, Entity/entity,
+keyValue/id lệch giá trị mơ hồ theo thứ tự khóa JSON ở
+Key/Ent/ApplyFlag; sửa chỉ kèm audit/field lạ thành chạm audit
+thành công giả. Vá: `src/lib/sys-global-config-audit-submit.ts`
+(`validateSysGlobalConfigAuditWrite`) allowlist đúng
+`{keyValue?,entity:{Name,Code,Value,Memo,px,zt,Id?}}`, cắt
+phần còn lại, alias mọi hoa/thường phải khớp giá trị đã chuẩn
+hóa rồi gộp canonical, entity vắng/list/phẳng không thay
+entity được (không tạo/xóa lặng qua entityList/list/data),
+sửa sau prune không còn trường form thật bị chặn, payload hợp
+lệ UI qua nguyên dạng, lỗi không echo Giá trị; nối dispatch
+trong `base-bff.ts` trước validator dot-2454 (union khi merge:
+1 import sau sys-charge-item-audit-submit + 1 khối if
+SysGlobalConfig_SubmitForm ngay trước khối dot-2454). Khóa bằng
+`tests/unit/dot2577-basehosp-review93-sysglobalconfig-validation-audit.test.ts`
+(FAIL trên base: chưa có module validator/dispatch/docs; PASS
+sau vá).
+
+Residual giữ PARTIAL: Code trùng/khóa sửa tồn tại vẫn do repo
+backend kiểm (BFF không tra DB); chưa verify live ghi đảo
+ngược họ này (web-checker/parent, slice không login/ghi DB);
+X-22/X-23 toàn portal vẫn PARTIAL vì các họ generic còn lại
+chưa phủ hết và audit live từng entity chưa verify.

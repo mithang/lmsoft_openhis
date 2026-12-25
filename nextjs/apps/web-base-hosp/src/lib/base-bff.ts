@@ -163,6 +163,7 @@ import { validateReportManagementWrite } from './report-management-submit';
 import { validateConsultWrite } from './consult-submit';
 import { validateAuthOrganizeWrite } from './auth-organize-submit';
 import { validateSysChargeItemAuditWrite } from './sys-charge-item-audit-submit';
+import { validateSysGlobalConfigAuditWrite } from './sys-global-config-audit-submit';
 
 /**
  * Khung BFF Base dot-147: GET /api/base?action=<đọc>&... , POST /api/base
@@ -1495,6 +1496,26 @@ async function dispatch(
     // zt/khóa phía server.
     if (action === 'Ward_SubmitForm') {
       const invalid = validateWardSubmit(payload);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
+    // dot-2577 (review93 slice2, X-22/X-23 residual r92):
+    // validator dot-2454 chưa cắt audit/identity/entity/
+    // top-level thừa + alias khác hoa/thường lệch mơ hồ ở
+    // Key/Ent/ApplyFlag. Ép allowlist {keyValue,entity form
+    // gốc} + alias khớp fail-closed TRƯỚC validator dot-2454
+    // phía dưới (lib sys-global-config-audit-submit; nối
+    // dispatch là thật cần, không nối thì validator không
+    // caller). Union khi merge: 1 import sau
+    // sys-charge-item-audit-submit + khối if này ngay trước
+    // khối dot-2454 SysGlobalConfig_SubmitForm.
+    if (action === 'SysGlobalConfig_SubmitForm') {
+      const invalid = validateSysGlobalConfigAuditWrite(payload);
       if (invalid) {
         return applySessionCookie(
           req,
