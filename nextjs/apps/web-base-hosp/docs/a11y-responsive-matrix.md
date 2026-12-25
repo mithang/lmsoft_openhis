@@ -1,4 +1,4 @@
-# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 + dot-2552 review85 + dot-2569 review90 + dot-2572 review91 + dot-2575 review92 X-21)
+# Ma trận a11y/responsive web-base-hosp (dot-2542 review81 + dot-2545 review82 + dot-2552 review85 + dot-2569 review90 + dot-2572 review91 + dot-2575 review92 + dot-2578 review93 X-21)
 
 Audit tĩnh toàn portal tại V2.2 `970361f86` (68 page, 126 file tsx trong
 `src/`), chuẩn đối chiếu WCAG 2.2 AA cho HIS/EMR SaaS: focus nhìn thấy
@@ -174,6 +174,24 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   chưa region (parent), ModuleButtonClient 1 thành công
   emerald-50 chưa status, live desktop/mobile + screen-reader
   toàn trang — X-21 giữ PARTIAL.
+- Cập nhật dot-2578 (review93 slice3, đóng residual ModuleButton +
+  focus dialog web-check r92): ModuleButtonClient hộp thành công
+  emerald-50 thêm `role="status"` (WCAG 4.1.3; lỗi/đang tải trong
+  file đã alert/status, checkbox đã 24px, khung bảng + danh sách cơ
+  sở đã region). UserSelectorDialog (dialog aria-modal duy nhất của
+  portal): focus sau Escape về BODY vì effect chụp
+  `document.activeElement` chạy sau effect focus ô tìm kiếm nên chụp
+  chính ô trong hộp đã unmount khi đóng — chuyển effect chụp nút mở
+  lên khai báo trước effect nạp dữ liệu, chỉ trả focus khi nút mở
+  còn trong DOM (`isConnected`, không phải BODY), Tab khi focus lọt
+  ngoài hộp kéo về đầu/cuối hộp (APG dialog, WCAG 2.4.3/2.1.2).
+  Khóa `tests/unit/dot2578-basehosp-review93-a11y-focus-status-lock.test.ts`
+  (FAIL-on-base 4/8: emerald status + thứ tự chụp focus + guard
+  isConnected + Tab ngoài hộp; 4 guard PASS). Residual còn:
+  Shell.tsx aside `lg:overflow-y-auto` chưa region (parent), live
+  desktop/mobile + screen-reader toàn trang, chứng minh live
+  focus-trả-về-nút-mở sau Escape thuộc web-checker — X-21 giữ
+  PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).
