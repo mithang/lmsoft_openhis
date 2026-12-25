@@ -37,6 +37,11 @@ import { formatViDecimalDisplay } from '@/lib/culture'; // dot-2544
  * (dữ liệu đang hiển thị) + verify-after-write mxWriteReflected,
  * reload còn dòng thì báo lỗi trung thực; aria-label nút xóa,
  * role alert/status cho lỗi/thành công.
+ * dot-2641 review114 slice3 (A157): lỗi tải Mx có nút tải lại
+ * chỉ-đọc (chọn lại cùng dự án không kích hoạt onChange nên
+ * trước đây không đường thử lại; nút này không gửi lại POST
+ * ghi), ứng viên rỗng do từ khóa phân biệt hết nguồn thật +
+ * xóa từ khóa, aria-label nút thêm từng ứng viên.
  */
 
 const browserFetch: ProjectMxFetch = (input, init) => fetch(input, init);
@@ -250,7 +255,7 @@ export function ProjectMxClient() {
 
       {catalogError ? (
         <div className="mt-4">
-          <p className="text-sm text-red-700">{catalogError}</p>
+          <p role="alert" className="text-sm text-red-700">{catalogError}</p>
           <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void loadCatalog()}>
             Tải lại danh sách dự án
           </button>
@@ -303,7 +308,21 @@ export function ProjectMxClient() {
           </div>
 
           {message ? <p role="status" className="mt-3 text-sm text-teal-800">{message}</p> : null}
-          {error ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : null}
+          {error ? (
+            <div className="mt-3">
+              <p role="alert" className="text-sm text-red-700">{error}</p>
+              {kmdm && !loading && !busy ? (
+                <button
+                  type="button"
+                  data-testid="project-mx-retry"
+                  className={`${btnGhostCls} mt-2`}
+                  onClick={() => void loadMx(kmdm)}
+                >
+                  Tải lại chi tiết gói
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {loading ? <p role="status" className="mt-3 text-sm text-slate-600">Đang tải chi tiết gói…</p> : null}
 
           {data && !loading ? (
@@ -371,14 +390,33 @@ export function ProjectMxClient() {
               <input
                 className={`${inputCls} mt-2`}
                 value={keyword}
+                disabled={busy}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder="Tìm theo mã/tên hạng mục hoặc thuốc"
                 aria-label="Tìm ứng viên thêm vào gói"
               />
               {filteredCandidates.length === 0 ? (
-                <p className="mt-2 text-sm text-slate-600">
-                  Không còn ứng viên phù hợp từ nguồn {xmlxLabel(data.detail.xmlx)}.
-                </p>
+                keyword.trim() && data.candidates.length > 0 ? (
+                  <div className="mt-2">
+                    <p className="text-sm text-slate-600">
+                      Không có ứng viên khớp từ khóa “{keyword.trim()}” trong{' '}
+                      {data.candidates.length} ứng viên từ nguồn{' '}
+                      {xmlxLabel(data.detail.xmlx)}.
+                    </p>
+                    <button
+                      type="button"
+                      className={`${btnGhostCls} mt-2`}
+                      disabled={busy}
+                      onClick={() => setKeyword('')}
+                    >
+                      Xóa từ khóa
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm text-slate-600">
+                    Không còn ứng viên phù hợp từ nguồn {xmlxLabel(data.detail.xmlx)}.
+                  </p>
+                )
               ) : (
                 <ul className="mt-2 divide-y divide-slate-100">
                   {filteredCandidates.slice(0, CANDIDATE_RENDER_CAP).map((c) => (
@@ -394,6 +432,7 @@ export function ProjectMxClient() {
                         type="button"
                         className={btnCls}
                         disabled={busy}
+                        aria-label={`Thêm ${c.code} — ${c.name} vào gói`}
                         onClick={() => void onAdd(c.xmdm, `${c.code} — ${c.name}`)}
                       >
                         Thêm vào gói
