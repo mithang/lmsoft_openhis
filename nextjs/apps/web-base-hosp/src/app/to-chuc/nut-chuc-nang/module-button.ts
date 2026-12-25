@@ -105,13 +105,23 @@ function textField(v: unknown): string {
 }
 
 function checkstateCount(v: unknown): number | null {
+  // dot-2590: Count gốc là int — quá safe-integer là dữ liệu hỏng,
+  // không lặng lẽ thành checked (đồng bộ parser A117 dot-2512).
   if (typeof v === 'number') {
-    return Number.isInteger(v) && v >= 0 ? v : null;
+    return Number.isSafeInteger(v) && v >= 0 ? v : null;
   }
   if (typeof v === 'string' && /^\d+$/.test(v.trim())) {
-    return Number(v.trim());
+    const n = Number(v.trim());
+    return Number.isSafeInteger(n) ? n : null;
   }
   return null;
+}
+
+/** Id tổ chức gửi orgList: chuỗi thật, không '*'/phẩy/khoảng trắng. */
+function orgIdText(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const id = v.trim();
+  return id && id !== '*' && !/[\s,]/.test(id) ? id : '';
 }
 
 /**
@@ -217,24 +227,45 @@ export function buttonRowsFromPaged(data: unknown, moduleId: string): ButtonRow[
  * thái thiếu sẽ thu hồi ủy quyền thật. Trùng id gộp 1 option, selected
  * OR checkstate. Mảng rỗng hợp lệ (chưa có tổ chức cấp trên hiệu lực)
  * — UI khóa lưu riêng.
+ * dot-2590 (A111): parser trước yếu hơn A117/dot-2512 — id '*'
+ * (wildcard AuthAll)/phẩy/khoảng trắng/số bị identityText ép thành
+ * Id chọn được rồi BFF chặn lúc lưu, trùng id lệch tên/mã lấy dòng
+ * đầu lặng, value sai kiểu ép chuỗi, parentId/showcheck/
+ * hasChildren lệch spec Node gốc vẫn hiện như thật. Nay ép đúng
+ * Node phẳng gốc (parentId null, showcheck true, hasChildren
+ * false) và id tổ chức hợp lệ gửi orgList được.
  */
 export function orgSelectionFromRows(data: unknown): OrgSelection {
   if (!Array.isArray(data)) throw new Error(MALFORMED);
-  const options: OrgOption[] = [];
-  const seen = new Set<string>();
+  const byId = new Map<string, OrgOption>();
   const checked = new Set<string>();
   for (const row of data) {
     if (!isRecord(row)) throw new Error(MALFORMED);
-    const id = identityText(row.id);
-    const name = identityText(row.text);
+    const id = orgIdText(row.id);
+    const name = typeof row.text === 'string' ? row.text.trim() : '';
     const count = checkstateCount(row.checkstate);
-    if (!id || !name || count === null) throw new Error(MALFORMED);
-    if (count > 0) checked.add(id);
-    if (!seen.has(id)) {
-      seen.add(id);
-      options.push({ id, name, code: identityText(row.value) });
+    if (
+      !id ||
+      !name ||
+      count === null ||
+      (row.value !== null &&
+        row.value !== undefined &&
+        typeof row.value !== 'string') ||
+      (row.parentId !== undefined && row.parentId !== null) ||
+      (row.showcheck !== undefined && row.showcheck !== true) ||
+      (row.hasChildren !== undefined && row.hasChildren !== false) ||
+      (row.isexpand !== undefined && row.isexpand !== true) ||
+      (row.complete !== undefined && row.complete !== true)
+    ) {
+      throw new Error(MALFORMED);
     }
+    const code = typeof row.value === 'string' ? row.value.trim() : '';
+    // Trùng id giữ dòng đầu + OR checkstate như tiền lệ dot2394/
+    // dot2512 (producer DB theo khóa chính không sinh trùng thật).
+    if (!byId.has(id)) byId.set(id, { id, name, code });
+    if (count > 0) checked.add(id);
   }
+  const options = [...byId.values()];
   return {
     options,
     selected: options.filter((o) => checked.has(o.id)).map((o) => o.id),
@@ -448,17 +479,34 @@ export async function fetchButtonOrgs(
   return orgSelectionFromRows(data);
 }
 
-/** Lưu ủy quyền: orgList Id tổ chức đã tích, [] = xóa hết như gốc. */
+/**
+ * Lưu ủy quyền: orgList Id tổ chức đã tích, [] tường minh (options
+ * đã nạp, bỏ chọn hết + confirm ở UI) = xóa hết như gốc.
+ * dot-2590 (A113): options rỗng (chưa nạp/không cơ sở cấp trên)
+ * trước đây vẫn POST [] xóa sạch ủy quyền mù nếu caller quên khóa
+ * nút; selected lạ ngoài options bị orgListPayload bỏ lặng thành
+ * tập con/rỗng. Nay chặn trước fetch, không xóa/thu hẹp lặng.
+ */
 export async function saveButtonOrgs(
   fetchFn: ModuleButtonFetch,
   keyValue: string,
   options: OrgOption[],
   selected: Iterable<string>,
 ): Promise<string> {
+  if (options.length === 0) {
+    throw new Error(
+      'Danh sách cơ sở chưa nạp được, chưa thể lưu ủy quyền. Vui lòng tải lại rồi thử lại.',
+    );
+  }
+  const known = new Set(options.map((o) => o.id));
+  const picked = [...selected];
+  if (picked.some((id) => !known.has(id.trim()))) {
+    throw new Error(MALFORMED);
+  }
   return bffAck(fetchFn, {
     action: 'ModuleButton_UpdateAuthOrganizeList',
     keyValue: requireId(keyValue),
-    orgList: orgListPayload(options, selected),
+    orgList: orgListPayload(options, picked),
   });
 }
 

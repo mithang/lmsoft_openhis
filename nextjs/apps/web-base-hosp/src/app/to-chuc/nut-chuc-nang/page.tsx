@@ -1,4 +1,5 @@
 import { Shell } from '@/components/Shell';
+import { resolveRootAuthority } from '@/lib/authority';
 import { requireOperator } from '@/lib/require-operator';
 import { ModuleButtonClient } from './ModuleButtonClient';
 
@@ -11,13 +12,26 @@ export const dynamic = 'force-dynamic';
  * authType=modulebutton), thay trang generic cũ không gửi
  * moduleId (lưới luôn rỗng), form thiếu ModuleId và AuthAll bắt nhập
  * tay keyValue. Toolbar ghi chỉ IsRoot như gốc.
+ * dot-2590 (A111/A113): cờ isRoot trong session login trực tiếp
+ * thiếu (authority.ts) nên đọc nguyên cờ phiên hiện root thật
+ * thành "chỉ xem" trong khi BFF enrich BuildLoginStatusOpr và
+ * cho ghi — UI không trung thực với gate thật. Nay page resolve
+ * cùng nguồn BFF; enrich lỗi thì ẩn nút ghi fail-closed nhưng
+ * báo "chưa xác minh" thay vì khẳng định không phải root.
  */
 export default async function Page() {
   const operator = await requireOperator();
+  let isRoot = false;
+  let authorityUnknown = false;
+  try {
+    isRoot = await resolveRootAuthority(operator);
+  } catch {
+    authorityUnknown = true;
+  }
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Nút chức năng</h1>
-      <ModuleButtonClient isRoot={operator.isRoot === true} />
+      <ModuleButtonClient isRoot={isRoot} authorityUnknown={authorityUnknown} />
     </Shell>
   );
 }

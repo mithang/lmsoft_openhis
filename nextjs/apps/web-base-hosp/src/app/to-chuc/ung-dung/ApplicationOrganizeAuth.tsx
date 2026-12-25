@@ -58,6 +58,13 @@ function checkstateCount(v: unknown): number | null {
   return null;
 }
 
+/** Id tổ chức/ứng dụng gửi keyValue/orgList: không '*'/phẩy/trắng. */
+function authIdText(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const id = v.trim();
+  return id && id !== '*' && !/[\s,]/.test(id) ? id : '';
+}
+
 /**
  * dot-2512 (review71 A117): Node phẳng GetAuthOrganizeList typed
  * fail-closed như orgSelectionFromRows A111 — non-array, dòng
@@ -76,8 +83,10 @@ export function authOrganizeNodesFromData(data: unknown): AuthOrganizeNode[] {
       throw new Error(MALFORMED_ORGS);
     }
     const row = r as Record<string, unknown>;
-    const id = identityText(row.id);
-    const text = identityText(row.text);
+    // dot-2590 (A014): identityText ép id số/'*'/phẩy thành Id
+    // chọn được rồi BFF chặn lúc lưu; text số thành tên giả.
+    const id = authIdText(row.id);
+    const text = typeof row.text === 'string' ? row.text.trim() : '';
     const count = checkstateCount(row.checkstate);
     if (
       !id ||
@@ -94,6 +103,7 @@ export function authOrganizeNodesFromData(data: unknown): AuthOrganizeNode[] {
     ) {
       throw new Error(MALFORMED_ORGS);
     }
+    const code = typeof row.value === 'string' ? row.value.trim() : '';
     const existing = byId.get(id);
     if (existing) {
       existing.checked = existing.checked || count > 0;
@@ -101,7 +111,7 @@ export function authOrganizeNodesFromData(data: unknown): AuthOrganizeNode[] {
       byId.set(id, {
         id,
         text,
-        code: typeof row.value === 'string' ? row.value.trim() : '',
+        code,
         checked: count > 0,
       });
     }
@@ -137,13 +147,30 @@ export function applicationOptionsFromData(data: unknown): {
   return { options, total };
 }
 
-/** Payload A014; thiếu ứng dụng hoặc không tổ chức nào -> null (không gửi). */
+/**
+ * Payload A014; thiếu ứng dụng hoặc không tổ chức nào -> null
+ * (không gửi). dot-2590: '*'/phẩy/khoảng trắng trong khóa/Id tổ
+ * chức cũng null thay vì gửi để BFF/domain tách thành Id khác;
+ * trùng khác hoa thường dedupe như domain Distinct
+ * OrdinalIgnoreCase + validator BFF.
+ */
 export function buildUpdateAuthOrganizePayload(
   appId: string,
   checkedOrgIds: string[],
 ): { keyValue: string; orgList: string[] } | null {
-  const keyValue = appId.trim();
-  const orgList = [...new Set(checkedOrgIds.map((v) => v.trim()).filter(Boolean))];
+  const keyValue = authIdText(appId);
+  const orgList: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of checkedOrgIds) {
+    if (!raw.trim()) continue;
+    const id = authIdText(raw);
+    if (!id) return null;
+    const lower = id.toLowerCase();
+    if (!seen.has(lower)) {
+      seen.add(lower);
+      orgList.push(id);
+    }
+  }
   if (!keyValue || orgList.length === 0) return null;
   return { keyValue, orgList };
 }
