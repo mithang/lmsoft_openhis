@@ -65,8 +65,10 @@ const btnPrimary = `${btn} bg-teal-700 text-white hover:bg-teal-800`;
 const btnGhost = `${btn} border border-slate-300 text-slate-800 hover:bg-slate-100`;
 
 export function AntibioticTypeClient() {
-  const [groups, setGroups] = useState<AntibioticTypeRow[]>([]);
-  const [details, setDetails] = useState<AntibioticTypeRow[]>([]);
+  // dot-2657 X-36: null = chưa xác định (đầu/đang tải/lỗi), khác
+  // rỗng thật [] — lỗi tải không hiện "Chưa có phân loại" giả.
+  const [groups, setGroups] = useState<AntibioticTypeRow[] | null>(null);
+  const [details, setDetails] = useState<AntibioticTypeRow[] | null>([]);
   const [selectedGroup, setSelectedGroup] = useState<AntibioticTypeRow | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<AntibioticTypeRow | null>(null);
   const [loadingGroups, setLoadingGroups] = useState(true);
@@ -100,7 +102,7 @@ export function AntibioticTypeClient() {
       setSelectedDetail(null);
     } catch (e) {
       if (seq !== detailSeq.current) return;
-      setDetails([]);
+      setDetails(null); // dot-2657 X-36: lỗi tải không phải rỗng
       setSelectedDetail(null);
       setError(
         friendlyErrorMessage(e, 'Không tải được phân loại chi tiết kháng sinh. Vui lòng thử lại.'),
@@ -135,9 +137,9 @@ export function AntibioticTypeClient() {
           setSelectedDetail(null);
         }
       } catch (e) {
-        setGroups([]);
+        setGroups(null); // dot-2657 X-36: lỗi tải không phải rỗng
         setSelectedGroup(null);
-        setDetails([]);
+        setDetails(null); // dot-2657 X-36: lỗi tải không phải rỗng
         setSelectedDetail(null);
         setError(friendlyErrorMessage(e, 'Không tải được loại kháng sinh. Vui lòng thử lại.'));
       } finally {
@@ -293,7 +295,7 @@ export function AntibioticTypeClient() {
   }
 
   function renderTable(
-    rows: AntibioticTypeRow[],
+    rows: AntibioticTypeRow[] | null,
     selected: AntibioticTypeRow | null,
     onSelect: (row: AntibioticTypeRow) => void,
     emptyText: string,
@@ -316,6 +318,12 @@ export function AntibioticTypeClient() {
               <tr>
                 <td colSpan={3} className="px-3 py-4 text-slate-600">
                   <span role="status">Đang tải…</span>
+                </td>
+              </tr>
+            ) : rows === null ? (
+              <tr>
+                <td colSpan={3} className="px-3 py-4 text-slate-600">
+                  Chưa xác định được danh sách có rỗng hay không.
                 </td>
               </tr>
             ) : rows.length === 0 ? (

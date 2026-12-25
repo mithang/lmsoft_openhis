@@ -466,3 +466,36 @@ chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
 count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
 mới cần web-checker xác nhận live sau merge + rebuild (write-free);
 worker không login/DB ghi và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2657 (review120, X-36 nhãn đếm/rỗng còn lại)
+
+Audit tại base V2.2 `c63060b3e` (Planning → Review → Development →
+Testing → Review; nghiên cứu DataTables/jqGrid + mẫu null=chưa
+biết dot-2644/2651; senior tự approve, ghi tại đây và trong lock
+test):
+
+- **CombinationClient panel BHYT:** `loadYb` không xóa `ybRows`
+  cũ và nhãn "{n} dòng BHYT" chỉ gate `ybSearched` nên lúc tra
+  lọc mới nhãn/dòng lọc cũ hiện suốt lúc tải, tra lỗi thì nhãn
+  "0 dòng BHYT" hiện cạnh banner lỗi như BHYT rỗng đã xác nhận.
+  Nay xóa `ybRows` khi bắt đầu tra, nhãn chỉ hiện khi tra xong
+  không lỗi; rỗng thật giữ "0 dòng BHYT".
+- **AntibioticTypeClient:** lỗi tải cấp 1/cấp 2 đặt
+  groups/details = [] nên bảng hiện "Chưa có phân loại cấp 1./
+  Nhóm lớn này chưa có phân loại cấp 2." cạnh banner lỗi. Nay
+  groups/details là `| null` (null = chưa xác định), dòng rỗng
+  khi null ghi rõ chưa xác định được có rỗng hay không; rỗng
+  thật giữ nguyên văn.
+- **Họ đã đúng, không sửa:** Consult/Report/Users/Staff
+  rows=null + guard loading/error trước nhãn/rỗng,
+  NoticeCenter/WardBed/ItemsDataByType nhãn sau guard, trang
+  chủ nhãn tổng chỉ khi drugs tải được, ProjectMx ghi chú cắt
+  CAP đúng điều kiện >CAP, MedicineBhyt 3 panel (dot-2651).
+- Khóa bởi `tests/unit/dot2657-basehosp-review120-x36-labels.test.ts`
+  (FAIL-on-base 2/3 trước sửa; test audit họ đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — chưa đối
+chiếu live số dòng/mẫu từng danh mục trong 66 dòng grid chính với
+count DB cùng phạm vi tổ chức/bộ lọc, vendor DDL vẫn chặn; nhãn
+mới cần web-checker xác nhận live sau merge + rebuild (write-free);
+worker không login/DB ghi và không tự promote, nhóm 3/4 chờ user ký.
