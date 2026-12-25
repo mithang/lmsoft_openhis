@@ -368,6 +368,16 @@ loại. Schema đọc: `...auditShape` spread 39 chỗ trong
   - `src/app/to-chuc/phan-quyen/page.tsx` — cây quyền, không lưới entity.
   - `src/app/to-chuc/to-hop/page.tsx` — đối mã BHYT chỉ đọc, lưới gốc Combination 0 cột audit.
 
+Quét lại dot-2690 (review126): mọi view gốc trong
+`docs/views-matrix.md` có cột audit đều đủ cột hiển thị ở page
+đích (0 lưới chính thiếu so gốc; 9 page đủ 4 cột khớp biến thể
+`Views/` trong khi `Areas/` chỉ 2 cột thời gian), lưới phụ
+CommonLibrary 5 tab + OpenMedicine đủ 4, Surgery gốc 0 cột —
+khóa bằng test dot-2690, mẫu số giữ 41/68 đủ 4 + 8 một phần +
+19 không cột. Residual hiển thị đã sửa cùng dot: ISO audit kèm
+múi giờ quy về Asia/Ho_Chi_Minh thay vì '—', OrganizeLookup
+không cắt tiền tố ngày làm mất giờ hỏng/múi giờ.
+
 Chưa đo được trong repo: ghi live đảo ngược từng entity
 (48 SubmitForm) chứng minh server đóng
 CreatorCode/LastModifierCode/CreateTime/LastModifyTime từ

@@ -14,6 +14,14 @@ import { formatViDateDisplay, parseViDateToIso } from './culture';
  * thời gian giữ giờ dd/MM/yyyy HH:mm:ss như BaseCrud, nửa đêm
  * hoặc không có giờ -> chỉ ngày. Chỉ hiển thị, không đổi payload/
  * nhãn/thứ tự cột/nghiệp vụ.
+ *
+ * dot-2690 (review126 slice6, X-23 residual): ISO kèm múi giờ
+ * (Z/+07:00, dạng DateTimeOffset/JSON API ngoài Newtonsoft naive)
+ * trước đây bị culture từ chối thành '—' dù là instant hợp lệ,
+ * trong khi formatCellValue dùng chung đã quy về Asia/Ho_Chi_Minh.
+ * Nay nhận dạng đó và quy về giờ Việt Nam như BaseCrud; ngày/giờ/
+ * offset hỏng vẫn fail-closed '—' (không đoán, không cắt thô).
+ * Chuỗi naive giữ nguyên quy ước giờ tường bệnh viện dot-2678.
  */
 
 export function auditCodeDisplay(raw: unknown): string {
@@ -22,11 +30,74 @@ export function auditCodeDisplay(raw: unknown): string {
   return s ? s : '—';
 }
 
+interface ZonedParts {
+  date: string;
+  time: string;
+}
+
+/** ISO kèm múi giờ -> ngày/giờ Asia/Ho_Chi_Minh; hỏng -> null. */
+function zonedParts(raw: unknown): ZonedParts | null {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim();
+  const m =
+    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})$/.exec(
+      s,
+    );
+  if (!m) return null;
+  const [, y, mo, d, hh, mm, ss = '00', frac = '', zone] = m;
+  // Ngày thật + giờ trong miền như culture (30/02, 25:00 -> hỏng).
+  if (!parseViDateToIso(`${y}-${mo}-${d} ${hh}:${mm}:${ss}`)) return null;
+  let offsetMinutes = 0;
+  if (zone !== 'Z') {
+    const sign = zone[0] === '-' ? -1 : 1;
+    const digits = zone.slice(1).replace(':', '');
+    const oh = Number(digits.slice(0, 2));
+    const om = Number(digits.slice(2, 4));
+    // Offset ISO thật: -12:00..+14:00, phút <= 59.
+    if (om > 59 || oh > 14 || (oh === 14 && om !== 0)) return null;
+    if (sign < 0 && (oh > 12 || (oh === 12 && om !== 0))) return null;
+    offsetMinutes = sign * (oh * 60 + om);
+  }
+  const instant = new Date(0);
+  instant.setUTCFullYear(Number(y), Number(mo) - 1, Number(d));
+  instant.setUTCHours(
+    Number(hh),
+    Number(mm) - offsetMinutes,
+    Number(ss),
+    Number((frac + '000').slice(0, 3)),
+  );
+  if (Number.isNaN(instant.getTime())) return null;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(instant)
+      .map((p) => [p.type, p.value]),
+  );
+  return {
+    date: `${parts.day}/${parts.month}/${parts.year.padStart(4, '0')}`,
+    time: `${String(Number(parts.hour) % 24).padStart(2, '0')}:${parts.minute}:${parts.second}`,
+  };
+}
+
 export function auditDateDisplay(raw: unknown): string {
-  return formatViDateDisplay(raw);
+  return zonedParts(raw)?.date ?? formatViDateDisplay(raw);
 }
 
 export function auditDateTimeDisplay(raw: unknown): string {
+  const zoned = zonedParts(raw);
+  if (zoned) {
+    return zoned.time === '00:00:00'
+      ? zoned.date
+      : `${zoned.date} ${zoned.time}`;
+  }
   const iso = parseViDateToIso(raw);
   if (!iso) return '—';
   const [y, mo, d] = iso.split('-');

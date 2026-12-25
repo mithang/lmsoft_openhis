@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { identityText } from '@/lib/identity-text';
 import { auditDateDisplay } from '@/lib/audit-display'; // dot-2678 X-23
+import { parseViDateToIso } from '@/lib/culture'; // dot-2690 X-23
 import {
   clampedPagedPage,
   isConsistentPagedCounts,
@@ -78,8 +79,13 @@ function textField(v: unknown): string {
 
 function dateField(v: unknown): string {
   const s = textField(v);
-  // Formatter gốc "date" Y-m-d: cắt phần ngày của "yyyy-MM-dd HH:mm:ss".
-  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : s;
+  // Formatter gốc "date" Y-m-d: naive hợp lệ cắt phần ngày như cũ.
+  // dot-2690: giờ hỏng (25:00) hoặc ISO kèm múi giờ giữ nguyên
+  // chuỗi để auditDateDisplay fail-closed/quy giờ Việt Nam, không
+  // cắt tiền tố thành ngày hợp lệ giả.
+  return /^\d{4}-\d{2}-\d{2}/.test(s) && parseViDateToIso(s)
+    ? s.slice(0, 10)
+    : s;
 }
 
 export function organizeGridFromData(data: unknown): OrganizeGridPage {
