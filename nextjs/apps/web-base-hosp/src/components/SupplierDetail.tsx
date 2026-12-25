@@ -124,7 +124,7 @@ export function SupplierDetail({ gysCode }: { gysCode: string }) {
 
   return (
     <div className="space-y-4" data-testid="supplier-detail-board">
-      {loading && <p data-testid="supplier-detail-loading">Đang tải dữ liệu…</p>}
+      {loading && <p role="status" data-testid="supplier-detail-loading">Đang tải dữ liệu…</p>}
       {!loading && error && (
         <p data-testid="supplier-detail-error" role="alert" className="text-sm text-red-700">
           {error}

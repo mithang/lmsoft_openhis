@@ -255,7 +255,7 @@ export function GzybCatalogueClient() {
             {error}
           </p>
         ) : null}
-        {loading ? <p className="mt-2 text-sm text-slate-600">Đang tải dữ liệu…</p> : null}
+        {loading ? <p role="status" className="mt-2 text-sm text-slate-600">Đang tải dữ liệu…</p> : null}
         {!isGzybCatalogueCode(tbname) ? (
           <p className="mt-3 text-sm text-slate-600">Vui lòng chọn danh mục để xem dữ liệu.</p>
         ) : (

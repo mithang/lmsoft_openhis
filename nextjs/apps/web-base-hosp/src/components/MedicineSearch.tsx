@@ -315,7 +315,7 @@ export function MedicineSearch() {
       )}
 
       <div data-testid="medicine-search-board">
-        {loading && <p data-testid="medicine-search-loading">Đang tải dữ liệu…</p>}
+        {loading && <p role="status" data-testid="medicine-search-loading">Đang tải dữ liệu…</p>}
         {!loading && error && (
           <p data-testid="medicine-search-error" role="alert" className="text-sm text-red-700">
             {error}
@@ -399,7 +399,7 @@ export function MedicineSearch() {
           </section>
         )}
         {!loading && !error && !searched && (
-          <p className="text-sm text-slate-600">Đang tải danh sách thuốc…</p>
+          <p role="status" className="text-sm text-slate-600">Đang tải danh sách thuốc…</p>
         )}
       </div>
 

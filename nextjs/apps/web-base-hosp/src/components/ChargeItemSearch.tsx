@@ -292,7 +292,7 @@ export function ChargeItemSearch() {
       )}
 
       <div data-testid="charge-item-search-board">
-        {loading && <p data-testid="charge-item-search-loading">Đang tải dữ liệu…</p>}
+        {loading && <p role="status" data-testid="charge-item-search-loading">Đang tải dữ liệu…</p>}
         {!loading && error && (
           <p data-testid="charge-item-search-error" role="alert" className="text-sm text-red-700">
             {error}
@@ -377,7 +377,7 @@ export function ChargeItemSearch() {
           </section>
         )}
         {!loading && !error && !searched && (
-          <p className="text-sm text-slate-600">Đang tải danh sách hạng mục thu phí…</p>
+          <p role="status" className="text-sm text-slate-600">Đang tải danh sách hạng mục thu phí…</p>
         )}
       </div>
 

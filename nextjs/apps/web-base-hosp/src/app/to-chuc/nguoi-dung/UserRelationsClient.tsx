@@ -165,11 +165,11 @@ function RelationSection({
       ) : null}
 
       {state.kind === 'loading' ? (
-        <p className="mt-3 text-sm text-slate-600">Đang tải {spec.title.toLowerCase()}…</p>
+        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải {spec.title.toLowerCase()}…</p>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
           <p className="text-sm text-red-700">
             Không tải được {spec.title.toLowerCase()}: {state.message}
           </p>
@@ -195,7 +195,7 @@ function RelationSection({
             <legend className="text-sm font-medium text-slate-700">
               {spec.title} ({selected.length}/{state.options.length} đã chọn)
             </legend>
-            <div className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
+            <div tabIndex={0} role="region" aria-label={`${spec.title} (cuộn dọc)`} className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
               {groups.map((g, gi) => (
                 <div key={`${g.group}-${gi}`} className={gi > 0 ? 'mt-3' : ''}>
                   {g.group ? (
@@ -212,7 +212,7 @@ function RelationSection({
                             checked={selected.includes(o.code)}
                             disabled={saving}
                             onChange={(e) => toggle(o.code, e.target.checked)}
-                            className="h-4 w-4"
+                            className="h-6 w-6 shrink-0"
                           />
                           <span>{o.name}</span>
                           {o.sub ? (
@@ -349,7 +349,7 @@ export function UserRelationsClient() {
           </select>
         </div>
         {userList === null && !listError ? (
-          <span className="text-sm text-slate-600">Đang tải danh sách người dùng…</span>
+          <span role="status" className="text-sm text-slate-600">Đang tải danh sách người dùng…</span>
         ) : null}
       </div>
 
@@ -361,7 +361,7 @@ export function UserRelationsClient() {
       ) : null}
 
       {listError ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
           <p className="text-sm text-red-700">
             Không tải được danh sách người dùng: {listError}
           </p>

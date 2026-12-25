@@ -232,7 +232,7 @@ export function ProjectMxClient() {
           </button>
         </div>
       ) : !catalog ? (
-        <p className="mt-4 text-sm text-slate-600">Đang tải danh sách dự án…</p>
+        <p role="status" className="mt-4 text-sm text-slate-600">Đang tải danh sách dự án…</p>
       ) : catalog.projects.length === 0 ? (
         <p className="mt-4 text-sm text-slate-600">
           Chưa có dự án/gói mẫu nào. Thêm dự án ở bảng phía trên trước.
@@ -278,7 +278,7 @@ export function ProjectMxClient() {
 
           {message ? <p className="mt-3 text-sm text-teal-800">{message}</p> : null}
           {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
-          {loading ? <p className="mt-3 text-sm text-slate-600">Đang tải chi tiết gói…</p> : null}
+          {loading ? <p role="status" className="mt-3 text-sm text-slate-600">Đang tải chi tiết gói…</p> : null}
 
           {data && !loading ? (
             <div className="mt-4">

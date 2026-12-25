@@ -167,7 +167,7 @@ export function MedicineDetail({ ypCode }: { ypCode: string }) {
 
   return (
     <div className="space-y-4" data-testid="medicine-detail-board">
-      {loading && <p data-testid="medicine-detail-loading">Đang tải dữ liệu…</p>}
+      {loading && <p role="status" data-testid="medicine-detail-loading">Đang tải dữ liệu…</p>}
       {!loading && error && (
         <p data-testid="medicine-detail-error" role="alert" className="text-sm text-red-700">
           {error}

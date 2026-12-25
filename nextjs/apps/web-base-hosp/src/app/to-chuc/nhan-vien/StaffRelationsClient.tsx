@@ -153,11 +153,11 @@ function RelationSection({
       ) : null}
 
       {state.kind === 'loading' ? (
-        <p className="mt-3 text-sm text-slate-600">Đang tải {spec.title.toLowerCase()}…</p>
+        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải {spec.title.toLowerCase()}…</p>
       ) : null}
 
       {state.kind === 'error' ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
           <p className="text-sm text-red-700">
             Không tải được {spec.title.toLowerCase()}: {state.message}
           </p>
@@ -183,7 +183,7 @@ function RelationSection({
             <legend className="text-sm font-medium text-slate-700">
               {spec.title} ({selected.length}/{state.options.length} đã chọn)
             </legend>
-            <div className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
+            <div tabIndex={0} role="region" aria-label={`${spec.title} (cuộn dọc)`} className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
               <ul className="space-y-2">
                 {state.options.map((o) => (
                   <li key={o.code}>
@@ -193,7 +193,7 @@ function RelationSection({
                         checked={selected.includes(o.code)}
                         disabled={saving}
                         onChange={(e) => toggle(o.code, e.target.checked)}
-                        className="h-4 w-4"
+                        className="h-6 w-6 shrink-0"
                       />
                       <span>{o.name}</span>
                       <span className="font-mono text-xs text-slate-500">
@@ -385,7 +385,7 @@ export function StaffRelationsClient() {
           </select>
         </div>
         {staffList === null && !listError ? (
-          <span className="text-sm text-slate-600">Đang tải danh sách nhân viên…</span>
+          <span role="status" className="text-sm text-slate-600">Đang tải danh sách nhân viên…</span>
         ) : null}
       </div>
 
@@ -404,7 +404,7 @@ export function StaffRelationsClient() {
       ) : null}
 
       {listError ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
           <p className="text-sm text-red-700">
             Không tải được danh sách nhân viên: {listError}
           </p>

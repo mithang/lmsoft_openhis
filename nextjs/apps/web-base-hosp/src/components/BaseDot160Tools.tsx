@@ -319,6 +319,7 @@ export function StaffExportForm() {
         <label className="flex items-center gap-1.5 text-sm text-slate-700">
           <input
             type="checkbox"
+            className="h-6 w-6 shrink-0"
             disabled={busy}
             checked={chosen.length === STAFF_EXPORT_COLS.length}
             ref={(el) => {
@@ -342,6 +343,7 @@ export function StaffExportForm() {
           <label key={c.Name} className="flex items-center gap-1.5 text-sm text-slate-700">
             <input
               type="checkbox"
+              className="h-6 w-6 shrink-0"
               disabled={busy}
               checked={chosen.includes(c.Name)}
               onChange={(e) =>
@@ -358,7 +360,7 @@ export function StaffExportForm() {
           <input className={inputCls} disabled={busy} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Họ tên/Mã nhân viên/Điện thoại" />
         </label>
         <label className="flex items-end gap-2 pb-2 text-sm text-slate-700">
-          <input type="checkbox" disabled={busy} checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
+          <input type="checkbox" className="h-6 w-6 shrink-0" disabled={busy} checked={isContainFilter} onChange={(e) => setIsContainFilter(e.target.checked)} />
           Bao gồm điều kiện lọc
         </label>
         <div className="flex items-end">

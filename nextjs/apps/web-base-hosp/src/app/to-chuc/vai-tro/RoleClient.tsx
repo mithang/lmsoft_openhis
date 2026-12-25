@@ -329,12 +329,12 @@ export function RoleClient() {
       </p>
 
       {error ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
           {notice}
         </div>
       ) : null}
@@ -363,9 +363,9 @@ export function RoleClient() {
           </ol>
 
           {form.formLoading ? (
-            <p className="mt-4 text-sm text-slate-600">Đang tải thông tin vai trò…</p>
+            <p role="status" className="mt-4 text-sm text-slate-600">Đang tải thông tin vai trò…</p>
           ) : form.formError ? (
-            <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
               {form.formError}
             </div>
           ) : form.step === 1 ? (
@@ -414,7 +414,7 @@ export function RoleClient() {
                   onChange={(e) =>
                     setForm({ ...form, values: { ...form.values, zt: e.target.checked } })
                   }
-                  className="h-4 w-4"
+                  className="h-6 w-6 shrink-0"
                 />
                 Hiệu lực
               </label>
@@ -438,9 +438,9 @@ export function RoleClient() {
           ) : (
             <div className="mt-4">
               {form.tree.status === 'loading' ? (
-                <p className="text-sm text-slate-600">Đang tải cây quyền…</p>
+                <p role="status" className="text-sm text-slate-600">Đang tải cây quyền…</p>
               ) : form.tree.status === 'error' ? (
-                <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                   <p>{form.tree.message}</p>
                   <button
                     type="button"
@@ -556,7 +556,7 @@ export function RoleClient() {
           </div>
 
           {loading ? (
-            <p className="mt-4 text-sm text-slate-600">Đang tải danh sách vai trò…</p>
+            <p role="status" className="mt-4 text-sm text-slate-600">Đang tải danh sách vai trò…</p>
           ) : rows.length === 0 ? (
             <p className="mt-4 text-sm text-slate-600">Chưa có vai trò nào.</p>
           ) : (

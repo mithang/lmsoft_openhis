@@ -64,7 +64,7 @@ export function StaffSignaturePreview({
     >
       <span className="text-sm font-medium text-slate-700">Xem trước chữ ký:</span>
       {state.kind === 'loading' ? (
-        <span className="text-sm text-slate-600">Đang tải ảnh chữ ký…</span>
+        <span role="status" className="text-sm text-slate-600">Đang tải ảnh chữ ký…</span>
       ) : state.kind === 'error' ? (
         <>
           <span aria-live="polite" className="text-sm text-red-700">

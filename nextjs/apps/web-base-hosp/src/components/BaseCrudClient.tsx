@@ -2352,7 +2352,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>Đang tải dữ liệu thật…</td></tr>
+              <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}><span role="status">Đang tải dữ liệu thật…</span></td></tr>
             ) : rows.length === 0 ? (
               <tr><td className="px-3 py-3 text-slate-600" colSpan={columns.length + (hasMultiSelect ? 1 : 0) + (hasRowButtons ? 1 : 0)}>Chưa có dữ liệu.</td></tr>
             ) : (
@@ -2597,7 +2597,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </thead>
               <tbody>
                 {qxLoading ? (
-                  <tr><td className="px-3 py-3 text-slate-600" colSpan={3}>Đang tải quyền đã gán…</td></tr>
+                  <tr><td className="px-3 py-3 text-slate-600" colSpan={3}><span role="status">Đang tải quyền đã gán…</span></td></tr>
                 ) : qxRows.length === 0 ? (
                   <tr>
                     <td className="px-3 py-3 text-slate-600" colSpan={3}>
@@ -2920,7 +2920,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               {dutyError ? (
                 <p className="mt-1 text-sm text-amber-800">{dutyError}</p>
               ) : !dutyLoaded ? (
-                <p className="mt-1 text-sm text-slate-600">Đang tải danh sách vị trí…</p>
+                <p role="status" className="mt-1 text-sm text-slate-600">Đang tải danh sách vị trí…</p>
               ) : dutyOptions.length === 0 ? (
                 <p className="mt-1 text-sm text-slate-600">Chưa có vị trí hiệu lực.</p>
               ) : (

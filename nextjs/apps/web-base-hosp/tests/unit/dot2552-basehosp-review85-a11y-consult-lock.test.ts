@@ -91,7 +91,8 @@ describe('dot2552 X-21 khung cuộn bảng tới được bằng bàn phím', ()
     const src = read('src/app/he-thong/tu-van/ConsultClient.tsx');
     expect(src).toContain('aria-labelledby="consult-dept-heading"');
     expect(src).toContain('aria-labelledby="consult-room-heading"');
-    expect((src.match(/role="region"/g) ?? []).length).toBe(2);
+    // dot-2572: +1 region khung cuộn dọc danh sách chuyên gia (2 bảng + 1 danh sách)
+    expect((src.match(/role="region"/g) ?? []).length).toBe(3);
     expect((src.match(/min-w-\[560px\]/g) ?? []).length).toBe(2);
     expect((src.match(/role="status"/g) ?? []).length).toBeGreaterThanOrEqual(4);
   });

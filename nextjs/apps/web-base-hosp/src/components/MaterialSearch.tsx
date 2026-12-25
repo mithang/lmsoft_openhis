@@ -161,7 +161,7 @@ export function MaterialSearch() {
       </form>
 
       <div data-testid="material-search-board">
-        {loading && <p data-testid="material-search-loading">Đang tải dữ liệu…</p>}
+        {loading && <p role="status" data-testid="material-search-loading">Đang tải dữ liệu…</p>}
         {!loading && error && (
           <p data-testid="material-search-error" role="alert" className="text-sm text-red-700">
             {error}
@@ -235,7 +235,7 @@ export function MaterialSearch() {
           </section>
         )}
         {!loading && !error && !searched && (
-          <p className="text-sm text-slate-600">Đang tải danh sách vật tư…</p>
+          <p role="status" className="text-sm text-slate-600">Đang tải danh sách vật tư…</p>
         )}
       </div>
 

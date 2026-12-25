@@ -173,7 +173,7 @@ export function DeptWardClient() {
           ))}
         </select>
         {depts === null && !deptError ? (
-          <span className="text-sm text-slate-600">Đang tải danh sách khoa…</span>
+          <span role="status" className="text-sm text-slate-600">Đang tải danh sách khoa…</span>
         ) : null}
         {depts !== null && depts.length === 0 ? (
           <span data-testid="dept-ward-no-dept" className="text-sm text-slate-600">
@@ -183,7 +183,7 @@ export function DeptWardClient() {
       </div>
 
       {deptError ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
           <p className="text-sm text-red-700">
             Không tải được danh sách khoa: {deptError}
           </p>
@@ -198,13 +198,13 @@ export function DeptWardClient() {
       ) : null}
 
       {ward.kind === 'loading' ? (
-        <p data-testid="dept-ward-loading" className="mt-4 text-sm text-slate-600">
+        <p role="status" data-testid="dept-ward-loading" className="mt-4 text-sm text-slate-600">
           Đang tải khu bệnh của khoa…
         </p>
       ) : null}
 
       {ward.kind === 'error' ? (
-        <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3">
           <p className="text-sm text-red-700">
             Không tải được khu bệnh của khoa: {ward.message}
           </p>
@@ -230,7 +230,7 @@ export function DeptWardClient() {
             <legend className="text-sm font-medium text-slate-700">
               Khu bệnh liên kết ({selected.length}/{ward.options.length} đã chọn)
             </legend>
-            <div className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
+            <div tabIndex={0} role="region" aria-label="Danh sách khu bệnh liên kết (cuộn dọc)" className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
               <ul className="space-y-2">
                 {ward.options.map((o) => (
                   <li key={o.code}>
@@ -240,7 +240,7 @@ export function DeptWardClient() {
                         checked={selected.includes(o.code)}
                         disabled={saving}
                         onChange={(e) => toggle(o.code, e.target.checked)}
-                        className="h-4 w-4"
+                        className="h-6 w-6 shrink-0"
                       />
                       <span>{o.name}</span>
                       <span className="font-mono text-xs text-slate-500">{o.code}</span>

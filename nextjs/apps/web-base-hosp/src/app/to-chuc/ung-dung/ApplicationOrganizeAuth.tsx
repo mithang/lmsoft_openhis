@@ -374,25 +374,25 @@ export function ApplicationOrganizeAuth() {
         </p>
       ) : null}
       {error ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+        <div role="status" className="mt-3 rounded-md border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
           {notice}
         </div>
       ) : null}
       {loadingApps ? (
-        <p className="mt-3 text-sm text-slate-600">Đang tải danh sách ứng dụng…</p>
+        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách ứng dụng…</p>
       ) : !appId ? (
         <p className="mt-3 text-sm text-slate-600">Vui lòng chọn một bản ghi</p>
       ) : loadingOrgs ? (
-        <p className="mt-3 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>
+        <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>
       ) : orgs.length === 0 ? (
         <p className="mt-3 text-sm text-slate-600">Chưa có cơ sở nào đang hoạt động.</p>
       ) : (
-        <div className="mt-3 max-h-80 overflow-y-auto rounded-md border border-slate-200 p-2">
+        <div tabIndex={0} role="region" aria-label="Danh sách cơ sở được ủy quyền (cuộn dọc)" className="mt-3 max-h-80 overflow-y-auto rounded-md border border-slate-200 p-2">
           {orgs.map((org) => (
             <label
               key={org.id}
@@ -410,7 +410,7 @@ export function ApplicationOrganizeAuth() {
                     return next;
                   })
                 }
-                className="h-4 w-4"
+                className="h-6 w-6 shrink-0"
               />
               <span>
                 {org.text}

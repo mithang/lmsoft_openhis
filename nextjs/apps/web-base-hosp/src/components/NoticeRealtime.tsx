@@ -260,7 +260,7 @@ export function NoticeRealtime() {
         </button>
       ) : null}
       {error ? (
-        <div className="mt-2 rounded-md bg-red-50 p-3 text-sm text-red-800" data-testid="thong-bao-realtime-error">
+        <div role="alert" className="mt-2 rounded-md bg-red-50 p-3 text-sm text-red-800" data-testid="thong-bao-realtime-error">
           <p>{error}</p>
           <button
             type="button"

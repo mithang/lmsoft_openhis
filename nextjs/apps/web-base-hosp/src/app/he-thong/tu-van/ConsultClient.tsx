@@ -245,7 +245,7 @@ export function ConsultClient() {
           {deptLoading ? (
             <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách khoa…</p>
           ) : deptError ? (
-            <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+            <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
               <p className="text-sm text-red-700">{deptError}</p>
               <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void loadDepts(keyword)}>
                 Tải lại
@@ -307,7 +307,7 @@ export function ConsultClient() {
           ) : roomLoading ? (
             <p role="status" className="mt-3 text-sm text-slate-600">Đang tải phòng khám…</p>
           ) : roomError ? (
-            <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+            <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
               <p className="text-sm text-red-700">{roomError}</p>
               <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void loadRooms(selectedDept)}>
                 Tải lại
@@ -348,7 +348,7 @@ export function ConsultClient() {
             Tạo phòng khám chuyên gia — {panel.dept.name || panel.dept.code}
           </h2>
           {expertError ? (
-            <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+            <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
               <p className="text-sm text-red-700">{expertError}</p>
               <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void openExpert(panel.dept)}>
                 Tải lại
@@ -365,7 +365,7 @@ export function ConsultClient() {
               <legend className="text-sm font-medium text-slate-700">
                 Chọn chuyên gia (mỗi chuyên gia một phòng khám chuyên gia; đã có thì bỏ qua như bản gốc)
               </legend>
-              <div className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
+              <div tabIndex={0} role="region" aria-label="Danh sách chuyên gia (cuộn dọc)" className="mt-2 max-h-96 overflow-y-auto rounded-md border border-slate-200 p-3">
                 <ul className="space-y-2">
                   {experts.map((expert) => (
                     <li key={expert.gh}>
@@ -414,7 +414,7 @@ export function ConsultClient() {
             Tạo phòng khám thường — {panel.dept.name || panel.dept.code}
           </h2>
           {initError ? (
-            <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
+            <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
               <p className="text-sm text-red-700">{initError}</p>
               <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void openNormal(panel.dept)}>
                 Tải lại

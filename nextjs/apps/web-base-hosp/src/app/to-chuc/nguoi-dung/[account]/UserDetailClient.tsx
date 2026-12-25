@@ -164,7 +164,7 @@ export function UserDetailClient({ account }: { account: string }) {
           {rolesError ? (
             <span>Chưa tải được vai trò: {rolesError}</span>
           ) : roles === null ? (
-            <span>Đang tải vai trò…</span>
+            <span role="status">Đang tải vai trò…</span>
           ) : roles.length === 0 ? (
             <span>Người dùng này chưa được gán vai trò nào trong tổ chức hiện tại.</span>
           ) : (

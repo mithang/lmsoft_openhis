@@ -309,7 +309,7 @@ export function OrganizeLookup() {
       </div>
 
       {gridError ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {gridError}
         </div>
       ) : null}
@@ -348,7 +348,7 @@ export function OrganizeLookup() {
           </tbody>
         </table>
         {gridLoading ? (
-          <p className="py-3 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>
+          <p role="status" className="py-3 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>
         ) : grid && grid.rows.length === 0 ? (
           <p className="py-3 text-sm text-slate-600">Không có cơ sở nào khớp điều kiện tra cứu.</p>
         ) : null}
@@ -383,7 +383,7 @@ export function OrganizeLookup() {
         Toàn bộ cơ sở còn hiệu lực theo tổ chức cấp cao nhất, đúng nguồn thả xuống gốc.
       </p>
       {treeError ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {treeError}
         </div>
       ) : null}
@@ -406,7 +406,7 @@ export function OrganizeLookup() {
         ))}
       </select>
       {treeLoading ? (
-        <p className="mt-2 text-sm text-slate-600">Đang tải cây cơ sở…</p>
+        <p role="status" className="mt-2 text-sm text-slate-600">Đang tải cây cơ sở…</p>
       ) : tree.length === 0 && !treeError ? (
         <p className="mt-2 text-sm text-slate-600">Không có cơ sở nào còn hiệu lực.</p>
       ) : null}
