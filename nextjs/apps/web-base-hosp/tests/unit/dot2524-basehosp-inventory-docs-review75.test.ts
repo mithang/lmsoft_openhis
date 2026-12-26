@@ -65,7 +65,7 @@ describe('dot-2524 inventory docs superseded + định nghĩa đếm', () => {
     const pages = countFiles(join(appRoot, 'src', 'app'), 'page.tsx');
     const routes = countFiles(join(appRoot, 'src', 'app'), 'route.ts');
     expect(pages).toBe(68);
-    expect(routes).toBe(39);
+    expect(routes).toBe(41); // dot-2769 X-15 thêm 2 route print
     expect(inventory).toContain(`**${pages}** \`page.tsx\``);
     expect(inventory).toContain(`**${routes}** \`route.ts\``);
     expect(readme).toContain(`**${pages} page**`);

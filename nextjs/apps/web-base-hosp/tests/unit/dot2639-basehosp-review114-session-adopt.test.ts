@@ -214,7 +214,7 @@ describe('dot2639 audit khóa — mọi BFF route qua adopt hoặc exempt có l�
     );
   }
 
-  it('39 route: guard adopt/baseBff hoặc exempt liệt kê tường minh', () => {
+  it('41 route: guard adopt/baseBff hoặc exempt liệt kê tường minh', () => {
     const exempt = new Map([
       ['auth/login/route.ts', 'login trực tiếp, chưa có session'],
       ['auth/logout/route.ts', 'chỉ hủy session BFF + xóa cookie'],
@@ -225,7 +225,7 @@ describe('dot2639 audit khóa — mọi BFF route qua adopt hoặc exempt có l�
       ['legacy-redirect/route.ts', '307 từ bảng legacy đã validate'],
     ]);
     const files = routeFiles(apiRoot);
-    expect(files).toHaveLength(39);
+    expect(files).toHaveLength(41); // dot-2769 X-15 thêm 2 route print có guard
     for (const file of files) {
       const rel = file.slice(apiRoot.length + 1);
       const src = readFileSync(file, 'utf8');

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { requireOperator } from '@/lib/require-operator';
+import { PRINT_FORM_CATALOG } from '@/lib/print-forms';
 import { ReportClient } from './ReportClient';
 
 // dot-2603 (review102 X-21): title riêng từng trang (WCAG 2.4.2),
@@ -36,6 +37,49 @@ export default async function Page() {
         chưa có cấu hình này — không nút giả.
       </p>
       <ReportClient />
+      {/* dot-2769 (review139 slice6) X-15 bước 1: in biểu mẫu ưu tiên
+          TT 32/2023 + XML giám định BHYT QĐ 130 mẫu ZZFAKE chưa ký số
+          thật (decisions-vn-group34.md mục 6). Gắn vào trang báo cáo
+          hiện có thay vì thêm page mới (giữ mẫu số page/audit X-21/X-23);
+          dữ liệu mẫu ZZFAKE, nối hồ sơ thật + ký số là residual. */}
+      <h2 className="mt-8 text-xl font-bold text-slate-900">In ấn biểu mẫu</h2>
+      <p className="mt-2 text-sm text-slate-600">
+        Biểu mẫu theo Thông tư 32/2023/TT-BYT và XML giám định BHYT theo
+        Quyết định 130/QĐ-BYT. Dữ liệu hiện tại là mẫu ZZFAKE, chưa ký số
+        thật — không dùng cho hồ sơ thật, không gửi Cổng giám định.
+      </p>
+      <ul className="mt-4 space-y-3">
+        {PRINT_FORM_CATALOG.map((form) => (
+          <li
+            key={form.id}
+            className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 bg-white p-4"
+          >
+            <span className="text-sm text-slate-900">
+              {form.title}{' '}
+              <span className="text-slate-500">(MS: {form.code})</span>
+            </span>
+            <a
+              className="rounded bg-slate-900 px-3 py-2 text-sm text-white"
+              href={`/api/print/bieu-mau?form=${form.id}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Mở bản in mẫu
+            </a>
+          </li>
+        ))}
+        <li className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 bg-white p-4">
+          <span className="text-sm text-slate-900">
+            XML giám định BHYT mẫu ZZFAKE (XML1/XML2/XML3, chưa ký số thật)
+          </span>
+          <a
+            className="rounded bg-slate-900 px-3 py-2 text-sm text-white"
+            href="/api/print/bhyt-xml-mau"
+          >
+            Tải XML mẫu
+          </a>
+        </li>
+      </ul>
     </Shell>
   );
 }
