@@ -66,6 +66,15 @@ interface SessionRecord {
    * từ mốc này, nên SSO chết/SIDELINED kéo dài không sliding vô hạn.
    */
   ssoLastOkAt: number;
+  /**
+   * dot-2750: lineage id tổ tiên mà phiên này mint thay (adopt từ id
+   * chết/rotation/login trình id cũ), mới nhất trước, cap
+   * SESSION_LINEAGE_MAX. Destroy tường minh (tombstone) một id tổ
+   * tiên hủy + tombstone cả hậu duệ: browser chưa nhận id mới nên
+   * logout song song trình id CŨ, không trình id mới để cổng
+   * tombstone dot-2738 chặn Set-Cookie đang bay.
+   */
+  ancestors: string[];
 }
 
 /**
@@ -97,9 +106,16 @@ const SESSION_ID_RE = /^[A-Za-z0-9._~-]{1,128}$/;
  */
 const SESSION_STORE_PRUNE_THRESHOLD = 1000;
 
+const SESSION_LINEAGE_MAX = 16;
+
 export function createSession(
   operator: OperatorModel,
   origin: 'sso' | 'direct' = 'direct',
+  lineage?: {
+    predecessorId?: string | null;
+    /** Ancestors của predecessor chụp TRƯỚC khi destroy nó (rotation). */
+    ancestors?: string[];
+  },
 ): { id: string; expiresAt: number } {
   const id = randomUUID();
   const now = Date.now();
@@ -109,6 +125,24 @@ export function createSession(
     }
   }
   const expiresAt = now + SESSION_TTL_MS;
+  // dot-2750: chỉ id cookie-safe mới vào lineage (id rác trình kèm
+  // không phình record); predecessor còn trong store thì kế thừa
+  // ancestors của nó, caller rotation đã destroy predecessor thì
+  // truyền ancestors chụp trước qua lineage.ancestors.
+  const predecessorId = lineage?.predecessorId;
+  const ancestors =
+    predecessorId && SESSION_ID_RE.test(predecessorId)
+      ? [
+          ...new Set([
+            predecessorId,
+            ...(lineage?.ancestors ??
+              store.get(predecessorId)?.ancestors ??
+              []),
+          ]),
+        ]
+          .filter((ancestor) => SESSION_ID_RE.test(ancestor))
+          .slice(0, SESSION_LINEAGE_MAX)
+      : [];
   store.set(id, {
     operator: cloneOperator(operator),
     expiresAt,
@@ -116,8 +150,22 @@ export function createSession(
     origin,
     ssoCheckedAt: origin === 'sso' ? now : 0,
     ssoLastOkAt: origin === 'sso' ? now : 0,
+    ancestors,
   });
   return { id, expiresAt };
+}
+
+/**
+ * dot-2750: ancestors của record còn trong store (bản clone) để
+ * caller rotation chụp lineage TRƯỚC khi destroy predecessor rồi
+ * truyền vào createSession — destroy xong record mất, chuỗi
+ * adopt -> rotation -> logout id gốc vẫn truy được hậu duệ.
+ */
+export function sessionAncestors(
+  id: string | undefined | null,
+): string[] {
+  if (!id) return [];
+  return [...(store.get(id)?.ancestors ?? [])];
 }
 
 /**
@@ -216,7 +264,10 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
  * route sso-adopt replace) cũng tombstone id bị thay như login
  * rotation — request đang bay trình id cũ + token người cũ không
  * mint lại danh tính cũ ghi đè cookie người mới; cùng danh tính
- * giữ nguyên id nên không qua đường này.
+ * giữ nguyên id nên không qua đường này. dot-2750: destroy tường
+ * minh id tổ tiên hủy + tombstone mọi phiên hậu duệ mint thay nó
+ * (lineage ở SessionRecord) — logout trình id cũ trong cookie jar
+ * chặn cả Set-Cookie id mới đang bay mà browser chưa nhận.
  */
 export const SESSION_TOMBSTONE_TTL_MS = 60 * 1000;
 const SESSION_TOMBSTONE_MAX = 10000;
@@ -242,13 +293,30 @@ function addTombstone(id: string): void {
   tombstones.set(id, now + SESSION_TOMBSTONE_TTL_MS);
 }
 
+/**
+ * dot-2750: hủy + tombstone mọi phiên hậu duệ của id bị destroy
+ * tường minh. Chỉ đường tombstone gọi helper này: destroy thường/
+ * grace không chạm hậu duệ (phiên mint thay id chết vì grace vẫn
+ * sống, SSO hồi phục adopt lại như dot-2670/2744).
+ */
+function destroyDescendants(id: string): void {
+  for (const [key, rec] of store) {
+    if (!rec.ancestors.includes(id)) continue;
+    store.delete(key);
+    addTombstone(key);
+  }
+}
+
 export function destroySession(
   id: string | undefined | null,
   options?: { tombstone?: boolean },
 ): void {
   if (!id) return;
   store.delete(id);
-  if (options?.tombstone) addTombstone(id);
+  if (options?.tombstone) {
+    addTombstone(id);
+    destroyDescendants(id);
+  }
 }
 
 /** dot-2732: id đã bị destroy tường minh trong cửa sổ tombstone chưa. */
@@ -281,7 +349,10 @@ export function destroySessionIfAlive(
   // dot-2744: chỉ tombstone khi thật sự consume record còn sống để
   // rotation đổi danh tính; record đã hết hạn thì caller fail-closed
   // không mint, id đó vẫn adopt lại như hết hạn idle dot-2416.
-  if (alive && options?.tombstone) addTombstone(id);
+  if (alive && options?.tombstone) {
+    addTombstone(id);
+    destroyDescendants(id);
+  }
   return alive;
 }
 

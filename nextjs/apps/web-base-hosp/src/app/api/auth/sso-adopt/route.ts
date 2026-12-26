@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
-import { clearSessionCookieHeader, createSession, destroySession, getSession, refreshSessionCookieHeader, sessionAlive, sessionCookieHeader, sessionSsoGraceExpired, sessionTombstoned, updateSessionOperator } from '@/lib/session';
+import { clearSessionCookieHeader, createSession, destroySession, getSession, refreshSessionCookieHeader, sessionAlive, sessionAncestors, sessionCookieHeader, sessionSsoGraceExpired, sessionTombstoned, updateSessionOperator } from '@/lib/session';
 import { SSO_REVALIDATE_GRACE_MS } from '@/lib/session-adopt';
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 
@@ -35,6 +35,8 @@ import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
  * - dot-2744: replace đổi danh tính tombstone id bị thay như login
  *   rotation — request đang bay trình id cũ + token người cũ
  *   không mint lại danh tính cũ ghi đè cookie người mới.
+ * - dot-2750: phiên mint mang lineage id đã trình — destroy tường
+ *   minh id tổ tiên (logout trình id cũ) hủy cả phiên hậu duệ này.
  *
  * Location TƯƠNG ĐỐI (`/`, `/login?...`) — Next.js 15.5.4 suy host
  * `localhost` cho req.url/redirect (N-01); Location tuyệt đối sẽ đẩy
@@ -137,8 +139,12 @@ export async function GET(req: NextRequest) {
     // cùng danh tính mà update thất bại thì record đã mất, tombstone
     // id cũ vẫn chỉ chặn request đang bay trình id đó trong 60s,
     // browser nhận id mới ngay ở response này.
+    const ancestors = sessionAncestors(sessionId);
     if (current) destroySession(sessionId, { tombstone: true });
-    const session = createSession(operator, 'sso');
+    const session = createSession(operator, 'sso', {
+      predecessorId: sessionId,
+      ancestors,
+    });
     return redirectTo(
       target,
       sessionCookieHeader(session.id, session.expiresAt),

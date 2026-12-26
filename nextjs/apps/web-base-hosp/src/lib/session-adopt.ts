@@ -7,6 +7,7 @@ import {
   destroySessionIfAlive,
   getSession,
   markSessionSsoChecked,
+  sessionAncestors,
   sessionCookieHeader,
   sessionSsoGraceExpired,
   sessionSsoRevalidationDue,
@@ -87,6 +88,11 @@ import { validateSsoToken } from './sso-adopt';
  * rotation (cả guard lẫn route sso-adopt) — request đang bay
  * trình id cũ + token người cũ không mint lại danh tính cũ ghi
  * đè cookie người mới; hủy vì grace vẫn không tombstone.
+ * dot-2750: phiên mint thay id đã trình mang lineage tổ tiên —
+ * logout/login rotation/return-sso-home trình id cũ (cookie jar
+ * chưa nhận id mới) destroy tường minh là hủy + tombstone cả hậu
+ * duệ, applySessionCookie không gắn Set-Cookie hồi sinh sau đăng
+ * xuất; destroy thường/grace không chạm hậu duệ.
  */
 export interface SessionResolution {
   operator: OperatorModel;
@@ -228,8 +234,12 @@ export async function getOrAdoptSession(
       // — request đang bay trình id cũ + token SSO người cũ (Redis
       // người cũ còn sống) không rơi vào nhánh adopt mint lại
       // danh tính cũ ghi đè cookie người mới.
+      const ancestors = sessionAncestors(sessionId);
       if (!destroySessionIfAlive(sessionId, { tombstone: true })) return null;
-      const session = createSession(ssoOperator, 'sso');
+      const session = createSession(ssoOperator, 'sso', {
+        predecessorId: sessionId,
+        ancestors,
+      });
       return {
         operator: ssoOperator,
         adoptedCookieHeader: sessionCookieHeader(session.id, session.expiresAt),
@@ -251,7 +261,9 @@ export async function getOrAdoptSession(
   const ssoOperator = await safeValidateSsoToken(ssoToken);
   if (!ssoOperator) return null;
   if (sessionTombstoned(sessionId)) return null;
-  const session = createSession(ssoOperator, 'sso');
+  const session = createSession(ssoOperator, 'sso', {
+    predecessorId: sessionId,
+  });
   return {
     operator: ssoOperator,
     adoptedCookieHeader: sessionCookieHeader(session.id, session.expiresAt),
