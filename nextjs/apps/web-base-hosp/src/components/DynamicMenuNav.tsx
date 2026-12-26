@@ -40,6 +40,12 @@ import { LogoutButton } from './LogoutButton';
  * payload /api/menu lệch danh tính (cookie đổi giữa chừng) bị loại
  * về fallback tối thiểu ở lib, không hiện menu tài khoản khác.
  *
+ * dot-2809 review146 slice2: bfcache (back/forward) khôi phục DOM
+ * menu authorized cũ không refetch — đăng xuất/đăng nhập tài khoản
+ * khác ở tab khác rồi quay lại vẫn thấy menu phiên trước, no-store
+ * không chặn bfcache. pageshow persisted -> reset tối thiểu +
+ * fetch tươi (reloadNonce), không phát lại menu cache chéo user.
+ *
  * dot-2797 review144 slice2: active tính 1 lần bằng activeMenuItem
  * (href khớp dài nhất theo biên segment) — trang chi tiết lồng dưới
  * mục menu vẫn giữ highlight + đúng 1 aria-current, thay so khớp
@@ -129,6 +135,18 @@ export function DynamicMenuNav({
     setState(LOADING_STATE);
   }
   const loading = state === LOADING_STATE;
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  useEffect(() => {
+    if (!autoFetch) return;
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setState(LOADING_STATE);
+      setReloadNonce((n) => n + 1);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, [autoFetch]);
 
   useEffect(() => {
     if (!autoFetch) return;
@@ -139,7 +157,7 @@ export function DynamicMenuNav({
     return () => {
       cancelled = true;
     };
-  }, [autoFetch, userCode]);
+  }, [autoFetch, userCode, reloadNonce]);
 
   const items = pinnedNavItems(state);
 

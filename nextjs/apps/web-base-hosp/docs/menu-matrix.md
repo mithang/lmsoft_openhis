@@ -251,3 +251,50 @@ danh tính bị loại tường minh). Audit tìm 2 defect thật:
   rebuild RAM-gated + live-check 2 tài khoản fake khác quyền thấy
   menu khác nhau, fallback khi chặn `/api/menu`, active chi tiết,
   desktop/mobile, 0 POST ghi ngoài ý muốn — không tự promote.
+
+## 11. dot-2809 review146 slice2 — danh tính rỗng + bfcache + seed 2 fake đảo ngược
+
+Senior tự approve (quy trình 6 bước; residual X-03/A020 sau
+dot-2803 identity echo, mẫu admin console healthcare: nav gắn danh
+tính phiên, khôi phục trang phải revalidate quyền). Audit tìm 2 lỗ
+còn lại + chuẩn bị bằng chứng live 2 tài khoản:
+
+- **Danh tính rỗng tắt kiểm identity**: `parseMenuResponse` chỉ kiểm
+  echo khi `expectedUserCode` non-empty — Shell mất danh tính
+  (`userCode=''`) thì payload menu của bất kỳ tài khoản nào cookie
+  đang giữ cũng hiện. Nay caller đã truyền expected mà rỗng/trắng
+  -> fallback tối thiểu; BFF `GET /api/menu` cũng 401 khi operator
+  thiếu `userCode` (không trả menu kèm echo rỗng). Caller thuần dữ
+  liệu không truyền expected giữ nguyên (test/lib).
+- **bfcache phát lại menu phiên trước**: back/forward khôi phục DOM
+  menu authorized cũ không refetch — đăng xuất/đăng nhập tài khoản
+  khác ở tab khác rồi quay lại vẫn thấy menu cũ, `no-store`
+  dot-2784 không chặn bfcache. `DynamicMenuNav` nghe `pageshow`
+  persisted -> reset tối thiểu + fetch tươi (`reloadNonce`).
+- **Seed 2 fake khác quyền đảo ngược** (`scripts/fake-seed/`):
+  `seed-zzfake146-menu.sql` tạo `ZZFAKE_MENU_A` (role org demo chỉ
+  cấp nhánh Người dùng `/User/Index`) và `ZZFAKE_MENU_B` (chỉ Loại
+  từ điển `/ItemsType/Index`), mỗi role cấp lá + toàn bộ chuỗi cha
+  `Sys_Module` (BaseAPI `GetMenuList` giao module zt='1'/org với
+  `Sys_RoleAuthorize` zt='1', không tự thêm cha — thiếu cha là
+  orphan bị BFF tỉa), đúng 1 role/user (RoleIdList rỗng bị
+  GetMenuList FAIL), không Administrator/HospAdministrator/IsRoot.
+  Seed khóa `Locked=1` + placeholder `ZZFAKE146-LOCKED-NO-LOGIN`
+  (không mật khẩu dùng được trong repo), idempotent, 1 transaction,
+  guard org demo/schema/chống chiếm/đúng-1-lá/chuỗi cha/disjoint lá;
+  `cleanup-zzfake146-menu.sql` đảo ngược chỉ dòng marker,
+  `verify-zzfake146-menu.sql` SELECT-only (ứng viên lá, operator,
+  khóa/role, cấp + chain_assert, disjoint, counts). Slice này
+  KHÔNG chạy seed, KHÔNG login.
+- Cách web-checker vòng sau chứng minh (parent chạy seed trên demo
+  DB sau verify ứng viên lá đúng 1/nhánh): admin đặt lại mật khẩu
+  từng fake qua A346 + mở khóa; login `ZZFAKE_MENU_A` đúng 1 lần ->
+  nav ghim Trang chủ/Thông báo + Người dùng, KHÔNG Loại từ điển,
+  active chi tiết đúng 1 `aria-current`; đăng xuất, login
+  `ZZFAKE_MENU_B` đúng 1 lần -> đảo ngược; chặn `/api/menu` ->
+  fallback tối thiểu; desktop/mobile, 0 POST ghi ngoài ý muốn,
+  session không timeout; xong khóa lại + cleanup + verify counts 0.
+  Menu ẩn/hiện không thay gate action X-07.
+- Khóa bằng `tests/unit/dot2809-basehosp-review146-menu-fake-seed.test.ts`
+  (FAIL-on-base 8/11). X-03/A020 vẫn **PARTIAL** tới parent merge +
+  rebuild RAM-gated + live-check 2 fake trên — không tự promote.
