@@ -872,3 +872,38 @@ cần web-checker xác nhận live sau merge + rebuild (write-free,
 desktop + mobile); đối chiếu live số dòng từng danh mục với
 count DB cùng phạm vi vẫn chưa đo; worker không
 login/DB ghi/build nặng và không tự promote.
+
+## Cập nhật dot-2834 (review150 slice4, X-21/X-36 nhãn đếm vai-tro bền vững)
+
+Audit tại base V2.2 `b6ebf34aa` (Planning → Review →
+Development → Testing → Review → Publishing; nghiên cứu
+DataTables/jqGrid status text + GOV.UK/NHS + mẫu nhãn bền vững
+dot-2687/2753/2759/2830; senior tự approve, ghi tại đây và
+trong lock test): web-checker r148 + r149 đều ghi labels2759
+vai-tro pass=False counts={} 2 viewport; ảnh r149 cho thấy
+driver mở đúng "Sửa vai trò" nhưng dừng ở bước 1. Kiểm code
+thật (không sửa driver thay code): nhãn `role-tree-count`
+dot-2759 chỉ mounted trong branch bước 2, sau chuỗi
+formLoading/formError/step1 — không bền vững suốt form dù
+`loadTree` chạy song song từ lúc mở form; nhãn lưới vai trò
+aria-live dot-2644/2687 không có `data-testid` như
+`nguoi-dung-count`/`nhan-vien-count`. Nay một dòng đếm cây
+quyền duy nhất luôn mounted trong section form phía trên chuỗi
+formLoading/formError/step1/step2, cùng biểu thức 3 trạng thái
+dot-2759 (`pagedCountStateLabel` showPage:false; loading/lỗi
+"chưa xác định" thắng tổng cũ, loaded "Tổng N quyền", rỗng
+thật "Tổng 0 quyền" cạnh câu rỗng PermissionTree nguyên văn,
+không aria-live tránh đọc trùng status/alert/announcer), và
+nhãn lưới gắn `data-testid="vai-tro-count"` giữ nguyên
+aria-live + biểu thức đếm phân trang. Không đổi
+payload/nghiệp vụ/branch/câu rỗng/legend đã chọn. Khóa bởi
+`tests/unit/dot2834-basehosp-review150-x21x36-role-count-labels.test.ts`
+(FAIL-on-base 3/5 trước sửa; ca helper + biểu thức đã đúng
+PASS cả base).
+
+Residual trung thực không đổi: **X-21/X-36 giữ PARTIAL** —
+nhãn bền vững cần web-checker xác nhận live sau merge +
+rebuild (write-free, desktop + mobile, mở form dừng bước 1 vẫn
+lấy được `role-tree-count`); đối chiếu live số quyền/vai trò
+với count DB cùng phạm vi vẫn chưa đo; worker không
+login/DB ghi/build nặng và không tự promote.

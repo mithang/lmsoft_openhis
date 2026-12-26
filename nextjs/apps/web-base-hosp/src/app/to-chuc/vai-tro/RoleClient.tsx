@@ -548,6 +548,31 @@ export function RoleClient() {
             </p>
           ) : null}
 
+          {/* dot-2834 (review150 X-21/X-36): nhãn đếm cây quyền
+              bền vững suốt form — dot-2759 chỉ mounted ở branch
+              bước 2 nên bước 1/đang tải bản ghi/lỗi tải bản ghi
+              không có nhãn (web-checker r148/r149 counts={} khi
+              dừng ở bước 1), dù loadTree chạy song song từ lúc
+              mở form. Nay một dòng duy nhất phía trên chuỗi
+              formLoading/formError/step1/step2, cùng biểu thức
+              3 trạng thái dot-2759: loading/lỗi chưa xác định
+              (pagedCountStateLabel showPage:false), loaded
+              "Tổng N quyền" (rỗng thật Tổng 0 cạnh câu rỗng
+              PermissionTree). Không aria-live: loading
+              role=status + lỗi role=alert + announcer form đã
+              announce, tránh đọc trùng. */}
+          <p className="mt-3 text-sm text-slate-600" data-testid="role-tree-count">
+            {pagedCountStateLabel({
+              loading: form.tree.status === 'loading',
+              error: form.tree.status === 'error' ? form.tree.message : '',
+              total: form.tree.status === 'loaded' ? form.tree.nodes.length : null,
+              unit: 'quyền',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+          </p>
+
           {form.formLoading ? (
             <p role="status" className="mt-4 text-sm text-slate-600">Đang tải thông tin vai trò…</p>
           ) : form.formError ? (
@@ -639,24 +664,9 @@ export function RoleClient() {
             </div>
           ) : (
             <div className="mt-4">
-              {/* dot-2759 (review138 X-36): nhãn đếm 3 trạng thái
-                  bền vững phía trên branch cây quyền bước 2 —
-                  loading/lỗi chưa xác định (pagedCountStateLabel
-                  showPage:false), loaded "Tổng N quyền" (rỗng
-                  thật Tổng 0 cạnh câu rỗng PermissionTree).
-                  Không aria-live: loading role=status + lỗi
-                  role=alert + legend đã chọn đã announce. */}
-              <p className="mb-2 text-sm text-slate-600" data-testid="role-tree-count">
-                {pagedCountStateLabel({
-                  loading: form.tree.status === 'loading',
-                  error: form.tree.status === 'error' ? form.tree.message : '',
-                  total: form.tree.status === 'loaded' ? form.tree.nodes.length : null,
-                  unit: 'quyền',
-                  page: 1,
-                  totalPages: null,
-                  showPage: false,
-                })}
-              </p>
+              {/* dot-2834: nhãn đếm role-tree-count đã chuyển lên
+                  đầu section form (bền vững suốt form), không lặp
+                  ở branch bước 2 để tránh trùng data-testid. */}
               {form.tree.status === 'loading' ? (
                 <p role="status" className="text-sm text-slate-600">Đang tải cây quyền…</p>
               ) : form.tree.status === 'error' ? (
@@ -910,7 +920,9 @@ export function RoleClient() {
           </div>
 
           <nav aria-label="Phân trang danh sách vai trò" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
-            <span aria-live="polite">
+            {/* dot-2834 (X-21/X-36): data-testid đo được như
+                nguoi-dung-count/nhan-vien-count, giữ aria-live. */}
+            <span aria-live="polite" data-testid="vai-tro-count">
               {pagedCountLabel(total, 'vai trò', page, total === null ? null : totalPages, ', ')}
             </span>
             <button
