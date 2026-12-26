@@ -49,6 +49,9 @@ const operator = {
   userCode: '000000',
   userName: 'Quan tri vien',
   topOrganizeId: 'org-top',
+  // dot-2764: Role_SubmitForm gate admin bộ ba — phiên test
+  // validator phải là admin mới tới được validator.
+  isAdministrator: true,
 };
 
 const ACTION = 'Role_SubmitForm';

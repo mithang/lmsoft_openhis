@@ -1,11 +1,16 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  isAdminOnlyWriteAction,
   isRootOnlyWriteAction,
   isUserCreateSubmit,
   resolveAdminAuthority,
   resolveRootAuthority,
+  resolveUserRootFlag,
 } from './authority';
+import { validateRevisePasswordPayload } from './admin-password-reset';
+import { auditAuthzEvent } from './authz-audit';
+import { resolveWebClientIp } from './client-ip';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
 import { normalizePageParams } from './pagination';
@@ -340,29 +345,113 @@ async function dispatch(
     // dot-2405 D3: đã login nhưng thiếu cơ sở -> 403, không org demo.
     return applySessionCookie(req, resolution, organizeIdMissingResponse());
   }
-  // dot-2491 (review64 slice3, A346 RevisePassword/A351 BLOCKED):
-  // đặt lại mật khẩu người khác không mở qua BFF/API dịch vụ vì
-  // không kiểm được quyền quản trị của người gọi (HOSP.API cũng
-  // Blocked) — chặn tường minh mọi hoa-thường trước allowlist,
-  // không tới upstream, không echo userPassword/keyValue client
-  // gửi. Tự đổi mật khẩu vẫn qua User_SubmitPersonalPassword.
-  // dot-2599 (review100 A346): action đệm khoảng trắng quanh
-  // tên vẫn phải chặn typed BLOCKED_* như mọi hoa-thường
-  // (trước đây rơi allowlist generic mất kind, vẫn 403).
+  // dot-2764 (review139 A346, decisions-vn-group34 mục 2): đặt
+  // lại mật khẩu người khác mở cho admin bộ ba qua BFF (trước
+  // đây BLOCKED cứng dot-2491/2599 vì chưa có quyết định tiêu
+  // chí). Không vào allowlist generic: xử lý riêng tại đây —
+  // chỉ POST đúng hoa-thường, gate admin, payload đúng
+  // {keyValue,userPassword} đủ phức tạp, admin thường không
+  // reset tài khoản IsRoot (enrich đích fail-closed), audit mọi
+  // lần gọi kể cả 403/400/502, không echo/log mật khẩu. Backend
+  // không kiểm admin của caller nên gate BFF là biên duy nhất
+  // (residual production: kiểm phía API + buộc đổi mật khẩu lần
+  // đăng nhập kế khi có cơ chế must-change).
   if (action.trim().toLowerCase() === 'user_submitrevisepassword') {
-    return applySessionCookie(
-      req,
-      resolution,
-      NextResponse.json(
-        {
-          ok: false,
-          kind: 'BLOCKED_ADMIN_PASSWORD_RESET',
-          error:
-            'Đặt lại mật khẩu người khác không mở qua API dịch vụ vì không kiểm được quyền quản trị viên của người gọi; người dùng tự đổi mật khẩu của chính mình.',
-        },
-        { status: 403 },
-      ),
-    );
+    const auditBase = {
+      action: 'User_SubmitRevisePassword',
+      actorUserId: operator.userId ?? '',
+      actorAccount: operator.userCode ?? '',
+      organizeId: ctx.organizeId,
+      ip: resolveWebClientIp(req.headers),
+      targetUserId: (() => {
+        for (const [k, v] of Object.entries(rawInput)) {
+          if (k.toLowerCase() === 'keyvalue' && typeof v === 'string') {
+            return v.trim();
+          }
+        }
+        return '';
+      })(),
+    };
+    const reply = (status: number, body: Record<string, unknown>) =>
+      applySessionCookie(req, resolution, NextResponse.json(body, { status }));
+    if (allowlist !== BASE_WRITE_ACTIONS || action !== 'User_SubmitRevisePassword') {
+      auditAuthzEvent({ ...auditBase, outcome: 'denied_method_or_case_403' });
+      return reply(403, {
+        ok: false,
+        kind: 'FORBIDDEN_ADMIN_ONLY',
+        error: 'Đặt lại mật khẩu người khác chỉ dành cho quản trị viên qua POST.',
+      });
+    }
+    let isAdmin: boolean;
+    try {
+      isAdmin = await resolveAdminAuthority(operator);
+    } catch (e) {
+      auditAuthzEvent({ ...auditBase, outcome: 'authority_unavailable_502' });
+      return reply(502, {
+        ok: false,
+        kind: 'AUTHORITY_UNAVAILABLE',
+        error: friendlyErrorMessage(e, 'Không xác minh được quyền quản trị'),
+      });
+    }
+    if (!isAdmin) {
+      auditAuthzEvent({ ...auditBase, outcome: 'denied_403' });
+      return reply(403, {
+        ok: false,
+        kind: 'FORBIDDEN_ADMIN_ONLY',
+        error: 'Đặt lại mật khẩu người khác chỉ dành cho quản trị viên.',
+      });
+    }
+    const parsed = validateRevisePasswordPayload(rawInput);
+    if (!parsed.ok) {
+      auditAuthzEvent({ ...auditBase, outcome: 'validation_400' });
+      return reply(400, { ok: false, error: parsed.error });
+    }
+    auditBase.targetUserId = parsed.keyValue;
+    try {
+      const callerIsRoot = await resolveRootAuthority(operator);
+      if (!callerIsRoot) {
+        const targetIsRoot = await resolveUserRootFlag(operator, parsed.keyValue);
+        if (targetIsRoot === null) {
+          auditAuthzEvent({ ...auditBase, outcome: 'authority_unavailable_502' });
+          return reply(502, {
+            ok: false,
+            kind: 'AUTHORITY_UNAVAILABLE',
+            error: 'Không xác minh được quyền của tài khoản đích',
+          });
+        }
+        if (targetIsRoot) {
+          auditAuthzEvent({ ...auditBase, outcome: 'denied_root_target_403' });
+          return reply(403, {
+            ok: false,
+            kind: 'FORBIDDEN_ROOT_TARGET',
+            error: 'Quản trị viên thường không đặt lại mật khẩu của tài khoản quản trị gốc (IsRoot).',
+          });
+        }
+      }
+    } catch (e) {
+      auditAuthzEvent({ ...auditBase, outcome: 'authority_unavailable_502' });
+      return reply(502, {
+        ok: false,
+        kind: 'AUTHORITY_UNAVAILABLE',
+        error: friendlyErrorMessage(e, 'Không xác minh được quyền quản trị'),
+      });
+    }
+    try {
+      const data = await callBase(
+        'User_SubmitRevisePassword',
+        { keyValue: parsed.keyValue, userPassword: parsed.userPassword },
+        ctx,
+        'ack',
+      );
+      auditAuthzEvent({ ...auditBase, outcome: 'allowed_success' });
+      return reply(200, { ok: true, data, count: baseResultCount(data) });
+    } catch (e) {
+      auditAuthzEvent({ ...auditBase, outcome: 'upstream_502' });
+      return reply(502, {
+        ok: false,
+        error: friendlyErrorMessage(e, 'Không đặt lại được mật khẩu'),
+      });
+    }
   }
   // dot-2518 (review73 slice3, A289 Relation_SubmitForm): action
   // chết ở gốc — Form gốc lưu UpdateAuthority theo cây, không
@@ -420,6 +509,56 @@ async function dispatch(
         { status: 403 },
       ),
     );
+  }
+  // dot-2764 (review139 X-07, decisions-vn-group34 mục 3):
+  // đúng 20 action nhạy cảm (tổ chức/vai trò/người dùng/menu/
+  // ứng dụng/cấu hình/cấp quyền) gate admin bộ ba tại BFF —
+  // user thường gọi thẳng bị 403 trước validator/upstream,
+  // enrich lỗi 502 fail-closed, audit mọi lần gọi kể cả 403
+  // (lib/authz-audit). Admin qua gate vẫn chịu validator từng
+  // action phía dưới (invalid payload -> 400, 0 ghi DB).
+  if (isAdminOnlyWriteAction(action)) {
+    const auditBase = {
+      action,
+      actorUserId: operator.userId ?? '',
+      actorAccount: operator.userCode ?? '',
+      organizeId: ctx.organizeId,
+      ip: resolveWebClientIp(req.headers),
+    };
+    let isAdmin: boolean;
+    try {
+      isAdmin = await resolveAdminAuthority(operator);
+    } catch (e) {
+      auditAuthzEvent({ ...auditBase, outcome: 'authority_unavailable_502' });
+      return applySessionCookie(
+        req,
+        resolution,
+        NextResponse.json(
+          {
+            ok: false,
+            kind: 'AUTHORITY_UNAVAILABLE',
+            error: friendlyErrorMessage(e, 'Không xác minh được quyền quản trị'),
+          },
+          { status: 502 },
+        ),
+      );
+    }
+    if (!isAdmin) {
+      auditAuthzEvent({ ...auditBase, outcome: 'denied_403' });
+      return applySessionCookie(
+        req,
+        resolution,
+        NextResponse.json(
+          {
+            ok: false,
+            kind: 'FORBIDDEN_ADMIN_ONLY',
+            error: 'Thao tác quản trị hệ thống này chỉ dành cho quản trị viên.',
+          },
+          { status: 403 },
+        ),
+      );
+    }
+    auditAuthzEvent({ ...auditBase, outcome: 'allowed' });
   }
   // dot-2405 D2: ghi ModuleButton chỉ root (view gốc ẩn nút khi không
   // IsRoot) — chặn gọi thẳng BFF bypass UI; enrich quyền lỗi -> 502

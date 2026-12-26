@@ -21,9 +21,15 @@ using Newtouch.Infrastructure;
 namespace Newtouch.HIS.Base.HOSP.API.Controllers
 {
     /// <summary>dot-147: người dùng + nhân viên. An toàn mật khẩu:
-    /// User_SubmitRevisePassword (đặt lại mật khẩu người khác) KHÔNG mở —
-    /// backend chỉ có token dịch vụ, không kiểm được quyền admin của
-    /// caller; User_SubmitPersonalPassword chỉ đổi mật khẩu của chính
+    /// User_SubmitRevisePassword (đặt lại mật khẩu người khác) mở từ
+    /// dot-2764 (review139 A346, decisions-vn-group34 mục 2) — gate
+    /// admin bộ ba + không reset IsRoot + audit ở BFF là biên duy
+    /// nhất vì backend chỉ có token dịch vụ, không kiểm được quyền
+    /// admin của caller (residual production: kiểm phía API khi
+    /// identity người gọi ký kèm được; buộc đổi mật khẩu lần đăng
+    /// nhập kế chưa có cơ chế must-change). API vẫn ép độ phức tạp
+    /// + đích tồn tại fail-closed. User_SubmitPersonalPassword chỉ
+    /// đổi mật khẩu của chính
     /// userCode trong envelope (BFF phải gọi cho session của chính người
     /// dùng); User_SubmitForm chỉ nhận mật khẩu ban đầu khi tạo mới như
     /// form gốc, sửa thì bỏ qua mọi field mật khẩu. Staff_FileUpLoad
@@ -92,10 +98,27 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         [HttpPost("User_SubmitRevisePassword")]
         public ContentResult User_SubmitRevisePassword([FromBody] BaseRequest req)
         {
-            return Run(req, r => Blocked(
-                "Không mở đặt lại mật khẩu người khác qua API: backend chỉ xác thực token dịch vụ, " +
-                "không kiểm được quyền quản trị của người gọi. Người dùng tự đổi mật khẩu qua " +
-                "User_SubmitPersonalPassword; đặt lại hộ cần quy trình quản trị riêng."));
+            return Run(req, r =>
+            {
+                // dot-2764 A346: BFF đã gate admin bộ ba + chặn admin
+                // thường reset IsRoot + audit; API ép lại fail-closed
+                // đích tồn tại (dòng logon zt=1 như DisabledAccount,
+                // RevisePassword UPDATE 0 dòng là Success giả) và độ
+                // phức tạp 6-16 chữ+số như BFF/tự đổi mật khẩu.
+                var keyValue = Key(r);
+                Require(keyValue, "Vui lòng chọn tài khoản cần đặt lại mật khẩu");
+                var userPassword = P(r, "userPassword");
+                Require(userPassword, "Vui lòng nhập mật khẩu mới");
+                if (!Regex.IsMatch(userPassword.Trim(),
+                        @"^(?![0-9]+$)(?![a-zA-Z]+$)\S{6,16}$"))
+                    throw Fail("Mật khẩu chưa đủ phức tạp: 6-16 ký tự, phải bao gồm chữ cái và số");
+                if (Svc<ISysUserDmnService>().GetSysUserByUserId(keyValue) == null
+                    || !Svc<ISysUserLogOnRepository>().IQueryable()
+                        .Any(p => p.UserId == keyValue && p.zt == "1"))
+                    throw Fail("Không tìm thấy tài khoản.");
+                Svc<ISysUserDmnService>().RevisePassword(userPassword.Trim(), keyValue);
+                return Ok("Đặt lại mật khẩu thành công.");
+            });
         }
 
         [HttpPost("User_SubmitPersonalPassword")]

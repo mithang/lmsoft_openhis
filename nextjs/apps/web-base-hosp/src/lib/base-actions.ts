@@ -5,9 +5,10 @@ import type { BaseResultKind } from './base-api';
  * gọi action khai tại đây, GET cho đọc, POST cho ghi. Tên action theo contract
  * `<Controller>_<ActionGốc>` (vd SysMedicineUnit_GetGridJson), đối chiếu
  * CONVERSION-INVENTORY-2026-12-15 §3 (controller/action gốc .NET Base).
- * KHÔNG khai (giữ chặn có lý do): User_SubmitRevisePassword (A351
- * BLOCKED đặt lại mật khẩu người khác, không kiểm được quyền quản
- * trị của người gọi — BFF chặn tường minh dot-2491),
+ * KHÔNG khai allowlist generic: User_SubmitRevisePassword (A351
+ * đặt lại mật khẩu người khác — dot-2764 mở riêng trong base-bff
+ * qua gate admin bộ ba + chặn reset IsRoot + audit, không đi
+ * đường generic),
  * YibaoUploadApi/SyncYbyp (gọi BHYT ngoài),
  * SaveYpYb/SaveYpcl/SaveYpxm + SaveCodeConstrast (ghi đối chiếu BHYT),
  * Registor_GetAccessKey (lộ khóa truy cập), Staff_FileUpLoad (upload file),

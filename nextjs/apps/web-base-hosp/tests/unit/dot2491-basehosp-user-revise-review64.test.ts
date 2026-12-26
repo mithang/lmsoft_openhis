@@ -81,18 +81,24 @@ beforeEach(() => {
   callBaseMock.mockResolvedValue('Thao tác thành công.');
 });
 
-describe('dot-2491 A346/A351 RevisePassword BLOCKED fail-closed', () => {
-  it('SubmitRevisePassword POST/GET mọi hoa-thường -> 403 BLOCKED tường minh, không upstream, không echo mật khẩu', async () => {
-    for (const action of ['User_SubmitRevisePassword', 'user_submitrevisepassword']) {
-      const res = await post(action, { keyValue: 'user-9', userPassword: SECRET });
-      expect(res.status, action).toBe(403);
-      const text = await res.text();
-      expect(text).not.toContain(SECRET);
-      const json = JSON.parse(text) as { kind?: string; error?: string };
-      expect(json.kind).toBe('BLOCKED_ADMIN_PASSWORD_RESET');
-      expect(json.error).toContain('Đặt lại mật khẩu người khác không mở');
-      expect(json.error).toContain('quyền quản trị');
-    }
+describe('dot-2491 A346/A351 RevisePassword (dot-2764 mở gate admin)', () => {
+  it('admin gốc POST đúng hoa-thường -> qua gate tới upstream; lệch hoa-thường/GET -> 403, không echo mật khẩu', async () => {
+    const res = await post('User_SubmitRevisePassword', {
+      keyValue: 'user-9',
+      userPassword: SECRET,
+    });
+    expect(res.status).toBe(200);
+    expect(await res.text()).not.toContain(SECRET);
+    expect(callBaseMock).toHaveBeenCalledTimes(1);
+    callBaseMock.mockClear();
+    const resLower = await post('user_submitrevisepassword', {
+      keyValue: 'user-9',
+      userPassword: SECRET,
+    });
+    expect(resLower.status).toBe(403);
+    const text = await resLower.text();
+    expect(text).not.toContain(SECRET);
+    expect(JSON.parse(text).kind).toBe('FORBIDDEN_ADMIN_ONLY');
     const resGet = await get(
       `action=User_SubmitRevisePassword&keyValue=user-9&userPassword=${SECRET}`,
     );
@@ -248,7 +254,7 @@ describe('dot-2491 A348 Selector residual single/callback + parser', () => {
     expect(selectorSubmitPayload(nodes, new Set(), {})).toEqual({ ok: true, value: '' });
   });
 
-  it('nhãn UI single/xác nhận + allowlist ghi rõ Revise BLOCKED', () => {
+  it('nhãn UI single/xác nhận + Revise ngoài allowlist generic (gate riêng dot-2764)', () => {
     const tree = readFileSync(
       join(process.cwd(), 'src/app/to-chuc/nguoi-dung/UserSelectorTree.tsx'),
       'utf8',

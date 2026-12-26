@@ -27,6 +27,8 @@ const operator = {
   userCode: '000000',
   userName: 'Quan tri vien',
   topOrganizeId: 'org-session',
+  // dot-2764: action nhạy cảm gate admin bộ ba.
+  isAdministrator: true,
 };
 
 function authedGet(action: string): NextRequest {

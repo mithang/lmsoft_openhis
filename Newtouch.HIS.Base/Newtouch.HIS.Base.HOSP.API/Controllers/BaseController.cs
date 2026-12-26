@@ -56,13 +56,14 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
     ///   vào Redis dưới token GUID ngẫu nhiên + đặt cookie vào request phía
     ///   server (không set response cookie, xóa key Redis sau request).
     ///   Token seed không bao giờ rời server; đây không phải phiên đăng nhập.
+    /// - User_SubmitRevisePassword mở dot-2764 A346 qua gate admin BFF
+    ///   (backend không kiểm admin của caller — residual, xem
+    ///   BaseController.UserStaff.cs).
     /// - KHÔNG mở (trả FAIL tường minh, không giả lập): Registor_GetAccessKey
     ///   (lộ khóa truy cập; accesskey cũng bị cắt khỏi list/form đăng ký),
     ///   SysMedicine_YibaoUploadApi + SysChargeItem_YibaoUploadApi (BHYT
     ///   ngoài), CommonLibrary_SyncYbyp (đồng bộ BHYT hàng loạt),
-    ///   Staff_FileUpLoad (upload ảnh/chữ ký), User_SubmitRevisePassword
-    ///   (đặt lại mật khẩu người khác — backend không kiểm được quyền admin
-    ///   của caller, chỉ có token dịch vụ), Combination_SaveYpYb/SaveYpcl/
+    ///   Staff_FileUpLoad (upload ảnh/chữ ký), Combination_SaveYpYb/SaveYpcl/
     ///   SaveYpxm + GzybBaseInfo_SaveCodeConstrast (ghi đối chiếu BHYT,
     ///   vòng này chỉ đọc theo chỉ định). CommonLibrary_Sync chỉ đồng bộ
     ///   danh sách id tường minh (tối đa 500) vào tổ chức của session.

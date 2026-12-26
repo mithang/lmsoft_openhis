@@ -60,6 +60,8 @@ const operator = {
   userCode: '000000',
   userName: 'Quan tri vien',
   topOrganizeId: 'org-top',
+  // dot-2764: action nhạy cảm gate admin bộ ba.
+  isAdministrator: true,
 };
 
 const VALID = { Name: 'Điều dưỡng', Code: 'DD', zt: 'true' };
