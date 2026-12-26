@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd } from '@/lib/baseapi';
-import { SESSION_COOKIE, createSession, destroySession, sessionCookieHeader } from '@/lib/session';
+import { SESSION_COOKIE, createSession, destroySession, sessionAncestors, sessionCookieHeader } from '@/lib/session';
 
 /**
  * POST /api/auth/login — BFF login.
@@ -45,13 +45,22 @@ export async function POST(req: NextRequest) {
     // login lại cũng rotation id mới như sso-adopt đổi người.
     // dot-2732: tombstone id cũ để adopt đang bay trình id đó
     // không mint phiên SSO ghi đè cookie direct vừa cấp.
-    destroySession(req.cookies?.get(SESSION_COOKIE)?.value, { tombstone: true });
-    const session = createSession({
-      userId: user.id,
-      userCode: user.account,
-      userName: user.account,
-      topOrganizeId: user.topOrganizeId,
-    });
+    const presentedId = req.cookies?.get(SESSION_COOKIE)?.value;
+    const ancestors = sessionAncestors(presentedId);
+    destroySession(presentedId, { tombstone: true });
+    // dot-2750: lineage id đã trình như adopt/rotation SSO — destroy
+    // tường minh id tổ tiên sau đó hủy cả phiên direct này, và
+    // destroy ở trên hủy adopt hậu duệ đang bay của id cũ.
+    const session = createSession(
+      {
+        userId: user.id,
+        userCode: user.account,
+        userName: user.account,
+        topOrganizeId: user.topOrganizeId,
+      },
+      'direct',
+      { predecessorId: presentedId, ancestors },
+    );
     // dot-2684: response login mang Set-Cookie phiên + danh tính —
     // no-store, cache trung gian không được giữ lại.
     const res = NextResponse.json(
