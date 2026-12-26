@@ -88,6 +88,8 @@ describe('dot-2743 user/orgId chua ":" trung khoa hub orgId:usercode', () => {
       user: '000000',
       orgId: 'org-top',
       appId: 'newtouch.base.web',
+      // dot-2845: state them hubTicket (dot-2833), staged null.
+      hubTicket: null,
     });
     const withColons = {
       ...state,

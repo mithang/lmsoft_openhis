@@ -342,6 +342,26 @@ export function isVerifiedNoticeTarget(target: string): boolean {
 }
 
 /**
+ * dot-2845 review152 (A114/A115): backend da dong het duong
+ * broadcast khong auth — GET getmsg tra 410 (dot-2833), moi
+ * method hub client-goi-duoc luon HubException, hub bat
+ * ticket rang identity (X-16 promote r151). Target duy nhat
+ * con hop le la "sendToUser" tu SendNoticeToUser co auth.
+ * Client chi render tin qua ham nay: showMessage/add* con
+ * sot (hub cu/khac host/gia mao) bi bo han thay vi hien kem
+ * nhan "chua xac thuc" nhu truoc dot-2833. Parser
+ * toNoticeRealtimeMessage giu nguyen cho khoa lich su/chan
+ * doan, duong hien thi khong dung truc tiep nua.
+ */
+export function toVerifiedNoticeRealtimeMessage(
+  msg: SignalRMessage | null | undefined,
+): NoticeRealtimeMessage | null {
+  const notice = toNoticeRealtimeMessage(msg);
+  if (!notice || !isVerifiedNoticeTarget(notice.target)) return null;
+  return notice;
+}
+
+/**
  * Chuẩn hóa invocation của hub thành tin hiển thị:
  * - "sendToUser" (SendNoticeToUser đẩy cho đúng user): arguments[0] là
  *   nội dung nguyên văn.
