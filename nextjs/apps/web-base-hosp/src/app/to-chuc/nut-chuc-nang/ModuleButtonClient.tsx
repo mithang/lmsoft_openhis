@@ -74,9 +74,15 @@ function moduleDepth(modules: ModuleOption[], m: ModuleOption): number {
 
 export function ModuleButtonClient({
   isRoot,
+  canAuthOrgs = isRoot,
+  isFakeRoot = false,
   authorityUnknown = false,
 }: {
   isRoot: boolean;
+  /** dot-2778: root thật hoặc operator fake ZZFAKE (env demo) mới mở panel ủy quyền. */
+  canAuthOrgs?: boolean;
+  /** dot-2778: fake demo — chỉ ủy quyền cơ sở, không Tạo/Sửa/Xóa nút. */
+  isFakeRoot?: boolean;
   /** dot-2590: enrich quyền lỗi — ẩn ghi fail-closed, không khẳng định chỉ xem. */
   authorityUnknown?: boolean;
 }) {
@@ -348,10 +354,18 @@ export function ModuleButtonClient({
         Nút chức năng gắn với từng menu: chọn menu để xem nút của menu đó, đúng
         trang gốc nhận moduleId. Dữ liệu thật qua API gốc.
         {!isRoot &&
+          !isFakeRoot &&
           (authorityUnknown
             ? ' Chưa xác minh được quyền quản trị gốc nên tạm ẩn tạo/sửa/xóa/ủy quyền; vui lòng tải lại trang.'
             : ' Tài khoản hiện tại chỉ xem, tạo/sửa/xóa/ủy quyền dành cho quản trị gốc như trang gốc.')}
       </p>
+      {isFakeRoot && (
+        <p role="status" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Tài khoản demo ZZFAKE (IsRoot giả, chỉ demo): chỉ ủy quyền cơ sở
+          cho nút chức năng, không tạo/sửa/xóa nút. Production thật phải
+          tắt HIS_DEMO_FAKE_ISROOT và xóa tài khoản ZZFAKE.
+        </p>
+      )}
 
       {/* dot-2759 (review138 X-36): nhãn đếm 3 trạng thái bền
           vững phía trên select menu — modules null chưa lỗi là
@@ -527,6 +541,10 @@ export function ModuleButtonClient({
                           Ủy quyền cơ sở
                         </button>
                       </span>
+                    ) : canAuthOrgs ? (
+                      <button type="button" id={`module-button-auth-btn-${rowIdx}`} aria-label={`Ủy quyền cơ sở cho nút ${row.name} (${row.code})`} aria-expanded={authButton?.id === row.id} aria-controls={authButton?.id === row.id ? 'module-button-auth-panel' : undefined} className="inline-flex min-h-[36px] items-center text-slate-700 underline disabled:opacity-50" disabled={busy} onClick={() => openAuth(row, `module-button-auth-btn-${rowIdx}`)}>
+                        Ủy quyền cơ sở
+                      </button>
                     ) : (
                       '—'
                     )}
