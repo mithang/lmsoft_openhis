@@ -6,6 +6,7 @@ import { parseViDecimalText } from '@/lib/decimal-precision';
 import { formatViDecimalInput } from '@/lib/culture';
 import { identityText } from '@/lib/identity-text';
 import { STAFF_EXPORT_COLS, STAFF_EXPORT_COOKIE_NAME } from '@/lib/staff-export';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2830 X-36
 
 export { STAFF_EXPORT_COLS };
 
@@ -97,6 +98,12 @@ export function ChargeItemYbblForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // dot-2830 (review149 X-36): trạng thái tải riêng cho nhãn
+  // đếm — busy/error dùng chung cả lưu/validate nên không
+  // suy ra loading/lỗi tải từ đó (lưu hỏng không làm tổng
+  // đã tải thành chưa xác định, đang lưu không hiện Đang tải).
+  const [loadingRows, setLoadingRows] = useState(false);
+  const [loadError, setLoadError] = useState('');
   // dot-2620 (review107 X-21): lỗi validate gắn ô sai (aria-invalid/
   // describedby + inline + focus), banner giữ nguyên như dot-2617.
   const [fieldError, setFieldError] = useState<{ id: string; message: string } | null>(null);
@@ -143,6 +150,8 @@ export function ChargeItemYbblForm() {
   async function load() {
     pendingFocusRef.current = { id: 'ybbl-load-btn', fallbackId: 'ybbl-save-btn', panelId: 'ybbl-panel' };
     setBusy(true);
+    setLoadingRows(true);
+    setLoadError('');
     setError('');
     setNotice('');
     setFieldError(null);
@@ -174,11 +183,14 @@ export function ChargeItemYbblForm() {
       setLoadedName(xmmc.trim());
       if (!list.length) setNotice('Hạng mục này chưa có dòng tỉ lệ BHYT theo tính chất (dữ liệu rỗng thật).');
     } catch (e) {
-      setError(friendlyErrorMessage(e, 'Không tải được tỉ lệ BHYT'));
+      const message = friendlyErrorMessage(e, 'Không tải được tỉ lệ BHYT');
+      setError(message);
+      setLoadError(message);
       setRows([]);
       setLoaded(false);
     } finally {
       setBusy(false);
+      setLoadingRows(false);
     }
   }
 
@@ -293,6 +305,20 @@ export function ChargeItemYbblForm() {
         </div>
       </div>
       <Status error={error} notice={notice} />
+      {/* dot-2830 (review149 X-36): nhãn đếm bền vững — chưa
+          tải/đang tải/lỗi tải chưa xác định, rỗng thật Tổng 0
+          cạnh notice nguyên văn. */}
+      <p className="mt-3 text-sm text-slate-600" data-testid="ybbl-count" aria-live="polite">
+        {pagedCountStateLabel({
+          loading: loadingRows,
+          error: loadError,
+          total: loaded ? rows.length : null,
+          unit: 'dòng tỉ lệ BHYT',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        })}
+      </p>
       {rows.length ? (
         <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng tỉ lệ BHYT theo tính chất (cuộn ngang)">
           <table className="min-w-full text-sm" aria-label="Tỉ lệ BHYT theo tính chất">

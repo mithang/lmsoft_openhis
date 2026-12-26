@@ -724,7 +724,12 @@ không tự promote.
   (41 đủ/8 một phần/19 không); strict đã 100/100, còn ghi live đảo
   ngược ở hàng đợi validation-audit dưới đây.
 - X-36 slice nhãn đếm: panel phụ BaseCrudClient đã 5/5
-  (dot-2793); còn đối chiếu live số dòng từng danh mục với
+  (dot-2793); họ components còn lại ItemsDataByType (cây
+  loại từ điển, khớp/tổng khi lọc) + ChargeItemYbblForm
+  (dòng tỉ lệ BHYT, tách loading/lỗi tải khỏi lưu) đã có
+  nhãn bền vững dot-2830 review149, khóa
+  `tests/unit/dot2830-basehosp-review149-x36-count-labels.test.ts`;
+  còn đối chiếu live số dòng từng danh mục với
   count DB + live-check nhãn mới thuộc web-checker.
 - X-22/X-23 slice validation-audit: strict đã **100/100**
   (SubmitForm 48/48 dot-2630, union review112
