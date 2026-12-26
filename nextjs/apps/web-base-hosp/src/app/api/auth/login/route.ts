@@ -2,7 +2,7 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkPwd } from '@/lib/baseapi';
-import { SESSION_COOKIE, createSession, destroySession, sessionAncestors, sessionCookieHeader } from '@/lib/session';
+import { SESSION_COOKIE, createSessionPersisted, destroySessionPersisted, hydrateSession, sessionAncestors, sessionCookieHeader } from '@/lib/session';
 
 /**
  * POST /api/auth/login — BFF login.
@@ -46,12 +46,23 @@ export async function POST(req: NextRequest) {
     // dot-2732: tombstone id cũ để adopt đang bay trình id đó
     // không mint phiên SSO ghi đè cookie direct vừa cấp.
     const presentedId = req.cookies?.get(SESSION_COOKIE)?.value;
+    // dot-2767: hydrate predecessor từ Redis (restart/instance khác)
+    // để ancestors/tombstone họ đúng, destroy + mint qua bản
+    // persisted fail-closed: Redis lỗi thì 502 không cấp cookie,
+    // không fail-open session in-memory ở production.
+    await hydrateSession(presentedId);
     const ancestors = sessionAncestors(presentedId);
-    destroySession(presentedId, { tombstone: true });
+    if (
+      presentedId &&
+      !(await destroySessionPersisted(presentedId, { tombstone: true }))
+    ) {
+      return NextResponse.json({ ok: false, error: 'Đăng nhập thất bại, vui lòng thử lại' }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
+    }
     // dot-2750: lineage id đã trình như adopt/rotation SSO — destroy
     // tường minh id tổ tiên sau đó hủy cả phiên direct này, và
     // destroy ở trên hủy adopt hậu duệ đang bay của id cũ.
-    const session = createSession(
+    // dot-2767: CheckPwd là xác thực mới, reset absolute cap 12h.
+    const session = await createSessionPersisted(
       {
         userId: user.id,
         userCode: user.account,
@@ -59,8 +70,11 @@ export async function POST(req: NextRequest) {
         topOrganizeId: user.topOrganizeId,
       },
       'direct',
-      { predecessorId: presentedId, ancestors },
+      { predecessorId: presentedId, ancestors, resetAbsoluteCap: true },
     );
+    if (!session) {
+      return NextResponse.json({ ok: false, error: 'Đăng nhập thất bại, vui lòng thử lại' }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
+    }
     // dot-2684: response login mang Set-Cookie phiên + danh tính —
     // no-store, cache trung gian không được giữ lại.
     const res = NextResponse.json(

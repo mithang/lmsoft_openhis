@@ -104,7 +104,7 @@ Phía Next có **18 tên env** hiện hành (bảng ngược ở §2).
 | `NODE_ENV` | Runtime Next/Node | Phân biệt dev/production, do runtime đặt, không phải cấu hình nghiệp vụ. |
 | `NODE_OPTIONS` | Runtime Node | Tùy chọn process Node trong run-script vận hành, không phải cấu hình nghiệp vụ. |
 | `REDIS_PASSWORD` | Tách từ `RedisConfig:Connection` — SECRET, chỉ env server | Mật khẩu Redis cho sso-adopt; tùy chọn trong code nhưng môi trường bắt buộc auth thì phải đặt. |
-| `REDIS_URL` | `RedisConfig:Connection` | Server-only, địa chỉ Redis chứa phiên SSO; bắt buộc cho sso-adopt. |
+| `REDIS_URL` | `RedisConfig:Connection` | Server-only, địa chỉ Redis chứa phiên SSO + session BFF bền (dot-2767 X-06, key `OHIS:BFFSESS:base-hosp:*`); bắt buộc cho sso-adopt và production session store — production thiếu là fail-closed không mint session, ngoài production thiếu là chế độ memory dev/test. |
 | `SETT_API_URL` | Mới phía Next | Host Sett.API cho truy vấn bệnh nhân nội trú; không tương đương `BusinessConfig:SitePdsAPIHost` (hai hệ khác nhau, không gộp). |
 | `SSO_URL` | `BusinessConfig:UALoginAddress` | Server-only, địa chỉ SSO cho BFF điều hướng/nhận phiên. |
 | `SVC_NEXTJS_ACCOUNT` | Mới phía Next | Tài khoản dịch vụ BFF xin token; nhạy cảm vận hành, chỉ env server, không đưa vào biến public. |

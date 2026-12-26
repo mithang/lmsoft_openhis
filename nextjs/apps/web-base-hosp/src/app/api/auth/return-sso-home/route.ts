@@ -6,8 +6,9 @@ import { validateSsoToken } from '@/lib/sso-adopt';
 import {
   SESSION_COOKIE,
   clearSessionCookieHeader,
-  destroySession,
+  destroySessionPersisted,
   getSession,
+  hydrateSession,
 } from '@/lib/session';
 
 /**
@@ -41,11 +42,16 @@ export async function GET(req: NextRequest) {
   // KHÔNG mint session mới vì route này hủy phiên) để vẫn xóa đúng
   // cookie `<AppId>_<UserCode>_LoginFlag` như gốc RemoveCurrent; SSO
   // chết/thiếu thì operator null, chỉ xóa cookie không cần userCode.
+  // dot-2767: hydrate từ Redis trước (restart vẫn lấy đúng
+  // userCode + ancestors họ), destroy bền phía store.
+  await hydrateSession(sessionId);
   const current = getSession(sessionId);
   // dot-2732: destroy + tombstone TRƯỚC await validate lấy userCode
   // — adopt song song trình đúng id này trong lúc await không mint
   // hồi sinh phiên route này đang hủy (session.ts tombstone).
-  destroySession(sessionId, { tombstone: true });
+  // Redis lỗi vẫn redirect + xóa cookie như gốc RemoveCurrent,
+  // retry hủy họ đã xếp; không giữ người dùng ở cổng này.
+  await destroySessionPersisted(sessionId, { tombstone: true });
   const operator =
     current ??
     (await validateSsoToken(req.cookies.get(SSO_COOKIE)?.value ?? ''));
