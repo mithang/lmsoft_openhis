@@ -415,6 +415,17 @@ test dot-2733: 184 cấu hình (49/48/44/43), `auditShape` 39,
 `docs/test-deploy-matrix.md` vẫn không tự sửa tại slice
 (parent chốt khi merge).
 
+Residual trong lib dot-2739 (review135): mã audit homoglyph
+script khác (Cyrillic/Greek/Armenian/Cherokee nhìn như Latin)
++ combining mark đứng đầu không ký tự nền hiện '—'
+fail-closed (Latin/tiếng Việt/CJK legacy, dạng tổ hợp sau ký
+tự nền vẫn qua); ISO `t`/`z` thường hợp lệ (RFC 3339) nhận
+như `T`/`Z` thay vì từ chối oan, ngày/giờ/offset hỏng vẫn
+'—'. Counts khóa lại bằng test dot-2739: 184 cấu hình
+(49/48/44/43), `auditShape` 39, 68 page, mẫu số 41/68 + 8 +
+19 giữ nguyên. Inventory `docs/test-deploy-matrix.md` vẫn
+không tự sửa tại slice (parent chốt khi merge).
+
 Chưa đo được trong repo: ghi live đảo ngược từng entity
 (48 SubmitForm) chứng minh server đóng
 CreatorCode/LastModifierCode/CreateTime/LastModifyTime từ

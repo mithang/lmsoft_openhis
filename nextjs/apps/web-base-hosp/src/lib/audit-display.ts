@@ -52,6 +52,14 @@ import { formatViDateDisplay, parseViDateToIso } from './culture';
  * với NFC để mã tiếng Việt dạng tổ hợp vẫn qua); ISO lẻ giây
  * không có giây 'T08:00.500' (naive + zoned) hợp lệ trước bị
  * từ chối oan, nay nhận giây=00 như offset giờ tròn dot-2702.
+ *
+ * dot-2739 (review135 slice1, X-23 residual): mã audit
+ * homoglyph script khác (Cyrillic/Greek/Armenian/Cherokee
+ * nhìn như Latin, vd 'аdmin' chữ а Cyrillic) + combining
+ * mark đứng đầu không ký tự nền hiện nguyên như identity
+ * khác/lơ lửng -> '—' (Latin/tiếng Việt/CJK legacy và dạng
+ * tổ hợp sau ký tự nền vẫn qua); ISO 't'/'z' thường hợp lệ
+ * (RFC 3339) trước bị từ chối oan, nay nhận như 'T'/'Z'.
  */
 
 export function auditCodeDisplay(raw: unknown): string {
@@ -76,6 +84,20 @@ export function auditCodeDisplay(raw: unknown): string {
   // NFC thay vì chuỗi gốc để dạng tổ hợp hợp lệ (e + dấu sắc)
   // không bị chặn oan: chỉ gấp tương thích mới khác NFC.
   if (s.normalize('NFKC') !== s.normalize('NFC')) return '—';
+  // dot-2739: homoglyph script khác nhìn như Latin (а/ο/օ/Ꭺ)
+  // không khớp tài khoản thật nào; tài khoản bệnh viện là
+  // Latin/số (tiếng Việt/CJK legacy vẫn qua như alias-guard).
+  if (
+    /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}]/u.test(
+      s,
+    )
+  ) {
+    return '—';
+  }
+  // dot-2739: combining mark đứng đầu không có ký tự nền —
+  // dấu lơ lửng không thể là identity (dạng tổ hợp sau ký tự
+  // nền như 'le' + dấu sắc vẫn qua).
+  if (/^\p{M}/u.test(s)) return '—';
   return s;
 }
 
@@ -91,7 +113,7 @@ function zonedParts(raw: unknown): ZonedParts | null {
   if (typeof raw !== 'string') return null;
   const s = raw.trim();
   const m =
-    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d+))?(Z|[+-]\d{2}(?::?\d{2})?)$/.exec(
+    /^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d+))?([Zz]|[+-]\d{2}(?::?\d{2})?)$/.exec(
       s,
     );
   if (!m) return null;
@@ -99,7 +121,8 @@ function zonedParts(raw: unknown): ZonedParts | null {
   // Ngày thật + giờ trong miền như culture (30/02, 25:00 -> hỏng).
   if (!parseViDateToIso(`${y}-${mo}-${d} ${hh}:${mm}:${ss}`)) return null;
   let offsetMinutes = 0;
-  if (zone !== 'Z') {
+  // dot-2739: 'z' thường là UTC như 'Z' (RFC 3339).
+  if (zone !== 'Z' && zone !== 'z') {
     const sign = zone[0] === '-' ? -1 : 1;
     const digits = zone.slice(1).replace(':', '');
     const oh = Number(digits.slice(0, 2));
@@ -157,6 +180,9 @@ function normalizeNaiveFrac(raw: unknown): unknown {
   if (typeof raw !== 'string') return raw;
   return raw
     .trim()
+    // dot-2739: 't' thường là dấu phân cách như 'T' (RFC 3339);
+    // culture dùng chung chỉ nhận 'T'/khoảng trắng.
+    .replace(/^(\d{4}-\d{2}-\d{2})t(?=\d{2}:\d{2})/, '$1T')
     .replace(/^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2})\.(\d+)$/, '$1:00.$2');
 }
 
