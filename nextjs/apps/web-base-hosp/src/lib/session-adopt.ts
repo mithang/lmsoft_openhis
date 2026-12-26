@@ -92,7 +92,10 @@ import { validateSsoToken } from './sso-adopt';
  * logout/login rotation/return-sso-home trình id cũ (cookie jar
  * chưa nhận id mới) destroy tường minh là hủy + tombstone cả hậu
  * duệ, applySessionCookie không gắn Set-Cookie hồi sinh sau đăng
- * xuất; destroy thường/grace không chạm hậu duệ.
+ * xuất; destroy thường/grace không chạm hậu duệ. dot-2756: adopt
+ * song song từ cùng id chết mint phiên anh-em — destroy tường
+ * minh một anh-em hủy cả họ chia sẻ tổ tiên UUID (session.ts),
+ * anh-em đang bay không gắn đè cookie xóa/cookie người mới.
  */
 export interface SessionResolution {
   operator: OperatorModel;
