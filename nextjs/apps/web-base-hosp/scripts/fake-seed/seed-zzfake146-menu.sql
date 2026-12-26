@@ -3,8 +3,17 @@
 -- menu động theo quyền (docs/menu-matrix.md §11):
 --   ZZFAKE_MENU_A: role ZZFAKE_MENU_A chỉ cấp nhánh Người dùng
 --                  (/User/Index -> /to-chuc/nguoi-dung)
---   ZZFAKE_MENU_B: role ZZFAKE_MENU_B chỉ cấp nhánh Loại từ điển
---                  (/ItemsType/Index -> /tu-dien/loai-tu-dien)
+--   ZZFAKE_MENU_B: role ZZFAKE_MENU_B chỉ cấp nhánh Quản lý từ điển
+--                  (/ItemsData/Index -> /tu-dien)
+-- dot-2820 review148: lá B gốc ItemsType/Index KHÔNG tồn tại
+-- trong Sys_Module demo (r147 verify 0 ứng viên, guard THROW
+-- 51463) nên đổi sang module thật /ItemsData/Index (Id demo
+-- 1231231, chuỗi cha tới gốc) như variant r147 đã chạy seed
+-- thành công; marker Id/account/role giữ nguyên họ 14600000/
+-- ZZFAKE_MENU_A/B để cleanup-zzfake146-menu.sql đảo ngược đúng
+-- cả dòng đã seed r147. Chain table thêm COLLATE
+-- Chinese_PRC_CI_AS: varchar mặc định collation Latin xung đột
+-- Sys_Module Chinese_PRC_CI_AS (Msg 468, rollback r147).
 -- Mỗi role cấp lá + TOÀN BỘ chuỗi cha Sys_Module: BaseAPI GetMenuList
 -- (SysConfigDmnService) chỉ giao Sys_Module zt='1'/org với
 -- Sys_RoleAuthorize zt='1', KHÔNG tự thêm cha — thiếu cha thì BFF
@@ -87,9 +96,9 @@ DECLARE @cntA int = (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Module
       AND zt = '1' AND (Target IS NULL OR Target <> 'subpage')
       AND (OrganizeId IS NULL OR OrganizeId = @org));
 DECLARE @cntB int = (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Module
-    WHERE UrlAddress IN ('/ItemsType/Index', '/ItemsType/Index/',
-                         '/Sys/ItemsType/Index', '/Sys/ItemsType/Index/',
-                         '/tu-dien/loai-tu-dien', '/tu-dien/loai-tu-dien/')
+    WHERE UrlAddress IN ('/ItemsData/Index', '/ItemsData/Index/',
+                         '/Sys/ItemsData/Index', '/Sys/ItemsData/Index/',
+                         '/tu-dien', '/tu-dien/')
       AND zt = '1' AND (Target IS NULL OR Target <> 'subpage')
       AND (OrganizeId IS NULL OR OrganizeId = @org));
 IF @cntA <> 1 OR @cntB <> 1
@@ -100,9 +109,9 @@ WHERE UrlAddress IN ('/User/Index', '/User/Index/',
   AND zt = '1' AND (Target IS NULL OR Target <> 'subpage')
   AND (OrganizeId IS NULL OR OrganizeId = @org);
 SELECT @leafB = Id FROM NewtouchHIS_Base.dbo.Sys_Module
-WHERE UrlAddress IN ('/ItemsType/Index', '/ItemsType/Index/',
-                     '/Sys/ItemsType/Index', '/Sys/ItemsType/Index/',
-                     '/tu-dien/loai-tu-dien', '/tu-dien/loai-tu-dien/')
+WHERE UrlAddress IN ('/ItemsData/Index', '/ItemsData/Index/',
+                     '/Sys/ItemsData/Index', '/Sys/ItemsData/Index/',
+                     '/tu-dien', '/tu-dien/')
   AND zt = '1' AND (Target IS NULL OR Target <> 'subpage')
   AND (OrganizeId IS NULL OR OrganizeId = @org);
 IF @leafA = @leafB
@@ -111,8 +120,8 @@ IF @leafA = @leafB
 -- Chuỗi cha từng lá (đệ quy ParentId). Mọi node chuỗi phải zt='1' +
 -- org-scope như lá và đỉnh chuỗi ParentId NULL (gốc cây BFF); cha
 -- thiếu/vô hiệu/vòng -> THROW thay vì seed menu orphan bị tỉa lặng.
-DECLARE @chainA TABLE (Id varchar(50) NOT NULL PRIMARY KEY);
-DECLARE @chainB TABLE (Id varchar(50) NOT NULL PRIMARY KEY);
+DECLARE @chainA TABLE (Id varchar(50) COLLATE Chinese_PRC_CI_AS NOT NULL PRIMARY KEY); -- dot-2820: khớp collation Sys_Module, tránh Msg 468
+DECLARE @chainB TABLE (Id varchar(50) COLLATE Chinese_PRC_CI_AS NOT NULL PRIMARY KEY);
 ;WITH chain AS (
     SELECT Id, ParentId, 1 AS depth FROM NewtouchHIS_Base.dbo.Sys_Module
     WHERE Id = @leafA
@@ -182,7 +191,7 @@ IF NOT EXISTS (SELECT 1 FROM NewtouchHIS_Base.dbo.Sys_Staff WHERE Id = @staffB)
         (Id, OrganizeId, TopOrganizeId, gh, Name, py, Description,
          CreateTime, CreatorCode, zt, px)
     VALUES (@staffB, @org, @org, @acctB,
-            'ZZFAKE Menu B demo (chi Loai tu dien)', @acctB,
+            'ZZFAKE Menu B demo (chi Quan ly tu dien)', @acctB,
             'ZZFAKE146 menu fake B demo only, cleanup-zzfake146-menu.sql',
             @now, @acctB, '1', 9999);
 
@@ -235,7 +244,7 @@ IF NOT EXISTS (SELECT 1 FROM NewtouchHIS_Base.dbo.Sys_Role WHERE Id = @roleB)
     INSERT INTO NewtouchHIS_Base.dbo.Sys_Role
         (Id, OrganizeId, Name, Code, Description,
          CreateTime, CreatorCode, zt, px)
-    VALUES (@roleB, @org, 'ZZFAKE Menu B (chi Loai tu dien)', @acctB,
+    VALUES (@roleB, @org, 'ZZFAKE Menu B (chi Quan ly tu dien)', @acctB,
             'ZZFAKE146 role menu fake B demo only',
             @now, @acctB, '1', 9999);
 

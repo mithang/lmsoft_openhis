@@ -1,5 +1,7 @@
 -- verify-zzfake146-menu.sql — SELECT kiểm chứng seed ZZFAKE_MENU_A/B
--- (dot-2809 review146 slice2, X-03/A020). Chỉ đọc, không ghi, không
+-- (dot-2809 review146 slice2, X-03/A020; dot-2820 review148 lá B
+-- /ItemsData/Index Quản lý từ điển -> /tu-dien như seed đã sửa).
+-- Chỉ đọc, không ghi, không
 -- hiện mật khẩu/hash/secret. Chạy qua ~/workspace/rs2-sql.sh
 -- -i verify-zzfake146-menu.sql TRƯỚC seed (mục 1: đúng 1 module lá
 -- ứng viên mỗi nhánh + chuỗi cha nguyên vẹn), SAU seed (mục 2-4:
@@ -17,14 +19,14 @@ DECLARE @roleB varchar(50) = '14600000-0000-4000-8000-000000000015';
 SELECT 'ZZFAKE146 leaf candidates' AS flow,
        CASE WHEN UrlAddress IN ('/User/Index', '/User/Index/',
                                 '/to-chuc/nguoi-dung', '/to-chuc/nguoi-dung/')
-            THEN 'A Nguoi dung' ELSE 'B Loai tu dien' END AS branch,
+            THEN 'A Nguoi dung' ELSE 'B Quan ly tu dien' END AS branch,
        Id, ParentId, Name, UrlAddress, Target, OrganizeId, zt, px
 FROM NewtouchHIS_Base.dbo.Sys_Module
 WHERE UrlAddress IN ('/User/Index', '/User/Index/',
                      '/to-chuc/nguoi-dung', '/to-chuc/nguoi-dung/',
-                     '/ItemsType/Index', '/ItemsType/Index/',
-                     '/Sys/ItemsType/Index', '/Sys/ItemsType/Index/',
-                     '/tu-dien/loai-tu-dien', '/tu-dien/loai-tu-dien/')
+                     '/ItemsData/Index', '/ItemsData/Index/',
+                     '/Sys/ItemsData/Index', '/Sys/ItemsData/Index/',
+                     '/tu-dien', '/tu-dien/')
 ORDER BY branch, px;
 
 -- 2. Operator dựng từ seed (mô phỏng BuildLoginStatusOpr).
@@ -84,9 +86,9 @@ SELECT 'ZZFAKE146 counts' AS flow,
        (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_RoleAuthorize ra
         JOIN NewtouchHIS_Base.dbo.Sys_Module m ON m.Id = ra.ItemId
         WHERE ra.RoleId = @roleA AND ra.zt = '1'
-          AND m.UrlAddress IN ('/ItemsType/Index', '/ItemsType/Index/',
-                               '/Sys/ItemsType/Index', '/Sys/ItemsType/Index/',
-                               '/tu-dien/loai-tu-dien', '/tu-dien/loai-tu-dien/'))
+          AND m.UrlAddress IN ('/ItemsData/Index', '/ItemsData/Index/',
+                               '/Sys/ItemsData/Index', '/Sys/ItemsData/Index/',
+                               '/tu-dien', '/tu-dien/'))
            AS a_has_b_leaf_must_be_0,
        (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_RoleAuthorize ra
         JOIN NewtouchHIS_Base.dbo.Sys_Module m ON m.Id = ra.ItemId
