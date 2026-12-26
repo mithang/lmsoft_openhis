@@ -412,6 +412,37 @@ export function hasBadNoticeIdentityChars(text: string): boolean {
   return text.toLowerCase() === '&nbsp;' || BAD_NOTICE_IDENTITY_CHARS.test(text);
 }
 
+/**
+ * dot-2761 (review138): thanh phan khoa hub orgId:usercode
+ * lay tu SESSION phia BFF (negotiate /api/thong-bao + org
+ * duong gui /api/hosp/notice). dot-2755 da chuan hoa NFC +
+ * chan ":" o segment nguoi nhan va identity phia client,
+ * nhung identity session con nguyen van: org NFD duong gui
+ * FindUser khoa "orgNFD:recipientNFC" khong khop phien noi
+ * NFC (phantom ack SUCCESS), org/user chua ":" trung khoa
+ * cap danh tinh khac (a:b/c == a/b:c), negotiate van tra
+ * ok:true roi client moi tu choi. Nay BFF dung chung mot
+ * canonical: NFC, fail-closed (null) khi rong/vuot tran
+ * 256 nhu validator client/chua trang/ky tu an/gia mao/":".
+ * Caller tu trim gia tri session truoc (sessionOrganizeId/
+ * userCode) — ham khong trim lang de dong bo
+ * parseNoticeNegotiateState. Khong fallback sang danh tinh/
+ * co so khac o caller: doi pham vi am tham nguy hiem hon
+ * bao loi ro.
+ */
+export function canonicalNoticeHubKeyPart(value: unknown): string | null {
+  if (typeof value !== 'string' || !value || value.length > 256) return null;
+  if (
+    /\s/.test(value) ||
+    hasInvisibleNoticeChars(value) ||
+    hasBadNoticeIdentityChars(value) ||
+    value.includes(':')
+  ) {
+    return null;
+  }
+  return value.normalize('NFC');
+}
+
 // dot-2737 (review134): dinh danh ENDPOINT hub. Hub that duy
 // nhat la MapHub<NoticeHub>("/signalr") (HOSP.API Program.cs)
 // va BFF chi cap hubUrl = {HOSP_API_URL}/signalr (prefix path
