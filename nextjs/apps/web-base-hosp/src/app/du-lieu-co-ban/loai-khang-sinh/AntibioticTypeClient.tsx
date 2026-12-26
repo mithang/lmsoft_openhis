@@ -79,6 +79,22 @@ export function AntibioticTypeClient() {
   // dot-2594 review99: lỗi invalid-save gắn với ô Tên phân loại
   // (aria-describedby + focus) thay vì chỉ banner đầu trang.
   const [formError, setFormError] = useState('');
+  // dot-2799 (review144 X-21): lỗi chưa chọn dòng gắn panel
+  // cấp 1/cấp 2 (inline role="alert" + aria-describedby trên
+  // panel/nút toolbar + focus panel đích) thay banner đầu
+  // trang xa vị trí thao tác (residual dot-2685/2692/2731,
+  // mẫu GOV.UK/ModuleButton failField dot-2685).
+  const [selectionError, setSelectionError] = useState<{
+    panel: AntibioticLevel;
+    message: string;
+  } | null>(null);
+  function failSelection(panel: AntibioticLevel, message: string) {
+    setError('');
+    setSelectionError({ panel, message });
+    requestAnimationFrame(() =>
+      document.getElementById(panel === '1' ? 'antibiotic-group-panel' : 'antibiotic-detail-panel')?.focus(),
+    );
+  }
   const typeNameRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<AntibioticTypeRow | null>(null);
@@ -110,6 +126,7 @@ export function AntibioticTypeClient() {
   function openDelete(row: AntibioticTypeRow, openerId: string) {
     panelOpenerRef.current = openerId;
     setError('');
+    setSelectionError(null);
     setNotice('');
     setConfirmDelete(row);
     // Focus panel (aria-label + describedby cảnh báo) để screen
@@ -189,16 +206,23 @@ export function AntibioticTypeClient() {
 
   function selectGroup(row: AntibioticTypeRow) {
     setError('');
+    setSelectionError(null);
     setSelectedGroup(row);
     void loadDetails(row);
+  }
+
+  function selectDetail(row: AntibioticTypeRow) {
+    setSelectionError(null);
+    setSelectedDetail(row);
   }
 
   function openCreate(level: AntibioticLevel, openerId: string) {
     setFormError('');
     setError('');
+    setSelectionError(null);
     setNotice('');
     if (level === '2' && !selectedGroup) {
-      setError('Vui lòng chọn nhóm lớn trước');
+      failSelection('1', 'Vui lòng chọn nhóm lớn trước');
       return;
     }
     panelOpenerRef.current = openerId;
@@ -216,10 +240,11 @@ export function AntibioticTypeClient() {
   async function openEdit(row: AntibioticTypeRow, openerId?: string) {
     setFormError('');
     setError('');
+    setSelectionError(null);
     setNotice('');
     const parent = row.typelevel === '2' ? selectedGroup : null;
     if (row.typelevel === '2' && (!parent || parent.Id !== row.parentId)) {
-      setError('Vui lòng chọn nhóm lớn trước');
+      failSelection('1', 'Vui lòng chọn nhóm lớn trước');
       return;
     }
     panelOpenerRef.current =
@@ -285,6 +310,7 @@ export function AntibioticTypeClient() {
     setSaving(true);
     setFormError('');
     setError('');
+    setSelectionError(null);
     setNotice('');
     try {
       const data = await bffJson(
@@ -419,6 +445,19 @@ export function AntibioticTypeClient() {
           </tbody>
         </table>
       </div>
+    );
+  }
+
+  function renderSelectionError(panel: AntibioticLevel) {
+    if (selectionError?.panel !== panel) return null;
+    return (
+      <p
+        id={`antibiotic-selection-error-${panel}`}
+        role="alert"
+        className="border-b border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+      >
+        {selectionError.message}
+      </p>
     );
   }
 
@@ -584,7 +623,10 @@ export function AntibioticTypeClient() {
       ) : (
         <div className="mt-4 grid gap-4 lg:grid-cols-[2fr_3fr]">
           <section
+            id="antibiotic-group-panel"
+            tabIndex={-1}
             aria-label="Nhóm lớn loại kháng sinh cấp 1"
+            aria-describedby={selectionError?.panel === '1' ? 'antibiotic-selection-error-1' : undefined}
             className="rounded-md border border-slate-200"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
@@ -607,10 +649,11 @@ export function AntibioticTypeClient() {
                   aria-label="Sửa nhóm lớn cấp 1"
                   aria-expanded={false}
                   aria-controls={undefined}
+                  aria-describedby={selectionError?.panel === '1' ? 'antibiotic-selection-error-1' : undefined}
                   onClick={() =>
                     selectedGroup
                       ? void openEdit(selectedGroup, 'antibiotic-edit-1-btn')
-                      : setError('Vui lòng chọn nhóm lớn cần sửa')
+                      : failSelection('1', 'Vui lòng chọn nhóm lớn cần sửa')
                   }
                   className={btnGhost}
                 >
@@ -622,10 +665,11 @@ export function AntibioticTypeClient() {
                   aria-label="Xóa nhóm lớn cấp 1"
                   aria-expanded={false}
                   aria-controls={undefined}
+                  aria-describedby={selectionError?.panel === '1' ? 'antibiotic-selection-error-1' : undefined}
                   onClick={() =>
                     selectedGroup
                       ? openDelete(selectedGroup, 'antibiotic-delete-1-btn')
-                      : setError('Vui lòng chọn nhóm lớn cần xóa')
+                      : failSelection('1', 'Vui lòng chọn nhóm lớn cần xóa')
                   }
                   className={btnGhost}
                 >
@@ -633,6 +677,7 @@ export function AntibioticTypeClient() {
                 </button>
               </div>
             </div>
+            {renderSelectionError('1')}
             {renderTable(
               groups,
               selectedGroup,
@@ -646,7 +691,9 @@ export function AntibioticTypeClient() {
 
           <section
             id="antibiotic-detail-panel"
+            tabIndex={-1}
             aria-label="Phân loại chi tiết kháng sinh cấp 2"
+            aria-describedby={selectionError?.panel === '2' ? 'antibiotic-selection-error-2' : undefined}
             className="rounded-md border border-slate-200"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
@@ -663,6 +710,7 @@ export function AntibioticTypeClient() {
                   aria-label="Thêm mới phân loại cấp 2"
                   aria-expanded={false}
                   aria-controls={undefined}
+                  aria-describedby={selectionError?.panel === '1' ? 'antibiotic-selection-error-1' : undefined}
                   onClick={() => openCreate('2', 'antibiotic-create-2-btn')}
                   className={btnPrimary}
                 >
@@ -674,10 +722,11 @@ export function AntibioticTypeClient() {
                   aria-label="Sửa phân loại cấp 2"
                   aria-expanded={false}
                   aria-controls={undefined}
+                  aria-describedby={selectionError?.panel === '2' ? 'antibiotic-selection-error-2' : undefined}
                   onClick={() =>
                     selectedDetail
                       ? void openEdit(selectedDetail, 'antibiotic-edit-2-btn')
-                      : setError('Vui lòng chọn nhóm con cần sửa')
+                      : failSelection('2', 'Vui lòng chọn nhóm con cần sửa')
                   }
                   className={btnGhost}
                 >
@@ -689,10 +738,11 @@ export function AntibioticTypeClient() {
                   aria-label="Xóa phân loại cấp 2"
                   aria-expanded={false}
                   aria-controls={undefined}
+                  aria-describedby={selectionError?.panel === '2' ? 'antibiotic-selection-error-2' : undefined}
                   onClick={() =>
                     selectedDetail
                       ? openDelete(selectedDetail, 'antibiotic-delete-2-btn')
-                      : setError('Vui lòng chọn nhóm con cần xóa')
+                      : failSelection('2', 'Vui lòng chọn nhóm con cần xóa')
                   }
                   className={btnGhost}
                 >
@@ -700,10 +750,11 @@ export function AntibioticTypeClient() {
                 </button>
               </div>
             </div>
+            {renderSelectionError('2')}
             {renderTable(
               details,
               selectedDetail,
-              setSelectedDetail,
+              selectDetail,
               selectedGroup
                 ? 'Nhóm lớn này chưa có phân loại cấp 2.'
                 : 'Vui lòng chọn nhóm lớn trước để xem phân loại chi tiết.',
