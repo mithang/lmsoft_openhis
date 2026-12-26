@@ -338,3 +338,42 @@ Senior tự approve (quy trình 6 bước; residual r146: phiên fake
   rebuild RAM-gated + live-check 2 fake khác quyền
   (`ZZFAKE_MENU_A/B` dot-2809) và phiên 0-role thường thấy empty
   trung thực — không tự promote.
+
+## 13. dot-2820 review148 slice2 — seed lá B thật + mục cấp bị ẩn tường minh
+
+Senior tự approve (quy trình 6 bước; residual r147 rebuild
+GATE_FAIL RAM nên menu A/B + fallback chưa live, seed dot-2809
+lộ 2 defect khi slice1 r147 chạy thật trên demo DB):
+
+- **Seed port variant r147 vào repo**: lá B `/ItemsType/Index`
+  (§11) không tồn tại trong `Sys_Module` demo (0 ứng viên, guard
+  THROW 51463) — `seed-zzfake146-menu.sql` +
+  `verify-zzfake146-menu.sql` đổi sang module thật
+  `/ItemsData/Index` Quản lý từ điển -> `/tu-dien` (chuỗi cha
+  Quản lý hệ thống -> gốc, grants B=2 như đã seed r147); chain
+  table thêm `COLLATE Chinese_PRC_CI_AS` khớp `Sys_Module`
+  (thiếu là Msg 468 collation Latin xung đột, rollback toàn bộ).
+  Marker Id/account/role giữ nguyên họ `14600000`/
+  `ZZFAKE_MENU_A/B`, Locked=1 + placeholder giữ nguyên nên
+  `cleanup-zzfake146-menu.sql` đảo ngược đúng cả dòng đã seed
+  r147. Slice này không chạy seed/login/ghi DB.
+- **Mục cấp mà ẩn không còn nuốt lặng**: `unmappedCount`
+  (urlAddress không đích Next) + `orphanCount` BFF dot-2516
+  (thiếu nhóm cha) trước đây không hiện ở đâu — authorized một
+  phần trông trọn vẹn, cây toàn ẩn báo "chưa được cấp menu nào"
+  sai sự thật. Nay `DynamicMenuState.orphanCount` được tiêu thụ:
+  authorized kèm cảnh báo đếm mục ẩn, empty-toàn-ẩn có thông báo
+  "đã được cấp N mục menu nhưng chưa hiển thị được" phân biệt
+  chưa cấp/0-role thật (§12 giữ nguyên); root data phẳng tự đếm
+  orphan/vòng cha (không cộng đôi orphanCount payload);
+  orphanCount hỏng kiểu/trần -> fallback fail-closed. Ẩn vì
+  thiếu cấu hình/đích khác ẩn vì thiếu quyền — admin sửa
+  Sys_Module/grant cha thay vì cấp lại quyền đã có.
+- Khóa bằng
+  `tests/unit/dot2820-basehosp-review148-menu-ab-fallback.test.ts`
+  (FAIL-on-base 9/11) + cập nhật payload B dot-2809 theo lá thật.
+  X-03/A020 vẫn **PARTIAL** tới parent merge + rebuild RAM-gated
+  + live-check 2 fake A (chỉ Người dùng) / B (chỉ Quản lý từ
+  điển) desktop/mobile, chặn `/api/menu` fallback tối thiểu,
+  0-role empty, session không timeout, 0 POST ghi ngoài ý muốn
+  — không tự promote.

@@ -46,6 +46,10 @@ import { LogoutButton } from './LogoutButton';
  * không chặn bfcache. pageshow persisted -> reset tối thiểu +
  * fetch tươi (reloadNonce), không phát lại menu cache chéo user.
  *
+ * dot-2820 review148 slice2: message authorized một phần (mục cấp
+ * bị ẩn unmapped/orphan) hiện cùng hộp cảnh báo như empty/fallback
+ * — menu thiếu mục không còn trông trọn vẹn lặng.
+ *
  * dot-2797 review144 slice2: active tính 1 lần bằng activeMenuItem
  * (href khớp dài nhất theo biên segment) — trang chi tiết lồng dưới
  * mục menu vẫn giữ highlight + đúng 1 aria-current, thay so khớp
@@ -57,6 +61,7 @@ const LOADING_STATE: DynamicMenuState = {
   kind: 'fallback',
   items: FALLBACK_MENU_ITEMS.map((i) => ({ ...i, children: [] })),
   unmappedCount: 0,
+  orphanCount: 0,
   message: 'Đang tải menu theo quyền…',
 };
 

@@ -43,6 +43,12 @@ import { resolveLegacyRedirect } from './legacy-route-redirects';
  *   danh tính (Shell mất danh tính -> fallback, không hiện menu của
  *   cookie hiện tại); bfcache khôi phục menu cũ được DynamicMenuNav
  *   reset + refetch ở pageshow persisted.
+ * - dot-2820 review148: mục được cấp nhưng không hiển thị được
+ *   (unmappedCount urlAddress không có đích Next + orphanCount BFF
+ *   thiếu nhóm cha) không còn bị nuốt lặng — authorized kèm cảnh
+ *   báo đếm mục ẩn, cây toàn ẩn là empty "đã cấp nhưng chưa hiển
+ *   thị" phân biệt chưa cấp/0-role; seed fake B đổi lá thật
+ *   /ItemsData/Index (docs/menu-matrix.md §13).
  * - dot-2815 review147: user thường 0-role được BFF trả menu rỗng
  *   trung thực 200 (trước là 502 upstream do GetMenuList FAIL khi
  *   RoleIdList rỗng) -> empty tối thiểu + thông báo chưa cấp, khác
@@ -67,7 +73,12 @@ export interface DynamicMenuState {
   items: DynamicMenuItem[];
   /** Node được cấp nhưng urlAddress không map được (đã loại). */
   unmappedCount: number;
-  /** Thông báo hiển thị cho empty/fallback; null khi authorized. */
+  /** Node được cấp nhưng thiếu nhóm cha (orphan, BFF đếm dot-2516). */
+  orphanCount: number;
+  /**
+   * Thông báo hiển thị cho empty/fallback; authorized chỉ có khi
+   * một phần mục cấp bị ẩn (unmapped/orphan, dot-2820), còn lại null.
+   */
   message: string | null;
 }
 
@@ -258,17 +269,46 @@ function fallbackState(): DynamicMenuState {
     kind: 'fallback',
     items: FALLBACK_MENU_ITEMS.map((i) => ({ ...i, children: [] })),
     unmappedCount: 0,
+    orphanCount: 0,
     message: MENU_FALLBACK_MESSAGE,
   };
 }
 
-function emptyState(unmappedCount = 0): DynamicMenuState {
+/**
+ * dot-2820 review148 (X-03/A020): mục ĐÃ cấp nhưng ẩn (unmapped
+ * không đích Next / orphan thiếu nhóm cha) phải nói rõ — trước đây
+ * authorized một phần trông trọn vẹn (message null, count không
+ * ai hiện) và cây toàn ẩn báo "chưa được cấp menu nào" sai sự
+ * thật. Ẩn vì thiếu cấu hình/đích khác ẩn vì thiếu quyền: người
+ * dùng/admin cần biết để sửa Sys_Module/grant cha, không xin cấp
+ * lại quyền đã có. Đếm gộp 2 nguồn (disjoint: unmapped nằm trong
+ * cây, orphan đã bị BFF tỉa khỏi cây).
+ */
+export function menuHiddenMessage(hiddenCount: number, empty: boolean): string {
+  return empty
+    ? `Tài khoản đã được cấp ${hiddenCount} mục menu nhưng chưa hiển thị được (thiếu nhóm cha hoặc chưa có trang Next tương ứng). Đang hiển thị menu tối thiểu — liên hệ quản trị để kiểm tra cấu hình menu.`
+    : `Có ${hiddenCount} mục menu được cấp chưa hiển thị được (thiếu nhóm cha hoặc chưa có trang Next tương ứng) — liên hệ quản trị để kiểm tra cấu hình menu. Các mục còn lại vẫn theo đúng quyền.`;
+}
+
+function emptyState(unmappedCount = 0, orphanCount = 0): DynamicMenuState {
+  const hidden = unmappedCount + orphanCount;
   return {
     kind: 'empty',
     items: FALLBACK_MENU_ITEMS.map((i) => ({ ...i, children: [] })),
     unmappedCount,
-    message: MENU_EMPTY_MESSAGE,
+    orphanCount,
+    message: hidden > 0 ? menuHiddenMessage(hidden, true) : MENU_EMPTY_MESSAGE,
   };
+}
+
+/** orphanCount BFF: số nguyên 0..MAX_NODES, lệch spec -> hỏng payload. */
+function isValidOrphanCount(v: unknown): v is number {
+  return (
+    typeof v === 'number' &&
+    Number.isInteger(v) &&
+    v >= 0 &&
+    v <= MAX_NODES
+  );
 }
 
 /**
@@ -363,9 +403,13 @@ function toItems(
  * cây có node nhưng không node nào map được -> empty (đã cấp nhưng
  * chưa có đích Next chứng minh, không bịa link).
  */
-export function buildDynamicMenu(authorizeMenu: unknown): DynamicMenuState {
+export function buildDynamicMenu(
+  authorizeMenu: unknown,
+  orphanCount = 0,
+): DynamicMenuState {
+  if (!isValidOrphanCount(orphanCount)) return fallbackState();
   if (!Array.isArray(authorizeMenu)) return fallbackState();
-  if (authorizeMenu.length === 0) return emptyState();
+  if (authorizeMenu.length === 0) return emptyState(0, orphanCount);
   const counter = { n: 0, ids: new Set<string>() };
   const roots: RawNode[] = [];
   for (const value of authorizeMenu) {
@@ -375,13 +419,28 @@ export function buildDynamicMenu(authorizeMenu: unknown): DynamicMenuState {
   }
   const state = { unmappedCount: 0 };
   const items = toItems(roots, state);
-  if (items.length === 0) return emptyState(state.unmappedCount);
-  return { kind: 'authorized', items, unmappedCount: state.unmappedCount, message: null };
+  if (items.length === 0) return emptyState(state.unmappedCount, orphanCount);
+  const hidden = state.unmappedCount + orphanCount;
+  return {
+    kind: 'authorized',
+    items,
+    unmappedCount: state.unmappedCount,
+    orphanCount,
+    message: hidden > 0 ? menuHiddenMessage(hidden, false) : null,
+  };
 }
 
-/** Cây từ data phẳng (root authorizeMenu=null): parentId -> ChildNodes. */
-function treeFromFlatRows(data: unknown): unknown[] | null {
+/**
+ * Cây từ data phẳng (root authorizeMenu=null): parentId -> ChildNodes.
+ * dot-2820: đếm orphan (cha thiếu/rỗng/hỏng kiểu, tự cha, vòng cha)
+ * như buildAuthorizeMenu BFF thay vì loại lặng — caller hiện cảnh
+ * báo/empty-ẩn tường minh. Dòng hỏng danh tính -> null (fallback).
+ */
+function treeFromFlatRows(
+  data: unknown,
+): { tree: unknown[]; orphanCount: number } | null {
   if (!Array.isArray(data) || data.length === 0) return null;
+  if (data.length > MAX_NODES) return null;
   const byId = new Map<string, Record<string, unknown>>();
   for (const row of data) {
     if (!row || typeof row !== 'object') return null;
@@ -399,9 +458,22 @@ function treeFromFlatRows(data: unknown): unknown[] | null {
     } else if (parentId == null) {
       roots.push(node);
     }
-    // Orphan: loại như buildAuthorizeMenu gốc (không chạm được gốc).
+    // Orphan: loại như buildAuthorizeMenu gốc (không chạm được gốc),
+    // đếm ở dưới thay vì nuốt lặng (dot-2820).
   }
-  return roots.length > 0 ? roots : null;
+  // Duyệt lặp, không đệ quy: chuỗi cha phẳng sâu bất thường phải
+  // về fallback ở trần MAX_DEPTH của parseNode, không tràn stack
+  // tại bước đếm orphan này.
+  const reached = new Set<string>();
+  const stack: Record<string, unknown>[] = [...roots];
+  while (stack.length > 0) {
+    const node = stack.pop() as Record<string, unknown>;
+    const id = node.id as string;
+    if (reached.has(id)) continue;
+    reached.add(id);
+    stack.push(...(node.ChildNodes as Record<string, unknown>[]));
+  }
+  return { tree: roots, orphanCount: byId.size - reached.size };
 }
 
 /**
@@ -428,16 +500,25 @@ export function parseMenuResponse(
   ) {
     return fallbackState();
   }
+  // dot-2820: orphanCount BFF (dot-2516) nay được tiêu thụ để cảnh
+  // báo mục cấp bị ẩn; vắng mặt = 0 (caller thuần dữ liệu cũ), có
+  // mặt mà hỏng kiểu/trần -> fallback fail-closed như identity echo.
+  const orphanCount = b.orphanCount === undefined ? 0 : b.orphanCount;
+  if (!isValidOrphanCount(orphanCount)) return fallbackState();
   if (b.authorizeMenu === null) {
     // Root như gốc .NET: chỉ dựng từ data đã cấp, thiếu -> fallback.
     // dot-2815: data=[] tường minh là rỗng thật (SUCCESS null->[]
     // dot-2188), không phải lỗi tải — empty tối thiểu; data
     // thiếu/hỏng vẫn fallback, không đoán rỗng.
-    if (Array.isArray(b.data) && b.data.length === 0) return emptyState();
-    const tree = treeFromFlatRows(b.data);
-    return tree ? buildDynamicMenu(tree) : fallbackState();
+    if (Array.isArray(b.data) && b.data.length === 0) {
+      return emptyState(0, orphanCount);
+    }
+    const flat = treeFromFlatRows(b.data);
+    // Orphan root tự đếm từ data phẳng (cùng dữ liệu BFF đếm) nên
+    // không cộng orphanCount payload, tránh đếm đôi.
+    return flat ? buildDynamicMenu(flat.tree, flat.orphanCount) : fallbackState();
   }
-  return buildDynamicMenu(b.authorizeMenu);
+  return buildDynamicMenu(b.authorizeMenu, orphanCount);
 }
 
 /**

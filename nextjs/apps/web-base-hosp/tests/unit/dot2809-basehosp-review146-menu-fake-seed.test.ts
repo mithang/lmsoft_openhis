@@ -26,7 +26,8 @@ import {
  *    persisted -> reset tối thiểu + fetch tươi.
  * Seed ZZFAKE_MENU_A/B (scripts/fake-seed/*zzfake146-menu*.sql, KHÔNG
  * chạy/login ở slice này): 2 tài khoản khóa + placeholder, 2 role org
- * demo cấp module đảo ngược (A Người dùng, B Loại từ điển) kèm chuỗi
+ * demo cấp module đảo ngược (A Người dùng, B Quản lý từ điển —
+ * lá B sửa dot-2820, ItemsType không tồn tại trong Sys_Module demo) kèm chuỗi
  * cha (BaseAPI không tự thêm cha, thiếu cha là orphan bị tỉa), cleanup
  * đảo ngược + verify SELECT-only để web-checker vòng sau chứng minh.
  * Senior tự approve (quy trình 6 bước; mẫu admin console healthcare:
@@ -55,14 +56,14 @@ const payloadA = {
     node('org', 'Tổ chức', null, [node('users', 'Người dùng', '/User/Index')]),
   ],
 };
-/** ZZFAKE_MENU_B: chỉ nhánh từ điển (đảo ngược A). */
+/** ZZFAKE_MENU_B: chỉ nhánh từ điển (đảo ngược A, lá thật dot-2820). */
 const payloadB = {
   ok: true,
   userCode: 'ZZFAKE_MENU_B',
   orphanCount: 0,
   authorizeMenu: [
-    node('dict', 'Từ điển', null, [
-      node('dict-type', 'Loại từ điển', '/ItemsType/Index'),
+    node('sys', 'Quản lý hệ thống', null, [
+      node('dict', 'Quản lý từ điển', '/ItemsData/Index'),
     ]),
   ],
 };
@@ -92,7 +93,7 @@ describe('dot-2809 danh tính rỗng không tắt kiểm identity', () => {
     });
     expect(a.kind).toBe('authorized');
     expect(hrefs(a.items)).toContain('/to-chuc/nguoi-dung');
-    expect(hrefs(a.items)).not.toContain('/tu-dien/loai-tu-dien');
+    expect(hrefs(a.items)).not.toContain('/tu-dien');
   });
 
   it('echo không phải chuỗi / lệch hoa thường -> fallback', () => {
@@ -118,14 +119,14 @@ describe('dot-2809 bfcache không phát lại menu phiên trước', () => {
 });
 
 describe('dot-2809 hai fake đảo ngược: menu/active không lẫn', () => {
-  it('A thấy Người dùng không Loại từ điển, B ngược lại; ghim đầu nav', () => {
+  it('A thấy Người dùng không Quản lý từ điển, B ngược lại; ghim đầu nav', () => {
     const a = pinnedNavItems(parseMenuResponse(payloadA, 'ZZFAKE_MENU_A'));
     const b = pinnedNavItems(parseMenuResponse(payloadB, 'ZZFAKE_MENU_B'));
     expect(hrefs(a).slice(0, 2)).toEqual(['/', '/thong-bao']);
     expect(hrefs(b).slice(0, 2)).toEqual(['/', '/thong-bao']);
     expect(hrefs(a)).toContain('/to-chuc/nguoi-dung');
-    expect(hrefs(a)).not.toContain('/tu-dien/loai-tu-dien');
-    expect(hrefs(b)).toContain('/tu-dien/loai-tu-dien');
+    expect(hrefs(a)).not.toContain('/tu-dien');
+    expect(hrefs(b)).toContain('/tu-dien');
     expect(hrefs(b)).not.toContain('/to-chuc/nguoi-dung');
     // Payload chéo danh tính vẫn fallback tối thiểu (dot-2803 giữ).
     expect(parseMenuResponse(payloadB, 'ZZFAKE_MENU_A').kind).toBe('fallback');
@@ -138,12 +139,8 @@ describe('dot-2809 hai fake đảo ngược: menu/active không lẫn', () => {
     expect(activeMenuItem(a, '/to-chuc/nguoi-dung/ZZFAKE_MENU_A')?.href).toBe(
       '/to-chuc/nguoi-dung',
     );
-    expect(activeMenuItem(b, '/tu-dien/loai-tu-dien')?.href).toBe(
-      '/tu-dien/loai-tu-dien',
-    );
-    expect(activeMenuItem(a, '/tu-dien/loai-tu-dien')?.href).not.toBe(
-      '/tu-dien/loai-tu-dien',
-    );
+    expect(activeMenuItem(b, '/tu-dien')?.href).toBe('/tu-dien');
+    expect(activeMenuItem(a, '/tu-dien')?.href).not.toBe('/tu-dien');
   });
 });
 
@@ -166,7 +163,8 @@ describe('dot-2809 seed ZZFAKE_MENU_A/B đảo ngược (script, không chạy)'
     expect(seed).toContain('Sys_UserRole');
     expect(seed).toContain('Sys_RoleAuthorize');
     expect(seed).toContain('/User/Index');
-    expect(seed).toContain('/ItemsType/Index');
+    expect(seed).toContain('/ItemsData/Index');
+    expect(seed).not.toContain('/ItemsType/Index');
     // Chuỗi cha đệ quy (BaseAPI không tự thêm cha -> orphan bị tỉa).
     expect(seed).toMatch(/WITH\s+chain|RECURSIVE|ParentId/i);
     expect(seed).toContain('THROW');
