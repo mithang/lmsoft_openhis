@@ -27,11 +27,16 @@
  * Ent/Newtonsoft, chuỗi trim tại chỗ. Hàm sửa payload đã
  * sanitize và trả lỗi tiếng Việt hoặc null khi hợp lệ.
  */
+// dot-2742 review135 X-22: ypflCode/py mã rác fail-closed
+// isBadKeyText (tier1 py khai 'text' nên lọt); ypflmc/bz tên/
+// ghi chú có khoảng trắng và px/zt rỗng giữ nguyên.
+import { isBadKeyText } from './alias-guard';
+
 const TEXT_FIELDS = [
-  { name: 'ypflmc', label: 'Tên' },
-  { name: 'ypflcode', label: 'Mã' },
-  { name: 'py', label: 'Mã đầu chữ' },
-  { name: 'bz', label: 'Ghi chú' },
+  { name: 'ypflmc', label: 'Tên', key: false },
+  { name: 'ypflcode', label: 'Mã', key: true },
+  { name: 'py', label: 'Mã đầu chữ', key: true },
+  { name: 'bz', label: 'Ghi chú', key: false },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -82,6 +87,9 @@ export function validateSysMedicineClassificationSubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
     }

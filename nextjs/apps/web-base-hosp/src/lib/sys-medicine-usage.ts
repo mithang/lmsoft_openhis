@@ -34,10 +34,15 @@
  * DeleteForm thiếu/lệch khóa chặn 400 thay vì null giả/xóa 0
  * dòng, GetGridJson keyword lệch dạng chặn thay vì chuỗi tìm rác.
  */
+// dot-2742 review135 X-22: yfCode/py mã rác fail-closed
+// isBadKeyText (tier1 py khai 'text' nên lọt); yfmc tên có
+// khoảng trắng và px/zt rỗng giữ nguyên.
+import { isBadKeyText } from './alias-guard';
+
 const TEXT_FIELDS = [
-  { name: 'yfmc', label: 'Tên' },
-  { name: 'yfcode', label: 'Mã' },
-  { name: 'py', label: 'Mã đầu chữ' },
+  { name: 'yfmc', label: 'Tên', key: false },
+  { name: 'yfcode', label: 'Mã', key: true },
+  { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -141,6 +146,9 @@ export function validateSysMedicineUsageSubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
     }
