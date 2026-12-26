@@ -22,6 +22,11 @@
  * hoa/thường như Ent, trim tại chỗ. Không tự tạo tổ chức cấp cao
  * nhất/admin (bản Areas) hay đụng IsRoot — chờ user.
  */
+import { isBadKeyText } from './alias-guard';
+
+// dot-2806 review145 X-22/X-23: ParentId FK cây key-check
+// isBadKeyText như strict 'fk' (trước tier1 chỉ chặn tự-làm-cha);
+// rỗng giữ ngữ nghĩa cũ, tên khoảng trắng giữ nguyên.
 const TEXT_REQUIRED = [
   { name: 'parentid', label: 'Cơ sở cấp trên' },
   { name: 'name', label: 'Tên cơ sở' },
@@ -99,6 +104,12 @@ export function validateOrganizeSubmit(
         (entity[key] as string).toLowerCase() === '&nbsp;'
       ) {
         return 'Vui lòng chọn cơ sở cấp trên';
+      }
+      if (
+        field.name === 'parentid' &&
+        isBadKeyText(entity[key] as string)
+      ) {
+        return 'Trường Cơ sở cấp trên không hợp lệ';
       }
       if (field.name === 'parentid' && editKey !== null && entity[key] === editKey) {
         return 'Chọn cơ sở cấp trên sai';

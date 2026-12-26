@@ -1,3 +1,4 @@
+import { isBadKeyText } from './alias-guard';
 import { QXJB_OPTIONS } from './antibiotic-type';
 
 /**
@@ -221,6 +222,9 @@ export function validateAntibioticTypeSubmit(
     }
     if (typeof value !== 'string') return 'Vui lòng chọn nhóm lớn trước';
     const trimmed = value.trim();
+    // dot-2806 review145 X-22/X-23: parentId FK cây key-check
+    // như strict 'fk' (trước chỉ chặn tự-làm-cha/cấp).
+    if (isBadKeyText(trimmed)) return 'Trường Nhóm lớn không hợp lệ';
     if (trimmed.length > MAX_TEXT) return INVALID_RECORD;
     entity[k] = trimmed;
     if (parentId !== null && parentId !== trimmed)

@@ -30,6 +30,8 @@
  * thường vẫn nhận như Ent/Newtonsoft, chuỗi trim tại chỗ. Hàm sửa
  * payload đã sanitize và trả lỗi tiếng Việt hoặc null khi hợp lệ.
  */
+import { isBadKeyText } from './alias-guard';
+
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
@@ -105,6 +107,15 @@ export function validateItemsTypeSubmit(
       return 'Trường Cấp trên không hợp lệ';
     }
     entity[key] = value.trim();
+    // dot-2806 review145 X-22/X-23: ParentId FK cây key-check
+    // như strict 'fk' (rỗng/'0' về gốc giữ nguyên).
+    if (
+      entity[key] !== '' &&
+      entity[key] !== '0' &&
+      isBadKeyText(entity[key])
+    ) {
+      return 'Trường Cấp trên không hợp lệ';
+    }
     if (
       entity[key] !== '' &&
       entity[key] !== '0' &&

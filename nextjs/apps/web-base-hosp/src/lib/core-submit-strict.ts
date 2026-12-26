@@ -117,7 +117,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'Id',
     selfParentField: 'ParentId',
     fields: [
-      ['ParentId', 'text', 'Cơ sở cấp trên'],
+      ['ParentId', 'fk', 'Cơ sở cấp trên'],
       ['Name', 'text', 'Tên cơ sở'],
       ['ShortName', 'text', 'Tên viết tắt'],
       ['Code', 'fk', 'Mã cơ sở'],
@@ -145,7 +145,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['Name', 'text', 'Tên khoa/phòng'],
       ['Code', 'fk', 'Mã khoa'],
       ['py', 'fk', 'Mã đầu chữ'],
-      ['ParentId', 'text', 'Khoa cha'],
+      ['ParentId', 'fk', 'Khoa cha'],
       ['ybksbm', 'fk', 'Mã khoa quốc gia'],
       ['mzzybz', 'code', 'Cờ ngoại trú/nội trú'],
       px,
@@ -168,7 +168,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['zc', 'text', 'Chức danh'],
       ['kflb', 'text', 'Loại phục hồi chức năng'],
       ['zjlx', 'code', 'Loại giấy tờ'],
-      ['zjh', 'text', 'Số giấy tờ'],
+      ['zjh', 'fk', 'Số giấy tờ'],
       ['HeadIcon', 'text', 'Ảnh đại diện'],
       ['MobilePhone', 'text', 'Điện thoại'],
       ['Birthday', 'text', 'Ngày sinh'],
@@ -176,7 +176,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['Email', 'text', 'Email'],
       ['gjybdm', 'fk', 'Mã bác sĩ quốc gia'],
       ['MsEmail', 'text', 'BIEmail'],
-      ['yszydm', 'text', 'Mã chứng chỉ hành nghề bác sĩ'],
+      ['yszydm', 'fk', 'Mã chứng chỉ hành nghề bác sĩ'],
       ['Description', 'text', 'Ghi chú'],
       ['mbqx', 'code', 'Quyền mẫu'],
       px,
@@ -235,7 +235,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['Name', 'text', 'Tên'],
       ['Target', 'text', 'Mục tiêu'],
-      ['ParentId', 'text', 'Menu cha'],
+      ['ParentId', 'fk', 'Menu cha'],
       ['EnName', 'text', 'Menu tiếng Anh'],
       ['UrlAddress', 'text', 'Kết nối'],
       ['Icon', 'text', 'Biểu tượng'],
@@ -280,7 +280,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['Name', 'text', 'Tên'],
       ['Code', 'fk', 'Mã'],
       ['ItemId', 'fk', 'Loại từ điển (ItemId)'],
-      ['ParentId', 'text', 'Mục cha'],
+      ['ParentId', 'fk', 'Mục cha'],
       ['Description', 'text', 'Ghi chú'],
       px,
       zt,
@@ -437,7 +437,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['typelevel', 'code', 'Cấp phân loại'],
       ['qxjb', 'code', 'Cấp quyền'],
       ['qxjbmc', 'text', 'Tên cấp quyền'],
-      ['parentId', 'text', 'Nhóm lớn'],
+      ['parentId', 'fk', 'Nhóm lớn'],
       zt,
     ],
   },
@@ -728,6 +728,11 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
       // (own-code Code/gh/Account/ypCode/dlCode/...) cũng
       // kind fk — mã rác tạo bản ghi không selector nào
       // tham chiếu nổi vì phía FK đã chặn mã dạng đó.
+      // dot-2806 review145: ParentId/parentId FK cây (5 spec
+      // core) + zjh/yszydm mã định danh/chứng chỉ nhân viên
+      // cũng fk (trước 'text' 7/7 spec core họ này; ParentId
+      // rác vốn đã bị guard selfParent chặn, zjh/yszydm rác
+      // qua cả hai lớp).
       // dot-2800 review144: py mã đầu chữ tra cứu cũng fk
       // (trước 'text' cả 10 spec core, tier1 6 họ còn sót
       // Department/Staff/Registor/ChargeItem/ChargeCategory/

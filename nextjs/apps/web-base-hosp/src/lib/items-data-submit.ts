@@ -47,6 +47,8 @@
  * trim param tại chỗ, khóa lệch nhau chặn.
  * Hàm sửa payload đã sanitize và trả lỗi tiếng Việt hoặc null.
  */
+import { isBadKeyText } from './alias-guard';
+
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
@@ -166,6 +168,11 @@ export function validateItemsDataSubmit(
       continue;
     }
     entity[key] = value.trim();
+    // dot-2806 review145 X-22/X-23: ParentId FK cây key-check
+    // như strict 'fk' (trước chỉ chặn tự-làm-cha).
+    if (isBadKeyText(entity[key])) {
+      return 'Trường Mục cha không hợp lệ';
+    }
     if (entity[key] === editKey || entity[key] === entityId) {
       return 'Mục cha không được là chính mục từ điển này';
     }
