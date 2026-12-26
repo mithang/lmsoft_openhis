@@ -76,6 +76,32 @@ function RelationSection({
   // dot-2623/2799), POST vẫn fail-closed.
   const [blockedError, setBlockedError] = useState(false);
   const requestRef = useRef(0);
+  // dot-2823 (review148 X-21): nút Lưu disabled={saving} (kèm
+  // nạp lại sau lưu) và nút Tải lại unmount cùng nhánh lỗi làm
+  // focus rơi BODY suốt chu kỳ, xong không ai trả — pending
+  // {gốc, kề, panel} + armed gate theo chu kỳ busy thật, chỉ
+  // trả khi focus đã rơi BODY (mẫu dot-2752/2811).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    const busy = saving || state.kind === 'loading';
+    if (busy) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [saving, state.kind]);
 
   const load = useCallback(async () => {
     const token = ++requestRef.current;
@@ -144,6 +170,7 @@ function RelationSection({
     if (needsClearConfirm(state.initial, selected) && !window.confirm(spec.clearText)) {
       return;
     }
+    pendingFocusRef.current = { id: `user-relation-${kind}-save-btn`, fallbackId: `user-relation-${kind}-reload-btn`, panelId: `user-relation-${kind}-panel` };
     const token = ++requestRef.current;
     setSaving(true);
     setMessage('');
@@ -186,6 +213,7 @@ function RelationSection({
     <section
       id={`user-relation-${kind}-panel`}
       tabIndex={-1}
+      aria-busy={saving || state.kind === 'loading'}
       aria-labelledby={headingId}
       aria-describedby={
         blockedError ? `user-relation-${kind}-save-error` : undefined
@@ -233,8 +261,13 @@ function RelationSection({
           </p>
           <button
             type="button"
+            id={`user-relation-${kind}-reload-btn`}
+            aria-controls={`user-relation-${kind}-panel`}
             disabled={saving}
-            onClick={() => void load()}
+            onClick={() => {
+              pendingFocusRef.current = { id: `user-relation-${kind}-reload-btn`, fallbackId: `user-relation-${kind}-save-btn`, panelId: `user-relation-${kind}-panel` };
+              void load();
+            }}
             className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 disabled:bg-slate-400"
           >
             Tải lại
@@ -292,6 +325,8 @@ function RelationSection({
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="button"
+          id={`user-relation-${kind}-save-btn`}
+          aria-controls={`user-relation-${kind}-panel`}
           data-testid={`user-relation-${kind}-save`}
           disabled={saving}
           aria-describedby={saveError ? `user-relation-${kind}-save-error` : undefined}

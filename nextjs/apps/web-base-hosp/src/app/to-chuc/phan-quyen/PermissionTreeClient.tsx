@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import {
   buildRoleSubmitPayload,
@@ -69,6 +69,32 @@ export function PermissionTreeClient() {
   // focus region + nút describedby (banner cũ giữ, inline không
   // role=alert để không announce trùng; GOV.UK/APG, dot-2799).
   const [treeSaveError, setTreeSaveError] = useState(false);
+  // dot-2823 (review148 X-21): nút Lưu disabled={saving} (thành
+  // công còn chu kỳ nạp lại cây) và nút Tải lại cây unmount cùng
+  // nhánh lỗi làm focus rơi BODY suốt chu kỳ, xong không ai trả
+  // — pending {gốc, kề, region} + armed gate theo chu kỳ busy
+  // thật, chỉ trả khi focus đã rơi BODY (mẫu dot-2752/2811).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    const busy = saving || loadState.status === 'loading';
+    if (busy) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [saving, loadState.status]);
 
   function failRole(message: string) {
     setError(message);
@@ -200,6 +226,7 @@ export function PermissionTreeClient() {
     ) {
       return;
     }
+    pendingFocusRef.current = { id: 'permission-save-btn', fallbackId: 'permission-reload-btn', panelId: 'permission-tree-region' };
     setSaving(true);
     setError('');
     setNotice('');
@@ -342,6 +369,7 @@ export function PermissionTreeClient() {
       <div
         id="permission-tree-region"
         tabIndex={-1}
+        aria-busy={saving || loadState.status === 'loading'}
         aria-describedby={treeSaveError ? 'permission-tree-save-error' : undefined}
         className="mt-4"
       >
@@ -369,7 +397,10 @@ export function PermissionTreeClient() {
             <p>{loadState.message}</p>
             <button
               type="button"
+              id="permission-reload-btn"
+              aria-controls="permission-tree-region"
               onClick={() => {
+                pendingFocusRef.current = { id: 'permission-reload-btn', fallbackId: 'permission-save-btn', panelId: 'permission-tree-region' };
                 setTreeSaveError(false);
                 setReloadTick((t) => t + 1);
               }}
@@ -395,6 +426,8 @@ export function PermissionTreeClient() {
 
       <button
         type="button"
+        id="permission-save-btn"
+        aria-controls="permission-tree-region"
         onClick={() => void submit()}
         disabled={saving || loadingRoles}
         aria-describedby={treeSaveError ? 'permission-tree-save-error' : undefined}

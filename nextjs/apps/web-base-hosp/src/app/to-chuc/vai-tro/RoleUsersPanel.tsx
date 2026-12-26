@@ -72,6 +72,35 @@ export function RoleUsersPanel({
   // nạp thành công (fail-closed giữ nguyên).
   const [blockedError, setBlockedError] = useState(false);
   const requestRef = useRef(0);
+  // dot-2823 (review148 X-21): xác nhận dialog saving -> thành
+  // công dialog đóng trả focus về nút Chọn người dùng đang
+  // disabled={saving} suốt nạp lại nên focus trượt về BODY; nút
+  // Tải lại unmount cùng nhánh lỗi cũng rơi BODY — pending
+  // {gốc, kề, panel} + armed gate theo chu kỳ busy thật, không
+  // tiêu khi dialog còn mở (lỗi lưu dialog ở lại), chỉ trả khi
+  // focus đã rơi BODY (mẫu dot-2752/2811).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    const busy = saving || state.kind === 'loading';
+    if (busy) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    if (dialogOpen) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [saving, state.kind, dialogOpen]);
 
   const load = useCallback(async () => {
     const token = ++requestRef.current;
@@ -132,6 +161,7 @@ export function RoleUsersPanel({
       // Hủy xóa hết: dialog ở lại để tích lại, chưa ghi gì.
       return;
     }
+    pendingFocusRef.current = { id: 'role-users-open-selector-btn', fallbackId: 'role-users-reload-btn', panelId: 'role-users-panel' };
     const token = ++requestRef.current;
     setSaving(true);
     setSaveError('');
@@ -179,6 +209,7 @@ export function RoleUsersPanel({
     <section
       id="role-users-panel"
       tabIndex={-1}
+      aria-busy={saving || state.kind === 'loading'}
       aria-label="Gán người dùng cho vai trò"
       aria-describedby={blockedError ? 'role-users-blocked-error' : undefined}
       className="mt-4 rounded-md border border-slate-200 p-4"
@@ -226,8 +257,13 @@ export function RoleUsersPanel({
           <p className="text-sm text-red-700">Không tải được cây người dùng: {state.message}</p>
           <button
             type="button"
+            id="role-users-reload-btn"
+            aria-controls="role-users-panel"
             disabled={saving}
-            onClick={() => void load()}
+            onClick={() => {
+              pendingFocusRef.current = { id: 'role-users-reload-btn', fallbackId: 'role-users-open-selector-btn', panelId: 'role-users-panel' };
+              void load();
+            }}
             className="mt-2 inline-flex min-h-[40px] items-center rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-60"
           >
             Tải lại
@@ -270,6 +306,8 @@ export function RoleUsersPanel({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
+          id="role-users-open-selector-btn"
+          aria-controls="role-users-panel"
           data-testid="role-users-open-selector"
           disabled={saving}
           aria-describedby={blockedError ? 'role-users-blocked-error' : undefined}
