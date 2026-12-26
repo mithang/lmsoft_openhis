@@ -68,8 +68,8 @@ function parseLegacy(legacy: string) {
 }
 
 describe('dot-2537 bảng redirect MVC gốc → Next (X-01)', () => {
-  it('126 mapping tường minh, legacy không trùng (kể cả khác hoa/thường)', () => {
-    expect(LEGACY_ROUTE_REDIRECTS).toHaveLength(126);
+  it('127 mapping tường minh (dot-2845 +/Home/Notice A081), legacy không trùng (kể cả khác hoa/thường)', () => {
+    expect(LEGACY_ROUTE_REDIRECTS).toHaveLength(127);
     const keys = LEGACY_ROUTE_REDIRECTS.map((e) => e.legacy.toLowerCase());
     expect(new Set(keys).size).toBe(keys.length);
     for (const entry of LEGACY_ROUTE_REDIRECTS) {

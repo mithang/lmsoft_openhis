@@ -132,6 +132,8 @@ describe('dot-2755 identity khoa hub chuan hoa NFC hai duong noi/gui', () => {
       user: '000000',
       orgId: 'org-top',
       appId: 'newtouch.base.web',
+      // dot-2845: state them hubTicket (dot-2833), staged null.
+      hubTicket: null,
     });
     const parsed = parseNoticeSendBody({
       user: USER_NFC,

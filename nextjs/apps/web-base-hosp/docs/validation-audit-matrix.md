@@ -1111,3 +1111,26 @@ probe truly-invalid ZZFAKE-NOT-EXIST o validator thuan, 0
 login/gui notice that). Residual: live-check 2 phien that sau
 deploy (slice1/parent), ticket replay trong TTL chi dung
 identity nguoi giu; A081/A114/A115/X-16 giu PARTIAL.
+
+## dot-2845 review152 — Notice actions checklist A081/A114/A115
+
+Planning/Review (senior tu approve, quy trinh 6 buoc): X-16
+da promote r151 (ticket 2 phien live), ra soat checklist goc
+Notice/Home Notice vs Next (docs/notice-actions-matrix.md).
+Hai thieu sot that con lai: (1) A081 deep-link/menu
+Sys_Module /Home/Notice chua co legacy redirect (4 action
+Home khac da co) -> 404 du /thong-bao tuong duong; nay them
+mapping A081 (127 mapping, GET/HEAD, POST/segment thua
+fail-closed). (2) A114 broadcast showMessage khong auth da
+tat o backend (getmsg 410 dot-2833, hub method deny) nhung
+client van render showMessage/add* kem nhan chua xac thuc;
+nay chi render sendToUser qua toVerifiedNoticeRealtimeMessage,
+target khac bo han. A115 giu duong co auth BFF -> HOSP.API
+[DefaultAuthorize], org tu session, ack trung thuc. Khoa
+dot2845-basehosp-review152-notice-actions (FAIL-on-base 4/6
+-> PASS targeted + eslint; probe truly-invalid
+ZZFAKE-NOT-EXIST o validator thuan, khong whitespace ma
+that, 0 login/gui notice that). Ung vien promote
+A081/A114/A115 sau parent merge/rebuild/live-check
+/Home/Notice desktop/mobile; worker khong tu promote, chua
+doi bucket views-matrix/denominators.
