@@ -73,6 +73,42 @@ export function ProjectMxClient() {
   const [busy, setBusy] = useState(false);
   const [keyword, setKeyword] = useState('');
   const requestRef = useRef(0);
+  // dot-2811 (review146 X-21): Thêm/Xóa chi tiết/Xóa dự án
+  // disabled={busy} + 2 nút Tải lại unmount cùng nhánh lỗi khi
+  // bấm nên focus rơi BODY suốt chu kỳ ghi/tải, xong không ai
+  // trả (thành công nút gốc biến mất thật). Pending {gốc, kề}
+  // ghi sau confirm/trước chu kỳ, armed gate theo
+  // busy||loading||đang tải catalog, chỉ trả khi focus đã rơi
+  // BODY, gốc enabled -> kề enabled -> section luôn mounted
+  // (mẫu dot-2752/2758). Chọn dự án/từ khóa không ghi pending.
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (busy || loading || (!catalog && !catalogError)) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | HTMLSelectElement
+        | null;
+      const fallback = document.getElementById(target.fallbackId) as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | HTMLSelectElement
+        | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById('project-mx-section')?.focus();
+    }
+  }, [busy, loading, catalog, catalogError]);
 
   const loadCatalog = useCallback(async () => {
     const token = ++requestRef.current;
@@ -163,6 +199,7 @@ export function ProjectMxClient() {
     if (!window.confirm(`Thêm "${label}" vào gói mẫu ${data.detail.kmmc} (${data.detail.kmdm})?`)) {
       return;
     }
+    pendingFocusRef.current = { id: `project-mx-add-btn-${xmdm}`, fallbackId: 'project-mx-candidate-keyword' };
     setBusy(true);
     setError('');
     setMessage('');
@@ -190,6 +227,7 @@ export function ProjectMxClient() {
     ) {
       return;
     }
+    pendingFocusRef.current = { id: `project-mx-remove-btn-${xmdm}`, fallbackId: 'project-mx-select' };
     setBusy(true);
     setError('');
     setMessage('');
@@ -217,6 +255,7 @@ export function ProjectMxClient() {
     ) {
       return;
     }
+    pendingFocusRef.current = { id: 'project-mx-delete-btn', fallbackId: 'project-mx-select' };
     setBusy(true);
     setError('');
     setMessage('');
@@ -260,7 +299,7 @@ export function ProjectMxClient() {
   }, [data, keyword]);
 
   return (
-    <section aria-labelledby="project-mx-heading" className="mt-8 rounded-lg border border-slate-200 bg-white p-4">
+    <section id="project-mx-section" tabIndex={-1} aria-labelledby="project-mx-heading" className="mt-8 rounded-lg border border-slate-200 bg-white p-4">
       <h2 id="project-mx-heading" className="text-lg font-semibold text-slate-900">Chi tiết gói mẫu (Mx)</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn dự án để xem các hạng mục phí/thuốc đã gộp trong gói, thêm ứng viên chưa nằm trong
@@ -271,7 +310,16 @@ export function ProjectMxClient() {
       {catalogError ? (
         <div className="mt-4">
           <p role="alert" className="text-sm text-red-700">{catalogError}</p>
-          <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void loadCatalog()}>
+          <button
+            type="button"
+            id="project-mx-catalog-retry-btn"
+            aria-controls="project-mx-section"
+            className={`${btnGhostCls} mt-2`}
+            onClick={() => {
+              pendingFocusRef.current = { id: 'project-mx-catalog-retry-btn', fallbackId: 'project-mx-root-select' };
+              void loadCatalog();
+            }}
+          >
             Tải lại danh sách dự án
           </button>
         </div>
@@ -333,9 +381,14 @@ export function ProjectMxClient() {
               {kmdm && !loading && !busy ? (
                 <button
                   type="button"
+                  id="project-mx-retry-btn"
+                  aria-controls="project-mx-section"
                   data-testid="project-mx-retry"
                   className={`${btnGhostCls} mt-2`}
-                  onClick={() => void loadMx(kmdm)}
+                  onClick={() => {
+                    pendingFocusRef.current = { id: 'project-mx-retry-btn', fallbackId: 'project-mx-panel' };
+                    void loadMx(kmdm);
+                  }}
                 >
                   Tải lại chi tiết gói
                 </button>
@@ -356,6 +409,8 @@ export function ProjectMxClient() {
           {data && !loading ? (
             <section
               id="project-mx-panel"
+              tabIndex={-1}
+              aria-busy={busy}
               aria-label={`Chi tiết gói mẫu ${data.detail.kmdm} — ${data.detail.kmmc}`}
               className="mt-4"
             >
@@ -399,6 +454,8 @@ export function ProjectMxClient() {
                           <td className="py-2">
                             <button
                               type="button"
+                              id={`project-mx-remove-btn-${m.xmdm}`}
+                              aria-controls="project-mx-panel"
                               className={btnGhostCls}
                               disabled={busy}
                               aria-label={`Xóa chi tiết ${m.xmdm} khỏi gói`}
@@ -423,6 +480,7 @@ export function ProjectMxClient() {
                 {filteredCandidates.length} ứng viên chưa nằm trong gói nào
               </p>
               <input
+                id="project-mx-candidate-keyword"
                 className={`${inputCls} mt-2`}
                 value={keyword}
                 disabled={busy}
@@ -465,6 +523,8 @@ export function ProjectMxClient() {
                       </span>
                       <button
                         type="button"
+                        id={`project-mx-add-btn-${c.xmdm}`}
+                        aria-controls="project-mx-panel"
                         className={btnCls}
                         disabled={busy}
                         aria-label={`Thêm ${c.code} — ${c.name} vào gói`}
@@ -485,6 +545,8 @@ export function ProjectMxClient() {
               <div className="mt-6 border-t border-slate-200 pt-4">
                 <button
                   type="button"
+                  id="project-mx-delete-btn"
+                  aria-controls="project-mx-panel"
                   className={btnGhostCls}
                   disabled={busy || childCount > 0}
                   onClick={() => void onDeleteProject()}

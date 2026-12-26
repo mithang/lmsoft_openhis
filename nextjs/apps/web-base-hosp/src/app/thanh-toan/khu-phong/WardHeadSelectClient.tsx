@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2735 X-36
 import {
   fetchWardHeads,
@@ -39,11 +39,35 @@ export function WardHeadSelectClient() {
   const [error, setError] = useState('');
   const requestRef = useRef(0);
 
+  // dot-2811 (review146 X-21): nút Tải disabled={busy} làm
+  // focus rơi BODY suốt chu kỳ tải, tải xong không ai trả —
+  // pending {gốc, panel} + armed gate theo chu kỳ busy thật,
+  // chỉ trả khi focus đã rơi BODY (mẫu dot-2752/2758).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (busy) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else document.getElementById(target.fallbackId)?.focus();
+    }
+  }, [busy]);
+
   const filtered = rows ? filterWardHeads(rows, keyword) : [];
   const selected = rows?.find((r) => r.gh === selectedGh) ?? null;
   const role = wardHeadRole(xz);
 
   async function load() {
+    pendingFocusRef.current = { id: 'ward-head-load-btn', fallbackId: 'ward-head-results' };
     const token = ++requestRef.current;
     const askedXz = xz;
     setBusy(true);
@@ -103,6 +127,8 @@ export function WardHeadSelectClient() {
         </label>
         <button
           type="button"
+          id="ward-head-load-btn"
+          aria-controls="ward-head-results"
           className={`${btnCls} self-end`}
           disabled={busy}
           onClick={load}
@@ -117,6 +143,10 @@ export function WardHeadSelectClient() {
           aria-label="Tìm nhân viên phụ trách khu bệnh"
         />
       </div>
+      {/* dot-2811 (review146 X-21): vùng kết quả luôn mounted
+          để aria-controls của nút Tải luôn có đích + fallback
+          focus khi nút gốc không dùng được. */}
+      <div id="ward-head-results" tabIndex={-1} role="region" aria-label="Kết quả nhân viên phụ trách khu bệnh" className="space-y-3">
       {/* dot-2735 (review134 X-36): nhãn đếm 3 trạng thái bền vững
           phía trên branch loading/rỗng/bảng — idle chưa tải ghi rõ
           chưa xác định, loading/lỗi chưa xác định
@@ -225,6 +255,7 @@ export function WardHeadSelectClient() {
           </ul>
         </section>
       ) : null}
+      </div>
     </section>
   );
 }

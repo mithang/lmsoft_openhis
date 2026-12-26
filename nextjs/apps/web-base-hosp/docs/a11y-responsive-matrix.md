@@ -551,6 +551,21 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 8/8). Residual: Shell aside region (parent),
   registry live vẫn 0/136 + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2811 (review146 slice4, X-21 focus chu kỳ bất
+  đồng bộ, residual sau Report/Consult dot-2752/2758): 5 bề
+  mặt/12 instance nút kích hoạt disabled={busy}/unmount cùng
+  nhánh lỗi/loading không trả focus (3 màn chọn
+  ProductUnit/WardHead/Agri nút Tải, MedicineBhyt 4 nút Tra
+  cứu/Tra hệ số, ProjectMx Thêm/Xóa chi tiết/Xóa dự án + 2
+  nút Tải lại) nay pending {gốc, kề} + armed gate theo chu kỳ
+  thật, chỉ trả khi focus rơi BODY, gốc -> kề -> panel/section
+  tabIndex={-1}, nút id/aria-controls, panel aria-busy theo
+  chu kỳ (APG/GOV.UK). Mẫu số con 0/5 -> 5/5 bề mặt (12/12
+  instance). Khóa
+  `tests/unit/dot2811-basehosp-review146-x21-async-focus.test.ts`
+  (FAIL-on-base 8/8). Residual: Shell aside region (parent),
+  registry live vẫn 0/136 + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

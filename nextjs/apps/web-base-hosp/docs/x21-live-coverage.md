@@ -241,6 +241,27 @@ registry dưới vẫn 0/136 đã ghi nhận theo route, X-21 giữ
 PARTIAL tới khi web-checker phủ 136/136 + Shell aside
 (parent) + screen-reader.
 
+## Cập nhật dot-2811 (review146 slice4, tĩnh — không tính lượt live)
+
+Họ còn lại sau dot-2752/2758 (Report/Consult): nút kích hoạt
+chu kỳ bất đồng bộ bị disabled={busy} hoặc unmount cùng nhánh
+lỗi/loading, focus rơi BODY không được trả, ở 5 bề mặt (12
+instance): 3 màn chọn chỉ đọc ProductUnit/WardHead/Agri (nút
+Tải), MedicineBhyt (4 nút Tra cứu/Tra hệ số), ProjectMx
+(Thêm/Xóa chi tiết/Xóa dự án + 2 nút Tải lại; thành công nút
+gốc biến mất thật). Nay cả 5 bề mặt: pending {gốc, kề} +
+armed gate theo chu kỳ busy/loading thật, chỉ trả focus khi
+đã rơi BODY, gốc enabled -> kề enabled -> panel/section luôn
+mounted tabIndex={-1}, nút có id + aria-controls tới panel
+đích, panel MedicineBhyt/ProjectMx aria-busy theo chu kỳ,
+pending ProjectMx chỉ ghi sau confirm (mẫu APG/GOV.UK, tiền
+lệ dot-2731/2740/2746/2752/2758; khóa test dot-2811,
+FAIL-on-base 8/8). Mẫu số con: bề mặt trọn focus-return chu
+kỳ bất đồng bộ 0/5 -> 5/5 (12/12 instance). Đây là sửa tĩnh,
+**không** phải lượt kiểm live: registry dưới vẫn 0/136 đã ghi
+nhận theo route, X-21 giữ PARTIAL tới khi web-checker phủ
+136/136 + Shell aside (parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |

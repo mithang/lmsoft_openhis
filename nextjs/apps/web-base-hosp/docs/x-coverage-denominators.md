@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145
+# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -51,7 +51,7 @@ dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 | Mục | Mẫu số con | Đã phủ (khóa tĩnh) | Còn lại đo được |
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 184/184 (22/22 SHARED/DEAD/BLOCKED dot-2631) | 0 view chưa nêu; promote chờ parent xác nhận phạm vi + live-check |
-| X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn); registry live `docs/x21-live-coverage.md` 68 route × 2 = 136 lượt khóa dot-2643; hành động dòng lặp lại có aria-label ngữ cảnh dot-2643; họ lưu/mở chọn bị chặn chưa nạp/rỗng/blocked trọn inline+focus+describedby 7/7 bề mặt (11/11 instance, dot-2805; trước 0/7, khóa nút vì prerequisite 5/7 -> 0/7) | live 136 lượt đã có registry đo được, ghi nhận theo route 0/136 trong repo (web-checker điền dần); Shell aside (parent) |
+| X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn); registry live `docs/x21-live-coverage.md` 68 route × 2 = 136 lượt khóa dot-2643; hành động dòng lặp lại có aria-label ngữ cảnh dot-2643; họ lưu/mở chọn bị chặn chưa nạp/rỗng/blocked trọn inline+focus+describedby 7/7 bề mặt (11/11 instance, dot-2805; trước 0/7, khóa nút vì prerequisite 5/7 -> 0/7); họ nút chu kỳ bất đồng bộ disabled/unmount không trả focus 5/5 bề mặt (12 instance, dot-2811; trước 0/5) | live 136 lượt đã có registry đo được, ghi nhận theo route 0/136 trong repo (web-checker điền dần); Shell aside (parent) |
 | X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23); mã khóa/FK/định danh 9/9 spec dot-2806 | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
 | X-23 audit | 101 action ghi; 68 page cột audit | strict cắt audit client 101/101; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
 | X-36 dữ liệu/nhãn đếm | 5 bề mặt phụ BaseCrudClient (emp/qx/dosage/auth/duty) | nhãn đếm bền vững 5/5 (qx nhãn trang dot-2666; emp/dosage/auth/duty `pagedCountStateLabel` dot-2793) | đối chiếu live số dòng từng danh mục với count DB cùng phạm vi chưa đo; live-check nhãn mới thuộc web-checker |
@@ -259,6 +259,24 @@ nạp xong xóa lỗi, POST/dialog fail-closed giữ nguyên; khóa
 FAIL-on-base 8/8. Mẫu số con 0/7 -> 7/7 bề mặt (11/11
 instance), khóa nút 5/7 -> 0/7; X-21 vẫn PARTIAL (live
 136 lượt/Shell aside/screen-reader chưa đo).
+
+Họ focus chu kỳ bất đồng bộ dot-2811 (review146, base V2.2
+`8ca0cc5fe`, ma trận 437/461 còn 24 PARTIAL): residual sau
+Report/Consult dot-2752/2758 còn 5 bề mặt/12 instance nút
+kích hoạt bị disabled={busy} hoặc unmount cùng nhánh
+lỗi/loading, focus rơi BODY không được trả — 3 màn chọn chỉ
+đọc ProductUnit/WardHead/Agri (nút Tải), MedicineBhyt (4 nút
+Tra cứu/Tra hệ số), ProjectMx (Thêm/Xóa chi tiết/Xóa dự án +
+2 nút Tải lại). Đã đóng trọn: pending {gốc, kề} + armed gate
+theo chu kỳ busy/loading thật, chỉ trả khi focus rơi BODY,
+gốc enabled -> kề enabled -> panel/section luôn mounted
+tabIndex={-1}, nút id + aria-controls tới panel đích (panel
+MedicineBhyt/ProjectMx aria-busy theo chu kỳ), pending
+ProjectMx chỉ ghi sau confirm, id nút dòng theo xmdm; khóa
+`tests/unit/dot2811-basehosp-review146-x21-async-focus.test.ts`
+FAIL-on-base 8/8. Mẫu số con 0/5 -> 5/5 bề mặt (12/12
+instance); X-21 vẫn PARTIAL (live 136 lượt/Shell
+aside/screen-reader chưa đo).
 
 Tiêu chí promote X-21: triage 28/28 đã đóng dot-2628 +
 lock test; Shell aside region do parent đóng; web-checker
