@@ -385,9 +385,9 @@ const SPECS: Record<string, ActionSpec> = {
       ['Mcsx', 'text', 'Mcsx'],
       ['Srm1', 'text', 'Srm1'],
       ['Srm2', 'text', 'Srm2'],
-      ['Khyh', 'text', 'Khyh'],
-      ['Yhzh', 'text', 'Yhzh'],
-      ['Yzbm', 'text', 'Yzbm'],
+      ['Khyh', 'text', 'Ngân hàng mở tài khoản'],
+      ['Yhzh', 'fk', 'Số tài khoản ngân hàng'],
+      ['Yzbm', 'fk', 'Mã bưu chính'],
       ['Lxr', 'text', 'Người liên hệ'],
       ['Email', 'text', 'Email'],
       px,
@@ -746,6 +746,10 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
       // fk) cũng fk (trước 'code' 4/4 spec nên rác qua
       // strict + số JSON ép chuỗi, tier1 clearableText
       // không key-check; fjCode enum tier1 đã phủ giữ code).
+      // dot-2835 review150: Yhzh số tài khoản ngân hàng +
+      // Yzbm mã bưu chính nhà cung cấp cũng fk (trước
+      // 'text' 2/2 spec, tier1 tùy chọn không key-check;
+      // Khyh tên ngân hàng khoảng trắng hợp lệ giữ text).
       if (kind === 'fk' && trimmed !== '' && isBadKeyText(trimmed)) {
         return null;
       }
