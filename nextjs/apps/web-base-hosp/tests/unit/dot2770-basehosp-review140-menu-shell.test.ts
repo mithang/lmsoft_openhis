@@ -15,8 +15,8 @@ import {
  * bằng <DynamicMenuNav userCode>, giữ nguyên skip-link/aside/main/
  * LogoutButton. Lỗi/rỗng/đang tải -> fallback tĩnh tối thiểu
  * trang chủ + thông báo (+ đăng xuất Shell giữ), tuyệt đối không
- * full menu 61 mục. Cache menu theo userCode (SWR) để chuyển trang
- * không nháy menu tối thiểu, không lộ menu người dùng trước.
+ * full menu 61 mục. (dot-2784 bỏ cache SWR hiển thị menu cũ:
+ * /api/menu bị chặn/treo không lộ menu không còn quyền.)
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -105,9 +105,9 @@ describe('dot-2770 fallback tĩnh tối thiểu khi lỗi/rỗng', () => {
 });
 
 describe('dot-2770 DynamicMenuNav UX/a11y khi đã nối', () => {
-  it('cache SWR theo userCode, loading role=status + aria-busy, lỗi role=alert', () => {
+  it('không cache menu cũ (dot-2784), loading role=status + aria-busy, lỗi role=alert', () => {
     expect(nav).toContain('userCode');
-    expect(nav).toContain('cachedMenu');
+    expect(nav).not.toContain('cachedMenu');
     expect(nav).toContain("loading ? 'status' : 'alert'");
     expect(nav).toContain('aria-busy');
     expect(nav).toContain('aria-current');

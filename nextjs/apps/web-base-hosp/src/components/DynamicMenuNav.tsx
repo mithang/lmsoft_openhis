@@ -21,11 +21,13 @@ import { LogoutButton } from './LogoutButton';
  * rồi ẩn). Nhãn đầy đủ không cắt, touch target 44px, aria-current
  * (bài học mobile MRQC P1: không cuộn ngang/cắt chữ).
  *
- * Cache SWR theo userCode: Shell mount lại mỗi page nên không cache
- * thì menu nháy về tối thiểu mỗi lần chuyển trang. Cache chỉ giữ
- * trạng thái authorized/empty của đúng userCode (đổi tài khoản cùng
- * tab không lộ menu người trước), vẫn fetch lại nền để cập nhật
- * quyền; fallback lỗi không cache để lần mount sau thử lại.
+ * dot-2784 review142 slice3: BỎ cache SWR hiển thị menu authorized
+ * cũ (dot-2770) — khi /api/menu bị chặn/treo hoặc quyền vừa thu
+ * hồi/đổi tài khoản, cache cũ lộ menu không còn quyền trước khi
+ * revalidate xong (treo thì vô hạn). Least-privilege (quyết định
+ * mục 5) thắng chống nháy: mỗi mount/đổi userCode chỉ hiện tối
+ * thiểu + trạng thái tải tới khi fetch tươi /api/menu xong; lỗi/
+ * timeout -> fallback tối thiểu. Không cache menu ở client.
  */
 
 const LOADING_STATE: DynamicMenuState = {
@@ -34,8 +36,6 @@ const LOADING_STATE: DynamicMenuState = {
   unmappedCount: 0,
   message: 'Đang tải menu theo quyền…',
 };
-
-let cachedMenu: { userCode: string; state: DynamicMenuState } | null = null;
 
 function MenuItems({
   items,
@@ -86,7 +86,7 @@ export function DynamicMenuNav({
   autoFetch = true,
   showLogoutInFallback = false,
 }: {
-  /** Khóa cache SWR; Shell truyền userCode đã đăng nhập. */
+  /** Danh tính phiên hiện tại; Shell truyền userCode đã đăng nhập. */
   userCode?: string;
   /** Trạng thái dựng sẵn (SSR/test); mặc định fetch /api/menu khi mount. */
   initialState?: DynamicMenuState;
@@ -100,22 +100,22 @@ export function DynamicMenuNav({
 }) {
   const pathname = usePathname();
   const [state, setState] = useState<DynamicMenuState>(
-    initialState ??
-      (cachedMenu && cachedMenu.userCode === userCode
-        ? cachedMenu.state
-        : LOADING_STATE),
+    initialState ?? LOADING_STATE,
   );
+  // Đổi tài khoản cùng mount (không remount): reset ngay về tối
+  // thiểu trong render, không giữ menu người trước tới khi fetch
+  // xong — /api/menu bị chặn/treo cũng không lộ menu cũ.
+  const [prevUserCode, setPrevUserCode] = useState(userCode);
+  if (prevUserCode !== userCode) {
+    setPrevUserCode(userCode);
+    setState(LOADING_STATE);
+  }
   const loading = state === LOADING_STATE;
 
   useEffect(() => {
     if (!autoFetch) return;
     let cancelled = false;
     void fetchDynamicMenu().then((next) => {
-      if (next.kind !== 'fallback') {
-        cachedMenu = { userCode, state: next };
-      } else if (cachedMenu?.userCode === userCode) {
-        cachedMenu = null;
-      }
       if (!cancelled) setState(next);
     });
     return () => {
