@@ -2,6 +2,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.SignalR;
 using Newtouch.Infrastructure;
@@ -27,92 +29,190 @@ namespace Newtouch.HIS.Base.HOSP.API.Hubs
     /// nối vào hub web (5233) thì không (khác process). Endpoint hub tồn tại, không 404.
     /// Client SignalR 2 (jQuery) cũ không nói được protocol Core — cần client
     /// @microsoft/signalr mới để push trực tiếp.
+    ///
+    /// dot-2833 (review150 X-16/A081/A114/A115): hub auth/identity
+    /// binding BFF->SignalR. Truoc day hub khong auth: ai biet URL
+    /// cung tu khai user/orgid mao danh nhan thong bao nguoi khac,
+    /// goi SendToAll/JoinGroup broadcast gia, noi an danh tao khoa
+    /// ":". Nay: (1) identity query bat buoc canonical (NFC, khong
+    /// rong/trang/dieu khien/":", <=256) — sai thi HubException
+    /// truoc khi dang ky; (2) env NOTICE_HUB_TICKET_SECRET dat
+    /// (cung gia tri BFF_SESSION_SECRET phia Next, >=32; dat ma
+    /// ngan la loi cau hinh, tu choi het) thi bat buoc hubticket
+    /// HMAC-SHA256 BFF mint rang orgId+user+appId+exp+nonce
+    /// (lib/notice-hub-ticket, TTL 120s) — sai/het han/tamper/
+    /// ticket cua phien khac deu tu choi; chua dat env thi staged
+    /// legacy (parent dat env 2 phia khi deploy de dong han);
+    /// (3) method hub client-goi-duoc luon HubException: push chi
+    /// tu server qua IHubContext + NoticeController
+    /// .SendNoticeToUser [DefaultAuthorize]; (4) tran
+    /// MaxConnectionsPerUser connection/user (nhieu tab/phien hop
+    /// le van noi duoc) + tran tong user chong flood dang ky.
     /// </summary>
     public class NoticeHub : Hub
     {
         private static readonly ConcurrentDictionary<string, NoticeHubUser> _users
             = new ConcurrentDictionary<string, NoticeHubUser>();
 
+        private const int MaxConnectionsPerUser = 10;
+        private const int MaxHubUsers = 10000;
+        private const string TicketDomain = "ohis-next-notice-hub:base-hosp:v1";
+
         private static string Key(string orgId, string usercode) => (orgId ?? "") + ":" + (usercode ?? "");
 
         public static NoticeHubUser FindUser(string orgId, string usercode)
         {
-            _users.TryGetValue(Key(orgId, usercode), out var u);
+            // dot-2833: khoa dang ky da NFC hoa o OnConnected;
+            // duong gui canonical phia BFF cung NFC, chuan hoa
+            // ca o day de caller cu gui NFD van khop dung dich.
+            _users.TryGetValue(Key(Normalize(orgId), Normalize(usercode)), out var u);
             return u;
         }
 
         private string Q(string name) => Context.GetHttpContext()?.Request.Query[name].FirstOrDefault();
 
-        public async Task SendToAll(string name, string message)
+        private static string Normalize(string value)
+            => value == null ? null : value.Normalize(NormalizationForm.FormC);
+
+        private static bool IsCanonicalIdentityPart(string value)
         {
-            await Clients.All.SendAsync("addNewMessageToPage", name, message);
+            if (string.IsNullOrEmpty(value) || value.Length > 256) return false;
+            foreach (var c in value)
+            {
+                if (char.IsWhiteSpace(c) || char.IsControl(c) || c == ':' || c == ',')
+                    return false;
+            }
+            return true;
         }
 
-        public async Task SendToCaller(string name, string message)
+        private static string Base64Url(byte[] bytes)
+            => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+        private static bool IsBase64Url(string value, int length)
         {
-            await Clients.Caller.SendAsync("addContosoChatMessageToPage", name, message);
+            if (value == null || value.Length != length) return false;
+            foreach (var c in value)
+            {
+                if (!(char.IsLetterOrDigit(c) || c == '-' || c == '_')) return false;
+            }
+            return true;
         }
 
-        public async Task SendToOtherUsers(string name, string message)
+        /// <summary>
+        /// dot-2833: xac thuc ket noi truoc khi dang ky. Nem
+        /// HubException (client nhan loi handshake, khong vao
+        /// _users) khi identity hong hoac ticket khong hop le.
+        /// Tra identity da NFC hoa de khoa hub khop FindUser.
+        /// </summary>
+        private (string orgId, string usercode, string appId) ValidateConnection()
         {
-            await Clients.Others.SendAsync("addContosoChatMessageToPage", name, message);
+            var orgId = Normalize(Q("orgid"));
+            var usercode = Normalize(Q("user"));
+            var appId = Normalize(Q("appid"));
+            if (!IsCanonicalIdentityPart(orgId)
+                || !IsCanonicalIdentityPart(usercode)
+                || !IsCanonicalIdentityPart(appId))
+            {
+                throw new HubException("Thiếu thông tin kết nối hub thông báo");
+            }
+
+            var secret = Environment.GetEnvironmentVariable("NOTICE_HUB_TICKET_SECRET")?.Trim();
+            if (string.IsNullOrEmpty(secret))
+            {
+                // Staged: chua dat secret thi legacy, identity
+                // canonical o tren van fail-closed. Production
+                // phai dat env nay cung BFF_SESSION_SECRET.
+                return (orgId, usercode, appId);
+            }
+            if (secret.Length < 32)
+            {
+                throw new HubException("Hub thông báo chưa cấu hình đúng");
+            }
+
+            var ticket = Q("hubticket");
+            var parts = ticket?.Split('.');
+            if (parts == null || parts.Length != 4 || parts[0] != "v1"
+                || !long.TryParse(parts[1], out var expSec)
+                || !IsBase64Url(parts[2], 22)
+                || !IsBase64Url(parts[3], 43))
+            {
+                throw new HubException("Thiếu thông tin kết nối hub thông báo");
+            }
+            var nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            // TTL BFF 120s + lech dong ho 30s; exp xa hon la gia.
+            if (expSec < nowSec || expSec > nowSec + 150)
+            {
+                throw new HubException("Thiếu thông tin kết nối hub thông báo");
+            }
+            var payloadParts = new[] { TicketDomain, orgId, usercode, appId, parts[1], parts[2] };
+            var canonical = string.Join("|", payloadParts.Select(p => p.Length + ":" + p));
+            using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
+            {
+                var expected = Base64Url(hmac.ComputeHash(Encoding.UTF8.GetBytes(canonical)));
+                var a = Encoding.UTF8.GetBytes(parts[3]);
+                var b = Encoding.UTF8.GetBytes(expected);
+                if (a.Length != b.Length || !CryptographicOperations.FixedTimeEquals(a, b))
+                {
+                    throw new HubException("Thiếu thông tin kết nối hub thông báo");
+                }
+            }
+            return (orgId, usercode, appId);
         }
 
-        public async Task SendToUserbyConId(string name, string message, string connectionId)
-        {
-            await Clients.Client(connectionId).SendAsync("addContosoChatMessageToPage", name, message);
-        }
+        // dot-2833: method goc client-goi-duoc la be mat broadcast
+        // gia mao (hub khong auth truoc day, ke ca co ticket thi
+        // nguoi dung thuong cung khong duoc broadcast cho nguoi
+        // khac). Giu chu ky cho tuong thich protocol, luon tu
+        // choi; push hop le chi tu server (NoticeController).
+        private static HubException BroadcastDenied()
+            => new HubException("Kênh thông báo chỉ nhận thông báo từ hệ thống");
 
-        public async Task SendToGroup(string name, string message, string groupName)
-        {
-            await Clients.OthersInGroup(groupName).SendAsync("addContosoChatMessageToPage", name, message);
-        }
+        public Task SendToAll(string name, string message) => throw BroadcastDenied();
 
-        public async Task SendToUser(string name, string message, string user)
-        {
-            await Clients.User(user).SendAsync("addContosoChatMessageToPage", name, message);
-        }
+        public Task SendToCaller(string name, string message) => throw BroadcastDenied();
 
-        public async Task SendToRangeOfConIds(string name, string message, List<string> connectionIds)
-        {
-            await Clients.Clients(connectionIds).SendAsync("broadcastMessage", name, message);
-        }
+        public Task SendToOtherUsers(string name, string message) => throw BroadcastDenied();
 
-        public async Task SendToGroups(string name, string message, List<string> groupIds)
-        {
-            await Clients.Groups(groupIds).SendAsync("broadcastMessage", name, message);
-        }
+        public Task SendToUserbyConId(string name, string message, string connectionId) => throw BroadcastDenied();
 
-        public async Task SendToUsers(string name, string message, IList<string> users)
-        {
-            await Clients.Users(users).SendAsync("broadcastMessage", name, message);
-        }
+        public Task SendToGroup(string name, string message, string groupName) => throw BroadcastDenied();
 
-        public async Task JoinGroup(string groupName)
-        {
-            await Groups.AddToGroupAsync(Context.ConnectionId, groupName);
-        }
+        public Task SendToUser(string name, string message, string user) => throw BroadcastDenied();
 
-        public async Task LeaveGroup(string groupName)
-        {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, groupName);
-        }
+        public Task SendToRangeOfConIds(string name, string message, List<string> connectionIds) => throw BroadcastDenied();
+
+        public Task SendToGroups(string name, string message, List<string> groupIds) => throw BroadcastDenied();
+
+        public Task SendToUsers(string name, string message, IList<string> users) => throw BroadcastDenied();
+
+        public Task JoinGroup(string groupName) => throw BroadcastDenied();
+
+        public Task LeaveGroup(string groupName) => throw BroadcastDenied();
 
         public override async Task OnConnectedAsync()
         {
-            var orgId = Q("orgid");
-            var usercode = Q("user");
+            var (orgId, usercode, appId) = ValidateConnection();
             var key = Key(orgId, usercode);
+            if (!_users.ContainsKey(key) && _users.Count >= MaxHubUsers)
+            {
+                throw new HubException("Hub thông báo đang quá tải");
+            }
             var user = _users.GetOrAdd(key, _ => new NoticeHubUser
             {
-                appId = Q("appid"),
+                appId = appId,
                 usercode = usercode,
                 orgId = orgId,
             });
             lock (user)
             {
                 if (!user.connectionId.Contains(Context.ConnectionId))
+                {
+                    if (user.connectionId.Count >= MaxConnectionsPerUser)
+                    {
+                        throw new HubException("Hub thông báo đang quá tải");
+                    }
                     user.connectionId.Add(Context.ConnectionId);
+                }
                 user.connStu = (int)EnumNoticeUserConnStu.conn;
             }
             await base.OnConnectedAsync();
@@ -120,8 +220,8 @@ namespace Newtouch.HIS.Base.HOSP.API.Hubs
 
         public override async Task OnDisconnectedAsync(Exception exception)
         {
-            var orgId = Q("orgid");
-            var usercode = Q("user");
+            var orgId = Normalize(Q("orgid"));
+            var usercode = Normalize(Q("user"));
             if (_users.TryGetValue(Key(orgId, usercode), out var user))
             {
                 lock (user)

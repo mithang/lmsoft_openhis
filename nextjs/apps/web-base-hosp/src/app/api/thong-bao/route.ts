@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { catalogUnauthorized } from '@/lib/catalog';
-import { hospApiUrl } from '@/lib/env';
+import { hospApiUrl, productionIdentitySecretError } from '@/lib/env';
 import {
   filterNoticeInboxToActiveGroups,
   getNoticeGroups,
@@ -20,6 +20,7 @@ import {
   NOTICE_READ_RATE_MAX,
   parseNegotiateResponseText,
 } from '@/lib/notice-realtime';
+import { mintNoticeHubTicket } from '@/lib/notice-hub-ticket';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
@@ -326,6 +327,28 @@ export async function POST(req: NextRequest) {
     return applySessionCookie(req, resolution, res);
   }
   const appId = 'newtouch.base.web';
+  // dot-2833 (review150 X-16): hub ticket rang identity
+  // session (lib/notice-hub-ticket). Production thieu secret
+  // hop le thi 502 IDENTITY_CONFIG truoc upstream — khong cap
+  // duong noi hub khong xac thuc o production (dong bo
+  // dot-2813). Ngoai production thieu secret thi hubTicket
+  // null staged (backend chua dat NOTICE_HUB_TICKET_SECRET
+  // van nhan legacy + identity fail-closed).
+  const hubTicket = mintNoticeHubTicket({ orgId: organizeId, user, appId });
+  if (!hubTicket && productionIdentitySecretError()) {
+    return applySessionCookie(
+      req,
+      resolution,
+      noStoreJson(
+        {
+          ok: false,
+          kind: 'IDENTITY_CONFIG',
+          error: 'Thiếu cấu hình xác thực kênh thông báo thời gian thực',
+        },
+        502,
+      ),
+    );
+  }
   try {
     const hubUrl = `${hospApiUrl()}/signalr`;
     const negotiateUrl = new URL(`${hubUrl}/negotiate`);
@@ -355,7 +378,7 @@ export async function POST(req: NextRequest) {
     return applySessionCookie(
       req,
       resolution,
-      noStoreJson({ ok: true, hubUrl, connectionToken, user, orgId: organizeId, appId }),
+      noStoreJson({ ok: true, hubUrl, connectionToken, user, orgId: organizeId, appId, hubTicket }),
     );
   } catch (e) {
     return applySessionCookie(

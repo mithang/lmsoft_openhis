@@ -21,9 +21,12 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
     /// {code, sub_code, sub_msg, data} với data = message; không tìm thấy
     /// caller nào trong cây repo dùng route này (chỉ có bản copy ở HOSP Web),
     /// nên đổi này được chấp nhận cho vận hành thật.
-    /// GET getmsg giữ nguyên như gốc (không thuộc phạm vi API-05) nhưng cũng là
-    /// bề mặt broadcast không-auth — cần quyết định riêng trước khi vận hành
-    /// thật (xem báo cáo qa-phase2/api-auth.md).
+    /// dot-2833 (review150 X-16): GET getmsg la be mat broadcast
+    /// khong-auth (ai cung day showMessage cho moi client) va
+    /// khong con caller trong repo (caller goc Notice.cshtml da
+    /// comment, Next chi nhan sendToUser qua sendNoticeToUser co
+    /// auth) — senior approve tat han: 410, khong broadcast.
+    /// Day thong bao hop le di sendNoticeToUser [DefaultAuthorize].
     /// Không dùng [ApiController] ở controller này (theo tiền lệ
     /// HospitalizationController của PDS.API): để body null/rỗng vẫn vào
     /// CommonExecute và trả envelope thay vì HTTP 400 ProblemDetails của
@@ -41,10 +44,10 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         }
 
         [HttpGet("getmsg/{nick}/{id}")]
-        public async Task<string> Get(string nick, string id)
+        public IActionResult Get(string nick, string id)
         {
-            await _hub.Clients.All.SendAsync("showMessage", nick + "," + id + "," + DateTime.UtcNow.ToString());
-            return "value";
+            // dot-2833: khong broadcast khong-auth nua (xem tren).
+            return StatusCode(410, "Kênh thông báo này đã ngừng; dùng sendNoticeToUser");
         }
 
         [HttpPost("sendNoticeToUser")]

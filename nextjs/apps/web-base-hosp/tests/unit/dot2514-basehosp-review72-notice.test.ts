@@ -58,6 +58,8 @@ describe('dot2514 A081/A114 negotiate typed fail-closed', () => {
       user: '000000',
       orgId: 'org-top',
       appId: 'newtouch.base.web',
+      // dot-2833: hubTicket vang = staged null.
+      hubTicket: null,
     });
     expect(parseNoticeNegotiateState({ ...negotiateOk, user: ' 000000 ' })).toBeNull();
     for (const bad of [

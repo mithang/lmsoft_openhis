@@ -176,6 +176,8 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
           user: negotiate.user,
           orgId: negotiate.orgId,
           appId: negotiate.appId,
+          // dot-2833: hub ticket BFF cap rang identity session.
+          hubTicket: negotiate.hubTicket,
         }),
       );
       wsRef.current = ws;
