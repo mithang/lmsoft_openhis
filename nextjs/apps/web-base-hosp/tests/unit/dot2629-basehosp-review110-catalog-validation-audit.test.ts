@@ -278,8 +278,8 @@ describe('dot-2629 review110 catalog strict + A211', () => {
     expect(preview).toContain('Xem trước chữ ký:');
     expect(preview).toContain('Chữ ký điện tử (jpg/png)');
     expect(preview).toContain('staff-picture-empty');
-    expect(preview).toContain('không mở — máy chủ chặn upload');
-    expect(preview).not.toContain('type="file"');
+    expect(preview).toContain('STAFF_PICTURE_UPLOAD_BLOCKED_MESSAGE');
+    expect(preview).toContain('type="file"'); // dot-2779 preview local, không POST
     // Tạo mới chưa có keyValue: không gọi GetFormPicture.
     expect(preview).toContain('if (!staffId.trim()) return;');
     // Panel quan hệ giữ caller cũ với staffId.

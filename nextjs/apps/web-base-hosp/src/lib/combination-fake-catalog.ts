@@ -88,22 +88,35 @@ export const COMBINATION_CATALOG_FAKE_ROWS: CombinationCatalogFakeRow[] = [
   },
 ];
 
+/** Chuẩn hóa tìm kiếm không dấu (gương cột py gốc): "thuoc mau"
+ * khớp "Thuốc mẫu", đ/Đ -> d. */
+function normalizeSearchText(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+}
+
 /** Lọc mẫu giả như GetMldzxxlist gốc: đúng type, keyword khớp
- * chuỗi con code/name/gjybdm (không phân biệt hoa/thường).
- * Type lạ -> rỗng (validator BFF combination-read cũng chặn). */
+ * chuỗi con code/name/gjybdm/gg không dấu (gốc còn ybdm/py;
+ * gg là cột hiện trên lưới nên phải tìm được, dot-2786).
+ * Type lạ -> rỗng (validator BFF combination-read cũng chặn).
+ * Trả bản sao để caller sửa không nhiễm catalog mẫu gốc. */
 export function filterCombinationCatalogFakeRows(
   type: string,
   keyword: string,
 ): CombinationCatalogFakeRow[] {
-  const kw = keyword.trim().toLowerCase();
+  const kw = normalizeSearchText(keyword.trim());
   return COMBINATION_CATALOG_FAKE_ROWS.filter(
     (row) =>
       row.type === type &&
       (!kw ||
-        row.code.toLowerCase().includes(kw) ||
-        row.name.toLowerCase().includes(kw) ||
-        row.gjybdm.toLowerCase().includes(kw)),
-  );
+        [row.code, row.name, row.gjybdm, row.gg].some((field) =>
+          normalizeSearchText(field).includes(kw),
+        )),
+  ).map((row) => ({ ...row }));
 }
 
 export type CatalogFallbackMode =
@@ -119,8 +132,16 @@ export function catalogFallbackMode(input: {
   total: number | null;
 }): CatalogFallbackMode {
   if (input.loading) return 'loading';
-  if (input.error) return 'fake-fallback';
-  if (input.total === null) return 'loading';
+  if (input.error.trim()) return 'fake-fallback';
+  // dot-2786: total lạ (NaN/âm/thập phân/vô hạn) là chưa biết,
+  // không được trình thành rỗng thật hay dữ liệu thật.
+  if (
+    input.total === null ||
+    !Number.isInteger(input.total) ||
+    input.total < 0
+  ) {
+    return 'loading';
+  }
   return input.total > 0 ? 'real' : 'empty-honest';
 }
 
@@ -130,6 +151,8 @@ export function combinationRowIsZzfake(
   row: Record<string, unknown>,
 ): boolean {
   return Object.values(row).some(
-    (v) => typeof v === 'string' && v.includes(COMBINATION_ZZFAKE_MARKER),
+    (v) =>
+      typeof v === 'string' &&
+      v.toUpperCase().includes(COMBINATION_ZZFAKE_MARKER),
   );
 }

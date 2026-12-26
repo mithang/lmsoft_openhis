@@ -36,8 +36,8 @@ describe('dot2641 A211 ảnh chữ ký hỏng byte -> lỗi tường minh', () =
     expect(staffPreview).toContain('onError');
     expect(staffPreview).toContain('không hiển thị được');
     expect(staffPreview).toContain('data-testid="staff-picture-retry"');
-    // Vẫn chỉ-đọc: không upload giả, không POST ghi.
-    expect(staffPreview).not.toContain('type="file"');
+    // dot-2779: chọn file preview local; vẫn không upload giả/POST ghi.
+    expect(staffPreview).toContain('type="file"');
     expect(staffPreview).not.toContain("action: 'Staff_FileUpLoad'");
   });
 });

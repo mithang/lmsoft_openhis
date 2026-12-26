@@ -63,6 +63,10 @@ export function StaffSignaturePreview({
   const [checking, setChecking] = useState(false);
   const requestRef = useRef(0);
   const selectedUrlRef = useRef<string | null>(null);
+  // dot-2786: token lựa chọn local — đổi nhân viên/cơ sở hoặc
+  // chọn file mới làm kết quả đọc file cũ hết hiệu lực, tránh
+  // preview của người trước gắn nhầm người sau khi đọc chậm.
+  const selectionTokenRef = useRef(0);
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
@@ -102,12 +106,15 @@ export function StaffSignaturePreview({
   // Đổi nhân viên/cơ sở: lựa chọn local của người trước không
   // được ở lại gắn nhầm người sau.
   useEffect(() => {
+    selectionTokenRef.current += 1;
     clearSelection();
     setUploadError(null);
+    setChecking(false);
   }, [staffId, organizeId, clearSelection]);
 
   useEffect(
     () => () => {
+      selectionTokenRef.current += 1;
       if (selectedUrlRef.current) URL.revokeObjectURL(selectedUrlRef.current);
     },
     [],
@@ -119,10 +126,12 @@ export function StaffSignaturePreview({
     // hoạt change; tên/kích thước hiển thị do state giữ.
     input.value = '';
     if (!file) return;
+    const token = ++selectionTokenRef.current;
     setChecking(true);
     setUploadError(null);
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (selectionTokenRef.current !== token) return;
       const result = validateStaffPictureFile({
         name: file.name,
         type: file.type,
@@ -139,10 +148,11 @@ export function StaffSignaturePreview({
       selectedUrlRef.current = url;
       setSelected({ name: file.name, size: file.size, url });
     } catch {
+      if (selectionTokenRef.current !== token) return;
       clearSelection();
       setUploadError('Không đọc được tệp ảnh đã chọn, vui lòng chọn lại');
     } finally {
-      setChecking(false);
+      if (selectionTokenRef.current === token) setChecking(false);
     }
   }
 
