@@ -404,8 +404,15 @@ export function buildBaseEnvelope(
 //   (records = 0 <=> total = 0), records >= rows.length của trang.
 // - Nhánh mảng trần: action 'paged' còn lại trả IList<entity>/
 //   List<TreeRow object> nguyên danh sách (GetList/GetTreeGridJson/
-//   ItemsData/SysMedicineAuthority) nên records = total =
-//   rows.length, page = 1 là suy ra thật, giữ nguyên.
+//   ItemsData/SysMedicineAuthority) nên records = rows.length,
+//   page = 1 là suy ra thật, giữ nguyên. dot-2843 (review152
+//   A111/A113): total là tổng số TRANG như Pagination.total của
+//   nhánh object (mọi parser client + isConsistentPagedCounts
+//   đều hiểu vậy), nguyên danh sách trần là đúng 1 trang (rỗng
+//   0 trang như EmptyPaged) — trước đây total = rows.length nên
+//   lưới trần >1 dòng (ModuleButton module2: 3 nút thật) tự mâu
+//   thuẫn bất biến page < total mà records = rows.length, parser
+//   client ném MALFORMED, panel Ủy quyền không mở được.
 // - kind 'rows' (BaseRowsSchema dùng chung pagedRows): List<VO/
 //   entity/Node> object (dot-2125).
 // Trước đây dòng null/số/chuỗi/mảng lồng bị lọc lặng thành thiếu/
@@ -454,7 +461,10 @@ function makeBasePagedSchema(
     ])
     .transform((v, ctx) => {
       if (Array.isArray(v)) {
-        return { rows: v, total: v.length, page: 1, records: v.length };
+        // dot-2843: total = số trang (1 cho nguyên danh sách trần,
+        // 0 khi rỗng), records = số bản ghi — cùng ngữ nghĩa
+        // Paged()/EmptyPaged() để bất biến dot-2533 tự nhất quán.
+        return { rows: v, total: v.length === 0 ? 0 : 1, page: 1, records: v.length };
       }
       // dot-2533 (review78 X-12): thêm bound total/page/slice của
       // Pagination.total + Page() cap 500 (lib/pagination dùng

@@ -121,7 +121,7 @@ export function authOrganizeNodesFromData(data: unknown): AuthOrganizeNode[] {
   return [...byId.values()];
 }
 
-/** Application_GetGridJson kind 'paged': {rows:[{Id,Name,...}], total}. */
+/** Application_GetGridJson kind 'paged': {rows:[{Id,Name,...}], total trang, records}. */
 export function applicationOptionsFromData(data: unknown): {
   options: ApplicationOption[];
   total: number;
@@ -130,7 +130,12 @@ export function applicationOptionsFromData(data: unknown): {
   const rows = Array.isArray((data as Record<string, unknown>).rows)
     ? ((data as Record<string, unknown>).rows as unknown[])
     : [];
-  const rawTotal = (data as Record<string, unknown>).total;
+  // dot-2843: total của BFF 'paged' là số trang, đếm bản ghi ở
+  // records (mảng trần records = độ dài) — đọc records trước như
+  // BaseCrudClient normalizeRows, total chỉ dự phòng shape cũ.
+  const rawTotal =
+    (data as Record<string, unknown>).records ??
+    (data as Record<string, unknown>).total;
   const total =
     typeof rawTotal === 'number' && Number.isSafeInteger(rawTotal) && rawTotal >= 0
       ? rawTotal
