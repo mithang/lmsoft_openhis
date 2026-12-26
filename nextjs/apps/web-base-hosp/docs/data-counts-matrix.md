@@ -993,3 +993,84 @@ DmnService) chưa trích từng họ, count DB cùng phạm vi + mẫu khóa
 rebuild (write-free, desktop + mobile), vendor DDL
 (Registor/SysChargeClassification/Project) vẫn chặn họ đó; worker
 không login/DB ghi/build nặng và không tự promote.
+
+## Cập nhật dot-2839 (review151, X-36 count DB cùng phạm vi họ danh mục)
+
+Audit tại base V2.2 `6f23022a4` (Planning → Review → Development →
+Testing → Review; nghiên cứu đối chiếu master-data HIS 3 lớp
+dot-2608 + bản đồ phạm vi dot-2836; senior tự approve, ghi tại đây,
+trong script và lock test): dùng bản đồ 58 action paged dot-2836,
+trích lọc nội bộ service/repo thật cho **24/58** action danh mục
+tractable (**27 dòng phạm vi** — Diagnosis/Frequency/ChargeCategory
+mỗi action 2 phạm vi theo chỗ gọi trang org / tab thư viện chung),
+dựng `scripts/x36-count-scope.mjs` (registry mapping nhãn Tổng N ↔
+query scope + anchor snippet source + sinh SQL SELECT-only) và đo
+count DB demo ngày 2026-12-27 qua `rs2-sql.sh` SELECT-only, org demo
+DY (CategoryCode `Hospital` nên cổng `IsMedicalOrganize` qua),
+keyword rỗng, zt mặc định client (ChargeCategory trang org zt='1';
+Classification/Formulation repo ép zt='1'; tab chung zt trống=tất
+cả). Nhãn Tổng N: `Paged` đọc `records` của query, `full-list` đọc
+độ dài mảng trần — count scope dưới đây là count của đúng query đó,
+kể cả `LIKE '%%'` khi keyword rỗng ở họ không có nhánh rỗng (loại
+dòng NULL hết cột tìm kiếm) và join nhân viên ở User. Khóa bởi
+`tests/unit/dot2839-basehosp-review151-x36-count-db.test.ts`
+(registry khớp ret/org dot-2836, anchor source, SQL SELECT-only,
+bảng dưới khớp snapshot). Không login, không ghi DB, không sửa src:
+**không lộ defect nhãn/scope code** trong 24 họ này.
+
+Kết quả đo: **19/27 dòng khớp** count thô toàn bảng (scope không
+lọc thêm dòng nào ở demo), **8/27 lệch-scope** đều giải thích hết
+bằng predicate phạm vi, 0 lệch không giải thích được. Mẫu nhãn live
+cũ đối chiếu được 7 họ: User scope 9 = Tổng 9 (r86/r102, raw 13),
+Application 4, ProductType 27, ProductUnit 48, ProductCrkfs 7
+(r101/r102), Frequency trang org 25 (rows=25 r100 — số đó thuộc
+phạm vi org; tab thư viện chung scope '*' phải Tổng 0 vì seed dùng
+chung rỗng, không phải defect), Role scope 10 so với Tổng 8 r102
+lệch +2 đúng 2 vai seed `ZZFAKE_MENU_A/B` (trừ fake = 8 khớp).
+GlobalConfig Tổng 0 là bảng rỗng thật; Diagnosis trang org
+Tổng 37781 là records paged (toàn bộ seed thuộc org demo, scope
+'*' rỗng); ChargeCategory tab chung bảng `xt_sfdl_base` rỗng nên
+Tổng 0 thật.
+
+| Action | Scope | Bảng | Raw | Scope count | Kết luận |
+| --- | --- | --- | ---: | ---: | --- |
+| `SysNation_GetGridJson` | none | xt_mz | 71 | 71 | khớp |
+| `SysNationality_GetGridJson` | none | xt_gj | 262 | 262 | khớp |
+| `SysGlobalConfig_GetGridJson` | none | Sys_GlobalConfig | 0 | 0 | khớp |
+| `Duty_GetGridJson` | none | Sys_Duty | 18 | 18 | khớp |
+| `Application_GetGridJson` | none | Sys_Application | 4 | 4 | khớp |
+| `SysMedicineUnit_GetGridJson` | none | xt_ypdw | 87 | 87 | khớp |
+| `SysMedicineClassification_GetGridJson` | none-zt1 | xt_ypfl | 115 | 115 | khớp |
+| `SysMedicineStorageIOMode_GetGridJson` | none | xt_ypcrkfs | 11 | 11 | khớp |
+| `SysMedicineUsage_GetGridJson` | none | xt_ypyf | 43 | 43 | khớp |
+| `SysMedicineFormulation_GetGridJson` | none-zt1 | xt_ypjx | 35 | 35 | khớp |
+| `ProductType_GetTypeGridJson` | none | wz_type | 27 | 27 | khớp |
+| `ProductUnit_GetUnitGridJson` | none | wz_unit | 48 | 48 | khớp |
+| `ProductCrkfs_GetCrkfsGridJson` | none | wz_crkfs | 7 | 7 | khớp |
+| `SysDiagnosis_GetGridJson` | org+star | xt_zd | 37781 | 37781 | khớp |
+| `SysDiagnosis_GetGridJson` | star | xt_zd | 37781 | 0 | lệch-scope |
+| `SysTCMSyndrome_GetGridJson` | org+star | xt_zyzh | 1 | 1 | khớp |
+| `SysMedicalOrderFrequency_GetGridJson` | org | xt_yzpc | 49 | 25 | lệch-scope |
+| `SysMedicalOrderFrequency_GetGridJson` | star | xt_yzpc | 49 | 0 | lệch-scope |
+| `ChargeCategory_GetTreeGridJson` | org-zt1 | xt_sfdl | 58 | 57 | lệch-scope |
+| `ChargeCategory_GetTreeGridJson` | star-base | xt_sfdl_base | 0 | 0 | khớp |
+| `User_GetGridJson` | org | Sys_User | 13 | 9 | lệch-scope |
+| `Role_GetGridJson` | org | Sys_Role | 161 | 10 | lệch-scope |
+| `Ward_GetGridJson` | org | xt_bq | 3 | 3 | khớp |
+| `MedicineSupplier_GetGridJson` | org | xt_ypgys | 3 | 3 | khớp |
+| `PharmacyDepartment_GetGridJson` | org | xt_yfbm | 4 | 4 | khớp |
+| `SysAgriInsuranceChargeCategory_GetGridJson` | org | xt_nbsfdl | 9 | 1 | lệch-scope |
+| `SysMedicalRecordChargeCategory_GetGridJson` | org | xt_basfdl | 28 | 27 | lệch-scope |
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — mới đo count
+DB cùng phạm vi 24/58 action (27 dòng phạm vi); 34 action còn lại
+(tree node Module/Department/Organize/ItemsType, Combination BHYT
+trần top-200, CommonLibrary/SysChargeItem/SysMedicine param phụ,
+WardRoom/WardBed join, Rehab, vendor Registor/
+SysChargeClassification, Antibiotic master-detail, Gzyb tbname...)
+chưa trích lọc nội bộ/đo; nhãn Tổng live từng họ đối chiếu số scope
+này thuộc web-checker sau merge + rebuild (write-free, desktop +
+mobile, ghi rõ chỗ gọi org/tab chung + zt + keyword rỗng); snapshot
+số đo sẽ trôi khi seed ZZFAKE/DB đổi — đo lại bằng script và cập
+nhật registry + bảng này cùng lúc. Worker không login/ghi DB/build
+nặng và không tự promote.
