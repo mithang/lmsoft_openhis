@@ -33,11 +33,14 @@ vi.mock('@/lib/session-adopt', async (importOriginal) => {
 });
 
 describe('dot-2769 X-15 biểu mẫu in TT32/2023', () => {
-  it('catalog đúng 3 mẫu ưu tiên với mã BV1/BV2', () => {
+  it('catalog mẫu ưu tiên (dot-2775 mở rộng 6 mẫu, khóa ở test r140)', () => {
     expect(PRINT_FORM_CATALOG.map((f) => [f.id, f.code])).toEqual([
       ['bia-ho-so', '01/BV1'],
       ['phieu-kham', '15/BV1'],
       ['ban-tom-tat', '52/BV2'],
+      ['phieu-cham-soc', '37/BV2'],
+      ['giay-cam-ket', '01/BV2'],
+      ['bang-ke-chi-phi', '01/KBCB'],
     ]);
   });
 
@@ -58,7 +61,7 @@ describe('dot-2769 X-15 biểu mẫu in TT32/2023', () => {
       expect(html).toContain('KHÔNG DÙNG CHO HỒ SƠ THẬT');
       const form = PRINT_FORM_CATALOG.find((f) => f.id === id)!;
       expect(html).toContain(`MS: ${form.code}`);
-      expect(html).toContain('32/2023/TT-BYT');
+      expect(html).toMatch(/32\/2023\/TT-BYT|697\/QĐ-BYT/);
     },
   );
 
