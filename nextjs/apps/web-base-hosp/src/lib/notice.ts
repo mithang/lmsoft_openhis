@@ -565,21 +565,46 @@ export function normalizeNoticeItems(
   // (1/2), RecipientType user (2 = nhom nguoi dung, session
   // khong co ma nhom de chung minh thanh vien -> an, residual
   // ghi report), va dung ma nguoi nhan segment csv nguyen van
-  // NFC hoac NoticeRange toan vien/khong gioi han (0/1).
+  // NFC hoac NoticeRange toan vien (1).
   // Pham vi khoa/khu/nhom (10/20/21/30/31) khong suy doan
   // thanh vien tu session -> chi qua khi dung ma nguoi nhan.
+  // dot-2804 (review145): bo bypass NoticeRange=0 dot-2791 —
+  // MsgNoticeRangeEnum.None=0 la pham vi nhom mac dinh/khong
+  // gioi han (AddNotice copy tu nhom), khong phai phat cho
+  // moi nguoi; Recipient [Required] ghi ro ma nhan nen tin
+  // range0 cua nguoi khac tung lo sang hop tin moi user.
+  // Chi Org=1 ("Toan vien") moi bypass Recipient.
   const user = userCode.normalize('NFC');
   if (!isStrictIdentity(user) || user.includes(':')) {
     throw new Error('Mã người dùng phiên không hợp lệ cho hộp tin thông báo');
   }
-  return list.filter(
+  const scoped = list.filter(
     (r) =>
       (r.NoticeStu === 1 || r.NoticeStu === 2) &&
       r.RecipientType !== 2 &&
-      (r.NoticeRange === 0 ||
-        r.NoticeRange === 1 ||
+      (r.NoticeRange === 1 ||
         r.Recipient.split(',').some((part) => part.normalize('NFC') === user)),
   );
+  // dot-2804: dedupe dong trung Id/NoticeId khi co dinh danh
+  // strict — AddNotice tach nhieu ban copy cung NoticeId khi
+  // Recipient dai (entity ghi "duy nhat trong lan nay, de gui
+  // nhieu lan"), join/upstream trung dong cung vay: hien/dem
+  // trung inboxCount la gia. Vang/trang Id (SQL hien khong
+  // select Id/NoticeId) khong dedupe theo noi dung — hai tin
+  // giong nhau that van la hai tin.
+  const seenIds = new Set<string>();
+  const seenNoticeIds = new Set<string>();
+  return scoped.filter((r) => {
+    const id = typeof r.Id === 'string' && isStrictIdentity(r.Id) ? r.Id : null;
+    const noticeId =
+      typeof r.NoticeId === 'string' && isStrictIdentity(r.NoticeId) ? r.NoticeId : null;
+    if ((id && seenIds.has(id)) || (noticeId && seenNoticeIds.has(noticeId))) {
+      return false;
+    }
+    if (id) seenIds.add(id);
+    if (noticeId) seenNoticeIds.add(noticeId);
+    return true;
+  });
 }
 
 /**
@@ -602,12 +627,16 @@ export function filterNoticeInboxToActiveGroups(
     // luc + tag cua chinh nhom do (SQL join b.Id=
     // a.NoticeGroupId, select b.GroupTag) — tag bi tai dung
     // sau khi nhom cu xoa mem khong keo tin cu hien lai.
-    // Vang/null/trang Id (legacy) moi fallback GroupTag.
-    const groupId = typeof r.NoticeGroupId === 'string' ? r.NoticeGroupId : '';
-    if (groupId && !isAsciiBlank(groupId)) {
-      return tagById.get(groupId) === r.GroupTag;
+    // dot-2804: chi VANG mat (undefined, vendor cu khong
+    // select) moi fallback GroupTag; co mat nhung null/trang
+    // la dong khong join duoc b.Id nao (NoticeGroupId
+    // [Required] o entity) — fallback tag keo tin nhom da
+    // xoa/tai dung tag hien lai, nen an fail-closed.
+    if (r.NoticeGroupId === undefined) {
+      return activeTags.has(r.GroupTag);
     }
-    return activeTags.has(r.GroupTag);
+    const groupId = typeof r.NoticeGroupId === 'string' ? r.NoticeGroupId : '';
+    return tagById.get(groupId) === r.GroupTag;
   });
 }
 
