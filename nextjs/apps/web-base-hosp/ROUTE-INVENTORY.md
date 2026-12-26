@@ -52,7 +52,7 @@
 | Trạng thái ma trận (ảnh chụp r78 trong file) | **393 PASS / 124 PARTIAL / 1 STUB / 4 MISSING / 16 BLOCKED** | recount độc lập từ file ma trận (538 ID unique); stated−file = 0. Promote sau r78 do parent ghi, tài liệu này không tự nâng |
 | Signature public khai báo unique (class+action) | **358** (387 thô) | script trên 72 file `*Controller.cs` HOSP.Web (+ `ControllerBase.cs` = 73 file controller như §0) |
 | Class controller unique / file `.cshtml` | **60** (12 class 2 file mirror) / **184** (131 ngoài Areas + 53 Areas; Index 66, Form 51, `_*.cshtml` 16) | script trên cây HOSP.Web — khớp §0 đợt 4 |
-| Allowlist BFF | **270** = đọc 170 + ghi 100, giao nhau 0 | khóa `BASE_READ_ACTIONS`/`BASE_WRITE_ACTIONS` (ma trận X-29 từng ghi 271 — đã đổi theo code, số này mới là hiện hành tại base trên) |
+| Allowlist BFF | **271** = đọc 170 + ghi 101, giao nhau 0 | khóa `BASE_READ_ACTIONS`/`BASE_WRITE_ACTIONS` (ma trận X-29 từng ghi 271 — đã đổi theo code, số này mới là hiện hành tại base trên) |
 | Page Next.js | **68** `page.tsx` | script trên `src/app` (đợt 4: 59 route; X-29 từng ghi 66 page) |
 | BFF route | **41** `route.ts` | script trên `src/app` (bảng §6 đợt 4 đã superseded) |
 | File unit test | **355** | `tests/unit/*.test.ts` gồm test dot-2534 của vòng này |

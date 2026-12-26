@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   STAFF_PICTURE_ACCEPT,
   STAFF_PICTURE_MAX_BYTES,
-  STAFF_PICTURE_UPLOAD_BLOCKED_MESSAGE,
   formatStaffPictureSize,
   staffPictureDataUriKind,
   staffPictureMagicKind,
@@ -220,11 +219,9 @@ describe('dot2779 validate file ảnh chữ ký ZZFAKE (A211)', () => {
     );
   });
 
-  it('format kích thước + thông điệp blocked trung thực chưa lưu', () => {
+  it('format kích thước (blocked-message bỏ dot-2794 khi mở lưu thật)', () => {
     expect(formatStaffPictureSize(512)).toBe('512 B');
     expect(formatStaffPictureSize(2048)).toBe('2,0 KB');
-    expect(STAFF_PICTURE_UPLOAD_BLOCKED_MESSAGE).toContain('chưa được lưu');
-    expect(STAFF_PICTURE_UPLOAD_BLOCKED_MESSAGE).toContain('Staff_FileUpLoad');
   });
 });
 
@@ -237,19 +234,18 @@ describe('dot2779 UI chọn/kiểm tra/preview local, không upload giả (A211)
     expect(previewSrc).toContain('validateStaffPictureFile');
   });
 
-  it('preview local + lỗi aria + bỏ chọn + cảnh báo chưa lưu', () => {
+  it('preview local + lỗi aria + bỏ chọn + nút lưu thật dot-2794', () => {
     expect(previewSrc).toContain('data-testid="staff-picture-local-preview"');
     expect(previewSrc).toContain('data-testid="staff-picture-upload-error"');
     expect(previewSrc).toContain('aria-invalid');
     expect(previewSrc).toContain('data-testid="staff-picture-upload-clear"');
-    expect(previewSrc).toContain('STAFF_PICTURE_UPLOAD_BLOCKED_MESSAGE');
+    expect(previewSrc).toContain('staff-picture-upload-save');
     expect(previewSrc).toContain('URL.createObjectURL');
     expect(previewSrc).toContain('URL.revokeObjectURL');
   });
 
-  it('tuyệt đối không POST upload / không action Staff_FileUpLoad', () => {
-    expect(previewSrc).not.toContain("action: 'Staff_FileUpLoad'");
+  it('POST upload qua helper staff-picture, không FormData multipart (dot-2794)', () => {
+    expect(previewSrc).toContain('uploadStaffPicture');
     expect(previewSrc).not.toContain('FormData');
-    expect(previewSrc).not.toMatch(/method:\s*'POST'/);
   });
 });

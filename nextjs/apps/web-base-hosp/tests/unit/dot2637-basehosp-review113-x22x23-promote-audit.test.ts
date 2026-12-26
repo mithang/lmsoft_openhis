@@ -71,7 +71,7 @@ describe('dot-2637 review113 X-22/X-23 promote audit', () => {
     const doc = read('docs/x-coverage-denominators.md');
     expect(doc.match(/^# Mẫu số con/gm)).toHaveLength(1);
     expect(doc).toContain('strict 100/100');
-    expect(doc).toContain('128 export');
+    expect(doc).toContain('131 export'); // dot-2794
     expect(doc).toContain('18 lock test');
     for (const stale of ['83/100', '85/100', '82/100']) {
       expect(doc).not.toContain(stale);

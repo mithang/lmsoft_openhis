@@ -21,8 +21,8 @@ import type { StaffRelationsFetch } from './staff-relations';
  * khớp để BFF validate cây con rồi đổi envelope (validator
  * staff-submit + ORG_SCOPE_READ_ACTIONS); không cơ sở đã chọn
  * thì chỉ keyValue, envelope cơ sở phiên. Upload
- * dzqmUpload/FileUpLoad A208 vẫn BLOCKED phía API — file này
- * chỉ đọc, không gửi ghi; chọn/kiểm tra/preview local ở
+ * dzqmUpload/FileUpLoad A208 mở dot-2794 (uploadStaffPicture
+ * cuối file); chọn/kiểm tra/preview local ở
  * StaffSignaturePreview + lib/staff-picture-upload (dot-2779).
  * Payload lệch spec ném lỗi tường minh
  * thay vì hiện rỗng/ảnh giả như lỗi lặng của gốc.
@@ -109,4 +109,51 @@ export async function fetchStaffPicture(
     );
   }
   return pictureFromData(json.data);
+}
+
+/**
+ * dot-2794 (review143 A211/A208): lưu ảnh chữ ký thật qua BFF
+ * POST /api/base action Staff_FileUpLoad (base64 có trần thay
+ * multipart gốc; BFF validator strict + backend validate lại
+ * + SubmitFor). orgId/scopeOrganizeId gửi khi có cơ sở đã
+ * chọn như fetchStaffPicture để BFF kiểm cây con rồi đổi
+ * envelope; rỗng = cơ sở phiên. Lỗi máy chủ ném tường minh
+ * để UI giữ lựa chọn + hiện lỗi, không báo thành công giả.
+ */
+export async function uploadStaffPicture(
+  fetchFn: StaffRelationsFetch,
+  staffId: string,
+  organizeId: string,
+  file: { fileName: string; contentType: string; contentBase64: string },
+): Promise<void> {
+  const id = staffId.trim();
+  if (!id) throw new Error(NO_STAFF);
+  const body: Record<string, string> = {
+    action: 'Staff_FileUpLoad',
+    staffId: id,
+    fileName: file.fileName,
+    contentType: file.contentType,
+    contentBase64: file.contentBase64,
+  };
+  const org = organizeId.trim();
+  if (org) {
+    body.orgId = org;
+    body.scopeOrganizeId = org;
+  }
+  const res = await fetchFn('/api/base', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    error?: unknown;
+  } | null;
+  if (!res.ok || json?.ok !== true) {
+    throw new Error(
+      typeof json?.error === 'string' && json.error.trim()
+        ? json.error.trim()
+        : `Lỗi ${res.status}`,
+    );
+  }
 }

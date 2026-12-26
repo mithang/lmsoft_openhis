@@ -164,9 +164,12 @@ describe('dot-2490 Staff_GetFormPicture typed fail-closed (A211)', () => {
     for (const image of [
       null,
       '',
-      'data:image/png;base64,iVBORw0KGgo=',
-      'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
-      'data:image/jpg;base64,AAA',
+      // dot-2794: fixture signature-only cũ (iVBORw0KGgo=/AAA)
+      // đã bị schema cấu trúc thật dot-2786 chặn đúng — dùng
+      // ảnh ZZFAKE 1x1 thật như dot2779.
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+      'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==',
+      'data:image/jpg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==',
     ]) {
       expect(schema.parse({ image })).toEqual({ image });
     }

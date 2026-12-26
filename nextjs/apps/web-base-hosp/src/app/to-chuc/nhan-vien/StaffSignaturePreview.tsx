@@ -3,11 +3,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   STAFF_PICTURE_ACCEPT,
-  STAFF_PICTURE_UPLOAD_BLOCKED_MESSAGE,
   formatStaffPictureSize,
   validateStaffPictureFile,
 } from '@/lib/staff-picture-upload';
-import { fetchStaffPicture } from './staff-picture';
+import { fetchStaffPicture, uploadStaffPicture } from './staff-picture';
 import type { StaffRelationsFetch } from './staff-relations';
 
 /**
@@ -34,11 +33,15 @@ import type { StaffRelationsFetch } from './staff-relations';
  * staff-picture-upload, chặt hơn regex file.type gốc cho qua
  * .bmp/.jpeg rồi server reject lặng), preview local h-10 như
  * dzqmImage, lỗi inline aria-live/aria-invalid, bỏ chọn được.
- * Lưu lên máy chủ vẫn BLOCKED (API Staff_FileUpLoad chặn
- * multipart, BFF không allowlist, cần endpoint file riêng):
- * ảnh hợp lệ hiện cảnh báo CHƯA LƯU tường minh, tuyệt đối
- * không POST/không nút tải lên giả. Đổi nhân viên/cơ sở là
- * bỏ lựa chọn local để không gắn nhầm người.
+ * dot-2794 review143: lưu thật — nút "Lưu ảnh chữ ký" POST
+ * Staff_FileUpLoad base64 qua BFF (validator strict + backend
+ * validate lại + SubmitFor), thành công nạp lại
+ * GetFormPicture chứng minh ảnh máy chủ, lỗi giữ lựa chọn +
+ * hiện lỗi tường minh. Chưa có bản ghi nhân viên thì chưa
+ * lưu được (gốc FileUpLoad cần staffId sau SubmitForm). Đổi
+ * nhân viên/cơ sở là bỏ lựa chọn local để không gắn nhầm
+ * người; đang lưu thì khóa chọn/bỏ/lưu để không đua trạng
+ * thái.
  */
 
 const browserFetch: StaffRelationsFetch = (input, init) => fetch(input, init);
@@ -48,7 +51,22 @@ type PictureState =
   | { kind: 'error'; message: string }
   | { kind: 'loaded'; image: string | null };
 
-type LocalSelection = { name: string; size: number; url: string };
+type LocalSelection = {
+  name: string;
+  size: number;
+  url: string;
+  contentType: string;
+  contentBase64: string;
+};
+
+/** Byte ảnh đã validate -> base64 gửi BFF (chunk tránh tràn stack). */
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
 
 export function StaffSignaturePreview({
   staffId,
@@ -61,6 +79,8 @@ export function StaffSignaturePreview({
   const [selected, setSelected] = useState<LocalSelection | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const requestRef = useRef(0);
   const selectedUrlRef = useRef<string | null>(null);
   // dot-2786: token lựa chọn local — đổi nhân viên/cơ sở hoặc
@@ -110,6 +130,8 @@ export function StaffSignaturePreview({
     clearSelection();
     setUploadError(null);
     setChecking(false);
+    setSaving(false);
+    setSaved(false);
   }, [staffId, organizeId, clearSelection]);
 
   useEffect(
@@ -129,6 +151,7 @@ export function StaffSignaturePreview({
     const token = ++selectionTokenRef.current;
     setChecking(true);
     setUploadError(null);
+    setSaved(false);
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (selectionTokenRef.current !== token) return;
@@ -146,13 +169,52 @@ export function StaffSignaturePreview({
       clearSelection();
       const url = URL.createObjectURL(file);
       selectedUrlRef.current = url;
-      setSelected({ name: file.name, size: file.size, url });
+      setSelected({
+        name: file.name,
+        size: file.size,
+        url,
+        contentType: result.mime,
+        contentBase64: bytesToBase64(bytes),
+      });
     } catch {
       if (selectionTokenRef.current !== token) return;
       clearSelection();
       setUploadError('Không đọc được tệp ảnh đã chọn, vui lòng chọn lại');
     } finally {
       if (selectionTokenRef.current === token) setChecking(false);
+    }
+  }
+
+  async function onSave() {
+    if (!selected || saving || !staffId.trim()) return;
+    const token = selectionTokenRef.current;
+    const targetStaffId = staffId;
+    const targetOrganizeId = organizeId;
+    const file = {
+      fileName: selected.name,
+      contentType: selected.contentType,
+      contentBase64: selected.contentBase64,
+    };
+    setSaving(true);
+    setUploadError(null);
+    setSaved(false);
+    try {
+      await uploadStaffPicture(browserFetch, targetStaffId, targetOrganizeId, file);
+      // Đổi nhân viên/cơ sở trong lúc lưu: ảnh đã lưu cho đúng
+      // người đích đã chụp, không gắn trạng thái sang người sau.
+      if (selectionTokenRef.current !== token) return;
+      clearSelection();
+      setSaved(true);
+      await load();
+    } catch (e) {
+      if (selectionTokenRef.current !== token) return;
+      setUploadError(
+        e instanceof Error && e.message
+          ? e.message
+          : 'Không lưu được ảnh chữ ký, vui lòng thử lại',
+      );
+    } finally {
+      if (selectionTokenRef.current === token) setSaving(false);
     }
   }
 
@@ -222,14 +284,14 @@ export function StaffSignaturePreview({
           accept={STAFF_PICTURE_ACCEPT}
           aria-invalid={uploadError ? true : undefined}
           aria-describedby={uploadError ? `${hintId} ${errorId}` : hintId}
-          disabled={checking}
+          disabled={checking || saving}
           onChange={(e) => void onFileChange(e.currentTarget)}
           className="mt-1 block w-full max-w-md text-sm text-slate-700 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-100"
         />
         <p id={hintId} className="mt-1 text-xs text-slate-500">
           Chỉ .jpg/.png, tối đa 10kb như hệ thống gốc. Chọn ảnh để kiểm tra
-          (loại, kích thước, nội dung ảnh thật) và xem trước tại chỗ; lưu
-          lên máy chủ chưa mở.
+          (loại, kích thước, nội dung ảnh thật), xem trước rồi bấm Lưu ảnh
+          chữ ký để lưu lên máy chủ.
         </p>
         {checking ? (
           <p role="status" className="mt-1 text-sm text-slate-600">
@@ -267,23 +329,46 @@ export function StaffSignaturePreview({
             </span>
             <button
               type="button"
+              data-testid="staff-picture-upload-save"
+              disabled={saving || !staffId.trim()}
+              onClick={() => void onSave()}
+              className="rounded-md bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {saving ? 'Đang lưu…' : 'Lưu ảnh chữ ký'}
+            </button>
+            <button
+              type="button"
               data-testid="staff-picture-upload-clear"
+              disabled={saving}
               onClick={() => {
                 clearSelection();
                 setUploadError(null);
               }}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Bỏ ảnh đã chọn
             </button>
-            <p
-              data-testid="staff-picture-upload-blocked"
-              aria-live="polite"
-              className="w-full rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
-            >
-              {STAFF_PICTURE_UPLOAD_BLOCKED_MESSAGE}
-            </p>
+            {!staffId.trim() ? (
+              <p
+                data-testid="staff-picture-upload-need-staff"
+                aria-live="polite"
+                className="w-full rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+              >
+                Ảnh hợp lệ và đang xem trước tại chỗ, nhưng chưa lưu được:
+                hãy lưu bản ghi nhân viên trước rồi chọn lại ảnh để lưu chữ
+                ký cho nhân viên đó.
+              </p>
+            ) : null}
           </div>
+        ) : null}
+        {saved ? (
+          <p
+            data-testid="staff-picture-upload-saved"
+            aria-live="polite"
+            className="mt-2 rounded-md border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-900"
+          >
+            Đã lưu ảnh chữ ký lên máy chủ.
+          </p>
         ) : null}
       </div>
     </div>

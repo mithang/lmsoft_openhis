@@ -128,11 +128,11 @@ describe('dot-1462 dutyList bước 2, không xóa gán khi lỗi tải', () => 
   });
 });
 
-describe('dot-1462 dzqmUpload giữ chặn trung thực', () => {
-  it('không field upload giả; note nêu chặn; BFF không allowlist Staff_FileUpLoad', () => {
+describe('dot-1462 dzqmUpload (mở lưu thật dot-2794)', () => {
+  it('không field upload giả trong form; note nêu lưu thật; BFF allowlist Staff_FileUpLoad', () => {
     expect(src).not.toContain("name: 'dzqmUpload'");
-    expect(src).toContain('tải ảnh/chữ ký (dzqmUpload) không mở'); // dot-2559: note thuong hoa dau cau doi
-    expect(actionsSrc).not.toContain("'Staff_FileUpLoad':");
+    expect(src).toContain('Lưu ảnh chữ ký để lưu lên máy chủ (dzqmUpload/FileUpLoad)');
+    expect(actionsSrc).toContain("'Staff_FileUpLoad': 'ack'");
   });
 });
 

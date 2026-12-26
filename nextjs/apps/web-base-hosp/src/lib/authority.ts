@@ -346,7 +346,9 @@ export async function resolveUserRootFlag(
 
 /**
  * dot-2640 (review114 X-07): registry phân loại phân quyền của
- * đúng 100 action ghi allowlist (BASE_WRITE_ACTIONS), đối chiếu
+ * đúng 101 action ghi allowlist (BASE_WRITE_ACTIONS; dot-2794
+ * thêm Staff_FileUpLoad login-only-org-structure như
+ * Staff_SubmitForm gốc không gate tường minh), đối chiếu
  * gốc Web MVC trong docs/authz-matrix.md. Mẫu app tương tự
  * (OpenMRS/Bahmni): privilege khai tường minh từng endpoint và
  * backend kiểm server-side, ẩn nút UI không phải bảo mật — ở
@@ -357,7 +359,7 @@ export async function resolveUserRootFlag(
  * (ModuleButton IsRoot; User gỡ #btnAdd khi không
  * root/administrator); admin-only-sensitive-identity (20) gate
  * admin bộ ba theo decisions-vn-group34 mục 3 dot-2764. Hai
- * lớp login-only còn lại (72) giữ hành vi gốc chờ ma trận role
+ * lớp login-only còn lại (73) giữ hành vi gốc chờ ma trận role
  * thật giai đoạn 2.
  */
 export type WriteActionAuthzClass =
@@ -376,6 +378,7 @@ export const WRITE_ACTION_AUTHZ_CLASS: Record<string, WriteActionAuthzClass> = {
   'Department_UpdateDeptWard': 'login-only-org-structure',
   'Department_UpdateYbUpload': 'login-only-org-structure',
   'Staff_SubmitForm': 'login-only-org-structure',
+  'Staff_FileUpLoad': 'login-only-org-structure',
   'Staff_UpdateStaffConsult': 'login-only-org-structure',
   'Staff_UpdateStaffDuty': 'login-only-org-structure',
   'Staff_UpdateStaffWard': 'login-only-org-structure',

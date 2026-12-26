@@ -12,9 +12,9 @@
  *   "Ảnh tải lên chỉ hỗ trợ định dạng .jpg/.png", ghi file
  *   wwwroot/PictureUploadFile + SysStaffSignature
  *   ImagePrefix="data:"+ContentType+";base64,", ImageData base64.
- * - HOSP.API Staff_FileUpLoad hiện Blocked ("upload cần endpoint
- *   file riêng"), BFF không allowlist action này — lưu lên máy
- *   chủ CHƯA mở, slice này không gửi POST nào.
+ * - HOSP.API Staff_FileUpLoad mở dot-2794: BFF allowlist +
+ *   validator strict dùng chính validate này, backend validate
+ *   lại + SubmitFor; UI nút lưu thật + nạp lại ảnh.
  *
  * Gap gốc đóng tại đây (senior tự approve, mẫu HIS/EMR profile
  * signature: validate trước preview, lỗi inline, trạng thái
@@ -24,17 +24,13 @@
  * Nay chặn ngay khi chọn: đuôi chỉ .jpg/.png như server, MIME
  * phải khớp đuôi, kích thước 1..10*1024, magic bytes phải khớp
  * loại khai (PNG signature+IHDR+IEND, JPEG SOI..EOI). Ảnh hợp
- * lệ chỉ preview local kèm cảnh báo chưa lưu — không nút/nút
- * giả "tải lên thành công".
+ * lệ preview local rồi nút lưu thật POST base64; trạng thái
+ * chưa-lưu tách bạch tới khi máy chủ xác nhận + nạp lại ảnh.
  */
 
 export const STAFF_PICTURE_MAX_BYTES = 10 * 1024;
 export const STAFF_PICTURE_ACCEPT = '.jpg,.png,image/jpeg,image/png';
 
-export const STAFF_PICTURE_UPLOAD_BLOCKED_MESSAGE =
-  'Ảnh hợp lệ và đang xem trước tại chỗ, nhưng chưa được lưu lên máy chủ: ' +
-  'upload ảnh/chữ ký (Staff_FileUpLoad) đang bị chặn, cần endpoint file riêng. ' +
-  'Rời trang hoặc chọn nhân viên khác sẽ mất lựa chọn này.';
 
 export type StaffPictureKind = 'jpg' | 'png';
 

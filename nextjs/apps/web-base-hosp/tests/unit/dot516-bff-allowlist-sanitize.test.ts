@@ -52,13 +52,14 @@ function postWithSession(body: unknown): Promise<Response> {
 }
 
 describe('dot516 allowlist Base: hình dạng tĩnh', () => {
-  it('READ 170 / WRITE 100, không trùng khóa, kind đúng nhóm', () => {
+  it('READ 170 / WRITE 101, không trùng khóa, kind đúng nhóm', () => {
     const readKeys = Object.keys(BASE_READ_ACTIONS);
     const writeKeys = Object.keys(BASE_WRITE_ACTIONS);
     expect(readKeys).toHaveLength(170);
     // dot-2411: bo SysMedicineAuthorityRelation_SubmitForm (ghi tho
-    // khong UI goc) khoi write allowlist 101 -> 100.
-    expect(writeKeys).toHaveLength(100);
+    // khong UI goc) khoi write allowlist 101 -> 100; dot-2794 mo
+    // Staff_FileUpLoad luu that 100 -> 101.
+    expect(writeKeys).toHaveLength(101);
     expect(new Set(readKeys).size).toBe(readKeys.length);
     expect(new Set(writeKeys).size).toBe(writeKeys.length);
     for (const kind of Object.values(BASE_READ_ACTIONS)) {
@@ -72,7 +73,7 @@ describe('dot516 allowlist Base: hình dạng tĩnh', () => {
     for (const key of readKeys) expect(writeKeys).not.toContain(key);
   });
 
-  it('không khai action BHYT ngoài/upload/access-key/GetNewFieldUniqueValue', () => {
+  it('không khai action BHYT ngoài/access-key/GetNewFieldUniqueValue (upload chữ ký mở dot-2794)', () => {
     const all = [...Object.keys(BASE_READ_ACTIONS), ...Object.keys(BASE_WRITE_ACTIONS)];
     for (const banned of [
       'YibaoUploadApi',
@@ -82,7 +83,6 @@ describe('dot516 allowlist Base: hình dạng tĩnh', () => {
       'SaveYpxm',
       'SaveCodeConstrast',
       'Registor_GetAccessKey',
-      'Staff_FileUpLoad',
       'GetNewFieldUniqueValue',
       'SysMedicineAuthorityRelation_SubmitForm',
     ]) {
@@ -130,12 +130,11 @@ describe('dot516 allowlist exact-match -> 403 (đã login, không gọi upstream
     expect((await postWithSession({ action: { name: 'Organize_SubmitForm' } })).status).toBe(403);
   });
 
-  it('POST action cấm BHYT/upload/access-key -> 403', async () => {
+  it('POST action cấm BHYT/access-key -> 403 (Staff_FileUpLoad mở dot-2794)', async () => {
     for (const action of [
       'SysMedicine_SaveYpYb',
       'Department_SyncYbyp',
       'Registor_GetAccessKey',
-      'Staff_FileUpLoad',
     ]) {
       expect((await postWithSession({ action })).status, action).toBe(403);
     }

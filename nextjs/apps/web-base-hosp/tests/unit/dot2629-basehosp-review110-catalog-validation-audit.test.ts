@@ -265,7 +265,7 @@ describe('dot-2629 review110 catalog strict + A211', () => {
     expect(other).toEqual({ entity: { Name: 'x' }, extra: 1 });
   });
 
-  it('A211: form sửa Staff nối preview đúng action gốc, 0 dòng/upload blocked trung thực', async () => {
+  it('A211: form sửa Staff nối preview đúng action gốc, 0 dòng/lưu thật dot-2794', async () => {
     const crud = read('src/components/BaseCrudClient.tsx');
     expect(crud).toContain('staffSignaturePreview');
     expect(crud).toContain('<StaffSignaturePreview');
@@ -278,8 +278,8 @@ describe('dot-2629 review110 catalog strict + A211', () => {
     expect(preview).toContain('Xem trước chữ ký:');
     expect(preview).toContain('Chữ ký điện tử (jpg/png)');
     expect(preview).toContain('staff-picture-empty');
-    expect(preview).toContain('STAFF_PICTURE_UPLOAD_BLOCKED_MESSAGE');
-    expect(preview).toContain('type="file"'); // dot-2779 preview local, không POST
+    expect(preview).toContain('staff-picture-upload-save'); // dot-2794 nút lưu thật
+    expect(preview).toContain('type="file"'); // dot-2779 chọn/preview local
     // Tạo mới chưa có keyValue: không gọi GetFormPicture.
     expect(preview).toContain('if (!staffId.trim()) return;');
     // Panel quan hệ giữ caller cũ với staffId.

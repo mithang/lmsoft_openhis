@@ -52,8 +52,8 @@ dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 184/184 (22/22 SHARED/DEAD/BLOCKED dot-2631) | 0 view chưa nêu; promote chờ parent xác nhận phạm vi + live-check |
 | X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn); registry live `docs/x21-live-coverage.md` 68 route × 2 = 136 lượt khóa dot-2643; hành động dòng lặp lại có aria-label ngữ cảnh dot-2643 | live 136 lượt đã có registry đo được, ghi nhận theo route 0/136 trong repo (web-checker điền dần); Shell aside (parent) |
-| X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 100/100, trong đó SubmitForm 48/48 | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
-| X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 100/100; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
+| X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48 | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
+| X-23 audit | 101 action ghi; 68 page cột audit | strict cắt audit client 101/101; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
 | X-36 dữ liệu/nhãn đếm | 5 bề mặt phụ BaseCrudClient (emp/qx/dosage/auth/duty) | nhãn đếm bền vững 5/5 (qx nhãn trang dot-2666; emp/dosage/auth/duty `pagedCountStateLabel` dot-2793) | đối chiếu live số dòng từng danh mục với count DB cùng phạm vi chưa đo; live-check nhãn mới thuộc web-checker |
 
 ## X-02 — 184 view .cshtml
@@ -254,12 +254,13 @@ toàn trang thì X-21 giữ PARTIAL dù tĩnh đã sạch.
 ## X-22 — Validation nghiệp vụ từng form
 
 Quét: allowlist ghi `BASE_WRITE_ACTIONS` trong
-`src/lib/base-actions.ts` = 100 action (99 `ack` + 1 `row`
-xuất Excel), trong đó 48 action `*SubmitForm*`; mọi action
-ghi đều được nêu tên trong `src/lib/base-bff.ts` và nằm trong
-khối điều kiện gọi một `validate*` (quét khối `if` trước mỗi
-lời gọi validator): **100/100** có validator nối dispatch
-tầng một. Hỗ trợ đếm: 128 export `validate*` trong `src/`,
+`src/lib/base-actions.ts` = 101 action (100 `ack` + 1 `row`
+xuất Excel; dot-2794 thêm `Staff_FileUpLoad`), trong đó 48
+action `*SubmitForm*`; mọi action ghi đều được nêu tên trong
+`src/lib/base-bff.ts` và nằm trong khối điều kiện gọi một
+`validate*` (quét khối `if` trước mỗi lời gọi validator):
+**101/101** có validator nối dispatch tầng một. Hỗ trợ đếm:
+131 export `validate*` trong `src/` (dot-2794 +1),
 43 file `src/lib/*submit*.ts`, 18 lock test
 `*validation-audit*.test.ts`, `required: true` 283 chỗ trong
 `src/app` + `src/components` (236 + 47), `optionsAction` 79
@@ -282,9 +283,10 @@ Staff relation 3 + Staff_OutpatientExport), dot-2634
 `relation-project-strict` 10 action (Role/User relation +
 User_SubmitPersonalPassword chỉ `{newpwd}` của chính mình +
 Project 5), dot-2635 `pharmacy-write-strict` 7 action họ
-thuốc/ủy quyền = **strict 100/100** action ghi, riêng
-SubmitForm **48/48**, DeleteForm **14/14**. **0 action**
-chưa có bằng chứng strict.
+thuốc/ủy quyền = **strict 100/100** action ghi tại review112,
+riêng SubmitForm **48/48**, DeleteForm **14/14**; dot-2794
+thêm `Staff_FileUpLoad` + `validateStaffPictureUpload` strict
+= **strict 101/101**. **0 action** chưa có bằng chứng strict.
 
 Audit promote dot-2637 review113 (targeted invalid-only,
 không DB ghi/login): họ tree SubmitForm duy nhất còn thiếu

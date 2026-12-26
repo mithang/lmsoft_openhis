@@ -30,6 +30,10 @@ namespace Newtouch.HIS.Repository.SystemManage
                     enty.ImageTpye = entity.ImageTpye;
                     enty.ImageUrl = entity.ImageUrl;
                     enty.ImagePrefix = entity.ImagePrefix;
+                    // dot-2794: tải lại ảnh phải kích hoạt lại dòng
+                    // (GetFormPicture lọc zt="1"; trước đây dòng
+                    // zt="0" cập nhật xong vẫn không đọc được).
+                    enty.zt = "1";
                     enty.Modify();
                     this.Update(enty);
                 }
