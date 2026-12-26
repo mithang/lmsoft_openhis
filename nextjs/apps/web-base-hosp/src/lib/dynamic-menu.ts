@@ -1,0 +1,313 @@
+import { resolveLegacyRedirect } from './legacy-route-redirects';
+
+/**
+ * dot-2768 review139 slice5 (X-03/A020) — menu động theo quyền
+ * Sys_Module qua BFF `GET /api/menu` (authorizeMenu cây ChildNodes,
+ * lib/clients-data + route dot-2516/2540), theo quyết định Việt Nam
+ * nhóm 3/4 mục 5 (docs/decisions-vn-group34.md): người dùng chỉ thấy
+ * menu được cấp (least-privilege hiển thị); API menu lỗi thì fallback
+ * tập tối thiểu (trang chủ / thông báo lỗi / đăng xuất ở Shell),
+ * tuyệt đối không fallback thành full menu tĩnh 61 mục. Menu ẩn
+ * không thay gate action X-07.
+ *
+ * Senior tự approve (Planning/Review, quy trình 6 bước; mẫu admin
+ * console healthcare Epic/Cerner/Oracle Health: nav theo vai trò,
+ * nhóm theo luồng quản trị, trạng thái lỗi tường minh thay vì hiện
+ * thừa quyền):
+ * - Map `urlAddress` Sys_Module (URL MVC gốc) sang route Next chỉ
+ *   qua bảng legacy đã chứng minh (lib/legacy-route-redirects,
+ *   fail-closed) hoặc href Next đã biết (KNOWN_NEXT_HREFS khóa bằng
+ *   test recount NAV Shell 61 href). External/javascript/route lạ
+ *   bị loại + đếm unmappedCount, không render link chết/lộ cấu trúc.
+ * - Nhóm không đích và không con hiển thị được thì bị tỉa; trùng
+ *   đích trong cùng nhóm (Index/Form cùng trang Next) hiện một mục.
+ * - root: gốc authorizeMenu=null nhưng BFF vẫn trả `data` phẳng đã
+ *   cấp theo IsRoot (GetMenuList) — dựng cây từ data đó; null mà
+ *   không có data thì fallback tối thiểu, không suy ra full menu.
+ * - Menu rỗng (chưa được cấp) khác lỗi API: kind='empty' + tối
+ *   thiểu + thông báo riêng, để web-check phân biệt 2 trạng thái.
+ * - Thuần dữ liệu + fetch tiêm được: client-safe, test không cần
+ *   login/DB/ghi. Shell.tsx parent-only — component
+ *   DynamicMenuNav sẵn sàng nối, điểm nối ghi trong report slice.
+ */
+
+export interface DynamicMenuItem {
+  id: string;
+  label: string;
+  /** Route Next đã chứng minh, null = nhãn nhóm không bấm được. */
+  href: string | null;
+  children: DynamicMenuItem[];
+}
+
+export type DynamicMenuKind = 'authorized' | 'empty' | 'fallback';
+
+export interface DynamicMenuState {
+  kind: DynamicMenuKind;
+  items: DynamicMenuItem[];
+  /** Node được cấp nhưng urlAddress không map được (đã loại). */
+  unmappedCount: number;
+  /** Thông báo hiển thị cho empty/fallback; null khi authorized. */
+  message: string | null;
+}
+
+/**
+ * Href Next có page thật trong portal (khóa bằng test recount NAV
+ * tĩnh Shell.tsx — Shell đổi href mà không cập nhật đây thì FAIL).
+ * Chỉ để nhận diện urlAddress đã ở dạng Next; không phải menu hiển
+ * thị: hiển thị luôn theo cây được cấp, không theo danh sách này.
+ */
+export const KNOWN_NEXT_HREFS: readonly string[] = [
+  '/',
+  '/gioi-thieu',
+  '/chon-co-so',
+  '/thong-bao',
+  '/to-chuc',
+  '/to-chuc/khoa-phong',
+  '/to-chuc/nhan-vien',
+  '/to-chuc/chuc-vu',
+  '/to-chuc/vai-tro',
+  '/to-chuc/phan-quyen',
+  '/to-chuc/nguoi-dung',
+  '/to-chuc/menu',
+  '/to-chuc/nut-chuc-nang',
+  '/to-chuc/ung-dung',
+  '/to-chuc/to-hop',
+  '/to-chuc/du-an',
+  '/tu-dien',
+  '/tu-dien/loai-tu-dien',
+  '/du-lieu-co-ban/dan-toc',
+  '/du-lieu-co-ban/quoc-tich',
+  '/du-lieu-co-ban/chan-doan',
+  '/du-lieu-co-ban/chung-hau-dong-y',
+  '/du-lieu-co-ban/cach-dung-thuoc',
+  '/du-lieu-co-ban/dang-bao-che',
+  '/du-lieu-co-ban/don-vi-thuoc',
+  '/du-lieu-co-ban/phan-loai-thuoc',
+  '/du-lieu-co-ban/phuong-thuc-nhap-xuat',
+  '/du-lieu-co-ban/thuoc',
+  '/du-lieu-co-ban/danh-muc-thuoc',
+  '/du-lieu-co-ban/danh-muc-thu-phi',
+  '/du-lieu-co-ban/vat-tu',
+  '/du-lieu-co-ban/nha-cung-cap-thuoc',
+  '/du-lieu-co-ban/khoa-duoc',
+  '/du-lieu-co-ban/cua-so-phat-thuoc',
+  '/du-lieu-co-ban/loai-khang-sinh',
+  '/du-lieu-co-ban/don-thuoc-dien-tu',
+  '/thanh-toan/phan-loai-phi',
+  '/thanh-toan/danh-muc-phan-loai-phi',
+  '/thanh-toan/hang-muc-phi',
+  '/thanh-toan/quan-he-phan-loai-phi',
+  '/thanh-toan/tan-suat-y-lenh',
+  '/thanh-toan/phan-loai-bao-hiem-nong-nghiep',
+  '/thanh-toan/phan-loai-phi-benh-an',
+  '/thanh-toan/uy-quyen-thuoc',
+  '/thanh-toan/quan-he-uy-quyen-thuoc',
+  '/thanh-toan/khu-phong',
+  '/thanh-toan/phong-benh',
+  '/thanh-toan/giuong-benh',
+  '/thanh-toan/du-lieu-bao-hiem-y-te',
+  '/thanh-toan/co-so-bao-hiem-y-te',
+  '/phuc-hoi/phan-loai-phi',
+  '/phuc-hoi/hang-muc-phi',
+  '/phuc-hoi/doi-chieu-hang-muc',
+  '/san-pham/loai-san-pham',
+  '/san-pham/don-vi-san-pham',
+  '/san-pham/phuong-thuc-nhap-xuat',
+  '/he-thong/cau-hinh-toan-cuc',
+  '/he-thong/dang-ky-truy-cap',
+  '/he-thong/bao-cao',
+  '/he-thong/thu-vien-chung',
+  '/he-thong/tu-van',
+];
+
+const KNOWN = new Set(KNOWN_NEXT_HREFS);
+
+/** Tập tối thiểu khi lỗi/chưa cấp quyền — đăng xuất do Shell giữ. */
+export const FALLBACK_MENU_ITEMS: readonly DynamicMenuItem[] = [
+  { id: 'fallback-home', label: 'Trang chủ', href: '/', children: [] },
+  {
+    id: 'fallback-notice',
+    label: 'Thông báo hệ thống',
+    href: '/thong-bao',
+    children: [],
+  },
+];
+
+export const MENU_FALLBACK_MESSAGE =
+  'Không tải được menu theo quyền. Đang hiển thị menu tối thiểu — vui lòng thử lại hoặc liên hệ quản trị.';
+export const MENU_EMPTY_MESSAGE =
+  'Tài khoản chưa được cấp menu chức năng nào. Đang hiển thị menu tối thiểu — liên hệ quản trị để được cấp quyền.';
+
+const MAX_NODES = 5000;
+const MAX_DEPTH = 64;
+
+function fallbackState(): DynamicMenuState {
+  return {
+    kind: 'fallback',
+    items: FALLBACK_MENU_ITEMS.map((i) => ({ ...i, children: [] })),
+    unmappedCount: 0,
+    message: MENU_FALLBACK_MESSAGE,
+  };
+}
+
+/**
+ * Map urlAddress Sys_Module -> route Next, fail-closed:
+ * URL MVC gốc qua bảng legacy đã chứng minh; href Next đã biết giữ
+ * nguyên; còn lại (external, scheme lạ, //, backslash, /login,
+ * route không có page) trả null để caller loại + đếm.
+ */
+export function resolveMenuHref(urlAddress: unknown): string | null {
+  if (typeof urlAddress !== 'string') return null;
+  const raw = urlAddress.trim();
+  if (!raw) return null;
+  // Bỏ query/fragment như redirect legacy (không mang tham số lạ).
+  const path = raw.split(/[?#]/)[0];
+  if (!path.startsWith('/') || path.startsWith('//')) return null;
+  if (/[\s\\%]/.test(path)) return null;
+  if (KNOWN.has(path)) return path;
+  const legacy = resolveLegacyRedirect(path, 'GET');
+  if (legacy && KNOWN.has(legacy)) return legacy;
+  return null;
+}
+
+interface RawNode {
+  id: string;
+  name: string;
+  urlAddress: unknown;
+  children: RawNode[];
+}
+
+function parseNode(value: unknown, depth: number, counter: { n: number }): RawNode | null {
+  if (depth > MAX_DEPTH) return null;
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  if (typeof v.id !== 'string' || v.id.trim() === '') return null;
+  if (typeof v.name !== 'string' || v.name.trim() === '') return null;
+  counter.n += 1;
+  if (counter.n > MAX_NODES) return null;
+  const rawChildren = v.ChildNodes ?? [];
+  if (!Array.isArray(rawChildren)) return null;
+  const children: RawNode[] = [];
+  for (const child of rawChildren) {
+    const parsed = parseNode(child, depth + 1, counter);
+    if (!parsed) return null;
+    children.push(parsed);
+  }
+  return { id: v.id, name: v.name, urlAddress: v.urlAddress ?? null, children };
+}
+
+function toItems(
+  nodes: RawNode[],
+  state: { unmappedCount: number },
+): DynamicMenuItem[] {
+  const items: DynamicMenuItem[] = [];
+  const seenHrefs = new Set<string>();
+  for (const node of nodes) {
+    const href = resolveMenuHref(node.urlAddress);
+    const children = toItems(node.children, state);
+    const hasUrl =
+      typeof node.urlAddress === 'string' && node.urlAddress.trim() !== '';
+    if (hasUrl && !href) state.unmappedCount += 1;
+    // Lá không map được / nhóm rỗng sau tỉa: không hiển thị.
+    if (!href && children.length === 0) continue;
+    // Trùng đích cùng cấp (Index/Form): giữ mục đầu theo thứ tự px.
+    if (href && children.length === 0) {
+      if (seenHrefs.has(href)) continue;
+      seenHrefs.add(href);
+    }
+    items.push({ id: node.id, label: node.name, href, children });
+  }
+  return items;
+}
+
+/**
+ * Dựng trạng thái menu từ cây authorizeMenu (unknown JSON từ BFF).
+ * Payload hỏng -> fallback tối thiểu; cây rỗng -> empty tối thiểu;
+ * cây có node nhưng không node nào map được -> empty (đã cấp nhưng
+ * chưa có đích Next chứng minh, không bịa link).
+ */
+export function buildDynamicMenu(authorizeMenu: unknown): DynamicMenuState {
+  if (!Array.isArray(authorizeMenu)) return fallbackState();
+  if (authorizeMenu.length === 0) {
+    return {
+      kind: 'empty',
+      items: FALLBACK_MENU_ITEMS.map((i) => ({ ...i, children: [] })),
+      unmappedCount: 0,
+      message: MENU_EMPTY_MESSAGE,
+    };
+  }
+  const counter = { n: 0 };
+  const roots: RawNode[] = [];
+  for (const value of authorizeMenu) {
+    const parsed = parseNode(value, 1, counter);
+    if (!parsed) return fallbackState();
+    roots.push(parsed);
+  }
+  const state = { unmappedCount: 0 };
+  const items = toItems(roots, state);
+  if (items.length === 0) {
+    return {
+      kind: 'empty',
+      items: FALLBACK_MENU_ITEMS.map((i) => ({ ...i, children: [] })),
+      unmappedCount: state.unmappedCount,
+      message: MENU_EMPTY_MESSAGE,
+    };
+  }
+  return { kind: 'authorized', items, unmappedCount: state.unmappedCount, message: null };
+}
+
+/** Cây từ data phẳng (root authorizeMenu=null): parentId -> ChildNodes. */
+function treeFromFlatRows(data: unknown): unknown[] | null {
+  if (!Array.isArray(data) || data.length === 0) return null;
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const row of data) {
+    if (!row || typeof row !== 'object') return null;
+    const r = row as Record<string, unknown>;
+    if (typeof r.id !== 'string' || typeof r.name !== 'string') return null;
+    byId.set(r.id, { ...r, ChildNodes: [] });
+  }
+  const roots: Record<string, unknown>[] = [];
+  for (const node of byId.values()) {
+    const parentId = node.parentId;
+    if (typeof parentId === 'string' && byId.has(parentId)) {
+      (byId.get(parentId)?.ChildNodes as unknown[]).push(node);
+    } else if (parentId == null) {
+      roots.push(node);
+    }
+    // Orphan: loại như buildAuthorizeMenu gốc (không chạm được gốc).
+  }
+  return roots.length > 0 ? roots : null;
+}
+
+/** Parse body JSON của GET /api/menu thành trạng thái hiển thị. */
+export function parseMenuResponse(body: unknown): DynamicMenuState {
+  if (!body || typeof body !== 'object') return fallbackState();
+  const b = body as Record<string, unknown>;
+  if (b.ok !== true) return fallbackState();
+  if (b.authorizeMenu === null) {
+    // Root như gốc .NET: chỉ dựng từ data đã cấp, thiếu -> fallback.
+    const tree = treeFromFlatRows(b.data);
+    return tree ? buildDynamicMenu(tree) : fallbackState();
+  }
+  return buildDynamicMenu(b.authorizeMenu);
+}
+
+/**
+ * Lấy menu động từ BFF. Mọi lỗi (mạng, HTTP != 200, JSON hỏng)
+ * đều về fallback tối thiểu — không throw ra Shell, không full menu.
+ */
+export async function fetchDynamicMenu(
+  fetchFn: typeof fetch = fetch,
+): Promise<DynamicMenuState> {
+  try {
+    const res = await fetchFn('/api/menu', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { accept: 'application/json' },
+    });
+    if (!res.ok) return fallbackState();
+    return parseMenuResponse(await res.json());
+  } catch {
+    return fallbackState();
+  }
+}
