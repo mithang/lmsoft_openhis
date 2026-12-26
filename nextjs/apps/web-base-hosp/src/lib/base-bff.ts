@@ -592,7 +592,16 @@ async function dispatchInner(
         'ack',
       );
       auditAuthzEvent({ ...auditBase, outcome: 'allowed_success' });
-      return reply(200, { ok: true, data, count: baseResultCount(data) });
+      // dot-2854 (X-26 must-change): backend chưa có cột/cờ ép
+      // đổi mật khẩu lần đăng nhập kế — trả tín hiệu tường minh
+      // để UI dặn bàn giao + đổi ngay, không ngầm hiểu đã ép.
+      return reply(200, {
+        ok: true,
+        data,
+        count: baseResultCount(data),
+        mustChangePassword: true,
+        mustChangeEnforced: false,
+      });
     } catch (e) {
       auditAuthzEvent({ ...auditBase, outcome: 'upstream_502' });
       return reply(502, {

@@ -4,6 +4,7 @@ import { BaseCrudClient } from '@/components/BaseCrudClient';
 import { Shell } from '@/components/Shell';
 import { UsersClient } from './UsersClient';
 import { ChangePasswordClient } from './ChangePasswordClient';
+import { AdminResetPasswordClient } from './AdminResetPasswordClient';
 import { UserRelationsClient } from './UserRelationsClient';
 import { UserSelectorTree } from './UserSelectorTree';
 
@@ -23,7 +24,9 @@ export const dynamic = 'force-dynamic';
  * theo OrganizeId của phiên — BFF khóa org theo session).
  * Thay stub cũ (dot-114 #126). Đổi mật khẩu cá nhân (PersonalInfo gốc,
  * User/SubmitPersonalPassword) ở mục cuối trang từ dot-2396 (X-26/A350);
- * đặt lại mật khẩu người khác vẫn không mở qua API dịch vụ.
+ * đặt lại mật khẩu người khác (RevisePassword gốc, dot-2854 nối UI
+ * caller + mật khẩu tạm sinh ngẫu nhiên; must-change chưa được
+ * backend ép) ở mục quản trị bên dưới.
  * Cây chọn người dùng theo cơ sở/khoa (User_GetSysUserSelectorTree,
  * User/Selector gốc) ở mục cuối trang từ dot-2409; GetOrgUserTreeWithDept
  * (action khác) vẫn trả data=null trên mọi biến thể (probe dot-56).
@@ -45,9 +48,10 @@ export default async function UsersPage() {
       <div className="mt-4">
         <UsersClient />
       </div>
-      <BaseCrudClient config={{ title: "Quản trị người dùng", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'User_GetGridJson', detailsReadonly: true, detailsFields: ['Account', 'zt', 'px'], detailsZtSelect: true, detailsLabels: { zt: 'Cho phép đăng nhập' }, idField: 'Id', keywordPlaceholder: 'Họ tên/Tài khoản/Mã nhân viên/Điện thoại', fields: [{ name: 'Account', label: 'Tài khoản', required: true, placeholder: 'Vui lòng nhập tài khoản' }, { name: 'gh', label: 'Mã nhân viên', hideInForm: true }, { name: 'Name', label: 'Họ tên', hideInForm: true }, { name: 'DepartmentName', label: 'Tên khoa', hideInForm: true }, { name: 'OrganizeName', label: 'Tên cơ sở', hideInForm: true }, { name: 'Locked', label: 'Cho phép đăng nhập', hideInForm: true }, { name: 'Description', label: 'Ghi chú nhân viên', hideInForm: true }, { name: 'UserPassword', label: 'Mật khẩu ban đầu', type: 'password', required: true, createOnly: true, submitAs: 'logOnEntity.UserPassword', placeholder: 'Vui lòng nhập mật khẩu' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'User_GetFormJson', submitAction: 'User_SubmitForm', note: "Đặt lại mật khẩu người khác không mở qua API dịch vụ vì không kiểm được quyền quản trị viên của người gọi; gán vai trò có trong danh sách cho phép của máy chủ. Phần này mở tạo/sửa + khóa/mở khóa; mật khẩu ban đầu chỉ nhập khi tạo mới như biểu mẫu gốc, sửa không đổi mật khẩu.", rowActions: [{ label: 'Khóa tài khoản', action: 'User_DisabledAccount', params: { keyValue: 'Id' }, confirm: 'Khóa tài khoản này?' }, { label: 'Mở khóa', action: 'User_EnabledAccount', params: { keyValue: 'Id' } }] }} />
+      <BaseCrudClient config={{ title: "Quản trị người dùng", description: "Đọc/ghi thật qua API gốc, đúng thao tác của hệ thống Base gốc. Phần đọc phía trên giữ nguyên.", listAction: 'User_GetGridJson', detailsReadonly: true, detailsFields: ['Account', 'zt', 'px'], detailsZtSelect: true, detailsLabels: { zt: 'Cho phép đăng nhập' }, idField: 'Id', keywordPlaceholder: 'Họ tên/Tài khoản/Mã nhân viên/Điện thoại', fields: [{ name: 'Account', label: 'Tài khoản', required: true, placeholder: 'Vui lòng nhập tài khoản' }, { name: 'gh', label: 'Mã nhân viên', hideInForm: true }, { name: 'Name', label: 'Họ tên', hideInForm: true }, { name: 'DepartmentName', label: 'Tên khoa', hideInForm: true }, { name: 'OrganizeName', label: 'Tên cơ sở', hideInForm: true }, { name: 'Locked', label: 'Cho phép đăng nhập', hideInForm: true }, { name: 'Description', label: 'Ghi chú nhân viên', hideInForm: true }, { name: 'UserPassword', label: 'Mật khẩu ban đầu', type: 'password', required: true, createOnly: true, submitAs: 'logOnEntity.UserPassword', placeholder: 'Vui lòng nhập mật khẩu' }, { name: 'px', label: 'Thứ tự', type: 'number', step: '1', placeholder: '' }, { name: 'zt', label: 'Hiệu lực' }, { name: 'CreatorCode', label: 'Người tạo', hideInForm: true }, { name: 'CreateTime', label: 'Thời gian tạo', hideInForm: true }, { name: 'LastModifierCode', label: 'Sửa cuối', hideInForm: true }, { name: 'LastModifyTime', label: 'Thời gian sửa cuối', hideInForm: true }], formAction: 'User_GetFormJson', submitAction: 'User_SubmitForm', note: "Tổng số lưới này theo phạm vi cơ sở của phiên: cơ sở cấp cao nhất gồm mọi tài khoản, không gồm tài khoản admin, kể cả tài khoản chưa gắn nhân viên; cơ sở con chỉ gồm người dùng đã gắn nhân viên thuộc cơ sở đó, nên tổng hai phạm vi có thể khác nhau. Đặt lại mật khẩu người khác ở mục quản trị bên dưới, chỉ quản trị viên, có ghi nhật ký; gán vai trò có trong danh sách cho phép của máy chủ. Phần này mở tạo/sửa + khóa/mở khóa; mật khẩu ban đầu chỉ nhập khi tạo mới như biểu mẫu gốc, sửa không đổi mật khẩu.", rowActions: [{ label: 'Khóa tài khoản', action: 'User_DisabledAccount', params: { keyValue: 'Id' }, confirm: 'Khóa tài khoản này?' }, { label: 'Mở khóa', action: 'User_EnabledAccount', params: { keyValue: 'Id' } }] }} />
       <UserRelationsClient />
       <UserSelectorTree />
+      <AdminResetPasswordClient />
       <ChangePasswordClient account={operator.userCode ?? operator.userName ?? ''} />
     </Shell>
   );
