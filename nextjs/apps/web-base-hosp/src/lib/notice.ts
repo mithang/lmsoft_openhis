@@ -205,18 +205,58 @@ const looseStr = z
         : null,
   );
 
+// dot-2787 (review142, X-22/X-23): mien enum BaseEnum goc —
+// GroupYwlxEnum 0/1/2, MsgNoticeRangeEnum 0/1/2/10/20/21/30/31,
+// NoticeStuEnum 0/1/2/9. reqInt truoc day nhan 999/-5 thanh
+// nhom/hop tin binh thuong gia (nhu zt='2' truoc dot-2777).
+const reqEnumInt = (values: readonly number[]) =>
+  reqInt.refine((v) => values.includes(v), 'giá trị enum ngoài miền gốc');
+// dot-2787 (X-23 audit): MsgNoticeGroupVO/MsgNoticeQueue-
+// QueryRspoVO ke thua IEntity (CreatorCode StringLength(50),
+// LastModifierCode StringLength(50) nullable, LastModifyTime
+// DateTime? nullable) nhung schema cu strip lang ca ba —
+// audit object/so/vuot 50/ky tu an, LastModifyTime rac deu
+// qua BFF 200. Vang/null giu hop le (NoticeQuery SQL khong
+// select audit; seed legacy CreatorCode co the null, bat
+// buoc se 502 oan ca trang), audit CO MAT thi dung spec
+// fail-closed; trang ASCII <=50 la legacy rong. Audit van
+// khong ra client (projection dot-2582 chi field hien thi).
+// Kiem xong cat bo (transform undefined) giu khoa dot-2582:
+// audit khong o lai dong server/client, chi chan rac o bien.
+const optAuditCode = z
+  .union([
+    z.null(),
+    z
+      .string()
+      .refine(
+        (v) =>
+          v.length <= 50 &&
+          (isAsciiBlank(v) || isStrictIdentity(v)),
+        'mã audit phải strict nguyên văn tối đa 50 ký tự',
+      ),
+  ])
+  .optional()
+  .transform((): undefined => undefined);
+const optAuditTime = z
+  .union([z.null(), reqDateTime])
+  .optional()
+  .transform((): undefined => undefined);
+
 export const NoticeGroupSchema = z
   .object({
     Id: reqIdentityStr,
     GroupTag: reqIdentityStr,
     GroupName: reqDisplayStr(NOTICE_MAX_NAME_LENGTH),
     GroupDesc: optDisplayStr(NOTICE_MAX_CONTENT_LENGTH),
-    GroupYwlx: reqInt,
-    NoticeRange: reqInt,
+    GroupYwlx: reqEnumInt([0, 1, 2]),
+    NoticeRange: reqEnumInt([0, 1, 2, 10, 20, 21, 30, 31]),
     DefaultTitle: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
     AppId: optIdentityStr,
     OrganizeId: reqIdentityStr,
     CreateTime: reqDateTime,
+    CreatorCode: optAuditCode,
+    LastModifyTime: optAuditTime,
+    LastModifierCode: optAuditCode,
     zt: reqIdentityStr,
   })
   // dot-2582: strip (mac dinh zod) thay passthrough — field
@@ -237,10 +277,15 @@ export const NoticeItemSchema = z
     SendFromName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
     Recipient: reqRecipientStr,
     RecipientName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
-    NoticeStu: reqInt,
+    NoticeStu: reqEnumInt([0, 1, 2, 9]),
     AppId: optIdentityStr,
     AppName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
     CreateTime: reqDateTime,
+    // dot-2787: audit IEntity nhu nhom — SQL khong select
+    // nen vang/null hop le, co mat rac thi fail-closed.
+    CreatorCode: optAuditCode,
+    LastModifyTime: optAuditTime,
+    LastModifierCode: optAuditCode,
     zt: looseStr,
   })
   // dot-2582: strip (mac dinh zod) thay passthrough — field
