@@ -831,3 +831,27 @@ listAction 54-47/page 68, sửa số `.each` stale 24 -> 33) bởi
 Residual: ghi live đảo ngược từng entity + live-check cột audit
 sau merge/rebuild thuộc web-checker/parent; X-23 giữ PARTIAL,
 không tự promote, nhóm 3/4 chờ user ký.
+
+## dot-2787 review142 — Notice audit IEntity + miền enum (X-22/X-23, A081)
+
+Đối chiếu gốc: `MsgNoticeGroupVO`/`MsgNoticeQueueQueryRspoVO`
+kế thừa `IEntity` (CreatorCode StringLength(50),
+LastModifierCode StringLength(50) nullable, LastModifyTime
+DateTime? nullable); `BaseEnum` GroupYwlxEnum 0/1/2,
+MsgNoticeRangeEnum 0/1/2/10/20/21/30/31, NoticeStuEnum
+0/1/2/9. Defect còn lại ở `src/lib/notice.ts`: schema strip
+lặng audit (object/số/vượt 50/ký tự ẩn, LastModifyTime rác
+qua BFF 200) và `reqInt` nhận enum ngoài miền (999/-5) thành
+nhóm/hộp tin bình thường giả, cùng lớp zt='2' dot-2777. Vá:
+audit vắng/null/trắng legacy giữ hợp lệ (NoticeQuery SQL
+không select audit, seed legacy CreatorCode có thể null —
+bắt buộc sẽ 502 oan cả trang), audit có mặt phải đúng spec
+fail-closed rồi cắt bỏ (transform undefined, giữ khóa
+dot-2582 audit không ở lại dòng/client); enum ngoài miền
+fail-closed. Khóa `dot2787-basehosp-review142-notice-audit`
+(FAIL-on-base 3/4). Residual: CreatorCode vắng/null vẫn
+chấp nhận (chưa có bằng chứng live mọi nhóm đều có audit);
+hộp tin nhóm đã xóa mềm vẫn hiện (SQL không select b.zt,
+cần backend); hub không auth; X-16/A081/A114/A115 và
+X-22/X-23 giữ PARTIAL, không tự promote, chờ parent
+merge/rebuild/live-check.
