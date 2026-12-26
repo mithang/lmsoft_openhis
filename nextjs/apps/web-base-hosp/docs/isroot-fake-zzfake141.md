@@ -167,3 +167,29 @@ seed/bật env/live-check nên vẫn chưa promote A111/A113).
   tài khoản bị khóa/xóa giữa chừng (như cờ root thật trong
   session); tắt env có hiệu lực ngay ở gate BFF vì env đọc
   mỗi request. A403 vẫn cần root thật.
+
+### dot-2831 (review150 slice1): panel không mở r149 — chẩn đoán + sửa
+
+R149: grant149 cấp menu/button, fake login OK, menu có quyền
+nhưng `/to-chuc/nut-chuc-nang` không nút Ủy quyền, 0 POST panel.
+Chẩn đoán dot-2831 (không login, SELECT/Redis đọc 3 trường danh
+tính, không in token): operator Redis SSO (PascalCase) và BFF
+session (camelCase) đều khớp marker seed đầy đủ
+(userId `14200000-…0001`, userCode `ZZFAKE_ROOT`, userName chứa
+ZZFAKE), DB `Sys_User`/`Sys_Staff` khớp, bundle page đọc
+`process.env` runtime, `staging.sh` export env demo. Mắt xích
+không quan sát được: env trong process page server (driver parse
+`/api/auth/session` sai shape `user.*`, banner không lưu khi
+assert ném) và bước chọn menu tay để nạp lưới (gốc
+`ModuleButton/Index.cshtml` tự nạp `GetGridJson?moduleId=`).
+Sửa fail-closed: env trim như `sessionSecret` dot-2801
+(`'1'` đệm trắng/CRLF vẫn bật tường minh, `'true'`/thiếu vẫn
+tắt), `fakeRootPanelState` 3 mức + banner khóa tường minh khi
+marker có mà env tắt, `/api/auth/session` trả
+`fakeRootMarker`/`fakeRootDemoEnabled` của chính phiên, page
+nhận `?moduleId=` hợp lệ và client tự nạp lưới như gốc.
+Web-check r150: seed grant149 lại, login fake 1 lần, assert
+session `user.userCode/userName/userId` + 2 cờ, mở
+`/to-chuc/nut-chuc-nang?moduleId=2`, panel test2
+toggle/AuthAll/CancelAll đảo ngược; banner env-off xuất hiện
+thì lỗi ở env process staging, không phải marker.

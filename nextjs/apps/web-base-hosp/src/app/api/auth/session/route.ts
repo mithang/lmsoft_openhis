@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  hasFakeRootSeedMarker,
+  isSeededFakeRootOperator,
+} from '@/lib/module-button-isroot-fake';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
 export async function GET(req: NextRequest) {
@@ -26,6 +30,14 @@ export async function GET(req: NextRequest) {
       {
         ok: true,
         user: { userCode: operator.userCode, userName: operator.userName, userId: operator.userId },
+        // dot-2831 (review150): cờ IsRoot fake của chính phiên
+        // này để chẩn đoán panel không mở (r149 driver parse sai
+        // shape nên không biết marker/env): marker = đúng seed
+        // ZZFAKE_ROOT, demoEnabled = marker + env demo bật ở
+        // server. Chỉ boolean của phiên đã xác thực, không cấp
+        // quyền, không lộ env/giá trị cấu hình khác.
+        fakeRootMarker: hasFakeRootSeedMarker(operator),
+        fakeRootDemoEnabled: isSeededFakeRootOperator(operator, process.env),
       },
       { headers: { 'Cache-Control': 'no-store' } },
     ),

@@ -134,7 +134,7 @@ describe('dot2782 IsRoot fake wiring base-bff', () => {
     expect(audit).toContain('allowed_fake_root_demo');
     // Page panel dùng cùng seeded marker như BFF (không mở panel cho suffix không seed).
     const page = read('src/app/to-chuc/nut-chuc-nang/page.tsx');
-    expect(page).toContain('isSeededFakeRootOperator(operator, process.env)');
+    expect(page).toContain('fakeRootPanelState(operator, process.env)'); // dot-2831: panel 3 mức, cùng marker/env như BFF
   });
 
   it('seed ZZFAKE_ROOT đảo ngược: guard demo, khóa + placeholder, không credential/role thật', () => {
@@ -156,7 +156,12 @@ describe('dot2782 IsRoot fake wiring base-bff', () => {
     expect(seed).not.toMatch(/UserPwdPlaintext[^)]*'[A-Za-z0-9]/);
     // Không cấp role (không HospAdministrator/admin), không sửa dòng thật.
     expect(seed).not.toContain('INSERT INTO NewtouchHIS_Base.dbo.Sys_UserRole');
-    expect(seed).not.toMatch(/UPDATE\s+NewtouchHIS_Base\.dbo\.Sys_(User|Staff)\b/);
+    // dot-2831: backfill khoa dot-2808 là UPDATE Sys_Staff duy
+    // nhất được phép (đúng dòng marker, DepartmentCode NULL);
+    // UPDATE Sys_User / Sys_Staff khác vẫn cấm.
+    expect(seed).not.toMatch(/UPDATE\s+NewtouchHIS_Base\.dbo\.Sys_User\b/);
+    expect(seed.match(/UPDATE\s+NewtouchHIS_Base\.dbo\.Sys_Staff\b/g)).toHaveLength(1);
+    expect(seed).toContain('DepartmentCode IS NULL');
     expect(seed).not.toMatch(/DELETE\s+FROM/);
     // Idempotent: mọi INSERT có guard NOT EXISTS.
     expect(seed.match(/INSERT INTO/g)?.length).toBe(

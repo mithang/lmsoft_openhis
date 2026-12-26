@@ -110,7 +110,7 @@ describe('dot2778 IsRoot fake ZZFAKE gate', () => {
   it('panel: page truyền canAuthOrgs/isFakeRoot, client chỉ hiện ủy quyền + banner ZZFAKE', () => {
     const page = read('src/app/to-chuc/nut-chuc-nang/page.tsx');
     const client = read('src/app/to-chuc/nut-chuc-nang/ModuleButtonClient.tsx');
-    expect(page).toContain('isSeededFakeRootOperator(operator, process.env)');
+    expect(page).toContain('fakeRootPanelState(operator, process.env)'); // dot-2831: panel 3 mức, cùng marker/env như BFF
     expect(page).toContain('canAuthOrgs={isRoot || isFakeRoot}');
     expect(client).toContain('canAuthOrgs');
     expect(client).toContain('ZZFAKE');

@@ -38,6 +38,17 @@
  * cột IsRoot, BuildLoginStatusOpr không cấp IsRoot — không thêm
  * cột schema production, không hardcode bypass toàn cục: fake
  * không thành root cho page/A346/admin).
+ *
+ * dot-2831 (review150 slice1): r149 fake login OK, menu có
+ * quyền (grant149) nhưng panel không nút Ủy quyền, 0 POST.
+ * Chẩn đoán: operator Redis SSO + BFF session + DB đều khớp
+ * marker seed đầy đủ, bundle page đọc process.env runtime —
+ * mắt xích không quan sát được là env trong process page
+ * server và bước chọn menu tay để nạp lưới. Nay env trim
+ * (dot-2801 pattern), fakeRootPanelState cho banner khóa
+ * tường minh khi marker có mà env tắt, session API trả cờ
+ * marker/demoEnabled, page nhận ?moduleId= tự nạp lưới như
+ * gốc Index.cshtml — marker/env fail-closed giữ nguyên.
  */
 
 export const FAKE_ISROOT_ENV = 'HIS_DEMO_FAKE_ISROOT';
@@ -81,11 +92,23 @@ const FAKE_USER_CODE = /^ZZFAKE_ROOT(_[A-Z0-9]+)?$/;
  * panel nữa — dùng isSeededFakeRootOperator (thêm userId seed
  * cố định); hàm này còn lại chỉ để test r141 khóa hành vi cũ.
  */
+/**
+ * dot-2831 (review150): env demo bật tường minh — trim như
+ * sessionSecret dot-2801 ('1' đệm trắng/CRLF khi nạp từ .env
+ * vẫn là bật có chủ đích; 'true'/'0'/thiếu/rỗng vẫn tắt
+ * fail-closed, production không đặt env = non-root).
+ */
+function fakeIsRootEnvEnabled(
+  env: Record<string, string | undefined>,
+): boolean {
+  return env[FAKE_ISROOT_ENV]?.trim() === '1';
+}
+
 export function isFakeRootOperator(
   operator: FakeRootOperatorLike | null | undefined,
   env: Record<string, string | undefined>,
 ): boolean {
-  if (env[FAKE_ISROOT_ENV] !== '1') return false;
+  if (!fakeIsRootEnvEnabled(env)) return false;
   if (!operator) return false;
   const userCode = typeof operator.userCode === 'string' ? operator.userCode.trim() : '';
   const userName = typeof operator.userName === 'string' ? operator.userName : '';
@@ -124,7 +147,27 @@ export function isSeededFakeRootOperator(
   operator: FakeRootOperatorLike | null | undefined,
   env: Record<string, string | undefined>,
 ): boolean {
-  return env[FAKE_ISROOT_ENV] === '1' && hasFakeRootSeedMarker(operator);
+  return fakeIsRootEnvEnabled(env) && hasFakeRootSeedMarker(operator);
+}
+
+/**
+ * Trạng thái panel IsRoot fake 3 mức (dot-2831 review150):
+ * r149 operator ZZFAKE_ROOT khớp marker đầy đủ (Redis/BFF/DB)
+ * nhưng panel không mở và không phân biệt được env tắt với
+ * lỗi nạp lưới vì page chỉ hiện "chỉ xem" chung chung.
+ * 'marker_env_off' = đúng tài khoản seed nhưng env demo chưa
+ * bật ở server — page hiện banner khóa tường minh, vẫn
+ * fail-closed không cấp quyền; 'demo_enabled' = mở panel như
+ * cũ; 'none' = không marker (kể cả env bật) như non-root.
+ */
+export type FakeRootPanelState = 'none' | 'marker_env_off' | 'demo_enabled';
+
+export function fakeRootPanelState(
+  operator: FakeRootOperatorLike | null | undefined,
+  env: Record<string, string | undefined>,
+): FakeRootPanelState {
+  if (!hasFakeRootSeedMarker(operator)) return 'none';
+  return fakeIsRootEnvEnabled(env) ? 'demo_enabled' : 'marker_env_off';
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {

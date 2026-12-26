@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { resolveRootAuthority } from '@/lib/authority';
-import { isSeededFakeRootOperator } from '@/lib/module-button-isroot-fake';
+import { fakeRootPanelState } from '@/lib/module-button-isroot-fake';
 import { requireOperator } from '@/lib/require-operator';
 import { ModuleButtonClient } from './ModuleButtonClient';
 
@@ -27,8 +27,28 @@ export const dynamic = 'force-dynamic';
  * cùng nguồn BFF; enrich lỗi thì ẩn nút ghi fail-closed nhưng
  * báo "chưa xác minh" thay vì khẳng định không phải root.
  */
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ moduleId?: string | string[] }>;
+}) {
   const operator = await requireOperator();
+  // dot-2831 (review150): gốc ModuleButton/Index.cshtml tự nạp
+  // GetGridJson theo ?moduleId= của trang menu; bản Next trước
+  // đây bỏ qua query, lưới chỉ nạp khi chọn menu tay nên panel
+  // ủy quyền không tới được nếu bước chọn/fetch lệch nhịp
+  // (r149). moduleId hợp lệ (chuỗi thật, không '*'/phẩy/trắng,
+  // ≤200 như recordIdText client) mới preselect + tự nạp;
+  // lệch thì bỏ qua như chưa chọn, không đoán menu.
+  const rawModuleId = (await searchParams).moduleId;
+  const moduleIdText = typeof rawModuleId === 'string' ? rawModuleId.trim() : '';
+  const initialModuleId =
+    moduleIdText &&
+    moduleIdText !== '*' &&
+    moduleIdText.length <= 200 &&
+    !/[\s,]/.test(moduleIdText)
+      ? moduleIdText
+      : '';
   let isRoot = false;
   let authorityUnknown = false;
   try {
@@ -42,7 +62,13 @@ export default async function Page() {
   // dot-2782: panel dùng cùng marker seed chặt như BFF (userId
   // Id seed cố định) — không mở panel cho operator ZZFAKE
   // suffix/không seed mà BFF sẽ 403.
-  const isFakeRoot = !isRoot && isSeededFakeRootOperator(operator, process.env);
+  // dot-2831: trạng thái 3 mức — marker seed có mà env demo
+  // chưa bật ở process page server thì banner khóa tường minh
+  // (fail-closed, không mở panel) thay vì "chỉ xem" chung
+  // chung không chẩn đoán được như r149.
+  const panelState = isRoot ? 'none' : fakeRootPanelState(operator, process.env);
+  const isFakeRoot = panelState === 'demo_enabled';
+  const fakeRootEnvOff = panelState === 'marker_env_off';
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Nút chức năng</h1>
@@ -50,6 +76,8 @@ export default async function Page() {
         isRoot={isRoot}
         canAuthOrgs={isRoot || isFakeRoot}
         isFakeRoot={isFakeRoot}
+        fakeRootEnvOff={fakeRootEnvOff}
+        initialModuleId={initialModuleId}
         authorityUnknown={authorityUnknown}
       />
     </Shell>
