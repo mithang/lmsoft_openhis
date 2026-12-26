@@ -16,6 +16,7 @@ import {
   type ConsultRoom,
 } from './consult';
 import { auditCodeDisplay, auditDateTimeDisplay } from '@/lib/audit-display'; // dot-2678 X-23
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2741 X-36
 
 /**
  * dot-2399 (A045/A046/A047/A048/A049/A050/A051/A052/A053): phòng khám
@@ -290,6 +291,21 @@ export function ConsultClient() {
               Tìm
             </button>
           </form>
+          {/* dot-2741 (X-36): nhãn đếm bền vững 3 trạng thái —
+              loading/lỗi chưa xác định tổng (thắng depts cũ khi
+              tìm lại), rỗng thật Tổng 0 cạnh câu rỗng nguyên
+              văn. Không aria-live (status/alert đã announce). */}
+          <p className="mt-3 text-sm text-slate-600" data-testid="consult-dept-count">
+            {pagedCountStateLabel({
+              loading: deptLoading,
+              error: deptError,
+              total: depts !== null ? depts.length : null,
+              unit: 'khoa',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+          </p>
           {deptLoading ? (
             <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách khoa…</p>
           ) : deptError ? (
@@ -368,6 +384,22 @@ export function ConsultClient() {
           <h2 id="consult-room-heading" className="text-lg font-semibold text-slate-900">
             Phòng khám{selectedDept ? ` — ${selectedDept.name || selectedDept.code}` : ''}
           </h2>
+          {/* dot-2741 (X-36): nhãn đếm bền vững — chưa chọn khoa
+              ghi rõ chưa xác định (không rỗng giả), loading/lỗi
+              thắng rooms của khoa trước, rỗng thật Tổng 0. */}
+          <p className="mt-3 text-sm text-slate-600" data-testid="consult-room-count">
+            {!selectedDept
+              ? 'Chưa chọn khoa — chưa xác định tổng số phòng khám'
+              : pagedCountStateLabel({
+                  loading: roomLoading,
+                  error: roomError,
+                  total: rooms !== null ? rooms.length : null,
+                  unit: 'phòng khám',
+                  page: 1,
+                  totalPages: null,
+                  showPage: false,
+                })}
+          </p>
           {!selectedDept ? (
             <p className="mt-3 text-sm text-slate-600">Chọn một khoa để xem phòng khám của khoa.</p>
           ) : roomLoading ? (
@@ -415,6 +447,21 @@ export function ConsultClient() {
           <h2 id="consult-expert-heading" className="text-lg font-semibold text-slate-900">
             Tạo phòng khám chuyên gia — {panel.dept.name || panel.dept.code}
           </h2>
+          {/* dot-2741 (X-36): nhãn đếm bền vững chuyên gia —
+              experts null chưa lỗi là đang tải, lỗi chưa xác
+              định, rỗng thật Tổng 0 cạnh câu rỗng nguyên văn;
+              "Đã chọn N" giữ trong branch danh sách. */}
+          <p className="mt-3 text-sm text-slate-600" data-testid="consult-expert-count">
+            {pagedCountStateLabel({
+              loading: experts === null && !expertError,
+              error: expertError,
+              total: experts !== null ? experts.length : null,
+              unit: 'bác sĩ chuyên gia',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+          </p>
           {expertError ? (
             <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
               <p className="text-sm text-red-700">{expertError}</p>
