@@ -1,3 +1,4 @@
+import { staffPictureDataUriKind } from '@/lib/staff-picture-upload';
 import type { StaffRelationsFetch } from './staff-relations';
 
 /**
@@ -21,7 +22,9 @@ import type { StaffRelationsFetch } from './staff-relations';
  * staff-submit + ORG_SCOPE_READ_ACTIONS); không cơ sở đã chọn
  * thì chỉ keyValue, envelope cơ sở phiên. Upload
  * dzqmUpload/FileUpLoad A208 vẫn BLOCKED phía API — file này
- * chỉ đọc, không gửi ghi. Payload lệch spec ném lỗi tường minh
+ * chỉ đọc, không gửi ghi; chọn/kiểm tra/preview local ở
+ * StaffSignaturePreview + lib/staff-picture-upload (dot-2779).
+ * Payload lệch spec ném lỗi tường minh
  * thay vì hiện rỗng/ảnh giả như lỗi lặng của gốc.
  */
 
@@ -55,6 +58,12 @@ export function pictureFromData(data: unknown): string | null {
   const image = row.image;
   if (image === null || image === '') return null;
   if (typeof image !== 'string' || !IMAGE_RE.test(image)) {
+    throw new Error(MALFORMED);
+  }
+  // dot-2779 review141 A211: base64 canonical nhưng byte không
+  // phải jpg/png thật (vd "AAAA") hoặc MIME khai lệch magic
+  // bytes phải ném tại đây, không gán src ảnh vỡ rồi chờ onError.
+  if (staffPictureDataUriKind(image) === null) {
     throw new Error(MALFORMED);
   }
   return image;
