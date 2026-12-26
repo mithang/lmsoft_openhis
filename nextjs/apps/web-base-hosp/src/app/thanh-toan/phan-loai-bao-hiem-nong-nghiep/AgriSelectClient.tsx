@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2735 X-36
 import {
   agriFill,
   fetchAgriCategories,
@@ -87,6 +88,26 @@ export function AgriSelectClient() {
           aria-label="Tìm phân loại BH nông nghiệp"
         />
       </div>
+      {/* dot-2735 (review134 X-36): nhãn đếm 3 trạng thái bền vững
+          phía trên branch loading/rỗng/bảng — idle chưa tải ghi rõ
+          chưa xác định, loading/lỗi chưa xác định
+          (pagedCountStateLabel showPage:false), loaded "Tổng N
+          phân loại BH nông nghiệp hiệu lực" (rỗng thật Tổng 0). Không aria-live: loading
+          role=status + lỗi role=alert + nhãn khớp hiện hữu đã
+          announce, tránh đọc trùng. */}
+      <p data-testid="agri-count" className="text-sm text-slate-600">
+        {rows === null && !busy && !error
+          ? 'Chưa tải danh sách — chưa xác định tổng số phân loại BH nông nghiệp hiệu lực'
+          : pagedCountStateLabel({
+              loading: busy,
+              error,
+              total: rows !== null ? rows.length : null,
+              unit: 'phân loại BH nông nghiệp hiệu lực',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+      </p>
       {busy ? (
         <p role="status" className="text-sm text-slate-600">
           Đang tải danh sách phân loại hiệu lực…
