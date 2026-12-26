@@ -1,0 +1,67 @@
+/**
+ * Audit log phân quyền BFF — dot-2764 (review139 X-07/A346,
+ * decisions-vn-group34 mục 3+2): mọi lần gọi 20 action nhạy cảm
+ * + User_SubmitRevisePassword đều ghi 1 dòng JSON cấu trúc ra
+ * stdout (kể cả bị 403/502/400), gồm ai (actorUserId/actorAccount),
+ * action, đích (targetUserId khi reset mật khẩu), cơ sở phiên,
+ * IP client, thời gian, kết quả gate. Chỉ trường whitelist —
+ * TUYỆT ĐỐI không payload/mật khẩu/token (đặt lại mật khẩu hộ là
+ * thao tác nhạy cảm nhất, audit không được thành nơi lộ mật khẩu
+ * tạm; luật BVDLCN audit truy cập/sửa dữ liệu nhạy cảm).
+ *
+ * Residual: stdout là audit hiện có duy nhất của BFF (chưa có
+ * bảng/API audit phía backend) — production phải thu thập log
+ * này vào hệ lưu trữ audit tập trung, chống sửa, lưu theo hạn
+ * hồ sơ; ghi rõ ở docs/authz-matrix.md, không trình bày stdout
+ * là audit DB.
+ */
+
+export type AuthzAuditOutcome =
+  | 'allowed'
+  | 'allowed_success'
+  | 'denied_403'
+  | 'denied_root_target_403'
+  | 'denied_method_or_case_403'
+  | 'validation_400'
+  | 'authority_unavailable_502'
+  | 'upstream_502';
+
+export interface AuthzAuditEvent {
+  action: string;
+  outcome: AuthzAuditOutcome;
+  actorUserId?: string | null;
+  actorAccount?: string | null;
+  organizeId?: string | null;
+  ip?: string | null;
+  targetUserId?: string | null;
+}
+
+/** Chuỗi audit an toàn: bỏ control char (chống chèn dòng log), cap độ dài. */
+function clean(value: string | null | undefined): string {
+  if (typeof value !== 'string') return '';
+  return [...value]
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code > 0x1f && code !== 0x7f;
+    })
+    .join('')
+    .slice(0, 128);
+}
+
+export function auditAuthzEvent(event: AuthzAuditEvent): void {
+  const line: Record<string, string> = {
+    type: 'authz_audit',
+    ts: new Date().toISOString(),
+    action: clean(event.action),
+    outcome: event.outcome,
+    actorUserId: clean(event.actorUserId),
+    actorAccount: clean(event.actorAccount),
+    organizeId: clean(event.organizeId),
+    ip: clean(event.ip),
+  };
+  const target = clean(event.targetUserId);
+  if (target) line.targetUserId = target;
+  // Audit stdout có chủ đích (xem đầu file) — không phải log debug.
+  // eslint-disable-next-line no-console
+  console.info(JSON.stringify(line));
+}

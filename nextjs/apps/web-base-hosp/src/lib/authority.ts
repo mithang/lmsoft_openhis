@@ -40,11 +40,11 @@ import { getServiceToken } from './user-token';
  * khớp chính xác userId phiên: trước đây userId enrich rỗng vẫn
  * tin cờ isRoot (chỉ chặn khi lệch) — nay rỗng/lệch đều false.
  *
- * Residual D2 (chưa đóng X-07): các action ghi nhạy cảm khác
- * (Role_/Module_/SysGlobalConfig_..., sửa/khóa User) gốc không
- * gate tường minh ở view/controller nên chưa tự bịa ma trận
- * quyền cho chúng — cần ma trận Sys_Module/Role + quyết định
- * nghiệp vụ. Không hardcode tài khoản admin để đoán quyền.
+ * dot-2764 (review139): quyết định nhóm 4 đã chốt
+ * (decisions-vn-group34 mục 3) — 20 action nhạy cảm nhất gate
+ * admin bộ ba + audit; 72 action login-only còn lại giữ như gốc
+ * chờ ma trận role thật giai đoạn 2. Không hardcode tài khoản
+ * admin để đoán quyền.
  */
 
 export const ROOT_ONLY_WRITE_ACTIONS = new Set([
@@ -57,6 +57,44 @@ export const ROOT_ONLY_WRITE_ACTIONS = new Set([
 
 export function isRootOnlyWriteAction(action: string): boolean {
   return ROOT_ONLY_WRITE_ACTIONS.has(action);
+}
+
+/**
+ * dot-2764 (review139 X-07, decisions-vn-group34 mục 3, user ủy
+ * quyền 2026-12-26 tự quyết theo luật VN): đúng 20 action
+ * login-only-sensitive-identity của authz-matrix r114 nay gate
+ * admin bộ ba tại BFF (tổ chức/vai trò/người dùng/menu/ứng
+ * dụng/cấu hình/cấp quyền thuốc — least-privilege dữ liệu nhạy
+ * cảm, mẫu OpenMRS Manage Roles/Global Properties). 12
+ * org-structure + 60 master-data giữ login-only + org-scope
+ * vòng này, map role×module là giai đoạn 2 khi bệnh viện có ma
+ * trận role thật. Audit mọi lần gọi ở lib/authz-audit.
+ */
+export const ADMIN_ONLY_WRITE_ACTIONS = new Set([
+  'Organize_DeleteForm',
+  'Organize_SubmitForm',
+  'Role_DeleteForm',
+  'Role_SubmitForm',
+  'Role_SubmitRoleUser',
+  'User_DisabledAccount',
+  'User_EnabledAccount',
+  'User_UpdateUserRole',
+  'User_SubmitUserStaff',
+  'User_SubmitUserYfbm',
+  'Module_DeleteForm',
+  'Module_SubmitForm',
+  'Application_AuthAllOrganize',
+  'Application_AuthCancelAllOrganize',
+  'Application_SubmitForm',
+  'Application_UpdateAuthOrganizeList',
+  'SysGlobalConfig_SubmitForm',
+  'Registor_SubmitForm',
+  'SysMedicineAuthority_SubmitForm',
+  'SysMedicineAuthorityRelation_UpdateAuthority',
+]);
+
+export function isAdminOnlyWriteAction(action: string): boolean {
+  return ADMIN_ONLY_WRITE_ACTIONS.has(action);
 }
 
 export type AuthorityFlags = Pick<
@@ -222,6 +260,28 @@ export async function resolveAdminAuthority(operator: OperatorModel): Promise<bo
 }
 
 /**
+ * dot-2764 A346: cờ IsRoot của tài khoản ĐÍCH khi đặt lại mật
+ * khẩu hộ — enrich BuildLoginStatusOpr theo userId đích trong
+ * cơ sở phiên, khớp chính xác userId mới tin. Trả null khi
+ * không xác minh được (đích không tồn tại/lệch danh tính) để
+ * caller fail-closed 502; lỗi fetcher ném lên như gate khác.
+ * Không cache: quyết định reset phải theo trạng thái hiện tại.
+ */
+export async function resolveUserRootFlag(
+  operator: OperatorModel,
+  targetUserId: string,
+): Promise<boolean | null> {
+  const target = targetUserId.trim();
+  if (!target) return null;
+  const full = await enrichAuthority(
+    { ...operator, userId: target },
+    fetchAuthorityFromBaseApi,
+  );
+  if (full === null) return null;
+  return full.isRoot === true;
+}
+
+/**
  * dot-2640 (review114 X-07): registry phân loại phân quyền của
  * đúng 100 action ghi allowlist (BASE_WRITE_ACTIONS), đối chiếu
  * gốc Web MVC trong docs/authz-matrix.md. Mẫu app tương tự
@@ -230,25 +290,25 @@ export async function resolveAdminAuthority(operator: OperatorModel): Promise<bo
  * đây registry là khai báo tường minh đó; lock test dot2640
  * bắt registry khớp đúng allowlist nên action ghi mới chưa
  * phân loại phân quyền sẽ đỏ test thay vì lặng lẽ login-only.
- * Chỉ root-only + admin-create-branch có gate BFF vì gốc gate
- * tường minh (ModuleButton IsRoot; User gỡ #btnAdd khi không
- * root/administrator). Các lớp login-only-* là hành vi gốc
- * thật (filter chỉ kiểm đăng nhập, [HandlerAuthorize] bị
- * comment, authorizeButton chết) — nâng chúng lên admin/role
- * là quyết định tiêu chí nhóm 4 chờ user, không tự bịa ở đây.
+ * root-only + admin-create-branch gate theo gốc tường minh
+ * (ModuleButton IsRoot; User gỡ #btnAdd khi không
+ * root/administrator); admin-only-sensitive-identity (20) gate
+ * admin bộ ba theo decisions-vn-group34 mục 3 dot-2764. Hai
+ * lớp login-only còn lại (72) giữ hành vi gốc chờ ma trận role
+ * thật giai đoạn 2.
  */
 export type WriteActionAuthzClass =
   | 'root-only'
   | 'admin-create-branch'
   | 'self'
   | 'export-login'
-  | 'login-only-sensitive-identity'
+  | 'admin-only-sensitive-identity'
   | 'login-only-org-structure'
   | 'login-only-master-data';
 
 export const WRITE_ACTION_AUTHZ_CLASS: Record<string, WriteActionAuthzClass> = {
-  'Organize_DeleteForm': 'login-only-sensitive-identity',
-  'Organize_SubmitForm': 'login-only-sensitive-identity',
+  'Organize_DeleteForm': 'admin-only-sensitive-identity',
+  'Organize_SubmitForm': 'admin-only-sensitive-identity',
   'Department_SubmitForm': 'login-only-org-structure',
   'Department_UpdateDeptWard': 'login-only-org-structure',
   'Department_UpdateYbUpload': 'login-only-org-structure',
@@ -258,27 +318,27 @@ export const WRITE_ACTION_AUTHZ_CLASS: Record<string, WriteActionAuthzClass> = {
   'Staff_UpdateStaffWard': 'login-only-org-structure',
   'Staff_OutpatientExport': 'export-login',
   'Duty_SubmitForm': 'login-only-org-structure',
-  'Role_DeleteForm': 'login-only-sensitive-identity',
-  'Role_SubmitForm': 'login-only-sensitive-identity',
-  'Role_SubmitRoleUser': 'login-only-sensitive-identity',
-  'User_DisabledAccount': 'login-only-sensitive-identity',
-  'User_EnabledAccount': 'login-only-sensitive-identity',
+  'Role_DeleteForm': 'admin-only-sensitive-identity',
+  'Role_SubmitForm': 'admin-only-sensitive-identity',
+  'Role_SubmitRoleUser': 'admin-only-sensitive-identity',
+  'User_DisabledAccount': 'admin-only-sensitive-identity',
+  'User_EnabledAccount': 'admin-only-sensitive-identity',
   'User_SubmitForm': 'admin-create-branch',
   'User_SubmitPersonalPassword': 'self',
-  'User_UpdateUserRole': 'login-only-sensitive-identity',
-  'User_SubmitUserStaff': 'login-only-sensitive-identity',
-  'User_SubmitUserYfbm': 'login-only-sensitive-identity',
-  'Module_DeleteForm': 'login-only-sensitive-identity',
-  'Module_SubmitForm': 'login-only-sensitive-identity',
+  'User_UpdateUserRole': 'admin-only-sensitive-identity',
+  'User_SubmitUserStaff': 'admin-only-sensitive-identity',
+  'User_SubmitUserYfbm': 'admin-only-sensitive-identity',
+  'Module_DeleteForm': 'admin-only-sensitive-identity',
+  'Module_SubmitForm': 'admin-only-sensitive-identity',
   'ModuleButton_AuthAllOrganize': 'root-only',
   'ModuleButton_AuthCancelAllOrganize': 'root-only',
   'ModuleButton_DeleteForm': 'root-only',
   'ModuleButton_SubmitForm': 'root-only',
   'ModuleButton_UpdateAuthOrganizeList': 'root-only',
-  'Application_AuthAllOrganize': 'login-only-sensitive-identity',
-  'Application_AuthCancelAllOrganize': 'login-only-sensitive-identity',
-  'Application_SubmitForm': 'login-only-sensitive-identity',
-  'Application_UpdateAuthOrganizeList': 'login-only-sensitive-identity',
+  'Application_AuthAllOrganize': 'admin-only-sensitive-identity',
+  'Application_AuthCancelAllOrganize': 'admin-only-sensitive-identity',
+  'Application_SubmitForm': 'admin-only-sensitive-identity',
+  'Application_UpdateAuthOrganizeList': 'admin-only-sensitive-identity',
   'Project_InsertProjectMx': 'login-only-master-data',
   'Project_UpdateProjectMx': 'login-only-master-data',
   'Project_DeleteMl': 'login-only-master-data',
@@ -286,8 +346,8 @@ export const WRITE_ACTION_AUTHZ_CLASS: Record<string, WriteActionAuthzClass> = {
   'Project_UpdateMl': 'login-only-master-data',
   'ItemsData_SubmitForm': 'login-only-master-data',
   'ItemsType_SubmitForm': 'login-only-master-data',
-  'SysGlobalConfig_SubmitForm': 'login-only-sensitive-identity',
-  'Registor_SubmitForm': 'login-only-sensitive-identity',
+  'SysGlobalConfig_SubmitForm': 'admin-only-sensitive-identity',
+  'Registor_SubmitForm': 'admin-only-sensitive-identity',
   'ReportManagement_ReportDel': 'login-only-master-data',
   'ReportManagement_ReportDelMain': 'login-only-master-data',
   'ReportManagement_ReportStopOrON': 'login-only-master-data',
@@ -329,8 +389,8 @@ export const WRITE_ACTION_AUTHZ_CLASS: Record<string, WriteActionAuthzClass> = {
   'SysMedicalOrderFrequency_SubmitForm': 'login-only-master-data',
   'SysAgriInsuranceChargeCategory_SubmitForm': 'login-only-master-data',
   'SysMedicalRecordChargeCategory_SubmitForm': 'login-only-master-data',
-  'SysMedicineAuthority_SubmitForm': 'login-only-sensitive-identity',
-  'SysMedicineAuthorityRelation_UpdateAuthority': 'login-only-sensitive-identity',
+  'SysMedicineAuthority_SubmitForm': 'admin-only-sensitive-identity',
+  'SysMedicineAuthorityRelation_UpdateAuthority': 'admin-only-sensitive-identity',
   'Ward_SubmitForm': 'login-only-org-structure',
   'SysWardRoom_SubmitForm': 'login-only-org-structure',
   'SysWardBed_DeleteForm': 'login-only-org-structure',

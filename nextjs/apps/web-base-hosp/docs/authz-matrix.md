@@ -1,13 +1,14 @@
-# Ma trận phân quyền action ghi X-07 — web-base-hosp (dot-2640, review114)
+# Ma trận phân quyền action ghi X-07 — web-base-hosp (dot-2640 review114; cập nhật dot-2764 review139)
 
 Base: V2.2 `7b04e00f7`. Phạm vi: đúng **100 action ghi** trong
 `BASE_WRITE_ACTIONS` (`src/lib/base-actions.ts`, POST `/api/base`).
 Ngoài phạm vi 100: 170 action đọc, route POST riêng
 (`/api/doi-mat-khau` tự đổi mật khẩu, `/api/thong-bao` +
 `/api/hosp/notice` gửi thông báo — đều bắt session 401 + org
-phiên), và các action bị chặn tường minh không vào allowlist
-(`User_SubmitRevisePassword` A346/BLOCKED_ADMIN_PASSWORD_RESET,
-`SysMedicineAuthorityRelation_SubmitForm` BLOCKED_DEAD_AT_ORIGIN).
+phiên), `User_SubmitRevisePassword` A346 (dot-2764 mở riêng
+trong `base-bff.ts` qua gate admin bộ ba, không vào allowlist
+generic) và action bị chặn tường minh
+(`SysMedicineAuthorityRelation_SubmitForm` BLOCKED_DEAD_AT_ORIGIN).
 Khóa bằng `tests/unit/dot2640-basehosp-review114-x07-authz-audit.test.ts`
 (registry `WRITE_ACTION_AUTHZ_CLASS` trong `src/lib/authority.ts`
 phải khớp đúng 100 khóa allowlist — action ghi mới chưa phân loại
@@ -79,10 +80,10 @@ nhân viên danh mục, điều dưỡng tạo hội chẩn).
 | `admin-create-branch` | 1 | `User_SubmitForm` tạo mới chỉ admin; sửa như gốc |
 | `self` | 1 | `User_SubmitPersonalPassword` chỉ chính mình |
 | `export-login` | 1 | `Staff_OutpatientExport` xuất file, không ghi DB |
-| `login-only-sensitive-identity` | 20 | Tổ chức/vai trò/menu/ứng dụng/cấu hình/cấp quyền — nhạy cảm nhất, gốc không gate |
+| `admin-only-sensitive-identity` | 20 | Tổ chức/vai trò/menu/ứng dụng/cấu hình/cấp quyền — dot-2764 gate admin bộ ba + audit (decisions mục 3) |
 | `login-only-org-structure` | 12 | Khoa/nhân viên/chức vụ/khu-phòng-giường — gốc không gate |
 | `login-only-master-data` | 60 | Danh mục/giá/thuốc/hội chẩn/báo cáo/vật tư — gốc không gate |
-| **Tổng** | **100** | Gate tường minh khớp gốc 6 action (5 + 1 nhánh); 92 login-only là residual tiêu chí |
+| **Tổng** | **100** | Gate: 5 root + 1 nhánh admin-create + 20 admin nhạy cảm (dot-2764); 72 login-only còn lại là residual giai đoạn 2 |
 
 Kết luận audit: **không còn action nào gốc gate root/admin tường
 minh mà BFF chưa gate** — hai gate hiện có phủ đúng toàn bộ bằng
@@ -93,37 +94,40 @@ trong comment residual của `authority.ts`, action ghi mới thêm
 vào allowlist sẽ lặng lẽ thành login-only; nay registry +
 lock test bắt khai báo tường minh từng action.
 
-## Residual chờ user quyết (không tự quyết, X-07 vẫn PARTIAL)
+## Residual sau dot-2764 (không tự promote X-07/A346)
 
-1. 20 action `login-only-sensitive-identity`: có nâng lên
-   admin (bộ ba root/administrator/hosp administrator) không?
-   Đây là nhóm rủi ro cao nhất — user thường đã login hiện gọi
-   thẳng BFF được `Role_SubmitForm` (kèm permissionIds),
-   `Role_SubmitRoleUser`, `User_UpdateUserRole`,
-   `User_DisabledAccount/EnabledAccount`, `Module_/Organize_/
-   Application_*`, `SysGlobalConfig_SubmitForm`,
-   `Registor_SubmitForm`, `SysMedicineAuthority*` đúng như gốc
-   MVC cho phép. Khuyến nghị senior: gate admin cho nhóm này
-   (mẫu OpenMRS `Manage Roles/Global Properties`), nhưng cần
-   user ký vì lệch hành vi gốc và có thể khóa quản trị cơ sở
-   không thuộc bộ ba admin.
-2. 12 `login-only-org-structure` + 60 `login-only-master-data`:
-   giữ login-only như gốc, hay map theo Sys_Module/Role
-   (menu/button permission) như HandlerAuthorize dự định?
-   Cần ma trận role thật của bệnh viện + dữ liệu Sys_ModuleButton
-   — không bịa.
-3. A346 admin-reset (`User_SubmitRevisePassword`) giữ BLOCKED
-   như hiện tại, chờ quyết định riêng — dot này không đụng.
-4. Live-check bằng tài khoản không-admin thật (chứng minh 403
-   root/admin + login-only vẫn ghi được) chưa chạy: cấm login/
-   DB ghi ở slice này, parent/web-checker làm sau merge.
+1. 72 login-only còn lại (12 org-structure + 60 master-data):
+   giữ login-only + org-scope vòng này theo decisions mục 3;
+   production map role×module theo Sys_ModuleButton khi bệnh
+   viện có ma trận role thật (giai đoạn 2), chờ user/bệnh viện
+   cấp ma trận — không bịa.
+2. A346 residual: (a) backend HOSP.API không kiểm admin của
+   caller (chỉ token dịch vụ) — gate BFF là biên duy nhất,
+   production bổ sung kiểm phía API khi identity ký kèm được;
+   (b) buộc đổi mật khẩu lần đăng nhập kế chưa nối được —
+   backend không có cơ chế must-change (kiểm 2026-12-26:
+   SysUserLogOnEntity/RevisePassword không cột/cờ), cần cột +
+   kiểm ở login slice riêng; (c) UI modal RevisePassword chưa
+   nối trong Next (chỉ BFF/API mở, caller UI là slice sau);
+   (d) mật khẩu tạm admin nhập/sinh ngoài hệ thống, BFF không
+   lưu plaintext/log.
+3. Audit residual: audit authz hiện là dòng JSON stdout của
+   BFF (chưa có bảng/API audit backend) — production phải thu
+   thập vào lưu trữ audit tập trung chống sửa, hạn lưu theo hồ
+   sơ; không trình bày stdout là audit DB.
+4. Live-check fake không-admin thật (403 cả 20 + A346) + admin
+   qua gate invalid payload chưa chạy ở slice này (cấm
+   login/DB ghi thật) — parent/web-checker sau merge, 0 POST
+   ghi ngoài ý muốn. IsRoot hiện không tài khoản nào mang cờ
+   (7-fix bỏ root đặc biệt; IsAdministrator=account admin,
+   IsHospAdministrator=role) — gate bộ ba giữ cả ba cờ.
 
 ## Ma trận 100 action
 
 | # | Action ghi | Controller gốc (HOSP.Web) | Bằng chứng gốc | Lớp | Gate BFF |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | `Organize_DeleteForm` | Controllers/Sys/OrganizeController.cs | [HandlerAuthorize] bị comment ở gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 2 | `Organize_SubmitForm` | Areas/Sys/Controllers/OrganizeController.cs<br>Controllers/Sys/OrganizeController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
+| 1 | `Organize_DeleteForm` | Controllers/Sys/OrganizeController.cs | [HandlerAuthorize] bị comment ở gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 2 | `Organize_SubmitForm` | Areas/Sys/Controllers/OrganizeController.cs<br>Controllers/Sys/OrganizeController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
 | 3 | `Department_SubmitForm` | Controllers/Sys/DepartmentController.cs | Không gate tường minh ở controller/view gốc | `login-only-org-structure` | Login-only như gốc — residual chờ user quyết gate |
 | 4 | `Department_UpdateDeptWard` | Controllers/Sys/DepartmentController.cs | Không gate tường minh ở controller/view gốc | `login-only-org-structure` | Login-only như gốc — residual chờ user quyết gate |
 | 5 | `Department_UpdateYbUpload` | Controllers/Sys/DepartmentController.cs | Không gate tường minh ở controller/view gốc | `login-only-org-structure` | Login-only như gốc — residual chờ user quyết gate |
@@ -133,27 +137,27 @@ lock test bắt khai báo tường minh từng action.
 | 9 | `Staff_UpdateStaffWard` | Controllers/Sys/StaffController.cs | Không gate tường minh ở controller/view gốc | `login-only-org-structure` | Login-only như gốc — residual chờ user quyết gate |
 | 10 | `Staff_OutpatientExport` | Controllers/Sys/StaffController.cs | Không gate tường minh ở controller/view gốc | `export-login` | Login + org phiên (xuất file, không ghi DB) |
 | 11 | `Duty_SubmitForm` | Areas/Sys/Controllers/DutyController.cs | Không gate tường minh ở controller/view gốc | `login-only-org-structure` | Login-only như gốc — residual chờ user quyết gate |
-| 12 | `Role_DeleteForm` | Controllers/Sys/RoleController.cs | [HandlerAuthorize] bị comment ở gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 13 | `Role_SubmitForm` | Controllers/Sys/RoleController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 14 | `Role_SubmitRoleUser` | Controllers/Sys/RoleController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 15 | `User_DisabledAccount` | Controllers/Sys/UserController.cs | [HandlerAuthorize] bị comment ở gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 16 | `User_EnabledAccount` | Controllers/Sys/UserController.cs | [HandlerAuthorize] bị comment ở gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
+| 12 | `Role_DeleteForm` | Controllers/Sys/RoleController.cs | [HandlerAuthorize] bị comment ở gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 13 | `Role_SubmitForm` | Controllers/Sys/RoleController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 14 | `Role_SubmitRoleUser` | Controllers/Sys/RoleController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 15 | `User_DisabledAccount` | Controllers/Sys/UserController.cs | [HandlerAuthorize] bị comment ở gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 16 | `User_EnabledAccount` | Controllers/Sys/UserController.cs | [HandlerAuthorize] bị comment ở gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
 | 17 | `User_SubmitForm` | Controllers/Sys/UserController.cs | View gốc gỡ #btnAdd khi không root/administrator | `admin-create-branch` | BFF 403 FORBIDDEN_ADMIN_ONLY khi tạo mới không admin; sửa có khóa không gate như gốc |
 | 18 | `User_SubmitPersonalPassword` | Controllers/Sys/UserController.cs | Không gate tường minh ở controller/view gốc | `self` | Chỉ chính mình (UserIdentity.UserId gốc; BFF validator {newpwd}) |
-| 19 | `User_UpdateUserRole` | Controllers/Sys/UserController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 20 | `User_SubmitUserStaff` | Controllers/Sys/UserController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 21 | `User_SubmitUserYfbm` | Controllers/Sys/UserController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 22 | `Module_DeleteForm` | Controllers/Sys/ModuleController.cs | [HandlerAuthorize] bị comment ở gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 23 | `Module_SubmitForm` | Controllers/Sys/ModuleController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
+| 19 | `User_UpdateUserRole` | Controllers/Sys/UserController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 20 | `User_SubmitUserStaff` | Controllers/Sys/UserController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 21 | `User_SubmitUserYfbm` | Controllers/Sys/UserController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 22 | `Module_DeleteForm` | Controllers/Sys/ModuleController.cs | [HandlerAuthorize] bị comment ở gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 23 | `Module_SubmitForm` | Controllers/Sys/ModuleController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
 | 24 | `ModuleButton_AuthAllOrganize` | Controllers/Sys/ModuleButtonController.cs | View gốc chỉ hiện nút khi IsRoot | `root-only` | BFF 403 FORBIDDEN_ROOT_ONLY khi không IsRoot (enrich lỗi 502) |
 | 25 | `ModuleButton_AuthCancelAllOrganize` | Controllers/Sys/ModuleButtonController.cs | View gốc chỉ hiện nút khi IsRoot | `root-only` | BFF 403 FORBIDDEN_ROOT_ONLY khi không IsRoot (enrich lỗi 502) |
 | 26 | `ModuleButton_DeleteForm` | Controllers/Sys/ModuleButtonController.cs | View gốc chỉ hiện nút khi IsRoot | `root-only` | BFF 403 FORBIDDEN_ROOT_ONLY khi không IsRoot (enrich lỗi 502) |
 | 27 | `ModuleButton_SubmitForm` | Controllers/Sys/ModuleButtonController.cs | View gốc chỉ hiện nút khi IsRoot | `root-only` | BFF 403 FORBIDDEN_ROOT_ONLY khi không IsRoot (enrich lỗi 502) |
 | 28 | `ModuleButton_UpdateAuthOrganizeList` | Controllers/Sys/ModuleButtonController.cs | View gốc chỉ hiện nút khi IsRoot | `root-only` | BFF 403 FORBIDDEN_ROOT_ONLY khi không IsRoot (enrich lỗi 502) |
-| 29 | `Application_AuthAllOrganize` | Areas/Sys/Controllers/ApplicationController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 30 | `Application_AuthCancelAllOrganize` | Areas/Sys/Controllers/ApplicationController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 31 | `Application_SubmitForm` | Areas/Sys/Controllers/ApplicationController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 32 | `Application_UpdateAuthOrganizeList` | Areas/Sys/Controllers/ApplicationController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
+| 29 | `Application_AuthAllOrganize` | Areas/Sys/Controllers/ApplicationController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 30 | `Application_AuthCancelAllOrganize` | Areas/Sys/Controllers/ApplicationController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 31 | `Application_SubmitForm` | Areas/Sys/Controllers/ApplicationController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 32 | `Application_UpdateAuthOrganizeList` | Areas/Sys/Controllers/ApplicationController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
 | 33 | `Project_InsertProjectMx` | Controllers/Sys/ProjectController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
 | 34 | `Project_UpdateProjectMx` | Controllers/Sys/ProjectController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
 | 35 | `Project_DeleteMl` | Controllers/Sys/ProjectController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
@@ -161,8 +165,8 @@ lock test bắt khai báo tường minh từng action.
 | 37 | `Project_UpdateMl` | Controllers/Sys/ProjectController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
 | 38 | `ItemsData_SubmitForm` | Areas/Sys/Controllers/ItemsDataController.cs<br>Controllers/Sys/ItemsDataController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
 | 39 | `ItemsType_SubmitForm` | Areas/Sys/Controllers/ItemsTypeController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
-| 40 | `SysGlobalConfig_SubmitForm` | Areas/Sys/Controllers/SysGlobalConfigController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 41 | `Registor_SubmitForm` | Areas/AccessManage/Controllers/RegistorController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
+| 40 | `SysGlobalConfig_SubmitForm` | Areas/Sys/Controllers/SysGlobalConfigController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 41 | `Registor_SubmitForm` | Areas/AccessManage/Controllers/RegistorController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
 | 42 | `ReportManagement_ReportDel` | Controllers/ReportManagementController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
 | 43 | `ReportManagement_ReportDelMain` | Controllers/ReportManagementController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
 | 44 | `ReportManagement_ReportStopOrON` | Controllers/ReportManagementController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
@@ -204,8 +208,8 @@ lock test bắt khai báo tường minh từng action.
 | 80 | `SysMedicalOrderFrequency_SubmitForm` | Controllers/Settlement/SysMedicalOrderFrequencyController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
 | 81 | `SysAgriInsuranceChargeCategory_SubmitForm` | Controllers/Settlement/SysAgriInsuranceChargeCategoryController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
 | 82 | `SysMedicalRecordChargeCategory_SubmitForm` | Controllers/Settlement/SysMedicalRecordChargeCategoryController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
-| 83 | `SysMedicineAuthority_SubmitForm` | Controllers/Settlement/SysMedicineAuthorityController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
-| 84 | `SysMedicineAuthorityRelation_UpdateAuthority` | Controllers/Settlement/SysMedicineAuthorityRelationController.cs | Không gate tường minh ở controller/view gốc | `login-only-sensitive-identity` | Login-only như gốc — residual nhạy cảm chờ user quyết gate |
+| 83 | `SysMedicineAuthority_SubmitForm` | Controllers/Settlement/SysMedicineAuthorityController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
+| 84 | `SysMedicineAuthorityRelation_UpdateAuthority` | Controllers/Settlement/SysMedicineAuthorityRelationController.cs | Không gate tường minh ở controller/view gốc | `admin-only-sensitive-identity` | BFF 403 FORBIDDEN_ADMIN_ONLY khi không admin bộ ba + audit mọi lần gọi (dot-2764) |
 | 85 | `Ward_SubmitForm` | Controllers/Settlement/WardController.cs | Không gate tường minh ở controller/view gốc | `login-only-org-structure` | Login-only như gốc — residual chờ user quyết gate |
 | 86 | `SysWardRoom_SubmitForm` | Controllers/Settlement/SysWardRoomController.cs | Không gate tường minh ở controller/view gốc | `login-only-org-structure` | Login-only như gốc — residual chờ user quyết gate |
 | 87 | `SysWardBed_DeleteForm` | Controllers/Settlement/SysWardBedController.cs | Không gate tường minh ở controller/view gốc | `login-only-org-structure` | Login-only như gốc — residual chờ user quyết gate |

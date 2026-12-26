@@ -201,7 +201,7 @@ describe('dot-2599 A289 Relation SubmitForm validator cổng', () => {
 });
 
 describe('dot-2599 A346/A289 chặn typed cả action đệm khoảng trắng', () => {
-  it('RevisePassword đệm trắng -> 403 BLOCKED_ADMIN_PASSWORD_RESET, không upstream/echo', async () => {
+  it('RevisePassword đệm trắng -> 403 FORBIDDEN_ADMIN_ONLY (dot-2764 gate admin), không upstream/echo', async () => {
     const res = await post(' User_SubmitRevisePassword ', {
       keyValue: 'user-9',
       userPassword: 'MatKhauBiMat9',
@@ -210,7 +210,7 @@ describe('dot-2599 A346/A289 chặn typed cả action đệm khoảng trắng', 
     const text = await res.text();
     expect(text).not.toContain('MatKhauBiMat9');
     expect((JSON.parse(text) as { kind?: string }).kind).toBe(
-      'BLOCKED_ADMIN_PASSWORD_RESET',
+      'FORBIDDEN_ADMIN_ONLY',
     );
     expect(callBaseMock).not.toHaveBeenCalled();
   });

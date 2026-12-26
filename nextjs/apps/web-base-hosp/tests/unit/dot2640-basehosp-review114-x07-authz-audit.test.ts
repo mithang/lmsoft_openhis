@@ -58,7 +58,7 @@ describe('dot-2640 review114 X-07 registry 100 action ghi', () => {
       'admin-create-branch': 1,
       self: 1,
       'export-login': 1,
-      'login-only-sensitive-identity': 20,
+      'admin-only-sensitive-identity': 20,
       'login-only-org-structure': 12,
       'login-only-master-data': 60,
     });
@@ -101,7 +101,7 @@ describe('dot-2640 review114 X-07 registry 100 action ghi', () => {
       'Organize_DeleteForm',
     ]) {
       expect(writeActionAuthzClass(action), action).toBe(
-        'login-only-sensitive-identity',
+        'admin-only-sensitive-identity',
       );
     }
   });
@@ -112,7 +112,8 @@ describe('dot-2640 review114 X-07 registry 100 action ghi', () => {
     expect(bff).toContain('FORBIDDEN_ROOT_ONLY');
     expect(bff).toContain('isUserCreateSubmit(action, rawInput)');
     expect(bff).toContain('FORBIDDEN_ADMIN_ONLY');
-    expect(bff).toContain('BLOCKED_ADMIN_PASSWORD_RESET');
+    expect(bff).toContain('isAdminOnlyWriteAction(action)');
+    expect(bff).toContain('FORBIDDEN_ROOT_TARGET');
     expect(bff.indexOf('Object.hasOwn(allowlist, action)')).toBeLessThan(
       bff.indexOf('isRootOnlyWriteAction(action)'),
     );
@@ -167,7 +168,7 @@ describe('dot-2640 bằng chứng gốc Web MVC còn đúng', () => {
       expect(doc, action).toContain(`\`${action}\``);
     }
     expect(doc).toContain('100/100 đã phân loại');
-    expect(doc).toContain('92 login-only là residual');
+    expect(doc).toContain('72 login-only còn lại');
     expect(doc).toContain('chờ user');
     expect(doc).toContain('không tự promote X-07');
     expect(doc).toContain('A346');
