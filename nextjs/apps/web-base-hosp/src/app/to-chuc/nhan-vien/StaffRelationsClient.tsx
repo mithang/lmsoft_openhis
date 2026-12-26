@@ -16,6 +16,7 @@ import {
   type StaffRelationsFetch,
 } from './staff-relations';
 import { StaffSignaturePreview } from './StaffSignaturePreview';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2747 X-36
 
 /**
  * dot-2402 (A205/A206/A209/A214/A218/A219/A220/A221): 3 nút gốc
@@ -154,6 +155,22 @@ function RelationSection({
           rồi chọn lại.
         </p>
       ) : null}
+
+      {/* dot-2747 (review136 X-36): nhãn đếm bền vững từng mục
+          liên quan — loading/lỗi chưa xác định, rỗng thật Tổng 0
+          cạnh câu rỗng nguyên văn, legend "đã chọn" giữ nguyên.
+          Không aria-live (status/alert đã announce). */}
+      <p className="mt-3 text-sm text-slate-600" data-testid={`staff-relation-${kind}-count`}>
+        {pagedCountStateLabel({
+          loading: state.kind === 'loading',
+          error: state.kind === 'error' ? state.message : '',
+          total: state.kind === 'loaded' ? state.options.length : null,
+          unit: spec.title.toLowerCase(),
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        })}
+      </p>
 
       {state.kind === 'loading' ? (
         <p role="status" className="mt-3 text-sm text-slate-600">Đang tải {spec.title.toLowerCase()}…</p>
@@ -411,6 +428,33 @@ export function StaffRelationsClient() {
           <span role="status" className="text-sm text-slate-600">Đang tải danh sách nhân viên…</span>
         ) : null}
       </div>
+
+      {/* dot-2747 (review136 X-36): nhãn đếm bền vững danh sách
+          cơ sở + nhân viên (records là tổng thật, option chỉ
+          trang đầu) — loading/lỗi thắng total cũ, rỗng thật
+          Tổng 0; amber cắt trang + lỗi cơ sở dưới đây giữ nguyên. */}
+      <p className="mt-3 text-sm text-slate-600" data-testid="staff-relations-org-count">
+        {pagedCountStateLabel({
+          loading: orgList === null,
+          error: orgError,
+          total: orgList !== null ? orgList.length : null,
+          unit: 'cơ sở',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        })}
+      </p>
+      <p className="mt-1 text-sm text-slate-600" data-testid="staff-relations-count">
+        {pagedCountStateLabel({
+          loading: listLoading,
+          error: listError,
+          total: records,
+          unit: 'nhân viên',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        })}
+      </p>
 
       {!listLoading && staffList !== null && records !== null && records > staffList.length ? (
         <p className="mt-2 text-sm text-amber-800" aria-live="polite">

@@ -744,3 +744,35 @@ cần web-checker xác nhận live sau merge + rebuild (write-free,
 desktop + mobile); đối chiếu live số dòng từng danh mục với
 count DB cùng phạm vi vẫn chưa đo; worker không
 login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2747 (review136, X-36 nhãn đếm panel liên kết)
+
+Audit tại base V2.2 `0cd89cb9f` (Planning → Review →
+Development → Testing → Review; nghiên cứu DataTables/jqGrid +
+mẫu pagedCountStateLabel dot-2687/2709/2722/2730/2735/2741;
+senior tự approve, ghi tại đây và trong lock test): họ panel
+liên kết chưa có pagedCountStateLabel gồm DeptWardClient (danh
+sách khoa + panel khu bệnh), UserRelationsClient (danh sách
+người dùng + nhân viên/nhà thuốc/vai trò liên quan),
+StaffRelationsClient (danh sách cơ sở + nhân viên + vị trí/khu
+bệnh/phòng khám) — không dòng đếm bền vững ở mọi trạng thái,
+loading chỉ role=status, lỗi chỉ role=alert, rỗng thật chỉ câu
+"Không có…/Chưa có…" không "Tổng 0", legend chỉ "đã chọn N/M"
+trong branch có dữ liệu, master người dùng/nhân viên chỉ nói
+tổng khi bị cắt trang (amber hiện x/records), panel khu bệnh
+idle chưa chọn khoa và mục vai trò blocked chưa gán nhân viên
+im lặng về tổng, tải lại/lọc mới giữ list+records cũ. Nay một
+dòng đếm bền vững phía trên branch loading/lỗi/rỗng/danh sách
+từng bề mặt, `pagedCountStateLabel({showPage:false})` cho
+loading/lỗi chưa xác định (thắng total cũ), thành công "Tổng N
+…" (rỗng thật Tổng 0 cạnh câu rỗng nguyên văn; master dùng
+records là tổng thật, amber cắt trang giữ nguyên), idle/blocked
+ghi rõ chưa xác định. Khóa bởi
+`tests/unit/dot2747-basehosp-review136-x36-labels.test.ts`
+(FAIL-on-base 9/10 trước sửa; ca helper đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn mới
+cần web-checker xác nhận live sau merge + rebuild (write-free,
+desktop + mobile); đối chiếu live số dòng từng danh mục với
+count DB cùng phạm vi vẫn chưa đo; worker không
+login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.
