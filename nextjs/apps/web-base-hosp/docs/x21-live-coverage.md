@@ -195,6 +195,26 @@ sửa tĩnh, **không** phải lượt kiểm live: registry dưới vẫn
 0/136 đã ghi nhận theo route, X-21 giữ PARTIAL tới khi
 web-checker phủ 136/136 + Shell aside (parent) + screen-reader.
 
+## Cập nhật dot-2799 (review144 slice4, tĩnh — không tính lượt live)
+
+Residual AntibioticType nêu từ dot-2685 (nhắc lại
+dot-2692/2698/2731) đã đóng tĩnh: 6/6 điểm lỗi chưa chọn
+dòng (thêm cấp 2 chưa chọn nhóm lớn, sửa cấp 2 lệch nhóm
+cha, Sửa/Xóa cấp 1 chưa chọn nhóm lớn, Sửa/Xóa cấp 2 chưa
+chọn nhóm con) trước chỉ banner role="alert" đầu trang, nay
+lỗi inline role="alert" trong đúng panel cấp 1/cấp 2, panel
+tabIndex={-1} + aria-describedby trỏ lỗi và nhận focus khi
+lỗi, 5/5 nút toolbar liên quan aria-describedby có điều
+kiện tới lỗi panel mình (create-2 trỏ lỗi cấp 1 vì phải
+chọn nhóm lớn), chọn dòng đúng cấp xóa lỗi, bỏ banner trùng
+cho họ lỗi này (mẫu GOV.UK/ModuleButton failField dot-2685;
+khóa test dot-2799, FAIL-on-base 5/5). Mẫu số con: banner-
+only 6/6 -> 0/6, panel focusable+describedby 0/2 -> 2/2,
+nút describedby 0/5 -> 5/5. Đây là sửa tĩnh, **không** phải
+lượt kiểm live: registry dưới vẫn 0/136 đã ghi nhận theo
+route, X-21 giữ PARTIAL tới khi web-checker phủ 136/136 +
+Shell aside (parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
