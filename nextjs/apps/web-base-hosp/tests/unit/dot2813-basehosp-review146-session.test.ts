@@ -86,7 +86,7 @@ describe('dot2813 cookie session ký HMAC (X-04/X-09)', () => {
     expect(getSession(id)).toBeNull();
     vi.stubEnv('NODE_ENV', 'production');
     expect(getSession(id)).toBeNull();
-    expect(getSession(value)?.userCode).toBe('000000');
+    expect(getSession(value)).toBeNull(); // dot-2827 tombstone gate: secret sai da huy phien fail-closed
     // Refresh qua signed cấp lại signed; destroy qua signed tombstone id trần.
     vi.setSystemTime(new Date(NOW.getTime() + 61_000));
     expect(refreshSessionCookieHeader(value)).toContain(
