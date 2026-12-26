@@ -1058,3 +1058,33 @@ process BFF, RecipientType/AppId/CreateTime cần backend;
 A081/A114/A115/X-16 giữ PARTIAL, không tự promote, chờ parent
 merge/rebuild/live-check 2 phiên thật (probe truly-invalid,
 không gửi notice thật, không whitespace quanh mã thật).
+
+## dot-2833 review150 — Notice hub auth/identity binding BFF->SignalR (A081/A114/A115/X-16)
+
+Planning/Review (senior tu approve, quy trinh 6 buoc): residual
+hub backend khong auth (noi thang mao danh org:user, broadcast
+chua xac thuc nguon) dong bang hub ticket: BFF mint HMAC-SHA256
+TTL 120s rang orgId+user+appId+exp+nonce bang BFF_SESSION_SECRET
+(identitySigningSecret >=32, domain rieng
+ohis-next-notice-hub:base-hosp:v1, lib/notice-hub-ticket
+server-only); production thieu secret thi negotiate 502
+IDENTITY_CONFIG truoc upstream, ngoai production hubTicket=null
+staged. Client validator chot dinh dang ticket,
+buildHubWebSocketUrl gan hubticket. Backend NoticeHub
+(HOSP.API): identity query canonical NFC fail-closed (het khoa
+an danh ":"), env NOTICE_HUB_TICKET_SECRET dat cung gia tri
+secret (>=32, ngan = tu choi het) thi bat buoc ticket dung
+identity/exp, FixedTimeEquals, HubException truoc dang ky;
+chua dat thi staged legacy. Method broadcast/group
+client-goi-duoc luon HubException (push chi tu server qua
+sendNoticeToUser [DefaultAuthorize]), GET getmsg tat broadcast
+khong-auth (410, khong caller trong repo), tran 10
+connection/user + 10000 user. Khoa
+dot2833-basehosp-review150-notice (FAIL-on-base, PASS targeted
++ backend build dotnet8 0 error, HMAC canonical JS/Python khop).
+Residual: parent dat NOTICE_HUB_TICKET_SECRET=BFF_SESSION_SECRET
+2 phia + deploy HOSP.API + rebuild portal roi live-check
+2 phien that (ticket phien A khong noi duoc danh tinh B, probe
+truly-invalid, khong gui notice that); rate-limit trong process
+BFF, RecipientType/AppId/CreateTime can backend;
+A081/A114/A115/X-16 giu PARTIAL, khong tu promote.

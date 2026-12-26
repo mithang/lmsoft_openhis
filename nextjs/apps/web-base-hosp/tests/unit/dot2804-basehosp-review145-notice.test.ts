@@ -42,6 +42,9 @@ vi.mock('@his-next/api-client', () => ({
 vi.mock('@/lib/env', () => ({
   manageApiUrl: () => 'http://127.0.0.1:8016',
   hospApiUrl: () => 'http://127.0.0.1:5333',
+  // dot-2833: hub ticket staged null trong test cu.
+  identitySigningSecret: () => null,
+  productionIdentitySecretError: () => null,
 }));
 vi.mock('@/lib/manage-api', () => ({
   getAppToken: vi.fn(async () => 'token-test'),

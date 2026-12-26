@@ -807,6 +807,22 @@ export interface NoticeNegotiateState {
   user: string;
   orgId: string;
   appId: string;
+  // dot-2833 (review150 X-16): hub ticket HMAC BFF cap rang
+  // orgId+user+appId+exp (lib/notice-hub-ticket, server-only);
+  // null = staged chua cau hinh secret ngoai production.
+  hubTicket: string | null;
+}
+
+/**
+ * dot-2833: dinh dang ticket v1.<expSec>.<nonce22>.<sig43>
+ * base64url — client chi chot dinh dang (verify chu ky o
+ * backend NoticeHub), ticket hong la BFF lech spec thi
+ * fail-closed thay vi noi hub se bi tu choi/connected gia.
+ */
+const NOTICE_HUB_TICKET_RE = /^v1\.(\d{10})\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
+
+export function isValidNoticeHubTicketFormat(value: unknown): value is string {
+  return typeof value === 'string' && NOTICE_HUB_TICKET_RE.test(value);
 }
 
 /**
@@ -886,14 +902,20 @@ export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState |
   if (!isCanonicalNoticeHubUrl(values.hubUrl)) {
     return null;
   }
-  return values;
+  // dot-2833: hubTicket vang/null = staged chua secret;
+  // co mat ma sai dinh dang/kieu la lech spec -> null state.
+  const hubTicket = obj.hubTicket;
+  if (hubTicket !== undefined && hubTicket !== null && !isValidNoticeHubTicketFormat(hubTicket)) {
+    return null;
+  }
+  return { ...values, hubTicket: hubTicket ?? null };
 }
 
 /** URL WebSocket tới hub: http->ws, https->wss, kèm id + qs gốc. */
 export function buildHubWebSocketUrl(
   hubHttpUrl: string,
   connectionToken: string,
-  identity: { user: string; orgId: string; appId: string },
+  identity: { user: string; orgId: string; appId: string; hubTicket?: string | null },
 ): string {
   // dot-2514: protocol lạ từng bị ép lặng thành ws:, token/
   // identity trắng tạo khóa hub không khớp đích gửi.
@@ -959,5 +981,14 @@ export function buildHubWebSocketUrl(
   url.searchParams.set('user', user);
   url.searchParams.set('orgid', orgId);
   url.searchParams.set('appid', appId);
+  // dot-2833: ticket co mat ma hong dinh dang thi nem loi
+  // generic fail-closed nhu identity hong, khong gui ticket
+  // rac len hub roi bao connected gia.
+  if (identity.hubTicket !== undefined && identity.hubTicket !== null) {
+    if (!isValidNoticeHubTicketFormat(identity.hubTicket)) {
+      throw new Error('Thiếu thông tin kết nối hub thông báo');
+    }
+    url.searchParams.set('hubticket', identity.hubTicket);
+  }
   return url.toString();
 }
