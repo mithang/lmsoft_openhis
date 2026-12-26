@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2735 X-36
 import {
   fetchProductUnits,
@@ -33,10 +33,34 @@ export function ProductUnitSelectClient() {
   const [error, setError] = useState('');
   const requestRef = useRef(0);
 
+  // dot-2811 (review146 X-21): nút Tải disabled={busy} làm
+  // focus rơi BODY suốt chu kỳ tải, tải xong không ai trả —
+  // pending {gốc, panel} + armed gate theo chu kỳ busy thật,
+  // chỉ trả khi focus đã rơi BODY (mẫu dot-2752/2758).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (busy) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else document.getElementById(target.fallbackId)?.focus();
+    }
+  }, [busy]);
+
   const filtered = rows ? filterProductUnits(rows, keyword) : [];
   const selected = rows?.find((r) => r.Id === selectedId) ?? null;
 
   async function load() {
+    pendingFocusRef.current = { id: 'product-unit-load-btn', fallbackId: 'product-unit-results' };
     const token = ++requestRef.current;
     setBusy(true);
     setError('');
@@ -75,7 +99,7 @@ export function ProductUnitSelectClient() {
         {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={btnCls} disabled={busy} onClick={load}>
+        <button type="button" id="product-unit-load-btn" aria-controls="product-unit-results" className={btnCls} disabled={busy} onClick={load}>
           {busy ? 'Đang tải…' : 'Tải danh sách đơn vị hiệu lực'}
         </button>
         <input
@@ -86,6 +110,10 @@ export function ProductUnitSelectClient() {
           aria-label="Tìm đơn vị sản phẩm"
         />
       </div>
+      {/* dot-2811 (review146 X-21): vùng kết quả luôn mounted
+          để aria-controls của nút Tải luôn có đích + fallback
+          focus khi nút gốc không dùng được. */}
+      <div id="product-unit-results" tabIndex={-1} role="region" aria-label="Kết quả đơn vị hiệu lực cho chọn sản phẩm" className="space-y-3">
       {/* dot-2735 (review134 X-36): nhãn đếm 3 trạng thái bền vững
           phía trên branch loading/rỗng/bảng — idle chưa tải ghi rõ
           chưa xác định, loading/lỗi chưa xác định
@@ -194,6 +222,7 @@ export function ProductUnitSelectClient() {
           </ul>
         </section>
       ) : null}
+      </div>
     </section>
   );
 }

@@ -110,8 +110,36 @@ export function MedicineBhytClient() {
     requestAnimationFrame(() => document.getElementById(id)?.focus());
   }
   const requestRef = useRef(0);
+  // dot-2811 (review146 X-21): 4 nút Tra cứu/Tra hệ số
+  // disabled={busy!==''} làm focus rơi BODY suốt chu kỳ tra,
+  // tra xong không ai trả — run() ghi pending {nút gốc, panel}
+  // theo key trước setBusy, armed gate theo chu kỳ busy thật,
+  // chỉ trả khi focus đã rơi BODY (mẫu dot-2752/2758). Nhánh
+  // failField từ khóa rỗng không qua run() nên không cướp focus.
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (busy !== '') {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else document.getElementById(target.fallbackId)?.focus();
+    }
+  }, [busy]);
 
   async function run(key: string, fn: () => Promise<void>) {
+    pendingFocusRef.current = {
+      id: `medicine-bhyt-${key}-search-btn`,
+      fallbackId: `medicine-bhyt-${key}-panel`,
+    };
     const token = ++requestRef.current;
     setBusy(key);
     setError('');
@@ -188,8 +216,8 @@ export function MedicineBhytClient() {
         {error ? <p role="alert" className="mt-2 text-sm text-red-700">{error}</p> : null}
       </div>
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-slate-900">Thuốc BHYT</h3>
+      <div id="medicine-bhyt-yb-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-yb-title" aria-busy={busy === 'yb'} className="space-y-2">
+        <h3 id="medicine-bhyt-yb-title" className="text-sm font-semibold text-slate-900">Thuốc BHYT</h3>
         <div className="flex flex-wrap gap-2">
           <input
             className={`${inputCls} max-w-md flex-1`}
@@ -200,6 +228,8 @@ export function MedicineBhytClient() {
           />
           <button
             type="button"
+            id="medicine-bhyt-yb-search-btn"
+            aria-controls="medicine-bhyt-yb-panel"
             className={btnCls}
             disabled={busy !== ''}
             onClick={() =>
@@ -283,8 +313,8 @@ export function MedicineBhytClient() {
         {ybSelected ? <FillPreview id="medicine-bhyt-yb-fill-preview" fill={ybMedicineFill(ybSelected)} /> : null}
       </div>
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-slate-900">
+      <div id="medicine-bhyt-xnh-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-xnh-title" aria-busy={busy === 'xnh'} className="space-y-2">
+        <h3 id="medicine-bhyt-xnh-title" className="text-sm font-semibold text-slate-900">
           Thuốc BHYT nông thôn mới
         </h3>
         <div className="flex flex-wrap gap-2">
@@ -310,6 +340,8 @@ export function MedicineBhytClient() {
           </div>
           <button
             type="button"
+            id="medicine-bhyt-xnh-search-btn"
+            aria-controls="medicine-bhyt-xnh-panel"
             className={btnCls}
             disabled={busy !== ''}
             onClick={() => {
@@ -391,8 +423,8 @@ export function MedicineBhytClient() {
         ) : null}
       </div>
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-slate-900">
+      <div id="medicine-bhyt-name-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-name-title" aria-busy={busy === 'name'} className="space-y-2">
+        <h3 id="medicine-bhyt-name-title" className="text-sm font-semibold text-slate-900">
           Tên hạng mục BHYT (cho hạng mục phí)
         </h3>
         <div className="flex flex-wrap gap-2">
@@ -412,6 +444,8 @@ export function MedicineBhytClient() {
           />
           <button
             type="button"
+            id="medicine-bhyt-name-search-btn"
+            aria-controls="medicine-bhyt-name-panel"
             className={btnCls}
             disabled={busy !== ''}
             onClick={() =>
@@ -500,8 +534,8 @@ export function MedicineBhytClient() {
         {nameSelected ? <FillPreview id="medicine-bhyt-name-fill-preview" fill={ybNameFill(nameSelected)} /> : null}
       </div>
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-slate-900">
+      <div id="medicine-bhyt-coef-panel" tabIndex={-1} role="region" aria-labelledby="medicine-bhyt-coef-title" aria-busy={busy === 'coef'} className="space-y-2">
+        <h3 id="medicine-bhyt-coef-title" className="text-sm font-semibold text-slate-900">
           Hệ số giá bán lẻ (TradePricePlus)
         </h3>
         <p className="text-sm text-slate-600">
@@ -512,6 +546,8 @@ export function MedicineBhytClient() {
         <div className="flex flex-wrap items-end gap-2">
           <button
             type="button"
+            id="medicine-bhyt-coef-search-btn"
+            aria-controls="medicine-bhyt-coef-panel"
             className={btnCls}
             disabled={busy !== ''}
             onClick={() =>
