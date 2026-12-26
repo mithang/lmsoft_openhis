@@ -141,11 +141,9 @@ describe('dot-2599 A211 Staff/GetFormPicture', () => {
       expect(StaffFormPictureSchema.safeParse({ image: bad }).success, tail).toBe(false);
       expect(() => pictureFromData({ image: bad }), tail).toThrow();
     }
-    for (const good of [
-      'data:image/png;base64,iVBORw0KGgo=',
-      'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
-      'data:image/png;base64,ABCD',
-    ]) {
+    // dot-2786: canonical chưa đủ — phải là ảnh thật cấu trúc đầy
+    // đủ; signature-only/ABCD nay bị pictureFromData chặn.
+    for (const good of ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==']) {
       expect(StaffFormPictureSchema.safeParse({ image: good }).success, good).toBe(true);
       expect(pictureFromData({ image: good })).toBe(good);
     }

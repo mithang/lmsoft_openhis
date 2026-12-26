@@ -35,3 +35,20 @@ reject), nút "Tải lên" khi API còn Blocked (nút giả).
 
 A211 giữ PARTIAL tới khi upload lưu được thật + live-check; slice
 này không promote.
+
+## dot-2786 (review142 slice5) — rà lại fake-flow
+
+- Validate cấu trúc thật: PNG đi từng chunk (IHDR 13 byte đầu,
+  rộng/cao > 0, có IDAT, IEND rỗng, sau IEND chỉ đệm 0; không ép
+  CRC để ảnh render được không bị chặn oan), JPEG đi marker tới
+  SOS bắt buộc SOF0/1/2 trước đó + EOI cuối file. Trước đây PNG
+  signature+IHDR+IEND không IDAT và JPEG SOI+EOI vẫn qua.
+- `staffPictureDataUriKind` giải mã toàn bộ + kiểm cấu trúc:
+  data URI máy chủ cắt cụt/magic-only bị chặn ở `pictureFromData`
+  thay vì thành ảnh vỡ. Lock cũ dùng fixture signature-only
+  (dot2521/2592/2599) đã cập nhật sang ảnh 1x1 thật; lock
+  `type="file"` cũ (dot2521/2629/2641) cập nhật theo dot-2779.
+- Token lựa chọn local: đổi nhân viên/cơ sở trong lúc đọc file
+  làm kết quả cũ hết hiệu lực, preview không gắn nhầm người sau.
+- Residual giữ nguyên: upload lưu thật chờ endpoint file riêng +
+  BFF allowlist/authz phía production/backend; A211 không promote.

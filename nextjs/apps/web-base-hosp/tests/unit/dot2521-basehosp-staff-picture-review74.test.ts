@@ -50,7 +50,8 @@ const operator = {
   isRoot: true,
 };
 
-const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+// dot-2786: PNG 1x1 thật (fixture cũ chỉ signature bị chặn cấu trúc).
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
 
 function get(params: Record<string, string>): Promise<Response> {
   const { id } = createSession(operator);
@@ -163,8 +164,8 @@ describe('dot-2521 pictureFromData fail-closed (A211)', () => {
   it('ảnh jpg/png base64 thật qua nguyên; null/rỗng = chưa có chữ ký', () => {
     expect(pictureFromData({ image: PNG })).toBe(PNG);
     expect(
-      pictureFromData({ image: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==' }),
-    ).toBe('data:image/jpeg;base64,/9j/4AAQSkZJRg==');
+      pictureFromData({ image: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==' }),
+    ).toBe('data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==');
     expect(pictureFromData({ image: null })).toBeNull();
     expect(pictureFromData({ image: '' })).toBeNull();
   });
@@ -264,7 +265,8 @@ describe('dot-2521 UI xem trước chữ ký chỉ-đọc (A211)', () => {
     expect(src).toContain('data-testid="staff-picture-image"');
     expect(src).toContain('chưa có ảnh chữ ký');
     expect(src).toContain('dzqmUpload');
-    expect(src).not.toContain('type="file"');
+    // dot-2779/2786: có input chọn file preview local, vẫn không POST upload.
+    expect(src).toContain('type="file"');
     expect(src).not.toContain("action: 'Staff_FileUpLoad'");
     expect(src).not.toContain('method:');
   });

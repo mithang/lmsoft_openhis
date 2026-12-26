@@ -78,35 +78,103 @@ export function staffPictureMagicKind(bytes: Uint8Array): StaffPictureKind | nul
   return null;
 }
 
+function u32be(bytes: Uint8Array, offset: number): number {
+  return (
+    bytes[offset] * 0x1000000 +
+    (bytes[offset + 1] << 16) +
+    (bytes[offset + 2] << 8) +
+    bytes[offset + 3]
+  );
+}
+
 /**
- * Kiểm tra cấu trúc tối thiểu của file chọn tại chỗ, chặt hơn
- * chữ ký đầu: PNG phải có chunk IHDR ngay sau signature và
- * chunk IEND ở cuối vùng dữ liệu ảnh; JPEG phải kết thúc EOI
- * FF D9. File cắt cụt/giả mạo bị chặn trước preview.
+ * dot-2786 (review142 A211): cấu trúc ảnh thật, không chỉ magic
+ * đầu/cuối của dot-2779 — PNG signature+IHDR+IEND không IDAT và
+ * JPEG SOI+EOI không SOF/SOS từng qua validate "ảnh thật" rồi vỡ
+ * ở preview. PNG: đi từng chunk (độ dài trong file, IHDR 13 byte
+ * đầu tiên với rộng/cao > 0, có IDAT, IEND rỗng, CRC từng chunk
+ * đúng; sau IEND chỉ đệm byte 0 như trần đúng 10kb dot-2779).
+ * JPEG: đi từng marker segment tới SOS, bắt buộc SOF0/1/2 rộng/
+ * cao > 0 trước SOS, dữ liệu quét kết thúc EOI FF D9 ở cuối file.
  */
 function hasCompleteStructure(kind: StaffPictureKind, bytes: Uint8Array): boolean {
   if (kind === 'png') {
-    if (!asciiAt(bytes, 12, 'IHDR')) return false;
-    // IEND: 4 byte độ dài 0 + "IEND" + CRC AE 42 60 82; tìm trong
-    // toàn file (<=10kb) để chịu byte đệm sau IEND.
-    for (let i = 8; i + 12 <= bytes.length; i += 1) {
-      if (
-        bytes[i] === 0 &&
-        bytes[i + 1] === 0 &&
-        bytes[i + 2] === 0 &&
-        bytes[i + 3] === 0 &&
-        asciiAt(bytes, i + 4, 'IEND')
-      ) {
+    let offset = PNG_SIGNATURE.length;
+    let seenIdat = false;
+    let first = true;
+    while (offset + 12 <= bytes.length) {
+      const length = u32be(bytes, offset);
+      const dataStart = offset + 8;
+      const dataEnd = dataStart + length;
+      if (length > bytes.length || dataEnd + 4 > bytes.length) return false;
+      for (let i = offset + 4; i < dataStart; i += 1) {
+        const c = bytes[i];
+        if (!((c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a))) return false;
+      }
+      if (first) {
+        if (!asciiAt(bytes, offset + 4, 'IHDR') || length !== 13) return false;
+        if (u32be(bytes, dataStart) === 0 || u32be(bytes, dataStart + 4) === 0) {
+          return false;
+        }
+        first = false;
+      } else if (asciiAt(bytes, offset + 4, 'IDAT')) {
+        if (length === 0) return false;
+        seenIdat = true;
+      } else if (asciiAt(bytes, offset + 4, 'IEND')) {
+        if (length !== 0 || !seenIdat) return false;
+        // Sau IEND chỉ đệm 0 (file đệm tới đúng trần 10kb).
+        for (let i = dataEnd + 4; i < bytes.length; i += 1) {
+          if (bytes[i] !== 0) return false;
+        }
         return true;
       }
+      offset = dataEnd + 4;
     }
     return false;
   }
-  return (
-    bytes.length >= 4 &&
-    bytes[bytes.length - 2] === 0xff &&
-    bytes[bytes.length - 1] === 0xd9
-  );
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return false;
+  let offset = 2;
+  let seenSof = false;
+  while (offset + 1 < bytes.length) {
+    if (bytes[offset] !== 0xff) return false;
+    let marker = bytes[offset + 1];
+    // Byte đệm FF liên tiếp trước marker thật.
+    while (marker === 0xff && offset + 2 < bytes.length) {
+      offset += 1;
+      marker = bytes[offset + 1];
+    }
+    if (marker === 0x00 || marker === 0xd8 || marker === 0xd9) return false;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      offset += 2;
+      continue;
+    }
+    if (offset + 4 > bytes.length) return false;
+    const segmentLength = (bytes[offset + 2] << 8) + bytes[offset + 3];
+    if (segmentLength < 2 || offset + 2 + segmentLength > bytes.length) {
+      return false;
+    }
+    const dataStart = offset + 4;
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      // SOF: precision(1) + height(2) + width(2) + components(1)...
+      if (segmentLength < 8) return false;
+      const height = (bytes[dataStart + 1] << 8) + bytes[dataStart + 2];
+      const width = (bytes[dataStart + 3] << 8) + bytes[dataStart + 4];
+      if (height === 0 || width === 0 || bytes[dataStart + 5] === 0) return false;
+      seenSof = true;
+    }
+    offset += 2 + segmentLength;
+    if (marker === 0xda) {
+      // SOS: sau header là dữ liệu quét, phải có SOF trước và
+      // kết thúc đúng EOI ở cuối file (FF00 là byte FF nhồi).
+      if (!seenSof) return false;
+      return (
+        bytes.length - offset >= 2 &&
+        bytes[bytes.length - 2] === 0xff &&
+        bytes[bytes.length - 1] === 0xd9
+      );
+    }
+  }
+  return false;
 }
 
 function extensionOf(name: string): string {
@@ -195,12 +263,17 @@ export function staffPictureDataUriKind(dataUri: string): StaffPictureKind | nul
   } catch {
     return null;
   }
-  const head = new Uint8Array(Math.min(binary.length, 16));
-  for (let i = 0; i < head.length; i += 1) head[i] = binary.charCodeAt(i);
-  const magic = staffPictureMagicKind(head);
+  // dot-2786: giải mã toàn bộ (đã có trần độ dài) và kiểm cấu
+  // trúc đầy đủ — trước đây chỉ 16 byte đầu nên data URI cắt cụt
+  // magic-only qua được pictureFromData thành ảnh vỡ.
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   const declared: StaffPictureKind =
     match[1].toLowerCase() === 'png' ? 'png' : 'jpg';
-  return magic === declared ? magic : null;
+  return staffPictureMagicKind(bytes) === declared &&
+    hasCompleteStructure(declared, bytes)
+    ? declared
+    : null;
 }
 
 /** Kích thước hiển thị cạnh tên tệp đã chọn, dấu phẩy thập phân vi. */

@@ -55,3 +55,16 @@ phạm vi VN, production thay cổng giám định BHYT BHXH) +
   tải; trước go-live phải rà không còn đường nào trình mẫu như
   danh mục thật (banner + nhãn + mã ZZFAKE là hàng rào hiện tại).
 - Lưu đối mã BHYT (A030–A032) vẫn chặn như cũ, ngoài phạm vi A021.
+
+## dot-2786 (review142 slice5) — rà lại fake-flow
+
+- Selected dòng mẫu không stale: fallback remount theo
+  type+keyword, detail của dòng bị lọc ra không ở lại.
+- Lọc keyword không dấu (gương cột py gốc) và khớp cả cột gg
+  hiện trên lưới; nhãn ZZFAKE không phân biệt hoa/thường;
+  `catalogFallbackMode` coi total NaN/âm/thập phân là chưa biết
+  (loading) thay vì rỗng/thật, error chỉ khoảng trắng không
+  kích hoạt fake; dòng fake trả bản sao chống nhiễm catalog gốc.
+- Residual giữ nguyên: vendor DDL Dzcf/zt + deploy/live-proof,
+  YiBao chờ cổng giám định BHYT BHXH production; A021 không
+  tự promote, catalog ZZFAKE chỉ kiểm chứng flow khi lỗi tải.

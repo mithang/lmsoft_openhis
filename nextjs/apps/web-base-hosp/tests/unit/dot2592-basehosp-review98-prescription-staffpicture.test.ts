@@ -133,7 +133,7 @@ describe('dot-2592 A163 validateRegistorRead', () => {
 });
 
 describe('dot-2592 A211 base64 chữ ký canonical', () => {
-  const valid = 'data:image/png;base64,iVBORw0KGgo=';
+  const valid = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII='; // dot-2786: PNG thật, không chỉ signature
   it('ảnh hợp lệ qua cả schema BFF lẫn parser UI', () => {
     expect(StaffFormPictureSchema.safeParse({ image: valid }).success).toBe(true);
     expect(pictureFromData({ image: valid })).toBe(valid);

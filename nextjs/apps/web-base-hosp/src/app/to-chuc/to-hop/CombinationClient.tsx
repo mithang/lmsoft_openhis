@@ -567,7 +567,15 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
             fake-fallback ZZFAKE; rỗng thật giữ thông báo trung thực. */}
         {tab.id === 'danh-muc' &&
           catalogFallbackMode({ loading: sysLoading, error: sysError, total: sysTotal }) ===
-            'fake-fallback' && <CatalogFakeFallback type={type} keyword={keyword} />}
+            'fake-fallback' && (
+              // dot-2786: remount theo type/keyword để selected mẫu
+              // cũ không stale khi lọc đổi (detail của dòng đã bị lọc ra).
+              <CatalogFakeFallback
+                key={`combination-catalog-fake-${type}-${keyword}`}
+                type={type}
+                keyword={keyword}
+              />
+            )}
         {tab.id === 'danh-muc' &&
           catalogFallbackMode({ loading: sysLoading, error: sysError, total: sysTotal }) ===
             'empty-honest' && (
