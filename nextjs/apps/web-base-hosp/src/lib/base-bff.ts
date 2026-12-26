@@ -213,8 +213,15 @@ export function baseContextFromOperator(
 ): BaseCallContext | null {
   const organizeId = sessionOrganizeId(operator);
   if (!organizeId) return null;
+  const identity = identityFromOperator(operator);
+  // dot-2792 (X-09): identity rỗng/toàn khoảng trắng/control thì
+  // fail-closed như thiếu OrganizeId — trước đây vẫn gửi envelope
+  // kèm svc token, backend SeedOperatorContext/UserCode fallback
+  // danh tính dịch vụ svc-nextjs vào audit/CreatorCode thay người
+  // thật. Session hợp lệ luôn có userCode (CheckPwd/SSO validate).
+  if (!identity.userCode.trim()) return null;
   return {
-    identity: identityFromOperator(operator),
+    identity,
     organizeId,
   };
 }
