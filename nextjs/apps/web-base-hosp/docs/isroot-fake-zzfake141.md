@@ -193,3 +193,30 @@ session `user.userCode/userName/userId` + 2 cờ, mở
 `/to-chuc/nut-chuc-nang?moduleId=2`, panel test2
 toggle/AuthAll/CancelAll đảo ngược; banner env-off xuất hiện
 thì lỗi ở env process staging, không phải marker.
+
+### dot-2837 (review151 slice1): lưới 0 nút r150 — chẩn đoán + phạm vi đọc fake
+
+R150: marker/banner/grant ItemType2 đủ nhưng driver chọn module
+2 rồi 39 menu đều `auth_btn_count=0`, kết luận cũ "quyền đọc
+lưới chưa đủ". Chẩn đoán dot-2837 bác giả thuyết đó bằng chứng
+thật: SQL `GetMenuButtonListByTopOrg` moduleId=2 trả 3 nút
+(12/test2/testtttttt) bất kể TopOrganizeId (union nhánh hai trả
+mọi nút chưa mở cho cơ sở), probe svc-envelope đúng identity
+ZZFAKE_ROOT qua HOSP.API 5333 trả code 10000 rows=3 gồm test2
+(trước và sau deploy dot-2833 hub ticket), tree menu 47 gồm Id
+'2', schema BFF/parser client nhận 3 dòng thật. Gốc còn lại:
+driver chờ 2,5s/menu dưới tải (call BFF r150 cách nhau 5-8s),
+load module 2 bị token hủy khi chọn menu kế, menu cuối legit
+0 nút. Sửa least-privilege + quan sát được:
+`fakeRootReadScopeDecision` (lib/module-button-isroot-fake) —
+seeded-fake + env demo chỉ đọc lưới module '2', form nút test2
+(`c4f91a9b-…a40a`), cây cơ sở test2 authType=modulebutton;
+ngoài phạm vi BFF 403 `FORBIDDEN_FAKE_ROOT_SCOPE` + audit
+denied_403 trước upstream, user thật/env tắt không đổi.
+Web-check r151: seed grant149, login fake 1 lần, goto thẳng
+`/to-chuc/nut-chuc-nang?moduleId=2` (dot-2831 tự nạp), CHỜ nhãn
+`module-button-count` = "Tổng 3 nút chức năng" (không chờ cố
+định 2,5s, không lang thang menu), rồi panel test2
+toggle/AuthAll/CancelAll đảo ngược desktop+mobile, khóa lại +
+cleanup grant149. Chọn menu khác bằng fake nay hiện lỗi 403
+tường minh — đó là hành vi đúng, không phải lưới rỗng.
