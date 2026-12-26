@@ -555,9 +555,13 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
   // thang hub local kem identity session. Version co mat ma
   // khac 1 cung lech phien da xin — fail-closed ca hai;
   // version vang mat (fixture cu) giu hop le.
+  // dot-2743: negotiate thanh cong khong co field error;
+  // {error, connectionToken,...} la phan hoi loi kem token
+  // lech spec — truoc day van noi thang hub nhu thanh cong.
   if (
     'url' in obj ||
     'accessToken' in obj ||
+    'error' in obj ||
     ('negotiateVersion' in obj && obj.negotiateVersion !== 1)
   ) {
     throw new Error('Phản hồi negotiate SignalR không hợp lệ');
@@ -659,7 +663,13 @@ export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState |
       // dot-2729: identity/token/hubUrl gia mao (hubUrl
       // fullwidth con bi URL parser chuan hoa lang thanh
       // host that) -> khoa hub khong khop dich/connected gia.
-      hasBadNoticeIdentityChars(value)
+      hasBadNoticeIdentityChars(value) ||
+      // dot-2743: khoa hub goc la orgId + ":" + usercode
+      // (NoticeHub.Key) nen ":" trong user/orgId lam trung
+      // khoa giua hai danh tinh (a:b/c == a/b:c) — phien nay
+      // nhan thong bao cua danh tinh kia. hubUrl/token/appId
+      // khong nam trong khoa nen ":" o do giu hop le.
+      ((field === 'user' || field === 'orgId') && value.includes(':'))
     ) {
       return null;
     }
@@ -712,22 +722,30 @@ export function buildHubWebSocketUrl(
     throw new Error('Địa chỉ hub thông báo không hợp lệ');
   }
   const url = new URL(hubHttpUrl);
-  const check = (value: string, maxLength: number): string => {
+  // dot-2743: isHubKeyPart (user/orgId) chan them ":" —
+  // dau phan cach khoa hub orgId:usercode (xem
+  // parseNoticeNegotiateState); token/appId khong chan.
+  const check = (
+    value: string,
+    maxLength: number,
+    isHubKeyPart = false,
+  ): string => {
     if (
       typeof value !== 'string' ||
       !value ||
       value.length > maxLength ||
       /\s/.test(value) ||
       hasInvisibleNoticeChars(value) ||
-      hasBadNoticeIdentityChars(value)
+      hasBadNoticeIdentityChars(value) ||
+      (isHubKeyPart && value.includes(':'))
     ) {
       throw new Error('Thiếu thông tin kết nối hub thông báo');
     }
     return value;
   };
   const token = check(connectionToken, 4096);
-  const user = check(identity.user, 256);
-  const orgId = check(identity.orgId, 256);
+  const user = check(identity.user, 256, true);
+  const orgId = check(identity.orgId, 256, true);
   const appId = check(identity.appId, 256);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   url.searchParams.set('id', token);
