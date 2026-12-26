@@ -12,6 +12,7 @@ import {
   type UserRelationOption,
   type UserRelationsFetch,
 } from './user-relations';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2747 X-36
 
 /**
  * dot-2403 (A216/A213/A353/A338/A343/A354/A347/A352 + X-27): 3 thao
@@ -166,6 +167,25 @@ function RelationSection({
           sở/nhân viên liên kết nên chưa mở được vai trò như hệ thống gốc.
         </p>
       ) : null}
+
+      {/* dot-2747 (review136 X-36): nhãn đếm bền vững từng mục
+          liên quan — blocked chưa gán nhân viên ghi rõ chưa xác
+          định (không rỗng giả), loading/lỗi chưa xác định, rỗng
+          thật Tổng 0 cạnh câu rỗng nguyên văn, legend "đã chọn"
+          giữ nguyên. Không aria-live (status/alert đã announce). */}
+      <p className="mt-3 text-sm text-slate-600" data-testid={`user-relation-${kind}-count`}>
+        {state.kind === 'blocked'
+          ? 'Chưa gán nhân viên cho người dùng — chưa xác định tổng số vai trò liên quan'
+          : pagedCountStateLabel({
+              loading: state.kind === 'loading',
+              error: state.kind === 'error' ? state.message : '',
+              total: state.kind === 'loaded' ? state.options.length : null,
+              unit: spec.title.toLowerCase(),
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+      </p>
 
       {state.kind === 'loading' ? (
         <p role="status" className="mt-3 text-sm text-slate-600">Đang tải {spec.title.toLowerCase()}…</p>
@@ -372,6 +392,22 @@ export function UserRelationsClient() {
           <span role="status" className="text-sm text-slate-600">Đang tải danh sách người dùng…</span>
         ) : null}
       </div>
+
+      {/* dot-2747 (review136 X-36): nhãn đếm bền vững danh sách
+          người dùng theo records (tổng thật, option chỉ trang
+          đầu) — lọc mới loading/lỗi thắng total cũ, rỗng thật
+          Tổng 0; amber cắt trang dưới đây giữ nguyên. */}
+      <p className="mt-3 text-sm text-slate-600" data-testid="user-relations-count">
+        {pagedCountStateLabel({
+          loading: listLoading,
+          error: listError,
+          total: records,
+          unit: 'người dùng',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        })}
+      </p>
 
       {!listLoading && userList !== null && records !== null && records > userList.length ? (
         <p className="mt-2 text-sm text-amber-800" aria-live="polite">

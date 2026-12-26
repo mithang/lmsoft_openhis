@@ -10,6 +10,7 @@ import {
   type DeptWardFetch,
   type WardOption,
 } from './dept-ward';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2747 X-36
 
 /**
  * dot-2392 (A058/A060/A062): "Thông tin khu bệnh" của khoa — bản Next của
@@ -235,6 +236,22 @@ export function DeptWardClient() {
         ) : null}
       </div>
 
+      {/* dot-2747 (review136 X-36): nhãn đếm bền vững danh sách
+          khoa — loading/lỗi chưa xác định (thắng total cũ), rỗng
+          thật Tổng 0 cạnh câu rỗng nguyên văn. Không aria-live
+          (status/alert đã announce). */}
+      <p className="mt-3 text-sm text-slate-600" data-testid="dept-ward-dept-count">
+        {pagedCountStateLabel({
+          loading: depts === null && !deptError,
+          error: deptError,
+          total: depts !== null ? depts.length : null,
+          unit: 'khoa/phòng',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        })}
+      </p>
+
       <p className="sr-only" role="status">
         {wardAnnouncer}
       </p>
@@ -253,6 +270,24 @@ export function DeptWardClient() {
           </button>
         </div>
       ) : null}
+
+      {/* dot-2747 (review136 X-36): nhãn đếm bền vững panel khu
+          bệnh — idle chưa chọn khoa ghi rõ chưa xác định (không
+          rỗng giả), loading/lỗi chưa xác định, rỗng thật Tổng 0
+          cạnh câu rỗng nguyên văn, legend "đã chọn" giữ nguyên. */}
+      <p className="mt-4 text-sm text-slate-600" data-testid="dept-ward-count">
+        {ward.kind === 'idle'
+          ? 'Chưa chọn khoa — chưa xác định tổng số khu bệnh'
+          : pagedCountStateLabel({
+              loading: ward.kind === 'loading',
+              error: ward.kind === 'error' ? ward.message : '',
+              total: ward.kind === 'loaded' ? ward.options.length : null,
+              unit: 'khu bệnh',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+      </p>
 
       {ward.kind === 'loading' ? (
         <p role="status" data-testid="dept-ward-loading" className="mt-4 text-sm text-slate-600">
