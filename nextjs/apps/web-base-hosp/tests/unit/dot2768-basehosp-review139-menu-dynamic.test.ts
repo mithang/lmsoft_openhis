@@ -154,7 +154,12 @@ describe('dot-2768 fallback tối thiểu, không bao giờ full menu', () => {
     });
     expect(root.kind).toBe('authorized');
     expect(hrefs(root.items)).toEqual(['/to-chuc/vai-tro']);
-    const noData = parseMenuResponse({ ok: true, authorizeMenu: null, data: [] });
+    // dot-2815: data=[] tường minh là rỗng thật -> empty; thiếu
+    // data mới fallback (không đoán rỗng).
+    const emptyData = parseMenuResponse({ ok: true, authorizeMenu: null, data: [] });
+    expect(emptyData.kind).toBe('empty');
+    expect(hrefs(emptyData.items)).toEqual(['/', '/thong-bao']);
+    const noData = parseMenuResponse({ ok: true, authorizeMenu: null });
     expect(noData.kind).toBe('fallback');
     expect(hrefs(noData.items)).toEqual(['/', '/thong-bao']);
   });

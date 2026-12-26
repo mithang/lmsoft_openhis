@@ -45,10 +45,36 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
  * (throttle refresh thì không), nên menu authorized từng có thể bị
  * browser/proxy cache và phát lại cho phiên/tài khoản sau khi
  * /api/menu bị chặn. Menu theo quyền không bao giờ được cache.
+ * dot-2815 review147 slice3 (X-03/A020, residual r146 fake 0-role
+ * 502): BaseAPI SystemController.GetMenuList FAIL 40004 khi
+ * RoleIdList rỗng — user thường chưa cấp vai trò luôn 502 "thử lại"
+ * dù không phải lỗi tạm thời. Org phiên đã fail-closed trước
+ * upstream (NO_ORGANIZE) và Data luôn non-null nên FAIL đúng
+ * mã+msg chỉ còn nghĩa 0-role -> menu rỗng trung thực 200.
+ * Root/Administrator 0-role giữ 502: nhánh service của họ không
+ * cần role, rỗng sẽ che lỗi cấu hình/seed.
  */
 function noStore<T extends { headers: Headers }>(res: T): T {
   res.headers.set('Cache-Control', 'no-store');
   return res;
+}
+
+/**
+ * dot-2815: FAIL duy nhất của GetMenuList khi RoleIdList rỗng
+ * (SystemController.cs: OrganizeId trống/Data null/RoleIdList.Count
+ * ==0 cùng mã 40004 + msg này). Caller đã loại 2 nguyên nhân đầu
+ * (org phiên bắt buộc, Data dựng sẵn) nên khớp đúng cả mã lẫn msg
+ * mới được coi là 0-role; lệch bất kỳ -> 502 upstream như cũ.
+ */
+const ZERO_ROLE_MENU_MSG =
+  'Id cơ sở và thông tin vai trò không được để trống';
+
+function isZeroRoleMenuError(e: unknown): boolean {
+  return (
+    e instanceof Error &&
+    e.message === ZERO_ROLE_MENU_MSG &&
+    (e as { code?: unknown }).code === 40004
+  );
 }
 
 export async function GET(req: NextRequest) {
@@ -85,10 +111,39 @@ export async function GET(req: NextRequest) {
     dictionaryOrgId = operator.isRoot || operator.isAdministrator ? '*' : organizeId;
   }
   try {
-    const [menu, groups] = await Promise.all([
+    // dot-2815: allSettled để phân biệt lỗi menu 0-role với lỗi từ
+    // điển preload — preload hỏng vẫn 502, menu 0-role (user thường,
+    // có org phiên) thành rỗng trung thực kèm dataItems nếu có.
+    const [menuResult, groupsResult] = await Promise.allSettled([
       getMenuList(operator),
       dictionaryOrgId ? fetchSysItems(dictionaryOrgId) : Promise.resolve(null),
     ]);
+    if (groupsResult.status === 'rejected') throw groupsResult.reason;
+    const groups = groupsResult.value;
+    if (menuResult.status === 'rejected') {
+      const e: unknown = menuResult.reason;
+      if (
+        isZeroRoleMenuError(e) &&
+        !operator.isRoot &&
+        !operator.isAdministrator &&
+        sessionOrganizeId(operator)
+      ) {
+        return noStore(applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({
+            ok: true,
+            userCode: operator.userCode,
+            data: [],
+            authorizeMenu: [],
+            orphanCount: 0,
+            ...(groups ? { dataItems: buildDataItems(groups) } : {}),
+          }),
+        ));
+      }
+      throw e;
+    }
+    const menu = menuResult.value;
     // dot-2610 review104 A020: khóa phạm vi tổ chức menu theo cùng
     // org envelope svc (top-prefer như svcOrganizeId/getMenuList) —
     // dòng cơ sở khác/'*'/trắng là upstream lệch spec -> 502, không
