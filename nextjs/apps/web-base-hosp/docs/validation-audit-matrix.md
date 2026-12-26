@@ -914,3 +914,41 @@ cần backend select a.CreateTime mới đúng thời gian tin;
 A081/A114/A115/X-16 giữ PARTIAL, không tự promote, chờ
 parent merge/rebuild/live-check 2 phiên (probe
 truly-invalid, không gửi notice thật).
+
+## dot-2804 review145 — Notice hub-auth/2-session residual (A081/A114/A115/X-16)
+
+Đối chiếu gốc: `MsgNoticeRangeEnum` (BaseEnum.cs) None=0
+"Không giới hạn", Org=1 "Toàn viện", User=2 "Người dùng chỉ
+định"; `MsgNoticeQueueEntity.Recipient` [Required] là danh
+sách mã nhận tường minh và `AddNotice` copy NoticeRange từ
+nhóm. BFF dot-2791 cho NoticeRange 0 qua mặt Recipient nên
+tin range0 ghi rõ người nhận B hiện ở hộp tin của A (nội
+dung MRQC chứa thông tin bệnh án) — nay chỉ Org=1 mới bypass
+Recipient, range0/khoa/khu/nhóm phải đúng segment người
+nhận. Kèm: GET /api/thong-bao canonical org session NFC +
+fail-closed 403 INVALID_ORGANIZE như negotiate/send
+dot-2761 (trước đây org NFD lệch OrganizeId dòng nhóm 502,
+org chứa ":" vẫn gọi upstream); dedupe hộp tin theo Id/
+NoticeId strict khi có (AddNotice tách bản copy cùng
+NoticeId, join trùng dòng từng hiện/đếm trùng inboxCount;
+vắng Id không dedupe theo nội dung); NoticeGroupId có mặt
+nhưng null/trắng ẩn fail-closed, chỉ vắng mặt (vendor cũ
+không select) mới fallback GroupTag. Khóa
+`dot2804-basehosp-review145-notice` (FAIL-on-base 3/6, sau
+vá 6/6; 2-session giả lập ở route: A chỉ thấy tin A + toàn
+viện, B thấy tin B, negotiate identity chỉ từ session —
+client khai user/orgid khác bị bỏ qua, cookie giả guard
+null 401 GET/POST 0 upstream/fetch, broadcast hub giữ nhãn
+chưa xác thực, chỉ sendToUser verified). Lưu ý parent khi
+merge: 1 assertion dot2791 khóa hành vi range0 cũ
+("Khong gioi han" hiện cho người không phải người nhận) đã
+bị thay thế có chủ đích — cần cập nhật assertion đó ngoài
+phạm vi slice này. Residual: hub không auth (nối thẳng mạo
+danh org:user, connectionToken không bind identity phía
+backend — cần backend auth hub), RecipientType nhóm người
+dùng/phạm vi khoa-khu ẩn trừ đúng mã/toàn viện, AppId
+His.NextJS khác nhóm MRQC, CreateTime hộp tin là
+b.CreateTime theo SQL gốc; A081/A114/A115/X-16 giữ PARTIAL,
+không tự promote, chờ parent merge/rebuild/live-check
+2 phiên thật (probe truly-invalid, không gửi notice thật,
+không whitespace quanh mã thật).

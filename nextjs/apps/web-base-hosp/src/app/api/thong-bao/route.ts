@@ -43,8 +43,30 @@ export async function GET(req: NextRequest) {
   if (!resolution) return catalogUnauthorized();
   const operator = resolution.operator;
   try {
-    const organizeId = sessionOrganizeId(operator, 'organize');
-    if (!organizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
+    const rawOrganizeId = sessionOrganizeId(operator, 'organize');
+    if (!rawOrganizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
+    // dot-2804 (review145): org duong doc cung canonical nhu
+    // negotiate/send (dot-2761) — truoc day GET giu nguyen van
+    // nen org NFD lech OrganizeId NFC cua dong nhom (502 ca
+    // trang) va org chua ":"/ky tu hong van goi upstream voi
+    // danh tinh khong khop khoa hub orgId:usercode. Fail-
+    // closed 403 INVALID_ORGANIZE nhu POST, khong fallback
+    // co so khac.
+    const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
+    if (!organizeId) {
+      return applySessionCookie(
+        req,
+        resolution,
+        NextResponse.json(
+          {
+            ok: false,
+            kind: 'INVALID_ORGANIZE',
+            error: 'Phiên đăng nhập có mã cơ sở không hợp lệ cho thông báo',
+          },
+          { status: 403 },
+        ),
+      );
+    }
     // dot-2791: hop tin loc dung nguoi nhan session (SQL
     // NoticeQuery khong loc Recipient) — thieu/ma hong thi
     // 403 fail-closed nhu negotiate POST, khong tra hop tin
