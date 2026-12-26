@@ -76,8 +76,17 @@ describe('dot2766 fake-seed ZZFAKE139 lock', () => {
     for (const sql of [seed, cleanup]) {
       expect(sql).not.toMatch(/Sys_User\b/);
       expect(sql).not.toMatch(/UserPassword|UserSecretkey|Locked/);
-      expect(sql).not.toMatch(/^\s*UPDATE\s/im);
       expect(sql).not.toMatch(/TRUNCATE/i);
+    }
+    // dot-2776: cleanup vẫn cấm UPDATE; seed chỉ đúng 2 UPDATE
+    // sửa-chỉ-dòng-fake D1/D2, mọi UPDATE scoped @mark + @org
+    // (khóa chi tiết ở dot2776 fakeflow lock).
+    expect(cleanup).not.toMatch(/^\s*UPDATE\s/im);
+    const seedUpdates = seed.match(/^UPDATE [^;]+;/gms) ?? [];
+    expect(seedUpdates).toHaveLength(2);
+    for (const u of seedUpdates) {
+      expect(u).toContain('@mark');
+      expect(u).toContain('@org');
     }
     // DELETE trong cleanup luôn kèm điều kiện dấu ZZFAKE139/@mark
     const deletes = cleanup.match(/DELETE FROM[^;]+;/gs) ?? [];
