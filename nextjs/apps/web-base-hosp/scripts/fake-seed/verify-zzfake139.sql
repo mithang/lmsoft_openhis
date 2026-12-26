@@ -7,7 +7,9 @@ DECLARE @org varchar(50) = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 DECLARE @mark varchar(20) = 'ZZFAKE139';
 
 -- A163 Registor: AccessAuthRepo.FindList (zt='1' + OrganizeId + keyword)
-SELECT 'A163 Registor' AS flow, Id, RegCode, RegName, OrganizeId, zt
+SELECT 'A163 Registor' AS flow, Id, RegCode, RegName, AuthorizedLev, AuthorizedPeriod, OrganizeId, zt,
+       CASE WHEN AuthorizedPeriod IN (0, 1, 2, 3) THEN 'period OK 0-3'
+            ELSE 'period SAI ngoai 0-3 (dot-2776 D1)' END AS period_assert
 FROM NewtouchHIS_Base.dbo.xt_accessregistor WITH (NOLOCK)
 WHERE zt = '1' AND OrganizeId = @org
   AND (RegName LIKE '%ZZFAKE%' OR RegCode LIKE '%ZZFAKE%' OR py LIKE '%ZZFAKE%');
@@ -20,7 +22,10 @@ WHERE zt = '1' AND OrganizeId = @org;
 -- A153-157 Project: SysItemsDetailRepo.GetTreeViewdata + GetProjectMxVO
 SELECT 'Project Zb' AS flow, id, kmmc, kmdm, sjkmdm, xmlx, OrganizeId, zt
 FROM NewtouchHIS_Base.dbo.sys_kmglzb WHERE OrganizeId = @org;
-SELECT 'Project Mx' AS flow, id, kmdm, xmdm, OrganizeId, zt
+SELECT 'Project Mx' AS flow, id, kmdm, xmdm, OrganizeId, zt,
+       CASE WHEN TRY_CAST(xmdm AS int) IS NOT NULL
+             AND TRY_CAST(xmdm AS int) > 0 THEN 'xmdm OK nguyen duong'
+            ELSE 'xmdm SAI khong nguyen duong (dot-2776 D2)' END AS xmdm_assert
 FROM NewtouchHIS_Base.dbo.sys_kmglmx WHERE OrganizeId = @org AND zt = 1;
 
 -- Consult: SysStaffConsultRepo.GetStaffConsultList (zt=1 + StaffId)

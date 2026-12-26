@@ -53,7 +53,7 @@ Sys_Organize — vòng này không đụng lại các dòng đó).
 |---|---|---|
 | `xt_accessregistor` (Base) | vắng | tạo bảng + dấu + 1 dòng RegCode ZZFAKE139 org demo |
 | `xt_sffl` (Base) | vắng | tạo bảng + dấu + 1 dòng flCode ZZFAKE139 |
-| `sys_kmglzb`/`sys_kmglmx` (Base) | vắng | tạo bảng + dấu + 1 dòng zb + 1 dòng mx kmdm/xmdm ZZFAKE139 |
+| `sys_kmglzb`/`sys_kmglmx` (Base) | vắng | tạo bảng + dấu + 1 dòng zb + 1 dòng mx kmdm ZZFAKE139, xmdm sentinel 139139139 (dot-2776 D2) |
 | `Sys_StaffConsult` (Base) | vắng | tạo bảng + dấu + 1 dòng StaffId/zsCode ZZFAKE139 |
 | `xt_accesscenter` (Base) | vắng | tạo bảng + dấu + 1 dòng ZZFAKE139 |
 | `Dzcf_CFYP_output` (Sett) | 0 dòng, thiếu zt | thêm cột zt varchar(10) + dấu trên cột + 1 dòng ZZFAKE139 zt='1' |
@@ -82,3 +82,46 @@ Id cố định họ `13900000-0000-4000-8000-…` cho dòng Id chuỗi.
   vẫn cần live web-check desktop+mobile sau merge/rebuild.
 - Trước go-live production: chạy cleanup + verify đếm ZZFAKE139 = 0
   (kể cả ZZFAKE137 vòng 137 theo log của vòng đó).
+
+## dot-2776 (vòng 141 slice1, respawn dot-2773 r140) — sửa D1/D2 giá trị seed
+
+Audit r140 slice4 đối chiếu seed với flow thật tìm 2 defect **giá trị
+seed**, không phải logic flow: validator/parser fail-closed đúng thiết
+kế nên **không nới validator** để nuốt dữ liệu fake — sửa seed cho
+khớp miền giá trị gốc (senior tự approve, mẫu HIS gốc:
+`EnumAuthorizedPeriod` longtime=0/month=1/partyear=2/year=3, form/lưới
+Registor gốc chỉ map 0–3; `SysItemsDetailRepo.GetXmandYp` so `sfxmId`
+nguyên với `sys_kmglmx.xmdm`).
+
+- **D1 A163 Registor:** seed `AuthorizedPeriod = 12` ngoài miền 0–3 →
+  nhãn thời hạn trống ở lưới, mở Sửa select không có option 12 nên
+  required/BFF 400 chặn sửa-lưu. Sửa INSERT thành `AuthorizedPeriod
+  = 3` (Năm, nhãn phân biệt được khi web-check) + UPDATE scoped
+  `RegCode=@mark AND OrganizeId=@org AND AuthorizedPeriod NOT IN
+  (0,1,2,3)` sửa dòng đã seed trong demo DB.
+- **D2 Project Mx:** seed `xmdm = 'ZZFAKE139'` không phải id nguyên
+  dương sfxmId/ypId → GetXmandYp lỗi convert 245 toàn query ứng viên,
+  `mxFromRows` ném MALFORMED, xóa Mx chắc chắn 400. Sửa thành sentinel
+  nguyên dương int32 `139139139` (kỳ vọng không trùng sfxmId/ypId
+  thật; dấu fake giữ ở kmdm + CreatorCode ZZFAKE139 + extended
+  property bảng) + UPDATE scoped `kmdm=@mark AND xmdm=@mark AND
+  OrganizeId=@org` đổi dòng cũ. Guard idempotent đổi theo sentinel.
+- Cả 2 UPDATE chỉ chạm dòng ZZFAKE139 đúng org demo, nằm trong cùng
+  transaction seed, chạy lại no-op. Cleanup không cần sửa: DELETE Mx
+  lọc `kmdm=@mark AND CreatorCode=@mark` (không lọc xmdm) dọn được
+  dòng sentinel; DELETE Registor không phụ thuộc period. Verify thêm
+  cột AuthorizedLev/AuthorizedPeriod + assert đọc `period OK 0-3` /
+  `xmdm OK nguyen duong` (vẫn chỉ SELECT).
+- **Không defect:** A449 SysChargeClassification seed khớp entity/repo
+  + schema/validator; Consult `Sys_StaffConsult` StaffId/zsCode
+  ZZFAKE139 cố ý không gắn nhân viên thật nên dòng fake **không hiển
+  thị** trong panel phòng khám — tác dụng duy nhất là bảng tồn tại gỡ
+  502, residual thiết kế giữ nguyên, ghi-lưu consult ngoài phạm vi
+  fake-flow không-ghi.
+- Slice dot-2776 không tự chạy seed (DB ghi của parent/web-checker):
+  parent merge → chạy seed đã sửa → verify thấy period=3,
+  xmdm='139139139' → rebuild → web-check live desktop/mobile 4 flow
+  mới xét promote "PASS (fake-flow, chờ vendor/production data thật)".
+  Vendor DDL thật về: cleanup + live-check lại; sentinel 139139139
+  phải biến mất cùng cleanup (đếm ZZFAKE139 = 0 trước go-live, kèm
+  kiểm tra xmdm sentinel).
