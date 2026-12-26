@@ -64,12 +64,20 @@ export function RoleUsersPanel({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  // dot-2805 (review145 X-21): Chọn người dùng trước khóa
+  // disabled khi blocked/chưa nạp/rỗng — không tới được để biết
+  // vì sao. Nay chỉ khóa khi đang lưu; bấm khi bị chặn thì lỗi
+  // inline gắn panel + focus panel + nút describedby
+  // (GOV.UK/NHS, dot-2623/2799), dialog vẫn không mở khi chưa
+  // nạp thành công (fail-closed giữ nguyên).
+  const [blockedError, setBlockedError] = useState(false);
   const requestRef = useRef(0);
 
   const load = useCallback(async () => {
     const token = ++requestRef.current;
     setState({ kind: 'loading' });
     setSaveError('');
+    setBlockedError(false);
     try {
       const data = await fetchRoleUsers(browserFetch, roleId);
       if (requestRef.current !== token) return;
@@ -89,6 +97,21 @@ export function RoleUsersPanel({
   useEffect(() => {
     if (!blockReason) void load();
   }, [load, blockReason]);
+
+  // dot-2805: cây nạp xong sau lỗi chặn mở chọn thì xóa lỗi cũ.
+  useEffect(() => {
+    if (
+      blockedError &&
+      !blockReason &&
+      state.kind === 'loaded' &&
+      state.options.length > 0
+    ) {
+      setBlockedError(false);
+      setSaveError((prev) =>
+        prev.startsWith('Chưa thể chọn người dùng:') ? '' : prev,
+      );
+    }
+  }, [blockedError, blockReason, state]);
 
   const canOpenSelector =
     !blockReason && state.kind === 'loaded' && state.options.length > 0 && !saving;
@@ -155,7 +178,9 @@ export function RoleUsersPanel({
   return (
     <section
       id="role-users-panel"
+      tabIndex={-1}
       aria-label="Gán người dùng cho vai trò"
+      aria-describedby={blockedError ? 'role-users-blocked-error' : undefined}
       className="mt-4 rounded-md border border-slate-200 p-4"
     >
       <h2 className="text-base font-semibold text-slate-900">
@@ -246,9 +271,25 @@ export function RoleUsersPanel({
         <button
           type="button"
           data-testid="role-users-open-selector"
-          disabled={!canOpenSelector}
+          disabled={saving}
+          aria-describedby={blockedError ? 'role-users-blocked-error' : undefined}
           onClick={() => {
+            if (!canOpenSelector) {
+              setSaveError(
+                blockReason
+                  ? `Chưa thể chọn người dùng: ${blockReason}`
+                  : state.kind === 'loaded'
+                    ? 'Chưa thể chọn người dùng: cây chọn không có người dùng nào.'
+                    : 'Chưa thể chọn người dùng: cây người dùng chưa tải thành công.',
+              );
+              setBlockedError(true);
+              requestAnimationFrame(() =>
+                document.getElementById('role-users-panel')?.focus(),
+              );
+              return;
+            }
             setSaveError('');
+            setBlockedError(false);
             setDialogOpen(true);
           }}
           className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:bg-slate-400"
@@ -264,7 +305,11 @@ export function RoleUsersPanel({
           Hủy
         </button>
         {saveError && !dialogOpen ? (
-          <span aria-live="polite" className="text-sm text-red-700">
+          <span
+            id="role-users-blocked-error"
+            role="alert"
+            className="text-sm text-red-700"
+          >
             {saveError}
           </span>
         ) : null}

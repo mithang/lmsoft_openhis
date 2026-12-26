@@ -215,6 +215,32 @@ lượt kiểm live: registry dưới vẫn 0/136 đã ghi nhận theo
 route, X-21 giữ PARTIAL tới khi web-checker phủ 136/136 +
 Shell aside (parent) + screen-reader.
 
+## Cập nhật dot-2805 (review145 slice4, tĩnh — không tính lượt live)
+
+Họ còn lại sau dot-2799 (Antibiotic banner-only 0/6): lỗi
+lưu/mở chọn bị chặn vì dữ liệu đích chưa nạp/rỗng/blocked ở
+7 bề mặt (11 instance — UserRelations/StaffRelations mỗi bề
+mặt 3 mục). PermissionTreeClient/DeptWardClient nút đã mở
+(dot-2623) nhưng lỗi chưa nạp chỉ banner/inline cạnh nút,
+không focus panel đích, nút/panel không aria-describedby;
+RoleClient bước 2/ApplicationOrganizeAuth/UserRelations/
+StaffRelations/RoleUsersPanel còn khóa nút lưu/mở chọn
+disabled vì prerequisite nên nhánh fail-closed không tới
+được bằng bàn phím/screen reader. Nay cả 7 bề mặt: nút chỉ
+disabled khi đang lưu (AppOrg thêm đang tải danh sách ứng
+dụng), bấm khi bị chặn thì lỗi inline gắn panel/section
+tabIndex={-1} nhận focus + nút/panel aria-describedby có
+điều kiện tới lỗi, nạp xong xóa lỗi cũ, POST/dialog vẫn
+fail-closed khi chưa nạp/rỗng/blocked (mẫu GOV.UK/NHS +
+APG, tiền lệ dot-2623/2685/2799; khóa test dot-2805,
+FAIL-on-base 8/8). Mẫu số con: bề mặt trọn
+inline+focus+describedby 0/7 -> 7/7 (11/11 instance), khóa
+nút vì prerequisite 5/7 -> 0/7, banner-only/chưa gắn panel
+2/7 -> 0/7. Đây là sửa tĩnh, **không** phải lượt kiểm live:
+registry dưới vẫn 0/136 đã ghi nhận theo route, X-21 giữ
+PARTIAL tới khi web-checker phủ 136/136 + Shell aside
+(parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |

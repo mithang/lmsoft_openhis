@@ -249,6 +249,13 @@ export function ApplicationOrganizeAuth() {
   // select/nhóm cơ sở (aria-invalid/describedby + inline + focus).
   const [appError, setAppError] = useState(false);
   const [orgError, setOrgError] = useState(false);
+  // dot-2805 (review145 X-21): Lưu/ủy quyền tất cả trước khóa
+  // disabled vì chưa chọn ứng dụng/chưa nạp cơ sở/chưa tích —
+  // failApp/failOrgs không tới được. Nay nút chỉ khóa khi đang
+  // lưu/tải danh sách ứng dụng; bấm khi chưa nạp thì lỗi inline
+  // gắn region cơ sở + focus region + nút describedby
+  // (GOV.UK/NHS, dot-2623/2799), POST vẫn fail-closed.
+  const [orgBlockedError, setOrgBlockedError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [loadedAppId, setLoadedAppId] = useState('');
 
@@ -329,15 +336,37 @@ export function ApplicationOrganizeAuth() {
     requestAnimationFrame(() => document.getElementById('auth-org-list')?.focus());
   }
 
+  function failOrgBlocked() {
+    setError('Danh sách cơ sở chưa nạp xong. Vui lòng tải lại rồi thử lại.');
+    setOrgBlockedError(true);
+    requestAnimationFrame(() =>
+      document.getElementById('auth-org-region')?.focus(),
+    );
+  }
+
+  // dot-2805: cơ sở nạp xong sau lỗi chặn lưu thì xóa lỗi cũ.
+  useEffect(() => {
+    if (orgBlockedError && appId && loadedAppId === appId && !loadingOrgs) {
+      setOrgBlockedError(false);
+      setError((prev) =>
+        prev === 'Danh sách cơ sở chưa nạp xong. Vui lòng tải lại rồi thử lại.'
+          ? ''
+          : prev,
+      );
+    }
+  }, [orgBlockedError, appId, loadedAppId, loadingOrgs]);
+
   async function submit() {
+    if (saving) return;
     if (!appId) {
       failApp('Vui lòng chọn một bản ghi');
       return;
     }
     if (loadedAppId !== appId || loadingOrgs) {
-      setError('Danh sách cơ sở chưa nạp xong. Vui lòng tải lại rồi thử lại.');
+      failOrgBlocked();
       return;
     }
+    setOrgBlockedError(false);
     const payload = buildUpdateAuthOrganizePayload(appId, [...checked]);
     if (!payload) {
       failOrgs('Vui lòng chọn tổ chức được ủy quyền.');
@@ -365,10 +394,14 @@ export function ApplicationOrganizeAuth() {
   }
 
   async function authAll(all: boolean) {
+    if (saving) return;
     if (!appId) {
       failApp('Vui lòng chọn một bản ghi');
       return;
     }
+    // dot-2805: ủy quyền/hủy tất cả không cần danh sách cơ sở
+    // đã nạp (payload chỉ keyValue như gốc) — không chặn thêm.
+    setOrgBlockedError(false);
     if (all && !window.confirm(AUTH_ALL_CONFIRM)) return;
     if (!all && !window.confirm(AUTH_CANCEL_ALL_CONFIRM)) return;
     const payload = buildAuthAllPayload(appId, all);
@@ -405,13 +438,6 @@ export function ApplicationOrganizeAuth() {
         ? `Đã nạp danh sách ${orgs.length} cơ sở cho ứng dụng ${selectedApp?.name ?? appId} bên dưới.`
         : `Ứng dụng ${selectedApp?.name ?? appId} chưa có cơ sở nào đang hoạt động.`
       : '';
-  const canSave = canSaveAuthOrganize({
-    appId,
-    loadedAppId,
-    loadingOrgs,
-    saving,
-    checkedCount: checked.size,
-  });
 
   return (
     <section aria-labelledby="auth-org-heading" className="mt-6">
@@ -431,7 +457,7 @@ export function ApplicationOrganizeAuth() {
         aria-invalid={appError}
         aria-describedby={appError ? 'auth-app-error' : undefined}
         aria-controls={orgPanelReady ? 'auth-org-list' : undefined}
-        onChange={(e) => { setAppId(e.target.value); setNotice(''); setAppError(false); setOrgError(false); }}
+        onChange={(e) => { setAppId(e.target.value); setNotice(''); setAppError(false); setOrgError(false); setOrgBlockedError(false); }}
         disabled={loadingApps || saving}
         className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
       >
@@ -501,6 +527,16 @@ export function ApplicationOrganizeAuth() {
               showPage: false,
             })}
       </p>
+      <div
+        id="auth-org-region"
+        tabIndex={-1}
+        aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
+      >
+        {orgBlockedError ? (
+          <p id="auth-org-blocked-error" className="mt-3 text-sm font-medium text-red-700">
+            Danh sách cơ sở chưa nạp xong. Vui lòng tải lại rồi thử lại.
+          </p>
+        ) : null}
       {loadingApps ? (
         <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách ứng dụng…</p>
       ) : !appId ? (
@@ -561,11 +597,13 @@ export function ApplicationOrganizeAuth() {
         </div>
         </>
       )}
+      </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => void submit()}
-          disabled={!canSave || loadingApps}
+          disabled={saving || loadingApps}
+          aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
           className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
         >
           {saving ? 'Đang lưu…' : 'Lưu ủy quyền cơ sở'}
@@ -573,7 +611,8 @@ export function ApplicationOrganizeAuth() {
         <button
           type="button"
           onClick={() => void authAll(true)}
-          disabled={!appId || saving || loadingApps || loadingOrgs}
+          disabled={saving || loadingApps}
+          aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
           className="inline-flex min-h-[40px] items-center rounded-md border border-teal-700 px-4 py-2 text-sm font-medium text-teal-800 hover:bg-teal-50 disabled:opacity-60"
         >
           Ủy quyền tất cả
@@ -581,7 +620,8 @@ export function ApplicationOrganizeAuth() {
         <button
           type="button"
           onClick={() => void authAll(false)}
-          disabled={!appId || saving || loadingApps || loadingOrgs}
+          disabled={saving || loadingApps}
+          aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
           className="inline-flex min-h-[40px] items-center rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
         >
           Hủy tất cả
