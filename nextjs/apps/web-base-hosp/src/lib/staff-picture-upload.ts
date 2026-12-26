@@ -210,6 +210,23 @@ export function validateStaffPictureFile(input: {
       error: `Tên tệp ảnh chữ ký không được vượt quá ${STAFF_PICTURE_MAX_NAME_LENGTH} ký tự, vui lòng đổi tên ngắn hơn rồi chọn lại`,
     };
   }
+  // dot-2819 (review148 A211): gương nốt chuẩn tên BFF
+  // validateStaffPictureUpload + backend Staff_FileUpLoad —
+  // tên chứa '/'/'\\' (đường dẫn), đệm trắng đầu/cuối hay ký
+  // tự điều khiển trước đây preview PASS rồi lưu bị chặn.
+  // Khoảng trắng giữa tên vẫn hợp lệ như BFF/backend.
+  if (
+    name !== name.trim() ||
+    /[/\\]/.test(name) ||
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u001f\u007f]/.test(name)
+  ) {
+    return {
+      ok: false,
+      error:
+        'Tên tệp ảnh chữ ký không hợp lệ (không chứa đường dẫn, khoảng trắng đầu/cuối hay ký tự điều khiển), vui lòng đổi tên rồi chọn lại',
+    };
+  }
   if (size !== bytes.length) {
     return {
       ok: false,
