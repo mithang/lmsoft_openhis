@@ -16,8 +16,8 @@ import { resolveLegacyRedirect } from './legacy-route-redirects';
  * thừa quyền):
  * - Map `urlAddress` Sys_Module (URL MVC gốc) sang route Next chỉ
  *   qua bảng legacy đã chứng minh (lib/legacy-route-redirects,
- *   fail-closed) hoặc href Next đã biết (KNOWN_NEXT_HREFS khóa bằng
- *   test recount NAV Shell 61 href). External/javascript/route lạ
+ *   fail-closed) hoặc href Next đã biết (KNOWN_NEXT_HREFS 61 href
+ *   khóa bằng test page-thật dot-2770). External/javascript/route lạ
  *   bị loại + đếm unmappedCount, không render link chết/lộ cấu trúc.
  * - Nhóm không đích và không con hiển thị được thì bị tỉa; trùng
  *   đích trong cùng nhóm (Index/Form cùng trang Next) hiện một mục.
@@ -27,8 +27,8 @@ import { resolveLegacyRedirect } from './legacy-route-redirects';
  * - Menu rỗng (chưa được cấp) khác lỗi API: kind='empty' + tối
  *   thiểu + thông báo riêng, để web-check phân biệt 2 trạng thái.
  * - Thuần dữ liệu + fetch tiêm được: client-safe, test không cần
- *   login/DB/ghi. Shell.tsx parent-only — component
- *   DynamicMenuNav sẵn sàng nối, điểm nối ghi trong report slice.
+ *   login/DB/ghi. dot-2770: DynamicMenuNav đã nối vào Shell
+ *   (chỉ phần nav), fallback tĩnh tối thiểu khi lỗi/rỗng.
  */
 
 export interface DynamicMenuItem {
@@ -51,8 +51,8 @@ export interface DynamicMenuState {
 }
 
 /**
- * Href Next có page thật trong portal (khóa bằng test recount NAV
- * tĩnh Shell.tsx — Shell đổi href mà không cập nhật đây thì FAIL).
+ * Href Next có page thật trong portal (khóa bằng test dot-2770:
+ * 61 href duy nhất, mỗi href có page.tsx tương ứng trong src/app).
  * Chỉ để nhận diện urlAddress đã ở dạng Next; không phải menu hiển
  * thị: hiển thị luôn theo cây được cấp, không theo danh sách này.
  */

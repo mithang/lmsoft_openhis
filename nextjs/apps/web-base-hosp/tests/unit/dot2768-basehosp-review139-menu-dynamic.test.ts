@@ -220,21 +220,20 @@ describe('dot-2768 map urlAddress Sys_Module -> route Next fail-closed', () => {
     expect(hrefs(state.items)).toEqual(['/to-chuc']);
   });
 
-  it('KNOWN_NEXT_HREFS khóa đúng 61 href NAV tĩnh hiện hành của Shell', () => {
+  it('KNOWN_NEXT_HREFS 61 href duy nhất; dot-2770 Shell đã nối DynamicMenuNav', () => {
     const shell = readFileSync(
       join(appRoot, 'src', 'components', 'Shell.tsx'),
       'utf8',
     );
-    const shellHrefs = [...shell.matchAll(/href: '([^']+)'/g)].map((m) => m[1]);
-    expect(new Set(KNOWN_NEXT_HREFS)).toEqual(new Set(shellHrefs));
     expect(KNOWN_NEXT_HREFS.length).toBe(61);
-    // Slice này không nối Shell (parent-only): Shell vẫn chưa tiêu thụ.
-    expect(shell).not.toContain('DynamicMenuNav');
-    expect(shell).not.toContain('authorizeMenu');
+    expect(new Set(KNOWN_NEXT_HREFS).size).toBe(61);
+    // dot-2770 review140: NAV tĩnh đã bỏ, Shell render menu động.
+    expect(shell).toContain('<DynamicMenuNav userCode={userCode} />');
+    expect(shell).not.toContain('const NAV');
   });
 });
 
-describe('dot-2768 component sẵn sàng nối vào Shell', () => {
+describe('dot-2768 component menu động (dot-2770 đã nối Shell)', () => {
   const compPath = join(appRoot, 'src', 'components', 'DynamicMenuNav.tsx');
   const comp = existsSync(compPath) ? readFileSync(compPath, 'utf8') : '';
 
@@ -243,7 +242,7 @@ describe('dot-2768 component sẵn sàng nối vào Shell', () => {
     expect(comp).toContain('fetchDynamicMenu');
     expect(comp).toContain('aria-current');
     expect(comp).toContain('min-h-[44px]');
-    expect(comp).toContain('role="alert"');
+    expect(comp).toContain("loading ? 'status' : 'alert'");
     expect(comp).toContain('LogoutButton');
     // Không nhúng lại full menu tĩnh vào component (fallback không full).
     expect(comp).not.toContain('/to-chuc/nguoi-dung');
