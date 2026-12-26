@@ -32,34 +32,44 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
  * dot-2540 (X-08): menu thường cũng fail-closed khi session thiếu org
  * (getMenuList/svcOrganizeId throw NO_ORGANIZE) -> 403, không 502 và
  * không menu của cơ sở demo.
+ * dot-2784 review142 slice3 (X-03/A020): ép Cache-Control no-store
+ * MỌI response — applySessionCookie chỉ ép khi thật gắn cookie
+ * (throttle refresh thì không), nên menu authorized từng có thể bị
+ * browser/proxy cache và phát lại cho phiên/tài khoản sau khi
+ * /api/menu bị chặn. Menu theo quyền không bao giờ được cache.
  */
+function noStore<T extends { headers: Headers }>(res: T): T {
+  res.headers.set('Cache-Control', 'no-store');
+  return res;
+}
+
 export async function GET(req: NextRequest) {
   // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
   // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
   // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
   const resolution = await getOrAdoptSession(req);
   if (!resolution) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    return noStore(NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 }));
   }
   const operator = resolution.operator;
   // dot-2595 review99 A020: preload rác/trùng lệch = 400 tường minh,
   // không nuốt thành không-preload 200 thiếu dataItems lặng.
   const preload = parseMenuPreloadParam(req.nextUrl.searchParams);
   if (preload === null) {
-    return applySessionCookie(
+    return noStore(applySessionCookie(
       req,
       resolution,
       NextResponse.json(
         { ok: false, error: 'Tham số preload không hợp lệ (chỉ nhận 0 hoặc 1)' },
         { status: 400 },
       ),
-    );
+    ));
   }
   let dictionaryOrgId: string | null = null;
   if (preload) {
     const organizeId = sessionOrganizeId(operator, 'organize');
     if (!organizeId) {
-      return applySessionCookie(req, resolution, organizeIdMissingResponse());
+      return noStore(applySessionCookie(req, resolution, organizeIdMissingResponse()));
     }
     dictionaryOrgId = operator.isRoot || operator.isAdministrator ? '*' : organizeId;
   }
@@ -74,7 +84,7 @@ export async function GET(req: NextRequest) {
     // hiện menu cơ sở khác; field ngoài VO bị chiếu bỏ ở lib.
     const data = normalizeMenuRows(menu, sessionOrganizeId(operator));
     const { tree, orphanCount } = buildAuthorizeMenu(data);
-    return applySessionCookie(
+    return noStore(applySessionCookie(
       req,
       resolution,
       NextResponse.json({
@@ -84,12 +94,12 @@ export async function GET(req: NextRequest) {
         orphanCount,
         ...(groups ? { dataItems: buildDataItems(groups) } : {}),
       }),
-    );
+    ));
   } catch (e) {
     if (isNoOrganizeError(e)) {
-      return applySessionCookie(req, resolution, organizeIdMissingResponse());
+      return noStore(applySessionCookie(req, resolution, organizeIdMissingResponse()));
     }
-    return applySessionCookie(req, resolution, NextResponse.json(
+    return noStore(applySessionCookie(req, resolution, NextResponse.json(
       {
         ok: false,
         kind: 'UPSTREAM',
@@ -97,6 +107,6 @@ export async function GET(req: NextRequest) {
         detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
       { status: 502 },
-    ));
+    )));
   }
 }

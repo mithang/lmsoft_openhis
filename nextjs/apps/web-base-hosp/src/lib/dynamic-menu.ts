@@ -293,21 +293,40 @@ export function parseMenuResponse(body: unknown): DynamicMenuState {
 }
 
 /**
- * Lấy menu động từ BFF. Mọi lỗi (mạng, HTTP != 200, JSON hỏng)
- * đều về fallback tối thiểu — không throw ra Shell, không full menu.
+ * dot-2784 review142 slice3: trần chờ /api/menu. Bị chặn kiểu treo
+ * (proxy/firewall không trả lời) mà không timeout thì nav kẹt trạng
+ * thái tải vô hạn; quá trần -> fallback tối thiểu tường minh.
+ */
+export const MENU_FETCH_TIMEOUT_MS = 8000;
+
+/**
+ * Lấy menu động từ BFF. Mọi lỗi (mạng, HTTP != 200, JSON hỏng,
+ * timeout, redirect) đều về fallback tối thiểu — không throw ra
+ * Shell, không full menu. `cache: 'no-store'` + `redirect: 'error'`:
+ * không dùng menu cache của phiên/tài khoản trước khi /api/menu bị
+ * chặn, không theo redirect sang trang login rồi parse HTML.
  */
 export async function fetchDynamicMenu(
   fetchFn: typeof fetch = fetch,
+  options?: { timeoutMs?: number },
 ): Promise<DynamicMenuState> {
+  const timeoutMs = options?.timeoutMs ?? MENU_FETCH_TIMEOUT_MS;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetchFn('/api/menu', {
       method: 'GET',
       credentials: 'same-origin',
+      cache: 'no-store',
+      redirect: 'error',
+      signal: controller.signal,
       headers: { accept: 'application/json' },
     });
     if (!res.ok) return fallbackState();
     return parseMenuResponse(await res.json());
   } catch {
     return fallbackState();
+  } finally {
+    clearTimeout(timer);
   }
 }

@@ -132,12 +132,37 @@ giữ nguyên. Component riêng giữ toàn bộ logic hiển thị:
   (role=alert; đang tải role=status + aria-busy) + đăng xuất Shell
   giữ sẵn — tuyệt đối không fallback full menu 61 mục. Menu rỗng
   (chưa cấp quyền) phân biệt lỗi API bằng thông báo riêng.
-- Cache SWR theo `userCode` trong component: chuyển trang không
-  nháy menu tối thiểu, đổi tài khoản cùng tab không lộ menu người
-  trước, vẫn fetch lại nền; fallback lỗi không cache.
+- ~~Cache SWR theo `userCode`~~ — đã bỏ dot-2784 (§7): cache cũ lộ
+  menu không còn quyền khi `/api/menu` bị chặn/treo.
 - Khóa bằng `tests/unit/dot2770-basehosp-review140-menu-shell.test.ts`
   + cập nhật khóa dot2551/dot2768 (gồm sửa khóa preload stale
   `parseMenuPreloadParam` từ dot-2595). X-03/A020 vẫn **PARTIAL**:
   promote cần parent merge + rebuild RAM-gated + live-check
   desktop/mobile 2 tài khoản fake khác quyền thấy menu khác nhau,
   fallback khi chặn `/api/menu`, 0 POST ghi ngoài ý muốn.
+
+## 7. dot-2784 review142 slice3 — chặn /api/menu: fallback không lộ menu cũ
+
+Senior tự approve (quy trình 6 bước; quyết định VN nhóm 3/4 mục 5
+`decisions-vn-group34.md`: fallback tập tối thiểu, tuyệt đối không
+full menu; least-privilege hiển thị). Lỗ hổng còn lại sau dot-2770:
+cache SWR hiển thị menu authorized cũ trước khi revalidate xong —
+quyền vừa thu hồi, đổi tài khoản cùng mount, hoặc `/api/menu` bị
+chặn/treo đều lộ menu không còn quyền (treo thì vô hạn, fetch chưa
+timeout); response menu authorized cũng chưa chắc `no-store`
+(`applySessionCookie` chỉ ép khi gắn cookie, throttle thì không)
+nên browser/proxy có thể phát lại menu phiên trước.
+
+- `DynamicMenuNav`: bỏ cache SWR; mỗi mount/đổi `userCode` chỉ hiện
+  tối thiểu trang chủ + thông báo + trạng thái tải tới khi fetch
+  tươi xong, kết quả fetch của user trước bị hủy (`cancelled`).
+- `fetchDynamicMenu`: timeout 8s (`MENU_FETCH_TIMEOUT_MS`, tiêm được
+  khi test) + `cache: 'no-store'` + `redirect: 'error'`; mọi lỗi
+  401/403/502/abort/HTML/timeout về fallback đúng `/` + `/thong-bao`.
+- `GET /api/menu`: ép `Cache-Control: no-store` mọi response
+  (401/400/403/200/502), không phụ thuộc throttle cookie.
+- Khóa bằng `tests/unit/dot2784-basehosp-review142-menu-fallback.test.ts`
+  (FAIL-on-base 5/6). X-03/A020 vẫn **PARTIAL**: promote cần parent
+  merge + rebuild RAM-gated + live-check desktop/mobile chặn
+  `/api/menu` (abort + treo) thấy fallback tối thiểu, 2 tài khoản
+  fake khác quyền thấy menu khác nhau, 0 POST ghi ngoài ý muốn.
