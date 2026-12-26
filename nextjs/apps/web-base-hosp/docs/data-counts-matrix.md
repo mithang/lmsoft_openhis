@@ -873,37 +873,123 @@ desktop + mobile); đối chiếu live số dòng từng danh mục với
 count DB cùng phạm vi vẫn chưa đo; worker không
 login/DB ghi/build nặng và không tự promote.
 
-## Cập nhật dot-2834 (review150 slice4, X-21/X-36 nhãn đếm vai-tro bền vững)
+## Cập nhật dot-2836 (review150, X-36 bản đồ phạm vi count họ danh mục còn lại)
 
-Audit tại base V2.2 `b6ebf34aa` (Planning → Review →
-Development → Testing → Review → Publishing; nghiên cứu
-DataTables/jqGrid status text + GOV.UK/NHS + mẫu nhãn bền vững
-dot-2687/2753/2759/2830; senior tự approve, ghi tại đây và
-trong lock test): web-checker r148 + r149 đều ghi labels2759
-vai-tro pass=False counts={} 2 viewport; ảnh r149 cho thấy
-driver mở đúng "Sửa vai trò" nhưng dừng ở bước 1. Kiểm code
-thật (không sửa driver thay code): nhãn `role-tree-count`
-dot-2759 chỉ mounted trong branch bước 2, sau chuỗi
-formLoading/formError/step1 — không bền vững suốt form dù
-`loadTree` chạy song song từ lúc mở form; nhãn lưới vai trò
-aria-live dot-2644/2687 không có `data-testid` như
-`nguoi-dung-count`/`nhan-vien-count`. Nay một dòng đếm cây
-quyền duy nhất luôn mounted trong section form phía trên chuỗi
-formLoading/formError/step1/step2, cùng biểu thức 3 trạng thái
-dot-2759 (`pagedCountStateLabel` showPage:false; loading/lỗi
-"chưa xác định" thắng tổng cũ, loaded "Tổng N quyền", rỗng
-thật "Tổng 0 quyền" cạnh câu rỗng PermissionTree nguyên văn,
-không aria-live tránh đọc trùng status/alert/announcer), và
-nhãn lưới gắn `data-testid="vai-tro-count"` giữ nguyên
-aria-live + biểu thức đếm phân trang. Không đổi
-payload/nghiệp vụ/branch/câu rỗng/legend đã chọn. Khóa bởi
-`tests/unit/dot2834-basehosp-review150-x21x36-role-count-labels.test.ts`
-(FAIL-on-base 3/5 trước sửa; ca helper + biểu thức đã đúng
-PASS cả base).
+Audit tại base V2.2 `b6ebf34aa` (Planning → Review → Development →
+Testing → Review; nghiên cứu đối chiếu master-data HIS/migration
+validation 3 lớp dot-2608 + mẫu pagedCountLabel dot-2644/2793/2830;
+senior tự approve, ghi tại đây và trong lock test): residual X-36
+là chưa đối chiếu live số dòng từng danh mục với count DB **cùng
+phạm vi**; trước slice này repo chỉ có inventory 66 dòng grid +
+mẫu live một phần, chưa có bản đồ phạm vi từng action để
+web-checker dựng count DB tương đương mà không so sai với count
+thô toàn bảng (User 9 vs `Sys_User` 10, Role 8 vs `Sys_Role` 159).
+Nay bản đồ phạm vi **58/58** action kind `paged` trích từ thân
+method HOSP.API thật (mỗi action đúng 1 method), khóa bởi
+`tests/unit/dot2836-basehosp-review150-x36-count-scope.test.ts`
+quét lại `base-actions.ts` + source `.cs` và so từng dòng bảng
+dưới — lệch source/doc là đỏ. **Không ghi số count live** nào
+chưa đo trong mục này; số dưới đây chỉ là mẫu số code đo được.
 
-Residual trung thực không đổi: **X-21/X-36 giữ PARTIAL** —
-nhãn bền vững cần web-checker xác nhận live sau merge +
-rebuild (write-free, desktop + mobile, mở form dừng bước 1 vẫn
-lấy được `role-tree-count`); đối chiếu live số quyền/vai trò
-với count DB cùng phạm vi vẫn chưa đo; worker không
-login/DB ghi/build nặng và không tự promote.
+Mẫu số con đo được: 58 paged = `Paged` 29 + `full-list` 29;
+phạm vi tổ chức `Org` 31 / `ScopeOrg` 8 / `TopOrg` 2 / `none` 17;
+có `Keyword(r)` 50, không keyword 8; cổng `IsMedicalOrganize` 4;
+có param lọc phụ `P(r,...)` 16.
+
+Ngữ nghĩa từng cột (khóa từ `BaseController.cs` + BFF/client):
+
+- `Paged`: API trả `records = pagination.records` (tổng bản ghi
+  của query phân trang, không phải `rows.length` của trang); nhãn
+  client đọc `records` (BaseCrudClient `rawTotal`). Count DB đối
+  chiếu phải là count của cùng query/lọc, không phải count bảng.
+- `full-list`: API trả mảng trần nguyên danh sách/cây, BFF suy
+  `records = total = rows.length` (base-api); nhãn Tổng là độ dài
+  mảng trả về — tree-grid gồm node cha/con, Combination BHYT còn
+  trần top-200 phía service như ghi ở inventory dot-2608.
+- `Org`: `Org(r)` = `OrganizeId` phiên đã trim (rỗng là lỗi) —
+  count DB lọc đúng tổ chức phiên. `ScopeOrg`: chỉ `"*"` khi
+  `orgScope`/`OrganizeId` là `"*"` (thư viện dùng chung), còn lại
+  tổ chức session — hai phạm vi cho hai số khác nhau, mẫu live
+  phải ghi rõ chỗ gọi nào. `TopOrg`: tổ chức gốc
+  (`Constants.TopOrganizeId`/`GetPagintionListByTopOrg`), không
+  theo tổ chức phiên. `none`: controller không truyền org —
+  danh mục toàn cục ở tầng controller (lọc nội bộ service nếu có
+  vẫn phải kiểm khi đối chiếu live).
+- Param phụ: ghi đúng giá trị đã chọn kèm mẫu (vd `itemId` loại
+  từ điển, `moduleId` menu cha, `tbname` danh mục BHYT, `type`
+  Combination, `sfdl/zt` hạng mục thu phí); keyword rỗng khi đo
+  tổng danh mục, 8 action không keyword thì lọc bằng param phụ.
+- Cổng `IsMedicalOrganize` = yes (4 action): org phiên không
+  phải cơ sở y tế thì `EmptyPaged` records=0 — Tổng 0 đó là cổng
+  phạm vi, không phải count DB rỗng, không tính bằng chứng đối
+  chiếu.
+
+| Action | File API | Trả | Org | Param phụ | Keyword | Cổng y tế | Service |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `Organize_GetGridJson` | BaseController.Sys.cs | Paged | TopOrg | - | yes | no | ISysOrganizeRepository |
+| `Organize_GetTreeGridJson` | BaseController.Sys.cs | full-list | Org | - | yes | no | ISysOrganizeRepository |
+| `Department_GetTreeGridJson` | BaseController.Sys.cs | full-list | Org | - | yes | no | ISysOrganizeDmnService |
+| `Staff_GetGridJson` | BaseController.UserStaff.cs | Paged | Org | - | yes | no | ISysStaffDmnService |
+| `Duty_GetGridJson` | BaseController.Sys.cs | full-list | none | - | yes | no | ISysDutyRepo |
+| `Role_GetGridJson` | BaseController.Sys.cs | Paged | Org | - | yes | no | IRoleApp |
+| `User_GetGridJson` | BaseController.UserStaff.cs | Paged | Org | - | yes | no | ISysUserDmnService |
+| `Module_GetTreeGridJson` | BaseController.Sys.cs | full-list | Org | - | yes | no | ISysModuleDmnService |
+| `ModuleButton_GetGridJson` | BaseController.Sys.cs | full-list | TopOrg | moduleId | no | no | ISysModuleDmnService |
+| `Application_GetGridJson` | BaseController.Sys.cs | full-list | none | - | no | no | ISysApplicationRepo |
+| `Combination_GetYpxxList` | BaseController.Sys2.cs | Paged | Org | type | yes | no | ISysMedicineDmnService |
+| `Combination_GetMldzxxList` | BaseController.Sys2.cs | Paged | Org | type | yes | no | ISysMedicineDmnService |
+| `Combination_GetYpypxxList` | BaseController.Sys2.cs | full-list | Org | ypmc,py,gjybdm,pzwh,dataSource | no | no | ISysMedicineDmnService |
+| `Combination_GetClxxList` | BaseController.Sys2.cs | Paged | Org | type | yes | no | ISysMedicineDmnService |
+| `Combination_GetYbclxxList` | BaseController.Sys2.cs | full-list | Org | ypmc,py,gjybdm,pzwh,dataSource | no | no | ISysMedicineDmnService |
+| `Combination_GetXmxxList` | BaseController.Sys2.cs | Paged | Org | type | yes | no | ISysMedicineDmnService |
+| `Combination_GetYbxmxxList` | BaseController.Sys2.cs | full-list | Org | ypmc,py,gjybdm,pzwh,dataSource | no | no | ISysMedicineDmnService |
+| `ItemsData_GetGridJson` | BaseController.Sys2.cs | full-list | ScopeOrg | itemId | yes | no | ISysItemsDetailRepository |
+| `ItemsType_GetTreeGridJson` | BaseController.Sys2.cs | full-list | none | - | yes | no | ISysItemsRepository |
+| `SysGlobalConfig_GetGridJson` | BaseController.Catalog.cs | full-list | none | - | yes | no | ISysGlobalConfigRepo |
+| `Registor_GetRegistorList` | BaseController.Sys2.cs | Paged | Org | - | yes | no | IAccessAuthRepo |
+| `CommonLibrary_GetGridJson` | BaseController.Sys2.cs | Paged | ScopeOrg | dlCode,zxyfl,zt,ypflCode,ypgg,ycmc | yes | no | ICommonLibraryDmnService |
+| `SysNation_GetGridJson` | BaseController.Catalog.cs | full-list | none | - | yes | no | ISysNationRepo |
+| `SysNationality_GetGridJson` | BaseController.Catalog.cs | full-list | none | - | yes | no | ISysNationalityRepo |
+| `SysDiagnosis_GetGridJson` | BaseController.Catalog.cs | Paged | ScopeOrg | - | yes | yes | ISysDiagnosisRepo,ISysOrganizeDmnService |
+| `SysDiagnosis_SurgeryGetGridJson` | BaseController.Catalog.cs | Paged | none | - | yes | no | ISysSurgeryRepo |
+| `SysTCMSyndrome_GetGridJson` | BaseController.Catalog.cs | Paged | ScopeOrg | - | yes | yes | ISysTCMSyndromeRepo,ISysOrganizeDmnService |
+| `SysMedicineUsage_GetGridJson` | BaseController.Catalog.cs | Paged | none | - | yes | no | ISysMedicineUsageRepo |
+| `SysMedicineFormulation_GetGridJson` | BaseController.Catalog.cs | Paged | none | - | yes | no | ISysMedicineFormulationRepo |
+| `SysMedicineUnit_GetGridJson` | BaseController.Catalog.cs | full-list | none | - | yes | no | ISysMedicineUnitRepo |
+| `SysMedicineClassification_GetGridJson` | BaseController.Catalog.cs | Paged | none | - | yes | no | ISysMedicineClassificationRepo |
+| `SysMedicineStorageIOMode_GetGridJson` | BaseController.Catalog.cs | full-list | none | - | yes | no | ISysMedicineStorageIOModeRepo |
+| `SysMedicine_GetGridJson` | BaseController.Pharmacy.cs | Paged | ScopeOrg | zt,ypflCode | yes | no | ISysMedicineDmnService |
+| `MedicineSupplier_GetGridJson` | BaseController.Pharmacy.cs | Paged | Org | - | yes | no | ISysMedicineSupplierRepo |
+| `PharmacyDepartment_GetGridJson` | BaseController.Pharmacy.cs | Paged | Org | - | yes | no | ISysPharmacyDepartmentRepo |
+| `PharmacyDepartment_GetOpenMedicineGridJson` | BaseController.Pharmacy.cs | full-list | Org | - | yes | no | IPharmacyDmnService |
+| `PharmacyWindow_GetWindowsInformation` | BaseController.Pharmacy.cs | Paged | Org | - | yes | no | IPharmacyDmnService |
+| `AntibioticType_SelectGridList` | BaseController.Pharmacy.cs | full-list | Org | typelevel,parentId | no | no | ISysMedicineAntibioticTypeRepo |
+| `SysMedicineElectronicPrescription_GetGridJson` | BaseController.Pharmacy.cs | Paged | none | genname,medListCodg,listType,zt | no | no | ISysMedicineElectronicPrescriptionDmnService |
+| `ChargeCategory_GetTreeGridJson` | BaseController.Settlement.cs | full-list | ScopeOrg | zt | yes | no | ISysChargeCategoryBaseRepo,ISysChargeCategoryRepo |
+| `SysChargeClassification_GetTreeGridJson` | BaseController.Settlement.cs | full-list | Org | - | yes | no | ISysChargeClassificationRepo |
+| `SysChargeItem_GetGridJson` | BaseController.Settlement.cs | Paged | ScopeOrg | sfdl,zt | yes | yes | ISysOrganizeDmnService,ISysChargeItemDmnService |
+| `SysChargeCategoryTypeRelation_GetGridJson` | BaseController.Settlement.cs | full-list | Org | - | yes | no | ISysChargeCategoryTypeRelationRepo |
+| `SysMedicalOrderFrequency_GetGridJson` | BaseController.Settlement.cs | full-list | ScopeOrg | - | yes | no | ISysMedicalOrderFrequencyRepo |
+| `SysAgriInsuranceChargeCategory_GetGridJson` | BaseController.Settlement.cs | full-list | Org | - | yes | no | ISysAgriInsuranceChargeCategoryRepo |
+| `SysMedicalRecordChargeCategory_GetGridJson` | BaseController.Settlement.cs | full-list | Org | - | yes | no | ISysMedicalRecordChargeCategoryRepo |
+| `SysMedicineAuthority_GetGridJson` | BaseController.Settlement.cs | full-list | Org | - | yes | no | ISysMedicineAuthorityRepo,ISysChargeCategoryRepo |
+| `SysMedicineAuthorityRelation_GetGridJson` | BaseController.Settlement.cs | Paged | Org | - | yes | no | ISysMedicineAuthorityRelationDmnService |
+| `Ward_GetGridJson` | BaseController.Settlement.cs | Paged | Org | - | yes | no | ISysWardRepo |
+| `SysWardRoom_GetGridJson` | BaseController.Settlement.cs | Paged | Org | - | yes | no | ISysWardRoomDmnService |
+| `SysWardBed_GetGridJson` | BaseController.Settlement.cs | Paged | Org | - | yes | yes | ISysOrganizeDmnService,ISysWardBedDmnService |
+| `GzybBaseInfo_CatalogueData` | BaseController.Settlement.cs | Paged | none | tbname,key | no | no | IGzybBaseInfoDmnService |
+| `RehabChargeClassification_GetRehabChargeClassificationList` | BaseController.RehabProduct.cs | full-list | Org | - | yes | no | IRehabChargeClassificationRepo |
+| `RehabChargeItem_GetRehabChargeItemList` | BaseController.RehabProduct.cs | full-list | Org | - | yes | no | IRehabilitationDmnService |
+| `RehabChargeItemComparison_GetRehabChargeItemComparisonList` | BaseController.RehabProduct.cs | full-list | Org | - | yes | no | IRehabilitationDmnService |
+| `ProductType_GetTypeGridJson` | BaseController.RehabProduct.cs | full-list | none | - | yes | no | IWzTypeRepo |
+| `ProductUnit_GetUnitGridJson` | BaseController.RehabProduct.cs | Paged | none | - | yes | no | IWzUnitRepo |
+| `ProductCrkfs_GetCrkfsGridJson` | BaseController.RehabProduct.cs | Paged | none | - | yes | no | IWzCrkfsRepo |
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — bản đồ này
+là evidence phạm vi trong repo để đối chiếu, chưa phải đối chiếu
+live; lọc nội bộ service/repo (zt/trạng thái/điều kiện SQL trong
+DmnService) chưa trích từng họ, count DB cùng phạm vi + mẫu khóa
+đầu/cuối trang từng danh mục thuộc web-checker sau merge +
+rebuild (write-free, desktop + mobile), vendor DDL
+(Registor/SysChargeClassification/Project) vẫn chặn họ đó; worker
+không login/DB ghi/build nặng và không tự promote.
