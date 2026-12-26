@@ -1,5 +1,6 @@
 ﻿using NewtouchHIS.Base.Domain;
 using NewtouchHIS.Base.Domain.Entity;
+using NewtouchHIS.Base.Domain.Entity.SysManage;
 using NewtouchHIS.Base.Domain.EnumExtend;
 using NewtouchHIS.Base.Domain.Organize;
 using NewtouchHIS.Base.Domain.ValueObjects;
@@ -154,6 +155,9 @@ namespace NewtouchHIS.Base.DomainService
                 {
                     //admin không liên kết bệnh viện Id,dù đã lập liên kết cũng bỏ qua (7-fix: root khong con mien)
                     staffList = await _sysStaffDmn.GetStaffListByUserId(userEntity.Id);
+                    // dot-2802: danh sách null = chưa liên kết nhân viên,
+                    // đi vào FailedException fail-closed ở dưới thay vì NRE.
+                    staffList ??= new List<SysStaffVEntity>();
                     if (!string.IsNullOrWhiteSpace(staffOrganizeId))
                     {
                         staffList = staffList.Where(p => p.OrganizeId == staffOrganizeId).ToList();
@@ -195,15 +199,21 @@ namespace NewtouchHIS.Base.DomainService
                 else
                 {
                     var roleList = await _roleDmn.GetUserRoleList(userEntity.Id, operatorModel.OrganizeId);
+                    // dot-2802: user không role (vd ZZFAKE_ROOT) trả danh
+                    // sách rỗng, không NRE; không cấp IsRoot/admin.
+                    roleList ??= new List<SysRoleEntity>();
                     operatorModel.RoleIdList = roleList.Select(p => p.Id).ToList();
                     operatorModel.IsHospAdministrator = roleList.Any(p => p.Code == "HospAdministrator");
                 }
 
-                logEntity.NickName = staff == null ? null : staff.Name;
-                logEntity.Result = true;
-                logEntity.Description = "Dang nhap he thong thanh cong";
-                //Liên kết nhiều Tổ chức khi không chính xác
-                logEntity.OrganizeId = staff == null ? null : staff?.OrganizeId;
+                if (logEntity != null)
+                {
+                    logEntity.NickName = staff == null ? null : staff.Name;
+                    logEntity.Result = true;
+                    logEntity.Description = "Dang nhap he thong thanh cong";
+                    //Liên kết nhiều Tổ chức khi không chính xác
+                    logEntity.OrganizeId = staff == null ? null : staff?.OrganizeId;
+                }
             }
             return operatorModel;
         }

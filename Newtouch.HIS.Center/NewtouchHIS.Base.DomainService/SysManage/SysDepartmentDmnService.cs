@@ -12,8 +12,19 @@ namespace NewtouchHIS.Base.DomainService
     {
         public async Task<string> GetNameByCode(string code, string orgId)
         {
-            var result = await GetFirstOrDefaultWithAttr<SysDepartmentEntity>(p=>p.Code == code);
-            return result.Name;
+            // dot-2802 (review145 A346/IsRoot): nhân viên chưa gán khoa
+            // (DepartmentCode NULL, vd seed ZZFAKE_ROOT khóa/không role)
+            // hoặc mã khoa không có trong cơ sở phải trả null, không NRE
+            // result.Name làm sập BuildLoginStatusOpr -> BFF enrich quyền
+            // fail-closed 502 AUTHORITY_UNAVAILABLE. Khớp twin
+            // Infrastructure SysDepartmentRepo.GetNameByCode: null-guard
+            // + scope đúng OrganizeId.
+            if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(orgId))
+            {
+                return null;
+            }
+            var result = await GetFirstOrDefaultWithAttr<SysDepartmentEntity>(p => p.Code == code && p.OrganizeId == orgId);
+            return result?.Name;
         }
         /// <summary>
         /// Lấy danh sách thực thể
