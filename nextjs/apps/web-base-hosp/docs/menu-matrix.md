@@ -298,3 +298,43 @@ còn lại + chuẩn bị bằng chứng live 2 tài khoản:
 - Khóa bằng `tests/unit/dot2809-basehosp-review146-menu-fake-seed.test.ts`
   (FAIL-on-base 8/11). X-03/A020 vẫn **PARTIAL** tới parent merge +
   rebuild RAM-gated + live-check 2 fake trên — không tự promote.
+
+## 12. dot-2815 review147 slice3 — 0-role rỗng trung thực thay 502
+
+Senior tự approve (quy trình 6 bước; residual r146: phiên fake
+0-role nav tối thiểu 2 link + alert đúng fail-closed nhưng
+`GET /api/menu` **502** upstream, chưa phải menu rỗng trung thực):
+
+- **Gốc rễ**: BaseAPI `SystemController.GetMenuList` FAIL mã 40004
+  msg "Id cơ sở và thông tin vai trò không được để trống" khi
+  `OrganizeId` trống / `Data` null / `RoleIdList.Count==0`. BFF đã
+  fail-closed org từ session (`NO_ORGANIZE` 403 trước upstream,
+  dot-2540) và `Data` luôn dựng non-null, nên FAIL đúng cả mã lẫn
+  msg chỉ còn nghĩa user chưa được cấp vai trò nào (0-role) —
+  không phải lỗi tạm thời, thông báo fallback "thử lại" là không
+  trung thực. Nay `GET /api/menu` map đúng trường hợp đó thành
+  **200 rỗng trung thực** `{ok, userCode echo, data: [],
+  authorizeMenu: [], orphanCount: 0}` + `no-store` (preload=1 vẫn
+  kèm `dataItems`); client hiện `empty` tối thiểu
+  `[/, /thong-bao]` + thông báo chưa được cấp menu, phân biệt rõ
+  với fallback lỗi. Lệch mã/msg, thiếu org phiên, lỗi từ điển
+  preload vẫn 502 như cũ.
+- **Root/Administrator 0-role giữ 502 + fallback alert**: nhánh
+  service `isRoot/isAdministrator` của `GetMenuList` không cần
+  role (menu hệ thống), map rỗng sẽ che lỗi cấu hình/seed (vd fake
+  IsRoot chưa seed role ở r146). Residual này cần seed role cho
+  fake root hoặc sửa controller backend ngoài slice menu — không
+  tự fake rỗng cho root. Kèm sửa client: root
+  `authorizeMenu=null` + `data=[]` tường minh là rỗng thật
+  (SUCCESS null->[] dot-2188) -> `empty`, trước rơi fallback
+  "không tải được"; `data` thiếu/hỏng vẫn fallback.
+- Echo `userCode` dot-2803, bfcache dot-2809, ghim Trang
+  chủ/Thông báo dot-2790, active href dài nhất dot-2797 giữ
+  nguyên; 502 còn lại vẫn fallback tối thiểu + `role=alert`,
+  không lộ menu cũ/chéo user, không full menu tĩnh.
+- Khóa bằng
+  `tests/unit/dot2815-basehosp-review147-menu-zero-role.test.ts`
+  (FAIL-on-base 4/8). X-03/A020 vẫn **PARTIAL** tới parent merge +
+  rebuild RAM-gated + live-check 2 fake khác quyền
+  (`ZZFAKE_MENU_A/B` dot-2809) và phiên 0-role thường thấy empty
+  trung thực — không tự promote.

@@ -43,6 +43,13 @@ import { resolveLegacyRedirect } from './legacy-route-redirects';
  *   danh tính (Shell mất danh tính -> fallback, không hiện menu của
  *   cookie hiện tại); bfcache khôi phục menu cũ được DynamicMenuNav
  *   reset + refetch ở pageshow persisted.
+ * - dot-2815 review147: user thường 0-role được BFF trả menu rỗng
+ *   trung thực 200 (trước là 502 upstream do GetMenuList FAIL khi
+ *   RoleIdList rỗng) -> empty tối thiểu + thông báo chưa cấp, khác
+ *   fallback lỗi; root authorizeMenu=null + data=[] cũng là empty
+ *   thật, data thiếu/hỏng vẫn fallback. 502 còn lại (root/admin
+ *   0-role, upstream hỏng) -> fallback tối thiểu + alert, không lộ
+ *   menu cũ/chéo user.
  */
 
 export interface DynamicMenuItem {
@@ -255,6 +262,15 @@ function fallbackState(): DynamicMenuState {
   };
 }
 
+function emptyState(unmappedCount = 0): DynamicMenuState {
+  return {
+    kind: 'empty',
+    items: FALLBACK_MENU_ITEMS.map((i) => ({ ...i, children: [] })),
+    unmappedCount,
+    message: MENU_EMPTY_MESSAGE,
+  };
+}
+
 /**
  * Map urlAddress Sys_Module -> route Next, fail-closed:
  * URL MVC gốc qua bảng legacy đã chứng minh; href Next đã biết giữ
@@ -349,14 +365,7 @@ function toItems(
  */
 export function buildDynamicMenu(authorizeMenu: unknown): DynamicMenuState {
   if (!Array.isArray(authorizeMenu)) return fallbackState();
-  if (authorizeMenu.length === 0) {
-    return {
-      kind: 'empty',
-      items: FALLBACK_MENU_ITEMS.map((i) => ({ ...i, children: [] })),
-      unmappedCount: 0,
-      message: MENU_EMPTY_MESSAGE,
-    };
-  }
+  if (authorizeMenu.length === 0) return emptyState();
   const counter = { n: 0, ids: new Set<string>() };
   const roots: RawNode[] = [];
   for (const value of authorizeMenu) {
@@ -366,14 +375,7 @@ export function buildDynamicMenu(authorizeMenu: unknown): DynamicMenuState {
   }
   const state = { unmappedCount: 0 };
   const items = toItems(roots, state);
-  if (items.length === 0) {
-    return {
-      kind: 'empty',
-      items: FALLBACK_MENU_ITEMS.map((i) => ({ ...i, children: [] })),
-      unmappedCount: state.unmappedCount,
-      message: MENU_EMPTY_MESSAGE,
-    };
-  }
+  if (items.length === 0) return emptyState(state.unmappedCount);
   return { kind: 'authorized', items, unmappedCount: state.unmappedCount, message: null };
 }
 
@@ -428,6 +430,10 @@ export function parseMenuResponse(
   }
   if (b.authorizeMenu === null) {
     // Root như gốc .NET: chỉ dựng từ data đã cấp, thiếu -> fallback.
+    // dot-2815: data=[] tường minh là rỗng thật (SUCCESS null->[]
+    // dot-2188), không phải lỗi tải — empty tối thiểu; data
+    // thiếu/hỏng vẫn fallback, không đoán rỗng.
+    if (Array.isArray(b.data) && b.data.length === 0) return emptyState();
     const tree = treeFromFlatRows(b.data);
     return tree ? buildDynamicMenu(tree) : fallbackState();
   }
