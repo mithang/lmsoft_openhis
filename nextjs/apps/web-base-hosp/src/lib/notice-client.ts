@@ -1,3 +1,5 @@
+import { sanitizeHubErrorText } from './notice-realtime';
+
 /**
  * dot-2474 review vòng 59 (Notice A114/A115 + Error A067): quyết
  * định phía client cho trang thông báo, thuần để test được.
@@ -60,4 +62,57 @@ export function noticeSendSuccessText(recipientCount: number): string {
     `Đã đẩy thông báo qua API gốc tới ${recipientCount} mã người nhận. ` +
     'Chỉ phiên đang kết nối của người nhận mới nhận được ngay; hệ thống không lưu hộp tin cho phiên ngoại tuyến.'
   );
+}
+
+/**
+ * dot-2816 (review147 X-16): tran doc response BFF phia client
+ * truoc JSON.parse cho negotiate/ack gui (spec nho: negotiate
+ * hubUrl<=2048 + token<=4096 + identity<=256x3, ack chi
+ * recipientCount/loi generic) — truoc day r.json() parse khong
+ * tran roi validator moi kiem field. Hop tin NoticeCenter
+ * khong ap tran nay: 500 dong x noi dung 20000 ky tu la hop le
+ * theo spec BFF, tran nho se cat oan du lieu that.
+ * Timeout fetch center/send dong bo negotiate dot-2686 (15s):
+ * truoc day BFF/upstream treo giu loading/busy vo han, khong
+ * co nut thu lai (nut chi hien o trang thai loi).
+ */
+export const NOTICE_CLIENT_TIMEOUT_MS = 15_000;
+export const NOTICE_NEGOTIATE_RESPONSE_MAX_LENGTH = 16_384;
+export const NOTICE_SEND_RESPONSE_MAX_LENGTH = 16_384;
+
+export function parseNoticeJsonText(text: unknown, maxLength: number): unknown {
+  if (
+    typeof text !== 'string' ||
+    !Number.isInteger(maxLength) ||
+    maxLength <= 0 ||
+    text.length > maxLength
+  ) {
+    return null;
+  }
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * dot-2816: text loi gui thong bao — truoc day NoticeSendForm
+ * render detail/error nguyen van khong tran/bidi/dieu khien
+ * (duong realtime dot-2681 va center dot-2798 da sanitize,
+ * form gui con sot). Sanitize + cat 500 nhu loi hub; sai
+ * kieu/trang thi thong bao chung theo HTTP status, khong echo
+ * payload la.
+ */
+export function noticeSendErrorText(json: unknown, status: number): string {
+  if (json && typeof json === 'object' && !Array.isArray(json)) {
+    const record = json as Record<string, unknown>;
+    for (const candidate of [record.detail, record.error]) {
+      const cleaned = sanitizeHubErrorText(candidate);
+      if (cleaned) return cleaned;
+    }
+  }
+  return Number.isInteger(status) && status >= 100 && status <= 599
+    ? `Gửi thất bại (HTTP ${status})`
+    : 'Gửi thất bại';
 }

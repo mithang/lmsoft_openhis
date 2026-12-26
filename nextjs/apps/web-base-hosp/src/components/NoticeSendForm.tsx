@@ -3,7 +3,13 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 
 import { useRef, useState } from 'react';
 import { noticeSendSuccessText } from '@/lib/notice-send';
-import { parseNoticeSendAck } from '@/lib/notice-client';
+import {
+  NOTICE_CLIENT_TIMEOUT_MS,
+  NOTICE_SEND_RESPONSE_MAX_LENGTH,
+  noticeSendErrorText,
+  parseNoticeJsonText,
+  parseNoticeSendAck,
+} from '@/lib/notice-client';
 
 /**
  * Form gửi thông báo đẩy thật (dot-160) — POST /api/hosp/notice →
@@ -51,13 +57,23 @@ export function NoticeSendForm() {
     busyRef.current = true;
     setBusy(true);
     setResult(null);
+    // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
+    // treo tung giu busy vo han, nut gui khoa mai. Qua tran thi
+    // chua ro ket qua (server co the da day), bao kiem tra
+    // truoc khi gui lai de khong trung thong bao.
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
       const r = await fetch('/api/hosp/notice', {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
         body: JSON.stringify({ user: user.trim(), message: message.trim() }),
+        signal: abort.signal,
       });
-      const json = (await r.json().catch(() => null)) as { ok?: boolean; error?: string; detail?: string } | null;
+      const json = parseNoticeJsonText(
+        await r.text().catch(() => ''),
+        NOTICE_SEND_RESPONSE_MAX_LENGTH,
+      ) as { ok?: boolean } | null;
       // dot-2479 hợp nhất dot-2473 + dot-2474 (A081/A115) thành MỘT
       // luật ack: chỉ báo thành công khi ack BFF đúng spec
       // {ok:true,data:{recipientCount}} theo cả hai kiểm tra —
@@ -77,16 +93,20 @@ export function NoticeSendForm() {
       } else if (r.ok && json?.ok === true) {
         setResult({ ok: false, text: 'Phản hồi xác nhận gửi thông báo không hợp lệ, vui lòng kiểm tra lại trước khi gửi lại.' });
       } else {
-        // dot-2058: detail/error object/mảng render crash React/
-        // '[object Object]'; chỉ chuỗi thật, trắng lùi fallback.
-        const detail = [json?.detail, json?.error].find(
-          (v): v is string => typeof v === 'string' && v.trim() !== '',
-        );
-        setResult({ ok: false, text: detail?.trim() || `Gửi thất bại (HTTP ${r.status})` });
+        // dot-2816: sanitize + cat tran text loi nhu duong
+        // realtime/center, khong render nguyen van detail/error.
+        setResult({ ok: false, text: noticeSendErrorText(json, r.status) });
       }
     } catch (e) {
-      setResult({ ok: false, text: friendlyErrorMessage(e, 'Gửi thất bại') });
+      setResult({
+        ok: false,
+        text:
+          e instanceof Error && e.name === 'AbortError'
+            ? 'Chưa rõ kết quả gửi do quá thời gian chờ, vui lòng kiểm tra lại trước khi gửi lại.'
+            : friendlyErrorMessage(e, 'Gửi thất bại'),
+      });
     } finally {
+      clearTimeout(timer);
       busyRef.current = false;
       setBusy(false);
     }

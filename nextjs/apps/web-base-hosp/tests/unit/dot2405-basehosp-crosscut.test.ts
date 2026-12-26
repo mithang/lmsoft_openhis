@@ -306,7 +306,7 @@ describe('dot2405 D5 SignalR Core protocol', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
     const res = await thongBaoPost(
-      reqWithOperator('/api/thong-bao', withOrg, { method: 'POST', body: '{}' }),
+      reqWithOperator('/api/thong-bao', withOrg, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }),
     );
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, unknown>;
@@ -327,7 +327,7 @@ describe('dot2405 D5 SignalR Core protocol', () => {
     const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     const res = await thongBaoPost(
-      reqWithOperator('/api/thong-bao', noOrg, { method: 'POST', body: '{}' }),
+      reqWithOperator('/api/thong-bao', noOrg, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }),
     );
     expect(res.status).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -337,7 +337,7 @@ describe('dot2405 D5 SignalR Core protocol', () => {
     vi.stubEnv('HOSP_API_URL', 'http://127.0.0.1:5333');
     vi.stubGlobal('fetch', vi.fn(async () => new Response('khong phai json', { status: 200 })));
     const res = await thongBaoPost(
-      reqWithOperator('/api/thong-bao', withOrg, { method: 'POST', body: '{}' }),
+      reqWithOperator('/api/thong-bao', withOrg, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }),
     );
     expect(res.status).toBe(502);
     const body = (await res.json()) as Record<string, unknown>;

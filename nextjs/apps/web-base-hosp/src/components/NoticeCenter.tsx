@@ -7,7 +7,7 @@ import {
   noticeCenterState,
   type NoticeCenterState,
 } from '@/lib/notice-center';
-import { forbiddenRedirectPath } from '@/lib/notice-client';
+import { forbiddenRedirectPath, NOTICE_CLIENT_TIMEOUT_MS } from '@/lib/notice-client';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
 
 
@@ -29,8 +29,12 @@ export function NoticeCenter() {
     const seq = ++seqRef.current;
     setLoading(true);
     setError(null);
+    // dot-2816: timeout nhu negotiate dot-2686 — BFF/upstream
+    // treo tung giu loading vo han, khong co nut thu lai.
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
-      const r = await fetch('/api/thong-bao');
+      const r = await fetch('/api/thong-bao', { signal: abort.signal });
       // dot-2474 (A067): 403 NO_ORGANIZE terminal -> /forbidden.
       const forbidden = forbiddenRedirectPath(r.status);
       if (forbidden) {
@@ -54,6 +58,7 @@ export function NoticeCenter() {
       setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRes(null);
     } finally {
+      clearTimeout(timer);
       if (seq === seqRef.current) setLoading(false);
     }
   }, []);

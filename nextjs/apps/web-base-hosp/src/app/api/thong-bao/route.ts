@@ -13,7 +13,10 @@ import {
 } from '@/lib/notice';
 import {
   canonicalNoticeHubKeyPart,
+  createNoticeRateLimiter,
   MAX_NEGOTIATE_RESPONSE_LENGTH,
+  NOTICE_NEGOTIATE_RATE_MAX,
+  NOTICE_RATE_WINDOW_MS,
   parseNegotiateResponseText,
 } from '@/lib/notice-realtime';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
@@ -57,7 +60,7 @@ export async function GET(req: NextRequest) {
   // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
   // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
   const resolution = await getOrAdoptSession(req);
-  if (!resolution) return catalogUnauthorized();
+  if (!resolution) return noStore(catalogUnauthorized());
   const operator = resolution.operator;
   try {
     // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
@@ -155,13 +158,75 @@ export async function GET(req: NextRequest) {
   }
 }
 
+// dot-2816: rate-limit mint connectionToken theo org:user
+// (xem lib/notice-realtime); module-level trong process BFF.
+const negotiateRateLimiter = createNoticeRateLimiter({
+  max: NOTICE_NEGOTIATE_RATE_MAX,
+  windowMs: NOTICE_RATE_WINDOW_MS,
+});
+
 export async function POST(req: NextRequest) {
   // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
   // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
   // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
   const resolution = await getOrAdoptSession(req);
-  if (!resolution) return catalogUnauthorized();
+  if (!resolution) return noStore(catalogUnauthorized());
   const operator = resolution.operator;
+  // dot-2816: negotiate chi nhan application/json body {} —
+  // truoc day moi content-type/body deu qua (simple-request
+  // text/plain cross-site khong preflight chi con middleware
+  // CSRF chan, body khai user/orgid bi bo qua lang, body lon
+  // khong tran). Dong bo duong gui dot-2686; identity chi tu
+  // session nen field nao trong body cung la lech spec.
+  const contentType = (req.headers.get('content-type') ?? '')
+    .split(';', 1)[0]
+    .trim()
+    .toLowerCase();
+  if (contentType !== 'application/json') {
+    return applySessionCookie(
+      req,
+      resolution,
+      noStoreJson(
+        { ok: false, kind: 'UNSUPPORTED_MEDIA_TYPE', error: 'Dữ liệu kết nối thông báo phải là JSON' },
+        415,
+      ),
+    );
+  }
+  const requestLength = Number(req.headers.get('content-length'));
+  if (Number.isFinite(requestLength) && requestLength > 1024) {
+    return applySessionCookie(
+      req,
+      resolution,
+      noStoreJson(
+        { ok: false, kind: 'PAYLOAD_TOO_LARGE', error: 'Dữ liệu kết nối thông báo quá lớn' },
+        413,
+      ),
+    );
+  }
+  const requestText = await req.text().catch(() => null);
+  let requestBody: unknown = null;
+  try {
+    requestBody = requestText === null ? null : (JSON.parse(requestText) as unknown);
+  } catch {
+    requestBody = null;
+  }
+  if (
+    requestText === null ||
+    requestText.length > 1024 ||
+    !requestBody ||
+    typeof requestBody !== 'object' ||
+    Array.isArray(requestBody) ||
+    Object.keys(requestBody).length > 0
+  ) {
+    return applySessionCookie(
+      req,
+      resolution,
+      noStoreJson(
+        { ok: false, kind: 'INVALID_BODY', error: 'Dữ liệu kết nối thông báo không hợp lệ' },
+        400,
+      ),
+    );
+  }
   const rawOrganizeId = sessionOrganizeId(operator);
   if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
   // dot-2761: identity session la thanh phan khoa hub
@@ -211,6 +276,22 @@ export async function POST(req: NextRequest) {
         403,
       ),
     );
+  }
+  // dot-2816: vuot tran negotiate -> 429 terminal phia client
+  // (isRetryableNoticeStatus(429)=false, nut thu cong), khong
+  // goi upstream mint token them.
+  const rate = negotiateRateLimiter.check(`${organizeId}:${user}`, Date.now());
+  if (!rate.allowed) {
+    const res = noStoreJson(
+      {
+        ok: false,
+        kind: 'RATE_LIMITED',
+        error: 'Kết nối thông báo quá thường xuyên, vui lòng thử lại sau',
+      },
+      429,
+    );
+    res.headers.set('Retry-After', String(Math.max(1, Math.ceil(rate.retryAfterMs / 1000))));
+    return applySessionCookie(req, resolution, res);
   }
   const appId = 'newtouch.base.web';
   try {
