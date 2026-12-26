@@ -82,7 +82,11 @@ import { validateSsoToken } from './sso-adopt';
  * dot-2738: hai đường cấp Set-Cookie còn lách tombstone đó cũng
  * fail-closed — route sso-adopt kiểm tombstone trước/sau validate
  * trước khi mint, applySessionCookie không gắn adopted header
- * chụp lúc guard nếu id adopt đã tombstoned lúc gắn.
+ * chụp lúc guard nếu id adopt đã tombstoned lúc gắn. dot-2744:
+ * rotation đổi danh tính qua SSO tombstone id bị thay như login
+ * rotation (cả guard lẫn route sso-adopt) — request đang bay
+ * trình id cũ + token người cũ không mint lại danh tính cũ ghi
+ * đè cookie người mới; hủy vì grace vẫn không tombstone.
  */
 export interface SessionResolution {
   operator: OperatorModel;
@@ -220,7 +224,11 @@ export async function getOrAdoptSession(
       // record cũ còn sống; đã mất -> null như nhánh cùng-người/
       // SSO-chết. (Route sso-adopt tường minh vẫn mint từ token đã
       // trình theo dot-2676, không đổi.)
-      if (!destroySessionIfAlive(sessionId)) return null;
+      // dot-2744: tombstone id bị thay như login rotation dot-2732
+      // — request đang bay trình id cũ + token SSO người cũ (Redis
+      // người cũ còn sống) không rơi vào nhánh adopt mint lại
+      // danh tính cũ ghi đè cookie người mới.
+      if (!destroySessionIfAlive(sessionId, { tombstone: true })) return null;
       const session = createSession(ssoOperator, 'sso');
       return {
         operator: ssoOperator,

@@ -211,23 +211,22 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
  * cửa sổ race (validate tối đa ~15s nên 60s là đủ); điều hướng
  * tươi không trình id (cookie đã xóa) và record hết hạn idle/
  * restart không tombstone vẫn adopt như dot-2416. Hủy vì grace
- * dot-2670 / replace sso-adopt KHÔNG tombstone (SSO hồi phục còn
- * adopt lại, replace cùng danh tính SSO vô hại).
+ * dot-2670 KHÔNG tombstone (SSO hồi phục còn adopt lại). dot-2744:
+ * rotation đổi danh tính qua SSO (guard destroySessionIfAlive /
+ * route sso-adopt replace) cũng tombstone id bị thay như login
+ * rotation — request đang bay trình id cũ + token người cũ không
+ * mint lại danh tính cũ ghi đè cookie người mới; cùng danh tính
+ * giữ nguyên id nên không qua đường này.
  */
 export const SESSION_TOMBSTONE_TTL_MS = 60 * 1000;
 const SESSION_TOMBSTONE_MAX = 10000;
 const tombstones = new Map<string, number>();
 
-export function destroySession(
-  id: string | undefined | null,
-  options?: { tombstone?: boolean },
-): void {
-  if (!id) return;
-  store.delete(id);
+function addTombstone(id: string): void {
   // Chỉ id cookie-safe (dạng id thật đã mint) mới tombstone: logout
   // anonymous trình id rác/dài không phình Map; trần cứng + quét hết
   // hạn chặn spam logout làm phình bộ nhớ trong cửa sổ TTL.
-  if (!options?.tombstone || !SESSION_ID_RE.test(id)) return;
+  if (!SESSION_ID_RE.test(id)) return;
   const now = Date.now();
   if (tombstones.size >= SESSION_STORE_PRUNE_THRESHOLD) {
     for (const [key, expiresAt] of tombstones) {
@@ -241,6 +240,15 @@ export function destroySession(
     tombstones.delete(oldest);
   }
   tombstones.set(id, now + SESSION_TOMBSTONE_TTL_MS);
+}
+
+export function destroySession(
+  id: string | undefined | null,
+  options?: { tombstone?: boolean },
+): void {
+  if (!id) return;
+  store.delete(id);
+  if (options?.tombstone) addTombstone(id);
 }
 
 /** dot-2732: id đã bị destroy tường minh trong cửa sổ tombstone chưa. */
@@ -263,12 +271,18 @@ export function sessionTombstoned(id: string | undefined | null): boolean {
  */
 export function destroySessionIfAlive(
   id: string | undefined | null,
+  options?: { tombstone?: boolean },
 ): boolean {
   if (!id) return false;
   const rec = store.get(id);
   if (!rec) return false;
   store.delete(id);
-  return rec.expiresAt >= Date.now();
+  const alive = rec.expiresAt >= Date.now();
+  // dot-2744: chỉ tombstone khi thật sự consume record còn sống để
+  // rotation đổi danh tính; record đã hết hạn thì caller fail-closed
+  // không mint, id đó vẫn adopt lại như hết hạn idle dot-2416.
+  if (alive && options?.tombstone) addTombstone(id);
+  return alive;
 }
 
 /**

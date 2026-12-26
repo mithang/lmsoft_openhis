@@ -32,6 +32,9 @@ import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
  *   lúc validate); về login + xóa cookie chết để điều hướng tươi
  *   sau đó adopt lại từ SSO như thiết kế. Destroy thường/grace/
  *   record chết idle không tombstone vẫn mint như dot-2676/2416.
+ * - dot-2744: replace đổi danh tính tombstone id bị thay như login
+ *   rotation — request đang bay trình id cũ + token người cũ
+ *   không mint lại danh tính cũ ghi đè cookie người mới.
  *
  * Location TƯƠNG ĐỐI (`/`, `/login?...`) — Next.js 15.5.4 suy host
  * `localhost` cho req.url/redirect (N-01); Location tuyệt đối sẽ đẩy
@@ -130,7 +133,11 @@ export async function GET(req: NextRequest) {
     }
     // Chưa có session, hoặc SSO là người khác (UALogin AddCurrent thay
     // danh tính): hủy session cũ trước khi mint session mới.
-    if (current) destroySession(sessionId);
+    // dot-2744: tombstone id bị thay (xem doc đầu file); current
+    // cùng danh tính mà update thất bại thì record đã mất, tombstone
+    // id cũ vẫn chỉ chặn request đang bay trình id đó trong 60s,
+    // browser nhận id mới ngay ở response này.
+    if (current) destroySession(sessionId, { tombstone: true });
     const session = createSession(operator, 'sso');
     return redirectTo(
       target,
