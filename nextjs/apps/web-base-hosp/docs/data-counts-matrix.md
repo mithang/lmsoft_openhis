@@ -845,3 +845,30 @@ cần web-checker xác nhận live sau merge + rebuild (write-free,
 desktop + mobile); đối chiếu live số dòng từng danh mục với
 count DB cùng phạm vi vẫn chưa đo; worker không
 login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2793 (review143, X-36 nhãn đếm panel phụ BaseCrudClient)
+
+Audit tại base V2.2 `6e210aa46` (Planning → Review →
+Development → Testing → Review; nghiên cứu DataTables/jqGrid +
+mẫu pagedCountStateLabel dot-2687/2747/2753/2759; senior tự
+approve, ghi tại đây và trong lock test): residual dot-2759 để
+lại BaseCrudClient vì file dùng chung nhiều slice. Mẫu số con:
+5 bề mặt phụ emp/qx/dosage/auth/duty — qx đã có nhãn trang
+dot-2666, 4 bề mặt còn lại chỉ "Đã chọn N"/câu rỗng cục bộ,
+không "Tổng M", panel cũ hiện khi mở bản ghi khác mà checkbox
+vẫn tích được rồi bị tải mới ghi đè, auth lọc không khớp thì
+panel trống. Nay một dòng đếm bền vững phía trên branch
+rỗng/danh sách từng bề mặt, `pagedCountStateLabel({showPage:false})`
+loading thắng tổng cũ, rỗng thật "Tổng 0" cạnh câu rỗng nguyên
+văn, duty đủ loading/lỗi/rỗng nhờ `dutyError`; checkbox
+emp/dosage/auth khóa khi đang tải/lưu; auth lọc không khớp có
+câu riêng như dosage. Mẫu số con panel phụ BaseCrudClient
+5/5. Khóa bởi
+`tests/unit/dot2793-basehosp-review143-x36-basecrud-panels.test.ts`
+(FAIL-on-base 8/9 trước sửa; ca helper đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn mới
+cần web-checker xác nhận live sau merge + rebuild (write-free,
+desktop + mobile); đối chiếu live số dòng từng danh mục với
+count DB cùng phạm vi vẫn chưa đo; worker không
+login/DB ghi/build nặng và không tự promote.
