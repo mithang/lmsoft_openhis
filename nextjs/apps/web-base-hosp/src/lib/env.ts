@@ -62,20 +62,19 @@ export function sessionSecret(): string {
  * dot-2801 (X-09): secret được phép ký identity envelope — chỉ khi
  * đặt tường minh qua env, không phải mặc định dev (mọi môi trường:
  * staging đặt nhầm giá trị dev trong repo thì chữ ký ai cũng giả
- * được, tệ hơn không ký ở giai đoạn staged), production thêm trần
- * độ dài như sessionSecret. Không đủ điều kiện -> null (không ký),
- * không throw để không vỡ luồng Base hiện tại khi backend chưa
- * verify; production đặt secret thật là residual vận hành.
+ * được, tệ hơn không ký ở giai đoạn staged). Không đủ điều kiện
+ * -> null (không ký), không throw để không vỡ luồng Base hiện tại
+ * khi backend chưa verify.
+ * dot-2822 (X-09, residual r147): trần >=32 áp mọi môi trường như
+ * cookie phiên dot-2817 — ngoài production secret ngắn vẫn ký thì
+ * identitySig trong envelope là oracle brute-force offline secret
+ * yếu; staging đã đặt secret >=32 nên không đổi hành vi live, dev
+ * secret ngắn lùi về unsigned staged thay vì chữ ký giả mạo được.
  */
 export function identitySigningSecret(): string | null {
   const v = process.env.BFF_SESSION_SECRET?.trim() ?? '';
   if (!v || v === DEV_SESSION_SECRET) return null;
-  if (
-    process.env.NODE_ENV === 'production' &&
-    v.length < BFF_SESSION_SECRET_MIN_LENGTH
-  ) {
-    return null;
-  }
+  if (v.length < BFF_SESSION_SECRET_MIN_LENGTH) return null;
   return v;
 }
 /**

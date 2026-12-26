@@ -115,9 +115,10 @@ describe('dot2792 identity trust boundary (X-09)', () => {
         userName: 'A\u0000B\tC',
       } as never),
     ).toEqual({ userCode: '000000', userName: 'ABC' });
+    // dot-2822: trim hai đầu như backend Trim() trước khi ký/gửi.
     expect(
       identityFromOperator({ userCode: ' 000000 ', userName: ' A ' } as never),
-    ).toEqual({ userCode: ' 000000 ', userName: ' A ' });
+    ).toEqual({ userCode: '000000', userName: 'A' });
   });
 
   it('userCode rỗng/trắng/control -> baseContext null, không fallback svc identity', () => {
@@ -132,7 +133,7 @@ describe('dot2792 identity trust boundary (X-09)', () => {
   });
 
   it('có BFF_SESSION_SECRET: envelope ký identitySig, verify đúng, sửa identity/org/time sai', () => {
-    vi.stubEnv('BFF_SESSION_SECRET', 'dot2792-test-secret');
+    vi.stubEnv('BFF_SESSION_SECRET', 'dot2792-test-secret-du-dai-32-ky-tu'); // dot-2822: secret mạnh mới ký
     const identity = { userCode: '000000', userName: 'Quản trị' };
     const env = buildBaseEnvelope(
       { keyword: 'x', identitySig: 'chu-ky-gia-client', userCode: 'hacker' },
@@ -147,14 +148,19 @@ describe('dot2792 identity trust boundary (X-09)', () => {
     expect(env.identitySig as string).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(typeof verifySig).toBe('function');
     const ts = env.Timestamp as string;
-    expect(verifySig!(identity, 'org-1', ts, env.identitySig as string)).toBe(true);
+    const binding = {
+      action: '',
+      nonce: env.identityNonce as string,
+      payloadHash: baseApi.identityPayloadHash(env),
+    };
+    expect(verifySig!(identity, 'org-1', ts, env.identitySig as string, binding)).toBe(true);
     expect(
-      verifySig!({ ...identity, userCode: 'hacker' }, 'org-1', ts, env.identitySig as string),
+      verifySig!({ ...identity, userCode: 'hacker' }, 'org-1', ts, env.identitySig as string, binding),
     ).toBe(false);
-    expect(verifySig!(identity, 'org-khac', ts, env.identitySig as string)).toBe(false);
-    expect(verifySig!(identity, 'org-1', '2000-01-01T00:00:00', env.identitySig as string)).toBe(false);
-    expect(verifySig!(identity, 'org-1', ts, 'chu-ky-gia-client')).toBe(false);
-    expect(verifySig!(identity, 'org-1', ts, undefined)).toBe(false);
+    expect(verifySig!(identity, 'org-khac', ts, env.identitySig as string, binding)).toBe(false);
+    expect(verifySig!(identity, 'org-1', '2000-01-01T00:00:00', env.identitySig as string, binding)).toBe(false);
+    expect(verifySig!(identity, 'org-1', ts, 'chu-ky-gia-client', binding)).toBe(false);
+    expect(verifySig!(identity, 'org-1', ts, undefined, binding)).toBe(false);
   });
 
   it('chưa đặt secret: không ký và gỡ identitySig client tự khai', () => {
@@ -170,7 +176,7 @@ describe('dot2792 identity trust boundary (X-09)', () => {
   });
 
   it('đổi secret thì chữ ký cũ không verify được (rotation)', () => {
-    vi.stubEnv('BFF_SESSION_SECRET', 'secret-cu');
+    vi.stubEnv('BFF_SESSION_SECRET', 'secret-cu-du-dai-32-ky-tu-tro-len-x');
     const identity = { userCode: '000000', userName: 'Quản trị' };
     const env = buildBaseEnvelope(
       {},
@@ -179,9 +185,13 @@ describe('dot2792 identity trust boundary (X-09)', () => {
       'org-1',
       new Date('2026-12-26T10:00:00+07:00'),
     );
-    vi.stubEnv('BFF_SESSION_SECRET', 'secret-moi-sau-rotation');
+    vi.stubEnv('BFF_SESSION_SECRET', 'secret-moi-sau-rotation-du-32-ky-tu');
     expect(
-      verifySig!(identity, 'org-1', env.Timestamp as string, env.identitySig as string),
+      verifySig!(identity, 'org-1', env.Timestamp as string, env.identitySig as string, {
+        action: '',
+        nonce: env.identityNonce as string,
+        payloadHash: baseApi.identityPayloadHash(env),
+      }),
     ).toBe(false);
   });
 });
