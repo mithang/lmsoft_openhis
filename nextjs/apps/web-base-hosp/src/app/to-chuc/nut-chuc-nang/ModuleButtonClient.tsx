@@ -353,6 +353,24 @@ export function ModuleButtonClient({
             : ' Tài khoản hiện tại chỉ xem, tạo/sửa/xóa/ủy quyền dành cho quản trị gốc như trang gốc.')}
       </p>
 
+      {/* dot-2759 (review138 X-36): nhãn đếm 3 trạng thái bền
+          vững phía trên select menu — modules null chưa lỗi là
+          đang tải (kể cả thử lại sau lỗi), lỗi moduleError chưa
+          xác định (pagedCountStateLabel showPage:false), loaded
+          "Tổng N menu" (rỗng thật Tổng 0 cạnh prompt "Chưa có
+          menu nào."). Không aria-live: hộp lỗi role=alert dưới
+          đây đã announce, tránh đọc trùng. */}
+      <p data-testid="module-button-modules-count" className="text-sm text-slate-600">
+        {pagedCountStateLabel({
+          loading: modules === null && !moduleError,
+          error: moduleError,
+          total: modules === null ? null : modules.length,
+          unit: 'menu',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        })}
+      </p>
       <div className="flex flex-wrap items-end gap-3">
         <label htmlFor="module-button-module" className="min-w-64 flex-1 text-sm text-slate-700">
           Menu
@@ -626,6 +644,26 @@ export function ModuleButtonClient({
           <h2 id="module-button-auth-heading" className="text-base font-semibold text-slate-900">
             Ủy quyền cơ sở — {authButton.name} ({authButton.code})
           </h2>
+          {/* dot-2759 (review138 X-36): nhãn đếm 3 trạng thái bền
+              vững phía trên branch panel ủy quyền — idle ghi rõ
+              chưa xác định, loading/lỗi chưa xác định
+              (pagedCountStateLabel showPage:false), loaded
+              "Tổng N cơ sở" (rỗng thật Tổng 0 cạnh câu rỗng).
+              Không aria-live: loading role=status + lỗi
+              role=alert + legend đã chọn đã announce. */}
+          <p data-testid="module-button-auth-orgs-count" className="mt-2 text-sm text-slate-600">
+            {orgs.kind === 'idle'
+              ? 'Chưa xác định tổng số cơ sở được ủy quyền'
+              : pagedCountStateLabel({
+                  loading: orgs.kind === 'loading',
+                  error: orgs.kind === 'error' ? orgs.message : '',
+                  total: orgs.kind === 'loaded' ? orgs.options.length : null,
+                  unit: 'cơ sở',
+                  page: 1,
+                  totalPages: null,
+                  showPage: false,
+                })}
+          </p>
           {orgs.kind === 'loading' && <p role="status" className="mt-2 text-sm text-slate-600">Đang tải danh sách cơ sở…</p>}
           {orgs.kind === 'error' && (
             <p role="alert" className="mt-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
