@@ -1,7 +1,7 @@
 'use client';
 import { formatCellValue, friendlyErrorMessage } from '@his-next/i18n';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { dedupeDropdownOptions } from '@/lib/dropdown-options';
 import {
   BED_STATUSES,
@@ -82,6 +82,35 @@ export function WardBedClient() {
   const [selectedArea, setSelectedArea] = useState<string>(ALL_AREAS);
   const [tab, setTab] = useState<'giuong' | 'cho-xep'>('giuong');
   const [selectedZyh, setSelectedZyh] = useState<string | null>(null);
+  // dot-2828 (review149 X-21): nút kích hoạt disabled={busy}/
+  // unmount cùng nhánh lỗi/loading làm focus rơi BODY suốt chu
+  // kỳ, xong không ai trả — pending {gốc, kề, panel} + armed
+  // gate theo chu kỳ busy thật, chỉ trả khi focus đã rơi BODY
+  // (mẫu dot-2752/2811/2823).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (loading) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | HTMLSelectElement
+        | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [loading]);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,6 +153,7 @@ export function WardBedClient() {
       : (areas.find((a) => (a.bqCode ?? '').trim() === selectedArea.trim())?.bqmc?.trim() || selectedArea.trim());
 
   function retry() {
+    pendingFocusRef.current = { id: 'ward-bed-retry-btn', fallbackId: 'ward-bed-area', panelId: 'ward-bed-panel' };
     setSelectedZyh(null);
     setLoading(true);
     setLoadError(null);
@@ -160,7 +190,7 @@ export function WardBedClient() {
         });
 
   return (
-    <div>
+    <div id="ward-bed-panel" tabIndex={-1} aria-busy={loading}>
       <p data-testid="ward-bed-count" aria-live="polite" className="mt-4 text-sm text-slate-600">
         {countLabel}
       </p>
@@ -174,6 +204,8 @@ export function WardBedClient() {
           <p className="mt-1 text-sm text-red-700">{loadError}</p>
           <button
             type="button"
+            id="ward-bed-retry-btn"
+            aria-controls="ward-bed-panel"
             onClick={retry}
             className="mt-3 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
           >

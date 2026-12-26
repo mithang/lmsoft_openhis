@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { parseViDecimalText } from '@/lib/decimal-precision';
 import { formatViDecimalInput } from '@/lib/culture';
 import { identityText } from '@/lib/identity-text';
@@ -100,6 +100,35 @@ export function ChargeItemYbblForm() {
   // dot-2620 (review107 X-21): lỗi validate gắn ô sai (aria-invalid/
   // describedby + inline + focus), banner giữ nguyên như dot-2617.
   const [fieldError, setFieldError] = useState<{ id: string; message: string } | null>(null);
+  // dot-2828 (review149 X-21): nút kích hoạt disabled={busy}/
+  // unmount cùng nhánh lỗi/loading làm focus rơi BODY suốt chu
+  // kỳ, xong không ai trả — pending {gốc, kề, panel} + armed
+  // gate theo chu kỳ busy thật, chỉ trả khi focus đã rơi BODY
+  // (mẫu dot-2752/2811/2823).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (busy) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | HTMLSelectElement
+        | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [busy]);
 
   function failField(id: string, message: string) {
     setError(message);
@@ -112,6 +141,7 @@ export function ChargeItemYbblForm() {
   }
 
   async function load() {
+    pendingFocusRef.current = { id: 'ybbl-load-btn', fallbackId: 'ybbl-save-btn', panelId: 'ybbl-panel' };
     setBusy(true);
     setError('');
     setNotice('');
@@ -188,6 +218,7 @@ export function ChargeItemYbblForm() {
         }
       }
     }
+    pendingFocusRef.current = { id: 'ybbl-save-btn', fallbackId: 'ybbl-load-btn', panelId: 'ybbl-panel' };
     setBusy(true);
     setError('');
     setNotice('');
@@ -219,7 +250,7 @@ export function ChargeItemYbblForm() {
   }
 
   return (
-    <section aria-label="Tỉ lệ BHYT hạng mục phí" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
+    <section id="ybbl-panel" tabIndex={-1} aria-busy={busy} aria-label="Tỉ lệ BHYT hạng mục phí" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-slate-900">Tỉ lệ BHYT theo tính chất</h2>
       <p className="mt-1 text-sm text-slate-600">
         Nhập mã hạng mục phí để tải tỉ lệ thật qua API gốc, sửa
@@ -253,10 +284,10 @@ export function ChargeItemYbblForm() {
           <input className={inputCls} value={xmmc} onChange={(e) => setXmmc(e.target.value)} placeholder="Tên hạng mục phí" />
         </label>
         <div className="flex items-end gap-2">
-          <button type="button" className={btnGhostCls} disabled={busy || !xmbm.trim()} onClick={() => void load()}>
+          <button type="button" id="ybbl-load-btn" aria-controls="ybbl-panel" className={btnGhostCls} disabled={busy || !xmbm.trim()} onClick={() => void load()}>
             Tải tỉ lệ
           </button>
-          <button type="button" className={btnCls} disabled={busy || !loaded || !rows.length} onClick={() => void save()}>
+          <button type="button" id="ybbl-save-btn" aria-controls="ybbl-panel" className={btnCls} disabled={busy || !loaded || !rows.length} onClick={() => void save()}>
             Lưu tỉ lệ BHYT
           </button>
         </div>
@@ -330,6 +361,35 @@ export function StaffExportForm() {
   // dot-2620 (review107 X-21): nhóm cột bắt buộc có hint/lỗi gắn
   // fieldset qua aria-describedby + focus ô Chọn tất cả khi chưa chọn.
   const [colsError, setColsError] = useState(false);
+  // dot-2828 (review149 X-21): nút kích hoạt disabled={busy}/
+  // unmount cùng nhánh lỗi/loading làm focus rơi BODY suốt chu
+  // kỳ, xong không ai trả — pending {gốc, kề, panel} + armed
+  // gate theo chu kỳ busy thật, chỉ trả khi focus đã rơi BODY
+  // (mẫu dot-2752/2811/2823).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (busy) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | HTMLSelectElement
+        | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [busy]);
 
   function failCols(message: string) {
     setError(message);
@@ -343,6 +403,7 @@ export function StaffExportForm() {
       failCols('Vui lòng chọn cột xuất');
       return;
     }
+    pendingFocusRef.current = { id: 'staff-export-btn', fallbackId: 'staff-export-select-all', panelId: 'staff-export-panel' };
     setBusy(true);
     setError('');
     setNotice('');
@@ -378,7 +439,7 @@ export function StaffExportForm() {
   }
 
   return (
-    <section aria-label="Xuất Excel nhân viên" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
+    <section id="staff-export-panel" tabIndex={-1} aria-busy={busy} aria-label="Xuất Excel nhân viên" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
       <h2 className="text-lg font-semibold text-slate-900">Xuất Excel nhân viên</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn xuất Excel các cột như bản gốc rồi xuất tệp Excel thật qua API gốc.
@@ -453,7 +514,7 @@ export function StaffExportForm() {
           Bao gồm điều kiện lọc
         </label>
         <div className="flex items-end">
-          <button type="button" className={btnCls} disabled={busy || !chosen.length} onClick={() => void exportExcel()}>
+          <button type="button" id="staff-export-btn" aria-controls="staff-export-panel" className={btnCls} disabled={busy || !chosen.length} onClick={() => void exportExcel()}>
             {busy ? 'Đang xuất…' : 'Xuất Excel'}
           </button>
         </div>

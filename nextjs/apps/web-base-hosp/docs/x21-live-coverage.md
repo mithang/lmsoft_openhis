@@ -284,6 +284,26 @@ kỳ lưu/tải-lại 0/4 -> 4/4 (16/16 instance). Đây là sửa tĩnh,
 nhận theo route, X-21 giữ PARTIAL tới khi web-checker phủ
 136/136 + Shell aside (parent) + screen-reader.
 
+## Cập nhật dot-2828 (review149 slice4, tĩnh — không tính lượt live)
+
+Họ components còn lại sau dot-2823 (focus lưu/tải-lại quan
+hệ-phân quyền): nút disabled={busy} hoặc unmount cùng nhánh
+lỗi/loading, focus rơi BODY không được trả, ở 4 bề mặt
+(5 instance): BaseDot160Tools ChargeItemYbblForm (Tải tỉ lệ +
+Lưu tỉ lệ BHYT), StaffExportForm (Xuất Excel), ItemsDataByType
+(Tải lại cây), WardBedClient (Thử lại). Nay cả 4 bề mặt:
+pending {gốc, kề, panel} + armed gate theo chu kỳ busy/loading
+thật, chỉ trả focus khi đã rơi BODY, gốc enabled -> kề enabled
+-> panel/section luôn mounted tabIndex={-1}, pending chỉ ghi
+khi chu kỳ thật bắt đầu (sau validate tỉ lệ/cột xuất), nút có
+id + aria-controls tới panel đích, panel aria-busy theo chu kỳ
+(mẫu APG/GOV.UK, tiền lệ dot-2752/2811/2823; khóa test
+dot-2828, FAIL-on-base 7/7). Mẫu số con: bề mặt trọn
+focus-return components 0/4 -> 4/4 (5/5 instance). Đây là sửa
+tĩnh, **không** phải lượt kiểm live: registry dưới vẫn 0/136
+đã ghi nhận theo route, X-21 giữ PARTIAL tới khi web-checker
+phủ 136/136 + Shell aside (parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
