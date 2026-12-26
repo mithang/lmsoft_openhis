@@ -113,6 +113,11 @@ export const LEGACY_ROUTE_REDIRECTS: readonly LegacyRouteRedirect[] = [
   { legacy: '/Module/Form', destination: '/to-chuc/menu', matrixId: 'A400' },
   { legacy: '/Module/Index', destination: '/to-chuc/menu', matrixId: 'A399' },
   { legacy: '/ModuleButton/Index', destination: '/to-chuc/nut-chuc-nang', matrixId: 'A402' },
+  // dot-2851 review153 (A407): Organize/Details view that ca hai
+  // variant (Views + Areas/Sys), Next /to-chuc da co Chi tiet
+  // chi-doc 17 field dot-2848 — deep-link/menu cu truoc day 404,
+  // dung mau A081 dot-2845. Query keyValue bo nhu moi legacy.
+  { legacy: '/Organize/Details', destination: '/to-chuc', matrixId: 'A407' },
   { legacy: '/Organize/Form', destination: '/to-chuc', matrixId: 'A406' },
   { legacy: '/Organize/Index', destination: '/to-chuc', matrixId: 'A405' },
   { legacy: '/PharmacyDepartment/OpenMadicineForm', destination: '/du-lieu-co-ban/khoa-duoc', matrixId: 'A128' },
@@ -165,6 +170,7 @@ export const LEGACY_ROUTE_REDIRECTS: readonly LegacyRouteRedirect[] = [
   { legacy: '/Sys/ItemsData/Index', destination: '/tu-dien', matrixId: 'A386' },
   { legacy: '/Sys/ItemsType/Form', destination: '/tu-dien/loai-tu-dien', matrixId: 'A390' },
   { legacy: '/Sys/ItemsType/Index', destination: '/tu-dien/loai-tu-dien', matrixId: 'A389' },
+  { legacy: '/Sys/Organize/Details', destination: '/to-chuc', matrixId: 'A407' },
   { legacy: '/Sys/Organize/Form', destination: '/to-chuc', matrixId: 'A406' },
   { legacy: '/Sys/Organize/Index', destination: '/to-chuc', matrixId: 'A405' },
   { legacy: '/Sys/SysNation/Form', destination: '/du-lieu-co-ban/dan-toc', matrixId: 'A485' },
