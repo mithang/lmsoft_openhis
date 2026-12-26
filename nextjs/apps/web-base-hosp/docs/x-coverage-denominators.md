@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113)
+# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143)
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -54,6 +54,7 @@ dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 | X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn); registry live `docs/x21-live-coverage.md` 68 route × 2 = 136 lượt khóa dot-2643; hành động dòng lặp lại có aria-label ngữ cảnh dot-2643 | live 136 lượt đã có registry đo được, ghi nhận theo route 0/136 trong repo (web-checker điền dần); Shell aside (parent) |
 | X-22 validation | 100 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 100/100; strict allowlist cắt audit/identity 100/100, trong đó SubmitForm 48/48 | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
 | X-23 audit | 100 action ghi; 68 page cột audit | strict cắt audit client 100/100; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
+| X-36 dữ liệu/nhãn đếm | 5 bề mặt phụ BaseCrudClient (emp/qx/dosage/auth/duty) | nhãn đếm bền vững 5/5 (qx nhãn trang dot-2666; emp/dosage/auth/duty `pagedCountStateLabel` dot-2793) | đối chiếu live số dòng từng danh mục với count DB cùng phạm vi chưa đo; live-check nhãn mới thuộc web-checker |
 
 ## X-02 — 184 view .cshtml
 
@@ -471,6 +472,41 @@ parent chấp nhận bằng chứng targeted+invalid thay thế ghi rõ
 trong ma trận. Thiếu ghi live/tương đương được duyệt thì
 X-23 giữ PARTIAL.
 
+## X-36 — Dữ liệu demo/thật, nhãn đếm bề mặt phụ BaseCrudClient
+
+Residual dot-2759 (review138) ghi rõ BaseCrudClient (panel
+quyền ủy quyền thuốc qx/auth) để vòng sau vì file dùng chung
+nhiều slice. Mẫu số con đo được tại base `6e210aa46`
+(dot-2793 review143): 5 bề mặt phụ trong
+`src/components/BaseCrudClient.tsx` — emp (ủy quyền khoa
+dược), qx (quyền đã gán), dosage (cách dùng liên quan),
+auth (gán quyền), duty (vị trí liên quan trong form nhân
+viên). Trước dot-2793: qx đã có nhãn trang loading/lỗi/
+số quyền trên trang (dot-2666), 4 bề mặt còn lại chỉ có
+"Đã chọn N" hoặc câu rỗng/loading cục bộ, không "Tổng M";
+panel cũ còn hiện khi mở bản ghi khác mà checkbox vẫn tích
+được rồi bị kết quả tải mới ghi đè chọn; auth lọc từ khóa
+không khớp lá nào thì panel trống ngoài "Đã chọn N".
+
+dot-2793 đóng 4/4 bề mặt còn lại, nâng mẫu số con lên
+**5/5**: một dòng đếm bền vững `pagedCountStateLabel`
+`showPage:false` phía trên branch rỗng/danh sách từng bề
+mặt (loading thắng tổng cũ, rỗng thật mới "Tổng 0" cạnh
+câu rỗng nguyên văn; duty đủ 3 trạng thái nhờ lỗi tải
+riêng `dutyError`, emp/dosage/auth lỗi mở panel thì panel
+không mở + alert toàn cục nên nhãn không bịa trạng thái
+lỗi), checkbox emp/dosage/auth khóa khi đang tải/lưu,
+auth lọc không khớp có câu "Không có quyền khớp từ khóa
+lọc." như dosage. Khóa bằng
+`tests/unit/dot2793-basehosp-review143-x36-basecrud-panels.test.ts`
+(FAIL-on-base 8/9 → PASS). Không đổi payload/nghiệp vụ.
+
+Tiêu chí promote X-36 không đổi: đối chiếu live số dòng
+từng danh mục với count DB cùng phạm vi + web-checker xác
+nhận nhãn mới desktop/mobile sau merge + rebuild
+(write-free); thiếu live thì X-36 giữ PARTIAL, worker
+không tự promote.
+
 ## Hàng đợi đo được cho các vòng sau
 
 - X-02 slice views-fields: đã đóng 184/184 nêu đích danh
@@ -484,6 +520,9 @@ X-23 giữ PARTIAL.
 - X-23 slice audit-display: triage 31/31 đã đóng dot-2632
   (41 đủ/8 một phần/19 không); strict đã 100/100, còn ghi live đảo
   ngược ở hàng đợi validation-audit dưới đây.
+- X-36 slice nhãn đếm: panel phụ BaseCrudClient đã 5/5
+  (dot-2793); còn đối chiếu live số dòng từng danh mục với
+  count DB + live-check nhãn mới thuộc web-checker.
 - X-22/X-23 slice validation-audit: strict đã **100/100**
   (SubmitForm 48/48 dot-2630, union review112
   dot-2633/2634/2635, audit FK/rule dot-2637 vá Module

@@ -17,7 +17,10 @@ import {
 } from '@/lib/dosage-tree';
 import { auditCellDisplay } from '@/lib/audit-display'; // dot-2696 X-23
 import { StaffSignaturePreview } from '@/app/to-chuc/nhan-vien/StaffSignaturePreview';
-import { pagedCountLabel as basePagedCountLabel } from '@/lib/pagination'; // dot-2644 X-36; dot-2682 wrapper cấp loading/error
+import {
+  pagedCountLabel as basePagedCountLabel,
+  pagedCountStateLabel,
+} from '@/lib/pagination'; // dot-2644 X-36; dot-2682 wrapper cấp loading/error; dot-2793 panel phụ
 
 /**
  * CRUD danh mục Base dùng chung (dot-147): bảng dữ liệu thật từ BFF /api/base
@@ -3048,6 +3051,19 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p className="mt-1 text-sm text-slate-600">
             Chọn khoa dược được dùng thuốc này. Lưu sẽ thay tập quyền hiện tại bằng tập đã chọn, đúng biểu mẫu gốc.
           </p>
+          {/* dot-2793 (review143 X-36): nhãn đếm bền vững panel phụ;
+              loading (mở thuốc khác/lưu+tải lại) thắng tổng cũ. */}
+          <p className="mt-2 text-sm text-slate-600" data-testid="base-crud-emp-count">
+            {pagedCountStateLabel({
+              loading: empLoading,
+              error: '',
+              total: empDepts.length,
+              unit: 'khoa dược',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+          </p>
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {empDepts.map((d) => {
               const code = fmt(d.yfbmCode ?? '');
@@ -3057,6 +3073,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     type="checkbox"
                     className="h-6 w-6"
                     checked={empSelected.includes(code)}
+                    disabled={empLoading}
                     onChange={(e) => setEmpSelected(e.target.checked ? [...empSelected, code] : empSelected.filter((c) => c !== code))}
                   />
                   {fmt(d.yfbmmc ?? code)} ({code})
@@ -3225,6 +3242,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p className="mt-1 text-sm text-slate-600">
             Tích cách dùng liên quan với dạng bào chế, đúng cây cách dùng biểu mẫu gốc. Lưu sẽ thay tập cách dùng hiện tại bằng tập đã chọn; bỏ tích hết rồi lưu là xóa hết liên hệ.
           </p>
+          <p className="mt-2 text-sm text-slate-600" data-testid="base-crud-dosage-count">
+            {pagedCountStateLabel({
+              loading: dosageLoading,
+              error: '',
+              total: dosageOptions.length,
+              unit: 'cách dùng',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+          </p>
           <label className="mt-3 block min-w-0 text-sm text-slate-700">
             Cách dùng
             <input
@@ -3253,6 +3281,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                       type="checkbox"
                       className="h-6 w-6"
                       checked={dosageSelected.includes(o.value)}
+                      disabled={dosageLoading}
                       onChange={(e) =>
                         setDosageSelected(
                           e.target.checked
@@ -3294,6 +3323,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           <p className="mt-1 text-sm text-slate-600">
             Tích quyền ủy quyền thuốc cho nhân viên, đúng cây quyền biểu mẫu gốc. Lưu sẽ thay tập quyền hiện tại bằng tập đã chọn; bỏ tích hết rồi lưu là xóa hết ủy quyền.
           </p>
+          <p className="mt-2 text-sm text-slate-600" data-testid="base-crud-auth-count">
+            {pagedCountStateLabel({
+              loading: authLoading,
+              error: '',
+              total: authGroups.reduce((n, g) => n + g.leaves.length, 0),
+              unit: 'quyền',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+          </p>
           <label className="mt-3 block min-w-0 text-sm text-slate-700">
             Tên quyền
             <input
@@ -3322,7 +3362,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                       ref={(el) => {
                         if (el) el.indeterminate = pickedCount > 0 && pickedCount < g.leaves.length;
                       }}
-                      disabled={g.leaves.length === 0}
+                      disabled={authLoading || g.leaves.length === 0}
                       onChange={(e) => {
                         const ids = g.leaves.map((l) => l.id);
                         setAuthSelected(
@@ -3345,6 +3385,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                           type="checkbox"
                           className="h-6 w-6"
                           checked={authSelected.includes(l.id)}
+                          disabled={authLoading}
                           onChange={(e) =>
                             setAuthSelected(
                               e.target.checked
@@ -3363,6 +3404,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           })}
           {authGroups.length === 0 ? (
             <p role="status" className="mt-2 text-sm text-slate-600">Chưa có quyền ủy quyền hiệu lực.</p>
+          ) : authKeyword.trim() &&
+            authGroups.every(
+              (g) =>
+                g.leaves.filter(
+                  (l) =>
+                    l.text.toLowerCase().includes(authKeyword.trim().toLowerCase()) ||
+                    l.value.toLowerCase().includes(authKeyword.trim().toLowerCase()),
+                ).length === 0,
+            ) ? (
+            <p role="status" className="mt-2 text-sm text-slate-600">Không có quyền khớp từ khóa lọc.</p>
           ) : null}
           <p className="mt-2 text-sm text-slate-600" aria-live="polite">
             Đã chọn {authSelected.length} quyền.
@@ -3615,6 +3666,17 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           {config.staffDutyList ? (
             <fieldset className="mt-4">
               <legend className="text-sm font-medium text-slate-700">Vị trí liên quan</legend>
+              <p className="mt-1 text-sm text-slate-600" data-testid="base-crud-duty-count">
+                {pagedCountStateLabel({
+                  loading: !dutyLoaded && !dutyError,
+                  error: dutyError,
+                  total: dutyLoaded ? dutyOptions.length : null,
+                  unit: 'vị trí',
+                  page: 1,
+                  totalPages: null,
+                  showPage: false,
+                })}
+              </p>
               {dutyError ? (
                 <p className="mt-1 text-sm text-amber-800">{dutyError}</p>
               ) : !dutyLoaded ? (
