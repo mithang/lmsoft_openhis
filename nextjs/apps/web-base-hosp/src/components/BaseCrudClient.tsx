@@ -141,16 +141,37 @@ export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideI
  * khai (gom field hideInForm nhu audit CreatorCode/CreateTime
  * cua Module/Details), ten khong ton tai bi bo, password/
  * createOnly khong bao gio hien o Details (User/Details goc
- * khong co mat khau). Khong khai = formFields nhu dot-2765. */
+ * khong co mat khau). Khong khai = formFields nhu dot-2765.
+ * dot-2785 (review142): khong khai detailsFields cung loai
+ * password/createOnly (truoc day lo o mat khau ****** o Details
+ * neu trang bat detailsReadonly ma quen khai), khai trung ten
+ * chi hien 1 lan (tranh trung React key/field). */
 export function detailsFieldsOf(
   fields: BaseField[],
   detailsFields?: string[],
 ): BaseField[] {
-  if (!detailsFields) return formFields(fields);
+  const visible = (f: BaseField) => !f.createOnly && f.type !== 'password';
+  if (!detailsFields) return formFields(fields).filter(visible);
+  const seen = new Set<string>();
   return detailsFields.flatMap((name) => {
+    if (seen.has(name)) return [];
+    seen.add(name);
     const f = fields.find((x) => x.name === name);
-    return f && !f.createOnly && f.type !== 'password' ? [f] : [];
+    return f && visible(f) ? [f] : [];
   });
+}
+
+/** dot-2785 (review142 A499): gia tri select zt "Cho phep dang
+ * nhap" o Details — chi '1'/'true' la Co, '0'/'false' la Khong,
+ * gia tri la/thieu la '' (chua ro), khong mac dinh thanh Co nhu
+ * truoc (hien sai quyen dang nhap cua tai khoan). */
+export function detailsZtSelectValue(
+  value: string | undefined,
+): '1' | '0' | '' {
+  const v = (value ?? '').trim();
+  if (v === '1' || v === 'true') return '1';
+  if (v === '0' || v === 'false') return '0';
+  return '';
 }
 
 /** dot-2043: khóa cột suy từ row khi fields rỗng (quét 20 dòng đầu,
@@ -3381,7 +3402,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               // ô ****** disabled như trước.
               .filter((f) => !(f.createOnly && editingId && f.type !== 'password'))
               // dot-1726: div dieu kien theo loai (getSelectByLx goc).
-              .filter((f) => fieldVisibleInForm(f, form))
+              // dot-2785: Details hien vo dieu kien nhu view Details
+              // goc; showWhen chi ap dung Form them/sua.
+              .filter((f) => formMode === 'details' || fieldVisibleInForm(f, form))
               .map((f) => (
               <label key={f.name} className="min-w-0 text-sm text-slate-700">
                 {formMode === 'details'
@@ -3400,9 +3423,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     className={inputCls}
                     id={`${datalistIdPrefix}-field-${f.name}`}
                     aria-label={config.detailsLabels?.[f.name] ?? f.label}
-                    value={(form[f.name] ?? '1') === '0' || form[f.name] === 'false' ? '0' : '1'}
+                    value={detailsZtSelectValue(form[f.name])}
                     onChange={() => undefined}
                   >
+                    <option value="">— Chưa rõ —</option>
                     <option value="1">Có</option>
                     <option value="0">Không</option>
                   </select>

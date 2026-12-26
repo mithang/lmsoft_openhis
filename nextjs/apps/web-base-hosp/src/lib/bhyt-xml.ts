@@ -136,7 +136,11 @@ export const ZZFAKE_SAMPLE_BHYT_INPUT: BhytXmlInput = {
 };
 
 function escXml(value: string): string {
+  // dot-2785: loai ky tu dieu khien khong hop le trong XML 1.0
+  // (giu tab/xuong dong/CR), tranh file giam dinh hong cau truc.
   return value
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -228,27 +232,56 @@ function validateBhytXmlInput(input: BhytXmlInput): void {
     throw new Error('NGAY_RA không hợp lệ hoặc trước NGAY_VAO');
   }
   if (!e.maBenh.trim()) throw new Error('Thiếu MA_BENH_CHINH (mã bệnh chính)');
+  // dot-2785 (review142): ma bat buoc XML1 + quan he thoi gian
+  // nghiep vu — truoc day thieu ma/ngay sinh sau ngay vao/dieu tri
+  // ngoai han the/NGAY_KQ truoc NGAY_YL/dien bien ngoai dot dieu
+  // tri/ho so 0 dong chi phi van xuat duoc XML giam dinh sai.
+  if (!e.maDoiTuongKcb.trim()) throw new Error('Thiếu MA_DOITUONG_KCB');
+  if (!e.maLoaiKcb.trim()) throw new Error('Thiếu MA_LOAI_KCB');
+  if (!e.ketQuaDtri.trim()) throw new Error('Thiếu KET_QUA_DTRI');
+  if (!e.tinhTrangRv.trim()) throw new Error('Thiếu TINH_TRANG_RV');
+  if (p.dob > e.ngayVao.slice(0, 8)) {
+    throw new Error('NGAY_SINH sau NGAY_VAO không hợp lệ');
+  }
+  if (e.ngayVao.slice(0, 8) < p.gtTheTu || e.ngayRa.slice(0, 8) > p.gtTheDen) {
+    throw new Error('GT_THE_TU/GT_THE_DEN: đợt điều trị ngoài hạn thẻ BHYT');
+  }
+  if (!input.drugs.length && !input.services.length) {
+    throw new Error('Hồ sơ giám định thiếu dòng chi phí (thuốc/DVKT)');
+  }
   for (const c of input.canLamSang ?? []) {
     if (!c.maDichVu.trim()) throw new Error('XML4 thiếu MA_DICH_VU cận lâm sàng');
     if (!isRealDateTime12(c.ngayYl)) throw new Error('XML4 NGAY_YL y lệnh không hợp lệ');
     if (c.ngayKq !== undefined && !isRealDateTime12(c.ngayKq)) {
       throw new Error('XML4 NGAY_KQ không hợp lệ');
     }
+    if (c.ngayKq !== undefined && c.ngayKq < c.ngayYl) {
+      throw new Error('XML4 NGAY_KQ kết quả trước NGAY_YL y lệnh');
+    }
   }
   for (const d of input.dienBien ?? []) {
     if (!isRealDateTime12(d.thoiGian)) throw new Error('XML5 thời gian diễn biến không hợp lệ');
     if (!d.dienBien.trim()) throw new Error('XML5 thiếu nội dung diễn biến lâm sàng');
+    if (d.thoiGian < e.ngayVao || d.thoiGian > e.ngayRa) {
+      throw new Error('XML5 diễn biến ngoài đợt điều trị NGAY_VAO/NGAY_RA');
+    }
   }
 }
 
 export function buildBhytGiamDinhXml(input: BhytXmlInput): BhytXmlOutput {
   validateBhytXmlInput(input);
-  const fakeMarked =
-    input.encounter.maLk.includes('ZZFAKE') ||
-    input.patient.code.includes('ZZFAKE');
+  // dot-2785: cert fake can DU dau ZZFAKE o moi dinh danh khoa
+  // (co so, ma nguoi benh, the BHYT, MA_LK) — truoc day chi can
+  // 1 trong MA_LK/ma BN la qua du co so/the la du lieu that.
+  const fakeMarked = [
+    input.facilityCode,
+    input.patient.code,
+    input.patient.bhytCard,
+    input.encounter.maLk,
+  ].every((v) => v.includes('ZZFAKE'));
   if (!fakeMarked) {
     throw new Error(
-      'Cert fake ZZFAKE chỉ dùng cho dữ liệu mẫu có dấu ZZFAKE; hồ sơ thật phải ký số tổ chức bằng chứng thư thật',
+      'Cert fake ZZFAKE chỉ dùng cho dữ liệu mẫu có dấu ZZFAKE ở cơ sở/mã người bệnh/thẻ BHYT/MA_LK; hồ sơ thật phải ký số tổ chức bằng chứng thư thật',
     );
   }
   const round2 = (v: number) => Math.round(v * 100) / 100;
