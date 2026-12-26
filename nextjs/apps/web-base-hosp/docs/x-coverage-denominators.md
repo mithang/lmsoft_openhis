@@ -166,11 +166,11 @@ trên thì X-02 giữ PARTIAL.
 Quét tĩnh tại base: 68 page (`src/app/**/page.tsx`), 126 file
 tsx; ma trận trang trong `docs/a11y-responsive-matrix.md` có
 68/68 dòng route; `export const metadata` title riêng 68/68
-page; `th` có `scope` 123/123 (dot-2627 thêm cột Mã phòng khám Consult); bảng có tên (caption hoặc
-aria-label/aria-labelledby) 26/26; 13 lock test `*a11y*.test.ts`.
+page; `th` có `scope` 124/124 (dot-2627 thêm cột Mã phòng khám Consult; dot-2824 đếm lại 124/124); bảng có tên (caption hoặc
+aria-label/aria-labelledby) 27/27 (dot-2824); 15 lock test `*a11y*.test.ts` (dot-2824: +dot2685/dot2731).
 
-Mẫu số form riêng: 40 file tsx chứa `<input`/`<select`/
-`<textarea`; trong đó 17/40 file có `aria-invalid` (lỗi inline
+Mẫu số form riêng: 41 file tsx chứa `<input`/`<select`/
+`<textarea`; trong đó 18/41 file có `aria-invalid` (lỗi inline
 kiểu GOV.UK/NHS đã khóa ở BaseCrudClient/BaseDot160Tools/
 LoginForm/NoticeSendForm, các form riêng dot-2617/2620/2623 và
 dot-2628 review110). Triage 28/28 file còn lại của review109
@@ -214,7 +214,7 @@ Verify lại dot-2632 (review111): quét 23/23 file phân loại
 không file nào có `failField`/`fieldError`/`validate*` gắn ô
 còn sót (select chỉ điều hướng chọn bản ghi, checkbox quan hệ
 lưu được cả rỗng, form CRUD thật nằm ở BaseCrudClient đã có
-`aria-invalid`) — phân loại giữ nguyên, mẫu số con giữ 17/40,
+`aria-invalid`) — phân loại giữ nguyên, mẫu số con khi đó 17/40 (hiện 18/41 dot-2824),
 khóa ở lock test dot-2632.
 
 Live desktop+mobile toàn trang là 68 page × 2 viewport =
@@ -679,7 +679,7 @@ không tự promote.
   dot-2631); còn lại là parent xác nhận phạm vi + live-check
   web-checker, không còn hàng đợi view chưa nêu.
 - X-21 slice a11y: triage 28 file đã đóng dot-2628 (5 sửa
-  failField + 23 phân loại chỉ tìm kiếm/lọc/chọn, 17/40),
+  failField + 23 phân loại chỉ tìm kiếm/lọc/chọn, khi đó 17/40, hiện 18/41 dot-2824),
   verify lại 23/23 dot-2632 không form validate gắn ô sót;
   Antibiotic banner-only đóng dot-2799, họ lưu bị chặn chưa
   nạp/rỗng/blocked đóng 7/7 bề mặt dot-2805; Shell aside

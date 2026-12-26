@@ -39,9 +39,11 @@
  * Hàm sửa payload đã sanitize và trả lỗi tiếng Việt hoặc null
  * khi hợp lệ.
  */
+import { isBadKeyText } from './alias-guard';
+
 const REQUIRED_FIELDS = [
-  { name: 'type', label: 'Loại' },
-  { name: 'dlcode', label: 'Nhóm thu phí lớn' },
+  { name: 'type', label: 'Loại', key: true }, // dot-2824 dict ChargeCateType
+  { name: 'dlcode', label: 'Nhóm thu phí lớn', key: false },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -104,7 +106,11 @@ export function validateSysChargeCategoryTypeRelationSubmit(
     }
     for (const key of keys) {
       const value = entity[key];
-      if (typeof value !== 'string' || value.trim() === '') {
+      if (
+        typeof value !== 'string' ||
+        value.trim() === '' ||
+        (field.key && isBadKeyText(value.trim()))
+      ) {
         return `Vui lòng nhập ${field.label}`;
       }
       entity[key] = value.trim();

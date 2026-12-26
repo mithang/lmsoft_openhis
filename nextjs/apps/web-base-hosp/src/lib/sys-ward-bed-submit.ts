@@ -63,12 +63,14 @@
  * Hàm sửa payload đã sanitize và trả lỗi tiếng Việt hoặc null
  * khi hợp lệ.
  */
+import { isBadKeyText } from './alias-guard';
+
 const REQUIRED_FIELDS = [
-  { name: 'bqcode', canonical: 'bqCode', label: 'Mã khu bệnh' },
-  { name: 'bfcode', canonical: 'bfCode', label: 'Phòng bệnh' },
-  { name: 'cwcode', canonical: 'cwCode', label: 'Mã' },
-  { name: 'cwmc', canonical: 'cwmc', label: 'Tên' },
-  { name: 'cwdj', canonical: 'cwdj', label: 'Cấp giường bệnh' },
+  { name: 'bqcode', canonical: 'bqCode', label: 'Mã khu bệnh', key: false },
+  { name: 'bfcode', canonical: 'bfCode', label: 'Phòng bệnh', key: false },
+  { name: 'cwcode', canonical: 'cwCode', label: 'Mã', key: false },
+  { name: 'cwmc', canonical: 'cwmc', label: 'Tên', key: false },
+  { name: 'cwdj', canonical: 'cwdj', label: 'Cấp giường bệnh', key: true }, // dot-2824 dict BedGrade
 ] as const;
 
 const FEE_FIELDS = [
@@ -265,7 +267,9 @@ export function validateSysWardBedSubmit(
     }
     if (
       !mergeAliases(entity, field.name, field.canonical, (value) =>
-        typeof value === 'string' && value.trim() !== ''
+        typeof value === 'string' &&
+          value.trim() !== '' &&
+          !(field.key && isBadKeyText(value.trim()))
           ? { comparable: value.trim(), output: value.trim() }
           : null,
       )

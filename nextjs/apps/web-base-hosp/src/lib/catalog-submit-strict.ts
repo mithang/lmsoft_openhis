@@ -243,7 +243,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['cwCode', 'fk', 'Mã'],
       ['cwmc', 'text', 'Tên'],
       ['cwlx', 'text', 'Loại giường bệnh'],
-      ['cwdj', 'text', 'Cấp giường bệnh'],
+      ['cwdj', 'fk', 'Cấp giường bệnh'], // dot-2824 dict BedGrade
       ['jcbz', 'flag', 'Cờ thêm giường'],
       ['cwf', 'decimal', 'Phí giường bệnh'],
       ['djyyjsf', 'decimal', 'Phụ thu bệnh viện theo hạng'],
@@ -317,7 +317,7 @@ const SPECS: Record<string, ActionSpec> = {
     intKey: false,
     idField: 'Id',
     fields: [
-      ['Type', 'text', 'Loại'],
+      ['Type', 'fk', 'Loại'], // dot-2824 dict ChargeCateType
       ['dlCode', 'fk', 'Phân loại phí'],
       px,
       zt,

@@ -165,8 +165,8 @@ const SPECS: Record<string, ActionSpec> = {
       ['gh', 'fk', 'Mã nhân viên'],
       ['py', 'fk', 'Mã đầu chữ'],
       ['DepartmentCode', 'fk', 'Khoa'],
-      ['zc', 'text', 'Chức danh'],
-      ['kflb', 'text', 'Loại phục hồi chức năng'],
+      ['zc', 'fk', 'Chức danh'], // dot-2824 dict DoctorTitle
+      ['kflb', 'fk', 'Loại phục hồi chức năng'], // dot-2824 dict RehabTreatmentMethod
       ['zjlx', 'code', 'Loại giấy tờ'],
       ['zjh', 'fk', 'Số giấy tờ'],
       ['HeadIcon', 'text', 'Ảnh đại diện'],
