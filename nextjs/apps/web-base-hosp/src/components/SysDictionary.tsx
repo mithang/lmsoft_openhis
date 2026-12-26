@@ -37,9 +37,19 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
   // focus khi nút đang focus unmount lúc tải làm focus rơi BODY.
   const resultsRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
+  // dot-2734 (review134 X-21): sửa focus phân trang rơi BODY
+  // (FAIL thật vòng 133). focusTargetRef = nút phân trang gốc +
+  // nút kề (mẫu Catalog dot-2712), null = trả về board;
+  // focusArmedRef = đã qua chu kỳ loading thật của pending này;
+  // loadingRef đồng bộ trong load() để phát hiện chu kỳ tải
+  // mới (kẹp trang) trước khi tiêu pending.
+  const focusTargetRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const focusArmedRef = useRef(false);
+  const loadingRef = useRef(false);
 
   const load = useCallback(async (kw: string, type: string | null, p: number) => {
     const seq = ++seqRef.current;
+    loadingRef.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -84,7 +94,10 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
       setError('Không kết nối được máy chủ, vui lòng thử lại');
       setRes(null);
     } finally {
-      if (seq === seqRef.current) setLoading(false);
+      if (seq === seqRef.current) {
+        loadingRef.current = false;
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -92,16 +105,43 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
     void load(applied, selectedType, page);
   }, [applied, selectedType, page, load]);
 
-  // dot-2724 (review132 X-21): chỉ trả focus về board khi đã
-  // rơi về BODY sau tìm/mở loại/quay lại/đổi trang — không cướp
-  // focus nếu người dùng đã tab đi nơi khác (submit còn mounted
-  // giữ focus), không chạy ở tải đầu.
+  // dot-2734 (review134 X-21): chỉ trả focus khi đã rơi về
+  // BODY sau tìm/mở loại/quay lại/đổi trang — không cướp focus
+  // nếu người dùng đã tab đi nơi khác (submit còn mounted giữ
+  // focus), không chạy ở tải đầu. dot-2724 tiêu pending ngay ở
+  // commit đổi page (loading còn false, nút còn focus) nên khi
+  // bảng+nav unmount lúc tải, focus rơi BODY không ai trả
+  // (FAIL vòng 133): nay pending chỉ tiêu sau khi effect đã
+  // thấy loading=true (armed), và hoãn qua microtask kiểm tra
+  // lại loadingRef để chu kỳ tải mới (kẹp trang cuối) giữ
+  // pending chờ thay vì trả focus sớm. Đích phân trang: nút
+  // gốc enabled → nút kề enabled → board (mẫu Catalog
+  // dot-2712); tìm/mở loại/quay lại trả về board.
   useEffect(() => {
-    if (loading || !pendingFocusRef.current) return;
-    pendingFocusRef.current = false;
-    if (document.activeElement === document.body) {
-      resultsRef.current?.focus();
+    if (!pendingFocusRef.current) return;
+    if (loading) {
+      focusArmedRef.current = true;
+      return;
     }
+    if (!focusArmedRef.current) return;
+    queueMicrotask(() => {
+      if (!pendingFocusRef.current || loadingRef.current) return;
+      pendingFocusRef.current = false;
+      focusArmedRef.current = false;
+      if (document.activeElement === document.body) {
+        const target = focusTargetRef.current;
+        const origin = target
+          ? (document.getElementById(target.id) as HTMLButtonElement | null)
+          : null;
+        const sibling = target
+          ? (document.getElementById(target.fallbackId) as HTMLButtonElement | null)
+          : null;
+        const dest =
+          origin && !origin.disabled ? origin : sibling && !sibling.disabled ? sibling : null;
+        if (dest) dest.focus();
+        else resultsRef.current?.focus();
+      }
+    });
   }, [loading, page, res, selectedType]);
 
   const totalPages = res?.totalPages ?? 1;
@@ -115,9 +155,16 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
           className="flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            pendingFocusRef.current = true;
+            const q = keyword.trim();
+            // dot-2734: tìm lại đúng từ khóa ở trang 1 không
+            // kích hoạt tải — không đặt pending treo.
+            if (q !== applied || page !== 1) {
+              pendingFocusRef.current = true;
+              focusTargetRef.current = null;
+              focusArmedRef.current = false;
+            }
             setPage(1);
-            setApplied(keyword.trim());
+            setApplied(q);
           }}
         >
           <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-sm text-slate-700">
@@ -147,6 +194,8 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
             aria-controls="tu-dien-results"
             onClick={() => {
               pendingFocusRef.current = true;
+              focusTargetRef.current = null;
+              focusArmedRef.current = false;
               setSelectedType(null);
               setPage(1);
             }}
@@ -249,6 +298,8 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
                             aria-controls="tu-dien-results"
                             onClick={() => {
                               pendingFocusRef.current = true;
+                              focusTargetRef.current = null;
+                              focusArmedRef.current = false;
                               setSelectedType(row.type);
                               setPage(1);
                             }}
@@ -281,11 +332,14 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
           <nav aria-label="Phân trang từ điển" className="mt-3 flex items-center gap-2">
             <button
               type="button"
+              id="tu-dien-prev"
               data-testid="tu-dien-prev"
               disabled={page <= 1}
               aria-controls="tu-dien-results"
               onClick={() => {
                 pendingFocusRef.current = true;
+                focusTargetRef.current = { id: 'tu-dien-prev', fallbackId: 'tu-dien-next' };
+                focusArmedRef.current = false;
                 setPage((p) => Math.max(1, p - 1));
               }}
               className="min-h-[44px] rounded-md bg-white px-3 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100 disabled:opacity-50"
@@ -294,11 +348,14 @@ export function SysDictionary({ initialType = null }: { initialType?: string | n
             </button>
             <button
               type="button"
+              id="tu-dien-next"
               data-testid="tu-dien-next"
               disabled={page >= totalPages}
               aria-controls="tu-dien-results"
               onClick={() => {
                 pendingFocusRef.current = true;
+                focusTargetRef.current = { id: 'tu-dien-next', fallbackId: 'tu-dien-prev' };
+                focusArmedRef.current = false;
                 setPage((p) => Math.min(totalPages, p + 1));
               }}
               className="min-h-[44px] rounded-md bg-white px-3 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100 disabled:opacity-50"

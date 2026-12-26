@@ -34,11 +34,21 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
   // nút phân trang đang focus unmount lúc tải làm focus rơi BODY.
   const resultsRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
+  // dot-2734 (review134 X-21): sửa focus phân trang rơi BODY
+  // (FAIL thật vòng 133). focusTargetRef = nút phân trang gốc +
+  // nút kề (mẫu Catalog dot-2712), null = trả về board;
+  // focusArmedRef = đã qua chu kỳ loading thật của pending này;
+  // loadingRef đồng bộ trong load() để phát hiện chu kỳ tải
+  // mới (kẹp trang) trước khi tiêu pending.
+  const focusTargetRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const focusArmedRef = useRef(false);
+  const loadingRef = useRef(false);
 
   const load = useCallback(
     async (q: string, p: number) => {
       const seq = ++seqRef.current;
       const isLatest = () => seq === seqRef.current;
+      loadingRef.current = true;
       setLoading(true);
       setError(null);
       try {
@@ -85,7 +95,10 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
         setError('Không kết nối được máy chủ, vui lòng thử lại');
         setResult(null);
       } finally {
-        if (isLatest()) setLoading(false);
+        if (isLatest()) {
+          loadingRef.current = false;
+          setLoading(false);
+        }
       }
     },
     [pageSize],
@@ -95,22 +108,55 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
     void load(appliedQ, page);
   }, [appliedQ, page, load]);
 
-  // dot-2724 (review132 X-21): chỉ trả focus về board khi đã
-  // rơi về BODY sau tìm/đổi trang — không cướp focus nếu người
-  // dùng đã tab đi nơi khác (submit còn mounted giữ focus),
-  // không chạy ở tải đầu.
+  // dot-2734 (review134 X-21): chỉ trả focus khi đã rơi về
+  // BODY sau tìm/đổi trang — không cướp focus nếu người dùng
+  // đã tab đi nơi khác (submit còn mounted giữ focus), không
+  // chạy ở tải đầu. dot-2724 tiêu pending ngay ở commit đổi
+  // page (loading còn false, nút còn focus) nên khi nav
+  // unmount lúc tải, focus rơi BODY không ai trả (FAIL vòng
+  // 133): nay pending chỉ tiêu sau khi effect đã thấy
+  // loading=true (armed), và hoãn qua microtask kiểm tra lại
+  // loadingRef để chu kỳ tải mới (kẹp trang cuối) giữ pending
+  // chờ thay vì trả focus sớm. Đích phân trang: nút gốc
+  // enabled → nút kề enabled → board (mẫu Catalog dot-2712).
   useEffect(() => {
-    if (loading || !pendingFocusRef.current) return;
-    pendingFocusRef.current = false;
-    if (document.activeElement === document.body) {
-      resultsRef.current?.focus();
+    if (!pendingFocusRef.current) return;
+    if (loading) {
+      focusArmedRef.current = true;
+      return;
     }
+    if (!focusArmedRef.current) return;
+    queueMicrotask(() => {
+      if (!pendingFocusRef.current || loadingRef.current) return;
+      pendingFocusRef.current = false;
+      focusArmedRef.current = false;
+      if (document.activeElement === document.body) {
+        const target = focusTargetRef.current;
+        const origin = target
+          ? (document.getElementById(target.id) as HTMLButtonElement | null)
+          : null;
+        const sibling = target
+          ? (document.getElementById(target.fallbackId) as HTMLButtonElement | null)
+          : null;
+        const dest =
+          origin && !origin.disabled ? origin : sibling && !sibling.disabled ? sibling : null;
+        if (dest) dest.focus();
+        else resultsRef.current?.focus();
+      }
+    });
   }, [loading, page, result]);
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
-    pendingFocusRef.current = true;
-    setAppliedQ(keyword.trim());
+    const q = keyword.trim();
+    // dot-2734: tìm lại đúng từ khóa ở trang 1 không kích
+    // hoạt tải — không đặt pending treo.
+    if (q !== appliedQ || page !== 1) {
+      pendingFocusRef.current = true;
+      focusTargetRef.current = null;
+      focusArmedRef.current = false;
+    }
+    setAppliedQ(q);
     setPage(1);
   }
 
@@ -119,6 +165,11 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
   function gotoPage(p: number) {
     if (p < 1 || p > totalPages || p === page) return;
     pendingFocusRef.current = true;
+    focusTargetRef.current =
+      p > page
+        ? { id: 'chan-doan-next', fallbackId: 'chan-doan-prev' }
+        : { id: 'chan-doan-prev', fallbackId: 'chan-doan-next' };
+    focusArmedRef.current = false;
     setPage(p);
   }
 
@@ -212,6 +263,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
               <nav aria-label="Phân trang kết quả tra cứu chẩn đoán" className="mt-3 flex flex-wrap items-center gap-3">
                 <AppButton
                   type="button"
+                  id="chan-doan-prev"
                   variant="secondary"
                   disabled={loading || page <= 1}
                   aria-controls="chan-doan-results"
@@ -225,6 +277,7 @@ export function DiagnoseLookup({ pageSize = 15 }: { pageSize?: number }) {
                 </span>
                 <AppButton
                   type="button"
+                  id="chan-doan-next"
                   variant="secondary"
                   disabled={loading || page >= totalPages}
                   aria-controls="chan-doan-results"
