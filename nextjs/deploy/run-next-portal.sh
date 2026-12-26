@@ -39,6 +39,39 @@ app_dir="$next_root/apps/$app"
 [ -d "$app_dir" ] || { echo "không thấy thư mục app: $app_dir" >&2; exit 1; }
 [ -f "$app_dir/.next/BUILD_ID" ] || { echo "$app chưa build (.next/BUILD_ID thiếu) — build trước, từng app một" >&2; exit 1; }
 [ -f "$app_dir/.env.local" ] || { echo "$app thiếu .env.local (xem .env.local.example, không commit file này)" >&2; exit 1; }
+
+# dot-2807 (review145 X-04/X-09): web-base-hosp production fail-closed
+# BFF_SESSION_SECRET — thiếu/mặc định dev/<32 ký tự sau trim/placeholder
+# thì từ chối khởi động thay vì chạy envelope identity không ký lặng lẽ
+# (dispatch /api/base chặn thêm 502 IDENTITY_CONFIG). Secret hiệu lực:
+# env tiến trình nếu đã đặt, không thì dòng BFF_SESSION_SECRET cuối
+# trong .env.local (parse tay, KHÔNG source file, KHÔNG in giá trị).
+# Portal khác chưa áp (chưa có identity signing tương ứng).
+if [ "$app" = "web-base-hosp" ]; then
+  bff_secret="${BFF_SESSION_SECRET:-}"
+  if [ -z "$bff_secret" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      case "$line" in
+        BFF_SESSION_SECRET=*|export\ BFF_SESSION_SECRET=*)
+          bff_secret="${line#*BFF_SESSION_SECRET=}"
+          ;;
+      esac
+    done < "$app_dir/.env.local"
+  fi
+  # Bỏ quote bao quanh (dotenv) rồi trim trắng hai đầu như env.ts.
+  case "$bff_secret" in
+    \"*\") bff_secret="${bff_secret#\"}"; bff_secret="${bff_secret%\"}" ;;
+    \'*\') bff_secret="${bff_secret#\'}"; bff_secret="${bff_secret%\'}" ;;
+  esac
+  bff_secret="$(printf '%s' "$bff_secret" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+  if [ -z "$bff_secret" ] || [ "$bff_secret" = "dev-only-change-me" ] \
+    || [ "${#bff_secret}" -lt 32 ] \
+    || case "$bff_secret" in *'<'*|*'>'*|*__set*) true ;; *) false ;; esac; then
+    echo "$app thiếu BFF_SESSION_SECRET production hợp lệ (đặt secret riêng >=32 ký tự qua env/secret store, không dùng mặc định dev/placeholder) — không khởi động" >&2
+    exit 1
+  fi
+  unset bff_secret line
+fi
 standalone_dir="$app_dir/.next/standalone/apps/$app"
 if [ ! -f "$standalone_dir/server.js" ] && [ ! -x "$app_dir/node_modules/.bin/next" ]; then
   echo "$app thiếu standalone server.js và node_modules/.bin/next — build/pnpm install trước" >&2
