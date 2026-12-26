@@ -5,10 +5,11 @@ import { describe, expect, it } from 'vitest';
 /**
  * dot-2551 review84 slice3 (X-03 menu động theo vai trò + A020
  * ClientsData/GetClientsDataJson): khóa inventory menu gốc .NET vs
- * Next (/api/menu + lib/clients-data + Shell NAV tĩnh) khớp code thật.
- * docs/menu-matrix.md là nguồn số máy-đọc; đổi NAV/route/lib/gốc mà
- * không cập nhật ma trận thì FAIL có chủ đích. Chỉ đọc file tĩnh —
- * không login/DB/ghi; Shell.tsx chỉ đọc, không sửa (parent-only).
+ * Next (/api/menu + lib/clients-data + Shell/DynamicMenuNav) khớp
+ * code thật. docs/menu-matrix.md là nguồn số máy-đọc; đổi nav/route/
+ * lib/gốc mà không cập nhật ma trận thì FAIL có chủ đích. Chỉ đọc
+ * file tĩnh — không login/DB/ghi. dot-2770: Shell đã nối menu động,
+ * NAV tĩnh = 0, shell-menu-consumers = 1.
  */
 
 const appRoot = join(__dirname, '..', '..');
@@ -52,7 +53,7 @@ function docCount(key: string): number {
 }
 
 describe('dot-2551 X-03/A020 menu inventory lock', () => {
-  it('ma trận tồn tại, README link, số NAV tĩnh khớp Shell thật', () => {
+  it('ma trận tồn tại, README link, NAV tĩnh Shell = 0 sau dot-2770', () => {
     expect(doc.length).toBeGreaterThan(0);
     expect(readme).toContain('docs/menu-matrix.md');
     const groups = shell.match(/group: '[^']+'/g) ?? [];
@@ -64,17 +65,17 @@ describe('dot-2551 X-03/A020 menu inventory lock', () => {
       existsSync(join(appRoot, 'src', 'app', href === '/' ? '' : href, 'page.tsx')),
     );
     expect(docCount('shell-nav-hrefs-with-page')).toBe(withPage.length);
+    expect(groups.length).toBe(0);
+    expect(hrefs.length).toBe(0);
   });
 
-  it('Shell chưa tiêu thụ menu động: không fetch /api/menu, comment BLOCKED-JWT đã stale', () => {
-    expect(shell).not.toMatch(/fetch\([^)]*api\/menu/);
-    expect(shell).not.toContain('authorizeMenu');
-    // Comment gốc trong Shell vẫn nói BLOCKED-JWT dù JWT mở từ dot-160;
-    // khóa residual này để parent sửa Shell.tsx có chủ đích, không lặng.
-    expect(shell).toContain('BLOCKED-JWT');
-    expect(docCount('shell-menu-consumers')).toBe(0);
-    expect(doc).toContain('Shell');
-    expect(doc).toContain('chưa tiêu thụ');
+  it('Shell đã tiêu thụ menu động qua DynamicMenuNav (dot-2770), hết BLOCKED-JWT stale', () => {
+    expect(shell).toContain("import { DynamicMenuNav } from './DynamicMenuNav';");
+    expect(shell).toContain('<DynamicMenuNav userCode={userCode} />');
+    expect(shell).not.toContain('BLOCKED-JWT');
+    expect(shell).not.toContain('const NAV');
+    expect(docCount('shell-menu-consumers')).toBe(1);
+    expect(doc).toContain('dot-2770');
   });
 
   it('gốc ClientsData: payload {dataItems, authorizeMenu}, root null, fallback BHOSP-001', () => {
@@ -95,7 +96,7 @@ describe('dot-2551 X-03/A020 menu inventory lock', () => {
     expect(menuRoute).toContain('status: 401');
     expect(menuRoute).toContain('organizeIdMissingResponse');
     expect(menuRoute).toContain('status: 502');
-    expect(menuRoute).toContain("searchParams.get('preload') === '1'");
+    expect(menuRoute).toContain('parseMenuPreloadParam(req.nextUrl.searchParams)');
     expect(menuRoute).toContain('authorizeMenu: operator.isRoot ? null : tree');
     expect(menuRoute).toContain('orphanCount');
     expect(menuRoute).toContain('buildDataItems');

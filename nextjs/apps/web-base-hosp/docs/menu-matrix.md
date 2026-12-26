@@ -12,16 +12,17 @@
 
 | Key | Số | Nguồn đếm |
 | --- | ---: | --- |
-| `shell-nav-groups` | 8 | `group:` trong `src/components/Shell.tsx` (NAV tĩnh) |
-| `shell-nav-items` | 61 | `href:` trong NAV tĩnh của Shell |
-| `shell-nav-unique-hrefs` | 61 | href duy nhất (không trùng) |
-| `shell-nav-hrefs-with-page` | 61 | href có `src/app/**/page.tsx` tương ứng |
-| `shell-menu-consumers` | 0 | chỗ Shell fetch/tiêu thụ `/api/menu`/`authorizeMenu` |
+| `shell-nav-groups` | 0 | `group:` trong `src/components/Shell.tsx` (NAV tĩnh đã bỏ dot-2770) |
+| `shell-nav-items` | 0 | `href:` tĩnh trong Shell (đã bỏ dot-2770) |
+| `shell-nav-unique-hrefs` | 0 | href tĩnh duy nhất trong Shell |
+| `shell-nav-hrefs-with-page` | 0 | href tĩnh Shell có page tương ứng |
+| `shell-menu-consumers` | 1 | Shell render `DynamicMenuNav` tiêu thụ `/api/menu` (dot-2770) |
+| `known-next-hrefs` | 61 | `KNOWN_NEXT_HREFS` trong `src/lib/dynamic-menu.ts`, mỗi href có page thật |
+| `fallback-menu-items` | 2 | `FALLBACK_MENU_ITEMS` tĩnh tối thiểu (trang chủ + thông báo) |
 
-8 nhóm NAV tĩnh: Trang chủ, Tổ chức, Từ điển, Dữ liệu cơ bản, Thanh
-toán, Phục hồi chức năng, Sản phẩm, Hệ thống. Mọi href tĩnh đều trỏ tới
-page thật (61/61) — không link chết trong sidebar, nhưng đây là menu
-tĩnh biên dịch sẵn, không phải menu theo vai trò.
+Trước dot-2770 sidebar là NAV tĩnh 8 nhóm/61 mục cho mọi vai trò; từ
+dot-2770 sidebar là menu động theo quyền (§6), 61 href đã biết chỉ còn
+là bảng nhận diện đích Next trong lib, không phải menu hiển thị.
 
 ## 2. Gốc .NET (HOSP.Web)
 
@@ -76,15 +77,12 @@ guard `OperatorProvider.GetCurrent() == null` là defense-in-depth trả
 
 ## 4. Residual giữ PARTIAL (không tự đóng)
 
-1. **Shell chưa tiêu thụ menu động**: sidebar là NAV tĩnh 61 mục cho
-   mọi vai trò; Shell không fetch `/api/menu`, không đọc
-   `authorizeMenu` (`shell-menu-consumers` = 0). Comment trong Shell
-   vẫn ghi "BLOCKED-JWT" dù JWT mở từ dot-160 — stale, nhưng sửa
-   Shell.tsx là việc parent (coordinators/workers không chạm), cần
-   quyết định thiết kế: thay NAV tĩnh bằng cây `authorizeMenu` thật
-   (map `urlAddress` gốc → route Next, root `null` → hiện toàn bộ?)
-   kèm screenshot desktop/mobile sau login. Đây là residual chính
-   của X-03.
+1. ~~**Shell chưa tiêu thụ menu động**~~ — đã nối dot-2770 (§6):
+   `shell-menu-consumers` = 1, NAV tĩnh đã bỏ, comment BLOCKED-JWT
+   stale đã xóa. Residual còn lại của mục này: chưa live-check
+   desktop/mobile 2 tài khoản fake khác quyền + fallback khi chặn
+   `/api/menu` sau rebuild (parent/web-checker), nên X-03/A020 vẫn
+   PARTIAL, không tự promote.
 2. **quyền menu ≠ quyền action**: menu theo vai trò chỉ ẩn/hiện mục;
    phân quyền từng action ở BFF là X-07 (PARTIAL riêng) — đóng X-03
    không đóng X-07 và ngược lại.
@@ -93,16 +91,16 @@ guard `OperatorProvider.GetCurrent() == null` là defense-in-depth trả
    nhưng dữ liệu demo không chứng minh thứ tự thật.
 4. Bằng chứng live hiện có (r74): menu 44 node / cây 6 root / orphan
    0 + preload `dataItems` 72 loại PASS qua API; chưa có live proof
-   sidebar hiển thị theo vai trò (vì residual 1) — web-check sau khi
-   parent nối Shell mới promote được X-03/A020.
+   sidebar hiển thị theo vai trò — web-check sau rebuild bản đã nối
+   Shell (dot-2770) mới promote được X-03/A020.
 
 ## 5. dot-2768 review139 slice5 — lib/component menu động sẵn sàng nối
 
 Theo quyết định VN nhóm 3/4 mục 5 (`decisions-vn-group34.md`):
 `src/lib/dynamic-menu.ts` (thuần, client-safe) + `src/components/DynamicMenuNav.tsx`
-giao sẵn sàng nối, **chưa nối Shell** (`shell-menu-consumers` vẫn 0,
-Shell.tsx parent-only, X-03/A020 vẫn PARTIAL tới live-check 2 tài
-khoản fake khác quyền sau khi parent nối):
+giao sẵn sàng nối, **chưa nối Shell tại dot-2768** (nối ở dot-2770
+§6; X-03/A020 vẫn PARTIAL tới live-check 2 tài khoản fake khác
+quyền sau rebuild):
 
 - `fetchDynamicMenu`/`parseMenuResponse`/`buildDynamicMenu`: cây
   `authorizeMenu` từ `GET /api/menu` -> mục hiển thị theo đúng
@@ -117,3 +115,29 @@ khoản fake khác quyền sau khi parent nối):
   cấp theo IsRoot.
 - Khóa bằng `tests/unit/dot2768-basehosp-review139-menu-dynamic.test.ts`:
   2 tập quyền khác nhau ra menu khác nhau, fallback không full menu.
+
+## 6. dot-2770 review140 slice1 — đã nối Shell DynamicMenuNav
+
+Senior tự approve (quy trình 6 bước; quyết định VN nhóm 3/4 mục 5):
+Shell không có slot nav và mọi page import Shell trực tiếp, nên sửa
+Shell tối thiểu phần nav là bắt buộc — chỉ thay khối `<nav>` NAV tĩnh
+61 mục bằng `<DynamicMenuNav userCode={userCode} />`, bỏ NAV +
+comment BLOCKED-JWT stale; khung skip-link/aside/main/LogoutButton
+giữ nguyên. Component riêng giữ toàn bộ logic hiển thị:
+
+- Menu hiển thị đúng cây `authorizeMenu` được cấp qua `GET /api/menu`
+  (least-privilege hiển thị); root `null` dựng từ `data` đã cấp.
+- **Fallback tĩnh tối thiểu khi lỗi/rỗng/đang tải lần đầu**: đúng
+  trang chủ `/` + thông báo `/thong-bao` + thông báo trạng thái
+  (role=alert; đang tải role=status + aria-busy) + đăng xuất Shell
+  giữ sẵn — tuyệt đối không fallback full menu 61 mục. Menu rỗng
+  (chưa cấp quyền) phân biệt lỗi API bằng thông báo riêng.
+- Cache SWR theo `userCode` trong component: chuyển trang không
+  nháy menu tối thiểu, đổi tài khoản cùng tab không lộ menu người
+  trước, vẫn fetch lại nền; fallback lỗi không cache.
+- Khóa bằng `tests/unit/dot2770-basehosp-review140-menu-shell.test.ts`
+  + cập nhật khóa dot2551/dot2768 (gồm sửa khóa preload stale
+  `parseMenuPreloadParam` từ dot-2595). X-03/A020 vẫn **PARTIAL**:
+  promote cần parent merge + rebuild RAM-gated + live-check
+  desktop/mobile 2 tài khoản fake khác quyền thấy menu khác nhau,
+  fallback khi chặn `/api/menu`, 0 POST ghi ngoài ý muốn.

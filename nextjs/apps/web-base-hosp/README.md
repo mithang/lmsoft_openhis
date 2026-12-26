@@ -52,8 +52,9 @@ có thể mất sau reboot → cài lại `pnpm@9.15.4`.
 
 Ma trận đối chiếu tên key `appsettings.json` của HOSP.Web với env Next
 (X-32, chỉ tên key, secret chỉ env): [`docs/config-matrix.md`](docs/config-matrix.md).
-Ma trận menu động theo vai trò ClientsData gốc vs `/api/menu` + NAV tĩnh
-Shell (X-03/A020, residual Shell chưa tiêu thụ `authorizeMenu`):
+Ma trận menu động theo vai trò ClientsData gốc vs `/api/menu` +
+DynamicMenuNav đã nối Shell dot-2770, fallback tĩnh tối thiểu
+(X-03/A020, chờ live-check 2 tài khoản khác quyền):
 [`docs/menu-matrix.md`](docs/menu-matrix.md).
 
 ## Test
