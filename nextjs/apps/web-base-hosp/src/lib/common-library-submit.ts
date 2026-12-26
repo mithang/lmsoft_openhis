@@ -97,7 +97,11 @@ interface FieldSpec {
    * dot-2818 review147: + dict-code sqlx/zbbz/yptssx/tsypbz
    * 4 spec (select ItemsData Code; fjCode enum đã phủ).
    * dot-2829 review149: + jx (optionsAction jxCode, họ
-   * optionsAction 21 field phân loại trọn). */
+   * optionsAction 21 field phân loại trọn).
+   * dot-2841 review151: + mã chính/FK thư viện chung 15 spec
+   * (sfxmCode/sfdlCode/badlCode/zxks/nbdlCode, dlCode x2 +
+   * print-code x3, yzpcCode, ypCode/ypflCode/mrpc/mryf;
+   * strict đã 'fk' 15/15, tier1 trước 0/15). */
   key?: boolean;
 }
 
@@ -666,7 +670,7 @@ export function validateSysChargeItemSubmit(
 ): string | null {
   const fields: readonly FieldSpec[] = [
     { name: 'sfxmmc', label: 'Tên', kind: 'text', required: true },
-    { name: 'sfxmCode', label: 'Mã', kind: 'text', required: true },
+    { name: 'sfxmCode', label: 'Mã', kind: 'text', required: true, key: true },
     { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true, key: true },
     {
       name: 'zfxz',
@@ -682,12 +686,7 @@ export function validateSysChargeItemSubmit(
     },
     { name: 'dj', label: 'Đơn giá', kind: 'decimal', required: true },
     { name: 'dw', label: 'Đơn vị', kind: 'text', required: true },
-    {
-      name: 'sfdlCode',
-      label: 'Nhóm thu phí lớn',
-      kind: 'text',
-      required: true,
-    },
+    { name: 'sfdlCode', label: 'Nhóm thu phí lớn', kind: 'text', required: true, key: true },
     {
       name: 'ybbz',
       label: 'Cờ BHYT',
@@ -718,10 +717,10 @@ export function validateSysChargeItemSubmit(
     { name: 'gjybmc', label: 'Tên BHYT quốc gia', kind: 'clearableText' },
     { name: 'wjdm', label: 'Mã giá', kind: 'clearableText', key: true },
     { name: 'bz', label: 'Ghi chú', kind: 'clearableText' },
-    { name: 'badlCode', label: 'Nhóm thu phí lớn của bệnh án', kind: 'clearableText' },
-    { name: 'zxks', label: 'Khoa thực hiện mặc định', kind: 'clearableText' },
+    { name: 'badlCode', label: 'Nhóm thu phí lớn của bệnh án', kind: 'clearableText', key: true },
+    { name: 'zxks', label: 'Khoa thực hiện mặc định', kind: 'clearableText', key: true },
     { name: 'sqlx', label: 'Loại đăng ký', kind: 'clearableText', key: true },
-    { name: 'nbdlCode', label: 'Nhóm thu phí lớn bảo hiểm nông nghiệp', kind: 'clearableText' },
+    { name: 'nbdlCode', label: 'Nhóm thu phí lớn bảo hiểm nông nghiệp', kind: 'clearableText', key: true },
     { name: 'xnhybdm', label: 'Mã BHYT nông thôn mới', kind: 'clearableText', key: true },
     ...ZT_PX,
   ];
@@ -753,7 +752,7 @@ export function validateChargeCategorySubmit(
 ): string | null {
   const fields: readonly FieldSpec[] = [
     { name: 'dlmc', label: 'Tên', kind: 'text', required: true },
-    { name: 'dlCode', label: 'Mã', kind: 'text', required: true },
+    { name: 'dlCode', label: 'Mã', kind: 'text', required: true, key: true },
     { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true, key: true },
     {
       name: 'dllb',
@@ -777,9 +776,9 @@ export function validateChargeCategorySubmit(
     // dot-2476: 3 select báo cáo/quyết toán form gốc.
     // dot-2504: fjmc là computed API suy từ fjCode — guard cắt
     // khỏi entity, không còn clearableText client khai.
-    { name: 'mzprintreportcode', label: 'Nhóm lớn báo cáo ngoại trú', kind: 'clearableText' },
-    { name: 'mzprintbillcode', label: 'Nhóm lớn quyết toán ngoại trú', kind: 'clearableText' },
-    { name: 'reportdlcode', label: 'Nhóm lớn báo cáo chung', kind: 'clearableText' },
+    { name: 'mzprintreportcode', label: 'Nhóm lớn báo cáo ngoại trú', kind: 'clearableText', key: true },
+    { name: 'mzprintbillcode', label: 'Nhóm lớn quyết toán ngoại trú', kind: 'clearableText', key: true },
+    { name: 'reportdlcode', label: 'Nhóm lớn báo cáo chung', kind: 'clearableText', key: true },
     ...ZT_PX,
   ];
   const guard = guardFormSubmit(payload, 'dlId', 'nhóm thu phí lớn', fields, [
@@ -965,7 +964,7 @@ export function validateSysMedicalOrderFrequencySubmit(
   const fields: readonly FieldSpec[] = [
       { name: 'yzpcmc', label: 'Tên tần suất', kind: 'text', required: true },
       { name: 'yzpcmcsm', label: 'Mô tả tên', kind: 'text', required: true },
-      { name: 'yzpcCode', label: 'Mã', kind: 'text', required: true },
+      { name: 'yzpcCode', label: 'Mã', kind: 'text', required: true, key: true },
       { name: 'zxcs', label: 'Số lần thực hiện', kind: 'nonNegInt', required: true },
       { name: 'zxzq', label: 'Chu kỳ thực hiện', kind: 'nonNegInt', required: true },
       {
@@ -1032,8 +1031,8 @@ export function validateSysMedicineSubmit(
   const fields: readonly FieldSpec[] = [
     { name: 'ypmc', label: 'Tên thuốc', kind: 'text', required: true },
     { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true, key: true },
-    { name: 'dlCode', label: 'Nhóm lớn', kind: 'text', required: true },
-    { name: 'ypCode', label: 'Mã thuốc', kind: 'text', required: true },
+    { name: 'dlCode', label: 'Nhóm lớn', kind: 'text', required: true, key: true },
+    { name: 'ypCode', label: 'Mã thuốc', kind: 'text', required: true, key: true },
     { name: 'ypgg', label: 'Quy cách', kind: 'text', required: true },
     { name: 'jldw', label: 'Đơn vị liều', kind: 'text', required: true },
     { name: 'jl', label: 'Hệ số chuyển đổi liều', kind: 'decimal', required: true },
@@ -1088,9 +1087,9 @@ export function validateSysMedicineSubmit(
     { name: 'ybgg', label: 'Quy cách BHYT', kind: 'clearableText' },
     { name: 'bz', label: 'Ghi chú', kind: 'clearableText' },
     { name: 'zxdw', label: 'Đơn vị nhỏ nhất', kind: 'clearableText' },
-    { name: 'ypflCode', label: 'Phân loại thuốc', kind: 'clearableText' },
-    { name: 'mrpc', label: 'Tần suất mặc định', kind: 'clearableText' },
-    { name: 'mryf', label: 'Cách dùng mặc định', kind: 'clearableText' },
+    { name: 'ypflCode', label: 'Phân loại thuốc', kind: 'clearableText', key: true },
+    { name: 'mrpc', label: 'Tần suất mặc định', kind: 'clearableText', key: true },
+    { name: 'mryf', label: 'Cách dùng mặc định', kind: 'clearableText', key: true },
     { name: 'zbbz', label: 'Hình thức đấu thầu', kind: 'clearableText', key: true },
     { name: 'yptssx', label: 'Thuộc tính thuốc', kind: 'clearableText', key: true },
     { name: 'tsypbz', label: 'Cờ thuốc đặc biệt', kind: 'clearableText', key: true },
