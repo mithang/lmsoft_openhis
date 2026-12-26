@@ -31,28 +31,68 @@ import { productionIdentitySecretError } from './env';
 
 export { productionIdentitySecretError, stripClientIdentitySignature };
 
+const ENVELOPE_CANONICAL_KEYS = [
+  'Token',
+  'TokenType',
+  'Timestamp',
+  'OrganizeId',
+  'userCode',
+  'userName',
+  'identitySig',
+  'identityNonce',
+] as const;
+
+/**
+ * dot-2827: identity/org sạch như identityFromOperator (dot-2801
+ * gỡ C0/C1/bidi/zero-width/BOM, dot-2822 trim) — hợp đồng verify
+ * từ chối thay vì ký/gửi nguyên văn để audit backend không bị
+ * spoof dòng/đảo hiển thị và hai danh tính đệm trắng không cùng
+ * một identity backend Trim().
+ */
+function cleanIdentityField(value: string, maxCodePoints: number): boolean {
+  if (value !== value.trim() || [...value].length > maxCodePoints) return false;
+  for (const ch of value) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (
+      code <= 0x1f ||
+      (code >= 0x7f && code <= 0x9f) ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2066 && code <= 0x2069) ||
+      code === 0xfeff
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function verifyIdentityEnvelope(
   envelope: Record<string, unknown>,
   action = '',
 ): boolean {
-  const sigKeys = Object.keys(envelope).filter(
-    (k) => k.toLowerCase() === 'identitysig',
-  );
-  if (sigKeys.length !== 1 || sigKeys[0] !== 'identitySig') return false;
-  const nonceKeys = Object.keys(envelope).filter(
-    (k) => k.toLowerCase() === 'identitynonce',
-  );
-  if (nonceKeys.length !== 1 || nonceKeys[0] !== 'identityNonce') return false;
+  // dot-2827 (X-09): đúng 1 khóa cho MỌI trường envelope, đúng
+  // hoa-thường — trước đây chỉ sig/nonce, khóa identity trùng khác
+  // hoa-thường (UserCode/OrganizeID/Timestamp/TOKEN...) lọt trong
+  // khi backend .NET bind JSON không phân biệt hoa-thường nên
+  // danh tính/org/token backend đọc là mơ hồ so với bản đã ký.
+  const keys = Object.keys(envelope);
+  for (const canonical of ENVELOPE_CANONICAL_KEYS) {
+    const matches = keys.filter(
+      (k) => k.toLowerCase() === canonical.toLowerCase(),
+    );
+    if (matches.length !== 1 || matches[0] !== canonical) return false;
+  }
   const { userCode, userName, OrganizeId, Timestamp, TokenType, identitySig, identityNonce } =
     envelope;
   if (
     typeof userCode !== 'string' ||
     !userCode.trim() ||
-    userCode !== userCode.trim() ||
+    !cleanIdentityField(userCode, 128) ||
     typeof userName !== 'string' ||
-    userName !== userName.trim() ||
+    !cleanIdentityField(userName, 256) ||
     typeof OrganizeId !== 'string' ||
     !OrganizeId.trim() ||
+    !cleanIdentityField(OrganizeId, 128) ||
     typeof Timestamp !== 'string' ||
     TokenType !== BASE_TOKEN_TYPE ||
     typeof identitySig !== 'string' ||

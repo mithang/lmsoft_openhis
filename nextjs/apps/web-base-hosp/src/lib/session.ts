@@ -575,7 +575,8 @@ export async function persistSessionRecord(
   presentedId: string | undefined | null,
 ): Promise<boolean> {
   const id = resolvePresentedSessionId(presentedId);
-  if (!id || !store.get(id)) return false;
+  // dot-2827: không persist hồi sinh record đã tombstone.
+  if (!id || sessionTrustBlocked(id) || !store.get(id)) return false;
   if (sessionStoreMode() === 'unavailable') return false;
   try {
     await schedulePersistRecord(id);
@@ -724,6 +725,14 @@ export function createSession(
 ): { id: string; expiresAt: number } {
   const id = randomUUID();
   const now = Date.now();
+  // dot-2827 (X-04/X-09): fail-closed tại nguồn mint, không chỉ ở
+  // createSessionPersisted — production thiếu BFF_SESSION_SECRET
+  // hợp lệ hoặc thiếu REDIS_URL (store unavailable) thì không tạo
+  // record/cookie bare nào, expiresAt chạm ngay để caller sync
+  // tương lai cũng không cấp được phiên. Dev/test memory giữ nguyên.
+  if (productionIdentitySecretError() || sessionStoreMode() === 'unavailable') {
+    return { id, expiresAt: now };
+  }
   if (store.size >= SESSION_STORE_PRUNE_THRESHOLD) {
     for (const [key, rec] of store) {
       if (rec.expiresAt < now) removeRecord(key);
@@ -736,7 +745,12 @@ export function createSession(
   // predecessor đã chết (grace/idle) thì kế thừa từ lineage
   // registry, phiên mint thay không mất chuỗi tổ tiên cũ.
   // dot-2813: predecessorId là giá trị cookie trình kèm (signed) -> id trần.
-  const predecessorId = resolvePresentedSessionId(lineage?.predecessorId);
+  // dot-2827: bare-UUID predecessor (cookie trước migration ký) vẫn
+  // vào lineage qua resolveDestroyableSessionId — chỉ để logout/
+  // rotation trình id cũ hủy được hậu duệ, KHÔNG tin danh tính từ
+  // bare-id (danh tính phiên mới do SSO/login verify riêng; signed
+  // sai vẫn null như resolvePresentedSessionId).
+  const predecessorId = resolveDestroyableSessionId(lineage?.predecessorId);
   const ancestors =
     predecessorId && SESSION_ID_RE.test(predecessorId)
       ? [
@@ -890,6 +904,7 @@ export function sessionSsoRevalidationDue(
 ): boolean {
   const id = resolvePresentedSessionId(presentedId);
   if (!id) return false;
+  if (sessionTrustBlocked(id)) return false;
   const rec = store.get(id);
   if (!rec || rec.origin !== 'sso') return false;
   if (recordExpired(rec, Date.now())) { removeRecord(id); return false; }
@@ -907,6 +922,8 @@ export function sessionSsoGraceExpired(
 ): boolean {
   const id = resolvePresentedSessionId(presentedId);
   if (!id) return false;
+  // dot-2827: tombstone/unavailable coi như grace đã hết (fail-closed).
+  if (sessionTrustBlocked(id)) return true;
   const rec = store.get(id);
   if (!rec || rec.origin !== 'sso') return false;
   return Date.now() - rec.ssoLastOkAt > graceMs;
@@ -922,7 +939,7 @@ export function markSessionSsoChecked(
   presentedId: string | undefined | null,
 ): boolean {
   const id = resolvePresentedSessionId(presentedId);
-  if (!id) return false;
+  if (!id || sessionTrustBlocked(id)) return false;
   const rec = store.get(id);
   if (!rec) return false;
   if (recordExpired(rec, Date.now())) { removeRecord(id); return false; }
@@ -942,7 +959,7 @@ export function updateSessionOperator(
   operator: OperatorModel,
 ): boolean {
   const id = resolvePresentedSessionId(presentedId);
-  if (!id) return false;
+  if (!id || sessionTrustBlocked(id)) return false;
   const rec = store.get(id);
   if (!rec) return false;
   const now = Date.now();
@@ -971,6 +988,25 @@ function sessionStoreGraceExpired(now: number): boolean {
 }
 
 /**
+ * dot-2827 (X-04): cổng tin cache dùng chung đường sync — record
+ * đã tombstone (destroyFamily tombstone tổ tiên nhưng record tổ
+ * tiên còn sống local; hydrate trả false nhưng guard vẫn gọi
+ * getSession) hoặc production store unavailable (thiếu REDIS_URL,
+ * hydrate fail-closed nhưng cache in-memory trước đây vẫn được
+ * tin) đều không được tin/slide/refresh/update. Tombstone thì xóa
+ * record luôn; unavailable giữ record (cấu hình sửa + restart mới
+ * tin lại qua hydrate, không tự hồi sinh trong process này vì
+ * mọi đường tin đều qua cổng này).
+ */
+function sessionTrustBlocked(id: string): boolean {
+  if (sessionTombstoned(id)) {
+    removeRecord(id);
+    return true;
+  }
+  return sessionStoreMode() === 'unavailable';
+}
+
+/**
  * Lấy session + sliding expiry (kẹp absolute cap). Trả null nếu
  * không có/hết hạn/chạm cap. dot-2767: Redis store lỗi quá grace
  * SESSION_STORE_GRACE_MS thì fail-closed (không slide, không xóa
@@ -981,7 +1017,7 @@ export function getSession(
   presentedId: string | undefined | null,
 ): OperatorModel | null {
   const id = resolvePresentedSessionId(presentedId);
-  if (!id) return null;
+  if (!id || sessionTrustBlocked(id)) return null;
   const rec = store.get(id);
   if (!rec) return null;
   const now = Date.now();
@@ -1190,7 +1226,7 @@ export function destroySessionIfAlive(
   options?: { tombstone?: boolean },
 ): boolean {
   const id = resolvePresentedSessionId(presentedId);
-  if (!id) return false;
+  if (!id || sessionTrustBlocked(id)) return false;
   const rec = store.get(id);
   if (!rec) return false;
   const localDescendants =
@@ -1237,7 +1273,7 @@ export function sessionAlive(
   presentedId: string | undefined | null,
 ): boolean {
   const id = resolvePresentedSessionId(presentedId);
-  if (!id) return false;
+  if (!id || sessionTrustBlocked(id)) return false;
   const rec = store.get(id);
   if (!rec) return false;
   const now = Date.now();
@@ -1274,7 +1310,9 @@ export async function hydrateSession(
 ): Promise<boolean> {
   const id = resolvePresentedSessionId(presentedId);
   if (!id || !SESSION_ID_RE.test(id)) return false;
-  if (sessionTombstoned(id)) return false;
+  // dot-2827: tombstone local + record tổ tiên còn cache -> xóa
+  // record, guard gọi tiếp getSession cũng không tin được nữa.
+  if (sessionTombstoned(id)) { removeRecord(id); return false; }
   const mode = sessionStoreMode();
   // dot-2817: id ở đây đã normalize từ giá trị trình kèm (signed
   // hợp lệ -> trần); không gọi lại sessionAlive(id trần) vì
@@ -1590,7 +1628,7 @@ export function refreshSessionCookieHeader(
   presentedId: string | undefined | null,
 ): string | null {
   const id = resolvePresentedSessionId(presentedId);
-  if (!id) return null;
+  if (!id || sessionTrustBlocked(id)) return null;
   const rec = store.get(id);
   if (!rec) return null;
   const now = Date.now();
