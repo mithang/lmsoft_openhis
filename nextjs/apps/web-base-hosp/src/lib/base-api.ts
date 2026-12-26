@@ -2,7 +2,12 @@ import { friendlyErrorMessage } from '@his-next/i18n';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
-import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import {
+  hospApiUrl,
+  identitySigningSecret,
+  svcNextjsAccount,
+  svcNextjsPassword,
+} from './env';
 import { isConsistentPagedCounts } from './pagination';
 
 /**
@@ -43,18 +48,33 @@ export function identityFromOperator(operator: OperatorModel): BaseIdentity {
   // identity trước envelope/audit backend — danh tính từ SSO/CheckPwd
   // chứa ký tự điều khiển là bất thường, không để giả mạo dòng log/
   // audit; khoảng trắng thường giữ nguyên như dot-2050.
+  // dot-2801: gỡ thêm C1 (0x80-0x9f), bidi override/isolate và
+  // zero-width/BOM — còn sót thì hiển thị audit bị đảo/spoof dù
+  // C0 đã sạch. userCode >128 ký tự là bất thường (trần keyValue
+  // A346) -> rỗng để baseContext fail-closed thay vì gửi danh
+  // tính dài tùy ý xuống envelope; userName cắt 256 code point.
   const str = (v: unknown) =>
     typeof v === 'string'
       ? [...v]
           .filter((ch) => {
             const code = ch.codePointAt(0) ?? 0;
-            return code > 0x1f && code !== 0x7f;
+            return (
+              code > 0x1f &&
+              !(code >= 0x7f && code <= 0x9f) &&
+              !(code >= 0x202a && code <= 0x202e) &&
+              !(code >= 0x2066 && code <= 0x2069) &&
+              code !== 0xfeff
+            );
           })
           .join('')
       : typeof v === 'number' && Number.isFinite(v)
         ? String(v)
         : '';
-  return { userCode: str(operator.userCode), userName: str(operator.userName) };
+  const userCode = str(operator.userCode);
+  return {
+    userCode: [...userCode].length > 128 ? '' : userCode,
+    userName: [...str(operator.userName)].slice(0, 256).join(''),
+  };
 }
 
 export function formatBaseTimestamp(d = new Date()): string {
@@ -97,7 +117,10 @@ function identitySignature(
   organizeId: string,
   timestamp: string,
 ): string | null {
-  const secret = process.env.BFF_SESSION_SECRET?.trim();
+  // dot-2801: qua identitySigningSecret (env.ts) — mặc định dev/
+  // production secret ngắn không ký nữa, trước đây đọc env thô nên
+  // secret biết trước trong repo vẫn ký giả mạo được.
+  const secret = identitySigningSecret();
   if (!secret) return null;
   const parts = [
     IDENTITY_SIG_DOMAIN,
@@ -111,6 +134,37 @@ function identitySignature(
   return createHmac('sha256', secret).update(canonical).digest('base64url');
 }
 
+/**
+ * dot-2801 (X-09): cửa sổ tươi của Timestamp envelope khi verify —
+ * chữ ký ràng timestamp nhưng verify cũ không kiểm tuổi nên chụp
+ * được envelope là replay vô hạn cùng svc token. ±5 phút đủ lệch
+ * đồng hồ BFF/backend cùng mạng nội bộ; backend khi bật verify
+ * phải áp cùng cửa sổ (residual production).
+ */
+export const IDENTITY_SIG_MAX_SKEW_MS = 5 * 60 * 1000;
+
+/** Timestamp envelope là giờ tường Asia/Ho_Chi_Minh (formatBaseTimestamp). */
+function identityTimestampMs(timestamp: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/.exec(timestamp);
+  if (!m) return null;
+  const [, y, mo, d, h, mi, s] = m.map(Number);
+  const ms = Date.UTC(y, mo - 1, d, h - 7, mi, s);
+  // Ngày tràn (vd 2026-02-31) Date.UTC tự cuộn — đối chiếu ngược
+  // để timestamp hỏng không lọt cửa sổ bằng ngày đã cuộn.
+  const back = new Date(ms + 7 * 60 * 60 * 1000);
+  if (
+    back.getUTCFullYear() !== y ||
+    back.getUTCMonth() !== mo - 1 ||
+    back.getUTCDate() !== d ||
+    back.getUTCHours() !== h ||
+    back.getUTCMinutes() !== mi ||
+    back.getUTCSeconds() !== s
+  ) {
+    return null;
+  }
+  return ms;
+}
+
 /** Verify chữ ký identity envelope (hợp đồng cho backend/test). */
 export function verifyIdentitySignature(
   identity: BaseIdentity,
@@ -119,6 +173,10 @@ export function verifyIdentitySignature(
   signature: string | undefined | null,
 ): boolean {
   if (!signature) return false;
+  const tsMs = identityTimestampMs(timestamp);
+  if (tsMs === null || Math.abs(Date.now() - tsMs) > IDENTITY_SIG_MAX_SKEW_MS) {
+    return false;
+  }
   const expected = identitySignature(identity, organizeId, timestamp);
   if (!expected) return false;
   const a = Buffer.from(signature);

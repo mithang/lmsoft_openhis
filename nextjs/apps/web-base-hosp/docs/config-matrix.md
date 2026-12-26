@@ -96,7 +96,7 @@ Phía Next có **18 tên env** hiện hành (bảng ngược ở §2).
 | `BASE_API_URL` | `BusinessConfig:AppAPIHost:HisAppBaseAPIHost` | Server-only, bắt buộc cho login/menu qua BaseAPI. |
 | `BASEHOSP_E2E_BASE_URL` | Mới phía Next | Chỉ dùng cho E2E test, không phải cấu hình chạy portal. |
 | `BASEHOSP_E2E_PASSWORD` | Mới phía Next — SECRET, chỉ env test | Mật khẩu tài khoản demo cho E2E, chỉ env lúc chạy test, không ghi vào file/test/docs. |
-| `BFF_SESSION_SECRET` | Mới phía Next — SECRET, chỉ env server | Ký identity envelope Base (`identitySig`, dot-2792) khi đặt tường minh; production bắt buộc đặt env riêng, mặc định dev trong code không được dùng khi vận hành thật. Chưa đặt thì envelope không ký (backend chưa verify — staged). |
+| `BFF_SESSION_SECRET` | Mới phía Next — SECRET, chỉ env server | Ký identity envelope Base (`identitySig`, dot-2792) khi đặt tường minh; production bắt buộc đặt env riêng >=32 ký tự sau trim (dot-2801), mặc định dev trong code không được dùng để ký ở bất kỳ môi trường nào. Chưa đặt/không đủ điều kiện thì envelope không ký (backend chưa verify — staged, residual parent đặt secret thật + backend verify kèm cửa sổ Timestamp ±5 phút). |
 | `HOSP_API_URL` | `BusinessConfig:AppAPIHost:SiteBaseAPIHost` | Server-only, bắt buộc cho BFF gọi HOSP.API. |
 | `MANAGE_API_URL` | `BusinessConfig:AppAPIHost:SiteApiManageHost` | Server-only, bắt buộc cho các luồng WebAPI.Manage. |
 | `NEXT_PUBLIC_APP_URL` | Mới phía Next | dot-2792: `src/lib/session.ts` đọc để bật Secure cookie khi là https; không chứa secret. |

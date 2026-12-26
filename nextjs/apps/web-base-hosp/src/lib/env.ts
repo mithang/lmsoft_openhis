@@ -39,11 +39,16 @@ const DEV_SESSION_SECRET = 'dev-only-change-me';
  * trong repo) thì throw rõ ràng thay vì chạy với secret biết trước.
  * Ngoài production giữ mặc định dev để chạy local. Không đổi kiến trúc
  * SSO/session; caller hiện tại chưa có, guard khóa đường dùng sau này.
+ * dot-2801 (X-09): trim trước khi so/trả (secret trắng hoặc dev đệm
+ * trắng trước đây qua được production, phía ký identity lại trim nên
+ * hai phía lệch nhau); production bắt buộc >=32 ký tự sau trim.
  */
+export const BFF_SESSION_SECRET_MIN_LENGTH = 32;
+
 export function sessionSecret(): string {
-  const v = process.env.BFF_SESSION_SECRET;
+  const v = process.env.BFF_SESSION_SECRET?.trim() ?? '';
   if (process.env.NODE_ENV === 'production') {
-    if (!v || v === DEV_SESSION_SECRET) {
+    if (!v || v === DEV_SESSION_SECRET || v.length < BFF_SESSION_SECRET_MIN_LENGTH) {
       throw new Error(
         'Thiếu cấu hình BFF_SESSION_SECRET riêng cho production (không dùng mặc định dev)',
       );
@@ -51,6 +56,27 @@ export function sessionSecret(): string {
     return v;
   }
   return v || DEV_SESSION_SECRET;
+}
+
+/**
+ * dot-2801 (X-09): secret được phép ký identity envelope — chỉ khi
+ * đặt tường minh qua env, không phải mặc định dev (mọi môi trường:
+ * staging đặt nhầm giá trị dev trong repo thì chữ ký ai cũng giả
+ * được, tệ hơn không ký ở giai đoạn staged), production thêm trần
+ * độ dài như sessionSecret. Không đủ điều kiện -> null (không ký),
+ * không throw để không vỡ luồng Base hiện tại khi backend chưa
+ * verify; production đặt secret thật là residual vận hành.
+ */
+export function identitySigningSecret(): string | null {
+  const v = process.env.BFF_SESSION_SECRET?.trim() ?? '';
+  if (!v || v === DEV_SESSION_SECRET) return null;
+  if (
+    process.env.NODE_ENV === 'production' &&
+    v.length < BFF_SESSION_SECRET_MIN_LENGTH
+  ) {
+    return null;
+  }
+  return v;
 }
 export function hospApiUrl(): string {
   const v = process.env.HOSP_API_URL;
