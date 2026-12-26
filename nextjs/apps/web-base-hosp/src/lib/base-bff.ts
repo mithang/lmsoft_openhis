@@ -105,6 +105,10 @@ import {
 } from './user-submit';
 import { validateUserSelectorRead } from './user-selector';
 import { applySessionCookie, getOrAdoptSession } from './session-adopt';
+import {
+  productionIdentitySecretError,
+  stripClientIdentitySignature,
+} from './session-identity-guard';
 import { validateSysMedicineClassificationSubmit } from './sys-medicine-classification';
 import { validateSysMedicineClassificationRead } from './sys-medicine-classification-read';
 import { validateSysMedicineStorageIOModeSubmit } from './sys-medicine-storage-io-mode';
@@ -458,6 +462,35 @@ async function dispatchInner(
     }
     // dot-2405 D3: đã login nhưng thiếu cơ sở -> 403, không org demo.
     return applySessionCookie(req, resolution, organizeIdMissingResponse());
+  }
+  // dot-2807 (review145 X-04/X-09): production thiếu
+  // BFF_SESSION_SECRET hợp lệ thì chặn 502 IDENTITY_CONFIG
+  // trước mọi upstream/validator — trước đây envelope đi
+  // unsigned lặng lẽ (dot-2801 chỉ ngừng ký). Launcher chặn
+  // thêm từ khởi động; lớp này đỡ trường hợp env bị gỡ/đổi
+  // sau khi đã chạy. Audit action nhạy cảm như probe bị chặn.
+  const identitySecretError = productionIdentitySecretError();
+  if (identitySecretError) {
+    const sensitive = canonicalSensitiveAction(action);
+    if (sensitive) {
+      auditAuthzEvent({
+        action: sensitive,
+        // outcome union hiện có (authz-audit ngoài allowed slice).
+        outcome: 'upstream_502',
+        actorUserId: operator.userId ?? '',
+        actorAccount: operator.userCode ?? '',
+        organizeId: ctx.organizeId,
+        ip: resolveWebClientIp(req.headers),
+      });
+    }
+    return applySessionCookie(
+      req,
+      resolution,
+      NextResponse.json(
+        { ok: false, kind: 'IDENTITY_CONFIG', error: identitySecretError },
+        { status: 502 },
+      ),
+    );
   }
   // dot-2764 (review139 A346, decisions-vn-group34 mục 2): đặt
   // lại mật khẩu người khác mở cho admin bộ ba qua BFF (trước
@@ -816,7 +849,13 @@ async function dispatchInner(
   // header xóa cookie như RemoveCookie gốc chạy trước khi xuất.
   let staffExportCookieConsumed = false;
   try {
-    const payload = withBaseOrgScope(action, sanitizeBasePayload(rawInput, action));
+    // dot-2807: cắt identitySig client mọi hoa-thường/cấp lồng
+    // (sanitizeBasePayload chưa cấm identitysig) trước validator/
+    // upstream — chỉ identitySig BFF ký trong envelope được đi.
+    const payload = withBaseOrgScope(
+      action,
+      stripClientIdentitySignature(sanitizeBasePayload(rawInput, action)),
+    );
     // dot-2396 (X-26/A350): backend User_SubmitPersonalPassword không
     // ép độ phức tạp — gọi thẳng /api/base bỏ qua UI cũng phải qua
     // validate gốc (6-16, chữ+số) và chỉ gửi đúng {newpwd} đã trim,
