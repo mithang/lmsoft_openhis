@@ -74,7 +74,7 @@ END;
 IF OBJECT_ID('NewtouchHIS_Base.dbo.sys_kmglzb') IS NOT NULL
 BEGIN
     DELETE FROM NewtouchHIS_Base.dbo.sys_kmglzb
-    WHERE kmdm = @mark AND CreatorCode = @mark;
+    WHERE kmdm IN (@mark, 'ZZFAKE139C') AND CreatorCode = @mark;
     IF EXISTS (SELECT 1 FROM NewtouchHIS_Base.sys.extended_properties
                WHERE name = 'ZZFAKE139'
                  AND major_id = OBJECT_ID('NewtouchHIS_Base.dbo.sys_kmglzb')

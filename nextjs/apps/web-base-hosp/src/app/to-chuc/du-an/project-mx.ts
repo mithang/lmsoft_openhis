@@ -498,6 +498,17 @@ export function mxWriteReflected(
   return mode === 'added' ? present : !present;
 }
 
+/** dot-2795 review143: verify-after-write xóa dự án — ack chưa
+ * đủ, chỉ thành công khi kmdm biến mất khỏi catalog tải tươi. */
+export function projectDeleteReflected(
+  catalog: ProjectCatalog,
+  kmdm: string,
+): boolean {
+  const code = kmdm.trim();
+  if (!code) return false;
+  return !catalog.projects.some((p) => p.kmdm === code);
+}
+
 /** Xóa dự án/mục (deleteMl gốc): còn mục con thì server trả lỗi gốc. */
 export async function deleteProjectMl(
   fetchFn: ProjectMxFetch,

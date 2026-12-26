@@ -305,6 +305,28 @@ export function buildNormalPayload(
   return { ksCode: code, zssl: zssl.value };
 }
 
+/** dot-2795 review143: verify-after-write Consult ghi-lưu (tiền lệ
+ * Project Mx dot-2625) — ack success chưa đủ: expert trùng zsCode
+ * bị gốc continue lặng (0 phòng mới), normal có thể tạo thiếu.
+ * Reflected khi không mất phòng cũ và số zsId mới đúng kỳ vọng:
+ * expert >=1 (picked chuyên gia chưa có phòng; trùng hết = false
+ * để UI báo trung thực thay thành công giả), normal đúng zssl. */
+export function consultWriteReflected(
+  before: readonly ConsultRoom[],
+  after: readonly ConsultRoom[],
+  expect: { kind: 'expert'; picked: number } | { kind: 'normal'; zssl: number },
+): boolean {
+  const beforeIds = new Set(before.map((r) => r.zsId));
+  if (after.some((r) => !r.zsId) || beforeIds.size !== before.length) return false;
+  const afterIds = new Set(after.map((r) => r.zsId));
+  if (afterIds.size !== after.length) return false;
+  for (const id of beforeIds) if (!afterIds.has(id)) return false;
+  const fresh = after.filter((r) => !beforeIds.has(r.zsId)).length;
+  return expect.kind === 'normal'
+    ? fresh === expect.zssl
+    : expect.picked >= 1 && fresh >= 1 && fresh <= expect.picked;
+}
+
 /** Ack ghi BFF {result:{message}} (BaseAckSchema): hỏng -> chưa xác nhận. */
 export function ackMessageFromData(data: unknown): string {
   const r = rowRecord(data);

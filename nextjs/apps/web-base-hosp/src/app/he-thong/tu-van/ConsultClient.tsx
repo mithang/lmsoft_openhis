@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  consultWriteReflected,
   createExpertConsult,
   createNormalConsult,
   fetchDepts,
@@ -303,15 +304,25 @@ export function ConsultClient() {
     setNotice('');
     setSaveError('');
     try {
+      // dot-2795: chụp phòng trước ghi + verify sau ghi mới báo
+      // thành công; đóng panel cả khi verify fail để tránh tạo
+      // trùng khi bấm lại (normal không dedupe ở gốc).
+      const before = await fetchRooms(browserFetch, panel.dept.code);
       const message = await createExpertConsult(
         browserFetch,
         panel.dept.code,
         experts,
         picked,
       );
-      setNotice(message);
+      const after = await fetchRooms(browserFetch, panel.dept.code);
+      setSelectedDept(panel.dept);
+      setRooms(after);
       closePanel();
-      await loadRooms(panel.dept);
+      if (!consultWriteReflected(before, after, { kind: 'expert', picked: picked.length })) {
+        setSaveError('Đã gửi tạo phòng khám chuyên gia nhưng phòng mới chưa xuất hiện sau khi tải lại (có thể chuyên gia đã có phòng khám), vui lòng kiểm tra lại danh sách.');
+        return;
+      }
+      setNotice(message);
     } catch (e) {
       setSaveError(errText(e));
     } finally {
@@ -334,10 +345,17 @@ export function ConsultClient() {
     setNotice('');
     setSaveError('');
     try {
+      const before = await fetchRooms(browserFetch, panel.dept.code);
       const message = await createNormalConsult(browserFetch, panel.dept.code, zssl);
-      setNotice(message);
+      const after = await fetchRooms(browserFetch, panel.dept.code);
+      setSelectedDept(panel.dept);
+      setRooms(after);
       closePanel();
-      await loadRooms(panel.dept);
+      if (!consultWriteReflected(before, after, { kind: 'normal', zssl: zsslCheck.value })) {
+        setSaveError('Đã gửi tạo phòng khám thường nhưng số phòng mới chưa xuất hiện sau khi tải lại đúng số lượng đã nhập, vui lòng kiểm tra lại danh sách trước khi tạo thêm.');
+        return;
+      }
+      setNotice(message);
     } catch (e) {
       setSaveError(errText(e));
     } finally {

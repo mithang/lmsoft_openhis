@@ -199,13 +199,21 @@ IF NOT EXISTS (SELECT 1 FROM NewtouchHIS_Base.dbo.xt_sffl
     VALUES (@mark, 'ZZFAKE139 Phan loai phi gia (demo)', @org, @mark, NULL,
             @mark, @now, '1', 9999);
 
-IF NOT EXISTS (SELECT 1 FROM NewtouchHIS_Base.dbo.sys_kmglzb
-               WHERE kmdm = @mark AND OrganizeId = @org)
-    INSERT INTO NewtouchHIS_Base.dbo.sys_kmglzb
-        (kmmc, kmdm, sjkmdm, xmlx, gmlbz, sl, CreateTime, CreatorCode,
-         OrganizeId, zt)
-    VALUES ('ZZFAKE139 Muc du an gia (demo)', @mark, '', 1, 0, 1,
-            @now, @mark, @org, 1);
+-- dot-2795 review143 (A154 ProjectTypeChildForm): thêm nút con
+-- ZZFAKE139C sjkmdm=@mark trong cùng 1 INSERT (guard từng dòng:
+-- DB đã có gốc vẫn seed được con, chạy lại no-op cả hai).
+INSERT INTO NewtouchHIS_Base.dbo.sys_kmglzb
+    (kmmc, kmdm, sjkmdm, xmlx, gmlbz, sl, CreateTime, CreatorCode,
+     OrganizeId, zt)
+SELECT 'ZZFAKE139 Muc du an gia (demo)', @mark, '', 1, 0, 1,
+       @now, @mark, @org, 1
+WHERE NOT EXISTS (SELECT 1 FROM NewtouchHIS_Base.dbo.sys_kmglzb
+                  WHERE kmdm = @mark AND OrganizeId = @org)
+UNION ALL
+SELECT 'ZZFAKE139C Muc con du an gia (demo)', 'ZZFAKE139C', @mark, 1, 0, 1,
+       @now, @mark, @org, 1
+WHERE NOT EXISTS (SELECT 1 FROM NewtouchHIS_Base.dbo.sys_kmglzb
+                  WHERE kmdm = 'ZZFAKE139C' AND OrganizeId = @org);
 
 -- xmdm gốc là id nguyên dương sfxmId/ypId, không phải mã: sentinel
 -- 139139139 (dot-2776 D2); dấu fake giữ ở kmdm/CreatorCode/extended

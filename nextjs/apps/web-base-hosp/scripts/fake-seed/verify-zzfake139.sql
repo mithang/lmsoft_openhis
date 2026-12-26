@@ -22,6 +22,12 @@ WHERE zt = '1' AND OrganizeId = @org;
 -- A153-157 Project: SysItemsDetailRepo.GetTreeViewdata + GetProjectMxVO
 SELECT 'Project Zb' AS flow, id, kmmc, kmdm, sjkmdm, xmlx, OrganizeId, zt
 FROM NewtouchHIS_Base.dbo.sys_kmglzb WHERE OrganizeId = @org;
+SELECT 'Project Zb child' AS flow, kmdm, sjkmdm, xmlx, zt,
+       CASE WHEN sjkmdm = @mark AND xmlx = 1 AND zt = 1
+            THEN 'child OK sjkmdm=ZZFAKE139'
+            ELSE 'child SAI lien ket cha (dot-2795)' END AS child_assert
+FROM NewtouchHIS_Base.dbo.sys_kmglzb
+WHERE OrganizeId = @org AND kmdm = 'ZZFAKE139C';
 SELECT 'Project Mx' AS flow, id, kmdm, xmdm, OrganizeId, zt,
        CASE WHEN TRY_CAST(xmdm AS int) IS NOT NULL
              AND TRY_CAST(xmdm AS int) > 0 THEN 'xmdm OK nguyen duong'
