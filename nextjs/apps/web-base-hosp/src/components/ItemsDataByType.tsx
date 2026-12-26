@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { BaseCrudClient, type BaseCrudConfig } from './BaseCrudClient';
 import { identityText } from '@/lib/identity-text';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2830 X-36
 
 /**
  * dot-1441: cây chọn loại từ điển cho quản trị ItemsData (residual
@@ -198,12 +199,31 @@ export function ItemsDataByType() {
   const tabbableId = visible.some(({ node }) => node.id === selectedId)
     ? selectedId
     : visible[0]?.node.id;
+  // dot-2830 (review149 X-36): nhãn đếm bền vững trên mọi
+  // branch (trước chỉ sr-only "N khớp" khi đã tải + có nút);
+  // loading/lỗi chưa xác định thắng cây cũ, rỗng thật Tổng
+  // 0/0, lọc hiện khớp/tổng + hậu tố từ khóa (mẫu Catalog).
+  const countLabel =
+    !loading && !error
+      ? `Tổng số: ${visible.length} / ${nodes.length} loại từ điển${filter.trim() ? ` — khớp từ khóa “${filter.trim()}”` : ''}`
+      : pagedCountStateLabel({
+          loading,
+          error,
+          total: nodes.length,
+          unit: 'loại từ điển',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        });
 
   return (
     <section aria-labelledby="items-type-heading" className="mt-6">
       <h2 id="items-type-heading" className="text-lg font-semibold text-slate-900">Loại từ điển</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn một loại trong cây để xem và quản trị các mục thuộc loại đó, như trang gốc.
+      </p>
+      <p className="mt-2 text-sm text-slate-600" data-testid="items-type-count" aria-live="polite">
+        {countLabel}
       </p>
       {loading ? (
         <p role="status" className="mt-3 text-sm text-slate-600">Đang tải cây loại từ điển…</p>
@@ -231,9 +251,6 @@ export function ItemsDataByType() {
             aria-label="Tìm loại từ điển theo tên hoặc mã"
             className="mt-3 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
           />
-          <p aria-live="polite" className="sr-only">
-            {visible.length} loại từ điển khớp từ khóa
-          </p>
           {visible.length === 0 ? (
             <p role="status" className="mt-2 rounded-md border border-slate-200 p-2 text-sm text-slate-600">
               Không có loại từ điển khớp từ khóa.

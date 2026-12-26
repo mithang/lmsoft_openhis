@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148
+# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148; X-36 nhãn đếm ItemsData/Ybbl dot-2830 review149
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -688,7 +688,12 @@ không tự promote.
   (41 đủ/8 một phần/19 không); strict đã 100/100, còn ghi live đảo
   ngược ở hàng đợi validation-audit dưới đây.
 - X-36 slice nhãn đếm: panel phụ BaseCrudClient đã 5/5
-  (dot-2793); còn đối chiếu live số dòng từng danh mục với
+  (dot-2793); họ components còn lại ItemsDataByType (cây
+  loại từ điển, khớp/tổng khi lọc) + ChargeItemYbblForm
+  (dòng tỉ lệ BHYT, tách loading/lỗi tải khỏi lưu) đã có
+  nhãn bền vững dot-2830 review149, khóa
+  `tests/unit/dot2830-basehosp-review149-x36-count-labels.test.ts`;
+  còn đối chiếu live số dòng từng danh mục với
   count DB + live-check nhãn mới thuộc web-checker.
 - X-22/X-23 slice validation-audit: strict đã **100/100**
   (SubmitForm 48/48 dot-2630, union review112
