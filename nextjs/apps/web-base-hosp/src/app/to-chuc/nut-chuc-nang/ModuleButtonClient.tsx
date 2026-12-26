@@ -76,6 +76,8 @@ export function ModuleButtonClient({
   isRoot,
   canAuthOrgs = isRoot,
   isFakeRoot = false,
+  fakeRootEnvOff = false,
+  initialModuleId = '',
   authorityUnknown = false,
 }: {
   isRoot: boolean;
@@ -83,12 +85,16 @@ export function ModuleButtonClient({
   canAuthOrgs?: boolean;
   /** dot-2778: fake demo — chỉ ủy quyền cơ sở, không Tạo/Sửa/Xóa nút. */
   isFakeRoot?: boolean;
+  /** dot-2831: đúng marker seed ZZFAKE_ROOT nhưng env demo chưa bật ở server — banner khóa tường minh, không mở panel. */
+  fakeRootEnvOff?: boolean;
+  /** dot-2831: ?moduleId= hợp lệ từ page (gốc Index.cshtml tự nạp lưới theo query). */
+  initialModuleId?: string;
   /** dot-2590: enrich quyền lỗi — ẩn ghi fail-closed, không khẳng định chỉ xem. */
   authorityUnknown?: boolean;
 }) {
   const [modules, setModules] = useState<ModuleOption[] | null>(null);
   const [moduleError, setModuleError] = useState('');
-  const [moduleId, setModuleId] = useState('');
+  const [moduleId, setModuleId] = useState(initialModuleId);
   const [buttons, setButtons] = useState<ButtonsState>({ kind: 'idle' });
   const [form, setForm] = useState<{
     keyValue: string | null;
@@ -165,6 +171,13 @@ export function ModuleButtonClient({
       setButtons({ kind: 'error', message: errText(e) });
     }
   }, []);
+
+  // dot-2831: ?moduleId= hợp lệ thì tự nạp lưới ngay như gốc
+  // GetGridJson?moduleId= — panel ủy quyền tới được không phụ
+  // thuộc thao tác chọn menu tay (r149 chọn tay không ra nút).
+  useEffect(() => {
+    if (initialModuleId) void loadButtons(initialModuleId);
+  }, [initialModuleId, loadButtons]);
 
   const loadOrgs = useCallback(async (buttonId: string) => {
     const token = ++orgsRef.current;
@@ -358,6 +371,7 @@ export function ModuleButtonClient({
         trang gốc nhận moduleId. Dữ liệu thật qua API gốc.
         {!isRoot &&
           !isFakeRoot &&
+          !fakeRootEnvOff &&
           (authorityUnknown
             ? ' Chưa xác minh được quyền quản trị gốc nên tạm ẩn tạo/sửa/xóa/ủy quyền; vui lòng tải lại trang.'
             : ' Tài khoản hiện tại chỉ xem, tạo/sửa/xóa/ủy quyền dành cho quản trị gốc như trang gốc.')}
@@ -367,6 +381,15 @@ export function ModuleButtonClient({
           Tài khoản demo ZZFAKE (IsRoot giả, chỉ demo): chỉ ủy quyền cơ sở
           cho nút chức năng, không tạo/sửa/xóa nút. Production thật phải
           tắt HIS_DEMO_FAKE_ISROOT và xóa tài khoản ZZFAKE.
+        </p>
+      )}
+      {fakeRootEnvOff && (
+        <p role="status" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
+          Tài khoản demo ZZFAKE_ROOT đúng marker seed nhưng
+          HIS_DEMO_FAKE_ISROOT chưa bật ở máy chủ nên panel ủy quyền
+          đang khóa (fail-closed). Bật HIS_DEMO_FAKE_ISROOT=1 ở
+          deployment demo rồi tải lại trang; production thật không
+          bật env này và phải xóa tài khoản ZZFAKE.
         </p>
       )}
 
