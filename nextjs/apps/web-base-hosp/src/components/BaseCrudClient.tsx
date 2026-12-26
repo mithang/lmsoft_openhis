@@ -1153,6 +1153,11 @@ export interface BaseCrudConfig {
   updateAction?: string;
   /** dot-1329: ẩn nút Sửa từng dòng (action tạo-only, sửa = tạo thêm); Thêm mới giữ nguyên. */
   hideEdit?: boolean;
+  /** dot-2765 (review139 A401/A499, decisions-vn-group34 muc 1):
+   * nut "Chi tiet" mo form chi-doc mac dinh (field disabled,
+   * khong nut Luu), nut "Sua" rieng (dong + trong panel) chuyen
+   * sang sua. Chi bat o Module/User; khong khai = nhu cu. */
+  detailsReadonly?: boolean;
   /** dot-1814: chặn Sửa từng dòng khi AllowEdit=Không như btn_edit
    * gốc (Organize/ItemsData/SysTCMSyndrome); không khai = không gate. */
   editGateAllowEdit?: boolean;
@@ -1480,6 +1485,8 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   const [empSelected, setEmpSelected] = useState<string[]>([]);
   const [empLoading, setEmpLoading] = useState(false);
   const [editingId, setEditingId] = useState('');
+  // dot-2765: che do panel form — details chi-doc, edit/add ghi duoc.
+  const [formMode, setFormMode] = useState<'add' | 'edit' | 'details'>('add');
   // dot-2629 A211: OrganizeId của bản ghi đang sửa (GetFormJson
   // data.OrganizeId như gốc) cho GetFormPicture; rỗng = cơ sở phiên.
   const [editingOrganizeId, setEditingOrganizeId] = useState('');
@@ -1628,6 +1635,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     setFieldError(null);
     setForm(null);
     setEditingId('');
+    setFormMode('add');
     returnPanelFocus('form');
   }
   function closeEmpPanel() {
@@ -1939,6 +1947,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     const init: Record<string, string> = {};
     for (const f of formFields(config.fields)) init[f.name] = f.defaultValue ?? (f.name === 'zt' ? '1' : f.type === 'checkbox' ? '0' : '');
     setEditingId('');
+    setFormMode('add');
     setEditingOrganizeId('');
     setForm(init);
     setInitialForm(init);
@@ -1948,11 +1957,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     loadDuties('');
   }
 
-  async function openEdit(row: Row, openerId?: string) {
+  async function openEdit(row: Row, openerId?: string, mode: 'edit' | 'details' = 'edit') {
     if (openerId) panelOpenerRef.current.form = openerId;
     const req = ++formReqRef.current;
     clearLookupState();
-    if (config.editGateAllowEdit && allowEditBlocksEdit(row)) {
+    if (mode === 'edit' && config.editGateAllowEdit && allowEditBlocksEdit(row)) {
       // dot-1814: btn_edit gốc return sớm khi AllowEdit toggle-off
       // (im lặng); FE báo rõ lý do, không mở form/không preload.
       setError('Bản ghi này không cho phép sửa (Cho phép sửa: Không).');
@@ -1960,6 +1969,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
     const id = fmt(row[idField] ?? row.Id ?? row.id ?? '');
     setEditingId(id === '—' ? '' : id);
+    setFormMode(mode);
     setNotice('');
     setError('');
     setFieldError(null);
@@ -1969,6 +1979,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       // trống (submit updateAction với mặc định sẽ ghi đè dữ liệu cũ).
       setForm(null);
       setEditingId('');
+      setFormMode('add');
       setError('Không xác định được bản ghi để sửa. Vui lòng tải lại danh sách rồi thử lại.');
       return;
     }
@@ -1989,6 +2000,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           if (!picked) {
             setForm(null);
             setEditingId('');
+            setFormMode('add');
             setError('Không tải được dữ liệu gốc của bản ghi để sửa. Vui lòng thử lại, biểu mẫu chưa được mở để tránh ghi đè dữ liệu cũ.');
             return;
           }
@@ -2001,6 +2013,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         if (config.updateAction) {
           setForm(null);
           setEditingId('');
+          setFormMode('add');
           setError(friendlyErrorMessage(e, 'Không tải được dữ liệu gốc của bản ghi để sửa. Vui lòng thử lại, biểu mẫu chưa được mở để tránh ghi đè dữ liệu cũ.'));
           return;
         }
@@ -2151,7 +2164,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   }
 
   async function submitForm() {
-    if (!config.submitAction || !form || writeBusyRef.current) return;
+    if (!config.submitAction || !form || formMode === 'details' || writeBusyRef.current) return;
     setNotice('');
     setError('');
     setFieldError(null);
@@ -2265,6 +2278,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ?.contains(document.activeElement);
       setForm(null);
       setEditingId('');
+      setFormMode('add');
       await load(page, appliedKeyword, appliedSearch);
       if (focusInForm) returnPanelFocus('form');
     } catch (e) {
@@ -2623,7 +2637,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     }
   }
 
-  const hasRowButtons = Boolean((config.submitAction && !config.hideEdit) || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment || config.medicineAuthorityAssignment || config.medicineDosageTree);
+  const hasRowButtons = Boolean(config.detailsReadonly || (config.submitAction && !config.hideEdit) || config.deleteAction || config.rowActions?.length || config.pharmacyEmpowerment || config.medicineAuthorityAssignment || config.medicineDosageTree);
   const hasMultiSelect = Boolean((config.toolbarActions ?? []).some((a) => a.selectedIdsParam));
   const pageIds = rows
     // dot-1950: id dem trang vao selectedIds dem, lech id da trim noi khac.
@@ -2656,7 +2670,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       <p role="status" className="sr-only">
         {[
           form
-            ? `Đang mở biểu mẫu ${editingId ? `sửa bản ghi ${editingId}` : 'thêm mới'} bên dưới.`
+            ? `Đang mở biểu mẫu ${formMode === 'details' ? `chi tiết chỉ-đọc bản ghi ${editingId}` : editingId ? `sửa bản ghi ${editingId}` : 'thêm mới'} bên dưới.`
             : '',
           empRow
             ? `Đang mở panel ủy quyền khoa dược cho ${fmt(empRow.ypCode ?? '')} ${fmt(empRow.ypmc ?? '')} bên dưới.`
@@ -2834,14 +2848,31 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                   {hasRowButtons ? (
                     <td className="whitespace-nowrap px-3 py-2">
                       <div className="flex flex-wrap gap-1">
+                        {config.detailsReadonly ? (
+                          <button
+                            type="button"
+                            id={`${datalistIdPrefix}-details-btn-${i}`}
+                            className={btnGhostCls}
+                            aria-expanded={form !== null && formMode === 'details' && editingId !== '' && editingId === identityText(row[idField])}
+                            aria-controls={
+                              form !== null && formMode === 'details' && editingId !== '' && editingId === identityText(row[idField])
+                                ? `${datalistIdPrefix}-form-panel`
+                                : undefined
+                            }
+                            aria-label={`Xem chi tiết bản ghi ${identityText(row[idField]) || config.title}`}
+                            onClick={() => void openEdit(row, `${datalistIdPrefix}-details-btn-${i}`, 'details')}
+                          >
+                            Chi tiết
+                          </button>
+                        ) : null}
                         {config.submitAction && !config.hideEdit ? (
                           <button
                             type="button"
                             id={`${datalistIdPrefix}-edit-btn-${i}`}
                             className={btnGhostCls}
-                            aria-expanded={form !== null && editingId !== '' && editingId === identityText(row[idField])}
+                            aria-expanded={form !== null && formMode === 'edit' && editingId !== '' && editingId === identityText(row[idField])}
                             aria-controls={
-                              form !== null && editingId !== '' && editingId === identityText(row[idField])
+                              form !== null && formMode === 'edit' && editingId !== '' && editingId === identityText(row[idField])
                                 ? `${datalistIdPrefix}-form-panel`
                                 : undefined
                             }
@@ -2852,7 +2883,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                                 : undefined
                             }
                             aria-label={`Sửa bản ghi ${identityText(row[idField]) || config.title}`}
-                            onClick={() => void openEdit(row, `${datalistIdPrefix}-edit-btn-${i}`)}
+                            onClick={() => void openEdit(row, `${datalistIdPrefix}-edit-btn-${i}`, 'edit')}
                           >
                             Sửa
                           </button>
@@ -3291,8 +3322,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       {form && config.submitAction ? (
         <section id={`${datalistIdPrefix}-form-panel`} aria-labelledby={`${datalistIdPrefix}-form-panel-title`} className="mt-4 rounded-md border border-slate-200 p-4">
           <h3 id={`${datalistIdPrefix}-form-panel-title`} className="text-base font-semibold text-slate-900">
-            {editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
+            {formMode === 'details' ? `Chi tiết bản ghi ${editingId}` : editingId ? `Sửa bản ghi ${editingId}` : 'Thêm mới'}
           </h3>
+          {formMode === 'details' ? (
+            <p className="mt-1 text-sm text-slate-600">
+              Chế độ chỉ-đọc — bấm “Sửa” để chuyển sang sửa bản ghi này.
+            </p>
+          ) : null}
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {formFields(config.fields)
               // dot-1462: createOnly không phải mật khẩu (asLoginUser) ẩn
@@ -3308,15 +3344,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 {f.createOnly && editingId ? (
                   <input className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
-                  <textarea rows={3} className={inputCls} id={`${datalistIdPrefix}-field-${f.name}`} required={f.required ? true : undefined} aria-required={f.required ? true : undefined} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
+                  <textarea rows={3} disabled={formMode === 'details'} className={inputCls} id={`${datalistIdPrefix}-field-${f.name}`} required={f.required ? true : undefined} aria-required={f.required ? true : undefined} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
                     value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
                     onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.value }); }} />
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
-                  <input type="checkbox" id={`${datalistIdPrefix}-field-${f.name}`} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
+                  <input type="checkbox" disabled={formMode === 'details'} id={`${datalistIdPrefix}-field-${f.name}`} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
                     checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
                     onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.checked ? '1' : '0' }); }} className="h-6 w-6" />
                 ) : f.type === 'select' ? (
                   <select
+                    disabled={formMode === 'details'}
                     className={inputCls}
                     id={`${datalistIdPrefix}-field-${f.name}`} required={f.required ? true : undefined} aria-required={f.required ? true : undefined} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
                     value={form[f.name] ?? (f.name === 'zt' ? '1' : '')}
@@ -3351,6 +3388,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 ) : (
                   <>
                   <input
+                    disabled={formMode === 'details'}
                     className={inputCls}
                     id={`${datalistIdPrefix}-field-${f.name}`} required={f.required ? true : undefined} aria-required={f.required ? true : undefined} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : f.lookupAction ? `${datalistIdPrefix}-${f.name}-status` : undefined}
                     list={f.suggestionsAction ? `${datalistIdPrefix}-${f.name}` : undefined}
@@ -3506,6 +3544,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <label key={d.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
                       <input
                         type="checkbox"
+                        disabled={formMode === 'details'}
                         className="h-6 w-6"
                         checked={dutySelected.includes(d.id)}
                         onChange={(e) =>
@@ -3524,16 +3563,43 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </fieldset>
           ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} onClick={() => void submitForm()}>
-              Lưu
-            </button>
+            {formMode === 'details' ? (
+              <button
+                type="button"
+                className={btnCls}
+                aria-label={`Sửa bản ghi ${editingId}`}
+                onClick={() => {
+                  setFormMode('edit');
+                  // dot-2765 X-21: nut Sua unmount khi chuyen mode,
+                  // tra focus vao field dau tien thay vi roi BODY.
+                  requestAnimationFrame(() => {
+                    document
+                      .querySelector<HTMLElement>(
+                        `#${datalistIdPrefix}-form-panel input:not([disabled]), #${datalistIdPrefix}-form-panel select:not([disabled]), #${datalistIdPrefix}-form-panel textarea:not([disabled])`,
+                      )
+                      ?.focus();
+                  });
+                }}
+              >
+                Sửa
+              </button>
+            ) : null}
+            {formMode !== 'details' ? (
+              <button type="button" className={btnCls} onClick={() => void submitForm()}>
+                Lưu
+              </button>
+            ) : null}
             <button
               type="button"
               className={btnGhostCls}
-              aria-label={`Hủy biểu mẫu ${editingId ? `sửa bản ghi ${editingId}` : 'thêm mới'}`}
+              aria-label={
+                formMode === 'details'
+                  ? `Đóng chi tiết bản ghi ${editingId}`
+                  : `Hủy biểu mẫu ${editingId ? `sửa bản ghi ${editingId}` : 'thêm mới'}`
+              }
               onClick={closeFormPanel}
             >
-              Hủy
+              {formMode === 'details' ? 'Đóng' : 'Hủy'}
             </button>
           </div>
         </section>
