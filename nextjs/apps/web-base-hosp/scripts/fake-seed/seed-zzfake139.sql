@@ -162,7 +162,24 @@ DECLARE @org varchar(50) = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
 DECLARE @mark varchar(20) = 'ZZFAKE139';
 DECLARE @now datetime = GETDATE();
 
--- ============ 3. Dòng ZZFAKE139 (idempotent theo mã + org) =================
+-- ============ 3. Sửa dòng fake đã seed sai giá trị (dot-2776 D1/D2) =======
+-- Seed idempotent EXISTS không tự sửa giá trị cũ đã nằm trong demo DB:
+-- AuthorizedPeriod=12 ngoài miền EnumAuthorizedPeriod gốc 0-3 (D1),
+-- xmdm='ZZFAKE139' không phải id nguyên dương (D2). 2 UPDATE dưới chỉ
+-- chạm dòng ZZFAKE139 đúng org demo, không dòng thật; chạy lại no-op.
+-- PHẢI chạy TRƯỚC INSERT mục 4 (dot-2788 review142): nếu INSERT sentinel
+-- sys_kmglmx chạy trước, dòng cũ xmdm='ZZFAKE139' không khớp guard
+-- sentinel nên bị INSERT thêm dòng sentinel mới, rồi UPDATE đổi dòng cũ
+-- thành sentinel -> 2 dòng trùng xmdm='139139139' (log r142 seed).
+UPDATE NewtouchHIS_Base.dbo.xt_accessregistor
+    SET AuthorizedPeriod = 3
+    WHERE RegCode = @mark AND OrganizeId = @org
+      AND AuthorizedPeriod NOT IN (0, 1, 2, 3);
+UPDATE NewtouchHIS_Base.dbo.sys_kmglmx
+    SET xmdm = '139139139'
+    WHERE kmdm = @mark AND xmdm = @mark AND OrganizeId = @org;
+
+-- ============ 4. Dòng ZZFAKE139 (idempotent theo mã + org) =================
 -- AuthorizedPeriod=3 (Năm) thuộc miền EnumAuthorizedPeriod gốc 0-3
 -- (dot-2776 D1; giá trị 12 cũ làm nhãn lưới trống + sửa-lưu bị chặn).
 IF NOT EXISTS (SELECT 1 FROM NewtouchHIS_Base.dbo.xt_accessregistor
@@ -193,8 +210,11 @@ IF NOT EXISTS (SELECT 1 FROM NewtouchHIS_Base.dbo.sys_kmglzb
 -- xmdm gốc là id nguyên dương sfxmId/ypId, không phải mã: sentinel
 -- 139139139 (dot-2776 D2); dấu fake giữ ở kmdm/CreatorCode/extended
 -- property. xmdm chữ ZZFAKE139 làm GetXmandYp lỗi convert 245.
+-- Guard chỉ theo kmdm + org (dot-2788): bất kỳ dòng fake Mx nào của org
+-- (kể cả còn xmdm cũ chưa sửa) cũng chặn INSERT trùng; UPDATE mục 3 đã
+-- đổi dòng cũ thành sentinel trước nên không cần lọc xmdm ở guard.
 IF NOT EXISTS (SELECT 1 FROM NewtouchHIS_Base.dbo.sys_kmglmx
-               WHERE kmdm = @mark AND xmdm = '139139139' AND OrganizeId = @org)
+               WHERE kmdm = @mark AND OrganizeId = @org)
     INSERT INTO NewtouchHIS_Base.dbo.sys_kmglmx
         (kmdm, xmdm, CreateTime, CreatorCode, OrganizeId, zt)
     VALUES (@mark, '139139139', @now, @mark, @org, 1);
@@ -219,7 +239,7 @@ IF NOT EXISTS (SELECT 1 FROM NewtouchHIS_Base.dbo.xt_accesscenter
             @mark, 0, @mark, 'ZZFAKE139 seed vong139 demo', NULL,
             @now, @mark, '1', 9999);
 
--- ============ 4. Danh mục 0 dòng có sẵn (X-36) ==============================
+-- ============ 5. Danh mục 0 dòng có sẵn (X-36) ==============================
 -- xt_ssm (phẫu thuật) 0 dòng, Gzyb_CodeContrast 0 dòng,
 -- Sys_StaffSignature 0 dòng. Sys_GlobalConfig 0 dòng nhưng KHÔNG seed:
 -- khóa config lạ có thể đổi hành vi hệ thống (xem docs).
@@ -260,19 +280,6 @@ IF NOT EXISTS (SELECT 1 FROM NewtouchHIS_Sett.dbo.Dzcf_CFYP_output
             'ZZFAKE139', 'ZZFAKE139', 'ZZFAKE139', '1', 'ZZFAKE139',
             'ZZFAKE139', 'ZZFAKE139 Khu vuc gia', '0', '0',
             '2026-01-01', '2027-01-01', 0, @mark, '1');
-
--- ============ 5. Sửa dòng fake đã seed sai giá trị (dot-2776 D1/D2) =======
--- Seed idempotent EXISTS không tự sửa giá trị cũ đã nằm trong demo DB:
--- AuthorizedPeriod=12 ngoài miền EnumAuthorizedPeriod gốc 0-3 (D1),
--- xmdm='ZZFAKE139' không phải id nguyên dương (D2). 2 UPDATE dưới chỉ
--- chạm dòng ZZFAKE139 đúng org demo, không dòng thật; chạy lại no-op.
-UPDATE NewtouchHIS_Base.dbo.xt_accessregistor
-    SET AuthorizedPeriod = 3
-    WHERE RegCode = @mark AND OrganizeId = @org
-      AND AuthorizedPeriod NOT IN (0, 1, 2, 3);
-UPDATE NewtouchHIS_Base.dbo.sys_kmglmx
-    SET xmdm = '139139139'
-    WHERE kmdm = @mark AND xmdm = @mark AND OrganizeId = @org;
 
 COMMIT TRANSACTION;
 
