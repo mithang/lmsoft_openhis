@@ -79,6 +79,10 @@ import { validateSsoToken } from './sso-adopt';
  * chặn id đã destroy tường minh (tombstone logout/return-sso-home/
  * login rotation ở session.ts) — request đang bay không hồi sinh
  * phiên sau đăng xuất; không trình id/hết hạn idle vẫn adopt.
+ * dot-2738: hai đường cấp Set-Cookie còn lách tombstone đó cũng
+ * fail-closed — route sso-adopt kiểm tombstone trước/sau validate
+ * trước khi mint, applySessionCookie không gắn adopted header
+ * chụp lúc guard nếu id adopt đã tombstoned lúc gắn.
  */
 export interface SessionResolution {
   operator: OperatorModel;
@@ -234,7 +238,7 @@ export async function getOrAdoptSession(
   // cookie xóa. Không trình id (điều hướng tươi, cookie đã xóa)
   // hoặc record hết hạn idle/restart không tombstone thì adopt như
   // dot-2416; route sso-adopt tường minh vẫn mint từ token đã trình
-  // theo dot-2676, không qua nhánh này.
+  // theo dot-2676 trừ id tombstoned (cổng riêng dot-2738 ở route).
   if (sessionTombstoned(sessionId)) return null;
   const ssoOperator = await safeValidateSsoToken(ssoToken);
   if (!ssoOperator) return null;
@@ -258,12 +262,28 @@ export function applySessionCookie<T extends { headers: Headers }>(
   res: T,
 ): T {
   if (resolution.adoptedCookieHeader) {
-    // dot-2670: append, không ghi đè Set-Cookie route đã đặt trước.
-    res.headers.append('Set-Cookie', resolution.adoptedCookieHeader);
     // dot-2720: cookie adopt gắn vào response BFF thường cũng phải
     // no-store như sso-adopt/auth route (dot-2684/2691) — không để
     // cache trung gian giữ id phiên mới kèm dữ liệu đã xác thực.
+    // dot-2738: header chụp lúc guard có thể đã cũ khi route await
+    // upstream xong — phiên vừa adopt bị destroy tường minh song
+    // song (logout/return-sso-home/login rotation, tombstone
+    // dot-2732) thì gắn Set-Cookie id đó ghi đè cookie xóa,
+    // browser kẹt id tombstoned bị chặn adopt 60s dù SSO còn sống.
+    // Id adopt đã tombstoned tại thời điểm gắn thì không gắn;
+    // destroy thường/hết hạn không tombstone giữ nguyên hành vi cũ
+    // (cookie id chết tự lành qua re-adopt dot-2416 ở request sau,
+    // và header adopt không do store này mint vẫn gắn như dot-2670).
+    // Response vẫn no-store như trên.
     res.headers.set('Cache-Control', 'no-store');
+    const prefix = `${SESSION_COOKIE}=`;
+    const adoptedId = resolution.adoptedCookieHeader.startsWith(prefix)
+      ? resolution.adoptedCookieHeader.slice(prefix.length).split(';')[0]
+      : '';
+    if (!sessionTombstoned(adoptedId)) {
+      // dot-2670: append, không ghi đè Set-Cookie route đã đặt trước.
+      res.headers.append('Set-Cookie', resolution.adoptedCookieHeader);
+    }
     return res;
   }
   return withSessionRefresh(req, res);

@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
-import { clearSessionCookieHeader, createSession, destroySession, getSession, refreshSessionCookieHeader, sessionAlive, sessionCookieHeader, sessionSsoGraceExpired, updateSessionOperator } from '@/lib/session';
+import { clearSessionCookieHeader, createSession, destroySession, getSession, refreshSessionCookieHeader, sessionAlive, sessionCookieHeader, sessionSsoGraceExpired, sessionTombstoned, updateSessionOperator } from '@/lib/session';
 import { SSO_REVALIDATE_GRACE_MS } from '@/lib/session-adopt';
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 
@@ -25,6 +25,13 @@ import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
  *   mint session BFF từ OperatorModel đầy đủ, Set-Cookie, 302 về đích.
  * - Token hết hạn/bị đá/Redis lỗi → 302 về /login?next=... (không 500,
  *   người dùng vẫn đăng nhập trực tiếp được).
+ * - dot-2738: id BFF đã trình bị destroy tường minh (tombstone
+ *   dot-2732: logout/return-sso-home/login rotation) thì không mint
+ *   hồi sinh ở route này — kiểm trước validate (không chạm Redis
+ *   cho request đã đăng xuất) và sau await (destroy song song trong
+ *   lúc validate); về login + xóa cookie chết để điều hướng tươi
+ *   sau đó adopt lại từ SSO như thiết kế. Destroy thường/grace/
+ *   record chết idle không tombstone vẫn mint như dot-2676/2416.
  *
  * Location TƯƠNG ĐỐI (`/`, `/login?...`) — Next.js 15.5.4 suy host
  * `localhost` cho req.url/redirect (N-01); Location tuyệt đối sẽ đẩy
@@ -73,7 +80,8 @@ export async function GET(req: NextRequest) {
     // về đích như phiên còn sống. Chỉ giữ khi record còn sống
     // tại thời điểm trả response; đã mất -> login + xóa cookie
     // chết như nhánh quá grace. (Validate OK vẫn mint từ token
-    // đã trình theo dot-2676, không qua nhánh này.)
+    // đã trình theo dot-2676 trừ id tombstoned dot-2738, không
+    // qua nhánh này.)
     if (!sessionAlive(sessionId)) {
       return redirectTo(loginLocation, clearSessionCookieHeader());
     }
@@ -87,16 +95,32 @@ export async function GET(req: NextRequest) {
     );
   };
 
+  // dot-2738: id đã trình bị destroy tường minh trước đó thì
+  // fail-closed ngay, không validate (validate còn refresh TTL
+  // phiên SSO cho request đã đăng xuất) và không mint hồi sinh;
+  // xóa cookie chết để điều hướng tươi adopt lại được. Không trình
+  // id (cookie đã xóa sau logout) không tombstone, giữ nguyên.
+  if (sessionTombstoned(sessionId)) {
+    return redirectTo(loginLocation, clearSessionCookieHeader());
+  }
   if (!ssoToken) return keepCurrentOrLogin();
   try {
     const operator = await validateSsoToken(ssoToken);
     if (!operator) return keepCurrentOrLogin();
+    // dot-2738: destroy tường minh song song trong lúc await
+    // validate (logout/return-sso-home/login rotation) — mint ở
+    // dưới (kể cả rơi từ nhánh cùng-người update thất bại) sẽ ghi
+    // đè cookie xóa và hồi sinh phiên đã đăng xuất.
+    if (sessionTombstoned(sessionId)) {
+      return redirectTo(loginLocation, clearSessionCookieHeader());
+    }
     if (current && sameIdentity(current, operator)) {
       // dot-2676: refresh operator (vai trò/org mới) + mốc validate
       // OK tại chỗ, giữ id — trước đây giữ operator cũ và grace vẫn
       // tính từ mốc mint/revalidate cũ nên đá oan sau validate OK ở
-      // route này. Record mất trong lúc await (logout song song) thì
-      // rơi xuống mint mới từ token SSO hợp lệ đã trình.
+      // route này. Record mất trong lúc await thì rơi xuống mint mới
+      // từ token SSO hợp lệ đã trình — trừ destroy tường minh đã bị
+      // cổng tombstone dot-2738 ở trên chặn trước khi tới đây.
       if (updateSessionOperator(sessionId, operator)) {
         return redirectTo(
           target,
