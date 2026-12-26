@@ -311,6 +311,22 @@ export interface NoticeRealtimeMessage {
 }
 
 /**
+ * dot-2791 (X-16): chi "sendToUser" la duong co auth — server
+ * NoticeController.SendNoticeToUser ([DefaultAuthorize], token
+ * dich vu) gui Clients.Client(connectionId). Cac target con
+ * lai (showMessage tu GET getmsg khong auth; addNewMessage-
+ * ToPage/addContosoChatMessageToPage/broadcastMessage/
+ * addChatMessage tu hub method SendToAll/SendToOtherUsers/...
+ * ma bat ky client nao noi hub khong auth cung goi duoc) la
+ * broadcast gia mao duoc: UI danh dau "chua xac thuc nguon",
+ * khong trinh bay nhu thong bao he thong da xac thuc. Dong
+ * hoan toan can backend auth hub (residual X-16, ngoai Next).
+ */
+export function isVerifiedNoticeTarget(target: string): boolean {
+  return target === 'sendToUser';
+}
+
+/**
  * Chuẩn hóa invocation của hub thành tin hiển thị:
  * - "sendToUser" (SendNoticeToUser đẩy cho đúng user): arguments[0] là
  *   nội dung nguyên văn.

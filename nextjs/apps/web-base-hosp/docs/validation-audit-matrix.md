@@ -855,3 +855,34 @@ hộp tin nhóm đã xóa mềm vẫn hiện (SQL không select b.zt,
 cần backend); hub không auth; X-16/A081/A114/A115 và
 X-22/X-23 giữ PARTIAL, không tự promote, chờ parent
 merge/rebuild/live-check.
+
+## dot-2791 review143 — Notice MsgQueue cửa sổ ngày + phạm vi người nhận + hub broadcast (A081/A114/A115/X-16)
+
+Đối chiếu gốc: `MsgQueueDmnService.NoticeQuery` SQL lọc
+`a.CreateTime>=@ksrq AND <=@jsrq`, org + AppId request, join
+nhóm không lọc `b.zt`, không lọc Recipient/NoticeStu; caller
+gốc MRQC gửi ksrq/jsrq. BFF cũ gửi Data={} nên ksrq/jsrq null
+-> so sánh NULL không bao giờ đúng -> hộp tin rỗng vĩnh viễn
+(residual A081 không chỉ do AppId MRQC/His.NextJS). Vá phía
+Next theo least-privilege `decisions-vn-group34.md`: gửi cửa
+sổ ngày 2000->ngày mai + Recipient mã session ở nguồn; BFF
+lọc chỉ tin đã gửi/đã đọc (NoticeStu 1/2), RecipientType
+user, đúng segment người nhận NFC hoặc NoticeRange toàn
+viện/không giới hạn (0/1); ẩn tin của nhóm đã xóa mềm bằng
+đối chiếu GroupTag với nhóm zt='1'; nhóm lệch OrganizeId
+session/trùng Id -> 502; field select-không-hiển-thị
+(ContentData/OpenPathPara/DefaultContent/ExecCron/enum
+RecipientType/QueueExecType...) kiểm spec fail-closed rồi
+cắt; trần Recipient 256->4096 (entity tách lần gửi ở >1000).
+Hub: chỉ `sendToUser` là đường API có auth, broadcast
+(showMessage/addNewMessageToPage/...) gắn nhãn "Chưa xác
+thực nguồn" ở UI. Khóa `dot2791-basehosp-review143-notice`
+(FAIL-on-base 8/8). Residual: hub không auth (mạo danh
+người nhận khi nối thẳng, cần backend), RecipientType nhóm
+người dùng + phạm vi khoa/khu chưa chứng minh thành viên
+nên ẩn trừ khi đúng mã người nhận/toàn viện, AppId
+His.NextJS vẫn khác nhóm MRQC nên hộp tin thật có thể vẫn
+rỗng trung thực; A081/A114/A115/X-16 giữ PARTIAL, không tự
+promote, chờ parent merge/rebuild/live-check desktop/mobile
+0 POST ghi (probe truly-invalid, không whitespace quanh mã
+thật).
