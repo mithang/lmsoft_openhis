@@ -60,6 +60,15 @@ import { formatViDateDisplay, parseViDateToIso } from './culture';
  * khác/lơ lửng -> '—' (Latin/tiếng Việt/CJK legacy và dạng
  * tổ hợp sau ký tự nền vẫn qua); ISO 't'/'z' thường hợp lệ
  * (RFC 3339) trước bị từ chối oan, nay nhận như 'T'/'Z'.
+ *
+ * dot-2745 (review136 slice1, X-23 residual): mã audit chứa
+ * ký tự loại Other còn sót ngoài danh sách liệt kê (format
+ * control Cf U+0600-0605/06DD/070F/0890-0891/08E2/110BD/
+ * 13430-13438, private-use, unassigned) + braille blank
+ * U+2800 + homoglyph Coptic hiện nguyên như identity khác
+ * -> '—' qua \p{C} tổng quát; ISO lẻ giây dấu phẩy thập
+ * phân 'T08:00:00,500' (naive + zoned) hợp lệ trước bị từ
+ * chối oan, nay nhận như dấu chấm.
  */
 
 export function auditCodeDisplay(raw: unknown): string {
@@ -84,11 +93,19 @@ export function auditCodeDisplay(raw: unknown): string {
   // NFC thay vì chuỗi gốc để dạng tổ hợp hợp lệ (e + dấu sắc)
   // không bị chặn oan: chỉ gấp tương thích mới khác NFC.
   if (s.normalize('NFKC') !== s.normalize('NFC')) return '—';
+  // dot-2745: ký tự loại Other (control/format/private-use/
+  // unassigned/surrogate) còn sót ngoài danh sách liệt kê của
+  // alias-guard (Cf U+0600-0605/06DD/070F/0890-0891/08E2/
+  // 110BD/13430-13438...) không có glyph identity chuẩn —
+  // chặn tổng quát thay vì liệt kê tiếp; braille blank
+  // U+2800 là glyph trống cùng họ giả mạo khoảng trắng.
+  if (/\p{C}|\u2800/u.test(s)) return '—';
   // dot-2739: homoglyph script khác nhìn như Latin (а/ο/օ/Ꭺ)
   // không khớp tài khoản thật nào; tài khoản bệnh viện là
   // Latin/số (tiếng Việt/CJK legacy vẫn qua như alias-guard).
+  // dot-2745: + Coptic (ⲁ/ⲟ/ⲣ như a/o/p) còn sót.
   if (
-    /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}]/u.test(
+    /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Coptic}]/u.test(
       s,
     )
   ) {
@@ -113,7 +130,8 @@ function zonedParts(raw: unknown): ZonedParts | null {
   if (typeof raw !== 'string') return null;
   const s = raw.trim();
   const m =
-    /^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d+))?([Zz]|[+-]\d{2}(?::?\d{2})?)$/.exec(
+    // dot-2745: lẻ giây dấu phẩy thập phân ISO 8601 như dấu chấm.
+    /^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2})(?::(\d{2}))?(?:[.,](\d+))?([Zz]|[+-]\d{2}(?::?\d{2})?)$/.exec(
       s,
     );
   if (!m) return null;
@@ -183,6 +201,10 @@ function normalizeNaiveFrac(raw: unknown): unknown {
     // dot-2739: 't' thường là dấu phân cách như 'T' (RFC 3339);
     // culture dùng chung chỉ nhận 'T'/khoảng trắng.
     .replace(/^(\d{4}-\d{2}-\d{2})t(?=\d{2}:\d{2})/, '$1T')
+    // dot-2745: lẻ giây dấu phẩy thập phân ISO 8601 -> dấu chấm
+    // để qua đúng validation culture (chỉ dạng ISO naive neo
+    // cuối chuỗi; phẩy ở vị trí khác giữ nguyên -> fail-closed).
+    .replace(/^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?),(\d+)$/, '$1.$2')
     .replace(/^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2})\.(\d+)$/, '$1:00.$2');
 }
 
