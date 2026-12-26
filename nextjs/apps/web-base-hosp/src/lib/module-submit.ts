@@ -59,6 +59,9 @@ interface FieldSpec {
   allowed?: ReadonlySet<string>;
   /** dot-2597: trường Id bản ghi — không '*'/phẩy/khoảng trắng/>200. */
   strictId?: boolean;
+  /** dot-2806: FK cây ParentId key-check isBadKeyText như strict
+   * 'fk' (rỗng = về gốc giữ nguyên, không thêm chặn '*'). */
+  keyText?: boolean;
 }
 
 interface FamilyOptions {
@@ -131,6 +134,9 @@ function validateModuleFamilySubmit(
         return `Vui lòng nhập ${field.label}`;
       }
       if (field.allowed && !field.allowed.has(trimmed)) {
+        return `Trường ${field.label} không hợp lệ`;
+      }
+      if (field.keyText && trimmed !== '' && isBadKeyText(trimmed)) {
         return `Trường ${field.label} không hợp lệ`;
       }
       if (
@@ -231,7 +237,7 @@ export function validateModuleSubmit(
       requiredOnCreate: true,
       allowed: TARGET_VALUES,
     },
-    { name: 'parentid', label: 'Menu cha' },
+    { name: 'parentid', label: 'Menu cha', keyText: true },
     { name: 'enname', label: 'Menu tiếng Anh' },
     { name: 'urladdress', label: 'Kết nối' },
     { name: 'icon', label: 'Biểu tượng' },

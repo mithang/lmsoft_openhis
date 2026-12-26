@@ -42,9 +42,11 @@ const TEXT_REQUIRED = [
   { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
+// dot-2806 review145 X-22/X-23: ParentId FK cây key-check như
+// strict 'fk' (trước chỉ chặn tự-làm-cha); rỗng = xóa chủ đích.
 const TEXT_OPTIONAL = [
-  { name: 'parentid', label: 'Khoa cha' },
-  { name: 'ybksbm', label: 'Mã khoa quốc gia' },
+  { name: 'parentid', label: 'Khoa cha', key: true },
+  { name: 'ybksbm', label: 'Mã khoa quốc gia', key: false },
 ] as const;
 
 const FLAG_FIELDS = [
@@ -132,6 +134,9 @@ export function validateDepartmentSubmit(
         return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
+      if (field.key && entity[key] !== '' && isBadKeyText(entity[key])) {
+        return `Trường ${field.label} không hợp lệ`;
+      }
       if (field.name === 'parentid' && editKey !== null && entity[key] === editKey) {
         return 'Chọn khoa cấp trên sai';
       }

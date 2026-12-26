@@ -261,7 +261,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'Id',
     selfParentField: 'ParentId',
     fields: [
-      ['ParentId', 'text', 'Cấp trên'],
+      ['ParentId', 'fk', 'Cấp trên'],
       ['Name', 'text', 'Tên'],
       ['Code', 'fk', 'Mã'],
       px,
@@ -278,7 +278,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['flCode', 'fk', 'Mã phân loại'],
       ['flmc', 'text', 'Tên phân loại'],
-      ['ParentId', 'text', 'Phân loại cấp trên'],
+      ['ParentId', 'fk', 'Phân loại cấp trên'],
       ['py', 'fk', 'Pinyin'],
       px,
       zt,
@@ -495,6 +495,9 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
       // zdCode/icd10/cwCode/yzpcCode/...) cũng kind fk —
       // mã rác tạo bản ghi không selector nào tham chiếu
       // nổi vì phía FK đã chặn mã dạng đó.
+      // dot-2806 review145: ParentId FK cây ItemsType/
+      // SysChargeClassification cũng fk (trước 'text' 2/2 spec
+      // catalog họ này; rác vốn đã bị guard selfParent chặn).
       // dot-2800 review144: py/wb/pym mã tra cứu cũng fk
       // (trước 'text' cả 13 spec catalog; rỗng explicit
       // py tùy chọn vẫn qua cho tier1 quyết xóa/required).

@@ -47,19 +47,22 @@ const TEXT_REQUIRED = [
   { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
+// dot-2806 review145 X-22/X-23: zjh/yszydm mã định danh/chứng
+// chỉ key-check isBadKeyText như strict 'fk' (trước text thường
+// cả hai lớp); rỗng = xóa chủ đích, họ tên khoảng trắng giữ.
 const TEXT_OPTIONAL = [
-  { name: 'departmentcode', label: 'Khoa' },
-  { name: 'zc', label: 'Chức danh' },
-  { name: 'kflb', label: 'Loại phục hồi chức năng' },
-  { name: 'zjh', label: 'Số giấy tờ' },
-  { name: 'headicon', label: 'Ảnh đại diện' },
-  { name: 'mobilephone', label: 'Điện thoại' },
-  { name: 'wechat', label: 'WeChat' },
-  { name: 'email', label: 'Email' },
-  { name: 'gjybdm', label: 'Mã bác sĩ quốc gia' },
-  { name: 'msemail', label: 'BIEmail' },
-  { name: 'yszydm', label: 'Mã chứng chỉ hành nghề bác sĩ' },
-  { name: 'description', label: 'Ghi chú' },
+  { name: 'departmentcode', label: 'Khoa', key: false },
+  { name: 'zc', label: 'Chức danh', key: false },
+  { name: 'kflb', label: 'Loại phục hồi chức năng', key: false },
+  { name: 'zjh', label: 'Số giấy tờ', key: true },
+  { name: 'headicon', label: 'Ảnh đại diện', key: false },
+  { name: 'mobilephone', label: 'Điện thoại', key: false },
+  { name: 'wechat', label: 'WeChat', key: false },
+  { name: 'email', label: 'Email', key: false },
+  { name: 'gjybdm', label: 'Mã bác sĩ quốc gia', key: false },
+  { name: 'msemail', label: 'BIEmail', key: false },
+  { name: 'yszydm', label: 'Mã chứng chỉ hành nghề bác sĩ', key: true },
+  { name: 'description', label: 'Ghi chú', key: false },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -220,6 +223,9 @@ export function validateStaffSubmit(
     for (const key of matchingKeys(entity, field.name)) {
       const value = entity[key];
       if (typeof value !== 'string') {
+        return `Trường ${field.label} không hợp lệ`;
+      }
+      if (field.key && value.trim() !== '' && isBadKeyText(value.trim())) {
         return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
