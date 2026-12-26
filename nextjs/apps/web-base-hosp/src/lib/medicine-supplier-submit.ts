@@ -43,6 +43,12 @@
  * phẩy/ẩn/bidi/fullwidth/hỏng) fail-closed isBadKeyText (tier1
  * py khai 'text' nên lọt); tên/địa chỉ/điện thoại có khoảng
  * trắng và xóa-chủ-đích trường tùy chọn rỗng giữ nguyên.
+ * dot-2835 review150 X-22/X-23: Yhzh số tài khoản ngân hàng +
+ * Yzbm mã bưu chính (mã định danh thanh toán/bưu chính) key-
+ * check isBadKeyText như gysCode/py, nhãn lỗi tiếng Việt;
+ * Khyh tên ngân hàng khoảng trắng hợp lệ giữ text; rỗng
+ * explicit vẫn xóa chủ đích. Mcsx/Srm1/Srm2 không nhãn/nơi
+ * dùng gốc nên giữ residual, không bịa nghĩa.
  */
 import { isBadKeyText } from './alias-guard';
 
@@ -55,15 +61,15 @@ const REQUIRED_FIELDS = [
 ] as const;
 
 const OPTIONAL_STRING_FIELDS = [
-  { name: 'bz', label: 'Ghi chú' },
-  { name: 'mcsx', label: 'Mcsx' },
-  { name: 'srm1', label: 'Srm1' },
-  { name: 'srm2', label: 'Srm2' },
-  { name: 'khyh', label: 'Khyh' },
-  { name: 'yhzh', label: 'Yhzh' },
-  { name: 'yzbm', label: 'Yzbm' },
-  { name: 'lxr', label: 'Người liên hệ' },
-  { name: 'email', label: 'Email' },
+  { name: 'bz', label: 'Ghi chú', key: false },
+  { name: 'mcsx', label: 'Mcsx', key: false },
+  { name: 'srm1', label: 'Srm1', key: false },
+  { name: 'srm2', label: 'Srm2', key: false },
+  { name: 'khyh', label: 'Ngân hàng mở tài khoản', key: false },
+  { name: 'yhzh', label: 'Số tài khoản ngân hàng', key: true },
+  { name: 'yzbm', label: 'Mã bưu chính', key: true },
+  { name: 'lxr', label: 'Người liên hệ', key: false },
+  { name: 'email', label: 'Email', key: false },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -146,6 +152,9 @@ export function validateMedicineSupplierSubmit(
     for (const key of matchingKeys(entity, field.name)) {
       const value = entity[key];
       if (typeof value !== 'string') {
+        return `Trường ${field.label} không hợp lệ`;
+      }
+      if (field.key && value.trim() !== '' && isBadKeyText(value.trim())) {
         return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
