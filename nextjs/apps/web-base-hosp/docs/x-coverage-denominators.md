@@ -426,6 +426,19 @@ như `T`/`Z` thay vì từ chối oan, ngày/giờ/offset hỏng vẫn
 19 giữ nguyên. Inventory `docs/test-deploy-matrix.md` vẫn
 không tự sửa tại slice (parent chốt khi merge).
 
+Residual trong lib dot-2745 (review136): mã audit chứa ký tự
+loại Other còn sót ngoài danh sách liệt kê (format control
+Cf U+0600–0605/06DD/070F/0890–0891/08E2/110BD/13430–13438,
+private-use, unassigned) + braille blank U+2800 + homoglyph
+Coptic hiện '—' fail-closed qua `\p{C}` tổng quát
+(Latin/tiếng Việt/CJK legacy vẫn qua); ISO lẻ giây dấu phẩy
+thập phân `T08:00:00,500` (naive + zoned) nhận như dấu chấm
+thay vì từ chối oan, ngày/giờ/offset hỏng vẫn '—'. Counts
+khóa lại bằng test dot-2745: 184 cấu hình (49/48/44/43),
+`auditShape` 39, 68 page, mẫu số 41/68 + 8 + 19 giữ nguyên.
+Inventory `docs/test-deploy-matrix.md` vẫn không tự sửa tại
+slice (parent chốt khi merge).
+
 Chưa đo được trong repo: ghi live đảo ngược từng entity
 (48 SubmitForm) chứng minh server đóng
 CreatorCode/LastModifierCode/CreateTime/LastModifyTime từ
