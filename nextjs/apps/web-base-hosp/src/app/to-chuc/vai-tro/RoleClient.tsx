@@ -126,6 +126,12 @@ export function RoleClient() {
   // dot-2664/BaseCrud dot-2667).
   const formOpenerRef = useRef<string | null>(null);
   const assignOpenerRef = useRef<string | null>(null);
+  // review136 X-21: nút phân trang disabled={loading} làm focus
+  // rơi BODY suốt chu kỳ tải, tải xong không ai trả — ghi nút
+  // gốc + nút kề khi bấm, effect dưới trả focus sau chu kỳ tải
+  // thật (mẫu Catalog dot-2712/board dot-2740).
+  const pageFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const pageFocusArmedRef = useRef(false);
   function returnFocus(openerId: string | null) {
     requestAnimationFrame(() => {
       const target =
@@ -209,6 +215,30 @@ export function RoleClient() {
   useEffect(() => {
     void load(1, '');
   }, [load]);
+
+  // dot-2746 (review136 X-21): tiêu pending phân trang chỉ sau
+  // chu kỳ loading thật (armed khi thấy loading, tiêu khi tải
+  // xong) — tải đầu/tìm kiếm/reload không cướp focus. Đích: nút
+  // gốc enabled → nút kề enabled (trang biên) → panel lưới
+  // (lỗi/rỗng cả hai nút disabled); chỉ khi focus đã rơi BODY.
+  useEffect(() => {
+    if (!pageFocusRef.current) return;
+    if (loading) {
+      pageFocusArmedRef.current = true;
+      return;
+    }
+    if (!pageFocusArmedRef.current) return;
+    const target = pageFocusRef.current;
+    pageFocusRef.current = null;
+    pageFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const sibling = document.getElementById(target.fallbackId) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (sibling && !sibling.disabled) sibling.focus();
+      else document.getElementById('role-grid-panel')?.focus();
+    }
+  }, [loading]);
 
   const loadTree = useCallback(async (keyValue: string) => {
     try {
@@ -709,6 +739,10 @@ export function RoleClient() {
             </button>
           </div>
 
+          {/* review136 X-21: panel luôn mounted để aria-controls
+              của nút phân trang luôn có đích + fallback focus khi
+              lưới unmount ở nhánh loading/rỗng/lỗi. */}
+          <div id="role-grid-panel" tabIndex={-1} role="region" aria-label="Danh sách vai trò">
           {loading ? (
             <p role="status" className="mt-4 text-sm text-slate-600">Đang tải danh sách vai trò…</p>
           ) : rows.length === 0 ? (
@@ -822,6 +856,7 @@ export function RoleClient() {
               </table>
             </div>
           )}
+          </div>
 
           <nav aria-label="Phân trang danh sách vai trò" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
             <span aria-live="polite">
@@ -829,16 +864,26 @@ export function RoleClient() {
             </span>
             <button
               type="button"
+              id="role-prev-page-btn"
+              aria-controls="role-grid-panel"
               disabled={loading || page <= 1}
-              onClick={() => void load(page - 1, appliedKeyword)}
+              onClick={() => {
+                pageFocusRef.current = { id: 'role-prev-page-btn', fallbackId: 'role-next-page-btn' };
+                void load(page - 1, appliedKeyword);
+              }}
               className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-100 disabled:opacity-60"
             >
               Trang trước
             </button>
             <button
               type="button"
+              id="role-next-page-btn"
+              aria-controls="role-grid-panel"
               disabled={loading || page >= totalPages}
-              onClick={() => void load(page + 1, appliedKeyword)}
+              onClick={() => {
+                pageFocusRef.current = { id: 'role-next-page-btn', fallbackId: 'role-prev-page-btn' };
+                void load(page + 1, appliedKeyword);
+              }}
               className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-100 disabled:opacity-60"
             >
               Trang sau
