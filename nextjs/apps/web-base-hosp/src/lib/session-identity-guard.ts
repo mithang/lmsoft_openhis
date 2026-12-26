@@ -1,6 +1,7 @@
 import {
   BASE_TOKEN_TYPE,
   identityPayloadHash,
+  isHiddenIdentityCodePoint,
   stripClientIdentitySignature,
   verifyIdentitySignature,
 } from './base-api';
@@ -52,16 +53,10 @@ const ENVELOPE_CANONICAL_KEYS = [
 function cleanIdentityField(value: string, maxCodePoints: number): boolean {
   if (value !== value.trim() || [...value].length > maxCodePoints) return false;
   for (const ch of value) {
-    const code = ch.codePointAt(0) ?? 0;
-    if (
-      code <= 0x1f ||
-      (code >= 0x7f && code <= 0x9f) ||
-      (code >= 0x202a && code <= 0x202e) ||
-      (code >= 0x2066 && code <= 0x2069) ||
-      code === 0xfeff
-    ) {
-      return false;
-    }
+    // dot-2842: cùng tập ẩn đầy đủ phía ký (zero-width/word-joiner/
+    // soft-hyphen/ALM/variation/lone-surrogate...) — trước chỉ
+    // C0/C1/bidi/FEFF nên identity ẩn lọt hợp đồng verify.
+    if (isHiddenIdentityCodePoint(ch.codePointAt(0) ?? 0)) return false;
   }
   return true;
 }
@@ -82,9 +77,13 @@ export function verifyIdentityEnvelope(
     );
     if (matches.length !== 1 || matches[0] !== canonical) return false;
   }
-  const { userCode, userName, OrganizeId, Timestamp, TokenType, identitySig, identityNonce } =
+  const { Token, userCode, userName, OrganizeId, Timestamp, TokenType, identitySig, identityNonce } =
     envelope;
   if (
+    // dot-2842: Token là trường envelope bắt buộc — số/null/rỗng
+    // trước đây vẫn verify true (Token không nằm trong chữ ký).
+    typeof Token !== 'string' ||
+    !Token.trim() ||
     typeof userCode !== 'string' ||
     !userCode.trim() ||
     !cleanIdentityField(userCode, 128) ||
