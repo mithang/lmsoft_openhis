@@ -169,7 +169,7 @@ describe('dot-2836 review150 X-36 bản đồ phạm vi count 58 action paged', 
     expect(base).toContain('records = 0');
     // Full-list: BFF suy records = độ dài mảng trần; nhãn client đọc records.
     expect(read('src/lib/base-api.ts')).toContain(
-      'return { rows: v, total: v.length, page: 1, records: v.length };',
+      'return { rows: v, total: v.length === 0 ? 0 : 1, page: 1, records: v.length };',
     );
     expect(read('src/components/BaseCrudClient.tsx')).toContain(
       'const rawTotal = (data as Row).records ?? (data as Row).total;',

@@ -1384,7 +1384,8 @@ export function normalizeRows(data: unknown): { rows: Row[]; total: number } {
  * không phân trang server (GetTreeGridJson ToList nguyên cây,
  * GetList trần vd Application/Duty/ProductType bỏ qua page/rows;
  * Project_TreeViewdata kind rows cũng mảng trần) — BFF biến mảng
- * trần thành {rows,total:len,page:1,records:len}. Trước đây
+ * trần thành {rows,total:1 trang,page:1,records:len} (dot-2843;
+ * trước dot-2843 total:len). Trước đây
  * totalPages luôn ceil(total/pageSize) nên lưới hiện hết len dòng
  * vẫn bịa trang 1/ceil(len/20) (menu 52 node -> 1/3, ProductType
  * 27 dòng -> 1/2) và Trang sau tải lại nguyên danh sách/cây đó.

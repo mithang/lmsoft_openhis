@@ -19,7 +19,7 @@ import { BasePagedSchema, BaseRowsSchema } from '@/lib/base-api';
  *   records >= rows.length.
  * - Action 'paged' còn lại trả mảng trần IList<entity>/
  *   List<TreeRow object> (GetList/GetTreeGridJson/ItemsData/
- *   SysMedicineAuthority) -> records = total = rows.length,
+ *   SysMedicineAuthority) -> records = rows.length, total = 1 trang (dot-2843),
  *   page = 1 suy ra thật, giữ nguyên.
  * - kind 'rows' dùng chung pagedRows: List<VO/entity/Node>
  *   object (dot-2125).
@@ -44,9 +44,11 @@ describe('dot-2182 web-base-hosp BasePaged/BaseRows fail-closed', () => {
       page: 5,
       records: 41,
     });
+    // dot-2843: mảng trần nguyên danh sách là 1 trang (total =
+    // số trang như Paged()), records = số bản ghi.
     expect(BasePagedSchema.parse([{ a: 1 }, { b: 2 }])).toEqual({
       rows: [{ a: 1 }, { b: 2 }],
-      total: 2,
+      total: 1,
       page: 1,
       records: 2,
     });

@@ -85,7 +85,7 @@ export function antibioticRowsFromData(
   const rows = obj.rows;
   if (!Array.isArray(rows)) throw new Error(INVALID);
   // dot-2554 (review85 X-36): BFF 'paged' mảng trần chuẩn hóa
-  // total=records=rows.length,page=1; counts lệch producer (danh
+  // total=1 trang,records=rows.length,page=1 (dot-2843); counts lệch producer (danh
   // sách bị cắt/thiếu total-page) fail-closed thay vì hiện thiếu lặng.
   if (!isConsistentPagedCounts(rows.length, obj.total, obj.page, obj.records)) {
     throw new Error(INVALID);
