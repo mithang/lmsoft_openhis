@@ -95,7 +95,9 @@ interface FieldSpec {
    * chuẩn quốc gia 11 spec clearableText thuốc/hạng mục —
    * key-check + không ép số JSON thành mã (strict 'fk').
    * dot-2818 review147: + dict-code sqlx/zbbz/yptssx/tsypbz
-   * 4 spec (select ItemsData Code; fjCode enum đã phủ). */
+   * 4 spec (select ItemsData Code; fjCode enum đã phủ).
+   * dot-2829 review149: + jx (optionsAction jxCode, họ
+   * optionsAction 21 field phân loại trọn). */
   key?: boolean;
 }
 
@@ -1059,7 +1061,7 @@ export function validateSysMedicineSubmit(
       required: true,
     },
     // jx/jxmc: xem residual ở đầu file — có mặt phải đúng dạng.
-    { name: 'jx', label: 'Dạng bào chế', kind: 'text' },
+    { name: 'jx', label: 'Dạng bào chế', kind: 'text', key: true },
     { name: 'jxmc', label: 'Dạng bào chế', kind: 'text' },
     { name: 'isKss', label: 'Kháng sinh', kind: { enum: ['0', '1'] } },
     { name: 'pfj', label: 'Giá bán buôn', kind: 'decimal' },

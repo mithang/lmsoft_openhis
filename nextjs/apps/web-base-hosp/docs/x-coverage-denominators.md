@@ -484,6 +484,25 @@ lệ) chưa audit trọn họ. X-22/X-23 vẫn PARTIAL (FK
 live/rule từng field/ghi live đảo ngược chưa đo, worker
 không tự promote).
 
+Residual optionsAction FK dot-2829 (review149, base V2.2
+`11d271016`, ma trận 439/461 còn 22 PARTIAL): kiểm kê trọn
+họ optionsAction toàn app = 21 field duy nhất; 18/21 đã
+strict 'fk', sfdl chỉ searchFields (không submit), sjkmdm
+đã key-check tier1 project-submit; còn jx (select
+SysMedicineFormulation, optionsValueField jxCode, 4 bề mặt)
+strict 'text' + tier1 text không key-check nên mã rác qua
+cả hai lớp. Đã vá jx: strict 'text'->'fk' + tier1 key:true
+(rỗng explicit qua cho tier1 quyết jx/jxmc required, số
+JSON khi tạo giữ thông điệp required cũ, jxmc tên khoảng
+trắng giữ nguyên), khóa
+`tests/unit/dot2829-basehosp-review149-x22x23-options-fk.test.ts`
+FAIL-on-base 3/3 -> PASS 3/3. Mẫu số con họ này:
+optionsAction strict fk 18/21 -> 19/21, phân loại trọn
+21/21. Residual: Yzbm/Khyh/Yhzh nhà cung cấp + đơn vị
+djdw/zxdw (tên khoảng trắng hợp lệ) như dot-2818. X-22/X-23
+vẫn PARTIAL (FK live/rule từng field/ghi live đảo ngược
+chưa đo, worker không tự promote).
+
 Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
 required/độ dài/định dạng của 48/48 form SubmitForm đối
 chiếu `.cshtml` gốc (gắn hàng đợi X-02); FK

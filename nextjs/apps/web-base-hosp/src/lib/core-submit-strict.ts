@@ -325,7 +325,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['bzdw', 'text', 'Đơn vị đóng gói'],
       ['jzlx', 'code', 'Loại ghi sổ khu bệnh'],
       ['jybz', 'code', 'Cờ thuốc cơ bản'],
-      ['jx', 'text', 'Dạng bào chế'],
+      ['jx', 'fk', 'Dạng bào chế'], // dot-2829 optionsAction jxCode
       ['jxmc', 'text', 'Dạng bào chế'],
       ['isKss', 'code', 'Kháng sinh'],
       ['pfj', 'decimal', 'Giá bán buôn'],
