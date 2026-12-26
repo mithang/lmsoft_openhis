@@ -130,8 +130,8 @@ describe('dot2529 sessionSecret fail-closed ở production', () => {
 
   it('production + secret riêng qua env -> dùng đúng giá trị đó', () => {
     vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('BFF_SESSION_SECRET', 'test-only-secret-value');
-    expect(sessionSecret()).toBe('test-only-secret-value');
+    vi.stubEnv('BFF_SESSION_SECRET', 'test-only-secret-value-du-dai-32-ky-tu');
+    expect(sessionSecret()).toBe('test-only-secret-value-du-dai-32-ky-tu');
   });
 
   it('ngoài production + thiếu -> mặc định dev cho local', () => {

@@ -42,16 +42,28 @@ export interface AuthzAuditEvent {
   targetUserId?: string | null;
 }
 
-/** Chuỗi audit an toàn: bỏ control char (chống chèn dòng log), cap độ dài. */
+/**
+ * Chuỗi audit an toàn: bỏ control char (chống chèn dòng log), cap độ dài.
+ * dot-2801: gỡ thêm C1/bidi/zero-width như identity envelope
+ * (base-api identityFromOperator) — actor/target chứa U+202E đảo
+ * hiển thị dòng audit; cap theo code point thay slice UTF-16 cắt
+ * đôi surrogate pair thành lone surrogate trong JSON log.
+ */
 function clean(value: string | null | undefined): string {
   if (typeof value !== 'string') return '';
   return [...value]
     .filter((ch) => {
-      const code = ch.charCodeAt(0);
-      return code > 0x1f && code !== 0x7f;
+      const code = ch.codePointAt(0) ?? 0;
+      return (
+        code > 0x1f &&
+        !(code >= 0x7f && code <= 0x9f) &&
+        !(code >= 0x202a && code <= 0x202e) &&
+        !(code >= 0x2066 && code <= 0x2069) &&
+        code !== 0xfeff
+      );
     })
-    .join('')
-    .slice(0, 128);
+    .slice(0, 128)
+    .join('');
 }
 
 export function auditAuthzEvent(event: AuthzAuditEvent): void {
