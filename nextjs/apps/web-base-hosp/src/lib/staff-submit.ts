@@ -42,7 +42,7 @@ import { validateStaffPictureFile } from './staff-picture-upload';
 // strict 'text' nên py rác qua cả hai lớp); họ tên có khoảng
 // trắng giữ nguyên, required rỗng giữ thông điệp cũ.
 const TEXT_REQUIRED = [
-  { name: 'gh', label: 'Mã nhân viên', key: false },
+  { name: 'gh', label: 'Mã nhân viên', key: true }, // dot-2847
   { name: 'name', label: 'Họ tên', key: false },
   { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
@@ -51,7 +51,7 @@ const TEXT_REQUIRED = [
 // chỉ key-check isBadKeyText như strict 'fk' (trước text thường
 // cả hai lớp); rỗng = xóa chủ đích, họ tên khoảng trắng giữ.
 const TEXT_OPTIONAL = [
-  { name: 'departmentcode', label: 'Khoa', key: false },
+  { name: 'departmentcode', label: 'Khoa', key: true }, // dot-2847
   { name: 'zc', label: 'Chức danh', key: true }, // dot-2824 dict-code
   { name: 'kflb', label: 'Loại phục hồi chức năng', key: true }, // dot-2824 dict-code
   { name: 'zjh', label: 'Số giấy tờ', key: true },
@@ -59,7 +59,7 @@ const TEXT_OPTIONAL = [
   { name: 'mobilephone', label: 'Điện thoại', key: false },
   { name: 'wechat', label: 'WeChat', key: false },
   { name: 'email', label: 'Email', key: false },
-  { name: 'gjybdm', label: 'Mã bác sĩ quốc gia', key: false },
+  { name: 'gjybdm', label: 'Mã bác sĩ quốc gia', key: true }, // dot-2847
   { name: 'msemail', label: 'BIEmail', key: false },
   { name: 'yszydm', label: 'Mã chứng chỉ hành nghề bác sĩ', key: true },
   { name: 'description', label: 'Ghi chú', key: false },

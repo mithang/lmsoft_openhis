@@ -38,7 +38,7 @@ import { isBadKeyText } from './alias-guard';
 // trắng giữ nguyên, required rỗng giữ thông điệp cũ.
 const TEXT_REQUIRED = [
   { name: 'name', label: 'Tên khoa/phòng', key: false },
-  { name: 'code', label: 'Mã khoa', key: false },
+  { name: 'code', label: 'Mã khoa', key: true }, // dot-2847
   { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
@@ -46,7 +46,7 @@ const TEXT_REQUIRED = [
 // strict 'fk' (trước chỉ chặn tự-làm-cha); rỗng = xóa chủ đích.
 const TEXT_OPTIONAL = [
   { name: 'parentid', label: 'Khoa cha', key: true },
-  { name: 'ybksbm', label: 'Mã khoa quốc gia', key: false },
+  { name: 'ybksbm', label: 'Mã khoa quốc gia', key: true }, // dot-2847
 ] as const;
 
 const FLAG_FIELDS = [

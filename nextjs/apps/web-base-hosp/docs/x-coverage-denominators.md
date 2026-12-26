@@ -597,6 +597,33 @@ vòng sau. X-22/X-23 vẫn PARTIAL (FK live/rule từng
 field/ghi live đảo ngược chưa đo, worker không tự
 promote).
 
+Residual mã chính/FK lõi tổ chức-nhân sự dot-2847 (review152,
+base V2.2 `465512dd9`): audit lại mẫu số con giữ nguyên 101
+action ghi (100 `ack` + 1 `row`), 48 SubmitForm, strict
+101/101, `auditShape` 39 — không đổi mẫu số. Kiểm kê strict
+'fk' đối chiếu tier1 toàn portal: họ residual dot-2841 nêu
+(Organize/Department/Registor/ModuleButton) cộng Staff/Role
+cùng lõi còn sót trọn 12 spec — Organize Code/CategoryCode/
+gjjgdm/ybxzqhCode, Department Code/ybksbm, Staff gh/
+DepartmentCode/gjybdm, Role Code, ModuleButton Code, Registor
+RegCode. Strict core đã 'fk' 12/12 nhưng tier1 text/key:false
+không key-check 0/12 nên mã rác whitespace nội bộ/phẩy/ẩn/
+bidi/fullwidth/hỏng qua tier1 — hai lớp lệch nhau. Đã vá
+tier1 key-check isBadKeyText 12/12 (rỗng explicit tùy chọn
+vẫn xóa chủ đích, mã bắt buộc số JSON giữ thông điệp
+required cũ, mã '-'/'.'/'/' hợp lệ qua; tên/địa chỉ/ghi chú
+khoảng trắng giữ nguyên), khóa
+`tests/unit/dot2847-basehosp-review152-x22x23-core-identity-code.test.ts`
+FAIL-on-base 4/4 -> PASS 4/4, liên quan 29 file/208 test PASS.
+Mẫu số con họ này: strict fk 12/12 giữ nguyên, tier1 key
+0/12 -> 12/12. Residual: Mcsx/Srm1/Srm2 không rõ nghĩa gốc;
+mã tier1 họ giường/phòng (bq/bf/cw/ks), quan hệ nhóm thu
+phí dlCode, mở thuốc yfbm/dl, ủy quyền qx/gh, phương thức
+nhập xuất/đơn vị thuốc, đối chiếu phục hồi xtsfxm, cây loại
+sản phẩm ParentId — hàng đợi vòng sau. X-22/X-23 vẫn PARTIAL
+(FK live/rule từng field/ghi live đảo ngược chưa đo, worker
+không tự promote).
+
 Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
 required/độ dài/định dạng của 48/48 form SubmitForm đối
 chiếu `.cshtml` gốc (gắn hàng đợi X-02); FK
