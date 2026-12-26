@@ -2,13 +2,17 @@ import type { OperatorModel } from '@his-next/shared-types';
 import { SSO_COOKIE } from './cookies';
 import {
   SESSION_COOKIE,
-  createSession,
-  destroySession,
+  createSessionPersisted,
   destroySessionIfAlive,
+  destroySessionPersisted,
+  flushSessionStore,
   getSession,
+  hydrateSession,
   markSessionSsoChecked,
+  persistSessionRecord,
   sessionAncestors,
   sessionCookieHeader,
+  sessionStoreWriteSeq,
   sessionSsoGraceExpired,
   sessionSsoRevalidationDue,
   sessionTombstoned,
@@ -60,9 +64,9 @@ import { validateSsoToken } from './sso-adopt';
  * xóa khỏi catalog/users/staff; session gốc-SSO còn sống được
  * revalidate danh tính throttle 60s ở mọi guard (SSO đổi người thì
  * thay danh tính như dot-2515, không chờ cookie BFF mất mới qua
- * sso-adopt). Residual session còn lại là store in-memory X-06
- * (restart mất session BFF; SSO còn sống thì adopt lại được, login
- * trực tiếp không SSO vẫn phải login lại). SIDELINED vẫn không phân
+ * sso-adopt). Residual store in-memory X-06 cũ đã đóng ở dot-2767
+ * (Redis bền qua restart, xem cuối doc này); promote PASS vẫn cần
+ * live-check restart thật của parent/web-checker. SIDELINED vẫn không phân
  * biệt được với SSO hết hạn/lỗi Redis trong validateSsoToken (null),
  * nhưng từ dot-2670 phiên gốc-SSO chỉ sống tiếp trong grace hữu hạn
  * SSO_REVALIDATE_GRACE_MS kể từ lần validate OK gần nhất rồi
@@ -100,7 +104,10 @@ import { validateSsoToken } from './sso-adopt';
  * bay trình id tổ tiên không mint hồi sinh sau logout trình hậu
  * duệ) + lineage registry nhớ ancestors record đã xóa grace/idle
  * (destroy tường minh trình id đã chết vẫn hủy cả họ, adopt trình
- * id đã chết kế thừa đủ chuỗi tổ tiên).
+ * id đã chết kế thừa đủ chuỗi tổ tiên). dot-2767 (X-06): guard hydrate session từ
+ * Redis trước khi tin cookie (restart/instance khác, cả phiên
+ * direct không SSO), mint/hủy qua bản persisted fail-closed khi
+ * Redis lỗi, absolute cap 12h kế thừa khi adopt cùng danh tính.
  */
 export interface SessionResolution {
   operator: OperatorModel;
@@ -166,6 +173,9 @@ export async function getOrAdoptSession(
   req: CookieReader,
 ): Promise<SessionResolution | null> {
   const sessionId = req.cookies?.get(SESSION_COOKIE)?.value;
+  // dot-2767: hydrate từ Redis (restart/cache miss) + kiểm
+  // tombstone/dead phía store cho cache hit trước khi tin cookie.
+  await hydrateSession(sessionId);
   const operator = getSession(sessionId);
   const rawSsoToken = req.cookies?.get(SSO_COOKIE)?.value;
   // dot-2676: token toàn khoảng trắng là không có token (validate gốc
@@ -183,7 +193,7 @@ export async function getOrAdoptSession(
       !ssoToken &&
       sessionSsoGraceExpired(sessionId, SSO_REVALIDATE_GRACE_MS)
     ) {
-      destroySession(sessionId);
+      await destroySessionPersisted(sessionId);
       return null;
     }
     // dot-2639 (X-04/X-09 residual): session gốc-SSO còn sống + có
@@ -212,11 +222,16 @@ export async function getOrAdoptSession(
         sessionSsoGraceExpired(sessionId, SSO_REVALIDATE_GRACE_MS))
     ) {
       const ssoOperator = await safeValidateSsoToken(ssoToken);
+      // dot-2767: destroy tường minh ở instance khác trong lúc await
+      // validate -> hydrate nạp tombstone + hủy cache, fail-closed
+      // thay vì update/mark hồi sinh record đã logout.
+      await hydrateSession(sessionId);
+      if (sessionTombstoned(sessionId)) return null;
       if (!ssoOperator) {
         // dot-2670: trong grace thì giữ + throttle như dot-2639; quá
         // grace kể từ lần validate OK gần nhất thì fail-closed.
         if (sessionSsoGraceExpired(sessionId, SSO_REVALIDATE_GRACE_MS)) {
-          destroySession(sessionId);
+          await destroySessionPersisted(sessionId);
           return null;
         }
         // dot-2676: record bị destroy song song trong lúc await
@@ -229,6 +244,13 @@ export async function getOrAdoptSession(
         // dot-2676: update false = record đã mất trong lúc await ->
         // null như trên, không hồi sinh phiên đã logout.
         if (!updateSessionOperator(sessionId, ssoOperator)) return null;
+        // dot-2767: operator mới (vai trò/org) phải bền Redis mới
+        // tin; ghi lỗi -> hủy + null fail-closed (Redis vừa validate
+        // OK nên đây là lỗi thật, không phải chớp tắt grace).
+        if (!(await persistSessionRecord(sessionId))) {
+          await destroySessionPersisted(sessionId);
+          return null;
+        }
         return { operator: ssoOperator, adoptedCookieHeader: null };
       }
       // dot-2720: nhánh khác-người là đường sót của race dot-2676 —
@@ -243,11 +265,19 @@ export async function getOrAdoptSession(
       // người cũ còn sống) không rơi vào nhánh adopt mint lại
       // danh tính cũ ghi đè cookie người mới.
       const ancestors = sessionAncestors(sessionId);
+      const seqBefore = sessionStoreWriteSeq();
       if (!destroySessionIfAlive(sessionId, { tombstone: true })) return null;
-      const session = createSession(ssoOperator, 'sso', {
+      // dot-2767: tombstone/hủy họ phải bền Redis mới mint danh tính
+      // mới; ghi lỗi -> null fail-closed, không để phiên cũ hồi sinh
+      // ở instance khác cạnh phiên mới. Đổi người = xác thực mới,
+      // reset absolute cap.
+      if (!(await flushSessionStore(seqBefore))) return null;
+      const session = await createSessionPersisted(ssoOperator, 'sso', {
         predecessorId: sessionId,
         ancestors,
+        resetAbsoluteCap: true,
       });
+      if (!session) return null;
       return {
         operator: ssoOperator,
         adoptedCookieHeader: sessionCookieHeader(session.id, session.expiresAt),
@@ -268,10 +298,14 @@ export async function getOrAdoptSession(
   if (sessionTombstoned(sessionId)) return null;
   const ssoOperator = await safeValidateSsoToken(ssoToken);
   if (!ssoOperator) return null;
+  // dot-2767: kiểm lại tombstone phía Redis sau await (logout ở
+  // instance khác trong lúc validate) trước khi mint.
+  await hydrateSession(sessionId);
   if (sessionTombstoned(sessionId)) return null;
-  const session = createSession(ssoOperator, 'sso', {
+  const session = await createSessionPersisted(ssoOperator, 'sso', {
     predecessorId: sessionId,
   });
+  if (!session) return null;
   return {
     operator: ssoOperator,
     adoptedCookieHeader: sessionCookieHeader(session.id, session.expiresAt),

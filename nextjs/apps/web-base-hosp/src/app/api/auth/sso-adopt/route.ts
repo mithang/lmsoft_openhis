@@ -1,7 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { SSO_COOKIE, SESSION_COOKIE } from '@/lib/cookies';
-import { clearSessionCookieHeader, createSession, destroySession, getSession, refreshSessionCookieHeader, sessionAlive, sessionAncestors, sessionCookieHeader, sessionSsoGraceExpired, sessionTombstoned, updateSessionOperator } from '@/lib/session';
+import { clearSessionCookieHeader, createSessionPersisted, destroySessionPersisted, getSession, hydrateSession, persistSessionRecord, refreshSessionCookieHeader, sessionAlive, sessionAncestors, sessionCookieHeader, sessionSsoGraceExpired, sessionTombstoned, updateSessionOperator } from '@/lib/session';
 import { SSO_REVALIDATE_GRACE_MS } from '@/lib/session-adopt';
 import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
 
@@ -37,6 +37,10 @@ import { adoptTargetFromRequest, validateSsoToken } from '@/lib/sso-adopt';
  *   không mint lại danh tính cũ ghi đè cookie người mới.
  * - dot-2750: phiên mint mang lineage id đã trình — destroy tường
  *   minh id tổ tiên (logout trình id cũ) hủy cả phiên hậu duệ này.
+ * - dot-2767 (X-06): hydrate session/tombstone từ Redis trước khi
+ *   quyết (restart/instance khác), mint/hủy qua bản persisted
+ *   fail-closed khi Redis lỗi, absolute cap 12h kế thừa khi adopt
+ *   cùng danh tính, đổi danh tính reset cap.
  *
  * Location TƯƠNG ĐỐI (`/`, `/login?...`) — Next.js 15.5.4 suy host
  * `localhost` cho req.url/redirect (N-01); Location tuyệt đối sẽ đẩy
@@ -68,6 +72,7 @@ export async function GET(req: NextRequest) {
   const target = adoptTargetFromRequest(req);
   const loginLocation = `/login?next=${encodeURIComponent(target)}`;
   const sessionId = req.cookies.get(SESSION_COOKIE)?.value;
+  await hydrateSession(sessionId);
   const current = getSession(sessionId);
   const rawSsoToken = req.cookies.get(SSO_COOKIE)?.value;
   // dot-2676: token toàn khoảng trắng tính như thiếu cookie SSO.
@@ -77,7 +82,7 @@ export async function GET(req: NextRequest) {
   // lỗi) dùng cùng grace với guard: session direct hoặc gốc-SSO trong
   // grace thì giữ + refresh Max-Age dot-2390; gốc-SSO quá grace thì
   // hủy + xóa cookie + về login; không session thì về login.
-  const keepCurrentOrLogin = (): NextResponse => {
+  const keepCurrentOrLogin = async (): Promise<NextResponse> => {
     if (!current) return redirectTo(loginLocation);
     // dot-2726: current chụp trước await validate — record bị
     // destroy song song trong lúc await (logout/đổi người) thì
@@ -91,7 +96,7 @@ export async function GET(req: NextRequest) {
       return redirectTo(loginLocation, clearSessionCookieHeader());
     }
     if (sessionSsoGraceExpired(sessionId, SSO_REVALIDATE_GRACE_MS)) {
-      destroySession(sessionId);
+      await destroySessionPersisted(sessionId);
       return redirectTo(loginLocation, clearSessionCookieHeader());
     }
     return redirectTo(
@@ -108,14 +113,16 @@ export async function GET(req: NextRequest) {
   if (sessionTombstoned(sessionId)) {
     return redirectTo(loginLocation, clearSessionCookieHeader());
   }
-  if (!ssoToken) return keepCurrentOrLogin();
+  if (!ssoToken) return await keepCurrentOrLogin();
   try {
     const operator = await validateSsoToken(ssoToken);
-    if (!operator) return keepCurrentOrLogin();
+    if (!operator) return await keepCurrentOrLogin();
     // dot-2738: destroy tường minh song song trong lúc await
     // validate (logout/return-sso-home/login rotation) — mint ở
     // dưới (kể cả rơi từ nhánh cùng-người update thất bại) sẽ ghi
-    // đè cookie xóa và hồi sinh phiên đã đăng xuất.
+    // đè cookie xóa và hồi sinh phiên đã đăng xuất. dot-2767: kiểm
+    // cả tombstone phía Redis (logout ở instance khác).
+    await hydrateSession(sessionId);
     if (sessionTombstoned(sessionId)) {
       return redirectTo(loginLocation, clearSessionCookieHeader());
     }
@@ -127,6 +134,12 @@ export async function GET(req: NextRequest) {
       // từ token SSO hợp lệ đã trình — trừ destroy tường minh đã bị
       // cổng tombstone dot-2738 ở trên chặn trước khi tới đây.
       if (updateSessionOperator(sessionId, operator)) {
+        // dot-2767: operator mới phải bền Redis mới giữ phiên;
+        // ghi lỗi -> hủy + về login fail-closed.
+        if (!(await persistSessionRecord(sessionId))) {
+          await destroySessionPersisted(sessionId);
+          return redirectTo(loginLocation, clearSessionCookieHeader());
+        }
         return redirectTo(
           target,
           refreshSessionCookieHeader(sessionId) ?? undefined,
@@ -140,11 +153,22 @@ export async function GET(req: NextRequest) {
     // id cũ vẫn chỉ chặn request đang bay trình id đó trong 60s,
     // browser nhận id mới ngay ở response này.
     const ancestors = sessionAncestors(sessionId);
-    if (current) destroySession(sessionId, { tombstone: true });
-    const session = createSession(operator, 'sso', {
+    if (
+      current &&
+      !(await destroySessionPersisted(sessionId, { tombstone: true }))
+    ) {
+      return redirectTo(loginLocation, clearSessionCookieHeader());
+    }
+    const session = await createSessionPersisted(operator, 'sso', {
       predecessorId: sessionId,
       ancestors,
+      // Đổi danh tính là xác thực mới reset cap; cùng danh tính
+      // mint lại (record mất) kế thừa cap predecessor.
+      resetAbsoluteCap: Boolean(current && !sameIdentity(current, operator)),
     });
+    if (!session) {
+      return redirectTo(loginLocation, clearSessionCookieHeader());
+    }
     return redirectTo(
       target,
       sessionCookieHeader(session.id, session.expiresAt),
@@ -153,6 +177,6 @@ export async function GET(req: NextRequest) {
     // Lỗi bất ngờ (Redis sập...) — về form login, không crash luồng;
     // session BFF còn sống thì giữ nguyên như nhánh SSO chết ở trên.
     console.error('[sso-adopt] failed:', friendlyErrorMessage(e, 'unknown'));
-    return keepCurrentOrLogin();
+    return await keepCurrentOrLogin();
   }
 }
