@@ -616,6 +616,20 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   StaffSignaturePreview 3 bề mặt/4 instance, Shell aside region
   (parent), registry live vẫn 0/136 + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2849 (review152 slice4b, X-21 focus form ghi
+  residual cuối): đóng nốt ChangePassword (Xác nhận sửa),
+  NoticeSendForm (Gửi tin nhắn, bfcache xóa pending),
+  StaffSignaturePreview (Lưu ảnh unmount khi thành công/Tải
+  lại unmount khi loading, đổi nhân viên xóa pending; Bỏ ảnh
+  + kiểm tra tệp trả focus ngoài mẫu số) cùng mẫu pending
+  {gốc, kề, panel} + armed gate, chỉ trả khi BODY, pending
+  sau validate/confirm, nút id/aria-controls, panel
+  tabIndex={-1} + aria-busy (APG/GOV.UK). Mẫu số con 4/7 ->
+  7/7 bề mặt (14/18 -> 18/18 instance). Khóa
+  `tests/unit/dot2849-basehosp-review152-x21-save-focus.test.ts`
+  (FAIL-on-base 6/6). Residual: Shell aside region (parent),
+  registry live vẫn 0/136 + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

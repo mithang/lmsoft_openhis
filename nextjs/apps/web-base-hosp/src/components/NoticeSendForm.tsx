@@ -39,6 +39,35 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   // aria-invalid/describedby + focus ô sai đầu tiên, banner giữ
   // nguyên, validate chặn trước POST nên không gửi thiếu dữ liệu.
   const [fieldError, setFieldError] = useState<{ id: string; message: string } | null>(null);
+  // dot-2849 (review152 X-21): nút kích hoạt disabled={busy}/
+  // unmount cùng nhánh lỗi/thành công làm focus rơi BODY suốt
+  // chu kỳ bất đồng bộ, xong không ai trả — pending {gốc, kề,
+  // panel} + armed gate theo chu kỳ thật, chỉ trả khi focus đã
+  // rơi BODY (mẫu dot-2752/2811/2823/2828/2840).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (busy) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | HTMLSelectElement
+        | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [busy]);
 
   // dot-2821: bfcache khoi phuc trang sau khi doi tai khoan —
   // xoa ban nhap/ket qua cua phien cu, khong gui nham noi dung
@@ -47,6 +76,10 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
       submitGenRef.current += 1;
+      // dot-2849: bfcache khôi phục phiên khác — xóa pending
+      // để không trả focus của chu kỳ gửi cũ.
+      pendingFocusRef.current = null;
+      pendingFocusArmedRef.current = false;
       busyRef.current = false;
       setBusy(false);
       setUser('');
@@ -81,6 +114,9 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
       return;
     }
     setFieldError(null);
+    // dot-2849: pending sau validate — lỗi validate giữ focus
+    // ô sai đầu tiên, không ghi pending.
+    pendingFocusRef.current = { id: 'notice-send-btn', fallbackId: 'notice-recipients', panelId: 'notice-send-panel' };
     const gen = ++submitGenRef.current;
     busyRef.current = true;
     setBusy(true);
@@ -159,7 +195,13 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
   }
 
   return (
-    <section aria-label="Gửi thông báo" className="mt-6 rounded-md border border-slate-200 bg-white p-4">
+    <section
+      id="notice-send-panel"
+      tabIndex={-1}
+      aria-busy={busy}
+      aria-label="Gửi thông báo"
+      className="mt-6 rounded-md border border-slate-200 bg-white p-4"
+    >
       <h2 className="text-lg font-semibold text-slate-900">Gửi thông báo</h2>
       <p className="mt-1 text-sm text-slate-600">
         Gửi thật qua API gốc (mã truy cập dịch vụ).
@@ -225,7 +267,9 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
         </label>
       </div>
       <button
+        id="notice-send-btn"
         type="button"
+        aria-controls="notice-send-panel"
         disabled={busy}
         onClick={submit}
         className="mt-3 min-h-[44px] rounded bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"

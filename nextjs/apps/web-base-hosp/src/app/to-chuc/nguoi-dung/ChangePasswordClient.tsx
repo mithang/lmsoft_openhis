@@ -1,7 +1,7 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { validatePersonalPassword } from '@/lib/personal-password';
 
 /**
@@ -32,6 +32,35 @@ export function ChangePasswordClient({ account }: { account: string }) {
   function clearFieldError(name: string) {
     setFieldError((prev) => (prev?.name === name ? null : prev));
   }
+  // dot-2849 (review152 X-21): nút kích hoạt disabled={busy}/
+  // unmount cùng nhánh lỗi/thành công làm focus rơi BODY suốt
+  // chu kỳ bất đồng bộ, xong không ai trả — pending {gốc, kề,
+  // panel} + armed gate theo chu kỳ thật, chỉ trả khi focus đã
+  // rơi BODY (mẫu dot-2752/2811/2823/2828/2840).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (busy) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | HTMLSelectElement
+        | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [busy]);
 
   async function submit() {
     if (busyRef.current) return;
@@ -51,6 +80,9 @@ export function ChangePasswordClient({ account }: { account: string }) {
       return;
     }
     if (!window.confirm('Đổi mật khẩu của tài khoản đang đăng nhập?')) return;
+    // dot-2849: pending sau validate+confirm — lỗi validate giữ
+    // focus ô sai, hủy confirm không cướp focus.
+    pendingFocusRef.current = { id: 'change-password-submit-btn', fallbackId: 'change-password-newpwd', panelId: 'change-password-panel' };
     busyRef.current = true;
     setBusy(true);
     try {
@@ -90,6 +122,9 @@ export function ChangePasswordClient({ account }: { account: string }) {
     'min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-600 disabled:opacity-60';
   return (
     <section
+      id="change-password-panel"
+      tabIndex={-1}
+      aria-busy={busy}
       className="mt-6 max-w-xl rounded-md border border-slate-200 bg-white p-4"
       aria-label="Đổi mật khẩu cá nhân"
     >
@@ -163,7 +198,9 @@ export function ChangePasswordClient({ account }: { account: string }) {
         ) : null}
         <div>
           <button
+            id="change-password-submit-btn"
             type="button"
+            aria-controls="change-password-panel"
             className="min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
             disabled={busy}
             onClick={() => void submit()}
