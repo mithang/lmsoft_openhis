@@ -1001,8 +1001,9 @@ Testing → Review; nghiên cứu đối chiếu master-data HIS 3 lớp
 dot-2608 + bản đồ phạm vi dot-2836; senior tự approve, ghi tại đây,
 trong script và lock test): dùng bản đồ 58 action paged dot-2836,
 trích lọc nội bộ service/repo thật cho **24/58** action danh mục
-tractable (**27 dòng phạm vi** — Diagnosis/Frequency/ChargeCategory
-mỗi action 2 phạm vi theo chỗ gọi trang org / tab thư viện chung),
+tractable (**28 dòng phạm vi** — Diagnosis/Frequency/ChargeCategory
+mỗi action 2 phạm vi theo chỗ gọi trang org / tab thư viện chung,
+User 2 phạm vi theo nhánh top-org/org-con, sửa ở dot-2844),
 dựng `scripts/x36-count-scope.mjs` (registry mapping nhãn Tổng N ↔
 query scope + anchor snippet source + sinh SQL SELECT-only) và đo
 count DB demo ngày 2026-12-27 qua `rs2-sql.sh` SELECT-only, org demo
@@ -1012,16 +1013,19 @@ Classification/Formulation repo ép zt='1'; tab chung zt trống=tất
 cả). Nhãn Tổng N: `Paged` đọc `records` của query, `full-list` đọc
 độ dài mảng trần — count scope dưới đây là count của đúng query đó,
 kể cả `LIKE '%%'` khi keyword rỗng ở họ không có nhánh rỗng (loại
-dòng NULL hết cột tìm kiếm) và join nhân viên ở User. Khóa bởi
+dòng NULL hết cột tìm kiếm) và hai nhánh predicate ở User
+(dot-2844). Khóa bởi
 `tests/unit/dot2839-basehosp-review151-x36-count-db.test.ts`
 (registry khớp ret/org dot-2836, anchor source, SQL SELECT-only,
 bảng dưới khớp snapshot). Không login, không ghi DB, không sửa src:
 **không lộ defect nhãn/scope code** trong 24 họ này.
 
-Kết quả đo: **19/27 dòng khớp** count thô toàn bảng (scope không
-lọc thêm dòng nào ở demo), **8/27 lệch-scope** đều giải thích hết
+Kết quả đo: **19/28 dòng khớp** count thô toàn bảng (scope không
+lọc thêm dòng nào ở demo), **9/28 lệch-scope** đều giải thích hết
 bằng predicate phạm vi, 0 lệch không giải thích được. Mẫu nhãn live
-cũ đối chiếu được 7 họ: User scope 9 = Tổng 9 (r86/r102, raw 13),
+cũ đối chiếu được 7 họ: User nhánh top-org 12 = Tổng 12 live
+r150/r151 (raw 13, dot-2844; Tổng 9 r86/r102 khi raw 10 cũng là
+nhánh top 10-1 admin),
 Application 4, ProductType 27, ProductUnit 48, ProductCrkfs 7
 (r101/r102), Frequency trang org 25 (rows=25 r100 — số đó thuộc
 phạm vi org; tab thư viện chung scope '*' phải Tổng 0 vì seed dùng
@@ -1054,7 +1058,8 @@ Tổng 0 thật.
 | `SysMedicalOrderFrequency_GetGridJson` | star | xt_yzpc | 49 | 0 | lệch-scope |
 | `ChargeCategory_GetTreeGridJson` | org-zt1 | xt_sfdl | 58 | 57 | lệch-scope |
 | `ChargeCategory_GetTreeGridJson` | star-base | xt_sfdl_base | 0 | 0 | khớp |
-| `User_GetGridJson` | org | Sys_User | 13 | 9 | lệch-scope |
+| `User_GetGridJson` | top-org | Sys_User | 13 | 12 | lệch-scope |
+| `User_GetGridJson` | child-org | Sys_User | 13 | 9 | lệch-scope |
 | `Role_GetGridJson` | org | Sys_Role | 161 | 10 | lệch-scope |
 | `Ward_GetGridJson` | org | xt_bq | 3 | 3 | khớp |
 | `MedicineSupplier_GetGridJson` | org | xt_ypgys | 3 | 3 | khớp |
@@ -1063,7 +1068,7 @@ Tổng 0 thật.
 | `SysMedicalRecordChargeCategory_GetGridJson` | org | xt_basfdl | 28 | 27 | lệch-scope |
 
 Residual trung thực không đổi: **X-36 giữ PARTIAL** — mới đo count
-DB cùng phạm vi 24/58 action (27 dòng phạm vi); 34 action còn lại
+DB cùng phạm vi 24/58 action (28 dòng phạm vi); 34 action còn lại
 (tree node Module/Department/Organize/ItemsType, Combination BHYT
 trần top-200, CommonLibrary/SysChargeItem/SysMedicine param phụ,
 WardRoom/WardBed join, Rehab, vendor Registor/
@@ -1074,3 +1079,48 @@ mobile, ghi rõ chỗ gọi org/tab chung + zt + keyword rỗng); snapshot
 số đo sẽ trôi khi seed ZZFAKE/DB đổi — đo lại bằng script và cập
 nhật registry + bảng này cùng lúc. Worker không login/ghi DB/build
 nặng và không tự promote.
+
+## Cập nhật dot-2844 (review152, X-36 User Tổng 12 vs scope 9)
+
+Audit tại base V2.2 `465512dd9` (Planning → Review → Development →
+Testing → Review; nghiên cứu đối chiếu master-data HIS 3 lớp
+dot-2608 + registry dot-2839; senior tự approve, ghi tại đây,
+trong script và lock test dot2844): web-check r150/r151 thấy nhãn
+live trang người dùng **Tổng 12** cả desktop+mobile trong khi
+registry dot-2839 ghi scope 9. Đối chiếu 3 lớp:
+
+- **Backend gốc 2 nhánh:** `SysUserDmnService.GetPagintionList`
+  rẽ nhánh theo `OrganizeId == Constants.TopOrganizeId`: nhánh
+  top lấy mọi user `TopOrganizeId` trừ tài khoản `admin` (kể cả
+  user chưa link nhân viên), nhánh org con mới join
+  `Sys_UserStaff`/`Sys_Staff` lọc nhân viên thuộc org đó.
+  Registry dot-2839 chỉ neo nhánh org con nên scope 9 sai gốc
+  cho phiên demo. Gốc MVC lấy `OrganizeId` từ DDL chọn cơ sở
+  (`_OrganizeIdDDLToolbarSearchView`, `Views/User/Index.cshtml`);
+  HOSP.API `User_GetGridJson` truyền `Org(r)` từ envelope.
+- **BFF/UI:** `sessionOrganizeId` ưu tiên `topOrganizeId` của
+  phiên, trang `/to-chuc/nguoi-dung` đọc `User_GetGridJson` qua
+  BaseCrudClient, nhãn Tổng đọc `records` — phiên demo org DY
+  chính là `Top_OrganizeId` cấu hình HOSP.API nên lưới đi nhánh
+  top-org, đúng như chọn cơ sở cấp cao nhất ở gốc.
+- **DB đo lại SELECT-only 2026-12-27** (`rs2-sql.sh`, org DY):
+  `Sys_User` raw **13**, nhánh top-org **12** (= 13 - 1 `admin`),
+  nhánh child-org (join nhân viên) **9**, user không link nhân
+  viên org DY trừ admin **3** — 12 = 9 + 3, khớp nhãn live
+  Tổng 12 r150/r151. Tổng 9 ở r86/r102 cũng là nhánh top khi
+  raw còn 10 (10 - 1 admin), không phải bằng chứng nhánh join.
+
+Kết luận: **12 đúng, 9 là scope sai gốc** — không sửa
+src/backend/UI/nhãn. Sửa registry `scripts/x36-count-scope.mjs`
+tách User thành 2 dòng `top-org` (13→12) / `child-org` (13→9)
+kèm anchor điều kiện rẽ nhánh, mẫu số registry 27→28 dòng
+(19/28 khớp raw, 9/28 lệch-scope), bảng dot-2839 + test
+dot2839 cập nhật theo, khóa mới
+`tests/unit/dot2844-basehosp-review152-x36-user-count.test.ts`.
+SQL script sinh chạy lại qua `rs2-sql.sh` tái lập 28/28 dòng
+khớp snapshot, 0 lệch. Khi đo bằng script phải chọn dòng User
+theo quan hệ org phiên với `Top_OrganizeId` (bằng nhau ->
+`top-org`, org con -> `child-org` với `@org` là org con đó).
+**X-36 giữ PARTIAL** — 34/58 action chưa đo count DB, nhãn live
+từng họ còn lại thuộc web-checker; worker không login/ghi DB/
+build nặng và không tự promote.
