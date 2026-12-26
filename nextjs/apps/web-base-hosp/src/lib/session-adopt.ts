@@ -96,6 +96,11 @@ import { validateSsoToken } from './sso-adopt';
  * song song từ cùng id chết mint phiên anh-em — destroy tường
  * minh một anh-em hủy cả họ chia sẻ tổ tiên UUID (session.ts),
  * anh-em đang bay không gắn đè cookie xóa/cookie người mới.
+ * dot-2762: destroyFamily tombstone cả tổ tiên UUID (adopt đang
+ * bay trình id tổ tiên không mint hồi sinh sau logout trình hậu
+ * duệ) + lineage registry nhớ ancestors record đã xóa grace/idle
+ * (destroy tường minh trình id đã chết vẫn hủy cả họ, adopt trình
+ * id đã chết kế thừa đủ chuỗi tổ tiên).
  */
 export interface SessionResolution {
   operator: OperatorModel;
