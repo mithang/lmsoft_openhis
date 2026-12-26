@@ -17,6 +17,7 @@ import {
   MAX_NEGOTIATE_RESPONSE_LENGTH,
   NOTICE_NEGOTIATE_RATE_MAX,
   NOTICE_RATE_WINDOW_MS,
+  NOTICE_READ_RATE_MAX,
   parseNegotiateResponseText,
 } from '@/lib/notice-realtime';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
@@ -55,6 +56,13 @@ function noStore<T extends { headers: Headers }>(res: T): T {
  * Upstream hỏng/thiếu token -> 502, không token giả. Org lấy top-first
  * như /api/hosp/notice gửi, để khóa hub orgid|user khớp đích FindUser.
  */
+// dot-2821: rate-limit doc nhom/hop tin theo org:user (xem
+// lib/notice-realtime); module-level trong process BFF.
+const readRateLimiter = createNoticeRateLimiter({
+  max: NOTICE_READ_RATE_MAX,
+  windowMs: NOTICE_RATE_WINDOW_MS,
+});
+
 export async function GET(req: NextRequest) {
   // dot-2418: guard adopt/sliding như base dispatch (dot-2416/2390) —
   // BFF hết hạn + SSO còn sống thì mint session mới, SSO chết/thiếu 401 trần;
@@ -123,6 +131,24 @@ export async function GET(req: NextRequest) {
         ),
       );
     }
+    // dot-2821: vuot tran doc -> 429 + Retry-After, khong goi
+    // upstream MsgQueue (2 call/hit) them.
+    const rate = readRateLimiter.check(`${organizeId}:${user}`, Date.now());
+    if (!rate.allowed) {
+      const limited = noStoreJson(
+        {
+          ok: false,
+          kind: 'RATE_LIMITED',
+          error: 'Tải thông báo quá thường xuyên, vui lòng thử lại sau',
+        },
+        429,
+      );
+      limited.headers.set(
+        'Retry-After',
+        String(Math.max(1, Math.ceil(rate.retryAfterMs / 1000))),
+      );
+      return applySessionCookie(req, resolution, limited);
+    }
     const [groups, rawInbox] = await Promise.all([
       getNoticeGroups(organizeId),
       getNoticeInbox(organizeId, user),
@@ -132,6 +158,12 @@ export async function GET(req: NextRequest) {
     const summary = summarizeNotice(groups, inbox);
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
+      // dot-2821: echo danh tinh phien da doc (canonical) de
+      // client doi chieu tai khoan dang hien thi nhu menu
+      // dot-2803 — doi tai khoan o tab khac thi hop tin phien
+      // moi khong hien duoi header tai khoan cu.
+      user,
+      orgId: organizeId,
       // dot-2582: chi field hien thi qua bien BFF (projection
       // display-only o lib/notice), khong tra nguyen dong
       // upstream chua identity/audit/noi bo.

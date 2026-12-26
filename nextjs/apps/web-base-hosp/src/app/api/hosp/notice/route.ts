@@ -194,7 +194,10 @@ export async function POST(req: NextRequest) {
     await sendNoticeToUser(orgId, parsed.user, parsed.message, parsed.msgid);
     return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
-      data: { recipientCount: parsed.recipients.length },
+      // dot-2821: echo nguoi gui canonical de client doi chieu
+      // tai khoan dang hien thi — doi tai khoan o tab khac thi
+      // ack khong gan cho tai khoan cu tren trang.
+      data: { recipientCount: parsed.recipients.length, sender },
     }));
   } catch {
     return applySessionCookie(req, resolution, noStoreJson(

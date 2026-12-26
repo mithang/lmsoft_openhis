@@ -103,7 +103,12 @@ describe('dot2459 A114/A115 route /api/hosp/notice', () => {
     const text = await res.text();
     expect(text).not.toContain(MARKER);
     expect(text).not.toContain('0376');
-    expect(JSON.parse(text)).toEqual({ ok: true, data: { recipientCount: 2 } });
+    // dot-2821: ack echo sender cua chinh phien (doi chieu danh
+    // tinh 2 phien), van khong echo message/ma nguoi nhan.
+    expect(JSON.parse(text)).toEqual({
+      ok: true,
+      data: { recipientCount: 2, sender: '000000' },
+    });
   });
 
   it('A115 upstream lỗi: 502 generic, không echo detail/message', async () => {

@@ -25,6 +25,10 @@ export interface NoticeCenterState {
   // (BFF route thong-bao) — UI công bố rõ, không cắt lặng.
   inboxCount: number;
   inboxTruncated: boolean;
+  // dot-2821: echo danh tinh phien BFF da doc (user/orgId
+  // canonical) de component doi chieu tai khoan dang hien thi.
+  user?: string;
+  orgId?: string;
 }
 
 // dot-2611: đồng bộ NOTICE_GROUP_MAX_ROWS/NOTICE_INBOX_DISPLAY_
@@ -195,6 +199,23 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
   const obj = json as Record<string, unknown>;
   if (obj.ok !== true || !Array.isArray(obj.groups) || !Array.isArray(obj.inbox)) return null;
+  // dot-2821: echo user/orgId di cung cap — co mot thieu mot,
+  // sai kieu, chua trang/ky tu an/gia mao/':' (thanh phan khoa
+  // hub orgId:usercode) la payload lech spec fail-closed.
+  // Thieu ca cap (payload cu) van hop le o tang validator;
+  // component xu ly thieu echo nhu lech danh tinh.
+  const hasUserEcho = obj.user !== undefined;
+  const hasOrgEcho = obj.orgId !== undefined;
+  if (hasUserEcho !== hasOrgEcho) return null;
+  if (
+    hasUserEcho &&
+    (!reqDisplayStr(obj.user, NOTICE_CENTER_MAX_ID_LENGTH, true) ||
+      !reqDisplayStr(obj.orgId, NOTICE_CENTER_MAX_ID_LENGTH, true) ||
+      (obj.user as string).includes(':') ||
+      (obj.orgId as string).includes(':'))
+  ) {
+    return null;
+  }
   if (obj.groupCount !== obj.groups.length) return null;
   if (obj.groups.length > NOTICE_CENTER_MAX_ROWS || obj.inbox.length > NOTICE_CENTER_MAX_ROWS) {
     return null;
@@ -329,5 +350,8 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
     groupAppIds: obj.groupAppIds as string[],
     inboxCount,
     inboxTruncated,
+    ...(hasUserEcho
+      ? { user: obj.user as string, orgId: obj.orgId as string }
+      : {}),
   };
 }

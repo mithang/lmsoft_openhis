@@ -1,14 +1,17 @@
 'use client';
 import { friendlyErrorMessage } from '@his-next/i18n';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { noticeSendSuccessText } from '@/lib/notice-send';
 import {
   NOTICE_CLIENT_TIMEOUT_MS,
   NOTICE_SEND_RESPONSE_MAX_LENGTH,
+  noticeIdentityMismatch,
+  noticeSendAckSender,
   noticeSendErrorText,
   parseNoticeJsonText,
   parseNoticeSendAck,
+  reloadForNoticeIdentityMismatch,
 } from '@/lib/notice-client';
 
 /**
@@ -18,7 +21,7 @@ import {
  * bằng dấu phẩy) + message. Backend chỉ đẩy SignalR tới phiên đang kết nối,
  * không ghi DB; kết quả hiện nguyên văn phản hồi BFF, không báo thành công giả.
  */
-export function NoticeSendForm() {
+export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: string }) {
   const [user, setUser] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,12 +29,33 @@ export function NoticeSendForm() {
   // render kịp khi double-click nên nút disabled chưa chặn được
   // POST thứ hai (thông báo đẩy trùng tới người nhận).
   const busyRef = useRef(false);
+  // dot-2821: generation huy ket qua gui dang bay khi bfcache
+  // khoi phuc trang (phien co the da doi tai khoan).
+  const submitGenRef = useRef(0);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   // dot-2623 (review108 X-21): nút gửi không khóa vì ô trống nữa
   // (GOV.UK/NHS) — bấm gửi khi thiếu thì lỗi inline cạnh ô +
   // aria-invalid/describedby + focus ô sai đầu tiên, banner giữ
   // nguyên, validate chặn trước POST nên không gửi thiếu dữ liệu.
   const [fieldError, setFieldError] = useState<{ id: string; message: string } | null>(null);
+
+  // dot-2821: bfcache khoi phuc trang sau khi doi tai khoan —
+  // xoa ban nhap/ket qua cua phien cu, khong gui nham noi dung
+  // nguoi truoc soan duoi danh tinh phien moi.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      submitGenRef.current += 1;
+      busyRef.current = false;
+      setBusy(false);
+      setUser('');
+      setMessage('');
+      setResult(null);
+      setFieldError(null);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   function failField(id: string, message: string) {
     setResult({ ok: false, text: message });
@@ -54,6 +78,7 @@ export function NoticeSendForm() {
       return;
     }
     setFieldError(null);
+    const gen = ++submitGenRef.current;
     busyRef.current = true;
     setBusy(true);
     setResult(null);
@@ -85,9 +110,24 @@ export function NoticeSendForm() {
       // không lưu hộp tin nên không echo mã như đã giao tận tay).
       // Ack lệch bất kỳ kiểm tra nào -> nhánh ack không hợp lệ bên
       // dưới, không báo thành công giả.
+      if (gen !== submitGenRef.current) return;
       const recipientCount = r.ok ? parseNoticeSendAck(json) : null;
       const successText = r.ok ? noticeSendSuccessText(json) : null;
-      if (recipientCount !== null && successText) {
+      // dot-2821: ack echo sender lech tai khoan dang hien thi
+      // (doi tai khoan o tab khac luc dang gui) — khong bao
+      // thanh cong gan cho tai khoan cu; tin co the da day nen
+      // noi trung thuc + reload de render dung tai khoan.
+      if (
+        recipientCount !== null &&
+        noticeIdentityMismatch(expectedUserCode, noticeSendAckSender(json))
+      ) {
+        if (!reloadForNoticeIdentityMismatch()) {
+          setResult({
+            ok: false,
+            text: 'Phiên đăng nhập đã thay đổi trong lúc gửi, thông báo có thể đã được đẩy. Vui lòng tải lại trang trước khi gửi lại.',
+          });
+        }
+      } else if (recipientCount !== null && successText) {
         setResult({ ok: true, text: successText });
         setMessage('');
       } else if (r.ok && json?.ok === true) {
@@ -98,6 +138,7 @@ export function NoticeSendForm() {
         setResult({ ok: false, text: noticeSendErrorText(json, r.status) });
       }
     } catch (e) {
+      if (gen !== submitGenRef.current) return;
       setResult({
         ok: false,
         text:
@@ -107,8 +148,10 @@ export function NoticeSendForm() {
       });
     } finally {
       clearTimeout(timer);
-      busyRef.current = false;
-      setBusy(false);
+      if (gen === submitGenRef.current) {
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
   }
 

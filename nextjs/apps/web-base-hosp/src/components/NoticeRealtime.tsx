@@ -23,8 +23,10 @@ import {
 import {
   forbiddenRedirectPath,
   isRetryableNoticeStatus,
+  noticeIdentityMismatch,
   NOTICE_NEGOTIATE_RESPONSE_MAX_LENGTH,
   parseNoticeJsonText,
+  reloadForNoticeIdentityMismatch,
 } from '@/lib/notice-client';
 
 /**
@@ -53,7 +55,7 @@ interface RealtimeRow {
 
 const PING_INTERVAL_MS = 15000;
 
-export function NoticeRealtime() {
+export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: string }) {
   const [status, setStatus] = useState<Status>('connecting');
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState<RealtimeRow[]>([]);
@@ -156,6 +158,17 @@ export function NoticeRealtime() {
           ),
           { status: r.status },
         );
+      }
+      // dot-2821: negotiate cap danh tinh phien cookie hien
+      // tai; lech tai khoan dang hien thi (doi o tab khac) thi
+      // khong mo socket nhan tin nguoi moi duoi header cu —
+      // reload de server render lai dung tai khoan.
+      if (noticeIdentityMismatch(expectedUserCode, negotiate.user)) {
+        terminalRef.current = true;
+        if (reloadForNoticeIdentityMismatch()) return;
+        setError('Phiên đăng nhập đã thay đổi, vui lòng tải lại trang.');
+        setStatus('error');
+        return;
       }
       if (stale()) return;
       const ws = new WebSocket(
@@ -326,7 +339,23 @@ export function NoticeRealtime() {
         setStatus('exhausted');
       }
     }
-  }, []);
+  }, [expectedUserCode]);
+
+  // dot-2821: bfcache khoi phuc trang sau khi doi tai khoan —
+  // xoa tin realtime phien cu, dong socket cu (connect tu dong)
+  // va negotiate lai theo phien hien tai nhu menu dot-2809.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setRows([]);
+      setError(null);
+      attemptsRef.current = 0;
+      terminalRef.current = false;
+      void connect();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, [connect]);
 
   useEffect(() => {
     disposedRef.current = false;
