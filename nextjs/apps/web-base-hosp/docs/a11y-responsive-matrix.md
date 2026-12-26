@@ -566,6 +566,23 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 8/8). Residual: Shell aside region (parent),
   registry live vẫn 0/136 + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2823 (review148 slice5, X-21 focus lưu/tải-lại
+  quan hệ-phân quyền, residual sau dot-2811): 4 bề mặt/16
+  instance nút Lưu/Xác nhận/Tải lại disabled={saving}/unmount
+  cùng nhánh lỗi/loading không trả focus (UserRelations 3 mục
+  + StaffRelations 3 mục Lưu/Tải lại, PermissionTreeClient Lưu
+  phân quyền/Tải lại cây, RoleUsersPanel xác nhận dialog đóng
+  trả focus về nút Chọn đang disabled suốt nạp lại + Tải lại)
+  nay pending {gốc, kề, panel} + armed gate theo chu kỳ
+  saving||loading thật (RoleUsers không tiêu khi dialog còn
+  mở, pending chỉ ghi sau confirm xóa-hết), chỉ trả khi focus
+  rơi BODY, gốc -> kề -> panel/region tabIndex={-1}, nút
+  id/aria-controls, panel aria-busy theo chu kỳ (APG/GOV.UK).
+  Mẫu số con 0/4 -> 4/4 bề mặt (16/16 instance). Khóa
+  `tests/unit/dot2823-basehosp-review148-x21-relation-save-focus.test.ts`
+  (FAIL-on-base 8/8). Residual: Shell aside region (parent),
+  registry live vẫn 0/136 + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

@@ -262,6 +262,28 @@ kỳ bất đồng bộ 0/5 -> 5/5 (12/12 instance). Đây là sửa tĩnh,
 nhận theo route, X-21 giữ PARTIAL tới khi web-checker phủ
 136/136 + Shell aside (parent) + screen-reader.
 
+## Cập nhật dot-2823 (review148 slice5, tĩnh — không tính lượt live)
+
+Họ còn lại sau dot-2811 (focus chu kỳ bất đồng bộ 5 bề mặt):
+nút Lưu/Xác nhận/Tải lại bị disabled={saving} hoặc unmount
+cùng nhánh lỗi/loading, focus rơi BODY không được trả, ở
+4 bề mặt (16 instance): UserRelations 3 mục + StaffRelations
+3 mục (Lưu + Tải lại mỗi mục), PermissionTreeClient (Lưu
+phân quyền + Tải lại cây), RoleUsersPanel (xác nhận dialog
+đóng trả focus về nút Chọn người dùng đang disabled suốt nạp
+lại + Tải lại). Nay cả 4 bề mặt: pending {gốc, kề, panel} +
+armed gate theo chu kỳ saving||loading thật (RoleUsers không
+tiêu khi dialog còn mở), chỉ trả focus khi đã rơi BODY, gốc
+enabled -> kề enabled -> panel/region luôn mounted
+tabIndex={-1}, pending chỉ ghi sau confirm xóa-hết, nút có id
++ aria-controls tới panel đích, panel aria-busy theo chu kỳ
+(mẫu APG/GOV.UK, tiền lệ dot-2752/2811; khóa test dot-2823,
+FAIL-on-base 8/8). Mẫu số con: bề mặt trọn focus-return chu
+kỳ lưu/tải-lại 0/4 -> 4/4 (16/16 instance). Đây là sửa tĩnh,
+**không** phải lượt kiểm live: registry dưới vẫn 0/136 đã ghi
+nhận theo route, X-21 giữ PARTIAL tới khi web-checker phủ
+136/136 + Shell aside (parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
