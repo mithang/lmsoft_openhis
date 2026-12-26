@@ -30,6 +30,8 @@
 
 export const STAFF_PICTURE_MAX_BYTES = 10 * 1024;
 export const STAFF_PICTURE_ACCEPT = '.jpg,.png,image/jpeg,image/png';
+/** Trần tên file BFF/backend Staff_FileUpLoad (dot-2814). */
+export const STAFF_PICTURE_MAX_NAME_LENGTH = 100;
 
 
 export type StaffPictureKind = 'jpg' | 'png';
@@ -83,13 +85,16 @@ function u32be(bytes: Uint8Array, offset: number): number {
   );
 }
 
+
 /**
  * dot-2786 (review142 A211): cấu trúc ảnh thật, không chỉ magic
  * đầu/cuối của dot-2779 — PNG signature+IHDR+IEND không IDAT và
  * JPEG SOI+EOI không SOF/SOS từng qua validate "ảnh thật" rồi vỡ
  * ở preview. PNG: đi từng chunk (độ dài trong file, IHDR 13 byte
- * đầu tiên với rộng/cao > 0, có IDAT, IEND rỗng, CRC từng chunk
- * đúng; sau IEND chỉ đệm byte 0 như trần đúng 10kb dot-2779).
+ * đầu tiên với rộng/cao > 0, có IDAT, IEND rỗng (không ép CRC chunk:
+ * gốc/backend/trình duyệt đều bỏ qua CRC lệch mà ảnh vẫn
+ * hiển thị — ép CRC ở dot-2814 làm hỏng fixture PNG 1x1
+ * thật đang dùng, senior quyết giữ parity gốc); sau IEND chỉ đệm byte 0 như trần đúng 10kb dot-2779).
  * JPEG: đi từng marker segment tới SOS, bắt buộc SOF0/1/2 rộng/
  * cao > 0 trước SOS, dữ liệu quét kết thúc EOI FF D9 ở cuối file.
  */
@@ -195,6 +200,15 @@ export function validateStaffPictureFile(input: {
   const { name, size, bytes } = input;
   if (!name.trim() || size <= 0 || bytes.length === 0) {
     return { ok: false, error: 'Vui lòng chọn một tệp ảnh chữ ký (jpg/png)' };
+  }
+  // dot-2814 (review147 A211): BFF/backend chặn tên file
+  // >100 ký tự, client trước đây không cap nên preview PASS
+  // rồi lưu chắc chắn bị chặn — chặn ngay khi chọn.
+  if (name.length > STAFF_PICTURE_MAX_NAME_LENGTH) {
+    return {
+      ok: false,
+      error: `Tên tệp ảnh chữ ký không được vượt quá ${STAFF_PICTURE_MAX_NAME_LENGTH} ký tự, vui lòng đổi tên ngắn hơn rồi chọn lại`,
+    };
   }
   if (size !== bytes.length) {
     return {

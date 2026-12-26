@@ -147,7 +147,7 @@ describe('dot2597 A111/A403 module-button parser + caller', () => {
       status: 200,
       json: async () => ({ ok: true, data: { message: 'ok' } }),
     })) as unknown as ModuleButtonFetch;
-    await expect(authAllButtonOrgs(fetchFn, '*', false)).rejects.toThrow();
+    await expect(authAllButtonOrgs(fetchFn, '*', false, [{ id: 'org-1', name: 'CS', code: '' }])).rejects.toThrow();
     await expect(
       saveButtonOrgs(fetchFn, 'a,b', [{ id: 'org-1', name: 'CS', code: '' }], []),
     ).rejects.toThrow();

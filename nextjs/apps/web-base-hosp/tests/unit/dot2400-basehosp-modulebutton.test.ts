@@ -235,11 +235,11 @@ describe('dot2400 gọi BFF đúng contract gốc', () => {
     });
     await saveButtonOrgs(f, 'btn-1', options, []);
     expect(JSON.parse(String(f.mock.calls[1][1].body)).orgList).toEqual([]);
-    await authAllButtonOrgs(f, 'btn-1', true);
+    await authAllButtonOrgs(f, 'btn-1', true, options);
     expect(JSON.parse(String(f.mock.calls[2][1].body))).toEqual({
       action: 'ModuleButton_AuthAllOrganize', keyValue: 'btn-1',
     });
-    await authAllButtonOrgs(f, 'btn-1', false);
+    await authAllButtonOrgs(f, 'btn-1', false, options);
     expect(JSON.parse(String(f.mock.calls[3][1].body)).action).toBe('ModuleButton_AuthCancelAllOrganize');
     await deleteButton(f, 'btn-1');
     expect(JSON.parse(String(f.mock.calls[4][1].body))).toEqual({
