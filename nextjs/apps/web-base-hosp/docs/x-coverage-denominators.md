@@ -550,6 +550,36 @@ gốc, giữ nguyên không bịa nghĩa. X-22/X-23 vẫn PARTIAL
 (FK live/rule từng field/ghi live đảo ngược chưa đo,
 worker không tự promote).
 
+
+Residual mã chính/FK thư viện chung dot-2841 (review151,
+base V2.2 `6f23022a4`, ma trận 440/461): audit lại mẫu số
+con giữ nguyên 101 action ghi (100 `ack` + 1 `row`),
+48 SubmitForm, strict 101/101, `auditShape` 39 — không
+đổi mẫu số. Kiểm kê strict text/code + tier1 không key
+toàn portal để không bỏ họ rõ hơn Mcsx/Srm1/Srm2 (không
+nhãn gốc, giữ residual): họ rõ nhất còn sót là 15 spec
+mã chính/FK trong common-library — hạng mục thu phí
+sfxmCode/sfdlCode + badlCode/zxks/nbdlCode, nhóm thu phí
+dlCode + mzprintreportcode/mzprintbillcode/reportdlcode,
+tần suất yzpcCode, thuốc dlCode/ypCode + ypflCode/mrpc/
+mryf. Strict core/catalog đã 'fk' 15/15 nhưng tier1
+'text'/'clearableText' không key-check 0/15 nên mã rác
+whitespace nội bộ/phẩy/ẩn/bidi/fullwidth/hỏng qua tier1,
+số JSON trường tùy chọn ép chuỗi lặng lẽ — hai lớp lệch
+nhau. Đã vá tier1 key:true 15/15 (rỗng explicit tùy chọn
+vẫn xóa chủ đích, mã bắt buộc số JSON giữ thông điệp
+required cũ, mã '-'/'.'/'/' hợp lệ qua; tên/đơn vị khoảng
+trắng + zxsj danh sách giờ '8,12,16' giữ nguyên), khóa
+`tests/unit/dot2841-basehosp-review151-x22x23-common-library-code.test.ts`
+FAIL-on-base 4/4 -> PASS 4/4. Mẫu số con họ này: strict
+fk 15/15 giữ nguyên, tier1 key 0/15 -> 15/15. Residual:
+Mcsx/Srm1/Srm2 không rõ nghĩa gốc; mã chính tier1 các họ
+ngoài common-library (Organize/Department/Registor/
+ModuleButton...) strict đã fk, tier1 chưa key — hàng đợi
+vòng sau. X-22/X-23 vẫn PARTIAL (FK live/rule từng
+field/ghi live đảo ngược chưa đo, worker không tự
+promote).
+
 Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
 required/độ dài/định dạng của 48/48 form SubmitForm đối
 chiếu `.cshtml` gốc (gắn hàng đợi X-02); FK
