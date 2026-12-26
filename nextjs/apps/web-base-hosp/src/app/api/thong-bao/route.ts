@@ -10,7 +10,10 @@ import {
   projectNoticeItemsForClient,
   summarizeNotice,
 } from '@/lib/notice';
-import { parseNegotiateResponse } from '@/lib/notice-realtime';
+import {
+  canonicalNoticeHubKeyPart,
+  parseNegotiateResponse,
+} from '@/lib/notice-realtime';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 
@@ -78,15 +81,51 @@ export async function POST(req: NextRequest) {
   const resolution = await getOrAdoptSession(req);
   if (!resolution) return catalogUnauthorized();
   const operator = resolution.operator;
-  const organizeId = sessionOrganizeId(operator);
-  if (!organizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
-  const user = operator.userCode?.trim() || operator.userId?.trim() || '';
-  if (!user) {
+  const rawOrganizeId = sessionOrganizeId(operator);
+  if (!rawOrganizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
+  // dot-2761: identity session la thanh phan khoa hub
+  // orgId:usercode — chuan hoa NFC + fail-closed 403 khi
+  // chua ":"/ky tu hong ngay tai BFF (truoc day tra ok:true
+  // nguyen van, client moi tu choi sau khi da goi upstream;
+  // org/user NFD lech khoa phien noi/gui da chuan hoa
+  // dot-2755). Khong fallback co so/danh tinh khac.
+  const organizeId = canonicalNoticeHubKeyPart(rawOrganizeId);
+  if (!organizeId) {
+    return applySessionCookie(
+      req,
+      resolution,
+      NextResponse.json(
+        {
+          ok: false,
+          kind: 'INVALID_ORGANIZE',
+          error: 'Phiên đăng nhập có mã cơ sở không hợp lệ cho thông báo thời gian thực',
+        },
+        { status: 403 },
+      ),
+    );
+  }
+  const rawUser = operator.userCode?.trim() || operator.userId?.trim() || '';
+  if (!rawUser) {
     return applySessionCookie(
       req,
       resolution,
       NextResponse.json(
         { ok: false, kind: 'NO_USER', error: 'Phiên đăng nhập thiếu mã người dùng' },
+        { status: 403 },
+      ),
+    );
+  }
+  const user = canonicalNoticeHubKeyPart(rawUser);
+  if (!user) {
+    return applySessionCookie(
+      req,
+      resolution,
+      NextResponse.json(
+        {
+          ok: false,
+          kind: 'INVALID_USER',
+          error: 'Phiên đăng nhập có mã người dùng không hợp lệ cho thông báo thời gian thực',
+        },
         { status: 403 },
       ),
     );

@@ -5,6 +5,7 @@ import {
   parseNoticeSendBody,
   parseNoticeSendJsonText,
 } from '@/lib/notice-send';
+import { canonicalNoticeHubKeyPart } from '@/lib/notice-realtime';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 
@@ -94,8 +95,28 @@ export async function POST(req: NextRequest) {
     ));
   }
   try {
-    const orgId = sessionOrganizeId(operator);
-    if (!orgId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
+    const rawOrgId = sessionOrganizeId(operator);
+    if (!rawOrgId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
+    // dot-2761: org session la nua khoa hub orgId:usercode
+    // cua FindUser — chuan hoa NFC khop phien noi dot-2755
+    // (org NFD tung la phantom ack SUCCESS), fail-closed
+    // 403 khi chua ":"/ky tu hong (trung khoa cap danh tinh
+    // khac/gui nham co so), khong fallback co so khac.
+    const orgId = canonicalNoticeHubKeyPart(rawOrgId);
+    if (!orgId) {
+      return applySessionCookie(
+        req,
+        resolution,
+        NextResponse.json(
+          {
+            ok: false,
+            kind: 'INVALID_ORGANIZE',
+            error: 'Phiên đăng nhập có mã cơ sở không hợp lệ cho thông báo thời gian thực',
+          },
+          { status: 403 },
+        ),
+      );
+    }
     await sendNoticeToUser(orgId, parsed.user, parsed.message, parsed.msgid);
     return applySessionCookie(req, resolution, NextResponse.json({
       ok: true,
