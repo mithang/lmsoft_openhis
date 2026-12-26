@@ -25,6 +25,7 @@
  * (authType=modulebutton -> ItemType 2) và allowlist BFF đã có sẵn,
  * không sửa backend. Ghi chỉ khi người dùng bấm trên form.
  */
+import { isBadKeyText } from '@/lib/alias-guard';
 import { isConsistentPagedCounts } from '@/lib/pagination';
 
 export interface ModuleOption {
@@ -122,16 +123,31 @@ function orgIdText(v: unknown): string {
   if (typeof v !== 'string') return '';
   const id = v.trim();
   // dot-2597: cap 200 đồng bộ validator BFF dot-2590.
-  return id && id !== '*' && id.length <= 200 && !/[\s,]/.test(id) ? id : '';
+  // dot-2819 (review148 A111/A113): gương isBadKeyText của BFF
+  // validateAuthOrganizeWrite (dot-2662/2706) — Id chứa ký tự
+  // ẩn zero-width/bidi, fullwidth hay '&nbsp;' trước đây hiện
+  // checkbox chọn được rồi lưu/AuthAll bị BFF chặn 400.
+  return id &&
+    id !== '*' &&
+    id.length <= 200 &&
+    !/[\s,]/.test(id) &&
+    !isBadKeyText(id)
+    ? id
+    : '';
 }
 
 /**
  * dot-2597 review100 (A111/A403): Id menu/nút gửi moduleId/
  * keyValue cùng chuẩn orgIdText — identityText trước đây ép id
  * số/'*'/phẩy thành bản ghi chọn/sửa/xóa/ủy quyền được.
+ * dot-2819: giữ chuẩn cũ cho Id menu/nút (đường đọc lưới) —
+ * isBadKeyText chỉ siết Id cơ sở gửi orgList/AuthAll, nơi BFF
+ * validateAuthOrganizeWrite chặn tường minh lúc ghi.
  */
 function recordIdText(v: unknown): string {
-  return orgIdText(v);
+  if (typeof v !== 'string') return '';
+  const id = v.trim();
+  return id && id !== '*' && id.length <= 200 && !/[\s,]/.test(id) ? id : '';
 }
 
 /**

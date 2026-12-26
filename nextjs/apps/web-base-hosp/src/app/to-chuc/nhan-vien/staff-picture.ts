@@ -128,6 +128,12 @@ export async function uploadStaffPicture(
 ): Promise<void> {
   const id = staffId.trim();
   if (!id) throw new Error(NO_STAFF);
+  // dot-2819 (review148 A211): thiếu tên/loại/dữ liệu ảnh thì
+  // chặn trước fetch như staffId rỗng — không POST chắc chắn
+  // bị BFF chặn (lựa chọn UI đã validate, đây là lớp caller).
+  if (!file.fileName.trim() || !file.contentType.trim() || !file.contentBase64) {
+    throw new Error('Vui lòng chọn một tệp ảnh chữ ký (jpg/png)');
+  }
   const body: Record<string, string> = {
     action: 'Staff_FileUpLoad',
     staffId: id,
