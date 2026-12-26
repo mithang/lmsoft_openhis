@@ -183,7 +183,11 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['zdmc', 'text', 'Tên chẩn đoán bản quốc gia lâm sàng'],
       ['zdCode', 'fk', 'Mã chẩn đoán bản quốc gia lâm sàng'],
-      ['zdlx', 'text', 'Loại chẩn đoán'],
+      // dot-2760 review138 X-22: zdlx là mã từ điển
+      // DiagnosisType (select WM/TCM) không phải text tự do —
+      // 'fk' để strict isBadKeyText như tier1 key:true, rỗng
+      // explicit vẫn giữ cho tier1 quyết xóa-chủ-đích.
+      ['zdlx', 'fk', 'Loại chẩn đoán'],
       ['icd10', 'fk', 'ICD10'],
       ['icd10fjm', 'fk', 'ICD10 Mã bổ sung'],
       ['py', 'text', 'Mã đầu chữ'],
