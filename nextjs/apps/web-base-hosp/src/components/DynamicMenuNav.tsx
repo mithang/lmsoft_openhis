@@ -36,6 +36,10 @@ import { LogoutButton } from './LogoutButton';
  * được cấp thường thiếu 2 mục này; fallback/empty/đang tải giữ
  * nguyên tập tối thiểu, không nhân đôi.
  *
+ * dot-2803 review145 slice2: fetch kèm expectedUserCode của Shell —
+ * payload /api/menu lệch danh tính (cookie đổi giữa chừng) bị loại
+ * về fallback tối thiểu ở lib, không hiện menu tài khoản khác.
+ *
  * dot-2797 review144 slice2: active tính 1 lần bằng activeMenuItem
  * (href khớp dài nhất theo biên segment) — trang chi tiết lồng dưới
  * mục menu vẫn giữ highlight + đúng 1 aria-current, thay so khớp
@@ -129,7 +133,7 @@ export function DynamicMenuNav({
   useEffect(() => {
     if (!autoFetch) return;
     let cancelled = false;
-    void fetchDynamicMenu().then((next) => {
+    void fetchDynamicMenu(fetch, { expectedUserCode: userCode }).then((next) => {
       if (!cancelled) setState(next);
     });
     return () => {
