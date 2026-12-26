@@ -20,7 +20,7 @@ describe('dot-2050 Base HOSP', () => {
     const id = identityFromOperator({ userCode: { x: 1 }, userName: true } as never);
     expect(id).toEqual({ userCode: '', userName: '' });
     expect(identityFromOperator({ userCode: 123, userName: ' A ' } as never))
-      .toEqual({ userCode: '123', userName: ' A ' });
+      .toEqual({ userCode: '123', userName: 'A' }); // dot-2822: trim như backend
   });
   it('cell/displayText có guard kiểu', () => {
     for (const f of ['src/components/DutyDoctors.tsx','src/components/SupplierDetail.tsx',

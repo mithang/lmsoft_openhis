@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildBaseEnvelope, identityFromOperator, verifyIdentitySignature } from '@/lib/base-api';
+import {
+  buildBaseEnvelope,
+  identityFromOperator,
+  identityPayloadHash,
+  verifyIdentitySignature,
+} from '@/lib/base-api';
 import { baseContextFromOperator } from '@/lib/base-bff';
 import { sessionSecret } from '@/lib/env';
 import { validatePersonalPassword, validatePersonalPasswordValue } from '@/lib/personal-password';
@@ -36,6 +41,12 @@ import { auditAuthzEvent } from '@/lib/authz-audit';
 const IDENTITY = { userCode: '000000', userName: 'Quản trị' };
 const NOW = new Date('2026-12-26T10:00:00+07:00');
 const STRONG = 'dot2801-secret-du-dai-32-ky-tu-tro-len';
+// dot-2822: verify v2 bắt buộc binding action/nonce/payloadHash.
+const bindingOf = (env: Record<string, unknown>) => ({
+  action: '',
+  nonce: env.identityNonce as string,
+  payloadHash: identityPayloadHash(env),
+});
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -69,7 +80,7 @@ describe('dot2801 identity signing secret trust (X-09)', () => {
     const env = buildBaseEnvelope({}, 'tok', IDENTITY, 'org-1', NOW);
     expect(typeof env.identitySig).toBe('string');
     expect(
-      verifyIdentitySignature(IDENTITY, 'org-1', env.Timestamp as string, env.identitySig as string),
+      verifyIdentitySignature(IDENTITY, 'org-1', env.Timestamp as string, env.identitySig as string, bindingOf(env)),
     ).toBe(true);
   });
 
@@ -92,7 +103,7 @@ describe('dot2801 identity signature replay window (X-09)', () => {
     vi.stubEnv('BFF_SESSION_SECRET', STRONG);
     const fresh = buildBaseEnvelope({}, 'tok', IDENTITY, 'org-1', NOW);
     expect(
-      verifyIdentitySignature(IDENTITY, 'org-1', fresh.Timestamp as string, fresh.identitySig as string),
+      verifyIdentitySignature(IDENTITY, 'org-1', fresh.Timestamp as string, fresh.identitySig as string, bindingOf(fresh)),
     ).toBe(true);
 
     const stale = buildBaseEnvelope(
@@ -103,7 +114,7 @@ describe('dot2801 identity signature replay window (X-09)', () => {
       new Date('2026-12-26T09:00:00+07:00'),
     );
     expect(
-      verifyIdentitySignature(IDENTITY, 'org-1', stale.Timestamp as string, stale.identitySig as string),
+      verifyIdentitySignature(IDENTITY, 'org-1', stale.Timestamp as string, stale.identitySig as string, bindingOf(stale)),
     ).toBe(false);
 
     const future = buildBaseEnvelope(
@@ -114,9 +125,11 @@ describe('dot2801 identity signature replay window (X-09)', () => {
       new Date('2026-12-26T11:00:00+07:00'),
     );
     expect(
-      verifyIdentitySignature(IDENTITY, 'org-1', future.Timestamp as string, future.identitySig as string),
+      verifyIdentitySignature(IDENTITY, 'org-1', future.Timestamp as string, future.identitySig as string, bindingOf(future)),
     ).toBe(false);
-    expect(verifyIdentitySignature(IDENTITY, 'org-1', 'khong-phai-ngay', 'x'.repeat(43))).toBe(false);
+    expect(
+      verifyIdentitySignature(IDENTITY, 'org-1', 'khong-phai-ngay', 'x'.repeat(43), bindingOf(fresh)),
+    ).toBe(false);
   });
 });
 

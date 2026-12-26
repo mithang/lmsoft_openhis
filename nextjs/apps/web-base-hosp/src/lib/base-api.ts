@@ -1,5 +1,5 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
 import {
@@ -71,10 +71,13 @@ export function identityFromOperator(operator: OperatorModel): BaseIdentity {
       : typeof v === 'number' && Number.isFinite(v)
         ? String(v)
         : '';
-  const userCode = str(operator.userCode);
+  // dot-2822 (X-09): trim hai đầu như backend UserCode(r).Trim() —
+  // identity đệm trắng ký nguyên văn thì hai danh tính ký khác nhau
+  // cùng một identity backend; khoảng trắng trong giữ nguyên.
+  const userCode = str(operator.userCode).trim();
   return {
     userCode: [...userCode].length > 128 ? '' : userCode,
-    userName: [...str(operator.userName)].slice(0, 256).join(''),
+    userName: [...str(operator.userName).trim()].slice(0, 256).join(''),
   };
 }
 
@@ -111,25 +114,107 @@ export function formatBaseTimestamp(d = new Date()): string {
  * mà không rò secret ký. Payload client không ghi đè được
  * identitySig (envelope đặt sau payload như identity).
  */
-const IDENTITY_SIG_DOMAIN = 'ohis-next-identity:base-hosp:v1';
+const IDENTITY_SIG_DOMAIN = 'ohis-next-identity:base-hosp:v2';
+
+/**
+ * dot-2822 (X-09): ràng buộc chữ ký v2 — action đích, nonce ngẫu
+ * nhiên 128-bit mỗi envelope (backend dedupe chống replay cùng
+ * envelope trong cửa sổ ±5 phút) và hash payload hiệu lực (chụp
+ * envelope không sửa payload/replay sang action khác được). V1 chỉ
+ * ràng identity+org+timestamp nên cả hai đường replay đều mở.
+ */
+export interface IdentitySigBinding {
+  action: string;
+  nonce: string;
+  payloadHash: string;
+}
+
+const IDENTITY_NONCE_RE = /^[A-Za-z0-9_-]{22}$/;
+const IDENTITY_PAYLOAD_HASH_RE = /^[0-9a-f]{64}$/;
+
+/** Khóa envelope cấp ngoài (không thuộc payload hiệu lực). */
+const ENVELOPE_KEYS = new Set([
+  'token',
+  'tokentype',
+  'timestamp',
+  'organizeid',
+  'usercode',
+  'username',
+  'identitysig',
+  'identitynonce',
+]);
+
+function stableJson(value: unknown, seen: Set<object>): string | null {
+  if (value === null) return 'null';
+  if (typeof value === 'string' || typeof value === 'boolean') {
+    return JSON.stringify(value);
+  }
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? JSON.stringify(value) : 'null';
+  }
+  if (Array.isArray(value)) {
+    if (seen.has(value)) throw new TypeError('payload vòng lặp');
+    seen.add(value);
+    const items = value.map((item) => stableJson(item, seen) ?? 'null');
+    seen.delete(value);
+    return `[${items.join(',')}]`;
+  }
+  if (value && typeof value === 'object') {
+    if (seen.has(value)) throw new TypeError('payload vòng lặp');
+    seen.add(value);
+    const entries = Object.keys(value as Record<string, unknown>)
+      .sort()
+      .flatMap((k) => {
+        const v = stableJson((value as Record<string, unknown>)[k], seen);
+        return v === null ? [] : [`${JSON.stringify(k)}:${v}`];
+      });
+    seen.delete(value);
+    return `{${entries.join(',')}}`;
+  }
+  // undefined/function/symbol/bigint: JSON.stringify bỏ ở object,
+  // null ở mảng — bigint ném ở tầng gửi như cũ.
+  if (typeof value === 'bigint') throw new TypeError('payload bigint');
+  return null;
+}
+
+/**
+ * Hash payload hiệu lực: bỏ khóa envelope cấp ngoài (bị ghi đè khi
+ * gửi, mọi hoa-thường) rồi SHA-256 JSON ổn định theo thứ tự khóa —
+ * phía ký (payload đã cắt sig/nonce client) và phía verify
+ * (envelope nhận được trừ khóa envelope) cho cùng một hash.
+ */
+export function identityPayloadHash(
+  payload: Record<string, unknown>,
+): string {
+  const effective: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(payload)) {
+    if (ENVELOPE_KEYS.has(k.toLowerCase())) continue;
+    effective[k] = v;
+  }
+  const canonical = stableJson(effective, new Set()) ?? '{}';
+  return createHash('sha256').update(canonical).digest('hex');
+}
 
 function identitySignature(
   identity: BaseIdentity,
   organizeId: string,
   timestamp: string,
+  binding: IdentitySigBinding,
 ): string | null {
-  // dot-2801: qua identitySigningSecret (env.ts) — mặc định dev/
-  // production secret ngắn không ký nữa, trước đây đọc env thô nên
-  // secret biết trước trong repo vẫn ký giả mạo được.
+  // dot-2801: qua identitySigningSecret (env.ts) — mặc định dev
+  // không ký; dot-2822: secret <32 không ký mọi môi trường.
   const secret = identitySigningSecret();
   if (!secret) return null;
   const parts = [
     IDENTITY_SIG_DOMAIN,
     BASE_TOKEN_TYPE,
+    binding.action,
     identity.userCode,
     identity.userName,
     organizeId,
     timestamp,
+    binding.nonce,
+    binding.payloadHash,
   ];
   const canonical = parts.map((part) => `${part.length}:${part}`).join('|');
   return createHmac('sha256', secret).update(canonical).digest('base64url');
@@ -166,19 +251,32 @@ function identityTimestampMs(timestamp: string): number | null {
   return ms;
 }
 
-/** Verify chữ ký identity envelope (hợp đồng cho backend/test). */
+/**
+ * Verify chữ ký identity envelope v2 (hợp đồng cho backend/test):
+ * binding bắt buộc — thiếu/sai định dạng nonce/hash/action là
+ * fail-closed, không lùi về verify v1 chỉ identity+timestamp.
+ */
 export function verifyIdentitySignature(
   identity: BaseIdentity,
   organizeId: string,
   timestamp: string,
   signature: string | undefined | null,
+  binding: IdentitySigBinding,
 ): boolean {
   if (!signature) return false;
+  if (
+    !binding ||
+    typeof binding.action !== 'string' ||
+    !IDENTITY_NONCE_RE.test(binding.nonce ?? '') ||
+    !IDENTITY_PAYLOAD_HASH_RE.test(binding.payloadHash ?? '')
+  ) {
+    return false;
+  }
   const tsMs = identityTimestampMs(timestamp);
   if (tsMs === null || Math.abs(Date.now() - tsMs) > IDENTITY_SIG_MAX_SKEW_MS) {
     return false;
   }
-  const expected = identitySignature(identity, organizeId, timestamp);
+  const expected = identitySignature(identity, organizeId, timestamp, binding);
   if (!expected) return false;
   const a = Buffer.from(signature);
   const b = Buffer.from(expected);
@@ -187,6 +285,7 @@ export function verifyIdentitySignature(
 
 /**
  * dot-2813 (X-09): cắt identitySig client mọi hoa-thường/cấp lồng
+ * (dot-2822: cắt thêm identityNonce client tự khai cùng cách)
  * tại nguồn envelope (dot-2807 đặt ở session-identity-guard cho
  * dispatch /api/base; đường callBase trực tiếp doi-mat-khau/
  * visit-num qua mặt nên chuyển xuống đây, guard re-export). Backend
@@ -204,7 +303,8 @@ function stripIdentitySigValue(value: unknown, depth: number): unknown {
     if (depth > MAX_STRIP_DEPTH) return {};
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (k.toLowerCase() === 'identitysig') continue;
+      const lk = k.toLowerCase();
+      if (lk === 'identitysig' || lk === 'identitynonce') continue;
       out[k] = stripIdentitySigValue(v, depth + 1);
     }
     return out;
@@ -218,17 +318,30 @@ export function stripClientIdentitySignature<T extends Record<string, unknown>>(
   return stripIdentitySigValue(payload, 0) as T;
 }
 
-/** Payload trước, envelope + identity sau: client không ghi đè được. */
+/**
+ * Payload trước, envelope + identity sau: client không ghi đè được.
+ * dot-2822: action đích vào ràng buộc chữ ký (callBase truyền action
+ * thật; caller trực tiếp không truyền thì ràng chuỗi rỗng và verify
+ * phải khai đúng như vậy), nonce mới mỗi envelope — retry token
+ * invalid dựng envelope mới nên dedupe nonce phía backend không
+ * chặn retry hợp lệ. Chưa có secret mạnh thì không sig lẫn nonce.
+ */
 export function buildBaseEnvelope(
   payload: Record<string, unknown>,
   token: string,
   identity: BaseIdentity,
   organizeId: string,
   now = new Date(),
+  action = '',
 ): Record<string, unknown> {
   const timestamp = formatBaseTimestamp(now);
-  const identitySig = identitySignature(identity, organizeId, timestamp);
   const rest = stripClientIdentitySignature(payload);
+  const nonce = randomBytes(16).toString('base64url');
+  const identitySig = identitySignature(identity, organizeId, timestamp, {
+    action,
+    nonce,
+    payloadHash: identityPayloadHash(rest),
+  });
   return {
     ...rest,
     OrganizeId: organizeId,
@@ -237,7 +350,7 @@ export function buildBaseEnvelope(
     Timestamp: timestamp,
     userCode: identity.userCode,
     userName: identity.userName,
-    ...(identitySig ? { identitySig } : {}),
+    ...(identitySig ? { identityNonce: nonce, identitySig } : {}),
   };
 }
 
@@ -3514,7 +3627,7 @@ export async function callBase(
   const run = async (t: string): Promise<unknown> => {
     const data = await postBase(
       `/api/Base/${action}`,
-      buildBaseEnvelope(payload, t, ctx.identity, ctx.organizeId),
+      buildBaseEnvelope(payload, t, ctx.identity, ctx.organizeId, new Date(), action),
       schema,
     );
     if (kind === 'ack') {
