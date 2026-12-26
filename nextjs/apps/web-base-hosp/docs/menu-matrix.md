@@ -218,3 +218,36 @@ dot-2790 ghim Trang chủ/Thông báo). Audit tìm 2 defect thật:
   (Trang chủ/Thông báo đầu nav, vào trang chi tiết thấy đúng 1 mục
   active/`aria-current`), fallback khi chặn `/api/menu`, 2 tài
   khoản fake khác quyền thấy menu khác nhau, 0 POST ghi ngoài ý muốn.
+
+## 10. dot-2803 review145 slice2 — menu gắn danh tính phiên + trùng id fail-closed
+
+Senior tự approve (quy trình 6 bước; residual X-03/A020 sau
+dot-2770/2784/2790/2797, mẫu admin console healthcare
+Epic/Cerner/Oracle Health: nav gắn danh tính phiên, payload lệch
+danh tính bị loại tường minh). Audit tìm 2 defect thật:
+
+- Payload `GET /api/menu` không mang danh tính, client nhận mọi
+  payload `ok`: cookie đổi giữa chừng (tab khác đăng xuất/đăng nhập
+  tài khoản khác, session adopt) thì menu tài khoản B hiện dưới
+  Shell của A — lộ cấu trúc chức năng không thuộc phiên đang hiển
+  thị. BFF nay echo `userCode: operator.userCode`; `DynamicMenuNav`
+  fetch kèm `expectedUserCode: userCode`, `parseMenuResponse` chỉ
+  nhận khi khớp đúng — lệch/thiếu echo -> fallback tối thiểu
+  (Trang chủ/Thông báo + message), không menu người khác, không
+  full menu. Ghim dot-2790, active dot-2797, no-cache dot-2784 giữ
+  nguyên; không sửa `Shell.tsx`.
+- Trùng `id` node: cây `authorizeMenu` chấp nhận 2 node cùng id
+  (key React trùng, render/active mơ hồ), data phẳng root ghi đè
+  lặng node trước trong Map. Nay trùng id ở bất kỳ tầng nào ->
+  fallback fail-closed, nhất quán trùng-id của `normalizeMenuRows`
+  ở BFF (dot-2516).
+- Chứng minh targeted thuần dữ liệu (không login/DB/ghi): 2 tài
+  khoản fake khác quyền (tổ chức vs từ điển) cho 2 menu khác nhau
+  không lẫn, payload chéo danh tính/thiếu echo/trùng id -> tối
+  thiểu, rỗng -> empty tối thiểu, href lạ/external/javascript bị
+  loại + đếm unmapped. Khóa bằng
+  `tests/unit/dot2803-basehosp-review145-menu-identity.test.ts`
+  (FAIL-on-base 7/10). X-03/A020 vẫn **PARTIAL** tới parent merge +
+  rebuild RAM-gated + live-check 2 tài khoản fake khác quyền thấy
+  menu khác nhau, fallback khi chặn `/api/menu`, active chi tiết,
+  desktop/mobile, 0 POST ghi ngoài ý muốn — không tự promote.

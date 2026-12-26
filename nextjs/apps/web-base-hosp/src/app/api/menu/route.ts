@@ -32,6 +32,10 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
  * dot-2540 (X-08): menu thường cũng fail-closed khi session thiếu org
  * (getMenuList/svcOrganizeId throw NO_ORGANIZE) -> 403, không 502 và
  * không menu của cơ sở demo.
+ * dot-2803 review145 slice2 (X-03/A020): echo `userCode` của operator
+ * phiên trong payload 200 — client chỉ nhận menu khi khớp danh tính
+ * Shell đang hiển thị, cookie đổi giữa chừng thì fallback tối thiểu
+ * thay vì hiện menu tài khoản khác.
  * dot-2784 review142 slice3 (X-03/A020): ép Cache-Control no-store
  * MỌI response — applySessionCookie chỉ ép khi thật gắn cookie
  * (throttle refresh thì không), nên menu authorized từng có thể bị
@@ -89,6 +93,7 @@ export async function GET(req: NextRequest) {
       resolution,
       NextResponse.json({
         ok: true,
+        userCode: operator.userCode,
         data,
         authorizeMenu: operator.isRoot ? null : tree,
         orphanCount,

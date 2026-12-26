@@ -34,6 +34,11 @@ import { resolveLegacyRedirect } from './legacy-route-redirects';
  * - dot-2797 review144: activeMenuItem giữ ngữ cảnh mục cha ở trang
  *   chi tiết lồng dưới mục menu (đúng 1 aria-current); href Next đã
  *   biết có "/" cuối được chuẩn hóa thay vì loại khỏi menu cấp.
+ * - dot-2803 review145: payload phải khớp danh tính phiên đang hiển
+ *   thị (BFF echo userCode, lệch/thiếu -> fallback tối thiểu, menu
+ *   tài khoản khác không hiện dưới Shell này khi cookie đổi giữa
+ *   chừng); trùng id node ở cây/data phẳng -> fallback fail-closed
+ *   thay vì key trùng/ghi đè lặng.
  */
 
 export interface DynamicMenuItem {
@@ -282,7 +287,11 @@ interface RawNode {
   children: RawNode[];
 }
 
-function parseNode(value: unknown, depth: number, counter: { n: number }): RawNode | null {
+function parseNode(
+  value: unknown,
+  depth: number,
+  counter: { n: number; ids: Set<string> },
+): RawNode | null {
   if (depth > MAX_DEPTH) return null;
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
@@ -290,6 +299,9 @@ function parseNode(value: unknown, depth: number, counter: { n: number }): RawNo
   if (typeof v.name !== 'string' || v.name.trim() === '') return null;
   counter.n += 1;
   if (counter.n > MAX_NODES) return null;
+  // dot-2803: trùng id (key React/active mơ hồ) -> hỏng toàn payload.
+  if (counter.ids.has(v.id)) return null;
+  counter.ids.add(v.id);
   const rawChildren = v.ChildNodes ?? [];
   if (!Array.isArray(rawChildren)) return null;
   const children: RawNode[] = [];
@@ -341,7 +353,7 @@ export function buildDynamicMenu(authorizeMenu: unknown): DynamicMenuState {
       message: MENU_EMPTY_MESSAGE,
     };
   }
-  const counter = { n: 0 };
+  const counter = { n: 0, ids: new Set<string>() };
   const roots: RawNode[] = [];
   for (const value of authorizeMenu) {
     const parsed = parseNode(value, 1, counter);
@@ -369,6 +381,8 @@ function treeFromFlatRows(data: unknown): unknown[] | null {
     if (!row || typeof row !== 'object') return null;
     const r = row as Record<string, unknown>;
     if (typeof r.id !== 'string' || typeof r.name !== 'string') return null;
+    // dot-2803: trùng id không ghi đè lặng (nhãn/đích node sau thắng).
+    if (byId.has(r.id)) return null;
     byId.set(r.id, { ...r, ChildNodes: [] });
   }
   const roots: Record<string, unknown>[] = [];
@@ -384,11 +398,25 @@ function treeFromFlatRows(data: unknown): unknown[] | null {
   return roots.length > 0 ? roots : null;
 }
 
-/** Parse body JSON của GET /api/menu thành trạng thái hiển thị. */
-export function parseMenuResponse(body: unknown): DynamicMenuState {
+/**
+ * Parse body JSON của GET /api/menu thành trạng thái hiển thị.
+ * dot-2803: khi biết danh tính phiên đang hiển thị
+ * (expectedUserCode non-empty, Shell truyền), payload phải echo
+ * đúng userCode đó — cookie đổi giữa chừng (tab khác đăng nhập tài
+ * khoản khác) làm BFF trả menu người khác thì loại về fallback tối
+ * thiểu, không hiện menu không thuộc phiên. Thiếu echo cũng loại:
+ * không đoán danh tính.
+ */
+export function parseMenuResponse(
+  body: unknown,
+  expectedUserCode?: string,
+): DynamicMenuState {
   if (!body || typeof body !== 'object') return fallbackState();
   const b = body as Record<string, unknown>;
   if (b.ok !== true) return fallbackState();
+  if (expectedUserCode && b.userCode !== expectedUserCode) {
+    return fallbackState();
+  }
   if (b.authorizeMenu === null) {
     // Root như gốc .NET: chỉ dựng từ data đã cấp, thiếu -> fallback.
     const tree = treeFromFlatRows(b.data);
@@ -413,7 +441,7 @@ export const MENU_FETCH_TIMEOUT_MS = 8000;
  */
 export async function fetchDynamicMenu(
   fetchFn: typeof fetch = fetch,
-  options?: { timeoutMs?: number },
+  options?: { timeoutMs?: number; expectedUserCode?: string },
 ): Promise<DynamicMenuState> {
   const timeoutMs = options?.timeoutMs ?? MENU_FETCH_TIMEOUT_MS;
   const controller = new AbortController();
@@ -428,7 +456,7 @@ export async function fetchDynamicMenu(
       headers: { accept: 'application/json' },
     });
     if (!res.ok) return fallbackState();
-    return parseMenuResponse(await res.json());
+    return parseMenuResponse(await res.json(), options?.expectedUserCode);
   } catch {
     return fallbackState();
   } finally {
