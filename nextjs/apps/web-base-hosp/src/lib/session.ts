@@ -489,6 +489,15 @@ function scheduleRemoveRecord(
  * (hydrate instance khác chặn ngay cả khi del record lỗi sau đó),
  * rồi del record của id + tổ tiên UUID + hậu duệ/anh-em tìm qua
  * family index. Id rác không UUID chỉ tombstone chính nó như local.
+ * dot-2774: ghi thêm dead-key (TTL idle 30m) cho MỌI thành viên họ
+ * chưa có dead-key — tombstone chỉ 60s, instance khác đang cache
+ * hậu duệ mà request tới sau khi tombstone hết hạn trước đây hydrate
+ * cache-hit không thấy tomb/dead nên tin cache + slide hồi sinh
+ * record đã logout. Dead entry lấy từ snapshot Redis của chính
+ * thành viên (ancestors/createdAt/origin/identityKey cho kế thừa
+ * cap + truy họ); snapshot mất/hỏng thì entry tối thiểu mang chuỗi
+ * tổ tiên đã biết. Dead-key sẵn có (removeRecord local ghi trước
+ * trong cùng hàng đợi) giữ nguyên, không ghi đè mất lineage.
  */
 function scheduleDestroyFamilyRedis(
   id: string,
@@ -506,6 +515,32 @@ function scheduleDestroyFamilyRedis(
     for (const member of family) {
       await storeCmd((c) =>
         c.set(tombKey(member), '1', 'PX', SESSION_TOMBSTONE_TTL_MS),
+      );
+    }
+    const now = Date.now();
+    for (const member of family) {
+      if (await storeCmd((c) => c.get(deadKey(member)))) continue;
+      const raw = await storeCmd((c) => c.get(sessKey(member)));
+      const snapshot = raw ? parseSessionSnapshot(raw, now) : null;
+      const entry = snapshot
+        ? {
+            ancestors: snapshot.ancestors.filter((a) =>
+              SESSION_UUID_RE.test(a),
+            ),
+            createdAt: snapshot.createdAt,
+            origin: snapshot.origin,
+            identityKey: identityKey(snapshot.operator),
+          }
+        : {
+            ancestors: [id, ...uuidAncestors].filter(
+              (a) => a !== member && SESSION_UUID_RE.test(a),
+            ),
+            createdAt: now,
+            origin: 'direct' as const,
+            identityKey: '',
+          };
+      await storeCmd((c) =>
+        c.set(deadKey(member), JSON.stringify(entry), 'PX', SESSION_TTL_MS),
       );
     }
     await storeCmd((c) => c.del(...[...family].map(sessKey)));
@@ -756,6 +791,21 @@ export function updateSessionOperator(
 }
 
 /**
+ * dot-2774: Redis store lỗi quá grace thì mọi đường tin cache
+ * (getSession/refresh cookie/sessionAlive) fail-closed như nhau —
+ * trước đây refresh/alive vẫn cấp cookie/báo sống quá grace dù
+ * getSession đã chặn, response đang bay gia hạn cookie phiên mà
+ * guard kế tiếp sẽ đá. Trong grace cache hit vẫn sống (dot-2670).
+ */
+function sessionStoreGraceExpired(now: number): boolean {
+  return Boolean(
+    sessionStoreMode() === 'redis' &&
+      storeDownSince &&
+      now - storeDownSince > SESSION_STORE_GRACE_MS,
+  );
+}
+
+/**
  * Lấy session + sliding expiry (kẹp absolute cap). Trả null nếu
  * không có/hết hạn/chạm cap. dot-2767: Redis store lỗi quá grace
  * SESSION_STORE_GRACE_MS thì fail-closed (không slide, không xóa
@@ -768,13 +818,7 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   if (!rec) return null;
   const now = Date.now();
   if (recordExpired(rec, now)) { removeRecord(id); return null; }
-  if (
-    sessionStoreMode() === 'redis' &&
-    storeDownSince &&
-    now - storeDownSince > SESSION_STORE_GRACE_MS
-  ) {
-    return null;
-  }
+  if (sessionStoreGraceExpired(now)) return null;
   slideRecord(rec, now);
   scheduleSlidePersist(id, rec);
   return cloneOperator(rec.operator);
@@ -1012,7 +1056,10 @@ export function sessionAlive(id: string | undefined | null): boolean {
   if (!id) return false;
   const rec = store.get(id);
   if (!rec) return false;
-  if (recordExpired(rec, Date.now())) { removeRecord(id); return false; }
+  const now = Date.now();
+  if (recordExpired(rec, now)) { removeRecord(id); return false; }
+  // dot-2774: store lỗi quá grace thì không báo sống từ cache.
+  if (sessionStoreGraceExpired(now)) return false;
   return true;
 }
 
@@ -1029,6 +1076,10 @@ export function sessionAlive(id: string | undefined | null): boolean {
  *   hồi sinh record dù sess key còn sót do del lỗi trước đó, false.
  * - Record Redis hỏng/thiếu danh tính/quá idle/quá cap -> xóa key,
  *   false (fail-closed, không mint danh tính từ payload hỏng).
+ * - dot-2774: cache hit đối chiếu record Redis mỗi hydrate —
+ *   operator mới hơn phía store nạp vào cache (thu hồi vai trò ở
+ *   instance khác thắng cache cũ), record đã bền mà mất/hỏng phía
+ *   store thì xóa cache fail-closed, không slide hồi sinh.
  * - Redis lỗi: cache hit còn sống trong grace store -> true (grace
  *   dot-2670), cache miss/quá grace -> false (fail-closed).
  * - Memory mode: chỉ cache local. Unavailable (production thiếu
@@ -1079,21 +1130,80 @@ export async function hydrateSession(
       return false;
     }
     const cached = store.get(id);
+    if (cached && recordExpired(cached, now)) {
+      removeRecord(id);
+      return false;
+    }
+    // dot-2774: cache hit cũng đối chiếu record Redis (trước đây chỉ
+    // tomb/dead rồi tin cache): operator thu hồi vai trò ở instance
+    // khác phải thắng cache cũ, record Redis mất/hỏng (destroy họ
+    // sau khi tombstone hết hạn, flush/evict, sửa tay) là fail-closed
+    // không hồi sinh từ cache. Cùng một kết nối Redis nên lệnh persist
+    // đã xếp hàng trước đó luôn tới trước lệnh đọc này (FIFO) — record
+    // mất không phải do write-through của chính process chưa tới.
+    const raw = await storeCmd((c) => c.get(sessKey(id)));
+    if (!raw) {
+      if (cached && cached.persistedExpiresAt > 0) {
+        // Đã từng bền Redis mà nay mất: phiên đã bị hủy/hết hạn phía
+        // store. Xóa cache + dead-key (kế thừa cap khi adopt lại),
+        // không tombstone: SSO còn sống guard adopt mint mới như
+        // restart mất store, direct login lại.
+        removeRecord(id);
+        return false;
+      }
+      // Cache chưa từng persist (mint sync đang bay, cookie chưa cấp
+      // qua đường persisted) hoặc cache miss thật.
+      return Boolean(cached);
+    }
+    const snapshot = parseSessionSnapshot(raw, now);
+    if (!snapshot) {
+      if (cached) removeRecord(id);
+      scheduleStore(async () => { await storeCmd((c) => c.del(sessKey(id))); }).catch(
+        () => {},
+      );
+      return false;
+    }
     if (cached) {
+      // Merge bản Redis authoritative vào cache: operator/origin mới
+      // hơn (revalidate instance khác) hoặc khác danh tính thì nạp,
+      // bản local mới hơn (update chưa persist xong) giữ nguyên;
+      // createdAt lấy mốc sớm hơn (cap chặt hơn thắng), expiresAt
+      // lấy mốc xa hơn nhưng kẹp cap (slide local throttle 60s chưa
+      // persist không bị kéo lùi), ancestors hợp nhất hai phía.
+      if (
+        snapshot.ssoLastOkAt > cached.ssoLastOkAt ||
+        identityKey(snapshot.operator) !== identityKey(cached.operator)
+      ) {
+        cached.operator = cloneOperator(snapshot.operator);
+        cached.origin = snapshot.origin;
+      }
+      cached.createdAt = Math.min(cached.createdAt, snapshot.createdAt);
+      cached.expiresAt = Math.min(
+        Math.max(cached.expiresAt, snapshot.expiresAt),
+        cached.createdAt + SESSION_ABSOLUTE_CAP_MS,
+      );
+      cached.persistedExpiresAt = snapshot.expiresAt;
+      cached.cookieIssuedAt = Math.max(
+        cached.cookieIssuedAt,
+        snapshot.cookieIssuedAt,
+      );
+      cached.ssoCheckedAt = Math.max(
+        cached.ssoCheckedAt,
+        snapshot.ssoCheckedAt,
+      );
+      cached.ssoLastOkAt = Math.max(
+        cached.ssoLastOkAt,
+        snapshot.ssoLastOkAt,
+      );
+      cached.ancestors = [
+        ...new Set([...snapshot.ancestors, ...cached.ancestors]),
+      ].slice(0, SESSION_LINEAGE_MAX);
+      cached.familyPersisted = true;
       if (recordExpired(cached, now)) {
         removeRecord(id);
         return false;
       }
       return true;
-    }
-    const raw = await storeCmd((c) => c.get(sessKey(id)));
-    if (!raw) return false;
-    const snapshot = parseSessionSnapshot(raw, now);
-    if (!snapshot) {
-      scheduleStore(async () => { await storeCmd((c) => c.del(sessKey(id))); }).catch(
-        () => {},
-      );
-      return false;
     }
     const rec: SessionRecord = {
       ...snapshot,
@@ -1250,6 +1360,9 @@ export function refreshSessionCookieHeader(id: string | undefined | null): strin
   if (!rec) return null;
   const now = Date.now();
   if (recordExpired(rec, now)) { removeRecord(id); return null; }
+  // dot-2774: store lỗi quá grace thì không refresh cookie từ cache
+  // (fail-closed như getSession, không gia hạn cookie phiên đã chặn).
+  if (sessionStoreGraceExpired(now)) return null;
   slideRecord(rec, now);
   scheduleSlidePersist(id, rec);
   if (now - rec.cookieIssuedAt < SESSION_COOKIE_REFRESH_INTERVAL_MS) return null;
