@@ -12,7 +12,8 @@ import {
  * Thông báo hệ thống chỉ-đọc — dot-130 #143 (research-17 mục 2).
  * Nguồn thật: WebAPI.Manage 8016 `MsgQueue` qua app-token His.NextJS
  * (manage-api.ts getAppToken/manageEnvelope, token chỉ ở server/RAM):
- * - `POST /api/MsgQueue/GetNoticeGroup` Data={} → code 10000, 3 nhóm
+ * - `POST /api/MsgQueue/GetNoticeGroup` Data={zt:'1'} (dot-2777,
+ *   chi nhom dang hieu luc) → code 10000, 3 nhóm
  *   (ZKNotice01/02/Bl000000, AppId MRQC — probe-gate 2026-12-14 khớp
  *   research-17 17f). Tên nhóm/mô tả nguyên văn API (không dấu), không tự dịch.
  * - `POST /api/MsgQueue/NoticeQuery` Data={} → code 40004 "Không tìm thấy
@@ -350,14 +351,31 @@ function requireNoticeRows<T>(rows: T[] | null | undefined, kind: string): T[] {
 export const NOTICE_GROUP_MAX_ROWS = 500;
 export const NOTICE_INBOX_DISPLAY_LIMIT = 500;
 
-/** Nhóm thông báo: mọi dòng phải có GroupTag+GroupName theo spec, giữ nguyên văn. */
+/**
+ * Nhóm thông báo: mọi dòng phải có GroupTag+GroupName theo spec, giữ nguyên văn.
+ * dot-2777 (review141 A081): chi nhom zt='1' moi con hieu luc
+ * (IEntity.NewEntity zt='1', ModifiedEntity(isDel) zt='0',
+ * StringLength(1); NoticeQuery SQL loc a.ZT='1', AddNotice tu
+ * choi group zt != '1'). GetNoticeGroup vendor chi lap where
+ * tu field Data khac null (AssembledWhereEqual) nen Data={}
+ * cu tra ca nhom da xoa mem hien nhu dang cau hinh. Nay
+ * getNoticeGroups xin zt='1' o nguon; normalize phong thu
+ * lop hai: bo zt='0' neu vendor cu khong loc, zt ngoai
+ * '0'/'1' la du lieu hong -> throw tuong minh (BFF 502).
+ * Toan bo nhom da xoa -> [] trung thuc nhu duong 40004.
+ */
 export function normalizeNoticeGroups(rows: NoticeGroup[] | null | undefined): NoticeGroup[] {
   const list = requireNoticeRows(rows, 'nhóm thông báo');
   if (list.length > NOTICE_GROUP_MAX_ROWS) {
     throw new Error(`Dữ liệu nhóm thông báo không hợp lệ: vượt ${NOTICE_GROUP_MAX_ROWS} dòng`);
   }
   for (const r of list) requireNoticeGroupIdentity(r, 'nhóm thông báo');
-  return [...list];
+  for (const r of list) {
+    if (r.zt !== '0' && r.zt !== '1') {
+      throw new Error('Dữ liệu nhóm thông báo không hợp lệ: zt phải là 0 hoặc 1');
+    }
+  }
+  return list.filter((r) => r.zt === '1');
 }
 
 /** Hộp tin: định danh theo nhóm join (GroupTag+GroupName), Title null vẫn là dòng thật. */
@@ -463,17 +481,25 @@ async function postMsgQueue<T>(
   action: string,
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   organizeId: string,
+  data: Record<string, unknown> = {},
 ): Promise<T> {
   const token = await getAppToken();
-  return manageClient().post(`/api/MsgQueue/${action}`, manageEnvelope({}, organizeId), schema, {
+  return manageClient().post(`/api/MsgQueue/${action}`, manageEnvelope(data, organizeId), schema, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
 
-/** Nhóm thông báo thật; vendor trả 40004 khi 0 nhóm → danh sách rỗng trung thực. */
+/**
+ * Nhóm thông báo thật đang hiệu lực; vendor trả 40004 khi 0 nhóm
+ * → danh sách rỗng trung thực. dot-2777: Data={zt:'1'} de
+ * AssembledWhereEqual vendor loc nhom da xoa mem ngay o nguon
+ * (MsgNoticeGroupBasicVO.zt), khong chi loc phong thu o BFF.
+ */
 export async function getNoticeGroups(organizeId: string): Promise<NoticeGroup[]> {
   try {
-    const rows = await postMsgQueue('GetNoticeGroup', typedRows(NoticeGroupSchema), organizeId);
+    const rows = await postMsgQueue('GetNoticeGroup', typedRows(NoticeGroupSchema), organizeId, {
+      zt: '1',
+    });
     return normalizeNoticeGroups(rows);
   } catch (e) {
     if (isNoDataError(e)) return [];
