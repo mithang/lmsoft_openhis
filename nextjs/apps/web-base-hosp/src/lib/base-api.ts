@@ -42,6 +42,45 @@ export interface BaseIdentity {
   userName: string;
 }
 
+
+/**
+ * dot-2842 (review151 X-09): tập ký tự ẩn/control phải gỡ khỏi
+ * identity + audit và từ chối ở hợp đồng verify — dot-2801 chỉ gỡ
+ * C0/C1/bidi/FEFF nên zero-width 200B-200F, word-joiner 2060-2065,
+ * soft-hyphen, ALM, variation selector, lone surrogate/noncharacter
+ * vẫn lọt (hai userCode nhìn giống hệt, khác identity backend).
+ * Tập khớp alias-guard/isBadKeyText (dot-2706/2713).
+ */
+export function isHiddenIdentityCodePoint(code: number): boolean {
+  return (
+    code <= 0x1f ||
+    (code >= 0x7f && code <= 0x9f) ||
+    code === 0x00ad ||
+    code === 0x034f ||
+    code === 0x061c ||
+    code === 0x115f ||
+    code === 0x1160 ||
+    code === 0x17b4 ||
+    code === 0x17b5 ||
+    code === 0x180e ||
+    (code >= 0x200b && code <= 0x200f) ||
+    (code >= 0x202a && code <= 0x202e) ||
+    (code >= 0x2060 && code <= 0x206f) ||
+    code === 0x3164 ||
+    (code >= 0xfe00 && code <= 0xfe0f) ||
+    code === 0xfeff ||
+    code === 0xffa0 ||
+    (code >= 0xfff9 && code <= 0xfffb) ||
+    (code >= 0xd800 && code <= 0xdfff) ||
+    (code >= 0xfdd0 && code <= 0xfdef) ||
+    code === 0xfffe ||
+    code === 0xffff ||
+    (code >= 0xe0000 && code <= 0xe007f) ||
+    (code >= 0xe0100 && code <= 0xe01ef) ||
+    (code > 0xffff && (code & 0xfffe) === 0xfffe)
+  );
+}
+
 export function identityFromOperator(operator: OperatorModel): BaseIdentity {
   // dot-2050: identity object/bool/không hữu hạn -> '' (guard ghi
   // chặn) thay '[object Object]' gửi xuống backend; số hữu hạn giữ.
@@ -51,22 +90,14 @@ export function identityFromOperator(operator: OperatorModel): BaseIdentity {
   // audit; khoảng trắng thường giữ nguyên như dot-2050.
   // dot-2801: gỡ thêm C1 (0x80-0x9f), bidi override/isolate và
   // zero-width/BOM — còn sót thì hiển thị audit bị đảo/spoof dù
-  // C0 đã sạch. userCode >128 ký tự là bất thường (trần keyValue
+  // C0 đã sạch. dot-2842: tập ẩn đầy đủ isHiddenIdentityCodePoint
+  // (200B-200F/2060/00AD/061C/variation/lone-surrogate...). userCode >128 ký tự là bất thường (trần keyValue
   // A346) -> rỗng để baseContext fail-closed thay vì gửi danh
   // tính dài tùy ý xuống envelope; userName cắt 256 code point.
   const str = (v: unknown) =>
     typeof v === 'string'
       ? [...v]
-          .filter((ch) => {
-            const code = ch.codePointAt(0) ?? 0;
-            return (
-              code > 0x1f &&
-              !(code >= 0x7f && code <= 0x9f) &&
-              !(code >= 0x202a && code <= 0x202e) &&
-              !(code >= 0x2066 && code <= 0x2069) &&
-              code !== 0xfeff
-            );
-          })
+          .filter((ch) => !isHiddenIdentityCodePoint(ch.codePointAt(0) ?? 0))
           .join('')
       : typeof v === 'number' && Number.isFinite(v)
         ? String(v)

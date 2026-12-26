@@ -1,3 +1,5 @@
+import { isHiddenIdentityCodePoint } from './base-api';
+
 /**
  * Audit log phân quyền BFF — dot-2764 (review139 X-07/A346,
  * decisions-vn-group34 mục 3+2): mọi lần gọi 20 action nhạy cảm
@@ -52,16 +54,10 @@ export interface AuthzAuditEvent {
 function clean(value: string | null | undefined): string {
   if (typeof value !== 'string') return '';
   return [...value]
-    .filter((ch) => {
-      const code = ch.codePointAt(0) ?? 0;
-      return (
-        code > 0x1f &&
-        !(code >= 0x7f && code <= 0x9f) &&
-        !(code >= 0x202a && code <= 0x202e) &&
-        !(code >= 0x2066 && code <= 0x2069) &&
-        code !== 0xfeff
-      );
-    })
+    // dot-2842: tập ẩn đầy đủ như identity envelope (zero-width/
+    // word-joiner/soft-hyphen/ALM/variation...) — trước chỉ
+    // C0/C1/bidi/FEFF, actor/target ẩn spoof hiển thị audit.
+    .filter((ch) => !isHiddenIdentityCodePoint(ch.codePointAt(0) ?? 0))
     .slice(0, 128)
     .join('');
 }
