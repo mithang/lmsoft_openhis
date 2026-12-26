@@ -69,6 +69,15 @@ import { formatViDateDisplay, parseViDateToIso } from './culture';
  * -> '—' qua \p{C} tổng quát; ISO lẻ giây dấu phẩy thập
  * phân 'T08:00:00,500' (naive + zoned) hợp lệ trước bị từ
  * chối oan, nay nhận như dấu chấm.
+ *
+ * dot-2751 (review137 slice1, X-23 residual): mã audit chứa
+ * dấu phân cách giả mạo (gạch U+2010/2012-2015/minus U+2212
+ * như '-', chấm U+3002/chấm giữa như '.', slash/backslash/
+ * gạch dưới giả) + homoglyph Lisu/Canadian Aboriginal hiện
+ * nguyên như identity khác -> '—' (phân cách ASCII thật
+ * -_./\ giữ nguyên); ISO giờ rút gọn chỉ giờ 'T08' (naive
+ * + zoned, cả 't08') hợp lệ trước bị từ chối oan, nay nhận
+ * phút/giây = 00.
  */
 
 export function auditCodeDisplay(raw: unknown): string {
@@ -104,8 +113,19 @@ export function auditCodeDisplay(raw: unknown): string {
   // không khớp tài khoản thật nào; tài khoản bệnh viện là
   // Latin/số (tiếng Việt/CJK legacy vẫn qua như alias-guard).
   // dot-2745: + Coptic (ⲁ/ⲟ/ⲣ như a/o/p) còn sót.
+  // dot-2751: + Lisu (ꓮ/ꓪ) + Canadian Aboriginal (ᐊ/ᐸ).
   if (
-    /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Coptic}]/u.test(
+    /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Coptic}\p{Script=Lisu}\p{Script=Canadian_Aboriginal}]/u.test(
+      s,
+    )
+  ) {
+    return '—';
+  }
+  // dot-2751: dấu phân cách giả mạo còn sót (gạch/minus như
+  // '-', chấm/chấm giữa như '.', slash/backslash/gạch dưới
+  // giả) — phân cách ASCII thật -_./\ trong mã giữ nguyên.
+  if (
+    /[\u2010\u2012-\u2015\u2212\u3002\u00b7\u0387\u2027\u22c5\u2044\u2215\u29f5\u02cd]/u.test(
       s,
     )
   ) {
@@ -131,11 +151,12 @@ function zonedParts(raw: unknown): ZonedParts | null {
   const s = raw.trim();
   const m =
     // dot-2745: lẻ giây dấu phẩy thập phân ISO 8601 như dấu chấm.
-    /^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2})(?::(\d{2}))?(?:[.,](\d+))?([Zz]|[+-]\d{2}(?::?\d{2})?)$/.exec(
+    // dot-2751: giờ rút gọn chỉ giờ 'T01Z' (phút/giây vắng = 00).
+    /^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2})(?::(\d{2})(?::(\d{2}))?(?:[.,](\d+))?)?([Zz]|[+-]\d{2}(?::?\d{2})?)$/.exec(
       s,
     );
   if (!m) return null;
-  const [, y, mo, d, hh, mm, ss = '00', frac = '', zone] = m;
+  const [, y, mo, d, hh, mm = '00', ss = '00', frac = '', zone] = m;
   // Ngày thật + giờ trong miền như culture (30/02, 25:00 -> hỏng).
   if (!parseViDateToIso(`${y}-${mo}-${d} ${hh}:${mm}:${ss}`)) return null;
   let offsetMinutes = 0;
@@ -200,7 +221,11 @@ function normalizeNaiveFrac(raw: unknown): unknown {
     .trim()
     // dot-2739: 't' thường là dấu phân cách như 'T' (RFC 3339);
     // culture dùng chung chỉ nhận 'T'/khoảng trắng.
-    .replace(/^(\d{4}-\d{2}-\d{2})t(?=\d{2}:\d{2})/, '$1T')
+    .replace(/^(\d{4}-\d{2}-\d{2})t(?=\d{2}(?::\d{2}|$))/, '$1T')
+    // dot-2751: giờ rút gọn chỉ giờ naive 'T08' -> 'T08:00' để
+    // qua đúng validation culture (neo cuối chuỗi; giờ hỏng
+    // như T25 vẫn bị culture từ chối fail-closed).
+    .replace(/^(\d{4}-\d{2}-\d{2}[T ]\d{2})$/, '$1:00')
     // dot-2745: lẻ giây dấu phẩy thập phân ISO 8601 -> dấu chấm
     // để qua đúng validation culture (chỉ dạng ISO naive neo
     // cuối chuỗi; phẩy ở vị trí khác giữ nguyên -> fail-closed).

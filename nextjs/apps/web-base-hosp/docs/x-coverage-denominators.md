@@ -439,6 +439,20 @@ khóa lại bằng test dot-2745: 184 cấu hình (49/48/44/43),
 Inventory `docs/test-deploy-matrix.md` vẫn không tự sửa tại
 slice (parent chốt khi merge).
 
+Residual trong lib dot-2751 (review137): mã audit chứa dấu
+phân cách giả mạo (gạch U+2010/2012–2015/minus U+2212 như
+'-', chấm U+3002/chấm giữa U+00B7/0387/2027/22C5 như '.',
+slash U+2044/2215, backslash U+29F5, gạch dưới U+02CD) +
+homoglyph Lisu/Canadian Aboriginal hiện '—' fail-closed
+(phân cách ASCII thật -_./, Latin/tiếng Việt/CJK legacy
+vẫn qua); ISO giờ rút gọn chỉ giờ `T08`/`T01Z` (naive +
+zoned, cả `t08`) nhận phút/giây = 00 thay vì từ chối oan,
+ngày/giờ/offset hỏng vẫn '—'. Counts khóa lại bằng test
+dot-2751: 184 cấu hình (49/48/44/43), `auditShape` 39, 68
+page, mẫu số 41/68 + 8 + 19 giữ nguyên. Inventory
+`docs/test-deploy-matrix.md` vẫn không tự sửa tại slice
+(parent chốt khi merge).
+
 Chưa đo được trong repo: ghi live đảo ngược từng entity
 (48 SubmitForm) chứng minh server đóng
 CreatorCode/LastModifierCode/CreateTime/LastModifyTime từ
