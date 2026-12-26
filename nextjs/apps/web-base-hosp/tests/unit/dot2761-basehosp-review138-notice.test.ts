@@ -71,6 +71,8 @@ function sendReq(body: unknown): NextRequest {
 function negotiateReq(): NextRequest {
   return new NextRequest('http://127.0.0.1:3533/api/thong-bao', {
     method: 'POST',
+    // dot-2816: negotiate chi nhan JSON {}.
+    headers: { 'content-type': 'application/json' },
     body: '{}',
   });
 }

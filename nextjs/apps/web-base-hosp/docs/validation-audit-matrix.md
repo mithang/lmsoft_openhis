@@ -984,3 +984,46 @@ A081/A114/A115/X-16 giữ PARTIAL, không tự promote, chờ
 parent merge/rebuild/live-check 2 phiên thật (probe
 truly-invalid, không gửi notice thật, không whitespace
 quanh mã thật).
+
+## dot-2816 review147 — Notice negotiate/send fail-closed + rate (A081/A114/A115/X-16)
+
+Đối chiếu gốc: `NoticeHub.cs` hub không auth (khóa
+`orgId:usercode`, method broadcast ai nối cũng gọi được),
+`SendNoticeToUser` `[DefaultAuthorize]` token dịch vụ +
+FindUser; đường gửi dot-2686 đã chốt content-type JSON chống
+simple-request, sanitize lỗi dot-2681/2798, timeout negotiate
+dot-2686. Defect còn sót phía BFF/client đã vá: (1) POST
+negotiate nhận mọi content-type/body (simple-request
+text/plain chỉ còn middleware CSRF chặn, body khai user/orgid
+bị bỏ qua lặng, body không trần) — nay chỉ `application/json`
+body `{}` ≤1024, sai 415/413/400 0 upstream, client gửi đúng
+dạng đó; (2) negotiate + gửi không rate-limit — nay cửa sổ cố
+định 60s theo `org:user` session (negotiate 60/phút, gửi
+20/phút, 429 + Retry-After, map có trần khóa; nhiều instance
+thì trần nhân theo instance — residual store chung khi scale
+ngang); (3) gửi không đòi danh tính người gửi (thiếu/hỏng
+userCode vẫn gửi bằng token dịch vụ, không truy vết/rate
+được) — nay 403 NO_USER/INVALID_USER như đọc/negotiate
+dot-2810, không fallback userId; ack/lỗi gửi + 401 thong-bao
+thêm `Cache-Control: no-store`. Client: NoticeSendForm render
+detail/error nguyên văn không sanitize/trần (center/realtime
+đã vá) — nay sanitize/cắt 500; fetch center/send không
+timeout (loading/busy treo vô hạn) — nay 15s như negotiate,
+gửi quá hạn báo chưa rõ kết quả/kiểm tra trước khi gửi lại;
+ack/negotiate `r.json()` không trần — nay đọc text trần 16K
+trước parse (hộp tin center không áp trần nhỏ: 500 dòng ×
+nội dung 20000 là hợp lệ theo spec). Khóa
+`dot2816-basehosp-review147-notice` (FAIL-on-base 9/9, sau vá
+9/9; regression 27 file *notice* 211/211; dot2405/dot2418 đỏ
+3 test sẵn trên base, không worsen). Cập nhật assertion cũ có
+chủ đích: dot2804 body khai identity nay 400 thay 200-bỏ-qua,
+helper negotiate dot2405/2761/2810 gửi JSON `{}`. Residual:
+hub không auth (nối thẳng mạo danh org:user, connectionToken
+không bind identity phía backend, broadcast gắn nhãn chưa
+xác thực — cần backend auth hub), rate-limit trong process,
+RecipientType nhóm người dùng/phạm vi khoa-khu ẩn trừ đúng
+mã/toàn viện, AppId His.NextJS khác nhóm MRQC, CreateTime
+hộp tin là b.CreateTime theo SQL gốc; A081/A114/A115/X-16
+giữ PARTIAL, không tự promote, chờ parent merge/rebuild/
+live-check 2 phiên thật (probe truly-invalid, không gửi
+notice thật, không whitespace quanh mã thật).

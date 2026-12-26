@@ -677,6 +677,76 @@ export function parseNegotiateResponseText(text: string): { connectionToken: str
   return parseNegotiateResponse(parsed);
 }
 
+/**
+ * dot-2816 (review147 X-16): rate-limit BFF theo danh tinh
+ * session org:user cho negotiate (mint connectionToken
+ * upstream) va gui thong bao (token dich vu, toi 500 nguoi
+ * nhan/lan). Truoc day ca hai khong tran theo thoi gian: phien
+ * da dang nhap hammer negotiate/spam sendToUser khong gioi han
+ * (hub khong auth, khong co lop chan nao phia backend). Tran
+ * rong rai cho nguoi that: negotiate 60/phut (reconnect toi da
+ * 12 lan backoff + nhieu tab), gui 20/phut (form nguoi dung).
+ * Cua so co dinh trong process BFF; nhieu instance thi tran
+ * nhan theo so instance (residual, can store chung khi scale
+ * ngang). Map co tran khoa + don het han de khong phinh RAM;
+ * day khoa moi thi fail-closed. Key/now hong, dong ho lui:
+ * khong mo khoa som.
+ */
+export const NOTICE_RATE_WINDOW_MS = 60_000;
+export const NOTICE_NEGOTIATE_RATE_MAX = 60;
+export const NOTICE_SEND_RATE_MAX = 20;
+const NOTICE_RATE_MAX_KEYS = 8192;
+
+export interface NoticeRateLimiter {
+  check: (key: string, nowMs: number) => { allowed: boolean; retryAfterMs: number };
+}
+
+export function createNoticeRateLimiter(options: {
+  max: number;
+  windowMs: number;
+}): NoticeRateLimiter {
+  const max = Number.isInteger(options.max) && options.max > 0 ? options.max : 0;
+  const windowMs =
+    Number.isFinite(options.windowMs) && options.windowMs > 0 ? options.windowMs : 0;
+  const buckets = new Map<string, { windowStartMs: number; count: number }>();
+  return {
+    check(key, nowMs) {
+      if (
+        max === 0 ||
+        windowMs === 0 ||
+        typeof key !== 'string' ||
+        !key ||
+        key.length > 1024 ||
+        !Number.isFinite(nowMs) ||
+        nowMs < 0
+      ) {
+        return { allowed: false, retryAfterMs: windowMs };
+      }
+      const existing = buckets.get(key);
+      if (!existing || nowMs - existing.windowStartMs >= windowMs) {
+        if (!existing && buckets.size >= NOTICE_RATE_MAX_KEYS) {
+          for (const [k, bucket] of buckets) {
+            if (nowMs - bucket.windowStartMs >= windowMs) buckets.delete(k);
+          }
+          if (buckets.size >= NOTICE_RATE_MAX_KEYS) {
+            return { allowed: false, retryAfterMs: windowMs };
+          }
+        }
+        buckets.set(key, { windowStartMs: nowMs, count: 1 });
+        return { allowed: true, retryAfterMs: 0 };
+      }
+      if (existing.count >= max) {
+        return {
+          allowed: false,
+          retryAfterMs: Math.max(1, existing.windowStartMs + windowMs - nowMs),
+        };
+      }
+      existing.count += 1;
+      return { allowed: true, retryAfterMs: 0 };
+    },
+  };
+}
+
 export interface NoticeNegotiateState {
   hubUrl: string;
   connectionToken: string;

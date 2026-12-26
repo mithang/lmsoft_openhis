@@ -5,9 +5,30 @@ import {
   parseNoticeSendBody,
   parseNoticeSendJsonText,
 } from '@/lib/notice-send';
-import { canonicalNoticeHubKeyPart } from '@/lib/notice-realtime';
+import {
+  canonicalNoticeHubKeyPart,
+  createNoticeRateLimiter,
+  NOTICE_RATE_WINDOW_MS,
+  NOTICE_SEND_RATE_MAX,
+} from '@/lib/notice-realtime';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
+
+// dot-2816: ack/loi gui khong cache (dong bo thong-bao
+// dot-2810); applySessionCookie chi ep no-store khi gan cookie.
+function noStoreJson(body: unknown, status = 200): NextResponse {
+  return NextResponse.json(body, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
+
+// dot-2816: rate-limit gui theo org:nguoi-gui (xem
+// lib/notice-realtime); module-level trong process BFF.
+const sendRateLimiter = createNoticeRateLimiter({
+  max: NOTICE_SEND_RATE_MAX,
+  windowMs: NOTICE_RATE_WINDOW_MS,
+});
 
 /**
  * /api/hosp/notice — thông báo đẩy qua HOSP.API 5333 (dot-160).
@@ -34,16 +55,18 @@ export async function GET(req: NextRequest) {
   // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
   const resolution = await getOrAdoptSession(req);
   if (!resolution) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    return noStoreJson({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, 401);
   }
-  return applySessionCookie(req, resolution, NextResponse.json(
+  const methodNotAllowed = noStoreJson(
     {
       ok: false,
       kind: 'METHOD_NOT_ALLOWED',
       error: 'API gốc không có API đọc thông báo; dùng POST để gửi hoặc mục thông báo để đọc nhóm/hộp tin.',
     },
-    { status: 405, headers: { Allow: 'POST' } },
-  ));
+    405,
+  );
+  methodNotAllowed.headers.set('Allow', 'POST');
+  return applySessionCookie(req, resolution, methodNotAllowed);
 }
 
 export async function POST(req: NextRequest) {
@@ -52,7 +75,7 @@ export async function POST(req: NextRequest) {
   // mọi response sau guard bọc applySessionCookie (refresh Max-Age).
   const resolution = await getOrAdoptSession(req);
   if (!resolution) {
-    return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
+    return noStoreJson({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, 401);
   }
   const operator = resolution.operator;
   // dot-2686: chi nhan application/json (form luon gui) —
@@ -63,9 +86,9 @@ export async function POST(req: NextRequest) {
     .trim()
     .toLowerCase();
   if (contentType !== 'application/json') {
-    return applySessionCookie(req, resolution, NextResponse.json(
+    return applySessionCookie(req, resolution, noStoreJson(
       { ok: false, error: 'Dữ liệu gửi thông báo phải là JSON' },
-      { status: 415 },
+      415,
     ));
   }
   // dot-2681: tran body truoc khi doc/parse (content-length
@@ -73,30 +96,34 @@ export async function POST(req: NextRequest) {
   // chan theo do dai text + JSON hong -> 400 nhu cu).
   const contentLength = Number(req.headers.get('content-length'));
   if (Number.isFinite(contentLength) && contentLength > NOTICE_SEND_MAX_BODY_LENGTH) {
-    return applySessionCookie(req, resolution, NextResponse.json(
+    return applySessionCookie(req, resolution, noStoreJson(
       { ok: false, error: 'Dữ liệu gửi thông báo quá lớn' },
-      { status: 413 },
+      413,
     ));
   }
   const text = await req.text().catch(() => '');
   const json = parseNoticeSendJsonText(text);
   if (!json.ok) {
-    return applySessionCookie(req, resolution, NextResponse.json(
+    return applySessionCookie(req, resolution, noStoreJson(
       { ok: false, error: json.error },
-      { status: 400 },
+      400,
     ));
   }
   const body: unknown = json.body;
   const parsed = parseNoticeSendBody(body);
   if (!parsed.ok) {
-    return applySessionCookie(req, resolution, NextResponse.json(
+    return applySessionCookie(req, resolution, noStoreJson(
       { ok: false, error: parsed.error },
-      { status: 400 },
+      400,
     ));
   }
   try {
     const rawOrgId = sessionOrganizeId(operator);
-    if (!rawOrgId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
+    if (!rawOrgId) {
+      const missing = organizeIdMissingResponse();
+      missing.headers.set('Cache-Control', 'no-store');
+      return applySessionCookie(req, resolution, missing);
+    }
     // dot-2761: org session la nua khoa hub orgId:usercode
     // cua FindUser — chuan hoa NFC khop phien noi dot-2755
     // (org NFD tung la phantom ack SUCCESS), fail-closed
@@ -107,29 +134,76 @@ export async function POST(req: NextRequest) {
       return applySessionCookie(
         req,
         resolution,
-        NextResponse.json(
+        noStoreJson(
           {
             ok: false,
             kind: 'INVALID_ORGANIZE',
             error: 'Phiên đăng nhập có mã cơ sở không hợp lệ cho thông báo thời gian thực',
           },
-          { status: 403 },
+          403,
         ),
       );
     }
+    // dot-2816: nguoi gui phai co danh tinh userCode chuan
+    // nhu duong doc/negotiate (dot-2810) — truoc day thieu/
+    // hong userCode van gui bang token dich vu, khong truy vet
+    // duoc nguoi gui va khong rate-limit theo nguoi gui duoc.
+    // Khong fallback userId (hai field khac nhau).
+    const rawSender = operator.userCode?.trim() || '';
+    if (!rawSender) {
+      return applySessionCookie(
+        req,
+        resolution,
+        noStoreJson(
+          { ok: false, kind: 'NO_USER', error: 'Phiên đăng nhập thiếu mã người dùng' },
+          403,
+        ),
+      );
+    }
+    const sender = canonicalNoticeHubKeyPart(rawSender);
+    if (!sender) {
+      return applySessionCookie(
+        req,
+        resolution,
+        noStoreJson(
+          {
+            ok: false,
+            kind: 'INVALID_USER',
+            error: 'Phiên đăng nhập có mã người dùng không hợp lệ cho thông báo thời gian thực',
+          },
+          403,
+        ),
+      );
+    }
+    const rate = sendRateLimiter.check(`${orgId}:${sender}`, Date.now());
+    if (!rate.allowed) {
+      const limited = noStoreJson(
+        {
+          ok: false,
+          kind: 'RATE_LIMITED',
+          error: 'Gửi thông báo quá thường xuyên, vui lòng thử lại sau',
+        },
+        429,
+      );
+      limited.headers.set(
+        'Retry-After',
+        String(Math.max(1, Math.ceil(rate.retryAfterMs / 1000))),
+      );
+      return applySessionCookie(req, resolution, limited);
+    }
     await sendNoticeToUser(orgId, parsed.user, parsed.message, parsed.msgid);
-    return applySessionCookie(req, resolution, NextResponse.json({
+    return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
       data: { recipientCount: parsed.recipients.length },
     }));
   } catch {
-    return applySessionCookie(req, resolution, NextResponse.json(
+    return applySessionCookie(req, resolution, noStoreJson(
       {
         ok: false,
         kind: 'UPSTREAM',
         error: 'Không gửi được thông báo qua API gốc',
       },
-      { status: 502 },
+      502,
     ));
   }
 }

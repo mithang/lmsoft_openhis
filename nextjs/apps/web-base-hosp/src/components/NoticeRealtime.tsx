@@ -20,7 +20,12 @@ import {
   toNoticeRealtimeMessage,
   type NoticeFrameRateState,
 } from '@/lib/notice-realtime';
-import { forbiddenRedirectPath, isRetryableNoticeStatus } from '@/lib/notice-client';
+import {
+  forbiddenRedirectPath,
+  isRetryableNoticeStatus,
+  NOTICE_NEGOTIATE_RESPONSE_MAX_LENGTH,
+  parseNoticeJsonText,
+} from '@/lib/notice-client';
 
 /**
  * Thông báo thời gian thực qua NoticeHub SignalR Core — dot-2405 D5/X-16.
@@ -106,7 +111,14 @@ export function NoticeRealtime() {
       const abort = new AbortController();
       abortRef.current = abort;
       negotiateTimer = setTimeout(() => abort.abort(), NOTICE_NEGOTIATE_TIMEOUT_MS);
-      const r = await fetch('/api/thong-bao', { method: 'POST', signal: abort.signal });
+      // dot-2816: negotiate chi nhan JSON {} (BFF fail-closed
+      // simple-request/body khai identity), identity tu session.
+      const r = await fetch('/api/thong-bao', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+        signal: abort.signal,
+      });
       if (stale()) {
         if (negotiateTimer) clearTimeout(negotiateTimer);
         return;
@@ -120,7 +132,11 @@ export function NoticeRealtime() {
         window.location.assign(forbidden);
         return;
       }
-      const json: unknown = await r.json().catch(() => null);
+      // dot-2816: tran body truoc JSON.parse (spec negotiate nho).
+      const json: unknown = parseNoticeJsonText(
+        await r.text().catch(() => ''),
+        NOTICE_NEGOTIATE_RESPONSE_MAX_LENGTH,
+      );
       if (negotiateTimer) clearTimeout(negotiateTimer);
       negotiateTimer = null;
       // dot-2514: validator typed fail-closed thay cast truthy

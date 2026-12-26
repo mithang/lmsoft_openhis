@@ -117,7 +117,9 @@ function getReq(): NextRequest {
 function postReq(): NextRequest {
   return new NextRequest('http://127.0.0.1:3533/api/thong-bao', {
     method: 'POST',
-    headers: { cookie: 'session=gia-lap' },
+    // dot-2816: negotiate chi nhan JSON {}.
+    headers: { cookie: 'session=gia-lap', 'content-type': 'application/json' },
+    body: '{}',
   });
 }
 const negotiateOk = {

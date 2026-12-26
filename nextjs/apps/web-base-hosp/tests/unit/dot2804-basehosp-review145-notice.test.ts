@@ -209,7 +209,7 @@ describe('dot2804 notice 2-session hop tin dung nguoi/nhom', () => {
 });
 
 describe('dot2804 notice hub identity binding + cookie gia', () => {
-  it('negotiate identity chi tu session, client khai user/orgid khac bi bo qua', async () => {
+  it('negotiate identity chi tu session, query khai khac bi bo qua, body khai identity bi chan dot-2816', async () => {
     const fetchMock = vi.fn(async (...args: unknown[]) => {
       void args;
       const body = {
@@ -227,11 +227,22 @@ describe('dot2804 notice hub identity binding + cookie gia', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     mocks.operator.current = sessionA;
+    // dot-2816: body khai identity la lech spec -> 400, 0 upstream;
+    // query khai khac van bi bo qua, identity chi tu session.
+    const evilBody = await POST(
+      new NextRequest('http://127.0.0.1:3533/api/thong-bao', {
+        method: 'POST',
+        headers: { cookie: 'session=gia-lap', 'content-type': 'application/json' },
+        body: JSON.stringify({ user: '000002', orgid: 'org-evil' }),
+      }),
+    );
+    expect(evilBody.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
     const res = await POST(
       new NextRequest('http://127.0.0.1:3533/api/thong-bao?user=000002&orgid=org-evil', {
         method: 'POST',
         headers: { cookie: 'session=gia-lap', 'content-type': 'application/json' },
-        body: JSON.stringify({ user: '000002', orgid: 'org-evil' }),
+        body: '{}',
       }),
     );
     expect(res.status).toBe(200);
