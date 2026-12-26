@@ -261,7 +261,9 @@ export type NoticeItem = z.infer<typeof NoticeItemSchema>;
  */
 export function parseNoticeRecipients(user: unknown): string | null {
   if (typeof user !== 'string') return null;
-  const parts = user.split(',').map((part) => part.trim());
+  // dot-2755: dong bo parseNoticeSendBody — chuan hoa NFC
+  // segment truoc validate/dedupe (khoa hub ordinal).
+  const parts = user.split(',').map((part) => part.trim().normalize('NFC'));
   // dot-2596 (review99 A115): đồng bộ parseNoticeSendBody —
   // segment chứa khoảng trắng/điều khiển bên trong không bao
   // giờ khớp FindUser nguyên văn của gốc.
@@ -282,7 +284,11 @@ export function parseNoticeRecipients(user: unknown): string | null {
         hasInvisibleNoticeChars(part) ||
         // dot-2729: segment fullwidth/FFFD/noncharacter/
         // '&nbsp;' cung khong khop FindUser nguyen van.
-        hasBadNoticeIdentityChars(part),
+        hasBadNoticeIdentityChars(part) ||
+        // dot-2755: ":" phan cach khoa hub orgId:usercode
+        // (dot-2743/notice-send) — segment chua ":" trung
+        // khoa cap danh tinh khac.
+        part.includes(':'),
     )
   ) {
     return null;
