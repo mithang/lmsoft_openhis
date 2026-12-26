@@ -55,6 +55,35 @@ export function DeptWardClient() {
   // describedby — nay focus region khu bệnh + describedby hai
   // chiều (GOV.UK/APG, tiền lệ dot-2799); fail-closed giữ nguyên.
   const [wardBlockedError, setWardBlockedError] = useState(false);
+  // dot-2840 (review151 X-21): nút kích hoạt disabled={saving}/
+  // unmount cùng panel/nhánh lỗi làm focus rơi BODY suốt chu kỳ
+  // bất đồng bộ, xong không ai trả — pending {gốc, kề, panel} +
+  // armed gate theo chu kỳ thật, chỉ trả khi focus đã rơi BODY
+  // (mẫu dot-2752/2811/2823/2828).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (saving || ward.kind === 'loading') {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | HTMLSelectElement
+        | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [saving, ward.kind]);
 
   function failDept(message: string) {
     setSaveError(message);
@@ -156,6 +185,7 @@ export function DeptWardClient() {
     ) {
       return;
     }
+    pendingFocusRef.current = { id: 'dept-ward-save-btn', fallbackId: 'dept-ward-dept', panelId: 'dept-ward-panel-region' };
     const token = ++requestRef.current;
     setSaving(true);
     setMessage('');
@@ -314,6 +344,7 @@ export function DeptWardClient() {
       <div
         id="dept-ward-panel-region"
         tabIndex={-1}
+        aria-busy={saving || ward.kind === 'loading'}
         aria-describedby={wardBlockedError ? 'dept-ward-save-error' : undefined}
       >
       {ward.kind === 'loading' ? (
@@ -329,8 +360,13 @@ export function DeptWardClient() {
           </p>
           <button
             type="button"
+            id="dept-ward-retry-btn"
+            aria-controls="dept-ward-panel-region"
             disabled={!deptId || saving}
-            onClick={() => void loadWards(deptId)}
+            onClick={() => {
+              pendingFocusRef.current = { id: 'dept-ward-retry-btn', fallbackId: 'dept-ward-save-btn', panelId: 'dept-ward-panel-region' };
+              void loadWards(deptId);
+            }}
             className="mt-2 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 disabled:bg-slate-400"
           >
             Tải lại
@@ -376,6 +412,8 @@ export function DeptWardClient() {
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
           type="button"
+          id="dept-ward-save-btn"
+          aria-controls="dept-ward-panel-region"
           data-testid="dept-ward-save"
           disabled={saving || depts === null}
           aria-describedby={saveError ? 'dept-ward-save-error' : undefined}

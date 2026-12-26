@@ -304,6 +304,32 @@ tĩnh, **không** phải lượt kiểm live: registry dưới vẫn 0/136
 đã ghi nhận theo route, X-21 giữ PARTIAL tới khi web-checker
 phủ 136/136 + Shell aside (parent) + screen-reader.
 
+## Cập nhật dot-2840 (review151 slice4, tĩnh — không tính lượt live)
+
+Họ form ghi còn lại sau dot-2828 (components 4/4) + labels
+vai-tro r150: nút Lưu/Xóa/Ủy quyền/Tải lại disabled={busy/
+saving} hoặc unmount cùng panel/nhánh lỗi, focus rơi BODY
+không được trả, ở 7 bề mặt/18 instance — đã đóng 4 bề mặt lớn
+nhất/14 instance: ModuleButtonClient (Sửa nạp form focus ô
+Tên/Lưu/Xóa dòng/Lưu ủy quyền/Ủy quyền tất cả/Hủy tất cả;
+returnFocus cũ chạy khi nút mở còn disabled nên trượt),
+ApplicationOrganizeAuth (Lưu/Ủy quyền tất cả/Hủy tất cả/Tải
+lại; hoãn tiêu pending khi reloadTick còn khóa nút),
+DeptWardClient (Lưu/Tải lại khu bệnh), AntibioticTypeClient
+(Lưu/Xóa; focusInPanel cũ luôn false vì nút Lưu disabled đã
+đẩy focus BODY). Nay pending {gốc, kề, panel} + armed gate
+theo chu kỳ thật, chỉ trả khi focus rơi BODY, gốc enabled ->
+kề enabled -> panel luôn mounted tabIndex={-1}, pending chỉ
+ghi sau validate/confirm, nút id + aria-controls, panel
+aria-busy (mẫu APG/GOV.UK, tiền lệ dot-2752/2811/2823/2828;
+khóa test dot-2840, FAIL-on-base 8/8). Mẫu số con: 0/7 -> 4/7
+bề mặt (0/18 -> 14/18 instance); residual
+ChangePassword/NoticeSendForm/StaffSignaturePreview 3 bề
+mặt/4 instance. Đây là sửa tĩnh, **không** phải lượt kiểm
+live: registry dưới vẫn 0/136 đã ghi nhận theo route, X-21 giữ
+PARTIAL tới khi web-checker phủ 136/136 + Shell aside
+(parent) + screen-reader.
+
 ## Registry 68 route
 
 | Route | Title | Họ | Desktop | Mobile | Ghi chú |
