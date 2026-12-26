@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   FALLBACK_MENU_ITEMS,
+  activeMenuItem,
   fetchDynamicMenu,
   pinnedNavItems,
   type DynamicMenuItem,
@@ -34,6 +35,12 @@ import { LogoutButton } from './LogoutButton';
  * '/' + Thông báo '/thong-bao' đầu nav (pinnedNavItems) vì cây
  * được cấp thường thiếu 2 mục này; fallback/empty/đang tải giữ
  * nguyên tập tối thiểu, không nhân đôi.
+ *
+ * dot-2797 review144 slice2: active tính 1 lần bằng activeMenuItem
+ * (href khớp dài nhất theo biên segment) — trang chi tiết lồng dưới
+ * mục menu vẫn giữ highlight + đúng 1 aria-current, thay so khớp
+ * tuyệt đối từng mục (mất active ở chi tiết, trùng current khi
+ * cha/con cùng đích).
  */
 
 const LOADING_STATE: DynamicMenuState = {
@@ -45,17 +52,18 @@ const LOADING_STATE: DynamicMenuState = {
 
 function MenuItems({
   items,
-  pathname,
+  activeItem,
   depth,
 }: {
   items: DynamicMenuItem[];
-  pathname: string | null;
+  /** Node current duy nhất (activeMenuItem); so tham chiếu. */
+  activeItem: DynamicMenuItem | null;
   depth: number;
 }) {
   return (
     <div className={`flex flex-col gap-1 ${depth > 0 ? 'pl-3' : ''}`}>
       {items.map((item) => {
-        const active = item.href !== null && pathname === item.href;
+        const active = item === activeItem;
         return (
           <div key={item.id}>
             {item.href ? (
@@ -77,7 +85,7 @@ function MenuItems({
               </p>
             )}
             {item.children.length > 0 ? (
-              <MenuItems items={item.children} pathname={pathname} depth={depth + 1} />
+              <MenuItems items={item.children} activeItem={activeItem} depth={depth + 1} />
             ) : null}
           </div>
         );
@@ -129,6 +137,8 @@ export function DynamicMenuNav({
     };
   }, [autoFetch, userCode]);
 
+  const items = pinnedNavItems(state);
+
   return (
     <nav
       aria-label="Điều hướng chính Base HOSP"
@@ -143,7 +153,11 @@ export function DynamicMenuNav({
           {state.message}
         </p>
       ) : null}
-      <MenuItems items={pinnedNavItems(state)} pathname={pathname} depth={0} />
+      <MenuItems
+        items={items}
+        activeItem={activeMenuItem(items, pathname)}
+        depth={0}
+      />
       {showLogoutInFallback && state.kind !== 'authorized' ? (
         <div className="px-3 py-2">
           <LogoutButton />
