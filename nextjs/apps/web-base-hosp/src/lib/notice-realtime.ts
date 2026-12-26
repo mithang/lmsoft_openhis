@@ -137,8 +137,11 @@ export const MAX_HUB_ERROR_LENGTH = 500;
 
 export function sanitizeHubErrorText(text: unknown): string | null {
   if (typeof text !== 'string') return null;
-  const cleaned = stripInvisibleNoticeChars(text).trim();
-  if (!cleaned) return null;
+  // dot-2826: giu ZWJ/ZWNJ cua text that (emoji ghep/script,
+  // duong gui dot-2681/2703 da chap nhan) — go lang lam loi
+  // hien thi lech nguyen van. Chi-ZWJ/ZWNJ van khong phai text.
+  const cleaned = stripNoticeDisplayChars(text).trim();
+  if (!stripInvisibleNoticeChars(cleaned).trim()) return null;
   if (cleaned.length <= MAX_HUB_ERROR_LENGTH) return cleaned;
   // dot-2681: cat khong che doi cap surrogate nhu tin nhan
   // (dot-2669 moi sua duong tin, duong loi con sot).
@@ -281,6 +284,18 @@ export function noticeFrameRateDecision(
   if (!Number.isFinite(nowMs)) {
     return { exceeded: true, state: state ?? { windowStartMs: 0, count: add } };
   }
+  // dot-2826: state hong (count NaN/am/le, windowStart NaN)
+  // tung lam phep so sanh exceeded thanh false — rate-cap
+  // fail-open. State do component giu nen hong la loi noi bo,
+  // dong terminal nhu overflow thay vi tiep tuc nhan flood.
+  if (
+    state &&
+    (!Number.isFinite(state.windowStartMs) ||
+      !Number.isInteger(state.count) ||
+      state.count < 0)
+  ) {
+    return { exceeded: true, state };
+  }
   if (!state || nowMs - state.windowStartMs >= NOTICE_FRAME_RATE_WINDOW_MS) {
     const fresh = { windowStartMs: nowMs, count: add };
     return { exceeded: add > NOTICE_FRAME_RATE_MAX, state: fresh };
@@ -408,6 +423,29 @@ export function hasInvisibleNoticeChars(text: string): boolean {
   return stripInvisibleNoticeChars(text) !== text;
 }
 
+/**
+ * dot-2826 (review149 X-16): ban sanitize cho TEXT HIEN THI —
+ * nhu stripInvisibleNoticeChars nhung giu ZWJ U+200D/ZWNJ
+ * U+200C, thanh phan text that (emoji ghep, script) ma duong
+ * gui (dot-2681/2703) va field tuy chon hop tin da chap nhan.
+ * Truoc day tin realtime/loi hub bi go hai ky tu nay nen noi
+ * dung hien thi lech ack nguyen van. Dinh danh/token van dung
+ * stripInvisibleNoticeChars/hasInvisibleNoticeChars strict;
+ * variation selector van bi go o duong nhan nhu dot-2681.
+ * Caller phai tu chan text chi gom ZWJ/ZWNJ (stripInvisible
+ * con lai trang) de khong thanh dong trong gia.
+ */
+export function stripNoticeDisplayChars(text: string): string {
+  return stripLoneSurrogates(text)
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, '')
+    .replace(
+      // eslint-disable-next-line no-misleading-character-class -- co y go combining/format an, giu ZWJ/ZWNJ
+      /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b\u200e-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu,
+      '',
+    );
+}
+
 // dot-2729 (review133, respawn ke hoach dot-2725): dinh danh
 // notice chua ky tu gia mao/hong dong bo tap isBadKeyText
 // (alias-guard dot-2706/2713, khong import de notice lib tu
@@ -512,8 +550,10 @@ export function hasDeceptiveInvisibleNoticeChars(text: string): boolean {
 }
 
 function sanitizeNoticeText(text: string): string | null {
-  const cleaned = stripInvisibleNoticeChars(text);
-  if (!cleaned.trim()) return null;
+  // dot-2826: giu ZWJ/ZWNJ text that (xem stripNoticeDisplay-
+  // Chars); tin chi gom ky tu an/ZWJ/ZWNJ khong phai tin.
+  const cleaned = stripNoticeDisplayChars(text);
+  if (!stripInvisibleNoticeChars(cleaned).trim()) return null;
   if (cleaned.length <= MAX_NOTICE_REALTIME_TEXT_LENGTH) return cleaned;
   // dot-2669: cắt không chẻ đôi cặp surrogate (emoji ở đúng
   // biên 8000 từng để lại lone surrogate render hỏng).
@@ -551,15 +591,19 @@ function toNoticeRealtimeMessageRaw(
       // dot-2686: nick/body/at chi ky tu an tung qua trim roi
       // sanitize thanh dong gia "nick:  (time)" — chot phan
       // hien thi that truoc khi ghep, body an = khong phai tin.
-      const nick = stripInvisibleNoticeChars(first.slice(0, firstComma)).trim();
-      const body = stripInvisibleNoticeChars(
+      // dot-2826: display strip giu ZWJ/ZWNJ; nick/at chi ky
+      // tu an thi bo, body chi ky tu an thi khong phai tin.
+      const nickRaw = stripNoticeDisplayChars(first.slice(0, firstComma)).trim();
+      const nick = stripInvisibleNoticeChars(nickRaw).trim() ? nickRaw : '';
+      const body = stripNoticeDisplayChars(
         first.slice(firstComma + 1, lastComma),
       ).trim();
-      const at = stripInvisibleNoticeChars(first.slice(lastComma + 1)).trim();
+      const atRaw = stripNoticeDisplayChars(first.slice(lastComma + 1)).trim();
+      const at = stripInvisibleNoticeChars(atRaw).trim() ? atRaw : '';
       // dot-2514: thân tin rỗng ("nick,,time"/",,") từng thành
       // dòng trắng/"nick: (time)" giả — không có nội dung thì
       // không phải thông báo.
-      if (!body) return null;
+      if (!stripInvisibleNoticeChars(body).trim()) return null;
       return {
         target: msg.target,
         text: `${nick ? `${nick}: ` : ''}${body}${at ? ` (${at})` : ''}`,
@@ -575,7 +619,8 @@ function toNoticeRealtimeMessageRaw(
       // dot-2686: message/name chi ky tu an -> dong gia
       // "name: " / ": message" sau sanitize.
       if (!stripInvisibleNoticeChars(second).trim()) return null;
-      const name = stripInvisibleNoticeChars(first).trim();
+      const nameRaw = stripNoticeDisplayChars(first).trim();
+      const name = stripInvisibleNoticeChars(nameRaw).trim() ? nameRaw : '';
       return { target: msg.target, text: name ? `${name}: ${second}` : second };
     }
     case 'addChatMessage':
@@ -646,6 +691,9 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
       return (
         transport.transport === 'WebSockets' &&
         Array.isArray(transport.transferFormats) &&
+        // dot-2826: transferFormats flood (hub chi co Text/
+        // Binary) fail-closed nhu transports tran 16 o tren.
+        transport.transferFormats.length <= 16 &&
         transport.transferFormats.includes('Text')
       );
     });
@@ -897,6 +945,11 @@ export function buildHubWebSocketUrl(
     // token/appId nguyen van.
     return isHubKeyPart ? value.normalize('NFC') : value;
   };
+  // dot-2826: identity null/sai kieu o duong goi thang tung
+  // nem TypeError thay loi generic fail-closed nhu field khac.
+  if (!identity || typeof identity !== 'object') {
+    throw new Error('Thiếu thông tin kết nối hub thông báo');
+  }
   const token = check(connectionToken, 4096);
   const user = check(identity.user, 256, true);
   const orgId = check(identity.orgId, 256, true);

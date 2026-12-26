@@ -3,14 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cellText } from '@/lib/sys-dictionary';
 import {
+  NOTICE_CENTER_RESPONSE_MAX_LENGTH,
   noticeCenterErrorText,
   noticeCenterState,
+  noticeSenderDisplay,
   type NoticeCenterState,
 } from '@/lib/notice-center';
 import {
   forbiddenRedirectPath,
   noticeIdentityMismatch,
   NOTICE_CLIENT_TIMEOUT_MS,
+  parseNoticeJsonText,
   reloadForNoticeIdentityMismatch,
 } from '@/lib/notice-client';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
@@ -40,13 +43,23 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
     const timer = setTimeout(() => abort.abort(), NOTICE_CLIENT_TIMEOUT_MS);
     try {
       const r = await fetch('/api/thong-bao', { signal: abort.signal });
+      // dot-2826: seq kiem truoc forbidden — load cu tra 403
+      // sau khi load moi (bfcache/thu lai) da bat dau tung
+      // redirect /forbidden de phien moi hop le.
+      if (seq !== seqRef.current) return;
       // dot-2474 (A067): 403 NO_ORGANIZE terminal -> /forbidden.
       const forbidden = forbiddenRedirectPath(r.status);
       if (forbidden) {
         window.location.assign(forbidden);
         return;
       }
-      const json: unknown = await r.json().catch(() => null);
+      // dot-2826: tran body truoc JSON.parse nhu negotiate/
+      // send dot-2816 (tran rong cho spec hop tin toi da o
+      // notice-center), khong parse JSON khong tran.
+      const json: unknown = parseNoticeJsonText(
+        await r.text().catch(() => ''),
+        NOTICE_CENTER_RESPONSE_MAX_LENGTH,
+      );
       if (seq !== seqRef.current) return;
       // dot-2473: validator fail-closed thay cast tran.
       const state = r.ok ? noticeCenterState(json) : null;
@@ -209,7 +222,7 @@ export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: str
                       <td className="px-3 py-2 text-slate-900">{cellText(n.Title)}</td>
                       <td className="px-3 py-2 text-slate-600">{cellText(n.Content)}</td>
                       <td className="px-3 py-2 text-slate-600">{cellText(n.GroupName)}</td>
-                      <td className="px-3 py-2 text-slate-600">{cellText(n.SendFromName ?? n.SendFrom)}</td>
+                      <td className="px-3 py-2 text-slate-600">{cellText(noticeSenderDisplay(n))}</td>
                       <td className="px-3 py-2 text-slate-600">{cellText(n.CreateTime, 'CreateTime')}</td>
                     </tr>
                   ))}

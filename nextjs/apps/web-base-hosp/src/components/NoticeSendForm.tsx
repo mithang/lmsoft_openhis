@@ -8,6 +8,7 @@ import {
   NOTICE_SEND_RESPONSE_MAX_LENGTH,
   noticeIdentityMismatch,
   noticeSendAckSender,
+  noticeSendFieldError,
   noticeSendErrorText,
   parseNoticeJsonText,
   parseNoticeSendAck,
@@ -69,12 +70,14 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
 
   async function submit() {
     if (busyRef.current) return;
-    if (!user.trim()) {
-      failField('notice-recipients', 'Vui lòng nhập mã người nhận.');
-      return;
-    }
-    if (!message.trim()) {
-      failField('notice-message', 'Vui lòng nhập nội dung thông báo.');
+    // dot-2826: validate guong spec BFF truoc POST — ma/message
+    // chac chan 400 thi loi inline dung o + focus, 0 POST.
+    const invalid = noticeSendFieldError(user, message);
+    if (invalid) {
+      failField(
+        invalid.field === 'recipients' ? 'notice-recipients' : 'notice-message',
+        invalid.message,
+      );
       return;
     }
     setFieldError(null);
@@ -167,6 +170,9 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
           Người nhận (mã)
           <input
             id="notice-recipients"
+            // dot-2826: khoa ban nhap khi dang gui — sua giua
+            // chung roi thanh cong xoa message moi soan.
+            disabled={busy}
             required
             aria-required="true"
             aria-invalid={fieldError?.id === 'notice-recipients'}
@@ -193,6 +199,7 @@ export function NoticeSendForm({ expectedUserCode = '' }: { expectedUserCode?: s
           Nội dung thông báo
           <textarea
             id="notice-message"
+            disabled={busy}
             required
             aria-required="true"
             aria-invalid={fieldError?.id === 'notice-message'}
