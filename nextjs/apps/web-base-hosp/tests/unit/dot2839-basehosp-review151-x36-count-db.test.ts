@@ -9,10 +9,11 @@ import { describe, expect, it } from 'vitest';
  *
  * Planning → Review (senior tự approve): residual X-36 là chưa đối
  * chiếu số dòng từng danh mục với count DB cùng phạm vi; so nhãn
- * "Tổng N" với count thô toàn bảng là sai (User 9 vs 13, Role 10 vs
+ * "Tổng N" với count thô toàn bảng là sai (User top-org 12/child-org 9 vs 13, Role 10 vs
  * 161 tại r151). Slice này trích lọc nội bộ service/repo thật cho
- * 24/58 action (27 dòng phạm vi vì Diagnosis/Frequency/ChargeCategory
- * có 2 phạm vi theo chỗ gọi), dựng script registry + SQL SELECT-only
+ * 24/58 action (28 dòng phạm vi vì Diagnosis/Frequency/ChargeCategory
+ * có 2 phạm vi theo chỗ gọi, User 2 phạm vi theo nhánh — dot-2844),
+ * dựng script registry + SQL SELECT-only
  * (scripts/x36-count-scope.mjs) và đo count DB demo org DY qua
  * rs2-sql.sh (keyword rỗng, zt mặc định client, cổng IsMedicalOrganize
  * Hospital). Khóa mapping nhãn Tổng N (records Paged / rows.length
@@ -64,11 +65,11 @@ function scopeMap(): Map<string, { ret: string; org: string }> {
 }
 
 describe('dot-2839 review151 X-36 count DB cùng phạm vi họ danh mục', () => {
-  it('registry 24/58 action, 27 dòng phạm vi, khớp ret/org bản đồ dot-2836', async () => {
+  it('registry 24/58 action, 28 dòng phạm vi, khớp ret/org bản đồ dot-2836', async () => {
     const { COUNT_SCOPE_ROWS } = await registry();
     const map = scopeMap();
     expect(map.size).toBe(58);
-    expect(COUNT_SCOPE_ROWS).toHaveLength(27);
+    expect(COUNT_SCOPE_ROWS).toHaveLength(28);
     expect(new Set(COUNT_SCOPE_ROWS.map((r) => r.action)).size).toBe(24);
     for (const row of COUNT_SCOPE_ROWS) {
       const base = map.get(row.action);
@@ -78,11 +79,12 @@ describe('dot-2839 review151 X-36 count DB cùng phạm vi họ danh mục', () 
       // Nhãn Tổng N: Paged đọc records query, full-list đọc độ dài mảng.
       expect(['Paged', 'full-list']).toContain(row.ret);
     }
-    // 3 action hai phạm vi theo chỗ gọi phải đủ cả hai dòng.
+    // 4 action hai phạm vi (3 theo chỗ gọi + User theo nhánh) đủ cả hai dòng.
     for (const action of [
       'SysDiagnosis_GetGridJson',
       'SysMedicalOrderFrequency_GetGridJson',
       'ChargeCategory_GetTreeGridJson',
+      'User_GetGridJson',
     ]) {
       expect(COUNT_SCOPE_ROWS.filter((r) => r.action === action)).toHaveLength(2);
     }
@@ -98,7 +100,7 @@ describe('dot-2839 review151 X-36 count DB cùng phạm vi họ danh mục', () 
     }
   });
 
-  it('SQL dựng ra SELECT-only, đủ 27 dòng, org qua tham số, không ghi DB', async () => {
+  it('SQL dựng ra SELECT-only, đủ 28 dòng, org qua tham số, không ghi DB', async () => {
     const { COUNT_SCOPE_ROWS, buildCountSql } = await registry();
     const sql = buildCountSql('ORG-DEMO-TEST');
     expect(sql).toContain("DECLARE @org nvarchar(100) = 'ORG-DEMO-TEST';");
@@ -110,7 +112,7 @@ describe('dot-2839 review151 X-36 count DB cùng phạm vi họ danh mục', () 
     expect(() => buildCountSql("x'; DROP TABLE Sys_User; --")).toThrow();
   });
 
-  it('doc dot-2839 khớp snapshot đo DB r151: 19 khớp raw, 8 lệch có giải thích scope', async () => {
+  it('doc dot-2839 khớp snapshot đo DB r151: 19 khớp raw, 9 lệch có giải thích scope', async () => {
     const { COUNT_SCOPE_ROWS } = await registry();
     const doc = read('docs/data-counts-matrix.md');
     const section = doc.split('## Cập nhật dot-2839')[1] ?? '';
@@ -127,7 +129,7 @@ describe('dot-2839 review151 X-36 count DB cùng phạm vi họ danh mục', () 
       );
     }
     expect(match).toBe(19);
-    expect(explained).toBe(8);
+    expect(explained).toBe(9);
     expect(section).toContain('24/58');
     expect(section).toContain('X-36 giữ PARTIAL');
     expect(section).not.toMatch(/X-36 (đã )?PASS/);
@@ -138,8 +140,9 @@ describe('dot-2839 review151 X-36 count DB cùng phạm vi họ danh mục', () 
     const scoped = (action: string, scope: string) =>
       COUNT_SCOPE_ROWS.find((r) => r.action === action && r.scope === scope)?.measuredR151
         .scoped;
-    // Mẫu live r86/r100-r102 trong doc dot-2608.
-    expect(scoped('User_GetGridJson', 'org')).toBe(9);
+    // Mẫu live: User Tổng 12 r150/r151 = nhánh top-org; 9 = nhánh child-org (dot-2844).
+    expect(scoped('User_GetGridJson', 'top-org')).toBe(12);
+    expect(scoped('User_GetGridJson', 'child-org')).toBe(9);
     expect(scoped('Application_GetGridJson', 'none')).toBe(4);
     expect(scoped('ProductType_GetTypeGridJson', 'none')).toBe(27);
     expect(scoped('ProductUnit_GetUnitGridJson', 'none')).toBe(48);
