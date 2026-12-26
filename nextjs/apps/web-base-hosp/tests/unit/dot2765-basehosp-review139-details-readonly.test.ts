@@ -51,8 +51,11 @@ describe('dot-2765 A401/A499 Details readonly mac dinh', () => {
     expect(crud).toContain("{formMode !== 'details' ? (");
   });
 
-  it('nut Sua trong panel details chuyen sang sua; submit bi chan o details', () => {
-    expect(crud).toContain("setFormMode('edit')");
+  it('nut Sua trong panel details mo Form rieng (dot-2772 siet dung goc); submit bi chan o details', () => {
+    // dot-2772 review140: khong flip setFormMode('edit') tai cho,
+    // Sua mo lai openEdit 'edit' nap GetFormJson nhu Form goc.
+    expect(crud).not.toContain("setFormMode('edit')");
+    expect(crud).toContain("openEdit(detailsRowRef.current");
     expect(crud).toContain("if (!config.submitAction || !form || formMode === 'details' || writeBusyRef.current) return;");
   });
 

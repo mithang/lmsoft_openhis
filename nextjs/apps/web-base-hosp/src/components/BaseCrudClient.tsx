@@ -136,6 +136,23 @@ export const tableFields = (fields: BaseField[]) =>
 /** dot-1329: field vào form/payload (loại cột-only, giữ form-only kể cả required). */
 export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideInForm);
 
+/** dot-2772 (review140 A401/A499): tap field cua panel Chi tiet
+ * dung view Details goc — khai detailsFields thi lay dung thu tu
+ * khai (gom field hideInForm nhu audit CreatorCode/CreateTime
+ * cua Module/Details), ten khong ton tai bi bo, password/
+ * createOnly khong bao gio hien o Details (User/Details goc
+ * khong co mat khau). Khong khai = formFields nhu dot-2765. */
+export function detailsFieldsOf(
+  fields: BaseField[],
+  detailsFields?: string[],
+): BaseField[] {
+  if (!detailsFields) return formFields(fields);
+  return detailsFields.flatMap((name) => {
+    const f = fields.find((x) => x.name === name);
+    return f && !f.createOnly && f.type !== 'password' ? [f] : [];
+  });
+}
+
 /** dot-2043: khóa cột suy từ row khi fields rỗng (quét 20 dòng đầu,
  * loại organizeId như cũ). Bảng chỉ hiện 8 cột đầu — trước đây
  * slice(0, 8) cắt im lặng, cột thứ 9 trở đi mất không dấu vết
@@ -1158,6 +1175,14 @@ export interface BaseCrudConfig {
    * khong nut Luu), nut "Sua" rieng (dong + trong panel) chuyen
    * sang sua. Chi bat o Module/User; khong khai = nhu cu. */
   detailsReadonly?: boolean;
+  /** dot-2772: tap field + nhan dung view Details goc (Module 12
+   * field gom audit khong EnName; User Account/zt/px khong mat
+   * khau). Chi co tac dung khi detailsReadonly. */
+  detailsFields?: string[];
+  detailsLabels?: Record<string, string>;
+  /** dot-2772: zt o Details la select Co/Khong nhu User/Details
+   * goc thay checkbox Hieu luc cua Form. */
+  detailsZtSelect?: boolean;
   /** dot-1814: chặn Sửa từng dòng khi AllowEdit=Không như btn_edit
    * gốc (Organize/ItemsData/SysTCMSyndrome); không khai = không gate. */
   editGateAllowEdit?: boolean;
@@ -1578,6 +1603,10 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
   // Thao tác trong panel (Tìm/phân trang qx) không ghi đè opener;
   // lưu panel phụ giữ panel mở nên không trả focus.
   const panelOpenerRef = useRef<Record<string, string | null>>({});
+  // dot-2772: dong dang xem Chi tiet — nut Sua trong Details mo
+  // Form rieng (openEdit 'edit' nap lai GetFormJson nhu A400/A498
+  // goc), khong flip panel Details thanh form tai cho.
+  const detailsRowRef = useRef<Row | null>(null);
   function returnPanelFocus(kind: string) {
     const openerId = panelOpenerRef.current[kind];
     requestAnimationFrame(() => {
@@ -1959,6 +1988,11 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
 
   async function openEdit(row: Row, openerId?: string, mode: 'edit' | 'details' = 'edit') {
     if (openerId) panelOpenerRef.current.form = openerId;
+    if (mode === 'details') detailsRowRef.current = row;
+    // dot-2772: Details -> Form rieng phai dong panel chi-doc
+    // truoc khi nap lai, khong de field Details thanh enabled
+    // trong luc cho GetFormJson (flash ghi duoc la pha chi-doc).
+    if (mode === 'edit' && formMode === 'details') setForm(null);
     const req = ++formReqRef.current;
     clearLookupState();
     if (mode === 'edit' && config.editGateAllowEdit && allowEditBlocksEdit(row)) {
@@ -2028,7 +2062,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         : '',
     );
     const init: Record<string, string> = {};
-    for (const f of formFields(config.fields)) {
+    // dot-2772: nap ca field chi-co-o-Details (audit hideInForm)
+    // vao form state de panel Chi tiet hien dung goc; payload ghi
+    // van chi formFields (submitForm) nen khong lot audit vao ghi.
+    const preloadFields = [
+      ...formFields(config.fields),
+      ...detailsFieldsOf(config.fields, config.detailsFields).filter(
+        (f) => f.hideInForm,
+      ),
+    ];
+    for (const f of preloadFields) {
       // dot-1726: field dieu kien preload tu rel_value dung loai.
       if (f.preloadFrom && !f.createOnly) {
         init[f.name] = conditionalPreloadValue(f, src);
@@ -3326,11 +3369,13 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           </h3>
           {formMode === 'details' ? (
             <p className="mt-1 text-sm text-slate-600">
-              Chế độ chỉ-đọc — bấm “Sửa” để chuyển sang sửa bản ghi này.
+              Chế độ chỉ-đọc — bấm “Sửa” để mở biểu mẫu sửa riêng của bản ghi này.
             </p>
           ) : null}
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {formFields(config.fields)
+            {(formMode === 'details'
+              ? detailsFieldsOf(config.fields, config.detailsFields)
+              : formFields(config.fields))
               // dot-1462: createOnly không phải mật khẩu (asLoginUser) ẩn
               // hẳn khi sửa như gốc ẩn #divCreateAsLoginUser; mật khẩu giữ
               // ô ****** disabled như trước.
@@ -3339,14 +3384,28 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               .filter((f) => fieldVisibleInForm(f, form))
               .map((f) => (
               <label key={f.name} className="min-w-0 text-sm text-slate-700">
-                {f.label}
-                {f.required ? ' *' : ''}
+                {formMode === 'details'
+                  ? (config.detailsLabels?.[f.name] ?? f.label)
+                  : f.label}
+                {f.required && formMode !== 'details' ? ' *' : ''}
                 {f.createOnly && editingId ? (
                   <input className={inputCls} type="password" value="******" disabled aria-label={`${f.label} (không đổi khi sửa)`} />
                 ) : f.type === 'textarea' ? (
                   <textarea rows={3} disabled={formMode === 'details'} className={inputCls} id={`${datalistIdPrefix}-field-${f.name}`} required={f.required ? true : undefined} aria-required={f.required ? true : undefined} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
                     value={form[f.name] ?? ''} placeholder={f.placeholder ?? f.label}
                     onChange={(e) => { clearFieldError(f.name); setForm({ ...form, [f.name]: e.target.value }); }} />
+                ) : formMode === 'details' && f.name === 'zt' && config.detailsZtSelect ? (
+                  <select
+                    disabled
+                    className={inputCls}
+                    id={`${datalistIdPrefix}-field-${f.name}`}
+                    aria-label={config.detailsLabels?.[f.name] ?? f.label}
+                    value={(form[f.name] ?? '1') === '0' || form[f.name] === 'false' ? '0' : '1'}
+                    onChange={() => undefined}
+                  >
+                    <option value="1">Có</option>
+                    <option value="0">Không</option>
+                  </select>
                 ) : f.name === 'zt' || f.type === 'checkbox' ? (
                   <input type="checkbox" disabled={formMode === 'details'} id={`${datalistIdPrefix}-field-${f.name}`} aria-invalid={fieldError?.name === f.name ? true : undefined} aria-describedby={fieldError?.name === f.name ? `${datalistIdPrefix}-field-${f.name}-error` : undefined}
                     checked={(form[f.name] ?? f.defaultValue ?? (f.name === 'zt' ? '1' : '0')) === '1' || form[f.name] === 'true'}
@@ -3569,15 +3628,21 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                 className={btnCls}
                 aria-label={`Sửa bản ghi ${editingId}`}
                 onClick={() => {
-                  setFormMode('edit');
-                  // dot-2765 X-21: nut Sua unmount khi chuyen mode,
-                  // tra focus vao field dau tien thay vi roi BODY.
-                  requestAnimationFrame(() => {
-                    document
-                      .querySelector<HTMLElement>(
-                        `#${datalistIdPrefix}-form-panel input:not([disabled]), #${datalistIdPrefix}-form-panel select:not([disabled]), #${datalistIdPrefix}-form-panel textarea:not([disabled])`,
-                      )
-                      ?.focus();
+                  // dot-2772: Sua qua Form rieng nhu goc (Details
+                  // khong tu bien thanh Form) — openEdit 'edit'
+                  // nap lai GetFormJson + tap field Form day du,
+                  // opener giu nut Chi tiet cua dong de Dong/Huy
+                  // tra focus dung cho (X-21). Nap xong focus
+                  // field dau tien cua Form, khong roi BODY.
+                  if (!detailsRowRef.current) return;
+                  void openEdit(detailsRowRef.current, panelOpenerRef.current.form ?? undefined, 'edit').then(() => {
+                    requestAnimationFrame(() => {
+                      document
+                        .querySelector<HTMLElement>(
+                          `#${datalistIdPrefix}-form-panel input:not([disabled]), #${datalistIdPrefix}-form-panel select:not([disabled]), #${datalistIdPrefix}-form-panel textarea:not([disabled])`,
+                        )
+                        ?.focus();
+                    });
                   });
                 }}
               >
