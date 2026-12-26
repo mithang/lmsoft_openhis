@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { BaseCrudClient, type BaseCrudConfig } from './BaseCrudClient';
 import { identityText } from '@/lib/identity-text';
@@ -144,6 +144,35 @@ export function ItemsDataByType() {
   const [selectedId, setSelectedId] = useState('');
   const [filter, setFilter] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
+  // dot-2828 (review149 X-21): nút kích hoạt disabled={busy}/
+  // unmount cùng nhánh lỗi/loading làm focus rơi BODY suốt chu
+  // kỳ, xong không ai trả — pending {gốc, kề, panel} + armed
+  // gate theo chu kỳ busy thật, chỉ trả khi focus đã rơi BODY
+  // (mẫu dot-2752/2811/2823).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (loading) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | HTMLSelectElement
+        | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [loading]);
 
   useEffect(() => {
     let cancelled = false;
@@ -200,7 +229,7 @@ export function ItemsDataByType() {
     : visible[0]?.node.id;
 
   return (
-    <section aria-labelledby="items-type-heading" className="mt-6">
+    <section id="items-type-panel" tabIndex={-1} aria-busy={loading} aria-labelledby="items-type-heading" className="mt-6">
       <h2 id="items-type-heading" className="text-lg font-semibold text-slate-900">Loại từ điển</h2>
       <p className="mt-1 text-sm text-slate-600">
         Chọn một loại trong cây để xem và quản trị các mục thuộc loại đó, như trang gốc.
@@ -212,7 +241,12 @@ export function ItemsDataByType() {
           <p>{error}</p>
           <button
             type="button"
-            onClick={() => setReloadTick((t) => t + 1)}
+            id="items-type-reload-btn"
+            aria-controls="items-type-panel"
+            onClick={() => {
+              pendingFocusRef.current = { id: 'items-type-reload-btn', fallbackId: 'items-type-filter', panelId: 'items-type-panel' };
+              setReloadTick((t) => t + 1);
+            }}
             className="mt-2 inline-flex min-h-[36px] items-center rounded-md border border-red-300 px-3 py-1.5 font-medium hover:bg-red-100"
           >
             Tải lại cây loại từ điển
@@ -225,6 +259,7 @@ export function ItemsDataByType() {
       ) : (
         <>
           <input
+            id="items-type-filter"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Tìm loại từ điển theo tên/mã"
