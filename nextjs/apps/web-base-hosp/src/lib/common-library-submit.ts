@@ -93,7 +93,9 @@ interface FieldSpec {
    * rác qua cả hai lớp ở ChargeItem/ChargeCategory/Medicine).
    * dot-2812 review146: + mã ngoài BHYT/đăng ký/giá/đóng gói/
    * chuẩn quốc gia 11 spec clearableText thuốc/hạng mục —
-   * key-check + không ép số JSON thành mã (strict 'fk'). */
+   * key-check + không ép số JSON thành mã (strict 'fk').
+   * dot-2818 review147: + dict-code sqlx/zbbz/yptssx/tsypbz
+   * 4 spec (select ItemsData Code; fjCode enum đã phủ). */
   key?: boolean;
 }
 
@@ -293,7 +295,8 @@ function validateEntitySubmit(
           : `Trường ${field.label} không hợp lệ`;
       }
       // dot-2800: py rác lỗi mã riêng, không phải nhập thiếu.
-      // dot-2812: mã ngoài clearableText số JSON bị ép chuỗi
+      // dot-2812/dot-2818: mã ngoài/dict-code clearableText
+      // số JSON bị ép chuỗi
       // lặng lẽ ở normalizeValue — mã định danh chỉ nhận chuỗi
       // như strict 'fk' (py kind 'text' vốn đã chỉ chuỗi).
       if (
@@ -715,7 +718,7 @@ export function validateSysChargeItemSubmit(
     { name: 'bz', label: 'Ghi chú', kind: 'clearableText' },
     { name: 'badlCode', label: 'Nhóm thu phí lớn của bệnh án', kind: 'clearableText' },
     { name: 'zxks', label: 'Khoa thực hiện mặc định', kind: 'clearableText' },
-    { name: 'sqlx', label: 'Loại đăng ký', kind: 'clearableText' },
+    { name: 'sqlx', label: 'Loại đăng ký', kind: 'clearableText', key: true },
     { name: 'nbdlCode', label: 'Nhóm thu phí lớn bảo hiểm nông nghiệp', kind: 'clearableText' },
     { name: 'xnhybdm', label: 'Mã BHYT nông thôn mới', kind: 'clearableText', key: true },
     ...ZT_PX,
@@ -1086,9 +1089,9 @@ export function validateSysMedicineSubmit(
     { name: 'ypflCode', label: 'Phân loại thuốc', kind: 'clearableText' },
     { name: 'mrpc', label: 'Tần suất mặc định', kind: 'clearableText' },
     { name: 'mryf', label: 'Cách dùng mặc định', kind: 'clearableText' },
-    { name: 'zbbz', label: 'Hình thức đấu thầu', kind: 'clearableText' },
-    { name: 'yptssx', label: 'Thuộc tính thuốc', kind: 'clearableText' },
-    { name: 'tsypbz', label: 'Cờ thuốc đặc biệt', kind: 'clearableText' },
+    { name: 'zbbz', label: 'Hình thức đấu thầu', kind: 'clearableText', key: true },
+    { name: 'yptssx', label: 'Thuộc tính thuốc', kind: 'clearableText', key: true },
+    { name: 'tsypbz', label: 'Cờ thuốc đặc biệt', kind: 'clearableText', key: true },
     { name: 'xnhybdm', label: 'Mã BHYT nông thôn mới', kind: 'clearableText', key: true },
     { name: 'djdw', label: 'Đơn vị định giá', kind: 'clearableText' },
     { name: 'ypbzdm', label: 'Mã đóng gói thuốc', kind: 'clearableText', key: true },

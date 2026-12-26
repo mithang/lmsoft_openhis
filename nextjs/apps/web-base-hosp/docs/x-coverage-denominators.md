@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146
+# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -52,7 +52,7 @@ dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 184/184 (22/22 SHARED/DEAD/BLOCKED dot-2631) | 0 view chưa nêu; promote chờ parent xác nhận phạm vi + live-check |
 | X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn); registry live `docs/x21-live-coverage.md` 68 route × 2 = 136 lượt khóa dot-2643; hành động dòng lặp lại có aria-label ngữ cảnh dot-2643; họ lưu/mở chọn bị chặn chưa nạp/rỗng/blocked trọn inline+focus+describedby 7/7 bề mặt (11/11 instance, dot-2805; trước 0/7, khóa nút vì prerequisite 5/7 -> 0/7); họ nút chu kỳ bất đồng bộ disabled/unmount không trả focus 5/5 bề mặt (12 instance, dot-2811; trước 0/5) | live 136 lượt đã có registry đo được, ghi nhận theo route 0/136 trong repo (web-checker điền dần); Shell aside (parent) |
-| X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23); mã khóa/FK/định danh 9/9 spec dot-2806 | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
+| X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23); mã khóa/FK/định danh 9/9 spec dot-2806; dict-code sqlx/zbbz/yptssx/tsypbz strict fk + tier1 key 4/4 spec (dot-2818, trước 0/4; fjCode enum tier1 1/1 đã phủ) | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
 | X-23 audit | 101 action ghi; 68 page cột audit | strict cắt audit client 101/101; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
 | X-36 dữ liệu/nhãn đếm | 5 bề mặt phụ BaseCrudClient (emp/qx/dosage/auth/duty) | nhãn đếm bền vững 5/5 (qx nhãn trang dot-2666; emp/dosage/auth/duty `pagedCountStateLabel` dot-2793) | đối chiếu live số dòng từng danh mục với count DB cùng phạm vi chưa đo; live-check nhãn mới thuộc web-checker |
 
@@ -413,6 +413,39 @@ quy cách khoảng trắng giữ nguyên. Residual: Yzbm/Khyh/Yhzh
 nhà cung cấp, dict-code sqlx/zbbz/yptssx/tsypbz/fjCode +
 đơn vị djdw/zxdw chưa audit trọn họ. X-22/X-23 vẫn PARTIAL
 (FK live/rule từng field/ghi live đảo ngược chưa đo, worker
+không tự promote).
+
+Residual dict-code dot-2818 (review147, base V2.2
+`7843335d2`, ma trận 437/461 còn 24 PARTIAL): audit lại mẫu
+số con giữ nguyên 101 action ghi (100 `ack` + 1 `row`),
+48 SubmitForm, strict 101/101, `auditShape` 39 — không đổi
+mẫu số. Họ residual dot-2812 để lại đã audit trọn 5 spec:
+sqlx (ExamTypeID) + zbbz (MedicineTenderMethod) + yptssx
+(XT_YP_TSSX) + tsypbz (tsypbz) là select
+ItemsData/GetSelectJson lấy Code mục từ điển (Code đó
+strict ItemsData đã 'fk'), nhưng strict core khai 'code'
+4/4 và tier1 common-library 'clearableText' không
+key-check 4/4 nên mã rác whitespace nội bộ/phẩy/ẩn/bidi/
+fullwidth/hỏng/'&nbsp;' qua cả hai lớp, số JSON ép chuỗi
+lặng lẽ — mã không khớp mục từ điển nào, tsypbz còn là
+giá trị liên hệ ủy quyền thuốc đặc biệt. fjCode
+DropDownList EnumSffjdlCode tier1 đã enum bắt buộc
+1001..1007 nên rác bị chặn tier1, số JSON ép chuỗi như
+enum 'code' khác — phân loại đã phủ 1/1, không sửa. Đã vá
+4/4 dict-code: strict 'code'->'fk' (chỉ chuỗi, rỗng
+explicit vẫn qua cho tier1 quyết xóa-chủ-đích, mã chứa
+'-'/'.'/'/' hợp lệ vẫn qua) + tier1 key:true 4/4
+(key-check + chặn ép số), khóa
+`tests/unit/dot2818-basehosp-review147-x22x23-dict-code.test.ts`
+FAIL-on-base 4/5 -> PASS 5/5 (fjCode đã PASS trên base
+đúng audit enum tier1). Mẫu số con họ này: dict-code
+strict fk 0/4 -> 4/4, tier1 key-check 0/4 -> 4/4, fjCode
+enum tier1 1/1 giữ nguyên; tên/ghi chú/đơn vị khoảng
+trắng giữ nguyên. Residual: Yzbm/Khyh/Yhzh nhà cung cấp
+(nhãn gốc không rõ, Khyh tên ngân hàng khoảng trắng hợp
+lệ), đơn vị djdw/zxdw (tên đơn vị gợi ý, khoảng trắng hợp
+lệ) chưa audit trọn họ. X-22/X-23 vẫn PARTIAL (FK
+live/rule từng field/ghi live đảo ngược chưa đo, worker
 không tự promote).
 
 Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
