@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { catalogUnauthorized } from '@/lib/catalog';
 import { hospApiUrl } from '@/lib/env';
 import {
+  filterNoticeInboxToActiveGroups,
   getNoticeGroups,
   getNoticeInbox,
   NOTICE_INBOX_DISPLAY_LIMIT,
@@ -44,7 +45,42 @@ export async function GET(req: NextRequest) {
   try {
     const organizeId = sessionOrganizeId(operator, 'organize');
     if (!organizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
-    const [groups, inbox] = await Promise.all([getNoticeGroups(organizeId), getNoticeInbox(organizeId)]);
+    // dot-2791: hop tin loc dung nguoi nhan session (SQL
+    // NoticeQuery khong loc Recipient) — thieu/ma hong thi
+    // 403 fail-closed nhu negotiate POST, khong tra hop tin
+    // cua nguoi khac hay rong gia.
+    const rawUser = operator.userCode?.trim() || operator.userId?.trim() || '';
+    if (!rawUser) {
+      return applySessionCookie(
+        req,
+        resolution,
+        NextResponse.json(
+          { ok: false, kind: 'NO_USER', error: 'Phiên đăng nhập thiếu mã người dùng' },
+          { status: 403 },
+        ),
+      );
+    }
+    const user = canonicalNoticeHubKeyPart(rawUser);
+    if (!user) {
+      return applySessionCookie(
+        req,
+        resolution,
+        NextResponse.json(
+          {
+            ok: false,
+            kind: 'INVALID_USER',
+            error: 'Phiên đăng nhập có mã người dùng không hợp lệ cho thông báo',
+          },
+          { status: 403 },
+        ),
+      );
+    }
+    const [groups, rawInbox] = await Promise.all([
+      getNoticeGroups(organizeId),
+      getNoticeInbox(organizeId, user),
+    ]);
+    // dot-2791: an tin cua nhom da xoa mem (SQL khong loc b.zt).
+    const inbox = filterNoticeInboxToActiveGroups(rawInbox, groups);
     const summary = summarizeNotice(groups, inbox);
     return applySessionCookie(req, resolution, NextResponse.json({
       ok: true,

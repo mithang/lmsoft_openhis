@@ -14,6 +14,7 @@ import {
   sanitizeHubErrorText,
   signalRCloseDecision,
   signalRHandshakeDecision,
+  isVerifiedNoticeTarget,
   signalRHandshakeFrame,
   signalRPingFrame,
   toNoticeRealtimeMessage,
@@ -41,6 +42,8 @@ interface RealtimeRow {
   id: number;
   text: string;
   receivedAt: string;
+  // dot-2791: broadcast hub khong auth gia mao duoc -> danh dau.
+  verified: boolean;
 }
 
 const PING_INTERVAL_MS = 15000;
@@ -253,7 +256,12 @@ export function NoticeRealtime() {
           if (notice) {
             const id = ++seqRef.current;
             const receivedAt = new Date().toLocaleTimeString('vi-VN');
-            setRows((prev) => [{ id, text: notice.text, receivedAt }, ...prev].slice(0, 50));
+            setRows((prev) =>
+              [
+                { id, text: notice.text, receivedAt, verified: isVerifiedNoticeTarget(notice.target) },
+                ...prev,
+              ].slice(0, 50),
+            );
           }
         }
       };
@@ -388,6 +396,11 @@ export function NoticeRealtime() {
             <li key={row.id} className="flex flex-wrap items-baseline gap-x-3 px-3 py-2 text-sm">
               {/* dot-2596: tin dài không khoảng trắng không tràn ngang mobile. */}
               <span className="min-w-0 break-words text-slate-900">{row.text}</span>
+              {row.verified ? null : (
+                <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
+                  Chưa xác thực nguồn
+                </span>
+              )}
               <span className="shrink-0 text-xs text-slate-500">{row.receivedAt}</span>
             </li>
           ))}
