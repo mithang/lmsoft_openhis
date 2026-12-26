@@ -212,13 +212,17 @@ describe('dot2804 notice hub identity binding + cookie gia', () => {
   it('negotiate identity chi tu session, client khai user/orgid khac bi bo qua', async () => {
     const fetchMock = vi.fn(async (...args: unknown[]) => {
       void args;
+      const body = {
+        connectionToken: 'tok-test',
+        availableTransports: [{ transport: 'WebSockets', transferFormats: ['Text'] }],
+      };
       return {
         ok: true,
         status: 200,
-        json: async () => ({
-          connectionToken: 'tok-test',
-          availableTransports: [{ transport: 'WebSockets', transferFormats: ['Text'] }],
-        }),
+        // dot-2810: route doc text co tran thay json() khong tran.
+        headers: { get: () => null },
+        text: async () => JSON.stringify(body),
+        json: async () => body,
       };
     });
     vi.stubGlobal('fetch', fetchMock);

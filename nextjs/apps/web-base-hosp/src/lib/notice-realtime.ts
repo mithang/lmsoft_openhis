@@ -655,6 +655,28 @@ export function parseNegotiateResponse(raw: unknown): { connectionToken: string 
   return { connectionToken: token };
 }
 
+// dot-2810 (review146): tran body negotiate truoc JSON.parse.
+// Response hop le chi gom connectionToken (tran 4096) +
+// availableTransports (tran 16) nen 64K la du; truoc day BFF
+// upstream.json() doc/parse khong tran roi parseNegotiate-
+// Response moi kiem token — hub hong/doc tra JSON khong lo
+// ton RAM BFF truoc khi bi tu choi. JSON hong cung fail-closed
+// cung mot loi generic, khong echo body upstream.
+export const MAX_NEGOTIATE_RESPONSE_LENGTH = 65_536;
+
+export function parseNegotiateResponseText(text: string): { connectionToken: string } {
+  if (typeof text !== 'string' || text.length > MAX_NEGOTIATE_RESPONSE_LENGTH) {
+    throw new Error('Phản hồi negotiate SignalR không hợp lệ');
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text) as unknown;
+  } catch {
+    throw new Error('Phản hồi negotiate SignalR không hợp lệ');
+  }
+  return parseNegotiateResponse(parsed);
+}
+
 export interface NoticeNegotiateState {
   hubUrl: string;
   connectionToken: string;

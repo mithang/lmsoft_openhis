@@ -13,10 +13,27 @@ import {
 } from '@/lib/notice';
 import {
   canonicalNoticeHubKeyPart,
-  parseNegotiateResponse,
+  MAX_NEGOTIATE_RESPONSE_LENGTH,
+  parseNegotiateResponseText,
 } from '@/lib/notice-realtime';
 import { organizeIdMissingResponse, sessionOrganizeId } from '@/lib/org-scope';
 import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
+
+// dot-2810 (review146): hop tin (noi dung co the chua thong
+// tin benh an) + connectionToken negotiate khong duoc cache —
+// applySessionCookie chi ep no-store khi gan cookie adopt/
+// refresh (throttle co the bo qua), nen route tu dat tren moi
+// response cua minh ke ca loi.
+function noStoreJson(body: unknown, status = 200): NextResponse {
+  return NextResponse.json(body, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
+function noStore<T extends { headers: Headers }>(res: T): T {
+  res.headers.set('Cache-Control', 'no-store');
+  return res;
+}
 
 /**
  * GET /api/thong-bao — nhóm thông báo + hộp tin THẬT qua WebAPI.Manage 8016
@@ -43,8 +60,13 @@ export async function GET(req: NextRequest) {
   if (!resolution) return catalogUnauthorized();
   const operator = resolution.operator;
   try {
-    const rawOrganizeId = sessionOrganizeId(operator, 'organize');
-    if (!rawOrganizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
+    // dot-2810: cung pham vi topOrganizeId nhu negotiate/send
+    // (truoc day GET uu tien organizeId hien tai nen nhom/hop
+    // tin mot co so, khoa hub/dich gui co so khac khi top khac
+    // organize — 2 phien khong chung scope). Thieu top thi
+    // sessionOrganizeId fallback organize nhu cu.
+    const rawOrganizeId = sessionOrganizeId(operator);
+    if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
     // dot-2804 (review145): org duong doc cung canonical nhu
     // negotiate/send (dot-2761) — truoc day GET giu nguyen van
     // nen org NFD lech OrganizeId NFC cua dong nhom (502 ca
@@ -57,13 +79,13 @@ export async function GET(req: NextRequest) {
       return applySessionCookie(
         req,
         resolution,
-        NextResponse.json(
+        noStoreJson(
           {
             ok: false,
             kind: 'INVALID_ORGANIZE',
             error: 'Phiên đăng nhập có mã cơ sở không hợp lệ cho thông báo',
           },
-          { status: 403 },
+          403,
         ),
       );
     }
@@ -71,14 +93,15 @@ export async function GET(req: NextRequest) {
     // NoticeQuery khong loc Recipient) — thieu/ma hong thi
     // 403 fail-closed nhu negotiate POST, khong tra hop tin
     // cua nguoi khac hay rong gia.
-    const rawUser = operator.userCode?.trim() || operator.userId?.trim() || '';
+    // dot-2810: chi userCode la khoa hub/ma nguoi nhan (xem GET).
+  const rawUser = operator.userCode?.trim() || '';
     if (!rawUser) {
       return applySessionCookie(
         req,
         resolution,
-        NextResponse.json(
+        noStoreJson(
           { ok: false, kind: 'NO_USER', error: 'Phiên đăng nhập thiếu mã người dùng' },
-          { status: 403 },
+          403,
         ),
       );
     }
@@ -87,13 +110,13 @@ export async function GET(req: NextRequest) {
       return applySessionCookie(
         req,
         resolution,
-        NextResponse.json(
+        noStoreJson(
           {
             ok: false,
             kind: 'INVALID_USER',
             error: 'Phiên đăng nhập có mã người dùng không hợp lệ cho thông báo',
           },
-          { status: 403 },
+          403,
         ),
       );
     }
@@ -104,7 +127,7 @@ export async function GET(req: NextRequest) {
     // dot-2791: an tin cua nhom da xoa mem (SQL khong loc b.zt).
     const inbox = filterNoticeInboxToActiveGroups(rawInbox, groups);
     const summary = summarizeNotice(groups, inbox);
-    return applySessionCookie(req, resolution, NextResponse.json({
+    return applySessionCookie(req, resolution, noStoreJson({
       ok: true,
       // dot-2582: chi field hien thi qua bien BFF (projection
       // display-only o lib/notice), khong tra nguyen dong
@@ -120,14 +143,14 @@ export async function GET(req: NextRequest) {
       source: { endpoint: '+' },
     }));
   } catch (e) {
-    return applySessionCookie(req, resolution, NextResponse.json(
+    return applySessionCookie(req, resolution, noStoreJson(
       {
         ok: false,
         error: 'Không tải được thông báo hệ thống',
         kind: 'UPSTREAM',
         detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
       },
-      { status: 502 },
+      502,
     ));
   }
 }
@@ -140,7 +163,7 @@ export async function POST(req: NextRequest) {
   if (!resolution) return catalogUnauthorized();
   const operator = resolution.operator;
   const rawOrganizeId = sessionOrganizeId(operator);
-  if (!rawOrganizeId) return applySessionCookie(req, resolution, organizeIdMissingResponse());
+  if (!rawOrganizeId) return applySessionCookie(req, resolution, noStore(organizeIdMissingResponse()));
   // dot-2761: identity session la thanh phan khoa hub
   // orgId:usercode — chuan hoa NFC + fail-closed 403 khi
   // chua ":"/ky tu hong ngay tai BFF (truoc day tra ok:true
@@ -152,24 +175,25 @@ export async function POST(req: NextRequest) {
     return applySessionCookie(
       req,
       resolution,
-      NextResponse.json(
+      noStoreJson(
         {
           ok: false,
           kind: 'INVALID_ORGANIZE',
           error: 'Phiên đăng nhập có mã cơ sở không hợp lệ cho thông báo thời gian thực',
         },
-        { status: 403 },
+        403,
       ),
     );
   }
-  const rawUser = operator.userCode?.trim() || operator.userId?.trim() || '';
+  // dot-2810: chi userCode la khoa hub/ma nguoi nhan (xem GET).
+  const rawUser = operator.userCode?.trim() || '';
   if (!rawUser) {
     return applySessionCookie(
       req,
       resolution,
-      NextResponse.json(
+      noStoreJson(
         { ok: false, kind: 'NO_USER', error: 'Phiên đăng nhập thiếu mã người dùng' },
-        { status: 403 },
+        403,
       ),
     );
   }
@@ -178,13 +202,13 @@ export async function POST(req: NextRequest) {
     return applySessionCookie(
       req,
       resolution,
-      NextResponse.json(
+      noStoreJson(
         {
           ok: false,
           kind: 'INVALID_USER',
           error: 'Phiên đăng nhập có mã người dùng không hợp lệ cho thông báo thời gian thực',
         },
-        { status: 403 },
+        403,
       ),
     );
   }
@@ -200,26 +224,38 @@ export async function POST(req: NextRequest) {
       method: 'POST',
       headers: { 'content-type': 'text/plain;charset=UTF-8' },
       signal: AbortSignal.timeout(10000),
+      // dot-2810: khong theo redirect — query negotiate mang
+      // identity session (user/orgid/appid), redirect sang
+      // dich khac vua lo identity vua cap token hub la cho
+      // duong chinh thuc. Hub that tra thang 200.
+      redirect: 'error',
     });
     if (!upstream.ok) throw new Error(`Hub SignalR trả HTTP ${upstream.status}`);
-    const { connectionToken } = parseNegotiateResponse(await upstream.json());
+    // dot-2810: tran body truoc parse (content-length + do
+    // dai text that, chunked khong content-length van chan o
+    // parseNegotiateResponseText).
+    const contentLength = Number(upstream.headers.get('content-length'));
+    if (Number.isFinite(contentLength) && contentLength > MAX_NEGOTIATE_RESPONSE_LENGTH) {
+      throw new Error('Phản hồi negotiate SignalR không hợp lệ');
+    }
+    const { connectionToken } = parseNegotiateResponseText(await upstream.text());
     return applySessionCookie(
       req,
       resolution,
-      NextResponse.json({ ok: true, hubUrl, connectionToken, user, orgId: organizeId, appId }),
+      noStoreJson({ ok: true, hubUrl, connectionToken, user, orgId: organizeId, appId }),
     );
   } catch (e) {
     return applySessionCookie(
       req,
       resolution,
-      NextResponse.json(
+      noStoreJson(
         {
           ok: false,
           kind: 'UPSTREAM',
           error: 'Không kết nối được kênh thông báo thời gian thực',
           detail: friendlyErrorMessage(e, 'Lỗi máy chủ'),
         },
-        { status: 502 },
+        502,
       ),
     );
   }

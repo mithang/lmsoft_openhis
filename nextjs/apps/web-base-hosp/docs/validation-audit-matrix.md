@@ -952,3 +952,35 @@ b.CreateTime theo SQL gốc; A081/A114/A115/X-16 giữ PARTIAL,
 không tự promote, chờ parent merge/rebuild/live-check
 2 phiên thật (probe truly-invalid, không gửi notice thật,
 không whitespace quanh mã thật).
+
+## dot-2810 review146 — Notice identity/scope/negotiate (A081/A114/A115/X-16)
+
+Đối chiếu gốc: `NoticeHub.cs` khóa `orgId:usercode`
+(Q("user") là usercode), `NoticeController.SendNoticeToUser`
+FindUser theo usercode, `OperatorModel` userId/userCode là
+hai field khác nhau. Defect đã vá: (1) GET/negotiate thiếu
+userCode từng fallback userId — danh tính phantom, UI báo
+connected mà FindUser không khớp, hộp tin lọc theo mã không
+phải người nhận; nay 403 NO_USER fail-closed 0 upstream.
+(2) GET nhóm/hộp tin ưu tiên organizeId hiện tại trong khi
+negotiate/send theo topOrganizeId — cùng tính năng hai phạm
+vi cơ sở; nay GET cùng top-first (thiếu top fallback
+organize như cũ). (3) Negotiate fetch theo redirect (query
+mang identity session user/orgid/appid, token hub lạ được
+chấp nhận) + đọc JSON không trần; nay redirect:'error',
+trần body 64K trước parse (`parseNegotiateResponseText`).
+(4) Response hộp tin/connectionToken thiếu Cache-Control
+no-store khi applySessionCookie không gắn cookie (throttle);
+nay route tự đặt no-store mọi response của mình. Khóa
+`dot2810-basehosp-review146-notice` (FAIL-on-base 5/6, sau
+vá 6/6; regression 26 file *notice* 202/202). Residual:
+hub không auth (nối thẳng mạo danh org:user, connectionToken
+không bind identity phía backend, khóa hub không gồm appId
+nên sendToUser tới mọi app cùng org:user — cần backend auth
+hub), RecipientType nhóm người dùng/phạm vi khoa-khu ẩn trừ
+đúng mã/toàn viện, AppId His.NextJS khác nhóm MRQC,
+CreateTime hộp tin là b.CreateTime theo SQL gốc;
+A081/A114/A115/X-16 giữ PARTIAL, không tự promote, chờ
+parent merge/rebuild/live-check 2 phiên thật (probe
+truly-invalid, không gửi notice thật, không whitespace
+quanh mã thật).
