@@ -93,6 +93,31 @@ export function ConsultClient() {
       requestAnimationFrame(() => document.getElementById(openerId)?.focus());
     }
   }
+  // dot-2752 (review137 X-21): nút Tìm disabled={deptLoading}
+  // và nút Tải lại unmount cùng nhánh lỗi làm focus rơi BODY,
+  // tải xong không ai trả — ghi nút gốc + nút kề khi bấm,
+  // effect dưới trả focus sau chu kỳ deptLoading thật (mẫu
+  // phân trang dot-2746/board dot-2731).
+  const deptFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const deptFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!deptFocusRef.current) return;
+    if (deptLoading) {
+      deptFocusArmedRef.current = true;
+      return;
+    }
+    if (!deptFocusArmedRef.current) return;
+    const target = deptFocusRef.current;
+    deptFocusRef.current = null;
+    deptFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const sibling = document.getElementById(target.fallbackId) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (sibling && !sibling.disabled) sibling.focus();
+      else document.getElementById('consult-dept-panel')?.focus();
+    }
+  }, [deptLoading]);
 
   const loadDepts = useCallback(async (keyValue: string) => {
     const req = ++deptReqRef.current;
@@ -274,6 +299,7 @@ export function ConsultClient() {
             className="mt-3 flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
+              deptFocusRef.current = { id: 'consult-dept-search-btn', fallbackId: 'consult-dept-panel' };
               void loadDepts(keyword);
             }}
           >
@@ -287,7 +313,13 @@ export function ConsultClient() {
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
             />
-            <button type="submit" className={btnCls} disabled={deptLoading}>
+            <button
+              type="submit"
+              id="consult-dept-search-btn"
+              aria-controls="consult-dept-panel"
+              className={btnCls}
+              disabled={deptLoading}
+            >
               Tìm
             </button>
           </form>
@@ -306,12 +338,31 @@ export function ConsultClient() {
               showPage: false,
             })}
           </p>
+          {/* dot-2752 (review137 X-21): board luôn mounted để
+              aria-controls của nút Tìm/Tải lại luôn có đích +
+              fallback focus khi lưới unmount ở loading/lỗi/rỗng. */}
+          <div
+            id="consult-dept-panel"
+            tabIndex={-1}
+            role="region"
+            aria-label="Danh sách khoa tư vấn"
+            aria-busy={deptLoading}
+          >
           {deptLoading ? (
             <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách khoa…</p>
           ) : deptError ? (
             <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
               <p className="text-sm text-red-700">{deptError}</p>
-              <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void loadDepts(keyword)}>
+              <button
+                type="button"
+                id="consult-dept-retry-btn"
+                aria-controls="consult-dept-panel"
+                className={`${btnGhostCls} mt-2`}
+                onClick={() => {
+                  deptFocusRef.current = { id: 'consult-dept-retry-btn', fallbackId: 'consult-dept-search-btn' };
+                  void loadDepts(keyword);
+                }}
+              >
                 Tải lại
               </button>
             </div>
@@ -378,6 +429,7 @@ export function ConsultClient() {
               </table>
             </div>
           )}
+          </div>
         </section>
 
         <section id="consult-room-panel" aria-labelledby="consult-room-heading" className="rounded-md border border-slate-200 bg-white p-4">

@@ -92,7 +92,8 @@ describe('dot2552 X-21 khung cuộn bảng tới được bằng bàn phím', ()
     expect(src).toContain('aria-labelledby="consult-dept-heading"');
     expect(src).toContain('aria-labelledby="consult-room-heading"');
     // dot-2572: +1 region khung cuộn dọc danh sách chuyên gia (2 bảng + 1 danh sách)
-    expect((src.match(/role="region"/g) ?? []).length).toBe(3);
+    // dot-2752: +1 region board khoa luôn mounted (đích aria-controls nút Tìm/Tải lại)
+    expect((src.match(/role="region"/g) ?? []).length).toBe(4);
     expect((src.match(/min-w-\[560px\]/g) ?? []).length).toBe(2);
     expect((src.match(/role="status"/g) ?? []).length).toBeGreaterThanOrEqual(4);
   });

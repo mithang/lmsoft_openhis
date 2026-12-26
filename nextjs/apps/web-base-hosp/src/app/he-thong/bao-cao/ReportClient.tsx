@@ -97,6 +97,28 @@ export function ReportClient() {
       requestAnimationFrame(() => document.getElementById(openerId)?.focus());
     }
   }
+  // dot-2752 (review137 X-21): nút Tìm disabled={loading} làm
+  // focus rơi BODY suốt chu kỳ tải, tải xong không ai trả — ghi
+  // nút gốc + panel khi submit, effect dưới trả focus sau chu
+  // kỳ loading thật (mẫu phân trang dot-2746/board dot-2731).
+  const searchFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const searchFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!searchFocusRef.current) return;
+    if (loading) {
+      searchFocusArmedRef.current = true;
+      return;
+    }
+    if (!searchFocusArmedRef.current) return;
+    const target = searchFocusRef.current;
+    searchFocusRef.current = null;
+    searchFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else document.getElementById('report-tree-panel')?.focus();
+    }
+  }, [loading]);
 
   const loadTree = useCallback(async (kw: string, type: string) => {
     const req = ++treeReqRef.current;
@@ -280,6 +302,7 @@ export function ReportClient() {
         className="flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
+          searchFocusRef.current = { id: 'report-search-btn', fallbackId: 'report-tree-panel' };
           reload();
         }}
       >
@@ -313,7 +336,13 @@ export function ReportClient() {
             <option value="2">Báo cáo truy vấn</option>
           </select>
         </div>
-        <button type="submit" className={btnCls} disabled={loading}>
+        <button
+          type="submit"
+          id="report-search-btn"
+          aria-controls="report-tree-panel"
+          className={btnCls}
+          disabled={loading}
+        >
           Tìm
         </button>
       </form>
@@ -365,6 +394,16 @@ export function ReportClient() {
         })}
       </p>
 
+      {/* dot-2752 (review137 X-21): board luôn mounted để
+          aria-controls của nút Tìm luôn có đích + fallback
+          focus khi cây unmount ở nhánh loading/rỗng/lỗi. */}
+      <div
+        id="report-tree-panel"
+        tabIndex={-1}
+        role="region"
+        aria-label="Danh sách báo cáo"
+        aria-busy={loading}
+      >
       {loading ? (
         <p role="status" className="text-sm text-slate-600">Đang tải cây báo cáo…</p>
       ) : rows !== null && rows.length === 0 ? (
@@ -487,6 +526,7 @@ export function ReportClient() {
           ))}
         </ul>
       ) : null}
+      </div>
 
       {panel.kind !== 'none' ? (
         <section id="report-panel" aria-labelledby="report-panel-heading" className="rounded-md border border-slate-200 bg-white p-4">
