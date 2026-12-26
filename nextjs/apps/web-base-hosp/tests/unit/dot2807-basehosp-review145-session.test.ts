@@ -70,7 +70,7 @@ describe('dot2807 production secret fail-closed (X-04/X-09)', () => {
     expect(productionIdentitySecretError()).toBeNull();
   });
 
-  it('dispatch /api/base production thiếu secret -> 502 trước upstream, 0 fetch', async () => {
+  it('dispatch /api/base production thiếu secret -> fail-closed trước upstream, 0 fetch', async () => {
     const fetchMock = vi.fn(async () => {
       throw new Error('upstream không được gọi');
     });
@@ -88,9 +88,9 @@ describe('dot2807 production secret fail-closed (X-04/X-09)', () => {
       { headers: { cookie: `${SESSION_COOKIE}=${id}` } },
     );
     const res = await baseBffGet(req);
-    expect(res.status).toBe(502);
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(body.kind).toBe('IDENTITY_CONFIG');
+    // dot-2817: guard session chặn bare production thiếu secret
+    // ngay từ đầu (401) trước cả cổng IDENTITY_CONFIG của dispatch.
+    expect(res.status).toBe(401);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -4,7 +4,13 @@ import {
   OperatorModelSchema,
   type OperatorModel,
 } from '@his-next/shared-types';
-import { identitySigningSecret, redisPassword, redisUrl } from './env';
+import {
+  BFF_SESSION_SECRET_MIN_LENGTH,
+  identitySigningSecret,
+  productionIdentitySecretError,
+  redisPassword,
+  redisUrl,
+} from './env';
 
 /**
  * Session BFF — Redis store bền + cache in-memory, server-only (dot-2767).
@@ -184,11 +190,28 @@ const SESSION_UUID_RE =
  *   bare cho dev/test/demo staged như cũ (helper test bare-id
  *   không vỡ, production thiếu secret đã bị launcher/dispatch/
  *   callBase chặn riêng).
+ * dot-2817 (review147, X-04/X-09): đặt secret MẠNH (>=32) là bật
+ * signed-only bất kể NODE_ENV — staging đã đặt secret mà chạy
+ * NODE_ENV khác production trước đây vẫn nhận bare-id, HMAC vô
+ * nghĩa. Production thiếu secret hợp lệ cũng từ chối bare (không
+ * chỉ dựa launcher/callBase: BFF route ngoài callBase vẫn tin
+ * phiên) và createSessionPersisted không mint phiên bare. Chỉ
+ * ký bằng secret mạnh: secret ngắn ngoài production trước đây
+ * vẫn ký, chữ ký trong cookie là oracle brute-force offline.
+ * Ngoại lệ hướng an toàn ở resolveDestroyableSessionId.
  */
 const SESSION_COOKIE_SIG_DOMAIN = 'ohis-next-session-cookie:base-hosp:v1';
 
-function sessionCookieSignature(id: string): string | null {
+/** Secret đủ mạnh để ký cookie / bật signed-only (>=32, không dev). */
+function strongSessionSecret(): string | null {
   const secret = identitySigningSecret();
+  return secret && secret.length >= BFF_SESSION_SECRET_MIN_LENGTH
+    ? secret
+    : null;
+}
+
+function sessionCookieSignature(id: string): string | null {
+  const secret = strongSessionSecret();
   if (!secret) return null;
   return createHmac('sha256', secret)
     .update(`${SESSION_COOKIE_SIG_DOMAIN}|${id.length}:${id}`)
@@ -217,10 +240,28 @@ export function resolvePresentedSessionId(
     const b = Buffer.from(expected);
     return a.length === b.length && timingSafeEqual(a, b) ? id : null;
   }
-  if (process.env.NODE_ENV === 'production' && identitySigningSecret()) {
+  if (process.env.NODE_ENV === 'production' || strongSessionSecret()) {
     return null;
   }
   return presented;
+}
+
+/**
+ * dot-2817: resolve cho đường HỦY phiên/tombstone-check — bare
+ * UUID vẫn hủy được kể cả signed-only/production. Logout/login
+ * rotation trình cookie bare cũ (trước migration) phải hủy được
+ * record + tombstone chặn adopt đang bay; biết id trần chỉ hủy
+ * được phiên (DoS tự thân) chứ không giả danh được, nên ngoại lệ
+ * này không mở đường tin danh tính. Signed sai vẫn null như cũ
+ * (không lùi về id trần trong signed để hủy phiên người khác
+ * bằng sig giả). Id rác không UUID giữ luật resolve thường
+ * (dev/test destroy id helper như cũ).
+ */
+function resolveDestroyableSessionId(
+  presented: string | undefined | null,
+): string | null {
+  if (presented && SESSION_UUID_RE.test(presented)) return presented;
+  return resolvePresentedSessionId(presented);
 }
 
 /**
@@ -791,6 +832,10 @@ export async function createSessionPersisted(
   lineage?: SessionLineage,
 ): Promise<{ id: string; expiresAt: number } | null> {
   if (sessionStoreMode() === 'unavailable') return null;
+  // dot-2817: production thiếu secret hợp lệ không mint phiên
+  // bare (fail-closed như thiếu Redis; launcher/callBase chỉ
+  // chặn một phần đường, guard BFF còn lại vẫn tin phiên mint ra).
+  if (productionIdentitySecretError()) return null;
   const seqBefore = sessionStoreWriteSeq();
   const session = createSession(operator, origin, lineage);
   if (session.expiresAt <= Date.now()) {
@@ -1083,7 +1128,7 @@ export function destroySession(
   presentedId: string | undefined | null,
   options?: { tombstone?: boolean },
 ): void {
-  destroySessionInternal(resolvePresentedSessionId(presentedId), options);
+  destroySessionInternal(resolveDestroyableSessionId(presentedId), options);
 }
 
 /**
@@ -1098,7 +1143,7 @@ export async function destroySessionPersisted(
   presentedId: string | undefined | null,
   options?: { tombstone?: boolean },
 ): Promise<boolean> {
-  const id = resolvePresentedSessionId(presentedId);
+  const id = resolveDestroyableSessionId(presentedId);
   if (!id) return true;
   const ancestors = store.get(id)?.ancestors ?? deadLineageAncestors(id);
   const seqBefore = sessionStoreWriteSeq();
@@ -1123,7 +1168,7 @@ export async function destroySessionPersisted(
 export function sessionTombstoned(
   presentedId: string | undefined | null,
 ): boolean {
-  const id = resolvePresentedSessionId(presentedId);
+  const id = resolveDestroyableSessionId(presentedId);
   if (!id) return false;
   const expiresAt = tombstones.get(id);
   if (expiresAt === undefined) return false;
@@ -1231,7 +1276,15 @@ export async function hydrateSession(
   if (!id || !SESSION_ID_RE.test(id)) return false;
   if (sessionTombstoned(id)) return false;
   const mode = sessionStoreMode();
-  if (mode === 'memory') return sessionAlive(id);
+  // dot-2817: id ở đây đã normalize từ giá trị trình kèm (signed
+  // hợp lệ -> trần); không gọi lại sessionAlive(id trần) vì
+  // signed-only sẽ chặn oan chính phiên vừa verify chữ ký.
+  if (mode === 'memory') {
+    const rec = store.get(id);
+    if (!rec) return false;
+    if (recordExpired(rec, Date.now())) { removeRecord(id); return false; }
+    return true;
+  }
   if (mode === 'unavailable') return false;
   const now = Date.now();
   try {
