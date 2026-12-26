@@ -42,10 +42,15 @@
  * entity (Create/Modify/ForceIdentity server đóng dấu, riêng
  * LastModifyTime client khai trước đây lọt Insert thẳng).
  */
+// dot-2742 review135 X-22: jxCode/py mã rác fail-closed
+// isBadKeyText (tier1 py khai 'text' nên lọt); jxmc tên có
+// khoảng trắng và px/zt rỗng giữ nguyên.
+import { isBadKeyText } from './alias-guard';
+
 const TEXT_FIELDS = [
-  { name: 'jxmc', label: 'Tên' },
-  { name: 'jxcode', label: 'Mã' },
-  { name: 'py', label: 'Mã đầu chữ' },
+  { name: 'jxmc', label: 'Tên', key: false },
+  { name: 'jxcode', label: 'Mã', key: true },
+  { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -227,6 +232,9 @@ export function validateSysMedicineFormulationSubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
     }
