@@ -886,3 +886,31 @@ rỗng trung thực; A081/A114/A115/X-16 giữ PARTIAL, không tự
 promote, chờ parent merge/rebuild/live-check desktop/mobile
 0 POST ghi (probe truly-invalid, không whitespace quanh mã
 thật).
+
+## dot-2798 review144 — Notice residual sau dot-2791 (A081/A114/A115/X-16)
+
+Đối chiếu gốc: `MsgNoticeQueueEntity` ghi RecipientType=
+usergroup (2) thì Recipient rỗng, nhưng schema BFF bắt
+Recipient strict không rỗng nên 1 dòng nhóm người dùng thật
+làm 502 cả hộp tin dù normalize ẩn dòng đó; nay rỗng/null
+chỉ hợp lệ khi RecipientType=2 (chuẩn hóa ''), type user/
+vắng mặt mà rỗng vẫn fail-closed. `NoticeQuery` SQL join
+`b.Id=a.NoticeGroupId` và select NoticeGroupId nhưng BFF
+lọc nhóm hiệu lực chỉ bằng GroupTag: nhóm đã xóa mềm bị tái
+dùng tag bởi nhóm mới thì tin nhóm cũ hiện lại; nay giữ
+NoticeGroupId ở dòng server (không project ra client) và
+đối chiếu Id + tag của chính nhóm đó, vắng Id mới fallback
+tag. `AddNoticeGroup` chặn trùng GroupTag zt='1' cùng cơ
+sở nên trùng tag hiệu lực ở BFF/client là dữ liệu hỏng
+fail-closed (tag trùng nhóm đã xóa là tái dùng hợp lệ);
+client còn chốt inbox thuộc tag ngoài groups và sanitize/
+cắt 500 text lỗi BFF như đường realtime. Khóa
+`dot2798-basehosp-review144-notice` (FAIL-on-base 5/6).
+Residual: hub không auth + broadcast nhãn chưa xác thực,
+RecipientType nhóm người dùng/phạm vi khoa-khu ẩn trừ đúng
+mã/toàn viện, AppId His.NextJS khác nhóm MRQC, CreateTime
+hộp tin là b.CreateTime (thời gian nhóm) theo SQL gốc —
+cần backend select a.CreateTime mới đúng thời gian tin;
+A081/A114/A115/X-16 giữ PARTIAL, không tự promote, chờ
+parent merge/rebuild/live-check 2 phiên (probe
+truly-invalid, không gửi notice thật).

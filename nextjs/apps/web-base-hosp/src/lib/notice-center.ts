@@ -161,6 +161,36 @@ const isNoticeDateTime = (v: unknown): boolean => {
   );
 };
 
+/**
+ * dot-2798 (review144): text loi BFF render o NoticeCenter —
+ * truoc day component render nguyen van err.trim() khong
+ * tran/bidi/dieu khien (duong realtime da sanitize dot-2681).
+ * Go ky tu an/gia mao nhu DANGEROUS/INVISIBLE o tren, cat
+ * 500 ky tu khong che doi cap surrogate, con lai trang/sai
+ * kieu thi thong bao chung — khong echo payload la.
+ */
+export function noticeCenterErrorText(json: unknown): string {
+  const fallback = 'Không tải được thông báo hệ thống';
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return fallback;
+  const err = (json as Record<string, unknown>).error;
+  if (typeof err !== 'string') return fallback;
+  const cleaned = err
+    .replace(
+      // eslint-disable-next-line no-misleading-character-class -- co y go combining/format an
+      /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu,
+      '',
+    )
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, '')
+    .trim();
+  if (!cleaned || hasLoneSurrogate(cleaned)) return fallback;
+  if (cleaned.length <= 500) return cleaned;
+  let end = 500;
+  const lastCode = cleaned.charCodeAt(end - 1);
+  if (lastCode >= 0xd800 && lastCode <= 0xdbff) end -= 1;
+  return `${cleaned.slice(0, end)}…`;
+}
+
 export function noticeCenterState(json: unknown): NoticeCenterState | null {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
   const obj = json as Record<string, unknown>;
@@ -240,6 +270,20 @@ export function noticeCenterState(json: unknown): NoticeCenterState | null {
     ) {
       return null;
     }
+  }
+  // dot-2798: BFF loc hop tin theo nhom hieu luc (dot-2791/
+  // 2798) nen inbox thuoc tag ngoai groups la payload lech
+  // spec (tin nhom da xoa mem lot qua), trung tag nhom la
+  // du lieu hong AddNoticeGroup chan o goc — fail-closed
+  // phia client nhu projection phong thu dot-2582.
+  const groupTags = new Set<string>();
+  for (const g of obj.groups as Array<Record<string, unknown>>) {
+    const tag = g.GroupTag as string;
+    if (groupTags.has(tag)) return null;
+    groupTags.add(tag);
+  }
+  for (const n of obj.inbox as Array<Record<string, unknown>>) {
+    if (!groupTags.has(n.GroupTag as string)) return null;
   }
   // dot-2514: groupAppIds phai dung summarizeNotice o BFF —
   // lech tung hien ung dung gia o text hop tin rong.

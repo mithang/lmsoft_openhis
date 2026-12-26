@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cellText } from '@/lib/sys-dictionary';
-import { noticeCenterState, type NoticeCenterState } from '@/lib/notice-center';
+import {
+  noticeCenterErrorText,
+  noticeCenterState,
+  type NoticeCenterState,
+} from '@/lib/notice-center';
 import { forbiddenRedirectPath } from '@/lib/notice-client';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
 
@@ -38,11 +42,9 @@ export function NoticeCenter() {
       // dot-2473: validator fail-closed thay cast tran.
       const state = r.ok ? noticeCenterState(json) : null;
       if (!state) {
-        const err =
-          json && typeof json === 'object' && !Array.isArray(json)
-            ? (json as Record<string, unknown>).error
-            : undefined;
-        setError(typeof err === 'string' && err.trim() ? err.trim() : 'Không tải được thông báo hệ thống');
+        // dot-2798: sanitize + cat tran text loi BFF nhu
+        // duong realtime, khong render nguyen van.
+        setError(noticeCenterErrorText(json));
         setRes(null);
       } else {
         setRes(state);
@@ -147,7 +149,10 @@ export function NoticeCenter() {
           ) : null}
           {inbox.length === 0 ? (
             <p className="mt-2 text-sm text-slate-600" data-testid="thong-bao-inbox-empty">
-              Hộp tin đang trống — hệ thống chưa có thông báo nào cho ứng dụng này
+              {/* dot-2798: rong co the do pham vi nguoi nhan/
+                  nhom chua chung minh thanh vien (dot-2791),
+                  khong chi do AppId — noi trung tinh. */}
+              Hộp tin đang trống — chưa có thông báo nào hiển thị cho tài khoản này
               {res?.groupAppIds?.length
                 ? ` (các nhóm hiện thuộc ứng dụng ${res.groupAppIds.join(', ')})`
                 : ''}
