@@ -32,10 +32,14 @@
  */
 import { isBadKeyText } from './alias-guard';
 
+// dot-2800 review144 X-22: py mã đầu chữ tra cứu key-check
+// isBadKeyText như các họ dot-2728..2754 (trước text thường +
+// strict 'text' nên py rác qua cả hai lớp); tên có khoảng
+// trắng giữ nguyên, required rỗng giữ thông điệp cũ.
 const TEXT_REQUIRED = [
-  { name: 'name', label: 'Tên khoa/phòng' },
-  { name: 'code', label: 'Mã khoa' },
-  { name: 'py', label: 'Mã đầu chữ' },
+  { name: 'name', label: 'Tên khoa/phòng', key: false },
+  { name: 'code', label: 'Mã khoa', key: false },
+  { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
 const TEXT_OPTIONAL = [
@@ -95,6 +99,9 @@ export function validateDepartmentSubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
     }

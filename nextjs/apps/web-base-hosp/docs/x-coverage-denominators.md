@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143)
+# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144)
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -52,7 +52,7 @@ dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 184/184 (22/22 SHARED/DEAD/BLOCKED dot-2631) | 0 view chưa nêu; promote chờ parent xác nhận phạm vi + live-check |
 | X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn); registry live `docs/x21-live-coverage.md` 68 route × 2 = 136 lượt khóa dot-2643; hành động dòng lặp lại có aria-label ngữ cảnh dot-2643 | live 136 lượt đã có registry đo được, ghi nhận theo route 0/136 trong repo (web-checker điền dần); Shell aside (parent) |
-| X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48 | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
+| X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23) | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
 | X-23 audit | 101 action ghi; 68 page cột audit | strict cắt audit client 101/101; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
 | X-36 dữ liệu/nhãn đếm | 5 bề mặt phụ BaseCrudClient (emp/qx/dosage/auth/duty) | nhãn đếm bền vững 5/5 (qx nhãn trang dot-2666; emp/dosage/auth/duty `pagedCountStateLabel` dot-2793) | đối chiếu live số dòng từng danh mục với count DB cùng phạm vi chưa đo; live-check nhãn mới thuộc web-checker |
 
@@ -303,6 +303,28 @@ FAIL-on-base 3/4 → PASS. FK tồn tại thật (ParentId/
 DepartmentCode/sfdlCode/zxks/bqCode… có trong DB/tổ chức
 phiên hay không) BFF không tra DB nên vẫn thuộc backend +
 web-checker live từng selector, không khai đã verify.
+
+Residual py/wb/pym dot-2800 (review144, base V2.2
+`19aac9b44`, ma trận 433/461 còn 28 PARTIAL): audit lại mẫu
+số con giữ nguyên 101 action ghi (100 `ack` + 1 `row`
+Staff_OutpatientExport), 48 SubmitForm, strict 101/101,
+68 page, `auditShape` 39 — không đổi mẫu số. Họ defect thật
+còn sót: py/wb/pym mã tra cứu strict core/catalog khai
+'text' cả 23/23 spec (core py 10, catalog py 10 + wb 2 +
+pym 1) nên mã rác whitespace nội bộ/phẩy/ẩn/bidi/fullwidth/
+hỏng qua strict; tier1 các họ dot-2728..2754 đã key-check
+nhưng 6 họ Department/Staff/Registor/SysChargeItem/
+ChargeCategory/SysMedicine tier1 vẫn text thường nên py
+rác qua cả hai lớp. Đã vá cả hai lớp: strict 23/23 spec
+py/wb/pym 'text'->'fk' (isBadKeyText, rỗng explicit vẫn qua
+cho tier1 quyết required/xóa-chủ-đích py tùy chọn) + tier1
+6 họ trên key-check py (lỗi mã riêng, required rỗng giữ
+thông điệp cũ, tên/ghi chú khoảng trắng giữ nguyên), khóa
+`tests/unit/dot2800-basehosp-review144-x22x23-py-lookup.test.ts`
+FAIL-on-base 5/5 -> PASS 5/5. Mẫu số con py/wb/pym strict
+0/23 -> 23/23, tier1 py còn sót 6 họ -> 0; X-22/X-23 vẫn
+PARTIAL (FK live/rule từng field/ghi live đảo ngược chưa đo,
+worker không tự promote).
 
 Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
 required/độ dài/định dạng của 48/48 form SubmitForm đối
