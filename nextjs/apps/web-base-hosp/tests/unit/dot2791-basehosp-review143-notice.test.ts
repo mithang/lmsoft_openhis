@@ -132,8 +132,7 @@ describe('dot2791 notice MsgQueue window + recipient scope', () => {
     expect(normalizeNoticeItems(rows, '000001').map((r) => r.Title)).toEqual([
       'Tieu de',
       'Toan vien',
-      'Khong gioi han',
-      'Da doc',
+      'Da doc', // dot-2804: NoticeRange=0 khong bypass Recipient
     ]);
     // Khong scope (duong cu/test cu) giu nguyen toan bo dong.
     expect(normalizeNoticeItems(rows)).toHaveLength(rows.length);
