@@ -1580,6 +1580,48 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
       target?.focus();
     });
   }
+  // review136 X-21: nút phân trang (chính + qx) và nút Tìm quyền
+  // disabled lúc loading làm focus rơi BODY suốt chu kỳ tải, tải
+  // xong không ai trả — ghi nút gốc + nút kề + panel khi bấm,
+  // effect trả focus sau chu kỳ tải thật (mẫu Catalog
+  // dot-2712/board dot-2740/RoleClient cùng vòng).
+  const pageFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pageFocusArmedRef = useRef(false);
+  const qxFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const qxFocusArmedRef = useRef(false);
+  // dot-2746 (review136 X-21): tiêu pending chỉ sau chu kỳ
+  // loading thật (armed khi thấy loading, tiêu khi tải xong) —
+  // tải đầu/tìm kiếm/reload không cướp focus. Đích: nút gốc
+  // enabled → nút kề enabled (trang biên) → panel lưới; chỉ khi
+  // focus đã rơi BODY (đã Tab đi nơi khác thì không cướp).
+  function consumePageFocus(
+    pendingRef: typeof pageFocusRef,
+    armedRef: typeof pageFocusArmedRef,
+    isLoading: boolean,
+  ) {
+    if (!pendingRef.current) return;
+    if (isLoading) {
+      armedRef.current = true;
+      return;
+    }
+    if (!armedRef.current) return;
+    const target = pendingRef.current;
+    pendingRef.current = null;
+    armedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const sibling = document.getElementById(target.fallbackId) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (sibling && !sibling.disabled) sibling.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }
+  useEffect(() => {
+    consumePageFocus(pageFocusRef, pageFocusArmedRef, loading);
+  }, [loading]);
+  useEffect(() => {
+    consumePageFocus(qxFocusRef, qxFocusArmedRef, qxLoading);
+  }, [qxLoading]);
   function closeFormPanel() {
     ++formReqRef.current; // dot-1950: preload muon khong mo lai form
     dutyReqRef.current += 1;
@@ -2714,7 +2756,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         ))}
       </div>
 
-      <div className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label={`Bảng ${config.title} (cuộn ngang)`}>
+      <div id={`${datalistIdPrefix}-grid-panel`} className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label={`Bảng ${config.title} (cuộn ngang)`}>
         <table className="min-w-[560px] w-full text-left text-sm">
           <caption className="sr-only">{config.title}</caption>
           <thead className="bg-slate-50 text-slate-700">
@@ -2865,9 +2907,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </span>
         <button
           type="button"
+          id={`${datalistIdPrefix}-prev-page-btn`}
+          aria-controls={`${datalistIdPrefix}-grid-panel`}
           className={btnGhostCls}
           disabled={page <= 1 || loading}
           onClick={() => {
+            pageFocusRef.current = {
+              id: `${datalistIdPrefix}-prev-page-btn`,
+              fallbackId: `${datalistIdPrefix}-next-page-btn`,
+              panelId: `${datalistIdPrefix}-grid-panel`,
+            };
             const p = page - 1;
             setPage(p);
             void load(p, appliedKeyword, appliedSearch);
@@ -2877,9 +2926,16 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
         </button>
         <button
           type="button"
+          id={`${datalistIdPrefix}-next-page-btn`}
+          aria-controls={`${datalistIdPrefix}-grid-panel`}
           className={btnGhostCls}
           disabled={page >= totalPages || loading}
           onClick={() => {
+            pageFocusRef.current = {
+              id: `${datalistIdPrefix}-next-page-btn`,
+              fallbackId: `${datalistIdPrefix}-prev-page-btn`,
+              panelId: `${datalistIdPrefix}-grid-panel`,
+            };
             const p = page + 1;
             setPage(p);
             void load(p, appliedKeyword, appliedSearch);
@@ -2956,9 +3012,18 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </label>
             <button
               type="button"
+              id={`${datalistIdPrefix}-qx-search-btn`}
+              aria-controls={`${datalistIdPrefix}-qx-grid-panel`}
               className={btnCls}
               disabled={qxLoading}
-              onClick={() => void loadAuthorityGrid(qxRow, 1, qxKeyword)}
+              onClick={() => {
+                qxFocusRef.current = {
+                  id: `${datalistIdPrefix}-qx-search-btn`,
+                  fallbackId: `${datalistIdPrefix}-qx-next-page-btn`,
+                  panelId: `${datalistIdPrefix}-qx-grid-panel`,
+                };
+                void loadAuthorityGrid(qxRow, 1, qxKeyword);
+              }}
             >
               Tìm quyền
             </button>
@@ -2976,7 +3041,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               {qxError}
             </p>
           ) : null}
-          <div className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label="Bảng quyền ủy quyền thuốc đã gán (cuộn ngang)">
+          <div id={`${datalistIdPrefix}-qx-grid-panel`} className="mt-3 max-w-full overflow-x-auto rounded-md border border-slate-200" tabIndex={0} role="region" aria-label="Bảng quyền ủy quyền thuốc đã gán (cuộn ngang)">
             <table className="min-w-[480px] w-full text-left text-sm">
               <caption className="sr-only">Quyền ủy quyền thuốc đã gán</caption>
               <thead className="bg-slate-50 text-slate-700">
@@ -3021,17 +3086,35 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             </span>
             <button
               type="button"
+              id={`${datalistIdPrefix}-qx-prev-page-btn`}
+              aria-controls={`${datalistIdPrefix}-qx-grid-panel`}
               className={btnGhostCls}
               disabled={qxPage <= 1 || qxLoading}
-              onClick={() => void loadAuthorityGrid(qxRow, qxPage - 1, qxSearch)}
+              onClick={() => {
+                qxFocusRef.current = {
+                  id: `${datalistIdPrefix}-qx-prev-page-btn`,
+                  fallbackId: `${datalistIdPrefix}-qx-next-page-btn`,
+                  panelId: `${datalistIdPrefix}-qx-grid-panel`,
+                };
+                void loadAuthorityGrid(qxRow, qxPage - 1, qxSearch);
+              }}
             >
               Trang trước
             </button>
             <button
               type="button"
+              id={`${datalistIdPrefix}-qx-next-page-btn`}
+              aria-controls={`${datalistIdPrefix}-qx-grid-panel`}
               className={btnGhostCls}
               disabled={qxLoading || qxRows.length < AUTHORITY_GRID_PAGE_SIZE}
-              onClick={() => void loadAuthorityGrid(qxRow, qxPage + 1, qxSearch)}
+              onClick={() => {
+                qxFocusRef.current = {
+                  id: `${datalistIdPrefix}-qx-next-page-btn`,
+                  fallbackId: `${datalistIdPrefix}-qx-prev-page-btn`,
+                  panelId: `${datalistIdPrefix}-qx-grid-panel`,
+                };
+                void loadAuthorityGrid(qxRow, qxPage + 1, qxSearch);
+              }}
             >
               Trang sau
             </button>
