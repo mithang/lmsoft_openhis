@@ -51,6 +51,10 @@
 // isBadKeyText (tier1 py/wb/pym khai 'text' nên lọt); tên
 // khoảng trắng, optional rỗng/null xóa-chủ-đích và px/zt
 // rỗng giữ nguyên.
+// dot-2760 review138 X-22: residual zdlx — select từ điển
+// DiagnosisType (WM/TCM) nhưng key:false/'text' cả hai lớp
+// nên mã loại rác lọt; fail-closed như FK, rỗng/null
+// xóa-chủ-đích giữ nguyên, không ép enum từ điển.
 import { isBadKeyText } from './alias-guard';
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -430,7 +434,7 @@ export function validateSysDiagnosisSubmit(
       isEdit,
     ) ??
     optionalText(entity, [
-      { name: 'zdlx', label: 'Loại chẩn đoán', key: false },
+      { name: 'zdlx', label: 'Loại chẩn đoán', key: true },
       { name: 'icd10', label: 'ICD10', key: true },
       { name: 'icd10fjm', label: 'ICD10 Mã bổ sung', key: true },
       { name: 'zdmc_yb', label: 'Chẩn đoán bản BHYT', key: false },
