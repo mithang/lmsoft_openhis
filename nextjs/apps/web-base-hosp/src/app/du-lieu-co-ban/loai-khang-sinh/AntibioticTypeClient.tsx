@@ -123,6 +123,35 @@ export function AntibioticTypeClient() {
     setConfirmDelete(null);
     returnFocusToOpener();
   }
+  // dot-2840 (review151 X-21): nút kích hoạt disabled={saving}/
+  // unmount cùng panel/nhánh lỗi làm focus rơi BODY suốt chu kỳ
+  // bất đồng bộ, xong không ai trả — pending {gốc, kề, panel} +
+  // armed gate theo chu kỳ thật, chỉ trả khi focus đã rơi BODY
+  // (mẫu dot-2752/2811/2823/2828).
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (saving || !!deletingId) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | HTMLSelectElement
+        | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [saving, deletingId]);
   function openDelete(row: AntibioticTypeRow, openerId: string) {
     panelOpenerRef.current = openerId;
     setError('');
@@ -307,6 +336,7 @@ export function AntibioticTypeClient() {
       typeNameRef.current?.focus();
       return;
     }
+    pendingFocusRef.current = { id: 'antibiotic-form-save-btn', fallbackId: panelOpenerRef.current ?? 'antibiotic-create-1-btn', panelId: 'antibiotic-panel' };
     setSaving(true);
     setFormError('');
     setError('');
@@ -340,6 +370,7 @@ export function AntibioticTypeClient() {
 
   async function deleteRow(row: AntibioticTypeRow) {
     if (deletingId) return;
+    pendingFocusRef.current = { id: 'antibiotic-delete-confirm-btn', fallbackId: panelOpenerRef.current ?? 'antibiotic-create-1-btn', panelId: 'antibiotic-panel' };
     setDeletingId(row.Id);
     setError('');
     setNotice('');
@@ -462,7 +493,7 @@ export function AntibioticTypeClient() {
   }
 
   return (
-    <div>
+    <div id="antibiotic-panel" tabIndex={-1} aria-busy={saving || !!deletingId}>
       <p className="mt-1 text-sm text-slate-600">
         Tra cứu loại kháng sinh: chọn nhóm lớn cấp 1 để xem phân loại chi tiết cấp 2. Dữ liệu thật
         qua API gốc — đọc/ghi đúng thao tác gốc.
@@ -498,6 +529,7 @@ export function AntibioticTypeClient() {
       {form ? (
         <section
           id="antibiotic-form-panel"
+          aria-busy={saving}
           aria-labelledby="antibiotic-form-heading"
           className="mt-4 rounded-md border border-slate-200 p-4"
         >
@@ -572,6 +604,8 @@ export function AntibioticTypeClient() {
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
+              id="antibiotic-form-save-btn"
+              aria-controls="antibiotic-panel"
               disabled={saving || form.loading || !!form.loadError}
               onClick={() => void submit()}
               className={btnPrimary}
@@ -591,6 +625,7 @@ export function AntibioticTypeClient() {
       ) : confirmDelete ? (
         <section
           id="antibiotic-delete-panel"
+          aria-busy={!!deletingId}
           tabIndex={-1}
           aria-label="Xóa phân loại kháng sinh"
           aria-describedby="antibiotic-delete-warning"
@@ -604,6 +639,8 @@ export function AntibioticTypeClient() {
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
+              id="antibiotic-delete-confirm-btn"
+              aria-controls="antibiotic-panel"
               disabled={!!deletingId}
               onClick={() => void deleteRow(confirmDelete)}
               className={`${btn} bg-red-700 text-white hover:bg-red-800`}

@@ -598,6 +598,24 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 7/7). Residual: Shell aside region (parent),
   registry live vẫn 0/136 + screen-reader thật thuộc
   web-checker — X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2840 (review151 slice4, X-21 focus form ghi còn
+  lại, residual sau dot-2828 + labels vai-tro r150): 4/7 bề
+  mặt lớn nhất/14/18 instance nút Lưu/Xóa/Ủy quyền/Tải lại
+  disabled={busy/saving}/unmount không trả focus
+  (ModuleButton Sửa/Lưu/Xóa/Lưu ủy quyền/tất cả/hủy tất cả,
+  ApplicationOrganizeAuth Lưu/tất cả/hủy tất cả/Tải lại,
+  DeptWard Lưu/Tải lại, Antibiotic Lưu/Xóa) nay pending {gốc,
+  kề, panel} + armed gate theo chu kỳ thật (AppOrg hoãn tiêu
+  khi reloadTick còn khóa nút), chỉ trả khi focus rơi BODY,
+  gốc -> kề -> panel tabIndex={-1}, pending sau
+  validate/confirm, nút id/aria-controls, panel aria-busy
+  (APG/GOV.UK). Mẫu số con 0/7 -> 4/7 bề mặt (0/18 -> 14/18
+  instance). Khóa
+  `tests/unit/dot2840-basehosp-review151-x21-save-focus.test.ts`
+  (FAIL-on-base 8/8). Residual: ChangePassword/NoticeSendForm/
+  StaffSignaturePreview 3 bề mặt/4 instance, Shell aside region
+  (parent), registry live vẫn 0/136 + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

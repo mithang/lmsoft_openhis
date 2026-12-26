@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2753 X-36
 
@@ -258,6 +258,41 @@ export function ApplicationOrganizeAuth() {
   const [orgBlockedError, setOrgBlockedError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [loadedAppId, setLoadedAppId] = useState('');
+  // dot-2840 (review151 X-21): nút Lưu/tất cả/Tải lại
+  // disabled={saving/loading} làm focus rơi BODY suốt chu kỳ,
+  // xong không ai trả (thành công còn reloadTick khóa nút tiếp)
+  // — pending {gốc, kề, panel} + armed gate theo chu kỳ thật,
+  // chỉ trả khi focus đã rơi BODY (mẫu dot-2752/2811/2823/2828);
+  // rAF thấy gốc còn disabled (reload vừa bắt đầu) thì giữ
+  // pending chờ chu kỳ tải xong, không tiêu sớm.
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (saving || loadingApps || loadingOrgs) {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    requestAnimationFrame(() => {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      if (origin?.disabled) return;
+      if (pendingFocusRef.current !== target) return;
+      pendingFocusRef.current = null;
+      pendingFocusArmedRef.current = false;
+      if (document.activeElement === document.body) {
+        const fallback = document.getElementById(target.fallbackId) as
+          | HTMLButtonElement
+          | HTMLInputElement
+          | HTMLSelectElement
+          | null;
+        if (origin && !origin.disabled) origin.focus();
+        else if (fallback && !fallback.disabled) fallback.focus();
+        else document.getElementById(target.panelId)?.focus();
+      }
+    });
+  }, [saving, loadingApps, loadingOrgs]);
 
   useEffect(() => {
     let cancelled = false;
@@ -372,6 +407,7 @@ export function ApplicationOrganizeAuth() {
       failOrgs('Vui lòng chọn tổ chức được ủy quyền.');
       return;
     }
+    pendingFocusRef.current = { id: 'auth-org-save-btn', fallbackId: 'auth-org-reload-btn', panelId: 'auth-org-region' };
     setSaving(true);
     setError('');
     setNotice('');
@@ -406,6 +442,9 @@ export function ApplicationOrganizeAuth() {
     if (!all && !window.confirm(AUTH_CANCEL_ALL_CONFIRM)) return;
     const payload = buildAuthAllPayload(appId, all);
     if (!payload) return;
+    pendingFocusRef.current = {
+      id: all ? 'auth-org-auth-all-btn' : 'auth-org-cancel-all-btn', fallbackId: 'auth-org-reload-btn', panelId: 'auth-org-region',
+    };
     setSaving(true);
     setError('');
     setNotice('');
@@ -530,6 +569,7 @@ export function ApplicationOrganizeAuth() {
       <div
         id="auth-org-region"
         tabIndex={-1}
+        aria-busy={saving || loadingApps || loadingOrgs}
         aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
       >
         {orgBlockedError ? (
@@ -601,6 +641,8 @@ export function ApplicationOrganizeAuth() {
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
+          id="auth-org-save-btn"
+          aria-controls="auth-org-region"
           onClick={() => void submit()}
           disabled={saving || loadingApps}
           aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
@@ -610,6 +652,8 @@ export function ApplicationOrganizeAuth() {
         </button>
         <button
           type="button"
+          id="auth-org-auth-all-btn"
+          aria-controls="auth-org-region"
           onClick={() => void authAll(true)}
           disabled={saving || loadingApps}
           aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
@@ -619,6 +663,8 @@ export function ApplicationOrganizeAuth() {
         </button>
         <button
           type="button"
+          id="auth-org-cancel-all-btn"
+          aria-controls="auth-org-region"
           onClick={() => void authAll(false)}
           disabled={saving || loadingApps}
           aria-describedby={orgBlockedError ? 'auth-org-blocked-error' : undefined}
@@ -628,7 +674,12 @@ export function ApplicationOrganizeAuth() {
         </button>
         <button
           type="button"
-          onClick={() => setReloadTick((t) => t + 1)}
+          id="auth-org-reload-btn"
+          aria-controls="auth-org-region"
+          onClick={() => {
+            pendingFocusRef.current = { id: 'auth-org-reload-btn', fallbackId: 'auth-org-save-btn', panelId: 'auth-org-region' };
+            setReloadTick((t) => t + 1);
+          }}
           disabled={saving || loadingApps || loadingOrgs}
           className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
         >
