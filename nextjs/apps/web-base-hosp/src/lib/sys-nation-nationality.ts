@@ -28,6 +28,11 @@
  * chỗ. Hàm sửa payload đã sanitize và trả lỗi tiếng Việt hoặc
  * null khi hợp lệ.
  */
+// dot-2748 review136 X-22: mzCode/gjCode/py mã rác fail-closed
+// isBadKeyText (tier1 py khai 'text' nên lọt); tên khoảng
+// trắng và px/zt rỗng giữ nguyên.
+import { isBadKeyText } from './alias-guard';
+
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
@@ -44,7 +49,7 @@ function matchingKeys(
 function validateSubmit(
   payload: Record<string, unknown>,
   recordLabel: string,
-  textFields: readonly { name: string; label: string }[],
+  textFields: readonly { name: string; label: string; key: boolean }[],
 ): string | null {
   let isEdit = false;
   for (const keyName of ['keyValue', 'id'] as const) {
@@ -78,6 +83,9 @@ function validateSubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
     }
@@ -124,9 +132,9 @@ export function validateSysNationSubmit(
   payload: Record<string, unknown>,
 ): string | null {
   return validateSubmit(payload, 'dân tộc', [
-    { name: 'mzmc', label: 'Tên' },
-    { name: 'mzcode', label: 'Mã' },
-    { name: 'py', label: 'Mã đầu chữ' },
+    { name: 'mzmc', label: 'Tên', key: false },
+    { name: 'mzcode', label: 'Mã', key: true },
+    { name: 'py', label: 'Mã đầu chữ', key: true },
   ]);
 }
 
@@ -134,8 +142,8 @@ export function validateSysNationalitySubmit(
   payload: Record<string, unknown>,
 ): string | null {
   return validateSubmit(payload, 'quốc tịch', [
-    { name: 'gjmc', label: 'Tên' },
-    { name: 'gjcode', label: 'Mã' },
-    { name: 'py', label: 'Mã đầu chữ' },
+    { name: 'gjmc', label: 'Tên', key: false },
+    { name: 'gjcode', label: 'Mã', key: true },
+    { name: 'py', label: 'Mã đầu chữ', key: true },
   ]);
 }

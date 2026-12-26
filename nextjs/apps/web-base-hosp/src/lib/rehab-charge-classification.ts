@@ -52,10 +52,15 @@
  * hoa/thường lệch giá trị (Name/name, px/PX, zt/ZT) Ent overlay
  * last-wins mơ hồ — chặn như TCM dot-2502.
  */
+// dot-2748 review136 X-22: Code/py mã rác fail-closed
+// isBadKeyText (tier1 py khai 'text' nên lọt); tên khoảng
+// trắng và px/zt rỗng giữ nguyên.
+import { isBadKeyText } from './alias-guard';
+
 const TEXT_FIELDS = [
-  { name: 'name', label: 'Tên' },
-  { name: 'code', label: 'Mã' },
-  { name: 'py', label: 'Mã đầu chữ' },
+  { name: 'name', label: 'Tên', key: false },
+  { name: 'code', label: 'Mã', key: true },
+  { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -213,6 +218,9 @@ export function validateRehabChargeClassificationSubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       if (seen !== null && seen !== value.trim()) {
         return `Trường ${field.label} không hợp lệ`;
