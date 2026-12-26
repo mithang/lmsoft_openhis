@@ -95,3 +95,25 @@ guard `OperatorProvider.GetCurrent() == null` là defense-in-depth trả
    0 + preload `dataItems` 72 loại PASS qua API; chưa có live proof
    sidebar hiển thị theo vai trò (vì residual 1) — web-check sau khi
    parent nối Shell mới promote được X-03/A020.
+
+## 5. dot-2768 review139 slice5 — lib/component menu động sẵn sàng nối
+
+Theo quyết định VN nhóm 3/4 mục 5 (`decisions-vn-group34.md`):
+`src/lib/dynamic-menu.ts` (thuần, client-safe) + `src/components/DynamicMenuNav.tsx`
+giao sẵn sàng nối, **chưa nối Shell** (`shell-menu-consumers` vẫn 0,
+Shell.tsx parent-only, X-03/A020 vẫn PARTIAL tới live-check 2 tài
+khoản fake khác quyền sau khi parent nối):
+
+- `fetchDynamicMenu`/`parseMenuResponse`/`buildDynamicMenu`: cây
+  `authorizeMenu` từ `GET /api/menu` -> mục hiển thị theo đúng
+  quyền cấp; `urlAddress` MVC gốc map qua bảng legacy đã chứng
+  minh hoặc href Next đã biết (61 href khóa recount NAV Shell),
+  external/javascript/route lạ loại + `unmappedCount`, nhóm rỗng
+  tỉa, trùng đích cùng cấp hiện một mục.
+- Lỗi API/payload hỏng/root `null` thiếu `data` -> fallback tối
+  thiểu trang chủ + thông báo (+ đăng xuất Shell giữ sẵn), tuyệt
+  đối không full menu tĩnh; menu rỗng -> `empty` tối thiểu kèm
+  thông báo chưa được cấp quyền; root dựng cây từ `data` phẳng đã
+  cấp theo IsRoot.
+- Khóa bằng `tests/unit/dot2768-basehosp-review139-menu-dynamic.test.ts`:
+  2 tập quyền khác nhau ra menu khác nhau, fallback không full menu.
