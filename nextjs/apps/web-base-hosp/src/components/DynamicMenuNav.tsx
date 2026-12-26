@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   FALLBACK_MENU_ITEMS,
   fetchDynamicMenu,
+  pinnedNavItems,
   type DynamicMenuItem,
   type DynamicMenuState,
 } from '@/lib/dynamic-menu';
@@ -28,6 +29,11 @@ import { LogoutButton } from './LogoutButton';
  * mục 5) thắng chống nháy: mỗi mount/đổi userCode chỉ hiện tối
  * thiểu + trạng thái tải tới khi fetch tươi /api/menu xong; lỗi/
  * timeout -> fallback tối thiểu. Không cache menu ở client.
+ *
+ * dot-2790 review143 slice1: menu authorized luôn ghim Trang chủ
+ * '/' + Thông báo '/thong-bao' đầu nav (pinnedNavItems) vì cây
+ * được cấp thường thiếu 2 mục này; fallback/empty/đang tải giữ
+ * nguyên tập tối thiểu, không nhân đôi.
  */
 
 const LOADING_STATE: DynamicMenuState = {
@@ -137,7 +143,7 @@ export function DynamicMenuNav({
           {state.message}
         </p>
       ) : null}
-      <MenuItems items={state.items} pathname={pathname} depth={0} />
+      <MenuItems items={pinnedNavItems(state)} pathname={pathname} depth={0} />
       {showLogoutInFallback && state.kind !== 'authorized' ? (
         <div className="px-3 py-2">
           <LogoutButton />

@@ -29,6 +29,8 @@ import { resolveLegacyRedirect } from './legacy-route-redirects';
  * - Thuần dữ liệu + fetch tiêm được: client-safe, test không cần
  *   login/DB/ghi. dot-2770: DynamicMenuNav đã nối vào Shell
  *   (chỉ phần nav), fallback tĩnh tối thiểu khi lỗi/rỗng.
+ * - dot-2790 review143: authorized luôn ghim Trang chủ + Thông báo
+ *   đầu nav qua pinnedNavItems (tầng hiển thị), cây gốc không đổi.
  */
 
 export interface DynamicMenuItem {
@@ -132,6 +134,56 @@ export const FALLBACK_MENU_ITEMS: readonly DynamicMenuItem[] = [
     children: [],
   },
 ];
+
+/**
+ * dot-2790 review143 slice1 (X-03/A020, residual r142): mục ghim
+ * đầu nav khi menu động OK — cây Sys_Module được cấp thường không
+ * chứa trang chủ/thông báo nên nav authorized thiếu đường về '/'.
+ * Mẫu admin console healthcare: mục ghim luôn hiện đầu nav, menu
+ * theo quyền nằm dưới; cùng nhãn/đích với tập tối thiểu fallback
+ * để 2 trạng thái nhất quán, id riêng để phân biệt khi render.
+ */
+export const PINNED_MENU_ITEMS: readonly DynamicMenuItem[] = [
+  { id: 'pinned-home', label: 'Trang chủ', href: '/', children: [] },
+  {
+    id: 'pinned-notice',
+    label: 'Thông báo hệ thống',
+    href: '/thong-bao',
+    children: [],
+  },
+];
+
+const PINNED_HREFS = new Set(PINNED_MENU_ITEMS.map((i) => i.href));
+
+/** Bỏ link ghim khỏi cây được cấp (tránh trùng), giữ con của nút đó. */
+function stripPinnedHrefs(items: DynamicMenuItem[]): DynamicMenuItem[] {
+  const out: DynamicMenuItem[] = [];
+  for (const item of items) {
+    const children = stripPinnedHrefs(item.children);
+    if (item.href !== null && PINNED_HREFS.has(item.href)) {
+      // Lá trùng đích ghim: bỏ; có con thì giữ nhãn nhóm không bấm.
+      if (children.length > 0) out.push({ ...item, href: null, children });
+      continue;
+    }
+    if (item.href === null && children.length === 0) continue;
+    out.push({ ...item, children });
+  }
+  return out;
+}
+
+/**
+ * Danh sách nav để render: authorized -> Trang chủ + Thông báo ghim
+ * đầu + cây được cấp đã khử trùng 2 đích đó; fallback/empty (kể cả
+ * đang tải) giữ nguyên tập tối thiểu dot-2784, không ghim thêm.
+ * Không sửa state/cây gốc — buildDynamicMenu vẫn thuần theo quyền.
+ */
+export function pinnedNavItems(state: DynamicMenuState): DynamicMenuItem[] {
+  if (state.kind !== 'authorized') return state.items;
+  return [
+    ...PINNED_MENU_ITEMS.map((i) => ({ ...i, children: [] })),
+    ...stripPinnedHrefs(state.items),
+  ];
+}
 
 export const MENU_FALLBACK_MESSAGE =
   'Không tải được menu theo quyền. Đang hiển thị menu tối thiểu — vui lòng thử lại hoặc liên hệ quản trị.';

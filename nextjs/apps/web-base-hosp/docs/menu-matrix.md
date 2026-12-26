@@ -166,3 +166,26 @@ nên browser/proxy có thể phát lại menu phiên trước.
   merge + rebuild RAM-gated + live-check desktop/mobile chặn
   `/api/menu` (abort + treo) thấy fallback tối thiểu, 2 tài khoản
   fake khác quyền thấy menu khác nhau, 0 POST ghi ngoài ý muốn.
+
+## 8. dot-2790 review143 slice1 — menu authorized ghim Trang chủ + Thông báo
+
+Senior tự approve (quy trình 6 bước; residual X-03/A020 r142): menu
+động normal thiếu link Trang chủ `/` vì cây Sys_Module được cấp
+thường không chứa trang chủ/thông báo. Mẫu admin console
+healthcare: mục ghim đầu nav luôn hiện, menu theo quyền nằm dưới.
+
+- `pinnedNavItems(state)` (`src/lib/dynamic-menu.ts`, thuần): kind
+  `authorized` -> ghim Trang chủ `/` + Thông báo hệ thống
+  `/thong-bao` đầu nav + cây được cấp đã khử trùng 2 đích đó (lá
+  trùng bị bỏ, nút trùng có con giữ nhãn nhóm không bấm, nhóm rỗng
+  sau khử bị tỉa). Cây authorized gốc không sửa — khóa
+  dot-2768/2784 giữ nguyên.
+- `fallback`/`empty`/đang tải: giữ nguyên tập tối thiểu dot-2784
+  đúng 2 mục + message, không ghim thêm, không cache menu cũ.
+- `DynamicMenuNav` render qua `pinnedNavItems(state)`; không sửa
+  `Shell.tsx`.
+- Khóa bằng `tests/unit/dot2790-basehosp-review143-menu-home.test.ts`
+  (FAIL-on-base 6/6). X-03/A020 vẫn **PARTIAL**: promote cần parent
+  merge + rebuild RAM-gated + live-check desktop/mobile menu normal
+  thấy Trang chủ/Thông báo đầu nav, fallback khi chặn `/api/menu`,
+  0 POST ghi ngoài ý muốn.
