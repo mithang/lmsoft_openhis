@@ -48,10 +48,15 @@
  * mọi hoa/thường, alias nhất quán gộp khóa chuẩn (lệch =
  * 400), field ngoài whitelist entity gốc = 400.
  */
+// dot-2748 review136 X-22: zhCode/py/wb mã rác fail-closed
+// isBadKeyText (tier1 py/wb khai 'text' nên lọt); tên khoảng
+// trắng, wb rỗng xóa-chủ-đích và px/zt rỗng giữ nguyên.
+import { isBadKeyText } from './alias-guard';
+
 const REQUIRED_FIELDS = [
-  { name: 'zhmc', label: 'Tên' },
-  { name: 'zhcode', label: 'Mã' },
-  { name: 'py', label: 'Mã đầu chữ' },
+  { name: 'zhmc', label: 'Tên', key: false },
+  { name: 'zhcode', label: 'Mã', key: true },
+  { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -195,6 +200,17 @@ export function validateSysTCMSyndromeSubmit(
       if (!isEdit) return `Vui lòng nhập ${field.label}`;
       continue;
     }
+    if (
+      field.key &&
+      matchingKeys(entity, field.name).some(
+        (k) =>
+          typeof entity[k] === 'string' &&
+          (entity[k] as string).trim() !== '' &&
+          isBadKeyText((entity[k] as string).trim()),
+      )
+    ) {
+      return `Trường ${field.label} không hợp lệ`;
+    }
     const canonical = field.name === 'zhcode' ? 'zhCode' : field.name;
     if (
       !mergeAliases(entity, field.name, canonical, (value) =>
@@ -209,7 +225,8 @@ export function validateSysTCMSyndromeSubmit(
 
   if (
     !mergeAliases(entity, 'wb', 'wb', (value) =>
-      typeof value === 'string'
+      typeof value === 'string' &&
+      !(value.trim() !== '' && isBadKeyText(value.trim()))
         ? { comparable: value.trim(), output: value.trim() }
         : null,
     )
