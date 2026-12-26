@@ -776,3 +776,39 @@ cần web-checker xác nhận live sau merge + rebuild (write-free,
 desktop + mobile); đối chiếu live số dòng từng danh mục với
 count DB cùng phạm vi vẫn chưa đo; worker không
 login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2753 (review137, X-36 nhãn đếm panel phân quyền)
+
+Audit tại base V2.2 `d6dc64f74` (Planning → Review →
+Development → Testing → Review; nghiên cứu DataTables/jqGrid +
+mẫu pagedCountStateLabel dot-2687/2709/2722/2730/2735/2741/2747;
+senior tự approve, ghi tại đây và trong lock test): họ panel
+phân quyền chưa có pagedCountStateLabel gồm PermissionTreeClient
+(danh sách vai trò + cây quyền), RoleUsersPanel (cây người dùng
+của vai trò), ApplicationOrganizeAuth (danh sách ứng dụng + cơ
+sở ủy quyền) — không dòng đếm bền vững ở mọi trạng thái, loading
+chỉ role=status, lỗi chỉ role=alert, rỗng thật chỉ câu "Chưa
+có…/Không có…" không "Tổng 0", legend "Đã chọn N/M quyền"/"Đang
+gán N/M người dùng" chỉ trong branch có dữ liệu, master vai
+trò/ứng dụng chỉ nói tổng khi bị cắt trang (amber hiện x/total),
+cây quyền idle chưa chọn vai trò, cơ sở idle chưa chọn ứng dụng
+và panel người dùng blocked vai trò hệ thống im lặng về tổng,
+tải lại sau lưu giữ list+total cũ. Nay một dòng đếm bền vững
+phía trên branch loading/lỗi/rỗng/danh sách từng bề mặt,
+`pagedCountStateLabel({showPage:false})` cho loading/lỗi chưa
+xác định (thắng total cũ), thành công "Tổng N …" (rỗng thật
+Tổng 0 cạnh câu rỗng nguyên văn; master dùng total là tổng
+thật, amber cắt trang giữ nguyên), idle/blocked ghi rõ chưa xác
+định. Lỗi tải vai trò/ứng dụng suy từ total null chưa từng tải
+được và lỗi cơ sở từ loadedAppId lệch kèm error, để lỗi lưu
+dùng chung state `error` không lật nhãn đếm; tải lại ứng dụng
+lỗi sau khi đã có dữ liệu giữ total cũ khớp danh sách đang hiện
+(dot-2660). Khóa bởi
+`tests/unit/dot2753-basehosp-review137-x36-labels.test.ts`
+(FAIL-on-base 7/8 trước sửa; ca helper đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn mới
+cần web-checker xác nhận live sau merge + rebuild (write-free,
+desktop + mobile); đối chiếu live số dòng từng danh mục với
+count DB cùng phạm vi vẫn chưa đo; worker không
+login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.
