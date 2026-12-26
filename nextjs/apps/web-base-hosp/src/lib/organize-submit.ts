@@ -27,24 +27,27 @@ import { isBadKeyText } from './alias-guard';
 // dot-2806 review145 X-22/X-23: ParentId FK cây key-check
 // isBadKeyText như strict 'fk' (trước tier1 chỉ chặn tự-làm-cha);
 // rỗng giữ ngữ nghĩa cũ, tên khoảng trắng giữ nguyên.
+// dot-2847 review152 X-22/X-23: Code/CategoryCode/gjjgdm/
+// ybxzqhCode mã chính/FK key-check isBadKeyText như strict
+// 'fk' (trước tier1 text thường); tên/địa chỉ khoảng trắng giữ.
 const TEXT_REQUIRED = [
-  { name: 'parentid', label: 'Cơ sở cấp trên' },
-  { name: 'name', label: 'Tên cơ sở' },
-  { name: 'code', label: 'Mã cơ sở' },
-  { name: 'categorycode', label: 'Phân loại cơ sở' },
-  { name: 'telephone', label: 'Điện thoại' },
-  { name: 'address', label: 'Địa chỉ' },
+  { name: 'parentid', label: 'Cơ sở cấp trên', key: false },
+  { name: 'name', label: 'Tên cơ sở', key: false },
+  { name: 'code', label: 'Mã cơ sở', key: true },
+  { name: 'categorycode', label: 'Phân loại cơ sở', key: true },
+  { name: 'telephone', label: 'Điện thoại', key: false },
+  { name: 'address', label: 'Địa chỉ', key: false },
 ] as const;
 
 const TEXT_OPTIONAL = [
-  { name: 'shortname', label: 'Tên viết tắt' },
-  { name: 'gjjgdm', label: 'Mã quốc gia' },
-  { name: 'ybxzqhcode', label: 'Mã vùng BHYT' },
-  { name: 'ybxzqhname', label: 'Tên vùng BHYT' },
-  { name: 'email', label: 'Email' },
-  { name: 'wechat', label: 'WeChat' },
-  { name: 'fax', label: 'Fax' },
-  { name: 'description', label: 'Giới thiệu' },
+  { name: 'shortname', label: 'Tên viết tắt', key: false },
+  { name: 'gjjgdm', label: 'Mã quốc gia', key: true },
+  { name: 'ybxzqhcode', label: 'Mã vùng BHYT', key: true },
+  { name: 'ybxzqhname', label: 'Tên vùng BHYT', key: false },
+  { name: 'email', label: 'Email', key: false },
+  { name: 'wechat', label: 'WeChat', key: false },
+  { name: 'fax', label: 'Fax', key: false },
+  { name: 'description', label: 'Giới thiệu', key: false },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -111,6 +114,9 @@ export function validateOrganizeSubmit(
       ) {
         return 'Trường Cơ sở cấp trên không hợp lệ';
       }
+      if (field.key && isBadKeyText(entity[key] as string)) {
+        return `Trường ${field.label} không hợp lệ`;
+      }
       if (field.name === 'parentid' && editKey !== null && entity[key] === editKey) {
         return 'Chọn cơ sở cấp trên sai';
       }
@@ -124,6 +130,13 @@ export function validateOrganizeSubmit(
         return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
+      if (
+        field.key &&
+        entity[key] !== '' &&
+        isBadKeyText(entity[key] as string)
+      ) {
+        return `Trường ${field.label} không hợp lệ`;
+      }
     }
   }
 

@@ -159,7 +159,7 @@ export function validateRegistorRead(
 // qua cả hai lớp); tên/ghi chú khoảng trắng giữ nguyên.
 const TEXT_FIELDS = [
   { name: 'regname', canonical: 'RegName', label: 'Tên đăng ký', key: false },
-  { name: 'regcode', canonical: 'RegCode', label: 'Mã', key: false },
+  { name: 'regcode', canonical: 'RegCode', label: 'Mã', key: true }, // dot-2847
   { name: 'py', canonical: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 

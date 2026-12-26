@@ -331,9 +331,11 @@ export function validateRoleSubmit(
     entity[key] = value.trim();
   }
 
+  // dot-2847 review152 X-22/X-23: Code mã vai trò key-check
+  // isBadKeyText như strict 'fk'; ghi chú khoảng trắng giữ.
   for (const field of [
-    { name: 'code', label: 'Mã' },
-    { name: 'description', label: 'Ghi chú' },
+    { name: 'code', label: 'Mã', key: true },
+    { name: 'description', label: 'Ghi chú', key: false },
   ] as const) {
     let seenText: string | null = null;
     for (const key of matchingKeys(entity, field.name)) {
@@ -346,6 +348,9 @@ export function validateRoleSubmit(
           ? ROLE_SUBMIT_MAX_DESCRIPTION
           : ROLE_SUBMIT_MAX_TEXT;
       if (value.trim().length > max) {
+        return `Trường ${field.label} không hợp lệ`;
+      }
+      if (field.key && value.trim() !== '' && isBadKeyText(value.trim())) {
         return `Trường ${field.label} không hợp lệ`;
       }
       if (seenText !== null && seenText !== value.trim()) {

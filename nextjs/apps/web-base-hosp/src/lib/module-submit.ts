@@ -256,7 +256,7 @@ export function validateModuleButtonSubmit(
       // không thuộc menu nào, lưới theo moduleId thật không thấy.
       { name: 'moduleid', label: 'Menu', requiredOnCreate: true, strictId: true },
       { name: 'name', label: 'Tên', requiredOnCreate: true },
-      { name: 'code', label: 'Mã', requiredOnCreate: true },
+      { name: 'code', label: 'Mã', requiredOnCreate: true, keyText: true }, // dot-2847
       { name: 'urladdress', label: 'Kết nối' },
       { name: 'description', label: 'Mô tả' },
     ],
