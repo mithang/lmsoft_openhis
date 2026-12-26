@@ -11,12 +11,16 @@ DECLARE @userId varchar(50) = '14200000-0000-4000-8000-000000000001';
 DECLARE @staffId varchar(50) = '14200000-0000-4000-8000-000000000002';
 DECLARE @logOnId varchar(50) = '14200000-0000-4000-8000-000000000003';
 DECLARE @userStaffId varchar(50) = '14200000-0000-4000-8000-000000000004';
+DECLARE @deptId varchar(50) = '14200000-0000-4000-8000-000000000005';
+DECLARE @dutyId varchar(50) = '14200000-0000-4000-8000-000000000006';
+DECLARE @staffDutyId varchar(50) = '14200000-0000-4000-8000-000000000007';
 DECLARE @account varchar(20) = 'ZZFAKE_ROOT';
 
 -- Operator dựng từ seed (mô phỏng BuildLoginStatusOpr: user +
 -- đúng 1 staff link zt='1' -> UserCode/UserName/OrganizeId).
 SELECT 'ZZFAKE142 operator' AS flow, u.Id AS userId, u.Account AS userCode,
-       s.Name AS userName, s.OrganizeId, s.gh, s.Description,
+       s.Name AS userName, s.OrganizeId, s.gh, s.DepartmentCode,
+       s.Description,
        CASE WHEN u.Account = @account AND s.Name LIKE '%ZZFAKE%'
                  AND s.OrganizeId = @org
             THEN 'marker OK (IsRoot=1 logic, cho env demo)'
@@ -52,5 +56,32 @@ SELECT 'ZZFAKE142 counts' AS flow,
        (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_OrganizeAuthorize
         WHERE CreatorCode = @account) AS fake_organize_authorize_rows,
        (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Log
-        WHERE Account = @account) AS fake_audit_log_rows_kept;
+        WHERE Account = @account) AS fake_audit_log_rows_kept,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Department
+        WHERE Id = @deptId AND Code = 'ZZFAKE'
+          AND OrganizeId = @org AND zt = '1') AS seed_department,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Duty
+        WHERE Id = @dutyId AND Code = 'ZZFAKE' AND zt = '1') AS seed_duty,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_StaffDuty
+        WHERE Id = @staffDutyId AND StaffId = @staffId
+          AND DutyId = @dutyId AND zt = '1') AS seed_staff_duty;
+
+-- dot-2808: mô phỏng điều kiện hiện grid nhân viên A211
+-- (proc wj_xtrycx: staff zt='1' cùng org + StaffDuty/Duty zt='1'
+-- do WHERE c.zt/d.zt; khoa LEFT JOIN) và GetNameByCode login
+-- (Sys_Department Code=DepartmentCode + OrganizeId). Kỳ vọng
+-- grid_visible_rows = 1 và department_name không NULL sau seed.
+SELECT 'ZZFAKE142 grid+login dept' AS flow,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Staff staff
+        JOIN NewtouchHIS_Base.dbo.Sys_StaffDuty c
+          ON c.StaffId = staff.Id AND c.zt = '1'
+        JOIN NewtouchHIS_Base.dbo.Sys_Duty d
+          ON d.Id = c.DutyId AND d.zt = '1'
+        WHERE staff.Id = @staffId AND staff.zt = '1'
+          AND staff.OrganizeId = @org) AS grid_visible_rows,
+       (SELECT dept.Name FROM NewtouchHIS_Base.dbo.Sys_Staff staff
+        JOIN NewtouchHIS_Base.dbo.Sys_Department dept
+          ON dept.Code = staff.DepartmentCode
+         AND dept.OrganizeId = staff.OrganizeId
+        WHERE staff.Id = @staffId) AS department_name;
 GO

@@ -1,8 +1,9 @@
 -- cleanup-zzfake142-root.sql — đảo ngược seed-zzfake142-root.sql
 -- (dot-2782 review142 slice1). CHỈ demo DB, qua ~/workspace/rs2-sql.sh.
 -- Nguyên tắc an toàn:
---  1. Chỉ xóa đúng 4 dòng seed marker cố định (Id họ 14200000-…
---     + Account/gh ZZFAKE_ROOT + CreatorCode = 'ZZFAKE_ROOT').
+--  1. Chỉ xóa đúng các dòng seed marker cố định (Id họ 14200000-…
+--     + Account/gh ZZFAKE_ROOT + CreatorCode = 'ZZFAKE_ROOT'),
+--     gồm khoa/chức danh/StaffDuty ZZFAKE của dot-2808.
 --     Dòng trùng Id/Account nhưng khác marker không bị xóa;
 --     script báo KEEP để parent rà tay.
 --  2. Xóa Sys_UserRole của đúng seed userId (seed không cấp role;
@@ -24,6 +25,9 @@ DECLARE @userId varchar(50) = '14200000-0000-4000-8000-000000000001';
 DECLARE @staffId varchar(50) = '14200000-0000-4000-8000-000000000002';
 DECLARE @logOnId varchar(50) = '14200000-0000-4000-8000-000000000003';
 DECLARE @userStaffId varchar(50) = '14200000-0000-4000-8000-000000000004';
+DECLARE @deptId varchar(50) = '14200000-0000-4000-8000-000000000005';
+DECLARE @dutyId varchar(50) = '14200000-0000-4000-8000-000000000006';
+DECLARE @staffDutyId varchar(50) = '14200000-0000-4000-8000-000000000007';
 DECLARE @account varchar(20) = 'ZZFAKE_ROOT';
 
 BEGIN TRANSACTION;
@@ -50,9 +54,22 @@ DELETE FROM NewtouchHIS_Base.dbo.Sys_User
 WHERE Id = @userId AND Account = @account
   AND CreatorCode = 'ZZFAKE_ROOT';
 
+-- dot-2808: StaffDuty trước staff/duty; chỉ dòng marker cố định.
+DELETE FROM NewtouchHIS_Base.dbo.Sys_StaffDuty
+WHERE Id = @staffDutyId AND StaffId = @staffId AND DutyId = @dutyId
+  AND CreatorCode = 'ZZFAKE_ROOT';
+
 DELETE FROM NewtouchHIS_Base.dbo.Sys_Staff
 WHERE Id = @staffId AND gh = @account
   AND Name LIKE '%ZZFAKE%'
+  AND CreatorCode = 'ZZFAKE_ROOT';
+
+DELETE FROM NewtouchHIS_Base.dbo.Sys_Duty
+WHERE Id = @dutyId AND Code = 'ZZFAKE'
+  AND CreatorCode = 'ZZFAKE_ROOT';
+
+DELETE FROM NewtouchHIS_Base.dbo.Sys_Department
+WHERE Id = @deptId AND Code = 'ZZFAKE'
   AND CreatorCode = 'ZZFAKE_ROOT';
 
 COMMIT TRANSACTION;
@@ -68,6 +85,12 @@ SELECT 'AFTER' AS phase,
        (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_UserStaff
         WHERE Id = @userStaffId OR UserId = @userId) AS user_staff_left_must_be_0,
        (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_UserRole
-        WHERE UserId = @userId) AS roles_left_must_be_0;
+        WHERE UserId = @userId) AS roles_left_must_be_0,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Department
+        WHERE Id = @deptId OR Code = 'ZZFAKE') AS dept_left_must_be_0,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Duty
+        WHERE Id = @dutyId OR Code = 'ZZFAKE') AS duty_left_must_be_0,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_StaffDuty
+        WHERE Id = @staffDutyId OR StaffId = @staffId) AS staff_duty_left_must_be_0;
 SELECT 'ZZFAKE142 cleanup done' AS result, GETDATE() AS server_time;
 GO
