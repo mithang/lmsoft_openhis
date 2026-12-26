@@ -153,7 +153,16 @@ const reqDisplayStr = (maxLength: number) =>
       (v) =>
         v.trim().length > 0 &&
         v.length <= maxLength &&
-        !hasInvisibleNoticeChars(v),
+        // dot-2826: dong bo optDisplayStr/client center —
+        // truoc day hasInvisibleNoticeChars chan ca ZWJ/ZWNJ/
+        // variation selector/soft-hyphen trong text that nen
+        // 1 GroupName emoji ghep/script lam 502 ca hop tin,
+        // trong khi Title/Content tuy chon va duong gui
+        // (dot-2681/2703) chap nhan. Chi chan dieu khien/bidi
+        // gia mao, lone surrogate va chuoi chi gom ky tu an.
+        !DANGEROUS_DISPLAY_CHARS.test(v) &&
+        !hasLoneSurrogate(v) &&
+        v.replace(INVISIBLE_ONLY_CHARS, '').trim().length > 0,
       'chuỗi bắt buộc không được trắng/ẩn/vượt trần',
     );
 const reqInt = z.number().int().min(-2147483648).max(2147483647);
@@ -555,7 +564,20 @@ export function normalizeNoticeItems(
 ): NoticeItem[] {
   const list = requireNoticeRows(rows, 'hộp tin thông báo');
   for (const r of list) requireNoticeGroupIdentity(r, 'hộp tin thông báo');
-  if (userCode === undefined) return [...list];
+  // dot-2826 (A081): SQL NoticeQuery loc a.ZT='1' nhung khong
+  // select a.zt — vang/null zt la dong song hop le; vendor cu/
+  // loi tra zt da xoa mem ('0'/0/false) tung hien nhu tin song
+  // (nhom zt='0' da loc dot-2777, dong hop tin con sot). An
+  // dong da xoa, zt ngoai mien 0/1 la du lieu hong throw nhu
+  // nhom, khong hien gia. Ap dung ca duong khong scope.
+  const active = list.filter((r) => {
+    if (r.zt === undefined || r.zt === null || r.zt === '1' || r.zt === 1 || r.zt === true) {
+      return true;
+    }
+    if (r.zt === '0' || r.zt === 0 || r.zt === false) return false;
+    throw new Error('Dữ liệu hộp tin thông báo không hợp lệ: zt phải là 0 hoặc 1');
+  });
+  if (userCode === undefined) return [...active];
   // dot-2791 (A081/A114, least-privilege decisions-vn-group34):
   // SQL NoticeQuery khong loc Recipient/NoticeStu — chi loc
   // org/AppId/cua so ngay. Mo cua so ngay (getNoticeInbox)
@@ -578,7 +600,7 @@ export function normalizeNoticeItems(
   if (!isStrictIdentity(user) || user.includes(':')) {
     throw new Error('Mã người dùng phiên không hợp lệ cho hộp tin thông báo');
   }
-  const scoped = list.filter(
+  const scoped = active.filter(
     (r) =>
       (r.NoticeStu === 1 || r.NoticeStu === 2) &&
       r.RecipientType !== 2 &&

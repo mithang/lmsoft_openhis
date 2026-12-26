@@ -1,4 +1,12 @@
-import { canonicalNoticeHubKeyPart, sanitizeHubErrorText } from './notice-realtime';
+import {
+  canonicalNoticeHubKeyPart,
+  hasBadNoticeIdentityChars,
+  hasDeceptiveInvisibleNoticeChars,
+  hasInvisibleNoticeChars,
+  hasLoneSurrogate,
+  sanitizeHubErrorText,
+  stripInvisibleNoticeChars,
+} from './notice-realtime';
 
 /**
  * dot-2474 review vòng 59 (Notice A114/A115 + Error A067): quyết
@@ -178,4 +186,74 @@ export function noticeSendAckSender(json: unknown): string | null {
   return typeof sender === 'string' && canonicalNoticeHubKeyPart(sender) === sender
     ? sender
     : null;
+}
+
+/**
+ * dot-2826 (review149 A115): validate form gui phia client
+ * guong dung spec BFF parseNoticeSendBody (lib/notice-send,
+ * khong import de tranh keo zod vao bundle nhu tran 500
+ * dot-2514) — truoc day form chi kiem trang nen ma nhan chua
+ * ':'/ky tu an/segment rong/tren 500, message chi ky tu an/
+ * deceptive/dieu khien deu POST chac chan 400 roi bao loi
+ * chung o banner thay loi inline canh o + focus (GOV.UK/NHS
+ * dot-2623), va probe invalid khong invalid-that o client.
+ * Nay chan truoc POST (0 POST), loi dung o, khong echo gia
+ * tri nguoi dung nhap. Tran dong bo notice-send: 500 segment
+ * tho, ma 128, message 8000 (sau trim nhu BFF).
+ */
+export interface NoticeSendFieldError {
+  field: 'recipients' | 'message';
+  message: string;
+}
+
+export function noticeSendFieldError(
+  user: unknown,
+  message: unknown,
+): NoticeSendFieldError | null {
+  if (typeof user !== 'string' || !user.trim()) {
+    return { field: 'recipients', message: 'Vui lòng nhập mã người nhận.' };
+  }
+  const segments = user.split(',').map((segment) => segment.trim().normalize('NFC'));
+  if (segments.length > 500) {
+    return { field: 'recipients', message: 'Mỗi lần chỉ gửi tối đa 500 mã người nhận.' };
+  }
+  if (
+    segments.some(
+      (segment) =>
+        segment === '' ||
+        // eslint-disable-next-line no-control-regex
+        /[\s\u0000-\u001f\u007f]/.test(segment) ||
+        hasInvisibleNoticeChars(segment) ||
+        hasBadNoticeIdentityChars(segment) ||
+        segment.includes(':'),
+    )
+  ) {
+    return {
+      field: 'recipients',
+      message:
+        'Danh sách người nhận không hợp lệ: không để mã trống, mã không chứa khoảng trắng, dấu hai chấm hoặc ký tự ẩn.',
+    };
+  }
+  if (segments.some((segment) => segment.length > 128)) {
+    return { field: 'recipients', message: 'Mã người nhận tối đa 128 ký tự.' };
+  }
+  if (typeof message !== 'string' || !message.trim()) {
+    return { field: 'message', message: 'Vui lòng nhập nội dung thông báo.' };
+  }
+  const trimmed = message.trim();
+  if (trimmed.length > 8000) {
+    return { field: 'message', message: 'Nội dung thông báo tối đa 8000 ký tự.' };
+  }
+  if (
+    !stripInvisibleNoticeChars(trimmed).trim() ||
+    hasLoneSurrogate(trimmed) ||
+    hasDeceptiveInvisibleNoticeChars(trimmed) ||
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{e0000}-\u{e007f}]/u.test(
+      trimmed,
+    )
+  ) {
+    return { field: 'message', message: 'Nội dung thông báo chứa ký tự không hợp lệ.' };
+  }
+  return null;
 }

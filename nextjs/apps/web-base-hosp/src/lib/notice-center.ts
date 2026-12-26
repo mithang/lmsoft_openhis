@@ -36,6 +36,32 @@ export interface NoticeCenterState {
 // server vào bundle client, như trần 500 ở notice-client).
 const NOTICE_CENTER_MAX_ROWS = 500;
 
+// dot-2826 (review149 A081): tran body response hop tin phia
+// client truoc JSON.parse — negotiate/send da co tran nho
+// dot-2816, hop tin duoc mien tru nen r.json() parse khong
+// tran. Spec toi da hop le: 500 nhom x (256+2000+20000+2000+
+// 256) + 500 tin x (256+2000+2000+20000+2000+256+35) ~= 25,5M
+// ky tu field, escape JSON (dau nhay/gach cheo/tab/xuong
+// dong) toi da gap doi phan field + khoa/groupAppIds — 64Mi
+// ky tu du cho moi payload dung spec, van chan parse vo han.
+export const NOTICE_CENTER_RESPONSE_MAX_LENGTH = 67_108_864;
+
+/**
+ * dot-2826: ten nguoi gui trang ASCII/rong/null (DB nullable,
+ * optDisplayStr cho qua) tung che ma nguoi gui vi component
+ * dung ?? (chi null/undefined moi fallback) — cot Nguoi gui
+ * thanh gach ngang du SendFrom co ma that. Co ten that thi
+ * giu nguyen van.
+ */
+export function noticeSenderDisplay(row: {
+  SendFrom: string;
+  SendFromName?: string | null;
+}): string {
+  return typeof row.SendFromName === 'string' && row.SendFromName.trim()
+    ? row.SendFromName
+    : row.SendFrom;
+}
+
 // dot-2686: field hien thi phia client phai doi chieu spec
 // BFF (schema dot-2221/2514 o lib/notice) — truoc day chi
 // kiem kieu/khong trang nen CreateTime rac, text chua bidi/
