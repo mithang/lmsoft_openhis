@@ -14,6 +14,7 @@ import { auditAuthzEvent } from './authz-audit';
 import {
   FAKE_ROOT_AUTH_ACTIONS,
   fakeRootReadScopeDecision,
+  fakeRootWriteScopeDecision,
   hasFakeRootSeedMarker,
   isSeededFakeRootOperator,
 } from './module-button-isroot-fake';
@@ -702,7 +703,22 @@ async function dispatchInner(
     env: process.env,
     payload: rawInput,
   });
-  if (fakeReadScope.scoped && !fakeReadScope.allowed) {
+  // dot-2850 (review153 A111/A113 panel lưu đảo ngược): ghi
+  // của seeded-fake cũng chỉ đúng nút test2 như đọc — trước
+  // đây fake Update/AuthAll/CancelAll mọi nút thật đều qua
+  // gate root, xóa/thay ủy quyền nút thật ngoài phạm vi
+  // ZZFAKE. Ngoài phạm vi 403 + audit denied_403 trước
+  // validator/upstream; root thật/env tắt không đổi.
+  const fakeWriteScope = fakeRootWriteScopeDecision({
+    action,
+    operator,
+    env: process.env,
+    payload: rawInput,
+  });
+  const fakeScopeDenied =
+    (fakeReadScope.scoped && !fakeReadScope.allowed) ||
+    (fakeWriteScope.scoped && !fakeWriteScope.allowed);
+  if (fakeScopeDenied) {
     auditAuthzEvent({
       action,
       outcome: 'denied_403',
@@ -719,7 +735,7 @@ async function dispatchInner(
           ok: false,
           kind: 'FORBIDDEN_FAKE_ROOT_SCOPE',
           error:
-            'Tài khoản demo ZZFAKE chỉ đọc lưới nút của menu chứa nút test2 và ủy quyền cơ sở của chính nút đó.',
+            'Tài khoản demo ZZFAKE chỉ đọc lưới nút của menu chứa nút test2 và đọc/lưu ủy quyền cơ sở của chính nút đó.',
         },
         { status: 403 },
       ),
@@ -802,7 +818,7 @@ async function dispatchInner(
     };
     let isRoot: boolean;
     try {
-      isRoot = await resolveRootAuthority(operator, { action });
+      isRoot = await resolveRootAuthority(operator, { action, payload: rawInput });
     } catch (e) {
       if (fakeSeedMarker) {
         auditAuthzEvent({ ...fakeAuditBase, outcome: 'authority_unavailable_502' });

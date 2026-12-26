@@ -223,6 +223,37 @@ export function fakeRootReadScopeDecision(input: {
   return { scoped: true, allowed };
 }
 
+/**
+ * dot-2850 (review153 A111/A113 panel lưu đảo ngược): phạm vi
+ * GHI tối thiểu của seeded-fake, gương phạm vi đọc dot-2837.
+ * Audit đường lưu panel tại base 65810994a: đọc fake đã khóa
+ * đúng nút test2 nhưng ghi fake chỉ xét action — gọi thẳng
+ * BFF Update/AuthAll/CancelAll với keyValue của bất kỳ nút
+ * thật nào cũng qua gate root, xóa/thay ủy quyền cơ sở của
+ * nút thật, vượt phạm vi ZZFAKE đảo ngược được phép khi
+ * live-check (toggle/AuthAll/CancelAll trên test2 rồi khôi
+ * phục). Nay fake chỉ ghi đúng keyValue test2 nguyên văn
+ * (alias id/đệm trắng/hoa-thường lệch đều ngoài phạm vi
+ * fail-closed như đọc; UI panel gửi đúng Id lưới). Root thật
+ * không qua scope này, env tắt/user thật không đổi.
+ */
+export function fakeRootWriteScopeDecision(input: {
+  action: string;
+  operator: FakeRootOperatorLike | null | undefined;
+  env: Record<string, string | undefined>;
+  payload?: unknown;
+}): FakeRootReadScopeDecision {
+  const { action, operator, env, payload } = input;
+  if (
+    !(FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(action) ||
+    !isSeededFakeRootOperator(operator, env)
+  ) {
+    return { scoped: false, allowed: true };
+  }
+  const p = isRecord(payload) ? payload : {};
+  return { scoped: true, allowed: p.keyValue === FAKE_ROOT_BUTTON_ID };
+}
+
 export type FakeRootPanelState = 'none' | 'marker_env_off' | 'demo_enabled';
 
 export function fakeRootPanelState(
@@ -276,7 +307,12 @@ function validAuthPayload(action: string, payload: unknown): boolean {
 export interface ModuleButtonGateDecision {
   allowed: boolean;
   status: 200 | 400 | 403;
-  code: 'REAL_ROOT' | 'FAKE_ROOT_DEMO' | 'FORBIDDEN_ROOT_ONLY' | 'INVALID_PAYLOAD';
+  code:
+    | 'REAL_ROOT'
+    | 'FAKE_ROOT_DEMO'
+    | 'FORBIDDEN_ROOT_ONLY'
+    | 'FORBIDDEN_FAKE_ROOT_SCOPE'
+    | 'INVALID_PAYLOAD';
   fake: boolean;
 }
 
@@ -305,6 +341,21 @@ export function authorizeModuleButtonWrite(input: {
   const inFakeScope = (FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(action);
   if (!isRealRoot && !(fake && inFakeScope)) {
     return { allowed: false, status: 403, code: 'FORBIDDEN_ROOT_ONLY', fake };
+  }
+  // dot-2850: fake chỉ ghi đúng nút test2 (fakeRootWriteScope-
+  // Decision) — nút khác/thiếu payload 403 phạm vi trước cả
+  // kiểm payload, không xóa/thay ủy quyền nút thật.
+  if (
+    fake &&
+    inFakeScope &&
+    !fakeRootWriteScopeDecision({ action, operator, env, payload }).allowed
+  ) {
+    return {
+      allowed: false,
+      status: 403,
+      code: 'FORBIDDEN_FAKE_ROOT_SCOPE',
+      fake,
+    };
   }
   if (inFakeScope && payload !== undefined && !validAuthPayload(action, payload)) {
     return { allowed: false, status: 400, code: 'INVALID_PAYLOAD', fake };

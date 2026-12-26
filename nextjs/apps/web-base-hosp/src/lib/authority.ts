@@ -7,6 +7,7 @@ import {
 import { baseApiUrl } from './env';
 import {
   FAKE_ROOT_AUTH_ACTIONS,
+  fakeRootWriteScopeDecision,
   isSeededFakeRootOperator,
 } from './module-button-isroot-fake';
 import { sessionOrganizeId } from './org-scope';
@@ -172,6 +173,8 @@ async function enrichAuthority(
 export interface RootAuthorityOptions {
   action?: string;
   env?: Record<string, string | undefined>;
+  /** dot-2850: payload ghi để khóa fake đúng nút test2. */
+  payload?: unknown;
 }
 
 function isFakeRootDemoForAction(
@@ -182,7 +185,19 @@ function isFakeRootDemoForAction(
   if (!(FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(options.action)) {
     return false;
   }
-  return isSeededFakeRootOperator(operator, options.env ?? process.env);
+  const env = options.env ?? process.env;
+  if (!isSeededFakeRootOperator(operator, env)) return false;
+  // dot-2850 (review153 A111/A113): fake chỉ là root-demo khi
+  // ghi đúng nút test2 — thiếu payload/nút khác không công
+  // nhận, gương phạm vi đọc dot-2837 (trước đây mọi nút thật
+  // đều qua gate ghi của fake).
+  const scope = fakeRootWriteScopeDecision({
+    action: options.action,
+    operator,
+    env,
+    payload: options.payload,
+  });
+  return scope.scoped && scope.allowed;
 }
 
 /**

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   authorizeModuleButtonWrite,
   FAKE_ROOT_AUTH_ACTIONS,
+  FAKE_ROOT_BUTTON_ID,
   isFakeRootOperator,
 } from '../../src/lib/module-button-isroot-fake';
 import { saveButtonOrgs } from '../../src/app/to-chuc/nut-chuc-nang/module-button';
@@ -13,7 +14,8 @@ import { saveButtonOrgs } from '../../src/app/to-chuc/nut-chuc-nang/module-butto
  * decisions-vn-group34 mục 7 + lệnh user data fake. Backend không
  * còn đường cấp IsRoot (fake-seed-zzfake139 residual) nên operator
  * fake ZZFAKE chỉ mở panel ủy quyền khi env demo bật tường minh,
- * least-privilege đúng 3 action Organizes, không Submit/Delete,
+ * least-privilege đúng 3 action Organizes trên nút test2
+ * (dot-2850 khóa phạm vi ghi), không Submit/Delete,
  * production env tắt = 403 như non-root. Không tạo user DB thật.
  */
 const DEMO = { HIS_DEMO_FAKE_ISROOT: '1' };
@@ -35,7 +37,7 @@ describe('dot2778 IsRoot fake ZZFAKE gate', () => {
     ]);
     for (const action of FAKE_ROOT_AUTH_ACTIONS) {
       expect(
-        authorizeModuleButtonWrite({ action, isRealRoot: false, operator: FAKE, env: DEMO, payload: action.endsWith('UpdateAuthOrganizeList') ? { keyValue: 'btn1', orgList: ['org1'] } : { keyValue: 'btn1' } }),
+        authorizeModuleButtonWrite({ action, isRealRoot: false, operator: FAKE, env: DEMO, payload: action.endsWith('UpdateAuthOrganizeList') ? { keyValue: FAKE_ROOT_BUTTON_ID, orgList: ['org1'] } : { keyValue: FAKE_ROOT_BUTTON_ID } }),
       ).toMatchObject({ allowed: true, status: 200, code: 'FAKE_ROOT_DEMO', fake: true });
     }
   });
@@ -84,22 +86,26 @@ describe('dot2778 IsRoot fake ZZFAKE gate', () => {
   it('invalid payload UpdateAuthOrganizeList -> 400 trước ghi, saveButtonOrgs 0 fetch', async () => {
     const action = 'ModuleButton_UpdateAuthOrganizeList';
     for (const payload of [
-      { keyValue: '*', orgList: ['org1'] },
-      { keyValue: 'btn 1', orgList: ['org1'] },
-      { keyValue: 'btn1' },
-      { keyValue: 'btn1', orgList: ['*'] },
-      { keyValue: 'btn1', orgList: ['org,1'] },
-      { keyValue: 'btn1', orgList: ['org1', 'org1'] },
-      { keyValue: 'btn1', orgList: [123] },
-      { keyValue: 'btn1', orgList: ['org1'], CreatorCode: 'ZZFAKE_ROOT' },
+      { keyValue: FAKE_ROOT_BUTTON_ID, orgList: ['org 1'] },
+      { keyValue: FAKE_ROOT_BUTTON_ID },
+      { keyValue: FAKE_ROOT_BUTTON_ID, orgList: ['*'] },
+      { keyValue: FAKE_ROOT_BUTTON_ID, orgList: ['org,1'] },
+      { keyValue: FAKE_ROOT_BUTTON_ID, orgList: ['org1', 'org1'] },
+      { keyValue: FAKE_ROOT_BUTTON_ID, orgList: [123] },
+      { keyValue: FAKE_ROOT_BUTTON_ID, orgList: ['org1'], CreatorCode: 'ZZFAKE_ROOT' },
     ]) {
       expect(
         authorizeModuleButtonWrite({ action, isRealRoot: false, operator: FAKE, env: DEMO, payload }),
       ).toMatchObject({ allowed: false, status: 400, code: 'INVALID_PAYLOAD' });
     }
+    // dot-2850: keyValue '*' / nút khác là ngoài phạm vi ghi
+    // fake (403 scope trước kiểm payload), không còn 400.
+    expect(
+      authorizeModuleButtonWrite({ action, isRealRoot: false, operator: FAKE, env: DEMO, payload: { keyValue: '*', orgList: ['org1'] } }),
+    ).toMatchObject({ allowed: false, status: 403, code: 'FORBIDDEN_FAKE_ROOT_SCOPE' });
     // [] tường minh = xóa hết như gốc, hợp lệ.
     expect(
-      authorizeModuleButtonWrite({ action, isRealRoot: false, operator: FAKE, env: DEMO, payload: { keyValue: 'btn1', orgList: [] } }).allowed,
+      authorizeModuleButtonWrite({ action, isRealRoot: false, operator: FAKE, env: DEMO, payload: { keyValue: FAKE_ROOT_BUTTON_ID, orgList: [] } }).allowed,
     ).toBe(true);
     const fetchFn = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, data: { message: 'ok' } }) }));
     await expect(saveButtonOrgs(fetchFn, '*', [{ id: 'org1', name: 'Cơ sở', code: '' }], ['org1'])).rejects.toThrow();

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { resolveRootAuthorityWith } from '../../src/lib/authority';
 import {
   FAKE_ROOT_AUTH_ACTIONS,
+  FAKE_ROOT_BUTTON_ID,
   FAKE_ROOT_SEED_USER_ID,
   hasFakeRootSeedMarker,
   isSeededFakeRootOperator,
@@ -17,7 +18,8 @@ import {
  * ZZFAKE) CHỈ khi đủ 4 điều kiện fail-closed: env demo
  * HIS_DEMO_FAKE_ISROOT='1' + userCode ZZFAKE_ROOT + userName
  * chứa ZZFAKE + userId đúng Id seed cố định, và CHỈ cho đúng
- * 3 action ủy quyền Organizes (least-privilege dot-2778 giữ
+ * 3 action ủy quyền Organizes trên nút test2 (dot-2850;
+ * least-privilege dot-2778 giữ
  * nguyên: không Submit/Delete, không root toàn cục cho page/
  * A346 reset mật khẩu). Production không đặt env = 403 như
  * non-root; user thường mượn tên ZZFAKE (userId khác) = 403.
@@ -73,7 +75,7 @@ describe('dot2782 IsRoot fake wiring base-bff', () => {
     nonRootFetcher.mockClear();
     for (const action of FAKE_ROOT_AUTH_ACTIONS) {
       await expect(
-        resolveRootAuthorityWith(FAKE, nonRootFetcher, { action, env: DEMO }),
+        resolveRootAuthorityWith(FAKE, nonRootFetcher, { action, env: DEMO, payload: { keyValue: FAKE_ROOT_BUTTON_ID } }),
       ).resolves.toBe(true);
     }
     expect(nonRootFetcher).not.toHaveBeenCalled();
@@ -126,7 +128,7 @@ describe('dot2782 IsRoot fake wiring base-bff', () => {
 
   it('base-bff wiring: gate root-only truyền action, audit fake riêng, denied marker audit', () => {
     const bff = read('src/lib/base-bff.ts');
-    expect(bff).toContain('resolveRootAuthority(operator, { action })');
+    expect(bff).toContain('resolveRootAuthority(operator, { action, payload: rawInput })'); // dot-2850: payload khóa fake đúng test2
     expect(bff).toContain('isSeededFakeRootOperator(operator, process.env)');
     expect(bff).toContain('hasFakeRootSeedMarker(operator)');
     expect(bff).toContain('fakeRootDemo');
