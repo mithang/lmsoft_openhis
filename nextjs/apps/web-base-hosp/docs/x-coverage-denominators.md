@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146
+# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -387,6 +387,32 @@ rel_lxywcode loại trừ có lý do (tier1 khớp đúng spec.ywcode
 dẫn xuất), Yzbm/Khyh/Yhzh nhà cung cấp nhãn gốc không rõ
 nghiệp vụ để residual vòng sau. X-22/X-23 vẫn PARTIAL (FK
 live/rule từng field/ghi live đảo ngược chưa đo, worker
+không tự promote).
+
+Residual mã ngoài dot-2812 (review146, base V2.2
+`8ca0cc5fe`, ma trận 437/461 còn 24 PARTIAL): audit lại mẫu
+số con giữ nguyên 101 action ghi (100 `ack` + 1 `row`),
+48 SubmitForm, strict 101/101, `auditShape` 39 — không đổi
+mẫu số. Họ defect thật còn sót: mã BHYT/đăng ký/giá/đóng
+gói/chuẩn quốc gia thuốc (pzwh/gjybdm/ybdm/xnhybdm/
+ypbzdm/ypzsm) + hạng mục thu phí (pzwh/gjybdm/ybdm/wjdm/
+xnhybdm) khai 'code' ở strict core 11/11 spec và
+'clearableText' không key-check ở tier1 common-library
+11/11 spec nên mã rác whitespace nội bộ/phẩy/ẩn/bidi/
+fullwidth/hỏng/'&nbsp;' qua cả hai lớp, số JSON bị ép chuỗi
+lặng lẽ — mã đối chiếu BHYT/đồng bộ/tìm kiếm giả mạo không
+khớp hệ ngoài. Đã vá trọn họ: strict 11/11 spec
+'code'->'fk' (chỉ chuỗi, rỗng explicit vẫn qua cho tier1
+quyết xóa-chủ-đích, mã chứa '-'/'.'/'/' hợp lệ vẫn qua,
+enum 'code' số JSON giữ nguyên) + tier1 key:true 11/11
+(key-check + chặn ép số), khóa
+`tests/unit/dot2812-basehosp-review146-x22x23-external-code.test.ts`
+FAIL-on-base 4/4 -> PASS 4/4. Mẫu số con họ này: strict fk
+0/11 -> 11/11, tier1 key-check 0/11 -> 11/11; tên/ghi chú/
+quy cách khoảng trắng giữ nguyên. Residual: Yzbm/Khyh/Yhzh
+nhà cung cấp, dict-code sqlx/zbbz/yptssx/tsypbz/fjCode +
+đơn vị djdw/zxdw chưa audit trọn họ. X-22/X-23 vẫn PARTIAL
+(FK live/rule từng field/ghi live đảo ngược chưa đo, worker
 không tự promote).
 
 Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
