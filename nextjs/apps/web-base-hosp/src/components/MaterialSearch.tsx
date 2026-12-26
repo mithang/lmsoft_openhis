@@ -77,9 +77,18 @@ export function MaterialSearch() {
   // nút đang focus bị disabled lúc tải làm focus rơi BODY.
   const resultsRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef(false);
+  // dot-2740 (review135 X-21): focus phân trang trả về nút gốc
+  // (mẫu Catalog dot-2712/Diagnose dot-2734) thay vì board —
+  // focusTargetRef = nút gốc + nút kề, null = trả về board
+  // (tìm kiếm); focusArmedRef = đã qua chu kỳ loading thật;
+  // loadingRef đồng bộ trong load().
+  const focusTargetRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const focusArmedRef = useRef(false);
+  const loadingRef = useRef(false);
 
   const load = useCallback(async (kw: string, p: number) => {
     const seq = ++seqRef.current;
+    loadingRef.current = true;
     setLoading(true);
     setError(null);
     setPage(p); // dot-2694 X-36: nhãn loading nói đúng trang đang xin
@@ -136,7 +145,10 @@ export function MaterialSearch() {
       setRows(null);
       setSearched(true);
     } finally {
-      if (seq === seqRef.current) setLoading(false);
+      if (seq === seqRef.current) {
+        loadingRef.current = false;
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -144,20 +156,46 @@ export function MaterialSearch() {
     void load('', 1);
   }, [load]);
 
-  // dot-2718 (review131 X-21): chỉ trả focus về board khi đã
-  // rơi về BODY sau tìm/đổi trang — không cướp focus nếu người
-  // dùng đã tab đi nơi khác, không chạy ở tải đầu.
+  // dot-2740 (review135 X-21): chỉ trả focus khi đã rơi về
+  // BODY sau tìm/đổi trang — không cướp focus nếu người dùng
+  // đã tab đi nơi khác, không chạy ở tải đầu. Pending chỉ
+  // tiêu sau chu kỳ loading thật (armed; đường lọc client
+  // Medicine arm sẵn ở handler), hoãn qua microtask kiểm tra
+  // lại loadingRef để chu kỳ tải mới giữ pending chờ. Đích
+  // phân trang: nút gốc enabled → nút kề enabled → board
+  // (lỗi/rỗng nav unmount); tìm kiếm về board.
   useEffect(() => {
-    if (loading || !pendingFocusRef.current) return;
-    pendingFocusRef.current = false;
-    if (document.activeElement === document.body) {
-      resultsRef.current?.focus();
+    if (!pendingFocusRef.current) return;
+    if (loading) {
+      focusArmedRef.current = true;
+      return;
     }
+    if (!focusArmedRef.current) return;
+    queueMicrotask(() => {
+      if (!pendingFocusRef.current || loadingRef.current) return;
+      pendingFocusRef.current = false;
+      focusArmedRef.current = false;
+      if (document.activeElement === document.body) {
+        const target = focusTargetRef.current;
+        const origin = target
+          ? (document.getElementById(target.id) as HTMLButtonElement | null)
+          : null;
+        const sibling = target
+          ? (document.getElementById(target.fallbackId) as HTMLButtonElement | null)
+          : null;
+        const dest =
+          origin && !origin.disabled ? origin : sibling && !sibling.disabled ? sibling : null;
+        if (dest) dest.focus();
+        else resultsRef.current?.focus();
+      }
+    });
   }, [loading, page, rows]);
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
     pendingFocusRef.current = true;
+    focusTargetRef.current = null;
+    focusArmedRef.current = false;
     setAppliedKeyword(keyword.trim());
     void load(keyword.trim(), 1);
   }
@@ -165,6 +203,11 @@ export function MaterialSearch() {
   function gotoPage(p: number) {
     if (p < 1 || p > totalPages || p === page) return;
     pendingFocusRef.current = true;
+    focusTargetRef.current =
+      p > page
+        ? { id: 'material-search-next', fallbackId: 'material-search-prev' }
+        : { id: 'material-search-prev', fallbackId: 'material-search-next' };
+    focusArmedRef.current = false;
     void load(appliedKeyword, p);
   }
 
@@ -270,11 +313,12 @@ export function MaterialSearch() {
             </div>
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 px-4 py-3">
               <nav aria-label="Phân trang vật tư" className="flex items-center gap-2">
-                <AppButton type="button" disabled={loading || page <= 1} aria-controls="material-search-results" onClick={() => gotoPage(page - 1)}>
+                <AppButton type="button" id="material-search-prev" disabled={loading || page <= 1} aria-controls="material-search-results" onClick={() => gotoPage(page - 1)}>
                   Trang trước
                 </AppButton>
                 <AppButton
                   type="button"
+                  id="material-search-next"
                   disabled={loading || page >= totalPages}
                   aria-controls="material-search-results"
                   onClick={() => gotoPage(page + 1)}
