@@ -49,11 +49,16 @@
  * entity (server đóng dấu), nhãn lỗi đúng Form gốc Tên/Mã/Mã khoa
  * tương ứng.
  */
+import { isBadKeyText } from './alias-guard';
+
+// dot-2736 review134 X-22: yfbmCode/ksCode/py mã rác fail-closed
+// isBadKeyText (tier1 py khai 'text' nên lọt); yfbmmc tên có
+// khoảng trắng giữ nguyên.
 const TEXT_FIELDS = [
-  { name: 'yfbmmc', label: 'Tên' },
-  { name: 'yfbmcode', label: 'Mã' },
-  { name: 'kscode', label: 'Mã khoa tương ứng' },
-  { name: 'py', label: 'Mã đầu chữ' },
+  { name: 'yfbmmc', label: 'Tên', key: false },
+  { name: 'yfbmcode', label: 'Mã', key: true },
+  { name: 'kscode', label: 'Mã khoa tương ứng', key: true },
+  { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
 const ENUM_FIELDS = [
@@ -234,6 +239,9 @@ export function validatePharmacyDepartmentSubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       if (seen !== null && seen !== value.trim()) {
         return `Trường ${field.label} không hợp lệ`;

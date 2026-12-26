@@ -39,13 +39,19 @@
  * editingId). Khóa entity khác hoa/thường vẫn nhận như Ent/
  * Newtonsoft, chuỗi trim tại chỗ. Hàm sửa payload đã sanitize
  * và trả lỗi tiếng Việt hoặc null khi hợp lệ.
+ * dot-2736 review134 X-22: gysCode/py mã rác (whitespace nội bộ/
+ * phẩy/ẩn/bidi/fullwidth/hỏng) fail-closed isBadKeyText (tier1
+ * py khai 'text' nên lọt); tên/địa chỉ/điện thoại có khoảng
+ * trắng và xóa-chủ-đích trường tùy chọn rỗng giữ nguyên.
  */
+import { isBadKeyText } from './alias-guard';
+
 const REQUIRED_FIELDS = [
-  { name: 'gysmc', label: 'Tên' },
-  { name: 'gyscode', label: 'Mã' },
-  { name: 'dz', label: 'Địa chỉ' },
-  { name: 'lxdh', label: 'Số điện thoại liên hệ' },
-  { name: 'py', label: 'Mã đầu chữ' },
+  { name: 'gysmc', label: 'Tên', key: false },
+  { name: 'gyscode', label: 'Mã', key: true },
+  { name: 'dz', label: 'Địa chỉ', key: false },
+  { name: 'lxdh', label: 'Số điện thoại liên hệ', key: false },
+  { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
 const OPTIONAL_STRING_FIELDS = [
@@ -128,6 +134,9 @@ export function validateMedicineSupplierSubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
     }

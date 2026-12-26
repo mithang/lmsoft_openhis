@@ -34,11 +34,16 @@
  * Khóa entity khác hoa/thường vẫn nhận như Ent/Newtonsoft,
  * chuỗi trim tại chỗ. Hàm sửa payload đã sanitize và trả lỗi
  * tiếng Việt hoặc null khi hợp lệ.
+ * dot-2736 review134 X-22: dlCode/py mã rác (whitespace nội bộ/
+ * phẩy/ẩn/bidi/fullwidth/hỏng) fail-closed isBadKeyText (tier1
+ * py khai 'text' nên lọt); dlmc tên có khoảng trắng giữ nguyên.
  */
+import { isBadKeyText } from './alias-guard';
+
 const REQUIRED_FIELDS = [
-  { name: 'dlmc', label: 'Tên' },
-  { name: 'dlcode', label: 'Mã' },
-  { name: 'py', label: 'Mã đầu chữ' },
+  { name: 'dlmc', label: 'Tên', key: false },
+  { name: 'dlcode', label: 'Mã', key: true },
+  { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -112,6 +117,9 @@ function validateDlCategorySubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
     }
