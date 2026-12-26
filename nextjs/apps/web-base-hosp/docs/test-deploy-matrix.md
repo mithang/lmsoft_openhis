@@ -25,8 +25,8 @@ này thì FAIL có chủ đích. Số trong bảng gồm chính lock test dot-25
 
 | Khóa đếm | Số | Cách đếm |
 |---|---:|---|
-| `unit-files` | 583 | `tests/unit/*.test.ts` (vitest include duy nhất) |
-| `unit-test-decls` | 3866 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
+| `unit-files` | 589 | `tests/unit/*.test.ts` (vitest include duy nhất) |
+| `unit-test-decls` | 3910 | dòng `it(`/`test(` (gồm `.each` chưa nhân hệ số) |
 | `e2e-spec-files` | 7 | `tests/e2e/*.spec.ts` |
 | `e2e-test-decls` | 58 | dòng `test(` trong spec |
 | `e2e-support-files` | 7 | 4 global-setup + 3 playwright config phụ |
@@ -41,7 +41,7 @@ thật; slice này chưa chạy full (xem residual).
 
 | Khóa họ | Số | Phạm vi |
 |---|---:|---|
-| `family-review-parity` | 332 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
+| `family-review-parity` | 338 | tên chứa `reviewNN`: parity từng họ màn hình/action qua các vòng review-100 |
 | `family-domain-early` | 107 | nghiệp vụ/danh mục/form/label/audit đợt đầu (thuốc, khoa, nhân viên, phí…) |
 | `family-partial-fix` | 71 | `partial-fixNN`: sửa PARTIAL từng mục ma trận |
 | `family-cross-cutting` | 39 | session/SSO/CSRF/culture/a11y/health/config/static/inventory/BFF-guard… |
@@ -49,7 +49,7 @@ thật; slice này chưa chạy full (xem residual).
 | `family-typed-schema` | 15 | typed-row/schema/shape/ack fail-closed |
 | `family-inventory-lock` | 1 | chính lock test dot-2548 này |
 
-Tổng 7 họ = 583 = `unit-files` (lock test assert).
+Tổng 7 họ = 589 = `unit-files` (lock test assert).
 
 ### E2E (Playwright Firefox, staging 127.0.0.1:3533, workers=1)
 
@@ -82,7 +82,7 @@ mặc định.
 | Build output | — | `output: 'standalone'` (`next.config.ts`, tracing root `nextjs/`) | Gói `.next/standalone/apps/web-base-hosp/server.js` |
 | Launcher | — | `nextjs/deploy/run-next-portal.sh web-base-hosp` (port 3533, bind 127.0.0.1, heap mặc định 256MB, ưu tiên standalone, fallback `next start`) | Template sẵn, chưa deploy thường trực |
 | Health | không có endpoint gốc | `GET /api/health` liveness hằng số `{ok, app, port: 3533}`, `Cache-Control: no-store`, không auth/không chạm upstream; readiness sau guard ở `/api/connection-status` | dot-1271 + dot-2531 |
-| Staging lịch sử | — | `run-staging-dot109.sh` cổng 3866 (đợt dot-109, heap 1024) | Không phải cổng staging hiện hành 3533 |
+| Staging lịch sử | — | `run-staging-dot109.sh` cổng 3910 (đợt dot-109, heap 1024) | Không phải cổng staging hiện hành 3533 |
 
 ### Gate build/deploy (bắt buộc, từ vận hành thật trên VM 8GB)
 
@@ -128,8 +128,8 @@ mặc định.
   stale so với src đã đổi có chủ đích các vòng trước (nhãn/field/
   required/typed fail-closed/component tách riêng), không sửa `src/`.
   Sau khi đồng bộ 42 file test + lock dot-2559: full unit, `tsc`
-  0 lỗi, lint 0 lỗi, `count:inventory` ok (583 = 502 + 36, 68 page,
-  39 BFF, allowlist 170 + 100 = 332). `next build` trong worktree
+  0 lỗi, lint 0 lỗi, `count:inventory` ok (589 = 502 + 36, 68 page,
+  39 BFF, allowlist 170 + 100 = 338). `next build` trong worktree
   slice chỉ chạy khi RAM available ≥ 1400MB và không tranh rebuild
   web-checker; nếu dưới gate thì ghi BUILD chờ, không ép build —
   parent rebuild sau merge là bằng chứng build tại V2.2 mới.
