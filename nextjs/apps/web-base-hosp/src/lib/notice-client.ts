@@ -33,6 +33,17 @@ export function forbiddenRedirectPath(status: number): string | null {
   return status === 403 ? '/forbidden' : null;
 }
 
+/**
+ * dot-2838 (review151 X-16): kind loi negotiate deterministic
+ * phia BFF — IDENTITY_CONFIG (production thieu secret ticket,
+ * 502) thu lai khong doi ket qua nen terminal ngay + nut thu
+ * cong, khong hammer negotiate 12 lan nhu loi UPSTREAM 502
+ * tam thoi (van retry theo isRetryableNoticeStatus).
+ */
+export function isTerminalNoticeNegotiateKind(kind: unknown): boolean {
+  return kind === 'IDENTITY_CONFIG';
+}
+
 export function isRetryableNoticeStatus(status: number | null): boolean {
   // dot-2582: truoc day moi status tru 401/403 deu retry — 400/
   // 404/405/429 (terminal, thu lai khong doi ket qua) cung hammer

@@ -150,7 +150,8 @@ describe('dot2833 client chot ticket + gan vao WS URL', () => {
       orgId: identityA.orgId,
       appId: identityA.appId,
     };
-    expect(parseNoticeNegotiateState({ ...base, hubTicket: ticket })?.hubTicket).toBe(ticket);
+    // dot-2838: parse chot cua so tuoi exp theo nowMs truyen vao.
+    expect(parseNoticeNegotiateState({ ...base, hubTicket: ticket }, NOW)?.hubTicket).toBe(ticket);
     expect(parseNoticeNegotiateState({ ...base, hubTicket: null })?.hubTicket).toBeNull();
     expect(parseNoticeNegotiateState(base)?.hubTicket).toBeNull();
     for (const bad of ['v1.1.x.y', `${ticket} `, 42, '']) {

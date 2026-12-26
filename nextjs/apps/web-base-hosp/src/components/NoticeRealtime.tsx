@@ -23,6 +23,7 @@ import {
 import {
   forbiddenRedirectPath,
   isRetryableNoticeStatus,
+  isTerminalNoticeNegotiateKind,
   noticeIdentityMismatch,
   NOTICE_NEGOTIATE_RESPONSE_MAX_LENGTH,
   parseNoticeJsonText,
@@ -145,18 +146,23 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
       // (non-string/trắng/hubUrl lạ từng qua hoặc ném trong retry).
       const negotiate = r.ok ? parseNoticeNegotiateState(json) : null;
       if (!negotiate) {
-        const err =
+        const record =
           json && typeof json === 'object' && !Array.isArray(json)
-            ? (json as Record<string, unknown>).error
+            ? (json as Record<string, unknown>)
             : undefined;
         throw Object.assign(
           new Error(
             // dot-2681: text loi BFF cung sanitize + cat tran
             // nhu loi hub, khong render nguyen van khong tran.
-            sanitizeHubErrorText(err) ??
+            sanitizeHubErrorText(record?.error) ??
               'Không kết nối được kênh thông báo thời gian thực',
           ),
-          { status: r.status },
+          {
+            status: r.status,
+            // dot-2838: IDENTITY_CONFIG deterministic ->
+            // terminal ngay, khong hen noi lai 12 lan.
+            terminal: isTerminalNoticeNegotiateKind(record?.kind),
+          },
         );
       }
       // dot-2821: negotiate cap danh tinh phien cookie hien
@@ -329,7 +335,10 @@ export function NoticeRealtime({ expectedUserCode = '' }: { expectedUserCode?: s
           : 'Không kết nối được kênh thông báo thời gian thực',
       );
       const status = (e as { status?: unknown })?.status;
-      if (!isRetryableNoticeStatus(typeof status === 'number' ? status : null)) {
+      if (
+        (e as { terminal?: unknown })?.terminal === true ||
+        !isRetryableNoticeStatus(typeof status === 'number' ? status : null)
+      ) {
         terminalRef.current = true;
         return;
       }
