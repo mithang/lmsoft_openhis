@@ -23,6 +23,21 @@
  * allowed-path slice này — residual ghi trong docs): BFF hiện
  * vẫn 403 ghi của fake cho tới khi parent wiring, không trình
  * bày panel mở là ghi đã qua.
+ *
+ * dot-2782 (review142 slice1, wiring BFF): residual trên đã đóng
+ * ở tầng BFF — resolveRootAuthority (authority.ts) công nhận
+ * tài khoản seed ZZFAKE_ROOT qua isSeededFakeRootOperator khi
+ * caller truyền đúng 1 trong 3 action Organizes; base-bff audit
+ * allowed_fake_root_demo/denied riêng. Điều kiện chặt hơn
+ * isFakeRootOperator của panel r141: userId phải đúng Id seed
+ * cố định FAKE_ROOT_SEED_USER_ID (scripts/fake-seed/
+ * seed-zzfake142-root.sql) + userCode đúng ZZFAKE_ROOT (không
+ * suffix) + userName chứa ZZFAKE + env demo '1' — user thường
+ * đổi tên/mã mượn dấu ZZFAKE vẫn 403, production không đặt env
+ * vẫn 403. IsRoot=1 là marker logic của seed (Sys_User không có
+ * cột IsRoot, BuildLoginStatusOpr không cấp IsRoot — không thêm
+ * cột schema production, không hardcode bypass toàn cục: fake
+ * không thành root cho page/A346/admin).
  */
 
 export const FAKE_ISROOT_ENV = 'HIS_DEMO_FAKE_ISROOT';
@@ -41,16 +56,30 @@ const ROOT_ONLY_ACTIONS = new Set<string>([
 ]);
 
 export interface FakeRootOperatorLike {
+  userId?: string | null;
   userCode?: string | null;
   userName?: string | null;
 }
 
+/**
+ * Id cố định của tài khoản seed ZZFAKE_ROOT (dot-2782):
+ * scripts/fake-seed/seed-zzfake142-root.sql tạo Sys_User Id này,
+ * cleanup-zzfake142-root.sql xóa đúng dòng marker này. BFF chỉ
+ * công nhận fake khi userId phiên khớp Id seed — dấu ZZFAKE ở
+ * mã/tên đơn thuần không bao giờ là quyền.
+ */
+export const FAKE_ROOT_SEED_USER_ID =
+  '14200000-0000-4000-8000-000000000001';
+
 const FAKE_USER_CODE = /^ZZFAKE_ROOT(_[A-Z0-9]+)?$/;
 
 /**
- * Operator fake demo: env demo bật tường minh ('1' đúng nguyên
- * văn, 'true'/thiếu đều tắt fail-closed) + mã chuẩn ZZFAKE_ROOT
- * + tên hiển thị chứa ZZFAKE để không lẫn người thật trên UI/audit.
+ * Operator fake demo (dot-2778, giữ tương thích): env demo bật
+ * tường minh ('1' đúng nguyên văn, 'true'/thiếu đều tắt
+ * fail-closed) + mã chuẩn ZZFAKE_ROOT[_suffix] + tên hiển thị
+ * chứa ZZFAKE. dot-2782: KHÔNG dùng hàm lỏng này cho gate ghi/
+ * panel nữa — dùng isSeededFakeRootOperator (thêm userId seed
+ * cố định); hàm này còn lại chỉ để test r141 khóa hành vi cũ.
  */
 export function isFakeRootOperator(
   operator: FakeRootOperatorLike | null | undefined,
@@ -61,6 +90,41 @@ export function isFakeRootOperator(
   const userCode = typeof operator.userCode === 'string' ? operator.userCode.trim() : '';
   const userName = typeof operator.userName === 'string' ? operator.userName : '';
   return FAKE_USER_CODE.test(userCode) && userName.includes('ZZFAKE');
+}
+
+/**
+ * Marker seed ZZFAKE_ROOT không xét env (dot-2782): userId đúng
+ * Id seed cố định + userCode đúng ZZFAKE_ROOT (không suffix) +
+ * userName chứa ZZFAKE. Dùng cho audit cả khi env tắt
+ * (production sót tài khoản fake gọi ghi phải để vết), KHÔNG
+ * tự cấp quyền — quyền cần thêm env demo ở
+ * isSeededFakeRootOperator.
+ */
+export function hasFakeRootSeedMarker(
+  operator: FakeRootOperatorLike | null | undefined,
+): boolean {
+  if (!operator) return false;
+  const userId = typeof operator.userId === 'string' ? operator.userId.trim() : '';
+  const userCode = typeof operator.userCode === 'string' ? operator.userCode.trim() : '';
+  const userName = typeof operator.userName === 'string' ? operator.userName : '';
+  return (
+    userId === FAKE_ROOT_SEED_USER_ID &&
+    userCode === 'ZZFAKE_ROOT' &&
+    userName.includes('ZZFAKE')
+  );
+}
+
+/**
+ * Tài khoản seed ZZFAKE_ROOT được công nhận root-demo (dot-2782
+ * wiring BFF): marker seed đầy đủ + env HIS_DEMO_FAKE_ISROOT='1'
+ * đúng nguyên văn ở deployment demo. Mọi thiếu/lệch đều false
+ * fail-closed (production không đặt env = non-root).
+ */
+export function isSeededFakeRootOperator(
+  operator: FakeRootOperatorLike | null | undefined,
+  env: Record<string, string | undefined>,
+): boolean {
+  return env[FAKE_ISROOT_ENV] === '1' && hasFakeRootSeedMarker(operator);
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -126,7 +190,9 @@ export function authorizeModuleButtonWrite(input: {
   payload?: unknown;
 }): ModuleButtonGateDecision {
   const { action, isRealRoot, operator, env, payload } = input;
-  const fake = !isRealRoot && isFakeRootOperator(operator, env);
+  // dot-2782: gate ghi dùng marker seed chặt (userId cố định),
+  // không dùng isFakeRootOperator lỏng của panel r141.
+  const fake = !isRealRoot && isSeededFakeRootOperator(operator, env);
   if (!ROOT_ONLY_ACTIONS.has(action)) {
     return { allowed: false, status: 403, code: 'FORBIDDEN_ROOT_ONLY', fake };
   }

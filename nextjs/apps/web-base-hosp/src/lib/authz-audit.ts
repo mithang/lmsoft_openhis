@@ -20,6 +20,9 @@ export type AuthzAuditOutcome =
   // dot-2771: bỏ 'allowed' ghi trước validator (sai lệch khi
   // 400/502) — audit duy nhất theo kết quả cuối như A346.
   | 'allowed_success'
+  // dot-2782: ghi ủy quyền Organizes bằng tài khoản seed fake
+  // ZZFAKE_ROOT (env demo) — audit phân biệt với root thật.
+  | 'allowed_fake_root_demo'
   | 'denied_401'
   | 'denied_403'
   | 'denied_no_organize_403'

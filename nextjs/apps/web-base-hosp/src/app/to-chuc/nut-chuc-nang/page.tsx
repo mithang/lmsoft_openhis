@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Shell } from '@/components/Shell';
 import { resolveRootAuthority } from '@/lib/authority';
-import { isFakeRootOperator } from '@/lib/module-button-isroot-fake';
+import { isSeededFakeRootOperator } from '@/lib/module-button-isroot-fake';
 import { requireOperator } from '@/lib/require-operator';
 import { ModuleButtonClient } from './ModuleButtonClient';
 
@@ -39,7 +39,10 @@ export default async function Page() {
   // dot-2778 (A111/A113 IsRoot fake): operator ZZFAKE chỉ mở
   // panel ủy quyền khi env demo HIS_DEMO_FAKE_ISROOT='1'
   // (production tắt = như non-root); fake không có Tạo/Sửa/Xóa.
-  const isFakeRoot = !isRoot && isFakeRootOperator(operator, process.env);
+  // dot-2782: panel dùng cùng marker seed chặt như BFF (userId
+  // Id seed cố định) — không mở panel cho operator ZZFAKE
+  // suffix/không seed mà BFF sẽ 403.
+  const isFakeRoot = !isRoot && isSeededFakeRootOperator(operator, process.env);
   return (
     <Shell userCode={operator.userCode ?? operator.userName ?? ''}>
       <h1 className="text-2xl font-bold text-slate-900">Nút chức năng</h1>

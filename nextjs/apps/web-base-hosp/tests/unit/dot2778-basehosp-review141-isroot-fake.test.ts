@@ -17,7 +17,12 @@ import { saveButtonOrgs } from '../../src/app/to-chuc/nut-chuc-nang/module-butto
  * production env tắt = 403 như non-root. Không tạo user DB thật.
  */
 const DEMO = { HIS_DEMO_FAKE_ISROOT: '1' };
-const FAKE = { userCode: 'ZZFAKE_ROOT', userName: 'ZZFAKE Quản trị gốc demo' };
+// dot-2782: gate ghi chặt theo marker seed (userId Id cố định).
+const FAKE = {
+  userId: '14200000-0000-4000-8000-000000000001',
+  userCode: 'ZZFAKE_ROOT',
+  userName: 'ZZFAKE Quản trị gốc demo',
+};
 const appRoot = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(appRoot, p), 'utf8');
 
@@ -105,7 +110,7 @@ describe('dot2778 IsRoot fake ZZFAKE gate', () => {
   it('panel: page truyền canAuthOrgs/isFakeRoot, client chỉ hiện ủy quyền + banner ZZFAKE', () => {
     const page = read('src/app/to-chuc/nut-chuc-nang/page.tsx');
     const client = read('src/app/to-chuc/nut-chuc-nang/ModuleButtonClient.tsx');
-    expect(page).toContain('isFakeRootOperator(operator, process.env)');
+    expect(page).toContain('isSeededFakeRootOperator(operator, process.env)');
     expect(page).toContain('canAuthOrgs={isRoot || isFakeRoot}');
     expect(client).toContain('canAuthOrgs');
     expect(client).toContain('ZZFAKE');

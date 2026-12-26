@@ -89,3 +89,81 @@ Next.js/BFF, vẫn least-privilege và tắt được ở production.
   "PASS (fake-flow, chờ production data thật)".
 - A403 (Form/px) không đổi: fake không sửa nút; tiêu chí A403
   vẫn cần root thật hoặc quyết định riêng, không mượn fake này.
+
+## dot-2782 (vòng 142 slice1) — wiring BFF + seed ZZFAKE_ROOT đảo ngược
+
+Base V2.2 `70eb29297`. Đóng residual BFF wiring ở trên (bullet
+"BFF wiring chưa làm" là trạng thái r141, nay đã wiring; chưa
+seed/bật env/live-check nên vẫn chưa promote A111/A113).
+
+### Quy trình 6 bước + senior tự approve
+
+1. **Planning:** rà caller `resolveRootAuthority` — page
+   `nut-chuc-nang` (hiện Tạo/Sửa/Xóa), `base-bff.ts` gate 5
+   action root-only ModuleButton, A346 `callerIsRoot` (bỏ qua
+   chặn reset tài khoản IsRoot). Cấp fake thành root toàn cục
+   sẽ mở cả Submit/Delete + reset mật khẩu root — trái
+   least-privilege r141. Mẫu app tương tự: OpenMRS/Bahmni
+   privilege theo endpoint, test account đánh dấu + tắt ở
+   production + audit phân biệt (OWASP test account hygiene).
+2. **Review (senior tự approve):** `resolveRootAuthority`
+   nhận thêm `options.action`; CHỈ đúng 3 action ủy quyền
+   Organizes mới xét fake, caller không truyền action (page/
+   A346) giữ root thật duy nhất. Điều kiện fake chặt hơn r141:
+   env `HIS_DEMO_FAKE_ISROOT='1'` đúng nguyên văn + `userId`
+   đúng Id seed cố định `14200000-0000-4000-8000-000000000001`
+   + `userCode` đúng `ZZFAKE_ROOT` (không suffix) + `userName`
+   chứa `ZZFAKE` (`isSeededFakeRootOperator`). User thường
+   mượn dấu ZZFAKE (userId khác) 403; production không đặt
+   env 403 như non-root — không hardcode bypass production.
+   `IsRoot=1` là marker logic của seed: `Sys_User` không có
+   cột IsRoot, `BuildLoginStatusOpr` không cấp IsRoot, không
+   thêm cột schema production. Panel page dùng cùng marker
+   seed chặt như BFF (không mở panel cho suffix không seed).
+3. **Development:** `authority.ts` (`RootAuthorityOptions`,
+   fake đúng phạm vi qua không cần enrich — danh tính phiên đã
+   xác thực + marker cố định; ngoài phạm vi enrich như cũ),
+   `base-bff.ts` gate root-only truyền `{action}`, audit mọi
+   lần gọi của marker seed: qua gate ghi sink theo kết quả
+   cuối (`allowed_fake_root_demo` khi 200, `validation_400`/
+   `upstream_502` khi lỗi), bị chặn `denied_403` kể cả env
+   tắt (marker nhận diện không xét env cho audit),
+   `authz-audit.ts` thêm outcome `allowed_fake_root_demo`.
+   Payload Organizes vẫn qua validator `auth-organize-submit`
+   hiện có trước upstream (invalid 400, 0 ghi).
+4. **Testing:** `tests/unit/dot2782-*.test.ts` FAIL-on-base
+   (6 failed/2 passed) → PASS targeted + dot2778 hồi quy +
+   eslint file chạm. Không login, không ghi DB thật.
+5. **Review:** diff đúng `nextjs/apps/web-base-hosp`, không
+   `Shell.tsx`/MVC/deploy; fake không admin (seed không role),
+   không root toàn cục, A403 giữ root thật.
+6. **Publishing:** commit branch slice, parent verify/merge;
+   parent seed + kích hoạt + bật env demo + rebuild +
+   web-check live mới xét promote fake-flow.
+
+### Seed ZZFAKE_ROOT (`scripts/fake-seed/*zzfake142-root.sql`)
+
+| Hạng mục | Giá trị |
+|---|---|
+| Script | `seed-zzfake142-root.sql` (idempotent, 1 transaction, guard org demo DY + schema + chống chiếm Account/gh/Id trùng marker khác), `cleanup-zzfake142-root.sql` (đảo ngược, chỉ dòng marker cố định + role link seed user), `verify-zzfake142-root.sql` (chỉ SELECT, không hiện hash/secret) |
+| Dòng seed | `Sys_Staff` Id `…0002` (gh `ZZFAKE_ROOT`, Name `ZZFAKE Quan tri goc demo (IsRoot=1)`, Description ghi IsRoot=1 demo only) + `Sys_User` Id `…0001` (Account `ZZFAKE_ROOT`) + `Sys_UserLogOn` Id `…0003` + `Sys_UserStaff` Id `…0004`; `CreatorCode='ZZFAKE_ROOT'` mọi dòng |
+| Credential | Seed KHÓA (`Locked=1`) + mật khẩu placeholder `ZZFAKE142-LOCKED-NO-LOGIN` không đăng nhập được, `UserPwdPlaintext` NULL — repo không chứa mật khẩu dùng được |
+| Kích hoạt demo (parent) | Chạy seed trên demo DB → verify (marker OK, Locked=1, roles=0) → admin đặt lại mật khẩu `ZZFAKE_ROOT` qua flow A346 + mở khóa (`User_EnabledAccount`) → đặt env `HIS_DEMO_FAKE_ISROOT=1` ở deployment demo → rebuild/restart portal → web-check desktop/mobile: fake mở panel + lưu ủy quyền qua, Submit/Delete 403, non-root 403, env tắt 403, invalid payload 400 0 ghi, session không timeout, audit có `allowed_fake_root_demo` |
+| Dọn | Tắt env → `cleanup-zzfake142-root.sql` → verify counts seed = 0. Cleanup không xóa `Sys_Log` (audit giữ lại, đếm ZZFAKE=0 loại trừ Sys_Log) và không đụng `Sys_OrganizeAuthorize` (ủy quyền fake đã ghi khi check là thay đổi nghiệp vụ demo — verify đếm `CreatorCode='ZZFAKE_ROOT'`, parent snapshot/khôi phục theo nút đã test) |
+| Production thật | Không chạy seed, KHÔNG đặt `HIS_DEMO_FAKE_ISROOT`; nếu sót tài khoản fake mà env tắt thì vẫn 403 + audit `denied_403`; đếm ZZFAKE = 0 (trừ Sys_Log) trước go-live |
+
+### Residual trung thực (dot-2782)
+
+- Chưa chạy seed trên demo DB, chưa bật env, chưa live-check
+  (slice cấm login/ghi DB thật): promote A111/A113 cần parent
+  thực hiện chuỗi kích hoạt + web-check ở bảng trên rồi ghi
+  ma trận "PASS (fake-flow, chờ production data thật)".
+- Seed giả định `TopOrganizeId` demo = org DY
+  `6d5752a7-234a-403e-aa1c-df8b45d3469f` như seed ZZFAKE139;
+  parent verify `BusinessConfig:Top_OrganizeId` của BaseAPI
+  demo khớp trước khi chạy (lệch thì login `ZZFAKE_ROOT` sẽ
+  không thấy user — sửa `@org` trong script, không sửa code).
+- Phiên fake đã cấp còn hiệu lực tới hết session kể cả khi
+  tài khoản bị khóa/xóa giữa chừng (như cờ root thật trong
+  session); tắt env có hiệu lực ngay ở gate BFF vì env đọc
+  mỗi request. A403 vẫn cần root thật.

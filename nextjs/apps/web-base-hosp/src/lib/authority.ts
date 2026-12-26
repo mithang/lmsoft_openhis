@@ -5,6 +5,10 @@ import {
   type OperatorModel,
 } from '@his-next/shared-types';
 import { baseApiUrl } from './env';
+import {
+  FAKE_ROOT_AUTH_ACTIONS,
+  isSeededFakeRootOperator,
+} from './module-button-isroot-fake';
 import { sessionOrganizeId } from './org-scope';
 import { getServiceToken } from './user-token';
 
@@ -156,14 +160,45 @@ async function enrichAuthority(
 }
 
 /**
+ * Phạm vi root theo action (dot-2782 review142 IsRoot fake):
+ * caller truyền action đang gate; chỉ đúng 3 action ủy quyền
+ * Organizes mới xét tài khoản seed ZZFAKE_ROOT (IsRoot=1 logic,
+ * marker seed + env demo HIS_DEMO_FAKE_ISROOT='1', xem
+ * module-button-isroot-fake.ts). Không truyền action (page
+ * ModuleButton, A346 callerIsRoot) = root thật duy nhất như cũ
+ * — fake không thành root toàn cục, không Submit/Delete, không
+ * bỏ qua chặn reset tài khoản IsRoot, không admin.
+ */
+export interface RootAuthorityOptions {
+  action?: string;
+  env?: Record<string, string | undefined>;
+}
+
+function isFakeRootDemoForAction(
+  operator: OperatorModel,
+  options?: RootAuthorityOptions,
+): boolean {
+  if (!options?.action) return false;
+  if (!(FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(options.action)) {
+    return false;
+  }
+  return isSeededFakeRootOperator(operator, options.env ?? process.env);
+}
+
+/**
  * Quyết định root thuần (fetcher tiêm được để test): cờ session true ->
- * true ngay; thiếu userId -> false; còn lại enrich khớp danh tính.
+ * true ngay; fake seed ZZFAKE_ROOT đúng phạm vi 3 action Organizes
+ * + env demo -> true không cần enrich (danh tính phiên đã xác
+ * thực, marker seed cố định); thiếu userId -> false; còn lại
+ * enrich khớp danh tính.
  */
 export async function resolveRootAuthorityWith(
   operator: OperatorModel,
   fetchAuthority: AuthorityFetcher,
+  options?: RootAuthorityOptions,
 ): Promise<boolean> {
   if (operator.isRoot === true) return true;
+  if (isFakeRootDemoForAction(operator, options)) return true;
   const full = await enrichAuthority(operator, fetchAuthority);
   return full?.isRoot === true;
 }
@@ -265,9 +300,19 @@ async function resolveAuthorityCached(
   return resolved;
 }
 
-/** Root thật của phiên, cache 60s; lỗi enrich ném lên (fail-closed). */
-export async function resolveRootAuthority(operator: OperatorModel): Promise<boolean> {
+/**
+ * Root của phiên, cache 60s; lỗi enrich ném lên (fail-closed).
+ * dot-2782: options.action thuộc 3 action Organizes + tài khoản
+ * seed ZZFAKE_ROOT + env demo -> true (root-demo least-privilege,
+ * audit ở base-bff); mọi caller không truyền action giữ root
+ * thật duy nhất.
+ */
+export async function resolveRootAuthority(
+  operator: OperatorModel,
+  options?: RootAuthorityOptions,
+): Promise<boolean> {
   if (operator.isRoot === true) return true;
+  if (isFakeRootDemoForAction(operator, options)) return true;
   return (await resolveAuthorityCached(operator)).isRoot;
 }
 
