@@ -98,7 +98,7 @@ describe('dot-2664 X-21 panel-close focus return + ModuleButton disclosure', () 
     );
     expect(src).toContain('id="module-button-form-panel"');
     expect(src).toContain('id="module-button-auth-panel"');
-    expect(src).toMatch(/<p role="status" className="sr-only">\s*\{form/);
+    expect(src).toMatch(/<p role="status" className="sr-only">\s*\{details/); // dot2852 announcer chi tiet truoc form
     expect(src).toContain('const formOpenerRef = useRef<string | null>(null);');
     expect(src).toContain('const authOpenerRef = useRef<string | null>(null);');
     expect(src).toContain('onClick={closeForm}');

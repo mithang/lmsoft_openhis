@@ -210,6 +210,10 @@ describe('dot2414 form/list vai trò', () => {
       px: '1',
       zt: true,
       Description: '',
+      CreatorCode: '',
+      CreateTime: '',
+      LastModifierCode: '',
+      LastModifyTime: '',
     });
     expect(roleFormFromData({ Id: 'r2', Name: 'X', zt: '0' }).zt).toBe(false);
     expect(() => roleFormFromData(null)).toThrow();

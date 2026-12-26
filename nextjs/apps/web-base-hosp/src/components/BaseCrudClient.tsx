@@ -152,6 +152,7 @@ export const formFields = (fields: BaseField[]) => fields.filter((f) => !f.hideI
 export function detailsFieldsOf(
   fields: BaseField[],
   detailsFields?: string[],
+  detailsExtraFields?: BaseField[],
 ): BaseField[] {
   const visible = (f: BaseField) => !f.createOnly && f.type !== 'password';
   if (!detailsFields) return formFields(fields).filter(visible);
@@ -159,7 +160,13 @@ export function detailsFieldsOf(
   return detailsFields.flatMap((name) => {
     if (seen.has(name)) return [];
     seen.add(name);
-    const f = fields.find((x) => x.name === name);
+    // dot-2852 (A442): field chi-co-o-Details (Staff OrganizeId —
+    // BFF strip organizeid theo session nen khong khai vao fields
+    // Form/payload) khai qua detailsExtraFields, chi hien o panel
+    // chi-doc; khong khai = nhu cu, ten la van bi bo.
+    const f =
+      fields.find((x) => x.name === name) ??
+      detailsExtraFields?.find((x) => x.name === name);
     return f && visible(f) ? [f] : [];
   });
 }
@@ -1203,6 +1210,9 @@ export interface BaseCrudConfig {
    * field gom audit khong EnName; User Account/zt/px khong mat
    * khau). Chi co tac dung khi detailsReadonly. */
   detailsFields?: string[];
+  /** dot-2852 (A442): field chi hien o Details (khong vao bang/
+   * Form/payload ghi), vd Staff OrganizeId select co so goc. */
+  detailsExtraFields?: BaseField[];
   detailsLabels?: Record<string, string>;
   /** dot-2772: zt o Details la select Co/Khong nhu User/Details
    * goc thay checkbox Hieu luc cua Form. */
@@ -1792,7 +1802,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // theo ChargeCategory_GetTreeSelectJson nhu toolbar goc) nap
     // live options cung duong fields; searchField tinh (zt) khong
     // dict/optionsAction nen khong vao day, trang cu giu nguyen.
-    [...config.fields, ...(config.searchFields ?? [])]
+    [...config.fields, ...(config.searchFields ?? []), ...(config.detailsExtraFields ?? [])]
       .filter((f) => (f.dictCode || f.optionsAction || f.suggestionsAction) && !f.optionsDependsOn)
       .map((f) => [
         f.name,
@@ -2092,8 +2102,14 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
     // van chi formFields (submitForm) nen khong lot audit vao ghi.
     const preloadFields = [
       ...formFields(config.fields),
-      ...detailsFieldsOf(config.fields, config.detailsFields).filter(
-        (f) => f.hideInForm,
+      ...detailsFieldsOf(
+        config.fields,
+        config.detailsFields,
+        config.detailsExtraFields,
+      ).filter(
+        (f) =>
+          f.hideInForm ||
+          (config.detailsExtraFields ?? []).some((x) => x.name === f.name),
       ),
     ];
     for (const f of preloadFields) {
@@ -3447,7 +3463,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
           ) : null}
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {(formMode === 'details'
-              ? detailsFieldsOf(config.fields, config.detailsFields)
+              ? detailsFieldsOf(config.fields, config.detailsFields, config.detailsExtraFields)
               : formFields(config.fields))
               // dot-1462: createOnly không phải mật khẩu (asLoginUser) ẩn
               // hẳn khi sửa như gốc ẩn #divCreateAsLoginUser; mật khẩu giữ
@@ -3657,14 +3673,15 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
               </label>
             ))}
           </div>
-          {config.staffSignaturePreview ? (
+          {/* dot-2852 (A442): Details dung field goc — panel chu ky/vi tri ghi duoc chi o Form Sua rieng. */}
+          {config.staffSignaturePreview && formMode !== 'details' ? (
             <StaffSignaturePreview
               key={`picture-${editingId}-${editingOrganizeId}`}
               staffId={editingId}
               organizeId={editingOrganizeId}
             />
           ) : null}
-          {config.staffDutyList ? (
+          {config.staffDutyList && formMode !== 'details' ? (
             <fieldset className="mt-4">
               <legend className="text-sm font-medium text-slate-700">Vị trí liên quan</legend>
               <p className="mt-1 text-sm text-slate-600" data-testid="base-crud-duty-count">

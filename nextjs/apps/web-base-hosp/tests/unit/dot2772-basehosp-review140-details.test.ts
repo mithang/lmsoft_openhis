@@ -90,7 +90,7 @@ describe('dot-2772 A401/A499 Details dung goc, Sua qua Form rieng', () => {
     expect(crud).toContain('detailsFields?: string[]');
     expect(crud).toContain('detailsLabels?: Record<string, string>');
     expect(crud).toContain(
-      "formMode === 'details'\n              ? detailsFieldsOf(config.fields, config.detailsFields)",
+      "formMode === 'details'\n              ? detailsFieldsOf(config.fields, config.detailsFields, config.detailsExtraFields)",
     );
     expect(crud).toContain("config.detailsLabels?.[f.name]");
     expect(crud).toContain("f.required && formMode !== 'details' ? ' *' : ''");
@@ -108,7 +108,7 @@ describe('dot-2772 A401/A499 Details dung goc, Sua qua Form rieng', () => {
   });
 
   it('preload nap ca field details (audit) vao form state, payload van formFields', () => {
-    expect(crud).toContain('detailsFieldsOf(config.fields, config.detailsFields)');
+    expect(crud).toContain('config.detailsExtraFields,');
     expect(crud).toContain('for (const f of formFields(config.fields)) {');
   });
 });

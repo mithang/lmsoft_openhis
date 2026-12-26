@@ -25,13 +25,13 @@ function pageFiles(dir: string): string[] {
 }
 
 describe('dot-2765 A401/A499 Details readonly mac dinh', () => {
-  it('opt-in detailsReadonly chi bat o dung 2 trang menu + nguoi-dung', () => {
+  it('opt-in detailsReadonly chi bat o dung 4 trang menu + nguoi-dung + to-chuc (dot2848) + nhan-vien (dot2852)', () => {
     expect(menuPage).toContain('detailsReadonly: true');
     expect(userPage).toContain('detailsReadonly: true');
     const enabled = pageFiles(join(root, 'src/app')).filter((p) =>
       readFileSync(p, 'utf8').includes('detailsReadonly: true'),
     );
-    expect(enabled).toHaveLength(2);
+    expect(enabled).toHaveLength(4);
   });
 
   it('config khai detailsReadonly va nut Chi tiet mo mode details, Sua mo mode edit', () => {

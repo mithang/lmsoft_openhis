@@ -212,6 +212,11 @@ export interface RoleFormData extends RoleFormValues {
   id: string;
   /** OrganizeId gốc; '*' = vai trò hệ thống, form gốc khóa Name/Code. */
   organizeId: string;
+  /** dot-2852 (A436): audit 4 của Views/Role/Details.cshtml. */
+  CreatorCode: string;
+  CreateTime: string;
+  LastModifierCode: string;
+  LastModifyTime: string;
 }
 
 /** Role_GetFormJson (SysRoleEntity) -> giá trị form; hỏng -> ném. */
@@ -239,6 +244,10 @@ export function roleFormFromData(data: unknown): RoleFormData {
     px: identityText(row.px),
     zt: row.zt === '1',
     Description: identityText(row.Description),
+    CreatorCode: identityText(row.CreatorCode),
+    CreateTime: identityText(row.CreateTime),
+    LastModifierCode: identityText(row.LastModifierCode),
+    LastModifyTime: identityText(row.LastModifyTime),
   };
 }
 
