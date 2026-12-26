@@ -12,6 +12,7 @@ import {
   type RoleRow,
 } from '@/lib/role-permission';
 import { PermissionTree } from '../vai-tro/PermissionTree';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2753 X-36
 
 /**
  * dot-2414 (review16, P0): trang Phân quyền vai trò thật thay bảng
@@ -266,6 +267,23 @@ export function PermissionTreeClient() {
         </p>
       ) : null}
 
+      {/* dot-2753 (review137 X-36): nhãn đếm bền vững danh sách
+          vai trò theo rolesTotal (tổng thật, option chỉ trang
+          đầu) — lỗi tải suy từ total null chưa từng tải được để
+          lỗi lưu không lật nhãn, rỗng thật Tổng 0; amber cắt
+          trang trên giữ nguyên. Không aria-live. */}
+      <p className="mt-3 text-sm text-slate-600" data-testid="permission-roles-count">
+        {pagedCountStateLabel({
+          loading: loadingRoles,
+          error: !loadingRoles && rolesTotal === null ? 'Không tải được danh sách vai trò' : '',
+          total: rolesTotal,
+          unit: 'vai trò',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        })}
+      </p>
+
       {error ? (
         <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
@@ -276,6 +294,25 @@ export function PermissionTreeClient() {
           {notice}
         </div>
       ) : null}
+
+      {/* dot-2753 (review137 X-36): nhãn đếm bền vững cây quyền
+          — idle chưa chọn vai trò ghi rõ chưa xác định (không
+          rỗng giả), loading/lỗi chưa xác định, rỗng thật Tổng 0
+          cạnh câu rỗng nguyên văn trong PermissionTree, legend
+          "Đã chọn" giữ nguyên. */}
+      <p className="mt-4 text-sm text-slate-600" data-testid="permission-tree-count">
+        {!roleId
+          ? 'Chưa chọn vai trò — chưa xác định tổng số quyền'
+          : pagedCountStateLabel({
+              loading: loadState.status === 'loading' || (loadState.status === 'idle' && !!roleId),
+              error: loadState.status === 'error' ? loadState.message : '',
+              total: loadState.status === 'loaded' ? loadState.nodes.length : null,
+              unit: 'quyền',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+      </p>
 
       <div className="mt-4">
         {loadingRoles ? (

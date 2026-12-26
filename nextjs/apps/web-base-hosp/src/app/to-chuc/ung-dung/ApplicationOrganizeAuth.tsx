@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { friendlyErrorMessage } from '@his-next/i18n';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2753 X-36
 
 /**
  * dot-2394 (A012/A014 verify386): "Ủy quyền cơ sở" cho ứng dụng.
@@ -455,6 +456,22 @@ export function ApplicationOrganizeAuth() {
           này chưa chọn được tại đây.
         </p>
       ) : null}
+      {/* dot-2753 (review137 X-36): nhãn đếm bền vững danh sách
+          ứng dụng theo appsTotal (tổng thật, option chỉ trang
+          đầu) — lỗi tải suy từ total null chưa từng tải được để
+          lỗi lưu không lật nhãn, tải lại loading thắng total cũ,
+          rỗng thật Tổng 0; amber cắt trang trên giữ nguyên. */}
+      <p className="mt-3 text-sm text-slate-600" data-testid="auth-apps-count">
+        {pagedCountStateLabel({
+          loading: loadingApps,
+          error: !loadingApps && appsTotal === null ? 'Không tải được danh sách ứng dụng' : '',
+          total: appsTotal,
+          unit: 'ứng dụng',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        })}
+      </p>
       {error ? (
         <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
@@ -465,6 +482,25 @@ export function ApplicationOrganizeAuth() {
           {notice}
         </div>
       ) : null}
+      {/* dot-2753 (review137 X-36): nhãn đếm bền vững cơ sở ủy
+          quyền — idle chưa chọn ứng dụng ghi rõ chưa xác định
+          (không rỗng giả), loading (kể cả khoảnh khắc vừa chọn,
+          loadedAppId còn lệch và chưa có lỗi) / lỗi tải cơ sở
+          (loadedAppId lệch kèm error) chưa xác định thắng danh
+          sách cũ, rỗng thật Tổng 0 cạnh câu rỗng nguyên văn. */}
+      <p className="mt-3 text-sm text-slate-600" data-testid="auth-orgs-count">
+        {!appId
+          ? 'Chưa chọn ứng dụng — chưa xác định tổng số cơ sở'
+          : pagedCountStateLabel({
+              loading: loadingOrgs || (!!appId && loadedAppId !== appId && !error),
+              error: !!appId && !loadingOrgs && loadedAppId !== appId ? error : '',
+              total: loadedAppId === appId && appId ? orgs.length : null,
+              unit: 'cơ sở',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+      </p>
       {loadingApps ? (
         <p role="status" className="mt-3 text-sm text-slate-600">Đang tải danh sách ứng dụng…</p>
       ) : !appId ? (

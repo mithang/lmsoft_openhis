@@ -12,6 +12,7 @@ import {
 } from '@/lib/role-users';
 import { UserSelectorDialog } from '../nguoi-dung/UserSelectorDialog';
 import type { CheckedUser } from '../nguoi-dung/UserSelectorTree';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2753 X-36
 
 /**
  * dot-2419 (review vòng 19, A203/X-27): panel "Người dùng vai trò"
@@ -164,6 +165,25 @@ export function RoleUsersPanel({
         Bấm “Chọn người dùng” để mở hộp chọn cơ sở → khoa → người dùng như hệ thống gốc;
         người đang gán vai trò này được tích sẵn. Xác nhận trong hộp chọn sẽ lưu ngay —
         bỏ tích hết và xác nhận sẽ xóa toàn bộ người dùng của vai trò.
+      </p>
+
+      {/* dot-2753 (review137 X-36): nhãn đếm bền vững cây người
+          dùng — blocked vai trò hệ thống ghi rõ chưa xác định
+          (không rỗng giả), loading/lỗi chưa xác định, rỗng thật
+          Tổng 0 cạnh câu rỗng nguyên văn, "Đang gán N/M" giữ
+          nguyên. Không aria-live (status/alert đã announce). */}
+      <p className="mt-3 text-sm text-slate-600" data-testid="role-users-count">
+        {blockReason
+          ? 'Chưa xác định tổng số người dùng trong cây chọn'
+          : pagedCountStateLabel({
+              loading: state.kind === 'loading',
+              error: state.kind === 'error' ? state.message : '',
+              total: state.kind === 'loaded' ? state.options.length : null,
+              unit: 'người dùng trong cây chọn',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
       </p>
 
       {blockReason ? (
