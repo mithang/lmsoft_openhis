@@ -349,9 +349,9 @@ const SPECS: Record<string, ActionSpec> = {
       ['ypflCode', 'fk', 'Phân loại thuốc'],
       ['mrpc', 'fk', 'Tần suất mặc định'],
       ['mryf', 'fk', 'Cách dùng mặc định'],
-      ['zbbz', 'code', 'Hình thức đấu thầu'],
-      ['yptssx', 'code', 'Thuộc tính thuốc'],
-      ['tsypbz', 'code', 'Cờ thuốc đặc biệt'],
+      ['zbbz', 'fk', 'Hình thức đấu thầu'],
+      ['yptssx', 'fk', 'Thuộc tính thuốc'],
+      ['tsypbz', 'fk', 'Cờ thuốc đặc biệt'],
       ['xnhybdm', 'fk', 'Mã BHYT nông thôn mới'],
       ['djdw', 'code', 'Đơn vị định giá'],
       ['ypbzdm', 'fk', 'Mã đóng gói thuốc'],
@@ -497,7 +497,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['bz', 'code', 'Ghi chú'],
       ['badlCode', 'fk', 'Nhóm thu phí lớn của bệnh án'],
       ['zxks', 'fk', 'Khoa thực hiện mặc định'],
-      ['sqlx', 'code', 'Loại đăng ký'],
+      ['sqlx', 'fk', 'Loại đăng ký'],
       ['nbdlCode', 'fk', 'Nhóm thu phí lớn bảo hiểm nông nghiệp'],
       ['xnhybdm', 'fk', 'Mã BHYT nông thôn mới'],
       zt,
@@ -741,6 +741,11 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
       // gói/chuẩn quốc gia thuốc+hạng mục cũng fk (trước
       // 'code' 11/11 spec nên rác qua strict + số JSON ép
       // chuỗi, tier1 clearableText không key-check).
+      // dot-2818 review147: dict-code sqlx/zbbz/yptssx/
+      // tsypbz (select ItemsData Code, Code mục từ điển đã
+      // fk) cũng fk (trước 'code' 4/4 spec nên rác qua
+      // strict + số JSON ép chuỗi, tier1 clearableText
+      // không key-check; fjCode enum tier1 đã phủ giữ code).
       if (kind === 'fk' && trimmed !== '' && isBadKeyText(trimmed)) {
         return null;
       }
