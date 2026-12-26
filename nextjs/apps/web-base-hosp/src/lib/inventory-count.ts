@@ -41,7 +41,7 @@ export const INVENTORY_COUNT = {
     'StaffController/checkEamil',
   ],
   pages: 68,
-  bffRoutes: 39,
+  bffRoutes: 41,
   allowlistRead: 170,
   allowlistWrite: 100,
   allowlistTotal: 270,

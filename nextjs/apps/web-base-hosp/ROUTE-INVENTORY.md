@@ -54,7 +54,7 @@
 | Class controller unique / file `.cshtml` | **60** (12 class 2 file mirror) / **184** (131 ngoài Areas + 53 Areas; Index 66, Form 51, `_*.cshtml` 16) | script trên cây HOSP.Web — khớp §0 đợt 4 |
 | Allowlist BFF | **270** = đọc 170 + ghi 100, giao nhau 0 | khóa `BASE_READ_ACTIONS`/`BASE_WRITE_ACTIONS` (ma trận X-29 từng ghi 271 — đã đổi theo code, số này mới là hiện hành tại base trên) |
 | Page Next.js | **68** `page.tsx` | script trên `src/app` (đợt 4: 59 route; X-29 từng ghi 66 page) |
-| BFF route | **39** `route.ts` | script trên `src/app` (bảng §6 đợt 4 đã superseded) |
+| BFF route | **41** `route.ts` | script trên `src/app` (bảng §6 đợt 4 đã superseded) |
 | File unit test | **355** | `tests/unit/*.test.ts` gồm test dot-2534 của vòng này |
 
 Trạng thái từng action/mục X, bằng chứng live và blocker: **chỉ tra ma
