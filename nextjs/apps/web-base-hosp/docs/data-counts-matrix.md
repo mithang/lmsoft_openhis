@@ -717,3 +717,30 @@ cần web-checker xác nhận live sau merge + rebuild (write-free,
 desktop + mobile); đối chiếu live số dòng từng danh mục với
 count DB cùng phạm vi vẫn chưa đo; worker không
 login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2741 (review135, X-36 nhãn đếm Report/Consult)
+
+Audit tại base V2.2 `75e6a3cd9` (Planning → Review →
+Development → Testing → Review; nghiên cứu DataTables/jqGrid +
+mẫu pagedCountStateLabel dot-2687/2709/2722/2730/2735; senior
+tự approve, ghi tại đây và trong lock test): họ cây/panel chưa
+có pagedCountStateLabel gồm cây báo cáo ReportClient và
+ConsultClient (khoa, phòng khám theo khoa, chuyên gia trong
+panel tạo phòng khám chuyên gia) — không dòng đếm ở mọi trạng
+thái, loading chỉ role=status, lỗi chỉ role=alert, rỗng thật
+chỉ câu "Không có…/chưa có…" không "Tổng 0", phòng khám idle
+chưa chọn khoa im lặng về tổng, tải lại khoa/phòng khám giữ
+rows cũ trong state. Nay một dòng đếm bền vững phía trên branch
+loading/lỗi/rỗng/bảng từng bề mặt,
+`pagedCountStateLabel({showPage:false})` cho loading/lỗi chưa
+xác định (thắng total cũ), thành công "Tổng N …" (rỗng thật
+Tổng 0 cạnh câu rỗng nguyên văn), phòng khám chưa chọn khoa
+ghi rõ chưa xác định. Khóa bởi
+`tests/unit/dot2741-basehosp-review135-x36-labels.test.ts`
+(FAIL-on-base 6/7 trước sửa; ca helper đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn mới
+cần web-checker xác nhận live sau merge + rebuild (write-free,
+desktop + mobile); đối chiếu live số dòng từng danh mục với
+count DB cùng phạm vi vẫn chưa đo; worker không
+login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.

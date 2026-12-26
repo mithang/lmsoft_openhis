@@ -17,6 +17,7 @@ import {
   type ReportParentInfo,
   type ReportRow,
 } from './report';
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2741 X-36
 
 /**
  * dot-2401 (A187-A196): quản lý báo cáo — bản Next của
@@ -345,6 +346,23 @@ export function ReportClient() {
                   : 'sửa báo cáo'
             } cho ${panel.row.reportName || panel.row.reportCode || panel.row.id} bên dưới danh sách báo cáo.`
           : ''}
+      </p>
+
+      {/* dot-2741 (X-36): nhãn đếm bền vững 3 trạng thái phía
+          trên branch loading/rỗng/cây — loading/lỗi chưa xác
+          định tổng (thắng rows cũ khi tải lại lọc mới), rỗng
+          thật Tổng 0 cạnh câu rỗng nguyên văn. Không aria-live:
+          loading role=status + lỗi role=alert đã announce. */}
+      <p className="mb-2 text-sm text-slate-600" data-testid="report-count">
+        {pagedCountStateLabel({
+          loading,
+          error: loadError,
+          total: rows !== null ? rows.length : null,
+          unit: 'dòng cây báo cáo',
+          page: 1,
+          totalPages: null,
+          showPage: false,
+        })}
       </p>
 
       {loading ? (
