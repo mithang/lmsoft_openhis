@@ -101,11 +101,17 @@ export function ReportClient() {
   // focus rơi BODY suốt chu kỳ tải, tải xong không ai trả — ghi
   // nút gốc + panel khi submit, effect dưới trả focus sau chu
   // kỳ loading thật (mẫu phân trang dot-2746/board dot-2731).
+  // dot-2758 (review138 X-21): residual cùng họ — nút dòng
+  // Bật/Vô hiệu/Xóa + nút Lưu disabled={saving} cũng rơi BODY,
+  // thành công reload làm cây/nút mở unmount trước rAF của
+  // dot-2664; dùng lại pending này, armed theo loading||saving
+  // (ghi lỗi không reload vẫn trả nút gốc, thành công chờ hết
+  // reload), đích gốc -> kề -> panel, chỉ khi focus rơi BODY.
   const searchFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
   const searchFocusArmedRef = useRef(false);
   useEffect(() => {
     if (!searchFocusRef.current) return;
-    if (loading) {
+    if (loading || saving) {
       searchFocusArmedRef.current = true;
       return;
     }
@@ -115,10 +121,12 @@ export function ReportClient() {
     searchFocusArmedRef.current = false;
     if (document.activeElement === document.body) {
       const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const sibling = document.getElementById(target.fallbackId) as HTMLButtonElement | null;
       if (origin && !origin.disabled) origin.focus();
+      else if (sibling && !sibling.disabled) sibling.focus();
       else document.getElementById('report-tree-panel')?.focus();
     }
-  }, [loading]);
+  }, [loading, saving]);
 
   const loadTree = useCallback(async (kw: string, type: string) => {
     const req = ++treeReqRef.current;
@@ -245,6 +253,18 @@ export function ReportClient() {
       }
     }
     setFieldError(null);
+    // dot-2758: lỗi ghi -> về nút Lưu, thành công panel unmount
+    // -> về nút mở sau reload (fallback), hết đích -> panel cây.
+    if (
+      (panel.kind === 'main' && parent) ||
+      (panel.kind === 'detail-add' && parent) ||
+      (panel.kind === 'detail-update' && detail)
+    ) {
+      searchFocusRef.current = {
+        id: 'report-save-btn',
+        fallbackId: panelOpenerRef.current ?? 'report-tree-panel',
+      };
+    }
     if (panel.kind === 'main' && parent) {
       void runAction(
         () =>
@@ -285,6 +305,10 @@ export function ReportClient() {
   const confirmDelete = useCallback(
     (row: ReportRow) => {
       if (!window.confirm('Bạn có chắc muốn xóa báo cáo hiện tại?')) return;
+      // dot-2758: id theo row.id — xóa thành công nút gốc biến
+      // mất thật nên về panel cây, không nhảy nút Xóa dòng kế;
+      // xóa lỗi nút còn đó thì trả về đúng nút.
+      searchFocusRef.current = { id: `report-delete-btn-${row.id}`, fallbackId: 'report-tree-panel' };
       if (row.kind === 'detail') {
         void runAction(() => deleteDetail(browserFetch, row.ismx), 'Xóa báo cáo thành công');
       } else if (row.kind === 'main') {
@@ -457,8 +481,10 @@ export function ReportClient() {
                   </button>
                   <button
                     type="button"
+                    id={`report-delete-btn-${row.id}`}
                     className={btnDangerCls}
                     disabled={saving}
+                    aria-controls="report-tree-panel"
                     aria-label={`Xóa báo cáo chính ${row.reportName || row.reportCode || row.id}`}
                     onClick={() => confirmDelete(row)}
                   >
@@ -471,30 +497,36 @@ export function ReportClient() {
                   {row.stopped ? (
                     <button
                       type="button"
+                      id={`report-status-btn-${row.id}`}
                       className={btnGhostCls}
                       disabled={saving}
+                      aria-controls="report-tree-panel"
                       aria-label={`Bật báo cáo ${row.reportName || row.reportCode || row.id}`}
-                      onClick={() =>
+                      onClick={() => {
+                        searchFocusRef.current = { id: `report-status-btn-${row.id}`, fallbackId: 'report-tree-panel' };
                         void runAction(
                           () => setDetailStatus(browserFetch, row.ismx, '1'),
                           'Bật báo cáo thành công',
-                        )
-                      }
+                        );
+                      }}
                     >
                       Bật
                     </button>
                   ) : (
                     <button
                       type="button"
+                      id={`report-status-btn-${row.id}`}
                       className={btnGhostCls}
                       disabled={saving}
+                      aria-controls="report-tree-panel"
                       aria-label={`Vô hiệu báo cáo ${row.reportName || row.reportCode || row.id}`}
-                      onClick={() =>
+                      onClick={() => {
+                        searchFocusRef.current = { id: `report-status-btn-${row.id}`, fallbackId: 'report-tree-panel' };
                         void runAction(
                           () => setDetailStatus(browserFetch, row.ismx, '0'),
                           'Dừng báo cáo thành công',
-                        )
-                      }
+                        );
+                      }}
                     >
                       Vô hiệu
                     </button>
@@ -513,8 +545,10 @@ export function ReportClient() {
                   </button>
                   <button
                     type="button"
+                    id={`report-delete-btn-${row.id}`}
                     className={btnDangerCls}
                     disabled={saving}
+                    aria-controls="report-tree-panel"
                     aria-label={`Xóa chi tiết ${row.reportName || row.reportCode || row.id}`}
                     onClick={() => confirmDelete(row)}
                   >
@@ -742,6 +776,7 @@ export function ReportClient() {
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
+              id="report-save-btn"
               className={btnCls}
               disabled={saving || !panelReady}
               onClick={save}
