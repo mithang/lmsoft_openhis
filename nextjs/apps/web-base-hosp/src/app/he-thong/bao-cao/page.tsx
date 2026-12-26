@@ -44,7 +44,8 @@ export default async function Page() {
           dữ liệu mẫu ZZFAKE, nối hồ sơ thật + ký số là residual. */}
       <h2 className="mt-8 text-xl font-bold text-slate-900">In ấn biểu mẫu</h2>
       <p className="mt-2 text-sm text-slate-600">
-        Biểu mẫu theo Thông tư 32/2023/TT-BYT và XML giám định BHYT theo
+        Biểu mẫu theo Thông tư 32/2023/TT-BYT, bảng kê chi phí mẫu
+        01/KBCB theo Quyết định 697/QĐ-BYT và XML giám định BHYT theo
         Quyết định 130/QĐ-BYT. Dữ liệu hiện tại là mẫu ZZFAKE, chưa ký số
         thật — không dùng cho hồ sơ thật, không gửi Cổng giám định.
       </p>
@@ -70,7 +71,7 @@ export default async function Page() {
         ))}
         <li className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 bg-white p-4">
           <span className="text-sm text-slate-900">
-            XML giám định BHYT mẫu ZZFAKE (XML1/XML2/XML3, chưa ký số thật)
+            XML giám định BHYT mẫu ZZFAKE (XML1–XML5, chưa ký số thật)
           </span>
           <a
             className="rounded bg-slate-900 px-3 py-2 text-sm text-white"

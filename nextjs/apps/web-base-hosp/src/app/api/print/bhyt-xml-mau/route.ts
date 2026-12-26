@@ -7,7 +7,7 @@ import {
 
 /**
  * dot-2769 (review139 slice6) X-15 bước 1: tải XML giám định BHYT
- * QĐ 130 mẫu ZZFAKE (XML1/XML2/XML3) sau đăng nhập. CHƯA ký số
+ * QĐ 130 mẫu ZZFAKE (XML1–XML5) sau đăng nhập. CHƯA ký số
  * thật (CHUKYDONVI = ZZFAKE-CHUA-KY-SO-THAT), không gửi Cổng giám
  * định; tên file mang dấu ZZFAKE.
  */
