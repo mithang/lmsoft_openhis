@@ -125,3 +125,39 @@ nguyên với `sys_kmglmx.xmdm`).
   Vendor DDL thật về: cleanup + live-check lại; sentinel 139139139
   phải biến mất cùng cleanup (đếm ZZFAKE139 = 0 trước go-live, kèm
   kiểm tra xmdm sentinel).
+
+## dot-2795 (vòng 143 slice6) — Project A153–A157 + Consult fake-flow
+
+Audit UI/BFF/seed: BFF Project/Consult đã fail-closed (dot-2467…
+2700, 2568/2662/2688), seed gốc/Mx/StaffConsult khớp flow đọc
+live r142. Lỗ thật còn lại phía ghi + seed con:
+
+- **Consult ghi-lưu** báo thành công theo ack rồi reload, không
+  verify phòng mới xuất hiện (expert trùng zsCode bị gốc
+  `continue` lặng = 0 phòng mới vẫn success; normal tạo thiếu
+  vẫn ack). Nay `consultWriteReflected` (tiền lệ Mx dot-2625):
+  chụp rooms trước ghi, tải lại sau ghi, expert phải có ≥1
+  zsId mới (≤ số đã tick), normal đúng zssl zsId mới, không
+  mất phòng cũ; verify fail đóng panel (tránh tạo trùng
+  normal) + báo lỗi trung thực, không notice thành công.
+- **Project xóa dự án** báo "Xóa thành công!" trước khi tải lại
+  catalog. Nay `projectDeleteReflected`: catalog tươi không
+  còn kmdm mới báo thành công.
+- **Seed nút con `ZZFAKE139C`** (`sjkmdm=ZZFAKE139`, xmlx=1,
+  zt=1): trước đây chỉ nút gốc nên A154 ProjectTypeChildForm
+  chưa có dòng fake để live-check; cùng 1 INSERT guard từng
+  dòng (DB đã có gốc vẫn seed được con, khóa đếm cũ giữ
+  nguyên), cleanup xóa gốc+con
+  theo CreatorCode, verify assert `child OK`.
+
+Promote đề xuất parent xét sau merge + chạy seed đã sửa +
+rebuild + web-check live desktop/mobile (Project gốc/con/Mx
+hiện ZZ, Consult panel + ghi đảo ngược ZZ nếu parent cho phép
+ghi fake): **A153/A154/A155/A157 + Consult ghi-lưu PASS
+(fake-flow, chờ vendor/production data thật)** — schema
+sys_kmglzb/mx + Sys_StaffConsult vẫn là DDL suy từ entity,
+vendor DDL thật về phải cleanup ZZFAKE139 (gồm nút con
+ZZFAKE139C + sentinel xmdm 139139139) rồi live-check lại;
+dòng StaffConsult fake cố ý không gắn nhân viên thật nên
+không hiện trong panel (chỉ gỡ 502), ghi Consult thật vẫn
+chờ production data/UAT.

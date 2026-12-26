@@ -8,6 +8,7 @@ import {
   filterProjects,
   insertProjectMx,
   mxWriteReflected,
+  projectDeleteReflected,
   updateProjectMx,
   xmlxLabel,
   type ProjectCatalog,
@@ -226,10 +227,23 @@ export function ProjectMxClient() {
       setBusy(false);
       return;
     }
-    setKmdm('');
-    setData(null);
-    setMessage('Xóa thành công!');
-    await loadCatalog();
+    // dot-2795: tải catalog tươi + verify dự án đã biến mất mới
+    // báo thành công (trước đây báo trước khi tải lại).
+    try {
+      const fresh = await fetchProjectCatalog(browserFetch);
+      setCatalog(fresh);
+      setKmdm('');
+      setData(null);
+      if (!projectDeleteReflected(fresh, kmdm)) {
+        setError(`Đã gửi xóa nhưng dự án ${kmdm} vẫn còn trong danh sách sau khi tải lại, vui lòng kiểm tra lại.`);
+      } else {
+        setMessage('Xóa thành công!');
+      }
+    } catch (e) {
+      setKmdm('');
+      setData(null);
+      setError(`Đã gửi xóa nhưng tải lại danh sách thất bại: ${errText(e)}`);
+    }
     setBusy(false);
   };
 
