@@ -166,7 +166,7 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     }
   });
 
-  it('X-21: 68 page/ma trận/title, th scope 123/123, bảng có tên 26/26, form aria-invalid 17/40 triage 28/28 còn 23 phân loại', () => {
+  it('X-21: 68 page/ma trận/title, th scope 124/124, bảng có tên 27/27, form aria-invalid 18/41 triage 28/28 còn 23 phân loại', () => {
     const pages = walk(join(appRoot, 'src/app'), /^page\.tsx$/);
     expect(pages).toHaveLength(68);
     expect(
@@ -180,13 +180,13 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
       pageSection.split('\n').filter((l) => l.startsWith('| /')),
     ).toHaveLength(68);
     expect(walk(join(appRoot, 'tests/unit'), /a11y.*\.test\.ts$/)).toHaveLength(
-      13,
+      15, // dot-2824: +dot2685/dot2731 a11y lock thật
     );
 
     const tsx = [...srcText.entries()].filter(([p]) => p.endsWith('.tsx'));
     const allTsx = tsx.map(([, t]) => t).join('\n');
-    expect(allTsx.match(/<th[\s>]/g)).toHaveLength(123);
-    expect(allTsx.match(/<th[^>]*scope=/g)).toHaveLength(123);
+    expect(allTsx.match(/<th[\s>]/g)).toHaveLength(124) // dot-2824 count thật;
+    expect(allTsx.match(/<th[^>]*scope=/g)).toHaveLength(124) // dot-2824 count thật;
     let tables = 0;
     let namedTables = 0;
     for (const [, text] of tsx) {
@@ -201,24 +201,24 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
         }
       }
     }
-    expect(tables).toBe(26);
-    expect(namedTables).toBe(26);
+    expect(tables).toBe(27); // dot-2824
+    expect(namedTables).toBe(27); // dot-2824
 
     const formFiles = tsx.filter(([, t]) =>
       /<(input|select|textarea)[\s>]/.test(t),
     );
-    expect(formFiles).toHaveLength(40);
+    expect(formFiles).toHaveLength(41); // dot-2824
     const withAriaInvalid = formFiles.filter(([, t]) =>
       t.includes('aria-invalid'),
     );
-    expect(withAriaInvalid).toHaveLength(17);
+    expect(withAriaInvalid).toHaveLength(18); // dot-2824
     const remaining = formFiles
       .filter(([, t]) => !t.includes('aria-invalid'))
       .map(([p]) => p);
     expect(remaining).toHaveLength(23);
     for (const p of remaining) expect(doc).toContain(p);
     // Live toàn trang ghi chưa đo, không khai tử số từ shots cũ.
-    for (const needle of ['17/40', 'triage 28/28', '136 lượt', 'chưa đo trong repo']) {
+    for (const needle of ['18/41', 'triage 28/28', '136 lượt', 'chưa đo trong repo']) {
       expect(doc).toContain(needle);
     }
   });

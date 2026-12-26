@@ -52,8 +52,8 @@ const TEXT_REQUIRED = [
 // cả hai lớp); rỗng = xóa chủ đích, họ tên khoảng trắng giữ.
 const TEXT_OPTIONAL = [
   { name: 'departmentcode', label: 'Khoa', key: false },
-  { name: 'zc', label: 'Chức danh', key: false },
-  { name: 'kflb', label: 'Loại phục hồi chức năng', key: false },
+  { name: 'zc', label: 'Chức danh', key: true }, // dot-2824 dict-code
+  { name: 'kflb', label: 'Loại phục hồi chức năng', key: true }, // dot-2824 dict-code
   { name: 'zjh', label: 'Số giấy tờ', key: true },
   { name: 'headicon', label: 'Ảnh đại diện', key: false },
   { name: 'mobilephone', label: 'Điện thoại', key: false },
