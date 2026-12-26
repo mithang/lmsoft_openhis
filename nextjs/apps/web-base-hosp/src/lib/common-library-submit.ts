@@ -90,7 +90,10 @@ interface FieldSpec {
   required?: boolean;
   /** dot-2800 review144: py mã đầu chữ tra cứu key-check
    * isBadKeyText (trước kind 'text' + strict 'text' nên py
-   * rác qua cả hai lớp ở ChargeItem/ChargeCategory/Medicine). */
+   * rác qua cả hai lớp ở ChargeItem/ChargeCategory/Medicine).
+   * dot-2812 review146: + mã ngoài BHYT/đăng ký/giá/đóng gói/
+   * chuẩn quốc gia 11 spec clearableText thuốc/hạng mục —
+   * key-check + không ép số JSON thành mã (strict 'fk'). */
   key?: boolean;
 }
 
@@ -290,10 +293,13 @@ function validateEntitySubmit(
           : `Trường ${field.label} không hợp lệ`;
       }
       // dot-2800: py rác lỗi mã riêng, không phải nhập thiếu.
+      // dot-2812: mã ngoài clearableText số JSON bị ép chuỗi
+      // lặng lẽ ở normalizeValue — mã định danh chỉ nhận chuỗi
+      // như strict 'fk' (py kind 'text' vốn đã chỉ chuỗi).
       if (
         field.key &&
-        typeof normalized === 'string' &&
-        isBadKeyText(normalized)
+        (typeof value !== 'string' ||
+          (typeof normalized === 'string' && isBadKeyText(normalized)))
       ) {
         return `Trường ${field.label} không hợp lệ`;
       }
@@ -701,17 +707,17 @@ export function validateSysChargeItemSubmit(
     // dot-2476: field tùy chọn chuỗi/mã form gốc (entity string).
     { name: 'gg', label: 'Quy cách', kind: 'clearableText' },
     { name: 'sccj', label: 'Nhà sản xuất', kind: 'clearableText' },
-    { name: 'pzwh', label: 'Số đăng ký', kind: 'clearableText' },
-    { name: 'gjybdm', label: 'Mã BHYT quốc gia', kind: 'clearableText' },
-    { name: 'ybdm', label: 'Mã BHYT tỉnh', kind: 'clearableText' },
+    { name: 'pzwh', label: 'Số đăng ký', kind: 'clearableText', key: true },
+    { name: 'gjybdm', label: 'Mã BHYT quốc gia', kind: 'clearableText', key: true },
+    { name: 'ybdm', label: 'Mã BHYT tỉnh', kind: 'clearableText', key: true },
     { name: 'gjybmc', label: 'Tên BHYT quốc gia', kind: 'clearableText' },
-    { name: 'wjdm', label: 'Mã giá', kind: 'clearableText' },
+    { name: 'wjdm', label: 'Mã giá', kind: 'clearableText', key: true },
     { name: 'bz', label: 'Ghi chú', kind: 'clearableText' },
     { name: 'badlCode', label: 'Nhóm thu phí lớn của bệnh án', kind: 'clearableText' },
     { name: 'zxks', label: 'Khoa thực hiện mặc định', kind: 'clearableText' },
     { name: 'sqlx', label: 'Loại đăng ký', kind: 'clearableText' },
     { name: 'nbdlCode', label: 'Nhóm thu phí lớn bảo hiểm nông nghiệp', kind: 'clearableText' },
-    { name: 'xnhybdm', label: 'Mã BHYT nông thôn mới', kind: 'clearableText' },
+    { name: 'xnhybdm', label: 'Mã BHYT nông thôn mới', kind: 'clearableText', key: true },
     ...ZT_PX,
   ];
   const guard = guardFormSubmit(payload, 'sfxmId', 'hạng mục thu phí', fields);
@@ -1070,10 +1076,10 @@ export function validateSysMedicineSubmit(
     // string) + mzzybz enum select gốc.
     { name: 'ycmc', label: 'Tên nhà sản xuất', kind: 'clearableText' },
     { name: 'spm', label: 'Tên thương mại', kind: 'clearableText' },
-    { name: 'pzwh', label: 'Số đăng ký', kind: 'clearableText' },
-    { name: 'gjybdm', label: 'Mã BHYT quốc gia', kind: 'clearableText' },
+    { name: 'pzwh', label: 'Số đăng ký', kind: 'clearableText', key: true },
+    { name: 'gjybdm', label: 'Mã BHYT quốc gia', kind: 'clearableText', key: true },
     { name: 'gjybmc', label: 'Tên BHYT quốc gia', kind: 'clearableText' },
-    { name: 'ybdm', label: 'Mã BHYT', kind: 'clearableText' },
+    { name: 'ybdm', label: 'Mã BHYT', kind: 'clearableText', key: true },
     { name: 'ybgg', label: 'Quy cách BHYT', kind: 'clearableText' },
     { name: 'bz', label: 'Ghi chú', kind: 'clearableText' },
     { name: 'zxdw', label: 'Đơn vị nhỏ nhất', kind: 'clearableText' },
@@ -1083,10 +1089,10 @@ export function validateSysMedicineSubmit(
     { name: 'zbbz', label: 'Hình thức đấu thầu', kind: 'clearableText' },
     { name: 'yptssx', label: 'Thuộc tính thuốc', kind: 'clearableText' },
     { name: 'tsypbz', label: 'Cờ thuốc đặc biệt', kind: 'clearableText' },
-    { name: 'xnhybdm', label: 'Mã BHYT nông thôn mới', kind: 'clearableText' },
+    { name: 'xnhybdm', label: 'Mã BHYT nông thôn mới', kind: 'clearableText', key: true },
     { name: 'djdw', label: 'Đơn vị định giá', kind: 'clearableText' },
-    { name: 'ypbzdm', label: 'Mã đóng gói thuốc', kind: 'clearableText' },
-    { name: 'ypzsm', label: 'Số chuẩn thuốc quốc gia', kind: 'clearableText' },
+    { name: 'ypbzdm', label: 'Mã đóng gói thuốc', kind: 'clearableText', key: true },
+    { name: 'ypzsm', label: 'Số chuẩn thuốc quốc gia', kind: 'clearableText', key: true },
     // dot-2507: sfdlMc/ypflMc/mryfmc là computed JOIN của VO,
     // ybdj là ô hiển thị cxjje gốc — guard cắt scalar, không
     // còn clearableText client khai. kcyjz form thuốc thường

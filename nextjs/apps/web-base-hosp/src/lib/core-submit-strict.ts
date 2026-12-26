@@ -339,10 +339,10 @@ const SPECS: Record<string, ActionSpec> = {
       ['zfbl', 'decimal', 'Tỷ lệ tự trả'],
       ['ycmc', 'code', 'Tên nhà sản xuất'],
       ['spm', 'code', 'Tên thương mại'],
-      ['pzwh', 'code', 'Số đăng ký'],
-      ['gjybdm', 'code', 'Mã BHYT quốc gia'],
+      ['pzwh', 'fk', 'Số đăng ký'],
+      ['gjybdm', 'fk', 'Mã BHYT quốc gia'],
       ['gjybmc', 'code', 'Tên BHYT quốc gia'],
-      ['ybdm', 'code', 'Mã BHYT'],
+      ['ybdm', 'fk', 'Mã BHYT'],
       ['ybgg', 'code', 'Quy cách BHYT'],
       ['bz', 'code', 'Ghi chú'],
       ['zxdw', 'code', 'Đơn vị nhỏ nhất'],
@@ -352,10 +352,10 @@ const SPECS: Record<string, ActionSpec> = {
       ['zbbz', 'code', 'Hình thức đấu thầu'],
       ['yptssx', 'code', 'Thuộc tính thuốc'],
       ['tsypbz', 'code', 'Cờ thuốc đặc biệt'],
-      ['xnhybdm', 'code', 'Mã BHYT nông thôn mới'],
+      ['xnhybdm', 'fk', 'Mã BHYT nông thôn mới'],
       ['djdw', 'code', 'Đơn vị định giá'],
-      ['ypbzdm', 'code', 'Mã đóng gói thuốc'],
-      ['ypzsm', 'code', 'Số chuẩn thuốc quốc gia'],
+      ['ypbzdm', 'fk', 'Mã đóng gói thuốc'],
+      ['ypzsm', 'fk', 'Số chuẩn thuốc quốc gia'],
       ['kcyjz', 'int', 'Giá trị cảnh báo tồn kho'],
       ['mzzybz', 'code', 'Cờ ngoại trú/nội trú'],
       zt,
@@ -489,17 +489,17 @@ const SPECS: Record<string, ActionSpec> = {
       ['dwjls', 'int', 'Số lượng đơn vị tính'],
       ['gg', 'code', 'Quy cách'],
       ['sccj', 'code', 'Nhà sản xuất'],
-      ['pzwh', 'code', 'Số đăng ký'],
-      ['gjybdm', 'code', 'Mã BHYT quốc gia'],
-      ['ybdm', 'code', 'Mã BHYT tỉnh'],
+      ['pzwh', 'fk', 'Số đăng ký'],
+      ['gjybdm', 'fk', 'Mã BHYT quốc gia'],
+      ['ybdm', 'fk', 'Mã BHYT tỉnh'],
       ['gjybmc', 'code', 'Tên BHYT quốc gia'],
-      ['wjdm', 'code', 'Mã giá'],
+      ['wjdm', 'fk', 'Mã giá'],
       ['bz', 'code', 'Ghi chú'],
       ['badlCode', 'fk', 'Nhóm thu phí lớn của bệnh án'],
       ['zxks', 'fk', 'Khoa thực hiện mặc định'],
       ['sqlx', 'code', 'Loại đăng ký'],
       ['nbdlCode', 'fk', 'Nhóm thu phí lớn bảo hiểm nông nghiệp'],
-      ['xnhybdm', 'code', 'Mã BHYT nông thôn mới'],
+      ['xnhybdm', 'fk', 'Mã BHYT nông thôn mới'],
       zt,
       px,
     ],
@@ -737,6 +737,10 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
       // (trước 'text' cả 10 spec core, tier1 6 họ còn sót
       // Department/Staff/Registor/ChargeItem/ChargeCategory/
       // Medicine chưa key-check nên py rác qua cả hai lớp).
+      // dot-2812 review146: mã ngoài BHYT/đăng ký/giá/đóng
+      // gói/chuẩn quốc gia thuốc+hạng mục cũng fk (trước
+      // 'code' 11/11 spec nên rác qua strict + số JSON ép
+      // chuỗi, tier1 clearableText không key-check).
       if (kind === 'fk' && trimmed !== '' && isBadKeyText(trimmed)) {
         return null;
       }
