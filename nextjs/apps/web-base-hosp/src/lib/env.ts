@@ -78,6 +78,18 @@ export function identitySigningSecret(): string | null {
   }
   return v;
 }
+/**
+ * dot-2813 (X-04/X-09): production thiếu BFF_SESSION_SECRET hợp lệ
+ * là lỗi cấu hình tường minh (dot-2807 đặt ở session-identity-guard,
+ * nay chuyển về env để base-api callBase tự chặn mọi caller trực
+ * tiếp mà không vòng import; guard re-export giữ tương thích).
+ * Ngoài production null (staged unsigned dev/test như cũ).
+ */
+export function productionIdentitySecretError(): string | null {
+  if (process.env.NODE_ENV !== 'production') return null;
+  if (identitySigningSecret()) return null;
+  return 'Thiếu cấu hình BFF_SESSION_SECRET riêng cho production (không dùng mặc định dev)';
+}
 export function hospApiUrl(): string {
   const v = process.env.HOSP_API_URL;
   if (!v) throw new Error('Thiếu cấu hình HOSP_API_URL (vd http://127.0.0.1:5333)');

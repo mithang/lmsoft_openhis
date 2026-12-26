@@ -1,10 +1,10 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import Redis from 'ioredis';
 import {
   OperatorModelSchema,
   type OperatorModel,
 } from '@his-next/shared-types';
-import { redisPassword, redisUrl } from './env';
+import { identitySigningSecret, redisPassword, redisUrl } from './env';
 
 /**
  * Session BFF — Redis store bền + cache in-memory, server-only (dot-2767).
@@ -23,11 +23,11 @@ import { redisPassword, redisUrl } from './env';
  *   hoặc NEXT_PUBLIC_APP_URL https (không có
  *   công tắc hạ Secure ở production) — trước đây chỉ
  *   NODE_ENV=production nên deploy https staging/custom-server cấp
- *   cookie phiên không Secure. Ký HMAC giá trị cookie đã thử trong
- *   vòng này rồi senior rút: đổi format id.chữ-ký vỡ 124 file test
- *   helper dựng cookie bare-id + đá mọi phiên live, cần sweep
- *   migration riêng parent duyệt (residual ghi report dot-2792);
- *   UUID random 122-bit + HttpOnly + store server-side giữ nguyên.
+ *   cookie phiên không Secure. Ký HMAC giá trị cookie: dot-2813
+ *   làm sweep migration này — signed `id.sig` khi secret hợp lệ,
+ *   normalize tại mọi entry public nên helper test bare-id ngoài
+ *   production không vỡ, cookie live bare tự lành qua adopt/login
+ *   (chi tiết ở resolvePresentedSessionId).
  *   dot-2390 (D1 vòng review 1): Max-Age cookie phải refresh theo hoạt động
  *   qua refreshSessionCookieHeader/withSessionRefresh ở response BFF sau
  *   guard; trước đây Max-Age cố định lúc login nên browser xóa cookie sau
@@ -166,6 +166,62 @@ const SESSION_ID_RE = /^[A-Za-z0-9._~-]{1,128}$/;
  */
 const SESSION_UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * dot-2813 (X-04/X-09, residual ký cookie dot-2792): cookie session
+ * ký HMAC-SHA256 `id.sig` bằng BFF_SESSION_SECRET (domain riêng,
+ * cùng tiêu chí secret hợp lệ với identitySig) khi secret đặt
+ * tường minh — staging đã đặt secret nên cookie cấp ra là signed.
+ * Store/Redis/tombstone/lineage nội bộ giữ id trần; mọi entry
+ * public normalize giá trị trình kèm qua resolvePresentedSessionId:
+ * - signed hợp lệ -> id trần.
+ * - signed sai/thiếu secret để verify -> null fail-closed mọi môi
+ *   trường (không lùi về tin id trần trong signed).
+ * - bare-id: production + secret hợp lệ -> null (ai lấy được id
+ *   trần từ log/cache không trình thẳng được; cookie cũ bare
+ *   trước migration tự lành qua adopt SSO/login mint signed,
+ *   không khóa cứng); ngoài production hoặc chưa có secret giữ
+ *   bare cho dev/test/demo staged như cũ (helper test bare-id
+ *   không vỡ, production thiếu secret đã bị launcher/dispatch/
+ *   callBase chặn riêng).
+ */
+const SESSION_COOKIE_SIG_DOMAIN = 'ohis-next-session-cookie:base-hosp:v1';
+
+function sessionCookieSignature(id: string): string | null {
+  const secret = identitySigningSecret();
+  if (!secret) return null;
+  return createHmac('sha256', secret)
+    .update(`${SESSION_COOKIE_SIG_DOMAIN}|${id.length}:${id}`)
+    .digest('base64url');
+}
+
+/** Giá trị cookie cho id trần: signed khi có secret hợp lệ, else bare. */
+export function sessionCookieValue(id: string): string {
+  const sig = sessionCookieSignature(id);
+  return sig ? `${id}.${sig}` : id;
+}
+
+/** Normalize giá trị cookie trình kèm -> id trần nội bộ hoặc null. */
+export function resolvePresentedSessionId(
+  presented: string | undefined | null,
+): string | null {
+  if (!presented || !SESSION_ID_RE.test(presented)) return null;
+  const dot = presented.lastIndexOf('.');
+  if (dot > 0) {
+    const id = presented.slice(0, dot);
+    const sig = presented.slice(dot + 1);
+    if (!SESSION_UUID_RE.test(id) || !sig) return null;
+    const expected = sessionCookieSignature(id);
+    if (!expected) return null;
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expected);
+    return a.length === b.length && timingSafeEqual(a, b) ? id : null;
+  }
+  if (process.env.NODE_ENV === 'production' && identitySigningSecret()) {
+    return null;
+  }
+  return presented;
+}
 
 /**
  * dot-2416: adopt từ SSO có thể mint session mà cookie không tới được
@@ -475,8 +531,9 @@ function schedulePersistRecord(id: string): Promise<void> {
  * caller fail-closed thay vì tin danh tính chưa bền.
  */
 export async function persistSessionRecord(
-  id: string | undefined | null,
+  presentedId: string | undefined | null,
 ): Promise<boolean> {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id || !store.get(id)) return false;
   if (sessionStoreMode() === 'unavailable') return false;
   try {
@@ -637,7 +694,8 @@ export function createSession(
   // truyền ancestors chụp trước qua lineage.ancestors. dot-2762:
   // predecessor đã chết (grace/idle) thì kế thừa từ lineage
   // registry, phiên mint thay không mất chuỗi tổ tiên cũ.
-  const predecessorId = lineage?.predecessorId;
+  // dot-2813: predecessorId là giá trị cookie trình kèm (signed) -> id trần.
+  const predecessorId = resolvePresentedSessionId(lineage?.predecessorId);
   const ancestors =
     predecessorId && SESSION_ID_RE.test(predecessorId)
       ? [
@@ -648,7 +706,15 @@ export function createSession(
               deadLineageAncestors(predecessorId)),
           ]),
         ]
-          .filter((ancestor) => SESSION_ID_RE.test(ancestor))
+          .map((ancestor) =>
+            ancestor.includes('.')
+              ? resolvePresentedSessionId(ancestor)
+              : ancestor,
+          )
+          .filter(
+            (ancestor): ancestor is string =>
+              ancestor !== null && SESSION_ID_RE.test(ancestor),
+          )
           .slice(0, SESSION_LINEAGE_MAX)
       : [];
   // dot-2767 absolute cap: adopt/mint thay cùng danh tính + cùng
@@ -728,14 +794,14 @@ export async function createSessionPersisted(
   const seqBefore = sessionStoreWriteSeq();
   const session = createSession(operator, origin, lineage);
   if (session.expiresAt <= Date.now()) {
-    destroySession(session.id);
+    destroySessionInternal(session.id);
     return null;
   }
   if (sessionStoreMode() === 'memory') return session;
   try {
     await flushSessionStoreOrThrow(seqBefore);
   } catch {
-    destroySession(session.id);
+    destroySessionInternal(session.id);
     return null;
   }
   // Record bị destroy song song trong lúc chờ persist (logout trình
@@ -757,8 +823,9 @@ async function flushSessionStoreOrThrow(sinceSeq: number): Promise<void> {
  * adopt -> rotation -> logout id gốc vẫn truy được hậu duệ.
  */
 export function sessionAncestors(
-  id: string | undefined | null,
+  presentedId: string | undefined | null,
 ): string[] {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id) return [];
   // dot-2762: record đã mất thì lấy ancestors từ lineage registry
   // để login/rotation trình id đã chết vẫn hủy đúng họ + truyền
@@ -773,9 +840,10 @@ export function sessionAncestors(
  * hết hạn thì getSession đã xóa record trước khi hỏi ở session-adopt).
  */
 export function sessionSsoRevalidationDue(
-  id: string | undefined | null,
+  presentedId: string | undefined | null,
   intervalMs: number,
 ): boolean {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id) return false;
   const rec = store.get(id);
   if (!rec || rec.origin !== 'sso') return false;
@@ -789,9 +857,10 @@ export function sessionSsoRevalidationDue(
  * tính tường minh không phụ thuộc SSO nên luôn false.
  */
 export function sessionSsoGraceExpired(
-  id: string | undefined | null,
+  presentedId: string | undefined | null,
   graceMs: number,
 ): boolean {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id) return false;
   const rec = store.get(id);
   if (!rec || rec.origin !== 'sso') return false;
@@ -805,8 +874,9 @@ export function sessionSsoGraceExpired(
  * fail-closed thay vì trả operator cũ của session đã chết.
  */
 export function markSessionSsoChecked(
-  id: string | undefined | null,
+  presentedId: string | undefined | null,
 ): boolean {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id) return false;
   const rec = store.get(id);
   if (!rec) return false;
@@ -823,9 +893,10 @@ export function markSessionSsoChecked(
  * -> false, không hồi sinh.
  */
 export function updateSessionOperator(
-  id: string | undefined | null,
+  presentedId: string | undefined | null,
   operator: OperatorModel,
 ): boolean {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id) return false;
   const rec = store.get(id);
   if (!rec) return false;
@@ -861,7 +932,10 @@ function sessionStoreGraceExpired(now: number): boolean {
  * record — Redis hồi phục + hydrate còn cứu được nếu chưa hết idle
  * phía Redis) thay vì sống vô hạn trên cache khi store bền chết.
  */
-export function getSession(id: string | undefined | null): OperatorModel | null {
+export function getSession(
+  presentedId: string | undefined | null,
+): OperatorModel | null {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id) return null;
   const rec = store.get(id);
   if (!rec) return null;
@@ -969,7 +1043,7 @@ function destroyFamily(id: string, ancestors: string[]): void {
   }
 }
 
-export function destroySession(
+function destroySessionInternal(
   id: string | undefined | null,
   options?: { tombstone?: boolean },
 ): void {
@@ -1004,6 +1078,14 @@ export function destroySession(
   }
 }
 
+/** dot-2813: destroy theo giá trị cookie trình kèm (signed/bare). */
+export function destroySession(
+  presentedId: string | undefined | null,
+  options?: { tombstone?: boolean },
+): void {
+  destroySessionInternal(resolvePresentedSessionId(presentedId), options);
+}
+
 /**
  * dot-2767: destroy + chờ write-through Redis xong. Trả false khi
  * Redis lỗi (local vẫn đã hủy + tombstone, cookie caller vẫn xóa;
@@ -1013,13 +1095,14 @@ export function destroySession(
  * Memory mode -> true. Id rỗng -> true (không có gì để hủy).
  */
 export async function destroySessionPersisted(
-  id: string | undefined | null,
+  presentedId: string | undefined | null,
   options?: { tombstone?: boolean },
 ): Promise<boolean> {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id) return true;
   const ancestors = store.get(id)?.ancestors ?? deadLineageAncestors(id);
   const seqBefore = sessionStoreWriteSeq();
-  destroySession(id, options);
+  destroySessionInternal(id, options);
   if (sessionStoreMode() === 'memory') return true;
   if (sessionStoreMode() === 'unavailable') return false;
   try {
@@ -1037,7 +1120,10 @@ export async function destroySessionPersisted(
 }
 
 /** dot-2732: id đã bị destroy tường minh trong cửa sổ tombstone chưa. */
-export function sessionTombstoned(id: string | undefined | null): boolean {
+export function sessionTombstoned(
+  presentedId: string | undefined | null,
+): boolean {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id) return false;
   const expiresAt = tombstones.get(id);
   if (expiresAt === undefined) return false;
@@ -1055,9 +1141,10 @@ export function sessionTombstoned(id: string | undefined | null): boolean {
  * còn cửa sổ TOCTOU trước createSession ngay sau đó ở caller.
  */
 export function destroySessionIfAlive(
-  id: string | undefined | null,
+  presentedId: string | undefined | null,
   options?: { tombstone?: boolean },
 ): boolean {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id) return false;
   const rec = store.get(id);
   if (!rec) return false;
@@ -1101,7 +1188,10 @@ export function destroySessionIfAlive(
  * fail-closed thay vì redirect đích như phiên còn sống. Hết hạn
  * thì xóa record như getSession.
  */
-export function sessionAlive(id: string | undefined | null): boolean {
+export function sessionAlive(
+  presentedId: string | undefined | null,
+): boolean {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id) return false;
   const rec = store.get(id);
   if (!rec) return false;
@@ -1135,8 +1225,9 @@ export function sessionAlive(id: string | undefined | null): boolean {
  *   REDIS_URL): false, không tin cache in-memory ở production.
  */
 export async function hydrateSession(
-  id: string | undefined | null,
+  presentedId: string | undefined | null,
 ): Promise<boolean> {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id || !SESSION_ID_RE.test(id)) return false;
   if (sessionTombstoned(id)) return false;
   const mode = sessionStoreMode();
@@ -1425,7 +1516,7 @@ export function sessionCookieHeader(id: string, expiresAt: number): string {
   const maxAge = Number.isFinite(remainingMs)
     ? Math.min(SESSION_TTL_MS / 1000, Math.max(0, Math.floor(remainingMs / 1000)))
     : 0;
-  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${sessionCookieSecureAttr()}`;
+  return `${SESSION_COOKIE}=${sessionCookieValue(id)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${sessionCookieSecureAttr()}`;
 }
 
 /**
@@ -1442,7 +1533,10 @@ export function sessionCookieHeader(id: string, expiresAt: number): string {
  * Set-Cookie khi render được). Route BFF ngoài base dispatch chưa wiring
  * là residual ghi trong report dot-2390.
  */
-export function refreshSessionCookieHeader(id: string | undefined | null): string | null {
+export function refreshSessionCookieHeader(
+  presentedId: string | undefined | null,
+): string | null {
+  const id = resolvePresentedSessionId(presentedId);
   if (!id) return null;
   const rec = store.get(id);
   if (!rec) return null;

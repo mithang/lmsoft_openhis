@@ -5,6 +5,7 @@ import type { OperatorModel } from '@his-next/shared-types';
 import {
   hospApiUrl,
   identitySigningSecret,
+  productionIdentitySecretError,
   svcNextjsAccount,
   svcNextjsPassword,
 } from './env';
@@ -184,6 +185,39 @@ export function verifyIdentitySignature(
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/**
+ * dot-2813 (X-09): cắt identitySig client mọi hoa-thường/cấp lồng
+ * tại nguồn envelope (dot-2807 đặt ở session-identity-guard cho
+ * dispatch /api/base; đường callBase trực tiếp doi-mat-khau/
+ * visit-num qua mặt nên chuyển xuống đây, guard re-export). Backend
+ * .NET bind JSON không phân biệt hoa-thường nên khóa trùng cạnh
+ * identitySig thật của BFF là mơ hồ; chưa cấu hình secret thì gỡ
+ * hẳn thay vì giữ chữ ký giả (dot-2792).
+ */
+const MAX_STRIP_DEPTH = 64;
+
+function stripIdentitySigValue(value: unknown, depth: number): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripIdentitySigValue(item, depth + 1));
+  }
+  if (value && typeof value === 'object') {
+    if (depth > MAX_STRIP_DEPTH) return {};
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (k.toLowerCase() === 'identitysig') continue;
+      out[k] = stripIdentitySigValue(v, depth + 1);
+    }
+    return out;
+  }
+  return value;
+}
+
+export function stripClientIdentitySignature<T extends Record<string, unknown>>(
+  payload: T,
+): T {
+  return stripIdentitySigValue(payload, 0) as T;
+}
+
 /** Payload trước, envelope + identity sau: client không ghi đè được. */
 export function buildBaseEnvelope(
   payload: Record<string, unknown>,
@@ -194,10 +228,7 @@ export function buildBaseEnvelope(
 ): Record<string, unknown> {
   const timestamp = formatBaseTimestamp(now);
   const identitySig = identitySignature(identity, organizeId, timestamp);
-  // dot-2792: identitySig client tự khai không bao giờ qua được —
-  // chưa cấu hình secret thì trường bị gỡ hẳn thay vì giữ chữ ký giả.
-  const { identitySig: _clientSig, ...rest } = payload;
-  void _clientSig;
+  const rest = stripClientIdentitySignature(payload);
   return {
     ...rest,
     OrganizeId: organizeId,
@@ -3450,6 +3481,16 @@ export async function callBase(
   ctx: BaseCallContext,
   kind: BaseResultKind,
 ): Promise<unknown> {
+  // dot-2813 (X-04/X-09): production thiếu BFF_SESSION_SECRET hợp
+  // lệ thì chặn tại callBase trước token/fetch — dot-2807 chỉ chặn
+  // dispatch /api/base nên caller trực tiếp (doi-mat-khau,
+  // visit-num) vẫn gửi envelope unsigned ở production. Dispatch
+  // giữ 502 IDENTITY_CONFIG riêng; caller trực tiếp nhận
+  // BaseApiError code IDENTITY_CONFIG -> 502 ở route của chúng.
+  const identitySecretError = productionIdentitySecretError();
+  if (identitySecretError) {
+    throw new BaseApiError(identitySecretError, 'IDENTITY_CONFIG');
+  }
   // dot-2373: 'row' ngoài bảng typed chặn trước upstream — không gửi
   // token dịch vụ + identity tới action chưa đối chiếu spec (BFF
   // allowlist là cổng đầu, đây là lưới thứ hai cho caller trực tiếp).
