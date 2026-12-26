@@ -157,7 +157,7 @@ describe('dot-2764 X-07 gate admin 20 action nhạy cảm', () => {
     }
   });
 
-  it('admin bộ ba qua gate bằng invalid payload (400 validator, không 403), audit allowed', async () => {
+  it('admin bộ ba qua gate bằng invalid payload (400 validator, không 403), audit theo kết quả cuối (dot-2771)', async () => {
     for (const operator of [admin, hospAdmin, root]) {
       auditLines = [];
       for (const action of SENSITIVE_20) {
@@ -168,8 +168,14 @@ describe('dot-2764 X-07 gate admin 20 action nhạy cảm', () => {
         );
       }
       expect(auditLines).toHaveLength(20);
+      // dot-2771: audit 1 dòng theo kết quả cuối, không còn
+      // 'allowed' ghi trước validator.
       expect(
-        auditLines.every((l) => l.outcome === 'allowed'),
+        auditLines.every((l) =>
+          ['validation_400', 'allowed_success'].includes(
+            l.outcome as string,
+          ),
+        ),
       ).toBe(true);
     }
   });

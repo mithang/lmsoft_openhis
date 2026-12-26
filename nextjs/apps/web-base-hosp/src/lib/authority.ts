@@ -97,6 +97,24 @@ export function isAdminOnlyWriteAction(action: string): boolean {
   return ADMIN_ONLY_WRITE_ACTIONS.has(action);
 }
 
+/**
+ * dot-2771 (review140 X-07 chốt): tên chuẩn của action nhạy cảm
+ * khi client gửi biến thể hoa-thường/đệm trắng — dispatch dùng
+ * để 403 + audit denied_method_or_case_403 như mẫu A346
+ * dot-2764, thay vì rơi vào 403 allowlist generic không vết
+ * audit (decisions-vn-group34 mục 3: audit mọi lần gọi kể cả
+ * bị 403). Không khớp 20 action -> null.
+ */
+const ADMIN_ONLY_BY_LOWER = new Map(
+  [...ADMIN_ONLY_WRITE_ACTIONS].map((a) => [a.toLowerCase(), a]),
+);
+
+export function canonicalAdminOnlyWriteAction(
+  action: string,
+): string | null {
+  return ADMIN_ONLY_BY_LOWER.get(action.trim().toLowerCase()) ?? null;
+}
+
 export type AuthorityFlags = Pick<
   OperatorModel,
   'userId' | 'isRoot' | 'isAdministrator' | 'isHospAdministrator'

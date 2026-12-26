@@ -17,9 +17,12 @@
  */
 
 export type AuthzAuditOutcome =
-  | 'allowed'
+  // dot-2771: bỏ 'allowed' ghi trước validator (sai lệch khi
+  // 400/502) — audit duy nhất theo kết quả cuối như A346.
   | 'allowed_success'
+  | 'denied_401'
   | 'denied_403'
+  | 'denied_no_organize_403'
   | 'denied_root_target_403'
   | 'denied_method_or_case_403'
   | 'validation_400'

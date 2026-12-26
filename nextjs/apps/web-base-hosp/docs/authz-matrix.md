@@ -1,4 +1,4 @@
-# Ma trận phân quyền action ghi X-07 — web-base-hosp (dot-2640 review114; cập nhật dot-2764 review139)
+# Ma trận phân quyền action ghi X-07 — web-base-hosp (dot-2640 review114; cập nhật dot-2764 review139, dot-2771 review140 chốt audit)
 
 Base: V2.2 `7b04e00f7`. Phạm vi: đúng **100 action ghi** trong
 `BASE_WRITE_ACTIONS` (`src/lib/base-actions.ts`, POST `/api/base`).
@@ -121,6 +121,20 @@ lock test bắt khai báo tường minh từng action.
    ghi ngoài ý muốn. IsRoot hiện không tài khoản nào mang cờ
    (7-fix bỏ root đặc biệt; IsAdministrator=account admin,
    IsHospAdministrator=role) — gate bộ ba giữ cả ba cờ.
+5. dot-2771 (review140) chốt 3 lỗ audit của gate dot-2764
+   (gate chặn đúng nhưng vết thiếu/sai): GET/biến thể
+   hoa-thường/đệm trắng của 20 action nay 403
+   FORBIDDEN_ADMIN_ONLY + audit `denied_method_or_case_403`
+   tên chuẩn như A346; probe chưa login/thiếu cơ sở vào
+   20 action + A346 audit `denied_401`/`denied_no_organize_403`
+   kèm IP; audit admin qua gate ghi 1 dòng theo kết quả cuối
+   (`allowed_success`/`validation_400`/`upstream_502`) thay
+   `allowed` trước validator. Kiểm bypass route khác:
+   chỉ `/api/base` dispatch tới 20 action (route POST còn lại
+   là tự đổi mật khẩu/thông báo/login), client UI đều qua
+   `/api/base`. Gate root-only ModuleButton + tạo user chưa
+   audit (ngoài phạm vi decisions mục 3) — residual giai
+   đoạn 2 cùng map role×module.
 
 ## Ma trận 100 action
 

@@ -1,6 +1,7 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  canonicalAdminOnlyWriteAction,
   isAdminOnlyWriteAction,
   isRootOnlyWriteAction,
   isUserCreateSubmit,
@@ -326,22 +327,105 @@ export function withBaseOrgScope(
   return rest;
 }
 
+/**
+ * dot-2771 (review140 X-07 chốt): tên chuẩn khi action thuộc
+ * tập nhạy cảm phải audit (20 admin-only + A346) kể cả biến
+ * thể hoa-thường/đệm trắng; ngoài tập -> null. Dùng cho audit
+ * probe chưa login/thiếu cơ sở và guard method/case.
+ */
+function canonicalSensitiveAction(action: string): string | null {
+  return (
+    canonicalAdminOnlyWriteAction(action) ??
+    (action.trim().toLowerCase() === 'user_submitrevisepassword'
+      ? 'User_SubmitRevisePassword'
+      : null)
+  );
+}
+
+interface SensitiveAuditSink {
+  base?: {
+    action: string;
+    actorUserId: string;
+    actorAccount: string;
+    organizeId: string;
+    ip: string;
+  };
+}
+
+/**
+ * dot-2771: audit 20 action admin-only ghi MỘT dòng theo kết
+ * quả cuối (allowed_success/validation_400/upstream_502) thay
+ * 'allowed' trước validator của dot-2764 — gate qua nhưng
+ * payload invalid/upstream lỗi không còn audit như đã ghi
+ * thành công. Nhánh denied/authority-unavailable audit ngay
+ * trong dispatchInner và không đặt sink nên không trùng dòng.
+ */
 async function dispatch(
   req: NextRequest,
   allowlist: Record<string, 'paged' | 'rows' | 'row' | 'ack' | 'any'>,
   action: string,
   rawInput: Record<string, unknown>,
 ): Promise<NextResponse> {
+  const auditSink: SensitiveAuditSink = {};
+  const res = await dispatchInner(req, allowlist, action, rawInput, auditSink);
+  if (auditSink.base) {
+    auditAuthzEvent({
+      ...auditSink.base,
+      outcome:
+        res.status === 200
+          ? 'allowed_success'
+          : res.status === 400
+            ? 'validation_400'
+            : res.status >= 500
+              ? 'upstream_502'
+              : 'denied_403',
+    });
+  }
+  return res;
+}
+
+async function dispatchInner(
+  req: NextRequest,
+  allowlist: Record<string, 'paged' | 'rows' | 'row' | 'ack' | 'any'>,
+  action: string,
+  rawInput: Record<string, unknown>,
+  auditSink: SensitiveAuditSink,
+): Promise<NextResponse> {
   // dot-2416: BFF hết hạn + SSO còn sống -> adopt lại (Set-Cookie mới
   // gắn qua applySessionCookie ở mọi response sau guard); SSO
   // chết/thiếu -> 401 trần như cũ.
   const resolution = await getOrAdoptSession(req);
   if (!resolution) {
+    // dot-2771: probe không phiên vào action nhạy cảm vẫn để
+    // vết audit (IP + tên chuẩn), decisions mục 3 audit mọi
+    // lần gọi kể cả bị chặn.
+    const sensitive = canonicalSensitiveAction(action);
+    if (sensitive) {
+      auditAuthzEvent({
+        action: sensitive,
+        outcome: 'denied_401',
+        actorUserId: '',
+        actorAccount: '',
+        organizeId: '',
+        ip: resolveWebClientIp(req.headers),
+      });
+    }
     return NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 });
   }
   const operator = resolution.operator;
   const ctx = baseContextFromOperator(operator);
   if (!ctx) {
+    const sensitive = canonicalSensitiveAction(action);
+    if (sensitive) {
+      auditAuthzEvent({
+        action: sensitive,
+        outcome: 'denied_no_organize_403',
+        actorUserId: operator.userId ?? '',
+        actorAccount: operator.userCode ?? '',
+        organizeId: '',
+        ip: resolveWebClientIp(req.headers),
+      });
+    }
     // dot-2405 D3: đã login nhưng thiếu cơ sở -> 403, không org demo.
     return applySessionCookie(req, resolution, organizeIdMissingResponse());
   }
@@ -492,6 +576,37 @@ async function dispatch(
       ),
     );
   }
+  // dot-2771 (review140 X-07 chốt): GET/biến thể hoa-thường/đệm
+  // trắng của 20 action nhạy cảm -> 403 FORBIDDEN_ADMIN_ONLY +
+  // audit denied_method_or_case_403 tên chuẩn như mẫu A346,
+  // không rơi vào 403 allowlist generic không vết. Chỉ POST
+  // đúng tên mới tới gate admin phía dưới.
+  const canonicalAdminOnly = canonicalAdminOnlyWriteAction(action);
+  if (
+    canonicalAdminOnly &&
+    (allowlist !== BASE_WRITE_ACTIONS || action !== canonicalAdminOnly)
+  ) {
+    auditAuthzEvent({
+      action: canonicalAdminOnly,
+      outcome: 'denied_method_or_case_403',
+      actorUserId: operator.userId ?? '',
+      actorAccount: operator.userCode ?? '',
+      organizeId: ctx.organizeId,
+      ip: resolveWebClientIp(req.headers),
+    });
+    return applySessionCookie(
+      req,
+      resolution,
+      NextResponse.json(
+        {
+          ok: false,
+          kind: 'FORBIDDEN_ADMIN_ONLY',
+          error: 'Thao tác quản trị hệ thống này chỉ dành cho quản trị viên qua POST.',
+        },
+        { status: 403 },
+      ),
+    );
+  }
   // dot-522 (carry C1 dot-516): chỉ own-property mới là action hợp lệ —
   // `allowlist[action]` trần lấy thuộc tính kế thừa (constructor/toString/
   // __proto__/hasOwnProperty/valueOf…) truthy nên lọt qua 403 tới callBase
@@ -558,7 +673,9 @@ async function dispatch(
         ),
       );
     }
-    auditAuthzEvent({ ...auditBase, outcome: 'allowed' });
+    // dot-2771: không audit 'allowed' tại đây nữa — wrapper
+    // dispatch audit 1 dòng theo kết quả cuối qua sink.
+    auditSink.base = auditBase;
   }
   // dot-2405 D2: ghi ModuleButton chỉ root (view gốc ẩn nút khi không
   // IsRoot) — chặn gọi thẳng BFF bypass UI; enrich quyền lỗi -> 502
