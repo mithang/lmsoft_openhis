@@ -112,7 +112,7 @@ describe('dot-2678 5 bề mặt audit chuyên biệt dùng chung helper', () => 
 });
 
 describe('dot-2678 X-36 counts tĩnh đối chiếu docs', () => {
-  it('inventory: read 170 (58/54/55/3), write 100, listAction 54/47, page 68', () => {
+  it('inventory: read 170 (58/54/55/3), write 101 (dot-2794), listAction 54/47, page 68', () => {
     const actions = read('src/lib/base-actions.ts');
     const block = (name: string) =>
       actions.match(new RegExp(`${name}[^=]*=\\s*\\{([\\s\\S]*?)\\n\\};`))?.[1] ?? '';
@@ -125,7 +125,7 @@ describe('dot-2678 X-36 counts tĩnh đối chiếu docs', () => {
       return acc;
     }, {});
     expect(kinds).toEqual({ paged: 58, rows: 54, row: 55, any: 3 });
-    expect(entries('BASE_WRITE_ACTIONS')).toHaveLength(100);
+    expect(entries('BASE_WRITE_ACTIONS')).toHaveLength(101);
 
     const srcFiles = walk('src', ['.ts', '.tsx']);
     const listActions = srcFiles.flatMap((f) =>

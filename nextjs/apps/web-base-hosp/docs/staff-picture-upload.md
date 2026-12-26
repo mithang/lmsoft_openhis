@@ -52,3 +52,54 @@ này không promote.
   làm kết quả cũ hết hiệu lực, preview không gắn nhầm người sau.
 - Residual giữ nguyên: upload lưu thật chờ endpoint file riêng +
   BFF allowlist/authz phía production/backend; A211 không promote.
+
+## dot-2794 (review143 slice5) — mở lưu thật A211/A208
+
+Audit HOSP.API: `Staff_FileUpLoad` còn `Blocked(...)` nhưng
+domain `SysStaffSignatureRepo.SubmitFor` (upsert theo
+StaffId+OrganizeId) đã có sẵn — không cần endpoint mới, mở
+chính action này wrap domain logic.
+
+Quyết định senior tự approve (Planning/Review, mẫu HIS/EMR
+profile-signature + attachment có trần): nhận **base64 có
+trần qua envelope BaseRequest** thay multipart (BFF JSON sẵn,
+ảnh tối đa 10kb nên base64 ~13,7k ký tự), **không ghi file
+vật lý** `wwwroot/PictureUploadFile` như gốc (path traversal
+qua tên file; `GetFormPicture` chỉ đọc
+`ImagePrefix+ImageData` nên DB là nguồn duy nhất,
+`ImageUrl` rỗng). Bác bỏ: multipart endpoint riêng (thêm bề
+mặt CSRF/parser file cho 10kb), tin ContentType client như
+gốc, cho `.jpeg/.bmp` (server gốc reject).
+
+- Backend `Staff_FileUpLoad` (không deploy 5333 ở slice này):
+  validate lại toàn bộ không tin BFF — staffId sạch,
+  fileName basename ≤100 không đường dẫn, đuôi `.jpg/.png`,
+  MIME khớp đuôi (`image/jpg` chuẩn hóa), base64 canonical
+  ≤13656 ký tự, giải mã 1..10240 byte, cấu trúc PNG/JPEG
+  thật gương dot-2786, nhân viên phải thuộc đúng cơ sở
+  envelope `Org(r)`; ghi `SysStaffSignatureEntity`
+  (`ImagePrefix="data:"+mime+";base64,"`) qua `SubmitFor`.
+  `SubmitFor` sửa thêm `zt="1"` khi cập nhật (dòng cũ zt=0
+  tải lại xong trước đây vẫn không đọc được vì
+  GetFormPicture lọc zt=1).
+- BFF: allowlist ghi `Staff_FileUpLoad: 'ack'` (101 action
+  ghi, authz `login-only-org-structure` như Staff_SubmitForm
+  gốc không gate tường minh), `staffId` là param nghiệp vụ
+  cấp cao nhất, validator strict
+  `validateStaffPictureUpload` (đúng tập khóa, trùng case
+  khớp, field lạ/entity chặn, base64 canonical + byte qua
+  `validateStaffPictureFile`), scope cơ sở con
+  `ORG_SCOPE_WRITE_ACTIONS` như đọc GetFormPicture (kiểm cây
+  con rồi đổi envelope). GET action này 403 allowlist đọc.
+- UI: nút "Lưu ảnh chữ ký" khi đã chọn ảnh hợp lệ, POST qua
+  `uploadStaffPicture`, thành công nạp lại GetFormPicture +
+  thông báo đã lưu, lỗi giữ lựa chọn + lỗi tường minh, đang
+  lưu khóa chọn/bỏ/lưu, đổi nhân viên/cơ sở không gắn trạng
+  thái sang người sau. Chưa có bản ghi nhân viên: nút lưu
+  khóa + hướng dẫn lưu nhân viên trước (gốc cần staffId sau
+  SubmitForm).
+- ZZFAKE reversible: byte ảnh giả chỉ trong test dot2794
+  (callBase mock, 0 upstream/DB/login). Live ghi/xóa đảo
+  ngược trên demo DB + web-check desktop/mobile chờ parent
+  deploy HOSP.API 5333 sau merge — A211 chưa promote ở slice
+  này, residual deploy ghi rõ trong report vòng 143 slice5.

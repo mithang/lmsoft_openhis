@@ -63,7 +63,7 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
     ///   (lộ khóa truy cập; accesskey cũng bị cắt khỏi list/form đăng ký),
     ///   SysMedicine_YibaoUploadApi + SysChargeItem_YibaoUploadApi (BHYT
     ///   ngoài), CommonLibrary_SyncYbyp (đồng bộ BHYT hàng loạt),
-    ///   Staff_FileUpLoad (upload ảnh/chữ ký), Combination_SaveYpYb/SaveYpcl/
+    ///   Combination_SaveYpYb/SaveYpcl/
     ///   SaveYpxm + GzybBaseInfo_SaveCodeConstrast (ghi đối chiếu BHYT,
     ///   vòng này chỉ đọc theo chỉ định). CommonLibrary_Sync chỉ đồng bộ
     ///   danh sách id tường minh (tối đa 500) vào tổ chức của session.

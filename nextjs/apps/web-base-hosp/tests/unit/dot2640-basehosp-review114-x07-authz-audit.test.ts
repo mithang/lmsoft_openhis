@@ -33,9 +33,9 @@ const readApp = (rel: string) => readFileSync(join(appRoot, rel), 'utf8');
 const readRepo = (rel: string) => readFileSync(join(repoRoot, rel), 'utf8');
 const HOSP_WEB = 'Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.Web';
 
-describe('dot-2640 review114 X-07 registry 100 action ghi', () => {
-  it('registry khớp đúng allowlist ghi: 100/100, không thừa/thiếu', () => {
-    expect(Object.keys(BASE_WRITE_ACTIONS)).toHaveLength(100);
+describe('dot-2640 review114 X-07 registry action ghi (101 từ dot-2794)', () => {
+  it('registry khớp đúng allowlist ghi: 101/101, không thừa/thiếu', () => {
+    expect(Object.keys(BASE_WRITE_ACTIONS)).toHaveLength(101);
     expect(Object.keys(WRITE_ACTION_AUTHZ_CLASS).sort()).toEqual(
       Object.keys(BASE_WRITE_ACTIONS).sort(),
     );
@@ -48,7 +48,7 @@ describe('dot-2640 review114 X-07 registry 100 action ghi', () => {
     expect(writeActionAuthzClass('')).toBeUndefined();
   });
 
-  it('số lượng từng lớp đúng audit: 5/1/1/1/20/12/60 = 100', () => {
+  it('số lượng từng lớp đúng audit: 5/1/1/1/20/13/60 = 101 (dot-2794 +Staff_FileUpLoad org-structure)', () => {
     const counts = new Map<string, number>();
     for (const cls of Object.values(WRITE_ACTION_AUTHZ_CLASS)) {
       counts.set(cls, (counts.get(cls) ?? 0) + 1);
@@ -59,7 +59,7 @@ describe('dot-2640 review114 X-07 registry 100 action ghi', () => {
       self: 1,
       'export-login': 1,
       'admin-only-sensitive-identity': 20,
-      'login-only-org-structure': 12,
+      'login-only-org-structure': 13,
       'login-only-master-data': 60,
     });
   });
@@ -160,15 +160,15 @@ describe('dot-2640 bằng chứng gốc Web MVC còn đúng', () => {
     expect(clients).toContain('//authorizeButton = this.GetMenuButtonList()');
   });
 
-  it('ma trận doc đủ 100 dòng, residual chờ user, không tự promote', () => {
+  it('ma trận doc đủ 101 dòng, residual chờ user, không tự promote', () => {
     const doc = readApp('docs/authz-matrix.md');
     const rows = doc.match(/^\| \d+ \| `/gm) ?? [];
-    expect(rows).toHaveLength(100);
+    expect(rows).toHaveLength(101);
     for (const action of Object.keys(BASE_WRITE_ACTIONS)) {
       expect(doc, action).toContain(`\`${action}\``);
     }
-    expect(doc).toContain('100/100 đã phân loại');
-    expect(doc).toContain('72 login-only còn lại');
+    expect(doc).toContain('101/101 đã phân loại');
+    expect(doc).toContain('73 login-only còn lại');
     expect(doc).toContain('chờ user');
     expect(doc).toContain('không tự promote X-07');
     expect(doc).toContain('A346');

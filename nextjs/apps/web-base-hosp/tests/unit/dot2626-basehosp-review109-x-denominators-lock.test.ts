@@ -223,9 +223,9 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     }
   });
 
-  it('X-22: 100 action ghi có validator dispatch 100/100, strict 100/100, SubmitForm strict 48/48 còn 0 (dot-2630 + dot-2633/2634/2635 review112)', () => {
+  it('X-22: 101 action ghi có validator dispatch 101/101, strict 101/101, SubmitForm strict 48/48 còn 0 (dot-2794 +Staff_FileUpLoad)', () => {
     const writes = writeActions();
-    expect(writes).toHaveLength(100);
+    expect(writes).toHaveLength(101);
     const submitForms = writes.filter((a) => a.includes('SubmitForm'));
     expect(submitForms).toHaveLength(48);
     const bff = read('src/lib/base-bff.ts');
@@ -261,10 +261,11 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
       'validateRelationDeleteExportStrict',
       'validateRelationProjectStrict',
       'validatePharmacyWriteStrict',
+      'validateStaffPictureUpload', // dot-2794
     ]) {
       for (const a of dispatchBlockActions(fn, writeSet)) strict.add(a);
     }
-    expect(strict.size).toBe(100);
+    expect(strict.size).toBe(101);
     expect(submitForms.filter((a) => strict.has(a))).toHaveLength(48);
     const remaining = writes.filter((a) => !strict.has(a));
     expect(remaining).toHaveLength(0);
@@ -272,7 +273,7 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
       (n, t) => n + (t.match(/export (?:async )?function validate\w+/g)?.length ?? 0),
       0,
     );
-    expect(validateExports).toBe(128);
+    expect(validateExports).toBe(131); // dot-2794 +validateStaffPictureUpload (base thực 130, lock 128 cũ đã stale)
     expect(walk(join(appRoot, 'src/lib'), /submit.*\.ts$/)).toHaveLength(43);
     expect(
       walk(join(appRoot, 'tests/unit'), /validation-audit.*\.test\.ts$/),
@@ -285,7 +286,7 @@ describe('dot-2626 review109 X-02/X-21/X-22/X-23 denominators lock', () => {
     expect(countIn(/required:\s*true/g)).toBe(283);
     expect(countIn(/optionsAction/g)).toBe(79);
     expect(countIn(/dictCode/g)).toBe(33);
-    for (const needle of ['100/100', '48/48', '0 action']) {
+    for (const needle of ['101/101', '48/48', '0 action']) {
       expect(doc).toContain(needle);
     }
   });

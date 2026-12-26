@@ -1,8 +1,8 @@
-# Ma trận phân quyền action ghi X-07 — web-base-hosp (dot-2640 review114; cập nhật dot-2764 review139, dot-2771 review140 chốt audit)
+# Ma trận phân quyền action ghi X-07 — web-base-hosp (dot-2640 review114; cập nhật dot-2764 review139, dot-2771 review140 chốt audit, dot-2794 review143 +Staff_FileUpLoad)
 
-Base: V2.2 `7b04e00f7`. Phạm vi: đúng **100 action ghi** trong
+Base: V2.2 `7b04e00f7`, mở rộng dot-2794. Phạm vi: đúng **101 action ghi** trong
 `BASE_WRITE_ACTIONS` (`src/lib/base-actions.ts`, POST `/api/base`).
-Ngoài phạm vi 100: 170 action đọc, route POST riêng
+Ngoài phạm vi 101: 170 action đọc, route POST riêng
 (`/api/doi-mat-khau` tự đổi mật khẩu, `/api/thong-bao` +
 `/api/hosp/notice` gửi thông báo — đều bắt session 401 + org
 phiên), `User_SubmitRevisePassword` A346 (dot-2764 mở riêng
@@ -11,7 +11,7 @@ generic) và action bị chặn tường minh
 (`SysMedicineAuthorityRelation_SubmitForm` BLOCKED_DEAD_AT_ORIGIN).
 Khóa bằng `tests/unit/dot2640-basehosp-review114-x07-authz-audit.test.ts`
 (registry `WRITE_ACTION_AUTHZ_CLASS` trong `src/lib/authority.ts`
-phải khớp đúng 100 khóa allowlist — action ghi mới chưa phân loại
+phải khớp đúng 101 khóa allowlist — action ghi mới chưa phân loại
 phân quyền sẽ đỏ test).
 
 Quy trình 6 bước: Planning (kiểm kê 100 action + gốc MVC/API +
@@ -72,7 +72,7 @@ nhân viên danh mục, điều dưỡng tạo hội chẩn).
   phân quyền người dùng phải ở BFF (session + authority enrich
   khớp userId, lỗi enrich 502 fail-closed).
 
-## Tổng hợp lớp phân quyền (100/100 đã phân loại)
+## Tổng hợp lớp phân quyền (101/101 đã phân loại)
 
 | Lớp | Số | Ý nghĩa / gate BFF hiện có |
 | --- | ---: | --- |
@@ -81,9 +81,9 @@ nhân viên danh mục, điều dưỡng tạo hội chẩn).
 | `self` | 1 | `User_SubmitPersonalPassword` chỉ chính mình |
 | `export-login` | 1 | `Staff_OutpatientExport` xuất file, không ghi DB |
 | `admin-only-sensitive-identity` | 20 | Tổ chức/vai trò/menu/ứng dụng/cấu hình/cấp quyền — dot-2764 gate admin bộ ba + audit (decisions mục 3) |
-| `login-only-org-structure` | 12 | Khoa/nhân viên/chức vụ/khu-phòng-giường — gốc không gate |
+| `login-only-org-structure` | 13 | Khoa/nhân viên/chức vụ/khu-phòng-giường — gốc không gate |
 | `login-only-master-data` | 60 | Danh mục/giá/thuốc/hội chẩn/báo cáo/vật tư — gốc không gate |
-| **Tổng** | **100** | Gate: 5 root + 1 nhánh admin-create + 20 admin nhạy cảm (dot-2764); 72 login-only còn lại là residual giai đoạn 2 |
+| **Tổng** | **101** | Gate: 5 root + 1 nhánh admin-create + 20 admin nhạy cảm (dot-2764); 73 login-only còn lại là residual giai đoạn 2 |
 
 Kết luận audit: **không còn action nào gốc gate root/admin tường
 minh mà BFF chưa gate** — hai gate hiện có phủ đúng toàn bộ bằng
@@ -96,7 +96,7 @@ lock test bắt khai báo tường minh từng action.
 
 ## Residual sau dot-2764 (không tự promote X-07/A346)
 
-1. 72 login-only còn lại (12 org-structure + 60 master-data):
+1. 73 login-only còn lại (13 org-structure + 60 master-data):
    giữ login-only + org-scope vòng này theo decisions mục 3;
    production map role×module theo Sys_ModuleButton khi bệnh
    viện có ma trận role thật (giai đoạn 2), chờ user/bệnh viện
@@ -136,7 +136,7 @@ lock test bắt khai báo tường minh từng action.
    audit (ngoài phạm vi decisions mục 3) — residual giai
    đoạn 2 cùng map role×module.
 
-## Ma trận 100 action
+## Ma trận 101 action
 
 | # | Action ghi | Controller gốc (HOSP.Web) | Bằng chứng gốc | Lớp | Gate BFF |
 | ---: | --- | --- | --- | --- | --- |
@@ -240,3 +240,4 @@ lock test bắt khai báo tường minh từng action.
 | 98 | `ProductUnit_SubmitForm` | Areas/ProductManage/Controllers/ProductUnitController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
 | 99 | `ProductCrkfs_DeleteForm` | Areas/ProductManage/Controllers/ProductCrkfsController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
 | 100 | `ProductCrkfs_SubmitForm` | Areas/ProductManage/Controllers/ProductCrkfsController.cs | Không gate tường minh ở controller/view gốc | `login-only-master-data` | Login-only như gốc — residual chờ user quyết gate |
+| 101 | `Staff_FileUpLoad` | Controllers/Sys/StaffController.cs | Không gate tường minh ở controller/view gốc ([HandlerAjaxOnly]+antiforgery); dot-2794 mở base64 có trần + validator strict BFF/backend + scope cơ sở con | `login-only-org-structure` | Login-only như gốc + org-scope — residual chờ user quyết gate |

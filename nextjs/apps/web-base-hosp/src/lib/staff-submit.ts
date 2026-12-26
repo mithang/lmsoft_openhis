@@ -31,9 +31,11 @@
  * hai, csv chuẩn hóa trim/bỏ rỗng/trùng như service gốc lọc
  * Distinct. Khóa sửa chuỗi không trắng (entity.Id phải khớp khóa
  * sửa như UI gửi), khóa entity khác hoa/thường như Ent, trim tại
- * chỗ. Upload ảnh/chữ ký FileUpLoad vẫn BLOCKED, không mở.
+ * chỗ. Upload ảnh/chữ ký FileUpLoad mở dot-2794 (validator
+ * validateStaffPictureUpload cuối file).
  */
 import { isBadKeyText } from './alias-guard';
+import { validateStaffPictureFile } from './staff-picture-upload';
 
 const TEXT_REQUIRED = [
   { name: 'gh', label: 'Mã nhân viên' },
@@ -453,6 +455,113 @@ export function validateStaffCheckRead(
   for (const key of Object.keys(payload)) delete payload[key];
   if (msEmail.value !== null && msEmail.value.trim() !== '') {
     payload.MsEmail = msEmail.value;
+  }
+  return null;
+}
+
+/**
+ * dot-2794 (review143 A211/A208): validator strict upload ảnh
+ * chữ ký Staff_FileUpLoad — gốc POST multipart (staffId, orgId)
+ * + file, server chỉ kiểm đuôi .jpg/.png + <=10kb rồi tin
+ * ContentType và ghi wwwroot/PictureUploadFile (path traversal
+ * qua tên file). Next/BFF nhận base64 có trần thay multipart:
+ * đúng tập khóa {staffId, orgId?, scopeOrganizeId?, fileName,
+ * contentType, contentBase64} (trùng case phải khớp, field lạ/
+ * entity/audit chặn), staffId/orgId định danh sạch như
+ * GetFormPicture, orgId cơ sở khác phiên chỉ qua scope khớp để
+ * dispatch kiểm cây con (ORG_SCOPE_WRITE_ACTIONS), fileName
+ * basename thuần không đường dẫn (<=100 ký tự), base64
+ * canonical không đệm trắng và byte giải mã qua đúng
+ * validateStaffPictureFile dot-2779/2786 (đuôi/MIME khớp,
+ * 1..10240 byte, cấu trúc PNG/JPEG thật). Payload viết lại
+ * chuẩn {staffId,fileName,contentType,contentBase64} +
+ * scopeOrganizeId khi cơ sở con; backend validate lại toàn bộ
+ * (không tin BFF) trước SubmitFor.
+ */
+const STAFF_PICTURE_UPLOAD_KEYS = new Set([
+  'staffid',
+  'orgid',
+  'scopeorganizeid',
+  'filename',
+  'contenttype',
+  'contentbase64',
+]);
+const STAFF_PICTURE_BASE64_RE =
+  /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/;
+
+export function validateStaffPictureUpload(
+  payload: Record<string, unknown>,
+  sessionOrganizeId: string,
+): string | null {
+  for (const key of Object.keys(payload)) {
+    if (!STAFF_PICTURE_UPLOAD_KEYS.has(key.toLowerCase())) {
+      return 'Tham số tải ảnh chữ ký không hợp lệ';
+    }
+  }
+  // eslint-disable-next-line no-control-regex
+  const badId = (v: string) => v.length > 200 || /[\s\u0000-\u001f\u007f]/.test(v);
+  const staffId = agreeingStringParam(payload, 'staffid');
+  if ('error' in staffId || !staffId.value?.trim() || badId(staffId.value.trim())) {
+    return 'Vui lòng chọn nhân viên';
+  }
+  const orgId = agreeingStringParam(payload, 'orgid');
+  const scope = agreeingStringParam(payload, 'scopeorganizeid');
+  if ('error' in orgId || 'error' in scope) {
+    return 'Ảnh chữ ký chỉ lưu được trong cơ sở của phiên đăng nhập';
+  }
+  const org = orgId.value?.trim() ?? null;
+  const scopeOrg = scope.value?.trim() ?? null;
+  if (
+    (orgId.value !== null && !org) ||
+    (scope.value !== null && !scopeOrg) ||
+    (org !== null && badId(org)) ||
+    (scopeOrg !== null && badId(scopeOrg)) ||
+    (scopeOrg !== null && scopeOrg !== org) ||
+    (org !== null && org !== sessionOrganizeId && scopeOrg !== org)
+  ) {
+    return 'Ảnh chữ ký chỉ lưu được trong cơ sở của phiên đăng nhập';
+  }
+  const fileName = agreeingStringParam(payload, 'filename');
+  const contentType = agreeingStringParam(payload, 'contenttype');
+  const contentBase64 = agreeingStringParam(payload, 'contentbase64');
+  if ('error' in fileName || 'error' in contentType || 'error' in contentBase64) {
+    return 'Tham số tải ảnh chữ ký không hợp lệ';
+  }
+  const name = fileName.value ?? '';
+  if (
+    !name ||
+    name !== name.trim() ||
+    name.length > 100 ||
+    /[/\\]/.test(name) ||
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u001f\u007f]/.test(name)
+  ) {
+    return 'Tên tệp ảnh chữ ký không hợp lệ';
+  }
+  const base64 = contentBase64.value ?? '';
+  if (!base64 || !STAFF_PICTURE_BASE64_RE.test(base64)) {
+    return 'Dữ liệu ảnh chữ ký không hợp lệ, vui lòng chọn lại';
+  }
+  const bytes = new Uint8Array(Buffer.from(base64, 'base64'));
+  // Base64 canonical nhưng đệm bit thừa vẫn giải mã được: mã
+  // hóa lại phải khớp nguyên văn mới là output Convert gốc.
+  if (Buffer.from(bytes).toString('base64') !== base64) {
+    return 'Dữ liệu ảnh chữ ký không hợp lệ, vui lòng chọn lại';
+  }
+  const checked = validateStaffPictureFile({
+    name,
+    type: (contentType.value ?? '').trim().toLowerCase(),
+    size: bytes.length,
+    bytes,
+  });
+  if (!checked.ok) return checked.error;
+  for (const key of Object.keys(payload)) delete payload[key];
+  payload.staffId = staffId.value.trim();
+  payload.fileName = name;
+  payload.contentType = checked.mime;
+  payload.contentBase64 = base64;
+  if (scopeOrg !== null && scopeOrg !== sessionOrganizeId) {
+    payload.scopeOrganizeId = scopeOrg;
   }
   return null;
 }

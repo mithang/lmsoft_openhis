@@ -35,8 +35,8 @@ có thể mất sau reboot → cài lại `pnpm@9.15.4`.
 
 - **68 page** (`src/app/**/page.tsx`) + **41 BFF route**
   (`src/app/**/route.ts`), đếm bằng script tại base trên.
-- **Allowlist BFF 270 action** (`src/lib/base-actions.ts`: đọc 170 +
-  ghi 100) gọi HOSP.API qua `/api/base`, kèm các BFF route riêng
+- **Allowlist BFF 271 action** (`src/lib/base-actions.ts`: đọc 170 +
+  ghi 101) gọi HOSP.API qua `/api/base`, kèm các BFF route riêng
   (auth/session/SSO-adopt, danh mục, thông báo, menu… — tra code
   `src/app/api/`, không tra bảng §6 cũ trong ROUTE-INVENTORY).
 - **Login thật** qua BFF `POST /api/auth/login` → BaseAPI `CheckPwd`

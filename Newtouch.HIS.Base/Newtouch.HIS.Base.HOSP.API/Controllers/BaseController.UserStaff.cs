@@ -17,6 +17,10 @@ using Newtouch.HIS.Domain.IRepository;
 using Newtouch.HIS.Domain.IRepository.SystemManage;
 using Newtouch.HIS.Domain.ValueObjects;
 using Newtouch.Infrastructure;
+// dot-2794: alias như BaseController.cs — ConsultTableMissing
+// dùng LibFailedException nhưng alias file-scoped bên kia không
+// sang file này nên build HOSP.API đỏ sẵn ở base.
+using LibFailedException = NewtouchHIS.Lib.Base.Exceptions.FailedException;
 
 namespace Newtouch.HIS.Base.HOSP.API.Controllers
 {
@@ -33,7 +37,9 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
     /// userCode trong envelope (BFF phải gọi cho session của chính người
     /// dùng); User_SubmitForm chỉ nhận mật khẩu ban đầu khi tạo mới như
     /// form gốc, sửa thì bỏ qua mọi field mật khẩu. Staff_FileUpLoad
-    /// (upload ảnh/chữ ký) không mở; Staff_OutpatientExport xuất .xls thật
+    /// (upload ảnh/chữ ký) mở dot-2794 base64 có trần + validate
+    /// cấu trúc ảnh + SubmitFor (không multipart/file vật lý);
+    /// Staff_OutpatientExport xuất .xls thật
     /// bằng NPOI, trả base64 trong data.</summary>
     public partial class BaseController
     {
@@ -370,12 +376,186 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
             });
         }
 
+        /// <summary>dot-2794 (review143 A211/A208): upload ảnh chữ
+        /// ký lưu thật. Gốc StaffController.FileUpLoad nhận
+        /// multipart (staffId, orgId) + file, chỉ kiểm đuôi
+        /// .jpg/.png + &lt;=10kb, tin ContentType khai, ghi file vật
+        /// lý wwwroot/PictureUploadFile theo tên file gốc (path
+        /// traversal) + SysStaffSignature ImagePrefix=
+        /// "data:"+ContentType+";base64,". API này nhận base64 có
+        /// trần qua envelope BaseRequest thay multipart (BFF đã
+        /// validate strict dot-2779/2786, API validate lại toàn
+        /// bộ không tin client): staffId/fileName/contentType/
+        /// contentBase64 tường minh, đuôi+MIME khớp, 1..10240
+        /// byte, cấu trúc PNG/JPEG thật, nhân viên phải thuộc
+        /// đúng cơ sở envelope Org(r) (BFF scope cơ sở con đã
+        /// kiểm cây con). Không ghi file vật lý: ImageUrl rỗng,
+        /// dữ liệu DB là nguồn duy nhất (GetFormPicture chỉ đọc
+        /// ImagePrefix+ImageData). Upsert qua domain
+        /// SysStaffSignatureRepo.SubmitFor như gốc.</summary>
         [HttpPost("Staff_FileUpLoad")]
         public ContentResult Staff_FileUpLoad([FromBody] BaseRequest req)
         {
-            return Run(req, r => Blocked(
-                "Không mở upload ảnh/chữ ký nhân viên qua API này (multipart file). " +
-                "Ảnh hiện có đọc qua Staff_GetFormPicture; upload cần endpoint file riêng."));
+            return Run(req, r =>
+            {
+                var staffId = P(r, "staffId");
+                Require(staffId, "Vui lòng chọn nhân viên");
+                if (staffId.Length > 200 || staffId.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)))
+                    throw Fail("Vui lòng chọn nhân viên");
+                var fileName = P(r, "fileName");
+                Require(fileName, "Vui lòng chọn một tệp ảnh chữ ký (jpg/png)");
+                if (fileName.Length > 100
+                    || fileName.IndexOfAny(new[] { '/', '\\' }) >= 0
+                    || fileName.Any(char.IsControl))
+                    throw Fail("Tên tệp ảnh chữ ký không hợp lệ");
+                var extension = Path.GetExtension(fileName).ToLowerInvariant();
+                if (extension != ".jpg" && extension != ".png")
+                    throw Fail("Ảnh tải lên chỉ hỗ trợ định dạng .jpg/.png");
+                var isPng = extension == ".png";
+                var mime = isPng ? "image/png" : "image/jpeg";
+                var contentType = (P(r, "contentType") ?? "").Trim().ToLowerInvariant();
+                var contentTypeOk = isPng
+                    ? contentType == "image/png"
+                    : contentType == "image/jpeg" || contentType == "image/jpg";
+                if (!contentTypeOk)
+                    throw Fail("Loại tệp khai báo không khớp đuôi " + extension
+                        + ", vui lòng chọn ảnh " + (isPng ? "PNG" : "JPG") + " thật");
+                var contentBase64 = P(r, "contentBase64");
+                Require(contentBase64, "Vui lòng chọn một tệp ảnh chữ ký (jpg/png)");
+                // Trần base64 của 10240 byte: ceil(10240/3)*4.
+                if (contentBase64.Length > 13656
+                    || !Regex.IsMatch(contentBase64,
+                        @"^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$"))
+                    throw Fail("Ảnh tải lên không được vượt quá 10kb");
+                byte[] image;
+                try { image = Convert.FromBase64String(contentBase64); }
+                catch (FormatException)
+                {
+                    throw Fail("Dữ liệu ảnh chữ ký không hợp lệ, vui lòng chọn lại");
+                }
+                if (image.Length == 0)
+                    throw Fail("Vui lòng chọn một tệp ảnh chữ ký (jpg/png)");
+                if (image.Length > 10 * 1024)
+                    throw Fail("Ảnh tải lên không được vượt quá 10kb");
+                if (Convert.ToBase64String(image) != contentBase64
+                    || !IsValidStaffPictureStructure(isPng, image))
+                    throw Fail("Tệp đã chọn không phải ảnh " + (isPng ? "PNG" : "JPG")
+                        + " thật hoặc đã hỏng/cắt cụt, vui lòng chọn lại");
+                var organizeId = Org(r);
+                var staff = Svc<ISysStaffRepo>().FindEntity(staffId);
+                if (staff == null || staff.OrganizeId != organizeId)
+                    throw Fail("Không tìm thấy nhân viên trong cơ sở hiện tại.");
+                var entity = new SysStaffSignatureEntity
+                {
+                    StaffId = staffId,
+                    OrganizeId = organizeId,
+                    ImageName = fileName.ToLowerInvariant(),
+                    ImageTpye = extension,
+                    ImageUrl = string.Empty,
+                    ImagePrefix = "data:" + mime + ";base64,",
+                    ImageData = contentBase64,
+                };
+                Svc<ISysStaffSignatureRepo>().SubmitFor(entity);
+                return Ok("Thao tác thành công.");
+            });
+        }
+
+        /// <summary>dot-2794: cấu trúc ảnh thật gương client
+        /// dot-2786 — PNG signature + chunk IHDR 13 byte đầu
+        /// (rộng/cao &gt; 0) + IDAT + IEND rỗng (sau IEND chỉ đệm
+        /// 0); JPEG marker tới SOS bắt buộc SOF0/1/2 rộng/cao
+        /// &gt; 0 trước SOS + EOI ở cuối file. Magic đầu file
+        /// không đủ: ảnh cắt cụt từng qua thành ảnh vỡ.</summary>
+        private static bool IsValidStaffPictureStructure(bool isPng, byte[] bytes)
+        {
+            if (isPng)
+            {
+                var signature = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+                if (bytes.Length < signature.Length) return false;
+                for (var i = 0; i < signature.Length; i++)
+                    if (bytes[i] != signature[i]) return false;
+                var offset = signature.Length;
+                var seenIdat = false;
+                var first = true;
+                while (offset + 12 <= bytes.Length)
+                {
+                    var length = ((long)bytes[offset] << 24) + ((long)bytes[offset + 1] << 16)
+                        + ((long)bytes[offset + 2] << 8) + bytes[offset + 3];
+                    var dataStart = offset + 8;
+                    var dataEnd = dataStart + length;
+                    if (length > bytes.Length || dataEnd + 4 > bytes.Length) return false;
+                    for (var i = offset + 4; i < dataStart; i++)
+                    {
+                        var c = bytes[i];
+                        if (!((c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A))) return false;
+                    }
+                    var type = System.Text.Encoding.ASCII.GetString(bytes, offset + 4, 4);
+                    if (first)
+                    {
+                        if (type != "IHDR" || length != 13) return false;
+                        var width = ((long)bytes[dataStart] << 24) + ((long)bytes[dataStart + 1] << 16)
+                            + ((long)bytes[dataStart + 2] << 8) + bytes[dataStart + 3];
+                        var height = ((long)bytes[dataStart + 4] << 24) + ((long)bytes[dataStart + 5] << 16)
+                            + ((long)bytes[dataStart + 6] << 8) + bytes[dataStart + 7];
+                        if (width == 0 || height == 0) return false;
+                        first = false;
+                    }
+                    else if (type == "IDAT")
+                    {
+                        if (length == 0) return false;
+                        seenIdat = true;
+                    }
+                    else if (type == "IEND")
+                    {
+                        if (length != 0 || !seenIdat) return false;
+                        for (var i = dataEnd + 4; i < bytes.Length; i++)
+                            if (bytes[i] != 0) return false;
+                        return true;
+                    }
+                    offset = (int)(dataEnd + 4);
+                }
+                return false;
+            }
+            if (bytes.Length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8) return false;
+            var pos = 2;
+            var seenSof = false;
+            while (pos + 1 < bytes.Length)
+            {
+                if (bytes[pos] != 0xFF) return false;
+                var marker = bytes[pos + 1];
+                while (marker == 0xFF && pos + 2 < bytes.Length)
+                {
+                    pos += 1;
+                    marker = bytes[pos + 1];
+                }
+                if (marker == 0x00 || marker == 0xD8 || marker == 0xD9) return false;
+                if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7))
+                {
+                    pos += 2;
+                    continue;
+                }
+                if (pos + 4 > bytes.Length) return false;
+                var segmentLength = (bytes[pos + 2] << 8) + bytes[pos + 3];
+                if (segmentLength < 2 || pos + 2 + segmentLength > bytes.Length) return false;
+                var dataStart = pos + 4;
+                if (marker == 0xC0 || marker == 0xC1 || marker == 0xC2)
+                {
+                    if (segmentLength < 8) return false;
+                    var height = (bytes[dataStart + 1] << 8) + bytes[dataStart + 2];
+                    var width = (bytes[dataStart + 3] << 8) + bytes[dataStart + 4];
+                    if (height == 0 || width == 0 || bytes[dataStart + 5] == 0) return false;
+                    seenSof = true;
+                }
+                pos += 2 + segmentLength;
+                if (marker == 0xDA)
+                {
+                    if (!seenSof) return false;
+                    return bytes.Length - pos >= 2
+                        && bytes[bytes.Length - 2] == 0xFF
+                        && bytes[bytes.Length - 1] == 0xD9;
+                }
+            }
+            return false;
         }
 
         [HttpPost("Staff_UpdateStaffDuty")]

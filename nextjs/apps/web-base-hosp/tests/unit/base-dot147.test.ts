@@ -67,12 +67,12 @@ describe('base-actions allowlist dot-147', () => {
     }
   });
 
-  it('không khai action BHYT ngoài / GetAccessKey / upload file', () => {
+  it('không khai action BHYT ngoài / GetAccessKey (upload chữ ký mở dot-2794)', () => {
     const all = { ...BASE_READ_ACTIONS, ...BASE_WRITE_ACTIONS };
     for (const a of [
       'SysMedicine_YibaoUploadApi', 'SysChargeItem_YibaoUploadApi', 'CommonLibrary_SyncYbyp',
       'Combination_SaveYpYb', 'GzybBaseInfo_SaveCodeConstrast',
-      'Registor_GetAccessKey', 'Staff_FileUpLoad',
+      'Registor_GetAccessKey',
     ]) {
       expect(all[a]).toBeUndefined();
     }

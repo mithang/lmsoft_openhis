@@ -76,8 +76,8 @@ describe('dot-2524 inventory docs superseded + định nghĩa đếm', () => {
     const read = Object.keys(BASE_READ_ACTIONS).length;
     const write = Object.keys(BASE_WRITE_ACTIONS).length;
     expect(read).toBe(170);
-    expect(write).toBe(100);
-    expect(read + write).toBe(270);
+    expect(write).toBe(101); // dot-2794 +Staff_FileUpLoad
+    expect(read + write).toBe(271);
     expect(inventory).toContain(`**${read + write}** = đọc ${read} + ghi ${write}`);
     expect(readme).toContain(`Allowlist BFF ${read + write} action`);
   });

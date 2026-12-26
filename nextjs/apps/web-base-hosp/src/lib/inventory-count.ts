@@ -43,8 +43,8 @@ export const INVENTORY_COUNT = {
   pages: 68,
   bffRoutes: 41,
   allowlistRead: 170,
-  allowlistWrite: 100,
-  allowlistTotal: 270,
+  allowlistWrite: 101,
+  allowlistTotal: 271,
 } as const;
 
 /**

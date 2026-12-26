@@ -11,7 +11,7 @@ import type { BaseResultKind } from './base-api';
  * đường generic),
  * YibaoUploadApi/SyncYbyp (gọi BHYT ngoài),
  * SaveYpYb/SaveYpcl/SaveYpxm + SaveCodeConstrast (ghi đối chiếu BHYT),
- * Registor_GetAccessKey (lộ khóa truy cập), Staff_FileUpLoad (upload file),
+ * Registor_GetAccessKey (lộ khóa truy cập),
  * DataMedicalInsurance (controller gốc chỉ có view, không action dữ liệu),
  * SysMedicineAuthorityRelation_SubmitForm (dot-2411 + dot-2518
  * review73 A289: Index/Form gốc không gọi — Form lưu
@@ -220,6 +220,10 @@ export const BASE_WRITE_ACTIONS: Record<string, BaseResultKind> = {
   'Department_UpdateDeptWard': 'ack',
   'Department_UpdateYbUpload': 'ack',
   'Staff_SubmitForm': 'ack',
+  // dot-2794 (review143 A211/A208): upload ảnh chữ ký lưu thật
+  // base64 có trần (validator strict staff-submit + backend
+  // validate lại), không multipart/file vật lý như gốc.
+  'Staff_FileUpLoad': 'ack',
   'Staff_UpdateStaffConsult': 'ack',
   'Staff_UpdateStaffDuty': 'ack',
   'Staff_UpdateStaffWard': 'ack',
@@ -349,7 +353,8 @@ export const BASE_FORBIDDEN_FIELDS = new Set([
  * cao nhất làm param nghiệp vụ (đối chiếu HOSP.API P(r,...)):
  * Role_GetRoleList/User_SubmitUserStaff/User_SubmitUserYfbm đọc
  * userId đích; Duty_GetDutyList/Staff_GetWardInfo/
- * Staff_GetConsultInfo đọc staffId đích. Ngoài các action này,
+ * Staff_GetConsultInfo/Staff_FileUpLoad (dot-2794) đọc staffId
+ * đích. Ngoài các action này,
  * userId/staffId client khai chỉ còn tác dụng giả danh tính
  * operator ở SeedOperatorContext (UserId/StaffId) nên phải cắt;
  * lồng entity/mảng cắt ở mọi action như identity khác.
@@ -363,6 +368,8 @@ export const BASE_STAFF_ID_PARAM_ACTIONS = new Set([
   'Duty_GetDutyList',
   'Staff_GetWardInfo',
   'Staff_GetConsultInfo',
+  // dot-2794: staffId đích của FileUpLoad gốc (staffId, orgId).
+  'Staff_FileUpLoad',
 ]);
 
 /** dot-522 (carry C2 dot-516): đệ quy cả mảng lồng trong mảng

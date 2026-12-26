@@ -1241,9 +1241,9 @@ export interface BaseCrudConfig {
   /** dot-2629 review110 A211: form Staff gốc hiện dzqmUpload +
    * Xem trước chữ ký (dzqmImage) ngay trong form, nạp
    * Staff/GetFormPicture {keyValue, orgId=data.OrganizeId} khi
-   * sửa. Khai cờ này thì form hiện StaffSignaturePreview chỉ-
-   * đọc (0 dòng/upload blocked trung thực, không input giả);
-   * tạo mới chưa có keyValue không gọi action. */
+   * sửa. Khai cờ này thì form hiện StaffSignaturePreview
+   * (xem ảnh + chọn/lưu ảnh chữ ký thật dot-2794);
+   * tạo mới chưa có keyValue không gọi action/lưu được. */
   staffSignaturePreview?: boolean;
   /** dot-1737: tab khang sinh form thuoc goc: field isKss + subfield
    * showWhen isKss=1 (submitExclude) khai trong fields; preload sua

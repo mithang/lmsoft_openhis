@@ -94,6 +94,7 @@ import { validateRoleAuthorizeTreeRead } from './role-permission';
 import { clearStaffExportCookie, validateStaffExport } from './staff-export';
 import {
   validateStaffCheckRead,
+  validateStaffPictureUpload,
   validateStaffRelationSubmit,
   validateStaffSubmit,
 } from './staff-submit';
@@ -294,13 +295,23 @@ export const COMMON_LIBRARY_OPTIONS_ACTIONS = new Set([
  * data.OrganizeId của nhân viên (có thể cơ sở con) nên cùng cơ
  * chế đọc scope này; validator validateStaffCheckRead chỉ giữ
  * marker khi khớp orgId, dispatch kiểm cây con rồi đổi
- * envelope cho API lọc đúng OrganizeId chữ ký. Chỉ đọc ảnh,
- * upload A208 vẫn BLOCKED.
+ * envelope cho API lọc đúng OrganizeId chữ ký. Upload A208
+ * mở dot-2794 qua ORG_SCOPE_WRITE_ACTIONS phía dưới.
  */
 export const ORG_SCOPE_READ_ACTIONS = new Set([
   'Staff_GetGridJson',
   'Staff_GetFormPicture',
 ]);
+
+/**
+ * dot-2794 (review143 A211/A208): ghi ảnh chữ ký của nhân viên
+ * cơ sở con dùng cùng cơ chế scope như đọc GetFormPicture —
+ * marker scopeOrganizeId khớp orgId, dispatch kiểm org đích
+ * thuộc cây con của org phiên rồi mới đổi envelope; backend
+ * ép thêm nhân viên thuộc đúng cơ sở envelope. Chỉ action
+ * này, ghi khác kèm marker vẫn org phiên như cũ.
+ */
+export const ORG_SCOPE_WRITE_ACTIONS = new Set(['Staff_FileUpLoad']);
 
 /** Id các node cây con hợp lệ; payload lệch dạng -> null (fail-closed). */
 export function childOrgIdsFromRows(data: unknown): Set<string> | null {
@@ -1767,6 +1778,19 @@ async function dispatchInner(
         );
       }
     }
+    // dot-2794 (review143 A211/A208): upload ảnh chữ ký lưu
+    // thật — validator strict base64/đuôi/MIME/cấu trúc ảnh +
+    // scope cơ sở con như GetFormPicture; backend validate lại.
+    if (action === 'Staff_FileUpLoad') {
+      const invalid = validateStaffPictureUpload(payload, ctx.organizeId);
+      if (invalid) {
+        return applySessionCookie(
+          req,
+          resolution,
+          NextResponse.json({ ok: false, error: invalid }, { status: 400 }),
+        );
+      }
+    }
     // dot-2445 review44 User batch 81 (A497-A499/A338-A354): Form
     // gốc bắt buộc Tài khoản + Mật khẩu ban đầu nhưng API không
     // Require Account — gọi thẳng tạo user Account null/rỗng, sửa
@@ -2774,7 +2798,11 @@ async function dispatchInner(
     delete payload.scopeOrganizeId;
     if (typeof scopeRaw === 'string' && scopeRaw.trim()) {
       const scopeOrganizeId = scopeRaw.trim();
-      if (ORG_SCOPE_READ_ACTIONS.has(action) && scopeOrganizeId !== ctx.organizeId) {
+      if (
+        (ORG_SCOPE_READ_ACTIONS.has(action) ||
+          ORG_SCOPE_WRITE_ACTIONS.has(action)) &&
+        scopeOrganizeId !== ctx.organizeId
+      ) {
         const childRows = await callBase(
           'Organize_GetChildTreeSelectJson',
           {},
