@@ -54,7 +54,7 @@ dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 | X-21 page/a11y | 68 page; 40 file tsx có input/select/textarea | ma trận trang 68/68; title 68/68; `th scope` 123/123; bảng có tên 26/26; file form có `aria-invalid` 17/40, triage 28/28 (5 sửa dot-2628 + 23 phân loại chỉ tìm kiếm/lọc/chọn); registry live `docs/x21-live-coverage.md` 68 route × 2 = 136 lượt khóa dot-2643; hành động dòng lặp lại có aria-label ngữ cảnh dot-2643; họ lưu/mở chọn bị chặn chưa nạp/rỗng/blocked trọn inline+focus+describedby 7/7 bề mặt (11/11 instance, dot-2805; trước 0/7, khóa nút vì prerequisite 5/7 -> 0/7); họ nút chu kỳ bất đồng bộ disabled/unmount không trả focus 5/5 bề mặt (12 instance, dot-2811; trước 0/5); họ lưu/tải-lại quan hệ-phân quyền disabled/unmount không trả focus 4/4 bề mặt (16 instance, dot-2823; trước 0/4); họ components disabled/unmount không trả focus 4/4 bề mặt (5 instance, dot-2828; trước 0/4) | live 136 lượt đã có registry đo được, ghi nhận theo route 0/136 trong repo (web-checker điền dần); Shell aside (parent) |
 | X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23); mã khóa/FK/định danh 9/9 spec dot-2806; dict-code sqlx/zbbz/yptssx/tsypbz strict fk + tier1 key 4/4 spec (dot-2818, trước 0/4; fjCode enum tier1 1/1 đã phủ) | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
 | X-23 audit | 101 action ghi; 68 page cột audit | strict cắt audit client 101/101; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
-| X-36 dữ liệu/nhãn đếm | 5 bề mặt phụ BaseCrudClient (emp/qx/dosage/auth/duty) | nhãn đếm bền vững 5/5 (qx nhãn trang dot-2666; emp/dosage/auth/duty `pagedCountStateLabel` dot-2793) | đối chiếu live số dòng từng danh mục với count DB cùng phạm vi chưa đo; live-check nhãn mới thuộc web-checker |
+| X-36 dữ liệu/nhãn đếm | 5 bề mặt phụ BaseCrudClient (emp/qx/dosage/auth/duty); 58 action paged | nhãn đếm bền vững 5/5 (qx nhãn trang dot-2666; emp/dosage/auth/duty `pagedCountStateLabel` dot-2793); bản đồ phạm vi count 58/58 action paged khóa source API dot-2836 review150 (Paged 29/full-list 29; Org 31/ScopeOrg 8/TopOrg 2/none 17) | đối chiếu live số dòng từng danh mục với count DB cùng phạm vi chưa đo; live-check nhãn mới thuộc web-checker |
 
 ## X-02 — 184 view .cshtml
 
@@ -729,8 +729,11 @@ không tự promote.
   (dòng tỉ lệ BHYT, tách loading/lỗi tải khỏi lưu) đã có
   nhãn bền vững dot-2830 review149, khóa
   `tests/unit/dot2830-basehosp-review149-x36-count-labels.test.ts`;
-  còn đối chiếu live số dòng từng danh mục với
-  count DB + live-check nhãn mới thuộc web-checker.
+  bản đồ phạm vi count 58/58 action paged (ret/org/param/keyword/
+  cổng y tế/service trích source HOSP.API) đã khóa dot-2836
+  review150 trong `docs/data-counts-matrix.md`; còn đối chiếu
+  live số dòng từng danh mục với count DB cùng phạm vi +
+  live-check nhãn mới thuộc web-checker.
 - X-22/X-23 slice validation-audit: strict đã **100/100**
   (SubmitForm 48/48 dot-2630, union review112
   dot-2633/2634/2635, audit FK/rule dot-2637 vá Module
