@@ -401,6 +401,20 @@ khóa lại bằng test dot-2702: 184 cấu hình (49/48/44/43),
 Inventory `docs/test-deploy-matrix.md` vẫn không tự sửa tại
 slice (parent chốt khi merge).
 
+Residual trong lib dot-2733 (review134, respawn dot-2727):
+offset `-00:00`/`-00`/`-0000` (unknown local offset RFC 3339,
+không phải UTC) hiện '—' fail-closed thay vì bịa giờ ICT như
+UTC (`+00:00`/`Z` giữ nguyên); mã audit dạng gấp NFKC còn sót
+(mathematical/circled/ligature/Roman numeral) + default-
+ignorable U+180B–180D/FFF0–FFF8/FFFC/1BCA0–1BCA3/
+1D173–1D182 hiện '—' (so NFKC với NFC, mã tiếng Việt dạng tổ
+hợp vẫn qua); ISO lẻ giây không có giây `T08:00.500` (naive +
+zoned) nhận giây=00 thay vì từ chối oan. Counts khóa lại bằng
+test dot-2733: 184 cấu hình (49/48/44/43), `auditShape` 39,
+68 page, mẫu số 41/68 + 8 + 19 giữ nguyên. Inventory
+`docs/test-deploy-matrix.md` vẫn không tự sửa tại slice
+(parent chốt khi merge).
+
 Chưa đo được trong repo: ghi live đảo ngược từng entity
 (48 SubmitForm) chứng minh server đóng
 CreatorCode/LastModifierCode/CreateTime/LastModifyTime từ

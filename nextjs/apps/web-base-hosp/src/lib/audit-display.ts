@@ -41,6 +41,17 @@ import { formatViDateDisplay, parseViDateToIso } from './culture';
  * giờ quy ICT vượt miền năm .NET 0001-9999 hiện '01/01/10000'
  * hoặc năm BC như năm 1 -> '—'; offset ISO giờ tròn '+07' hợp
  * lệ trước bị từ chối oan, nay nhận như '+07:00'.
+ *
+ * dot-2733 (review134 slice1, X-23 residual, respawn dot-2727):
+ * offset '-00:00'/'-00'/'-0000' là unknown local offset theo
+ * RFC 3339, không phải UTC — quy như UTC là bịa giờ ICT -> '—'
+ * ('+00:00'/'Z' vẫn UTC thật); mã audit dạng gấp NFKC còn sót
+ * (mathematical/circled/ligature/Roman numeral) + default-
+ * ignorable U+180B-180D/FFF0-FFF8/FFFC/1BCA0-1BCA3/
+ * 1D173-1D182 hiện nguyên như identity khác -> '—' (so NFKC
+ * với NFC để mã tiếng Việt dạng tổ hợp vẫn qua); ISO lẻ giây
+ * không có giây 'T08:00.500' (naive + zoned) hợp lệ trước bị
+ * từ chối oan, nay nhận giây=00 như offset giờ tròn dot-2702.
  */
 
 export function auditCodeDisplay(raw: unknown): string {
@@ -54,6 +65,17 @@ export function auditCodeDisplay(raw: unknown): string {
   if (/[\u202a-\u202e\u2066-\u2069\uff01-\uff65\uffe0-\uffef]/.test(s)) {
     return '—';
   }
+  // dot-2733: default-ignorable còn sót ngoài alias-guard
+  // (Mongolian free variation selector, specials, object
+  // replacement, shorthand/musical format) — vô hình trong mã.
+  if (/[\u180b-\u180d\ufff0-\ufff8\ufffc\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d182}]/u.test(s)) {
+    return '—';
+  }
+  // dot-2733: dạng gấp tương thích NFKC (𝐚𝐝𝐦𝐢𝐧, ⓐⓓⓜⓘⓝ, ﬁ,
+  // Ⅰ) nhìn như mã thật nhưng không khớp identity nào. So với
+  // NFC thay vì chuỗi gốc để dạng tổ hợp hợp lệ (e + dấu sắc)
+  // không bị chặn oan: chỉ gấp tương thích mới khác NFC.
+  if (s.normalize('NFKC') !== s.normalize('NFC')) return '—';
   return s;
 }
 
@@ -69,7 +91,7 @@ function zonedParts(raw: unknown): ZonedParts | null {
   if (typeof raw !== 'string') return null;
   const s = raw.trim();
   const m =
-    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}(?::?\d{2})?)$/.exec(
+    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d+))?(Z|[+-]\d{2}(?::?\d{2})?)$/.exec(
       s,
     );
   if (!m) return null;
@@ -83,6 +105,9 @@ function zonedParts(raw: unknown): ZonedParts | null {
     const oh = Number(digits.slice(0, 2));
     // Offset giờ tròn '+07' (dot-2702): phút vắng = 00.
     const om = digits.length > 2 ? Number(digits.slice(2, 4)) : 0;
+    // dot-2733: '-00:00'/'-00'/'-0000' là unknown local offset
+    // (RFC 3339), không phải UTC — không đoán giờ ICT.
+    if (sign < 0 && oh === 0 && om === 0) return null;
     // Offset ISO thật: -12:00..+14:00, phút <= 59.
     if (om > 59 || oh > 14 || (oh === 14 && om !== 0)) return null;
     if (sign < 0 && (oh > 12 || (oh === 12 && om !== 0))) return null;
@@ -122,8 +147,21 @@ function zonedParts(raw: unknown): ZonedParts | null {
   };
 }
 
+/**
+ * dot-2733: ISO naive lẻ giây không có giây 'T08:00.500' hợp lệ
+ * nhưng culture chỉ nhận lẻ giây sau giây — chèn ':00' để qua
+ * đúng validation ngày/giờ thật của culture, không sửa culture
+ * dùng chung. Dạng khác giữ nguyên (hỏng vẫn fail-closed).
+ */
+function normalizeNaiveFrac(raw: unknown): unknown {
+  if (typeof raw !== 'string') return raw;
+  return raw
+    .trim()
+    .replace(/^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2})\.(\d+)$/, '$1:00.$2');
+}
+
 export function auditDateDisplay(raw: unknown): string {
-  return zonedParts(raw)?.date ?? formatViDateDisplay(raw);
+  return zonedParts(raw)?.date ?? formatViDateDisplay(normalizeNaiveFrac(raw));
 }
 
 export function auditDateTimeDisplay(raw: unknown): string {
@@ -133,13 +171,14 @@ export function auditDateTimeDisplay(raw: unknown): string {
       ? zoned.date
       : `${zoned.date} ${zoned.time}`;
   }
-  const iso = parseViDateToIso(raw);
+  const normalized = normalizeNaiveFrac(raw);
+  const iso = parseViDateToIso(normalized);
   if (!iso) return '—';
   const [y, mo, d] = iso.split('-');
   const date = `${d}/${mo}/${y}`;
   // parseViDateToIso đã validate ngày thật + giờ trong miền; ở đây
   // chỉ trích giờ để hiển thị (ISO [T ]HH:mm[:ss] hoặc vi-VN kèm giờ).
-  const s = typeof raw === 'string' ? raw.trim() : '';
+  const s = typeof normalized === 'string' ? normalized.trim() : '';
   const time =
     /(?:[T ])(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/.exec(s) ??
     / (\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s);
