@@ -536,6 +536,21 @@ Khóa bởi `tests/unit/dot2552-basehosp-review85-a11y-consult-lock.test.ts`
   (FAIL-on-base 11/11). Residual: Antibiotic lỗi chọn-nhóm chỉ
   banner, Shell aside (parent), registry live vẫn 0/136 —
   X-21 giữ PARTIAL, không tự promote.
+- Cập nhật dot-2805 (review145 slice4, X-21 lưu bị chặn chưa
+  nạp/rỗng/blocked, sau Antibiotic dot-2799): 7 bề mặt/11
+  instance (PermissionTree/DeptWard banner-only/chưa gắn
+  panel; Role bước 2/AppOrgAuth/UserRelations/StaffRelations/
+  RoleUsersPanel khóa nút disabled vì prerequisite, nhánh
+  fail-closed không tới được) nay nút chỉ disabled khi đang
+  lưu, bấm khi bị chặn lỗi inline gắn panel/section
+  tabIndex={-1} nhận focus + aria-describedby có điều kiện,
+  nạp xong xóa lỗi, POST/dialog fail-closed giữ nguyên
+  (GOV.UK/NHS + APG). Mẫu số con 0/7 -> 7/7 bề mặt (11/11
+  instance), khóa nút 5/7 -> 0/7. Khóa
+  `tests/unit/dot2805-basehosp-review145-x21-save-blocked.test.ts`
+  (FAIL-on-base 8/8). Residual: Shell aside region (parent),
+  registry live vẫn 0/136 + screen-reader thật thuộc
+  web-checker — X-21 giữ PARTIAL, không tự promote.
 - Chưa screenshot/audit live desktop+mobile toàn 68 trang, chưa
   screen-reader thật: X-21 giữ PARTIAL tới khi web-checker phủ live
   (contrast tĩnh đã kiểm dot-2552).

@@ -101,6 +101,13 @@ export function RoleClient() {
   const [error, setError] = useState('');
   // dot-2617 (review106 X-21): lỗi validate gắn ô sai + focus.
   const [fieldError, setFieldError] = useState<{ name: string; message: string } | null>(null);
+  // dot-2805 (review145 X-21): Hoàn thành bước 2 trước khóa
+  // khóa disabled vì cây chưa nạp — bàn phím/screen
+  // reader không tới được nút để biết vì sao, nhánh fail-closed
+  // không tới được. Nay nút chỉ khóa khi đang lưu; bấm khi bị
+  // chặn thì lỗi inline gắn panel form + focus panel + nút
+  // describedby (GOV.UK/NHS, dot-2623/2799), POST vẫn chặn.
+  const [treeSaveError, setTreeSaveError] = useState(false);
   function failField(name: string, message: string) {
     setError(message);
     setFieldError({ name, message });
@@ -143,6 +150,7 @@ export function RoleClient() {
   function closeForm() {
     setForm(null);
     setFieldError(null);
+    setTreeSaveError(false);
     returnFocus(formOpenerRef.current);
   }
   function closeAssign() {
@@ -275,6 +283,7 @@ export function RoleClient() {
     formOpenerRef.current = 'role-create-btn';
     setError('');
     setFieldError(null);
+    setTreeSaveError(false);
     setNotice('');
     requestAnimationFrame(() =>
       document.getElementById('role-name')?.focus(),
@@ -296,6 +305,7 @@ export function RoleClient() {
     formOpenerRef.current = openerId ?? 'role-create-btn';
     setError('');
     setFieldError(null);
+    setTreeSaveError(false);
     setNotice('');
     // Nút Sửa dòng unmount cùng lưới; focus tiêu đề form (đang
     // tải bản ghi) thay vì rơi BODY.
@@ -358,6 +368,18 @@ export function RoleClient() {
     return '';
   }
 
+  // dot-2805: cây nạp xong sau lỗi chặn lưu thì xóa lỗi cũ.
+  useEffect(() => {
+    if (treeSaveError && form?.tree.status === 'loaded' && !form.formLoading && !form.formError) {
+      setTreeSaveError(false);
+      setError((prev) =>
+        prev === 'Chưa tải xong cây quyền, chưa lưu được để tránh xóa quyền hiện tại.'
+          ? ''
+          : prev,
+      );
+    }
+  }, [treeSaveError, form]);
+
   async function submit() {
     if (!form || saving) return;
     const invalid = validateStep1(form.values);
@@ -371,8 +393,13 @@ export function RoleClient() {
     // lại theo permissionIds, gửi rỗng lúc này là xóa sạch quyền.
     if (form.formLoading || form.formError || form.tree.status !== 'loaded') {
       setError('Chưa tải xong cây quyền, chưa lưu được để tránh xóa quyền hiện tại.');
+      setTreeSaveError(true);
+      requestAnimationFrame(() =>
+        document.getElementById('role-form-panel')?.focus(),
+      );
       return;
     }
+    setTreeSaveError(false);
     setSaving(true);
     setError('');
     setNotice('');
@@ -431,8 +458,6 @@ export function RoleClient() {
   }
 
   const isSystemRole = form?.organizeId === '*';
-  const canSave =
-    !!form && !form.formLoading && !form.formError && form.tree.status === 'loaded' && !saving;
 
   // dot-2687 (review126 X-36): nhãn đếm trong aria-live cấp thêm
   // loading/error tải thật của lưới (pagedCountStateLabel 3 trạng
@@ -491,7 +516,9 @@ export function RoleClient() {
       {form ? (
         <section
           id="role-form-panel"
+          tabIndex={-1}
           aria-labelledby="role-form-heading"
+          aria-describedby={treeSaveError ? 'role-tree-save-error' : undefined}
           className="mt-4 rounded-md border border-slate-200 p-4"
         >
           <h2
@@ -515,6 +542,11 @@ export function RoleClient() {
               2. Quyền chức năng
             </li>
           </ol>
+          {treeSaveError ? (
+            <p id="role-tree-save-error" className="mt-3 text-sm font-medium text-red-700">
+              Chưa tải xong cây quyền, chưa lưu được để tránh xóa quyền hiện tại.
+            </p>
+          ) : null}
 
           {form.formLoading ? (
             <p role="status" className="mt-4 text-sm text-slate-600">Đang tải thông tin vai trò…</p>
@@ -694,7 +726,8 @@ export function RoleClient() {
             ) : (
               <button
                 type="button"
-                disabled={!canSave}
+                disabled={saving}
+                aria-describedby={treeSaveError ? 'role-tree-save-error' : undefined}
                 onClick={() => void submit()}
                 className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
               >
@@ -712,7 +745,7 @@ export function RoleClient() {
           </div>
           {form.step === 2 && form.tree.status !== 'loaded' ? (
             <p className="mt-2 text-sm text-amber-800">
-              Nút Hoàn thành chỉ mở khi cây quyền tải thành công, để không xóa quyền hiện tại của
+              Chưa lưu được cho tới khi cây quyền tải thành công, để không xóa quyền hiện tại của
               vai trò.
             </p>
           ) : null}

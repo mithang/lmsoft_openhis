@@ -63,6 +63,12 @@ export function PermissionTreeClient() {
   // select + aria-invalid/describedby + focus select, banner giữ
   // nguyên; fail-closed cây chưa loaded vẫn chặn POST như cũ.
   const [roleError, setRoleError] = useState(false);
+  // dot-2805 (review145 X-21): lỗi lưu khi cây chưa nạp trước chỉ
+  // banner đầu trang, nút lưu dưới panel không describedby và
+  // focus ở nút xa banner — nay lỗi inline gắn region cây +
+  // focus region + nút describedby (banner cũ giữ, inline không
+  // role=alert để không announce trùng; GOV.UK/APG, dot-2799).
+  const [treeSaveError, setTreeSaveError] = useState(false);
 
   function failRole(message: string) {
     setError(message);
@@ -151,6 +157,19 @@ export function PermissionTreeClient() {
     };
   }, [roleId, reloadTick]);
 
+  // dot-2805: cây nạp xong sau lỗi chặn lưu thì xóa lỗi inline/
+  // banner chặn cũ, không để thông điệp stale cạnh cây đã sẵn sàng.
+  useEffect(() => {
+    if (treeSaveError && loadState.status === 'loaded') {
+      setTreeSaveError(false);
+      setError((prev) =>
+        prev === 'Chưa tải xong cây quyền, chưa lưu được để tránh xóa quyền hiện tại.'
+          ? ''
+          : prev,
+      );
+    }
+  }, [treeSaveError, loadState.status]);
+
   async function submit() {
     if (saving || loadingRoles) return;
     if (!roleId) {
@@ -162,8 +181,13 @@ export function PermissionTreeClient() {
     // không gửi Role_SubmitForm (permissionIds rỗng giả = xóa quyền).
     if (loadState.status !== 'loaded') {
       setError('Chưa tải xong cây quyền, chưa lưu được để tránh xóa quyền hiện tại.');
+      setTreeSaveError(true);
+      requestAnimationFrame(() =>
+        document.getElementById('permission-tree-region')?.focus(),
+      );
       return;
     }
+    setTreeSaveError(false);
     // dot-2593 review98: bỏ tích hết rồi lưu = xóa hết quyền
     // của vai trò (backend thay toàn bộ SysRoleAuthorize) —
     // hỏi xác nhận như trang quan hệ ủy quyền thuốc, tránh
@@ -241,6 +265,7 @@ export function PermissionTreeClient() {
           setNotice('');
           setError('');
           setRoleError(false);
+          setTreeSaveError(false);
         }}
         className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
       >
@@ -314,7 +339,17 @@ export function PermissionTreeClient() {
             })}
       </p>
 
-      <div className="mt-4">
+      <div
+        id="permission-tree-region"
+        tabIndex={-1}
+        aria-describedby={treeSaveError ? 'permission-tree-save-error' : undefined}
+        className="mt-4"
+      >
+        {treeSaveError ? (
+          <p id="permission-tree-save-error" className="mb-3 text-sm font-medium text-red-700">
+            Chưa tải xong cây quyền, chưa lưu được để tránh xóa quyền hiện tại.
+          </p>
+        ) : null}
         {loadingRoles ? (
           <p role="status" className="text-sm text-slate-600">Đang tải danh sách vai trò…</p>
         ) : !roleId ? (
@@ -334,7 +369,10 @@ export function PermissionTreeClient() {
             <p>{loadState.message}</p>
             <button
               type="button"
-              onClick={() => setReloadTick((t) => t + 1)}
+              onClick={() => {
+                setTreeSaveError(false);
+                setReloadTick((t) => t + 1);
+              }}
               className="mt-2 inline-flex min-h-[40px] items-center rounded-md border border-red-300 px-4 py-2 font-medium hover:bg-red-100"
             >
               Tải lại cây quyền
@@ -359,13 +397,14 @@ export function PermissionTreeClient() {
         type="button"
         onClick={() => void submit()}
         disabled={saving || loadingRoles}
+        aria-describedby={treeSaveError ? 'permission-tree-save-error' : undefined}
         className="mt-4 inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
       >
         {saving ? 'Đang lưu…' : 'Lưu phân quyền'}
       </button>
       {roleId && loadState.status !== 'loaded' ? (
         <p className="mt-2 text-sm text-amber-800">
-          Nút lưu chỉ mở khi cây quyền tải thành công, để không xóa quyền hiện tại của vai trò.
+          Chưa lưu được cho tới khi cây quyền tải thành công, để không xóa quyền hiện tại của vai trò.
         </p>
       ) : null}
     </div>

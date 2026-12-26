@@ -50,6 +50,11 @@ export function DeptWardClient() {
   // aria-invalid/describedby + focus select; fail-closed khu bệnh
   // chưa tải thành công/danh sách rỗng vẫn chặn POST như cũ.
   const [deptFieldError, setDeptFieldError] = useState(false);
+  // dot-2805 (review145 X-21): lỗi lưu khi khu bệnh chưa nạp/rỗng
+  // trước chỉ inline cạnh nút, không focus panel đích/nút không
+  // describedby — nay focus region khu bệnh + describedby hai
+  // chiều (GOV.UK/APG, tiền lệ dot-2799); fail-closed giữ nguyên.
+  const [wardBlockedError, setWardBlockedError] = useState(false);
 
   function failDept(message: string) {
     setSaveError(message);
@@ -77,6 +82,7 @@ export function DeptWardClient() {
     setSelected([]);
     setMessage('');
     setSaveError('');
+    setWardBlockedError(false);
     try {
       const data = await fetchDeptWards(browserFetch, id);
       if (requestRef.current !== token) return;
@@ -91,6 +97,7 @@ export function DeptWardClient() {
   const onDeptChange = (id: string) => {
     setDeptId(id);
     setDeptFieldError(false);
+    setWardBlockedError(false);
     if (!id) {
       requestRef.current += 1;
       setWard({ kind: 'idle' });
@@ -113,6 +120,16 @@ export function DeptWardClient() {
   const canSave =
     ward.kind === 'loaded' && ward.options.length > 0 && deptId !== '' && !saving;
 
+  // dot-2805: khu bệnh nạp xong sau lỗi chặn lưu thì xóa lỗi cũ.
+  useEffect(() => {
+    if (wardBlockedError && canSave) {
+      setWardBlockedError(false);
+      setSaveError((prev) =>
+        prev.startsWith('Chưa thể lưu: khu bệnh') ? '' : prev,
+      );
+    }
+  }, [wardBlockedError, canSave]);
+
   const onSave = async () => {
     if (saving || depts === null) return;
     if (!deptId) {
@@ -124,8 +141,13 @@ export function DeptWardClient() {
       setSaveError(
         'Chưa thể lưu: khu bệnh của khoa chưa tải thành công hoặc danh sách khu bệnh rỗng.',
       );
+      setWardBlockedError(true);
+      requestAnimationFrame(() =>
+        document.getElementById('dept-ward-panel-region')?.focus(),
+      );
       return;
     }
+    setWardBlockedError(false);
     if (
       needsClearConfirm(ward.initial, selected, ward.options) &&
       !window.confirm(
@@ -289,6 +311,11 @@ export function DeptWardClient() {
             })}
       </p>
 
+      <div
+        id="dept-ward-panel-region"
+        tabIndex={-1}
+        aria-describedby={wardBlockedError ? 'dept-ward-save-error' : undefined}
+      >
       {ward.kind === 'loading' ? (
         <p role="status" data-testid="dept-ward-loading" className="mt-4 text-sm text-slate-600">
           Đang tải khu bệnh của khoa…
@@ -344,12 +371,14 @@ export function DeptWardClient() {
           </fieldset>
         )
       ) : null}
+      </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
           type="button"
           data-testid="dept-ward-save"
           disabled={saving || depts === null}
+          aria-describedby={saveError ? 'dept-ward-save-error' : undefined}
           onClick={() => void onSave()}
           className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
         >
@@ -357,7 +386,11 @@ export function DeptWardClient() {
         </button>
         <span className="text-sm">
           {message ? <span role="status" className="text-green-700">{message}</span> : null}
-          {saveError ? <span role="alert" className="text-red-700">{saveError}</span> : null}
+          {saveError ? (
+            <span id="dept-ward-save-error" role="alert" className="text-red-700">
+              {saveError}
+            </span>
+          ) : null}
         </span>
       </div>
     </section>

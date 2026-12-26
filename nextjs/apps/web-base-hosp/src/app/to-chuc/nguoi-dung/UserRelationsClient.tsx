@@ -69,10 +69,17 @@ function RelationSection({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [saveError, setSaveError] = useState('');
+  // dot-2805 (review145 X-21): nút lưu trước khóa disabled khi
+  // chưa nạp/rỗng/blocked — không tới được để biết vì sao. Nay
+  // chỉ khóa khi đang lưu; bấm khi bị chặn thì lỗi inline gắn
+  // section mục + focus section + nút describedby (GOV.UK/NHS,
+  // dot-2623/2799), POST vẫn fail-closed.
+  const [blockedError, setBlockedError] = useState(false);
   const requestRef = useRef(0);
 
   const load = useCallback(async () => {
     const token = ++requestRef.current;
+    setBlockedError(false);
     if (kind === 'role' && !user.organizeId) {
       setState({ kind: 'blocked' });
       setSelected([]);
@@ -99,6 +106,14 @@ function RelationSection({
     void load();
   }, [load]);
 
+  // dot-2805: nạp xong sau lỗi chặn lưu thì xóa lỗi cũ.
+  useEffect(() => {
+    if (blockedError && state.kind === 'loaded' && state.options.length > 0) {
+      setBlockedError(false);
+      setSaveError((prev) => (prev.startsWith('Chưa thể lưu:') ? '' : prev));
+    }
+  }, [blockedError, state]);
+
   const toggle = (code: string, checked: boolean) => {
     setSelected((prev) =>
       checked ? [...prev.filter((c) => c !== code), code] : prev.filter((c) => c !== code),
@@ -110,7 +125,22 @@ function RelationSection({
   const canSave = state.kind === 'loaded' && state.options.length > 0 && !saving;
 
   const onSave = async () => {
-    if (state.kind !== 'loaded' || !canSave) return;
+    if (saving) return;
+    if (state.kind !== 'loaded' || !canSave) {
+      setSaveError(
+        state.kind === 'blocked'
+          ? 'Chưa thể lưu: người dùng chưa được gán nhân viên/cơ sở liên kết.'
+          : state.kind === 'loaded'
+            ? 'Chưa thể lưu: danh sách liên kết rỗng, chưa có dữ liệu hiệu lực để lưu.'
+            : `Chưa thể lưu: ${spec.title.toLowerCase()} chưa tải thành công.`,
+      );
+      setBlockedError(true);
+      requestAnimationFrame(() =>
+        document.getElementById(`user-relation-${kind}-panel`)?.focus(),
+      );
+      return;
+    }
+    setBlockedError(false);
     if (needsClearConfirm(state.initial, selected) && !window.confirm(spec.clearText)) {
       return;
     }
@@ -154,7 +184,12 @@ function RelationSection({
   }
   return (
     <section
+      id={`user-relation-${kind}-panel`}
+      tabIndex={-1}
       aria-labelledby={headingId}
+      aria-describedby={
+        blockedError ? `user-relation-${kind}-save-error` : undefined
+      }
       className="mt-4 rounded-md border border-slate-200 p-4"
     >
       <h3 id={headingId} className="text-base font-semibold text-slate-900">
@@ -258,7 +293,8 @@ function RelationSection({
         <button
           type="button"
           data-testid={`user-relation-${kind}-save`}
-          disabled={!canSave}
+          disabled={saving}
+          aria-describedby={saveError ? `user-relation-${kind}-save-error` : undefined}
           onClick={() => void onSave()}
           className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-slate-400"
         >
@@ -268,7 +304,11 @@ function RelationSection({
           {message}
         </span>
         {saveError ? (
-          <span aria-live="polite" className="text-sm text-red-700">
+          <span
+            id={`user-relation-${kind}-save-error`}
+            role="alert"
+            className="text-sm text-red-700"
+          >
             {saveError}
           </span>
         ) : null}
