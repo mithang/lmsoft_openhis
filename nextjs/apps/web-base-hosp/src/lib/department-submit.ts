@@ -134,7 +134,7 @@ export function validateDepartmentSubmit(
         return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
-      if (field.key && entity[key] !== '' && isBadKeyText(entity[key])) {
+      if (field.key && entity[key] !== '' && isBadKeyText(entity[key] as string)) {
         return `Trường ${field.label} không hợp lệ`;
       }
       if (field.name === 'parentid' && editKey !== null && entity[key] === editKey) {

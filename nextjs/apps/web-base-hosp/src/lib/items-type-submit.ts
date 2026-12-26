@@ -112,7 +112,7 @@ export function validateItemsTypeSubmit(
     if (
       entity[key] !== '' &&
       entity[key] !== '0' &&
-      isBadKeyText(entity[key])
+      isBadKeyText(entity[key] as string)
     ) {
       return 'Trường Cấp trên không hợp lệ';
     }

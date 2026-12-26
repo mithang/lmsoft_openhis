@@ -170,7 +170,7 @@ export function validateItemsDataSubmit(
     entity[key] = value.trim();
     // dot-2806 review145 X-22/X-23: ParentId FK cây key-check
     // như strict 'fk' (trước chỉ chặn tự-làm-cha).
-    if (isBadKeyText(entity[key])) {
+    if (isBadKeyText(entity[key] as string)) {
       return 'Trường Mục cha không hợp lệ';
     }
     if (entity[key] === editKey || entity[key] === entityId) {
