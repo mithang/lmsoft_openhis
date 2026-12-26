@@ -38,6 +38,13 @@ import {
  *   IDENTITY_CONFIG ở production thiếu secret trước token/fetch
  *   (mọi caller, không chỉ dispatch) và buildBaseEnvelope cắt
  *   identitySig client mọi hoa-thường/cấp lồng tại nguồn.
+ * dot-2832 (review150 slice2, senior tự approve): 1 fail còn lại
+ * sau dot-2827 + parent fix b6ebf34aa là TEST sai sự thật, không
+ * phải code — production thiếu REDIS_URL fail-closed cả refresh
+ * (unavailable gate), parent mới sửa assertion getSession và ghi
+ * nhầm nguyên nhân tombstone. Sửa test đúng sự thật + thêm
+ * assertion refresh null ở unavailable; không đụng session.ts,
+ * không nới bảo mật.
  */
 
 const STRONG = 'dot2813-secret-du-dai-32-ky-tu-tro-len';
@@ -86,9 +93,20 @@ describe('dot2813 cookie session ký HMAC (X-04/X-09)', () => {
     expect(getSession(id)).toBeNull();
     vi.stubEnv('NODE_ENV', 'production');
     expect(getSession(id)).toBeNull();
-    expect(getSession(value)).toBeNull(); // dot-2827 tombstone gate: secret sai da huy phien fail-closed
-    // Refresh qua signed cấp lại signed; destroy qua signed tombstone id trần.
+    // dot-2832 (review150): production + thiếu REDIS_URL (beforeEach
+    // stub '') là store unavailable dot-2827 — signed đúng cũng
+    // fail-closed mọi đường sync (get/refresh), KHÔNG phải
+    // tombstone: secret sai ở trên chỉ resolve null, unavailable
+    // giữ record (sessionTrustBlocked). Assertion cũ kỳ vọng
+    // refresh qua trong production không Redis là sai sự thật sau
+    // dot-2827; code đúng, không nới cổng unavailable.
+    expect(getSession(value)).toBeNull();
     vi.setSystemTime(new Date(NOW.getTime() + 61_000));
+    expect(refreshSessionCookieHeader(value)).toBeNull();
+    // Store khả dụng trở lại (harness về test/memory): record còn
+    // nguyên chứng minh chưa bị tombstone/hủy — refresh qua signed
+    // cấp lại signed; destroy qua signed tombstone id trần.
+    vi.stubEnv('NODE_ENV', 'test');
     expect(refreshSessionCookieHeader(value)).toContain(
       `${SESSION_COOKIE}=${value};`,
     );
