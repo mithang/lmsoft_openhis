@@ -55,6 +55,17 @@ import { SESSION_COOKIE } from './cookies';
 export { SESSION_COOKIE };
 const SESSION_TTL_MS = 30 * 60 * 1000;
 
+/**
+ * dot-2789: dung sai lệch đồng hồ giữa instance khi validate timestamp
+ * payload Redis (snapshot/dead) — mốc tương lai xa hơn dung sai này là
+ * payload sửa tay/hỏng, fail-closed như tiền lệ dot-2767 chặn
+ * createdAt/expiresAt tương lai.
+ */
+const SESSION_CLOCK_SKEW_MS = 60 * 1000;
+
+/** dot-2789: trần độ dài identityKey trong dead-entry phía Redis. */
+const SESSION_IDENTITY_KEY_MAX = 256;
+
 /** dot-2767: absolute cap 12 giờ (quyết định mục 4), slide không vượt. */
 export const SESSION_ABSOLUTE_CAP_MS = 12 * 60 * 60 * 1000;
 
@@ -190,18 +201,18 @@ function identityKey(operator: OperatorModel): string {
   return operator.userId?.trim() || operator.userCode?.trim() || '';
 }
 
-function rememberDeadLineage(
-  id: string,
-  rec: SessionRecord,
-): DeadLineageEntry | null {
-  if (!SESSION_ID_RE.test(id)) return null;
-  const uuidAncestors = rec.ancestors.filter((ancestor) =>
-    SESSION_UUID_RE.test(ancestor),
-  );
+/**
+ * dot-2789: nạp dead-entry vào registry với trần cứng dùng chung cho
+ * rememberDeadLineage (local) và hydrateSession (phía Redis) — registry
+ * đầy thì quét entry hết hạn trước, vẫn đầy thì evict cũ nhất. Trước
+ * đây hydrate rớt entry Redis khi đầy: restart adopt mất lineage + mốc
+ * cap của predecessor đã chết.
+ */
+function setDeadLineageEntry(id: string, entry: DeadLineageEntry): void {
   const now = Date.now();
   if (deadLineage.size >= SESSION_STORE_PRUNE_THRESHOLD) {
-    for (const [key, entry] of deadLineage) {
-      if (entry.expiresAt < now) deadLineage.delete(key);
+    for (const [key, existing] of deadLineage) {
+      if (existing.expiresAt < now) deadLineage.delete(key);
     }
   }
   deadLineage.delete(id);
@@ -210,14 +221,25 @@ function rememberDeadLineage(
     if (oldest === undefined) break;
     deadLineage.delete(oldest);
   }
+  deadLineage.set(id, entry);
+}
+
+function rememberDeadLineage(
+  id: string,
+  rec: SessionRecord,
+): DeadLineageEntry | null {
+  if (!SESSION_ID_RE.test(id)) return null;
+  const uuidAncestors = rec.ancestors.filter((ancestor) =>
+    SESSION_UUID_RE.test(ancestor),
+  );
   const entry: DeadLineageEntry = {
     ancestors: uuidAncestors,
     createdAt: rec.createdAt,
     origin: rec.origin,
     identityKey: identityKey(rec.operator),
-    expiresAt: now + SESSION_TTL_MS,
+    expiresAt: Date.now() + SESSION_TTL_MS,
   };
-  deadLineage.set(id, entry);
+  setDeadLineageEntry(id, entry);
   return entry;
 }
 
@@ -532,9 +554,12 @@ function scheduleDestroyFamilyRedis(
             identityKey: identityKey(snapshot.operator),
           }
         : {
-            ancestors: [id, ...uuidAncestors].filter(
-              (a) => a !== member && SESSION_UUID_RE.test(a),
-            ),
+            // dot-2789: kẹp trần lineage như mọi dead-entry khác —
+            // id + 16 tổ tiên = 17 phần tử sẽ bị parseDeadEntry
+            // strict reject, dead tối thiểu mất tác dụng fail-closed.
+            ancestors: [id, ...uuidAncestors]
+              .filter((a) => a !== member && SESSION_UUID_RE.test(a))
+              .slice(0, SESSION_LINEAGE_MAX),
             createdAt: now,
             origin: 'direct' as const,
             identityKey: '',
@@ -631,12 +656,27 @@ export function createSession(
   const predecessorIdentity = predecessorRec
     ? identityKey(predecessorRec.operator)
     : predecessorDead?.identityKey;
-  const createdAt =
+  // dot-2789: predecessor đã chết mà identityKey rỗng (dead-entry tối
+  // thiểu của destroy họ khi snapshot thành viên mất/hỏng) thì không
+  // chứng minh được cùng người để kế thừa cap, cũng không được reset
+  // cap như phiên mới — adopt trình id đã destroy tường minh
+  // fail-closed trong TTL dead (mint chạm cap ngay, caller persisted
+  // trả null không cấp cookie). Xác thực mới khai resetAbsoluteCap
+  // (login CheckPwd/đổi danh tính) vẫn qua như tiền lệ dot-2767.
+  // Predecessor còn sống thì danh tính lấy từ record, không qua cổng này.
+  const deadIdentityUnknown = Boolean(
     !lineage?.resetAbsoluteCap &&
-    predecessorCreatedAt !== undefined &&
-    predecessorOrigin === origin &&
-    predecessorIdentity &&
-    predecessorIdentity === identityKey(operator)
+      !predecessorRec &&
+      predecessorDead &&
+      !predecessorDead.identityKey.trim(),
+  );
+  const createdAt = deadIdentityUnknown
+    ? now - SESSION_ABSOLUTE_CAP_MS
+    : !lineage?.resetAbsoluteCap &&
+        predecessorCreatedAt !== undefined &&
+        predecessorOrigin === origin &&
+        predecessorIdentity &&
+        predecessorIdentity === identityKey(operator)
       ? predecessorCreatedAt
       : now;
   const expiresAt = Math.min(
@@ -1101,23 +1141,32 @@ export async function hydrateSession(
     // getSession hết fail-closed grace ngay ở request này.
     storeDownSince = 0;
     if (deadRaw) {
-      const entry = parseDeadEntry(deadRaw);
+      const entry = parseDeadEntry(deadRaw, now);
       if (entry) {
         const pttl = await storeCmd((c) => c.pttl(deadKey(id)));
-        if (deadLineage.size < SESSION_DEAD_LINEAGE_MAX || deadLineage.has(id)) {
-          deadLineage.set(id, {
-            ...entry,
-            expiresAt: now + (pttl > 0 ? pttl : SESSION_TTL_MS),
-          });
-        }
+        // dot-2789: kẹp pttl theo TTL thiết kế — dead key sửa tay TTL
+        // dài/không hết hạn không làm dead-lineage local sống quá 30m
+        // (chiếm registry + chặn adopt quá hạn); registry đầy thì
+        // evict hết hạn/cũ nhất thay vì rớt entry (setDeadLineageEntry).
+        setDeadLineageEntry(id, {
+          ...entry,
+          expiresAt:
+            now +
+            Math.min(pttl > 0 ? pttl : SESSION_TTL_MS, SESSION_TTL_MS),
+        });
       }
     }
     if (tomb) {
       const pttl = await storeCmd((c) => c.pttl(tombKey(id)));
       removeRecord(id);
+      // dot-2789: kẹp pttl tombstone theo TTL thiết kế 60s như dead.
       addTombstoneUntil(
         id,
-        now + (pttl > 0 ? pttl : SESSION_TOMBSTONE_TTL_MS),
+        now +
+          Math.min(
+            pttl > 0 ? pttl : SESSION_TOMBSTONE_TTL_MS,
+            SESSION_TOMBSTONE_TTL_MS,
+          ),
       );
       return false;
     }
@@ -1233,6 +1282,7 @@ export async function hydrateSession(
 
 function parseDeadEntry(
   raw: string,
+  now: number,
 ): Omit<DeadLineageEntry, 'expiresAt'> | null {
   let parsed: unknown;
   try {
@@ -1244,15 +1294,25 @@ function parseDeadEntry(
     return null;
   }
   const o = parsed as Record<string, unknown>;
+  // dot-2789: strict payload sửa tay như parseSessionSnapshot —
+  // ancestors vượt trần lineage, identityKey dài tùy ý, createdAt
+  // tương lai xa (adopt kế thừa mốc cap tương lai, lách cap 12h) hoặc
+  // cổ hơn cap+TTL dead (entry thật không thể già hơn: chết ở cap thì
+  // createdAt = lúc chết - cap, dead sống thêm tối đa TTL) đều hỏng:
+  // không nạp lineage, record vẫn không hồi sinh ở hydrate.
   if (
     !Array.isArray(o['ancestors']) ||
+    o['ancestors'].length > SESSION_LINEAGE_MAX ||
     o['ancestors'].some(
       (a) => typeof a !== 'string' || !SESSION_UUID_RE.test(a),
     ) ||
     typeof o['createdAt'] !== 'number' ||
     !Number.isFinite(o['createdAt']) ||
+    o['createdAt'] > now + SESSION_CLOCK_SKEW_MS ||
+    o['createdAt'] < now - SESSION_ABSOLUTE_CAP_MS - SESSION_TTL_MS ||
     (o['origin'] !== 'sso' && o['origin'] !== 'direct') ||
-    typeof o['identityKey'] !== 'string'
+    typeof o['identityKey'] !== 'string' ||
+    o['identityKey'].length > SESSION_IDENTITY_KEY_MAX
   ) {
     return null;
   }
@@ -1288,6 +1348,7 @@ function parseSessionSnapshot(
     !num(o['ssoLastOkAt']) ||
     (o['origin'] !== 'sso' && o['origin'] !== 'direct') ||
     !Array.isArray(o['ancestors']) ||
+    o['ancestors'].length > SESSION_LINEAGE_MAX ||
     o['ancestors'].some(
       (a) => typeof a !== 'string' || !SESSION_ID_RE.test(a),
     )
@@ -1298,10 +1359,19 @@ function parseSessionSnapshot(
   const expiresAt = o['expiresAt'];
   // Chặn payload sửa tay kéo dài phiên: createdAt không ở tương lai
   // (dung sai lệch đồng hồ 60s), expiresAt trong idle TTL + cap.
+  // dot-2789: cookieIssuedAt/ssoCheckedAt/ssoLastOkAt tương lai xa
+  // cũng reject — lọt qua hydrate thì revalidate SSO không bao giờ
+  // due + grace dot-2670 không bao giờ hết, SSO bị đá vẫn sliding;
+  // mốc âm cũng là payload hỏng (0 là sentinel hợp lệ của direct).
+  const futureOrNegative = (v: number) =>
+    v < 0 || v > now + SESSION_CLOCK_SKEW_MS;
   if (
-    createdAt > now + 60 * 1000 ||
+    futureOrNegative(createdAt) ||
+    futureOrNegative(o['cookieIssuedAt']) ||
+    futureOrNegative(o['ssoCheckedAt']) ||
+    futureOrNegative(o['ssoLastOkAt']) ||
     expiresAt > createdAt + SESSION_ABSOLUTE_CAP_MS ||
-    expiresAt > now + SESSION_TTL_MS + 60 * 1000
+    expiresAt > now + SESSION_TTL_MS + SESSION_CLOCK_SKEW_MS
   ) {
     return null;
   }
