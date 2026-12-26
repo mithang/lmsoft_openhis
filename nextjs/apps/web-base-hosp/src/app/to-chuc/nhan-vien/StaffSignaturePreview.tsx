@@ -90,6 +90,12 @@ export function StaffSignaturePreview({
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
+  // dot-2849: id panel/nút cho pending focus + aria-controls
+  // (useId vì component dùng ở cả form sửa lẫn panel quan hệ).
+  const panelId = useId();
+  const saveBtnId = useId();
+  const retryBtnId = useId();
+  const clearBtnId = useId();
 
   const clearSelection = useCallback(() => {
     if (selectedUrlRef.current) {
@@ -127,12 +133,49 @@ export function StaffSignaturePreview({
   // được ở lại gắn nhầm người sau.
   useEffect(() => {
     selectionTokenRef.current += 1;
+    // dot-2849: pending focus của nhân viên/cơ sở trước không
+    // được trả sang người sau.
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
     clearSelection();
     setUploadError(null);
     setChecking(false);
     setSaving(false);
     setSaved(false);
   }, [staffId, organizeId, clearSelection]);
+  // dot-2849 (review152 X-21): nút Lưu disabled={saving} và
+  // unmount khi thành công, nút Tải lại unmount khi sang
+  // loading, ô file disabled={checking} — focus rơi BODY suốt
+  // chu kỳ bất đồng bộ, xong không ai trả. Pending {gốc, kề,
+  // panel} + armed gate theo chu kỳ thật, chỉ trả khi focus đã
+  // rơi BODY (mẫu dot-2752/2811/2823/2828/2840). Effect đặt
+  // sau effect đổi nhân viên/cơ sở để pending của người trước
+  // bị xóa trước khi có thể trả focus.
+  const pendingFocusRef = useRef<{ id: string; fallbackId: string; panelId: string } | null>(null);
+  const pendingFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingFocusRef.current) return;
+    if (saving || checking || state.kind === 'loading') {
+      pendingFocusArmedRef.current = true;
+      return;
+    }
+    if (!pendingFocusArmedRef.current) return;
+    const target = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    pendingFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      const fallback = document.getElementById(target.fallbackId) as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | HTMLSelectElement
+        | null;
+      if (origin && !origin.disabled) origin.focus();
+      else if (fallback && !fallback.disabled) fallback.focus();
+      else document.getElementById(target.panelId)?.focus();
+    }
+  }, [saving, checking, state.kind]);
+
 
   useEffect(
     () => () => {
@@ -149,6 +192,9 @@ export function StaffSignaturePreview({
     input.value = '';
     if (!file) return;
     const token = ++selectionTokenRef.current;
+    // dot-2849: ô file disabled={checking} làm focus rơi BODY
+    // trong lúc đọc/kiểm tra tệp (ngoài mẫu số 18 của họ).
+    pendingFocusRef.current = { id: inputId, fallbackId: panelId, panelId };
     setChecking(true);
     setUploadError(null);
     setSaved(false);
@@ -195,6 +241,9 @@ export function StaffSignaturePreview({
       contentType: selected.contentType,
       contentBase64: selected.contentBase64,
     };
+    // dot-2849: pending trước chu kỳ lưu — thành công nút Lưu
+    // unmount cùng lựa chọn local nên kề là ô file.
+    pendingFocusRef.current = { id: saveBtnId, fallbackId: inputId, panelId };
     setSaving(true);
     setUploadError(null);
     setSaved(false);
@@ -220,6 +269,9 @@ export function StaffSignaturePreview({
 
   return (
     <div
+      id={panelId}
+      tabIndex={-1}
+      aria-busy={saving || checking || state.kind === 'loading'}
       data-testid="staff-picture"
       className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2"
     >
@@ -236,9 +288,16 @@ export function StaffSignaturePreview({
             Không tải được ảnh chữ ký: {state.message}
           </span>
           <button
+            id={retryBtnId}
             type="button"
+            aria-controls={panelId}
             data-testid="staff-picture-retry"
-            onClick={() => void load()}
+            onClick={() => {
+              // dot-2849: pending trước load() — nút Tải lại
+              // unmount khi sang loading, kề là ô file.
+              pendingFocusRef.current = { id: retryBtnId, fallbackId: inputId, panelId };
+              void load();
+            }}
             className="rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
           >
             Tải lại
@@ -328,7 +387,9 @@ export function StaffSignaturePreview({
               {selected.name} ({formatStaffPictureSize(selected.size)})
             </span>
             <button
+              id={saveBtnId}
               type="button"
+              aria-controls={panelId}
               data-testid="staff-picture-upload-save"
               disabled={saving || !staffId.trim()}
               onClick={() => void onSave()}
@@ -337,12 +398,22 @@ export function StaffSignaturePreview({
               {saving ? 'Đang lưu…' : 'Lưu ảnh chữ ký'}
             </button>
             <button
+              id={clearBtnId}
               type="button"
+              aria-controls={panelId}
               data-testid="staff-picture-upload-clear"
               disabled={saving}
               onClick={() => {
                 clearSelection();
                 setUploadError(null);
+                // dot-2849: nút Bỏ ảnh unmount đồng bộ cùng lựa
+                // chọn — trả focus ô file nếu đã rơi BODY (ngoài
+                // mẫu số 18 của họ).
+                requestAnimationFrame(() => {
+                  if (document.activeElement === document.body) {
+                    document.getElementById(inputId)?.focus();
+                  }
+                });
               }}
               className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
