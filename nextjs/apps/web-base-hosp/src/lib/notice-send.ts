@@ -53,7 +53,12 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
   if (typeof record.user !== 'string' || typeof record.message !== 'string') {
     return { ok: false, error: 'Thiếu người nhận hoặc nội dung thông báo' };
   }
-  const segments = record.user.split(',').map((s) => s.trim());
+  // dot-2755: segment chuan hoa NFC truoc validate/dedupe —
+  // ma dang phan ra NFD nhin nhu ma NFC nhung FindUser khoa
+  // ordinal orgId:usercode khong khop (phantom ack SUCCESS),
+  // va gui ca hai dang cung mot ma tung dem 2 nguoi nhan.
+  // Dong bo chuan hoa user/orgId duong noi (notice-realtime).
+  const segments = record.user.split(',').map((s) => s.trim().normalize('NFC'));
   // dot-2599 (review100 A115): trần segment THÔ trước dedupe —
   // trước đây 501+ segment trùng vẫn qua (dedupe còn 1 mã) nên
   // body flood segment tùy ý chỉ tốn CPU split/Set ở BFF; hint
@@ -80,7 +85,13 @@ export function parseNoticeSendBody(body: unknown): NoticeSendParse {
         // dot-2729: segment fullwidth (ke ca phay fullwidth
         // khong bi split)/FFFD/noncharacter/'&nbsp;' khong
         // khop FindUser ma ack SUCCESS dem phantom.
-        hasBadNoticeIdentityChars(s),
+        hasBadNoticeIdentityChars(s) ||
+        // dot-2755: ":" la dau phan cach khoa hub
+        // orgId:usercode (dot-2743 chan o duong noi, duong
+        // gui con sot): segment "b:c" khoa "org:b:c" trung
+        // phien cap danh tinh khac (org "org:b", user "c")
+        // — gui nham nguoi/co so hoac phantom dem recipient.
+        s.includes(':'),
     )
   ) {
     return { ok: false, error: 'Danh sách người nhận không hợp lệ' };

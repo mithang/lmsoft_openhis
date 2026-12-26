@@ -673,7 +673,13 @@ export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState |
     ) {
       return null;
     }
-    values[field] = value;
+    // dot-2755: chuan hoa NFC rieng user/orgId (thanh phan
+    // khoa hub ordinal orgId:usercode) — identity dang phan
+    // ra NFD nhin nhu ma NFC nhung khong khop FindUser cua
+    // nguoi gui go NFC, UI bao connected gia. token/appId/
+    // hubUrl ngoai khoa hub giu nguyen van.
+    values[field] =
+      field === 'user' || field === 'orgId' ? value.normalize('NFC') : value;
   }
   // dot-2669: fragment trong hubUrl làm new WebSocket ném
   // SyntaxError deterministic — fail-closed ngay tại validator.
@@ -741,7 +747,10 @@ export function buildHubWebSocketUrl(
     ) {
       throw new Error('Thiếu thông tin kết nối hub thông báo');
     }
-    return value;
+    // dot-2755: duong goi thang cung chuan hoa NFC thanh
+    // phan khoa hub nhu parseNoticeNegotiateState (xem tren);
+    // token/appId nguyen van.
+    return isHubKeyPart ? value.normalize('NFC') : value;
   };
   const token = check(connectionToken, 4096);
   const user = check(identity.user, 256, true);
