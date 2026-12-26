@@ -1088,3 +1088,26 @@ Residual: parent dat NOTICE_HUB_TICKET_SECRET=BFF_SESSION_SECRET
 truly-invalid, khong gui notice that); rate-limit trong process
 BFF, RecipientType/AppId/CreateTime can backend;
 A081/A114/A115/X-16 giu PARTIAL, khong tu promote.
+
+## dot-2838 review151 — Notice hub ticket residual client/BFF (A081/A114/A115/X-16)
+
+Planning/Review (senior tu approve, quy trinh 6 buoc): ra soat
+sau deploy dot-2833 — (1) client validator chi chot dinh dang
+ticket, ticket het han/exp xa tuong lai van noi hub bi tu choi
+roi hen noi lai 12 lan deterministic; nay chot cua so tuoi exp
+(now, now+150s] (TTL 120 + lech dong ho 30, cung tran hub),
+ngoai cua so fail-closed null state. Moi connect/reconnect
+negotiate lai nen ticket tuoi; 2 tab/phien mint nonce rieng,
+generation guard 1 WS/tab. (2) 502 IDENTITY_CONFIG (production
+thieu secret, deterministic) la terminal o client + nut thu
+cong trung thuc ngay, khong hammer 12 lan; UPSTREAM 502 van tu
+noi lai. (3) BFF pre-check productionIdentitySecretError truoc
+upstream nhu cu nhung mint sau upstream thanh cong, ticket
+khong mat toi 10/120s tuoi luc negotiate. Ticket chi trong
+JSON no-store + query WS hubticket, khong log/URL trang/loi
+hien thi. Khoa dot2838-basehosp-review151-notice (FAIL-on-base
+4/4 -> PASS targeted, cum notice 8 file 63/63, eslint sach;
+probe truly-invalid ZZFAKE-NOT-EXIST o validator thuan, 0
+login/gui notice that). Residual: live-check 2 phien that sau
+deploy (slice1/parent), ticket replay trong TTL chi dung
+identity nguoi giu; A081/A114/A115/X-16 giu PARTIAL.

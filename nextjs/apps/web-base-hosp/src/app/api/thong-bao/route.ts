@@ -334,9 +334,12 @@ export async function POST(req: NextRequest) {
   // dot-2813). Ngoai production thieu secret thi hubTicket
   // null staged (backend chua dat NOTICE_HUB_TICKET_SECRET
   // van nhan legacy + identity fail-closed).
-  const hubTicket = mintNoticeHubTicket({ orgId: organizeId, user, appId });
-  if (!hubTicket && productionIdentitySecretError()) {
-    return applySessionCookie(
+  // dot-2838 (review151): pre-check secret truoc upstream
+  // nhu cu, nhung mint SAU upstream thanh cong (identity da
+  // canonical o tren nen mint chi null khi thieu secret) de
+  // ticket khong mat toi 10/120s tuoi trong luc negotiate.
+  const identityConfigResponse = () =>
+    applySessionCookie(
       req,
       resolution,
       noStoreJson(
@@ -348,6 +351,8 @@ export async function POST(req: NextRequest) {
         502,
       ),
     );
+  if (productionIdentitySecretError()) {
+    return identityConfigResponse();
   }
   try {
     const hubUrl = `${hospApiUrl()}/signalr`;
@@ -375,6 +380,10 @@ export async function POST(req: NextRequest) {
       throw new Error('Phản hồi negotiate SignalR không hợp lệ');
     }
     const { connectionToken } = parseNegotiateResponseText(await upstream.text());
+    const hubTicket = mintNoticeHubTicket({ orgId: organizeId, user, appId });
+    if (!hubTicket && productionIdentitySecretError()) {
+      return identityConfigResponse();
+    }
     return applySessionCookie(
       req,
       resolution,

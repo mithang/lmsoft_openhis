@@ -826,6 +826,29 @@ export function isValidNoticeHubTicketFormat(value: unknown): value is string {
 }
 
 /**
+ * dot-2838 (review151 X-16): cua so tuoi ticket phia client —
+ * exp phai o (now, now+150s] (TTL BFF 120s + lech dong ho
+ * 30s, cung tran verify phia hub). Ticket het han (response
+ * cu bi cap lai) hay exp xa tuong lai (BFF lech spec cap
+ * ticket song dai, pha TTL) deu fail-closed ngay tai
+ * validator thay vi noi hub bi tu choi roi hen noi lai 12 lan
+ * cung loi deterministic. Moi connect/reconnect negotiate
+ * lai nen ticket chinh thuc luon tuoi trong cua so nay.
+ */
+export const NOTICE_HUB_TICKET_MAX_FUTURE_SEC = 150;
+
+export function isNoticeHubTicketFresh(
+  value: unknown,
+  nowMs: number = Date.now(),
+): value is string {
+  if (!isValidNoticeHubTicketFormat(value)) return false;
+  if (!Number.isFinite(nowMs) || nowMs <= 0) return false;
+  const expSec = Number(value.split('.')[1]);
+  const nowSec = Math.floor(nowMs / 1000);
+  return expSec > nowSec && expSec <= nowSec + NOTICE_HUB_TICKET_MAX_FUTURE_SEC;
+}
+
+/**
  * dot-2514 (A081/A114): chốt response BFF POST /api/thong-bao
  * phía client fail-closed. Trước đây NoticeRealtime cast rồi
  * kiểm truthy: hubUrl/token/user/org/app non-string hoặc trắng
@@ -833,7 +856,10 @@ export function isValidNoticeHubTicketFormat(value: unknown): value is string {
  * orgid|user trắng không khớp FindUser mà UI báo đã kết nối.
  * hubUrl phải http(s) không chứa credential nhúng.
  */
-export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState | null {
+export function parseNoticeNegotiateState(
+  json: unknown,
+  nowMs: number = Date.now(),
+): NoticeNegotiateState | null {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
   const obj = json as Record<string, unknown>;
   if (obj.ok !== true) return null;
@@ -904,8 +930,11 @@ export function parseNoticeNegotiateState(json: unknown): NoticeNegotiateState |
   }
   // dot-2833: hubTicket vang/null = staged chua secret;
   // co mat ma sai dinh dang/kieu la lech spec -> null state.
+  // dot-2838: them cua so tuoi exp (het han/xa tuong lai
+  // cung null state fail-closed, khong noi hub chac chan bi
+  // tu choi roi retry deterministic).
   const hubTicket = obj.hubTicket;
-  if (hubTicket !== undefined && hubTicket !== null && !isValidNoticeHubTicketFormat(hubTicket)) {
+  if (hubTicket !== undefined && hubTicket !== null && !isNoticeHubTicketFresh(hubTicket, nowMs)) {
     return null;
   }
   return { ...values, hubTicket: hubTicket ?? null };
