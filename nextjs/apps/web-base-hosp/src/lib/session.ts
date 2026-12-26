@@ -268,6 +268,11 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
  * minh id tổ tiên hủy + tombstone mọi phiên hậu duệ mint thay nó
  * (lineage ở SessionRecord) — logout trình id cũ trong cookie jar
  * chặn cả Set-Cookie id mới đang bay mà browser chưa nhận.
+ * dot-2756: adopt song song trình cùng id chết mint phiên ANH-EM
+ * (cùng ancestors, không phiên nào là tổ tiên của phiên kia) —
+ * destroy tường minh một anh-em còn record hủy + tombstone cả họ
+ * chia sẻ tổ tiên UUID, anh-em đang bay không gắn Set-Cookie hồi
+ * sinh sau logout/rotation/login trình anh-em kia.
  */
 export const SESSION_TOMBSTONE_TTL_MS = 60 * 1000;
 const SESSION_TOMBSTONE_MAX = 10000;
@@ -307,16 +312,43 @@ function destroyDescendants(id: string): void {
   }
 }
 
+/**
+ * dot-2756: id thật createSession mint là UUID (randomUUID) nên chỉ
+ * tổ tiên dạng UUID mới mở rộng hủy theo họ: id rác ngắn trình kèm
+ * lúc adopt/login (vd "x") có thể trùng giữa các cookie jar không
+ * liên quan, logout một phiên không được đá phiên lạ cùng id rác.
+ * Destroy trực tiếp id rác đó vẫn hủy hậu duệ của nó như dot-2750
+ * (phải trình đúng id đó mới gọi được đường này).
+ */
+const SESSION_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * dot-2756: hủy + tombstone cả họ của phiên bị destroy tường minh:
+ * chính id đó, hậu duệ của nó (dot-2750) và mọi phiên chia sẻ tổ
+ * tiên UUID với nó (anh-em adopt song song từ cùng id chết, họ
+ * hàng qua chuỗi rotation). Caller rotation/login/sso-adopt mint
+ * phiên thay thế SAU destroy nên phiên mới không tự hủy theo họ;
+ * destroy thường/grace không gọi helper này. Ancestors phải chụp
+ * từ record TRƯỚC khi xóa — record đã mất thì chỉ còn đường tổ
+ * tiên trực tiếp dot-2750.
+ */
+function destroyFamily(id: string, ancestors: string[]): void {
+  addTombstone(id);
+  destroyDescendants(id);
+  for (const ancestor of ancestors) {
+    if (SESSION_UUID_RE.test(ancestor)) destroyDescendants(ancestor);
+  }
+}
+
 export function destroySession(
   id: string | undefined | null,
   options?: { tombstone?: boolean },
 ): void {
   if (!id) return;
+  const ancestors = store.get(id)?.ancestors ?? [];
   store.delete(id);
-  if (options?.tombstone) {
-    addTombstone(id);
-    destroyDescendants(id);
-  }
+  if (options?.tombstone) destroyFamily(id, ancestors);
 }
 
 /** dot-2732: id đã bị destroy tường minh trong cửa sổ tombstone chưa. */
@@ -349,10 +381,9 @@ export function destroySessionIfAlive(
   // dot-2744: chỉ tombstone khi thật sự consume record còn sống để
   // rotation đổi danh tính; record đã hết hạn thì caller fail-closed
   // không mint, id đó vẫn adopt lại như hết hạn idle dot-2416.
-  if (alive && options?.tombstone) {
-    addTombstone(id);
-    destroyDescendants(id);
-  }
+  // dot-2756: hủy cả họ như destroySession — anh-em adopt song song
+  // đang bay không gắn đè cookie phiên rotation mint ngay sau đây.
+  if (alive && options?.tombstone) destroyFamily(id, rec.ancestors);
   return alive;
 }
 
