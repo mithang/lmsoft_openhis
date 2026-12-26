@@ -144,7 +144,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['Name', 'text', 'Tên khoa/phòng'],
       ['Code', 'fk', 'Mã khoa'],
-      ['py', 'text', 'Mã đầu chữ'],
+      ['py', 'fk', 'Mã đầu chữ'],
       ['ParentId', 'text', 'Khoa cha'],
       ['ybksbm', 'fk', 'Mã khoa quốc gia'],
       ['mzzybz', 'code', 'Cờ ngoại trú/nội trú'],
@@ -163,7 +163,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['Name', 'text', 'Họ tên'],
       ['gh', 'fk', 'Mã nhân viên'],
-      ['py', 'text', 'Mã đầu chữ'],
+      ['py', 'fk', 'Mã đầu chữ'],
       ['DepartmentCode', 'fk', 'Khoa'],
       ['zc', 'text', 'Chức danh'],
       ['kflb', 'text', 'Loại phục hồi chức năng'],
@@ -296,7 +296,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['RegCode', 'fk', 'Mã'],
       ['AuthorizedLev', 'code', 'Cấp quyền'],
       ['AuthorizedPeriod', 'code', 'Thời hạn ủy quyền'],
-      ['py', 'text', 'Mã đầu chữ'],
+      ['py', 'fk', 'Mã đầu chữ'],
       ['Memo', 'text', 'Ghi chú'],
       px,
       zt,
@@ -311,7 +311,7 @@ const SPECS: Record<string, ActionSpec> = {
     idField: 'ypId',
     fields: [
       ['ypmc', 'text', 'Tên thuốc'],
-      ['py', 'text', 'Mã đầu chữ'],
+      ['py', 'fk', 'Mã đầu chữ'],
       ['dlCode', 'fk', 'Nhóm lớn'],
       ['ypCode', 'fk', 'Mã thuốc'],
       ['ypgg', 'text', 'Quy cách'],
@@ -380,7 +380,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['gysCode', 'fk', 'Mã'],
       ['Dz', 'text', 'Địa chỉ'],
       ['Lxdh', 'text', 'Số điện thoại liên hệ'],
-      ['py', 'text', 'Mã đầu chữ'],
+      ['py', 'fk', 'Mã đầu chữ'],
       ['Bz', 'text', 'Ghi chú'],
       ['Mcsx', 'text', 'Mcsx'],
       ['Srm1', 'text', 'Srm1'],
@@ -416,7 +416,7 @@ const SPECS: Record<string, ActionSpec> = {
       ['yfbmmc', 'text', 'Tên'],
       ['yfbmCode', 'fk', 'Mã'],
       ['ksCode', 'fk', 'Mã khoa tương ứng'],
-      ['py', 'text', 'Mã đầu chữ'],
+      ['py', 'fk', 'Mã đầu chữ'],
       ['yjbmjb', 'code', 'Cấp khoa dược'],
       ['mzzybz', 'code', 'Cờ ngoại trú/nội trú'],
       ['ynwbz', 'flag', 'Cờ trong/ngoài viện'],
@@ -450,7 +450,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['dlmc', 'text', 'Tên'],
       ['dlCode', 'fk', 'Mã'],
-      ['py', 'text', 'Mã đầu chữ'],
+      ['py', 'fk', 'Mã đầu chữ'],
       ['dllb', 'code', 'Loại nhóm lớn'],
       ['fjCode', 'code', 'Phân loại sở thuộc'],
       ['mzzybz', 'code', 'Cờ ngoại trú/nội trú'],
@@ -471,7 +471,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['sfxmmc', 'text', 'Tên'],
       ['sfxmCode', 'fk', 'Mã'],
-      ['py', 'text', 'Mã đầu chữ'],
+      ['py', 'fk', 'Mã đầu chữ'],
       ['zfxz', 'code', 'Tính chất tự trả'],
       ['jjcl', 'code', 'Chiến lược tính giá'],
       ['dj', 'decimalRequired', 'Đơn giá'],
@@ -530,7 +530,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['Name', 'text', 'Tên'],
       ['Code', 'fk', 'Mã'],
-      ['py', 'text', 'Mã đầu chữ'],
+      ['py', 'fk', 'Mã đầu chữ'],
       px,
       zt,
     ],
@@ -543,7 +543,7 @@ const SPECS: Record<string, ActionSpec> = {
     fields: [
       ['Name', 'text', 'Tên'],
       ['Code', 'fk', 'Mã'],
-      ['py', 'text', 'Mã đầu chữ'],
+      ['py', 'fk', 'Mã đầu chữ'],
       ['sfflCode', 'fk', 'Phân loại'],
       ['CollectionMethod', 'code', 'Phương thức tính phí'],
       px,
@@ -728,6 +728,10 @@ function normalizeField(kind: FieldKind, value: unknown): Normalized {
       // (own-code Code/gh/Account/ypCode/dlCode/...) cũng
       // kind fk — mã rác tạo bản ghi không selector nào
       // tham chiếu nổi vì phía FK đã chặn mã dạng đó.
+      // dot-2800 review144: py mã đầu chữ tra cứu cũng fk
+      // (trước 'text' cả 10 spec core, tier1 6 họ còn sót
+      // Department/Staff/Registor/ChargeItem/ChargeCategory/
+      // Medicine chưa key-check nên py rác qua cả hai lớp).
       if (kind === 'fk' && trimmed !== '' && isBadKeyText(trimmed)) {
         return null;
       }

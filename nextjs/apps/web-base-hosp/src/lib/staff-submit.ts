@@ -37,10 +37,14 @@
 import { isBadKeyText } from './alias-guard';
 import { validateStaffPictureFile } from './staff-picture-upload';
 
+// dot-2800 review144 X-22: py mã đầu chữ tra cứu key-check
+// isBadKeyText như các họ dot-2728..2754 (trước text thường +
+// strict 'text' nên py rác qua cả hai lớp); họ tên có khoảng
+// trắng giữ nguyên, required rỗng giữ thông điệp cũ.
 const TEXT_REQUIRED = [
-  { name: 'gh', label: 'Mã nhân viên' },
-  { name: 'name', label: 'Họ tên' },
-  { name: 'py', label: 'Mã đầu chữ' },
+  { name: 'gh', label: 'Mã nhân viên', key: false },
+  { name: 'name', label: 'Họ tên', key: false },
+  { name: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
 const TEXT_OPTIONAL = [
@@ -178,6 +182,9 @@ export function validateStaffSubmit(
       const value = entity[key];
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
+      }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
     }

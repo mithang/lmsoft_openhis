@@ -70,6 +70,8 @@
  * page/rows hoặc keyValue (entity khóa lệch chặn).
  */
 
+import { isBadKeyText } from './alias-guard';
+
 type FieldKind =
   | 'text'
   | 'clearableText'
@@ -86,6 +88,10 @@ interface FieldSpec {
   label: string;
   kind: FieldKind;
   required?: boolean;
+  /** dot-2800 review144: py mã đầu chữ tra cứu key-check
+   * isBadKeyText (trước kind 'text' + strict 'text' nên py
+   * rác qua cả hai lớp ở ChargeItem/ChargeCategory/Medicine). */
+  key?: boolean;
 }
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -282,6 +288,14 @@ function validateEntitySubmit(
         return field.required
           ? `Vui lòng nhập ${field.label}`
           : `Trường ${field.label} không hợp lệ`;
+      }
+      // dot-2800: py rác lỗi mã riêng, không phải nhập thiếu.
+      if (
+        field.key &&
+        typeof normalized === 'string' &&
+        isBadKeyText(normalized)
+      ) {
+        return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = normalized;
     }
@@ -642,7 +656,7 @@ export function validateSysChargeItemSubmit(
   const fields: readonly FieldSpec[] = [
     { name: 'sfxmmc', label: 'Tên', kind: 'text', required: true },
     { name: 'sfxmCode', label: 'Mã', kind: 'text', required: true },
-    { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true },
+    { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true, key: true },
     {
       name: 'zfxz',
       label: 'Tính chất tự trả',
@@ -729,7 +743,7 @@ export function validateChargeCategorySubmit(
   const fields: readonly FieldSpec[] = [
     { name: 'dlmc', label: 'Tên', kind: 'text', required: true },
     { name: 'dlCode', label: 'Mã', kind: 'text', required: true },
-    { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true },
+    { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true, key: true },
     {
       name: 'dllb',
       label: 'Loại nhóm lớn',
@@ -1006,7 +1020,7 @@ export function validateSysMedicineSubmit(
   }
   const fields: readonly FieldSpec[] = [
     { name: 'ypmc', label: 'Tên thuốc', kind: 'text', required: true },
-    { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true },
+    { name: 'py', label: 'Mã đầu chữ', kind: 'text', required: true, key: true },
     { name: 'dlCode', label: 'Nhóm lớn', kind: 'text', required: true },
     { name: 'ypCode', label: 'Mã thuốc', kind: 'text', required: true },
     { name: 'ypgg', label: 'Quy cách', kind: 'text', required: true },

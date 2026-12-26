@@ -47,6 +47,8 @@
  * giữ đúng tham số gốc lên upstream. Hàm sửa payload đã sanitize,
  * trả lỗi tiếng Việt hoặc null; lỗi không echo giá trị client.
  */
+import { isBadKeyText } from './alias-guard';
+
 const LIKE_WILDCARD_LITERAL: Record<string, string> = {
   '%': '[%]',
   _: '[_]',
@@ -152,10 +154,13 @@ export function validateRegistorRead(
   return null;
 }
 
+// dot-2800 review144 X-22: py mã đầu chữ tra cứu key-check
+// isBadKeyText (trước text thường + strict 'text' nên py rác
+// qua cả hai lớp); tên/ghi chú khoảng trắng giữ nguyên.
 const TEXT_FIELDS = [
-  { name: 'regname', canonical: 'RegName', label: 'Tên đăng ký' },
-  { name: 'regcode', canonical: 'RegCode', label: 'Mã' },
-  { name: 'py', canonical: 'py', label: 'Mã đầu chữ' },
+  { name: 'regname', canonical: 'RegName', label: 'Tên đăng ký', key: false },
+  { name: 'regcode', canonical: 'RegCode', label: 'Mã', key: false },
+  { name: 'py', canonical: 'py', label: 'Mã đầu chữ', key: true },
 ] as const;
 
 const ENUM_FIELDS = [
@@ -289,6 +294,17 @@ export function validateRegistorSubmit(
     if (!present) {
       if (!isEdit) return `Vui lòng nhập ${field.label}`;
       continue;
+    }
+    // py rác phân biệt với required rỗng: lỗi mã, không phải
+    // thông điệp nhập thiếu.
+    if (
+      field.key &&
+      matchingKeys(entity, field.name).some((k) => {
+        const v = entity[k];
+        return typeof v === 'string' && v.trim() !== '' && isBadKeyText(v.trim());
+      })
+    ) {
+      return `Trường ${field.label} không hợp lệ`;
     }
     if (
       !mergeAliases(entity, field.name, field.canonical, (value) =>
