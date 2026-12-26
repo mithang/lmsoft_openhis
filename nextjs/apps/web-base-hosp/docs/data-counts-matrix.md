@@ -812,3 +812,36 @@ cần web-checker xác nhận live sau merge + rebuild (write-free,
 desktop + mobile); đối chiếu live số dòng từng danh mục với
 count DB cùng phạm vi vẫn chưa đo; worker không
 login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.
+
+## Cập nhật dot-2759 (review138, X-36 nhãn đếm authorization residual)
+
+Audit tại base V2.2 `eefc32fff` (Planning → Review →
+Development → Testing → Review; nghiên cứu DataTables/jqGrid +
+mẫu pagedCountStateLabel dot-2687/2730/2747/2753; senior tự
+approve, ghi tại đây và trong lock test): bề mặt
+phân quyền/authorization còn sót sau dot-2753 gồm cây quyền
+bước 2 của form vai trò RoleClient (lưới vai trò đã có nhãn
+dot-2687, bước 2 chỉ role=status/role=alert/legend "Đã chọn
+N/M quyền" trong branch có dữ liệu, rỗng thật không "Tổng 0"),
+danh sách menu chọn của ModuleButtonClient (chỉ prompt select
+dot-2663 + hộp lỗi moduleError) và panel ủy quyền cơ sở của
+nút chức năng (lưới nút đã có nhãn dot-2730, panel chỉ
+role=status/role=alert/legend "Đã chọn N/M cơ sở" trong branch
+loaded, rỗng thật không "Tổng 0"). Nay một dòng đếm bền vững
+phía trên branch loading/lỗi/rỗng/danh sách từng bề mặt,
+`pagedCountStateLabel({showPage:false})` cho loading/lỗi chưa
+xác định (thắng total cũ), thành công "Tổng N …" (rỗng thật
+Tổng 0 cạnh câu rỗng/prompt nguyên văn), panel ủy quyền idle
+ghi rõ chưa xác định; danh sách menu suy loading từ modules
+null chưa lỗi (kể cả thử lại sau lỗi) và lỗi từ moduleError.
+BaseCrudClient (panel quyền ủy quyền thuốc qx/auth) là file
+dùng chung nhiều slice nên để residual vòng sau, giữ disjoint.
+Khóa bởi
+`tests/unit/dot2759-basehosp-review138-x36-labels.test.ts`
+(FAIL-on-base 5/6 trước sửa; ca helper đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn mới
+cần web-checker xác nhận live sau merge + rebuild (write-free,
+desktop + mobile); đối chiếu live số dòng từng danh mục với
+count DB cùng phạm vi vẫn chưa đo; worker không
+login/DB ghi/build nặng và không tự promote, nhóm 3/4 chờ user ký.

@@ -607,6 +607,24 @@ export function RoleClient() {
             </div>
           ) : (
             <div className="mt-4">
+              {/* dot-2759 (review138 X-36): nhãn đếm 3 trạng thái
+                  bền vững phía trên branch cây quyền bước 2 —
+                  loading/lỗi chưa xác định (pagedCountStateLabel
+                  showPage:false), loaded "Tổng N quyền" (rỗng
+                  thật Tổng 0 cạnh câu rỗng PermissionTree).
+                  Không aria-live: loading role=status + lỗi
+                  role=alert + legend đã chọn đã announce. */}
+              <p className="mb-2 text-sm text-slate-600" data-testid="role-tree-count">
+                {pagedCountStateLabel({
+                  loading: form.tree.status === 'loading',
+                  error: form.tree.status === 'error' ? form.tree.message : '',
+                  total: form.tree.status === 'loaded' ? form.tree.nodes.length : null,
+                  unit: 'quyền',
+                  page: 1,
+                  totalPages: null,
+                  showPage: false,
+                })}
+              </p>
               {form.tree.status === 'loading' ? (
                 <p role="status" className="text-sm text-slate-600">Đang tải cây quyền…</p>
               ) : form.tree.status === 'error' ? (
