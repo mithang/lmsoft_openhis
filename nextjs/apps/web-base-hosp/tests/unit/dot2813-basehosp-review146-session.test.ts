@@ -82,8 +82,8 @@ describe('dot2813 cookie session ký HMAC (X-04/X-09)', () => {
     vi.stubEnv('BFF_SESSION_SECRET', 'dot2813-secret-khac-du-dai-32-ky-tu-x');
     expect(getSession(value)).toBeNull();
     vi.stubEnv('BFF_SESSION_SECRET', STRONG);
-    // Bare-id: ngoài production còn qua (dev/test), production chặn.
-    expect(getSession(id)?.userCode).toBe('000000');
+    // Bare-id: dot-2817 secret mạnh bật signed-only mọi NODE_ENV.
+    expect(getSession(id)).toBeNull();
     vi.stubEnv('NODE_ENV', 'production');
     expect(getSession(id)).toBeNull();
     expect(getSession(value)?.userCode).toBe('000000');

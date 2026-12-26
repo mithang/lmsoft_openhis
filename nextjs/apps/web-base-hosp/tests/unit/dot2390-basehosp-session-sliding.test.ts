@@ -7,6 +7,7 @@ import {
   getSession,
   refreshSessionCookieHeader,
   sessionCookieHeader,
+  sessionCookieValue,
   withSessionRefresh,
   SESSION_COOKIE,
   SESSION_COOKIE_REFRESH_INTERVAL_MS,
@@ -49,21 +50,24 @@ function reqWithSession(id: string | undefined, url = 'http://127.0.0.1:3533/api
 describe('dot2390 refreshSessionCookieHeader (sliding Max-Age)', () => {
   it('hoạt động sau 20 phút: Set-Cookie Max-Age=1800 và sống qua mốc 30 phút gốc', () => {
     vi.stubEnv('NODE_ENV', 'production');
+    // dot-2817: production signed-only, trình cookie signed.
+    vi.stubEnv('BFF_SESSION_SECRET', 'dot2390-secret-du-dai-32-ky-tu-tro-len');
     vi.useFakeTimers();
     vi.setSystemTime(T0);
     const { id } = createSession({ userCode: '000000' });
+    const value = sessionCookieValue(id);
 
     vi.setSystemTime(T0 + 20 * 60 * 1000);
-    const header = refreshSessionCookieHeader(id);
-    expect(header).toContain(`${SESSION_COOKIE}=${id};`);
+    const header = refreshSessionCookieHeader(value);
+    expect(header).toContain(`${SESSION_COOKIE}=${value};`);
     expect(header).toContain('HttpOnly; SameSite=Lax; Path=/');
     expect(header).toContain('Max-Age=1800');
     expect(header).toContain('; Secure');
 
     // Qua mốc browser xóa cookie theo Max-Age gốc (T0+30m) vẫn còn phiên.
     vi.setSystemTime(T0 + TTL_MS + 60 * 1000);
-    expect(getSession(id)?.userCode).toBe('000000');
-    destroySession(id);
+    expect(getSession(value)?.userCode).toBe('000000');
+    destroySession(value);
   });
 
   it('chuỗi hoạt động mỗi 20 phút giữ phiên sống 2 giờ (không logout cứng)', () => {
