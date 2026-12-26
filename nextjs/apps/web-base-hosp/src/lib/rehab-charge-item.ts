@@ -60,11 +60,21 @@
  * .NET nên "+12" hợp lệ; regex cũ ^-?\d+$ chặn oan dấu +.
  * Nay nhận [+-]?\d+ vẫn trong int32, dạng khác fail-closed.
  */
+// dot-2754 review137 X-22: Code/py/sfflCode mã rác
+// fail-closed isBadKeyText (tier1 py khai 'text' nên lọt);
+// tên khoảng trắng và px/zt rỗng giữ nguyên.
+import { isBadKeyText } from './alias-guard';
+
 const TEXT_FIELDS = [
-  { name: 'name', canonical: 'Name', label: 'Tên' },
-  { name: 'code', canonical: 'Code', label: 'Mã' },
-  { name: 'py', canonical: 'py', label: 'Mã đầu chữ' },
-  { name: 'sfflcode', canonical: 'sfflCode', label: 'Phân loại' },
+  { name: 'name', canonical: 'Name', label: 'Tên', key: false },
+  { name: 'code', canonical: 'Code', label: 'Mã', key: true },
+  { name: 'py', canonical: 'py', label: 'Mã đầu chữ', key: true },
+  {
+    name: 'sfflcode',
+    canonical: 'sfflCode',
+    label: 'Phân loại',
+    key: true,
+  },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -229,6 +239,17 @@ export function validateRehabChargeItemSubmit(
     if (!present) {
       if (!isEdit) return `Vui lòng nhập ${field.label}`;
       continue;
+    }
+    if (
+      field.key &&
+      matchingKeys(entity, field.name).some(
+        (k) =>
+          typeof entity[k] === 'string' &&
+          (entity[k] as string).trim() !== '' &&
+          isBadKeyText((entity[k] as string).trim()),
+      )
+    ) {
+      return `Trường ${field.label} không hợp lệ`;
     }
     if (
       !mergeAliases(entity, field.name, field.canonical, (value) =>

@@ -43,9 +43,14 @@
  * nhận như Ent/Newtonsoft, chuỗi trim tại chỗ. Hàm sửa payload
  * đã sanitize và trả lỗi tiếng Việt hoặc null khi hợp lệ.
  */
+// dot-2754 review137 X-22: flCode/py mã rác fail-closed
+// isBadKeyText (tier1 py khai 'text' nên lọt); tên khoảng
+// trắng, py rỗng xóa-chủ-đích và px/zt rỗng giữ nguyên.
+import { isBadKeyText } from './alias-guard';
+
 const REQUIRED_FIELDS = [
-  { name: 'flcode', label: 'Mã phân loại' },
-  { name: 'flmc', label: 'Tên phân loại' },
+  { name: 'flcode', label: 'Mã phân loại', key: true },
+  { name: 'flmc', label: 'Tên phân loại', key: false },
 ] as const;
 
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
@@ -119,6 +124,9 @@ export function validateSysChargeClassificationSubmit(
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
       }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
+      }
       entity[key] = value.trim();
     }
   }
@@ -146,6 +154,9 @@ export function validateSysChargeClassificationSubmit(
   for (const key of matchingKeys(entity, 'py')) {
     const value = entity[key];
     if (typeof value !== 'string') {
+      return 'Trường Pinyin không hợp lệ';
+    }
+    if (value.trim() !== '' && isBadKeyText(value.trim())) {
       return 'Trường Pinyin không hợp lệ';
     }
     entity[key] = value.trim();

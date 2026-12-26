@@ -46,6 +46,13 @@
  * entity có nhưng form không post, AllowEdit...) = 400 thay vì
  * Ent bỏ qua lặng lẽ/ghi tên loại lệch sslx.
  */
+// dot-2754 review137 X-22: zdCode/py/icd10/icd10fjm/
+// zdCode_yb/wb + ssm/pym/ssm_yb mã rác fail-closed
+// isBadKeyText (tier1 py/wb/pym khai 'text' nên lọt); tên
+// khoảng trắng, optional rỗng/null xóa-chủ-đích và px/zt
+// rỗng giữ nguyên.
+import { isBadKeyText } from './alias-guard';
+
 const FLAG_VALUES = new Set(['1', '0', 'true', 'false', 'on', 'off']);
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
@@ -84,7 +91,7 @@ function editState(
 
 function requiredText(
   entity: Record<string, unknown>,
-  fields: readonly { name: string; label: string }[],
+  fields: readonly { name: string; label: string; key: boolean }[],
   isEdit: boolean,
 ): string | null {
   for (const field of fields) {
@@ -98,6 +105,9 @@ function requiredText(
       if (typeof value !== 'string' || value.trim() === '') {
         return `Vui lòng nhập ${field.label}`;
       }
+      if (field.key && isBadKeyText(value.trim())) {
+        return `Trường ${field.label} không hợp lệ`;
+      }
       entity[key] = value.trim();
     }
   }
@@ -106,13 +116,20 @@ function requiredText(
 
 function optionalText(
   entity: Record<string, unknown>,
-  fields: readonly { name: string; label: string }[],
+  fields: readonly { name: string; label: string; key: boolean }[],
 ): string | null {
   for (const field of fields) {
     for (const key of matchingKeys(entity, field.name)) {
       const value = entity[key];
       if (value === null || value === undefined) continue;
       if (typeof value !== 'string') {
+        return `Trường ${field.label} không hợp lệ`;
+      }
+      if (
+        field.key &&
+        value.trim() !== '' &&
+        isBadKeyText(value.trim())
+      ) {
         return `Trường ${field.label} không hợp lệ`;
       }
       entity[key] = value.trim();
@@ -265,14 +282,29 @@ export function validateSysSurgerySubmit(
   }
 
   for (const field of [
-    { name: 'ssm', label: 'Mã bản quốc gia lâm sàng' },
-    { name: 'ssmc', label: 'Tên phẫu thuật bản quốc gia lâm sàng' },
-    { name: 'pym', label: 'Mã Pinyin' },
+    { name: 'ssm', label: 'Mã bản quốc gia lâm sàng', key: true },
+    {
+      name: 'ssmc',
+      label: 'Tên phẫu thuật bản quốc gia lâm sàng',
+      key: false,
+    },
+    { name: 'pym', label: 'Mã Pinyin', key: true },
   ] as const) {
     const present = matchingKeys(entity, field.name).length > 0;
     if (!present) {
       if (!isEdit) return `Vui lòng nhập ${field.label}`;
       continue;
+    }
+    if (
+      field.key &&
+      matchingKeys(entity, field.name).some(
+        (k) =>
+          typeof entity[k] === 'string' &&
+          (entity[k] as string).trim() !== '' &&
+          isBadKeyText((entity[k] as string).trim()),
+      )
+    ) {
+      return `Trường ${field.label} không hợp lệ`;
     }
     if (
       !mergeAliases(entity, field.name, field.name, (value) =>
@@ -316,9 +348,20 @@ export function validateSysSurgerySubmit(
   }
 
   for (const field of [
-    { name: 'ssm_yb', label: 'Mã phẫu thuật BHYT' },
-    { name: 'ssmc_yb', label: 'Tên phẫu thuật BHYT' },
+    { name: 'ssm_yb', label: 'Mã phẫu thuật BHYT', key: true },
+    { name: 'ssmc_yb', label: 'Tên phẫu thuật BHYT', key: false },
   ] as const) {
+    if (
+      field.key &&
+      matchingKeys(entity, field.name).some(
+        (k) =>
+          typeof entity[k] === 'string' &&
+          (entity[k] as string).trim() !== '' &&
+          isBadKeyText((entity[k] as string).trim()),
+      )
+    ) {
+      return `Trường ${field.label} không hợp lệ`;
+    }
     if (
       !mergeAliases(entity, field.name, field.name, (value) =>
         value === null
@@ -372,19 +415,27 @@ export function validateSysDiagnosisSubmit(
     requiredText(
       entity,
       [
-        { name: 'zdmc', label: 'Tên chẩn đoán bản quốc gia lâm sàng' },
-        { name: 'zdcode', label: 'Mã chẩn đoán bản quốc gia lâm sàng' },
-        { name: 'py', label: 'Mã đầu chữ' },
+        {
+          name: 'zdmc',
+          label: 'Tên chẩn đoán bản quốc gia lâm sàng',
+          key: false,
+        },
+        {
+          name: 'zdcode',
+          label: 'Mã chẩn đoán bản quốc gia lâm sàng',
+          key: true,
+        },
+        { name: 'py', label: 'Mã đầu chữ', key: true },
       ],
       isEdit,
     ) ??
     optionalText(entity, [
-      { name: 'zdlx', label: 'Loại chẩn đoán' },
-      { name: 'icd10', label: 'ICD10' },
-      { name: 'icd10fjm', label: 'ICD10 Mã bổ sung' },
-      { name: 'zdmc_yb', label: 'Chẩn đoán bản BHYT' },
-      { name: 'zdcode_yb', label: 'Mã bản BHYT' },
-      { name: 'wb', label: 'Mã Wubi' },
+      { name: 'zdlx', label: 'Loại chẩn đoán', key: false },
+      { name: 'icd10', label: 'ICD10', key: true },
+      { name: 'icd10fjm', label: 'ICD10 Mã bổ sung', key: true },
+      { name: 'zdmc_yb', label: 'Chẩn đoán bản BHYT', key: false },
+      { name: 'zdcode_yb', label: 'Mã bản BHYT', key: true },
+      { name: 'wb', label: 'Mã Wubi', key: true },
     ]) ??
     flagFields(entity, ['zt', 'mxb']);
   if (invalid) return invalid;
