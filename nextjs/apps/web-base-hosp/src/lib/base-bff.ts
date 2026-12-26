@@ -11,6 +11,11 @@ import {
 } from './authority';
 import { validateRevisePasswordPayload } from './admin-password-reset';
 import { auditAuthzEvent } from './authz-audit';
+import {
+  FAKE_ROOT_AUTH_ACTIONS,
+  hasFakeRootSeedMarker,
+  isSeededFakeRootOperator,
+} from './module-button-isroot-fake';
 import { resolveWebClientIp } from './client-ip';
 import { BASE_READ_ACTIONS, BASE_WRITE_ACTIONS, sanitizeBasePayload } from './base-actions';
 import { callBase, identityFromOperator, type BaseCallContext } from './base-api';
@@ -349,6 +354,10 @@ interface SensitiveAuditSink {
     actorAccount: string;
     organizeId: string;
     ip: string;
+    // dot-2782: ghi bằng tài khoản seed fake ZZFAKE_ROOT (env
+    // demo) — outcome 200 là allowed_fake_root_demo, phân biệt
+    // root thật trong audit.
+    fakeRootDemo?: boolean;
   };
 }
 
@@ -369,11 +378,14 @@ async function dispatch(
   const auditSink: SensitiveAuditSink = {};
   const res = await dispatchInner(req, allowlist, action, rawInput, auditSink);
   if (auditSink.base) {
+    const { fakeRootDemo, ...auditBase } = auditSink.base;
     auditAuthzEvent({
-      ...auditSink.base,
+      ...auditBase,
       outcome:
         res.status === 200
-          ? 'allowed_success'
+          ? fakeRootDemo
+            ? 'allowed_fake_root_demo'
+            : 'allowed_success'
           : res.status === 400
             ? 'validation_400'
             : res.status >= 500
@@ -680,11 +692,33 @@ async function dispatchInner(
   // dot-2405 D2: ghi ModuleButton chỉ root (view gốc ẩn nút khi không
   // IsRoot) — chặn gọi thẳng BFF bypass UI; enrich quyền lỗi -> 502
   // fail-closed, không cho ghi qua khi chưa xác minh được.
+  // dot-2782 (review142 IsRoot fake wiring): tài khoản seed
+  // ZZFAKE_ROOT (IsRoot=1 logic, marker seed cố định) được
+  // resolveRootAuthority công nhận CHỈ cho 3 action ủy quyền
+  // Organizes khi env demo HIS_DEMO_FAKE_ISROOT='1' (production
+  // không đặt env = 403 như non-root; Submit/Delete vẫn root
+  // thật). Mọi lần gọi ghi root-only của marker seed đều audit:
+  // qua gate -> sink allowed_fake_root_demo theo kết quả cuối,
+  // bị chặn (env tắt/ngoài phạm vi) -> denied_403 ngay.
   if (isRootOnlyWriteAction(action)) {
+    const fakeSeedMarker = hasFakeRootSeedMarker(operator);
+    const fakeRootDemo =
+      isSeededFakeRootOperator(operator, process.env) &&
+      (FAKE_ROOT_AUTH_ACTIONS as readonly string[]).includes(action);
+    const fakeAuditBase = {
+      action,
+      actorUserId: operator.userId ?? '',
+      actorAccount: operator.userCode ?? '',
+      organizeId: ctx.organizeId,
+      ip: resolveWebClientIp(req.headers),
+    };
     let isRoot: boolean;
     try {
-      isRoot = await resolveRootAuthority(operator);
+      isRoot = await resolveRootAuthority(operator, { action });
     } catch (e) {
+      if (fakeSeedMarker) {
+        auditAuthzEvent({ ...fakeAuditBase, outcome: 'authority_unavailable_502' });
+      }
       return applySessionCookie(
         req,
         resolution,
@@ -699,6 +733,9 @@ async function dispatchInner(
       );
     }
     if (!isRoot) {
+      if (fakeSeedMarker) {
+        auditAuthzEvent({ ...fakeAuditBase, outcome: 'denied_403' });
+      }
       return applySessionCookie(
         req,
         resolution,
@@ -711,6 +748,9 @@ async function dispatchInner(
           { status: 403 },
         ),
       );
+    }
+    if (fakeRootDemo) {
+      auditSink.base = { ...fakeAuditBase, fakeRootDemo: true };
     }
   }
   // dot-2553 (review85 X-07): tạo người dùng mới chỉ admin như

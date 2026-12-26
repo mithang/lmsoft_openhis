@@ -1,0 +1,56 @@
+-- verify-zzfake142-root.sql — SELECT kiểm chứng seed ZZFAKE_ROOT
+-- (dot-2782 review142 slice1). Chỉ đọc, không ghi, không hiện mật
+-- khẩu/hash/secret. Chạy qua ~/workspace/rs2-sql.sh
+-- -i verify-zzfake142-root.sql sau seed (kỳ vọng mỗi dòng seed = 1,
+-- Locked = 1 trước kích hoạt, roles = 0) và sau cleanup (mọi
+-- count seed = 0 trước go-live, trừ Sys_Log audit giữ lại).
+SET NOCOUNT ON;
+
+DECLARE @org varchar(50) = '6d5752a7-234a-403e-aa1c-df8b45d3469f';
+DECLARE @userId varchar(50) = '14200000-0000-4000-8000-000000000001';
+DECLARE @staffId varchar(50) = '14200000-0000-4000-8000-000000000002';
+DECLARE @logOnId varchar(50) = '14200000-0000-4000-8000-000000000003';
+DECLARE @userStaffId varchar(50) = '14200000-0000-4000-8000-000000000004';
+DECLARE @account varchar(20) = 'ZZFAKE_ROOT';
+
+-- Operator dựng từ seed (mô phỏng BuildLoginStatusOpr: user +
+-- đúng 1 staff link zt='1' -> UserCode/UserName/OrganizeId).
+SELECT 'ZZFAKE142 operator' AS flow, u.Id AS userId, u.Account AS userCode,
+       s.Name AS userName, s.OrganizeId, s.gh, s.Description,
+       CASE WHEN u.Account = @account AND s.Name LIKE '%ZZFAKE%'
+                 AND s.OrganizeId = @org
+            THEN 'marker OK (IsRoot=1 logic, cho env demo)'
+            ELSE 'marker SAI' END AS marker_assert
+FROM NewtouchHIS_Base.dbo.Sys_User u
+JOIN NewtouchHIS_Base.dbo.Sys_UserStaff us
+  ON us.UserId = u.Id AND us.zt = '1'
+JOIN NewtouchHIS_Base.dbo.Sys_Staff s
+  ON s.Id = us.StaffId AND s.zt = '1'
+WHERE u.Id = @userId AND u.zt = '1';
+
+-- Trạng thái khóa (không select UserPassword/UserSecretkey).
+SELECT 'ZZFAKE142 logon' AS flow, Id, UserId, Locked, LogOnCount, zt,
+       CASE WHEN Locked = 1 THEN 'LOCKED (chua kich hoat demo)'
+            ELSE 'UNLOCKED (da kich hoat, nho cleanup sau live-check)'
+       END AS locked_assert
+FROM NewtouchHIS_Base.dbo.Sys_UserLogOn
+WHERE Id = @logOnId AND UserId = @userId;
+
+-- Counts seed + role phải 0 + ủy quyền nút fake đã ghi (parent
+-- snapshot/khôi phục Sys_OrganizeAuthorize theo nút đã test).
+SELECT 'ZZFAKE142 counts' AS flow,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_User
+        WHERE Id = @userId AND Account = @account) AS seed_user,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Staff
+        WHERE Id = @staffId AND gh = @account) AS seed_staff,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_UserLogOn
+        WHERE Id = @logOnId) AS seed_logon,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_UserStaff
+        WHERE Id = @userStaffId) AS seed_user_staff,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_UserRole
+        WHERE UserId = @userId) AS seed_roles_must_be_0,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_OrganizeAuthorize
+        WHERE CreatorCode = @account) AS fake_organize_authorize_rows,
+       (SELECT COUNT(*) FROM NewtouchHIS_Base.dbo.Sys_Log
+        WHERE Account = @account) AS fake_audit_log_rows_kept;
+GO
