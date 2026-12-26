@@ -1,4 +1,4 @@
-import { sanitizeHubErrorText } from './notice-realtime';
+import { canonicalNoticeHubKeyPart, sanitizeHubErrorText } from './notice-realtime';
 
 /**
  * dot-2474 review vòng 59 (Notice A114/A115 + Error A067): quyết
@@ -115,4 +115,67 @@ export function noticeSendErrorText(json: unknown, status: number): string {
   return Number.isInteger(status) && status >= 100 && status <= 599
     ? `Gửi thất bại (HTTP ${status})`
     : 'Gửi thất bại';
+}
+
+/**
+ * dot-2821 (review148 X-16/A081/A114/A115): doi chieu danh tinh
+ * echo tu BFF (GET user, negotiate user, ack sender) voi tai
+ * khoan trang dang hien thi (server render) nhu menu dot-2803.
+ * Doi tai khoan o tab khac thi phien cookie da la nguoi moi:
+ * hop tin/socket/ack cua nguoi moi khong duoc hien duoi header
+ * nguoi cu. Expected rong (trang render khong co userCode) thi
+ * khong kiem duoc — BFF se 403 NO_USER truoc khi echo; actual
+ * thieu/sai kieu khi expected co gia tri la lech fail-closed.
+ * So sanh trim + NFC de cung mot ma khac dang chuan hoa khong
+ * bi coi la doi tai khoan.
+ */
+export function noticeIdentityMismatch(expected: unknown, actual: unknown): boolean {
+  if (typeof expected !== 'string' || !expected.trim()) return false;
+  if (typeof actual !== 'string' || !actual.trim()) return true;
+  return expected.trim().normalize('NFC') !== actual.trim().normalize('NFC');
+}
+
+/**
+ * dot-2821: reload trang khi danh tinh lech de server render
+ * lai dung tai khoan phien hien tai, kem guard 10s chong vong
+ * lap neu lech van con sau reload (luc do component hien loi
+ * trung thuc thay vi reload mai).
+ */
+export function noticeIdentityReloadAllowed(lastReloadMs: unknown, nowMs: unknown): boolean {
+  if (typeof nowMs !== 'number' || !Number.isFinite(nowMs)) return false;
+  if (typeof lastReloadMs !== 'number' || !Number.isFinite(lastReloadMs)) return true;
+  return nowMs - lastReloadMs >= 10_000;
+}
+
+const NOTICE_IDENTITY_RELOAD_KEY = 'notice-identity-reload-at';
+
+export function reloadForNoticeIdentityMismatch(): boolean {
+  try {
+    const last = Number(window.sessionStorage.getItem(NOTICE_IDENTITY_RELOAD_KEY));
+    const now = Date.now();
+    if (!noticeIdentityReloadAllowed(last > 0 ? last : null, now)) return false;
+    window.sessionStorage.setItem(NOTICE_IDENTITY_RELOAD_KEY, String(now));
+    window.location.reload();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * dot-2821: sender echo trong ack gui — phai la danh tinh
+ * canonical nguyen van nhu BFF cap (dot-2816/2821); thieu/sai
+ * kieu/chua ':'/trang la ack lech spec, khong gan thanh cong
+ * cho tai khoan dang hien thi.
+ */
+export function noticeSendAckSender(json: unknown): string | null {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
+  const record = json as Record<string, unknown>;
+  if (record.ok !== true) return null;
+  const data = record.data;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const sender = (data as Record<string, unknown>).sender;
+  return typeof sender === 'string' && canonicalNoticeHubKeyPart(sender) === sender
+    ? sender
+    : null;
 }

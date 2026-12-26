@@ -7,7 +7,12 @@ import {
   noticeCenterState,
   type NoticeCenterState,
 } from '@/lib/notice-center';
-import { forbiddenRedirectPath, NOTICE_CLIENT_TIMEOUT_MS } from '@/lib/notice-client';
+import {
+  forbiddenRedirectPath,
+  noticeIdentityMismatch,
+  NOTICE_CLIENT_TIMEOUT_MS,
+  reloadForNoticeIdentityMismatch,
+} from '@/lib/notice-client';
 import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
 
 
@@ -19,7 +24,7 @@ import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2730 X-36
  * hộp tin rỗng 40004). Tên nhóm nguyên văn API, không tự dịch.
  * Bảng cuộn ngang trong khung để không tràn trang ở mobile. Không nút ghi.
  */
-export function NoticeCenter() {
+export function NoticeCenter({ expectedUserCode = '' }: { expectedUserCode?: string }) {
   const [res, setRes] = useState<NoticeCenterState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +50,15 @@ export function NoticeCenter() {
       if (seq !== seqRef.current) return;
       // dot-2473: validator fail-closed thay cast tran.
       const state = r.ok ? noticeCenterState(json) : null;
-      if (!state) {
+      // dot-2821: echo danh tinh lech tai khoan dang hien thi
+      // (doi tai khoan o tab khac/thieu echo) — khong hien hop
+      // tin phien moi duoi header cu; reload de server render
+      // lai dung tai khoan, guard chong vong lap trong helper.
+      if (state && noticeIdentityMismatch(expectedUserCode, state.user)) {
+        if (reloadForNoticeIdentityMismatch()) return;
+        setError('Phiên đăng nhập đã thay đổi, vui lòng tải lại trang');
+        setRes(null);
+      } else if (!state) {
         // dot-2798: sanitize + cat tran text loi BFF nhu
         // duong realtime, khong render nguyen van.
         setError(noticeCenterErrorText(json));
@@ -61,10 +74,24 @@ export function NoticeCenter() {
       clearTimeout(timer);
       if (seq === seqRef.current) setLoading(false);
     }
-  }, []);
+  }, [expectedUserCode]);
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  // dot-2821: bfcache khoi phuc trang (back/forward) sau khi
+  // dang xuat/dang nhap tai khoan khac — xoa hop tin phien cu
+  // va tai lai theo phien hien tai nhu menu dot-2809.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setRes(null);
+      setError(null);
+      void load();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
   }, [load]);
 
   const groups = res?.groups ?? [];

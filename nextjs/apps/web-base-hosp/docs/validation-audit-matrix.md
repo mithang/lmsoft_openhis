@@ -1027,3 +1027,34 @@ hộp tin là b.CreateTime theo SQL gốc; A081/A114/A115/X-16
 giữ PARTIAL, không tự promote, chờ parent merge/rebuild/
 live-check 2 phiên thật (probe truly-invalid, không gửi
 notice thật, không whitespace quanh mã thật).
+
+## dot-2821 review148 — Notice read rate + identity echo + bfcache (A081/A114/A115/X-16)
+
+Đối chiếu tiền lệ trong portal: menu echo userCode dot-2803 +
+bfcache pageshow persisted reset/refetch dot-2809, rate-limit
+negotiate/gửi dot-2816, identity canonical dot-2810/2816.
+Defect còn sót phía BFF/client đã vá: (1) GET đọc nhóm/hộp
+tin không rate-limit (mỗi hit 2 upstream MsgQueue) — nay
+60/phút theo `org:user` session, 429 + Retry-After + no-store,
+0 upstream khi vượt trần, người khác không bị khóa; (2) GET
+không echo user/orgId và ack gửi không echo sender — đổi tài
+khoản ở tab khác thì hộp tin/ack phiên mới hiện dưới header
+tài khoản cũ không phát hiện được như menu — nay BFF echo
+identity canonical, `noticeCenterState` chốt cặp echo
+fail-closed (lệch spec/chứa `:`/trang -> null), trang truyền
+`expectedUserCode` cho cả 3 component, lệch danh tính (kể cả
+thiếu echo, so trim+NFC) thì không render/mở socket/báo thành
+công mà reload render đúng tài khoản kèm guard 10s chống vòng
+lặp; (3) 3 component Notice* không xử lý bfcache — back/
+forward khôi phục trang sau đổi tài khoản giữ hộp tin + tin
+realtime + bản nháp gửi phiên cũ và socket danh tính cũ — nay
+pageshow persisted xóa state cũ + tải/negotiate lại, form xóa
+bản nháp/kết quả và hủy kết quả gửi đang bay. Khóa
+`dot2821-basehosp-review148-notice` (FAIL-on-base 7/7).
+Residual giữ nguyên như dot-2816: hub backend không auth
+(nối thẳng mạo danh org:user, token không bind identity phía
+backend, broadcast chưa xác thực nguồn), rate-limit trong
+process BFF, RecipientType/AppId/CreateTime cần backend;
+A081/A114/A115/X-16 giữ PARTIAL, không tự promote, chờ parent
+merge/rebuild/live-check 2 phiên thật (probe truly-invalid,
+không gửi notice thật, không whitespace quanh mã thật).

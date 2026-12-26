@@ -695,6 +695,12 @@ export function parseNegotiateResponseText(text: string): { connectionToken: str
 export const NOTICE_RATE_WINDOW_MS = 60_000;
 export const NOTICE_NEGOTIATE_RATE_MAX = 60;
 export const NOTICE_SEND_RATE_MAX = 20;
+// dot-2821 (review148 X-16): duong doc nhom/hop tin cung co
+// tran nhu negotiate/gui — moi GET la 2 upstream MsgQueue,
+// truoc day phien da dang nhap hammer doc khong tran trong
+// khi hai duong kia da bi chan dot-2816. 60/phut du cho tai
+// trang + thu lai thu cong + nhieu tab.
+export const NOTICE_READ_RATE_MAX = 60;
 const NOTICE_RATE_MAX_KEYS = 8192;
 
 export interface NoticeRateLimiter {
