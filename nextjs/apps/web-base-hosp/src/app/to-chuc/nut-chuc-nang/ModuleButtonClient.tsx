@@ -326,13 +326,16 @@ export function ModuleButtonClient({
   };
 
   const authAll = async (all: boolean) => {
-    if (!authButton) return;
+    // dot-2814 (review147 A111/A113): Tổng 0 cơ sở cấp trên
+    // thì AuthAll/CancelAll cũng khóa như nút Lưu — không ghi
+    // wildcard/xóa mù từ trạng thái chưa có danh sách.
+    if (!authButton || orgs.kind !== 'loaded' || orgs.options.length === 0) return;
     const label = all ? 'Ủy quyền cho tất cả cơ sở' : 'Hủy tất cả ủy quyền';
     if (!window.confirm(label)) return;
     setBusy(true);
     setError('');
     try {
-      const msg = await authAllButtonOrgs(browserFetch, authButton.id, all);
+      const msg = await authAllButtonOrgs(browserFetch, authButton.id, all, orgs.options);
       await afterAuthWrite(msg);
     } catch (e) {
       setError(errText(e));
@@ -701,7 +704,7 @@ export function ModuleButtonClient({
               </p>
               {orgs.options.length === 0 ? (
                 <p className="mt-2 text-sm text-slate-500">
-                  Chưa có cơ sở cấp trên hiệu lực nào để ủy quyền; nút lưu bị khóa để không xóa ủy quyền hiện có một cách mù.
+                  Chưa có cơ sở cấp trên hiệu lực nào để ủy quyền; nút lưu/ủy quyền tất cả/hủy tất cả bị khóa để không ghi hoặc xóa ủy quyền hiện có một cách mù.
                 </p>
               ) : (
                 <fieldset className="mt-2">
@@ -738,13 +741,13 @@ export function ModuleButtonClient({
                 >
                   Lưu ủy quyền
                 </button>
-                <button type="button" className={btnGhost} disabled={busy} onClick={() => void authAll(true)}>
+                <button type="button" className={btnGhost} disabled={busy || orgs.options.length === 0} onClick={() => void authAll(true)}>
                   Ủy quyền tất cả
                 </button>
                 <button
                   type="button"
                   className="rounded-md border border-red-300 px-3 py-2 text-sm text-red-700 disabled:opacity-50"
-                  disabled={busy}
+                  disabled={busy || orgs.options.length === 0}
                   onClick={() => void authAll(false)}
                 >
                   Hủy tất cả

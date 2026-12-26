@@ -529,12 +529,29 @@ export async function saveButtonOrgs(
   });
 }
 
-/** Ủy quyền tất cả (all=true) / Hủy tất cả (all=false) như Organizes.cshtml. */
+/**
+ * Ủy quyền tất cả (all=true) / Hủy tất cả (all=false) như
+ * Organizes.cshtml. dot-2814 (review147 A111/A113): options
+ * bắt buộc như saveButtonOrgs dot-2590 — panel Tổng 0 cơ sở
+ * cấp trên (live vòng 146, demo thiếu top org) trước đây vẫn
+ * POST AuthAll ghi wildcard '*'/CancelAll xóa mù toàn bộ ủy
+ * quyền dù nút Lưu đã khóa chống xóa mù. Options rỗng/id
+ * hỏng chặn trước fetch, 0 POST.
+ */
 export async function authAllButtonOrgs(
   fetchFn: ModuleButtonFetch,
   keyValue: string,
   all: boolean,
+  options: OrgOption[],
 ): Promise<string> {
+  if (options.length === 0) {
+    throw new Error(
+      'Danh sách cơ sở chưa nạp được, chưa thể lưu ủy quyền. Vui lòng tải lại rồi thử lại.',
+    );
+  }
+  if (options.some((o) => !orgIdText(o.id) || orgIdText(o.id) !== o.id)) {
+    throw new Error(MALFORMED);
+  }
   return bffAck(fetchFn, {
     action: all
       ? 'ModuleButton_AuthAllOrganize'
