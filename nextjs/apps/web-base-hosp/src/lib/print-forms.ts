@@ -14,6 +14,10 @@
  * in, người in (truy vết dữ liệu sức khỏe nhạy cảm). Mẫu ZZFAKE
  * có banner, không dùng cho hồ sơ thật.
  *
+ * dot-2785 (review142): banner ZZFAKE khong tat duoc bang co
+ * fake, cam ket bat buoc dai dien + y kien, dong cham soc bat
+ * buoc ngay gio, o trong "—", loai ky tu dieu khien.
+ *
  * Residual: nối dữ liệu hồ sơ/chi phí thật từ API EMR/CIS/Sett,
  * render PDF phía server + ký số tổ chức thật. X-15 promote cần
  * live-check desktop/mobile bản in mẫu + XML mẫu (mục 6).
@@ -198,7 +202,14 @@ export const ZZFAKE_SAMPLE_PRINT_DATA: PrintFormData = {
 };
 
 function esc(value: string | undefined): string {
-  return (value ?? '—')
+  // dot-2785: o trong/trang hien "—" nhu thieu du lieu, loai ky
+  // tu dieu khien (tru tab/xuong dong) khoi ban in.
+  const clean = (value ?? '').replace(
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,
+    '',
+  );
+  return (clean.trim() ? clean : '—')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -267,6 +278,10 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     if (!obs.length) {
       throw new Error('Thiếu dòng theo dõi/chăm sóc cho phiếu chăm sóc');
     }
+    // dot-2785: dong theo doi thieu ngay gio khong truy vet duoc.
+    if (obs.some((o) => !o.at?.trim())) {
+      throw new Error('Dòng theo dõi/chăm sóc thiếu ngày giờ');
+    }
     const body = obs
       .map(
         (o) =>
@@ -280,20 +295,26 @@ function bodySections(id: PrintFormId, d: PrintFormData): string {
     if (!c.procedure?.trim()) {
       throw new Error('Thiếu nội dung phẫu thuật/thủ thuật cam kết');
     }
+    // dot-2785: giay cam ket phap ly phai co nguoi dai dien va y
+    // kien dong y/khong dong y ro rang; cau ket luan theo dung y
+    // kien, khong in "cam ket nhu tren" khi da tu choi/chua co y kien.
+    if (!c.representative?.trim()) {
+      throw new Error('Thiếu người bệnh/đại diện cam kết');
+    }
+    if (c.agreed === undefined) {
+      throw new Error('Chưa có ý kiến đồng ý/không đồng ý cam kết');
+    }
     return `${admin}<h2>II. Nội dung cam kết</h2><table>${rows([
       ['Phẫu thuật/thủ thuật/gây mê hồi sức', c.procedure],
       ['Rủi ro đã được giải thích', c.risksExplained],
       ['Người bệnh/đại diện cam kết', c.representative],
       ['Quan hệ với người bệnh', c.relationship],
-      [
-        'Ý kiến cam kết',
-        c.agreed === undefined
-          ? undefined
-          : c.agreed
-            ? 'Đồng ý'
-            : 'Không đồng ý',
-      ],
-    ])}</table><p>Chúng tôi đã được giải thích, hiểu rõ và cam kết như trên; giấy này làm bằng chứng.</p>`;
+      ['Ý kiến cam kết', c.agreed ? 'Đồng ý' : 'Không đồng ý'],
+    ])}</table><p>${
+      c.agreed
+        ? 'Chúng tôi đã được giải thích, hiểu rõ và đồng ý cam kết như trên; giấy này làm bằng chứng.'
+        : 'Chúng tôi đã được giải thích, hiểu rõ và không đồng ý thực hiện phẫu thuật/thủ thuật/gây mê hồi sức nêu trên; giấy này làm bằng chứng.'
+    }</p>`;
   }
   if (id === 'bang-ke-chi-phi') {
     const lines = d.costLines ?? [];
@@ -335,9 +356,22 @@ export function renderPrintFormHtml(
     throw new Error('Thiếu người in');
   }
   const printedAt = formatPrintTime(data.printedAt);
-  const fakeBanner = data.fake
-    ? '<p class="fake-banner">ZZFAKE — DỮ LIỆU MẪU, KHÔNG DÙNG CHO HỒ SƠ THẬT</p>'
-    : '';
+  // dot-2785 (decisions muc 7): du lieu mang dau ZZFAKE luon co
+  // banner du co fake bi tat (khong trinh bay fake nhu that);
+  // fake:true ma khong dau ZZFAKE o co so/ma nguoi benh thi chan
+  // (mau gia phai danh dau ZZFAKE, production nhap that).
+  const fakeMarked = /ZZFAKE/i.test(
+    `${data.facility.name} ${data.facility.code ?? ''} ${data.patient.code}`,
+  );
+  if (data.fake && !fakeMarked) {
+    throw new Error(
+      'Dữ liệu mẫu phải mang dấu ZZFAKE ở cơ sở/mã người bệnh',
+    );
+  }
+  const fakeBanner =
+    data.fake || fakeMarked
+      ? '<p class="fake-banner">ZZFAKE — DỮ LIỆU MẪU, KHÔNG DÙNG CHO HỒ SƠ THẬT</p>'
+      : '';
   return `<!doctype html>
 <html lang="vi">
 <head>

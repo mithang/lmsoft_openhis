@@ -54,11 +54,12 @@ describe('dot-2772 A401/A499 Details dung goc, Sua qua Form rieng', () => {
         (f) => f.name,
       ),
     ).toEqual(['zt', 'Name', 'CreatorCode']);
-    // khong khai detailsFields = nhu cu (formFields, bo hideInForm)
+    // khong khai detailsFields = formFields bo hideInForm;
+    // dot-2785 siet: password/createOnly khong bao gio o Details
+    // ke ca khi khong khai (truoc day assert nay gom UserPassword).
     expect(detailsFieldsOf(fields).map((f) => f.name)).toEqual([
       'Name',
       'EnName',
-      'UserPassword',
       'zt',
     ]);
   });

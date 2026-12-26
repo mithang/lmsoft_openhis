@@ -98,12 +98,15 @@ describe('dot-2769 X-15 biểu mẫu in TT32/2023', () => {
     ).toThrow(/người in/);
   });
 
-  it('mẫu không fake thì không có banner ZZFAKE', () => {
+  it('dữ liệu ZZFAKE tắt cờ fake vẫn có banner (dot-2785 siết)', () => {
+    // dot-2785: truoc day assert nay ky vong mat banner khi
+    // fake:false du du lieu ZZFAKE — trinh bay fake nhu that,
+    // trai decisions muc 7; nay banner theo dau ZZFAKE.
     const html = renderPrintFormHtml('ban-tom-tat', {
       ...ZZFAKE_SAMPLE_PRINT_DATA,
       fake: false,
     });
-    expect(html).not.toContain('KHÔNG DÙNG CHO HỒ SƠ THẬT');
+    expect(html).toContain('KHÔNG DÙNG CHO HỒ SƠ THẬT');
   });
 });
 
