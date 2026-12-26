@@ -119,6 +119,90 @@ export function ConsultClient() {
     }
   }, [deptLoading]);
 
+  // dot-2758 (review138 X-21): residual dot-2752 — 3 nút
+  // "Tải lại" còn lại (phòng khám/chuyên gia/thường) unmount
+  // cùng nhánh lỗi khi bấm nên focus rơi BODY; nút Tạo
+  // disabled={saving}, tạo lỗi focus cũng BODY. Mỗi chu kỳ
+  // một pending riêng (openExpert kéo theo loadRooms, dùng
+  // chung pending sẽ trả focus sớm), armed theo chu kỳ thật,
+  // chỉ trả khi focus rơi BODY, gốc -> panel đích tabIndex -1.
+  const expertLoading = panel.kind === 'expert' && experts === null && !expertError;
+  const initLoading = panel.kind === 'normal' && initInfo === null && !initError;
+  const roomFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const roomFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!roomFocusRef.current) return;
+    if (roomLoading) {
+      roomFocusArmedRef.current = true;
+      return;
+    }
+    if (!roomFocusArmedRef.current) return;
+    const target = roomFocusRef.current;
+    roomFocusRef.current = null;
+    roomFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else document.getElementById(target.fallbackId)?.focus();
+    }
+  }, [roomLoading]);
+  const expertFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const expertFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!expertFocusRef.current) return;
+    if (expertLoading) {
+      expertFocusArmedRef.current = true;
+      return;
+    }
+    if (!expertFocusArmedRef.current) return;
+    const target = expertFocusRef.current;
+    expertFocusRef.current = null;
+    expertFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else document.getElementById(target.fallbackId)?.focus();
+    }
+  }, [expertLoading]);
+  const normalFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const normalFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!normalFocusRef.current) return;
+    if (initLoading) {
+      normalFocusArmedRef.current = true;
+      return;
+    }
+    if (!normalFocusArmedRef.current) return;
+    const target = normalFocusRef.current;
+    normalFocusRef.current = null;
+    normalFocusArmedRef.current = false;
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else document.getElementById(target.fallbackId)?.focus();
+    }
+  }, [initLoading]);
+  const submitFocusRef = useRef<{ id: string; fallbackId: string } | null>(null);
+  const submitFocusArmedRef = useRef(false);
+  useEffect(() => {
+    if (!submitFocusRef.current) return;
+    if (saving) {
+      submitFocusArmedRef.current = true;
+      return;
+    }
+    if (!submitFocusArmedRef.current) return;
+    const target = submitFocusRef.current;
+    submitFocusRef.current = null;
+    submitFocusArmedRef.current = false;
+    // Thành công closePanel đã trả focus về nút mở (không BODY)
+    // nên không cướp; chỉ tạo lỗi mới về nút Tạo/panel.
+    if (document.activeElement === document.body) {
+      const origin = document.getElementById(target.id) as HTMLButtonElement | null;
+      if (origin && !origin.disabled) origin.focus();
+      else document.getElementById(target.fallbackId)?.focus();
+    }
+  }, [saving]);
+
   const loadDepts = useCallback(async (keyValue: string) => {
     const req = ++deptReqRef.current;
     setDeptLoading(true);
@@ -214,6 +298,7 @@ export function ConsultClient() {
 
   async function submitExpert() {
     if (panel.kind !== 'expert' || !experts || experts.length === 0) return;
+    submitFocusRef.current = { id: 'consult-expert-submit-btn', fallbackId: 'consult-expert-panel' };
     setSaving(true);
     setNotice('');
     setSaveError('');
@@ -244,6 +329,7 @@ export function ConsultClient() {
       return;
     }
     setFieldError(null);
+    submitFocusRef.current = { id: 'consult-normal-submit-btn', fallbackId: 'consult-normal-panel' };
     setSaving(true);
     setNotice('');
     setSaveError('');
@@ -432,7 +518,7 @@ export function ConsultClient() {
           </div>
         </section>
 
-        <section id="consult-room-panel" aria-labelledby="consult-room-heading" className="rounded-md border border-slate-200 bg-white p-4">
+        <section id="consult-room-panel" tabIndex={-1} aria-busy={roomLoading} aria-labelledby="consult-room-heading" className="rounded-md border border-slate-200 bg-white p-4">
           <h2 id="consult-room-heading" className="text-lg font-semibold text-slate-900">
             Phòng khám{selectedDept ? ` — ${selectedDept.name || selectedDept.code}` : ''}
           </h2>
@@ -459,7 +545,16 @@ export function ConsultClient() {
           ) : roomError ? (
             <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
               <p className="text-sm text-red-700">{roomError}</p>
-              <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void loadRooms(selectedDept)}>
+              <button
+                type="button"
+                id="consult-room-retry-btn"
+                aria-controls="consult-room-panel"
+                className={`${btnGhostCls} mt-2`}
+                onClick={() => {
+                  roomFocusRef.current = { id: 'consult-room-retry-btn', fallbackId: 'consult-room-panel' };
+                  void loadRooms(selectedDept);
+                }}
+              >
                 Tải lại
               </button>
             </div>
@@ -495,7 +590,7 @@ export function ConsultClient() {
       </div>
 
       {panel.kind === 'expert' ? (
-        <section id="consult-expert-panel" aria-labelledby="consult-expert-heading" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
+        <section id="consult-expert-panel" tabIndex={-1} aria-busy={expertLoading} aria-labelledby="consult-expert-heading" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
           <h2 id="consult-expert-heading" className="text-lg font-semibold text-slate-900">
             Tạo phòng khám chuyên gia — {panel.dept.name || panel.dept.code}
           </h2>
@@ -517,7 +612,16 @@ export function ConsultClient() {
           {expertError ? (
             <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
               <p className="text-sm text-red-700">{expertError}</p>
-              <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void openExpert(panel.dept)}>
+              <button
+                type="button"
+                id="consult-expert-retry-btn"
+                aria-controls="consult-expert-panel"
+                className={`${btnGhostCls} mt-2`}
+                onClick={() => {
+                  expertFocusRef.current = { id: 'consult-expert-retry-btn', fallbackId: 'consult-expert-panel' };
+                  void openExpert(panel.dept);
+                }}
+              >
                 Tải lại
               </button>
             </div>
@@ -567,6 +671,7 @@ export function ConsultClient() {
           <div className="mt-4 flex gap-2">
             <button
               type="button"
+              id="consult-expert-submit-btn"
               className={btnCls}
               disabled={saving || !experts || experts.length === 0 || picked.length === 0}
               onClick={() => void submitExpert()}
@@ -581,14 +686,23 @@ export function ConsultClient() {
       ) : null}
 
       {panel.kind === 'normal' ? (
-        <section id="consult-normal-panel" aria-labelledby="consult-normal-heading" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
+        <section id="consult-normal-panel" tabIndex={-1} aria-busy={initLoading} aria-labelledby="consult-normal-heading" className="mt-4 rounded-md border border-slate-200 bg-white p-4">
           <h2 id="consult-normal-heading" className="text-lg font-semibold text-slate-900">
             Tạo phòng khám thường — {panel.dept.name || panel.dept.code}
           </h2>
           {initError ? (
             <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3">
               <p className="text-sm text-red-700">{initError}</p>
-              <button type="button" className={`${btnGhostCls} mt-2`} onClick={() => void openNormal(panel.dept)}>
+              <button
+                type="button"
+                id="consult-normal-retry-btn"
+                aria-controls="consult-normal-panel"
+                className={`${btnGhostCls} mt-2`}
+                onClick={() => {
+                  normalFocusRef.current = { id: 'consult-normal-retry-btn', fallbackId: 'consult-normal-panel' };
+                  void openNormal(panel.dept);
+                }}
+              >
                 Tải lại
               </button>
             </div>
@@ -645,7 +759,7 @@ export function ConsultClient() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <button type="submit" className={btnCls} disabled={saving}>
+                <button type="submit" id="consult-normal-submit-btn" className={btnCls} disabled={saving}>
                   Tạo phòng khám thường
                 </button>
                 <button type="button" className={btnGhostCls} disabled={saving} onClick={closePanel}>
