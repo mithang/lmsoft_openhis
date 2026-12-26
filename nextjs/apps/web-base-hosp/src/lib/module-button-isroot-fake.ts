@@ -160,6 +160,69 @@ export function isSeededFakeRootOperator(
  * fail-closed không cấp quyền; 'demo_enabled' = mở panel như
  * cũ; 'none' = không marker (kể cả env bật) như non-root.
  */
+/**
+ * dot-2837 (review151 A111/A113): phạm vi ĐỌC tối thiểu của
+ * seeded-fake. Chẩn đoán r150 bằng chứng thật: backend
+ * GetMenuButtonListByTopOrg moduleId=2 trả 3 nút gồm test2
+ * cho đúng identity ZZFAKE_ROOT (SQL union trả mọi nút của
+ * module bất kể cơ sở mở; probe svc-envelope 5333 code 10000
+ * rows=3 trước/sau deploy dot-2833) — lưới 0 nút ở r150
+ * không phải thiếu quyền đọc mà driver chọn tay 40 menu chờ
+ * 2,5s/menu dưới tải, load module 2 bị hủy token khi chọn
+ * menu kế, menu cuối legit 0 nút. Trước dot này fake đọc
+ * được lưới/form/cây cơ sở của MỌI module/nút (rộng hơn
+ * grant149 ItemType1 chuỗi 1→2 + ItemType2 test2) và lệch
+ * phạm vi chỉ hiện 0 nút im lặng. Nay BFF nhận diện
+ * seeded-fake + env demo và chỉ cho đọc đúng panel: lưới
+ * module chứa test2, form test2, cây cơ sở test2
+ * (authType=modulebutton); ngoài phạm vi 403 tường minh +
+ * audit. User thật/env tắt/action khác không đổi hành vi.
+ * Id nút/module khớp seed grant149 (verify-zzfake149 mục 1:
+ * đúng 1 nút test2 zt='1' ModuleId=2, guard seed THROW nếu
+ * khác) — đổi seed phải đổi hằng số này cùng lúc.
+ */
+export const FAKE_ROOT_MODULE_ID = '2';
+export const FAKE_ROOT_BUTTON_ID =
+  'c4f91a9b-a583-41fc-85f0-49334a41e40a';
+export const FAKE_ROOT_READ_ACTIONS = [
+  'ModuleButton_GetGridJson',
+  'ModuleButton_GetFormJson',
+  'Organize_GetAuthOrganizeList',
+] as const;
+
+export interface FakeRootReadScopeDecision {
+  /** true khi operator là seeded-fake + env demo + action đọc panel. */
+  scoped: boolean;
+  /** scoped=false luôn true (không đổi user thật); scoped=true chỉ đúng phạm vi. */
+  allowed: boolean;
+}
+
+export function fakeRootReadScopeDecision(input: {
+  action: string;
+  operator: FakeRootOperatorLike | null | undefined;
+  env: Record<string, string | undefined>;
+  payload?: unknown;
+}): FakeRootReadScopeDecision {
+  const { action, operator, env, payload } = input;
+  if (
+    !(FAKE_ROOT_READ_ACTIONS as readonly string[]).includes(action) ||
+    !isSeededFakeRootOperator(operator, env)
+  ) {
+    return { scoped: false, allowed: true };
+  }
+  const p = isRecord(payload) ? payload : {};
+  let allowed = false;
+  if (action === 'ModuleButton_GetGridJson') {
+    allowed = p.moduleId === FAKE_ROOT_MODULE_ID;
+  } else if (action === 'ModuleButton_GetFormJson') {
+    allowed = p.keyValue === FAKE_ROOT_BUTTON_ID;
+  } else {
+    allowed =
+      p.authType === 'modulebutton' && p.keyValue === FAKE_ROOT_BUTTON_ID;
+  }
+  return { scoped: true, allowed };
+}
+
 export type FakeRootPanelState = 'none' | 'marker_env_off' | 'demo_enabled';
 
 export function fakeRootPanelState(

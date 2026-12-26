@@ -13,6 +13,7 @@ import { validateRevisePasswordPayload } from './admin-password-reset';
 import { auditAuthzEvent } from './authz-audit';
 import {
   FAKE_ROOT_AUTH_ACTIONS,
+  fakeRootReadScopeDecision,
   hasFakeRootSeedMarker,
   isSeededFakeRootOperator,
 } from './module-button-isroot-fake';
@@ -684,6 +685,42 @@ async function dispatchInner(
       resolution,
       NextResponse.json(
         { ok: false, error: `Thao tác không nằm trong allowlist: ${action || '(thiếu action)'}` },
+        { status: 403 },
+      ),
+    );
+  }
+  // dot-2837 (review151 A111/A113): seeded-fake ZZFAKE_ROOT
+  // (marker + env demo) chỉ đọc đúng phạm vi panel Organizes
+  // (lưới module chứa test2, form test2, cây cơ sở test2) —
+  // trước đây fake đọc mọi module/nút và lệch phạm vi hiện
+  // 0 nút im lặng (r150 driver lang thang 40 menu). Ngoài
+  // phạm vi 403 tường minh + audit denied_403 trước
+  // validator/upstream; user thật/env tắt không đổi.
+  const fakeReadScope = fakeRootReadScopeDecision({
+    action,
+    operator,
+    env: process.env,
+    payload: rawInput,
+  });
+  if (fakeReadScope.scoped && !fakeReadScope.allowed) {
+    auditAuthzEvent({
+      action,
+      outcome: 'denied_403',
+      actorUserId: operator.userId ?? '',
+      actorAccount: operator.userCode ?? '',
+      organizeId: ctx.organizeId,
+      ip: resolveWebClientIp(req.headers),
+    });
+    return applySessionCookie(
+      req,
+      resolution,
+      NextResponse.json(
+        {
+          ok: false,
+          kind: 'FORBIDDEN_FAKE_ROOT_SCOPE',
+          error:
+            'Tài khoản demo ZZFAKE chỉ đọc lưới nút của menu chứa nút test2 và ủy quyền cơ sở của chính nút đó.',
+        },
         { status: 403 },
       ),
     );
