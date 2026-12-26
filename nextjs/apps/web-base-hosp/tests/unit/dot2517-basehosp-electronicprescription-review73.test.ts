@@ -128,15 +128,15 @@ describe('dot-2517 submit fail-closed (gốc chỉ đọc)', () => {
 });
 
 describe('dot-2517 trang nhãn/mô tả gốc + residual zt', () => {
-  it('mô tả chỉ đọc, note ghi rõ zt thiếu cột schema + Đồng bộ YiBao', () => {
+  it('mô tả chỉ đọc, note Đồng bộ YiBao ngoài portal (dot-2853 bỏ stale zt)', () => {
     const src = readFileSync(
       join(process.cwd(), 'src/app/du-lieu-co-ban/don-thuoc-dien-tu/page.tsx'),
       'utf8',
     );
     expect(src).toContain('Quản lý thuốc đơn điện tử');
     expect(src).not.toContain('đọc/ghi');
-    expect(src).toContain('Dzcf_CFYP_output');
-    expect(src).toContain('thiếu cột zt');
+    expect(src).not.toContain('thiếu cột zt');
+    expect(src).toContain('quy trình BHYT');
     expect(src).toContain('Đồng bộ');
     // Thứ tự cột lưới đúng gốc Index.cshtml (oppoolFlag hidden bỏ).
     const order = [
