@@ -98,6 +98,18 @@ const store = new Map<string, SessionRecord>();
 const SESSION_ID_RE = /^[A-Za-z0-9._~-]{1,128}$/;
 
 /**
+ * dot-2756: id thật createSession mint là UUID (randomUUID) nên chỉ
+ * tổ tiên dạng UUID mới mở rộng hủy theo họ / vào lineage registry
+ * dot-2762: id rác ngắn trình kèm lúc adopt/login (vd "x") có thể
+ * trùng giữa các cookie jar không liên quan, logout một phiên
+ * không được đá phiên lạ cùng id rác. Destroy trực tiếp id rác đó
+ * vẫn hủy hậu duệ của nó như dot-2750 (phải trình đúng id đó mới
+ * gọi được đường này).
+ */
+const SESSION_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
  * dot-2416: adopt từ SSO có thể mint session mà cookie không tới được
  * browser ngay (RSC requireOperator không Set-Cookie khi render; client
  * API không lưu cookie) — các record mồ côi đó không ai chạm tới để
@@ -107,6 +119,68 @@ const SESSION_ID_RE = /^[A-Za-z0-9._~-]{1,128}$/;
 const SESSION_STORE_PRUNE_THRESHOLD = 1000;
 
 const SESSION_LINEAGE_MAX = 16;
+
+/**
+ * dot-2762: lineage registry ngắn hạn cho id đã chết. Record bị
+ * xóa (destroy grace/thường, hết hạn idle, prune store, destroy
+ * tường minh/hậu duệ) trước đây mang ancestors đi theo: logout/
+ * login trình id đó không truy được anh-em chia sẻ tổ tiên UUID
+ * (residual report dot-2756), adopt trình id đã chết mint phiên
+ * mới mất chuỗi tổ tiên cũ. Registry nhớ ancestors UUID của
+ * record trong TTL session (30 phút — đủ phủ tuổi thọ anh-em mồ
+ * côi chưa slide; anh-em đã slide thì cookie jar đã giữ id đó),
+ * trần cứng + quét hết hạn như tombstone để không phình bộ nhớ.
+ * Chỉ ancestors UUID: id rác không vào registry. Đây vẫn là
+ * store in-memory X-06, không phải store bền.
+ */
+const SESSION_DEAD_LINEAGE_MAX = 10000;
+const deadLineage = new Map<
+  string,
+  { ancestors: string[]; expiresAt: number }
+>();
+
+function rememberDeadLineage(id: string, ancestors: string[]): void {
+  const uuidAncestors = ancestors.filter((ancestor) =>
+    SESSION_UUID_RE.test(ancestor),
+  );
+  if (!uuidAncestors.length || !SESSION_ID_RE.test(id)) return;
+  const now = Date.now();
+  if (deadLineage.size >= SESSION_STORE_PRUNE_THRESHOLD) {
+    for (const [key, entry] of deadLineage) {
+      if (entry.expiresAt < now) deadLineage.delete(key);
+    }
+  }
+  deadLineage.delete(id);
+  while (deadLineage.size >= SESSION_DEAD_LINEAGE_MAX) {
+    const oldest = deadLineage.keys().next().value;
+    if (oldest === undefined) break;
+    deadLineage.delete(oldest);
+  }
+  deadLineage.set(id, {
+    ancestors: uuidAncestors,
+    expiresAt: now + SESSION_TTL_MS,
+  });
+}
+
+function deadLineageAncestors(id: string | undefined | null): string[] {
+  if (!id) return [];
+  const entry = deadLineage.get(id);
+  if (!entry) return [];
+  if (entry.expiresAt < Date.now()) {
+    deadLineage.delete(id);
+    return [];
+  }
+  return [...entry.ancestors];
+}
+
+/** Xóa record + nhớ lineage vào registry dot-2762. Mọi đường xóa record qua đây. */
+function removeRecord(id: string): SessionRecord | undefined {
+  const rec = store.get(id);
+  if (!rec) return undefined;
+  store.delete(id);
+  rememberDeadLineage(id, rec.ancestors);
+  return rec;
+}
 
 export function createSession(
   operator: OperatorModel,
@@ -121,14 +195,16 @@ export function createSession(
   const now = Date.now();
   if (store.size >= SESSION_STORE_PRUNE_THRESHOLD) {
     for (const [key, rec] of store) {
-      if (rec.expiresAt < now) store.delete(key);
+      if (rec.expiresAt < now) removeRecord(key);
     }
   }
   const expiresAt = now + SESSION_TTL_MS;
   // dot-2750: chỉ id cookie-safe mới vào lineage (id rác trình kèm
   // không phình record); predecessor còn trong store thì kế thừa
   // ancestors của nó, caller rotation đã destroy predecessor thì
-  // truyền ancestors chụp trước qua lineage.ancestors.
+  // truyền ancestors chụp trước qua lineage.ancestors. dot-2762:
+  // predecessor đã chết (grace/idle) thì kế thừa từ lineage
+  // registry, phiên mint thay không mất chuỗi tổ tiên cũ.
   const predecessorId = lineage?.predecessorId;
   const ancestors =
     predecessorId && SESSION_ID_RE.test(predecessorId)
@@ -137,7 +213,7 @@ export function createSession(
             predecessorId,
             ...(lineage?.ancestors ??
               store.get(predecessorId)?.ancestors ??
-              []),
+              deadLineageAncestors(predecessorId)),
           ]),
         ]
           .filter((ancestor) => SESSION_ID_RE.test(ancestor))
@@ -165,7 +241,10 @@ export function sessionAncestors(
   id: string | undefined | null,
 ): string[] {
   if (!id) return [];
-  return [...(store.get(id)?.ancestors ?? [])];
+  // dot-2762: record đã mất thì lấy ancestors từ lineage registry
+  // để login/rotation trình id đã chết vẫn hủy đúng họ + truyền
+  // đủ chuỗi cho phiên mint thay.
+  return [...(store.get(id)?.ancestors ?? deadLineageAncestors(id))];
 }
 
 /**
@@ -181,7 +260,7 @@ export function sessionSsoRevalidationDue(
   if (!id) return false;
   const rec = store.get(id);
   if (!rec || rec.origin !== 'sso') return false;
-  if (rec.expiresAt < Date.now()) { store.delete(id); return false; }
+  if (rec.expiresAt < Date.now()) { removeRecord(id); return false; }
   return Date.now() - rec.ssoCheckedAt >= intervalMs;
 }
 
@@ -212,7 +291,7 @@ export function markSessionSsoChecked(
   if (!id) return false;
   const rec = store.get(id);
   if (!rec) return false;
-  if (rec.expiresAt < Date.now()) { store.delete(id); return false; }
+  if (rec.expiresAt < Date.now()) { removeRecord(id); return false; }
   rec.ssoCheckedAt = Date.now();
   return true;
 }
@@ -230,7 +309,7 @@ export function updateSessionOperator(
   if (!id) return false;
   const rec = store.get(id);
   if (!rec) return false;
-  if (rec.expiresAt < Date.now()) { store.delete(id); return false; }
+  if (rec.expiresAt < Date.now()) { removeRecord(id); return false; }
   rec.operator = cloneOperator(operator);
   rec.expiresAt = Date.now() + SESSION_TTL_MS;
   rec.ssoCheckedAt = Date.now();
@@ -243,7 +322,7 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
   if (!id) return null;
   const rec = store.get(id);
   if (!rec) return null;
-  if (rec.expiresAt < Date.now()) { store.delete(id); return null; }
+  if (rec.expiresAt < Date.now()) { removeRecord(id); return null; }
   rec.expiresAt = Date.now() + SESSION_TTL_MS;
   return cloneOperator(rec.operator);
 }
@@ -272,7 +351,11 @@ export function getSession(id: string | undefined | null): OperatorModel | null 
  * (cùng ancestors, không phiên nào là tổ tiên của phiên kia) —
  * destroy tường minh một anh-em còn record hủy + tombstone cả họ
  * chia sẻ tổ tiên UUID, anh-em đang bay không gắn Set-Cookie hồi
- * sinh sau logout/rotation/login trình anh-em kia.
+ * sinh sau logout/rotation/login trình anh-em kia. dot-2762:
+ * destroyFamily tombstone cả tổ tiên UUID (adopt đang bay trình
+ * id tổ tiên không mint hồi sinh) và lineage registry nhớ
+ * ancestors của record đã bị xóa (grace/idle) để destroy tường
+ * minh trình id đã chết vẫn hủy cả họ.
  */
 export const SESSION_TOMBSTONE_TTL_MS = 60 * 1000;
 const SESSION_TOMBSTONE_MAX = 10000;
@@ -307,21 +390,10 @@ function addTombstone(id: string): void {
 function destroyDescendants(id: string): void {
   for (const [key, rec] of store) {
     if (!rec.ancestors.includes(id)) continue;
-    store.delete(key);
+    removeRecord(key);
     addTombstone(key);
   }
 }
-
-/**
- * dot-2756: id thật createSession mint là UUID (randomUUID) nên chỉ
- * tổ tiên dạng UUID mới mở rộng hủy theo họ: id rác ngắn trình kèm
- * lúc adopt/login (vd "x") có thể trùng giữa các cookie jar không
- * liên quan, logout một phiên không được đá phiên lạ cùng id rác.
- * Destroy trực tiếp id rác đó vẫn hủy hậu duệ của nó như dot-2750
- * (phải trình đúng id đó mới gọi được đường này).
- */
-const SESSION_UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * dot-2756: hủy + tombstone cả họ của phiên bị destroy tường minh:
@@ -329,15 +401,21 @@ const SESSION_UUID_RE =
  * tiên UUID với nó (anh-em adopt song song từ cùng id chết, họ
  * hàng qua chuỗi rotation). Caller rotation/login/sso-adopt mint
  * phiên thay thế SAU destroy nên phiên mới không tự hủy theo họ;
- * destroy thường/grace không gọi helper này. Ancestors phải chụp
- * từ record TRƯỚC khi xóa — record đã mất thì chỉ còn đường tổ
- * tiên trực tiếp dot-2750.
+ * destroy thường/grace không gọi helper này. Ancestors chụp từ
+ * record trước khi xóa, record đã mất thì từ lineage registry
+ * dot-2762. dot-2762: tombstone cả tổ tiên UUID — adopt đang bay
+ * trình id tổ tiên (validate chưa xong) trước đây qua cổng
+ * tombstone vì chỉ hậu duệ/anh-em bị tombstone, mint phiên mới
+ * hồi sinh sau logout/login trình một hậu duệ; tổ tiên rác không
+ * UUID không tombstone (tránh chặn jar lạ cùng id rác).
  */
 function destroyFamily(id: string, ancestors: string[]): void {
   addTombstone(id);
   destroyDescendants(id);
   for (const ancestor of ancestors) {
-    if (SESSION_UUID_RE.test(ancestor)) destroyDescendants(ancestor);
+    if (!SESSION_UUID_RE.test(ancestor)) continue;
+    addTombstone(ancestor);
+    destroyDescendants(ancestor);
   }
 }
 
@@ -346,8 +424,11 @@ export function destroySession(
   options?: { tombstone?: boolean },
 ): void {
   if (!id) return;
-  const ancestors = store.get(id)?.ancestors ?? [];
-  store.delete(id);
+  // dot-2762: record đã mất trước (grace/idle) thì ancestors lấy
+  // từ lineage registry — logout/login trình id đã chết vẫn hủy
+  // anh-em chia sẻ tổ tiên UUID như khi record còn sống.
+  const ancestors = store.get(id)?.ancestors ?? deadLineageAncestors(id);
+  removeRecord(id);
   if (options?.tombstone) destroyFamily(id, ancestors);
 }
 
@@ -376,7 +457,7 @@ export function destroySessionIfAlive(
   if (!id) return false;
   const rec = store.get(id);
   if (!rec) return false;
-  store.delete(id);
+  removeRecord(id);
   const alive = rec.expiresAt >= Date.now();
   // dot-2744: chỉ tombstone khi thật sự consume record còn sống để
   // rotation đổi danh tính; record đã hết hạn thì caller fail-closed
@@ -399,7 +480,7 @@ export function sessionAlive(id: string | undefined | null): boolean {
   if (!id) return false;
   const rec = store.get(id);
   if (!rec) return false;
-  if (rec.expiresAt < Date.now()) { store.delete(id); return false; }
+  if (rec.expiresAt < Date.now()) { removeRecord(id); return false; }
   return true;
 }
 
@@ -440,7 +521,7 @@ export function refreshSessionCookieHeader(id: string | undefined | null): strin
   const rec = store.get(id);
   if (!rec) return null;
   const now = Date.now();
-  if (rec.expiresAt < now) { store.delete(id); return null; }
+  if (rec.expiresAt < now) { removeRecord(id); return null; }
   rec.expiresAt = now + SESSION_TTL_MS;
   if (now - rec.cookieIssuedAt < SESSION_COOKIE_REFRESH_INTERVAL_MS) return null;
   rec.cookieIssuedAt = now;
