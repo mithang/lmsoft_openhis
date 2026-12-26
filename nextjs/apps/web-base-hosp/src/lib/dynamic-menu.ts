@@ -31,6 +31,9 @@ import { resolveLegacyRedirect } from './legacy-route-redirects';
  *   (chỉ phần nav), fallback tĩnh tối thiểu khi lỗi/rỗng.
  * - dot-2790 review143: authorized luôn ghim Trang chủ + Thông báo
  *   đầu nav qua pinnedNavItems (tầng hiển thị), cây gốc không đổi.
+ * - dot-2797 review144: activeMenuItem giữ ngữ cảnh mục cha ở trang
+ *   chi tiết lồng dưới mục menu (đúng 1 aria-current); href Next đã
+ *   biết có "/" cuối được chuẩn hóa thay vì loại khỏi menu cấp.
  */
 
 export interface DynamicMenuItem {
@@ -185,6 +188,47 @@ export function pinnedNavItems(state: DynamicMenuState): DynamicMenuItem[] {
   ];
 }
 
+/**
+ * dot-2797 review144 slice2 (X-03/A020, residual sau dot-2790):
+ * node nav đang active cho pathname hiện tại. So khớp tuyệt đối cũ
+ * (pathname === href) làm trang chi tiết lồng dưới mục menu (vd
+ * /to-chuc/nguoi-dung/[account]) mất highlight + aria-current, còn
+ * cha/con trùng đích lại cùng aria-current="page". Mẫu admin
+ * console healthcare: chọn href khớp DÀI NHẤT theo biên segment
+ * (đúng tuyệt đối hoặc tiền tố + '/'), Trang chủ '/' chỉ khớp đúng
+ * '/' (không nuốt mọi trang), hòa độ dài lấy node đầu theo thứ tự
+ * cây. Trả chính node trong cây để component so tham chiếu — đúng
+ * 1 mục current kể cả khi trùng id/href. Thuần, không sửa cây.
+ */
+export function activeMenuItem(
+  items: DynamicMenuItem[],
+  pathname: string | null,
+): DynamicMenuItem | null {
+  if (!pathname || !pathname.startsWith('/') || pathname.startsWith('//')) {
+    return null;
+  }
+  const path =
+    pathname.length > 1 && pathname.endsWith('/')
+      ? pathname.slice(0, -1)
+      : pathname;
+  let best: DynamicMenuItem | null = null;
+  const visit = (nodes: DynamicMenuItem[]): void => {
+    for (const node of nodes) {
+      const href = node.href;
+      if (
+        href !== null &&
+        (href === path || (href !== '/' && path.startsWith(`${href}/`))) &&
+        (best === null || href.length > (best.href?.length ?? 0))
+      ) {
+        best = node;
+      }
+      visit(node.children);
+    }
+  };
+  visit(items);
+  return best;
+}
+
 export const MENU_FALLBACK_MESSAGE =
   'Không tải được menu theo quyền. Đang hiển thị menu tối thiểu — vui lòng thử lại hoặc liên hệ quản trị.';
 export const MENU_EMPTY_MESSAGE =
@@ -216,7 +260,16 @@ export function resolveMenuHref(urlAddress: unknown): string | null {
   const path = raw.split(/[?#]/)[0];
   if (!path.startsWith('/') || path.startsWith('//')) return null;
   if (/[\s\\%]/.test(path)) return null;
-  if (KNOWN.has(path)) return path;
+  // dot-2797: 1 dấu '/' cuối do quản trị nhập (vd
+  // '/to-chuc/nguoi-dung/') là cùng đích Next đã biết — legacy MVC
+  // '/' cuối đã được resolver chuẩn hóa từ trước, href Next thì bị
+  // loại + đếm unmapped làm mục đã cấp biến mất. Chỉ bỏ đúng 1 dấu
+  // '/' cuối rồi vẫn phải khớp KNOWN, route lạ vẫn fail-closed.
+  const normalized =
+    path.length > 1 && path.endsWith('/') && !path.endsWith('//')
+      ? path.slice(0, -1)
+      : path;
+  if (KNOWN.has(normalized)) return normalized;
   const legacy = resolveLegacyRedirect(path, 'GET');
   if (legacy && KNOWN.has(legacy)) return legacy;
   return null;

@@ -189,3 +189,32 @@ healthcare: mục ghim đầu nav luôn hiện, menu theo quyền nằm dưới.
   merge + rebuild RAM-gated + live-check desktop/mobile menu normal
   thấy Trang chủ/Thông báo đầu nav, fallback khi chặn `/api/menu`,
   0 POST ghi ngoài ý muốn.
+
+## 9. dot-2797 review144 slice2 — active trang chi tiết + href "/" cuối
+
+Senior tự approve (quy trình 6 bước; residual X-03/A020 sau
+dot-2790 ghim Trang chủ/Thông báo). Audit tìm 2 defect thật:
+
+- `DynamicMenuNav` so khớp tuyệt đối `pathname === href`: trang
+  chi tiết lồng dưới mục menu (`/to-chuc/nguoi-dung/[account]`,
+  `/du-lieu-co-ban/danh-muc-thuoc/[ypCode]` — page thật) mất
+  highlight + `aria-current`; cha/con trùng đích (Index/Form cùng
+  trang Next) lại cùng `aria-current="page"`. Mẫu admin console
+  healthcare: sidebar giữ ngữ cảnh mục cha, đúng 1 mục current.
+  `activeMenuItem(items, pathname)` (`src/lib/dynamic-menu.ts`,
+  thuần) chọn href khớp dài nhất theo biên segment, Trang chủ `/`
+  chỉ khớp đúng `/`, trả chính node để component so tham chiếu —
+  đúng 1 current kể cả trùng id/href. Không sửa `Shell.tsx`, ghim
+  dot-2790 + fallback dot-2784 giữ nguyên.
+- `resolveMenuHref`: urlAddress MVC có `/` cuối được legacy
+  resolver chuẩn hóa nhưng href Next đã biết có `/` cuối
+  (`/to-chuc/nguoi-dung/`) bị loại + đếm `unmappedCount` — mục đã
+  cấp biến mất chỉ vì dấu `/` cuối quản trị nhập. Nay bỏ đúng 1
+  dấu `/` cuối rồi vẫn phải khớp `KNOWN_NEXT_HREFS`; route lạ,
+  external, `//`, `/login/` vẫn fail-closed như cũ.
+- Khóa bằng `tests/unit/dot2797-basehosp-review144-menu-active.test.ts`
+  (FAIL-on-base 8/8). X-03/A020 vẫn **PARTIAL**: promote cần parent
+  merge + rebuild RAM-gated + live-check desktop/mobile menu normal
+  (Trang chủ/Thông báo đầu nav, vào trang chi tiết thấy đúng 1 mục
+  active/`aria-current`), fallback khi chặn `/api/menu`, 2 tài
+  khoản fake khác quyền thấy menu khác nhau, 0 POST ghi ngoài ý muốn.
