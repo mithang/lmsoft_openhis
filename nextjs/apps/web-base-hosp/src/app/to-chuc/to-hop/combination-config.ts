@@ -240,7 +240,7 @@ export const COMBINATION_TABS: CombinationTab[] = [
     rowNameField: 'name',
     zeroIsEmpty: true,
     pageSize: 16,
-    note: 'Chỉ đọc trạng thái đối chiếu. Tải lên/Thu hồi đối chiếu gọi dịch vụ BHYT ngoài hệ thống và lưu đối chiếu BHYT đều chưa mở ở cổng mới.',
+    note: 'Chỉ đọc trạng thái đối chiếu. Tải lên/Thu hồi đối chiếu gọi dịch vụ YiBao ngoài hệ thống và lưu đối chiếu BHYT đều chưa mở ở cổng mới (production thay cổng giám định BHYT BHXH). Khi lưới thật lỗi tải, catalog mẫu ZZFAKE hiện rõ nhãn giả để kiểm chứng flow — không phải danh mục BHYT thật, chờ vendor/production.',
   },
 ];
 
