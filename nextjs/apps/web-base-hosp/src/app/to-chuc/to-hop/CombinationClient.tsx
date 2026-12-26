@@ -6,6 +6,13 @@ import { formatViDecimalCell } from '@/lib/culture'; // dot-2544
 import { normalizeRows } from '@/components/BaseCrudClient';
 import { clampedPagedPage, pagedCountStateLabel } from '@/lib/pagination'; // dot-2644/2648/2687 X-36
 import {
+  COMBINATION_YIBAO_RESIDUAL,
+  catalogFallbackMode,
+  combinationRowIsZzfake,
+  filterCombinationCatalogFakeRows,
+  type CombinationCatalogFakeRow,
+} from '@/lib/combination-fake-catalog'; // dot-2780 A021
+import {
   COMBINATION_TABS,
   combinationSystemParams,
   combinationYbKeywordFromRow,
@@ -153,6 +160,13 @@ function Grid({
                     ) : (
                       cellText
                     )}
+                    {/* dot-2780 A021: dòng seed giả ZZFAKE từ API
+                        phải gắn nhãn, không trình như dữ liệu thật. */}
+                    {ci === 0 && combinationRowIsZzfake(row) && (
+                      <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                        Dữ liệu giả ZZFAKE
+                      </span>
+                    )}
                   </td>
                 );
               })}
@@ -175,6 +189,97 @@ function Grid({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/**
+ * dot-2780 A021: catalog mẫu ZZFAKE chỉ hiện khi lưới danh mục
+ * thật lỗi tải (502 vendor Dzcf/API tắt) để đóng flow so sánh
+ * lọc/chọn/xem trạng thái; banner nói thẳng không phải danh mục
+ * BHYT thật. Tải lên/Thu hồi YiBao gốc disabled kèm lý do, không
+ * gọi dịch vụ ngoài, không ghi DB.
+ */
+function CatalogFakeFallback({ type, keyword }: { type: string; keyword: string }) {
+  const rows = filterCombinationCatalogFakeRows(type, keyword);
+  const [selected, setSelected] = useState<CombinationCatalogFakeRow | null>(null);
+  return (
+    <section
+      aria-labelledby="combination-catalog-fake-heading"
+      className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-3"
+    >
+      <h3 id="combination-catalog-fake-heading" className="text-base font-semibold text-amber-950">
+        Catalog mẫu Dữ liệu giả ZZFAKE — không phải danh mục BHYT thật
+      </h3>
+      <p role="note" className="text-sm text-amber-950">
+        Lưới đối chiếu thật không tải được (vendor/API chưa sẵn sàng) nên hiện mẫu giả
+        ZZFAKE để kiểm chứng flow so sánh. Chờ vendor DDL/danh mục BHYT thật cho
+        production; không dùng mẫu này để đối mã hay quyết toán. {COMBINATION_YIBAO_RESIDUAL}
+      </p>
+      <div className="overflow-x-auto rounded-md border border-amber-200 bg-white" tabIndex={0} role="region" aria-label="Bảng catalog mẫu ZZFAKE (cuộn ngang)">
+        <table className="min-w-full text-left text-sm">
+          <caption className="sr-only">Catalog mẫu ZZFAKE đối chiếu danh mục</caption>
+          <thead className="bg-amber-100 text-amber-950">
+            <tr>
+              {['Tên', 'Mã', 'Mã BHYT quốc gia', 'Quy cách thuốc', 'Đã đối chiếu chưa'].map((h) => (
+                <th key={h} scope="col" className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.code} className={selected?.code === row.code ? 'border-t border-amber-100 bg-amber-50' : 'border-t border-amber-100'}>
+                <td className="whitespace-nowrap px-3 py-2">
+                  <button
+                    type="button"
+                    aria-pressed={selected?.code === row.code}
+                    aria-controls="combination-catalog-fake-detail"
+                    aria-label={`Chọn dòng mẫu ${row.name} để xem đối chiếu`}
+                    className="inline-flex min-h-[24px] items-center font-medium text-teal-800 underline"
+                    onClick={() => setSelected(row)}
+                  >
+                    {row.name}
+                  </button>
+                  <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                    Dữ liệu giả ZZFAKE
+                  </span>
+                </td>
+                <td className="whitespace-nowrap px-3 py-2">{row.code}</td>
+                <td className="whitespace-nowrap px-3 py-2">{row.gjybdm}</td>
+                <td className="whitespace-nowrap px-3 py-2">{row.gg}</td>
+                <td className="whitespace-nowrap px-3 py-2">{row.isdz}</td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-3 py-4 text-center text-slate-500">
+                  Không có dòng mẫu ZZFAKE khớp loại/từ khóa đã chọn
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div id="combination-catalog-fake-detail" aria-live="polite" className="space-y-2 text-sm text-amber-950">
+        {selected ? (
+          <p>
+            Đang so sánh mẫu: {selected.name} ({selected.code}) ↔ mã BHYT mẫu{' '}
+            {selected.gjybdm} — trạng thái: {selected.isdz}. Đây là dữ liệu giả ZZFAKE,
+            chưa ghi đối chiếu nào.
+          </p>
+        ) : (
+          <p>Chọn một dòng mẫu để xem đối chiếu.</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled aria-describedby="combination-yibao-residual" className={btnGhostCls}>
+            Tải lên đối chiếu (chưa mở)
+          </button>
+          <button type="button" disabled aria-describedby="combination-yibao-residual" className={btnGhostCls}>
+            Thu hồi đối chiếu (chưa mở)
+          </button>
+        </div>
+        <p id="combination-yibao-residual">{COMBINATION_YIBAO_RESIDUAL}</p>
+      </div>
+    </section>
   );
 }
 
@@ -458,6 +563,20 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
           </button>
           {tab.ybAction && <span>Chọn một dòng để tra cứu BHYT tương ứng.</span>}
         </nav>
+        {/* dot-2780 A021: chỉ tab danh-muc + lỗi tải mới fallback
+            fake-fallback ZZFAKE; rỗng thật giữ thông báo trung thực. */}
+        {tab.id === 'danh-muc' &&
+          catalogFallbackMode({ loading: sysLoading, error: sysError, total: sysTotal }) ===
+            'fake-fallback' && <CatalogFakeFallback type={type} keyword={keyword} />}
+        {tab.id === 'danh-muc' &&
+          catalogFallbackMode({ loading: sysLoading, error: sysError, total: sysTotal }) ===
+            'empty-honest' && (
+            <p role="note" className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700">
+              Danh mục thật hiện 0 dòng cho loại/từ khóa này — giữ rỗng trung thực, không
+              thay dữ liệu giả. Chờ seed/vendor DDL và danh mục BHYT thật cho production.{' '}
+              {COMBINATION_YIBAO_RESIDUAL}
+            </p>
+          )}
       </section>
 
       {tab.ybAction && tab.ybColumns && (
