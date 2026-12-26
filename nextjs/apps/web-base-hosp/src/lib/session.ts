@@ -19,6 +19,15 @@ import { redisPassword, redisUrl } from './env';
  *   cùng danh tính kế thừa mốc cap của predecessor (không lách cap),
  *   login trực tiếp/đổi danh tính (xác thực mới) reset cap tường minh.
  * - Cookie httpOnly `ohis_next_session_base_hosp`, SameSite=Lax, Path=/.
+ *   dot-2792 (X-04/X-09, quyết định mục 4): Secure khi production
+ *   hoặc NEXT_PUBLIC_APP_URL https (không có
+ *   công tắc hạ Secure ở production) — trước đây chỉ
+ *   NODE_ENV=production nên deploy https staging/custom-server cấp
+ *   cookie phiên không Secure. Ký HMAC giá trị cookie đã thử trong
+ *   vòng này rồi senior rút: đổi format id.chữ-ký vỡ 124 file test
+ *   helper dựng cookie bare-id + đá mọi phiên live, cần sweep
+ *   migration riêng parent duyệt (residual ghi report dot-2792);
+ *   UUID random 122-bit + HttpOnly + store server-side giữ nguyên.
  *   dot-2390 (D1 vòng review 1): Max-Age cookie phải refresh theo hoạt động
  *   qua refreshSessionCookieHeader/withSessionRefresh ở response BFF sau
  *   guard; trước đây Max-Age cố định lúc login nên browser xóa cookie sau
@@ -1392,8 +1401,17 @@ function parseSessionSnapshot(
   };
 }
 
-function secureAttr(): string {
-  return process.env.NODE_ENV === 'production' ? '; Secure' : '';
+/**
+ * dot-2792: Secure không chỉ theo NODE_ENV — deploy https mà
+ * NODE_ENV không phải production (staging/custom server) trước đây
+ * cấp cookie phiên không Secure, trình duyệt gửi qua http được.
+ * Không có công tắc hạ Secure ở production (downgrade fail-open).
+ */
+export function sessionCookieSecureAttr(): string {
+  const secure =
+    process.env.NODE_ENV === 'production' ||
+    /^https:\/\//i.test(process.env.NEXT_PUBLIC_APP_URL?.trim() ?? '');
+  return secure ? '; Secure' : '';
 }
 
 export function sessionCookieHeader(id: string, expiresAt: number): string {
@@ -1407,7 +1425,7 @@ export function sessionCookieHeader(id: string, expiresAt: number): string {
   const maxAge = Number.isFinite(remainingMs)
     ? Math.min(SESSION_TTL_MS / 1000, Math.max(0, Math.floor(remainingMs / 1000)))
     : 0;
-  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secureAttr()}`;
+  return `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${sessionCookieSecureAttr()}`;
 }
 
 /**
@@ -1471,5 +1489,5 @@ export function withSessionRefresh<T extends { headers: Headers }>(
 export function clearSessionCookieHeader(): string {
   // Secure ở production phải khớp sessionCookieHeader: cookie đã set với
   // Secure thì header xóa cũng cần Secure mới chắc chắn ghi đè được (dot-539).
-  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureAttr()}`;
+  return `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${sessionCookieSecureAttr()}`;
 }

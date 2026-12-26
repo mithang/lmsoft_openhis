@@ -9,6 +9,7 @@ import {
   destroySessionPersisted,
   getSession,
   hydrateSession,
+  sessionCookieSecureAttr,
 } from '@/lib/session';
 
 /**
@@ -31,8 +32,10 @@ function clearCookieHeader(name: string): string {
   // dot-2684: Secure ở production khớp sessionCookieHeader/
   // clearSessionCookieHeader (dot-539) — cookie flag đã set kèm
   // Secure thì header xóa cũng cần Secure mới chắc ghi đè được.
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
+  // dot-2792: cùng tiêu chí Secure với session cookie (production/
+  // app url https) — header xóa khớp thuộc tính cookie đã set ở
+  // mọi chế độ deploy.
+  return `${name}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${sessionCookieSecureAttr()}`;
 }
 
 export async function GET(req: NextRequest) {

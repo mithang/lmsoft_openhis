@@ -1,5 +1,5 @@
 import { friendlyErrorMessage } from '@his-next/i18n';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { OperatorModel } from '@his-next/shared-types';
 import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
@@ -39,8 +39,21 @@ export interface BaseIdentity {
 export function identityFromOperator(operator: OperatorModel): BaseIdentity {
   // dot-2050: identity object/bool/không hữu hạn -> '' (guard ghi
   // chặn) thay '[object Object]' gửi xuống backend; số hữu hạn giữ.
+  // dot-2792 (X-09): gỡ control-char (CR/LF/NUL/tab...) khỏi
+  // identity trước envelope/audit backend — danh tính từ SSO/CheckPwd
+  // chứa ký tự điều khiển là bất thường, không để giả mạo dòng log/
+  // audit; khoảng trắng thường giữ nguyên như dot-2050.
   const str = (v: unknown) =>
-    typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+    typeof v === 'string'
+      ? [...v]
+          .filter((ch) => {
+            const code = ch.codePointAt(0) ?? 0;
+            return code > 0x1f && code !== 0x7f;
+          })
+          .join('')
+      : typeof v === 'number' && Number.isFinite(v)
+        ? String(v)
+        : '';
   return { userCode: str(operator.userCode), userName: str(operator.userName) };
 }
 
@@ -63,6 +76,56 @@ export function formatBaseTimestamp(d = new Date()): string {
   return `${parts.year.padStart(4, '0')}-${parts.month}-${parts.day}T${hour}:${parts.minute}:${parts.second}`;
 }
 
+/**
+ * dot-2792 (X-09 identity signing phía Next): chữ ký HMAC-SHA256
+ * ràng identity + OrganizeId + Timestamp của envelope bằng
+ * BFF_SESSION_SECRET (secret store/env, quyết định mục 4), domain
+ * separation riêng. Chỉ ký khi secret được đặt tường minh qua env
+ * — production chưa đặt thì bỏ trường (không vỡ luồng hiện tại,
+ * config-matrix đã ghi production bắt buộc đặt; residual parent
+ * đặt env + backend verify). Backend hiện chưa verify: trường lạ
+ * rơi vào BaseRequest.Extra ([JsonExtensionData]) nên an toàn
+ * staged — khi backend bật verify, Next không phải đổi nữa và
+ * identity body trần không còn đủ để giả danh nếu rò svc token
+ * mà không rò secret ký. Payload client không ghi đè được
+ * identitySig (envelope đặt sau payload như identity).
+ */
+const IDENTITY_SIG_DOMAIN = 'ohis-next-identity:base-hosp:v1';
+
+function identitySignature(
+  identity: BaseIdentity,
+  organizeId: string,
+  timestamp: string,
+): string | null {
+  const secret = process.env.BFF_SESSION_SECRET?.trim();
+  if (!secret) return null;
+  const parts = [
+    IDENTITY_SIG_DOMAIN,
+    BASE_TOKEN_TYPE,
+    identity.userCode,
+    identity.userName,
+    organizeId,
+    timestamp,
+  ];
+  const canonical = parts.map((part) => `${part.length}:${part}`).join('|');
+  return createHmac('sha256', secret).update(canonical).digest('base64url');
+}
+
+/** Verify chữ ký identity envelope (hợp đồng cho backend/test). */
+export function verifyIdentitySignature(
+  identity: BaseIdentity,
+  organizeId: string,
+  timestamp: string,
+  signature: string | undefined | null,
+): boolean {
+  if (!signature) return false;
+  const expected = identitySignature(identity, organizeId, timestamp);
+  if (!expected) return false;
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 /** Payload trước, envelope + identity sau: client không ghi đè được. */
 export function buildBaseEnvelope(
   payload: Record<string, unknown>,
@@ -71,14 +134,21 @@ export function buildBaseEnvelope(
   organizeId: string,
   now = new Date(),
 ): Record<string, unknown> {
+  const timestamp = formatBaseTimestamp(now);
+  const identitySig = identitySignature(identity, organizeId, timestamp);
+  // dot-2792: identitySig client tự khai không bao giờ qua được —
+  // chưa cấu hình secret thì trường bị gỡ hẳn thay vì giữ chữ ký giả.
+  const { identitySig: _clientSig, ...rest } = payload;
+  void _clientSig;
   return {
-    ...payload,
+    ...rest,
     OrganizeId: organizeId,
     Token: token,
     TokenType: BASE_TOKEN_TYPE,
-    Timestamp: formatBaseTimestamp(now),
+    Timestamp: timestamp,
     userCode: identity.userCode,
     userName: identity.userName,
+    ...(identitySig ? { identitySig } : {}),
   };
 }
 
