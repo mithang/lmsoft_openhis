@@ -272,7 +272,16 @@ const optStrippedDisplay = (maxLength: number) =>
     ])
     .optional()
     .transform((): undefined => undefined);
-const optStrippedIdentity = z
+const optStrippedEnum = (values: readonly number[]) =>
+  reqEnumInt(values)
+    .optional()
+    .transform((): undefined => undefined);
+// dot-2798 (review144): NoticeGroupId giu lai o dong server
+// (khong project ra client) de loc nhom hieu luc theo Id —
+// SQL join b.Id=a.NoticeGroupId. Co mat rac van fail-closed
+// nhu ban stripped dot-2791; vang/null/trang ASCII
+// la legacy khong co Id, loc fallback GroupTag.
+const optKeptIdentity = z
   .union([
     z.null(),
     z
@@ -281,15 +290,10 @@ const optStrippedIdentity = z
         (v) =>
           (isAsciiBlank(v) && v.length <= NOTICE_MAX_ID_LENGTH) ||
           isStrictIdentity(v),
-        'định danh ẩn phải strict nguyên văn',
+        'định danh nhóm phải strict nguyên văn',
       ),
   ])
-  .optional()
-  .transform((): undefined => undefined);
-const optStrippedEnum = (values: readonly number[]) =>
-  reqEnumInt(values)
-    .optional()
-    .transform((): undefined => undefined);
+  .optional();
 
 export const NoticeGroupSchema = z
   .object({
@@ -329,21 +333,29 @@ export const NoticeItemSchema = z
     Content: optDisplayStr(NOTICE_MAX_CONTENT_LENGTH),
     SendFrom: reqIdentityStr,
     SendFromName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
-    Recipient: reqRecipientStr,
+    // dot-2798: MsgNoticeQueueEntity ghi RecipientType=
+    // usergroup (2) thi Recipient rong — bat strict khong
+    // rong lam 1 dong nhom nguoi dung that 502 ca hop tin
+    // du normalize se an dong do. Rong/null chuan hoa ''
+    // roi superRefine duoi day chi cho qua khi type=2;
+    // type user/vang mat ma rong van fail-closed.
+    Recipient: z
+      .union([reqRecipientStr, z.null(), z.literal('')])
+      .transform((v): string => v ?? ''),
     RecipientName: optDisplayStr(NOTICE_MAX_NAME_LENGTH),
     NoticeStu: reqEnumInt([0, 1, 2, 9]),
     // dot-2791: SQL NoticeQuery select them GroupDesc/
     // ContentData/OpenPath/OpenPathPara/NoticeGroupId/
     // GroupYwlx/NoticeRange/QueueExecType/ExecCron/
     // RecipientType — kiem spec fail-closed; chi
-    // NoticeRange/RecipientType o lai dong server de loc
-    // pham vi nguoi nhan (normalizeNoticeItems), con lai cat.
+    // NoticeRange/RecipientType/NoticeGroupId (dot-2798) o
+    // lai dong server de loc pham vi/nhom, con lai cat.
     // Vang mat hop le (fixture/vendor cu khong select).
     GroupDesc: optStrippedDisplay(NOTICE_MAX_CONTENT_LENGTH),
     ContentData: optStrippedDisplay(NOTICE_MAX_CONTENT_LENGTH),
     OpenPath: optStrippedDisplay(NOTICE_MAX_NAME_LENGTH),
     OpenPathPara: optStrippedDisplay(NOTICE_MAX_NAME_LENGTH),
-    NoticeGroupId: optStrippedIdentity,
+    NoticeGroupId: optKeptIdentity,
     GroupYwlx: optStrippedEnum([0, 1, 2]),
     NoticeRange: reqEnumInt([0, 1, 2, 10, 20, 21, 30, 31]).optional(),
     RecipientType: reqEnumInt([1, 2]).optional(),
@@ -362,7 +374,19 @@ export const NoticeItemSchema = z
   // dot-2582: strip (mac dinh zod) thay passthrough — field
   // ngoai spec (DefaultContentData/OpenPathPara/ContentData/
   // audit CreatorCode...) khong duoc ra khoi BFF.
-  .strip();
+  .strip()
+  // dot-2798: Recipient rong chi hop le o dong nhom nguoi
+  // dung (RecipientType=2, entity ghi truong rong); dong
+  // user/vang type ma rong la du lieu hong fail-closed.
+  .superRefine((row, ctx) => {
+    if (row.Recipient === '' && row.RecipientType !== 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['Recipient'],
+        message: 'người nhận rỗng chỉ hợp lệ với nhóm người dùng',
+      });
+    }
+  });
 export type NoticeItem = z.infer<typeof NoticeItemSchema>;
 
 /**
@@ -509,6 +533,18 @@ export function normalizeNoticeGroups(
       throw new Error('Dữ liệu nhóm thông báo không hợp lệ: zt phải là 0 hoặc 1');
     }
   }
+  // dot-2798: AddNoticeGroup chan trung GroupTag zt='1'
+  // cung co so — trung tag hieu luc la du lieu hong, loc
+  // hop tin/client theo tag se mo ho giua hai nhom. Tag
+  // trung voi nhom da xoa mem (zt='0') la tai dung hop le.
+  const seenActiveTags = new Set<string>();
+  for (const r of list) {
+    if (r.zt !== '1') continue;
+    if (seenActiveTags.has(r.GroupTag)) {
+      throw new Error('Dữ liệu nhóm thông báo không hợp lệ: trùng GroupTag đang hiệu lực');
+    }
+    seenActiveTags.add(r.GroupTag);
+  }
   return list.filter((r) => r.zt === '1');
 }
 
@@ -553,13 +589,26 @@ export function normalizeNoticeItems(
  * Doi chieu GroupTag voi nhom zt='1' da loc o BFF; nhom khong
  * con hieu luc thi tin an (khong phai loi upstream -> khong
  * 502 ca trang). Route ap dung truoc summarize/projection.
+ * dot-2798: doi chieu NoticeGroupId khi co (tag tai dung).
  */
 export function filterNoticeInboxToActiveGroups(
   inbox: NoticeItem[],
   groups: NoticeGroup[],
 ): NoticeItem[] {
   const activeTags = new Set(groups.map((g) => g.GroupTag));
-  return inbox.filter((r) => activeTags.has(r.GroupTag));
+  const tagById = new Map(groups.map((g) => [g.Id, g.GroupTag]));
+  return inbox.filter((r) => {
+    // dot-2798: co NoticeGroupId thi doi chieu Id nhom hieu
+    // luc + tag cua chinh nhom do (SQL join b.Id=
+    // a.NoticeGroupId, select b.GroupTag) — tag bi tai dung
+    // sau khi nhom cu xoa mem khong keo tin cu hien lai.
+    // Vang/null/trang Id (legacy) moi fallback GroupTag.
+    const groupId = typeof r.NoticeGroupId === 'string' ? r.NoticeGroupId : '';
+    if (groupId && !isAsciiBlank(groupId)) {
+      return tagById.get(groupId) === r.GroupTag;
+    }
+    return activeTags.has(r.GroupTag);
+  });
 }
 
 export interface NoticeSummary {
