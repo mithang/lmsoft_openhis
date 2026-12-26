@@ -39,6 +39,10 @@ import { resolveLegacyRedirect } from './legacy-route-redirects';
  *   tài khoản khác không hiện dưới Shell này khi cookie đổi giữa
  *   chừng); trùng id node ở cây/data phẳng -> fallback fail-closed
  *   thay vì key trùng/ghi đè lặng.
+ * - dot-2809 review146: expectedUserCode rỗng/trắng không tắt kiểm
+ *   danh tính (Shell mất danh tính -> fallback, không hiện menu của
+ *   cookie hiện tại); bfcache khôi phục menu cũ được DynamicMenuNav
+ *   reset + refetch ở pageshow persisted.
  */
 
 export interface DynamicMenuItem {
@@ -400,12 +404,14 @@ function treeFromFlatRows(data: unknown): unknown[] | null {
 
 /**
  * Parse body JSON của GET /api/menu thành trạng thái hiển thị.
- * dot-2803: khi biết danh tính phiên đang hiển thị
- * (expectedUserCode non-empty, Shell truyền), payload phải echo
- * đúng userCode đó — cookie đổi giữa chừng (tab khác đăng nhập tài
- * khoản khác) làm BFF trả menu người khác thì loại về fallback tối
- * thiểu, không hiện menu không thuộc phiên. Thiếu echo cũng loại:
- * không đoán danh tính.
+ * dot-2803: payload phải echo đúng userCode phiên đang hiển thị —
+ * cookie đổi giữa chừng (tab khác đăng nhập tài khoản khác) làm BFF
+ * trả menu người khác thì loại về fallback tối thiểu, không hiện
+ * menu không thuộc phiên. Thiếu echo cũng loại: không đoán danh
+ * tính. dot-2809: caller đã truyền expected (DynamicMenuNav luôn
+ * truyền userCode Shell) mà rỗng/trắng cũng loại — danh tính rỗng
+ * từng tắt kiểm tra và hiện menu của bất kỳ cookie nào đang giữ.
+ * Chỉ caller thuần dữ liệu không truyền expected mới bỏ qua echo.
  */
 export function parseMenuResponse(
   body: unknown,
@@ -414,7 +420,10 @@ export function parseMenuResponse(
   if (!body || typeof body !== 'object') return fallbackState();
   const b = body as Record<string, unknown>;
   if (b.ok !== true) return fallbackState();
-  if (expectedUserCode && b.userCode !== expectedUserCode) {
+  if (
+    expectedUserCode !== undefined &&
+    (expectedUserCode.trim() === '' || b.userCode !== expectedUserCode)
+  ) {
     return fallbackState();
   }
   if (b.authorizeMenu === null) {

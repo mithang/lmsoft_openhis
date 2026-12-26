@@ -36,6 +36,10 @@ import { applySessionCookie, getOrAdoptSession } from '@/lib/session-adopt';
  * phiên trong payload 200 — client chỉ nhận menu khi khớp danh tính
  * Shell đang hiển thị, cookie đổi giữa chừng thì fallback tối thiểu
  * thay vì hiện menu tài khoản khác.
+ * dot-2809 review146 slice2 (X-03/A020): operator thiếu userCode
+ * -> 401, không trả menu kèm echo rỗng (client dot-2809 cũng loại
+ * expected rỗng về fallback; chặn ở BFF để dữ liệu menu không rời
+ * máy chủ khi phiên không có danh tính).
  * dot-2784 review142 slice3 (X-03/A020): ép Cache-Control no-store
  * MỌI response — applySessionCookie chỉ ép khi thật gắn cookie
  * (throttle refresh thì không), nên menu authorized từng có thể bị
@@ -56,6 +60,9 @@ export async function GET(req: NextRequest) {
     return noStore(NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 }));
   }
   const operator = resolution.operator;
+  if (!operator.userCode?.trim()) {
+    return noStore(NextResponse.json({ ok: false, error: 'Phiên đăng nhập không hợp lệ' }, { status: 401 }));
+  }
   // dot-2595 review99 A020: preload rác/trùng lệch = 400 tường minh,
   // không nuốt thành không-preload 200 thiếu dataItems lặng.
   const preload = parseMenuPreloadParam(req.nextUrl.searchParams);
