@@ -1,0 +1,1 @@
+===method-not-allowed behavior guarded: only GET exported, POST to guarded route - 405 before guard, no data leak. Similarly doi-mat-khau GET 405.===
