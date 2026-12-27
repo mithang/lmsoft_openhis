@@ -1,8 +1,53 @@
 /** Env server-side cho BFF. Lỗi rõ ràng nếu thiếu — không default lén sang host khác. */
-export function baseApiUrl(): string {
-  const v = process.env.BASE_API_URL;
-  if (!v) throw new Error('Thiếu cấu hình BASE_API_URL (vd http://127.0.0.1:7001)');
+
+/**
+ * dot-2862 (review154 slice4b, X-04/X-09): env credential/URL được
+ * trim hai đầu và fail-closed khi rỗng-sau-trim, nhất quán với
+ * sessionSecret/identitySigningSecret (dot-2801). Trước đây
+ * credential đệm trắng (lỗi cấu hình deploy thường gặp) bị gửi sai
+ * nguyên văn, password chỉ-whitespace qua được cổng "đã cấu hình",
+ * và URL getter chỉ cắt slash cuối nên scheme gõ nhầm vẫn được tin
+ * làm đích BFF. Lỗi không echo giá trị env (URL có thể chứa
+ * credential nhúng). Residual rotation: dual-credential/rotation
+ * thật cần backend/AuthCenter chấp nhận song song + quy trình vận
+ * hành — ngoài portal, không tự chế ở đây.
+ */
+function requiredTrimmed(name: string, hint: string): string {
+  const v = process.env[name]?.trim() ?? '';
+  if (!v) throw new Error(`Thiếu cấu hình ${name} (${hint})`);
+  return v;
+}
+
+function requiredUrl(
+  name: string,
+  hint: string,
+  protocols: readonly string[],
+  allowUserinfo: boolean,
+): string {
+  const v = requiredTrimmed(name, hint);
+  let parsed: URL;
+  try {
+    parsed = new URL(v);
+  } catch {
+    throw new Error(`Cấu hình ${name} không hợp lệ (${hint})`);
+  }
+  if (
+    !protocols.includes(parsed.protocol) ||
+    !parsed.hostname ||
+    /\s/.test(v) ||
+    (!allowUserinfo && (parsed.username || parsed.password))
+  ) {
+    throw new Error(`Cấu hình ${name} không hợp lệ (${hint})`);
+  }
   return v.replace(/\/+$/, '');
+}
+
+function backendUrl(name: string, hint: string): string {
+  return requiredUrl(name, hint, ['http:', 'https:'], false);
+}
+
+export function baseApiUrl(): string {
+  return backendUrl('BASE_API_URL', 'vd http://127.0.0.1:7001');
 }
 export function baseApiAppId(): string {
   // AppId Base HOSP đã verify trong Newtouch.HIS.Base.HOSP.Web/appsettings.json:20: "AppId": "newtouch.base.web"
@@ -10,27 +55,19 @@ export function baseApiAppId(): string {
   return process.env.BASE_API_APP_ID || 'newtouch.base.web';
 }
 export function ssoUrl(): string {
-  const v = process.env.SSO_URL;
-  if (!v) throw new Error('Thiếu cấu hình SSO_URL (vd http://127.0.0.1:5208)');
-  return v.replace(/\/+$/, '');
+  return backendUrl('SSO_URL', 'vd http://127.0.0.1:5208');
 }
 /** AuthCenter (8015) — cấp app-token cho BFF (dot-78: GetsysPatiAreaList + GetsysWardDeptRelation). */
 export function authCenterUrl(): string {
-  const v = process.env.AUTHCENTER_URL;
-  if (!v) throw new Error('Thiếu cấu hình AUTHCENTER_URL (vd http://127.0.0.1:8015)');
-  return v.replace(/\/+$/, '');
+  return backendUrl('AUTHCENTER_URL', 'vd http://127.0.0.1:8015');
 }
 /** Sett.API (7002) — bệnh nhân nội trú InHosPatientQuery, tokenless (dot-78). */
 export function settApiUrl(): string {
-  const v = process.env.SETT_API_URL;
-  if (!v) throw new Error('Thiếu cấu hình SETT_API_URL (vd http://127.0.0.1:7002)');
-  return v.replace(/\/+$/, '');
+  return backendUrl('SETT_API_URL', 'vd http://127.0.0.1:7002');
 }
 /** WebAPI.Manage (8016) — danh mục thuốc / thu phí / vật tư BaseData (dot-81). */
 export function manageApiUrl(): string {
-  const v = process.env.MANAGE_API_URL;
-  if (!v) throw new Error('Thiếu cấu hình MANAGE_API_URL (vd http://127.0.0.1:8016)');
-  return v.replace(/\/+$/, '');
+  return backendUrl('MANAGE_API_URL', 'vd http://127.0.0.1:8016');
 }
 const DEV_SESSION_SECRET = 'dev-only-change-me';
 /**
@@ -90,25 +127,19 @@ export function productionIdentitySecretError(): string | null {
   return 'Thiếu cấu hình BFF_SESSION_SECRET riêng cho production (không dùng mặc định dev)';
 }
 export function hospApiUrl(): string {
-  const v = process.env.HOSP_API_URL;
-  if (!v) throw new Error('Thiếu cấu hình HOSP_API_URL (vd http://127.0.0.1:5333)');
-  return v.replace(/\/+$/, '');
+  return backendUrl('HOSP_API_URL', 'vd http://127.0.0.1:5333');
 }
 export function svcNextjsAccount(): string {
-  const v = process.env.SVC_NEXTJS_ACCOUNT;
-  if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_ACCOUNT (tài khoản dịch vụ cho BFF)');
-  return v;
+  return requiredTrimmed('SVC_NEXTJS_ACCOUNT', 'tài khoản dịch vụ cho BFF');
 }
 export function svcNextjsPassword(): string {
-  const v = process.env.SVC_NEXTJS_PASSWORD;
-  if (!v) throw new Error('Thiếu cấu hình SVC_NEXTJS_PASSWORD (mật khẩu tài khoản dịch vụ cho BFF)');
-  return v;
+  return requiredTrimmed('SVC_NEXTJS_PASSWORD', 'mật khẩu tài khoản dịch vụ cho BFF');
 }
 /** Redis chứa phiên SSO .NET (cùng Redis với stack .NET: 127.0.0.1:6379). */
 export function redisUrl(): string {
-  const v = process.env.REDIS_URL;
-  if (!v) throw new Error('Thiếu cấu hình REDIS_URL (vd redis://127.0.0.1:6379)');
-  return v.replace(/\/+$/, '');
+  // Userinfo được phép: redis://:password@host là dạng cấu hình
+  // Redis hợp lệ (ioredis), khác backend HTTP ở trên.
+  return requiredUrl('REDIS_URL', 'vd redis://127.0.0.1:6379', ['redis:', 'rediss:'], true);
 }
 /**
  * Mật khẩu Redis của stack (đã có trong ~/workspace/.redis.env, .NET dùng qua
