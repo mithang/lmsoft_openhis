@@ -356,6 +356,24 @@ export function buttonFormFromRow(
   };
 }
 
+/**
+ * dot-2852 (review153 A404): Row ModuleButton_GetFormJson -> chi
+ * tiết chỉ-đọc đúng Views/ModuleButton/Details.cshtml (Name/Code/
+ * UrlAddress/px/zt/Description + audit 4). Cùng validate
+ * Id/ModuleId như form sửa — lệch là dữ liệu lẫn, ném thay vì
+ * hiện chi tiết nút khác.
+ */
+export function buttonDetailsFromRow(
+  data: unknown,
+  moduleId: string,
+  keyValue: string,
+): ButtonRow {
+  if (!isRecord(data)) throw new Error(MALFORMED);
+  const row = buttonRowFromRecord(data, moduleId.trim());
+  if (row.id !== keyValue.trim()) throw new Error(MALFORMED);
+  return row;
+}
+
 async function bffData(
   fetchFn: ModuleButtonFetch,
   input: string,
@@ -448,6 +466,24 @@ export async function fetchButtonForm(
     headers: { accept: 'application/json' },
   });
   return buttonFormFromRow(data, mid, id);
+}
+
+/** dot-2852 (A404): nạp chi tiết chỉ-đọc cùng GetFormJson gốc. */
+export async function fetchButtonDetails(
+  fetchFn: ModuleButtonFetch,
+  moduleId: string,
+  keyValue: string,
+): Promise<ButtonRow> {
+  const mid = requireId(moduleId);
+  const id = requireId(keyValue);
+  const qs = new URLSearchParams({
+    action: 'ModuleButton_GetFormJson',
+    keyValue: id,
+  });
+  const data = await bffData(fetchFn, `/api/base?${qs.toString()}`, {
+    headers: { accept: 'application/json' },
+  });
+  return buttonDetailsFromRow(data, mid, id);
 }
 
 /**

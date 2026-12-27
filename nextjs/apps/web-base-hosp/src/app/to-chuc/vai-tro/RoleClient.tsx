@@ -8,6 +8,7 @@ import {
   roleFormFromData,
   roleRowsFromData,
   type PermissionNode,
+  type RoleFormData,
   type RoleFormValues,
   type RoleRow,
 } from '@/lib/role-permission';
@@ -79,6 +80,16 @@ interface RoleFormState {
   checked: string[];
 }
 
+interface RoleDetailsState {
+  row: RoleRow;
+  step: 1 | 2;
+  data: RoleFormData | null;
+  loading: boolean;
+  error: string;
+  tree: TreeState;
+  checked: string[];
+}
+
 const emptyValues = (): RoleFormValues => ({
   Name: '',
   Code: '',
@@ -125,6 +136,10 @@ export function RoleClient() {
   const [deletingId, setDeletingId] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState('');
   const [assignRole, setAssignRole] = useState<RoleRow | null>(null);
+  // dot-2852 (review153 A436): chi tiet chi-doc wizard 2 buoc dung
+  // Views/Role/Details.cshtml (buoc 2 cay quyen disabled).
+  const [details, setDetails] = useState<RoleDetailsState | null>(null);
+  const detailsSeq = useRef(0);
   const loadSeq = useRef(0);
   // dot-2692 (review127 X-21): disclosure APG — ghi id nút mở
   // form/panel gán, đóng/hủy/lưu trả focus về nút mở (fallback
@@ -133,6 +148,7 @@ export function RoleClient() {
   // dot-2664/BaseCrud dot-2667).
   const formOpenerRef = useRef<string | null>(null);
   const assignOpenerRef = useRef<string | null>(null);
+  const detailsOpenerRef = useRef<string | null>(null);
   // review136 X-21: nút phân trang disabled={loading} làm focus
   // rơi BODY suốt chu kỳ tải, tải xong không ai trả — ghi nút
   // gốc + nút kề khi bấm, effect dưới trả focus sau chu kỳ tải
@@ -159,7 +175,77 @@ export function RoleClient() {
   }
   function openAssign(row: RoleRow, openerId: string) {
     assignOpenerRef.current = openerId;
+    setDetails(null);
     setAssignRole(row);
+  }
+  function closeDetails() {
+    detailsSeq.current += 1;
+    setDetails(null);
+    returnFocus(detailsOpenerRef.current);
+  }
+  async function openDetails(row: RoleRow, openerId: string) {
+    detailsOpenerRef.current = openerId;
+    const seq = ++detailsSeq.current;
+    setError('');
+    setNotice('');
+    setAssignRole(null);
+    setDetails({
+      row,
+      step: 1,
+      data: null,
+      loading: true,
+      error: '',
+      tree: { status: 'loading' },
+      checked: [],
+    });
+    requestAnimationFrame(() =>
+      document.getElementById('role-details-heading')?.focus(),
+    );
+    const formQs = new URLSearchParams({ action: 'Role_GetFormJson', keyValue: row.Id });
+    const treeQs = new URLSearchParams({
+      action: 'RoleAuthorize_GetPermissionTree',
+      roleId: row.Id,
+    });
+    const [formRes, treeRes] = await Promise.allSettled([
+      fetch(`/api/base?${formQs.toString()}`, { headers: { accept: 'application/json' } }).then(bffJson),
+      fetch(`/api/base?${treeQs.toString()}`, { headers: { accept: 'application/json' } }).then(bffJson),
+    ]);
+    if (seq !== detailsSeq.current) return;
+    setDetails((prev) => {
+      if (!prev || prev.row.Id !== row.Id) return prev;
+      let data: RoleFormData | null = null;
+      let error = '';
+      if (formRes.status === 'fulfilled') {
+        try {
+          data = roleFormFromData(formRes.value);
+          if (data.id !== row.Id) throw new Error('Dữ liệu vai trò không hợp lệ');
+        } catch (e) {
+          error = friendlyErrorMessage(e, 'Không tải được thông tin vai trò.');
+        }
+      } else {
+        error = friendlyErrorMessage(formRes.reason, 'Không tải được thông tin vai trò.');
+      }
+      let tree: TreeState;
+      let checked: string[] = [];
+      if (treeRes.status === 'fulfilled') {
+        try {
+          const parsed = permissionTreeFromRows(treeRes.value);
+          tree = { status: 'loaded', nodes: parsed.nodes };
+          checked = parsed.checked;
+        } catch (e) {
+          tree = {
+            status: 'error',
+            message: friendlyErrorMessage(e, 'Không tải được cây quyền.'),
+          };
+        }
+      } else {
+        tree = {
+          status: 'error',
+          message: friendlyErrorMessage(treeRes.reason, 'Không tải được cây quyền.'),
+        };
+      }
+      return { ...prev, data, loading: false, error, tree, checked };
+    });
   }
   function openConfirmDelete(row: RoleRow, rowIdx: number) {
     setConfirmDeleteId(row.Id);
@@ -280,6 +366,7 @@ export function RoleClient() {
   }, []);
 
   function openCreate() {
+    setDetails(null);
     formOpenerRef.current = 'role-create-btn';
     setError('');
     setFieldError(null);
@@ -302,6 +389,7 @@ export function RoleClient() {
   }
 
   async function openEdit(row: RoleRow, openerId?: string) {
+    setDetails(null);
     formOpenerRef.current = openerId ?? 'role-create-btn';
     setError('');
     setFieldError(null);
@@ -504,7 +592,9 @@ export function RoleClient() {
       {/* dot-2692 (X-21): announcer thường trực mở form/bước
           wizard/panel gán/xác nhận xóa (WCAG 4.1.3). */}
       <p role="status" className="sr-only">
-        {form
+        {details
+          ? `Đã mở chi tiết chỉ-đọc vai trò ${details.row.Name} (${details.row.Code}) — bước ${details.step} trong 2: ${details.step === 1 ? 'Thông tin vai trò' : 'Quyền chức năng'}.`
+          : form
           ? `Đã mở biểu mẫu ${form.keyValue ? 'sửa' : 'tạo mới'} vai trò — bước ${form.step} trong 2: ${form.step === 1 ? 'Thông tin vai trò' : 'Quyền chức năng'}.`
           : assignRole
             ? `Đã mở panel gán người dùng cho vai trò ${assignRole.Name} (${assignRole.Code}) bên dưới bảng vai trò.`
@@ -760,6 +850,111 @@ export function RoleClient() {
             </p>
           ) : null}
         </section>
+      ) : details ? (
+        <section
+          id="role-details-panel"
+          aria-labelledby="role-details-heading"
+          className="mt-4 rounded-md border border-slate-200 p-4"
+        >
+          <h2 id="role-details-heading" tabIndex={-1} className="text-lg font-semibold text-slate-900">
+            Chi tiết vai trò {details.row.Name} ({details.row.Code})
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Chế độ chỉ-đọc — bấm “Sửa” để mở biểu mẫu sửa riêng của vai trò này.
+          </p>
+          <ol className="mt-3 flex flex-wrap gap-2 text-sm">
+            <li aria-current={details.step === 1 ? 'step' : undefined} className={`rounded-md px-3 py-1.5 ${details.step === 1 ? 'bg-teal-700 font-medium text-white' : 'bg-slate-100 text-slate-700'}`}>
+              1. Thông tin vai trò
+            </li>
+            <li aria-current={details.step === 2 ? 'step' : undefined} className={`rounded-md px-3 py-1.5 ${details.step === 2 ? 'bg-teal-700 font-medium text-white' : 'bg-slate-100 text-slate-700'}`}>
+              2. Quyền chức năng
+            </li>
+          </ol>
+          <p className="mt-3 text-sm text-slate-600" data-testid="role-details-tree-count">
+            {pagedCountStateLabel({
+              loading: details.tree.status === 'loading',
+              error: details.tree.status === 'error' ? details.tree.message : '',
+              total: details.tree.status === 'loaded' ? details.tree.nodes.length : null,
+              unit: 'quyền',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}
+          </p>
+          {details.loading ? (
+            <p role="status" className="mt-4 text-sm text-slate-600">Đang tải thông tin vai trò…</p>
+          ) : details.error ? (
+            <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              {details.error}
+            </div>
+          ) : details.step === 1 && details.data ? (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {([
+                ['Tên', details.data.Name],
+                ['Mã', details.data.Code],
+                ['Thứ tự', details.data.px],
+              ] as const).map(([label, value]) => (
+                <label key={label} className="block text-sm font-medium text-slate-800">
+                  {label}
+                  <input value={value} readOnly className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                </label>
+              ))}
+              <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-800">
+                <input type="checkbox" checked={details.data.zt} disabled className="h-6 w-6 shrink-0" />
+                Hiệu lực
+              </label>
+              <label className="block text-sm font-medium text-slate-800 sm:col-span-2">
+                Ghi chú
+                <textarea value={details.data.Description} readOnly rows={3} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+              </label>
+              {([
+                ['Người tạo', auditCodeDisplay(details.data.CreatorCode)],
+                ['Thời gian tạo', auditDateDisplay(details.data.CreateTime)],
+                ['Người sửa', auditCodeDisplay(details.data.LastModifierCode)],
+                ['Thời gian sửa', auditDateDisplay(details.data.LastModifyTime)],
+              ] as const).map(([label, value]) => (
+                <label key={label} className="block text-sm font-medium text-slate-800">
+                  {label}
+                  <input value={value} readOnly className="mt-1 min-h-[40px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+                </label>
+              ))}
+            </div>
+          ) : details.step === 2 ? (
+            <div className="mt-4">
+              {details.tree.status === 'loading' ? (
+                <p role="status" className="text-sm text-slate-600">Đang tải cây quyền…</p>
+              ) : details.tree.status === 'error' ? (
+                <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                  {details.tree.message}
+                </div>
+              ) : (
+                <PermissionTree
+                  nodes={details.tree.nodes}
+                  checked={details.checked}
+                  disabled={true}
+                  onChange={() => undefined}
+                />
+              )}
+            </div>
+          ) : null}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {details.step === 2 ? (
+              <button type="button" id="role-details-prev-btn" onClick={() => { setDetails({ ...details, step: 1 }); requestAnimationFrame(() => document.getElementById('role-details-next-btn')?.focus()); }} className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
+                Bước trước
+              </button>
+            ) : (
+              <button type="button" id="role-details-next-btn" disabled={details.loading || !!details.error} onClick={() => { setDetails({ ...details, step: 2 }); requestAnimationFrame(() => document.getElementById('role-details-prev-btn')?.focus()); }} className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60">
+                Bước tiếp theo
+              </button>
+            )}
+            <button type="button" id="role-details-edit-btn" aria-label={`Sửa vai trò ${details.row.Name} (${details.row.Code})`} onClick={() => void openEdit(details.row, detailsOpenerRef.current ?? undefined)} className="inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+              Sửa
+            </button>
+            <button type="button" onClick={closeDetails} className="inline-flex min-h-[40px] items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100">
+              Đóng
+            </button>
+          </div>
+        </section>
       ) : (
         <>
           <div className="mt-4 flex flex-wrap items-end gap-2">
@@ -840,6 +1035,17 @@ export function RoleClient() {
                       <td className="px-3 py-2">{row.px}</td>
                       <td className="px-3 py-2">
                         <div className="flex flex-wrap gap-1">
+                          <button
+                            type="button"
+                            id={`role-details-btn-${rowIdx}`}
+                            aria-label={`Chi tiết vai trò ${row.Name} (${row.Code})`}
+                            aria-expanded={details?.row.Id === row.Id}
+                            aria-controls={details?.row.Id === row.Id ? 'role-details-panel' : undefined}
+                            onClick={() => void openDetails(row, `role-details-btn-${rowIdx}`)}
+                            className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
+                          >
+                            Chi tiết
+                          </button>
                           <button
                             type="button"
                             id={`role-edit-btn-${rowIdx}`}
