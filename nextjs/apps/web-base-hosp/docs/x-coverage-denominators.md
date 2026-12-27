@@ -51,7 +51,7 @@ dot-2637; số dot-2547 trong file đó là lịch sử tại base cũ.
 | Mục | Mẫu số con | Đã phủ (khóa tĩnh) | Còn lại đo được |
 | --- | --- | ---: | ---: |
 | X-02 view | 184 `.cshtml` | kiểm kê 184/184; field-audit nêu đích danh 184/184 (22/22 SHARED/DEAD/BLOCKED dot-2631) | 0 view chưa nêu; promote chờ parent xác nhận phạm vi + live-check |
-| X-21 page/a11y | 69 page; 42 file tsx có input/select/textarea | ma trận trang 69/69; title 69/69; `th scope` 124/124; bảng có tên 27/27; file form có `aria-invalid` 19/42, triage 28/28 lịch sử + 23 phân loại chỉ tìm kiếm/lọc/chọn (19 + 23 = 42/42, dot-2879); registry live `docs/x21-live-coverage.md` 69 route × 2 = 138 lượt khóa dot-2643/dot-2867 (dot-2879 thêm `/doi-mat-khau`); hành động dòng lặp lại có aria-label ngữ cảnh dot-2643; họ lưu/mở chọn bị chặn chưa nạp/rỗng/blocked trọn inline+focus+describedby 7/7 bề mặt (11/11 instance, dot-2805; trước 0/7, khóa nút vì prerequisite 5/7 -> 0/7); họ nút chu kỳ bất đồng bộ disabled/unmount không trả focus 5/5 bề mặt (12 instance, dot-2811; trước 0/5); họ lưu/tải-lại quan hệ-phân quyền disabled/unmount không trả focus 4/4 bề mặt (16 instance, dot-2823; trước 0/4); họ components disabled/unmount không trả focus 4/4 bề mặt (5 instance, dot-2828; trước 0/4); họ form ghi còn lại disabled/unmount không trả focus 7/7 bề mặt (18/18 instance, dot-2840 4/7 + dot-2849 residual ChangePassword/NoticeSend/StaffSignature 3 bề mặt/4 instance; trước 0/7) | live 138 lượt: 70/138 PASS-evidence r154 + 68/138 chờ web-checker r156 (chưa đo trong repo cho 68 lượt chờ); Shell aside (parent) |
+| X-21 page/a11y | 69 page; 42 file tsx có input/select/textarea | ma trận trang 69/69; title 69/69; `th scope` 124/124; bảng có tên 27/27; file form có `aria-invalid` 19/42, triage 28/28 lịch sử + 23 phân loại chỉ tìm kiếm/lọc/chọn (19 + 23 = 42/42, dot-2879); registry live `docs/x21-live-coverage.md` 69 route × 2 = 138 lượt khóa dot-2643/dot-2867 (dot-2879 thêm `/doi-mat-khau`); hành động dòng lặp lại có aria-label ngữ cảnh dot-2643; họ lưu/mở chọn bị chặn chưa nạp/rỗng/blocked trọn inline+focus+describedby 7/7 bề mặt (11/11 instance, dot-2805; trước 0/7, khóa nút vì prerequisite 5/7 -> 0/7); họ nút chu kỳ bất đồng bộ disabled/unmount không trả focus 5/5 bề mặt (12 instance, dot-2811; trước 0/5); họ lưu/tải-lại quan hệ-phân quyền disabled/unmount không trả focus 4/4 bề mặt (16 instance, dot-2823; trước 0/4); họ components disabled/unmount không trả focus 4/4 bề mặt (5 instance, dot-2828; trước 0/4); họ form ghi còn lại disabled/unmount không trả focus 7/7 bề mặt (18/18 instance, dot-2840 4/7 + dot-2849 residual ChangePassword/NoticeSend/StaffSignature 3 bề mặt/4 instance; trước 0/7) | live 138 lượt: 70/138 PASS-evidence r154 + 68/138 chờ web-checker r157, tiêu chí 68 lượt khóa dot-2883 (chưa đo live trong repo cho 68 lượt chờ); Shell aside (parent) |
 | X-22 validation | 101 action ghi allowlist; 48 `*SubmitForm` | validator nối dispatch 101/101; strict allowlist cắt audit/identity 101/101, trong đó SubmitForm 48/48; py/wb/pym strict fk 23/23 spec (dot-2800, trước 0/23); mã khóa/FK/định danh 9/9 spec dot-2806; dict-code sqlx/zbbz/yptssx/tsypbz strict fk + tier1 key 4/4 spec (dot-2818, trước 0/4; fjCode enum tier1 1/1 đã phủ); optionsAction strict fk 19/21 + sfdl search-only + sjkmdm tier1 key = phân loại 21/21 (dot-2829); nhà cung cấp Yhzh/Yzbm strict fk + tier1 key 2/2 spec (dot-2835, trước 0/2; Khyh tên ngân hàng text 1/1) | 0 action chưa bằng chứng strict; rule từng field/FK live chưa đo hết |
 | X-23 audit | 101 action ghi; 68 page cột audit | strict cắt audit client 101/101; cột audit đủ 4: 41/68 page, một phần 8/68, không cột trực tiếp 19/68, triage 31/31 (dot-2632); `auditShape` 39 schema | 0 action như X-22; ghi live đảo ngược từng entity chưa đo trong repo |
 | X-36 dữ liệu/nhãn đếm | 5 bề mặt phụ BaseCrudClient (emp/qx/dosage/auth/duty); 58 action paged | nhãn đếm bền vững 5/5 (qx nhãn trang dot-2666; emp/dosage/auth/duty `pagedCountStateLabel` dot-2793); bản đồ phạm vi count 58/58 action paged khóa source API dot-2836 review150 (Paged 29/full-list 29; Org 31/ScopeOrg 8/TopOrg 2/none 17); count DB cùng phạm vi đo thật 24/58 action (27 dòng phạm vi, 19 khớp raw/8 lệch-scope giải thích hết, script `scripts/x36-count-scope.mjs`) dot-2839 review151 | 34/58 action còn lại chưa đo count DB; đối chiếu nhãn Tổng live với số scope + live-check nhãn mới thuộc web-checker |
@@ -361,7 +361,14 @@ lock test; Shell aside region do parent đóng; web-checker
 phủ live 138/138 lượt desktop+mobile sau login với 0 defect
 mở (overflow/console/ảnh vỡ/title) + kiểm bàn phím/screen-
 reader theo họ form; parent cập nhật ma trận. Thiếu live
-toàn trang thì X-21 giữ PARTIAL dù tĩnh đã sạch.
+toàn trang thì X-21 giữ PARTIAL dù tĩnh đã sạch. Dot-2883
+(review157 slice4) khóa tiêu chí 68 lượt chờ còn lại trong
+`docs/x21-live-coverage.md` (34 route × 2, checklist PASS/
+FAIL/stop + probe đặc thù từng route, khóa test dot-2883) và
+đóng defect Consult còn lại: nút Tạo chuyên gia chỉ disabled
+khi saving, thiếu prerequisite lỗi inline gắn checkbox +
+focus, 2 ô tổ chức/khoa readonly aria-readonly bỏ "*" treo,
+vùng bấm 44px — tĩnh, không tính lượt live.
 
 ## X-22 — Validation nghiệp vụ từng form
 
@@ -872,8 +879,9 @@ không tự promote.
   verify lại 23/23 dot-2632 không form validate gắn ô sót;
   Antibiotic banner-only đóng dot-2799, họ lưu bị chặn chưa
   nạp/rỗng/blocked đóng 7/7 bề mặt dot-2805; registry 69
-  route/138 ô dot-2879 (70 PASS-evidence r154 + 68 chờ);
-  Shell aside thuộc parent; live 138 lượt thuộc web-checker.
+  route/138 ô dot-2879 (70 PASS-evidence r154 + 68 chờ),
+  tiêu chí 68 lượt khóa dot-2883; Shell aside thuộc parent;
+  live 68 lượt còn lại thuộc web-checker r157.
 - X-23 slice audit-display: triage 31/31 đã đóng dot-2632
   (41 đủ/8 một phần/19 không); strict đã 100/100, còn ghi live đảo
   ngược ở hàng đợi validation-audit dưới đây.

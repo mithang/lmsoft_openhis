@@ -71,7 +71,7 @@ function tagsOf(src: string, name: string): { tag: string; end: number }[] {
 }
 
 describe('dot-2643 X-21 live-coverage registry 69 route × 2 = 138 lượt', () => {
-  it('registry khớp đúng 69 route page.tsx, 70 ô PASS r154 + 68 ô chờ r156 (dot-2867/dot-2879)', () => {
+  it('registry khớp đúng 69 route page.tsx, 70 ô PASS r154 + 68 ô chờ r157 (dot-2867/dot-2879)', () => {
     const docPath = 'docs/x21-live-coverage.md';
     expect(existsSync(join(appRoot, docPath))).toBe(true);
     const doc = read(docPath);
@@ -83,7 +83,10 @@ describe('dot-2643 X-21 live-coverage registry 69 route × 2 = 138 lượt', () 
       })
       .sort();
     expect(routes).toHaveLength(69);
+    // dot-2883: chỉ đếm dòng mục Registry, bảng tiêu chí 68 lượt
+    // trước đó liệt kê lại 34 route chờ.
     const rows = doc
+      .slice(doc.indexOf('## Registry 69 route'))
       .split('\n')
       .filter((l) => l.startsWith('| /'))
       .map((l) => l.split('|').map((c) => c.trim()));
@@ -95,7 +98,7 @@ describe('dot-2643 X-21 live-coverage registry 69 route × 2 = 138 lượt', () 
       expect(r).toHaveLength(9);
       for (const cell of [r[5], r[6]]) {
         if (cell.includes('PASS r154')) passCells += 1;
-        else if (cell.includes('chờ web-checker r156')) waitingCells += 1;
+        else if (cell.includes('chờ web-checker r157')) waitingCells += 1;
         else throw new Error(`ô registry không rõ trạng thái: ${r[1]} ${cell}`);
       }
     }

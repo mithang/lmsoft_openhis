@@ -21,7 +21,7 @@ import { describe, expect, it } from 'vitest';
  *   + Shell aside (parent) + screen-reader thật.
  * dot-2879 (review156 slice2c): route mới /doi-mat-khau (dot-2865
  * must-change) vào registry — mẫu số 69 route × 2 = 138 ô =
- * 70 PASS-evidence r154 (giữ nguyên) + 68 chờ web-checker r156
+ * 70 PASS-evidence r154 (giữ nguyên) + 68 chờ web-checker r157 (dot-2883 khóa tiêu chí)
  * (34 route), không bịa PASS cho route mới; khóa tĩnh a11y
  * /doi-mat-khau ở describe cuối.
  * Defect a11y hẹp còn lại (audit tĩnh ngoài Shell): 2/2 link
@@ -123,7 +123,10 @@ const WAITING_ROUTES = [
 
 describe('dot-2867/dot-2879 X-21 registry đếm 138/138 ô (70 PASS-evidence r154 + 68 chờ)', () => {
   const doc = read('docs/x21-live-coverage.md');
+  // dot-2883: bảng tiêu chí 68 lượt đứng trước registry, chỉ đếm
+  // dòng trong mục Registry để không đếm trùng route chờ.
   const rows = doc
+    .slice(doc.indexOf('## Registry 69 route'))
     .split('\n')
     .filter((l) => l.startsWith('| /'))
     .map((l) => l.split('|').map((c) => c.trim()));
@@ -143,7 +146,7 @@ describe('dot-2867/dot-2879 X-21 registry đếm 138/138 ô (70 PASS-evidence r1
     expect([...PASS_ROUTES, ...WAITING_ROUTES].sort()).toEqual(routes);
   });
 
-  it('138/138 ô có trạng thái: 70 ô PASS r154 kèm BUILD_ID+screenshot, 68 ô chờ r156', () => {
+  it('138/138 ô có trạng thái: 70 ô PASS r154 kèm BUILD_ID+screenshot, 68 ô chờ r157', () => {
     let pass = 0;
     let waiting = 0;
     for (const r of rows) {
@@ -155,7 +158,7 @@ describe('dot-2867/dot-2879 X-21 registry đếm 138/138 ô (70 PASS-evidence r1
           expect(cell).toMatch(/next-[\w-]+\.png/);
           pass += 1;
         } else {
-          expect(cell, `${r[1]} phải chờ web-checker r156`).toContain('chờ web-checker r156');
+          expect(cell, `${r[1]} phải chờ web-checker r157`).toContain('chờ web-checker r157');
           expect(cell).not.toContain('PASS');
           waiting += 1;
         }
@@ -172,8 +175,8 @@ describe('dot-2867/dot-2879 X-21 registry đếm 138/138 ô (70 PASS-evidence r1
     expect(doc).not.toContain('138/138 PASS');
     expect(doc).toContain('dot-2879');
     const doiMatKhau = rows.find((r) => r[1] === '/doi-mat-khau');
-    expect(doiMatKhau?.[5]).toContain('chờ web-checker r156');
-    expect(doiMatKhau?.[6]).toContain('chờ web-checker r156');
+    expect(doiMatKhau?.[5]).toContain('chờ web-checker r157');
+    expect(doiMatKhau?.[6]).toContain('chờ web-checker r157');
     expect(doiMatKhau?.[5]).not.toContain('PASS');
     expect(doiMatKhau?.[7]).toContain('must-change');
     expect(doiMatKhau?.[7]).toContain('0 POST');
@@ -186,7 +189,7 @@ describe('dot-2867/dot-2879 X-21 registry đếm 138/138 ô (70 PASS-evidence r1
     expect(login?.[6]).toContain('next-login-pre-mobile.png');
     for (const dyn of ['[sfxmCode]', '[ypCode]', '[gysCode]', '[account]']) {
       const row = rows.find((r) => r[1].includes(dyn));
-      expect(row?.[5]).toContain('chờ web-checker r156');
+      expect(row?.[5]).toContain('chờ web-checker r157');
       expect(row?.[7]).toContain('động');
     }
   });
