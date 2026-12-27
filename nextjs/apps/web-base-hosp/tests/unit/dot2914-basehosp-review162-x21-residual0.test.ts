@@ -11,11 +11,14 @@ import { describe, expect, it } from 'vitest';
  * assertion residual stale ở dot2901/dot2907/dot2912 về 0/0
  * và bổ sung mục dot-2907 còn thiếu + mục dot-2914 trong
  * docs/x21-live-coverage.md (số lịch sử từng bước giữ nguyên).
- * Ngoài mẫu số còn đúng 3 link chữ gạch chân inline
- * min-h-[24px] (AntibioticTypeClient 1, CombinationClient 2)
- * — khóa tại đây để không tuyên bố mọi vùng bấm >=44px;
- * 24px là mức tối thiểu WCAG 2.5.8 (AA), nâng hay không do
- * web-checker đo boundingBox thật + parent quyết. X-21 giữ
+ * Ngoài mẫu số lúc đó còn đúng 3 link chữ gạch chân inline
+ * min-h-[24px] (AntibioticTypeClient 1, CombinationClient 2);
+ * dot-2927 (review164 slice1) đo lại sau union merge r163:
+ * dot-2923 nâng 2 nút CombinationClient và dot-2926 nâng nút
+ * AntibioticTypeClient lên 44px nên min-h/min-w dưới 30px
+ * đúng 0 — khóa exact {} tại đây, vẫn không tuyên bố mọi
+ * vùng bấm >=44px (checkbox/nút cây h-6 w-6 còn 26, verdict
+ * boundingBox thật thuộc web-checker). X-21 giữ
  * PARTIAL (live boundingBox/keyboard/aria-tree chưa chạy,
  * screen-reader BLOCKED như dot-2896).
  */
@@ -57,15 +60,13 @@ describe('dot2914 X-21 residual 44px chốt 0/0', () => {
     expect(total44).toBeGreaterThanOrEqual(109);
   });
 
-  it('ngoài mẫu số: đúng 1 link inline min-h-[24px] (dot-2923 nâng 2 nút CombinationClient lên 44px), không instance min-h/min-w nào khác dưới 30px', () => {
+  it('ngoài mẫu số: 0 instance min-h/min-w dưới 30px (dot-2923 nâng CombinationClient, dot-2926 nâng AntibioticTypeClient lên 44px)', () => {
     const under30: Record<string, string[]> = {};
     for (const { name, src } of sources) {
       const hits = src.match(/min-[hw]-\[(?:[0-9]|1[0-9]|2[0-9])px\]/g) ?? [];
       if (hits.length > 0) under30[name] = hits;
     }
-    expect(under30).toEqual({
-      'AntibioticTypeClient.tsx': ['min-h-[24px]'],
-    });
+    expect(under30).toEqual({});
   });
 
   it('registry docs ghi đủ dot-2907 + dot-2914 residual 0/0, X-21 giữ PARTIAL', () => {
