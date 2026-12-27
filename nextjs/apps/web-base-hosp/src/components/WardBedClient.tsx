@@ -261,7 +261,7 @@ export function WardBedClient() {
             id="ward-bed-retry-btn"
             aria-controls="ward-bed-panel"
             onClick={retry}
-            className="mt-3 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
+            className="mt-3 inline-flex min-h-[44px] items-center rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
           >
             Thử lại
           </button>
@@ -281,7 +281,7 @@ export function WardBedClient() {
             setSelectedArea(e.target.value);
             setSelectedZyh(null);
           }}
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+          className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
         >
           <option value={ALL_AREAS}>Tất cả các khu</option>
           {dedupeDropdownOptions(
@@ -364,7 +364,7 @@ export function WardBedClient() {
           tabIndex={tab === 'giuong' ? 0 : -1}
           data-testid="tab-giuong"
           onClick={() => setTab('giuong')}
-          className={`rounded-md px-3 py-2 text-sm font-medium ${
+          className={`inline-flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm font-medium ${
             tab === 'giuong' ? 'bg-slate-900 text-white' : 'border border-slate-300 bg-white text-slate-700'
           }`}
         >
@@ -379,7 +379,7 @@ export function WardBedClient() {
           tabIndex={tab === 'cho-xep' ? 0 : -1}
           data-testid="tab-cho-xep"
           onClick={() => setTab('cho-xep')}
-          className={`rounded-md px-3 py-2 text-sm font-medium ${
+          className={`inline-flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm font-medium ${
             tab === 'cho-xep' ? 'bg-slate-900 text-white' : 'border border-slate-300 bg-white text-slate-700'
           }`}
         >
@@ -425,7 +425,7 @@ export function WardBedClient() {
                   // dot-2658 (X-21): controls chỉ khai khi panel tóm
                   // tắt đang hiện (IDREF luôn tồn tại, mẫu dot-2655).
                   aria-controls={selectedZyh === cell.zyh && selectedPatient ? 'ward-bed-patient-summary' : undefined}
-                  className={`rounded-md border p-4 text-left ${
+                  className={`min-h-[44px] rounded-md border p-4 text-left ${
                     selectedZyh === cell.zyh
                       ? 'border-teal-600 bg-teal-50 ring-1 ring-teal-600'
                       : 'border-slate-200 bg-white hover:border-teal-500'
