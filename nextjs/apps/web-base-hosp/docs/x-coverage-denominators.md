@@ -1,4 +1,4 @@
-# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148; X-21 focus components dot-2828 review149; X-22/X-23 nhà cung cấp Yhzh/Yzbm dot-2835 review150; X-21 focus form ghi còn lại dot-2840 review151; X-21 focus form ghi residual cuối dot-2849 review152; X-22/X-23 mã tier1 residual dot-2874 review156
+# Mẫu số con đo được X-02/X-21/X-22/X-23/X-36 — web-base-hosp (review109 dot-2626; X-02 dot-2627/2631; X-22/X-23 dot-2630/2632/2633/2634/2635, union dot-2637 review113; X-36 panel phụ BaseCrudClient dot-2793 review143; X-22/X-23 py/wb/pym dot-2800 review144; X-21 lưu bị chặn chưa nạp dot-2805 review145) ; mã khóa/FK dot-2806 review145; X-21 focus chu kỳ bất đồng bộ dot-2811 review146 ; dot-2812 review146; dict-code dot-2818 review147; X-21 focus lưu/tải-lại quan hệ-phân quyền dot-2823 review148; X-21 focus components dot-2828 review149; X-22/X-23 nhà cung cấp Yhzh/Yzbm dot-2835 review150; X-21 focus form ghi còn lại dot-2840 review151; X-21 focus form ghi residual cuối dot-2849 review152; X-22/X-23 mã tier1 residual dot-2874 review156; X-22/X-23 key 6 họ/CSRF forwarded-port dot-2886 review157
 
 Base quét: V2.2 `925bc8f7b`. Nguồn: ma trận verify386 (dòng
 X-02/X-21/X-22/X-23, hiệu lực 421 PASS / 40 PARTIAL / 77
@@ -663,6 +663,30 @@ ghi ZZFAKE đảo ngược chứng minh audit server đóng thuộc
 web-checker/parent. X-22/X-23 vẫn PARTIAL, worker không tự
 promote.
 
+Residual đồng bộ key-check 6 họ + CSRF forwarded-port/audit
+dot-2886 (review157 slice5b, respawn dot-2884 blocked
+execution-risk, base V2.2 `eb2ec8e7a`): mẫu số con giữ nguyên
+101 action ghi (100 `ack` + 1 `row`), 48 SubmitForm, strict
+101/101, `auditShape` 39 — không đổi mẫu số. `auditCodeDisplay`
+đã coi 6 họ ký tự là identity giả mạo (default-ignorable còn
+sót, dạng gấp NFKC, `\p{C}`+U+2800, homoglyph 7 script, dấu
+phân cách giả mạo, combining mark đứng đầu) nhưng
+`isBadKeyText` phía ghi 0/6 họ ở cả 3 bản (alias-guard/core/
+catalog) — ghi tạo identity mà audit đọc hiện `—`. Đã đồng bộ
+6/6 họ ở cả 3 bản (mã Latin/`-_.`/`/`/tiếng Việt tổ hợp/CJK/
+`*` vẫn qua; tên/ghi chú khoảng trắng không qua key-check giữ
+nguyên). CSRF residual sau dot-2869 0/2 -> 2/2:
+`X-Forwarded-Port` ghép khi XFH có giá trị chưa mang cổng
+(port số 1-65535, hỏng fail-closed missing-host, XFH đã có
+cổng không ghép, cổng mặc định chuẩn hóa sau ghép) và
+`auditCsrfForbidden` gỡ U+2028/U+2029/bidi/`\p{C}` khỏi
+pathname trước cắt 200, vẫn không echo header/cookie. Khóa
+`tests/unit/dot2886-basehosp-review157-x22x23-key6-csrf-port.test.ts`
+FAIL-on-base 14/15 -> PASS 15/15. Residual: Mcsx/Srm1/Srm2
+không rõ nghĩa gốc; FK live/rule từng field/probe invalid
+live + ghi ZZFAKE đảo ngược thuộc web-checker/parent.
+X-22/X-23 vẫn PARTIAL, worker không tự promote.
+
 Tiêu chí promote X-22: strict 100/100 đã đạt; còn rule
 required/độ dài/định dạng của 48/48 form SubmitForm đối
 chiếu `.cshtml` gốc (gắn hàng đợi X-02); FK
@@ -820,6 +844,14 @@ Chưa đo được trong repo: ghi live đảo ngược từng entity
 CreatorCode/LastModifierCode/CreateTime/LastModifyTime từ
 identity phiên và bỏ qua audit client khai — web-check hiện
 cấm ghi nên tử số này không khai từ quét code.
+
+Residual dot-2886 (review157 slice5b): phía ghi
+`isBadKeyText` 3 bản đồng bộ 6/6 họ ký tự identity giả mạo
+của `auditCodeDisplay` (trước 0/6, chi tiết mục X-22) và
+audit CSRF 403 làm sạch pathname U+2028/U+2029/bidi/`\p{C}`
++ `X-Forwarded-Port` khi XFH chưa cổng (0/2 -> 2/2); mẫu số
+101 action ghi/`auditShape` 39/184 cấu hình cột audit giữ
+nguyên. X-22/X-23 vẫn PARTIAL, worker không tự promote.
 
 Tiêu chí promote X-23: strict 100/100 action ghi như X-22;
 triage 31/31 page chưa đủ 4 cột đã đóng dot-2632 (1 sửa
