@@ -208,7 +208,7 @@ describe('dot2400 gọi BFF đúng contract gốc', () => {
   });
 
   it('submit kèm ModuleId + zt true/false như form gốc; sửa kèm keyValue', async () => {
-    const f = mockFetch({ message: 'Thao tác thành công.' });
+    const f = mockFetch({ result: { message: 'Thao tác thành công.' } });
     const values = { name: 'Thêm', code: 'add', urlAddress: '/a', px: '2', zt: false, description: '' };
     await submitButton(f, 'mod-2', null, values);
     // dot-2441 (review 40): Ent<T> HOSP.API chỉ đọc req.entity —
@@ -227,7 +227,7 @@ describe('dot2400 gọi BFF đúng contract gốc', () => {
   });
 
   it('saveButtonOrgs gửi orgList Id tổ chức (rỗng = xóa hết), authAll/delete đúng action+keyValue', async () => {
-    const f = mockFetch({ message: 'Thao tác thành công.' });
+    const f = mockFetch({ result: { message: 'Thao tác thành công.' } });
     const { options } = orgSelectionFromRows(ORG_ROWS);
     await saveButtonOrgs(f, 'btn-1', options, ['org-2']);
     expect(JSON.parse(String(f.mock.calls[0][1].body))).toEqual({

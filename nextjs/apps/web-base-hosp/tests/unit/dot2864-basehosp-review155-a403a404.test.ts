@@ -54,7 +54,7 @@ describe('dot-2864 A403 px rỗng xóa tường minh đảo ngược được', 
       return {
         ok: true,
         status: 200,
-        json: async () => ({ ok: true, data: { message: 'ok' } }),
+        json: async () => ({ ok: true, data: { result: { message: 'ok' } } }),
       };
     };
     await submitButton(fetchFn as never, '2', FAKE_ROOT_BUTTON_ID, {

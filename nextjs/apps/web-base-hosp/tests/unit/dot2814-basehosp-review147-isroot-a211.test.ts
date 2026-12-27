@@ -46,7 +46,7 @@ function mockFetch() {
   return vi.fn(async () => ({
     ok: true,
     status: 200,
-    json: async () => ({ ok: true, data: { message: 'Thao tác thành công.' } }),
+    json: async () => ({ ok: true, data: { result: { message: 'Thao tác thành công.' } } }),
   })) as unknown as ModuleButtonFetch & ReturnType<typeof vi.fn>;
 }
 

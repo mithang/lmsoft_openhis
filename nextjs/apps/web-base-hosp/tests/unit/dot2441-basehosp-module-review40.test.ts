@@ -84,7 +84,7 @@ describe('dot2441 submitButton gửi entity đúng contract Ent', () => {
     const fetchFn = async (_url: string, init?: RequestInit) => {
       bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
       return new Response(
-        JSON.stringify({ ok: true, data: { message: 'Thao tác thành công.' } }),
+        JSON.stringify({ ok: true, data: { result: { message: 'Thao tác thành công.' } } }),
         { status: 200, headers: { 'content-type': 'application/json' } },
       );
     };
