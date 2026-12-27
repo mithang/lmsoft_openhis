@@ -60,6 +60,23 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
                 out verifiedOrganizeId, out _);
         }
 
+        /// <summary>
+        /// dot-2897 (review159 X-04/X-09): verify bffSig
+        /// Auth/GetToken trên raw body (Program.cs
+        /// EnableBuffering /api/Auth) — cùng cổng secret/
+        /// production/staged với VerifyIdentitySig. Caller gọi
+        /// trước CommonExecute/CheckPwd và trả
+        /// IDENTITY_SIG_INVALID khi Rejected.
+        /// </summary>
+        protected IdentitySigVerifier.Result VerifyGetTokenSig()
+        {
+            var isProduction = HttpContext?.RequestServices
+                    ?.GetService(typeof(IWebHostEnvironment)) is IWebHostEnvironment env
+                && env.IsProduction();
+            return IdentitySigVerifier.VerifyGetToken(
+                ReadRawBody(), isProduction);
+        }
+
         /// <summary>Raw JSON body cho IdentitySigVerifier (mẫu
         /// BaseController.ReadRawBody dot-2866).</summary>
         protected string ReadRawBody()

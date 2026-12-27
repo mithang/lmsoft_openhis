@@ -2,8 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.SignalR;
 using Newtouch.Infrastructure;
@@ -56,7 +54,6 @@ namespace Newtouch.HIS.Base.HOSP.API.Hubs
 
         private const int MaxConnectionsPerUser = 10;
         private const int MaxHubUsers = 10000;
-        private const string TicketDomain = "ohis-next-notice-hub:base-hosp:v1";
 
         private static string Key(string orgId, string usercode) => (orgId ?? "") + ":" + (usercode ?? "");
 
@@ -72,111 +69,27 @@ namespace Newtouch.HIS.Base.HOSP.API.Hubs
         private string Q(string name) => Context.GetHttpContext()?.Request.Query[name].FirstOrDefault();
 
         private static string Normalize(string value)
-            => value == null ? null : value.Normalize(NormalizationForm.FormC);
-
-        private static bool IsCanonicalIdentityPart(string value)
-        {
-            if (string.IsNullOrEmpty(value) || value.Length > 256) return false;
-            foreach (var c in value)
-            {
-                if (char.IsWhiteSpace(c) || char.IsControl(c) || c == ':' || c == ',')
-                    return false;
-            }
-            return true;
-        }
-
-        private static string Base64Url(byte[] bytes)
-            => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
-        private static bool IsBase64Url(string value, int length)
-        {
-            if (value == null || value.Length != length) return false;
-            foreach (var c in value)
-            {
-                if (!(char.IsLetterOrDigit(c) || c == '-' || c == '_')) return false;
-            }
-            return true;
-        }
+            => NoticeHubTicketVerifier.Normalize(value);
 
         /// <summary>
         /// dot-2833: xac thuc ket noi truoc khi dang ky. Nem
         /// HubException (client nhan loi handshake, khong vao
         /// _users) khi identity hong hoac ticket khong hop le.
         /// Tra identity da NFC hoa de khoa hub khop FindUser.
+        /// dot-2897: logic verify tach sang
+        /// NoticeHubTicketVerifier dung chung voi middleware
+        /// negotiate (Program.cs) — mot hop dong duy nhat.
         /// </summary>
         private (string orgId, string usercode, string appId) ValidateConnection()
         {
-            var orgId = Normalize(Q("orgid"));
-            var usercode = Normalize(Q("user"));
-            var appId = Normalize(Q("appid"));
-            if (!IsCanonicalIdentityPart(orgId)
-                || !IsCanonicalIdentityPart(usercode)
-                || !IsCanonicalIdentityPart(appId))
-            {
-                throw new HubException("Thiếu thông tin kết nối hub thông báo");
-            }
-
-            var secret = Environment.GetEnvironmentVariable("NOTICE_HUB_TICKET_SECRET")?.Trim();
-            // dot-2890 (review158 X-04/X-09): dual-secret window
-            // rotation — BFF mint chi ky secret hien tai, hub chap
-            // nhan hien tai + NOTICE_HUB_TICKET_SECRET_PREVIOUS hop
-            // le (>=32, khac hien tai) trong cua so chuyen doi.
-            // PREVIOUS dat ma hong/trung/thieu hien tai la loi cau
-            // hinh tu choi het, khong staged/am tham bo qua.
-            var previous = Environment
-                .GetEnvironmentVariable("NOTICE_HUB_TICKET_SECRET_PREVIOUS")?.Trim();
-            if (string.IsNullOrEmpty(secret) && string.IsNullOrEmpty(previous))
-            {
-                // Staged: chua dat secret thi legacy, identity
-                // canonical o tren van fail-closed. Production
-                // phai dat env nay cung BFF_SESSION_SECRET.
-                return (orgId, usercode, appId);
-            }
-            if (string.IsNullOrEmpty(secret) || secret.Length < 32
-                || (!string.IsNullOrEmpty(previous)
-                    && (previous.Length < 32 || previous == secret)))
+            var result = NoticeHubTicketVerifier.Validate(
+                Q("orgid"), Q("user"), Q("appid"), Q("hubticket"),
+                out var orgId, out var usercode, out var appId);
+            if (result == NoticeHubTicketVerifier.Result.Misconfigured)
             {
                 throw new HubException("Hub thông báo chưa cấu hình đúng");
             }
-            var secrets = string.IsNullOrEmpty(previous)
-                ? new[] { secret }
-                : new[] { secret, previous };
-
-            var ticket = Q("hubticket");
-            var parts = ticket?.Split('.');
-            if (parts == null || parts.Length != 4 || parts[0] != "v1"
-                || !long.TryParse(parts[1], out var expSec)
-                || !IsBase64Url(parts[2], 22)
-                || !IsBase64Url(parts[3], 43))
-            {
-                throw new HubException("Thiếu thông tin kết nối hub thông báo");
-            }
-            var nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            // TTL BFF 120s + lech dong ho 30s; exp xa hon la gia.
-            if (expSec < nowSec || expSec > nowSec + 150)
-            {
-                throw new HubException("Thiếu thông tin kết nối hub thông báo");
-            }
-            var payloadParts = new[] { TicketDomain, orgId, usercode, appId, parts[1], parts[2] };
-            var canonical = string.Join("|", payloadParts.Select(p => p.Length + ":" + p));
-            // dot-2890: so hang thoi gian tung secret ung vien,
-            // khong dung som theo vi tri khop.
-            var a = Encoding.UTF8.GetBytes(parts[3]);
-            var matched = false;
-            foreach (var candidate in secrets)
-            {
-                using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(candidate)))
-                {
-                    var expected = Base64Url(hmac.ComputeHash(Encoding.UTF8.GetBytes(canonical)));
-                    var b = Encoding.UTF8.GetBytes(expected);
-                    if (a.Length == b.Length
-                        && CryptographicOperations.FixedTimeEquals(a, b))
-                    {
-                        matched = true;
-                    }
-                }
-            }
-            if (!matched)
+            if (result == NoticeHubTicketVerifier.Result.Rejected)
             {
                 throw new HubException("Thiếu thông tin kết nối hub thông báo");
             }

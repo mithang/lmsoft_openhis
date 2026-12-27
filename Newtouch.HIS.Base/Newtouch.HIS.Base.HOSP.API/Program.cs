@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -105,6 +106,8 @@ var app = builder.Build();
 // BFF ký phải EnableBuffering trước khi vào controller.
 // dot-2875: thêm MedicineSupplier/Query + notice/sendNoticeToUser
 // (hai đường ngoài /api/Base nay cũng ký identitySig v2).
+// dot-2897: thêm /api/Auth (GetToken ký bffSig, verify trên
+// raw body trước CheckPwd; GetTokenbyProxy không đọc raw).
 app.Use(async (context, next) =>
 {
     if (HttpMethods.IsPost(context.Request.Method)
@@ -113,9 +116,61 @@ app.Use(async (context, next) =>
             || context.Request.Path.StartsWithSegments(
                 "/api/MedicineSupplier", System.StringComparison.OrdinalIgnoreCase)
             || context.Request.Path.StartsWithSegments(
-                "/api/notice", System.StringComparison.OrdinalIgnoreCase)))
+                "/api/notice", System.StringComparison.OrdinalIgnoreCase)
+            || context.Request.Path.StartsWithSegments(
+                "/api/Auth", System.StringComparison.OrdinalIgnoreCase)))
     {
         context.Request.EnableBuffering();
+    }
+    await next();
+});
+
+// dot-2897 (review159 X-04/X-09): ràng hubTicket ngay ở
+// negotiate — trước đây POST /signalr/negotiate unsigned, ai
+// biết user/orgid/appid cũng xin được connectionToken (chỉ
+// nối hub mới bị ticket chặn). BFF mint ticket trước
+// negotiate, gửi kèm query hubticket; middleware verify cùng
+// NoticeHubTicketVerifier với OnConnected trước khi SignalR
+// cấp token. Secret đặt: thiếu/sai/hết hạn ticket hoặc
+// identity không canonical = 401 generic, không token;
+// cấu hình secret hỏng = 503 generic; chưa đặt env = staged
+// legacy như hub (identity canonical vẫn fail-closed).
+// Query trùng khóa identity/ticket là mơ hồ — từ chối khi
+// secret bật (verifier chỉ nhận một giá trị).
+app.Use(async (context, next) =>
+{
+    if (HttpMethods.IsPost(context.Request.Method)
+        && context.Request.Path.Equals(
+            "/signalr/negotiate", System.StringComparison.OrdinalIgnoreCase))
+    {
+        var query = context.Request.Query;
+        string Single(string name)
+            => query.TryGetValue(name, out var values) && values.Count == 1
+                ? values[0]
+                : null;
+        var duplicated = new[] { "user", "orgid", "appid", "hubticket" }
+            .Any(name => query.TryGetValue(name, out var values) && values.Count > 1);
+        var result = NoticeHubTicketVerifier.Validate(
+            Single("orgid"), Single("user"), Single("appid"), Single("hubticket"),
+            out _, out _, out _);
+        if (duplicated
+            && result != NoticeHubTicketVerifier.Result.AllowedStaged)
+        {
+            result = NoticeHubTicketVerifier.Result.Rejected;
+        }
+        if (result == NoticeHubTicketVerifier.Result.Rejected
+            || result == NoticeHubTicketVerifier.Result.Misconfigured)
+        {
+            context.Response.StatusCode =
+                result == NoticeHubTicketVerifier.Result.Misconfigured ? 503 : 401;
+            context.Response.Headers["Cache-Control"] = "no-store";
+            context.Response.ContentType = "text/plain; charset=utf-8";
+            await context.Response.WriteAsync(
+                result == NoticeHubTicketVerifier.Result.Misconfigured
+                    ? "Hub thông báo chưa cấu hình đúng"
+                    : "Thiếu thông tin kết nối hub thông báo");
+            return;
+        }
     }
     await next();
 });

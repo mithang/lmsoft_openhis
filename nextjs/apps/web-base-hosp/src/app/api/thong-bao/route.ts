@@ -343,10 +343,16 @@ export async function POST(req: NextRequest) {
   // dot-2813). Ngoai production thieu secret thi hubTicket
   // null staged (backend chua dat NOTICE_HUB_TICKET_SECRET
   // van nhan legacy + identity fail-closed).
-  // dot-2838 (review151): pre-check secret truoc upstream
-  // nhu cu, nhung mint SAU upstream thanh cong (identity da
-  // canonical o tren nen mint chi null khi thieu secret) de
-  // ticket khong mat toi 10/120s tuoi trong luc negotiate.
+  // dot-2897 (review159 X-04/X-09): mint TRUOC negotiate va
+  // gui kem query hubticket — backend middleware verify cung
+  // ticket truoc khi SignalR cap connectionToken (truoc day
+  // negotiate unsigned, ai biet identity cung xin duoc token
+  // du khong noi hub duoc). Ticket dung lai cho WebSocket:
+  // TTL 120s, negotiate tran 10s nen con >=110s tuoi khi
+  // browser noi (dot-2838 mint sau chi tiet kiem toi 10s,
+  // khong dang doi lay negotiate khong xac thuc). Staged
+  // thieu secret ngoai production: hubTicket null, khong gui
+  // param, backend chua dat secret van nhan legacy.
   const identityConfigResponse = () =>
     applySessionCookie(
       req,
@@ -363,6 +369,10 @@ export async function POST(req: NextRequest) {
   if (productionIdentitySecretError()) {
     return identityConfigResponse();
   }
+  const hubTicket = mintNoticeHubTicket({ orgId: organizeId, user, appId });
+  if (!hubTicket && productionIdentitySecretError()) {
+    return identityConfigResponse();
+  }
   try {
     const hubUrl = `${hospApiUrl()}/signalr`;
     const negotiateUrl = new URL(`${hubUrl}/negotiate`);
@@ -370,6 +380,9 @@ export async function POST(req: NextRequest) {
     negotiateUrl.searchParams.set('user', user);
     negotiateUrl.searchParams.set('orgid', organizeId);
     negotiateUrl.searchParams.set('appid', appId);
+    if (hubTicket) {
+      negotiateUrl.searchParams.set('hubticket', hubTicket);
+    }
     const upstream = await fetch(negotiateUrl, {
       method: 'POST',
       headers: { 'content-type': 'text/plain;charset=UTF-8' },
@@ -389,10 +402,6 @@ export async function POST(req: NextRequest) {
       throw new Error('Phản hồi negotiate SignalR không hợp lệ');
     }
     const { connectionToken } = parseNegotiateResponseText(await upstream.text());
-    const hubTicket = mintNoticeHubTicket({ orgId: organizeId, user, appId });
-    if (!hubTicket && productionIdentitySecretError()) {
-      return identityConfigResponse();
-    }
     return applySessionCookie(
       req,
       resolution,

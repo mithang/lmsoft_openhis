@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { callBase, type BaseCallContext } from '@/lib/base-api';
+import { callBase, verifyGetTokenSignature, type BaseCallContext } from '@/lib/base-api';
 import { verifyIdentityEnvelope } from '@/lib/session-identity-guard';
 
 /**
@@ -67,7 +67,7 @@ afterEach(() => {
 });
 
 describe('dot2882 nonce: retry transport Base dựng envelope mới', () => {
-  it('attempt 5xx rồi thành công: nonce/sig khác nhau, cả hai verify; GetToken unsigned đúng 4 khóa', async () => {
+  it('attempt 5xx rồi thành công: nonce/sig khác nhau, cả hai verify; GetToken ký bffSig (dot-2897)', async () => {
     const bodies: Array<{ url: string; body: Record<string, unknown> }> = [];
     let baseAttempts = 0;
     vi.stubGlobal(
@@ -100,14 +100,18 @@ describe('dot2882 nonce: retry transport Base dựng envelope mới', () => {
 
     const tokenBodies = bodies.filter((b) => b.url.includes('/api/Auth/GetToken'));
     // Token cache dùng chung trong file test: lần đầu phải có
-    // đúng 1 GetToken và body unsigned không mang identity/sig.
+    // đúng 1 GetToken; dot-2897 body ký bffNonce/bffSig verify
+    // đúng (trước đây unsigned đúng 4 khóa).
     expect(tokenBodies).toHaveLength(1);
     expect(Object.keys(tokenBodies[0].body).sort()).toEqual([
       'Account',
       'Password',
       'Timestamp',
       'TokenType',
+      'bffNonce',
+      'bffSig',
     ]);
+    expect(verifyGetTokenSignature(tokenBodies[0].body)).toBe(true);
 
     const baseBodies = bodies
       .filter((b) => b.url.includes('/api/Base/Dot2882_Probe'))
@@ -149,31 +153,35 @@ describe('dot2882 registry khóa tập đóng đường BFF -> 5333', () => {
       '/api/MedicineSupplier/Query',
       '/api/notice/sendNoticeToUser',
     ]);
-    // Client ký suppliers/notice không retry cùng nonce; client
-    // GetToken unsigned giữ retry 1 (không nonce để tiêu).
+    // Client ký không retry cùng nonce; dot-2897 GetToken cũng
+    // ký nên bỏ hẳn client retry 1 gửi lại cùng body.
     const hosp = readApp('src/lib/hosp-api.ts');
     expect(hosp).toContain('maxRetries: 0');
-    expect(hosp).toContain('maxRetries: 1');
+    expect(hosp).not.toContain('maxRetries: 1');
   });
 
-  it('negotiate unsigned đúng residual: ticket mint sau negotiate, verify ở hub', () => {
+  it('negotiate ràng hubticket (dot-2897): mint trước, middleware + hub verify', () => {
     const route = readApp('src/app/api/thong-bao/route.ts');
-    // Negotiate query chỉ identity phiên, KHÔNG hubticket (residual).
     expect(route).toContain("negotiateUrl.searchParams.set('user', user)");
-    expect(route).not.toContain("searchParams.set('hubticket'");
-    expect(route).not.toContain('searchParams.set("hubticket"');
-    // Ticket mint sau khi negotiate thành công, production thiếu
-    // secret chặn trước upstream.
+    expect(route).toContain("negotiateUrl.searchParams.set('hubticket', hubTicket)");
+    // Ticket mint trước negotiate, production thiếu secret
+    // chặn trước upstream.
     expect(route.indexOf('productionIdentitySecretError()')).toBeLessThan(
       route.indexOf('await fetch(negotiateUrl'),
     );
-    expect(route.indexOf('parseNegotiateResponseText')).toBeLessThan(
-      route.indexOf('mintNoticeHubTicket({ orgId: organizeId, user, appId })'),
+    expect(route.indexOf('mintNoticeHubTicket({ orgId: organizeId, user, appId })')).toBeLessThan(
+      route.indexOf('await fetch(negotiateUrl'),
     );
     const hub = readApi(join('Hubs', 'NoticeHub.cs'));
-    expect(hub).toContain('NOTICE_HUB_TICKET_SECRET');
+    expect(hub).toContain('NoticeHubTicketVerifier.Validate');
     expect(hub).toContain('Q("hubticket")');
-    expect(readApi('Program.cs')).toContain('MapHub<NoticeHub>("/signalr")');
+    const verifier = readApi(join('Hubs', 'NoticeHubTicketVerifier.cs'));
+    expect(verifier).toContain('NOTICE_HUB_TICKET_SECRET');
+    const program = readApi('Program.cs');
+    expect(program).toContain('NoticeHubTicketVerifier.Validate');
+    expect(program.indexOf('NoticeHubTicketVerifier.Validate')).toBeLessThan(
+      program.indexOf('MapHub<NoticeHub>("/signalr")'),
+    );
   });
 
   it('controller backend 5333 là tập đóng; verify chỉ ở 3 họ đã ký', () => {
@@ -217,10 +225,11 @@ describe('dot2882 registry khóa tập đóng đường BFF -> 5333', () => {
     expect(readApi(join('Controllers', 'BaseController.cs'))).toContain(
       'IdentitySigVerifier.Verify(',
     );
-    // Họ không caller BFF web-base-hosp / GetToken: chưa verify,
-    // registry cấm thêm caller khi chưa ký.
+    // dot-2897: Auth verify bffSig GetToken; họ không caller
+    // BFF web-base-hosp còn lại chưa verify, registry cấm thêm
+    // caller khi chưa ký.
+    expect(readApi(join('Controllers', 'AuthController.cs'))).toContain('VerifyGetTokenSig');
     for (const unsigned of [
-      'AuthController.cs',
       'ChargeCategoryController.cs',
       'ItemsController.cs',
       'MedicineController.cs',
@@ -244,6 +253,7 @@ describe('dot2882 registry khóa tập đóng đường BFF -> 5333', () => {
       readApp('src/lib/notice-hub-ticket.ts'),
       readApi(join('Envelope', 'IdentitySigVerifier.cs')),
       readApi(join('Hubs', 'NoticeHub.cs')),
+      readApi(join('Hubs', 'NoticeHubTicketVerifier.cs')),
     ].join('\n');
     expect(signingFiles).toContain('BFF_SESSION_SECRET_PREVIOUS');
     expect(signingFiles).toContain('NOTICE_HUB_TICKET_SECRET_PREVIOUS');

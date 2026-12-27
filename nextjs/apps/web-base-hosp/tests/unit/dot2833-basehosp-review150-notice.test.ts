@@ -204,8 +204,11 @@ describe('dot2833 client chot ticket + gan vao WS URL', () => {
 });
 
 describe('dot2833 backend hub auth/fail-closed (source contract)', () => {
+  // dot-2897: verify tach sang NoticeHubTicketVerifier dung
+  // chung negotiate + hub — source contract doc ca hai file.
   const hub = () =>
-    readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Hubs/NoticeHub.cs');
+    readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Hubs/NoticeHub.cs') +
+    readRepo('Newtouch.HIS.Base/Newtouch.HIS.Base.HOSP.API/Hubs/NoticeHubTicketVerifier.cs');
 
   it('hub verify ticket HMAC khi co secret, identity rong/hong bi tu choi', () => {
     const src = hub();

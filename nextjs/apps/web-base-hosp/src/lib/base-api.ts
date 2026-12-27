@@ -420,6 +420,140 @@ export function buildBaseEnvelope(
   };
 }
 
+/**
+ * dot-2897 (review159 X-04/X-09): ký Auth/GetToken — residual
+ * unsigned cuối của họ cấp token sau dot-2890. Trước đây chỉ
+ * credential dịch vụ (Account + Password md5) là đủ xin svc
+ * token: rò credential (log/env/backup) là giả được BFF từ
+ * bất kỳ host nào tới được 5333. Nay body thêm bffNonce +
+ * bffSig HMAC-SHA256 domain riêng ràng TokenType + Account +
+ * Timestamp ICT (±5 phút phía verify) + nonce 128-bit
+ * (backend dedupe Redis như identitySig) + SHA-256 của
+ * Password md5 (sig không transplant sang credential khác;
+ * password thô/md5 không vào canonical). Signer chỉ ký secret
+ * hiện tại, verifier chấp nhận hiện tại + PREVIOUS trong cửa
+ * sổ rotation dot-2890. Chưa đặt secret mạnh ngoài production
+ * thì body staged đúng 4 khóa như cũ (backend chưa đặt secret
+ * cũng staged; production caller chặn trước — getBaseToken/
+ * getHospToken tự kiểm productionIdentitySecretError).
+ * Backend verify trước CheckPwd khi BFF_SESSION_SECRET đặt
+ * phía 5333: cổng rollout cùng identitySig Base — bật env khi
+ * web-base-web/web-sett chưa ký thì chúng nhận
+ * IDENTITY_SIG_INVALID ngay ở GetToken (registry ghi rõ).
+ */
+const GET_TOKEN_SIG_DOMAIN = 'ohis-next-gettoken:base-hosp:v1';
+
+export interface GetTokenBody {
+  Account: string;
+  Password: string;
+  TokenType: string;
+  Timestamp: string;
+  bffNonce?: string;
+  bffSig?: string;
+}
+
+function getTokenSignatureWithSecret(
+  secret: string,
+  account: string,
+  passwordMd5: string,
+  tokenType: string,
+  timestamp: string,
+  nonce: string,
+): string {
+  const parts = [
+    GET_TOKEN_SIG_DOMAIN,
+    tokenType,
+    account,
+    timestamp,
+    nonce,
+    createHash('sha256').update(passwordMd5).digest('hex'),
+  ];
+  const canonical = parts.map((part) => `${part.length}:${part}`).join('|');
+  return createHmac('sha256', secret).update(canonical).digest('base64url');
+}
+
+/** Body GetToken; ký khi có secret mạnh, staged 4 khóa khi chưa. */
+export function buildGetTokenBody(
+  account: string,
+  passwordMd5: string,
+  tokenType: string,
+  now: Date = new Date(),
+): GetTokenBody {
+  const timestamp = formatBaseTimestamp(now);
+  const body: GetTokenBody = {
+    Account: account,
+    Password: passwordMd5,
+    TokenType: tokenType,
+    Timestamp: timestamp,
+  };
+  const secret = identitySigningSecret();
+  if (!secret) return body;
+  const nonce = randomBytes(16).toString('base64url');
+  body.bffNonce = nonce;
+  body.bffSig = getTokenSignatureWithSecret(
+    secret,
+    account,
+    passwordMd5,
+    tokenType,
+    timestamp,
+    nonce,
+  );
+  return body;
+}
+
+/**
+ * Verify bffSig GetToken (hợp đồng cho backend/test): đúng tập
+ * khóa, TokenType base.api, cửa sổ ±5 phút, chữ ký hằng thời
+ * gian với hiện tại + PREVIOUS. Mọi sai lệch fail-closed.
+ */
+export function verifyGetTokenSignature(body: unknown, nowMs: number = Date.now()): boolean {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
+  if (!Number.isFinite(nowMs)) return false;
+  const obj = body as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  const expectedKeys = ['Account', 'Password', 'Timestamp', 'TokenType', 'bffNonce', 'bffSig'];
+  if (keys.length !== expectedKeys.length || keys.some((k, i) => k !== expectedKeys[i])) {
+    return false;
+  }
+  const { Account, Password, TokenType, Timestamp, bffNonce, bffSig } = obj;
+  if (
+    typeof Account !== 'string' ||
+    !Account ||
+    Account !== Account.trim() ||
+    Account.length > 128 ||
+    typeof Password !== 'string' ||
+    !Password ||
+    Password.length > 128 ||
+    TokenType !== BASE_TOKEN_TYPE ||
+    typeof Timestamp !== 'string' ||
+    typeof bffNonce !== 'string' ||
+    !IDENTITY_NONCE_RE.test(bffNonce) ||
+    typeof bffSig !== 'string' ||
+    !/^[A-Za-z0-9_-]{43}$/.test(bffSig)
+  ) {
+    return false;
+  }
+  const tsMs = identityTimestampMs(Timestamp);
+  if (tsMs === null || Math.abs(nowMs - tsMs) > IDENTITY_SIG_MAX_SKEW_MS) return false;
+  const secrets = identityVerificationSecrets();
+  if (!secrets) return false;
+  const a = Buffer.from(bffSig);
+  let matched = false;
+  for (const secret of secrets) {
+    const expected = getTokenSignatureWithSecret(
+      secret,
+      Account,
+      Password,
+      TokenType,
+      Timestamp,
+      bffNonce,
+    );
+    const b = Buffer.from(expected);
+    if (a.length === b.length && timingSafeEqual(a, b)) matched = true;
+  }
+  return matched;
+}
+
 // dot-2379 (partial-fix331, verify376): export record lỏng
 // BaseRowSchema + type BaseRow đã gỡ hẳn — sau dot-2373, 52/52
 // action 'row' typed qua baseRowSchemaForAction và action ngoài
@@ -3552,8 +3686,9 @@ function sleep(ms: number): Promise<void> {
  * envelope/nonce mới cho retry, vì attempt đầu có thể đã tới
  * backend tiêu nonce (dedupe replay dot-2866) rồi response mới
  * mất/5xx/JSON hỏng; gửi lại cùng nonce sẽ bị từ chối
- * IDENTITY_SIG_INVALID dù request hợp lệ. GetToken unsigned
- * truyền body tĩnh như cũ (không nonce để tiêu).
+ * IDENTITY_SIG_INVALID dù request hợp lệ. dot-2897: GetToken
+ * nay cũng ký bffNonce/bffSig nên cũng truyền factory dựng
+ * body/nonce mới mỗi attempt như envelope Base.
  */
 async function postBase<T>(
   path: string,
@@ -3639,19 +3774,24 @@ export function isBaseTokenInvalidError(e: unknown): boolean {
 }
 
 export async function getBaseToken(): Promise<string> {
+  // dot-2897: production thiếu secret hợp lệ thì không xin
+  // token unsigned (kể cả khi còn token cache) — cùng cổng
+  // IDENTITY_CONFIG với callBase dot-2813.
+  const identitySecretError = productionIdentitySecretError();
+  if (identitySecretError) {
+    throw new BaseApiError(identitySecretError, 'IDENTITY_CONFIG');
+  }
   if (tokenStore.cached && baseTokenCacheValid(Date.now(), tokenStore.cached.expiresAtMs)) {
     return tokenStore.cached.token;
   }
   tokenStore.inFlight ??= (async () => {
     const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
+    const account = svcNextjsAccount();
     const res = await postBase(
       '/api/Auth/GetToken',
-      {
-        Account: svcNextjsAccount(),
-        Password: passwordMd5,
-        TokenType: BASE_TOKEN_TYPE,
-        Timestamp: formatBaseTimestamp(),
-      },
+      // dot-2897: factory — retry transport dựng bffNonce/
+      // bffSig/Timestamp mới, không gửi lại nonce đã tiêu.
+      () => buildGetTokenBody(account, passwordMd5, BASE_TOKEN_TYPE),
       GetTokenDataSchema,
     );
     if (!res?.token) throw new BaseApiError('Không lấy được mã truy cập dịch vụ', 'TOKEN_EMPTY');

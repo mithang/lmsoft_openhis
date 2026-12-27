@@ -135,15 +135,16 @@ describe('dot2838 IDENTITY_CONFIG terminal, UPSTREAM van retry', () => {
   });
 });
 
-describe('dot2838 BFF mint sau upstream, pre-check secret truoc upstream', () => {
-  it('thu tu route: productionIdentitySecretError < fetch < mint < response', () => {
+describe('dot2838 BFF mint ticket, pre-check secret truoc upstream (dot-2897 mint truoc negotiate)', () => {
+  it('thu tu route: productionIdentitySecretError < mint < fetch < response', () => {
     const route = read('src/app/api/thong-bao/route.ts');
     const preCheck = route.indexOf('productionIdentitySecretError()');
     const upstream = route.indexOf('fetch(negotiateUrl');
     const mint = route.indexOf('mintNoticeHubTicket(');
     expect(preCheck).toBeGreaterThan(-1);
     expect(preCheck).toBeLessThan(upstream);
-    expect(mint).toBeGreaterThan(upstream);
+    // dot-2897: mint truoc negotiate de rang hubticket.
+    expect(mint).toBeLessThan(upstream);
     expect(route).toContain('IDENTITY_CONFIG');
     expect(route).toContain('no-store');
     expect(route).not.toContain('console.');
