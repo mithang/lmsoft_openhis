@@ -242,7 +242,7 @@ export function SupplierSearch() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: skyy, 00000032, hoặc tên nhà cung cấp"
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             aria-label="Từ khóa tìm nhà cung cấp"
             data-testid="supplier-search-keyword"
           />

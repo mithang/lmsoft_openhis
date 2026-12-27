@@ -145,3 +145,30 @@ Residual tóm tắt: probe form/bàn phím theo họ chưa phủ trong
 sweep r157 + live keyboard/aria-tree chưa chạy + boundingBox
 44px/`h-6 w-6` chưa đo live + screen-reader thật BLOCKED không
 NVDA/VoiceOver/Orca — X-21 giữ PARTIAL tới khi mục E đóng hết.
+
+## F. dot-2925 (review163 slice6) — sàn 44px control mặc định
+
+Quy trình 6 bước, senior tự approve: Planning (control mặc
+định py-2/py-1.5 + text-sm cao ~38/36px ở chỗ chưa gắn
+min-h-[44px] tường minh; sửa từng route client thuộc slice1-5
+nên chọn sàn dùng chung) → Review (sàn trong `@layer base` của
+`globals.css` để utility tường minh vẫn thắng; `min-height`
+thắng `height` nên loại trừ `.h-6`; checkbox/radio không đặt
+44px cho ô tích mà 24px + nhãn bọc min-height 44px, tránh phá
+hàng bảng/cây; chỉ min-height, không đổi width/display/padding
+nên không tràn ngang) → Development (sàn globals + min-h-[44px]
+tường minh ở primitive dùng chung ChargeItemSearch/
+MaterialSearch/MedicineSearch/SupplierSearch/NoticeSendForm/
+WardBedClient/BaseDot160Tools; không đụng Shell.tsx, không
+đụng route client riêng) → Testing (khóa test dot2925 +
+targeted + eslint) → Review (residual dưới) → Publishing
+(commit local, parent/web-checker đo live, không tự promote).
+
+Residual trung thực: nút/checkbox `h-6 w-6` (28 lần xuất hiện toàn
+portal gồm 1 comment, 11 trong src/components) và 3 link `min-h-[24px]`
+ở route client (AntibioticType/Combination, ngoài phạm vi
+slice6) vẫn dưới 44px ở chính phần tử — verdict theo nhãn
+bọc/thụt lề cây vẫn chờ web-checker đo boundingBox desktop +
+mobile trên build chứa dot-2925, kèm overflow ngang = 0 và
+hàng bảng/header không vỡ. Chưa đo live thì X-21 giữ PARTIAL,
+mục D/E không đổi.

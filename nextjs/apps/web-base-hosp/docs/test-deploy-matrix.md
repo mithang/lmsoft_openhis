@@ -414,3 +414,35 @@ ZZFAKE=0 trước production.
 Residual X-34: gate 461/461 chưa mở, freeze mới inventory, UALogin
 route chưa có, URL production/menu DB chưa repoint — X-34 giữ
 PARTIAL, slice này không tự promote X-34.
+
+## X-34 dot-2925 (r163) — verify deletion inventory tại 459/461
+
+> Base V2.2 `14f6c2dd2`, ma trận 459/461 còn X-21/X-34 (parent
+> cấp). Quy trình 6 bước, senior tự approve: Planning (verify
+> lại inventory r159–r162 tại base mới, không xóa gì) → Review
+> (`node scripts/x34-deletion-dry-run.mjs --check` exit 0, số
+> khớp nguyên: Web 309/API 38/Infra 348/Base.Web 138, freeze
+> 152 = parity-read 134 + comment-only 18, manifest hash không
+> đổi, ProjectReference tới Web = 0, historical 55 file không
+> chặn) → Development (chỉ mục này + khóa test dot2925) →
+> Testing (targeted vitest + eslint) → Review → Publishing
+> (commit local chờ parent). **KHÔNG xóa MVC**, không sửa .NET,
+> không tự promote X-34.
+
+Checklist parent verify khi 461/461 (giữ nguyên 8 mục §r161,
+`--checklist`/`--plan` 24 entry: DELETE 8/REPOINT 4/DB-REPOINT
+2/DB-KEEP 1/KEEP 7/FREEZE 2): ma trận 461/461 + 77 signed-off;
+live desktop+mobile trên build cuối; freeze 134 test
+parity-read + count-inventory (ENOENT=0 sau xóa); legacy route
+`/Login/UALogin` phía Next; repoint SSO `SiteBaseHospWebHost`
++ web-sso tile + mobile port + menu DB (`Sys_Application.Host`,
+`Sys_ShortcutMenu`, backup/rollback SQL riêng, parent chạy DB
+thật); xóa cây Web 309 file + 7 ref DELETE; verify hậu-xóa
+(API 5333/Next 3533/menu/notice còn chạy, build API-only);
+ZZFAKE=0 + rollback = revert commit xóa + khôi phục menu DB.
+
+Blocker còn nguyên tại r163 (dry-run in 4 BLOCKER): gate chưa
+461/461 (còn X-21/X-34) + parent verify; Next chưa có
+`/Login/UALogin`; freeze mới ở mức inventory; URL production
+Next + menu DB chưa repoint. X-34 giữ PARTIAL tới khi parent
+đóng checklist trên — slice này chỉ inventory/verify.

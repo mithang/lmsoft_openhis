@@ -342,7 +342,7 @@ export function ChargeItemYbblForm() {
                     <td key={f.name} className="px-2 py-2">
                       <input
                         id={`ybbl-${i}-${f.name}`}
-                        className="w-28 rounded border border-slate-300 px-2 py-1"
+                        className="min-h-[44px] w-28 rounded border border-slate-300 px-2 py-1"
                         // dot-2544: text+decimal để gõ comma vi-VN được;
                         // guard 0-100 fail-closed khi lưu như cũ.
                         type="text"

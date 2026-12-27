@@ -261,7 +261,7 @@ export function WardBedClient() {
             id="ward-bed-retry-btn"
             aria-controls="ward-bed-panel"
             onClick={retry}
-            className="mt-3 rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
+            className="mt-3 min-h-[44px] rounded-md bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800"
           >
             Thử lại
           </button>
@@ -281,7 +281,7 @@ export function WardBedClient() {
             setSelectedArea(e.target.value);
             setSelectedZyh(null);
           }}
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+          className="min-h-[44px] rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
         >
           <option value={ALL_AREAS}>Tất cả các khu</option>
           {dedupeDropdownOptions(

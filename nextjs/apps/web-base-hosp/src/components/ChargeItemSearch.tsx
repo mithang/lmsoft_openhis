@@ -328,7 +328,7 @@ export function ChargeItemSearch() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Ví dụ: So kham, 20240613"
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             aria-label="Từ khóa tìm hạng mục thu phí"
             data-testid="charge-item-search-keyword"
           />
@@ -338,7 +338,7 @@ export function ChargeItemSearch() {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="min-h-[44px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             aria-label="Lọc theo nhóm thu phí"
             data-testid="charge-item-search-category"
           >
