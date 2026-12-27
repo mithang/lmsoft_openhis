@@ -367,13 +367,13 @@ export function OrganizeLookup() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Tên/Mã"
-            className="mt-1 min-h-[40px] w-56 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+            className="mt-1 min-h-[44px] w-56 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
           />
         </div>
         <button
           type="submit"
           aria-controls="org-grid-panel"
-          className="min-h-[40px] rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+          className="min-h-[44px] rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white"
         >
           Tìm kiếm
         </button>
@@ -381,7 +381,7 @@ export function OrganizeLookup() {
           type="button"
           aria-controls="org-grid-panel"
           onClick={() => setReloadTick((t) => t + 1)}
-          className="min-h-[40px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800"
+          className="min-h-[44px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800"
         >
           Tải lại
         </button>
@@ -454,7 +454,7 @@ export function OrganizeLookup() {
             focusReturnRef.current = { id: 'org-grid-prev', fallbackId: 'org-grid-next' };
             setPage((p) => Math.max(1, p - 1));
           }}
-          className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
+          className="min-h-[44px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
         >
           Trang trước
         </button>
@@ -467,7 +467,7 @@ export function OrganizeLookup() {
             focusReturnRef.current = { id: 'org-grid-next', fallbackId: 'org-grid-prev' };
             setPage((p) => p + 1);
           }}
-          className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
+          className="min-h-[44px] rounded-md border border-slate-300 px-3 py-1 disabled:opacity-50"
         >
           Trang sau
         </button>
@@ -508,7 +508,7 @@ export function OrganizeLookup() {
         value={selectedOrgId}
         onChange={(e) => setSelectedOrgId(e.target.value)}
         disabled={treeLoading || !!treeError || tree.length === 0}
-        className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+        className="mt-1 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
       >
         {/* dot-2666 (review123 X-36): prompt 3 trạng thái — chưa
             xác định (tải/lỗi) và rỗng thật không prompt chọn giả. */}

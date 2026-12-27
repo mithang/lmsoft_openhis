@@ -23,9 +23,9 @@ import {
 const browserFetch: WardHeadFetch = (input, init) => fetch(input, init);
 const RENDER_CAP = 100;
 const inputCls =
-  'min-h-[40px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
+  'min-h-[44px] w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900';
 const btnCls =
-  'inline-flex min-h-[36px] items-center rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
+  'inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50';
 const thCls = 'px-2 py-1.5 text-left font-medium text-slate-600';
 const tdCls = 'px-2 py-1.5 align-top text-slate-800';
 

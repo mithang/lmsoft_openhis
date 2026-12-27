@@ -294,7 +294,7 @@ export function UserSelectorTree() {
     value: boolean,
     set: (v: boolean) => void,
   ) => (
-    <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-800">
+    <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-800">
       <input
         type="checkbox"
         checked={value}
@@ -324,27 +324,31 @@ export function UserSelectorTree() {
         <button
           type="button"
           onClick={() => setReloadTick((t) => t + 1)}
-          className="min-h-[40px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800"
+          className="min-h-[44px] rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-800"
         >
           Tải lại
         </button>
-        <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-800">
+        <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-800">
           Kết quả trả về
           <select
             id="user-selector-callback-type"
             data-testid="user-selector-callback-type"
             value={callbackType}
             onChange={(e) => setCallbackType(e.target.value as 'json' | 'csv')}
-            className="min-h-[40px] rounded-md border border-slate-300 px-2 py-1 text-sm text-slate-900"
+            className="min-h-[44px] rounded-md border border-slate-300 px-2 py-1 text-sm text-slate-900"
           >
             <option value="json">Danh sách người dùng</option>
             <option value="csv">Mã người dùng (csv)</option>
           </select>
         </label>
+        {/* dot-2912 (review161 X-21): nút mở hộp khai
+            aria-haspopup/expanded theo APG dialog. */}
         <button
           type="button"
+          aria-haspopup="dialog"
+          aria-expanded={dialogOpen}
           onClick={() => setDialogOpen(true)}
-          className="min-h-[40px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+          className="min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
         >
           Mở hộp chọn người dùng
         </button>
@@ -391,10 +395,13 @@ export function UserSelectorTree() {
               <li
                 key={key}
                 style={{ paddingLeft: `${depth * 20}px` }}
-                className="flex min-h-[32px] items-center gap-2 py-0.5"
+                className="flex min-h-[44px] items-center gap-2 py-0.5"
               >
                 {node.showcheck ? (
-                  <label className="flex items-center gap-2">
+                  // dot-2912 (review161 X-21): nhãn hàng cây
+                  // min-h 44px để vùng bấm thật khớp hàng 44px
+                  // (checkbox h-6 w-6 giữ, nhãn bọc là target).
+                  <label className="flex min-h-[44px] items-center gap-2">
                     <input
                       type="checkbox"
                       data-user-tree-check=""
@@ -475,7 +482,7 @@ export function UserSelectorTree() {
               );
             }}
             disabled={loading || Boolean(error)}
-            className="min-h-[36px] rounded-md bg-teal-700 px-3 py-1 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
+            className="min-h-[44px] rounded-md bg-teal-700 px-3 py-1 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
           >
             Xác nhận lựa chọn
           </button>
@@ -487,7 +494,7 @@ export function UserSelectorTree() {
                 setConfirmError('');
                 setConfirmNotice('');
               }}
-              className="min-h-[36px] rounded-md border border-slate-300 px-3 py-1 text-sm font-medium text-slate-800"
+              className="min-h-[44px] rounded-md border border-slate-300 px-3 py-1 text-sm font-medium text-slate-800"
             >
               Bỏ chọn tất cả
             </button>

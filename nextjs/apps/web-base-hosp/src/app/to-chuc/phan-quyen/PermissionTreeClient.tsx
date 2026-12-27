@@ -294,7 +294,7 @@ export function PermissionTreeClient() {
           setRoleError(false);
           setTreeSaveError(false);
         }}
-        className="mt-1 min-h-[40px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
+        className="mt-1 min-h-[44px] w-full max-w-md rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
       >
         <option value="">==Vui lòng chọn==</option>
         {roles.map((role) => (
@@ -404,7 +404,7 @@ export function PermissionTreeClient() {
                 setTreeSaveError(false);
                 setReloadTick((t) => t + 1);
               }}
-              className="mt-2 inline-flex min-h-[40px] items-center rounded-md border border-red-300 px-4 py-2 font-medium hover:bg-red-100"
+              className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-red-300 px-4 py-2 font-medium hover:bg-red-100"
             >
               Tải lại cây quyền
             </button>
@@ -431,7 +431,7 @@ export function PermissionTreeClient() {
         onClick={() => void submit()}
         disabled={saving || loadingRoles}
         aria-describedby={treeSaveError ? 'permission-tree-save-error' : undefined}
-        className="mt-4 inline-flex min-h-[40px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+        className="mt-4 inline-flex min-h-[44px] items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
       >
         {saving ? 'Đang lưu…' : 'Lưu phân quyền'}
       </button>
