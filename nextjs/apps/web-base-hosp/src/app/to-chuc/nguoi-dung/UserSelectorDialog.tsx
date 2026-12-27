@@ -38,6 +38,14 @@ import {
  * disabled để focus không rơi BODY khi trang gọi bắt đầu ghi
  * (vẫn khóa đóng/ghi lại như cũ); externalError có id để nút
  * Xác nhận aria-describedby tới.
+ * dot-2915 (review162 slice2 X-21 dialog): Xác nhận loading/error
+ * cũng aria-disabled + guard như confirming (disabled cũ làm focus
+ * rơi BODY khi nạp lại lúc đang focus nút, nút biến khỏi Tab order
+ * lúc tải/lỗi); hộp mở thì nuốt Escape (confirming không lọt
+ * handler cha đóng UI bên dưới, đóng hộp stopPropagation); Escape
+ * trong ô tìm có từ khóa xóa từ khóa trước, Escape sau mới đóng;
+ * lỗi xác nhận không có checkbox đã tích đang hiện (tích 0/bị lọc)
+ * thì focus đoạn lỗi tabIndex=-1 thay vì ở lại nút không mô tả.
  */
 
 export interface UserSelectorDialogProps {
@@ -132,6 +140,9 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
   const [keyword, setKeyword] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  // dot-2915: đoạn lỗi xác nhận nhận focus khi không có checkbox
+  // đã tích nào đang render để focus (tích 0 hoặc bị lọc khỏi cây).
+  const errorRef = useRef<HTMLParagraphElement>(null);
   // dot-2680 (review125 X-21): tên/mô tả hộp trỏ vào heading + dòng
   // hướng dẫn nhìn thấy (aria-labelledby/describedby, APG dialog)
   // thay aria-label trùng lặp; useId để hai hộp cùng mount không
@@ -215,8 +226,25 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
     // dot-2569 (X-21): aria-modal phải giữ Tab trong hộp và trả focus
     // về phần tử mở hộp khi đóng (APG dialog pattern).
     const onKey = (e: KeyboardEvent) => {
+      // dot-2915: hộp đang mở thì Escape thuộc về hộp — confirming
+      // vẫn nuốt phím để handler cha không đóng UI bên dưới trong
+      // lúc khóa ghi; đóng hộp cũng stopPropagation để một Escape
+      // chỉ đóng đúng lớp trên cùng.
+      if (e.key === 'Escape' && confirming) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (e.key === 'Escape' && !confirming) {
         e.preventDefault();
+        e.stopPropagation();
+        // dot-2915: Escape trong ô tìm đang có từ khóa xóa từ khóa
+        // trước (hành vi gốc input type=search), giữ lựa chọn đã
+        // tích; Escape lần sau (ô trống) mới đóng hộp.
+        if (e.target === searchRef.current && searchRef.current?.value) {
+          setKeyword('');
+          return;
+        }
         onClose();
       }
       if (e.key === 'Tab' && dialogRef.current) {
@@ -282,6 +310,8 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
     // dot-2905: aria-disabled không chặn click/Enter như disabled
     // nên guard ghi lại khi đang confirming ở đây.
     if (confirming) return;
+    // dot-2915: loading/error cũng aria-disabled nên guard thêm.
+    if (loading || error) return;
     const payload = selectorSubmitPayload(nodes, checked, { single, callbackType });
     if (!payload.ok) {
       // Đúng gốc: cảnh báo và modal ở lại để chọn lại.
@@ -289,11 +319,15 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
       // các checkbox đã tick (aria-invalid/aria-describedby) +
       // focus checkbox đã tick đầu tiên, mẫu dot-2614.
       setConfirmError(payload.error);
-      requestAnimationFrame(() =>
-        dialogRef.current
-          ?.querySelector<HTMLInputElement>('input[data-user-selector-check]:checked')
-          ?.focus(),
-      );
+      requestAnimationFrame(() => {
+        const checkedBox =
+          dialogRef.current?.querySelector<HTMLInputElement>('input[data-user-selector-check]:checked');
+        // dot-2915: tích 0 hoặc người đã tích bị lọc khỏi cây thì
+        // không có checkbox để focus — focus đoạn lỗi (tabIndex=-1)
+        // để screen-reader đọc lỗi ngay tại điểm focus.
+        if (checkedBox) checkedBox.focus();
+        else errorRef.current?.focus();
+      });
       return;
     }
     onConfirm(payload.value);
@@ -408,6 +442,8 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
         <div className="border-t border-slate-200 px-5 py-3">
           {confirmError || externalError ? (
             <p
+              ref={errorRef}
+              tabIndex={-1}
               id={confirmError || externalError ? confirmErrorId : undefined}
               className="mb-2 text-sm text-red-700"
               role="alert"
@@ -440,10 +476,9 @@ export function UserSelectorDialog(props: UserSelectorDialogProps) {
               <button
                 type="button"
                 onClick={confirm}
-                disabled={loading || Boolean(error)}
-                aria-disabled={confirming || undefined}
+                aria-disabled={confirming || loading || Boolean(error) || undefined}
                 aria-describedby={externalError ? confirmErrorId : undefined}
-                className={`min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50 ${confirming ? 'opacity-50' : ''}`}
+                className={`min-h-[44px] rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white ${confirming || loading || error ? 'opacity-50' : 'hover:bg-teal-800'}`}
               >
                 {confirming ? 'Đang lưu…' : 'Xác nhận'}
               </button>
