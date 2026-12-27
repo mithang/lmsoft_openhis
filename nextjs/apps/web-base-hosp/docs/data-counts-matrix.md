@@ -1574,3 +1574,82 @@ rebuild (desktop + mobile, 0 POST ghi) mới xét promote, quyết
 (`antibiotic-rows`) vẫn ngoài disjoint slice này, parent cập
 nhật khi merge. Worker không login/DB/deploy/merge/push/xóa MVC
 và không tự promote.
+
+## Cập nhật dot-2904 (review160, X-36 selector/label tab-chọn còn lại)
+
+Audit tại base V2.2 `079103f3a` (Planning → Review →
+Development → Testing → Review; senior tự approve, ghi tại đây
+và trong lock test dot2904; disjoint chỉ component tab/select
+nhãn + doc này + test mới, không Shell/middleware/session,
+không đụng AntibioticTypeClient thuộc slice1 vòng này):
+dot-2888/dot-2895 đã khóa Combination/ModuleButton/ItemsData/
+Organize/Gzyb/AdminReset và web-checker r159 exercised PASS 8/9
+(Antibiotic FAIL dữ liệu không hợp lệ — slice1 chẩn đoán).
+Còn lại bề mặt tab-chọn chưa có bảng live chính xác:
+CommonLibraryTabs 5 tab, WardBed 2 tab + select khu, và select
+chọn ProductUnit/Agri/WardHead/UserSelectorTree. Nghiên cứu mẫu
+HIS master-data + APG tablist: mỗi tab/panel/select-chọn một
+selector bền vững (id + data-testid), một nhãn đếm đúng scope
+đang chọn; panel không có endpoint đọc ghi chưa xác định,
+không Tổng 0/rỗng giả; nhãn toàn trang không thay nhãn theo
+khu/tab đang chọn.
+
+Defect thật đã sửa: (1) WardBed panel giường không nhãn đếm
+theo khu đang chọn — chỉ nhãn toàn trang `ward-bed-count`
+không đổi khi đổi `#ward-bed-area`, sweep không phân biệt
+scope; nay `ward-bed-area-count` "Tổng N giường đang có bệnh
+nhân — <khu>" (rỗng thật của khu Tổng 0 tại đây), panel chờ
+xếp thêm `ward-bed-waiting-count` "Chưa xác định tổng số chờ
+xếp giường — chưa có điểm cuối đọc yêu cầu giường." thay vì
+chỉ câu rỗng đọc như đã đo 0. (2) 4 select chọn không
+id/testid (driver bám text nhãn, dễ conflated trang nhiều
+select): nay `#product-unit-select`, `#agri-select`,
+`#ward-head-role-select`, `#user-selector-callback-type` kèm
+data-testid trùng tên; nhãn đếm `product-unit-count`/
+`agri-count`/`ward-head-count` giữ nguyên. (3) Tab
+CommonLibrary thiếu data-testid: nay
+`common-library-tab-<yp|sfdl|hc|sfxm|yzpc>` trùng id sẵn có,
+panel `aria-labelledby` tab active, mỗi tab mount lại
+`key=active` nên keyword/lọc reset — driver đặt lại lọc rỗng
+từng tab. Không hardcode số demo, không đổi
+payload/nghiệp vụ/scope backend.
+
+### Bảng live-check cho web-checker (driver thao tác chính xác)
+
+Write-free, desktop + mobile, phiên demo org DY, keyword/lọc
+rỗng, **0 POST ghi**, không bấm Lưu/Xóa/Đồng bộ/Thêm/Sửa; chờ
+nhãn hết Đang tải/chưa xác định rồi mới đọc (trừ dòng chờ xếp
+kỳ vọng chưa xác định cố định); ghi nhãn thật theo đúng
+selector + rows trang 1 + BFF status + aria-selected tab
+active. Snapshot scope đo r151/r156 — DB/seed đổi thì đo lại
+trước khi kết luận lệch. Sett.API shed thì WardBed ghi
+chưa-exercised trung thực, không suy PASS từ nhãn tĩnh.
+
+| # | Bề mặt | Route + thao tác driver chính xác | Đọc nhãn | Kỳ vọng |
+| ---: | --- | --- | --- | --- |
+| 1 | CommonLibrary tab yp | `/he-thong/thu-vien-chung`: tab mặc định `#common-library-tab-yp` (Thuốc cơ bản, aria-selected=true), lọc zt/zxyfl Tất cả, keyword rỗng | `section[aria-label="Thư viện dùng chung"] [data-testid="base-crud-count"]` | Tổng 0 bản ghi — trang 1/1 (star-yp r156, bảng base rỗng thật) |
+| 2 | CommonLibrary tab sfdl | bấm `#common-library-tab-sfdl` (Nhóm thu phí lớn cơ bản), keyword rỗng | `section[aria-label="Nhóm thu phí lớn cơ bản"] [data-testid="base-crud-count"]` | Tổng 0 (star-base xt_sfdl_base r151); nếu khác ghi nhãn thật + BFF status, không tự kết luận |
+| 3 | CommonLibrary tab hc | bấm `#common-library-tab-hc` (Vật tư cơ bản, dlCode='18'), keyword rỗng | `section[aria-label="Vật tư cơ bản"] [data-testid="base-crud-count"]` | Tổng 0 bản ghi — trang 1/1 (star-hc-dl18 r156) |
+| 4 | CommonLibrary tab sfxm | bấm `#common-library-tab-sfxm` (Hạng mục thu phí cơ bản), keyword rỗng | `section[aria-label="Hạng mục thu phí cơ bản"] [data-testid="base-crud-count"]` | Tổng 0 (star-base xt_sfxm_base r156) |
+| 5 | CommonLibrary tab yzpc | bấm `#common-library-tab-yzpc` (Tần suất y lệnh), keyword rỗng | `section[aria-label="Tần suất y lệnh"] [data-testid="base-crud-count"]` | Đối chiếu registry star=0 (r151) nhưng mẫu live r100 rows=25 — ghi nhãn thật; nếu 25 là lệch scope org-session vs '*' cần chẩn đoán riêng, không tính PASS máy móc |
+| 6 | WardBed tất cả khu | `/thanh-toan/giuong-benh`: giữ `#ward-bed-area` = Tất cả các khu, tab `#ward-bed-tab-giuong` | `ward-bed-count` + `ward-bed-area-count` + số ô `[data-testid^="bed-cell-"]` | area-count N = số ô giường; N = M bệnh nhân trong ward-bed-count; hậu tố "— Tất cả các khu" |
+| 7 | WardBed chọn 1 khu | đặt `#ward-bed-area` = option khu đầu tiên có giá trị khác Tất cả (selectOption theo value), chờ panel cập nhật | `ward-bed-area-count` + heading panel + số ô giường | N = số ô giường của khu, N ≤ M toàn trang, hậu tố đúng tên khu đã chọn; ward-bed-count toàn trang không đổi |
+| 8 | WardBed chờ xếp | bấm `#ward-bed-tab-cho-xep` | `ward-bed-waiting-count` | "Chưa xác định tổng số chờ xếp giường — chưa có điểm cuối đọc yêu cầu giường."; không hiện Tổng 0 |
+| 9 | ProductUnit chọn | `/san-pham/don-vi-san-pham`: chờ `product-unit-count` hết chưa xác định, chọn option thứ 2 của `#product-unit-select` (nếu có ≥2 option; 1 option ghi chưa-exercised chọn) | `product-unit-count` + `#product-unit-fill-preview-title` | Preview hiện đúng đơn vị đã chọn; count scope toàn bộ hiệu lực không đổi theo lựa chọn |
+| 10 | Agri chọn | `/thanh-toan/phan-loai-bao-hiem-nong-nghiep`: chọn option thứ 2 của `#agri-select` (nếu có) | `agri-count` + `#agri-fill-preview-title` | Preview đúng phân loại đã chọn; count không đổi theo lựa chọn |
+| 11 | WardHead vai | `/thanh-toan/khu-phong`: đổi `#ward-head-role-select` sang vai còn lại rồi trả về vai đầu | `ward-head-count` | Nhãn đếm cập nhật theo vai (hoặc chưa xác định lúc tải rồi số thật), không giữ số vai cũ dưới nhãn vai mới |
+
+Đọc lại kèm theo: Combination 3 tab + ds2 và ModuleButton/
+ItemsData/Organize/Gzyb/AdminReset theo bảng dot-2895 (r159 đã
+PASS 8/9); Antibiotic thuộc slice1 vòng này, không đọc kết
+luận từ slice5. Khóa bởi
+`tests/unit/dot2904-basehosp-review160-x36-tabs-live.test.ts`
+(FAIL-on-base 4/5 trước sửa; test audit Combination đã đúng
+PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn/
+selector mới + bảng trên cần web-checker xác nhận live sau
+parent merge + rebuild (desktop + mobile, 0 POST ghi) cùng
+kết quả Antibiotic slice1 mới xét promote, quyết định thuộc
+parent/controller. Worker không login/DB/deploy/merge/push/
+xóa MVC và không tự promote.

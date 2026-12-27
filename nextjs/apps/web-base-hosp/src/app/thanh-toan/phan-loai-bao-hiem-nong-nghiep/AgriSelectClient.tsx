@@ -151,6 +151,8 @@ export function AgriSelectClient() {
           <label className="block max-w-md text-sm text-slate-700">
             Chọn phân loại
             <select
+              id="agri-select"
+              data-testid="agri-select"
               className={`${inputCls} mt-1`}
               value={selectedCode}
               // dot-2658 (X-21): select controls preview bên dưới.

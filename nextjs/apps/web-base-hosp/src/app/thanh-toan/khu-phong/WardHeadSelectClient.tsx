@@ -114,6 +114,8 @@ export function WardHeadSelectClient() {
         <label className="text-sm text-slate-700">
           Vai phụ trách
           <select
+            id="ward-head-role-select"
+            data-testid="ward-head-role-select"
             className={`${inputCls} mt-1`}
             value={xz}
             onChange={(e) => setXz(Number(e.target.value))}
