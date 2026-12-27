@@ -71,7 +71,52 @@ import { checkSameOrigin, isMutatingMethod } from '@/lib/csrf';
  * rewrite nội bộ ép protocol http (standalone plain-HTTP sau proxy;
  * Location handler tương đối nên browser/proxy giữ https + host
  * cookie bên ngoài) và gỡ forwarded-* khỏi hop nội bộ.
+ * dot-2855 (r153 X-04): audit thấy rewrite sso-adopt + /login còn
+ * thừa hưởng https cùng cơ chế EPROTO; cả 3 rewrite nội bộ nay qua
+ * helper internalRewrite ép http + gỡ forwarded-* (mẫu số 3/3).
  */
+/**
+ * Rewrite nội bộ duy nhất của middleware (dot-2855, X-04/X-09):
+ * cả 3 đích (legacy-redirect dot-2555/2561, sso-adopt, /login) đi
+ * qua đây. Ép protocol http vì req.url thừa hưởng https từ
+ * X-Forwarded-Proto (reverse-proxy TLS) trong khi standalone nghe
+ * plain-HTTP; giữ https thì router coi là external rewrite và proxy
+ * TLS vào chính nó -> 500 EPROTO (live r87 ở legacy; adopt/login
+ * cùng cơ chế, audit r153). Gỡ forwarded-* khỏi hop nội bộ để hop
+ * hai không tự nhận https/host lạ — handler adopt/login/legacy đều
+ * không đọc các header này, Secure cookie suy từ env. Host/port
+ * vẫn từ req.url do Next dựng (localhost, không tin Host/forwarded
+ * client) và đích cố định trong code nên không open-redirect;
+ * Location tương đối phía handler giữ scheme/host cookie browser.
+ */
+function internalRewrite(
+  req: NextRequest,
+  targetPath: string,
+  extraHeaders?: Record<string, string>,
+  searchParams?: Record<string, string>,
+) {
+  const requestHeaders = new Headers(req.headers);
+  for (const name of [
+    'x-forwarded-proto',
+    'x-forwarded-host',
+    'x-forwarded-port',
+    'forwarded',
+  ]) {
+    requestHeaders.delete(name);
+  }
+  for (const [name, value] of Object.entries(extraHeaders ?? {})) {
+    requestHeaders.set(name, value);
+  }
+  const rewriteUrl = new URL(targetPath, req.url);
+  rewriteUrl.protocol = 'http:';
+  for (const [name, value] of Object.entries(searchParams ?? {})) {
+    rewriteUrl.searchParams.set(name, value);
+  }
+  return NextResponse.rewrite(rewriteUrl, {
+    request: { headers: requestHeaders },
+  });
+}
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (resolveLegacyRedirect(pathname, req.method)) {
@@ -79,30 +124,8 @@ export function middleware(req: NextRequest) {
     // middleware (standalone viết lại host trên wire, r85). Mang
     // pathname gốc (không query) qua header request, ghi đè header
     // client gửi; handler re-resolve từ bảng legacy đã validate.
-    const requestHeaders = new Headers(req.headers);
-    requestHeaders.set(LEGACY_REDIRECT_HEADER, pathname);
-    // dot-2561: hop nội bộ là plain-HTTP của chính standalone, không
-    // phải origin TLS bên ngoài — gỡ forwarded-* để hop hai không tự
-    // nhận https/host lạ (handler không đọc các header này).
-    for (const name of [
-      'x-forwarded-proto',
-      'x-forwarded-host',
-      'x-forwarded-port',
-      'forwarded',
-    ]) {
-      requestHeaders.delete(name);
-    }
-    // dot-2561: ép http cho rewrite nội bộ. req.url thừa hưởng
-    // https từ X-Forwarded-Proto (reverse-proxy TLS) trong khi
-    // standalone nghe plain-HTTP; giữ https thì router proxy TLS
-    // vào chính nó -> 500 EPROTO (live r87). Host/port vẫn từ
-    // req.url do Next dựng (localhost, không tin Host/forwarded
-    // client) nên không open-redirect; 307 tương đối của handler
-    // giữ nguyên scheme/host cookie phía browser.
-    const rewriteUrl = new URL(LEGACY_REDIRECT_PATH, req.url);
-    rewriteUrl.protocol = 'http:';
-    return NextResponse.rewrite(rewriteUrl, {
-      request: { headers: requestHeaders },
+    return internalRewrite(req, LEGACY_REDIRECT_PATH, {
+      [LEGACY_REDIRECT_HEADER]: pathname,
     });
   }
   if (pathname.startsWith('/api/') && isMutatingMethod(req.method)) {
@@ -147,16 +170,20 @@ export function middleware(req: NextRequest) {
       );
     }
     if (hasSsoCookie) {
-      const adopt = new URL('/api/auth/sso-adopt', req.url);
-      adopt.searchParams.set('next', pathname + req.nextUrl.search);
       // Rewrite làm mất searchParams đặt trên URL (chứng minh live
       // 2026-12-13 ở dot-91: deep link rơi về `/`) — mang đích theo bằng header
       // request, route adopt đọc làm dự phòng (xem adoptTargetFromRequest).
-      const requestHeaders = new Headers(req.headers);
-      requestHeaders.set('x-adopt-next', pathname + req.nextUrl.search);
-      return NextResponse.rewrite(adopt, { request: { headers: requestHeaders } });
+      // dot-2855: qua internalRewrite ép http/gỡ forwarded-* như
+      // legacy (trước đây adopt thừa hưởng https -> EPROTO sau proxy TLS).
+      return internalRewrite(
+        req,
+        '/api/auth/sso-adopt',
+        { 'x-adopt-next': pathname + req.nextUrl.search },
+        { next: pathname + req.nextUrl.search },
+      );
     }
-    return NextResponse.rewrite(new URL('/login', req.url));
+    // dot-2855: /login cũng qua internalRewrite (cùng lý do adopt).
+    return internalRewrite(req, '/login');
   }
   return NextResponse.next();
 }
