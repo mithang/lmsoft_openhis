@@ -150,11 +150,11 @@ describe('dot2572 X-21 status messages toàn portal (trừ Shell/họ dot-2569/c
 });
 
 describe('dot2572 X-21 target ≥24px + khung cuộn dọc bàn phím', () => {
-  it('mọi checkbox có class h-6 w-6 (24px, WCAG 2.5.8), không còn h-4 w-4', () => {
+  it('mọi checkbox có class h-6 w-6 (24px, WCAG 2.5.8) hoặc h-11 w-11 (44px, dot-2923), không còn h-4 w-4', () => {
     const bad: string[] = [];
     for (const f of files) {
       for (const { tag, index } of openingTags(f.src)) {
-        if (tag.startsWith('<input') && tag.includes('type="checkbox"') && !tag.includes('h-6 w-6')) {
+        if (tag.startsWith('<input') && tag.includes('type="checkbox"') && !tag.includes('h-6 w-6') && !tag.includes('h-11 w-11')) {
           bad.push(`${f.rel}:${countNewlines(f.src, index)} ${tag.replace(/\s+/g, ' ').slice(0, 140)}`);
         }
       }

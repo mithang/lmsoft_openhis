@@ -29,6 +29,8 @@ import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2741 X-36
  * Tạo xong reload lưới phòng khám như gốc. Chưa nạp thành công / nạp
  * lỗi / danh sách chuyên gia rỗng / chưa chọn thì bấm tạo ra lỗi
  * inline fail-closed, không ghi mù (dot-2883).
+ * dot-2923 (review163 X-21): nút mã khoa + checkbox chuyên gia
+ * >=44px (r162 live: 18 control <44px, nút mã h20, checkbox 24).
  */
 
 const browserFetch: ConsultFetch = (input, init) => fetch(input, init);
@@ -519,7 +521,7 @@ export function ConsultClient() {
                       <td className={tdCls}>
                         <button
                           type="button"
-                          className="font-medium text-teal-800 underline"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center font-medium text-teal-800 underline"
                           onClick={() => selectDept(dept)}
                           aria-label={`Chọn khoa ${dept.name || dept.code} (${dept.code})`}
                           aria-pressed={selectedDept?.code === dept.code}
@@ -697,7 +699,7 @@ export function ConsultClient() {
                           data-consult-expert-check=""
                           aria-invalid={expertPickError ? true : undefined}
                           aria-describedby={expertPickError ? 'consult-expert-pick-error' : undefined}
-                          className="h-6 w-6 shrink-0"
+                          className="h-11 w-11 shrink-0 accent-teal-700"
                           checked={picked.includes(expert.gh)}
                           onChange={(e) => {
                             setExpertPickError('');

@@ -136,9 +136,9 @@ describe('dot2575 X-21 residual họ cây/giường/tổ hợp (review92 slice3)
     expect(bad).toEqual([]);
   });
 
-  it('mọi checkbox 24px h-6 w-6 (WCAG 2.5.8), không còn h-4 w-4', () => {
+  it('mọi checkbox h-6 w-6 (24px, WCAG 2.5.8) hoặc h-11 w-11 (44px, dot-2923), không còn h-4 w-4', () => {
     expect(
-      badWhere((t) => t.startsWith('<input') && t.includes('type="checkbox"') && !t.includes('h-6 w-6')),
+      badWhere((t) => t.startsWith('<input') && t.includes('type="checkbox"') && !t.includes('h-6 w-6') && !t.includes('h-11 w-11')),
     ).toEqual([]);
     for (const f of files) expect(f.src, f.rel).not.toContain('h-4 w-4');
   });
