@@ -63,7 +63,7 @@ const COUNT_LINES: Array<[string, string]> = [
   ['src/app/to-chuc/nguoi-dung/UsersClient.tsx', 'Trang {page} / {totalPages} — tổng {total} người dùng.'],
   ['src/app/to-chuc/nhan-vien/StaffClient.tsx', 'data-testid="nhan-vien-count"'],
   ['src/app/to-chuc/to-hop/CombinationClient.tsx', 'pagedCountLabel(sysTotal'],
-  ['src/app/to-chuc/to-hop/CombinationClient.tsx', 'dòng BHYT (tối đa 200 dòng như hệ thống gốc)'],
+  ['src/app/to-chuc/to-hop/CombinationClient.tsx', 'data-testid="combination-yb-count"'], // dot-2870 nhãn bền vững
   ['src/app/to-chuc/vai-tro/RoleClient.tsx', 'pagedCountLabel(total'],
   ['src/components/CatalogClient.tsx', 'data-testid={`${testId}-count`}'],
   ['src/components/CatalogClient.tsx', 'Trang {safePage} / {totalPages} — {filtered.length} dòng.'],
@@ -75,9 +75,9 @@ const COUNT_LINES: Array<[string, string]> = [
   ['src/components/SupplierSearch.tsx', 'data-testid="supplier-search-count"'],
   ['src/components/SystemAppsClient.tsx', 'data-testid="apps-count"'],
   ['src/components/DiagnoseLookup.tsx', 'data-testid="chan-doan-total"'],
-  ['src/app/du-lieu-co-ban/thuoc/MedicineBhytClient.tsx', '{yb.rows.length} dòng'],
-  ['src/app/du-lieu-co-ban/thuoc/MedicineBhytClient.tsx', '{xnh.rows.length} dòng'],
-  ['src/app/du-lieu-co-ban/thuoc/MedicineBhytClient.tsx', '{names.rows.length} dòng'],
+  ['src/app/du-lieu-co-ban/thuoc/MedicineBhytClient.tsx', 'data-testid="medicine-bhyt-yb-count"'], // dot-2870
+  ['src/app/du-lieu-co-ban/thuoc/MedicineBhytClient.tsx', 'data-testid="medicine-bhyt-xnh-count"'], // dot-2870
+  ['src/app/du-lieu-co-ban/thuoc/MedicineBhytClient.tsx', 'data-testid="medicine-bhyt-name-count"'], // dot-2870
   // dot-2687 (review126 X-36): nhãn OrganizeLookup qua
   // organizeGridCountLabel 3 trạng thái (rỗng thật 1/1, không 1/0).
   ['src/app/to-chuc/OrganizeLookup.tsx', 'organizeGridCountLabel({'],

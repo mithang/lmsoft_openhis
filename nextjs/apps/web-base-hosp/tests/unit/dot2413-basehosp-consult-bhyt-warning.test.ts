@@ -61,8 +61,10 @@ describe('dot2413 BHYT/XNH cảnh báo kết quả rỗng', () => {
     expect(client).toContain("catalogEmptyWarning(yb, 'danh mục thuốc BHYT')");
     expect(client).toContain("catalogEmptyWarning(xnh, 'danh mục BHYT nông thôn mới')");
     expect(client).toContain("catalogEmptyWarning(names, 'danh mục tên hạng mục BHYT')");
-    // XNH không còn im lặng khi rỗng: có dòng đếm như mục thuốc BHYT.
-    expect(client).toContain('xnh.rows.length} dòng');
+    // XNH không còn im lặng khi rỗng: có dòng đếm như mục thuốc
+    // BHYT (dot-2870: nhãn bền vững pagedCountStateLabel).
+    expect(client).toContain('data-testid="medicine-bhyt-xnh-count"');
+    expect(client).toContain('total: xnh && !xnh.nullResult ? xnh.rows.length : null,');
   });
 });
 
