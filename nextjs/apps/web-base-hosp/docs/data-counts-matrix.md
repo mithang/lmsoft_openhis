@@ -1492,3 +1492,85 @@ Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn mới
 Antibiotic/testid cần web-checker xác nhận live sau merge +
 rebuild cùng 8 dòng tab/chọn trên; worker không
 login/build/deploy/merge/push/xóa MVC và không tự promote.
+
+## Cập nhật dot-2895 (review159, X-36 nhãn 58 action + bảng 7 dòng exercised)
+
+Audit tại base V2.2 `ed273f1b3` (Planning → Review → Development →
+Testing → Review; senior tự approve, ghi tại đây và trong lock
+test dot2895; disjoint chỉ component nhãn count + doc này + test
+mới, không Shell/middleware/session): từ dot-2888 (3 defect nhãn
+đã sửa, 7 dòng thiếu exercised, 1 n/a ItemsData star) audit nốt
+bề mặt nhãn Tổng của 58 action paged — BaseCrud (54 chỗ gọi
+listAction) + 12 paged client riêng (Role/Combination×7/
+ModuleButton/OrganizeLookup/Gzyb/Antibiotic). Họ đã đúng testid
+riêng từng scope: `vai-tro-count`, `combination-system-count`/
+`combination-yb-count`, `module-button-count` (≠
+`module-button-modules-count`), `organize-grid-count` (≠ nhãn cây
+BaseCrud), `antibiotic-group-count`/`antibiotic-detail-count`,
+`items-type-count` (≠ mục theo loại). Nghiên cứu mẫu
+DataTables/jqGrid + master-data HIS: mỗi lưới một nhãn đếm bền
+vững 3 trạng thái gắn testid riêng; trang nhiều lưới scope theo
+section `aria-label=config.title`; dữ liệu lọc cũ không hiện
+dưới nhãn lọc mới.
+
+Defect thật còn lại đã sửa: (1) nhãn Tổng chính BaseCrudClient
+không testid — trang nhiều lưới (chan-doan chẩn đoán/phẫu thuật,
+nhan-vien panel HisDoctor + Quản trị nhân viên, nguoi-dung
+UsersClient/AdminReset + Quản trị người dùng, to-chuc cây +
+lookup, tu-dien số loại + mục theo loại, thu-vien-chung từng
+tab) sweep lấy nhầm nhãn lưới khác, đúng họ conflated dot-2888
+đã sửa cho Combination/Organize nhưng chưa sửa lưới dùng chung;
+nay `base-crud-count`, driver đọc trong
+`section[aria-label="<title>"]`. (2) GzybCatalogueClient nhãn
+Tổng không testid; nay `gzyb-count`. (3) AdminResetPasswordClient
+tìm lại giữ Tổng + options của từ khóa cũ suốt lúc tải (residual
+dot-2870); nay xóa records/options về null trước fetch, nhãn ghi
+"Đang tải — chưa xác định tổng số người dùng.", lỗi/rỗng thật
+giữ nguyên 3 trạng thái. Không hardcode số demo, không đổi
+payload/nghiệp vụ/scope backend.
+
+### Bảng 7 dòng exercised cho web-checker (driver thao tác chính xác)
+
+Write-free, desktop + mobile, phiên demo org DY, keyword/lọc
+rỗng, **0 POST ghi**, không bấm Lưu/Xóa/Đồng bộ/Đối mã; chờ nhãn
+hết trạng thái Đang tải/chưa xác định rồi mới đọc; ghi nhãn thật
+theo đúng testid + rows trang 1 + BFF status. Snapshot scope đo
+r156 — DB/seed đổi thì đo lại bằng script dot-2873 trước khi kết
+luận lệch. Combination: mỗi tab mount lại (`key=active.id`) nên
+type/keyword/Nguồn dữ liệu reset mặc định (type Tất cả `qb`,
+Nguồn `1` Chế độ xem hệ thống) — phải đặt lại Nguồn ở từng tab;
+không bấm dòng hệ thống (bấm dòng tự tra BHYT theo mã dòng, làm
+lệch lọc rỗng của dòng ds2). Nút tra BHYT ghi "Tìm kiếm" trong
+form `aria-label="Tìm kiếm <Thuốc/Vật tư/Hạng mục> BHYT"`, phân
+biệt nút Tìm kiếm của form hệ thống phía trên.
+
+| # | Action / scope | Route + thao tác driver chính xác | Đọc nhãn | Kỳ vọng |
+| ---: | --- | --- | --- | --- |
+| 1 | `ModuleButton_GetGridJson` sample-module2 = 3 | `/to-chuc/nut-chuc-nang`: chờ `#module-button-module` hết disabled, chọn option `value='2'` (selectOption value, không chọn theo text vì tên menu trùng/thụt cấp) | `module-button-count` (không đọc `module-button-modules-count` Tổng menu) | Tổng 3 nút chức năng |
+| 2 | `Combination_GetClxxList` type-qb = 8 | `/to-chuc/to-hop`: bấm `#combination-tab-vat-tu` (Đối mã vật tư), giữ radio Tất cả + `#combination-keyword-vat-tu` rỗng, chờ tải xong | `combination-system-count` | Tổng 8 bản ghi · Trang 1/1 |
+| 3 | `Combination_GetXmxxList` type-qb = 5854 | `/to-chuc/to-hop`: bấm `#combination-tab-hang-muc` (Đối mã hạng mục), radio Tất cả + `#combination-keyword-hang-muc` rỗng | `combination-system-count` | Tổng 5854 bản ghi · Trang 1/293 |
+| 4 | `Combination_GetYpypxxList` ds2-top200 = 0 | tab mặc định `#combination-tab-thuoc`: đặt `#combination-datasource-thuoc` = `2` (Thư mục tải BHYT), giữ `#combination-gjybdm-thuoc`/`#combination-pzwh-thuoc`/`#combination-ypmc-thuoc` rỗng, bấm Tìm kiếm trong form "Tìm kiếm Thuốc BHYT" | `combination-yb-count` | Tổng 0 dòng BHYT (tối đa 200 dòng như hệ thống gốc) |
+| 5 | `Combination_GetYbclxxList` ds2-top200 = 0 | bấm `#combination-tab-vat-tu` rồi đặt lại `#combination-datasource-vat-tu` = `2` (Thư mục tải BHYT, reset sau chuyển tab), lọc BHYT rỗng, Tìm kiếm form "Tìm kiếm Vật tư BHYT" | `combination-yb-count` | Tổng 0 dòng BHYT (tối đa 200 dòng như hệ thống gốc) |
+| 6 | `Combination_GetYbxmxxList` ds2-top200 = 0 | bấm `#combination-tab-hang-muc` rồi đặt lại `#combination-datasource-hang-muc` = `2` (Thư mục tải BHYT), lọc BHYT rỗng, Tìm kiếm form "Tìm kiếm Hạng mục BHYT" | `combination-yb-count` | Tổng 0 dòng BHYT (tối đa 200 dòng như hệ thống gốc) |
+| 7 | `ItemsData_GetGridJson` org-sample-jytj = 24 | `/tu-dien`: gõ `jytj` vào `#items-type-filter`, bấm treeitem chứa `(jytj)` trong cây Loại từ điển, chờ section Quản trị mục từ điển hiện, keyword lưới mục rỗng | `section[aria-label="Quản trị mục từ điển"] [data-testid="base-crud-count"]` (không đọc `items-type-count` số loại) | Tổng 24 bản ghi — trang 1/1 |
+
+Đọc lại kèm theo (không thuộc 7 dòng): Organize
+`organize-grid-count` Trang 1/1 — 1 bản ghi tách nhãn cây
+`section[aria-label="Quản lý tổ chức"]` `base-crud-count` Tổng 3;
+Antibiotic `antibiotic-group-count` Tổng 3 phân loại cấp 1, chọn
+Cephalosporin đọc `antibiotic-detail-count` Tổng 1 phân loại
+cấp 2; Gzyb chọn tbname đọc `gzyb-count` Tổng 0 từng danh mục;
+AdminReset tìm từ khóa ZZ không khớp: lúc tải nhãn chưa xác
+định, xong Tổng 0 người dùng + "Chưa có người dùng nào.".
+Khóa bởi
+`tests/unit/dot2895-basehosp-review159-x36-labels.test.ts`
+(FAIL-on-base 4/5 trước sửa; test audit họ đã đúng PASS cả base).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — nhãn/testid
+mới + 7 dòng exercised cần web-checker xác nhận live sau merge +
+rebuild (desktop + mobile, 0 POST ghi) mới xét promote, quyết
+định thuộc parent/controller; registry
+`scripts/x36-count-scope-remaining.mjs` kỳ vọng Antibiotic
+(`antibiotic-rows`) vẫn ngoài disjoint slice này, parent cập
+nhật khi merge. Worker không login/DB/deploy/merge/push/xóa MVC
+và không tự promote.
