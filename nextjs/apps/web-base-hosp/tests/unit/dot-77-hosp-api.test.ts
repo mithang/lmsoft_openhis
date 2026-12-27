@@ -32,12 +32,20 @@ describe('hosp-api.ts — dot-77 #70 nhà cung cấp thuốc', () => {
     expect(formatHospTimestamp(new Date(Date.UTC(2026, 11, 13, 0, 7, 7)) /* dot-2050: instant UTC -> giờ ICT */)).toBe('2026-12-13T07:07:07');
   });
 
-  it('hospEnvelope bọc đủ Token + TokenType + Timestamp', () => {
-    const env = hospEnvelope({ keyword: 'skyy', OrganizeId: 'org-1' }, 'guid-token');
+  it('hospEnvelope bọc đủ Token + TokenType + Timestamp + identity (dot-2875 ký v2)', () => {
+    const env = hospEnvelope(
+      { keyword: 'skyy' },
+      'guid-token',
+      { userCode: '000000', userName: 'Quản trị' },
+      'org-1',
+      'MedicineSupplier.Query',
+    );
     expect(env.Token).toBe('guid-token');
     expect(env.TokenType).toBe('base.api');
     expect(env.Timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/);
     expect(env.keyword).toBe('skyy');
+    expect(env.OrganizeId).toBe('org-1');
+    expect(env.userCode).toBe('000000');
   });
 
   it('paginateSuppliers: 3 dòng, pageSize 10 → 1 trang, đủ 3 dòng', () => {

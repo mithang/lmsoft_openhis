@@ -128,6 +128,7 @@ describe('dot-2761 orgId session duong gui chuan hoa NFC + colon fail-closed', (
       USER_NFC,
       'Thong bao',
       'msg:1',
+      { userCode: '000000', userName: '' },
     );
   });
 
@@ -156,6 +157,7 @@ describe('dot-2761 orgId session duong gui chuan hoa NFC + colon fail-closed', (
       '000000',
       'Thong bao',
       undefined,
+      { userCode: '000000', userName: '' },
     );
   });
 });

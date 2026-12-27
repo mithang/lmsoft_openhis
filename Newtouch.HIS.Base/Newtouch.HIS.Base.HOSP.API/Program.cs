@@ -101,14 +101,19 @@ builder.Services.AddSignalR();
 var app = builder.Build();
 
 // dot-2866 (review155 X-04/X-09): IdentitySigVerifier đọc raw
-// JSON body sau model binding nên POST /api/Base/* phải
-// EnableBuffering trước khi vào controller. Chỉ đường Base
-// (envelope identity BFF ký), không đổi hành vi route khác.
+// JSON body sau model binding nên POST đường envelope identity
+// BFF ký phải EnableBuffering trước khi vào controller.
+// dot-2875: thêm MedicineSupplier/Query + notice/sendNoticeToUser
+// (hai đường ngoài /api/Base nay cũng ký identitySig v2).
 app.Use(async (context, next) =>
 {
     if (HttpMethods.IsPost(context.Request.Method)
-        && context.Request.Path.StartsWithSegments(
-            "/api/Base", System.StringComparison.OrdinalIgnoreCase))
+        && (context.Request.Path.StartsWithSegments(
+                "/api/Base", System.StringComparison.OrdinalIgnoreCase)
+            || context.Request.Path.StartsWithSegments(
+                "/api/MedicineSupplier", System.StringComparison.OrdinalIgnoreCase)
+            || context.Request.Path.StartsWithSegments(
+                "/api/notice", System.StringComparison.OrdinalIgnoreCase)))
     {
         context.Request.EnableBuffering();
     }

@@ -54,6 +54,17 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         [DefaultAuthorize]
         public ContentResult SendNoticeToUser([FromBody] NoticeModel notice)
         {
+            // dot-2875: verify identitySig v2 (action ràng
+            // notice.sendNoticeToUser) trước CommonExecute/hub;
+            // orgid đích trong payload phải khớp OrganizeId
+            // envelope đã ký (không ký một cơ sở gửi cơ sở khác).
+            var sig = VerifyIdentitySig("notice.sendNoticeToUser", out var verifiedOrg);
+            if (sig == IdentitySigVerifier.Result.Rejected
+                || (sig == IdentitySigVerifier.Result.AllowedVerified
+                    && !string.Equals(verifiedOrg, notice?.orgid, StringComparison.Ordinal)))
+            {
+                return IdentitySigInvalidResponse();
+            }
             var response = CommonExecute<NoticeModel, DefaultResponse>((req, resp) =>
             {
                 string[] users = req.user.Split(',');

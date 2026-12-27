@@ -1,7 +1,13 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ApiClient } from '@his-next/api-client';
-import { hospApiUrl, svcNextjsAccount, svcNextjsPassword } from './env';
+import {
+  hospApiUrl,
+  productionIdentitySecretError,
+  svcNextjsAccount,
+  svcNextjsPassword,
+} from './env';
+import { buildBaseEnvelope, type BaseIdentity } from './base-api';
 import { typedRows } from './manage-api';
 import { NoticeSendAckSchema, assertNoticeSendAck } from './notice-send';
 
@@ -29,6 +35,13 @@ import { NoticeSendAckSchema, assertNoticeSendAck } from './notice-send';
  *   `TOKEN_TYPE_NOT_MATCH`; không token → 40004 `TOKEN_IS_REQUIRED`).
  * - ApiClient tự unwrap `{code, sub_msg?, data}` và throw khi code != 10000.
  *
+ * dot-2875 (review156 X-04/X-09): hai đường nghiệp vụ dưới đây
+ * (MedicineSupplier/Query + notice/sendNoticeToUser) ký cùng
+ * identitySig HMAC v2 như /api/Base (buildBaseEnvelope, action
+ * ràng đích, identity phiên thật) và backend verify trước
+ * CommonExecute khi BFF_SESSION_SECRET đặt phía HOSP.API;
+ * production thiếu secret BFF chặn trước token/fetch. Registry
+ * mọi đường BFF -> 5333: docs/identity-sig-registry.md.
  * Endpoint duy nhất vòng này: `MedicineSupplier/Query`
  * (`ISysMedicineSupplierRepo` → `xt_ypgys`, lọc `zt="1" AND OrganizeId`,
  * keyword theo `gysmc/gysCode/py`, chỉ trả `gysId, gysCode, gysmc, py`).
@@ -83,6 +96,42 @@ function hospClient(): ApiClient {
   return _hospClient;
 }
 
+/**
+ * dot-2875: client cho envelope đã ký — maxRetries: 0 vì retry
+ * transport gửi lại cùng identityNonce sẽ bị backend dedupe
+ * chống replay từ chối (IDENTITY_SIG_INVALID); muốn thử lại
+ * phải dựng envelope/nonce mới ở tầng caller. GetToken (chưa
+ * ký, credential dịch vụ) giữ retry 1 như cũ.
+ */
+let _signedHospClient: ApiClient | null = null;
+function signedHospClient(): ApiClient {
+  _signedHospClient ??= new ApiClient({
+    baseUrl: hospApiUrl(),
+    timeoutMs: 15000,
+    maxRetries: 0,
+  });
+  return _signedHospClient;
+}
+
+/** Action ràng chữ ký v2 cho hai đường ngoài /api/Base (dot-2875). */
+export const SUPPLIER_QUERY_ACTION = 'MedicineSupplier.Query';
+export const NOTICE_SEND_ACTION = 'notice.sendNoticeToUser';
+
+/**
+ * dot-2875: cổng trước mọi đường ký ngoài /api/Base — production
+ * thiếu BFF_SESSION_SECRET hợp lệ chặn trước token/fetch như
+ * callBase dot-2813 (không gửi unsigned ở production), identity
+ * phiên rỗng fail-closed thay vì ký danh tính trống backend
+ * chắc chắn từ chối.
+ */
+function assertSignedHospCall(identity: BaseIdentity): void {
+  const secretError = productionIdentitySecretError();
+  if (secretError) throw new Error(secretError);
+  if (!identity?.userCode?.trim()) {
+    throw new Error('Phiên đăng nhập thiếu danh tính người dùng');
+  }
+}
+
 /** Timestamp HOSP.API: ISO local "yyyy-MM-ddTHH:mm:ss" (đúng format probe). */
 export function formatHospTimestamp(d = new Date()): string {
   // dot-2050: Timestamp envelope là giờ tường naive (không múi giờ)
@@ -103,9 +152,23 @@ export function formatHospTimestamp(d = new Date()): string {
   return `${parts.year.padStart(4, '0')}-${parts.month}-${parts.day}T${hour}:${parts.minute}:${parts.second}`;
 }
 
-/** Envelope `RequestBase` gửi HOSP.API (token GUID + TokenType + Timestamp). */
-export function hospEnvelope<T>(data: T, token: string) {
-  return { ...data, Token: token, TokenType: HOSP_TOKEN_TYPE, Timestamp: formatHospTimestamp() };
+/**
+ * Envelope `RequestBase` gửi HOSP.API, ký identitySig v2
+ * (dot-2875): dùng chung buildBaseEnvelope với /api/Base —
+ * envelope/identity đặt sau payload (client không ghi đè được),
+ * action đích + nonce mới + hash payload vào chữ ký. Chưa đặt
+ * secret mạnh ngoài production thì không sig/nonce (staged
+ * legacy, backend chưa đặt secret cũng cho qua); production
+ * caller chặn trước ở assertSignedHospCall.
+ */
+export function hospEnvelope<T extends Record<string, unknown>>(
+  data: T,
+  token: string,
+  identity: BaseIdentity,
+  organizeId: string,
+  action: string,
+): Record<string, unknown> {
+  return buildBaseEnvelope(data, token, identity, organizeId, new Date(), action);
 }
 
 const HOSP_TOKEN_TTL_MS = 20 * 60 * 1000;
@@ -147,11 +210,16 @@ export async function getHospToken(): Promise<string> {
  * Keyword khớp `gysmc` (contains) hoặc `gysCode`/`py` (contains, uppercase)
  * theo đúng SQL vendor; OrganizeId bắt buộc (BFF luôn truyền rõ).
  */
-export async function getSuppliers(keyword: string, organizeId: string): Promise<Supplier[]> {
+export async function getSuppliers(
+  keyword: string,
+  organizeId: string,
+  identity: BaseIdentity,
+): Promise<Supplier[]> {
+  assertSignedHospCall(identity);
   const token = await getHospToken();
-  return hospClient().post(
+  return signedHospClient().post(
     '/api/MedicineSupplier/Query',
-    hospEnvelope({ keyword, OrganizeId: organizeId }, token),
+    hospEnvelope({ keyword }, token, identity, organizeId, SUPPLIER_QUERY_ACTION),
     // Schema có .transform: T là OUTPUT nhờ post input-unknown (dot-2081/2084), không cast.
     typedRows(SupplierSchema),
   );
@@ -196,11 +264,26 @@ export function paginateSuppliers(all: Supplier[], page: number, pageSize: numbe
  * fallback thành công giả dot-2076) và không trả message ra
  * caller để BFF không echo nội dung thông báo.
  */
-export async function sendNoticeToUser(orgId: string, user: string, message: string, msgId?: string): Promise<void> {
+export async function sendNoticeToUser(
+  orgId: string,
+  user: string,
+  message: string,
+  msgId: string | undefined,
+  identity: BaseIdentity,
+): Promise<void> {
+  assertSignedHospCall(identity);
   const token = await getHospToken();
-  const data = await hospClient().post(
+  const data = await signedHospClient().post(
     '/api/notice/sendNoticeToUser',
-    hospEnvelope({ orgid: orgId, user, message, msgid: msgId ?? '' }, token),
+    // orgid đích gửi nằm trong payload hash; OrganizeId envelope
+    // = cùng org phiên, backend verified thì bắt hai giá trị khớp.
+    hospEnvelope(
+      { orgid: orgId, user, message, msgid: msgId ?? '' },
+      token,
+      identity,
+      orgId,
+      NOTICE_SEND_ACTION,
+    ),
     NoticeSendAckSchema,
   );
   assertNoticeSendAck(data, message);

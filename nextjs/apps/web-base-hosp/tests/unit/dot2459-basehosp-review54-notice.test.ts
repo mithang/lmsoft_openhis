@@ -99,7 +99,10 @@ describe('dot2459 A114/A115 route /api/hosp/notice', () => {
     );
     expect(res.status).toBe(200);
     expect(mocks.sendNoticeToUser).toHaveBeenCalledTimes(1);
-    expect(mocks.sendNoticeToUser).toHaveBeenCalledWith('org-1', '000000,0376', MARKER, 'm-1');
+    expect(mocks.sendNoticeToUser).toHaveBeenCalledWith('org-1', '000000,0376', MARKER, 'm-1', {
+      userCode: '000000',
+      userName: '',
+    });
     const text = await res.text();
     expect(text).not.toContain(MARKER);
     expect(text).not.toContain('0376');
