@@ -169,7 +169,9 @@ describe('dot2890 backend verifier dual-secret + nonce Redis (X-04/X-09)', () =>
   });
 
   it('NoticeHub nhận NOTICE_HUB_TICKET_SECRET_PREVIOUS cùng cửa sổ', () => {
-    const cs = readApi(join('Hubs', 'NoticeHub.cs'));
+    // dot-2897: verify tách sang NoticeHubTicketVerifier dùng
+    // chung negotiate + hub; kỳ vọng giữ nguyên nội dung.
+    const cs = readApi(join('Hubs', 'NoticeHubTicketVerifier.cs'));
     expect(cs).toContain('NOTICE_HUB_TICKET_SECRET_PREVIOUS');
     expect(cs).toContain('FixedTimeEquals');
   });
@@ -181,6 +183,7 @@ describe('dot2890 backend verifier dual-secret + nonce Redis (X-04/X-09)', () =>
       readApp('src/lib/notice-hub-ticket.ts'),
       readApi(join('Envelope', 'IdentitySigVerifier.cs')),
       readApi(join('Hubs', 'NoticeHub.cs')),
+      readApi(join('Hubs', 'NoticeHubTicketVerifier.cs')),
     ].join('\n');
     expect(signingFiles).toContain('BFF_SESSION_SECRET_PREVIOUS');
     expect(signingFiles).not.toMatch(/BFF_SESSION_SECRET_(OLD|NEXT)/);

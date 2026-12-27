@@ -100,6 +100,20 @@ namespace Newtouch.HIS.Base.HOSP.API.Controllers
         [HttpPost("GetToken")]
         public ContentResult GetToken([FromBody] AuthGetTokenRequest request)
         {
+            // dot-2897 (review159 X-04/X-09): khi
+            // BFF_SESSION_SECRET đặt phía backend, body phải
+            // mang bffSig hợp lệ (VerifyGetToken) — kiểm trước
+            // CommonExecute/CheckPwd để request unsigned/sig
+            // giả không thành oracle credential và không chạm
+            // BaseAPI/DB. Chưa đặt secret non-production là
+            // staged legacy; Production thiếu secret
+            // fail-closed như đường identitySig. GetTokenbyProxy
+            // giữ nguyên cổng Authorized (caller .NET
+            // SitePdsAPIHelper, không caller BFF).
+            if (VerifyGetTokenSig() == IdentitySigVerifier.Result.Rejected)
+            {
+                return IdentitySigInvalidResponse();
+            }
             Action<AuthGetTokenRequest, DefaultResponse> ac = (req, resp) =>
             {
                 if (string.IsNullOrWhiteSpace(req.TokenType))

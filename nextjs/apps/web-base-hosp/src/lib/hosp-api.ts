@@ -7,7 +7,7 @@ import {
   svcNextjsAccount,
   svcNextjsPassword,
 } from './env';
-import { buildBaseEnvelope, type BaseIdentity } from './base-api';
+import { buildBaseEnvelope, buildGetTokenBody, type BaseIdentity } from './base-api';
 import { typedRows } from './manage-api';
 import { NoticeSendAckSchema, assertNoticeSendAck } from './notice-send';
 
@@ -90,18 +90,14 @@ export type Supplier = z.infer<typeof SupplierSchema>;
 
 const GetTokenDataSchema = z.object({ token: z.string().min(1) }).passthrough();
 
-let _hospClient: ApiClient | null = null;
-function hospClient(): ApiClient {
-  _hospClient ??= new ApiClient({ baseUrl: hospApiUrl(), timeoutMs: 15000, maxRetries: 1 });
-  return _hospClient;
-}
-
 /**
  * dot-2875: client cho envelope đã ký — maxRetries: 0 vì retry
  * transport gửi lại cùng identityNonce sẽ bị backend dedupe
  * chống replay từ chối (IDENTITY_SIG_INVALID); muốn thử lại
- * phải dựng envelope/nonce mới ở tầng caller. GetToken (chưa
- * ký, credential dịch vụ) giữ retry 1 như cũ.
+ * phải dựng envelope/nonce mới ở tầng caller. dot-2897:
+ * GetToken nay cũng ký bffNonce/bffSig nên dùng chung client
+ * này (trước đây client riêng retry 1 gửi lại cùng body
+ * unsigned); xin token lỗi thì lần gọi sau dựng body mới.
  */
 let _signedHospClient: ApiClient | null = null;
 function signedHospClient(): ApiClient {
@@ -186,19 +182,19 @@ let cachedHospToken: CachedHospToken | null = null;
  * Mật khẩu chỉ MD5 trong bộ nhớ lúc gọi — không log, không lưu.
  */
 export async function getHospToken(): Promise<string> {
+  // dot-2897: production thiếu secret hợp lệ thì không xin
+  // token unsigned (kể cả token cache) — cùng cổng
+  // assertSignedHospCall, phòng caller trực tiếp sau này.
+  const secretError = productionIdentitySecretError();
+  if (secretError) throw new Error(secretError);
   if (cachedHospToken && cachedHospToken.expiresAtMs - Date.now() > HOSP_TOKEN_REFRESH_BEFORE_MS) {
     cachedHospToken.expiresAtMs = Date.now() + HOSP_TOKEN_TTL_MS;
     return cachedHospToken.token;
   }
   const passwordMd5 = createHash('md5').update(svcNextjsPassword(), 'utf-8').digest('hex');
-  const res = await hospClient().post(
+  const res = await signedHospClient().post(
     '/api/Auth/GetToken',
-    {
-      Account: svcNextjsAccount(),
-      Password: passwordMd5,
-      TokenType: HOSP_TOKEN_TYPE,
-      Timestamp: formatHospTimestamp(),
-    },
+    buildGetTokenBody(svcNextjsAccount(), passwordMd5, HOSP_TOKEN_TYPE),
     GetTokenDataSchema,
   );
   cachedHospToken = { token: res.token, expiresAtMs: Date.now() + HOSP_TOKEN_TTL_MS };

@@ -131,28 +131,8 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
             verifiedOrganizeId = null;
             verifiedUserCode = null;
             var production = isProduction || EnvIsProduction();
-            var secret = Environment.GetEnvironmentVariable("BFF_SESSION_SECRET")?.Trim();
-            var previous = Environment
-                .GetEnvironmentVariable("BFF_SESSION_SECRET_PREVIOUS")?.Trim();
-            if (string.IsNullOrEmpty(secret) && string.IsNullOrEmpty(previous))
-            {
-                return production ? Result.Rejected : Result.AllowedStaged;
-            }
-            // dot-2890: có PREVIOUS mà thiếu/hỏng hiện tại, hoặc
-            // PREVIOUS hỏng/trùng hiện tại = lỗi cấu hình, từ chối
-            // hết (kể cả non-production) thay vì staged/bỏ qua.
-            if (string.IsNullOrEmpty(secret)
-                || secret.Length < SecretMinLength)
-            {
-                return Result.Rejected;
-            }
-            var secrets = new List<string> { secret };
-            if (!string.IsNullOrEmpty(previous))
-            {
-                if (previous.Length < SecretMinLength || previous == secret)
-                    return Result.Rejected;
-                secrets.Add(previous);
-            }
+            var gate = ResolveSecrets(production, out var secrets);
+            if (gate.HasValue) return gate.Value;
             if (string.IsNullOrEmpty(rawJson) || action == null) return Result.Rejected;
 
             List<KeyValuePair<string, JToken>> fields;
@@ -256,6 +236,153 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
             return Result.AllowedVerified;
         }
 
+        /// <summary>Cổng secret dùng chung Verify/VerifyGetToken:
+        /// chưa đặt env nào = staged non-production / Rejected
+        /// production; đặt mà hỏng (hiện tại thiếu/ngắn, PREVIOUS
+        /// hỏng/trùng — dot-2890) = Rejected mọi môi trường.
+        /// Trả null + secrets (hiện tại + PREVIOUS hợp lệ) khi
+        /// phải verify chữ ký thật.</summary>
+        private static Result? ResolveSecrets(bool production, out List<string> secrets)
+        {
+            secrets = null;
+            var secret = Environment.GetEnvironmentVariable("BFF_SESSION_SECRET")?.Trim();
+            var previous = Environment
+                .GetEnvironmentVariable("BFF_SESSION_SECRET_PREVIOUS")?.Trim();
+            if (string.IsNullOrEmpty(secret) && string.IsNullOrEmpty(previous))
+            {
+                return production ? Result.Rejected : Result.AllowedStaged;
+            }
+            if (string.IsNullOrEmpty(secret)
+                || secret.Length < SecretMinLength)
+            {
+                return Result.Rejected;
+            }
+            secrets = new List<string> { secret };
+            if (!string.IsNullOrEmpty(previous))
+            {
+                if (previous.Length < SecretMinLength || previous == secret)
+                {
+                    secrets = null;
+                    return Result.Rejected;
+                }
+                secrets.Add(previous);
+            }
+            return null;
+        }
+
+        private const string GetTokenSigDomain = "ohis-next-gettoken:base-hosp:v1";
+
+        private static readonly string[] GetTokenKeys =
+        {
+            "Account", "Password", "TokenType", "Timestamp",
+            "bffNonce", "bffSig",
+        };
+
+        public static Result VerifyGetToken(string rawJson, bool isProduction)
+            => VerifyGetToken(rawJson, isProduction, DateTimeOffset.UtcNow);
+
+        /// <summary>
+        /// dot-2897 (review159 X-04/X-09): verify bffSig của
+        /// Auth/GetToken (lib/base-api.ts buildGetTokenBody).
+        /// Trước đây credential dịch vụ một mình đủ xin svc
+        /// token; nay khi BFF_SESSION_SECRET đặt phía backend,
+        /// body phải mang HMAC domain riêng ràng TokenType +
+        /// Account + Timestamp ICT ±5 phút + bffNonce (dedupe
+        /// cùng nonce store Redis, namespace riêng) + SHA-256
+        /// của Password md5 — rò credential không xin được
+        /// token, rò secret không có credential, sig không
+        /// transplant sang account/password khác. Đúng 6 khóa
+        /// canonical hoa-thường, không khóa thừa/trùng biến thể
+        /// (bind .NET không phân biệt hoa-thường). Caller gọi
+        /// trước CheckPwd nên sig sai không thành oracle
+        /// credential/DB. Cổng rollout cùng identitySig Base:
+        /// web-base-web/web-sett chưa ký sẽ nhận
+        /// IDENTITY_SIG_INVALID ngay ở GetToken khi bật env.
+        /// </summary>
+        public static Result VerifyGetToken(
+            string rawJson, bool isProduction, DateTimeOffset utcNow)
+        {
+            var production = isProduction || EnvIsProduction();
+            var gate = ResolveSecrets(production, out var secrets);
+            if (gate.HasValue) return gate.Value;
+            if (string.IsNullOrEmpty(rawJson)) return Result.Rejected;
+
+            List<KeyValuePair<string, JToken>> fields;
+            try
+            {
+                fields = ParseTopLevel(rawJson);
+            }
+            catch
+            {
+                return Result.Rejected;
+            }
+            if (fields == null || fields.Count != GetTokenKeys.Length)
+                return Result.Rejected;
+            var byKey = new Dictionary<string, JToken>(StringComparer.Ordinal);
+            foreach (var canonical in GetTokenKeys)
+            {
+                var matches = fields
+                    .Where(f => string.Equals(f.Key, canonical, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                if (matches.Count != 1 || matches[0].Key != canonical)
+                    return Result.Rejected;
+                byKey[canonical] = matches[0].Value;
+            }
+
+            string Str(string key) =>
+                byKey[key].Type == JTokenType.String ? (string)byKey[key] : null;
+
+            var account = Str("Account");
+            var password = Str("Password");
+            var timestamp = Str("Timestamp");
+            var nonce = Str("bffNonce");
+            var sig = Str("bffSig");
+            if (!IsCleanIdentity(account, 128, required: true)
+                || string.IsNullOrEmpty(password)
+                || password.Length > 128
+                || Str("TokenType") != TokenType
+                || timestamp == null
+                || !IsBase64Url(nonce, 22)
+                || !IsBase64Url(sig, 43))
+            {
+                return Result.Rejected;
+            }
+            if (!TryParseIctTimestamp(timestamp, out var tsInstant)) return Result.Rejected;
+            if ((utcNow - tsInstant).Duration() > MaxSkew) return Result.Rejected;
+
+            var parts = new[]
+            {
+                GetTokenSigDomain, TokenType, account, timestamp,
+                nonce, Sha256Hex(password),
+            };
+            var canonicalText = string.Join("|", parts.Select(p => p.Length + ":" + p));
+            var a = Encoding.UTF8.GetBytes(sig);
+            var matched = false;
+            foreach (var candidate in secrets)
+            {
+                string expected;
+                using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(candidate)))
+                {
+                    expected = Base64Url(
+                        hmac.ComputeHash(Encoding.UTF8.GetBytes(canonicalText)));
+                }
+                var b = Encoding.UTF8.GetBytes(expected);
+                if (a.Length == b.Length
+                    && CryptographicOperations.FixedTimeEquals(a, b))
+                {
+                    matched = true;
+                }
+            }
+            if (!matched) return Result.Rejected;
+            if (!TryConsumeNonce(
+                    nonce, tsInstant + MaxSkew, utcNow, production,
+                    "ohis:gettoken-nonce:base-hosp:v1:"))
+            {
+                return Result.Rejected;
+            }
+            return Result.AllowedVerified;
+        }
+
         private static bool EnvIsProduction()
         {
             foreach (var name in new[] { "ASPNETCORE_ENVIRONMENT", "DOTNET_ENVIRONMENT" })
@@ -281,7 +408,8 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
         /// riêng tắt Redis tường minh (dev/test).</summary>
         private static bool TryConsumeNonce(
             string nonce, DateTimeOffset expiry, DateTimeOffset utcNow,
-            bool production)
+            bool production,
+            string keyPrefix = "ohis:identity-nonce:base-hosp:v2:")
         {
             var ttl = expiry - utcNow;
             if (ttl <= TimeSpan.Zero) return false;
@@ -301,7 +429,9 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
             if (string.IsNullOrEmpty(connection))
             {
                 if (production) return false;
-                return TryConsumeNonceInProcess(nonce, expiry, utcNow);
+                // dot-2897: namespace theo họ ký (identity/
+                // gettoken) để nonce hai họ không đụng nhau.
+                return TryConsumeNonceInProcess(keyPrefix + nonce, expiry, utcNow);
             }
             try
             {
@@ -309,8 +439,7 @@ namespace Newtouch.HIS.Base.HOSP.API.Envelope
                 if (db == null) return false;
                 // Hash nonce làm khóa: Redis không giữ nonce thô,
                 // prefix tách namespace khỏi token/session key.
-                var key = "ohis:identity-nonce:base-hosp:v2:"
-                    + Sha256Hex(nonce);
+                var key = keyPrefix + Sha256Hex(nonce);
                 return db.StringSet(key, "1", ttl, When.NotExists);
             }
             catch
