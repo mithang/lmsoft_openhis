@@ -75,12 +75,16 @@ function MenuItems({
   activeItem: DynamicMenuItem | null;
   depth: number;
 }) {
+  // dot-2916 (review162 slice3 X-21): ul/li lồng nhau để screen
+  // reader biết cấp nhóm/con (trước chỉ thụt lề thị giác trên
+  // div/p, đọc phẳng không phân cấp); class/href/aria-current
+  // giữ nguyên nên giao diện không đổi.
   return (
-    <div className={`flex flex-col gap-1 ${depth > 0 ? 'pl-3' : ''}`}>
+    <ul className={`flex flex-col gap-1 ${depth > 0 ? 'pl-3' : ''}`}>
       {items.map((item) => {
         const active = item === activeItem;
         return (
-          <div key={item.id}>
+          <li key={item.id}>
             {item.href ? (
               <Link
                 href={item.href}
@@ -102,10 +106,10 @@ function MenuItems({
             {item.children.length > 0 ? (
               <MenuItems items={item.children} activeItem={activeItem} depth={depth + 1} />
             ) : null}
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }
 

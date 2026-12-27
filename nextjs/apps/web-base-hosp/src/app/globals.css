@@ -21,6 +21,18 @@ body {
   outline-offset: 2px;
 }
 
+/* dot-2916 (review162 slice3 X-21): forced-colors (Windows High
+   Contrast) bỏ box-shadow nên các ô outline-none + focus:ring
+   (20 chỗ) mất hẳn dấu focus bàn phím (WCAG 2.4.7). Khôi phục
+   outline màu hệ thống Highlight; selector html body thắng
+   specificity của utility outline-none/focus:outline-none. */
+@media (forced-colors: active) {
+  html body :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
 img,
 video {
   max-width: 100%;

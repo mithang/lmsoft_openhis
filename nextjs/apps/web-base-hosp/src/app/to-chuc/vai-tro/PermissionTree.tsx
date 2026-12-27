@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import {
   flattenPermissionTree,
   togglePermission,
@@ -14,6 +14,67 @@ import {
  * trong lib/role-permission); nút cha tích một phần hiện trạng thái
  * indeterminate. Thu/mở nhánh chỉ là hiển thị, không đổi tập đã chọn.
  */
+
+/**
+ * dot-2916 (review162 slice3 X-21): hành động phím cho cây quyền
+ * theo APG tree pattern, tính trên dòng ĐANG HIỆN (sau thu nhánh).
+ * Trước đây cây chỉ đi bằng Tab qua từng nút thu nhánh + từng
+ * checkbox (menu hàng trăm nút). Down/Up/Home/End di chuyển focus
+ * giữa các dòng; Right mở nhánh đang thu hoặc tới con đầu tiên;
+ * Left thu nhánh đang mở hoặc về cha gần nhất; lá/gốc và phím
+ * khác trả null để không cướp phím (cuộn trang, Space tích
+ * checkbox, phím tắt trình duyệt). index=-1 là focus đang ở vùng
+ * cuộn chưa vào dòng: Down/Home vào dòng đầu, End dòng cuối.
+ * Giữ nguyên ngữ nghĩa checkbox + Tab order + tích cha/con —
+ * không giả role=tree/treeitem cho danh sách checkbox.
+ */
+export type PermissionTreeKeyAction =
+  | { type: 'focus'; index: number }
+  | { type: 'expand'; id: string }
+  | { type: 'collapse'; id: string };
+
+export function permissionTreeKeyAction(
+  visible: { id: string; depth: number; hasChildren: boolean }[],
+  collapsed: ReadonlySet<string>,
+  index: number,
+  key: string,
+): PermissionTreeKeyAction | null {
+  if (visible.length === 0) return null;
+  if (index < 0) {
+    if (key === 'ArrowDown' || key === 'Home') return { type: 'focus', index: 0 };
+    if (key === 'End') return { type: 'focus', index: visible.length - 1 };
+    return null;
+  }
+  const node = visible[index];
+  if (!node) return null;
+  switch (key) {
+    case 'ArrowDown':
+      return { type: 'focus', index: Math.min(visible.length - 1, index + 1) };
+    case 'ArrowUp':
+      return { type: 'focus', index: Math.max(0, index - 1) };
+    case 'Home':
+      return { type: 'focus', index: 0 };
+    case 'End':
+      return { type: 'focus', index: visible.length - 1 };
+    case 'ArrowRight':
+      if (!node.hasChildren) return null;
+      if (collapsed.has(node.id)) return { type: 'expand', id: node.id };
+      return index + 1 < visible.length && visible[index + 1].depth > node.depth
+        ? { type: 'focus', index: index + 1 }
+        : null;
+    case 'ArrowLeft': {
+      if (node.hasChildren && !collapsed.has(node.id)) {
+        return { type: 'collapse', id: node.id };
+      }
+      for (let j = index - 1; j >= 0; j -= 1) {
+        if (visible[j].depth < node.depth) return { type: 'focus', index: j };
+      }
+      return null;
+    }
+    default:
+      return null;
+  }
+}
 export function PermissionTree({
   nodes,
   checked,
@@ -123,6 +184,46 @@ export function PermissionTree({
     });
   }, [flat, nodes, collapsed]);
 
+  // dot-2916: Arrow/Home/End trên vùng cây (permissionTreeKeyAction).
+  // Focus đích là checkbox của dòng (điều khiển chính); cây chỉ-đọc
+  // checkbox disabled thì rơi về nút thu/mở nhánh cùng dòng, dòng
+  // lá chỉ-đọc không có đích thì giữ nguyên focus. Mở/thu nhánh
+  // giữ focus tại dòng hiện tại như APG.
+  const onTreeKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (
+      !['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)
+    ) {
+      return;
+    }
+    const active = document.activeElement as HTMLElement | null;
+    const rowEl = active?.closest<HTMLElement>('[data-permission-row]');
+    const index = rowEl ? Number(rowEl.dataset.permissionRow) : -1;
+    const action = permissionTreeKeyAction(visible, collapsed, index, e.key);
+    if (!action) return;
+    e.preventDefault();
+    if (action.type === 'expand' || action.type === 'collapse') {
+      setCollapsed((prev) => {
+        const next = new Set(prev);
+        if (action.type === 'expand') next.delete(action.id);
+        else next.add(action.id);
+        return next;
+      });
+      return;
+    }
+    const targetRow = e.currentTarget.querySelector<HTMLElement>(
+      `[data-permission-row="${action.index}"]`,
+    );
+    const check = targetRow?.querySelector<HTMLInputElement>('[data-permission-check]');
+    if (check && !check.disabled) {
+      check.focus();
+      return;
+    }
+    targetRow
+      ?.querySelector<HTMLButtonElement>('[data-permission-toggle]')
+      ?.focus();
+  };
+
   if (nodes.length === 0) {
     return (
       <p className="text-sm text-slate-600">
@@ -139,16 +240,20 @@ export function PermissionTree({
         </span>{' '}
         {readOnly
           ? 'Cây quyền chỉ-đọc — các quyền đã gán cho vai trò này.'
-          : 'Tích menu cha sẽ tích cả menu con; tích menu con tự tích menu cha.'}
+          : 'Tích menu cha sẽ tích cả menu con; tích menu con tự tích menu cha.'}{' '}
+        Dùng phím mũi tên lên/xuống để di chuyển giữa các dòng, mũi tên
+        phải/trái để mở/thu nhánh hoặc về menu cha, Home/End tới dòng
+        đầu/cuối.
       </p>
-      <div tabIndex={0} role="region" aria-label="Cây quyền chức năng (cuộn dọc)" className="max-h-[480px] overflow-y-auto rounded-md border border-slate-200 p-2">
-        {visible.map((node) => {
+      <div tabIndex={0} role="region" aria-label="Cây quyền chức năng (cuộn dọc)" onKeyDown={onTreeKeyDown} className="max-h-[480px] overflow-y-auto rounded-md border border-slate-200 p-2">
+        {visible.map((node, index) => {
           const isChecked = checkedSet.has(node.id);
           const isPartial = partial.has(node.id);
           const isCollapsed = collapsed.has(node.id);
           return (
             <div
               key={node.id}
+              data-permission-row={index}
               id={rowId(flatIndex.get(node.id) ?? 0)}
               className="flex min-h-[44px] items-center gap-1 rounded px-1 py-1 text-sm text-slate-800 hover:bg-slate-100"
               style={{ paddingLeft: `${node.depth * 24 + 4}px` }}
@@ -156,6 +261,7 @@ export function PermissionTree({
               {node.hasChildren ? (
                 <button
                   type="button"
+                  data-permission-toggle=""
                   aria-label={isCollapsed ? `Mở nhánh ${node.text}` : `Thu nhánh ${node.text}`}
                   aria-expanded={!isCollapsed}
                   aria-controls={
@@ -179,6 +285,7 @@ export function PermissionTree({
               <label className={`flex min-w-0 flex-1 items-center gap-2 ${readOnly ? 'cursor-default' : 'cursor-pointer'}`}>
                 <input
                   type="checkbox"
+                  data-permission-check=""
                   checked={isChecked}
                   disabled={disabled}
                   ref={(el) => {
