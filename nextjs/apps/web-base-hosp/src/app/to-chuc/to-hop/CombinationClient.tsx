@@ -691,13 +691,25 @@ function CombinationTabPanel({ tab }: { tab: CombinationTab }) {
             }
             caption={tab.ybTitle ?? tab.systemTitle}
           />
-          <p className="text-sm text-slate-600" aria-live="polite">
-            {/* dot-2657 X-36: nhãn đếm chỉ khi tra xong không lỗi —
-                lúc tải không stale lọc cũ, lỗi không "0 dòng" giả. */}
-            {ybSearched && !ybLoading && !ybError
-              ? `${ybRows.length} dòng BHYT (tối đa 200 dòng như hệ thống gốc). `
-              : ''}
-            Chỉ đọc để đối chiếu — lưu đối mã BHYT chưa mở ở cổng mới.
+          <p
+            className="text-sm text-slate-600"
+            data-testid="combination-yb-count"
+            aria-live="polite"
+          >
+            {/* dot-2870 (review155 X-36): nhãn đếm BHYT bền vững
+                (mẫu dot-2830) — idle/loading/lỗi chưa xác định
+                thay vì im lặng (dot-2657 chỉ hiện khi tra xong),
+                rỗng thật Tổng 0; trần 200 như hệ thống gốc. */}
+            {pagedCountStateLabel({
+              loading: ybLoading,
+              error: ybError,
+              total: ybSearched && !ybLoading && !ybError ? ybRows.length : null,
+              unit: 'dòng BHYT',
+              page: 1,
+              totalPages: null,
+              showPage: false,
+            })}{' '}
+            (tối đa 200 dòng như hệ thống gốc). Chỉ đọc để đối chiếu — lưu đối mã BHYT chưa mở ở cổng mới.
           </p>
         </section>
       )}

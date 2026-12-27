@@ -50,8 +50,12 @@ describe('dot-2657 review120 X-36 nhãn đếm/rỗng còn lại', () => {
     const src = read('src/app/to-chuc/to-hop/CombinationClient.tsx');
     // Bắt đầu tra xóa kết quả lọc cũ (nhãn + dòng không stale).
     expect(src).toContain('setYbRows([]); // dot-2657 X-36: xóa kết quả BHYT của lọc cũ');
-    // Nhãn đếm chỉ khi đã tra xong và không lỗi; lỗi không "0 dòng".
-    expect(src).toContain('{ybSearched && !ybLoading && !ybError');
+    // Nhãn đếm chỉ trình số thật khi đã tra xong và không lỗi;
+    // lỗi không "0 dòng" (dot-2870: nhãn bền vững, total null
+    // khi idle/loading/lỗi thay vì im lặng).
+    expect(src).toContain(
+      'total: ybSearched && !ybLoading && !ybError ? ybRows.length : null,',
+    );
     expect(src).not.toContain('{ybSearched\n              ? `${ybRows.length} dòng BHYT');
   });
 

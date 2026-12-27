@@ -1124,3 +1124,100 @@ theo quan hệ org phiên với `Top_OrganizeId` (bằng nhau ->
 **X-36 giữ PARTIAL** — 34/58 action chưa đo count DB, nhãn live
 từng họ còn lại thuộc web-checker; worker không login/ghi DB/
 build nặng và không tự promote.
+
+## Cập nhật dot-2870 (review155, X-36 nhãn đếm BHYT + mẫu số 34 action còn lại)
+
+Audit tại base V2.2 `4874d2308` (Planning → Review → Development →
+Testing → Review; kiểm kê r155 slice5, senior tự approve, ghi tại
+đây và trong lock test; respawn dot-2868 blocked execution-risk,
+wt-2868 giữ nguyên không đụng): mẫu số X-36 khóa cứng
+**58 = 24 + 34** — 58 action kind `paged` (bản đồ phạm vi
+dot-2836) = 24 action đã đo count DB cùng phạm vi (registry
+`scripts/x36-count-scope.mjs` dot-2839/2844, 28 dòng phạm vi) +
+34 action còn lại dưới đây, disjoint, union đúng 58 paged của
+`base-actions.ts`, ret/org từng dòng khớp bản đồ dot-2836. Khóa
+bởi `tests/unit/dot2870-basehosp-review155-x36-bhyt-count-labels.test.ts`
+quét lại base-actions + registry + bảng này — lệch là đỏ.
+**Không ghi số count live** nào chưa đo cho 34 action này.
+
+Defect nhãn sửa cùng slice (họ BHYT, mẫu nhãn bền vững
+dot-2830/2793 + `pagedCountStateLabel` `showPage:false`): 4 bề
+mặt mất nhãn đếm ở idle/loading/lỗi nay có một dòng đếm bền vững
+aria-live — CombinationClient panel BHYT (trước nhãn chỉ khi
+`ybSearched && !ybLoading && !ybError`, còn lại im lặng) +
+MedicineBhytClient 3 panel (thuốc BHYT trần 200, BHYT nông thôn
+mới, tên hạng mục BHYT trần 50; trước nhãn chỉ khi
+`result && !nullResult`). Idle/loading/lỗi/nullResult = "chưa xác
+định" (không Tổng 0 giả, không im lặng), rỗng thật = "Tổng 0
+dòng…" cạnh NullNote/EmptyNote nguyên văn (phân biệt
+null/rỗng-chưa-nạp giữ nguyên), trần 200/50 + ghi chú cắt hiển
+thị `RENDER_CAP` giữ nguyên, xóa kết quả cũ trước tra
+(dot-2651/2657) giữ nguyên. MedicineBhyt tách lỗi từng panel
+(`panelErrors`) khỏi error/busy dùng chung để lỗi panel khác/hệ
+số không biến nhãn panel này thành chưa xác định (mẫu tách
+loadError dot-2830). Không hardcode số demo, không đổi
+payload/nghiệp vụ. Residual vòng sau ngoài họ này:
+AdminResetPasswordClient reload giữ Tổng cũ (User đã đo, không
+gộp slice này).
+
+34 action còn lại chưa đo count DB cùng phạm vi (keyword=yes trừ
+ghi chú; Trả/Org theo bản đồ dot-2836):
+
+| # | Action | Trả | Org | Param phụ / ghi chú đo |
+| ---: | --- | --- | --- | --- |
+| 1 | `Organize_GetGridJson` | Paged | TopOrg | lưới tổ chức gốc 0 dòng chờ BA — nhãn vs scope TopOrg, không so raw |
+| 2 | `Organize_GetTreeGridJson` | full-list | Org | đếm node cây, không count entity phẳng |
+| 3 | `Department_GetTreeGridJson` | full-list | Org | node cây khoa |
+| 4 | `Staff_GetGridJson` | Paged | Org | join chức vụ; phân biệt dòng chức vụ vs người (StaffClient) |
+| 5 | `Module_GetTreeGridJson` | full-list | Org | node cây menu theo vai trò phiên |
+| 6 | `ModuleButton_GetGridJson` | full-list | TopOrg | moduleId từng menu; keyword=no |
+| 7 | `Combination_GetYpxxList` | Paged | Org | type từng tab |
+| 8 | `Combination_GetMldzxxList` | Paged | Org | type |
+| 9 | `Combination_GetYpypxxList` | full-list | Org | ypmc,py,gjybdm,pzwh,dataSource; trần top-200, keyword=no |
+| 10 | `Combination_GetClxxList` | Paged | Org | type |
+| 11 | `Combination_GetYbclxxList` | full-list | Org | như #9, trần 200 |
+| 12 | `Combination_GetXmxxList` | Paged | Org | type |
+| 13 | `Combination_GetYbxmxxList` | full-list | Org | như #9, trần 200 |
+| 14 | `ItemsData_GetGridJson` | full-list | ScopeOrg | itemId từng loại; ghi rõ org vs `*` |
+| 15 | `ItemsType_GetTreeGridJson` | full-list | none | node cây loại từ điển |
+| 16 | `Registor_GetRegistorList` | Paged | Org | vendor xt_accessregistor vắng → 502 nhãn chưa xác định, không Tổng 0 |
+| 17 | `CommonLibrary_GetGridJson` | Paged | ScopeOrg | dlCode,zxyfl,zt,ypflCode,ypgg,ycmc theo tab; org vs `*` |
+| 18 | `SysDiagnosis_SurgeryGetGridJson` | Paged | none | phẫu thuật, không cổng y tế |
+| 19 | `SysMedicine_GetGridJson` | Paged | ScopeOrg | zt,ypflCode; org vs `*` |
+| 20 | `PharmacyDepartment_GetOpenMedicineGridJson` | full-list | Org | danh sách mở thuốc theo khoa dược |
+| 21 | `PharmacyWindow_GetWindowsInformation` | Paged | Org | cửa sổ phát thuốc |
+| 22 | `AntibioticType_SelectGridList` | full-list | Org | typelevel,parentId master-detail; keyword=no |
+| 23 | `SysMedicineElectronicPrescription_GetGridJson` | Paged | none | genname,medListCodg,listType,zt; keyword=no |
+| 24 | `SysChargeClassification_GetTreeGridJson` | full-list | Org | vendor sys_kmglzb/mx vắng → 502 chưa xác định |
+| 25 | `SysChargeItem_GetGridJson` | Paged | ScopeOrg | sfdl,zt + cổng IsMedicalOrganize; org vs `*` |
+| 26 | `SysChargeCategoryTypeRelation_GetGridJson` | full-list | Org | quan hệ phân loại phí |
+| 27 | `SysMedicineAuthority_GetGridJson` | full-list | Org | ủy quyền thuốc |
+| 28 | `SysMedicineAuthorityRelation_GetGridJson` | Paged | Org | quan hệ ủy quyền thuốc |
+| 29 | `SysWardRoom_GetGridJson` | Paged | Org | join khu/phòng |
+| 30 | `SysWardBed_GetGridJson` | Paged | Org | join + cổng IsMedicalOrganize |
+| 31 | `GzybBaseInfo_CatalogueData` | Paged | none | tbname,key từng danh mục BHYT; keyword=no |
+| 32 | `RehabChargeClassification_GetRehabChargeClassificationList` | full-list | Org | phục hồi phân loại |
+| 33 | `RehabChargeItem_GetRehabChargeItemList` | full-list | Org | phục hồi hạng mục |
+| 34 | `RehabChargeItemComparison_GetRehabChargeItemComparisonList` | full-list | Org | phục hồi đối chiếu |
+
+Cách web-checker đo live đối chiếu DB (write-free, desktop +
+mobile, sau merge + rebuild): trích lọc nội bộ service/repo từng
+action trước đo (mẫu dot-2839, anchor snippet source) — count DB
+cùng predicate phạm vi, không so count thô toàn bảng; ghi rõ chỗ
+gọi (route/tab, org phiên vs tab thư viện chung `*` vs TopOrg,
+keyword rỗng, fixedParams type/itemId/moduleId/tbname/sfdl/zt/
+typelevel+parentId/dataSource, cổng IsMedicalOrganize); đọc nhãn
+Tổng N live + BFF `records` (Paged) hoặc `rows.length`
+(full-list), tree-grid đếm node gồm cha/con, BHYT full-list nhãn
+= min(scope, 200) nếu service trần 200 (xác nhận trần trong
+source trước khi kết luận lệch); DB SELECT-only cùng predicate,
+ghi raw vs scope vs nhãn, ZZFAKE seed ghi rõ gồm/trừ, vendor vắng
+(Registor/SysChargeClassification) kỳ vọng 502 + nhãn "chưa xác
+định" không phải Tổng 0; mẫu khóa đầu/cuối trang cho Paged,
+counts DB trước = sau, 0 POST ghi; nhãn BHYT mới kiểm 3 trạng
+thái idle/loading/lỗi/rỗng thật trên 4 bề mặt.
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — 24/58 đã
+đo, 34/58 chưa đo count DB/live thuộc web-checker/parent; nhãn
+BHYT mới cần web-checker xác nhận live sau merge + rebuild;
+worker không login/DB ghi/build nặng và không tự promote.

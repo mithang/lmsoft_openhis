@@ -19,6 +19,7 @@ import {
 } from './medicine-bhyt';
 import { parseViDecimalText } from '@/lib/decimal-precision';
 import { formatViDecimalDisplay } from '@/lib/culture'; // dot-2544
+import { pagedCountStateLabel } from '@/lib/pagination'; // dot-2870 X-36
 
 /**
  * dot-2407 (review vòng 12, A265/A266/A269/A273): panel tra cứu
@@ -99,6 +100,11 @@ export function MedicineBhytClient() {
   const [pfj, setPfj] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  // dot-2870 (review155 X-36): lỗi tải riêng từng panel cho nhãn
+  // đếm — error/busy dùng chung cả hệ số nên không suy ra lỗi
+  // tải của panel từ đó (mẫu tách loadError dot-2830); lỗi panel
+  // khác/hệ số không biến nhãn panel này thành chưa xác định.
+  const [panelErrors, setPanelErrors] = useState({ yb: '', xnh: '', name: '' });
   // dot-2628 (review110 X-21): từ khóa BHYT nông thôn mới bắt
   // buộc (fetchXnhMedicines ném lỗi khi rỗng) — gắn lỗi vào ô
   // (aria-invalid/aria-describedby + lỗi inline + focus, mẫu
@@ -143,10 +149,18 @@ export function MedicineBhytClient() {
     const token = ++requestRef.current;
     setBusy(key);
     setError('');
+    if (key === 'yb' || key === 'xnh' || key === 'name') {
+      setPanelErrors((prev) => ({ ...prev, [key]: '' }));
+    }
     try {
       await fn();
     } catch (e) {
-      if (requestRef.current === token) setError(errText(e));
+      if (requestRef.current === token) {
+        setError(errText(e));
+        if (key === 'yb' || key === 'xnh' || key === 'name') {
+          setPanelErrors((prev) => ({ ...prev, [key]: errText(e) }));
+        }
+      }
     } finally {
       if (requestRef.current === token) setBusy('');
     }
@@ -248,12 +262,29 @@ export function MedicineBhytClient() {
         </div>
         {yb?.nullResult ? <NullNote /> : null}
         <EmptyNote warning={catalogEmptyWarning(yb, 'danh mục thuốc BHYT')} />
-        {yb && !yb.nullResult ? (
-          <p className="text-sm text-slate-600" aria-live="polite">
-            {yb.rows.length} dòng (hệ thống gốc trả tối đa 200 dòng đầu)
-            {yb.rows.length > RENDER_CAP ? `, hiển thị ${RENDER_CAP} dòng đầu` : ''}
-          </p>
-        ) : null}
+        {/* dot-2870 (review155 X-36): nhãn đếm bền vững (mẫu
+            dot-2830) — idle/loading/lỗi/nullResult chưa xác định
+            thay vì mất nhãn, rỗng thật Tổng 0 cạnh EmptyNote;
+            trần 200 + cắt hiển thị giữ nguyên. */}
+        <p
+          className="text-sm text-slate-600"
+          data-testid="medicine-bhyt-yb-count"
+          aria-live="polite"
+        >
+          {pagedCountStateLabel({
+            loading: busy === 'yb',
+            error: panelErrors.yb,
+            total: yb && !yb.nullResult ? yb.rows.length : null,
+            unit: 'dòng',
+            page: 1,
+            totalPages: null,
+            showPage: false,
+          })}{' '}
+          (hệ thống gốc trả tối đa 200 dòng đầu)
+          {yb && !yb.nullResult && yb.rows.length > RENDER_CAP
+            ? `, hiển thị ${RENDER_CAP} dòng đầu`
+            : ''}
+        </p>
         {yb && yb.rows.length > 0 ? (
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Thuốc BHYT (cuộn ngang)">
             <table className="w-full min-w-[720px] text-sm">
@@ -367,12 +398,26 @@ export function MedicineBhytClient() {
         <EmptyNote
           warning={catalogEmptyWarning(xnh, 'danh mục BHYT nông thôn mới')}
         />
-        {xnh && !xnh.nullResult ? (
-          <p className="text-sm text-slate-600" aria-live="polite">
-            {xnh.rows.length} dòng
-            {xnh.rows.length > RENDER_CAP ? `, hiển thị ${RENDER_CAP} dòng đầu` : ''}
-          </p>
-        ) : null}
+        {/* dot-2870 (review155 X-36): nhãn đếm bền vững như panel
+            thuốc BHYT; cắt hiển thị RENDER_CAP giữ nguyên. */}
+        <p
+          className="text-sm text-slate-600"
+          data-testid="medicine-bhyt-xnh-count"
+          aria-live="polite"
+        >
+          {pagedCountStateLabel({
+            loading: busy === 'xnh',
+            error: panelErrors.xnh,
+            total: xnh && !xnh.nullResult ? xnh.rows.length : null,
+            unit: 'dòng',
+            page: 1,
+            totalPages: null,
+            showPage: false,
+          })}
+          {xnh && !xnh.nullResult && xnh.rows.length > RENDER_CAP
+            ? `, hiển thị ${RENDER_CAP} dòng đầu`
+            : ''}
+        </p>
         {xnh && xnh.rows.length > 0 ? (
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Thuốc BHYT nông thôn mới (cuộn ngang)">
             <table className="w-full min-w-[560px] text-sm">
@@ -471,11 +516,24 @@ export function MedicineBhytClient() {
         <EmptyNote
           warning={catalogEmptyWarning(names, 'danh mục tên hạng mục BHYT')}
         />
-        {names && !names.nullResult ? (
-          <p className="text-sm text-slate-600" aria-live="polite">
-            {names.rows.length} dòng (hệ thống gốc trả tối đa 50 dòng đầu)
-          </p>
-        ) : null}
+        {/* dot-2870 (review155 X-36): nhãn đếm bền vững như panel
+            thuốc BHYT; trần 50 giữ nguyên. */}
+        <p
+          className="text-sm text-slate-600"
+          data-testid="medicine-bhyt-name-count"
+          aria-live="polite"
+        >
+          {pagedCountStateLabel({
+            loading: busy === 'name',
+            error: panelErrors.name,
+            total: names && !names.nullResult ? names.rows.length : null,
+            unit: 'dòng',
+            page: 1,
+            totalPages: null,
+            showPage: false,
+          })}{' '}
+          (hệ thống gốc trả tối đa 50 dòng đầu)
+        </p>
         {names && names.rows.length > 0 ? (
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng Tên hạng mục BHYT (cho hạng mục phí) (cuộn ngang)">
             <table className="w-full min-w-[720px] text-sm">
