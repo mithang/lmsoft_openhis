@@ -120,7 +120,12 @@ describe('dot-2560 X-02 họ Staff 8 view field/label/validation', () => {
         new RegExp(`name: '${name}'[^}]*required: true`),
       );
     }
-    expect(page).not.toContain("name: 'OrganizeId'");
+    // dot-2856: OrganizeId chi o detailsExtraFields chi-doc
+    // (dot-2852 A442), van khong vao fields Form/payload.
+    expect(page).toContain("detailsExtraFields: [{ name: 'OrganizeId'");
+    expect(page.slice(page.indexOf('fields: ['))).not.toContain(
+      "{ name: 'OrganizeId'",
+    );
     // Placeholder nguyên văn gốc Form/Details.
     for (const ph of ['Vui lòng nhập họ tên', 'Vui lòng nhập mã nhân viên']) {
       expect(form).toContain(`placeholder="${ph}"`);

@@ -19,11 +19,16 @@ export function PermissionTree({
   checked,
   onChange,
   disabled = false,
+  readOnly = false,
 }: {
   nodes: PermissionNode[];
   checked: string[];
   onChange: (next: string[]) => void;
   disabled?: boolean;
+  /** dot-2856 (review154 A436): cây ở Role/Details chỉ-đọc —
+   * hint/cursor không hướng dẫn tích như form sửa; caller vẫn
+   * truyền disabled để checkbox không đổi được. */
+  readOnly?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   // dot-2731 (review133 X-21): id dòng duy nhất theo instance để
@@ -132,7 +137,9 @@ export function PermissionTree({
         <span aria-live="polite">
           Đã chọn {checked.length}/{nodes.length} quyền.
         </span>{' '}
-        Tích menu cha sẽ tích cả menu con; tích menu con tự tích menu cha.
+        {readOnly
+          ? 'Cây quyền chỉ-đọc — các quyền đã gán cho vai trò này.'
+          : 'Tích menu cha sẽ tích cả menu con; tích menu con tự tích menu cha.'}
       </p>
       <div tabIndex={0} role="region" aria-label="Cây quyền chức năng (cuộn dọc)" className="max-h-[480px] overflow-y-auto rounded-md border border-slate-200 p-2">
         {visible.map((node) => {
@@ -169,7 +176,7 @@ export function PermissionTree({
               ) : (
                 <span className="w-6 shrink-0" aria-hidden="true" />
               )}
-              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+              <label className={`flex min-w-0 flex-1 items-center gap-2 ${readOnly ? 'cursor-default' : 'cursor-pointer'}`}>
                 <input
                   type="checkbox"
                   checked={isChecked}
