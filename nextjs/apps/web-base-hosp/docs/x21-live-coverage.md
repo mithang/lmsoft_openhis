@@ -750,16 +750,88 @@ X-21 giữ PARTIAL tới khi live boundingBox/keyboard/aria-tree
 chạy thật + screen-reader thật/parent quyết (b) — residual
 tĩnh 0/0 không tự promote.
 
-Cập nhật dot-2927 (review164 slice1, tĩnh): sau union merge
-r163, 3 link `min-h-[24px]` ở trên đã đóng hết — dot-2923
-nâng 2 nút CombinationClient, dot-2926 nâng nút
-AntibioticTypeClient lên 44px; đo lại `src/**/*.tsx`:
-`min-h-[24px]` = 0, residual `h-6 w-6` = 26 lần/11 file
-(11 trong src/components, gồm 1 comment; dot-2923 nâng
-ConsultClient + CombinationClient từ 28/13). Khóa exact ở
-test dot2925 (26/11/0) + dot2914 (dưới-30px = {}). Số lịch
-sử mục dot-2914 giữ nguyên; verdict boundingBox cho 26 chỗ
-`h-6 w-6` vẫn chờ web-checker, X-21 giữ PARTIAL.
+## Cập nhật dot-2932 (review164 slice6, đồng bộ evidence r162/r163 — chỉ docs/test)
+
+Quy trình 6 bước, senior tự approve: Planning (đồng bộ registry
+với evidence web-checker r162/r163 đã có, không chạy live mới,
+không sửa `src`) → Review (đối chiếu report r162/r163 + git log
+tại base `92bb3d169`; phân biệt build đã kiểm với slice merge
+sau build đó) → Development (mục này + test khóa registry) →
+Testing (targeted vitest + eslint file test mới) → Review
+(BLOCKED/residual ghi trung thực dưới) → Publishing (commit
+local, parent xét promote — worker không tự promote).
+
+Registry giữ nguyên **138 ô = 70/138 PASS-evidence r154 +
+68/138 evidence r157** (ô bảng dưới vẫn ghi "chờ web-checker
+r157" theo khóa dot-2867/dot-2883/dot-2919; parent cập nhật
+từng ô khi xét promote). Sweep r162/r163 chỉ phủ 35 route duy
+nhất × 2 viewport nên không thay thế 138 ô registry và không
+suy PASS cho 34 route còn lại.
+
+Evidence r162 (HEAD `7b7cdbe0e`, BUILD_ID
+`_OpLMfNqMln57F-SsvF8r`, rebuild PASS): dialog UserSelector
+PASS keyboard desktop+mobile (Enter mở `role="dialog"`, focus
+vào hộp, Escape đóng trả focus đúng nút mở, post_delta=0) nhưng
+còn 7 control <44px trong dialog; keyboard tree `/tu-dien`
+(72 treeitem, ArrowDown/Up, Home/End, posinset/setsize) +
+skip-link Tab đầu → Enter focus main PASS mẫu; ariaSnapshot
+sweep 35 route 0 control name rỗng; vai-tro (82 control) +
+tu-dien (129 control) under44 ngoài sr-only = 0. Ngược lại
+sweep boundingBox toàn portal **FAIL: 155 control <44px/viewport
+trên 15/35 route** (20/35 route sạch; link inline h18–20,
+input/select h38, nút h24–36, checkbox 24). 36 họ PASS,
+session restart adopt + idle ~12 phút PASS, counts không đổi.
+
+Evidence r163 (HEAD `14f6c2dd2`, BUILD_ID
+`Ngr78tNp_bBv1zrPfXtgZ`, rebuild PASS): sweep **158 control
+<44px/viewport trên 15/35 route** (tăng 3 so r162, ở
+giuong-benh 1→4; vai-tro/tu-dien vẫn 0), dialog UserSelector
+PASS keyboard và vẫn 7 control <44px trong dialog, tree +
+ariaSnapshot 35 route 0 name rỗng PASS mẫu, 36 họ PASS,
+session restart + idle PASS. Lưu ý thứ tự: build r163 kiểm
+trước khi các slice sửa 44px r163 merge (dot-2920 home,
+dot-2926 catalog, dot-2922 nhân viên/người dùng/dialog,
+dot-2923 tư vấn/tổ hợp, dot-2924 khoa-phòng/giường/chọn
+cơ sở/nút chức năng, dot-2925 sàn 44px control mặc định) —
+các slice đó mới có targeted test tĩnh, **chưa có evidence
+boundingBox live trên build chứa chúng**; verdict chờ
+web-checker r164 đo lại sweep + dialog + overflow 0 trên
+build mới, không suy PASS từ test tĩnh.
+
+### Tiêu chí thay thế aria-tree/keyboard và BLOCKED screen-reader thật
+
+Tiêu chí thay thế khả thi trong VM (senior tự approve, kế thừa
+dot-2896/dot-2905; phần đã chạy mẫu r162/r163 ghi trên, phần
+còn lại web-checker chạy trên build mới): (1) ariaSnapshot mỗi
+họ 1 route × desktop/mobile — đúng 3 landmark phân biệt tên
+dot-2893, 0 control name rỗng, h1 đúng trang, dialog có role +
+name, bảng có caption/header, live region đúng họ; (2) keyboard
+thật — Tab đầu là skip-link, Enter nhảy focus vào
+`#base-hosp-main-content`, mọi điểm dừng focus-visible, không
+điểm dừng ẩn, dialog Tab ≥2 vòng không thoát hộp + Escape trả
+focus nút mở; (3) probe form invalid-only theo họ — lỗi inline
++ `aria-invalid`/`aria-describedby` trỏ đúng lỗi + focus ô sai
+đầu tiên, 0 POST ghi DB, post_delta=0, counts không đổi;
+(4) boundingBox sweep 35 route × 2 viewport = 0 control <44px
+ngoài sr-only (kể cả dialog mở), overflow ngang 0. Đủ cả bốn
+mới là PASS tiêu chí thay thế — hiện (4) FAIL ở r162/r163 và
+chưa đo lại sau dot-2920..2926, (1)–(3) mới PASS mẫu.
+
+**BLOCKED thật, không thay bằng aria-tree:** kiểm lại
+2026-12-28, VM không có NVDA, không có VoiceOver, không có
+Orca/espeak (`which` rỗng). Aria-tree + keyboard là bằng chứng
+name/role/state, **không phải PASS screen-reader**; không kiểm
+được giọng đọc + phát âm tiếng Việt, browse-mode/virtual
+cursor + thứ tự đọc, rotor/landmark navigation của AT thật,
+thời điểm/mức lịch sự thông báo aria-live khi AT đọc, trải
+nghiệm VoiceOver mobile. X-21 chỉ promote khi (a) chạy thật
+NVDA + Firefox/Chrome trên Windows và VoiceOver + Safari trên
+macOS/iOS theo tiêu chí dot-2893, hoặc (b) parent quyết định
+tiêu chí thay thế trên là đủ và ghi quyết định — worker không
+tự quyết (b), không tự promote. Khóa
+`tests/unit/dot2932-basehosp-review164-x21-registry.test.ts`
+(138 ô registry + số liệu r162/r163 + BLOCKED). X-21 giữ
+PARTIAL.
 
 ## Registry 69 route
 
