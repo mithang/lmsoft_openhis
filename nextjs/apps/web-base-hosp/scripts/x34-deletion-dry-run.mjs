@@ -33,6 +33,12 @@
  * runtime/config API-only: ref sống trong cây API/Infra, build
  * config toàn cục, Dockerfile, khóa config chỉ-Web có, launcher
  * API riêng, compose hospapi độc lập, SSO host key, Next src.
+ * dot-2947 r166: re-verify tại cb6fb5c79 (drift 0 so r165) +
+ * chốt AppId newtouch.base.web phía Next (code/env example,
+ * không phụ thuộc appsettings Web bị xóa), launcher API stale
+ * net6.0 còn đúng 1 file (cảnh báo parent, không sửa launcher),
+ * manifest freeze 152 entry; checklist kích hoạt khi 460/461
+ * (chỉ X-34 PARTIAL), chốt 461/461 sau xóa + verify hậu-xóa.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -87,6 +93,15 @@ export const EXPECTED = {
   ssoHostKeyOccurrences: 2,
   nextSrcWebTreeCodeRefs: 0,
   internalsVisibleToWeb: 0,
+  // r166: AppId/launcher/freeze re-verify tại cb6fb5c79.
+  freezeManifestEntries: 152,
+  appIdNextCodeRefs: 2,
+  appIdEnvExampleRefs: 1,
+  appIdWebAppsettingsRefs: 1,
+  appIdInApiAppsettings: 0,
+  apiLauncherStaleNet6Files: 1,
+  apiLauncherNet8Refs: 0,
+  countInventoryWebRefs: 1,
 };
 
 /** Hash canonical của manifest đóng băng (file|cls|mode|refs). */
@@ -97,7 +112,7 @@ export const FREEZE_MANIFEST_PATH =
 
 /** Checklist parent verify trước lệnh xóa (chi tiết §r161). */
 export const PARENT_CHECKLIST = [
-  'ma trận review-100 hiệu dụng 461/461 PASS + 77 signed-off, parent tự verify từng mục PARTIAL cũ đã đóng bằng bằng chứng live, không đếm vòng hình thức',
+  'ma trận review-100 hiệu dụng 460/461 (chỉ X-34 PARTIAL còn lại, X-21 đã PASS bằng bằng chứng live) + 77 signed-off, parent tự verify; xóa xong + verify hậu-xóa mới chốt 461/461, không đếm vòng hình thức',
   'live-check desktop+mobile sau login: chức năng/nghiệp vụ/giao diện/session idle không timeout, 0 POST ghi ngoài ZZFAKE đảo ngược được',
   'freeze xong: 134 test parity-read + count-inventory.mjs không còn đọc cây Web (fixture snapshot hoặc assert nguồn Next), thử vắng Web trong worktree parent: unit 3 app PASS, ENOENT=0; 18 comment-only giữ nguyên',
   'legacy route /Login/UALogin phía Next có mặt hoặc tile SSO đã đổi; URL production Next đã quyết',
@@ -216,8 +231,12 @@ function freezeSummary(files, entries, read) {
     .join('\n');
   const manifestSha256 = createHash('sha256').update(canonical).digest('hex');
   let manifestMatches = false;
+  let freezeManifestEntries = 0;
+  let freezeManifestBase = '';
   try {
     const frozen = JSON.parse(read(FREEZE_MANIFEST_PATH));
+    freezeManifestEntries = frozen.entries.length;
+    freezeManifestBase = frozen.base ?? '';
     manifestMatches =
       JSON.stringify(frozen.entries) === JSON.stringify(entries) &&
       frozen.sha256 === manifestSha256;
@@ -236,6 +255,8 @@ function freezeSummary(files, entries, read) {
     freezeLiteralRefsMissing: literalMissing.length,
     freezeManifestSha256: manifestSha256,
     freezeManifestMatches: manifestMatches,
+    freezeManifestEntries,
+    freezeManifestBase,
     freezeEntries: entries,
   };
 }
@@ -495,6 +516,31 @@ export function collectInventory(repoRoot) {
     0,
   );
 
+  // r166: AppId newtouch.base.web là danh tính Web (appsettings
+  // Web 1 lần) nhưng Next BFF tự giữ trong code (env.ts mặc định
+  // BASE_API_APP_ID + thong-bao route = 2 code ref, comment
+  // parity không tính) và .env.local.example; API appsettings
+  // dùng AppId riêng base.api (0 lần newtouch.base.web) nên xóa
+  // Web không mất danh tính BFF/API. Launcher API stale net6.0
+  // còn đúng 1 file .sh toàn repo, chưa có path net8.0 — cảnh
+  // báo parent sửa ngoài slice, đếm để không trôi.
+  const occurrences = (src, needle) => src.split(needle).length - 1;
+  const appIdNextCodeFiles = files.filter(
+    (f) =>
+      f.startsWith('nextjs/apps/web-base-hosp/src/') &&
+      /\.(ts|tsx)$/.test(f) &&
+      stripLineComments(read(f)).includes('newtouch.base.web'),
+  );
+  const appIdNextCodeRefs = appIdNextCodeFiles.reduce(
+    (n, f) => n + occurrences(stripLineComments(read(f)), 'newtouch.base.web'),
+    0,
+  );
+  const apiLauncherStaleNet6Files = files.filter(
+    (f) =>
+      f.endsWith('.sh') &&
+      read(f).includes('bin/Release/net6.0/Newtouch.HIS.Base.HOSP.API.dll'),
+  );
+
   const checkRefs = (refs) =>
     refs.map(([file, needle]) => ({ file, needle, present: read(file).includes(needle) }));
 
@@ -554,6 +600,30 @@ export function collectInventory(repoRoot) {
     nextSrcWebTreeCodeRefs: nextSrcWebTreeCodeRefs.length,
     nextSrcWebTreeCommentFiles: nextSrcFiles.length,
     internalsVisibleToWeb,
+    appIdNextCodeRefs,
+    appIdNextCodeFileList: appIdNextCodeFiles,
+    appIdEnvExampleRefs: occurrences(
+      read('nextjs/apps/web-base-hosp/.env.local.example'),
+      'BASE_API_APP_ID=newtouch.base.web',
+    ),
+    appIdWebAppsettingsRefs: occurrences(
+      read(WEB + 'appsettings.json'),
+      'newtouch.base.web',
+    ),
+    appIdInApiAppsettings: occurrences(
+      read(API + 'appsettings.json'),
+      'newtouch.base.web',
+    ),
+    apiLauncherStaleNet6Files: apiLauncherStaleNet6Files.length,
+    apiLauncherStaleNet6FileList: apiLauncherStaleNet6Files,
+    apiLauncherNet8Refs: occurrences(
+      apiLauncher,
+      'bin/Release/net8.0/Newtouch.HIS.Base.HOSP.API.dll',
+    ),
+    countInventoryWebRefs: occurrences(
+      read('nextjs/apps/web-base-hosp/scripts/count-inventory.mjs'),
+      NEEDLE,
+    ),
     webTreeBreakdown,
     deletionPlan,
     deletionPlanMissing: deletionPlan.filter((e) => !e.present).length,
@@ -562,7 +632,7 @@ export function collectInventory(repoRoot) {
     repointRefs: checkRefs(REPOINT_REFS),
     keepRefs: checkRefs(KEEP_REFS),
     blockers: [
-      'ma trận review-100 chưa 461/461 + parent verify (gate xóa)',
+      'ma trận review-100 chưa 460/461 (còn X-21/X-34; gate xóa, chốt 461/461 sau xóa + verify hậu-xóa) + parent verify',
       ...(legacy.includes("'/Login/UALogin'")
         ? []
         : ['Next chưa có legacy route /Login/UALogin — repoint SSO tile sẽ 404']),
@@ -617,7 +687,7 @@ function main() {
     for (const r of inv.deletionRisks) log(`RISK ${r}`);
     for (const d of [...drift, ...missing]) log(`DRIFT   ${d}`);
   } else if (process.argv.includes('--checklist')) {
-    log('X-34 checklist parent verify 461/461 trước xóa (KHÔNG xóa gì)');
+    log('X-34 checklist parent verify khi 460/461 (chỉ X-34 PARTIAL) trước xóa, chốt 461/461 sau xóa + verify hậu-xóa (KHÔNG xóa gì)');
     PARENT_CHECKLIST.forEach((item, i) => log(`${i + 1}. [ ] ${item}`));
   } else if (process.argv.includes('--json')) {
     const { freezeEntries, ...summary } = inv;
@@ -638,6 +708,9 @@ function main() {
     );
     log(
       `API-only runtime/config (r165): ref sống API/Infra chạm Web ${inv.apiRuntimeWebRefs}; build config toàn cục ${inv.buildConfigFiles}; Dockerfile chạm Web ${inv.dockerfileWebRefs}; khóa config chỉ-Web [${inv.webOnlyConfigKeyList.join(', ')}]; launcher API riêng ${inv.apiLauncherRefs} (stale bin net6.0: ${inv.apiLauncherStaleNet6}, parent sửa ngoài slice); compose hospapi độc lập ${inv.composeHospApiIndependent}; SSO host key ${inv.ssoHostKeyOccurrences} lần/${inv.ssoHostKeyFiles} file; Next src code literal cây Web ${inv.nextSrcWebTreeCodeRefs} (comment parity ${inv.nextSrcWebTreeCommentFiles} file); InternalsVisibleTo closure ${inv.internalsVisibleToWeb}`,
+    );
+    log(
+      `AppId/launcher/freeze (r166): AppId newtouch.base.web code Next ${inv.appIdNextCodeRefs} ref/${inv.appIdNextCodeFileList.length} file + env example ${inv.appIdEnvExampleRefs}, appsettings Web ${inv.appIdWebAppsettingsRefs} (bị xóa), API appsettings ${inv.appIdInApiAppsettings} (base.api riêng); launcher API stale net6.0 ${inv.apiLauncherStaleNet6Files} file [${inv.apiLauncherStaleNet6FileList.join(', ')}], path net8.0 ${inv.apiLauncherNet8Refs} (parent sửa, không sửa launcher trong slice); manifest freeze ${inv.freezeManifestEntries} entry base ${inv.freezeManifestBase} hash ${inv.freezeManifestMatches ? 'khớp' : 'LỆCH'}; count-inventory ref cây Web ${inv.countInventoryWebRefs}`,
     );
     for (const b of inv.blockers) log(`BLOCKER ${b}`);
     for (const d of [...drift, ...missing]) log(`DRIFT   ${d}`);

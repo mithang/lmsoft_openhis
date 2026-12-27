@@ -1,6 +1,7 @@
-# X-34 — Deletion inventory Web MVC HOSP.Web (verify r165, dot-2936)
+# X-34 — Deletion inventory Web MVC HOSP.Web (verify r166, dot-2947)
 
-> Base V2.2 `4144ac0a8` (r164 tại `92bb3d169`, dot-2929).
+> Base V2.2 `cb6fb5c79` (r165 tại `4144ac0a8`, dot-2936;
+> r164 tại `92bb3d169`, dot-2929).
 > **KHÔNG xóa gì trong slice này.** Xóa thật
 > chỉ parent thực thi khi ma trận hiệu dụng 461/461 + parent verify
 > (luật 2026-12-22). X-34 giữ PARTIAL, không tự promote.
@@ -155,9 +156,72 @@ kiện đủ vẫn là checklist parent hậu-xóa (build API + sln Base,
 probe API/Next/menu/notice, freeze ENOENT=0) khi 461/461.
 X-34 giữ PARTIAL, không tự promote.
 
+## Verify r166 tại `cb6fb5c79` — drift 0 so r165 (dot-2947)
+
+Quy trình 6 bước: Planning (re-verify freeze manifest/parity
+test freeze/AppId/launcher API net6.0 tại base mới; diff
+`4144ac0a8..cb6fb5c79` chỉ 19 file Next web-base-hosp, 0 file
+cây .NET/docker/SSO/mobile/web-sso/proxy/launcher) → Review
+(senior tự approve: không drift số đếm thì không sửa EXPECTED/
+manifest cho khớp; chỉ bổ sung chốt AppId/launcher/manifest
+entry còn thiếu + làm rõ checklist kích hoạt 460/461; tuyệt
+đối không xóa Web MVC/file nào, không sửa launcher runtime)
+→ Development (dry-run thêm 8 số chốt r166 + mục này + lock
+test dot2947) → Testing (dry-run `--check` exit 0 drift/
+missing 0; targeted vitest + eslint) → Review (số đối chiếu
+git grep/filesystem thật) → Publishing (commit local chờ
+parent; không merge/push/xóa MVC/deploy/login).
+
+Kết quả, tất cả chỉ đọc:
+
+- **Drift 0**: cây Web 309/API 38/Infra 348/Base.Web 138,
+  freeze 152 = 134 parity-read (base-hosp 95/base-web 37/pds 2;
+  direct 13/indirect 121, 78 subpath, literal missing 0) + 18
+  comment-only, plan 24 entry đủ needle, checklist 8, blocker
+  4, ref sống chưa phân loại 0, API closure/runtime r164–r165
+  giữ nguyên. 6 test unit mới r165 không tăng freeze count
+  (không literal cây Web trong code).
+- **Freeze manifest**: `docs/x34-freeze-manifest.json` 152
+  entry, sha256 canonical `04ec3a5e…` khớp inventory thật tại
+  `cb6fb5c79`; trường `base: 986cb168e` là base đóng băng gốc,
+  không phải drift — entries/hash không đổi nên không regenerate
+  (tránh churn). Dry-run nay chốt `freezeManifestEntries=152`
+  và in base/hash để parent thấy. Freeze thật (fixture/rewrite
+  134 parity-read + `count-inventory.mjs`, ref cây Web còn 1
+  trong script đó) vẫn là blocker/checklist parent, chưa làm.
+- **AppId `newtouch.base.web`**: danh tính gốc ở appsettings
+  Web (1 lần, sẽ bị xóa theo cây Web) nhưng Next BFF tự giữ
+  trong code: 2 code ref/2 file (`src/lib/env.ts` mặc định
+  `BASE_API_APP_ID` + `src/app/api/thong-bao/route.ts`),
+  `.env.local.example` 1 lần; appsettings API dùng AppId riêng
+  `base.api` (0 lần `newtouch.base.web`). Xóa Web không mất
+  danh tính BFF/API; không gỡ đăng ký app/menu DB, friend row
+  His.NextJS giữ (KEEP plan). Comment parity nhắc appsettings
+  Web trong Next src sẽ thành lịch sử sau xóa, không vỡ runtime.
+- **Launcher API net6.0 warning còn nguyên**: `run-base-api.sh`
+  vẫn trỏ `bin/Release/net6.0/Newtouch.HIS.Base.HOSP.API.dll`
+  trong khi API net8.0, path net8.0 = 0; toàn repo đúng 1 file
+  `.sh` stale (`apiLauncherStaleNet6Files=1`). Slice này không
+  sửa launcher runtime theo lệnh — parent sửa/verify run-copy
+  trước lệnh xóa (mục checklist hậu-xóa API run probe sẽ lộ
+  nếu chưa sửa).
+
+### Checklist parent verify khi 460/461
+
+X-34 chỉ đóng khi Web MVC đã xóa + verify hậu-xóa, nên gate
+kích hoạt là **460/461** (X-21 PASS, chỉ X-34 PARTIAL còn
+lại), không phải chờ 461/461 trước xóa (vòng tròn). Khi đó
+parent chạy `--checklist` (8 mục: gate 460/461 + 77 signed-off
+→ live-check desktop/mobile → freeze ENOENT=0 → legacy route
+`/Login/UALogin`/URL production → repoint SSO/menu DB backup/
+rollback → xóa 309 file + 7 ref, giữ API/AppId/Next → verify
+hậu-xóa build/probe/grep → ZZFAKE=0 + rollback), xong mới
+chốt 461/461. Worker không tự xóa, X-34 giữ PARTIAL.
+
 ## Blocker còn nguyên (dry-run in 4 BLOCKER)
 
-1. Ma trận review-100 chưa 461/461 + parent verify (gate xóa).
+1. Ma trận review-100 chưa 460/461 (còn X-21/X-34) + parent
+   verify (gate xóa; chốt 461/461 sau xóa + verify hậu-xóa).
 2. Next chưa có legacy route `/Login/UALogin` — repoint SSO tile
    sớm sẽ 404.
 3. Freeze test parity-read + `count-inventory.mjs` trước khi xóa
