@@ -3707,7 +3707,6 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
                     <label key={d.id} className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700">
                       <input
                         type="checkbox"
-                        disabled={formMode === 'details'}
                         className="h-6 w-6"
                         checked={dutySelected.includes(d.id)}
                         onChange={(e) =>

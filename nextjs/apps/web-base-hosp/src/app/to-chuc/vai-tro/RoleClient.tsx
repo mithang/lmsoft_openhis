@@ -546,6 +546,10 @@ export function RoleClient() {
   }
 
   const isSystemRole = form?.organizeId === '*';
+  // dot-2863 (review154 A436 typefix): lưới nằm ở nhánh else của
+  // `details ? panel : lưới` nên trong JSX lưới TS narrow details
+  // thành null -> details?.row là never. Chốt id trước return.
+  const detailsRowId = details?.row.Id ?? null;
 
   // dot-2687 (review126 X-36): nhãn đếm trong aria-live cấp thêm
   // loading/error tải thật của lưới (pagedCountStateLabel 3 trạng
@@ -1039,8 +1043,8 @@ export function RoleClient() {
                             type="button"
                             id={`role-details-btn-${rowIdx}`}
                             aria-label={`Chi tiết vai trò ${row.Name} (${row.Code})`}
-                            aria-expanded={details?.row.Id === row.Id}
-                            aria-controls={details?.row.Id === row.Id ? 'role-details-panel' : undefined}
+                            aria-expanded={detailsRowId === row.Id}
+                            aria-controls={detailsRowId === row.Id ? 'role-details-panel' : undefined}
                             onClick={() => void openDetails(row, `role-details-btn-${rowIdx}`)}
                             className="inline-flex min-h-[36px] items-center rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-100"
                           >
