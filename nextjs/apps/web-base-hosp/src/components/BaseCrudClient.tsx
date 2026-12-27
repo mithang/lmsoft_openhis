@@ -3276,6 +3276,9 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button
               type="button"
               id={`${datalistIdPrefix}-qx-prev-page-btn`}
+              // dot-2939 (review165 X-21): panel mở đồng thời với
+              // phân trang chính — tên nút phải phân biệt scope.
+              aria-label="Trang trước quyền ủy quyền thuốc"
               aria-controls={`${datalistIdPrefix}-qx-grid-panel`}
               className={btnGhostCls}
               disabled={qxPage <= 1 || qxLoading}
@@ -3293,6 +3296,7 @@ export function BaseCrudClient({ config }: { config: BaseCrudConfig }) {
             <button
               type="button"
               id={`${datalistIdPrefix}-qx-next-page-btn`}
+              aria-label="Trang sau quyền ủy quyền thuốc"
               aria-controls={`${datalistIdPrefix}-qx-grid-panel`}
               className={btnGhostCls}
               disabled={qxLoading || qxRows.length < AUTHORITY_GRID_PAGE_SIZE}
