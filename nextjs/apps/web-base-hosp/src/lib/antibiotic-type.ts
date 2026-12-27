@@ -43,6 +43,19 @@ export interface AntibioticTypeRow {
 
 const INVALID = 'Dữ liệu loại kháng sinh không hợp lệ';
 
+/** Gấp nhãn qxjbmc để so tương đương: bỏ dấu, "sử dụng" ~ "dùng". */
+function foldQxjbLabel(label: string): string {
+  return label
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\bsu dung\b/g, 'dung');
+}
+
 function parseRow(
   raw: unknown,
   level: AntibioticLevel,
@@ -65,10 +78,20 @@ function parseRow(
   // cua qxjb -> fail-closed (form goc luon ghi text option, API suy
   // lai tu qxjb; hien nhan sai cap quyen la defect). Rong/thieu
   // van suy nhan tu qxjb nhu cu.
+  // dot-2900 review160 X-36: du lieu that cu (xt_kssType demo, ca 3
+  // dong cap 1 zt='1' parentId IS NULL) ghi qxjbmc legacy khong dau
+  // "Thuoc su dung khong han che" trong khi nhan option hien tai co
+  // dau + "dung" — so khop tuyet doi dot-2585 nem loi ca luoi r159
+  // du BFF 200. qxjb la enum goc co tham quyen (select 0/1/2, API
+  // suy qxjbmc tu qxjb khi ghi), qxjbmc chi la text denormalized:
+  // chap nhan nhan tuong duong ngu nghia cua dung qxjb (gap dau,
+  // "su dung"~"dung") va chuan hoa hien thi ve nhan canonical;
+  // nhan cua ma khac / text la van fail-closed nhu dot-2585.
   const optionLabel =
     QXJB_OPTIONS.find((o) => o.value === row.qxjb)?.label ?? '';
   const rawQxjbmc = typeof row.qxjbmc === 'string' ? row.qxjbmc.trim() : '';
-  if (rawQxjbmc && rawQxjbmc !== optionLabel) throw new Error(INVALID);
+  if (rawQxjbmc && foldQxjbLabel(rawQxjbmc) !== foldQxjbLabel(optionLabel))
+    throw new Error(INVALID);
   const qxjbmc = optionLabel;
   return { Id, typeName, typelevel: level, qxjb: row.qxjb, qxjbmc, parentId: rowParent };
 }
