@@ -220,3 +220,26 @@ Web-check r151: seed grant149, login fake 1 lần, goto thẳng
 toggle/AuthAll/CancelAll đảo ngược desktop+mobile, khóa lại +
 cleanup grant149. Chọn menu khác bằng fake nay hiện lỗi 403
 tường minh — đó là hành vi đúng, không phải lưới rỗng.
+
+### dot-2850 (review153 slice1): phạm vi GHI fake khóa đúng nút test2
+
+Audit đường lưu panel sau dot-2843 (lưới module2 nạp được):
+đọc fake đã khóa đúng test2 (dot-2837) nhưng ghi fake chỉ xét
+action — `ZZFAKE_ROOT` gọi thẳng BFF
+Update/AuthAll/CancelAll với `keyValue` của bất kỳ nút thật
+nào cũng qua gate root, xóa/thay ủy quyền cơ sở nút thật,
+vượt phạm vi ZZFAKE đảo ngược của live-check A111/A113. Nay
+`fakeRootWriteScopeDecision` gương phạm vi đọc: seeded-fake +
+env demo chỉ ghi đúng `keyValue` test2 nguyên văn (alias
+`id`/đệm trắng/hoa-thường lệch/thiếu đều ngoài phạm vi),
+enforce ở cả `authorizeModuleButtonWrite`, `authority.ts`
+(payload qua `RootAuthorityOptions`) và dispatch BFF (403
+`FORBIDDEN_FAKE_ROOT_SCOPE` + audit denied_403 trước
+validator/upstream). Root thật ghi mọi nút không đổi; env
+tắt/user thật không đổi; RoleAuthorize ghi qua
+Role_SubmitForm/DeleteForm/SubmitRoleUser vẫn admin-only,
+fake không thành admin. Web-check r153: panel test2
+toggle/AuthAll/CancelAll đảo ngược desktop+mobile như kế
+hoạch, kèm probe truly-invalid ghi nút khác bằng fake phải
+403 phạm vi + 0 POST upstream/0 đổi counts (không dùng nút
+thật làm đích ghi thành công).

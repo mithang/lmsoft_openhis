@@ -5,6 +5,7 @@ import {
   type OrgOption,
 } from '@/app/to-chuc/nut-chuc-nang/module-button';
 import {
+  FAKE_ROOT_BUTTON_ID,
   FAKE_ROOT_SEED_USER_ID,
   authorizeModuleButtonWrite,
 } from '@/lib/module-button-isroot-fake';
@@ -103,8 +104,8 @@ describe('dot2814 A111/A113 AuthAll/CancelAll guard options (Tổng 0)', () => {
           env,
           payload:
             action === 'ModuleButton_UpdateAuthOrganizeList'
-              ? { keyValue: 'btn-1', orgList: ['org-1'] }
-              : { keyValue: 'btn-1' },
+              ? { keyValue: FAKE_ROOT_BUTTON_ID, orgList: ['org-1'] } // dot-2850: fake chỉ ghi test2
+              : { keyValue: FAKE_ROOT_BUTTON_ID },
         }),
       ).toMatchObject({ allowed: true, code: 'FAKE_ROOT_DEMO' });
     }
