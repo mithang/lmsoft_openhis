@@ -1653,3 +1653,44 @@ parent merge + rebuild (desktop + mobile, 0 POST ghi) cùng
 kết quả Antibiotic slice1 mới xét promote, quyết định thuộc
 parent/controller. Worker không login/DB/deploy/merge/push/
 xóa MVC và không tự promote.
+
+## Cập nhật dot-2906 (review161, X-36 Antibiotic audit dot-2900 + nhãn Tổng)
+
+Audit tại base V2.2 `986cb168e` (Planning → Review → Development →
+Testing → Review; senior tự approve, ghi tại đây + lock test
+dot2906; disjoint chỉ AntibioticTypeClient/antibiotic-type + doc
+này + test mới): fix dot-2900 đúng contract — qxjb enum có thẩm
+quyền, qxjbmc legacy không dấu/"su dung" tương đương ngữ nghĩa của
+đúng mã được chuẩn hóa nhãn canonical, nhãn mã khác/text lạ vẫn
+fail-closed (khóa dot2900 giữ nguyên). Nhãn Tổng level1
+`antibiotic-group-count`/level2 `antibiotic-detail-count` 3 trạng
+thái dot-2888 đúng scope; tab thuốc/thư viện chung kssType1 đổi
+xóa kssType2 + options phụ thuộc hủy kết quả cũ (dot-1627/1737),
+không sửa file dùng chung trong slice này.
+
+Defect thật còn lại đã sửa: (1) parser client chỉ kiểm bất biến
+paged chung nên slice nhất quán `records > rows.length` vẫn qua —
+nhãn Tổng = rows.length đếm thiếu, sửa/xóa trên danh sách bị cắt
+như đầy đủ; gốc SelectGridList trả IList trần nguyên danh sách
+(client chỉ gửi typelevel/parentId, BFF chuẩn hóa total=1/
+records=rows.length/page=1) nên nay ép đúng nguyên danh sách,
+lệch fail-closed. (2) Nhãn cấp 2 chưa tự chứa scope nhóm — nay
+"Tổng N phân loại cấp 2 — <tên nhóm lớn>" (mẫu ward-bed-area-count
+dot-2904), trạng thái đang tải/lỗi cùng hậu tố nhóm.
+
+Bảng live cho web-checker (write-free, desktop + mobile, 0 POST
+ghi, không bấm Thêm/Sửa/Xóa/Lưu): mở `/du-lieu-co-ban/loai-khang-sinh`
+đọc `antibiotic-group-count` kỳ vọng "Tổng 3 phân loại cấp 1" +
+3 dòng legacy qxjbmc hiện nhãn canonical "Thuốc dùng không hạn
+chế", `antibiotic-detail-count` trước chọn ghi chưa chọn nhóm lớn
+— chưa xác định; chọn nhóm Cephalosporin đọc
+`antibiotic-detail-count` kỳ vọng "Tổng 1 phân loại cấp 2 — Nhom
+Cephalosporin va Carbapenem". Khóa bởi
+`tests/unit/dot2906-basehosp-review161-x36-antibiotic.test.ts`
+(FAIL-on-base 2/3 trước sửa).
+
+Residual trung thực không đổi: **X-36 giữ PARTIAL** — cần
+web-checker exercised Antibiotic live sau parent merge + rebuild
+cùng các dòng tab/chọn dot-2895/dot-2904 mới xét promote, quyết
+định thuộc parent/controller. Worker không
+login/DB/deploy/merge/push/xóa MVC và không tự promote.

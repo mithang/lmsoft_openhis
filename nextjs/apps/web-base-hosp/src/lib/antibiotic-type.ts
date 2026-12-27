@@ -113,6 +113,20 @@ export function antibioticRowsFromData(
   if (!isConsistentPagedCounts(rows.length, obj.total, obj.page, obj.records)) {
     throw new Error(INVALID);
   }
+  // dot-2906 review161 X-36 (audit dot-2900 + nhãn Tổng): gốc
+  // SelectGridList trả IList trần nguyên danh sách, không phân
+  // trang (client chỉ gửi typelevel/parentId) — nhưng bất biến
+  // paged chung vẫn cho slice nhất quán records > rows.length qua,
+  // nhãn Tổng = rows.length đếm thiếu và sửa/xóa trên danh sách bị
+  // cắt như đầy đủ. Ép đúng nguyên danh sách BFF chuẩn hóa mảng
+  // trần: records === rows.length, page === 1, total 1 (0 khi rỗng).
+  if (
+    obj.records !== rows.length ||
+    obj.page !== 1 ||
+    obj.total !== (rows.length === 0 ? 0 : 1)
+  ) {
+    throw new Error(INVALID);
+  }
   const parsed = rows.map((r) => parseRow(r, level, parentId.trim()));
   if (new Set(parsed.map((r) => r.Id)).size !== parsed.length) throw new Error(INVALID);
   return parsed;
